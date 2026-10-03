@@ -412,7 +412,7 @@ button:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
    따르지 않아 테마를 바꿔도 그 자리만 그대로다.                                */
 .set-scrim{position:fixed;inset:0;z-index:200}
 .set-card{position:absolute;left:50%;top:72px;transform:translateX(-50%);
-  width:560px;max-height:74vh;display:flex;flex-direction:column;
+  width:640px;max-height:74vh;display:flex;flex-direction:column;
   border:var(--bw) solid var(--edge);border-radius:var(--r-sm);background:var(--card);
   box-shadow:0 20px 56px rgb(0 0 0 / .42)}
 .set-card__head{display:flex;align-items:center;gap:8px;height:44px;flex:0 0 44px;
