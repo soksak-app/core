@@ -4,6 +4,7 @@
 
 ## Unreleased
 
+- G1.4-86: plugins are installed, updated, removed, enabled and disabled on the 플러그인 page of the library, which shows each plugin's description, versions and sidecars; the settings window keeps only the settings of loaded plugins and opens that page with 플러그인 관리.
 - G1.4-96: a window check confirms that the settings modal is on screen at the presented time once the window reports it shown, and the example verification states that wait for modal captures.
 - G1.4-95: a window check prints each failed cleanup step as a diagnostic, so a cleanup failure is visible when the check itself failed.
 - G1.4-93: the test runner leaves a forced kill that macOS refuses with EPERM to its cleanup check instead of failing a timed-out run.
@@ -533,7 +534,7 @@
 
 - Completed V5-96-14-4 with an actual TUI process in rebuilt Tauri. Real HID movement enabled `motion:true`; a plain drag changed `selectionReleases` 6→7 with `reported:false`, no session error, and 93 complete capture frames. The reported failure did not reproduce in this current rebuild.
 
-- Started V5-96-14-5 after the user reported that the same TUI drag works on one attempt and fails on another; the repeated real-HID cause remains open.
+- Started V5-96-14-5 because the same TUI drag works on one attempt and fails on another; the repeated real-HID cause remains open.
 
 - Completed V5-96-14-5: the apparent failures came from running HID input while the test window was inactive, not key, and occluded. With active/key/unoccluded state recorded, actual TUI plain drags passed 10/10 on rebuilt Tauri with motion tracking enabled.
 
@@ -550,10 +551,10 @@
 - Current Red for V5-96-14-6-2: the active current Tauri TUI region recorded `phase:up`, `reported:true`, `written:true`, and SGR bytes after real HID. The active current Wails TUI region had `motion:true` but remained at `phase:move`, `reported:false`, `written:false`, and `bytes:null` after the same drag; only movement arrived. The endpoint-injection test passes on both hosts and therefore does not cover this Wails native HID path.
 - Corrected the Wails native monitor's reentrant surface notifications for V5-96-14-6-2: `surface-pressed` and `surface-input` are now queued on the main run loop after the AppKit event returns. The rebuilt tracked real-HID `?1003` PTY test passed 5/5 on Wails and 5/5 on Tauri. The direct current-TUI measurement remains open before marking the checklist complete.
 - Completed V5-96-14-6-2: terminal pointer, selection, and mouse-report commands now share one ordered transport chain, preventing `selection update without selection start`. The tracked rebuilt TUI test passed 3/3 on Wails and 3/3 on Tauri with `phase:up`, `reported:true`, `written:true`, PTY bytes, and no session error. The underlying real-HID `?1003` test passed 5/5 on each host.
-- Started V5-96-14-6-3 after the user reported that drag stops working after selecting text, switching cards, returning to TUI, and clicking the TUI input. The Red requires a complete down/drag/up sequence after each focus transition and rejects any stale pointer-capture or mouse-gesture state.
+- Started V5-96-14-6-3 because drag stops working after selecting text, switching cards, returning to TUI, and clicking the TUI input. The Red requires a complete down/drag/up sequence after each focus transition and rejects any stale pointer-capture or mouse-gesture state.
 - Completed V5-96-14-6-3. A lost pointer capture left `selectionPointerId` active, so the next card-focus drag was ignored. The terminal now closes the selection and sends `mouse.up` on `lostpointercapture`; the plugin terminal suite passes 109/109.
 
-- Started V5-96-14-7 after the user reported that keyboard input is incomplete in the Tauri TUI. The earlier completion did not test this current-window behavior.
+- Started V5-96-14-7 because keyboard input is incomplete in the Tauri TUI. The earlier completion did not test this current-window behavior.
 - Completed V5-96-14-7. The current Tauri endpoint was measured with the moved window and terminal region mapped to screen coordinates; `active:true`, `key:true`, `occluded:false`, and terminal focus `true` were recorded. The IME trace recorded ordered native `Backspace` and `x` input, and explicit screen reads observed `› x` followed by prompt restoration. The rebuilt tracked keyboard test passed 4/4, including editing, execution, interruption, and focus retention across browser-tab, resize, modal-close, project-return, and window-switch transitions. The previous failure report used stale coordinates after the window moved and was not valid evidence of a product failure.
 
 - Completed V5-96-14 and V5-96-14-1 after correcting the Red criterion to match the terminal contract: plain drags remain owned by a mouse-reporting TUI and Shift drags select text. Rebuilt Tauri and Wails real-HID checks observed `?1003` SGR motion bytes and a `?1002` Shift selection that copied `SHIFT` without sending drag bytes to the PTY. The tracked `normal-shutdown` target now prepares a terminal session before `host.quit`; rebuilt Tauri removed its endpoint in 64 ms and exited in 32 ms, while Wails removed it in 64 ms and exited in 38 ms. No new Tauri diagnostic report was produced.
@@ -578,7 +579,7 @@
 
 - Started V5-96-15 to measure and correct terminal selection highlight contrast across every declared theme palette.
 
-- V5-96-14 started: the user reports that text cannot be selected in a Tauri terminal running TUI. The Red reproduction will measure child mouse tracking, pointer phases, selection status, sidecar operations, and captures.
+- V5-96-14 started: text cannot be selected in a Tauri terminal running TUI. The Red reproduction will measure child mouse tracking, pointer phases, selection status, sidecar operations, and captures.
 
 - V5-96-13 completed: AppKit `deleteBackward:` now maps to terminal `Backspace` and `deleteForward:` to `Delete`, with protocol coverage for encoded bytes and unknown-selector rejection. The focused Rust test, rebuilt Tauri host, and `make native-test` pass.
 
