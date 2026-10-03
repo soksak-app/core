@@ -40,11 +40,14 @@ function components() {
   return found;
 }
 
+// 다른 저장소의 라이브러리를 scripts/vendor-crudui.mjs 가 묶어 넣은 폴더다. 이 저장소가 쓴 코드가 아니므로 이름을 검사하지 않는다.
+const VENDORED = join(ROOT, "packages/workbench/vendor");
+
 function* files(dir) {
   for (const name of readdirSync(dir)) {
     const path = join(dir, name);
     if (statSync(path).isDirectory()) {
-      if (!SKIP_DIRS.has(name)) yield* files(path);
+      if (!SKIP_DIRS.has(name) && path !== VENDORED) yield* files(path);
     } else if (SOURCE.test(name) && !SKIP_FILES.has(name)) {
       yield path;
     }

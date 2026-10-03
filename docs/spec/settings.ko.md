@@ -97,6 +97,8 @@
 | 문자열 또는 주소 (plugin `string` 또는 `address`) | 한 줄 글자 입력 | `core.settings.change {key, value, scope}` |
 | 세트 참조 ([사이드바 선택](#사이드바-선택)의 연결) | 사용 안 함과 모든 세트의 선택 상자 | `core.settings.link {place, plugin, set, scope}` |
 
+창의 모든 행은 `packages/workbench/settings-form.js`의 컨트롤 정의로 조립한다: 선택 상자, 스위치, 슬라이더, 글자 입력, 버튼, 견본 격자, 안내 문장, 한 줄의 컨트롤들. 각 정의는 폼 라이브러리 crudui의 필드 선언이고, 각 절은 절의 묶음을 group으로 가진 crudui 폼 하나이며 inline 배치를 쓴다: 행 이름은 이름 칸에, 컨트롤은 컨트롤 칸에, 설명은 컨트롤 아래에 놓는다. 한 줄은 한 행의 여러 컨트롤을 나란히 놓는다. 창은 렌더링된 컨트롤을 선언한 `data-*` 속성(`data-command`, `data-params`, `data-value`, `data-key` 또는 `data-set`, `data-expose`)으로 공용 binder와 모달 응답에 연결하며, 라이브러리의 이벤트 연결은 쓰지 않는다. 프로젝트 범위가 재정의한 설정의 행은 그 컨트롤과 전역값 사용의 한 줄이다. 라이브러리는 `packages/workbench/vendor/crudui.mjs`와 `crudui.css`로 들어 있다([vendor 라이브러리](../operations/examples.ko.md#vendor-폼-라이브러리)).
+
 세트 편집도 같은 컨트롤을 쓴다. 이름은 글자 입력, 배치는 선택 상자, 섹션 행은 각각 선택 상자다. 버튼(전역값 사용, 편집, 삭제, 새 세트, ▲ ▼ − +, 목록, 플러그인 관리)은 동작을 실행하며 설정 컨트롤이 아니다. 범위 탭은 보이는 범위를 고르며 설정이 아니다. `textSize`, `sets`, `diagnostics.performance`처럼 이 표에 컨트롤이 없는 설정은 자기 명령이나 설정 파일로 바꾼다.
 
 워크벤치는 `~/Projects/polyspec/crudui`의 폼 라이브러리로 창을 그리지 않고 이 컨트롤 묶음을 직접 정한다. 그 라이브러리는 폼 template을 compile하고, 애플리케이션이 한 번에 제출하는 record를 bind하며, 행 identity, undo history, `name` 기반 컨트롤과 자기 event binding(`connectForm`)을 가진다. 설정 창은 바뀐 값을 선언된 명령으로 바로 적용하고, 모든 컨트롤은 공유 binder로 자기 명령을 가리키며 dom 이름을 가지고([exposure](exposure.ko.md)), host는 listener가 동작하지 않는 카드 사본을 그린다([네이티브 모달](native-modals.ko.md)). 그 라이브러리의 markup과 binding은 출력을 다시 쓰는 층 없이는 이 규칙을 하나도 만족하지 않고, plugin 설정 선언에는 위 표의 형식만 필요하므로 의존성을 더할 이유가 없다.

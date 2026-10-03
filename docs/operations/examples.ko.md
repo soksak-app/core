@@ -30,7 +30,7 @@ make wailsv3-build tauriv2-build
 
 `make parity-check`로 구조 목록 게이트를 실행한다. 언어별 고정 루트 없이 Git에 보이는 JS/TS·Rust·Go·Objective-C·네이티브 헤더·HTML/CSS·셸 스크립트·계약 선언·빌드 매니페스트를 발견한다. 생성된 라이브러리 출력·Tauri 스키마는 명시적 제외 사유를 갖고 소스/출력 일치는 별도 빌드 검사로 유지한다. 연결 없는 구현·테스트, 빈 패턴, 중복 소유는 실패한다. 테스트 공유를 이유로 구현 중복 소유를 허용하지 않는다.
 
-`make host-contract-check`는 두 호스트의 테스트를 실행해 [호스트 계약 사례](../spec/host-contract.ko.md)와 비교하며, `make native-test`가 이를 실행하며, 먼저 `make rust-format-check`와 `make go-format-check`를 실행한다. `make go-format-check`는 `gofmt`가 바꿀 추적 Go file을 모두 나열하고 실패한다. 이 검사는 루트나 `sidecars` 워크스페이스의 Rust 패키지가 `rustfmt` 형식이 아니면 실패한다. 현재 목록은 lane 53개, 구현 파일 316개, 테스트 파일 347개다. 현재 연결 목록은 미완료다. 구조 검사가 통과해도 동작 동등성은 입증하지 않는다. [검증 계약](../spec/verification.ko.md)의 이름 있는 동작 연결, 언어별 실제 실행, 일치하는 빌드의 증거가 필요하다. 통과하려고 관련 없는 glob을 넓히거나 발견한 파일을 제외하지 않는다.
+`make host-contract-check`는 두 호스트의 테스트를 실행해 [호스트 계약 사례](../spec/host-contract.ko.md)와 비교하며, `make native-test`가 이를 실행하며, 먼저 `make rust-format-check`와 `make go-format-check`를 실행한다. `make go-format-check`는 `gofmt`가 바꿀 추적 Go file을 모두 나열하고 실패한다. 이 검사는 루트나 `sidecars` 워크스페이스의 Rust 패키지가 `rustfmt` 형식이 아니면 실패한다. 현재 목록은 lane 54개, 구현 파일 318개, 테스트 파일 348개다. 현재 연결 목록은 미완료다. 구조 검사가 통과해도 동작 동등성은 입증하지 않는다. [검증 계약](../spec/verification.ko.md)의 이름 있는 동작 연결, 언어별 실제 실행, 일치하는 빌드의 증거가 필요하다. 통과하려고 관련 없는 glob을 넓히거나 발견한 파일을 제외하지 않는다.
 
 `pnpm test`는 패키지 검사 전에 감사·체크리스트·명령 감독 자체 검사를 실행한다. Rust 터미널 패키지 두 개는 실제 Cargo 검사를 호출한다. 패키지 명령 검사는 Cargo를 실패 fixture로 교체해 호출·실패 전달을 검증하며 엔진 동작 검사로 세지 않는다.
 
@@ -129,6 +129,10 @@ pnpm -F @soksak/e2e run verify
 하네스는 메인 문서를 다시 읽기 전에 픽스처의 표시를 확인해야 한다. 시간 초과이면 준비를 실패시키고 그 상태를 유지하며, 재로드로 열린 트랜잭션을 해제해 통과시키지 않는다. 마지막 검증 상태에는 이전 오류가 남지 않을 수 있으므로 하네스는 표시 오류의 로그 알림도 수집한다.
 
 프로젝트 복귀 프로세스 검사는 검사 설정의 터미널 서비스 엔드포인트와 OS 프로세스 목록을 읽는다. 해당 설정의 서비스가 정확히 하나이고 열린 터미널(숨겨진 탭 포함)마다 직접 자식 셸이 하나이며 PTY 헬퍼 자식과 좀비 자식이 없어야 한다. 라이브러리 복귀는 개수뿐 아니라 서비스와 셸 PID 자체를 보존해야 한다. 다른 실행 중인 앱은 설정 식별자로 제외한다. 파서 단위 검사는 서비스 수명주기를 검증하지 않으며 재빌드한 호스트 실행이 필요하다.
+
+## vendor 폼 라이브러리
+
+`packages/workbench/vendor/crudui.mjs`와 `crudui.css`는 설정 창이 쓰는 폼 라이브러리 crudui의 JavaScript 경로를 담는다. `node scripts/vendor-crudui.mjs <crudui 체크아웃>`이 `@crudui/generator-core`와 `@crudui/generator-html` 패키지를 빌드한(그 체크아웃에서 `npm run build`) 체크아웃에서 두 파일을 쓴다. 창이 가져오는 함수를 그 체크아웃의 esbuild로 ES module 하나로 묶고, 스타일시트를 복사하며, 두 파일의 머리에 체크아웃의 commit을 적는다. 커밋되지 않은 변경이 있는 체크아웃은 그 commit이 파일을 정하지 못하므로 거부한다. 라이브러리가 바뀌면 스크립트를 다시 실행하고, 두 파일을 그것이 필요한 변경과 함께 커밋한다.
 
 ## 브라우저 예제 검사
 

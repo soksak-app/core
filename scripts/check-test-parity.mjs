@@ -39,6 +39,7 @@ const MATRIX = [
     "scripts/check-host-parity.mjs",
   ], ["scripts/test/soksak-scripts.test.mjs", "scripts/test/e2e-host-parity.test.mjs", "scripts/test/check-host-parity.test.mjs", "scripts/test/check-exposure.test.mjs"], { sharedTests: true }),
   lane("test inventory", "js-ts", ["scripts/check-test-parity.mjs"], ["scripts/test/test-parity.test.mjs"]),
+  lane("vendored form library", "js-ts", ["scripts/vendor-crudui.mjs"], ["scripts/test/vendor-crudui.test.mjs"]),
   lane("host contract audit", "js-ts", ["scripts/check-host-contract.mjs"], ["scripts/test/check-host-contract.test.mjs"]),
 lane("command supervision", "js-ts", ["scripts/test-command.mjs"], ["scripts/test/test-command.test.mjs"]),
 lane("language test adapters", "js-ts", ["scripts/language-test-adapters.mjs"], ["scripts/test/test-language-test-adapters.test.mjs"]),
@@ -1268,6 +1269,7 @@ const FEATURE_LINKS = [
 const GENERATED_ROOTS = new Map([
   ["packages/soksak/dist/", "generated library output; verified by make verify"],
   ["apps/tauriv2/gen/schemas/", "generated Tauri permission schemas"],
+  ["packages/workbench/vendor/", "form library bundled from another repository by scripts/vendor-crudui.mjs"],
 ]);
 
 const sourceLanguages = new Map([

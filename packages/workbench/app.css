@@ -440,17 +440,20 @@ button:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
   background:transparent;color:var(--muted);font:inherit;font-size:var(--text-control);cursor:pointer}
 .set-scope-tabs button:hover{color:var(--fg)}
 .set-scope-tabs button[aria-pressed=true]{color:var(--fg);border-bottom-color:var(--rail)}
-.set-group{margin:0 0 20px}
-.set-group:last-child{margin-bottom:0}
-.set-group__name{margin:0 0 var(--space-1);font-size:var(--text-caption);letter-spacing:var(--section-tracking);color:var(--rail)}
+/* 설정 창의 폼. 행은 crudui 가 그린다(settings-form.js). crudui 의 사용자 속성을 테마 값에 연결하고, 묶음 이름과
+   설명, 이름 칸의 글자를 창의 글자 규칙에 맞춘다. */
+.set-card .crudui-form{--crudui-text:var(--fg);--crudui-muted:var(--muted);--crudui-border:var(--edge);
+  --crudui-surface:var(--inset);--crudui-subtle:var(--card);--crudui-accent:var(--focus);--crudui-on-accent:var(--bg);
+  --crudui-error:var(--no);--crudui-action-text:var(--fg);--crudui-control-border:var(--edge);
+  --crudui-control-height:30px;--crudui-radius:var(--r-xs);--crudui-label-width:124px;
+  color:var(--fg);font:inherit}
+.set-card .crudui-form__footer{display:none}
+.set-card .crudui-form__body > .crudui-node--group{margin:0 0 20px}
+.set-card .crudui-form__body > .crudui-node--group > .crudui-node__header .crudui-node__label{
+  font-size:var(--text-caption);letter-spacing:var(--section-tracking);color:var(--rail)}
+.set-card .crudui-node__description{font-size:var(--text-small);line-height:var(--line-height);color:var(--muted)}
+.set-card .crudui-node--inline > .crudui-node__header .crudui-node__label{font-size:var(--text-control);color:var(--muted)}
 .set-caption{margin:0 0 10px;font-size:var(--text-small);line-height:var(--line-height);color:var(--muted)}
-.set-actions{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
-.set-row{display:grid;grid-template-columns:124px 1fr;align-items:center;gap:12px;
-  min-height:30px}
-.set-row__name{font-size:var(--text-control);color:var(--muted)}
-/* 세트 행은 이름 칸 대신 세트 줄이 남은 너비를 쓰고, 단추는 줄 오른쪽에 붙는다. */
-.set-row:has(> .set-caption){grid-template-columns:1fr auto}
-.set-row > .set-caption{margin:0;min-width:0}
 
 /* select. 화살표는 감싼 요소가 그리고 select 자체는 기본 모양을 쓰지 않는다. */
 .select-field{position:relative;display:block}
@@ -463,57 +466,34 @@ button:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
 .select-field select:hover,.text-field:hover{border-color:var(--rail)}
 .select-field select:focus-visible,.text-field:focus-visible{outline:0;border-color:var(--focus)}
 
-/* 값이 둘이나 셋인 설정은 목록이 아니라 한 줄에 늘어놓는다. */
-.set-seg{justify-self:start;display:inline-flex;gap:2px;padding:2px;border:var(--bw) solid var(--edge);
-  border-radius:var(--r-xs);background:var(--bg)}
-.set-seg button{padding:3px 11px;border:0;border-radius:var(--r-xs);background:transparent;
-  color:var(--muted);font:inherit;font-size:var(--text-small);cursor:pointer;white-space:nowrap}
-.set-seg button:hover{color:var(--fg)}
-.set-seg button[data-on=true]{background:var(--chip-sel);color:var(--fg)}
-
-/* 켜고 끄는 값. */
-.set-switch{justify-self:start;appearance:none;position:relative;width:34px;height:19px;flex:0 0 auto;
-  margin:0;border:0;border-radius:19px;background:var(--inset);cursor:pointer}
-.set-switch::after{content:"";position:absolute;left:3px;top:3px;width:13px;height:13px;
-  border-radius:50%;background:var(--muted)}
-.set-switch:checked{background:color-mix(in srgb,var(--focus) 40%,transparent)}
-.set-switch:checked::after{left:18px;background:var(--focus)}
-.set-switch:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
-
-.set-slide{display:flex;align-items:center;gap:10px}
-.set-slide input[type=range]{appearance:none;flex:1 1 auto;min-width:0;height:3px;margin:0;
-  border-radius:3px;background:var(--inset);cursor:pointer}
-.set-slide input[type=range]::-webkit-slider-thumb{appearance:none;width:13px;height:13px;
-  border-radius:50%;background:var(--focus)}
-.set-slide input[type=range]::-moz-range-thumb{width:13px;height:13px;border:0;
-  border-radius:50%;background:var(--focus)}
-.set-slide output{flex:0 0 auto;width:6ch;text-align:right;font-size:var(--text-small);color:var(--muted)}
-
 .ui-button{justify-self:start;padding:5px var(--space-3);border:var(--bw) solid var(--edge);border-radius:var(--r-xs);
   background:var(--bg);color:var(--fg);font:inherit;font-size:var(--text-control);cursor:pointer}
 .ui-button:hover{border-color:var(--rail)}
 
-/* 테마 견본. 그 테마가 가진 값을 그 테마의 값으로 그린다. 바탕과 카드 두 칸만
-   칠하면 테마 사이의 차이가 보이지 않는다.
+/* 테마 견본. 견본은 crudui 선택 필드의 선택지 레이블이고, 그 테마의 값을 사용자 속성으로 받아 그 값으로 그린다
+   (settings-ui.js 의 themeChoice). 바탕과 카드 두 칸만 칠하면 테마 사이의 차이가 보이지 않는다.
 
-     상자 바탕   --bg          카드 둘      --card 와 --edge
-     왼쪽 띠     --rail        둘 사이      --rule (통로가 0 인 테마)
-     오른쪽 점   --focus       모서리       그 테마의 반경
-     둘의 간격   그 테마의 통로                                              */
-.th-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px;
-  margin:0 0 14px}
-.th{display:flex;flex-direction:column;align-items:stretch;gap:5px;padding:3px;
-  border:var(--bw) solid transparent;border-radius:var(--r-xs);background:transparent;
-  color:var(--muted);font:inherit;font-size:var(--text-caption);cursor:pointer}
-.th:hover{color:var(--fg)}
-.th[data-on=true]{border-color:var(--focus);color:var(--fg)}
-.th__box{position:relative;display:block;height:42px;overflow:hidden;
-  border:1px solid;border-radius:var(--r-xs)}
-.th__rail{position:absolute;left:0;top:0;bottom:0;width:4px}
-.th__pair{position:absolute;left:10px;top:6px;right:6px;bottom:6px;display:flex}
-.th__card{position:relative;flex:1 1 0;min-width:0;border:1px solid}
-.th__dot{position:absolute;right:3px;bottom:3px;width:6px;height:6px;border-radius:50%}
-.th__name{text-align:center}
+     상자 바탕   --th-bg       카드 둘      --th-card 와 --th-edge
+     왼쪽 띠     --th-rail     둘 사이      --th-between (통로가 0 인 테마는 경계선 색)
+     오른쪽 점   --th-focus    모서리       --th-radius
+     둘의 간격   --th-slit                                                   */
+.set-card .th-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px}
+.set-card .th-grid > input{position:absolute;opacity:0;pointer-events:none}
+.set-card .th{display:flex;flex-direction:column;align-items:stretch;gap:5px;padding:3px;margin:0;
+  border:var(--bw) solid transparent;border-radius:var(--r-xs);
+  color:var(--muted);font-size:var(--text-caption);text-align:center;cursor:pointer}
+.set-card .th:hover{color:var(--fg)}
+.set-card .th-grid > input:checked + .th{border-color:var(--focus);color:var(--fg)}
+.set-card .th-grid > input:focus-visible + .th{outline:2px solid var(--focus);outline-offset:2px}
+.set-card .th::before{content:"";display:block;height:42px;box-sizing:border-box;
+  border:1px solid var(--th-edge);border-radius:var(--r-xs);
+  background:
+    radial-gradient(circle,var(--th-focus) 0 2.5px,transparent 3px) no-repeat right 12px bottom 10px / 7px 7px,
+    linear-gradient(var(--th-rail),var(--th-rail)) no-repeat left top / 4px 100%,
+    linear-gradient(var(--th-card),var(--th-card)) no-repeat left 10px top 6px / calc(50% - 8px - var(--th-slit) / 2) calc(100% - 12px),
+    linear-gradient(var(--th-card),var(--th-card)) no-repeat right 6px top 6px / calc(50% - 8px - var(--th-slit) / 2) calc(100% - 12px),
+    linear-gradient(var(--th-between),var(--th-between)) no-repeat left 10px top 6px / calc(100% - 16px) calc(100% - 12px),
+    var(--th-bg)}
 
 #applicationError {
   padding: 8px 12px;
@@ -523,8 +503,6 @@ button:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
   font: var(--text-control)/var(--line-height) var(--font);
   user-select: text;
 }
-.set-reset { font-size: var(--text-caption); }
-.set-row:has(.set-reset) { flex-wrap: wrap; }
 
 /* 카드 내용의 글자 배율은 프레임 배율과 카드 배율의 곱이다(docs/spec/text-size.md). 판은 그 값이 1 이
    아닐 때만 data-text-zoom 과 --text-zoom 을 쓴다. WebKit 은 zoom 요소의 퍼센트 크기를 확대하지 않으므로

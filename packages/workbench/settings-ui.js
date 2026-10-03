@@ -1,12 +1,12 @@
 // 설정 모달.
 //
-// 560px 카드. 헤더에 제목과 닫기 버튼, 왼쪽에 절 목록, 오른쪽에 「이름 124px +
-// 컨트롤」 행이 들어간다. 행은 묶음으로 나뉘고 묶음마다 이름과 설명 한 줄을 갖는다.
+// 560px 카드. 헤더에 제목과 닫기 버튼, 왼쪽에 절 목록, 오른쪽에 범위 탭과 절의 폼이 들어간다. 절의 폼은
+// settings-form.js 의 컨트롤 정의로만 조립한다. 폼은 묶음으로 나뉘고 묶음마다 이름과 설명을 가지며, 행은 「이름
+// 칸 + 컨트롤」 한 줄이다.
 //
 // 설정의 형식마다 컨트롤은 하나다(docs/spec/settings.md 의 Controls). 켜고 끄는 값은
 // 스위치, 나열된 값 중 하나는 선택 상자, 테마는 견본 격자, 경계가 있는 정수는 슬라이더,
-// 문자열과 주소는 글자 입력, 세트 참조는 선택 상자다. 기본 select 와 checkbox 는 테마의
-// 색을 따르지 않으므로 컨트롤은 app.css 의 모양을 쓴다.
+// 문자열과 주소는 글자 입력, 세트 참조는 선택 상자다.
 //
 // [data-native-modal] 요소다. DOM 은 네이티브 표면 위에 그릴 수 없으므로 호스트가
 // 이 요소를 별도 뷰에 렌더링한다. 그 뷰는 사본이므로 여기서 등록한 리스너가 동작하지
@@ -19,6 +19,7 @@ import { active } from "./projects.js";
 import { icon } from "./icons.js";
 import { onGripDrag, showValue } from "./card.js";
 import { commandOf, delegate, mark, run } from "./commands.js";
+import { bound, button, line, note, renderSection, select, slider, swatches, text, toggle, withRow } from "./settings-form.js";
 import { pluginUnits } from "./environment.js";
 import { matchPlugins } from "./plugin-search.js";
 import { restoreScroll, scrollPositions } from "./scroll-keep.js";
@@ -49,82 +50,43 @@ const themeName = () => value("theme");
 const modeName = () => value("mode");
 const gapSetting = () => value("gap");
 
-/** 「이름 + 컨트롤」 한 행을 만든다. */
-function row(label, control) {
-  const el = document.createElement("label");
-  el.className = "set-row";
-  const name = document.createElement("span");
-  name.className = "set-row__name";
-  name.textContent = label;
-  el.append(name, control);
-  const field = control.matches("[data-set]") ? control : control.querySelector("[data-set]");
-  // 기본값: 설정 컨트롤이 없는 행(버튼만 있는 행)은 키가 없다.
-  const key = field?.dataset.set;
-  if (scope === "project" && key && overridden(key)) {
-    const resetButton = press(`reset:${key}`, "전역값 사용");
-    resetButton.classList.add("set-reset");
-    el.append(resetButton);
-  }
-  return el;
-}
-
-/**
- * 행 묶음 하나를 만든다. 이름, 설명 한 줄, 그리고 행들.
- *
- * 행을 나란히 두기만 하면 무엇이 배치를 바꾸고 무엇이 표시만 바꾸는지 보이지 않는다.
- */
-function group(name, text, children) {
-  const el = document.createElement("section");
-  el.className = "set-group";
-  const head = document.createElement("h4");
-  head.className = "set-group__name";
-  head.textContent = name;
-  const cap = document.createElement("p");
-  cap.className = "set-caption";
-  cap.textContent = text;
-  el.append(head, cap, ...children);
-  return el;
-}
-
-/* 현재 값을 프로퍼티가 아니라 속성으로 설정한다.
-   호스트에 전송하는 것은 innerHTML 이고 직렬화되는 것은 속성뿐이다.
-   checked/selected/value 를 프로퍼티로만 설정하면 사본이 초기값으로 렌더링된다. */
-
-/**
- * 값을 입력하는 컨트롤의 명령. 설정 이름이면 core.settings.change, 사이드바 연결
- * (link:<자리>:<플러그인>)이면 core.settings.link 다.
- */
-function valueCommand(el, key) {
+/** 값을 입력하는 컨트롤의 속성. 설정 이름이면 core.settings.change, 사이드바 연결(link:<자리>:<플러그인>)이면 core.settings.link 다. */
+function valueAttributes(key) {
   const [kind, place, plugin] = key.split(":");
+  const own = { "data-set": key, "data-expose": "core.settings-modal.set" };
   // 기본값: link:left: 처럼 플러그인 부분이 빈 키는 일반 선택이므로 plugin 은 null 이다(docs/spec/settings.md).
-  if (kind === "link") mark(el, "core.settings.link", { place, plugin: plugin || null, scope }, "set");
-  else mark(el, "core.settings.change", { key, scope });
+  if (kind === "link") return bound("core.settings.link", { place, plugin: plugin || null, scope }, "set", own);
+  return bound("core.settings.change", { key, scope }, undefined, own);
 }
 
-/** 선택 상자를 만든다. 명령은 호출자가 연결한다. 현재 값이 선택지에 없으면 예외를 던진다. */
-function selectBox(key, options, now) {
-  if (!options.some(([value]) => value === now)) throw new Error(`unknown settings choice ${String(now)} for ${key}`);
-  const wrap = document.createElement("span");
-  wrap.className = "select-field";
-  const el = document.createElement("select");
-  el.dataset.set = key;
-  el.dataset.expose = "core.settings-modal.set";
-  for (const [v, label] of options) {
-    const o = document.createElement("option");
-    o.value = v;
-    o.textContent = label;
-    if (v === now) o.setAttribute("selected", "");
-    el.appendChild(o);
-  }
-  wrap.appendChild(el);
-  return wrap;
+/** 범위의 값을 전역 값으로 되돌리는 버튼. */
+function resetButton(key, content) {
+  return button("", content, bound("core.settings.reset", { key }, undefined,
+    { "data-key": `reset:${key}`, "data-expose": "core.settings-modal.reset" }));
 }
 
-/** 설정의 선택 상자. 선택한 값이 key 와 함께 core.settings.change 나 core.settings.link 로 간다. */
-function choose(key, options, now) {
-  const wrap = selectBox(key, options, now);
-  valueCommand(wrap.firstChild, key);
-  return wrap;
+/**
+ * 설정 하나의 행. make(label) 이 컨트롤 정의를 만든다. 프로젝트 범위에서 그 설정을 재정의했으면 컨트롤 옆에 전역값
+ * 사용 버튼을 둔다. 이름은 행에 한 번 쓴다.
+ */
+function settingRow(key, label, make) {
+  if (!(scope === "project" && overridden(key))) return make(label);
+  return line(label, [make(""), resetButton(key, "전역값 사용")]);
+}
+
+/** 설정의 선택 상자. */
+function choose(key, label, options, now) {
+  return settingRow(key, label, (name) => select(name, options, now, valueAttributes(key)));
+}
+
+/** 설정의 슬라이더. */
+function slide(key, label, [min, max], unit) {
+  return settingRow(key, label, (name) => slider(name, [min, max], value(key), unit, valueAttributes(key)));
+}
+
+/** 설정의 스위치. */
+function flip(key, label) {
+  return settingRow(key, label, (name) => toggle(name, value(key), valueAttributes(key)));
 }
 
 /** 설정의 선택지에 이름을 붙인다. 선택지와 순서는 settings.js 의 CHOICES 가 정한다. */
@@ -141,7 +103,7 @@ function named(key, labels) {
  */
 function scopeTabs(options, now) {
   const el = document.createElement("span");
-  el.className = "set-seg";
+  el.className = "set-scope-tabs";
   for (const [v, label] of options) {
     const b = document.createElement("button");
     b.type = "button";
@@ -155,156 +117,74 @@ function scopeTabs(options, now) {
   return el;
 }
 
-/** 켜고 끄는 값. */
-function toggle(key, now) {
-  const el = document.createElement("input");
-  el.type = "checkbox";
-  el.className = "set-switch";
-  el.dataset.set = key;
-  el.dataset.expose = "core.settings-modal.set";
-  valueCommand(el, key);
-  el.toggleAttribute("checked", now);
-  return el;
-}
-
-/** range 입력과 값 표시를 만든다. */
-function slide(key, min, max, now, unit) {
-  const wrap = document.createElement("span");
-  wrap.className = "set-slide";
-  const el = document.createElement("input");
-  el.type = "range";
-  el.dataset.set = key;
-  el.dataset.expose = "core.settings-modal.set";
-  valueCommand(el, key);
-  el.min = String(min);
-  el.max = String(max);
-  el.setAttribute("value", String(now));
-  const out = document.createElement("output");
-  out.textContent = `${now}${unit}`;
-  wrap.append(el, out);
-  return wrap;
-}
-
-/** 한 줄 문자열 입력. 값은 change 로 도착한다. */
-function text(key, maxLength, now) {
-  const el = document.createElement("input");
-  el.type = "text";
-  el.className = "set-text";
-  el.dataset.set = key;
-  el.dataset.expose = "core.settings-modal.set";
-  valueCommand(el, key);
-  el.maxLength = maxLength;
-  el.setAttribute("value", String(now));
-  return el;
-}
-
-/** 버튼을 만든다. */
-function press(key, label) {
-  const el = document.createElement("button");
-  el.className = "ui-button";
-  el.type = "button";
-  el.dataset.key = key;
-  el.dataset.expose = "core.settings-modal.reset";
-  mark(el, "core.settings.reset", { key: key.split(":")[1] });
-  el.textContent = label;
-  return el;
-}
-
 /**
- * 테마 견본 하나를 만든다.
- *
- * 바탕, 카드, 테두리, 레일, 포커스 다섯 값을 한 상자에 그린다. 두 칸만 칠하면 테마
- * 사이의 차이가 보이지 않는다. 모서리도 그 테마의 값으로 그린다.
+ * 테마 견본 선택지. 바탕, 카드, 테두리, 레일, 포커스, 통로를 CSS 사용자 속성으로 넘기고 app.css 의 .th 가 그린다.
+ * 두 칸만 칠하면 테마 사이의 차이가 보이지 않는다. 모서리도 그 테마의 값으로 그린다.
  */
-function swatch(theme) {
-  const el = document.createElement("button");
-  el.className = "th";
-  el.type = "button";
-  el.dataset.key = `theme:${theme.name}`;
-  el.dataset.expose = "core.settings-modal.theme";
-  mark(el, "core.settings.theme", { name: theme.name, scope });
-  el.dataset.on = String(theme.name === themeName());
+function themeChoice(theme) {
   const c = theme[modeName()];
   const gap = parseFloat(theme.shape.gap);
-  // 견본은 42px 이므로 실제 값을 그대로 쓰면 통로가 상자를 채운다. 절반으로 줄이되
-  // 통로가 0 인 테마는 1px 을 남기고 그 자리를 경계선 색으로 칠한다. 그 1px 이 두
-  // 카드가 공유하는 선이다.
+  // 견본은 42px 이므로 실제 값을 그대로 쓰면 통로가 상자를 채운다. 절반으로 줄이되 통로가 0 인 테마는 1px 을 남기고
+  // 그 자리를 경계선 색으로 칠한다. 그 1px 이 두 카드가 공유하는 선이다.
   const slit = gap === 0 ? 1 : Math.max(2, Math.round(gap / 2));
-  const between = gap === 0 ? c.rule : c.bg;
-  const r = Math.min(parseFloat(theme.shape.r) / 2, 5);
-  el.innerHTML =
-    `<span class="th__box" style="background:${c.bg};border-color:${c.edge}">` +
-    `<span class="th__rail" style="background:${c.rail}"></span>` +
-    `<span class="th__pair" style="gap:${slit}px;background:${between}">` +
-      `<span class="th__card" style="background:${c.card};border-color:${c.edge};` +
-        `border-radius:${r}px">` +
-        `<span class="th__dot" style="background:${c.focus}"></span></span>` +
-      `<span class="th__card" style="background:${c.card};border-color:${c.edge};` +
-        `border-radius:${r}px"></span>` +
-    `</span></span>` +
-    `<span class="th__name">${theme.name}</span>`;
-  return el;
+  const style = [
+    `--th-bg:${c.bg}`, `--th-edge:${c.edge}`, `--th-rail:${c.rail}`, `--th-card:${c.card}`, `--th-focus:${c.focus}`,
+    `--th-between:${gap === 0 ? c.rule : c.bg}`, `--th-slit:${slit}px`, `--th-radius:${Math.min(parseFloat(theme.shape.r) / 2, 5)}px`,
+  ].join(";");
+  return {
+    value: theme.name, label: theme.name, class: "th", style,
+    attributes: bound("core.settings.theme", { scope }, "name",
+      { "data-set": "theme", "data-expose": "core.settings-modal.theme", "data-on": String(theme.name === themeName()) }),
+  };
 }
 
 function drawGeneral() {
-  const grid = document.createElement("div");
-  grid.className = "th-grid";
-  for (const t of THEMES) grid.appendChild(swatch(t));
-
-  if (scope === "common") body.append(group("프로젝트", "프로젝트를 여는 방식은 모든 프로젝트에 적용됩니다. 이미 열린 창은 유지됩니다.", [
-    row("열기 방식", choose("projectOpening", named("projectOpening", { tabs: "현재 창", windows: "별도 창" }), value("projectOpening"))),
-  ]));
-  if (scope === "project" && overridden("theme")) grid.append(press("reset:theme", "전역 테마 사용"));
-  body.append(group("테마", "테마가 색과 형태의 기본값을 정하고, 모드는 그 테마의 밝은 쪽과 어두운 쪽을 고른다.", [
-    grid,
-    row("모드", choose("mode", named("mode", { dark: "어두움", light: "밝음" }), modeName())),
-  ]));
-
-  body.append(group("형태", "테마가 준 값에서 시작한다. 통로를 0 으로 내리면 카드가 선 하나를 공유한다.", [
-    row("통로", slide("gap", ...SHAPE_RANGES.gap, gapSetting(), "px")),
-    row("모서리", slide("radius", ...SHAPE_RANGES.radius, value("radius"), "px")),
-    row("폰트", choose("font", FONTS.map((f) => [f.id, f.name]), value("font"))),
-    row("글자 크기", slide("size", ...SHAPE_RANGES.size, value("size"), "px")),
-  ]));
-
-  body.append(group("위치", "프로젝트 탭이 놓이는 위치. 바꾸면 카드 배치도 함께 바뀐다.", [
-    row("프로젝트 탭 위치", choose("projectTabs", named("projectTabs", { top: "위", left: "왼쪽" }), value("projectTabs"))),
-  ]));
-
-  body.append(group("사이드바", "표시 스위치는 해당 변의 모든 창 사이드바에 적용된다. 일반 세트와 플러그인 창 세트는 각각 독립된 열에 표시된다.", [
-    row("왼쪽 사이드바 보이기", toggle("left", value("left"))),
-    row("오른쪽 사이드바 보이기", toggle("right", value("right"))),
-    row("왼쪽 사이드바 세트", choose("link:left:", generalOptions(), choiceOf("left", null))),
-    row("오른쪽 사이드바 세트", choose("link:right:", generalOptions(), choiceOf("right", null))),
-    ...(scope === "project" && overridden("links") ? [row("", press("reset:links", "전역 연결 사용"))] : []),
-  ]));
-
-  body.append(group("사이드바 크기", "사이드바의 폭(pt). 처음 폭은 카드 안 사이드바와 새 창 사이드바 열이 여는 폭이며 최소 폭과 최대 폭 사이여야 한다.",
-    Object.entries(LAYOUT_RANGES).map(([key, [min, max]]) => row(SIZE_LABELS[key], slide(key, min, max, value(key), "pt")))));
-
-  body.append(group("표시", "배치는 그대로 두고 보이는 모습만 바꾼다.", [
-    row("포커스 표시", choose("focusInd", named("focusInd", { border: "테두리", corner: "꺽쇠" }), value("focusInd"))),
-    row("경계선", choose("fullRule", named("fullRule", { under: "가림", over: "보임", none: "숨김" }), value("fullRule"))),
-    row("포커스 밖 흐리게", toggle("dim", value("dim"))),
-  ]));
-
-  body.append(group("언어", "애플리케이션 메뉴가 이 언어를 따른다. 자동은 시스템 언어이고 목록에 없으면 영어다.", [
-    row("언어", choose("language",
-      [["auto", "자동"], ...MENU_LANGUAGES.map(({ id, label }) => [id, label])], value("language"))),
-  ]));
+  const theme = [swatches("", THEMES.map(themeChoice), themeName(), "th-grid")];
+  if (scope === "project" && overridden("theme")) theme.push(resetButton("theme", "전역 테마 사용"));
+  const groups = [];
+  if (scope === "common") groups.push({ name: "프로젝트", caption: "프로젝트를 여는 방식은 모든 프로젝트에 적용됩니다. 이미 열린 창은 유지됩니다.", rows: [
+    choose("projectOpening", "열기 방식", named("projectOpening", { tabs: "현재 창", windows: "별도 창" }), value("projectOpening")),
+  ] });
+  groups.push(
+    { name: "테마", caption: "테마가 색과 형태의 기본값을 정하고, 모드는 그 테마의 밝은 쪽과 어두운 쪽을 고른다.", rows: [
+      ...theme,
+      choose("mode", "모드", named("mode", { dark: "어두움", light: "밝음" }), modeName()),
+    ] },
+    { name: "형태", caption: "테마가 준 값에서 시작한다. 통로를 0 으로 내리면 카드가 선 하나를 공유한다.", rows: [
+      slide("gap", "통로", SHAPE_RANGES.gap, "px"),
+      slide("radius", "모서리", SHAPE_RANGES.radius, "px"),
+      choose("font", "폰트", FONTS.map((f) => [f.id, f.name]), value("font")),
+      slide("size", "글자 크기", SHAPE_RANGES.size, "px"),
+    ] },
+    { name: "위치", caption: "프로젝트 탭이 놓이는 위치. 바꾸면 카드 배치도 함께 바뀐다.", rows: [
+      choose("projectTabs", "프로젝트 탭 위치", named("projectTabs", { top: "위", left: "왼쪽" }), value("projectTabs")),
+    ] },
+    { name: "사이드바", caption: "표시 스위치는 해당 변의 모든 창 사이드바에 적용된다. 일반 세트와 플러그인 창 세트는 각각 독립된 열에 표시된다.", rows: [
+      flip("left", "왼쪽 사이드바 보이기"),
+      flip("right", "오른쪽 사이드바 보이기"),
+      linkRow("left", null, "왼쪽 사이드바 세트"),
+      linkRow("right", null, "오른쪽 사이드바 세트"),
+      ...(scope === "project" && overridden("links") ? [resetButton("links", "전역 연결 사용")] : []),
+    ] },
+    { name: "사이드바 크기", caption: "사이드바의 폭(pt). 처음 폭은 카드 안 사이드바와 새 창 사이드바 열이 여는 폭이며 최소 폭과 최대 폭 사이여야 한다.",
+      rows: Object.entries(LAYOUT_RANGES).map(([key, range]) => slide(key, SIZE_LABELS[key], range, "pt")) },
+    { name: "표시", caption: "배치는 그대로 두고 보이는 모습만 바꾼다.", rows: [
+      choose("focusInd", "포커스 표시", named("focusInd", { border: "테두리", corner: "꺽쇠" }), value("focusInd")),
+      choose("fullRule", "경계선", named("fullRule", { under: "가림", over: "보임", none: "숨김" }), value("fullRule")),
+      flip("dim", "포커스 밖 흐리게"),
+    ] },
+    { name: "언어", caption: "애플리케이션 메뉴가 이 언어를 따른다. 자동은 시스템 언어이고 목록에 없으면 영어다.", rows: [
+      choose("language", "언어", [["auto", "자동"], ...MENU_LANGUAGES.map(({ id, label }) => [id, label])], value("language")),
+    ] },
+  );
+  body.insertAdjacentHTML("beforeend", renderSection(groups));
 }
 
-/** 버튼 하나를 만든다. key 로 응답을 찾고 name 으로 공개하며 명령을 가리킨다. */
-function button(key, name, label, command, params, on = null) {
-  const el = document.createElement("button");
-  el.className = "ui-button";
-  el.type = "button";
-  el.dataset.key = key;
-  el.dataset.expose = name;
-  mark(el, command, params);
-  if (on !== null) el.dataset.on = String(on);
-  el.textContent = label;
-  return el;
+/** 버튼 하나. key 로 응답을 찾고 name 으로 공개하며 명령을 가리킨다. */
+function action(label, key, name, content, command, params, on = null, extra = {}) {
+  const own = { "data-key": key, "data-expose": name, ...extra };
+  if (on !== null) own["data-on"] = String(on);
+  return button(label, content, bound(command, params, undefined, own));
 }
 
 /** 세트 선택 상자의 세트 항목. 값은 세트 id 다. */
@@ -318,91 +198,77 @@ function choiceOf(place, plugin) {
   if (!found) return "off";
   return found.set;
 }
+/** 사이드바 자리 하나의 세트 선택 행. */
+function linkRow(place, plugin, label) {
+  // 기본값: 일반 선택(plugin 이 null)의 키는 플러그인 부분이 비어 있다(link:left:, docs/spec/settings.md).
+  const key = `link:${place}:${plugin ?? ""}`;
+  return select(label, generalOptions(), choiceOf(place, plugin), valueAttributes(key));
+}
 
 /** 플러그인 설정 형식의 컨트롤(docs/spec/settings.md 의 Controls). 형식마다 하나다. */
 const DECLARED_CONTROLS = {
-  enum: (key, definition, now) => choose(key, definition.values.map((item) => [item, item]), now),
-  integer: (key, definition, now) => slide(key, definition.minimum, definition.maximum, now, ""),
-  string: (key, definition, now) => text(key, definition.maxLength, now),
-  address: (key, definition, now) => text(key, 2048, now),
+  enum: (label, key, definition, now) => select(label, definition.values.map((item) => [item, item]), now, valueAttributes(key)),
+  integer: (label, key, definition, now) => slider(label, [definition.minimum, definition.maximum], now, "", valueAttributes(key)),
+  string: (label, key, definition, now) => text(label, now, valueAttributes(key)),
+  address: (label, key, definition, now) => text(label, now, valueAttributes(key)),
 };
 
-/** 설정 한 행. 선언된 형식의 컨트롤이다. */
+/** 선언된 설정 한 행. 선언된 형식의 컨트롤이고, 설명은 컨트롤 아래에 쓴다. 상태는 data-row 로 행을 찾는다. */
 function declaredRow(key, definition) {
   if (!Object.hasOwn(DECLARED_CONTROLS, definition.type)) throw new Error(`setting ${key} has no control for type ${definition.type}`);
-  const control = DECLARED_CONTROLS[definition.type](key, definition, value(key));
-  const el = row(definition.label, control);
-  el.dataset.row = key;
-  if (!definition.description) return [el];
-  // 설명은 행 바로 아래 한 줄이다. core.settings-modal 의 rows 가 행과 함께 보고한다.
-  const note = document.createElement("p");
-  note.className = "set-caption";
-  note.dataset.describes = key;
-  note.textContent = definition.description;
-  return [el, note];
+  const item = settingRow(key, definition.label, (label) => {
+    const made = DECLARED_CONTROLS[definition.type](label, key, definition, value(key));
+    if (definition.description && label !== "") made.spec.description = definition.description;
+    return made;
+  });
+  if (definition.description && item.spec.type === "group") item.spec.description = definition.description;
+  return withRow(item, key);
 }
 
 /** 세트 한 줄의 설명. 제목, 배치, 섹션 이름. */
 // 기본값: 섹션이 없는 세트는 섹션 없음으로 보인다.
 const setLine = (s) => `${s.title} · ${s.layout === "tabs" ? "탭" : "목록"} · ${sectionNames(s.sections).join(", ") || "섹션 없음"}`;
 
-/** 플러그인 목록. 플러그인 관리 단추, 검색 칸, 검색어에 맞는 불러온 플러그인의 행이다. 행은 이름만 보인다. */
+/** 플러그인 목록. 플러그인 관리 버튼, 검색 칸, 검색어에 맞는 불러온 플러그인의 행이다. 행은 이름만 보인다. */
 function drawPluginList() {
   // 설치, 제거, 설명은 라이브러리의 플러그인 페이지가 보인다(docs/spec/installation.md 의 Plugin screen).
-  const manage = button("plugins:manage", "core.settings-modal.manage", "플러그인 관리", "core.plugins.browse", {});
-  const search = document.createElement("input");
-  search.type = "search";
-  search.className = "set-text";
-  search.placeholder = "이름, id, 설명으로 찾기";
-  search.dataset.set = "plugin-search";
-  search.dataset.expose = "core.settings-modal.search";
-  mark(search, "core.settings-modal.search", {}, "query");
-  search.setAttribute("value", query);
   const units = pluginUnits().toSorted((a, b) => a.id.localeCompare(b.id));
-  const rows = matchPlugins(units, query).map((unit) =>
-    button(`plugin:${unit.id}`, "core.settings-modal.plugin", unit.name, "core.settings-modal.plugin", { plugin: unit.id }));
-  for (const el of rows) el.dataset.listed = el.dataset.key.slice("plugin:".length);
-  if (!rows.length) {
-    const none = document.createElement("p");
-    none.className = "set-caption";
-    none.textContent = "찾는 플러그인이 없습니다.";
-    rows.push(none);
-  }
-  const list = document.createElement("div");
-  list.className = "set-list";
-  list.append(...rows);
-  body.append(group("플러그인", "창이 불러온 플러그인의 설정. 설치, 업데이트, 제거와 플러그인 설명은 플러그인 관리에서 본다.",
-    [row("", manage), row("찾기", search), list]));
+  const listed = matchPlugins(units, query).map((unit) =>
+    action("", `plugin:${unit.id}`, "core.settings-modal.plugin", unit.name, "core.settings-modal.plugin", { plugin: unit.id }, null,
+      { "data-listed": unit.id }));
+  const search = text("찾기", query, bound("core.settings-modal.search", {}, "query",
+    { "data-set": "plugin-search", "data-expose": "core.settings-modal.search" }));
+  search.spec.placeholder = "이름, id, 설명으로 찾기";
+  body.insertAdjacentHTML("beforeend", renderSection([{
+    name: "플러그인", caption: "창이 불러온 플러그인의 설정. 설치, 업데이트, 제거와 플러그인 설명은 플러그인 관리에서 본다.",
+    rows: [
+      action("", "plugins:manage", "core.settings-modal.manage", "플러그인 관리", "core.plugins.browse", {}),
+      search,
+      ...(listed.length ? listed : [note("찾는 플러그인이 없습니다.")]),
+    ],
+  }]));
 }
 
 /** 불러온 플러그인 한 개의 설정 페이지. 목록으로 돌아가는 버튼, 설정, 섹션, 사이드바 선택이다. */
 function drawPluginPage(unit) {
-  const back = button("plugins:list", "core.settings-modal.back", "목록", "core.settings-modal.plugin", { plugin: null });
-  body.append(group(unit.name, unit.id, [row("", back)]));
-
   const declared = Object.entries(settingDefinitions()).filter(([, d]) => d.plugin === unit.id);
-  if (declared.length) {
-    body.append(group("설정", `${unit.name} 플러그인이 선언한 설정.`, declared.flatMap(([key, d]) => declaredRow(key, d))));
-  } else {
-    const none = document.createElement("p");
-    none.className = "set-caption";
-    none.textContent = "이 플러그인에는 설정이 없습니다.";
-    body.append(group("설정", `${unit.name} 플러그인이 선언한 설정.`, [none]));
-  }
-
-  const names = document.createElement("p");
-  names.className = "set-caption";
-  names.textContent = unit.sections.length ? sectionNames(unit.sections).join(", ") : "이 플러그인에는 섹션이 없습니다.";
-  body.append(group("섹션", "이 플러그인이 사이드바에 제공하는 섹션.", [names]));
-
-  body.append(group("창 사이드바", "포커스와 무관하게 창 가장자리에 표시한다.", [
-    row("창 왼쪽 사이드바", choose(`link:window-left:${unit.id}`, generalOptions(), choiceOf("window-left", unit.id))),
-    row("창 오른쪽 사이드바", choose(`link:window-right:${unit.id}`, generalOptions(), choiceOf("window-right", unit.id))),
-  ]));
-  if (unit.surface) body.append(group("카드 사이드바", "카드 내부의 네 변에 표시한다.", [
-    ...[["left", "왼쪽"], ["right", "오른쪽"], ["top", "상단"], ["bottom", "하단"]].map(([side,label]) =>
-      row(`카드 ${label} 사이드바`, choose(`link:card-${side}:${unit.id}`, generalOptions(), choiceOf(`card-${side}`,unit.id)))),
-  ]));
+  const groups = [
+    { name: unit.name, caption: unit.id, rows: [
+      action("", "plugins:list", "core.settings-modal.back", "목록", "core.settings-modal.plugin", { plugin: null }),
+    ] },
+    { name: "설정", caption: `${unit.name} 플러그인이 선언한 설정.`,
+      rows: declared.length ? declared.map(([key, d]) => declaredRow(key, d)) : [note("이 플러그인에는 설정이 없습니다.")] },
+    { name: "섹션", caption: "이 플러그인이 사이드바에 제공하는 섹션.",
+      rows: [note(unit.sections.length ? sectionNames(unit.sections).join(", ") : "이 플러그인에는 섹션이 없습니다.")] },
+    { name: "창 사이드바", caption: "포커스와 무관하게 창 가장자리에 표시한다.", rows: [
+      linkRow("window-left", unit.id, "창 왼쪽 사이드바"),
+      linkRow("window-right", unit.id, "창 오른쪽 사이드바"),
+    ] },
+  ];
+  if (unit.surface) groups.push({ name: "카드 사이드바", caption: "카드 내부의 네 변에 표시한다.",
+    rows: [["left", "왼쪽"], ["right", "오른쪽"], ["top", "상단"], ["bottom", "하단"]].map(([side, label]) =>
+      linkRow(`card-${side}`, unit.id, `카드 ${label} 사이드바`)) });
+  body.insertAdjacentHTML("beforeend", renderSection(groups));
 }
 
 function drawPlugins() {
@@ -420,97 +286,59 @@ const SIZE_LABELS = {
   sidebarWidth: "처음 폭",
 };
 
-/** 섹션 행 하나의 선택 상자. 등록된 모든 섹션을 플러그인마다 optgroup 으로 묶는다. */
+/** 섹션 행 하나의 선택 상자. 등록된 모든 섹션을 플러그인마다 묶는다. */
 function sectionSelect(s, index, now) {
-  const wrap = document.createElement("span");
-  wrap.className = "select-field";
-  const el = document.createElement("select");
-  el.dataset.set = `row:${s.id}:${index}`;
-  el.dataset.expose = "core.settings-modal.row";
-  mark(el, "core.settings.sets.row", { id: s.id, action: "choose", index, scope }, "section");
-  for (const u of pluginUnits().filter((item) => item.sections.length)) {
-    const optgroup = document.createElement("optgroup");
-    optgroup.label = u.name;
-    for (const id of u.sections) {
-      const o = document.createElement("option");
-      o.value = id;
-      o.textContent = section(id).name;
-      if (id === now) o.setAttribute("selected", "");
-      optgroup.append(o);
-    }
-    el.append(optgroup);
-  }
+  const groups = pluginUnits().filter((item) => item.sections.length)
+    .map((u) => ({ label: u.name, choices: u.sections.map((id) => ({ value: id, label: section(id).name })) }));
   // 불러오지 않은 플러그인의 섹션은 선택지에 없으므로 현재 값으로만 보인다. 선택 상자가 다른 섹션을 고른 것처럼
   // 보이지 않도록 그 값을 따로 둔다(docs/spec/plugins.md).
-  if (!hasSection(now)) {
-    const kept = document.createElement("optgroup");
-    kept.label = "불러오지 않음";
-    const o = document.createElement("option");
-    o.value = now;
-    [o.textContent] = sectionNames([now]);
-    o.setAttribute("selected", "");
-    kept.append(o);
-    el.append(kept);
-  }
-  wrap.append(el);
-  return wrap;
+  if (!hasSection(now)) groups.push({ label: "불러오지 않음", choices: [{ value: now, label: sectionNames([now])[0] }] });
+  return { spec: { type: "select", items: groups, design: { attributes: bound("core.settings.sets.row",
+    { id: s.id, action: "choose", index, scope }, "section", { "data-set": `row:${s.id}:${index}`, "data-expose": "core.settings-modal.row" }) } },
+  value: now };
 }
 
 /** 세트 편집. 이름, 배치, 섹션 행(선택 상자와 ▲ ▼ −), 그리고 + 하나. */
 function setEditor(s) {
-  const title = document.createElement("input");
-  title.type = "text";
-  title.className = "set-text";
-  title.dataset.set = `title:${s.id}`;
-  title.dataset.expose = "core.settings-modal.set";
-  mark(title, "core.settings.sets.update", { id: s.id, scope }, "title");
-  title.maxLength = 40;
-  title.setAttribute("value", s.title);
-  const layout = selectBox(`layout:${s.id}`, [["list", "목록"], ["tabs", "탭"]], s.layout);
-  mark(layout.firstChild, "core.settings.sets.update", { id: s.id, scope }, "layout");
-  const rows = [row("이름", title), row("배치", layout)];
+  const rowAct = (actionName, content, index) => action("", `${actionName}:${s.id}:${index}`, "core.settings-modal.row-act", content,
+    "core.settings.sets.row", { id: s.id, action: actionName, index, scope });
+  const rows = [
+    text("이름", s.title, bound("core.settings.sets.update", { id: s.id, scope }, "title",
+      { "data-set": `title:${s.id}`, "data-expose": "core.settings-modal.set" })),
+    select("배치", [["list", "목록"], ["tabs", "탭"]], s.layout, bound("core.settings.sets.update", { id: s.id, scope }, "layout",
+      { "data-set": `layout:${s.id}`, "data-expose": "core.settings-modal.set" })),
+  ];
   s.sections.forEach((id, index) => {
-    const acts = document.createElement("span");
-    acts.className = "set-seg";
-    const act = (action, label) => button(`${action}:${s.id}:${index}`, "core.settings-modal.row-act", label,
-      "core.settings.sets.row", { id: s.id, action, index, scope });
-    if (index > 0) acts.append(act("up", "▲"));
-    if (index < s.sections.length - 1) acts.append(act("down", "▼"));
-    acts.append(act("remove", "−"));
-    const line = document.createElement("span");
-    line.className = "set-seg";
-    line.append(sectionSelect(s, index, id), acts);
-    rows.push(row(`섹션 ${index + 1}`, line));
+    rows.push(line(`섹션 ${index + 1}`, [
+      sectionSelect(s, index, id),
+      ...(index > 0 ? [rowAct("up", "▲", index)] : []),
+      ...(index < s.sections.length - 1 ? [rowAct("down", "▼", index)] : []),
+      rowAct("remove", "−", index),
+    ]));
   });
-  rows.push(row("", button(`add:${s.id}`, "core.settings-modal.add", "+", "core.settings.sets.row", { id: s.id, action: "add", scope })));
-  rows.push(row("", button("edit:", "core.settings-modal.edit", "완료", "core.settings-modal.edit", { set: null })));
-  return group(`세트 편집: ${s.title}`, "바꾼 값은 바로 저장된다. 같은 섹션은 한 세트에 한 번만 들어간다.", rows);
+  rows.push(action("", `add:${s.id}`, "core.settings-modal.add", "+", "core.settings.sets.row", { id: s.id, action: "add", scope }));
+  rows.push(action("", "edit:", "core.settings-modal.edit", "완료", "core.settings-modal.edit", { set: null }));
+  return { name: `세트 편집: ${s.title}`, caption: "바꾼 값은 바로 저장된다. 같은 섹션은 한 세트에 한 번만 들어간다.", rows };
 }
 
 function drawSidebars() {
   const sets = value("sets");
   if (!sets.some((s) => s.id === editing)) editing = null;
   const rows = sets.map((s) => {
-    const line = document.createElement("span");
-    line.className = "set-caption";
-    line.dataset.expose = "core.settings-modal.set-caption";
-    line.textContent = setLine(s);
-    const acts = document.createElement("span");
-    acts.className = "set-seg";
-    acts.append(
-      button(`edit:${s.id}`, "core.settings-modal.edit", "편집", "core.settings-modal.edit", { set: s.id }, s.id === editing),
-      button(`delete:${s.id}`, "core.settings-modal.delete", "삭제", "core.settings.sets.delete", { id: s.id, scope }),
-    );
-    const el = document.createElement("div");
-    el.className = "set-row";
-    el.append(line, acts);
-    return el;
+    const caption = note(setLine(s));
+    caption.spec.design = { wrapper: { attributes: { "data-expose": "core.settings-modal.set-caption" } } };
+    return line("", [
+      caption,
+      action("", `edit:${s.id}`, "core.settings-modal.edit", "편집", "core.settings-modal.edit", { set: s.id }, s.id === editing),
+      action("", `delete:${s.id}`, "core.settings-modal.delete", "삭제", "core.settings.sets.delete", { id: s.id, scope }),
+    ]);
   });
-  rows.push(row("", button("sets:create", "core.settings-modal.create", "새 세트", "core.settings.sets.create", { scope })));
-  if (scope === "project" && overridden("sets")) rows.push(row("", press("reset:sets", "전역 세트 사용")));
-  body.append(group("세트", "사이드바에 보여 줄 섹션 묶음. 어느 사이드바에 보일지는 일반과 플러그인 페이지에서 고른다.", rows));
+  rows.push(action("", "sets:create", "core.settings-modal.create", "새 세트", "core.settings.sets.create", { scope }));
+  if (scope === "project" && overridden("sets")) rows.push(resetButton("sets", "전역 세트 사용"));
+  const groups = [{ name: "세트", caption: "사이드바에 보여 줄 섹션 묶음. 어느 사이드바에 보일지는 일반과 플러그인 페이지에서 고른다.", rows }];
   const edited = sets.find((s) => s.id === editing);
-  if (edited) body.append(setEditor(edited));
+  if (edited) groups.push(setEditor(edited));
+  body.insertAdjacentHTML("beforeend", renderSection(groups));
 }
 
 const SECTIONS = [
@@ -595,11 +423,11 @@ export function settingsModalState() {
     };
   });
   // 선언된 설정의 행 이름과 설명. 플러그인 페이지가 manifest 의 label 과 description 으로 그린다.
-  const rows = [...card.querySelectorAll(".set-row[data-row]")].map((el) => ({
+  const rows = [...card.querySelectorAll("[data-row]")].map((el) => ({
     key: el.dataset.row,
-    name: el.querySelector(".set-row__name").textContent,
+    name: el.querySelector(":scope > .crudui-node__header .crudui-node__label").textContent,
     // 기본값: description 이 없는 설정 행은 설명이 null 이다.
-    description: card.querySelector(`[data-describes="${CSS.escape(el.dataset.row)}"]`)?.textContent ?? null,
+    description: el.querySelector(":scope > .crudui-node__header .crudui-node__description")?.textContent ?? null,
   }));
   const r = card.getBoundingClientRect();
   const listed = [...card.querySelectorAll("[data-listed]")].map((el) => el.dataset.listed);
@@ -678,7 +506,6 @@ export function drawSettings() {
   body.dataset.scrollKey = scrollKey();
   // 범위 탭은 모든 절의 컨트롤 위에 있다.
   const tabs = scopeTabs([["common", "전역"], ...(settingProject() ? [["project", "프로젝트"]] : [])], scope);
-  tabs.className = "set-scope-tabs";
   tabs.setAttribute("role", "group");
   tabs.setAttribute("aria-label", "설정 범위");
   for (const tab of tabs.children) tab.setAttribute("aria-pressed", tab.dataset.on);
