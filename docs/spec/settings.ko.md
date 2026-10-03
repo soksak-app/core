@@ -63,7 +63,7 @@
 
 ### 사이드바
 
-이 절은 세트 목록과 새 세트를 보여 준다. 각 행은 세트 제목, 배치(목록 또는 탭), 섹션 이름, 버튼 둘을 보여 준다. 편집(`core.settings-modal.edit {set}`)과 삭제(`core.settings.sets.delete {id, scope}`)다. 줄은 버튼이 남긴 행 너비를 쓰고, 버튼은 행의 오른쪽 끝에 놓이며, 각 줄은 세트 순서대로 dom entry `core.settings-modal.set-caption`이다. 새 세트는 `core.settings.sets.create {scope}`를 실행한다. 이 명령은 제목 "새 세트", 배치 `list`, 섹션이 없는 세트를 더하고 그 세트의 편집을 연다.
+이 절은 세트 목록과 새 세트를 보여 준다. 각 행은 세트 제목, 배치(목록 또는 탭), 섹션 이름, 버튼 둘을 보여 준다. 편집(`core.settings-modal.edit {set}`)과 삭제(`core.settings.sets.delete {id, scope}`)다. 세트 제목은 이름 칸에 쓰고, 배치와 섹션 이름은 한 줄로 컨트롤 칸에 쓴다. 그 줄은 버튼이 남긴 컨트롤 칸 너비를 쓰며, 각 줄은 세트 순서대로 dom entry `core.settings-modal.set-caption`이다. 새 세트는 `core.settings.sets.create {scope}`를 실행한다. 이 명령은 제목 "새 세트", 배치 `list`, 섹션이 없는 세트를 더하고 그 세트의 편집을 연다.
 
 세트 편집은 다음을 보여 준다.
 

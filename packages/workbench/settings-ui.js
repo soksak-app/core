@@ -225,9 +225,9 @@ function declaredRow(key, definition) {
   return withRow(item, key);
 }
 
-/** 세트 한 줄의 설명. 제목, 배치, 섹션 이름. */
+/** 세트 한 행의 설명. 배치와 섹션 이름이다. 제목은 행의 이름 칸에 쓴다. */
 // 기본값: 섹션이 없는 세트는 섹션 없음으로 보인다.
-const setLine = (s) => `${s.title} · ${s.layout === "tabs" ? "탭" : "목록"} · ${sectionNames(s.sections).join(", ") || "섹션 없음"}`;
+const setLine = (s) => `${s.layout === "tabs" ? "탭" : "목록"} · ${sectionNames(s.sections).join(", ") || "섹션 없음"}`;
 
 /** 플러그인 목록. 플러그인 관리 버튼, 검색 칸, 검색어에 맞는 불러온 플러그인의 행이다. 행은 이름만 보인다. */
 function drawPluginList() {
@@ -327,7 +327,7 @@ function drawSidebars() {
   const rows = sets.map((s) => {
     const caption = note(setLine(s));
     caption.spec.design = { wrapper: { attributes: { "data-expose": "core.settings-modal.set-caption" } } };
-    return line("", [
+    return line(s.title, [
       caption,
       action("", `edit:${s.id}`, "core.settings-modal.edit", "편집", "core.settings-modal.edit", { set: s.id }, s.id === editing),
       action("", `delete:${s.id}`, "core.settings-modal.delete", "삭제", "core.settings.sets.delete", { id: s.id, scope }),
