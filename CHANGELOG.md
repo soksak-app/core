@@ -4,6 +4,7 @@
 
 ## Unreleased
 
+- G1.4-87: the settings window draws each setting form with one control: a switch, a select box for every choice, the theme swatches, a slider, or a text field; choices are no longer rows of buttons, and `core.settings-modal` reports the options of each select box.
 - G1.4-86: plugins are installed, updated, removed, enabled and disabled on the 플러그인 page of the library, which shows each plugin's description, versions and sidecars; the settings window keeps only the settings of loaded plugins and opens that page with 플러그인 관리.
 - G1.4-96: a window check confirms that the settings modal is on screen at the presented time once the window reports it shown, and the example verification states that wait for modal captures.
 - G1.4-95: a window check prints each failed cleanup step as a diagnostic, so a cleanup failure is visible when the check itself failed.
