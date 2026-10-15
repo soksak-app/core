@@ -4,6 +4,7 @@
 
 ## 미배포
 
+- F192.1.6: embed kit의 client가 애플리케이션을 sidecar의 socket에 잇고, configure와 입력을 받고 frame을 보낸다.
 - F192.1.5: embed kit이 darwin에서 host가 image region에 받는 형식인, 16-byte nonce를 가진 global IOSurface로 frame을 공유한다.
 - F192.1.4: embed kit의 버퍼 ring은 애플리케이션이 free 버퍼에만 그리게 하고, 뒤의 frame이 소비되면 버퍼를 free로 만든다.
 - F192.1.3: embed kit의 protocol 모듈이 모든 메시지를 한 줄로 읽고 쓰며, 문서를 어긴 줄을 그것을 이름하는 오류로 거부한다.

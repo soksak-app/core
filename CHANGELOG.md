@@ -4,6 +4,7 @@
 
 ## Unreleased
 
+- F192.1.6: the client of the embed kit connects an application to the socket of its sidecar, takes configure and input, and sends frames.
 - F192.1.5: the embed kit shares frames on darwin through global IOSurfaces with a 16-byte nonce, the form that the host accepts for an image region.
 - F192.1.4: the buffer ring of the embed kit lets the application draw only into a free buffer and frees a buffer when a later frame is consumed.
 - F192.1.3: the protocol module of the embed kit reads and writes every message as one line and refuses a line that breaks the document with an error that names it.
