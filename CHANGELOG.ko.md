@@ -4,6 +4,7 @@
 
 ## 미배포
 
+- F192.1.7: embed kit의 시험 애플리케이션이 매 frame 움직이는 막대와 pointer 표시를 그리고 각 입력과 present를 시각과 함께 기록한다.
 - F192.1.6: embed kit의 client가 애플리케이션을 sidecar의 socket에 잇고, configure와 입력을 받고 frame을 보낸다.
 - F192.1.5: embed kit이 darwin에서 host가 image region에 받는 형식인, 16-byte nonce를 가진 global IOSurface로 frame을 공유한다.
 - F192.1.4: embed kit의 버퍼 ring은 애플리케이션이 free 버퍼에만 그리게 하고, 뒤의 frame이 소비되면 버퍼를 free로 만든다.
