@@ -4,6 +4,7 @@
 
 ## 미배포
 
+- F192.2.6: 애플리케이션 plugin이 웹 주소인 프로그램을 document region에 보이고 sidecar를 시작하지 않는다.
 - F192.2.4, F192.2.5: 애플리케이션 plugin이 로컬 저장소로 시작하고, 그 page가 설정의 애플리케이션을 애플리케이션 sidecar가 공급하는 image region 하나에 보이며 카드의 입력을 그것에 넘긴다.
 - F192.2.2, F192.2.3: 애플리케이션 sidecar가 표면의 애플리케이션을 시작하고 멈추며, configure, frame, host 응답, page 입력을 중계하고, 스스로 끝난 애플리케이션을 그 종료를 이름하는 오류로 보고한다.
 - F192.2.1: 애플리케이션 sidecar가 standard input·output transport, 검사, 체크리스트, 체인지로그를 가진 버전 0.0.1 로컬 저장소로 시작한다.
