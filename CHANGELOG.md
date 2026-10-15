@@ -4,6 +4,7 @@
 
 ## Unreleased
 
+- F192.1.4: the buffer ring of the embed kit lets the application draw only into a free buffer and frees a buffer when a later frame is consumed.
 - F192.1.3: the protocol module of the embed kit reads and writes every message as one line and refuses a line that breaks the document with an error that names it.
 - F192.1.1, F192.1.2: the embed kit starts as a local repository with its checks, checklist and changelog, and its protocol document defines every message, the framing and the token of a shared buffer for each system.
 - F161.56, F161.59, F161.62: closed as not reproduced on the current builds, with the records that show a recurrence in place.
