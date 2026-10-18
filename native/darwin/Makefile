@@ -43,7 +43,8 @@
 #                         With LONG (at least 6 minutes) it runs only U and S at the same time, each in its own window, both
 #                         ordered front without activating the application. Each minute after the loads it prints a line per
 #                         variant with the footprint total, the MALLOC dirty bytes, the WebKit malloc dirty bytes, and the graphics
-#                         and JS JIT dirty bytes. At the end it prints the least-squares slope of the total in megabytes per minute
+#                         and JS JIT dirty bytes, the raw ri_phys_footprint bytes, the CPU time of the process and whether its
+#                         window is visible, and vm.loadavg at the start and every 30 minutes. At the end it prints the least-squares slope of the total in megabytes per minute
 #                         over minutes 5 to LONG for U and S, and the difference S-U. It prints numbers and asserts nothing.
 #                         VARIANTS (for example U,V1,V2,V3) measures only the named variants of the table
 #   make repeat TEST=<name>_test COUNT=<n>
