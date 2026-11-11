@@ -4,6 +4,7 @@
 
 ## 미배포
 
+- F715: 문서 영역이 기존 구독에 세 번째 스트림 이름 `interactive`를 받는다. 모든 프레임의 콘텐츠 월드 스크립트가 자기 문서의 조작 가능 요소를 프레임 로컬 rect와 sensitive 플래그로 보고하고 프레임 요소의 로드마다 클레임을 발급하며, 호스트가 각 클레임을 짝 맞는 프레임 안의 호출로 전달하고 보고를 스냅숏 승인 게이트 아래 보고 도착마다 하나의 값으로 접으며, 메인 프레임 커밋이 프레임 표를 비우고 reset을 보낸다. elements와 requests 스트림은 바뀌지 않는다.
 - F696-7: CI 는 `linux-node` job 에서 검증 pipeline 의 headless owner test 를 Linux 로 실행하고, 이 job 은 `os` field 가 Linux 를 제외하는 workspace project 없이 잠긴 dependency 를 설치한다. 실제 macOS 기능이 필요한 owner 는 macOS job 의 system owner 로 실행되고, `make check-windows-rust` 는 Windows host 에서 Rust host 를 Windows 용으로 검사한다.
 - F696-4-5: 인식을 대체하려고만 있던 reference-pixel 장치를 제거한다. native/darwin, Go·Rust host, plugin API의 document reference producer와 capture(`diagnostics.capture.document-reference`, 그 contract 행, 명세, provider), terminal reference acquisition과 그 recorded content·recorded fixture, capture callback fixture, 그리고 reference만 쓰던 composition pixel proof와 card frame geometry가 대상이다. 호출자 감사에서 다른 쓰임은 없었다. document frame identity entry, QR atlas, `serveContentPage`는 identity·IME·layout 쓰임으로 남고, root-only frame identity entry는 붙은 document가 plugin-root capability를 얻지 않는다는 검사를 유지한다.
 - F502-4: sidecar로 보내는 view call은 그 page의 send와 같은 admission을 거친다. 그래서 place가 도는 동안의 send는 그 place의 결과를 기다리고, place가 view를 놓은 뒤의 send는 보내지 않는다. send가 private sidecar bridge로 place를 건너뛰지 않는다. sidecar root와 선택적 correlation identifier의 fallback 이유를 적고, Tauri send command를 다른 command와 같은 형태로 쓰며, workbench host는 report default의 이유를 되살린다.
@@ -5437,7 +5438,7 @@
 
 - V5-96-14-5를 완료했다. 실패처럼 보인 결과는 검사 창이 비활성·비키·가림 상태에서 HID를 보낸 것이 원인이었다. active/key/비가림 상태를 기록한 뒤 재빌드 Tauri의 실제 TUI 일반 드래그가 마우스 이동 추적 중 10/10 통과했다.
 
-- 일회용 endpoint가 아니라 선배가 현재 실행 중인 Tauri TUI 창을 직접 검사하기 위해 V5-96-14-6을 시작했다.
+- 일회용 endpoint가 아니라 현재 실행 중인 Tauri TUI 창을 직접 검사하기 위해 V5-96-14-6을 시작했다.
 
 - V5-96-14-6을 현재 사용자가 실행 중인 Tauri 창 자체로 완료했다. 현재 TUI 표면은 실제 HID를 누르고 끄는 동안 `selecting:true`, 해제 뒤 `selecting:false`를 보고했고, 10회 모두 세션 오류 없이 `selectionReleases`가 1씩 증가했다. 완전한 캡처는 316프레임, 최대 간격 25.65ms였다. 사용자의 수동 간헐 실패는 재현되지 않았으므로 해결됐다고 선언하지 않는다.
 
@@ -5468,7 +5469,7 @@
 
 - V5-96-14-2를 완료했다. 마우스 보고 중에도 일반 터미널 드래그는 글자를 선택하고 Shift 드래그는 TUI 마우스 보고를 보낸다. 두 계약 경로가 통과했고 `make native-test`는 Wails 221/221, Tauri 220/220을 보고했다.
 
-- 사용자가 선택 우선 변경 뒤 일반 TUI 드래그가 멈췄다고 보고해 V5-96-14-3을 시작했다.
+- 선택 우선 변경 뒤 일반 TUI 드래그가 멈춰서 V5-96-14-3을 시작했다.
 
 - V5-96-14-3을 완료했다. TUI의 일반 드래그 PTY 마우스 소유권을 복구하고 Shift 드래그 텍스트 선택을 유지했다. 집중 Rust 테스트와 이전 전체 네이티브 테스트가 통과했다.
 
