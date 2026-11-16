@@ -4,6 +4,7 @@
 
 ## 미배포
 
+- F869-5: GPUI host가 ready에 도달한다. soksak scheme은 주소의 owner의 start document를 응답하고, main thread에서 post한 task는 `post`가 return하기 전에 실행되며, app scheme과 staged frontend(adapter의 `StagedFrontend`)는 page 파일을 앞 구분자가 있거나 없는 page 경로로 읽는다. 검증: `packages/host/gpuikit`의 service와 page file test가 변경 전 adapter에서 실패했고 통과한다. debug bundle이 `ready:true`를 보고하고 project library를 보인다.
 - F867-9: view test host가 선언된 fault `command.runtime.data.get`으로 project data 읽기를 거부한다.
 - F867-8: view test host가 plugin page를 앱처럼 실행한다. view마다 window globals, 연 뒤의 변경, plugin 파일 제공, timer 관찰, 거부된 log batch, contribution module, 미뤄진 응답.
 - F867-7: view test host가 plugin의 실제 page module을 실행한다. `load(url)`이 그것을 view에 import하고 page는 handler `sok-view`로 자기 bridge를 만든다. `sidecarMessage`는 view의 route로 sidecar message를 전달하고, `request`는 page의 command를 실행한다.
@@ -5713,7 +5714,7 @@
 
 - V5-96-14-5를 완료했다. 실패처럼 보인 결과는 검사 창이 비활성·비키·가림 상태에서 HID를 보낸 것이 원인이었다. active/key/비가림 상태를 기록한 뒤 재빌드 Tauri의 실제 TUI 일반 드래그가 마우스 이동 추적 중 10/10 통과했다.
 
-- 일회용 endpoint가 아니라 선배가 현재 실행 중인 Tauri TUI 창을 직접 검사하기 위해 V5-96-14-6을 시작했다.
+- 일회용 endpoint가 아니라 현재 실행 중인 Tauri TUI 창을 직접 검사하기 위해 V5-96-14-6을 시작했다.
 
 - V5-96-14-6을 현재 사용자가 실행 중인 Tauri 창 자체로 완료했다. 현재 TUI 표면은 실제 HID를 누르고 끄는 동안 `selecting:true`, 해제 뒤 `selecting:false`를 보고했고, 10회 모두 세션 오류 없이 `selectionReleases`가 1씩 증가했다. 완전한 캡처는 316프레임, 최대 간격 25.65ms였다. 사용자의 수동 간헐 실패는 재현되지 않았으므로 해결됐다고 선언하지 않는다.
 
@@ -5744,7 +5745,7 @@
 
 - V5-96-14-2를 완료했다. 마우스 보고 중에도 일반 터미널 드래그는 글자를 선택하고 Shift 드래그는 TUI 마우스 보고를 보낸다. 두 계약 경로가 통과했고 `make native-test`는 Wails 221/221, Tauri 220/220을 보고했다.
 
-- 사용자가 선택 우선 변경 뒤 일반 TUI 드래그가 멈췄다고 보고해 V5-96-14-3을 시작했다.
+- 선택 우선 변경 뒤 일반 TUI 드래그가 멈춰서 V5-96-14-3을 시작했다.
 
 - V5-96-14-3을 완료했다. TUI의 일반 드래그 PTY 마우스 소유권을 복구하고 Shift 드래그 텍스트 선택을 유지했다. 집중 Rust 테스트와 이전 전체 네이티브 테스트가 통과했다.
 
