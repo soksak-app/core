@@ -18,7 +18,7 @@ A party groups two or more content cards that touch into one outline, marks one 
 
 - A card is identified by its layout identifier, the `id` of the card in the layout of its space ([layout cases](cases/layout/grid.json)).
 - A party is identified by `p<n>`, where `<n>` is the smallest positive integer that no party of the same space holds when the party is created. The identifier does not change while the party exists.
-- A party color is always a `#rrggbb` value. A new party takes the first of `party-1` to `party-6`, in that order, that no other party of its space uses; when all six are used, it takes the first of them. The value it takes is stored on the party, so reloading keeps it. A color that the person chose is used as chosen, with no normalization.
+- A party color is always a `#rrggbb` value. The tokens `party-1` and `party-2` are those of the theme, or the colors of the setting `party.palette` `apart` ([settings](settings.md#values)). A new party takes the first of `party-1` to `party-6`, in that order, that no other party of its space uses; when all six are used, it takes the first of them. The value it takes is stored on the party, so reloading keeps it. A color that the person chose is used as chosen, with no normalization.
 - A leader color is a `#rrggbb` value that the person chose, or `null`, which follows `party-leader` of the theme.
 - A card list has no duplicate. A card listed twice in one command is refused.
 

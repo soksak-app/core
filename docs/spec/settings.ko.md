@@ -33,7 +33,7 @@ chrome 버튼과 app 메뉴의 항목 설정…(Settings…), 단축키 `cmd+,`�
 | 프로젝트 (전역 범위에서만) | 열기 방식 `projectOpening` |
 | 테마 | 테마 견본 `theme`, 모드 `mode` |
 | 형태 | 통로 `gap`, 모서리 `radius`, 폰트 `font`, 글자 크기 `size` |
-| 파티 | 감싸는 방식 `party.wrap`, 선 위치 `party.place`, 카드에서 선까지 `party.offset`, 모서리 `party.corner`, 선 굵기 `party.width`, 선 불투명도 `party.opacity`, 바탕색 불투명도 `party.tint`, 카드 머리 진하기 `party.head`, 리더 표시 `party.leader`, 리더 색 `party.leaderColor`, 분할선 `party.rules` |
+| 파티 | 감싸는 방식 `party.wrap`, 선 위치 `party.place`, 카드에서 선까지 `party.offset`, 모서리 `party.corner`, 선 굵기 `party.width`, 선 불투명도 `party.opacity`, 바탕색 불투명도 `party.tint`, 카드 머리 진하기 `party.head`, 파티 색 `party.palette`, 리더 표시 `party.leader`, 리더 색 `party.leaderColor`, 분할선 `party.rules` |
 | 위치 | 프로젝트 탭 위치 `projectTabs` |
 | 사이드바 | 왼쪽 사이드바 보이기 `left`, 오른쪽 사이드바 보이기 `right`, 위 사이드바 보이기 `top`, 아래 사이드바 보이기 `bottom`; 왼쪽 사이드바 세트, 오른쪽 사이드바 세트, 위 사이드바 세트, 아래 사이드바 세트(각각 모든 세트와 사용 안 함의 선택 상자, `core.settings.link {place, plugin: null, set}`); 사이드바 순서 `sidebarOrder` |
 | 사이드바 크기 | [배치 값](#배치-값)의 폭 설정 |
@@ -110,7 +110,7 @@ chrome 버튼과 app 메뉴의 항목 설정…(Settings…), 단축키 `cmd+,`�
 | 형식 | 컨트롤 | 명령 |
 |---|---|---|
 | Boolean (`left`, `right`, `top`, `bottom`, `dim`, `memorySaver`) | 스위치: 스위치로 그린 체크 상자 | `core.settings.change {key, value, scope}` |
-| 나열된 값 중 하나 (`projectOpening`, `viewProcess`, `mode`, `font`, `projectTabs`, `focusInd`, `fullRule`, `cardArrange`, `language`, `party.wrap`, `party.place`, `party.corner`, `party.width`, `party.leader`, `party.leaderColor`, `party.rules`, plugin `enum`) | 선언 순서대로 값마다 항목 하나가 있는 선택 상자 | `core.settings.change {key, value, scope}` |
+| 나열된 값 중 하나 (`projectOpening`, `viewProcess`, `mode`, `font`, `projectTabs`, `focusInd`, `fullRule`, `cardArrange`, `language`, `party.wrap`, `party.place`, `party.corner`, `party.width`, `party.palette`, `party.leader`, `party.leaderColor`, `party.rules`, plugin `enum`) | 선언 순서대로 값마다 항목 하나가 있는 선택 상자 | `core.settings.change {key, value, scope}` |
 | Catalog의 theme (`theme`) | Theme마다 그 theme의 색과 형태로 그린 견본 하나가 있는 견본 격자 | `core.settings.theme {name, scope}` |
 | 경계가 있는 정수나 간격이 있는 경계 수 (`gap`, `radius`, `size`, `memorySaverDelay`, `party.offset`, `party.opacity`, `party.tint`, `party.head`, [배치 값](#배치-값), plugin `integer`) | 설정의 간격(형태가 정하지 않으면 1)으로 경계 사이를 움직이는 슬라이더와 그 뒤의 값과 단위. drag는 각 값을 슬라이더 옆에 보이고, 놓을 때의 값으로 command를 한 번 실행한다 | `core.settings.change {key, value, scope}` |
 | 문자열 또는 주소 (plugin `string` 또는 `address`) | 한 줄 글자 입력 | `core.settings.change {key, value, scope}` |
@@ -143,7 +143,7 @@ core 설정은 저마다 한 형식을 받는다. 설정 파일을 읽을 때와
 | `gap` | 0에서 48까지의 정수(px): 이웃한 두 card 사이의 gap, 곧 둘 사이의 전체 거리다. plane과 stage 가장자리 사이의 margin은 gap의 절반이다. 0에서는 두 card가 선 하나를 공유한다: plane gap은 border width이고, card는 자기 border와 radius를 그리지 않으며, stage에는 margin이 없다(seam) |
 | `radius` | 0에서 24까지의 정수(px) |
 | `party.wrap` | `line`(party 선), `fill`(카드 물들임만), `both` 중 하나, 기본값 `line`([party 그리기](parties.ko.md#그리기)) |
-| `party.place` | `center`, `half`, `hug`, `offset` 중 하나, 기본값 `center`: 선 거리를 주는 규칙 |
+| `party.place` | `offset`, `center`, `half`, `hug` 중 하나, 기본값 `offset`: 선 거리를 주는 규칙 |
 | `party.offset` | 0.5에서 24까지 0.5 간격의 수(pt), 기본값 13: `party.place` `offset`이 그리는 선 거리 |
 | `party.corner` | `square`, `concentric`, `small` 중 하나, 기본값 `square` |
 | `party.width` | 수 1, 1.5, 2, 4 중 하나(pt), 기본값 4, 곧 너비 `theme-rail-w` |
@@ -151,6 +151,7 @@ core 설정은 저마다 한 형식을 받는다. 설정 파일을 읽을 때와
 | `party.tint` | 0에서 40까지의 정수(%), 기본값 0: `party.wrap`이 `fill`이나 `both`일 때 party 카드 바탕에 섞는 party 색의 비율 |
 | `party.head` | 0에서 60까지의 정수(%), 기본값 0: `party.wrap`이 `fill`이나 `both`일 때 party 카드 머리 줄에 섞는 party 색의 비율 |
 | `party.leader` | `sides`, `card`, `mark` 중 하나, 기본값 `sides` |
+| `party.palette` | `theme`이나 `apart`, 기본값 `theme`: `apart`는 theme token `party-1`과 `party-2`를 dark mode에서 `#a06ce0`과 `#3fc1a5`로, light mode에서 `#6a2eb8`과 `#1f8a72`로 바꾸며, 새 party의 색과 색 메뉴의 색에 쓴다. party는 저장한 색을 유지한다([식별과 값](parties.ko.md#식별과-값)) |
 | `party.leaderColor` | `leader`(party의 leader 색)나 `party`(party 색), 기본값 `leader` |
 | `party.rules` | `show`나 `party`, 기본값 `show`: `party`는 두 party 사이의 분할선 구간을 빼고 그린다 |
 | `size` | 10에서 18까지의 정수(px) |

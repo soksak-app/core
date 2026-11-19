@@ -18,7 +18,7 @@ party는 서로 닿은 둘 이상의 내용 카드를 하나의 외곽선으로 
 
 - 카드는 그 space 배치의 카드 `id`인 배치 식별자로 식별한다([배치 case](cases/layout/grid.json)).
 - party는 `p<n>`으로 식별한다. `<n>`은 party를 만들 때 그 space의 어떤 party도 쓰지 않는 가장 작은 양의 정수다. 식별자는 party가 있는 동안 바뀌지 않는다.
-- party 색은 항상 `#rrggbb` 값이다. 새 party는 `party-1`부터 `party-6`까지 중 그 space의 다른 party가 쓰지 않는 첫 색을 목록 순서대로 받으며, 여섯 개가 모두 쓰이면 그 여섯 개 중 첫 색을 받는다. 받은 값은 party에 저장되어 다시 열어도 유지된다. 사람이 고른 색은 고른 그대로 쓰며 정규화하지 않는다.
+- party 색은 항상 `#rrggbb` 값이다. token `party-1`과 `party-2`는 theme의 것이거나 설정 `party.palette` `apart`의 색이다([설정](settings.ko.md#값)). 새 party는 `party-1`부터 `party-6`까지 중 그 space의 다른 party가 쓰지 않는 첫 색을 목록 순서대로 받으며, 여섯 개가 모두 쓰이면 그 여섯 개 중 첫 색을 받는다. 받은 값은 party에 저장되어 다시 열어도 유지된다. 사람이 고른 색은 고른 그대로 쓰며 정규화하지 않는다.
 - leader 색은 사람이 고른 `#rrggbb` 값이거나 `null`이며, `null`이면 테마 token `party-leader`를 따른다.
 - 카드 목록에는 중복이 없다. 한 명령에 같은 카드가 두 번 나오면 거부한다.
 

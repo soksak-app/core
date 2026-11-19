@@ -33,7 +33,7 @@ A change redraws the window and keeps the scroll position of the shown content; 
 | 프로젝트 (common scope only) | 열기 방식 `projectOpening` |
 | 테마 | theme swatches `theme`, 모드 `mode` |
 | 형태 | 통로 `gap`, 모서리 `radius`, 폰트 `font`, 글자 크기 `size` |
-| 파티 | 감싸는 방식 `party.wrap`, 선 위치 `party.place`, 카드에서 선까지 `party.offset`, 모서리 `party.corner`, 선 굵기 `party.width`, 선 불투명도 `party.opacity`, 바탕색 불투명도 `party.tint`, 카드 머리 진하기 `party.head`, 리더 표시 `party.leader`, 리더 색 `party.leaderColor`, 분할선 `party.rules` |
+| 파티 | 감싸는 방식 `party.wrap`, 선 위치 `party.place`, 카드에서 선까지 `party.offset`, 모서리 `party.corner`, 선 굵기 `party.width`, 선 불투명도 `party.opacity`, 바탕색 불투명도 `party.tint`, 카드 머리 진하기 `party.head`, 파티 색 `party.palette`, 리더 표시 `party.leader`, 리더 색 `party.leaderColor`, 분할선 `party.rules` |
 | 위치 | 프로젝트 탭 위치 `projectTabs` |
 | 사이드바 | 왼쪽 사이드바 보이기 `left`, 오른쪽 사이드바 보이기 `right`, 위 사이드바 보이기 `top`, 아래 사이드바 보이기 `bottom`; 왼쪽 사이드바 세트, 오른쪽 사이드바 세트, 위 사이드바 세트 and 아래 사이드바 세트 (each a select of all sets and 사용 안 함, `core.settings.link {place, plugin: null, set}`); 사이드바 순서 `sidebarOrder` |
 | 사이드바 크기 | the width settings of [layout values](#layout-values) |
@@ -110,7 +110,7 @@ The window draws every setting with one control of a fixed set, chosen by the fo
 | Form | Control | Command |
 |---|---|---|
 | A boolean (`left`, `right`, `top`, `bottom`, `dim`, `memorySaver`) | Switch: a checkbox drawn as a switch | `core.settings.change {key, value, scope}` |
-| A choice of listed values (`projectOpening`, `viewProcess`, `mode`, `font`, `projectTabs`, `focusInd`, `fullRule`, `cardArrange`, `language`, `party.wrap`, `party.place`, `party.corner`, `party.width`, `party.leader`, `party.leaderColor`, `party.rules`, a plugin `enum`) | Select box with one option per value in the declared order | `core.settings.change {key, value, scope}` |
+| A choice of listed values (`projectOpening`, `viewProcess`, `mode`, `font`, `projectTabs`, `focusInd`, `fullRule`, `cardArrange`, `language`, `party.wrap`, `party.place`, `party.corner`, `party.width`, `party.palette`, `party.leader`, `party.leaderColor`, `party.rules`, a plugin `enum`) | Select box with one option per value in the declared order | `core.settings.change {key, value, scope}` |
 | A theme of the catalog (`theme`) | Swatch grid with one swatch per theme, drawn with that theme's colors and shape | `core.settings.theme {name, scope}` |
 | A bounded integer or a bounded number with a step (`gap`, `radius`, `size`, `memorySaverDelay`, `party.offset`, `party.opacity`, `party.tint`, `party.head`, the [layout values](#layout-values), a plugin `integer`) | Slider between the bounds in the step of the setting (1 unless its form states one), followed by the value and its unit; a drag shows each value beside the slider and runs the command once, with the value at its release | `core.settings.change {key, value, scope}` |
 | A string or an address (a plugin `string` or `address`) | One-line text field | `core.settings.change {key, value, scope}` |
@@ -143,7 +143,7 @@ Each core setting accepts one form. Reading the settings files and every change 
 | `gap` | An integer from 0 to 48 (px): the gap between two adjacent cards: the full distance between them. The margin between the plane and the edge of the stage is half the gap. At 0 the two cards share one line: the plane gap is the border width, a card draws no border and no radius of its own, and the stage has no margin (the seam) |
 | `radius` | An integer from 0 to 24 (px) |
 | `party.wrap` | `line` (the party line), `fill` (the tint of the cards only) or `both`, default `line` ([party drawing](parties.md#drawing)) |
-| `party.place` | `center`, `half`, `hug` or `offset`, default `center`: the rule that gives the line offset |
+| `party.place` | `offset`, `center`, `half` or `hug`, default `offset`: the rule that gives the line offset |
 | `party.offset` | A number from 0.5 to 24 in steps of 0.5 (pt), default 13: the line offset that `party.place` `offset` draws |
 | `party.corner` | `square`, `concentric` or `small`, default `square` |
 | `party.width` | The number 1, 1.5, 2 or 4 (pt), default 4, the width `theme-rail-w` |
@@ -151,6 +151,7 @@ Each core setting accepts one form. Reading the settings files and every change 
 | `party.tint` | An integer from 0 to 40 (%), default 0: the share of the party color in the card background of a party card with `party.wrap` `fill` or `both` |
 | `party.head` | An integer from 0 to 60 (%), default 0: the share of the party color in the header row of a party card with `party.wrap` `fill` or `both` |
 | `party.leader` | `sides`, `card` or `mark`, default `sides` |
+| `party.palette` | `theme` or `apart`, default `theme`: `apart` replaces the theme tokens `party-1` and `party-2` with `#a06ce0` and `#3fc1a5` in the dark mode and `#6a2eb8` and `#1f8a72` in the light mode, for the color of a new party and the colors of the color menu; a party keeps the color that it stores ([identity and values](parties.md#identity-and-values)) |
 | `party.leaderColor` | `leader` (the leader color of the party) or `party` (the party color), default `leader` |
 | `party.rules` | `show` or `party`, default `show`: `party` leaves out the rule stretch between two parties |
 | `size` | An integer from 10 to 18 (px) |

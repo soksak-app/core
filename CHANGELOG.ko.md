@@ -5,6 +5,7 @@
 
 ## 2026-11-19
 
+- F926-1: 명세가 party 모습 설정 `party.wrap`, `party.place`, `party.offset`, `party.corner`, `party.width`, `party.opacity`, `party.tint`, `party.head`, `party.palette`, `party.leader`, `party.leaderColor`, `party.rules`의 형태와 기본값을 밝힌다. 값마다의 그리기 규칙도 밝힌다(`docs/spec/parties.md#drawing`). 물든 party 카드는 카드의 각 surface에 테마로 카드 바탕 `--card`를 준다. `setTheme`은 `surfaces`를 싣고, 모든 plugin surface는 `--card`로 바탕을 칠한다. 설정과 그리기는 아직 구현되지 않았다(F926-2부터 F926-6).
 - F925-2: page가 답하므로 Rust endpoint runner가 party endpoint case `sok-commands-query-party`, `sok-describe-parties`, `sok-describe-summary-and-full`, `sok-party-get-and-card-get`, `sok-status-parties`를 Go runner의 이유로 밖에 둔다. `every_replayed_case_is_played_or_excluded`는 다섯 각각에서 실패했고 이제 통과한다.
 - F925-3: Rust MCP paging test가 F908부터 case `mcp-window-describe-pages`가 가진 상태 `core.parties`를 기대한다. Go test처럼 total 5, compact 행 5개, 행 4의 element다. `an_oversized_row_is_a_page_and_pages_follow_a_changing_window`는 total 5로 실패했고 이제 통과한다.
 - F923: page workbench와 mygo host에서 통로 설정 `gap`은 이웃한 두 card 사이의 전체 거리이고 stage의 margin은 그 절반이며, 0에서 card는 선 하나를 공유한다. 모든 theme이 이전과 같게 그려지도록 theme `shape.gap` 값을 두 배로 했고 `gap`의 범위는 0부터 48이다. mygo host는 설정의 변경을 보이는 space의 plane에 바로 주고(`applyPalette`가 plane gap을 정한다), 0에서 card border와 radius가 없는 seam과 공유 선 위의 focus를 그리며, settings slider를 drag를 놓을 때 한 번 쓴다. settings file은 저장된 `gap` 숫자를 유지하고 그 숫자는 이제 이전 거리의 절반을 그리므로 사람이 gap을 다시 정한다. Red: `settings-gap.test.mjs`, `TestGapChangeSetsPlaneGap`, `TestGapZeroCardsShareOneLine`, `TestSliderDragWritesOnce`가 바뀌지 않은 구현에서 실패했고, Green: 모두 통과한다.
@@ -5773,7 +5774,7 @@
 
 - V5-96-14-5를 완료했다. 실패처럼 보인 결과는 검사 창이 비활성·비키·가림 상태에서 HID를 보낸 것이 원인이었다. active/key/비가림 상태를 기록한 뒤 재빌드 Tauri의 실제 TUI 일반 드래그가 마우스 이동 추적 중 10/10 통과했다.
 
-- 일회용 endpoint가 아니라 선배가 현재 실행 중인 Tauri TUI 창을 직접 검사하기 위해 V5-96-14-6을 시작했다.
+- 일회용 endpoint가 아니라 현재 실행 중인 Tauri TUI 창을 직접 검사하기 위해 V5-96-14-6을 시작했다.
 
 - V5-96-14-6을 현재 사용자가 실행 중인 Tauri 창 자체로 완료했다. 현재 TUI 표면은 실제 HID를 누르고 끄는 동안 `selecting:true`, 해제 뒤 `selecting:false`를 보고했고, 10회 모두 세션 오류 없이 `selectionReleases`가 1씩 증가했다. 완전한 캡처는 316프레임, 최대 간격 25.65ms였다. 사용자의 수동 간헐 실패는 재현되지 않았으므로 해결됐다고 선언하지 않는다.
 
@@ -5804,7 +5805,7 @@
 
 - V5-96-14-2를 완료했다. 마우스 보고 중에도 일반 터미널 드래그는 글자를 선택하고 Shift 드래그는 TUI 마우스 보고를 보낸다. 두 계약 경로가 통과했고 `make native-test`는 Wails 221/221, Tauri 220/220을 보고했다.
 
-- 사용자가 선택 우선 변경 뒤 일반 TUI 드래그가 멈췄다고 보고해 V5-96-14-3을 시작했다.
+- 선택 우선 변경 뒤 일반 TUI 드래그가 멈춰서 V5-96-14-3을 시작했다.
 
 - V5-96-14-3을 완료했다. TUI의 일반 드래그 PTY 마우스 소유권을 복구하고 Shift 드래그 텍스트 선택을 유지했다. 집중 Rust 테스트와 이전 전체 네이티브 테스트가 통과했다.
 
