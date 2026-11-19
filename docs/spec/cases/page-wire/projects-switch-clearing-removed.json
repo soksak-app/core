@@ -44,7 +44,7 @@
     {"reply":{"result":null}},
     {"call":{"name":"workspace","payload":{"kind":"patch","id":"prj-clearing-next","patch":{"lastOpened":"$last-opened-2"}}}},
     {"reply":{"result":true}},
-    {"call":{"name":"workspace","payload":{"kind":"patch","id":"prj-clearing-next","patch":{"spaces":[{"id":"spc-prj-clearing-next","title":"SPACE1","layout":{"state":{"cards":[{"id":"card-prj-clearing-next","data":{"tabs":[{"id":"tab-clearing-next","plugin":"fixture"}]}}]}}}],"activeSpaceId":"spc-prj-clearing-next","named":1}}}},
+    {"call":{"name":"workspace","payload":{"kind":"patch","id":"prj-clearing-next","patch":{"spaces":[{"id":"spc-prj-clearing-next","title":"SPACE1","layout":{"state":{"cards":[{"id":"card-prj-clearing-next","data":{"tabs":[{"id":"tab-clearing-next","plugin":"fixture"}]}}]}},"parties":[]}],"activeSpaceId":"spc-prj-clearing-next","named":1}}}},
     {"reply":{"result":true}},
     {"call":{"name":"windowState"}},
     {"reply":{"result":null}}

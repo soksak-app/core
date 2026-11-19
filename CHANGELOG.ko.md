@@ -5,6 +5,7 @@
 
 ## 2026-11-19
 
+- F908-3: space를 저장하면 `docs/spec/parties.md#storage`대로 멤버 `parties`를 언제나 쓰며, party가 없는 space에는 `[]`를 쓴다. `packages/workbench/projects.js`의 `writeStoredSpace`는 party가 없는 space에 멤버를 쓰지 않았다. 연 project의 저장된 배치는 쓰는 형태로 비교하므로, `parties` 없이 저장된 space를 열어도 아무것도 쓰지 않는다. page-wire case의 각 저장 patch는 모든 space의 `parties`를 기록한다. Red: `party-storage.test.mjs`의 `saving a space that read as parties [] writes the member parties []`가 `actual: undefined, expected: []`로 실패했다. Green: `packages/workbench/test`의 모든 test와 함께 통과한다.
 - F908-2: party 명령이 `#rrggbb`도 `null`도 아닌 leader color를 `leaderColor must be #rrggbb or null`로 거부하고, `core.party.update`는 `docs/spec/parties.md#commands`의 거부 표 순서대로 색보다 leader를 먼저 검사한다. page workbench와 mygo host 모두 그렇다. party case에 이 두 거부, 대상 party의 어떤 member에도 닿지 않은 카드의 take, space 순서에서 첫 카드가 앞선 부분을 남기는 같은 크기 분할이 더해진다. Red: `party-cases.test.mjs`와 `TestPartyCasesRunEverySteps`가 두 거부 case에서 `color must be #rrggbb`로 실패했다. Green: 둘 다 통과한다.
 - F908-1: party 명세 `docs/spec/parties.md`와 그 번역이 row의 모든 항목을 정의하고, 각 열린 결정은 그 결정을 적는다: 팔레트 색, 한국어 메뉴 이름과 take 문구, 거부 문구. `docs/spec/cli.md`, 에이전트 skill, `docs/spec/exposure.md`에 party 조회 문장과 status 항목 `summary`가 있다.
 - F925-1: Rust page-wire producer가 Go producer처럼 선언된 case 멤버 `filter`를 읽고 `notificationState`, `setTheme`, `setMenuLanguage` 외의 이름을 거부한다. `every_page_wire_case_with_replay_true_gives_its_recorded_reply`는 `party-watch-composition`에서 모르는 멤버를 거부해 실패했고 이제 통과한다.

@@ -257,7 +257,8 @@ export function begin(snapshot) {
   const previousRecreated = recreated.layout;
   recreated.layout = listener.save("recreate");
   forgetTabsLeft(previousRecreated.state.cards, recreated.layout.state.cards, `recreate of space ${recreated.id}, project ${opened.id}`);
-  savedLayout = JSON.stringify({ spaces: opened.spaces, activeSpaceId: opened.activeSpaceId, named: opened.named });
+  // The stored layout is compared in the form that a save writes, so a space read without parties is not written again for its parties [].
+  savedLayout = JSON.stringify({ spaces: opened.spaces.map(writeStoredSpace), activeSpaceId: opened.activeSpaceId, named: opened.named });
 }
 
 /** Starts the project list of the window over storage; unloadOf(plugin) returns the surface.unload declaration of a plugin. */
@@ -463,10 +464,10 @@ export function readStoredSpace(project, space) {
   return { ...space, parties: space.parties };
 }
 
-/** Returns the space object to store. It holds the `parties` member only when the space has parties (docs/spec/parties.md#storage). */
+/** Returns the space object to store. It always holds the `parties` member, `[]` when the space has no party (docs/spec/parties.md#storage). */
 export function writeStoredSpace(space) {
-  const { parties, ...rest } = space;
-  return parties?.length ? { ...rest, parties } : rest;
+  // default: a space that the page made after the read holds no parties member, and it is stored as parties [] (docs/spec/parties.md#storage).
+  return { ...space, parties: space.parties ?? [] };
 }
 
 /** Replaces the parties of the window with the stored parties of a space that is shown (docs/spec/parties.md#storage). */

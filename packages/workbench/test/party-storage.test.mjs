@@ -17,9 +17,9 @@ test("a space object without a parties member reads as parties []", () => {
   assert.deepEqual(space.parties, []);
 });
 
-test("saving a space without parties writes no parties member (docs/spec/parties.md#storage)", () => {
+test("saving a space that read as parties [] writes the member parties [] (docs/spec/parties.md#storage)", () => {
   const space = readStoredSpace(project, { id: "spc-1", title: "SPACE1", layout });
-  assert.equal("parties" in writeStoredSpace(space), false);
+  assert.deepEqual(writeStoredSpace(space).parties, []);
 });
 
 test("saving a space with parties writes the member parties", () => {

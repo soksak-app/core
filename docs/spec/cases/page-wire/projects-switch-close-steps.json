@@ -25,7 +25,7 @@
     {"reply":{"result":null}},
     {"call":{"name":"workspace","payload":{"kind":"patch","id":"prj-one","patch":{"lastOpened":"$last-opened-1"}}}},
     {"reply":{"result":true}},
-    {"call":{"name":"workspace","payload":{"kind":"patch","id":"prj-one","patch":{"spaces":[{"id":"spc-one","title":"SPACE1","layout":{"state":{"cards":[],"name":"one"}}}],"activeSpaceId":"spc-one","named":1}}}},
+    {"call":{"name":"workspace","payload":{"kind":"patch","id":"prj-one","patch":{"spaces":[{"id":"spc-one","title":"SPACE1","layout":{"state":{"cards":[],"name":"one"}},"parties":[]}],"activeSpaceId":"spc-one","named":1}}}},
     {"reply":{"result":true}},
     {"call":{"name":"projectRelease","payload":"prj-one","cids":["$cid-2"]}},
     {"reply":{"result":null}},

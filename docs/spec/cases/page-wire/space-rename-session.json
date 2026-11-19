@@ -88,8 +88,8 @@
     { "reply": { "result": true } },
     { "call": { "name": "workspace", "payload": { "kind": "patch", "id": "prj-one", "patch": {
       "spaces": [
-        { "id": "spc-one", "title": "SPACE1", "layout": { "state": { "cards": [], "name": "one" } } },
-        { "id": "spc-two", "title": "Work", "layout": { "state": { "cards": [], "name": "two" } } }
+        { "id": "spc-one", "title": "SPACE1", "layout": { "state": { "cards": [], "name": "one" } }, "parties": [] },
+        { "id": "spc-two", "title": "Work", "layout": { "state": { "cards": [], "name": "two" } }, "parties": [] }
       ],
       "activeSpaceId": "spc-one",
       "named": 2

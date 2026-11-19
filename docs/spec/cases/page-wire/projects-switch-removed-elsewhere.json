@@ -25,7 +25,7 @@
     {"reply":{"result":null}},
     {"call":{"name":"workspace","payload":{"kind":"patch","id":"prj-next","patch":{"lastOpened":"$last-opened-1"}}}},
     {"reply":{"result":true}},
-    {"call":{"name":"workspace","payload":{"kind":"patch","id":"prj-next","patch":{"spaces":[{"id":"spc-prj-next","title":"SPACE1","layout":{"state":{"cards":[{"id":"card-prj-next","data":{"tabs":[{"id":"tab-next","plugin":"fixture"}]}}]}}}],"activeSpaceId":"spc-prj-next","named":1}}}},
+    {"call":{"name":"workspace","payload":{"kind":"patch","id":"prj-next","patch":{"spaces":[{"id":"spc-prj-next","title":"SPACE1","layout":{"state":{"cards":[{"id":"card-prj-next","data":{"tabs":[{"id":"tab-next","plugin":"fixture"}]}}]}},"parties":[]}],"activeSpaceId":"spc-prj-next","named":1}}}},
     {"reply":{"result":true}},
     {"call":{"name":"windowState"}},
     {"reply":{"result":null}},

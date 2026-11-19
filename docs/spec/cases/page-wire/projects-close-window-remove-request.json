@@ -301,7 +301,8 @@
                     "cards": [],
                     "name": "one"
                   }
-                }
+                },
+                "parties": []
               }
             ],
             "activeSpaceId": "spc-one",
