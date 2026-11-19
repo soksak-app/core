@@ -5,6 +5,7 @@
 
 ## 2026-11-19
 
+- F908-1: party 명세 `docs/spec/parties.md`와 그 번역이 row의 모든 항목을 정의하고, 각 열린 결정은 그 결정을 적는다: 팔레트 색, 한국어 메뉴 이름과 take 문구, 거부 문구. `docs/spec/cli.md`, 에이전트 skill, `docs/spec/exposure.md`에 party 조회 문장과 status 항목 `summary`가 있다.
 - F925-1: Rust page-wire producer가 Go producer처럼 선언된 case 멤버 `filter`를 읽고 `notificationState`, `setTheme`, `setMenuLanguage` 외의 이름을 거부한다. `every_page_wire_case_with_replay_true_gives_its_recorded_reply`는 `party-watch-composition`에서 모르는 멤버를 거부해 실패했고 이제 통과한다.
 - F914: `docs/spec/hosts.md`의 framework 표가 `make check-host-files`가 Wails counterpart 없이 보고한 gpuikit 전용 test 파일 네 개를 선언한다. row H100(poisoned-lock helper와 log하는 response, 파일 helper), H101(`exit_on_failure` 뒤의 setup 결과), H102(view의 native window와 `harness = false` target의 main-thread runner)다. row H75, H76, H96은 `none` gpuikit cell을, 구분 row는 여섯째 column을 얻어 이유 text가 gpuikit 파일 목록으로 읽히지 않는다.
 - F914-5: GPUI host가 ready에 도달한다. soksak scheme은 주소의 owner의 start document를 응답하고, main thread에서 post한 task는 `post`가 return하기 전에 실행되며, app scheme과 staged frontend(adapter의 `StagedFrontend`)는 page 파일을 앞 구분자가 있거나 없는 page 경로로 읽는다. 검증: `packages/host/gpuikit`의 service와 page file test가 변경 전 adapter에서 실패했고 통과한다. debug bundle이 `ready:true`를 보고하고 project library를 보인다.
@@ -5776,7 +5777,7 @@
 
 - V5-96-14-5를 완료했다. 실패처럼 보인 결과는 검사 창이 비활성·비키·가림 상태에서 HID를 보낸 것이 원인이었다. active/key/비가림 상태를 기록한 뒤 재빌드 Tauri의 실제 TUI 일반 드래그가 마우스 이동 추적 중 10/10 통과했다.
 
-- 일회용 endpoint가 아니라 선배가 현재 실행 중인 Tauri TUI 창을 직접 검사하기 위해 V5-96-14-6을 시작했다.
+- 일회용 endpoint가 아니라 현재 실행 중인 Tauri TUI 창을 직접 검사하기 위해 V5-96-14-6을 시작했다.
 
 - V5-96-14-6을 현재 사용자가 실행 중인 Tauri 창 자체로 완료했다. 현재 TUI 표면은 실제 HID를 누르고 끄는 동안 `selecting:true`, 해제 뒤 `selecting:false`를 보고했고, 10회 모두 세션 오류 없이 `selectionReleases`가 1씩 증가했다. 완전한 캡처는 316프레임, 최대 간격 25.65ms였다. 사용자의 수동 간헐 실패는 재현되지 않았으므로 해결됐다고 선언하지 않는다.
 
@@ -5807,7 +5808,7 @@
 
 - V5-96-14-2를 완료했다. 마우스 보고 중에도 일반 터미널 드래그는 글자를 선택하고 Shift 드래그는 TUI 마우스 보고를 보낸다. 두 계약 경로가 통과했고 `make native-test`는 Wails 221/221, Tauri 220/220을 보고했다.
 
-- 사용자가 선택 우선 변경 뒤 일반 TUI 드래그가 멈췄다고 보고해 V5-96-14-3을 시작했다.
+- 선택 우선 변경 뒤 일반 TUI 드래그가 멈춰서 V5-96-14-3을 시작했다.
 
 - V5-96-14-3을 완료했다. TUI의 일반 드래그 PTY 마우스 소유권을 복구하고 Shift 드래그 텍스트 선택을 유지했다. 집중 Rust 테스트와 이전 전체 네이티브 테스트가 통과했다.
 
