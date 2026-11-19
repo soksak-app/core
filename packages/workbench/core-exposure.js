@@ -26,7 +26,8 @@ import {
   openInLayout, selectInLayout, closeInLayout, layoutDescription, surfaceSpace,
 } from "./plane.js";
 import {
-  applyTheme, controlValue, defaults, link, onSaved, overridden, reset, saving, scopedValue, set, setDebug, settingProject, THEMES, value,
+  applyTheme, borderWidth, cardRadius, controlValue, defaults, link, onSaved, overridden, reset, saving, scopedValue, set, setDebug, settingProject,
+  shownPalette, THEMES, value,
 } from "./settings.js";
 import { changeRow, createSet, deleteSet, updateSet } from "./sidebar-sets.js";
 import { pluginUnits } from "./environment.js";
@@ -419,7 +420,8 @@ export async function installCoreExposure({ library, renames, chrome, drawn, mem
   status("core.rail", () => (currentGrid() ? railState() : null));
   installParties({
     status, registry, notifyChange: coreChanged, grid: currentGrid,
-    plane: () => document.getElementById("plane"), palette: () => THEMES.find((theme) => theme.name === value("theme"))[value("mode")],
+    plane: () => document.getElementById("plane"), palette: shownPalette, setting: value,
+    shape: () => ({ bw: borderWidth(), radius: cardRadius() }),
   });
 
   // A refusal of a settings change is an invalid request argument (docs/spec/settings.md).

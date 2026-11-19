@@ -27,7 +27,7 @@ import { missingKinds } from "./setup-parts.js";
 import { showError } from "./shown-errors.js";
 import { hasSection, section, sectionNames } from "./registry.js";
 import {
-  CHOICES, FONTS, LAYOUT_RANGES, MEMORY_SAVER_DELAY, MENU_LANGUAGES, SHAPE_RANGES, THEMES, debugOn, scopedValue, settingProject, settingProjectRoot, overridden, sourceScope,
+  CHOICES, FONTS, LAYOUT_RANGES, MEMORY_SAVER_DELAY, MENU_LANGUAGES, PARTY_RANGES, SHAPE_RANGES, THEMES, debugOn, scopedValue, settingProject, settingProjectRoot, overridden, sourceScope,
   settingDefinitions,
 } from "./settings.js";
 
@@ -214,6 +214,14 @@ function slide(key, min, max, now, unit) {
   return wrap;
 }
 
+/** A slider of a party look setting between its bounds in its step (PARTY_RANGES of settings.js). */
+function stepSlide(key, now, unit) {
+  const [min, max, step] = PARTY_RANGES[key];
+  const wrap = slide(key, min, max, now, unit);
+  wrap.firstChild.step = String(step);
+  return wrap;
+}
+
 /** A one-line string input that fills its row as every text field does (.text-field). The value arrives as change. */
 function text(key, maxLength, now) {
   const el = document.createElement("input");
@@ -294,6 +302,22 @@ function drawGeneral() {
     row("모서리", slide("radius", ...SHAPE_RANGES.radius, value("radius"), "px")),
     row("폰트", choose("font", FONTS.map((f) => [f.id, f.name]), value("font"))),
     row("글자 크기", slide("size", ...SHAPE_RANGES.size, value("size"), "px")),
+  ]));
+
+  // The party look (docs/spec/parties.md#drawing): the line, its offset and corner, the tint of the party cards, the leader and the rules.
+  body.append(group("파티", "파티를 감싸는 선과 카드 바탕색, 리더 표시를 정한다. 선 위치가 직접이면 카드에서 선까지의 거리를 쓴다.", [
+    row("감싸는 방식", choose("party.wrap", named("party.wrap", { line: "테두리 선", fill: "카드 바탕색만", both: "선과 카드 바탕색" }), value("party.wrap"))),
+    row("선 위치", choose("party.place", named("party.place", { center: "통로 가운데 쪽", half: "자기 쪽 절반의 가운데", hug: "카드에 붙임", offset: "직접" }), value("party.place"))),
+    row("카드에서 선까지", stepSlide("party.offset", value("party.offset"), "pt")),
+    row("모서리", choose("party.corner", named("party.corner", { square: "각짐", concentric: "카드와 동심", small: "작게 둥글게" }), value("party.corner"))),
+    row("선 굵기", choose("party.width", named("party.width", { 1: "1", 1.5: "1.5", 2: "2", 4: "4" }), value("party.width"))),
+    row("선 불투명도", stepSlide("party.opacity", value("party.opacity"), "%")),
+    row("바탕색 불투명도", stepSlide("party.tint", value("party.tint"), "%")),
+    row("카드 머리 진하기", stepSlide("party.head", value("party.head"), "%")),
+    row("파티 색", choose("party.palette", named("party.palette", { theme: "테마 색", apart: "색상 거리를 벌린 색" }), value("party.palette"))),
+    row("리더 표시", choose("party.leader", named("party.leader", { sides: "외곽선 구간 덧칠", card: "리더 카드 테두리", mark: "머리 표시만" }), value("party.leader"))),
+    row("리더 색", choose("party.leaderColor", named("party.leaderColor", { leader: "리더 색", party: "파티 색" }), value("party.leaderColor"))),
+    row("분할선", choose("party.rules", named("party.rules", { show: "그대로", party: "두 파티 사이에서 빼기" }), value("party.rules"))),
   ]));
 
   body.append(group("위치", "프로젝트 탭이 놓이는 위치. 바꾸면 카드 배치도 함께 바뀐다.", [

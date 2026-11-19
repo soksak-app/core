@@ -119,6 +119,12 @@ export const SHAPE_RANGES = declaration.settings.shapeRanges;
 /* The core settings that take one choice. The select control of the settings window shows the choices in this order (docs/spec/settings.md#values).
    workbench.json states the fixed lists; the theme, mode, font, text size and language choices are the catalogs above. */
 const { projectOpening, viewProcess, projectTabs, focusInd, fullRule, cardArrange } = declaration.settings.choices;
+/* The party look settings that take one choice (docs/spec/parties.md#drawing). */
+const PARTY_CHOICES = {
+  ...Object.fromEntries(Object.entries(declaration.settings.choices).filter(([key]) => key.startsWith("party."))),
+  // The widths are numbers, which the string choices of the declaration do not hold.
+  "party.width": declaration.settings.partyWidths,
+};
 export const CHOICES = {
   projectOpening,
   viewProcess,
@@ -131,7 +137,14 @@ export const CHOICES = {
   fullRule,
   cardArrange,
   language: ["auto", ...MENU_LANGUAGES.map((language) => language.id)],
+  ...PARTY_CHOICES,
 };
+
+/* The party look settings that take a number between two bounds in a step: [minimum, maximum, step] (docs/spec/settings.md#values). */
+export const PARTY_RANGES = declaration.settings.partyRanges;
+
+/* The party colors party-1 and party-2 of each mode that the setting party.palette apart gives (docs/spec/settings.md#values). */
+export const PARTY_PALETTES = declaration.settings.partyPalettes;
 
 /* The core settings that take an integer range. The layout values and the shape values do not share keys. */
 const RANGES = { ...LAYOUT_RANGES, ...SHAPE_RANGES };
@@ -214,6 +227,10 @@ function validateValue(key, value) {
   if (range && (!Number.isInteger(value) || value < range[0] || value > range[1])) {
     throw new Error(`Invalid setting ${key}: ${JSON.stringify(value)} is not an integer from ${range[0]} to ${range[1]}`);
   }
+  const stepped = PARTY_RANGES[key];
+  if (stepped && !inSteps(value, stepped)) {
+    throw new Error(`Invalid setting ${key}: ${JSON.stringify(value)} is not a number from ${stepped[0]} to ${stepped[1]} in steps of ${stepped[2]}`);
+  }
   const definition = pluginDefinitions.get(key);
   if (!definition) return;
   if (definition.type === "enum" && !definition.values.includes(value)) {
@@ -232,11 +249,16 @@ function validateValue(key, value) {
   }
 }
 
+/** Whether value is a number from the minimum to the maximum of range that lies a whole number of steps above the minimum. */
+function inSteps(value, [minimum, maximum, step]) {
+  return typeof value === "number" && value >= minimum && value <= maximum && Number.isInteger((value - minimum) / step);
+}
+
 /** The JavaScript type of the values of a setting, which its declaration decides. */
 export function settingType(key) {
   if (SWITCHES.includes(key)) return "boolean";
   if (STRUCTURED.includes(key) || Object.hasOwn(ORDERS, key)) return "object";
-  if (Object.hasOwn(RANGES, key) || key === "memorySaverDelay") return "number";
+  if (Object.hasOwn(RANGES, key) || Object.hasOwn(PARTY_RANGES, key) || key === "memorySaverDelay") return "number";
   if (CHOICES[key]) return typeof CHOICES[key][0];
   const definition = pluginDefinitions.get(key);
   if (!definition) throw new Error(`Unknown setting: ${key}`);
@@ -633,6 +655,15 @@ export function link(place, plugin, choice, scope, actor) {
 
 /** Returns the set to show at the position. For left and right, the choice of a plugin takes precedence over the general choice. Returns null when there is none. */
 export const linkedSet = (place, plugin) => resolveSidebar(settings.links, settings.sets, place, plugin);
+
+/**
+ * The palette of the shown theme and mode, with the party colors party-1 and party-2 of the setting party.palette apart in their place
+ * (docs/spec/settings.md#values). A new party and the color menu take their colors from it.
+ */
+export function shownPalette() {
+  const palette = themeOf(settings.theme)[settings.mode];
+  return settings["party.palette"] === "apart" ? { ...palette, ...PARTY_PALETTES.apart[settings.mode] } : palette;
+}
 
 /** Returns the current theme name and mode. */
 export const themeName = () => settings.theme;

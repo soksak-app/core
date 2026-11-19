@@ -2,7 +2,6 @@
 // (docs/spec/parties.md). The commands core.party.* and core.card.get, and the status core.parties, are registered by
 // installParties; the rules are applied to the layout of the window that currently shows the grid.
 import { outline, touches } from "soksak";
-import { CHROME } from "./chrome-metrics.js";
 import { windowSidebar } from "./window-sidebars.js";
 
 /** The theme tokens of the default colors of a party, in their order (docs/spec/parties.md#commands). */
@@ -66,6 +65,12 @@ function nextId() {
 
 /** The palette of the theme and mode that the window shows; set by installParties (docs/spec/parties.md#drawing). */
 let shownPalette = () => null;
+
+/** The value of a setting, the reader of the settings that installParties gives; the drawing reads the settings party.* with it. */
+let setting = (key) => fail(`the parties read the setting ${key} before installParties`);
+
+/** The border width bw and the card radius (0 at the seam) of the shown settings; set by installParties. */
+let shape = () => fail("the parties read the shape before installParties");
 
 /** The first default color that no party uses, or the first one when all are used. */
 function defaultColor() {
@@ -197,7 +202,36 @@ export function partyMenuItems(card) {
  * outline is inset by half the border width. A card with no neighbour has the same outline alone.
  */
 function partyLoops(grid, rects) {
-  return outline(rects, { pad: grid.gap / 2, inset: BORDER / 2 }).loops.map((loop) => loop.map((point) => [point.x, point.y]));
+  return pairsOf(partyOutline(grid, rects).loops);
+}
+
+/** The loops of an outline as lists of [x, y] points. */
+const pairsOf = (loops) => loops.map((loop) => loop.map((point) => [point.x, point.y]));
+
+/**
+ * The line offset d of the party look: the distance from the edge of a card to the center of the party line, at most max(0.5, g/2) so
+ * that the lines of two adjacent parties never cross the middle of their gap (docs/spec/parties.md#drawing). g is the plane gap.
+ */
+function lineOffset(g) {
+  const w = setting("party.width");
+  const d = {
+    center: g / 2 - w / 2,
+    half: Math.max(g / 4, w / 2 + 1),
+    hug: w / 2 + shape().bw + 1.5,
+    offset: setting("party.offset"),
+  }[setting("party.place")];
+  return Math.min(d, Math.max(0.5, g / 2));
+}
+
+/** The corner radius of the party line for the line offset d: square 0, small 4, and concentric with the card corner. */
+function cornerRadius(d) {
+  return { square: 0, small: 4, concentric: shape().radius + d }[setting("party.corner")];
+}
+
+/** The outline of the cards of a party: each card padded by half the gap and the union inset to the line offset. */
+function partyOutline(grid, rects) {
+  const d = lineOffset(grid.gap);
+  return outline(rects, { pad: grid.gap / 2, inset: grid.gap / 2 - d, radius: cornerRadius(d) });
 }
 
 /** The party record of core.parties and core.party.get, with its outline in window points. */
@@ -365,8 +399,8 @@ export function reconcile({ moved, split }) {
   return rows;
 }
 
-// The border width of a party is the rail width of the theme (docs/spec/parties.md#drawing). The outline is inset by half of it.
-const BORDER = parseFloat(CHROME["theme-rail-w"]);
+// The width of the leader card line of party.leader card, and the distance of its center inside the card edge (docs/spec/parties.md#drawing).
+const LEADER_CARD_WIDTH = 1.5;
 const SVG_NS = "http://www.w3.org/2000/svg";
 // The layer that holds the party paths. It is created in the plane on the first drawing.
 let layer = null;
@@ -380,8 +414,9 @@ function drawnPath(attributes) {
 }
 
 /**
- * Draws the outer outline of each party and the leader border of its leader into the plane (docs/spec/parties.md#drawing). The
- * outline is built from the presented rectangles of the cards, and the leader border is the outline of the leader card.
+ * Draws the parties into the plane by the settings party.* (docs/spec/parties.md#drawing): the outer outline of each party, its leader
+ * indication, the tint of its cards and the rule stretches between two parties. The outline is built from the presented rectangles of
+ * the cards. It runs at each render of the plane (index.html), so the card elements and the rule elements of that render are read.
  */
 export function drawParties() {
   const grid = currentGrid();
@@ -394,15 +429,135 @@ export function drawParties() {
     planeElement.append(layer);
   }
   layer.replaceChildren();
+  const width = setting("party.width");
+  const opacity = setting("party.opacity") / 100;
+  const corner = setting("party.corner");
   for (const party of parties) {
     const rects = party.cards.map((card) => grid.rect(card)).filter(Boolean);
-    const loops = partyLoops(grid, rects);
-    layer.append(drawnPath({ "data-party": party.id, d: loopsPath(loops), fill: "none", stroke: party.color, "stroke-width": BORDER }));
-    if (party.leader) {
-      const leaderLoops = partyLoops(grid, [grid.rect(party.leader)]);
-      // default: a party with no leader color draws its leader border in the theme token party-leader (docs/spec/parties.md#drawing).
-      layer.append(drawnPath({ "data-party-leader": party.id, d: sidesPath(leaderBorder(loops, leaderLoops)), fill: "none", stroke: party.leaderColor ?? shownPalette()["party-leader"], "stroke-width": BORDER }));
+    const drawn = partyOutline(grid, rects);
+    const loops = pairsOf(drawn.loops);
+    if (setting("party.wrap") !== "fill") {
+      layer.append(drawnPath({
+        "data-party": party.id, d: corner === "square" ? loopsPath(loops) : drawn.path, fill: "none", stroke: party.color,
+        "stroke-width": width, "stroke-opacity": opacity, "stroke-linejoin": corner === "square" ? "miter" : "round",
+      }));
     }
+    if (party.leader) layer.append(...leaderIndication(grid, party, loops, width, opacity));
+  }
+  tintCards(planeElement);
+  cutRules(planeElement, grid);
+}
+
+/** The elements of the leader indication of a party by party.leader and its color by party.leaderColor (docs/spec/parties.md#drawing). */
+function leaderIndication(grid, party, loops, width, opacity) {
+  // default: a party with no leader color draws its leader indication in the theme token party-leader (docs/spec/parties.md#drawing).
+  const color = setting("party.leaderColor") === "party" ? party.color : party.leaderColor ?? shownPalette()["party-leader"];
+  const kind = setting("party.leader");
+  if (kind === "sides") {
+    const leaderLoops = partyLoops(grid, [grid.rect(party.leader)]);
+    return [drawnPath({
+      "data-party-leader": party.id, d: sidesPath(leaderBorder(loops, leaderLoops)), fill: "none", stroke: color,
+      "stroke-width": width, "stroke-opacity": opacity,
+    })];
+  }
+  if (kind === "card") {
+    const line = outline([grid.rect(party.leader)], { pad: -LEADER_CARD_WIDTH / 2, radius: shape().radius });
+    return [drawnPath({ "data-party-leader": party.id, d: line.path, fill: "none", stroke: color, "stroke-width": LEADER_CARD_WIDTH })];
+  }
+  return [];
+}
+
+/**
+ * The color #rrggbb of a mixed with b by percent: round(a × (1 − t) + b × t) for each sRGB channel (docs/spec/parties.md#drawing). The
+ * value is computed here because the specification fixes this formula for every host, and the color-mix of CSS mixes in a color space
+ * of its own and gives the hosts no value to send.
+ */
+function mix(a, b, percent) {
+  const t = percent / 100;
+  const channel = (hex, index) => parseInt(hex.slice(1 + index * 2, 3 + index * 2), 16);
+  return `#${[0, 1, 2].map((index) => Math.round(channel(a, index) * (1 - t) + channel(b, index) * t).toString(16).padStart(2, "0")).join("")}`;
+}
+
+/** The card background of a card: the card color mixed with the color of its party by party.tint, or null when it has no tint. */
+export function cardBackground(card) {
+  const party = setting("party.wrap") === "line" ? null : partyOf(card);
+  return party ? mix(shownPalette().card, party.color, setting("party.tint")) : null;
+}
+
+/** Sets the card background --card on each card of a party with a tint and the header row tint on its chrome; removes it elsewhere. */
+function tintCards(planeElement) {
+  for (const element of planeElement.querySelectorAll("article.card[data-card-id]")) {
+    const background = cardBackground(element.dataset.cardId);
+    const head = element.querySelector(":scope > .chrome");
+    if (background === null) {
+      element.style.removeProperty("--card");
+      head?.style.removeProperty("--card");
+      continue;
+    }
+    element.style.setProperty("--card", background);
+    head?.style.setProperty("--card", mix(background, partyOf(element.dataset.cardId).color, setting("party.head")));
+  }
+}
+
+/**
+ * The stretches of the boundaries between two cards of two different parties, {axis, at, from, to} in plane points: at is the position of
+ * the rule element across its axis, and from and to the extent along it, half a gap past the two cards as a solid rule reaches.
+ */
+function partyBoundaries(grid) {
+  const half = grid.gap / 2;
+  const out = [];
+  parties.forEach((one, index) => {
+    for (const other of parties.slice(index + 1)) {
+      for (const a of one.cards) {
+        for (const b of other.cards) {
+          const cellA = cellOf(a);
+          const cellB = cellOf(b);
+          if (!cellA || !cellB || !touches(cellA, cellB)) continue;
+          const ra = grid.rect(a);
+          const rb = grid.rect(b);
+          if (cellA.c1 === cellB.c0 || cellB.c1 === cellA.c0) {
+            const before = cellA.c1 === cellB.c0 ? ra : rb;
+            out.push({ axis: "x", at: before.x + before.w + half - 0.5, from: Math.max(ra.y, rb.y) - half, to: Math.min(ra.y + ra.h, rb.y + rb.h) + half });
+          } else {
+            const above = cellA.r1 === cellB.r0 ? ra : rb;
+            out.push({ axis: "y", at: above.y + above.h + half - 0.5, from: Math.max(ra.x, rb.x) - half, to: Math.min(ra.x + ra.w, rb.x + rb.w) + half });
+          }
+        }
+      }
+    }
+  });
+  return out;
+}
+
+/**
+ * With party.rules party, leaves out the part of each solid rule element that lies on a boundary between two parties: a rule wholly on
+ * such boundaries is hidden, and a rule partly on them is clipped to the rest (docs/spec/parties.md#drawing). The faint full lines and the
+ * grips are other elements and stay.
+ */
+function cutRules(planeElement, grid) {
+  const boundaries = setting("party.rules") === "party" ? partyBoundaries(grid) : [];
+  for (const element of planeElement.querySelectorAll('.sp-rule[data-virtual="false"]')) {
+    const axis = element.dataset.axis;
+    const across = parseFloat(axis === "x" ? element.style.left : element.style.top);
+    const start = parseFloat(axis === "x" ? element.style.top : element.style.left);
+    const length = parseFloat(axis === "x" ? element.style.height : element.style.width);
+    const thickness = parseFloat(axis === "x" ? element.style.width : element.style.height);
+    const cuts = boundaries.filter((boundary) => boundary.axis === axis && Math.abs(boundary.at - across) < 1);
+    element.style.removeProperty("visibility");
+    element.style.removeProperty("clip-path");
+    if (!cuts.length) continue;
+    let pieces = [[start, start + length]];
+    for (const cut of cuts) {
+      pieces = pieces.flatMap(([lo, hi]) => [[lo, Math.min(hi, cut.from)], [Math.max(lo, cut.to), hi]]).filter(([lo, hi]) => hi > lo);
+    }
+    if (!pieces.length) {
+      element.style.visibility = "hidden";
+      continue;
+    }
+    const local = pieces.map(([lo, hi]) => (axis === "x"
+      ? `M0 ${lo - start}H${thickness}V${hi - start}H0Z`
+      : `M${lo - start} 0H${hi - start}V${thickness}H${lo - start}Z`));
+    element.style.setProperty("clip-path", `path("${local.join("")}")`);
   }
 }
 
@@ -456,10 +611,12 @@ function sharedPart(a, b) {
  * core.parties read the new value. status is the registration function of the core exposure and registry is the core registry, whose
  * command registers each party command under its declared name (the exposure check reads the name at that call).
  */
-export function installParties({ status, registry, notifyChange, grid, plane, palette }) {
+export function installParties({ status, registry, notifyChange, grid, plane, palette, setting: read, shape: shapeValues }) {
   notify = notifyChange;
   currentGrid = grid;
   shownPalette = palette;
+  setting = read;
+  shape = shapeValues;
   // default: a registry without a page passes no plane, so nothing is drawn.
   planeOf = plane ?? (() => null);
   status("core.parties", () => (currentGrid() ? partyList() : []));

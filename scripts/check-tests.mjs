@@ -13985,6 +13985,23 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F926-2",
+    implementation: [
+      { file: "packages/workbench/parties.js", symbol: "function lineOffset(g) {" },
+      { file: "packages/workbench/settings.js", symbol: "export const PARTY_RANGES = declaration.settings.partyRanges;" },
+      { file: "packages/workbench/settings-ui.js", symbol: "function stepSlide(key, now, unit) {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/party-look.test.mjs", id: "the width, the place and the offset of the settings move and widen the party line" },
+      { file: "packages/workbench/test/party-look.test.mjs", id: "the tint mixes the party color into the card background and the header row" },
+      { file: "packages/workbench/test/party-look.test.mjs", id: "the rules setting leaves out the rule stretch between two parties" },
+      { file: "packages/workbench/test/party-look.test.mjs", id: "a party setting of another form is refused with the setting and the value" },
+      { file: "packages/workbench/test/settings-controls.test.mjs", id: "every setting form is drawn with its one control" },
+    ],
+    expected: "The page workbench checks the party.* settings, shows them in the 파티 group and draws the parties by each value.",
+    levels: ["unit"],
+  },
+  {
     id: "F923",
     implementation: [
       { file: "packages/workbench/settings.js", symbol: "export function halfGap() {" },

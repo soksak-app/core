@@ -79,6 +79,16 @@ test("every setting form is drawn with its one control", async (t) => {
     assert.ok(group?.textContent.includes("한 변에는 고정 사이드바가 하나 있고"), "the sidebar group does not state one fixed sidebar per side");
     assert.ok(!group.textContent.includes("독립된 열"), "the sidebar group still states independent columns");
     assert.equal(document.querySelectorAll('[data-expose="core.settings-modal.theme"]').length, settings.THEMES.length);
+    // The party look settings are the 파티 group of 일반: a choice is a select box, whose options the status reports as the strings of
+    // the control, and a number in steps is a slider in its step (docs/spec/settings.md#controls).
+    for (const key of ["party.wrap", "party.place", "party.corner", "party.width", "party.palette", "party.leader", "party.leaderColor", "party.rules"]) {
+      const control = controlOf(key);
+      assert.deepEqual([control.tag, control.command, control.options], ["SELECT", "core.settings.change", settings.CHOICES[key].map(String)], `${key} is not a select box`);
+    }
+    for (const [key, bounds] of [["party.offset", ["0.5", "24", "0.5"]], ["party.opacity", ["40", "100", "5"]], ["party.tint", ["0", "40", "1"]], ["party.head", ["0", "60", "1"]]]) {
+      const el = document.querySelector(`[data-set="${key}"]`);
+      assert.deepEqual([controlOf(key).type, el.min, el.max, el.step], ["range", ...bounds], `${key} is not a slider in its step`);
+    }
 
     ui.showSection("plugins");
     ui.showPlugin("fixture");

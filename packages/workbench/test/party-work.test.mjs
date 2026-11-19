@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { Soksak } from "soksak";
 import { createRegistry } from "../exposure.js";
-import { THEMES, value } from "../settings.js";
+import { THEMES, borderWidth, cardRadius, value } from "../settings.js";
 
 const isPartiesChange = (call) => call.name === "exposureChanged" && call.arg.name === "core.parties" && !("surface" in call.arg);
 
@@ -52,6 +52,9 @@ test("a work change of a card sends no exposureChanged for core.parties until th
     notifyChange: () => {
       for (const run of [...subscribers]) run();
     },
+    // The settings of the party look and the shape values, as core-exposure passes them.
+    setting: value,
+    shape: () => ({ bw: borderWidth(), radius: cardRadius() }),
     grid: () => grid,
     // The palette of the shown theme and mode, as core-exposure passes it (docs/spec/parties.md#commands).
     palette: () => THEMES.find((theme) => theme.name === value("theme"))[value("mode")],

@@ -7,7 +7,7 @@ import test from "node:test";
 import { Soksak } from "soksak";
 import { createRegistry } from "../exposure.js";
 import { CHROME } from "../chrome-metrics.js";
-import { THEMES, value } from "../settings.js";
+import { THEMES, borderWidth, cardRadius, value } from "../settings.js";
 
 const cases = JSON.parse(readFileSync(new URL("../../../docs/spec/cases/layout/parties.json", import.meta.url), "utf8")).cases;
 
@@ -66,6 +66,9 @@ for (const item of cases) {
       status: (name, read) => registry.status(name, read, () => () => {}),
       registry,
       notifyChange: () => {},
+      // The settings of the party look and the shape values, as core-exposure passes them.
+      setting: value,
+      shape: () => ({ bw: borderWidth(), radius: cardRadius() }),
       grid: () => grid,
       plane: () => null,
       palette,
