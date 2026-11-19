@@ -13958,7 +13958,7 @@ const FEATURE_LINKS = [
   },
   {
     id: "F924",
-    implementation: [{ file: "packages/workbench-mygo/src/layout/parties.go", symbol: "if p.drawn != nil && slices.EqualFunc(inputs, p.drawnFrom, sameDrawingInput) {" }],
+    implementation: [{ file: "packages/workbench-mygo/src/layout/parties.go", symbol: "if p.drawn != nil && slices.EqualFunc(inputs, p.drawnFrom, sameDrawingInput) && maps.Equal(p.palette, p.drawnPalette) {" }],
     tests: [{ file: "packages/workbench-mygo/tests/layout/parties_drawing_cache_test.go", id: "TestPartyDrawingsAreComputedOncePerChange" }],
     expected: "The mygo host computes the party drawings once for each change of the parties, the card rectangles or the gap.",
     levels: ["unit"],
@@ -13982,6 +13982,13 @@ const FEATURE_LINKS = [
     implementation: [{ file: "packages/sok/rust/tests/mcp_server_test.rs", symbol: "let many = &rows[4];" }],
     tests: [{ file: "packages/sok/rust/tests/mcp_server_test.rs", id: "an_oversized_row_is_a_page_and_pages_follow_a_changing_window" }],
     expected: "The Rust MCP paging test expects the core.parties row of the describe pages case, as the Go test does.",
+    levels: ["unit"],
+  },
+  {
+    id: "F930",
+    implementation: [{ file: "packages/workbench-mygo/src/settings_modal.go", symbol: "func (s *SettingsStore) PartyPalette() (map[string]string, error) {" }],
+    tests: [{ file: "packages/workbench-mygo/tests/party_drawing_test.go", id: "TestAPartyTakesTheColorsOfTheShownThemeAndMode" }],
+    expected: "The mygo parties take their colors from the shown theme and mode and are drawn again when either changes.",
     levels: ["unit"],
   },
   {

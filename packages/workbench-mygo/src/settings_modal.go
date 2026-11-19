@@ -965,6 +965,13 @@ func (s *Shell) applyPalette() error {
 		return err
 	}
 	s.palette = palette
+	if s.parties != nil {
+		parties, err := s.settings.PartyPalette()
+		if err != nil {
+			return err
+		}
+		s.parties.SetPalette(parties)
+	}
 	// The plane of the shown space takes the gap of the settings at once; the settle after the change stores and draws it.
 	if s.plane != nil {
 		s.plane.SetGap(palette.PlaneGap())
@@ -1093,6 +1100,29 @@ func (s *SettingsStore) Palette() (Palette, error) {
 	gap, _ := s.Value("gap").(float64)       // silent: the settings store checks the type of the value.
 	return Palette{Bg: color("bg"), Card: color("card"), Fg: color("fg"), Muted: color("muted"), Edge: color("edge"), Rule: color("rule"), Rail: color("rail"),
 		Focus: color("focus"), No: color("no"), Radius: float32(radius), Gap: float32(gap), BorderWidth: float32(border)}, nil
+}
+
+// PartyPalette returns the party theme tokens party-1 to party-6 and party-leader of the theme and the mode that the settings show
+// (docs/spec/parties.md#identity-and-values). A theme that declares no such token is an error.
+func (s *SettingsStore) PartyPalette() (map[string]string, error) {
+	name, _ := s.Value("theme").(string) // silent: the settings store checks the type of the value.
+	theme, err := s.Catalog.Theme(name)
+	if err != nil {
+		return nil, err
+	}
+	colors := theme.Dark
+	if s.Scheme() == "light" {
+		colors = theme.Light
+	}
+	palette := map[string]string{}
+	for _, token := range partyTokens {
+		value, ok := colors[token]
+		if !ok {
+			return nil, fmt.Errorf("theme %s %s has no color %s", theme.Name, s.Scheme(), token)
+		}
+		palette[token] = value
+	}
+	return palette, nil
 }
 
 // settingsParam is the parameter of a change of the settings.

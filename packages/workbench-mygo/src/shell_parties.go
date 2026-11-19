@@ -88,7 +88,7 @@ func (s *Shell) restoreParties(project *projectRecord, space layout.Space, plane
 	if err != nil {
 		return err
 	}
-	palette, err := s.registry.declared.DefaultPartyPalette()
+	palette, err := s.settings.PartyPalette()
 	if err != nil {
 		return err
 	}

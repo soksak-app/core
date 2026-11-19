@@ -5,6 +5,7 @@
 
 ## 2026-11-19
 
+- F930: mygo workbench는 party 색을 보이는 테마와 mode에서 가져온다. 새 party는 그 party-1부터 party-6을 받고, leader 색이 없는 party의 leader 변은 그 party-leader를 받으며 테마나 mode가 바뀌면 다시 그려진다. 이전에는 첫 테마의 dark mode를 읽었다. Red: `TestAPartyTakesTheColorsOfTheShownThemeAndMode`가 midnight light에서 dark의 party-1로 실패했고, Green: 통과한다.
 - F926-5: 두 host는 `setTheme`의 테마 `{scheme, tokens, surfaces}`를 받으며, `surfaces`가 없는 테마를 같은 문장으로 거부한다. view는 창의 token에 그 surface의 token을 더해 `window.sokTheme`과 테마 message로 받고, 테마 변경은 테마가 바뀐 view에만 테마 message를 보낸다. Red: host가 받아들인 `surfaces` 없는 테마에서 Go와 Rust 테마 test가 실패했고, Green: 두 host에서 통과한다.
 - F926-8: party 선의 띠는 gap 가운데에서 끝난다. 선 거리는 최대 g/2 − w/2이므로 이웃한 두 party의 선은 겹치지 않으며, seam의 concentric 모서리는 각진다. party 선과 rail이 한 카드 가장자리를 따라 지나는 곳에서는 rail을 party 선 위에 그린다. 명세는 그 결정과 거부한 안을 기록한다. Red: `party-look.test.mjs`가 gap 가운데를 넘은 p1과 p2의 띠로 실패했고, Green: 통과한다.
 - F926-4: page가 `setTheme`으로 보내는 테마는 `{scheme, tokens, surfaces}`다. `surfaces`는 물든 party 카드의 각 tab surface에 카드 바탕 `--card`를 주며, party를 그릴 때 이 token이 바뀌면 page가 테마를 다시 보낸다. Red: `party-look.test.mjs`가 `pageTheme is not a function`으로 실패했고, Green: `surfaces`를 기록한 page-wire case와 함께 통과한다.

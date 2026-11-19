@@ -247,24 +247,6 @@ func (d *Declarations) DefaultPalette() (Palette, error) {
 		Rail: color("rail"), Focus: color("focus"), No: color("no"), Radius: length("r"), Gap: length("gap"), BorderWidth: length("bw")}, failed
 }
 
-// DefaultPartyPalette returns the party theme tokens of the default theme in its dark mode, the same theme and mode that
-// DefaultPalette reads (docs/spec/parties.md#drawing).
-func (d *Declarations) DefaultPartyPalette() (map[string]string, error) {
-	if len(d.themes) == 0 {
-		return nil, errors.New("workbench.json declares no theme")
-	}
-	theme := d.themes[0]
-	palette := map[string]string{}
-	for _, token := range []string{"party-1", "party-2", "party-3", "party-4", "party-5", "party-6", "party-leader"} {
-		value, ok := theme.Dark[token]
-		if !ok {
-			return nil, fmt.Errorf("theme %s has no color %s", theme.Name, token)
-		}
-		palette[token] = value
-	}
-	return palette, nil
-}
-
 // Declared returns the declarations of the embedded copies.
 var Declared = sync.OnceValues(ReadDeclarations)
 
@@ -291,8 +273,7 @@ func ReadDeclarations() (*Declarations, error) {
 	if err := json.Unmarshal(workbenchFile, &values); err != nil {
 		return nil, fmt.Errorf("workbench.json: %w", err)
 	}
-	// The Go host reads the dark palette of the default theme (DefaultPalette, DefaultPartyPalette) and the party tokens of every
-	// theme (PartyColor). The dark palettes of the other themes are kept only as their party tokens, which keeps the declarations
+	// The Go host reads the dark palette of the default theme (DefaultPalette) and the party tokens of every theme (PartyColor). The dark palettes of the other themes are kept only as their party tokens, which keeps the declarations
 	// within the memory budget (TestTheDeclarationsKeepWhatTheyRead).
 	for i := 1; i < len(values.Themes); i++ {
 		values.Themes[i].Dark = partyTokensOf(values.Themes[i].Dark)

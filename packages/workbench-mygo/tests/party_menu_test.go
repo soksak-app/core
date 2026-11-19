@@ -146,7 +146,7 @@ func TestCardToolMenuOffersTheLeaderColorAndTakeItems(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	palette, err := declared.DefaultPartyPalette()
+	party3, err := declared.PartyColor("midnight", "dark", "party-3")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -154,8 +154,8 @@ func TestCardToolMenuOffersTheLeaderColorAndTakeItems(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got["color"] != palette["party-3"] {
-		t.Fatalf("the color item 색 3 set party p1 to %v, party-3 is %s", got["color"], palette["party-3"])
+	if got["color"] != party3 {
+		t.Fatalf("the color item 색 3 set party p1 to %v, party-3 is %s", got["color"], party3)
 	}
 	// core.party.update with leader null.
 	f.click("core.card.tools", cards[0])

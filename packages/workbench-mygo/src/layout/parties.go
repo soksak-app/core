@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"slices"
 	"strconv"
 	"strings"
@@ -17,10 +18,11 @@ type Parties struct {
 	palette map[string]string
 	// rail is the rail width of the theme in points. The party border takes it, and each outline is inset by half of it.
 	rail float64
-	// drawn holds the drawings that Drawings computed last and drawnFrom their inputs, so a frame that follows no change of the
-	// inputs reads them without computing the outlines again. The palette and the rail are fixed for the life of the parties.
-	drawn     []Drawing
-	drawnFrom []drawingInput
+	// drawn holds the drawings that Drawings computed last and drawnFrom and drawnPalette their inputs, so a frame that follows no
+	// change of the inputs reads them without computing the outlines again. The rail is fixed for the life of the parties.
+	drawn        []Drawing
+	drawnFrom    []drawingInput
+	drawnPalette map[string]string
 }
 
 // drawingInput is what the drawing of a party is computed from: its fields, the presented rectangle of each of its cards, and the
@@ -113,6 +115,12 @@ var partyTokens = []string{"party-1", "party-2", "party-3", "party-4", "party-5"
 // points (docs/spec/parties.md#drawing).
 func NewParties(palette map[string]string, rail float64) *Parties {
 	return &Parties{palette: palette, rail: rail}
+}
+
+// SetPalette replaces the party theme tokens with those of the theme and the mode that the window shows now: a new party takes its
+// color from them, and the next drawing draws the leader sides of a party without a leader color in their party-leader.
+func (p *Parties) SetPalette(palette map[string]string) {
+	p.palette = palette
 }
 
 // Run runs one party command over the grid and returns its reply. An unknown command or an invalid parameter is an error.
@@ -787,7 +795,7 @@ type Drawing struct {
 
 // Drawings returns the drawing of each party, in the order of the parties. A party with no leader has no leader sides, and a party
 // with no leader color draws its leader sides in the theme token party-leader. The drawings are computed once for each change of the
-// parties, of the rectangles of their cards or of the gap, and the callers read them without changing them.
+// parties, of the rectangles of their cards, of the gap or of the palette, and the callers read them without changing them.
 func (p *Parties) Drawings(g *Grid) ([]Drawing, error) {
 	inputs := make([]drawingInput, 0, len(p.list))
 	for _, item := range p.list {
@@ -807,7 +815,7 @@ func (p *Parties) Drawings(g *Grid) ([]Drawing, error) {
 		}
 		inputs = append(inputs, input)
 	}
-	if p.drawn != nil && slices.EqualFunc(inputs, p.drawnFrom, sameDrawingInput) {
+	if p.drawn != nil && slices.EqualFunc(inputs, p.drawnFrom, sameDrawingInput) && maps.Equal(p.palette, p.drawnPalette) {
 		return p.drawn, nil
 	}
 	drawings, err := p.computeDrawings(g)
@@ -817,7 +825,7 @@ func (p *Parties) Drawings(g *Grid) ([]Drawing, error) {
 	for i := range inputs {
 		inputs[i].Cards = slices.Clone(inputs[i].Cards)
 	}
-	p.drawn, p.drawnFrom = drawings, inputs
+	p.drawn, p.drawnFrom, p.drawnPalette = drawings, inputs, maps.Clone(p.palette)
 	return drawings, nil
 }
 
