@@ -143,7 +143,7 @@ core 설정은 저마다 한 형식을 받는다. 설정 파일을 읽을 때와
 | `gap` | 0에서 48까지의 정수(px): 이웃한 두 card 사이의 gap, 곧 둘 사이의 전체 거리다. plane과 stage 가장자리 사이의 margin은 gap의 절반이다. 0에서는 두 card가 선 하나를 공유한다: plane gap은 border width이고, card는 자기 border와 radius를 그리지 않으며, stage에는 margin이 없다(seam) |
 | `radius` | 0에서 24까지의 정수(px) |
 | `party.wrap` | `line`(party 선), `fill`(카드 물들임만), `both` 중 하나, 기본값 `line`([party 그리기](parties.ko.md#그리기)) |
-| `party.place` | `offset`, `center`, `half`, `hug` 중 하나, 기본값 `offset`: 선 거리를 주는 규칙 |
+| `party.place` | `center`, `half`, `hug`, `offset` 중 하나, 기본값 `center`, 곧 모든 gap에서 지금 모습의 선: 선 거리를 주는 규칙 |
 | `party.offset` | 0.5에서 24까지 0.5 간격의 수(pt), 기본값 13: `party.place` `offset`이 그리는 선 거리 |
 | `party.corner` | `square`, `concentric`, `small` 중 하나, 기본값 `square` |
 | `party.width` | 수 1, 1.5, 2, 4 중 하나(pt), 기본값 4, 곧 너비 `theme-rail-w` |

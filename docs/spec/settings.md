@@ -143,7 +143,7 @@ Each core setting accepts one form. Reading the settings files and every change 
 | `gap` | An integer from 0 to 48 (px): the gap between two adjacent cards: the full distance between them. The margin between the plane and the edge of the stage is half the gap. At 0 the two cards share one line: the plane gap is the border width, a card draws no border and no radius of its own, and the stage has no margin (the seam) |
 | `radius` | An integer from 0 to 24 (px) |
 | `party.wrap` | `line` (the party line), `fill` (the tint of the cards only) or `both`, default `line` ([party drawing](parties.md#drawing)) |
-| `party.place` | `offset`, `center`, `half` or `hug`, default `offset`: the rule that gives the line offset |
+| `party.place` | `center`, `half`, `hug` or `offset`, default `center`, the line of the current look at every gap: the rule that gives the line offset |
 | `party.offset` | A number from 0.5 to 24 in steps of 0.5 (pt), default 13: the line offset that `party.place` `offset` draws |
 | `party.corner` | `square`, `concentric` or `small`, default `square` |
 | `party.width` | The number 1, 1.5, 2 or 4 (pt), default 4, the width `theme-rail-w` |

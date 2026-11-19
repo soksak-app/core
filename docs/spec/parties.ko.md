@@ -84,7 +84,7 @@ party가 삭제되면 `removed`는 변경 전 party의 모든 카드를 나열�
 
 설정 `party.*`([설정](settings.ko.md#값))가 모습을 정한다. 이 절의 규칙에서 `g`는 plane gap(설정 `gap`, seam에서는 테두리 너비 `bw`), `w`는 `party.width`, `r`은 카드 반경(설정 `radius`, seam에서는 0), `d`는 선 거리, 곧 카드 가장자리에서 party 선 중심까지의 거리다.
 
-- 선 거리. `party.place`가 `d`를 준다. `center`는 max(g/2 − w/2, w/2 + 0.5)로 선을 gap 가운데에 두고, `half`는 max(g/4, w/2 + 1)로 카드 쪽 gap 절반의 가운데에 두고, `hug`는 w/2 + `bw` + 1.5로 카드 테두리 곁에 두며, `offset`은 `party.offset`을 준다. 그려지는 `d`는 최대 max(0.5, g/2)이므로, 이웃한 두 party의 선은 함께 쓰는 gap의 가운데를 넘지 않는다.
+- 선 거리. `party.place`가 `d`를 준다. `center`는 g/2 − w/2로 seam을 포함한 모든 gap에서 선의 옆면이 gap 가운데에 닿게 하고, `half`는 max(g/4, w/2 + 1)로 카드 쪽 gap 절반의 가운데에 두고, `hug`는 w/2 + `bw` + 1.5로 카드 테두리 곁에 두며, `offset`은 `party.offset`을 준다. 그려지는 `d`는 최대 max(0.5, g/2)이므로, 이웃한 두 party의 선은 함께 쓰는 gap의 가운데를 넘지 않는다.
 - 외곽선. party 전체는 하나의 바깥 외곽선으로 그린다. 외곽선은 `packages/soksak`의 `outline`이 카드들의 표시된 사각형으로 `pad` g/2, `inset` g/2 − d, 그리고 `party.corner`의 반경으로 만든다. 반경은 `square` 0, `small` 4, `concentric` r + d이며, `concentric`은 선을 카드 모서리와 동심으로 둔다. 인접한 카드는 그 사이의 gap을 건너 이어진다. party 기록([조회](#조회))의 `outline`은 이 외곽선의 loop, 곧 획의 중심선을 담는다.
 - 선. `party.wrap`이 `line`이나 `both`이면 외곽선을 party 색, 너비 w, 불투명도 `party.opacity` 퍼센트로 긋는다. `square` 모서리는 miter로, 다른 모서리는 둥글게 잇는다. `fill`이면 선을 긋지 않는다.
 - 물들임. `party.wrap`이 `fill`이나 `both`이면 party의 각 카드 바탕은 카드 색에 party 색을 `party.tint` 퍼센트로 섞은 색이고, 카드 머리 줄은 그 바탕에 party 색을 `party.head` 퍼센트로 섞은 색이다. 색 `a`와 `b`를 `t` 퍼센트로 섞은 색은 sRGB channel마다 round(a × (1 − t/100) + b × t/100)이며 `#rrggbb`로 쓴다. `line`이면 카드 바탕은 theme의 카드 색이다. core가 카드와 머리 줄을 칠하고, 카드의 plugin surface는 카드 바탕을 theme token `--card`로 받아 그 색으로 자기 바탕을 칠한다([view 표면](native-surfaces.ko.md#view-표면)). 물들임은 카드 사이에 선을 그을 자리가 없는 gap 0에서도 party를 표시한다.
