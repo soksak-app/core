@@ -12,7 +12,7 @@ party는 서로 닿은 둘 이상의 내용 카드를 하나의 외곽선으로 
 - party의 leader는 그 party의 카드 한 장이거나 없다.
 - party는 테두리 색, leader 테두리 색, leader 표시를 가진다. leader 테두리 색은 `#rrggbb` 값이다. leader 표시는 leader 카드 머리의 element `core.party.leader`다.
 - 각 테마는 party 색 여섯 개, 즉 테마 token `party-1`부터 `party-6`까지, 와 leader 색 하나, 즉 테마 token `party-leader`를 선언한다. 이 색들은 각각 그 테마의 rail 색과 다르다.
-- party 테두리 너비는 `theme-rail-w`와 같다. 획은 기기 픽셀 위에 놓인다. 외곽선을 테두리 너비의 절반만큼 안쪽으로 옮기며, 이는 rail과 같다([그리기](#그리기)).
+- party의 모습, 곧 선, 물들임, leader 표시는 [설정](settings.ko.md#값)의 party 설정 `party.*`를 따르며, 두 host는 같은 값으로 같은 결과를 그린다([그리기](#그리기)). 기본값은 너비 `theme-rail-w`의 선을 그리고 물들임은 없다.
 
 ## 식별과 값
 
@@ -82,12 +82,18 @@ party가 삭제되면 `removed`는 변경 전 party의 모든 카드를 나열�
 
 ## 그리기
 
-- party 전체는 하나의 바깥 외곽선으로 그린다. 외곽선은 `packages/soksak`의 `outline`이 카드들의 표시된 사각형으로 만든다. 인접한 카드는 그 사이의 gap을 건너 이어지며, 각 카드는 그 절반만큼 넓혀진다. 외곽선은 테두리 너비의 절반만큼 안쪽으로 옮긴다.
+설정 `party.*`([설정](settings.ko.md#값))가 모습을 정한다. 이 절의 규칙에서 `g`는 plane gap(설정 `gap`, seam에서는 테두리 너비 `bw`), `w`는 `party.width`, `r`은 카드 반경(설정 `radius`, seam에서는 0), `d`는 선 거리, 곧 카드 가장자리에서 party 선 중심까지의 거리다.
+
+- 선 거리. `party.place`가 `d`를 준다. `center`는 max(g/2 − w/2, w/2 + 0.5)로 선을 gap 가운데에 두고, `half`는 max(g/4, w/2 + 1)로 카드 쪽 gap 절반의 가운데에 두고, `hug`는 w/2 + `bw` + 1.5로 카드 테두리 곁에 두며, `offset`은 `party.offset`을 준다. 그려지는 `d`는 최대 max(0.5, g/2)이므로, 이웃한 두 party의 선은 함께 쓰는 gap의 가운데를 넘지 않는다.
+- 외곽선. party 전체는 하나의 바깥 외곽선으로 그린다. 외곽선은 `packages/soksak`의 `outline`이 카드들의 표시된 사각형으로 `pad` g/2, `inset` g/2 − d, 그리고 `party.corner`의 반경으로 만든다. 반경은 `square` 0, `small` 4, `concentric` r + d이며, `concentric`은 선을 카드 모서리와 동심으로 둔다. 인접한 카드는 그 사이의 gap을 건너 이어진다. party 기록([조회](#조회))의 `outline`은 이 외곽선의 loop, 곧 획의 중심선을 담는다.
+- 선. `party.wrap`이 `line`이나 `both`이면 외곽선을 party 색, 너비 w, 불투명도 `party.opacity` 퍼센트로 긋는다. `square` 모서리는 miter로, 다른 모서리는 둥글게 잇는다. `fill`이면 선을 긋지 않는다.
+- 물들임. `party.wrap`이 `fill`이나 `both`이면 party의 각 카드 바탕은 카드 색에 party 색을 `party.tint` 퍼센트로 섞은 색이고, 카드 머리 줄은 그 바탕에 party 색을 `party.head` 퍼센트로 섞은 색이다. 색 `a`와 `b`를 `t` 퍼센트로 섞은 색은 sRGB channel마다 round(a × (1 − t/100) + b × t/100)이며 `#rrggbb`로 쓴다. `line`이면 카드 바탕은 theme의 카드 색이다. core가 카드와 머리 줄을 칠하고, 카드의 plugin surface는 카드 바탕을 theme token `--card`로 받아 그 색으로 자기 바탕을 칠한다([view 표면](native-surfaces.ko.md#view-표면)). 물들임은 카드 사이에 선을 그을 자리가 없는 gap 0에서도 party를 표시한다.
+- leader. leader 표시 `core.party.leader`는 `party.leader`의 모든 값에서 leader 카드 머리에 그린다. `party.leader`는 다음을 더한다. `sides`는 party 외곽선 중 leader 카드만의 외곽선 위에 놓인 부분을 party 선 위에 너비 w, 불투명도 `party.opacity`로 긋고, `card`는 leader 카드 둘레에 중심이 카드 가장자리에서 0.75 안쪽인 너비 1.5의 선을 카드 반경 r로 긋고, `mark`는 아무것도 더하지 않는다. `party.leaderColor`가 `leader`이면 leader 표시와 mark는 party의 leader 색, 곧 그 `leaderColor`나 그것이 `null`일 때 theme token `party-leader`를 쓰고, `party`이면 party 색을 쓴다.
+- plane 분할선. `party.rules`가 `party`이면 서로 다른 두 party의 두 카드 사이 경계 분할선의 실선 구간은 그리지 않는다. 두 party의 선이 그 경계를 표시하기 때문이다. 그 경계의 흐린 전체 선과 손잡이는 남는다. `show`이면 모든 분할선을 그린다.
 - `drawing`을 가진 layout case(`docs/spec/cases/layout/parties.json`)는 그리드 크기만큼의 plane을 point 단위로 준다. 너비는 x축의 가장 큰 선 값에 `unit`을 곱한 값이고, 높이는 y축의 가장 큰 선 값에 `unit`을 곱한 값이다. 그리드는 plane을 배치 규칙으로 나누므로, 선이 값의 `unit`배 위치에 놓이는 것은 그리드가 plane을 같은 부분으로 나눌 때뿐이다. case의 외곽선은 point 단위다.
-- leader 카드가 외곽선 위에 가진 테두리 구간은 leader 색으로 그리고, leader 표시는 그 머리에 그린다.
 - party 외곽선이 rail과 겹치면 rail은 바깥에, party 외곽선은 안쪽에 두고 rail 너비만큼 떨어뜨려 두 선이 겹치지 않게 한다. 포커스 표시는 party 외곽선과 무관하다.
-- 요소 이름. party `<id>`의 바깥 외곽선은 요소 `path[data-party="<id>"]`이다. 그 leader 테두리 구간은 요소 `path[data-party-leader="<id>"]`이며, `stroke`가 leader 색이다. rail 외곽선은 workbench 문서의 요소 `#railPath`이다. 위 규칙을 검사하는 테스트는 `#railPath`의 `d` 값과 party 외곽선의 `d` 값을 비교한다.
-- mygo host는 같은 외곽선과 leader 구간을 stage의 painter에 rail 아래로 그리며, 상태 `core.parties`에 대해 layout model이 계산하는 외곽선을 쓴다. 요소 이름은 page workbench에만 해당한다. 전체 화면 카드는 rail을 보이지 않듯 party 외곽선도 보이지 않는다.
+- 요소 이름. party `<id>`의 바깥 외곽선은 요소 `path[data-party="<id>"]`이다. `sides`나 `card`의 leader 표시는 요소 `path[data-party-leader="<id>"]`이며, `stroke`가 leader 표시의 색이다. `mark`는 이 요소를 그리지 않는다. rail 외곽선은 workbench 문서의 요소 `#railPath`이다. 위 규칙을 검사하는 테스트는 `#railPath`의 `d` 값과 party 외곽선의 `d` 값을 비교한다.
+- mygo host는 같은 외곽선, 물들임, leader 표시를 stage의 painter에 rail 아래로 그리며, 상태 `core.parties`에 대해 layout model이 계산하는 외곽선을 쓴다. 요소 이름은 page workbench에만 해당한다. 전체 화면 카드는 rail을 보이지 않듯 party 외곽선도 보이지 않는다.
 - party 외곽선은 카드 chrome과 네이티브 화면과 같은 그리기 pass, 같은 transaction에서 그린다. 이는 rail에 대해 [네이티브 surface](native-surfaces.ko.md#인수-기준)의 인수 기준이 요구하는 방식이다.
 
 ## 조회
