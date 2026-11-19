@@ -88,3 +88,15 @@ func WriteStoredParties(parties []StoredParty) (json.RawMessage, error) {
 	}
 	return text, nil
 }
+
+// WriteStoredSpaces returns the spaces in the form that a save writes: each space holds its parties member, [] for a space read
+// without it (docs/spec/parties.md#storage).
+func WriteStoredSpaces(spaces []Space) []Space {
+	written := slices.Clone(spaces)
+	for i := range written {
+		if len(written[i].Parties) == 0 {
+			written[i].Parties = json.RawMessage("[]")
+		}
+	}
+	return written
+}

@@ -97,7 +97,7 @@ party가 삭제되면 `removed`는 변경 전 party의 모든 카드를 나열�
 - 카드 상태는 `{card, party, leader, activeTab, tabs}`다. `party`는 카드를 가진 party 식별자 또는 `null`, `leader`는 `true` 또는 `false`, `tabs`는 탭 순서대로 `{tab, plugin, status}`의 목록이다. `status`는 그 탭의 상태 값 객체다. plugin이 `summary: true`로 선언한 상태만 담으며([노출](exposure.ko.md#항목-필드)), `--full`이면 탭의 모든 상태를 담는다. summary를 선언하지 않은 plugin의 탭은 `status: {}`다. terminal 탭의 summary는 그 탭 status의 값과 같다. core가 그 값을 복사하기 때문이다.
 - `core.party.get {party}`는 `{id, cards, leader, color, leaderColor, outline, reason, members}`를 돌려준다. `members`는 카드마다의 카드 상태이며, leader가 먼저이고 나머지는 space 순서다.
 - `core.card.get {card}`는 카드 상태를 돌려준다. party에 없는 카드는 `party: null`이다.
-- `core.parties`는 party 조회 기록의 목록을 값으로 가지는 status다. 각 기록은 `id`, `cards`, `leader`, `color`, `leaderColor`, `outline`, `reason`을 담는다. `outline`은 닫힌 loop의 목록이며, 각 loop는 창 point 단위 `[x, y]` 점의 목록이다. 바깥 loop는 시계 방향, 구멍은 반시계 방향이다.
+- `core.parties`는 party 조회 기록의 목록을 값으로 가지는 status다. 각 기록은 `id`, `cards`, `leader`, `color`, `leaderColor`, `outline`, `reason`을 담는다. `outline`은 닫힌 loop의 목록이며, 각 loop는 `core.grid`의 plane 좌표, 곧 plane 왼쪽 위 모서리부터의 point 단위 `[x, y]` 점의 목록이다. grid는 외곽선을 만드는 카드 사각형을 이 좌표로 준다. 바깥 loop는 시계 방향, 구멍은 반시계 방향이다.
 - `core.parties`는 party 구성이 바뀔 때만 바뀐다. 구성은 묶기, 빼기, leader, 색을 뜻한다. member 카드의 작업 상태는 그 변경에 들지 않는다. 그 상태는 탭 자신의 status를 `sok status <name> --surface <tab> --watch`로 보며([명령줄](cli.ko.md#명령)의 규정), 그래서 작업을 시작하는 terminal이 `core.parties`를 바꾸지 않는다.
 - `sok status core.parties`와 MCP 도구 `status_get`은 목록 전체를 돌려준다.
 
