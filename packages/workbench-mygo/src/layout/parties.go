@@ -567,8 +567,8 @@ func (p *Parties) remove(g *Grid, partyID, card string) (any, error) {
 	}{record, []partyChange{change}}, nil
 }
 
-// update sets the leader and the leader color of a party. A leader is null or a card of the party, and a leader color is null or
-// a #rrggbb value. A change of the party color is refused until the model reads the theme palette (see checkColors).
+// update sets the color, the leader and the leader color of a party. A color is a #rrggbb value, a leader is null or a card of the
+// party, and a leader color is null or a #rrggbb value.
 func (p *Parties) update(partyID string, color *string, leader, leaderColor json.RawMessage) (any, error) {
 	target := p.find(partyID)
 	if target == nil {
@@ -935,7 +935,7 @@ func (p *Parties) Stored() []StoredParty {
 	return out
 }
 
-// Record is a party of the status core.parties: its stored fields, its outline as [x, y] pairs in window points, and the reason of its
+// Record is a party of the status core.parties: its stored fields, its outline as [x, y] pairs in plane coordinates, and the reason of its
 // last change.
 type Record struct {
 	ID          string         `json:"id"`

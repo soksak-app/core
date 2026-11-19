@@ -200,7 +200,7 @@ function partyLoops(grid, rects) {
   return outline(rects, { pad: grid.gap / 2, inset: BORDER / 2 }).loops.map((loop) => loop.map((point) => [point.x, point.y]));
 }
 
-/** The party record of core.parties and core.party.get, with its outline in window points. */
+/** The party record of core.parties and core.party.get, with its outline in the plane coordinates of the grid. */
 function record(party) {
   const rects = party.cards.map((card) => currentGrid().rect(card)).filter(Boolean);
   return {
