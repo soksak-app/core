@@ -5,6 +5,7 @@
 
 ## 2026-11-19
 
+- F908-2: party 명령이 `#rrggbb`도 `null`도 아닌 leader color를 `leaderColor must be #rrggbb or null`로 거부하고, `core.party.update`는 `docs/spec/parties.md#commands`의 거부 표 순서대로 색보다 leader를 먼저 검사한다. page workbench와 mygo host 모두 그렇다. party case에 이 두 거부, 대상 party의 어떤 member에도 닿지 않은 카드의 take, space 순서에서 첫 카드가 앞선 부분을 남기는 같은 크기 분할이 더해진다. Red: `party-cases.test.mjs`와 `TestPartyCasesRunEverySteps`가 두 거부 case에서 `color must be #rrggbb`로 실패했다. Green: 둘 다 통과한다.
 - F908-1: party 명세 `docs/spec/parties.md`와 그 번역이 row의 모든 항목을 정의하고, 각 열린 결정은 그 결정을 적는다: 팔레트 색, 한국어 메뉴 이름과 take 문구, 거부 문구. `docs/spec/cli.md`, 에이전트 skill, `docs/spec/exposure.md`에 party 조회 문장과 status 항목 `summary`가 있다.
 - F925-1: Rust page-wire producer가 Go producer처럼 선언된 case 멤버 `filter`를 읽고 `notificationState`, `setTheme`, `setMenuLanguage` 외의 이름을 거부한다. `every_page_wire_case_with_replay_true_gives_its_recorded_reply`는 `party-watch-composition`에서 모르는 멤버를 거부해 실패했고 이제 통과한다.
 - F914: `docs/spec/hosts.md`의 framework 표가 `make check-host-files`가 Wails counterpart 없이 보고한 gpuikit 전용 test 파일 네 개를 선언한다. row H100(poisoned-lock helper와 log하는 response, 파일 helper), H101(`exit_on_failure` 뒤의 setup 결과), H102(view의 native window와 `harness = false` target의 main-thread runner)다. row H75, H76, H96은 `none` gpuikit cell을, 구분 row는 여섯째 column을 얻어 이유 text가 gpuikit 파일 목록으로 읽히지 않는다.

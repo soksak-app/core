@@ -459,13 +459,13 @@ func (p *Parties) create(g *Grid, cards []string, take bool, color, leader, lead
 	return p.join(g, fresh, cards, "created")
 }
 
-// checkColors refuses a color that is not #rrggbb.
+// checkColors refuses a color that is not #rrggbb and a leader color that is neither #rrggbb nor null.
 func checkColors(color, leaderColor *string) error {
 	if color != nil && !hexColor.MatchString(*color) {
 		return fmt.Errorf("color must be #rrggbb")
 	}
 	if leaderColor != nil && !hexColor.MatchString(*leaderColor) {
-		return fmt.Errorf("color must be #rrggbb")
+		return fmt.Errorf("leaderColor must be #rrggbb or null")
 	}
 	return nil
 }
@@ -574,9 +574,6 @@ func (p *Parties) update(partyID string, color *string, leader, leaderColor json
 	if target == nil {
 		return nil, fmt.Errorf("unknown party %s", partyID)
 	}
-	if err := checkColors(color, optionalColor(leaderColor)); err != nil {
-		return nil, err
-	}
 	var nextLeader *string
 	setLeader := len(leader) > 0
 	if setLeader && string(leader) != "null" {
@@ -588,6 +585,10 @@ func (p *Parties) update(partyID string, color *string, leader, leaderColor json
 			return nil, fmt.Errorf("leader %s is not in the party", id)
 		}
 		nextLeader = &id
+	}
+	// The leader check comes before the color checks, in the order of the refusal table (docs/spec/parties.md#commands).
+	if err := checkColors(color, optionalColor(leaderColor)); err != nil {
+		return nil, err
 	}
 	before := target.Color + "|" + strOrNull(target.Leader) + "|" + strOrNull(target.LeaderColor)
 	if color != nil {

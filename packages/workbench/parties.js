@@ -239,7 +239,7 @@ function create({ cards, color, leader, leaderColor, take = false }) {
   }
   if (leader !== undefined && leader !== null && !cards.includes(leader)) fail(`leader ${leader} is not in the party`);
   if (color !== undefined && !HEX.test(color)) fail("color must be #rrggbb");
-  if (leaderColor !== undefined && leaderColor !== null && !HEX.test(leaderColor)) fail("color must be #rrggbb");
+  if (leaderColor !== undefined && leaderColor !== null && !HEX.test(leaderColor)) fail("leaderColor must be #rrggbb or null");
   // The identifier is the smallest one that no party holds when the party is created (docs/spec/parties.md#identity-and-values), so it is
   // chosen before a former party that the take empties is deleted, and the new party never takes the identifier of a former party.
   const id = nextId();
@@ -269,9 +269,10 @@ function create({ cards, color, leader, leaderColor, take = false }) {
 /** Updates the color, the leader or the leader color of a party. */
 function update({ party: id, color, leader, leaderColor }) {
   const party = byId(id);
-  if (color !== undefined && !HEX.test(color)) fail("color must be #rrggbb");
-  if (leaderColor !== undefined && leaderColor !== null && !HEX.test(leaderColor)) fail("color must be #rrggbb");
+  // The leader check comes before the color checks, in the order of the refusal table (docs/spec/parties.md#commands).
   if (leader !== undefined && leader !== null && !party.cards.includes(leader)) fail(`leader ${leader} is not in the party`);
+  if (color !== undefined && !HEX.test(color)) fail("color must be #rrggbb");
+  if (leaderColor !== undefined && leaderColor !== null && !HEX.test(leaderColor)) fail("leaderColor must be #rrggbb or null");
   const before = JSON.stringify([party.leader, party.color, party.leaderColor]);
   if (leader !== undefined) party.leader = leader;
   if (color !== undefined) party.color = color;
