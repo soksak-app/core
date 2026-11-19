@@ -69,6 +69,9 @@ let shownPalette = () => null;
 /** The value of a setting, the reader of the settings that installParties gives; the drawing reads the settings party.* with it. */
 let setting = (key) => fail(`the parties read the setting ${key} before installParties`);
 
+/** Sends the theme when the tokens that the cards give their surfaces changed; set by installParties. */
+let surfacesChanged = () => {};
+
 /** The border width bw and the card radius (0 at the seam) of the shown settings; set by installParties. */
 let shape = () => fail("the parties read the shape before installParties");
 
@@ -446,6 +449,7 @@ export function drawParties() {
   }
   tintCards(planeElement);
   cutRules(planeElement, grid);
+  surfacesChanged();
 }
 
 /** The elements of the leader indication of a party by party.leader and its color by party.leaderColor (docs/spec/parties.md#drawing). */
@@ -482,6 +486,24 @@ function mix(a, b, percent) {
 export function cardBackground(card) {
   const party = setting("party.wrap") === "line" ? null : partyOf(card);
   return party ? mix(shownPalette().card, party.color, setting("party.tint")) : null;
+}
+
+/**
+ * The tokens that the cards of the parties give their surfaces (docs/spec/native-surfaces.md#view-surfaces): {<surface>: {"--card": <card
+ * background>}} for each tab of a card with a tint; the surface of a tab has the identifier of the tab.
+ */
+export function surfaceTokens() {
+  const out = {};
+  if (!currentGrid()) return out;
+  for (const party of parties) {
+    for (const card of party.cards) {
+      const background = cardBackground(card);
+      if (background === null) continue;
+      // default: a card with no tab data has no tabs and gives no surface a token (docs/spec/parties.md#queries).
+      for (const tab of cellOf(card)?.data?.tabs ?? []) out[tab.id] = { "--card": background };
+    }
+  }
+  return out;
 }
 
 /** Sets the card background --card on each card of a party with a tint and the header row tint on its chrome; removes it elsewhere. */
@@ -611,12 +633,14 @@ function sharedPart(a, b) {
  * core.parties read the new value. status is the registration function of the core exposure and registry is the core registry, whose
  * command registers each party command under its declared name (the exposure check reads the name at that call).
  */
-export function installParties({ status, registry, notifyChange, grid, plane, palette, setting: read, shape: shapeValues }) {
+export function installParties({ status, registry, notifyChange, grid, plane, palette, setting: read, shape: shapeValues, surfacesChanged: sendSurfaces }) {
   notify = notifyChange;
   currentGrid = grid;
   shownPalette = palette;
   setting = read;
   shape = shapeValues;
+  // default: a registry without a page has no surface that receives a theme.
+  surfacesChanged = sendSurfaces ?? (() => {});
   // default: a registry without a page passes no plane, so nothing is drawn.
   planeOf = plane ?? (() => null);
   status("core.parties", () => (currentGrid() ? partyList() : []));

@@ -15,7 +15,7 @@
     "start-mono-ns": { "type": "integer", "example": 5000001000000, "source": "page" },
     "change-ts-us": { "type": "integer", "example": 1791000000002000, "source": "page" },
     "change-mono-ns": { "type": "integer", "example": 5000002000000, "source": "page" },
-    "theme-1": { "type": "object", "example": { "scheme": "dark", "tokens": { "--bg": "#111" } }, "source": "page" },
+    "theme-1": { "type": "object", "example": { "scheme": "dark", "tokens": { "--bg": "#111" }, "surfaces": {} }, "source": "page" },
     "language": { "type": "string", "example": "ko", "source": "page" },
     "cid": { "type": "string", "example": "p6f1d0c2e-5a7b-4e8f-9c3d-2b1a0f9e8d7c.1", "source": "page" }
   },

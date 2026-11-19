@@ -7,9 +7,9 @@
     "sync-request": { "type": "object", "example": { "surfaces": [] }, "source": "page" }
   },
   "steps": [
-    { "call": { "name": "setTheme", "payload": { "scheme": "first", "tokens": { "--bg": "#111" } } } },
+    { "call": { "name": "setTheme", "payload": { "scheme": "first", "tokens": { "--bg": "#111" }, "surfaces": {} } } },
     { "reply": { "result": null, "held": true } },
-    { "call": { "name": "setTheme", "payload": { "scheme": "second", "tokens": { "--bg": "#222" } } } },
+    { "call": { "name": "setTheme", "payload": { "scheme": "second", "tokens": { "--bg": "#222" }, "surfaces": {} } } },
     { "reply": { "result": null, "held": true } },
     { "call": { "name": "syncSurfaces", "payload": "$sync-request" } },
     { "reply": { "result": { "ticket": 1, "placements": [], "chrome": { "controls": { "x": 13, "y": 13, "w": 54, "h": 14 }, "row": 40 } } } }

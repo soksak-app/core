@@ -10,7 +10,8 @@
         "name": "setTheme",
         "payload": {
           "scheme": "dark",
-          "tokens": {}
+          "tokens": {},
+          "surfaces": {}
         }
       }
     },

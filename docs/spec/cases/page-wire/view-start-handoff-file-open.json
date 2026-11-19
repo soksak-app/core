@@ -286,7 +286,8 @@
         "name": "setTheme",
         "payload": {
           "scheme": "light",
-          "tokens": {}
+          "tokens": {},
+          "surfaces": {}
         }
       }
     },
@@ -960,7 +961,8 @@
         "name": "setTheme",
         "payload": {
           "scheme": "light",
-          "tokens": {}
+          "tokens": {},
+          "surfaces": {}
         }
       }
     },

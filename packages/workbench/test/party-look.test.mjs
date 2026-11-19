@@ -191,3 +191,24 @@ test("a party setting of another form is refused with the setting and the value"
     window.close();
   }
 });
+
+test("a tinted party card gives each surface of the card its card background through the theme", { timeout: 10000 }, async () => {
+  const window = await openLookWindow();
+  try {
+    await window.reset();
+    await window.look({ "party.wrap": "both", "party.tint": 8 });
+    assert.deepEqual(window.settings.pageTheme().surfaces, {}, "a window without parties gives a surface a token");
+    await window.run("core.party.create", { cards: ["a", "b"] });
+    const tabs = (card) => window.grid().card(card).data.tabs.map((tab) => tab.id);
+    const expected = Object.fromEntries([...tabs("a"), ...tabs("b")].map((tab) => [tab, { "--card": "#242133" }]));
+    assert.deepEqual(window.settings.pageTheme().surfaces, expected, "the surfaces of the party cards do not get their card background");
+    // The party command drew the parties, which sent the theme with these surfaces, so a second send finds nothing new.
+    assert.equal(window.settings.sendSurfaceTheme(), false, "the party change did not send the theme of the surfaces");
+    await window.run("core.party.delete", { party: "p1" });
+    assert.deepEqual(window.settings.pageTheme().surfaces, {});
+    assert.equal(window.settings.sendSurfaceTheme(), false, "the deletion did not send the theme of the surfaces");
+  } finally {
+    await window.restore();
+    window.close();
+  }
+});

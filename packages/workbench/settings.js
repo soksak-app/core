@@ -494,8 +494,34 @@ function fontOf(id) {
 const seam = () => (settings.gap === 0 ? "line" : "gap");
 
 /* A page that the application serves is a separate document and does not inherit the style sheet of this document.
-   It receives the token values that are sent and sets them on its own root. */
-const pageTheme = () => ({ scheme: settings.mode, tokens: themeTokens() });
+   It receives the token values that are sent and sets them on its own root. surfaces holds the tokens that the card of a surface
+   replaces (docs/spec/native-surfaces.md#view-surfaces). */
+export const pageTheme = () => ({ scheme: settings.mode, tokens: themeTokens(), surfaces: surfaceTokens() });
+
+/* The tokens that the cards give their surfaces, {<surface>: {<token>: <value>}}: none until the parties give their reader
+   (setSurfaceTokens), because the parties are installed after the settings apply the first time. */
+let surfaceTokens = () => ({});
+/* The JSON text of the surfaces of the theme that was sent last. */
+let sentSurfaces = null;
+
+/** Sets the reader of the tokens that the cards give their surfaces. */
+export function setSurfaceTokens(read) {
+  surfaceTokens = read;
+}
+
+/** Sends the theme when the tokens of the surfaces differ from those of the last sent theme; returns whether it sent. */
+export function sendSurfaceTheme() {
+  const theme = pageTheme();
+  if (JSON.stringify(theme.surfaces) === sentSurfaces) return false;
+  sendTheme(theme);
+  return true;
+}
+
+/** Sends the theme to the host, which gives it to the pages that it serves. */
+function sendTheme(theme) {
+  sentSurfaces = JSON.stringify(theme.surfaces);
+  host.theme(theme);
+}
 
 /**
  * Applies the theme and the mode.
@@ -605,7 +631,7 @@ export function install() {
   installTokens(root);
   // A page that the host serves does not inherit the style sheet of this document, so the values are
   // sent separately.
-  host.theme(pageTheme());
+  sendTheme(pageTheme());
   // The language of the application menu. The host recreates the menu only when the effective language changes.
   host.menuLanguage(menuLanguage());
 }

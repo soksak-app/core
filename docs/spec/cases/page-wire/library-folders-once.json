@@ -47,7 +47,8 @@
         "scheme": "dark",
         "tokens": {
           "--bg": "#111"
-        }
+        },
+        "surfaces": {}
       },
       "source": "page"
     },

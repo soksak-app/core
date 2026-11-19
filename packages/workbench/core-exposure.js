@@ -27,7 +27,7 @@ import {
 } from "./plane.js";
 import {
   applyTheme, borderWidth, cardRadius, controlValue, defaults, link, onSaved, overridden, reset, saving, scopedValue, set, setDebug, settingProject,
-  shownPalette, THEMES, value,
+  sendSurfaceTheme, setSurfaceTokens, shownPalette, THEMES, value,
 } from "./settings.js";
 import { changeRow, createSet, deleteSet, updateSet } from "./sidebar-sets.js";
 import { pluginUnits } from "./environment.js";
@@ -49,7 +49,7 @@ import { onTabReports, tabError, tabFooter, tabLabel, tabModified, tabNotice } f
 import { appUpdate, followActivation, followPluginChanges, followSidecarChanges, onPluginOperations, pluginOperations } from "./installed-plugins.js";
 import { pageIdentity } from "./page-identity.js";
 import { PLACEMENT_LAST, placementLast } from "./page-layout.js";
-import { installParties } from "./parties.js";
+import { installParties, surfaceTokens } from "./parties.js";
 
 /* Receivers of the watched core statuses. */
 const watchers = new Set();
@@ -418,10 +418,11 @@ export async function installCoreExposure({ library, renames, chrome, drawn, mem
   onTextScope(() => coreChanged());
   status("core.chrome", chrome);
   status("core.rail", () => (currentGrid() ? railState() : null));
+  setSurfaceTokens(surfaceTokens);
   installParties({
     status, registry, notifyChange: coreChanged, grid: currentGrid,
     plane: () => document.getElementById("plane"), palette: shownPalette, setting: value,
-    shape: () => ({ bw: borderWidth(), radius: cardRadius() }),
+    shape: () => ({ bw: borderWidth(), radius: cardRadius() }), surfacesChanged: sendSurfaceTheme,
   });
 
   // A refusal of a settings change is an invalid request argument (docs/spec/settings.md).

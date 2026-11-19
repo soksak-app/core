@@ -4,7 +4,7 @@
   "replay": false,
   "reason": "The reply of the call workspace with the kind snapshot is the state of the registry, which the Go producer builds no project for (docs/spec/cases/page-wire/README.md#limits), and the calls setTheme, setMenuLanguage and performance apply to the window of the native host, which the producer does not run.",
   "variables": {
-    "theme-1": { "type": "object", "example": { "scheme": "dark", "tokens": { "--bg": "#111" } }, "source": "page" },
+    "theme-1": { "type": "object", "example": { "scheme": "dark", "tokens": { "--bg": "#111" }, "surfaces": {} }, "source": "page" },
     "language": { "type": "string", "example": "ko", "source": "page" },
     "cid": { "type": "string", "example": "p0b6e1f5c-3d2a-4b7e-9c1d-2f4a6b8c0d1e.1", "source": "page" }
   },

@@ -4,7 +4,7 @@
   "replay": false,
   "reason": "The page start sends the theme of the window and reports the window ready (setTheme, windowReady), which the Go producer does not run; it runs only log and workspace without a window (docs/spec/cases/page-wire/README.md#producer-runs).",
   "variables": {
-    "theme": { "type": "object", "example": { "scheme": "dark", "tokens": { "--bg": "#000" } }, "source": "page" },
+    "theme": { "type": "object", "example": { "scheme": "dark", "tokens": { "--bg": "#000" }, "surfaces": {} }, "source": "page" },
     "language": { "type": "string", "example": "en", "source": "page" }
   },
   "steps": [

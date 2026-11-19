@@ -23,7 +23,7 @@
     },
     "clock-ts-us": { "type": "integer", "example": 1791000000000456 },
     "clock-mono-ns": { "type": "integer", "example": 5000000789 },
-    "theme": { "type": "object", "example": { "scheme": "dark", "tokens": { "--bg": "#000" } }, "source": "page" },
+    "theme": { "type": "object", "example": { "scheme": "dark", "tokens": { "--bg": "#000" }, "surfaces": {} }, "source": "page" },
     "language": { "type": "string", "example": "en", "source": "page" },
     "page-identity": { "type": "string", "example": "0b6e1f5c-3d2a-4b7e-9c1d-2f4a6b8c0d1e", "source": "page" },
     "trip-us": { "type": "integer", "example": 412, "source": "page" },

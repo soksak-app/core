@@ -18,7 +18,8 @@
         "name": "setTheme",
         "payload": {
           "scheme": "first",
-          "tokens": {}
+          "tokens": {},
+          "surfaces": {}
         }
       }
     },
@@ -62,7 +63,8 @@
         "name": "setTheme",
         "payload": {
           "scheme": "second",
-          "tokens": {}
+          "tokens": {},
+          "surfaces": {}
         }
       }
     },

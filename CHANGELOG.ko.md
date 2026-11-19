@@ -5,6 +5,7 @@
 
 ## 2026-11-19
 
+- F926-4: page가 `setTheme`으로 보내는 테마는 `{scheme, tokens, surfaces}`다. `surfaces`는 물든 party 카드의 각 tab surface에 카드 바탕 `--card`를 주며, party를 그릴 때 이 token이 바뀌면 page가 테마를 다시 보낸다. Red: `party-look.test.mjs`가 `pageTheme is not a function`으로 실패했고, Green: `surfaces`를 기록한 page-wire case와 함께 통과한다.
 - F926-2: page workbench가 party 모습 설정 `party.*`를 읽고, 다른 형태의 값을 `Invalid setting <key>: <value> is not ...`로 거부하며, 일반의 파티 묶음에 보이고, 그 설정으로 party를 그린다. 선 거리, 선의 모서리, 너비, 불투명도, wrap, `--card`인 카드와 머리 줄의 물들임, leader 표시와 그 색, 두 party 사이에서 빼는 분할선 구간, 새 party를 위한 `party.palette` `apart`의 색이다. 기본값은 이전의 선을 그린다. Red: `party-look.test.mjs`가 `Unknown setting: party.wrap`으로 실패했고, Green: `settings-controls.test.mjs`와 함께 통과한다.
 - F926-1: 명세가 party 모습 설정 `party.wrap`, `party.place`, `party.offset`, `party.corner`, `party.width`, `party.opacity`, `party.tint`, `party.head`, `party.palette`, `party.leader`, `party.leaderColor`, `party.rules`의 형태와 기본값을 밝히며, 기본값은 모든 gap에서 지금의 선을 그린다(`party.place` `center`, g/2 − w/2). 값마다의 그리기 규칙도 밝힌다(`docs/spec/parties.md#drawing`). 물든 party 카드는 카드의 각 surface에 테마로 카드 바탕 `--card`를 준다. `setTheme`은 `surfaces`를 싣고, 모든 plugin surface는 `--card`로 바탕을 칠한다. 설정과 그리기는 아직 구현되지 않았다(F926-2부터 F926-6).
 - F925-2: page가 답하므로 Rust endpoint runner가 party endpoint case `sok-commands-query-party`, `sok-describe-parties`, `sok-describe-summary-and-full`, `sok-party-get-and-card-get`, `sok-status-parties`를 Go runner의 이유로 밖에 둔다. `every_replayed_case_is_played_or_excluded`는 다섯 각각에서 실패했고 이제 통과한다.

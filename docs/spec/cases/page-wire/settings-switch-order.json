@@ -4,7 +4,7 @@
   "replay": false,
   "reason": "The calls setTheme and setMenuLanguage apply to the window of the native host, and the reply of the call workspace with the kind snapshot is the state of the registry and the ids of the open windows, which the Go producer builds no project for (docs/spec/cases/page-wire/README.md#limits).",
   "variables": {
-    "theme-1": { "type": "object", "example": { "scheme": "dark", "tokens": { "--bg": "#111" } }, "source": "page" },
+    "theme-1": { "type": "object", "example": { "scheme": "dark", "tokens": { "--bg": "#111" }, "surfaces": {} }, "source": "page" },
     "language": { "type": "string", "example": "ko", "source": "page" },
     "cid-1": { "type": "string", "example": "p6f1d0c2e-5a7b-4e8f-9c3d-2b1a0f9e8d7c.1", "source": "page" }
   },

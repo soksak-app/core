@@ -16,7 +16,7 @@
     "sync-request": { "type": "object", "example": { "surfaces": [] }, "source": "page" }
   },
   "steps": [
-    { "call": { "name": "setTheme", "payload": { "scheme": "broken", "tokens": { "--bg": "#333" } } } },
+    { "call": { "name": "setTheme", "payload": { "scheme": "broken", "tokens": { "--bg": "#333" }, "surfaces": {} } } },
     { "reply": { "error": "theme setter refused" } },
     { "call": { "name": "log", "payload": { "action": "clock" } } },
     { "reply": { "result": { "ts_us": "$ts-us", "mono_ns": "$mono-ns" } } },

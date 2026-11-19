@@ -67,7 +67,7 @@ test("one presentation timeout writes one workbench error line", async () => {
       compositionState: () => ({ state: "declared" }),
     });
     await connectExposure({ settled: page.drawn, report });
-    await surfaces.theme({ scheme: "light", tokens: {} });
+    await surfaces.theme({ scheme: "light", tokens: {}, surfaces: {} });
     registry.declare("core", { status: [], element: [], commands: [{
       name: "core.fixture.split", description: "Splits.", params: { type: "object", properties: {} }, result: { type: "null" },
     }] });

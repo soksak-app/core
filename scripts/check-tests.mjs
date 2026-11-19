@@ -13985,6 +13985,18 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F926-4",
+    implementation: [
+      { file: "packages/workbench/parties.js", symbol: "export function surfaceTokens() {" },
+      { file: "packages/workbench/settings.js", symbol: "export function sendSurfaceTheme() {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/party-look.test.mjs", id: "a tinted party card gives each surface of the card its card background through the theme" },
+    ],
+    expected: "The page theme gives each surface of a tinted party card its card background and is sent again when those tokens change.",
+    levels: ["unit"],
+  },
+  {
     id: "F926-2",
     implementation: [
       { file: "packages/workbench/parties.js", symbol: "function lineOffset(g) {" },

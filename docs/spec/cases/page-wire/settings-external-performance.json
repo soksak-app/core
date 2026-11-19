@@ -4,7 +4,7 @@
   "replay": false,
   "reason": "The case delivers the workspace-changed notice of the host, and the Go producer runs no window and refuses a notice (docs/spec/cases/page-wire/README.md#producer-runs).",
   "variables": {
-    "theme-1": { "type": "object", "example": { "scheme": "dark", "tokens": { "--bg": "#111" } }, "source": "page" },
+    "theme-1": { "type": "object", "example": { "scheme": "dark", "tokens": { "--bg": "#111" }, "surfaces": {} }, "source": "page" },
     "language": { "type": "string", "example": "ko", "source": "page" }
   },
   "steps": [

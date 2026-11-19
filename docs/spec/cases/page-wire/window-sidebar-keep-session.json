@@ -23,7 +23,8 @@
           "--bw": "1px",
           "--font": "ui-monospace,SFMono-Regular,Menlo,monospace",
           "--size": "13px"
-        }
+        },
+        "surfaces": {}
       },
       "source": "page"
     },
@@ -51,7 +52,8 @@
           "--bw": "1px",
           "--font": "ui-monospace,SFMono-Regular,Menlo,monospace",
           "--size": "13px"
-        }
+        },
+        "surfaces": {}
       },
       "source": "page"
     },
@@ -79,7 +81,8 @@
           "--bw": "1px",
           "--font": "ui-monospace,SFMono-Regular,Menlo,monospace",
           "--size": "13px"
-        }
+        },
+        "surfaces": {}
       },
       "source": "page"
     },

@@ -10,7 +10,7 @@
     "sync-request": { "type": "object", "example": { "surfaces": [] }, "source": "page" }
   },
   "steps": [
-    { "call": { "name": "setTheme", "payload": { "scheme": "broken", "tokens": {} } } },
+    { "call": { "name": "setTheme", "payload": { "scheme": "broken", "tokens": {}, "surfaces": {} } } },
     { "reply": { "error": "theme setter refused" } },
     { "call": { "name": "log", "payload": {
       "action": "batch",
