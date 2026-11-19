@@ -72,16 +72,19 @@ type Grid struct {
 	seq       int
 	sliceMemo map[string]bool
 	splitMemo map[string]bool
-	probes    int
-	paidBy    map[string]Paid
-	probing   bool
-	gap       float64
-	min       float64
-	order     string
-	grab      float64
-	snapAt    float64
-	snapMode  string
-	frames    frameRead
+	// revision counts the changes of the arrangement and of the values that the answers of splitMemo depend on; it grows wherever
+	// splitMemo is cleared, so a reader that keeps answers of its own knows when they end.
+	revision int
+	probes   int
+	paidBy   map[string]Paid
+	probing  bool
+	gap      float64
+	min      float64
+	order    string
+	grab     float64
+	snapAt   float64
+	snapMode string
+	frames   frameRead
 	// cardFrames is the frames of each card by id that SetFrames set.
 	cardFrames map[string]Frames
 	// dockToken is the plane state that the last dock of the window sidebars saw, and dockRefused is the arrangement of a dock it
@@ -213,6 +216,7 @@ func (g *Grid) SetGap(px float64) {
 	}
 	g.gap = px
 	clear(g.splitMemo)
+	g.revision++
 }
 
 // MinSize is the minimum drawn size of a card on either axis.
@@ -225,6 +229,7 @@ func (g *Grid) SetMinSize(px float64) {
 	}
 	g.min = px
 	clear(g.splitMemo)
+	g.revision++
 }
 
 // FillOrder is the axis a close tries first: "v" or "h".
@@ -238,6 +243,7 @@ func (g *Grid) SetFillOrder(value string) {
 	g.order = value
 	clear(g.sliceMemo)
 	clear(g.splitMemo)
+	g.revision++
 }
 
 // GrabSize is the smallest grab area of a boundary, in px.
@@ -285,6 +291,7 @@ func (g *Grid) Resize(width, height float64) {
 	g.w = width
 	g.h = height
 	clear(g.splitMemo)
+	g.revision++
 }
 
 // Probes is the number of trial splits that CanSplit ran to answer: an answer that it kept runs none.
@@ -332,6 +339,7 @@ func (g *Grid) SetFixed(id string, fixed bool) bool {
 	}
 	card.Fixed = fixed
 	clear(g.splitMemo)
+	g.revision++
 	clear(g.sliceMemo)
 	return true
 }
@@ -495,6 +503,7 @@ func (g *Grid) reload(state State) {
 	g.load(state)
 	clear(g.sliceMemo)
 	clear(g.splitMemo)
+	g.revision++
 	g.agreeSizes()
 }
 
@@ -2194,6 +2203,7 @@ func (g *Grid) CanMove(id, targetID string, side Side) bool {
 func (g *Grid) changed() {
 	if !g.probing {
 		clear(g.splitMemo)
+		g.revision++
 	}
 	g.agreeSizes()
 	clear(g.sliceMemo)
@@ -2240,5 +2250,6 @@ func (g *Grid) restore(state State) {
 	clear(g.sliceMemo)
 	if !g.probing {
 		clear(g.splitMemo)
+		g.revision++
 	}
 }

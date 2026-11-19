@@ -34,6 +34,10 @@ type GroupTree struct {
 	last int
 	// probes counts the changes that Probe tried.
 	probes int
+	// answers keeps the answers of CanSplit, CanGroup and CanClose for the layout of revision answered of the grid: every draw asks
+	// them for every header, and each answer tries the change on a copy of the whole layout.
+	answers  map[string]bool
+	answered int
 }
 
 // node is a member of a level: a group card with its name, its leader and its members, or a content card, which has no members.
@@ -515,8 +519,25 @@ func (t *GroupTree) reframe() {
 func (t *GroupTree) Probe(change func() error) error {
 	t.probes++
 	kept := t.snapshot()
-	defer t.restore(kept)
+	revision := t.grid.revision
+	defer func() {
+		t.restore(kept)
+		t.grid.revision = revision
+	}()
 	return change()
+}
+
+// answer returns the kept answer of key for the current layout, or asks probe and keeps its answer until the layout changes.
+func (t *GroupTree) answer(key string, probe func() error) bool {
+	if t.answers == nil || t.answered != t.grid.revision {
+		t.answers, t.answered = map[string]bool{}, t.grid.revision
+	}
+	if known, ok := t.answers[key]; ok {
+		return known
+	}
+	ok := t.Probe(probe) == nil
+	t.answers[key] = ok
+	return ok
 }
 
 // try runs change, the operation op of the card id, and keeps its result only when every group card still covers one rectangle and
@@ -1046,10 +1067,10 @@ func (t *GroupTree) Split(id string, side Side, data json.RawMessage, even bool)
 
 // CanSplit tells whether Split of the card id toward side would succeed.
 func (t *GroupTree) CanSplit(id string, side Side) bool {
-	return t.Probe(func() error {
+	return t.answer("split:"+id+":"+string(side), func() error {
 		_, err := t.Split(id, side, nil, false)
 		return err
-	}) == nil
+	})
 }
 
 // AddCard puts a new content card with data into the group card id at the right edge of its rectangle and returns its id.
@@ -1161,10 +1182,10 @@ func (t *GroupTree) closeCell(id, op string) error {
 
 // CanClose tells whether Close of the card id would succeed.
 func (t *GroupTree) CanClose(id string) bool {
-	return t.Probe(func() error {
+	return t.answer("close:"+id, func() error {
 		_, err := t.Close(id)
 		return err
-	}) == nil
+	})
 }
 
 // CheckMove is the refusal of a move of the card id to side of target before the layout is asked, or nil
@@ -1448,10 +1469,10 @@ func (t *GroupTree) GroupSide(id string) Side {
 // CanGroup tells whether the group button of the card id is shown: a group of the card and a new card toward its longer axis would
 // succeed (docs/spec/groups.md#headers).
 func (t *GroupTree) CanGroup(id string) bool {
-	return t.Probe(func() error {
+	return t.answer("group:"+id, func() error {
 		_, _, err := t.CreateGroup(id, t.GroupSide(id), nil, false)
 		return err
-	}) == nil
+	})
 }
 
 // DropAt resolves a drop at x, y on the innermost box that holds the point (docs/spec/groups.md#moving-and-dropping): a content card
