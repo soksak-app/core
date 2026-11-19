@@ -32,6 +32,8 @@ type GroupTree struct {
 	leader string
 	// last is the largest card number that the space issued (lastCard).
 	last int
+	// probes counts the changes that Probe tried.
+	probes int
 }
 
 // node is a member of a level: a group card with its name, its leader and its members, or a content card, which has no members.
@@ -58,6 +60,9 @@ func NewGroupTree(grid *Grid, options GroupOptions, leader string, last int) *Gr
 
 // Grid is the grid of the space.
 func (t *GroupTree) Grid() *Grid { return t.grid }
+
+// Probes is the number of changes that Probe tried, which a test reads to count the work of a draw.
+func (t *GroupTree) Probes() int { return t.probes }
 
 // Head is the head height of a group card.
 func (t *GroupTree) Head() float64 { return t.head }
@@ -508,6 +513,7 @@ func (t *GroupTree) reframe() {
 // Probe runs change on the tree and puts the tree back, and returns what change returned: the drop preview asks what a drop would
 // make without making it.
 func (t *GroupTree) Probe(change func() error) error {
+	t.probes++
 	kept := t.snapshot()
 	defer t.restore(kept)
 	return change()
