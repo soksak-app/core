@@ -5,12 +5,44 @@ package host
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
+	"reflect"
 )
 
-// Theme is the theme of the main page. The host passes it to the pages that it provides.
+// Theme is the theme of the main page. The host passes it to the pages that it provides. Surfaces maps a surface id to the tokens
+// that the card of the surface replaces, such as the card background --card of a tinted party card
+// (docs/spec/native-surfaces.md#view-surfaces).
 type Theme struct {
+	Scheme   string                       `json:"scheme"`
+	Tokens   map[string]string            `json:"tokens"`
+	Surfaces map[string]map[string]string `json:"surfaces"`
+}
+
+// ViewTheme is the theme of one view surface, {scheme, tokens}: the view reads it as window.sokTheme and in the theme message.
+type ViewTheme struct {
 	Scheme string            `json:"scheme"`
 	Tokens map[string]string `json:"tokens"`
+}
+
+// ForSurface returns the theme of the view of surface: the tokens of the window with the tokens that the card of the surface replaces.
+func (t Theme) ForSurface(surface string) ViewTheme {
+	tokens := maps.Clone(t.Tokens)
+	if tokens == nil {
+		tokens = map[string]string{}
+	}
+	maps.Copy(tokens, t.Surfaces[surface])
+	return ViewTheme{Scheme: t.Scheme, Tokens: tokens}
+}
+
+// changedViewThemes returns the surfaces, in their order, whose view theme differs between the themes before and after.
+func changedViewThemes(before, after Theme, surfaces []string) []string {
+	var changed []string
+	for _, surface := range surfaces {
+		if !reflect.DeepEqual(before.ForSurface(surface), after.ForSurface(surface)) {
+			changed = append(changed, surface)
+		}
+	}
+	return changed
 }
 
 // Theme returns the current theme. The page calls it once after it loads and receives later changes through the theme
@@ -29,7 +61,11 @@ func (s *Surfaces) SetTheme(theme Theme) error {
 	if theme.Tokens == nil {
 		theme.Tokens = map[string]string{}
 	}
+	if theme.Surfaces == nil {
+		theme.Surfaces = map[string]map[string]string{}
+	}
 	s.mu.Lock()
+	before := s.theme
 	s.theme = theme
 	s.mu.Unlock()
 	if framework.MainPage() {
@@ -45,14 +81,15 @@ func (s *Surfaces) SetTheme(theme Theme) error {
 		}
 	})
 	s.Emit("theme", theme)
-	// A view receives the theme after its ready message, so only the views with a ready document are posted to.
-	s.postThemeToViews()
+	// A view receives the theme after its ready message, so only the views with a ready document are posted to, and only those
+	// whose theme changed.
+	s.postThemeToViews(before)
 	return nil
 }
 
-// themeScript returns the document-start script that sets window.sokTheme to the frozen theme value {scheme, tokens}, which the
-// first page script of a view reads (docs/spec/native-surfaces.md#view-surfaces).
-func themeScript(theme Theme) (string, error) {
+// themeScript returns the document-start script that sets window.sokTheme to the frozen theme value {scheme, tokens} of the view, which
+// the first page script of a view reads (docs/spec/native-surfaces.md#view-surfaces).
+func themeScript(theme ViewTheme) (string, error) {
 	text, err := json.Marshal(theme)
 	if err != nil {
 		return "", fmt.Errorf("theme cannot be serialized: %w", err)

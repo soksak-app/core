@@ -1777,7 +1777,7 @@ fn attach_view(
                     }
                 }),
             )?;
-            let theme = crate::theme::get(window)?;
+            let theme = crate::theme::get(window)?.for_surface(surface);
             let theme = serde_json::to_value(&theme).map_err(|error| error.to_string())?;
             platform.add_document_script(document, &theme_script(&theme))?;
             platform.add_document_script(
@@ -2110,7 +2110,7 @@ pub(crate) fn post_document_via(
 
 /// Posts the current theme to the ready document of the view of surface, with the field sok 1.
 fn post_theme(window: &Window, surface: &str) -> Result<(), String> {
-    let theme = crate::theme::get(window)?;
+    let theme = crate::theme::get(window)?.for_surface(surface);
     let data = window_data(window)?;
     let handle = data
         .documents
@@ -2316,11 +2316,16 @@ pub(crate) fn post_sidecar_message(
     );
 }
 
-/// Posts the current theme to each view of the window that has a ready document. A view without one is skipped, because the theme
-/// reaches it with its ready message.
-pub(crate) fn post_theme_to_views(window: &Window) -> Result<(), String> {
+/// Posts the current theme of its surface to each view of the window that has a ready document and whose theme differs from its
+/// theme in before. A view without a ready document is skipped, because the theme reaches it with its ready message.
+pub(crate) fn post_theme_to_views(
+    window: &Window,
+    before: &crate::theme::Theme,
+) -> Result<(), String> {
     let data = window_data(window)?;
-    for surface in data.documents.views().surfaces() {
+    let theme = crate::theme::get(window)?;
+    let surfaces = data.documents.views().surfaces();
+    for surface in crate::theme::changed_view_themes(before, &theme, &surfaces) {
         if data.documents.views().ready_document(&surface).is_none() {
             continue;
         }

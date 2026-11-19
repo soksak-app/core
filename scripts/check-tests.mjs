@@ -13985,6 +13985,23 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F926-5",
+    implementation: [
+      { file: "packages/host/go/src/theme.go", symbol: "func (t Theme) ForSurface(surface string) ViewTheme {" },
+      { file: "packages/host/rust/src/theme.rs", symbol: "pub fn for_surface(&self, surface: &str) -> ViewTheme {" },
+    ],
+    tests: [
+      { file: "packages/host/go/src/view_theme_test.go", id: "TestSetThemeRefusesAThemeWithoutSurfaces" },
+      { file: "packages/host/go/src/view_theme_test.go", id: "TestTheThemeOfASurfaceReplacesTheTokensOfItsCard" },
+      { file: "packages/host/go/src/view_theme_test.go", id: "TestAThemeChangeNamesOnlyTheViewsWhoseThemeChanged" },
+      { file: "packages/host/rust/src/view_theme_test.rs", id: "set_theme_refuses_a_theme_without_surfaces" },
+      { file: "packages/host/rust/src/view_theme_test.rs", id: "the_theme_of_a_surface_replaces_the_tokens_of_its_card" },
+      { file: "packages/host/rust/src/view_theme_test.rs", id: "a_theme_change_names_only_the_views_whose_theme_changed" },
+    ],
+    expected: "Both hosts give each view the tokens of its surface and post the theme only to the views whose theme changed.",
+    levels: ["unit"],
+  },
+  {
     id: "F926-8",
     implementation: [{ file: "packages/workbench/parties.js", symbol: "return Math.min(d, g / 2 - w / 2);" }],
     tests: [

@@ -555,7 +555,7 @@ func (s *Surfaces) attachView(surfaceID string, surface unsafe.Pointer, director
 		err = viewStepFault("responsiveness")
 	}
 	if err == nil {
-		err = s.addThemeScript(handle)
+		err = s.addThemeScript(handle, surfaceID)
 	}
 	if err == nil {
 		err = viewStepFault("script")
@@ -582,8 +582,8 @@ func (s *Surfaces) attachView(surfaceID string, surface unsafe.Pointer, director
 
 // addThemeScript adds the theme script of the view document, with the theme current at its creation, before the view loads its page
 // (docs/spec/native-surfaces.md#view-surfaces).
-func (s *Surfaces) addThemeScript(document unsafe.Pointer) error {
-	script, err := themeScript(s.Theme())
+func (s *Surfaces) addThemeScript(document unsafe.Pointer, surfaceID string) error {
+	script, err := themeScript(s.Theme().ForSurface(surfaceID))
 	if err != nil {
 		return err
 	}
@@ -2016,7 +2016,7 @@ func (s *Surfaces) viewMessageFrom(surface, plugin string, generation uint64, va
 			return accepted, err
 		}
 		// The current theme is the first message to a ready document (docs/spec/native-surfaces.md#view-surfaces).
-		return true, s.postViewGeneration(surface, generation, map[string]any{"event": "theme", "data": s.Theme()})
+		return true, s.postViewGeneration(surface, generation, map[string]any{"event": "theme", "data": s.Theme().ForSurface(surface)})
 	case "view.error":
 		if strings.HasPrefix(event.Reason, viewQueueFullPrefix) {
 			return true, viewOverflow{reason: event.Reason}
@@ -2204,10 +2204,12 @@ func (s *Surfaces) planViewPost(surface string, generation *uint64, message map[
 	return viewPost{handle: handle, text: string(data)}, true, false, nil
 }
 
-// postThemeToViews posts the current theme to each view that has a ready document. It runs after the theme changed.
-func (s *Surfaces) postThemeToViews() {
-	for _, surface := range s.documents.viewSurfaces() {
-		if _, err := s.sendToView(surface, map[string]any{"event": "theme", "data": s.Theme()}); err != nil {
+// postThemeToViews posts the current theme of its surface to each view that has a ready document and whose theme differs from its
+// theme in before. It runs after the theme changed.
+func (s *Surfaces) postThemeToViews(before Theme) {
+	theme := s.Theme()
+	for _, surface := range changedViewThemes(before, theme, s.documents.viewSurfaces()) {
+		if _, err := s.sendToView(surface, map[string]any{"event": "theme", "data": theme.ForSurface(surface)}); err != nil {
 			LogError("view channel", err)
 		}
 	}
