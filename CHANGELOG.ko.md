@@ -5,6 +5,7 @@
 
 ## 2026-11-20
 
+- F967-6 (host 시험의 짝): `host.window.resize`의 content size Go 시험은 Rust 짝 옆 `packages/host/go/tests`에 있고 Go host의 `ContentSize`를 export한다. schema subset의 case는 `docs/spec/cases/schema-subset.json`이며 reader, Go `sok`, Rust `sok`가 재생한다. 검증: `make check-host-files`가 짝 없는 세 시험으로 실패했고 이제 통과한다. 네 재생이 통과한다.
 - F937-20 (group header의 fit, page): page가 group header의 이름을 그 글자의 폭으로 재므로, 버튼을 담을 자리가 있는 header가 모든 폭에서 접지 않고 버튼을 한 줄에 보인다(`docs/spec/groups.md#headers`). 검증: fit test가 이전 fit에서 실패했고 통과한다.
 - F955 (boundary의 grip): divider의 그려진 각 stretch가 grip 길이를 담는 동안 그 가운데에 grip을 그리고, 쌓인 두 group header 사이의 한 gap 길이 stretch처럼 더 짧은 stretch는 그리지 않으므로, 두 workbench에서 어떤 grip도 header에 들어가지 않는다(`docs/spec/groups.md#drawing`). 검증: 두 workbench의 grip test가 바뀌지 않은 코드에서 실패했고 통과한다.
 - F937-18 (group header의 fit, page): page가 card head의 header fit으로 group header를 접으며, 그 이름이 tab 하나의 자리에 선다: 버튼에 비해 좁으면 fullscreen toggle, leader의 leader mark와 ⋯를 지키고, 그 tool menu가 다른 버튼을 담아 각각을 그 버튼처럼 실행한다. tool menu의 leader 항목은 이제 plugin menu를 여는 대신 그 card를 leader로 만든다(`docs/spec/groups.md#headers`). 검증: group header와 leader 항목의 test가 바뀌지 않은 page에서 실패했고 통과한다.
@@ -5920,7 +5921,7 @@
 
 - V5-96-14-5를 완료했다. 실패처럼 보인 결과는 검사 창이 비활성·비키·가림 상태에서 HID를 보낸 것이 원인이었다. active/key/비가림 상태를 기록한 뒤 재빌드 Tauri의 실제 TUI 일반 드래그가 마우스 이동 추적 중 10/10 통과했다.
 
-- 일회용 endpoint가 아니라 선배가 현재 실행 중인 Tauri TUI 창을 직접 검사하기 위해 V5-96-14-6을 시작했다.
+- 일회용 endpoint가 아니라 현재 실행 중인 Tauri TUI 창을 직접 검사하기 위해 V5-96-14-6을 시작했다.
 
 - V5-96-14-6을 현재 사용자가 실행 중인 Tauri 창 자체로 완료했다. 현재 TUI 표면은 실제 HID를 누르고 끄는 동안 `selecting:true`, 해제 뒤 `selecting:false`를 보고했고, 10회 모두 세션 오류 없이 `selectionReleases`가 1씩 증가했다. 완전한 캡처는 316프레임, 최대 간격 25.65ms였다. 사용자의 수동 간헐 실패는 재현되지 않았으므로 해결됐다고 선언하지 않는다.
 
@@ -5951,7 +5952,7 @@
 
 - V5-96-14-2를 완료했다. 마우스 보고 중에도 일반 터미널 드래그는 글자를 선택하고 Shift 드래그는 TUI 마우스 보고를 보낸다. 두 계약 경로가 통과했고 `make native-test`는 Wails 221/221, Tauri 220/220을 보고했다.
 
-- 사용자가 선택 우선 변경 뒤 일반 TUI 드래그가 멈췄다고 보고해 V5-96-14-3을 시작했다.
+- 선택 우선 변경 뒤 일반 TUI 드래그가 멈춰서 V5-96-14-3을 시작했다.
 
 - V5-96-14-3을 완료했다. TUI의 일반 드래그 PTY 마우스 소유권을 복구하고 Shift 드래그 텍스트 선택을 유지했다. 집중 Rust 테스트와 이전 전체 네이티브 테스트가 통과했다.
 
