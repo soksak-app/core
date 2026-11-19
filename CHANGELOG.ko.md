@@ -5,6 +5,7 @@
 
 ## 2026-11-20
 
+- F969-8, F969-3, F969-6 (배치의 계획과 apply): `core.layout.plan`은 줄과 열의 tree나 카드 수의 가장 고른 grid를 active space의 plane에 지을 수 있는지를 모든 카드의 frame, 최소보다 작은 tree가 필요한 plane, 맞는 가장 가까운 grid와 함께 답하고, `core.layout.apply`는 계획의 tree를 command 하나로 지으며 있는 탭을 그 식별자와 함께 옮긴다. page와 mygo workbench가 그렇다. skill과 MCP server의 instructions는 먼저 계획하고, feasible한 계획을 apply하거나 다른 계획의 이유와 제안을 보고하고, 탭을 닫지 않고 `core.layout.move`로 옮기고, 바꾼 뒤 레이아웃의 frame을 요청과 비교하라고 말한다. 검증: case `layout.plan.*`, `layout.apply.*`가 두 workbench에서 알 수 없는 command로 실패했고 이제 통과하며, Go와 Rust의 skill 시험이 이전 skill에서 실패했고 이제 통과한다.
 - F967-6 (host 시험의 짝): `host.window.resize`의 content size Go 시험은 Rust 짝 옆 `packages/host/go/tests`에 있고 Go host의 `ContentSize`를 export한다. schema subset의 case는 `docs/spec/cases/schema-subset.json`이며 reader, Go `sok`, Rust `sok`가 재생한다. 검증: `make check-host-files`가 짝 없는 세 시험으로 실패했고 이제 통과한다. 네 재생이 통과한다.
 - F937-20 (group header의 fit, page): page가 group header의 이름을 그 글자의 폭으로 재므로, 버튼을 담을 자리가 있는 header가 모든 폭에서 접지 않고 버튼을 한 줄에 보인다(`docs/spec/groups.md#headers`). 검증: fit test가 이전 fit에서 실패했고 통과한다.
 - F955 (boundary의 grip): divider의 그려진 각 stretch가 grip 길이를 담는 동안 그 가운데에 grip을 그리고, 쌓인 두 group header 사이의 한 gap 길이 stretch처럼 더 짧은 stretch는 그리지 않으므로, 두 workbench에서 어떤 grip도 header에 들어가지 않는다(`docs/spec/groups.md#drawing`). 검증: 두 workbench의 grip test가 바뀌지 않은 코드에서 실패했고 통과한다.
