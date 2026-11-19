@@ -73,7 +73,7 @@ test("the width, the place and the offset of the settings move and widen the par
     assert.equal(leastX(party.outline), x - 3.25, "hug does not give d = w/2 + bw + 1.5 = 3.25");
     await window.look({ "party.place": "offset", "party.offset": 9 });
     party = await window.run("core.party.get", { party: "p1" });
-    assert.equal(leastX(party.outline), x - 6, "an offset past g/2 is not drawn at g/2");
+    assert.equal(leastX(party.outline), x - 5.25, "an offset past g/2 - w/2 is not drawn at g/2 - w/2");
   } finally {
     await window.restore();
     window.close();
@@ -208,6 +208,56 @@ test("a tinted party card gives each surface of the card its card background thr
     assert.deepEqual(window.settings.pageTheme().surfaces, {});
     assert.equal(window.settings.sendSurfaceTheme(), false, "the deletion did not send the theme of the surfaces");
   } finally {
+    await window.restore();
+    window.close();
+  }
+});
+
+/** The greatest x of the points of the loops of a party record. */
+const greatestX = (loops) => Math.max(...loops.flat().map((point) => point[0]));
+
+test("the band of a party line ends at the middle of the gap, so two neighbouring bands never overlap", { timeout: 10000 }, async () => {
+  const window = await openLookWindow();
+  try {
+    await window.reset();
+    await window.run("core.party.create", { cards: ["a", "b"] });
+    await window.run("core.party.create", { cards: ["c", "d"] });
+    // g = 12 and w = 4: hug gives 2 + 1 + 1.5 = 4.5 and the offset 13, both past g/2 - w/2 = 4.
+    for (const patch of [{ "party.place": "hug" }, { "party.place": "offset", "party.offset": 13 }]) {
+      await window.look(patch);
+      const first = await window.run("core.party.get", { party: "p1" });
+      const second = await window.run("core.party.get", { party: "p2" });
+      const middle = window.grid().rect("c").x - window.grid().gap / 2;
+      assert.ok(greatestX(first.outline) + 2 <= middle && leastX(second.outline) - 2 >= middle,
+        `${JSON.stringify(patch)}: the band of p1 ends at ${greatestX(first.outline) + 2} and the band of p2 starts at ${leastX(second.outline) - 2}, across the middle ${middle}`);
+    }
+  } finally {
+    await window.restore();
+    window.close();
+  }
+});
+
+test("a concentric corner at the seam is square, with no radius below 0", { timeout: 10000 }, async () => {
+  const window = await openLookWindow();
+  const { halfGap } = window.settings;
+  const { setGap, settle } = await import("../plane.js");
+  try {
+    await window.reset();
+    await window.settings.set({ gap: 0 }, "common", "test");
+    setGap(halfGap());
+    settle();
+    await window.run("core.party.create", { cards: ["a", "b"] });
+    await window.look({ "party.corner": "concentric" });
+    const party = await window.run("core.party.get", { party: "p1" });
+    const points = (document.querySelector('path[data-party="p1"]').getAttribute("d").match(/-?\d+(?:\.\d+)?/g) ?? []).map(Number);
+    const corners = party.outline.flat().flatMap((point) => point);
+    assert.doesNotMatch(document.querySelector('path[data-party="p1"]').getAttribute("d"), /A/, "the seam corner has an arc");
+    assert.deepEqual([...new Set(points)].sort((p, q) => p - q), [...new Set(corners)].sort((p, q) => p - q),
+      "the seam corner is not at the corner of the outline");
+  } finally {
+    await window.settings.set({ gap: undefined }, "common", "test");
+    setGap(halfGap());
+    settle();
     await window.restore();
     window.close();
   }

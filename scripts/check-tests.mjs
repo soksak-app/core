@@ -13985,6 +13985,16 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F926-8",
+    implementation: [{ file: "packages/workbench/parties.js", symbol: "return Math.min(d, g / 2 - w / 2);" }],
+    tests: [
+      { file: "packages/workbench/test/party-look.test.mjs", id: "the band of a party line ends at the middle of the gap, so two neighbouring bands never overlap" },
+      { file: "packages/workbench/test/party-look.test.mjs", id: "a concentric corner at the seam is square, with no radius below 0" },
+    ],
+    expected: "The band of a party line ends at the middle of the gap, and a concentric corner at the seam is square.",
+    levels: ["unit"],
+  },
+  {
     id: "F926-4",
     implementation: [
       { file: "packages/workbench/parties.js", symbol: "export function surfaceTokens() {" },

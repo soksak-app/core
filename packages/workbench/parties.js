@@ -212,8 +212,9 @@ function partyLoops(grid, rects) {
 const pairsOf = (loops) => loops.map((loop) => loop.map((point) => [point.x, point.y]));
 
 /**
- * The line offset d of the party look: the distance from the edge of a card to the center of the party line, at most max(0.5, g/2) so
- * that the lines of two adjacent parties never cross the middle of their gap (docs/spec/parties.md#drawing). g is the plane gap.
+ * The line offset d of the party look: the distance from the edge of a card to the center of the party line, at most g/2 - w/2 so that
+ * the outer side of the line ends at the middle of the gap and the lines of two adjacent parties never overlap
+ * (docs/spec/parties.md#drawing). g is the plane gap.
  */
 function lineOffset(g) {
   const w = setting("party.width");
@@ -223,12 +224,15 @@ function lineOffset(g) {
     hug: w / 2 + shape().bw + 1.5,
     offset: setting("party.offset"),
   }[setting("party.place")];
-  return Math.min(d, Math.max(0.5, g / 2));
+  return Math.min(d, g / 2 - w / 2);
 }
 
-/** The corner radius of the party line for the line offset d: square 0, small 4, and concentric with the card corner. */
+/**
+ * The corner radius of the party line for the line offset d: square 0, small 4, and concentric with the card corner, which is square at the
+ * seam, where r + d is negative.
+ */
 function cornerRadius(d) {
-  return { square: 0, small: 4, concentric: shape().radius + d }[setting("party.corner")];
+  return { square: 0, small: 4, concentric: Math.max(0, shape().radius + d) }[setting("party.corner")];
 }
 
 /** The outline of the cards of a party: each card padded by half the gap and the union inset to the line offset. */
