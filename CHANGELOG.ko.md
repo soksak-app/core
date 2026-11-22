@@ -7,7 +7,8 @@
 
 - F1063-2: Rust workspace 검사는 문자열 `identity`나 `root`가 없는 project record를 빈 기본값 대신 `invalid project record`로 보고한다. 유효하지 않은 identity의 검사는 그대로다. `make check-events`(rs.unwrap-or finding 2 → 0)와 `cargo test -p soksak-host --lib workspace`로 확인했다.
 - F1069: Go와 Rust host는 view의 첫 call 전에 도착한 `view.error` message에 `view-stopped`를 보내므로, script 불러오기가 실패한 view는 매 화면 갱신마다 animation frame을 요청하던 loading 상태 대신 실패 상태를 보인다. 첫 call 뒤의 실패는 surface를 유지한다. Red: `TestAViewThatFailsBeforeItsFirstCallEndsItsLoadingState`, `TestViewErrorMessageSendsViewStoppedWithItsReason`, `a_view_error_message_yields_view_stopped_with_its_reason`. Green: 변경 뒤 같은 test들이 통과한다. JSON이 아닌 `view.error`는 view channel 경로로 보고된다.
-- F1069: darwin native host는 view 이동이 commit된 URL을 callback `native_committed`(`SP_HOST_CALLBACKS`, `make build-native`로 다시 빌드)로 Go host에 보고하고, Go host는 view가 끝날 때 이를 `host.view.killed`의 `url`로 쓴다. Rust host는 `url`을 쓰지 않는다. Red: `TestAViewEndStoresTheCommittedURLOfItsDocument`와 `documents_test.go`의 dispatcher commit 사례. Green: Go host test, `make test-host-callbacks`, `native/darwin/tests/host_callback_abi.m`의 ABI test가 통과한다.
+- F1069: darwin native host는 view 이동이 commit된 URL을 callback `native_committed`(`SP_HOST_CALLBACKS`, `make build-native`로 다시 빌드)로 Go host에 보고하고, Go host는 view가 끝날 때 이를 `host.view.killed`의 `url`로 쓴다. Rust host도 같은 `url`을 쓰며, WebKit이 commit에서 갱신하는 view 상태의 URL에서 가져온다. Red: `TestAViewEndStoresTheCommittedURLOfItsDocument`와 `documents_test.go`의 dispatcher commit 사례. Green: Go host test, `make test-host-callbacks`, `native/darwin/tests/host_callback_abi.m`의 ABI test가 통과한다.
+- F1069: Rust host도 view의 commit된 `url`을 `host.view.killed`에 쓴다. WebKit이 보고하는 view 상태가 document의 URL을 담고, `ViewLifecycle::note_committed`가 살아 있는 view에 이를 저장하며 `record_end`가 쓴다. Red: `a_view_end_stores_the_committed_url_of_its_document`가 `url` 없는 종료 field로 실패했다. Green: view lifecycle test 9개와 host의 view test 87개가 통과한다.
 - F1069: `view-stopped`를 보낼지는 host만 정한다. Go와 Rust host는 view의 첫 call 전에만 보내며, workbench는 받은 모든 `view-stopped`를 적용한다. frame 요청 기록과 함께 추가된, call 뒤의 `view-stopped`를 막던 workbench gate는 `TestASectionShowsThatItsViewStopped`와 `TestTheSurfaceStatusNamesTheErrorOfAStoppedView`를 깨뜨렸으므로 gate와 그것을 전제한 test를 제거한다.
 - F1069: Go host는 실패를 세지 않는 reload로 view를 다시 시작한다. `reloadView`는 surface의 재시작 실패와 중단을 지우고, 살아 있는 view를 caller `view-reloaded`로 끝내며, 기록에서 view를 다시 만든다. view 기록이 없는 surface는 id를 밝혀 거부한다. Red: `TestReloadingAStoppedViewClearsItsRestartStop`, `TestReloadingAnUnknownTabIsRefusedWithItsId`. Green: 위 두 test와 `TestReloadingAReadyViewEndsAndCreatesItsViewOnce`를 포함한 Go host test.
 - F1069: mygo는 `core.tab.reload {tab}`을 선언한다. 이 명령은 host `viewReload`를 호출하고 `{tab}`으로 답하며, 두 workbench exposure가 이를 나열한다. Red: `TestTheReloadCommandRestartsTheViewOfItsTab`, `TestTheReloadCommandRefusesAnUnknownTabWithItsId`. Green: 두 test가 통과한다.
@@ -6321,7 +6322,7 @@
 
 - V5-96-14-5를 완료했다. 실패처럼 보인 결과는 검사 창이 비활성·비키·가림 상태에서 HID를 보낸 것이 원인이었다. active/key/비가림 상태를 기록한 뒤 재빌드 Tauri의 실제 TUI 일반 드래그가 마우스 이동 추적 중 10/10 통과했다.
 
-- 일회용 endpoint가 아니라 선배가 현재 실행 중인 Tauri TUI 창을 직접 검사하기 위해 V5-96-14-6을 시작했다.
+- 일회용 endpoint가 아니라 현재 실행 중인 Tauri TUI 창을 직접 검사하기 위해 V5-96-14-6을 시작했다.
 
 - V5-96-14-6을 현재 사용자가 실행 중인 Tauri 창 자체로 완료했다. 현재 TUI 표면은 실제 HID를 누르고 끄는 동안 `selecting:true`, 해제 뒤 `selecting:false`를 보고했고, 10회 모두 세션 오류 없이 `selectionReleases`가 1씩 증가했다. 완전한 캡처는 316프레임, 최대 간격 25.65ms였다. 사용자의 수동 간헐 실패는 재현되지 않았으므로 해결됐다고 선언하지 않는다.
 
@@ -6352,7 +6353,7 @@
 
 - V5-96-14-2를 완료했다. 마우스 보고 중에도 일반 터미널 드래그는 글자를 선택하고 Shift 드래그는 TUI 마우스 보고를 보낸다. 두 계약 경로가 통과했고 `make native-test`는 Wails 221/221, Tauri 220/220을 보고했다.
 
-- 사용자가 선택 우선 변경 뒤 일반 TUI 드래그가 멈췄다고 보고해 V5-96-14-3을 시작했다.
+- 선택 우선 변경 뒤 일반 TUI 드래그가 멈춰서 V5-96-14-3을 시작했다.
 
 - V5-96-14-3을 완료했다. TUI의 일반 드래그 PTY 마우스 소유권을 복구하고 Shift 드래그 텍스트 선택을 유지했다. 집중 Rust 테스트와 이전 전체 네이티브 테스트가 통과했다.
 
