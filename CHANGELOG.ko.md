@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1250-4-8: 모든 mygo slider는 core slider가 component가 된 web 페이지처럼 component set의 Slider다. 값은 단위를 안에 둔 편집 가능한 number box core.settings-tab.number-value이고, range는 stepper 버튼의 이름인 core.settings-tab.step 대신 core.settings-tab.set element다. 예전 값 글의 metric slide-value-w는 없앴다.
 - F1250-4-6: mygo 설정 탭은 web 탭처럼 값을 ui-mono-font로 그린다. theme 이름과 option hint는 set-text-xs, Number 값과 주소 칸은 set-text-sm이고, Number의 단위는 set-text-xs의 muted 별도 글이다.
 - F1250-4-5: mygo switch는 focus color 대신 디자인의 Toggle이다. set-toggle-w × set-toggle-h이고, 꺼짐은 edge track과 text color knob, 켜짐은 rail track과 accent 위 text color knob이다. 더는 아무도 읽지 않는 switch-* metric은 모든 workbench.json 사본에서 없앴다.
 - F1250-4: mygo foot toast는 web toast처럼 선언된 metric set-toast-pad-l과 space-1을 읽고, 각 workbench.json 사본은 set-foot-h와 set-toast-h를 한 번만 선언한다. 이를 되풀이하던 mygo metric set-toast-pad-start와 set-toast-pad-end는 없앴다.

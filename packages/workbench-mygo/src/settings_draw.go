@@ -960,11 +960,7 @@ func (s *Shell) drawSlider(c *ui.Context, control *SettingsControl, pane setting
 				plain.ring(p, ui.Rect{X: r.X, Y: r.Y - reach, W: r.W, H: thumb}, thumb/2, ring)
 			}
 		})
-		if control.numberBox {
-			s.drawNumberBox(c, control, shown, pane)
-			return
-		}
-		ui.Text(c, shown+control.unit).Width(s.chLength(c, "slide-value-w", s.textSmall())).TextAlign(ui.End).FontSize(s.textSmall()).TextColor(s.palette.Muted)
+		s.drawNumberBox(c, control, shown, pane)
 	})
 }
 
