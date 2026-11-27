@@ -194,6 +194,20 @@ fn is_text(value: Option<&Value>) -> bool {
         .is_some_and(|text| !text.is_empty())
 }
 
+/// Whether the value holds the four sides, each once (isSideOrder of the reader).
+fn is_side_order(value: &Value) -> bool {
+    const SIDES: [&str; 4] = ["left", "right", "top", "bottom"];
+    value.as_array().is_some_and(|list| {
+        list.len() == SIDES.len()
+            && SIDES.iter().all(|side| {
+                list.iter()
+                    .filter(|item| item.as_str() == Some(side))
+                    .count()
+                    == 1
+            })
+    })
+}
+
 /// Whether the value is a JavaScript path inside the package (isModulePath of the reader).
 fn is_module_path(value: Option<&Value>) -> bool {
     value.and_then(Value::as_str).is_some_and(|path| {
@@ -1748,8 +1762,8 @@ fn setting_component_fields(component: &str) -> Option<&'static [&'static str]> 
         "Search" => &["command", "placeholder", "shortcut"],
         "Badge" => &["source", "tone"],
         "Chip" => &["values", "source", "command", "remove"],
-        "Order" => &["key"],
-        "Theme" => &["key"],
+        "Order" => &["key", "default"],
+        "Theme" => &["key", "default"],
         "Button" => &["command", "variant", "size", "icon", "disabled"],
         "Status" | "PluginHead" | "PluginRow" | "InstalledList" | "BrowseHead" | "BrowseRow"
         | "SetList" | "SetEditor" => &["source", "commands"],
@@ -2304,7 +2318,7 @@ fn check_setting_component(
             }
             if let Some(values) = item.get("values") {
                 if !values.as_array().is_some_and(|list| !list.is_empty()) {
-                    return Err(at("component Chip needs values or a source"));
+                    return Err(at("values must be a non-empty list"));
                 }
             }
             if is_absent(item, "command") {
@@ -2314,6 +2328,17 @@ fn check_setting_component(
                 if !remove.is_boolean() {
                     return Err(at("remove must be a boolean"));
                 }
+            }
+        }
+        "Order" => {
+            // An Order default holds the four sides, each once (docs/spec/settings.md#controls).
+            if !item.get("default").is_some_and(is_side_order) {
+                return Err(at("default must hold the four sides, each once"));
+            }
+        }
+        "Theme" => {
+            if !is_text(item.get("default")) {
+                return Err(at("default must be a theme name"));
             }
         }
         "Button" => {

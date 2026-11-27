@@ -110,6 +110,26 @@ func integerValue(value any) (float64, bool) {
 }
 
 // isText reports whether the value is a non-empty string (isText of the reader).
+// isSideOrder reports whether the value holds the four sides, each once (isSideOrder of the reader).
+func isSideOrder(value any) bool {
+	list, isList := value.([]any)
+	if !isList || len(list) != 4 {
+		return false
+	}
+	for _, side := range []string{"left", "right", "top", "bottom"} {
+		count := 0
+		for _, item := range list {
+			if text, isText := item.(string); isText && text == side {
+				count++
+			}
+		}
+		if count != 1 {
+			return false
+		}
+	}
+	return true
+}
+
 func isText(value any) bool {
 	s, ok := value.(string)
 	return ok && s != ""
@@ -1633,8 +1653,8 @@ var settingComponentFields = map[string][]string{
 	"Search":        {"command", "placeholder", "shortcut"},
 	"Badge":         {"source", "tone"},
 	"Chip":          {"values", "source", "command", "remove"},
-	"Order":         {"key"},
-	"Theme":         {"key"},
+	"Order":         {"key", "default"},
+	"Theme":         {"key", "default"},
 	"Button":        {"command", "variant", "size", "icon", "disabled"},
 	"Status":        {"source", "commands"},
 	"PluginHead":    {"source", "commands"},
@@ -2044,7 +2064,7 @@ func checkSettingComponent(where, place, component string, item map[string]any) 
 		}
 		if values, has := item["values"]; has {
 			if list, isList := values.([]any); !isList || len(list) == 0 {
-				return at("component Chip needs values or a source")
+				return at("values must be a non-empty list")
 			}
 		}
 		if item["command"] == nil {
@@ -2054,6 +2074,15 @@ func checkSettingComponent(where, place, component string, item map[string]any) 
 			if _, isBool := remove.(bool); !isBool {
 				return at("remove must be a boolean")
 			}
+		}
+	case "Order":
+		// An Order default holds the four sides, each once (docs/spec/settings.md#controls).
+		if !isSideOrder(item["default"]) {
+			return at("default must hold the four sides, each once")
+		}
+	case "Theme":
+		if !isText(item["default"]) {
+			return at("default must be a theme name")
 		}
 	case "Button":
 		if d, has := item["disabled"]; has {

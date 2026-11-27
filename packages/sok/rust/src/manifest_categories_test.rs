@@ -105,38 +105,46 @@ fn categories_and_requires_refuse_each_invalid_value_with_its_reason() {
     }
 }
 
+/// A view plugin whose one settings page holds the one item given (docs/spec/settings.md#declarations).
+fn setting_with(item: Value) -> Value {
+    let page = json!({"id": "probe", "label": "Probe", "description": "Probe settings.",
+        "sections": [{"id": "main", "label": "Main", "description": "Main section.", "items": [item]}]});
+    view_with(json!({"settings": [page]}))
+}
+
 #[test]
 fn plugin_setting_accepts_a_category_of_core_with_label_and_description() {
-    let manifest = view_with(json!({"settings": {"shell": {
-        "type": "plugin",
-        "category": "terminal",
-        "label": "Shell",
-        "description": "The terminal plugin that runs the shell."
-    }}}));
+    let manifest = setting_with(
+        json!({"component": "Select", "key": "shell", "category": "terminal",
+        "label": "Shell", "description": "The terminal plugin that runs the shell."}),
+    );
     validate_manifest(&manifest).unwrap();
 }
 
 #[test]
-fn plugin_setting_refuses_an_unknown_category_a_default_and_an_unknown_type() {
-    let unknown = view_with(json!({"settings": {"shell": {
-        "type": "plugin", "category": "shell", "label": "Shell", "description": "Sample."
-    }}}));
-    assert_eq!(
-        validate_manifest(&unknown).unwrap_err(),
-        "plugin probe.shell: category shell is not a plugin category of core"
+fn plugin_setting_refuses_a_default_an_unknown_category_and_an_absent_category() {
+    let with_default = setting_with(
+        json!({"component": "Select", "key": "shell", "category": "terminal",
+        "default": "shell", "label": "Shell", "description": "Choose."}),
     );
-    let with_default = view_with(json!({"settings": {"shell": {
-        "type": "plugin", "category": "terminal", "default": "x", "label": "Shell", "description": "Sample."
-    }}}));
     assert_eq!(
         validate_manifest(&with_default).unwrap_err(),
-        "plugin probe.shell: unknown field default"
+        "plugin probe: plugin.json settings: page probe, section main, item 0: unknown field default"
     );
-    let unknown_type = view_with(json!({"settings": {"x": {
-        "type": "shape", "label": "X", "description": "Sample."
-    }}}));
+    let unknown = setting_with(
+        json!({"component": "Select", "key": "shell", "category": "shell",
+        "label": "Shell", "description": "Choose."}),
+    );
     assert_eq!(
-        validate_manifest(&unknown_type).unwrap_err(),
-        "plugin probe.x: setting type must be enum, integer, string, address, or plugin"
+        validate_manifest(&unknown).unwrap_err(),
+        "plugin probe: plugin.json settings: page probe, section main, item 0: category shell is not a plugin category of core"
+    );
+    let absent = setting_with(
+        json!({"component": "Select", "key": "shell", "default": "shell",
+        "label": "Shell", "description": "Choose."}),
+    );
+    assert_eq!(
+        validate_manifest(&absent).unwrap_err(),
+        "plugin probe: plugin.json settings: page probe, section main, item 0: component Select needs values"
     );
 }
