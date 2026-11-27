@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1290-14: The web sidebars draw their sections, missing plugin lines and edge buttons through components-sidebar.js.
 - F1217-17-25-4: go mod tidy in the mygo modules resolves each local module through a replacement of its folder, as go.work maps them.
 - F1217-17-25-3: A revealed settings group stays in view after a window resize until a person scrolls; the mygo fork soksak.19 records the offset of a reveal in ScrollState.
 - F1283-3: The plain section references of the records name their spec by the docs/ path, so one form of section reference exists.

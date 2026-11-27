@@ -1,6 +1,7 @@
 // The edge buttons of the window sides (docs/spec/external-sidebars.md#sidebar-head-and-edge). A side that is hidden and has a choice shows
 // its + <side> button at its edge while the pointer is over the edge. The button runs the side switch with the value true.
 import { bind } from "./commands.js";
+import * as parts from "./components-sidebar.js";
 
 const LABELS = { left: "왼쪽", right: "오른쪽", top: "위", bottom: "아래" };
 
@@ -11,14 +12,8 @@ const LABELS = { left: "왼쪽", right: "오른쪽", top: "위", bottom: "아래
  */
 export function createSidebarEdges(container, { appliedPatch, links, value }) {
   const edges = Object.keys(LABELS).map((side) => {
-    const edge = document.createElement("div");
-    edge.className = "sidebar-edge";
-    edge.dataset.side = side;
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "sidebar-edge__button";
-    button.dataset.expose = "core.sidebar.edge";
-    button.textContent = `+ ${LABELS[side]}`;
+    const edge = parts.sidebarEdge(side);
+    const button = parts.sidebarEdgeButton(LABELS[side]);
     bind(button, "core.settings.change", () => ({ key: side, value: true, scope: appliedPatch(side, true).scope }));
     edge.append(button);
     return edge;

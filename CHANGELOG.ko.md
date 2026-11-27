@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1290-14: 웹 사이드바가 섹션, 누락 플러그인 줄과 가장자리 버튼을 components-sidebar.js의 컴포넌트로 그린다.
 - F1217-17-25-4: mygo 모듈의 go mod tidy가 go.work의 매핑과 같이 로컬 모듈마다 폴더 replace로 해석한다.
 - F1217-17-25-3: 드러낸 설정 그룹은 창 크기를 바꾼 뒤에도 사람이 스크롤할 때까지 보이는 자리에 남는다. mygo 포크 soksak.19는 드러내기의 오프셋을 ScrollState에 기록한다.
 - F1283-3: 기록의 평문 section 참조는 spec을 docs/ 경로로 적어 section 참조 형식이 하나다.
