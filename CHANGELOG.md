@@ -5,6 +5,9 @@
 
 ## 2026-11-27
 
+- F1284-3: The right sidebar fold test closes the missing-plugin warning toast that covers the fold at 1200 points before the click, as a person does; the toast stays until its × closes it. The code is unchanged.
+- F1284-2: The link test to a missing set supplies the notice store that the sidebars require (F1231-1). The check of the environment error is unchanged.
+- F1284-1: The theme swatch gap test expects 6 points, the gap of the design's theme grid and of `theme-grid-gap`; it expected 8 points, a stale value. The code is unchanged.
 - F1250-4: The mygo settings tab draws its text and its fields in the UI font of the declaration, and a row label is set-text at weight 550 in the text color, as the web tab and the design draw them.
 - F1250-4: The mygo foot of the settings tab is the .c-foot of the design: 34 points high with and without the toast, with the ok icon and the saving line, and a toast of 26 points with the ghost sm undo button; the pane fills the room above the foot. The chrome metrics set-foot-h, set-toast-h, set-toast-pad-start and set-toast-pad-end hold the lengths.
 - F1250-4: The mygo plugin page draws an Order item as one row per side with ↑ and ↓, and the mygo store keeps it as the type order, refusing a value that does not hold the four sides once each with the text of the web workbench.

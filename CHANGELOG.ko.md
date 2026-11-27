@@ -5,6 +5,9 @@
 
 ## 2026-11-27
 
+- F1284-3: 우측 sidebar fold test는 1200 point 폭에서 fold를 가리는 누락된 plugin 경고 토스트를 클릭 전에 닫는다. 사용자가 하는 것과 같다. 토스트는 ×로 닫힐 때까지 남는다. 코드는 바뀌지 않았다.
+- F1284-2: 없는 set link test가 sidebar가 요구하는 notice store를 넘긴다(F1231-1). environment 오류 검사는 바뀌지 않았다.
+- F1284-1: theme swatch gap test가 6 point를 기대한다. 이는 design의 theme grid gap이자 `theme-grid-gap`의 값이다. 이전 test는 오래된 8 point를 기대했고, 코드는 바뀌지 않았다.
 - F1250-4: mygo 설정 탭은 글과 입력칸을 선언의 UI font로 그리고, row label은 web 탭과 디자인처럼 text color의 weight 550 set-text다.
 - F1250-4: mygo 설정 탭의 foot은 디자인의 .c-foot이다. toast가 있든 없든 34 point 높이이고, ok icon과 저장 줄, ghost sm 되돌리기 버튼이 있는 26 point의 toast를 보인다. pane은 foot 위의 자리를 채운다. chrome metric set-foot-h, set-toast-h, set-toast-pad-start, set-toast-pad-end가 길이를 담는다.
 - F1250-4: mygo 플러그인 page는 Order item을 side마다 ↑와 ↓가 있는 row로 그린다. mygo store는 이를 type order로 저장하며, 네 side를 한 번씩 담지 않은 값을 web workbench와 같은 글로 거부한다.

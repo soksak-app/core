@@ -42,6 +42,10 @@ func TestAControlChangesTheValueThatItShowsInTheScopeThatTheValueComesFrom(t *te
 		t.Fatalf("the left switch wrote %+v common %v applied %v", status.Overridden, status.Common["left"], status.Values["left"])
 	}
 	// The fold control of the right sidebar changes the common value as well.
+	// The fixture's missing-plugin warning is a toast at the top right that stays until its × closes it, and it covers the fold at this
+	// width. The person closes it with the same command before using the fold.
+	f.click("core.notices.close", "notice-1")
+	f.settle()
 	// The fold shows while the pointer is over its sidebar, as it does on the page.
 	right := f.box("core.card", "right")
 	f.tester.Move(right.X+right.W/2, right.Y+right.H/2)
