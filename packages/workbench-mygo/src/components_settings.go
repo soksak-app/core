@@ -438,13 +438,8 @@ func (s *Shell) drawSettingsToast(c *ui.Context, toast *settingsUndo, pane setti
 // drawSettingsHead draws the head of the page: the title, the description, the badge of the head and the scope tabs, then the folder
 // caption of the project scope. Each part is one object of the design and has its own component.
 func (s *Shell) drawSettingsHead(c *ui.Context, model *settingsModel, width float32, pane settingsPane) {
-	// The head has the head height. The head of a plugin page grows with its back button and its description lines.
+	// The head has the height of its content, so the pane below it covers none of its lines (docs/spec/settings.md#pages).
 	head := ui.Column(c).Width(width).Shrink(0).Padding(pane.paneTop, pane.paneX, 0, pane.paneX)
-	if model.pluginHead != nil {
-		head.MinHeight(pane.headH)
-	} else {
-		head.Height(pane.headH)
-	}
 	head.Children(func() {
 		if model.pluginHead != nil {
 			s.drawPluginHead(c, model.pluginHead, pane)
