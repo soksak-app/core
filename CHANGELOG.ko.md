@@ -19,7 +19,7 @@
 - F1290-13-1-4: 알림 패널의 아이콘 버튼, 항목 글과 출처는 디자인 토큰 fg2로, 그룹 제목, 메타, 시간은 fg3으로 그린다.
 - F1290-11: 카드 도구 아이콘은 components-bars.js의 컴포넌트가 설정하고, card-tools.js는 마크업을 직접 설정하지 않는다.
 - F1290-30: 플러그인 페이지와 설정 페이지는 요소를 components-plugins.js와 components-pages.js의 컴포넌트로 그리며, 두 모듈은 요소를 만들지 않는다. 설정과 플러그인 웹 테스트는 재정렬한 트리에서 통과하고, 컴포넌트 검사는 settings-plugins.js와 settings-pages.js에서 발견 사항이 없다.
-- F1304-3: 프로젝트 홈 명세는 세 동작을 core.home.add(시스템 저장 대화상자), core.home.open-folder(시스템 폴더 대화상자), core.home.import(검색 칸에 포커스)와 core.home.clone, core.home.open-path 명령으로 적고, 폼 명령을 더 이상 적지 않는다.
+- F1304-3-1: 프로젝트 홈 명세는 세 동작을 core.home.add(시스템 저장 대화상자), core.home.open-folder(시스템 폴더 대화상자), core.home.import(검색 칸에 포커스)와 core.home.clone, core.home.open-path 명령으로 적고, 폼 명령을 더 이상 적지 않는다.
 - F1290-13-1-2: 알림 항목의 읽지 않음 점과 진행 막대가 선언된 크기를 쓰고, 알림 패널이 두 host에서 선언된 팝오버와 서랍 그림자를 드리운다.
 - F1306: 없는 플러그인의 사이드바 글이 상태를 디자인 말로 쓰고, 불러오지 못했거나 요구하는 플러그인은 한 오류 경로가 보이는 오류가 된다.
 - F1290-14-5: 웹과 mygo host의 선택된 사이드바 탭이 디자인 선택 세그먼트의 모양을 가진다: 칩 배경, 글자색, 굵기 600과 안쪽 강조 테두리.
