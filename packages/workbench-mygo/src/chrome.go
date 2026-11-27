@@ -32,39 +32,10 @@ type settingChange struct {
 	Scope string `json:"scope"`
 }
 
-// drawChromeActs draws the window tools of the title bar for the screen in front (docs/spec/external-sidebars.md#window-tools): on the
-// work screen the four side switches, a separator and the settings button; on the project home only the settings button. The settings
-// tab shows none.
-func (s *Shell) drawChromeActs(c *ui.Context, browsing bool) {
-	// The settings tab in front shows no tool, and its settings entry is the chip beside the project tabs. The bell is drawn on every screen.
-	if s.settingsTabInFront() {
-		s.drawBell(c)
-		return
-	}
-	if !browsing {
-		// The switch of each side shows or hides its window sidebar, in the order left, right, top, bottom. It shows the applied value of
-		// its side and writes the negated value to the scope that the applied value comes from.
-		for _, side := range layout.WindowSides {
-			on, _ := s.settings.Value(side).(bool) // silent: the settings store checks the type of the value.
-			s.chromeAct(c, "core.chrome."+side, "core.settings.change", sideNames[side]+" 사이드바 보이기", "panel-"+side, on,
-				settingChange{Key: side, Value: !on, Scope: s.settings.Source(side)})
-		}
-		ui.Box(c).Size(s.frameLength(1), s.frameLength(s.metrics.actH)).Shrink(0).Background(s.palette.Edge)
-	}
-	s.chromeAct(c, "core.chrome.settings", "core.settings.open", "설정", "settings", false, nil)
-	// The bell is the last element of the title bar, after the tools of the screen (docs/spec/notifications.md#bell).
-	s.drawBell(c)
-}
-
 // appliedPatch is the parameter of core.settings.set that writes value of key to the scope that the applied value of key comes
 // from (docs/spec/settings.md#scope-of-a-control).
 func (s *Shell) appliedPatch(key string, value any) settingsPatchParam {
 	return settingsPatchParam{Patch: map[string]any{key: value}, Scope: s.settings.Source(key)}
-}
-
-// chromeAct draws an icon switch of the chrome bar, the .act of packages/workbench/app.css.
-func (s *Shell) chromeAct(c *ui.Context, name, command, title, icon string, on bool, params any) {
-	s.drawAct(c, s.binder.Press(c, name, command, "", params), title, icon, on, float32(s.text.Frame()))
 }
 
 // barTab is a tab of a bar, the .bar-tab of packages/workbench/app.css: a chip that holds its name and its close button. The chip of the selected tab

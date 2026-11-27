@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-27
+- F1290-11: 제목 줄의 창 도구는 components_chrome.go의 컴포넌트로 그리고, 이름과 명령은 그대로 둔다.
 - F1290-11: 제목 줄 행은 components_chrome.go의 컴포넌트로 그리고, 요소, 이름과 명령은 그대로 둔다.
 - F1290-11: mygo 제목 줄의 로고는 components_chrome.go의 컴포넌트로 그리고, 요소, 라벨과 명령은 그대로 둔다.
 - F1290-11: 프로젝트 열의 탭은 components_projects.go의 컴포넌트로 그리고, 이름과 명령은 그대로 둔다.
