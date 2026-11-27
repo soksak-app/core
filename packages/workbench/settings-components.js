@@ -93,6 +93,13 @@ export function browseCard({ count, names, query }) {
   return card;
 }
 
+/** A row of chips and badges in one line, which the page places as one control (docs/spec/settings.md#controls). */
+export function chipRow(nodes) {
+  const wrap = element("span", "set-chips");
+  wrap.append(...nodes);
+  return wrap;
+}
+
 /** Button: a variant (primary, secondary, ghost or danger), a size (md 28 or sm 24), an optional declared icon before the label, and an
  * icon-only form that keeps its label as its name and title. Its press runs command with params.
  */

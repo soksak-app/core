@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1290-8: The declared Badge and Chip items of the settings tab draw their badges and chips through the chip row component.
 - F1290-4: The toast, chip, search, sidebar sets and reset of the settings tab draw through components of the component set.
 - F1217-17-13: The mygo host draws each sidebar set row as a card, with its actions in a second column.
 

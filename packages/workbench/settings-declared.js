@@ -37,12 +37,7 @@ function sourceOf(item) {
 }
 
 /** The state badges of a source: each value is {label, tone}. */
-const badges = (item) => {
-  const wrap = document.createElement("span");
-  wrap.className = "set-chips";
-  wrap.append(...sourceOf(item).map(({ label, tone }) => set.badge({ text: label, tone })));
-  return wrap;
-};
+const badges = (item) => set.chipRow(sourceOf(item).map(({ label, tone }) => set.badge({ text: label, tone })));
 
 /** The state badge of a setup part (docs/spec/settings.md#status-rows). */
 const PART_BADGES = { ok: { text: "설치됨", tone: "ok", icon: "badge-ok" }, differs: { text: "다름", tone: "warn", icon: "badge-warn" },
@@ -77,13 +72,10 @@ const COMPONENTS = {
   Search: (item) => ({ control: set.search({ placeholder: item.placeholder ?? item.label, command: item.command, expose: "core.settings-tab.find" }) }),
   Badge: (item) => ({ control: badges(item) }),
   Chip: (item) => {
-    const wrap = document.createElement("span");
-    wrap.className = "set-chips";
     // default: a Chip without remove has no × on its chips.
     const remove = item.remove ?? null;
-    wrap.append(...optionsOf(item).map(([value, label]) => set.chip({ text: label, key: String(value),
-      remove: remove === null ? null : { command: remove, params: { value } } })));
-    return { control: wrap };
+    return { control: set.chipRow(optionsOf(item).map(([value, label]) => set.chip({ text: label, key: String(value),
+      remove: remove === null ? null : { command: remove, params: { value } } }))) };
   },
   Order: (item, disabled) => ({
     control: set.order({ key: item.key, now: shownValue(item.key), labels: SIDE_NAMES, disabled, scope: writeScope(), ...declaredOrderRows(item) }), wide: true,
