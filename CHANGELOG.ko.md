@@ -29,6 +29,7 @@
 - F1217-17-25-2: 설정 section 설명은 web host와 mygo host에서 선언한 `set-grp-d-w`(600 point) 안에서 줄바꿈한다. 이전에는 pane 전체 폭을 썼다.
 - F1310: packages/client/testing/case-player.js가 시작한 케이스 플레이어는 close를 부르지 않고 프로세스가 끝나도 설정 폴더와 주소 폴더를 지운다.
 - F1290-14-4b: `actions`를 선언한 section manifest를 거부하며, plugin API, sok Go, sok Rust의 section action reader를 없앤다.
+- F1304-4: 복제의 출력 줄은 홈 상태에 보관되고 어떤 요소도 그리지 않는다. 표시는 보류된다(F1304-4-1).
 - F1304-4: 웹 프로젝트 홈은 폼 명령 대신 core.home.add, core.home.open-folder, core.home.import, core.home.clone {address}, core.home.open-path {path} 명령을 그린다. 폼 명령과 core.home.choose-folder는 웹 exposure, 단축키, page-wire case와 테스트에서 제거된다.
 - F1290-14-4b: 섹션 계약에서 `actions`, 섹션 접기와 섹션 크기를 뺀다. 사이드바에는 divider가 없고, validator는 `actions`를 가진 manifest와 `folded` 또는 `sizes`를 가진 저장 사이드바 항목을 거부한다.
 - F1290-14-4b: web과 mygo workbench는 section 접기, 크기, action을 그리지 않고, 저장된 sidebar 항목은 tab만 가진다.

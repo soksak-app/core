@@ -273,6 +273,22 @@ test("a folder that the project home cannot create shows its error in the shared
   assert.ok(document.querySelector('.toast [data-expose="core.notices.close"]'), "the error toast has no dismiss control");
 });
 
+test("the output lines of a clone are kept in the home state and no element draws them", async () => {
+  const { windows } = await import("@soksak/runtime");
+  windows.chooseFolder = async () => "/work";
+  windows.cloneProject = async (request, onLine) => {
+    onLine("Cloning into '/work/widget'...");
+    onLine("Receiving objects: 100%");
+    return { root: request.target };
+  };
+  const { root, home } = mount([project("a", "alpha")]);
+  await settled();
+  home.render();
+  await home.actions.clone("https://example.com/acme/widget.git");
+  assert.deepEqual(home.state().cloneOutput, ["Cloning into '/work/widget'...", "Receiving objects: 100%"]);
+  assert.equal(root.textContent.includes("Receiving objects"), false, "an element draws a line of the clone output");
+});
+
 test("an empty address is refused before any clone starts, and no clone is requested", async () => {
   const { windows } = await import("@soksak/runtime");
   const requests = [];
