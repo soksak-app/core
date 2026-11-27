@@ -15,6 +15,8 @@ type settingsPane struct {
 	menuW, menuGap, menuPadY, menuPadX, menuItemH, menuItemPadStart float32
 	menuIcon, searchIconX, searchPadStart, searchPadEnd             float32
 	kbdH, kbdLine, kbdX, kbdR, kbdPadX                              float32
+	// inputR, focusRing and hoverEdgeMix are the corner, the focus ring and the hover edge share of .set-input.
+	inputR, focusRing, hoverEdgeMix float32
 	// btnGap is the gap between the icon and the label of a button, and optHintGap the gap before the hint of an option.
 	btnGap, optHintGap                                                                   float32
 	headH, headGap, headPadStart, headPadEnd                                             float32
@@ -56,9 +58,18 @@ func (s *Shell) readSettingsPane() settingsPane {
 	metric := func(name string) float32 {
 		return float32(s.options.Declared.ChromeNumber(name, "px"))
 	}
+	// A share is a declared percentage; the declaration that the window loaded holds each metric that the pane reads.
+	share := func(name string) float32 {
+		value, ok := s.options.Declared.Share(name)
+		if !ok {
+			panic("the chrome metric " + name + " has no share")
+		}
+		return float32(value)
+	}
 	return settingsPane{
 		menuW: metric("set-menu-w"), menuGap: metric("set-menu-gap"), menuPadY: metric("set-menu-pad-y"), menuPadX: metric("set-menu-pad-x"),
 		menuItemH: metric("set-menu-item-h"), menuItemPadStart: metric("set-menu-item-pad-start"), menuIcon: metric("set-menu-icon"),
+		inputR: metric("set-r"), focusRing: metric("set-focus-ring"), hoverEdgeMix: share("set-hover-edge-mix"),
 		kbdH: metric("set-kbd-h"), kbdLine: metric("set-kbd-line"), kbdX: metric("set-kbd-x"), kbdR: metric("set-r-in"), kbdPadX: metric("space-1"),
 		btnGap: metric("set-btn-gap"), optHintGap: metric("set-opt-hint-gap"),
 		searchIconX: metric("set-search-icon-x"), searchPadStart: metric("set-search-pad-start"), searchPadEnd: metric("set-search-pad-end"),
