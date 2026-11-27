@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1217-17-23-4: 작업 공간 사이드바 Order가 명세대로 rowControls를 선언한다. sidebar-sets 원천 select(접두어 빈 값), 그다음 toggle.
 - F1217-17-23: plugin-api, Go, Rust 리더가 Order 컴포넌트의 rowControls와 note 속성을 검사한다. rowControls는 "toggle"과 sidebar-sets 원천, 글 prefix를 가진 select 항목의 목록이고, note는 focus다.
 - F1217-17-13: mygo host가 사이드바 세트 행을 카드로 그리고 동작을 둘째 열에 둔다.
 

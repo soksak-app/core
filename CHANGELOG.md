@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1217-17-23-4: The workspace sidebar Order declares the rowControls of the sidebar-sets select with the empty prefix, then the toggle, as the spec defines.
 - F1217-17-23: The plugin-api, Go and Rust readers check the rowControls and note props of the Order component: rowControls is a list of "toggle" and of select entries with the sidebar-sets source and a text prefix, and note is focus.
 - F1217-17-13: The mygo host draws each sidebar set row as a card, with its actions in a second column.
 
