@@ -37,6 +37,8 @@ type LoadedPlugin struct {
 	Surface  bool
 	// Params is surface.params, the schema of the parameters of a tab, and nil for a plugin that opens tabs without them.
 	Params any
+	// settingPages are the settings pages of plugin.json lowered to their plans, which the settings tab draws in order.
+	settingPages [][]declaredSectionPlan
 	// Categories are the plugin categories that the plugin serves (docs/spec/plugins.md#plugin-categories).
 	Categories []string
 }

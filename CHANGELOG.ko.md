@@ -3,6 +3,9 @@
 
 [English](CHANGELOG.md)
 
+## 2026-11-28
+- F1250-4-12: 설정 탭은 플러그인 페이지의 키가 있는 항목을 `planPluginPages`로 한 번 내린다. 설정 저장소, unit의 키, environment 기본값은 그 결과를 읽으며 `definitions()`는 제거된다. 페이지는 그 계획에서 컨트롤을 그린다. 두 항목이 선언한 같은 키와 어떤 항목도 선언하지 않은 environment 값은 적재 때 이름과 함께 거부된다. mygo가 아직 그리지 않는 컴포넌트를 가진 플러그인 페이지는 그 플러그인만 거부된다.
+
 ## 2026-11-27
 - F1290-33: 작업 화면의 놓을 자리 표시는 components_tabs.go의 컴포넌트 drawDropZone이 그린다.
 - F1290-32: settings-controls.js의 일반 요소 factory는 private이 되고, settings-sides.js는 이를 import하지 않는다. 이 모듈에는 내보낸 일반 factory가 없다.

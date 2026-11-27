@@ -545,7 +545,17 @@ func TestTheSectionAddAddsTheNamedSectionAndRefusesARepeat(t *testing.T) {
 }
 
 func TestTheEnvironmentValueReplacesTheDefaultOfThePlugin(t *testing.T) {
-	f := newShell(t, &storedHost{installed: `{"plugins":[{"id":"textprobe","package":"textprobe","version":"1.0.0","folder": "/installed/plugin", "manifest":{"id":"textprobe",
+	// The environment of this test names the declared key of the plugin, which replaces the default of its item.
+	var document map[string]any
+	if err := json.Unmarshal(environment(t), &document); err != nil {
+		t.Fatal(err)
+	}
+	document["settings"] = map[string]any{"textprobe": map[string]any{"cursor.shape": "block"}}
+	withSetting, err := json.Marshal(document)
+	if err != nil {
+		t.Fatal(err)
+	}
+	f := newShell(t, &storedHost{environment: withSetting, installed: `{"plugins":[{"id":"textprobe","package":"textprobe","version":"1.0.0","folder": "/installed/plugin", "manifest":{"id":"textprobe",
 		"name":"Terminal","description":"the textprobe","contributes":{},"settings":[{"id":"main","label":"Main","description":"Sample page.","sections":[{"id":"s","label":"S","items":[{"component":"Segmented","label":"모양","key":"cursor.shape","values":[{"value":"bar","label":"bar"},{"value":"block","label":"block"}],"default":"bar"}]}]}]}}]}`})
 	f.click("core.chrome.settings", "")
 	if got := f.settingValues()["textprobe.cursor.shape"]; got != "block" {

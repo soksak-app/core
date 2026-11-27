@@ -23,8 +23,7 @@ func TestTheSettingsPagesOfAPluginRegisterEachItemWithAKey(t *testing.T) {
 		`{"component":"Toggle","label":"Auto","key":"auto","default":false},`+
 			`{"component":"Segmented","label":"Mode","key":"mode","default":"a","values":[{"value":"a","label":"A"},{"value":"b","label":"B"}]},`+
 			`{"component":"Slider","label":"Gap","key":"gap","default":4,"min":0,"max":10,"step":1,"unit":"px"},`+
-			`{"component":"Text","label":"Name","key":"name","kind":"text","default":"x","maxLength":8},`+
-			`{"component":"Badge","label":"State","source":"decl.state"}`)) + `]}`
+			`{"component":"Text","label":"Name","key":"name","kind":"text","default":"x","maxLength":8}`)) + `]}`
 	f := categoryShell(t, enabledPlugins("decl"), document)
 	var status struct {
 		Values map[string]any `json:"values"`

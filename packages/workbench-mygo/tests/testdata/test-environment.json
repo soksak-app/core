@@ -1,16 +1,6 @@
 {
   "starter": "starter",
   "registry": "https://soksak-app.github.io/registry/index.json",
-  "settings": {
-    "textprobe": {
-      "cursor.shape": "block",
-      "cursor.blink": "Off",
-      "cursor.interval": 750,
-      "cursor.idleTimeout": 5000,
-      "cursor.unfocused": "hollow",
-      "clipboard.program": "deny"
-    }
-  },
   "workspace": {
     "focus": "textprobe",
     "grid": {

@@ -650,22 +650,33 @@ func (s *Shell) removalRow(b *settingsBuilder, plugin string) settingsRow {
 // buildPluginSettings builds the group Settings of a plugin: one row for each setting that its declaration names, or the line that it has none.
 func (s *Shell) buildPluginSettings(b *settingsBuilder, plugin string) error {
 	var rows []settingsRow
-	for _, definition := range s.settings.Definitions {
-		if definition.Plugin != plugin {
-			continue
+	var pages [][]declaredSectionPlan
+	for i := range s.plugins {
+		if s.plugins[i].ID == plugin {
+			pages = s.plugins[i].settingPages
 		}
-		control, err := s.declaredControl(b, definition)
-		if err != nil {
-			return err
+	}
+	for _, page := range pages {
+		for _, section := range page {
+			for _, item := range section.items {
+				if item.definition == nil {
+					continue
+				}
+				definition := *item.definition
+				control, err := s.declaredControl(b, definition)
+				if err != nil {
+					return err
+				}
+				row := s.row(b, definition.Label, control)
+				// A stored value that names no loaded plugin shows its badge beside the choice (docs/spec/settings.md#plugins).
+				if id, missing := s.settings.Missing(definition.Key); missing {
+					row.controls = append([]*SettingsControl{pluginBadge(b, id+" 필요", "warn")}, row.controls...)
+				}
+				row.key, row.description = definition.Key, definition.Description
+				rows = append(rows, row)
+				b.model.declaredRows = append(b.model.declaredRows, row)
+			}
 		}
-		row := s.row(b, definition.Label, control)
-		// A stored value that names no loaded plugin shows its badge beside the choice (docs/spec/settings.md#plugins).
-		if id, missing := s.settings.Missing(definition.Key); missing {
-			row.controls = append([]*SettingsControl{pluginBadge(b, id+" 필요", "warn")}, row.controls...)
-		}
-		row.key, row.description = definition.Key, definition.Description
-		rows = append(rows, row)
-		b.model.declaredRows = append(b.model.declaredRows, row)
 	}
 	if len(rows) == 0 {
 		rows = []settingsRow{{description: "이 플러그인에는 설정이 없다."}}

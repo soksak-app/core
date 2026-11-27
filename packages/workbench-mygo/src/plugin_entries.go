@@ -19,34 +19,10 @@ type PluginMenuItem struct {
 	Title   string `json:"title"`
 }
 
-// declaredItem is an item of a section of a settings page of plugin.json (docs/spec/settings.md#declarations).
-type declaredItem struct {
-	Component   string `json:"component"`
-	Label       string `json:"label"`
-	Description string `json:"description"`
-	Key         string `json:"key"`
-	Values      []struct {
-		Value string `json:"value"`
-	} `json:"values"`
-	Min       float64 `json:"min"`
-	Max       float64 `json:"max"`
-	Kind      string  `json:"kind"`
-	MaxLength int     `json:"maxLength"`
-	Default   any     `json:"default"`
-	Category  string  `json:"category"`
-}
-
-// declaredPages are the settings pages of plugin.json, an array of pages of sections of items.
-type declaredPages []struct {
-	Sections []struct {
-		Items []declaredItem `json:"items"`
-	} `json:"sections"`
-}
-
 // readPages reads the settings of the plugin.json of plugin, an array of pages, and refuses another form, such as the removed flat map
 // of setting names. A plugin without settings has no pages.
-func readPages(plugin string, data json.RawMessage) (declaredPages, error) {
-	var pages declaredPages
+func readPages(plugin string, data json.RawMessage) ([]DeclaredPage, error) {
+	var pages []DeclaredPage
 	if len(data) == 0 {
 		return pages, nil
 	}
@@ -57,47 +33,6 @@ func readPages(plugin string, data json.RawMessage) (declaredPages, error) {
 		return nil, fmt.Errorf("plugin %s: plugin.json settings: %w", plugin, err)
 	}
 	return pages, nil
-}
-
-// definitions returns the setting of each keyed item of the pages under the plugin id, in the order of the declaration, in the value
-// form that its component fixes (docs/spec/plugins.md#settings-declarations). The first item of a key declares it; an item with a source
-// and a component that holds no value declare none.
-func (d declaredPages) definitions(plugin string) []SettingDefinition {
-	var definitions []SettingDefinition
-	seen := map[string]bool{}
-	for _, page := range d {
-		for _, section := range page.Sections {
-			for _, item := range section.Items {
-				if item.Key == "" || seen[item.Key] {
-					continue
-				}
-				definition := SettingDefinition{Key: plugin + "." + item.Key, Plugin: plugin, Label: item.Label, Description: item.Description,
-					Default: item.Default}
-				switch {
-				case item.Category != "":
-					definition.Type, definition.Category = "plugin", item.Category
-				case item.Component == "Toggle":
-					definition.Type = "boolean"
-				case item.Component == "Segmented" || item.Component == "Select":
-					definition.Type = "enum"
-					for _, value := range item.Values {
-						definition.Values = append(definition.Values, value.Value)
-					}
-				case item.Component == "Number" || item.Component == "Slider":
-					definition.Type, definition.Minimum, definition.Maximum = "integer", item.Min, item.Max
-				case item.Component == "Text" && item.Kind == "address":
-					definition.Type = "address"
-				case item.Component == "Text":
-					definition.Type, definition.MaxLength = "string", item.MaxLength
-				default:
-					continue
-				}
-				seen[item.Key] = true
-				definitions = append(definitions, definition)
-			}
-		}
-	}
-	return definitions
 }
 
 // readLoadedPlugins returns the plugins of the installed document in id order and their setting definitions, in which a value of
@@ -161,20 +96,84 @@ func readLoadedPlugins(installed, environment []byte) ([]LoadedPlugin, []Setting
 		for _, section := range entry.Manifest.Sections {
 			plugin.Sections = append(plugin.Sections, LoadedSection{ID: section.ID, Name: section.Name})
 		}
-		plugins = append(plugins, plugin)
 		pages, err := readPages(entry.ID, entry.Manifest.Settings)
 		if err != nil {
 			return nil, nil, err
 		}
-		for _, definition := range pages.definitions(entry.ID) {
-			if value, ok := declared.Settings[entry.ID][strings.TrimPrefix(definition.Key, entry.ID+".")]; ok {
+		plan, pluginDefinitions, err := planPluginPages(entry.ID, pages)
+		if err != nil {
+			return nil, nil, err
+		}
+		plugin.settingPages = plan
+		declaredKeys := map[string]bool{}
+		for _, definition := range pluginDefinitions {
+			local := strings.TrimPrefix(definition.Key, entry.ID+".")
+			declaredKeys[local] = true
+			if value, ok := declared.Settings[entry.ID][local]; ok {
 				definition.Default = value
 			}
 			definitions = append(definitions, definition)
 		}
+		// An environment value of a key that no item declares is refused by its name, the first such name in sorted order.
+		var undeclared []string
+		for name := range declared.Settings[entry.ID] {
+			if !declaredKeys[name] {
+				undeclared = append(undeclared, name)
+			}
+		}
+		if len(undeclared) > 0 {
+			slices.Sort(undeclared)
+			return nil, nil, fmt.Errorf("plugin %s: environment setting %s is not declared by the plugin", entry.ID, undeclared[0])
+		}
+		plugins = append(plugins, plugin)
 	}
 	slices.SortStableFunc(plugins, func(a, b LoadedPlugin) int { return strings.Compare(a.ID, b.ID) })
 	return plugins, definitions, nil
+}
+
+// dropUndrawn removes each plugin whose settings page names a component that the settings tab of mygo does not draw yet, and returns the
+// document of the plugins that remain and one error for each removed plugin (docs/spec/settings.md#declarations). The other plugins and core
+// start without it.
+func dropUndrawn(document []byte) ([]byte, []error, error) {
+	var read struct {
+		Plugins []json.RawMessage `json:"plugins"`
+	}
+	if err := json.Unmarshal(document, &read); err != nil {
+		return nil, nil, fmt.Errorf("installed plugins: %w", err)
+	}
+	var kept []json.RawMessage
+	var refused []error
+	for _, raw := range read.Plugins {
+		var head struct {
+			ID       string `json:"id"`
+			Manifest struct {
+				Settings json.RawMessage `json:"settings"`
+			} `json:"manifest"`
+		}
+		if err := json.Unmarshal(raw, &head); err != nil {
+			return nil, nil, fmt.Errorf("installed plugins: %w", err)
+		}
+		pages, err := readPages(head.ID, head.Manifest.Settings)
+		if err != nil {
+			return nil, nil, err
+		}
+		var failure error
+		for _, page := range pages {
+			if failure = checkDrawn(head.ID, page); failure != nil {
+				break
+			}
+		}
+		if failure != nil {
+			refused = append(refused, failure)
+			continue
+		}
+		kept = append(kept, raw)
+	}
+	encoded, err := json.Marshal(map[string]any{"plugins": kept})
+	if err != nil {
+		return nil, nil, err
+	}
+	return encoded, refused, nil
 }
 
 // dropRequirers removes each plugin of the installed document that requires a category which no other plugin of the document serves,

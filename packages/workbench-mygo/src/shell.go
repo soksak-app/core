@@ -721,6 +721,14 @@ func NewShell(options ShellOptions) (*Shell, error) {
 		s.fail(err)
 	}
 	// A plugin that requires a category which no loaded plugin serves is not loaded, and the others start (docs/spec/plugins.md#plugin-categories).
+	// A plugin whose settings page names a component that mygo does not draw yet is refused alone, with its error (docs/spec/settings.md#declarations).
+	var undrawn []error
+	if installed, undrawn, err = dropUndrawn(installed); err != nil {
+		return nil, err
+	}
+	for _, refusal := range undrawn {
+		s.fail(refusal)
+	}
 	var requirers map[string]string
 	if installed, requirers, err = dropRequirers(installed); err != nil {
 		return nil, err

@@ -155,7 +155,11 @@ func readSurfaceUnits(document []byte) (map[string]*installedUnit, error) {
 		if err != nil {
 			return nil, err
 		}
-		for _, definition := range pages.definitions(plugin.ID) {
+		_, definitions, err := planPluginPages(plugin.ID, pages)
+		if err != nil {
+			return nil, err
+		}
+		for _, definition := range definitions {
 			unit.Settings = append(unit.Settings, strings.TrimPrefix(definition.Key, plugin.ID+"."))
 		}
 		for name := range plugin.Manifest.Dependencies {
