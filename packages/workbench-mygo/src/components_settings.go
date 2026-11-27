@@ -58,10 +58,14 @@ func (s *Shell) drawSettingsRow(c *ui.Context, row settingsRow, pane settingsPan
 	})
 	// A row of the Installed page is the element core.settings-tab.plugin-row with the plugin id as its item.
 	// The group role and the label keep the row in the element tree; an unlabelled container is not kept.
-	line := ui.Row(c).FillWidth().MinHeight(pane.rowH).Gap(pane.columnGap).AlignItems(ui.Center)
+	// The row is made once: each ui.Row adds an element, so a second call would leave an empty row above the plugin row.
+	var line ui.Element
 	if row.plugin != "" {
-		line = ui.Row(s.binder.Name(c, "core.settings-tab.plugin-row", row.plugin)).Role(ui.RoleGroup).Label(row.name).FillWidth().MinHeight(pane.rowH).Gap(pane.columnGap).AlignItems(ui.Center)
+		line = ui.Row(s.binder.Name(c, "core.settings-tab.plugin-row", row.plugin)).Role(ui.RoleGroup).Label(row.name)
+	} else {
+		line = ui.Row(c)
 	}
+	line.FillWidth().MinHeight(pane.rowH).Gap(pane.columnGap).AlignItems(ui.Center)
 	if marked {
 		line.Wrap()
 	}
