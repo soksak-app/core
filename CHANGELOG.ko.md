@@ -6,6 +6,7 @@
 ## 2026-11-28
 - F1321-1: 실제 실행 계정 test는 status object에 source member를 출력하고 manifest에 maker를 적으며, row 기대값은 kind 값과 아이콘 삭제 컨트롤이다.
 - F1329-6: mygo workbench의 폴더 수 test가 Go host library test가 선언하는 host contract case를 더는 선언하지 않는다.
+- F1217-9-2-2: host가 돌려주는 plugin 상태는 index 항목마다 maker, categories, updated를 담고, 다른 형식의 index는 index 필드에 오류를 담아 거부한다(Go와 Rust host 공통).
 - F1290-32-1: 컴포넌트 검사는 컴포넌트 모듈의 내보낸 일반 요소 factory와 컴포넌트 집합 밖의 그 호출마다 finding을 낸다. private helper는 자기 모듈의 이름 있는 컴포넌트를 만들므로 검사하지 않는다.
 - F1329-5: test inventory가 각 항목이 lane에 넣지 않고 추가한 test 여섯 개를 claim한다.
 - F1321-1, F1321-2: series head의 계정 test는 status fixture의 `source` member와 row label의 `until` caption을 F1315-6이 정한 대로 가지고 통과한다.

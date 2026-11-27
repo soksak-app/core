@@ -1880,3 +1880,54 @@ fn plugin_disable_allows_the_last_plugin_of_a_category_without_requirers() {
     succeeds(&["plugin", "disable", "shell", "--config-dir", config.text()]);
     assert!(!installed_of(&config).plugins["shell"].enabled);
 }
+
+// contract: cli.plugin.state-index-fields
+#[test]
+fn plugins_state_carries_the_maker_categories_and_updated_of_each_plugin() {
+    let config = Folder::new("plugins");
+    let registry = plugin_versions(&["0.2.0"]);
+    run_json(&[
+        "registry",
+        "use",
+        &registry.index(),
+        "--config-dir",
+        config.text(),
+    ]);
+    let state: Value = serde_json::from_str(&state_json(&config)).unwrap();
+    let entry = &state["index"]["plugins"][0];
+    assert_eq!(entry["maker"], "soksak");
+    assert_eq!(entry["categories"], json!([]));
+    let updated = entry["updated"].as_str().expect("updated");
+    let shape = updated.len() == 10
+        && updated.bytes().enumerate().all(|(i, byte)| match i {
+            4 | 7 => byte == b'-',
+            _ => byte.is_ascii_digit(),
+        });
+    assert!(shape, "updated is {updated}");
+}
+
+// contract: cli.plugin.state-index-format-error
+#[test]
+fn plugins_state_holds_the_format_error_of_an_index_of_another_format() {
+    let config = Folder::new("plugins");
+    let index = config.path().join("index.json");
+    std::fs::write(
+        &index,
+        r#"{"format":2,"plugins":[],"sidecars":[],"packs":[],"revoked":{"plugins":[],"sidecars":[]}}"#,
+    )
+    .unwrap();
+    std::fs::create_dir_all(config.path().join("plugins")).unwrap();
+    std::fs::write(
+        config.path().join("plugins/registry.json"),
+        format!(r#"{{"format":1,"index":"file://{}"}}"#, index.display()),
+    )
+    .unwrap();
+    let state: Value = serde_json::from_str(&state_json(&config)).unwrap();
+    assert_eq!(
+        state["index"]["error"],
+        format!(
+            "{}: registry index: format must be 3, found 2",
+            index.display()
+        )
+    );
+}
