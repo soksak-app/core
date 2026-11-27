@@ -838,6 +838,8 @@
     "set-box-r": "10px",
     "set-card-r": "8px",
     "set-card-gap": "10px",
+    "set-card-name-gap": "6px",
+    "set-card-line-gap": "6px",
     "set-row-pad-y": "10px",
     "set-row-pad-x": "14px",
     "set-row-gap": "16px",
