@@ -429,7 +429,7 @@ const SETTING_DATA = new Set(["Status", "Badge", "PluginHead", "PluginRow", "Ins
   "SetList", "SetEditor", "AccountList"]);
 const SETTING_ITEM_FIELDS = ["component", "label", "description", "key", "source", "default", "values", "icons", "min", "max", "step",
   "unit", "dependsOn", "validate", "command", "commands", "kind", "maxLength", "placeholder", "shortcut", "remove", "category",
-  "variant", "size", "icon", "disabled", "scope", "tone"];
+  "variant", "size", "icon", "iconOnly", "disabled", "scope", "tone"];
 const SETTING_ID = /^[a-z][a-z0-9-]*$/;
 const BUTTON_VARIANTS = Object.freeze(["primary", "secondary", "ghost", "danger"]);
 const BUTTON_SIZES = Object.freeze(["md", "sm"]);
@@ -569,6 +569,8 @@ function checkSettingItem(where, item, core, declared) {
     }
     if (item.size !== undefined && !BUTTON_SIZES.includes(item.size)) throw new Error(`${where}: size must be md or sm`);
     if (item.icon !== undefined && !isText(item.icon)) throw new Error(`${where}: icon must be a name`);
+    if (item.iconOnly !== undefined && typeof item.iconOnly !== "boolean") throw new Error(`${where}: iconOnly must be a boolean`);
+    if (item.iconOnly === true && item.icon === undefined) throw new Error(`${where}: an icon-only button needs an icon`);
   }
   if (item.component === "Badge" && item.tone !== undefined && !BADGE_TONES.includes(item.tone)) {
     throw new Error(`${where}: tone must be ok, warn, acc or neutral`);
