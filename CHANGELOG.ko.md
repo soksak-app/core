@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1217-17-11-1: 사이드바 링크 거부 테스트가 사이드바가 요구하는 알림 저장소를 넘긴다(docs/spec/notifications.md#sidebar-notices).
 - F1250-2-5: 웹 리더가 데이터 컴포넌트의 값 형식을 읽는다. Status는 core.setup의 part를 읽고 오류 part에 톤 warn의 배지 `오류`를 보인다. `source`를 가진 Chip은 {value, label} 목록을 읽는다. Chip의 remove는 boolean이며 × 는 항목 command를 실행한다. null을 주는 source는 빈 상태를 그린다.
 - F1217-17-8: web host가 찾아보기 행의 버튼 설치에 더하기 아이콘을 그린다.
 - F1231-3-2: section body의 seat 시험은 머리 행과 상태 행이 생기기 전의 fill section 높이 214 point를 기대했다. 이제 선언된 foot-h로 높이를 구한다. 코드는 바뀌지 않았다.
