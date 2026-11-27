@@ -180,3 +180,38 @@ func TestADeclaredOrderStoresAnOrderOfTheFourSides(t *testing.T) {
 		t.Fatalf("the ↓ of the first side of acme.sides stored %v", got)
 	}
 }
+
+// declaredPageErrors opens the plugin page of acme with the items added to its first section and returns the errors that the error
+// display path shows, without failing on them.
+func declaredPageErrors(t *testing.T, items string) []string {
+	t.Helper()
+	stored := acme()
+	stored.installed = strings.Replace(acmeDocument, `"items":[`, `"items":[`+items+`,`, 1)
+	f := startedShell(t, stored)
+	f.runQuiet("core.settings.open", nil)
+	f.runQuiet("core.settings-tab.plugin", map[string]any{"plugin": "acme"})
+	return f.shownErrors()
+}
+
+// A Search runs its command for each change, so a Search without a command is refused, and the error names the component and the
+// command (docs/spec/settings.md#controls).
+func TestADeclaredSearchWithoutACommandIsRefused(t *testing.T) {
+	shown := declaredPageErrors(t, `{"component":"Search","label":"Find","placeholder":"찾기"}`)
+	if !slices.ContainsFunc(shown, func(text string) bool { return strings.Contains(text, "Search") && strings.Contains(text, "command") }) {
+		t.Fatalf("a Search without a command shows the errors %q; want one that names Search and command", shown)
+	}
+}
+
+// A placeholder or a shortcut on a component that takes neither is refused by name, so no value of a declaration is dropped
+// (docs/spec/settings.md#controls).
+func TestADeclaredSearchFieldOnAnotherComponentIsRefused(t *testing.T) {
+	for field, item := range map[string]string{
+		"shortcut":    `{"component":"Toggle","label":"Dim","key":"dim","default":false,"shortcut":"core.settings-tab.find.focus"}`,
+		"placeholder": `{"component":"Toggle","label":"Dim","key":"dim","default":false,"placeholder":"x"}`,
+	} {
+		shown := declaredPageErrors(t, item)
+		if !slices.ContainsFunc(shown, func(text string) bool { return strings.Contains(text, "unknown field "+field) }) {
+			t.Errorf("the item %s shows the errors %q; want one that names the field %s", item, shown, field)
+		}
+	}
+}
