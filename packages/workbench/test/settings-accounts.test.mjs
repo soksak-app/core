@@ -62,6 +62,23 @@ test("the plugin page draws a row per account in the order of the names, with th
   assert.deepEqual([add.dataset.command, params(add)], ["core.accounts.add", { plugin: "agents", name: "", kind: "claude" }]);
 });
 
+test("the row shows its login as a badge, its kind value as a caption and its removal as an icon-only button titled with the name", async () => {
+  await ctx.run("core.settings-tab.plugin", { plugin: "agents" });
+  await settled();
+  const rows = new Map([...document.querySelectorAll('[data-expose="core.settings-tab.account"]')].map((row) => [row.dataset.account, row]));
+  const first = rows.get("account-1");
+  const badge = first.querySelector(".set-badge");
+  assert.deepEqual([badge?.textContent, badge?.dataset.tone], ["로그인됨", "ok"], "the login of 업무 is not a badge with tone ok");
+  const removeFirst = first.querySelector('[data-expose="core.settings-tab.account-remove"]');
+  assert.equal(removeFirst.title, "업무 계정 제거", "the removal of 업무 is not titled with its name");
+  assert.equal(removeFirst.textContent, "", "the removal of 업무 draws a text, want an icon only");
+  const second = rows.get("account-2");
+  const badgeSecond = second.querySelector(".set-badge");
+  assert.deepEqual([badgeSecond?.textContent, badgeSecond?.dataset.tone], ["로그인 안 됨", "neutral"], "the login of 개인 is not a badge with tone neutral");
+  const loginSecond = second.querySelector('[data-expose="core.settings-tab.account-login"]');
+  assert.ok(loginSecond?.classList.contains("set-btn--sm"), "the login button of 개인 is not the small button");
+});
+
 test("the new account name and kind are kept in the state of the tab and refuse an undeclared kind", async () => {
   await ctx.run("core.settings-tab.account-name", { name: "새 업무" });
   await ctx.run("core.settings-tab.account-kind", { kind: "codex" });
