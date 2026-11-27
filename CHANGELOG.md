@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1250-2-0d: The Go and Rust readers check the Folder component, the typed values (all text or all integers, icon keys matched by text form) and the item scope, as the case table states.
 - F1250-2-0d: The Go and Rust readers apply the settings rules of plugin-api: a category select takes no default, a text needs a valid maxLength, and an address text takes no maxLength.
 - F1250-2-0b: The settings declaration of plugin.json is an array of pages of sections of items, checked by the Go and Rust readers; the flat form is refused by name.
 - F1250-2-2: A background names a setting only when an item of the settings declaration declares its key; the Go and Rust readers collect the keys of every page, section and item.
