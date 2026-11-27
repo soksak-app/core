@@ -105,7 +105,9 @@ type SettingsControl struct {
 	// dot says that the item of the menu shows the dot of an enabled plugin (docs/spec/settings.md#menu).
 	dot bool
 	// Badge is the Off badge of a disabled plugin item of the menu (docs/spec/settings.md#menu).
-	Badge   string          `json:"badge,omitempty"`
+	Badge string `json:"badge,omitempty"`
+	// Title is the tooltip of a badge, which the development build badge of a row sets to its versions (docs/spec/settings.md#plugins).
+	Title   string          `json:"title,omitempty"`
 	Name    string          `json:"name"`
 	Index   int             `json:"index"`
 	Key     *string         `json:"key"`

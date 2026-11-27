@@ -541,7 +541,11 @@ func (s *Shell) drawControl(c *ui.Context, control *SettingsControl, pane settin
 	case controlBadge:
 		// A badge of a row: ok and acc take the rail token, warn the focus token, err the no token and neutral the muted token (docs/spec/settings.md#controls).
 		color := s.badgeColor(control.tone)
-		s.exposedBox(c, control.Name, "", control.item()).Shrink(0).Role(ui.RoleGroup).Label(control.Label).Children(func() {
+		box := s.exposedBox(c, control.Name, "", control.item()).Shrink(0).Role(ui.RoleGroup).Label(control.Label)
+		if control.Title != "" {
+			box = box.Tooltip(control.Title)
+		}
+		box.Children(func() {
 			if control.Icon == "" {
 				ui.Text(c, control.Label).NoWrap().FontSize(s.textCaption()).TextColor(color)
 				return
