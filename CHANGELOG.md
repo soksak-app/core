@@ -131,7 +131,7 @@
 - F1239-1: The settings tab draws its menu beside the content, and the theme swatches of the page 모양 fill the width of the pane.
 - F1245-1: Name the reason of the three status read defaults of sok.rs, quoting the spec of sok.status.read.
 - F1217-9: The registry index format 3 carries maker, categories and updated, and plugin.json requires maker; the index build and the pages follow.
-- F1241: The shortcut table check reads a code comparison of a letter key, such as event.code === "KeyB", as the key of that letter.
+- F1241: The shortcut table check reads a code comparison of a letter key, such as `event.code === "KeyB"`, as the key of that letter.
 - F1217-17-5: The agent group summary names the check icon of settings-36 for the state where every setup part is ok.
 - F1217-17: The settings tab is compared page by page with the settings-36 design, and its look preview missing from both hosts is recorded as a defect.
 - F1236-2: The Wails host returns the errors of the JSON encodings of the notification identifier and of the view sidecar message instead of discarding them.
