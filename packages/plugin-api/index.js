@@ -435,7 +435,7 @@ const BUTTON_VARIANTS = Object.freeze(["primary", "secondary", "ghost", "danger"
 const BUTTON_SIZES = Object.freeze(["md", "sm"]);
 /* The components that take each prop (docs/spec/settings.md#controls); a prop of another component is an unknown field. */
 const PROP_COMPONENTS = Object.freeze({
-  values: ["Segmented", "Select"], min: ["Number", "Slider"], max: ["Number", "Slider"], step: ["Number", "Slider"], unit: ["Number", "Slider"],
+  values: ["Segmented", "Select", "Chip"], min: ["Number", "Slider"], max: ["Number", "Slider"], step: ["Number", "Slider"], unit: ["Number", "Slider"],
   icons: ["Segmented"], kind: ["Text"], maxLength: ["Text"], placeholder: ["Text", "Search"], shortcut: ["Search"], remove: ["Chip"],
   tone: ["Badge"], variant: ["Button"], size: ["Button"], icon: ["Button"], disabled: ["Button"],
   commands: ["Status", "PluginHead", "PluginRow", "InstalledList", "BrowseHead", "BrowseRow", "SetList", "SetEditor", "AccountList"],
@@ -443,6 +443,9 @@ const PROP_COMPONENTS = Object.freeze({
 /* The data components that name their commands by commands (docs/spec/settings.md#controls). */
 const COMMANDS_COMPONENTS = PROP_COMPONENTS.commands;
 const BADGE_TONES = Object.freeze(["ok", "warn", "acc", "neutral"]);
+/* The sides of an Order item, each once (docs/spec/settings.md#controls). */
+const ORDER_SIDES = Object.freeze(["left", "right", "top", "bottom"]);
+const isSideOrder = (value) => Array.isArray(value) && value.length === ORDER_SIDES.length && ORDER_SIDES.every((side) => value.includes(side));
 
 /* The four commands of an AccountList, in the order of the roles add, remove, log out and rename (docs/spec/settings.md#controls). */
 const ACCOUNT_LIST_COMMANDS = 4;
@@ -538,6 +541,12 @@ function checkSettingItem(where, item, core) {
     }
     if (!themed && !names.includes(item.default)) throw new Error(`${where}: default must be one of values`);
   }
+  if (item.component === "Order" && item.key !== undefined && !themed && !isSideOrder(item.default)) {
+    throw new Error(`${where}: default must hold the four sides, each once`);
+  }
+  if (item.component === "Theme" && item.key !== undefined && !themed && !isText(item.default)) {
+    throw new Error(`${where}: default must be a theme name`);
+  }
   if (item.component === "Number" || item.component === "Slider") {
     if (item.component === "Slider" && (!Number.isInteger(item.step) || typeof item.unit !== "string")) {
       throw new Error(`${where}: component Slider needs an integer step and a unit`);
@@ -565,6 +574,7 @@ function checkSettingItem(where, item, core) {
   }
   if (item.component === "Chip") {
     if (item.values === undefined && item.source === undefined) throw new Error(`${where}: component Chip needs values or a source`);
+    if (item.values !== undefined && (!Array.isArray(item.values) || item.values.length === 0)) throw new Error(`${where}: values must be a non-empty list`);
     if (item.command === undefined) throw new Error(`${where}: component Chip needs a command`);
     if (item.remove !== undefined && typeof item.remove !== "boolean") throw new Error(`${where}: remove must be a boolean`);
   }
@@ -655,6 +665,7 @@ function settingDeclarationOf(item) {
   const label = { label: item.label, description: item.description };
   if (item.category !== undefined) return { type: "plugin", category: item.category, ...label };
   if (item.component === "Toggle") return { type: "boolean", default: item.default, ...label };
+  if (item.component === "Order") return { type: "order", default: item.default, ...label };
   if (item.component === "Segmented" || item.component === "Select") {
     return { type: "enum", default: item.default, values: item.values.map((value) => value.value), ...label };
   }
@@ -692,6 +703,7 @@ function checkSettingValue(where, declaration, value) {
       (typeof value !== "string" || value.length === 0 || value.length > declaration.maxLength)) {
     throw new Error(`${where}: string value must be non-empty and at most ${declaration.maxLength} characters`);
   }
+  if (declaration.type === "order" && !isSideOrder(value)) throw new Error(`${where}: order value must hold the four sides, each once`);
   if (declaration.type === "address" && !isSettingAddress(value)) {
     throw new Error(`${where}: address value must be empty or an http or https address`);
   }

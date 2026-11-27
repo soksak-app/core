@@ -389,7 +389,7 @@ An item names its component from the [component set](#controls). An item has `ke
 - a `category` on a component other than Select, or a `category` that is not a plugin category of core;
 - a category select with a field outside `key`, `label`, `description`, `category`, `scope`, `dependsOn` and `validate` (among them `default`, `values`, `icons`, `min`, `max`, `step`, `unit`, `placeholder` and `command`), each refused as an unknown field;
 - a Toggle with a `source` and no `command`; a Button with no `command` unless `disabled` is true, or with a `variant` or `size` outside its values; a Badge whose `tone` is not one of `ok`, `warn`, `acc` or `neutral`; a Chip with neither `values` nor `source`, with no `command`, or with a `remove` that is not a boolean; a Search with no `command`, a `placeholder` that is not a text, or a `shortcut` that is not a name;
-- a prop of a component that does not take it, refused as an unknown field: `values` and `icons` (Segmented and Select, `icons` only Segmented), `min`, `max`, `step` and `unit` (Number and Slider), `kind` and `maxLength` (Text), `placeholder` (Text and Search), `shortcut` (Search), `remove` (Chip), `tone` (Badge), `variant`, `size`, `icon` and `disabled` (Button), and `commands` (the components of the [controls](#controls) that name commands);
+- a prop of a component that does not take it, refused as an unknown field: `values` and `icons` (Segmented, Select and Chip for `values`; `icons` only Segmented), `min`, `max`, `step` and `unit` (Number and Slider), `kind` and `maxLength` (Text), `placeholder` (Text and Search), `shortcut` (Search), `remove` (Chip), `tone` (Badge), `variant`, `size`, `icon` and `disabled` (Button), and `commands` (the components of the [controls](#controls) that name commands);
 - an item `scope` other than `"global"`, or an item `scope` with no `key`;
 - a Folder with no `command`, a `command` that is not a name, or a `default` that is not an absolute path or a path that starts with `~/` of at most 2048 characters;
 - a Search `shortcut` that no entry of `shortcuts.json` declares as its `command`;
@@ -398,7 +398,7 @@ An item names its component from the [component set](#controls). An item has `ke
 - a Segmented `icons` whose key is not one of its values, or whose value is not a name of the icon map of `workbench.json`; a Button `icon` that is not a name of that map; a Text `placeholder` that is not text;
 - a component of the data set with `commands` that is missing, empty, or lists a name that is not a command name;
 - a Segmented with fewer than 2 or more than 3 values, a Select with fewer than 4 values, values that are not all distinct non-empty strings or all distinct finite numbers, or a `default` that is not one of the values;
-- a Toggle `default` that is not a boolean;
+- a Toggle `default` that is not a boolean; an Order `default` that does not hold the four sides, each once; a Theme `default` that is not a theme name;
 - a Number or Slider whose `min` or `max` is not an integer, whose `min` is not below `max`, or whose `default` is not an integer from `min` to `max`; a Slider also needs an integer `step` and a `unit`;
 - a Text whose `kind` is not `text` or `address`; a Text of kind `text` without an integer `maxLength` of at least 1, or whose `default` is not a non-empty string of at most `maxLength` characters; a Text of kind `address` with a `maxLength`, or whose `default` is not empty or an `http` or `https` address of at most 2048 characters.
 
