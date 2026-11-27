@@ -1,4 +1,5 @@
 import { MODAL_DISMISS } from "./card.js";
+import * as parts from "./components-shell.js";
 
 // The content of the picker layer. It draws one question line and, for each group, the title (if any) and the items. A title does not receive presses, and the chosen index counts only
 // items (docs/spec/example-model.md#card-fullscreen). plane.js does the positioning and the opening and closing.
@@ -14,45 +15,19 @@ import { MODAL_DISMISS } from "./card.js";
  * Item names and titles are set with `textContent`. A tab title is user input, so inserting it as markup could change the layer structure.
  */
 export function fillPicker(el, ask, groups, mark) {
-  const document = el.ownerDocument;
   el.textContent = "";
   // A layer without a question, such as the menu of a tab without a title, draws no head, so it opens with no empty first row.
   if (ask) {
-    const head = document.createElement("div");
-    head.className = "picker__head";
-    head.textContent = ask;
-    el.appendChild(head);
+    el.appendChild(parts.pickerHead(ask, el.ownerDocument));
   }
   const keys = [];
   for (const { heading, items } of groups) {
     if (heading) {
-      const title = document.createElement("div");
-      title.className = "picker__group";
-      title.dataset.group = heading.id;
-      title.style.setProperty("--depth", String(heading.depth));
-      title.innerHTML = `<svg data-expose="core.picker.group-icon" viewBox="0 0 16 10" aria-hidden="true">${heading.map}</svg>` +
-        '<span class="picker__group-name" data-expose="core.picker.group-name"></span>';
-      title.querySelector(".picker__group-name").textContent = heading.name;
+      const title = parts.pickerGroup(heading, el.ownerDocument);
       el.appendChild(title);
     }
     for (const item of items) {
-      const b = document.createElement("button");
-      b.className = "picker__item";
-      // default: an item without its own element name is a picker item.
-      b.dataset.expose = item.expose ?? "core.picker.item";
-      b.type = "button";
-      b.dataset.key = item.key;
-      b.dataset.active = String(item.active === true);
-      if (heading) {
-        b.dataset.group = heading.id;
-        b.style.setProperty("--depth", String(heading.depth));
-      }
-      // default: a plugin mark is a 16-unit icon, and only an item that passes an icon of another size also gives a viewBox.
-      const box = item.viewBox === undefined ? "0 0 16 16" : item.viewBox;
-      b.innerHTML = `<svg data-expose="core.picker.item-icon" viewBox="${box}" aria-hidden="true">${item.svg}</svg>` +
-        '<span class="picker__name" data-expose="core.picker.item-name"></span><small></small>';
-      b.querySelector(".picker__name").textContent = item.name;
-      b.querySelector("small").textContent = item.mark;
+      const b = parts.pickerItem(item, heading, el.ownerDocument);
       mark(b, keys.length, item);
       keys.push(item.key);
       el.appendChild(b);

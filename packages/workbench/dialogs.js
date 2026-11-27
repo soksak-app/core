@@ -6,6 +6,7 @@
 import { dialog as declaredDialog } from "./registry.js";
 import { hideError, showError } from "./shown-errors.js";
 import { dialogChanged, useDialogs } from "./host.js";
+import * as parts from "./components-shell.js";
 
 /* The open dialog: {surface, plugin, name, opener, slot, resolve, reject, mounted}, or null. */
 let open = null;
@@ -51,8 +52,7 @@ export function openDialog({ plugin, name, params, opener, signal, modal }) {
   if (modal !== null) throw new Error(`view call runtime.dialog.open: the window shows the modal ${modal}`);
   if (signal.aborted) throw new Error("cancelled");
   const surface = declared.surface(opener, params);
-  const slot = document.createElement("div");
-  slot.className = "dialog-seat slot";
+  const slot = parts.dialogSeat();
   slot.dataset.nativeSurface = "view";
   slot.dataset.nativeSurfaceId = surface.surfaceId;
   slot.dataset.nativeSeat = "dialog";
