@@ -39,6 +39,8 @@ type LoadedPlugin struct {
 	Params any
 	// Categories are the plugin categories that the plugin serves (docs/spec/plugins.md#plugin-categories).
 	Categories []string
+	// Settings are the settings pages that plugin.json declares, which its page draws (docs/spec/settings.md#declarations).
+	Settings []DeclaredPage
 }
 
 // settingsPages are the pages of the settings tab in menu order, with their labels (docs/spec/settings.md#menu). The plugin page is
@@ -120,8 +122,8 @@ type SettingsControl struct {
 	Disabled bool `json:"disabled"`
 	// Primary says that the button is the primary button of its group, drawn with the accent color (docs/spec/settings.md#controls).
 	Primary bool `json:"primary"`
-	// Icon is the name of the declared icon that a badge shows before its text: the warning icon of the summary of the agent group
-	// (docs/spec/settings.md#agents).
+	// Icon is the name of the declared icon that a badge or a button shows before its text: the warning icon of the summary of the agent
+	// group (docs/spec/settings.md#agents), or the icon of a declared Button (docs/spec/settings.md#controls).
 	Icon string `json:"icon,omitempty"`
 
 	kind controlKind
@@ -130,6 +132,7 @@ type SettingsControl struct {
 	title      string            // the title of a button, which shows as its tip while the pointer rests on it (docs/spec/settings.md#pages)
 	param      string            // the parameter that takes the value of the control
 	labels     map[string]string // the text of each option
+	hints      map[string]string // the hint that the list of a select shows after the text of an option, by value
 	lo, hi     float64           // the bounds of a slider
 	unit       string
 	theme      *CatalogTheme // the theme of a swatch
@@ -724,35 +727,6 @@ func (s *Shell) loadedPlugin(id string) *LoadedPlugin {
 		}
 	}
 	return nil
-}
-
-// declaredControl is the control of the form of a plugin setting.
-func (s *Shell) declaredControl(b *settingsBuilder, definition SettingDefinition) (*SettingsControl, error) {
-	switch definition.Type {
-	case "boolean":
-		return s.toggle(b, definition.Key), nil
-	case "enum":
-		options := make([][2]string, len(definition.Values))
-		for i, value := range definition.Values {
-			options[i] = [2]string{value, value}
-		}
-		return s.choose(b, definition.Key, options, valueText(s.value(definition.Key)))
-	case "plugin":
-		var options [][2]string
-		for _, plugin := range s.plugins {
-			if slices.Contains(plugin.Categories, definition.Category) {
-				options = append(options, [2]string{plugin.ID, plugin.Name})
-			}
-		}
-		return s.choosePlugin(b, definition.Key, options, s.value(definition.Key)), nil
-	case "integer":
-		return s.slide(b, definition.Key, [2]float64{definition.Minimum, definition.Maximum}, ""), nil
-	case "string":
-		return s.textField(b, definition.Key, definition.MaxLength), nil
-	case "address":
-		return s.textField(b, definition.Key, 2048), nil
-	}
-	return nil, fmt.Errorf("setting %s has no control for type %s", definition.Key, definition.Type)
 }
 
 // accountLogin is the login of an account as its row shows it.

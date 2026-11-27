@@ -25,7 +25,10 @@ type settingsPane struct {
 	scopeGap, scopePadY, scopePadX, scopeMark, nameGap, captionGap, lineHeight, tracking float32
 	paneTop, paneX, paneBottom, rowGap, fieldPadY, buttonPadX, fieldPadX, arrowInset     float32
 	// fieldH is the height of an input and a select, and buttonSmH the height of a small button (docs/spec/settings.md#controls).
-	fieldH, buttonSmH                                                               float32
+	fieldH, buttonSmH float32
+	// buttonGap is the gap between the icon and the label of a button and of an option, and hintGap the room before the hint of an
+	// option (docs/spec/settings.md#controls).
+	buttonGap, hintGap                                                              float32
 	swatchMinW, gridGap, gridMargin, swatchGap, swatchPad, boxH, boxBorder          float32
 	railW, pairLeft, pairInset, dotInset, dot                                       float32
 	focusOutline, focusOffset                                                       float32
@@ -47,7 +50,7 @@ func (s *Shell) readSettingsPane() settingsPane {
 		segGap: metric("seg-gap"), segPad: metric("seg-pad"), segButtonPadY: metric("seg-button-pad-y"), segButtonPadX: metric("seg-button-pad-x"),
 		scopeGap: metric("space-4"), scopePadY: metric("space-2"), scopePadX: metric("space-1"), scopeMark: metric("scope-tab-mark"),
 		paneTop: metric("set-pane-pad-top"), paneX: metric("set-pane-pad-x"), paneBottom: metric("set-pane-pad-bottom"), rowGap: metric("space-2"),
-		fieldH: metric("field-h"), buttonSmH: metric("button-sm-h"), fieldPadY: metric("field-pad-y"), buttonPadX: metric("space-3"), fieldPadX: metric("space-2"), arrowInset: metric("select-arrow-inset"),
+		fieldH: metric("field-h"), buttonSmH: metric("button-sm-h"), buttonGap: metric("set-btn-gap"), hintGap: metric("set-opt-hint-gap"), fieldPadY: metric("field-pad-y"), buttonPadX: metric("space-3"), fieldPadX: metric("space-2"), arrowInset: metric("select-arrow-inset"),
 		swatchMinW: metric("theme-swatch-min-w"), gridGap: metric("theme-grid-gap"), gridMargin: metric("theme-grid-margin"), swatchGap: metric("theme-swatch-gap"),
 		swatchPad: metric("theme-swatch-pad"), boxH: metric("theme-box-h"), boxBorder: metric("theme-box-border"), railW: metric("theme-rail-w"),
 		pairLeft: metric("theme-pair-left"), pairInset: metric("theme-pair-inset"), dotInset: metric("theme-dot-inset"), dot: metric("theme-dot"),
@@ -605,7 +608,11 @@ func (s *Shell) drawButton(c *ui.Context, control *SettingsControl, pane setting
 		// The title of the button shows as its tip, as the title attribute of the button does (docs/spec/settings.md#pages).
 		button.Tooltip(control.title)
 	}
-	button.Children(func() {
+	button.Gap(pane.buttonGap).Children(func() {
+		// A declared icon stands before the label, at the icon size of the settings menu (docs/spec/settings.md#controls).
+		if control.Icon != "" {
+			ui.Icon(c, s.designIcon(control.Icon)).Size(pane.menuIcon, pane.menuIcon).Shrink(0).TextColor(s.palette.Fg)
+		}
 		ui.Text(c, control.Label).FontSize(s.textControl()).TextColor(s.palette.Fg)
 	})
 }
@@ -717,7 +724,13 @@ func (s *Shell) drawSelect(c *ui.Context, control *SettingsControl, pane setting
 			if item.Highlighted() {
 				item.Background(s.palette.Rule)
 			}
-			item.Children(func() { ui.Text(c, control.labels[id]).FontSize(s.textControl()) })
+			item.Children(func() {
+				ui.Text(c, control.labels[id]).FontSize(s.textControl()).Grow(1)
+				// The hint stands at the end of the option, after the room of the hint gap, in the muted small text (.set-opt__hint).
+				if hint, ok := control.hints[id]; ok {
+					ui.Text(c, hint).FontSize(s.textCaption()).TextColor(s.palette.Muted).NoWrap().Padding(0, 0, 0, pane.hintGap)
+				}
+			})
 		}
 		if control.Groups == nil {
 			for _, id := range control.Options {

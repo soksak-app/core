@@ -629,30 +629,19 @@ func (s *Shell) removalRow(b *settingsBuilder, plugin string) settingsRow {
 	return row
 }
 
-// buildPluginSettings builds the group Settings of a plugin: one row for each setting that its declaration names, or the line that it has none.
+// buildPluginSettings builds the settings pages of a plugin, each section a group of its rows (docs/spec/settings.md#plugin-page), or the
+// group Settings with the line that it has none.
 func (s *Shell) buildPluginSettings(b *settingsBuilder, plugin string) error {
-	var rows []settingsRow
-	for _, definition := range s.settings.Definitions {
-		if definition.Plugin != plugin {
-			continue
-		}
-		control, err := s.declaredControl(b, definition)
-		if err != nil {
+	loaded := s.loadedPlugin(plugin)
+	if loaded == nil || len(loaded.Settings) == 0 {
+		b.group("설정", "플러그인이 선언한 설정.", settingsRow{description: "이 플러그인에는 설정이 없다."})
+		return nil
+	}
+	for _, page := range loaded.Settings {
+		if err := s.declaredPage(b, page, plugin); err != nil {
 			return err
 		}
-		row := s.row(b, definition.Label, control)
-		// A stored value that names no loaded plugin shows its badge beside the choice (docs/spec/settings.md#plugins).
-		if id, missing := s.settings.Missing(definition.Key); missing {
-			row.controls = append([]*SettingsControl{pluginBadge(b, id+" 필요", "warn")}, row.controls...)
-		}
-		row.key, row.description = definition.Key, definition.Description
-		rows = append(rows, row)
-		b.model.declaredRows = append(b.model.declaredRows, row)
 	}
-	if len(rows) == 0 {
-		rows = []settingsRow{{description: "이 플러그인에는 설정이 없다."}}
-	}
-	b.group("설정", "플러그인이 선언한 설정.", rows...)
 	return nil
 }
 
