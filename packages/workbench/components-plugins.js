@@ -161,8 +161,23 @@ export function plugAccount({ id, children }) {
 }
 
 /** The line of an account: its identifier, its kind and its login state (docs/spec/settings.md#plugin-page). */
-export function plugAccountLine(text) {
-  return element("p", "set-account__line", text);
+/** The head of an account row: its name, its kind value and its login badge (docs/spec/settings.md#plugin-page). */
+export function plugAccountHead(children) {
+  const head = element("div", "set-account__head");
+  head.append(...children);
+  return head;
+}
+
+/** The name of an account in the mono font (docs/spec/settings.md#plugin-page). */
+export function plugAccountName(text) {
+  return element("span", "set-account__name", text);
+}
+
+/** The kind value of an account in the mono font, whose tooltip is the label of the kind (docs/spec/settings.md#plugin-page). */
+export function plugAccountKind(value, label) {
+  const el = element("span", "set-account__kind", value);
+  el.title = label;
+  return el;
 }
 
 /** The error of a failed status run of an account, under its line (docs/spec/plugins.md#accounts). */

@@ -19,12 +19,10 @@ func TestTheAccountRowDrawsItsLoginAsABadgeAndItsRemovalAsAnIconButton(t *testin
 	}
 	names := []string{"개인", "회사"}
 	for i, row := range rows {
-		var badge, remove *SettingsControl
+		badge := row.login
+		var remove *SettingsControl
 		for _, control := range row.controls {
-			switch {
-			case control.kind == controlBadge:
-				badge = control
-			case control.Name == "core.settings-tab.account-remove":
+			if control.Name == "core.settings-tab.account-remove" {
 				remove = control
 			}
 		}
@@ -37,11 +35,9 @@ func TestTheAccountRowDrawsItsLoginAsABadgeAndItsRemovalAsAnIconButton(t *testin
 		if remove == nil {
 			t.Fatalf("the row of %s has no removal button", names[i])
 		}
-		if !remove.iconOnly || remove.Label != "" {
-			t.Fatalf("the removal of %s is iconOnly %v with label %q, want an icon-only button with no label", names[i], remove.iconOnly, remove.Label)
-		}
-		if want := names[i] + " 계정 제거"; remove.title != want {
-			t.Fatalf("the removal title of %s is %q, want %q", names[i], remove.title, want)
+		// The label of an icon-only button is its accessible name and its tip, so the label carries the name of the removal.
+		if want := names[i] + " 계정 제거"; !remove.iconOnly || remove.Label != want {
+			t.Fatalf("the removal of %s is iconOnly %v with label %q, want an icon-only button labelled %q", names[i], remove.iconOnly, remove.Label, want)
 		}
 	}
 }

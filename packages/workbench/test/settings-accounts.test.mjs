@@ -50,8 +50,13 @@ test("the plugin page draws a row per account in the order of the names, with th
   assert.deepEqual(shown, []);
   const rows = [...document.querySelectorAll('[data-expose="core.settings-tab.account"]')];
   assert.deepEqual(rows.map((row) => row.dataset.account), ["account-2", "account-1"], "the rows are not in the order of the names");
-  assert.equal(rows[1].querySelector(".set-account__line").textContent, "account-1 · Claude Code · 로그인됨 · 2026-12-01T09:00:00+09:00까지 · 환경 인증");
-  assert.equal(rows[0].querySelector(".set-account__line").textContent, "account-2 · Codex · 로그인 안 됨");
+  assert.equal(rows[1].querySelector(".set-account__name").textContent, "업무", "the name of the first row is not the name of its account");
+  assert.equal(rows[1].querySelector(".set-account__kind").textContent, "claude", "the kind value of the first row is not the kind value");
+  assert.equal(rows[1].querySelector(".set-account__kind").title, "Claude Code", "the kind label is not the tooltip of the kind value");
+  assert.equal(rows[1].querySelector(".set-badge").textContent, "로그인됨");
+  assert.equal(rows[1].textContent.includes("2026-12-01T09:00:00+09:00까지"), true, "the until caption of 업무 is missing");
+  assert.equal(rows[1].textContent.includes("환경 인증"), true, "the source caption of 업무 is missing");
+  assert.equal(rows[0].querySelector(".set-badge").textContent, "로그인 안 됨");
   const login = document.querySelector('[data-expose="core.settings-tab.account-login"]');
   assert.deepEqual([login.dataset.command, params(login)], ["core.accounts.login", { plugin: "agents", id: "account-2" }]);
   const logout = document.querySelector('[data-expose="core.settings-tab.account-logout"]');

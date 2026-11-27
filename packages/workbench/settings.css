@@ -239,6 +239,19 @@
 .set-chip-group,
 .set-actions,
 .set-plugin-row__actions,
+/* The head of an account row: the name and the kind value in the UI mono font, then the login badge (docs/spec/settings.md#plugin-page). */
+.set-account__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.set-account__name,
+.set-account__kind {
+  font-family: var(--ui-mono-font);
+}
+
 .set-account__buttons {
   display: flex;
   flex-wrap: wrap;

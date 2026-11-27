@@ -167,9 +167,16 @@ type SettingsControl struct {
 	missing *MissingLine
 }
 
-// accountRow is the content of a row of the group Accounts: the line of the account, its usage lines and its controls.
+// accountRow is the content of a row of the group Accounts: the name and the kind value of the account, its login badge, its
+// captions, its usage lines and its controls (docs/spec/settings.md#plugin-page).
 type accountRow struct {
-	line string
+	name string
+	// kind is the kind value of the account, in the mono font; kindLabel is its label, which is its tooltip.
+	kind      string
+	kindLabel string
+	login     *SettingsControl
+	// detail holds the captions under the head: the end of the login as `<until>까지` when it is set.
+	detail []string
 	// error is the text of the failure of the last status run of the account, "" when it has none (docs/spec/plugins.md#accounts).
 	error    string
 	usage    []string
@@ -852,24 +859,32 @@ func (s *Shell) loadedPlugin(id string) *LoadedPlugin {
 	return nil
 }
 
-// accountLogin is the login of an account as its row shows it.
-func accountLogin(account AccountView) string {
+// accountBadge is the login badge of an account: 로그인 중 (acc) while its login runs, 로그인됨 (ok), 로그인 안 됨 (neutral) and - (neutral)
+// for a kind without a login state (docs/spec/settings.md#plugin-page).
+func accountBadge(account AccountView) *SettingsControl {
+	text, tone := "-", "neutral"
 	switch {
 	case account.Running:
-		return "로그인 중"
-	case account.Login == nil:
-		return "-"
-	case *account.Login && account.Until != nil:
-		return "로그인됨 · " + *account.Until + "까지"
-	case *account.Login:
-		return "로그인됨"
+		text, tone = "로그인 중", "acc"
+	case account.Login != nil && *account.Login:
+		text, tone = "로그인됨", "ok"
+	case account.Login != nil:
+		text, tone = "로그인 안 됨", "neutral"
 	}
-	return "로그인 필요"
+	return &SettingsControl{Name: "core.settings-tab.badge", Label: text, tone: tone, kind: controlBadge}
 }
 
 // accountField is a text field of the group Accounts that runs command with its text as name.
 func accountField(b *settingsBuilder, key, command, now string) *SettingsControl {
 	return b.add(SettingsControl{Name: "core.settings-tab." + key, Key: text(key), Value: text(now), Command: settingCommand(command, nil), kind: controlText, param: "name", maxLength: 40})
+}
+
+// accountRemove is the close control of an account row: an icon-only ghost button whose label is its accessible name, `<name> 계정 제거`
+// (docs/spec/settings.md#plugin-page).
+func accountRemove(b *settingsBuilder, account AccountView, params map[string]any) *SettingsControl {
+	remove := b.button("account-remove:"+account.ID, "core.settings-tab.account-remove", account.Name+" 계정 제거", "core.accounts.remove", params)
+	remove.iconOnly, remove.Icon, remove.variant = true, "settings-close", "ghost"
+	return remove
 }
 
 // buildAccounts adds the group Accounts of a plugin that declares accounts: a row per account and the row of core.settings-tab.account-add.
@@ -889,7 +904,10 @@ func (s *Shell) buildAccounts(b *settingsBuilder, plugin *LoadedPlugin, declared
 				kind = item.Label
 			}
 		}
-		content := &accountRow{line: account.Name + " · " + kind + " · " + accountLogin(account)}
+		content := &accountRow{name: account.Name, kind: account.Kind, kindLabel: kind, login: accountBadge(account)}
+		if account.Login != nil && *account.Login && account.Until != nil {
+			content.detail = append(content.detail, *account.Until+"까지")
+		}
 		if account.Error != nil {
 			content.error = *account.Error
 		}
@@ -913,16 +931,18 @@ func (s *Shell) buildAccounts(b *settingsBuilder, plugin *LoadedPlugin, declared
 			case account.Running:
 				content.controls = append(content.controls, b.button("account-login-cancel:"+account.ID, "core.settings-tab.account-login-cancel", "취소", "core.accounts.login-cancel", params))
 			case account.Login != nil && !*account.Login:
-				content.controls = append(content.controls, b.button("account-login:"+account.ID, "core.settings-tab.account-login", "로그인", "core.accounts.login", params))
+				login := b.button("account-login:"+account.ID, "core.settings-tab.account-login", "로그인", "core.accounts.login", params)
+				login.small = true
+				content.controls = append(content.controls, login)
 			case account.Login != nil && *account.Login:
 				content.controls = append(content.controls, b.button("account-logout:"+account.ID, "core.settings-tab.account-logout", "로그아웃", "core.accounts.logout", params))
 			}
 			content.controls = append(content.controls,
 				b.button("account-edit:"+account.ID, "core.settings-tab.account-edit", "이름 변경", "core.settings-tab.account-edit", map[string]any{"id": account.ID}),
-				b.button("account-remove:"+account.ID, "core.settings-tab.account-remove", "삭제", "core.accounts.remove", params))
+				accountRemove(b, account, params))
 		}
 		// The label is the text of the row in document order, as the page reports the textContent of its row.
-		row.Label = content.line + content.error + strings.Join(content.usage, "")
+		row.Label = content.name + " " + content.kind + " " + content.login.Label + content.error + strings.Join(content.usage, "")
 		for _, control := range content.controls {
 			if control.kind == controlButton {
 				row.Label += control.Label

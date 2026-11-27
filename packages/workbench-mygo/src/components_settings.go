@@ -1159,7 +1159,14 @@ func (s *Shell) drawSetupRow(c *ui.Context, control *SettingsControl, pane setti
 func (s *Shell) drawAccountRow(c *ui.Context, control *SettingsControl, pane settingsPane) {
 	row := control.account
 	s.exposedBox(c, control.Name, "", control.item()).FillWidth().Column().Gap(pane.rowGap).Role(ui.RoleGroup).Label(control.Label).Children(func() {
-		ui.Text(c, row.line).Wrap().FontSize(s.textControl()).TextColor(s.palette.Fg)
+		ui.Row(c).FillWidth().Wrap().Gap(pane.nameGap).AlignItems(ui.Center).Children(func() {
+			ui.Text(c, row.name).Font(s.settingsMono()).FontSize(s.textControl()).TextColor(s.palette.Fg)
+			ui.Text(c, row.kind).Font(s.settingsMono()).FontSize(s.textSmall()).TextColor(s.palette.Muted)
+			s.drawControl(c, row.login, pane)
+		})
+		for _, line := range row.detail {
+			ui.Text(c, line).Wrap().FontSize(s.textSmall()).TextColor(s.palette.Muted)
+		}
 		// The failure of the last status run is the error line of the row, drawn by the error component of the error display.
 		if row.error != "" {
 			drawErrorText(c, row.error)

@@ -5,7 +5,7 @@ import { pluginAccounts, pluginCategories, pluginUnits } from "./environment.js"
 import { settingDefinitions, pluginsOfCategory, missingPluginValue } from "./settings.js";
 import { ACCOUNTS_DESCRIPTION } from "./settings-rows.js";
 import { button as componentButton, caption, chipRow, letterMark, pluginList, section } from "./settings-components.js";
-import { plugAccount, plugAccountButtons, plugAccountError, plugAccountLine, plugAccountNew, plugAfter, plugBrowseCard, plugBrowseHead, plugBrowseText, plugCaption, plugChip, plugActions, plugHead, plugLab, plugLead, plugMeta, plugWarn, plugName, plugNeed, plugNeeds, plugRemoval, plugRow, plugTool, appUpdateRow, outdatedRow } from "./components-plugins.js";
+import { plugAccount, plugAccountButtons, plugAccountError, plugAccountHead, plugAccountKind, plugAccountName, plugAccountNew, plugAfter, plugBrowseCard, plugBrowseHead, plugBrowseText, plugCaption, plugChip, plugActions, plugHead, plugLab, plugLead, plugMeta, plugWarn, plugName, plugNeed, plugNeeds, plugRemoval, plugRow, plugTool, appUpdateRow, outdatedRow } from "./components-plugins.js";
 import { accounts } from "./accounts-exposure.js";
 import { button, badge, iconButton, row, scopeMarks, select, slider, textField, toggle, choice, editable } from "./settings-controls.js";
 import { pluginSideOrder } from "./settings-sides.js";
@@ -458,19 +458,22 @@ function accountsGroup(unit) {
   return section({ label: "계정", description: ACCOUNTS_DESCRIPTION, rows: [...rows, row({ label: "새 계정", control: fresh, key: "account-new", wide: true })] });
 }
 
-/** The login text of an account, then the source that covers its login (docs/spec/plugins.md#accounts). */
-function loginText(account) {
-  const text = account.running ? "로그인 중"
-    : account.login === true ? (account.until === null ? "로그인됨" : `로그인됨 · ${account.until}까지`)
-    : account.login === false ? "로그인 안 됨" : "-";
-  return account.source === null ? text : `${text} · ${account.source}`;
+/** The badge of the login state of an account: its text and its tone (docs/spec/settings.md#plugin-page). */
+function loginBadge(account) {
+  if (account.running) return { text: "로그인 중", tone: "acc" };
+  if (account.login === true) return { text: "로그인됨", tone: "ok" };
+  if (account.login === false) return { text: "로그인 안 됨", tone: "neutral" };
+  return { text: "-", tone: "neutral" };
 }
 
-/** One account row: its identifier, its CLI kind, its login state and its usage, and its buttons (docs/spec/settings.md#plugin-page). */
+/** One account row: its name and kind value with the login badge, its captions, its usage and its buttons (docs/spec/settings.md#plugin-page). */
 function accountRow(plugin, kinds, account) {
   // default: docs/spec/settings.md#plugins, an account whose kind the declaration no longer names shows its kind value.
   const kind = kinds.find((item) => item.value === account.kind)?.label ?? account.kind;
-  const children = [plugAccountLine(`${account.id} · ${kind} · ${loginText(account)}`)];
+  const login = loginBadge(account);
+  const children = [plugAccountHead([plugAccountName(account.name), plugAccountKind(account.kind, kind), badge(login.text, login.tone)])];
+  if (account.login === true && account.until !== null) children.push(caption(`${account.until}까지`));
+  if (account.source !== null) children.push(caption(account.source));
   // The text of a failed status run is the error of the row until a status run reads the state (docs/spec/plugins.md#accounts).
   // The error of the row is drawn in its inline form and recorded once; no toast is shown for it (docs/spec/plugins.md#accounts).
   const where = `account:${plugin}:${account.id}`;
@@ -491,11 +494,11 @@ function accountRow(plugin, kinds, account) {
     );
   } else {
     if (account.running) buttons.push(button("취소", { expose: "core.settings-tab.account-login-cancel", command: "core.accounts.login-cancel", params }));
-    else if (account.login === false) buttons.push(button("로그인", { expose: "core.settings-tab.account-login", command: "core.accounts.login", params }));
+    else if (account.login === false) buttons.push(componentButton({ label: "로그인", size: "sm", expose: "core.settings-tab.account-login", command: "core.accounts.login", params }));
     else if (account.login === true) buttons.push(button("로그아웃", { expose: "core.settings-tab.account-logout", command: "core.accounts.logout", params }));
     buttons.push(
       button("이름 변경", { expose: "core.settings-tab.account-edit", command: "core.settings-tab.account-edit", params: { id: account.id }, variant: "ghost" }),
-      button("삭제", { expose: "core.settings-tab.account-remove", command: "core.accounts.remove", params, variant: "danger" }),
+      iconButton("close", `${account.name} 계정 제거`, { expose: "core.settings-tab.account-remove", command: "core.accounts.remove", params }),
     );
   }
   children.push(plugAccountButtons(buttons));
