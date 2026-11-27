@@ -18,6 +18,7 @@
 - F1314-4: The debug row of the page 진단 in mygo is labeled `디버그 기록` and reads its label and group from the declaration.
 - F1217-17-9-6: The catalog row of Browse in the mygo host shows the badge of a missing dependency of an installed plugin.
 - F1314-3: The notice-center setting `noticeCenterStyle` is labeled `알림 센터` in the declaration, the spec and both hosts, as in the design; the label was `알림 센터 모양`.
+- F1316-14: The mygo workbench lane claims the test `packages/workbench-mygo/src/settings_look_rows_test.go` that F1217-17-1 added.
 - F1316-13: The mygo workbench lane claims the test `packages/workbench-mygo/src/settings_language_label_test.go` that F1217-17-4-1 added.
 - F1316-12: The mygo workbench lane claims the test `packages/workbench-mygo/src/notice_panel_metrics_test.go` that F1290-13-1-2 added.
 - F1316-11: The mygo workbench lane claims the test `packages/workbench-mygo/src/metrics_read_test.go` that F1290-13-1 added.
