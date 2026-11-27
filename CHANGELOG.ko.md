@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1277: 표면 테스트는 창을 등록하고 창 파괴 이벤트로 닫으며, drawing을 플랫폼 occlusion 상태로 판정해요.
 - F1264-4-1: surface composition의 문서 영역이 `boxes`를 노출하여 view page가 상자 조회를 호출할 수 있다.
 - F1288: Rust host가 다른 generation의 버려진 runtime.log 호출을 호출과 view의 plugin, generation을 적어 보고하며, Go host와 같다.
 - F1237-4: 뷰 테스트는 생성과 close 단계를 하나의 autorelease 풀에서 실행해, store end가 테스트 풀을 기다리지 않아요.

@@ -80,6 +80,19 @@ pub fn close_window(window: *mut c_void) -> Result<(), String> {
     objc2::rc::autoreleasepool(|_| native_error(unsafe { sp_host_test_window_close(window) }))
 }
 
+/// Runs the run loop of the main thread for one short turn, so the work that the platform delivers there, such as the
+/// presentation of a window, is handled while a test waits. The turn has its own autorelease pool, as the event loop of
+/// the application has one per event.
+pub fn pump_run_loop() {
+    objc2::rc::autoreleasepool(|_| {
+        CFRunLoop::run_in_mode(
+            unsafe { kCFRunLoopDefaultMode },
+            std::time::Duration::from_millis(10),
+            false,
+        );
+    });
+}
+
 /// Runs the work that the application queued on the UI thread before this call. The queue is first in first out, so a marker
 /// queued now runs after every earlier work; the run loop runs until the marker ran (sp_ui_enqueue, native/darwin/src/ui_queue.m).
 pub fn drain_ui_queue() {
