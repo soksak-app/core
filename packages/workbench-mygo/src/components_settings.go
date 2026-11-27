@@ -318,7 +318,7 @@ func (s *Shell) drawButton(c *ui.Context, control *SettingsControl, pane setting
 func (s *Shell) drawSwatch(c *ui.Context, control *SettingsControl, pane settingsPane) {
 	theme := control.theme
 	colors := theme.Dark
-	if s.value("mode") == "light" {
+	if s.settings.SchemeOf(s.value("mode")) == "light" {
 		colors = theme.Light
 	}
 	// The preview has the geometry of the design's theme tokens, the same for every theme: its cards stand theme-pair-gap apart on the bg.

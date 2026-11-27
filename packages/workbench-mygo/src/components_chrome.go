@@ -144,7 +144,7 @@ func (s *Shell) drawLogoAt(c *ui.Context, height float32) {
 		return
 	}
 	mode := "brand-text-dark"
-	if s.settings.Value("mode") == "light" {
+	if s.settings.Scheme() == "light" {
 		mode = "brand-text-light"
 	}
 	s.drawLogoIn(c, height, s.options.Declared.ChromeValue(mode))

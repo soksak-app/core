@@ -706,6 +706,11 @@
       480
     ],
     "choices": {
+      "mode": [
+        "dark",
+        "light",
+        "system"
+      ],
       "projectOpening": [
         "tabs",
         "windows"
@@ -1458,7 +1463,8 @@
       },
       "mode": {
         "dark": "어두움",
-        "light": "밝음"
+        "light": "밝음",
+        "system": "시스템 따름"
       },
       "viewProcess": {
         "plugin": "플러그인마다 하나",
