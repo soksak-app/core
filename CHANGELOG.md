@@ -16,6 +16,7 @@
 - F1217-17-16: The mygo host shows the plugin id of each section option of the select 섹션 추가… as its hint, as the web host does.
 - F1217-17-15: The mygo host draws the declared plus icon before the label of the button 새 세트, as the web host does.
 - F1217-17-4: The language row of the 동작 page is a select of 자동 (시스템), 한국어, English and 日本語 in the mygo host too; the mygo row named the automatic choice 자동.
+- F1217-17-2: The mygo host draws the row 열기 방식 in the project scope disabled, and labels its second value 현재 창의 새 탭 as the spec states.
 - F1217-17-22-3: The settings chip group paints the surface token bg4 and the border token line2 while the settings tab is in front; the themes of workbench.json declare both tokens.
 - F1217-17-22-4: The shell palette returns an error that names the color token, the theme and the mode when the theme of the mode does not declare the token.
 - F1217-17-22-5: The theme swatch grid test expects the declared 6-point gap instead of 8 points, which the design and the declaration do not use.

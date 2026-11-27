@@ -606,7 +606,9 @@ func (s *Shell) choose(b *settingsBuilder, key string, options [][2]string, now 
 		return nil, fmt.Errorf("unknown settings choice %s for %s", now, key)
 	}
 	command, param := s.setting(key)
-	return b.add(SettingsControl{Name: "core.settings-tab.choice", Key: text(key), Value: text(now), Command: command, Options: values, kind: choiceKind(len(values)), param: param, labels: labels}), nil
+	// A common-only choice takes no press in the project scope (docs/spec/settings.md#scope-of-a-control).
+	disabled := s.settingsTab.scope == "project" && isCommonOnly(s.settings.Catalog.Settings.CommonOnly, key)
+	return b.add(SettingsControl{Name: "core.settings-tab.choice", Key: text(key), Value: text(now), Command: command, Options: values, Disabled: disabled, kind: choiceKind(len(values)), param: param, labels: labels}), nil
 }
 
 // choiceKind is the control of a listed choice: a segment for two or three values, a select box for more (docs/spec/settings.md#controls).

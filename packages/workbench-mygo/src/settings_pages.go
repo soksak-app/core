@@ -92,14 +92,12 @@ func (s *Shell) buildLook(b *settingsBuilder) error {
 
 // buildWorkspace builds Workspace: the project opening, the project tab position, the window sidebars and their sizes.
 func (s *Shell) buildWorkspace(b *settingsBuilder) error {
-	scope := s.settingsTab.scope
-	if scope == "common" {
-		opening, err := s.choiceRow(b, "열기 방식", "projectOpening", map[string]string{"tabs": "현재 창", "windows": "별도 창"})
-		if err != nil {
-			return err
-		}
-		b.group("프로젝트", "프로젝트를 여는 방식. 모든 프로젝트에 적용되며, 이미 열린 창은 그대로 둔다.", opening)
+	// The row of projectOpening is common only: it is drawn in the project scope too, disabled there (docs/spec/settings.md#workspace).
+	opening, err := s.choiceRow(b, "열기 방식", "projectOpening", s.settings.Catalog.Rows.Labels["projectOpening"])
+	if err != nil {
+		return err
 	}
+	b.group("프로젝트", "프로젝트를 여는 방식. 모든 프로젝트에 적용되며, 이미 열린 창은 그대로 둔다.", opening)
 	folder := s.folderRow(b)
 	b.group("프로젝트 폴더", "새 프로젝트와 Git 저장소 가져오기가 시작하는 폴더. 모든 프로젝트에 적용된다.", folder)
 	position, err := s.choiceRow(b, "프로젝트 탭 위치", "projectTabs", s.settings.Catalog.Rows.Labels["projectTabs"])
