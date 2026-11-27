@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-27
+- F1290-11: The work area is drawn by the component of components_work.go, and its layout and names are unchanged.
 - F1290-11: The space row and the space tabs are drawn by the components of components_spaces.go, and their names and commands are unchanged.
 - F1290-11: The project tab column and row are drawn by the components of components_projects.go, and their names and commands are unchanged.
 - F1290-11-1: The bar design look is registered as a checklist item waiting on the conversion of F1290-11.
