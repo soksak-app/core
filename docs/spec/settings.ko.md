@@ -364,9 +364,9 @@ host가 없는 browser 애플리케이션에서는 페이지가 불러온 플러
 
 페이지 머리는 내용에 맞춰 자란다. 디자인 머리의 여백(위 16, 옆 24, 아래 14 point)을 쓰며, 고정 높이를 갖지 않는다.
 - 섹션: `{ "id", "label", "description"?, "items" }`. 섹션의 라벨과 설명이 묶음 사이의 경계 라벨이다.
-- 항목: `{ "component", "label", "description"?, "key" | "source", "default"?, "values"?, "min"?, "max"?, "step"?, "unit"?, "dependsOn"?, "validate"?, "command"?, "commands"? }`.
+- 항목: `{ "component", "label", "description"?, "key" | "source", "default"?, "values"?, "min"?, "max"?, "step"?, "unit"?, "dependsOn"?, "validate"?, "command"?, "commands"?, "scope"? }`.
 
-항목은 [컴포넌트 집합](#컨트롤)에서 컴포넌트를 고른다. 항목은 `key`(저장되는 설정) 또는 `source`(호스트 상태 또는 호스트가 계산하는 값)를 가지며 둘을 함께 갖지 않는다. 데이터 컴포넌트(Status, Badge, Chip)는 `source`가 필요하다. 리더는 다음 각 경우를 파일, 페이지, 섹션, 항목을 담은 오류로 거부한다.
+항목은 [컴포넌트 집합](#컨트롤)에서 컴포넌트를 고른다. 항목은 `key`(저장되는 설정) 또는 `source`(호스트 상태 또는 호스트가 계산하는 값)를 가지며 둘을 함께 갖지 않는다. `scope`가 `"global"`인 항목은 공통 전용이다. 프로젝트 범위에서 그 컨트롤은 비활성이며 `전역 전용` 배지를 보이고, 이는 그 범위의 페이지와 같다. 항목의 `scope`는 `key`가 필요하며, `workbench.json`의 `commonOnly` 목록을 대신한다. 그 목록은 선언이 쓰지 않는다. 데이터 컴포넌트(Status, Badge, Chip)는 `source`가 필요하다. 리더는 다음 각 경우를 파일, 페이지, 섹션, 항목을 담은 오류로 거부한다.
 
 - `settings`가 페이지의 배열이 아닌 경우. 설정 이름에서 선언으로 가는 평면 맵은 거부하며, 오류는 평면 형식이 제거되었다고 말한다;
 - 페이지에 `description`이 없거나, 페이지 또는 섹션에 형식 밖의 필드가 있거나, `id`가 소문자 이름이 아니거나, `label`이 1자 이상 40자 이하가 아니거나, `description`이 1자 이상 200자 이하가 아니거나, `scope`가 `"global"`이 아니거나, 섹션이 없거나, `items`가 배열이 아닌 경우;
@@ -375,16 +375,18 @@ host가 없는 browser 애플리케이션에서는 페이지가 불러온 플러
 - `label`이 1자 이상 40자 이하가 아니거나 `description`이 1자 이상 200자 이하가 아닌 경우;
 - `key`가 설정 이름(점으로 이어지는 소문자 단어)이 아니거나, `key`와 `source`를 함께 가진 항목인 경우;
 - `source`가 비어 있지 않은 이름이 아닌 경우;
-- 데이터 컴포넌트에 `source`가 없거나, 저장 컴포넌트(Toggle, Segmented, Select, Text, Number, Slider, Order, Theme)에 `key`도 `source`도 없는 경우;
-- `key`가 있는 저장 항목에 `default`가 없는 경우(아래의 카테고리 셀렉트는 제외);
+- 데이터 컴포넌트에 `source`가 없거나, 저장 컴포넌트(Toggle, Segmented, Select, Text, Number, Slider, Order, Theme, Folder)에 `key`도 `source`도 없는 경우;
+- `key`가 있는 저장 항목에 `default`가 없는 경우. 예외는 카테고리 셀렉트 하나이며 `default`를 가지지 않는다(아래);
 - 플러그인 항목의 `default`가 테마 토큰 `{ "theme": "<token>" }`인 경우. 테마 토큰은 핵심 선언만 이름을 붙이며 플러그인은 테마 토큰을 선언하지 않는다;
 - Select가 아닌 컴포넌트에 `category`가 있거나, `category`가 핵심의 플러그인 카테고리가 아닌 경우;
 - 카테고리 셀렉트에 `default`, `values`, `icons`, `min`, `max`, `step` 또는 `unit`이 있는 경우. 카테고리 셀렉트는 이들을 하나도 가지지 않으므로 각각 알 수 없는 필드로 거부한다;
 - `source`가 있고 `command`가 없는 Toggle; `disabled`가 참이 아니면서 `command`가 없거나 `variant` 또는 `size`가 값 밖인 Button; `tone`이 `ok`, `warn`, `acc`, `neutral` 중 하나가 아닌 Badge; `values`도 `source`도 없거나, `command`가 없거나, `remove`가 불리언이 아닌 Chip; `command`가 없거나, `placeholder`가 텍스트가 아니거나, `shortcut`이 이름이 아닌 Search;
 - 그 속성을 받지 않는 컴포넌트의 속성은 알 수 없는 필드로 거부한다: `values`와 `icons`(Segmented와 Select, `icons`는 Segmented만), `min`, `max`, `step`, `unit`(Number와 Slider), `kind`와 `maxLength`(Text), `placeholder`(Text와 Search), `shortcut`(Search), `remove`(Chip), `tone`(Badge), `variant`, `size`, `icon`, `disabled`(Button), `commands`(명령을 이름으로 가지는 [컨트롤](#컨트롤)의 데이터 컴포넌트);
+- 항목의 `scope`가 `"global"`이 아니거나, `key`가 없는 항목에 `scope`가 있는 경우;
+- Folder에 `command`가 없거나, `command`가 이름이 아니거나, `default`가 2048자 이하의 절대 경로 또는 `~/`로 시작하는 경로가 아닌 경우;
 - Segmented의 `icons` 키가 값 중 하나가 아니거나 값이 아이콘 이름이 아닌 경우; Button의 `icon`이 이름이 아닌 경우; Text의 `placeholder`가 텍스트가 아닌 경우;
 - 데이터 컴포넌트의 `commands`가 없거나, 비어 있거나, 명령 이름이 아닌 이름을 나열하는 경우;
-- Segmented의 값이 2개 미만이거나 3개 초과이거나, Select의 값이 4개 미만이거나, 값이 서로 다른 비어 있지 않은 문자열이 아니거나, `default`가 값 중 하나가 아닌 경우;
+- Segmented의 값이 2개 미만이거나 3개 초과이거나, Select의 값이 4개 미만이거나, 값이 모두 서로 다른 비어 있지 않은 문자열이거나 모두 서로 다른 정수가 아니거나, `default`가 값 중 하나가 아닌 경우;
 - Toggle의 `default`가 불리언이 아닌 경우;
 - Number 또는 Slider의 `min` 또는 `max`가 정수가 아니거나, `min`이 `max`보다 작지 않거나, `default`가 `min`부터 `max`까지의 정수가 아닌 경우. Slider는 정수 `step`과 `unit`도 필요하다;
 - Text의 `kind`가 `text` 또는 `address`가 아닌 경우. `text`인 Text에 1 이상의 정수 `maxLength`가 없거나, `default`가 `maxLength`자 이하의 비어 있지 않은 문자열이 아닌 경우. `address`인 Text에 `maxLength`가 있거나, `default`가 비어 있거나 2048자 이하의 `http` 또는 `https` 주소가 아닌 경우.
@@ -400,18 +402,19 @@ host가 없는 browser 애플리케이션에서는 페이지가 불러온 플러
 | 컴포넌트 | 속성 | 한계 | 명령 |
 | --- | --- | --- | --- |
 | Toggle | `key` 또는 `source`, `command` | 불리언 값 | `core.settings.change {key, value, scope}`, `source`가 있으면 `command` |
-| Segmented | `key`, `values`, `icons`?(값마다 선언된 아이콘 이름을 가진 맵) | 선언 순서의 두 개 또는 세 개 값 | `core.settings.change {key, value, scope}` |
-| Select | `key`, `values` 또는 `category` | 네 개 이상 값, 선언 순서대로 값마다 한 옵션. `category` 셀렉트는 `default`, `values`, 범위 속성을 가지지 않으며 그 범주의 로드되고 켜진 플러그인을 이름으로 나열한다([플러그인 범주](plugins.ko.md#plugin-categories)) | `core.settings.change {key, value, scope}` |
+| Segmented | `key`, `values`, `icons`?(값마다 선언된 아이콘 이름을 가진 맵) | 선언 순서의 두 개 또는 세 개 값. 값은 모두 문자열이거나 모두 정수다(숫자 설정은 정수 값을 가진다) | `core.settings.change {key, value, scope}` |
+| Select | `key`, `values` 또는 `category` | 네 개 이상 값, 선언 순서대로 값마다 한 옵션. 값은 모두 문자열이거나 모두 정수다; `category` 셀렉트는 `default`, `values`, 범위 속성을 가지지 않으며 그 범주의 로드되고 켜진 플러그인을 이름으로 나열한다([플러그인 범주](plugins.ko.md#plugin-categories)) | `core.settings.change {key, value, scope}` |
 | Text | `key`, `kind`(`text` 또는 `address`), `maxLength`(`text`는 필수, `address`는 없음), `placeholder`? | 한 줄. Enter와 blur에서 값을 저장한다. `address`는 빈 값이거나 최대 2048자의 `http` 또는 `https` 주소다 | `core.settings.change {key, value, scope}` |
 | Number | `key`, `min`, `max`, `step`?, `unit`? | 28 point 상자 하나에 든 스테퍼 `− 값 단위 +`. `min`부터 `max`까지의 정수 | `core.settings.change {key, value, scope}` |
 | Slider | `key`, `min`, `max`, `step`, `unit` | 네 가지 모두 필수. `min`은 `max`보다 작다. 값은 단위를 안에 둔 편집 가능한 숫자 상자이며, 드래그는 놓을 때 명령을 한 번 실행한다. 상자에 입력하면 같은 명령을 실행한다 | `core.settings.change {key, value, scope}` |
-| Search | `command`, `placeholder`?, `shortcut`?(이름이다. 워크벤치 선언 검사가 필드에 초점을 두는 명령을 가진 [shortcuts.json](../../packages/workbench/shortcuts.json)의 키로 해석한다. 선언된 경우에만 힌트를 보인다) | 한 줄. 입력한 글과 함께 `command`를 실행한다. `command`가 필요하다 | 항목의 `command` |
+| Search | `command`, `placeholder`?, `shortcut`?(이름이다. sok 설치 리더가 필드에 초점을 두는 명령을 가진 [shortcuts.json](../../packages/workbench/shortcuts.json)의 선언에 대어 해석하며, 선언되지 않은 이름은 거부한다. 선언된 경우에만 힌트를 보인다) | 한 줄. 입력한 글과 함께 `command`를 실행한다. `command`가 필요하다 | 항목의 `command` |
 | Badge | `source` | `tone`은 `ok`, `warn`, `acc`, `neutral` 중 하나다. `err`는 톤이 아니다. 오류 색은 각 오류를 애플리케이션 로그에 쓰는 오류 표시 경로의 것이기 때문이다 | 없음 |
 | Chip | `values` 또는 `source`, `command`, `remove`? | 값마다 칩 하나. `remove`는 불리언이며, 제거할 수 있는 칩은 × 를 위해 칩의 값과 함께 그 `command`를 실행한다 | 항목의 `command` |
 | Order | `key` | 네 방향, 각각 한 번 | 전체 새 목록과 함께 `core.settings.change {key, value, scope}` |
 | Theme | `key` | 카탈로그의 테마 | `core.settings.theme {name, scope}` |
+| Folder | `key`, `command` | 절대 경로 또는 `~/`로 시작하는 경로, 2048자 이하. 경로를 보이고 `command`를 실행하는 버튼을 가진다. 명령은 `{key, scope}`로 실행되며 고른 폴더를 `key`에 저장한다(예: `core.settings.choose-folder`) | 항목의 `command` |
 | Button | `label`, `command`, `variant`(`primary`, `secondary`, `ghost`, `danger` 중 하나. 기본값 `secondary`), `size`(`md` 28 point 또는 `sm` 24 point), `icon`?(선언된 아이콘 이름), `disabled`? | `disabled`가 참이 아니면 `command`가 필요하다. 아이콘만 있는 버튼은 `icon`을 가지며 보이는 라벨이 없다. 그 `label`은 제목이다 | 항목의 `command` |
-| Status | `source`, `commands` | `source` 상태에서 온 행. 각 행은 선언된 명령으로 동작을 이름 붙인다 | 행이 이름 붙인 명령 |
+| Status | `source`, `commands`(필수) | `source` 상태에서 온 행. 각 행은 선언된 명령으로 동작을 이름 붙인다(예: `고치기`, `다시 확인`, `모두 설치`) | 행이 이름 붙인 명령 |
 | PluginHead | `source`, `commands` | 플러그인 페이지 머리: 뒤로 가기 링크, 제목, 설명, `사용` 행. 내용에 맞춰 자란다 | 행이 이름 붙인 명령 |
 | PluginRow | `source`, `commands` | 카탈로그의 플러그인 하나가 채우는 플러그인 행 | 행이 이름 붙인 명령 |
 | InstalledList | `source`, `commands` | 설치된 플러그인 목록. 플러그인마다 `PluginRow` 하나 | 행이 이름 붙인 명령 |

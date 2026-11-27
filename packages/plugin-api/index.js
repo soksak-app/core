@@ -414,11 +414,16 @@ export function isSettingAddress(value) {
   return value === "" || (typeof value === "string" && value.length <= ADDRESS_MAX && /^https?:\/\/[^/]/i.test(value));
 }
 
+/** Folder setting value: an absolute path or a path that starts with ~/, of at most 2048 characters (docs/spec/settings.md#controls). */
+export function isSettingFolder(value) {
+  return typeof value === "string" && value.length >= 1 && value.length <= ADDRESS_MAX && (value.startsWith("/") || value.startsWith("~/"));
+}
+
 const SETTING_COMPONENTS = Object.freeze(["Toggle", "Segmented", "Select", "Text", "Number", "Slider", "Search", "Badge", "Chip",
-  "Order", "Theme", "Button", "Status", "PluginHead", "PluginRow", "InstalledList", "BrowseHead", "BrowseRow", "LookPreview", "SetList",
-  "SetEditor"]);
+  "Order", "Theme", "Folder", "Button", "Status", "PluginHead", "PluginRow", "InstalledList", "BrowseHead", "BrowseRow", "LookPreview",
+  "SetList", "SetEditor"]);
 /* The components that hold a stored setting by key. */
-const SETTING_KEYED = new Set(["Toggle", "Segmented", "Select", "Text", "Number", "Slider", "Order", "Theme"]);
+const SETTING_KEYED = new Set(["Toggle", "Segmented", "Select", "Text", "Number", "Slider", "Order", "Theme", "Folder"]);
 /* The components that show a status, so each names its source. */
 const SETTING_DATA = new Set(["Status", "Badge", "PluginHead", "PluginRow", "InstalledList", "BrowseHead", "BrowseRow", "LookPreview",
   "SetList", "SetEditor"]);
@@ -463,6 +468,11 @@ function checkSettingItem(where, item) {
   if (SETTING_KEYED.has(item.component) && item.key === undefined && item.source === undefined) {
     throw new Error(`${where}: component ${item.component} needs a key or a source`);
   }
+  if (item.scope !== undefined) {
+    // A common-only setting holds its value in the common scope; the scope needs a key (docs/spec/settings.md#declarations).
+    if (item.scope !== "global") throw new Error(`${where}: scope must be "global"`);
+    if (item.key === undefined) throw new Error(`${where}: scope needs a key`);
+  }
   if (item.category !== undefined) {
     // A plugin select names the plugin category; it holds no default and no value list (docs/spec/settings.md#controls).
     only(where, item, SETTING_ITEM_FIELDS.filter((field) => !["default", "values", "icons", "min", "max", "step", "unit"].includes(field)));
@@ -493,10 +503,15 @@ function checkSettingItem(where, item) {
     if (item.component === "Segmented" && (count < 2 || count > 3)) throw new Error(`${where}: component Segmented takes 2 or 3 values`);
     if (item.component === "Select" && count < 4) throw new Error(`${where}: component Select takes 4 or more values`);
     const names = Array.isArray(values) ? values.map((value) => (isObject(value) ? value.value : undefined)) : [];
-    if (names.some((name) => typeof name !== "string" || name.length === 0) || new Set(names).size !== names.length) {
-      throw new Error(`${where}: values must be distinct non-empty strings`);
+    // The values have the type of the setting: all text, or all integers for a number setting (docs/spec/settings.md#declarations).
+    const allText = names.every((name) => typeof name === "string" && name.length > 0);
+    const allInteger = names.every((name) => Number.isInteger(name));
+    if (!(allText || allInteger) || new Set(names).size !== names.length) {
+      throw new Error(`${where}: values must be distinct non-empty strings or distinct integers`);
     }
-    if (item.icons !== undefined && (!isObject(item.icons) || Object.keys(item.icons).some((key) => !names.includes(key)) ||
+    // An icon map key is a value written as text, so an integer value is matched by its text form.
+    const valueKeys = names.map(String);
+    if (item.icons !== undefined && (!isObject(item.icons) || Object.keys(item.icons).some((key) => !valueKeys.includes(key)) ||
         Object.values(item.icons).some((icon) => !isText(icon)))) {
       throw new Error(`${where}: icons must map values to icon names`);
     }
@@ -539,6 +554,11 @@ function checkSettingItem(where, item) {
   }
   if (item.component === "Text" && item.placeholder !== undefined && !isText(item.placeholder)) {
     throw new Error(`${where}: placeholder must be a text`);
+  }
+  if (item.component === "Folder") {
+    if (item.command === undefined) throw new Error(`${where}: component Folder needs a command`);
+    if (!isText(item.command)) throw new Error(`${where}: command must be a command name`);
+    if (!isSettingFolder(item.default)) throw new Error(`${where}: default must be an absolute path or a path that starts with ~/`);
   }
   if (item.component === "Text" && item.kind !== "text" && item.kind !== "address") throw new Error(`${where}: kind must be text or address`);
   if (item.component === "Text" && item.kind === "address") {
@@ -613,6 +633,7 @@ function settingDeclarationOf(item) {
     return item.kind === "address" ? { type: "address", default: item.default, ...label }
       : { type: "string", default: item.default, maxLength: item.maxLength, ...label };
   }
+  if (item.component === "Folder") return { type: "folder", default: item.default, ...label };
   return null;
 }
 
@@ -641,6 +662,9 @@ function checkSettingValue(where, declaration, value) {
   }
   if (declaration.type === "address" && !isSettingAddress(value)) {
     throw new Error(`${where}: address value must be empty or an http or https address`);
+  }
+  if (declaration.type === "folder" && !isSettingFolder(value)) {
+    throw new Error(`${where}: folder value must be an absolute path or a path that starts with ~/`);
   }  // The window checks that the plugin is a loaded and enabled plugin of the category (docs/spec/plugins.md#plugin-categories).
   if (declaration.type === "plugin" && !(typeof value === "string" && ID.test(value))) {
     throw new Error(`${where}: plugin value must be a plugin id`);

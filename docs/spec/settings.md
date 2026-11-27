@@ -364,9 +364,9 @@ A settings page is a JSON declaration. Core pages are the `settingsPages` array 
 
 The page head grows with its content, with the padding of the design head (16 points above, 24 at the sides, 14 below); it has no fixed height.
 - section: `{ "id", "label", "description"?, "items" }`. The section label and its description are the boundary label between groups.
-- item: `{ "component", "label", "description"?, "key" | "source", "default"?, "values"?, "min"?, "max"?, "step"?, "unit"?, "dependsOn"?, "validate"?, "command"?, "commands"? }`.
+- item: `{ "component", "label", "description"?, "key" | "source", "default"?, "values"?, "min"?, "max"?, "step"?, "unit"?, "dependsOn"?, "validate"?, "command"?, "commands"?, "scope"? }`.
 
-An item names its component from the [component set](#controls). An item has `key` (a stored setting) or `source` (a host status or a host-computed value), never both. A data component (Status, Badge, Chip) needs its `source`. The reader refuses each of the following with an error that names the file, the page, the section and the item:
+An item names its component from the [component set](#controls). An item has `key` (a stored setting) or `source` (a host status or a host-computed value), never both. An item with `scope` `"global"` is common only: in the project scope its control is disabled and shows the badge `전역 전용`, as a page with that scope does. An item `scope` needs a `key`. It replaces the `commonOnly` list of `workbench.json`, which the declaration does not use. A data component (Status, Badge, Chip) needs its `source`. The reader refuses each of the following with an error that names the file, the page, the section and the item:
 
 - `settings` is not an array of pages. A flat map of setting names to declarations is refused, and the error states that the flat form is removed;
 - a page has no `description`, or a page or a section has a field outside its form, an `id` that is not a lowercase name, a `label` outside 1 to 40 characters, a `description` outside 1 to 200 characters, a `scope` other than `"global"`, no section, or `items` that is not an array;
@@ -375,16 +375,18 @@ An item names its component from the [component set](#controls). An item has `ke
 - a `label` outside 1 to 40 characters, or a `description` outside 1 to 200 characters;
 - a `key` that is not a setting name (lowercase words separated by dots), or an item with both `key` and `source`;
 - a `source` that is not a non-empty name;
-- a data component without `source`, or a keyed component (Toggle, Segmented, Select, Text, Number, Slider, Order, Theme) without `key` or `source`;
-- a keyed item with a `key` and no `default`, except a category select (below);
+- a data component without `source`, or a keyed component (Toggle, Segmented, Select, Text, Number, Slider, Order, Theme, Folder) without `key` or `source`;
+- a keyed item with a `key` and no `default`; the one exception is a category select, which takes no `default` (below);
 - a plugin item whose `default` is a theme token, `{ "theme": "<token>" }`: only a core declaration names a theme token, and a plugin declares none;
 - a `category` on a component other than Select, or a `category` that is not a plugin category of core;
 - a category select with `default`, `values`, `icons`, `min`, `max`, `step` or `unit`, each refused as an unknown field, since a category select takes none of them;
 - a Toggle with a `source` and no `command`; a Button with no `command` unless `disabled` is true, or with a `variant` or `size` outside its values; a Badge whose `tone` is not one of `ok`, `warn`, `acc` or `neutral`; a Chip with neither `values` nor `source`, with no `command`, or with a `remove` that is not a boolean; a Search with no `command`, a `placeholder` that is not a text, or a `shortcut` that is not a name;
 - a prop of a component that does not take it, refused as an unknown field: `values` and `icons` (Segmented and Select, `icons` only Segmented), `min`, `max`, `step` and `unit` (Number and Slider), `kind` and `maxLength` (Text), `placeholder` (Text and Search), `shortcut` (Search), `remove` (Chip), `tone` (Badge), `variant`, `size`, `icon` and `disabled` (Button), and `commands` (the components of the [controls](#controls) that name commands);
+- an item `scope` other than `"global"`, or an item `scope` with no `key`;
+- a Folder with no `command`, a `command` that is not a name, or a `default` that is not an absolute path or a path that starts with `~/` of at most 2048 characters;
 - a Segmented `icons` whose key is not one of its values, or whose value is not an icon name; a Button `icon` that is not a name; a Text `placeholder` that is not text;
 - a component of the data set with `commands` that is missing, empty, or lists a name that is not a command name;
-- a Segmented with fewer than 2 or more than 3 values, a Select with fewer than 4 values, a value that is not a distinct non-empty string, or a `default` that is not one of the values;
+- a Segmented with fewer than 2 or more than 3 values, a Select with fewer than 4 values, values that are not all distinct non-empty strings or all distinct integers, or a `default` that is not one of the values;
 - a Toggle `default` that is not a boolean;
 - a Number or Slider whose `min` or `max` is not an integer, whose `min` is not below `max`, or whose `default` is not an integer from `min` to `max`; a Slider also needs an integer `step` and a `unit`;
 - a Text whose `kind` is not `text` or `address`; a Text of kind `text` without an integer `maxLength` of at least 1, or whose `default` is not a non-empty string of at most `maxLength` characters; a Text of kind `address` with a `maxLength`, or whose `default` is not empty or an `http` or `https` address of at most 2048 characters.
@@ -400,18 +402,19 @@ The settings tab draws each item with the component that its declaration names. 
 | Component | Props | Limits | Command |
 | --- | --- | --- | --- |
 | Toggle | `key` or `source`, `command` | a boolean value | `core.settings.change {key, value, scope}`, or `command` when `source` is set |
-| Segmented | `key`, `values`, `icons`? (a map from a value to a declared icon name) | two or three values, in the declared order | `core.settings.change {key, value, scope}` |
-| Select | `key`, `values` or `category` | four or more values, one option per value in the declared order; a `category` select takes no `default`, `values` or range prop and lists the loaded and enabled plugins of the category by name ([plugin categories](plugins.md#plugin-categories)) | `core.settings.change {key, value, scope}` |
+| Segmented | `key`, `values`, `icons`? (a map from a value to a declared icon name) | two or three values, in the declared order; the values are all text or all integers, the type of the setting (a number setting takes integer values) | `core.settings.change {key, value, scope}` |
+| Select | `key`, `values` or `category` | four or more values, one option per value in the declared order, all text or all integers; a `category` select takes no `default`, `values` or range prop and lists the loaded and enabled plugins of the category by name ([plugin categories](plugins.md#plugin-categories)) | `core.settings.change {key, value, scope}` |
 | Text | `key`, `kind` (`text` or `address`), `maxLength` (required for `text`, none for `address`), `placeholder`? | one line; stores its value on Enter and on blur; an `address` is empty or an `http` or `https` address of at most 2048 characters | `core.settings.change {key, value, scope}` |
 | Number | `key`, `min`, `max`, `step`?, `unit`? | a stepper `− value unit +` in one 28-point box; an integer from `min` to `max` | `core.settings.change {key, value, scope}` |
 | Slider | `key`, `min`, `max`, `step`, `unit` | all four required; `min` is below `max`; the value is an editable number box with the unit inside it, and a drag runs the command once at the release; typing in the box runs the same command | `core.settings.change {key, value, scope}` |
-| Search | `command`, `placeholder`?, `shortcut`? (a name; the workbench declaration check resolves it to a key of [shortcuts.json](../../packages/workbench/shortcuts.json) whose command focuses the field; the hint shows only when it is declared) | one line; runs `command` with the typed text; `command` is required | the item `command` |
+| Search | `command`, `placeholder`?, `shortcut`? (a name; the sok install reader resolves it against the shortcut declarations of [shortcuts.json](../../packages/workbench/shortcuts.json), whose command focuses the field, and refuses a name that is not declared; the hint shows only when it is declared) | one line; runs `command` with the typed text; `command` is required | the item `command` |
 | Badge | `source` | `tone` is one of `ok`, `warn`, `acc` or `neutral`; `err` is not a tone, because the error color belongs to the error display path, which writes each error to the application log | none |
 | Chip | `values` or `source`, `command`, `remove`? | one chip per value; `remove` is a boolean, and a removable chip runs its `command` with the value of the chip for the × | the item `command` |
 | Order | `key` | the four sides, each once | `core.settings.change {key, value, scope}` with the whole new list |
 | Theme | `key` | a theme of the catalog | `core.settings.theme {name, scope}` |
+| Folder | `key`, `command` | an absolute path or a path that starts with `~/`, of at most 2048 characters; shows the path and a button that runs `command` with `{key, scope}`; the command stores the picked folder under `key`, such as `core.settings.choose-folder` | the item `command` |
 | Button | `label`, `command`, `variant` (`primary`, `secondary`, `ghost` or `danger`; default `secondary`), `size` (`md`, 28 points, or `sm`, 24 points), `icon`? (a declared icon name), `disabled`? | `command` is required unless `disabled` is true; an icon-only button has `icon` and no visible label; its `label` is its title | the item `command` |
-| Status | `source`, `commands` | rows from the status of `source`; each row names its action by a declared command | the commands named by the rows |
+| Status | `source`, `commands` (required) | rows from the status of `source`; each row names its action by a declared command, such as `고치기`, `다시 확인` or `모두 설치` | the commands named by the rows |
 | PluginHead | `source`, `commands` | the plugin page head: the back link, the title, the description, and the `사용` row; grows with its content | the commands named by the rows |
 | PluginRow | `source`, `commands` | one plugin row fed by one plugin of the catalog | the commands named by the row |
 | InstalledList | `source`, `commands` | the installed plugins, one `PluginRow` each | the commands named by the rows |
