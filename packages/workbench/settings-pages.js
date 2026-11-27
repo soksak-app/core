@@ -43,7 +43,7 @@ function themeRow() {
   return row({ wide: true, control: themeGrid(), key: "theme", extras: marks });
 }
 
-/** The folder control: the path in a fixed-width font and the button that chooses another folder (docs/spec/settings.md#controls). */
+/** The folder control: the path in the text font of the page and the button that chooses another folder (docs/spec/settings.md#controls). */
 function folderControl(key, disabled) {
   const path = folderPath(String(shownValue(key)));
   const choose = button("찾아보기", { expose: "core.settings-tab.choose-folder", command: "core.settings.choose-folder", params: { key, scope: writeScope() }, key, disabled });
