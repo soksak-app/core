@@ -454,7 +454,7 @@ func (s *Shell) buildBrowse(b *settingsBuilder) error {
 	rows := []settingsRow{{controls: []*SettingsControl{search}}, {controls: []*SettingsControl{hide}}, {description: count}}
 	for _, row := range shown {
 		b.model.listed = append(b.model.listed, row.ID)
-		rows = append(rows, s.catalogRow(b, row, busy))
+		rows = append(rows, s.catalogRow(b, row, catalog, busy))
 	}
 	if len(shown) == 0 {
 		rows = append(rows, settingsRow{description: "맞는 플러그인이 없다."})
@@ -489,10 +489,10 @@ func hideInstalledSwitch(b *settingsBuilder, on bool) *SettingsControl {
 
 // catalogRow is one row of Browse: the name that opens the plugin page, the missing dependencies, the description, the meta line and
 // the install action or the state of the installed plugin (docs/spec/settings.md#plugins).
-func (s *Shell) catalogRow(b *settingsBuilder, row PluginRow, busy bool) settingsRow {
+func (s *Shell) catalogRow(b *settingsBuilder, row PluginRow, catalog []PluginRow, busy bool) settingsRow {
 	name := b.button(row.ID, "core.settings-tab.browse-row", row.Name, "core.settings-tab.plugin", map[string]any{"plugin": row.ID})
 	controls := []*SettingsControl{name}
-	for _, dependency := range s.missingDependencies(row.ID, nil) {
+	for _, dependency := range s.missingDependencies(row.ID, catalog) {
 		controls = append(controls, pluginBadge(b, dependency+" 필요", "warn"))
 	}
 	switch {

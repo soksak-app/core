@@ -87,3 +87,18 @@ func TestTheRequiredRowNamesTheRequiredPlugin(t *testing.T) {
 		t.Fatalf("the install button of the required row is not named by the plugin name: %q", texts)
 	}
 }
+
+// The catalog row of Browse shows the badge of a missing dependency of an installed plugin, as the plugin page does
+// (docs/spec/settings.md#plugins).
+func TestTheBrowseRowShowsTheMissingDependencyBadge(t *testing.T) {
+	const requiring = `{"plugins":[{"id":"alpha","package":"alpha","version":"1.0.0","folder": "/installed/plugin", "manifest":{"id":"alpha","name":"Alpha","description":"Loaded alpha",
+	"mark":"a","icon":"<path d=\"M1 1h14\"/>","surface":{"composition":{"kind":"view","page":"ui/index.html"}},"dependencies":{"beta":"^1.0.0"}}}]}`
+	plugins := &pluginsHost{registry: "file:///registry/index.json", index: registryOf(map[string][]string{"alpha": {"1.0.0"}, "beta": {"1.0.0"}}),
+		plugins: map[string]map[string]any{"alpha": {"version": "1.0.0", "enabled": true, "sidecars": map[string]string{}}}}
+	f := pluginShell(t, plugins, requiring)
+	f.run("core.settings.open", nil)
+	f.run("core.settings-tab.nav", map[string]string{"page": "browse"})
+	if texts := pageTexts(f); !slices.Contains(texts, "beta 필요") {
+		t.Fatalf("the browse rows show %q, want the badge beta 필요 of alpha", texts)
+	}
+}
