@@ -5,23 +5,34 @@ import (
 	"slices"
 )
 
-// DeclaredPage is a settings page of a declaration: its sections in order, each with its items, and each item names a component of the
-// component set (docs/spec/settings.md#declarations).
+// The renderer of a declared settings page (docs/spec/settings.md#declarations), the mygo form of packages/workbench/settings-declared.js.
+// A page builds its sections in declaration order, each a group with its boundary label and description, and each item a row with the
+// control of the component that the item names (docs/spec/settings.md#controls). The page has no controls of its own.
+
+// DeclaredPage is a settings page of a declaration: its sections in order.
 type DeclaredPage struct {
-	ID       string            `json:"id"`
-	Label    string            `json:"label"`
-	Sections []DeclaredSection `json:"sections"`
+	ID          string            `json:"id"`
+	Label       string            `json:"label"`
+	Description string            `json:"description"`
+	Sections    []DeclaredSection `json:"sections"`
 }
 
-// DeclaredSection is a section of a declared page: its label and its items in order.
+// DeclaredSection is a section of a declared page: its boundary label, its description and its items in order.
 type DeclaredSection struct {
-	ID    string         `json:"id"`
-	Label string         `json:"label"`
-	Items []DeclaredItem `json:"items"`
+	ID          string         `json:"id"`
+	Label       string         `json:"label"`
+	Description string         `json:"description"`
+	Items       []DeclaredItem `json:"items"`
 }
 
-// DeclaredItem is one item of a declared section: the component that draws it, its label, its description and the setting key that it
-// changes, with the value form that its component takes.
+// DeclaredValue is a value of a choice item, with its label and the optional hint that its list shows after the label.
+type DeclaredValue struct {
+	Value string `json:"value"`
+	Label string `json:"label"`
+	Hint  string `json:"hint"`
+}
+
+// DeclaredItem is one item of a declared section: the component that draws it and the props of the component.
 type DeclaredItem struct {
 	Component   string          `json:"component"`
 	Label       string          `json:"label"`
@@ -30,139 +41,189 @@ type DeclaredItem struct {
 	Values      []DeclaredValue `json:"values"`
 	Min         float64         `json:"min"`
 	Max         float64         `json:"max"`
-	Kind        string          `json:"kind"`
-	MaxLength   int             `json:"maxLength"`
-	Default     any             `json:"default"`
-	Category    string          `json:"category"`
-	// Command, Placeholder and Shortcut belong to a Search item only: the command that runs for each change, the placeholder, and the
-	// command of the shortcut that focuses the field.
-	Command     string `json:"command"`
-	Placeholder string `json:"placeholder"`
-	Shortcut    string `json:"shortcut"`
+	// Step is the declared step of a Number, a positive integer; nil when the item declares none, which steps by 1.
+	Step      *int   `json:"step"`
+	Unit      string `json:"unit"`
+	Kind      string `json:"kind"`
+	MaxLength int    `json:"maxLength"`
+	Default   any    `json:"default"`
+	Category  string `json:"category"`
+	// Variant and Size are the form of a Button, Icon the declared icon before its label and Command the command of its press.
+	Variant string `json:"variant"`
+	Size    string `json:"size"`
+	Icon    string `json:"icon"`
+	Command string `json:"command"`
 }
 
-// DeclaredValue is one value of a Segmented or Select item.
-type DeclaredValue struct {
-	Value string `json:"value"`
+// declaredPage builds the groups of a declared page. The key of an item of a plugin page is local to the plugin and is stored as
+// <plugin>.<key>. An item that its component refuses refuses the whole page, and the error names the page, the section and the item.
+func (s *Shell) declaredPage(b *settingsBuilder, page DeclaredPage, plugin string) error {
+	for _, section := range page.Sections {
+		rows := make([]settingsRow, 0, len(section.Items))
+		for i, item := range section.Items {
+			row, err := s.declaredRow(b, item, plugin)
+			if err != nil {
+				return fmt.Errorf("settings page %s, section %s, item %d: %w", page.ID, section.ID, i, err)
+			}
+			rows = append(rows, row)
+		}
+		b.group(section.Label, section.Description, rows...)
+	}
+	return nil
 }
 
-// declaredComponents maps each component of the set that draws a setting to the exposed element that it draws (docs/spec/settings.md#controls).
-var declaredComponents = map[string]string{
-	"Toggle":      "core.settings-tab.set",
-	"Segmented":   "core.settings-tab.choice",
-	"Select":      "core.settings-tab.choice",
-	"Number":      "core.settings-tab.step",
-	"Slider":      "core.settings-tab.step",
-	"Text":        "core.settings-tab.text",
-	"SetupStatus": "core.settings-tab.setup",
-	"Search":      "core.settings-tab.find",
+// pluginItemRow is the row of the stored setting local of a plugin, drawn from the first item of its settings pages that declares the key.
+func (s *Shell) pluginItemRow(b *settingsBuilder, plugin, local string) (settingsRow, error) {
+	if loaded := s.loadedPlugin(plugin); loaded != nil {
+		for _, page := range loaded.Settings {
+			for _, section := range page.Sections {
+				for _, item := range section.Items {
+					if item.Key == local {
+						return s.declaredRow(b, item, plugin)
+					}
+				}
+			}
+		}
+	}
+	return settingsRow{}, fmt.Errorf("plugin %s declares no settings item of the key %s", plugin, local)
 }
+
+// declaredRow is the row of one item, drawn with its component. A row of a stored setting has its scope controls and its description;
+// a plugin setting whose stored value names no loaded plugin shows its badge beside the choice (docs/spec/settings.md#plugins).
+func (s *Shell) declaredRow(b *settingsBuilder, item DeclaredItem, plugin string) (settingsRow, error) {
+	key := item.Key
+	if key != "" && plugin != "" {
+		key = plugin + "." + key
+	}
+	control, err := s.declaredControl(b, item, key)
+	if err != nil {
+		return settingsRow{}, err
+	}
+	if key == "" {
+		return settingsRow{name: item.Label, description: item.Description, controls: []*SettingsControl{control}}, nil
+	}
+	row := s.row(b, item.Label, control)
+	if id, missing := s.settings.Missing(key); missing {
+		row.controls = append([]*SettingsControl{pluginBadge(b, id+" 필요", "warn")}, row.controls...)
+	}
+	row.key, row.description = key, item.Description
+	b.model.declaredRows = append(b.model.declaredRows, row)
+	return row, nil
+}
+
+// declaredControl is the control of the component of an item, which stores its value under key.
+func (s *Shell) declaredControl(b *settingsBuilder, item DeclaredItem, key string) (*SettingsControl, error) {
+	// A Select of a category lists the loaded plugins of the category by name (docs/spec/plugins.md#plugin-categories).
+	if item.Category != "" {
+		var options [][2]string
+		for _, plugin := range s.plugins {
+			if slices.Contains(plugin.Categories, item.Category) {
+				options = append(options, [2]string{plugin.ID, plugin.Name})
+			}
+		}
+		return s.choosePlugin(b, key, options, s.value(key)), nil
+	}
+	switch item.Component {
+	case "Toggle":
+		return s.toggle(b, key), nil
+	case "Segmented", "Select":
+		if item.Component == "Segmented" && (len(item.Values) < 2 || len(item.Values) > 3) {
+			return nil, fmt.Errorf("Segmented takes 2 or 3 values, and %s has %d", key, len(item.Values))
+		}
+		options := make([][2]string, len(item.Values))
+		hints := map[string]string{}
+		for i, value := range item.Values {
+			options[i] = [2]string{value.Value, value.Label}
+			if value.Hint != "" {
+				hints[value.Value] = value.Hint
+			}
+		}
+		control, err := s.choose(b, key, options, valueText(s.value(key)))
+		if err != nil {
+			return nil, err
+		}
+		// The component fixes the control, whatever the number of its values.
+		control.kind, control.hints = controlSegment, hints
+		if item.Component == "Select" {
+			control.kind = controlSelect
+		}
+		return control, nil
+	case "Number":
+		step := 1
+		if item.Step != nil {
+			if *item.Step < 1 {
+				return nil, fmt.Errorf("the Number %s declares the step %d, which is not a positive integer", key, *item.Step)
+			}
+			step = *item.Step
+		}
+		return s.stepper(b, key, [2]float64{item.Min, item.Max}, item.Unit, step), nil
+	case "Slider":
+		return s.slide(b, key, [2]float64{item.Min, item.Max}, item.Unit), nil
+	case "Text":
+		if item.Kind == "address" {
+			return s.textField(b, key, 2048), nil
+		}
+		return s.textField(b, key, item.MaxLength), nil
+	case "Button":
+		control := b.add(SettingsControl{Name: "core.settings-tab.button", Label: item.Label, Command: settingCommand(item.Command, nil), kind: controlButton,
+			Icon: item.Icon, Primary: item.Variant == "primary"})
+		control.small = item.Size == "sm"
+		return control, nil
+	}
+	return nil, fmt.Errorf("component %s is not in the component set of the mygo renderer", item.Component)
+}
+
+// declaredDrawnComponents are the components of the set that the renderer of this file draws on a plugin page.
+var declaredDrawnComponents = []string{"Toggle", "Segmented", "Select", "Number", "Slider", "Text", "Button"}
 
 // declaredPendingComponents are the components of the set that the settings tab of mygo does not draw yet. A plugin page that names one
 // is refused by name (dropUndrawn), and the checklist item F1250-4-13 draws each of them. A name in neither list is not a component.
-var declaredPendingComponents = []string{"Search", "Badge", "Chip", "Order", "Theme", "Folder", "AccountList", "Button", "Status",
+var declaredPendingComponents = []string{"Search", "SetupStatus", "Badge", "Chip", "Order", "Theme", "Folder", "AccountList", "Status",
 	"PluginHead", "PluginRow", "InstalledList", "BrowseHead", "BrowseRow", "LookPreview", "SetList", "Toast", "ChipOpen", "ChipClose",
 	"ClosedHint", "Caption", "SearchHead", "PluginList", "BrowseCard", "SetConfirm", "SetEditor", "Menu", "MenuItem", "PageHead", "Foot",
 	"MainColumn", "Pane"}
 
-// declaredItemPlan is an item lowered to the exposed element of its component. A keyed item of a plugin page also carries the setting that
-// its key declares, which the settings store, the unit and the page draw from.
-type declaredItemPlan struct {
-	label       string
-	key         string
-	exposure    string
-	command     string
-	placeholder string
-	shortcut    string
-	item        DeclaredItem
-	definition  *SettingDefinition
-}
-
-// declaredSectionPlan is a section lowered to its label and its item plans.
-type declaredSectionPlan struct {
-	label string
-	items []declaredItemPlan
-}
-
-// planDeclaredPage lowers a page to its sections in declaration order. An item whose component is not in the component set refuses the
-// whole page, and the error names the page, the section, the item and the component.
-func planDeclaredPage(page DeclaredPage) ([]declaredSectionPlan, error) {
-	plan := make([]declaredSectionPlan, 0, len(page.Sections))
-	for _, section := range page.Sections {
-		lowered := declaredSectionPlan{label: section.Label, items: make([]declaredItemPlan, 0, len(section.Items))}
-		for i, item := range section.Items {
-			exposure, ok := declaredComponents[item.Component]
-			if !ok && !slices.Contains(declaredPendingComponents, item.Component) {
-				return nil, fmt.Errorf("page %s, section %s, item %d: component %s is not in the component set", page.ID, section.ID, i, item.Component)
-			}
-			// A Search takes a command and a placeholder, and its shortcut names a shortcut; another component takes none of them, so
-			// such a value is refused instead of being dropped.
-			if item.Component != "Search" && (item.Command != "" || item.Placeholder != "" || item.Shortcut != "") {
-				return nil, fmt.Errorf("page %s, section %s, item %d: component %s takes no command, placeholder or shortcut", page.ID, section.ID, i, item.Component)
-			}
-			if item.Component == "Search" && item.Command == "" {
-				return nil, fmt.Errorf("page %s, section %s, item %d: component Search needs a command", page.ID, section.ID, i)
-			}
-			lowered.items = append(lowered.items, declaredItemPlan{label: item.Label, key: item.Key, exposure: exposure,
-				command: item.Command, placeholder: item.Placeholder, shortcut: item.Shortcut, item: item})
-		}
-		plan = append(plan, lowered)
-	}
-	return plan, nil
-}
-
-// planPluginPages lowers the settings pages of a plugin to their plans and to the settings that its keyed items declare, in the order of
-// the declaration. The key of a setting is the plugin id and the local key. A key that two items declare is refused by name, and so is
-// an item whose component holds no setting (docs/spec/settings.md#declarations).
-func planPluginPages(plugin string, pages []DeclaredPage) ([][]declaredSectionPlan, []SettingDefinition, error) {
-	plans := make([][]declaredSectionPlan, 0, len(pages))
+// pluginSettingDefinitions lowers the keyed items of the settings pages of a plugin to the settings that they declare, in the order of
+// the declaration; the settings store, the unit keys and the environment defaults read this one lowering. The key of a setting is the
+// plugin id and the local key. A key that two items declare is refused by name (docs/spec/settings.md#declarations).
+func pluginSettingDefinitions(plugin string, pages []DeclaredPage) ([]SettingDefinition, error) {
 	var definitions []SettingDefinition
 	declared := map[string]bool{}
 	for _, page := range pages {
 		if err := checkDrawn(plugin, page); err != nil {
-			return nil, nil, err
+			return nil, err
 		}
-		plan, err := planDeclaredPage(page)
-		if err != nil {
-			return nil, nil, fmt.Errorf("plugin %s: %w", plugin, err)
-		}
-		for si := range plan {
-			for i := range plan[si].items {
-				item := &plan[si].items[i]
-				if item.key == "" {
+		for _, section := range page.Sections {
+			for _, item := range section.Items {
+				if item.Key == "" {
 					continue
 				}
-				if declared[item.key] {
-					return nil, nil, fmt.Errorf("plugin %s: setting %s is declared twice", plugin, item.key)
+				if declared[item.Key] {
+					return nil, fmt.Errorf("plugin %s: setting %s is declared twice", plugin, item.Key)
 				}
-				definition, drawn, err := lowerDeclaredItem(plugin, item.item)
+				definition, err := lowerDeclaredItem(plugin, item)
 				if err != nil {
-					return nil, nil, err
+					return nil, err
 				}
-				if !drawn {
-					continue
-				}
-				declared[item.key] = true
-				item.definition = &definition
+				declared[item.Key] = true
 				definitions = append(definitions, definition)
 			}
 		}
-		plans = append(plans, plan)
 	}
-	return plans, definitions, nil
+	return definitions, nil
 }
 
 // lowerDeclaredItem returns the setting of a keyed item of a plugin page in the value form that its component fixes
 // (docs/spec/plugins.md#settings-declarations). A category belongs to a Select only, and a component that holds no value is refused by name.
-func lowerDeclaredItem(plugin string, item DeclaredItem) (SettingDefinition, bool, error) {
+func lowerDeclaredItem(plugin string, item DeclaredItem) (SettingDefinition, error) {
 	definition := SettingDefinition{Key: plugin + "." + item.Key, Plugin: plugin, Label: item.Label, Description: item.Description,
 		Default: item.Default}
 	if item.Category != "" {
 		if item.Component != "Select" {
-			return SettingDefinition{}, true, fmt.Errorf("plugin %s: setting %s: a category belongs to a Select, not to %s", plugin, item.Key, item.Component)
+			return SettingDefinition{}, fmt.Errorf("plugin %s: setting %s: a category belongs to a Select, not to %s", plugin, item.Key, item.Component)
 		}
 		definition.Type, definition.Category = "plugin", item.Category
-		return definition, true, nil
+		return definition, nil
 	}
 	switch item.Component {
 	case "Toggle":
@@ -181,19 +242,22 @@ func lowerDeclaredItem(plugin string, item DeclaredItem) (SettingDefinition, boo
 			definition.Type, definition.MaxLength = "string", item.MaxLength
 		}
 	default:
-		return SettingDefinition{}, true, fmt.Errorf("plugin %s: setting %s: component %s holds no setting", plugin, item.Key, item.Component)
+		return SettingDefinition{}, fmt.Errorf("plugin %s: setting %s: component %s holds no setting", plugin, item.Key, item.Component)
 	}
-	return definition, true, nil
+	return definition, nil
 }
 
-// checkDrawn returns the error of the first item of the page whose component the settings tab of mygo does not draw yet. The error names the
-// plugin, the page, the item (its position among the items of the page) and the component.
+// checkDrawn returns the error of the first item of the page whose component the settings tab of mygo does not draw yet, or that is not a
+// component of the set. The error names the plugin, the page, the item (its position among the items of the page) and the component.
 func checkDrawn(plugin string, page DeclaredPage) error {
 	position := 0
 	for _, section := range page.Sections {
 		for _, item := range section.Items {
 			if slices.Contains(declaredPendingComponents, item.Component) {
 				return fmt.Errorf("settings: plugin %s page %s item %d: component %s is not drawn on mygo", plugin, page.ID, position, item.Component)
+			}
+			if !slices.Contains(declaredDrawnComponents, item.Component) {
+				return fmt.Errorf("settings: plugin %s page %s item %d: component %s is not in the component set", plugin, page.ID, position, item.Component)
 			}
 			position++
 		}
