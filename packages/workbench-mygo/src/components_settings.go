@@ -254,13 +254,13 @@ func (s *Shell) drawButton(c *ui.Context, control *SettingsControl, pane setting
 	}
 	button.Children(func() {
 		if control.Icon == "" {
-			ui.Text(c, control.Label).FontSize(s.textControl()).TextColor(ink)
+			ui.Text(c, control.Label).FontSize(look.Text).TextColor(ink)
 			return
 		}
 		// The button icon is the icon of the set menu size, drawn before the label with the gap of the button (docs/spec/settings.md#controls).
 		ui.Row(c).AlignItems(ui.Center).Gap(pane.btnGap).Children(func() {
 			ui.Icon(c, s.declaredIcon("0 0 16 16", paint, s.options.Declared.Icons[control.Icon])).Size(pane.menuIcon, pane.menuIcon).Shrink(0).TextColor(ink)
-			ui.Text(c, control.Label).FontSize(s.textControl()).TextColor(ink)
+			ui.Text(c, control.Label).FontSize(look.Text).TextColor(ink)
 		})
 	})
 }
@@ -891,7 +891,8 @@ func (s *Shell) segmentChoice(c *ui.Context, button ui.Element, label string, on
 
 // buttonLook is the look of a Button of the component set in a variant (.set-btn): secondary has the edge on the card, primary the rail,
 // ghost no edge and the muted text on the page that the pointer turns to the text color, and danger the no color mixed into the edge; a
-// hover lays the inset over the fill, and over danger the faded no color. A small button is button-sm-h high.
+// hover lays the inset over the fill, and over danger the faded no color. A small button is button-sm-h high with set-btn-sm-pad at each
+// side of its label at set-text-sm (.set-btn--sm).
 func (s *Shell) buttonLook(variant string, primary, small bool, pane settingsPane) ButtonLook {
 	look := ButtonLook{Edge: s.palette.Edge, Fill: s.palette.Card, Ink: s.palette.Fg, Hover: faded(s.palette.Fg, s.chromePercent("inset-mix")),
 		Border: s.palette.BorderWidth, Radius: s.radiusSmall(), PadY: pane.fieldPadY, PadX: pane.buttonPadX, Gap: pane.btnGap, Text: s.textControl()}
@@ -905,7 +906,7 @@ func (s *Shell) buttonLook(variant string, primary, small bool, pane settingsPan
 		look.Hover = faded(s.palette.No, s.chromePercent("set-danger-hover-mix"))
 	}
 	if small {
-		look.Height = pane.buttonSmH
+		look.Height, look.PadX, look.Text = pane.buttonSmH, pane.btnSmPad, s.settingsText("set-text-sm")
 	}
 	return look
 }
