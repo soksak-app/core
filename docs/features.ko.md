@@ -324,6 +324,7 @@ DOM-write 수정 뒤 cohort에서 Terminal source interval은 Wails/Tauri 174/66
     - [o] F1217-17-19 — P1, F1217-17의 일부: 언어 선택지 日本語(`ja`)는 메뉴 언어다. Red: 설정 창 테스트가 메뉴 언어 `ko`, `en`, `ja`를 기대했고 선언은 `ko`, `en`을 냈다. Go 메뉴 테스트 `TestApplicationMenuJapaneseTitles`는 기존 메뉴 표에서 `menu language "ja" is not in the menu table`로 실패했다. Rust 메뉴 테스트는 기존 `menu.rs`(세 열 행)에 대해 컴파일되지 않았다. Green: 설정 창 테스트가 통과(13/13)하고, `TestApplicationMenuJapaneseTitles`와 나머지 mygo 애플리케이션 메뉴 테스트가 통과하며, tauriv2 메뉴 테스트가 통과(4/4)한다. 메뉴 표의 host 동등성 검사가 통과한다.
     - [-] F1217-17-20 — Closed: 알림 센터 모양의 값은 선언과 스펙의 `popover`이며, 이 모양의 다른 값 이름은 쓰지 않는다. 라벨 팝오버와 기본값은 두 곳이 같다.
     - [ ] F1217-17-21 — P2, F1217-17의 일부: 행의 범위는 한 용어를 쓴다. 스펙은 알림과 메모리 행에 `전역 전용`을 적고, 선언은 메모리, notices, project, shape 행에 `global`을 쓴다. Open: 선언과 스펙이 한 용어를 쓴다.
+    - [o] F1217-17-25-1 — P1, F1217-17 다음: mygo host의 모든 설정 섹션이 디자인의 섹션 그림을 가진다. 제목은 전경색 12포인트, 설명은 상자 위, 상자는 선 테두리와 카드 채움과 선언된 반지름을 가진다. 섹션 간격과 제목·설명 간격, 반지름은 선언된 metric `set-grp-gap`, `set-grp-t-gap`, `set-grp-d-gap`, `set-box-r`다. 이름 있는 섹션의 상자는 `<이름> 카드` 요소다.
   - [o] F1217-12 — P0, F1217-10 다음: mygo host가 같은 알림을 같은 글로 보인다. 모든 하위 항목이 닫혔다.
     - [o] F1217-12-1 — mygo에서 알림 경로가 오류 토스트를 대신한다. 토스트를 보이던 모든 오류는 오류 notice를 만들고, notice는 kind와 title로 합쳐지며, 세 모양의 토스트가 정해진 시간 동안 보이고, `core.toasts`와 `core.notices.close {id}`가 `core.workbench.error`와 `core.error.dismiss`를 대신한다.
     - [o] F1217-12-2 — 모든 화면의 제목줄 종과, 거르기·묶음·지우기·읽음을 가진 팝오버와 서랍의 notice center. 기록은 configuration directory의 `notices.json`에 둔다.
