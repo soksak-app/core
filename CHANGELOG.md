@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1290-5: settings-ui.js draws its page head, menu, menu items, foot, main column and pane through components of the set; the component check reports no finding in that file.
 - F1290-8: The declared Badge and Chip items of the settings tab draw their badges and chips through the chip row component.
 - F1290-4: The toast, chip, search, sidebar sets and reset of the settings tab draw through components of the component set.
 - F1217-17-24-4: The window snapshot element items carry `disabled`, true while the element takes no action; the web items report it from the DOM disabled state, and the exposure spec defines the member.
