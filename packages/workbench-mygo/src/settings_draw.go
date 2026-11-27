@@ -34,7 +34,10 @@ type settingsPane struct {
 	focusOutline float32
 	// toggleW and toggleH are the size of a Toggle, and knob and knobInset its knob and the inset of the knob (.set-toggle).
 	toggleW, toggleH, knob, knobInset float32
-	slideGap, trackH, thumb           float32
+	// The Slider (.set-slider): the gap before the value box, the range, its thumb with the ring of the thumb, and the value box with its
+	// paddings, the inset of its unit and the text sizes of the value and the unit.
+	sliderGap, rangeMinW, rangeH, rangeR, thumb, thumbRing       float32
+	numBoxW, numBoxPadStart, numBoxPadEnd, unitX, textSm, textXs float32
 }
 
 func (s *Shell) readSettingsPane() settingsPane {
@@ -58,8 +61,11 @@ func (s *Shell) readSettingsPane() settingsPane {
 		swatchPad: metric("theme-swatch-pad"), boxH: metric("theme-box-h"), boxBorder: metric("theme-box-border"), railW: metric("theme-rail-w"),
 		pairLeft: metric("theme-pair-left"), pairInset: metric("theme-pair-inset"), dotInset: metric("theme-dot-inset"), dot: metric("theme-dot"),
 		toggleW: metric("set-toggle-w"), toggleH: metric("set-toggle-h"), knobInset: metric("set-knob-inset"), knob: metric("set-knob"),
-		slideGap: metric("slide-gap"), trackH: metric("slide-track-h"), thumb: metric("slide-thumb"), focusOutline: metric("focus-outline"),
-		nameGap: metric("space-1"), captionGap: metric("set-caption-gap"), lineHeight: metric("line-height"), tracking: s.sectionTracking(),
+		sliderGap: metric("set-slider-gap"), rangeMinW: metric("set-range-min-w"), rangeH: metric("set-range-h"), rangeR: metric("set-range-r"),
+		thumb: metric("set-range-thumb"), thumbRing: metric("set-range-thumb-ring"), numBoxW: metric("set-num-w"), numBoxPadStart: metric("set-num-box-pad-start"),
+		numBoxPadEnd: metric("set-num-box-pad-end"), unitX: metric("set-unit-x"), textSm: metric("set-text-sm"), textXs: metric("set-text-xs"),
+		focusOutline: metric("focus-outline"),
+		nameGap:      metric("space-1"), captionGap: metric("set-caption-gap"), lineHeight: metric("line-height"), tracking: s.sectionTracking(),
 		helpSize: metric("set-text-help"), cardPadY: metric("space-2"), cardPadX: metric("space-3"),
 	}
 }

@@ -45,11 +45,16 @@ func TestAButtonOfARowWithoutANameStandsInTheControlColumn(t *testing.T) {
 	f.box("core.settings-tab.create", "sets:create")
 }
 
-// The slider of the page is as tall as its track.
+// The range of a slider is as tall as its track, set-range-h.
 func TestASliderIsAsTallAsItsTrack(t *testing.T) {
 	f := opened(t)
-	if slider := f.box("core.settings-tab.step", "gap"); !designNear(slider.H, 3) {
-		t.Fatalf("the slider is %v tall, want 3", slider.H)
+	declared, err := workbench.Declared()
+	if err != nil {
+		t.Fatal(err)
+	}
+	track, _ := declared.Metric("set-range-h")
+	if slider := f.box("core.settings-tab.set", "gap"); !designNear(slider.H, float32(track)) {
+		t.Fatalf("the slider is %v tall, want set-range-h %v", slider.H, track)
 	}
 }
 

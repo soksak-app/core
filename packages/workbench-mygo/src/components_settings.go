@@ -666,8 +666,10 @@ func (s *Shell) drawSideRow(c *ui.Context, row settingsRow, pane settingsPane) {
 	})
 }
 
-// drawSlider draws a bounded number, the .set-slide of packages/workbench/app.css. A drag shows each value beside the slider and runs
-// the command once, with the value at the release, as the page reports a range only on change; a key runs it for each step.
+// drawSlider draws a bounded number as the Slider of the component set, the .set-slider of packages/workbench/settings.css: the range
+// core.settings-tab.set and the value box core.settings-tab.number-value with its unit. A drag shows each value in the box and runs the
+// command once, with the value at the release, as the page reports a range only on change; a key runs it for each step. A value typed
+// into the box runs the command as typed when the box submits or loses the focus, so the store judges it (docs/spec/settings.md#controls).
 func (s *Shell) drawSlider(c *ui.Context, control *SettingsControl, pane settingsPane) {
 	value, err := strconv.ParseFloat(*control.Value, 64)
 	if err != nil {
@@ -681,12 +683,12 @@ func (s *Shell) drawSlider(c *ui.Context, control *SettingsControl, pane setting
 	if drag != nil {
 		value = drag.value
 	}
-	ui.Row(c).Grow(1).Gap(pane.slideGap).AlignItems(ui.Center).Children(func() {
-		s.binder.Control(c, control.Name, control.Command.Name, control.item())
-		// The slider of the page is as tall as its track, and takes the pointer over the thumb that stands out of it.
-		reach := (pane.thumb - pane.trackH) / 2
-		slider := s.binder.Bound(ui.SliderBase(c, &value, control.lo, control.hi), control.Name).Label(control.item()).Grow(1).Height(pane.trackH).
-			HitOutset(reach).PaddingX(pane.thumb / 2)
+	ui.Row(c).Grow(1).Gap(pane.sliderGap).AlignItems(ui.Center).Children(func() {
+		s.binder.Control(c, "core.settings-tab.set", control.Command.Name, control.item())
+		// The range is as tall as its track, and takes the pointer over the thumb that stands out of it.
+		reach := (pane.thumb - pane.rangeH) / 2
+		slider := s.binder.Bound(ui.SliderBase(c, &value, control.lo, control.hi), "core.settings-tab.set").Label(control.item()).Grow(1).
+			MinWidth(pane.rangeMinW).Height(pane.rangeH).HitOutset(reach).PaddingX(pane.thumb / 2)
 		switch {
 		case slider.Pressed():
 			if slider.Changed() || drag == nil {
@@ -705,20 +707,61 @@ func (s *Shell) drawSlider(c *ui.Context, control *SettingsControl, pane setting
 			shown = valueText(drag.value)
 		}
 		share := float32((value - control.lo) / (control.hi - control.lo))
-		track, thumb, thumbColor, trackH := faded(s.palette.Fg, s.metrics.insetMix), pane.thumb, s.palette.Focus, pane.trackH
+		edge, rail, bg, bw := s.palette.Edge, s.palette.Rail, s.palette.Bg, s.palette.BorderWidth
 		slider.Draw(func(p *ui.Painter, r ui.Rect) {
-			p.Fill(ui.Rect{X: r.X, Y: r.Y + (r.H-trackH)/2, W: r.W, H: trackH}, track, trackH/2)
-			p.Fill(ui.Rect{X: r.X + (r.W-thumb)*share, Y: r.Y + (r.H-thumb)/2, W: thumb, H: thumb}, thumbColor, thumb/2)
+			// The track in edge and its part up to the value in rail (background-size var(--fill-to) of .set-range).
+			p.Fill(r, edge, pane.rangeR)
+			p.Fill(ui.Rect{X: r.X, Y: r.Y, W: r.W * share, H: r.H}, rail, pane.rangeR)
+			// The thumb: rail inside a ring of bg, and a line of rail around it (border and box-shadow of the thumb).
+			cx, cy := r.X+(r.W-pane.thumb)*share+pane.thumb/2, r.Y+r.H/2
+			circle := func(d float32, color ui.Color) {
+				p.Fill(ui.Rect{X: cx - d/2, Y: cy - d/2, W: d, H: d}, color, d/2)
+			}
+			circle(pane.thumb+2*bw, rail)
+			circle(pane.thumb, bg)
+			circle(pane.thumb-2*pane.thumbRing, rail)
 		})
-		// The browser rings the slider of the page around its track and the thumb that stands out of it.
+		// The browser rings the range around its track and the thumb that stands out of it.
 		plain, ringed := s.plainControls(), slider.FocusVisible()
 		ring := plain.ringColor(c)
 		slider.FocusRing(false).DrawOver(func(p *ui.Painter, r ui.Rect) {
 			if ringed {
-				plain.ring(p, ui.Rect{X: r.X, Y: r.Y - reach, W: r.W, H: thumb}, thumb/2, ring)
+				plain.ring(p, ui.Rect{X: r.X, Y: r.Y - reach, W: r.W, H: pane.thumb}, pane.thumb/2, ring)
 			}
 		})
-		ui.Text(c, shown+control.unit).Width(s.chLength(c, "slide-value-w", s.textSmall())).TextAlign(ui.End).FontSize(s.textSmall()).TextColor(s.palette.Muted)
+		s.drawSliderBox(c, control, shown, pane)
+	})
+}
+
+// drawSliderBox draws the value box of a Slider, the .set-num-w of packages/workbench/settings.css: an input of set-num-w with the value
+// at its end in the mono font and the unit inside it at set-unit-x from the end. The box shows shown while the person types nothing.
+func (s *Shell) drawSliderBox(c *ui.Context, control *SettingsControl, shown string, pane settingsPane) {
+	w := &s.settingsTab
+	key := control.item()
+	value, drafted := w.drafts[key]
+	if !drafted {
+		value = shown
+	}
+	ui.Box(c).Shrink(0).Width(pane.numBoxW).Height(pane.fieldH).Children(func() {
+		s.binder.Control(c, "core.settings-tab.number-value", control.Command.Name, key)
+		field := s.plainControls().field(c, s.binder.Bound(ui.TextInputBase(c, &value), "core.settings-tab.number-value")).Label(control.Label).
+			Basis(pane.numBoxW).Width(pane.numBoxW).Height(pane.fieldH).Padding(0, pane.numBoxPadEnd, 0, pane.numBoxPadStart).
+			Font(debugMonoFont).FontSize(pane.textSm).TextAlign(ui.End)
+		if field.Changed() {
+			w.drafts[key] = value
+			drafted = true
+		}
+		if drafted && (field.Submitted() || !field.Focused()) {
+			delete(w.drafts, key)
+			if number, err := strconv.ParseFloat(value, 64); err == nil {
+				s.runControl(control, number)
+			} else {
+				s.runControl(control, value)
+			}
+		}
+		ui.Row(c).Absolute().Top(0).Bottom(0).Right(pane.unitX).AlignItems(ui.Center).Children(func() {
+			ui.Text(c, control.unit).NoWrap().FontSize(pane.textXs).TextColor(s.palette.Muted)
+		})
 	})
 }
 

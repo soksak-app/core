@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-27
+- F1259-4-2: mygo host는 설정 slider를 컴포넌트 세트의 Slider로 그린다. range `core.settings-tab.set`은 web metric `set-range-*`와 `edge`, `rail`로 그리고, 값 상자 `core.settings-tab.number-value`는 입력한 값을 받는다. 이전 slider는 `core.settings-tab.step`이었고 값을 글자로만 보였다. mygo 전용 metric `slide-*`는 지웠다.
 - F1290-23: 프로젝트 행의 메타는 오른쪽 맞춤 두 줄이며 set-text-help인 11.5 point다.
 - F1290-23: 프로젝트 행의 이름은 열림 표지와 측정값 home-name-gap인 6 point 떨어진다.
 - F1290-23: 프로젝트 홈의 검색 칸은 브랜드 아래 18 point에서 시작하며, 브랜드 여백 home-brand-below를 쓴다.

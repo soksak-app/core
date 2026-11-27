@@ -226,7 +226,7 @@ func TestASelectBoxASliderAndADebugSwitchChangeTheirSettings(t *testing.T) {
 	if f.settingValues()["font"] != "mono-jet" {
 		t.Fatalf("font %v", f.settingValues()["font"])
 	}
-	slider, ok := exposedNode(f.tester.ElementTree(), "core.settings-tab.step", "gap")
+	slider, ok := exposedNode(f.tester.ElementTree(), "core.settings-tab.set", "gap")
 	if !ok {
 		t.Fatal("no slider of the gap")
 	}
@@ -728,10 +728,10 @@ func TestAFocusedSliderTakesTheRingOfTheSystem(t *testing.T) {
 	f.tester.SetPreferences(ui.Preferences{DarkFocusRing: ring})
 	f.tester.Key(0, ui.KeyTab)
 	f.settle()
-	f.run("core.focus.set", map[string]any{"name": "core.settings-tab.step", "index": sliderIndex(t, f)})
+	f.run("core.focus.set", map[string]any{"name": "core.settings-tab.set", "index": sliderIndex(t, f)})
 	f.settle()
 	// The focus scrolled the slider into the pane.
-	slider, ok := exposedNode(f.tester.ElementTree(), "core.settings-tab.step", "gap")
+	slider, ok := exposedNode(f.tester.ElementTree(), "core.settings-tab.set", "gap")
 	if !ok {
 		t.Fatal("no slider of the gap")
 	}
@@ -741,8 +741,8 @@ func TestAFocusedSliderTakesTheRingOfTheSystem(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	thumb, _ := declared.Metric("slide-thumb")
-	trackH, _ := declared.Metric("slide-track-h")
+	thumb, _ := declared.Metric("set-range-thumb")
+	trackH, _ := declared.Metric("set-range-h")
 	reach := float32(thumb-trackH) / 2
 	box := ui.Rect{X: track.X, Y: track.Y - reach, W: track.W, H: track.H + 2*reach}
 	x := box.X + box.W/2
@@ -764,39 +764,9 @@ func TestAFocusedSliderTakesTheRingOfTheSystem(t *testing.T) {
 func sliderIndex(t *testing.T, f *shellFixture) int {
 	t.Helper()
 	for index := 0; ; index++ {
-		if node := positional(t, f.tester, "core.settings-tab.step", index); node.Role == ui.RoleSlider && node.Label == "gap" {
+		if node := positional(t, f.tester, "core.settings-tab.set", index); node.Role == ui.RoleSlider && node.Label == "gap" {
 			return index
 		}
-	}
-}
-
-// The figures of the value of a slider take six widths of a figure of the font, as 6ch of the page does (--slide-value-w).
-func TestTheValueOfASliderIsSixFiguresWide(t *testing.T) {
-	f := opened(t)
-	declared, err := workbench.Declared()
-	if err != nil {
-		t.Fatal(err)
-	}
-	size, _ := declared.Metric("text-small-at-base")
-	catalog, err := workbench.ReadSettingsCatalog()
-	if err != nil {
-		t.Fatal(err)
-	}
-	stack := catalog.Stack(status[map[string]any](t, f, "core.settings")["values"].(map[string]any)["font"].(string))
-	const figures = "000000"
-	plain := ui.NewTester(func(c *ui.Context) {
-		ui.Row(c).Children(func() { ui.Text(c, figures).FontSize(float32(size)).Font(stack) })
-	}, 1000, 100)
-	want, ok := nodeLabeled(plain.ElementTree(), figures)
-	if !ok {
-		t.Fatalf("no plain element of %q", figures)
-	}
-	node, ok := nodeLabeled(f.tester.ElementTree(), "12px")
-	if !ok {
-		t.Fatalf("no value of the passage in %q", f.tester.Texts())
-	}
-	if diff := node.Bounds.W - want.Bounds.W; diff < -.01 || diff > .01 {
-		t.Fatalf("the value is %v wide, six figures of its font are %v", node.Bounds.W, want.Bounds.W)
 	}
 }
 
