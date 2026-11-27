@@ -368,3 +368,14 @@ func TestTheUndoOfANewProjectOverrideResetsIt(t *testing.T) {
 		t.Fatalf("undo leaves the override of gap: %v", overridden())
 	}
 }
+
+// The foot of the tab always shows the line of saving, the text 바꾼 값은 바로 저장된다, with no change made, and the toast of a change
+// is drawn in the same foot (docs/spec/settings.md#saving-and-undo).
+func TestTheFootShowsTheLineOfSavingWithoutAChange(t *testing.T) {
+	f := newShell(t, acme())
+	f.run("core.settings.open", nil)
+	f.settle()
+	if !f.tester.HasText("바꾼 값은 바로 저장된다") {
+		t.Fatalf("the foot of the tab shows no line of saving with no change: %q", f.tester.Texts())
+	}
+}

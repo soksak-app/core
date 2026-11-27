@@ -25,6 +25,7 @@
 - F1290-23: The project mark is a 28-point square in the colour of the id hue at the design saturation and lightness.
 - F1290-23: The project mark shows the capital first letter of the project name.
 - F1290-23: The project home column is at most home-w wide and centred in the window.
+- F1217-17-7-1: The mygo host always draws the foot of the settings tab, with the icon badge-ok and the line of saving; the undo toast is drawn in the same foot.
 - F1290-22: The project home matches the design launcher in its markup: icons, action labels, listbox and option roles, pin state, row tint and footer keys.
 - F1290-22: The project home matches the design launcher in its markup and sizes: icons, labels, listbox and option roles, pin state, row tint, footer keys, and every size as a metric of workbench.json.
 - F1290-26: The shell modules draw their objects through components of `components-shell.js`, and the check reports no finding for the picker, surface status, activity and dialog seat.

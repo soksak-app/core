@@ -142,9 +142,7 @@ func (s *Shell) drawSettingsTab(c *ui.Context, rect ui.Rect) {
 			foot := s.settingsFootHeight(pane)
 			s.drawSettingsHead(c, model, width, pane)
 			s.drawSettingsBody(c, model, width, rect.H-s.settingsHeadHeight(pane)-foot, pane)
-			if s.settingsTab.undo != nil {
-				s.drawSettingsToast(c, width, foot, pane)
-			}
+			s.drawSettingsFoot(c, width, foot, pane)
 		})
 	})
 }
@@ -154,22 +152,34 @@ func (s *Shell) exposedBox(c *ui.Context, name, command, item string) ui.Element
 	return ui.Box(c.Key(Exposed{Name: name, Command: command, Item: item}))
 }
 
-// settingsFootHeight is the height of the foot of the tab, which holds the undo toast while one is shown, and 0 otherwise. The foot is
-// the button height between the paddings of the pane (docs/spec/settings.md#saving-and-undo).
+// settingsFootHeight is the height of the foot of the tab, which always shows the line of saving and holds the undo toast while one is
+// shown. The foot is the button height between the paddings of the pane (docs/spec/settings.md#saving-and-undo).
 func (s *Shell) settingsFootHeight(pane settingsPane) float32 {
-	if s.settingsTab.undo == nil {
-		return 0
-	}
 	return s.metrics.actH + pane.paneTop + pane.paneBottom
+}
+
+// settingsFootRow keys the foot row of the settings tab, which is not an element of the exposure.
+type settingsFootRow struct{}
+
+// drawSettingsFoot draws the foot of the tab: the icon badge-ok in the ok tone and the line 바꾼 값은 바로 저장된다, then the undo toast
+// while one is shown (docs/spec/settings.md#saving-and-undo).
+func (s *Shell) drawSettingsFoot(c *ui.Context, width, height float32, pane settingsPane) {
+	row := ui.Row(c.Key(settingsFootRow{})).Size(width, height).Padding(pane.paneTop, pane.paneX, pane.paneBottom, pane.paneX)
+	row.AlignItems(ui.Center).Gap(pane.rowGap).Children(func() {
+		ui.Icon(c, s.declaredIcon("0 0 16 16", `fill="none" stroke="currentColor" stroke-width="1.6"`, s.options.Declared.Icons["badge-ok"])).Size(s.textCaption()*16/11, s.textCaption()*16/11).Shrink(0).TextColor(s.palette.Ok)
+		ui.Text(c, "바꾼 값은 바로 저장된다").SingleLine().Shrink(0).FontSize(s.textCaption()).TextColor(s.palette.Muted)
+		if toast := s.settingsTab.undo; toast != nil {
+			s.drawSettingsToast(c, toast, pane)
+		}
+	})
 }
 
 // drawSettingsToast draws the undo toast in the foot of the tab: its text and the Undo button, which runs core.settings-tab.undo
 // (docs/spec/settings.md#saving-and-undo).
-func (s *Shell) drawSettingsToast(c *ui.Context, width, height float32, pane settingsPane) {
-	toast := s.settingsTab.undo
+func (s *Shell) drawSettingsToast(c *ui.Context, toast *settingsUndo, pane settingsPane) {
 	text := toast.text
 	// The row is a status with the text as its label, so the element tree keeps it (an unnamed container is not kept).
-	row := ui.Row(s.binder.Name(c, "core.settings-tab.toast", "")).Role(ui.RoleStatus).Label(text).Size(width, height).Padding(pane.paneTop, pane.paneX, pane.paneBottom, pane.paneX)
+	row := ui.Row(s.binder.Name(c, "core.settings-tab.toast", "")).Role(ui.RoleStatus).Label(text).Grow(1).Basis(0).MinWidth(0)
 	row.AlignItems(ui.Center).Gap(pane.rowGap).Children(func() {
 		ui.Text(c, text).SingleLine().Ellipsis("…").MinWidth(0).Grow(1).Basis(0).FontSize(s.textControl()).TextColor(s.palette.Fg)
 		s.uiButton(c, s.binder.Press(c, "core.settings-tab.undo", "core.settings-tab.undo", "", windowParam{}), "되돌리기", false)
