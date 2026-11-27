@@ -100,6 +100,11 @@ func growRow(c *ui.Context, children func()) {
 	ui.Row(c).Grow(1).Children(children)
 }
 
+// tabStrip draws the horizontal strip of the card tabs in its size, which keeps the scroll state of the card and holds its tabs.
+func tabStrip(c *ui.Context, id string, width, height float32, state *ui.ScrollState, children func()) {
+	ui.ScrollHorizontal(c.Key("strip-"+id)).Size(width, height).Scrollbars(false).TrackScroll(state).Children(children)
+}
+
 // tabRow draws the row of the tabs of a card head, with the gap between the tabs.
 func tabRow(c *ui.Context, gap float32, children func()) {
 	ui.Row(c).FillHeight().AlignItems(ui.Center).Gap(gap).Children(children)

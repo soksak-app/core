@@ -306,7 +306,7 @@ func (s *Shell) drawHead(c *ui.Context, id string, data *layout.CardData, sides 
 			growRow(c, func() { s.drawAbsentTabs(c, tabs) })
 		} else {
 			state := s.stripState(id, active, activeLeft, activeWidth, left-float64(m.cardTabsGap), float64(strip), fit.Fit)
-			ui.ScrollHorizontal(c.Key("strip-"+id)).Size(strip, height).Scrollbars(false).TrackScroll(state).Children(func() {
+			tabStrip(c, id, strip, height, state, func() {
 				// The tabs that the head does not show stand in the flow, which keeps their order, so a head of one tab has no gap.
 				gap := m.cardTabsGap
 				if fit.Fit != "strip" {
