@@ -5,6 +5,8 @@
 
 ## 2026-11-28
 - F1290-24-9: 대화상자 면의 네이티브 뷰를 components.go의 컴포넌트 dialogView로 그려, dialog_surface.go가 네이티브 뷰 기본 요소를 직접 호출하지 않는다.
+- F1329: 시리즈 head가 main의 check-tests 문제 63개 중 어느 것도 보고하지 않는다.
+- F1329-10: F1276, F1283-1, F1283-3을 product 동작이 없는 수정으로 나열한다.
 - F1329-9: owned-sessions.js의 comment가 openOwnedSession이 검사하는 owned session 규칙을 밝힌다.
 - F1321-3: docs/spec/plugins.ko.md#accounts는 제목이 `<name> 계정 제거`인 아이콘 전용 삭제 컨트롤을 적는다. docs/spec/settings.ko.md#controls와 같다.
 - F1290-24-8: 카드 머리의 탭 줄을 components_cards.go의 컴포넌트 tabStrip으로 그려, cards.go가 스크롤 기본 요소를 직접 호출하지 않는다.

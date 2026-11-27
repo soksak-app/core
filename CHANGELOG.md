@@ -5,6 +5,8 @@
 
 ## 2026-11-28
 - F1290-24-9: The native view of the dialog surface draws through the component dialogView in components.go, so dialog_surface.go no longer calls the native view primitive itself.
+- F1329: The series head reports none of the 63 check-tests issues of main.
+- F1329-10: F1276, F1283-1 and F1283-3 are listed as corrections without product behavior.
 - F1329-9: The comments of owned-sessions.js state the owned session rule that openOwnedSession checks.
 - F1321-3: docs/spec/plugins.md#accounts names the icon-only remove control titled `<name> 계정 제거`, as docs/spec/settings.md#controls states.
 - F1290-24-8: The tab strip of a card head draws through the component tabStrip in components_cards.go, so cards.go no longer calls the scroll primitive itself.
