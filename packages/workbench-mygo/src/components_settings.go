@@ -218,13 +218,25 @@ func (s *Shell) drawButton(c *ui.Context, control *SettingsControl, pane setting
 		// The title of the button shows as its tip, as the title attribute of the button does (docs/spec/settings.md#pages).
 		button.Tooltip(control.title)
 	}
+	paint := `fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"`
+	if control.iconOnly {
+		// The square icon button (.set-btn--icon): as wide as it is high, with its label as its tip and its accessible name
+		// (docs/spec/settings.md#controls).
+		side := pane.fieldH
+		if control.small {
+			side = pane.buttonSmH
+		}
+		button.Label(control.Label).Size(side, side).Shrink(0).Padding(0).Justify(ui.Center).Tooltip(control.Label).Children(func() {
+			ui.Icon(c, s.declaredIcon("0 0 16 16", paint, s.options.Declared.Icons[control.Icon])).Size(pane.menuIcon, pane.menuIcon).Shrink(0).TextColor(ink)
+		})
+		return
+	}
 	button.Children(func() {
 		if control.Icon == "" {
 			ui.Text(c, control.Label).FontSize(s.textControl()).TextColor(ink)
 			return
 		}
 		// The button icon is the icon of the set menu size, drawn before the label with the gap of the button (docs/spec/settings.md#controls).
-		paint := `fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"`
 		ui.Row(c).AlignItems(ui.Center).Gap(pane.btnGap).Children(func() {
 			ui.Icon(c, s.declaredIcon("0 0 16 16", paint, s.options.Declared.Icons[control.Icon])).Size(pane.menuIcon, pane.menuIcon).Shrink(0).TextColor(ink)
 			ui.Text(c, control.Label).FontSize(s.textControl()).TextColor(ink)
