@@ -1,6 +1,8 @@
 package workbench_test
 
 import (
+	"image"
+	"image/color"
 	"math"
 	"slices"
 	"strings"
@@ -55,5 +57,60 @@ func TestAShortcutNameWithoutOneKeyRefusesThePage(t *testing.T) {
 		if shown := f.shownErrors(); !slices.ContainsFunc(shown, func(text string) bool { return strings.Contains(text, want) }) {
 			t.Errorf("the shortcut %s showed no error %q: %q", name, want, shown)
 		}
+	}
+}
+
+// Every search field of the settings tab is the Search of the design (.c-search): an input with the search icon of the design and
+// no clear control, so a search with typed text keeps its shortcut hint free, and the text ends set-search-pad-end before the end of
+// the field (docs/spec/settings.md#controls).
+func TestASearchWithTextHasNoClearControlUnderItsHint(t *testing.T) {
+	f := declaredPluginPage(t, `{"component":"Search","label":"찾기","command":"core.settings-tab.search","shortcut":"core.home.search.focus"}`)
+	asked := map[string]bool{}
+	f.tester.SetSystemSymbols(func(name string, pointSize, scale float64) (image.Image, bool) {
+		asked[name] = true
+		return squareSymbols(name, pointSize, scale)
+	})
+	f.click("core.settings-tab.find", "core.settings-tab.search")
+	f.tester.Type(strings.Repeat("W", 60))
+	f.settle()
+	if _, ok := nodeLabeled(f.tester.ElementTree(), "cancel"); ok {
+		t.Error("the search with typed text draws a clear control")
+	}
+	if len(asked) > 0 {
+		t.Errorf("the search draws the symbols %v of the system in place of the search icon of the design", asked)
+	}
+	declared, err := workbench.Declared()
+	if err != nil {
+		t.Fatal(err)
+	}
+	padEnd, _ := declared.Metric("set-search-pad-end")
+	field := f.box("core.settings-tab.find", "core.settings-tab.search")
+	hint, ok := nodeLabeled(f.tester.ElementTree(), "⌘O")
+	if !ok {
+		t.Fatalf("the search draws no hint: %q", f.tester.Texts())
+	}
+	// The column between the end of the text room and the hint holds no ink of the text.
+	img := f.tester.Image()
+	scale := float32(img.Bounds().Dx()) / f.tester.ElementTree()[0].Bounds.W
+	at := func(x, y float32) color.RGBA { return img.RGBAAt(int(x*scale), int(y*scale)) }
+	room := field.X + field.W - float32(padEnd)
+	background := at(room+1, field.Y+3)
+	for x := room + 1; x < hint.Bounds.X-1; x += 0.5 {
+		for y := field.Y + 3; y < field.Y+field.H-3; y += 0.5 {
+			if got := at(x, y); got != background {
+				t.Fatalf("the typed text reaches %v, past the room of the text that ends at %v before the hint at %v", x, room, hint.Bounds.X)
+			}
+		}
+	}
+	for _, name := range []string{"core.settings-tab.search", "core.settings-tab.browse-search"} {
+		page := map[string]string{"core.settings-tab.search": "installed", "core.settings-tab.browse-search": "browse"}[name]
+		f.run("core.settings-tab.nav", map[string]string{"page": page})
+		f.settle()
+		if _, ok := exposedNode(f.tester.ElementTree(), name, ""); !ok {
+			t.Errorf("the page %s has no search %s", page, name)
+		}
+	}
+	if len(asked) > 0 {
+		t.Errorf("the searches of 설치됨 and 찾아보기 draw the symbols %v of the system in place of the search icon of the design", asked)
 	}
 }

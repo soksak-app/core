@@ -27,7 +27,7 @@ await openSettingsTab(ctx);
 await ctx.run("core.settings-tab.nav", { page: "installed" });
 
 /** The search input of Installed, and the ids of the plugin rows that the page shows. */
-const search = () => document.querySelector('input[type="search"][data-expose="core.settings-tab.search"]');
+const search = () => document.querySelector('input[data-expose="core.settings-tab.search"]');
 const shownIds = () => [...document.querySelectorAll(".set-plugin-row[data-plugin]")].map((el) => el.dataset.plugin).sort();
 /** Types a query into the search input as a person does: the value changes and an input event follows. */
 function type(query) {

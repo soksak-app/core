@@ -13,7 +13,7 @@ import { hasUpdate } from "./plugin-operations.js";
 import { contributionsState } from "./contributions.js";
 import { sectionNames } from "./registry.js";
 import { hideTabError, showTabError } from "./settings-errors.js";
-import { mark } from "./commands.js";
+import { search as searchField } from "./settings-components.js";
 import { compareVersions } from "@soksak/plugin-api";
 
 /** The rows of the plugin state, in the order the page shows them: installed and loaded plugins only, for Installed (docs/spec/settings.md#plugins). */
@@ -241,13 +241,7 @@ export function installedPage() {
   const counts = Object.fromEntries(Object.keys(FILTERS).map((name) => [name, rows.filter(FILTERS[name]).length]));
   const updates = rows.filter(hasUpdate);
   const list = installedList(rows, state.filter, state.query.trim().toLowerCase());
-  const search = element("input", "text-field");
-  search.type = "search";
-  search.placeholder = "설치된 플러그인 찾기";
-  search.value = state.query;
-  search.dataset.expose = "core.settings-tab.search";
-  mark(search, "core.settings-tab.search", {}, "query");
-  search.dataset.live = "";
+  const search = searchField({ placeholder: "설치된 플러그인 찾기", now: state.query, command: "core.settings-tab.search", expose: "core.settings-tab.search" });
   const segment = element("span", "set-seg");
   for (const [name, label] of [["all", `전체 ${counts.all}`], ["active", `사용 중 ${counts.active}`], ["disabled", `꺼짐 ${counts.disabled}`], ["updates", `업데이트 ${counts.updates}`], ["problems", `문제 ${counts.problems}`]]) {
     const pressed = state.filter === name;
@@ -297,13 +291,7 @@ export function browsePage() {
 export function browseHead(all, shown) {
   const hide = state.browse.hideInstalled;
   const query = state.browse.query.trim().toLowerCase();
-  const search = element("input", "text-field");
-  search.type = "search";
-  search.placeholder = "이름, 기능으로 찾기";
-  search.value = state.browse.query;
-  search.dataset.expose = "core.settings-tab.browse-search";
-  mark(search, "core.settings-tab.browse", { hideInstalled: hide }, "query");
-  search.dataset.live = "";
+  const search = searchField({ placeholder: "이름, 기능으로 찾기", now: state.browse.query, command: "core.settings-tab.browse", params: { hideInstalled: hide }, expose: "core.settings-tab.browse-search" });
   const switchEl = toggle("hideInstalled", hide, {
     expose: "core.settings-tab.browse-hide", command: "core.settings-tab.browse", params: { query: state.browse.query }, valueName: "hideInstalled", label: "설치한 것 숨기기",
   });

@@ -354,7 +354,8 @@ export function search({ placeholder, now = "", kbd = null, command, params = {}
   const wrap = element("div", "set-search-c");
   wrap.innerHTML = designIcon("search");
   const input = element("input", "set-input");
-  input.type = "search";
+  // The design draws the field as an input of type text, with no clear control: the end of the field holds the hint.
+  input.type = "text";
   input.value = now;
   input.placeholder = placeholder;
   input.spellcheck = false;
@@ -362,6 +363,14 @@ export function search({ placeholder, now = "", kbd = null, command, params = {}
   input.dataset.expose = expose;
   input.dataset.live = "";
   mark(input, command, params, valueName);
+  // Escape empties a field with a text, as it empties a search field of the browser, and runs the search with the empty query.
+  input.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || input.value === "") return;
+    e.preventDefault();
+    input.value = "";
+    // The event of the window of the field, so the binder of that document takes it.
+    input.dispatchEvent(new input.ownerDocument.defaultView.Event("input", { bubbles: true }));
+  });
   wrap.append(input);
   if (kbd !== null) wrap.append(element("span", "set-kbd", kbd));
   return wrap;

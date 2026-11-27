@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1250-4-11: 설정 페이지의 모든 검색칸은 디자인의 Search다. .set-input 모양의 type text input이며, 디자인의 검색 icon, set-search-pad-start와 set-search-pad-end 사이의 글, 끝의 shortcut 힌트가 있고, 디자인이 그리지 않으며 mygo에서 힌트가 덮던 지우기 control은 없다. Escape는 여전히 글이 있는 칸을 비운다. web의 설치됨과 찾아보기 페이지는 Search를 쓰고, mygo는 더 이상 돋보기와 취소 system 기호가 있는 system 검색칸을 그리지 않는다. plainControls는 더 이상 search 값을 갖지 않는다.
 - F1250-4: 선언과 그 사본은 mygo 설정 탭이 읽는 설정 metric set-box-r, set-row-pad-y, set-row-pad-x, set-row-gap, set-grp-gap, set-grp-t-gap, set-grp-d-gap, set-grp-indent, set-foot-h, set-toast-h, set-toast-pad-l을 디자인 값으로 선언한다. web app.css의 .set-switch와 .set-slide가 읽으므로 switch-* metric과 slide-value-w는 선언에 남고, packages/sok/go/src의 사본은 원본과 같다.
 - F1250-4-7-3: mygo 설치됨 페이지의 plugin row는 이름 위에 빈 자리가 없다. drawSettingsRow가 보통 row를 만든 뒤 plugin row를 만들었고, 쓰지 않는 첫 row가 plugin row마다 위에 비어 있었다.
 - F1250-4-7-1: mygo 설정 row를 여는 caption은 글 높이로 다음 줄 위에 선다. 이전에는 column 안에서 높이가 되는 basis 0부터 늘어나 다음 줄이 덮었다. 이제 caption은 글 크기에서 늘어난다. 프로젝트 폴더 row는 web row처럼 label area에 label을, control column에 text color 경로와 그 뒤의 찾아보기 버튼을 둔다.
