@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1250-4: mygo 플러그인 page는 Theme, Chip, Search item을 그린다. catalog의 swatch, 값마다 chip 하나와 제거할 수 있는 chip의 ×, 그리고 입력한 글자마다 command를 실행하고 글자를 유지하는 검색칸이다.
 - F1250-4: mygo 설정 Button은 디자인의 variant를 그린다. secondary는 card 위의 edge, primary는 rail, ghost는 edge 없이 muted 글자, danger는 edge에 섞은 no 색이다. hover는 fill 위에 inset 또는 흐린 no 색을 얹는다.
 - F1250-4: mygo 설정 탭의 foot은 되돌리기 toast가 있든 없든 rule 아래에 저장 줄 `✓ 바꾼 값은 바로 저장된다`를 보인다.
 - F1250-4: mygo의 플러그인 page는 선언에서 settings page를 그린다. 각 section은 경계 라벨이 있는 group이고, Select는 각 값의 label과 hint를 나열하며, Number는 stepper이고, Button은 선언된 icon을 label 앞에 그린다.

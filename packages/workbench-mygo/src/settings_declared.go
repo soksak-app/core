@@ -51,6 +51,9 @@ type DeclaredItem struct {
 	Size    string `json:"size"`
 	Icon    string `json:"icon"`
 	Command string `json:"command"`
+	// Placeholder is the empty text of a Search, and Remove says that the chips of a Chip have the × that runs Command with their value.
+	Placeholder string `json:"placeholder"`
+	Remove      bool   `json:"remove"`
 }
 
 // declaredPage builds the groups of a declared page. The key of an item of a plugin page is local to the plugin and is stored as
@@ -89,6 +92,13 @@ func (s *Shell) pluginItemRow(b *settingsBuilder, plugin, local string) (setting
 // declaredRow is the row of one item, drawn with its component. A row of a stored setting has its scope controls and its description;
 // a plugin setting whose stored value names no loaded plugin shows its badge beside the choice (docs/spec/settings.md#plugins).
 func (s *Shell) declaredRow(b *settingsBuilder, item DeclaredItem, plugin string) (settingsRow, error) {
+	switch item.Component {
+	case "Theme":
+		// Theme stores the theme of the application, so its key is the core key theme on every page.
+		return s.themeRow(b), nil
+	case "Chip":
+		return s.chipRow(b, item), nil
+	}
 	key := item.Key
 	if key != "" && plugin != "" {
 		key = plugin + "." + key
@@ -107,6 +117,21 @@ func (s *Shell) declaredRow(b *settingsBuilder, item DeclaredItem, plugin string
 	row.key, row.description = key, item.Description
 	b.model.declaredRows = append(b.model.declaredRows, row)
 	return row, nil
+}
+
+// chipRow is the row of a Chip item: one chip per value with its label in the flow of a line, and the × of a removable chip, which runs
+// the item command with the value of the chip (docs/spec/settings.md#controls).
+func (s *Shell) chipRow(b *settingsBuilder, item DeclaredItem) settingsRow {
+	row := settingsRow{name: item.Label, description: item.Description, list: true}
+	for _, value := range item.Values {
+		chip := b.add(SettingsControl{Name: "core.settings-tab.value-chip", Key: text(value.Value), Label: value.Label, kind: controlChip})
+		if item.Remove {
+			chip.remove = b.add(SettingsControl{Name: "core.settings-tab.row-act", Key: text(value.Value), Label: value.Label + " 빼기",
+				Command: settingCommand(item.Command, map[string]any{"value": value.Value}), kind: controlButton})
+		}
+		row.controls = append(row.controls, chip)
+	}
+	return row
 }
 
 // declaredControl is the control of the component of an item, which stores its value under key.
@@ -155,6 +180,15 @@ func (s *Shell) declaredControl(b *settingsBuilder, item DeclaredItem, key strin
 			return s.textField(b, key, 2048), nil
 		}
 		return s.textField(b, key, item.MaxLength), nil
+	case "Search":
+		// The typed text stays in the drafts of the tab, as the text of a field does, and each change runs the command with it as query.
+		draft := "find:" + item.Command
+		placeholder := item.Placeholder
+		if placeholder == "" {
+			placeholder = item.Label
+		}
+		return b.add(SettingsControl{Name: "core.settings-tab.find", Key: text(item.Command), Value: text(s.settingsTab.drafts[draft]), Label: placeholder,
+			Command: settingCommand(item.Command, nil), kind: controlText, param: "query", searchable: true, draft: draft}), nil
 	case "Button":
 		control := b.add(SettingsControl{Name: "core.settings-tab.button", Label: item.Label, Command: settingCommand(item.Command, nil), kind: controlButton,
 			Icon: item.Icon, Primary: item.Variant == "primary"})

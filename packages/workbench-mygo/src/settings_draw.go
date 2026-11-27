@@ -601,10 +601,17 @@ func (s *Shell) drawControl(c *ui.Context, control *SettingsControl, pane settin
 		if control.missingTip != "" {
 			chip.BorderColor(s.palette.Muted).BorderStyle(ui.BorderDashed).Tooltip(control.missingTip)
 		}
-		chip.Children(func() {
+		chip.Row().AlignItems(ui.Center).Gap(pane.nameGap).Children(func() {
 			name := ui.Text(c, control.Label).NoWrap().FontSize(s.textCaption()).TextColor(s.palette.Fg)
 			if control.missingTip != "" {
 				name.Strikethrough().TextColor(s.palette.Muted)
+			}
+			// The × of a removable chip runs its command with the value of the chip (docs/spec/settings.md#controls).
+			if remove := control.remove; remove != nil {
+				x := s.binder.Press(c, remove.Name, remove.Command.Name, remove.item(), remove.Command.Params).Label(remove.Label).Tooltip(remove.Label)
+				x.Children(func() {
+					ui.Icon(c, s.designIcon("settings-close")).Size(s.textCaption(), s.textCaption()).TextColor(s.palette.Muted)
+				})
 			}
 		})
 	case controlBadge:
@@ -992,6 +999,10 @@ func (s *Shell) drawSearchControl(c *ui.Context, control *SettingsControl) {
 		s.binder.Control(c, control.Name, control.Command.Name, control.item())
 		field := plain.search(c, s.binder.Bound(ui.TextInputBase(c, &value), control.Name)).Label(control.item()).Placeholder(control.Label)
 		if field.Changed() {
+			if control.draft != "" {
+				s.settingsTab.drafts[control.draft] = value
+				s.settingsInputsChanged()
+			}
 			s.runControl(control, value)
 		}
 		// The browser empties a search on Escape as its cancel does, and the cancel keeps the focus in the field. An empty search leaves

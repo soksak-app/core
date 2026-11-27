@@ -33,21 +33,26 @@ func (s *Shell) dependentRow(b *settingsBuilder, name string, control *SettingsC
 	return row
 }
 
+// themeRow is the row of the Theme component: one swatch per theme of the catalog, whose press runs core.settings.theme with its name
+// (docs/spec/settings.md#controls). The row is the key of the theme, so the search finds it on its page (docs/spec/settings.md#search).
+func (s *Shell) themeRow(b *settingsBuilder) settingsRow {
+	themeScope := s.controlScope("theme")
+	theme := settingsRow{key: "theme"}
+	for i := range s.settings.Catalog.Themes {
+		item := &s.settings.Catalog.Themes[i]
+		swatch := b.pressedButton("theme:"+item.Name, "core.settings-tab.theme", "", "core.settings.theme",
+			map[string]any{"name": item.Name, "scope": themeScope}, item.Name == s.value("theme"))
+		swatch.kind, swatch.theme, swatch.Label = controlSwatch, item, item.Name
+		theme.controls = append(theme.controls, swatch)
+	}
+	theme.controls = append(theme.controls, s.overrideControls(b, "theme", "전역 테마 사용")...)
+	return theme
+}
+
 // buildLook builds Look: the theme and its mode, the shape values and the display choices.
 func (s *Shell) buildLook(b *settingsBuilder) error {
 	catalog := s.settings.Catalog
-	themeScope := s.controlScope("theme")
-	theme := settingsRow{}
-	for i := range catalog.Themes {
-		item := &catalog.Themes[i]
-		theme.controls = append(theme.controls, b.pressedButton("theme:"+item.Name, "core.settings-tab.theme", "", "core.settings.theme",
-			map[string]any{"name": item.Name, "scope": themeScope}, item.Name == s.value("theme")))
-		last := theme.controls[len(theme.controls)-1]
-		last.kind, last.theme, last.Label = controlSwatch, item, item.Name
-	}
-	theme.controls = append(theme.controls, s.overrideControls(b, "theme", "전역 테마 사용")...)
-	// The row is the key of the theme, so the search finds it on this page (docs/spec/settings.md#search).
-	theme.key = "theme"
+	theme := s.themeRow(b)
 	mode, err := s.choiceRow(b, "모드", "mode", map[string]string{"dark": "어두움", "light": "밝음"})
 	if err != nil {
 		return err
