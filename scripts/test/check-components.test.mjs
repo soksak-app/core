@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { auditMygoFile, auditRepository, auditWebModule, missingComponents, MYGO_COMPONENTS, mygoSources, webModules } from "../check-settings-components.mjs";
+import { auditMygoFile, auditRepository, auditWebModule, missingComponents, MYGO_COMPONENTS, mygoSources, webModules } from "../check-components.mjs";
 
 test("a web settings function that creates an element is a finding at its line, named by its declaration", () => {
   const text = ["export function row() {", "  return element(\"div\", \"row\");", "}", "", "function page() {", "  // element(\"p\") in a comment", "  return element(\"p\");", "}"].join("\n");
@@ -37,9 +37,9 @@ test("a component name that no mygo source defines is reported", () => {
   assert.deepEqual(missingComponents(["func other() {}"]).length, MYGO_COMPONENTS.length);
 });
 
-test("the module set reads every settings module except the component module and no test file", () => {
-  assert.deepEqual(webModules(["settings-ui.js", "settings-controls.js", "settings-components.js", "settings-plugins.js", "other.js"]), ["settings-ui.js", "settings-plugins.js"]);
-  assert.deepEqual(mygoSources(["settings_draw.go", "settings_draw_test.go", "other.go"]), ["settings_draw.go"]);
+test("the module set reads every workbench module except the component modules, and every mygo source except the test files", () => {
+  assert.deepEqual(webModules(["settings-ui.js", "settings-controls.js", "settings-components.js", "card.js", "notes.css"]), ["settings-ui.js", "card.js"]);
+  assert.deepEqual(mygoSources(["settings_draw.go", "settings_draw_test.go", "card.go"]), ["settings_draw.go", "card.go"]);
 });
 
 test("every mygo component is defined by the settings draw source", () => {
@@ -47,7 +47,7 @@ test("every mygo component is defined by the settings draw source", () => {
   assert.deepEqual(missing, []);
 });
 
-test("the settings modules draw every visible element through a component of the set", () => {
+test("every visible object of the workbench modules is drawn through a component of the set", () => {
   const { findings } = auditRepository();
   assert.deepEqual(findings.map(({ file, line, what }) => `${file}:${line}: ${what}`), []);
 });
