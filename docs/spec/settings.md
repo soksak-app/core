@@ -138,7 +138,9 @@ Group `테마`, description `테마가 색과 형태의 기본값을 정하고, 
 | Label | Control | Choices | Default | Scope |
 | --- | --- | --- | --- | --- |
 | `테마` | Swatches | The ten themes `midnight`, `nord`, `solar`, `forest`, `ember`, `slate`, `mist`, `grape`, `sand` and `paper`; each swatch shows the theme colors and its name | `midnight` | common and project |
-| `모드` | Segment | `어두움` (`dark`), `밝음` (`light`) | `어두움` | common and project |
+| `모드` | Segment | `어두움` (`dark`), `밝음` (`light`), `시스템 따름` (`system`) | `어두움` | common and project |
+
+The mode `시스템 따름` (`system`) makes the effective mode the appearance of the system. The settings store `system`; the page and the window take the effective mode, `dark` or `light`, that the system shows. Each change of the system appearance reaches the host through its change event and the page follows it at once; no host polls the appearance. The window takes no appearance of its own in this mode, so the system draws it.
 
 The status tokens `ok` and `warn` take the values of the design file `settings-36 11.html`, lines 592 to 594, for each mode: dark `ok` `#4cc38a` and `warn` `#f0a33a`, light `ok` `#17784c` and `warn` `#9e5000`. Every theme declares both tokens for both modes with these values in `workbench.json`. The settings set them on the root with the other colors, and the success and warning notice icons draw them.
 
@@ -634,7 +636,7 @@ Each core setting accepts one form. Reading the settings files and every change 
 | `projectsFolder` | An absolute path, or a path that starts with `~/`, common scope, default `~/Projects`: the base folder of new projects and of Git imports ([project folder](projects.md#project-folder)). Another value is refused with `Invalid setting projectsFolder: <value>` |
 | `projectOpening` | `tabs` or `windows`, common scope |
 | `theme` | `midnight`, `nord`, `solar`, `forest`, `ember`, `slate`, `mist`, `grape`, `sand` or `paper` |
-| `mode` | `dark` or `light` |
+| `mode` | `dark`, `light` or `system` (the effective mode follows the system appearance) |
 | `font` | `mono-system`, `mono-jet`, `mono-d2coding` or `sans-system` |
 | `gap` | An integer from 0 to 32 (px): the gap between two adjacent cards: the full distance between them. The margin between the plane and the edge of the stage is half the gap. At 0 the two cards share one line: the plane gap is the border width, a card draws no border and no radius of its own, the drop zone of a tab drag draws no radius and a border of the border width, and the stage has no margin and shares its top line with the bottom line of the space bar and, while the project tabs stand at the left, its left line with the right line of the project column, so the edge of the plane is one line on each side (the seam) |
 | `radius` | An integer from 0 to 20 (px) |

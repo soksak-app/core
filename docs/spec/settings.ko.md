@@ -138,7 +138,9 @@
 | 라벨 | 컨트롤 | 선택지 | 기본값 | 범위 |
 | --- | --- | --- | --- | --- |
 | `테마` | 견본 | 열 개 테마 `midnight`, `nord`, `solar`, `forest`, `ember`, `slate`, `mist`, `grape`, `sand`, `paper`. 각 견본은 테마 색과 이름을 보인다 | `midnight` | 전역과 프로젝트 |
-| `모드` | 세그먼트 | `어두움`(`dark`), `밝음`(`light`) | `어두움` | 전역과 프로젝트 |
+| `모드` | 세그먼트 | `어두움`(`dark`), `밝음`(`light`), `시스템 따름`(`system`) | `어두움` | 전역과 프로젝트 |
+
+모드 `시스템 따름`(`system`)은 실제 모드를 시스템이 보이는 외형으로 정한다. 설정에는 `system`이 저장되고, 페이지와 창은 시스템이 보이는 `dark` 또는 `light`를 실제 모드로 쓴다. 시스템 외형이 바뀌면 host의 변경 event로 페이지가 즉시 따르며, 어떤 host도 외형을 주기적으로 조회하지 않는다. 이 모드에서 창은 자기 외형을 지정하지 않으므로 시스템이 그린다.
 
 상태 토큰 `ok`과 `warn`은 디자인 파일 `settings-36 11.html`의 592행부터 594행까지의 값을 모드별로 가진다: 어두움은 `ok` `#4cc38a`, `warn` `#f0a33a`이고, 밝음은 `ok` `#17784c`, `warn` `#9e5000`이다. 모든 테마는 두 모드의 두 토큰을 이 값으로 `workbench.json`에 선언한다. 설정은 이를 다른 색과 함께 루트에 설정하며, 성공과 경고 알림 아이콘이 이를 그린다.
 
@@ -634,7 +636,7 @@ Order 컴포넌트는 네 방향의 순서 목록을 카드 하나 안에 그린
 | `projectsFolder` | 절대 경로, 또는 `~/`로 시작하는 경로. 전역 범위, 기본값 `~/Projects`: 새 프로젝트와 Git 가져오기의 기본 폴더([프로젝트 폴더](projects.ko.md#프로젝트-폴더)). 다른 값은 `Invalid setting projectsFolder: <value>`로 거부된다 |
 | `projectOpening` | `tabs` 또는 `windows`, 전역 범위 |
 | `theme` | `midnight`, `nord`, `solar`, `forest`, `ember`, `slate`, `mist`, `grape`, `sand`, `paper` |
-| `mode` | `dark` 또는 `light` |
+| `mode` | `dark`, `light` 또는 `system`(실제 모드는 시스템 외형을 따른다) |
 | `font` | `mono-system`, `mono-jet`, `mono-d2coding`, `sans-system` |
 | `gap` | 0부터 32까지의 정수(px). 인접한 두 카드 사이의 간격 전체다. 평면과 스테이지 가장자리 사이의 여백은 간격의 절반이다. 0이면 두 카드가 한 줄을 공유한다. 평면 간격은 테두리 너비이고, 카드는 자기 테두리와 모서리를 그리지 않는다. 탭 드래그의 drop zone은 모서리를 그리지 않고 테두리 너비의 테두리를 그린다. 스테이지는 여백이 없고 위 줄을 space bar의 아래 줄과 공유한다. 프로젝트 탭이 왼쪽에 있으면 왼쪽 줄도 프로젝트 열의 오른쪽 줄과 공유한다. 그래서 평면의 가장자리는 양쪽에서 한 줄이다(seam) |
 | `radius` | 0부터 20까지의 정수(px) |
