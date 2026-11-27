@@ -1,0 +1,10 @@
+{
+  "name": "@sok-check/component-sheet",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "description": "Fixture: one settings page with each form component of the settings declaration once, and the statuses its Badge and Status components read.",
+  "license": "MIT",
+  "engines": { "soksak": "*" },
+  "files": ["plugin.json", "ui"]
+}

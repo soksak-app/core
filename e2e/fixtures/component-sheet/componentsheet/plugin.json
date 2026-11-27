@@ -127,15 +127,42 @@
             {
               "component": "Button",
               "label": "다시 확인",
-              "variant": "sm",
+              "variant": "secondary",
+              "icon": "refresh",
+              "command": "componentsheet.act"
+            },
+            {
+              "component": "Button",
+              "label": "취소",
+              "variant": "ghost",
+              "command": "componentsheet.act"
+            },
+            {
+              "component": "Button",
+              "label": "삭제",
+              "variant": "danger",
               "command": "componentsheet.act"
             },
             {
               "component": "Button",
               "label": "비활성",
-              "variant": "sm",
+              "variant": "secondary",
               "command": "componentsheet.act",
               "disabled": true
+            },
+            {
+              "component": "Button",
+              "label": "아이콘 버튼",
+              "variant": "secondary",
+              "icon": "gear",
+              "command": "componentsheet.act"
+            },
+            {
+              "component": "Button",
+              "label": "작게",
+              "variant": "secondary",
+              "size": "sm",
+              "command": "componentsheet.act"
             },
             {
               "component": "Toggle",
@@ -188,11 +215,8 @@
               "key": "componentsheet.home",
               "kind": "address",
               "label": "홈 주소",
-              "default": "",
-              "validate": {
-                "pattern": "^(https?://.+)?$",
-                "message": "http 또는 https 주소를 쓴다."
-              }
+              "placeholder": "https://",
+              "default": ""
             },
             {
               "component": "Number",
@@ -216,6 +240,7 @@
             {
               "component": "Search",
               "label": "설정 검색",
+              "placeholder": "설정 검색",
               "command": "componentsheet.search"
             },
             {
@@ -266,5 +291,13 @@
         }
       ]
     }
-  ]
+  ],
+  "surface": {
+    "composition": {
+      "kind": "view",
+      "page": "ui/page.html"
+    }
+  },
+  "mark": "C",
+  "icon": "<rect x=\"3\" y=\"3\" width=\"10\" height=\"10\" rx=\"2\"/>"
 }
