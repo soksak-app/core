@@ -6,7 +6,7 @@
  * the toolchain declarations and the shared layout cases. A part missing here
  * fails every run of the copy before any defect is written.
  */
-import { cpSync, mkdtempSync, symlinkSync } from "node:fs";
+import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -21,14 +21,49 @@ export const PACKAGE_PARTS = ["dist", "test", "scripts", "src", "docs", "package
  * the linked node_modules holds, is one of these parts.
  */
 export const ROOT_PARTS = ["package.json", "Makefile", ".node-version", "docs/spec/cases/layout", "scripts/node-test-evidence.mjs", "scripts/test-event-reporter.mjs"];
+/** The file of a copy that names the process which made it. */
+const OWNER_FILE = "owner.pid";
+
+/**
+ * Whether a process of the pid runs. Signal 0 only tests the process: EPERM means it runs under another user, and any other
+ * error than ESRCH is an error of the test, which the caller receives.
+ */
+function processRuns(pid) {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    if (error.code === "ESRCH") return false;
+    if (error.code === "EPERM") return true;
+    throw error;
+  }
+}
+
+/**
+ * Removes the copies of the prefix whose process has ended. A run that is killed cannot remove its copy, so the next copy of the
+ * prefix removes it; a copy whose process still runs is kept, and a folder without an owner file is not a copy.
+ */
+function removeEndedCopies(prefix) {
+  for (const name of readdirSync(tmpdir())) {
+    if (!name.startsWith(prefix)) continue;
+    const copy = join(tmpdir(), name);
+    const owner = join(copy, OWNER_FILE);
+    if (!existsSync(owner)) continue;
+    if (processRuns(Number(readFileSync(owner, "utf8")))) continue;
+    rmSync(copy, { recursive: true, force: true });
+  }
+}
 
 /**
  * Copies the parts into a new directory named with prefix; returns the copy's root and its package directory.
  * The parts come from the workspace, or from an earlier copy given as from: a run that measures several
  * defects copies its snapshot for each one, so an edit of the workspace during the run reaches none of them.
+ * The copy records the pid of this process, so a later copy of the prefix removes it once this process has ended.
  */
 export function copyWorkspace(prefix, from = { top: ROOT, root: REPO }) {
+  removeEndedCopies(prefix);
   const top = `${mkdtempSync(join(tmpdir(), prefix))}/`;
+  writeFileSync(`${top}${OWNER_FILE}`, String(process.pid));
   const root = `${top}packages/soksak/`;
   for (const part of PACKAGE_PARTS) cpSync(`${from.root}${part}`, `${root}${part}`, { recursive: true });
   for (const part of ROOT_PARTS) cpSync(`${from.top}${part}`, `${top}${part}`, { recursive: true });

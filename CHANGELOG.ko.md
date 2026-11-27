@@ -12,6 +12,7 @@
 - F1290-23: 프로젝트 그룹 캡션은 목록 안에서 측정값 그룹 여백만큼 들어가며, 11 point 굵기 650이다.
 - F1290-33: 활동 아이콘은 components_activity.go의 컴포넌트 drawActivityIcon이 그린다.
 - F1217-17-27-1: 변경의 actor를 이름으로 확인하는 설정 테스트가 단일 키 형태가 제거되었으므로 키 목록으로 초기화를 부른다.
+- F1310-1: SIGKILL로 끝난 실행이 남긴 break 복사본은 같은 접두사의 다음 복사가 지운다. 실행 중인 프로세스의 복사본은 남기며, 각 복사본은 owner.pid에 프로세스 id를 적는다.
 - F1290-33: 작업 화면의 닫힌 설정 힌트는 components_settings.go의 컴포넌트 drawClosedHint가 그리고, closed_hint.go는 표시 조건을 담는다.
 - F1304-3: 호스트 call folderSave는 제안 폴더 이름으로 저장 panel을 보이고 사람이 고른 절대 경로 또는 null을 답하며, Go, Rust, mygo 호스트에서 경로 요소가 아닌 이름을 거부한다.
 - F1290-13-1-1: 알림 센터의 모두 읽음 컨트롤은 읽지 않은 알림이 없으면 비활성이며, Button 컴포넌트의 비활성 모습인 선언 chrome metric `button-disabled-opacity`(.45)와 금지 커서로 그린다.
