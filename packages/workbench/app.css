@@ -16,7 +16,7 @@
   --bg:#101117;--card:#191b24;--fg:#ececf5;--muted:#8f92a4;
   --edge:#2b2e3d;--rule:#22242f;--rail:#7279ff;--focus:#ffb36b;
   --no:#ff7c7c;
-  --ok:#7fd9a0;
+  --ok:#4cc38a;
   --warn:#ffc27a;
 
   /* Shape. Independent of the mode. The settings set --r, --half-gap, --bw, --font and --size from the theme (settings.js). --divider, the

@@ -1213,7 +1213,7 @@ func (s *SettingsStore) pageTheme() (map[string]any, error) {
 		colors = theme.Light
 	}
 	tokens := map[string]string{}
-	for _, key := range []string{"bg", "card", "fg", "muted", "edge", "rule", "rail", "focus", "no", "fail"} {
+	for _, key := range []string{"bg", "card", "fg", "muted", "edge", "rule", "rail", "focus", "no", "fail", "ok", "warn"} {
 		tokens["--"+key] = colors[key]
 	}
 	// --acc-fg is the text on the accent, accentForeground of the rail token (themeTokens of packages/workbench/settings.js).

@@ -548,9 +548,10 @@ func TestTheThemeOfTheViewsPrecedesTheirPlacement(t *testing.T) {
 	}
 }
 
-// The theme of the views holds every token that the page workbench sends: the error token --fail and the text on an accent --acc-fg,
+// The theme of the views holds every token that the page workbench sends: the error token --fail, the status tokens --ok and --warn, and
+// the text on an accent --acc-fg,
 // which follows the rail token of the theme (docs/spec/settings.md#controls, settings.js themeTokens).
-func TestTheThemeOfTheViewsCarriesTheFailAndAccentTextTokens(t *testing.T) {
+func TestTheThemeOfTheViewsCarriesTheFailOkWarnAndAccentTextTokens(t *testing.T) {
 	_, stored := surfaceShell(t)
 	var theme struct {
 		Tokens map[string]string `json:"tokens"`
@@ -569,6 +570,11 @@ func TestTheThemeOfTheViewsCarriesTheFailAndAccentTextTokens(t *testing.T) {
 	}
 	if err := json.Unmarshal(raw, &declared); err != nil {
 		t.Fatal(err)
+	}
+	for _, key := range []string{"ok", "warn"} {
+		if theme.Tokens["--"+key] != declared.Themes[0].Dark[key] {
+			t.Fatalf("the theme of the views carries --%s %q, want %q", key, theme.Tokens["--"+key], declared.Themes[0].Dark[key])
+		}
 	}
 	if theme.Tokens["--fail"] != declared.Themes[0].Dark["fail"] || theme.Tokens["--acc-fg"] != "#ffffff" {
 		t.Fatalf("the theme of the views carries --fail %q and --acc-fg %q, want %q and #ffffff", theme.Tokens["--fail"], theme.Tokens["--acc-fg"], declared.Themes[0].Dark["fail"])
