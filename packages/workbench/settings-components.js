@@ -781,21 +781,6 @@ function folderCaption(path) {
   return caption;
 }
 
-/** The search field of the menu: the search icon at its start, and each typed text runs core.settings-tab.find {query}. */
-export function menuSearch(value) {
-  const field = element("div", "set-search");
-  field.innerHTML = designIcon("search");
-  const search = element("input", "text-field set-find");
-  search.type = "search";
-  search.placeholder = "설정 찾기";
-  search.value = value;
-  search.dataset.expose = "core.settings-tab.find";
-  search.dataset.live = "";
-  mark(search, "core.settings-tab.find", {}, "query");
-  field.append(search);
-  return field;
-}
-
 /** The menu: its search field and its groups in order (docs/spec/settings.md#menu). */
 export function menu(search, groups) {
   const nav = element("nav", "set-menu");
