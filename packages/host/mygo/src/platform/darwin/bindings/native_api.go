@@ -1672,6 +1672,16 @@ func Functions(library uintptr) (abi.NativeFunctions, error) {
 		purego.RegisterFunc(&functions.SpFactsFree, address)
 	}
 	{
+		address, err := purego.Dlsym(library, "sp_font_register_data")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API sp_font_register_data: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API sp_font_register_data: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.SpFontRegisterData, address)
+	}
+	{
 		address, err := purego.Dlsym(library, "sp_mono_ns")
 		if err != nil {
 			return abi.NativeFunctions{}, fmt.Errorf("native API sp_mono_ns: %w", err)

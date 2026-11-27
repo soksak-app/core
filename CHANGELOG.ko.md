@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1217-17-1-3: native 라이브러리는 sp_font_register_data로 글꼴 데이터를 process에 등록한다. 이 함수는 데이터를 복사한 뒤 graphics font를 등록한다.
 - F1217-17-1-3: 글꼴 받기 script가 release와 파일을 올바른 식별자로 선언해서 script가 실행된다.
 - F1217-17-1-3: web host는 글꼴 목록의 JetBrains Mono와 D2Coding face를 번들된 woff2 파일에서 읽는다. 이 파일은 scripts/fetch-fonts.mjs가 고정된 sha256으로 받는다.
 - F1217-17-1: 저장된 core 값 검사는 디자인의 모서리 범위 최댓값인 20을 쓴다.

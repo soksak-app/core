@@ -308,8 +308,11 @@ func Functions() abi.NativeFunctions {
 			result := C.sp_event_take_loss(C.uint8_t(a0))
 			return abi.SpEventRingLoss{Events: uint64(result.events), Bytes: uint64(result.bytes)}
 		},
-		SpEventWakeFd:     func() int32 { return int32(C.sp_event_wake_fd()) },
-		SpFactsFree:       func(a0 *byte) { C.sp_facts_free((*C.char)(unsafe.Pointer(a0))) },
+		SpEventWakeFd: func() int32 { return int32(C.sp_event_wake_fd()) },
+		SpFactsFree:   func(a0 *byte) { C.sp_facts_free((*C.char)(unsafe.Pointer(a0))) },
+		SpFontRegisterData: func(a0 unsafe.Pointer, a1 uint64, a2 *byte, a3 uint64) bool {
+			return bool(C.sp_font_register_data(a0, C.size_t(a1), (*C.char)(unsafe.Pointer(a2)), C.size_t(a3)))
+		},
 		SpMonoNs:          func() uint64 { return uint64(C.sp_mono_ns()) },
 		SpObserveFlush:    func() { C.sp_observe_flush() },
 		SpStallAwaitAwake: func() { C.sp_stall_await_awake() },
