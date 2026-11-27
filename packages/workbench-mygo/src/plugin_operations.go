@@ -213,6 +213,8 @@ func pluginRow(id string, unit *LoadedPlugin, state *PluginsState, listed map[st
 		row.Name, row.Description = entry.Name, entry.Description
 		maker := entry.Maker
 		row.Maker = &maker
+		updated := entry.Updated
+		row.Updated = &updated
 	}
 	if unit != nil {
 		row.Name, row.Description, row.Composition = unit.Name, unit.Description, unit.Composition

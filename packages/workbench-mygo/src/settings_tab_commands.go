@@ -41,6 +41,13 @@ func (s *Shell) registerSettingsTabCommands() {
 			w.browse.maker = *value.Maker
 			w.browse.limit = settingsBrowseFirst
 		}
+		if value.Sort != nil {
+			if !slices.Contains(settingsBrowseSorts, *value.Sort) {
+				return fmt.Errorf("sort must be one of %v, found %s", settingsBrowseSorts, *value.Sort)
+			}
+			w.browse.sort = *value.Sort
+			w.browse.limit = settingsBrowseFirst
+		}
 		if value.More {
 			w.browse.limit += settingsBrowseFirst
 		}

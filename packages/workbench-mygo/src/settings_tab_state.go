@@ -9,6 +9,8 @@ type settingsBrowse struct {
 	hideInstalled bool
 	// maker is the choice of the segment 만든 이: all, official (the maker soksak) or community (every other maker).
 	maker string
+	// sort is the choice of the select 정렬: updated (the newest update date first) or name.
+	sort string
 	// limit is the number of catalog rows shown; it starts at the first 30 rows and grows by 30 with core.settings-tab.browse {more}.
 	limit int
 }
@@ -18,6 +20,9 @@ const settingsBrowseFirst = 30
 
 // settingsBrowseMakers are the choices of the segment 만든 이 of Browse (docs/spec/settings.md#plugins).
 var settingsBrowseMakers = []string{"all", "official", "community"}
+
+// settingsBrowseSorts are the choices of the select 정렬 of Browse (docs/spec/settings.md#plugins).
+var settingsBrowseSorts = []string{"updated", "name"}
 
 // settingsConfirm is the open confirmation of a set or a plugin removal (docs/spec/settings.md#pages).
 type settingsConfirm struct {
@@ -42,6 +47,7 @@ type settingsBrowseStatus struct {
 	Query         string `json:"query"`
 	HideInstalled bool   `json:"hideInstalled"`
 	Maker         string `json:"maker"`
+	Sort          string `json:"sort"`
 	Shown         int    `json:"shown"`
 }
 

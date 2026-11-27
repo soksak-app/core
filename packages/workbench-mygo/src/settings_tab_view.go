@@ -314,7 +314,7 @@ func (s *Shell) settingsInputsChanged() {
 func (s *Shell) SettingsModelBuilds() int { return s.settingsTab.builds }
 
 func newSettingsTab() settingsTab {
-	return settingsTab{page: "look", scope: "common", filter: "all", back: "installed", browse: settingsBrowse{limit: settingsBrowseFirst, maker: "all"}, drafts: map[string]string{}}
+	return settingsTab{page: "look", scope: "common", filter: "all", back: "installed", browse: settingsBrowse{limit: settingsBrowseFirst, maker: "all", sort: "name"}, drafts: map[string]string{}}
 }
 
 // builder adds the controls of a card in document order.
@@ -1061,7 +1061,7 @@ func (s *Shell) settingsStatus() (any, error) {
 		rows[i] = settingsRowValue{Key: row.key, Name: row.name, Description: optional(row.description)}
 	}
 	status := settingsTabStatus{Page: w.page, Scope: w.scope, Find: w.find, Query: w.query, Filter: w.filter, Back: w.back,
-		Browse:   settingsBrowseStatus{Query: w.browse.query, HideInstalled: w.browse.hideInstalled, Maker: w.browse.maker, Shown: model.shown},
+		Browse:   settingsBrowseStatus{Query: w.browse.query, HideInstalled: w.browse.hideInstalled, Maker: w.browse.maker, Sort: w.browse.sort, Shown: model.shown},
 		Listed:   settingsList(model.listed),
 		Actions:  settingsList(model.actions),
 		Rows:     settingsList(rows),
@@ -1628,7 +1628,9 @@ type windowParam struct {
 	// HideInstalled is the switch of Browse, and More asks for the next rows of Browse.
 	HideInstalled *bool `json:"hideInstalled,omitempty"`
 	// Maker is the choice of the segment 만든 이 of Browse.
-	Maker  *string `json:"maker,omitempty"`
+	Maker *string `json:"maker,omitempty"`
+	// Sort is the choice of the select 정렬 of Browse.
+	Sort   *string `json:"sort,omitempty"`
 	More   bool    `json:"more,omitempty"`
 	Filter string  `json:"filter,omitempty"`
 	Scope  string  `json:"scope,omitempty"`

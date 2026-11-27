@@ -423,7 +423,7 @@ func (s *Shell) buildBrowse(b *settingsBuilder) error {
 	busy := status.Operation != nil && status.Operation.State == "running"
 	query := strings.ToLower(strings.TrimSpace(w.browse.query))
 	catalog := slices.Clone(s.pluginRowsOf(status))
-	sort.SliceStable(catalog, func(i, j int) bool { return strings.Compare(catalog[i].Name, catalog[j].Name) < 0 })
+	sortBrowseCatalog(catalog, w.browse.sort)
 	var matched []PluginRow
 	for _, row := range catalog {
 		if w.browse.hideInstalled && row.Installed != nil {
@@ -452,12 +452,15 @@ func (s *Shell) buildBrowse(b *settingsBuilder) error {
 	makers := b.add(SettingsControl{Name: "core.settings-tab.browse-maker", Key: text("browse-maker"), Value: text(w.browse.maker), Options: settingsBrowseMakers,
 		Command: settingCommand("core.settings-tab.browse", nil), kind: choiceKind(len(settingsBrowseMakers)), param: "maker",
 		labels: map[string]string{"all": "모두", "official": "공식", "community": "커뮤니티"}})
+	order := b.add(SettingsControl{Name: "core.settings-tab.browse-sort", Key: text("browse-sort"), Value: text(w.browse.sort), Options: settingsBrowseSorts,
+		Label: "정렬", Command: settingCommand("core.settings-tab.browse", nil), kind: controlSelect, param: "sort",
+		labels: map[string]string{"updated": "최근 업데이트 순", "name": "이름 순"}})
 	hide := hideInstalledSwitch(b, w.browse.hideInstalled)
 	count := fmt.Sprintf("%d개", len(catalog))
 	if query != "" || w.browse.hideInstalled {
 		count = fmt.Sprintf("%d / %d개", len(shown), len(catalog))
 	}
-	rows := []settingsRow{{controls: []*SettingsControl{search}}, {controls: []*SettingsControl{makers}}, {controls: []*SettingsControl{hide}}, {description: count}}
+	rows := []settingsRow{{controls: []*SettingsControl{search}}, {controls: []*SettingsControl{makers}}, {controls: []*SettingsControl{order}}, {controls: []*SettingsControl{hide}}, {description: count}}
 	for _, row := range shown {
 		b.model.listed = append(b.model.listed, row.ID)
 		rows = append(rows, s.catalogRow(b, row, catalog, busy))
@@ -475,6 +478,26 @@ func (s *Shell) buildBrowse(b *settingsBuilder) error {
 	}
 	b.group("플러그인 찾아보기", fmt.Sprintf("카탈로그 %d개. 하나를 누르면 설치 전에 자세히 본다.", len(catalog)), rows...)
 	return nil
+}
+
+// sortBrowseCatalog orders the catalog rows of Browse: updated puts the newest update date first, with a row without a date last, and
+// name orders by name; a tie is ordered by name (docs/spec/settings.md#plugins).
+func sortBrowseCatalog(catalog []PluginRow, choice string) {
+	sort.SliceStable(catalog, func(i, j int) bool {
+		if choice == "updated" {
+			a, b := "", ""
+			if catalog[i].Updated != nil {
+				a = *catalog[i].Updated
+			}
+			if catalog[j].Updated != nil {
+				b = *catalog[j].Updated
+			}
+			if a != b {
+				return a > b
+			}
+		}
+		return strings.Compare(catalog[i].Name, catalog[j].Name) < 0
+	})
 }
 
 // browseMakerMatches reports whether a catalog row is in the chosen maker of the segment 만든 이: official is the maker soksak, community

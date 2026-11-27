@@ -793,3 +793,47 @@ func TestTheBrowseSearchMatchesTheMaker(t *testing.T) {
 		t.Fatalf("the search community lists %v, want %v", f.tabStatus().Listed, want)
 	}
 }
+
+// browseFixtureWithUpdates is browseFixtureWithMakers whose registry gives each catalog id the update date of updated.
+func browseFixtureWithUpdates(t *testing.T, makers, updated map[string]string, installed ...string) *shellFixture {
+	t.Helper()
+	versions := map[string][]string{}
+	for id := range makers {
+		versions[id] = []string{"1.0.0"}
+	}
+	index := registryOf(versions)
+	for _, entry := range index["plugins"].([]any) {
+		plugin := entry.(map[string]any)
+		id := plugin["id"].(string)
+		plugin["maker"] = makers[id]
+		plugin["updated"] = updated[id]
+	}
+	plugins := &pluginsHost{registry: "file:///registry/index.json", index: index}
+	plugins.plugins = map[string]map[string]any{}
+	for _, id := range installed {
+		plugins.plugins[id] = map[string]any{"version": "1.0.0", "enabled": true, "sidecars": map[string]string{}}
+	}
+	f := pluginShell(t, plugins, "")
+	f.run("core.settings.open", nil)
+	f.run("core.settings-tab.nav", map[string]string{"page": "browse"})
+	return f
+}
+
+// The select 정렬 of Browse has the choices 최근 업데이트 순 (updated) and 이름 순 (name), and orders the catalog by the newest update
+// date first, or by name; the default is name (docs/spec/settings.md#plugins).
+func TestTheSortSelectOrdersTheCatalog(t *testing.T) {
+	makers := map[string]string{"zzz": "soksak", "aaa": "community", "mmm": "soksak"}
+	updated := map[string]string{"zzz": "2026-03-01", "aaa": "2026-01-01", "mmm": "2026-05-01"}
+	f := browseFixtureWithUpdates(t, makers, updated)
+	sortSelect, ok := findControl(f.controlsOf(), "core.settings-tab.browse-sort", "browse-sort")
+	if !ok || !slices.Equal(sortSelect.Options, []string{"updated", "name"}) {
+		t.Fatalf("the sort select is %+v, want the choices updated and name", sortSelect)
+	}
+	if want := []string{"aaa", "mmm", "zzz"}; !slices.Equal(f.tabStatus().Listed, want) {
+		t.Fatalf("the default order lists %v, want %v by name", f.tabStatus().Listed, want)
+	}
+	f.run("core.settings-tab.browse", map[string]string{"sort": "updated"})
+	if want := []string{"mmm", "zzz", "aaa"}; !slices.Equal(f.tabStatus().Listed, want) {
+		t.Fatalf("the updated order lists %v, want %v, newest first", f.tabStatus().Listed, want)
+	}
+}

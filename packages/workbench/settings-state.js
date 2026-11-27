@@ -14,7 +14,7 @@ export const state = {
   /** The filter of Installed: all, active, disabled, updates or problems. */
   filter: "all",
   /** The search text, the switch and the number of catalog rows shown in Browse. */
-  browse: { query: "", hideInstalled: false, maker: "all", shown: 30 },
+  browse: { query: "", hideInstalled: false, maker: "all", sort: "name", shown: 30 },
   /** The plugin whose page is shown, or null. */
   plugin: null,
   /** The page that the back link of a plugin page returns to: installed or browse. */

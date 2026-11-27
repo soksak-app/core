@@ -39,6 +39,7 @@ const PLUGIN_LIST_PAGES = ["installed", "browse"];
 /** The filters of Installed (docs/spec/settings.md#plugins). */
 const FILTERS = ["all", "active", "disabled", "updates", "problems"];
 const BROWSE_MAKERS = ["all", "official", "community"];
+const BROWSE_SORTS = ["updated", "name"];
 /** The rows that one press of More adds to Browse (docs/spec/settings.md#plugins). */
 const BROWSE_PAGE = 30;
 /** The keys of the sides, whose switches show a toast with the side name (docs/spec/settings.md#saving-and-undo). */
@@ -289,7 +290,7 @@ function statusOf() {
     find: state.find,
     query: state.query,
     filter: state.filter,
-    browse: { query: state.browse.query, hideInstalled: state.browse.hideInstalled, maker: state.browse.maker, shown },
+    browse: { query: state.browse.query, hideInstalled: state.browse.hideInstalled, maker: state.browse.maker, sort: state.browse.sort, shown },
     listed,
     actions,
     plugin: state.page === "plugin" ? state.plugin : null,
@@ -596,7 +597,7 @@ export function installSettingsTab(sink) {
     state.plugin = null;
     draw();
   });
-  registry.command("core.settings-tab.browse", ({ query, hideInstalled, maker, more }) => {
+  registry.command("core.settings-tab.browse", ({ query, hideInstalled, maker, sort, more }) => {
     if (query !== undefined) {
       if (typeof query !== "string") throw invalid("query must be a string");
       state.browse.query = query;
@@ -609,6 +610,10 @@ export function installSettingsTab(sink) {
     }
     if (maker !== undefined) {
       state.browse.maker = oneOf("maker", maker, BROWSE_MAKERS);
+      state.browse.shown = BROWSE_PAGE;
+    }
+    if (sort !== undefined) {
+      state.browse.sort = oneOf("sort", sort, BROWSE_SORTS);
       state.browse.shown = BROWSE_PAGE;
     }
     if (more !== undefined) {

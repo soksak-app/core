@@ -319,7 +319,7 @@ Clicking the row runs `core.settings-tab.plugin {plugin}`, which opens the plugi
 
 The list shows 30 rows at once. When more rows match, the button `<n>개 더 보기` shows, where `<n>` is the number of rows that the press adds: 30, or fewer for the last rows. The button runs `core.settings-tab.browse {more: true}`. When no row matches, the page shows `맞는 플러그인이 없다.`
 
-The rows are sorted by name with `localeCompare`. The registry index lists the maker, the categories and the update date of each plugin and no install counts, and the page filters by the maker. Rows show only the fields that the manifest and the index provide.
+The rows are sorted by the select `정렬`, which chooses `updated` (최근 업데이트 순: the newest update date first, a row without a date last) or `name` (이름 순: `localeCompare` order of the name). The default is `name`. The registry index lists the maker, the categories and the update date of each plugin and no install counts, and the page filters by the maker. Rows show only the fields that the manifest and the index provide.
 
 ### Plugin page
 

@@ -255,7 +255,7 @@ export function installedBadge() {
 export function browsePage() {
   const query = state.browse.query.trim().toLowerCase();
   const hide = state.browse.hideInstalled;
-  const all = catalogRows().toSorted((a, b) => a.name.localeCompare(b.name));
+  const all = catalogRows().toSorted(browseOrder(state.browse.sort));
   const maker = state.browse.maker;
   const matched = all.filter((row) => (!hide || row.installed === null)
     && (maker === "all" || (maker === "official") === (row.maker === "soksak"))
@@ -273,6 +273,18 @@ export function browsePage() {
   return [section({ label: "플러그인 찾아보기", description: `카탈로그 ${all.length}개. 분류를 고르고, 하나를 누르면 설치 전에 자세히 본다.`, rows: parts })];
 }
 
+/** The comparison of the rows of Browse: updated puts the newest update date first, a row without a date last; name orders by localeCompare. A tie is ordered by name. */
+function browseOrder(sort) {
+  const byName = (a, b) => a.name.localeCompare(b.name);
+  if (sort !== "updated") return byName;
+  return (a, b) => {
+    const left = a.updated ?? "";
+    const right = b.updated ?? "";
+    if (left !== right) return left < right ? 1 : -1;
+    return byName(a, b);
+  };
+}
+
 /** BrowseHead: the search of the catalog, the switch that hides the installed plugins and the count of the rows that show (docs/spec/settings.md#plugins). */
 export function browseHead(all, shown) {
   const hide = state.browse.hideInstalled;
@@ -286,8 +298,11 @@ export function browseHead(all, shown) {
   const switchEl = toggle("hideInstalled", hide, {
     expose: "core.settings-tab.browse-hide", command: "core.settings-tab.browse", params: { query: state.browse.query, maker }, valueName: "hideInstalled", label: "설치한 것 숨기기",
   });
+  const order = select("browse-sort", [["updated", "최근 업데이트 순"], ["name", "이름 순"]], state.browse.sort, {
+    command: "core.settings-tab.browse", params: {}, valueName: "sort", expose: "core.settings-tab.browse-sort",
+  });
   const count = caption(query === "" && !hide ? `${all.length}개` : `${shown.length} / ${all.length}개`);
-  return plugBrowseHead([row({ label: "", control: search, key: "browse-query" }), row({ label: "", control: makers, key: "browse-maker" }), row({ label: "설치한 것 숨기기", control: switchEl, key: "browse-hide" }), count]);
+  return plugBrowseHead([row({ label: "", control: search, key: "browse-query" }), row({ label: "", control: makers, key: "browse-maker" }), row({ label: "정렬", control: order, key: "browse-sort" }), row({ label: "설치한 것 숨기기", control: switchEl, key: "browse-hide" }), count]);
 }
 
 /** The description line of a plugin, a named element of the plugin pages (docs/spec/settings.md#plugin-page). */

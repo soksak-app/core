@@ -13,6 +13,7 @@
 - F1328-2: The mygo status lists each value of a Segmented as one choice entry with its label, its `on` state and the command of its setting, after the box entry.
 - F1329-1: The feature link F1231 names the current tests of the missing plugin warning, which F1231-3 renamed.
 - F1317-3: The search-rows fixture entry `gamma` carries the index members `maker`, `categories` and `updated`, so the registry reader accepts it and the search rows test passes.
+- F1217-17-8-4: The select 정렬 of Browse orders the catalog by the newest update date or by name on web and mygo.
 - F1217-17-8-3: The segment 만든 이 of Browse filters the catalog by maker on web and mygo, and the search matches the maker.
 - F1311-2: The page-wire harness of view-calls records the window error events of the view document, so a view event that the host refuses is reported with its text, and the report no longer throws in the harness.
 - F1290-24-2: The select of `plain_controls.go` moves to `components_settings.go`, so the component check finds no drawing of it outside a component in `plain_controls.go`; the F1290-24-1 search drawing is closed because F1250-4-11 removed it.
