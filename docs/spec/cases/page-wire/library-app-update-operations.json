@@ -95,7 +95,10 @@
                     "sidecars": {},
                     "plugins": {}
                   }
-                ]
+                ],
+                "maker": "soksak",
+                "categories": [],
+                "updated": "2026-11-01"
               },
               {
                 "id": "tty",
@@ -129,7 +132,10 @@
                     "sidecars": {},
                     "plugins": {}
                   }
-                ]
+                ],
+                "maker": "soksak",
+                "categories": [],
+                "updated": "2026-11-01"
               }
             ],
             "revoked": {
