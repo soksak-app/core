@@ -293,7 +293,10 @@ func (s *Shell) drawSettingsNavItem(c *ui.Context, control *SettingsControl, pan
 			if control.tone != "" {
 				badge = s.badgeColor(control.tone)
 			}
-			ui.Text(c, control.Badge).NoWrap().FontSize(s.textCaption()).TextColor(badge)
+			text := ui.Text(c, control.Badge).NoWrap().FontSize(s.textCaption()).TextColor(badge)
+			if control.Title != "" {
+				text = text.Tooltip(control.Title)
+			}
 		}
 	})
 }

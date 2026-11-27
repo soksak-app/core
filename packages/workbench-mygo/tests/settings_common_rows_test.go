@@ -1,0 +1,131 @@
+package workbench_test
+
+import (
+	"slices"
+	"strings"
+	"testing"
+)
+
+// The menu lists a plugin item only for a loaded and enabled plugin that declares settings or accounts; a disabled plugin is not listed
+// (docs/spec/settings.md#menu).
+func TestTheMenuListsNoDisabledPlugin(t *testing.T) {
+	plugins := &pluginsHost{registry: "file:///registry/index.json", index: registryOf(map[string][]string{"zzz": {"1.0.0"}}),
+		plugins: map[string]map[string]any{"zzz": {"version": "1.0.0", "enabled": false, "sidecars": map[string]string{}}}}
+	f := pluginShell(t, plugins, "")
+	f.run("core.settings.open", nil)
+	f.run("core.settings-tab.nav", map[string]string{"page": "installed"})
+	if f.has("core.settings-tab.plugin-item", "plugin:zzz") {
+		t.Fatal("the menu lists the disabled plugin zzz")
+	}
+}
+
+// The scope segment names the project and counts its overrides: 전역 | <project> · <n> (docs/spec/settings.md#page-head).
+func TestTheScopeSegmentNamesTheProjectAndCountsItsOverrides(t *testing.T) {
+	f := openedShell(t)
+	f.click("core.chrome.settings", "")
+	f.run("core.settings-tab.nav", map[string]any{"page": "look"})
+	labels := []string{}
+	for _, control := range f.modal().Controls {
+		if control.Name == "core.settings-tab.scope" {
+			labels = append(labels, control.Label)
+		}
+	}
+	if !slices.Contains(labels, "전역") || !slices.Contains(labels, "alpha · 0") {
+		t.Fatalf("the scope labels are %q, want 전역 and alpha · 0", labels)
+	}
+}
+
+// The project scope marks an overridden setting with the badge <project> 값 and a reset titled <label> 전역 값으로 되돌리기; the common scope
+// marks it with the warn chip <project>: <value> (docs/spec/settings.md#scope-of-a-control).
+func TestAnOverrideIsMarkedWithTheProjectBadgeAndTheTitledReset(t *testing.T) {
+	f := openedShell(t)
+	f.click("core.chrome.settings", "")
+	f.run("core.settings.set", map[string]any{"patch": map[string]any{"top": true}, "scope": "project"})
+	f.run("core.settings-tab.nav", map[string]any{"page": "workspace"})
+	f.run("core.settings-tab.scope", map[string]any{"scope": "project"})
+	var badge, reset bool
+	for _, control := range f.modal().Controls {
+		if control.Name == "core.settings-tab.override" && control.Label == "alpha 값" {
+			badge = true
+		}
+		if control.Name == "core.settings-tab.reset" && strings.HasSuffix(control.Label, " 전역 값으로 되돌리기") {
+			reset = true
+		}
+	}
+	if !badge || !reset {
+		t.Fatalf("the project tab has no badge alpha 값 (%v) or no titled reset (%v)", badge, reset)
+	}
+	f.run("core.settings-tab.scope", map[string]any{"scope": "common"})
+	f.run("core.settings-tab.nav", map[string]any{"page": "workspace"})
+	for _, control := range f.modal().Controls {
+		if control.Name == "core.settings-tab.applied" && strings.HasPrefix(control.Label, "alpha: ") {
+			return
+		}
+	}
+	t.Fatal("the common tab has no warn chip alpha: <value> of the override")
+}
+
+// The scope control shows only while a project is selected; without a project the page shows no scope control
+// (docs/spec/settings.md#page-head).
+func TestTheScopeControlIsAbsentOnTheProjectHome(t *testing.T) {
+	f := newShell(t, &storedHost{})
+	f.run("core.settings.open", nil)
+	f.run("core.settings-tab.nav", map[string]any{"page": "look"})
+	for _, control := range f.modal().Controls {
+		if control.Name == "core.settings-tab.scope" {
+			t.Fatalf("the project home shows the scope control %q", control.Label)
+		}
+	}
+}
+
+// The page Installed shows neither the badge 전역 전용 nor a scope control: a page without settings shows neither
+// (docs/spec/settings.md#page-head).
+func TestTheInstalledPageShowsNoCommonOnlyBadge(t *testing.T) {
+	plugins := &pluginsHost{registry: "file:///registry/index.json", index: registryOf(map[string][]string{"zzz": {"1.0.0"}}),
+		plugins: map[string]map[string]any{"zzz": {"version": "1.0.0", "enabled": true, "sidecars": map[string]string{}}}}
+	f := pluginShell(t, plugins, "")
+	f.run("core.settings.open", nil)
+	f.run("core.settings-tab.nav", map[string]any{"page": "installed"})
+	for _, control := range f.modal().Controls {
+		if control.Name == "core.settings-tab.badge" && control.Label == "전역 전용" {
+			t.Fatal("the installed page shows the badge 전역 전용")
+		}
+	}
+}
+
+// The menu badge of Installed carries its count as its title: 문제 <n> or 업데이트 <n> (docs/spec/settings.md#menu).
+func TestTheInstalledMenuBadgeCarriesItsTitle(t *testing.T) {
+	plugins := &pluginsHost{registry: "file:///registry/index.json", index: registryOf(map[string][]string{"zzz": {"1.0.0", "1.2.0"}}),
+		plugins: map[string]map[string]any{"zzz": {"version": "1.0.0", "enabled": true, "sidecars": map[string]string{}}}}
+	f := pluginShell(t, plugins, "")
+	f.run("core.settings.open", nil)
+	for _, control := range f.modal().Controls {
+		if control.Name == "core.settings-tab.nav" && control.Key != nil && *control.Key == "nav:installed" {
+			if control.Badge != "1" || control.Title != "업데이트 1" {
+				t.Fatalf("the Installed badge is %q with title %q, want 1 with 업데이트 1", control.Badge, control.Title)
+			}
+			return
+		}
+	}
+	t.Fatal("no Installed menu item")
+}
+
+// The page 에이전트 연동 is common only: it shows the badge 전역 전용 in place of the scope control, also while a project is selected
+// (docs/spec/settings.md#agents).
+func TestTheAgentsPageShowsTheCommonOnlyBadgeWhileAProjectIsSelected(t *testing.T) {
+	f := openedShell(t)
+	f.click("core.chrome.settings", "")
+	f.run("core.settings-tab.nav", map[string]any{"page": "agents"})
+	badge := false
+	for _, control := range f.modal().Controls {
+		if control.Name == "core.settings-tab.scope" {
+			t.Fatalf("the agents page shows the scope control %q", control.Label)
+		}
+		if control.Name == "core.settings-tab.badge" && control.Label == "전역 전용" {
+			badge = true
+		}
+	}
+	if !badge {
+		t.Fatal("the agents page shows no badge 전역 전용")
+	}
+}

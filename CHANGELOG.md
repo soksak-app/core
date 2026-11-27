@@ -20,6 +20,18 @@
 - F1217-17-11-1: The link refusal test of the sidebars passes the notice store that the sidebars require, as docs/spec/notifications.md#sidebar-notices states.
 - F1217-17-1-4: The theme swatch grid test expects the 6-point gap of the design's theme grid instead of the 8-point gap of an earlier declaration.
 - F1217-17-1-3: The mygo host registers the bundled TrueType font files with the platform at start, before the first window measures text.
+- F1217-17-11: The settings menu lists only the loaded and enabled plugins that declare settings or accounts, and mygo marks project overrides, names the project scope, shows the common-only badge on the agents page, and titles the Installed menu badge as the spec states.
+- F1217-17-27: core.settings.reset takes a keys list and refuses an empty, undeclared, common-only or repeated key by name; the single key form is removed.
+- F1283-1: The record references name the headings that the specifications have, and a reference to a removed file names the file without an anchor.
+- F1288-1: The Rust host refusal method for runtime.log calls is private, which removes the build warning about its private call type.
+- F1290: Every visible object of every screen, including one that appears once, is a component of the set, and every screen reuses one component per object.
+- F1295: The Go host theme-record test ends its waits at a deadline and names the records, probe events and host errors it saw, and waits for the first call of the second view.
+- F1277: The checklist records the surface test window and the window-check drawing items with their results.
+- F1290-3: The component check moves to the settings series; main runs no settings component check until its findings are converted.
+- F1222-2-1: The reduced motion override is delivered to the gpuikit host through its page call and its event, and the record of the held item states its reason and its retry condition in both languages.
+- F1298: The host audit accepts the contract declarations of the surface drawing, view theme and clone tests, and the clone refusal of an empty or dash address is a contract case.
+- F1297: The performance page-wire case declares the dropped batch bytes as a page value, because they depend on the measured duration.
+- F1296: A refused batch counts the bytes of its lost events as the fields and the name of each event, the clock statement included.
 - F1217-17-1-3: The native library registers font data for the process with sp_font_register_data, which copies the data and registers a graphics font.
 - F1217-17-1-3: The font fetch script declares its releases and their files with valid identifiers, so the script loads and runs.
 - F1217-17-1-3: The web host loads the JetBrains Mono and D2Coding faces of the font list from the bundled woff2 files, which scripts/fetch-fonts.mjs fetches with pinned sha256 values.

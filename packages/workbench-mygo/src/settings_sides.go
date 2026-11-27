@@ -5,8 +5,6 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-
-	"github.com/soksak-app/core/packages/workbench-mygo/src/layout"
 )
 
 // The sidebar list of Workspace (docs/spec/settings.md#pages): one row per side in the order of sidebarOrder. Each row shows its
@@ -82,7 +80,11 @@ func (s *Shell) sideRows(b *settingsBuilder, list sideList, sets []StoredSet, li
 				Label: s.opened().Title + " 값", kind: controlBadge, tone: "acc"}))
 		}
 		if !inProject && list.switches {
-			row.controls = append(row.controls, s.overrideControls(b, side, "")...)
+			row.controls = append(row.controls, s.overrideControls(b, side, name)...)
+		}
+		// The project tab resets the switch of an overridden side in its row (docs/spec/settings.md#scope-of-a-control).
+		if inProject && list.switches && s.settings.Overridden(side) {
+			row.controls = append(row.controls, b.resetButton(side, name+" 전역 값으로 되돌리기"))
 		}
 		link, err := s.choose(b, "link:"+place+":"+list.plugin, s.setOptions(sets), linked(links, place, list.plugin))
 		if err != nil {
@@ -112,9 +114,6 @@ func (s *Shell) sideRows(b *settingsBuilder, list sideList, sets []StoredSet, li
 	if inProject {
 		var marks []*SettingsControl
 		keys := []string{"links", list.order}
-		if list.switches {
-			keys = append(slices.Clone(layout.WindowSides), keys...)
-		}
 		for _, key := range keys {
 			if s.settings.Overridden(key) {
 				marks = append(marks, b.button("reset:"+key, "core.settings-tab.reset", s.opened().Title+" 값 지우기", "core.settings.reset",
