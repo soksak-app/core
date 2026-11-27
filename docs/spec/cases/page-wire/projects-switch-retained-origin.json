@@ -5,9 +5,11 @@
   "reason": "The case holds the host calls of a window (windowReady, projectOpen, projectShown, windowState, sidecarsRetain and the notices of the window), which the Go producer does not run; the workspace replies are the state of the registry, which the producer builds no project for (docs/spec/cases/page-wire/README.md#producer-runs).",
   "variables": {"cid-1":{"type":"string","example":"pb4b4c425-76fe-4f9e-a224-0a1a5c1f877e.1","source":"page"},"last-opened-1":{"type":"integer","example":1794625099382,"source":"page"}},
   "steps": [
+    {"call": {"name": "appearance"}},
+    {"reply": {"result": {"mode": "light"}}},
     {"call":{"name":"workspace","payload":{"kind":"snapshot"}}},
     {"reply":{"result":{"common":{},"pluginData": {}, "projects":[{"id":"project-retained-origin","root":"/work/one","identity":"1:1","title":"one","color":"#fff","named":1,"activeSpaceId":"spc-one","spaces":[{"id":"spc-one","title":"SPACE1","layout":{"state":{"root":{"card":"main"},"name":"one"}}},{"id":"space-retained-origin","title":"Hidden","layout":{"state":{"root":{"card":"hidden-card","data":{"activeId":"tab-retained-origin","tabs":[{"id":"tab-retained-origin","plugin":"retained-probe","origin":{"directory":"/work/retained-source"},"role":null}]}}}}}],"settings":{}}],"open":[]}}},
-    {"call":{"name":"setTheme","payload":{"scheme":"dark","tokens":{"--bg":"#101117","--card":"#191b24","--fg":"#ececf5","--muted":"#8f92a4","--edge":"#2b2e3d","--rule":"#22242f","--rail":"#7279ff","--acc-fg":"#ffffff","--focus":"#ffb36b","--no":"#ff7c7c", "--fail": "#ff7cd3", "--ok": "#4cc38a", "--warn": "#f0a33a","--r":"10px","--half-gap":"6px","--bw":"1px","--font":"ui-monospace,SFMono-Regular,Menlo,monospace","--size":"13px"}}}},
+    {"call": {"name": "setTheme", "payload": {"scheme": "dark", "tokens": {"--bg": "#101117", "--card": "#191b24", "--fg": "#ececf5", "--muted": "#8f92a4", "--edge": "#2b2e3d", "--rule": "#22242f", "--rail": "#7279ff", "--acc-fg": "#ffffff", "--acc-soft": "#7b82ff2b", "--bg1": "#12141c", "--fg2": "#afb1bb", "--fg3": "#888a96", "--focus": "#ffb36b", "--no": "#ff7c7c", "--fail": "#ff7cd3", "--bg4": "#212331", "--line2": "#33364c", "--ok": "#4cc38a", "--warn": "#f0a33a", "--r": "10px", "--half-gap": "6px", "--bw": "1px", "--font": "ui-monospace,SFMono-Regular,Menlo,monospace", "--size": "13px"}}}},
     {"reply":{"result":null}},
     {"call":{"name":"setMenuLanguage","payload":"en"}},
     {"reply":{"result":null}},

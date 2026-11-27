@@ -1,0 +1,17 @@
+{
+  "name": "surface-view-view-process",
+  "description": "A change of the setting viewProcess applies the settings of the page: the page sends its host theme and menu language, and no view starts.",
+  "replay": false,
+  "reason": "The settings change sends the host theme and the menu language, which only the host answers (docs/spec/cases/page-wire/README.md#producer-runs).",
+  "variables": {"theme": {"type": "object", "example": {"scheme": "dark", "tokens": {}}, "source": "page"}, "language": {"type": "string", "example": "en", "source": "page"}},
+  "steps": [
+    {"call":{"name":"setTheme","payload":"$theme"}},
+    {"reply":{"result":null}},
+    {"call":{"name":"setMenuLanguage","payload":"$language"}},
+    {"reply":{"result":null}},
+    {"call":{"name":"setTheme","payload":"$theme"}},
+    {"reply":{"result":null}},
+    {"call":{"name":"setMenuLanguage","payload":"$language"}},
+    {"reply":{"result":null}}
+  ]
+}

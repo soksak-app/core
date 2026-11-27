@@ -1356,6 +1356,8 @@ test("a page-start view waits for the initial project context and a disposed pre
 // The setting viewProcess at the creation of a view decides its process (docs/spec/plugin-processes.md#view-processes). The test
 // runs last in this file because the change of a setting writes page log records.
 test("the start values of a view carry the process that the setting viewProcess chooses", async () => {
+  // The change of the setting applies the settings of the page, so the page sends its host theme and menu language (docs/spec/cases/page-wire/surface-view-view-process.json).
+  wire = selectPageWire("surface-view-view-process");
   const { viewStartValues } = await import("../surface-modules.js?view-start");
   const { set } = await import("../settings.js");
   recordOrigin("tab-of-process", null, "test fixture");
@@ -1366,4 +1368,5 @@ test("the start values of a view carry the process that the setting viewProcess 
     set({ viewProcess: "plugin" }, "common", "test fixture");
   }
   assert.equal(viewStartValues({ surfaceId: "tab-of-process", declarations: {}, diagnostics: null }, null).process, "plugin");
+  wire.finish();
 });

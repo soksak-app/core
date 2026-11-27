@@ -1,0 +1,430 @@
+{
+  "name": "settings-system-mode",
+  "description": "The page reads the appearance of the system at the connection of the settings, applies the mode system with the appearance that the host reports, and applies each appearance that the host publishes while the stored mode is system.",
+  "replay": false,
+  "reason": "The Go and Rust producers answer the appearance call and notice in their own commits, after this page change lands.",
+  "filter": [
+    "setMenuLanguage"
+  ],
+  "variables": {
+    "theme-1": {
+      "type": "object",
+      "example": {
+        "scheme": "light",
+        "tokens": {
+          "--bg": "#eef0f4"
+        }
+      },
+      "source": "page"
+    },
+    "theme-2": {
+      "type": "object",
+      "example": {
+        "scheme": "dark",
+        "tokens": {
+          "--bg": "#111"
+        }
+      },
+      "source": "page"
+    },
+    "theme-3": {
+      "type": "object",
+      "example": {
+        "scheme": "dark",
+        "tokens": {
+          "--bg": "#111"
+        }
+      },
+      "source": "page"
+    },
+    "cid-1": {
+      "type": "string",
+      "example": "p7a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d.1",
+      "source": "page"
+    },
+    "cid-2": {
+      "type": "string",
+      "example": "p7a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d.2",
+      "source": "page"
+    }
+  },
+  "steps": [
+    {"call": {"name": "appearance"}},
+    {"reply": {"result": {"mode": "light"}}},
+    {
+      "listen": {
+        "event": "page-reload"
+      }
+    },
+    {
+      "listen": {
+        "event": "surface-pressed"
+      }
+    },
+    {
+      "listen": {
+        "event": "menu-command"
+      }
+    },
+    {
+      "listen": {
+        "event": "memory-pressure"
+      }
+    },
+    {
+      "listen": {
+        "event": "document-state"
+      }
+    },
+    {
+      "listen": {
+        "event": "surface-input"
+      }
+    },
+    {
+      "listen": {
+        "event": "overlay-pick"
+      }
+    },
+    {
+      "call": {
+        "name": "appearance"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "mode": "light"
+        }
+      }
+    },
+    {
+      "listen": {
+        "event": "appearance"
+      }
+    },
+    {
+      "listen": {
+        "event": "workspace-changed"
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "snapshot"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "common": {},
+          "pluginData": {},
+          "projects": [
+            {
+              "id": "prj-aaaaaa",
+              "title": "project",
+              "root": "/work/project",
+              "identity": "id",
+              "color": "#fff",
+              "named": 2,
+              "activeSpaceId": "spc-aaaaaa",
+              "spaces": [
+                {
+                  "id": "spc-aaaaaa",
+                  "title": "SPACE1",
+                  "layout": {
+                    "focusedId": "main",
+                    "named": 0,
+                    "windowSidebars": {},
+                    "sidebars": {},
+                    "leader": "main",
+                    "lastCard": 1,
+                    "state": {
+                      "root": {
+                        "card": "main",
+                        "data": {
+                          "tabs": [
+                            {
+                              "id": "tab-aaaaa1",
+                              "plugin": "fixture",
+                              "title": "fixture",
+                              "origin": {
+                                "directory": null
+                              },
+                              "role": null
+                            }
+                          ],
+                          "activeId": "tab-aaaaa1"
+                        }
+                      }
+                    }
+                  }
+                }
+              ],
+              "settings": {}
+            }
+          ],
+          "open": []
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "performance",
+        "payload": {
+          "action": "off"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "policy",
+          "classes": {
+            "lifecycle": "error",
+            "input": "error",
+            "call": "error",
+            "io": "error",
+            "frame": "error"
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {"call": {"name": "setTheme", "payload": {"scheme": "dark", "tokens": {"--bg": "#101117", "--card": "#191b24", "--fg": "#ececf5", "--muted": "#8f92a4", "--edge": "#2b2e3d", "--rule": "#22242f", "--rail": "#7279ff", "--acc-fg": "#ffffff", "--acc-soft": "#7b82ff2b", "--bg1": "#12141c", "--fg2": "#afb1bb", "--fg3": "#888a96", "--focus": "#ffb36b", "--no": "#ff7c7c", "--fail": "#ff7cd3", "--bg4": "#212331", "--line2": "#33364c", "--ok": "#4cc38a", "--warn": "#f0a33a", "--r": "10px", "--half-gap": "6px", "--bw": "1px", "--font": "ui-monospace,SFMono-Regular,Menlo,monospace", "--size": "13px"}}}},
+    {"reply": {"result": null}},
+    {"call": {"name": "setMenuLanguage", "payload": "en"}},
+    {"reply": {"result": null}},
+    {
+      "call": {
+        "name": "setTheme",
+        "payload": "$theme-1"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "settings",
+          "id": null,
+          "patch": {
+            "mode": "system"
+          },
+          "remove": []
+        },
+        "cids": [
+          "$cid-1"
+        ]
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "snapshot"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "common": {
+            "mode": "system"
+          },
+          "pluginData": {},
+          "projects": [
+            {
+              "id": "prj-aaaaaa",
+              "title": "project",
+              "root": "/work/project",
+              "identity": "id",
+              "color": "#fff",
+              "named": 2,
+              "activeSpaceId": "spc-aaaaaa",
+              "spaces": [
+                {
+                  "id": "spc-aaaaaa",
+                  "title": "SPACE1",
+                  "layout": {
+                    "focusedId": "main",
+                    "named": 0,
+                    "windowSidebars": {},
+                    "sidebars": {},
+                    "leader": "main",
+                    "lastCard": 1,
+                    "state": {
+                      "root": {
+                        "card": "main",
+                        "data": {
+                          "tabs": [
+                            {
+                              "id": "tab-aaaaa1",
+                              "plugin": "fixture",
+                              "title": "fixture",
+                              "origin": {
+                                "directory": null
+                              },
+                              "role": null
+                            }
+                          ],
+                          "activeId": "tab-aaaaa1"
+                        }
+                      }
+                    }
+                  }
+                }
+              ],
+              "settings": {}
+            }
+          ],
+          "open": []
+        }
+      }
+    },
+    {
+      "notice": {
+        "event": "appearance",
+        "payload": {
+          "mode": "dark"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "setTheme",
+        "payload": "$theme-2"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "settings",
+          "id": null,
+          "patch": {
+            "mode": "dark"
+          },
+          "remove": []
+        },
+        "cids": [
+          "$cid-2"
+        ]
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "snapshot"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "common": {
+            "mode": "dark"
+          },
+          "pluginData": {},
+          "projects": [
+            {
+              "id": "prj-aaaaaa",
+              "title": "project",
+              "root": "/work/project",
+              "identity": "id",
+              "color": "#fff",
+              "named": 2,
+              "activeSpaceId": "spc-aaaaaa",
+              "spaces": [
+                {
+                  "id": "spc-aaaaaa",
+                  "title": "SPACE1",
+                  "layout": {
+                    "focusedId": "main",
+                    "named": 0,
+                    "windowSidebars": {},
+                    "sidebars": {},
+                    "leader": "main",
+                    "lastCard": 1,
+                    "state": {
+                      "root": {
+                        "card": "main",
+                        "data": {
+                          "tabs": [
+                            {
+                              "id": "tab-aaaaa1",
+                              "plugin": "fixture",
+                              "title": "fixture",
+                              "origin": {
+                                "directory": null
+                              },
+                              "role": null
+                            }
+                          ],
+                          "activeId": "tab-aaaaa1"
+                        }
+                      }
+                    }
+                  }
+                }
+              ],
+              "settings": {}
+            }
+          ],
+          "open": []
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "setTheme",
+        "payload": "$theme-3"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "notice": {
+        "event": "appearance",
+        "payload": {
+          "mode": "light"
+        }
+      }
+    }
+  ]
+}

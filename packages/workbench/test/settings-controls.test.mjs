@@ -50,7 +50,8 @@ test("every setting form of the common scope is drawn with its one control", asy
   assert.equal(font.name, "core.settings-tab.choice");
   assert.equal(font.options.length, settings.FONTS.length, "the font choice has one option per font");
   const modes = (await controls()).filter((item) => item.key === "mode");
-  assert.deepEqual(modes.map((item) => [item.label, item.on]), [["어두움", true], ["밝음", false]], "the segment shows the applied value");
+  // The mode has the three declared choices, dark, light and 시스템 따름 (docs/spec/settings.md#pages).
+  assert.deepEqual(modes.map((item) => [item.label, item.on]), [["어두움", true], ["밝음", false], ["시스템 따름", false]], "the segment shows the applied value");
   assert.deepEqual(settings.CHOICES.fullRule, ["under", "over", "none"]);
   // The card auto-arrange setting has the two declared choices, resize and even, drawn as a segment with one button per choice.
   await ctx.run("core.settings-tab.nav", { page: "behavior" });

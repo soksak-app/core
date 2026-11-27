@@ -623,7 +623,7 @@ Each core setting accepts one form. Reading the settings files and every change 
 | `projectsFolder` | An absolute path, or a path that starts with `~/`, common scope, default `~/Projects`: the base folder of new projects and of Git imports ([project folder](projects.md#project-folder)). Another value is refused with `Invalid setting projectsFolder: <value>` |
 | `projectOpening` | `tabs` or `windows`, common scope |
 | `theme` | `midnight`, `nord`, `solar`, `forest`, `ember`, `slate`, `mist`, `grape`, `sand` or `paper` |
-| `mode` | `dark` or `light` |
+| `mode` | `dark`, `light` or `system` (the effective mode follows the system appearance) |
 | `font` | `mono-system`, `mono-jet`, `mono-d2coding` or `sans-system` |
 | `gap` | An integer from 0 to 32 (px): the gap between two adjacent cards: the full distance between them. The margin between the plane and the edge of the stage is half the gap. At 0 the two cards share one line: the plane gap is the border width, a card draws no border and no radius of its own, the drop zone of a tab drag draws no radius and a border of the border width, and the stage has no margin and shares its top line with the bottom line of the space bar and, while the project tabs stand at the left, its left line with the right line of the project column, so the edge of the plane is one line on each side (the seam) |
 | `radius` | An integer from 0 to 20 (px) |

@@ -2,6 +2,7 @@
 // writes the settings, and the change answers once the host wrote them (docs/spec/external-sidebars.md#window-tools).
 import assert from "node:assert/strict";
 import test from "node:test";
+import { drained } from "./support/drained.mjs";
 import { JSDOM } from "jsdom";
 import { host, selectPageWire } from "@soksak/runtime";
 import { HostWorkspaceStore } from "../host-store.js";
@@ -26,6 +27,10 @@ test("a switch reaches the drawing before the settings write, and answers after 
     const pending = change({ left: false }, "common", "core.settings.set").then(() => { answered = true; });
     assert.deepEqual(order, ["draw left false"], "the change reached the drawing after the write started");
     await orderedCallsAnswered();
+    // The page writes the settings in a promise chain of the change (settings.js set: Promise.all of the earlier writes and the propagation, then
+    // store.settings). The ordered calls no longer cover that chain, since the menu language is sent at once (F1289-2-4), so the test waits for
+    // the macrotask that follows all microtasks, which is when the chain has called store.settings.
+    await drained();
     // The write starts after the snapshot is read, and the page sends it to the host.
     const written = wire.calls.filter(({ name, payload }) => name === "workspace" && payload.kind === "settings");
     assert.deepEqual(written.map(({ payload }) => payload.patch), [{ left: false }]);

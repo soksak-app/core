@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-27
+- F1289-2-4: page는 외형 응답, 설정 스냅샷, 성능과 로그 정책, 그 다음 host 테마와 메뉴 언어 순서로 시작한다. 저장된 모드 system은 시스템 외형을 따르며, page-wire 케이스가 그 순서의 호출을 기록한다.
 - F1290-23: 프로젝트 행의 이름은 측정값 home-row-name에서 온 13 point, 굵기 600이다.
 - F1290-23: 프로젝트 홈 브랜드는 22 point 로고 옆에 SOKSAK 상표와 그 뒤의 어디서 시작할까? 줄을 보이며, 측정값 home-brand-gap, home-brand-logo, home-brand-name, home-brand-tag에서 온다.
 - F1290-23: 프로젝트 홈의 행이 프로젝트 이름의 목록 하나이며, 홈 열과 같은 너비로 가운데에 놓이고 측정값 10 point 반지름을 쓴다.
