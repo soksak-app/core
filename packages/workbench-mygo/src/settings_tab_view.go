@@ -144,14 +144,16 @@ type SettingsControl struct {
 	unit       string
 	theme      *CatalogTheme // the theme of a swatch
 	maxLength  int
-	searchable bool             // a field that runs its command for each change, as the plugin search does
-	iconOnly   bool             // a button that draws its icon and no visible label; its label is its tip and its accessible name
-	mono       bool             // a text field of an address, which draws its text in the mono font
-	kbd        string           // the key text of the shortcut hint of a Search, or empty
-	tone       string           // the tone of a badge: ok, acc, warn, err or neutral (docs/spec/settings.md#controls)
-	setup      *setupRow        // the content of a row of the agent group
-	account    *accountRow      // the content of a row of the group Accounts
-	browse     *SettingsControl // the button of a folder control, which chooses another folder
+	searchable bool   // a field that runs its command for each change, as the plugin search does
+	iconOnly   bool   // a button that draws its icon and no visible label; its label is its tip and its accessible name
+	mono       bool   // a text field of an address, which draws its text in the mono font
+	kbd        string // the key text of the shortcut hint of a Search, or empty
+	tone       string // the tone of a badge: ok, acc, warn, err or neutral (docs/spec/settings.md#controls)
+	// strong says that a caption is a name in the text color at weight 600 and the control size, as the name of a set card (.set-set__head).
+	strong  bool
+	setup   *setupRow        // the content of a row of the agent group
+	account *accountRow      // the content of a row of the group Accounts
+	browse  *SettingsControl // the button of a folder control, which chooses another folder
 }
 
 // accountRow is the content of a row of the group Accounts: the line of the account, its usage lines and its controls.
@@ -175,9 +177,11 @@ type settingsRow struct {
 	// (docs/spec/settings.md#pages).
 	side   bool
 	number string
-	// card says that the row is a sidebar set drawn as the card of the design's .set-row, with its buttons in a second column
-	// (docs/spec/settings.md#sidebar-sets). current says that the card is the edited set, whose edge takes the focus color.
+	// card says that the row is a sidebar set drawn as the card of the design's .set-row, with the lines of its body in its first
+	// column and its controls, the actions, in a second column (docs/spec/settings.md#sidebar-sets). current says that the card is the
+	// edited set, whose edge takes the rail color.
 	card, current bool
+	lines         [][]*SettingsControl
 	// note is the focus note of a window side row, shown beside its name (docs/spec/settings.md#plugin-page).
 	note string
 	// indent says that the row depends on a parent setting, so it is indented under it, and disabled that its controls take no

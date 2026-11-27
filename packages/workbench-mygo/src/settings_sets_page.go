@@ -27,7 +27,6 @@ func (s *Shell) buildSets(b *settingsBuilder) error {
 	rows := make([]settingsRow, 0, len(sets)+1)
 	for _, set := range sets {
 		rows = append(rows, s.setRow(b, set, links, scope))
-		rows = append(rows, s.missingLineRows(b, set)...)
 	}
 	rows = append(rows, settingsRow{controls: []*SettingsControl{b.button("sets:create", "core.settings-tab.create", "새 세트", "core.settings.sets.create",
 		map[string]any{"scope": scope})}})
@@ -55,32 +54,42 @@ func (s *Shell) setRow(b *settingsBuilder, set StoredSet, links []StoredLink, sc
 	if set.Layout == "tabs" {
 		layout = "탭"
 	}
-	controls := []*SettingsControl{
-		b.add(SettingsControl{Name: "core.settings-tab.set-title", Key: text("set-title:" + set.ID), Label: name, kind: controlCaption}),
-		b.add(SettingsControl{Name: "core.settings-tab.badge", Key: text("badge:layout:" + set.ID), Label: layout, kind: controlMark}),
+	// The body (.set-set__body): the head line with the name, the neutral layout badge and the users, the line of the chips, which have
+	// no × in the list, and one warning line per missing plugin.
+	head := []*SettingsControl{
+		b.add(SettingsControl{Name: "core.settings-tab.set-title", Key: text("set-title:" + set.ID), Label: name, kind: controlCaption, strong: true}),
+		b.add(SettingsControl{Name: "core.settings-tab.badge", Key: text("badge:layout:" + set.ID), Label: layout, kind: controlBadge, tone: "neutral"}),
 	}
 	if users := s.setUsers(set.ID, links); len(users) > 0 {
-		controls = append(controls, b.add(SettingsControl{Key: text("users:" + set.ID),
-			Label: "· 쓰는 곳: " + strings.Join(users, ", "), kind: controlCaption}))
+		head = append(head, b.add(SettingsControl{Key: text("users:" + set.ID), Label: "· 쓰는 곳: " + strings.Join(users, ", "), kind: controlCaption}))
 	}
-	controls = append(controls, s.sectionChips(b, set, scope)...)
+	chips := s.sectionChips(b, set, scope, false)
 	if len(set.Sections) == 0 {
-		controls = append(controls, b.add(SettingsControl{Key: text("empty:" + set.ID), Label: "섹션 없음", kind: controlCaption}))
+		chips = append(chips, b.add(SettingsControl{Key: text("empty:" + set.ID), Label: "섹션 없음", kind: controlCaption}))
 	}
-	if w.editing == set.ID {
-		controls = append(controls, b.small("done:"+set.ID, "core.settings-tab.edit", "완료", "core.settings-tab.edit", map[string]any{"set": nil}))
-	} else {
-		controls = append(controls, b.small("edit:"+set.ID, "core.settings-tab.edit", "편집", "core.settings-tab.edit", map[string]any{"set": set.ID}))
+	lines := [][]*SettingsControl{head, chips}
+	for _, warning := range s.missingLineRows(b, set) {
+		lines = append(lines, warning.controls)
 	}
-	controls = append(controls, b.small("delete:"+set.ID, "core.settings-tab.delete", "삭제", "core.settings-tab.confirm",
-		map[string]any{"kind": "set", "id": set.ID, "answer": "ask"}))
-	row := settingsRow{name: name, key: set.ID, controls: controls, card: true, current: w.editing == set.ID}
-	if w.confirm.kind == "set" && w.confirm.id == set.ID {
-		row.description = confirmLine(s.setUsers(set.ID, links))
-		row.controls = append(row.controls,
+	// The actions (.set-set__actions): 편집, or 완료 while the set is edited, and 삭제; the confirmation of a removal stands in their place.
+	var actions []*SettingsControl
+	switch {
+	case w.confirm.kind == "set" && w.confirm.id == set.ID:
+		actions = []*SettingsControl{
+			b.add(SettingsControl{Key: text("confirm:" + set.ID), Label: confirmLine(s.setUsers(set.ID, links)), kind: controlCaption}),
 			b.small("confirm-no:"+set.ID, "core.settings-tab.confirm-no", "취소", "core.settings-tab.confirm", map[string]any{"kind": "set", "id": set.ID, "answer": "no"}),
-			b.small("confirm-yes:"+set.ID, "core.settings-tab.confirm-yes", "삭제", "core.settings-tab.confirm", map[string]any{"kind": "set", "id": set.ID, "answer": "yes"}))
+			b.small("confirm-yes:"+set.ID, "core.settings-tab.confirm-yes", "삭제", "core.settings-tab.confirm", map[string]any{"kind": "set", "id": set.ID, "answer": "yes"}),
+		}
+	case w.editing == set.ID:
+		actions = []*SettingsControl{b.small("done:"+set.ID, "core.settings-tab.edit", "완료", "core.settings-tab.edit", map[string]any{"set": nil})}
+	default:
+		actions = []*SettingsControl{b.small("edit:"+set.ID, "core.settings-tab.edit", "편집", "core.settings-tab.edit", map[string]any{"set": set.ID})}
 	}
+	if w.confirm.kind != "set" || w.confirm.id != set.ID {
+		actions = append(actions, b.small("delete:"+set.ID, "core.settings-tab.delete", "삭제", "core.settings-tab.confirm",
+			map[string]any{"kind": "set", "id": set.ID, "answer": "ask"}))
+	}
+	row := settingsRow{name: name, key: set.ID, lines: lines, controls: actions, card: true, current: w.editing == set.ID}
 	return row
 }
 
@@ -116,9 +125,10 @@ func (s *Shell) pluginNameOf(id string) string {
 	return id
 }
 
-// sectionChips are the chips of the sections of a set, each with its removal control. A section of a plugin that is not loaded has a
+// sectionChips are the chips of the sections of a set, each with its removal control when removable: the editor removes a section, and
+// the list shows the chips alone. A section of a plugin that is not loaded has a
 // dashed chip with its name struck through and the tooltip `<name>(<id>) plugin required` (docs/spec/plugins.md#missing-plugins).
-func (s *Shell) sectionChips(b *settingsBuilder, set StoredSet, scope string) []*SettingsControl {
+func (s *Shell) sectionChips(b *settingsBuilder, set StoredSet, scope string, removable bool) []*SettingsControl {
 	var controls []*SettingsControl
 	for index, id := range set.Sections {
 		chip := SettingsControl{Name: "core.settings-tab.chip", Key: text(fmt.Sprintf("chip:%s:%d", set.ID, index)), Label: s.sectionNames([]string{id})[0], kind: controlChip}
@@ -129,6 +139,9 @@ func (s *Shell) sectionChips(b *settingsBuilder, set StoredSet, scope string) []
 			chip.missingTip = fmt.Sprintf("%s(%s) 플러그인 필요", line.Name, plugin)
 		}
 		controls = append(controls, b.add(chip))
+		if !removable {
+			continue
+		}
 		controls = append(controls, b.button(fmt.Sprintf("remove:%s:%d", set.ID, index), "core.settings-tab.row-act", "×", "core.settings.sets.row",
 			map[string]any{"id": set.ID, "action": "remove", "index": index, "scope": scope}))
 	}
@@ -156,7 +169,7 @@ func (s *Shell) setEditor(b *settingsBuilder, set StoredSet, scope string) {
 		Command: settingCommand("core.settings.sets.update", update), kind: choiceKind(2), param: "layout", labels: map[string]string{"list": "목록", "tabs": "탭"}})
 	rows := []settingsRow{{name: "이름", controls: []*SettingsControl{title}}, {name: "배치", controls: []*SettingsControl{layout}}}
 	chips := settingsRow{name: "섹션", list: true}
-	chips.controls = append(chips.controls, s.sectionChips(b, set, scope)...)
+	chips.controls = append(chips.controls, s.sectionChips(b, set, scope, true)...)
 	if len(set.Sections) == 0 {
 		chips.description = "아직 섹션이 없다."
 	}

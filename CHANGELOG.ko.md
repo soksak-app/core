@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1250-4-7-2-1: 사이드바 세트의 mygo 세트 카드는 settings-sets.js처럼 본문을 그린다. 글 색 weight 600의 이름, neutral 배치 badge, 쓰는 곳이 있는 머리 줄, 목록에서 ×가 없는 chip 줄, 경고 줄이다. 삭제 질문, 취소, 삭제가 편집과 삭제의 자리를 갖는다. element 이름이 있는 caption은 더 이상 자기 box 앞에 빈 box를 더하지 않으며, 이 빈 box가 세트 이름을 간격만큼 밀었다.
 - F1250-4-7-6: 사이드바 세트의 세트 카드는 web과 mygo 모두 디자인의 .set-row다. set-set-pad-y와 set-set-pad-x padding, 열 간격 set-set-gap, set-set-r 모서리, background 위의 rule 테두리, 세트를 편집하는 동안 rail 테두리다. accent 위의 글 색은 선언된 값 acc-fg-dark, acc-fg-light, acc-fg-split을 읽으므로 mygo의 어떤 paint 호출도 literal 값을 갖지 않는다.
 - F1250-4-7-5: web 폴더 control의 주석은 web과 mygo가 그리는 대로 경로가 페이지의 글 font라고 밝힌다. 이전 주석은 어떤 규칙도 경로에 주지 않는 고정폭 font를 말했다.
 - F1250-4-11: 설정 페이지의 모든 검색칸은 디자인의 Search다. .set-input 모양의 type text input이며, 디자인의 검색 icon, set-search-pad-start와 set-search-pad-end 사이의 글, 끝의 shortcut 힌트가 있고, 디자인이 그리지 않으며 mygo에서 힌트가 덮던 지우기 control은 없다. Escape는 여전히 글이 있는 칸을 비운다. web의 설치됨과 찾아보기 페이지는 Search를 쓰고, mygo는 더 이상 돋보기와 취소 system 기호가 있는 system 검색칸을 그리지 않는다. plainControls는 더 이상 search 값을 갖지 않는다.

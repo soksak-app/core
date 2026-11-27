@@ -253,8 +253,9 @@ func (f *shellFixture) controlsNamed(name string) []struct {
 	return found
 }
 
-// The sets page shows each section of a set as a chip, and each chip has one × that removes it. The page has no reorder button, and the
-// select Add section… lists the registered sections that the set does not contain (docs/spec/settings.md#pages).
+// The sets page shows each section of a set as a chip, and each chip of the editor has one × that removes it; the row of the set in the
+// list shows its chips without ×. The page has no reorder button, and the select Add section… lists the registered sections that the
+// set does not contain (docs/spec/settings.md#pages).
 func TestTheSetsPageShowsSectionChipsWithOneRemoveAndAnAddSelect(t *testing.T) {
 	f := newShell(t, acme())
 	f.run("core.settings.open", nil)
@@ -264,8 +265,9 @@ func TestTheSetsPageShowsSectionChipsWithOneRemoveAndAnAddSelect(t *testing.T) {
 	if len(chips) == 0 {
 		t.Fatal("the edited set shows no section chip")
 	}
-	if got := f.controlsNamed("core.settings-tab.row-act"); len(got) != len(chips) {
-		t.Fatalf("%d chips have %d removal controls", len(chips), len(got))
+	// The edited set shows its chips in its row and in its editor, and only the chips of the editor have the ×.
+	if got := f.controlsNamed("core.settings-tab.row-act"); 2*len(got) != len(chips) {
+		t.Fatalf("%d chips of the row and the editor have %d removal controls", len(chips), len(got))
 	}
 	for _, control := range f.settingsTabNow().Controls {
 		if control.Name == "core.settings-tab.row-act" && control.Command != nil && control.Command.Name != "core.settings.sets.row" {
