@@ -69,7 +69,7 @@ test("a choice component whose values do not hold the shown value refuses the pa
 test("a page of every component of the set draws each item with its component", () => {
   const { registerSource } = sheet;
   registerSource("probe.badges", () => [{ label: "설치됨", tone: "ok" }, { label: "다름", tone: "warn" }]);
-  registerSource("probe.status", () => [{ id: "mcp", label: "MCP 등록", path: "~/.claude.json", state: "differs" }]);
+  registerSource("probe.status", () => ({ parts: [{ part: "mcp", file: "~/.claude.json", state: "missing", reason: "differs" }], running: null }));
   assert.throws(() => registerSource("probe.status", () => []), /settings source probe.status already has a reader/);
   const items = [
     { component: "Button", label: "모두 설치", variant: "primary", command: "core.settings.open" },

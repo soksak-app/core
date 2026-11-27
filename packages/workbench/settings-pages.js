@@ -185,7 +185,7 @@ export function diagPage() {
 }
 
 /** The name of a setup part, and the state label of its state (docs/spec/settings.md#agents). */
-const SETUP_NAMES = { path: "명령 경로", skill: "스킬", mcp: "MCP 등록", hook: "훅" };
+export const SETUP_NAMES = { path: "명령 경로", skill: "스킬", mcp: "MCP 등록", hook: "훅" };
 const SETUP_STATES = { ok: ["설치됨", "ok"], missing: ["없음", "warn"] };
 
 /** Whether a part differs: the producer reports a missing part whose reason is differs or `<kind> differs` (docs/spec/cli.md#setup-parts). */
