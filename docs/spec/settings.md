@@ -320,7 +320,7 @@ A plugin page has one head: the back link above, the title (the plugin name), th
 
 Before installation the page shows:
 
-- A card row with the letter icon, the name, the meta line `<package or key> · v<latest>` and the button `설치` (primary, plus icon). When a required plugin is not installed, the button reads `<필요 이름>와 함께 설치`.
+- A card row with the letter icon, the name, the meta line `<package or key> · v<latest>` and the button `설치` (primary, plus icon). When a required plugin is not installed, the button reads `<필요 이름>와 함께 설치`, with the names of every such plugin joined by `, `. The letter icon is the first letter of the name, upper case, in white on the hue `h` of the plugin id at saturation and lightness 42%, where `h` starts at 0 and takes `(h × 31 + code) mod 360` for the UTF-16 code of each character of the id, as the design draws it. The required plugins are the `dependencies` of the plugin row ([plugin state](installation.md#plugin-state-and-commands)), in their order.
 - The info rows, each a label and a value:
 
 | Label | Value |

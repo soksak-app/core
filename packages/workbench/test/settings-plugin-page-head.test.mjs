@@ -36,7 +36,9 @@ test("the plugin page draws the name and the description once, in its head", asy
   await ctx.run("core.settings-tab.plugin", { plugin: "fixture" });
   const tab = document.getElementById("settingsTab");
   const count = (text) => [...tab.querySelectorAll("*")].filter((el) => el.children.length === 0 && el.textContent === text).length;
-  assert.equal(count("Fixture"), 1, "the plugin name is drawn more than once");
+  // Before installation the card row also names the plugin, as the design's pluginPreviewC draws it (docs/spec/settings.md#plugin-page).
+  const preview = tab.querySelector('.set-row[data-row="install"] .set-row__name')?.textContent === "Fixture" ? 1 : 0;
+  assert.equal(count("Fixture"), 1 + preview, "the plugin name is drawn more than once outside the card row");
   assert.equal(count("Fixture card."), 1, "the plugin description is drawn more than once");
   assert.equal(tab.querySelector('[data-expose="core.settings-tab.plugins.about"]')?.closest(".set-head")?.tagName, "HEADER");
 });

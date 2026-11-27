@@ -4,7 +4,7 @@ import { appUpdate, pluginOperations } from "./installed-plugins.js";
 import { pluginAccounts, pluginCategories, pluginUnits } from "./environment.js";
 import { settingDefinitions, pluginsOfCategory, missingPluginValue } from "./settings.js";
 import { ACCOUNTS_DESCRIPTION } from "./settings-rows.js";
-import { button as componentButton, section } from "./settings-components.js";
+import { button as componentButton, pluginIcon, section } from "./settings-components.js";
 import { accounts } from "./accounts-exposure.js";
 import { button, badge, element, iconButton, row, scopeMarks, select, slider, textField, toggle, choice, editable } from "./settings-controls.js";
 import { pluginSideOrder } from "./settings-sides.js";
@@ -50,8 +50,6 @@ function badgesOf(row) {
   return out;
 }
 
-/** The letter icon of a plugin: the first letter of its name in the accent token. */
-const letter = (name) => element("span", "plug-letter", [...name][0]);
 
 /** The sidecars of a plugin as their names and ranges, or none without a sidecar (docs/spec/settings.md#plugin-page). */
 export function sidecarText(sidecars) {
@@ -156,7 +154,7 @@ export function pluginRow(row) {
   const el = element("div", "set-plugin-row");
   el.dataset.plugin = row.id;
   el.dataset.expose = "core.settings-tab.plugin-row";
-  el.append(letter(row.name), pluginHead(row), pluginActions(row));
+  el.append(pluginIcon(row), pluginHead(row), pluginActions(row));
   return el;
 }
 
@@ -333,7 +331,7 @@ export function versionText(item) {
 export function browseRow(item) {
   const el = element("div", "set-plugin-row");
   el.dataset.plugin = item.id;
-  el.append(letter(item.name));
+  el.append(pluginIcon(item));
   const head = element("div", "set-plugin-row__head");
   const name = button(item.name, { expose: "core.settings-tab.browse-row", command: "core.settings-tab.plugin", params: { plugin: item.id }, key: `plugin:${item.id}`, variant: "name" });
   head.append(name);
@@ -387,18 +385,43 @@ function contributionLines(id) {
   });
 }
 
+/**
+ * The plugin page before installation (pluginPreviewC of the settings design): the card row with the letter icon, the name, the meta line and
+ * the install button, which names the required plugins that install with it; the rows 필요, 사이드카 and 더하는 것; and the line under the box
+ * (docs/spec/settings.md#plugin-page).
+ */
+function previewSection(item, lines) {
+  // default: a plugin without a version that installation selects names no dependency.
+  const needs = (item.dependencies ?? []).map((id) => ({ name: nameOfPlugin(id), installed: statusRows().find((other) => other.id === id)?.installed != null }));
+  const missing = needs.filter((need) => !need.installed);
+  const install = componentButton({
+    label: missing.length ? `${missing.map((need) => need.name).join(", ")}와 함께 설치` : "설치", variant: "primary", icon: "settings-plus",
+    command: "core.plugins.install", params: { plugin: item.id }, expose: "core.settings-tab.plugins.action", key: `${item.id}:install`, disabled: busy(),
+  });
+  // default: a plugin that the registry index does not list is named by its key, and one without a selected version shows no version.
+  const meta = [item.package ?? item.id, item.latest === null ? null : `v${item.latest}`].filter(Boolean).join(" · ");
+  const required = element("span", "set-needs");
+  if (needs.length === 0) required.append("없음");
+  for (const need of needs) {
+    const el = element("span", "set-need", need.name);
+    el.append(need.installed ? badge("있음", "ok") : badge("함께 설치됨", "warn"));
+    required.append(el);
+  }
+  const after = element("p", "set-group__desc set-group__desc--after", "설정을 선언한 플러그인은 설치하면 메뉴 ‘설정이 있는 플러그인’에 들어오고, 이 페이지에 그 설정이 나타난다.");
+  return section({ rows: [...lines,
+    row({ label: item.name, lead: pluginIcon(item), meta, control: install, key: "install" }),
+    row({ label: "필요", control: required, key: "requires" }),
+    row({ label: "사이드카", description: sidecarText(item.sidecars), key: "sidecars" }),
+    // An uninstalled plugin has no loaded manifest, so the row Contributes is the dash (docs/spec/settings.md#plugin-page).
+    row({ label: "더하는 것", description: "—", key: "contributes" })], after: [after] });
+}
+
 /** The info card of a plugin: before installation the install line, after it the switch, the dependency line and the removal (docs/spec/settings.md#plugin-page). */
 export function infoCard(item, unit) {
   // The page head draws the name and the description once, so the section has no title and holds only the rows, in the box of the
   // design (pluginInfoC, docs/spec/settings.md#plugin-page).
   const lines = contributionLines(item.id);
-  if (item.installed === null) {
-    return section({ rows: [...lines,
-      row({ label: "설치", control: action(item.id, "install", "설치", "core.plugins.install", { plugin: item.id }, "primary"), key: "install" }),
-      row({ label: "사이드카", description: sidecarText(item.sidecars), key: "sidecars" }),
-      // An uninstalled plugin has no loaded manifest, so the row Contributes is the dash (docs/spec/settings.md#plugin-page).
-      row({ label: "더하는 것", description: "—", key: "contributes" })] });
-  }
+  if (item.installed === null) return previewSection(item, lines);
   const controls = [];
   if (developmentBuild(item)) controls.push(badge("개발 빌드", "warn", { title: `설치 ${item.installed.version} > 배포 ${item.latest}` }));
   controls.push(enableSwitch(item));

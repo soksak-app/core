@@ -21,6 +21,19 @@ const BUTTON_SIZES = ["md", "sm"];
 const TONES = ["ok", "warn", "err", "acc", "neutral"];
 
 /**
+ * PluginIcon: the letter icon of a plugin (.p-ic of the settings design): the first letter of its name, upper case, on the hue that the
+ * design derives from the id (docs/spec/settings.md#plugin-page).
+ */
+export function pluginIcon({ name, id }) {
+  const el = element("span", "set-plugin-icon", [...name][0].toUpperCase());
+  el.setAttribute("aria-hidden", "true");
+  let hue = 0;
+  for (const ch of id) hue = (hue * 31 + ch.charCodeAt(0)) % 360;
+  el.style.setProperty("--plugin-hue", String(hue));
+  return el;
+}
+
+/**
  * Section: the group of the settings design (.c-grp). An optional title (.c-grp-t) and description (.c-grp-d), the rows in one box
  * (.c-card), or a component that draws its own card in place of the box, such as an Order, and the parts that the design draws under
  * it, such as a line of shortcuts or a fix button (docs/spec/settings.md#controls). A declared section carries its id as data-group.

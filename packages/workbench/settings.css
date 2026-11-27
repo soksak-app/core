@@ -332,20 +332,8 @@
   font-size: var(--text-caption);
 }
 
-/* The plugin rows of Installed and Browse: the letter of the plugin, the head with the name and the meta line, the actions at the end of
-   the row, and the buttons that the rows and the filter segment draw (docs/spec/settings.md#plugins). */
-.plug-letter {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: var(--button-sm-h);
-  height: var(--button-sm-h);
-  border-radius: var(--r-sm);
-  background: var(--chip-on);
-  color: var(--rail);
-  font-weight: 600;
-}
+/* The plugin rows of Installed and Browse: the letter icon of the plugin (.set-plugin-icon), the head with the name and the meta line, the
+   actions at the end of the row, and the buttons that the rows and the filter segment draw (docs/spec/settings.md#plugins). */
 .set-browse-head {
   display: flex;
   flex-direction: column;
@@ -468,6 +456,61 @@
 
 .set-plugin-row__name {
   font-weight: 600;
+}
+
+/* The letter icon of a plugin (.p-ic): the design draws the first letter in white on a hue of the plugin id, not in a theme token. */
+.set-plugin-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--set-plugin-icon);
+  height: var(--set-plugin-icon);
+  border-radius: var(--set-r);
+  background: hsl(var(--plugin-hue) var(--set-plugin-icon-saturation) var(--set-plugin-icon-lightness));
+  color: #ffffff;
+  font-family: var(--ui-font);
+  font-size: var(--set-text-sm);
+  font-weight: 700;
+}
+
+/* A lead element before the name of a row (the .c-l of the plugin card row: display flex, gap 12px, centered). */
+.set-row__lead {
+  display: flex;
+  align-items: center;
+  column-gap: var(--set-lead-gap);
+  min-width: 0;
+}
+
+/* The meta line of a plugin (.pl-meta): 11px mono in fg3, one line. */
+.set-plugin-meta {
+  margin-top: var(--set-plugin-meta-gap);
+  margin-bottom: 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-family: var(--ui-mono-font);
+  font-size: var(--set-text-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The dependencies of the row 필요 (.pl-v): each name with its badge. */
+.set-needs {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-2);
+  color: var(--muted);
+  font-size: var(--set-text-sm);
+}
+
+.set-need {
+  display: inline-flex;
+  align-items: center;
+  column-gap: var(--space-1);
+}
+
+/* The line under the box of a section (.c-grp-d with margin-top 10px). */
+.set-group__desc--after {
+  margin-top: var(--set-desc-after-gap);
 }
 
 .set-removal {
