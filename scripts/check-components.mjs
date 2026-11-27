@@ -1,22 +1,22 @@
-// Checks that each settings module draws its visible elements through a component of the component set (F1290,
-// docs/spec/settings.md#controls, AGENTS.md: every visible object is an instance of a component; a page declares and composes components).
+// Checks that every visible object of every workbench screen is drawn through a component of the component set (F1290,
+// AGENTS.md: every visible object of every screen is an instance of a component; a page declares and composes components).
 //
-// Web: the component set is the module packages/workbench/settings-controls.js. A settings module that creates an element outside it
-// (element, createElement, innerHTML, insertAdjacentHTML) is a finding.
-// Mygo: the component set is MYGO_COMPONENTS, the draw functions of packages/workbench-mygo/src/settings_draw.go that draw one control or
-// row. A settings module that calls a ui drawing primitive outside them is a finding. b.group and s.sideRows lay out a section and a side
-// list by hand, so each call is a finding too.
+// Web: the component modules are packages/workbench/settings-controls.js and packages/workbench/settings-components.js. Every other
+// workbench module that creates an element outside them (element, createElement, innerHTML, insertAdjacentHTML) is a finding.
+// Mygo: the component set is MYGO_COMPONENTS, the draw functions of packages/workbench-mygo/src that draw one control or row. Every
+// other mygo draw source that calls a ui drawing primitive outside them is a finding. b.group and s.sideRows lay out a section and a
+// side list by hand, so each call is a finding too.
 //
 // Every finding names its file and line. A finding is not an exemption: the check fails until the site is drawn by a component.
 //
-//   node scripts/check-settings-components.mjs
+//   node scripts/check-components.mjs
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = new URL("../", import.meta.url).pathname;
 const WEB_DIR = "packages/workbench";
-// The web component modules of the set: the components of the settings series and the components that the earlier controls module holds.
+// The web component modules of the set.
 export const WEB_COMPONENT_MODULES = Object.freeze(["settings-controls.js", "settings-components.js"]);
 const MYGO_DIR = "packages/workbench-mygo/src";
 
@@ -81,14 +81,14 @@ export function missingComponents(sources) {
   return MYGO_COMPONENTS.filter((name) => !sources.some((text) => new RegExp(`^func\\s+(?:\\([^)]*\\)\\s*)?${name}\\(`, "m").test(text)));
 }
 
-/** The web settings modules that the check reads: every settings-*.js of the workbench except the component modules. */
+/** The web workbench modules that the check reads: every .js of the workbench except the component modules. */
 export function webModules(names) {
-  return names.filter((name) => /^settings-.*\.js$/.test(name) && !WEB_COMPONENT_MODULES.includes(name));
+  return names.filter((name) => name.endsWith(".js") && !WEB_COMPONENT_MODULES.includes(name));
 }
 
-/** The mygo settings sources that the check reads: every settings_*.go except the test files. */
+/** The mygo draw sources that the check reads: every .go of the mygo workbench except the test files. */
 export function mygoSources(names) {
-  return names.filter((name) => /^settings_.*\.go$/.test(name) && !name.endsWith("_test.go"));
+  return names.filter((name) => name.endsWith(".go") && !name.endsWith("_test.go"));
 }
 
 /** Runs the check over the repository and returns its findings and the mygo component names that no source defines. */
@@ -107,14 +107,14 @@ export function auditRepository(root = ROOT) {
 function main() {
   const { findings, missing, absentModules } = auditRepository();
   for (const name of absentModules) console.error(`${WEB_DIR}: component module ${name} is listed but absent`);
-  for (const name of missing) console.error(`${MYGO_DIR}: component ${name} is not defined by any mygo settings source`);
+  for (const name of missing) console.error(`${MYGO_DIR}: component ${name} is not defined by any mygo draw source`);
   for (const { file, line, what } of findings) console.error(`${file}:${line}: ${what}`);
   if (findings.length > 0 || missing.length > 0 || absentModules.length > 0) {
-    console.error(`Settings component checks failed: ${findings.length} finding(s), ${missing.length} missing component(s), ${absentModules.length} absent module(s).`);
+    console.error(`Component checks failed: ${findings.length} finding(s), ${missing.length} missing component(s), ${absentModules.length} absent module(s).`);
     process.exitCode = 1;
     return;
   }
-  console.log("Settings component checks passed.");
+  console.log("Component checks passed.");
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) main();
