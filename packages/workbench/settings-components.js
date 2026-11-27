@@ -64,26 +64,30 @@ export function toggle({ key, now, label, disabled = false, command = "core.sett
   return el;
 }
 
-/** Segmented: two or three segments in one box of the field height. A segment runs command with its value. */
-export function segmented({ key, options, now, icons = {}, disabled = false, command = "core.settings.change", scope = "common" }) {
-  if (options.length < 2 || options.length > 3) throw new Error(`Segmented takes 2 or 3 values, and ${key} has ${options.length}`);
+/** Segmented: segments in one box of the field height. A segment runs command with params(value) and has the element expose. */
+export function segmented({ key, options, now, icons = {}, disabled = false, command = "core.settings.change", scope = "common",
+  params = (value) => ({ key, value, scope }), expose = "core.settings-tab.choice", label = null }) {
+  // A declared Segmented has two or three values, which the declaration check holds; another segment of the page, such as the
+  // filter of 설치됨, has more.
+  if (options.length < 2) throw new Error(`Segmented takes at least 2 values, and ${key} has ${options.length}`);
   if (!options.some(([value]) => value === now)) throw new Error(`settings choice ${String(now)} of ${key} is not declared`);
   const box = element("span", "set-segmented");
   box.setAttribute("role", "group");
   box.dataset.expose = "core.settings-tab.segmented";
   box.dataset.key = key;
-  for (const [value, label] of options) {
+  if (label !== null) box.setAttribute("aria-label", label);
+  for (const [value, text] of options) {
     const pressed = value === now;
     const el = element("button", "set-segmented__b");
     el.type = "button";
-    el.dataset.expose = "core.settings-tab.choice";
+    el.dataset.expose = expose;
     el.dataset.key = key;
     el.dataset.on = String(pressed);
     el.setAttribute("aria-pressed", String(pressed));
     if (Object.hasOwn(icons, value)) el.insertAdjacentHTML("afterbegin", designIcon(icons[value]));
-    el.append(label);
+    el.append(text);
     el.disabled = disabled;
-    mark(el, command, { key, value, scope });
+    mark(el, command, params(value));
     box.append(el);
   }
   return box;

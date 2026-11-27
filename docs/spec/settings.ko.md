@@ -254,11 +254,11 @@
 - 레지스트리 인덱스가 더 새로운 core release를 나열하면 core 업데이트 행: `core: <running> → <available>`, 릴리스 페이지 링크(`core.app.release`를 실행), 버튼 `업데이트`(`core.app.update`를 실행). 이 행은 요소 `core.settings-tab.plugins.app`이고 링크는 `core.settings-tab.plugins.app-release`, 버튼은 `core.settings-tab.plugins.app-update`이며, 받을 수 있는 release에 맞지 않는 설치된 plugin마다 안내 요소 `core.settings-tab.plugins.incompatible`을 보인다. 업데이트 규칙은 [애플리케이션 업데이트](installation.ko.md#애플리케이션-업데이트)에 있다. 나열된 release가 맞지 않는 설치된 플러그인마다 알림 `<id> <installed> (<range>): <available>에 맞는 최신 버전 <version>`을 보인다. 맞는 버전이 없으면 `<id> <installed> (<range>): <available>에 맞는 버전 없음`이다. 알림은 요소 `core.settings-tab.plugins.incompatible`이다. 행의 링크는 요소 `core.settings-tab.plugins.app-release`이며 이름은 `릴리스 페이지`이고, 버튼은 요소 `core.settings-tab.plugins.app-update`다.
 - 오래된 사이드카마다 `<running> → <installed>`와 버튼 `세션 <sessions>개를 끝내고 적용`. 선언되지 않은 사이드카에는 `세션 <sessions>개를 끝내고 종료`. 각 버튼은 `core.plugins.replace {sidecar}`를 실행한다. 선언되지 않은 사이드카의 실행 중인 서비스는 설치된 쪽을 `선언 없음`으로 보인다. 서비스가 version을 보고하지 않은 실행 쪽, 즉 이전 버전의 서비스는 `이전 버전`으로 보인다.
 
-도구 행은 다음을 가진다.
+도구 행은 감싸는 한 줄이며, 간격은 `space-2`, 아래 여백은 `space-3`이고, 다음을 가진다.
 
-- Search([컨트롤](#컨트롤)), placeholder `설치된 플러그인 찾기`. `core.settings-tab.search {query}`를 실행한다. 검색은 플러그인의 이름, id, 설명, 분류 이름과 맞춘다.
-- 세그먼트 거르기(라벨 `거르기`)의 선택지 `전체 <n>`, `사용 중 <n>`, `꺼짐 <n>`, `업데이트 <n>`, `문제 <n>`. 각 선택지는 `core.settings-tab.filter {filter}`를 `all`, `active`, `disabled`, `updates`, `problems` 중 하나로 실행한다. `updates` 필터는 `core.plugins.show-updates`가 고르는 필터다.
-- 버튼 `모두 업데이트 (<n>)`(sm). 업데이트가 있는 플러그인이 있을 때 보인다. `core.plugins.update-all`을 실행한다.
+- 너비 `set-tool-search-w`의 Search([컨트롤](#컨트롤)), placeholder `설치된 플러그인 찾기`. `core.settings-tab.search {query}`를 실행한다. 검색은 플러그인의 이름, id, 설명, 분류 이름과 맞춘다.
+- 거르기. 접근 라벨 `거르기`이고 보이는 라벨이 없는 Segmented([컨트롤](#컨트롤))의 선택지 `전체 <n>`, `사용 중 <n>`, `꺼짐 <n>`, `업데이트 <n>`, `문제 <n>`. 각 선택지는 `core.settings-tab.filter {filter}`를 `all`, `active`, `disabled`, `updates`, `problems` 중 하나로 실행한다. `updates` 필터는 `core.plugins.show-updates`가 고르는 필터다.
+- 줄의 남은 자리 뒤의 버튼 `모두 업데이트 (<n>)`(sm). 업데이트가 있는 플러그인이 있을 때 보인다. `core.plugins.update-all`을 실행한다.
 
 행은 왼쪽부터 문자 아이콘(이름의 첫 글자, 강조색 토큰과 글자 토큰을 쓴다), 배지를 포함한 이름, 메타 줄 `분류 · 패키지 또는 키 · v<버전>`을 보인다. 메타 줄은 plugin이 선언한 plugin category, key, 알려진 경우의 version이며, 값이 없는 부분은 뺀다. registry index가 만든 이를 나열하지 않으므로 plugin의 만든 이는 보이지 않는다. 행의 오른쪽에는 다음 순서로 버튼이 있다.
 

@@ -1148,6 +1148,26 @@
   font-size: var(--set-text-xs);
 }
 
+/* The toolbar of the page 설치됨 (settings-36): the Search set-tool-search-w wide, the filter and the free room before the button
+   모두 업데이트, in one line that wraps. */
+.set-tool {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--space-2);
+  row-gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.set-tool > .set-search-c {
+  flex: none;
+  width: var(--set-tool-search-w);
+}
+
+.set-tool__fill {
+  flex: 1 1 0;
+}
+
 /* .c-search and .c-kbd of the settings design. */
 .set-search-c {
   position: relative;

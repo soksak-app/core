@@ -13,7 +13,7 @@ import { hasUpdate } from "./plugin-operations.js";
 import { contributionsState } from "./contributions.js";
 import { sectionNames } from "./registry.js";
 import { hideTabError, showTabError } from "./settings-errors.js";
-import { search as searchField } from "./settings-components.js";
+import { search as searchField, segmented } from "./settings-components.js";
 import { compareVersions } from "@soksak/plugin-api";
 
 /** The rows of the plugin state, in the order the page shows them: installed and loaded plugins only, for Installed (docs/spec/settings.md#plugins). */
@@ -242,15 +242,15 @@ export function installedPage() {
   const updates = rows.filter(hasUpdate);
   const list = installedList(rows, state.filter, state.query.trim().toLowerCase());
   const search = searchField({ placeholder: "설치된 플러그인 찾기", now: state.query, command: "core.settings-tab.search", expose: "core.settings-tab.search" });
-  const segment = element("span", "set-seg");
-  for (const [name, label] of [["all", `전체 ${counts.all}`], ["active", `사용 중 ${counts.active}`], ["disabled", `꺼짐 ${counts.disabled}`], ["updates", `업데이트 ${counts.updates}`], ["problems", `문제 ${counts.problems}`]]) {
-    const pressed = state.filter === name;
-    const el = button(label, { expose: "core.settings-tab.filter", command: "core.settings-tab.filter", params: { filter: name }, on: pressed, variant: "seg" });
-    el.setAttribute("aria-pressed", String(pressed));
-    segment.append(el);
-  }
-  const head = [row({ label: "", control: search, key: "search" }), row({ label: "거르기", control: segment, key: "filter" })];
-  if (updates.length) head.push(button(`모두 업데이트 (${updates.length})`, { expose: "core.settings-tab.plugins.update-all", command: "core.plugins.update-all", params: {}, disabled: busy(), variant: "sm" }));
+  const filter = segmented({
+    key: "filter", label: "거르기", now: state.filter, command: "core.settings-tab.filter", expose: "core.settings-tab.filter", params: (filter) => ({ filter }),
+    options: [["all", `전체 ${counts.all}`], ["active", `사용 중 ${counts.active}`], ["disabled", `꺼짐 ${counts.disabled}`], ["updates", `업데이트 ${counts.updates}`], ["problems", `문제 ${counts.problems}`]],
+  });
+  // The toolbar of the design: the Search, the filter and, after the free room, the button 모두 업데이트, in one wrapping line.
+  const tool = element("div", "set-tool");
+  tool.append(search, filter, element("span", "set-tool__fill"));
+  if (updates.length) tool.append(button(`모두 업데이트 (${updates.length})`, { expose: "core.settings-tab.plugins.update-all", command: "core.plugins.update-all", params: {}, disabled: busy(), variant: "sm" }));
+  const head = [tool];
   const browse = element("div", "set-browse-card");
   browse.append(element("p", "set-caption", `카탈로그 ${catalogRows().length}개 중 ${catalogRows().filter((r) => r.state === "available").length}개를 더 설치할 수 있다. 설치 전에 필요한 플러그인을 확인한다.`));
   browse.append(button("찾아보기", { expose: "core.settings-tab.nav", command: "core.settings-tab.nav", params: { page: "browse" }, variant: "primary" }));

@@ -22,7 +22,9 @@ type settingsPane struct {
 	// inputR, focusRing and hoverEdgeMix are the corner, the focus ring and the hover edge share of .set-input.
 	inputR, focusRing, hoverEdgeMix float32
 	// setR, setPadY, setPadX and setGap are the corner, the padding and the column gap of the set card .set-set.
-	setR, setPadY, setPadX, setGap                                                       float32
+	setR, setPadY, setPadX, setGap float32
+	// toolSearchW and toolMargin are the width of the search and the margin under the toolbar of 설치됨.
+	toolSearchW, toolMargin                                                              float32
 	headH, headGap, headPadStart, headPadEnd                                             float32
 	shadowY, shadowBlur, shadowAlpha                                                     float32
 	controlW, rowH, gap, indent                                                          float32
@@ -67,6 +69,7 @@ func (s *Shell) readSettingsPane() settingsPane {
 	return settingsPane{
 		menuW: metric("set-menu-w"), menuGap: metric("set-menu-gap"), menuPadY: metric("set-menu-pad-y"), menuPadX: metric("set-menu-pad-x"),
 		menuItemH: metric("set-menu-item-h"), menuItemPadStart: metric("set-menu-item-pad-start"), menuIcon: metric("set-menu-icon"),
+		toolSearchW: metric("set-tool-search-w"), toolMargin: metric("space-3"),
 		setR: metric("set-set-r"), setPadY: metric("set-set-pad-y"), setPadX: metric("set-set-pad-x"), setGap: metric("set-set-gap"),
 		inputR: metric("set-r"), focusRing: metric("set-focus-ring"), hoverEdgeMix: share("set-hover-edge-mix"),
 		kbdH: metric("set-kbd-h"), kbdLine: metric("set-kbd-line"), kbdX: metric("set-kbd-x"), kbdR: metric("set-r-in"), kbdPadX: metric("space-1"),
@@ -457,6 +460,10 @@ func (s *Shell) drawSettingsRow(c *ui.Context, row settingsRow, pane settingsPan
 	}
 	if row.card {
 		s.drawSetCard(c, row, pane)
+		return
+	}
+	if row.tool {
+		s.drawToolbar(c, row, pane)
 		return
 	}
 	if len(row.controls) > 0 && row.controls[0].kind == controlSwatch {
@@ -1038,7 +1045,7 @@ func (s *Shell) drawNumberBox(c *ui.Context, control *SettingsControl, shown str
 // button runs the setting command with its value.
 func (s *Shell) drawSegment(c *ui.Context, control *SettingsControl, pane settingsPane) {
 	s.binder.Control(c, control.Name, control.Command.Name, control.item())
-	ui.Row(c).Shrink(0).Gap(pane.segGap).Padding(pane.segPad).AlignItems(ui.Center).Border(s.palette.BorderWidth, s.palette.Edge).Radius(s.radiusSmall()).Background(s.palette.Bg).Children(func() {
+	s.segmentBox(c, pane).Children(func() {
 		for _, value := range control.Options {
 			params := make(map[string]any, len(control.Command.Params)+1)
 			for key, param := range control.Command.Params {
@@ -1047,19 +1054,65 @@ func (s *Shell) drawSegment(c *ui.Context, control *SettingsControl, pane settin
 			if control.param != "" {
 				params[control.param] = value
 			}
-			button := s.binder.Press(c, control.Name, control.Command.Name, control.item()+":"+value, params)
-			on := value == *control.Value
-			color := s.palette.Muted
-			if on {
-				color = s.palette.Fg
-				button.Background(faded(s.palette.Fg, s.metrics.chipSelMix))
-			} else if button.Hovered() {
-				color = s.palette.Fg
+			s.segmentChoice(c, s.binder.Press(c, control.Name, control.Command.Name, control.item()+":"+value, params), control.labels[value], value == *control.Value, pane)
+		}
+	})
+}
+
+// segmentBox is the box of the Segmented of the design (.c-seg), which holds its choices side by side.
+func (s *Shell) segmentBox(c *ui.Context, pane settingsPane) ui.Element {
+	return ui.Row(c).Shrink(0).Gap(pane.segGap).Padding(pane.segPad).AlignItems(ui.Center).Border(s.palette.BorderWidth, s.palette.Edge).Radius(s.radiusSmall()).Background(s.palette.Bg)
+}
+
+// segmentChoice draws one choice of a Segmented on its pressed element: the muted label, and the text color with the selected fill while
+// it is the chosen one.
+func (s *Shell) segmentChoice(c *ui.Context, button ui.Element, label string, on bool, pane settingsPane) {
+	color := s.palette.Muted
+	if on {
+		color = s.palette.Fg
+		button.Background(faded(s.palette.Fg, s.metrics.chipSelMix))
+	} else if button.Hovered() {
+		color = s.palette.Fg
+	}
+	button.Padding(pane.segButtonPadY, pane.segButtonPadX).Radius(s.radiusSmall()).AlignItems(ui.Center).Label(label).Children(func() {
+		ui.Text(c, label).NoWrap().FontSize(s.textSmall()).TextColor(color)
+	})
+}
+
+// drawToolbar draws a toolbar row, the head of 설치됨 in the settings design: one wrapping line with the gap space-2 and the margin
+// space-3 under it. A search is set-tool-search-w wide, the pressed buttons that follow one another are the choices of one Segmented,
+// and the room that is left stands before the other buttons, so they end at the end of the line.
+func (s *Shell) drawToolbar(c *ui.Context, row settingsRow, pane settingsPane) {
+	ui.Row(c).FillWidth().Wrap().Gap(pane.columnGap).AlignItems(ui.Center).Margin(0, 0, pane.toolMargin, 0).Children(func() {
+		controls := row.controls
+		filled := false
+		for len(controls) > 0 {
+			control := controls[0]
+			switch {
+			case control.searchable:
+				ui.Box(c).Width(pane.toolSearchW).Shrink(0).Children(func() { s.drawControl(c, control, pane) })
+				controls = controls[1:]
+			case control.On != nil:
+				end := 1
+				for end < len(controls) && controls[end].On != nil {
+					end++
+				}
+				run := controls[:end]
+				s.segmentBox(c, pane).Children(func() {
+					for _, choice := range run {
+						button := s.binder.Press(c, choice.Name, choice.Command.Name, choice.item(), choice.Command.Params)
+						s.segmentChoice(c, button, choice.Label, *choice.On, pane)
+					}
+				})
+				controls = controls[end:]
+			default:
+				if !filled {
+					ui.Box(c).Grow(1).Basis(0)
+					filled = true
+				}
+				s.drawControl(c, control, pane)
+				controls = controls[1:]
 			}
-			label := control.labels[value]
-			button.Padding(pane.segButtonPadY, pane.segButtonPadX).Radius(s.radiusSmall()).AlignItems(ui.Center).Label(label).Children(func() {
-				ui.Text(c, label).NoWrap().FontSize(s.textSmall()).TextColor(color)
-			})
 		}
 	})
 }

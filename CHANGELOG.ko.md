@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1250-4-7-4: 설치됨의 머리는 web과 mygo 모두 디자인의 도구 행이다. 너비 set-tool-search-w의 Search, 접근 라벨 거르기의 Segmented인 거르기, 남은 자리 뒤의 모두 업데이트 버튼이 감싸는 한 줄에 있다. 이전에는 검색칸과 거르기가 각자의 row였고, mygo의 거르기는 다섯 개의 따로 선 버튼으로 row 끝을 넘었다. web Segmented는 segment의 command, params, element 이름을 받으며, 선언된 Segmented는 선언 검사에서 두세 개의 값을 지킨다.
 - F1250-4-7-2-1: 사이드바 세트의 mygo 세트 카드는 settings-sets.js처럼 본문을 그린다. 글 색 weight 600의 이름, neutral 배치 badge, 쓰는 곳이 있는 머리 줄, 목록에서 ×가 없는 chip 줄, 경고 줄이다. 삭제 질문, 취소, 삭제가 편집과 삭제의 자리를 갖는다. element 이름이 있는 caption은 더 이상 자기 box 앞에 빈 box를 더하지 않으며, 이 빈 box가 세트 이름을 간격만큼 밀었다.
 - F1250-4-7-6: 사이드바 세트의 세트 카드는 web과 mygo 모두 디자인의 .set-row다. set-set-pad-y와 set-set-pad-x padding, 열 간격 set-set-gap, set-set-r 모서리, background 위의 rule 테두리, 세트를 편집하는 동안 rail 테두리다. accent 위의 글 색은 선언된 값 acc-fg-dark, acc-fg-light, acc-fg-split을 읽으므로 mygo의 어떤 paint 호출도 literal 값을 갖지 않는다.
 - F1250-4-7-5: web 폴더 control의 주석은 web과 mygo가 그리는 대로 경로가 페이지의 글 font라고 밝힌다. 이전 주석은 어떤 규칙도 경로에 주지 않는 고정폭 font를 말했다.
