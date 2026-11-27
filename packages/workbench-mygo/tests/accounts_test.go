@@ -101,8 +101,8 @@ func (h *accountsHost) calls() map[string]workbench.HostCall {
 }
 
 const (
-	loggedIn  = `{"login":true,"until":"2026-12-01T09:00:00+09:00","usage":[{"label":"5시간","used":42,"resets":"2026-11-26T15:00:00+09:00"}]}`
-	loggedOut = `{"login":false,"until":null,"usage":[]}`
+	loggedIn  = `{"login":true,"source":null,"until":"2026-12-01T09:00:00+09:00","usage":[{"label":"5시간","used":42,"resets":"2026-11-26T15:00:00+09:00"}]}`
+	loggedOut = `{"login":false,"source":null,"until":null,"usage":[]}`
 )
 
 func accountsShell(t *testing.T, host *accountsHost, records []map[string]any) *shellFixture {
@@ -187,8 +187,8 @@ func TestThePluginPageReadsTheAccountsAndDrawsTheirRows(t *testing.T) {
 		t.Fatalf("core.accounts %+v", status)
 	}
 	rows := f.control("core.settings-tab.account")
-	if len(rows) != 2 || rows[1].Label != "업무 · Claude Code · 로그인됨 · 2026-12-01T09:00:00+09:00까지5시간 42% · 2026-11-26T15:00:00+09:00 초기화로그아웃이름 변경삭제" ||
-		rows[0].Label != "개인 · Codex · -account 개인: account-status exited with 1: codex: command not found이름 변경삭제" {
+	if len(rows) != 2 || rows[1].Label != "업무 claude 로그인됨2026-12-01T09:00:00+09:00까지5시간 42% · 2026-11-26T15:00:00+09:00 초기화로그아웃이름 변경업무 계정 제거" ||
+		rows[0].Label != "개인 codex -account 개인: account-status exited with 1: codex: command not found이름 변경개인 계정 제거" {
 		t.Fatalf("rows %q", []string{rows[0].Label, rows[1].Label})
 	}
 	if logout := f.control("core.settings-tab.account-logout"); len(logout) != 1 ||

@@ -963,7 +963,7 @@ func (s *Shell) buildAccounts(b *settingsBuilder, plugin *LoadedPlugin, declared
 				accountRemove(b, account, params))
 		}
 		// The label is the text of the row in document order, as the page reports the textContent of its row.
-		row.Label = content.name + " " + content.kind + " " + content.login.Label + content.error + strings.Join(content.usage, "")
+		row.Label = content.name + " " + content.kind + " " + content.login.Label + strings.Join(content.detail, "") + content.error + strings.Join(content.usage, "")
 		for _, control := range content.controls {
 			if control.kind == controlButton {
 				row.Label += control.Label
