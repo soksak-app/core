@@ -220,6 +220,8 @@ export function mountNoticeView(document, store) {
     readAll.title = "모두 읽음으로";
     readAll.setAttribute("aria-label", "모두 읽음으로");
     setIcon(readAll, "notice-read");
+    // read-all is disabled while no notice is unread, as the design states (disabled:!unread).
+    readAll.disabled = status.unread === 0;
     head.append(readAll);
     // The gear is the settings icon of the title bar in an icon switch, so every gear of the window has one size and stroke.
     const gear = control(document, "button", "notice-center__settings act", "", "core.notices.settings", "core.settings-tab.nav", { page: "behavior", group: "notices" });

@@ -96,3 +96,23 @@ function findValue(node, key) {
   }
   return undefined;
 }
+
+test("read-all is disabled while no notice is unread, and enabled while one is", (t) => {
+  const { store, center } = fixture(t);
+  store.show({ kind: "info", title: "one" });
+  store.toggle();
+  assert.equal(center().querySelector(".notice-center__read").disabled, false, "an unread notice enables read-all");
+  store.readAll();
+  store.toggle();
+  store.toggle();
+  assert.equal(center().querySelector(".notice-center__read").disabled, true, "no unread notice disables read-all");
+});
+
+test("read-all has the disabled look of the Button component, a declared metric of .45 on every host copy", () => {
+  for (const path of ["../workbench.json", "../../host/go/src/workbench.json", "../../host/rust/src/workbench.json", "../../sok/go/src/workbench.json", "../../workbench-mygo/src/workbench.json"]) {
+    const declaration = JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8"));
+    assert.equal(declaration.chrome?.["button-disabled-opacity"], ".45", path);
+  }
+  const css = readFileSync(new URL("../app.css", import.meta.url), "utf8");
+  assert.match(css, /\.notice-center__read:disabled \{ opacity: var\(--button-disabled-opacity\); cursor: not-allowed; \}/);
+});

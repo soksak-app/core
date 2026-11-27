@@ -91,8 +91,16 @@ func (s *Shell) drawNoticeHead(c *ui.Context) {
 		noticeHeading(c, s, "알림")
 		noticeSpacer(c)
 		// The read-all control is an icon of the head, named by its label.
+		// read-all is disabled while no notice is unread, as the design states (disabled:!unread).
+		unread, _ := s.errors.UnreadNotices()
 		readAll := s.binder.Press(c, "core.notices.read-all", "core.notices.read-all", "", nil)
-		readAll.Size(m.noticeIconBox, m.noticeIconBox).Shrink(0).Center().Label("모두 읽음으로").Tooltip("모두 읽음으로").Cursor(ui.CursorPointer).Children(func() {
+		readAll.Size(m.noticeIconBox, m.noticeIconBox).Shrink(0).Center().Label("모두 읽음으로").Tooltip("모두 읽음으로")
+		if unread == 0 {
+			readAll.Disabled(true).Opacity(m.buttonDisabledOpacity).Cursor(ui.CursorNotAllowed)
+		} else {
+			readAll.Cursor(ui.CursorPointer)
+		}
+		readAll.Children(func() {
 			noticeReadIcon(c, s)
 		})
 		// The gear is the icon switch of the title bar gear, so every gear of the window has one size and stroke.

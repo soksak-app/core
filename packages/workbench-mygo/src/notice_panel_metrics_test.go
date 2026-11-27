@@ -11,7 +11,7 @@ func TestTheNoticePanelReadsItsDeclaredMetrics(t *testing.T) {
 	want := map[string]float64{
 		"notice-shadow-y": 14, "notice-shadow-blur": 36, "notice-shadow-alpha": 0.32,
 		"notice-drawer-shadow-x": -12, "notice-drawer-shadow-y": 0, "notice-drawer-shadow-blur": 32, "notice-drawer-shadow-alpha": 0.25,
-		"notice-entry-dot-size": 5, "notice-prog-h": 4, "notice-prog-radius": 2,
+		"notice-entry-dot-size": 5, "notice-prog-h": 4, "notice-prog-radius": 2, "button-disabled-opacity": 0.45,
 	}
 	for name, value := range want {
 		got, ok := declared.Metric(name)

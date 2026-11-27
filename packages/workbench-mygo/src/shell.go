@@ -129,12 +129,12 @@ type metrics struct {
 
 	headH, footH, spaceTabH, actW, actH, actIcon, noticeDot, activityIconEm, activityGapEm, activityStroke, tabsGap, tabsPad, barTabGap, barTabMaxW, tabMaxW, tabPeekW, tabMinW, tabGrabW float32
 	// The card head (.chrome of packages/workbench/app.css).
-	cardHeadGap, cardHeadPad, cardTabsGap, cardButton, cardIcon, cardActsGap, cardActsPad, cardActHalfOpacity, tabGap, tabPadY, tabPadX, tabXPad, tabXOpacity, iconStroke, groupFramePad, groupFrameRadius, disabledOpacity, noticeDotInset, radiusMiddleRatio, radiusSmallRatio, textSmallAtBase, textBase, chipSelMix, renameSelectionMix, insetMix, tabXHoverMix float32
+	cardHeadGap, cardHeadPad, cardTabsGap, cardButton, cardIcon, cardActsGap, cardActsPad, cardActHalfOpacity, tabGap, tabPadY, tabPadX, tabXPad, tabXOpacity, iconStroke, groupFramePad, groupFrameRadius, disabledOpacity, buttonDisabledOpacity, noticeDotInset, radiusMiddleRatio, radiusSmallRatio, textSmallAtBase, textBase, chipSelMix, renameSelectionMix, insetMix, tabXHoverMix float32
 	// The toasts of the notice path (#toasts, .toast and .toast__more of packages/workbench/app.css): the top right position, the card width,
 	// the paddings, the gap, the height of the line form, the stack offset of the deck form, the bar and the counter padding.
 	toastTop, toastRight, toastWidth, toastGap, toastPadTop, toastPadRight, toastPadBottom, toastPadX, toastLineH, toastDeckLift, toastDeckScale, toastBar, toastMorePadX float32
-	// noticeCenterW, noticeCenterMaxH, noticeEntryPad, noticeGlyph and noticeDotSize are the sizes of the notice center (notice-center-w and the others of workbench.json).
-	noticeCenterW, noticeCenterMaxH, noticeEntryPad, noticeGlyph float32
+	// noticeCenterW, noticeCenterMaxH, noticeGlyph and noticeDotSize are the sizes of the notice center (notice-center-w and the others of workbench.json).
+	noticeCenterW, noticeCenterMaxH, noticeGlyph float32
 	// noticeEntryDot, noticeProgH and noticeProgRadius are the unread dot of an entry and the height and radius of its progress bar
 	// (notice-entry-dot-size, notice-prog-h and notice-prog-radius).
 	noticeEntryDot, noticeProgH, noticeProgRadius float32
@@ -314,7 +314,6 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("toast-more-pad-x", &m.toastMorePadX)
 	read("notice-center-w", &m.noticeCenterW)
 	read("notice-center-max-h", &m.noticeCenterMaxH)
-	read("notice-entry-pad", &m.noticeEntryPad)
 	read("notice-glyph", &m.noticeGlyph)
 	read("notice-entry-dot-size", &m.noticeEntryDot)
 	read("notice-prog-h", &m.noticeProgH)
@@ -341,6 +340,7 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("notice-empty-pad", &m.noticeEmptyPad)
 	read("notice-filter-pad", &m.noticeFilterPad)
 	read("disabled-opacity", &m.disabledOpacity)
+	read("button-disabled-opacity", &m.buttonDisabledOpacity)
 	read("notice-dot-inset", &m.noticeDotInset)
 	read("r-xs-ratio", &m.radiusSmallRatio)
 	read("r-sm-ratio", &m.radiusMiddleRatio)
