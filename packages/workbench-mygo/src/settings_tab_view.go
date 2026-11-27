@@ -189,13 +189,8 @@ type settingsRow struct {
 type settingsGroup struct {
 	name, text string
 	rows       []settingsRow
-	// card says that the rows of the group stand in one card under its title and text, as a sidebar group of a plugin page (docs/spec/settings.md#plugin-page).
-	card bool
-	// footer is the text under the card of a card group, which stays outside the card (docs/spec/settings.md#order-rows).
+	// footer is the text under the box of a sidebar group (docs/spec/settings.md#order-rows).
 	footer string
-	// box says that the group is a section of a declared page, drawn as the group of the design with its rows in one box
-	// (docs/spec/settings.md#pages).
-	box bool
 }
 
 // pluginHead is the head of the page of a plugin, which draws its name and its description once (docs/spec/settings.md#plugin-page).
@@ -533,11 +528,11 @@ func (b *settingsBuilder) group(name, text string, rows ...settingsRow) {
 
 // row is a row of one control. A setting that the project overrides adds its reset button in the project tab and its mark in
 // the common tab.
-// sideGroup adds a sidebar group whose rows stand in one card, with the footer text under the card (docs/spec/settings.md#order-rows).
+// sideGroup adds a sidebar group, with the footer text under its box (docs/spec/settings.md#order-rows).
 func (b *settingsBuilder) sideGroup(name, text, footer string, rows ...settingsRow) {
 	b.group(name, text, rows...)
 	group := &b.model.groups[len(b.model.groups)-1]
-	group.card, group.footer = true, footer
+	group.footer = footer
 }
 
 func (s *Shell) row(b *settingsBuilder, name string, control *SettingsControl) settingsRow {
