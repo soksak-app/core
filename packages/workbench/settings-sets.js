@@ -85,6 +85,7 @@ export function setRow(set) {
   }
   const el = element("div", state.editing === set.id ? "set-set set-set--on" : "set-set");
   el.dataset.set = set.id;
+  el.dataset.expose = "core.settings-tab.set-card";
   el.append(body, actions);
   return el;
 }
