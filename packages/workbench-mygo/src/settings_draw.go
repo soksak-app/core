@@ -28,7 +28,10 @@ type settingsPane struct {
 	fieldH, buttonSmH float32
 	// buttonGap is the gap between the icon and the label of a button and of an option, and hintGap the room before the hint of an
 	// option (docs/spec/settings.md#controls).
-	buttonGap, hintGap                                                              float32
+	buttonGap, hintGap float32
+	// footH is the height of the foot of the tab and footPadX its side padding; toastH is the height of the undo toast and toastPadStart
+	// and toastPadEnd its paddings (docs/spec/settings.md#saving-and-undo).
+	footH, footPadX, toastH, toastPadStart, toastPadEnd                             float32
 	swatchMinW, gridGap, gridMargin, swatchGap, swatchPad, boxH, boxBorder          float32
 	railW, pairLeft, pairInset, dotInset, dot                                       float32
 	focusOutline, focusOffset                                                       float32
@@ -50,7 +53,9 @@ func (s *Shell) readSettingsPane() settingsPane {
 		segGap: metric("seg-gap"), segPad: metric("seg-pad"), segButtonPadY: metric("seg-button-pad-y"), segButtonPadX: metric("seg-button-pad-x"),
 		scopeGap: metric("space-4"), scopePadY: metric("space-2"), scopePadX: metric("space-1"), scopeMark: metric("scope-tab-mark"),
 		paneTop: metric("set-pane-pad-top"), paneX: metric("set-pane-pad-x"), paneBottom: metric("set-pane-pad-bottom"), rowGap: metric("space-2"),
-		fieldH: metric("field-h"), buttonSmH: metric("button-sm-h"), buttonGap: metric("set-btn-gap"), hintGap: metric("set-opt-hint-gap"), fieldPadY: metric("field-pad-y"), buttonPadX: metric("space-3"), fieldPadX: metric("space-2"), arrowInset: metric("select-arrow-inset"),
+		fieldH: metric("field-h"), buttonSmH: metric("button-sm-h"), buttonGap: metric("set-btn-gap"), hintGap: metric("set-opt-hint-gap"),
+		footH: metric("set-foot-h"), footPadX: metric("space-4"), toastH: metric("set-toast-h"), toastPadStart: metric("set-toast-pad-start"),
+		toastPadEnd: metric("set-toast-pad-end"), fieldPadY: metric("field-pad-y"), buttonPadX: metric("space-3"), fieldPadX: metric("space-2"), arrowInset: metric("select-arrow-inset"),
 		swatchMinW: metric("theme-swatch-min-w"), gridGap: metric("theme-grid-gap"), gridMargin: metric("theme-grid-margin"), swatchGap: metric("theme-swatch-gap"),
 		swatchPad: metric("theme-swatch-pad"), boxH: metric("theme-box-h"), boxBorder: metric("theme-box-border"), railW: metric("theme-rail-w"),
 		pairLeft: metric("theme-pair-left"), pairInset: metric("theme-pair-inset"), dotInset: metric("theme-dot-inset"), dot: metric("theme-dot"),
@@ -148,10 +153,10 @@ func (s *Shell) exposedBox(c *ui.Context, name, command, item string) ui.Element
 	return ui.Box(c.Key(Exposed{Name: name, Command: command, Item: item}))
 }
 
-// settingsFootHeight is the height of the foot of the tab: its rule and the button height between the paddings of the pane, so the
-// foot keeps its height when the undo toast comes and goes (docs/spec/settings.md#saving-and-undo).
+// settingsFootHeight is the height of the foot of the tab with its rule, set-foot-h of the settings design, which the foot keeps when the
+// undo toast comes and goes (docs/spec/settings.md#saving-and-undo).
 func (s *Shell) settingsFootHeight(pane settingsPane) float32 {
-	return s.palette.BorderWidth + s.metrics.actH + pane.paneTop + pane.paneBottom
+	return pane.footH
 }
 
 // drawSettingsFoot draws the foot of the tab, the .set-foot of the web tab under its rule: the saving line at its start, and the undo
@@ -159,8 +164,10 @@ func (s *Shell) settingsFootHeight(pane settingsPane) float32 {
 func (s *Shell) drawSettingsFoot(c *ui.Context, width, height float32, pane settingsPane) {
 	ui.Column(c).Size(width, height).Shrink(0).Children(func() {
 		ui.Box(c).Height(s.palette.BorderWidth).FillWidth().Shrink(0).Background(s.palette.Rule)
-		ui.Row(c).FillWidth().Grow(1).Padding(pane.paneTop, pane.paneX, pane.paneBottom, pane.paneX).AlignItems(ui.Center).Gap(pane.rowGap).Children(func() {
-			ui.Text(c, "✓ 바꾼 값은 바로 저장된다").NoWrap().Shrink(0).FontSize(s.textCaption()).TextColor(s.palette.Muted)
+		// .c-foot of the design: the ok icon in the ok tone and the saving line in the muted help text, and the toast at the end.
+		ui.Row(c).FillWidth().Grow(1).Padding(0, pane.footPadX, 0, pane.footPadX).AlignItems(ui.Center).Gap(pane.rowGap).Children(func() {
+			ui.Icon(c, s.designIcon("badge-ok")).Size(pane.menuIcon, pane.menuIcon).Shrink(0).TextColor(s.badgeColor("ok"))
+			ui.Text(c, "바꾼 값은 바로 저장된다").NoWrap().Shrink(0).FontSize(s.settingsText("set-text-help")).TextColor(s.palette.Muted)
 			ui.Box(c).Grow(1)
 			if s.settingsTab.undo != nil {
 				s.drawSettingsToast(c, pane)
@@ -169,14 +176,22 @@ func (s *Shell) drawSettingsFoot(c *ui.Context, width, height float32, pane sett
 	})
 }
 
+// settingsText is the size of the settings text metric name at the size setting, as the text of the design grows with the page.
+func (s *Shell) settingsText(name string) float32 {
+	return float32(s.settings.Value("size").(float64)) * float32(s.options.Declared.ChromeNumber(name, "px")) / s.metrics.textBase
+}
+
 // drawSettingsToast draws the undo toast: its text and the Undo button, which runs core.settings-tab.undo (docs/spec/settings.md#saving-and-undo).
 func (s *Shell) drawSettingsToast(c *ui.Context, pane settingsPane) {
 	text := s.settingsTab.undo.text
 	// The row is a status with the text as its label, so the element tree keeps it (an unnamed container is not kept).
-	row := ui.Row(s.binder.Name(c, "core.settings-tab.toast", "")).Role(ui.RoleStatus).Label(text).Shrink(1).MinWidth(0)
-	row.AlignItems(ui.Center).Gap(pane.buttonPadX).Children(func() {
+	// .c-toast of the design: one box of set-toast-h on the card with the edge, the text and the ghost sm button 되돌리기.
+	row := ui.Row(s.binder.Name(c, "core.settings-tab.toast", "")).Role(ui.RoleStatus).Label(text).Shrink(1).MinWidth(0).Height(pane.toastH).
+		Padding(0, pane.toastPadEnd, 0, pane.toastPadStart).Border(s.palette.BorderWidth, s.palette.Edge).Radius(s.radiusSmall()).Background(s.palette.Card)
+	row.AlignItems(ui.Center).Gap(pane.rowGap).Children(func() {
 		ui.Text(c, text).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).FontSize(s.textControl()).TextColor(s.palette.Fg)
-		s.uiButton(c, s.binder.Press(c, "core.settings-tab.undo", "core.settings-tab.undo", "", windowParam{}), "되돌리기", false)
+		s.drawButton(c, &SettingsControl{Name: "core.settings-tab.undo", Label: "되돌리기", Command: settingCommand("core.settings-tab.undo", nil),
+			kind: controlButton, small: true, variant: "ghost"}, pane)
 	})
 }
 
@@ -312,7 +327,8 @@ func (s *Shell) drawSettingsBody(c *ui.Context, model *settingsModel, width, mos
 		w.scrollKey, w.scroll.X, w.scroll.Y = key, 0, 0
 	}
 	scroll := ui.Scroll(c.Key(Exposed{Name: "core.settings-tab.pane"}))
-	scroll.TrackScroll(&w.scroll).Width(width).MaxHeight(most).Children(func() {
+	// The pane takes all the room above the foot, so the foot stands at the bottom of the tab however short the page is.
+	scroll.TrackScroll(&w.scroll).Width(width).Height(most).Children(func() {
 		// The pane fills the room the scroll container gives it, beside its classic bar when the content overflows, as the pane of
 		// packages/workbench/app.css does.
 		ui.Column(c).FillWidth().Padding(pane.paneTop, pane.paneX, pane.paneBottom, pane.paneX).Children(func() {
