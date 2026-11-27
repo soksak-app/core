@@ -152,6 +152,7 @@ type SettingsControl struct {
 	setup    *setupRow   // the content of a row of the agent group
 	account  *accountRow // the content of a row of the group Accounts
 	iconOnly bool        // a button that draws its icon and no visible label; its label is its tip and its accessible name
+	mono     bool        // a text field of an address, which draws its text in the mono font
 }
 
 // accountRow is the content of a row of the group Accounts: the line of the account, its usage lines and its controls.
