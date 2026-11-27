@@ -5,7 +5,7 @@ import { pluginAccounts, pluginCategories, pluginUnits } from "./environment.js"
 import { settingDefinitions, pluginsOfCategory, missingPluginValue } from "./settings.js";
 import { ACCOUNTS_DESCRIPTION } from "./settings-rows.js";
 import { button as componentButton, caption, chipRow, letterMark, pluginList, section } from "./settings-components.js";
-import { plugAccount, plugAccountButtons, plugAccountError, plugAccountLine, plugAccountNew, plugAfter, plugBrowseCard, plugBrowseHead, plugCaption, plugChip, plugActions, plugHead, plugLab, plugLead, plugMeta, plugName, plugNeed, plugNeeds, plugRemoval, plugRow, plugSearchField, plugSegment, appUpdateRow, outdatedRow } from "./components-plugins.js";
+import { plugAccount, plugAccountButtons, plugAccountError, plugAccountLine, plugAccountNew, plugAfter, plugBrowseCard, plugBrowseHead, plugBrowseText, plugCaption, plugChip, plugActions, plugHead, plugLab, plugLead, plugMeta, plugName, plugNeed, plugNeeds, plugRemoval, plugRow, plugSearchField, plugSegment, appUpdateRow, outdatedRow } from "./components-plugins.js";
 import { accounts } from "./accounts-exposure.js";
 import { button, badge, iconButton, row, scopeMarks, select, slider, textField, toggle, choice, editable } from "./settings-controls.js";
 import { pluginSideOrder } from "./settings-sides.js";
@@ -235,7 +235,7 @@ export function installedPage() {
   const segment = plugSegment(segments);
   const head = [row({ label: "", control: search, key: "search" }), row({ label: "거르기", control: segment, key: "filter" })];
   if (updates.length) head.push(button(`모두 업데이트 (${updates.length})`, { expose: "core.settings-tab.plugins.update-all", command: "core.plugins.update-all", params: {}, disabled: busy(), variant: "sm" }));
-  const browse = plugBrowseCard([plugCaption(`카탈로그 ${catalogRows().length}개 중 ${catalogRows().filter((r) => r.state === "available").length}개를 더 설치할 수 있다. 설치 전에 필요한 플러그인을 확인한다.`),
+  const browse = plugBrowseCard([plugBrowseText("플러그인 찾아보기", plugCaption(`카탈로그 ${catalogRows().length}개 중 ${catalogRows().filter((r) => r.state === "available").length}개를 더 설치할 수 있다. 분류·만든 이로 거르고, 설치 전에 필요한 것을 확인한다.`)),
     button("찾아보기", { expose: "core.settings-tab.nav", command: "core.settings-tab.nav", params: { page: "browse" }, variant: "primary" })]);
   return [section({ label: "설치된 플러그인", description: "켜고 끄기, 업데이트, 문제 고치기. 하나를 누르면 그 플러그인의 정보와 설정이 한 페이지에 있다. 새로 찾는 일은 ‘찾아보기’ 화면에서 한다.",
     rows: [...appRows(), ...outdatedRows(), ...head, list, browse] })];

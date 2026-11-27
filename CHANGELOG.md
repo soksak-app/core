@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-28
+- F1217-17-7-7: The browse card of Installed has a bold title at the declared text size, and its text names the category and maker filters of the design.
 - F1217-17-7-6: The browse card below the installed plugin rows is a dashed row box with its declared gap, space above, padding and radius.
 - F1290-23-7: The key hint line of the project home ends with 설정 · 플러그인.
 - F1217-17-7-5: The web plugin row shows its meta line as the element .set-plugin-meta, in the mono font of 11 points and the fg3 token, below its name line.

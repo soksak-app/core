@@ -296,9 +296,9 @@ The plugin rows are sorted, after the core and sidecar rows: rows with a problem
 
 An operation that runs disables every action of every row, and the row of its plugin shows `<plugin> <action> 진행 중`. A failed operation shows its error under its row. A plugin that the host holds ([persistent services](persistent-services.md#updates)) shows its error and the action `세션 <n>개를 끝내고 업데이트`, `세션 <n>개를 끝내고 설치` or `세션 <n>개를 끝내고 사용`, by the action of the held entry, which runs `core.plugins.update`, `core.plugins.install` or `core.plugins.enable` with `{plugin, end: true}`. `<n>` is the sum of the `sessions` of the plugin's sidecars; the action is absent while a `sessions` is `null`.
 
-Below the rows, a dashed card titled `플러그인 찾아보기` says `카탈로그 <N>개 중 <M>개를 더 설치할 수 있다. 설치 전에 필요한 플러그인을 확인한다.`, where `<N>` is the catalog count and `<M>` the number of catalog plugins that are not installed. The button `찾아보기` (primary, search icon) runs `core.settings-tab.nav {page: "browse"}`. When no row matches the filter, the page shows `맞는 플러그인이 없다.`
+Below the rows, a dashed card titled `플러그인 찾아보기` says `카탈로그 <N>개 중 <M>개를 더 설치할 수 있다. 분류·만든 이로 거르고, 설치 전에 필요한 것을 확인한다.`, where `<N>` is the catalog count and `<M>` the number of catalog plugins that are not installed. The button `찾아보기` (primary, search icon) runs `core.settings-tab.nav {page: "browse"}`. When no row matches the filter, the page shows `맞는 플러그인이 없다.`
 
-The card is one line of two parts: the title and its text on the left, and the button on the right. The card has a dashed border of the line token and a radius of 10 points, 14 points of space above it, 12 points of padding above and below and 14 points at the start and the end, and 12 points between its two parts.
+The card is one line of two parts: the title and its text on the left, and the button on the right. The title is bold, in the 12.5-point size of the declared metric set-text. The card has a dashed border of the line token and a radius of 10 points, 14 points of space above it, 12 points of padding above and below and 14 points at the start and the end, and 12 points between its two parts.
 
 ### Browse
 

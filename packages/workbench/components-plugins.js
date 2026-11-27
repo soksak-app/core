@@ -101,6 +101,14 @@ export function plugSegment(children) {
   return segment;
 }
 
+/** The title and the text of the card of Installed that opens Browse: the bold title, then the text (docs/spec/settings.md#plugins). */
+export function plugBrowseText(title, text) {
+  const el = element("div", "set-browse-card__text");
+  const name = element("strong", "set-browse-card__title", title);
+  el.append(name, text);
+  return el;
+}
+
 /** The card of Installed that opens Browse (docs/spec/settings.md#plugins). */
 export function plugBrowseCard(children) {
   const card = element("div", "set-browse-card");
