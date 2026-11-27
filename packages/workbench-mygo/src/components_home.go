@@ -51,9 +51,9 @@ func (s *Shell) drawHomeSearch(c *ui.Context) {
 // drawHomeButtons draws the primary button core.home.add and the button core.home.open-folder, which open the form in their mode.
 func (s *Shell) drawHomeButtons(c *ui.Context) {
 	ui.Row(c).Gap(s.metrics.space2).Children(func() {
-		s.uiIconButton(c, s.binder.Press(c, "core.home.add", "core.home.form.open", "", map[string]string{"mode": "create"}), s.homeIcon("plus"), "새 프로젝트", true)
-		s.uiIconButton(c, s.binder.Press(c, "core.home.open-folder", "core.home.form.open", "", map[string]string{"mode": "open"}), s.homeIcon("folder"), "폴더 열기", false)
-		s.uiIconButton(c, s.binder.Press(c, "core.home.import", "core.home.form.open", "", map[string]string{"mode": "import"}), s.homeIcon("refresh"), "Git 저장소 가져오기", false)
+		s.uiIconButton(c, s.binder.Press(c, "core.home.add", "core.home.form.open", "", map[string]string{"mode": "create"}).Height(s.metrics.homeActsH), s.homeIcon("plus"), "새 프로젝트", true)
+		s.uiIconButton(c, s.binder.Press(c, "core.home.open-folder", "core.home.form.open", "", map[string]string{"mode": "open"}).Height(s.metrics.homeActsH), s.homeIcon("folder"), "폴더 열기", false)
+		s.uiIconButton(c, s.binder.Press(c, "core.home.import", "core.home.form.open", "", map[string]string{"mode": "import"}).Height(s.metrics.homeActsH), s.homeIcon("refresh"), "Git 저장소 가져오기", false)
 	})
 }
 
