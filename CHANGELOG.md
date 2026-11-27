@@ -7,6 +7,7 @@
 - F1250-4-12: The settings tab lowers each keyed item of a plugin page once, through planPluginPages, to the setting that the settings store, the unit keys and the environment defaults read; definitions() is removed. The page draws its controls from that plan. A key that two items declare, and an environment value that no item declares, are refused by name at load. A plugin page with a component that mygo does not draw yet is refused alone with its error.
 
 ## 2026-11-27
+- F1312-1: The fix-button test sets the window tall enough to press the fix button of the first width.
 - F1290-33: The drop preview of the work screen is drawn by the component drawDropZone of components_tabs.go.
 - F1290-32: The generic element factory of settings-controls.js is private, and settings-sides.js no longer imports it; the check finds no exported generic factory in that module.
 - F1312: The three settings-row tests of the mygo host read the current element names of the value box and the delay slider.

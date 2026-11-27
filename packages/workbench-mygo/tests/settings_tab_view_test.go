@@ -1974,6 +1974,8 @@ func TestAFirstWidthOutsideTheRangeShowsItsLineAndTheFixButton(t *testing.T) {
 	f.run("core.settings.open", nil)
 	// The line is an error of the tab, so the press and the draw that show it are quiet: the error display records it.
 	f.runQuiet("core.settings-tab.nav", map[string]any{"page": "workspace"})
+	// The fix button lies below the first frame of the default size, so the window is made tall enough to press it.
+	f.tester.SetSize(1200, 3200)
 	if !f.has("core.settings-tab.fix", "") || !f.tester.HasText("처음 폭 200pt가 범위 300–500pt 밖이다.") {
 		t.Fatalf("the line and the fix button are not drawn: %q", f.tester.Texts())
 	}
