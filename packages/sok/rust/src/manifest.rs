@@ -2594,16 +2594,17 @@ pub fn validate_manifest(value: &Value) -> Result<(), String> {
             "{where_}: description must be 1 to {PLUGIN_DESCRIPTION_MAX} characters"
         ));
     }
-    // maker is optional here: the registry build requires it for the index (docs/spec/registry.md#build).
-    if let Some(maker) = manifest.get("maker") {
-        let maker_ok = maker
-            .as_str()
-            .is_some_and(|maker| (1..=MAKER_MAX).contains(&maker.chars().count()));
-        if !maker_ok {
-            return Err(format!(
-                "{where_}: maker must be 1 to {MAKER_MAX} characters"
-            ));
-        }
+    // maker is required: the registry index copies it (docs/spec/plugins.md#plugin-json).
+    let Some(maker) = manifest.get("maker") else {
+        return Err(format!("{where_}: maker is required"));
+    };
+    if !maker
+        .as_str()
+        .is_some_and(|text| (1..=MAKER_MAX).contains(&text.chars().count()))
+    {
+        return Err(format!(
+            "{where_}: maker must be 1 to {MAKER_MAX} characters"
+        ));
     }
     let has = |key: &str| manifest.contains_key(key);
     if let Some(raw) = manifest.get("data") {

@@ -1020,7 +1020,7 @@ func mismatchedIndex(t *testing.T) string {
 	dir := t.TempDir()
 	writeTree(t, dir, map[string]string{
 		"package.json": `{"name": "@scope/plugin-probe", "version": "0.2.0", "engines": {"soksak": "^0.0.2"}, "files": ["plugin.json"]}`,
-		"plugin.json":  `{"id": "other", "name": "Other", "description": "Sample.", "contributes": {"lib.point": [{"range": "^1.0.0", "module": "ui/b.js"}]}}`,
+		"plugin.json":  `{"id": "other", "maker": "soksak", "name": "Other", "description": "Sample.", "contributes": {"lib.point": [{"range": "^1.0.0", "module": "ui/b.js"}]}}`,
 	})
 	releases := t.TempDir()
 	result := support.PackRelease(t, dir, releases)
@@ -1053,7 +1053,7 @@ func TestReadInstalledRefusesAPluginWhosePluginIDDiffers(t *testing.T) {
 	writeTree(t, config, map[string]string{
 		"plugins/installed.json":           `{"format": 3, "plugins": {"probe": {"version": "0.2.0", "path": "plugins/probe/0.2.0", "enabled": true, "sidecars": {}}}, "sidecars": {}}`,
 		"plugins/probe/0.2.0/package.json": `{"name": "@scope/plugin-probe", "version": "0.2.0", "engines": {"soksak": "^0.0.2"}, "files": ["plugin.json"]}`,
-		"plugins/probe/0.2.0/plugin.json":  `{"id": "other", "name": "Other", "description": "Sample.", "contributes": {"lib.point": [{"range": "^1.0.0", "module": "ui/b.js"}]}}`,
+		"plugins/probe/0.2.0/plugin.json":  `{"id": "other", "maker": "soksak", "name": "Other", "description": "Sample.", "contributes": {"lib.point": [{"range": "^1.0.0", "module": "ui/b.js"}]}}`,
 	})
 	_, err := sok.ReadInstalled(config)
 	rejects(t, err, "plugin.json id other differs from the installed plugin probe")

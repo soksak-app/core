@@ -6,7 +6,7 @@ import { validateManifest } from "../index.js";
 
 const surface = { composition: { kind: "view", page: "ui/page.html" } };
 const manifest = (items) => ({
-  id: "probe", name: "Probe", description: "Sample.", surface, mark: "P", icon: "<svg></svg>",
+  id: "probe", maker: "soksak", name: "Probe", description: "Sample.", surface, mark: "P", icon: "<svg></svg>",
   settings: [{ id: "probe", label: "Probe", description: "Probe settings.", sections: [{ id: "main", label: "Main", description: "Main section.", items }] }],
 });
 const core = {

@@ -20,7 +20,7 @@ function declaredShortcutRows(kase) {
   const reply = kase.steps.find((step) => step.call?.name === "viewReply" && step.call.payload.id === 1);
   return reply.call.payload.result.map(({ key, owner, command }) => ({ key, owner, command }));
 }
-const plugin = (id, manifest) => ({ id, package: `@scope/plugin-${id}`, version: "0.1.0", folder: "/installed/plugin", manifest: { id, name: id, ...manifest } });
+const plugin = (id, manifest) => ({ id, package: `@scope/plugin-${id}`, version: "0.1.0", folder: "/installed/plugin", manifest: { id, maker: "soksak", name: id, ...manifest } });
 // The installed plugins: probe declares the extension point language, and one and two contribute to it. Entry 0 of two names a range that
 // the point does not accept, so only its entry 1 is connected.
 const INSTALLED = () => [

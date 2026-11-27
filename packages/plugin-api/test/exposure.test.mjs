@@ -20,7 +20,7 @@ const exposes = () => ({
 });
 
 const page = {
-  id: "probe", name: "Probe", description: "검사용 플러그인.", mark: "p", icon: "<path/>",
+  id: "probe", maker: "soksak", name: "Probe", description: "검사용 플러그인.", mark: "p", icon: "<path/>",
   surface: { composition: { kind: "view", page: "ui/page.html", regions: [{ name: "page", kind: "document", input: "native" }], overlays: [] } },
 };
 
@@ -81,9 +81,9 @@ test("exposes are rejected for each invalid field", () => {
     assert.throws(() => validateExposes("probe", value), message);
   }
   assert.throws(() => validateExposes("Probe", {}), /invalid owner/);
-  assert.throws(() => validateManifest({ id: "probe", name: "Probe", description: "검사용 플러그인.", sections: [{ id: "probe.list", name: "List", module: "ui/list.js" }], exposes: exposes() }),
+  assert.throws(() => validateManifest({ id: "probe", maker: "soksak", name: "Probe", description: "검사용 플러그인.", sections: [{ id: "probe.list", name: "List", module: "ui/list.js" }], exposes: exposes() }),
     /section probe.list module is removed/);
-  assert.throws(() => validateManifest({ id: "probe", name: "Probe", description: "검사용 플러그인.", exposes: exposes() }),
+  assert.throws(() => validateManifest({ id: "probe", maker: "soksak", name: "Probe", description: "검사용 플러그인.", exposes: exposes() }),
     /exposes require a surface or sections/);
   assert.throws(() => validateExposureFile({ exposes: exposes() }), /must be core.<name>/);
   assert.throws(() => validateExposureFile({ exposes: {}, extra: 1 }), /unknown field extra/);
@@ -476,8 +476,8 @@ test("diagnostic declarations extend a plugin with a surface or sections once an
   assert.throws(() => validateDiagnostics(manifest, { ...diagnostics, exposes: { commands: [manifest.exposes.commands[0]] } }),
     /command probe\.send is declared twice/);
   const section = { id: "probe.list", name: "List", composition: { kind: "view", page: "ui/list.html" }, height: "fill" };
-  assert.equal(validateDiagnostics({ id: "probe", name: "Probe", description: "검사용 플러그인.", sections: [section] }, diagnostics), diagnostics);
-  assert.throws(() => validateDiagnostics({ id: "probe", name: "Probe", description: "검사용 플러그인.", contributes: {} }, diagnostics),
+  assert.equal(validateDiagnostics({ id: "probe", maker: "soksak", name: "Probe", description: "검사용 플러그인.", sections: [section] }, diagnostics), diagnostics);
+  assert.throws(() => validateDiagnostics({ id: "probe", maker: "soksak", name: "Probe", description: "검사용 플러그인.", contributes: {} }, diagnostics),
     { message: "plugin probe diagnostics.json: diagnostics require a surface or sections" });
   assert.throws(() => validateDiagnostics(manifest, { ...diagnostics, module: "../probe.js" }), /module must be a JavaScript path/);
   assert.throws(() => validateDiagnostics(manifest, { ...diagnostics, extra: true }), /extra/);
@@ -487,7 +487,7 @@ test("diagnostic declarations extend a plugin with a surface or sections once an
 });
 
 test("accepting the installed plugin document leaves out each refused plugin with its error and keeps the others", () => {
-  const alpha = { id: "alpha", package: "plugin-alpha", version: "1.0.0", folder: "/installed/plugin", manifest: { id: "alpha", name: "Alpha", description: "검사용.", exposes: { status: [{ name: "alpha.list", description: "검사용.", schema: { type: "object" } }] }, sections: [{ id: "alpha.list", name: "List", composition: { kind: "view", page: "ui/page.html" }, height: "fill" }] } };
+  const alpha = { id: "alpha", package: "plugin-alpha", version: "1.0.0", folder: "/installed/plugin", manifest: { id: "alpha", maker: "soksak", name: "Alpha", description: "검사용.", exposes: { status: [{ name: "alpha.list", description: "검사용.", schema: { type: "object" } }] }, sections: [{ id: "alpha.list", name: "List", composition: { kind: "view", page: "ui/page.html" }, height: "fill" }] } };
   const unnamed = { id: "beta", package: "plugin-beta", version: "0.0.1", folder: "/installed/plugin", manifest: { id: "beta", description: "이름이 없는 manifest." } };
   const badPackage = { ...alpha, id: "gamma", package: "Bad", manifest: { ...alpha.manifest, id: "gamma" } };
   const { plugins, errors } = acceptInstalledPlugins({ plugins: [unnamed, alpha, badPackage] });
@@ -506,8 +506,8 @@ test("accepting the installed plugin document leaves out each refused plugin wit
 
 test("the installed plugin document lists plugins with their manifests and diagnostics and reports the host's error", () => {
   const plugins = [
-    { id: "alpha", package: "plugin-alpha", version: "1.0.0", folder: "/installed/plugin", manifest: { id: "alpha", name: "Alpha", description: "검사용.", exposes: { status: [{ name: "alpha.list", description: "검사용.", schema: { type: "object" } }] }, sections: [{ id: "alpha.list", name: "List", composition: { kind: "view", page: "ui/page.html" }, height: "fill" }] } },
-    { id: "probe", package: "@fixture/probe", version: "0.1.0", folder: "/installed/plugin", manifest: { id: "probe", name: "Probe", description: "검사용.", exposes: { status: [{ name: "probe.list", description: "검사용.", schema: { type: "object" } }] }, sections: [{ id: "probe.list", name: "List", composition: { kind: "view", page: "ui/page.html" }, height: "fill" }] },
+    { id: "alpha", package: "plugin-alpha", version: "1.0.0", folder: "/installed/plugin", manifest: { id: "alpha", maker: "soksak", name: "Alpha", description: "검사용.", exposes: { status: [{ name: "alpha.list", description: "검사용.", schema: { type: "object" } }] }, sections: [{ id: "alpha.list", name: "List", composition: { kind: "view", page: "ui/page.html" }, height: "fill" }] } },
+    { id: "probe", package: "@fixture/probe", version: "0.1.0", folder: "/installed/plugin", manifest: { id: "probe", maker: "soksak", name: "Probe", description: "검사용.", exposes: { status: [{ name: "probe.list", description: "검사용.", schema: { type: "object" } }] }, sections: [{ id: "probe.list", name: "List", composition: { kind: "view", page: "ui/page.html" }, height: "fill" }] },
       diagnostics: { module: "ui/d.js", exposes: {} } },
   ];
   assert.equal(validateInstalledPlugins({ plugins }), plugins);
@@ -528,7 +528,7 @@ test("the installed plugin document lists plugins with their manifests and diagn
 
 // The sidecar facts of an installed plugin are the message form of each sidecar dependency (docs/spec/sidecars.md#messages).
 test("the installed plugin document validates the sidecar facts of each sidecar dependency", () => {
-  const manifest = { id: "probe", name: "Probe", description: "검사용.", mark: "p", icon: "<path/>", surface: { composition: { kind: "view", page: "ui/page.html", regions: [{ name: "page", kind: "document", input: "native" }], overlays: [] } },
+  const manifest = { id: "probe", maker: "soksak", name: "Probe", description: "검사용.", mark: "p", icon: "<path/>", surface: { composition: { kind: "view", page: "ui/page.html", regions: [{ name: "page", kind: "document", input: "native" }], overlays: [] } },
     dependencies: { "@fixture/sidecar-probe": "^0.1.0" } };
   const facts = { message: { form: "json-object", operationField: "operation" } };
   const plugin = { id: "probe", package: "@fixture/probe", version: "0.1.0", folder: "/installed/plugin", manifest };
@@ -549,7 +549,7 @@ test("the installed plugin document validates the sidecar facts of each sidecar 
 
 test("a rejected installed manifest names the plugin, its version and package", () => {
   const plugin = { id: "alpha", package: "plugin-alpha", version: "0.0.3", folder: "/installed/plugin",
-    manifest: { id: "alpha", name: "Alpha", description: "검사용.", sidecars: ["@fixture/sidecar"] } };
+    manifest: { id: "alpha", maker: "soksak", name: "Alpha", description: "검사용.", sidecars: ["@fixture/sidecar"] } };
   assert.throws(() => validateInstalledPlugins({ plugins: [plugin] }),
     /^Error: installed plugin alpha 0\.0\.3 \(plugin-alpha\): plugin\.json: unknown field sidecars$/);
 });

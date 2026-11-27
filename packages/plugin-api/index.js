@@ -398,6 +398,9 @@ export function sameJson(a, b) {
 /* The maximum length of the plugin description that the settings tab shows. */
 const PLUGIN_DESCRIPTION_MAX = 200;
 
+/** The longest maker of a plugin.json, in characters (docs/spec/plugins.md#plugin-json). */
+const PLUGIN_MAKER_MAX = 100;
+
 /* The maximum length of the setting name and description that the settings tab shows. */
 const SETTING_LABEL_MAX = 40;
 const SETTING_DESCRIPTION_MAX = 200;
@@ -1087,7 +1090,7 @@ export function validateManifest(manifest, options = {}) {
   }
   // The settings view is removed: a plugin declares its settings, which the settings tab draws (docs/spec/settings.md#controls).
   if (manifest.settingsView !== undefined) throw new Error(`plugin ${manifest.id}: settingsView is removed; a plugin declares its settings`);
-  only("plugin.json", manifest, ["id", "name", "description", "mark", "icon", "surface", "sections", "preview", "dependencies", "background", "programs", "exposes", "settings",
+  only("plugin.json", manifest, ["id", "name", "description", "maker", "mark", "icon", "surface", "sections", "preview", "dependencies", "background", "programs", "exposes", "settings",
     "data", "sidebars", "dialogs", "extends", "contributes", "events", "sessions", "accounts", "categories", "requires"]);
   validateEventsPath("plugin.json", manifest.events);
   const { id } = manifest;
@@ -1100,6 +1103,11 @@ export function validateManifest(manifest, options = {}) {
   if (typeof manifest.description !== "string" || manifest.description.length < 1 ||
       manifest.description.length > PLUGIN_DESCRIPTION_MAX) {
     throw new Error(`${where}: description must be 1 to ${PLUGIN_DESCRIPTION_MAX} characters`);
+  }
+  // maker is required: the registry index copies it (docs/spec/plugins.md#plugin-json).
+  if (!("maker" in manifest)) throw new Error(`${where}: maker is required`);
+  if (typeof manifest.maker !== "string" || [...manifest.maker].length < 1 || [...manifest.maker].length > PLUGIN_MAKER_MAX) {
+    throw new Error(`${where}: maker must be 1 to ${PLUGIN_MAKER_MAX} characters`);
   }
   if (manifest.data !== undefined) {
     // The views of a surface or of a section read and write project data (docs/spec/plugins.md#project-data).

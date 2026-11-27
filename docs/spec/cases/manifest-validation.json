@@ -4,6 +4,7 @@
     {
       "id": "top.accepts-base",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -25,6 +26,7 @@
     {
       "id": "top.state-removed",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -50,6 +52,7 @@
     {
       "id": "top.unknown-field",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -73,6 +76,7 @@
     {
       "id": "top.migrations-member-is-unknown",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -98,6 +102,7 @@
     {
       "id": "top.unknown-fields-sorted",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -122,6 +127,7 @@
     {
       "id": "top.events-absolute",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -145,6 +151,7 @@
     {
       "id": "top.events-path",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -167,6 +174,7 @@
     {
       "id": "top.id-invalid",
       "manifest": {
+        "maker": "soksak",
         "id": "Probe",
         "name": "Probe",
         "description": "Sample.",
@@ -189,6 +197,7 @@
     {
       "id": "top.id-not-text",
       "manifest": {
+        "maker": "soksak",
         "id": 5,
         "name": "Probe",
         "description": "Sample.",
@@ -211,6 +220,7 @@
     {
       "id": "top.id-core",
       "manifest": {
+        "maker": "soksak",
         "id": "core",
         "name": "Probe",
         "description": "Sample.",
@@ -233,6 +243,7 @@
     {
       "id": "top.name-missing",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "description": "Sample.",
         "surface": {
@@ -254,6 +265,7 @@
     {
       "id": "top.name-empty",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "",
         "description": "Sample.",
@@ -276,6 +288,7 @@
     {
       "id": "top.description-missing",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "surface": {
@@ -297,6 +310,7 @@
     {
       "id": "top.description-too-long",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
@@ -319,6 +333,7 @@
     {
       "id": "top.description-200",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
@@ -338,8 +353,122 @@
       ]
     },
     {
+      "id": "top.maker-missing",
+      "manifest": {
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>"
+      },
+      "accepted": false,
+      "error": "plugin probe: maker is required",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "top.maker-empty",
+      "manifest": {
+        "maker": "",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>"
+      },
+      "accepted": false,
+      "error": "plugin probe: maker must be 1 to 100 characters",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "top.maker-100",
+      "manifest": {
+        "maker": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>"
+      },
+      "accepted": true,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "top.maker-101",
+      "manifest": {
+        "maker": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>"
+      },
+      "accepted": false,
+      "error": "plugin probe: maker must be 1 to 100 characters",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "top.maker-not-text",
+      "manifest": {
+        "maker": 3,
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>"
+      },
+      "accepted": false,
+      "error": "plugin probe: maker must be 1 to 100 characters",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
       "id": "top.surface-not-object-scalar",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -357,6 +486,7 @@
     {
       "id": "top.plugin-needs-a-part",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample."
@@ -381,6 +511,7 @@
     {
       "id": "data.requires-surface-or-sections",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -403,6 +534,7 @@
     {
       "id": "data.accepts-with-sections",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -435,6 +567,7 @@
     {
       "id": "data.not-object",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -458,6 +591,7 @@
     {
       "id": "data.invalid-key",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -488,6 +622,7 @@
     {
       "id": "data.requires-schema-and-default",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -517,6 +652,7 @@
     {
       "id": "data.unknown-field",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -548,6 +684,7 @@
     {
       "id": "data.default-mismatch",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -578,6 +715,7 @@
     {
       "id": "data.format-zero",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -609,6 +747,7 @@
     {
       "id": "data.scope-plugin",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -639,6 +778,7 @@
     {
       "id": "data.scope-project",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -669,6 +809,7 @@
     {
       "id": "data.scope-other",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -700,6 +841,7 @@
     {
       "id": "data.scope-not-text",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -731,6 +873,7 @@
     {
       "id": "data.schema-unknown-keyword",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -762,6 +905,7 @@
     {
       "id": "data.schema-required-names-no-property",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -795,6 +939,7 @@
     {
       "id": "data.schema-unknown-type",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -825,6 +970,7 @@
     {
       "id": "data.accepts-declared",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -864,6 +1010,7 @@
     {
       "id": "deps.require-part",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -881,6 +1028,7 @@
     {
       "id": "deps.accepts-beside-sections",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -908,6 +1056,7 @@
     {
       "id": "deps.not-object",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -931,6 +1080,7 @@
     {
       "id": "deps.bad-name",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -956,6 +1106,7 @@
     {
       "id": "deps.bad-range",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -981,6 +1132,7 @@
     {
       "id": "deps.range-accepted-0",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -1005,6 +1157,7 @@
     {
       "id": "deps.range-accepted-1",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -1029,6 +1182,7 @@
     {
       "id": "deps.range-accepted-2",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -1053,6 +1207,7 @@
     {
       "id": "deps.range-accepted-3",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -1077,6 +1232,7 @@
     {
       "id": "deps.range-accepted-4",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -1101,6 +1257,7 @@
     {
       "id": "deps.range-accepted-5",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -1125,6 +1282,7 @@
     {
       "id": "deps.range-accepted-6",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -1149,6 +1307,7 @@
     {
       "id": "deps.range-refused-0",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -1174,6 +1333,7 @@
     {
       "id": "deps.range-refused-1",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -1199,6 +1359,7 @@
     {
       "id": "deps.range-refused-2",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -1224,6 +1385,7 @@
     {
       "id": "deps.range-refused-3",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -1249,6 +1411,7 @@
     {
       "id": "deps.range-refused-4",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -1274,6 +1437,7 @@
     {
       "id": "deps.range-refused-5",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -1299,6 +1463,7 @@
     {
       "id": "deps.range-refused-6",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -1324,6 +1489,7 @@
     {
       "id": "deps.range-refused-7",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -1349,6 +1515,7 @@
     {
       "id": "deps.range-refused-8",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -1374,6 +1541,7 @@
     {
       "id": "deps.range-refused-9",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -1399,6 +1567,7 @@
     {
       "id": "host.member-removed",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -1424,6 +1593,7 @@
     {
       "id": "hostops.member-removed",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -1454,6 +1624,7 @@
     {
       "id": "extends.requires-surface-or-sections",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -1481,6 +1652,7 @@
     {
       "id": "extends.accepts-with-sections",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -1518,6 +1690,7 @@
     {
       "id": "extends.not-object",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -1541,6 +1714,7 @@
     {
       "id": "extends.invalid-point",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -1576,6 +1750,7 @@
     {
       "id": "extends.point-not-object",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -1601,6 +1776,7 @@
     {
       "id": "extends.point-unknown-field",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -1637,6 +1813,7 @@
     {
       "id": "extends.version-invalid",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -1672,6 +1849,7 @@
     {
       "id": "extends.schema-missing",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -1699,6 +1877,7 @@
     {
       "id": "extends.modules-not-object",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -1735,6 +1914,7 @@
     {
       "id": "extends.bare-specifier",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -1773,6 +1953,7 @@
     {
       "id": "extends.module-path",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -1811,6 +1992,7 @@
     {
       "id": "extends.accepts",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -1849,6 +2031,7 @@
     {
       "id": "contributes.not-object",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -1872,6 +2055,7 @@
     {
       "id": "contributes.no-dot",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -1902,6 +2086,7 @@
     {
       "id": "contributes.own-point",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -1932,6 +2117,7 @@
     {
       "id": "contributes.empty-items",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -1957,6 +2143,7 @@
     {
       "id": "contributes.item-not-object",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -1984,6 +2171,7 @@
     {
       "id": "contributes.range-invalid",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -2014,6 +2202,7 @@
     {
       "id": "contributes.range-missing",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -2043,6 +2232,7 @@
     {
       "id": "contributes.module-path",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -2073,6 +2263,7 @@
     {
       "id": "contributes.accepts",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -2102,6 +2293,7 @@
     {
       "id": "background.requires-surface",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -2131,6 +2323,7 @@
     {
       "id": "background.not-object",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -2154,6 +2347,7 @@
     {
       "id": "background.unknown-field",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -2184,6 +2378,7 @@
     {
       "id": "background.settings-not-object",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -2214,6 +2409,7 @@
     {
       "id": "background.setting-replaces-operation",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -2246,6 +2442,7 @@
     {
       "id": "background.setting-undeclared",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -2278,6 +2475,7 @@
     {
       "id": "background.sidecar-undeclared",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -2304,6 +2502,7 @@
     {
       "id": "background.operation-empty",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -2333,6 +2532,7 @@
     {
       "id": "background.accepts",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -2389,6 +2589,7 @@
     {
       "id": "background.accepts-directory-and-params",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -2450,6 +2651,7 @@
     {
       "id": "background.directory-not-a-name",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -2508,6 +2710,7 @@
     {
       "id": "background.directory-replaces-operation",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -2566,6 +2769,7 @@
     {
       "id": "background.directory-names-a-setting-field",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -2624,6 +2828,7 @@
     {
       "id": "background.params-not-object",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -2684,6 +2889,7 @@
     {
       "id": "background.param-replaces-operation",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -2744,6 +2950,7 @@
     {
       "id": "background.param-not-a-name",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -2804,6 +3011,7 @@
     {
       "id": "background.params-names-a-setting-field",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -2864,6 +3072,7 @@
     {
       "id": "surface.unknown-field",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -2887,6 +3096,7 @@
     {
       "id": "surface.module-removed",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -2910,6 +3120,7 @@
     {
       "id": "surface.menu-not-array",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -2933,6 +3144,7 @@
     {
       "id": "surface.menu-empty",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -2956,6 +3168,7 @@
     {
       "id": "surface.menu-item-not-object",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -2981,6 +3194,7 @@
     {
       "id": "surface.menu-item-unknown-field",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -3010,6 +3224,7 @@
     {
       "id": "surface.menu-command-undeclared",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -3038,6 +3253,7 @@
     {
       "id": "surface.menu-repeated",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -3084,6 +3300,7 @@
     {
       "id": "surface.menu-title-long",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -3126,6 +3343,7 @@
     {
       "id": "surface.menu-accepts",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -3167,6 +3385,7 @@
     {
       "id": "surface.save-undeclared",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -3190,6 +3409,7 @@
     {
       "id": "surface.drop-undeclared",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -3213,6 +3433,7 @@
     {
       "id": "surface.params-not-object-type",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -3238,6 +3459,7 @@
     {
       "id": "surface.params-unknown-keyword",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -3264,6 +3486,7 @@
     {
       "id": "surface.opens-not-object",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -3287,6 +3510,7 @@
     {
       "id": "surface.opens-unknown-field",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -3323,6 +3547,7 @@
     {
       "id": "surface.opens-without-path",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -3350,6 +3575,7 @@
     {
       "id": "surface.opens-no-extensions",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -3383,6 +3609,7 @@
     {
       "id": "surface.opens-bad-extension",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -3418,6 +3645,7 @@
     {
       "id": "surface.opens-catch-all",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -3454,6 +3682,7 @@
     {
       "id": "surface.opens-repeated",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -3490,6 +3719,7 @@
     {
       "id": "surface.opens-accepts",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -3525,6 +3755,7 @@
     {
       "id": "surface.composition-missing",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -3542,6 +3773,7 @@
     {
       "id": "surface.composition-not-object",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -3561,6 +3793,7 @@
     {
       "id": "surface.composition-dom",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -3582,6 +3815,7 @@
     {
       "id": "surface.composition-hybrid",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -3603,6 +3837,7 @@
     {
       "id": "surface.composition-kind-other",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -3624,6 +3859,7 @@
     {
       "id": "surface.view-page-missing",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -3645,6 +3881,7 @@
     {
       "id": "surface.view-page-not-html",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -3667,6 +3904,7 @@
     {
       "id": "surface.view-page-binary",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -3689,6 +3927,7 @@
     {
       "id": "surface.view-page-absolute",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -3711,6 +3950,7 @@
     {
       "id": "surface.composition-unknown-field",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -3734,6 +3974,7 @@
     {
       "id": "surface.regions-empty",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -3757,6 +3998,7 @@
     {
       "id": "surface.overlays-not-array",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -3780,6 +4022,7 @@
     {
       "id": "surface.region-not-object",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -3805,6 +4048,7 @@
     {
       "id": "surface.region-name-invalid",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -3834,6 +4078,7 @@
     {
       "id": "surface.region-duplicate",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -3868,6 +4113,7 @@
     {
       "id": "surface.region-document-input",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -3897,6 +4143,7 @@
     {
       "id": "surface.region-image-input",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -3931,6 +4178,7 @@
     {
       "id": "surface.region-image-sidecar",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -3962,6 +4210,7 @@
     {
       "id": "surface.region-image-present-missing",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -3995,6 +4244,7 @@
     {
       "id": "surface.region-image-present-value",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -4029,6 +4279,7 @@
     {
       "id": "surface.region-kind-unknown",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -4058,6 +4309,7 @@
     {
       "id": "surface.overlay-invalid",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -4083,6 +4335,7 @@
     {
       "id": "surface.overlay-duplicates-region",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -4115,6 +4368,7 @@
     {
       "id": "surface.regions-accept",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -4156,6 +4410,7 @@
     {
       "id": "surface.unload-with-background",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -4189,6 +4444,7 @@
     {
       "id": "surface.unload-invalid",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -4215,6 +4471,7 @@
     {
       "id": "surface.unload-unknown-field",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -4242,6 +4499,7 @@
     {
       "id": "surface.unload-accepts",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -4267,6 +4525,7 @@
     {
       "id": "surface.mark-missing",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -4288,6 +4547,7 @@
     {
       "id": "surface.icon-missing",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -4309,6 +4569,7 @@
     {
       "id": "sections.not-array",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -4332,6 +4593,7 @@
     {
       "id": "sections.not-object",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -4357,6 +4619,7 @@
     {
       "id": "sections.module-removed",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -4383,6 +4646,7 @@
     {
       "id": "sections.status-removed",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -4409,6 +4673,7 @@
     {
       "id": "sections.fill-removed",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -4435,6 +4700,7 @@
     {
       "id": "sections.actions-removed",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -4481,6 +4747,7 @@
     {
       "id": "sections.unknown-field",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -4507,6 +4774,7 @@
     {
       "id": "sections.wrong-prefix",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -4532,6 +4800,7 @@
     {
       "id": "sections.duplicate",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -4566,6 +4835,7 @@
     {
       "id": "sections.name-missing",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -4590,6 +4860,7 @@
     {
       "id": "sections.composition-missing",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -4611,6 +4882,7 @@
     {
       "id": "sections.height-missing",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -4635,6 +4907,7 @@
     {
       "id": "sections.height-string",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -4660,6 +4933,7 @@
     {
       "id": "sections.height-zero",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -4685,6 +4959,7 @@
     {
       "id": "sections.height-fraction",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -4710,6 +4985,7 @@
     {
       "id": "sections.composition-kind-dom",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -4735,6 +5011,7 @@
     {
       "id": "sections.composition-page-invalid",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -4760,6 +5037,7 @@
     {
       "id": "sections.unload-invalid",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -4789,6 +5067,7 @@
     {
       "id": "sections.unload-unknown-field",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -4819,6 +5098,7 @@
     {
       "id": "sections.accepts-fill",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -4843,6 +5123,7 @@
     {
       "id": "sections.accepts-height-unload",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -4871,6 +5152,7 @@
     {
       "id": "preview.requires-surface",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -4896,6 +5178,7 @@
     {
       "id": "preview.not-object",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -4919,6 +5202,7 @@
     {
       "id": "preview.unknown-field",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -4945,6 +5229,7 @@
     {
       "id": "preview.ink-not-token",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -4970,6 +5255,7 @@
     {
       "id": "preview.accepts",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -4994,6 +5280,7 @@
     {
       "id": "exposes.requires-surface",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -5027,6 +5314,7 @@
     {
       "id": "exposes.not-object",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -5050,6 +5338,7 @@
     {
       "id": "exposes.element-accepted",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -5080,6 +5369,7 @@
     {
       "id": "exposes.dom-removed",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -5110,6 +5400,7 @@
     {
       "id": "exposes.unknown-kind",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -5135,6 +5426,7 @@
     {
       "id": "exposes.kind-not-array",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -5160,6 +5452,7 @@
     {
       "id": "exposes.entry-not-object",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -5187,6 +5480,7 @@
     {
       "id": "exposes.name-invalid",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -5220,6 +5514,7 @@
     {
       "id": "exposes.name-double-dot",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -5253,6 +5548,7 @@
     {
       "id": "exposes.name-other-owner",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -5286,6 +5582,7 @@
     {
       "id": "exposes.duplicate",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -5326,6 +5623,7 @@
     {
       "id": "exposes.entry-unknown-field",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -5360,6 +5658,7 @@
     {
       "id": "exposes.status-summary-accepted",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -5393,6 +5692,7 @@
     {
       "id": "exposes.status-summary-not-boolean",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -5427,6 +5727,7 @@
     {
       "id": "exposes.status-activity-accepted",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -5470,6 +5771,7 @@
     {
       "id": "exposes.status-activity-false",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -5514,6 +5816,7 @@
     {
       "id": "exposes.status-activity-map",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -5560,6 +5863,7 @@
     {
       "id": "exposes.status-activity-text",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -5604,6 +5908,7 @@
     {
       "id": "exposes.description-missing",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -5636,6 +5941,7 @@
     {
       "id": "exposes.schema-missing",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -5666,6 +5972,7 @@
     {
       "id": "exposes.schema-unknown-keyword",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -5700,6 +6007,7 @@
     {
       "id": "exposes.schema-type-null",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -5733,6 +6041,7 @@
     {
       "id": "exposes.schema-type-nested-array",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -5770,6 +6079,7 @@
     {
       "id": "exposes.command-params-missing",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -5803,6 +6113,7 @@
     {
       "id": "exposes.command-params-not-object",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -5839,6 +6150,7 @@
     {
       "id": "exposes.command-required-accepted",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -5882,6 +6194,7 @@
     {
       "id": "exposes.command-required-not-a-list",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -5924,6 +6237,7 @@
     {
       "id": "exposes.command-required-repeated",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -5969,6 +6283,7 @@
     {
       "id": "exposes.command-result-missing",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -6002,6 +6317,7 @@
     {
       "id": "exposes.command-timeout-refused",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -6039,6 +6355,7 @@
     {
       "id": "exposes.element-many-not-boolean",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -6070,6 +6387,7 @@
     {
       "id": "exposes.element-unknown-field",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -6101,6 +6419,7 @@
     {
       "id": "exposes.kinds-checked-in-sorted-order",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -6127,6 +6446,7 @@
     {
       "id": "exposes.accepts",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -6178,6 +6498,7 @@
     {
       "id": "exposes.menu-non-array-commands",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -6209,6 +6530,7 @@
     {
       "id": "settings.not-object",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -6232,6 +6554,7 @@
     {
       "id": "settings.invalid-name",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -6277,6 +6600,7 @@
     {
       "id": "settings.declaration-not-object",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -6315,6 +6639,7 @@
     {
       "id": "settings.label-missing",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -6359,6 +6684,7 @@
     {
       "id": "settings.description-long",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -6403,6 +6729,7 @@
     {
       "id": "settings.enum-unknown-field",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -6457,6 +6784,7 @@
     {
       "id": "settings.enum-values-repeated",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -6510,6 +6838,7 @@
     {
       "id": "settings.enum-default-missing",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -6563,6 +6892,7 @@
     {
       "id": "settings.integer-bounds",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -6608,6 +6938,7 @@
     {
       "id": "settings.string-maxlength-zero",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -6653,6 +6984,7 @@
     {
       "id": "settings.string-maxlength-missing",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -6697,6 +7029,7 @@
     {
       "id": "settings.string-maxlength-fraction",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -6742,6 +7075,7 @@
     {
       "id": "settings.address-scheme",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -6786,6 +7120,7 @@
     {
       "id": "settings.type-unknown",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -6829,6 +7164,7 @@
     {
       "id": "settings.accepts",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -6904,6 +7240,7 @@
     {
       "id": "settings-decl.accepts-page",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -6998,6 +7335,7 @@
     {
       "id": "settings-decl.unknown-component",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -7041,6 +7379,7 @@
     {
       "id": "settings-decl.segmented-value-count",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -7090,6 +7429,7 @@
     {
       "id": "settings-decl.status-needs-source",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -7131,6 +7471,7 @@
     {
       "id": "settings-decl.key-and-source",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -7175,6 +7516,7 @@
     {
       "id": "settings-decl.flat-form-refused",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -7207,6 +7549,7 @@
     {
       "id": "sidebars.not-object",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -7230,6 +7573,7 @@
     {
       "id": "sidebars.unknown-field",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -7256,6 +7600,7 @@
     {
       "id": "sidebars.sets-missing",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -7279,6 +7624,7 @@
     {
       "id": "sidebars.set-incomplete",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -7308,6 +7654,7 @@
     {
       "id": "sidebars.set-title-long",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -7340,6 +7687,7 @@
     {
       "id": "sidebars.set-section-not-text",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -7374,6 +7722,7 @@
     {
       "id": "sidebars.set-section-twice",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -7409,6 +7758,7 @@
     {
       "id": "sidebars.set-layout",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -7441,6 +7791,7 @@
     {
       "id": "sidebars.set-reserved",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -7473,6 +7824,7 @@
     {
       "id": "sidebars.set-duplicate",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -7511,6 +7863,7 @@
     {
       "id": "sidebars.set-id-invalid",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -7543,6 +7896,7 @@
     {
       "id": "sidebars.set-unknown-field",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -7576,6 +7930,7 @@
     {
       "id": "sidebars.card-needs-surface",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -7611,6 +7966,7 @@
     {
       "id": "sidebars.mapping-not-object",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -7646,6 +8002,7 @@
     {
       "id": "sidebars.mapping-unknown-side",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -7683,6 +8040,7 @@
     {
       "id": "sidebars.mapping-unknown-set",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -7720,6 +8078,7 @@
     {
       "id": "sidebars.accepts",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -7767,6 +8126,7 @@
     {
       "id": "sidebars.window-sides",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -7817,6 +8177,7 @@
     {
       "id": "sidebars.window-unknown-side",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -7865,6 +8226,7 @@
     {
       "id": "data.enum-object-members-in-any-order",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -7903,6 +8265,7 @@
     {
       "id": "sessions.accepts-with-one-sidecar",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -7928,6 +8291,7 @@
     {
       "id": "sessions.not-true",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -7954,6 +8318,7 @@
     {
       "id": "sessions.string-true",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -7980,6 +8345,7 @@
     {
       "id": "sessions.requires-surface",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -8009,6 +8375,7 @@
     {
       "id": "sessions.requires-a-sidecar",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -8032,6 +8399,7 @@
     {
       "id": "sessions.refuses-two-sidecars",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -8059,6 +8427,7 @@
     {
       "id": "programs.accepts-bare-path-and-patterns",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -8097,6 +8466,7 @@
     {
       "id": "programs.plugin-path-accepts-file-of-the-plugin",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -8127,6 +8497,7 @@
     {
       "id": "programs.plugin-path-refuses-parent-segment",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -8154,6 +8525,7 @@
     {
       "id": "programs.plugin-path-refuses-absolute-path",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -8181,6 +8553,7 @@
     {
       "id": "programs.plugin-path-refuses-empty-path",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -8208,6 +8581,7 @@
     {
       "id": "programs.plugin-path-refuses-empty-segment",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -8235,6 +8609,7 @@
     {
       "id": "programs.plugin-path-refuses-dot-segment",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -8262,6 +8637,7 @@
     {
       "id": "programs.plugin-path-refuses-backslash",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -8289,6 +8665,7 @@
     {
       "id": "programs.accepts-without-args",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -8319,6 +8696,7 @@
     {
       "id": "programs.not-object",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -8342,6 +8720,7 @@
     {
       "id": "programs.entry-not-object",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -8367,6 +8746,7 @@
     {
       "id": "programs.name-invalid",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -8394,6 +8774,7 @@
     {
       "id": "programs.entry-unknown-member",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -8422,6 +8803,7 @@
     {
       "id": "programs.program-empty",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -8449,6 +8831,7 @@
     {
       "id": "programs.program-control-character",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -8476,6 +8859,7 @@
     {
       "id": "programs.program-too-long",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -8503,6 +8887,7 @@
     {
       "id": "programs.args-not-array",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -8531,6 +8916,7 @@
     {
       "id": "programs.args-too-many",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -8577,6 +8963,7 @@
     {
       "id": "programs.slot-object-unknown-member",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -8610,6 +8997,7 @@
     {
       "id": "programs.slot-not-text-or-object",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -8640,6 +9028,7 @@
     {
       "id": "programs.pattern-too-long",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -8673,6 +9062,7 @@
     {
       "id": "programs.pattern-not-text",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -8705,6 +9095,7 @@
     {
       "id": "programs.requires-surface",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -8735,6 +9126,7 @@
     {
       "id": "programs.accepts-with-sections",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -8767,6 +9159,7 @@
     {
       "id": "surface.program-accepted",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -8828,6 +9221,7 @@
     {
       "id": "surface.program-not-string",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -8878,6 +9272,7 @@
     {
       "id": "surface.program-undeclared",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -8901,6 +9296,7 @@
     {
       "id": "surface.program-other-status",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -8951,6 +9347,7 @@
     {
       "id": "surface.program-states-incomplete",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -9012,6 +9409,7 @@
     {
       "id": "surface.program-without-null",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -9073,6 +9471,7 @@
     {
       "id": "surface.program-without-required",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -9132,6 +9531,7 @@
     {
       "id": "surface.program-pid-undeclared",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -9188,6 +9588,7 @@
     {
       "id": "surface.program-pid-not-integer",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -9250,6 +9651,7 @@
     {
       "id": "surface.program-pid-without-null",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -9311,6 +9713,7 @@
     {
       "id": "surface.refuses-program-schema-without-app",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -9367,6 +9770,7 @@
     {
       "id": "surface.refuses-program-app-without-null",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -9428,6 +9832,7 @@
     {
       "id": "dialogs.accepts-surface",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -9458,6 +9863,7 @@
     {
       "id": "dialogs.accepts-sections",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -9499,6 +9905,7 @@
     {
       "id": "dialogs.not-object",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -9527,6 +9934,7 @@
     {
       "id": "dialogs.name-invalid",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -9555,6 +9963,7 @@
     {
       "id": "dialogs.entry-not-object",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -9581,6 +9990,7 @@
     {
       "id": "dialogs.accepts-document-region",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -9615,6 +10025,7 @@
     {
       "id": "dialogs.regions-empty",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -9644,6 +10055,7 @@
     {
       "id": "dialogs.region-kind-invalid",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -9679,6 +10091,7 @@
     {
       "id": "dialogs.entry-member",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -9708,6 +10121,7 @@
     {
       "id": "dialogs.entry-without-page",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -9734,6 +10148,7 @@
     {
       "id": "dialogs.page-not-html",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -9762,6 +10177,7 @@
     {
       "id": "dialogs.page-outside",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -9790,6 +10206,7 @@
     {
       "id": "dialogs.requires-view",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -9810,6 +10227,7 @@
     {
       "id": "settingsView.removed",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -9836,6 +10254,7 @@
     {
       "id": "accounts.accepted",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -9919,6 +10338,7 @@
     {
       "id": "accounts.form",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -10004,6 +10424,7 @@
     {
       "id": "accounts.kinds-empty",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -10079,6 +10500,7 @@
     {
       "id": "accounts.kind-member",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -10164,6 +10586,7 @@
     {
       "id": "accounts.kind-form",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -10248,6 +10671,7 @@
     {
       "id": "accounts.kind-repeats",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -10332,6 +10756,7 @@
     {
       "id": "accounts.kind-label",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -10416,6 +10841,7 @@
     {
       "id": "accounts.programs-form",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -10499,6 +10925,7 @@
     {
       "id": "accounts.program-undeclared",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -10583,6 +11010,7 @@
     {
       "id": "accounts.program-args",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -10664,6 +11092,7 @@
     {
       "id": "accounts.program-text-args",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -10746,6 +11175,7 @@
     {
       "id": "accounts.data-key",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -10830,6 +11260,7 @@
     {
       "id": "accounts.data-default",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -10918,6 +11349,7 @@
     {
       "id": "accounts.data-missing",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -10993,6 +11425,7 @@
     {
       "id": "accounts.data-not-object",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -11069,6 +11502,7 @@
     {
       "id": "categories.accepts-terminal",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -11093,6 +11527,7 @@
     {
       "id": "requires.accepts-terminal-with-sections",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -11120,6 +11555,7 @@
     {
       "id": "categories.not-list",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -11143,6 +11579,7 @@
     {
       "id": "categories.not-category",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -11168,6 +11605,7 @@
     {
       "id": "categories.repeats",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -11194,6 +11632,7 @@
     {
       "id": "categories.requires-surface",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -11222,6 +11661,7 @@
     {
       "id": "requires.not-list",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -11245,6 +11685,7 @@
     {
       "id": "requires.not-category",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -11270,6 +11711,7 @@
     {
       "id": "requires.repeats",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -11296,6 +11738,7 @@
     {
       "id": "requires.in-categories",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -11324,6 +11767,7 @@
     {
       "id": "requires.placement",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -11340,6 +11784,7 @@
     {
       "id": "settings.plugin-accepts",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -11383,6 +11828,7 @@
     {
       "id": "settings.plugin-label-missing",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -11425,6 +11871,7 @@
     {
       "id": "settings.plugin-category-unknown",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -11468,6 +11915,7 @@
     {
       "id": "settings.plugin-default-refused",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -11512,6 +11960,7 @@
     {
       "id": "settings-props.button-accepts",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -11556,6 +12005,7 @@
     {
       "id": "settings-props.button-disabled-accepts",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -11598,6 +12048,7 @@
     {
       "id": "settings-props.button-command-missing",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -11641,6 +12092,7 @@
     {
       "id": "settings-props.button-variant-unknown",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -11685,6 +12137,7 @@
     {
       "id": "settings-props.button-size-unknown",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -11729,6 +12182,7 @@
     {
       "id": "settings-props.badge-tone-unknown",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -11773,6 +12227,7 @@
     {
       "id": "settings-props.badge-tone-err",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -11817,6 +12272,7 @@
     {
       "id": "settings-props.chip-accepts",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -11861,6 +12317,7 @@
     {
       "id": "settings-props.chip-source-accepts",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -11904,6 +12361,7 @@
     {
       "id": "settings-props.chip-command-missing",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -11947,6 +12405,7 @@
     {
       "id": "settings-props.chip-remove-not-boolean",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -11992,6 +12451,7 @@
     {
       "id": "settings-props.chip-values-accepts",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -12044,6 +12504,7 @@
     {
       "id": "settings-props.text-placeholder-accepts",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -12089,6 +12550,7 @@
     {
       "id": "settings-props.text-placeholder-not-text",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -12135,6 +12597,7 @@
     {
       "id": "settings-props.order-accepts",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -12183,6 +12646,7 @@
     {
       "id": "settings-props.order-default-not-sides",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -12232,6 +12696,7 @@
     {
       "id": "settings-props.theme-accepts",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -12275,6 +12740,7 @@
     {
       "id": "settings-props.button-icon-only-accepts",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -12319,6 +12785,7 @@
     {
       "id": "settings-props.button-icon-only-not-boolean",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -12364,6 +12831,7 @@
     {
       "id": "settings-props.button-icon-only-without-icon",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -12408,6 +12876,7 @@
     {
       "id": "settings-props.search-command-missing",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -12451,6 +12920,7 @@
     {
       "id": "settings-props.search-shortcut-not-name",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -12495,6 +12965,7 @@
     {
       "id": "settings-props.toggle-source-command-missing",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -12538,6 +13009,7 @@
     {
       "id": "settings-props.status-accepts",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -12583,6 +13055,7 @@
     {
       "id": "settings-props.status-commands-missing",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -12626,6 +13099,7 @@
     {
       "id": "settings-props.plugin-head-accepts",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -12671,6 +13145,7 @@
     {
       "id": "settings-props.plugin-row-accepts",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -12716,6 +13191,7 @@
     {
       "id": "settings-props.installed-list-accepts",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -12761,6 +13237,7 @@
     {
       "id": "settings-props.installed-commands-empty",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -12807,6 +13284,7 @@
     {
       "id": "settings-props.browse-head-accepts",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -12852,6 +13330,7 @@
     {
       "id": "settings-props.browse-row-accepts",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -12897,6 +13376,7 @@
     {
       "id": "settings-props.look-preview-accepts",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -12939,6 +13419,7 @@
     {
       "id": "settings-props.look-commands-refused",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -12985,6 +13466,7 @@
     {
       "id": "settings-props.set-list-accepts",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -13030,6 +13512,7 @@
     {
       "id": "settings-props.set-editor-accepts",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -13075,6 +13558,7 @@
     {
       "id": "settings-props.segmented-icons-accepts",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -13132,6 +13616,7 @@
     {
       "id": "settings-props.segmented-icons-unknown-value",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -13189,6 +13674,7 @@
     {
       "id": "settings-props.segmented-icons-not-object",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -13244,6 +13730,7 @@
     {
       "id": "settings-props.select-icons-refused",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -13309,6 +13796,7 @@
     {
       "id": "settings-props.button-icon-accepts",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -13352,6 +13840,7 @@
     {
       "id": "settings-props.button-icon-not-name",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -13396,6 +13885,7 @@
     {
       "id": "settings-props.text-shortcut-refused",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -13443,6 +13933,7 @@
     {
       "id": "settings-props.button-tone-refused",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -13487,6 +13978,7 @@
     {
       "id": "settings-props.theme-default-refused",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -13543,6 +14035,7 @@
     {
       "id": "background.settings-declared-key-in-new-form",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -13620,6 +14113,7 @@
     {
       "id": "background.setting-undeclared-in-new-form",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -13674,6 +14168,7 @@
     {
       "id": "background.setting-source-not-a-key",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -13727,6 +14222,7 @@
     {
       "id": "settings-props.folder-accepts",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -13771,6 +14267,7 @@
     {
       "id": "settings-props.folder-command-missing",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -13815,6 +14312,7 @@
     {
       "id": "settings-props.folder-default-relative",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -13860,6 +14358,7 @@
     {
       "id": "settings-props.integer-values-accept",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -13913,6 +14412,7 @@
     {
       "id": "settings-props.integer-select-accepts",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -13974,6 +14474,7 @@
     {
       "id": "settings-props.mixed-values-refused",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -14028,6 +14529,7 @@
     {
       "id": "settings-props.integer-icons-accept",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -14085,6 +14587,7 @@
     {
       "id": "settings-props.scope-item-accepts",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -14129,6 +14632,7 @@
     {
       "id": "settings-props.scope-item-not-global",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -14174,6 +14678,7 @@
     {
       "id": "settings-props.scope-item-without-key",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -14218,6 +14723,7 @@
     {
       "id": "settings-props.account-list-accepts",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -14332,6 +14838,7 @@
     {
       "id": "settings-props.account-list-undeclared-command",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -14437,6 +14944,7 @@
     {
       "id": "settings-props.account-list-commands-count",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -14487,6 +14995,7 @@
     {
       "id": "settings-props.account-list-source-missing",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -14535,6 +15044,7 @@
     {
       "id": "settings-props.category-placeholder-refused",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -14580,6 +15090,7 @@
     {
       "id": "settings-props.category-command-refused",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -14625,6 +15136,7 @@
     {
       "id": "settings-props.decimal-values-accept",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -14678,6 +15190,7 @@
     {
       "id": "settings-props.chip-values-empty",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -14722,6 +15235,7 @@
     {
       "id": "settings-props.button-placeholder-refused",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -14766,6 +15280,7 @@
     {
       "id": "settings-props.theme-default-not-name",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -14810,6 +15325,7 @@
     {
       "id": "settings-props.select-values-missing",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -14854,6 +15370,7 @@
     {
       "id": "settings-props.segmented-values-missing",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -14898,6 +15415,7 @@
     {
       "id": "settings-props.order-row-controls-accepts",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -14954,6 +15472,7 @@
     {
       "id": "settings-props.order-row-controls-empty-prefix-accepts",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -15008,6 +15527,7 @@
     {
       "id": "settings-props.order-note-alone-accepts",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -15057,6 +15577,7 @@
     {
       "id": "settings-props.order-row-controls-not-list",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -15107,6 +15628,7 @@
     {
       "id": "settings-props.order-row-controls-unknown-entry",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -15159,6 +15681,7 @@
     {
       "id": "settings-props.order-row-controls-other-source",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -15214,6 +15737,7 @@
     {
       "id": "settings-props.order-row-controls-select-without-prefix",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -15268,6 +15792,7 @@
     {
       "id": "settings-props.order-row-controls-prefix-not-text",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -15323,6 +15848,7 @@
     {
       "id": "settings-props.order-note-not-focus",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",

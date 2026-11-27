@@ -5,7 +5,7 @@ import test from "node:test";
 import { validateManifest, validateSidecar } from "../index.js";
 
 const plugin = {
-  id: "probe", name: "Probe", description: "A probe fixture plugin.", mark: "p", icon: "<path/>",
+  id: "probe", maker: "soksak", name: "Probe", description: "A probe fixture plugin.", mark: "p", icon: "<path/>",
   surface: { composition: { kind: "view", page: "ui/page.html" } },
   dependencies: { "fixture-sidecar": ">=0.1.0 <0.3.0" },
 };

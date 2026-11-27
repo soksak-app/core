@@ -3,13 +3,13 @@ import test from "node:test";
 import * as api from "../index.js";
 
 const manifests = () => [
-  { id: "card", name: "Card", description: "Fixture card.", mark: "c", icon: "<path/>",
+  { id: "card", maker: "soksak", name: "Card", description: "Fixture card.", mark: "c", icon: "<path/>",
     surface: { composition: { kind: "view", page: "ui/page.html", regions: [{ name: "page", kind: "document", input: "native" }], overlays: [] } },
     exposes: { status: [{ name: "card.info", description: "Fixture status.", schema: { type: "object" } }] },
     sections: [{ id: "card.info", name: "Info", composition: { kind: "view", page: "ui/page.html" }, height: "fill" }],
     sidebars: { sets: [{ id: "main", title: "Main", sections: ["card.info", "other.tree"], layout: "list" }],
       card: { top: "main", bottom: "main", left: "main", right: "main" } } },
-  { id: "other", name: "Other", description: "Fixture sections.",
+  { id: "other", maker: "soksak", name: "Other", description: "Fixture sections.",
     exposes: { status: [{ name: "other.tree", description: "Fixture status.", schema: { type: "object" } }] },
     sections: [{ id: "other.tree", name: "Tree", composition: { kind: "view", page: "ui/page.html" }, height: "fill" }],
     sidebars: { sets: [{ id: "main", title: "Tree", sections: ["other.tree"], layout: "tabs" }] } },

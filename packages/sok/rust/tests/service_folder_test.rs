@@ -77,7 +77,7 @@ fn service_folder_registry(persistent: &[&str]) -> Registry {
                 (
                     "plugin.json",
                     &format!(
-                        r#"{{"id": "{id}", "name": "Probe", "description": "Sample.", "contributes": {{"lib.point": [{{"range": "^1.0.0", "module": "ui/b.js"}}]}},
+                        r#"{{"id": "{id}", "maker": "soksak", "name": "Probe", "description": "Sample.", "contributes": {{"lib.point": [{{"range": "^1.0.0", "module": "ui/b.js"}}]}},
                         "dependencies": {{"{sidecar}": "^0.1.0"}}}}"#
                     ),
                 ),

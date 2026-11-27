@@ -54,7 +54,7 @@ fn index_for_release(path: &Path, sum: &str) -> Folder {
 /// Packages a view plugin whose programs.run names plugin:bin/tool with the given package files, which are executable when
 /// executable is true, and installs it. Returns the exit code, the standard error and whether the installation state was written.
 fn install_program_probe(files: &[&str], executable: bool) -> (i32, String, bool, bool) {
-    let manifest = json!({"id": "probe", "name": "Probe", "description": "Sample.",
+    let manifest = json!({"id": "probe", "maker": "soksak", "name": "Probe", "description": "Sample.",
         "surface": {"composition": {"kind": "view", "page": "ui/page.html"}},
         "mark": "P", "icon": "<svg></svg>",
         "programs": {"run": {"program": "plugin:bin/tool"}}});

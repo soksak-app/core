@@ -8,6 +8,7 @@
         {
           "call": {
             "manifest": {
+              "maker": "soksak",
               "id": "probe",
               "name": "Probe",
               "description": "Sample.",
@@ -62,7 +63,8 @@
                   },
                   "height": "fill"
                 }
-              ]
+              ],
+              "maker": "soksak"
             }
           }
         }
@@ -74,6 +76,7 @@
         {
           "call": {
             "manifest": {
+              "maker": "soksak",
               "id": "core",
               "name": "Probe",
               "description": "Sample.",
@@ -99,6 +102,7 @@
         {
           "call": {
             "manifest": {
+              "maker": "soksak",
               "id": "probe",
               "name": "Probe",
               "description": "Sample.",

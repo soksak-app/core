@@ -7,7 +7,7 @@ import { manifestSidecars, resolveContributions } from "../index.js";
 const provider = {
   id: "probe", package: "@scope/plugin-probe", version: "0.1.0", folder: "/installed/probe",
   manifest: {
-    id: "probe", name: "Probe", description: "검사용 표면.", mark: "p", icon: "<path/>",
+    id: "probe", maker: "soksak", name: "Probe", description: "검사용 표면.", mark: "p", icon: "<path/>",
     surface: { composition: { kind: "view", page: "ui/page.html", regions: [{ name: "page", kind: "document", input: "native" }], overlays: [] } },
     extends: { language: { version: "1.2.0", schema: { type: "object", properties: { extensions: { type: "array", items: { type: "string" } } } } } },
   },

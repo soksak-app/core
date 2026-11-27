@@ -4,7 +4,7 @@ import test from "node:test";
 import { checkProjectData, validateManifest } from "../index.js";
 
 const base = () => ({
-  id: "probe", name: "Probe", description: "검사용 플러그인.",
+  id: "probe", maker: "soksak", name: "Probe", description: "검사용 플러그인.",
   sections: [{ id: "probe.marks", name: "Marks", composition: { kind: "view", page: "ui/page.html" }, height: "fill" }],
   dependencies: { "@scope/sidecar-probe": "~0.4.1" },
   data: { marks: { schema: { type: "array", items: { type: "string" } }, default: [] } },

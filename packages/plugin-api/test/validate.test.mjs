@@ -7,12 +7,12 @@ import {
 
 const pageOf = (...items) => [{ id: "probe", label: "Probe", description: "Probe settings.", sections: [{ id: "main", label: "Main", items }] }];
 const card = {
-  id: "probe", name: "Probe", description: "검사용 표면.", mark: "p", icon: "<path/>",
+  id: "probe", maker: "soksak", name: "Probe", description: "검사용 표면.", mark: "p", icon: "<path/>",
   surface: { composition: { kind: "view", page: "ui/page.html", regions: [{ name: "page", kind: "document", input: "native" }], overlays: [] } }, dependencies: { "@scope/sidecar-worker": "^1.2.0" },
   settings: pageOf({ component: "Segmented", key: "cursor.shape", label: "커서 모양", default: "block", values: [{ value: "block", label: "블록" }, { value: "beam", label: "빔" }] }),
 };
 const side = {
-  id: "side", name: "Side", description: "검사용 섹션.", sections: [{ id: "side.list", name: "List", composition: { kind: "view", page: "ui/page.html" }, height: "fill" }],
+  id: "side", maker: "soksak", name: "Side", description: "검사용 섹션.", sections: [{ id: "side.list", name: "List", composition: { kind: "view", page: "ui/page.html" }, height: "fill" }],
   exposes: { status: [{ name: "side.list", description: "검사용 상태.", schema: { type: "object" } }] },
 };
 const environment = () => ({
@@ -79,8 +79,8 @@ test("a manifest is rejected for each invalid field", () => {
     [{ ...side, sections: [{ ...side.sections[0], fill: "yes" }] }, /section side.list fill is removed; a section takes composition and height/],
     [{ ...side, sections: [{ id: "side.list", name: "List", module: "ui/list.js" }] }, /section side.list module is removed/],
     [{ ...side, sections: [{ ...side.sections[0], actions: [{ icon: "plus", label: "Add", command: "side.add" }] }] }, /section side.list actions is removed; a section takes composition and height/],
-    [{ id: "empty", name: "Empty", description: "빈 플러그인." }, /surface, sections or contributes/],
-    [{ id: "side", name: "Side", description: "검사용 섹션.", dependencies: { "@scope/sidecar-worker": "^1.2.0" } }, /dependencies require a surface, sections or contributes/],
+    [{ id: "empty", maker: "soksak", name: "Empty", description: "빈 플러그인." }, /surface, sections or contributes/],
+    [{ id: "side", maker: "soksak", name: "Side", description: "검사용 섹션.", dependencies: { "@scope/sidecar-worker": "^1.2.0" } }, /dependencies require a surface, sections or contributes/],
     [{ ...card, dependencies: { Worker: "^1.2.0" } }, /dependencies: Worker is not a sidecar or plugin name/],
     [{ ...card, dependencies: ["@scope/sidecar-worker"] }, /dependencies must map sidecars and plugins to version ranges/],
     [{ ...card, dependencies: { "@scope/sidecar-worker": "**" } }, /dependencies @scope\/sidecar-worker: invalid range \*\*/],
@@ -455,7 +455,7 @@ const point = {
 };
 const provider = { ...card, extends: { language: point } };
 const contributor = {
-  id: "tidy", name: "Tidy", description: "검사용 기여.",
+  id: "tidy", maker: "soksak", name: "Tidy", description: "검사용 기여.",
   contributes: { "probe.language": [{ range: "^1.0.0", module: "ui/tidy.js", extensions: ["tidy"] }] },
   dependencies: { "@scope/plugin-probe": ">=0.0.1" },
 };
@@ -470,7 +470,7 @@ test("a provider declares extension points and a contributor may consist of cont
 test("extends is accepted with a surface or with sections and refused without either", () => {
   assert.equal(validateManifest({ ...side, extends: { language: point } }).extends.language.version, "1.0.0");
   assert.throws(
-    () => validateManifest({ id: "bare", name: "Bare", description: "검사용 확장.", extends: { language: point } }),
+    () => validateManifest({ id: "bare", maker: "soksak", name: "Bare", description: "검사용 확장.", extends: { language: point } }),
     /extends requires a surface or sections$/,
   );
 });
@@ -492,8 +492,8 @@ test("extension points and contributions are rejected for each invalid field", (
     [{ ...contributor, contributes: { "probe.language": [] } }, /contributes probe.language must be a non-empty array/],
     [{ ...contributor, contributes: { "probe.language": [{ ...item, range: "latest" }] } }, /contributes probe.language item 1 range latest is invalid/],
     [{ ...contributor, contributes: { "probe.language": [{ ...item, module: "/tidy.js" }] } }, /contributes probe.language item 1 module must be a JavaScript path inside the package/],
-    [{ id: "none", name: "None", description: "아무것도 없다." }, /a plugin requires a surface, sections or contributes/],
-    [{ id: "side", name: "Side", description: "검사용 섹션.", dependencies: { "@scope/sidecar-worker": "^1.2.0" } }, /dependencies require a surface, sections or contributes/],
+    [{ id: "none", maker: "soksak", name: "None", description: "아무것도 없다." }, /a plugin requires a surface, sections or contributes/],
+    [{ id: "side", maker: "soksak", name: "Side", description: "검사용 섹션.", dependencies: { "@scope/sidecar-worker": "^1.2.0" } }, /dependencies require a surface, sections or contributes/],
   ]) assert.throws(() => validateManifest(manifest), error, JSON.stringify(manifest).slice(0, 120));
 });
 
@@ -613,7 +613,7 @@ test("a dom composition is refused with the plugin and the manifest field", () =
 // A section is a view with a composition and a height; its status, module and fill members are removed
 // (docs/spec/plugins.md#sections).
 const viewSide = {
-  id: "side", name: "Side", description: "검사용 섹션.",
+  id: "side", maker: "soksak", name: "Side", description: "검사용 섹션.",
   sections: [{ id: "side.count", name: "Count", composition: { kind: "view", page: "ui/page.html" }, height: "fill" }],
 };
 

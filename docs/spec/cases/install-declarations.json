@@ -4,6 +4,7 @@
     {
       "id": "install.button-icon-accepts",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -47,6 +48,7 @@
     {
       "id": "install.button-icon-unknown",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -91,6 +93,7 @@
     {
       "id": "install.segmented-icon-unknown",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -149,6 +152,7 @@
     {
       "id": "install.search-shortcut-accepts",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",
@@ -192,6 +196,7 @@
     {
       "id": "install.search-shortcut-unknown",
       "manifest": {
+        "maker": "soksak",
         "id": "probe",
         "name": "Probe",
         "description": "Sample.",

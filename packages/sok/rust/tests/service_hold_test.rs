@@ -79,7 +79,7 @@ fn held_registry(versions: &[&str]) -> Registry {
             r#"{{"name": "@scope/plugin-probe", "version": "{version}", "engines": {{"soksak": "^0.0.2"}}, "files": ["plugin.json", "ui"]}}"#
         );
         let manifest = format!(
-            r#"{{"id": "probe", "name": "Probe", "description": "Sample.", "contributes": {{"lib.point": [{{"range": "^1.0.0", "module": "ui/b.js"}}]}},
+            r#"{{"id": "probe", "maker": "soksak", "name": "Probe", "description": "Sample.", "contributes": {{"lib.point": [{{"range": "^1.0.0", "module": "ui/b.js"}}]}},
             "dependencies": {{"{SIDECAR}": "{range}"}}}}"#
         );
         let content = format!("b {version}");

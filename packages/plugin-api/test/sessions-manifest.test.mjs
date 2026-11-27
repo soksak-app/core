@@ -6,7 +6,7 @@ import { validateManifest } from "../index.js";
 
 const page = { composition: { kind: "view", page: "ui/page.html", regions: [{ name: "page", kind: "document", input: "native" }], overlays: [] } };
 const base = {
-  id: "fixture-session", name: "Session", description: "검사용 플러그인.", mark: "s", icon: "<path/>",
+  id: "fixture-session", maker: "soksak", name: "Session", description: "검사용 플러그인.", mark: "s", icon: "<path/>",
   surface: page,
   dependencies: { "@scope/fixture-sidecar": "1.0.0" },
 };

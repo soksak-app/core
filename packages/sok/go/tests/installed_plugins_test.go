@@ -8,9 +8,9 @@ import (
 	sok "github.com/soksak-app/core/packages/sok/go/src"
 )
 
-const installedAlpha = `{"id":"alpha","package":"plugin-alpha","version":"1.0.0","folder":"/installed/plugin","manifest":{"id":"alpha","name":"Alpha","description":"검사용.","contributes":{}}}`
+const installedAlpha = `{"id":"alpha","package":"plugin-alpha","version":"1.0.0","folder":"/installed/plugin","manifest":{"id":"alpha","maker": "soksak", "name":"Alpha","description":"검사용.","contributes":{}}}`
 
-const installedProbe = `{"id":"probe","package":"@fixture/probe","version":"0.1.0","folder":"/installed/plugin","manifest":{"id":"probe","name":"Probe","description":"검사용.","contributes":{},` +
+const installedProbe = `{"id":"probe","package":"@fixture/probe","version":"0.1.0","folder":"/installed/plugin","manifest":{"id":"probe","maker": "soksak", "name":"Probe","description":"검사용.","contributes":{},` +
 	`"dependencies":{"@fixture/sidecar-probe":"^0.1.0"}},"sidecars":`
 
 func acceptOne(t *testing.T, plugin string) error {

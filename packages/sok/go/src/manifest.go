@@ -741,11 +741,13 @@ func ValidateManifest(value any) error {
 	if description, ok := manifest["description"].(string); !ok || description == "" || utf16Length(description) > pluginDescriptionMax {
 		return fmt.Errorf("%s: description must be 1 to %d characters", where, pluginDescriptionMax)
 	}
-	// maker is optional here: the registry build requires it for the index (docs/spec/registry.md#build).
-	if maker, has := manifest["maker"]; has {
-		if text, ok := maker.(string); !ok || utf8.RuneCountInString(text) < 1 || utf8.RuneCountInString(text) > makerMax {
-			return fmt.Errorf("%s: maker must be 1 to %d characters", where, makerMax)
-		}
+	// maker is required: the registry index copies it (docs/spec/plugins.md#plugin-json).
+	value, hasMaker := manifest["maker"]
+	if !hasMaker {
+		return fmt.Errorf("%s: maker is required", where)
+	}
+	if text, ok := value.(string); !ok || utf8.RuneCountInString(text) < 1 || utf8.RuneCountInString(text) > makerMax {
+		return fmt.Errorf("%s: maker must be 1 to %d characters", where, makerMax)
 	}
 	_, hasSurface := manifest["surface"]
 	_, hasSections := manifest["sections"]
