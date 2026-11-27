@@ -48,6 +48,7 @@
 - F1290-9: 프로젝트 홈이 보이는 개체를 `components-home.js`의 컴포넌트로 그리고, 컴포넌트 검사가 `home.js`에서 발견 사항을 내지 않는다.
 - F1290-21: 프로젝트 탭 높이 테스트가 공간 탭 높이가 아니라 선언된 프로젝트 칩 높이(24 point)와 비교한다. 프로젝트 탭 명세와 같다.
 
+- F1217-17-21: 선언의 rows 구역 행은 스펙과 settingsPages의 용어인 scope `global`을 쓴다. 이전에는 `common`을 썼다.
 - F1217-17-28: mygo 설정 시험은 언어 행을 네 값의 select box로 기대한다. 일본어 메뉴 언어가 네 번째 값을 더했기 때문이다.
 - F1308: account의 status가 login을 덮는 출처를 보고하고, 계정 행이 login text 뒤에 그것을 보인다.
 - F1307: exit 0 이외의 status로 끝난 login도 exit 뒤 계정 status를 읽고, login error는 그대로 보인다.

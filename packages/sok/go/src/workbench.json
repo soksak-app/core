@@ -1399,7 +1399,7 @@
               "key": "textSize",
               "label": "글자 크기 단계",
               "form": "choice",
-              "scope": "common"
+              "scope": "global"
             }
           ]
         },
@@ -1436,7 +1436,7 @@
               "key": "projectOpening",
               "label": "열기 방식",
               "form": "choice",
-              "scope": "common"
+              "scope": "global"
             }
           ]
         },
@@ -1449,7 +1449,7 @@
               "key": "projectsFolder",
               "label": "프로젝트 폴더",
               "form": "folder",
-              "scope": "common"
+              "scope": "global"
             }
           ]
         },
@@ -1541,21 +1541,21 @@
               "key": "viewProcess",
               "label": "보기 프로세스",
               "form": "choice",
-              "scope": "common",
+              "scope": "global",
               "description": "새로 여는 보기부터 적용된다."
             },
             {
               "key": "memorySaver",
               "label": "메모리 절약",
               "form": "switch",
-              "scope": "common"
+              "scope": "global"
             },
             {
               "key": "memorySaverDelay",
               "label": "숨긴 뒤 내리기까지",
               "form": "slider",
               "unit": "분",
-              "scope": "common",
+              "scope": "global",
               "depends": "memorySaver"
             }
           ]
@@ -1570,35 +1570,35 @@
               "label": "토스트 모양",
               "description": "앱 알림과, 보고 있지 않은 카드의 오류·경고가 뜨는 모양. 종 아래에 나타난다.",
               "form": "choice",
-              "scope": "common"
+              "scope": "global"
             },
             {
               "key": "noticeCenterStyle",
               "label": "알림 센터 모양",
               "description": "제목줄 종을 누르면 여는 모양.",
               "form": "choice",
-              "scope": "common"
+              "scope": "global"
             },
             {
               "key": "quietToasts",
               "label": "조용히",
               "description": "켜면 오류만 토스트로 띄우고 나머지는 알림 센터에만 쌓는다.",
               "form": "switch",
-              "scope": "common"
+              "scope": "global"
             },
             {
               "key": "autoDismissProblemToasts",
               "label": "오류·경고 자동 닫힘",
               "description": "끄면 오류·경고 토스트는 ×로만 닫힌다. 성공·정보는 4초 뒤 늘 닫힌다.",
               "form": "switch",
-              "scope": "common"
+              "scope": "global"
             },
             {
               "key": "problemToastDismissSeconds",
               "label": "닫힐 때까지",
               "form": "stepper",
               "unit": "초",
-              "scope": "common",
+              "scope": "global",
               "depends": "autoDismissProblemToasts"
             }
           ]
@@ -1614,7 +1614,7 @@
               "key": "debug",
               "label": "디버그 기록",
               "form": "debug",
-              "scope": "common"
+              "scope": "global"
             }
           ]
         }

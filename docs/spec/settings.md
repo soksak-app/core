@@ -153,7 +153,7 @@ Group `형태`, description `테마가 준 값에서 시작한다.`
 | `모서리` (description `카드 모서리의 둥글기.`) | Slider with unit `px` | 0–20 | the theme value | common and project |
 | `폰트` | Select | `시스템 고정폭` (`mono-system`), `JetBrains Mono` (`mono-jet`), `D2Coding` (`mono-d2coding`), `시스템 기본` (`sans-system`) | the theme value | common and project |
 | `글자 크기` | Stepper `− value +` with unit `px` | 10–20 | the theme value | common and project |
-| `글자 크기 단계` | Select of the text size steps | 0.5, 0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3 | 1 | common only |
+| `글자 크기 단계` | Select of the text size steps | 0.5, 0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3 | 1 | global only |
 
 Group `표시`:
 
@@ -173,13 +173,13 @@ Group `프로젝트`, description `프로젝트를 여는 방식. 모든 프로�
 
 | Label | Control | Choices | Default | Scope |
 | --- | --- | --- | --- | --- |
-| `열기 방식` | Segment | `별도 창` (`windows`), `현재 창의 새 탭` (`tabs`) | `별도 창` | common only |
+| `열기 방식` | Segment | `별도 창` (`windows`), `현재 창의 새 탭` (`tabs`) | `별도 창` | global only |
 
 Group `프로젝트 폴더`, description `새 프로젝트와 Git 저장소 가져오기가 시작하는 폴더. 모든 프로젝트에 적용된다.`
 
 | Label | Control | Choices | Default | Scope |
 | --- | --- | --- | --- | --- |
-| `프로젝트 폴더` | Folder | any folder | `~/Projects` | common only |
+| `프로젝트 폴더` | Folder | any folder | `~/Projects` | global only |
 
 Group `위치`, description `프로젝트 탭이 놓이는 위치. 바꾸면 카드 배치도 함께 바뀐다.`
 
@@ -213,13 +213,13 @@ The page 사이드바 세트 has the title `사이드바 세트` and the descrip
 
 ### Behavior
 
-The page 동작 has the title `동작` and the description `언어, 메모리, 알림.` Every row of the page is common only, so its head shows the badge `전역 전용` in place of the scope control.
+The page 동작 has the title `동작` and the description `언어, 메모리, 알림.` Every row of the page is global only, so its head shows the badge `전역 전용` in place of the scope control.
 
 Group `언어`, description `애플리케이션 메뉴의 언어. 자동은 시스템 언어를 따르고, 목록에 없으면 영어다.`
 
 | Label | Control | Choices | Default | Scope |
 | --- | --- | --- | --- | --- |
-| `언어` | Select | `자동 (시스템)` (`auto`), `한국어` (`ko`), `English` (`en`), `日本語` (`ja`) | `auto` | common only |
+| `언어` | Select | `자동 (시스템)` (`auto`), `한국어` (`ko`), `English` (`en`), `日本語` (`ja`) | `auto` | global only |
 
 Group `카드`:
 
@@ -227,7 +227,7 @@ Group `카드`:
 | --- | --- | --- | --- | --- |
 | `카드 자동 정렬` (description `resize는 배치를 지키며 카드 크기를 고르게 나눈다. even은 카드를 같은 격자로 놓는다.`) | Segment | `resize`, `even` | `resize` | common and project |
 
-Group `메모리`, description `메모리 절약을 켜면 숨긴 지 정한 시간이 지난 탭을 내리고, 다시 보일 때 저장된 상태로 연다.` Every row of the group is common only.
+Group `메모리`, description `메모리 절약을 켜면 숨긴 지 정한 시간이 지난 탭을 내리고, 다시 보일 때 저장된 상태로 연다.` Every row of the group is global only.
 
 | Label | Control | Choices or range | Default | Dependency |
 | --- | --- | --- | --- | --- |
@@ -235,7 +235,7 @@ Group `메모리`, description `메모리 절약을 켜면 숨긴 지 정한 시
 | `메모리 절약` | Switch | on, off | on | none |
 | `숨긴 뒤 내리기까지` | Slider with unit `분` | 5–720 | 120 | Indented. Disabled while `메모리 절약` is off |
 
-Group `알림` (`id` `notices`) follows [notifications](notifications.md#settings). Its keys are `toastStyle`, `noticeCenterStyle`, `quietToasts`, `autoDismissProblemToasts` and `problemToastDismissSeconds`, and every row of the group is common only.
+Group `알림` (`id` `notices`) follows [notifications](notifications.md#settings). Its keys are `toastStyle`, `noticeCenterStyle`, `quietToasts`, `autoDismissProblemToasts` and `problemToastDismissSeconds`, and every row of the group is global only.
 
 ### Diagnostics
 
@@ -385,7 +385,7 @@ The page head grows with its content, with the padding of the design head (16 po
 - section: `{ "id", "label", "description"?, "items" }`. The section label and its description are the boundary label between groups.
 - item: `{ "component", "label", "description"?, "key" | "source", "default"?, "values"?, "min"?, "max"?, "step"?, "unit"?, "dependsOn"?, "validate"?, "command"?, "commands"?, "scope"? }`.
 
-An item names its component from the [component set](#controls). An item has `key` (a stored setting) or `source` (a host status or a host-computed value), never both. An item with `scope` `"global"` is common only: in the project scope its control is disabled and shows the badge `전역 전용`, as a page with that scope does. An item `scope` needs a `key`. It replaces the `commonOnly` list of `workbench.json`, which the declaration does not use. A data component (Status, Badge, Chip) needs its `source`. The reader refuses each of the following with an error that names the file, the page, the section and the item:
+An item names its component from the [component set](#controls). An item has `key` (a stored setting) or `source` (a host status or a host-computed value), never both. An item with `scope` `"global"` is global only: in the project scope its control is disabled and shows the badge `전역 전용`, as a page with that scope does. An item `scope` needs a `key`. It replaces the `commonOnly` list of `workbench.json`, which the declaration does not use. A data component (Status, Badge, Chip) needs its `source`. The reader refuses each of the following with an error that names the file, the page, the section and the item:
 
 - `settings` is not an array of pages. A flat map of setting names to declarations is refused, and the error states that the flat form is removed;
 - a page has no `description`, or a page or a section has a field outside its form, an `id` that is not a lowercase name, a `label` outside 1 to 40 characters, a `description` outside 1 to 200 characters, a `scope` other than `"global"`, no section, or `items` that is not an array;
@@ -532,7 +532,7 @@ The page 에이전트 연동 has the title `에이전트 연동`, the descriptio
 
 The group `계정` with the description `에이전트 CLI 계정.` holds the AccountList of the agent accounts.
 
-The page shows the setup parts that let an agent on the machine learn and connect to the application ([agents](cli.md#agents)). The parts belong to the machine and the person, so the page is common only. The page reads the parts through the host call `setupState()`, which reports the user PATH registration and the other setup parts in the environment of the person's login shell. The page reads the parts when it is shown, when the window becomes the key window (`window-active`), after each `setup-changed` event and when `core.setup.check` runs. No timer reads them again.
+The page shows the setup parts that let an agent on the machine learn and connect to the application ([agents](cli.md#agents)). The parts belong to the machine and the person, so the page is global only. The page reads the parts through the host call `setupState()`, which reports the user PATH registration and the other setup parts in the environment of the person's login shell. The page reads the parts when it is shown, when the window becomes the key window (`window-active`), after each `setup-changed` event and when `core.setup.check` runs. No timer reads them again.
 
 The group 에이전트 연동 has one wide row `연동 상태`:
 
