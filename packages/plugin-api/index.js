@@ -426,6 +426,9 @@ const SETTING_ITEM_FIELDS = ["component", "label", "description", "key", "source
   "unit", "dependsOn", "validate", "command", "commands", "kind", "maxLength", "placeholder", "shortcut", "remove", "category",
   "variant", "size", "icon", "disabled", "scope", "tone"];
 const SETTING_ID = /^[a-z][a-z0-9-]*$/;
+const BUTTON_VARIANTS = Object.freeze(["primary", "secondary", "ghost", "danger"]);
+const BUTTON_SIZES = Object.freeze(["md", "sm"]);
+const BADGE_TONES = Object.freeze(["ok", "warn", "err", "acc", "neutral"]);
 
 function checkSettingItem(where, item) {
   if (!isObject(item)) throw new Error(`${where}: item must be an object`);
@@ -494,6 +497,31 @@ function checkSettingItem(where, item) {
         !Number.isInteger(item.default) || item.default < item.min || item.default > item.max) {
       throw new Error(`${where}: integer default and bounds are invalid`);
     }
+  }
+  // The props of Toggle, Button, Badge, Chip and Search (docs/spec/settings.md#controls).
+  if (item.component === "Toggle" && item.source !== undefined && item.command === undefined) {
+    throw new Error(`${where}: component Toggle with a source needs a command`);
+  }
+  if (item.component === "Button") {
+    if (item.disabled !== undefined && typeof item.disabled !== "boolean") throw new Error(`${where}: disabled must be a boolean`);
+    if (item.disabled !== true && item.command === undefined) throw new Error(`${where}: component Button needs a command`);
+    if (item.variant !== undefined && !BUTTON_VARIANTS.includes(item.variant)) {
+      throw new Error(`${where}: variant must be primary, secondary, ghost or danger`);
+    }
+    if (item.size !== undefined && !BUTTON_SIZES.includes(item.size)) throw new Error(`${where}: size must be md or sm`);
+  }
+  if (item.component === "Badge" && item.tone !== undefined && !BADGE_TONES.includes(item.tone)) {
+    throw new Error(`${where}: tone must be ok, warn, err, acc or neutral`);
+  }
+  if (item.component === "Chip") {
+    if (item.values === undefined && item.source === undefined) throw new Error(`${where}: component Chip needs values or a source`);
+    if (item.command === undefined) throw new Error(`${where}: component Chip needs a command`);
+    if (item.remove !== undefined && typeof item.remove !== "boolean") throw new Error(`${where}: remove must be a boolean`);
+  }
+  if (item.component === "Search") {
+    if (item.command === undefined) throw new Error(`${where}: component Search needs a command`);
+    if (item.placeholder !== undefined && !isText(item.placeholder)) throw new Error(`${where}: placeholder must be a text`);
+    if (item.shortcut !== undefined && !isText(item.shortcut)) throw new Error(`${where}: shortcut must be a name`);
   }
   if (item.component === "Text" && item.kind !== "text" && item.kind !== "address") throw new Error(`${where}: kind must be text or address`);
   if (item.component === "Text" && item.kind === "address") {
