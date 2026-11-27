@@ -1,4 +1,4 @@
-// The plugin page of a plugin with a setting of the type plugin draws a select box of the loaded and enabled plugins of its category, by
+// The plugin page of a plugin with a category select draws the Select component of the loaded and enabled plugins of its category, by
 // name, with the stored value selected (docs/spec/settings.md#controls).
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -28,9 +28,9 @@ const ctx = await startSettingsTab(null, {
 test("the plugin page shows a select of the plugins of its category by name, with the one plugin selected", async () => {
   await openSettingsTab(ctx);
   await ctx.run("core.settings-tab.plugin", { plugin: "cli" });
-  const select = document.querySelector('select[data-set="cli.shell"]');
-  assert.ok(select, "the plugin setting is not drawn as a select box");
-  assert.deepEqual([...select.options].map((option) => [option.value, option.textContent]), [["term", "터미널"]],
-    "the select does not list the plugins of the category by name");
+  const select = document.querySelector('.set-select[data-set="cli.shell"]');
+  assert.ok(select, "the plugin setting is not drawn as the Select component");
+  assert.deepEqual(JSON.parse(select.dataset.options), ["term"], "the select does not list the plugins of the category");
   assert.equal(select.value, "term", "the one plugin of the category is not selected");
+  assert.equal(select.querySelector(".set-select__v").textContent, "터미널", "the select does not show the plugin by name");
 });

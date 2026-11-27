@@ -220,6 +220,8 @@ export function installEnvironment(environmentDocument, installedDocument) {
     accounts: manifest.accounts ?? null,
     // default: programs is an optional field of plugin.json; without it the plugin runs no program.
     programs: manifest.programs ?? {},
+    // default: settings is an optional field of plugin.json; without it the plugin declares no settings page.
+    settings: manifest.settings ?? [],
   }));
   loaded = environment;
   return errors;

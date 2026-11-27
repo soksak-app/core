@@ -28,7 +28,7 @@ import { pluginOperations } from "./installed-plugins.js";
 import { pluginAccounts, pluginUnits } from "./environment.js";
 import { restoreScroll, scrollPositions } from "./scroll-keep.js";
 import { coreRowFor, sizeGroup } from "./settings-pages.js";
-import { declaredRow } from "./settings-plugins.js";
+import { pluginDependents, pluginKeyRow } from "./settings-declared.js";
 import { pluginSideOrder, workspaceSideOrder } from "./settings-sides.js";
 import { SIDE_NAMES } from "./window-sidebars.js";
 import { showTabError } from "./settings-errors.js";
@@ -425,9 +425,8 @@ function rowsFor(key) {
   }
   const def = ALL_ROWS.find((item) => item.key === key);
   if (def) return [coreRowFor(def)];
-  const plugin = settingDefinitions()[key];
-  if (plugin) return declaredRow(key, plugin);
-  return null;
+  const row = pluginKeyRow(key);
+  return row === null ? null : [row];
 }
 
 /**
@@ -465,6 +464,7 @@ function patchRows(keys, changed) {
   if (keys.includes("mode")) names.add("mode");
   // A row whose setting depends on a changed setting shows that setting's state (disabled while the parent is off), so it is drawn again too.
   for (const def of ALL_ROWS) if (def.depends !== undefined && keys.includes(def.depends)) names.add(def.key);
+  for (const key of pluginDependents(keys)) names.add(key);
   if (keys.includes("links") || keys.includes("sets")) {
     for (const row of root.querySelectorAll("[data-row]")) {
       if (row.querySelector('[data-set^="link:"]') !== null) names.add(row.dataset.row);

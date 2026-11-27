@@ -134,16 +134,17 @@ test("an entry in the Number box goes to the store as typed, and the store refus
   assert.ok(errors.some((item) => /Invalid setting problemToastDismissSeconds/.test(item.text)), `the refusal is not shown: ${JSON.stringify(errors)}`);
 });
 
-test("a plugin page shows its declared settings with their controls", async () => {
+test("a plugin page shows its declared items with the components that they name", async () => {
   await ctx.run("core.settings-tab.plugin", { plugin: "fixture" });
   assert.equal((await ctx.status("core.settings-tab")).plugin, "fixture");
-  assert.equal((await controlOf("fixture.shape")).name, "core.settings-tab.choice");
-  // Three values are a segment with one button per value, in the declared order.
-  assert.deepEqual((await controls()).filter((item) => item.key === "fixture.shape" && item.name === "core.settings-tab.choice").map((item) => item.label), ["block", "underline", "beam"]);
-  // An integer over the range 20 to 400 is a slider, the same as the memory delay.
-  assert.equal((await controlOf("fixture.columns")).name, "core.settings-tab.set");
+  assert.equal((await controlOf("fixture.shape")).name, "core.settings-tab.segmented");
+  // A Segmented has one button per value, in the declared order.
+  assert.deepEqual((await controls()).filter((item) => item.key === "fixture.shape" && item.name !== "core.settings-tab.segmented").map((item) => item.label),
+    ["block", "underline", "beam"]);
+  // A Number is the stepper of the component set, whatever its range.
+  assert.ok(document.querySelector('[data-row="fixture.columns"] [data-expose="core.settings-tab.stepper"]'), "the Number item has no stepper");
   for (const key of ["fixture.family", "fixture.home"]) {
-    assert.ok(document.querySelector(`[data-set="${key}"]`).classList.contains("text-field"), `${key} does not fill its row`);
+    assert.ok(document.querySelector(`[data-set="${key}"]`).classList.contains("set-input"), `${key} is not the input of the Text component`);
   }
 });
 

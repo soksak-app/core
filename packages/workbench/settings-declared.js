@@ -1,12 +1,13 @@
 // The renderer of a declared settings page (docs/spec/settings.md#declarations). A page draws its sections in declaration order, each
 // with its boundary label and description, and each item with the component of the component set that the item names
 // (docs/spec/settings.md#controls). The page has no markup of its own: every element comes from a component (settings-components.js).
-import { THEMES } from "./settings.js";
+import { THEMES, missingPluginValue, pluginsOfCategory } from "./settings.js";
 import * as set from "./settings-components.js";
 import { editable, row, scopeMarks } from "./settings-controls.js";
 import { SETUP_NAMES } from "./settings-pages.js";
 import { setupParts } from "./setup-exposure.js";
 import { declaredOrderRows } from "./settings-sides.js";
+import { pluginUnits } from "./environment.js";
 import { shownValue, writeScope } from "./settings-state.js";
 import { hideTabError, showTabError } from "./settings-errors.js";
 
@@ -76,10 +77,10 @@ const COMPONENTS = {
     control: set.segmented({ key: item.key, options: optionsOf(item), now: shownValue(item.key), icons: item.icons ?? {}, disabled, scope: writeScope() }),
     labels: labelsOf(item),
   }),
-  Select: (item, disabled) => ({
+  Select: (item, disabled) => (item.category === undefined ? {
     control: set.select({ key: item.key, options: optionsOf(item), now: shownValue(item.key), label: item.label, disabled, scope: writeScope() }),
     labels: labelsOf(item),
-  }),
+  } : categorySelect(item, disabled)),
   Text: (item, disabled) => ({
     control: set.text({ key: item.key, now: String(shownValue(item.key)), kind: item.kind ?? "text", placeholder: item.placeholder ?? null,
       maxLength: item.maxLength ?? null, label: item.label, disabled, scope: writeScope() }),
@@ -120,6 +121,31 @@ const COMPONENTS = {
   },
 };
 
+/**
+ * A category select: the loaded and enabled plugins of the category by name, and the empty choice 선택 while the setting has no value. A
+ * value that names no plugin of the category shows the badge `<value> 필요` (docs/spec/settings.md#plugins).
+ */
+function categorySelect(item, disabled) {
+  const now = shownValue(item.key);
+  const plugins = pluginsOfCategory(item.category).map(({ id, name }) => [id, name]);
+  // default: docs/spec/settings.md#plugins, a plugin setting without a value shows the empty choice labelled 선택.
+  const options = now === undefined ? [["", "선택"], ...plugins] : plugins;
+  const missing = missingPluginValue(item.key);
+  return {
+    control: set.select({ key: item.key, options, now: now ?? "", label: item.label, disabled, scope: writeScope() }),
+    labels: Object.fromEntries(plugins),
+    marks: missing === undefined ? [] : [set.badge({ text: `${missing} 필요`, tone: "warn" })],
+  };
+}
+
+/** The item of a plugin page with its key and its dependency under the plugin id, as the store keeps the plugin settings. */
+function pluginItem(item, plugin) {
+  const named = { ...item };
+  if (item.key !== undefined) named.key = `${plugin}.${item.key}`;
+  if (item.dependsOn !== undefined) named.dependsOn = `${plugin}.${item.dependsOn}`;
+  return named;
+}
+
 /** The row of one item, drawn with its component. A dependent item is indented and disabled while its parent is off. */
 function itemRow(item) {
   const draw = COMPONENTS[item.component];
@@ -127,24 +153,26 @@ function itemRow(item) {
   const stored = item.key !== undefined;
   const depends = item.dependsOn ?? null;
   const disabled = (stored && !editable(item.key)) || (depends !== null && shownValue(depends) === false);
-  const { control, wide = false, labels = null } = draw(item, disabled);
+  // default: a component without marks of its own adds none to the scope marks of its row.
+  const { control, wide = false, labels = null, marks = [] } = draw(item, disabled);
   // default: an item without a key keeps no key on its row and has no scope marks.
   const key = stored ? item.key : null;
   const el = row({
     label: item.label, description: item.description ?? null, control, key, wide, indent: depends !== null,
-    extras: stored ? scopeMarks(item.key, item.label, labels, item.unit ?? "") : [],
+    extras: [...(stored ? scopeMarks(item.key, item.label, labels, item.unit ?? "") : []), ...marks],
   });
   el.dataset.component = item.component;
   return el;
 }
 
 /** The sections of a declared page, each a group of its rows. An item that its component refuses refuses the whole page, and the error
- * names the page, the section, the item and the reason. */
-export function declaredPage(page) {
+ * names the page, the section, the item and the reason. The page of a plugin names its keys without the plugin id, and plugin is that
+ * id; a core page has none. */
+export function declaredPage(page, { plugin = null } = {}) {
   return page.sections.map((section) => {
     const rows = section.items.map((item, index) => {
       try {
-        return itemRow(item);
+        return itemRow(plugin === null ? item : pluginItem(item, plugin));
       } catch (error) {
         throw new Error(`settings page ${page.id}, section ${section.id}, item ${index}: ${error.message}`, { cause: error });
       }
@@ -153,3 +181,19 @@ export function declaredPage(page) {
     return set.section({ id: section.id, label: section.label, description: section.description ?? null, rows });
   });
 }
+
+/** The items of the declared pages of the loaded plugins, each with its key and its dependency under its plugin id. */
+const pluginItems = () => pluginUnits().flatMap((unit) => unit.settings.flatMap((page) => page.sections.flatMap((section) =>
+  section.items.map((item) => pluginItem(item, unit.id)))));
+
+/**
+ * The row of the plugin item that stores key, drawn as its plugin page draws it, for the redraw of a changed key and for a search result
+ * (docs/spec/settings.md#performance); null when no declared page of a loaded plugin stores key.
+ */
+export function pluginKeyRow(key) {
+  const item = pluginItems().find((candidate) => candidate.key === key);
+  return item === undefined ? null : itemRow(item);
+}
+
+/** The keys of the plugin items that depend on one of keys: their rows show the state of that setting, so a change draws them again. */
+export const pluginDependents = (keys) => pluginItems().filter((item) => item.dependsOn !== undefined && keys.includes(item.dependsOn)).map((item) => item.key);

@@ -2,14 +2,15 @@
 // plugins comes from the plugin operations of installed-plugins.js, and every action runs a declared plugin command.
 import { appUpdate, pluginOperations } from "./installed-plugins.js";
 import { pluginAccounts, pluginCategories, pluginUnits } from "./environment.js";
-import { settingDefinitions, pluginsOfCategory, missingPluginValue } from "./settings.js";
+import { settingDefinitions } from "./settings.js";
 import { ACCOUNTS_DESCRIPTION } from "./settings-rows.js";
 import { button as componentButton, caption, chipRow, letterMark, pluginList, section } from "./settings-components.js";
 import { plugAccount, plugAccountButtons, plugAccountError, plugAccountHead, plugAccountKind, plugAccountName, plugAccountNew, plugAfter, plugBrowseCard, plugBrowseHead, plugBrowseText, plugCaption, plugChip, plugActions, plugHead, plugLab, plugLead, plugMeta, plugWarn, plugName, plugNeed, plugNeeds, plugRemoval, plugRow, plugTool, appUpdateRow, outdatedRow } from "./components-plugins.js";
 import { accounts } from "./accounts-exposure.js";
-import { button, badge, iconButton, row, scopeMarks, select, slider, textField, toggle, choice, editable } from "./settings-controls.js";
+import { button, badge, iconButton, row, select, textField, toggle } from "./settings-controls.js";
 import { pluginSideOrder } from "./settings-sides.js";
-import { state, shownValue, writeScope } from "./settings-state.js";
+import { declaredPage } from "./settings-declared.js";
+import { state } from "./settings-state.js";
 import { hasUpdate } from "./plugin-operations.js";
 import { contributionsState } from "./contributions.js";
 import { sectionNames } from "./registry.js";
@@ -318,7 +319,7 @@ export function pluginPage(id) {
   const body = [];
   body.push(infoCard(item, unit));
   if (unit && pluginAccounts(id)?.accounts) body.push(accountsGroup(unit));
-  body.push(settingsGroup(unit));
+  body.push(...settingsGroups(unit));
   // The group of a plugin without sections is not drawn (docs/spec/settings.md#plugin-page).
   if (unit && unit.sections.length > 0) body.push(section({ label: "섹션", description: "이 플러그인이 사이드바에 제공하는 섹션.", rows: [sectionChips(unit)] }));
   // The window selectors come from the loaded manifest; a plugin that is not loaded declares none, so its group does not show.
@@ -412,34 +413,15 @@ function sectionChips(unit) {
   return chipRow(sectionNames(unit.sections).map((name) => plugChip(name)));
 }
 
-/** The group Settings with one row for each declared setting (docs/spec/settings.md#plugin-page). */
-function settingsGroup(unit) {
-  const defs = Object.entries(settingDefinitions()).filter(([, def]) => unit && def.plugin === unit.id);
-  if (!unit || defs.length === 0) return section({ label: "설정", description: "플러그인이 선언한 설정.", rows: [caption("이 플러그인에는 설정이 없다.")] });
-  return section({ label: "설정", description: "플러그인이 선언한 설정.", rows: defs.flatMap(([key, def]) => declaredRow(key, def)) });
-}
-
-/** One row of a declared setting, drawn with the control of its form (docs/spec/plugins.md#settings-declarations). */
-export function declaredRow(key, def) {
-  const now = shownValue(key);
-  const disabled = !editable(key);
-  let control;
-  if (def.type === "boolean") control = toggle(key, now, { disabled });
-  else if (def.type === "enum") {
-    const options = def.values.map((value) => [value, String(value)]);
-    control = options.length <= 3 ? choice(key, options, now, { disabled }) : select(key, options, now, { disabled });
-  } else if (def.type === "integer") control = slider(key, [def.minimum, def.maximum], now, { disabled });
-  else if (def.type === "string" || def.type === "address") control = textField(key, { command: "core.settings.change", params: { key, scope: writeScope() }, now: String(now), maxLength: def.maxLength, mono: def.type === "address" });
-  else if (def.type === "plugin") {
-    const options = [...(now === undefined ? [["", "선택"]] : []), ...pluginsOfCategory(def.category).map(({ id, name }) => [id, name])];
-    // default: docs/spec/settings.md#plugins, a plugin setting without a value shows the empty choice labelled Choose.
-    control = select(key, options, now ?? "", { disabled });
-  } else throw new Error(`setting ${key} has an unknown type ${def.type}`);
-  const marks = scopeMarks(key, def.label);
-  if (def.type === "plugin" && missingPluginValue(key) !== undefined) marks.push(badge(`${missingPluginValue(key)} 필요`, "warn"));
-  // default: a setting declaration without a description has none (docs/spec/plugins.md, description is optional).
-  const el = row({ label: def.label, description: def.description ?? null, control, key, extras: marks });
-  return [el];
+/**
+ * The sections of the settings pages that the plugin declares, drawn by the renderer of declared pages; a plugin that declares no page, or
+ * that is not loaded, shows the group 설정 with its empty line (docs/spec/settings.md#plugin-page).
+ */
+function settingsGroups(unit) {
+  // default: a plugin that is not loaded has no unit and so no declared page.
+  const pages = unit?.settings ?? [];
+  if (pages.length === 0) return [section({ label: "설정", description: "플러그인이 선언한 설정.", rows: [caption("이 플러그인에는 설정이 없다.")] })];
+  return pages.flatMap((page) => declaredPage(page, { plugin: unit.id }));
 }
 
 /** The group Accounts of a plugin that declares accounts (docs/spec/plugins.md#accounts). */

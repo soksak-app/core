@@ -9,7 +9,8 @@ import { badge } from "./settings-controls.js";
 import { browseCard, caption, pluginList, searchHead, section } from "./settings-components.js";
 import { coreRowFor, scopeSegment } from "./settings-pages.js";
 import { projectSelected, global } from "./settings-state.js";
-import { declaredRow, pluginRow } from "./settings-plugins.js";
+import { pluginRow } from "./settings-plugins.js";
+import { pluginKeyRow } from "./settings-declared.js";
 
 /** The matches of the query over the loaded data, computed by the pure matcher (settings-match.js). */
 function matchesOf(query) {
@@ -47,7 +48,7 @@ export function searchPage(query) {
     const unit = pluginUnits().find((item) => item.id === def.plugin);
     // default: a plugin that no unit names is labelled by its id.
     const label = `플러그인 › ${unit?.name ?? def.plugin}`;
-    out.push(section({ label, rows: [caption(label, "set-search__group"), ...declaredRow(key, def)] }));
+    out.push(section({ label, rows: [caption(label, "set-search__group"), pluginKeyRow(key)] }));
   }
   if (installed.length) {
     out.push(section({ label: "설치된 플러그인", rows: [pluginList(installed.map((item) => pluginRow(item)))] }));
