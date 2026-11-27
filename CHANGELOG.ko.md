@@ -6,6 +6,7 @@
 ## 2026-11-28
 - F1217-17-7-4: 웹 플러그인 행은 두 열의 grid다. lead에 문자 아이콘과 head를 두고, 동작은 260 point 열에 둔다. 간격과 여백은 선언 metric set-plugin-row-gap, set-plugin-row-pad-y, set-plugin-row-pad-x를 쓴다.
 - F1290-23-4: 홈의 세 동작 버튼이 선언된 높이 home-acts-h를 가진다.
+- F1290-23-5: 프로젝트 행의 고정과 빼기 버튼이 글자 대신 버튼 안에 아이콘을 그린다.
 - F1290-33: Absent의 숨은 요소는 components_binder.go의 컴포넌트 drawAbsent가 만든다.
 - F1290-33: 로드되지 않은 플러그인 탭의 자리표시자는 components_work.go의 컴포넌트 drawPlaceholder가 그린다.
 - F1312-3: Tab 테스트가 시각 순서에서 검색 필드 앞의 마지막 nav 항목에서 포커스를 시작한다.

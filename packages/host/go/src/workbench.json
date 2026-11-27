@@ -763,6 +763,7 @@
     "refresh": "<path d=\"M13 8a5 5 0 1 1-1.5-3.5\"/><path d=\"M13 2.5V5h-2.5\"/>",
     "pin": "<path d=\"M6 2h4l-.6 4 2.6 2.5H4L6.6 6z\"/><path d=\"M8 8.5V14\"/>",
     "pinOn": "<path d=\"M6 2h4l-.6 4 2.6 2.5H4L6.6 6z\" fill=\"currentColor\"/><path d=\"M8 8.5V14\"/>",
+    "row-close": "<path d=\"M4.5 4.5l7 7M11.5 4.5l-7 7\"/>",
     "notice-read": "<path d=\"M3 12.75l3.75 3.75L13.5 9M10.5 16.5l1.5 1.5 8.25-9.75\"/>"
   },
   "activities": {

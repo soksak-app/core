@@ -268,15 +268,21 @@ func (s *Shell) drawHomePin(c *ui.Context, project projectRecord) {
 		title = "고정 풀기"
 	}
 	button := s.binder.Press(c, "core.home.pin", "core.home.pin", project.ID, projectParam{project.ID})
-	button.Size(s.metrics.actW, s.metrics.actH).Center().Radius(s.radiusSmall()).Label(title).Tooltip(title)
-	ui.Text(c, map[bool]string{true: "★", false: "☆"}[project.Pinned]).LineHeight(s.metrics.lineHeight).FontSize(s.textControl()).TextColor(s.palette.Muted)
+	name := "pin"
+	if project.Pinned {
+		name = "pinOn"
+	}
+	button.Size(s.metrics.actW, s.metrics.actH).Center().Radius(s.radiusSmall()).Label(title).Tooltip(title).Children(func() {
+		ui.Icon(c, s.homeIcon(name)).Size(s.metrics.actIcon, s.metrics.actIcon).Shrink(0).TextColor(s.palette.Muted)
+	})
 }
 
 // drawHomeRemove draws the × button, which runs core.home.confirm with the answer ask and does not remove the project.
 func (s *Shell) drawHomeRemove(c *ui.Context, project projectRecord) {
 	button := s.binder.Press(c, "core.home.remove-ask", "core.home.confirm", project.ID, confirmParam{project.ID, "ask"})
-	button.Size(s.metrics.actW, s.metrics.actH).Center().Radius(s.radiusSmall()).Label("목록에서 빼기").Tooltip("목록에서 빼기")
-	ui.Text(c, "×").LineHeight(s.metrics.lineHeight).FontSize(s.textControl()).TextColor(s.palette.Muted)
+	button.Size(s.metrics.actW, s.metrics.actH).Center().Radius(s.radiusSmall()).Label("목록에서 빼기").Tooltip("목록에서 빼기").Children(func() {
+		ui.Icon(c, s.homeIcon("row-close")).Size(s.metrics.actIcon, s.metrics.actIcon).Shrink(0).TextColor(s.palette.Muted)
+	})
 }
 
 // drawHomeKeys draws the key hint line. Only the keys that the home binds are named.
