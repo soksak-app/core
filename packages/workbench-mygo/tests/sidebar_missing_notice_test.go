@@ -54,7 +54,7 @@ func TestTheMissingPluginOfAWindowSidebarIsALineAndARecord(t *testing.T) {
 	f := newSidebarsWithPlugin(t, &state, workbench.NewShownErrors(func(string) {}))
 	tt := drawLeftSidebar(t, f)
 	element(t, tt, "core.sidebar.missing", "left:gone")
-	if !tt.HasText("gone 플러그인이 없어 섹션 1개를 못 보여 준다.") {
+	if !tt.HasText("gone 플러그인이 없어 섹션 1개를 못 보여 준다") {
 		t.Fatalf("the sidebar shows %q", tt.Texts())
 	}
 	entries := f.notices.EntryStatuses()
@@ -82,7 +82,7 @@ func TestTheMissingPluginNoticeIsWithdrawnWhenThePluginReloads(t *testing.T) {
 	}
 	state = "reload"
 	tt = drawLeftSidebar(t, f)
-	if tt.HasText("gone 플러그인이 없어 섹션 1개를 못 보여 준다.") {
+	if tt.HasText("gone 플러그인이 없어 섹션 1개를 못 보여 준다") {
 		t.Fatal("the status line still shows the withdrawn notice")
 	}
 	if toasts := notices.ToastStatuses(); len(toasts) != 0 {
