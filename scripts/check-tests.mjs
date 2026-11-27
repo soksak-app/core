@@ -2027,7 +2027,7 @@ const FEATURE_LINKS = [
   {
     id: "F986",
     implementation: [
-      { file: "packages/workbench-mygo/src/rename.go", symbol: "SelectionColor(mixed(s.palette.Focus, s.palette.Bg, m.renameSelectionMix))." },
+      { file: "packages/workbench-mygo/src/components_rename.go", symbol: "SelectionColor(mixed(s.palette.Focus, s.palette.Bg, m.renameSelectionMix))." },
       { file: "packages/workbench-mygo/src/group_cards.go", symbol: "s.drawRenameField(c, 0, size).Grow(1).Shrink(1).MarginStart(" },
       { file: "packages/workbench/app.css", symbol: ".bar-tab__root::selection{" },
       { file: "packages/workbench/app.css", symbol: ".group__rename{flex:1 1 0px;" },
