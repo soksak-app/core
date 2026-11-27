@@ -3,6 +3,7 @@
 import { readFileSync } from "node:fs";
 import { JSDOM } from "jsdom";
 import { pageMemorySaver } from "./memory-saver.mjs";
+import { selectPageWire } from "@soksak/runtime";
 
 /**
  * Starts the window. setup(settings) runs before the settings store connects, so a test can declare plugin settings.
@@ -27,6 +28,10 @@ export async function startSettingsTab(t, { setup = () => {}, connect = true, pr
   if (t) t.after(() => dom.window.close());
 
   const memory = { common: {}, projects: [], refusals: 0 };
+  // A start with a connected store is a real page start: the page reads the appearance of the system and then applies the theme and the
+  // menu language (docs/spec/projects.md#shared-appearance). The host calls of the start are the case settings-start (docs/spec/cases/page-wire/README.md).
+  const startWire = connect ? selectPageWire("settings-start") : null;
+  if (startWire && t) t.after(() => startWire.finish());
   const settings = await import("../../settings.js");
   // setup may return the stored snapshot {common, projects} that the store holds at the start.
   Object.assign(memory, (await setup(settings)) ?? {});

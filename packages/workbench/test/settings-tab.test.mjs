@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { JSDOM } from "jsdom";
 import { pageMemorySaver } from "./support/memory-saver.mjs";
+import { selectPageWire } from "@soksak/runtime";
 
 const dom = new JSDOM(readFileSync(new URL("../index.html", import.meta.url), "utf8"), { url: "http://localhost/" });
 dom.window.matchMedia = (query) => ({ media: query, matches: true, addEventListener: () => {}, removeEventListener: () => {} });
@@ -17,6 +18,8 @@ globalThis.addEventListener = dom.window.addEventListener.bind(dom.window);
 globalThis.PointerEvent = dom.window.PointerEvent;
 globalThis.MouseEvent = dom.window.MouseEvent;
 
+// The start of the window is the page-wire case settings-start (docs/spec/cases/page-wire/README.md), selected before the settings module is imported.
+const startWire = selectPageWire("settings-start");
 const memory = { common: {}, projects: [], refusals: 0 };
 const settings = await import("../settings.js");
 settings.setPluginSettings([{ id: "demo", surface: {} }]);
