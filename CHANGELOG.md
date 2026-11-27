@@ -630,6 +630,7 @@
 - F1217-17-10-3: The account row shows the login state as a badge and the expiry on its own line.
 - F1217-17-10-2: The status core.accounts lists the accounts of every shown plugin that declares accounts.
 - F1217-17-10-1: The agents page AccountList component draws the account rows and the six commands by position.
+- F1217-17-4: The card group of the page 동작 has no description, because the spec states none for it.
 - F1217-17-8: The browse row shows the package of the plugin before its version.
 - F1250-2-0d: The Go and Rust readers check each AccountList command by its position: a command must be one the plugin exposes in exposes.commands, and the refusal names the position and the name.
 - F1250-2-0d: The Go and Rust readers take AccountList with six commands, as the case table states: the count is checked and the message names the six commands.

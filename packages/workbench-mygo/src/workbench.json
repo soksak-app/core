@@ -1636,7 +1636,6 @@
         {
           "id": "card",
           "name": "카드",
-          "description": "카드 자동 정렬의 방식.",
           "rows": [
             {
               "key": "cardArrange",

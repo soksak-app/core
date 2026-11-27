@@ -1,6 +1,10 @@
 package workbench_test
 
-import "testing"
+import (
+	"encoding/json"
+	"os"
+	"testing"
+)
 
 // The page behavior shows its groups in every scope: a row that only the global scope sets is drawn disabled in a project scope, not
 // left out (docs/spec/settings.md#pages and docs/spec/settings.md#scope-of-a-control).
@@ -91,5 +95,39 @@ func TestTheNoticeRowsOfTheBehaviorPageAreDisabledInAProjectScope(t *testing.T) 
 	}
 	if !segment.Disabled {
 		t.Fatal("the global-only row 토스트 모양 is enabled in a project scope")
+	}
+}
+
+// The page 동작 declares a group description only where docs/spec/settings.md states one, so the group 카드 has none.
+func TestTheCardGroupOfTheBehaviorPageHasNoDescription(t *testing.T) {
+	data, err := os.ReadFile("../src/workbench.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var declared struct {
+		Rows struct {
+			Groups struct {
+				Behavior []struct {
+					ID          string  `json:"id"`
+					Description *string `json:"description"`
+				} `json:"behavior"`
+			} `json:"groups"`
+		} `json:"rows"`
+	}
+	if err := json.Unmarshal(data, &declared); err != nil {
+		t.Fatal(err)
+	}
+	found := false
+	for _, group := range declared.Rows.Groups.Behavior {
+		if group.ID != "card" {
+			continue
+		}
+		found = true
+		if group.Description != nil {
+			t.Fatalf("the group card of the page behavior declares the description %q, which the spec does not state", *group.Description)
+		}
+	}
+	if !found {
+		t.Fatal("the page behavior declares no group card")
 	}
 }
