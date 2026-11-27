@@ -147,10 +147,11 @@ type SettingsControl struct {
 	maxLength  int
 	searchable bool // a field that runs its command for each change, as the plugin search does
 	// draft is the key of the text of a plugin Search in settingsTab.drafts, empty for the search of the menu (docs/spec/settings.md#declarations).
-	draft   string
-	tone    string      // the tone of a badge: ok, acc, warn, err or neutral (docs/spec/settings.md#controls)
-	setup   *setupRow   // the content of a row of the agent group
-	account *accountRow // the content of a row of the group Accounts
+	draft    string
+	tone     string      // the tone of a badge: ok, acc, warn, err or neutral (docs/spec/settings.md#controls)
+	setup    *setupRow   // the content of a row of the agent group
+	account  *accountRow // the content of a row of the group Accounts
+	iconOnly bool        // a button that draws its icon and no visible label; its label is its tip and its accessible name
 }
 
 // accountRow is the content of a row of the group Accounts: the line of the account, its usage lines and its controls.

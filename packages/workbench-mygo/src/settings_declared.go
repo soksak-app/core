@@ -49,11 +49,13 @@ type DeclaredItem struct {
 	MaxLength int    `json:"maxLength"`
 	Default   any    `json:"default"`
 	Category  string `json:"category"`
-	// Variant and Size are the form of a Button, Icon the declared icon before its label and Command the command of its press.
-	Variant string `json:"variant"`
-	Size    string `json:"size"`
-	Icon    string `json:"icon"`
-	Command string `json:"command"`
+	// Variant and Size are the form of a Button, Icon the declared icon before its label, IconOnly that the button is the square icon
+	// button without a visible label, and Command the command of its press.
+	Variant  string `json:"variant"`
+	Size     string `json:"size"`
+	Icon     string `json:"icon"`
+	IconOnly bool   `json:"iconOnly"`
+	Command  string `json:"command"`
 	// Placeholder is the empty text of a Search, and Remove says that the chips of a Chip have the × that runs Command with their value.
 	Placeholder string `json:"placeholder"`
 	Remove      bool   `json:"remove"`
@@ -234,7 +236,7 @@ func (s *Shell) declaredControl(b *settingsBuilder, item DeclaredItem, key strin
 	case "Button":
 		control := b.add(SettingsControl{Name: "core.settings-tab.button", Label: item.Label, Command: settingCommand(item.Command, nil), kind: controlButton,
 			Icon: item.Icon, Primary: item.Variant == "primary"})
-		control.small, control.variant = item.Size == "sm", item.Variant
+		control.small, control.variant, control.iconOnly = item.Size == "sm", item.Variant, item.IconOnly
 		return control, nil
 	}
 	return nil, fmt.Errorf("component %s is not in the component set of the mygo renderer", item.Component)
