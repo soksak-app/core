@@ -7,10 +7,13 @@ import { validateManifest } from "../../plugin-api/index.js";
 // icon names and shortcut commands name core's declarations (docs/spec/settings.md#declarations).
 const core = JSON.parse(readFileSync(new URL("../workbench.json", import.meta.url), "utf8"));
 const shortcuts = JSON.parse(readFileSync(new URL("../shortcuts.json", import.meta.url), "utf8")).shortcuts;
+// The commands of an AccountList name the core commands that exposure.json exposes (docs/spec/settings.md#declarations).
+const exposure = JSON.parse(readFileSync(new URL("../exposure.json", import.meta.url), "utf8"));
 const coreOption = {
   themes: core.themes,
   icons: core.icons,
   shortcuts: shortcuts.map((entry) => entry.command),
+  commands: exposure.exposes.commands.map((entry) => entry.name),
 };
 
 const probe = {

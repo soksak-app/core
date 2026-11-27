@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1250-5: The core declaration test passes the core commands of exposure.json as the core option, so the AccountList commands are checked against them.
 - F1250-5: The agent accounts list of the core declaration names the six commands add, rename, remove, login, login-cancel and logout, in that order.
 - F1217-18-5: The closed settings hint of mygo stands above the status line.
 - F1217-12-8: The success and warning notice icons draw the ok and warn tokens of each mode from the design file.

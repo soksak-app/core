@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1250-5: 코어 선언 테스트가 exposure.json의 코어 command를 core 옵션으로 넘겨, AccountList의 command를 그 목록과 대조한다.
 - F1250-5: 코어 선언의 에이전트 계정 목록이 add, rename, remove, login, login-cancel, logout 여섯 command를 이 순서로 말한다.
 - F1217-18-5: mygo의 설정 닫힘 안내가 상태줄 위에 선다.
 - F1217-12-8: 성공과 경고 알림 아이콘이 디자인 파일의 모드별 ok, warn 토큰을 그린다.
