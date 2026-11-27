@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 - F1310: A case player started by packages/client/testing/case-player.js removes its configuration folder and its address folder when its process exits, not only when close runs.
+- F1290-14-4b: A manifest that declares `actions` on a section is refused, and the section action readers of the plugin API, sok Go and sok Rust are removed.
 - F1290-14-4b: The section contract drops `actions`, the fold of a section and the section size: a sidebar has no divider, and the validators refuse a manifest with `actions` and a stored sidebar entry with `folded` or `sizes`.
 - F1259-1: The form-component design sheet `docs/spec/cases/form-components-sheet.json` records the thirteen rows of the form-component section with their measured CSS and factory sizes and the design-file line of each measure, under window 1200 by 800, zoom 1, light and dark; `packages/workbench/test/form-components-sheet.test.mjs` checks its shape.
 - F1217-17-9-1: The web plugin rows carry the `maker`, `categories` and `updated` of their registry index entry, and a state whose entry lacks one of them is a failure that names the plugin; the page-wire cases carry the three fields.

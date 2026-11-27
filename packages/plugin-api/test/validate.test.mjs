@@ -78,6 +78,7 @@ test("a manifest is rejected for each invalid field", () => {
     [{ ...side, sections: [{ id: "side.list", name: "List" }] }, /section side.list requires composition/],
     [{ ...side, sections: [{ ...side.sections[0], fill: "yes" }] }, /section side.list fill is removed; a section takes composition and height/],
     [{ ...side, sections: [{ id: "side.list", name: "List", module: "ui/list.js" }] }, /section side.list module is removed/],
+    [{ ...side, sections: [{ ...side.sections[0], actions: [{ icon: "plus", label: "Add", command: "side.add" }] }] }, /section side.list actions is removed; a section takes composition and height/],
     [{ id: "empty", name: "Empty", description: "빈 플러그인." }, /surface, sections or contributes/],
     [{ id: "side", name: "Side", description: "검사용 섹션.", dependencies: { "@scope/sidecar-worker": "^1.2.0" } }, /dependencies require a surface, sections or contributes/],
     [{ ...card, dependencies: { Worker: "^1.2.0" } }, /dependencies: Worker is not a sidecar or plugin name/],

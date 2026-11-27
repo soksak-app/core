@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 - F1310: packages/client/testing/case-player.js가 시작한 케이스 플레이어는 close를 부르지 않고 프로세스가 끝나도 설정 폴더와 주소 폴더를 지운다.
+- F1290-14-4b: `actions`를 선언한 section manifest를 거부하며, plugin API, sok Go, sok Rust의 section action reader를 없앤다.
 - F1290-14-4b: 섹션 계약에서 `actions`, 섹션 접기와 섹션 크기를 뺀다. 사이드바에는 divider가 없고, validator는 `actions`를 가진 manifest와 `folded` 또는 `sizes`를 가진 저장 사이드바 항목을 거부한다.
 - F1259-1: 폼 컴포넌트 디자인 시트 `docs/spec/cases/form-components-sheet.json`은 폼 컴포넌트 section의 13개 행을 실측한 CSS와 팩토리 크기, 각 측정값의 디자인 파일 줄과 함께 담는다. 조건은 창 1200×800, zoom 1, 밝음과 어두움이다. `packages/workbench/test/form-components-sheet.test.mjs`가 형식을 검사한다.
 - F1217-17-9-1: web plugin 행은 registry index 항목의 `maker`, `categories`, `updated`를 가지며, 항목에 이 중 하나가 없는 state는 그 plugin을 밝히는 실패다. page-wire case는 세 field를 가진다.
