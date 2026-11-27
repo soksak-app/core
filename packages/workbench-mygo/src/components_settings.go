@@ -670,10 +670,10 @@ func (s *Shell) drawSettingsGroup(c *ui.Context, group settingsGroup, pane setti
 	})
 }
 
-// drawSetCard draws a sidebar set as the card of the design's .set-row (settings-36 page 3): a box with a border of 1 point, the radius of a
-// small card and the padding of 10 points at the top and the bottom and 12 at the start and the end. The name, the badges and the section
-// chips fill its first column, and the buttons stand in a second column at the end of the same row. The edge of the edited set takes the
-// focus color.
+// drawSetCard draws a sidebar set as the card of the design's .set-row (settings-36 page 3), the .set-set of the web tab: on the
+// background with the rule border, set-card-r round, set-card-pad-y by set-card-pad-x, and set-card-gap between its columns. The name, the
+// badges and the section chips fill its first column, and the buttons stand in a second column at the end of the same row. The edge of the
+// edited set takes the rail color.
 func (s *Shell) drawSetCard(c *ui.Context, row settingsRow, pane settingsPane) {
 	var body, actions []*SettingsControl
 	for _, control := range row.controls {
@@ -683,12 +683,12 @@ func (s *Shell) drawSetCard(c *ui.Context, row settingsRow, pane settingsPane) {
 			body = append(body, control)
 		}
 	}
-	edge := s.palette.Edge
+	edge := s.palette.Rule
 	if row.current {
-		edge = s.palette.Focus
+		edge = s.palette.Rail
 	}
-	card := ui.Row(s.binder.Name(c, "core.settings-tab.set-card", row.key)).Role(ui.RoleGroup).Label(row.name).FillWidth().Gap(pane.rowGap).AlignItems(ui.Center).
-		Padding(pane.setCardPadY, pane.setCardPadX, pane.setCardPadY, pane.setCardPadX).BorderWidth(s.palette.BorderWidth).BorderColor(edge).Radius(s.radiusSmall()).Background(s.palette.Card)
+	card := ui.Row(s.binder.Name(c, "core.settings-tab.set-card", row.key)).Role(ui.RoleGroup).Label(row.name).FillWidth().Gap(pane.setCardGap).AlignItems(ui.Center).
+		Padding(pane.setCardPadY, pane.setCardPadX, pane.setCardPadY, pane.setCardPadX).BorderWidth(s.palette.BorderWidth).BorderColor(edge).Radius(pane.setCardR).Background(s.palette.Bg)
 	card.Children(func() {
 		ui.Column(c).Grow(1).Basis(0).MinWidth(0).Gap(pane.nameGap).Children(func() {
 			for _, control := range body {

@@ -32,9 +32,13 @@ func TestAccentForegroundCases(t *testing.T) {
 	if err := decoder.Decode(&file); err != nil {
 		t.Fatal(err)
 	}
+	declared, err := workbench.Declared()
+	if err != nil {
+		t.Fatal(err)
+	}
 	for _, kase := range file.Cases {
 		t.Run(kase.Name, func(t *testing.T) {
-			if got := hexOf(workbench.AccentForeground(ui.Hex(kase.Accent))); got != kase.Returns {
+			if got := hexOf(declared.AccentForeground(ui.Hex(kase.Accent))); got != kase.Returns {
 				t.Errorf("the text on %s is %s, want %s", kase.Accent, got, kase.Returns)
 			}
 		})
