@@ -6,6 +6,7 @@ import { CHROME } from "./chrome-metrics.js";
 import { mark } from "./commands.js";
 import { designIcon } from "./icons.js";
 import { hideTabError, showTabError } from "./settings-errors.js";
+import shortcutTable from "./shortcuts.json" with { type: "json" };
 
 /** Creates an element with a class and a text. */
 function element(tag, className, text = null) {
@@ -431,6 +432,32 @@ export function slider({ key, now, min, max, step, unit, label = "", disabled = 
   boxWrap.append(box, element("span", "set-unit", unit));
   wrap.append(range, boxWrap);
   return wrap;
+}
+
+// The macOS symbols of the modifiers in their display order, and of the named keys of shortcuts.json. The key text is a fixed table of the
+// keys that shortcuts.json uses; a key outside it is an error.
+const MODIFIER_TEXT = [["ctrl", "⌃"], ["opt", "⌥"], ["shift", "⇧"], ["cmd", "⌘"]];
+const KEY_TEXT = { Backspace: "⌫", Enter: "↩", Escape: "⎋", Tab: "⇥", ArrowUp: "↑", ArrowDown: "↓", ArrowLeft: "←", ArrowRight: "→" };
+
+/**
+ * The key text of the shortcuts.json entry whose command is name, such as ⌘F, or null while its key is empty (docs/spec/settings.md#controls).
+ * table is the shortcut declaration, shortcuts.json by default.
+ */
+export function shortcutText(name, table = shortcutTable) {
+  const entries = table.shortcuts.filter((entry) => entry.command === name);
+  if (entries.length === 0) throw new Error(`the shortcut ${name} has no entry in shortcuts.json`);
+  const keys = [...new Set(entries.map((entry) => entry.key))];
+  if (keys.length > 1) throw new Error(`the shortcut ${name} has ${keys.length} keys in shortcuts.json: ${keys.join(", ")}`);
+  if (keys[0] === "") return null;
+  const parts = keys[0].split("+");
+  const key = parts.pop();
+  for (const part of parts) {
+    if (!MODIFIER_TEXT.some(([modifier]) => modifier === part)) throw new Error(`the shortcut ${name} has the modifier ${part}, which has no key text`);
+  }
+  const modifiers = MODIFIER_TEXT.filter(([modifier]) => parts.includes(modifier)).map(([, text]) => text).join("");
+  if (key.length === 1) return `${modifiers}${key.toUpperCase()}`;
+  if (!Object.hasOwn(KEY_TEXT, key)) throw new Error(`the shortcut ${name} has the key ${key}, which has no key text`);
+  return `${modifiers}${KEY_TEXT[key]}`;
 }
 
 /** Search: the search icon, one line and the shortcut hint. Each typed text runs command with the text as valueName. */
