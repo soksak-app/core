@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1217-17-8: mygo host가 찾아보기 목록 행의 버튼 설치에 더하기 아이콘을 그린다.
 - F1250-4: mygo 설정 탭의 foot은 디자인의 .c-foot이다. toast가 있든 없든 34 point 높이이고, ok icon과 저장 줄, ghost sm 되돌리기 버튼이 있는 26 point의 toast를 보인다. pane은 foot 위의 자리를 채운다. chrome metric set-foot-h, set-toast-h, set-toast-pad-start, set-toast-pad-end가 길이를 담는다.
 - F1250-4: mygo 플러그인 page는 Order item을 side마다 ↑와 ↓가 있는 row로 그린다. mygo store는 이를 type order로 저장하며, 네 side를 한 번씩 담지 않은 값을 web workbench와 같은 글로 거부한다.
 - F1250-4: mygo 플러그인 page는 Theme, Chip, Search item을 그린다. catalog의 swatch, 값마다 chip 하나와 제거할 수 있는 chip의 ×, 그리고 입력한 글자마다 command를 실행하고 글자를 유지하는 검색칸이다.

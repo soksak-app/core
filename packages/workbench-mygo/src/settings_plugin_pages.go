@@ -473,7 +473,10 @@ func (s *Shell) catalogRow(b *settingsBuilder, row PluginRow, busy bool) setting
 	}
 	switch {
 	case row.Installed == nil:
-		controls = append(controls, s.pluginAction(b, busy, row.ID, "install", "설치", "core.plugins.install", map[string]any{"plugin": row.ID}))
+		// The install button of Browse draws the plus icon of the design (docs/spec/settings.md#plugins).
+		install := s.pluginAction(b, busy, row.ID, "install", "설치", "core.plugins.install", map[string]any{"plugin": row.ID})
+		install.Icon = "settings-plus"
+		controls = append(controls, install)
 	case row.Installed.Enabled:
 		controls = append(controls, pluginBadge(b, "설치됨", "ok"))
 	default:
