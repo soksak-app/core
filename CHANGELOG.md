@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1290-14-2: The sidebar chips take the design background, and the sidebar missing-plugin note uses the design font stack and text.
 - F1290-14-1: The sidebar tab strip is a row of chips with the design metric values, and the sidebar missing-plugin note has the design warn icon in a grid.
 - F1290-11-2: The project and space tab strips draw each tab, its name, close control, rename field, + button and project column through components-bar.js.
 - F1217-17-22-3: The settings chip group paints the surface token bg4 and the border token line2 while the settings tab is in front; the themes of workbench.json declare both tokens.

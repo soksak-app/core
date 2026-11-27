@@ -825,7 +825,7 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
    .sb-tabs and .sb-tab). */
 .set__tabs{display:flex;flex-wrap:wrap;gap:var(--space-1);margin-bottom:var(--sidebar-tabs-mb)}
 .set__tab{flex:0 0 auto;height:auto;padding:var(--sidebar-tab-pad-y) var(--sidebar-tab-pad-x);border:0;border-radius:var(--sidebar-tab-r);
-  font-family:var(--font-mono,ui-monospace,monospace);font-size:var(--sidebar-tab-text);white-space:nowrap;color:var(--muted);background:var(--chip)}
+  font-family:var(--font-mono,ui-monospace,monospace);font-size:var(--sidebar-tab-text);white-space:nowrap;color:var(--muted);background:var(--bg4)}
 .set__tab[aria-selected=true]{color:var(--fg)}
 /* The body of a section is the slot of its section surface: the view of the plugin is placed over it and draws its content
    (docs/spec/plugins.md#sections). */
@@ -855,7 +855,7 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
 .missing-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--toast-gap); padding: var(--toast-gap); color: var(--warn); font-size: var(--text-small); }
 .missing-line__button { border: 0; background: none; padding: 0; color: var(--focus); font: inherit; font-weight: 600; cursor: pointer; }
 /* The sidebar form of the warning line: the warn icon and the text in a grid, with the button under the text (settings-36 11, .miss-note.sb). */
-.missing-line--sidebar { display: grid; grid-template-columns: var(--sidebar-miss-col) minmax(0, 1fr); align-items: start; gap: 0; padding: 0; margin: 0 0 var(--space-2); font-size: var(--sidebar-miss-text); line-height: var(--sidebar-miss-lh); }
+.missing-line--sidebar { display: grid; grid-template-columns: var(--sidebar-miss-col) minmax(0, 1fr); align-items: start; gap: 0; padding: 0; margin: 0 0 var(--space-2); font-family: var(--font-sans); font-size: var(--sidebar-miss-text); line-height: var(--sidebar-miss-lh); }
 .missing-line--sidebar .missing-line__icon { grid-column: 1; display: flex; }
 .missing-line--sidebar .missing-line__text { grid-column: 2; overflow: visible; white-space: normal; overflow-wrap: anywhere; }
 .missing-line--sidebar .missing-line__button { grid-column: 2; justify-self: start; }

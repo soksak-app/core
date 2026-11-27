@@ -42,7 +42,7 @@ test("a window sidebar's missing plugin is one line at the top of the sidebar, b
   const [line] = lines(container);
   assert.notEqual(line, undefined, "the warning line stands at the top of the sidebar");
   assert.equal(container.firstElementChild, line, "the warning line is the first child, above the sections");
-  assert.equal(line.textContent.includes("플러그인이 없어 섹션 2개를 못 보여 준다."), true);
+  assert.equal(line.querySelector(".missing-line__text").textContent, "gone 플러그인이 없어 섹션 2개를 못 보여 준다");
   assert.equal(line.dataset.plugin, "gone", "the line names its plugin");
   assert.equal(footer.querySelector(".notice-line"), null, "the status line shows no warning notice");
 });
