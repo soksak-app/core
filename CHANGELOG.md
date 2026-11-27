@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1217-17-24: The web settings stepper of a Number setting is the design box with a number input, the unit inside and the declared step; − and + are disabled at the range bounds.
 - F1231-3-2: The seat test of a section body expects a fill section 214 points high from before the head row and the status row existed; it now derives the height from the declared foot-h. The code is unchanged.
 - F1231-3-1: The window sidebar head and seat tests count the warning line of a missing section above the set.
 - F1217-17-13: The mygo host draws each sidebar set row as a card, with its actions in a second column.
