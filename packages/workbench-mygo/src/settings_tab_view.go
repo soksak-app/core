@@ -151,7 +151,9 @@ type SettingsControl struct {
 
 // accountRow is the content of a row of the group Accounts: the line of the account, its usage lines and its controls.
 type accountRow struct {
-	line     string
+	line string
+	// error is the text of the failure of the last status run of the account, "" when it has none (docs/spec/plugins.md#accounts).
+	error    string
 	usage    []string
 	controls []*SettingsControl
 }
@@ -888,6 +890,9 @@ func (s *Shell) buildAccounts(b *settingsBuilder, plugin *LoadedPlugin, declared
 			}
 		}
 		content := &accountRow{line: account.Name + " · " + kind + " · " + accountLogin(account)}
+		if account.Error != nil {
+			content.error = *account.Error
+		}
 		for _, usage := range account.Usage {
 			line := fmt.Sprintf("%s %s%%", usage.Label, strconv.FormatFloat(usage.Used, 'f', -1, 64))
 			if usage.Resets != nil {
@@ -917,7 +922,7 @@ func (s *Shell) buildAccounts(b *settingsBuilder, plugin *LoadedPlugin, declared
 				b.button("account-remove:"+account.ID, "core.settings-tab.account-remove", "삭제", "core.accounts.remove", params))
 		}
 		// The label is the text of the row in document order, as the page reports the textContent of its row.
-		row.Label = content.line + strings.Join(content.usage, "")
+		row.Label = content.line + content.error + strings.Join(content.usage, "")
 		for _, control := range content.controls {
 			if control.kind == controlButton {
 				row.Label += control.Label

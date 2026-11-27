@@ -76,6 +76,8 @@ type AccountView struct {
 	Until   *string        `json:"until"`
 	Usage   []accountUsage `json:"usage"`
 	Running bool           `json:"running"`
+	// Error is the text of the failure of the last status run, or nil after a run that read the state (docs/spec/plugins.md#accounts).
+	Error *string `json:"error"`
 }
 
 // AccountsStatus is the value of core.accounts while a page of a plugin with accounts shows.
@@ -113,8 +115,11 @@ type Accounts struct {
 	logins  map[string]map[string]int
 	queues  map[string]*accountQueue
 	folders map[string]string
-	lastRun int
-	shown   string
+	// statusErrors holds the text of the failure of the last status run of each account, plugin → id → text, while the failure stands:
+	// a status run that reads the state removes the text (docs/spec/plugins.md#accounts).
+	statusErrors map[string]map[string]string
+	lastRun      int
+	shown        string
 }
 
 // accountQueue runs the status and logout runs of a plugin one after another.
@@ -126,7 +131,7 @@ type accountQueue struct {
 // NewAccounts returns the accounts of a window.
 func NewAccounts(shell *Shell) *Accounts {
 	return &Accounts{shell: shell, states: map[string]map[string]accountState{}, logins: map[string]map[string]int{},
-		queues: map[string]*accountQueue{}, folders: map[string]string{}}
+		queues: map[string]*accountQueue{}, folders: map[string]string{}, statusErrors: map[string]map[string]string{}}
 }
 
 func accountName(name string) error {
@@ -490,7 +495,7 @@ func (a *Accounts) readState(plugin, id string) {
 		a.run(plugin, "status", record, func(int) {}, func(reply *programReply, err error) {
 			defer done()
 			if err != nil {
-				a.fail(plugin, err)
+				a.statusFailed(plugin, id, err)
 				return
 			}
 			if reply == nil {
@@ -498,18 +503,19 @@ func (a *Accounts) readState(plugin, id string) {
 			}
 			unit, err := a.declared(plugin)
 			if err != nil {
-				a.fail(plugin, err)
+				a.statusFailed(plugin, id, err)
 				return
 			}
 			state, reason := statusReason(reply.Stdout)
 			if reason != "" {
-				a.fail(plugin, fmt.Errorf("account %s: %s %s", record.Name, unit.Accounts.Programs.Status, reason))
+				a.statusFailed(plugin, id, fmt.Errorf("account %s: %s %s", record.Name, unit.Accounts.Programs.Status, reason))
 				return
 			}
 			if a.states[plugin] == nil {
 				a.states[plugin] = map[string]accountState{}
 			}
 			a.states[plugin][id] = state
+			delete(a.statusErrors[plugin], id)
 			a.shell.settingsInputsChanged()
 		})
 	})
@@ -531,6 +537,16 @@ func (a *Accounts) readStates(plugin string) {
 func (a *Accounts) fail(plugin string, err error) {
 	a.shell.errors.Show("settings "+plugin, err.Error(), "")
 	a.shell.settingsInputsChanged()
+}
+
+// statusFailed records err as the failure of the last status run of account id, which the account row shows until a status run reads
+// its state, and shows it through the error display.
+func (a *Accounts) statusFailed(plugin, id string, err error) {
+	if a.statusErrors[plugin] == nil {
+		a.statusErrors[plugin] = map[string]string{}
+	}
+	a.statusErrors[plugin][id] = err.Error()
+	a.fail(plugin, err)
 }
 
 // freeAccountID is the least account-<n> that no record and no home has.
@@ -662,6 +678,7 @@ func (a *Accounts) Remove(plugin, id string, answer func(error)) {
 			return
 		}
 		delete(a.states[plugin], id)
+		delete(a.statusErrors[plugin], id)
 		a.shell.calls.Call("accountHomeRemove", map[string]any{"plugin": plugin, "id": id}, func(_ any, err error) {
 			a.shell.settingsInputsChanged()
 			answer(err)
@@ -757,7 +774,11 @@ func (a *Accounts) List(plugin string) ([]AccountView, error) {
 			state = accountState{Usage: []accountUsage{}}
 		}
 		_, running := a.logins[plugin][record.ID]
-		views[i] = AccountView{ID: record.ID, Name: record.Name, Kind: record.Kind, Login: state.Login, Until: state.Until, Usage: state.Usage, Running: running}
+		var failure *string
+		if text, ok := a.statusErrors[plugin][record.ID]; ok {
+			failure = &text
+		}
+		views[i] = AccountView{ID: record.ID, Name: record.Name, Kind: record.Kind, Login: state.Login, Until: state.Until, Usage: state.Usage, Running: running, Error: failure}
 	}
 	return views, nil
 }

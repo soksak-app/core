@@ -947,6 +947,10 @@ func (s *Shell) drawAccountRow(c *ui.Context, control *SettingsControl, pane set
 	row := control.account
 	s.exposedBox(c, control.Name, "", control.item()).FillWidth().Column().Gap(pane.rowGap).Role(ui.RoleGroup).Label(control.Label).Children(func() {
 		ui.Text(c, row.line).Wrap().FontSize(s.textControl()).TextColor(s.palette.Fg)
+		// The failure of the last status run is the error line of the row, drawn by the error component of the error display.
+		if row.error != "" {
+			drawErrorText(c, row.error)
+		}
 		for _, line := range row.usage {
 			ui.Text(c, line).Wrap().FontSize(s.textSmall()).TextColor(s.palette.Muted)
 		}

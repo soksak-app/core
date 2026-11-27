@@ -123,6 +123,7 @@ type accountsStatus struct {
 		Until          *string
 		Usage          []map[string]any
 		Running        bool
+		Error          *string
 	} `json:"accounts"`
 }
 
@@ -187,7 +188,7 @@ func TestThePluginPageReadsTheAccountsAndDrawsTheirRows(t *testing.T) {
 	}
 	rows := f.control("core.settings-tab.account")
 	if len(rows) != 2 || rows[1].Label != "업무 · Claude Code · 로그인됨 · 2026-12-01T09:00:00+09:00까지5시간 42% · 2026-11-26T15:00:00+09:00 초기화로그아웃이름 변경삭제" ||
-		rows[0].Label != "개인 · Codex · -이름 변경삭제" {
+		rows[0].Label != "개인 · Codex · -account 개인: account-status exited with 1: codex: command not found이름 변경삭제" {
 		t.Fatalf("rows %q", []string{rows[0].Label, rows[1].Label})
 	}
 	if logout := f.control("core.settings-tab.account-logout"); len(logout) != 1 ||
