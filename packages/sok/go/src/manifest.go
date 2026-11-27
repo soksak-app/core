@@ -1657,13 +1657,15 @@ var settingCommandsComponents = []string{"Status", "PluginHead", "PluginRow", "I
 // settingKeyedComponents are the components that store a value under a key, so they need a key or a source and a default.
 var settingKeyedComponents = []string{"Toggle", "Segmented", "Select", "Text", "Number", "Slider", "Order", "Theme", "Folder"}
 
-// settingValueForm returns the kind ("text" or "integer"), the text form and whether a value is a non-empty text or an integer.
+// settingValueForm returns the kind ("text" or "number"), the text form and whether a value is a non-empty text or an integer.
 func settingValueForm(value any) (kind, form string, known bool) {
 	if text, isText := value.(string); isText {
 		return "text", text, text != ""
 	}
-	if n, isInt := integerValue(value); isInt {
-		return "integer", strconv.FormatFloat(n, 'f', -1, 64), true
+	if n, isNumber := value.(json.Number); isNumber {
+		if f, err := n.Float64(); err == nil && !math.IsInf(f, 0) && !math.IsNaN(f) {
+			return "number", strconv.FormatFloat(f, 'f', -1, 64), true
+		}
 	}
 	return "", "", false
 }
@@ -1928,7 +1930,7 @@ func checkSettingComponent(where, place, component string, item map[string]any) 
 		if component == "Select" && len(values) < 4 {
 			return at("component Select takes 4 or more values")
 		}
-		// The values are all text or all integers. seen holds each value by its kind and value, and forms holds its text form,
+		// The values are all text or all finite numbers. seen holds each value by its kind and value, and forms holds its text form,
 		// which an icon key names (docs/spec/settings.md#declarations).
 		seen := map[string]bool{}
 		forms := map[string]bool{}
@@ -1937,14 +1939,14 @@ func checkSettingComponent(where, place, component string, item map[string]any) 
 			value, ok := rawValue.(map[string]any)
 			kind, form, known := settingValueForm(value["value"])
 			if !ok || !known || seen[kind+":"+form] || !settingText(value["label"], 1, settingLabelMax) {
-				return at("values must be distinct non-empty strings or distinct integers")
+				return at("values must be distinct non-empty strings or distinct finite numbers")
 			}
 			seen[kind+":"+form] = true
 			forms[form] = true
 			kinds[kind] = true
 		}
 		if len(kinds) > 1 {
-			return at("values must be distinct non-empty strings or distinct integers")
+			return at("values must be distinct non-empty strings or distinct finite numbers")
 		}
 		if icons, has := item["icons"]; has {
 			mapped, isMap := icons.(map[string]any)

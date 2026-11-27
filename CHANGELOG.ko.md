@@ -49,6 +49,7 @@
 - F1250: 체크리스트에 검증기, 읽기 경로와 남은 선언 단위를 기록한다.
 - F1239: F1239-5를 다시 완료로 표시한다. F1239-4는 F1239-7의 일부로, F1239-8은 F1250으로 옮겨 닫는다.
 - F1248: 기능 증거 표가 Rust surface fixture의 sidecar OS key를 platform audit 시험에 연결한다.
+- F1250-2-0d: Go와 Rust 리더가 Segmented와 Select의 values를 모두 text 또는 모두 유한한 수로 받고, 섞이면 case 표의 문구로 거부한다.
 - F1250-2-0d: Go와 Rust 리더가 AccountList를 검사한다. source와 add, remove, log out, rename 순서의 네 command가 필요하다.
 - F1250-2-0d: Go와 Rust 리더가 Folder 구성 요소, 타입이 있는 values(모두 text 또는 모두 정수, icons 키는 text 형태로 대응), item scope를 case 표대로 검사한다.
 - F1250-2-0d: Go와 Rust 리더가 plugin-api의 설정 규칙을 따른다. category select는 default를 받지 않고, text는 올바른 maxLength가 필요하며, address text는 maxLength를 받지 않는다.

@@ -173,7 +173,10 @@ fn setting_value_form(value: &Value) -> Option<(&'static str, String)> {
     if let Some(text) = value.as_str() {
         return (!text.is_empty()).then(|| ("text", text.to_string()));
     }
-    integer_value(Some(value)).map(|number| ("integer", format!("{number}")))
+    value
+        .as_f64()
+        .filter(|number| number.is_finite())
+        .map(|number| ("number", format!("{number}")))
 }
 
 /// Whether the member is an absolute path or a path that starts with ~/, of at most 2048 characters (isSettingFolder).
@@ -2164,7 +2167,7 @@ fn check_setting_component(
             if component == "Select" && values.len() < 4 {
                 return Err(at("component Select takes 4 or more values"));
             }
-            // The values are all text or all integers. seen holds each value by its kind and value, and forms holds its text
+            // The values are all text or all finite numbers. seen holds each value by its kind and value, and forms holds its text
             // form, which an icon key names (docs/spec/settings.md#declarations).
             let mut seen = BTreeSet::new();
             let mut forms = BTreeSet::new();
@@ -2176,7 +2179,8 @@ fn check_setting_component(
                     .and_then(setting_value_form);
                 let label_ok =
                     setting_text(value.and_then(|v| v.get("label")), 1, SETTING_LABEL_MAX);
-                let message = "values must be distinct non-empty strings or distinct integers";
+                let message =
+                    "values must be distinct non-empty strings or distinct finite numbers";
                 let Some((kind, text)) = form else {
                     return Err(at(message));
                 };
@@ -2188,7 +2192,7 @@ fn check_setting_component(
             }
             if kinds.len() > 1 {
                 return Err(at(
-                    "values must be distinct non-empty strings or distinct integers",
+                    "values must be distinct non-empty strings or distinct finite numbers",
                 ));
             }
             if let Some(icons) = item.get("icons") {
