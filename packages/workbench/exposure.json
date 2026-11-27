@@ -6568,6 +6568,11 @@
         "many": true
       },
       {
+        "name": "core.settings-tab.item-search",
+        "description": "The search field of a Search item of a plugin page; the key is the item command, which the typed text runs as {query}.",
+        "many": true
+      },
+      {
         "name": "core.settings-tab.status-row",
         "description": "The rows of a Status item of a plugin page in the order of its status value: the label, the path, the state badge and, while the state is not ok, the action 고치기; the key of a row is <source>:<id>.",
         "many": true

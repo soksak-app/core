@@ -111,6 +111,7 @@
 - F1290-24-6: dividers.go의 stage 가장자리를 components.go의 컴포넌트 drawStageEdge로 그린다.
 - F1290-24-5: dividers.go의 구분 그립을 components.go의 컴포넌트 drawDividers로 그린다.
 - F1290-24-3: shell_text.go의 잘린 글자를 components.go의 컴포넌트 drawCutText로 그린다.
+- F1259-3-4: plugin 페이지의 Search item은 명령을 key로 갖는 자기 필드 `core.settings-tab.item-search`이며 명령을 `{query}`로 실행한다. 이전에는 메뉴 검색 필드의 element를 썼다.
 - F1259-3-3: plugin 페이지는 Badge, Chip, Status item을 plugin이 보내는 status에서 선언된 값 형식으로 그리고, 형식 밖의 값은 오류로 보인다. 이전에는 데이터 item이 있는 plugin 페이지가 source reader가 없어 거부되었다.
 - F1259-3-2: plugin 페이지는 plugin이 선언한 설정 페이지의 섹션을 그리고, 각 item은 이름 지은 컴포넌트로, key는 plugin id 아래에 둔다. 이전에는 설정마다 값 type으로 고른 컨트롤의 행 하나를 그려 Number가 slider로, Segmented가 choice로 보였다. 바뀐 key와 검색 결과도 같은 item으로 plugin 행을 그린다.
 - F1259-2: 컴포넌트 시트 픽스처는 디자인 시트 F1259-1의 행마다 item 하나, 시트 순서로 열세 개를 선언한다. 시험은 행 순서를 시트에서 읽는다.

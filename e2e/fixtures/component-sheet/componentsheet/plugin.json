@@ -65,7 +65,7 @@
         "params": {
           "type": "object",
           "properties": {
-            "text": {
+            "query": {
               "type": "string"
             }
           }

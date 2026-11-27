@@ -498,7 +498,7 @@ export function shortcutText(name, table = shortcutTable) {
 }
 
 /** Search: the search icon, one line and the shortcut hint. Each typed text runs command with the text as valueName. */
-export function search({ placeholder, now = "", kbd = null, command, params = {}, valueName = "query", expose = "core.settings-tab.find" }) {
+export function search({ placeholder, now = "", kbd = null, command, params = {}, valueName = "query", expose = "core.settings-tab.find", key = null }) {
   const wrap = element("div", "set-search-c");
   wrap.innerHTML = designIcon("search");
   const input = element("input", "set-input");
@@ -509,6 +509,8 @@ export function search({ placeholder, now = "", kbd = null, command, params = {}
   input.spellcheck = false;
   input.setAttribute("aria-label", placeholder);
   input.dataset.expose = expose;
+  // default: a search field without a key is the one field of its element name.
+  if (key !== null) input.dataset.key = key;
   input.dataset.live = "";
   mark(input, command, params, valueName);
   // Escape empties a field with a text, as it empties a search field of the browser, and runs the search with the empty query.

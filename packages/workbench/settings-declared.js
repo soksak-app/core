@@ -172,7 +172,9 @@ const COMPONENTS = {
       disabled, scope: writeScope() }),
   }),
   // default: a Search without a shortcut shows no hint (docs/spec/settings.md#controls).
-  Search: (item) => ({ control: set.search({ placeholder: item.placeholder ?? item.label, command: item.command, expose: "core.settings-tab.find",
+  // A Search of a plugin page is its own field, keyed by its command; the menu search field core.settings-tab.find is the core one.
+  Search: (item) => ({ control: set.search({ placeholder: item.placeholder ?? item.label, command: item.command,
+    expose: item.plugin === undefined ? "core.settings-tab.find" : "core.settings-tab.item-search", key: item.plugin === undefined ? null : item.command,
     kbd: item.shortcut === undefined ? null : set.shortcutText(item.shortcut) }) }),
   Badge: (item) => ({ control: badges(item) }),
   Chip: (item) => {
