@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1290-7: The settings functions that draw the mygo settings screen are in components_settings.go, and each draws one object of the design; the settings head draws its title, its scope tabs and its folder caption as three components.
 - F1217-17-22-3: The settings chip group paints the surface token bg4 and the border token line2 while the settings tab is in front; the themes of workbench.json declare both tokens.
 - F1217-17-22-1: The status bar of the web window stays visible while the settings tab is in front; it is a child of the body after the work area.
 - F1290-5: settings-ui.js draws its page head, menu, menu items, foot, main column and pane through components of the set; the component check reports no finding in that file.
