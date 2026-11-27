@@ -2646,7 +2646,7 @@ const FEATURE_LINKS = [
   {
     id: "F954",
     implementation: [
-      { file: "packages/workbench-mygo/src/cards.go", symbol: "ui.Row(c).Shrink(1).MinWidth(0).AlignItems(ui.Center).Gap(m.surfaceStatusGap)" },
+      { file: "packages/workbench-mygo/src/components_cards.go", symbol: "ui.Row(c).Shrink(1).MinWidth(0).AlignItems(ui.Center).Gap(m.surfaceStatusGap)" },
       { file: "packages/workbench/surface-status.js", symbol: "export function setTabError(tab, text) {" },
       { file: "packages/workbench/surface-status.js", symbol: 'indicator.textContent = "표면 오류";' },
     ],
