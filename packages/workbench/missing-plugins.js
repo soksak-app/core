@@ -3,6 +3,7 @@
 // that draws a set does not load the host.
 import { mark } from "./commands.js";
 import { hasSection } from "./registry.js";
+import * as parts from "./components-sidebar.js";
 
 const PHRASE = {
   absent: "플러그인이 없어", available: "플러그인이 없어", disabled: "플러그인이 꺼져 있어", refused: "플러그인을 불러오지 못해", requires: "플러그인을 불러오지 못해",
@@ -61,34 +62,11 @@ export function missingText(group) {
 export function missingLineNode(document, group) {
   const line = missingText(group);
   if (line === null) return null;
-  const node = document.createElement("div");
-  node.className = "missing-line missing-line--warn";
-  node.setAttribute("role", "status");
-  node.dataset.expose = "core.sidebar.missing";
-  node.dataset.plugin = group.id;
-  const label = document.createElement("span");
-  label.className = "missing-line__text";
-  label.textContent = `${line.title} ${line.text}`;
-  node.title = label.textContent;
-  node.append(label);
-  if (line.button) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "missing-line__button";
-    button.dataset.expose = "core.sidebar.missing";
-    button.textContent = line.button.label;
-    mark(button, line.button.command, line.button.params);
-    node.append(button);
-  }
-  return node;
+  const button = line.button ? { label: line.button.label, command: line.button.command, params: line.button.params } : null;
+  return parts.missingLine(document, { plugin: group.id, title: line.title, text: line.text, button });
 }
 
 /** The chip of a missing section in the set editor: dashed and struck through, with the tooltip `<name>(<id>) plugin required`. */
 export function missingChipNode(document, sectionId, group) {
-  const chip = document.createElement("span");
-  chip.className = "set-chip set-chip--missing";
-  chip.dataset.section = sectionId;
-  chip.title = `${group.name}(${group.id}) 플러그인 필요`;
-  chip.textContent = sectionId;
-  return chip;
+  return parts.missingChip(document, { sectionId, name: group.name, pluginId: group.id });
 }

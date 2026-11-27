@@ -13,6 +13,7 @@ import { hasSection, section } from "./registry.js";
 import { hideSectionSurface, showSectionSurface, sectionSurfaceId } from "./section-surfaces.js";
 import { mountSurface } from "./surface-modules.js";
 import { notificationStore, onTabReports } from "./tab-reports.js";
+import * as parts from "./components-sidebar.js";
 
 /* Selected tab, collapsed sections and dragged section heights for each sidebar id. */
 const choices = new Map();
@@ -234,18 +235,9 @@ const ACTION_ICONS = Object.freeze({ plus: "plus", settings: "settings", more: "
  */
 function sectionActions(section, surfaceId) {
   if (section.actions.length === 0) return [];
-  const bar = document.createElement("div");
-  bar.className = "set__actions";
-  // The binder runs a plugin command on the surface of the nearest data-surface, so the actions run on the section surface.
-  bar.dataset.surface = surfaceId;
+  const bar = parts.sectionActionBar(surfaceId);
   for (const action of section.actions) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "set__action";
-    button.dataset.expose = "core.sidebar.section.action";
-    button.title = action.label;
-    button.setAttribute("aria-label", action.label);
-    button.innerHTML = icon(ACTION_ICONS[action.icon]);
+    const button = parts.sectionAction({ label: action.label, iconName: ACTION_ICONS[action.icon] });
     bind(button, action.command, {});
     bar.append(button);
   }
@@ -347,72 +339,40 @@ export function drawSet(container, sidebar, set, context, footer = null) {
     }
     let strip = null;
     if (set.layout === "tabs") {
-      strip = document.createElement("div");
-      strip.className = "set__tabs";
-      strip.dataset.expose = "core.sidebar.tabs";
-      strip.setAttribute("role", "tablist");
+      strip = parts.setTabStrip();
       container.append(strip);
     }
     for (const item of order) {
       if (typeof item === "string") {
         // A missing section keeps its tab in the set order, dimmed and struck through, and has no surface and no element to operate.
         if (strip) {
-          const tab = document.createElement("button");
-          tab.type = "button";
-          tab.className = "set__tab set__tab--missing";
-          tab.setAttribute("role", "tab");
-          tab.disabled = true;
-          tab.textContent = item;
+          const tab = parts.setTabMissing(item);
           strip.append(tab);
         }
         continue;
       }
       const section = item;
-      const element = document.createElement("section");
-      element.className = "set__section";
-      element.dataset.expose = "core.sidebar.section";
-      element.dataset.section = section.id;
+      const element = parts.setSection(section.id);
       const surfaceId = sectionSurfaceId(space, sidebar, section.id);
       // default: a window sidebar has no card (docs/spec/native-surfaces.md#view-surfaces).
       const start = { id: section.id, sidebar, card: context.card ?? null };
-      const entry = { section, element, header: null, tab: null, divider: null, body: document.createElement("div"),
+      const body = parts.setBody({ surfaceId, plugin: section.plugin, name: section.name });
+      const entry = { section, element, header: null, tab: null, divider: null, body,
         surface: section.surface(surfaceId, start), mount: null, mounted: false, phase: null, error: null };
-      entry.body.className = "set__body slot";
-      entry.body.dataset.nativeSurface = "view";
-      entry.body.dataset.nativeSurfaceId = surfaceId;
-      entry.body.dataset.nativeLayer = "10";
-      entry.body.dataset.nativePlugin = section.plugin;
-      entry.body.dataset.nativeTitle = section.name;
-      entry.body.dataset.nativeDim = "false";
       // An unloaded section has no seat while it is hidden, also in the set that holds it next (unloadSections).
       if (unloaded.has(surfaceId)) delete entry.body.dataset.nativeSurface;
       const params = { sidebar, section: section.id };
       if (strip) {
-        entry.tab = document.createElement("button");
-        entry.tab.type = "button";
-        entry.tab.className = "set__tab";
-        entry.tab.setAttribute("role", "tab");
-        entry.tab.dataset.expose = "core.sidebar.section.tab";
-        entry.tab.textContent = section.name;
+        entry.tab = parts.setTab(section.name);
         bind(entry.tab, "core.sidebar.section.select", params);
         strip.append(entry.tab);
         element.append(entry.body);
       } else {
-        entry.header = document.createElement("button");
-        entry.header.type = "button";
-        entry.header.className = "set__head";
-        entry.header.dataset.expose = "core.sidebar.section.header";
-        entry.header.innerHTML = `<span class="set__chevron" aria-hidden="true">${icon("chevron-down")}</span><span class="set__name" data-expose="core.sidebar.section.name"></span>`;
-        entry.header.querySelector(".set__name").textContent = section.name;
+        entry.header = parts.setHeader(section.name);
         bind(entry.header, "core.sidebar.section.fold", params);
         element.append(entry.header, ...sectionActions(section, surfaceId), entry.body);
         if (record.entries.length > 0) {
-          entry.divider = document.createElement("div");
-          entry.divider.className = "set__divider";
-          entry.divider.dataset.expose = "core.sidebar.section.divider";
-          entry.divider.dataset.section = section.id;
-          entry.divider.setAttribute("role", "separator");
-          entry.divider.setAttribute("aria-orientation", "horizontal");
+          entry.divider = parts.setDivider(section.id);
           bindSectionDivider(entry.divider, record, record.entries.at(-1), entry);
           container.append(entry.divider);
         }
