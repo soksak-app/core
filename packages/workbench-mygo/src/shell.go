@@ -159,12 +159,26 @@ type metrics struct {
 func readMetrics(declared *Declarations) (metrics, error) {
 	var m metrics
 	var failed error
-	read := func(name string, into *float32) {
-		value, ok := declared.Metric(name)
-		if !ok {
-			failed = fmt.Errorf("the chrome metric %s has no number", name)
+	// read takes a number metric into a float32 and a box metric (one to four lengths, top right bottom left) into a [4]float32.
+	read := func(name string, into any) {
+		switch target := into.(type) {
+		case *float32:
+			value, ok := declared.Metric(name)
+			if !ok {
+				failed = fmt.Errorf("the chrome metric %s has no number", name)
+			}
+			*target = float32(value)
+		case *[4]float32:
+			value, ok := declared.Box(name)
+			if !ok {
+				failed = fmt.Errorf("the chrome metric %s is not a box of one to four lengths", name)
+			}
+			for i := range value {
+				target[i] = float32(value[i])
+			}
+		default:
+			panic(fmt.Sprintf("readMetrics takes no target of type %T for %s", into, name))
 		}
-		*into = float32(value)
 	}
 	for name, into := range map[string]*float32{"space-1": &m.space1, "space-2": &m.space2, "space-3": &m.space3, "space-4": &m.space4,
 		"field-pad-y": &m.fieldPadY, "select-arrow-room": &m.selectArrowRoom, "select-arrow-inset": &m.selectArrowInset} {
@@ -292,22 +306,13 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("notice-seg-h", &m.noticeSegH)
 	read("notice-dot-top", &m.noticeDotTop)
 	read("notice-dot-left", &m.noticeDotLeft)
-	readBox := func(name string, into *[4]float32) {
-		value, ok := declared.Box(name)
-		if !ok {
-			failed = fmt.Errorf("the chrome metric %s is not a box of one to four lengths", name)
-		}
-		for i := range value {
-			into[i] = float32(value[i])
-		}
-	}
-	readBox("notice-head-pad", &m.noticeHeadPad)
-	readBox("notice-bar-pad", &m.noticeBarPad)
-	readBox("notice-group-pad", &m.noticeGroupPad)
-	readBox("notice-item-pad", &m.noticeItemPad)
-	readBox("notice-foot-pad", &m.noticeFootPad)
-	readBox("notice-empty-pad", &m.noticeEmptyPad)
-	readBox("notice-filter-pad", &m.noticeFilterPad)
+	read("notice-head-pad", &m.noticeHeadPad)
+	read("notice-bar-pad", &m.noticeBarPad)
+	read("notice-group-pad", &m.noticeGroupPad)
+	read("notice-item-pad", &m.noticeItemPad)
+	read("notice-foot-pad", &m.noticeFootPad)
+	read("notice-empty-pad", &m.noticeEmptyPad)
+	read("notice-filter-pad", &m.noticeFilterPad)
 	read("disabled-opacity", &m.disabledOpacity)
 	read("notice-dot-inset", &m.noticeDotInset)
 	read("r-xs-ratio", &m.radiusSmallRatio)

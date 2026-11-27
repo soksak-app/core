@@ -712,7 +712,7 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
 /* The notice center: the popover under the bell, or the drawer at the right of the window below the title bar. */
 .notice-center { position: fixed; top: var(--chrome-row); right: var(--toast-right); z-index: 191; box-sizing: border-box; width: var(--notice-center-w);
   max-height: var(--notice-center-max-h); overflow: auto; display: flex; flex-direction: column; padding: 0;
-  background: var(--card); color: var(--fg); border: var(--bw) solid var(--edge); border-radius: var(--notice-radius); box-shadow: var(--notice-shadow); font-size: var(--text-caption); }
+  background: var(--card); color: var(--fg); border: var(--bw) solid var(--line2); border-radius: var(--notice-radius); box-shadow: var(--notice-shadow); font-size: var(--text-caption); }
 .notice-center[data-style="drawer"] { top: var(--chrome-row); right: 0; bottom: 0; max-height: none; border-radius: 0; }
 .notice-center__head { display: flex; align-items: center; gap: var(--toast-gap); padding: var(--notice-head-pad); }
 .notice-center__head strong { flex: 1; font-size: var(--notice-title-size); font-weight: 650; }
@@ -738,7 +738,7 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
 .notice-center__title { font-weight: 600; font-size: var(--text-small); }
 .notice-center__text { color: var(--fg); font-size: var(--text-small); margin-top: var(--notice-meta-top); }
 .notice-center__meta { display: flex; align-items: center; gap: var(--notice-meta-gap); margin-top: var(--notice-meta-top); color: var(--muted); font-size: var(--text-caption); }
-.notice-center__source { font-family: var(--font-mono, ui-monospace, monospace); font-size: var(--notice-src-size); padding: var(--notice-chip-pad); border-radius: var(--notice-radius-xs); background: var(--bg); color: var(--fg); }
+.notice-center__source { font-family: var(--font-mono, ui-monospace, monospace); font-size: var(--notice-src-size); padding: var(--notice-chip-pad); border-radius: var(--notice-radius-xs); background: var(--bg4); color: var(--fg); }
 .notice-center__side { display: flex; flex-direction: column; align-items: flex-end; gap: var(--toast-gap); }
 .notice-center__side time { font-family: var(--font-mono, ui-monospace, monospace); font-size: var(--notice-src-size); color: var(--muted); white-space: nowrap; }
 .notice-center__remove { border: 0; background: none; color: var(--muted); padding: 0; cursor: pointer; opacity: 0; }
