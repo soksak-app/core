@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-27
+- F1290-23: The project home draws its logo as an image without a press, so the title bar brand is the only control named core.chrome.projects.
 - F1290-23: The project home starts 48 points below the title bar, with the declared padding of 24 points on the sides and 28 at the bottom.
 - F1290-23: The project mark is the component Mark with the declared metrics mark, mark-saturation, mark-lightness and mark-r, and its corner is 6 points.
 - F1290-23: The project mark is a 28-point square in the colour of the id hue at the design saturation and lightness.

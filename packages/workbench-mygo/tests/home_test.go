@@ -690,7 +690,24 @@ func TestTheMarkCornerIsRoundedAtMarkRWhateverTheTheme(t *testing.T) {
 	}
 }
 
-// homeBrand returns the brand button of the project home: the one under the title bar, since the title bar holds the same brand.
+// homeLogo returns the first logo image below the title bar, which is the logo of the project home.
+func homeLogo(f *shellFixture, below float32) (ui.ElementNode, bool) {
+	var found ui.ElementNode
+	ok := false
+	var walk func(nodes []ui.ElementNode)
+	walk = func(nodes []ui.ElementNode) {
+		for _, node := range nodes {
+			if node.Role == ui.RoleImage && node.Bounds.Y >= below && !ok {
+				found, ok = node, true
+			}
+			walk(node.Children)
+		}
+	}
+	walk(f.tester.ElementTree())
+	return found, ok
+}
+
+// homeBrand returns the brand button under the title bar, which the project home must not have.
 func homeBrand(f *shellFixture, below float32) (ui.ElementNode, bool) {
 	var found ui.ElementNode
 	ok := false
@@ -712,11 +729,21 @@ func homeBrand(f *shellFixture, below float32) (ui.ElementNode, bool) {
 func TestTheHomeStartsFortyEightPointsBelowTheTitleBar(t *testing.T) {
 	f, _, _ := homeOfTwoProjects(t)
 	bar := f.box("core.chrome.bar", "")
-	brand, ok := homeBrand(f, bar.Y+bar.H)
+	logo, ok := homeLogo(f, bar.Y+bar.H)
 	if !ok {
-		t.Fatalf("the home shows no brand below the title bar %+v", bar)
+		t.Fatalf("the home shows no logo below the title bar %+v", bar)
 	}
-	if got := brand.Bounds.Y - (bar.Y + bar.H); got < 47.5 || got > 48.5 {
-		t.Fatalf("the home brand starts %v below the title bar, want 48", got)
+	if got := logo.Bounds.Y - (bar.Y + bar.H); got < 47.5 || got > 48.5 {
+		t.Fatalf("the home logo starts %v below the title bar, want 48", got)
+	}
+}
+
+// The project home shows its logo without a press: the brand button of the title bar is the only control named soksak, since an element
+// name stands for one element (docs/spec/exposure.md#entry-fields) and the logo of the home is not a control (settings-36 11.html, .ln-brand).
+func TestTheHomeLogoIsNotASecondBrandControl(t *testing.T) {
+	f, _, _ := homeOfTwoProjects(t)
+	bar := f.box("core.chrome.bar", "")
+	if brand, ok := homeBrand(f, bar.Y+bar.H); ok {
+		t.Fatalf("the home shows a second brand control %q at %+v below the title bar", brand.Label, brand.Bounds)
 	}
 }
