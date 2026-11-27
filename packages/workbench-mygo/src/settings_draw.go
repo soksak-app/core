@@ -20,7 +20,9 @@ type settingsPane struct {
 	menuIcon, searchIconX, searchPadStart, searchPadEnd             float32
 	kbdH, kbdLine, kbdX, kbdR, kbdPadX                              float32
 	// inputR, focusRing and hoverEdgeMix are the corner, the focus ring and the hover edge share of .set-input.
-	inputR, focusRing, hoverEdgeMix                                                      float32
+	inputR, focusRing, hoverEdgeMix float32
+	// setR, setPadY, setPadX and setGap are the corner, the padding and the column gap of the set card .set-set.
+	setR, setPadY, setPadX, setGap                                                       float32
 	headH, headGap, headPadStart, headPadEnd                                             float32
 	shadowY, shadowBlur, shadowAlpha                                                     float32
 	controlW, rowH, gap, indent                                                          float32
@@ -65,6 +67,7 @@ func (s *Shell) readSettingsPane() settingsPane {
 	return settingsPane{
 		menuW: metric("set-menu-w"), menuGap: metric("set-menu-gap"), menuPadY: metric("set-menu-pad-y"), menuPadX: metric("set-menu-pad-x"),
 		menuItemH: metric("set-menu-item-h"), menuItemPadStart: metric("set-menu-item-pad-start"), menuIcon: metric("set-menu-icon"),
+		setR: metric("set-set-r"), setPadY: metric("set-set-pad-y"), setPadX: metric("set-set-pad-x"), setGap: metric("set-set-gap"),
 		inputR: metric("set-r"), focusRing: metric("set-focus-ring"), hoverEdgeMix: share("set-hover-edge-mix"),
 		kbdH: metric("set-kbd-h"), kbdLine: metric("set-kbd-line"), kbdX: metric("set-kbd-x"), kbdR: metric("set-r-in"), kbdPadX: metric("space-1"),
 		searchIconX: metric("set-search-icon-x"), searchPadStart: metric("set-search-pad-start"), searchPadEnd: metric("set-search-pad-end"),
@@ -538,12 +541,13 @@ func (s *Shell) drawSetCard(c *ui.Context, row settingsRow, pane settingsPane) {
 			body = append(body, control)
 		}
 	}
-	edge := s.palette.Edge
+	// .set-set: the rule border, the rail border while the set is edited, set-set-r round, on the background.
+	edge := s.palette.Rule
 	if row.current {
-		edge = s.palette.Focus
+		edge = s.palette.Rail
 	}
-	card := ui.Row(s.binder.Name(c, "core.settings-tab.set-card", row.key)).Role(ui.RoleGroup).Label(row.name).FillWidth().Gap(pane.rowGap).AlignItems(ui.Center).
-		Padding(10, 12, 10, 12).BorderWidth(s.palette.BorderWidth).BorderColor(edge).Radius(s.radiusSmall()).Background(s.palette.Card)
+	card := ui.Row(s.binder.Name(c, "core.settings-tab.set-card", row.key)).Role(ui.RoleGroup).Label(row.name).FillWidth().Gap(pane.setGap).AlignItems(ui.Center).
+		Padding(pane.setPadY, pane.setPadX).BorderWidth(s.palette.BorderWidth).BorderColor(edge).Radius(pane.setR).Background(s.palette.Bg)
 	card.Children(func() {
 		ui.Column(c).Grow(1).Basis(0).MinWidth(0).Gap(pane.nameGap).Children(func() {
 			for _, control := range body {

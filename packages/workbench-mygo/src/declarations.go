@@ -248,15 +248,15 @@ func (d *Declarations) DefaultPalette() (Palette, error) {
 		return float32(number)
 	}
 	return Palette{Bg: color("bg"), Card: color("card"), Fg: color("fg"), Muted: color("muted"), Edge: color("edge"), Rule: color("rule"),
-		Rail: color("rail"), AccFg: AccentForeground(color("rail")), Focus: color("focus"), No: color("no"), Fail: color("fail"), Ok: color("ok"),
+		Rail: color("rail"), AccFg: d.AccentForeground(color("rail")), Focus: color("focus"), No: color("no"), Fail: color("fail"), Ok: color("ok"),
 		Warn: color("warn"), Radius: length("r"), Gap: length("gap"), BorderWidth: length("bw")}, failed
 }
 
-// AccentForeground is the text color on the accent (docs/spec/settings.md#controls): #111111 when the WCAG relative luminance of the
-// accent is above 0.4, else #ffffff, accentForeground of packages/workbench/accent-foreground.js (docs/spec/cases/accent-foreground.json).
-// The module has no color library, and the luminance is the formula of the WCAG definition, with the linear part of a channel up to
-// 0.03928, as the settings design computes it.
-func AccentForeground(accent ui.Color) ui.Color {
+// AccentForeground is the text color on the accent (docs/spec/settings.md#controls): the chrome value acc-fg-dark when the WCAG
+// relative luminance of the accent is above the share acc-fg-split, else acc-fg-light, accentForeground of
+// packages/workbench/accent-foreground.js (docs/spec/cases/accent-foreground.json). The module has no color library, and the luminance
+// is the formula of the WCAG definition, with the linear part of a channel up to 0.03928, as the settings design computes it.
+func (d *Declarations) AccentForeground(accent ui.Color) ui.Color {
 	linear := func(channel uint8) float64 {
 		value := float64(channel) / 255
 		if value <= 0.03928 {
@@ -264,10 +264,14 @@ func AccentForeground(accent ui.Color) ui.Color {
 		}
 		return math.Pow((value+0.055)/1.055, 2.4)
 	}
-	if 0.2126*linear(accent.R)+0.7152*linear(accent.G)+0.0722*linear(accent.B) > 0.4 {
-		return ui.Hex("#111111")
+	split, ok := d.Share("acc-fg-split")
+	if !ok {
+		panic("the chrome value acc-fg-split is not a share")
 	}
-	return ui.Hex("#ffffff")
+	if 0.2126*linear(accent.R)+0.7152*linear(accent.G)+0.0722*linear(accent.B) > split {
+		return ui.Hex(d.ChromeValue("acc-fg-dark"))
+	}
+	return ui.Hex(d.ChromeValue("acc-fg-light"))
 }
 
 // Declared returns the declarations of the embedded copies.

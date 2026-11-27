@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1250-4-7-6: 사이드바 세트의 세트 카드는 web과 mygo 모두 디자인의 .set-row다. set-set-pad-y와 set-set-pad-x padding, 열 간격 set-set-gap, set-set-r 모서리, background 위의 rule 테두리, 세트를 편집하는 동안 rail 테두리다. accent 위의 글 색은 선언된 값 acc-fg-dark, acc-fg-light, acc-fg-split을 읽으므로 mygo의 어떤 paint 호출도 literal 값을 갖지 않는다.
 - F1250-4-7-5: web 폴더 control의 주석은 web과 mygo가 그리는 대로 경로가 페이지의 글 font라고 밝힌다. 이전 주석은 어떤 규칙도 경로에 주지 않는 고정폭 font를 말했다.
 - F1250-4-11: 설정 페이지의 모든 검색칸은 디자인의 Search다. .set-input 모양의 type text input이며, 디자인의 검색 icon, set-search-pad-start와 set-search-pad-end 사이의 글, 끝의 shortcut 힌트가 있고, 디자인이 그리지 않으며 mygo에서 힌트가 덮던 지우기 control은 없다. Escape는 여전히 글이 있는 칸을 비운다. web의 설치됨과 찾아보기 페이지는 Search를 쓰고, mygo는 더 이상 돋보기와 취소 system 기호가 있는 system 검색칸을 그리지 않는다. plainControls는 더 이상 search 값을 갖지 않는다.
 - F1250-4: 선언과 그 사본은 mygo 설정 탭이 읽는 설정 metric set-box-r, set-row-pad-y, set-row-pad-x, set-row-gap, set-grp-gap, set-grp-t-gap, set-grp-d-gap, set-grp-indent, set-foot-h, set-toast-h, set-toast-pad-l을 디자인 값으로 선언한다. web app.css의 .set-switch와 .set-slide가 읽으므로 switch-* metric과 slide-value-w는 선언에 남고, packages/sok/go/src의 사본은 원본과 같다.

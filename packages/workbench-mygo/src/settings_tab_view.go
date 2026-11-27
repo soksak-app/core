@@ -1138,7 +1138,11 @@ func (s *SettingsStore) pageTheme() (map[string]any, error) {
 		tokens["--"+key] = colors[key]
 	}
 	// --acc-fg is the text on the accent, accentForeground of the rail token (themeTokens of packages/workbench/settings.js).
-	rail := AccentForeground(ui.Hex(colors["rail"]))
+	declared, err := Declared()
+	if err != nil {
+		return nil, err
+	}
+	rail := declared.AccentForeground(ui.Hex(colors["rail"]))
 	tokens["--acc-fg"] = fmt.Sprintf("#%02x%02x%02x", rail.R, rail.G, rail.B)
 	// --half-gap is half the gap setting, and half the border width at the seam (halfGap of packages/workbench/settings.js).
 	gap, _ := values["gap"].(float64) // silent: the settings store checks the type of the value.
@@ -1240,10 +1244,14 @@ func (s *SettingsStore) Palette() (Palette, error) {
 	if err != nil {
 		return Palette{}, fmt.Errorf("theme %s: shape bw: %w", theme.Name, err)
 	}
+	declared, err := Declared()
+	if err != nil {
+		return Palette{}, err
+	}
 	radius, _ := s.Value("radius").(float64) // silent: the settings store checks the type of the value.
 	gap, _ := s.Value("gap").(float64)       // silent: the settings store checks the type of the value.
 	return Palette{Bg: color("bg"), Card: color("card"), Fg: color("fg"), Muted: color("muted"), Edge: color("edge"), Rule: color("rule"), Rail: color("rail"),
-		AccFg: AccentForeground(color("rail")), Focus: color("focus"), No: color("no"), Fail: color("fail"), Ok: color("ok"), Warn: color("warn"), Radius: float32(radius),
+		AccFg: declared.AccentForeground(color("rail")), Focus: color("focus"), No: color("no"), Fail: color("fail"), Ok: color("ok"), Warn: color("warn"), Radius: float32(radius),
 		Gap: float32(gap), BorderWidth: float32(border)}, nil
 }
 
