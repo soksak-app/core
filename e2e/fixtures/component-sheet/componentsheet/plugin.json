@@ -155,6 +155,7 @@
               "label": "아이콘 버튼",
               "variant": "secondary",
               "icon": "settings",
+              "iconOnly": true,
               "command": "componentsheet.act"
             },
             {

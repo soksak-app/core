@@ -85,3 +85,17 @@ test("a row label has the weight and size of the design's row label", () => {
   assert.deepEqual([name.fontSize, name.fontWeight, name.color], ["var(--set-text)", "550", "var(--fg)"]);
   assert.equal(chrome["set-text"], "12.5px");
 });
+
+test("a Button item with iconOnly draws the square icon button of the design with its label as title and accessible name", () => {
+  // UI.button('', {icon: 'gear', title: '아이콘 버튼'}) of the design draws .c-btn.icon{width:var(--ctl-h);padding:0}.
+  const [iconSection] = declaredPage({ id: "icons", label: "아이콘", description: "아이콘 버튼.", sections: [{ id: "b", label: "버튼",
+    items: [{ component: "Button", label: "아이콘 버튼", icon: "settings", iconOnly: true, command: "core.settings.open" }] }] });
+  tab.replaceChildren(iconSection);
+  const button = iconSection.querySelector('[data-expose="core.settings-tab.button"]');
+  assert.ok(button.classList.contains("set-btn--icon"), "the button is not the icon button");
+  assert.ok(button.querySelector("svg"), "the icon button draws no icon");
+  assert.equal(button.textContent, "", "the icon button draws a visible label");
+  assert.deepEqual([button.title, button.getAttribute("aria-label")], ["아이콘 버튼", "아이콘 버튼"]);
+  const s = style(button);
+  assert.deepEqual([s.width, s.paddingLeft, s.paddingRight], ["var(--field-h)", "0px", "0px"]);
+});

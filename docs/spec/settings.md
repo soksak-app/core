@@ -380,7 +380,7 @@ An item names its component from the [component set](#controls). An item has `ke
 - a data component without `source`, or a keyed component (Toggle, Segmented, Select, Text, Number, Slider, Order, Theme) without `key` or `source`;
 - a keyed item with a `key` and no `default`;
 - a `category` on a component other than Select, a `category` that is not a plugin category of core, or a category select with `default`, `values` or a range prop;
-- a Toggle with a `source` and no `command`; a Button with no `command` unless `disabled` is true, or with a `variant` or `size` outside its values; a Badge whose `tone` is not one of the five tones; a Chip with neither `values` nor `source`, with no `command`, or with a `remove` that is not a boolean; a Search with no `command`, a `placeholder` that is not a text, or a `shortcut` that is not a name;
+- a Toggle with a `source` and no `command`; a Button with no `command` unless `disabled` is true, with a `variant` or `size` outside its values, with an `iconOnly` that is not a boolean, or with `iconOnly` true and no `icon`; a Badge whose `tone` is not one of the five tones; a Chip with neither `values` nor `source`, with no `command`, or with a `remove` that is not a boolean; a Search with no `command`, a `placeholder` that is not a text, or a `shortcut` that is not a name;
 - a `values` prop on a component other than Segmented, Select and Chip, a `min`, `max`, `step` or `unit` prop on a component other than Number and Slider, or a `kind` or `maxLength` prop on a component other than Text;
 - a Segmented with fewer than 2 or more than 3 values, a Select with fewer than 4 values, a value that is not a distinct non-empty string, or a `default` that is not one of the values;
 - a Toggle `default` that is not a boolean;
@@ -408,7 +408,7 @@ The settings tab draws each item with the component that its declaration names. 
 | Chip | `values` or `source`, `command`, `remove`? | one chip per value; `remove` is a boolean, and a removable chip runs its `command` with the value of the chip for the × | the item `command` |
 | Order | `key` | the four sides, each once | `core.settings.change {key, value, scope}` with the whole new list |
 | Theme | `key` | a theme of the catalog | `core.settings.theme {name, scope}` |
-| Button | `label`, `command`, `variant` (`primary`, `secondary`, `ghost` or `danger`; default `secondary`), `size` (`md`, 28 points, or `sm`, 24 points), `icon`? (a declared icon name), `disabled`? | `command` is required unless `disabled` is true; an icon-only button has `icon` and no visible label; its `label` is its title | the item `command` |
+| Button | `label`, `command`, `variant` (`primary`, `secondary`, `ghost` or `danger`; default `secondary`), `size` (`md`, 28 points, or `sm`, 24 points), `icon`? (a declared icon name), `iconOnly`? (a boolean), `disabled`? | `command` is required unless `disabled` is true; a button with `iconOnly` true is the square icon button: it draws its `icon` and no visible label, and its `label` is its title and its accessible name | the item `command` |
 | Status | `source`, `commands` | rows from the status of `source`; each row names its action by a declared command | the commands named by the rows |
 | PluginHead | `source`, `commands` | the plugin page head: the back link, the title, the description, and the `사용` row; grows with its content | the commands named by the rows |
 | PluginRow | `source`, `commands` | one plugin row fed by one plugin of the catalog | the commands named by the row |

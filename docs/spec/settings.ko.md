@@ -380,7 +380,7 @@ host가 없는 browser 애플리케이션에서는 페이지가 불러온 플러
 - 데이터 컴포넌트에 `source`가 없거나, 저장 컴포넌트(Toggle, Segmented, Select, Text, Number, Slider, Order, Theme)에 `key`도 `source`도 없는 경우;
 - `key`가 있는 저장 항목에 `default`가 없는 경우;
 - Select가 아닌 컴포넌트에 `category`가 있거나, `category`가 핵심의 플러그인 카테고리가 아니거나, 카테고리 선택에 `default`, `values` 또는 범위 속성이 있는 경우;
-- `source`가 있고 `command`가 없는 Toggle; `disabled`가 참이 아니면서 `command`가 없거나 `variant` 또는 `size`가 값 밖인 Button; `tone`이 다섯 톤 중 하나가 아닌 Badge; `values`도 `source`도 없거나, `command`가 없거나, `remove`가 불리언이 아닌 Chip; `command`가 없거나, `placeholder`가 텍스트가 아니거나, `shortcut`이 이름이 아닌 Search;
+- `source`가 있고 `command`가 없는 Toggle; `disabled`가 참이 아니면서 `command`가 없거나, `variant` 또는 `size`가 값 밖이거나, `iconOnly`가 불리언이 아니거나, `iconOnly`가 참인데 `icon`이 없는 Button; `tone`이 다섯 톤 중 하나가 아닌 Badge; `values`도 `source`도 없거나, `command`가 없거나, `remove`가 불리언이 아닌 Chip; `command`가 없거나, `placeholder`가 텍스트가 아니거나, `shortcut`이 이름이 아닌 Search;
 - Segmented, Select, Chip이 아닌 컴포넌트에 `values` 속성이 있거나, Number와 Slider가 아닌 컴포넌트에 `min`, `max`, `step`, `unit` 속성이 있거나, Text가 아닌 컴포넌트에 `kind` 또는 `maxLength` 속성이 있는 경우;
 - Segmented의 값이 2개 미만이거나 3개 초과이거나, Select의 값이 4개 미만이거나, 값이 서로 다른 비어 있지 않은 문자열이 아니거나, `default`가 값 중 하나가 아닌 경우;
 - Toggle의 `default`가 불리언이 아닌 경우;
@@ -408,7 +408,7 @@ host가 없는 browser 애플리케이션에서는 페이지가 불러온 플러
 | Chip | `values` 또는 `source`, `command`, `remove`? | 값마다 칩 하나. `remove`는 불리언이며, 제거할 수 있는 칩은 × 를 위해 칩의 값과 함께 그 `command`를 실행한다 | 항목의 `command` |
 | Order | `key` | 네 방향, 각각 한 번 | 전체 새 목록과 함께 `core.settings.change {key, value, scope}` |
 | Theme | `key` | 카탈로그의 테마 | `core.settings.theme {name, scope}` |
-| Button | `label`, `command`, `variant`(`primary`, `secondary`, `ghost`, `danger` 중 하나. 기본값 `secondary`), `size`(`md` 28 point 또는 `sm` 24 point), `icon`?(선언된 아이콘 이름), `disabled`? | `disabled`가 참이 아니면 `command`가 필요하다. 아이콘만 있는 버튼은 `icon`을 가지며 보이는 라벨이 없다. 그 `label`은 제목이다 | 항목의 `command` |
+| Button | `label`, `command`, `variant`(`primary`, `secondary`, `ghost`, `danger` 중 하나. 기본값 `secondary`), `size`(`md` 28 point 또는 `sm` 24 point), `icon`?(선언된 아이콘 이름), `iconOnly`?(불리언), `disabled`? | `disabled`가 참이 아니면 `command`가 필요하다. `iconOnly`가 참인 버튼은 정사각형 아이콘 버튼이다. `icon`을 그리고 보이는 라벨이 없으며, `label`은 제목이자 접근 가능한 이름이다 | 항목의 `command` |
 | Status | `source`, `commands` | `source` 상태에서 온 행. 각 행은 선언된 명령으로 동작을 이름 붙인다 | 행이 이름 붙인 명령 |
 | PluginHead | `source`, `commands` | 플러그인 페이지 머리: 뒤로 가기 링크, 제목, 설명, `사용` 행. 내용에 맞춰 자란다 | 행이 이름 붙인 명령 |
 | PluginRow | `source`, `commands` | 카탈로그의 플러그인 하나가 채우는 플러그인 행 | 행이 이름 붙인 명령 |
