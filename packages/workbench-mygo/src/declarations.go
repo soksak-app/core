@@ -232,6 +232,10 @@ func (d *Declarations) DefaultPalette() (Palette, error) {
 	}
 	theme := d.themes[0]
 	var failed error
+	look, err := d.AccentLook()
+	if err != nil {
+		return Palette{}, err
+	}
 	color := func(name string) ui.Color {
 		text, ok := theme.Dark[name]
 		if !ok {
@@ -248,15 +252,29 @@ func (d *Declarations) DefaultPalette() (Palette, error) {
 		return float32(number)
 	}
 	return Palette{Bg: color("bg"), Card: color("card"), Fg: color("fg"), Muted: color("muted"), Edge: color("edge"), Rule: color("rule"),
-		Rail: color("rail"), AccFg: AccentForeground(color("rail")), Focus: color("focus"), No: color("no"), Fail: color("fail"), Ok: color("ok"),
+		Rail: color("rail"), AccFg: AccentForeground(color("rail"), look), Focus: color("focus"), No: color("no"), Fail: color("fail"), Ok: color("ok"),
 		Warn: color("warn"), Radius: length("r"), Gap: length("gap"), BorderWidth: length("bw")}, failed
 }
 
-// AccentForeground is the text color on the accent (docs/spec/settings.md#controls): #111111 when the WCAG relative luminance of the
-// accent is above 0.4, else #ffffff, accentForeground of packages/workbench/accent-foreground.js (docs/spec/cases/accent-foreground.json).
-// The module has no color library, and the luminance is the formula of the WCAG definition, with the linear part of a channel up to
-// 0.03928, as the settings design computes it.
-func AccentForeground(accent ui.Color) ui.Color {
+// AccentLook is the declared look of the text on an accent: the dark and the light color, and the WCAG relative luminance above which the
+// dark color is the text (docs/spec/settings.md#controls).
+type AccentLook struct {
+	Dark, Light ui.Color
+	Threshold   float64
+}
+
+// AccentLook reads the chrome values acc-fg-dark, acc-fg-light and acc-fg-threshold of workbench.json.
+func (d *Declarations) AccentLook() (AccentLook, error) {
+	threshold, err := strconv.ParseFloat(d.ChromeValue("acc-fg-threshold"), 64)
+	if err != nil {
+		return AccentLook{}, fmt.Errorf("chrome acc-fg-threshold: %w", err)
+	}
+	return AccentLook{Dark: ui.Hex(d.ChromeValue("acc-fg-dark")), Light: ui.Hex(d.ChromeValue("acc-fg-light")), Threshold: threshold}, nil
+}
+
+// AccentForeground is the text color on the accent: look.Dark when the WCAG relative luminance of the accent is above look.Threshold,
+// else look.Light (docs/spec/settings.md#controls). The linear part of a channel is up to 0.03928, as the settings design computes it.
+func AccentForeground(accent ui.Color, look AccentLook) ui.Color {
 	linear := func(channel uint8) float64 {
 		value := float64(channel) / 255
 		if value <= 0.03928 {
@@ -264,10 +282,10 @@ func AccentForeground(accent ui.Color) ui.Color {
 		}
 		return math.Pow((value+0.055)/1.055, 2.4)
 	}
-	if 0.2126*linear(accent.R)+0.7152*linear(accent.G)+0.0722*linear(accent.B) > 0.4 {
-		return ui.Hex("#111111")
+	if 0.2126*linear(accent.R)+0.7152*linear(accent.G)+0.0722*linear(accent.B) > look.Threshold {
+		return look.Dark
 	}
-	return ui.Hex("#ffffff")
+	return look.Light
 }
 
 // Declared returns the declarations of the embedded copies.

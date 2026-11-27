@@ -38,7 +38,7 @@ type settingsPane struct {
 	// columnGap is the gap between the label and the control of a row. A section of a declared page is the group of the design
 	// (.c-grp): its gap below, the gap and the indent of its label and its description, and the box of its rows with its radius, the
 	// padding of a row and the gap between label and control (docs/spec/settings.md#pages).
-	columnGap, grpGap, grpTitleGap, grpTextGap, grpIndent, boxR, boxRowPadY, boxRowPadX, boxColumnGap float32
+	columnGap, grpGap, grpTitleGap, grpTextGap, grpIndent, boxR, boxRowPadY, boxRowPadX, cardPadY, cardPadX, boxColumnGap float32
 	// The number box of a slider (.set-num-w, .set-num-box, .set-unit): its width, the paddings of its text and the end of its unit.
 	numW, numPadStart, numPadEnd, unitX                                    float32
 	swatchMinW, gridGap, gridMargin, swatchGap, swatchPad, boxH, boxBorder float32
@@ -68,7 +68,7 @@ func (s *Shell) readSettingsPane() settingsPane {
 		footH: metric("set-foot-h"), footPadX: metric("space-4"), toastH: metric("set-toast-h"), toastPadStart: metric("set-toast-pad-l"),
 		toastPadEnd: metric("space-1"), columnGap: metric("space-2"), grpGap: metric("set-grp-gap"), grpTitleGap: metric("set-grp-t-gap"),
 		grpTextGap: metric("set-grp-d-gap"), grpIndent: metric("set-grp-indent"), boxR: metric("set-box-r"), boxRowPadY: metric("set-row-pad-y"),
-		boxRowPadX: metric("set-row-pad-x"), boxColumnGap: metric("set-row-gap"), numW: metric("set-num-w"), numPadStart: metric("set-num-box-pad-start"),
+		boxRowPadX: metric("set-row-pad-x"), cardPadY: metric("set-card-pad-y"), cardPadX: metric("set-card-pad-x"), boxColumnGap: metric("set-row-gap"), numW: metric("set-num-w"), numPadStart: metric("set-num-box-pad-start"),
 		numPadEnd: metric("set-num-box-pad-end"), unitX: metric("set-unit-x"), fieldPadY: metric("field-pad-y"), buttonPadX: metric("space-3"), fieldPadX: metric("space-2"), arrowInset: metric("select-arrow-inset"),
 		swatchMinW: metric("theme-swatch-min-w"), gridGap: metric("theme-grid-gap"), gridMargin: metric("theme-grid-margin"), swatchGap: metric("theme-swatch-gap"),
 		swatchPad: metric("theme-swatch-pad"), boxH: metric("theme-box-h"), boxBorder: metric("theme-box-border"), railW: metric("theme-rail-w"),
@@ -532,7 +532,7 @@ func (s *Shell) drawSetCard(c *ui.Context, row settingsRow, pane settingsPane) {
 		edge = s.palette.Focus
 	}
 	card := ui.Row(s.binder.Name(c, "core.settings-tab.set-card", row.key)).Role(ui.RoleGroup).Label(row.name).FillWidth().Gap(pane.rowGap).AlignItems(ui.Center).
-		Padding(10, 12, 10, 12).BorderWidth(s.palette.BorderWidth).BorderColor(edge).Radius(s.radiusSmall()).Background(s.palette.Card)
+		Padding(pane.cardPadY, pane.cardPadX, pane.cardPadY, pane.cardPadX).BorderWidth(s.palette.BorderWidth).BorderColor(edge).Radius(s.radiusSmall()).Background(s.palette.Card)
 	card.Children(func() {
 		ui.Column(c).Grow(1).Basis(0).MinWidth(0).Gap(pane.nameGap).Children(func() {
 			for _, control := range body {

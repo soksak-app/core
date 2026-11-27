@@ -540,13 +540,16 @@ function themeOf(name) {
   return found;
 }
 
+/** The text color on an accent, from the chrome values acc-fg-dark, acc-fg-light and acc-fg-threshold of workbench.json. */
+const ACCENT_LOOK = { dark: CHROME["acc-fg-dark"], light: CHROME["acc-fg-light"], threshold: Number(CHROME["acc-fg-threshold"]) };
+
 /** The current token values. A surface and a modal receive the same values. */
 function themeTokens() {
   const theme = themeOf(settings.theme);
   const c = theme[settings.mode];
   return {
     "--bg": c.bg, "--card": c.card, "--fg": c.fg, "--muted": c.muted,
-    "--edge": c.edge, "--rule": c.rule, "--rail": c.rail, "--acc-fg": accentForeground(c.rail), "--focus": c.focus,
+    "--edge": c.edge, "--rule": c.rule, "--rail": c.rail, "--acc-fg": accentForeground(c.rail, ACCENT_LOOK), "--focus": c.focus,
     "--no": c.no, "--fail": c.fail, "--ok": c.ok, "--warn": c.warn,
     // The four shape values are kept by the settings, not by the theme. A theme sets the values once when it is
     // selected (applyTheme). Writing the theme values here would erase the values the user changed.
