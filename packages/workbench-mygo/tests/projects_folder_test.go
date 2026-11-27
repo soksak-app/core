@@ -42,7 +42,7 @@ func TestAProjectsFolderThatIsNoAbsolutePathIsRefused(t *testing.T) {
 }
 
 // An absolute path and a path that starts with ~/ are accepted in the common scope, and the project scope refuses the key.
-func TestAProjectsFolderIsCommonOnly(t *testing.T) {
+func TestAProjectsFolderIsGlobalSetting(t *testing.T) {
 	var writes []saved
 	store := settingsStore(t, &writes)
 	if err := store.Begin(nil, nil, "prj-a"); err != nil {
@@ -57,7 +57,7 @@ func TestAProjectsFolderIsCommonOnly(t *testing.T) {
 	if got := store.Value("projectsFolder"); got != "~/Work" {
 		t.Fatalf("projectsFolder = %v, want ~/Work", got)
 	}
-	if err := store.Set(map[string]any{"projectsFolder": "~/Work"}, "project"); err == nil || err.Error() != "projectsFolder is common-only" {
+	if err := store.Set(map[string]any{"projectsFolder": "~/Work"}, "project"); err == nil || err.Error() != "projectsFolder is a global setting" {
 		t.Fatalf("project scope: %v", err)
 	}
 }

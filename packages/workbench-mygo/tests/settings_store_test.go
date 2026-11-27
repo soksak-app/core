@@ -139,7 +139,7 @@ func TestAValueOfAnotherFormIsRefusedWithItsReason(t *testing.T) {
 	}
 }
 
-func TestACommonOnlyKeyHasNoProjectValueAndAProjectScopeNeedsAProject(t *testing.T) {
+func TestAGlobalSettingKeyHasNoProjectValueAndAProjectScopeNeedsAProject(t *testing.T) {
 	var writes []saved
 	store := settingsStore(t, &writes)
 	if err := store.Begin(nil, nil, ""); err != nil {
@@ -151,11 +151,11 @@ func TestACommonOnlyKeyHasNoProjectValueAndAProjectScopeNeedsAProject(t *testing
 	if err := store.Begin(nil, nil, "prj-a"); err != nil {
 		t.Fatal(err)
 	}
-	if err := store.Set(map[string]any{"memorySaver": false}, "project"); err == nil || err.Error() != "memorySaver is common-only" {
-		t.Fatalf("common-only: %v", err)
+	if err := store.Set(map[string]any{"memorySaver": false}, "project"); err == nil || err.Error() != "memorySaver is a global setting" {
+		t.Fatalf("global setting: %v", err)
 	}
-	if err := store.Begin(nil, map[string]any{"textSize": 1.0}, "prj-a"); err == nil || !strings.Contains(err.Error(), "textSize is common-only") {
-		t.Fatalf("a stored common-only override: %v", err)
+	if err := store.Begin(nil, map[string]any{"textSize": 1.0}, "prj-a"); err == nil || !strings.Contains(err.Error(), "textSize is a global setting") {
+		t.Fatalf("a stored global setting override: %v", err)
 	}
 }
 

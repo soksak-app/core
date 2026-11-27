@@ -20,7 +20,7 @@ test('browser persistence shares settings, serializes duplicate directories and 
     assert.equal(snapshot.projects[0].title,'Renamed');
     assert.equal(snapshot.projects[0].geometry.height,800);
     assert.deepEqual(snapshot.projects[0].settings,{gap:12});
-    await assert.rejects(a.settings(first.id,{projectOpening:'tabs'}),/common-only/);
+    await assert.rejects(a.settings(first.id,{projectOpening:'tabs'}),/global setting/);
     await a.settings(first.id,{gap:undefined});
     const reopened = await WorkspaceStore.open({indexedDB,channel:false});
     assert.deepEqual((await reopened.snapshot()).projects[0].settings,{});
@@ -70,15 +70,15 @@ test('the tab sessions start empty, keep one document per tab, list the tabs and
   } finally { a.close(); }
 });
 
-// The browser runtime refuses each common-only key in a project write with the message of the hosts (docs/spec/projects.md#persistence).
-test('a project write of each common-only key fails with the message of the hosts', async () => {
+// The browser runtime refuses each global setting key in a project write with the message of the hosts (docs/spec/projects.md#persistence).
+test('a project write of each global setting key fails with the message of the hosts', async () => {
   const indexedDB = new IDBFactory();
   const store = await WorkspaceStore.open({indexedDB,channel:false});
   try {
     const project = await store.add({id:'p1',root:'/root',identity:'1',title:'p1',settings:{},spaces:[]});
-    assert.ok(declaration.settings.commonOnly.length>0);
-    for (const key of declaration.settings.commonOnly) {
-      await assert.rejects(store.settings(project.id,{[key]:1}),{message:`${key} is common-only`});
+    assert.ok(declaration.settings.globalSetting.length>0);
+    for (const key of declaration.settings.globalSetting) {
+      await assert.rejects(store.settings(project.id,{[key]:1}),{message:`${key} is a global setting`});
     }
     assert.deepEqual((await store.snapshot()).projects[0].settings,{});
   } finally { store.close(); }

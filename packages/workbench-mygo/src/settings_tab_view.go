@@ -1800,7 +1800,7 @@ func (s *Shell) hasProjectOverride(model *settingsModel) bool {
 	for _, group := range model.groups {
 		for _, row := range group.rows {
 			for _, control := range row.controls {
-				if control.Key != nil && !isCommonOnly(s.settings.Catalog.Settings.CommonOnly, *control.Key) {
+				if control.Key != nil && !isGlobalSetting(s.settings.Catalog.Settings.GlobalSetting, *control.Key) {
 					return true
 				}
 			}
@@ -1809,8 +1809,8 @@ func (s *Shell) hasProjectOverride(model *settingsModel) bool {
 	return false
 }
 
-// isCommonOnly reports whether key is one of the common-only settings.
-func isCommonOnly(keys []string, key string) bool {
+// isGlobalSetting reports whether key is one of the global setting settings.
+func isGlobalSetting(keys []string, key string) bool {
 	for _, item := range keys {
 		if item == key {
 			return true

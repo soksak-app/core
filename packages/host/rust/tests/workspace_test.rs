@@ -12,7 +12,7 @@ mod records;
 use serde_json::{Value, json};
 use soksak_host::platform;
 use soksak_host::projects::folder;
-use soksak_host::workspace::{Workspace, common_only_keys, prepare_config_directory};
+use soksak_host::workspace::{Workspace, global_setting_keys, prepare_config_directory};
 
 fn apply(store: &Workspace, request: Value) -> Value {
     store
@@ -290,8 +290,8 @@ fn move_without_delta_is_refused() {
     }
 }
 
-/// The common-only keys, each with a value.
-fn common_only_cases() -> [(&'static str, Value); 11] {
+/// The global setting keys, each with a value.
+fn global_setting_cases() -> [(&'static str, Value); 11] {
     [
         ("autoDismissProblemToasts", json!(true)),
         ("memorySaver", json!(false)),
@@ -307,19 +307,19 @@ fn common_only_cases() -> [(&'static str, Value); 11] {
     ]
 }
 
-// contract: workspace.settings.common-only-keys-are-the-declared-list
+// contract: workspace.settings.global-setting-keys-are-the-declared-list
 #[test]
-fn common_only_keys_are_the_declared_list() {
+fn global_setting_keys_are_the_declared_list() {
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/workbench.json");
     let declaration: Value = serde_json::from_str(&fs::read_to_string(path).unwrap()).unwrap();
     let declared: Vec<String> =
-        serde_json::from_value(declaration["settings"]["commonOnly"].clone()).unwrap();
+        serde_json::from_value(declaration["settings"]["globalSetting"].clone()).unwrap();
     assert!(
         !declared.is_empty(),
-        "workbench.json declares no common-only key"
+        "workbench.json declares no global setting key"
     );
-    assert_eq!(common_only_keys(), declared);
-    let cases = common_only_cases().map(|(key, _)| key.to_string());
+    assert_eq!(global_setting_keys(), declared);
+    let cases = global_setting_cases().map(|(key, _)| key.to_string());
     assert_eq!(
         cases.as_slice(),
         declared.as_slice(),
@@ -327,11 +327,11 @@ fn common_only_keys_are_the_declared_list() {
     );
 }
 
-// contract: workspace.settings.rejects-project-common-only-keys
+// contract: workspace.settings.rejects-project-global-setting-keys
 #[test]
-fn project_common_only_keys_are_rejected() {
+fn project_global_setting_keys_are_rejected() {
     let mut failures = Vec::new();
-    for (key, value) in common_only_cases() {
+    for (key, value) in global_setting_cases() {
         let config = folder::Folder::new();
         let root = folder::Folder::new();
         let store = Workspace::new(config.path().into());
@@ -345,14 +345,14 @@ fn project_common_only_keys_are_rejected() {
             )
             .unwrap(),
         );
-        if refused.as_ref().err() != Some(&format!("{key} is common-only")) {
+        if refused.as_ref().err() != Some(&format!("{key} is a global setting")) {
             failures.push(format!("a project {key} write returned {refused:?}"));
         }
         let path = root.path().join(".soksak/settings.json");
         fs::create_dir_all(path.parent().unwrap()).unwrap();
         fs::write(&path, json!({"format": 1, key: value}).to_string()).unwrap();
         let snapshot = apply(&store, json!({"kind":"snapshot"}));
-        let want = json!(format!("{}: {key} is common-only", path.display()));
+        let want = json!(format!("{}: {key} is a global setting", path.display()));
         if snapshot["projects"][0]["settingsError"] != want {
             failures.push(format!(
                 "a project settings file with {key} reported {}",

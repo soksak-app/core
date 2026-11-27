@@ -359,8 +359,8 @@ func TestMoveWithoutDeltaIsRefused(t *testing.T) {
 
 func ptr(n int) *int { return &n }
 
-// commonOnlyCases are the common-only keys, each with a value and the text of that value in a settings file.
-var commonOnlyCases = []struct {
+// globalSettingCases are the global setting keys, each with a value and the text of that value in a settings file.
+var globalSettingCases = []struct {
 	key   string
 	value any
 	file  string
@@ -378,16 +378,16 @@ var commonOnlyCases = []struct {
 	{"viewProcess", "view", `"view"`},
 }
 
-// contract: workspace.settings.rejects-project-common-only-keys
-func TestProjectCommonOnlyKeysAreRejected(t *testing.T) {
-	for _, c := range commonOnlyCases {
+// contract: workspace.settings.rejects-project-global-setting-keys
+func TestProjectGlobalSettingKeysAreRejected(t *testing.T) {
+	for _, c := range globalSettingCases {
 		root := t.TempDir()
 		store := host.NewWorkspace(t.TempDir())
 		if _, err := store.Apply(host.WorkspaceRequest{Kind: "add", Project: host.Record{"id": "prj-test", "root": root, "identity": "6F1D2C3B-4A5B-4C6D-8E9F-0A1B2C3D4E5F:2"}}); err != nil {
 			t.Fatal(err)
 		}
 		_, err := store.Apply(host.WorkspaceRequest{Kind: "settings", ID: "prj-test", Patch: host.Record{c.key: c.value}})
-		if want := c.key + " is common-only"; err == nil || err.Error() != want {
+		if want := c.key + " is a global setting"; err == nil || err.Error() != want {
 			t.Errorf("a project %s write returned %v, want %q", c.key, err, want)
 		}
 		path := filepath.Join(root, ".soksak", "settings.json")
@@ -402,38 +402,38 @@ func TestProjectCommonOnlyKeysAreRejected(t *testing.T) {
 			t.Fatalf("the snapshot failed: %v", err)
 		}
 		project := snapshot.(host.Record)["projects"].([]host.Record)[0]
-		if want := path + ": " + c.key + " is common-only"; project["settingsError"] != want {
+		if want := path + ": " + c.key + " is a global setting"; project["settingsError"] != want {
 			t.Errorf("a project settings file with %s reported %v, want %q", c.key, project["settingsError"], want)
 		}
 	}
 }
 
-// contract: workspace.settings.common-only-keys-are-the-declared-list
-func TestCommonOnlyKeysAreTheDeclaredList(t *testing.T) {
+// contract: workspace.settings.global-setting-keys-are-the-declared-list
+func TestGlobalSettingKeysAreTheDeclaredList(t *testing.T) {
 	data, err := os.ReadFile(filepath.Join("..", "src", "workbench.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	var declaration struct {
 		Settings struct {
-			CommonOnly []string `json:"commonOnly"`
+			GlobalSetting []string `json:"globalSetting"`
 		} `json:"settings"`
 	}
 	if err := json.Unmarshal(data, &declaration); err != nil {
 		t.Fatal(err)
 	}
-	if len(declaration.Settings.CommonOnly) == 0 {
-		t.Fatal("workbench.json declares no common-only key")
+	if len(declaration.Settings.GlobalSetting) == 0 {
+		t.Fatal("workbench.json declares no global setting key")
 	}
-	if got := host.CommonOnlyKeys(); !reflect.DeepEqual(got, declaration.Settings.CommonOnly) {
-		t.Errorf("the host refuses %v, workbench.json declares %v", got, declaration.Settings.CommonOnly)
+	if got := host.GlobalSettingKeys(); !reflect.DeepEqual(got, declaration.Settings.GlobalSetting) {
+		t.Errorf("the host refuses %v, workbench.json declares %v", got, declaration.Settings.GlobalSetting)
 	}
-	cases := make([]string, 0, len(commonOnlyCases))
-	for _, c := range commonOnlyCases {
+	cases := make([]string, 0, len(globalSettingCases))
+	for _, c := range globalSettingCases {
 		cases = append(cases, c.key)
 	}
-	if !reflect.DeepEqual(cases, declaration.Settings.CommonOnly) {
-		t.Errorf("the refusal test covers %v, workbench.json declares %v", cases, declaration.Settings.CommonOnly)
+	if !reflect.DeepEqual(cases, declaration.Settings.GlobalSetting) {
+		t.Errorf("the refusal test covers %v, workbench.json declares %v", cases, declaration.Settings.GlobalSetting)
 	}
 }
 

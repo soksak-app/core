@@ -7,7 +7,7 @@ import { settingDefinitions } from "./settings.js";
 import { pluginOperations } from "./installed-plugins.js";
 import { badge, button, element } from "./settings-controls.js";
 import { coreRowFor, group, scopeSegment } from "./settings-pages.js";
-import { projectSelected, commonOnly } from "./settings-state.js";
+import { projectSelected, globalSetting } from "./settings-state.js";
 import { declaredRow, pluginRow } from "./settings-plugins.js";
 
 /** The matches of the query over the loaded data, computed by the pure matcher (settings-match.js). */
@@ -32,7 +32,7 @@ export function searchPage(query) {
   head.append(element("h2", "set-search__title", `“${query}” 찾기`));
   head.append(element("p", "set-caption", `${count}개 설정${installed.length ? ` · 플러그인 ${installed.length}개` : ""}`));
   // The scope control follows the rule of the page head: a setting that a project can override shows the segment while a project is selected.
-  head.append(projectSelected() && keys.some((key) => !commonOnly(key)) ? scopeSegment(keys.filter((key) => !commonOnly(key))) : badge("전역 전용", "neutral"));
+  head.append(projectSelected() && keys.some((key) => !globalSetting(key)) ? scopeSegment(keys.filter((key) => !globalSetting(key))) : badge("전역 전용", "neutral"));
   const out = [head];
   if (count === 0 && installed.length === 0 && catalog.length === 0) {
     out.push(element("p", "set-caption", "일치하는 설정이 없다."));

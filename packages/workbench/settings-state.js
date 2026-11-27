@@ -1,6 +1,6 @@
 // The state of the settings tab (docs/spec/settings.md#settings-tab). It lives while the window lives and no file stores it. The pages, the
 // controls and the commands of settings-ui.js read and change it through the functions of this module.
-import { COMMON_ONLY, defaults, overridden, scopedValue, settingProject, settingProjectRoot } from "./settings.js";
+import { GLOBAL_SETTING, defaults, overridden, scopedValue, settingProject, settingProjectRoot } from "./settings.js";
 import * as projects from "./projects.js";
 
 /** The page of the tab and its scope. The scope is project only while a project is selected (docs/spec/settings.md#page-head). */
@@ -50,7 +50,7 @@ export const shownValue = (key) => scopedValue(key, state.scope);
 export const isOverridden = (key) => projectSelected() && overridden(key);
 
 /** Whether key is a setting that only the common scope holds (docs/spec/settings.md#scope-of-a-control). */
-export const commonOnly = (key) => COMMON_ONLY.includes(key);
+export const globalSetting = (key) => GLOBAL_SETTING.includes(key);
 
 /** The scope that a write of a control goes to: the scope the tab shows (docs/spec/settings.md#scope-of-a-control). */
 export const writeScope = () => state.scope;

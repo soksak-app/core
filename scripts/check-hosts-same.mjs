@@ -195,26 +195,26 @@ export function auditMenuTables(spec, rust, go) {
 }
 
 /**
- * Proposition 5: reads the common-only keys of the copy of workbench.json that each language host library embeds and of the workbench declaration
+ * Proposition 5: reads the global setting keys of the copy of workbench.json that each language host library embeds and of the workbench declaration
  * (packages/workbench/workbench.json), which refuse them in project settings
  * (docs/spec/projects.md#persistence).
  */
-export function commonOnlyKeys({ tauriv2DeclarationSource, wailsv3DeclarationSource, workbenchDeclarationSource }) {
+export function globalSettingKeys({ tauriv2DeclarationSource, wailsv3DeclarationSource, workbenchDeclarationSource }) {
   return {
-    tauriv2: JSON.parse(tauriv2DeclarationSource).settings.commonOnly,
-    wailsv3: JSON.parse(wailsv3DeclarationSource).settings.commonOnly,
-    workbench: JSON.parse(workbenchDeclarationSource).settings.commonOnly,
+    tauriv2: JSON.parse(tauriv2DeclarationSource).settings.globalSetting,
+    wailsv3: JSON.parse(wailsv3DeclarationSource).settings.globalSetting,
+    workbench: JSON.parse(workbenchDeclarationSource).settings.globalSetting,
   };
 }
 
-/** Proposition 5: each host refuses the common-only keys that the workbench refuses. */
-export function auditCommonOnlyKeys(keys) {
+/** Proposition 5: each host refuses the global setting keys that the workbench refuses. */
+export function auditGlobalSettingKeys(keys) {
   const failures = [];
   const expected = JSON.stringify([...keys.workbench].sort());
   for (const host of ['tauriv2', 'wailsv3']) {
     const actual = JSON.stringify([...keys[host]].sort());
     if (actual !== expected) {
-      failures.push(`${host} common-only keys ${actual} differ from the common-only keys of the workbench ${expected}`);
+      failures.push(`${host} global setting keys ${actual} differ from the global setting keys of the workbench ${expected}`);
     }
   }
   return failures;
@@ -621,7 +621,7 @@ export function auditHostParity({ tauriv2Runtime, tauriv2Bindings, gpuikitRuntim
   }
   failures.push(...auditMenuTables(specMenuTables(hostContractSpec), rustMenuTables(tauriv2MenuSource),
     goMenuTables(wailsv3MenuSource)));
-  failures.push(...auditCommonOnlyKeys(commonOnlyKeys({ tauriv2DeclarationSource, wailsv3DeclarationSource, workbenchDeclarationSource })));
+  failures.push(...auditGlobalSettingKeys(globalSettingKeys({ tauriv2DeclarationSource, wailsv3DeclarationSource, workbenchDeclarationSource })));
   const tauriv2Callers = Object.fromEntries(Object.entries(tauriv2ProductSources)
     .map(([file, source]) => [file, withoutRustTestItems(source)]));
   failures.push(...auditPlatformCallers('tauriv2', rustPlatformMethods(tauriv2PlatformSource), tauriv2Callers,
@@ -693,5 +693,5 @@ if (process.argv[1] && process.argv[1].endsWith('check-hosts-same.mjs')) {
     console.error(`host parity: ${failures.length} difference(s)`);
     process.exit(1);
   }
-  console.log('Host parity passed: host.call names, handler wiring, endpoint method sets, the diagnostic builds table, menu tables, common-only keys and the methods of the framework ports are equal, and every platform method has a caller');
+  console.log('Host parity passed: host.call names, handler wiring, endpoint method sets, the diagnostic builds table, menu tables, global setting keys and the methods of the framework ports are equal, and every platform method has a caller');
 }

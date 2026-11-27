@@ -3,7 +3,7 @@ import test from "node:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { allowedEndpointMethods, allowedPortMethods, auditCommonOnlyKeys, auditHostParity, auditMenuTables, auditPlatformCallers, auditPortMethods, commonOnlyKeys, goMenuTables, goPlatformMethods, goPortMethods, hostProductSources, libraryCrate, rustHandlers, rustMenuTables, rustPlatformMethods, rustPortMethods, snake, specMenuTables, withoutRustTestItems } from "../check-hosts-same.mjs";
+import { allowedEndpointMethods, allowedPortMethods, auditGlobalSettingKeys, auditHostParity, auditMenuTables, auditPlatformCallers, auditPortMethods, globalSettingKeys, goMenuTables, goPlatformMethods, goPortMethods, hostProductSources, libraryCrate, rustHandlers, rustMenuTables, rustPlatformMethods, rustPortMethods, snake, specMenuTables, withoutRustTestItems } from "../check-hosts-same.mjs";
 
 // The base sources of the injection checks. Changing only one name in the real sources proves that each failure is produced mechanically.
 const sources = () => ({
@@ -22,9 +22,9 @@ const sources = () => ({
   wailsv3MenuSource: goMenuFixture,
   hostsSpec: hostsFixture,
   endpointSpec: endpointFixture,
-  tauriv2DeclarationSource: '{"settings": {"commonOnly": ["projectOpening", "textSize"]}}',
-  wailsv3DeclarationSource: '{"settings": {"commonOnly": ["projectOpening", "textSize"]}}',
-  workbenchDeclarationSource: '{"settings": {"commonOnly": ["projectOpening", "textSize"]}}',
+  tauriv2DeclarationSource: '{"settings": {"globalSetting": ["projectOpening", "textSize"]}}',
+  wailsv3DeclarationSource: '{"settings": {"globalSetting": ["projectOpening", "textSize"]}}',
+  workbenchDeclarationSource: '{"settings": {"globalSetting": ["projectOpening", "textSize"]}}',
   tauriv2PlatformSource: rustPlatformFixture,
   wailsv3PlatformSource: goPlatformFixture,
   tauriv2ProductSources: platformSources().tauriv2,
@@ -324,24 +324,24 @@ test("rustHandlers reads a command that is generic over the runtime", { timeout:
   assert.deepEqual([...rustHandlers(bindings)], ["plugins_run", "release"]);
 });
 
-test("a common-only key that the workbench refuses and a host accepts fails", { timeout: 1000 }, () => {
-  const changed = { ...sources(), workbenchDeclarationSource: '{"settings": {"commonOnly": ["projectOpening", "textSize", "memorySaver"]}}' };
+test("a global setting key that the workbench refuses and a host accepts fails", { timeout: 1000 }, () => {
+  const changed = { ...sources(), workbenchDeclarationSource: '{"settings": {"globalSetting": ["projectOpening", "textSize", "memorySaver"]}}' };
   assert.deepEqual(auditHostParity(changed), [
-    'tauriv2 common-only keys ["projectOpening","textSize"] differ from the common-only keys of the workbench ["memorySaver","projectOpening","textSize"]',
-    'wailsv3 common-only keys ["projectOpening","textSize"] differ from the common-only keys of the workbench ["memorySaver","projectOpening","textSize"]',
+    'tauriv2 global setting keys ["projectOpening","textSize"] differ from the global setting keys of the workbench ["memorySaver","projectOpening","textSize"]',
+    'wailsv3 global setting keys ["projectOpening","textSize"] differ from the global setting keys of the workbench ["memorySaver","projectOpening","textSize"]',
   ]);
 });
 
-test("the common-only keys of the hosts and the workbench are read from their sources", { timeout: 1000 }, async () => {
+test("the global setting keys of the hosts and the workbench are read from their sources", { timeout: 1000 }, async () => {
   const { readFileSync } = await import("node:fs");
   const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
-  const keys = commonOnlyKeys({
+  const keys = globalSettingKeys({
     tauriv2DeclarationSource: read("packages/host/rust/src/workbench.json"),
     wailsv3DeclarationSource: read("packages/host/go/src/workbench.json"),
     workbenchDeclarationSource: read("packages/workbench/workbench.json"),
   });
   assert.deepEqual(keys.workbench, ["autoDismissProblemToasts", "memorySaver", "memorySaverDelay", "noticeCenterStyle", "problemToastDismissSeconds", "projectOpening", "projectsFolder", "quietToasts", "textSize", "toastStyle", "viewProcess"]);
-  assert.deepEqual(auditCommonOnlyKeys(keys), []);
+  assert.deepEqual(auditGlobalSettingKeys(keys), []);
 });
 
 test("every platform method with a caller passes", { timeout: 1000 }, () => {

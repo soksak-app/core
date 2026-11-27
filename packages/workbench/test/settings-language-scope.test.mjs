@@ -25,5 +25,5 @@ test("the 언어 row of the 동작 table states the declared control, its choice
   const item = languageItem();
   assert.equal(control, "Select");
   assert.deepEqual([...choices.matchAll(/\(`([^`]+)`\)/g)].map((match) => match[1]), item.values.map((value) => value.value));
-  assert.equal(scope, "common only");
+  assert.equal(scope, "global setting");
 });

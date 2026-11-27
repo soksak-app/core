@@ -66,29 +66,29 @@ type Record map[string]any
 //go:embed workbench.json
 var workbenchDeclaration []byte
 
-// commonOnly are the common settings that the project settings cannot override (docs/spec/projects.md#persistence). The host sets the window title bar before the page starts
+// globalSetting are the common settings that the project settings cannot override (docs/spec/projects.md#persistence). The host sets the window title bar before the page starts
 // from textSize of the common settings (docs/spec/native-surfaces.md#title-bar-height), and the memory of the application that the
 // memory saver settings govern is shared by its projects (docs/spec/settings.md#values). The workbench refuses the same keys.
-var commonOnly = declaredCommonOnly()
+var globalSetting = declaredGlobalSetting()
 
-// declaredCommonOnly reads the list of the embedded declaration. The host does not start without the list.
-func declaredCommonOnly() []string {
+// declaredGlobalSetting reads the list of the embedded declaration. The host does not start without the list.
+func declaredGlobalSetting() []string {
 	var declaration struct {
 		Settings struct {
-			CommonOnly []string `json:"commonOnly"`
+			GlobalSetting []string `json:"globalSetting"`
 		} `json:"settings"`
 	}
 	if err := json.Unmarshal(workbenchDeclaration, &declaration); err != nil {
 		panic(fmt.Sprintf("workbench.json: %v", err))
 	}
-	if len(declaration.Settings.CommonOnly) == 0 {
-		panic("workbench.json declares no common-only key")
+	if len(declaration.Settings.GlobalSetting) == 0 {
+		panic("workbench.json declares no global setting key")
 	}
-	return declaration.Settings.CommonOnly
+	return declaration.Settings.GlobalSetting
 }
 
-// CommonOnlyKeys returns the keys that a project setting cannot hold.
-func CommonOnlyKeys() []string { return slices.Clone(commonOnly) }
+// GlobalSettingKeys returns the keys that a project setting cannot hold.
+func GlobalSettingKeys() []string { return slices.Clone(globalSetting) }
 
 // WorkspaceRequest is one storage operation. Kind is one of snapshot, add, patch, remove, move, settings, tabState,
 // tabStatePut, notices, noticesPut, tabSession, tabSessionPut, tabSessions, roles, rolesPut, rolesStatus, roleDefine, roleDefinitionRemove, role, rolePut,
@@ -155,9 +155,9 @@ func projectSettings(path string) (Record, error) {
 	if settings == nil {
 		settings = Record{}
 	}
-	for _, key := range commonOnly {
+	for _, key := range globalSetting {
 		if _, has := settings[key]; has {
-			return nil, fmt.Errorf("%s: %s is common-only", path, key)
+			return nil, fmt.Errorf("%s: %s is a global setting", path, key)
 		}
 	}
 	// The format member is the carrier of the stored form, not a setting, so the snapshot does not show it
@@ -813,9 +813,9 @@ func (w *Workspace) Apply(req WorkspaceRequest) (any, error) {
 			if at < 0 {
 				return nil, fmt.Errorf("unknown project: %s", req.ID)
 			}
-			for _, key := range commonOnly {
+			for _, key := range globalSetting {
 				if _, has := req.Patch[key]; has {
-					return nil, fmt.Errorf("%s is common-only", key)
+					return nil, fmt.Errorf("%s is a global setting", key)
 				}
 			}
 			path = filepath.Join(projects[at]["root"].(string), ".soksak", "settings.json")

@@ -33,7 +33,7 @@ const logCalls = (wire) => wire.calls.filter(({ name }) => name === 'log');
 const performanceActions = (wire) => wire.calls.filter(({ name }) => name === 'performance').map(({ payload }) => payload.action);
 const ALL_ERROR = { lifecycle: 'error', input: 'error', call: 'error', io: 'error', frame: 'error' };
 
-test('project values override common values and opening mode remains common-only', () => {
+test('project values override common values and opening mode remains a global setting', () => {
   const defaults = { gap:6, mode:'dark', projectOpening:'windows', links:[] };
   const common = { gap:8, mode:'light', projectOpening:'tabs' };
   const overrides = { gap:12, projectOpening:'windows' };
@@ -221,36 +221,36 @@ test('a stored link to a set that does not exist is refused and not written', as
   wire.finish();
 });
 
-// The host sets the window title bar from textSize of the common settings before the page starts, so the frame scale is common only
+// The host sets the window title bar from textSize of the common settings before the page starts, so the frame scale is a global setting
 // (docs/spec/native-surfaces.md#title-bar-height).
-test('the frame text factor is common-only', async () => {
+test('the frame text factor is a global setting', async () => {
   const wire = selectPageWire('settings-text-size-common');
   const { beginSettings, set: change } = await import('../settings.js?test=text-size-common');
   const { orderedCallsAnswered } = await import('../host.js');
   assert.throws(() => beginSettings({ common: {}, projects: [{ id: 'prj-a', settings: { textSize: 1.5 } }] }, 'prj-a'),
-    /project settings: textSize is common-only/);
+    /project settings: textSize is a global setting/);
   beginSettings({ common: { textSize: 1.5 }, projects: [{ id: 'prj-a', settings: {} }] }, 'prj-a');
-  assert.throws(() => change({ textSize: 2 }, 'project', 'test'), { message: 'textSize is common-only' });
+  assert.throws(() => change({ textSize: 2 }, 'project', 'test'), { message: 'textSize is a global setting' });
   await orderedCallsAnswered();
   wire.finish();
 });
 
-// A project write of a common-only key fails with the message of the hosts, `<key> is common-only` (docs/spec/projects.md#persistence).
-test('a project write of each common-only key fails with the message of the hosts', async () => {
-  const wire = selectPageWire('settings-common-only-write');
-  const { beginSettings, set: change } = await import('../settings.js?test=common-only-write');
+// A project write of a global setting key fails with the message of the hosts, `<key> is a global setting` (docs/spec/projects.md#persistence).
+test('a project write of each global setting key fails with the message of the hosts', async () => {
+  const wire = selectPageWire('settings-global-setting-write');
+  const { beginSettings, set: change } = await import('../settings.js?test=global-setting-write');
   const { orderedCallsAnswered } = await import('../host.js');
   beginSettings({ common: {}, projects: [{ id: 'prj-a', settings: {} }] }, 'prj-a');
   for (const [key, value] of [['projectOpening', 'tabs'], ['textSize', 2], ['memorySaver', false], ['memorySaverDelay', 30]]) {
-    assert.throws(() => change({ [key]: value }, 'project', 'test'), { message: `${key} is common-only` });
+    assert.throws(() => change({ [key]: value }, 'project', 'test'), { message: `${key} is a global setting` });
   }
   await orderedCallsAnswered();
   wire.finish();
 });
 
-// The memory saver settings are common-only, memorySaver is a boolean defaulting to true and memorySaverDelay an integer
+// The memory saver settings are global setting, memorySaver is a boolean defaulting to true and memorySaverDelay an integer
 // from 5 to 720 minutes defaulting to 120 (docs/spec/settings.md#values).
-test('the memory saver settings are common-only with their defaults and ranges', async () => {
+test('the memory saver settings are global settings with their defaults and ranges', async () => {
   const wire = selectPageWire('settings-memory-saver');
   const { beginSettings, set: change, value } = await import('../settings.js?test=memory-saver');
   const { orderedCallsAnswered } = await import('../host.js');
@@ -258,9 +258,9 @@ test('the memory saver settings are common-only with their defaults and ranges',
   assert.equal(value('memorySaver'), true);
   assert.equal(value('memorySaverDelay'), 120);
   assert.throws(() => beginSettings({ common: {}, projects: [{ id: 'prj-a', settings: { memorySaverDelay: 10 } }] }, 'prj-a'),
-    /project settings: memorySaverDelay is common-only/);
+    /project settings: memorySaverDelay is a global setting/);
   beginSettings({ common: {}, projects: [{ id: 'prj-a', settings: {} }] }, 'prj-a');
-  assert.throws(() => change({ memorySaver: false }, 'project', 'test'), /memorySaver is common-only/);
+  assert.throws(() => change({ memorySaver: false }, 'project', 'test'), /memorySaver is a global setting/);
   for (const delay of [4, 721, 7.5, '60']) {
     assert.throws(() => change({ memorySaverDelay: delay }, 'common', 'test'),
       { message: `Invalid setting memorySaverDelay: ${JSON.stringify(delay)}` });

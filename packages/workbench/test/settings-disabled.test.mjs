@@ -1,5 +1,5 @@
 // The status core.settings-tab reports each control with its disabled state: a dependent setting is disabled while its parent is off,
-// and a common-only setting is disabled in the project scope (docs/spec/settings.md#status).
+// and a global setting setting is disabled in the project scope (docs/spec/settings.md#status).
 import assert from "node:assert/strict";
 import test from "node:test";
 import { startSettingsTab, openSettingsTab } from "./support/settings-tab-window.mjs";
@@ -35,10 +35,10 @@ test("a stepper of a dependent setting follows the switch of its parent", async 
   assert.equal((await controlOf("problemToastDismissSeconds")).disabled, false);
 });
 
-test("a common-only setting is disabled in the status in the project scope only", async () => {
+test("a global setting setting is disabled in the status in the project scope only", async () => {
   await ctx.run("core.settings-tab.nav", { page: "look" });
   await ctx.run("core.settings-tab.scope", { scope: "common" });
-  assert.equal((await controlOf("textSize")).disabled, false, "the common scope disables a common-only setting");
+  assert.equal((await controlOf("textSize")).disabled, false, "the common scope disables a global setting setting");
   await ctx.run("core.settings-tab.scope", { scope: "project" });
-  assert.equal((await controlOf("textSize")).disabled, true, "the project scope does not disable a common-only setting");
+  assert.equal((await controlOf("textSize")).disabled, true, "the project scope does not disable a global setting setting");
 });
