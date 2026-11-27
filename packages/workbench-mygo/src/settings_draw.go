@@ -23,7 +23,9 @@ type settingsPane struct {
 	shadowY, shadowBlur, shadowAlpha                      float32
 	controlW, rowH, setCardPadY, setCardPadX, gap, indent float32
 	// setCardR and setCardGap are the radius of a set card and the gap between its columns (.set-set, docs/spec/settings.md#sidebar-sets).
-	setCardR, setCardGap                                                                 float32
+	setCardR, setCardGap float32
+	// toolSearchW and toolMargin are the width of the search and the margin under the toolbar of 설치됨.
+	toolSearchW, toolMargin                                                              float32
 	segGap, segPad, segButtonPadY, segButtonPadX                                         float32
 	scopeGap, scopePadY, scopePadX, scopeMark, nameGap, captionGap, lineHeight, tracking float32
 	// helpSize is the size of the footer of a card group, cardPadY and cardPadX the padding of its card.
@@ -72,6 +74,7 @@ func (s *Shell) readSettingsPane() settingsPane {
 		searchIconX: metric("set-search-icon-x"), searchPadStart: metric("set-search-pad-start"), searchPadEnd: metric("set-search-pad-end"),
 		headH: metric("set-card-head-h"), headGap: metric("set-card-head-gap"), headPadStart: metric("set-card-head-pad-start"), headPadEnd: metric("set-card-head-pad-end"),
 		shadowY: metric("set-card-shadow-y"), shadowBlur: metric("set-card-shadow-blur"), shadowAlpha: metric("set-card-shadow-alpha"),
+		toolSearchW: metric("set-tool-search-w"), toolMargin: metric("space-3"),
 		controlW: metric("set-control-w"), rowH: metric("set-row-h"), setCardPadY: metric("set-card-pad-y"), setCardPadX: metric("set-card-pad-x"), setCardR: metric("set-card-r"), setCardGap: metric("set-card-gap"), gap: metric("set-group-gap"),
 		indent: metric("space-3"),
 		segGap: metric("seg-gap"), segPad: metric("seg-pad"), segButtonPadY: metric("seg-button-pad-y"), segButtonPadX: metric("seg-button-pad-x"),
