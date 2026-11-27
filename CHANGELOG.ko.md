@@ -146,6 +146,7 @@
 - F1217-17-11-1: 사이드바 링크 거부 테스트가 사이드바가 요구하는 알림 저장소를 넘긴다(docs/spec/notifications.md#sidebar-notices).
 - F1290-14: mygo sidebar의 section, 누락 plugin, 측면, grip, 토글, edge 객체를 web 컴포넌트와 같은 이름의 컴포넌트가 그린다.
 - F1290-14: mygo 누락 plugin 줄과 sidebar 알림 줄을 컴포넌트 missingLine과 sidebarNoticeLine이 그린다.
+- F1250-4: mygo 플러그인 page는 Order item을 side마다 ↑와 ↓가 있는 row로 그린다. mygo store는 이를 type order로 저장하며, 네 side를 한 번씩 담지 않은 값을 web workbench와 같은 글로 거부한다.
 - F1250-4: mygo 플러그인 page는 Theme, Chip, Search item을 그린다. catalog의 swatch, 값마다 chip 하나와 제거할 수 있는 chip의 ×, 그리고 입력한 글자마다 command를 실행하고 글자를 유지하는 검색칸이다.
 - F1250-4: mygo 설정 Button은 디자인의 variant를 그린다. secondary는 card 위의 edge, primary는 rail, ghost는 edge 없이 muted 글자, danger는 edge에 섞은 no 색이다. hover는 fill 위에 inset 또는 흐린 no 색을 얹는다.
 - F1250-4: mygo 설정 탭의 foot은 되돌리기 toast가 있든 없든 rule 아래에 저장 줄 `✓ 바꾼 값은 바로 저장된다`를 보인다.

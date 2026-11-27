@@ -1,6 +1,7 @@
 package workbench_test
 
 import (
+	"encoding/json"
 	"image/color"
 	"math"
 	"slices"
@@ -159,5 +160,22 @@ func TestADeclaredSearchRunsItsCommandWithTheTypedText(t *testing.T) {
 	}
 	if control.Value == nil || *control.Value != "abc" {
 		t.Fatalf("the search of the plugin page holds %v after the rebuild of the tab; want the typed text abc", control.Value)
+	}
+}
+
+// An Order item of a plugin stores an order of the four sides, each once, and a value of another form is refused with the reason of the
+// web workbench (docs/spec/settings.md#controls).
+func TestADeclaredOrderStoresAnOrderOfTheFourSides(t *testing.T) {
+	f := declaredPluginPage(t, `{"component":"Order","label":"순서","key":"sides","default":["left","right","top","bottom"]}`)
+	for _, value := range []any{[]any{"left", "left", "top", "bottom"}, "left"} {
+		_, err := f.shell.Registry().Run("core.settings.change", json.RawMessage(mustJSON(t, map[string]any{"key": "acme.sides", "value": value, "scope": "common"})))
+		if err == nil || !strings.Contains(err.Error(), "Invalid setting acme.sides: order value must hold the four sides, each once") {
+			t.Fatalf("the order %v of acme.sides: %v", value, err)
+		}
+	}
+	f.click("core.settings-tab.order", "order:acme.sides:0:down")
+	f.settle()
+	if got := f.settingValues()["acme.sides"]; !slices.Equal(got.([]any), []any{"right", "left", "top", "bottom"}) {
+		t.Fatalf("the ↓ of the first side of acme.sides stored %v", got)
 	}
 }
