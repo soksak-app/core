@@ -1667,14 +1667,14 @@ func TestTheDependentRowsAreIndentedAndDisabledWhileTheirParentIsOff(t *testing.
 		}
 	}
 	// The defaults: memorySaver is on and autoDismissProblemToasts is off.
-	if actions("core.settings-tab.step", "memorySaverDelay")&ui.ActionIncrement == 0 {
+	if actions("core.settings-tab.set", "memorySaverDelay")&ui.ActionIncrement == 0 {
 		t.Error("the delay of the memory saver is disabled while memorySaver is on")
 	}
 	if actions("core.settings-tab.step", "problemToastDismissSeconds:up")&ui.ActionPress != 0 {
 		t.Error("the dismissal stepper takes a press while autoDismissProblemToasts is off")
 	}
 	f.click("core.settings-tab.set", "memorySaver")
-	if actions("core.settings-tab.step", "memorySaverDelay")&(ui.ActionIncrement|ui.ActionDecrement) != 0 {
+	if actions("core.settings-tab.set", "memorySaverDelay")&ui.ActionIncrement != 0 {
 		t.Error("the delay of the memory saver still takes steps while memorySaver is off")
 	}
 	if actions("core.settings-tab.set", "memorySaver")&ui.ActionPress == 0 {

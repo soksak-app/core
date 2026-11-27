@@ -68,10 +68,11 @@ func TestADependentRowIsDisabledWhileItsParentIsOff(t *testing.T) {
 	f.run("core.settings-tab.nav", map[string]any{"page": "behavior"})
 	f.tester.SetSize(1200, 3200)
 	f.settle()
-	// A control that takes no press has no press action in the element tree.
+	// A disabled slider has no increment action in the element tree. The delay is the slider core.settings-tab.set of memorySaverDelay
+	// (docs/spec/settings.md#rows).
 	delayPresses := func() bool {
 		t.Helper()
-		return exposedNodeOf(f, "core.settings-tab.step", "memorySaverDelay").Actions&ui.ActionPress != 0
+		return exposedNodeOf(f, "core.settings-tab.set", "memorySaverDelay").Actions&ui.ActionIncrement != 0
 	}
 	if !delayPresses() {
 		t.Fatal("the delay takes no press while the memory saver is on")
