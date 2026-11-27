@@ -5,6 +5,8 @@ import (
 	"math"
 	"testing"
 
+	"github.com/egoist/mygo/ui"
+
 	workbench "github.com/soksak-app/core/packages/workbench-mygo/src"
 )
 
@@ -116,4 +118,72 @@ func TestADeclaredSectionDrawsItsRowsInABox(t *testing.T) {
 		}
 	}
 	t.Fatalf("no pixel of the section label S is the text color %v", fg)
+}
+
+// pageTextNodes are the text nodes of the page, right of the menu: the head, the pane and the foot of the tab.
+func pageTextNodes(f *shellFixture) []ui.ElementNode {
+	start := f.box("core.settings-tab.pane", "").X
+	var found []ui.ElementNode
+	var walk func(nodes []ui.ElementNode)
+	walk = func(nodes []ui.ElementNode) {
+		for _, node := range nodes {
+			if node.Role == ui.RoleText && node.Bounds.X >= start {
+				found = append(found, node)
+			}
+			walk(node.Children)
+		}
+	}
+	walk(f.tester.ElementTree())
+	return found
+}
+
+// countText is the number of the nodes whose text is text.
+func countText(nodes []ui.ElementNode, text string) int {
+	n := 0
+	for _, node := range nodes {
+		if node.Text == text {
+			n++
+		}
+	}
+	return n
+}
+
+// The page of a plugin draws its name and its description once, in the page head above the pane, and its rows 사용 and 제거 stand in
+// the box of the design (docs/spec/settings.md#plugin-page).
+func TestAPluginPageDrawsItsNameAndDescriptionOnceInTheHead(t *testing.T) {
+	f := declaredPluginPage(t, `{"component":"Toggle","label":"WWWWWWWW","key":"wide","default":false}`)
+	texts := pageTextNodes(f)
+	if countText(texts, "Acme") != 1 || countText(texts, "the files") != 1 {
+		t.Fatalf("the plugin page draws the name Acme %d times and the description %d times; want once each: %q", countText(texts, "Acme"), countText(texts, "the files"), f.tester.Texts())
+	}
+	pane := f.box("core.settings-tab.pane", "")
+	name, _ := f.tester.Find("Acme")
+	if name.Y+name.H > pane.Y {
+		t.Fatalf("the name of the plugin stands at %v, inside the pane that starts at %v; want it in the head", name.Y, pane.Y)
+	}
+}
+
+// The rows 사용 and 제거 of an installed plugin stand in the box of the design (docs/spec/settings.md#plugin-page).
+func TestTheRowsOfAnInstalledPluginStandInTheBox(t *testing.T) {
+	f := categoryShell(t, enabledPlugins("card"), settingsWithTerminal)
+	f.clickQuiet("core.chrome.settings", "")
+	f.runQuiet("core.settings-tab.nav", map[string]any{"page": "installed"})
+	f.clickQuiet("core.settings-tab.plugin", "plugin:card")
+	declared, err := workbench.Declared()
+	if err != nil {
+		t.Fatal(err)
+	}
+	padX, _ := declared.Metric("set-row-pad-x")
+	paneX, _ := declared.Metric("set-pane-pad-x")
+	pane := f.box("core.settings-tab.pane", "")
+	want := paneX + float64(f.palette().BorderWidth) + padX
+	for _, label := range []string{"사용", "제거"} {
+		row, ok := f.tester.Find(label)
+		if !ok {
+			t.Fatalf("no row %s: %q", label, f.tester.Texts())
+		}
+		if got := float64(row.X - pane.X); math.Abs(got-want) > 0.5 {
+			t.Fatalf("the row %s starts %v after the pane; want it in the box at %v", label, got, want)
+		}
+	}
 }
