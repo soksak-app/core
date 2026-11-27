@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1217-17-7: 설치됨 page 기록이 차이 27–31의 진행, 만든 이 확인, 바닥글 담당을 적는다.
 - F1217-17-8: 찾아보기 행이 버전 앞에 plugin의 package를 보인다.
 - F1250-2-0d: Go와 Rust 리더가 AccountList의 command를 위치별로 검사한다. command는 plugin이 exposes.commands에 노출한 이름이어야 하며, 거부 문구는 위치와 이름을 말한다.
 - F1250-2-0d: Go와 Rust 리더가 AccountList의 command를 case 표와 같은 여섯 개로 검사한다. 개수를 검사하고 문구는 여섯 command를 말한다.
