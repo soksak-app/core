@@ -6864,6 +6864,21 @@
         "name": "core.settings-tab.value-chip",
         "description": "The chips drawn by the component Chip: a value or a section, with its remove button when it has one.",
         "many": true
+      },
+      {
+        "name": "core.settings-tab.select-value",
+        "description": "The value text in the box of a Select component.",
+        "many": true
+      },
+      {
+        "name": "core.settings-tab.number-value",
+        "description": "The value fields of the Number and Slider components, bound to core.settings.change.",
+        "many": true
+      },
+      {
+        "name": "core.settings-tab.text-error",
+        "description": "The error line under a Text component, shown through the error display path.",
+        "many": true
       }
     ]
   }
