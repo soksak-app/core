@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-28
+- F1250-4-4: The mygo section box pads its rows with rowPadY and rowPadX, the one pair of pane fields of set-row-pad-y and set-row-pad-x that the side list also reads; the second pair boxRowPadY and boxRowPadX is removed.
 - F1217-17-7-6: The browse card below the installed plugin rows is a dashed row box with its declared gap, space above, padding and radius.
 - F1290-23-7: The key hint line of the project home ends with 설정 · 플러그인.
 - F1217-17-7-5: The web plugin row shows its meta line as the element .set-plugin-meta, in the mono font of 11 points and the fg3 token, below its name line.
