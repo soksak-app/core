@@ -166,13 +166,13 @@
             },
             {
               "component": "Toggle",
-              "key": "componentsheet.toggle",
+              "key": "toggle",
               "label": "예시 토글",
               "default": true
             },
             {
               "component": "Segmented",
-              "key": "componentsheet.mode",
+              "key": "mode",
               "label": "대화 모드",
               "values": [
                 {
@@ -188,7 +188,7 @@
             },
             {
               "component": "Select",
-              "key": "componentsheet.open",
+              "key": "open",
               "label": "열기 방식",
               "values": [
                 {
@@ -212,7 +212,7 @@
             },
             {
               "component": "Text",
-              "key": "componentsheet.home",
+              "key": "home",
               "kind": "address",
               "label": "홈 주소",
               "placeholder": "https://",
@@ -220,7 +220,7 @@
             },
             {
               "component": "Number",
-              "key": "componentsheet.close",
+              "key": "close",
               "label": "닫힐 때까지",
               "min": 1,
               "max": 60,
@@ -229,7 +229,7 @@
             },
             {
               "component": "Slider",
-              "key": "componentsheet.gutter",
+              "key": "gutter",
               "label": "통로",
               "min": 0,
               "max": 32,
@@ -265,7 +265,7 @@
             },
             {
               "component": "Order",
-              "key": "componentsheet.order",
+              "key": "order",
               "label": "사이드 순서",
               "default": [
                 "left",
@@ -277,7 +277,8 @@
             {
               "component": "Theme",
               "key": "theme",
-              "label": "테마"
+              "label": "테마",
+              "default": "midnight"
             },
             {
               "component": "Status",

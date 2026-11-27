@@ -28,9 +28,10 @@ const ctx = await startSettingsTab(null, {
 test("the plugin page shows a select of the plugins of its category by name, with the one plugin selected", async () => {
   await openSettingsTab(ctx);
   await ctx.run("core.settings-tab.plugin", { plugin: "cli" });
-  const select = document.querySelector('select[data-set="cli.shell"]');
+  const select = document.querySelector('.set-select[data-set="cli.shell"]');
   assert.ok(select, "the plugin setting is not drawn as a select box");
-  assert.deepEqual([...select.options].map((option) => [option.value, option.textContent]), [["term", "터미널"]],
+  select.click();
+  assert.deepEqual([...select.parentElement.querySelectorAll('[role="option"]')].map((option) => [JSON.parse(option.dataset.params).value, option.textContent]), [["term", "터미널"]],
     "the select does not list the plugins of the category by name");
   assert.equal(select.value, "term", "the one plugin of the category is not selected");
 });

@@ -261,6 +261,9 @@ function validateValue(key, value) {
   if (definition.type === "address" && !isSettingAddress(value)) {
     throw new Error(`Invalid setting ${key}: address value must be empty or an http or https address`);
   }
+  if (definition.type === "order" && !(Array.isArray(value) && value.length === definition.values.length && definition.values.every((side) => value.includes(side)))) {
+    throw new Error(`Invalid setting ${key}: order value must hold the four sides, each once`);
+  }
   if (definition.type === "plugin" && !(typeof value === "string" && /^[a-z][a-z0-9-]*$/.test(value))) {
     throw new Error(`Invalid setting ${key}: plugin value must be a plugin id`);
   }
@@ -384,8 +387,7 @@ export function setPluginSettings(manifests, applicationValues = {}, categoryPlu
     if (manifest.settings !== undefined && !Array.isArray(manifest.settings)) {
       throw new Error(`plugin ${manifest.id}: plugin.json settings: the flat form is removed; declare settings as an array of pages (docs/spec/settings.md#declarations)`);
     }
-    for (const [key, definition] of Object.entries(settingDeclarations(manifest))) {
-      const local = definition.key;
+    for (const [key, { key: local, ...definition }] of Object.entries(settingDeclarations(manifest))) {
       if (pluginDefinitions.has(key) || Object.hasOwn(defaults, key)) {
         throw new Error(`duplicate setting: ${key}`);
       }

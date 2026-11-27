@@ -379,11 +379,11 @@ An item names its component from the [component set](#controls). An item has `ke
 - a keyed item with a `key` and no `default`;
 - a `category` on a component other than Select, a `category` that is not a plugin category of core, or a category select with `default`, `values` or a range prop;
 - a Toggle with a `source` and no `command`; a Button with no `command` unless `disabled` is true, or with a `variant` or `size` outside its values; a Badge whose `tone` is not one of the five tones; a Chip with neither `values` nor `source`, with no `command`, or with a `remove` that is not a boolean; a Search with no `command`, a `placeholder` that is not a text, or a `shortcut` that is not a name;
-- a `values` prop on a component other than Segmented and Select, a `min`, `max`, `step` or `unit` prop on a component other than Number and Slider, or a `kind` or `maxLength` prop on a component other than Text;
+- a `values` prop on a component other than Segmented, Select and Chip, a `min`, `max`, `step` or `unit` prop on a component other than Number and Slider, or a `kind` or `maxLength` prop on a component other than Text;
 - a Segmented with fewer than 2 or more than 3 values, a Select with fewer than 4 values, a value that is not a distinct non-empty string, or a `default` that is not one of the values;
 - a Toggle `default` that is not a boolean;
 - a Number or Slider whose `min` or `max` is not an integer, whose `min` is not below `max`, or whose `default` is not an integer from `min` to `max`; a Slider also needs an integer `step` and a `unit`;
-- a Text whose `kind` is not `text` or `address`; a Text of kind `text` without an integer `maxLength` of at least 1, or whose `default` is not a non-empty string of at most `maxLength` characters; a Text of kind `address` with a `maxLength`, or whose `default` is not empty or an `http` or `https` address of at most 2048 characters.
+- a Text whose `kind` is not `text` or `address`, or whose `placeholder` is not a text; a Text of kind `text` without an integer `maxLength` of at least 1, or whose `default` is not a non-empty string of at most `maxLength` characters; a Text of kind `address` with a `maxLength`, or whose `default` is not empty or an `http` or `https` address of at most 2048 characters.
 
 The declared keys of a plugin are the `key` of every item of every section of every page; an item with `source` declares no key. A background entry of `plugin.json` names a declared key in its `settings` map: an undeclared name is refused with `plugin <id> background: setting <name> is not declared by the plugin`.
 

@@ -379,11 +379,11 @@ host가 없는 browser 애플리케이션에서는 페이지가 불러온 플러
 - `key`가 있는 저장 항목에 `default`가 없는 경우;
 - Select가 아닌 컴포넌트에 `category`가 있거나, `category`가 핵심의 플러그인 카테고리가 아니거나, 카테고리 선택에 `default`, `values` 또는 범위 속성이 있는 경우;
 - `source`가 있고 `command`가 없는 Toggle; `disabled`가 참이 아니면서 `command`가 없거나 `variant` 또는 `size`가 값 밖인 Button; `tone`이 다섯 톤 중 하나가 아닌 Badge; `values`도 `source`도 없거나, `command`가 없거나, `remove`가 불리언이 아닌 Chip; `command`가 없거나, `placeholder`가 텍스트가 아니거나, `shortcut`이 이름이 아닌 Search;
-- Segmented와 Select가 아닌 컴포넌트에 `values` 속성이 있거나, Number와 Slider가 아닌 컴포넌트에 `min`, `max`, `step`, `unit` 속성이 있거나, Text가 아닌 컴포넌트에 `kind` 또는 `maxLength` 속성이 있는 경우;
+- Segmented, Select, Chip이 아닌 컴포넌트에 `values` 속성이 있거나, Number와 Slider가 아닌 컴포넌트에 `min`, `max`, `step`, `unit` 속성이 있거나, Text가 아닌 컴포넌트에 `kind` 또는 `maxLength` 속성이 있는 경우;
 - Segmented의 값이 2개 미만이거나 3개 초과이거나, Select의 값이 4개 미만이거나, 값이 서로 다른 비어 있지 않은 문자열이 아니거나, `default`가 값 중 하나가 아닌 경우;
 - Toggle의 `default`가 불리언이 아닌 경우;
 - Number 또는 Slider의 `min` 또는 `max`가 정수가 아니거나, `min`이 `max`보다 작지 않거나, `default`가 `min`부터 `max`까지의 정수가 아닌 경우. Slider는 정수 `step`과 `unit`도 필요하다;
-- Text의 `kind`가 `text` 또는 `address`가 아닌 경우. `text`인 Text에 1 이상의 정수 `maxLength`가 없거나, `default`가 `maxLength`자 이하의 비어 있지 않은 문자열이 아닌 경우. `address`인 Text에 `maxLength`가 있거나, `default`가 비어 있거나 2048자 이하의 `http` 또는 `https` 주소가 아닌 경우.
+- Text의 `kind`가 `text` 또는 `address`가 아니거나, `placeholder`가 텍스트가 아닌 경우. `text`인 Text에 1 이상의 정수 `maxLength`가 없거나, `default`가 `maxLength`자 이하의 비어 있지 않은 문자열이 아닌 경우. `address`인 Text에 `maxLength`가 있거나, `default`가 비어 있거나 2048자 이하의 `http` 또는 `https` 주소가 아닌 경우.
 
 플러그인의 선언된 키는 모든 페이지의 모든 섹션의 모든 항목의 `key`이다. `source`를 가진 항목은 키를 선언하지 않는다. `plugin.json`의 background 항목은 `settings` 맵에서 선언된 키를 가리킨다. 선언되지 않은 이름은 `plugin <id> background: setting <name> is not declared by the plugin` 오류로 거부된다.
 

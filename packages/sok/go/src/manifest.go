@@ -1626,16 +1626,33 @@ var settingComponentFields = map[string][]string{
 	"Toggle":    {"key", "source", "command", "default"},
 	"Segmented": {"key", "values", "default", "category"},
 	"Select":    {"key", "values", "category", "default"},
-	"Text":      {"key", "kind", "maxLength", "default"},
+	"Text":      {"key", "kind", "maxLength", "placeholder", "default"},
 	"Number":    {"key", "min", "max", "step", "unit", "default"},
 	"Slider":    {"key", "min", "max", "step", "unit", "default"},
 	"Search":    {"command", "placeholder", "shortcut"},
 	"Badge":     {"source", "tone"},
 	"Chip":      {"values", "source", "command", "remove"},
-	"Order":     {"key"},
-	"Theme":     {"key"},
+	"Order":     {"key", "default"},
+	"Theme":     {"key", "default"},
 	"Button":    {"command", "variant", "size", "icon", "disabled"},
 	"Status":    {"source", "commands"},
+}
+
+// orderSides are the sides of an Order item, in the order of its value form (docs/spec/settings.md#controls).
+var orderSides = []string{"left", "right", "top", "bottom"}
+
+// isSideOrder reports whether the value is a list that holds each side of orderSides once (isSideOrder of the reader).
+func isSideOrder(value any) bool {
+	list, ok := value.([]any)
+	if !ok || len(list) != len(orderSides) {
+		return false
+	}
+	for _, side := range orderSides {
+		if !slices.Contains(list, any(side)) {
+			return false
+		}
+	}
+	return true
 }
 
 // settingKeyedComponents are the components that store a value under a key, so they need a key or a source and a default.
@@ -1880,10 +1897,19 @@ func checkSettingComponent(where, place, component string, item map[string]any) 
 		if name, isText := item["default"].(string); !isText || !seen[name] {
 			return at("default must be one of values")
 		}
+	case "Order":
+		if _, has := item["key"]; has && !isSideOrder(item["default"]) {
+			return at("default must hold the four sides, each once")
+		}
 	case "Text":
 		kind, isText := item["kind"].(string)
 		if !isText || (kind != "text" && kind != "address") {
 			return at("kind must be text or address")
+		}
+		if placeholder, has := item["placeholder"]; has {
+			if text, isString := placeholder.(string); !isString || text == "" {
+				return at("placeholder must be a text")
+			}
 		}
 		if kind == "address" {
 			if _, has := item["maxLength"]; has {

@@ -1710,20 +1710,33 @@ fn is_setting_address(value: &Value) -> bool {
 const SETTING_COMMON_FIELDS: [&str; 5] =
     ["component", "label", "description", "dependsOn", "validate"];
 
+/// The sides of an Order item, in the order of its value form (docs/spec/settings.md#controls).
+const ORDER_SIDES: [&str; 4] = ["left", "right", "top", "bottom"];
+
+/// Whether the value is a list that holds each side of ORDER_SIDES once (isSideOrder of the reader).
+fn is_side_order(value: Option<&Value>) -> bool {
+    value.and_then(Value::as_array).is_some_and(|list| {
+        list.len() == ORDER_SIDES.len()
+            && ORDER_SIDES
+                .iter()
+                .all(|side| list.iter().any(|entry| entry.as_str() == Some(side)))
+    })
+}
+
 /// The fields that each component takes beyond the common fields (docs/spec/settings.md#controls).
 fn setting_component_fields(component: &str) -> Option<&'static [&'static str]> {
     Some(match component {
         "Toggle" => &["key", "source", "command", "default"],
         "Segmented" => &["key", "values", "default", "category"],
         "Select" => &["key", "values", "category", "default"],
-        "Text" => &["key", "kind", "maxLength", "default"],
+        "Text" => &["key", "kind", "maxLength", "placeholder", "default"],
         "Number" => &["key", "min", "max", "step", "unit", "default"],
         "Slider" => &["key", "min", "max", "step", "unit", "default"],
         "Search" => &["command", "placeholder", "shortcut"],
         "Badge" => &["source", "tone"],
         "Chip" => &["values", "source", "command", "remove"],
-        "Order" => &["key"],
-        "Theme" => &["key"],
+        "Order" => &["key", "default"],
+        "Theme" => &["key", "default"],
         "Button" => &["command", "variant", "size", "icon", "disabled"],
         "Status" => &["source", "commands"],
         _ => return None,
@@ -2084,10 +2097,20 @@ fn check_setting_component(
                 return Err(at("default must be one of values"));
             }
         }
+        "Order" => {
+            if item.contains_key("key") && !is_side_order(item.get("default")) {
+                return Err(at("default must hold the four sides, each once"));
+            }
+        }
         "Text" => {
             let kind = item.get("kind").and_then(Value::as_str);
             if !matches!(kind, Some("text" | "address")) {
                 return Err(at("kind must be text or address"));
+            }
+            if let Some(placeholder) = item.get("placeholder") {
+                if !placeholder.as_str().is_some_and(|text| !text.is_empty()) {
+                    return Err(at("placeholder must be a text"));
+                }
             }
             if kind == Some("address") {
                 if item.contains_key("maxLength") {

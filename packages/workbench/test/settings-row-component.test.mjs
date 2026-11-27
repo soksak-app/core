@@ -186,5 +186,5 @@ test("a change of a plugin text field redraws its row only", async () => {
   const before = rows();
   await ctx.run("core.settings.change", { key: "fixture.family", value: "Courier", scope: "common" });
   assertOnlyRowsDrawn(before, rows(), ["fixture.family"]);
-  assert.equal(rowOf("fixture.family").querySelector("input.text-field").value, "Courier");
+  assert.equal(rowOf("fixture.family").querySelector("input.set-input").value, "Courier");
 });

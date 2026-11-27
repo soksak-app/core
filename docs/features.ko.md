@@ -309,7 +309,6 @@ DOM-write 수정 뒤 cohort에서 Terminal source interval은 Wails/Tauri 174/66
   - [ ] F1250-2 — P0, F1250의 일부: 검증기가 평면 형식과 잘못된 모든 선언을 plugin-api, Go 리더, Rust 리더에서 같은 문구로 거부한다. 입력: `docs/spec/cases/manifest-validation.json`의 `settings-decl` 케이스. 동작: 각 리더가 잘못된 케이스를 거부하고 올바른 케이스를 받는다. 기대: 세 리더가 케이스를 실패 없이 재생한다. Red: 변경 전 plugin-api는 여섯 케이스 중 6개가 실패하고, Go와 Rust 재생은 여섯 개 모두 실패한다.
     - [ ] F1250-2-1 — P0, F1250-2의 일부: plugin-api 읽기 경로가 view와 view 이벤트의 선언 키를 읽는다. 기대: plugin-api 테스트가 통과한다.
     - [ ] F1250-2-2 — P0, F1250-2의 일부: Go와 Rust의 host 읽기 경로가 선언 키를 읽는다. 기대: host 테스트가 통과한다.
-    - [ ] F1250-2-3 — P0, F1250-2의 일부: workbench와 mygo 읽기 경로가 선언 키를 읽는다. 기대: web과 mygo 테스트가 통과한다.
     - [ ] F1250-2-4 — P0, F1250-2의 일부: e2e fixture `layout-probe`가 설정을 새 형식으로 선언한다. 기대: layout-probe fixture 테스트가 통과한다.
   - [ ] F1250-3 — P1, F1250의 일부: web 렌더러가 각 페이지를 컴포넌트 집합으로 선언에서 그리고, 페이지 코드를 제거한다.
   - [~] F1250-4 — mygo 렌더러: 같은 선언과 컴포넌트 세트로 하나의 함수가 각 page를 그린다. 완료: 검색칸과 입력은 선언된 입력 높이 28 point다. 작은 정수의 stepper는 입력 높이의 한 상자이며 core.settings-tab.stepper로 노출된다. 테스트는 검색칸, 글꼴 선택 상자, stepper 상자를 잰다. 선언된 page는 section과 item을 컴포넌트 세트로 풀며, 알 수 없는 컴포넌트는 이름과 함께 page를 거부한다. 대기: 단위 1의 선언 이름.

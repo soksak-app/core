@@ -429,6 +429,9 @@ const SETTING_ID = /^[a-z][a-z0-9-]*$/;
 const BUTTON_VARIANTS = Object.freeze(["primary", "secondary", "ghost", "danger"]);
 const BUTTON_SIZES = Object.freeze(["md", "sm"]);
 const BADGE_TONES = Object.freeze(["ok", "warn", "err", "acc", "neutral"]);
+/* The sides of an Order item, in the order of its value form (docs/spec/settings.md#controls). */
+const ORDER_SIDES = Object.freeze(["left", "right", "top", "bottom"]);
+const isSideOrder = (value) => Array.isArray(value) && value.length === ORDER_SIDES.length && ORDER_SIDES.every((side) => value.includes(side));
 
 function checkSettingItem(where, item) {
   if (!isObject(item)) throw new Error(`${where}: item must be an object`);
@@ -462,7 +465,8 @@ function checkSettingItem(where, item) {
     return;
   }
   // A prop belongs only to the components that take it (docs/spec/settings.md#controls); any other prop is an unknown field.
-  if (item.values !== undefined && item.component !== "Segmented" && item.component !== "Select") {
+  // Segmented and Select choose one of their values, and Chip draws one chip per value (docs/spec/settings.md#controls).
+  if (item.values !== undefined && item.component !== "Segmented" && item.component !== "Select" && item.component !== "Chip") {
     throw new Error(`${where}: unknown field values`);
   }
   for (const field of ["min", "max", "step", "unit"]) {
@@ -488,6 +492,9 @@ function checkSettingItem(where, item) {
       throw new Error(`${where}: values must be distinct non-empty strings`);
     }
     if (!names.includes(item.default)) throw new Error(`${where}: default must be one of values`);
+  }
+  if (item.component === "Order" && item.key !== undefined && !isSideOrder(item.default)) {
+    throw new Error(`${where}: default must hold the four sides, each once`);
   }
   if (item.component === "Number" || item.component === "Slider") {
     if (item.component === "Slider" && (!Number.isInteger(item.step) || typeof item.unit !== "string")) {
@@ -524,6 +531,7 @@ function checkSettingItem(where, item) {
     if (item.shortcut !== undefined && !isText(item.shortcut)) throw new Error(`${where}: shortcut must be a name`);
   }
   if (item.component === "Text" && item.kind !== "text" && item.kind !== "address") throw new Error(`${where}: kind must be text or address`);
+  if (item.component === "Text" && item.placeholder !== undefined && !isText(item.placeholder)) throw new Error(`${where}: placeholder must be a text`);
   if (item.component === "Text" && item.kind === "address") {
     if (item.maxLength !== undefined) throw new Error(`${where}: unknown field maxLength`);
     if (!isSettingAddress(item.default)) throw new Error(`${where}: address default must be empty or an http or https address`);
@@ -592,6 +600,7 @@ function settingDeclarationOf(item) {
   if (item.component === "Number" || item.component === "Slider") {
     return { type: "integer", default: item.default, minimum: item.min, maximum: item.max, ...label };
   }
+  if (item.component === "Order") return { type: "order", default: item.default, values: [...ORDER_SIDES], ...label };
   if (item.component === "Text") {
     return item.kind === "address" ? { type: "address", default: item.default, ...label }
       : { type: "string", default: item.default, maxLength: item.maxLength, ...label };
@@ -624,7 +633,9 @@ function checkSettingValue(where, declaration, value) {
   }
   if (declaration.type === "address" && !isSettingAddress(value)) {
     throw new Error(`${where}: address value must be empty or an http or https address`);
-  }  // The window checks that the plugin is a loaded and enabled plugin of the category (docs/spec/plugins.md#plugin-categories).
+  }
+  if (declaration.type === "order" && !isSideOrder(value)) throw new Error(`${where}: order value must hold the four sides, each once`);
+  // The window checks that the plugin is a loaded and enabled plugin of the category (docs/spec/plugins.md#plugin-categories).
   if (declaration.type === "plugin" && !(typeof value === "string" && ID.test(value))) {
     throw new Error(`${where}: plugin value must be a plugin id`);
   }
