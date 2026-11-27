@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -250,4 +251,33 @@ func openInstalled(t *testing.T, f *shellFixture) {
 	t.Helper()
 	f.run("core.settings.open", nil)
 	f.run("core.settings-tab.nav", map[string]string{"page": "installed"})
+}
+
+// The core update is a plugin row of Installed: its name is core, its meta line is core · v<running>, and its badge is 업데이트 <available>
+// (docs/spec/settings.md#installed).
+func TestTheCoreUpdateIsAPluginRowWithItsMetaAndBadge(t *testing.T) {
+	f, _ := updateShell(t, appRelease)
+	f.run("core.settings.open", nil)
+	f.run("core.settings-tab.nav", map[string]string{"page": "installed"})
+	f.settle()
+	if !f.tester.HasText("core · v1.0.0") {
+		t.Fatalf("the core row shows no meta line core · v1.0.0: %q", f.tester.Texts())
+	}
+	if badges := labelsOf(f.controlsOf(), "core.settings-tab.badge"); !slices.Contains(badges, "업데이트 2.0.0") {
+		t.Fatalf("the core row shows the badges %q, want 업데이트 2.0.0", badges)
+	}
+	if f.tester.HasText("core: 1.0.0 → 2.0.0") {
+		t.Fatal("the core row is still the caption core: 1.0.0 → 2.0.0")
+	}
+}
+
+// Update all counts only the plugin rows with an update: the core update alone shows no 모두 업데이트 button (docs/spec/settings.md#installed).
+func TestUpdateAllDoesNotCountTheCoreRow(t *testing.T) {
+	f, _ := updateShell(t, appRelease)
+	f.run("core.settings.open", nil)
+	f.run("core.settings-tab.nav", map[string]string{"page": "installed"})
+	f.settle()
+	if f.tester.HasText("모두 업데이트 (1)") || f.tester.HasText("모두 업데이트") {
+		t.Fatalf("the core update alone shows the button 모두 업데이트: %q", f.tester.Texts())
+	}
 }

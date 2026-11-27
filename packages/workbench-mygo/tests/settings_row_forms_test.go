@@ -72,7 +72,7 @@ func TestTheCoreUpdateButtonStandsBelowItsCaption(t *testing.T) {
 	f.tester.SetSize(1200, 3200)
 	f.settle()
 	nodes := f.tester.ElementTree()
-	caption, ok := setupRowTextNode(nodes, "core: 1.0.0 → 2.0.0")
+	caption, ok := setupRowTextNode(nodes, "core · v1.0.0")
 	if !ok {
 		t.Fatal("no caption of the core row")
 	}

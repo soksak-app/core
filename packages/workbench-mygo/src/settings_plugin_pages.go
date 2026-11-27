@@ -300,8 +300,10 @@ func (s *Shell) installedTopRows(b *settingsBuilder, entries []pluginEntry, busy
 	var rows []settingsRow
 	app := s.appUpdates.Status()
 	if app.Available != nil {
-		line := fmt.Sprintf("core: %s → %s", app.Version, app.Available.Version)
-		row := settingsRow{controls: []*SettingsControl{b.add(SettingsControl{Name: "core.settings-tab.plugins.app", Key: text("core"), Label: line, kind: controlCaption})}}
+		// The core update is a plugin row: its name, its meta line and its badge (docs/spec/settings.md#installed).
+		meta := "core · v" + app.Version
+		row := settingsRow{name: "core", controls: []*SettingsControl{b.add(SettingsControl{Name: "core.settings-tab.plugins.app", Key: text("core"), Label: meta, kind: controlCaption}),
+			pluginBadge(b, "업데이트 "+app.Available.Version, "acc")}}
 		// Each installed plugin that the available release does not fit has its notice in the core row, before the buttons.
 		for _, item := range app.Incompatible {
 			version := "버전 없음"
@@ -329,6 +331,7 @@ func (s *Shell) installedTopRows(b *settingsBuilder, entries []pluginEntry, busy
 				Label: app.Operation.Version + " " + step, kind: controlCaption})}})
 		}
 	}
+	// Update all counts and updates the plugin rows with an update; the core and sidecar rows are not counted (docs/spec/settings.md#installed).
 	updates := 0
 	for _, entry := range entries {
 		if entry.update {
@@ -348,10 +351,19 @@ func (s *Shell) installedTopRows(b *settingsBuilder, entries []pluginEntry, busy
 		if item.Installed != nil {
 			declared, verb = *item.Installed, "적용"
 		}
-		line := fmt.Sprintf("%s: %s → %s", item.Sidecar, running, declared)
+		// An outdated sidecar is a plugin row: its name, its meta line with the running version, its badge and its button.
+		meta := fmt.Sprintf("사이드카 · %s · v%s", item.Sidecar, running)
+		if item.Running == nil {
+			meta = fmt.Sprintf("사이드카 · %s · %s", item.Sidecar, running)
+		}
+		row := settingsRow{name: item.Sidecar, controls: []*SettingsControl{b.add(SettingsControl{Name: "core.settings-tab.plugins.outdated", Key: text(item.Sidecar), Label: meta, kind: controlCaption})}}
+		if item.Installed != nil {
+			row.controls = append(row.controls, pluginBadge(b, "업데이트 "+declared, "acc"))
+		}
 		replace := b.add(SettingsControl{Name: "core.settings-tab.plugins.replace", Key: text(item.Sidecar), Label: fmt.Sprintf("세션 %d개를 끝내고 %s", item.Sessions, verb),
 			Command: settingCommand("core.plugins.replace", map[string]any{"sidecar": item.Sidecar}), Disabled: busy, kind: controlButton})
-		rows = append(rows, settingsRow{controls: []*SettingsControl{b.add(SettingsControl{Name: "core.settings-tab.plugins.outdated", Key: text(item.Sidecar), Label: line, kind: controlCaption}), replace}})
+		row.controls = append(row.controls, replace)
+		rows = append(rows, row)
 	}
 	held, err := s.heldRows(b, busy)
 	if err != nil {

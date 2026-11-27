@@ -218,7 +218,7 @@ func TestAnOutdatedSidecarOffersItsReplacement(t *testing.T) {
 	}
 }
 
-// The core update row shows the running and the available version, and its button Update runs core.app.update
+// The core update row shows its meta line with the running version and its badge with the available version, and its button Update runs core.app.update
 // (docs/spec/settings.md#plugins, docs/spec/installation.md#application-update).
 func TestTheInstalledPageShowsTheCoreUpdateRow(t *testing.T) {
 	f, _ := updateShell(t, appRelease)
@@ -228,7 +228,7 @@ func TestTheInstalledPageShowsTheCoreUpdateRow(t *testing.T) {
 	if !ok {
 		t.Fatalf("no core update row: %+v", f.controlsOf())
 	}
-	if row.Label != "core: 1.0.0 → 2.0.0" {
+	if row.Label != "core · v1.0.0" {
 		t.Fatalf("the core row says %q", row.Label)
 	}
 }
