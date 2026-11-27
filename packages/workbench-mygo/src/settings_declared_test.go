@@ -6,7 +6,7 @@ import (
 )
 
 // A page declaration lowers to its sections in declaration order, and each item to the exposed element of its component, so the three
-// items of two sections draw as three exposed controls in order (docs/spec/settings.md#declarations).
+// items of two sections draw as three exposed controls in order (docs/spec/settings.md#declaration).
 func TestADeclaredPageLowersSectionsAndItemsInOrder(t *testing.T) {
 	page := DeclaredPage{ID: "main", Label: "Main", Sections: []DeclaredSection{
 		{ID: "one", Label: "First", Items: []DeclaredItem{
@@ -51,17 +51,36 @@ func TestADeclaredPageRefusesAnUnknownComponentByName(t *testing.T) {
 	}
 }
 
-// The SetupStatus component of the set lowers to the exposed element of its setup rows, so a page that declares it is accepted
-// (docs/spec/settings.md#controls).
-func TestADeclaredPageLowersASetupStatusItemToItsRows(t *testing.T) {
-	page := DeclaredPage{ID: "agents", Label: "Agents", Sections: []DeclaredSection{
-		{ID: "setup", Label: "에이전트 연동", Items: []DeclaredItem{{Component: "SetupStatus", Label: "에이전트 연동", Key: "core.setup"}}},
+// A Search lowers to the search field exposure with its command, placeholder and shortcut name, and a Search without a command is
+// refused with an error that names the component (docs/spec/settings.md#controls).
+func TestADeclaredSearchLowersToItsFieldWithItsCommandAndShortcut(t *testing.T) {
+	page := DeclaredPage{ID: "main", Label: "Main", Sections: []DeclaredSection{
+		{ID: "one", Label: "First", Items: []DeclaredItem{
+			{Component: "Search", Label: "Find", Command: "core.settings-tab.find", Placeholder: "설정 찾기", Shortcut: "core.settings-tab.find.focus"},
+		}},
 	}}
 	plan, err := planDeclaredPage(page)
 	if err != nil {
-		t.Fatalf("a page with a SetupStatus item is refused: %v", err)
+		t.Fatalf("a valid Search is refused: %v", err)
 	}
-	if len(plan) != 1 || len(plan[0].items) != 1 || plan[0].items[0].exposure != "core.settings-tab.setup" {
-		t.Fatalf("SetupStatus lowered to %+v; want the exposed element core.settings-tab.setup", plan)
+	item := plan[0].items[0]
+	if item.exposure != "core.settings-tab.find" || item.command != "core.settings-tab.find" || item.placeholder != "설정 찾기" || item.shortcut != "core.settings-tab.find.focus" {
+		t.Fatalf("the Search lowered to %+v", item)
+	}
+	page.Sections[0].Items[0].Command = ""
+	_, err = planDeclaredPage(page)
+	if err == nil || !strings.Contains(err.Error(), "Search") || !strings.Contains(err.Error(), "command") {
+		t.Fatalf("a Search without a command error = %v; want it to name Search and command", err)
+	}
+}
+
+// A Search field on a component that takes none of them is refused by name, so no value of a declaration is dropped.
+func TestADeclaredPageRefusesASearchFieldOnAnotherComponent(t *testing.T) {
+	page := DeclaredPage{ID: "main", Label: "Main", Sections: []DeclaredSection{
+		{ID: "one", Label: "First", Items: []DeclaredItem{{Component: "Toggle", Label: "Dim", Key: "dim", Shortcut: "x"}}},
+	}}
+	_, err := planDeclaredPage(page)
+	if err == nil || !strings.Contains(err.Error(), "Toggle") {
+		t.Fatalf("a Toggle with a shortcut error = %v; want it to name Toggle", err)
 	}
 }
