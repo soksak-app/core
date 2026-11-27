@@ -294,6 +294,58 @@
   font-size: var(--text-caption);
 }
 
+/* The plugin rows of Installed and Browse: the letter of the plugin, the head with the name and the meta line, the actions at the end of
+   the row, and the buttons that the rows and the filter segment draw (docs/spec/settings.md#plugins). */
+.plug-letter {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--button-sm-h);
+  height: var(--button-sm-h);
+  border-radius: var(--r-sm);
+  background: var(--chip-on);
+  color: var(--rail);
+  font-weight: 600;
+}
+.set-browse-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.set-button--icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--button-sm-h);
+  height: var(--button-sm-h);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.set-button--name {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--fg);
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.set-seg > .set-button--seg {
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--muted);
+}
+.set-seg > .set-button--seg[data-on="true"] {
+  background: var(--chip-on);
+  color: var(--fg);
+}
+
 .set-chip--neutral {
   color: var(--muted);
 }
