@@ -9,6 +9,33 @@
 - F1250-2-0b: plugin.json의 settings 선언은 섹션과 항목의 배열인 페이지 배열이며, Go와 Rust 리더가 검사한다. 평면 형식은 이름을 적어 거부한다.
 - F1250-2-2: background가 설정을 이름 붙이려면 설정 선언의 항목이 그 key를 선언해야 하며, Go와 Rust 리더는 모든 페이지, 섹션, 항목의 key를 모은다.
 - F1259-2: 컴포넌트 시트 픽스처가 폼 컴포넌트마다 한 번씩 담은 settings page 하나를 선언한다.
+- F1267: host와 시험 source가 folder 규칙을 가진 installation spec의 heading을 인용하도록 바꾼다.
+- F1236-5: mygo snapshot 테스트와 presentation 실패 테스트는 layout fixture가 설치한 sidebar plugin을 기대한다.
+- F1262: 가져오기 폼의 복제가 host.clone.start, host.clone.line, host.clone.end 이벤트를 gated writer로 event log에 기록한다.
+- F1265: 누른 전체 화면 도구 시험은 sidebar set이 없는 fixture를 써서, 없는 plugin의 알림이 그 머리 도구를 가리지 않는다.
+- F1246: 계약 감사가 Rust host의 reload binding 사례 선언을 읽어, tauriv2와 gpuikit이 이 사례를 선언한다.
+- F1264-2: darwin 문서 영역이 선택자에 맞는 요소의 상자와 계산된 스타일을 고정된 script로 측정해 답한다.
+- F1217-17-10: 플러그인 페이지의 계정 그룹이 디자인의 설명을 보이고, 로그인 문장을 뺀다.
+- F1264-1: native surfaces 명세가 상자 조회를 정한다. 문서 영역의 요소 상자와 계산된 스타일을 읽는 요청이다.
+- F1217-9-1-1: Wails와 Tauri 호스트가 선언하도록 host 계약에 plugin 폴더 수 case를 정의한다.
+- F1263: 가져오기 폼의 git clone은 `--progress`로 실행되어, 두 호스트에서 git의 진행 줄이 폼에 도착한다.
+- F1250-1: 선언 컴포넌트가 검토된 속성을 받는다: Badge 톤, Button의 variant와 size, 스테퍼 Number, 편집 가능한 Slider 값, Search의 shortcut, Chip의 remove.
+- F1235: e2e 테스트의 test 이름을 영어로 바꾸고, 기능 연결이 바뀐 이름을 가리키게 했다.
+- F1253: 벤치마크 선행 조건 항목의 남은 단계는 CI benchmark step이다.
+- F1217-17-1-2: 설정 stylesheet의 모양 preview 규칙은 literal 길이와 비율 대신 chrome metric을 읽는다.
+- F1257: packages/workbench의 한글 주석을 영어로 바꿨고, 주석 언어 검사가 아무것도 보고하지 않는다.
+- F1252: 이 항목의 체크리스트 줄은 체크리스트의 최상위 목록에 있다.
+- F1239-3: 프로젝트 홈에서 설정 탭이 앞에 오며, 탭이 앞에 있는 동안 창은 작업 화면을 보고한다.
+- F1249: host 파일 감사가 sok category 테스트 짝을 Rust private test 배치의 허용 차이로 기록한다.
+- F959-4: Tauri 실행은 request 경로를 바꾼 이후 commit 이전의 bundle로 4개 통과했고, F959-4는 최종 검증 배치를 기다린다.
+- F1254: 이 항목의 체크리스트 줄은 체크리스트의 최상위 목록에 있다.
+- F1258-1: F1258 기록이 여섯 test의 환경 전제 조건을 적는다. 설치된 의존성으로 main에서 통과하기 때문이다.
+- F1256: 이 항목의 체크리스트 줄은 체크리스트의 최상위 목록에 있다.
+- F1258: check-preflight가 CI job의 lockfile 거부를 make 대상 check-lockfiles로 실행한다.
+- F1217-9-1: host가 plugin folder 수를 세고 바뀔 때마다 plugins-folders-changed로 알린다.
+- F1250: 체크리스트에 검증기, 읽기 경로와 남은 선언 단위를 기록한다.
+- F1239: F1239-5를 다시 완료로 표시한다. F1239-4는 F1239-7의 일부로, F1239-8은 F1250으로 옮겨 닫는다.
+- F1248: 기능 증거 표가 Rust surface fixture의 sidecar OS key를 platform audit 시험에 연결한다.
 - F1245-3: packages/workbench/host.js의 reduceMotionValue가 기본값의 이유를 적어, fallback 검사의 마지막 위치가 해결되고 검사가 통과한다.
 - F1250-1: 설정 페이지는 고정된 컴포넌트 집합의 JSON 선언으로 정해지며, 플러그인 설정의 평면 형식은 거부된다.
 - F1256: 이 항목의 체크리스트 줄이 두 체크리스트 파일에 다시 있다.
