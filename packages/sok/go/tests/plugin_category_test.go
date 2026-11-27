@@ -24,7 +24,7 @@ type categoryPlugin struct {
 
 // surfaceManifest is a plugin.json with a view surface, which the members categories and requires need, plus extra members.
 func surfaceManifest(extra map[string]any) map[string]any {
-	manifest := map[string]any{"id": "probe", "name": "Probe", "description": "Sample.",
+	manifest := map[string]any{"id": "probe", "maker": "soksak", "name": "Probe", "description": "Sample.",
 		"surface": map[string]any{"composition": map[string]any{"kind": "view", "page": "ui/page.html"}},
 		"mark":    "P", "icon": "<svg></svg>"}
 	for key, value := range extra {
@@ -35,7 +35,7 @@ func surfaceManifest(extra map[string]any) map[string]any {
 
 // contributesManifest is a plugin.json with a contributes member and no surface, which a categories member refuses.
 func contributesManifest(extra map[string]any) map[string]any {
-	manifest := map[string]any{"id": "probe", "name": "Probe", "description": "Sample.",
+	manifest := map[string]any{"id": "probe", "maker": "soksak", "name": "Probe", "description": "Sample.",
 		"contributes": map[string]any{"lib.point": []any{}}}
 	for key, value := range extra {
 		manifest[key] = value
@@ -162,7 +162,7 @@ func categoryRegistry(t *testing.T, plugins ...categoryPlugin) string {
 	entries := map[string]entry{}
 	var ids []string
 	for _, item := range plugins {
-		manifest := entry{"id": item.id, "name": "Probe", "description": "Sample.",
+		manifest := entry{"id": item.id, "maker": "soksak", "name": "Probe", "description": "Sample.",
 			"surface": entry{"composition": entry{"kind": "view", "page": "ui/page.html"}}, "mark": "P", "icon": "<svg></svg>"}
 		if item.categories != nil {
 			manifest["categories"] = item.categories
@@ -189,10 +189,13 @@ func categoryRegistry(t *testing.T, plugins ...categoryPlugin) string {
 	}
 	list := []any{}
 	for _, id := range ids {
+		entries[id]["maker"] = "soksak"
+		entries[id]["categories"] = []any{}
+		entries[id]["updated"] = "2026-11-28"
 		list = append(list, entries[id])
 	}
 	registry := t.TempDir()
-	writeTree(t, registry, map[string]string{"index.json": jsonText(t, entry{"format": 2, "plugins": list, "sidecars": []any{},
+	writeTree(t, registry, map[string]string{"index.json": jsonText(t, entry{"format": 3, "plugins": list, "sidecars": []any{},
 		"packs": []any{}, "revoked": entry{"plugins": []any{}, "sidecars": []any{}}})})
 	return registry
 }

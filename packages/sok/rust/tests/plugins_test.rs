@@ -94,7 +94,7 @@ fn plugin_versions_for(core: &str, versions: &[&str]) -> Registry {
                 ("package.json", &package),
                 (
                     "plugin.json",
-                    r#"{"id": "probe", "name": "Probe", "description": "Sample.", "contributes": {"lib.point": [{"range": "^1.0.0", "module": "ui/b.js"}]}, "dependencies": {"@scope/sidecar-worker": "^0.1.0"}}"#,
+                    r#"{"maker": "soksak", "id": "probe", "name": "Probe", "description": "Sample.", "contributes": {"lib.point": [{"range": "^1.0.0", "module": "ui/b.js"}]}, "dependencies": {"@scope/sidecar-worker": "^0.1.0"}}"#,
                 ),
                 ("ui/b.js", &content),
             ],
@@ -220,7 +220,7 @@ fn unsafe_release(path: &Path) -> String {
             ),
             (
                 "package/plugin.json",
-                r#"{"id": "probe", "name": "Probe", "description": "Sample.", "contributes": {"lib.point": [{"range": "^1.0.0", "module": "ui/b.js"}]}}"#,
+                r#"{"maker": "soksak", "id": "probe", "name": "Probe", "description": "Sample.", "contributes": {"lib.point": [{"range": "^1.0.0", "module": "ui/b.js"}]}}"#,
             ),
             ("../escape.txt", "outside"),
         ] {
@@ -382,8 +382,8 @@ fn probe_items(manifest: &str, extra: &[(&str, &str)]) -> Vec<(String, Vec<u8>, 
     items
 }
 
-const PROBE_MANIFEST: &str = r#"{"id": "probe", "name": "Probe", "description": "Sample.", "contributes": {"lib.point": [{"range": "^1.0.0", "module": "ui/b.js"}]}}"#;
-const VIEW_MANIFEST: &str = r#"{"id": "probe", "name": "Probe", "description": "Sample.", "mark": "P", "icon": "<svg></svg>", "surface": {"composition": {"kind": "view", "page": "ui/page.html"}}}"#;
+const PROBE_MANIFEST: &str = r#"{"maker": "soksak", "id": "probe", "name": "Probe", "description": "Sample.", "contributes": {"lib.point": [{"range": "^1.0.0", "module": "ui/b.js"}]}}"#;
+const VIEW_MANIFEST: &str = r#"{"maker": "soksak", "id": "probe", "name": "Probe", "description": "Sample.", "mark": "P", "icon": "<svg></svg>", "surface": {"composition": {"kind": "view", "page": "ui/page.html"}}}"#;
 
 // contract: cli.plugin.install-refuses-entry-outside-package
 // A plugin release is the pnpm pack file (docs/spec/installation.md#plugin-release), so an entry that does not start with package/
@@ -1081,7 +1081,7 @@ fn dependency_registry(versions: &[Dependent]) -> Registry {
             .collect();
         let mut package = json!({"name": format!("@scope/plugin-{}", item.id), "version": item.version,
             "engines": {"soksak": "^0.0.2"}, "files": ["plugin.json"]});
-        let mut manifest = json!({"id": item.id, "name": "Probe", "description": "Sample.", "contributes": {"lib.point": [{"range": "^1.0.0", "module": "ui/b.js"}]}, "dependencies": dependencies});
+        let mut manifest = json!({"maker": "soksak", "id": item.id, "name": "Probe", "description": "Sample.", "contributes": {"lib.point": [{"range": "^1.0.0", "module": "ui/b.js"}]}, "dependencies": dependencies});
         let mut files: Vec<(&str, String)> = vec![];
         // A plugin that serves or requires a category has a view surface, which the reader requires for both members.
         if !item.categories.is_empty() || !item.requires.is_empty() {
@@ -1165,10 +1165,13 @@ fn dependency_registry(versions: &[Dependent]) -> Registry {
                     .collect::<serde_json::Map<String, Value>>()
                     .into();
             }
+            entry["maker"] = json!("soksak");
+            entry["categories"] = json!([]);
+            entry["updated"] = json!("2026-11-28");
             entry
         })
         .collect();
-    let index = json!({"format": 2, "plugins": indexed, "sidecars": [worker],
+    let index = json!({"format": 3, "plugins": indexed, "sidecars": [worker],
         "packs": [], "revoked": revoked});
     files.push(("index.json".to_string(), index.to_string()));
     let files: Vec<(&str, &str)> = files
@@ -1521,18 +1524,18 @@ fn mismatched_index() -> Registry {
             ),
             (
                 "plugin.json",
-                r#"{"id": "other", "name": "Other", "description": "Sample.", "contributes": {"lib.point": [{"range": "^1.0.0", "module": "ui/b.js"}]}}"#,
+                r#"{"maker": "soksak", "id": "other", "name": "Other", "description": "Sample.", "contributes": {"lib.point": [{"range": "^1.0.0", "module": "ui/b.js"}]}}"#,
             ),
         ],
     );
     let result = package_release::pack(dir.path(), releases.path());
     let index = Folder::new("plugins");
     let plugin = json!({"id": "probe", "package": "@scope/plugin-probe", "name": "Probe",
-        "description": "검사용 plugin.", "license": "MIT", "repository": "https://example.invalid/probe",
+        "description": "검사용 plugin.", "license": "MIT", "repository": "https://example.invalid/probe", "maker": "soksak", "categories": [], "updated": "2026-11-28",
         "versions": [{"version": "0.2.0",
             "release": {"url": format!("file://{}", result["release"].as_str().unwrap()), "sha256": result["sha256"]},
             "engines": {"soksak": "^0.0.2"}, "sidecars": {}, "plugins": {}}]});
-    let index_json = json!({"format": 2, "plugins": [plugin], "sidecars": [], "packs": [],
+    let index_json = json!({"format": 3, "plugins": [plugin], "sidecars": [], "packs": [],
         "revoked": {"plugins": [], "sidecars": []}});
     write_tree(index.path(), &[("index.json", &index_json.to_string())]);
     Registry {
@@ -1574,7 +1577,7 @@ fn read_installed_refuses_a_plugin_whose_plugin_id_differs() {
             ),
             (
                 "plugins/probe/0.2.0/plugin.json",
-                r#"{"id": "other", "name": "Other", "description": "Sample.", "contributes": {"lib.point": [{"range": "^1.0.0", "module": "ui/b.js"}]}}"#,
+                r#"{"maker": "soksak", "id": "other", "name": "Other", "description": "Sample.", "contributes": {"lib.point": [{"range": "^1.0.0", "module": "ui/b.js"}]}}"#,
             ),
         ],
     );
@@ -1590,11 +1593,11 @@ fn read_installed_refuses_a_plugin_whose_plugin_id_differs() {
 fn schema_outside_subset_index() -> Registry {
     let dir = Folder::new("plugins");
     let plugin = json!({"id": "probe", "package": "@scope/plugin-probe", "name": "Probe",
-        "description": "검사용 plugin.", "license": "MIT", "repository": "https://example.invalid/probe",
+        "description": "검사용 plugin.", "license": "MIT", "repository": "https://example.invalid/probe", "maker": "soksak", "categories": [], "updated": "2026-11-28",
         "versions": [{"version": "0.2.0",
             "release": {"url": "file:///nonexistent/probe-0.2.0.tgz", "sha256": "0".repeat(64)},
             "engines": {"soksak": "^0.0.2"}, "sidecars": {}, "plugins": {}}]});
-    let index_json = json!({"format": 2, "plugins": [plugin], "sidecars": [], "packs": [],
+    let index_json = json!({"format": 3, "plugins": [plugin], "sidecars": [], "packs": [],
         "revoked": {"plugins": [], "sidecars": []}});
     write_tree(dir.path(), &[("index.json", &index_json.to_string())]);
     Registry { dir, _work: vec![] }
@@ -1615,7 +1618,7 @@ fn plugin_install_refuses_a_manifest_with_a_schema_outside_the_subset() {
             ),
             (
                 "plugins/probe/0.2.0/plugin.json",
-                r#"{"id": "probe", "name": "Probe", "description": "Sample.", "surface": {"params": {"type": "object", "additionalProperties": false}}}"#,
+                r#"{"maker": "soksak", "id": "probe", "name": "Probe", "description": "Sample.", "surface": {"params": {"type": "object", "additionalProperties": false}}}"#,
             ),
         ],
     );
@@ -1643,7 +1646,7 @@ fn manifest_declaring_migrations_is_refused_as_an_unknown_member() {
             ),
             (
                 "plugins/probe/0.2.0/plugin.json",
-                r#"{"id": "probe", "name": "Probe", "description": "Sample.", "migrations": [{"from": "0.1.0", "module": "ui/migrate.js"}]}"#,
+                r#"{"maker": "soksak", "id": "probe", "name": "Probe", "description": "Sample.", "migrations": [{"from": "0.1.0", "module": "ui/migrate.js"}]}"#,
             ),
         ],
     );

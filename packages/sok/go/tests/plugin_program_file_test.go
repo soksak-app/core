@@ -13,7 +13,7 @@ import (
 // whether the installation state was written, and the configuration folder.
 func installProgramProbe(t *testing.T, files []string, executable bool) (int, string, bool, string) {
 	t.Helper()
-	manifest := map[string]any{"id": "probe", "name": "Probe", "description": "Sample.",
+	manifest := map[string]any{"id": "probe", "maker": "soksak", "name": "Probe", "description": "Sample.",
 		"surface": map[string]any{"composition": map[string]any{"kind": "view", "page": "ui/page.html"}},
 		"mark":    "P", "icon": "<svg></svg>",
 		"programs": map[string]any{"run": map[string]any{"program": "plugin:bin/tool"}}}

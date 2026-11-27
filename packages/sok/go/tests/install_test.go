@@ -41,11 +41,14 @@ func indexJSON() string {
 	for _, raw := range entry.(map[string]any)["versions"].([]any) {
 		raw.(map[string]any)["plugins"] = map[string]any{}
 	}
+	entry.(map[string]any)["maker"] = "soksak"
+	entry.(map[string]any)["categories"] = []any{}
+	entry.(map[string]any)["updated"] = "2026-11-28"
 	plugin, err := json.Marshal(entry)
 	if err != nil {
 		panic(err)
 	}
-	return `{"format": 2, "plugins": [` + string(plugin) + `], "sidecars": [` + sidecarJSON() + `],
+	return `{"format": 3, "plugins": [` + string(plugin) + `], "sidecars": [` + sidecarJSON() + `],
 		"packs": [{"name": "starter", "description": "처음 설치하는 plugin.", "plugins": ["probe"]}],
 		"revoked": {"plugins": [{"id": "probe", "version": "0.3.0", "reason": "breaks saved spaces"}], "sidecars": []}}`
 }
@@ -261,6 +264,9 @@ func TestRegistryIndexChecksNamesPacksSidecarRangesAndRevokedVersions(t *testing
 	duplicate := decode(t, indexJSON())
 	other := decode(t, pluginJSON())
 	other.(map[string]any)["id"] = "other"
+	other.(map[string]any)["maker"] = "soksak"
+	other.(map[string]any)["categories"] = []any{}
+	other.(map[string]any)["updated"] = "2026-11-28"
 	for _, raw := range at(other, "versions").([]any) {
 		raw.(map[string]any)["plugins"] = map[string]any{}
 	}
@@ -270,7 +276,7 @@ func TestRegistryIndexChecksNamesPacksSidecarRangesAndRevokedVersions(t *testing
 	format := decode(t, indexJSON())
 	format.(map[string]any)["format"] = json.Number("1")
 	_, err = sok.ValidateRegistryIndex(format)
-	rejects(t, err, "registry index: format must be 2, found 1")
+	rejects(t, err, "registry index: format must be 3, found 1")
 }
 
 func versions(selection *sok.Selection) []string {
@@ -587,4 +593,40 @@ func TestGrantedItemsRejectMalformedDeclarationsAndUnknownRequesters(t *testing.
 		_, err := sok.GrantedFiles(state, grantedFiles(t, c.id, c.manifest), "probe")
 		rejects(t, err, c.want)
 	}
+}
+
+// contract: install.registry.index-cross-checks
+func TestRegistryIndexIsFormat3AndEachPluginCarriesMakerCategoriesAndUpdated(t *testing.T) {
+	valid := func() any {
+		index := decode(t, indexJSON())
+		index.(map[string]any)["format"] = json.Number("3")
+		entry := at(index, "plugins", 0).(map[string]any)
+		entry["maker"] = "soksak"
+		entry["categories"] = []any{}
+		entry["updated"] = "2026-11-28"
+		return index
+	}
+	if _, err := sok.ValidateRegistryIndex(valid()); err != nil {
+		t.Fatal(err)
+	}
+	old := decode(t, indexJSON())
+	old.(map[string]any)["format"] = json.Number("2")
+	_, err := sok.ValidateRegistryIndex(old)
+	rejects(t, err, "registry index: format must be 3, found 2")
+	missing := valid()
+	delete(at(missing, "plugins", 0).(map[string]any), "maker")
+	_, err = sok.ValidateRegistryIndex(missing)
+	rejects(t, err, "registry index: plugin probe: maker is required")
+	long := valid()
+	at(long, "plugins", 0).(map[string]any)["maker"] = strings.Repeat("m", 101)
+	_, err = sok.ValidateRegistryIndex(long)
+	rejects(t, err, "registry index: plugin probe: maker must be 1 to 100 characters")
+	category := valid()
+	at(category, "plugins", 0).(map[string]any)["categories"] = []any{"no-such-category"}
+	_, err = sok.ValidateRegistryIndex(category)
+	rejects(t, err, "registry index: plugin probe: categories category no-such-category is not a plugin category of core")
+	date := valid()
+	at(date, "plugins", 0).(map[string]any)["updated"] = "2026-02-30"
+	_, err = sok.ValidateRegistryIndex(date)
+	rejects(t, err, "registry index: plugin probe: updated must be a UTC date of the form YYYY-MM-DD")
 }

@@ -63,8 +63,9 @@ func TestRegistryBuildWritesTheIndexAfterCheckingEveryRelease(t *testing.T) {
 	}
 	pluginRelease, pluginHash, _ := strings.Cut(plugin, " ")
 	sidecarRelease, sidecarHash, _ := strings.Cut(sidecar, " ")
+	today := time.Now().UTC().Format("2006-01-02")
 	want := `{
-  "format": 2,
+  "format": 3,
   "plugins": [
     {
       "id": "probe",
@@ -73,6 +74,9 @@ func TestRegistryBuildWritesTheIndexAfterCheckingEveryRelease(t *testing.T) {
       "description": "검사용 plugin.",
       "license": "MIT",
       "repository": "https://example.invalid/probe",
+      "maker": "soksak",
+      "categories": [],
+      "updated": "` + today + `",
       "versions": [
         {
           "version": "0.2.0",

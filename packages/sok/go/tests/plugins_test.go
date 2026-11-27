@@ -41,7 +41,7 @@ func pluginTree(t *testing.T) string {
 	writeTree(t, dir, map[string]string{
 		"package.json": `{"name": "@scope/plugin-probe", "version": "0.2.0", "engines": {"soksak": "^0.0.2"},
 			"files": ["plugin.json", "ui"]}`,
-		"plugin.json":   `{"id": "probe", "name": "Probe", "description": "Sample.", "contributes": {"lib.point": [{"range": "^1.0.0", "module": "ui/b.js"}]}, "dependencies": {"@scope/sidecar-worker": "^0.1.0"}}`,
+		"plugin.json":   `{"id": "probe", "maker": "soksak", "name": "Probe", "description": "Sample.", "contributes": {"lib.point": [{"range": "^1.0.0", "module": "ui/b.js"}]}, "dependencies": {"@scope/sidecar-worker": "^0.1.0"}}`,
 		"ui/b.js":       "b",
 		"ui/a/run.sh*":  "run",
 		"test/skip.mjs": "not listed",
@@ -81,7 +81,7 @@ func pluginVersionsFor(t *testing.T, core string, versions ...string) string {
 		writeTree(t, dir, map[string]string{
 			"package.json": `{"name": "@scope/plugin-probe", "version": "` + version + `", "engines": {"soksak": "^` + core + `"},
 				"files": ["plugin.json", "ui"]}`,
-			"plugin.json": `{"id": "probe", "name": "Probe", "description": "Sample.", "contributes": {"lib.point": [{"range": "^1.0.0", "module": "ui/b.js"}]}, "dependencies": {"@scope/sidecar-worker": "^0.1.0"}}`,
+			"plugin.json": `{"id": "probe", "maker": "soksak", "name": "Probe", "description": "Sample.", "contributes": {"lib.point": [{"range": "^1.0.0", "module": "ui/b.js"}]}, "dependencies": {"@scope/sidecar-worker": "^0.1.0"}}`,
 			"ui/b.js":     "b " + version,
 		})
 		result := support.PackRelease(t, dir, releases)
@@ -192,7 +192,7 @@ func unsafeRelease(t *testing.T, path string) string {
 	t.Helper()
 	return support.WriteRelease(t, path, []support.ReleaseEntry{
 		{Name: "package/package.json", Content: `{"name": "@scope/plugin-probe", "version": "0.2.0", "engines": {"soksak": "^0.0.2"}, "files": ["plugin.json"]}`, Mode: 0o644},
-		{Name: "package/plugin.json", Content: `{"id": "probe", "name": "Probe", "description": "Sample.", "contributes": {"lib.point": [{"range": "^1.0.0", "module": "ui/b.js"}]}}`, Mode: 0o644},
+		{Name: "package/plugin.json", Content: `{"id": "probe", "maker": "soksak", "name": "Probe", "description": "Sample.", "contributes": {"lib.point": [{"range": "^1.0.0", "module": "ui/b.js"}]}}`, Mode: 0o644},
 		{Name: "../escape.txt", Content: "outside", Mode: 0o644},
 	})
 }
@@ -270,8 +270,8 @@ func probeEntries(manifest string, extra ...support.ReleaseEntry) []support.Rele
 	}, extra...)
 }
 
-const probeManifest = `{"id": "probe", "name": "Probe", "description": "Sample.", "contributes": {"lib.point": [{"range": "^1.0.0", "module": "ui/b.js"}]}}`
-const viewManifest = `{"id": "probe", "name": "Probe", "description": "Sample.", "mark": "P", "icon": "<svg></svg>", "surface": {"composition": {"kind": "view", "page": "ui/page.html"}}}`
+const probeManifest = `{"id": "probe", "maker": "soksak", "name": "Probe", "description": "Sample.", "contributes": {"lib.point": [{"range": "^1.0.0", "module": "ui/b.js"}]}}`
+const viewManifest = `{"id": "probe", "maker": "soksak", "name": "Probe", "description": "Sample.", "mark": "P", "icon": "<svg></svg>", "surface": {"composition": {"kind": "view", "page": "ui/page.html"}}}`
 
 // contract: cli.plugin.install-refuses-entry-outside-package
 // A plugin release is the pnpm pack file (docs/spec/installation.md#plugin-release), so an entry that does not start
@@ -695,7 +695,7 @@ func dependencyRegistry(t *testing.T, versions ...dependent) string {
 		writeTree(t, dir, map[string]string{
 			"package.json": `{"name": "@scope/plugin-` + item.id + `", "version": "` + item.version + `", "engines": {"soksak": "^0.0.2"},
 				"files": ["plugin.json"]}`,
-			"plugin.json": jsonText(t, entry{"id": item.id, "name": "Probe", "description": "Sample.", "contributes": entry{"lib.point": []any{entry{"range": "^1.0.0", "module": "ui/b.js"}}}, "dependencies": item.dependencies}),
+			"plugin.json": jsonText(t, entry{"id": item.id, "maker": "soksak", "name": "Probe", "description": "Sample.", "contributes": entry{"lib.point": []any{entry{"range": "^1.0.0", "module": "ui/b.js"}}}, "dependencies": item.dependencies}),
 		})
 		result := support.PackRelease(t, dir, releases)
 		sidecars := map[string]string{}
@@ -743,9 +743,12 @@ func dependencyRegistry(t *testing.T, versions ...dependent) string {
 			versions = append(versions, version)
 		}
 		indexed["versions"] = versions
+		indexed["maker"] = "soksak"
+		indexed["categories"] = []any{}
+		indexed["updated"] = "2026-11-28"
 		list = append(list, indexed)
 	}
-	files["index.json"] = jsonText(t, entry{"format": 2, "plugins": list, "sidecars": []any{worker}, "packs": []any{}, "revoked": revoked})
+	files["index.json"] = jsonText(t, entry{"format": 3, "plugins": list, "sidecars": []any{worker}, "packs": []any{}, "revoked": revoked})
 	registry := t.TempDir()
 	writeTree(t, registry, files)
 	return registry
@@ -1023,8 +1026,8 @@ func mismatchedIndex(t *testing.T) string {
 	result := support.PackRelease(t, dir, releases)
 	index := t.TempDir()
 	writeTree(t, index, map[string]string{
-		"index.json": `{"format": 2, "plugins": [{"id": "probe", "package": "@scope/plugin-probe", "name": "Probe", "description": "검사용 plugin.",
-			"license": "MIT", "repository": "https://example.invalid/probe", "versions": [{"version": "0.2.0",
+		"index.json": `{"format": 3, "plugins": [{"id": "probe", "package": "@scope/plugin-probe", "name": "Probe", "description": "검사용 plugin.",
+			"license": "MIT", "repository": "https://example.invalid/probe", "maker": "soksak", "categories": [], "updated": "2026-11-28", "versions": [{"version": "0.2.0",
 			"release": {"url": "file://` + result["release"] + `", "sha256": "` + result["sha256"] + `"},
 			"engines": {"soksak": "^0.0.2"}, "sidecars": {}, "plugins": {}}]}], "sidecars": [], "packs": [],
 			"revoked": {"plugins": [], "sidecars": []}}`,
@@ -1062,8 +1065,8 @@ func schemaOutsideSubsetIndex(t *testing.T) string {
 	t.Helper()
 	index := t.TempDir()
 	writeTree(t, index, map[string]string{
-		"index.json": `{"format": 2, "plugins": [{"id": "probe", "package": "@scope/plugin-probe", "name": "Probe", "description": "검사용 plugin.",
-			"license": "MIT", "repository": "https://example.invalid/probe", "versions": [{"version": "0.2.0",
+		"index.json": `{"format": 3, "plugins": [{"id": "probe", "package": "@scope/plugin-probe", "name": "Probe", "description": "검사용 plugin.",
+			"license": "MIT", "repository": "https://example.invalid/probe", "maker": "soksak", "categories": [], "updated": "2026-11-28", "versions": [{"version": "0.2.0",
 			"release": {"url": "file:///nonexistent/probe-0.2.0.tgz", "sha256": "` + strings.Repeat("0", 64) + `"},
 			"engines": {"soksak": "^0.0.2"}, "sidecars": {}, "plugins": {}}]}], "sidecars": [], "packs": [],
 			"revoked": {"plugins": [], "sidecars": []}}`,
@@ -1078,7 +1081,7 @@ func TestPluginInstallRefusesAManifestWithASchemaOutsideTheSubset(t *testing.T) 
 	runJSON(t, "registry", "use", index, "--config-dir", config)
 	writeTree(t, filepath.Join(config, "plugins/probe/0.2.0"), map[string]string{
 		"package.json": `{"name": "@scope/plugin-probe", "version": "0.2.0", "engines": {"soksak": "^0.0.2"}, "files": ["plugin.json"]}`,
-		"plugin.json":  `{"id": "probe", "name": "Probe", "description": "Sample.", "surface": {"params": {"type": "object", "additionalProperties": false}}}`,
+		"plugin.json":  `{"id": "probe", "maker": "soksak", "name": "Probe", "description": "Sample.", "surface": {"params": {"type": "object", "additionalProperties": false}}}`,
 	})
 	_, err := sok.RunPluginAction(config, "install", "probe", "0.0.2", mustPlatform(t), sok.Running{})
 	rejects(t, err, "plugin probe surface params: unknown field additionalProperties")
@@ -1094,7 +1097,7 @@ func TestManifestDeclaringMigrationsIsRefusedAsAnUnknownMember(t *testing.T) {
 	runJSON(t, "registry", "use", index, "--config-dir", config)
 	writeTree(t, filepath.Join(config, "plugins/probe/0.2.0"), map[string]string{
 		"package.json": `{"name": "@scope/plugin-probe", "version": "0.2.0", "engines": {"soksak": "^0.0.2"}, "files": ["plugin.json"]}`,
-		"plugin.json":  `{"id": "probe", "name": "Probe", "description": "Sample.", "migrations": [{"from": "0.1.0", "module": "ui/migrate.js"}]}`,
+		"plugin.json":  `{"id": "probe", "maker": "soksak", "name": "Probe", "description": "Sample.", "migrations": [{"from": "0.1.0", "module": "ui/migrate.js"}]}`,
 	})
 	_, err := sok.RunPluginAction(config, "install", "probe", "0.0.2", mustPlatform(t), sok.Running{})
 	rejects(t, err, "plugin.json: unknown field migrations")

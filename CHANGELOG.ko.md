@@ -92,6 +92,7 @@
 - F1317-4: 웹 홈 페이지 아이콘이 designIcon에 적힌 선 굵기 대신 크롬 수 home-icon-stroke를 읽는다(mygo 홈 페이지와 같다).
 - F1317-5: 알림 센터 톱니가 제목 표시줄 톱니의 크기를 쓰고, 설정 칩 톱니가 제목 표시줄 톱니의 설정 아이콘을 그린다.
 - F1317-8: view-calls 테스트의 단축키 기대값이 shortcuts.json이 선언한 core.settings-tab.find.focus의 cmd+f 행을 담는다.
+- F1217-9-2: registry index 형식 3이 plugin마다 maker, categories, updated를 가지며, Go와 Rust sok reader는 다른 형식과 이 필드가 없는 항목을 거부하고, `registry build`는 plugin.json에서 이를 채운다(maker는 필수).
 
 ## 2026-11-27
 - F1312-1: 맞추기 버튼 테스트가 버튼을 누를 수 있도록 창을 충분히 키운다.

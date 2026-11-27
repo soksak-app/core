@@ -33,7 +33,10 @@ fn index() -> Value {
     for version in entry["versions"].as_array_mut().unwrap() {
         version["plugins"] = json!({});
     }
-    json!({"format": 2, "plugins": [entry], "sidecars": [sidecar()],
+    entry["maker"] = json!("soksak");
+    entry["categories"] = json!([]);
+    entry["updated"] = json!("2026-11-28");
+    json!({"format": 3, "plugins": [entry], "sidecars": [sidecar()],
         "packs": [{"name": "starter", "description": "처음 설치하는 plugin.", "plugins": ["probe"]}],
         "revoked": {"plugins": [{"id": "probe", "version": "0.3.0", "reason": "breaks saved spaces"}], "sidecars": []}})
 }
@@ -392,6 +395,9 @@ fn registry_index_checks_names_packs_sidecar_ranges_and_revoked_versions() {
     let mut duplicate = index();
     let mut other = plugin();
     other["id"] = json!("other");
+    other["maker"] = json!("soksak");
+    other["categories"] = json!([]);
+    other["updated"] = json!("2026-11-28");
     for version in other["versions"].as_array_mut().unwrap() {
         version["plugins"] = json!({});
     }
@@ -404,7 +410,7 @@ fn registry_index_checks_names_packs_sidecar_ranges_and_revoked_versions() {
     format["format"] = json!(1);
     rejects(
         install::validate_registry_index(&format),
-        "registry index: format must be 2",
+        "registry index: format must be 3",
     );
 }
 
@@ -862,4 +868,48 @@ fn granted_items_reject_malformed_declarations_and_unknown_requesters() {
         let files = granted_files(id, &manifest);
         rejects(install::granted_files(&state, &files, "probe"), want);
     }
+}
+
+// contract: install.registry.index-cross-checks
+#[test]
+fn registry_index_is_format_3_and_each_plugin_carries_maker_categories_and_updated() {
+    let mut valid = index();
+    valid["format"] = json!(3);
+    valid["plugins"][0]["maker"] = json!("soksak");
+    valid["plugins"][0]["categories"] = json!([]);
+    valid["plugins"][0]["updated"] = json!("2026-11-28");
+    install::validate_registry_index(&valid).expect("a format 3 index with its fields");
+    let mut format_2 = valid.clone();
+    format_2["format"] = json!(2);
+    rejects(
+        install::validate_registry_index(&format_2).map(|_| ()),
+        "registry index: format must be 3, found 2",
+    );
+    let mut missing = valid.clone();
+    missing["plugins"][0]
+        .as_object_mut()
+        .unwrap()
+        .remove("maker");
+    rejects(
+        install::validate_registry_index(&missing).map(|_| ()),
+        "registry index: plugin probe: maker is required",
+    );
+    let mut long = valid.clone();
+    long["plugins"][0]["maker"] = json!("m".repeat(101));
+    rejects(
+        install::validate_registry_index(&long).map(|_| ()),
+        "registry index: plugin probe: maker must be 1 to 100 characters",
+    );
+    let mut category = valid.clone();
+    category["plugins"][0]["categories"] = json!(["no-such-category"]);
+    rejects(
+        install::validate_registry_index(&category).map(|_| ()),
+        "registry index: plugin probe: categories category no-such-category is not a plugin category of core",
+    );
+    let mut date = valid.clone();
+    date["plugins"][0]["updated"] = json!("2026-02-30");
+    rejects(
+        install::validate_registry_index(&date).map(|_| ()),
+        "registry index: plugin probe: updated must be a UTC date of the form YYYY-MM-DD",
+    );
 }

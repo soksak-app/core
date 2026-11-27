@@ -18,6 +18,7 @@ import (
 	"strconv"
 	"strings"
 	"unicode/utf16"
+	"unicode/utf8"
 )
 
 var (
@@ -43,11 +44,12 @@ const (
 	settingDescriptionMax = 200
 	addressMax            = 2048
 	setTitleMax           = 40
+	makerMax              = 100
 	menuTitleMax          = 40
 )
 
 // topLevelKeys are the members that plugin.json may hold (validateManifest).
-var topLevelKeys = []string{"id", "name", "description", "mark", "icon", "surface", "sections", "preview", "dependencies", "background",
+var topLevelKeys = []string{"id", "name", "description", "maker", "mark", "icon", "surface", "sections", "preview", "dependencies", "background",
 	"programs", "exposes", "settings", "data", "sidebars", "dialogs", "extends", "contributes", "events", "sessions", "accounts",
 	"categories", "requires"}
 
@@ -738,6 +740,12 @@ func ValidateManifest(value any) error {
 	}
 	if description, ok := manifest["description"].(string); !ok || description == "" || utf16Length(description) > pluginDescriptionMax {
 		return fmt.Errorf("%s: description must be 1 to %d characters", where, pluginDescriptionMax)
+	}
+	// maker is optional here: the registry build requires it for the index (docs/spec/registry.md#build).
+	if maker, has := manifest["maker"]; has {
+		if text, ok := maker.(string); !ok || utf8.RuneCountInString(text) < 1 || utf8.RuneCountInString(text) > makerMax {
+			return fmt.Errorf("%s: maker must be 1 to %d characters", where, makerMax)
+		}
 	}
 	_, hasSurface := manifest["surface"]
 	_, hasSections := manifest["sections"]

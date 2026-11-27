@@ -28,7 +28,7 @@ func serviceFolderRegistry(t *testing.T, transports map[string]string) string {
 		dir := t.TempDir()
 		writeTree(t, dir, map[string]string{
 			"package.json": `{"name": "@scope/plugin-` + id + `", "version": "1.0.0", "engines": {"soksak": "^0.0.2"}, "files": ["plugin.json"]}`,
-			"plugin.json": `{"id": "` + id + `", "name": "Probe", "description": "Sample.", "contributes": {"lib.point": [{"range": "^1.0.0", "module": "ui/b.js"}]},
+			"plugin.json": `{"id": "` + id + `", "maker": "soksak", "name": "Probe", "description": "Sample.", "contributes": {"lib.point": [{"range": "^1.0.0", "module": "ui/b.js"}]},
 				"dependencies": {"` + sidecar + `": "^0.1.0"}}`,
 		})
 		plugin := support.PackRelease(t, dir, releases)

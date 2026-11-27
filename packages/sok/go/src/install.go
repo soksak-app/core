@@ -10,9 +10,11 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	semver "github.com/Masterminds/semver/v3"
@@ -21,9 +23,9 @@ import (
 // InstallFormat is the format number of the registry record that `registry use` writes.
 const InstallFormat = 1
 
-// RegistryIndexFormat is the format number of the registry index. Format 2 records the plugin dependencies of each
-// version in `plugins` (docs/spec/installation.md#registry-index).
-const RegistryIndexFormat = 2
+// RegistryIndexFormat is the format number of the registry index. Format 3 adds maker, categories and updated to each plugin
+// entry, and format 2 records the plugin dependencies of each version in `plugins` (docs/spec/installation.md#registry-index).
+const RegistryIndexFormat = 3
 
 // Installed is the file that holds the installation state inside the configuration directory.
 const Installed = "plugins/installed.json"
@@ -521,6 +523,9 @@ type RegistryPlugin struct {
 	Description string          `json:"description"`
 	License     string          `json:"license"`
 	Repository  string          `json:"repository"`
+	Maker       string          `json:"maker"`
+	Categories  []string        `json:"categories"`
+	Updated     string          `json:"updated"`
 	Versions    []PluginVersion `json:"versions"`
 }
 
@@ -613,13 +618,53 @@ func ValidateRegistryPlugin(value any) error {
 
 // validateRegistryPlugin checks one plugin entry, or one plugin of a registry index when indexed is true. An index
 // version holds the `plugins` record of its plugin dependencies.
+// utcDate is the form of the date that updated holds: YYYY-MM-DD, checked as a calendar date by checkIndexedPluginFields.
+var utcDate = regexp.MustCompile(`^[0-9]{4}-[0-9]{2}-[0-9]{2}$`)
+
+// checkIndexedPluginFields checks the fields that the registry index holds for each plugin: maker, categories and updated
+// (docs/spec/installation.md#registry-index). Each failure names the index and the plugin.
+func checkIndexedPluginFields(entry map[string]any) error {
+	id, _ := text(entry["id"])
+	where := "registry index: plugin " + id
+	maker, ok := entry["maker"]
+	if !ok {
+		return fmt.Errorf("%s: maker is required", where)
+	}
+	if s, ok := text(maker); !ok || utf8.RuneCountInString(s) < 1 || utf8.RuneCountInString(s) > 100 {
+		return fmt.Errorf("%s: maker must be 1 to 100 characters", where)
+	}
+	raw, ok := entry["categories"]
+	if !ok {
+		return fmt.Errorf("%s: categories is required", where)
+	}
+	if _, err := checkCategoryList(where, "categories", raw, nil); err != nil {
+		return err
+	}
+	updated, ok := entry["updated"]
+	if !ok {
+		return fmt.Errorf("%s: updated is required", where)
+	}
+	s, ok := text(updated)
+	if !ok || !utcDate.MatchString(s) {
+		return fmt.Errorf("%s: updated must be a UTC date of the form YYYY-MM-DD", where)
+	}
+	if _, err := time.Parse("2006-01-02", s); err != nil {
+		return fmt.Errorf("%s: updated must be a UTC date of the form YYYY-MM-DD", where)
+	}
+	return nil
+}
+
 func validateRegistryPlugin(value any, indexed bool) error {
 	entry, err := object("registry plugin", value)
 	if err != nil {
 		return err
 	}
 	where := entryWhere("registry plugin", entry, "id")
-	if err := only(where, entry, "description", "id", "license", "name", "package", "repository", "versions"); err != nil {
+	fields := []string{"description", "id", "license", "name", "package", "repository", "versions"}
+	if indexed {
+		fields = append(fields, "categories", "maker", "updated")
+	}
+	if err := only(where, entry, fields...); err != nil {
 		return err
 	}
 	if err := checkDescription(where, entry["description"]); err != nil {
@@ -639,6 +684,11 @@ func validateRegistryPlugin(value any, indexed bool) error {
 	}
 	if _, ok := text(entry["repository"]); !ok {
 		return fmt.Errorf("%s: repository is required", where)
+	}
+	if indexed {
+		if err := checkIndexedPluginFields(entry); err != nil {
+			return err
+		}
 	}
 	versions, err := array(where+" versions", entry["versions"])
 	if err != nil {

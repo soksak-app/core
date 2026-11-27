@@ -9,11 +9,13 @@ use semver::Version;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
+use crate::manifest::PLUGIN_CATEGORIES;
+
 /// The format number of the registry record that `registry use` writes.
 pub const INSTALL_FORMAT: u64 = 1;
 
 /// The format number of the registry index. Format 2 records the plugin dependencies of each version in `plugins`.
-pub const REGISTRY_INDEX_FORMAT: u64 = 2;
+pub const REGISTRY_INDEX_FORMAT: u64 = 3;
 
 /// The format number of the installation state file. Format 2 records the installation folder as a path relative to the configuration folder.
 pub const INSTALLED_FORMAT: u64 = 3;
@@ -486,6 +488,9 @@ pub struct RegistryPlugin {
     pub description: String,
     pub license: String,
     pub repository: String,
+    pub maker: String,
+    pub categories: Vec<String>,
+    pub updated: String,
     pub versions: Vec<PluginVersion>,
 }
 
@@ -587,24 +592,91 @@ pub fn validate_registry_plugin(value: &Value) -> Result<(), String> {
     check_registry_plugin(value, false)
 }
 
+/// Checks the fields that the registry index holds for each plugin: maker, categories and updated
+/// (docs/spec/installation.md#registry-index). Each failure names the index and the plugin.
+fn check_indexed_plugin_fields(entry: &Map<String, Value>) -> Result<(), String> {
+    let id = text(entry.get("id")).unwrap_or_default();
+    let at = format!("registry index: plugin {id}");
+    let maker = entry
+        .get("maker")
+        .ok_or_else(|| format!("{at}: maker is required"))?;
+    if !text(Some(maker)).is_some_and(|maker| (1..=100).contains(&maker.chars().count())) {
+        return Err(format!("{at}: maker must be 1 to 100 characters"));
+    }
+    let categories = entry
+        .get("categories")
+        .ok_or_else(|| format!("{at}: categories is required"))?;
+    let items = categories
+        .as_array()
+        .ok_or_else(|| format!("{at}: categories must be a list of plugin categories"))?;
+    let mut seen = BTreeSet::new();
+    for item in items {
+        let name = item
+            .as_str()
+            .map_or_else(|| item.to_string(), str::to_string);
+        if !PLUGIN_CATEGORIES.contains(&name.as_str()) {
+            return Err(format!(
+                "{at}: categories category {name} is not a plugin category of core"
+            ));
+        }
+        if !seen.insert(name.clone()) {
+            return Err(format!("{at}: categories category {name} repeats"));
+        }
+    }
+    let updated = entry
+        .get("updated")
+        .ok_or_else(|| format!("{at}: updated is required"))?;
+    if !text(Some(updated)).is_some_and(is_utc_date) {
+        return Err(format!(
+            "{at}: updated must be a UTC date of the form YYYY-MM-DD"
+        ));
+    }
+    Ok(())
+}
+
+/// Whether the text is a calendar date of the form YYYY-MM-DD.
+fn is_utc_date(date: &str) -> bool {
+    let bytes = date.as_bytes();
+    if bytes.len() != 10 || bytes[4] != b'-' || bytes[7] != b'-' {
+        return false;
+    }
+    let digits = |range: std::ops::Range<usize>| {
+        date.get(range)
+            .filter(|part| part.bytes().all(|byte| byte.is_ascii_digit()))
+            .and_then(|part| part.parse::<u32>().ok())
+    };
+    let (Some(year), Some(month), Some(day)) = (digits(0..4), digits(5..7), digits(8..10)) else {
+        return false;
+    };
+    let leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
+    let days = match month {
+        1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
+        4 | 6 | 9 | 11 => 30,
+        2 if leap => 29,
+        2 => 28,
+        _ => return false,
+    };
+    (1..=days).contains(&day)
+}
+
 /// Checks one plugin entry. An entry of the index (`indexed`) also holds the plugin dependencies of each version in `plugins`,
 /// which an entry of plugins/<id>.json does not hold (docs/spec/installation.md#registry-index).
 fn check_registry_plugin(value: &Value, indexed: bool) -> Result<(), String> {
     let entry = object("registry plugin", Some(value))?;
     let at = entry_at("registry plugin", entry, "id");
-    only(
-        &at,
-        entry,
-        &[
-            "description",
-            "id",
-            "license",
-            "name",
-            "package",
-            "repository",
-            "versions",
-        ],
-    )?;
+    let mut fields = vec![
+        "description",
+        "id",
+        "license",
+        "name",
+        "package",
+        "repository",
+        "versions",
+    ];
+    if indexed {
+        fields.extend(["categories", "maker", "updated"]);
+    }
+    only(&at, entry, &fields)?;
     check_description(&at, entry.get("description"))?;
     if !text(entry.get("id")).is_some_and(is_identifier) {
         return Err(format!("{at}: id must be a lowercase identifier"));
@@ -618,6 +690,9 @@ fn check_registry_plugin(value: &Value, indexed: bool) -> Result<(), String> {
     check_package_json_name(&format!("{at} package"), entry.get("package"))?;
     if text(entry.get("repository")).is_none() {
         return Err(format!("{at}: repository is required"));
+    }
+    if indexed {
+        check_indexed_plugin_fields(entry)?;
     }
     let mut seen = BTreeSet::new();
     for raw in array(&format!("{at} versions"), entry.get("versions"))? {
@@ -815,9 +890,11 @@ pub fn validate_registry_index(value: &Value) -> Result<Index, String> {
     if let Some(core) = root.get("core") {
         validate_registry_core(core)?;
     }
-    if root.get("format").and_then(Value::as_u64) != Some(REGISTRY_INDEX_FORMAT) {
+    let format = root.get("format");
+    if format.and_then(Value::as_u64) != Some(REGISTRY_INDEX_FORMAT) {
+        let found = format.map_or_else(|| "null".to_string(), Value::to_string);
         return Err(format!(
-            "registry index: format must be {REGISTRY_INDEX_FORMAT}"
+            "registry index: format must be {REGISTRY_INDEX_FORMAT}, found {found}"
         ));
     }
     type Validate = fn(&Value) -> Result<(), String>;

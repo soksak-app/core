@@ -51,7 +51,14 @@ struct Registry {
 }
 
 /// Creates a release from a pack and a release, and writes a registry folder that holds its address and hash.
+const PROBE_PLUGIN_JSON: &str = r#"{"id": "probe", "maker": "soksak", "name": "Probe", "description": "Sample.", "contributes": {"lib.point": [{"range": "^1.0.0", "module": "ui/b.js"}]}, "dependencies": {"@scope/sidecar-worker": "^0.1.0"}}"#;
+
 fn registry_tree() -> Registry {
+    registry_tree_with(PROBE_PLUGIN_JSON)
+}
+
+/// Writes the registry folder of registry_tree with the given plugin.json of the plugin release.
+fn registry_tree_with(plugin_json: &str) -> Registry {
     let platform = soksak_sok::current_platform().expect("platform");
     let releases = Folder::new("registry");
     let plugin = Folder::new("registry");
@@ -63,10 +70,7 @@ fn registry_tree() -> Registry {
                 r#"{"name": "@scope/plugin-probe", "version": "0.2.0", "engines": {"soksak": "^0.0.2"},
                 "files": ["plugin.json", "ui"]}"#,
             ),
-            (
-                "plugin.json",
-                r#"{"id": "probe", "name": "Probe", "description": "Sample.", "contributes": {"lib.point": [{"range": "^1.0.0", "module": "ui/b.js"}]}, "dependencies": {"@scope/sidecar-worker": "^0.1.0"}}"#,
-            ),
+            ("plugin.json", plugin_json),
             ("ui/b.js", "b"),
         ],
     );
@@ -147,7 +151,7 @@ fn registry_build_writes_the_index_after_checking_every_release() {
     );
     let want = format!(
         r#"{{
-  "format": 2,
+  "format": 3,
   "plugins": [
     {{
       "id": "probe",
@@ -156,6 +160,9 @@ fn registry_build_writes_the_index_after_checking_every_release() {
       "description": "검사용 plugin.",
       "license": "MIT",
       "repository": "https://example.invalid/probe",
+      "maker": "soksak",
+      "categories": [],
+      "updated": "{updated}",
       "versions": [
         {{
           "version": "0.2.0",
@@ -211,9 +218,93 @@ fn registry_build_writes_the_index_after_checking_every_release() {
         registry.plugin.1,
         registry.sidecar.0,
         registry.sidecar.1,
-        platform = platform
+        platform = platform,
+        updated = utc_today()
     );
     assert_eq!(std::fs::read_to_string(&index).unwrap(), want);
+}
+
+/// The UTC date of today as YYYY-MM-DD, computed from the system clock.
+fn utc_today() -> String {
+    let days = (std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_secs()
+        / 86_400) as i64;
+    // Howard Hinnant's civil-from-days algorithm for the proleptic Gregorian calendar.
+    let z = days + 719_468;
+    let era = z.div_euclid(146_097);
+    let day_of_era = z - era * 146_097;
+    let year_of_era =
+        (day_of_era - day_of_era / 1460 + day_of_era / 36_524 - day_of_era / 146_096) / 365;
+    let day_of_year = day_of_era - (365 * year_of_era + year_of_era / 4 - year_of_era / 100);
+    let shifted = (5 * day_of_year + 2) / 153;
+    let day = day_of_year - (153 * shifted + 2) / 5 + 1;
+    let month = if shifted < 10 {
+        shifted + 3
+    } else {
+        shifted - 9
+    };
+    let year = year_of_era + era * 400 + i64::from(month <= 2);
+    format!("{year:04}-{month:02}-{day:02}")
+}
+
+/// The first plugin entry of the index in the registry folder.
+fn index_plugin(index: &Path) -> Value {
+    let document: Value = serde_json::from_slice(&std::fs::read(index).unwrap()).unwrap();
+    document["plugins"][0].clone()
+}
+
+// contract: cli.registry.index-fields
+#[test]
+fn registry_build_refuses_a_plugin_without_a_maker_and_writes_no_index() {
+    let registry = registry_tree_with(&PROBE_PLUGIN_JSON.replace("\"maker\": \"soksak\", ", ""));
+    let (code, _, stderr) = run(&["registry", "build", registry.dir.text()]);
+    assert_ne!(code, 0);
+    assert!(stderr.contains("plugin.json maker is required"), "{stderr}");
+    assert!(!registry.dir.path().join("index.json").exists());
+}
+
+// contract: cli.registry.index-fields
+#[test]
+fn registry_build_copies_the_categories_of_the_newest_plugin_json() {
+    let registry = registry_tree_with(&PROBE_PLUGIN_JSON.replace(
+        "\"maker\": \"soksak\", ",
+        "\"maker\": \"soksak\", \"categories\": [\"terminal\"], ",
+    ));
+    let (code, _, stderr) = run(&["registry", "build", registry.dir.text()]);
+    assert_eq!(code, 0, "{stderr}");
+    let entry = index_plugin(&registry.dir.path().join("index.json"));
+    assert_eq!(entry["categories"], json!(["terminal"]));
+    assert_eq!(entry["maker"], json!("soksak"));
+}
+
+// contract: cli.registry.index-fields
+#[test]
+fn registry_build_carries_the_updated_date_of_a_listed_version() {
+    let registry = registry_tree();
+    let (code, _, stderr) = run(&["registry", "build", registry.dir.text()]);
+    assert_eq!(code, 0, "{stderr}");
+    let index = registry.dir.path().join("index.json");
+    // The previous index dates the listed version 2026-01-02. The plugin release is removed, so the version is carried and
+    // the build keeps that date instead of dating it by today.
+    let mut document: Value = serde_json::from_slice(&std::fs::read(&index).unwrap()).unwrap();
+    document["plugins"][0]["updated"] = json!("2026-01-02");
+    let previous = Folder::new("registry");
+    let previous_path = previous.path().join("previous.json");
+    std::fs::write(&previous_path, serde_json::to_vec(&document).unwrap()).unwrap();
+    let location = format!("file://{}", previous_path.display());
+    std::fs::remove_file(&registry.plugin.0).unwrap();
+    let (code, _, stderr) = run(&[
+        "registry",
+        "build",
+        registry.dir.text(),
+        "--previous",
+        &location,
+    ]);
+    assert_eq!(code, 0, "{stderr}");
+    let entry = index_plugin(&index);
+    assert_eq!(entry["updated"], json!("2026-01-02"));
 }
 
 fn replace_in(path: &Path, old: &str, replacement: &str) {
@@ -241,7 +332,7 @@ fn dependency_tree(plugins: Plugins) -> (Folder, Folder) {
         let package = json!({"name": format!("@scope/plugin-{id}"), "version": "1.0.0",
             "engines": {"soksak": "^0.0.2"}, "files": ["plugin.json"]})
         .to_string();
-        let manifest = json!({"id": id, "name": "Probe", "description": "Sample.", "contributes": {"lib.point": [{"range": "^1.0.0", "module": "ui/b.js"}]}, "dependencies": dependencies}).to_string();
+        let manifest = json!({"id": id, "maker": "soksak", "name": "Probe", "description": "Sample.", "contributes": {"lib.point": [{"range": "^1.0.0", "module": "ui/b.js"}]}, "dependencies": dependencies}).to_string();
         write_tree(
             source.path(),
             &[("package.json", &package), ("plugin.json", &manifest)],

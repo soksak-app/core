@@ -14,6 +14,9 @@ use crate::install::RANGE_SEPARATOR;
 /// The limits that the reader names (PLUGIN_DESCRIPTION_MAX, SETTING_LABEL_MAX, SETTING_DESCRIPTION_MAX, ADDRESS_MAX,
 /// SET_TITLE_MAX and the menu title limit).
 const PLUGIN_DESCRIPTION_MAX: usize = 200;
+
+/// The longest maker of a plugin.json (docs/spec/plugins.md#plugin-manifest).
+const MAKER_MAX: usize = 100;
 const SETTING_LABEL_MAX: usize = 40;
 const SETTING_DESCRIPTION_MAX: usize = 200;
 const ADDRESS_MAX: usize = 2048;
@@ -21,10 +24,11 @@ const SET_TITLE_MAX: usize = 40;
 const MENU_TITLE_MAX: usize = 40;
 
 /// The members that plugin.json may hold (validateManifest).
-const TOP_LEVEL_KEYS: [&str; 23] = [
+const TOP_LEVEL_KEYS: [&str; 24] = [
     "id",
     "name",
     "description",
+    "maker",
     "mark",
     "icon",
     "surface",
@@ -2589,6 +2593,17 @@ pub fn validate_manifest(value: &Value) -> Result<(), String> {
         return Err(format!(
             "{where_}: description must be 1 to {PLUGIN_DESCRIPTION_MAX} characters"
         ));
+    }
+    // maker is optional here: the registry build requires it for the index (docs/spec/registry.md#build).
+    if let Some(maker) = manifest.get("maker") {
+        let maker_ok = maker
+            .as_str()
+            .is_some_and(|maker| (1..=MAKER_MAX).contains(&maker.chars().count()));
+        if !maker_ok {
+            return Err(format!(
+                "{where_}: maker must be 1 to {MAKER_MAX} characters"
+            ));
+        }
     }
     let has = |key: &str| manifest.contains_key(key);
     if let Some(raw) = manifest.get("data") {

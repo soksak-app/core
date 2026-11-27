@@ -12,6 +12,7 @@ use crate::install::{
     self, CoreRelease, Index, PluginVersion, RegistryPlugin, RegistrySidecar, Release,
     SidecarVersion,
 };
+use crate::manifest::PLUGIN_CATEGORIES;
 use crate::output::{hex, print_json, read_json_file, replace_file};
 
 type Validate = fn(&Value) -> Result<(), String>;
@@ -207,11 +208,79 @@ pub(crate) fn read_release(at: &str, release: &Release) -> Result<Vec<u8>, Strin
 
 /// Checks that a plugin release holds the plugin.json id and the package.json of its entry, and that the sidecar
 /// dependencies of plugin.json equal the sidecars of the entry. It returns the plugin dependencies of plugin.json.
+/// The maker and the categories that the index holds for a plugin, read from the plugin.json of its newest version.
+type IndexedFields = (String, Vec<String>);
+
+/// The version of the plugin entry with the highest version number. The index checks each version as `x.y.z`.
+fn newest_version(plugin: &RegistryPlugin) -> Result<&PluginVersion, String> {
+    plugin
+        .versions
+        .iter()
+        .max_by_key(|version| semver::Version::parse(&version.version).ok())
+        .ok_or_else(|| format!("plugin {} has no version", plugin.id))
+}
+
+/// Reads maker and categories of the plugin.json of the newest version for the index. maker is required and 1 to 100 characters;
+/// categories is optional and holds the plugin categories of core, and it is empty when plugin.json has none
+/// (docs/spec/registry.md#build).
+fn indexed_manifest_fields(manifest: &Value, at: &str) -> Result<IndexedFields, String> {
+    let maker = manifest
+        .get("maker")
+        .ok_or_else(|| format!("{at}: plugin.json maker is required"))?
+        .as_str()
+        .filter(|maker| (1..=100).contains(&maker.chars().count()))
+        .ok_or_else(|| format!("{at}: plugin.json maker must be 1 to 100 characters"))?;
+    let mut categories: Vec<String> = Vec::new();
+    if manifest.get("categories").is_some() {
+        let names = crate::manifest::plugin_category_list(manifest, "categories")
+            .map_err(|error| format!("{at} plugin.json: {error}"))?;
+        for name in names {
+            if !PLUGIN_CATEGORIES.contains(&name.as_str()) {
+                return Err(format!(
+                    "{at} plugin.json: categories category {name} is not a plugin category of core"
+                ));
+            }
+            if categories.contains(&name) {
+                return Err(format!(
+                    "{at} plugin.json: categories category {name} repeats"
+                ));
+            }
+            categories.push(name);
+        }
+    }
+    Ok((maker.to_string(), categories))
+}
+
+/// The UTC date of the build as YYYY-MM-DD (docs/spec/registry.md#build).
+fn utc_today() -> Result<String, String> {
+    let seconds = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_err(|error| error.to_string())?
+        .as_secs();
+    // The civil date of the day count since 1970-01-01 in the proleptic Gregorian calendar.
+    let z = (seconds / 86_400) as i64 + 719_468;
+    let era = z / 146_097;
+    let day_of_era = z - era * 146_097;
+    let year_of_era =
+        (day_of_era - day_of_era / 1460 + day_of_era / 36_524 - day_of_era / 146_096) / 365;
+    let day_of_year = day_of_era - (365 * year_of_era + year_of_era / 4 - year_of_era / 100);
+    let shifted = (5 * day_of_year + 2) / 153;
+    let day = day_of_year - (153 * shifted + 2) / 5 + 1;
+    let month = if shifted < 10 {
+        shifted + 3
+    } else {
+        shifted - 9
+    };
+    let year = year_of_era + era * 400 + i64::from(month <= 2);
+    Ok(format!("{year:04}-{month:02}-{day:02}"))
+}
+
 fn check_plugin_release(
     index: &Index,
     plugin: &RegistryPlugin,
     version: &PluginVersion,
-) -> Result<BTreeMap<String, String>, String> {
+    newest: bool,
+) -> Result<(BTreeMap<String, String>, Option<IndexedFields>), String> {
     let at = format!("plugin {} {} package", plugin.id, version.version);
     let data = read_release(&at, &version.release)?;
     let files = release_files(&data, &["package.json", "plugin.json"])
@@ -253,7 +322,12 @@ fn check_plugin_release(
             json!(version.sidecars)
         ));
     }
-    Ok(plugins)
+    let fields = if newest {
+        Some(indexed_manifest_fields(&manifest, &at)?)
+    } else {
+        None
+    };
+    Ok((plugins, fields))
 }
 
 /// Checks the plugin dependencies that a plugin version records in the index: each names a listed plugin, and a listed version
@@ -410,6 +484,11 @@ pub fn build_registry(dir: &Path, previous: Option<&Index>) -> Result<Value, Str
                 version["plugins"] = json!({});
             }
         }
+        // maker, categories and updated are set below from the plugin.json of the newest version or the previous index; the
+        // placeholders only satisfy the index validation.
+        entry["maker"] = json!("placeholder");
+        entry["categories"] = json!([]);
+        entry["updated"] = json!("1970-01-01");
     }
     let mut root = json!({"format": install::REGISTRY_INDEX_FORMAT, "plugins": plugins, "sidecars": sidecars, "packs": packs, "revoked": revoked});
     // A registry without core.json lists no core release.
@@ -422,7 +501,24 @@ pub fn build_registry(dir: &Path, previous: Option<&Index>) -> Result<Value, Str
     index.sidecars.sort_by(|a, b| a.name.cmp(&b.name));
     index.packs.sort_by(|a, b| a.name.cmp(&b.name));
     let (mut read, mut carried) = (0, 0);
+    let today = utc_today()?;
     for i in 0..index.plugins.len() {
+        // A newest version that the previous index lists keeps the fields of that index; one that is read takes maker and
+        // categories from its plugin.json (check_plugin_release) and is dated by this build.
+        let newest = newest_version(&index.plugins[i])?.clone();
+        let old = previous.and_then(|old| {
+            old.plugins
+                .iter()
+                .find(|entry| entry.id == index.plugins[i].id)
+        });
+        match old {
+            Some(old) if listed_plugin(previous, &index.plugins[i], &newest).is_some() => {
+                index.plugins[i].maker = old.maker.clone();
+                index.plugins[i].categories = old.categories.clone();
+                index.plugins[i].updated = old.updated.clone();
+            }
+            _ => index.plugins[i].updated = today.clone(),
+        }
         for j in 0..index.plugins[i].versions.len() {
             let plugin = index.plugins[i].clone();
             let version = plugin.versions[j].clone();
@@ -433,7 +529,17 @@ pub fn build_registry(dir: &Path, previous: Option<&Index>) -> Result<Value, Str
                 }
                 None => {
                     read += 1;
-                    check_plugin_release(&index, &plugin, &version)?
+                    let (dependencies, fields) = check_plugin_release(
+                        &index,
+                        &plugin,
+                        &version,
+                        version.version == newest.version,
+                    )?;
+                    if let Some((maker, categories)) = fields {
+                        index.plugins[i].maker = maker;
+                        index.plugins[i].categories = categories;
+                    }
+                    dependencies
                 }
             };
             index.plugins[i].versions[j].plugins = dependencies;

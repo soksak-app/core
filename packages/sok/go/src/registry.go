@@ -20,6 +20,8 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
+	"unicode/utf8"
 )
 
 // readEntries reads the *.json files of one registry folder in name order, checks each entry and checks that the file
@@ -263,7 +265,49 @@ func checkPluginRelease(index *Index, plugin *RegistryPlugin, version *PluginVer
 		return fmt.Errorf("%s: plugin.json dependencies %s differ from the entry %s", where, quote(sidecars), quote(version.Sidecars))
 	}
 	version.Plugins = plugins
+	if version.Version == newestVersion(plugin).Version {
+		if err := indexedManifestFields(plugin, manifest.(map[string]any), where); err != nil {
+			return err
+		}
+	}
 	return checkPluginDependencies(index, plugin, version)
+}
+
+// newestVersion returns the version of the plugin entry with the highest version number.
+func newestVersion(plugin *RegistryPlugin) *PluginVersion {
+	newest := &plugin.Versions[0]
+	for i := range plugin.Versions {
+		a, errA := ParseVersion(plugin.Versions[i].Version)
+		b, errB := ParseVersion(newest.Version)
+		if errA == nil && errB == nil && a.GreaterThan(b) {
+			newest = &plugin.Versions[i]
+		}
+	}
+	return newest
+}
+
+// indexedManifestFields sets maker and categories of the plugin entry from the plugin.json of its newest version. maker is
+// required and 1 to 100 characters; categories is optional and holds the plugin categories of core, and it is empty when
+// plugin.json has none (docs/spec/registry.md#build).
+func indexedManifestFields(plugin *RegistryPlugin, manifest map[string]any, where string) error {
+	maker, ok := text(manifest["maker"])
+	if !ok && manifest["maker"] == nil {
+		return fmt.Errorf("%s: plugin.json maker is required", where)
+	}
+	if !ok || utf8.RuneCountInString(maker) < 1 || utf8.RuneCountInString(maker) > 100 {
+		return fmt.Errorf("%s: plugin.json maker must be 1 to 100 characters", where)
+	}
+	categories := []string{}
+	if raw, has := manifest["categories"]; has {
+		names, err := checkCategoryList(where+" plugin.json", "categories", raw, nil)
+		if err != nil {
+			return err
+		}
+		categories = names
+	}
+	plugin.Maker = maker
+	plugin.Categories = categories
+	return nil
 }
 
 // checkPluginDependencies judges the plugin dependencies that a plugin version records in the index: each names a listed
@@ -299,6 +343,18 @@ func readPreviousIndex(location string) (*Index, error) {
 		return nil, fmt.Errorf("previous index %s: %w", location, err)
 	}
 	return index, nil
+}
+
+// previousPlugin returns the plugin entry of the previous index with the identifier, or nil.
+func previousPlugin(previous *Index, id string) *RegistryPlugin {
+	if previous == nil {
+		return nil
+	}
+	i := slices.IndexFunc(previous.Plugins, func(entry RegistryPlugin) bool { return entry.ID == id })
+	if i < 0 {
+		return nil
+	}
+	return &previous.Plugins[i]
 }
 
 // listedPlugin returns the version of the previous index that has the same plugin identity and version record as version,
@@ -386,6 +442,11 @@ func BuildRegistry(dir string, previous *Index) (map[string]any, error) {
 		for _, raw := range entry.(map[string]any)["versions"].([]any) {
 			raw.(map[string]any)["plugins"] = map[string]any{}
 		}
+		// maker, categories and updated are set below from the plugin.json of the newest version or the previous index; the
+		// placeholders only satisfy the index validation.
+		entry.(map[string]any)["maker"] = "placeholder"
+		entry.(map[string]any)["categories"] = []any{}
+		entry.(map[string]any)["updated"] = "1970-01-01"
 	}
 	root := map[string]any{"format": json.Number(strconv.Itoa(RegistryIndexFormat)), "plugins": plugins, "sidecars": sidecars, "packs": packs, "revoked": revoked}
 	// A registry without core.json lists no core release.
@@ -405,8 +466,16 @@ func BuildRegistry(dir string, previous *Index) (map[string]any, error) {
 	slices.SortFunc(index.Sidecars, func(a, b RegistrySidecar) int { return strings.Compare(a.Name, b.Name) })
 	slices.SortFunc(index.Packs, func(a, b RegistryPack) int { return strings.Compare(a.Name, b.Name) })
 	read, carried := 0, 0
+	today := time.Now().UTC().Format("2006-01-02")
 	for i := range index.Plugins {
 		plugin := &index.Plugins[i]
+		// A newest version that the previous index lists keeps the fields of that index; one that is read takes maker and
+		// categories from its plugin.json (checkPluginRelease) and is dated by this build.
+		if old := previousPlugin(previous, plugin.ID); old != nil && listedPlugin(previous, plugin, newestVersion(plugin)) != nil {
+			plugin.Maker, plugin.Categories, plugin.Updated = old.Maker, old.Categories, old.Updated
+		} else {
+			plugin.Updated = today
+		}
 		for j := range plugin.Versions {
 			version := &plugin.Versions[j]
 			if listed := listedPlugin(previous, plugin, version); listed != nil {

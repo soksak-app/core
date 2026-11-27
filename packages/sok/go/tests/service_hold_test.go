@@ -32,7 +32,7 @@ func heldRegistry(t *testing.T, versions ...string) string {
 		dir := t.TempDir()
 		writeTree(t, dir, map[string]string{
 			"package.json": `{"name": "@scope/plugin-probe", "version": "` + version + `", "engines": {"soksak": "^0.0.2"}, "files": ["plugin.json", "ui"]}`,
-			"plugin.json": `{"id": "probe", "name": "Probe", "description": "Sample.", "contributes": {"lib.point": [{"range": "^1.0.0", "module": "ui/b.js"}]},
+			"plugin.json": `{"id": "probe", "maker": "soksak", "name": "Probe", "description": "Sample.", "contributes": {"lib.point": [{"range": "^1.0.0", "module": "ui/b.js"}]},
 				"dependencies": {"` + heldSidecar + `": "` + ranges[version] + `"}}`,
 			"ui/b.js": "b " + version,
 		})

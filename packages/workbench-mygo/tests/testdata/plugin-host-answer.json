@@ -34,7 +34,7 @@
     "core": "1.0.0",
     "registry": "file:///registry/index.json",
     "index": {
-      "format": 2,
+      "format": 3,
       "plugins": [
         {
           "id": "gamma",
@@ -43,6 +43,9 @@
           "description": "the charts",
           "license": "MIT",
           "repository": "https://example.invalid/gamma",
+          "maker": "soksak",
+          "categories": [],
+          "updated": "2026-11-28",
           "versions": [
             {
               "version": "1.0.0",

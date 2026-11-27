@@ -92,6 +92,7 @@
 - F1317-4: The web home page icons read the chrome metric home-icon-stroke, as the mygo home page does, instead of a stroke width written in designIcon.
 - F1317-5: The notice-center gear takes the title bar gear size, and the settings chip gear draws the settings icon of the title bar gear.
 - F1317-8: The shortcut expectation of the view-calls test holds the cmd+f row of core.settings-tab.find.focus that shortcuts.json declares.
+- F1217-9-2: The registry index format 3 carries maker, categories and updated for each plugin; the Go and Rust sok readers refuse other formats and entries without the fields, and `registry build` fills them from plugin.json (maker required).
 
 ## 2026-11-27
 - F1312-1: The fix-button test sets the window tall enough to press the fix button of the first width.

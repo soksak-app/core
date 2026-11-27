@@ -68,11 +68,11 @@ fn cases() -> Vec<ManifestCase> {
 fn index_for_release(path: &Path, sum: &str) -> Folder {
     let dir = Folder::new("manifest-index");
     let plugin = json!({"id": "probe", "package": "@scope/plugin-probe", "name": "Probe",
-        "description": "검사용 plugin.", "license": "MIT", "repository": "https://example.invalid/probe",
+        "description": "검사용 plugin.", "license": "MIT", "repository": "https://example.invalid/probe", "maker": "soksak", "categories": [], "updated": "2026-11-28",
         "versions": [{"version": "0.2.0",
             "release": {"url": format!("file://{}", path.display()), "sha256": sum},
             "engines": {"soksak": "^0.0.2"}, "sidecars": {}, "plugins": {}}]});
-    let index = json!({"format": 2, "plugins": [plugin], "sidecars": [], "packs": [],
+    let index = json!({"format": 3, "plugins": [plugin], "sidecars": [], "packs": [],
         "revoked": {"plugins": [], "sidecars": []}});
     write_tree(dir.path(), &[("index.json", &index.to_string())]);
     dir
