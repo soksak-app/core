@@ -145,7 +145,7 @@ func TestEveryChromeNameThatASourceReadsIsDeclared(t *testing.T) {
 				plain(name)
 			case base == "picker.go":
 				chrome("picker-" + name)
-			case base == "settings_draw.go" || base == "shell_debug.go" || base == "plain_controls.go":
+			case base == "settings_draw.go" || base == "components_settings.go" || base == "shell_debug.go" || base == "plain_controls.go":
 				chrome(name)
 			default:
 				t.Errorf("%s reads %s through a closure that this test does not know", source, name)
