@@ -5460,71 +5460,65 @@
         }
       },
       {
-        "name": "core.home.form.open",
-        "description": "Opens the project home form that creates a project folder (create), adopts an existing folder (open) or clones a Git repository (import).",
+        "name": "core.home.add",
+        "description": "Creates a folder in the place that the save panel chooses, and opens it as a project.",
+        "params": {
+          "type": "object",
+          "properties": {}
+        },
+        "result": {
+          "type": "null"
+        }
+      },
+      {
+        "name": "core.home.open-folder",
+        "description": "Opens the folder that the system dialog chooses as a project.",
+        "params": {
+          "type": "object",
+          "properties": {}
+        },
+        "result": {
+          "type": "null"
+        }
+      },
+      {
+        "name": "core.home.import",
+        "description": "Focuses the search field, where the address of a Git repository is typed.",
+        "params": {
+          "type": "object",
+          "properties": {}
+        },
+        "result": {
+          "type": "null"
+        }
+      },
+      {
+        "name": "core.home.clone",
+        "description": "Clones the address into the folder that the system dialog chooses, and opens the clone as a project.",
         "params": {
           "type": "object",
           "properties": {
-            "mode": {
-              "enum": ["create", "open", "import"]
-            },
-            "parent": {
+            "address": {
               "type": "string"
             }
           },
-          "required": ["mode"]
+          "required": ["address"]
         },
         "result": {
           "type": "null"
         }
       },
       {
-        "name": "core.home.form.set",
-        "description": "Sets a field of the project home form.",
+        "name": "core.home.open-path",
+        "description": "Opens the path as a project directly.",
         "params": {
           "type": "object",
           "properties": {
-            "field": {
-              "enum": ["name", "parent", "address"]
-            },
-            "value": {
+            "path": {
               "type": "string"
             }
           },
-          "required": ["field", "value"]
-        },
-        "result": {
-          "type": "null"
-        }
-      },
-      {
-        "name": "core.home.form.submit",
-        "description": "Submits the project home form: creates the folder when asked, then opens it as a project.",
-        "params": {
-          "type": "object",
-          "properties": {}
-        },
-        "result": {
-          "type": "null"
-        }
-      },
-      {
-        "name": "core.home.form.cancel",
-        "description": "Closes the project home form.",
-        "params": {
-          "type": "object",
-          "properties": {}
-        },
-        "result": {
-          "type": "null"
-        }
-      },
-      {
-        "name": "core.home.choose-folder",
-        "description": "Asks for a folder with the system dialog and puts it in the form's parent field.",
-        "params": {
-          "type": "object",
-          "properties": {}
+          "required": ["path"]
         },
         "result": {
           "type": "null"
@@ -6442,10 +6436,6 @@
         "description": "The button of the project home that opens the form of a Git repository import (docs/spec/projects.md#project-home)."
       },
       {
-        "name": "core.home.form.address",
-        "description": "The repository address field of the import form of the project home."
-      },
-      {
         "name": "core.home.add",
         "description": "The primary button of the project home that creates a project."
       },
@@ -6478,28 +6468,12 @@
         "description": "The row that opens a typed path as a project, with its open button."
       },
       {
+        "name": "core.home.clone",
+        "description": "The primary button of the project home that clones a typed Git address (docs/spec/projects.md#project-home)."
+      },
+      {
         "name": "core.home.no-results",
         "description": "The note shown when the search text matches no project."
-      },
-      {
-        "name": "core.home.form.name",
-        "description": "The project folder name field of the project home form."
-      },
-      {
-        "name": "core.home.form.parent",
-        "description": "The parent or folder path field of the project home form."
-      },
-      {
-        "name": "core.home.form.choose",
-        "description": "The folder selection button of the project home form."
-      },
-      {
-        "name": "core.home.form.submit",
-        "description": "The submit button of the project home form."
-      },
-      {
-        "name": "core.home.form.cancel",
-        "description": "The cancel button of the project home form."
       },
       {
         "name": "core.sidebar.edge",

@@ -7,7 +7,9 @@ import test from "node:test";
 // The host calls that show a system dialog or save panel, and the commands whose handlers await them. The declared commands
 // must match this map exactly: a new dialog command is added here in the same change.
 const DIALOG_COMMANDS = {
-  "core.home.choose-folder": "folderChoose",
+  "core.home.open-folder": "folderChoose",
+  "core.home.clone": "folderChoose",
+  "core.home.add": "folderSave",
   "core.settings.choose-folder": "folderChoose",
   "core.file.place": "filePlace",
   "core.debug.save": "debugSave",

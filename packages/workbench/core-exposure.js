@@ -1010,11 +1010,11 @@ export async function installCoreExposure({ home, renames, chrome, drawn, memory
   });
   registry.command("core.home.select", ({ step }) => { home.actions.select(step); });
   registry.command("core.home.open", async ({ project }) => { await home.actions.open(project); });
-  registry.command("core.home.form.open", ({ mode, parent }) => { home.actions.openForm(mode, parent); });
-  registry.command("core.home.form.set", ({ field, value: input }) => { home.actions.setField(field, input); });
-  registry.command("core.home.form.submit", async () => { await home.actions.submitForm(); });
-  registry.command("core.home.form.cancel", () => { home.actions.cancelForm(); });
-  registry.command("core.home.choose-folder", async () => { await home.actions.chooseFolder(); });
+  registry.command("core.home.add", async () => { await home.actions.add(); });
+  registry.command("core.home.open-folder", async () => { await home.actions.openFolder(); });
+  registry.command("core.home.import", () => { home.actions.importRepository(); });
+  registry.command("core.home.clone", async ({ address }) => { await home.actions.clone(address); });
+  registry.command("core.home.open-path", async ({ path }) => { await home.actions.openPath(path); });
   registry.command("core.home.pin", async ({ project }) => { await home.actions.pin(project); });
   registry.command("core.home.confirm", async ({ project, answer }) => { await home.actions.confirm(project, answer); });
   registry.command("core.home.remove", async ({ project }) => {

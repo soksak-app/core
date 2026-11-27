@@ -1037,7 +1037,7 @@ const FEATURE_LINKS = [
   {
     id: "F1145",
     implementation: [
-      { file: "packages/workbench/home.js", symbol: "mark(add, 'core.home.form.open', { mode: 'create' });" },
+      { file: "packages/workbench/home.js", symbol: "expose: 'core.home.add', command: 'core.home.add'" },
     ],
     tests: [
       { file: "packages/workbench/test/home.test.mjs", id: "each pressable element of the project home carries the parameters that its command requires" },
@@ -1718,7 +1718,7 @@ const FEATURE_LINKS = [
     tests: [
       { file: "packages/workbench/test/error-occurrences.test.mjs", id: "equal text from two origins shares a toast and records both occurrences" },
       { file: "packages/workbench/test/stored-file-errors.test.mjs", id: "the actual start document shows and exposes a dismissible failed workspace toast before the project home starts" },
-      { file: "packages/workbench/test/home.test.mjs", id: "the project form uses the shared error toast when its folder is empty" },
+      { file: "packages/workbench/test/home.test.mjs", id: "a folder that the project home cannot create shows its error in the shared error toast" },
       { file: "packages/workbench-mygo/tests/errors_screen_test.go", id: "TestWorkbenchErrorsWithTheSameTextKeepTheirOrigins" },
       { file: "packages/workbench-mygo/tests/home_test.go", id: "TestAFailedOpenFromTheHomeShowsADismissibleToast" },
     ],
@@ -11960,7 +11960,7 @@ const FEATURE_LINKS = [
   },
   {
     id: "F208",
-    implementation: [{ file: "packages/workbench/exposure.json", symbol: "\"name\": \"core.home.choose-folder\"" }],
+    implementation: [{ file: "packages/workbench/exposure.json", symbol: "\"name\": \"core.home.open-folder\"" }],
     tests: [{ file: "packages/workbench/test/dialog-command-timeout.test.mjs", id: "every declared command that shows a dialog is listed with its host call" }],
     expected: "Each declared command that shows a system dialog or save panel declares no time limit: the answer of the dialog ends it.",
     levels: ["unit"],

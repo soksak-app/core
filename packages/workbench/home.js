@@ -2,7 +2,6 @@
 // projects of the registry, opens one in place, pins, and removes records from the list. It has no tabs and no plugin entry.
 import * as projects from "./projects.js";
 import { fresh } from "./plane.js";
-import { value } from "./settings.js";
 import { windows } from "@soksak/runtime";
 import { delegate, mark, run } from "./commands.js";
 import { errorToasts, hideError, showError } from "./shown-errors.js";
@@ -10,6 +9,9 @@ import * as parts from "./components-home.js";
 import { letterMark } from "./settings-components.js";
 
 const TINTS = ["#ffb36b", "#7fe3b0", "#7db4ff", "#e08bd8", "#f2d16b"];
+
+/** The suggested name of a new project folder in the save panel. */
+const NEW_FOLDER_NAME = 'my-project';
 
 /* Folder error messages of the host (workspace.folder.messages in docs/spec/host-contract.md) and the reason shown on the row. The row shows the path
    on its own line, so the reason does not contain the path. */
@@ -49,9 +51,8 @@ export function createHome(root) {
   const list = parts.homeRegion("home__list", { role: "listbox" });
   list.setAttribute("aria-label", "프로젝트");
   const actionsRow = parts.homeRegion("home__actions");
-  const form = parts.homeRegion("home__form", { hidden: true });
   root.replaceChildren(parts.homeScreen({
-    brand: parts.homeBrand(), search: parts.homeSearch(), actions: actionsRow, form, list, hint: parts.homeHint(),
+    brand: parts.homeBrand(), search: parts.homeSearch(), actions: actionsRow, list, hint: parts.homeHint(),
   }));
   const search = root.querySelector('[data-expose="core.home.search"]');
   // Cmd+Backspace in the search field asks the removal of the selected row, as the design's launcher input does; the field keeps its text
@@ -68,8 +69,6 @@ export function createHome(root) {
   let selected = null;
   let confirming = null;
   let pending = false;
-  let formMode = null;
-  let formPath = null;
 
   // default: a folder that has not been read yet has no error.
   const folders = new Map();
@@ -178,8 +177,11 @@ export function createHome(root) {
     const query = search.value.trim();
     if (!shown.length && query) {
       if (/^[/~]/.test(query)) {
-        const open = parts.homeButton('열기', { tone: 'primary', expose: 'core.home.path', command: 'core.home.form.open', params: { mode: 'open', parent: query } });
+        const open = parts.homeButton('열기', { tone: 'primary', expose: 'core.home.path', command: 'core.home.open-path', params: { path: query } });
         wanted.push(parts.homePath(query, open));
+      } else if (isGitAddress(query)) {
+        const clone = parts.homeButton('git 저장소 가져오기', { tone: 'primary sm', expose: 'core.home.clone', command: 'core.home.clone', params: { address: query } });
+        wanted.push(parts.homeGitRow(query, clone));
       } else {
         wanted.push(parts.homeNoResults(query));
       }
@@ -198,74 +200,28 @@ export function createHome(root) {
   /** The actions row: the new project button and the open folder button. */
   function renderActions() {
     if (actionsRow.children.length) return;
-    const add = parts.homeButton('새 프로젝트', { tone: 'primary', icon: 'plus', expose: 'core.home.add', command: 'core.home.form.open', params: { mode: 'create' } });
-    const open = parts.homeButton('폴더 열기', { icon: 'folder', expose: 'core.home.open-folder', command: 'core.home.form.open', params: { mode: 'open' } });
-    const clone = parts.homeButton('git 저장소 가져오기', { icon: 'refresh', expose: 'core.home.import', command: 'core.home.form.open', params: { mode: 'import' } });
+    const add = parts.homeButton('새 프로젝트', { tone: 'primary', icon: 'plus', expose: 'core.home.add', command: 'core.home.add' });
+    const open = parts.homeButton('폴더 열기', { icon: 'folder', expose: 'core.home.open-folder', command: 'core.home.open-folder' });
+    const clone = parts.homeButton('git 저장소 가져오기', { icon: 'refresh', expose: 'core.home.import', command: 'core.home.import' });
     actionsRow.append(add, open, clone);
   }
 
-  /** The target of an import: <projectsFolder>/<name>, where the name is the last element of the address without .git. */
-  function importTarget(address) {
-    const text = address.trim();
-    if (text === '') throw new Error('the address is empty');
-    if (text.startsWith('-')) throw new Error('the address starts with -');
-    const name = text.replace(/\/+$/, '').replace(/\.git$/, '').split(/[/:]/).pop();
+  /** Whether the search text is a git address: a URL with a scheme, an scp-like address, or a path that ends with .git. */
+  function isGitAddress(text) {
+    return /^(https?|ssh|git):\/\//i.test(text) || /^[\w.-]+@[\w.-]+:/.test(text) || /\.git$/i.test(text);
+  }
+
+  /** The folder of a clone: <destination>/<name>, where the name is the last element of the address without .git (docs/spec/projects.md#project-folder). */
+  function cloneTarget(folder, address) {
+    const name = address.replace(/\/+$/, '').replace(/\.git$/, '').split(/[/:]/).pop();
     if (name === '') throw new Error('the address has no repository name');
-    return `${String(value('projectsFolder')).replace(/\/+$/, '')}/${name}`;
+    return `${folder.replace(/\/+$/, '')}/${name}`;
   }
 
-  /** The output lines of the clone that the form shows, and the output area of the import form that receives them. */
-  let cloneOutput = null;
-  function showCloneLine(line) { if (cloneOutput) cloneOutput.textContent += `${line}\n`; }
-
-  /** The import form: one address field, the target shown under it, and the submit that clones the address (docs/spec/projects.md#project-folder). */
-  function renderImport() {
-    const fields = parts.homeFormFields();
-    form.append(parts.homeFormTitle('Git 저장소 가져오기'));
-    const { label, input } = parts.homeFormField({ name: 'address', title: '저장소 주소', placeholder: 'https://…', expose: 'core.home.form.address' });
-    fields.append(label);
-    const target = parts.homeFormTarget();
-    cloneOutput = parts.homeFormOutput();
-    const show = () => { try { target.textContent = importTarget(input.value); } catch { target.textContent = '—'; } };
-    input.addEventListener('input', show); show();
-    fields.append(target, cloneOutput);
-    const cancel = parts.homeButton('취소', { expose: 'core.home.form.cancel', command: 'core.home.form.cancel' });
-    const submit = parts.homeButton('가져오기', { tone: 'primary', expose: 'core.home.form.submit', command: 'core.home.form.submit' });
-    fields.append(parts.homeFormActions([cancel, submit])); form.append(fields);
-    fields.addEventListener('keydown', (event) => { if (event.key === 'Enter') { event.preventDefault(); submit.click(); } });
-    input.focus();
-  }
-
-  function renderForm() {
-    if (form.hidden) return;
-    if (form.dataset.mode === formMode) return;
-    form.dataset.mode = formMode;
-    form.replaceChildren();
-    if (formMode === 'import') { renderImport(); return; }
-    const creates = formMode === 'create';
-    form.append(parts.homeFormTitle(creates ? '새 폴더로 프로젝트 만들기' : '기존 폴더로 프로젝트 만들기'));
-    const fields = parts.homeFormFields();
-    const field = (name, title, placeholder, expose) => {
-      const { label, input } = parts.homeFormField({ name, title, placeholder, expose });
-      fields.append(label); return input;
-    };
-    if (creates) field('name', '프로젝트 폴더 이름', 'my-project', 'core.home.form.name');
-    const parent = field('parent', creates ? '생성 위치' : '폴더 경로', '/Users/…', 'core.home.form.parent');
-    if (formPath !== null) parent.value = formPath;
-    const choose = parts.homeButton('폴더 선택', { expose: 'core.home.form.choose', command: 'core.home.choose-folder' });
-    parent.parentElement.append(choose);
-    const cancel = parts.homeButton('취소', { expose: 'core.home.form.cancel', command: 'core.home.form.cancel' });
-    const submit = parts.homeButton(creates ? '생성 후 열기' : '프로젝트로 열기', { tone: 'primary', expose: 'core.home.form.submit', command: 'core.home.form.submit' });
-    fields.append(parts.homeFormActions([cancel, submit])); form.append(fields);
-    // Enter runs the submit command. The default submission of the form is not used.
-    fields.addEventListener('keydown', (event) => { if (event.key === 'Enter') { event.preventDefault(); submit.click(); } });
-    fields.querySelector('input').focus();
-  }
-
-  function formField(name) {
-    const input = form.querySelector(`input[name="${name}"]`);
-    if (form.hidden || !input) throw new Error(`the form has no ${name} field`);
-    return input;
+  /** Opens the project at root. The color is the first one that no project of the list uses. */
+  function openProjectAt(root) {
+    // default: if every color is already in use, the first color is used again.
+    return projects.open({ root, color: TINTS.find((t) => !projects.all().some((p) => p.color === t)) ?? TINTS[0], layout: fresh() });
   }
 
   function render() {
@@ -278,7 +234,6 @@ export function createHome(root) {
     // Each row carries its selection, so the rows of the selection and of the previous selection are drawn again.
     renderActions();
     renderList(shown);
-    renderForm();
   }
 
   const state = () => {
@@ -291,7 +246,6 @@ export function createHome(root) {
       confirming,
       previewErrors: {},
       folderErrors,
-      formMode: form.hidden ? null : formMode,
       pending,
     };
   };
@@ -326,48 +280,56 @@ export function createHome(root) {
     // Removes the record and its spaces from the registry; the folder is not changed (docs/spec/projects.md#project-home).
     remove: (id) => perform(() => projects.close(id)),
     pin: (id) => { const project = projects.all().find((p) => p.id === id); if (!project) throw new Error(`unknown project ${id}`); return perform(() => projects.pin(id, !project.pinned)); },
-    openForm(mode, parent) {
-      if (mode === 'create' && !windows.createsFolders) throw new Error('this application cannot create folders');
-      if (mode === 'import' && !windows.clonesRepositories) throw new Error('this application cannot import repositories');
-      if (mode !== 'create' && mode !== 'open' && mode !== 'import') throw new Error(`unknown form mode ${mode}`);
-      // default: a form without a parent has no parent folder.
-      // a create form starts in projectsFolder, the base folder of new projects; the person may replace it.
-      formMode = mode; formPath = parent ?? (mode === 'create' ? value('projectsFolder') : null); form.hidden = false; form.dataset.mode = '';
-      errors.withdraw('home');
-      render();
-    },
-    cancelForm() { if (form.hidden) throw new Error('the form is not open'); form.hidden = true; formMode = null; form.dataset.mode = ''; form.replaceChildren(); render(); },
-    setField(name, value) { formField(name).value = value; },
-    chooseFolder() { formField('parent'); return perform(async () => { const path = await windows.chooseFolder(); if (path) formField('parent').value = path; }); },
-    submitForm() {
-      if (form.hidden) throw new Error('the form is not open');
+    /** Creates a folder in the place that the save panel chooses, and opens it as a project (docs/spec/projects.md#project-home). */
+    add() {
+      if (!windows.createsFolders) throw new Error('this application cannot create folders');
       return perform(async () => {
-        let target;
-        if (formMode === 'import') {
-          // The address is refused before the clone starts; the host refuses an existing target and a failed clone with its own text.
-          const address = formField('address').value.trim();
-          cloneOutput.textContent = '';
-          target = (await windows.cloneProject({ address, target: importTarget(address) }, showCloneLine)).root;
-        } else {
-          target = formField('parent').value.trim();
-          if (formMode === 'create') target = (await windows.createFolder({ parent: target, name: formField('name').value.trim() })).root;
-        }
-        // default: if every color is already in use, the first color is used again.
-        await projects.open({ root: target, color: TINTS.find((t) => !projects.all().some((p) => p.color === t)) ?? TINTS[0], layout: fresh() });
-        form.hidden = true; formMode = null; form.dataset.mode = ''; form.replaceChildren();
+        const path = await windows.folderSave({ suggestedName: NEW_FOLDER_NAME });
+        if (path === null) return;
+        const cut = path.lastIndexOf('/');
+        const created = await windows.createFolder({ parent: path.slice(0, cut) || '/', name: path.slice(cut + 1) });
+        await openProjectAt(created.root);
       });
+    },
+    /** Opens the folder that the system folder dialog chooses as a project. */
+    openFolder() {
+      return perform(async () => {
+        const path = await windows.chooseFolder();
+        if (path) await openProjectAt(path);
+      });
+    },
+    /** Focuses the search field, where the address of a repository is typed. */
+    importRepository() {
+      if (!windows.clonesRepositories) throw new Error('this application cannot import repositories');
+      search.focus();
+    },
+    /** Clones the address into the folder that the system folder dialog chooses, and opens the clone as a project. */
+    clone(address) {
+      if (!windows.clonesRepositories) throw new Error('this application cannot import repositories');
+      if (typeof address !== 'string') throw new Error('address must be a string');
+      const text = address.trim();
+      if (text === '') throw new Error('the address is empty');
+      if (text.startsWith('-')) throw new Error('the address starts with -');
+      return perform(async () => {
+        const folder = await windows.chooseFolder();
+        if (!folder) return;
+        const cloned = await windows.cloneProject({ address: text, target: cloneTarget(folder, text) }, () => {});
+        await openProjectAt(cloned.root);
+      });
+    },
+    /** Opens the path that the person typed as a project directly. */
+    openPath(path) {
+      if (typeof path !== 'string' || path.trim() === '') throw new Error('path must be a non-empty string');
+      return perform(() => openProjectAt(path.trim()));
     },
   };
 
   // The keys of the home run declared commands; the search field keeps its own text editing keys.
   root.addEventListener('keydown', (event) => {
-    const inForm = !form.hidden && form.contains(event.target);
-    if (inForm) return;
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') { event.preventDefault(); run('core.home.select', { step: event.key === 'ArrowDown' ? 1 : -1 }); }
     else if (event.key === 'Enter' && selected !== null) { event.preventDefault(); run('core.home.open', {}); }
     else if (event.key === 'Escape' && search.value !== '') { event.preventDefault(); run('core.home.search', { query: '' }); }
   });
   delegate(root);
-  form.hidden = true;
   return { render, state, actions, refreshFolders: () => { foldersFor = null; }, idle: () => Promise.resolve() };
 }
