@@ -1,7 +1,7 @@
 // Checks that every visible object of every workbench screen is drawn through a component of the component set (F1290,
 // AGENTS.md: every visible object of every screen is an instance of a component; a page declares and composes components).
 //
-// Web: the component modules are packages/workbench/components.js, settings-controls.js and settings-components.js. Every other
+// Web: the component modules are packages/workbench/components*.js, settings-controls.js and settings-components.js (F1290-20). Every other
 // workbench module that creates an element outside them (element, createElement, innerHTML, insertAdjacentHTML) is a finding.
 // Mygo: the component set is every function of packages/workbench-mygo/src/components*.go and the draw functions named in
 // MYGO_COMPONENTS. Every other mygo draw source that calls a ui drawing primitive outside them is a finding. b.group and s.sideRows
@@ -16,8 +16,10 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = new URL("../", import.meta.url).pathname;
 const WEB_DIR = "packages/workbench";
-// The web component modules of the set (F1290).
-export const WEB_COMPONENT_MODULES = Object.freeze(["components.js", "settings-controls.js", "settings-components.js"]);
+// The web component modules of the set (F1290-20): every components*.js of the workbench, and the two settings component modules.
+// A file that is absent is not a finding, so a component module that a screen does not need is not required to exist.
+export const WEB_COMPONENT_FILE = /^components.*\.js$/;
+export const WEB_COMPONENT_MODULES = Object.freeze(["settings-controls.js", "settings-components.js"]);
 const MYGO_DIR = "packages/workbench-mygo/src";
 
 // The mygo component files of the set: every function they define is a component (F1290).
@@ -86,7 +88,7 @@ export function missingComponents(sources) {
 
 /** The web workbench modules that the check reads: every .js of the workbench except the component modules. */
 export function webModules(names) {
-  return names.filter((name) => name.endsWith(".js") && !WEB_COMPONENT_MODULES.includes(name));
+  return names.filter((name) => name.endsWith(".js") && !WEB_COMPONENT_FILE.test(name) && !WEB_COMPONENT_MODULES.includes(name));
 }
 
 /** The mygo draw sources that the check reads: every .go of the mygo workbench except the test files and the component files. */
@@ -97,7 +99,6 @@ export function mygoSources(names) {
 /** Runs the check over the repository and returns its findings and the mygo component names that no source defines. */
 export function auditRepository(root = ROOT) {
   const webNames = readdirSync(join(root, WEB_DIR));
-  const absentModules = WEB_COMPONENT_MODULES.filter((name) => !webNames.includes(name));
   const webFiles = webModules(webNames);
   const webFindings = webFiles.flatMap((name) => auditWebModule(`${WEB_DIR}/${name}`, readFileSync(join(root, WEB_DIR, name), "utf8")));
   const mygoNames = readdirSync(join(root, MYGO_DIR));
@@ -107,16 +108,15 @@ export function auditRepository(root = ROOT) {
     .map((name) => readFileSync(join(root, MYGO_DIR, name), "utf8"));
   const allMygoTexts = [...componentTexts, ...mygoFiles.map((name) => readFileSync(join(root, MYGO_DIR, name), "utf8"))];
   const missing = missingComponents(allMygoTexts);
-  return { findings: [...webFindings, ...mygoFindings], missing, absentModules };
+  return { findings: [...webFindings, ...mygoFindings], missing };
 }
 
 function main() {
-  const { findings, missing, absentModules } = auditRepository();
-  for (const name of absentModules) console.error(`${WEB_DIR}: component module ${name} is listed but absent`);
+  const { findings, missing } = auditRepository();
   for (const name of missing) console.error(`${MYGO_DIR}: component ${name} is not defined by any mygo draw source`);
   for (const { file, line, what } of findings) console.error(`${file}:${line}: ${what}`);
-  if (findings.length > 0 || missing.length > 0 || absentModules.length > 0) {
-    console.error(`Component checks failed: ${findings.length} finding(s), ${missing.length} missing component(s), ${absentModules.length} absent module(s).`);
+  if (findings.length > 0 || missing.length > 0) {
+    console.error(`Component checks failed: ${findings.length} finding(s), ${missing.length} missing component(s).`);
     process.exitCode = 1;
     return;
   }
