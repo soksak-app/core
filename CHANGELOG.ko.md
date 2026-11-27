@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-27
+- F1304-3: 프로젝트 홈 명세는 세 동작을 core.home.add(시스템 저장 대화상자), core.home.open-folder(시스템 폴더 대화상자), core.home.import(검색 칸에 포커스)와 core.home.clone, core.home.open-path 명령으로 적고, 폼 명령을 더 이상 적지 않는다.
 - F1306: 없는 플러그인의 사이드바 글이 상태를 디자인 말로 쓰고, 불러오지 못했거나 요구하는 플러그인은 한 오류 경로가 보이는 오류가 된다.
 - F1290-14-5: 웹 host의 선택된 사이드바 탭이 디자인 선택 세그먼트의 모양을 가진다: 칩 배경, 글자색, 굵기 600과 안쪽 강조 테두리.
 - F1217-17-23-4: 작업 공간 사이드바 Order가 명세대로 rowControls를 선언한다. sidebar-sets 원천 select(접두어 빈 값), 그다음 toggle.

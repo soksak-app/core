@@ -18,7 +18,7 @@
 
 1. SOKSAK 로고와 줄 어디서 시작할까?. 이 글은 명령이 없다.
 2. 자리 표시(placeholder) 문구 프로젝트 찾기 또는 폴더 경로 붙여넣기를 가진 검색 칸(element `core.home.search`). 홈이 보이면 칸이 포커스를 받는다. 입력하면 `core.home.search {query}`를 실행하며, 목록은 각 프로젝트를 이름과 경로로 맞춘다. `core.home.search.focus`는 칸에 포커스를 두며 `cmd+o`에 묶여 있다([exposure](exposure.ko.md)). Escape는 검색어가 비어 있지 않으면 `core.home.search {query: ""}`를 실행한다. 묶인 `core.home.search.focus`의 단축키 ⌘O를 칸 뒤의 글로 보이며, 묶인 단축키가 없는 동안에는 글을 보이지 않는다.
-3. 버튼 세 개가 있는 줄. 기본 버튼인 새 프로젝트(element `core.home.add`)는 `core.home.form.open {mode: "create"}`를 실행한다. 폴더 열기(element `core.home.open-folder`)는 `core.home.form.open {mode: "open"}`을 실행하며, 이는 기존 폴더를 받아들이는 폼을 연다. Git 저장소 가져오기(element `core.home.import`)는 `core.home.form.open {mode: "import"}`를 실행하며, 이는 저장소를 복제하는 폼을 연다([프로젝트 폴더](#프로젝트-폴더)).
+3. 버튼 세 개가 있는 줄. 기본 버튼인 새 프로젝트(element `core.home.add`)는 `core.home.add`를 실행한다. 이는 시스템 저장 대화상자로 새 폴더의 전체 경로를 고르게 하고, 그 폴더를 만들어 프로젝트로 연다. 폴더 열기(element `core.home.open-folder`)는 `core.home.open-folder`를 실행한다. 이는 시스템 폴더 대화상자로 고른 폴더를 프로젝트로 연다. Git 저장소 가져오기(element `core.home.import`)는 `core.home.import`를 실행하며, 이는 검색 칸에 포커스를 준다. 사람은 거기에 저장소 주소를 입력한다([프로젝트 폴더](#프로젝트-폴더)).
 4. 프로젝트 목록. 고정한 프로젝트가 먼저 묶음 제목 고정 아래에 나온다. 나머지 프로젝트는 묶음 제목 최근 아래에 나오며, 최근 묶음 제목은 고정한 프로젝트가 있는 동안에만 보인다. 각 묶음 안의 순서는 마지막으로 연 시각의 최신순이다. 목록에는 정렬 컨트롤이 없다. 줄의 어느 곳을 누르든 `core.home.open {project}`를 실행하며, 프로젝트를 그 자리에서 연다. 각 줄은 한 줄에 다음을 보여 준다:
    - 이름의 첫 글자를 담은 문자 정사각형. 적용된 테마의 text 토큰과 함께 accent 토큰을 쓴다.
    - 이름. `core.home.open {project}`를 실행하는 버튼이다(element `core.home.open`). 열린 프로젝트는 배지 열림을 보여 준다.
@@ -30,28 +30,28 @@
    확인 상태는 줄을 "<name> — 목록에서 뺄까? 폴더는 그대로 둔다." 글과 버튼 두 개로 바꾼다. 취소는 `core.home.confirm {project, answer: "no"}`를 실행하며 줄을 되돌린다. 위험 버튼인 빼기는 `core.home.confirm {project, answer: "yes"}`를 실행하고, 이 명령은 `core.home.remove {project}`를 실행한다. 제거는 기록과 그 스페이스를 지우며 폴더는 바꾸지 않는다.
 
    홈을 보이면 첫 줄이 선택된다. ↑와 ↓는 step −1 또는 1로 `core.home.select {step}`을 실행하며, 목록 끝에서 돌아간다. Enter는 `core.home.open`을 실행해 선택한 줄을 연다. 홈은 이 절에 적힌 키 밖의 다른 키를 묶지 않는다.
-5. `/` 또는 `~`로 시작하고 맞는 프로젝트가 없는 검색어는 줄 이 경로를 프로젝트로 연다를 추가한다. 이 줄은 고정폭 글꼴의 경로와 기본 버튼 열기를 가진다. 버튼은 `core.home.form.open {mode: "open"}`을 실행하며, 경로를 폼의 상위 칸에 넣는다. 그 밖에 맞는 프로젝트가 없는 검색어는 "“<query>”와 맞는 프로젝트가 없다."를 보인다(element `core.home.no-results`).
+5. `/` 또는 `~`로 시작하고 맞는 프로젝트가 없는 검색어는 줄 이 경로를 프로젝트로 연다를 추가한다. 이 줄은 고정폭 글꼴의 경로와 기본 버튼 열기(element `core.home.path`)를 가진다. 버튼은 `core.home.open-path {path}`를 실행하며, 이는 경로를 프로젝트로 연다. Git 주소([프로젝트 폴더](#프로젝트-폴더))이고 맞는 프로젝트가 없는 검색어는 고정폭 글꼴의 주소와 기본 작은 버튼 git 저장소 가져오기(element `core.home.clone`)를 가진 줄을 추가하며, 이 버튼은 `core.home.clone {address}`를 실행한다. 그 밖에 맞는 프로젝트가 없는 검색어는 "“<query>”와 맞는 프로젝트가 없다."를 보인다(element `core.home.no-results`).
 6. 키 안내 줄: ↑↓ 이동, Enter 열기, ⌘⌫ 목록에서 빼기, ⌘, 설정. ⌘⌫ 키는 선택한 줄에 `core.home.confirm {answer: "ask"}`를 실행하고, ⌘, 키는 `core.settings.open`을 실행한다([설정](settings.ko.md)). 이 줄은 홈이 묶은 키만 적는다.
 
 프로젝트 홈의 제목줄에는 설정 버튼 하나만 보인다([창 도구](external-sidebars.ko.md#창-도구)). 제목줄 로고는 `core.projects.browse`를 실행한다. 이 명령은 현재 작업을 유지하면서 그 창에 프로젝트 홈을 보여 준다. 작업 화면의 상태 막대에 있는 항목 홈은 `core.home.show`를 실행하며, 같은 방식으로 그 창에 프로젝트 홈을 보여 준다. 프로젝트를 선택하거나 작업으로 돌아오면 작업 화면을 복원한다. 새 창은 항상 프로젝트가 배정되지 않은 창을 만든다. macOS에서는 모든 창을 닫아도 이 동작을 쓸 수 있도록 앱을 유지한다. Command/Ctrl+Shift+N과 macOS Dock 메뉴는 같은 동작을 실행한다. 프로젝트 홈은 프로젝트 작업 화면에서 돌아온 경우에도 항상 공통 설정을 쓴다. 작업 화면으로 돌아가면 그 프로젝트의 덮어쓰기를 다시 적용한다.
 
-프로젝트 홈이 선언하는 명령과 element는 다음과 같다: `core.home.show`, `core.home.search`, `core.home.search.focus`, `core.home.select`, `core.home.open`, `core.home.form.open`, `core.home.import`, `core.home.open-folder`, `core.home.pin`, `core.home.confirm`, `core.home.remove`, `core.home.no-results`, `core.home.add`, `core.home.remove-ask`, `core.home.back`, `core.home.status.projects`, `core.home.status.open`, `core.home.status.plugins`, `core.home.status.back`, `core.home.status.new`. 상태 `core.home`은 `query`(검색 문구), `selected`(선택한 줄의 프로젝트 id 또는 `null`), `rows`(보이는 순서의 프로젝트 id), `previewErrors`, `folderErrors`, 상태줄용 `projects`(프로젝트 수), `open`(창이 연 프로젝트 수), `plugins`(`enabled`, `installed` 수)를 보고한다.
+프로젝트 홈이 선언하는 명령과 element는 다음과 같다: `core.home.show`, `core.home.search`, `core.home.search.focus`, `core.home.select`, `core.home.open`, `core.home.add`, `core.home.open-folder`, `core.home.import`, `core.home.path`, `core.home.open-path`, `core.home.clone`, `core.home.pin`, `core.home.confirm`, `core.home.remove`, `core.home.no-results`, `core.home.remove-ask`, `core.home.back`, `core.home.status.projects`, `core.home.status.open`, `core.home.status.plugins`, `core.home.status.back`, `core.home.status.new`. 상태 `core.home`은 `query`(검색 문구), `selected`(선택한 줄의 프로젝트 id 또는 `null`), `rows`(보이는 순서의 프로젝트 id), `previewErrors`, `folderErrors`, 상태줄용 `projects`(프로젝트 수), `open`(창이 연 프로젝트 수), `plugins`(`enabled`, `installed` 수)를 보고한다.
 
 ## 프로젝트 폴더
 
 `projectsFolder`는 새 프로젝트의 기본 폴더를 정하는 공통 설정이다. 기본값은 `~/Projects`이며, 프로젝트별 덮어쓰기가 없다([설정](settings.ko.md#값)). 설정 탭은 작업 공간 페이지에 이것을 그린다([컨트롤](settings.ko.md#컨트롤)). 호스트는 맨 앞의 `~/`를 펼치며, 펼친 뒤 절대 경로여야 한다. 그 밖의 값은 설정이 거부한다. 새 프로젝트와 Git 가져오기는 모두 이 폴더에서 시작한다.
 
-새 프로젝트 폼에는 부모 칸이 있다. 이 칸은 `projectsFolder`의 값으로 시작하며, 사람이 다른 폴더로 바꿀 수 있다.
+`core.home.add`는 저장 대화상자가 돌려주는 전체 경로에 폴더를 만들고 프로젝트로 연다. 호스트가 그 경로를 거부하면 그 거부는 오류 표시로 보인다.
 
-가져오기 폼(`core.home.form.open {mode: "import"}`)에는 저장소 주소 칸 하나가 있고, 대상을 `<projectsFolder>/<name>`으로 읽기 전용으로 보여 준다. 이름은 주소의 마지막 경로 요소에서 끝의 `/`와 `.git` 접미사를 뺀 것이다. 제출은 아무것도 추가하지 않으며, 검사에 실패하면 다음 메시지 중 하나를 보여 준다:
+Git 가져오기(`core.home.clone {address}`)는 폼을 보이지 않고, 시스템 폴더 대화상자로 대상 폴더를 묻는다. 대상은 `<destination>/<name>`이다. 이름은 주소의 마지막 경로 요소에서 끝의 `/`와 `.git` 접미사를 뺀 것이다. Git 주소는 앞뒤 공백을 뺀 검색어가 `https://`, `http://`, `ssh://` 또는 `git@`로 시작하거나 `.git`으로 끝나는 것이다. 거부된 주소는 아무것도 추가하지 않고 대상 폴더를 남기지 않으며, 검사에 실패하면 다음 메시지 중 하나를 오류 표시로 보여 준다:
 
 - `the address is empty`: 주소가 앞뒤 공백을 뺀 뒤 비어 있을 때;
 - `the address starts with -`: 주소가 `-`로 시작해 git이 옵션으로 읽을 수 있을 때;
 - `the address has no repository name`: 이름이 비어 있을 때;
-- `<projectsFolder> is not a folder`: `projectsFolder`가 있는 폴더를 가리키지 않을 때;
+- `<destination> is not a folder`: 고른 대상 폴더가 있는 폴더를 가리키지 않을 때;
 - `<target> already exists`: 대상이 있을 때. 복제는 시작하지 않는다.
 
-제출은 `projectClone {address, target}`을 실행한다. 호스트는 `git clone --progress -- <address> <target>`을 자식 프로세스로 실행하며, git의 출력 줄은 실행 중 폼에 보이며, 호스트가 창에 보내는 이벤트 `project-clone {line}`에서 온다([native host](native-host.ko.md#프로젝트설정-연산)). 성공하면 호스트는 대상을 프로젝트로 추가하고 그 [프로젝트 열기](#프로젝트-열기) 방식으로 열며, 폼은 닫힌다. git 실행 파일이 없으면 `git is not installed or not on PATH`로 실패한다. 복제가 실패하면 git의 글이 그대로 보인다. git은 실패한 복제에서 자기가 만든 대상 폴더를 지운다. 호스트는 실패 뒤 대상이 없는지 확인하고, 남은 폴더가 있으면 `<target> remains after the failed clone`로 보고한다. 모든 실패는 하나의 오류 표시 경로로 보이며, 프로젝트는 추가되지 않는다.
+대상을 고르면 `core.home.clone`이 `projectClone {address, target}`을 실행한다. 호스트는 `git clone --progress -- <address> <target>`을 자식 프로세스로 실행하며, git의 출력 줄은 실행 중 홈에 보이며, 호스트가 창에 보내는 이벤트 `project-clone {line}`에서 온다([native host](native-host.ko.md#프로젝트설정-연산)). 성공하면 호스트는 대상을 프로젝트로 추가하고 그 [프로젝트 열기](#프로젝트-열기) 방식으로 열며, 폼은 보이지 않는다. git 실행 파일이 없으면 `git is not installed or not on PATH`로 실패한다. 복제가 실패하면 git의 글이 그대로 보인다. git은 실패한 복제에서 자기가 만든 대상 폴더를 지운다. 호스트는 실패 뒤 대상이 없는지 확인하고, 남은 폴더가 있으면 `<target> remains after the failed clone`로 보고한다. 모든 실패는 하나의 오류 표시 경로로 보이며, 프로젝트는 추가되지 않는다.
 
 ## 프로젝트 열기
 
@@ -144,6 +144,6 @@ Origin은 탭이 자기 스페이스의 저장된 레이아웃을 떠날 때만 
 - 선택한 프로젝트의 레이아웃, 탭, 사이드바 너비, 테마 설정, 일반 창 기하가 복원된다. 창을 닫아도 저장된 데이터는 유지된다.
 - 등록되지 않은 플러그인을 이름으로 가리키는 저장된 스페이스는 검증 오류와 함께 열리지 않으며, 프로젝트 홈의 그 줄도 같은 오류를 보인다. 저장된 기록은 바뀌지 않는다.
 - 호스트가 폴더를 읽을 수 없는 프로젝트는 프로젝트 홈 줄의 폴더 경로 아래에 이유를 보이며, `core.home`은 호스트 메시지를 `folderErrors`에 보고한다. 두 호스트 모두 [`workspace.folder.messages`](host-contract.ko.md)의 메시지를 쓴다. 줄은 선언된 메시지(폴더 없음, 읽기 권한 없음, 파일)를 경로 없는 이유로 보이고, 다른 메시지는 그대로 보인다. 프로젝트 홈은 보일 때마다, 그리고 레지스트리가 바뀔 때마다 호스트에 다시 묻는다. 줄의 열기 버튼은 비활성화되며, 명령으로 그 프로젝트를 열면 호스트 메시지로 실패한다. 기록은 사용자가 줄의 제거 버튼과 빼기 확인(`core.home.confirm`, 그다음 `core.home.remove`)으로 지울 때까지 프로젝트 홈에 남는다. 제거는 프로젝트 탭 닫기처럼 기록과 스페이스를 지우며 폴더는 바꾸지 않는다. 제거된 프로젝트를 보이는 창은 [설정](#설정)의 프로젝트 창 규칙이 제거에 대해 정한 대로 그 프로젝트를 끝낸다.
-- Git 가져오기는 저장소를 `projectsFolder`에 복제하고, 복제본을 프로젝트로 추가해 연다. 가져오기 폼의 각 거부는 아무것도 추가하지 않고 대상 폴더를 남기지 않는다.
+- Git 가져오기는 저장소를 고른 대상 폴더에 복제하고, 복제본을 프로젝트로 추가해 연다. Git 가져오기의 각 거부는 아무것도 추가하지 않고 대상 폴더를 남기지 않는다.
 - 두 창은 독립적으로 렌더링하고 입력을 받는다. 설정 효과, 네이티브 surface, 셸, 정리는 소유 창에만 제한된다.
 - 두 네이티브 호스트에서 기존 surface 배치, 소수점 렌더링, 모달 검사가 계속 통과한다. 운영체제별 네이티브 동작은 따로 기록한다.
