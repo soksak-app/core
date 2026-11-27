@@ -13,7 +13,7 @@ import { state, shownValue, writeScope } from "./settings-state.js";
 import { hasUpdate } from "./plugin-operations.js";
 import { contributionsState } from "./contributions.js";
 import { sectionNames } from "./registry.js";
-import { hideTabError, showTabError } from "./settings-errors.js";
+import { hideTabError, recordTabError, showTabError } from "./settings-errors.js";
 import { compareVersions } from "@soksak/plugin-api";
 
 /** The rows of the plugin state, in the order the page shows them: installed and loaded plugins only, for Installed (docs/spec/settings.md#plugins). */
@@ -472,7 +472,12 @@ function accountRow(plugin, kinds, account) {
   const kind = kinds.find((item) => item.value === account.kind)?.label ?? account.kind;
   const children = [plugAccountLine(`${account.id} · ${kind} · ${loginText(account)}`)];
   // The text of a failed status run is the error of the row until a status run reads the state (docs/spec/plugins.md#accounts).
-  if (account.error !== null) children.push(plugAccountError(account.error));
+  // The error of the row is drawn in its inline form and recorded once; no toast is shown for it (docs/spec/plugins.md#accounts).
+  const where = `account:${plugin}:${account.id}`;
+  if (account.error !== null) {
+    children.push(plugAccountError(account.error));
+    recordTabError(where, account.error);
+  } else hideTabError(where);
   for (const usage of account.usage) {
     children.push(caption(usage.resets === null ? `${usage.label} ${usage.used}%` : `${usage.label} ${usage.used}% · ${usage.resets} 초기화`));
   }

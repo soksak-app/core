@@ -18,6 +18,7 @@
 - F1304-3: 호스트 call folderSave는 제안 폴더 이름으로 저장 panel을 보이고 사람이 고른 절대 경로 또는 null을 답하며, Go, Rust, mygo 호스트에서 경로 요소가 아닌 이름을 거부한다.
 - F1290-13-1-1: 알림 센터의 모두 읽음 컨트롤은 읽지 않은 알림이 없으면 비활성이며, Button 컴포넌트의 비활성 모습인 선언 chrome metric `button-disabled-opacity`(.45)와 금지 커서로 그린다.
 - F1290-13-1-5: 알림 패널은 literal 길이나 비율을 그리지 않는다. 제거 버튼의 표시 불투명도와 진행 막대 너비는 선언 chrome metric(`notice-remove-shown-opacity`, `notice-prog-width`)이고, unread metric `notice-entry-pad`는 지웠다.
+- F1305-2: 계정 행은 실패한 status 실행의 error를 오류 표시 경로의 inline 형태로 그리며 toast는 없고, 애플리케이션 log는 나타날 때 `error: account:<plugin>:<id>: account <name>: <program> <reason>`을 한 번 기록한다.
 - F1217-17-25-6: mygo host는 web host처럼 설정 page의 section 사이를 `set-grp-gap`(22 point)만큼 띄운다. mygo 전용 metric `set-group-gap`(20 point)은 지웠다.
 - F1259-3-1: accent 위 글자색은 선언한 chrome 값 `acc-fg-on-light`와 `acc-fg-on-dark`이고, web host와 mygo host가 읽는다. mygo 함수는 이 색을 literal로 가져서 mygo literal 검사에 실패했다.
 - F1259-4-2: mygo host는 설정 slider를 컴포넌트 세트의 Slider로 그린다. range `core.settings-tab.set`은 web metric `set-range-*`와 `edge`, `rail`로 그리고, 값 상자 `core.settings-tab.number-value`는 입력한 값을 받는다. 이전 slider는 `core.settings-tab.step`이었고 값을 글자로만 보였다. mygo 전용 metric `slide-*`는 지웠다.

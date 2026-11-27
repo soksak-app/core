@@ -1,4 +1,5 @@
-// The account row of the plugin page of the settings tab shows the text of a failed status run as its error (docs/spec/plugins.md#accounts).
+// The account row of the plugin page of the settings tab shows the text of a failed status run as its error in the inline form, which writes
+// the record of the error once and shows no toast (docs/spec/plugins.md#accounts, docs/spec/exposure.md#error-presentation).
 // The host calls are answered by the page-wire case settings-accounts-status-failed.
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -42,7 +43,7 @@ installAccountsExposure({ showError: (plugin, text) => shown.push([plugin, text]
 const settled = () => new Promise((resolve) => setImmediate(resolve));
 const params = (el) => JSON.parse(el.dataset.params);
 
-test("a failed status run shows its text as the error of its account row and through the error display", async () => {
+test("a failed status run shows its text as the error of its account row in the inline form, with no toast", async () => {
   await openSettingsTab(ctx);
   await ctx.run("core.settings-tab.plugin", { plugin: "agents" });
   await settled();
@@ -52,6 +53,6 @@ test("a failed status run shows its text as the error of its account row and thr
   assert.deepEqual(rows.map((row) => row.dataset.account), ["account-2", "account-1"]);
   assert.equal(rows[0].querySelector(".set-help--err")?.textContent, text, "the row of the failed account shows no error");
   assert.equal(rows[1].querySelector(".set-help--err"), null, "the row of the account that read its state shows an error");
-  assert.deepEqual(shown, [["agents", text]]);
+  assert.deepEqual(shown, [], "the row draws the error in the inline form, and no toast is shown for it");
   wire.finish();
 });

@@ -202,10 +202,9 @@ export function createAccounts({ host, declarations, data, changed, failed }) {
         entries(statusErrors, plugin).delete(id);
         changed();
       } catch (error) {
-        // The failure is the error of the account row until the next status run reads its state.
+        // The failure is the error of the account row until the next status run reads its state; the row shows and records it, so no toast.
         entries(statusErrors, plugin).set(id, error.message);
         changed();
-        failed(plugin, error.message);
       }
     });
   }
