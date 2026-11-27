@@ -1,0 +1,1302 @@
+{
+  "themes": [
+    {
+      "name": "midnight",
+      "shape": {
+        "r": "10px",
+        "gap": "12px",
+        "bw": "1px",
+        "font": "mono-system",
+        "size": "13px"
+      },
+      "dark": {
+        "bg": "#101117",
+        "card": "#191b24",
+        "fg": "#ececf5",
+        "muted": "#8f92a4",
+        "edge": "#2b2e3d",
+        "rule": "#22242f",
+        "rail": "#7279ff",
+        "focus": "#ffb36b",
+        "no": "#ff7c7c",
+        "fail": "#ff7cd3",
+        "ok": "#4cc38a",
+        "warn": "#f0a33a"
+      },
+      "light": {
+        "bg": "#eef0f4",
+        "card": "#ffffff",
+        "fg": "#252735",
+        "muted": "#6c6f7e",
+        "edge": "#d8dbe4",
+        "rule": "#e3e6ec",
+        "rail": "#5962e8",
+        "focus": "#c06a1f",
+        "no": "#c62c2c",
+        "fail": "#c62c93",
+        "ok": "#17784c",
+        "warn": "#9e5000"
+      }
+    },
+    {
+      "name": "nord",
+      "shape": {
+        "r": "8px",
+        "gap": "10px",
+        "bw": "1px",
+        "font": "mono-sf",
+        "size": "13px"
+      },
+      "dark": {
+        "bg": "#2e3440",
+        "card": "#353c4a",
+        "fg": "#eceff4",
+        "muted": "#8b93a5",
+        "edge": "#454d5e",
+        "rule": "#3a4150",
+        "rail": "#81a1c1",
+        "focus": "#ebcb8b",
+        "no": "#bf616a",
+        "fail": "#bf61a9",
+        "ok": "#4cc38a",
+        "warn": "#f0a33a"
+      },
+      "light": {
+        "bg": "#eceff4",
+        "card": "#ffffff",
+        "fg": "#2e3440",
+        "muted": "#6d7789",
+        "edge": "#d8dee9",
+        "rule": "#e3e8ef",
+        "rail": "#5e81ac",
+        "focus": "#b48a2f",
+        "no": "#a3454e",
+        "fail": "#a3458d",
+        "ok": "#17784c",
+        "warn": "#9e5000"
+      }
+    },
+    {
+      "name": "solar",
+      "shape": {
+        "r": "6px",
+        "gap": "14px",
+        "bw": "2px",
+        "font": "mono-system",
+        "size": "13px"
+      },
+      "dark": {
+        "bg": "#002b36",
+        "card": "#05323d",
+        "fg": "#eee8d5",
+        "muted": "#8b9ea0",
+        "edge": "#0f4451",
+        "rule": "#073642",
+        "rail": "#268bd2",
+        "focus": "#cb4b16",
+        "no": "#dc322f",
+        "fail": "#dc2f9f",
+        "ok": "#4cc38a",
+        "warn": "#f0a33a"
+      },
+      "light": {
+        "bg": "#fdf6e3",
+        "card": "#fffdf6",
+        "fg": "#3b4a4f",
+        "muted": "#8a9599",
+        "edge": "#e8dfc4",
+        "rule": "#f0e7d0",
+        "rail": "#268bd2",
+        "focus": "#cb4b16",
+        "no": "#dc322f",
+        "fail": "#dc2f9f",
+        "ok": "#17784c",
+        "warn": "#9e5000"
+      }
+    },
+    {
+      "name": "forest",
+      "shape": {
+        "r": "14px",
+        "gap": "12px",
+        "bw": "1px",
+        "font": "sans-system",
+        "size": "13px"
+      },
+      "dark": {
+        "bg": "#0e1512",
+        "card": "#141d19",
+        "fg": "#dfeee6",
+        "muted": "#7d9389",
+        "edge": "#22302a",
+        "rule": "#1a241f",
+        "rail": "#3f8f6b",
+        "focus": "#d9a441",
+        "no": "#e0736d",
+        "fail": "#e06db4",
+        "ok": "#4cc38a",
+        "warn": "#f0a33a"
+      },
+      "light": {
+        "bg": "#eef4f0",
+        "card": "#ffffff",
+        "fg": "#1f3129",
+        "muted": "#6b8378",
+        "edge": "#d4e2da",
+        "rule": "#e2ebe6",
+        "rail": "#2f7a58",
+        "focus": "#a8761f",
+        "no": "#b1453f",
+        "fail": "#b13f85",
+        "ok": "#17784c",
+        "warn": "#9e5000"
+      }
+    },
+    {
+      "name": "ember",
+      "shape": {
+        "r": "4px",
+        "gap": "8px",
+        "bw": "2px",
+        "font": "mono-jet",
+        "size": "13px"
+      },
+      "dark": {
+        "bg": "#17100e",
+        "card": "#201714",
+        "fg": "#f3e4de",
+        "muted": "#a1877e",
+        "edge": "#33241f",
+        "rule": "#271c18",
+        "rail": "#c4603a",
+        "focus": "#e8a33d",
+        "no": "#e05252",
+        "fail": "#e052b1",
+        "ok": "#4cc38a",
+        "warn": "#f0a33a"
+      },
+      "light": {
+        "bg": "#faf0ea",
+        "card": "#fffaf6",
+        "fg": "#3a2822",
+        "muted": "#8d7268",
+        "edge": "#ecd9cd",
+        "rule": "#f3e6dd",
+        "rail": "#b1552f",
+        "focus": "#a56a17",
+        "no": "#b23a3a",
+        "fail": "#b23a8a",
+        "ok": "#17784c",
+        "warn": "#9e5000"
+      }
+    },
+    {
+      "name": "slate",
+      "shape": {
+        "r": "0px",
+        "gap": "0px",
+        "bw": "1px",
+        "font": "sans-inter",
+        "size": "13px"
+      },
+      "dark": {
+        "bg": "#15171a",
+        "card": "#1c1f23",
+        "fg": "#e6e9ee",
+        "muted": "#8d939d",
+        "edge": "#2c3036",
+        "rule": "#2c3036",
+        "rail": "#6b7480",
+        "focus": "#c7ced8",
+        "no": "#d97070",
+        "fail": "#d970b6",
+        "ok": "#4cc38a",
+        "warn": "#f0a33a"
+      },
+      "light": {
+        "bg": "#f1f3f5",
+        "card": "#ffffff",
+        "fg": "#23282e",
+        "muted": "#6f7781",
+        "edge": "#dcdfe4",
+        "rule": "#dcdfe4",
+        "rail": "#7b8593",
+        "focus": "#3d4854",
+        "no": "#b1453f",
+        "fail": "#b13f85",
+        "ok": "#17784c",
+        "warn": "#9e5000"
+      }
+    },
+    {
+      "name": "mist",
+      "shape": {
+        "r": "12px",
+        "gap": "12px",
+        "bw": "1px",
+        "font": "mono-system",
+        "size": "13px"
+      },
+      "dark": {
+        "bg": "#121821",
+        "card": "#18202a",
+        "fg": "#e2eaf2",
+        "muted": "#7f8fa1",
+        "edge": "#283344",
+        "rule": "#1d2531",
+        "rail": "#4c6c88",
+        "focus": "#8ec5ea",
+        "no": "#dd7a74",
+        "fail": "#dd74b4",
+        "ok": "#4cc38a",
+        "warn": "#f0a33a"
+      },
+      "light": {
+        "bg": "#eef2f5",
+        "card": "#f9fbfc",
+        "fg": "#2b3440",
+        "muted": "#71808f",
+        "edge": "#d5dee6",
+        "rule": "#e3eaf0",
+        "rail": "#6f92ad",
+        "focus": "#2f6f9f",
+        "no": "#b8453f",
+        "fail": "#b83f8a",
+        "ok": "#17784c",
+        "warn": "#9e5000"
+      }
+    },
+    {
+      "name": "grape",
+      "shape": {
+        "r": "16px",
+        "gap": "10px",
+        "bw": "1px",
+        "font": "sans-inter",
+        "size": "13px"
+      },
+      "dark": {
+        "bg": "#150f1c",
+        "card": "#1d1626",
+        "fg": "#ece2f6",
+        "muted": "#9b8bad",
+        "edge": "#2e2340",
+        "rule": "#221a2e",
+        "rail": "#8a5cd6",
+        "focus": "#e07bd0",
+        "no": "#e4707f",
+        "fail": "#e470cc",
+        "ok": "#4cc38a",
+        "warn": "#f0a33a"
+      },
+      "light": {
+        "bg": "#f4eefb",
+        "card": "#fdfaff",
+        "fg": "#2f2438",
+        "muted": "#7d6e8c",
+        "edge": "#e0d3ee",
+        "rule": "#ebe2f5",
+        "rail": "#7a4fc0",
+        "focus": "#a8459a",
+        "no": "#b6455a",
+        "fail": "#b645a5",
+        "ok": "#17784c",
+        "warn": "#9e5000"
+      }
+    },
+    {
+      "name": "sand",
+      "shape": {
+        "r": "2px",
+        "gap": "8px",
+        "bw": "1px",
+        "font": "mono-sf",
+        "size": "13px"
+      },
+      "dark": {
+        "bg": "#191712",
+        "card": "#221f19",
+        "fg": "#efe9dd",
+        "muted": "#9d9384",
+        "edge": "#342f25",
+        "rule": "#26221c",
+        "rail": "#8a7752",
+        "focus": "#d7b46a",
+        "no": "#cf6f62",
+        "fail": "#cf629e",
+        "ok": "#4cc38a",
+        "warn": "#f0a33a"
+      },
+      "light": {
+        "bg": "#f2ede4",
+        "card": "#fbf8f2",
+        "fg": "#3a352c",
+        "muted": "#8a8172",
+        "edge": "#e0d8c8",
+        "rule": "#eae3d7",
+        "rail": "#a8926b",
+        "focus": "#7a5c2e",
+        "no": "#a8443c",
+        "fail": "#a83c7c",
+        "ok": "#17784c",
+        "warn": "#9e5000"
+      }
+    },
+    {
+      "name": "paper",
+      "shape": {
+        "r": "0px",
+        "gap": "0px",
+        "bw": "1px",
+        "font": "sans-system",
+        "size": "13px"
+      },
+      "dark": {
+        "bg": "#0d0d0e",
+        "card": "#151517",
+        "fg": "#e9e9ea",
+        "muted": "#8f8f93",
+        "edge": "#26262a",
+        "rule": "#26262a",
+        "rail": "#6a6a70",
+        "focus": "#e0e0e2",
+        "no": "#c96a6a",
+        "fail": "#c96aa9",
+        "ok": "#4cc38a",
+        "warn": "#f0a33a"
+      },
+      "light": {
+        "bg": "#ffffff",
+        "card": "#fbfbfb",
+        "fg": "#1a1a1c",
+        "muted": "#6e6e73",
+        "edge": "#e2e2e5",
+        "rule": "#e2e2e5",
+        "rail": "#a0a0a6",
+        "focus": "#1a1a1c",
+        "no": "#b53a3a",
+        "fail": "#b53a8c",
+        "ok": "#17784c",
+        "warn": "#9e5000"
+      }
+    }
+  ],
+  "modes": [
+    "dark",
+    "light"
+  ],
+  "fonts": [
+    {
+      "id": "mono-system",
+      "name": "시스템 고정폭",
+      "stack": "ui-monospace,SFMono-Regular,Menlo,monospace"
+    },
+    {
+      "id": "mono-sf",
+      "name": "SF Mono / Menlo",
+      "stack": "'SF Mono',Menlo,'DejaVu Sans Mono',ui-monospace,monospace"
+    },
+    {
+      "id": "mono-jet",
+      "name": "JetBrains Mono",
+      "stack": "'JetBrains Mono','Fira Code',ui-monospace,monospace"
+    },
+    {
+      "id": "sans-system",
+      "name": "시스템 비례",
+      "stack": "ui-sans-serif,-apple-system,'Segoe UI',sans-serif"
+    },
+    {
+      "id": "sans-inter",
+      "name": "Inter",
+      "stack": "Inter,ui-sans-serif,-apple-system,'Segoe UI',sans-serif"
+    }
+  ],
+  "menuLanguages": [
+    {
+      "id": "ko",
+      "label": "한국어"
+    },
+    {
+      "id": "en",
+      "label": "English"
+    }
+  ],
+  "defaultLanguage": "en",
+  "settings": {
+    "defaults": {
+      "projectOpening": "windows",
+      "projectsFolder": "~/Projects",
+      "viewProcess": "plugin",
+      "theme": "midnight",
+      "mode": "dark",
+      "language": "auto",
+      "diagnostics.performance": false,
+      "diagnostics.log": {},
+      "projectTabs": "top",
+      "left": true,
+      "right": true,
+      "top": false,
+      "bottom": false,
+      "sidebarOrder": [
+        "left",
+        "right",
+        "top",
+        "bottom"
+      ],
+      "dim": false,
+      "focusInd": "border",
+      "fullRule": "under",
+      "cardArrange": "resize",
+      "textSize": 1,
+      "sets": [],
+      "links": [],
+      "sidebarMinWidth": 120,
+      "sidebarMaxWidth": 480,
+      "sidebarWidth": 190,
+      "memorySaver": true,
+      "memorySaverDelay": 120,
+      "autoDismissProblemToasts": false,
+      "problemToastDismissSeconds": 5,
+      "toastStyle": "card",
+      "noticeCenterStyle": "popover",
+      "quietToasts": false
+    },
+    "layoutRanges": {
+      "sidebarMinWidth": [
+        60,
+        800
+      ],
+      "sidebarMaxWidth": [
+        60,
+        800
+      ],
+      "sidebarWidth": [
+        60,
+        800
+      ]
+    },
+    "shapeRanges": {
+      "gap": [
+        0,
+        48
+      ],
+      "radius": [
+        0,
+        24
+      ],
+      "size": [
+        10,
+        18
+      ]
+    },
+    "memorySaverDelay": [
+      5,
+      720
+    ],
+    "choices": {
+      "projectOpening": [
+        "tabs",
+        "windows"
+      ],
+      "viewProcess": [
+        "plugin",
+        "view"
+      ],
+      "projectTabs": [
+        "top",
+        "bottom",
+        "left",
+        "right"
+      ],
+      "focusInd": [
+        "border",
+        "corner"
+      ],
+      "fullRule": [
+        "under",
+        "over",
+        "none"
+      ],
+      "cardArrange": [
+        "resize",
+        "even"
+      ],
+      "toastStyle": [
+        "card",
+        "line",
+        "deck"
+      ],
+      "noticeCenterStyle": [
+        "popover",
+        "drawer"
+      ]
+    },
+    "textSteps": [
+      0.5,
+      0.67,
+      0.75,
+      0.8,
+      0.9,
+      1,
+      1.1,
+      1.25,
+      1.5,
+      1.75,
+      2,
+      2.5,
+      3
+    ],
+    "switches": [
+      "autoDismissProblemToasts",
+      "bottom",
+      "diagnostics.performance",
+      "dim",
+      "left",
+      "memorySaver",
+      "quietToasts",
+      "right",
+      "top"
+    ],
+    "orders": {
+      "sidebarOrder": [
+        "left",
+        "right",
+        "top",
+        "bottom"
+      ]
+    },
+    "commonOnly": [
+      "autoDismissProblemToasts",
+      "memorySaver",
+      "memorySaverDelay",
+      "noticeCenterStyle",
+      "problemToastDismissSeconds",
+      "projectOpening",
+      "projectsFolder",
+      "quietToasts",
+      "textSize",
+      "toastStyle",
+      "viewProcess"
+    ],
+    "problemToastDismissSeconds": [
+      1,
+      60
+    ]
+  },
+  "icons": {
+    "settings-look": "<circle cx=\"8\" cy=\"8\" r=\"6\"/><circle cx=\"5.5\" cy=\"6.5\" r=\".7\"/><circle cx=\"8.5\" cy=\"5\" r=\".7\"/><circle cx=\"10.8\" cy=\"7.5\" r=\".7\"/>",
+    "settings-workspace": "<rect x=\"2\" y=\"2.5\" width=\"12\" height=\"11\" rx=\"1.5\"/><path d=\"M6 2.5v11\"/>",
+    "settings-sets": "<rect x=\"2\" y=\"2.5\" width=\"12\" height=\"11\" rx=\"1.5\"/><path d=\"M2 6h12M2 9.5h12\"/>",
+    "settings-behavior": "<path d=\"M3 4h10M3 8h10M3 12h10\"/><circle cx=\"6\" cy=\"4\" r=\"1.4\"/><circle cx=\"10\" cy=\"8\" r=\"1.4\"/><circle cx=\"5\" cy=\"12\" r=\"1.4\"/>",
+    "settings-agents": "<rect x=\"3\" y=\"5\" width=\"10\" height=\"8\" rx=\"2\"/><path d=\"M8 2.5V5M6 9h.01M10 9h.01\"/>",
+    "settings-diag": "<rect x=\"5\" y=\"4.5\" width=\"6\" height=\"9\" rx=\"3\"/><path d=\"M2.5 8.5H5M11 8.5h2.5M3 4.5l2 1.5M13 4.5l-2 1.5M3 12.5l2-1M13 12.5l-2-1\"/>",
+    "settings-installed": "<path d=\"M3 5h3a1.5 1.5 0 1 1 3 0h3v3a1.5 1.5 0 1 1 0 3v3H3z\"/>",
+    "search": "<circle cx=\"7\" cy=\"7\" r=\"4.5\"/><path d=\"M10.5 10.5L14 14\"/>",
+    "chevron": "<path d=\"M6 4l4 4-4 4\"/>",
+    "control-select-arrows": "<path d=\"M.75 3.75l3-3 3 3M.75 6.25l3 3 3-3\"/>",
+    "card-add": "<path d=\"M8 3v10M3 8h10\"/>",
+    "badge-warn": "<path d=\"M8 2.2l6.2 11H1.8z\"/><path d=\"M8 6.5v3M8 11.3v.01\"/>",
+    "card-split-x": "<rect class=\"half\" x=\"2\" y=\"3\" width=\"6\" height=\"10\" rx=\"1.5\"/><rect x=\"2\" y=\"3\" width=\"12\" height=\"10\" rx=\"2\"/><path d=\"M8 3v10\"/>",
+    "card-split-y": "<rect class=\"half\" x=\"3\" y=\"2\" width=\"10\" height=\"6\" rx=\"1.5\"/><rect x=\"3\" y=\"2\" width=\"10\" height=\"12\" rx=\"2\"/><path d=\"M3 8h10\"/>",
+    "card-expand": "<path d=\"M6 2H2v4M10 2h4v4M2 10v4h4M14 10v4h-4\"/>",
+    "card-restore": "<path d=\"M2 6h4V2M10 2v4h4M6 14v-4H2M14 10h-4v4\"/>",
+    "card-close": "<path d=\"M4.5 4.5l7 7M11.5 4.5l-7 7\"/>",
+    "card-leader": "<path d=\"M8 2.5l1.6 3.3 3.6.5-2.6 2.5.6 3.6L8 10.7l-3.2 1.7.6-3.6-2.6-2.5 3.6-.5z\"/>",
+    "card-tabs": "<path d=\"M2.5 4.5h11M2.5 8h11M2.5 11.5h11\"/>",
+    "activity-attention": "<circle cx=\"8\" cy=\"8\" r=\"6\"/><path d=\"M8 5v3.5M8 11v.01\"/>",
+    "activity-failed": "<circle cx=\"8\" cy=\"8\" r=\"6\"/><path d=\"M6 6l4 4M10 6l-4 4\"/>",
+    "activity-running": "<circle cx=\"8\" cy=\"8\" r=\"6\"/><path d=\"M6.75 5.75v4.5L10.25 8Z\"/>",
+    "activity-idle": "<circle cx=\"8\" cy=\"8\" r=\"6\"/>",
+    "card-more": "<circle cx=\"3.5\" cy=\"8\" r=\"1\"/><circle cx=\"8\" cy=\"8\" r=\"1\"/><circle cx=\"12.5\" cy=\"8\" r=\"1\"/>",
+    "panel-left": "<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"/><path d=\"M9 3v18\"/>",
+    "panel-right": "<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"/><path d=\"M15 3v18\"/>",
+    "panel-top": "<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"/><path d=\"M3 9h18\"/>",
+    "panel-bottom": "<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"/><path d=\"M3 15h18\"/>",
+    "projects": "<rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"14\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"/>",
+    "columns-3": "<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"/><path d=\"M9 3v18\"/><path d=\"M15 3v18\"/>",
+    "sun": "<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2\"/><path d=\"M12 20v2\"/><path d=\"m4.93 4.93 1.41 1.41\"/><path d=\"m17.66 17.66 1.41 1.41\"/><path d=\"M2 12h2\"/><path d=\"M20 12h2\"/><path d=\"m6.34 17.66-1.41 1.41\"/><path d=\"m19.07 4.93-1.41 1.41\"/>",
+    "moon": "<path d=\"M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401\"/>",
+    "close": "<path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/>",
+    "layout-grid": "<rect width=\"7\" height=\"7\" x=\"3\" y=\"3\" rx=\"1\"/><rect width=\"7\" height=\"7\" x=\"14\" y=\"3\" rx=\"1\"/><rect width=\"7\" height=\"7\" x=\"14\" y=\"14\" rx=\"1\"/><rect width=\"7\" height=\"7\" x=\"3\" y=\"14\" rx=\"1\"/>",
+    "settings": "<path d=\"M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>",
+    "brand-logo": "<svg x=\"0\" y=\"0\" width=\"80\" height=\"80\" viewBox=\"0 0 1024 1024\"><rect width=\"1024\" height=\"1024\" rx=\"228\" fill=\"#0E1116\"/><g transform=\"translate(512 512) scale(1.3) translate(-512 -512)\"><circle cx=\"512\" cy=\"512\" r=\"300\" fill=\"#1FE36E\"/><path d=\"M556.8 382H671.1V418H556.8ZM254.5 528H769.5A258 258 0 0 1 254.5 528Z\" fill=\"#0E1116\" stroke=\"#0E1116\" stroke-width=\"28\" stroke-linejoin=\"round\"/><path d=\"M361.2 340L465.1 400L361.2 460\" fill=\"none\" stroke=\"#0E1116\" stroke-width=\"64\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></g></svg><svg x=\"102\" y=\"19.375\" width=\"221.25\" height=\"41.25\" viewBox=\"-1 15 236 44\"><g fill=\"none\" stroke=\"currentColor\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M27 25 C24 20.5 19 19 15 19 C8 19 4 22.5 4 27.5 C4 33 10 35 15.5 36 C21.5 37 28 39 28 46 C28 52 22.5 55 16 55 C10.5 55 6 53 3 49\"/><circle cx=\"56\" cy=\"37\" r=\"18\"/><path d=\"M88 19 V55 M108 19 L88 37 M88 37 L110 55\"/><path transform=\"translate(120,0)\" d=\"M27 25 C24 20.5 19 19 15 19 C8 19 4 22.5 4 27.5 C4 33 10 35 15.5 36 C21.5 37 28 39 28 46 C28 52 22.5 55 16 55 C10.5 55 6 53 3 49\"/><circle cx=\"174\" cy=\"37\" r=\"18\"/><path d=\"M192 19 V55\"/><path d=\"M208 19 V55 M228 19 L208 37 M208 37 L230 55\"/></g></svg>",
+    "bell": "<path d=\"M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8\"/><path d=\"M10.3 21a1.94 1.94 0 0 0 3.4 0\"/>",
+    "notice-success": "<path d=\"M5 12.5l4.5 4.5L19 7.5\"/>",
+    "notice-info": "<path d=\"M12 8h.01\"/><path d=\"M11 12h1v4h1\"/>",
+    "notice-warning": "<path d=\"M12 4 21 19H3z\"/><path d=\"M12 10v4M12 17h.01\"/>",
+    "notice-error": "<path d=\"M6 6l12 12M18 6 6 18\"/>",
+    "notice-progress": "<path d=\"M12 4a8 8 0 1 1-8 8\"/>"
+  },
+  "activities": {
+    "attention": "응답 대기",
+    "failed": "실패",
+    "running": "실행 중",
+    "idle": "유휴"
+  },
+  "cardTools": {
+    "add": "탭 추가",
+    "split-x": "좌우로 분할",
+    "split-y": "상하로 분할",
+    "fullscreen": "카드 전체 화면",
+    "restore": "카드 배치 복원",
+    "close": "카드 닫기",
+    "close-refused": "이 자리를 빈틈없이 메울 이웃이 없어 닫을 수 없다",
+    "layout-held": "전체 화면에서는 배치를 바꿀 수 없다",
+    "group-x": "그룹으로 좌우 분할",
+    "group-y": "그룹으로 상하 분할",
+    "leader": "리더로 정하기",
+    "group-close": "그룹 닫기",
+    "group-dissolve": "그룹 풀기",
+    "group-menu": "그룹 메뉴"
+  },
+  "plainControls": {
+    "bg": "#1e1e1e",
+    "edge": "#52535a",
+    "edge-w": "0.5px",
+    "fg": "#ffffff",
+    "pad-x": "7.5px",
+    "pad-y": "4.5px",
+    "placeholder": "#a9a9a9",
+    "r": "5px",
+    "ring-w": "3px",
+    "search-cancel": "#a1a1a1",
+    "search-cancel-end": "7px",
+    "search-cancel-pt": "13px",
+    "search-cancel-size": "13px",
+    "search-icon": "#ffffff",
+    "search-icon-pt": "13.5px",
+    "search-icon-size": "13px",
+    "search-icon-x": "7px",
+    "search-inset": "1px",
+    "search-text-end": "20.67px",
+    "search-text-x": "24px",
+    "select-arrows-end": "8px",
+    "select-arrows-h": "10px",
+    "select-arrows-w": "7.5px",
+    "select-bg": "#2f2f2f",
+    "select-fg": "#dfdfdf",
+    "select-h": "23px",
+    "select-halo": "1px",
+    "select-pad": "7.5px",
+    "select-r": "5px",
+    "select-room": "34px",
+    "text-w": "20ch"
+  },
+  "chrome": {
+    "set-control-w": "260px",
+    "set-menu-w": "204px",
+    "set-menu-pad-y": "10px",
+    "set-menu-pad-x": "8px",
+    "set-menu-gap": "1px",
+    "set-menu-item-h": "30px",
+    "set-menu-item-pad-start": "10px",
+    "set-menu-icon": "16px",
+    "set-search-icon-x": "9px",
+    "set-search-pad-start": "30px",
+    "set-search-pad-end": "44px",
+    "divider": "6px",
+    "text-control-at-base": "12",
+    "text-base": "13",
+    "text-small-at-base": "11",
+    "text-caption-at-base": "10",
+    "line-height": "1.45",
+    "section-tracking": ".04em",
+    "space-1": "4px",
+    "space-2": "8px",
+    "space-3": "12px",
+    "space-4": "16px",
+    "r-sm-ratio": ".75",
+    "pixel": "1px",
+    "r-xs-ratio": ".5",
+    "chip-mix": "7%",
+    "chip-hover-mix": "12%",
+    "chip-on-mix": "22%",
+    "chip-sel-mix": "15%",
+    "rename-selection-mix": "35%",
+    "project-tab-mix": "24%",
+    "inset-mix": "10%",
+    "sp-line-crossing-mix": "45%",
+    "sp-grip-mix": "70%",
+    "sp-grip-thickness": "3px",
+    "sp-grip-length": "24px",
+    "fill": "100%",
+    "focus-outline": "2px",
+    "group-focus-fade": ".6",
+    "group-fill-fade": ".6",
+    "chrome-row-h": "36px",
+    "chrome-h": "40px",
+    "head-h": "32px",
+    "home-w": "660px",
+    "home-row-min-h": "48px",
+    "foot-h": "22px",
+    "statusbar-h": "24px",
+    "tab-peek-w": "56px",
+    "tab-min-w": "48px",
+    "tab-grab-w": "32px",
+    "frame-text": "1",
+    "brand-gap": "2px",
+    "brand-logo-at-base": "20",
+    "brand-logo-box": "0 0 323 80",
+    "brand-text-dark": "#EDE6D8",
+    "brand-text-light": "#16181D",
+    "chrome-acts-gap": "6px",
+    "tabs-gap": "4px",
+    "tabs-pad": "5px",
+    "space-tabs-gap": "2px",
+    "space-tab-h": "22px",
+    "bar-tab-gap": "6px",
+    "bar-tab-max-w": "220px",
+    "bar-tab-x-opacity": ".5",
+    "bar-tab-x-pad": "1px",
+    "opaque": "1",
+    "bar-tab-add-text": "15px",
+    "line-height-tight": "1",
+    "bar-tab-add-pad": "7px",
+    "bar-tab-root-pad": "8px",
+    "bar-tab-root-w": "180px",
+    "bar-tab-root-h": "26px",
+    "project-chip-h": "24px",
+    "project-chip-pad": "10px",
+    "act-w": "24px",
+    "act-h": "22px",
+    "act-icon": "16px",
+    "act-stroke": "1.5",
+    "project-column-gap": "4px",
+    "project-column-w": "64px",
+    "project-column-pad": "5px",
+    "project-tab-h": "36px",
+    "project-tab-pad": "4px",
+    "project-tab-x-inset": "2px",
+    "project-tab-add-h": "24px",
+    "focus-mark-len": "14px",
+    "focus-mark-t": "1px",
+    "card-head-gap": "4px",
+    "card-head-pad": "4px",
+    "card-tabs-gap": "3px",
+    "card-button": "20px",
+    "card-icon": "14px",
+    "icon-stroke": "1.3",
+    "card-group-frame-pad": "1px",
+    "card-group-frame-radius": "3px",
+    "tab-gap": "4px",
+    "tab-pad-y": "3px",
+    "tab-pad-x": "7px",
+    "tab-max-w": "200px",
+    "tab-dragging-opacity": ".4",
+    "notice-dot": "6px",
+    "activity-icon-em": "1.2em",
+    "activity-gap-em": "0.5em",
+    "activity-stroke": "1.6",
+    "circle": "50%",
+    "notice-dot-inset": "2px",
+    "tab-x-pad": "2px",
+    "tab-x-opacity": ".6",
+    "tab-x-hover-mix": "40%",
+    "card-acts-gap": "1px",
+    "card-acts-pad": "1px",
+    "card-act-half-opacity": ".28",
+    "disabled-opacity": ".25",
+    "grip-dot": "3px",
+    "grip-transition": ".12s",
+    "grip-dot-spacing": "6px",
+    "surface-status-gap": "4px",
+    "surface-status-margin": "6px",
+    "spinner": "8px",
+    "spinner-border": "1px",
+    "spinner-turn": ".8s",
+    "surface-pad-y": "6px",
+    "surface-pad-x": "9px",
+    "dim-opacity": ".45",
+    "drop-mix": "18%",
+    "drop-border": "2px",
+    "picker-min-w": "170px",
+    "picker-max-w": "260px",
+    "picker-max-h": "238px",
+    "picker-outer-pad": "4px",
+    "picker-shadow-y": "12px",
+    "picker-shadow-blur": "28px",
+    "picker-shadow-alpha": ".34",
+    "picker-pad": "8px",
+    "picker-icon": "14px",
+    "picker-gap": "8px",
+    "picker-indent": "12px",
+    "picker-head-pad-top": "4px",
+    "picker-head-pad-x": "8px",
+    "picker-head-pad-bottom": "6px",
+    "picker-grouped-max-w": "300px",
+    "picker-grouped-max-h": "480px",
+    "viewport-h": "100vh",
+    "picker-grouped-margin": "24px",
+    "picker-grouped-icon": "22px",
+    "picker-group-pad-top": "6px",
+    "picker-group-pad-bottom": "3px",
+    "picker-icon-h": "14px",
+    "picker-group-stroke": ".6",
+    "picker-item-pad-y": "5px",
+    "picker-item-note-gap": "8px",
+    "center": "50%",
+    "set-card-top": "72px",
+    "set-card-w": "560px",
+    "set-card-max-h": "74vh",
+    "set-card-shadow-y": "20px",
+    "set-card-shadow-blur": "56px",
+    "set-card-shadow-alpha": ".42",
+    "set-card-head-gap": "8px",
+    "set-card-head-h": "44px",
+    "set-card-head-pad-end": "8px",
+    "set-card-head-pad-start": "16px",
+    "set-nav-gap": "2px",
+    "set-nav-w": "136px",
+    "set-nav-pad-y": "10px",
+    "set-nav-pad-x": "8px",
+    "set-nav-item-pad-y": "7px",
+    "set-nav-item-pad-x": "10px",
+    "set-nav-mark-inset": "6px",
+    "set-nav-mark-w": "2px",
+    "set-nav-mark-r": "2px",
+    "set-pane-pad-top": "14px",
+    "set-pane-pad-x": "18px",
+    "set-pane-pad-bottom": "18px",
+    "scope-tab-mark": "2px",
+    "set-group-gap": "20px",
+    "set-caption-gap": "10px",
+    "set-preview-head-h": "28px",
+    "set-preview-head-pad": "10px",
+    "set-preview-dot": "7px",
+    "set-preview-pad-y": "10px",
+    "set-preview-line-height": "1.65",
+    "set-actions-gap": "8px",
+    "set-actions-margin": "10px",
+    "set-row-h": "36px",
+    "dbg-card-w": "640px",
+    "dbg-pane-pad-x": "18px",
+    "dbg-pane-pad-bottom": "18px",
+    "dbg-pane-pad-top": "14px",
+    "dbg-row-gap": "12px",
+    "dbg-row-h": "30px",
+    "dbg-act-w": "56px",
+    "dbg-bar-gap": "12px",
+    "select-arrow-inset": "10px",
+    "field-pad-y": "5px",
+    "field-h": "28px",
+    "button-sm-h": "24px",
+    "select-arrow-room": "26px",
+    "seg-gap": "2px",
+    "seg-pad": "2px",
+    "seg-button-pad-y": "3px",
+    "seg-button-pad-x": "11px",
+    "switch-w": "34px",
+    "switch-h": "19px",
+    "switch-knob-inset": "3px",
+    "switch-knob": "13px",
+    "switch-on-mix": "40%",
+    "switch-knob-on": "18px",
+    "switch-focus-offset": "2px",
+    "slide-gap": "10px",
+    "slide-track-h": "3px",
+    "slide-thumb": "13px",
+    "slide-value-w": "6ch",
+    "theme-swatch-min-w": "88px",
+    "theme-grid-gap": "8px",
+    "theme-grid-margin": "14px",
+    "theme-swatch-gap": "5px",
+    "theme-swatch-pad": "3px",
+    "theme-box-h": "42px",
+    "theme-box-border": "1px",
+    "theme-rail-w": "4px",
+    "theme-pair-left": "10px",
+    "theme-pair-inset": "6px",
+    "theme-dot-inset": "3px",
+    "theme-dot": "6px",
+    "fold-button": "18px",
+    "sidebar-status-gap": "6px",
+    "section-head-gap": "6px",
+    "section-head-pad": "10px",
+    "section-head-mix": "3%",
+    "section-head-text": "11.5px",
+    "section-head-weight": "600",
+    "ui-font": "-apple-system,BlinkMacSystemFont,\"Apple SD Gothic Neo\",system-ui,sans-serif",
+    "section-head-hover-mix": "7%",
+    "chevron": "1em",
+    "chevron-stroke": "2",
+    "section-tab-mark": "2px",
+    "section-min-h": "32px",
+    "section-divider": "6px",
+    "clip-all": "50%",
+    "scrim-alpha": ".5",
+    "scrim-blur": "3px",
+    "picker-anchor-gap": "5px",
+    "drop-band": "5px",
+    "drop-band-margin": "3px",
+    "placeholder-gap": "10px",
+    "toast-width": "330px",
+    "toast-pad-top": "11px",
+    "toast-pad-x": "12px",
+    "toast-pad-right": "10px",
+    "toast-pad-bottom": "12px",
+    "toast-gap": "8px",
+    "toast-top": "48px",
+    "toast-right": "12px",
+    "toast-bar": "2px",
+    "toast-shadow": "0 10px 28px rgba(0,0,0,.28)",
+    "toast-line-h": "36px",
+    "toast-more-pad-x": "10px",
+    "notice-center-w": "360px",
+    "notice-center-max-h": "480px",
+    "notice-line-h": "22px",
+    "notice-line-gap": "6px",
+    "notice-entry-pad": "10px",
+    "notice-dot-size": "7px",
+    "notice-badge-min": "15px",
+    "notice-glyph": "12px",
+    "toast-deck-lift": "-10px",
+    "toast-deck-scale": "0.96",
+    "toast-bar-opacity": "0.7",
+    "notice-tone-mix": "12%"
+  },
+  "rows": {
+    "accounts": { "description": "에이전트 CLI 계정." },
+    "pages": [
+      {
+        "id": "look",
+        "name": "모양",
+        "description": "테마와 모드, 카드의 간격·모서리·글꼴.",
+        "icon": "settings-look"
+      },
+      {
+        "id": "workspace",
+        "name": "작업 공간",
+        "description": "프로젝트 창, 탭 위치, 사이드바 배치와 크기.",
+        "icon": "settings-workspace"
+      },
+      {
+        "id": "sets",
+        "name": "사이드바 세트",
+        "description": "사이드바에 보여 줄 섹션 묶음. 어느 변에 놓을지는 작업 공간과 플러그인에서 고른다.",
+        "icon": "settings-sets"
+      },
+      {
+        "id": "behavior",
+        "name": "동작",
+        "description": "언어, 메모리, 알림.",
+        "icon": "settings-behavior"
+      },
+      {
+        "id": "agents",
+        "name": "에이전트 연동",
+        "description": "에이전트가 이 애플리케이션을 배우고 다루게 하는 항목.",
+        "icon": "settings-agents"
+      },
+      {
+        "id": "diag",
+        "name": "진단",
+        "description": "문제를 추적할 때만 켠다.",
+        "icon": "settings-diag"
+      }
+    ],
+    "labels": {
+      "projectOpening": {
+        "windows": "별도 창",
+        "tabs": "현재 창의 새 탭"
+      },
+      "projectTabs": {
+        "top": "위",
+        "bottom": "아래",
+        "left": "왼쪽",
+        "right": "오른쪽"
+      },
+      "mode": {
+        "dark": "어두움",
+        "light": "밝음"
+      },
+      "viewProcess": {
+        "plugin": "플러그인마다 하나",
+        "view": "카드마다 하나"
+      },
+      "toastStyle": {
+        "card": "카드",
+        "line": "한 줄",
+        "deck": "덱"
+      },
+      "noticeCenterStyle": {
+        "popover": "팝오버",
+        "drawer": "서랍"
+      }
+    },
+    "groups": {
+      "look": [
+        {
+          "id": "theme",
+          "name": "테마",
+          "description": "테마가 색과 형태의 기본값을 정하고, 모드는 그 테마의 밝은 쪽과 어두운 쪽을 고른다.",
+          "rows": [
+            {
+              "key": "theme",
+              "label": "테마",
+              "form": "theme"
+            },
+            {
+              "key": "mode",
+              "label": "모드",
+              "form": "choice"
+            }
+          ]
+        },
+        {
+          "id": "shape",
+          "name": "형태",
+          "description": "테마가 준 값에서 시작한다.",
+          "rows": [
+            {
+              "key": "gap",
+              "label": "통로",
+              "form": "slider",
+              "unit": "px",
+              "description": "카드 사이 간격. 0이면 카드가 선 하나를 공유한다."
+            },
+            {
+              "key": "radius",
+              "label": "모서리",
+              "form": "slider",
+              "unit": "px",
+              "description": "카드 모서리의 둥글기."
+            },
+            {
+              "key": "font",
+              "label": "폰트",
+              "form": "choice"
+            },
+            {
+              "key": "size",
+              "label": "글자 크기",
+              "form": "stepper",
+              "unit": "px"
+            },
+            {
+              "key": "textSize",
+              "label": "글자 크기 단계",
+              "form": "choice",
+              "scope": "common"
+            }
+          ]
+        },
+        {
+          "id": "display",
+          "name": "표시",
+          "description": "배치는 그대로 두고 보이는 모습만 바꾼다.",
+          "rows": [
+            {
+              "key": "focusInd",
+              "label": "포커스 표시",
+              "form": "choice"
+            },
+            {
+              "key": "fullRule",
+              "label": "경계선",
+              "form": "choice"
+            },
+            {
+              "key": "dim",
+              "label": "포커스 밖 흐리게",
+              "form": "switch"
+            }
+          ]
+        }
+      ],
+      "workspace": [
+        {
+          "id": "project",
+          "name": "프로젝트",
+          "description": "프로젝트를 여는 방식. 모든 프로젝트에 적용되며, 이미 열린 창은 그대로 둔다.",
+          "rows": [
+            {
+              "key": "projectOpening",
+              "label": "열기 방식",
+              "form": "choice",
+              "scope": "common"
+            }
+          ]
+        },
+        {
+          "id": "projectFolder",
+          "name": "프로젝트 폴더",
+          "description": "새 프로젝트와 Git 저장소 가져오기가 시작하는 폴더. 모든 프로젝트에 적용된다.",
+          "rows": [
+            {
+              "key": "projectsFolder",
+              "label": "프로젝트 폴더",
+              "form": "folder",
+              "scope": "common"
+            }
+          ]
+        },
+        {
+          "id": "location",
+          "name": "위치",
+          "description": "프로젝트 탭이 놓이는 위치. 바꾸면 카드 배치도 함께 바뀐다.",
+          "rows": [
+            {
+              "key": "projectTabs",
+              "label": "프로젝트 탭 위치",
+              "form": "choice"
+            }
+          ]
+        },
+        {
+          "id": "sidebars",
+          "name": "사이드바",
+          "description": "위에 있는 줄부터 자리를 잡는다. 먼저 놓인 변이 그 변의 전체 길이를 쓰고, 다음 변은 그만큼 빠진다. 끈 변도 자기 순서를 지킨다.",
+          "rows": [
+            {
+              "key": "sidebarOrder",
+              "label": "사이드바",
+              "form": "sidebar"
+            }
+          ]
+        },
+        {
+          "id": "sidebar-size",
+          "name": "사이드바 크기",
+          "description": "처음 폭은 최소 폭과 최대 폭 사이여야 한다. 위·아래 사이드바에는 높이로 적용된다.",
+          "rows": [
+            {
+              "key": "sidebarMinWidth",
+              "label": "최소 폭",
+              "form": "slider",
+              "unit": "pt"
+            },
+            {
+              "key": "sidebarMaxWidth",
+              "label": "최대 폭",
+              "form": "slider",
+              "unit": "pt"
+            },
+            {
+              "key": "sidebarWidth",
+              "label": "처음 폭",
+              "form": "slider",
+              "unit": "pt",
+              "description": "카드 안 사이드바와 저장된 크기가 없는 창 사이드바가 여는 크기."
+            }
+          ]
+        }
+      ],
+      "sets": [],
+      "agents": [],
+      "behavior": [
+        {
+          "id": "language",
+          "name": "언어",
+          "description": "애플리케이션 메뉴의 언어. 자동은 시스템 언어를 따르고, 목록에 없으면 영어다.",
+          "rows": [
+            {
+              "key": "language",
+              "label": "언어",
+              "form": "choice"
+            }
+          ]
+        },
+        {
+          "id": "card",
+          "name": "카드",
+          "description": "카드 자동 정렬의 방식.",
+          "rows": [
+            {
+              "key": "cardArrange",
+              "label": "카드 자동 정렬",
+              "form": "choice",
+              "description": "resize는 배치를 지키며 카드 크기를 고르게 나눈다. even은 카드를 같은 격자로 놓는다."
+            }
+          ]
+        },
+        {
+          "id": "memory",
+          "name": "메모리",
+          "description": "메모리 절약을 켜면 숨긴 지 정한 시간이 지난 탭을 내리고, 다시 보일 때 저장된 상태로 연다.",
+          "rows": [
+            {
+              "key": "viewProcess",
+              "label": "보기 프로세스",
+              "form": "choice",
+              "scope": "common",
+              "description": "새로 여는 보기부터 적용된다."
+            },
+            {
+              "key": "memorySaver",
+              "label": "메모리 절약",
+              "form": "switch",
+              "scope": "common"
+            },
+            {
+              "key": "memorySaverDelay",
+              "label": "숨긴 뒤 내리기까지",
+              "form": "slider",
+              "unit": "분",
+              "scope": "common",
+              "depends": "memorySaver"
+            }
+          ]
+        },
+        {
+          "id": "notices",
+          "name": "알림",
+          "description": "알림은 세 곳에 나온다: 카드 상태줄(그 카드의 알림), 토스트(앱 알림), 알림 센터(전부).",
+          "rows": [
+            {
+              "key": "toastStyle",
+              "label": "토스트 모양",
+              "description": "앱 알림과, 보고 있지 않은 카드의 오류·경고가 뜨는 모양. 종 아래에 나타난다.",
+              "form": "choice",
+              "scope": "common"
+            },
+            {
+              "key": "noticeCenterStyle",
+              "label": "알림 센터 모양",
+              "description": "제목줄 종을 누르면 여는 모양.",
+              "form": "choice",
+              "scope": "common"
+            },
+            {
+              "key": "quietToasts",
+              "label": "조용히",
+              "description": "켜면 오류만 토스트로 띄우고 나머지는 알림 센터에만 쌓는다.",
+              "form": "switch",
+              "scope": "common"
+            },
+            {
+              "key": "autoDismissProblemToasts",
+              "label": "오류·경고 자동 닫힘",
+              "description": "끄면 오류·경고 토스트는 ×로만 닫힌다. 성공·정보는 4초 뒤 늘 닫힌다.",
+              "form": "switch",
+              "scope": "common"
+            },
+            {
+              "key": "problemToastDismissSeconds",
+              "label": "닫힐 때까지",
+              "form": "stepper",
+              "unit": "초",
+              "scope": "common",
+              "depends": "autoDismissProblemToasts"
+            }
+          ]
+        }
+      ],
+      "diag": [
+        {
+          "id": "diagnostics",
+          "name": "진단",
+          "description": "켜면 성능 트레이스와 모든 로그 종류의 상세 기록이 남는다. 끄면 오류만 기록된다.",
+          "rows": [
+            {
+              "key": "debug",
+              "label": "디버그 기록",
+              "form": "debug",
+              "scope": "common"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

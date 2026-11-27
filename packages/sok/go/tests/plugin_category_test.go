@@ -43,9 +43,18 @@ func contributesManifest(extra map[string]any) map[string]any {
 	return manifest
 }
 
-// settingManifest is a surface manifest that declares the setting key with the declaration.
+// settingManifest is a surface manifest whose one settings page holds one item: the declaration, with its type replaced by
+// the component Select that takes a plugin category (docs/spec/settings.md#controls).
 func settingManifest(declaration map[string]any) map[string]any {
-	return surfaceManifest(map[string]any{"settings": map[string]any{"key": declaration}})
+	item := map[string]any{"component": "Select", "key": "key"}
+	for name, value := range declaration {
+		if name != "type" {
+			item[name] = value
+		}
+	}
+	page := map[string]any{"id": "probe", "label": "Probe", "description": "Probe settings.",
+		"sections": []any{map[string]any{"id": "main", "label": "Main", "description": "Main section.", "items": []any{item}}}}
+	return surfaceManifest(map[string]any{"settings": []any{page}})
 }
 
 func TestPluginCategoriesMatchTheCaseFile(t *testing.T) {
@@ -127,11 +136,11 @@ func TestValidateManifestRefusesTheInvalidPluginSettingDeclaration(t *testing.T)
 		want        string
 	}{
 		{"default is not part of a plugin setting", map[string]any{"type": "plugin", "category": "terminal", "default": "shell", "label": "Shell", "description": "Choose."},
-			"plugin probe.key: unknown field default"},
+			"plugin probe: plugin.json settings: page probe, section main, item 0: unknown field default"},
 		{"category names no category of core", map[string]any{"type": "plugin", "category": "shell", "label": "Shell", "description": "Choose."},
-			"plugin probe.key: category shell is not a plugin category of core"},
-		{"category is absent", map[string]any{"type": "plugin", "label": "Shell", "description": "Choose."},
-			"plugin probe.key: category undefined is not a plugin category of core"},
+			"plugin probe: plugin.json settings: page probe, section main, item 0: category shell is not a plugin category of core"},
+		{"category is absent", map[string]any{"type": "plugin", "default": "shell", "label": "Shell", "description": "Choose."},
+			"plugin probe: plugin.json settings: page probe, section main, item 0: component Select needs values"},
 	} {
 		if err := sok.ValidateManifest(settingManifest(c.declaration)); err == nil || err.Error() != c.want {
 			t.Fatalf("%s: error %v, want %q", c.name, err, c.want)

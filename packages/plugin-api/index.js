@@ -414,75 +414,291 @@ export function isSettingAddress(value) {
   return value === "" || (typeof value === "string" && value.length <= ADDRESS_MAX && /^https?:\/\/[^/]/i.test(value));
 }
 
-function checkSettingDeclaration(where, full) {
-  if (!isObject(full)) throw new Error(`${where}: setting must be an object`);
-  // The settings tab shows label as the row name and description as the explanation below it.
-  const { label, description, ...declaration } = full;
-  if (typeof label !== "string" || label.length < 1 || label.length > SETTING_LABEL_MAX) {
-    throw new Error(`${where}: label must be 1 to ${SETTING_LABEL_MAX} characters`);
-  }
-  if (description !== undefined &&
-      (typeof description !== "string" || description.length < 1 || description.length > SETTING_DESCRIPTION_MAX)) {
-    throw new Error(`${where}: description must be 1 to ${SETTING_DESCRIPTION_MAX} characters`);
-  }
-  // A plugin setting names the plugin category whose plugin the setting selects; a plugin setting has no default.
-  if (declaration.type === "plugin") {
-    only(where, declaration, ["type", "category"]);
-    if (!PLUGIN_CATEGORIES.includes(declaration.category)) {
-      throw new Error(`${where}: category ${declaration.category} is not a plugin category of core`);
-    }
-    return;
-  }
-  if (declaration.type === "enum") {
-    only(where, declaration, ["type", "default", "values"]);
-    if (!Array.isArray(declaration.values) || declaration.values.length === 0 ||
-        declaration.values.some((value) => typeof value !== "string" || value.length === 0) ||
-        new Set(declaration.values).size !== declaration.values.length) {
-      throw new Error(`${where}: enum values must be distinct non-empty strings`);
-    }
-    if (!declaration.values.includes(declaration.default)) {
-      throw new Error(`${where}: default must be one of values`);
-    }
-    return;
-  }
-  if (declaration.type === "integer") {
-    only(where, declaration, ["type", "default", "minimum", "maximum"]);
-    if (!Number.isInteger(declaration.default) || !Number.isInteger(declaration.minimum) ||
-        !Number.isInteger(declaration.maximum) || declaration.minimum > declaration.maximum ||
-        declaration.default < declaration.minimum || declaration.default > declaration.maximum) {
-      throw new Error(`${where}: integer default and bounds are invalid`);
-    }
-    return;
-  }
-  if (declaration.type === "string") {
-    only(where, declaration, ["type", "default", "maxLength"]);
-    if (!Number.isInteger(declaration.maxLength) || declaration.maxLength < 1 ||
-        typeof declaration.default !== "string" || declaration.default.length === 0 ||
-        declaration.default.length > declaration.maxLength) {
-      throw new Error(`${where}: string default and maxLength are invalid`);
-    }
-    return;
-  }
-  if (declaration.type === "address") {
-    only(where, declaration, ["type", "default"]);
-    if (!isSettingAddress(declaration.default)) {
-      throw new Error(`${where}: address default must be empty or an http or https address`);
-    }
-    return;
-  }
-  throw new Error(`${where}: setting type must be enum, integer, string, address, or plugin`);
+/** Folder setting value: an absolute path or a path that starts with ~/, of at most 2048 characters (docs/spec/settings.md#controls). */
+export function isSettingFolder(value) {
+  return typeof value === "string" && value.length >= 1 && value.length <= ADDRESS_MAX && (value.startsWith("/") || value.startsWith("~/"));
 }
 
-function checkSettings(where, settings) {
-  if (settings === undefined) return;
-  if (!isObject(settings)) throw new Error(`${where}: settings must be an object`);
-  for (const [key, declaration] of sortedEntries(settings)) {
-    if (!SETTING.test(key)) throw new Error(`${where}: invalid setting name ${key}`);
-    checkSettingDeclaration(`${where}.${key}`, declaration);
+const SETTING_COMPONENTS = Object.freeze(["Toggle", "Segmented", "Select", "Text", "Number", "Slider", "Search", "Badge", "Chip",
+  "Order", "Theme", "Folder", "Button", "Status", "PluginHead", "PluginRow", "InstalledList", "BrowseHead", "BrowseRow", "LookPreview",
+  "SetList", "SetEditor", "AccountList"]);
+/* The components that hold a stored setting by key. */
+const SETTING_KEYED = new Set(["Toggle", "Segmented", "Select", "Text", "Number", "Slider", "Order", "Theme", "Folder"]);
+/* The components that show a status, so each names its source. */
+const SETTING_DATA = new Set(["Status", "Badge", "PluginHead", "PluginRow", "InstalledList", "BrowseHead", "BrowseRow", "LookPreview",
+  "SetList", "SetEditor", "AccountList"]);
+const SETTING_ITEM_FIELDS = ["component", "label", "description", "key", "source", "default", "values", "icons", "min", "max", "step",
+  "unit", "dependsOn", "validate", "command", "commands", "kind", "maxLength", "placeholder", "shortcut", "remove", "category",
+  "variant", "size", "icon", "disabled", "scope", "tone"];
+const SETTING_ID = /^[a-z][a-z0-9-]*$/;
+const BUTTON_VARIANTS = Object.freeze(["primary", "secondary", "ghost", "danger"]);
+const BUTTON_SIZES = Object.freeze(["md", "sm"]);
+/* The components that take each prop (docs/spec/settings.md#controls); a prop of another component is an unknown field. */
+const PROP_COMPONENTS = Object.freeze({
+  values: ["Segmented", "Select", "Chip"], min: ["Number", "Slider"], max: ["Number", "Slider"], step: ["Number", "Slider"], unit: ["Number", "Slider"],
+  icons: ["Segmented"], kind: ["Text"], maxLength: ["Text"], placeholder: ["Text", "Search"], shortcut: ["Search"], remove: ["Chip"],
+  tone: ["Badge"], variant: ["Button"], size: ["Button"], icon: ["Button"], disabled: ["Button"],
+  commands: ["Status", "PluginHead", "PluginRow", "InstalledList", "BrowseHead", "BrowseRow", "SetList", "SetEditor", "AccountList"],
+});
+/* The data components that name their commands by commands (docs/spec/settings.md#controls). */
+const COMMANDS_COMPONENTS = PROP_COMPONENTS.commands;
+const BADGE_TONES = Object.freeze(["ok", "warn", "acc", "neutral"]);
+/* The sides of an Order item, each once (docs/spec/settings.md#controls). */
+const ORDER_SIDES = Object.freeze(["left", "right", "top", "bottom"]);
+const isSideOrder = (value) => Array.isArray(value) && value.length === ORDER_SIDES.length && ORDER_SIDES.every((side) => value.includes(side));
+
+/* The six commands of an AccountList, in the order of the roles add, rename, remove, login, login-cancel and logout (docs/spec/settings.md#controls). */
+const ACCOUNT_LIST_COMMANDS = 6;
+
+/**
+ * Whether a theme declares a token: a shape key, or a color key of both modes. A theme catalog entry is declared by workbench.json
+ * (docs/spec/settings.md#declarations).
+ */
+function themeDeclares(theme, token) {
+  return Object.hasOwn(theme.shape ?? {}, token) || (Object.hasOwn(theme.dark ?? {}, token) && Object.hasOwn(theme.light ?? {}, token));
+}
+
+/**
+ * Checks an item. core is the core declarations (themes, icons, shortcuts) when the reader checks core's own declaration; it is
+ * undefined for a plugin, whose icon, shortcut and theme names are checked by sok at install against the same declarations.
+ */
+function checkSettingItem(where, item, core, declared) {
+  if (!isObject(item)) throw new Error(`${where}: item must be an object`);
+  only(where, item, SETTING_ITEM_FIELDS);
+  if (typeof item.component !== "string" || !SETTING_COMPONENTS.includes(item.component)) {
+    throw new Error(`${where}: component ${item.component} is not in the component set`);
   }
+  if (typeof item.label !== "string" || item.label.length < 1 || item.label.length > SETTING_LABEL_MAX) {
+    throw new Error(`${where}: label must be 1 to ${SETTING_LABEL_MAX} characters`);
+  }
+  if (item.description !== undefined &&
+      (typeof item.description !== "string" || item.description.length < 1 || item.description.length > SETTING_DESCRIPTION_MAX)) {
+    throw new Error(`${where}: description must be 1 to ${SETTING_DESCRIPTION_MAX} characters`);
+  }
+  if (item.key !== undefined && item.source !== undefined) throw new Error(`${where}: an item sets key or source, not both`);
+  if (item.key !== undefined && (typeof item.key !== "string" || !SETTING.test(item.key))) {
+    throw new Error(`${where}: invalid setting name ${item.key}`);
+  }
+  if (item.source !== undefined && (typeof item.source !== "string" || item.source.length === 0)) {
+    throw new Error(`${where}: source must be a name`);
+  }
+  if (SETTING_DATA.has(item.component) && item.source === undefined) throw new Error(`${where}: component ${item.component} needs a source`);
+  if (SETTING_KEYED.has(item.component) && item.key === undefined && item.source === undefined) {
+    throw new Error(`${where}: component ${item.component} needs a key or a source`);
+  }
+  if (item.scope !== undefined) {
+    // A common-only setting holds its value in the common scope; the scope needs a key (docs/spec/settings.md#declarations).
+    if (item.scope !== "global") throw new Error(`${where}: scope must be "global"`);
+    if (item.key === undefined) throw new Error(`${where}: scope needs a key`);
+  }
+  if (item.category !== undefined) {
+    // A plugin select names the plugin category; it holds no default and no value list (docs/spec/settings.md#controls).
+    // The category select takes only these fields; a prop of another component is refused here too.
+    only(where, item, ["component", "label", "description", "key", "category", "scope", "dependsOn", "validate"]);
+    if (item.component !== "Select") throw new Error(`${where}: category needs component Select`);
+    if (!PLUGIN_CATEGORIES.includes(item.category)) throw new Error(`${where}: category ${item.category} is not a plugin category of core`);
+    return;
+  }
+  // A prop belongs only to the components that take it (docs/spec/settings.md#controls); any other prop is an unknown field.
+  for (const [field, components] of Object.entries(PROP_COMPONENTS)) {
+    if (item[field] !== undefined && !components.includes(item.component)) throw new Error(`${where}: unknown field ${field}`);
+  }
+  if (COMMANDS_COMPONENTS.includes(item.component)) {
+    if (!Array.isArray(item.commands) || item.commands.length === 0) throw new Error(`${where}: component ${item.component} needs commands`);
+    if (item.commands.some((name) => !isText(name))) throw new Error(`${where}: commands must be a list of command names`);
+  }
+  if (SETTING_KEYED.has(item.component) && item.key !== undefined && item.default === undefined) {
+    throw new Error(`${where}: default is required`);
+  }
+  // A core keyed item may take {"theme": token} as its default: the theme supplies the value, so the value checks do not apply.
+  const themed = isObject(item.default) && item.default.theme !== undefined;
+  if (isObject(item.default) && item.default.theme !== undefined) {
+    if (core === undefined) throw new Error(`${where}: theme default is core-only: a plugin declares no theme token`);
+    if (!isText(item.default.theme) || !core.themes.every((theme) => themeDeclares(theme, item.default.theme))) {
+      throw new Error(`${where}: theme token ${item.default.theme} is not declared by every theme of the catalog`);
+    }
+  }
+  if (item.component === "Toggle" && item.key !== undefined && !themed && typeof item.default !== "boolean") {
+    throw new Error(`${where}: default must be a boolean`);
+  }
+  if (item.component === "Segmented" || item.component === "Select") {
+    const values = item.values;
+    if (!Array.isArray(values)) throw new Error(`${where}: component ${item.component} needs values`);
+    const count = values.length;
+    if (item.component === "Segmented" && (count < 2 || count > 3)) throw new Error(`${where}: component Segmented takes 2 or 3 values`);
+    if (item.component === "Select" && count < 4) throw new Error(`${where}: component Select takes 4 or more values`);
+    const names = Array.isArray(values) ? values.map((value) => (isObject(value) ? value.value : undefined)) : [];
+    // The values have the type of the setting: all text, or all finite numbers for a number setting (docs/spec/settings.md#declarations).
+    const allText = names.every((name) => typeof name === "string" && name.length > 0);
+    const allNumber = names.every((name) => typeof name === "number" && Number.isFinite(name));
+    if (!(allText || allNumber) || new Set(names).size !== names.length) {
+      throw new Error(`${where}: values must be distinct non-empty strings or distinct finite numbers`);
+    }
+    // An icon map key is a value written as text, so an integer value is matched by its text form.
+    const valueKeys = names.map(String);
+    if (item.icons !== undefined && (!isObject(item.icons) || Object.keys(item.icons).some((key) => !valueKeys.includes(key)) ||
+        Object.values(item.icons).some((icon) => !isText(icon)))) {
+      throw new Error(`${where}: icons must map values to icon names`);
+    }
+    if (!themed && !names.includes(item.default)) throw new Error(`${where}: default must be one of values`);
+  }
+  if (item.component === "Order" && item.key !== undefined && !themed && !isSideOrder(item.default)) {
+    throw new Error(`${where}: default must hold the four sides, each once`);
+  }
+  if (item.component === "Theme" && item.key !== undefined && !themed && !isText(item.default)) {
+    throw new Error(`${where}: default must be a theme name`);
+  }
+  if (item.component === "Number" || item.component === "Slider") {
+    if (item.component === "Slider" && (!Number.isInteger(item.step) || typeof item.unit !== "string")) {
+      throw new Error(`${where}: component Slider needs an integer step and a unit`);
+    }
+    if (!Number.isInteger(item.min) || !Number.isInteger(item.max) || item.min >= item.max ||
+        (!themed && (!Number.isInteger(item.default) || item.default < item.min || item.default > item.max))) {
+      throw new Error(`${where}: integer default and bounds are invalid`);
+    }
+  }
+  // The props of Toggle, Button, Badge, Chip and Search (docs/spec/settings.md#controls).
+  if (item.component === "Toggle" && item.source !== undefined && item.command === undefined) {
+    throw new Error(`${where}: component Toggle with a source needs a command`);
+  }
+  if (item.component === "Button") {
+    if (item.disabled !== undefined && typeof item.disabled !== "boolean") throw new Error(`${where}: disabled must be a boolean`);
+    if (item.disabled !== true && item.command === undefined) throw new Error(`${where}: component Button needs a command`);
+    if (item.variant !== undefined && !BUTTON_VARIANTS.includes(item.variant)) {
+      throw new Error(`${where}: variant must be primary, secondary, ghost or danger`);
+    }
+    if (item.size !== undefined && !BUTTON_SIZES.includes(item.size)) throw new Error(`${where}: size must be md or sm`);
+    if (item.icon !== undefined && !isText(item.icon)) throw new Error(`${where}: icon must be a name`);
+  }
+  if (item.component === "Badge" && item.tone !== undefined && !BADGE_TONES.includes(item.tone)) {
+    throw new Error(`${where}: tone must be ok, warn, acc or neutral`);
+  }
+  if (item.component === "Chip") {
+    if (item.values === undefined && item.source === undefined) throw new Error(`${where}: component Chip needs values or a source`);
+    if (item.values !== undefined && (!Array.isArray(item.values) || item.values.length === 0)) throw new Error(`${where}: values must be a non-empty list`);
+    if (item.command === undefined) throw new Error(`${where}: component Chip needs a command`);
+    if (item.remove !== undefined && typeof item.remove !== "boolean") throw new Error(`${where}: remove must be a boolean`);
+  }
+  if (item.component === "Search") {
+    if (item.command === undefined) throw new Error(`${where}: component Search needs a command`);
+    if (item.placeholder !== undefined && !isText(item.placeholder)) throw new Error(`${where}: placeholder must be a text`);
+    if (item.shortcut !== undefined && !isText(item.shortcut)) throw new Error(`${where}: shortcut must be a name`);
+  }
+  if (item.component === "Text" && item.placeholder !== undefined && !isText(item.placeholder)) {
+    throw new Error(`${where}: placeholder must be a text`);
+  }
+  if (item.component === "Folder") {
+    if (item.command === undefined) throw new Error(`${where}: component Folder needs a command`);
+    if (!isText(item.command)) throw new Error(`${where}: command must be a command name`);
+    if (!themed && !isSettingFolder(item.default)) throw new Error(`${where}: default must be an absolute path or a path that starts with ~/`);
+  }
+  if (item.component === "AccountList" && item.commands.length !== ACCOUNT_LIST_COMMANDS) {
+    throw new Error(`${where}: component AccountList needs the six commands add, rename, remove, login, login-cancel and logout`);
+  }
+  // Each position names a command the plugin exposes (or the core option declares for a core item); the positions carry the roles.
+  if (item.component === "AccountList") {
+    item.commands.forEach((name, index) => {
+      if (!declared.includes(name)) throw new Error(`${where}: component AccountList command ${index + 1} ${name} is not a declared command`);
+    });
+  }
+  if (core !== undefined && item.shortcut !== undefined && !core.shortcuts.includes(item.shortcut)) {
+    throw new Error(`${where}: shortcut ${item.shortcut} is not the command of an entry of shortcuts.json`);
+  }
+  if (core !== undefined) {
+    const icons = [...(item.icons ? Object.values(item.icons) : []), ...(item.icon !== undefined ? [item.icon] : [])];
+    const unknown = icons.find((name) => !Object.hasOwn(core.icons, name));
+    if (unknown !== undefined) throw new Error(`${where}: icon ${unknown} is not in the icon map of workbench.json`);
+  }
+  if (item.component === "Text" && item.kind !== "text" && item.kind !== "address") throw new Error(`${where}: kind must be text or address`);
+  if (item.component === "Text" && item.kind === "address") {
+    if (item.maxLength !== undefined) throw new Error(`${where}: unknown field maxLength`);
+    if (!themed && !isSettingAddress(item.default)) throw new Error(`${where}: address default must be empty or an http or https address`);
+  } else if (item.component === "Text") {
+    if (!Number.isInteger(item.maxLength) || item.maxLength < 1 ||
+        (!themed && (typeof item.default !== "string" || item.default.length === 0 || item.default.length > item.maxLength))) {
+      throw new Error(`${where}: string default and maxLength are invalid`);
+    }
+  }
+}
+
+function checkSettingPage(where, page, core, declared) {
+  const pageWhere = `${where}: plugin.json settings: page ${isObject(page) ? page.id : page}`;
+  if (!isObject(page)) throw new Error(`${where}: plugin.json settings: a page must be an object`);
+  only(pageWhere, page, ["id", "label", "description", "icon", "scope", "sections"]);
+  if (typeof page.id !== "string" || !SETTING_ID.test(page.id)) throw new Error(`${pageWhere}: id must be a lowercase name`);
+  if (typeof page.label !== "string" || page.label.length < 1 || page.label.length > SETTING_LABEL_MAX) {
+    throw new Error(`${pageWhere}: label must be 1 to ${SETTING_LABEL_MAX} characters`);
+  }
+  if (typeof page.description !== "string" || page.description.length < 1 || page.description.length > SETTING_DESCRIPTION_MAX) {
+    throw new Error(`${pageWhere}: description must be 1 to ${SETTING_DESCRIPTION_MAX} characters`);
+  }
+  if (page.scope !== undefined && page.scope !== "global") throw new Error(`${pageWhere}: scope must be "global"`);
+  if (!Array.isArray(page.sections) || page.sections.length === 0) throw new Error(`${pageWhere}: sections must be a non-empty array`);
+  for (const section of page.sections) {
+    const sectionWhere = `${pageWhere}, section ${isObject(section) ? section.id : section}`;
+    if (!isObject(section)) throw new Error(`${pageWhere}: a section must be an object`);
+    only(sectionWhere, section, ["id", "label", "description", "items"]);
+    if (typeof section.id !== "string" || !SETTING_ID.test(section.id)) throw new Error(`${sectionWhere}: id must be a lowercase name`);
+    if (!Array.isArray(section.items)) throw new Error(`${sectionWhere}: items must be an array`);
+    section.items.forEach((item, index) => checkSettingItem(`${sectionWhere}, item ${index}`, item, core, declared));
+  }
+}
+
+function checkSettings(where, settings, core, declared) {
+  if (settings === undefined) return;
+  if (!Array.isArray(settings)) {
+    throw new Error(`${where}: plugin.json settings: ${isObject(settings)
+      ? "the flat form is removed; declare settings as an array of pages (docs/spec/settings.md#declarations)"
+      : "settings must be an array of pages"}`);
+  }
+  for (const page of settings) checkSettingPage(where, page, core, declared);
+}
+
+/* The first item of each key of the settings pages, in the order of the declaration. */
+function settingItemsByKey(settings) {
+  const items = new Map();
+  for (const page of Array.isArray(settings) ? settings : []) {
+    for (const section of page.sections ?? []) {
+      for (const item of section.items ?? []) {
+        if (item.key !== undefined && !items.has(item.key)) items.set(item.key, item);
+      }
+    }
+  }
+  return items;
+}
+
+/* The value form of a keyed item, in the declaration form that checkSettingValue reads; null for a component with no stored value. */
+function settingDeclarationOf(item) {
+  const label = { label: item.label, description: item.description };
+  if (item.category !== undefined) return { type: "plugin", category: item.category, ...label };
+  if (item.component === "Toggle") return { type: "boolean", default: item.default, ...label };
+  if (item.component === "Order") return { type: "order", default: item.default, ...label };
+  if (item.component === "Segmented" || item.component === "Select") {
+    return { type: "enum", default: item.default, values: item.values.map((value) => value.value), ...label };
+  }
+  if (item.component === "Number" || item.component === "Slider") {
+    return { type: "integer", default: item.default, minimum: item.min, maximum: item.max, ...label };
+  }
+  if (item.component === "Text") {
+    return item.kind === "address" ? { type: "address", default: item.default, ...label }
+      : { type: "string", default: item.default, maxLength: item.maxLength, ...label };
+  }
+  if (item.component === "Folder") return { type: "folder", default: item.default, ...label };
+  return null;
+}
+
+/* The declarations of the keyed settings of one plugin, by local key. */
+function localDeclarations(settings) {
+  const declarations = {};
+  for (const [key, item] of settingItemsByKey(settings)) {
+    const declaration = settingDeclarationOf(item);
+    if (declaration !== null) declarations[key] = declaration;
+  }
+  return declarations;
 }
 
 function checkSettingValue(where, declaration, value) {
+  if (declaration.type === "boolean" && typeof value !== "boolean") throw new Error(`${where}: boolean value is required`);
   if (declaration.type === "enum" && !declaration.values.includes(value)) {
     throw new Error(`${where}: value is not declared`);
   }
@@ -494,8 +710,12 @@ function checkSettingValue(where, declaration, value) {
       (typeof value !== "string" || value.length === 0 || value.length > declaration.maxLength)) {
     throw new Error(`${where}: string value must be non-empty and at most ${declaration.maxLength} characters`);
   }
+  if (declaration.type === "order" && !isSideOrder(value)) throw new Error(`${where}: order value must hold the four sides, each once`);
   if (declaration.type === "address" && !isSettingAddress(value)) {
     throw new Error(`${where}: address value must be empty or an http or https address`);
+  }
+  if (declaration.type === "folder" && !isSettingFolder(value)) {
+    throw new Error(`${where}: folder value must be an absolute path or a path that starts with ~/`);
   }  // The window checks that the plugin is a loaded and enabled plugin of the category (docs/spec/plugins.md#plugin-categories).
   if (declaration.type === "plugin" && !(typeof value === "string" && ID.test(value))) {
     throw new Error(`${where}: plugin value must be a plugin id`);
@@ -504,7 +724,7 @@ function checkSettingValue(where, declaration, value) {
 
 export function settingDeclarations(manifest) {
   // default: settings is an optional field of plugin.json; a plugin without it has no settings.
-  return Object.fromEntries(Object.entries(manifest.settings ?? {}).map(([key, declaration]) => [
+  return Object.fromEntries(Object.entries(localDeclarations(manifest.settings)).map(([key, declaration]) => [
     `${manifest.id}.${key}`, { ...declaration, plugin: manifest.id, key },
   ]));
 }
@@ -739,7 +959,7 @@ function checkAccounts(where, manifest) {
   }
 }
 
-function checkBackground(where, background, sidecars, settings = {}) {
+function checkBackground(where, background, sidecars, settings = new Set()) {
   if (!isObject(background)) throw new Error(`${where}: background must be an object`);
   only(`${where} background`, background, ["sidecar", "operation", "settings", "directory", "params"]);
   // settings maps a request field name to a setting name that this plugin declares. When the core opens a session, it puts the value
@@ -749,7 +969,7 @@ function checkBackground(where, background, sidecars, settings = {}) {
     for (const [field, setting] of sortedEntries(background.settings)) {
       if (field === "operation") throw new Error(`${where} background: a setting cannot replace operation`);
       // default: settings is an optional field of plugin.json; for a plugin without it, background has no setting to point to.
-      if (typeof setting !== "string" || !Object.hasOwn(settings ?? {}, setting)) {
+      if (typeof setting !== "string" || !settings.has(setting)) {
         throw new Error(`${where} background: setting ${setting} is not declared by the plugin`);
       }
     }
@@ -876,7 +1096,7 @@ function checkPluginCategories(where, member, categories, listed = []) {
   }
 }
 
-export function validateManifest(manifest) {
+export function validateManifest(manifest, options = {}) {
   if (!isObject(manifest)) throw new Error("plugin.json: expected an object");
   // The state module is removed: a plugin declares its project data with data (docs/spec/plugins.md#project-data).
   if (isObject(manifest) && manifest.state !== undefined) {
@@ -951,7 +1171,7 @@ export function validateManifest(manifest) {
   if (manifest.contributes !== undefined) checkContributes(where, id, manifest.contributes);
   if (manifest.background !== undefined) {
     if (manifest.surface === undefined) throw new Error(`${where}: background requires a surface`);
-    checkBackground(`${where}`, manifest.background, manifestSidecars(manifest), manifest.settings);
+    checkBackground(`${where}`, manifest.background, manifestSidecars(manifest), new Set(settingItemsByKey(manifest.settings).keys()));
   }
   // default: sessions is an optional field of plugin.json; without it the surfaces of the plugin open no owned session.
   // The persistent transport of the sidecar is checked by the host, which reads sidecar.json (docs/spec/plugins.md#owned-sessions).
@@ -1087,7 +1307,8 @@ export function validateManifest(manifest) {
     validateExposes(id, manifest.exposes);
   }
   checkSectionActions(where, manifest);
-  checkSettings(`${where}`, manifest.settings);
+  // A core declaration names the commands of the core option; a plugin names the commands it exposes.
+  checkSettings(`${where}`, manifest.settings, options.core, options.core === undefined ? declaredCommandNames(manifest) : options.core.commands ?? []);
   if (manifest.surface === undefined && manifest.sections === undefined && manifest.contributes === undefined) {
     throw new Error(`${where}: a plugin requires a surface, sections or contributes`);
   }
@@ -1302,7 +1523,7 @@ export function checkReferences(environment, manifests) {
     if (!manifest) continue;
     if (!isObject(values)) throw new Error(`environment.json: settings for ${pluginId} must be an object`);
     // default: settings is an optional field of plugin.json; a plugin without it has no settings.
-    const declarations = manifest.settings ?? {};
+    const declarations = localDeclarations(manifest.settings);
     for (const [key, value] of Object.entries(values)) {
       const declaration = declarations[key];
       if (!declaration) throw new Error(`environment.json: settings names unknown key ${pluginId}.${key}`);

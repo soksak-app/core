@@ -2347,15 +2347,31 @@
         "dependencies": {
           "@scope/x": "^0.1.0"
         },
-        "settings": {
-          "interval": {
-            "label": "Interval",
-            "type": "integer",
-            "default": 5,
-            "minimum": 1,
-            "maximum": 10
+        "settings": [
+          {
+            "id": "main",
+            "label": "Main",
+            "description": "Sample page.",
+            "sections": [
+              {
+                "id": "s",
+                "label": "S",
+                "description": "Sample section.",
+                "items": [
+                  {
+                    "component": "Number",
+                    "label": "Interval",
+                    "key": "interval",
+                    "default": 5,
+                    "min": 1,
+                    "max": 10,
+                    "step": 1
+                  }
+                ]
+              }
+            ]
           }
-        },
+        ],
         "background": {
           "sidecar": "@scope/x",
           "operation": "run",
@@ -2387,15 +2403,31 @@
         "dependencies": {
           "@scope/x": "^0.1.0"
         },
-        "settings": {
-          "interval": {
-            "label": "Interval",
-            "type": "integer",
-            "default": 5,
-            "minimum": 1,
-            "maximum": 10
+        "settings": [
+          {
+            "id": "main",
+            "label": "Main",
+            "description": "Sample page.",
+            "sections": [
+              {
+                "id": "s",
+                "label": "S",
+                "description": "Sample section.",
+                "items": [
+                  {
+                    "component": "Number",
+                    "label": "Interval",
+                    "key": "interval",
+                    "default": 5,
+                    "min": 1,
+                    "max": 10,
+                    "step": 1
+                  }
+                ]
+              }
+            ]
           }
-        },
+        ],
         "background": {
           "sidecar": "@scope/x",
           "operation": "run",
@@ -2432,15 +2464,31 @@
         "dependencies": {
           "@scope/x": "^0.1.0"
         },
-        "settings": {
-          "interval": {
-            "label": "Interval",
-            "type": "integer",
-            "default": 5,
-            "minimum": 1,
-            "maximum": 10
+        "settings": [
+          {
+            "id": "main",
+            "label": "Main",
+            "description": "Sample page.",
+            "sections": [
+              {
+                "id": "s",
+                "label": "S",
+                "description": "Sample section.",
+                "items": [
+                  {
+                    "component": "Number",
+                    "label": "Interval",
+                    "key": "interval",
+                    "default": 5,
+                    "min": 1,
+                    "max": 10,
+                    "step": 1
+                  }
+                ]
+              }
+            ]
           }
-        },
+        ],
         "background": {
           "sidecar": "@scope/x",
           "operation": "run",
@@ -2474,15 +2522,31 @@
         "dependencies": {
           "@scope/x": "^0.1.0"
         },
-        "settings": {
-          "interval": {
-            "label": "Interval",
-            "type": "integer",
-            "default": 5,
-            "minimum": 1,
-            "maximum": 10
+        "settings": [
+          {
+            "id": "main",
+            "label": "Main",
+            "description": "Sample page.",
+            "sections": [
+              {
+                "id": "s",
+                "label": "S",
+                "description": "Sample section.",
+                "items": [
+                  {
+                    "component": "Number",
+                    "label": "Interval",
+                    "key": "interval",
+                    "default": 5,
+                    "min": 1,
+                    "max": 10,
+                    "step": 1
+                  }
+                ]
+              }
+            ]
           }
-        },
+        ],
         "background": {
           "sidecar": "@scope/x",
           "operation": "run",
@@ -2516,15 +2580,31 @@
         "dependencies": {
           "@scope/x": "^0.1.0"
         },
-        "settings": {
-          "interval": {
-            "label": "Interval",
-            "type": "integer",
-            "default": 5,
-            "minimum": 1,
-            "maximum": 10
+        "settings": [
+          {
+            "id": "main",
+            "label": "Main",
+            "description": "Sample page.",
+            "sections": [
+              {
+                "id": "s",
+                "label": "S",
+                "description": "Sample section.",
+                "items": [
+                  {
+                    "component": "Number",
+                    "label": "Interval",
+                    "key": "interval",
+                    "default": 5,
+                    "min": 1,
+                    "max": 10,
+                    "step": 1
+                  }
+                ]
+              }
+            ]
           }
-        },
+        ],
         "background": {
           "sidecar": "@scope/x",
           "operation": "run",
@@ -2558,15 +2638,31 @@
         "dependencies": {
           "@scope/x": "^0.1.0"
         },
-        "settings": {
-          "interval": {
-            "label": "Interval",
-            "type": "integer",
-            "default": 5,
-            "minimum": 1,
-            "maximum": 10
+        "settings": [
+          {
+            "id": "main",
+            "label": "Main",
+            "description": "Sample page.",
+            "sections": [
+              {
+                "id": "s",
+                "label": "S",
+                "description": "Sample section.",
+                "items": [
+                  {
+                    "component": "Number",
+                    "label": "Interval",
+                    "key": "interval",
+                    "default": 5,
+                    "min": 1,
+                    "max": 10,
+                    "step": 1
+                  }
+                ]
+              }
+            ]
           }
-        },
+        ],
         "background": {
           "sidecar": "@scope/x",
           "operation": "run",
@@ -2602,15 +2698,31 @@
         "dependencies": {
           "@scope/x": "^0.1.0"
         },
-        "settings": {
-          "interval": {
-            "label": "Interval",
-            "type": "integer",
-            "default": 5,
-            "minimum": 1,
-            "maximum": 10
+        "settings": [
+          {
+            "id": "main",
+            "label": "Main",
+            "description": "Sample page.",
+            "sections": [
+              {
+                "id": "s",
+                "label": "S",
+                "description": "Sample section.",
+                "items": [
+                  {
+                    "component": "Number",
+                    "label": "Interval",
+                    "key": "interval",
+                    "default": 5,
+                    "min": 1,
+                    "max": 10,
+                    "step": 1
+                  }
+                ]
+              }
+            ]
           }
-        },
+        ],
         "background": {
           "sidecar": "@scope/x",
           "operation": "run",
@@ -2646,15 +2758,31 @@
         "dependencies": {
           "@scope/x": "^0.1.0"
         },
-        "settings": {
-          "interval": {
-            "label": "Interval",
-            "type": "integer",
-            "default": 5,
-            "minimum": 1,
-            "maximum": 10
+        "settings": [
+          {
+            "id": "main",
+            "label": "Main",
+            "description": "Sample page.",
+            "sections": [
+              {
+                "id": "s",
+                "label": "S",
+                "description": "Sample section.",
+                "items": [
+                  {
+                    "component": "Number",
+                    "label": "Interval",
+                    "key": "interval",
+                    "default": 5,
+                    "min": 1,
+                    "max": 10,
+                    "step": 1
+                  }
+                ]
+              }
+            ]
           }
-        },
+        ],
         "background": {
           "sidecar": "@scope/x",
           "operation": "run",
@@ -2690,15 +2818,31 @@
         "dependencies": {
           "@scope/x": "^0.1.0"
         },
-        "settings": {
-          "interval": {
-            "label": "Interval",
-            "type": "integer",
-            "default": 5,
-            "minimum": 1,
-            "maximum": 10
+        "settings": [
+          {
+            "id": "main",
+            "label": "Main",
+            "description": "Sample page.",
+            "sections": [
+              {
+                "id": "s",
+                "label": "S",
+                "description": "Sample section.",
+                "items": [
+                  {
+                    "component": "Number",
+                    "label": "Interval",
+                    "key": "interval",
+                    "default": 5,
+                    "min": 1,
+                    "max": 10,
+                    "step": 1
+                  }
+                ]
+              }
+            ]
           }
-        },
+        ],
         "background": {
           "sidecar": "@scope/x",
           "operation": "run",
@@ -6530,7 +6674,7 @@
         "settings": "x"
       },
       "accepted": false,
-      "error": "plugin probe: settings must be an object",
+      "error": "plugin probe: plugin.json settings: settings must be an array of pages",
       "packageFiles": [
         "plugin.json",
         "ui/page.html"
@@ -6550,17 +6694,32 @@
         },
         "mark": "P",
         "icon": "<svg></svg>",
-        "settings": {
-          "Bad": {
-            "label": "L",
-            "type": "string",
-            "default": "a",
-            "maxLength": 3
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "items": [
+                  {
+                    "component": "Text",
+                    "key": "Bad",
+                    "label": "L",
+                    "kind": "text",
+                    "maxLength": 3,
+                    "default": "a"
+                  }
+                ]
+              }
+            ]
           }
-        }
+        ]
       },
       "accepted": false,
-      "error": "plugin probe: invalid setting name Bad",
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: invalid setting name Bad",
       "packageFiles": [
         "plugin.json",
         "ui/page.html"
@@ -6580,12 +6739,25 @@
         },
         "mark": "P",
         "icon": "<svg></svg>",
-        "settings": {
-          "x": 1
-        }
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "items": [
+                  1
+                ]
+              }
+            ]
+          }
+        ]
       },
       "accepted": false,
-      "error": "plugin probe.x: setting must be an object",
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: item must be an object",
       "packageFiles": [
         "plugin.json",
         "ui/page.html"
@@ -6605,16 +6777,31 @@
         },
         "mark": "P",
         "icon": "<svg></svg>",
-        "settings": {
-          "x": {
-            "type": "string",
-            "default": "a",
-            "maxLength": 3
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "items": [
+                  {
+                    "component": "Text",
+                    "key": "x",
+                    "kind": "text",
+                    "maxLength": 3,
+                    "default": "a"
+                  }
+                ]
+              }
+            ]
           }
-        }
+        ]
       },
       "accepted": false,
-      "error": "plugin probe.x: label must be 1 to 40 characters",
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: label must be 1 to 40 characters",
       "packageFiles": [
         "plugin.json",
         "ui/page.html"
@@ -6634,18 +6821,31 @@
         },
         "mark": "P",
         "icon": "<svg></svg>",
-        "settings": {
-          "x": {
-            "label": "L",
-            "description": "ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
-            "type": "string",
-            "default": "a",
-            "maxLength": 3
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "items": [
+                  {
+                    "component": "Toggle",
+                    "key": "x",
+                    "label": "L",
+                    "description": "ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+                    "default": true
+                  }
+                ]
+              }
+            ]
           }
-        }
+        ]
       },
       "accepted": false,
-      "error": "plugin probe.x: description must be 1 to 200 characters",
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: description must be 1 to 200 characters",
       "packageFiles": [
         "plugin.json",
         "ui/page.html"
@@ -6665,20 +6865,41 @@
         },
         "mark": "P",
         "icon": "<svg></svg>",
-        "settings": {
-          "x": {
-            "label": "L",
-            "type": "enum",
-            "default": "a",
-            "values": [
-              "a"
-            ],
-            "x": 1
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "items": [
+                  {
+                    "component": "Segmented",
+                    "key": "x",
+                    "label": "L",
+                    "default": "a",
+                    "values": [
+                      {
+                        "value": "a",
+                        "label": "A"
+                      },
+                      {
+                        "value": "b",
+                        "label": "B"
+                      }
+                    ],
+                    "x": 1
+                  }
+                ]
+              }
+            ]
           }
-        }
+        ]
       },
       "accepted": false,
-      "error": "plugin probe.x: unknown field x",
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: unknown field x",
       "packageFiles": [
         "plugin.json",
         "ui/page.html"
@@ -6698,20 +6919,40 @@
         },
         "mark": "P",
         "icon": "<svg></svg>",
-        "settings": {
-          "x": {
-            "label": "L",
-            "type": "enum",
-            "default": "a",
-            "values": [
-              "a",
-              "a"
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "items": [
+                  {
+                    "component": "Segmented",
+                    "key": "x",
+                    "label": "L",
+                    "default": "a",
+                    "values": [
+                      {
+                        "value": "a",
+                        "label": "A"
+                      },
+                      {
+                        "value": "a",
+                        "label": "A"
+                      }
+                    ]
+                  }
+                ]
+              }
             ]
           }
-        }
+        ]
       },
       "accepted": false,
-      "error": "plugin probe.x: enum values must be distinct non-empty strings",
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: values must be distinct non-empty strings or distinct finite numbers",
       "packageFiles": [
         "plugin.json",
         "ui/page.html"
@@ -6731,19 +6972,40 @@
         },
         "mark": "P",
         "icon": "<svg></svg>",
-        "settings": {
-          "x": {
-            "label": "L",
-            "type": "enum",
-            "default": "b",
-            "values": [
-              "a"
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "items": [
+                  {
+                    "component": "Segmented",
+                    "key": "x",
+                    "label": "L",
+                    "default": "c",
+                    "values": [
+                      {
+                        "value": "a",
+                        "label": "A"
+                      },
+                      {
+                        "value": "b",
+                        "label": "B"
+                      }
+                    ]
+                  }
+                ]
+              }
             ]
           }
-        }
+        ]
       },
       "accepted": false,
-      "error": "plugin probe.x: default must be one of values",
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: default must be one of values",
       "packageFiles": [
         "plugin.json",
         "ui/page.html"
@@ -6763,18 +7025,32 @@
         },
         "mark": "P",
         "icon": "<svg></svg>",
-        "settings": {
-          "x": {
-            "label": "L",
-            "type": "integer",
-            "default": 11,
-            "minimum": 1,
-            "maximum": 10
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "items": [
+                  {
+                    "component": "Number",
+                    "key": "x",
+                    "label": "L",
+                    "default": 11,
+                    "min": 1,
+                    "max": 10
+                  }
+                ]
+              }
+            ]
           }
-        }
+        ]
       },
       "accepted": false,
-      "error": "plugin probe.x: integer default and bounds are invalid",
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: integer default and bounds are invalid",
       "packageFiles": [
         "plugin.json",
         "ui/page.html"
@@ -6794,17 +7070,32 @@
         },
         "mark": "P",
         "icon": "<svg></svg>",
-        "settings": {
-          "x": {
-            "label": "L",
-            "type": "string",
-            "default": "a",
-            "maxLength": 0
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "items": [
+                  {
+                    "component": "Text",
+                    "key": "x",
+                    "label": "L",
+                    "kind": "text",
+                    "default": "a",
+                    "maxLength": 0
+                  }
+                ]
+              }
+            ]
           }
-        }
+        ]
       },
       "accepted": false,
-      "error": "plugin probe.x: string default and maxLength are invalid",
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: string default and maxLength are invalid",
       "packageFiles": [
         "plugin.json",
         "ui/page.html"
@@ -6824,16 +7115,31 @@
         },
         "mark": "P",
         "icon": "<svg></svg>",
-        "settings": {
-          "x": {
-            "label": "L",
-            "type": "string",
-            "default": "a"
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "items": [
+                  {
+                    "component": "Text",
+                    "key": "x",
+                    "label": "L",
+                    "kind": "text",
+                    "default": "a"
+                  }
+                ]
+              }
+            ]
           }
-        }
+        ]
       },
       "accepted": false,
-      "error": "plugin probe.x: string default and maxLength are invalid",
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: string default and maxLength are invalid",
       "packageFiles": [
         "plugin.json",
         "ui/page.html"
@@ -6853,17 +7159,32 @@
         },
         "mark": "P",
         "icon": "<svg></svg>",
-        "settings": {
-          "x": {
-            "label": "L",
-            "type": "string",
-            "default": "a",
-            "maxLength": 2.5
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "items": [
+                  {
+                    "component": "Text",
+                    "key": "x",
+                    "label": "L",
+                    "kind": "text",
+                    "default": "a",
+                    "maxLength": 2.5
+                  }
+                ]
+              }
+            ]
           }
-        }
+        ]
       },
       "accepted": false,
-      "error": "plugin probe.x: string default and maxLength are invalid",
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: string default and maxLength are invalid",
       "packageFiles": [
         "plugin.json",
         "ui/page.html"
@@ -6883,16 +7204,31 @@
         },
         "mark": "P",
         "icon": "<svg></svg>",
-        "settings": {
-          "x": {
-            "label": "L",
-            "type": "address",
-            "default": "ftp://x"
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "items": [
+                  {
+                    "component": "Text",
+                    "key": "x",
+                    "label": "L",
+                    "kind": "address",
+                    "default": "ftp://x"
+                  }
+                ]
+              }
+            ]
           }
-        }
+        ]
       },
       "accepted": false,
-      "error": "plugin probe.x: address default must be empty or an http or https address",
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: address default must be empty or an http or https address",
       "packageFiles": [
         "plugin.json",
         "ui/page.html"
@@ -6912,16 +7248,30 @@
         },
         "mark": "P",
         "icon": "<svg></svg>",
-        "settings": {
-          "x": {
-            "label": "L",
-            "type": "color",
-            "default": "a"
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "items": [
+                  {
+                    "component": "Color",
+                    "key": "x",
+                    "label": "L",
+                    "default": "a"
+                  }
+                ]
+              }
+            ]
           }
-        }
+        ]
       },
       "accepted": false,
-      "error": "plugin probe.x: setting type must be enum, integer, string, address, or plugin",
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: component Color is not in the component set",
       "packageFiles": [
         "plugin.json",
         "ui/page.html"
@@ -6941,37 +7291,365 @@
         },
         "mark": "P",
         "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "items": [
+                  {
+                    "component": "Segmented",
+                    "key": "e",
+                    "label": "L",
+                    "default": "a",
+                    "values": [
+                      {
+                        "value": "a",
+                        "label": "A"
+                      },
+                      {
+                        "value": "b",
+                        "label": "B"
+                      }
+                    ]
+                  },
+                  {
+                    "component": "Number",
+                    "key": "i",
+                    "label": "Interval",
+                    "default": 5,
+                    "min": 1,
+                    "max": 10
+                  },
+                  {
+                    "component": "Text",
+                    "key": "s",
+                    "label": "L",
+                    "kind": "text",
+                    "default": "a",
+                    "maxLength": 3
+                  },
+                  {
+                    "component": "Text",
+                    "key": "u",
+                    "label": "L",
+                    "kind": "address",
+                    "default": ""
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": true,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "settings-decl.accepts-page",
+      "manifest": {
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "main",
+            "label": "Main",
+            "description": "Sample page.",
+            "scope": "global",
+            "sections": [
+              {
+                "id": "s",
+                "label": "S",
+                "description": "Sample section.",
+                "items": [
+                  {
+                    "component": "Toggle",
+                    "label": "Auto",
+                    "key": "auto",
+                    "default": false
+                  },
+                  {
+                    "component": "Segmented",
+                    "label": "Mode",
+                    "key": "mode",
+                    "default": "a",
+                    "values": [
+                      {
+                        "value": "a",
+                        "label": "A"
+                      },
+                      {
+                        "value": "b",
+                        "label": "B"
+                      }
+                    ]
+                  },
+                  {
+                    "component": "Select",
+                    "label": "Lang",
+                    "key": "lang",
+                    "default": "a",
+                    "values": [
+                      {
+                        "value": "a",
+                        "label": "a"
+                      },
+                      {
+                        "value": "b",
+                        "label": "b"
+                      },
+                      {
+                        "value": "c",
+                        "label": "c"
+                      },
+                      {
+                        "value": "d",
+                        "label": "d"
+                      }
+                    ]
+                  },
+                  {
+                    "component": "Slider",
+                    "label": "Gap",
+                    "key": "gap",
+                    "default": 4,
+                    "min": 0,
+                    "max": 10,
+                    "step": 1,
+                    "unit": "px"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": true,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "settings-decl.unknown-component",
+      "manifest": {
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "main",
+            "label": "Main",
+            "description": "Sample page.",
+            "sections": [
+              {
+                "id": "s",
+                "label": "S",
+                "items": [
+                  {
+                    "component": "Dropdown",
+                    "label": "X",
+                    "key": "x",
+                    "default": "a"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": false,
+      "error": "plugin probe: plugin.json settings: page main, section s, item 0: component Dropdown is not in the component set",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "settings-decl.segmented-value-count",
+      "manifest": {
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "main",
+            "label": "Main",
+            "description": "Sample page.",
+            "sections": [
+              {
+                "id": "s",
+                "label": "S",
+                "items": [
+                  {
+                    "component": "Segmented",
+                    "label": "X",
+                    "key": "x",
+                    "default": "a",
+                    "values": [
+                      {
+                        "value": "a",
+                        "label": "A"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": false,
+      "error": "plugin probe: plugin.json settings: page main, section s, item 0: component Segmented takes 2 or 3 values",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "settings-decl.status-needs-source",
+      "manifest": {
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "main",
+            "label": "Main",
+            "description": "Sample page.",
+            "sections": [
+              {
+                "id": "s",
+                "label": "S",
+                "items": [
+                  {
+                    "component": "Status",
+                    "label": "X"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": false,
+      "error": "plugin probe: plugin.json settings: page main, section s, item 0: component Status needs a source",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "settings-decl.key-and-source",
+      "manifest": {
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "main",
+            "label": "Main",
+            "description": "Sample page.",
+            "sections": [
+              {
+                "id": "s",
+                "label": "S",
+                "items": [
+                  {
+                    "component": "Toggle",
+                    "label": "X",
+                    "key": "x",
+                    "source": "probe.state",
+                    "default": false
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": false,
+      "error": "plugin probe: plugin.json settings: page main, section s, item 0: an item sets key or source, not both",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "settings-decl.flat-form-refused",
+      "manifest": {
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
         "settings": {
-          "e": {
+          "x": {
             "label": "L",
             "type": "enum",
             "default": "a",
             "values": [
-              "a",
-              "b"
+              "a"
             ]
-          },
-          "i": {
-            "label": "Interval",
-            "type": "integer",
-            "default": 5,
-            "minimum": 1,
-            "maximum": 10
-          },
-          "s": {
-            "label": "L",
-            "type": "string",
-            "default": "a",
-            "maxLength": 3
-          },
-          "u": {
-            "label": "L",
-            "type": "address",
-            "default": ""
           }
         }
       },
-      "accepted": true,
+      "accepted": false,
+      "error": "plugin probe: plugin.json settings: the flat form is removed; declare settings as an array of pages (docs/spec/settings.md#declarations)",
       "packageFiles": [
         "plugin.json",
         "ui/page.html"
@@ -11124,14 +11802,28 @@
         },
         "mark": "P",
         "icon": "<svg></svg>",
-        "settings": {
-          "shell": {
-            "type": "plugin",
-            "category": "terminal",
-            "label": "Shell",
-            "description": "The terminal plugin that runs the shell."
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "items": [
+                  {
+                    "component": "Select",
+                    "key": "shell",
+                    "label": "Shell",
+                    "description": "The terminal plugin that runs the shell.",
+                    "category": "terminal"
+                  }
+                ]
+              }
+            ]
           }
-        }
+        ]
       },
       "accepted": true,
       "packageFiles": [
@@ -11153,15 +11845,29 @@
         },
         "mark": "P",
         "icon": "<svg></svg>",
-        "settings": {
-          "shell": {
-            "type": "plugin",
-            "category": "terminal"
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "items": [
+                  {
+                    "component": "Select",
+                    "key": "shell",
+                    "category": "terminal"
+                  }
+                ]
+              }
+            ]
           }
-        }
+        ]
       },
       "accepted": false,
-      "error": "plugin probe.shell: label must be 1 to 40 characters",
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: label must be 1 to 40 characters",
       "packageFiles": [
         "plugin.json",
         "ui/page.html"
@@ -11181,16 +11887,30 @@
         },
         "mark": "P",
         "icon": "<svg></svg>",
-        "settings": {
-          "shell": {
-            "label": "Shell",
-            "type": "plugin",
-            "category": "shell"
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "items": [
+                  {
+                    "component": "Select",
+                    "key": "shell",
+                    "label": "Shell",
+                    "category": "shell"
+                  }
+                ]
+              }
+            ]
           }
-        }
+        ]
       },
       "accepted": false,
-      "error": "plugin probe.shell: category shell is not a plugin category of core",
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: category shell is not a plugin category of core",
       "packageFiles": [
         "plugin.json",
         "ui/page.html"
@@ -11210,21 +11930,3243 @@
         },
         "mark": "P",
         "icon": "<svg></svg>",
-        "settings": {
-          "shell": {
-            "label": "Shell",
-            "type": "plugin",
-            "category": "terminal",
-            "default": "x"
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "items": [
+                  {
+                    "component": "Select",
+                    "key": "shell",
+                    "label": "Shell",
+                    "category": "terminal",
+                    "default": "x"
+                  }
+                ]
+              }
+            ]
           }
-        }
+        ]
       },
       "accepted": false,
-      "error": "plugin probe.shell: unknown field default",
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: unknown field default",
       "packageFiles": [
         "plugin.json",
         "ui/page.html"
       ]
+    },
+    {
+      "id": "settings-props.button-accepts",
+      "manifest": {
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "description": "Main section.",
+                "items": [
+                  {
+                    "component": "Button",
+                    "label": "Run",
+                    "command": "probe.run",
+                    "variant": "danger",
+                    "size": "sm"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": true,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "settings-props.button-disabled-accepts",
+      "manifest": {
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "description": "Main section.",
+                "items": [
+                  {
+                    "component": "Button",
+                    "label": "Run",
+                    "disabled": true
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": true,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "settings-props.button-command-missing",
+      "manifest": {
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "description": "Main section.",
+                "items": [
+                  {
+                    "component": "Button",
+                    "label": "Run",
+                    "variant": "primary"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": false,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ],
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: component Button needs a command"
+    },
+    {
+      "id": "settings-props.button-variant-unknown",
+      "manifest": {
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "description": "Main section.",
+                "items": [
+                  {
+                    "component": "Button",
+                    "label": "Run",
+                    "command": "probe.run",
+                    "variant": "sm"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": false,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ],
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: variant must be primary, secondary, ghost or danger"
+    },
+    {
+      "id": "settings-props.button-size-unknown",
+      "manifest": {
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "description": "Main section.",
+                "items": [
+                  {
+                    "component": "Button",
+                    "label": "Run",
+                    "command": "probe.run",
+                    "size": "lg"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": false,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ],
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: size must be md or sm"
+    },
+    {
+      "id": "settings-props.badge-tone-unknown",
+      "manifest": {
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "description": "Main section.",
+                "items": [
+                  {
+                    "component": "Badge",
+                    "label": "State",
+                    "source": "probe.state",
+                    "tone": "info"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": false,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ],
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: tone must be ok, warn, acc or neutral"
+    },
+    {
+      "id": "settings-props.badge-tone-err",
+      "manifest": {
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "description": "Main section.",
+                "items": [
+                  {
+                    "component": "Badge",
+                    "label": "State",
+                    "source": "probe.state",
+                    "tone": "err"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": false,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ],
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: tone must be ok, warn, acc or neutral"
+    },
+    {
+      "id": "settings-props.chip-accepts",
+      "manifest": {
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "description": "Main section.",
+                "items": [
+                  {
+                    "component": "Chip",
+                    "label": "Chips",
+                    "source": "probe.chips",
+                    "command": "probe.remove",
+                    "remove": true
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": true,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "settings-props.chip-command-missing",
+      "manifest": {
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "description": "Main section.",
+                "items": [
+                  {
+                    "component": "Chip",
+                    "label": "Chips",
+                    "source": "probe.chips"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": false,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ],
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: component Chip needs a command"
+    },
+    {
+      "id": "settings-props.chip-remove-not-boolean",
+      "manifest": {
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "description": "Main section.",
+                "items": [
+                  {
+                    "component": "Chip",
+                    "label": "Chips",
+                    "source": "probe.chips",
+                    "command": "probe.remove",
+                    "remove": "yes"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": false,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ],
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: remove must be a boolean"
+    },
+    {
+      "id": "settings-props.search-command-missing",
+      "manifest": {
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "description": "Main section.",
+                "items": [
+                  {
+                    "component": "Search",
+                    "label": "Find",
+                    "placeholder": "Find"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": false,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ],
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: component Search needs a command"
+    },
+    {
+      "id": "settings-props.search-shortcut-not-name",
+      "manifest": {
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "description": "Main section.",
+                "items": [
+                  {
+                    "component": "Search",
+                    "label": "Find",
+                    "command": "probe.find",
+                    "shortcut": ""
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": false,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ],
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: shortcut must be a name"
+    },
+    {
+      "id": "settings-props.toggle-source-command-missing",
+      "manifest": {
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "description": "Main section.",
+                "items": [
+                  {
+                    "component": "Toggle",
+                    "label": "Pinned",
+                    "source": "probe.pinned"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": false,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ],
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: component Toggle with a source needs a command"
+    },
+    {
+      "id": "settings-props.status-accepts",
+      "manifest": {
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "description": "Main section.",
+                "items": [
+                  {
+                    "component": "Status",
+                    "label": "Agent state",
+                    "source": "probe.state",
+                    "commands": [
+                      "probe.open"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": true,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "settings-props.status-commands-missing",
+      "manifest": {
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "description": "Main section.",
+                "items": [
+                  {
+                    "component": "Status",
+                    "label": "Agent state",
+                    "source": "probe.state"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": false,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ],
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: component Status needs commands"
+    },
+    {
+      "id": "settings-props.plugin-head-accepts",
+      "manifest": {
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "description": "Main section.",
+                "items": [
+                  {
+                    "component": "PluginHead",
+                    "label": "Head",
+                    "source": "probe.head",
+                    "commands": [
+                      "probe.toggle"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": true,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "settings-props.plugin-row-accepts",
+      "manifest": {
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "description": "Main section.",
+                "items": [
+                  {
+                    "component": "PluginRow",
+                    "label": "Row",
+                    "source": "probe.row",
+                    "commands": [
+                      "probe.toggle"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": true,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "settings-props.installed-list-accepts",
+      "manifest": {
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "description": "Main section.",
+                "items": [
+                  {
+                    "component": "InstalledList",
+                    "label": "Installed",
+                    "source": "probe.installed",
+                    "commands": [
+                      "probe.toggle"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": true,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "settings-props.installed-commands-empty",
+      "manifest": {
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "description": "Main section.",
+                "items": [
+                  {
+                    "component": "InstalledList",
+                    "label": "Installed",
+                    "source": "probe.installed",
+                    "commands": [
+                      ""
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": false,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ],
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: commands must be a list of command names"
+    },
+    {
+      "id": "settings-props.browse-head-accepts",
+      "manifest": {
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "description": "Main section.",
+                "items": [
+                  {
+                    "component": "BrowseHead",
+                    "label": "Browse",
+                    "source": "probe.browse",
+                    "commands": [
+                      "probe.find"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": true,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "settings-props.browse-row-accepts",
+      "manifest": {
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "description": "Main section.",
+                "items": [
+                  {
+                    "component": "BrowseRow",
+                    "label": "Row",
+                    "source": "probe.row",
+                    "commands": [
+                      "probe.install"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": true,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "settings-props.look-preview-accepts",
+      "manifest": {
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "description": "Main section.",
+                "items": [
+                  {
+                    "component": "LookPreview",
+                    "label": "Look",
+                    "source": "probe.look"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": true,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "settings-props.look-commands-refused",
+      "manifest": {
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "description": "Main section.",
+                "items": [
+                  {
+                    "component": "LookPreview",
+                    "label": "Look",
+                    "source": "probe.look",
+                    "commands": [
+                      "probe.look"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": false,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ],
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: unknown field commands"
+    },
+    {
+      "id": "settings-props.set-list-accepts",
+      "manifest": {
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "description": "Main section.",
+                "items": [
+                  {
+                    "component": "SetList",
+                    "label": "Sets",
+                    "source": "probe.sets",
+                    "commands": [
+                      "probe.link"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": true,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "settings-props.set-editor-accepts",
+      "manifest": {
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "description": "Main section.",
+                "items": [
+                  {
+                    "component": "SetEditor",
+                    "label": "Editor",
+                    "source": "probe.editor",
+                    "commands": [
+                      "probe.sets.update"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": true,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "settings-props.segmented-icons-accepts",
+      "manifest": {
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "description": "Main section.",
+                "items": [
+                  {
+                    "component": "Segmented",
+                    "key": "view",
+                    "label": "View",
+                    "default": "a",
+                    "values": [
+                      {
+                        "value": "a",
+                        "label": "A"
+                      },
+                      {
+                        "value": "b",
+                        "label": "B"
+                      }
+                    ],
+                    "icons": {
+                      "a": "sun",
+                      "b": "moon"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": true,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "settings-props.segmented-icons-unknown-value",
+      "manifest": {
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "description": "Main section.",
+                "items": [
+                  {
+                    "component": "Segmented",
+                    "key": "view",
+                    "label": "View",
+                    "default": "a",
+                    "values": [
+                      {
+                        "value": "a",
+                        "label": "A"
+                      },
+                      {
+                        "value": "b",
+                        "label": "B"
+                      }
+                    ],
+                    "icons": {
+                      "c": "sun"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": false,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ],
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: icons must map values to icon names"
+    },
+    {
+      "id": "settings-props.segmented-icons-not-object",
+      "manifest": {
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "description": "Main section.",
+                "items": [
+                  {
+                    "component": "Segmented",
+                    "key": "view",
+                    "label": "View",
+                    "default": "a",
+                    "values": [
+                      {
+                        "value": "a",
+                        "label": "A"
+                      },
+                      {
+                        "value": "b",
+                        "label": "B"
+                      }
+                    ],
+                    "icons": "sun"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": false,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ],
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: icons must map values to icon names"
+    },
+    {
+      "id": "settings-props.select-icons-refused",
+      "manifest": {
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "description": "Main section.",
+                "items": [
+                  {
+                    "component": "Select",
+                    "key": "pick",
+                    "label": "Pick",
+                    "default": "a",
+                    "values": [
+                      {
+                        "value": "a",
+                        "label": "A"
+                      },
+                      {
+                        "value": "b",
+                        "label": "B"
+                      },
+                      {
+                        "value": "c",
+                        "label": "C"
+                      },
+                      {
+                        "value": "d",
+                        "label": "D"
+                      }
+                    ],
+                    "icons": {
+                      "a": "sun"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": false,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ],
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: unknown field icons"
+    },
+    {
+      "id": "settings-props.button-icon-accepts",
+      "manifest": {
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "description": "Main section.",
+                "items": [
+                  {
+                    "component": "Button",
+                    "label": "Add",
+                    "command": "probe.add",
+                    "icon": "card-add"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": true,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "settings-props.button-icon-not-name",
+      "manifest": {
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "description": "Main section.",
+                "items": [
+                  {
+                    "component": "Button",
+                    "label": "Add",
+                    "command": "probe.add",
+                    "icon": ""
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": false,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ],
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: icon must be a name"
+    },
+    {
+      "id": "settings-props.text-placeholder-accepts",
+      "manifest": {
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "description": "Main section.",
+                "items": [
+                  {
+                    "component": "Text",
+                    "key": "name",
+                    "label": "Name",
+                    "kind": "text",
+                    "maxLength": 8,
+                    "default": "a",
+                    "placeholder": "Name"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": true,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "settings-props.text-placeholder-not-text",
+      "manifest": {
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "description": "Main section.",
+                "items": [
+                  {
+                    "component": "Text",
+                    "key": "name",
+                    "label": "Name",
+                    "kind": "text",
+                    "maxLength": 8,
+                    "default": "a",
+                    "placeholder": 3
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": false,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ],
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: placeholder must be a text"
+    },
+    {
+      "id": "settings-props.text-shortcut-refused",
+      "manifest": {
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "description": "Main section.",
+                "items": [
+                  {
+                    "component": "Text",
+                    "key": "name",
+                    "label": "Name",
+                    "kind": "text",
+                    "maxLength": 8,
+                    "default": "a",
+                    "shortcut": "find"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": false,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ],
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: unknown field shortcut"
+    },
+    {
+      "id": "settings-props.button-tone-refused",
+      "manifest": {
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "description": "Main section.",
+                "items": [
+                  {
+                    "component": "Button",
+                    "label": "Add",
+                    "command": "probe.add",
+                    "tone": "ok"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": false,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ],
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: unknown field tone"
+    },
+    {
+      "id": "settings-props.theme-default-refused",
+      "manifest": {
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "description": "Main section.",
+                "items": [
+                  {
+                    "component": "Segmented",
+                    "key": "tint",
+                    "label": "Tint",
+                    "default": {
+                      "theme": "--rail"
+                    },
+                    "values": [
+                      {
+                        "value": "a",
+                        "label": "A"
+                      },
+                      {
+                        "value": "b",
+                        "label": "B"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": false,
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: theme default is core-only: a plugin declares no theme token",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "background.settings-declared-key-in-new-form",
+      "manifest": {
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "dependencies": {
+          "@scope/x": "^0.1.0"
+        },
+        "settings": [
+          {
+            "id": "main",
+            "label": "Main",
+            "description": "Sample page.",
+            "sections": [
+              {
+                "id": "s",
+                "label": "S",
+                "description": "Sample section.",
+                "items": [
+                  {
+                    "component": "Toggle",
+                    "label": "Auto",
+                    "key": "auto",
+                    "default": false
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "second",
+            "label": "Second",
+            "description": "Sample page.",
+            "sections": [
+              {
+                "id": "s",
+                "label": "S",
+                "description": "Sample section.",
+                "items": [
+                  {
+                    "component": "Number",
+                    "label": "Interval",
+                    "key": "interval",
+                    "default": 5,
+                    "min": 1,
+                    "max": 60,
+                    "step": 1,
+                    "unit": "s"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "background": {
+          "sidecar": "@scope/x",
+          "operation": "run",
+          "settings": {
+            "interval": "interval"
+          }
+        }
+      },
+      "accepted": true,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "background.setting-undeclared-in-new-form",
+      "manifest": {
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "dependencies": {
+          "@scope/x": "^0.1.0"
+        },
+        "settings": [
+          {
+            "id": "main",
+            "label": "Main",
+            "description": "Sample page.",
+            "sections": [
+              {
+                "id": "s",
+                "label": "S",
+                "description": "Sample section.",
+                "items": [
+                  {
+                    "component": "Toggle",
+                    "label": "Auto",
+                    "key": "auto",
+                    "default": false
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "background": {
+          "sidecar": "@scope/x",
+          "operation": "run",
+          "settings": {
+            "interval": "interval"
+          }
+        }
+      },
+      "accepted": false,
+      "error": "plugin probe background: setting interval is not declared by the plugin",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "background.setting-source-not-a-key",
+      "manifest": {
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "dependencies": {
+          "@scope/x": "^0.1.0"
+        },
+        "settings": [
+          {
+            "id": "main",
+            "label": "Main",
+            "description": "Sample page.",
+            "sections": [
+              {
+                "id": "s",
+                "label": "S",
+                "description": "Sample section.",
+                "items": [
+                  {
+                    "component": "Badge",
+                    "label": "State",
+                    "source": "interval"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "background": {
+          "sidecar": "@scope/x",
+          "operation": "run",
+          "settings": {
+            "interval": "interval"
+          }
+        }
+      },
+      "accepted": false,
+      "error": "plugin probe background: setting interval is not declared by the plugin",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "settings-props.folder-accepts",
+      "manifest": {
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "description": "Main section.",
+                "items": [
+                  {
+                    "component": "Folder",
+                    "label": "Folder",
+                    "key": "dir",
+                    "default": "~/Projects",
+                    "command": "probe.choose"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": true,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "settings-props.folder-command-missing",
+      "manifest": {
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "description": "Main section.",
+                "items": [
+                  {
+                    "component": "Folder",
+                    "label": "Folder",
+                    "key": "dir",
+                    "default": "~/Projects"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": false,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ],
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: component Folder needs a command"
+    },
+    {
+      "id": "settings-props.folder-default-relative",
+      "manifest": {
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "description": "Main section.",
+                "items": [
+                  {
+                    "component": "Folder",
+                    "label": "Folder",
+                    "key": "dir",
+                    "default": "projects",
+                    "command": "probe.choose"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": false,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ],
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: default must be an absolute path or a path that starts with ~/"
+    },
+    {
+      "id": "settings-props.integer-values-accept",
+      "manifest": {
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "description": "Main section.",
+                "items": [
+                  {
+                    "component": "Segmented",
+                    "key": "size",
+                    "label": "Size",
+                    "default": 12,
+                    "values": [
+                      {
+                        "value": 12,
+                        "label": "12"
+                      },
+                      {
+                        "value": 14,
+                        "label": "14"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": true,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "settings-props.integer-select-accepts",
+      "manifest": {
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "description": "Main section.",
+                "items": [
+                  {
+                    "component": "Select",
+                    "key": "size",
+                    "label": "Size",
+                    "default": 12,
+                    "values": [
+                      {
+                        "value": 10,
+                        "label": "10"
+                      },
+                      {
+                        "value": 12,
+                        "label": "12"
+                      },
+                      {
+                        "value": 14,
+                        "label": "14"
+                      },
+                      {
+                        "value": 16,
+                        "label": "16"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": true,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "settings-props.mixed-values-refused",
+      "manifest": {
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "description": "Main section.",
+                "items": [
+                  {
+                    "component": "Segmented",
+                    "key": "size",
+                    "label": "Size",
+                    "default": 12,
+                    "values": [
+                      {
+                        "value": 12,
+                        "label": "12"
+                      },
+                      {
+                        "value": "14",
+                        "label": "14"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": false,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ],
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: values must be distinct non-empty strings or distinct finite numbers"
+    },
+    {
+      "id": "settings-props.integer-icons-accept",
+      "manifest": {
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "description": "Main section.",
+                "items": [
+                  {
+                    "component": "Segmented",
+                    "key": "size",
+                    "label": "Size",
+                    "default": 12,
+                    "values": [
+                      {
+                        "value": 12,
+                        "label": "12"
+                      },
+                      {
+                        "value": 14,
+                        "label": "14"
+                      }
+                    ],
+                    "icons": {
+                      "12": "sun",
+                      "14": "moon"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": true,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "settings-props.scope-item-accepts",
+      "manifest": {
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "description": "Main section.",
+                "items": [
+                  {
+                    "component": "Toggle",
+                    "key": "tray",
+                    "label": "Tray",
+                    "default": true,
+                    "scope": "global"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": true,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "settings-props.scope-item-not-global",
+      "manifest": {
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "description": "Main section.",
+                "items": [
+                  {
+                    "component": "Toggle",
+                    "key": "tray",
+                    "label": "Tray",
+                    "default": true,
+                    "scope": "project"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": false,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ],
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: scope must be \"global\""
+    },
+    {
+      "id": "settings-props.scope-item-without-key",
+      "manifest": {
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "description": "Main section.",
+                "items": [
+                  {
+                    "component": "Button",
+                    "label": "Run",
+                    "command": "probe.run",
+                    "scope": "global"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": false,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ],
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: scope needs a key"
+    },
+    {
+      "id": "settings-props.account-list-accepts",
+      "manifest": {
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "description": "Main section.",
+                "items": [
+                  {
+                    "component": "AccountList",
+                    "label": "Accounts",
+                    "source": "accounts",
+                    "commands": [
+                      "probe.add",
+                      "probe.rename",
+                      "probe.remove",
+                      "probe.login",
+                      "probe.login-cancel",
+                      "probe.logout"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "exposes": {
+          "commands": [
+            {
+              "name": "probe.add",
+              "description": "Runs.",
+              "params": {
+                "type": "object"
+              },
+              "result": {
+                "type": "null"
+              }
+            },
+            {
+              "name": "probe.rename",
+              "description": "Runs.",
+              "params": {
+                "type": "object"
+              },
+              "result": {
+                "type": "null"
+              }
+            },
+            {
+              "name": "probe.remove",
+              "description": "Runs.",
+              "params": {
+                "type": "object"
+              },
+              "result": {
+                "type": "null"
+              }
+            },
+            {
+              "name": "probe.login",
+              "description": "Runs.",
+              "params": {
+                "type": "object"
+              },
+              "result": {
+                "type": "null"
+              }
+            },
+            {
+              "name": "probe.login-cancel",
+              "description": "Runs.",
+              "params": {
+                "type": "object"
+              },
+              "result": {
+                "type": "null"
+              }
+            },
+            {
+              "name": "probe.logout",
+              "description": "Runs.",
+              "params": {
+                "type": "object"
+              },
+              "result": {
+                "type": "null"
+              }
+            }
+          ]
+        }
+      },
+      "accepted": true,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "settings-props.account-list-undeclared-command",
+      "manifest": {
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "description": "Main section.",
+                "items": [
+                  {
+                    "component": "AccountList",
+                    "label": "Accounts",
+                    "source": "accounts",
+                    "commands": [
+                      "probe.add",
+                      "probe.rename",
+                      "probe.remove",
+                      "probe.login",
+                      "probe.login-cancel",
+                      "probe.logout"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "exposes": {
+          "commands": [
+            {
+              "name": "probe.add",
+              "description": "Runs.",
+              "params": {
+                "type": "object"
+              },
+              "result": {
+                "type": "null"
+              }
+            },
+            {
+              "name": "probe.rename",
+              "description": "Runs.",
+              "params": {
+                "type": "object"
+              },
+              "result": {
+                "type": "null"
+              }
+            },
+            {
+              "name": "probe.remove",
+              "description": "Runs.",
+              "params": {
+                "type": "object"
+              },
+              "result": {
+                "type": "null"
+              }
+            },
+            {
+              "name": "probe.login",
+              "description": "Runs.",
+              "params": {
+                "type": "object"
+              },
+              "result": {
+                "type": "null"
+              }
+            },
+            {
+              "name": "probe.logout",
+              "description": "Runs.",
+              "params": {
+                "type": "object"
+              },
+              "result": {
+                "type": "null"
+              }
+            }
+          ]
+        }
+      },
+      "accepted": false,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ],
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: component AccountList command 5 probe.login-cancel is not a declared command"
+    },
+    {
+      "id": "settings-props.account-list-commands-count",
+      "manifest": {
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "description": "Main section.",
+                "items": [
+                  {
+                    "component": "AccountList",
+                    "label": "Accounts",
+                    "source": "accounts",
+                    "commands": [
+                      "probe.add",
+                      "probe.rename",
+                      "probe.remove",
+                      "probe.login",
+                      "probe.login-cancel"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": false,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ],
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: component AccountList needs the six commands add, rename, remove, login, login-cancel and logout"
+    },
+    {
+      "id": "settings-props.account-list-source-missing",
+      "manifest": {
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "description": "Main section.",
+                "items": [
+                  {
+                    "component": "AccountList",
+                    "label": "Accounts",
+                    "commands": [
+                      "probe.add",
+                      "probe.remove",
+                      "probe.logout",
+                      "probe.rename"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": false,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ],
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: component AccountList needs a source"
+    },
+    {
+      "id": "settings-props.category-placeholder-refused",
+      "manifest": {
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "description": "Main section.",
+                "items": [
+                  {
+                    "component": "Select",
+                    "label": "Agent",
+                    "key": "agent",
+                    "category": "terminal",
+                    "placeholder": "Pick"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": false,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ],
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: unknown field placeholder"
+    },
+    {
+      "id": "settings-props.category-command-refused",
+      "manifest": {
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "description": "Main section.",
+                "items": [
+                  {
+                    "component": "Select",
+                    "label": "Agent",
+                    "key": "agent",
+                    "category": "terminal",
+                    "command": "probe.run"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": false,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ],
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: unknown field command"
+    },
+    {
+      "id": "settings-props.decimal-values-accept",
+      "manifest": {
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "description": "Main section.",
+                "items": [
+                  {
+                    "component": "Segmented",
+                    "key": "size",
+                    "label": "Size",
+                    "default": 12.5,
+                    "values": [
+                      {
+                        "value": 12.5,
+                        "label": "12.5"
+                      },
+                      {
+                        "value": 14,
+                        "label": "14"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": true,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "settings-props.chip-values-accepts",
+      "manifest": {
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "description": "Main section.",
+                "items": [
+                  {
+                    "component": "Chip",
+                    "label": "Tags",
+                    "values": [
+                      {
+                        "value": "a",
+                        "label": "A"
+                      }
+                    ],
+                    "command": "probe.tag"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": true,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "settings-props.chip-values-empty",
+      "manifest": {
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "description": "Main section.",
+                "items": [
+                  {
+                    "component": "Chip",
+                    "label": "Tags",
+                    "values": [],
+                    "command": "probe.tag"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": false,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ],
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: values must be a non-empty list"
+    },
+    {
+      "id": "settings-props.button-placeholder-refused",
+      "manifest": {
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "description": "Main section.",
+                "items": [
+                  {
+                    "component": "Button",
+                    "label": "Run",
+                    "command": "probe.run",
+                    "placeholder": "Run"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": false,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ],
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: unknown field placeholder"
+    },
+    {
+      "id": "settings-props.order-accepts",
+      "manifest": {
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "description": "Main section.",
+                "items": [
+                  {
+                    "component": "Order",
+                    "key": "sides",
+                    "label": "Sides",
+                    "default": [
+                      "left",
+                      "right",
+                      "top",
+                      "bottom"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": true,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "settings-props.order-default-not-sides",
+      "manifest": {
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "description": "Main section.",
+                "items": [
+                  {
+                    "component": "Order",
+                    "key": "sides",
+                    "label": "Sides",
+                    "default": [
+                      "left",
+                      "left",
+                      "top",
+                      "bottom"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": false,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ],
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: default must hold the four sides, each once"
+    },
+    {
+      "id": "settings-props.theme-accepts",
+      "manifest": {
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "description": "Main section.",
+                "items": [
+                  {
+                    "component": "Theme",
+                    "key": "theme",
+                    "label": "Theme",
+                    "default": "midnight"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": true,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "settings-props.theme-default-not-name",
+      "manifest": {
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "description": "Main section.",
+                "items": [
+                  {
+                    "component": "Theme",
+                    "key": "theme",
+                    "label": "Theme",
+                    "default": 3
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": false,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ],
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: default must be a theme name"
+    },
+    {
+      "id": "settings-props.select-values-missing",
+      "manifest": {
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "description": "Main section.",
+                "items": [
+                  {
+                    "component": "Select",
+                    "key": "x",
+                    "label": "X",
+                    "default": "a"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": false,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ],
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: component Select needs values"
+    },
+    {
+      "id": "settings-props.segmented-values-missing",
+      "manifest": {
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "description": "Main section.",
+                "items": [
+                  {
+                    "component": "Segmented",
+                    "key": "x",
+                    "label": "X",
+                    "default": "a"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": false,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ],
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: component Segmented needs values"
     }
   ]
 }

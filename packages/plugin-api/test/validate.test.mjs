@@ -1,14 +1,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  PAGE_IMPORTS, checkReferences, checkSidebarReferences, modulePath, pageImports, validateEnvironment, validateManifest,
+  PAGE_IMPORTS, checkReferences, checkSidebarReferences, modulePath, pageImports, settingDeclarations, validateEnvironment, validateManifest,
   validateReleaseFiles, validateSidebars, validateSidecar,
 } from "../index.js";
 
+const pageOf = (...items) => [{ id: "probe", label: "Probe", description: "Probe settings.", sections: [{ id: "main", label: "Main", items }] }];
 const card = {
   id: "probe", name: "Probe", description: "검사용 표면.", mark: "p", icon: "<path/>",
   surface: { composition: { kind: "view", page: "ui/page.html", regions: [{ name: "page", kind: "document", input: "native" }], overlays: [] } }, dependencies: { "@scope/sidecar-worker": "^1.2.0" },
-  settings: { "cursor.shape": { type: "enum", label: "커서 모양", default: "block", values: ["block", "beam"] } },
+  settings: pageOf({ component: "Segmented", key: "cursor.shape", label: "커서 모양", default: "block", values: [{ value: "block", label: "블록" }, { value: "beam", label: "빔" }] }),
 };
 const side = {
   id: "side", name: "Side", description: "검사용 섹션.", sections: [{ id: "side.list", name: "List", composition: { kind: "view", page: "ui/page.html" }, height: "fill" }],
@@ -44,10 +45,10 @@ test("a manifest with a page surface or with sections only is accepted", () => {
   for (const range of ["*", ">=0.0.6", ">=0.0.2 <0.1.0", "^1.2.0", "~1.2.0", "1.2.0"]) {
     assert.equal(validateManifest({ ...card, dependencies: { "@scope/sidecar-worker": range } }).dependencies["@scope/sidecar-worker"], range);
   }
-  const address = (value) => ({ ...card, settings: { home: { label: "홈 주소", type: "address", default: value } } });
-  assert.equal(validateManifest(address("")).settings.home.default, "");
-  assert.equal(validateManifest(address("https://example.com/start")).settings.home.default, "https://example.com/start");
-  assert.deepEqual(validateManifest(card).settings["cursor.shape"].values, ["block", "beam"]);
+  const address = (value) => ({ ...card, settings: pageOf({ component: "Text", key: "home", label: "홈 주소", kind: "address", default: value }) });
+  assert.equal(settingDeclarations(address(""))["probe.home"].default, "");
+  assert.equal(settingDeclarations(address("https://example.com/start"))["probe.home"].default, "https://example.com/start");
+  assert.deepEqual(settingDeclarations(card)["probe.cursor.shape"].values, ["block", "beam"]);
   const background = { sidecar: "@scope/sidecar-worker", operation: "open" };
   assert.equal(validateManifest({ ...card, surface: { composition: { kind: "view", page: "ui/page.html", regions: [{ name: "page", kind: "document", input: "native" }], overlays: [] } }, background }).background.operation, "open");
   const withSettings = { ...background, settings: { shape: "cursor.shape" } };
@@ -65,9 +66,9 @@ test("a manifest is rejected for each invalid field", () => {
     [{ ...card, surface: {} }, /surface requires a composition/],
     [{ ...card, surface: { module: "ui/probe.js" } }, /surface module is removed/],
     [{ ...card, home: "https://example.com" }, /unknown field home/],
-    [{ ...card, settings: { home: { label: "홈 주소", type: "address", default: "file:///etc" } } }, /address default/],
-    [{ ...card, settings: { home: { label: "홈 주소", type: "address", default: "https:///" } } }, /address default/],
-    [{ ...card, settings: { home: { label: "홈 주소", type: "address", default: "", maxLength: 9 } } }, /unknown field maxLength/],
+    [{ ...card, settings: pageOf({ component: "Text", key: "home", label: "홈 주소", kind: "address", default: "file:///etc" }) }, /address default/],
+    [{ ...card, settings: pageOf({ component: "Text", key: "home", label: "홈 주소", kind: "address", default: "https:///" }) }, /address default/],
+    [{ ...card, settings: pageOf({ component: "Text", key: "home", label: "홈 주소", kind: "address", default: "", maxLength: 9 }) }, /unknown field maxLength/],
     [{ ...card, surface: { module: "../x.js", composition: { kind: "view", page: "ui/page.html", regions: [{ name: "page", kind: "document", input: "native" }], overlays: [] } } }, /surface module is removed/],
     [{ ...card, surface: { module: "../x.js", composition: { kind: "view", page: "ui/page.html", regions: [{ name: "page", kind: "document", input: "native" }], overlays: [] } } }, /surface module is removed/],
     [{ ...card, mark: undefined }, /mark is required/],
@@ -97,12 +98,12 @@ test("a manifest is rejected for each invalid field", () => {
     [{ ...card, background: { sidecar: "@scope/sidecar-worker", operation: "open", settings: [] } }, /settings must map request fields/],
     [{ ...card, background: { sidecar: "@scope/sidecar-worker", operation: "open", settings: { program: "absent" } } }, /setting absent is not declared/],
     [{ ...card, background: { sidecar: "@scope/sidecar-worker", operation: "open", settings: { operation: "cursor.shape" } } }, /cannot replace operation/],
-    [{ ...card, settings: { "cursor.shape": { label: "이름", type: "enum", default: "block", values: ["block", "block"] } } }, /distinct/],
-    [{ ...card, settings: { "cursor.shape": { label: "이름", type: "integer", default: 1, minimum: 2, maximum: 3 } } }, /default and bounds/],
-    [{ ...card, settings: { "font.family": { label: "이름", type: "string", default: "", maxLength: 8 } } }, /string default and maxLength/],
-    [{ ...card, settings: { "font.family": { label: "이름", type: "string", default: "too long", maxLength: 3 } } }, /string default and maxLength/],
-    [{ ...card, settings: { "font.family": { label: "글꼴", type: "string", default: "Mono", maxLength: 0 } } }, /string default and maxLength/],
-    [{ ...card, settings: { "font.family": { label: "글꼴", type: "string", default: "Mono", maxLength: 8, values: [] } } }, /unknown field values/],
+    [{ ...card, settings: pageOf({ component: "Segmented", key: "cursor.shape", label: "이름", default: "block", values: [{ value: "block", label: "블록" }, { value: "block", label: "블록" }] }) }, /distinct/],
+    [{ ...card, settings: pageOf({ component: "Number", key: "cursor.shape", label: "이름", default: 1, min: 2, max: 3 }) }, /default and bounds/],
+    [{ ...card, settings: pageOf({ component: "Text", key: "font.family", label: "이름", kind: "text", default: "", maxLength: 8 }) }, /string default and maxLength/],
+    [{ ...card, settings: pageOf({ component: "Text", key: "font.family", label: "이름", kind: "text", default: "too long", maxLength: 3 }) }, /string default and maxLength/],
+    [{ ...card, settings: pageOf({ component: "Text", key: "font.family", label: "글꼴", kind: "text", default: "Mono", maxLength: 0 }) }, /string default and maxLength/],
+    [{ ...card, settings: pageOf({ component: "Text", key: "font.family", label: "글꼴", kind: "text", default: "Mono", maxLength: 8, values: [] }) }, /unknown field values/],
   ];
   for (const [manifest, message] of cases) assert.throws(() => validateManifest(manifest), message);
 });
@@ -341,8 +342,10 @@ test("a page's import map is read only when the page declares exactly one", () =
 });
 
 test("string settings declare a bounded non-empty default and reject other values", () => {
-  const manifest = { ...card, settings: { "font.family": { label: "글꼴", type: "string", default: "D2Coding", maxLength: 16 } } };
-  assert.deepEqual(validateManifest(manifest).settings["font.family"], { label: "글꼴", type: "string", default: "D2Coding", maxLength: 16 });
+  const manifest = { ...card, settings: pageOf({ component: "Text", key: "font.family", label: "글꼴", kind: "text", default: "D2Coding", maxLength: 16 }) };
+  assert.equal(validateManifest(manifest), manifest);
+  const declared = settingDeclarations(manifest)["probe.font.family"];
+  assert.deepEqual([declared.type, declared.default, declared.maxLength], ["string", "D2Coding", 16]);
   const value = environment();
   value.settings.probe = { "font.family": "Menlo" };
   checkReferences(value, [manifest, side]);
@@ -377,14 +380,16 @@ test("the exported sidebars validator applies the environment rules to stored se
   assert.throws(() => checkSidebarReferences(unknown, manifests, "settings"), /settings: set set-1 names unknown section side.gone/);
 });
 
-test("a setting declaration requires a label and allows a description", () => {
-  const withSetting = (declaration) => ({ ...card, settings: { "cursor.shape": declaration } });
-  const base = { type: "enum", default: "block", values: ["block", "beam"] };
-  validateManifest(withSetting({ ...base, label: "커서 모양", description: "입력 위치를 그리는 모양." }));
-  assert.throws(() => validateManifest(withSetting(base)), /cursor.shape: label must be 1 to 40 characters/);
-  assert.throws(() => validateManifest(withSetting({ ...base, label: "" })), /label must be 1 to 40/);
-  assert.throws(() => validateManifest(withSetting({ ...base, label: "가".repeat(41) })), /label must be 1 to 40/);
-  assert.throws(() => validateManifest(withSetting({ ...base, label: "모양", description: "" })), /description must be 1 to 200/);
+test("a setting item requires a label and allows a description", () => {
+  const withSetting = (item) => ({
+    ...card,
+    settings: pageOf({ component: "Segmented", key: "cursor.shape", default: "block", values: [{ value: "block", label: "블록" }, { value: "beam", label: "빔" }], ...item }),
+  });
+  validateManifest(withSetting({ label: "커서 모양", description: "입력 위치를 그리는 모양." }));
+  assert.throws(() => validateManifest(withSetting({})), /page probe, section main, item 0: label must be 1 to 40 characters/);
+  assert.throws(() => validateManifest(withSetting({ label: "" })), /label must be 1 to 40/);
+  assert.throws(() => validateManifest(withSetting({ label: "가".repeat(41) })), /label must be 1 to 40/);
+  assert.throws(() => validateManifest(withSetting({ label: "모양", description: "" })), /description must be 1 to 200/);
 });
 
 test("a plugin manifest requires a description of 1 to 200 characters", () => {

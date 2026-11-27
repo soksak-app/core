@@ -120,6 +120,9 @@ The pages follow the menu order. The text in quotation marks is the label shown 
 
 ### 모양
 
+The group `미리보기` (no description) holds the LookPreview of the page: the two sample cards, drawn with the applied theme.
+
+
 The page 모양 has the title `모양` and the description `테마와 모드, 카드의 간격·모서리·글꼴.`
 
 The top of the page is a preview: two sample cards headed `터미널` and `브라우저`, drawn with the applied theme, gap, radius, font and size. The sample text is fixed. A gap of 0 makes the cards share one line.
@@ -130,6 +133,8 @@ Group `테마`, description `테마가 색과 형태의 기본값을 정하고, 
 | --- | --- | --- | --- | --- |
 | `테마` | Swatches | The ten themes `midnight`, `nord`, `solar`, `forest`, `ember`, `slate`, `mist`, `grape`, `sand` and `paper`; each swatch shows the theme colors and its name | `midnight` | common and project |
 | `모드` | Segment | `어두움` (`dark`), `밝음` (`light`) | `어두움` | common and project |
+
+The status tokens `ok` and `warn` take the values of the design file `settings-36 11.html`, lines 592 to 594, for each mode: dark `ok` `#4cc38a` and `warn` `#f0a33a`, light `ok` `#17784c` and `warn` `#9e5000`. Every theme declares both tokens for both modes with these values in `workbench.json`. The settings set them on the root with the other colors, and the success and warning notice icons draw them.
 
 Group `형태`, description `테마가 준 값에서 시작한다.`
 
@@ -191,6 +196,9 @@ The group checks the effective values of the scope, because a project value can 
 - When the first width is outside the range from the minimum to the maximum, the group shows the line `처음 폭 <값>pt가 범위 <최소>–<최대>pt 밖이다.` and the button `범위 안으로 맞추기`. The button (element `core.settings-tab.fix`) runs `core.settings.change {key: sidebarWidth, value, scope}` with the value cut to the range. When the minimum is not below the maximum, the group shows `최소 폭(<최소>pt)이 최대 폭(<최대>pt)보다 작아야 한다.` and no button. The line is an error of the tab and shows in the error display, and it is withdrawn when the widths are valid.
 
 ### 사이드바 세트
+
+The group `세트 목록` (no description) holds the SetList and, for the selected set, the SetEditor.
+
 
 The page 사이드바 세트 has the title `사이드바 세트` and the description `사이드바에 보여 줄 섹션 묶음. 어느 변에 놓을지는 작업 공간과 플러그인에서 고른다.` The scope control shows, because the sets follow the scope rule.
 
@@ -358,21 +366,45 @@ Without a host, as in the browser application, the page has only the loaded plug
 
 ## Declarations
 
-A settings page is a JSON declaration. Core pages are declared in `packages/workbench/workbench.json`, and plugin pages in `plugin.json` under `settings`, an array of pages. A page has this form:
+A settings page is a JSON declaration. Core pages are the `settingsPages` array of `packages/workbench/workbench.json`, and plugin pages are in `plugin.json` under `settings`, an array of pages. The menu groups of the core are the `settingsMenu` array of the same file, in order: `[{ "id", "label", "pages" }]`, where `pages` lists the ids of the pages of `settingsPages` that the group shows. The core declaration check validates both arrays; the plugin reader does not read them. A page has this form:
 
 - page: `{ "id", "label", "description", "scope"?, "sections" }`. `scope` is `"global"` when the page belongs to the computer and not to a project; the page then shows the badge `전역 전용`.
 
 The page head grows with its content, with the padding of the design head (16 points above, 24 at the sides, 14 below); it has no fixed height.
 - section: `{ "id", "label", "description"?, "items" }`. The section label and its description are the boundary label between groups.
-- item: `{ "component", "label", "description"?, "key" | "source", "default"?, "values"?, "min"?, "max"?, "step"?, "unit"?, "dependsOn"?, "validate"?, "command"?, "commands"? }`.
+- item: `{ "component", "label", "description"?, "key" | "source", "default"?, "values"?, "min"?, "max"?, "step"?, "unit"?, "dependsOn"?, "validate"?, "command"?, "commands"?, "scope"? }`.
 
-An item names its component from the [component set](#controls). An item has `key` (a stored setting) or `source` (a host status or a host-computed value), never both. A data component (Status, Badge, Chip) needs its `source`. The reader refuses each of these with an error that names the file:
+An item names its component from the [component set](#controls). An item has `key` (a stored setting) or `source` (a host status or a host-computed value), never both. An item with `scope` `"global"` is common only: in the project scope its control is disabled and shows the badge `전역 전용`, as a page with that scope does. An item `scope` needs a `key`. It replaces the `commonOnly` list of `workbench.json`, which the declaration does not use. A data component (Status, Badge, Chip) needs its `source`. The reader refuses each of the following with an error that names the file, the page, the section and the item:
 
-- a component outside the component set;
-- a component with values or limits that do not fit it ([controls](#controls));
-- a data component without `source`;
-- an item with both `key` and `source`;
-- the flat form of `settings`, a map of setting names to declarations. The error names the file and states that the flat form is removed.
+- `settings` is not an array of pages. A flat map of setting names to declarations is refused, and the error states that the flat form is removed;
+- a page has no `description`, or a page or a section has a field outside its form, an `id` that is not a lowercase name, a `label` outside 1 to 40 characters, a `description` outside 1 to 200 characters, a `scope` other than `"global"`, no section, or `items` that is not an array;
+- an item is not an object, or has a field outside the item form;
+- a `component` outside the component set;
+- a `label` outside 1 to 40 characters, or a `description` outside 1 to 200 characters;
+- a `key` that is not a setting name (lowercase words separated by dots), or an item with both `key` and `source`;
+- a `source` that is not a non-empty name;
+- a data component without `source`, or a keyed component (Toggle, Segmented, Select, Text, Number, Slider, Order, Theme, Folder) without `key` or `source`;
+- a keyed item with a `key` and no `default`; the one exception is a category select, which takes no `default` (below);
+- a plugin item whose `default` is a theme token, `{ "theme": "<token>" }`: only a core declaration names a theme token, and a plugin declares none;
+- a `category` on a component other than Select, or a `category` that is not a plugin category of core;
+- a category select with a field outside `key`, `label`, `description`, `category`, `scope`, `dependsOn` and `validate` (among them `default`, `values`, `icons`, `min`, `max`, `step`, `unit`, `placeholder` and `command`), each refused as an unknown field;
+- a Toggle with a `source` and no `command`; a Button with no `command` unless `disabled` is true, or with a `variant` or `size` outside its values; a Badge whose `tone` is not one of `ok`, `warn`, `acc` or `neutral`; a Chip with neither `values` nor `source`, with no `command`, or with a `remove` that is not a boolean; a Search with no `command`, a `placeholder` that is not a text, or a `shortcut` that is not a name;
+- a prop of a component that does not take it, refused as an unknown field: `values` and `icons` (Segmented, Select and Chip for `values`; `icons` only Segmented), `min`, `max`, `step` and `unit` (Number and Slider), `kind` and `maxLength` (Text), `placeholder` (Text and Search), `shortcut` (Search), `remove` (Chip), `tone` (Badge), `variant`, `size`, `icon` and `disabled` (Button), and `commands` (the components of the [controls](#controls) that name commands);
+- an item `scope` other than `"global"`, or an item `scope` with no `key`;
+- a Folder with no `command`, a `command` that is not a name, or a `default` that is not an absolute path or a path that starts with `~/` of at most 2048 characters;
+- a Search `shortcut` that no entry of `shortcuts.json` declares as its `command`;
+- an AccountList without a `source`, without six `commands`, or with a position whose name the plugin does not expose in `exposes` (a core item: the core option does not declare it), refused with the position and the name;
+- a core theme default whose token is not a shape or color key that every theme of the catalog declares;
+- a Segmented `icons` whose key is not one of its values, or whose value is not a name of the icon map of `workbench.json`; a Button `icon` that is not a name of that map; a Text `placeholder` that is not text;
+- a component of the data set with `commands` that is missing, empty, or lists a name that is not a command name;
+- a Segmented or a Select without `values`, a Segmented with fewer than 2 or more than 3 values, a Select with fewer than 4 values, values that are not all distinct non-empty strings or all distinct finite numbers, or a `default` that is not one of the values;
+- a Toggle `default` that is not a boolean; an Order `default` that does not hold the four sides, each once; a Theme `default` that is not a theme name;
+- a Number or Slider whose `min` or `max` is not an integer, whose `min` is not below `max`, or whose `default` is not an integer from `min` to `max`; a Slider also needs an integer `step` and a `unit`;
+- a Text whose `kind` is not `text` or `address`; a Text of kind `text` without an integer `maxLength` of at least 1, or whose `default` is not a non-empty string of at most `maxLength` characters; a Text of kind `address` with a `maxLength`, or whose `default` is not empty or an `http` or `https` address of at most 2048 characters.
+
+The declared keys of a plugin are the `key` of every item of every section of every page; an item with `source` declares no key. A background entry of `plugin.json` names a declared key in its `settings` map: an undeclared name is refused with `plugin <id> background: setting <name> is not declared by the plugin`.
+
+A core keyed item of any keyed component may take `{ "theme": token }` as its default in place of a value: the theme supplies the value, so the value checks of that component do not apply to it. Icon names, shortcut names and theme tokens are checked against the core declarations. The core declaration check runs the reader of plugin-api with the core declarations as its option, so a core item and a plugin item follow one rule. Without that option a plugin's theme default is refused, and sok checks the names of a plugin item at install against the same declarations. The sok Go reader embeds copies of `workbench.json` and `shortcuts.json` that `packages/sok/go/src` holds; `check-exposure` fails when a copy differs from its source, and `node scripts/check-exposure.mjs --write` rewrites the copies. The Rust reader includes the two sources with `include_str!`.
 
 A declaration has no code: a page that needs a special part names a component of the set and feeds it from a declared `source` and declared `commands`.
 
@@ -383,18 +415,20 @@ The settings tab draws each item with the component that its declaration names. 
 | Component | Props | Limits | Command |
 | --- | --- | --- | --- |
 | Toggle | `key` or `source`, `command` | a boolean value | `core.settings.change {key, value, scope}`, or `command` when `source` is set |
-| Segmented | `key`, `values`, `icons`? (a map from a value to a declared icon name) | two or three values, in the declared order | `core.settings.change {key, value, scope}` |
-| Select | `key`, `values` or `category` | four or more values, one option per value in the declared order; a `category` select lists the loaded and enabled plugins of the category by name ([plugin categories](plugins.md#plugin-categories)) | `core.settings.change {key, value, scope}` |
-| Text | `key`, `kind` (`text` or `address`), `maxLength`?, `placeholder`? | one line; stores its value on Enter and on blur; an `address` is empty or an `http` or `https` address of at most 2048 characters | `core.settings.change {key, value, scope}` |
+| Segmented | `key`, `values`, `icons`? (a map from a value to a name of the icon map of `workbench.json`) | two or three values, in the declared order; the values are all text or all finite numbers, the type of the setting (a number setting takes numbers, such as decimal sizes) | `core.settings.change {key, value, scope}` |
+| Select | `key`, `values` or `category` | four or more values, one option per value in the declared order, all text or all finite numbers; a `category` select takes no `default`, `values` or range prop and lists the loaded and enabled plugins of the category by name ([plugin categories](plugins.md#plugin-categories)) | `core.settings.change {key, value, scope}` |
+| Text | `key`, `kind` (`text` or `address`), `maxLength` (required for `text`, none for `address`), `placeholder`? | one line; stores its value on Enter and on blur; an `address` is empty or an `http` or `https` address of at most 2048 characters | `core.settings.change {key, value, scope}` |
 | Number | `key`, `min`, `max`, `step`?, `unit`? | a stepper `− value unit +` in one 28-point box; an integer from `min` to `max` | `core.settings.change {key, value, scope}` |
 | Slider | `key`, `min`, `max`, `step`, `unit` | all four required; `min` is below `max`; the value is an editable number box with the unit inside it, and a drag runs the command once at the release; typing in the box runs the same command | `core.settings.change {key, value, scope}` |
-| Search | `command`, `placeholder`?, `shortcut`? (a key of `shortcuts.json` whose command focuses the field; the hint shows only when it is declared) | one line; runs `command` with the typed text | the item `command` |
-| Badge | `source` | `tone` is one of `ok`, `warn`, `err`, `acc` or `neutral`; the state badges of the setup parts (`설치됨`, `다름`, `없음`) are never `err`, by the validation rules | none |
-| Chip | `values` or `source`, `command`, `remove`? | one chip per value; `remove` runs its command with the value of the chip for the × | the item `command` |
+| Search | `command`, `placeholder`?, `shortcut`? (a command name: the `command` of an entry of [shortcuts.json](../../packages/workbench/shortcuts.json) that focuses the field; the core declaration check and the sok install reader refuse a name that no entry declares; the hint shows only when an entry declares it) | one line; runs `command` with the typed text; `command` is required | the item `command` |
+| Badge | `source` | `tone` is one of `ok`, `warn`, `acc` or `neutral`; `err` is not a tone, because the error color belongs to the error display path, which writes each error to the application log | none |
+| Chip | `values` or `source`, `command`, `remove`? | one chip per value; `remove` is a boolean, and a removable chip runs its `command` with the value of the chip for the × | the item `command` |
 | Order | `key` | the four sides, each once | `core.settings.change {key, value, scope}` with the whole new list |
-| Theme | `key` | a theme of the catalog | `core.settings.theme {name, scope}` |
-| Button | `label`, `command`, `variant` (`primary`, `secondary`, `ghost` or `danger`; default `secondary`), `size` (`md`, 28 points, or `sm`, 24 points), `icon`? (a declared icon name), `disabled`? | an icon-only button has `icon` and no visible label; its `label` is its title | the item `command` |
-| Status | `source`, `commands` | rows from the status of `source`; each row names its action by a declared command | the commands named by the rows |
+| Theme | `key` | a theme of the catalog; a core default `{ "theme": token }` names a token that every theme of the catalog declares | `core.settings.theme {name, scope}` |
+| Folder | `key`, `command` | an absolute path or a path that starts with `~/`, of at most 2048 characters; shows the path and a button that runs `command` with `{key, scope}`; the command stores the picked folder under `key`, such as `core.settings.choose-folder`; the environment check of plugin-api checks the stored value, and sok reads no stored value | the item `command` |
+| AccountList | `source`, `commands` (six; the position gives the role: 1 add, 2 rename, 3 remove, 4 login, 5 login-cancel, 6 logout) | the accounts that `source` names; each row shows an account with its actions | the six item `commands` |
+| Button | `label`, `command`, `variant` (`primary`, `secondary`, `ghost` or `danger`; default `secondary`), `size` (`md`, 28 points, or `sm`, 24 points), `icon`? (a name of the icon map of `workbench.json`), `disabled`? | `command` is required unless `disabled` is true; an icon-only button has `icon` and no visible label; its `label` is its title | the item `command` |
+| Status | `source`, `commands` (required) | rows from the status of `source`; each row names its action by a declared command, such as `고치기`, `다시 확인` or `모두 설치` | the commands named by the rows |
 | PluginHead | `source`, `commands` | the plugin page head: the back link, the title, the description, and the `사용` row; grows with its content | the commands named by the rows |
 | PluginRow | `source`, `commands` | one plugin row fed by one plugin of the catalog | the commands named by the row |
 | InstalledList | `source`, `commands` | the installed plugins, one `PluginRow` each | the commands named by the rows |
@@ -418,7 +452,25 @@ Sizes and keys of the controls:
 - A select box moves its highlight with ↑ and ↓, chooses with Enter, closes with Escape and leaves with Tab. Each option shows its hint at its end. The list opens upward when no room is below the control.
 - A text field stores its value on Enter and on blur.
 - A key press that changes a value runs the command of its control. A key that only moves the focus or the highlight runs no command.
-- Every color of a control is a token of the applied theme. The tone of a badge is one of `ok`, `warn`, `err`, `acc` and `neutral`, drawn from the theme tokens: `ok` and `acc` from `rail`, `warn` from `focus`, `err` from `no` and `neutral` from `muted`; the text of a badge tells `ok` from `acc`, because the themes have no further token.
+- Every color of a control is a token of the applied theme. The tone of a badge is one of `ok`, `warn`, `acc` and `neutral`, drawn from the theme tokens: `ok` and `acc` from `rail`, `warn` from `focus` and `neutral` from `muted`; the text of a badge tells `ok` from `acc`, because the themes have no further token. The text on an accent (`acc-fg`) is `#111111` when the WCAG relative luminance of the accent, computed from the sRGB channels, is above 0.4, else `#ffffff`.
+
+### Special components
+
+A special component draws the status of its `source` and runs the commands of its rows. Each name below is a status or a command of `exposure.json`, and the core declaration check verifies it:
+
+| Component | Source | Commands |
+| --- | --- | --- |
+| LookPreview | `core.settings` | none |
+| SetList | `core.settings` | `core.settings.sets.create`, `core.settings.sets.delete`, `core.settings.link` |
+| SetEditor | `core.settings` | `core.settings.sets.update`, `core.settings.sets.row` |
+| Status (agent setup) | `core.setup` | `core.setup.check`, `core.setup.install`, `core.setup.change` |
+| PluginHead | `core.plugins` | `core.settings-tab.search`, `core.settings-tab.filter`, `core.plugins.update-all`, `core.plugins.show-updates` |
+| InstalledList | `core.plugins` | `core.plugins.update`, `core.plugins.enable`, `core.plugins.disable`, `core.plugins.replace`, `core.settings-tab.plugin` |
+| BrowseHead | `core.plugins` | `core.settings-tab.browse` |
+| BrowseRow | `core.plugins` | `core.plugins.install`, `core.settings-tab.plugin` |
+| PluginRow | `core.plugins` | `core.plugins.update`, `core.plugins.enable`, `core.plugins.disable`, `core.settings-tab.plugin` |
+
+AccountList takes a `source` that names the status of the accounts (a plugin declares its own accounts; the agent page names `core.accounts`), and `commands` with six commands. The position gives the role: 1 add, 2 rename, 3 remove, 4 login, 5 login-cancel, 6 logout. Each name is a command that the plugin exposes in `exposes` (a core item names a command of the core option), and another name is refused with its position and name. The description of the account list is the description of its section.
 
 ### Dependency and validation rules
 
@@ -433,6 +485,8 @@ Sizes and keys of the controls:
 ### Status rows
 
 The page 에이전트 연동 has the title `에이전트 연동`, the description `에이전트가 이 애플리케이션을 배우고 다루게 하는 항목.` and the badge `전역 전용`.
+
+The group `계정` with the description `에이전트 CLI 계정.` holds the AccountList of the agent accounts.
 
 The page shows the setup parts that let an agent on the machine learn and connect to the application ([agents](cli.md#agents)). The parts belong to the machine and the person, so the page is common only. The page reads the parts through the host call `setupState()`, which reports the user PATH registration and the other setup parts in the environment of the person's login shell. The page reads the parts when it is shown, when the window becomes the key window (`window-active`), after each `setup-changed` event and when `core.setup.check` runs. No timer reads them again.
 
@@ -545,7 +599,7 @@ Each core setting accepts one form. Reading the settings files and every change 
 | `problemToastDismissSeconds` | An integer from 1 to 60 (seconds), common scope, default 5 ([notifications](notifications.md#settings)) |
 | `sets`, `links` | [Stored sets and links](#stored-sets-and-links) |
 
-The theme catalog with the modes, the fonts, the menu languages with the default language, and the defaults, ranges, choices, switches and common-only keys of these settings are declared once, in the settings of `packages/workbench/workbench.json`. `settings.js` and `text-size.js` import that file as a JSON module and define none of them. The browser runtime imports the common-only keys from that file. Each language host library embeds a copy of that file and reads the common-only keys from it, and `make check-exposure` fails when a copy differs from its source. The defaults of `gap`, `radius`, `font` and `size` are the shape values of the applied theme in that file.
+The theme catalog with the modes, the fonts, the menu languages with the default language, and the defaults, ranges, choices and switches of these settings are declared once, in the settings of `packages/workbench/workbench.json`. `settings.js` and `text-size.js` import that file as a JSON module and define none of them. The common-only keys are not a list of that file: each one is the `key` of a setting item with `scope` `"global"` ([declarations](#declarations)). The browser runtime and each language host library read them from the settings pages of that file, and `make check-exposure` fails when a copy differs from its source. The defaults of `gap`, `radius`, `font` and `size` are the shape values of the applied theme in that file.
 
 Plugin settings take the form of their declaration ([plugins](plugins.md)).
 

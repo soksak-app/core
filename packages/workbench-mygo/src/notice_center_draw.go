@@ -275,7 +275,7 @@ func (e *ShownErrors) cardNotice(card string) *errorToast {
 func (e *ShownErrors) sidebarNotice(sidebar string) *errorToast {
 	e.ExpireNotices()
 	for i := len(e.toasts) - 1; i >= 0; i-- {
-		if toast := e.toasts[i]; !toast.closed && toast.source.Kind == "sidebar" && toast.source.Sidebar == sidebar {
+		if toast := e.toasts[i]; !toast.closed && toast.source.Kind == "sidebar" && toast.source.Sidebar == sidebar && !isMissingOrigin(toast.origin) {
 			return toast
 		}
 	}
@@ -338,6 +338,10 @@ func (s *Shell) noticeKindColor(kind string) ui.Color {
 	switch kind {
 	case "error":
 		return s.palette.No
+	case "success":
+		return s.palette.Ok
+	case "warning":
+		return s.palette.Warn
 	case "info", "progress":
 		return s.palette.Focus
 	}

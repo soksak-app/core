@@ -120,6 +120,9 @@
 
 ### 모양
 
+묶음 `미리보기`(설명 없음)는 페이지의 LookPreview를 가진다: 적용된 테마로 그린 샘플 카드 두 개.
+
+
 페이지 모양의 제목은 `모양`, 설명은 `테마와 모드, 카드의 간격·모서리·글꼴.`이다.
 
 페이지 맨 위에는 미리보기가 있다. 적용된 테마, 통로, 모서리, 폰트, 글자 크기로 그린 샘플 카드 두 장이며, 머리는 `터미널`과 `브라우저`다. 샘플 글은 고정이다. 통로가 0이면 카드가 한 줄을 공유한다.
@@ -130,6 +133,8 @@
 | --- | --- | --- | --- | --- |
 | `테마` | 견본 | 열 개 테마 `midnight`, `nord`, `solar`, `forest`, `ember`, `slate`, `mist`, `grape`, `sand`, `paper`. 각 견본은 테마 색과 이름을 보인다 | `midnight` | 전역과 프로젝트 |
 | `모드` | 세그먼트 | `어두움`(`dark`), `밝음`(`light`) | `어두움` | 전역과 프로젝트 |
+
+상태 토큰 `ok`과 `warn`은 디자인 파일 `settings-36 11.html`의 592행부터 594행까지의 값을 모드별로 가진다: 어두움은 `ok` `#4cc38a`, `warn` `#f0a33a`이고, 밝음은 `ok` `#17784c`, `warn` `#9e5000`이다. 모든 테마는 두 모드의 두 토큰을 이 값으로 `workbench.json`에 선언한다. 설정은 이를 다른 색과 함께 루트에 설정하며, 성공과 경고 알림 아이콘이 이를 그린다.
 
 묶음 `형태`, 설명 `테마가 준 값에서 시작한다.`
 
@@ -191,6 +196,9 @@
 - 처음 폭이 최소 폭과 최대 폭의 범위 밖이면 `처음 폭 <값>pt가 범위 <최소>–<최대>pt 밖이다.` 줄과 버튼 `범위 안으로 맞추기`를 보인다. 버튼(요소 `core.settings-tab.fix`)은 범위 안으로 자른 값으로 `core.settings.change {key: sidebarWidth, value, scope}`를 실행한다. 최소 폭이 최대 폭보다 작지 않으면 그룹은 `최소 폭(<최소>pt)이 최대 폭(<최대>pt)보다 작아야 한다.` 줄을 보이고 버튼은 없다. 이 줄은 탭의 오류이며 오류 표시에 나오고, 폭이 맞으면 사라진다.
 
 ### 사이드바 세트
+
+묶음 `세트 목록`(설명 없음)은 SetList와, 고른 세트의 SetEditor를 가진다.
+
 
 페이지 사이드바 세트의 제목은 `사이드바 세트`, 설명은 `사이드바에 보여 줄 섹션 묶음. 어느 변에 놓을지는 작업 공간과 플러그인에서 고른다.`이다. 세트는 범위 규칙을 따르므로 범위 컨트롤을 보인다.
 
@@ -358,21 +366,45 @@ host가 없는 browser 애플리케이션에서는 페이지가 불러온 플러
 
 ## 선언
 
-설정 페이지는 JSON 선언이다. 핵심 페이지는 `packages/workbench/workbench.json`에, 플러그인 페이지는 `plugin.json`의 `settings`에 선언한다. `settings`는 페이지의 배열이다. 페이지의 형식은 다음과 같다.
+설정 페이지는 JSON 선언이다. 핵심 페이지는 `packages/workbench/workbench.json`의 `settingsPages` 배열에, 플러그인 페이지는 `plugin.json`의 `settings`에 선언한다. 핵심의 메뉴 그룹은 같은 파일의 `settingsMenu` 배열에 순서대로 둔다: `[{ "id", "label", "pages" }]`이며, `pages`는 그 그룹이 보이는 `settingsPages`의 페이지 id를 나열한다. 핵심 선언 검사가 두 배열을 검증하며, 플러그인 리더는 읽지 않는다. `settings`는 페이지의 배열이다. 페이지의 형식은 다음과 같다.
 
 - 페이지: `{ "id", "label", "description", "scope"?, "sections" }`. `scope`가 `"global"`이면 페이지는 프로젝트가 아니라 컴퓨터의 것이며 `전역 전용` 배지를 보인다.
 
 페이지 머리는 내용에 맞춰 자란다. 디자인 머리의 여백(위 16, 옆 24, 아래 14 point)을 쓰며, 고정 높이를 갖지 않는다.
 - 섹션: `{ "id", "label", "description"?, "items" }`. 섹션의 라벨과 설명이 묶음 사이의 경계 라벨이다.
-- 항목: `{ "component", "label", "description"?, "key" | "source", "default"?, "values"?, "min"?, "max"?, "step"?, "unit"?, "dependsOn"?, "validate"?, "command"?, "commands"? }`.
+- 항목: `{ "component", "label", "description"?, "key" | "source", "default"?, "values"?, "min"?, "max"?, "step"?, "unit"?, "dependsOn"?, "validate"?, "command"?, "commands"?, "scope"? }`.
 
-항목은 [컴포넌트 집합](#컨트롤)에서 컴포넌트를 고른다. 항목은 `key`(저장되는 설정) 또는 `source`(호스트 상태 또는 호스트가 계산하는 값)를 가지며 둘을 함께 갖지 않는다. 데이터 컴포넌트(Status, Badge, Chip)는 `source`가 필요하다. 리더는 다음 경우를 파일 이름을 담은 오류로 거부한다.
+항목은 [컴포넌트 집합](#컨트롤)에서 컴포넌트를 고른다. 항목은 `key`(저장되는 설정) 또는 `source`(호스트 상태 또는 호스트가 계산하는 값)를 가지며 둘을 함께 갖지 않는다. `scope`가 `"global"`인 항목은 공통 전용이다. 프로젝트 범위에서 그 컨트롤은 비활성이며 `전역 전용` 배지를 보이고, 이는 그 범위의 페이지와 같다. 항목의 `scope`는 `key`가 필요하며, `workbench.json`의 `commonOnly` 목록을 대신한다. 그 목록은 선언이 쓰지 않는다. 데이터 컴포넌트(Status, Badge, Chip)는 `source`가 필요하다. 리더는 다음 각 경우를 파일, 페이지, 섹션, 항목을 담은 오류로 거부한다.
 
-- 컴포넌트 집합에 없는 컴포넌트;
-- 값이나 한계가 그 컴포넌트에 맞지 않는 경우([컨트롤](#컨트롤));
-- `source`가 없는 데이터 컴포넌트;
-- `key`와 `source`를 함께 가진 항목;
-- 설정 이름에서 선언으로 가는 평면 맵인 옛 형식의 `settings`. 오류는 파일 이름을 담고 평면 형식이 제거되었다고 말한다.
+- `settings`가 페이지의 배열이 아닌 경우. 설정 이름에서 선언으로 가는 평면 맵은 거부하며, 오류는 평면 형식이 제거되었다고 말한다;
+- 페이지에 `description`이 없거나, 페이지 또는 섹션에 형식 밖의 필드가 있거나, `id`가 소문자 이름이 아니거나, `label`이 1자 이상 40자 이하가 아니거나, `description`이 1자 이상 200자 이하가 아니거나, `scope`가 `"global"`이 아니거나, 섹션이 없거나, `items`가 배열이 아닌 경우;
+- 항목이 객체가 아니거나 항목 형식 밖의 필드를 가진 경우;
+- `component`가 컴포넌트 집합에 없는 경우;
+- `label`이 1자 이상 40자 이하가 아니거나 `description`이 1자 이상 200자 이하가 아닌 경우;
+- `key`가 설정 이름(점으로 이어지는 소문자 단어)이 아니거나, `key`와 `source`를 함께 가진 항목인 경우;
+- `source`가 비어 있지 않은 이름이 아닌 경우;
+- 데이터 컴포넌트에 `source`가 없거나, 저장 컴포넌트(Toggle, Segmented, Select, Text, Number, Slider, Order, Theme, Folder)에 `key`도 `source`도 없는 경우;
+- `key`가 있는 저장 항목에 `default`가 없는 경우. 예외는 카테고리 셀렉트 하나이며 `default`를 가지지 않는다(아래);
+- 플러그인 항목의 `default`가 테마 토큰 `{ "theme": "<token>" }`인 경우. 테마 토큰은 핵심 선언만 이름을 붙이며 플러그인은 테마 토큰을 선언하지 않는다;
+- Select가 아닌 컴포넌트에 `category`가 있거나, `category`가 핵심의 플러그인 카테고리가 아닌 경우;
+- 카테고리 셀렉트에 `key`, `label`, `description`, `category`, `scope`, `dependsOn`, `validate` 밖의 필드가 있는 경우(`default`, `values`, `icons`, `min`, `max`, `step`, `unit`, `placeholder`, `command` 포함). 각각 알 수 없는 필드로 거부한다;
+- `source`가 있고 `command`가 없는 Toggle; `disabled`가 참이 아니면서 `command`가 없거나 `variant` 또는 `size`가 값 밖인 Button; `tone`이 `ok`, `warn`, `acc`, `neutral` 중 하나가 아닌 Badge; `values`도 `source`도 없거나, `command`가 없거나, `remove`가 불리언이 아닌 Chip; `command`가 없거나, `placeholder`가 텍스트가 아니거나, `shortcut`이 이름이 아닌 Search;
+- 그 속성을 받지 않는 컴포넌트의 속성은 알 수 없는 필드로 거부한다: `values`와 `icons`(Segmented, Select, 그리고 `values`의 Chip; `icons`는 Segmented만), `min`, `max`, `step`, `unit`(Number와 Slider), `kind`와 `maxLength`(Text), `placeholder`(Text와 Search), `shortcut`(Search), `remove`(Chip), `tone`(Badge), `variant`, `size`, `icon`, `disabled`(Button), `commands`(명령을 이름으로 가지는 [컨트롤](#컨트롤)의 데이터 컴포넌트);
+- 항목의 `scope`가 `"global"`이 아니거나, `key`가 없는 항목에 `scope`가 있는 경우;
+- Folder에 `command`가 없거나, `command`가 이름이 아니거나, `default`가 2048자 이하의 절대 경로 또는 `~/`로 시작하는 경로가 아닌 경우;
+- Search의 `shortcut`이 `shortcuts.json` 항목 중 어느 것도 `command`로 선언하지 않은 경우;
+- AccountList에 `source`가 없거나, `commands`가 여섯 개가 아니거나, 위치의 이름이 플러그인이 `exposes`로 노출하지 않는 명령인 경우(핵심 항목은 핵심 선언 옵션이 선언하지 않은 명령). 위치와 이름을 밝혀 거부한다;
+- 핵심 테마 기본값의 토큰을 카탈로그의 모든 테마가 선언하지 않는 경우;
+- Segmented의 `icons` 키가 값 중 하나가 아니거나 값이 `workbench.json` 아이콘 맵의 이름이 아닌 경우; Button의 `icon`이 그 맵의 이름이 아닌 경우; Text의 `placeholder`가 텍스트가 아닌 경우;
+- 데이터 컴포넌트의 `commands`가 없거나, 비어 있거나, 명령 이름이 아닌 이름을 나열하는 경우;
+- Segmented나 Select에 `values`가 없거나, Segmented의 값이 2개 미만이거나 3개 초과이거나, Select의 값이 4개 미만이거나, 값이 모두 서로 다른 비어 있지 않은 문자열이거나 모두 서로 다른 유한한 수가 아니거나, `default`가 값 중 하나가 아닌 경우;
+- Toggle의 `default`가 불리언이 아닌 경우; Order의 `default`가 네 방향을 각각 한 번씩 담지 않는 경우; Theme의 `default`가 테마 이름이 아닌 경우;
+- Number 또는 Slider의 `min` 또는 `max`가 정수가 아니거나, `min`이 `max`보다 작지 않거나, `default`가 `min`부터 `max`까지의 정수가 아닌 경우. Slider는 정수 `step`과 `unit`도 필요하다;
+- Text의 `kind`가 `text` 또는 `address`가 아닌 경우. `text`인 Text에 1 이상의 정수 `maxLength`가 없거나, `default`가 `maxLength`자 이하의 비어 있지 않은 문자열이 아닌 경우. `address`인 Text에 `maxLength`가 있거나, `default`가 비어 있거나 2048자 이하의 `http` 또는 `https` 주소가 아닌 경우.
+
+플러그인의 선언된 키는 모든 페이지의 모든 섹션의 모든 항목의 `key`이다. `source`를 가진 항목은 키를 선언하지 않는다. `plugin.json`의 background 항목은 `settings` 맵에서 선언된 키를 가리킨다. 선언되지 않은 이름은 `plugin <id> background: setting <name> is not declared by the plugin` 오류로 거부된다.
+
+핵심 저장 항목은 저장 컴포넌트 어느 것이든 값 대신 `{ "theme": token }`을 기본값으로 가질 수 있다. 값은 테마가 주므로 그 컴포넌트의 값 검사는 그 항목에 적용되지 않는다. 아이콘 이름, 단축키 이름, 테마 토큰은 핵심 선언에 대어 검사한다. 핵심 선언 검사는 plugin-api 리더를 핵심 선언을 옵션으로 주어 실행하므로, 핵심 항목과 플러그인 항목이 한 규칙을 따른다. 그 옵션이 없으면 플러그인의 테마 기본값은 거부되며, sok은 설치할 때 플러그인 항목의 이름을 같은 선언에 대어 검사한다. sok Go 리더는 `packages/sok/go/src`에 둔 `workbench.json`과 `shortcuts.json` 사본을 내장한다. 사본이 원본과 다르면 `check-exposure`가 실패하며, `node scripts/check-exposure.mjs --write`가 사본을 다시 쓴다. Rust 리더는 두 원본을 `include_str!`로 포함한다.
 
 선언에는 코드가 없다. 특별한 부분이 필요한 페이지는 집합의 컴포넌트를 이름 붙이고, 그 컴포넌트를 선언된 `source`와 선언된 `commands`로 채운다.
 
@@ -383,18 +415,20 @@ host가 없는 browser 애플리케이션에서는 페이지가 불러온 플러
 | 컴포넌트 | 속성 | 한계 | 명령 |
 | --- | --- | --- | --- |
 | Toggle | `key` 또는 `source`, `command` | 불리언 값 | `core.settings.change {key, value, scope}`, `source`가 있으면 `command` |
-| Segmented | `key`, `values`, `icons`?(값마다 선언된 아이콘 이름을 가진 맵) | 선언 순서의 두 개 또는 세 개 값 | `core.settings.change {key, value, scope}` |
-| Select | `key`, `values` 또는 `category` | 네 개 이상 값, 선언 순서대로 값마다 한 옵션. `category` 셀렉트는 그 범주의 로드되고 켜진 플러그인을 이름으로 나열한다([플러그인 범주](plugins.ko.md#plugin-categories)) | `core.settings.change {key, value, scope}` |
-| Text | `key`, `kind`(`text` 또는 `address`), `maxLength`?, `placeholder`? | 한 줄. Enter와 blur에서 값을 저장한다. `address`는 빈 값이거나 최대 2048자의 `http` 또는 `https` 주소다 | `core.settings.change {key, value, scope}` |
+| Segmented | `key`, `values`, `icons`?(값마다 `workbench.json` 아이콘 맵의 이름을 가진 맵) | 선언 순서의 두 개 또는 세 개 값. 값은 모두 문자열이거나 모두 유한한 수다(숫자 설정은 소수 크기처럼 수 값을 가진다) | `core.settings.change {key, value, scope}` |
+| Select | `key`, `values` 또는 `category` | 네 개 이상 값, 선언 순서대로 값마다 한 옵션. 값은 모두 문자열이거나 모두 유한한 수다; `category` 셀렉트는 `default`, `values`, 범위 속성을 가지지 않으며 그 범주의 로드되고 켜진 플러그인을 이름으로 나열한다([플러그인 범주](plugins.ko.md#plugin-categories)) | `core.settings.change {key, value, scope}` |
+| Text | `key`, `kind`(`text` 또는 `address`), `maxLength`(`text`는 필수, `address`는 없음), `placeholder`? | 한 줄. Enter와 blur에서 값을 저장한다. `address`는 빈 값이거나 최대 2048자의 `http` 또는 `https` 주소다 | `core.settings.change {key, value, scope}` |
 | Number | `key`, `min`, `max`, `step`?, `unit`? | 28 point 상자 하나에 든 스테퍼 `− 값 단위 +`. `min`부터 `max`까지의 정수 | `core.settings.change {key, value, scope}` |
 | Slider | `key`, `min`, `max`, `step`, `unit` | 네 가지 모두 필수. `min`은 `max`보다 작다. 값은 단위를 안에 둔 편집 가능한 숫자 상자이며, 드래그는 놓을 때 명령을 한 번 실행한다. 상자에 입력하면 같은 명령을 실행한다 | `core.settings.change {key, value, scope}` |
-| Search | `command`, `placeholder`?, `shortcut`?(필드에 초점을 두는 명령을 가진 `shortcuts.json`의 키. 선언된 경우에만 힌트를 보인다) | 한 줄. 입력한 글과 함께 `command`를 실행한다 | 항목의 `command` |
-| Badge | `source` | `tone`은 `ok`, `warn`, `err`, `acc`, `neutral` 중 하나다. 설정 part의 상태 배지(`설치됨`, `다름`, `없음`)는 검증 규칙에 따라 `err`가 아니다 | 없음 |
-| Chip | `values` 또는 `source`, `command`, `remove`? | 값마다 칩 하나. `remove`는 × 를 위해 칩의 값과 함께 그 명령을 실행한다 | 항목의 `command` |
+| Search | `command`, `placeholder`?, `shortcut`?(명령 이름이다. 필드에 초점을 두는 [shortcuts.json](../../packages/workbench/shortcuts.json) 항목의 `command`다. 핵심 선언 검사와 sok 설치 리더는 어떤 항목도 선언하지 않은 이름을 거부한다. 항목이 선언한 경우에만 힌트를 보인다) | 한 줄. 입력한 글과 함께 `command`를 실행한다. `command`가 필요하다 | 항목의 `command` |
+| Badge | `source` | `tone`은 `ok`, `warn`, `acc`, `neutral` 중 하나다. `err`는 톤이 아니다. 오류 색은 각 오류를 애플리케이션 로그에 쓰는 오류 표시 경로의 것이기 때문이다 | 없음 |
+| Chip | `values` 또는 `source`, `command`, `remove`? | 값마다 칩 하나. `remove`는 불리언이며, 제거할 수 있는 칩은 × 를 위해 칩의 값과 함께 그 `command`를 실행한다 | 항목의 `command` |
 | Order | `key` | 네 방향, 각각 한 번 | 전체 새 목록과 함께 `core.settings.change {key, value, scope}` |
-| Theme | `key` | 카탈로그의 테마 | `core.settings.theme {name, scope}` |
-| Button | `label`, `command`, `variant`(`primary`, `secondary`, `ghost`, `danger` 중 하나. 기본값 `secondary`), `size`(`md` 28 point 또는 `sm` 24 point), `icon`?(선언된 아이콘 이름), `disabled`? | 아이콘만 있는 버튼은 `icon`을 가지며 보이는 라벨이 없다. 그 `label`은 제목이다 | 항목의 `command` |
-| Status | `source`, `commands` | `source` 상태에서 온 행. 각 행은 선언된 명령으로 동작을 이름 붙인다 | 행이 이름 붙인 명령 |
+| Theme | `key` | 카탈로그의 테마. 핵심 기본값 `{ "theme": token }`은 카탈로그의 모든 테마가 선언하는 토큰을 이름 붙인다 | `core.settings.theme {name, scope}` |
+| Folder | `key`, `command` | 절대 경로 또는 `~/`로 시작하는 경로, 2048자 이하. 경로를 보이고 `command`를 실행하는 버튼을 가진다. 명령은 `{key, scope}`로 실행되며 고른 폴더를 `key`에 저장한다(예: `core.settings.choose-folder`). 저장된 값은 plugin-api의 환경 검사가 검사하며, sok은 저장된 값을 읽지 않는다 | 항목의 `command` |
+| AccountList | `source`, `commands`(여섯 개, 위치가 역할을 정한다: 1 추가, 2 이름 바꾸기, 3 제거, 4 로그인, 5 로그인 취소, 6 로그아웃) | `source`가 이름 붙인 계정. 행마다 계정과 그 동작을 보인다 | 항목의 `commands` 여섯 개 |
+| Button | `label`, `command`, `variant`(`primary`, `secondary`, `ghost`, `danger` 중 하나. 기본값 `secondary`), `size`(`md` 28 point 또는 `sm` 24 point), `icon`?(`workbench.json` 아이콘 맵의 이름), `disabled`? | `disabled`가 참이 아니면 `command`가 필요하다. 아이콘만 있는 버튼은 `icon`을 가지며 보이는 라벨이 없다. 그 `label`은 제목이다 | 항목의 `command` |
+| Status | `source`, `commands`(필수) | `source` 상태에서 온 행. 각 행은 선언된 명령으로 동작을 이름 붙인다(예: `고치기`, `다시 확인`, `모두 설치`) | 행이 이름 붙인 명령 |
 | PluginHead | `source`, `commands` | 플러그인 페이지 머리: 뒤로 가기 링크, 제목, 설명, `사용` 행. 내용에 맞춰 자란다 | 행이 이름 붙인 명령 |
 | PluginRow | `source`, `commands` | 카탈로그의 플러그인 하나가 채우는 플러그인 행 | 행이 이름 붙인 명령 |
 | InstalledList | `source`, `commands` | 설치된 플러그인 목록. 플러그인마다 `PluginRow` 하나 | 행이 이름 붙인 명령 |
@@ -418,7 +452,25 @@ host가 없는 browser 애플리케이션에서는 페이지가 불러온 플러
 - 셀렉트 박스는 ↑와 ↓로 강조를 옮기고, Enter로 고르고, Escape로 닫고, Tab으로 나간다. 각 선택지는 끝에 힌트를 보인다. 컨트롤 아래에 공간이 없으면 목록은 위로 열린다.
 - 글자 입력칸은 Enter와 포커스 해제(blur) 때 값을 저장한다.
 - 값을 바꾸는 키 입력은 자기 컨트롤의 명령을 실행한다. 포커스나 강조만 옮기는 키는 명령을 실행하지 않는다.
-- 컨트롤의 모든 색은 적용된 테마의 토큰이다. 배지의 톤은 `ok`, `warn`, `err`, `acc`, `neutral` 중 하나이며 테마 토큰으로 그린다. `ok`와 `acc`는 `rail`, `warn`은 `focus`, `err`는 `no`, `neutral`은 `muted`를 쓴다. 테마에 다른 토큰이 없으므로 `ok`와 `acc`는 배지의 글자로 구별한다.
+- 컨트롤의 모든 색은 적용된 테마의 토큰이다. 배지의 톤은 `ok`, `warn`, `acc`, `neutral` 중 하나이며 테마 토큰으로 그린다. `ok`와 `acc`는 `rail`, `warn`은 `focus`, `neutral`은 `muted`를 쓴다. 테마에 다른 토큰이 없으므로 `ok`와 `acc`는 배지의 글자로 구별한다. 강조 색 위의 글자(`acc-fg`)는 강조 색의 WCAG 상대 휘도(sRGB 채널에서 계산)가 0.4보다 크면 `#111111`, 아니면 `#ffffff`다.
+
+### 특별 컴포넌트
+
+특별 컴포넌트는 `source`의 상태를 그리고 행의 명령을 실행한다. 아래 각 이름은 `exposure.json`의 상태 또는 명령이며, 핵심 선언 검사가 이를 확인한다:
+
+| 컴포넌트 | 출처 | 명령 |
+| --- | --- | --- |
+| LookPreview | `core.settings` | 없음 |
+| SetList | `core.settings` | `core.settings.sets.create`, `core.settings.sets.delete`, `core.settings.link` |
+| SetEditor | `core.settings` | `core.settings.sets.update`, `core.settings.sets.row` |
+| Status(에이전트 연동) | `core.setup` | `core.setup.check`, `core.setup.install`, `core.setup.change` |
+| PluginHead | `core.plugins` | `core.settings-tab.search`, `core.settings-tab.filter`, `core.plugins.update-all`, `core.plugins.show-updates` |
+| InstalledList | `core.plugins` | `core.plugins.update`, `core.plugins.enable`, `core.plugins.disable`, `core.plugins.replace`, `core.settings-tab.plugin` |
+| BrowseHead | `core.plugins` | `core.settings-tab.browse` |
+| BrowseRow | `core.plugins` | `core.plugins.install`, `core.settings-tab.plugin` |
+| PluginRow | `core.plugins` | `core.plugins.update`, `core.plugins.enable`, `core.plugins.disable`, `core.settings-tab.plugin` |
+
+AccountList는 `source`로 계정 상태를 가리키고(플러그인은 자기 계정을 선언하며, 에이전트 연동 페이지는 `core.accounts`를 이름 붙인다), `commands`로 여섯 명령을 나열하며 위치가 역할을 정한다: 1 추가, 2 이름 바꾸기, 3 제거, 4 로그인, 5 로그인 취소, 6 로그아웃. 각 이름은 플러그인이 `exposes`로 노출한 명령이어야 하며(핵심 항목은 핵심 선언 옵션의 명령), 그렇지 않으면 위치와 이름을 밝혀 거부한다. 계정 목록의 설명은 그 섹션의 설명이다.
 
 ### 의존과 검증 규칙
 
@@ -433,6 +485,8 @@ host가 없는 browser 애플리케이션에서는 페이지가 불러온 플러
 ### 상태 행
 
 페이지 에이전트 연동의 제목은 `에이전트 연동`, 설명은 `에이전트가 이 애플리케이션을 배우고 다루게 하는 항목.`, 배지는 `전역 전용`이다.
+
+묶음 `계정`(설명 `에이전트 CLI 계정.`)은 에이전트 계정의 AccountList를 가진다.
 
 페이지는 컴퓨터의 에이전트가 애플리케이션을 배우고 그것에 연결하게 하는 setup part를 보인다([에이전트](cli.ko.md#에이전트)). 이 part는 프로젝트가 아니라 컴퓨터와 사람의 것이므로 페이지는 전역 전용이다. 페이지는 host call `setupState()`로 part를 읽는다. 이 call은 사람의 login shell 환경에서 사용자 PATH 등록과 다른 setup part를 보고한다. 페이지는 보일 때, 창이 key window가 될 때(`window-active`), 각 `setup-changed` 이벤트 뒤, `core.setup.check`를 실행할 때 part를 읽는다. 타이머는 다시 읽지 않는다.
 
@@ -545,7 +599,7 @@ part마다 행이 하나이며 part 순서를 따른다(요소 이름 `core.sett
 | `problemToastDismissSeconds` | 1부터 60까지의 정수(초), 전역 범위, 기본값 5([알림](notifications.ko.md#설정)) |
 | `sets`, `links` | [저장되는 세트와 연결](#저장되는-세트와-연결) |
 
-모드, 폰트, 메뉴 언어와 기본 언어, 그리고 이 설정들의 기본값, 범위, 선택지, 스위치, 전역 전용 키는 `packages/workbench/workbench.json`의 설정에 한 번 선언한다. `settings.js`와 `text-size.js`는 그 파일을 JSON 모듈로 가져오며, 이 값들을 정의하지 않는다. 브라우저 런타임은 전역 전용 키를 그 파일에서 가져온다. 각 언어 host 라이브러리는 그 파일의 사본을 담고 전역 전용 키를 거기서 읽는다. 사본이 원본과 다르면 `make check-exposure`가 실패한다. `gap`, `radius`, `font`, `size`의 기본값은 그 파일에서 적용된 테마의 shape 값이다.
+모드, 폰트, 메뉴 언어와 기본 언어, 그리고 이 설정들의 기본값, 범위, 선택지, 스위치는 `packages/workbench/workbench.json`의 설정에 한 번 선언한다. `settings.js`와 `text-size.js`는 그 파일을 JSON 모듈로 가져오며, 이 값들을 정의하지 않는다. 전역 전용 키는 `scope`가 `"global"`인 설정 항목의 `key`다([선언](#선언)). 브라우저 런타임과 각 언어 host 라이브러리는 그 파일의 설정 페이지에서 그 키를 읽는다. 사본이 원본과 다르면 `make check-exposure`가 실패한다. `gap`, `radius`, `font`, `size`의 기본값은 그 파일에서 적용된 테마의 shape 값이다.
 
 플러그인 설정은 선언의 형식을 따른다([플러그인](plugins.ko.md)).
 
