@@ -21,7 +21,7 @@ type saved struct {
 
 func settingsStore(t *testing.T, writes *[]saved, definitions ...workbench.SettingDefinition) *workbench.SettingsStore {
 	t.Helper()
-	store, err := workbench.NewSettingsStore(definitions, func(project string, patch map[string]any, remove []string, restore func()) {
+	store, err := workbench.NewSettingsStore(embeddedCatalog(t), definitions, func(project string, patch map[string]any, remove []string, restore func()) {
 		*writes = append(*writes, saved{project, patch, remove})
 	})
 	if err != nil {
@@ -632,7 +632,7 @@ func TestErrorToastDismissalSecondsRequireAWholeCommonValue(t *testing.T) {
 // A refused change puts back the values that the change replaced, and removes the override that the change added.
 func TestARefusedChangeRestoresTheValuesItReplaced(t *testing.T) {
 	var restores []func()
-	store, err := workbench.NewSettingsStore(nil, func(_ string, _ map[string]any, _ []string, restore func()) {
+	store, err := workbench.NewSettingsStore(embeddedCatalog(t), nil, func(_ string, _ map[string]any, _ []string, restore func()) {
 		restores = append(restores, restore)
 	})
 	if err != nil {
@@ -664,7 +664,7 @@ func TestARefusedChangeRestoresTheValuesItReplaced(t *testing.T) {
 // A refused change leaves a key that a later pending change has set to that later value.
 func TestARefusedChangeKeepsTheValueOfALaterPendingChange(t *testing.T) {
 	var restores []func()
-	store, err := workbench.NewSettingsStore(nil, func(_ string, _ map[string]any, _ []string, restore func()) {
+	store, err := workbench.NewSettingsStore(embeddedCatalog(t), nil, func(_ string, _ map[string]any, _ []string, restore func()) {
 		restores = append(restores, restore)
 	})
 	if err != nil {
@@ -701,4 +701,14 @@ func TestAStoredWidthOutsideTheRangeLoadsAndTheFixChangeSucceeds(t *testing.T) {
 	if err := store.Change("sidebarWidth", float64(300), "common"); err != nil {
 		t.Fatalf("the change that brings the width into the range is refused: %v", err)
 	}
+}
+
+// embeddedCatalog returns the settings catalog of the embedded workbench.json.
+func embeddedCatalog(t *testing.T) *workbench.SettingsCatalog {
+	t.Helper()
+	catalog, err := workbench.ReadSettingsCatalog()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return catalog
 }

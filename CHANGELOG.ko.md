@@ -6,6 +6,7 @@
 ## 2026-11-27
 
 - F1217-17-24-4: 창 snapshot의 element 항목이 `disabled`를 담는다. element가 동작하지 않는 동안 `true`다. 웹 항목은 DOM disabled 상태에서, mygo 항목은 fork(v0.7.4-244-g4abb83d-soksak.18)의 element tree에서 이를 보고하며, 노출 명세가 이 멤버를 정의한다.
+- F1217-17-24-5: 설정 stepper가 시험 fixture 선언이 행에 준 step만큼 움직인다. 배포된 선언은 step 없는 행을 그대로 둔다.
 - F1217-17-24-3: mygo 설정 stepper가 행의 선언된 step만큼 움직인다. 선언이 없으면 1이고, 1보다 작은 step은 행 이름과 함께 거부한다.
 - F1217-17-24-1: mygo 설정 정수 stepper가 design을 그린다. 26 point의 − 와 +, 안에 단위가 있는 40 point 숫자 입력, 입력한 값은 그대로 전달, 경계에서 −와 +는 누를 수 없다.
 - F1217-17-24-2: Number와 Slider 상자가 입력을 그대로 보내고 범위 안으로 옮기지 않는다. 저장소가 잘못된 값을 거부하고 거부 문구가 탭의 오류로 보인다.
