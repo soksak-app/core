@@ -124,7 +124,7 @@
     "home.css",
     "home.js",
     "settings-chip.js",
-    "settings-components.js","settings-controls.js",
+    "settings-components.js","settings-controls.js","settings-declared.js",
     "settings-errors.js",
     "settings-match.js",
     "settings-pages.js",
