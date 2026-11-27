@@ -69,6 +69,12 @@ type settingsPane struct {
 	columnGap, grpTitleGap, grpTextGap, grpIndent, boxR, boxColumnGap float32
 }
 
+// rowMinHeight is the least height of a row's content. set-row-h is the height of the whole row including its padding, as the web
+// .set-row sets it with border-box sizing, so the content minimum is set-row-h less the padding above and below.
+func (p settingsPane) rowMinHeight() float32 {
+	return p.rowH - 2*p.rowPadY
+}
+
 func (s *Shell) readSettingsPane() settingsPane {
 	metric := func(name string) float32 {
 		return float32(s.options.Declared.ChromeNumber(name, "px"))

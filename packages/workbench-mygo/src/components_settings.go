@@ -69,7 +69,7 @@ func (s *Shell) drawSettingsRow(c *ui.Context, row settingsRow, pane settingsPan
 	} else {
 		line = ui.Row(c)
 	}
-	line.FillWidth().MinHeight(pane.rowH).Gap(pane.columnGap).AlignItems(ui.Center)
+	line.FillWidth().MinHeight(pane.rowMinHeight()).Gap(pane.columnGap).AlignItems(ui.Center)
 	if marked {
 		line.Wrap()
 	}
@@ -1132,7 +1132,7 @@ func (s *Shell) drawSearchControl(c *ui.Context, control *SettingsControl) {
 // drawSetupRow draws the name, state, file and optional action of a setup part. The error of a part shows in the error toast.
 func (s *Shell) drawSetupRow(c *ui.Context, control *SettingsControl, pane settingsPane) {
 	row := control.setup
-	s.exposedBox(c, control.Name, "", control.item()).FillWidth().Row().MinHeight(pane.rowH).Gap(pane.rowGap).AlignItems(ui.Center).Role(ui.RoleGroup).Label(control.Label).Children(func() {
+	s.exposedBox(c, control.Name, "", control.item()).FillWidth().Row().MinHeight(pane.rowMinHeight()).Gap(pane.rowGap).AlignItems(ui.Center).Role(ui.RoleGroup).Label(control.Label).Children(func() {
 		s.drawLabelArea(c, row.name, "", pane)
 		// The state, the file and the action are in the control area, which starts at the same x as the controls of every row.
 		ui.Row(c).Width(pane.controlW).Shrink(0).Gap(pane.rowGap).AlignItems(ui.Center).Children(func() {
