@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1217-17-25-3: A revealed settings group stays in view after a window resize until a person scrolls; the mygo fork soksak.19 records the offset of a reveal in ScrollState.
 - F1283-3: The plain section references of the records name their spec by the docs/ path, so one form of section reference exists.
 - F1222-2-2: The record of the held motion item closes, since its literal verb and Korean labels were committed with F1222-2-1.
 - F1217-17-27: core.settings.reset takes a keys list and refuses an empty, undeclared, common-only or repeated key by name; the single key form is removed.

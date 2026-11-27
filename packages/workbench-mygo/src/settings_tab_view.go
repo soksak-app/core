@@ -212,8 +212,12 @@ type settingsTab struct {
 	width, height   float64
 	scroll          ui.ScrollState
 	scrollKey       string
-	// revealGroup is the name of the group that the next draw scrolls into view, from core.settings-tab.nav with a group.
+	// revealGroup is the name of the group that the draws keep in view, from core.settings-tab.nav with a group, until a person
+	// scrolls the pane (keepReveal). revealDrawn is whether a draw has run since the request, and revealLeft is the offset at the
+	// start of the last draw, which is where a reveal that moved nothing left the pane.
 	revealGroup string
+	revealDrawn bool
+	revealLeft  [2]float32
 	drafts      map[string]string
 	// The fields of the group Accounts of the shown plugin page (docs/spec/plugins.md#accounts): the plugin of the page, the name and the
 	// kind of the row of core.settings-tab.account-add, the account whose name is edited and the text of its field. Another page clears them.
@@ -1504,7 +1508,7 @@ func (s *Shell) registerSettingsTab() {
 			if !ok {
 				return Refuse(InvalidParams, "unknown group %q of page %q", value.Group, value.Page)
 			}
-			w.revealGroup = group.Name
+			w.revealGroup, w.revealDrawn = group.Name, false
 		}
 		if value.Page == "installed" {
 			// The installed page reads the plugin state and the application update of the host when it is shown, as the plugin page did

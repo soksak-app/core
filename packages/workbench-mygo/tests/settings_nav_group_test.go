@@ -61,3 +61,24 @@ func TestTheNoticeCenterGearOpensTheNoticesGroup(t *testing.T) {
 		t.Errorf("the group 알림 starts at y %v, outside the visible window of 500 points", rect.Y)
 	}
 }
+
+// A revealed group stays in view when the window is resized after the reveal, until a person scrolls the page (docs/spec/settings.md#pages).
+func TestTheRevealedGroupStaysInViewWhenTheWindowIsResized(t *testing.T) {
+	f := layoutShell(t, oneCard(tab("tab-aaaaaa", "plain")))
+	if err := f.finish("core.notices.add", map[string]any{"card": f.tabbedCards()[0], "kind": "info", "title": "Shown"}); err != nil {
+		t.Fatal(err)
+	}
+	f.click("core.chrome.notices", "")
+	f.settle()
+	f.click("core.notices.settings", "")
+	f.tester.SetSize(420, 500)
+	f.settle()
+
+	rect, ok := f.tester.Find("알림은 세 곳에 나온다: 카드 상태줄(그 카드의 알림), 토스트(앱 알림), 알림 센터(전부).")
+	if !ok {
+		t.Fatalf("the gear shows no group 알림; the texts are %q", f.tester.Texts())
+	}
+	if rect.Y < 0 || rect.Y >= 500 {
+		t.Errorf("after the resize the group 알림 starts at y %v, outside the visible window of 500 points", rect.Y)
+	}
+}

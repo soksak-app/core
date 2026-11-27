@@ -294,23 +294,40 @@ func (s *Shell) drawSettingsNavItem(c *ui.Context, control *SettingsControl, pan
 	})
 }
 
+// keepReveal ends the reveal of a group when a person scrolled the pane since the last draw. The reveal writes its offset in the
+// frame that it moves the pane, and the ui records that offset in the ScrollState (Revealed, RevealX, RevealY); a reveal that moved
+// nothing leaves the offset of the last draw. A change of the offset that neither left is the scroll of a person, which is what the
+// reveal must not undo. Until then the group is kept in view in every frame, so a resize that moves it out of view brings it back.
+func (w *settingsTab) keepReveal() {
+	if w.revealGroup == "" {
+		return
+	}
+	cur := [2]float32{w.scroll.X, w.scroll.Y}
+	left := w.revealLeft
+	if w.scroll.Revealed {
+		left = [2]float32{w.scroll.RevealX, w.scroll.RevealY}
+	}
+	if w.revealDrawn && cur != left {
+		w.revealGroup = ""
+		return
+	}
+	w.revealDrawn, w.revealLeft = true, cur
+}
+
 func (s *Shell) drawSettingsBody(c *ui.Context, model *settingsModel, width, most float32, pane settingsPane) {
 	w := &s.settingsTab
 	key := fmt.Sprint(w.page, w.scope, w.chosen, w.editing)
 	if key != w.scrollKey {
 		w.scrollKey, w.scroll.X, w.scroll.Y = key, 0, 0
 	}
+	w.keepReveal()
 	scroll := ui.Scroll(c.Key(Exposed{Name: "core.settings-tab.pane"}))
 	scroll.TrackScroll(&w.scroll).Width(width).MaxHeight(most).Children(func() {
 		// The pane fills the room the scroll container gives it, beside its classic bar when the content overflows, as the pane of
 		// packages/workbench/app.css does.
 		ui.Column(c).FillWidth().Padding(pane.paneTop, pane.paneX, pane.paneBottom, pane.paneX).Children(func() {
 			for index, group := range model.groups {
-				reveal := group.name == w.revealGroup
-				if reveal {
-					w.revealGroup = ""
-				}
-				s.drawSettingsGroup(c, group, pane, index == len(model.groups)-1, reveal)
+				s.drawSettingsGroup(c, group, pane, index == len(model.groups)-1, group.name == w.revealGroup)
 			}
 		})
 	})
