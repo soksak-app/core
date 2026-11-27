@@ -176,7 +176,7 @@ test("settings.js and text-size.js take the values of workbench.json instead of 
   assert.equal(settings.LAYOUT_RANGES, imported.settings.layoutRanges);
   assert.equal(settings.SHAPE_RANGES, imported.settings.shapeRanges);
   assert.equal(settings.MEMORY_SAVER_DELAY, imported.settings.memorySaverDelay);
-  assert.equal(settings.COMMON_ONLY, imported.settings.commonOnly);
+  assert.equal(settings.GLOBAL, imported.settings.global);
   assert.equal(TEXT_STEPS, imported.settings.textSteps);
   assert.deepEqual(imported, declared());
   const { gap, radius, font, size, ...stated } = settings.defaults;
@@ -194,10 +194,10 @@ test("the declaration states each setting of the defaults once, with a choice li
   const { settings } = declaration;
   const keys = new Set(Object.keys(settings.defaults));
   for (const key of [...Object.keys(settings.choices), ...Object.keys(settings.layoutRanges), ...Object.keys(settings.shapeRanges),
-    ...settings.switches, ...settings.commonOnly, "memorySaverDelay"]) {
+    ...settings.switches, ...settings.global, "memorySaverDelay"]) {
     assert.ok(keys.has(key) || ["gap", "radius", "font", "size"].includes(key), `${key} has no default`);
   }
-  assert.deepEqual(settings.commonOnly, ["autoDismissProblemToasts", "memorySaver", "memorySaverDelay", "noticeCenterStyle", "problemToastDismissSeconds", "projectOpening", "projectsFolder", "quietToasts", "textSize", "toastStyle", "viewProcess"]);
+  assert.deepEqual(settings.global, ["autoDismissProblemToasts", "memorySaver", "memorySaverDelay", "noticeCenterStyle", "problemToastDismissSeconds", "projectOpening", "projectsFolder", "quietToasts", "textSize", "toastStyle", "viewProcess"]);
   assert.ok(declaration.menuLanguages.some((language) => language.id === declaration.defaultLanguage));
 });
 

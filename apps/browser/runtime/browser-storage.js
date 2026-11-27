@@ -1,8 +1,8 @@
 import declaration from "@soksak/workbench/workbench.json" with { type: "json" };
 
-// The common settings that a project setting cannot override, the common-only keys of workbench.json
+// The common settings that a project setting cannot override, the global keys of workbench.json
 // (docs/spec/projects.md#persistence).
-const COMMON_ONLY = declaration.settings.commonOnly;
+const GLOBAL = declaration.settings.global;
 
 // IndexedDB transactions handle duplicate projects and simultaneous changes from several windows.
 export class WorkspaceStore {
@@ -178,8 +178,8 @@ export class WorkspaceStore {
   }
 
   settings(id, patch) {
-    const commonOnly = id && COMMON_ONLY.find((key) => Object.hasOwn(patch, key));
-    if (commonOnly) return Promise.reject(new Error(`${commonOnly} is common-only`));
+    const global = id && GLOBAL.find((key) => Object.hasOwn(patch, key));
+    if (global) return Promise.reject(new Error(`${global} is global`));
     return this.transaction("readwrite", (projects, settings) => {
       const store = id ? projects : settings;
       // default: Without an id, the common settings are changed (settings(null, patch)).

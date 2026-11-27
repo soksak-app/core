@@ -497,7 +497,7 @@ function checkSettingItem(where, item, core, declared) {
     throw new Error(`${where}: component ${item.component} needs a key or a source`);
   }
   if (item.scope !== undefined) {
-    // A common-only setting holds its value in the common scope; the scope needs a key (docs/spec/settings.md#declarations).
+    // A global setting holds its value in the common scope; the scope needs a key (docs/spec/settings.md#declarations).
     if (item.scope !== "global") throw new Error(`${where}: scope must be "global"`);
     if (item.key === undefined) throw new Error(`${where}: scope needs a key`);
   }

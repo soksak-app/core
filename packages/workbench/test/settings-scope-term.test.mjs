@@ -1,4 +1,4 @@
-// The scope of a declared row or page has one term: `global`, the value that docs/spec/settings.md defines for a common-only setting
+// The scope of a declared row or page has one term: `global`, the value that docs/spec/settings.md defines for a global setting
 // (the declaration reader refuses another scope). The scope command value `common` is a different concept and is not checked here.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -19,7 +19,7 @@ function scopedEntries(value, path = "") {
   return found;
 }
 
-test("every declared row and page names a common-only setting with the scope global", () => {
+test("every declared row and page names a global setting with the scope global", () => {
   const entries = scopedEntries(declaration);
   assert.ok(entries.length > 0, "the declaration has scoped rows");
   const wrong = entries.filter((entry) => entry.scope !== "global").map((entry) => `${entry.path}: ${entry.scope}`);

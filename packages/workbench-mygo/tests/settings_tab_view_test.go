@@ -325,7 +325,7 @@ func TestTheProjectScopeShowsTheFolderAndResetsAnOverride(t *testing.T) {
 		t.Fatalf("resets %q", got)
 	}
 	if slices.Contains(status.keys("core.settings-tab.set"), "projectOpening") {
-		t.Fatal("the project scope has a common-only setting")
+		t.Fatal("the project scope has a global setting")
 	}
 	last := f.host.settings[len(f.host.settings)-1]
 	if last["id"] == "" || last["patch"].(map[string]any)["gap"] != 2.0 {

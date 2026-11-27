@@ -4,7 +4,7 @@
 import { mark } from "./commands.js";
 import { designIcon, icon } from "./icons.js";
 import { badge as componentBadge } from "./settings-components.js";
-import { isOverridden, commonOnly, projectSelected, projectTitle, state, writeScope } from "./settings-state.js";
+import { isOverridden, global, projectSelected, projectTitle, state, writeScope } from "./settings-state.js";
 import { scopedValue } from "./settings.js";
 
 /** The text of a value in a badge or a chip: a switch shows on or off, a choice shows its label, and a number shows its unit. */
@@ -175,18 +175,18 @@ export function resetButton(key, label) {
 
 /**
  * The scope marks of the row of key, in the scope that the tab shows (docs/spec/settings.md#scope-of-a-control):
- * the project scope shows the badge `<project> value` and the reset control of an override, or the badge `global only` of a common-only setting;
+ * the project scope shows the badge `<project> value` and the reset control of an override, or the badge `global only` of a global setting;
  * the common scope shows the chip `<project>: <value>` of an override, which opens the project scope.
  */
 export function scopeMarks(key, label, valueLabels = null, unit = "") {
   const marks = [];
   if (state.scope === "project") {
-    if (commonOnly(key)) marks.push(badge("전역 전용", "neutral"));
+    if (global(key)) marks.push(badge("전역 전용", "neutral"));
     else if (isOverridden(key)) {
       marks.push(badge(`${projectTitle()} 값`, "acc", { expose: "core.settings-tab.override", key }));
       marks.push(resetButton(key, label));
     }
-  } else if (isOverridden(key) && !commonOnly(key)) {
+  } else if (isOverridden(key) && !global(key)) {
     const projectValue = valueText(projectOverride(key), valueLabels, unit);
     marks.push(chip(`${projectTitle()}: ${projectValue}`, "warn", {
       expose: "core.settings-tab.applied", command: "core.settings-tab.scope", params: { scope: "project" }, key: `applied:${key}`,
@@ -201,5 +201,5 @@ function projectOverride(key) {
   return scopedValue(key, "project");
 }
 
-/** Whether a row can be changed in the current scope: a common-only setting is disabled in the project scope. */
-export const editable = (key) => !(state.scope === "project" && commonOnly(key));
+/** Whether a row can be changed in the current scope: a global setting is disabled in the project scope. */
+export const editable = (key) => !(state.scope === "project" && global(key));

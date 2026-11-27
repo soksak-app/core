@@ -6,6 +6,7 @@
 ## 2026-11-27
 
 - F1217-17-21: The declared rows of the rows section use the scope `global`, the term of the settings spec and of settingsPages, instead of `common`.
+- F1217-17-21-1: Core files use the scope term `global` in identifiers, keys, tests and prose, with no rejected synonym of the term.
 - F1217-17-28: The mygo settings tests expect the language row as a select box of four values, because the Japanese menu language added the fourth value.
 - F1290-8: The declared Badge and Chip items of the settings tab draw their badges and chips through the chip row component.
 - F1290-4: The toast, chip, search, sidebar sets and reset of the settings tab draw through components of the component set.
@@ -14,7 +15,7 @@
 - F1217-17-24-1: The mygo settings stepper of a bounded integer draws the design: 26-point − and + buttons, a 40-point number input with the unit inside, a typed value sent as typed, and − and + taking no press at the bounds.
 - F1217-17-24-2: The Number and Slider boxes send an entry as typed and no longer move it into the range; the store refuses an invalid value and the refusal shows as the tab error.
 - F1217-17-24: The web settings stepper of a Number setting is the design box with a number input, the unit inside and the declared step; − and + are disabled at the range bounds.
-- F1217-17-11-1: The link refusal test of the sidebars passes the notice store that the sidebars require, as docs/spec/notifications.md#sidebar-notices states.
+- F1217-17-11-1: The link refusal test of the sidebars passes the notice store that the sidebars require, as docs/spec/notifications.md#sidebar-notice states.
 - F1217-17-1-4: The theme swatch grid test expects the 6-point gap of the design's theme grid instead of the 8-point gap of an earlier declaration.
 - F1217-17-1-3: The mygo host registers the bundled TrueType font files with the platform at start, before the first window measures text.
 - F1217-17-1-3: The native library registers font data for the process with sp_font_register_data, which copies the data and registers a graphics font.

@@ -79,8 +79,8 @@ type SettingsCatalog struct {
 		TextSteps                  []float64             `json:"textSteps"`
 		Switches                   []string              `json:"switches"`
 		// Orders are the settings whose value is an order of their listed values, each once (docs/spec/settings.md#values).
-		Orders     map[string][]string `json:"orders"`
-		CommonOnly []string            `json:"commonOnly"`
+		Orders map[string][]string `json:"orders"`
+		Global []string            `json:"global"`
 	} `json:"settings"`
 }
 
@@ -344,9 +344,9 @@ func (s *SettingsStore) Check(common, overrides map[string]any) error {
 			}
 		}
 	}
-	for _, key := range s.Catalog.Settings.CommonOnly {
+	for _, key := range s.Catalog.Settings.Global {
 		if _, ok := overrides[key]; ok {
-			return fmt.Errorf("project settings: %s is common-only", key)
+			return fmt.Errorf("project settings: %s is global", key)
 		}
 	}
 	return s.check(s.effective(common, overrides))
@@ -807,9 +807,9 @@ func (s *SettingsStore) Set(patch map[string]any, scope string) error {
 		if project == "" {
 			return errors.New("No project is selected")
 		}
-		for _, key := range s.Catalog.Settings.CommonOnly {
+		for _, key := range s.Catalog.Settings.Global {
 			if _, ok := patch[key]; ok {
-				return fmt.Errorf("%s is common-only", key)
+				return fmt.Errorf("%s is global", key)
 			}
 		}
 	}

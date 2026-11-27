@@ -565,7 +565,7 @@
         "bottom"
       ]
     },
-    "commonOnly": [
+    "global": [
       "autoDismissProblemToasts",
       "memorySaver",
       "memorySaverDelay",

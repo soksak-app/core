@@ -364,7 +364,7 @@ function missingSettings() { return missingPluginKeys(); }
 
 /** Describes one control of the tab for the status: its element name, key, command, value, state and select options. */
 /**
- * Whether a control is disabled (docs/spec/settings.md#status): a setting is disabled while its parent is off, and a common-only setting
+ * Whether a control is disabled (docs/spec/settings.md#status): a setting is disabled while its parent is off, and a global setting
  * in the project scope. A control of no setting reports its own disabled state.
  */
 function disabledOf(el, key) {
