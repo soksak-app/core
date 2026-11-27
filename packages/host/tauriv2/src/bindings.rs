@@ -1345,6 +1345,12 @@ async fn notification_state() -> Result<soksak_host::notifications::Notification
     .await
 }
 
+/// Returns the mode of the application appearance, dark or light (docs/spec/hosts.md#application-appearance).
+#[tauri::command]
+async fn appearance(window: Window) -> Result<soksak_host::appearance::Reply, String> {
+    blocking(move || soksak_host::exposure::on_main(&window, soksak_host::appearance::current)).await
+}
+
 #[tauri::command]
 async fn clipboard_write_text(window: Window, text: Argument<String>) -> Result<(), String> {
     let Argument(text) = text;
