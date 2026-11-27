@@ -5,6 +5,7 @@
 
 ## 2026-11-28
 - F1329-1: 기능 연결 F1231이 F1231-3이 이름을 바꾼 missing plugin 경고의 현재 test를 가리킨다.
+- F1317-3: 검색 행 픽스처 항목 `gamma`가 index 멤버 `maker`, `categories`, `updated`를 가져, 레지스트리 reader가 받아들이고 검색 행 테스트가 통과한다.
 - F1311-2: view-calls 페이지-와이어 하네스는 view 문서의 window error 이벤트를 기록하므로, 호스트가 거부한 view 이벤트는 그 텍스트와 함께 보고되며 하네스에서 보고가 더 이상 throw하지 않는다.
 - F1290-24-2: `plain_controls.go`의 select를 `components_settings.go`로 옮겨, 컴포넌트 검사가 `plain_controls.go`에서 컴포넌트 밖의 그리기를 보고하지 않는다. F1290-24-1의 검색 그리기는 F1250-4-11이 제거해서 종료한다.
 - F1326: mygo의 Number 컴포넌트 stepper는 값 필드를 웹 페이지와 `exposure.json`이 선언한 `core.settings-tab.number-value`에 설정 key로 노출한다.
