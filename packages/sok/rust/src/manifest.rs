@@ -168,6 +168,22 @@ fn integer_value(value: Option<&Value>) -> Option<f64> {
         .filter(|number| number.fract() == 0.0)
 }
 
+/// A setting value of the declaration: a non-empty text or an integer, with its kind and its text form.
+fn setting_value_form(value: &Value) -> Option<(&'static str, String)> {
+    if let Some(text) = value.as_str() {
+        return (!text.is_empty()).then(|| ("text", text.to_string()));
+    }
+    integer_value(Some(value)).map(|number| ("integer", format!("{number}")))
+}
+
+/// Whether the member is an absolute path or a path that starts with ~/, of at most 2048 characters (isSettingFolder).
+fn is_setting_folder(value: Option<&Value>) -> bool {
+    value.and_then(Value::as_str).is_some_and(|text| {
+        (1..=2048).contains(&utf16_length(text))
+            && (text.starts_with('/') || text.starts_with("~/"))
+    })
+}
+
 /// Whether the member is a non-empty string (isText of the reader).
 fn is_text(value: Option<&Value>) -> bool {
     value
@@ -1707,13 +1723,20 @@ fn is_setting_address(value: &Value) -> bool {
 }
 
 /// The fields that every item may hold (docs/spec/settings.md#declarations).
-const SETTING_COMMON_FIELDS: [&str; 5] =
-    ["component", "label", "description", "dependsOn", "validate"];
+const SETTING_COMMON_FIELDS: [&str; 6] = [
+    "component",
+    "label",
+    "description",
+    "dependsOn",
+    "validate",
+    "scope",
+];
 
 /// The fields that each component takes beyond the common fields (docs/spec/settings.md#controls).
 fn setting_component_fields(component: &str) -> Option<&'static [&'static str]> {
     Some(match component {
         "Toggle" => &["key", "source", "command", "default"],
+        "Folder" => &["key", "command", "default"],
         "Segmented" => &["key", "values", "default", "category", "icons"],
         "Select" => &["key", "values", "category", "default"],
         "Text" => &["key", "kind", "maxLength", "default", "placeholder"],
@@ -1759,7 +1782,8 @@ const SETTING_COMMANDS_COMPONENTS: [&str; 8] = [
 ];
 
 /// The components that store a value under a key, so they need a key or a source and, with a key, a default.
-const SETTING_KEYED_COMPONENTS: [&str; 8] = [
+const SETTING_KEYED_COMPONENTS: [&str; 9] = [
+    "Folder",
     "Toggle",
     "Segmented",
     "Select",
@@ -2019,6 +2043,14 @@ fn check_setting_item(
     {
         return Err(setting_error(where_, &place, "default is required"));
     }
+    if let Some(scope) = item.get("scope") {
+        if scope.as_str() != Some("global") {
+            return Err(setting_error(where_, &place, "scope must be \"global\""));
+        }
+        if !has_key {
+            return Err(setting_error(where_, &place, "scope needs a key"));
+        }
+    }
     if item
         .get("default")
         .and_then(Value::as_object)
@@ -2122,18 +2154,32 @@ fn check_setting_component(
             if component == "Select" && values.len() < 4 {
                 return Err(at("component Select takes 4 or more values"));
             }
+            // The values are all text or all integers. seen holds each value by its kind and value, and forms holds its text
+            // form, which an icon key names (docs/spec/settings.md#declarations).
             let mut seen = BTreeSet::new();
+            let mut forms = BTreeSet::new();
+            let mut kinds = BTreeSet::new();
             for raw in values {
                 let value = raw.as_object();
-                let name = value
+                let form = value
                     .and_then(|v| v.get("value"))
-                    .and_then(Value::as_str)
-                    .unwrap_or("");
+                    .and_then(setting_value_form);
                 let label_ok =
                     setting_text(value.and_then(|v| v.get("label")), 1, SETTING_LABEL_MAX);
-                if name.is_empty() || !seen.insert(name.to_string()) || !label_ok {
-                    return Err(at("values must be distinct non-empty strings"));
+                let message = "values must be distinct non-empty strings or distinct integers";
+                let Some((kind, text)) = form else {
+                    return Err(at(message));
+                };
+                if !seen.insert(format!("{kind}:{text}")) || !label_ok {
+                    return Err(at(message));
                 }
+                forms.insert(text);
+                kinds.insert(kind);
+            }
+            if kinds.len() > 1 {
+                return Err(at(
+                    "values must be distinct non-empty strings or distinct integers",
+                ));
             }
             if let Some(icons) = item.get("icons") {
                 let map = icons
@@ -2141,17 +2187,30 @@ fn check_setting_component(
                     .ok_or_else(|| at("icons must map values to icon names"))?;
                 for (value, icon) in map {
                     let icon_ok = icon.as_str().is_some_and(|name| !name.is_empty());
-                    if !seen.contains(value) || !icon_ok {
+                    if !forms.contains(value) || !icon_ok {
                         return Err(at("icons must map values to icon names"));
                     }
                 }
             }
             let known = item
                 .get("default")
-                .and_then(Value::as_str)
-                .is_some_and(|name| seen.contains(name));
+                .and_then(setting_value_form)
+                .is_some_and(|(kind, text)| seen.contains(&format!("{kind}:{text}")));
             if !known {
                 return Err(at("default must be one of values"));
+            }
+        }
+        "Folder" => {
+            if is_absent(item, "command") {
+                return Err(at("component Folder needs a command"));
+            }
+            if !is_text(item.get("command")) {
+                return Err(at("command must be a command name"));
+            }
+            if !is_setting_folder(item.get("default")) {
+                return Err(at(
+                    "default must be an absolute path or a path that starts with ~/",
+                ));
             }
         }
         "Text" => {

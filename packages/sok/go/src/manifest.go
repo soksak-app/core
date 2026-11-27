@@ -1619,11 +1619,12 @@ func checkPreview(where string, raw any) error {
 }
 
 // settingCommonFields are the fields that every item may hold (docs/spec/settings.md#declarations).
-var settingCommonFields = []string{"component", "label", "description", "dependsOn", "validate"}
+var settingCommonFields = []string{"component", "label", "description", "dependsOn", "validate", "scope"}
 
 // settingComponentFields are the fields that each component takes beyond the common fields (docs/spec/settings.md#controls).
 var settingComponentFields = map[string][]string{
 	"Toggle":        {"key", "source", "command", "default"},
+	"Folder":        {"key", "command", "default"},
 	"Segmented":     {"key", "values", "default", "category", "icons"},
 	"Select":        {"key", "values", "category", "default"},
 	"Text":          {"key", "kind", "maxLength", "default", "placeholder"},
@@ -1653,7 +1654,24 @@ var settingDataComponents = []string{"Status", "Badge", "PluginHead", "PluginRow
 var settingCommandsComponents = []string{"Status", "PluginHead", "PluginRow", "InstalledList", "BrowseHead", "BrowseRow", "SetList", "SetEditor"}
 
 // settingKeyedComponents are the components that store a value under a key, so they need a key or a source and a default.
-var settingKeyedComponents = []string{"Toggle", "Segmented", "Select", "Text", "Number", "Slider", "Order", "Theme"}
+var settingKeyedComponents = []string{"Toggle", "Segmented", "Select", "Text", "Number", "Slider", "Order", "Theme", "Folder"}
+
+// settingValueForm returns the kind ("text" or "integer"), the text form and whether a value is a non-empty text or an integer.
+func settingValueForm(value any) (kind, form string, known bool) {
+	if text, isText := value.(string); isText {
+		return "text", text, text != ""
+	}
+	if n, isInt := integerValue(value); isInt {
+		return "integer", strconv.FormatFloat(n, 'f', -1, 64), true
+	}
+	return "", "", false
+}
+
+// isSettingFolder reports whether a value is an absolute path or a path that starts with ~/, of at most 2048 characters.
+func isSettingFolder(value any) bool {
+	text, isText := value.(string)
+	return isText && utf16Length(text) >= 1 && utf16Length(text) <= 2048 && (strings.HasPrefix(text, "/") || strings.HasPrefix(text, "~/"))
+}
 
 // settingError is the error of a settings declaration: the plugin, then the page, section or item that holds the error.
 func settingError(where, place, message string) error {
@@ -1828,6 +1846,14 @@ func checkSettingItem(where, section string, index int, raw any) error {
 			return settingError(where, place, "default is required")
 		}
 	}
+	if scope, has := item["scope"]; has {
+		if scope != "global" {
+			return settingError(where, place, `scope must be "global"`)
+		}
+		if !hasKey {
+			return settingError(where, place, "scope needs a key")
+		}
+	}
 	if d, has := item["default"].(map[string]any); has {
 		if _, isTheme := d["theme"]; isTheme {
 			return settingError(where, place, "theme default is core-only: a plugin declares no theme token")
@@ -1898,14 +1924,23 @@ func checkSettingComponent(where, place, component string, item map[string]any) 
 		if component == "Select" && len(values) < 4 {
 			return at("component Select takes 4 or more values")
 		}
+		// The values are all text or all integers. seen holds each value by its kind and value, and forms holds its text form,
+		// which an icon key names (docs/spec/settings.md#declarations).
 		seen := map[string]bool{}
+		forms := map[string]bool{}
+		kinds := map[string]bool{}
 		for _, rawValue := range values {
 			value, ok := rawValue.(map[string]any)
-			name, _ := value["value"].(string)
-			if !ok || name == "" || seen[name] || !settingText(value["label"], 1, settingLabelMax) {
-				return at("values must be distinct non-empty strings")
+			kind, form, known := settingValueForm(value["value"])
+			if !ok || !known || seen[kind+":"+form] || !settingText(value["label"], 1, settingLabelMax) {
+				return at("values must be distinct non-empty strings or distinct integers")
 			}
-			seen[name] = true
+			seen[kind+":"+form] = true
+			forms[form] = true
+			kinds[kind] = true
+		}
+		if len(kinds) > 1 {
+			return at("values must be distinct non-empty strings or distinct integers")
 		}
 		if icons, has := item["icons"]; has {
 			mapped, isMap := icons.(map[string]any)
@@ -1914,13 +1949,23 @@ func checkSettingComponent(where, place, component string, item map[string]any) 
 			}
 			for value, icon := range mapped {
 				name, isName := icon.(string)
-				if !seen[value] || !isName || name == "" {
+				if !forms[value] || !isName || name == "" {
 					return at("icons must map values to icon names")
 				}
 			}
 		}
-		if name, isText := item["default"].(string); !isText || !seen[name] {
+		if kind, form, known := settingValueForm(item["default"]); !known || !seen[kind+":"+form] {
 			return at("default must be one of values")
+		}
+	case "Folder":
+		if item["command"] == nil {
+			return at("component Folder needs a command")
+		}
+		if command, isText := item["command"].(string); !isText || command == "" {
+			return at("command must be a command name")
+		}
+		if !isSettingFolder(item["default"]) {
+			return at("default must be an absolute path or a path that starts with ~/")
 		}
 	case "Text":
 		if placeholder, has := item["placeholder"]; has {
