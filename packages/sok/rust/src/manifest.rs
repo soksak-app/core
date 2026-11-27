@@ -2101,11 +2101,11 @@ fn check_setting_item(
                 "commands must be a list of command names",
             ));
         }
-        if component == "AccountList" && commands.map_or(0, Vec::len) != 4 {
+        if component == "AccountList" && commands.map_or(0, Vec::len) != 6 {
             return Err(setting_error(
                 where_,
                 &place,
-                "component AccountList needs the four commands add, remove, log out and rename",
+                "component AccountList needs the six commands add, rename, remove, login, login-cancel and logout",
             ));
         }
     }

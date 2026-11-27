@@ -1995,8 +1995,8 @@ func checkSettingItem(where, section string, index int, raw any) error {
 				return settingError(where, place, "commands must be a list of command names")
 			}
 		}
-		if component == "AccountList" && len(commands) != 4 {
-			return settingError(where, place, "component AccountList needs the four commands add, remove, log out and rename")
+		if component == "AccountList" && len(commands) != 6 {
+			return settingError(where, place, "component AccountList needs the six commands add, rename, remove, login, login-cancel and logout")
 		}
 	}
 	if err := checkSettingComponent(where, place, component, item); err != nil {
