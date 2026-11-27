@@ -132,7 +132,7 @@ test("every chrome metric is a CSS value that a stylesheet or a module of the wo
     assert.ok(!declaredHere.has(`--${name}`), `a stylesheet declares the chrome metric ${name} again`);
   }
   // The other custom properties that the stylesheets read: the theme tokens of the settings, the values of the page and the ones the stylesheets declare.
-  const themeTokens = ["--bg", "--card", "--fg", "--muted", "--edge", "--rule", "--rail", "--acc-fg", "--focus", "--no", "--fail", "--ok", "--r", "--half-gap", "--bw", "--font", "--size"];
+  const themeTokens = ["--bg", "--card", "--fg", "--muted", "--edge", "--rule", "--rail", "--acc-fg", "--focus", "--no", "--fail", "--ok", "--warn", "--err", "--r", "--half-gap", "--bw", "--font", "--size"];
   const page = ["--controls-w", "--pl", "--pr", "--pt", "--pb", "--depth", "--text-zoom", "--section-height",
     "--preview-ink", "--font-mono", "--project-color", "--group-focus"];
   const unknown = [...new Set([...sheets.matchAll(/var\(\s*(--[\w-]+)/g)].map((match) => match[1]))]
@@ -204,4 +204,13 @@ test("a rename field fits the column of the project tabs", () => {
   const rule = read("app.css").match(/\.project-column \.bar-tab__root\{([^}]*)\}/);
   assert.ok(rule, "no rule for the rename field of the column");
   assert.match(rule[1], /width:var\(--fill\)/);
+});
+
+// Every theme declares the warn and err tokens in both modes: the warn Badge, the invalid field and the error line draw them (docs/spec/settings.md#controls).
+test("every theme declares the warn and err tokens in both modes", () => {
+  for (const theme of declared().themes) {
+    for (const mode of ["dark", "light"]) {
+      for (const key of ["warn", "err"]) assert.match(theme[mode][key] ?? "", /^#[0-9a-f]{6}$/i, `${theme.name} ${mode} declares no ${key} token`);
+    }
+  }
 });

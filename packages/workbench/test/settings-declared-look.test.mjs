@@ -152,3 +152,30 @@ test("the foot and its undo toast have the box of the design's .c-foot and .c-to
   assert.ok(undo, "the foot shows no undo button after a change");
   assert.deepEqual([undo.className, undo.dataset.variant, undo.textContent, undo.dataset.command], ["set-btn set-btn--sm", "ghost", "되돌리기", "core.settings-tab.undo"]);
 });
+
+// A rule whose selector list names the selector, as the combined rule of the invalid field does.
+const declaredInList = (selector, property) => {
+  for (const sheet of document.styleSheets) {
+    for (const rule of sheet.cssRules) {
+      const names = rule.selectorText?.split(",").map((name) => name.trim()) ?? [];
+      if (names.includes(selector) && rule.style.getPropertyValue(property) !== "") return rule.style.getPropertyValue(property);
+    }
+  }
+  return null;
+};
+
+test("the warn badge, the invalid field and the error line draw the warn and err tokens, not the rail, the focus or the no token", async () => {
+  await openSettingsTab(ctx);
+  // The warn tone is the warn token and the err tone is the err token (docs/spec/settings.md#controls).
+  assert.equal(declared('.set-badge[data-tone="warn"]', "--tone"), "var(--warn)");
+  assert.equal(declared('.set-badge[data-tone="err"]', "--tone"), "var(--err)");
+  // The error display path draws its invalid field and its error line in the err token.
+  assert.equal(declaredInList(".set-input--invalid", "border-color"), "var(--err)");
+  assert.equal(declared(".set-help--err", "color"), "var(--err)");
+  // The midnight theme sets warn and err on the root in both modes: warn is the design's warn, err is the design's no of the theme.
+  for (const [mode, warn, err] of [["dark", "#f0a33a", "#ff7c7c"], ["light", "#9e5000", "#c62c2c"]]) {
+    await ctx.run("core.settings.change", { key: "mode", value: mode, scope: "common" });
+    assert.equal(ctx.document.documentElement.style.getPropertyValue("--warn"), warn, `the ${mode} theme does not set the warn token`);
+    assert.equal(ctx.document.documentElement.style.getPropertyValue("--err"), err, `the ${mode} theme does not set the err token`);
+  }
+});

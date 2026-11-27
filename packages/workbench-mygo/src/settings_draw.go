@@ -954,12 +954,14 @@ func (s *Shell) drawAccountRow(c *ui.Context, control *SettingsControl, pane set
 // badgeColor returns the theme token of a badge tone; an unknown tone is rejected by the caller that builds the badge.
 func (s *Shell) badgeColor(tone string) ui.Color {
 	switch tone {
-	case "ok", "acc":
+	case "ok":
+		return s.palette.Ok
+	case "acc":
 		return s.palette.Rail
 	case "warn":
-		return s.palette.Focus
+		return s.palette.Warn
 	case "err":
-		return s.palette.No
+		return s.palette.Err
 	}
 	return s.palette.Muted
 }

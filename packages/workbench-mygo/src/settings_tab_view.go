@@ -1122,7 +1122,7 @@ func (s *SettingsStore) pageTheme() (map[string]any, error) {
 		colors = theme.Light
 	}
 	tokens := map[string]string{}
-	for _, key := range []string{"bg", "card", "fg", "muted", "edge", "rule", "rail", "focus", "no", "fail", "ok"} {
+	for _, key := range []string{"bg", "card", "fg", "muted", "edge", "rule", "rail", "focus", "no", "fail", "ok", "warn", "err"} {
 		tokens["--"+key] = colors[key]
 	}
 	// --acc-fg is the text on the accent, accentForeground of the rail token (themeTokens of packages/workbench/settings.js).
@@ -1231,7 +1231,7 @@ func (s *SettingsStore) Palette() (Palette, error) {
 	radius, _ := s.Value("radius").(float64) // silent: the settings store checks the type of the value.
 	gap, _ := s.Value("gap").(float64)       // silent: the settings store checks the type of the value.
 	return Palette{Bg: color("bg"), Card: color("card"), Fg: color("fg"), Muted: color("muted"), Edge: color("edge"), Rule: color("rule"), Rail: color("rail"),
-		AccFg: AccentForeground(color("rail")), Focus: color("focus"), No: color("no"), Fail: color("fail"), Ok: color("ok"), Radius: float32(radius), Gap: float32(gap), BorderWidth: float32(border)}, nil
+		AccFg: AccentForeground(color("rail")), Focus: color("focus"), No: color("no"), Fail: color("fail"), Ok: color("ok"), Warn: color("warn"), Err: color("err"), Radius: float32(radius), Gap: float32(gap), BorderWidth: float32(border)}, nil
 }
 
 // settingsParam is the parameter of a change of the settings.

@@ -754,7 +754,7 @@
   white-space: nowrap;
 }
 
-/* Badge tones (docs/spec/settings.md#controls): ok uses ok, acc uses rail, warn uses focus, err uses no, neutral uses muted. */
+/* Badge tones (docs/spec/settings.md#controls): ok uses ok, acc uses rail, warn uses warn, err uses err, neutral uses muted. */
 .set-badge[data-tone="ok"] {
   --tone: var(--ok);
 }
@@ -764,11 +764,11 @@
 }
 
 .set-badge[data-tone="warn"] {
-  --tone: var(--focus);
+  --tone: var(--warn);
 }
 
 .set-badge[data-tone="err"] {
-  --tone: var(--no);
+  --tone: var(--err);
 }
 
 .set-badge[data-tone="neutral"] {
@@ -873,11 +873,11 @@
 
 .set-input--invalid,
 .set-input--invalid:focus {
-  border-color: var(--no);
+  border-color: var(--err);
 }
 
 .set-input--invalid:focus {
-  box-shadow: 0 0 0 var(--set-focus-ring) color-mix(in srgb, var(--no) var(--set-err-ring-mix), transparent);
+  box-shadow: 0 0 0 var(--set-focus-ring) color-mix(in srgb, var(--err) var(--set-err-ring-mix), transparent);
 }
 
 .set-input--mono {
@@ -920,7 +920,7 @@
 }
 
 .set-help--err {
-  color: var(--no);
+  color: var(--err);
 }
 
 .set-help svg {

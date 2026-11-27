@@ -155,7 +155,7 @@ func (d *Declarations) HeightMetric(name string) (float64, bool) {
 
 // Palette is the colors and the shape of a theme in one mode.
 type Palette struct {
-	Bg, Card, Fg, Muted, Edge, Rule, Rail, Focus, No, Fail, Ok ui.Color
+	Bg, Card, Fg, Muted, Edge, Rule, Rail, Focus, No, Fail, Ok, Warn, Err ui.Color
 	// AccFg is the text color on the accent Rail, AccentForeground of Rail (docs/spec/settings.md#controls).
 	AccFg ui.Color
 	// Gap is the gap setting: the full distance between two adjacent cards, 0 for the seam (docs/spec/settings.md#values).
@@ -246,7 +246,7 @@ func (d *Declarations) DefaultPalette() (Palette, error) {
 		return float32(number)
 	}
 	return Palette{Bg: color("bg"), Card: color("card"), Fg: color("fg"), Muted: color("muted"), Edge: color("edge"), Rule: color("rule"),
-		Rail: color("rail"), AccFg: AccentForeground(color("rail")), Focus: color("focus"), No: color("no"), Fail: color("fail"), Ok: color("ok"), Radius: length("r"),
+		Rail: color("rail"), AccFg: AccentForeground(color("rail")), Focus: color("focus"), No: color("no"), Fail: color("fail"), Ok: color("ok"), Warn: color("warn"), Err: color("err"), Radius: length("r"),
 		Gap: length("gap"), BorderWidth: length("bw")}, failed
 }
 

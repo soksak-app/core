@@ -165,7 +165,7 @@
           "--rail": "#7279ff", "--acc-fg": "#ffffff",
           "--focus": "#ffb36b",
           "--no": "#ff7c7c",
-          "--fail": "#ff7cd3", "--ok": "#4cc38a",
+          "--fail": "#ff7cd3", "--ok": "#4cc38a", "--warn": "#f0a33a", "--err": "#ff7c7c",
           "--r": "10px",
           "--half-gap": "6px",
           "--bw": "1px",

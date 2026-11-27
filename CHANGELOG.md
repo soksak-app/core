@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1217-17-26: The warn and err tones of settings badges, the invalid field and the error line draw the warn and err tokens, and every theme declares both in both modes: warn is `#f0a33a` in dark and `#9e5000` in light, and err is the theme's `no` value. The mygo ok badge reads its Ok palette field.
 - F1250-2-0d: The Go and Rust readers check the props of Button, Badge, Chip, Search and Toggle as the case table states: Button takes the variants primary, secondary, ghost and danger and the sizes md and sm, and needs a command unless disabled; Badge takes tone err; Chip needs a command and a boolean remove; Search needs a command, a text placeholder and a name shortcut; Toggle with a source needs a command.
 - F1250-2-3: The web and mygo workbenches read plugin settings as pages of sections of items, with the value form of each component; the flat form is refused.
 - F1250-2-0d: The Go and Rust readers apply the settings rules of plugin-api: a category select takes no default, a text needs a valid maxLength, and an address text takes no maxLength.
