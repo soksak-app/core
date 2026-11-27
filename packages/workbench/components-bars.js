@@ -56,8 +56,8 @@ export function cardToolbarElement(doc) {
   return toolbar;
 }
 
-/** Creates one card tool button in the document doc, with its action, its title and its exposed element name expose. */
-export function cardToolElement(doc, action, title, expose) {
+/** Creates one card tool button in the document doc, with its action, its title, its exposed element name expose and its icon markup markup. */
+export function cardToolElement(doc, action, title, expose, markup) {
   const button = doc.createElement("button");
   button.type = "button";
   button.className = "chrome__act";
@@ -66,7 +66,13 @@ export function cardToolElement(doc, action, title, expose) {
   button.dataset.title = title;
   button.title = title;
   button.setAttribute("aria-label", title);
+  button.innerHTML = markup;
   return button;
+}
+
+/** Sets the icon markup markup of a card tool button. */
+export function setCardToolIcon(button, markup) {
+  button.innerHTML = markup;
 }
 
 /** Creates the frame that holds the pair of group split buttons of a tool row in the document doc. */

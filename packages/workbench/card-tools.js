@@ -1,6 +1,6 @@
 // Manages the display and the command bindings of the card header tools.
 import { bind } from "./commands.js";
-import { cardFramePairElement, cardToolbarElement, cardToolElement } from "./components-bars.js";
+import { cardFramePairElement, cardToolbarElement, cardToolElement, setCardToolIcon } from "./components-bars.js";
 import { declaredIcons as icons } from "./icons.js";
 import declaration from "./workbench.json" with { type: "json" };
 
@@ -23,8 +23,7 @@ const icon = (path) => `<svg viewBox="0 0 16 16" aria-hidden="true">${path}</svg
 export function createCardTools(card) {
   const toolbar = cardToolbarElement(document);
   for (const [action, title, expose, svg] of definitions) {
-    const button = cardToolElement(document, action, title, expose);
-    button.innerHTML = icon(svg);
+    const button = cardToolElement(document, action, title, expose, icon(svg));
     const menu = CARD_TOOL_MENUS[action];
     if (menu) bind(button, "core.card.menu", { card, menu });
     else if (action === "leader") bind(button, "core.group.leader", { card });
@@ -70,7 +69,7 @@ export function updateCardTools(toolbar, { canClose, canSplitX, canSplitY, canGr
       title = fullscreen ? names.restore : names.fullscreen;
       const pressed = String(fullscreen);
       if (button.getAttribute("aria-pressed") !== pressed) {
-        button.innerHTML = icon(icons[fullscreen ? "card-restore" : "card-expand"]);
+        setCardToolIcon(button, icon(icons[fullscreen ? "card-restore" : "card-expand"]));
         button.setAttribute("aria-pressed", pressed);
       }
     }

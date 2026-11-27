@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-27
+- F1290-11: The card tool icons are set by the components of components-bars.js, so card-tools.js sets no markup itself.
 - F1304-3: The project home specifies its three actions as the commands core.home.add (system save dialog), core.home.open-folder (system folder dialog), and core.home.import (focuses the search field), plus core.home.clone and core.home.open-path, and no longer names the form commands.
 - F1306: The sidebar note of a missing plugin names its state in the design words, and a refused or requires plugin is an error that the one error path shows.
 - F1290-14-5: The selected sidebar tab of the web host takes the design look of the selected segment: the chip background, the foreground colour, weight 600 and an inset accent ring.
