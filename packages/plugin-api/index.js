@@ -522,11 +522,11 @@ function checkSettingItem(where, item, core) {
     if (item.component === "Segmented" && (count < 2 || count > 3)) throw new Error(`${where}: component Segmented takes 2 or 3 values`);
     if (item.component === "Select" && count < 4) throw new Error(`${where}: component Select takes 4 or more values`);
     const names = Array.isArray(values) ? values.map((value) => (isObject(value) ? value.value : undefined)) : [];
-    // The values have the type of the setting: all text, or all integers for a number setting (docs/spec/settings.md#declarations).
+    // The values have the type of the setting: all text, or all finite numbers for a number setting (docs/spec/settings.md#declarations).
     const allText = names.every((name) => typeof name === "string" && name.length > 0);
-    const allInteger = names.every((name) => Number.isInteger(name));
-    if (!(allText || allInteger) || new Set(names).size !== names.length) {
-      throw new Error(`${where}: values must be distinct non-empty strings or distinct integers`);
+    const allNumber = names.every((name) => typeof name === "number" && Number.isFinite(name));
+    if (!(allText || allNumber) || new Set(names).size !== names.length) {
+      throw new Error(`${where}: values must be distinct non-empty strings or distinct finite numbers`);
     }
     // An icon map key is a value written as text, so an integer value is matched by its text form.
     const valueKeys = names.map(String);

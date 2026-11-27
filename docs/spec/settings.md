@@ -389,14 +389,14 @@ An item names its component from the [component set](#controls). An item has `ke
 - a core theme default whose token is not a shape or color key that every theme of the catalog declares;
 - a Segmented `icons` whose key is not one of its values, or whose value is not a name of the icon map of `workbench.json`; a Button `icon` that is not a name of that map; a Text `placeholder` that is not text;
 - a component of the data set with `commands` that is missing, empty, or lists a name that is not a command name;
-- a Segmented with fewer than 2 or more than 3 values, a Select with fewer than 4 values, values that are not all distinct non-empty strings or all distinct integers, or a `default` that is not one of the values;
+- a Segmented with fewer than 2 or more than 3 values, a Select with fewer than 4 values, values that are not all distinct non-empty strings or all distinct finite numbers, or a `default` that is not one of the values;
 - a Toggle `default` that is not a boolean;
 - a Number or Slider whose `min` or `max` is not an integer, whose `min` is not below `max`, or whose `default` is not an integer from `min` to `max`; a Slider also needs an integer `step` and a `unit`;
 - a Text whose `kind` is not `text` or `address`; a Text of kind `text` without an integer `maxLength` of at least 1, or whose `default` is not a non-empty string of at most `maxLength` characters; a Text of kind `address` with a `maxLength`, or whose `default` is not empty or an `http` or `https` address of at most 2048 characters.
 
 The declared keys of a plugin are the `key` of every item of every section of every page; an item with `source` declares no key. A background entry of `plugin.json` names a declared key in its `settings` map: an undeclared name is refused with `plugin <id> background: setting <name> is not declared by the plugin`.
 
-Icon names, shortcut names and theme tokens are checked against the core declarations. The core declaration check runs the reader of plugin-api with the core declarations as its option, so a core item and a plugin item follow one rule. Without that option a plugin's theme default is refused, and sok checks the names of a plugin item at install against the same declarations.
+Icon names, shortcut names and theme tokens are checked against the core declarations. The core declaration check runs the reader of plugin-api with the core declarations as its option, so a core item and a plugin item follow one rule. Without that option a plugin's theme default is refused, and sok checks the names of a plugin item at install against the same declarations. sok embeds the icon map of `workbench.json` and the command names of `shortcuts.json` at build, and a test fails when an embedded copy differs from its source.
 
 A declaration has no code: a page that needs a special part names a component of the set and feeds it from a declared `source` and declared `commands`.
 
@@ -407,8 +407,8 @@ The settings tab draws each item with the component that its declaration names. 
 | Component | Props | Limits | Command |
 | --- | --- | --- | --- |
 | Toggle | `key` or `source`, `command` | a boolean value | `core.settings.change {key, value, scope}`, or `command` when `source` is set |
-| Segmented | `key`, `values`, `icons`? (a map from a value to a name of the icon map of `workbench.json`) | two or three values, in the declared order; the values are all text or all integers, the type of the setting (a number setting takes integer values) | `core.settings.change {key, value, scope}` |
-| Select | `key`, `values` or `category` | four or more values, one option per value in the declared order, all text or all integers; a `category` select takes no `default`, `values` or range prop and lists the loaded and enabled plugins of the category by name ([plugin categories](plugins.md#plugin-categories)) | `core.settings.change {key, value, scope}` |
+| Segmented | `key`, `values`, `icons`? (a map from a value to a name of the icon map of `workbench.json`) | two or three values, in the declared order; the values are all text or all finite numbers, the type of the setting (a number setting takes numbers, such as decimal sizes) | `core.settings.change {key, value, scope}` |
+| Select | `key`, `values` or `category` | four or more values, one option per value in the declared order, all text or all finite numbers; a `category` select takes no `default`, `values` or range prop and lists the loaded and enabled plugins of the category by name ([plugin categories](plugins.md#plugin-categories)) | `core.settings.change {key, value, scope}` |
 | Text | `key`, `kind` (`text` or `address`), `maxLength` (required for `text`, none for `address`), `placeholder`? | one line; stores its value on Enter and on blur; an `address` is empty or an `http` or `https` address of at most 2048 characters | `core.settings.change {key, value, scope}` |
 | Number | `key`, `min`, `max`, `step`?, `unit`? | a stepper `− value unit +` in one 28-point box; an integer from `min` to `max` | `core.settings.change {key, value, scope}` |
 | Slider | `key`, `min`, `max`, `step`, `unit` | all four required; `min` is below `max`; the value is an editable number box with the unit inside it, and a drag runs the command once at the release; typing in the box runs the same command | `core.settings.change {key, value, scope}` |
@@ -444,7 +444,7 @@ Sizes and keys of the controls:
 - A select box moves its highlight with ↑ and ↓, chooses with Enter, closes with Escape and leaves with Tab. Each option shows its hint at its end. The list opens upward when no room is below the control.
 - A text field stores its value on Enter and on blur.
 - A key press that changes a value runs the command of its control. A key that only moves the focus or the highlight runs no command.
-- Every color of a control is a token of the applied theme. The tone of a badge is one of `ok`, `warn`, `acc` and `neutral`, drawn from the theme tokens: `ok` and `acc` from `rail`, `warn` from `focus` and `neutral` from `muted`; the text of a badge tells `ok` from `acc`, because the themes have no further token.
+- Every color of a control is a token of the applied theme. The tone of a badge is one of `ok`, `warn`, `acc` and `neutral`, drawn from the theme tokens: `ok` and `acc` from `rail`, `warn` from `focus` and `neutral` from `muted`; the text of a badge tells `ok` from `acc`, because the themes have no further token. The text on an accent (`acc-fg`) is `#111111` when the WCAG relative luminance of the accent, computed from the sRGB channels, is above 0.4, else `#ffffff`.
 
 ### Special components
 

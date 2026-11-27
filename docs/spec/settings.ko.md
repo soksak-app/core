@@ -389,14 +389,14 @@ host가 없는 browser 애플리케이션에서는 페이지가 불러온 플러
 - 핵심 테마 기본값의 토큰을 카탈로그의 모든 테마가 선언하지 않는 경우;
 - Segmented의 `icons` 키가 값 중 하나가 아니거나 값이 `workbench.json` 아이콘 맵의 이름이 아닌 경우; Button의 `icon`이 그 맵의 이름이 아닌 경우; Text의 `placeholder`가 텍스트가 아닌 경우;
 - 데이터 컴포넌트의 `commands`가 없거나, 비어 있거나, 명령 이름이 아닌 이름을 나열하는 경우;
-- Segmented의 값이 2개 미만이거나 3개 초과이거나, Select의 값이 4개 미만이거나, 값이 모두 서로 다른 비어 있지 않은 문자열이거나 모두 서로 다른 정수가 아니거나, `default`가 값 중 하나가 아닌 경우;
+- Segmented의 값이 2개 미만이거나 3개 초과이거나, Select의 값이 4개 미만이거나, 값이 모두 서로 다른 비어 있지 않은 문자열이거나 모두 서로 다른 유한한 수가 아니거나, `default`가 값 중 하나가 아닌 경우;
 - Toggle의 `default`가 불리언이 아닌 경우;
 - Number 또는 Slider의 `min` 또는 `max`가 정수가 아니거나, `min`이 `max`보다 작지 않거나, `default`가 `min`부터 `max`까지의 정수가 아닌 경우. Slider는 정수 `step`과 `unit`도 필요하다;
 - Text의 `kind`가 `text` 또는 `address`가 아닌 경우. `text`인 Text에 1 이상의 정수 `maxLength`가 없거나, `default`가 `maxLength`자 이하의 비어 있지 않은 문자열이 아닌 경우. `address`인 Text에 `maxLength`가 있거나, `default`가 비어 있거나 2048자 이하의 `http` 또는 `https` 주소가 아닌 경우.
 
 플러그인의 선언된 키는 모든 페이지의 모든 섹션의 모든 항목의 `key`이다. `source`를 가진 항목은 키를 선언하지 않는다. `plugin.json`의 background 항목은 `settings` 맵에서 선언된 키를 가리킨다. 선언되지 않은 이름은 `plugin <id> background: setting <name> is not declared by the plugin` 오류로 거부된다.
 
-아이콘 이름, 단축키 이름, 테마 토큰은 핵심 선언에 대어 검사한다. 핵심 선언 검사는 plugin-api 리더를 핵심 선언을 옵션으로 주어 실행하므로, 핵심 항목과 플러그인 항목이 한 규칙을 따른다. 그 옵션이 없으면 플러그인의 테마 기본값은 거부되며, sok은 설치할 때 플러그인 항목의 이름을 같은 선언에 대어 검사한다.
+아이콘 이름, 단축키 이름, 테마 토큰은 핵심 선언에 대어 검사한다. 핵심 선언 검사는 plugin-api 리더를 핵심 선언을 옵션으로 주어 실행하므로, 핵심 항목과 플러그인 항목이 한 규칙을 따른다. 그 옵션이 없으면 플러그인의 테마 기본값은 거부되며, sok은 설치할 때 플러그인 항목의 이름을 같은 선언에 대어 검사한다. sok은 빌드할 때 `workbench.json`의 아이콘 맵과 `shortcuts.json`의 명령 이름을 내장하며, 내장 사본이 원본과 다르면 테스트가 실패한다.
 
 선언에는 코드가 없다. 특별한 부분이 필요한 페이지는 집합의 컴포넌트를 이름 붙이고, 그 컴포넌트를 선언된 `source`와 선언된 `commands`로 채운다.
 
@@ -407,8 +407,8 @@ host가 없는 browser 애플리케이션에서는 페이지가 불러온 플러
 | 컴포넌트 | 속성 | 한계 | 명령 |
 | --- | --- | --- | --- |
 | Toggle | `key` 또는 `source`, `command` | 불리언 값 | `core.settings.change {key, value, scope}`, `source`가 있으면 `command` |
-| Segmented | `key`, `values`, `icons`?(값마다 `workbench.json` 아이콘 맵의 이름을 가진 맵) | 선언 순서의 두 개 또는 세 개 값. 값은 모두 문자열이거나 모두 정수다(숫자 설정은 정수 값을 가진다) | `core.settings.change {key, value, scope}` |
-| Select | `key`, `values` 또는 `category` | 네 개 이상 값, 선언 순서대로 값마다 한 옵션. 값은 모두 문자열이거나 모두 정수다; `category` 셀렉트는 `default`, `values`, 범위 속성을 가지지 않으며 그 범주의 로드되고 켜진 플러그인을 이름으로 나열한다([플러그인 범주](plugins.ko.md#plugin-categories)) | `core.settings.change {key, value, scope}` |
+| Segmented | `key`, `values`, `icons`?(값마다 `workbench.json` 아이콘 맵의 이름을 가진 맵) | 선언 순서의 두 개 또는 세 개 값. 값은 모두 문자열이거나 모두 유한한 수다(숫자 설정은 소수 크기처럼 수 값을 가진다) | `core.settings.change {key, value, scope}` |
+| Select | `key`, `values` 또는 `category` | 네 개 이상 값, 선언 순서대로 값마다 한 옵션. 값은 모두 문자열이거나 모두 유한한 수다; `category` 셀렉트는 `default`, `values`, 범위 속성을 가지지 않으며 그 범주의 로드되고 켜진 플러그인을 이름으로 나열한다([플러그인 범주](plugins.ko.md#plugin-categories)) | `core.settings.change {key, value, scope}` |
 | Text | `key`, `kind`(`text` 또는 `address`), `maxLength`(`text`는 필수, `address`는 없음), `placeholder`? | 한 줄. Enter와 blur에서 값을 저장한다. `address`는 빈 값이거나 최대 2048자의 `http` 또는 `https` 주소다 | `core.settings.change {key, value, scope}` |
 | Number | `key`, `min`, `max`, `step`?, `unit`? | 28 point 상자 하나에 든 스테퍼 `− 값 단위 +`. `min`부터 `max`까지의 정수 | `core.settings.change {key, value, scope}` |
 | Slider | `key`, `min`, `max`, `step`, `unit` | 네 가지 모두 필수. `min`은 `max`보다 작다. 값은 단위를 안에 둔 편집 가능한 숫자 상자이며, 드래그는 놓을 때 명령을 한 번 실행한다. 상자에 입력하면 같은 명령을 실행한다 | `core.settings.change {key, value, scope}` |
@@ -444,7 +444,7 @@ host가 없는 browser 애플리케이션에서는 페이지가 불러온 플러
 - 셀렉트 박스는 ↑와 ↓로 강조를 옮기고, Enter로 고르고, Escape로 닫고, Tab으로 나간다. 각 선택지는 끝에 힌트를 보인다. 컨트롤 아래에 공간이 없으면 목록은 위로 열린다.
 - 글자 입력칸은 Enter와 포커스 해제(blur) 때 값을 저장한다.
 - 값을 바꾸는 키 입력은 자기 컨트롤의 명령을 실행한다. 포커스나 강조만 옮기는 키는 명령을 실행하지 않는다.
-- 컨트롤의 모든 색은 적용된 테마의 토큰이다. 배지의 톤은 `ok`, `warn`, `acc`, `neutral` 중 하나이며 테마 토큰으로 그린다. `ok`와 `acc`는 `rail`, `warn`은 `focus`, `neutral`은 `muted`를 쓴다. 테마에 다른 토큰이 없으므로 `ok`와 `acc`는 배지의 글자로 구별한다.
+- 컨트롤의 모든 색은 적용된 테마의 토큰이다. 배지의 톤은 `ok`, `warn`, `acc`, `neutral` 중 하나이며 테마 토큰으로 그린다. `ok`와 `acc`는 `rail`, `warn`은 `focus`, `neutral`은 `muted`를 쓴다. 테마에 다른 토큰이 없으므로 `ok`와 `acc`는 배지의 글자로 구별한다. 강조 색 위의 글자(`acc-fg`)는 강조 색의 WCAG 상대 휘도(sRGB 채널에서 계산)가 0.4보다 크면 `#111111`, 아니면 `#ffffff`다.
 
 ### 특별 컴포넌트
 
