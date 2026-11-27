@@ -34,6 +34,7 @@
 - F1250-2-6: The settings specification states the Search shortcut: `shortcut` names the shortcuts.json entry that runs core.settings-tab.find.focus with the params {item}, and the search field shows the entry's key in ⌘ form, or no hint while the key is empty.
 - F1217-17-23-3: The plugin-api, Go and Rust readers check the rowControls and note props of the Order component: rowControls is a list of "toggle" and of select entries with the sidebar-sets source and a text prefix, and note is focus.
 - F1290-9: The project home draws its objects through components of `components.js`, and the component check reports no finding for `home.js`.
+- F1290-9: The project home draws its objects through components of `components-home.js`, and the component check reports no finding for `home.js`.
 - F1290-3: The component check fails on each visible element that a settings module draws outside the component set, and names its file and line.
 - F1250-2-5: The web readers take the value forms of the data components: Status reads the parts of core.setup and shows the badge 오류 with tone warn for a part with an error, Chip with source reads its {value, label} list, Chip remove is a boolean that draws the × with the item command, and a source that gives null draws the empty state.
 - F1217-17-8: The web host draws the plus icon on the button 설치 of a Browse row.
