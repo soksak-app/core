@@ -198,6 +198,9 @@ type settingsGroup struct {
 	footer string
 	// order says that the rows of the group are the rows of a side list, which stand in the design's order list (docs/spec/settings.md#order-rows).
 	order bool
+	// box says that the group is a section of a declared page, drawn as the group of the design with its rows in one box
+	// (docs/spec/settings.md#pages).
+	box bool
 }
 
 // settingsModel is the card: its section buttons, its scope buttons, the folder of the project scope and its groups.
