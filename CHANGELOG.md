@@ -7,6 +7,23 @@
 
 - F1250-2-0b: The settings declaration of plugin.json is an array of pages of sections of items, checked by the Go and Rust readers; the flat form is refused by name.
 - F1250-2-2: A background names a setting only when an item of the settings declaration declares its key; the Go and Rust readers collect the keys of every page, section and item.
+- F1250-1: The declaration components take the review props: the Badge tones, the Button variant and size, the stepper Number, the editable Slider value, the Search shortcut and the Chip remove.
+- F1235: The test names of the e2e tests are English, and the feature links name them.
+- F1253: The remaining step of the benchmark precondition item is the CI benchmark step.
+- F1217-17-1-2: The look preview rules of the settings stylesheet read chrome metrics instead of literal lengths and ratios.
+- F1257: The comments of packages/workbench that held Hangul are English, and the comment-language check lists none.
+- F1252: The checklist line of this item is in the top-level list of the checklist.
+- F1239-3: The settings tab comes to the front on the project home, and the window reports the work screen while it is in front.
+- F1249: The host file audit records the sok category test pair as an allowed difference of the Rust private test placement.
+- F959-4: The Tauri run passed on a bundle built before later commits changed the request path; F959-4 waits for the final verification batch.
+- F1254: The checklist line of this item is in the top-level list of the checklist.
+- F1258-1: The F1258 record states the environment that the six tests need, because they pass on main with the installed dependencies.
+- F1256: The checklist line of this item is in the top-level list of the checklist.
+- F1258: check-preflight runs the lockfile rejection of the CI jobs as the make target check-lockfiles.
+- F1217-9-1: The host counts plugin folders and reports each change through plugins-folders-changed.
+- F1250: The checklist records the validator, its read paths and the remaining declaration units.
+- F1239: F1239-5 is marked complete again; F1239-4 is closed as part of F1239-7 and F1239-8 as moved to F1250.
+- F1248: The feature evidence table links the sidecar OS key of the Rust surface fixture to the platform audit test.
 - F1245-3: reduceMotionValue of packages/workbench/host.js states the reason of its default, the last site of the fallback check, which now passes.
 - F1250-1: The settings pages are declared in JSON with a fixed component set; the flat plugin settings form is refused.
 - F1256: The checklist line of this item is present in both checklist files.

@@ -2,7 +2,8 @@
 // command through the shared binder (commands.js), and every control and every reset, chip and badge of a row follows the scope rule
 // (docs/spec/settings.md#scope-of-a-control).
 import { mark } from "./commands.js";
-import { designIcon, icon } from "./icons.js";
+import { icon } from "./icons.js";
+import { badge as componentBadge } from "./settings-components.js";
 import { isOverridden, commonOnly, projectSelected, projectTitle, state, writeScope } from "./settings-state.js";
 import { scopedValue } from "./settings.js";
 
@@ -42,14 +43,9 @@ export function iconButton(name, title, { expose, command, params = {}, key = nu
   return el;
 }
 
-/** A status badge: ok, warn, err, acc or neutral, which is the tone of the token of the badge, with the icon of its name when one is given (docs/spec/settings.md#controls). */
+/** A status badge: the Badge of the component set with the tone and the icon of its name (docs/spec/settings.md#controls). */
 export function badge(text, tone = "neutral", { title = null, expose = "core.settings-tab.badge", key = null, iconName = null } = {}) {
-  const el = element("span", `set-badge set-badge--${tone}`, text);
-  if (iconName !== null) el.insertAdjacentHTML("afterbegin", designIcon(iconName));
-  el.dataset.expose = expose;
-  if (key !== null) el.dataset.key = key;
-  if (title !== null) el.title = title;
-  return el;
+  return componentBadge({ text, tone, icon: iconName, title, expose, key });
 }
 
 /** A chip, which is a button of a state or a section, and runs its command when it is pressed. */
@@ -137,13 +133,13 @@ export function toggle(key, now, { command = "core.settings.change", params = nu
 }
 
 /** A slider of an integer range. Its command runs once, when the drag ends (docs/spec/settings.md#performance). */
-export function slider(key, [min, max], now, { unit = "", command = "core.settings.change", scope = writeScope(), disabled = false } = {}) {
+export function slider(key, [min, max], now, { unit = "", step = 1, command = "core.settings.change", scope = writeScope(), disabled = false } = {}) {
   const wrap = element("span", "set-slide");
   const el = element("input");
   el.type = "range";
   el.min = String(min);
   el.max = String(max);
-  el.step = "1";
+  el.step = String(step);
   el.value = String(now);
   el.disabled = disabled;
   el.dataset.set = key;
