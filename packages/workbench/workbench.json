@@ -1907,6 +1907,24 @@
               ]
             }
           ]
+        },
+        {
+          "id": "accounts",
+          "label": "계정",
+          "description": "에이전트 CLI 계정.",
+          "items": [
+            {
+              "component": "AccountList",
+              "label": "계정",
+              "source": "core.accounts",
+              "commands": [
+                "core.accounts.add",
+                "core.accounts.remove",
+                "core.accounts.logout",
+                "core.accounts.rename"
+              ]
+            }
+          ]
         }
       ]
     },
