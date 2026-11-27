@@ -109,6 +109,13 @@ export async function startCasePlayer(name, { pid = process.pid, values = {} } =
   }
   const { address, remove } = createAddress("soksak-case");
   const configDir = mkdtempSync(join(tmpdir(), "soksak-config-"));
+  // The folders are removed on every exit of the process, so a player that is not closed leaves none behind. close removes them
+  // first and unregisters this handler; the removal is synchronous, as an exit handler requires.
+  const removeFolders = () => {
+    remove();
+    rmSync(configDir, { recursive: true, force: true });
+  };
+  process.on("exit", removeFolders);
   const connections = new Set();
   // The connections that a close step of the host ended; their close is the step itself, and a later step may be a frame
   // of the client on a new connection.
@@ -249,8 +256,8 @@ export async function startCasePlayer(name, { pid = process.pid, values = {} } =
       }
       for (const socket of connections) socket.destroy();
       await new Promise((resolve) => server.close(resolve));
-      remove();
-      rmSync(configDir, { recursive: true, force: true });
+      process.off("exit", removeFolders);
+      removeFolders();
       if (cursor < steps.length) fail(`${steps.length - cursor} steps were not played; the next step is ${JSON.stringify(steps[cursor])}`);
       if (failures.length) throw new Error(failures.join("\n"));
     },
