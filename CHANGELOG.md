@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1217-17-10-8: The page-wire case setup-parts-empty-machine records the setupState reply of a machine without agent folders.
 - F1217-17-10-7: The agents page is drawn by the declared renderer with the SetupStatus and AccountList components.
 - F1217-17-10-6: The readers accept the SetupStatus component with its three commands by position.
 - F1217-17-10-4: The account groups draw each plugin with AccountList, and the account field commands take the plugin.
