@@ -256,18 +256,18 @@
 
 페이지 설치됨의 제목은 `설치된 플러그인`, 설명은 `켜고 끄기, 업데이트, 문제 고치기. 하나를 누르면 그 플러그인의 정보와 설정이 한 페이지에 있다. 새로 찾는 일은 ‘찾아보기’ 화면에서 한다.`이며, 범위 컨트롤이 없다.
 
-페이지는 `installed.json`이 나열하거나 창이 불러온 플러그인의 행을 보인다. 각 행은 요소 `core.settings-tab.plugin-row`이며 항목은 플러그인 id다. 행 앞에는 해당할 때 다음 줄을 보인다.
+페이지는 `installed.json`이 나열하거나 창이 불러온 플러그인의 행을 보인다. 각 행은 요소 `core.settings-tab.plugin-row`이며 항목은 플러그인 id다. 행 앞에는 해당할 때 다음 행을 보인다. 이 행들은 플러그인 행과 같은 부분(이름, 메타 줄, 배지, 버튼)으로 그린다.
 
-- 레지스트리 인덱스가 더 새로운 core release를 나열하면 core 업데이트 행: `core: <running> → <available>`, 릴리스 페이지 링크(`core.app.release`를 실행), 버튼 `업데이트`(`core.app.update`를 실행). 이 행은 요소 `core.settings-tab.plugins.app`이고 링크는 `core.settings-tab.plugins.app-release`, 버튼은 `core.settings-tab.plugins.app-update`이며, 받을 수 있는 release에 맞지 않는 설치된 plugin마다 안내 요소 `core.settings-tab.plugins.incompatible`을 보인다. 업데이트 규칙은 [애플리케이션 업데이트](installation.ko.md#애플리케이션-업데이트)에 있다. 나열된 release가 맞지 않는 설치된 플러그인마다 알림 `<id> <installed> (<range>): <available>에 맞는 최신 버전 <version>`을 보인다. 맞는 버전이 없으면 `<id> <installed> (<range>): <available>에 맞는 버전 없음`이다. 알림은 요소 `core.settings-tab.plugins.incompatible`이다. 행의 링크는 요소 `core.settings-tab.plugins.app-release`이며 이름은 `릴리스 페이지`이고, 버튼은 요소 `core.settings-tab.plugins.app-update`다.
-- 오래된 사이드카마다 `<running> → <installed>`와 버튼 `세션 <sessions>개를 끝내고 적용`. 선언되지 않은 사이드카에는 `세션 <sessions>개를 끝내고 종료`. 각 버튼은 `core.plugins.replace {sidecar}`를 실행한다. 선언되지 않은 사이드카의 실행 중인 서비스는 설치된 쪽을 `선언 없음`으로 보인다. 서비스가 version을 보고하지 않은 실행 쪽, 즉 이전 버전의 서비스는 `이전 버전`으로 보인다.
+- 레지스트리 인덱스가 더 새로운 core release를 나열하면 core 업데이트 행: 이름 `core`, 메타 줄 `core · v<running>`, 배지 `업데이트 <available>`(acc), 릴리스 페이지 링크(`core.app.release`를 실행), 버튼 `업데이트`(`core.app.update`를 실행). 이 행은 요소 `core.settings-tab.plugins.app`이고 링크는 `core.settings-tab.plugins.app-release`, 버튼은 `core.settings-tab.plugins.app-update`이며, 받을 수 있는 release에 맞지 않는 설치된 plugin마다 안내 요소 `core.settings-tab.plugins.incompatible`을 보인다. 업데이트 규칙은 [애플리케이션 업데이트](installation.ko.md#애플리케이션-업데이트)에 있다. 나열된 release가 맞지 않는 설치된 플러그인마다 알림 `<id> <installed> (<range>): <available>에 맞는 최신 버전 <version>`을 보인다. 맞는 버전이 없으면 `<id> <installed> (<range>): <available>에 맞는 버전 없음`이다. 알림은 요소 `core.settings-tab.plugins.incompatible`이다. 행의 링크는 요소 `core.settings-tab.plugins.app-release`이며 이름은 `릴리스 페이지`이고, 버튼은 요소 `core.settings-tab.plugins.app-update`다.
+- 오래된 사이드카마다 행: 사이드카 이름, 메타 줄 `사이드카 · <package> · v<running>`, 배지 `업데이트 <installed>`(acc), 버튼 `세션 <sessions>개를 끝내고 적용`. 선언되지 않은 사이드카에는 `세션 <sessions>개를 끝내고 종료`. 각 버튼은 `core.plugins.replace {sidecar}`를 실행한다. 선언되지 않은 사이드카의 실행 중인 서비스는 설치된 쪽을 `선언 없음`으로 보인다. 서비스가 version을 보고하지 않은 실행 쪽, 즉 이전 버전의 서비스는 `이전 버전`으로 보인다.
 
 도구 행은 다음을 가진다.
 
 - 검색칸, placeholder `설치된 플러그인 찾기`. `core.settings-tab.search {query}`를 실행한다. 검색은 플러그인의 이름, id, 설명, 분류 이름과 맞춘다.
 - 세그먼트 거르기(라벨 `거르기`)의 선택지 `전체 <n>`, `사용 중 <n>`, `꺼짐 <n>`, `업데이트 <n>`, `문제 <n>`. 각 선택지는 `core.settings-tab.filter {filter}`를 `all`, `active`, `disabled`, `updates`, `problems` 중 하나로 실행한다. `updates` 필터는 `core.plugins.show-updates`가 고르는 필터다.
-- 버튼 `모두 업데이트 (<n>)`(sm). 업데이트가 있는 플러그인이 있을 때 보인다. `core.plugins.update-all`을 실행한다.
+- 버튼 `모두 업데이트 (<n>)`(sm). 업데이트가 있는 행이 있을 때 보인다. `<n>`은 core 행과 사이드카 행을 포함해 업데이트가 있는 행의 수다. `core.plugins.update-all`을 실행하며, 이 명령은 플러그인 행만 갱신한다. core 행과 사이드카 행은 각자의 버튼을 쓴다.
 
-행은 왼쪽부터 문자 아이콘(이름의 첫 글자, 강조색 토큰과 글자 토큰을 쓴다), 배지를 포함한 이름, 메타 줄 `분류 · 패키지 또는 키 · v<버전>`을 보인다. 메타 줄은 plugin이 선언한 plugin category, key, 알려진 경우의 version이며, 값이 없는 부분은 뺀다. registry index가 만든 이를 나열하지 않으므로 plugin의 만든 이는 보이지 않는다. 행의 오른쪽에는 다음 순서로 버튼이 있다.
+행은 왼쪽부터 문자 아이콘(이름의 첫 글자, 강조색 토큰과 글자 토큰을 쓴다), 배지를 포함한 이름, 메타 줄 `분류 · 패키지 또는 키 · v<버전> · 만든 이`을 보인다. 메타 줄은 plugin이 선언한 plugin category, key, 알려진 경우의 version, 그리고 만든 이가 `soksak`이 아닐 때의 만든 이이며, 값이 없는 부분은 뺀다. 만든 이는 [plugin manifest](plugins.ko.md#pluginjson)의 `maker`이며 [registry index](installation.ko.md#registry-index)가 복사한다. `soksak`의 plugin은 만든 이를 보이지 않는다. 행의 오른쪽에는 다음 순서로 버튼이 있다.
 
 1. 없는 필요 플러그인의 `<필요 이름> 설치`(sm). 필요 플러그인에 대해 `core.plugins.install {plugin}`을 실행한다.
 2. 업데이트가 있으면 `업데이트`(sm). `core.plugins.update {plugin}`을 실행한다.
@@ -288,7 +288,7 @@
 
 문제가 있는 행은 `dependencies`의 플러그인이 없거나, 상태가 `requires`이거나, 상태가 `refused`인 플러그인의 행이다. 필터 `문제`와 메뉴 배지는 문제가 있는 행을 센다.
 
-행은 정렬한다. 문제가 있는 행이 먼저, 업데이트가 있는 행이 다음, 나머지가 마지막이다. 각 묶음 안에서는 `localeCompare`로 이름 순이다.
+플러그인 행은 core 행과 사이드카 행 뒤에 정렬한다. 문제가 있는 행이 먼저, 업데이트가 있는 행이 다음, 나머지가 마지막이다. 각 묶음 안에서는 `localeCompare`로 이름 순이다.
 
 실행 중인 작업은 모든 행의 모든 동작을 비활성으로 만들고, 그 플러그인의 행에 `<plugin> <action> 진행 중`을 보인다. 실패한 작업의 오류는 행 아래에 보인다. host가 보류한 플러그인([영구 서비스](persistent-services.ko.md#updates))은 오류와 함께, 보류 항목의 동작에 따라 `세션 <n>개를 끝내고 업데이트`, `세션 <n>개를 끝내고 설치`, `세션 <n>개를 끝내고 사용` 가운데 하나의 버튼을 보인다. 이 버튼은 `{plugin, end: true}`로 `core.plugins.update`, `core.plugins.install` 또는 `core.plugins.enable`을 실행한다. `<n>`은 플러그인 사이드카의 `sessions` 합이다. 어떤 `sessions`가 `null`이면 버튼이 없다.
 

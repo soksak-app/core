@@ -8,6 +8,7 @@
 - F1290-7: mygo 설정 화면을 그리는 함수는 components_settings.go에 있고 각각 디자인의 객체 하나를 그린다. 설정 헤드는 제목, 범위 탭, 폴더 캡션을 컴포넌트 셋으로 나눠 그린다.
 - F1290-7-1: 설정 페이지는 섹션과 사이드 목록을 컴포넌트 Group, SideGroup, SideList로 그리고, 사이드 행은 SideRow로 그린다. 어떤 페이지도 b.group이나 s.sideRows를 호출하지 않는다.
 - F1290-7-2: 컴포넌트 검사는 mygo 페이지를 호출하는 ui 프리미티브로 판정하고, 존재하지 않는 메서드 b.group과 s.sideRows를 더 이상 이름으로 보지 않는다.
+- F1217-17-7-3: 설치됨 page 명세는 코어 업데이트 행과 오래된 사이드카 행을 플러그인 행으로 그리고 모두 업데이트에 세며, 플러그인 행 메타 줄은 만든 이가 soksak이 아니면 만든 이로 끝난다.
 - F1259-4-1: mygo host는 설정 switch를 컴포넌트 세트의 Toggle로 그린다. web metric `set-toggle-*`와 `set-knob*`, 꺼진 색 `edge`와 `fg`, 켜진 색 `rail`과 `acc-fg`, edge 안쪽의 focus outline을 쓴다. mygo 전용 metric `switch-*`는 지웠다.
 - F1290-10: 프로젝트 home과 picker가 컴포넌트 집합의 컴포넌트로만 그린다. 그리는 함수가 컴포넌트가 되고, home과 picker는 이를 조합한다.
 - F1217-17-7-2: mygo host의 설치됨 배지 중 requires와 reload 상태를 테스트한다.
