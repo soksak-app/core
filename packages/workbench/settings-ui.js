@@ -28,7 +28,7 @@ import { pluginOperations } from "./installed-plugins.js";
 import { pluginAccounts, pluginUnits } from "./environment.js";
 import { restoreScroll, scrollPositions } from "./scroll-keep.js";
 import { coreRowFor, sizeGroup } from "./settings-pages.js";
-import { declaredRow } from "./settings-plugins.js";
+import { accountsGroup, declaredRow } from "./settings-plugins.js";
 import { sideList } from "./settings-sides.js";
 import { SIDE_NAMES } from "./window-sidebars.js";
 import { showTabError } from "./settings-errors.js";
@@ -181,7 +181,7 @@ function paneContent() {
   if (state.page === "workspace") return workspacePage();
   if (state.page === "sets") return setsPage();
   if (state.page === "behavior") return behaviorPage();
-  if (state.page === "agents") return agentsPage();
+  if (state.page === "agents") return [...agentsPage(), ...(accountPlugins().length > 0 ? [accountsGroup(accountPlugins())] : [])];
   if (state.page === "diag") return diagPage();
   if (state.page === "installed") return installedPage();
   if (state.page === "browse") return browsePage();
@@ -299,10 +299,8 @@ function mainEl() {
 function syncReads() {
   const shown = front && state.find.trim() === "";
   setupParts.show(shown && state.page === "agents");
-  // The agents page shows the accounts of every loaded plugin that declares them; a plugin page shows the accounts of its plugin.
-  const declaring = pluginUnits().map((unit) => unit.id).filter((id) => pluginAccounts(id)?.accounts);
-  const plugins = !shown ? [] : state.page === "agents" ? declaring : state.page === "plugin" && declaring.includes(state.plugin) ? [state.plugin] : [];
-  accounts.show(plugins);
+  // The agents page reads the accounts of every loaded plugin that declares them; a plugin page reads the accounts of its plugin.
+  accounts.show(shown ? accountPlugins() : []);
 }
 
 /** Draws the whole tab again, keeping the scroll position of the same content (docs/spec/settings.md#page-head). */
@@ -706,48 +704,63 @@ export function installSettingsTab(sink) {
       reverting = false;
     }
   });
-  registry.command("core.settings-tab.account-name", ({ name }) => {
-    accountPage();
+  registry.command("core.settings-tab.account-name", ({ plugin, name }) => {
+    accountPlugin(plugin);
     if (typeof name !== "string") throw invalid("name must be a string");
-    state.account = { ...state.account, plugin: state.plugin, name };
+    setDraft(plugin, { name });
     draw();
   });
-  registry.command("core.settings-tab.account-kind", ({ kind }) => {
-    accountPage();
-    if (!pluginAccounts(state.plugin).accounts.kinds.some((item) => item.value === kind)) throw invalid(`account kind ${kind} is not declared`);
-    state.account = { ...state.account, plugin: state.plugin, kind };
+  registry.command("core.settings-tab.account-kind", ({ plugin, kind }) => {
+    accountPlugin(plugin);
+    if (!pluginAccounts(plugin).accounts.kinds.some((item) => item.value === kind)) throw invalid(`account kind ${kind} is not declared`);
+    setDraft(plugin, { kind });
     draw();
   });
-  registry.command("core.settings-tab.account-edit", ({ id }) => {
-    accountPage();
-    if (id === null) state.account = { ...state.account, edit: null, editName: "" };
+  registry.command("core.settings-tab.account-edit", ({ plugin, id }) => {
+    accountPlugin(plugin);
+    if (id === null) setDraft(plugin, { edit: null, editName: "" });
     else {
-      const account = accounts.list(state.plugin).find((item) => item.id === id);
+      const account = accounts.list(plugin).find((item) => item.id === id);
       if (!account) throw invalid(`account ${id} is not defined`);
-      state.account = { ...state.account, edit: id, editName: account.name };
+      setDraft(plugin, { edit: id, editName: account.name });
     }
     draw();
   });
-  registry.command("core.settings-tab.account-edit-name", ({ name }) => {
-    accountPage();
-    if (state.account.edit === null) throw invalid("no account name is edited");
+  registry.command("core.settings-tab.account-edit-name", ({ plugin, name }) => {
+    accountPlugin(plugin);
+    if (draftOf(plugin).edit === null) throw invalid(`no account name of ${plugin} is edited`);
     if (typeof name !== "string") throw invalid("name must be a string");
-    state.account = { ...state.account, editName: name };
+    setDraft(plugin, { editName: name });
     draw();
   });
-  // A finished add clears the name of the row New account, and a finished rename ends the edit (docs/spec/settings.md#plugin-page).
+  // A finished add clears the name of the new account row, and a finished rename ends the edit (docs/spec/settings.md#plugin-page).
   accounts.onFinished((command, plugin) => {
-    if (state.account.plugin !== plugin) return;
-    state.account = command === "core.accounts.add" ? { ...state.account, name: "" } : { ...state.account, edit: null, editName: "" };
+    if (!accountPlugins().includes(plugin)) return;
+    setDraft(plugin, command === "core.accounts.add" ? { name: "" } : { edit: null, editName: "" });
     draw();
   });
   onSettingsChange(settingsChanged);
   onUndoChange(() => { if (root !== null) drawFoot(); publish(); });
 }
 
-/** The account page: the fields of the group Accounts exist only on a plugin page with accounts (docs/spec/settings.md#plugin-page). */
-function accountPage() {
-  if (state.page !== "plugin" || pluginAccounts(state.plugin)?.accounts === undefined || pluginAccounts(state.plugin)?.accounts === null) {
-    throw invalid("no page of a plugin with accounts shows");
-  }
+/** The fields of the group 계정 of one plugin, or the empty fields (docs/spec/settings.md#plugin-page). */
+function draftOf(plugin) {
+  return state.accounts[plugin] ?? { name: "", kind: null, edit: null, editName: "" };
+}
+
+/** Keeps the fields of the group 계정 of one plugin in the state of the tab. */
+function setDraft(plugin, fields) {
+  state.accounts = { ...state.accounts, [plugin]: { ...draftOf(plugin), ...fields } };
+}
+
+/** The plugins whose accounts the shown page lists: every declaring plugin on the agents page, and the plugin of a plugin page that declares them (docs/spec/settings.md#pages). */
+function accountPlugins() {
+  const declaring = pluginUnits().map((unit) => unit.id).filter((id) => pluginAccounts(id)?.accounts);
+  if (state.page === "agents") return declaring;
+  return state.page === "plugin" && declaring.includes(state.plugin) ? [state.plugin] : [];
+}
+
+/** Refuses an account command for a plugin whose accounts no shown page lists. */
+function accountPlugin(plugin) {
+  if (!accountPlugins().includes(plugin)) throw invalid(`no shown page lists the accounts of ${String(plugin)}`);
 }

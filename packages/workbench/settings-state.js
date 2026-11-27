@@ -23,8 +23,8 @@ export const state = {
   editing: null,
   /** The removal that waits for the answer of the person: {kind, id} with kind set or plugin, or null (docs/spec/settings.md#status). */
   confirm: null,
-  /** The fields of the group Accounts of the shown plugin page (docs/spec/settings.md#plugin-page). */
-  account: { plugin: null, name: "", kind: null, edit: null, editName: "" },
+  /** The fields of the group 계정 of each plugin, by plugin id: the new account name and kind, and the account in edit (docs/spec/settings.md#plugin-page). */
+  accounts: {},
 };
 
 /** Whether a project is selected, so that the project scope exists (docs/spec/settings.md#page-head). */
