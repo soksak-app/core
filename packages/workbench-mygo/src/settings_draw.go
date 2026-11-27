@@ -49,7 +49,8 @@ type settingsPane struct {
 	numBoxW, numBoxPadStart, numBoxPadEnd, unitX, textSm, textXs float32
 	// orderSelectW is the width of the set select of an Order row (.set-order-row .select-field).
 	orderSelectW float32
-	// rowPadY and rowPadX are the padding of the card of a side list, the design's .c-row.wide, and orderRowH the height of a row of it.
+	// rowPadY and rowPadX are the padding of a row of a section box and of the card of a side list, the design's .c-row and .c-row.wide, and
+	// orderRowH the height of a row of the side list.
 	rowPadY, rowPadX, orderRowH float32
 	// orderPadStart and orderPadEnd are the padding of a row, and orderN the width of its number.
 	orderPadStart, orderPadEnd, orderN float32
@@ -59,9 +60,9 @@ type settingsPane struct {
 	// toastPadL its start padding, toastPadR its end padding and toastR its radius (.set-foot and .set-toast, docs/spec/settings.md#saving-and-undo).
 	footH, footPadX, toastH, toastPadL, toastPadR, toastR float32
 	// columnGap is the gap between the label and the control of a row. A section of a declared page is the group of the design
-	// (.c-grp): its gap below, the gap and the indent of its label and its description, and the box of its rows with its radius, the
-	// padding of a row and the gap between label and control (docs/spec/settings.md#pages).
-	columnGap, grpTitleGap, grpTextGap, grpIndent, boxR, boxRowPadY, boxRowPadX, boxColumnGap float32
+	// (.c-grp): its gap below, the gap and the indent of its label and its description, and the box of its rows with its radius and the
+	// gap between label and control; a row of the box has the padding rowPadY and rowPadX (docs/spec/settings.md#pages).
+	columnGap, grpTitleGap, grpTextGap, grpIndent, boxR, boxColumnGap float32
 }
 
 func (s *Shell) readSettingsPane() settingsPane {
@@ -105,7 +106,7 @@ func (s *Shell) readSettingsPane() settingsPane {
 		orderPadStart: metric("set-order-pad-start"), orderPadEnd: metric("set-order-pad-end"), orderN: metric("set-order-n"), grpDescW: metric("set-grp-d-w"),
 		footH: metric("set-foot-h"), footPadX: metric("space-4"), toastH: metric("set-toast-h"), toastPadL: metric("set-toast-pad-l"), toastPadR: metric("space-1"), toastR: metric("set-r"),
 		columnGap: metric("space-2"), grpTitleGap: metric("set-grp-t-gap"), grpTextGap: metric("set-grp-d-gap"),
-		grpIndent: metric("set-grp-indent"), boxR: metric("set-box-r"), boxRowPadY: metric("set-row-pad-y"), boxRowPadX: metric("set-row-pad-x"),
+		grpIndent: metric("set-grp-indent"), boxR: metric("set-box-r"),
 		boxColumnGap: metric("set-row-gap"),
 		nameGap:      metric("space-1"), captionGap: metric("set-caption-gap"), lineHeight: metric("line-height"), tracking: s.sectionTracking(),
 		helpSize: metric("set-text-help"), cardPadY: metric("space-2"), cardPadX: metric("space-3"),
