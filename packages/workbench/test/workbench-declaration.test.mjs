@@ -206,11 +206,13 @@ test("a rename field fits the column of the project tabs", () => {
   assert.match(rule[1], /width:var\(--fill\)/);
 });
 
-// Every theme declares the warn and err tokens in both modes: the warn Badge, the invalid field and the error line draw them (docs/spec/settings.md#controls).
-test("every theme declares the warn and err tokens in both modes", () => {
+// Every theme declares the warn and err tokens in both modes with the design values: the warn Badge, the invalid field and the error line draw them
+// (docs/spec/settings.md#controls).
+test("every theme declares the warn and err tokens in both modes with the design values", () => {
+  const expected = { dark: { warn: "#f0a33a", err: "#ff6b6b" }, light: { warn: "#9e5000", err: "#c62828" } };
   for (const theme of declared().themes) {
     for (const mode of ["dark", "light"]) {
-      for (const key of ["warn", "err"]) assert.match(theme[mode][key] ?? "", /^#[0-9a-f]{6}$/i, `${theme.name} ${mode} declares no ${key} token`);
+      for (const key of ["warn", "err"]) assert.equal(theme[mode][key], expected[mode][key], `${theme.name} ${mode} ${key} token`);
     }
   }
 });

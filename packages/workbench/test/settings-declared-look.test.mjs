@@ -173,7 +173,7 @@ test("the warn badge, the invalid field and the error line draw the warn and err
   assert.equal(declaredInList(".set-input--invalid", "border-color"), "var(--err)");
   assert.equal(declared(".set-help--err", "color"), "var(--err)");
   // The midnight theme sets warn and err on the root in both modes: warn is the design's warn, err is the design's no of the theme.
-  for (const [mode, warn, err] of [["dark", "#f0a33a", "#ff7c7c"], ["light", "#9e5000", "#c62c2c"]]) {
+  for (const [mode, warn, err] of [["dark", "#f0a33a", "#ff6b6b"], ["light", "#9e5000", "#c62828"]]) {
     await ctx.run("core.settings.change", { key: "mode", value: mode, scope: "common" });
     assert.equal(ctx.document.documentElement.style.getPropertyValue("--warn"), warn, `the ${mode} theme does not set the warn token`);
     assert.equal(ctx.document.documentElement.style.getPropertyValue("--err"), err, `the ${mode} theme does not set the err token`);

@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1217-17-26-1: err 토큰은 모든 테마에서 디자인 값을 쓴다. dark는 `#ff6b6b`, light는 `#c62828`이며, 이전의 테마 `no` 값을 대신한다.
 - F1217-17-26: 설정 배지의 warn과 err 톤, 잘못된 입력 칸, 오류 줄은 warn과 err 토큰으로 그린다. 모든 테마는 두 모드에서 두 토큰을 선언하며, warn은 dark에서 `#f0a33a`, light에서 `#9e5000`이고 err는 테마의 `no` 값이다. mygo의 ok 배지는 Ok 팔레트 필드를 읽는다.
 - F1250-2-0d: Go와 Rust 리더가 Button, Badge, Chip, Search, Toggle의 props를 case 표대로 검사한다. Button은 variant primary, secondary, ghost, danger와 size md, sm을 받고 disabled가 아니면 command가 필요하며, Badge의 tone에는 err가 있다. Chip은 command와 boolean remove, Search는 command, 텍스트 placeholder, 이름 shortcut이 필요하며, source가 있는 Toggle은 command가 필요하다.
 - F1250-2-3: web과 mygo workbench는 plugin settings를 page, section, item으로 읽고 component마다 값 형태를 정한다. flat form은 거부된다.

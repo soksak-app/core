@@ -559,8 +559,8 @@ func TestTheThemeOfTheViewsCarriesTheFailOkAndAccentTextTokens(t *testing.T) {
 	}
 }
 
-// The theme of the views carries the warn and err tokens of the first theme: warn is the design's warn of the dark mode and err is the no
-// token of the same theme, the color that the error display path draws (docs/spec/settings.md#controls).
+// The theme of the views carries the warn and err tokens of the dark mode of the first theme, the design values of both tokens
+// (docs/spec/settings.md#controls).
 func TestTheThemeOfTheViewsCarriesTheWarnAndErrTokens(t *testing.T) {
 	_, stored := surfaceShell(t)
 	var theme struct {
@@ -581,7 +581,7 @@ func TestTheThemeOfTheViewsCarriesTheWarnAndErrTokens(t *testing.T) {
 	if err := json.Unmarshal(raw, &declared); err != nil {
 		t.Fatal(err)
 	}
-	want := map[string]string{"--warn": "#f0a33a", "--err": declared.Themes[0].Dark["no"]}
+	want := map[string]string{"--warn": "#f0a33a", "--err": "#ff6b6b"}
 	for key, value := range want {
 		if theme.Tokens[key] != value {
 			t.Fatalf("the theme of the views carries %s %q, want %q", key, theme.Tokens[key], value)
