@@ -158,7 +158,8 @@ function headEl() {
     scope = headScope(state.page);
   }
   const folder = state.scope === "project" && projectSelected() ? projectFolder() : null;
-  return pageHead({ back, title, description, scope, folder });
+  const descriptionExpose = state.page === "plugin" ? "core.settings-tab.plugins.about" : null;
+  return pageHead({ back, title, description, descriptionExpose, scope, folder });
 }
 
 /** The content of the pane: the page in front, or the result of the search (docs/spec/settings.md#pages). */

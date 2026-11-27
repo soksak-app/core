@@ -678,11 +678,18 @@ export function setList({ sets, editingId = null, confirmingId = null, usedBy, r
  * Page head: the back link and the title with its description at the left, and the scope control and the folder caption at the right.
  * back is a button or null; folder is the path of the project, or null when the page shows no folder (docs/spec/settings.md#page-head).
  */
-export function pageHead({ back = null, title, description, scope = null, folder = null }) {
+export function pageHead({ back = null, title, description, descriptionExpose = null, scope = null, folder = null }) {
   const head = element("header", "set-head");
   const text = element("div", "set-head__text");
   if (back !== null) text.append(back);
-  text.append(element("h2", "set-head__title", title), element("p", "set-caption set-head__desc", description));
+  text.append(element("h2", "set-head__title", title));
+  // default: a head without a description, such as the page of a plugin without one, draws no description line.
+  if (description) {
+    const line = element("p", "set-caption set-head__desc", description);
+    // The description of a plugin is its description line, drawn once in the head (docs/spec/settings.md#plugin-page).
+    if (descriptionExpose !== null) line.dataset.expose = descriptionExpose;
+    text.append(line);
+  }
   const side = element("div", "set-head__scope");
   if (scope !== null) side.append(scope);
   if (folder !== null) side.append(folderCaption(folder));

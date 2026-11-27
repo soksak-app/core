@@ -117,6 +117,8 @@ The result shows the heading `“<query>” 찾기`. The line under the heading 
 
 The settings tab draws every page from its declaration and the [component set](#controls); no page has its own markup or code path. The core pages are declared in `packages/workbench/workbench.json` and the plugin pages in the `settings` of `plugin.json` ([declarations](#declarations)). The menu order follows the order of the declarations. The text of each page, section and item is the declared text, shown to the person.
 
+The settings tab draws its text in the UI font, the chrome metric `ui-font`, and draws code values (addresses, paths and keys) in the mono font, the chrome metric `ui-mono-font`. A section shows its label and its description above a box with a border and rounded corners, which holds the rows of the section with one line between two rows. A row label is in the text color, at weight 550.
+
 
 The pages follow the menu order. The text in quotation marks is the label shown to the person.
 

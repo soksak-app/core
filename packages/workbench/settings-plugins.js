@@ -4,6 +4,7 @@ import { appUpdate, pluginOperations } from "./installed-plugins.js";
 import { pluginAccounts, pluginCategories, pluginUnits } from "./environment.js";
 import { settingDefinitions, pluginsOfCategory, missingPluginValue } from "./settings.js";
 import { ACCOUNTS_DESCRIPTION } from "./settings-rows.js";
+import { button as componentButton } from "./settings-components.js";
 import { accounts } from "./accounts-exposure.js";
 import { button, badge, element, iconButton, row, scopeMarks, select, slider, textField, toggle, choice, editable } from "./settings-controls.js";
 import { pluginSideOrder } from "./settings-sides.js";
@@ -387,11 +388,9 @@ function contributionLines(id) {
 }
 
 /** The info card of a plugin: before installation the install line, after it the switch, the dependency line and the removal (docs/spec/settings.md#plugin-page). */
-function infoCard(item, unit) {
+export function infoCard(item, unit) {
+  // The page head draws the name and the description once, so the card holds only the rows (docs/spec/settings.md#plugin-page).
   const card = element("div", "set-plugin-info");
-  const head = row({ label: item.name, description: `${item.id}${item.latest ? ` · v${item.latest}` : ""}`, control: null, key: "info" });
-  card.append(head);
-  if (item.description) card.append(descriptionLine(item.description));
   card.append(...contributionLines(item.id));
   if (item.installed === null) {
     card.append(row({ label: "설치", control: action(item.id, "install", "설치", "core.plugins.install", { plugin: item.id }, "primary"), key: "install" }));
@@ -406,26 +405,30 @@ function infoCard(item, unit) {
   if (hasUpdate(item)) controls.push(action(item.id, "update", `${item.latest} 로 업데이트`, "core.plugins.update", { plugin: item.id }));
   const ending = heldAction(item.id);
   if (ending) controls.push(ending);
-  card.append(row({ label: "사용", description: useMetaOf(item), key: "enable", extras: controls }));
+  // The rows 사용, 필요 and 제거 stand in the box of the design (.c-card) (pluginInfoC, docs/spec/settings.md#plugin-page).
+  const box = element("div", "set-box");
+  box.append(row({ label: "사용", description: useMetaOf(item), key: "enable", extras: controls }));
   for (const id of missingDependencies(item)) {
     const name = nameOfPlugin(id);
-    card.append(row({ label: "필요", description: `필요한 ${name}(${id}) 플러그인이 설치되어 있지 않다.`, control: action(item.id, "install-dependency", `${name} 설치`, "core.plugins.install", { plugin: id }, "primary"), key: "requires" }));
+    box.append(row({ label: "필요", description: `필요한 ${name}(${id}) 플러그인이 설치되어 있지 않다.`, control: action(item.id, "install-dependency", `${name} 설치`, "core.plugins.install", { plugin: id }, "primary"), key: "requires" }));
   }
-  card.append(removal(item));
+  box.append(row({ label: "제거", description: "설정 값은 남겨 두고, 다시 설치하면 이어서 쓴다.", control: removal(item), key: "remove" }));
+  card.classList.add("set-group", "set-group--card");
+  card.append(box);
   return card;
 }
 
-/** The removal control: the description, the button Remove…, and after it the buttons Cancel and Remove (docs/spec/settings.md#plugin-page). */
+/** The removal control of the row 제거: the button 제거…, and after it the buttons 취소 and 제거, all small (docs/spec/settings.md#plugin-page). */
 function removal(item) {
   const wrap = element("div", "set-removal");
-  wrap.append(element("p", "set-caption", "설정 값은 남겨 두고, 다시 설치하면 이어서 쓴다."));
   const asked = state.confirm !== null && state.confirm.kind === "plugin" && state.confirm.id === item.id;
+  const params = (answer) => ({ kind: "plugin", id: item.id, answer });
   if (!asked) {
-    wrap.append(button("제거…", { expose: "core.settings-tab.delete", command: "core.settings-tab.confirm", params: { kind: "plugin", id: item.id, answer: "ask" }, variant: "danger" }));
+    wrap.append(componentButton({ label: "제거…", variant: "danger", size: "sm", expose: "core.settings-tab.delete", command: "core.settings-tab.confirm", params: params("ask") }));
     return wrap;
   }
-  wrap.append(button("취소", { expose: "core.settings-tab.confirm-no", command: "core.settings-tab.confirm", params: { kind: "plugin", id: item.id, answer: "no" }, variant: "ghost" }));
-  wrap.append(button("제거", { expose: "core.settings-tab.confirm-yes", command: "core.settings-tab.confirm", params: { kind: "plugin", id: item.id, answer: "yes" }, variant: "danger" }));
+  wrap.append(componentButton({ label: "취소", variant: "ghost", size: "sm", expose: "core.settings-tab.confirm-no", command: "core.settings-tab.confirm", params: params("no") }));
+  wrap.append(componentButton({ label: "제거", variant: "danger", size: "sm", expose: "core.settings-tab.confirm-yes", command: "core.settings-tab.confirm", params: params("yes") }));
   return wrap;
 }
 

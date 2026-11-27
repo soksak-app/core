@@ -1,0 +1,87 @@
+// The look of a declared settings page against the CSS of the settings design (docs/spec/settings.md#pages): the tab draws its text in the
+// UI font and keeps the mono font for code values; a section is the box .c-card of the design with a line between its rows; a row label
+// is .c-lab. The stylesheets of index.html are applied in their order and the computed values are read.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+import { openSettingsTab, startSettingsTab } from "./support/settings-tab-window.mjs";
+
+const chrome = JSON.parse(readFileSync(new URL("../workbench.json", import.meta.url), "utf8")).chrome;
+const ctx = await startSettingsTab(null);
+await openSettingsTab(ctx);
+for (const link of document.querySelectorAll('link[rel="stylesheet"]')) {
+  const style = document.createElement("style");
+  style.textContent = readFileSync(new URL(`../${link.getAttribute("href")}`, import.meta.url), "utf8");
+  link.replaceWith(style);
+}
+const { declaredPage } = await import("../settings-declared.js");
+const tab = document.getElementById("settingsTab");
+const page = {
+  id: "probe", label: "시험", description: "선언 시험.",
+  sections: [{
+    id: "work", label: "동작", description: "움직이는 값.",
+    items: [
+      { component: "Toggle", key: "dim", label: "포커스 밖 흐리게", description: "포커스 밖 카드를 흐리게 한다." },
+      { component: "Text", key: "browser.home", kind: "address", label: "홈 주소" },
+    ],
+  }],
+};
+const [section] = declaredPage(page);
+tab.replaceChildren(section);
+const style = (el) => getComputedStyle(el);
+// jsdom computes the width and the color of a border without var() support, so a border is read from the rule that the design names.
+const declared = (selector, property) => {
+  for (const sheet of document.styleSheets) {
+    for (const rule of sheet.cssRules) {
+      if (rule.selectorText === selector && rule.style.getPropertyValue(property) !== "") return rule.style.getPropertyValue(property);
+    }
+  }
+  return null;
+};
+const sides = (s, name) => ["Top", "Right", "Bottom", "Left"].map((side) => s[`${name}${side}`]);
+
+test("the settings tab draws its text in the UI font and an address in the mono font", () => {
+  // The design sets body to var(--sans) and .mono to var(--mono); the chrome metrics ui-font and ui-mono-font hold the two stacks.
+  assert.equal(style(tab).fontFamily, "var(--ui-font)");
+  assert.equal(style(section.querySelector(".set-input")).fontFamily, "var(--ui-mono-font)");
+  assert.match(chrome["ui-font"], /^-apple-system,/);
+  assert.match(chrome["ui-mono-font"], /monospace$/);
+});
+
+test("a section is the bordered box of the design with a line between its rows", () => {
+  const card = section.querySelector(":scope > .set-box");
+  assert.ok(card, "the section draws no box");
+  const rows = [...card.children];
+  assert.equal(rows.length, 2);
+  assert.ok(rows.every((el) => el.classList.contains("set-row")), "the box holds only the rows");
+  const box = style(card);
+  // .c-card{border:1px solid var(--line);border-radius:10px;background:var(--bg2)}
+  assert.equal(box.borderTopStyle, "solid");
+  assert.deepEqual([declared(".set-box", "border-width"), declared(".set-box", "border-color")], ["var(--bw)", "var(--edge)"]);
+  assert.deepEqual([declared(".set-box", "border-radius"), declared(".set-box", "background")], ["var(--set-box-r)", "var(--card)"]);
+  assert.equal(chrome["set-box-r"], "10px");
+  // .c-row{padding:10px 14px;gap:16px;border-top:1px solid var(--line)} and .c-row:first-child{border-top:0}
+  const [first, second] = rows.map(style);
+  assert.deepEqual(sides(second, "padding"), ["var(--set-row-pad-y)", "var(--set-row-pad-x)", "var(--set-row-pad-y)", "var(--set-row-pad-x)"]);
+  assert.equal(second.columnGap, "var(--set-row-gap)");
+  assert.equal(second.borderTopStyle, "solid");
+  assert.deepEqual([declared(".set-box > .set-row", "border-top-width"), declared(".set-box > .set-row", "border-top-color")], ["var(--bw)", "var(--edge)"]);
+  assert.equal(first.borderTopStyle, "none");
+  assert.deepEqual(["set-row-pad-y", "set-row-pad-x", "set-row-gap"].map((name) => chrome[name]), ["10px", "14px", "16px"]);
+  // .c-grp{margin-bottom:22px}, .c-grp-t{font-size:12px;font-weight:650;margin:0 0 2px 2px}, .c-grp-d{font-size:11.5px;margin:0 0 8px 2px}
+  assert.equal(style(section).marginBottom, "var(--set-grp-gap)");
+  const title = style(section.querySelector(".set-group__name"));
+  assert.deepEqual([title.fontSize, title.fontWeight, title.color], ["var(--set-text-sm)", "650", "var(--fg)"]);
+  assert.deepEqual(sides(title, "margin"), ["0px", "0px", "var(--set-grp-t-gap)", "var(--set-grp-indent)"]);
+  const caption = style(section.querySelector(":scope > .set-caption"));
+  assert.deepEqual([caption.fontSize, caption.color], ["var(--set-text-help)", "var(--muted)"]);
+  assert.deepEqual(sides(caption, "margin"), ["0px", "0px", "var(--set-grp-d-gap)", "var(--set-grp-indent)"]);
+  assert.deepEqual(["set-grp-gap", "set-grp-t-gap", "set-grp-d-gap", "set-grp-indent"].map((name) => chrome[name]), ["22px", "2px", "8px", "2px"]);
+});
+
+test("a row label has the weight and size of the design's row label", () => {
+  // .c-lab{font-weight:550;font-size:12.5px}, in the text color; .c-desc{color:var(--fg3);font-size:11.5px}
+  const name = style(section.querySelector(".set-row__name"));
+  assert.deepEqual([name.fontSize, name.fontWeight, name.color], ["var(--set-text)", "550", "var(--fg)"]);
+  assert.equal(chrome["set-text"], "12.5px");
+});
