@@ -15,6 +15,7 @@
 - F1312: mygo 설정 행 테스트 세 개가 현재 요소 이름(값 상자와 지연 슬라이더)을 읽는다.
 - F1290-6: web plugin page와 settings page의 컴포넌트 항목은 두 module을 컴포넌트로 그린 F1290-30과 중복으로 닫았다.
 - F1217-17-25-2: 설정 section 설명은 web host와 mygo host에서 선언한 `set-grp-d-w`(600 point) 안에서 줄바꿈한다. 이전에는 pane 전체 폭을 썼다.
+- F1290-29: 세트 카드 padding 테스트는 .set-set의 padding-top, padding-right, padding-bottom, padding-left를 읽는다. jsdom이 여러 var() 값의 shorthand를 풀지 않으므로 rule은 각 쪽을 밝힌다.
 - F1250-4-10: 선언된 mygo Search는 선언 renderer가 drawSearchControl로 그리며, 테스트가 plugin manifest의 settings 검사가 command 없는 Search와 다른 컴포넌트의 placeholder나 shortcut을 이름을 밝혀 거부하는지 확인한다.
 - F1250-4-4: 설정 section 사이 간격 테스트는 각 간격을 set-grp-gap과 1e-3 point 안에서 비교한다. 수백 point의 float32 위치가 갖는 정밀도다.
 - F1250-4-8: 프로젝트 범위의 사이드바 너비 테스트는 그 slider를 모든 slider의 element인 core.settings-tab.set으로 부른다.
