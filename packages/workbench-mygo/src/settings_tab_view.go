@@ -139,6 +139,7 @@ type SettingsControl struct {
 	labels     map[string]string // the text of each option
 	hints      map[string]string // the hint of each option, drawn after its text (docs/spec/settings.md#sidebar-sets)
 	variant    string            // the variant ghost or danger of a button; primary is Primary (docs/spec/settings.md#controls)
+	remove     *SettingsControl  // the × of a removable chip, drawn at the end of the chip
 	lo, hi     float64           // the bounds of a slider
 	step       float64           // the change of a stepper by one of its buttons
 	unit       string
