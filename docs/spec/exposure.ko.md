@@ -95,18 +95,17 @@ view는 넘길 수 있는 행을 view call `runtime.shortcuts.read`로 읽는다
 | `shift+cmd+n` | native menu | core.window.new | window/new-window | 모든 포커스 |
 | `shift+cmd+n` | workbench | core.window.new | — | host 크롬이 없음(브라우저 빌드) |
 | `cmd+o` | workbench | core.home.search.focus | — | 프로젝트 홈이 보임 |
-| `cmd+Backspace` | workbench | core.home.confirm | — | 프로젝트 홈이 보이고, 줄이 선택되어 있으며, 양식 칸에 포커스가 없음; 명령은 answer ask를 받는다 |
+| `cmd+Backspace` | workbench | core.home.confirm | — | 프로젝트 홈이 보이고 줄이 선택되어 있음; 명령은 answer ask를 받는다 |
 | `cmd+b` | workbench | core.sidebar.toggle | — | 작업 화면이 보이고 텍스트 입력에 포커스가 없음; 명령은 side left를 받는다 |
 | `opt+cmd+b` | workbench | core.sidebar.toggle | — | 작업 화면이 보이고 텍스트 입력에 포커스가 없음; 명령은 side right를 받는다 |
 | `shift+cmd+j` | workbench | core.sidebar.toggle | — | 작업 화면이 보이고 텍스트 입력에 포커스가 없음; 명령은 side top을 받는다 |
 | `cmd+j` | workbench | core.sidebar.toggle | — | 작업 화면이 보이고 텍스트 입력에 포커스가 없음; 명령은 side bottom을 받는다 |
 | `Enter` | workbench | core.rename.commit | — | 탭 이름 변경 필드에 포커스가 있음 |
 | `Escape` | workbench | core.rename.cancel | — | 탭 이름 변경 필드에 포커스가 있음 |
-| `Enter` | workbench | core.home.form.submit | — | 프로젝트 홈 양식 필드에 포커스가 있음 |
-| `ArrowUp` | workbench | core.home.select | — | 프로젝트 홈이 보이고 폼 필드에 포커스가 없음. command는 step -1을 받음 |
-| `ArrowDown` | workbench | core.home.select | — | 프로젝트 홈이 보이고 폼 필드에 포커스가 없음. command는 step 1을 받음 |
+| `ArrowUp` | workbench | core.home.select | — | 프로젝트 홈이 보임. command는 step -1을 받음 |
+| `ArrowDown` | workbench | core.home.select | — | 프로젝트 홈이 보임. command는 step 1을 받음 |
 | `Escape` | workbench | core.home.search | — | 프로젝트 홈 검색 필드에 빈 값이 아닌 검색어가 있음. command는 빈 검색어를 받음 |
-| `Enter` | workbench | core.home.open | — | 프로젝트 홈이 보이고, 행이 선택되어 있으며, 폼 필드에 포커스가 없음 |
+| `Enter` | workbench | core.home.open | — | 프로젝트 홈이 보이고 행이 선택되어 있음 |
 | `Escape` | workbench | core.picker.close | — | 선택 layer가 열려 있음 |
 | `Escape` | workbench | core.toasts.list | — | toast 목록이 열려 있음. command는 open false를 받음 |
 | `Escape` | workbench | core.notices.toggle | — | 알림 센터가 열려 있음 |
@@ -134,7 +133,7 @@ status `core.focus`는 창의 first responder를 가진 문서에서 키보드 �
 
 - modal이 열려 있는 동안 키보드는 modal에 머물고, modal이 닫히면 surface로 돌아간다. 이 규칙에서 [dialog surface](plugins.ko.md#dialogs)는 종류가 `dialog`인 modal이다. 열려 있는 동안 ring이 움직여도 키보드는 움직이지 않고, 닫히면 focus ring을 가진 card의 active surface가 키보드를 받는다.
 - surface가 없는 card(빈 card, 설치되지 않은 플러그인의 placeholder)와 프로젝트 홈은 키보드를 워크벤치에 둔다(`surface: null`).
-- 워크벤치의 편집 가능한 element(프로젝트 홈 양식 필드, 이름 변경 필드)는 포커스가 있는 동안 키보드를 가진다. [키보드 단축키](#키보드-단축키)에서 그 필드를 조건으로 하는 단축키가 이를 요구하기 때문이다. 필드가 포커스를 잃거나 닫히면 키보드는 surface로 돌아간다.
+- 워크벤치의 편집 가능한 element(이름 변경 필드)는 포커스가 있는 동안 키보드를 가진다. [키보드 단축키](#키보드-단축키)에서 그 필드를 조건으로 하는 단축키가 이를 요구하기 때문이다. 필드가 포커스를 잃거나 닫히면 키보드는 surface로 돌아간다.
 - 탭 pointer press는 element focus를 남기지 않는다. `Tab` 키는 여전히 탭에 멈추고, 키보드가 워크벤치에 있는 동안 그 멈춤을 유지한다.
 - 사용자가 press한 sidebar의 section view는 키보드를 유지한다. ring이 그 위에 있지 않기 때문이다.
 - ring은 어느 level의 content card에도 서며, group card는 ring을 받지 않는다([group card의 focus](groups.ko.md#focus)).

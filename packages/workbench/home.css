@@ -23,12 +23,6 @@ body[data-screen=home] #chromeActs .act[title="우측 사이드바 위치"]{disp
 .home__actions{display:flex;gap:var(--home-acts-gap);flex-wrap:wrap}
 .home__actions .ui-button{height:var(--home-acts-h)}
 .home__list{display:flex;flex-direction:column;border:var(--bw) solid var(--edge);border-radius:var(--home-list-r);background:var(--card);overflow:hidden}
-.home__form{border:var(--bw) solid var(--edge);border-radius:var(--r-sm);padding:var(--space-4);background:var(--card)}
-.home__form h2{margin:0 0 var(--space-3);font-size:var(--text-control);font-weight:600}
-.home-form__fields{display:grid;gap:var(--space-3)}
-.home-form__fields label{display:flex;gap:var(--space-2);flex-wrap:wrap;color:var(--muted)}
-.home-form__fields label input{flex:1 1 var(--fill)}
-.home-form__actions{display:flex;justify-content:flex-end;gap:var(--space-2)}
 .home-group__title{margin:0;padding:var(--home-group-pad-top) var(--home-group-pad-x) var(--home-group-pad-bottom);color:var(--muted);font-size:var(--set-text-xs);font-weight:var(--home-group-weight)}
 /* A project row: letter square, name and path, the space count and the day, and the buttons that show on hover or selection. */
 .home-row{min-height:var(--home-row-min-h);display:grid;grid-template-columns:var(--home-row-mark) minmax(0,1fr) auto auto;align-items:center;gap:var(--space-3);padding:var(--home-row-pad-y) var(--space-2) var(--home-row-pad-y) var(--space-3);border-top:var(--bw) solid var(--edge)}

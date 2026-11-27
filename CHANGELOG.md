@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-27
+- F1304-4: The web project home draws the commands core.home.add, core.home.open-folder, core.home.import, core.home.clone {address} and core.home.open-path {path} in place of the form commands; the form commands and core.home.choose-folder are removed from the web exposure, shortcuts, page-wire case and tests.
 - F1290-14-4b: The section contract drops `actions`, the fold of a section and the section size: a sidebar has no divider, and the validators refuse a manifest with `actions` and a stored sidebar entry with `folded` or `sizes`.
 - F1290-23: The home path row labels the path with its colon, and its padding, gap and text size come from the declared empty-row metrics.
 - F1290-23: The project group caption is inset within the list by the declared group padding, at 11 points weight 650.

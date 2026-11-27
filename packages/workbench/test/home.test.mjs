@@ -111,8 +111,8 @@ test("a typed path that matches no project offers to open it as a project", asyn
   assert.deepEqual(home.state().rows, []);
   const row = root.querySelector("[data-expose='core.home.path']");
   assert.ok(row, "the path row is shown for a query that starts with /");
-  assert.equal(row.dataset.command, "core.home.form.open");
-  assert.deepEqual(JSON.parse(row.dataset.params), { mode: "open", parent: "/Users/someone/elsewhere" });
+  assert.equal(row.dataset.command, "core.home.open-path");
+  assert.deepEqual(JSON.parse(row.dataset.params), { path: "/Users/someone/elsewhere" });
   assert.equal(root.querySelector("[data-expose='core.home.no-results']"), null);
   home.actions.search("zzz");
   assert.ok(root.querySelector("[data-expose='core.home.no-results']"), "a plain query shows the no-result note");
@@ -135,7 +135,6 @@ test("each pressable element of the project home carries the parameters that its
   const { root, home } = mount([project("a", "alpha"), project("b", "bravo", { pinned: true })]);
   await settled();
   home.render();
-  home.actions.openForm("create");
   // The members that the declaration of each command requires.
   const required = new Map();
   (function walk(value) {
@@ -179,23 +178,12 @@ test("a project home render keeps the controls of unchanged project rows in the 
   assert.ok(controls.every((control) => control.isConnected), "a row control of the first render is no longer in the document");
 });
 
-test("the project form uses the shared error toast when its folder is empty", async () => {
-  const { home } = mount([]);
-  await settled();
-  home.render();
-  home.actions.openForm("open");
-  await home.actions.submitForm();
-  const message = "Project directory is empty";
-  // The toasts of the mounts of the earlier tests stay in the document, so the message is searched among all of them.
-  const texts = [...document.querySelectorAll(".toast__title")].map((node) => node.textContent);
-  assert.ok(texts.includes(message), `the error toast does not show "${message}": ${JSON.stringify(texts)}`);
-  assert.ok(document.querySelector('.toast [data-expose="core.notices.close"]'), "the error toast has no dismiss control");
-});
-
 test("the declared cmd+o command focuses the project home search field and rejects a shown workspace", { timeout: 5000 }, async () => {
   const shortcut = JSON.parse(readFileSync(new URL("../shortcuts.json", import.meta.url), "utf8")).shortcuts
     .find((row) => row.key === "cmd+o" && row.owner === "workbench");
   assert.equal(shortcut?.command, "core.home.search.focus", "the workbench cmd+o row does not name the project home search focus");
+  // The store is reset first, so the layout checks read only the projects of this test.
+  begin({ common: {}, projects: [], open: [] });
   const { home } = mount([project("a", "alpha", { spaces: [{ id: "a-s", title: "main", layout: fresh() }] })]);
   // The window checks a stored layout of the project before it shows the project, so the check of the layout is registered first.
   projectStore.onSwitch({ check: checkStoredLayout, save: capture, load: adopt, update: settle });
@@ -261,65 +249,40 @@ test("cmd+Backspace in the focused search field asks the removal of the selected
   assert.equal(home.state().confirming, "a", "cmd+Backspace in the search field does not ask the removal of the selected row");
 });
 
-test("the create form starts its parent folder with the common setting projectsFolder", async () => {
-  // The default of projectsFolder is ~/Projects (docs/spec/projects.md#project-folder), and the parent field takes it at each opening.
-  const { root, home } = mount([project("a", "alpha")]);
-  await settled();
-  home.render();
-  home.actions.openForm("create");
-  const parent = root.querySelector('input[name="parent"]');
-  assert.equal(parent?.value, "~/Projects", "the create form does not start in projectsFolder");
-});
-
-test("the project home has the button that opens the import form, whose target is under projectsFolder", async () => {
-  // The import form takes one address and shows the target <projectsFolder>/<name>, where the name is the last element without .git.
+test("the project home has the import button, which focuses the search field where the address is typed", async () => {
   const { root, home } = mount([project("a", "alpha")]);
   await settled();
   home.render();
   const button = root.querySelector('[data-expose="core.home.import"]');
   assert.ok(button, "the project home has the import button");
-  assert.equal(button.dataset.command, "core.home.form.open");
-  home.actions.openForm("import");
-  const address = root.querySelector('input[name="address"]');
-  assert.ok(address, "the import form has the address field");
-  address.value = "https://example.com/acme/widget.git";
-  address.dispatchEvent(new dom.window.Event("input"));
-  assert.equal(root.querySelector(".home-form__target")?.textContent, "~/Projects/widget", "the form shows the target under projectsFolder");
+  assert.equal(button.dataset.command, "core.home.import");
+  home.actions.importRepository();
+  assert.equal(document.activeElement, root.querySelector(".home__search input"), "the import does not focus the search field");
+});
+test("a folder that the project home cannot create shows its error in the shared error toast", async () => {
+  const { windows } = await import("@soksak/runtime");
+  windows.folderSave = async () => "/work/new-folder";
+  windows.createFolder = async () => { throw new Error("the folder cannot be created"); };
+  const { home } = mount([]);
+  await settled();
+  home.render();
+  await home.actions.add();
+  // The toasts of the mounts of the earlier tests stay in the document, so the message is searched among all of them.
+  const texts = [...document.querySelectorAll(".toast__title")].map((node) => node.textContent);
+  assert.ok(texts.includes("the folder cannot be created"), `the error toast does not show the error: ${JSON.stringify(texts)}`);
+  assert.ok(document.querySelector('.toast [data-expose="core.notices.close"]'), "the error toast has no dismiss control");
 });
 
 test("an empty address is refused before any clone starts, and no clone is requested", async () => {
   const { windows } = await import("@soksak/runtime");
   const requests = [];
   windows.cloneProject = async (request) => { requests.push(request); return { root: request.target }; };
-  const { root, home } = mount([project("a", "alpha")]);
+  const { home } = mount([project("a", "alpha")]);
   await settled();
   home.render();
-  home.actions.openForm("import");
-  await home.actions.submitForm();
+  assert.throws(() => home.actions.clone("  "), /the address is empty/);
   assert.deepEqual(requests, [], "a clone started for an empty address");
-  assert.ok(document.body.textContent.includes("the address is empty"), "the refusal is shown through the error display");
 });
-
-test("the import form shows each output line of git while the clone runs", async () => {
-  // The host sends the output lines of the clone to the call; the form shows them until the clone answers.
-  const { windows } = await import("@soksak/runtime");
-  let release;
-  windows.cloneProject = (request, onLine) => {
-    onLine("Cloning into '" + request.target + "'...");
-    return new Promise((resolve) => { release = () => resolve({ root: request.target }); });
-  };
-  const { root, home } = mount([project("a", "alpha")]);
-  await settled();
-  home.render();
-  home.actions.openForm("import");
-  root.querySelector('input[name="address"]').value = "https://example.com/acme/widget.git";
-  const pending = home.actions.submitForm();
-  await settled();
-  assert.ok(document.body.textContent.includes("Cloning into '~/Projects/widget'..."), "the form shows the output line of git");
-  release();
-  await pending;
-});
-
 test("the brand, the search field and the action buttons draw the design's icons and labels", async () => {
   const { root, home } = mount([project("a", "alpha")]);
   await settled();

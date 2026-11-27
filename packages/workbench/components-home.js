@@ -26,10 +26,10 @@ function bindCommand(el, command, params) {
 }
 
 /** The project home screen: the panel of the launcher with its parts in the order of the design. */
-export function homeScreen({ brand, search, actions, form, list, hint }) {
+export function homeScreen({ brand, search, actions, list, hint }) {
   const main = element("main", "home");
   const panel = element("div", "home__panel");
-  panel.append(brand, search, actions, form, list, hint);
+  panel.append(brand, search, actions, list, hint);
   main.append(panel);
   return main;
 }
@@ -212,44 +212,9 @@ export function homeRowAction({ className, iconName, pressed = null, title, labe
   return button;
 }
 
-/** The title of a form. */
-export function homeFormTitle(text) {
-  return element("h2", "", text);
-}
-
-/** The fields of a form: a form element that holds the labelled fields and the actions. */
-export function homeFormFields() {
-  return element("form", "home-form__fields");
-}
-
-/** A labelled text field of a form, which sets its field name by its command. Returns the label and the input. */
-export function homeFormField({ name, title, placeholder, expose }) {
-  const label = element("label", "", title);
-  const input = element("input", "text-field");
-  input.name = name;
-  input.dataset.expose = expose;
-  input.placeholder = placeholder;
-  input.required = true;
-  input.autocomplete = "off";
-  mark(input, "core.home.form.set", { field: name });
-  input.dataset.live = "";
-  label.append(input);
-  return { label, input };
-}
-
-/** The target line of the import form: the folder that the clone creates. */
-export function homeFormTarget() {
-  return element("div", "home-form__target");
-}
-
-/** The output area of the import form: the lines of the clone. */
-export function homeFormOutput() {
-  return element("pre", "home-form__output");
-}
-
-/** The actions of a form: the cancel and the submit buttons, as a row. */
-export function homeFormActions(buttons) {
-  const actions = element("div", "home-form__actions");
-  actions.append(...buttons);
-  return actions;
+/** The empty state of a git address typed into the search field: the address in mono and the button that clones it. */
+export function homeGitRow(address, button) {
+  const row = element("div", "home-git");
+  row.append(element("code", "home-git__address", address), button);
+  return row;
 }

@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-27
+- F1304-4: 웹 프로젝트 홈은 폼 명령 대신 core.home.add, core.home.open-folder, core.home.import, core.home.clone {address}, core.home.open-path {path} 명령을 그린다. 폼 명령과 core.home.choose-folder는 웹 exposure, 단축키, page-wire case와 테스트에서 제거된다.
 - F1290-14-4b: 섹션 계약에서 `actions`, 섹션 접기와 섹션 크기를 뺀다. 사이드바에는 divider가 없고, validator는 `actions`를 가진 manifest와 `folded` 또는 `sizes`를 가진 저장 사이드바 항목을 거부한다.
 - F1290-23: 홈의 경로 행은 콜론이 있는 설명을 보이며, 여백·간격·글자 크기는 선언된 빈 행 측정값에서 온다.
 - F1290-23: 프로젝트 그룹 캡션은 목록 안에서 측정값 그룹 여백만큼 들어가며, 11 point 굵기 650이다.

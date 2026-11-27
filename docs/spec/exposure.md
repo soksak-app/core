@@ -95,18 +95,17 @@ The view reads the rows that it may forward with the view call `runtime.shortcut
 | `shift+cmd+n` | native menu | core.window.new | window/new-window | Any focus |
 | `shift+cmd+n` | workbench | core.window.new | — | No host chrome (browser build) |
 | `cmd+o` | workbench | core.home.search.focus | — | The project home is shown |
-| `cmd+Backspace` | workbench | core.home.confirm | — | The project home is shown, a row is selected and no form field has focus; the command gets answer ask |
+| `cmd+Backspace` | workbench | core.home.confirm | — | The project home is shown and a row is selected; the command gets answer ask |
 | `cmd+b` | workbench | core.sidebar.toggle | — | The work screen is shown and no text input has focus; the command gets side left |
 | `opt+cmd+b` | workbench | core.sidebar.toggle | — | The work screen is shown and no text input has focus; the command gets side right |
 | `shift+cmd+j` | workbench | core.sidebar.toggle | — | The work screen is shown and no text input has focus; the command gets side top |
 | `cmd+j` | workbench | core.sidebar.toggle | — | The work screen is shown and no text input has focus; the command gets side bottom |
 | `Enter` | workbench | core.rename.commit | — | The tab rename field has focus |
 | `Escape` | workbench | core.rename.cancel | — | The tab rename field has focus |
-| `Enter` | workbench | core.home.form.submit | — | A project home form field has focus |
-| `ArrowUp` | workbench | core.home.select | — | The project home is shown and no form field has focus; the command gets step -1 |
-| `ArrowDown` | workbench | core.home.select | — | The project home is shown and no form field has focus; the command gets step 1 |
+| `ArrowUp` | workbench | core.home.select | — | The project home is shown; the command gets step -1 |
+| `ArrowDown` | workbench | core.home.select | — | The project home is shown; the command gets step 1 |
 | `Escape` | workbench | core.home.search | — | The project home search field holds a non-empty query; the command gets an empty query |
-| `Enter` | workbench | core.home.open | — | The project home is shown, a row is selected and no form field has focus |
+| `Enter` | workbench | core.home.open | — | The project home is shown and a row is selected |
 | `Escape` | workbench | core.picker.close | — | A picker layer is open |
 | `Escape` | workbench | core.toasts.list | — | The toast list is open; the command gets open false |
 | `Escape` | workbench | core.notices.toggle | — | The notice center is open |
@@ -134,7 +133,7 @@ While the window is key and no modal is open, the active surface of the card wit
 
 - While a modal is open the keyboard stays in the modal, and the close of the modal returns it to the surface. A [dialog surface](plugins.md#dialogs) is a modal of the kind `dialog` for this rule: a move of the ring while it is open moves no keyboard, and its close gives the keyboard to the active surface of the card with the focus ring.
 - A card without a surface, which is an empty card or the placeholder of a plugin that is not installed, and the project home leave the keyboard with the workbench (`surface: null`).
-- An editable element of the workbench, which is a project home form field or a rename field, holds the keyboard while it has the focus, because the shortcuts of [keyboard shortcuts](#keyboard-shortcuts) that name those fields require it. The keyboard returns to the surface when the field loses the focus or closes.
+- An editable element of the workbench, which is a rename field, holds the keyboard while it has the focus, because the shortcuts of [keyboard shortcuts](#keyboard-shortcuts) that name those fields require it. The keyboard returns to the surface when the field loses the focus or closes.
 - A pointer press on a tab leaves no element focus, and the `Tab` key still stops there and keeps that stop while the keyboard stays in the workbench.
 - A section view of a sidebar that the user presses keeps the keyboard, because no ring is on it.
 - The ring stands on a content card of any level, and a group card takes no ring ([focus of group cards](groups.md#focus)).
