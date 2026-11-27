@@ -19,3 +19,9 @@ test("the language choice draws a select of the four declared choices with their
   assert.deepEqual([...control.options].map((option) => option.textContent), ["자동 (시스템)", "한국어", "English", "日本語"]);
   assert.equal(control.value, "auto");
 });
+
+test("the automatic choice takes its label from the declared item of the rows labels", () => {
+  const declaration = JSON.parse(readFileSync(new URL("../workbench.json", import.meta.url), "utf8"));
+  assert.equal(declaration.rows.labels.language.auto, "자동 (시스템)");
+  assert.equal(choicesOf("language")[0][1], declaration.rows.labels.language.auto);
+});

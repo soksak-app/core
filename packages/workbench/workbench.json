@@ -1315,6 +1315,9 @@
       }
     ],
     "labels": {
+      "language": {
+        "auto": "자동 (시스템)"
+      },
       "projectOpening": {
         "windows": "별도 창",
         "tabs": "현재 창의 새 탭"

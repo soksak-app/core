@@ -16,7 +16,7 @@ export const ACCOUNTS_DESCRIPTION = declaration.rows.accounts.description;
  * come from the rows section of the declaration; the language and font labels come from the menu languages and the fonts. */
 const LABELS = Object.freeze({
   ...declaration.rows.labels,
-  language: { auto: "자동 (시스템)", ...Object.fromEntries(MENU_LANGUAGES.map((language) => [language.id, language.label])) },
+  language: { ...declaration.rows.labels.language, ...Object.fromEntries(MENU_LANGUAGES.map((language) => [language.id, language.label])) },
   font: Object.fromEntries(FONTS.map((font) => [font.id, font.name])),
 });
 

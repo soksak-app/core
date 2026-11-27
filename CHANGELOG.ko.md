@@ -14,6 +14,7 @@
 - F1259-4-1: mygo host는 설정 switch를 컴포넌트 세트의 Toggle로 그린다. web metric `set-toggle-*`와 `set-knob*`, 꺼진 색 `edge`와 `fg`, 켜진 색 `rail`과 `acc-fg`, edge 안쪽의 focus outline을 쓴다. mygo 전용 metric `switch-*`는 지웠다.
 - F1290-10: 프로젝트 home과 picker가 컴포넌트 집합의 컴포넌트로만 그린다. 그리는 함수가 컴포넌트가 되고, home과 picker는 이를 조합한다.
 - F1217-17-7-2: mygo host의 설치됨 배지 중 requires와 reload 상태를 테스트한다.
+- F1217-17-4-1: 두 host가 자동 언어 표기를 선언된 rows labels 항목에서 읽는다.
 - F1290-11: 카드 도구는 components-bars.js의 컴포넌트로 그리고, 이름, 명령과 툴팁은 그대로 둔다.
 - F1290-11: 제목 줄의 창 도구는 components_chrome.go의 컴포넌트로 그리고, 이름과 명령은 그대로 둔다.
 - F1290-11: 제목 줄 행은 components_chrome.go의 컴포넌트로 그리고, 요소, 이름과 명령은 그대로 둔다.
