@@ -140,6 +140,8 @@ Group `테마`, description `테마가 색과 형태의 기본값을 정하고, 
 | `테마` | Swatches | The ten themes `midnight`, `nord`, `solar`, `forest`, `ember`, `slate`, `mist`, `grape`, `sand` and `paper`; each swatch shows the theme colors and its name | `midnight` | common and project |
 | `모드` | Select | `어두움` (`dark`), `밝음` (`light`), `시스템 따름` (`system`) | `어두움` | common and project |
 
+The choices of the mode control are the values of `settings.choices.mode` in `workbench.json`: `dark`, `light` and `system`. The palette modes (`modes` of `workbench.json`) are `dark` and `light` only, because each theme palette has one scheme for each of them.
+
 The mode `시스템 따름` (`system`) makes the effective mode the appearance of the system. The settings store `system`; the page and the window take the effective mode, `dark` or `light`, that the status `core.appearance` reports ([workbench statuses](exposure.md#workbench-statuses)). The host publishes the status at start and on each change of the system appearance, and the workbench follows each published value; no reader polls it. The window takes no appearance of its own in this mode, so the system draws it.
 
 The status tokens `ok` and `warn` take the values of the design file `settings-36 11.html`, lines 592 to 594, for each mode: dark `ok` `#4cc38a` and `warn` `#f0a33a`, light `ok` `#17784c` and `warn` `#9e5000`. Every theme declares both tokens for both modes with these values in `workbench.json`. The settings set them on the root with the other colors, and the success and warning notice icons draw them.
