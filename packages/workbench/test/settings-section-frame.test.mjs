@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { startSettingsTab, openSettingsTab } from "./support/settings-tab-window.mjs";
+import { CHROME } from "../chrome-metrics.js";
 
 const SURFACE = { composition: { kind: "view", page: "ui/page.html", regions: [{ name: "page", kind: "document", input: "native" }], overlays: [] } };
 const ctx = await startSettingsTab(null, {
@@ -94,4 +95,12 @@ test("the Section has the styles of the design's .c-grp, .c-grp-t, .c-grp-d and 
     ["var(--set-text-sm)", "650", "var(--fg)"]);
   assert.deepEqual([rule(".set-group__desc", "font-size"), rule(".set-group__desc", "color")], ["var(--set-text-help)", "var(--muted)"]);
   assert.deepEqual([rule(".set-box", "border-color"), rule(".set-box", "background")], ["var(--edge)", "var(--card)"]);
+});
+
+test("the description of a section wraps within set-grp-d-w, 600 points", () => {
+  const css = readFileSync(new URL("../settings.css", import.meta.url), "utf8");
+  const rule = /(?:^|\})\s*\.set-group__desc\s*\{([^}]*)\}/m.exec(css);
+  assert.ok(rule, "settings.css has the rule .set-group__desc");
+  assert.match(rule[1].replace(/\s+/g, ""), /max-width:var\(--set-grp-d-w\)/);
+  assert.equal(CHROME["set-grp-d-w"], "600px");
 });

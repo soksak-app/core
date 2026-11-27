@@ -579,7 +579,9 @@ func (s *Shell) drawSettingsGroup(c *ui.Context, group settingsGroup, pane setti
 		size := s.textCaption()
 		ui.Text(c, group.name).Bold().FontSize(size).LetterSpacing(size*pane.tracking).TextColor(s.palette.Rail).Margin(0, 0, pane.nameGap, 0)
 		if group.text != "" {
-			ui.Text(c, group.text).Wrap().LineHeight(pane.lineHeight).TextColor(s.palette.Muted).FontSize(s.textSmall()).Margin(0, 0, pane.captionGap, 0)
+			// The description wraps within set-grp-d-w (max-width of .set-group__desc).
+			ui.Text(c, group.text).Wrap().MaxWidth(pane.grpDescW).LineHeight(pane.lineHeight).TextColor(s.palette.Muted).FontSize(s.textSmall()).
+				Margin(0, 0, pane.captionGap, 0)
 		}
 		if !group.card {
 			for _, row := range group.rows {

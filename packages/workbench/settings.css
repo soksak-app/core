@@ -164,6 +164,7 @@
 }
 
 .set-group__desc {
+  max-width: var(--set-grp-d-w);
   margin-top: 0;
   margin-right: 0;
   margin-bottom: var(--set-grp-d-gap);

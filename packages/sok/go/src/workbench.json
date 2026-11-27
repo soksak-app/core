@@ -843,6 +843,7 @@
     "set-grp-gap": "22px",
     "set-grp-t-gap": "2px",
     "set-grp-d-gap": "8px",
+    "set-grp-d-w": "600px",
     "set-grp-indent": "2px",
     "set-foot-h": "34px",
     "set-toast-h": "26px",

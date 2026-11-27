@@ -11,6 +11,7 @@
 - F1290-32: The generic element factory of settings-controls.js is private, and settings-sides.js no longer imports it; the check finds no exported generic factory in that module.
 - F1312: The three settings-row tests of the mygo host read the current element names of the value box and the delay slider.
 - F1290-6: The item for the components of the web plugin and settings pages is closed as a duplicate of F1290-30, which drew both modules through components.
+- F1217-17-25-2: The description of a settings section wraps within the declared `set-grp-d-w` (600 points) in the web and mygo hosts; it took the full width of the pane.
 - F1310: A case player started by packages/client/testing/case-player.js removes its configuration folder and its address folder when its process exits, not only when close runs.
 - F1290-14-4b: A manifest that declares `actions` on a section is refused, and the section action readers of the plugin API, sok Go and sok Rust are removed.
 - F1290-14-4b: The section contract drops `actions`, the fold of a section and the section size: a sidebar has no divider, and the validators refuse a manifest with `actions` and a stored sidebar entry with `folded` or `sizes`.

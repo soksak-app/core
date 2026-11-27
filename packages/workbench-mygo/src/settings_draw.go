@@ -40,6 +40,8 @@ type settingsPane struct {
 	numBoxW, numBoxPadStart, numBoxPadEnd, unitX, textSm, textXs float32
 	// orderSelectW is the width of the set select of an Order row (.set-order-row .select-field).
 	orderSelectW float32
+	// grpDescW is the widest that the description of a section is (.set-group__desc).
+	grpDescW float32
 }
 
 func (s *Shell) readSettingsPane() settingsPane {
@@ -66,7 +68,7 @@ func (s *Shell) readSettingsPane() settingsPane {
 		sliderGap: metric("set-slider-gap"), rangeMinW: metric("set-range-min-w"), rangeH: metric("set-range-h"), rangeR: metric("set-range-r"),
 		thumb: metric("set-range-thumb"), thumbRing: metric("set-range-thumb-ring"), numBoxW: metric("set-num-w"), numBoxPadStart: metric("set-num-box-pad-start"),
 		numBoxPadEnd: metric("set-num-box-pad-end"), unitX: metric("set-unit-x"), textSm: metric("set-text-sm"), textXs: metric("set-text-xs"),
-		focusOutline: metric("focus-outline"), orderSelectW: metric("set-order-select-w"),
+		focusOutline: metric("focus-outline"), orderSelectW: metric("set-order-select-w"), grpDescW: metric("set-grp-d-w"),
 		nameGap: metric("space-1"), captionGap: metric("set-caption-gap"), lineHeight: metric("line-height"), tracking: s.sectionTracking(),
 		helpSize: metric("set-text-help"), cardPadY: metric("space-2"), cardPadX: metric("space-3"),
 	}
