@@ -18,6 +18,11 @@ func surfaceSlot(c *ui.Context, id string, children func()) {
 	ui.Box(c.Key(SurfaceSlot{ID: id})).FillWidth().FillHeight().Role(ui.RoleGroup).Children(children)
 }
 
+// dialogView draws the native view of the dialog surface at the place of its box: absolute, at x and y, in w by h.
+func dialogView(c *ui.Context, view, key uintptr, x, y, w, h float32) {
+	ui.NativeView(c, view, key).Absolute().Left(x).Top(y).Size(w, h)
+}
+
 // absentSlots draws the elements that stand out of the flow of their parent at no size, so they keep their place in the tree.
 func absentSlots(c *ui.Context, children func()) {
 	ui.Box(c).Absolute().Size(0, 0).Children(children)

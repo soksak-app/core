@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-28
+- F1290-24-9: 대화상자 면의 네이티브 뷰를 components.go의 컴포넌트 dialogView로 그려, dialog_surface.go가 네이티브 뷰 기본 요소를 직접 호출하지 않는다.
 - F1321-3: docs/spec/plugins.ko.md#accounts는 제목이 `<name> 계정 제거`인 아이콘 전용 삭제 컨트롤을 적는다. docs/spec/settings.ko.md#controls와 같다.
 - F1290-24-8: 카드 머리의 탭 줄을 components_cards.go의 컴포넌트 tabStrip으로 그려, cards.go가 스크롤 기본 요소를 직접 호출하지 않는다.
 - F1329-8: F1266부터 F1308까지 완료 항목 24개가 code와 test로의 기능 연결을 갖는다.
