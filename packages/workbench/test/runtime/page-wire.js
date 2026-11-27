@@ -28,9 +28,9 @@ const SHAPE = {
   noticeData: "payload",
   callLabel: "a host call",
   logName: "log",
-  // The replies that a recording (PAGE_WIRE_RECORD=1) answers with for a call that the recorded case holds no reply for.
+  // The replies that a recording (PAGE_WIRE_RECORD=<case name>) answers with for a call that the recorded case holds no reply for.
   get recordReplies() {
-    return process.env.PAGE_WIRE_RECORD === "1" ? knownReplies() : {};
+    return (process.env.PAGE_WIRE_RECORD ?? "") !== "" ? knownReplies() : {};
   },
   kinds: ["call", "reply", "notice", "listen", "change", "close"],
   header: () => {},
@@ -122,16 +122,19 @@ function composeStart(own) {
 }
 
 export function openPageWire(name) {
-  // A recording (PAGE_WIRE_RECORD=1) starts from the case of the name, or from an empty case when the file does not exist yet.
-  const recording = process.env.PAGE_WIRE_RECORD === "1";
+  // A recording (PAGE_WIRE_RECORD=<case name>) writes only the case that its command names, so it refuses every other case.
+  const target = process.env.PAGE_WIRE_RECORD ?? "";
+  const recording = target !== "";
   const caseFile = new URL(`${name}.json`, CASE_DIRECTORY);
+  if (recording && target !== name) throw new Error(`${name}: PAGE_WIRE_RECORD names ${target}, so a recording refuses to write ${fileURLToPath(caseFile)}`);
+  // A recording starts from the case of the name, or from an empty case when the file does not exist yet.
   // A recording writes only a case that does not exist yet or a run case (one with a start member). Any other case is tracked
   // (docs/spec/cases/page-wire/README.md), and a recording refuses to overwrite it.
   if (recording && existsSync(caseFile) && readCase(CASE_DIRECTORY, name, SHAPE).start === undefined) {
-    throw new Error(`${name}: PAGE_WIRE_RECORD=1 refuses to overwrite ${fileURLToPath(caseFile)}, a case without a start member`);
+    throw new Error(`${name}: PAGE_WIRE_RECORD names the case, so a recording refuses to overwrite ${fileURLToPath(caseFile)}, a case without a start member`);
   }
   const own = recording && !existsSync(caseFile)
-    ? { name, description: "Recorded page calls, written by PAGE_WIRE_RECORD=1.", replay: true, steps: [] }
+    ? { name, description: "Recorded page calls, written by PAGE_WIRE_RECORD.", replay: true, steps: [] }
     : readCase(CASE_DIRECTORY, name, SHAPE);
   // A case with a start member plays the steps of the start case before its own steps; its variables are the start's and its own.
   const kase = own.start === undefined ? own : composeStart(own);

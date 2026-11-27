@@ -208,11 +208,11 @@ export function createWire(name, kase, shape) {
   const trace = (text) => {
     if (tracing) process.stderr.write(`${subject}-wire ${name} ${text}\n`);
   };
-  // The environment variable PAGE_WIRE_RECORD=1 (VIEW_WIRE_RECORD=1 for the view) records the call order of the consumer into the case
-  // file, one call step and one reply step for each call. A recording answers a call only with a known reply: the reply that the case
+  // The environment variable PAGE_WIRE_RECORD=<case name> (VIEW_WIRE_RECORD=<case name> for the view) records the call order of the consumer
+  // into the case file of that name, one call step and one reply step for each call. The consumer refuses any other name. A recording answers a call only with a known reply: the reply that the case
   // records for the same call name and action, else the reply of shape.recordReplies. A call without a known reply is refused, and every
   // later call is refused too, so a recorded order never continues past a call whose reply is unknown.
-  const recording = process.env[`${subject.toUpperCase()}_WIRE_RECORD`] === "1";
+  const recording = (process.env[`${subject.toUpperCase()}_WIRE_RECORD`] ?? "") !== "";
   const replyKey = (call) => (call[params]?.action === undefined ? call[identity] : `${call[identity]}:${call[params].action}`);
   const known = new Map();
   steps.forEach((step, index) => {
