@@ -6734,7 +6734,8 @@
       },
       {
         "name": "core.settings-tab.find",
-        "description": "The menu search field of the settings tab."
+        "description": "The menu search field of the settings tab.",
+        "many": true
       },
       {
         "name": "core.settings-tab.filter",
@@ -6746,11 +6747,13 @@
       },
       {
         "name": "core.settings-tab.choice",
-        "description": "The segments and select boxes of the setting rows, bound to core.settings.change."
+        "description": "The segments and select boxes of the setting rows, bound to core.settings.change.",
+        "many": true
       },
       {
         "name": "core.settings-tab.step",
-        "description": "The − and + buttons of the steppers of the setting rows, bound to core.settings.change."
+        "description": "The − and + buttons of the steppers of the setting rows, bound to core.settings.change.",
+        "many": true
       },
       {
         "name": "core.settings-tab.stepper",
@@ -6758,11 +6761,13 @@
       },
       {
         "name": "core.settings-tab.text",
-        "description": "The text fields of the setting rows, bound to core.settings.change on Enter and on blur."
+        "description": "The text fields of the setting rows, bound to core.settings.change on Enter and on blur.",
+        "many": true
       },
       {
         "name": "core.settings-tab.badge",
-        "description": "The badges of the menu items and the rows."
+        "description": "The badges of the menu items and the rows.",
+        "many": true
       },
       {
         "name": "core.sidebar.missing",
@@ -6844,6 +6849,21 @@
       {
         "name": "core.settings-tab.chip",
         "description": "The settings tab chip beside the project tabs; it runs core.settings.open."
+      },
+      {
+        "name": "core.settings-tab.button",
+        "description": "The buttons of the settings tab drawn by the component Button; data-variant names its variant (primary, secondary, ghost or danger).",
+        "many": true
+      },
+      {
+        "name": "core.settings-tab.segmented",
+        "description": "The box of a Segmented component, which holds its segments (core.settings-tab.choice).",
+        "many": true
+      },
+      {
+        "name": "core.settings-tab.value-chip",
+        "description": "The chips drawn by the component Chip: a value or a section, with its remove button when it has one.",
+        "many": true
       }
     ]
   }
