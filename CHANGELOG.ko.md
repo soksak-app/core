@@ -180,6 +180,7 @@
 - F1250-2-0d: Go와 Rust 리더가 plugin-api의 설정 규칙을 따른다. category select는 default를 받지 않고, text는 올바른 maxLength가 필요하며, address text는 maxLength를 받지 않는다.
 - F1250-2-0b: plugin.json의 settings 선언은 섹션과 항목의 배열인 페이지 배열이며, Go와 Rust 리더가 검사한다. 평면 형식은 이름을 적어 거부한다.
 - F1250-2-2: background가 설정을 이름 붙이려면 설정 선언의 항목이 그 key를 선언해야 하며, Go와 Rust 리더는 모든 페이지, 섹션, 항목의 key를 모은다.
+- F1259-2: 컴포넌트 시트 픽스처가 폼 컴포넌트마다 한 번씩 담은 settings page 하나를 선언한다.
 - F1245-3: packages/workbench/host.js의 reduceMotionValue가 기본값의 이유를 적어, fallback 검사의 마지막 위치가 해결되고 검사가 통과한다.
 - F1250-1: 설정 페이지는 고정된 컴포넌트 집합의 JSON 선언으로 정해지며, 플러그인 설정의 평면 형식은 거부된다.
 - F1256: 이 항목의 체크리스트 줄이 두 체크리스트 파일에 다시 있다.
