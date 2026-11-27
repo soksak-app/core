@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1250-4: iconOnly인 mygo Button item은 web Button component처럼 디자인의 정사각형 icon button이다. 폭과 높이가 같고, icon만 그리며 보이는 label이 없고, label을 tip과 accessible name으로 쓴다.
 - F1250-4: mygo Slider item의 값은 web Slider component처럼 input 높이에 단위를 안에 둔 편집 가능한 number box다. 입력한 숫자는 slider의 command를 실행하고, settings store는 범위 안의 숫자가 아닌 글을 오류 표시 경로로 거부한다.
 - F1250-4: mygo plugin 페이지의 제거 버튼은 web 탭처럼 디자인의 작은 버튼이다. 제거…와 제거는 danger, 취소는 ghost 버튼이다.
 - F1250-4: mygo plugin 페이지는 group 안의 두 번째 이름 대신 back 버튼, 이름, 설명 줄을 page head에 한 번 그리고, 설치된 plugin의 row 사용, 필요, 제거는 web 탭처럼 디자인의 box 안에 있다.

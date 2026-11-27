@@ -763,6 +763,17 @@ func (s *Shell) drawButton(c *ui.Context, control *SettingsControl, pane setting
 		// The title of the button shows as its tip, as the title attribute of the button does (docs/spec/settings.md#pages).
 		button.Tooltip(control.title)
 	}
+	if control.iconOnly {
+		// The square icon button (.set-btn--icon): as wide as it is high, with its label as its tip (docs/spec/settings.md#controls).
+		side := pane.fieldH
+		if control.small {
+			side = pane.buttonSmH
+		}
+		button.Size(side, side).Shrink(0).Padding(0).Justify(ui.Center).Tooltip(control.Label).Children(func() {
+			ui.Icon(c, s.designIcon(control.Icon)).Size(pane.menuIcon, pane.menuIcon).Shrink(0).TextColor(ink)
+		})
+		return
+	}
 	button.Gap(pane.buttonGap).Children(func() {
 		// A declared icon stands before the label, at the icon size of the settings menu (docs/spec/settings.md#controls).
 		if control.Icon != "" {
