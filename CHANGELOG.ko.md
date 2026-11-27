@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1250-2-0d: Go와 Rust 리더가 AccountList의 command를 위치별로 검사한다. command는 plugin이 exposes.commands에 노출한 이름이어야 하며, 거부 문구는 위치와 이름을 말한다.
 - F1250-2-0d: Go와 Rust 리더가 AccountList의 command를 case 표와 같은 여섯 개로 검사한다. 개수를 검사하고 문구는 여섯 command를 말한다.
 - F1250-2-0d: Go 리더가 플러그인 설치 때 설정 항목의 아이콘과 단축키를 검사한다. 코어 아이콘 맵과 단축키의 사본을 쓰며, check-exposure가 원본과 같게 유지한다. Rust 리더와 같다.
 - F1250-2-0d: 플러그인 설치가 Button과 Segmented의 아이콘, Search의 단축키를 코어 파일의 아이콘 맵과 단축키와 대조하고, 선언되지 않은 이름을 리더 문구로 거부한다.

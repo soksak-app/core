@@ -840,7 +840,7 @@ func ValidateManifest(value any) error {
 		return err
 	}
 	if raw, ok := manifest["settings"]; ok {
-		if err := checkSettings(where, raw); err != nil {
+		if err := checkSettings(where, raw, declaredCommands(manifest)); err != nil {
 			return err
 		}
 	}
@@ -1809,7 +1809,7 @@ func settingError(where, place, message string) error {
 
 // checkSettings checks the settings declaration of plugin.json: an array of pages, each of sections, each of items
 // (docs/spec/settings.md#declarations). The flat form of a map of setting names is refused by name.
-func checkSettings(where string, raw any) error {
+func checkSettings(where string, raw any, declared []string) error {
 	if _, flat := raw.(map[string]any); flat {
 		return settingError(where, "", "the flat form is removed; declare settings as an array of pages (docs/spec/settings.md#declarations)")
 	}
@@ -1818,7 +1818,7 @@ func checkSettings(where string, raw any) error {
 		return settingError(where, "", "settings must be an array of pages")
 	}
 	for _, rawPage := range pages {
-		if err := checkSettingPage(where, rawPage); err != nil {
+		if err := checkSettingPage(where, rawPage, declared); err != nil {
 			return err
 		}
 	}
@@ -1851,7 +1851,7 @@ func isSettingAddress(value any) bool {
 }
 
 // checkSettingPage checks one page of the settings declaration.
-func checkSettingPage(where string, raw any) error {
+func checkSettingPage(where string, raw any, declared []string) error {
 	page, ok := raw.(map[string]any)
 	if !ok {
 		return settingError(where, "", "a page must be an object")
@@ -1878,7 +1878,7 @@ func checkSettingPage(where string, raw any) error {
 		return settingError(where, place, "sections must be a non-empty array")
 	}
 	for _, rawSection := range sections {
-		if err := checkSettingSection(where, place, rawSection); err != nil {
+		if err := checkSettingSection(where, place, rawSection, declared); err != nil {
 			return err
 		}
 	}
@@ -1886,7 +1886,7 @@ func checkSettingPage(where string, raw any) error {
 }
 
 // checkSettingSection checks one section of a page.
-func checkSettingSection(where, page string, raw any) error {
+func checkSettingSection(where, page string, raw any, declared []string) error {
 	section, ok := raw.(map[string]any)
 	if !ok {
 		return settingError(where, page, "a section must be an object")
@@ -1910,7 +1910,7 @@ func checkSettingSection(where, page string, raw any) error {
 		return settingError(where, place, "items must be an array")
 	}
 	for i, rawItem := range items {
-		if err := checkSettingItem(where, place, i, rawItem); err != nil {
+		if err := checkSettingItem(where, place, i, rawItem, declared); err != nil {
 			return err
 		}
 	}
@@ -1919,7 +1919,7 @@ func checkSettingSection(where, page string, raw any) error {
 
 // checkSettingItem checks one item of a section: its component, its key or source, the fields the component takes and the
 // value rules of the component (docs/spec/settings.md#controls).
-func checkSettingItem(where, section string, index int, raw any) error {
+func checkSettingItem(where, section string, index int, raw any, declared []string) error {
 	place := fmt.Sprintf("%s, item %d", section, index)
 	item, ok := raw.(map[string]any)
 	if !ok {
@@ -1997,6 +1997,15 @@ func checkSettingItem(where, section string, index int, raw any) error {
 		}
 		if component == "AccountList" && len(commands) != 6 {
 			return settingError(where, place, "component AccountList needs the six commands add, rename, remove, login, login-cancel and logout")
+		}
+		// Each position names a command the plugin exposes; the position carries the role (docs/spec/settings.md#controls).
+		if component == "AccountList" {
+			for position, name := range commands {
+				text, _ := name.(string)
+				if !slices.Contains(declared, text) {
+					return settingError(where, place, fmt.Sprintf("component AccountList command %d %s is not a declared command", position+1, text))
+				}
+			}
 		}
 	}
 	if err := checkSettingComponent(where, place, component, item); err != nil {

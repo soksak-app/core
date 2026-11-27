@@ -1825,7 +1825,7 @@ fn setting_error(where_: &str, place: &str, message: &str) -> String {
 
 /// Checks the settings declaration of plugin.json: an array of pages, each of sections, each of items
 /// (docs/spec/settings.md#declarations). The flat form of a map of setting names is refused by name.
-fn check_settings(where_: &str, raw: &Value) -> Result<(), String> {
+fn check_settings(where_: &str, raw: &Value, declared: &[&str]) -> Result<(), String> {
     if raw.is_object() {
         return Err(setting_error(
             where_,
@@ -1837,7 +1837,7 @@ fn check_settings(where_: &str, raw: &Value) -> Result<(), String> {
         .as_array()
         .ok_or_else(|| setting_error(where_, "", "settings must be an array of pages"))?;
     for page in pages {
-        check_setting_page(where_, page)?;
+        check_setting_page(where_, page, declared)?;
     }
     Ok(())
 }
@@ -1875,7 +1875,7 @@ fn is_absent(map: &Map<String, Value>, key: &str) -> bool {
 }
 
 /// Checks one page of the settings declaration.
-fn check_setting_page(where_: &str, raw: &Value) -> Result<(), String> {
+fn check_setting_page(where_: &str, raw: &Value, declared: &[&str]) -> Result<(), String> {
     let page = raw
         .as_object()
         .ok_or_else(|| setting_error(where_, "", "a page must be an object"))?;
@@ -1915,13 +1915,18 @@ fn check_setting_page(where_: &str, raw: &Value) -> Result<(), String> {
         .filter(|sections| !sections.is_empty())
         .ok_or_else(|| setting_error(where_, &place, "sections must be a non-empty array"))?;
     for section in sections {
-        check_setting_section(where_, &place, section)?;
+        check_setting_section(where_, &place, section, declared)?;
     }
     Ok(())
 }
 
 /// Checks one section of a page.
-fn check_setting_section(where_: &str, page: &str, raw: &Value) -> Result<(), String> {
+fn check_setting_section(
+    where_: &str,
+    page: &str,
+    raw: &Value,
+    declared: &[&str],
+) -> Result<(), String> {
     let section = raw
         .as_object()
         .ok_or_else(|| setting_error(where_, page, "a section must be an object"))?;
@@ -1957,7 +1962,7 @@ fn check_setting_section(where_: &str, page: &str, raw: &Value) -> Result<(), St
         .and_then(Value::as_array)
         .ok_or_else(|| setting_error(where_, &place, "items must be an array"))?;
     for (index, item) in items.iter().enumerate() {
-        check_setting_item(where_, &place, index, item)?;
+        check_setting_item(where_, &place, index, item, declared)?;
     }
     Ok(())
 }
@@ -1969,6 +1974,7 @@ fn check_setting_item(
     section: &str,
     index: usize,
     raw: &Value,
+    declared: &[&str],
 ) -> Result<(), String> {
     let place = format!("{section}, item {index}");
     let item = raw
@@ -2107,6 +2113,22 @@ fn check_setting_item(
                 &place,
                 "component AccountList needs the six commands add, rename, remove, login, login-cancel and logout",
             ));
+        }
+        // Each position names a command the plugin exposes; the position carries the role (docs/spec/settings.md#controls).
+        if component == "AccountList" {
+            for (position, name) in commands.into_iter().flatten().enumerate() {
+                let text = name.as_str().unwrap_or("");
+                if !declared.contains(&text) {
+                    return Err(setting_error(
+                        where_,
+                        &place,
+                        &format!(
+                            "component AccountList command {} {text} is not a declared command",
+                            position + 1
+                        ),
+                    ));
+                }
+            }
         }
     }
     check_setting_component(where_, &place, component, item)?;
@@ -2713,7 +2735,7 @@ pub fn validate_manifest(value: &Value) -> Result<(), String> {
     }
     check_section_actions(&where_, manifest)?;
     if let Some(raw) = manifest.get("settings") {
-        check_settings(&where_, raw)?;
+        check_settings(&where_, raw, &declared_commands(manifest))?;
     }
     if !has("surface") && !has("sections") && !has("contributes") {
         return Err(format!(

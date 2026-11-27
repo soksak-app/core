@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1250-2-0d: The Go and Rust readers check each AccountList command by its position: a command must be one the plugin exposes in exposes.commands, and the refusal names the position and the name.
 - F1250-2-0d: The Go and Rust readers take AccountList with six commands, as the case table states: the count is checked and the message names the six commands.
 - F1250-2-0d: The Go reader checks the icons and the shortcuts of settings items at plugin install, against a copy of the core icon map and shortcuts that check-exposure keeps equal to its source, as the Rust reader does.
 - F1250-2-0d: Plugin install checks each icon of a Button or Segmented and each shortcut of a Search against the icon map and the shortcuts of the core files, and refuses an undeclared name with the reader text.
