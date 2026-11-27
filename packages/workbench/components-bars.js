@@ -48,3 +48,31 @@ export function statusSpacerElement(doc) {
   el.className = "statusbar__spacer";
   return el;
 }
+
+/** Creates the toolbar of the card tools in the document doc, the row of the acts of a card header. */
+export function cardToolbarElement(doc) {
+  const toolbar = doc.createElement("span");
+  toolbar.className = "chrome__acts";
+  return toolbar;
+}
+
+/** Creates one card tool button in the document doc, with its action, its title and its exposed element name expose. */
+export function cardToolElement(doc, action, title, expose) {
+  const button = doc.createElement("button");
+  button.type = "button";
+  button.className = "chrome__act";
+  button.dataset.do = action;
+  button.dataset.expose = expose;
+  button.dataset.title = title;
+  button.title = title;
+  button.setAttribute("aria-label", title);
+  return button;
+}
+
+/** Creates the frame that holds the pair of group split buttons of a tool row in the document doc. */
+export function cardFramePairElement(doc) {
+  const frame = doc.createElement("span");
+  frame.className = "chrome__pair";
+  return frame;
+}
+

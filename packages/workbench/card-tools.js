@@ -1,5 +1,6 @@
 // Manages the display and the command bindings of the card header tools.
 import { bind } from "./commands.js";
+import { cardFramePairElement, cardToolbarElement, cardToolElement } from "./components-bars.js";
 import { declaredIcons as icons } from "./icons.js";
 import declaration from "./workbench.json" with { type: "json" };
 
@@ -20,17 +21,9 @@ const definitions = [
 const icon = (path) => `<svg viewBox="0 0 16 16" aria-hidden="true">${path}</svg>`;
 
 export function createCardTools(card) {
-  const toolbar = document.createElement("span");
-  toolbar.className = "chrome__acts";
+  const toolbar = cardToolbarElement(document);
   for (const [action, title, expose, svg] of definitions) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "chrome__act";
-    button.dataset.do = action;
-    button.dataset.expose = expose;
-    button.dataset.title = title;
-    button.title = title;
-    button.setAttribute("aria-label", title);
+    const button = cardToolElement(document, action, title, expose);
     button.innerHTML = icon(svg);
     const menu = CARD_TOOL_MENUS[action];
     if (menu) bind(button, "core.card.menu", { card, menu });
@@ -50,8 +43,7 @@ export function framePair(toolbar) {
   const gx = toolbar.querySelector(":scope > .chrome__act[data-do=gx]");
   const gy = toolbar.querySelector(":scope > .chrome__act[data-do=gy]");
   if (!gx || !gy) return;
-  const frame = document.createElement("span");
-  frame.className = "chrome__pair";
+  const frame = cardFramePairElement(toolbar.ownerDocument);
   gx.before(frame);
   frame.append(gx, gy);
 }
