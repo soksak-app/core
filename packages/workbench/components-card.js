@@ -3,6 +3,7 @@
 
 import { mark } from "./commands.js";
 import { icon } from "./icons.js";
+import { CHROME } from "./chrome-metrics.js";
 
 /** Creates an element with a class and a text. */
 function element(tag, className = "", text = null) {
@@ -191,4 +192,44 @@ export function cardSidebarGrip(side) {
   handle.dataset.sideOf = side;
   handle.dataset.expose = "core.card.sidebar.grip";
   return handle;
+}
+
+/* The fatal page of a version mismatch between the document and the soksak library: the title and the list of the missing members. */
+
+/** The title and the note of the version mismatch page; the missing members are named in code elements. */
+export function versionMismatch(missing) {
+  const title = element("h1", "", "이 문서와 soksak 이 서로 다른 판이다");
+  const note = element("p");
+  note.setAttribute("style", "color:#ff7c7c;max-width:70ch");
+  note.append(document.createTextNode("라이브러리에 "));
+  missing.forEach((name, index) => {
+    if (index > 0) note.append(document.createTextNode(", "));
+    note.append(element("code", "", name));
+  });
+  note.append(document.createTextNode(" 가 없다. 브라우저가 둘 중 하나만 새로 받아온 상태이고, 강제 새로고침(⇧⌘R)이면 사라진다. 그래도 남으면 라이브러리를 다시 빌드해야 한다."));
+  return [title, note];
+}
+
+/* The placeholder of a tab whose plugin is not loaded, or whose stored params do not match. */
+
+/** The frame of the placeholder of a tab: its reason and its plugin, placed over the slot. */
+export function placeholderFrame(reason, plugin) {
+  const el = element("div");
+  el.dataset.pluginPlaceholder = reason;
+  el.dataset.plugin = plugin;
+  el.style.cssText = `position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:${CHROME["placeholder-gap"]};color:var(--muted)`;
+  return el;
+}
+
+/** The line of text of a placeholder. */
+export function placeholderLine() {
+  return element("p");
+}
+
+/** The action button of a placeholder: install or enable, by its declared command in the plane. */
+export function placeholderAction(label) {
+  const button = element("button", "ui-button", label);
+  button.type = "button";
+  button.dataset.expose = "core.card.placeholder-action";
+  return button;
 }
