@@ -703,3 +703,40 @@ func TestAStoredPluginValueThatNamesNoLoadedPluginIsALoadErrorOfItsKeyAlone(t *t
 		t.Fatalf("the plugin page shows no badge of ghost, texts %q", f.tester.Texts())
 	}
 }
+
+// The head of 설치됨 is the toolbar of the design: the Search, then the filter as one Segmented on the same line, whose choices stand
+// side by side inside its box, and no row named 거르기 (docs/spec/settings.md#plugins).
+func TestTheHeadOfInstalledIsTheToolbarWithTheSegmentedFilter(t *testing.T) {
+	f := installedFixture(t)
+	f.run("core.settings.open", nil)
+	f.run("core.settings-tab.nav", map[string]string{"page": "installed"})
+	f.settle()
+	tree := f.tester.ElementTree()
+	search, ok := exposedNode(tree, "core.settings-tab.search", "")
+	if !ok {
+		t.Fatalf("no search in %q", f.tester.Texts())
+	}
+	declared, err := workbench.Declared()
+	if err != nil {
+		t.Fatal(err)
+	}
+	pad, _ := declared.Metric("set-seg-pad")
+	previous := search.Bounds
+	for index, name := range []string{"all", "active", "disabled", "updates", "problems"} {
+		choice, ok := exposedNode(tree, "core.settings-tab.filter", "filter:"+name)
+		if !ok {
+			t.Fatalf("no filter choice %s in %q", name, f.tester.Texts())
+		}
+		box := choice.Bounds
+		if box.Y > search.Bounds.Y+search.Bounds.H || box.Y+box.H < search.Bounds.Y {
+			t.Errorf("the filter choice %s %+v is not on the line of the search %+v", name, box, search.Bounds)
+		}
+		if gap := box.X - (previous.X + previous.W); index > 0 && (gap < 0 || float64(gap) > pad+0.5) {
+			t.Errorf("the filter choice %s starts %v after the one before it, not within the segment gap %v", name, gap, pad)
+		}
+		previous = box
+	}
+	if f.tester.HasText("거르기") {
+		t.Error("the filter keeps a row named 거르기")
+	}
+}

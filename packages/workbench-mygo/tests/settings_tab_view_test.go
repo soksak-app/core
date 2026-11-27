@@ -1022,9 +1022,9 @@ func inputHeight(t *testing.T) float32 {
 	return float32(field)
 }
 
-// The search is a control of its row, so it is as wide as the control area of 260 points, whatever the border of the theme is
-// (docs/spec/settings.md#rows).
-func TestTheSearchOfTheSettingsIsTheControlAreaOfItsRow(t *testing.T) {
+// The search of 설치됨 stands in the toolbar of the page, set-tool-search-w wide, whatever the border of the theme is
+// (docs/spec/settings.md#plugins).
+func TestTheSearchOfInstalledIsTheWidthOfTheToolbarSearch(t *testing.T) {
 	f := opened(t)
 	f.run("core.settings-tab.nav", map[string]string{"page": "installed"})
 	f.settle()
@@ -1042,7 +1042,7 @@ func TestTheSearchOfTheSettingsIsTheControlAreaOfItsRow(t *testing.T) {
 		if !ok {
 			t.Fatalf("no search in %q", f.tester.Texts())
 		}
-		want := metric("set-control-w")
+		want := metric("set-tool-search-w")
 		if got := node.Bounds.W; got != want {
 			t.Fatalf("with a border of %v the box of the search is %v wide, not %v", border, got, want)
 		}
