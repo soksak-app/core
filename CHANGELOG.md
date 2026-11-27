@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-27
+- F1250-4-4: The test of the gap between settings sections compares each gap with set-grp-gap within 1e-3 points, the precision of a float32 position of a few hundred points.
 - F1250-4-8: The test of the sidebar widths in project scope names their sliders core.settings-tab.set, the element of every slider.
 - F1310: A case player started by packages/client/testing/case-player.js removes its configuration folder and its address folder when its process exits, not only when close runs.
 - F1290-14-4b: The section contract drops `actions`, the fold of a section and the section size: a sidebar has no divider, and the validators refuse a manifest with `actions` and a stored sidebar entry with `folded` or `sizes`.

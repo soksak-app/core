@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-27
+- F1250-4-4: 설정 section 사이 간격 테스트는 각 간격을 set-grp-gap과 1e-3 point 안에서 비교한다. 수백 point의 float32 위치가 갖는 정밀도다.
 - F1250-4-8: 프로젝트 범위의 사이드바 너비 테스트는 그 slider를 모든 slider의 element인 core.settings-tab.set으로 부른다.
 - F1310: packages/client/testing/case-player.js가 시작한 케이스 플레이어는 close를 부르지 않고 프로세스가 끝나도 설정 폴더와 주소 폴더를 지운다.
 - F1290-14-4b: 섹션 계약에서 `actions`, 섹션 접기와 섹션 크기를 뺀다. 사이드바에는 divider가 없고, validator는 `actions`를 가진 manifest와 `folded` 또는 `sizes`를 가진 저장 사이드바 항목을 거부한다.
