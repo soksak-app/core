@@ -20,7 +20,7 @@ test("an environment value of a plugin setting must be a plugin id", () => {
   });
   const card = { id: "card", name: "Card", mark: "c", icon: "<path/>",
     surface: { composition: { kind: "view", page: "ui/page.html", regions: [{ name: "page", kind: "document", input: "native" }], overlays: [] } },
-    settings: { terminal: { type: "plugin", category: "terminal", label: "Terminal" } } };
+    settings: [{ id: "card", label: "Card", sections: [{ id: "main", label: "Main", items: [{ component: "Select", key: "terminal", label: "Terminal", category: "terminal" }] }] }] };
   api.checkReferences(environment("term"), [card]);
   for (const value of ["", "Term", 3, null]) {
     assert.throws(() => api.checkReferences(environment(value), [card]), { message: "environment.json: settings card.terminal: plugin value must be a plugin id" });
