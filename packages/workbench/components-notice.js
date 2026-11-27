@@ -3,14 +3,6 @@
 import { bind } from "./commands.js";
 import { icon } from "./icons.js";
 
-/** An element of the tag with its class and its text. */
-export const el = (document, tag, className, text) => {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-};
-
 /** The status line of a card notice: its element with the kind and the notice id; its parts are appended by the view (docs/spec/notifications.md#card-status-line). */
 export function noticeLine(document, notice) {
   const line = document.createElement("div");
@@ -129,6 +121,176 @@ export function noticeToastBar(document) {
 export function noticeToastList(document) {
   const node = document.createElement("div");
   node.className = "toast__list";
+  return node;
+}
+
+/** The notice center, the section of the popover or the drawer form; the view sets its state and its position (docs/spec/notifications.md#notice-center). */
+export function noticeCenter(document) {
+  const node = document.createElement("section");
+  node.className = "notice-center";
+  return node;
+}
+
+/** The head of the notice center: its title and its icon buttons. */
+export function noticeCenterHead(document) {
+  const node = document.createElement("header");
+  node.className = "notice-center__head";
+  return node;
+}
+
+/** The title of the notice center. */
+export function noticeCenterTitle(document, title) {
+  const node = document.createElement("strong");
+  node.className = "notice-center__title";
+  node.textContent = title;
+  return node;
+}
+
+/** The row of the filter buttons of the notice center. */
+export function noticeCenterFilters(document) {
+  const node = document.createElement("div");
+  node.className = "notice-center__filters";
+  return node;
+}
+
+/** The spacer that pushes the quiet switch of the filter row to its end. */
+export function noticeCenterSpacer(document) {
+  const node = document.createElement("span");
+  node.className = "notice-center__spacer";
+  return node;
+}
+
+/** The column of the groups of entries of the notice center. */
+export function noticeCenterGroups(document) {
+  const node = document.createElement("div");
+  node.className = "notice-center__groups";
+  return node;
+}
+
+/** One group of entries of the notice center: its label and its entries. */
+export function noticeCenterGroup(document) {
+  const node = document.createElement("section");
+  node.className = "notice-center__group";
+  return node;
+}
+
+/** The label of a group of the notice center, which holds the group name and its clear button. */
+export function noticeCenterLabel(document) {
+  const node = document.createElement("div");
+  node.className = "notice-center__label";
+  return node;
+}
+
+/** The name of a group of the notice center. */
+export function noticeCenterGroupName(document, name) {
+  const node = document.createElement("span");
+  node.textContent = name;
+  return node;
+}
+
+/** The foot of the notice center: its retention text and its clear-all button. */
+export function noticeCenterFoot(document) {
+  const node = document.createElement("footer");
+  node.className = "notice-center__foot";
+  return node;
+}
+
+/** The retention text of the notice center foot. */
+export function noticeCenterFootText(document, text) {
+  const node = document.createElement("span");
+  node.textContent = text;
+  return node;
+}
+
+/** The empty state of the notice list: its mark and its text. */
+export function noticeCenterEmpty(document) {
+  const node = document.createElement("div");
+  node.className = "notice-center__empty";
+  return node;
+}
+
+/** The bell mark of the empty state of the notice list. */
+export function noticeCenterEmptyMark(document) {
+  return document.createElement("span");
+}
+
+/** One entry of the notice center; the view sets its kind, id and read state. */
+export function noticeCenterEntry(document) {
+  const node = document.createElement("div");
+  node.className = "notice-center__entry";
+  return node;
+}
+
+/** The kind mark of an entry of the notice center, which carries the icon of its kind. */
+export function noticeCenterMark(document) {
+  const node = document.createElement("span");
+  node.className = "notice-center__mark";
+  return node;
+}
+
+/** The body of an entry of the notice center: its title, its text, its progress, its meta line and its actions. */
+export function noticeCenterBody(document) {
+  const node = document.createElement("div");
+  node.className = "notice-center__body";
+  return node;
+}
+
+/** The title of an entry of the notice center. */
+export function noticeCenterEntryTitle(document, title) {
+  const node = document.createElement("div");
+  node.className = "notice-center__title";
+  node.textContent = title;
+  return node;
+}
+
+/** The text of an entry of the notice center. */
+export function noticeCenterEntryText(document, text) {
+  const node = document.createElement("div");
+  node.className = "notice-center__text";
+  node.textContent = text;
+  return node;
+}
+
+/** The progress bar of a progress entry of the notice center. */
+export function noticeCenterProgress(document) {
+  const node = document.createElement("progress");
+  node.className = "notice-center__progress";
+  return node;
+}
+
+/** The meta line of an entry of the notice center: its source chip. */
+export function noticeCenterMeta(document) {
+  const node = document.createElement("div");
+  node.className = "notice-center__meta";
+  return node;
+}
+
+/** The source chip of an entry of the notice center. */
+export function noticeCenterSource(document, text) {
+  const node = document.createElement("span");
+  node.className = "notice-center__source";
+  node.textContent = text;
+  return node;
+}
+
+/** The actions of an entry of the notice center. */
+export function noticeCenterActions(document) {
+  const node = document.createElement("div");
+  node.className = "notice-center__actions";
+  return node;
+}
+
+/** The side column of an entry of the notice center: its time and its close control. */
+export function noticeCenterSide(document) {
+  const node = document.createElement("div");
+  node.className = "notice-center__side";
+  return node;
+}
+
+/** The time of an entry of the notice center. */
+export function noticeCenterTime(document, text) {
+  const node = document.createElement("time");
+  node.textContent = text;
   return node;
 }
 
