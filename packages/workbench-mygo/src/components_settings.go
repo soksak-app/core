@@ -129,12 +129,22 @@ func (s *Shell) drawControl(c *ui.Context, control *SettingsControl, pane settin
 		s.drawTextControl(c, control)
 	case controlCaption:
 		// A caption without an element name is a plain box: the spec names no element for it (docs/spec/settings.md#controls).
-		box := ui.Box(c)
+		// Each Box call adds an element, so the caption makes its box once.
+		var box ui.Element
 		if control.Name != "" {
 			box = s.exposedBox(c, control.Name, "", control.item())
+		} else {
+			box = ui.Box(c)
 		}
 		// The caption grows from the size of its text and shrinks to the room of its row, where its text wraps; a zero basis would be
 		// its height in a column.
+		if control.strong {
+			// The name of a set card (.set-set__title in .set-set__head): the text color at weight 600, which wraps anywhere.
+			box.Shrink(1).MinWidth(0).Role(ui.RoleGroup).Label(control.Label).Children(func() {
+				ui.Text(c, control.Label).Wrap().FontSize(s.textControl()).FontWeight(600).TextColor(s.palette.Fg)
+			})
+			return
+		}
 		box.Grow(1).MinWidth(0).Role(ui.RoleGroup).Label(control.Label).Children(func() {
 			ui.Text(c, control.Label).Wrap().FontSize(s.textSmall()).TextColor(s.palette.Muted)
 		})
@@ -675,14 +685,6 @@ func (s *Shell) drawSettingsGroup(c *ui.Context, group settingsGroup, pane setti
 // badges and the section chips fill its first column, and the buttons stand in a second column at the end of the same row. The edge of the
 // edited set takes the rail color.
 func (s *Shell) drawSetCard(c *ui.Context, row settingsRow, pane settingsPane) {
-	var body, actions []*SettingsControl
-	for _, control := range row.controls {
-		if control.kind == controlButton {
-			actions = append(actions, control)
-		} else {
-			body = append(body, control)
-		}
-	}
 	edge := s.palette.Rule
 	if row.current {
 		edge = s.palette.Rail
@@ -690,13 +692,18 @@ func (s *Shell) drawSetCard(c *ui.Context, row settingsRow, pane settingsPane) {
 	card := ui.Row(s.binder.Name(c, "core.settings-tab.set-card", row.key)).Role(ui.RoleGroup).Label(row.name).FillWidth().Gap(pane.setCardGap).AlignItems(ui.Center).
 		Padding(pane.setCardPadY, pane.setCardPadX, pane.setCardPadY, pane.setCardPadX).BorderWidth(s.palette.BorderWidth).BorderColor(edge).Radius(pane.setCardR).Background(s.palette.Bg)
 	card.Children(func() {
+		// .set-set__body: each line wraps its controls with the gap space-1; .set-set__actions: the actions with the same gap.
 		ui.Column(c).Grow(1).Basis(0).MinWidth(0).Gap(pane.nameGap).Children(func() {
-			for _, control := range body {
-				s.drawControl(c, control, pane)
+			for _, line := range row.lines {
+				ui.Row(c).FillWidth().Wrap().Gap(pane.nameGap).AlignItems(ui.Center).Children(func() {
+					for _, control := range line {
+						s.drawControl(c, control, pane)
+					}
+				})
 			}
 		})
-		ui.Row(c).Shrink(0).Gap(pane.rowGap).AlignItems(ui.Center).Children(func() {
-			for _, control := range actions {
+		ui.Row(c).Shrink(0).Gap(pane.nameGap).AlignItems(ui.Center).Children(func() {
+			for _, control := range row.controls {
 				s.drawControl(c, control, pane)
 			}
 		})
