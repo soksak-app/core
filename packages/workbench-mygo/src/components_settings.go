@@ -679,10 +679,15 @@ func (s *Shell) drawSetCard(c *ui.Context, row settingsRow, pane settingsPane) {
 	card := ui.Row(s.binder.Name(c, "core.settings-tab.set-card", row.key)).Role(ui.RoleGroup).Label(row.name).FillWidth().Gap(pane.setCardGap).AlignItems(ui.Center).
 		Padding(pane.setCardPadY, pane.setCardPadX, pane.setCardPadY, pane.setCardPadX).BorderWidth(s.palette.BorderWidth).BorderColor(edge).Radius(pane.setCardR).Background(s.palette.Bg)
 	card.Children(func() {
-		// .set-set__body: each line wraps its controls with the gap space-1; .set-set__actions: the actions with the same gap.
-		ui.Column(c).Grow(1).Basis(0).MinWidth(0).Gap(pane.nameGap).Children(func() {
-			for _, line := range row.lines {
-				ui.Row(c).FillWidth().Wrap().Gap(pane.nameGap).AlignItems(ui.Center).Children(func() {
+		// .set-set__body: the lines stand set-card-line-gap apart; the head holds its controls set-card-name-gap apart, and each other line
+		// wraps its controls with the gap space-1 of the chips. .set-set__actions: the actions with the gap space-1.
+		ui.Column(c).Grow(1).Basis(0).MinWidth(0).Gap(pane.setCardLineGap).Children(func() {
+			for index, line := range row.lines {
+				gap := pane.nameGap
+				if index == 0 {
+					gap = pane.setCardNameGap
+				}
+				ui.Row(c).FillWidth().Wrap().Gap(gap).AlignItems(ui.Center).Children(func() {
 					for _, control := range line {
 						s.drawControl(c, control, pane)
 					}
