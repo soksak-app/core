@@ -1635,7 +1635,7 @@ var settingComponentFields = map[string][]string{
 	"Chip":          {"values", "source", "command", "remove"},
 	"Order":         {"key"},
 	"Theme":         {"key"},
-	"Button":        {"command", "variant", "size", "icon", "disabled"},
+	"Button":        {"command", "variant", "size", "icon", "iconOnly", "disabled"},
 	"Status":        {"source", "commands"},
 	"PluginHead":    {"source", "commands"},
 	"PluginRow":     {"source", "commands"},
@@ -2071,6 +2071,15 @@ func checkSettingComponent(where, place, component string, item map[string]any) 
 		if icon, has := item["icon"]; has {
 			if name, isText := icon.(string); !isText || name == "" {
 				return at("icon must be a name")
+			}
+		}
+		if raw, has := item["iconOnly"]; has {
+			iconOnly, isBool := raw.(bool)
+			if !isBool {
+				return at("iconOnly must be a boolean")
+			}
+			if _, hasIcon := item["icon"]; iconOnly && !hasIcon {
+				return at("an icon-only button needs an icon")
 			}
 		}
 	case "Badge":
