@@ -68,7 +68,7 @@ func TestTheHomeActionButtonsDrawTheirIconBeforeTheLabel(t *testing.T) {
 	f, _, _ := homeOfTwoProjects(t)
 	chrome := declaredChrome(t)
 	iconSize, gap, pad := chrome["act-icon"], chrome["home-acts-gap"], chrome["space-3"]
-	for _, label := range []string{"새 프로젝트", "폴더 열기", "Git 저장소 가져오기"} {
+	for _, label := range []string{"새 프로젝트", "폴더 열기", "git 저장소 가져오기"} {
 		button, ok := homeButtonNode(f.tester.ElementTree(), label)
 		if !ok {
 			t.Fatalf("the action button %s is not drawn", label)
