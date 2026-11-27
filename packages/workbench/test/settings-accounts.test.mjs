@@ -84,6 +84,18 @@ test("the row shows its login as a badge, its kind value as a caption and its re
   assert.ok(loginSecond?.classList.contains("set-btn--sm"), "the login button of 개인 is not the small button");
 });
 
+test("the new account form draws its field in mono, its kind select and the primary button 추가 with the plus icon", async () => {
+  await ctx.run("core.settings-tab.plugin", { plugin: "agents" });
+  await settled();
+  const field = document.querySelector('[data-expose="core.settings-tab.account-name"]');
+  assert.ok(field.classList.contains("text-field--mono"), "the identifier field is not in the mono font");
+  const select = document.querySelector('[data-expose="core.settings-tab.account-kind"]');
+  assert.ok(select.closest(".set-account__kind"), "the kind select has no set-account__kind wrapper");
+  const add = document.querySelector('[data-expose="core.settings-tab.account-add"]');
+  assert.ok(add.classList.contains("set-button--primary"), "the button 추가 is not the primary button");
+  assert.ok(add.querySelector("svg"), "the button 추가 draws no plus icon");
+});
+
 test("the new account name and kind are kept in the state of the tab and refuse an undeclared kind", async () => {
   await ctx.run("core.settings-tab.account-name", { name: "새 업무" });
   await ctx.run("core.settings-tab.account-kind", { kind: "codex" });

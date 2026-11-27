@@ -451,9 +451,11 @@ function accountsGroup(unit) {
   const kindSelect = select("account-kind", declared.kinds.map((item) => [item.value, item.label]), state.account.kind ?? declared.kinds[0].value, {
     command: "core.settings-tab.account-kind", params: {}, valueName: "kind", expose: "core.settings-tab.account-kind",
   });
-  const nameField = textField("account-name", { command: "core.settings-tab.account-name", params: {}, now: state.account.name, maxLength: 40, valueName: "name", expose: "core.settings-tab.account-name" });
+  const nameField = textField("account-name", { command: "core.settings-tab.account-name", params: {}, now: state.account.name, maxLength: 40, mono: true, valueName: "name", expose: "core.settings-tab.account-name" });
   // default: docs/spec/settings.md#plugins, the new account form selects the first declared kind until the person chooses one.
-  const add = button("추가", { expose: "core.settings-tab.account-add", command: "core.accounts.add", params: { plugin: unit.id, name: state.account.name, kind: state.account.kind ?? declared.kinds[0].value }, disabled: state.account.name === "", variant: "primary" });
+  const add = button("추가", { expose: "core.settings-tab.account-add", command: "core.accounts.add", params: { plugin: unit.id, name: state.account.name, kind: state.account.kind ?? declared.kinds[0].value }, disabled: state.account.name === "", variant: "primary", icon: "settings-plus" });
+  // The kind select is 110 px wide through the declared token set-account-kind-w (docs/spec/settings.md#plugin-page).
+  kindSelect.classList.add("set-account__kind");
   const fresh = plugAccountNew([nameField, kindSelect, add]);
   return section({ label: "계정", description: ACCOUNTS_DESCRIPTION, rows: [...rows, row({ label: "새 계정", control: fresh, key: "account-new", wide: true })] });
 }

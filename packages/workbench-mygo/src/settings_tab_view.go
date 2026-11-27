@@ -163,6 +163,9 @@ type SettingsControl struct {
 	browse   *SettingsControl // the button of a folder control, which chooses another folder
 	// strong says that a caption is a name in the text color at weight 600 and the control size, as the name of a set card (.set-set__head).
 	strong bool
+	// accountKind says that the control is the kind select of the new account, drawn at the declared width of the select
+	// (docs/spec/settings.md#plugin-page).
+	accountKind bool
 	// missing is the warning of a missing plugin that a controlMissing draws as the missing note (docs/spec/plugins.md#missing-plugins).
 	missing *MissingLine
 }
@@ -964,10 +967,14 @@ func (s *Shell) buildAccounts(b *settingsBuilder, plugin *LoadedPlugin, declared
 	for i, item := range declared.Kinds {
 		options[i], values[i], labels[item.Value] = [2]string{item.Value, item.Label}, item.Value, item.Label
 	}
+	// The identifier is in the mono font, the kind select has the declared width, and 추가 is the primary button with the plus icon
+	// (docs/spec/settings.md#plugin-page).
 	name := accountField(b, "account-name", "core.settings-tab.account-name", w.accountName)
+	name.mono = true
 	kind := b.add(SettingsControl{Name: "core.settings-tab.account-kind", Key: text("account-kind"), Value: text(w.accountKind), Command: settingCommand("core.settings-tab.account-kind", nil),
-		Options: values, kind: controlSelect, param: "kind", labels: labels})
+		Options: values, kind: controlSelect, param: "kind", labels: labels, accountKind: true})
 	add := b.button("account-add", "core.settings-tab.account-add", "추가", "core.accounts.add", map[string]any{"plugin": plugin.ID, "name": w.accountName, "kind": w.accountKind})
+	add.Primary, add.Icon = true, "settings-plus"
 	rows = append(rows, settingsRow{name: "새 계정", controls: []*SettingsControl{name, kind, add}})
 	b.group("계정", s.settings.Catalog.Rows.Accounts.Description, rows...)
 }

@@ -252,6 +252,11 @@
   font-family: var(--ui-mono-font);
 }
 
+/* The kind select of the new account is 110 px wide (docs/spec/settings.md#plugin-page). */
+.set-account__kind {
+  width: var(--set-account-kind-w);
+}
+
 .set-account__buttons {
   display: flex;
   flex-wrap: wrap;

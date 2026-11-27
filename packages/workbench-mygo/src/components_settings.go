@@ -128,7 +128,11 @@ func (s *Shell) drawControl(c *ui.Context, control *SettingsControl, pane settin
 	case controlSwitch:
 		s.drawSwitch(c, control, pane)
 	case controlSelect:
-		s.drawSelect(c, control, pane, 0)
+		width := float32(0)
+		if control.accountKind {
+			width = pane.accountKindW
+		}
+		s.drawSelect(c, control, pane, width)
 	case controlSegment:
 		s.drawSegment(c, control, pane)
 	case controlSlider:

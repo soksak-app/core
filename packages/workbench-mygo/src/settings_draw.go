@@ -53,6 +53,8 @@ type settingsPane struct {
 	numBoxW, numBoxPadStart, numBoxPadEnd, unitX, textSm, textXs float32
 	// orderSelectW is the width of the set select of an Order row (.set-order-row .select-field).
 	orderSelectW float32
+	// accountKindW is the width of the kind select of the new account (.set-account__kind), the token set-account-kind-w.
+	accountKindW float32
 	// rowPadY and rowPadX are the padding of a row of a section box and of the card of a side list, the design's .c-row and .c-row.wide, and
 	// orderRowH the height of a row of the side list.
 	rowPadY, rowPadX, orderRowH float32
@@ -111,7 +113,7 @@ func (s *Shell) readSettingsPane() settingsPane {
 		sliderGap: metric("set-slider-gap"), rangeMinW: metric("set-range-min-w"), rangeH: metric("set-range-h"), rangeR: metric("set-range-r"),
 		thumb: metric("set-range-thumb"), thumbRing: metric("set-range-thumb-ring"), numBoxW: metric("set-num-w"), numBoxPadStart: metric("set-num-box-pad-start"),
 		numBoxPadEnd: metric("set-num-box-pad-end"), unitX: metric("set-unit-x"), textSm: metric("set-text-sm"), textXs: metric("set-text-xs"),
-		focusOutline: metric("focus-outline"), orderSelectW: metric("set-order-select-w"),
+		focusOutline: metric("focus-outline"), orderSelectW: metric("set-order-select-w"), accountKindW: metric("set-account-kind-w"),
 		rowPadY: metric("set-row-pad-y"), rowPadX: metric("set-row-pad-x"), orderRowH: metric("set-order-row-h"),
 		orderPadStart: metric("set-order-pad-start"), orderPadEnd: metric("set-order-pad-end"), orderN: metric("set-order-n"), grpDescW: metric("set-grp-d-w"),
 		footH: metric("set-foot-h"), footPadX: metric("space-4"), toastH: metric("set-toast-h"), toastPadL: metric("set-toast-pad-l"), toastPadR: metric("space-1"), toastR: metric("set-r"),
