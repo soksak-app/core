@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1277-1: The window-check tier checks the drawing of a visible image region against its presented frame.
 - F1277: The surface tests register their window and close it through its destruction event, and judge drawing by the platform occlusion state.
 - F1264-4-1: The document region of the surface composition exposes `boxes`, so a view page can call the box query.
 - F1288: The Rust host reports a dropped runtime.log call of another generation with the plugin and generation of the call and of the view, as the Go host does.
