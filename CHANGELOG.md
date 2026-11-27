@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1217-17-16: The mygo host shows the plugin id of each section option of the select 섹션 추가… as its hint, as the web host does.
 - F1217-17-15: The mygo host draws the declared plus icon before the label of the button 새 세트, as the web host does.
 - F1217-17-22-3: The settings chip group paints the surface token bg4 and the border token line2 while the settings tab is in front; the themes of workbench.json declare both tokens.
 - F1217-17-22-1: The status bar of the web window stays visible while the settings tab is in front; it is a child of the body after the work area.
