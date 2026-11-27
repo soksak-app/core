@@ -15,12 +15,13 @@ import (
 
 // settingsControl is a control of core.settings-tab as the status reports it, with its label and command.
 type settingsControl struct {
-	Name    string  `json:"name"`
-	Key     *string `json:"key"`
-	Label   string  `json:"label"`
-	Badge   string  `json:"badge"`
-	Value   *string `json:"value"`
-	Command *struct {
+	Name     string  `json:"name"`
+	Key      *string `json:"key"`
+	Label    string  `json:"label"`
+	Badge    string  `json:"badge"`
+	Value    *string `json:"value"`
+	Disabled bool    `json:"disabled"`
+	Command  *struct {
 		Name   string         `json:"name"`
 		Params map[string]any `json:"params"`
 	} `json:"command"`

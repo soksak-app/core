@@ -158,6 +158,7 @@
 - F1290-14: mygo 누락 plugin 줄과 sidebar 알림 줄을 컴포넌트 missingLine과 sidebarNoticeLine이 그린다.
 - F1250-4: mygo 설정 탭의 foot은 디자인의 .c-foot이다. toast가 있든 없든 34 point 높이이고, ok icon과 저장 줄, ghost sm 되돌리기 버튼이 있는 26 point의 toast를 보인다. pane은 foot 위의 자리를 채운다. foot은 위 rule을 그리고, web foot처럼 chrome metric set-foot-h, set-toast-h, set-toast-pad-l, set-r을 읽는다.
 - F1250-4: 테스트가 mygo Slider item의 number box를 확인한다. input 높이와 너비 set-num-w에 단위를 안에 두고, 입력한 숫자는 slider의 command를 실행하며, settings store는 숫자가 아닌 글을 오류 표시 경로로 거부한다.
+- F1250-4: disabled mygo Button item은 누름을 받지 않고 settings의 disabled opacity로 그려지며, disabled인 동안 선언이 허용하는 command 없는 Button은 binder 실패 대신 status에 command 없이 그려진다.
 - F1250-4: iconOnly인 mygo Button item은 web Button component처럼 디자인의 정사각형 icon button이다. 폭과 높이가 같고, icon만 그리며 보이는 label이 없고, label을 tip과 accessible name으로 쓴다.
 - F1250-4: mygo Slider item의 값은 web Slider component처럼 input 높이에 단위를 안에 둔 편집 가능한 number box다. 입력한 숫자는 slider의 command를 실행하고, settings store는 범위 안의 숫자가 아닌 글을 오류 표시 경로로 거부한다.
 - F1250-4: mygo plugin 페이지의 제거 버튼은 web 탭처럼 디자인의 작은 버튼이다. 제거…와 제거는 danger, 취소는 ghost 버튼이다.

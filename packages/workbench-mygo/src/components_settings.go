@@ -187,7 +187,17 @@ func (s *Shell) drawControl(c *ui.Context, control *SettingsControl, pane settin
 // drawButton draws a button, the .ui-button of packages/workbench/app.css. A button that is on has the fill of a chosen chip.
 func (s *Shell) drawButton(c *ui.Context, control *SettingsControl, pane settingsPane) {
 	on := control.On != nil && *control.On
-	button := s.binder.Press(c, control.Name, control.Command.Name, control.item(), control.Command.Params)
+	// A disabled button takes no press and stands at the disabled opacity of the settings (.set-btn:disabled); one without a command is
+	// an element that binds no command.
+	var button ui.Element
+	if control.Command == nil {
+		button = s.exposedBox(c, control.Name, "", control.item()).Row().Role(ui.RoleButton)
+	} else {
+		button = s.binder.Press(c, control.Name, control.Command.Name, control.item(), control.Command.Params)
+	}
+	if control.Disabled {
+		button.Disabled(true).Opacity(float32(s.options.Declared.ChromeNumber("set-disabled-opacity", ""))).Cursor(ui.CursorNotAllowed)
+	}
 	// The variants of the design (.set-btn): secondary has the edge on the card, primary the rail, ghost no edge and the muted text on
 	// the page, and danger the no color mixed into the edge; a hover lays the inset over the fill, and danger the faded no color.
 	edge, fill, ink := s.palette.Edge, s.palette.Card, s.palette.Fg
