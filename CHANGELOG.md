@@ -8,6 +8,7 @@
 - F1217-17-13: The mygo host draws each sidebar set row as a card, with its actions in a second column.
 
 - F1217-17-23: The sidebar lists of Workspace and of each plugin page draw the declared Order component in one card, in the web host.
+- F1217-17-23-1: The mygo host draws the sidebar lists of Workspace and of each plugin page as the declared Order component in one card, with the shortcut caption under the card.
 - F1217-17-3-1: The set name field shows the line 이름이 필요하다. while its text is empty, in the web and mygo hosts.
 - F1217-17-8: The browse row shows the package of the plugin before its version.
 - F1250-2-0d: The Go and Rust readers check each AccountList command by its position: a command must be one the plugin exposes in exposes.commands, and the refusal names the position and the name.

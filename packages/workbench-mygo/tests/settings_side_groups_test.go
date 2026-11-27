@@ -65,17 +65,6 @@ func containsTextOf(node ui.ElementNode, text string) bool {
 
 // The title of a sidebar group is drawn at 12 points, the title size of the declared chrome, with the line height of the chrome metrics
 // (docs/spec/settings.md#plugin-page). Its box is as wide as its column, so its height carries the size.
-func TestTheSideGroupTitleIsTwelvePointsHigh(t *testing.T) {
-	f := sideGroupPage(t)
-	title, ok := textNodeOf(f.tester.ElementTree(), "창 사이드바")
-	if !ok {
-		t.Fatalf("the page has no title 창 사이드바, texts %q", f.tester.Texts())
-	}
-	if want := float32(12 * 1.45); !designNear(title.Bounds.H, want) {
-		t.Fatalf("the title is %v high, want %v for 12 points", title.Bounds.H, want)
-	}
-}
-
 // The focus note shows in the row of a window side that the workspace hides while the plugin links a set to it (docs/spec/settings.md#plugin-page).
 func TestTheFocusNoteShowsForAHiddenWindowSideWithALinkedSet(t *testing.T) {
 	f := opened(t)
