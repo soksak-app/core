@@ -215,10 +215,12 @@ test("Search has the icon, the field and the shortcut hint of the design", () =>
 });
 
 test("Order draws one row per item with ↑ and ↓ that write the whole order", () => {
-  const list = place(sc.order({ key: "sidebarOrder", now: ["left", "right", "top", "bottom"], labels: { left: "왼쪽", right: "오른쪽", top: "위", bottom: "아래" } }));
-  const rows = [...list.children];
+  const list = place(sc.order({ key: "sidebarOrder", now: ["left", "right", "top", "bottom"], labels: { left: "왼쪽", right: "오른쪽", top: "위", bottom: "아래" } })).querySelector(".set-order");
+  // The order is one card, and its rows are the list of the card (docs/spec/settings.md#order-rows).
+  assert.equal(list.classList.contains("set-order"), true);
+  const rows = [...list.querySelectorAll(".set-order-row")];
   assert.deepEqual(rows.map((row) => row.querySelector(".set-order__l").textContent), ["왼쪽", "오른쪽", "위", "아래"]);
-  assert.equal(style(rows[0]).height, "var(--set-order-row-h)");
+  assert.equal(style(rows[0]).minHeight, "var(--set-order-row-h)");
   const [up, down] = rows[1].querySelectorAll("button");
   assert.deepEqual([up.getAttribute("aria-label"), down.getAttribute("aria-label")], ["오른쪽 위로", "오른쪽 아래로"]);
   assert.deepEqual(JSON.parse(up.dataset.params).value, ["right", "left", "top", "bottom"]);

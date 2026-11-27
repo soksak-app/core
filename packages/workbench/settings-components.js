@@ -368,11 +368,18 @@ export function search({ placeholder, now = "", kbd = null, command, params = {}
 }
 
 /**
- * Order: one row per item with its number, its label and the buttons ↑ and ↓ (docs/spec/settings.md#order-rows). Each button runs command
- * with the whole new order as value. labels maps an item to its name.
+ * Order: one ordered list of the items in one card (docs/spec/settings.md#order-rows). Each row shows its number, its label, the marks,
+ * the note, the row controls and the buttons ↑ and ↓; the first row has ↑ disabled, the last row ↓. Each button runs command with the whole
+ * new order as value. labels maps an item to its name. rowMarks, rowControls and rowNote take an item and answer its elements, its
+ * elements and its note text (or null). caption is the elements under the card, such as the reset caption of a scope. The card and its
+ * caption sit in one block, which carries the key as data-row, so a change draws the whole order again.
  */
-export function order({ key, now, labels, disabled = false, command = "core.settings.change", scope = "common" }) {
-  const list = element("ol", "set-order");
+export function order({ key, now, labels, disabled = false, command = "core.settings.change", scope = "common", rowMarks = () => [],
+  rowControls = () => [], rowNote = () => null, caption = [] }) {
+  const block = element("div", "set-order-block");
+  block.dataset.row = key;
+  const card = element("div", "set-order");
+  const list = element("ol", "set-order__list");
   list.setAttribute("aria-label", "순서");
   list.dataset.key = key;
   const swapped = (from, to) => { const next = [...now]; [next[from], next[to]] = [next[to], next[from]]; return next; };
@@ -385,10 +392,20 @@ export function order({ key, now, labels, disabled = false, command = "core.sett
       expose: "core.settings-tab.order", key });
     const buttons = element("span", "set-order__buttons");
     buttons.append(move(index - 1, "settings-up", "위로"), move(index + 1, "settings-down", "아래로"));
-    row.append(element("span", "set-order__n", String(index + 1)), element("span", "set-order__l", labels[item]), buttons);
+    const note = rowNote(item);
+    row.append(element("span", "set-order__n", String(index + 1)), element("span", "set-order__l", labels[item]), ...rowMarks(item));
+    if (note !== null) row.append(element("span", "set-order__note", note));
+    row.append(...rowControls(item), buttons);
     list.append(row);
   });
-  return list;
+  card.append(list);
+  block.append(card);
+  if (caption.length > 0) {
+    const footer = element("div", "set-order-caption");
+    footer.append(...caption);
+    block.append(footer);
+  }
+  return block;
 }
 
 /**

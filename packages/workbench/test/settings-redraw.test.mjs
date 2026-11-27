@@ -8,7 +8,7 @@ const ctx = await startSettingsTab(null, {});
 await openSettingsTab(ctx);
 
 /** The row elements of the pane by their key. */
-const rows = () => new Map([...document.querySelectorAll(".set-row[data-row]")].map((el) => [el.dataset.row, el]));
+const rows = () => new Map([...document.querySelectorAll("[data-row]")].map((el) => [el.dataset.row, el]));
 
 test("a change of a sidebar size redraws the row of that size only", async () => {
   await ctx.run("core.settings-tab.nav", { page: "workspace" });

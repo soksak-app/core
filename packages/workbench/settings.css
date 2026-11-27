@@ -400,23 +400,6 @@
   width: var(--fill);
 }
 
-.set-sides {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-}
-
-.set-side {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto auto auto;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.set-side__no {
-  color: var(--muted);
-}
-
 .set-step {
   display: inline-flex;
   align-items: center;
@@ -1200,14 +1183,45 @@
 }
 
 /* .c-order of the settings design. */
+/* The card of an order, which holds its rows (docs/spec/settings.md#order-rows). */
 .set-order {
+  display: flex;
+  flex-direction: column;
   width: var(--fill);
   margin: 0;
   padding: 0;
-  border: var(--bw) solid var(--edge);
-  border-radius: var(--set-r);
-  background: var(--bg);
+  border: var(--bw) solid var(--rule);
+  border-radius: var(--r);
+  background: var(--card);
+}
+
+.set-order__list {
+  margin: 0;
+  padding: 0;
   list-style: none;
+}
+
+.set-order-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: var(--fill);
+}
+
+.set-order-caption {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.set-order-row .select-field {
+  flex: none;
+  width: 200px;
+}
+
+.set-order__note {
+  color: var(--muted);
+  font-size: var(--text-caption);
 }
 
 .set-order-row {
@@ -1215,7 +1229,7 @@
   align-items: center;
   gap: var(--space-2);
   box-sizing: border-box;
-  height: var(--set-order-row-h);
+  min-height: var(--set-order-row-h);
   padding-top: 0;
   padding-right: var(--set-order-pad-end);
   padding-bottom: 0;

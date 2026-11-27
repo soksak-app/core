@@ -3,7 +3,7 @@
 import { debugOn, overridden, THEMES } from "./settings.js";
 import { GROUPS, choicesOf, rangeOf, rowsOf } from "./settings-rows.js";
 import { badge, button, choice, element, row, scopeMarks, slider, stepper, toggle, editable } from "./settings-controls.js";
-import { sideList } from "./settings-sides.js";
+import { workspaceSideOrder } from "./settings-sides.js";
 import { state, shownValue, writeScope, projectSelected, projectTitle, commonOnly } from "./settings-state.js";
 import { setupParts } from "./setup-exposure.js";
 import { missingKinds } from "./setup-parts.js";
@@ -100,7 +100,7 @@ export function settingRow(def) {
 export function coreRowFor(def) {
   if (def.form === "theme") return themeRow();
   if (def.form === "debug") return debugRow();
-  if (def.form === "sidebar") return sideList({ order: "sidebarOrder", place: (side) => side, sideSwitch: (side) => side, title: "사이드바" });
+  if (def.form === "sidebar") return workspaceSideOrder();
   return settingRow(def);
 }
 
@@ -136,11 +136,10 @@ export function lookPage() {
 
 /** The window sidebar rows of Workspace, the set select of the side and the on/off switch (docs/spec/settings.md#pages). */
 function sidebarGroup() {
-  const sides = sideList({ order: "sidebarOrder", place: (side) => side, sideSwitch: (side) => side, title: "사이드바" });
-  // The shortcuts follow a fixed order, not the rows (docs/spec/settings.md#pages).
+  // The shortcuts follow a fixed order, not the rows, and stand under the card (docs/spec/settings.md#order-rows).
   const shortcuts = element("p", "set-caption", "⌘B 왼쪽 · ⌥⌘B 오른쪽 · ⇧⌘J 위 · ⌘J 아래");
   const declared = groupOf("workspace", "사이드바");
-  return group("사이드바", declared.description, [sides, shortcuts], declared.id);
+  return group("사이드바", declared.description, [workspaceSideOrder(), shortcuts], declared.id);
 }
 
 /**
