@@ -43,6 +43,7 @@
 - F1250-4-13-1: mygo 설정 탭은 플러그인 페이지의 Button을 standard·primary variant는 28점, small은 24점 높이로 그린다. `checkDrawn`은 컴포넌트 세트에 없는 variant나 size, 명령 없이 disabled가 아닌 Button을 plugin, page, item과 값의 이름으로 거부한다. Red: 값 검사와 28점 높이이며, 변경 전 높이는 26.13점이었다.
 - F1217-17-10-10: 설치됨 목록에서 연 플러그인 페이지의 뒤로 링크가 디자인의 목록 이름인 `‹ 설치된 플러그인`을 읽는다. 이전에는 `‹ 설치됨`이었다.
 - F1318: 크롬 이름 테스트가 `components_settings.go`의 `missingLook` `metric` 클로저를 `settings_draw.go`의 클로저처럼 크롬 읽기로 읽는다. 클로저가 추가된 뒤 시리즈 head에서 실패했고, 이제 모든 이름이 선언되어 통과한다.
+- F1319-1: 웹 패키지의 `files` 선언에 `components-bars.js`, `components-cards.js`, `components-debug.js`, `components-notice.js`를 넣어 패키지 복사가 네 모듈에 닿는다. Red: 시리즈 head에서 copy-frontend, files-list, published-imports, exposure가 실패했다.
 - F1250-4-12: 설정 탭은 플러그인 페이지의 키가 있는 항목을 `planPluginPages`로 한 번 내린다. 설정 저장소, unit의 키, environment 기본값은 그 결과를 읽으며 `definitions()`는 제거된다. 페이지는 그 계획에서 컨트롤을 그린다. 두 항목이 선언한 같은 키와 어떤 항목도 선언하지 않은 environment 값은 적재 때 이름과 함께 거부된다. mygo가 아직 그리지 않는 컴포넌트를 가진 플러그인 페이지는 그 플러그인만 거부된다.
 - F1250-4-14: 작업 공간 페이지의 사이드바 목록이 설계의 .c-order를 그린다. 행은 간격 없이 set-order-row-h(32) 높이이고, 첫 행 뒤 각 행 안에 1 point 구분선이 있으며, 목록에는 1 point 테두리가 있고, 카드는 set-row-pad-y와 set-row-pad-x로 여백을 준다. web의 순서 행은 최소 높이가 아니라 고정 높이다. Red: mygo 행 간격 44와 카드 186, web 행 높이 검사 실패. Green: mygo 간격 32, 목록 130, 카드 152, web 컴포넌트 테스트 16/16 통과.
 - F1317-1: 언어 행의 테스트가 명세 행의 범위 `global only`를 기다리도록 고쳤다(이전에는 `global`).
