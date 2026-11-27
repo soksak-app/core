@@ -689,3 +689,34 @@ func TestTheMarkCornerIsRoundedAtMarkRWhateverTheTheme(t *testing.T) {
 		}
 	}
 }
+
+// homeBrand returns the brand button of the project home: the one under the title bar, since the title bar holds the same brand.
+func homeBrand(f *shellFixture, below float32) (ui.ElementNode, bool) {
+	var found ui.ElementNode
+	ok := false
+	var walk func(nodes []ui.ElementNode)
+	walk = func(nodes []ui.ElementNode) {
+		for _, node := range nodes {
+			if node.Label == "soksak" && node.Role == ui.RoleButton && node.Bounds.Y >= below && !ok {
+				found, ok = node, true
+			}
+			walk(node.Children)
+		}
+	}
+	walk(f.tester.ElementTree())
+	return found, ok
+}
+
+// The project home starts 48 points below the title bar and has 24 points on each side (settings-36 11.html, .ln-in: padding 48px 24px
+// 28px). The brand of the home is the first element of the column.
+func TestTheHomeStartsFortyEightPointsBelowTheTitleBar(t *testing.T) {
+	f, _, _ := homeOfTwoProjects(t)
+	bar := f.box("core.chrome.bar", "")
+	brand, ok := homeBrand(f, bar.Y+bar.H)
+	if !ok {
+		t.Fatalf("the home shows no brand below the title bar %+v", bar)
+	}
+	if got := brand.Bounds.Y - (bar.Y + bar.H); got < 47.5 || got > 48.5 {
+		t.Fatalf("the home brand starts %v below the title bar, want 48", got)
+	}
+}

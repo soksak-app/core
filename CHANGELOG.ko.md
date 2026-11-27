@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-27
+- F1290-23: 프로젝트 홈이 제목줄 아래 48 point에서 시작하고, 측정값으로 좌우 24 point, 아래 28 point 여백을 쓴다.
 - F1290-23: 프로젝트 표지가 컴포넌트 Mark이며 측정값 mark, mark-saturation, mark-lightness, mark-r을 쓰고, 모서리는 6 point다.
 - F1290-23: 프로젝트 표지가 id 색상의 28 point 정사각형이고, 디자인의 채도와 명도를 쓴다.
 - F1290-23: 프로젝트 표지가 프로젝트 이름의 첫 글자를 대문자로 보인다.

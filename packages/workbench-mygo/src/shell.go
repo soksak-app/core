@@ -115,6 +115,9 @@ type metrics struct {
 	// The width of the project home column, at most home-w (settings-36 11.html, .ln-in).
 	homeW float32
 
+	// The padding of the project home column: the top, the sides and the bottom (settings-36 11.html, .ln-in).
+	homePadTop, homePadX, homePadBottom float32
+
 	// The square, the corner radius, and the saturation and lightness of the hue of a mark (settings-36 11.html, .p-ic and pIcon).
 	markSize, markRadius, markSaturation, markLightness float32
 
@@ -202,6 +205,9 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("project-chip-h", &m.projectChipH)
 	read("project-chip-pad", &m.projectChipPad)
 	read("home-w", &m.homeW)
+	read("home-pad-top", &m.homePadTop)
+	read("home-pad-x", &m.homePadX)
+	read("home-pad-bottom", &m.homePadBottom)
 	read("mark", &m.markSize)
 	read("mark-r", &m.markRadius)
 	read("act-w", &m.actW)
