@@ -453,3 +453,106 @@ export function status({ rows, expose = "core.settings-tab.setup" }) {
   }
   return list;
 }
+
+/**
+ * SetEditor: the editor of a sidebar set (docs/spec/settings.md#set-editor). It holds the name field, whose empty value shows the line
+ * `이름이 필요하다.` under the field; the layout segment 목록 and 탭; the chips of the sections, each with its remove button and, for a
+ * plugin that is not loaded, the missing form; the select 섹션 추가…, whose options show the plugin id as their hint; and the button 완료.
+ * Each change runs core.settings.sets.update or core.settings.sets.row with the set id and the scope.
+ */
+export function setEditor({ set, remaining, scope = "common" }) {
+  const root = element("div", "set-edit");
+  root.dataset.expose = "core.settings-tab.set-edit";
+  root.dataset.set = set.id;
+  root.append(element("span", "lab", "이름"), text({
+    key: `${set.id}.title`, now: set.title, kind: "text", label: "세트 이름", command: "core.settings.sets.update", params: { id: set.id, scope },
+    valueName: "title", scope, expose: "core.settings-tab.set-name", error: set.title.trim() === "" ? "이름이 필요하다." : null,
+  }));
+  const layout = element("span", "set-segmented");
+  layout.setAttribute("role", "group");
+  layout.dataset.expose = "core.settings-tab.layout";
+  layout.dataset.key = `layout:${set.id}`;
+  for (const [value, label] of [["list", "목록"], ["tabs", "탭"]]) {
+    const el = element("button", "set-segmented__b", label);
+    el.type = "button";
+    el.dataset.on = String(value === set.layout);
+    el.setAttribute("aria-pressed", String(value === set.layout));
+    el.disabled = false;
+    mark(el, "core.settings.sets.update", { id: set.id, layout: value, scope });
+    layout.append(el);
+  }
+  root.append(element("span", "lab", "배치"), layout);
+  const sections = element("div", "set-secs");
+  if (set.sections.length === 0) {
+    sections.append(element("span", "set-caption", "아직 섹션이 없다."));
+  } else {
+    const chips = element("div", "set-chips");
+    set.sections.forEach((section, index) => chips.append(chip({
+      text: section.label, key: section.id, missing: section.missing ? `${section.label}(${section.id}) 플러그인 필요` : null,
+      remove: { command: "core.settings.sets.row", params: { id: set.id, action: "remove", index, scope } },
+    })));
+    sections.append(chips);
+  }
+  if (remaining.length > 0) {
+    sections.append(select({
+      key: `${set.id}.add`, options: [["", "섹션 추가…"], ...remaining.map((item) => [item.id, item.label, item.plugin])], now: "",
+      label: "섹션 추가", command: "core.settings.sets.row", params: { id: set.id, action: "add", scope }, valueName: "section", scope,
+      expose: "core.settings-tab.set-add",
+    }));
+  }
+  root.append(element("span", "lab", "섹션"), sections);
+  root.append(element("span", "set-caption", "바꾼 값은 바로 저장된다. 같은 섹션은 한 세트에 한 번만 들어간다."));
+  root.append(button({ label: "완료", variant: "primary", size: "sm", command: "core.settings-tab.edit", params: { set: null }, expose: "core.settings-tab.edit" }));
+  return root;
+}
+
+/** The button 새 세트 with the plus icon of the design: it runs core.settings.sets.create with the scope and opens the editor of the set. */
+export function setNewButton({ scope = "common" }) {
+  return button({ label: "새 세트", icon: "settings-plus", command: "core.settings.sets.create", params: { scope }, expose: "core.settings-tab.set-new" });
+}
+
+/**
+ * SetList: one row per sidebar set (docs/spec/settings.md#sidebar-sets). The row shows the name, or `(이름 없음)`, the layout badge
+ * `탭` or `목록`, the line `· 쓰는 곳: <list>` when a link uses the set, and the section chips with the missing form; then the button
+ * 편집, or 완료 while the set is edited, and 삭제, which runs core.settings-tab.confirm {kind: "set", id, answer: "ask"}.
+ */
+export function setRow({ set, usedBy, editing = false, scope = "common" }) {
+  const row = element("div", "set-set");
+  row.dataset.set = set.id;
+  if (editing) row.classList.add("set-set--on");
+  const body = element("div", "set-set__body");
+  const head = element("span", "set-set__head");
+  head.append(element("span", "set-set__title", set.title.trim() === "" ? "(이름 없음)" : set.title));
+  head.append(badge({ text: set.layout === "tabs" ? "탭" : "목록", tone: "neutral" }));
+  if (usedBy.length > 0) head.append(element("span", "set-caption", `· 쓰는 곳: ${usedBy.join(", ")}`));
+  body.append(head);
+  const chips = element("div", "set-chips");
+  if (set.sections.length === 0) chips.append(element("span", "set-caption", "섹션 없음"));
+  for (const section of set.sections) {
+    chips.append(chip({ text: section.label, key: section.id, missing: section.missing ? `${section.label}(${section.id}) 플러그인 필요` : null }));
+  }
+  body.append(chips);
+  const actions = element("div", "set-set__actions");
+  actions.append(button({
+    label: editing ? "완료" : "편집", variant: editing ? "primary" : "secondary", size: "sm",
+    command: "core.settings-tab.edit", params: { set: editing ? null : set.id }, expose: "core.settings-tab.edit",
+  }));
+  actions.append(button({ label: "삭제", variant: "ghost", size: "sm", command: "core.settings-tab.confirm", params: { kind: "set", id: set.id, answer: "ask" }, expose: "core.settings-tab.confirm" }));
+  row.append(body, actions);
+  return row;
+}
+
+/**
+ * SetList: the sidebar sets page of the settings tab, one set row per set in the declared order, the editor under the row that is edited,
+ * and the button 새 세트 below them. usedBy(id) gives the names of the sides and plugin windows that use the set, and remainingOf(set)
+ * gives the registered sections that the set does not contain.
+ */
+export function setList({ sets, editingId = null, usedBy, remainingOf, scope = "common" }) {
+  const list = element("div", "sets");
+  for (const set of sets) {
+    list.append(setRow({ set, usedBy: usedBy(set.id), editing: set.id === editingId, scope }));
+    if (set.id === editingId) list.append(setEditor({ set, remaining: remainingOf(set), scope }));
+  }
+  list.append(setNewButton({ scope }));
+  return list;
+}
