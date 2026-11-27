@@ -445,6 +445,11 @@
   border-radius: var(--set-browse-card-r);
 }
 
+/* The text of the browse card holds its title and its caption, and takes the width the title and the button leave (docs/spec/settings.md#plugins). */
+.set-browse-card__text {
+  min-width: 0;
+}
+
 /* The title of the browse card is bold, in the text size of the declared metric set-text (docs/spec/settings.md#plugins). */
 .set-browse-card__title {
   display: block;

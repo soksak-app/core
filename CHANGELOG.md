@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-28
+- F1217-17-7-8: The text of the browse card has its own rule in settings.css, which the class check of the installed page requires.
 - F1217-17-9-2: The plugin page before installation ends with the line of the design, which says the plugin enters the left menu after installation.
 - F1217-17-8-1: The description of Browse names the categories, as the design states it.
 - F1217-17-7-7: The browse card of Installed has a bold title at the declared text size, and its text names the category and maker filters of the design.
