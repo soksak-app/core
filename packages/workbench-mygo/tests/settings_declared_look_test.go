@@ -304,3 +304,24 @@ func TestAnIconOnlyButtonIsASquareWithoutAVisibleLabel(t *testing.T) {
 		}
 	}
 }
+
+// A disabled Button takes no press and is drawn at the disabled opacity; a disabled Button may name no command, and its status then has
+// no command (docs/spec/settings.md#controls).
+func TestADisabledButtonTakesNoPress(t *testing.T) {
+	f := declaredPluginPage(t, `{"component":"Button","label":"돌아가기","disabled":true,"command":"core.settings-tab.back"},`+
+		`{"component":"Button","label":"준비 중","disabled":true}`)
+	controls := f.controlsOf()
+	var buttons []settingsControl
+	for _, control := range controls {
+		if control.Name == "core.settings-tab.button" {
+			buttons = append(buttons, control)
+		}
+	}
+	if len(buttons) != 2 || !buttons[0].Disabled || !buttons[1].Disabled || buttons[1].Command != nil {
+		t.Fatalf("the buttons of the page are %+v; want two disabled buttons, the second without a command", buttons)
+	}
+	f.click("core.settings-tab.button", "")
+	if _, ok := f.tester.Find("Acme"); !ok {
+		t.Fatalf("the press of the disabled button 돌아가기 ran core.settings-tab.back: %q", f.tester.Texts())
+	}
+}
