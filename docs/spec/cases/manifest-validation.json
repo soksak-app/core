@@ -14906,6 +14906,94 @@
         "ui/page.html"
       ],
       "error": "plugin probe: plugin.json settings: page probe, section main, item 0: default must be a theme name"
+    },
+    {
+      "id": "settings-props.select-values-missing",
+      "manifest": {
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "description": "Main section.",
+                "items": [
+                  {
+                    "component": "Select",
+                    "key": "x",
+                    "label": "X",
+                    "default": "a"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": false,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ],
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: component Select needs values"
+    },
+    {
+      "id": "settings-props.segmented-values-missing",
+      "manifest": {
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "description": "Main section.",
+                "items": [
+                  {
+                    "component": "Segmented",
+                    "key": "x",
+                    "label": "X",
+                    "default": "a"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": false,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ],
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: component Segmented needs values"
     }
   ]
 }

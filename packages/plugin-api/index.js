@@ -523,7 +523,8 @@ function checkSettingItem(where, item, core) {
   }
   if (item.component === "Segmented" || item.component === "Select") {
     const values = item.values;
-    const count = Array.isArray(values) ? values.length : 0;
+    if (!Array.isArray(values)) throw new Error(`${where}: component ${item.component} needs values`);
+    const count = values.length;
     if (item.component === "Segmented" && (count < 2 || count > 3)) throw new Error(`${where}: component Segmented takes 2 or 3 values`);
     if (item.component === "Select" && count < 4) throw new Error(`${where}: component Select takes 4 or more values`);
     const names = Array.isArray(values) ? values.map((value) => (isObject(value) ? value.value : undefined)) : [];
