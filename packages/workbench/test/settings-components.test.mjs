@@ -1,0 +1,257 @@
+// The component set of the settings tab (docs/spec/settings.md#controls): each component is built once from the markup and the CSS of the
+// settings design, on the tokens of workbench.json, carries its element name and runs its declared command through the shared binder.
+// The stylesheets of index.html are applied in their order, and the rules that reach each component are read from the document.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+import { openSettingsTab, startSettingsTab } from "./support/settings-tab-window.mjs";
+
+const chrome = JSON.parse(readFileSync(new URL("../workbench.json", import.meta.url), "utf8")).chrome;
+const ctx = await startSettingsTab(null);
+await openSettingsTab(ctx);
+for (const link of document.querySelectorAll('link[rel="stylesheet"]')) {
+  const style = document.createElement("style");
+  style.textContent = readFileSync(new URL(`../${link.getAttribute("href")}`, import.meta.url), "utf8");
+  link.replaceWith(style);
+}
+const sc = await import("../settings-components.js");
+// The components draw inside the container of the tab, where the stylesheet of the tab applies.
+const tab = document.getElementById("settingsTab");
+const place = (el) => { tab.replaceChildren(el); return el; };
+const style = (el) => getComputedStyle(el);
+const sides = (s, name) => ["Top", "Right", "Bottom", "Left"].map((side) => s[`${name}${side}`]);
+
+test("the tokens of the components are the lengths of the design", () => {
+  const names = ["set-r", "set-r-in", "set-r-chip", "set-r-pill", "set-text", "set-text-sm", "set-text-help", "set-text-xs", "set-text-chip-badge",
+    "set-btn-pad", "set-btn-gap", "set-toggle-w", "set-toggle-h", "set-knob", "set-knob-inset", "set-seg-pad", "set-seg-b-pad", "set-seg-b-gap",
+    "set-badge-h", "set-badge-pad", "set-chip-h", "set-chip-gap", "set-chip-rm-pad", "set-chip-x", "set-chip-badge-h", "set-chip-badge-pad"];
+  assert.deepEqual(names.map((name) => chrome[name]), ["6px", "4px", "5px", "10px", "12.5px", "12px", "11.5px", "11px", "10px", "12px", "6px",
+    "34px", "20px", "14px", "3px", "2px", "10px", "5px", "20px", "7px", "24px", "5px", "3px", "18px", "16px", "5px"]);
+  assert.equal(chrome["field-h"], "28px");
+  assert.equal(chrome["button-sm-h"], "24px");
+});
+
+test("Button has the variants and the sizes of the design and runs its command", () => {
+  const primary = place(sc.button({ label: "모두 설치", variant: "primary", command: "core.settings.open" }));
+  assert.equal(primary.dataset.expose, "core.settings-tab.button");
+  assert.equal(primary.dataset.variant, "primary");
+  assert.equal(primary.dataset.command, "core.settings.open");
+  const s = style(primary);
+  assert.equal(s.height, "var(--field-h)");
+  assert.deepEqual(sides(s, "padding"), ["0px", "var(--set-btn-pad)", "0px", "var(--set-btn-pad)"]);
+  assert.equal(s.borderRadius, "var(--set-r)");
+  assert.equal(s.fontSize, "var(--set-text)");
+  assert.equal(s.fontWeight, "500");
+  assert.equal(s.gap, "var(--set-btn-gap)");
+  const small = place(sc.button({ label: "작게", size: "sm", command: "core.settings.open" }));
+  assert.equal(small.dataset.variant, "secondary", "the default variant is secondary");
+  assert.equal(style(small).height, "var(--button-sm-h)");
+  assert.deepEqual(sides(style(small), "padding"), ["0px", "var(--space-2)", "0px", "var(--space-2)"]);
+  assert.equal(style(small).fontSize, "var(--set-text-sm)");
+  const icon = place(sc.button({ label: "설정", icon: "settings-diag", command: "core.settings.open", iconOnly: true }));
+  assert.equal(icon.getAttribute("aria-label"), "설정");
+  assert.equal(icon.title, "설정");
+  assert.equal(icon.textContent, "", "an icon-only button shows its label only as its name");
+  assert.equal(style(icon).width, "var(--field-h)");
+  for (const variant of ["ghost", "danger"]) {
+    assert.equal(place(sc.button({ label: variant, variant, command: "core.settings.open" })).dataset.variant, variant);
+  }
+  assert.throws(() => sc.button({ label: "x", variant: "loud", command: "core.settings.open" }), /button variant loud is not one of/);
+});
+
+test("Toggle is the switch of the design and runs its command with the other state", () => {
+  const on = place(sc.toggle({ key: "dim", now: true, label: "흐리게" }));
+  assert.equal(on.getAttribute("role"), "switch");
+  assert.equal(on.getAttribute("aria-checked"), "true");
+  assert.equal(on.dataset.expose, "core.settings-tab.set");
+  assert.equal(on.dataset.command, "core.settings.change");
+  assert.equal(JSON.parse(on.dataset.params).value, false, "the press of an on switch sets off");
+  const s = style(on);
+  assert.deepEqual([s.width, s.height, s.borderRadius], ["var(--set-toggle-w)", "var(--set-toggle-h)", "var(--set-r-pill)"]);
+});
+
+test("Segmented holds its segments in one box of the field height", () => {
+  const seg = place(sc.segmented({ key: "mode", options: [["dark", "어두움"], ["light", "밝음"]], now: "dark" }));
+  assert.equal(seg.dataset.expose, "core.settings-tab.segmented");
+  const s = style(seg);
+  assert.equal(s.height, "var(--field-h)");
+  assert.deepEqual(sides(s, "padding"), Array(4).fill("var(--set-seg-pad)"));
+  assert.equal(s.gap, "var(--set-seg-pad)");
+  const buttons = [...seg.children];
+  assert.deepEqual(buttons.map((b) => [b.textContent, b.dataset.expose, b.getAttribute("aria-pressed")]), [["어두움", "core.settings-tab.choice", "true"], ["밝음", "core.settings-tab.choice", "false"]]);
+  assert.deepEqual(sides(style(buttons[0]), "padding"), ["0px", "var(--set-seg-b-pad)", "0px", "var(--set-seg-b-pad)"]);
+  assert.equal(style(buttons[0]).fontWeight, "600", "the chosen segment is not bold");
+  assert.throws(() => sc.segmented({ key: "mode", options: [["a", "A"]], now: "a" }), /Segmented takes 2 or 3 values/);
+});
+
+test("Badge has the height and the tone of the design", () => {
+  const warn = place(sc.badge({ text: "다름", tone: "warn", icon: "badge-warn" }));
+  assert.equal(warn.dataset.expose, "core.settings-tab.badge");
+  assert.equal(warn.dataset.tone, "warn");
+  assert.ok(warn.querySelector("svg"), "the badge has no icon");
+  const s = style(warn);
+  assert.deepEqual([s.height, s.borderRadius, s.fontSize, s.fontWeight], ["var(--set-badge-h)", "var(--set-r-pill)", "var(--set-text-xs)", "600"]);
+  assert.deepEqual(sides(s, "padding"), ["0px", "var(--set-badge-pad)", "0px", "var(--set-badge-pad)"]);
+  assert.throws(() => sc.badge({ text: "x", tone: "loud" }), /badge tone loud is not one of/);
+});
+
+test("Chip has the height of the design, and a removable chip its remove button", () => {
+  const plain = place(sc.chip({ text: "DOM" }));
+  assert.equal(plain.dataset.expose, "core.settings-tab.value-chip");
+  assert.deepEqual([style(plain).height, style(plain).borderRadius, style(plain).fontSize], ["var(--set-chip-h)", "var(--set-r-chip)", "var(--set-text-help)"]);
+  const removable = place(sc.chip({ text: "네트워크", remove: { command: "core.settings.open", params: {} } }));
+  const x = removable.querySelector("button");
+  assert.equal(x.getAttribute("aria-label"), "네트워크 빼기");
+  assert.equal(x.dataset.command, "core.settings.open");
+  assert.equal(style(removable).paddingRight, "var(--set-chip-rm-pad)");
+  assert.deepEqual([style(x).width, style(x).height], ["var(--set-chip-x)", "var(--set-chip-x)"]);
+  const missing = place(sc.chip({ text: "파일 트리", missing: "files(files) 플러그인 필요" }));
+  assert.ok(missing.classList.contains("set-chip--missing"), "the chip of a missing section is not marked");
+  assert.equal(missing.title, "files(files) 플러그인 필요");
+  assert.equal(style(missing).borderStyle, "dashed");
+});
+
+const { shownValue } = await import("../settings-state.js");
+// jsdom has no layout, so it has no scrollIntoView; the scroll of the highlighted option is recorded here, and its drawn position is left to a
+// window check.
+const scrolled = [];
+window.Element.prototype.scrollIntoView = function scrollIntoView(options) { scrolled.push([this.textContent, options.block]); };
+const settled = () => new Promise((resolve) => window.setTimeout(resolve, 0));
+const key = (el, name) => el.dispatchEvent(new window.KeyboardEvent("keydown", { key: name, bubbles: true, cancelable: true }));
+
+test("Select shows its value in a box of the field height and lists its options with their hints", () => {
+  const sel = place(sc.select({ key: "mode", options: [["dark", "어두움"], ["light", "밝음", "밝은 색"], ["system", "시스템 따름"]], now: "dark", label: "모드" }));
+  const box = sel.querySelector("button");
+  assert.equal(box.dataset.expose, "core.settings-tab.choice");
+  assert.equal(box.getAttribute("aria-haspopup"), "listbox");
+  assert.equal(sel.querySelector('[data-expose="core.settings-tab.select-value"]').textContent, "어두움");
+  const s = style(box);
+  assert.deepEqual([s.height, s.borderRadius, s.fontSize], ["var(--field-h)", "var(--set-r)", "var(--set-text)"]);
+  assert.deepEqual(sides(s, "padding"), ["0px", "var(--space-2)", "0px", "var(--set-input-pad)"]);
+  box.click();
+  const list = sel.querySelector('[role="listbox"]');
+  assert.ok(list, "the press opens no list");
+  assert.equal(box.getAttribute("aria-expanded"), "true");
+  const items = [...list.children];
+  assert.deepEqual(items.map((item) => item.getAttribute("aria-selected")), ["true", "false", "false"]);
+  assert.equal(items[1].querySelector(".set-opt__hint").textContent, "밝은 색");
+  assert.ok(items[0].classList.contains("set-opt--hi"), "the list does not highlight the chosen value");
+  assert.equal(style(items[0]).height, "var(--field-h)");
+  key(box, "ArrowDown");
+  assert.ok(items[1].classList.contains("set-opt--hi"), "↓ does not move the highlight");
+  assert.deepEqual(scrolled.at(-1), ["밝음밝은 색", "nearest"], "the highlighted option is not scrolled into the list");
+  key(box, "Escape");
+  assert.equal(sel.querySelector('[role="listbox"]'), null, "Escape does not close the list");
+  assert.equal(shownValue("mode"), "dark", "a key that moves the highlight changed the value");
+});
+
+test("Enter on the highlighted option of Select runs its command and closes the list", async () => {
+  const sel = place(sc.select({ key: "mode", options: [["dark", "어두움"], ["light", "밝음"]], now: "dark" }));
+  const box = sel.querySelector("button");
+  key(box, "ArrowDown");
+  key(box, "ArrowDown");
+  key(box, "Enter");
+  await settled();
+  assert.equal(shownValue("mode"), "light", "Enter does not choose the highlighted option");
+  assert.equal(box.getAttribute("aria-expanded"), "false", "the choice does not close the list");
+});
+
+test("Text of an address shows its error line under the field and runs no command for an invalid value", () => {
+  const before = shownValue("home");
+  const field = place(sc.text({ key: "home", kind: "address", now: "" }));
+  const input = field.querySelector("input");
+  assert.equal(input.dataset.expose, "core.settings-tab.text");
+  assert.ok(input.classList.contains("set-input--mono"), "an address is not in the fixed-width font");
+  const line = field.querySelector('[data-expose="core.settings-tab.text-error"]');
+  assert.equal(line.textContent, "", "an empty address shows an error");
+  input.value = "ftp://x";
+  input.dispatchEvent(new window.Event("change", { bubbles: true }));
+  assert.equal(line.textContent, "http:// 또는 https:// 로 시작");
+  assert.equal(input.value, "ftp://x", "the field drops the typed text");
+  assert.equal(input.getAttribute("aria-invalid"), "true");
+  assert.deepEqual([style(line).fontSize, style(line).marginTop], ["var(--set-text-help)", "var(--space-1)"]);
+  assert.equal(shownValue("home"), before, "an invalid address was stored");
+  assert.throws(() => sc.text({ key: "home", kind: "mail" }), /text kind mail of home is not text or address/);
+});
+
+test("Number is the stepper of the design with its unit, and an entry moves into the range", () => {
+  const num = place(sc.number({ key: "size", now: 13, min: 10, max: 20, unit: "px", label: "글자 크기" }));
+  assert.equal(num.dataset.expose, "core.settings-tab.stepper");
+  const [down, input, unit, up] = num.children;
+  assert.deepEqual([down.dataset.expose, input.dataset.expose, unit.textContent, up.dataset.expose], ["core.settings-tab.step", "core.settings-tab.number-value", "px", "core.settings-tab.step"]);
+  assert.deepEqual(JSON.parse(up.dataset.params), { key: "size", value: 14, scope: "common" });
+  assert.deepEqual([style(num).height, style(down).width, style(input).width], ["var(--field-h)", "var(--set-step-w)", "var(--set-num)"]);
+  input.value = "99";
+  input.dispatchEvent(new window.Event("change"));
+  assert.equal(input.value, "20", "an entry above the range is not moved to the maximum");
+  const top = place(sc.number({ key: "size", now: 20, min: 10, max: 20 }));
+  assert.equal(top.lastChild.disabled, true, "+ at the maximum is enabled");
+  assert.throws(() => sc.number({ key: "size", now: 30, min: 10, max: 20 }), /not an integer from 10 to 20/);
+});
+
+test("Slider has its value box of the design beside the range, and the box follows the drag", () => {
+  const sl = place(sc.slider({ key: "gap", now: 12, min: 0, max: 32, step: 1, unit: "px", label: "통로" }));
+  const [range, boxWrap] = sl.children;
+  assert.equal(style(sl).gap, "var(--set-slider-gap)");
+  assert.equal(style(boxWrap).width, "var(--set-num-w)");
+  const box = boxWrap.querySelector("input");
+  assert.equal(box.dataset.expose, "core.settings-tab.number-value");
+  assert.equal(boxWrap.querySelector(".set-unit").textContent, "px");
+  assert.equal(range.style.getPropertyValue("--fill-to"), "37.5%");
+  range.value = "16";
+  range.dispatchEvent(new window.Event("input"));
+  assert.equal(box.value, "16", "the box does not follow the drag");
+  assert.throws(() => sc.slider({ key: "gap", now: 1, min: 4, max: 4, step: 1, unit: "px" }), /min 4, which is not below max 4/);
+});
+
+test("Search has the icon, the field and the shortcut hint of the design", () => {
+  const find = place(sc.search({ placeholder: "설정 검색", kbd: "⌘F", command: "core.settings-tab.find" }));
+  const input = find.querySelector("input");
+  assert.equal(input.dataset.command, "core.settings-tab.find");
+  assert.equal(input.dataset.value, "query");
+  assert.deepEqual([style(input).paddingLeft, style(input).paddingRight], ["var(--set-search-pad-start)", "var(--set-search-pad-end)"]);
+  const kbd = find.querySelector(".set-kbd");
+  assert.deepEqual([kbd.textContent, style(kbd).height, style(kbd).right], ["⌘F", "var(--set-kbd-h)", "var(--set-kbd-x)"]);
+});
+
+test("Order draws one row per item with ↑ and ↓ that write the whole order", () => {
+  const list = place(sc.order({ key: "sidebarOrder", now: ["left", "right", "top", "bottom"], labels: { left: "왼쪽", right: "오른쪽", top: "위", bottom: "아래" } }));
+  const rows = [...list.children];
+  assert.deepEqual(rows.map((row) => row.querySelector(".set-order__l").textContent), ["왼쪽", "오른쪽", "위", "아래"]);
+  assert.equal(style(rows[0]).height, "var(--set-order-row-h)");
+  const [up, down] = rows[1].querySelectorAll("button");
+  assert.deepEqual([up.getAttribute("aria-label"), down.getAttribute("aria-label")], ["오른쪽 위로", "오른쪽 아래로"]);
+  assert.deepEqual(JSON.parse(up.dataset.params).value, ["right", "left", "top", "bottom"]);
+  assert.equal(rows[0].querySelector("button").disabled, true, "the first row has ↑");
+  assert.equal(rows[3].querySelectorAll("button")[1].disabled, true, "the last row has ↓");
+});
+
+test("Theme draws one swatch per theme in the colors of the mode, and the chosen one is marked", () => {
+  const themes = ctx.settings.THEMES;
+  const grid = place(sc.theme({ themes, now: themes[1].name, mode: "dark" }));
+  assert.equal(grid.children.length, themes.length);
+  const chosen = grid.children[1];
+  assert.equal(chosen.getAttribute("aria-checked"), "true");
+  assert.equal(chosen.dataset.command, "core.settings.theme");
+  assert.equal(chosen.querySelector(".set-theme__n").textContent, themes[1].name);
+  assert.equal(style(chosen.querySelector(".set-theme__pv")).height, "var(--theme-box-h)");
+  assert.equal(style(grid).gap, "var(--theme-grid-gap)");
+});
+
+test("Status draws one row per part with the badge column, the title over the path and the action", () => {
+  const list = place(sc.status({ rows: [{ key: "mcp", badge: { text: "다름", tone: "warn", icon: "badge-warn" }, title: "MCP 등록", path: "~/.claude.json",
+    action: { label: "고치기", command: "core.setup.check", expose: "core.settings-tab.setup-install" } }] }));
+  const row = list.firstChild;
+  assert.equal(row.dataset.expose, "core.settings-tab.setup");
+  assert.equal(style(row).gridTemplateColumns, "var(--set-status-badge-w) minmax(0, 1fr) auto");
+  assert.equal(row.querySelector(".set-status__p").textContent, "~/.claude.json");
+  const fix = row.querySelector("button");
+  assert.deepEqual([fix.textContent, fix.dataset.expose, fix.classList.contains("set-btn--sm")], ["고치기", "core.settings-tab.setup-install", true]);
+});
+
+test("the status of the tab reports Select with its value and its option values", async () => {
+  place(sc.select({ key: "mode", options: [["dark", "어두움"], ["light", "밝음"], ["system", "시스템 따름"]], now: "light" }));
+  const found = (await ctx.status("core.settings-tab")).controls.find((item) => item.key === "mode" && item.options !== null);
+  assert.ok(found, "the status lists no Select of mode");
+  assert.deepEqual([found.name, found.value, found.label, found.options], ["core.settings-tab.choice", "light", "", ["dark", "light", "system"]]);
+});

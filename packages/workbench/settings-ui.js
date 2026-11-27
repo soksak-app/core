@@ -382,7 +382,8 @@ function controlOf() {
     const index = counts.get(name) ?? 0;
     counts.set(name, index + 1);
     const command = commandOf(el);
-    const isSelect = el.tagName === "SELECT";
+    // A select is the native box of a page or the Select of the component set, which lists its option values in data-options.
+    const isSelect = el.tagName === "SELECT" || el.classList.contains("set-select");
     // default: an element without a row key or a set key has no key.
     const key = el.dataset.key ?? el.dataset.set ?? null;
     return {
@@ -392,9 +393,9 @@ function controlOf() {
       disabled: disabledOf(el, key),
       label: isSelect ? "" : el.textContent.trim(),
       command: command === null ? null : command.name,
-      value: "value" in el && el.tagName !== "BUTTON" && el.type !== "checkbox" ? String(el.value) : null,
+      value: "value" in el && (el.tagName !== "BUTTON" || isSelect) && el.type !== "checkbox" ? String(el.value) : null,
       on: el.type === "checkbox" ? el.checked : el.dataset.on === undefined ? null : el.dataset.on === "true",
-      options: isSelect ? [...el.querySelectorAll("option")].map((option) => option.value) : null,
+      options: !isSelect ? null : el.tagName === "SELECT" ? [...el.querySelectorAll("option")].map((option) => option.value) : JSON.parse(el.dataset.options),
     };
   };
 }

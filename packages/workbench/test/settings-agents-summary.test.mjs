@@ -16,7 +16,7 @@ test("the summary of the agent group is a warn badge with the warning icon", { t
   await ctx.run("core.settings-tab.nav", { page: "agents" });
   await settled();
   await settled();
-  const summary = ctx.document.querySelector(".set-actions .set-badge--warn");
+  const summary = ctx.document.querySelector(".set-actions .set-badge[data-tone=\"warn\"]");
   assert.equal(summary?.textContent, "4개 중 4개가 다름", "the summary shows the count of the parts that differ or are missing");
   const icon = summary.querySelector("svg");
   assert.ok(icon, "the summary badge has the warning icon");

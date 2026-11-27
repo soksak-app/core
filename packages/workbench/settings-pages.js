@@ -57,12 +57,17 @@ function swatch(theme) {
   return el;
 }
 
-/** The theme row: the swatch grid of the themes, with the chip of a project override (docs/spec/settings.md#scope-of-a-control). */
-function themeRow() {
+/** The swatch grid of the themes, the control of the component Theme (docs/spec/settings.md#controls). */
+export function themeGrid() {
   const grid = element("div", "th-grid");
   for (const theme of THEMES) grid.append(swatch(theme));
+  return grid;
+}
+
+/** The theme row: the swatch grid of the themes, with the chip of a project override (docs/spec/settings.md#scope-of-a-control). */
+function themeRow() {
   const marks = scopeMarks("theme", "테마");
-  return row({ wide: true, control: grid, key: "theme", extras: marks });
+  return row({ wide: true, control: themeGrid(), key: "theme", extras: marks });
 }
 
 /** The folder control: the path in a fixed-width font and the button that chooses another folder (docs/spec/settings.md#controls). */
