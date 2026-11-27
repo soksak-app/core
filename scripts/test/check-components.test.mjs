@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync, readdirSync } from "node:fs";
 
-import { auditMygoFile, auditRepository, auditWebModule, mygoSources, webModules } from "../check-components.mjs";
+import { auditGenericFactories, auditMygoFile, auditRepository, auditWebModule, mygoSources, webModules } from "../check-components.mjs";
 
 test("a web module function that creates an element is a finding at its line, named by its declaration", () => {
   const text = ["export function row() {", "  return element(\"div\", \"row\");", "}", "", "function page() {", "  // element(\"p\") in a comment", "  return element(\"p\");", "}"].join("\n");
@@ -81,4 +81,25 @@ test("the notice center, the notice mark of a tab and the notice view draw every
   const { findings } = auditRepository();
   const noticeFiles = ["packages/workbench-mygo/src/notice_center_draw.go", "packages/workbench-mygo/src/tab_notifications.go", "packages/workbench/notice-view.js"];
   assert.deepEqual(findings.filter(({ file }) => noticeFiles.includes(file)).map(({ file, line, what }) => `${file}:${line}: ${what}`), []);
+});
+
+// A generic element factory is a function of a component module whose createElement takes a tag that is a parameter: the objects it
+// draws are arbitrary, so no component names them. Its definition is a finding, and each call of it outside the component modules is one.
+test("a generic element factory of a component module is a finding at its definition and at each call outside the component set", () => {
+  const modules = [
+    { file: "packages/workbench/components-notice.js", text: "export const el = (document, tag, className) => {\n  const node = document.createElement(tag);\n  node.className = className;\n  return node;\n};\n" },
+    { file: "packages/workbench/notice-view.js", text: "import { el } from \"./components-notice.js\";\nexport const line = (document) => el(document, \"div\", \"line\");\n" },
+  ];
+  assert.deepEqual(auditGenericFactories(modules), [
+    { file: "packages/workbench/components-notice.js", line: 1, where: "el", what: "generic element factory el creates an element whose tag is a parameter" },
+    { file: "packages/workbench/notice-view.js", line: 2, where: "el", what: "calls the generic element factory el outside a component module" },
+  ]);
+});
+
+test("a component whose tag is a literal is not a factory, and a private helper of a component module is not checked", () => {
+  const modules = [
+    { file: "packages/workbench/components-card.js", text: "export const badge = (document) => document.createElement(\"span\");\nconst cell = (document, tag) => document.createElement(tag);\n" },
+    { file: "packages/workbench/card.js", text: "import { badge } from \"./components-card.js\";\nexport const b = (document) => badge(document);\n" },
+  ];
+  assert.deepEqual(auditGenericFactories(modules), []);
 });

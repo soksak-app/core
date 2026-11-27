@@ -12,8 +12,9 @@
 //
 //   node scripts/check-components.mjs
 import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { parse } from "acorn";
 
 const ROOT = new URL("../", import.meta.url).pathname;
 const WEB_DIR = "packages/workbench";
@@ -77,6 +78,108 @@ export function webModules(names) {
   return names.filter((name) => name.endsWith(".js") && !WEB_COMPONENT_FILE.test(name) && !WEB_COMPONENT_MODULES.includes(name));
 }
 
+// A generic element factory draws objects that no component names: a function of a component module whose createElement takes a tag that
+// is a parameter (F1290-32). The module is parsed with acorn, so the check reads the calls and not their text.
+const ACORN_OPTIONS = { ecmaVersion: "latest", sourceType: "module", locations: true };
+/** Whether a web module of the workbench belongs to the component set. */
+const isComponentFile = (file) => {
+  const name = file.split("/").pop();
+  return WEB_COMPONENT_FILE.test(name) || WEB_COMPONENT_MODULES.includes(name);
+};
+const FUNCTION_TYPES = ["FunctionDeclaration", "FunctionExpression", "ArrowFunctionExpression"];
+
+/** Each node of a syntax tree, depth first. */
+function* nodesOf(node) {
+  if (!node || typeof node.type !== "string") return;
+  yield node;
+  for (const key of Object.keys(node)) {
+    if (key === "loc") continue;
+    const value = node[key];
+    if (Array.isArray(value)) for (const child of value) yield* nodesOf(child);
+    else if (value && typeof value.type === "string") yield* nodesOf(value);
+  }
+}
+
+/** The top-level functions of a module: the name, the function node and the line of each declaration. */
+function topLevelFunctions(ast) {
+  const found = [];
+  for (const statement of ast.body) {
+    const declaration = statement.type === "ExportNamedDeclaration" ? statement.declaration : statement;
+    if (!declaration) continue;
+    const line = statement.loc.start.line;
+    const exported = statement.type === "ExportNamedDeclaration";
+    if (declaration.type === "FunctionDeclaration") found.push({ name: declaration.id.name, fn: declaration, line, exported });
+    if (declaration.type === "VariableDeclaration") {
+      for (const item of declaration.declarations) {
+        if (item.init && FUNCTION_TYPES.includes(item.init.type)) found.push({ name: item.id.name, fn: item.init, line, exported });
+      }
+    }
+  }
+  return found;
+}
+
+/** Whether a function creates an element whose tag is one of its parameters. */
+function createsWithParameterTag(fn) {
+  const parameters = new Set(fn.params.filter((param) => param.type === "Identifier").map((param) => param.name));
+  for (const node of nodesOf(fn.body)) {
+    if (node.type !== "CallExpression") continue;
+    const callee = node.callee;
+    const named = (callee.type === "MemberExpression" && !callee.computed && callee.property.name === "createElement") ||
+      (callee.type === "Identifier" && callee.name === "createElement");
+    if (named && node.arguments[0]?.type === "Identifier" && parameters.has(node.arguments[0].name)) return true;
+  }
+  return false;
+}
+
+/**
+ * The generic element factories of the workbench modules and their call sites outside the component set. modules holds {file, text}
+ * of each workbench .js module; a factory defined in a component module is a finding at its line, and each call of an exported factory
+ * from a module outside the component set is a finding at the call.
+ */
+export function auditGenericFactories(modules) {
+  const findings = [];
+  const exported = new Map();
+  for (const { file, text } of modules) {
+    if (!isComponentFile(file)) continue;
+    const ast = parse(text, ACORN_OPTIONS);
+    const names = new Map();
+    // Only an exported factory is a finding: a private helper builds the named components of its own module and gives no page an
+    // arbitrary object, so it is not checked (F1290-32).
+    for (const { name, fn, line, exported: isExported } of topLevelFunctions(ast)) {
+      if (!isExported || !createsWithParameterTag(fn)) continue;
+      findings.push({ file, line, where: name, what: `generic element factory ${name} creates an element whose tag is a parameter` });
+      names.set(name, line);
+    }
+    for (const statement of ast.body) {
+      if (statement.type === "ExportNamedDeclaration" && statement.declaration) {
+        const declared = statement.declaration.type === "FunctionDeclaration" ? [statement.declaration.id.name]
+          : statement.declaration.declarations?.map((item) => item.id.name) ?? [];
+        for (const name of declared) if (names.has(name)) exported.set(`${file}#${name}`, true);
+      }
+    }
+  }
+  for (const { file, text } of modules) {
+    if (isComponentFile(file) || exported.size === 0) continue;
+    const ast = parse(text, ACORN_OPTIONS);
+    const local = new Map();
+    for (const statement of ast.body) {
+      if (statement.type !== "ImportDeclaration") continue;
+      const from = `${dirname(file)}/${statement.source.value.replace(/^\.\//, "")}`;
+      for (const specifier of statement.specifiers) {
+        const key = `${from}#${specifier.imported?.name}`;
+        if (specifier.type === "ImportSpecifier" && exported.has(key)) local.set(specifier.local.name, specifier.imported.name);
+      }
+    }
+    if (local.size === 0) continue;
+    for (const node of nodesOf(ast)) {
+      if (node.type !== "CallExpression" || node.callee.type !== "Identifier" || !local.has(node.callee.name)) continue;
+      const name = local.get(node.callee.name);
+      findings.push({ file, line: node.loc.start.line, where: name, what: `calls the generic element factory ${name} outside a component module` });
+    }
+  }
+  return findings;
+}
+
 /** The mygo draw sources that the check reads: every .go of the mygo workbench except the test files and the component files. */
 export function mygoSources(names) {
   return names.filter((name) => name.endsWith(".go") && !name.endsWith("_test.go") && !MYGO_COMPONENT_FILE.test(name));
@@ -88,7 +191,8 @@ export function auditRepository(root = ROOT) {
   const webFindings = webFiles.flatMap((name) => auditWebModule(`${WEB_DIR}/${name}`, readFileSync(join(root, WEB_DIR, name), "utf8")));
   const mygoFiles = mygoSources(readdirSync(join(root, MYGO_DIR)));
   const mygoFindings = mygoFiles.flatMap((name) => auditMygoFile(`${MYGO_DIR}/${name}`, readFileSync(join(root, MYGO_DIR, name), "utf8")));
-  return { findings: [...webFindings, ...mygoFindings] };
+  const factoryFindings = auditGenericFactories(readdirSync(join(root, WEB_DIR)).filter((name) => name.endsWith(".js")).map((name) => ({ file: `${WEB_DIR}/${name}`, text: readFileSync(join(root, WEB_DIR, name), "utf8") })));
+  return { findings: [...webFindings, ...mygoFindings, ...factoryFindings] };
 }
 
 function main() {
