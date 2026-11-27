@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1250-4: The mygo settings tab draws its text and its fields in the UI font of the declaration, and a row label is set-text at weight 550 in the text color, as the web tab and the design draw them.
 - F1250-4: The mygo foot of the settings tab is the .c-foot of the design: 34 points high with and without the toast, with the ok icon and the saving line, and a toast of 26 points with the ghost sm undo button; the pane fills the room above the foot. The chrome metrics set-foot-h, set-toast-h, set-toast-pad-start and set-toast-pad-end hold the lengths.
 - F1250-4: The mygo plugin page draws an Order item as one row per side with ↑ and ↓, and the mygo store keeps it as the type order, refusing a value that does not hold the four sides once each with the text of the web workbench.
 - F1250-4: The mygo plugin page draws the Theme, Chip and Search items: the swatches of the catalog, one chip per value with the × of a removable chip, and a search that runs its command with each typed text and keeps the text.
