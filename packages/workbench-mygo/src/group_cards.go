@@ -69,18 +69,13 @@ func (s *Shell) drawGroupCard(c *ui.Context, id string, rect layout.Rect, inset 
 	card.FocusRing(false).Role(ui.RoleGroup).Label(record.Name).Absolute().Left(float32(rect.X)+inset).Top(float32(rect.Y)+inset).
 		Size(float32(rect.W), float32(rect.H)).Background(s.palette.GroupLook(s.planes.Level(id)+1, s.metrics.groupFillFade).Body).
 		Radius(s.palette.CardRadius()).PassThrough()
-	radius := s.palette.CardRadius()
-	ui.Box(c).Absolute().Left(float32(head.X)+inset).Top(float32(head.Y)+inset).Size(float32(head.W), float32(head.H)).Radius(radius, radius, 0, 0).Clip().
-		Children(func() { s.drawGroupHead(c, id, record.Name, float32(head.W), float32(head.H)) })
-	ui.Box(c).Absolute().Left(float32(rect.X)+inset).Top(float32(rect.Y)+inset).Size(float32(rect.W), float32(rect.H)).
-		Border(s.palette.CardBorder(), s.frameColor(id)).Radius(radius).PassThrough()
+	s.groupHeadBox(c, head, inset, func() { s.drawGroupHead(c, id, record.Name, float32(head.W), float32(head.H)) })
+	s.groupFrame(c, id, rect, inset)
 	// At the seam the frame has no border, and its line is the line of the plane around it; the mark of the focus colors that line, as
 	// the focus ring of a content card does. A nested group card and the focused card draw later, so the innermost mark owns a line that
 	// several marked boxes end on (docs/spec/groups.md#drawing).
 	if s.palette.Seam() && s.frameColor(id) != s.palette.Edge {
-		line := s.palette.BorderWidth
-		ui.Box(c).Absolute().Left(float32(rect.X)+inset-line).Top(float32(rect.Y)+inset-line).Size(float32(rect.W)+2*line, float32(rect.H)+2*line).
-			Border(line, s.frameColor(id)).PassThrough()
+		s.groupSeamFrame(c, id, rect, inset)
 	}
 }
 
@@ -341,11 +336,8 @@ func (s *Shell) drawGroupHead(c *ui.Context, id, name string, width, height floa
 	s.heads[id] = fit
 	kept = shownKept(fit, kept)
 	target := renameTarget{Kind: "group", ID: id}
-	look := s.palette.GroupLook(s.planes.Level(id)+1, s.metrics.groupFillFade)
-	header := ui.Row(s.binder.Name(c, "core.group.header", id))
-	header.Size(width, height).PaddingX(pad).AlignItems(ui.Center).Gap(m.cardHeadGap).Clip().
-		Role(ui.RoleGroup).Label("core.group.header").BorderWidth(0, 0, s.palette.BorderWidth, 0).BorderColor(look.Line).Background(look.Head).Children(func() {
-		ui.Box(c).Absolute().Size(0, 0).Children(func() {
+	s.groupHeader(c, id, width, height, pad, func() {
+		absentSlots(c, func() {
 			if fit.Tools == "bar" {
 				s.binder.Absent(c, "core.card.tools", "core.card.tools", id, cardParam{Card: id})
 				return
@@ -379,7 +371,7 @@ func (s *Shell) drawGroupHead(c *ui.Context, id, name string, width, height floa
 			// buttons take their own presses, so only the name starts the drag, and its release ends it.
 			label.HandleInput(s.groupHeadInput(id))
 			label.Children(func() {
-				ui.Text(c, name).SingleLine().Ellipsis("…").LineHeight(m.lineHeight).FontSize(size).TextColor(s.palette.Fg)
+				s.groupNameText(c, name, size)
 			})
 		}
 		if fit.Tools != "bar" {
@@ -387,7 +379,7 @@ func (s *Shell) drawGroupHead(c *ui.Context, id, name string, width, height floa
 			s.headButton(c, "core.card.tools", "core.card.tools", id, cardParam{Card: id}, "카드 도구", s.headIcon("card-more", true), true, false)
 			return
 		}
-		ui.Row(c).Gap(m.cardActsGap).Padding(m.cardActsPad).Radius(s.radiusSmall()).Border(s.palette.BorderWidth, s.palette.Edge).Shrink(0).Children(func() {
+		s.groupActionsRow(c, func() {
 			s.drawToolRow(c, id, tools)
 		})
 	})

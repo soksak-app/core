@@ -397,7 +397,7 @@ func (s *Shell) drawSeat(c *ui.Context, tab layout.Tab, box layout.Rect) {
 		s.drawPluginPlaceholder(c, tab)
 		return
 	case unit.Composition == nil:
-		ui.Text(c, tab.Plugin+" 플러그인에는 화면이 없습니다.").FontSize(s.textBody()).TextColor(s.palette.Muted)
+		s.surfaceStateText(c, tab.Plugin+" 플러그인에는 화면이 없습니다.")
 		return
 	}
 	// A surface whose image detach is pending is not placed, so the host creates no view for it.
@@ -406,7 +406,7 @@ func (s *Shell) drawSeat(c *ui.Context, tab layout.Tab, box layout.Rect) {
 	}
 	// A stopped surface keeps a state label; the status row of its card shows the reason in the error toast.
 	if _, stopped := s.surfaces.stopped(tab.ID); stopped {
-		ui.Text(c, "열 수 없음").FontSize(s.textBody()).TextColor(s.palette.Muted)
+		s.surfaceStateText(c, "열 수 없음")
 		return
 	}
 	s.standSurface(c, &heldSurface{tab: tab, composition: unit.Composition, box: box}, box)
@@ -419,7 +419,7 @@ func (s *Shell) drawSectionSeat(c *ui.Context, seat SidebarSeat) {
 	if reason, stopped := s.surfaces.failed[seat.SurfaceID]; stopped {
 		if seat.Visible {
 			s.errors.Show("surface "+seat.SurfaceID, reason, "")
-			ui.Text(c, "열 수 없음").FontSize(s.textBody()).TextColor(s.palette.Muted)
+			s.surfaceStateText(c, "열 수 없음")
 		}
 		return
 	}
@@ -475,7 +475,7 @@ func (s *Shell) standSurface(c *ui.Context, surface *heldSurface, box layout.Rec
 	id := surface.tab.ID
 	s.surfaces.drawn[id] = box
 	s.holdSurface(surface)
-	ui.Box(c.Key(SurfaceSlot{ID: id})).FillWidth().FillHeight().Role(ui.RoleGroup).Children(func() {
+	surfaceSlot(c, id, func() {
 		if view, key, ok := s.options.Element(id); ok {
 			// The framework rounds each edge of a native view to the nearest device pixel, as it does for an edge that it paints, so a
 			// view and the lines beside it share their device pixels at any place of the plane.
