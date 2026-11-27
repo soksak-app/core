@@ -286,9 +286,9 @@ func (d *Declarations) DefaultPalette() (Palette, error) {
 }
 
 // AccentForeground is the text color on the accent (docs/spec/settings.md#controls): the chrome value acc-fg-on-light when the WCAG
-// relative luminance of the accent is above 0.4, else acc-fg-on-dark, accentForeground of packages/workbench/accent-foreground.js
-// (docs/spec/cases/accent-foreground.json). The module has no color library, and the luminance is the formula of the WCAG definition,
-// with the linear part of a channel up to 0.03928, as the settings design computes it.
+// relative luminance of the accent is above the chrome number acc-fg-threshold, else acc-fg-on-dark, accentForeground of
+// packages/workbench/accent-foreground.js (docs/spec/cases/accent-foreground.json). The module has no color library, and the luminance
+// is the formula of the WCAG definition, with the linear part of a channel up to 0.03928, as the settings design computes it.
 func (d *Declarations) AccentForeground(accent ui.Color) ui.Color {
 	linear := func(channel uint8) float64 {
 		value := float64(channel) / 255
@@ -297,7 +297,7 @@ func (d *Declarations) AccentForeground(accent ui.Color) ui.Color {
 		}
 		return math.Pow((value+0.055)/1.055, 2.4)
 	}
-	if 0.2126*linear(accent.R)+0.7152*linear(accent.G)+0.0722*linear(accent.B) > 0.4 {
+	if 0.2126*linear(accent.R)+0.7152*linear(accent.G)+0.0722*linear(accent.B) > d.ChromeNumber("acc-fg-threshold", "") {
 		return ui.Hex(d.ChromeValue("acc-fg-on-light"))
 	}
 	return ui.Hex(d.ChromeValue("acc-fg-on-dark"))
