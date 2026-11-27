@@ -7,6 +7,7 @@
 const ACCOUNT_ID = /^[a-z][a-z0-9-]{0,39}$/;
 /** The most characters of a name of an account and of a label of a usage line. */
 const TEXT_MAX = 40;
+const SOURCE_MAX = 80; // docs/spec/plugins.md#accounts: the source of a login is 1 to 80 characters.
 /** The reads of the stored accounts before a change gives up, as runtime.data.change does (docs/spec/plugins.md#plugin-data). */
 const CHANGE_READS = 64;
 /** An ISO 8601 date and time. */
@@ -53,10 +54,11 @@ function recordsReason(records, kinds) {
   return null;
 }
 
-/** The reason why the output of a status program is not {login, until, usage}, or null. */
+/** The reason why the output of a status program is not {login, source, until, usage}, or null. */
 function statusReason(value) {
-  if (!hasMembers(value, ["login", "until", "usage"])) return "printed no object {login, until, usage}";
+  if (!hasMembers(value, ["login", "source", "until", "usage"])) return "printed no object {login, source, until, usage}";
   if (value.login !== true && value.login !== false && value.login !== null) return "printed a login that is not true, false or null";
+  if (value.source !== null && !isText(value.source, SOURCE_MAX)) return "printed a source that is not a text of 1 to 80 characters or null";
   if (value.until !== null && !isInstant(value.until)) return "printed an until that is not an ISO 8601 text or null";
   if (!Array.isArray(value.usage)) return "printed a usage that is not a list";
   for (const [index, line] of value.usage.entries()) {
@@ -86,8 +88,10 @@ function exitReason(reply) {
  * display with the place settings <plugin>.
  */
 export function createAccounts({ host, declarations, data, changed, failed }) {
-  // The state that the last status run of each account reported: plugin → id → {login, until, usage}.
+  // The state that the last status run of each account reported: plugin → id → {login, source, until, usage}.
   const states = new Map();
+  // The text of the failure of the last status run of each account, null or absent after a run that read its state: plugin → id → text.
+  const statusErrors = new Map();
   // The run of the login of each account while it runs: plugin → id → run.
   const logins = new Map();
   // The end of the last queued status or logout run of each plugin, after which the next one starts.
@@ -195,8 +199,12 @@ export function createAccounts({ host, declarations, data, changed, failed }) {
         const reason = statusReason(value);
         if (reason !== null) throw new Error(`account ${record.name}: ${declared(plugin).accounts.programs.status} ${reason}`);
         entries(states, plugin).set(id, value);
+        entries(statusErrors, plugin).delete(id);
         changed();
       } catch (error) {
+        // The failure is the error of the account row until the next status run reads its state.
+        entries(statusErrors, plugin).set(id, error.message);
+        changed();
         failed(plugin, error.message);
       }
     });
@@ -260,12 +268,16 @@ export function createAccounts({ host, declarations, data, changed, failed }) {
   }
 
   async function remove({ plugin, id }) {
-    refuseRunning(plugin, recordOf(plugin, id));
+    const record = recordOf(plugin, id);
+    refuseRunning(plugin, record);
+    // The logout program runs in the home before the record and the home go; a logout that fails keeps both and throws its reason.
+    await queue(plugin, () => run(plugin, "logout", record));
     await change(plugin, (stored) => {
       if (!stored.some((item) => item.id === id)) throw new Error(`account ${id} is not defined`);
       return stored.filter((item) => item.id !== id);
     });
     entries(states, plugin).delete(id);
+    entries(statusErrors, plugin).delete(id);
     await host.call("accountHomeRemove", { plugin, id });
     changed();
     return null;
@@ -275,17 +287,22 @@ export function createAccounts({ host, declarations, data, changed, failed }) {
     const record = recordOf(plugin, id);
     refuseRunning(plugin, record);
     const running = entries(logins, plugin);
+    let reply = null;
+    let failure = null;
     try {
-      const reply = await run(plugin, "login", record, (runId) => {
+      reply = await run(plugin, "login", record, (runId) => {
         running.set(id, runId);
         changed();
       });
-      if (reply === null) return null;
+    } catch (error) {
+      failure = error; // the status is read after every exit, and then the exit status is thrown.
     } finally {
       running.delete(id);
       changed();
     }
+    if (failure === null && reply === null) return null; // a cancelled run has no exit, so no status is read after it.
     readState(plugin, id);
+    if (failure !== null) throw failure;
     return null;
   }
 
@@ -309,10 +326,11 @@ export function createAccounts({ host, declarations, data, changed, failed }) {
   function list(plugin) {
     const state = entries(states, plugin);
     const running = entries(logins, plugin);
+    const errors = entries(statusErrors, plugin);
     return records(plugin).toSorted(byName).map((record) => {
       // default: an account before its first status run has no login state and no usage.
-      const { login: now, until, usage } = state.get(record.id) ?? { login: null, until: null, usage: [] };
-      return { ...record, login: now, until, usage, running: running.has(record.id) };
+      const { login: now, source, until, usage } = state.get(record.id) ?? { login: null, source: null, until: null, usage: [] };
+      return { ...record, login: now, source, until, usage, running: running.has(record.id), error: errors.get(record.id) ?? null };
     });
   }
 

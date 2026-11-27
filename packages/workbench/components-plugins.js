@@ -141,6 +141,11 @@ export function plugAccountLine(text) {
   return element("p", "set-account__line", text);
 }
 
+/** The error of a failed status run of an account, under its line (docs/spec/plugins.md#accounts). */
+export function plugAccountError(text) {
+  return element("p", "set-help set-help--err", text);
+}
+
 /** The buttons of an account (docs/spec/settings.md#plugin-page). */
 export function plugAccountButtons(children) {
   const buttons = element("div", "set-account__buttons");

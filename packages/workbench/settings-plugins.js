@@ -5,7 +5,7 @@ import { pluginAccounts, pluginCategories, pluginUnits } from "./environment.js"
 import { settingDefinitions, pluginsOfCategory, missingPluginValue } from "./settings.js";
 import { ACCOUNTS_DESCRIPTION } from "./settings-rows.js";
 import { button as componentButton, caption, chipRow, pluginIcon, pluginList, section } from "./settings-components.js";
-import { plugAccount, plugAccountButtons, plugAccountLine, plugAccountNew, plugAfter, plugBrowseCard, plugBrowseHead, plugCaption, plugChip, plugActions, plugHead, plugName, plugNeed, plugNeeds, plugRemoval, plugRow, plugSearchField, plugSegment, appUpdateRow, outdatedRow } from "./components-plugins.js";
+import { plugAccount, plugAccountButtons, plugAccountError, plugAccountLine, plugAccountNew, plugAfter, plugBrowseCard, plugBrowseHead, plugCaption, plugChip, plugActions, plugHead, plugName, plugNeed, plugNeeds, plugRemoval, plugRow, plugSearchField, plugSegment, appUpdateRow, outdatedRow } from "./components-plugins.js";
 import { accounts } from "./accounts-exposure.js";
 import { button, badge, iconButton, row, scopeMarks, select, slider, textField, toggle, choice, editable } from "./settings-controls.js";
 import { pluginSideOrder } from "./settings-sides.js";
@@ -458,12 +458,12 @@ function accountsGroup(unit) {
   return section({ label: "계정", description: ACCOUNTS_DESCRIPTION, rows: [...rows, row({ label: "새 계정", control: fresh, key: "account-new", wide: true })] });
 }
 
-/** The login text of an account (docs/spec/plugins.md#accounts). */
+/** The login text of an account, then the source that covers its login (docs/spec/plugins.md#accounts). */
 function loginText(account) {
-  if (account.running) return "로그인 중";
-  if (account.login === true) return account.until === null ? "로그인됨" : `로그인됨 · ${account.until}까지`;
-  if (account.login === false) return "로그인 안 됨";
-  return "-";
+  const text = account.running ? "로그인 중"
+    : account.login === true ? (account.until === null ? "로그인됨" : `로그인됨 · ${account.until}까지`)
+    : account.login === false ? "로그인 안 됨" : "-";
+  return account.source === null ? text : `${text} · ${account.source}`;
 }
 
 /** One account row: its identifier, its CLI kind, its login state and its usage, and its buttons (docs/spec/settings.md#plugin-page). */
@@ -471,6 +471,8 @@ function accountRow(plugin, kinds, account) {
   // default: docs/spec/settings.md#plugins, an account whose kind the declaration no longer names shows its kind value.
   const kind = kinds.find((item) => item.value === account.kind)?.label ?? account.kind;
   const children = [plugAccountLine(`${account.id} · ${kind} · ${loginText(account)}`)];
+  // The text of a failed status run is the error of the row until a status run reads the state (docs/spec/plugins.md#accounts).
+  if (account.error !== null) children.push(plugAccountError(account.error));
   for (const usage of account.usage) {
     children.push(caption(usage.resets === null ? `${usage.label} ${usage.used}%` : `${usage.label} ${usage.used}% · ${usage.resets} 초기화`));
   }

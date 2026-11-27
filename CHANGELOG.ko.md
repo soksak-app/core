@@ -45,6 +45,13 @@
 - F1290-9: 프로젝트 홈이 보이는 개체를 `components-home.js`의 컴포넌트로 그리고, 컴포넌트 검사가 `home.js`에서 발견 사항을 내지 않는다.
 - F1290-21: 프로젝트 탭 높이 테스트가 공간 탭 높이가 아니라 선언된 프로젝트 칩 높이(24 point)와 비교한다. 프로젝트 탭 명세와 같다.
 
+- F1308: account의 status가 login을 덮는 출처를 보고하고, 계정 행이 login text 뒤에 그것을 보인다.
+- F1307: exit 0 이외의 status로 끝난 login도 exit 뒤 계정 status를 읽고, login error는 그대로 보인다.
+- F1309: texts and languages plan이 text catalog, resolver, status `core.language`, plugin text, 검사를 밝힌다. 작업은 현재 core release 뒤로 보류한다.
+- F1304-1: 프로젝트 명세가 폴더 열기의 element core.home.open-folder를 선언 목록과 문장에 적는다.
+- F1305: 마지막 status 실행이 실패한 계정은 그 실패의 text를 행의 error로 보이며, core.accounts 상태는 상태를 읽는 status 실행 전까지 계정마다 error를 담는다.
+- F1301: core.accounts.remove는 record와 home을 지우기 전에 계정의 logout 프로그램을 home에서 실행한다. 실패한 logout은 둘 다 남기고 오류를 보인다.
+- F1300: 플러그인 명세의 소유 세션 문장은 어느 플러그인의 표면이든 sessions를 선언한 플러그인의 세션을 연다고 말하며, 이는 워크벤치의 검사와 같다.
 - F1217-17-16: mygo host가 섹션 추가… select의 각 항목에 플러그인 id를 힌트로 보인다. 웹 host와 같다.
 - F1217-17-15: mygo host가 버튼 새 세트에 선언된 더하기 아이콘을 글자 앞에 그린다. 웹 host와 같다.
 - F1217-17-4: 동작 페이지의 언어 행은 mygo host에서도 자동 (시스템), 한국어, English, 日本語의 select다. mygo 행의 자동 선택 이름은 자동이었다.

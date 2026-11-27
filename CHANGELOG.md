@@ -45,6 +45,13 @@
 - F1290-9: The project home draws its objects through components of `components-home.js`, and the component check reports no finding for `home.js`.
 - F1290-21: The project tab test compares the tab height with the declared project chip height (24 points), as the project tab spec states, not with the space tab height.
 
+- F1308: The status of an account reports the source covering its login, and the account row shows it after the login text.
+- F1307: A login that exits with a status other than 0 reads the account status after its exit, and its error is still shown.
+- F1309: The texts and languages plan states the text catalog, the resolver, the status `core.language`, the plugin texts and the checks; the work is held until the current core release.
+- F1304-1: The project specification names the element core.home.open-folder of 폴더 열기 in its declared list and its sentence.
+- F1305: An account whose last status run failed shows the text of the failure as the error of its row, and the status of core.accounts carries the error of each account until a status run reads its state.
+- F1301: core.accounts.remove runs the logout program of the account in its home before it removes the record and the home; a failed logout keeps both and shows its error.
+- F1300: The owned-session sentence of the plugin specification states that a surface of any plugin opens a session of a plugin that declares sessions, as the workbench checks.
 - F1217-17-16: The mygo host shows the plugin id of each section option of the select 섹션 추가… as its hint, as the web host does.
 - F1217-17-15: The mygo host draws the declared plus icon before the label of the button 새 세트, as the web host does.
 - F1217-17-4: The language row of the 동작 page is a select of 자동 (시스템), 한국어, English and 日本語 in the mygo host too; the mygo row named the automatic choice 자동.
