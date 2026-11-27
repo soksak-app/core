@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1283-1: The record references name the headings that the specifications have, and a reference to a removed file names the file without an anchor.
 - F1288-1: The Rust host refusal method for runtime.log calls is private, which removes the build warning about its private call type.
 - F1290: Every visible object of every screen, including one that appears once, is a component of the set, and every screen reuses one component per object.
 - F1295: The Go host theme-record test ends its waits at a deadline and names the records, probe events and host errors it saw, and waits for the first call of the second view.
