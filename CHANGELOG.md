@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1250-4-10: A declared Search lowers to the search field with its command, placeholder and shortcut, and a Search field on another component is refused by name.
 - F1217-17-23-3: The plugin-api, Go and Rust readers check the rowControls and note props of the Order component: rowControls is a list of "toggle" and of select entries with the sidebar-sets source and a text prefix, and note is focus.
 - F1250-2-5: The web readers take the value forms of the data components: Status reads the parts of core.setup and shows the badge 오류 with tone warn for a part with an error, Chip with source reads its {value, label} list, Chip remove is a boolean that draws the × with the item command, and a source that gives null draws the empty state.
 - F1217-17-8: The web host draws the plus icon on the button 설치 of a Browse row.
