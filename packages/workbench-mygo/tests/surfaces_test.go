@@ -29,7 +29,7 @@ const installedDocument = `{"plugins": [
 			"data": {"notes": {"schema": {"type": "string"}, "default": "none", "format": 2},
 				"marks": {"schema": {"type": "array", "items": {"type": "string"}}, "default": ["start"]},
 				"point": {"schema": {"type": "object"}, "default": {}}},
-			"settings": {"cursor.shape": {"type": "enum", "label": "모양", "default": "block", "values": ["block", "beam"]}, "shell": {"type": "string", "label": "셸", "default": "login", "maxLength": 64}},
+			"settings": [{"id":"main","label":"Main","description":"Sample page.","sections":[{"id":"s","label":"S","items":[{"component":"Segmented","label":"모양","key":"cursor.shape","values":[{"value":"block","label":"block"},{"value":"beam","label":"beam"}],"default":"block"},{"component":"Text","label":"셸","key":"shell","kind":"text","default":"login","maxLength":64}]}]}],
 			"surface": {"menu": [{"title": "닫기", "command": "textprobe.close"}], "drop": "textprobe.drop", "composition": {"kind": "view", "page": "ui/textprobe.html", "regions": [{"name": "view", "kind": "image", "input": "dom", "sidecar": "@scope/sidecar-probe", "present": "copy"}]}}}},
 	{"id": "boxprobe", "package": "@scope/plugin-boxprobe", "version": "1.0.0", "folder": "/installed/plugin",
 		"diagnostics": {"module": "ui/diagnostics.js", "exposes": {"status": [{"name": "boxprobe.probe"}]}},

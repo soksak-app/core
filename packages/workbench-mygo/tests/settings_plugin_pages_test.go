@@ -188,7 +188,7 @@ func TestAHeldOperationIsListedAndItsActionRunsItWithEnd(t *testing.T) {
 // A string setting of a plugin is a text field named core.settings-tab.text, with the key as its item, in the page of the plugin
 // (docs/spec/settings.md#controls).
 func TestAStringSettingOfAPluginIsATextFieldInItsPage(t *testing.T) {
-	document := strings.Replace(acmeDocument, `"settings":{`, `"settings":{"title":{"type":"string","label":"제목","default":"a","maxLength":40},`, 1)
+	document := strings.Replace(acmeDocument, `"items":[`, `"items":[{"component":"Text","label":"제목","key":"title","kind":"text","default":"a","maxLength":40},`, 1)
 	stored := acme()
 	stored.installed = document
 	f := startedShell(t, stored)
@@ -671,7 +671,7 @@ func TestTheProjectScopeMarksThePluginSidebarListsAndResetsTheirOverrides(t *tes
 // apply, the key has no value and is listed in missing, its plugin page shows the badge <value> required, and the error shows once
 // (docs/spec/plugins.md#settings-declarations, docs/spec/settings.md#plugins).
 func TestAStoredPluginValueThatNamesNoLoadedPluginIsALoadErrorOfItsKeyAlone(t *testing.T) {
-	document := strings.Replace(acmeDocument, `"settings":{`, `"settings":{"pick":{"type":"plugin","category":"terminal","label":"대상","description":"d"},`, 1)
+	document := strings.Replace(acmeDocument, `"items":[`, `"items":[{"component":"Select","label":"대상","description":"d","key":"pick","category":"terminal"},`, 1)
 	stored := acme()
 	stored.installed = document
 	stored.common["acme.pick"] = "ghost"

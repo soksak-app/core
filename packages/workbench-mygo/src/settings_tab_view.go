@@ -729,6 +729,8 @@ func (s *Shell) loadedPlugin(id string) *LoadedPlugin {
 // declaredControl is the control of the form of a plugin setting.
 func (s *Shell) declaredControl(b *settingsBuilder, definition SettingDefinition) (*SettingsControl, error) {
 	switch definition.Type {
+	case "boolean":
+		return s.toggle(b, definition.Key), nil
 	case "enum":
 		options := make([][2]string, len(definition.Values))
 		for i, value := range definition.Values {

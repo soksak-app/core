@@ -5,14 +5,14 @@ import { readFileSync } from "node:fs";
 import { ALL_ROWS, PAGES } from "../settings-rows.js";
 import { matchSettings } from "../settings-match.js";
 import { pluginRows } from "../plugin-operations.js";
+import { settingDeclarations } from "@soksak/plugin-api";
 
 const cases = JSON.parse(readFileSync(new URL("./settings-search-cases.json", import.meta.url), "utf8")).cases;
 // The host answer of the fixture is read by the production web reader of the plugin rows (pluginRows), so the plugin inputs of the
 // matcher are the rows and units that a window builds from the answer.
 const answer = JSON.parse(readFileSync(new URL("./fixtures/plugin-host-answer.json", import.meta.url), "utf8"));
 const pluginUnits = answer.installed.plugins.map((item) => ({ id: item.id, name: item.manifest.name, description: item.manifest.description, version: item.version, categories: item.manifest.categories ?? [] }));
-const settingDefs = Object.fromEntries(answer.installed.plugins.flatMap((item) => Object.entries(item.manifest.settings ?? {})
-  .map(([local, def]) => [`${item.id}.${local}`, { plugin: item.id, label: def.label, description: def.description }])));
+const settingDefs = Object.assign({}, ...answer.installed.plugins.map((item) => settingDeclarations({ ...item.manifest, id: item.id })));
 const plugins = pluginRows(pluginUnits, answer.pluginsState, new Set());
 
 test("a query matches the settings, the installed plugins and the catalog of the host answer in the declared order", () => {

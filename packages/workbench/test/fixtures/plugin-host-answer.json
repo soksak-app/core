@@ -22,9 +22,9 @@
           "mark": "A",
           "icon": "<path d=\"M1 1h14\"/>",
           "contributes": {},
-          "settings": {
-            "mode": { "type": "enum", "label": "파일 열기", "description": "how the files open", "values": ["a", "b"], "default": "a" }
-          }
+          "settings": [{ "id": "main", "label": "Main", "description": "Sample page.", "sections": [{ "id": "s", "label": "S", "items": [
+            { "component": "Segmented", "label": "파일 열기", "description": "how the files open", "key": "mode", "values": [{ "value": "a", "label": "a" }, { "value": "b", "label": "b" }], "default": "a" }
+          ] }] }]
         }
       }
     ]

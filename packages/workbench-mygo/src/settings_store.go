@@ -32,7 +32,8 @@ type SettingDefinition struct {
 	Key, Plugin, Type, Label, Description string
 	// Category is the plugin category of a setting of the type plugin (docs/spec/plugins.md#settings-declarations).
 	Category string
-	// Values are the choices of an enum, Minimum and Maximum the bounds of an integer, and MaxLength the length of a string.
+	// Type is the value form that the component of the item fixes: boolean, enum, integer, string, address or plugin. Values are the
+	// choices of an enum, Minimum and Maximum the bounds of an integer, and MaxLength the length of a string.
 	Values           []string
 	Minimum, Maximum float64
 	MaxLength        int
@@ -719,6 +720,10 @@ func validateLogPolicy(value any) error {
 func validateDeclared(definition SettingDefinition, value any) error {
 	key := definition.Key
 	switch definition.Type {
+	case "boolean":
+		if _, ok := value.(bool); !ok {
+			return fmt.Errorf("Invalid setting %s: boolean value is not true or false", key)
+		}
 	case "enum":
 		if text, ok := value.(string); !ok || !slices.Contains(definition.Values, text) {
 			return fmt.Errorf("Invalid setting %s: value is not declared", key)
@@ -906,7 +911,10 @@ func (s *SettingsStore) settingType(key string) (string, error) {
 	}
 	for _, definition := range s.Definitions {
 		if definition.Key == key {
-			if definition.Type == "integer" {
+			switch definition.Type {
+			case "boolean":
+				return "boolean", nil
+			case "integer":
 				return "number", nil
 			}
 			return "string", nil

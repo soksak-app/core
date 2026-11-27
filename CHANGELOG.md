@@ -58,6 +58,8 @@
 - F1250-2-0d: The Go and Rust readers accept Segmented and Select values that are all finite numbers, as well as all text, and refuse a mix with the text of the case table.
 - F1250-2-0d: The Go and Rust readers check AccountList: a source and the four commands add, remove, log out and rename, in that order.
 - F1250-2-0d: The Go and Rust readers check the Folder component, the typed values (all text or all integers, icon keys matched by text form) and the item scope, as the case table states.
+- F1250-2-3: The web and mygo workbenches read plugin settings as pages of sections of items, with the value form of each component; the flat form is refused.
+- F1250-2-0d: The Go and Rust readers check the props of Button, Badge, Chip, Search and Toggle as the case table states: Button takes the variants primary, secondary, ghost and danger and the sizes md and sm, and needs a command unless disabled; Badge takes tone err; Chip needs a command and a boolean remove; Search needs a command, a text placeholder and a name shortcut; Toggle with a source needs a command.
 - F1250-2-0d: The Go and Rust readers apply the settings rules of plugin-api: a category select takes no default, a text needs a valid maxLength, and an address text takes no maxLength.
 - F1250-2-0b: The settings declaration of plugin.json is an array of pages of sections of items, checked by the Go and Rust readers; the flat form is refused by name.
 - F1250-2-2: A background names a setting only when an item of the settings declaration declares its key; the Go and Rust readers collect the keys of every page, section and item.

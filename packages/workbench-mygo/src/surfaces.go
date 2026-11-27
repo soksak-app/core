@@ -114,7 +114,7 @@ func readSurfaceUnits(document []byte) (map[string]*installedUnit, error) {
 				Accounts     *accountsDeclaration         `json:"accounts"`
 				Exposes      json.RawMessage              `json:"exposes"`
 				Dependencies map[string]any               `json:"dependencies"`
-				Settings     map[string]json.RawMessage   `json:"settings"`
+				Settings     json.RawMessage              `json:"settings"`
 				Data         map[string]dataDeclaration   `json:"data"`
 				Dialogs      map[string]dialogDeclaration `json:"dialogs"`
 			} `json:"manifest"`
@@ -150,8 +150,13 @@ func readSurfaceUnits(document []byte) (map[string]*installedUnit, error) {
 		if plugin.Manifest.Surface != nil {
 			unit.Opens = plugin.Manifest.Surface.Opens.Extensions
 		}
-		for local := range plugin.Manifest.Settings {
-			unit.Settings = append(unit.Settings, local)
+		// The settings of a unit are the local keys of the keyed items of its settings pages (docs/spec/plugins.md#settings-declarations).
+		pages, err := readPages(plugin.ID, plugin.Manifest.Settings)
+		if err != nil {
+			return nil, err
+		}
+		for _, definition := range pages.definitions(plugin.ID) {
+			unit.Settings = append(unit.Settings, strings.TrimPrefix(definition.Key, plugin.ID+"."))
 		}
 		for name := range plugin.Manifest.Dependencies {
 			if id, found := ids[name]; found {

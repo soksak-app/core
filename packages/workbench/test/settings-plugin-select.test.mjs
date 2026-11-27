@@ -15,7 +15,7 @@ const ctx = await startSettingsTab(null, {
     }, { plugins: [
       { id: "cli", package: "@fixture/cli", version: "1.0.0", folder: "/installed/plugin", manifest: {
         id: "cli", name: "씨엘아이", description: "명령 도구.", mark: "c", icon: "<path/>", surface: SURFACE, requires: ["terminal"],
-        settings: { shell: { type: "plugin", category: "terminal", label: "셸", description: "셸로 쓸 터미널 플러그인." } },
+        settings: [{ id: "main", label: "Main", description: "Sample page.", sections: [{ id: "s", label: "S", items: [{ component: "Select", label: "셸", description: "셸로 쓸 터미널 플러그인.", key: "shell", category: "terminal" }] }] }],
       } },
       { id: "term", package: "@fixture/term", version: "1.0.0", folder: "/installed/plugin", manifest: {
         id: "term", name: "터미널", description: "터미널 표면.", mark: "t", icon: "<path/>", surface: SURFACE, categories: ["terminal"],
