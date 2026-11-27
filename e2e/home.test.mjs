@@ -239,11 +239,10 @@ for (const app of Object.values(APPS)) {
     const blank = await child.get("host.window");
     assert.deepEqual([blank.surfaces.length, blank.modal], [0, null], "a project home window has only its main document");
 
-    // Submits the real project home form that creates a project folder.
-    await child.run("core.home.form.open", { mode: "create" });
-    await child.run("core.home.form.set", { field: "name", value: "created" });
-    await child.run("core.home.form.set", { field: "parent", value: temporary });
-    await child.run("core.home.form.submit");
+    // The save dialog of core.home.add is a system dialog that e2e cannot drive, so the folder is created on disk and opened by its path.
+    const folder = join(temporary, "created");
+    mkdirSync(folder);
+    await child.run("core.home.open-path", { path: folder });
     await child.until("core.screen", (screen) => screen.screen === "workspace", "created project did not replace the project home");
     assert.equal((await s.get("host.windows")).length, 2);
     const created = await child.get("core.project");

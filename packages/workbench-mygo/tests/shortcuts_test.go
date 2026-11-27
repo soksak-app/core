@@ -164,9 +164,7 @@ func projectWithoutOwnKeyRows(t *testing.T) *shellFixture {
 	}
 	f := startedShellOf(t, recordingCommands(acme()), &table)
 	f.settle()
-	f.run("core.home.form.open", map[string]string{"mode": "open"})
-	f.run("core.home.form.set", map[string]string{"field": "parent", "value": "/work/alpha"})
-	f.run("core.home.form.submit", nil)
+	f.run("core.home.open-path", map[string]string{"path": "/work/alpha"})
 	return f
 }
 

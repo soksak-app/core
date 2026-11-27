@@ -606,9 +606,7 @@ func TestEveryControlOfTheCardHasItsNameAndCommand(t *testing.T) {
 func TestACommonSettingOutlivesTheOpenOfAProject(t *testing.T) {
 	f := newShell(t, acme())
 	f.run("core.settings.set", map[string]any{"patch": map[string]any{"memorySaverDelay": 7}, "scope": "common"})
-	f.run("core.home.form.open", map[string]string{"mode": "open"})
-	f.run("core.home.form.set", map[string]string{"field": "parent", "value": "/work/alpha"})
-	f.run("core.home.form.submit", nil)
+	f.run("core.home.open-path", map[string]string{"path": "/work/alpha"})
 	f.settle()
 	value, err := f.shell.Registry().Read("core.settings")
 	if err != nil {

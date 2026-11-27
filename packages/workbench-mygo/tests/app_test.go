@@ -288,7 +288,7 @@ func TestExposureRequestRunsACommandInAStep(t *testing.T) {
 	app.Shown(window)
 	window.settle(t, queue, tester)
 	app.Emit(window, "exposure-request", map[string]any{"id": 7, "method": "command.run",
-		"params": map[string]any{"name": "core.home.form.open", "params": map[string]string{"mode": "open"}}})
+		"params": map[string]any{"name": "core.home.import", "params": map[string]string{}}})
 	window.settle(t, queue, tester)
 	if len(*replies) != 1 || (*replies)[0]["id"] != float64(7) || (*replies)[0]["error"] != nil {
 		t.Fatalf("the replies are %v", *replies)

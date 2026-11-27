@@ -318,7 +318,7 @@ func elementScene(t *testing.T) (*relay, *ui.Tester, *[]string, *string) {
 			ui.Button(c.Key(workbench.Exposed{Name: "core.debug.close"}), "close")
 			ui.Button(c.Key(workbench.Exposed{Name: "core.home.add", Item: "one"}), "add one")
 			ui.Button(c.Key(workbench.Exposed{Name: "core.home.add", Item: "two"}), "add two")
-			c.Key(workbench.Exposed{Name: "core.home.form.name"})
+			c.Key(workbench.Exposed{Name: "core.home.search"})
 			ui.TextInput(c, &value).Label("name")
 		})
 	}, 400, 300)
@@ -356,7 +356,7 @@ func TestAnElementActionReachesTheElement(t *testing.T) {
 	if !reflect.DeepEqual(*ran, []string{`{"card":"c2"}`}) {
 		t.Fatalf("the commands that ran are %v", *ran)
 	}
-	if reply := r.ask("element.act", `{"name":"core.home.form.name","action":"input","value":"after"}`); reply["error"] != nil {
+	if reply := r.ask("element.act", `{"name":"core.home.search","action":"input","value":"after"}`); reply["error"] != nil {
 		t.Fatalf("the input answered %v", reply)
 	}
 	tester.Frame()
@@ -515,7 +515,7 @@ func TestAnElementRequestIsRefusedAsThePageRefusesIt(t *testing.T) {
 		{"element.rect", `{"name":"core.card","index":-1}`, -32602, "index must be a non-negative integer"},
 		{"element.rect", `{"name":"core.card","index":1.5}`, -32602, "index must be a non-negative integer"},
 		{"element.rect", `{"name":"core.card","index":null}`, -32602, "index must be a non-negative integer"},
-		{"element.act", `{"name":"core.home.form.name","action":"input"}`, -32602, "input requires a string value"},
+		{"element.act", `{"name":"core.home.search","action":"input"}`, -32602, "input requires a string value"},
 		{"element.act", `{"name":"core.card","action":"dispatch","event":{"type":"click"}}`, -32000, "the mygo workbench has no DOM events"},
 		{"element.act", `{"name":"core.card","action":"hover"}`, -32602, "unknown action hover"},
 		{"element.act", `{"name":"core.card"}`, -32602, "unknown action undefined"},

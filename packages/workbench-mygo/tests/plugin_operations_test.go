@@ -339,9 +339,7 @@ func TestTheInstallOfATabHasTheLookOfAButtonOfThePage(t *testing.T) {
 	stored := &storedHost{plugins: plugins}
 	plugins.core, plugins.plugins = "1.0.0", map[string]map[string]any{}
 	f := newShell(t, stored)
-	f.run("core.home.form.open", map[string]string{"mode": "open"})
-	f.run("core.home.form.set", map[string]string{"field": "parent", "value": "/work/alpha"})
-	f.run("core.home.form.submit", nil)
+	f.run("core.home.open-path", map[string]string{"path": "/work/alpha"})
 	node, ok := exposedNode(f.tester.ElementTree(), "core.card.placeholder-action", "")
 	if !ok {
 		t.Fatalf("the tab offers no install: %q", f.tester.Texts())
@@ -369,9 +367,7 @@ func TestATabOfAPluginThatIsNotLoadedOffersItsInstall(t *testing.T) {
 	stored := &storedHost{plugins: plugins}
 	plugins.core, plugins.plugins = "1.0.0", map[string]map[string]any{}
 	f := newShell(t, stored)
-	f.run("core.home.form.open", map[string]string{"mode": "open"})
-	f.run("core.home.form.set", map[string]string{"field": "parent", "value": "/work/alpha"})
-	f.run("core.home.form.submit", nil)
+	f.run("core.home.open-path", map[string]string{"path": "/work/alpha"})
 	if !f.has("core.card.placeholder-action", "") {
 		t.Fatalf("the tab offers no install: %q", f.tester.Texts())
 	}
@@ -393,9 +389,7 @@ func TestThePlaceholderStandsAsThePageStandsIt(t *testing.T) {
 	stored := &storedHost{plugins: plugins}
 	plugins.core, plugins.plugins = "1.0.0", map[string]map[string]any{}
 	f := newShell(t, stored)
-	f.run("core.home.form.open", map[string]string{"mode": "open"})
-	f.run("core.home.form.set", map[string]string{"field": "parent", "value": "/work/alpha"})
-	f.run("core.home.form.submit", nil)
+	f.run("core.home.open-path", map[string]string{"path": "/work/alpha"})
 	var line ui.ElementNode
 	var find func(nodes []ui.ElementNode)
 	find = func(nodes []ui.ElementNode) {
@@ -428,9 +422,7 @@ func TestSurfacesListATabOfAPluginThatIsNotLoadedWithItsPlaceholderReason(t *tes
 	stored := &storedHost{plugins: plugins}
 	plugins.core, plugins.plugins = "1.0.0", map[string]map[string]any{}
 	f := newShell(t, stored)
-	f.run("core.home.form.open", map[string]string{"mode": "open"})
-	f.run("core.home.form.set", map[string]string{"field": "parent", "value": "/work/alpha"})
-	f.run("core.home.form.submit", nil)
+	f.run("core.home.open-path", map[string]string{"path": "/work/alpha"})
 	// The new-space layout holds a terminal tab and a browser tab, and the window loaded neither plugin.
 	placeholders := func() map[string]map[string]any {
 		rows := map[string]map[string]any{}

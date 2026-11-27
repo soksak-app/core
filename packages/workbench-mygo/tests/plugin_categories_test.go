@@ -95,9 +95,7 @@ func enabledPlugins(ids ...string) *pluginsHost {
 // requires, the error display names it, and the other plugins start (docs/spec/plugins.md#plugin-categories).
 func TestAPluginThatRequiresAMissingCategoryIsNotLoadedAndTheOthersStart(t *testing.T) {
 	f := categoryShell(t, enabledPlugins("boxprobe", "textprobe"), categoryDocument)
-	f.runQuiet("core.home.form.open", map[string]string{"mode": "open"})
-	f.runQuiet("core.home.form.set", map[string]string{"field": "parent", "value": "/work/alpha"})
-	if err := f.runQuiet("core.home.form.submit", nil); err != nil {
+	if err := f.runQuiet("core.home.open-path", map[string]string{"path": "/work/alpha"}); err != nil {
 		t.Fatal(err)
 	}
 	placeholders := map[string]string{}

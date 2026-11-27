@@ -62,20 +62,21 @@ func TestAProjectsFolderIsGlobal(t *testing.T) {
 	}
 }
 
-// The parent folder of a new project starts with projectsFolder, so a new project created without a change is made in it.
-func TestTheCreateFormStartsInTheProjectsFolder(t *testing.T) {
-	f := newShell(t, &storedHost{common: map[string]any{"projectsFolder": "~/Work"}})
+// core.home.add creates the folder at the full path that the save panel answers and opens it as a project.
+func TestTheAddCommandCreatesTheFolderAtTheSavedPath(t *testing.T) {
+	f := newShell(t, &storedHost{common: map[string]any{"projectsFolder": "~/Work"}, savePath: "~/Work/alpha"})
 	f.settle()
-	f.run("core.home.form.open", map[string]string{"mode": "create"})
-	f.run("core.home.form.set", map[string]string{"field": "name", "value": "alpha"})
-	f.run("core.home.form.submit", nil)
+	f.run("core.home.add", nil)
 	f.settle()
+	if len(f.host.saves) != 1 || f.host.saves[0] != "새 프로젝트" {
+		t.Fatalf("folderSave suggested names %v, want one 새 프로젝트", f.host.saves)
+	}
 	for _, project := range f.host.projects {
 		if project["root"] == "~/Work/alpha" {
 			return
 		}
 	}
-	t.Fatalf("the project was not created in projectsFolder; projects %v", f.host.projects)
+	t.Fatalf("the project was not created at the saved path; projects %v", f.host.projects)
 }
 
 // The Workspace page draws the folder row of projectsFolder with the path and the button that chooses another folder.

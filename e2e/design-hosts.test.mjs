@@ -174,13 +174,8 @@ async function walk(t, s, states) {
   await s.run("core.projects.browse");
   await s.until("core.home", (home) => home.rows.length > 0, "the project home did not list projects");
   await read("project home");
-  for (const mode of ["create", "open"]) {
-    await s.run("core.home.form.open", { mode });
-    await s.rect("core.home.form.name");
-    await read(`project home ${mode} form`);
-    await s.run("core.home.form.cancel");
-    await assert.rejects(s.rect("core.home.form.name"), /core\.home\.form\.name/, `the ${mode} form did not close`);
-  }
+  // The actions row holds the three buttons that run the home commands (docs/spec/projects.md#project-home).
+  for (const name of ["core.home.add", "core.home.open-folder", "core.home.import"]) await s.rect(name);
   await s.run("core.home.search", { query: "no such project" });
   await s.until("core.home", (home) => home.rows.length === 0, "the search did not empty the project home");
   await s.rect("core.home.no-results");

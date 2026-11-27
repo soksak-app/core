@@ -22,9 +22,6 @@ func (s *Shell) drawHome(c *ui.Context, width, height float32) {
 		s.drawHomeStart(c)
 		s.drawHomeSearch(c)
 		s.drawHomeButtons(c)
-		if s.home.formMode != "" {
-			s.drawHomeForm(c)
-		}
 		s.drawHomeList(c)
 	}, func() {
 		s.drawHomeKeyLine(c)

@@ -102,9 +102,7 @@ func projectWithPlugins(t *testing.T) *shellFixture {
 func projectOn(t *testing.T, host *storedHost) *shellFixture {
 	t.Helper()
 	f := newShell(t, host)
-	f.run("core.home.form.open", map[string]string{"mode": "open"})
-	f.run("core.home.form.set", map[string]string{"field": "parent", "value": "/work/alpha"})
-	f.run("core.home.form.submit", nil)
+	f.run("core.home.open-path", map[string]string{"path": "/work/alpha"})
 	return f
 }
 
@@ -437,9 +435,7 @@ func TestAddTabStoresTheDeclaredParamsAndFocusesTheCard(t *testing.T) {
 func TestAPluginWithoutDeclaredParamsRefusesThem(t *testing.T) {
 	f := newShell(t, &storedHost{installed: `{"plugins":[{"id":"plain","package":"plain","version":"1.0.0","folder": "/installed/plugin", "manifest":{"id":"plain","name":"Plain","description":"plain","mark":"Pl","icon":"<path d=\"M1 1h14\"/>",
 		"surface":{"composition":{"kind":"view","page":"a.html"}}}}]}`})
-	f.run("core.home.form.open", map[string]string{"mode": "open"})
-	f.run("core.home.form.set", map[string]string{"field": "parent", "value": "/work/alpha"})
-	f.run("core.home.form.submit", nil)
+	f.run("core.home.open-path", map[string]string{"path": "/work/alpha"})
 	if _, err := f.answer("core.card.add-tab", map[string]any{"card": f.tabbedCards()[0], "plugin": "plain", "params": map[string]any{"path": "a"}}); err == nil || err.Error() != "plugin plain declares no tab params" {
 		t.Fatalf("the refusal is %v", err)
 	}

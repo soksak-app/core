@@ -643,9 +643,7 @@ func TestThePluginPageShowsOneLineForEachContribution(t *testing.T) {
 // remove the project value of the links and of the order (docs/spec/settings.md#plugin-page).
 func TestTheProjectScopeMarksThePluginSidebarListsAndResetsTheirOverrides(t *testing.T) {
 	f := newShell(t, acme())
-	f.run("core.home.form.open", map[string]string{"mode": "open"})
-	f.run("core.home.form.set", map[string]string{"field": "parent", "value": "/work/alpha"})
-	f.run("core.home.form.submit", nil)
+	f.run("core.home.open-path", map[string]string{"path": "/work/alpha"})
 	f.click("core.chrome.settings", "")
 	f.run("core.settings-tab.scope", map[string]any{"scope": "project"})
 	f.run("core.settings.set", map[string]any{"patch": map[string]any{"acme.win.order": []any{"top", "left", "right", "bottom"}}, "scope": "project"})

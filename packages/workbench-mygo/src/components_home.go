@@ -48,78 +48,12 @@ func (s *Shell) drawHomeSearch(c *ui.Context) {
 	})
 }
 
-// drawHomeButtons draws the primary button core.home.add and the button core.home.open-folder, which open the form in their mode.
+// drawHomeButtons draws the primary button core.home.add, the button core.home.open-folder and the button core.home.import (docs/spec/projects.md#project-home).
 func (s *Shell) drawHomeButtons(c *ui.Context) {
 	ui.Row(c).Gap(s.metrics.space2).Children(func() {
-		s.uiIconButton(c, s.binder.Press(c, "core.home.add", "core.home.form.open", "", map[string]string{"mode": "create"}).Height(s.metrics.homeActsH), s.homeIcon("plus"), "새 프로젝트", true)
-		s.uiIconButton(c, s.binder.Press(c, "core.home.open-folder", "core.home.form.open", "", map[string]string{"mode": "open"}).Height(s.metrics.homeActsH), s.homeIcon("folder"), "폴더 열기", false)
-		s.uiIconButton(c, s.binder.Press(c, "core.home.import", "core.home.form.open", "", map[string]string{"mode": "import"}).Height(s.metrics.homeActsH), s.homeIcon("refresh"), "git 저장소 가져오기", false)
-	})
-}
-
-// drawHomeForm draws the form of the open mode: the name of a new folder for create, and the folder path of both modes.
-func (s *Shell) drawHomeForm(c *ui.Context) {
-	m := s.metrics
-	creates := s.home.formMode == "create"
-	ui.Column(c).FillWidth().Padding(m.space4).Radius(s.radiusSmall()).Border(s.palette.BorderWidth, s.palette.Edge).Background(s.palette.Card).Gap(m.space3).Children(func() {
-		if s.home.formMode == "import" {
-			s.drawFormField(c, "core.home.form.address", "address", &s.home.address, "저장소 주소", "https://…", true, nil)
-			target, err := s.importTarget(s.home.address)
-			if err != nil {
-				target = "—"
-			}
-			ui.Text(c, "대상 폴더").LineHeight(s.metrics.lineHeight).FontSize(s.textControl()).TextColor(s.palette.Muted)
-			ui.Text(c, target).SingleLine().FontSize(s.textControl()).TextColor(s.palette.Fg)
-			for _, line := range s.home.cloneLines {
-				ui.Text(c, line).SingleLine().FontSize(s.textControl()).TextColor(s.palette.Muted)
-			}
-			ui.Row(c).FillWidth().Gap(m.space2).Justify(ui.End).Children(func() {
-				s.uiButton(c, s.binder.Press(c, "core.home.form.cancel", "core.home.form.cancel", "", nil), "취소", false)
-				s.uiButton(c, s.binder.Press(c, "core.home.form.submit", "core.home.form.submit", "", nil), "가져오기", true)
-			})
-			return
-		}
-		if creates {
-			s.drawFormField(c, "core.home.form.name", "name", &s.home.name, "프로젝트 폴더 이름", "my-project", true, nil)
-		}
-		label := "폴더 경로"
-		if creates {
-			label = "생성 위치"
-		}
-		s.drawFormField(c, "core.home.form.parent", "parent", &s.home.parent, label, "/Users/…", !creates, func() {
-			s.uiButton(c, s.binder.Press(c, "core.home.form.choose", "core.home.choose-folder", "", nil).AlignSelf(ui.Start), "폴더 선택", false)
-		})
-		ui.Row(c).FillWidth().Gap(m.space2).Justify(ui.End).Children(func() {
-			s.uiButton(c, s.binder.Press(c, "core.home.form.cancel", "core.home.form.cancel", "", nil), "취소", false)
-			submit := "프로젝트로 열기"
-			if creates {
-				submit = "생성 후 열기"
-			}
-			s.uiButton(c, s.binder.Press(c, "core.home.form.submit", "core.home.form.submit", "", nil), submit, true)
-		})
-	})
-}
-
-// drawFormField draws a field of the form with its title over it and after under it. Enter submits the form, and the first field takes the focus as
-// the form opens.
-func (s *Shell) drawFormField(c *ui.Context, name, field string, value *string, title, placeholder string, first bool, after func()) {
-	m := s.metrics
-	ui.Column(c).FillWidth().Gap(m.space2).Children(func() {
-		ui.Text(c, title).LineHeight(s.metrics.lineHeight).FontSize(s.textControl()).TextColor(s.palette.Muted)
-		set := s.binder.Control(c, name, "core.home.form.set", field)
-		input := s.drawnTextField(s.binder.Bound(ui.TextInputBase(c, value), name)).FillWidth().Label(title).Placeholder(placeholder)
-		if first {
-			input.AutoFocus()
-		}
-		if input.Changed() {
-			set(homeField{Field: field, Value: *value})
-		}
-		if input.Submitted() {
-			s.binder.run("core.home.form.submit", nil)
-		}
-		if after != nil {
-			after()
-		}
+		s.uiIconButton(c, s.binder.Press(c, "core.home.add", "core.home.add", "", nil).Height(s.metrics.homeActsH), s.homeIcon("plus"), "새 프로젝트", true)
+		s.uiIconButton(c, s.binder.Press(c, "core.home.open-folder", "core.home.open-folder", "", nil).Height(s.metrics.homeActsH), s.homeIcon("folder"), "폴더 열기", false)
+		s.uiIconButton(c, s.binder.Press(c, "core.home.import", "core.home.import", "", nil).Height(s.metrics.homeActsH), s.homeIcon("refresh"), "git 저장소 가져오기", false)
 	})
 }
 
@@ -157,7 +91,7 @@ func (s *Shell) drawHomeNoRows(c *ui.Context) {
 		Radius(s.radiusSmall()).Border(s.palette.BorderWidth, s.palette.Edge).Children(func() {
 		ui.Text(c, "이 경로를 프로젝트로 연다:").LineHeight(m.lineHeight).FontSize(m.setText).TextColor(s.palette.Fg)
 		ui.Text(c, query).SingleLine().Ellipsis("…").Font(debugMonoFont).LineHeight(m.lineHeight).FontSize(m.setText).TextColor(s.palette.Muted).FillWidth()
-		s.uiButton(c, s.binder.Press(c, "core.home.path", "core.home.form.open", query, map[string]any{"mode": "open", "parent": query}), "열기", true)
+		s.uiButton(c, s.binder.Press(c, "core.home.path", "core.home.open-path", query, map[string]any{"path": query}), "열기", true)
 	})
 }
 

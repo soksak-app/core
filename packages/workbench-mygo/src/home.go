@@ -5,22 +5,20 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"path/filepath"
 	"slices"
 	"strings"
 )
 
 // The project home (docs/spec/projects.md#project-home): the launcher of the saved projects. The home shows the rows of the projects,
-// the search, the two form buttons and the confirm state of a removal. Its state is the homeState of the window.
+// the search, the three buttons of the actions row and the confirm state of a removal. Its state is the homeState of the window.
 
 // homeState is the state of the project home of a window.
 type homeState struct {
 	query string
 	// selected is the project id of the row that Enter opens, and confirm the project id of the row in the removal confirm state.
 	selected, confirm string
-	formMode          string // create, open, or "" while the form is closed.
-	name, parent      string
-	// address is the repository address of the import form, and cloneLines the output lines of git that the clone sent.
-	address    string
+	// cloneLines holds the output lines of git that the clone sent.
 	cloneLines []string
 	// folderErrors holds the reason of each project folder that cannot be read, checks the latest check of each root, and foldersFor the
 	// roots that were last checked.
@@ -153,11 +151,6 @@ func (s *Shell) homeStatusValue() homeStatus {
 		status.Selected = &id
 	}
 	return status
-}
-
-type homeField struct {
-	Field string `json:"field"`
-	Value string `json:"value"`
 }
 
 // selectParam is the parameter of core.home.select: the step of the selection, −1 for the row above and 1 for the row below.
@@ -293,64 +286,161 @@ func (s *Shell) registerHome() {
 	later(s, "core.home.remove", func(value projectParam, answer func(any, error)) {
 		s.removeHomeProject(value.Project, func() { answer(nil, nil) })
 	})
-	act(s, "core.home.form.open", func(value struct {
-		Mode string `json:"mode"`
-	}) error {
-		if value.Mode != "create" && value.Mode != "open" && value.Mode != "import" {
-			return fmt.Errorf("unknown form mode %s", value.Mode)
-		}
-		s.home.formMode = value.Mode
-		if value.Mode == "create" {
-			// The parent folder of a new project starts with the base folder of new projects; the person may replace it.
-			folder, err := typedSetting[string]("projectsFolder", s.settings.Value("projectsFolder"))
-			if err != nil {
-				return err
-			}
-			s.home.parent = folder
-		}
-		s.options.Invalidate()
+	act(s, "core.home.add", func(struct{}) error {
+		s.performHome(func(done func(error)) {
+			s.calls.Call("folderSave", map[string]string{"suggestedName": newFolderName}, func(value any, err error) {
+				if err != nil {
+					done(err)
+					return
+				}
+				chosen, err := decode[string](value)
+				if err != nil {
+					done(err)
+					return
+				}
+				if chosen == "" {
+					done(nil)
+					return
+				}
+				s.createAndOpen(chosen, done)
+			})
+		}, func() {})
 		return nil
 	})
-	act(s, "core.home.form.cancel", func(struct{}) error {
-		if s.home.formMode == "" {
-			return fmt.Errorf("the form is not open")
-		}
-		s.home.formMode = ""
-		s.options.Invalidate()
-		return nil
-	})
-	act(s, "core.home.form.set", func(value homeField) error {
-		switch value.Field {
-		case "name":
-			s.home.name = value.Value
-		case "parent":
-			s.home.parent = value.Value
-		case "address":
-			s.home.address = value.Value
-		default:
-			return fmt.Errorf("the form has no %s field", value.Field)
-		}
-		s.options.Invalidate()
-		return nil
-	})
-	act(s, "core.home.form.submit", func(struct{}) error { return s.submitForm() })
-	act(s, "core.home.choose-folder", func(struct{}) error {
+	act(s, "core.home.open-folder", func(struct{}) error {
 		s.performHome(func(done func(error)) {
 			s.calls.Call("folderChoose", nil, func(value any, err error) {
 				if err != nil {
 					done(err)
 					return
 				}
-				if chosen, err := decode[string](value); err == nil && chosen != "" {
-					s.home.parent = chosen
-					s.options.Invalidate()
+				chosen, err := decode[string](value)
+				if err != nil {
+					done(err)
+					return
 				}
-				done(nil)
+				if chosen == "" {
+					done(nil)
+					return
+				}
+				s.openPath(chosen, done)
 			})
 		}, func() {})
 		return nil
 	})
+	act(s, "core.home.import", func(struct{}) error {
+		if !s.inHome() {
+			return fmt.Errorf("the project home is not shown")
+		}
+		return s.exposedFocus.Set("core.home.search", 0)
+	})
+	act(s, "core.home.clone", func(value addressParam) error {
+		name, err := addressName(value.Address)
+		if err != nil {
+			s.performHome(func(done func(error)) { done(err) }, func() {})
+			return nil
+		}
+		s.performHome(func(done func(error)) {
+			s.calls.Call("folderChoose", nil, func(got any, err error) {
+				if err != nil {
+					done(err)
+					return
+				}
+				chosen, err := decode[string](got)
+				if err != nil {
+					done(err)
+					return
+				}
+				if chosen == "" {
+					done(nil)
+					return
+				}
+				address := strings.TrimSpace(value.Address)
+				s.home.cloneLines = nil
+				s.calls.Call("projectClone", map[string]string{"address": address, "target": filepath.Join(chosen, name)}, func(out any, err error) {
+					if err != nil {
+						done(err)
+						return
+					}
+					folder, err := decode[ProjectFolderValue](out)
+					if err != nil {
+						done(err)
+						return
+					}
+					s.openFolder(folder, s.freeTint(), func(_ json.RawMessage, err error) { done(err) })
+				})
+			})
+		}, func() {})
+		return nil
+	})
+	act(s, "core.home.open-path", func(value pathParam) error {
+		s.performHome(func(done func(error)) { s.openPath(value.Path, done) }, func() {})
+		return nil
+	})
 }
+
+// createAndOpen creates the folder at path, the full path that the save panel chose, and opens it as a project.
+func (s *Shell) createAndOpen(path string, done func(error)) {
+	s.calls.Call("projectCreate", map[string]string{"parent": filepath.Dir(path), "name": filepath.Base(path)}, func(value any, err error) {
+		if err != nil {
+			done(err)
+			return
+		}
+		folder, err := decode[ProjectFolderValue](value)
+		if err != nil {
+			done(err)
+			return
+		}
+		s.openFolder(folder, s.freeTint(), func(_ json.RawMessage, err error) { done(err) })
+	})
+}
+
+// openPath opens the folder at path as a project.
+func (s *Shell) openPath(path string, done func(error)) {
+	s.calls.Call("projectFolder", path, func(value any, err error) {
+		if err != nil {
+			done(err)
+			return
+		}
+		folder, err := decode[ProjectFolderValue](value)
+		if err != nil {
+			done(err)
+			return
+		}
+		s.openFolder(folder, s.freeTint(), func(_ json.RawMessage, err error) { done(err) })
+	})
+}
+
+// addressName is the name of the repository of a git address: the last element without a trailing slash and without .git.
+// It refuses an empty address, an address that begins with -, and an address without a name.
+func addressName(address string) (string, error) {
+	address = strings.TrimSpace(address)
+	if address == "" {
+		return "", fmt.Errorf("the address is empty")
+	}
+	if strings.HasPrefix(address, "-") {
+		return "", fmt.Errorf("the address starts with -")
+	}
+	name := strings.TrimSuffix(strings.TrimRight(address, "/"), ".git")
+	if i := strings.LastIndexAny(name, "/:"); i >= 0 {
+		name = name[i+1:]
+	}
+	if name == "" {
+		return "", fmt.Errorf("the address has no repository name")
+	}
+	return name, nil
+}
+
+type addressParam struct {
+	Address string `json:"address"`
+}
+
+type pathParam struct {
+	Path string `json:"path"`
+}
+
+// newFolderName is the name that the save panel of core.home.add offers for a new project folder.
+const newFolderName = "새 프로젝트"
 
 // projectByID returns the saved project with id.
 func (s *Shell) projectByID(id string) (projectRecord, bool) {
@@ -386,31 +476,7 @@ func (s *Shell) performHome(action func(done func(error)), ended func()) {
 	})
 }
 
-// importTarget is the folder that the import form clones into: projectsFolder and the name of the repository, which is the last
-// element of the address without a trailing slash and without .git. It returns the reason of a refused address.
-func (s *Shell) importTarget(address string) (string, error) {
-	address = strings.TrimSpace(address)
-	if address == "" {
-		return "", fmt.Errorf("the address is empty")
-	}
-	if strings.HasPrefix(address, "-") {
-		return "", fmt.Errorf("the address starts with -")
-	}
-	name := strings.TrimSuffix(strings.TrimRight(address, "/"), ".git")
-	if i := strings.LastIndexAny(name, "/:"); i >= 0 {
-		name = name[i+1:]
-	}
-	if name == "" {
-		return "", fmt.Errorf("the address has no repository name")
-	}
-	folder, err := typedSetting[string]("projectsFolder", s.settings.Value("projectsFolder"))
-	if err != nil {
-		return "", err
-	}
-	return strings.TrimSuffix(folder, "/") + "/" + name, nil
-}
-
-// cloneLine adds an output line of git to the import form. The host sends one project-clone event for each line while the clone runs.
+// cloneLine adds an output line of git to cloneLines. The host sends one project-clone event for each line while the clone runs.
 func (s *Shell) cloneLine(data []any) {
 	body, err := eventBody[struct {
 		Line string `json:"line"`
@@ -420,57 +486,4 @@ func (s *Shell) cloneLine(data []any) {
 		return
 	}
 	s.home.cloneLines = append(s.home.cloneLines, body.Line)
-}
-
-// submitForm opens the folder of the form: a new folder in create mode, a clone in import mode, an existing folder otherwise.
-func (s *Shell) submitForm() error {
-	if s.home.formMode == "" {
-		return fmt.Errorf("the form is not open")
-	}
-	if s.home.formMode == "import" {
-		target, err := s.importTarget(s.home.address)
-		if err != nil {
-			s.performHome(func(done func(error)) { done(err) }, func() {})
-			return nil
-		}
-		address := strings.TrimSpace(s.home.address)
-		s.home.cloneLines = nil
-		s.performHome(func(done func(error)) {
-			s.calls.Call("projectClone", map[string]string{"address": address, "target": target}, func(value any, err error) {
-				if err != nil {
-					done(err)
-					return
-				}
-				folder, err := decode[ProjectFolderValue](value)
-				if err != nil {
-					done(err)
-					return
-				}
-				s.home.formMode, s.home.address = "", ""
-				s.openFolder(folder, s.freeTint(), func(_ json.RawMessage, err error) { done(err) })
-			})
-		}, func() {})
-		return nil
-	}
-	s.performHome(func(done func(error)) {
-		opened := func(value any, err error) {
-			if err != nil {
-				done(err)
-				return
-			}
-			folder, err := decode[ProjectFolderValue](value)
-			if err != nil {
-				done(err)
-				return
-			}
-			s.home.formMode, s.home.name, s.home.parent, s.home.address = "", "", "", ""
-			s.openFolder(folder, s.freeTint(), func(_ json.RawMessage, err error) { done(err) })
-		}
-		if s.home.formMode == "create" {
-			s.calls.Call("projectCreate", map[string]string{"parent": s.home.parent, "name": s.home.name}, opened)
-			return
-		}
-		s.calls.Call("projectFolder", s.home.parent, opened)
-	}, func() {})
-	return nil
 }

@@ -74,7 +74,10 @@ type storedHost struct {
 	createRefused error
 	// cloneRefused is the refusal of projectClone, and clones holds the argument of each projectClone call.
 	cloneRefused error
-	clones       []map[string]string
+	// savePath is the path that the save panel of folderSave answers, or nil for a cancel; saves holds the suggested names.
+	savePath any
+	saves    []string
+	clones   []map[string]string
 	// open are the projects that the host names as owned by a window.
 	open []string
 	// appUpdate is the answer of appUpdateState, and opened holds the arguments of linkOpen.
@@ -358,7 +361,19 @@ func (h *storedHost) table() map[string]workbench.HostCall {
 			return nil, err
 		}),
 		"folderChoose": answer("folderChoose", func(json.RawMessage) (any, error) { return "/chosen", nil }),
-		"windowReady":  answer("windowReady", none),
+		"folderSave": answer("folderSave", func(argument json.RawMessage) (any, error) {
+			var request struct {
+				SuggestedName string `json:"suggestedName"`
+			}
+			if err := json.Unmarshal(argument, &request); err != nil {
+				return nil, err
+			}
+			h.mu.Lock()
+			h.saves = append(h.saves, request.SuggestedName)
+			h.mu.Unlock()
+			return h.savePath, nil
+		}),
+		"windowReady": answer("windowReady", none),
 		"sidecarsRetain": answer("sidecarsRetain", func(argument json.RawMessage) (any, error) {
 			h.mu.Lock()
 			h.retains = append(h.retains, argument)
@@ -958,9 +973,7 @@ func (f *shellFixture) audit() {
 func openedShell(t *testing.T) *shellFixture {
 	t.Helper()
 	f := newShell(t, &storedHost{})
-	f.run("core.home.form.open", map[string]string{"mode": "open"})
-	f.run("core.home.form.set", map[string]string{"field": "parent", "value": "/work/alpha"})
-	f.run("core.home.form.submit", nil)
+	f.run("core.home.open-path", map[string]string{"path": "/work/alpha"})
 	return f
 }
 
@@ -1090,13 +1103,10 @@ func TestHomeFormOpensAProject(t *testing.T) {
 	f.audit()
 }
 
-func TestHomeFormCreatesAFolder(t *testing.T) {
-	f := newShell(t, &storedHost{})
-	f.run("core.home.form.open", map[string]string{"mode": "create"})
-	f.run("core.home.form.set", map[string]string{"field": "name", "value": "beta"})
-	f.run("core.home.form.set", map[string]string{"field": "parent", "value": "/work"})
+func TestHomeAddCreatesAFolderAtTheSavedPath(t *testing.T) {
+	f := newShell(t, &storedHost{savePath: "/work/beta"})
+	f.run("core.home.add", nil)
 	f.audit()
-	f.run("core.home.form.submit", nil)
 	if len(f.host.projects) != 1 || f.host.projects[0]["root"] != "/work/beta" {
 		t.Fatalf("the store holds %v", f.host.projects)
 	}
@@ -1185,9 +1195,7 @@ func TestStoredProjectOpensItsLayout(t *testing.T) {
 
 func TestHostFailureShowsInTheHome(t *testing.T) {
 	f := newShell(t, &storedHost{failing: map[string]error{"projectFolder": fmt.Errorf("project directory is gone")}})
-	f.run("core.home.form.open", map[string]string{"mode": "open"})
-	f.run("core.home.form.set", map[string]string{"field": "parent", "value": "/work/alpha"})
-	if _, err := f.shell.Registry().Run("core.home.form.submit", nil); err != nil {
+	if _, err := f.shell.Registry().Run("core.home.open-path", json.RawMessage(`{"path":"/work/alpha"}`)); err != nil {
 		t.Fatal(err)
 	}
 	f.pending.drain(t)

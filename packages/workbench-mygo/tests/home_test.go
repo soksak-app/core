@@ -143,20 +143,6 @@ func TestTheHomeYesRemovesTheRecordOfTheProject(t *testing.T) {
 	}
 }
 
-// The form buttons open the form in their mode: the new folder field only for create.
-func TestTheHomeFormButtonsOpenTheirMode(t *testing.T) {
-	f, _, _ := twoProjects(t)
-	f.run("core.projects.browse", nil)
-	f.run("core.home.form.open", map[string]string{"mode": "create"})
-	if !f.has("core.home.form.name", "") {
-		t.Fatal("the create form has no name field")
-	}
-	f.run("core.home.form.open", map[string]string{"mode": "open"})
-	if f.has("core.home.form.name", "") || !f.has("core.home.form.parent", "") {
-		t.Fatal("the open form shows the name field or has no folder field")
-	}
-}
-
 // A query that starts with / and matches no project shows the path row; any other unmatched query shows the no-results line.
 func TestTheHomeUnmatchedQueryShowsThePathRowOrTheNoResultsLine(t *testing.T) {
 	f, _, _ := twoProjects(t)
@@ -299,16 +285,6 @@ func homeOfTwoProjects(t *testing.T) (f *shellFixture, alpha, beta string) {
 	f.run("core.projects.browse", nil)
 	f.settle()
 	return f, alpha, beta
-}
-
-func TestTheFormButtonsTakeTheWidthOfTheirLabel(t *testing.T) {
-	f, _, _ := homeOfTwoProjects(t)
-	f.run("core.home.form.open", map[string]string{"mode": "open"})
-	f.tester.Frame()
-	choose, field := f.box("core.home.form.choose", ""), f.box("core.home.form.parent", "")
-	if choose.W >= field.W/2 {
-		t.Fatalf("the choose button is %+v under the field %+v", choose, field)
-	}
 }
 
 func TestTheHomeKeepsItsSizeWhenTheFrameTextGrows(t *testing.T) {

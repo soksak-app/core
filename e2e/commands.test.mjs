@@ -340,11 +340,8 @@ for (const app of Object.values(APPS)) {
     await s.until("core.projects", (projects) => projects.find((item) => item.id === project.id).pinned === pinned,
       "core.home.pin did not restore the pin of the project");
 
-    await s.run("core.home.form.open", { mode: "create" });
-    await s.rect("core.home.form.name");
-    await s.run("core.home.form.set", { field: "name", value: "draft" });
-    await s.run("core.home.form.cancel");
-    await assert.rejects(s.rect("core.home.form.name"), /core\.home\.form\.name/, "core.home.form.cancel did not close the form");
+    await s.rect("core.home.import");
+    await s.run("core.home.import");
 
     await s.run("core.home.open", { project: project.id });
     await s.until("core.screen", (screen) => screen.screen === "workspace", "core.home.open did not return to the workspace");

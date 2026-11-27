@@ -192,9 +192,7 @@ func TestTheCommandsOfAProjectChangeTheStore(t *testing.T) {
 	if storedTitle(f) != "gamma" || storedSpaceTitle(f, space) != "plan" || f.host.projects[0]["pinned"] != true {
 		t.Fatalf("the store holds %v", f.host.projects[0])
 	}
-	f.run("core.home.form.open", map[string]string{"mode": "open"})
-	f.run("core.home.form.set", map[string]string{"field": "parent", "value": "/work/beta"})
-	f.run("core.home.form.submit", nil)
+	f.run("core.home.open-path", map[string]string{"path": "/work/beta"})
 	f.settle()
 	other := f.host.projects[1]["id"].(string)
 	f.answerLater("core.project.move", map[string]any{"id": other, "delta": -1})

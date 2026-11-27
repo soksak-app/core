@@ -15,9 +15,7 @@ func twoProjects(t *testing.T) (*shellFixture, string, string) {
 	t.Helper()
 	f := openedShell(t)
 	f.run("core.settings.set", map[string]any{"patch": map[string]any{"projectOpening": "tabs"}, "scope": "common"})
-	f.run("core.home.form.open", map[string]string{"mode": "open"})
-	f.run("core.home.form.set", map[string]string{"field": "parent", "value": "/work/beta"})
-	f.run("core.home.form.submit", nil)
+	f.run("core.home.open-path", map[string]string{"path": "/work/beta"})
 	f.settle()
 	return f, f.host.projects[0]["id"].(string), f.host.projects[1]["id"].(string)
 }
