@@ -134,7 +134,10 @@ func (s *Shell) drawHomeList(c *ui.Context) {
 
 // drawHomeGroup draws the title of a group of rows.
 func (s *Shell) drawHomeGroup(c *ui.Context, title string) {
-	ui.Text(c, title).LineHeight(s.metrics.lineHeight).FontSize(s.textCaption()).TextColor(s.palette.Muted)
+	m := s.metrics
+	ui.Column(c).Padding(m.homeGroupPadTop, m.homeGroupPadX, m.homeGroupPadBottom, m.homeGroupPadX).Children(func() {
+		ui.Text(c, title).LineHeight(m.lineHeight).FontSize(m.setTextXs).FontWeight(int(m.homeGroupWeight)).TextColor(s.palette.Muted)
+	})
 }
 
 // drawHomeNoRows draws the path row for a query that starts with / or ~, and the line of no match for any other query.
