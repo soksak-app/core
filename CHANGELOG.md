@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1250-4: A mygo settings Button draws the variant of the design: secondary has the edge on the card, primary the rail, ghost no edge and muted text, and danger the no color mixed into its edge; a hover lays the inset or the faded no color over the fill.
 - F1250-4: The mygo foot of the settings tab shows the saving line `✓ 바꾼 값은 바로 저장된다` with and without the undo toast, under its rule.
 - F1250-4: The mygo page of a plugin draws its settings pages from the declaration: each section is a group with its boundary label, a Select lists the label and the hint of each value, Number is a stepper, and a Button draws its declared icon before its label.
 - F1250-4: The toggle of a setting is 34 by 20 points with radius 10, the design size; the focus outline check tolerates anti-aliased pixels.

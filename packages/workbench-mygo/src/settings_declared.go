@@ -158,7 +158,7 @@ func (s *Shell) declaredControl(b *settingsBuilder, item DeclaredItem, key strin
 	case "Button":
 		control := b.add(SettingsControl{Name: "core.settings-tab.button", Label: item.Label, Command: settingCommand(item.Command, nil), kind: controlButton,
 			Icon: item.Icon, Primary: item.Variant == "primary"})
-		control.small = item.Size == "sm"
+		control.small, control.variant = item.Size == "sm", item.Variant
 		return control, nil
 	}
 	return nil, fmt.Errorf("component %s is not in the component set of the mygo renderer", item.Component)
