@@ -429,7 +429,7 @@ const SETTING_DATA = new Set(["Status", "Badge", "PluginHead", "PluginRow", "Ins
   "SetList", "SetEditor", "AccountList"]);
 const SETTING_ITEM_FIELDS = ["component", "label", "description", "key", "source", "default", "values", "icons", "min", "max", "step",
   "unit", "dependsOn", "validate", "command", "commands", "kind", "maxLength", "placeholder", "shortcut", "remove", "category",
-  "variant", "size", "icon", "disabled", "scope", "tone"];
+  "variant", "size", "icon", "disabled", "scope", "tone", "rowControls", "note"];
 const SETTING_ID = /^[a-z][a-z0-9-]*$/;
 const BUTTON_VARIANTS = Object.freeze(["primary", "secondary", "ghost", "danger"]);
 const BUTTON_SIZES = Object.freeze(["md", "sm"]);
@@ -439,10 +439,20 @@ const PROP_COMPONENTS = Object.freeze({
   icons: ["Segmented"], kind: ["Text"], maxLength: ["Text"], placeholder: ["Text", "Search"], shortcut: ["Search"], remove: ["Chip"],
   tone: ["Badge"], variant: ["Button"], size: ["Button"], icon: ["Button"], disabled: ["Button"],
   commands: ["Status", "PluginHead", "PluginRow", "InstalledList", "BrowseHead", "BrowseRow", "SetList", "SetEditor", "AccountList"],
+  rowControls: ["Order"], note: ["Order"],
 });
 /* The data components that name their commands by commands (docs/spec/settings.md#controls). */
 const COMMANDS_COMPONENTS = PROP_COMPONENTS.commands;
 const BADGE_TONES = Object.freeze(["ok", "warn", "acc", "neutral"]);
+/* The entries of the rowControls of an Order: "toggle", or {select: "sidebar-sets", prefix}, where the prefix is a text that may be empty
+ * (docs/spec/settings.md#controls). */
+function checkRowControls(where, rowControls) {
+  if (!Array.isArray(rowControls)) throw new Error(`${where}: rowControls must be a list of toggle and select entries`);
+  for (const entry of rowControls) {
+    const select = isObject(entry) && Object.keys(entry).length === 2 && entry.select === "sidebar-sets" && typeof entry.prefix === "string";
+    if (entry !== "toggle" && !select) throw new Error(`${where}: rowControls entry must be toggle or a select of sidebar-sets with a prefix`);
+  }
+}
 /* The sides of an Order item, each once (docs/spec/settings.md#controls). */
 const ORDER_SIDES = Object.freeze(["left", "right", "top", "bottom"]);
 const isSideOrder = (value) => Array.isArray(value) && value.length === ORDER_SIDES.length && ORDER_SIDES.every((side) => value.includes(side));
@@ -544,6 +554,10 @@ function checkSettingItem(where, item, core, declared) {
   }
   if (item.component === "Order" && item.key !== undefined && !themed && !isSideOrder(item.default)) {
     throw new Error(`${where}: default must hold the four sides, each once`);
+  }
+  if (item.component === "Order") {
+    if (item.rowControls !== undefined) checkRowControls(where, item.rowControls);
+    if (item.note !== undefined && item.note !== "focus") throw new Error(`${where}: note must be focus`);
   }
   if (item.component === "Theme" && item.key !== undefined && !themed && !isText(item.default)) {
     throw new Error(`${where}: default must be a theme name`);
