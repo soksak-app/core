@@ -646,14 +646,18 @@ func (s *Shell) contributionRows(b *settingsBuilder, plugin string) ([]settingsR
 func (s *Shell) removalRow(b *settingsBuilder, plugin string) settingsRow {
 	w := &s.settingsTab
 	row := settingsRow{name: "제거", description: "설정 값은 남겨 두고, 다시 설치하면 이어서 쓴다."}
+	// The removal buttons are small buttons of the design: 제거… and 제거 are danger buttons, and 취소 is a ghost button.
 	if w.confirm.kind == "plugin" && w.confirm.id == plugin {
-		row.controls = []*SettingsControl{
-			b.small("plugin-no", "core.settings-tab.confirm-no", "취소", "core.settings-tab.confirm", map[string]any{"kind": "plugin", "id": plugin, "answer": "no"}),
-			b.small("plugin-yes", "core.settings-tab.confirm-yes", "제거", "core.settings-tab.confirm", map[string]any{"kind": "plugin", "id": plugin, "answer": "yes"}),
-		}
+		no := b.small("plugin-no", "core.settings-tab.confirm-no", "취소", "core.settings-tab.confirm", map[string]any{"kind": "plugin", "id": plugin, "answer": "no"})
+		no.variant = "ghost"
+		yes := b.small("plugin-yes", "core.settings-tab.confirm-yes", "제거", "core.settings-tab.confirm", map[string]any{"kind": "plugin", "id": plugin, "answer": "yes"})
+		yes.variant = "danger"
+		row.controls = []*SettingsControl{no, yes}
 		return row
 	}
-	row.controls = []*SettingsControl{b.small("plugin-ask", "core.settings-tab.delete", "제거…", "core.settings-tab.confirm", map[string]any{"kind": "plugin", "id": plugin, "answer": "ask"})}
+	ask := b.small("plugin-ask", "core.settings-tab.delete", "제거…", "core.settings-tab.confirm", map[string]any{"kind": "plugin", "id": plugin, "answer": "ask"})
+	ask.variant = "danger"
+	row.controls = []*SettingsControl{ask}
 	return row
 }
 
