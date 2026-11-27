@@ -1491,7 +1491,7 @@ func TestTheLookAndBehaviorPagesDrawEachFormWithItsOneControl(t *testing.T) {
 			{"font", "core.settings-tab.choice", "select"}, {"size", "core.settings-tab.step", "stepper"}, {"textSize", "core.settings-tab.choice", "select"},
 			{"focusInd", "core.settings-tab.choice", "segment"}, {"fullRule", "core.settings-tab.choice", "segment"}, {"dim", "core.settings-tab.set", "switch"}}},
 		{"behavior", []struct{ key, name, kind string }{
-			{"language", "core.settings-tab.choice", "segment"}, {"cardArrange", "core.settings-tab.choice", "segment"},
+			{"language", "core.settings-tab.choice", "select"}, {"cardArrange", "core.settings-tab.choice", "segment"},
 			{"viewProcess", "core.settings-tab.choice", "segment"}, {"memorySaver", "core.settings-tab.set", "switch"},
 			{"memorySaverDelay", "core.settings-tab.step", "slider"}, {"autoDismissProblemToasts", "core.settings-tab.set", "switch"},
 			{"problemToastDismissSeconds", "core.settings-tab.step", "stepper"}}},
@@ -1637,7 +1637,7 @@ func TestEveryRowsControlStandsInTheControlArea(t *testing.T) {
 	for _, probe := range []struct{ name, item string }{
 		{"core.settings-tab.set", "autoDismissProblemToasts"},
 		{"core.settings-tab.set", "memorySaver"},
-		{"core.settings-tab.choice", "language:auto"},
+		{"core.settings-tab.choice", "language"},
 		{"core.settings-tab.choice", "viewProcess:plugin"},
 	} {
 		node, ok := exposedNode(f.tester.ElementTree(), probe.name, probe.item)
