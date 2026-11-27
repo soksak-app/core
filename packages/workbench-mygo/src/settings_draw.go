@@ -286,8 +286,8 @@ func (s *Shell) drawSettingsNavItem(c *ui.Context, control *SettingsControl, pan
 		if control.Badge != "" {
 			// A count is plain text, and a badge has the color of its tone (docs/spec/settings.md#menu).
 			badge := s.palette.Muted
-			if control.tone != "" {
-				badge = s.badgeColor(control.tone)
+			if control.Tone != "" {
+				badge = s.badgeColor(control.Tone)
 			}
 			text := ui.Text(c, control.Badge).NoWrap().FontSize(s.textCaption()).TextColor(badge)
 			if control.Title != "" {
@@ -543,7 +543,7 @@ func (s *Shell) drawControl(c *ui.Context, control *SettingsControl, pane settin
 		})
 	case controlBadge:
 		// A badge of a row: ok and acc take the rail token, warn the focus token, err the no token and neutral the muted token (docs/spec/settings.md#controls).
-		color := s.badgeColor(control.tone)
+		color := s.badgeColor(control.Tone)
 		// A badge with a command is a button that runs it, such as the chip that opens the project scope (docs/spec/settings.md#scope-of-a-control).
 		box := s.exposedBox(c, control.Name, "", control.item())
 		if control.Command != nil {

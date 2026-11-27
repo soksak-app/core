@@ -55,6 +55,7 @@ type modalStatus struct {
 		Label    string   `json:"label"`
 		Badge    string   `json:"badge,omitempty"`
 		Title    string   `json:"title,omitempty"`
+		Tone     string   `json:"tone,omitempty"`
 		On       *bool    `json:"on"`
 		Value    *string  `json:"value"`
 		Options  []string `json:"options"`
@@ -386,18 +387,22 @@ func TestTheProjectScopeResetsEachOverriddenSideSetting(t *testing.T) {
 	f.run("core.settings.set", map[string]any{"patch": map[string]any{"sets": sets, "links": []any{map[string]any{"place": "left", "plugin": nil, "set": "set-p"}}}, "scope": "project"})
 	f.tester.SetSize(1200, 3200)
 	f.settle()
-	if got := f.modal().keys("core.settings-tab.reset"); !slices.Equal(got, []string{"reset:top", "reset:links", "reset:sidebarOrder"}) {
+	// The list resets its order only: the caption under the list is the one reset mark (docs/spec/settings.md#order-rows).
+	if got := f.modal().keys("core.settings-tab.reset"); !slices.Equal(got, []string{"reset:sidebarOrder"}) {
 		t.Fatalf("the reset marks are %q", got)
 	}
-	// Every reset mark stands inside the window, which is 1200 pt wide, so each one takes a press.
-	for _, key := range []string{"reset:top", "reset:links", "reset:sidebarOrder"} {
-		if node, _ := exposedNode(f.tester.ElementTree(), "core.settings-tab.reset", key); node.Bounds.X+node.Bounds.W > 1200 {
-			t.Fatalf("the reset mark %s stands at %+v, past the window", key, node.Bounds)
-		}
+	// The reset mark stands inside the window, which is 1200 pt wide, so it takes a press.
+	if node, _ := exposedNode(f.tester.ElementTree(), "core.settings-tab.reset", "reset:sidebarOrder"); node.Bounds.X+node.Bounds.W > 1200 {
+		t.Fatalf("the reset mark stands at %+v, past the window", node.Bounds)
 	}
-	f.click("core.settings-tab.reset", "reset:sidebarOrder")
-	if got := f.modal().keys("core.settings-tab.reset"); !slices.Equal(got, []string{"reset:top", "reset:links"}) {
-		t.Fatalf("after the reset of sidebarOrder the marks are %q", got)
+	// The caption resets its keys as one reset; here the reset leaves the project link without its set, so it is refused and
+	// nothing changes (docs/spec/settings.md#dependency-and-validation-rules).
+	err := f.finish("core.settings.reset", map[string]any{"keys": []string{"top", "links", "sidebarOrder"}, "scope": "project"})
+	if err == nil || !strings.Contains(err.Error(), "a left link requires a known set: ") {
+		t.Fatalf("the caption reset answered %v, want the refusal that names the set", err)
+	}
+	if got := f.modal().keys("core.settings-tab.reset"); !slices.Equal(got, []string{"reset:sidebarOrder"}) {
+		t.Fatalf("after the refused caption reset the marks are %q", got)
 	}
 }
 
@@ -1203,23 +1208,23 @@ func TestTheFocusCommandKeepsTheSelectionOfAFieldThatHadTheFocus(t *testing.T) {
 }
 
 // Tab selects the text of the field it reaches, whatever selection that field had.
-func TestTabSelectsTheTextOfTheSearchItReaches(t *testing.T) {
+func TestTabLeavesTheSearchFieldOfTheInstalledPage(t *testing.T) {
 	f := opened(t)
 	f.run("core.settings-tab.nav", map[string]string{"page": "installed"})
 	f.run("core.settings-tab.search", map[string]string{"query": "term"})
 	f.settle()
+	// The Installed page has no scope control (docs/spec/settings.md#page-head), so Tab moves the focus out of the search field and the
+	// text typed afterwards does not change the query.
 	f.run("core.focus.set", map[string]any{"name": "core.settings-tab.search", "index": 0})
 	f.settle()
 	f.tester.Key(0, ui.KeyEnd)
-	f.settle()
-	f.run("core.focus.set", map[string]any{"name": "core.settings-tab.scope", "index": 0})
 	f.settle()
 	f.tester.Key(0, ui.KeyTab)
 	f.settle()
 	f.tester.Type("x")
 	f.settle()
-	if got := f.modal().Query; got != "x" {
-		t.Fatalf("the key after Tab made the query %q", got)
+	if got := f.modal().Query; got != "term" {
+		t.Fatalf("the text typed after Tab changed the query to %q", got)
 	}
 }
 

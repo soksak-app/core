@@ -336,7 +336,7 @@
 
 묶음 `섹션`은 플러그인이 선언한 섹션 이름을 읽기 전용 칩으로 보인다.
 
-묶음 `창 사이드바`의 설명은 `이 플러그인의 탭이 포커스 카드의 활성 탭인 동안 쓰는 창 사이드바. 세트를 고른 변만 바뀌고, 위에 있는 줄부터 자리를 잡는다.`다. 이 묶음은 스위치 없이 작업 공간 페이지의 사이드바 묶음과 같은 행 네 개의 목록을 보인다. 번호, 변 이름, 프로젝트 배지, 세트 셀렉트, ↑와 ↓ 버튼이다. 세트 셀렉트는 `core.settings.link {place: "window-<side>", plugin, set, scope}`를 실행한다. 순서는 `core.settings.change {key: "<plugin>.win.order", value, scope}`를 실행하며 `value`는 새 순서 전체다. 프로젝트 범위의 배지와 지우기 버튼은 작업 공간 페이지의 사이드바 묶음 규칙을 따른다. 프로젝트가 링크나 순서를 덮어쓴 행은 배지 `<project> 값`을 보이고, 버튼 `<project> 값 지우기`는 프로젝트가 덮어쓴 `links`와 `<plugin>.win.order`마다 `core.settings.reset {key, scope: "project"}`를 한 번씩 실행한다. 기본 순서는 `left`, `right`, `top`, `bottom`이다.
+묶음 `창 사이드바`의 설명은 `이 플러그인의 탭이 포커스 카드의 활성 탭인 동안 쓰는 창 사이드바. 세트를 고른 변만 바뀌고, 위에 있는 줄부터 자리를 잡는다.`다. 이 묶음은 스위치 없이 작업 공간 페이지의 사이드바 묶음과 같은 행 네 개의 목록을 보인다. 번호, 변 이름, 프로젝트 배지, 세트 셀렉트, ↑와 ↓ 버튼이다. 세트 셀렉트는 `core.settings.link {place: "window-<side>", plugin, set, scope}`를 실행한다. 순서는 `core.settings.change {key: "<plugin>.win.order", value, scope}`를 실행하며 `value`는 새 순서 전체다. 프로젝트 범위에서 프로젝트가 링크를 덮어쓴 행은 배지 `<project> 값`(acc)을 보인다. 프로젝트가 순서를 덮어쓰면 목록 아래 캡션에 배지 `<project> 순서`(acc)와 고스트 버튼 지우기(reset 아이콘)를 보이며, 이 버튼은 `core.settings.reset {keys: ["<plugin>.win.order"], scope: "project"}`를 실행해 순서만 지운다. 기본 순서는 `left`, `right`, `top`, `bottom`이다.
 
 묶음 `카드 사이드바`의 설명은 `카드 안쪽 네 변. 세트를 고른 변만 보이고, 위에 있는 줄부터 자리를 잡는다. 순서는 이 플러그인의 카드에만 적용된다.`다. `card-<side>` 연결과 키 `<plugin>.card.order`로 같은 방식으로 동작한다. 표면을 가진 플러그인에만 보인다.
 
@@ -433,6 +433,7 @@ host가 없는 browser 애플리케이션에서는 페이지가 불러온 플러
 - 다른 설정에 딸린 설정은 그 설정 아래에 들여 쓴다. 부모가 꺼지면 비활성이다. `memorySaverDelay`는 `memorySaver`에, `problemToastDismissSeconds`는 `autoDismissProblemToasts`에 딸린다.
 - 세트 이름 칸이 비면 `이름이 필요하다.`를 보인다. 계정 식별자 칸은 잘못된 식별자에 `소문자, 숫자, _ - 만 쓸 수 있다.`를, 중복된 식별자에 `이미 있는 식별자다.`를 보인다.
 - 변 이름은 `왼쪽`, `오른쪽`, `위`, `아래`다. `상단`과 `하단`은 쓰지 않는다.
+- `keys`가 여럿인 reset은 한 번의 변경이다. 변경 후 적용 값은 `core.settings.change`와 같은 방식으로 검증하며, 거부된 reset은 아무것도 저장하지 않는다. 세트를 잃게 되는 링크는 `a <place> link requires a known set: <set>`로 거부하며, 이 메시지는 세트를 이름으로 밝힌다.
 
 ### 에이전트
 
@@ -475,7 +476,7 @@ part마다 행이 하나이며 part 순서를 따른다(요소 이름 `core.sett
 
 목록 아래의 글은 행 순서와 상관없이 고정된 순서로 단축키를 보인다: `⌘B 왼쪽 · ⌥⌘B 오른쪽 · ⇧⌘J 위 · ⌘J 아래`.
 
-프로젝트 범위에서 프로젝트가 변 스위치, 전역 변 연결, `sidebarOrder`를 덮어쓰면 버튼 `<project> 값 지우기`(reset 아이콘)를 보인다. 버튼은 덮어쓴 키의 목록을 `keys`로 담은 `core.settings.reset {keys, scope: "project"}`를 한 번 실행한다.
+프로젝트 범위에서 프로젝트가 변 스위치, 전역 변 연결, `sidebarOrder`를 덮어쓰면 버튼 `<project> 값 지우기`(reset 아이콘)를 보인다. 버튼 한 번으로 `core.settings.reset {keys, scope: "project"}`를 실행하며, `keys`는 덮어쓴 변 스위치 각각, 링크를 덮어썼으면 `links`, 순서를 덮어썼으면 `sidebarOrder`다.
 
 ### 세트 편집기
 

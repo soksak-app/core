@@ -286,10 +286,10 @@ func (s *Shell) buildSetup(b *settingsBuilder) {
 	// The install-all control (element `setup-install-all`, command `core.settings-tab.setup-install-all`) is always shown and is disabled when no part of the skill and mcp kinds is not ok (docs/spec/settings.md#agents).
 	// The summary is the badge of the count of the parts that differ or are missing with the warning icon, or All installed when every part is
 	// ok (docs/spec/settings.md#agents).
-	summary := b.add(SettingsControl{Name: "core.settings-tab.badge", Label: "모두 설치됨", tone: "ok", kind: controlBadge})
+	summary := b.add(SettingsControl{Name: "core.settings-tab.badge", Label: "모두 설치됨", Tone: "ok", kind: controlBadge})
 	if warn := countSetupWarnings(parts); warn > 0 {
 		summary.Label = fmt.Sprintf("%d개 중 %d개가 다름", len(parts), warn)
-		summary.tone = "warn"
+		summary.Tone = "warn"
 		summary.Icon = "badge-warn"
 	}
 	kinds := missingSetupKinds(parts)

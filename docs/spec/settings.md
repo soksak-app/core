@@ -336,7 +336,7 @@ The group `설정` shows one row for each setting that the manifest declares, in
 
 The group `섹션` shows the names of the sections that the plugin declares as read-only chips.
 
-The group `창 사이드바` has the description `이 플러그인의 탭이 포커스 카드의 활성 탭인 동안 쓰는 창 사이드바. 세트를 고른 변만 바뀌고, 위에 있는 줄부터 자리를 잡는다.` It shows the four-row list of the sidebar group of the 작업 공간 page without the switch: the number, the side name, the project badge, a set select and the buttons ↑ and ↓. The set select runs `core.settings.link {place: "window-<side>", plugin, set, scope}`. The order runs `core.settings.change {key: "<plugin>.win.order", value, scope}` with the whole new order. In the project scope the badges and the reset button follow the rule of the sidebar group of the 작업 공간 page: a row whose link or whose order the project overrides shows the badge `<project> 값`, and the button `<project> 값 지우기` runs `core.settings.reset {key, scope: "project"}` once for `links` and for `<plugin>.win.order` when the project overrides them. The default order is `left`, `right`, `top`, `bottom`.
+The group `창 사이드바` has the description `이 플러그인의 탭이 포커스 카드의 활성 탭인 동안 쓰는 창 사이드바. 세트를 고른 변만 바뀌고, 위에 있는 줄부터 자리를 잡는다.` It shows the four-row list of the sidebar group of the 작업 공간 page without the switch: the number, the side name, the project badge, a set select and the buttons ↑ and ↓. The set select runs `core.settings.link {place: "window-<side>", plugin, set, scope}`. The order runs `core.settings.change {key: "<plugin>.win.order", value, scope}` with the whole new order. In the project scope a row whose link the project overrides shows the badge `<project> 값` (acc). When the project overrides the order, the caption under the list shows the badge `<project> 순서` (acc) and the ghost button 지우기 (reset icon), which runs `core.settings.reset {keys: ["<plugin>.win.order"], scope: "project"}` and resets only the order. The default order is `left`, `right`, `top`, `bottom`.
 
 The group `카드 사이드바` has the description `카드 안쪽 네 변. 세트를 고른 변만 보이고, 위에 있는 줄부터 자리를 잡는다. 순서는 이 플러그인의 카드에만 적용된다.` It works the same way with `card-<side>` links and the key `<plugin>.card.order`. It is shown for a plugin with a surface.
 
@@ -433,6 +433,7 @@ Sizes and keys of the controls:
 - A setting that depends on another is indented under it. It is disabled while its parent is off: `memorySaverDelay` depends on `memorySaver`, and `problemToastDismissSeconds` depends on `autoDismissProblemToasts`.
 - A text field of a set name with an empty value shows `이름이 필요하다.`. A text field of an account identifier shows `소문자, 숫자, _ - 만 쓸 수 있다.` for an invalid identifier and `이미 있는 식별자다.` for a repeated one.
 - Names of the sides are `왼쪽`, `오른쪽`, `위` and `아래`. The text `상단` and `하단` is not used.
+- A reset with several `keys` is one change: the effective values after it are validated as `core.settings.change` validates them, and a refused reset stores nothing. A link that would lose its set is refused with `a <place> link requires a known set: <set>`, which names the set.
 
 ### Agents
 
@@ -475,7 +476,7 @@ Each button of 6 and 7 runs `core.settings.change {key: sidebarOrder, value, sco
 
 The text under the list shows the shortcuts in a fixed order that does not follow the rows: `⌘B 왼쪽 · ⌥⌘B 오른쪽 · ⇧⌘J 위 · ⌘J 아래`.
 
-In the project scope, when the project overrides a side switch, a side link of the general sides or `sidebarOrder`, the button `<project> 값 지우기` (reset icon) shows. The button runs `core.settings.reset {keys, scope: "project"}` once, with the overridden keys of the list as `keys`.
+In the project scope, when the project overrides a side switch, a side link of the general sides or `sidebarOrder`, the button `<project> 값 지우기` (reset icon) shows. One press runs `core.settings.reset {keys, scope: "project"}` with the keys of every overridden side switch, the key `links` when the project overrides the links and the key `sidebarOrder` when it overrides the order.
 
 ### Set editor
 

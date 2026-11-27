@@ -5,7 +5,7 @@
 
 ## 2026-11-27
 
-- F1217-17-11: The settings menu lists only the loaded and enabled plugins that declare settings or accounts, and mygo marks project overrides, names the project scope, shows the common-only badge on the agents page, and titles the Installed menu badge as the spec states.
+- F1217-17-11: The settings menu lists only the loaded and enabled plugins that declare settings or accounts, and mygo marks project overrides, names the project scope, shows the common-only badge on the agents page, and titles the Installed menu badge as the spec states, its search results show the scope of their settings, and its sidebar order caption resets only the order. core.settings.reset takes a list of keys and applies them as one change, which a link without its set refuses with the set named.
 - F1217-17-27: core.settings.reset takes a keys list and refuses an empty, undeclared, common-only or repeated key by name; the single key form is removed.
 - F1283-1: The record references name the headings that the specifications have, and a reference to a removed file names the file without an anchor.
 - F1288-1: The Rust host refusal method for runtime.log calls is private, which removes the build warning about its private call type.

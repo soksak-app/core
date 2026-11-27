@@ -138,7 +138,7 @@ type SettingsControl struct {
 	theme      *CatalogTheme // the theme of a swatch
 	maxLength  int
 	searchable bool        // a field that runs its command for each change, as the plugin search does
-	tone       string      // the tone of a badge: ok, acc, warn, err or neutral (docs/spec/settings.md#controls)
+	Tone       string      `json:"tone,omitempty"` // the tone of a badge: ok, acc, warn or neutral (docs/spec/settings.md#controls)
 	setup      *setupRow   // the content of a row of the agent group
 	account    *accountRow // the content of a row of the group Accounts
 }
@@ -349,14 +349,14 @@ func (s *Shell) menuBadges(items []*SettingsControl) error {
 		switch *item.Key {
 		case "nav:agents":
 			if warn := countSetupWarnings(s.setupOperations.Parts()); warn > 0 {
-				item.Badge, item.tone = strconv.Itoa(warn), "warn"
+				item.Badge, item.Tone = strconv.Itoa(warn), "warn"
 			}
 		case "nav:installed":
 			switch {
 			case counts["problems"] > 0:
-				item.Badge, item.tone, item.Title = strconv.Itoa(counts["problems"]), "warn", "문제 "+strconv.Itoa(counts["problems"])
+				item.Badge, item.Tone, item.Title = strconv.Itoa(counts["problems"]), "warn", "문제 "+strconv.Itoa(counts["problems"])
 			case counts["updates"] > 0:
-				item.Badge, item.tone, item.Title = strconv.Itoa(counts["updates"]), "acc", "업데이트 "+strconv.Itoa(counts["updates"])
+				item.Badge, item.Tone, item.Title = strconv.Itoa(counts["updates"]), "acc", "업데이트 "+strconv.Itoa(counts["updates"])
 			default:
 				item.Badge = strconv.Itoa(len(entries))
 			}
@@ -424,14 +424,14 @@ func (s *Shell) settingsBuild() (*settingsModel, error) {
 		}
 		model.folder = project.Root
 	}
-	// A query of the menu search replaces the page with its results (docs/spec/settings.md#search).
+	// A query of the menu search replaces the page with its results, whose scope head follows the results (docs/spec/settings.md#search).
 	if w.find != "" {
 		match := s.matchSettings(store, w.find)
 		model.results = &settingsResultsStatus{Settings: match.keys(), Plugins: match.installed, Catalog: len(match.catalog)}
 		if err := s.buildSearch(b, w.find, match); err != nil {
 			return nil, err
 		}
-		s.setProjectScopeLabel(model)
+		s.headScopes(b, model, store)
 		return model, nil
 	}
 	if err := s.pageBuilders()[w.page](b); err != nil {
@@ -443,15 +443,32 @@ func (s *Shell) settingsBuild() (*settingsModel, error) {
 	switch {
 	case w.page == "installed" || w.page == "browse" || len(model.groups) == 0:
 		s.dropScopes(model)
-	case w.page == "agents" || !s.hasProjectOverride(model):
+	case w.page == "agents":
 		s.dropScopes(model)
-		model.headBadge = b.add(SettingsControl{Name: "core.settings-tab.badge", Label: "전역 전용", tone: "neutral", kind: controlBadge})
+		model.headBadge = commonOnlyBadge(b)
+	default:
+		s.headScopes(b, model, store)
+	}
+	return model, nil
+}
+
+// headScopes sets the scope head of a page or of the results of the search: the scope segment while a project is selected and one
+// shown setting is overridable, else the badge 전역 전용 when no shown setting is overridable (docs/spec/settings.md#page-head).
+func (s *Shell) headScopes(b *settingsBuilder, model *settingsModel, store *SettingsStore) {
+	switch {
+	case !s.hasProjectOverride(model):
+		s.dropScopes(model)
+		model.headBadge = commonOnlyBadge(b)
 	case store.Project() == "":
 		s.dropScopes(model)
 	default:
 		s.setProjectScopeLabel(model)
 	}
-	return model, nil
+}
+
+// commonOnlyBadge is the badge 전역 전용 of a head whose settings no project overrides.
+func commonOnlyBadge(b *settingsBuilder) *SettingsControl {
+	return b.add(SettingsControl{Name: "core.settings-tab.badge", Label: "전역 전용", Tone: "neutral", kind: controlBadge})
 }
 
 // dropScopes removes the scope segment of the page head.
@@ -518,11 +535,11 @@ func (s *Shell) overrideControls(b *settingsBuilder, key, name string) []*Settin
 	}
 	project := s.opened().Title
 	if s.settingsTab.scope == "project" {
-		badge := b.add(SettingsControl{Name: "core.settings-tab.override", Key: text(key), Label: project + " 값", tone: "acc", kind: controlBadge})
+		badge := b.add(SettingsControl{Name: "core.settings-tab.override", Key: text(key), Label: project + " 값", Tone: "acc", kind: controlBadge})
 		return []*SettingsControl{badge, b.resetButton(key, name+" 전역 값으로 되돌리기")}
 	}
 	chip := b.add(SettingsControl{Name: "core.settings-tab.applied", Key: text("applied:" + key),
-		Label: project + ": " + s.undoValueText(key, s.settings.Value(key)), tone: "warn", kind: controlBadge,
+		Label: project + ": " + s.undoValueText(key, s.settings.Value(key)), Tone: "warn", kind: controlBadge,
 		Command: settingCommand("core.settings-tab.scope", map[string]any{"scope": "project"})})
 	return []*SettingsControl{chip}
 }
@@ -550,8 +567,10 @@ func (s *Shell) controlScope(key string) string {
 	return s.settings.Source(settingOf(key))
 }
 
+// resetButton is the reset control of an override in the project tab, which removes the project value of the key
+// (docs/spec/settings.md#scope-of-a-control).
 func (b *settingsBuilder) resetButton(key, label string) *SettingsControl {
-	return b.button("reset:"+key, "core.settings-tab.reset", label, "core.settings.reset", map[string]any{"keys": []string{key}})
+	return b.button("reset:"+key, "core.settings-tab.reset", label, "core.settings.reset", map[string]any{"keys": []string{key}, "scope": "project"})
 }
 
 // setting is the command of a control of the setting key: core.settings.change, or core.settings.link for a link key of the

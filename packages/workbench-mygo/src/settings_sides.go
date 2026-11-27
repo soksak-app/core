@@ -60,17 +60,14 @@ func (s *Shell) sideRows(b *settingsBuilder, list sideList, sets []StoredSet, li
 			on = value
 		}
 		linkOverridden := inProject && s.settings.Overridden("links") && linked(projectLinks, place, list.plugin) != linked(commonLinks, place, list.plugin)
-		orderOverridden := inProject && s.settings.Overridden(list.order)
-		if inProject && (linkOverridden || orderOverridden || (list.switches && s.settings.Overridden(side))) {
+		// A row shows the badge <project> 값 when the project overrides its switch or its link; a row has no reset of its own
+		// (docs/spec/settings.md#order-rows).
+		if inProject && (linkOverridden || (list.switches && s.settings.Overridden(side))) {
 			row.controls = append(row.controls, b.add(SettingsControl{Name: "core.settings-tab.override", Key: text("override:" + side),
-				Label: s.opened().Title + " 값", kind: controlBadge, tone: "acc"}))
+				Label: s.opened().Title + " 값", kind: controlBadge, Tone: "acc"}))
 		}
 		if !inProject && list.switches {
 			row.controls = append(row.controls, s.overrideControls(b, side, name)...)
-		}
-		// The project tab resets the switch of an overridden side in its row (docs/spec/settings.md#scope-of-a-control).
-		if inProject && list.switches && s.settings.Overridden(side) {
-			row.controls = append(row.controls, b.resetButton(side, name+" 전역 값으로 되돌리기"))
 		}
 		link, err := s.choose(b, "link:"+place+":"+list.plugin, s.setOptions(sets), linked(links, place, list.plugin))
 		if err != nil {
@@ -100,17 +97,30 @@ func (s *Shell) sideRows(b *settingsBuilder, list sideList, sets []StoredSet, li
 	if list.switches {
 		rows = append(rows, settingsRow{description: sideShortcuts})
 	}
+	// The caption under the list resets what the project overrides in one press (docs/spec/settings.md#order-rows): the workspace
+	// list resets its switches, its links and its order, and a window list shows the badge <project> 순서 with the reset of its order.
 	if inProject {
-		var marks []*SettingsControl
-		keys := []string{"links", list.order}
-		for _, key := range keys {
-			if s.settings.Overridden(key) {
-				marks = append(marks, b.button("reset:"+key, "core.settings-tab.reset", s.opened().Title+" 값 지우기", "core.settings.reset",
-					map[string]any{"keys": []string{key}, "scope": "project"}))
+		if list.switches {
+			var keys []string
+			for _, side := range []string{"left", "right", "top", "bottom"} {
+				if s.settings.Overridden(side) {
+					keys = append(keys, side)
+				}
 			}
-		}
-		if len(marks) > 0 {
-			rows = append(rows, settingsRow{controls: marks})
+			if s.settings.Overridden("links") {
+				keys = append(keys, "links")
+			}
+			if s.settings.Overridden(list.order) {
+				keys = append(keys, list.order)
+			}
+			if len(keys) > 0 {
+				rows = append(rows, settingsRow{controls: []*SettingsControl{b.button("reset:"+list.order, "core.settings-tab.reset",
+					s.opened().Title+" 값 지우기", "core.settings.reset", map[string]any{"keys": keys, "scope": "project"})}})
+			}
+		} else if s.settings.Overridden(list.order) {
+			caption := []*SettingsControl{b.add(SettingsControl{Name: "core.settings-tab.override", Key: text("override:" + list.order),
+				Label: s.opened().Title + " 순서", kind: controlBadge, Tone: "acc"}), b.resetButton(list.order, "지우기")}
+			rows = append(rows, settingsRow{controls: caption})
 		}
 	}
 	// The rows are the parts of one list keyed by its order, as sideList of settings-sides.js keys it, so the search finds the list.

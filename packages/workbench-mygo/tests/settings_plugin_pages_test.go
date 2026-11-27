@@ -639,8 +639,8 @@ func TestThePluginPageShowsOneLineForEachContribution(t *testing.T) {
 	}
 }
 
-// In the project scope the sidebar lists of a plugin mark their overrides with the badge of the project, and their reset buttons
-// remove the project value of the links and of the order (docs/spec/settings.md#plugin-page).
+// In the project scope the sidebar lists of a plugin mark an overridden link with the badge of the project in its row, and the order
+// with its caption badge and the reset that removes the project order only (docs/spec/settings.md#plugin-page).
 func TestTheProjectScopeMarksThePluginSidebarListsAndResetsTheirOverrides(t *testing.T) {
 	f := newShell(t, acme())
 	f.run("core.home.form.open", map[string]string{"mode": "open"})
@@ -658,12 +658,12 @@ func TestTheProjectScopeMarksThePluginSidebarListsAndResetsTheirOverrides(t *tes
 			marks++
 		}
 	}
-	if marks != 4 {
-		t.Fatalf("the window sidebar rows show %d project badges, want 4", marks)
+	if marks != 1 {
+		t.Fatalf("the window sidebar rows show %d project badges, want 1 for the overridden link", marks)
 	}
 	resets := f.modal().keys("core.settings-tab.reset")
-	if !slices.Contains(resets, "reset:acme.win.order") || !slices.Contains(resets, "reset:links") {
-		t.Fatalf("the reset buttons are %q", resets)
+	if !slices.Equal(resets, []string{"reset:acme.win.order"}) {
+		t.Fatalf("the reset buttons are %q, want the order only", resets)
 	}
 }
 
