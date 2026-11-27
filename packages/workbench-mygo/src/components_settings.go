@@ -188,17 +188,27 @@ func (s *Shell) drawControl(c *ui.Context, control *SettingsControl, pane settin
 func (s *Shell) drawButton(c *ui.Context, control *SettingsControl, pane settingsPane) {
 	on := control.On != nil && *control.On
 	button := s.binder.Press(c, control.Name, control.Command.Name, control.item(), control.Command.Params)
-	edge := s.palette.Edge
-	if button.Hovered() {
-		edge = s.palette.Rail
+	// The variants of the design (.set-btn): secondary has the edge on the card, primary the rail, ghost no edge and the muted text on
+	// the page, and danger the no color mixed into the edge; a hover lays the inset over the fill, and danger the faded no color.
+	edge, fill, ink := s.palette.Edge, s.palette.Card, s.palette.Fg
+	hover := faded(s.palette.Fg, s.chromePercent("inset-mix"))
+	switch {
+	case control.Primary:
+		edge, fill, hover = s.palette.Rail, s.palette.Rail, ui.Color{}
+	case control.variant == "ghost":
+		edge, fill, ink = ui.Color{}, ui.Color{}, s.palette.Muted
+		if button.Hovered() {
+			ink = s.palette.Fg
+		}
+	case control.variant == "danger":
+		edge, ink = mixed(s.palette.No, s.palette.Edge, s.chromePercent("set-danger-edge-mix")), s.palette.No
+		hover = faded(s.palette.No, s.chromePercent("set-danger-hover-mix"))
 	}
-	fill := s.palette.Bg
 	if on {
 		fill = faded(s.palette.Fg, s.metrics.chipSelMix)
 	}
-	if control.Primary {
-		edge = s.palette.Rail
-		fill = faded(s.palette.Rail, s.metrics.chipOnMix)
+	if button.Hovered() && hover.A > 0 {
+		fill = over(fill, hover)
 	}
 	button.Padding(pane.fieldPadY, pane.buttonPadX).Border(s.palette.BorderWidth, edge).Radius(s.radiusSmall()).Background(fill).AlignItems(ui.Center)
 	// A button with an icon holds its label in a row, so its text is the name the frame reads and the name of the button is not set twice.
@@ -214,14 +224,14 @@ func (s *Shell) drawButton(c *ui.Context, control *SettingsControl, pane setting
 	}
 	button.Children(func() {
 		if control.Icon == "" {
-			ui.Text(c, control.Label).FontSize(s.textControl()).TextColor(s.palette.Fg)
+			ui.Text(c, control.Label).FontSize(s.textControl()).TextColor(ink)
 			return
 		}
 		// The button icon is the icon of the set menu size, drawn before the label with the gap of the button (docs/spec/settings.md#controls).
 		paint := `fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"`
 		ui.Row(c).AlignItems(ui.Center).Gap(pane.btnGap).Children(func() {
-			ui.Icon(c, s.declaredIcon("0 0 16 16", paint, s.options.Declared.Icons[control.Icon])).Size(pane.menuIcon, pane.menuIcon).Shrink(0).TextColor(s.palette.Fg)
-			ui.Text(c, control.Label).FontSize(s.textControl()).TextColor(s.palette.Fg)
+			ui.Icon(c, s.declaredIcon("0 0 16 16", paint, s.options.Declared.Icons[control.Icon])).Size(pane.menuIcon, pane.menuIcon).Shrink(0).TextColor(ink)
+			ui.Text(c, control.Label).FontSize(s.textControl()).TextColor(ink)
 		})
 	})
 }

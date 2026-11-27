@@ -227,3 +227,13 @@ func (s *Shell) badgeColor(tone string) ui.Color {
 	}
 	return s.palette.Muted
 }
+
+// over is the color of top laid over base, as a background color over another; a transparent base shows top alone.
+func over(base, top ui.Color) ui.Color {
+	if base.A == 0 {
+		return top
+	}
+	opaque := top
+	opaque.A = base.A
+	return mixed(opaque, base, float32(top.A)/255)
+}
