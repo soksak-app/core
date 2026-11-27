@@ -1,6 +1,7 @@
 package workbench_test
 
 import (
+	"math"
 	"testing"
 
 	"github.com/egoist/mygo/ui"
@@ -46,7 +47,9 @@ func TestTheSectionsOfAPageStandTheGroupGapApart(t *testing.T) {
 		t.Fatal("the page has no two sections one under the other")
 	}
 	for _, gap := range gaps {
-		if gap != float32(want) {
+		// A float32 position of a few hundred points holds one unit in the last place of about 6e-5, so a gap that sums positions is
+		// compared within 1e-3 points.
+		if math.Abs(float64(gap)-want) > 1e-3 {
 			t.Fatalf("two sections stand %v apart, want set-grp-gap %v; the gaps are %v", gap, want, gaps)
 		}
 	}
