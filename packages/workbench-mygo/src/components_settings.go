@@ -1,0 +1,551 @@
+// The settings components of the mygo workbench (F1290-20): each draws one control, label, row or button of a settings page. The
+// settings pages compose these components and draw no control by hand, so a control of one page is the component of every page.
+package workbench
+
+import (
+	"fmt"
+	"math"
+	"slices"
+	"strconv"
+	"strings"
+
+	"github.com/egoist/mygo/ui"
+)
+
+func (s *Shell) drawSettingsRow(c *ui.Context, row settingsRow, pane settingsPane) {
+	if row.side {
+		s.drawSideRow(c, row, pane)
+		return
+	}
+	if row.card {
+		s.drawSetCard(c, row, pane)
+		return
+	}
+	if len(row.controls) > 0 && row.controls[0].kind == controlSwatch {
+		// .th-grid: as many columns of the least width as the pane holds, which share the free width.
+		ui.Grid(c).ColumnTracks(ui.Fr(1).Min(pane.swatchMinW).AutoFill()).FillWidth().Gap(pane.gridGap).Margin(0, 0, pane.gridMargin, 0).Children(func() {
+			for _, control := range row.controls {
+				s.drawControl(c, control, pane)
+			}
+		})
+		return
+	}
+	if len(row.controls) > 0 && row.controls[0].kind == controlCaption {
+		// A row with a caption is a column: the caption line, then its buttons in a wrapping line (docs/spec/settings.md#plugins).
+		ui.Column(c).FillWidth().Gap(pane.nameGap).Children(func() {
+			s.drawControl(c, row.controls[0], pane)
+			if len(row.controls) > 1 {
+				ui.Row(c).FillWidth().Wrap().Gap(pane.nameGap).AlignItems(ui.Center).Children(func() {
+					for _, control := range row.controls[1:] {
+						s.drawControl(c, control, pane)
+					}
+				})
+			}
+		})
+		return
+	}
+	if row.list {
+		ui.Row(c).FillWidth().Wrap().Children(func() {
+			for _, control := range row.controls {
+				s.drawControl(c, control, pane)
+			}
+		})
+		return
+	}
+	// A row that wraps stacks its lines at its start, so a control stands in the middle of its row only in a row that does not.
+	marked := slices.ContainsFunc(row.controls, func(control *SettingsControl) bool {
+		return strings.HasPrefix(control.item(), "reset:") || control.kind == controlMark
+	})
+	// A row of the Installed page is the element core.settings-tab.plugin-row with the plugin id as its item.
+	// The group role and the label keep the row in the element tree; an unlabelled container is not kept.
+	line := ui.Row(c).FillWidth().MinHeight(pane.rowH).Gap(pane.rowGap).AlignItems(ui.Center)
+	if row.plugin != "" {
+		line = ui.Row(s.binder.Name(c, "core.settings-tab.plugin-row", row.plugin)).Role(ui.RoleGroup).Label(row.name).FillWidth().MinHeight(pane.rowH).Gap(pane.rowGap).AlignItems(ui.Center)
+	}
+	if marked {
+		line.Wrap()
+	}
+	if row.indent {
+		// A dependent row is indented at its start; its control area keeps the end of the row.
+		line.Padding(0, 0, 0, pane.indent)
+	}
+	line.Children(func() {
+		s.drawLabelArea(c, row.name, row.description, row.aboutLines, pane)
+		// The control area is 260 points at the end of the row, so the controls of every row start at the same x and end at its end. A
+		// disabled row takes no press in its control area. The reset marks of the project scope wrap inside it, so each mark stays inside
+		// the window.
+		area := ui.Row(c).Width(pane.controlW).Shrink(0).Gap(pane.rowGap).AlignItems(ui.Center).Justify(ui.End).Disabled(row.disabled)
+		if marked {
+			area.Wrap()
+		}
+		area.Children(func() {
+			for _, control := range row.controls {
+				s.drawControl(c, control, pane)
+			}
+		})
+	})
+}
+
+// drawLabelArea draws the label area of a row, which takes the width that the control area leaves: the name, and under it the
+// description of the row (docs/spec/settings.md#rows). A row without a label keeps the area empty.
+func (s *Shell) drawLabelArea(c *ui.Context, name, description string, aboutLines bool, pane settingsPane) {
+	if name == "" && description == "" {
+		ui.Box(c).Grow(1).Basis(0)
+		return
+	}
+	ui.Column(c).Grow(1).Basis(0).Gap(pane.nameGap).Children(func() {
+		if name != "" {
+			// .set-row__name: one line that ends with an ellipsis, so a long label does not grow the row.
+			ui.Text(c, name).SingleLine().Ellipsis("…").MinWidth(0).FontSize(s.textControl()).TextColor(s.palette.Muted)
+		}
+		if aboutLines {
+			// Each line is a named element; the item is the line number, so the lines of one plugin page stay apart.
+			for index, line := range strings.Split(description, "\n") {
+				if line == "" {
+					continue
+				}
+				ui.Text(s.binder.Name(c, "core.settings-tab.plugins.about", fmt.Sprint(index)), line).Wrap().FontSize(s.textSmall()).TextColor(s.palette.Muted)
+			}
+		} else if description != "" {
+			ui.Text(c, description).Wrap().FontSize(s.textSmall()).TextColor(s.palette.Muted)
+		}
+	})
+}
+
+func (s *Shell) drawControl(c *ui.Context, control *SettingsControl, pane settingsPane) {
+	switch control.kind {
+	case controlButton:
+		s.drawButton(c, control, pane)
+	case controlSwatch:
+		s.drawSwatch(c, control, pane)
+	case controlSwitch:
+		s.drawSwitch(c, control, pane)
+	case controlSelect:
+		s.drawSelect(c, control, pane, 0)
+	case controlSegment:
+		s.drawSegment(c, control, pane)
+	case controlSlider:
+		s.drawSlider(c, control, pane)
+	case controlStepper:
+		s.drawStepper(c, control, pane)
+	case controlText:
+		s.drawTextControl(c, control)
+	case controlCaption:
+		// A caption without an element name is a plain box: the spec names no element for it (docs/spec/settings.md#controls).
+		box := ui.Box(c)
+		if control.Name != "" {
+			box = s.exposedBox(c, control.Name, "", control.item())
+		}
+		box.Grow(1).Basis(0).Role(ui.RoleGroup).Label(control.Label).Children(func() {
+			ui.Text(c, control.Label).Wrap().FontSize(s.textSmall()).TextColor(s.palette.Muted)
+		})
+	case controlSetup:
+		s.drawSetupRow(c, control, pane)
+	case controlAccount:
+		s.drawAccountRow(c, control, pane)
+	case controlChip:
+		// The chip of a section: its name in a box of the card edge (docs/spec/settings.md#pages). A section of a plugin that is
+		// not loaded has a dashed edge in the muted tone and its name struck through, with the tooltip that names the plugin.
+		chip := s.exposedBox(c, control.Name, "", control.item()).Shrink(0).Padding(0, pane.fieldPadX).BorderWidth(s.palette.BorderWidth).BorderColor(s.palette.Edge).
+			Radius(s.radiusSmall()).Role(ui.RoleGroup).Label(control.Label)
+		if control.missingTip != "" {
+			chip.BorderColor(s.palette.Muted).BorderStyle(ui.BorderDashed).Tooltip(control.missingTip)
+		}
+		chip.Children(func() {
+			name := ui.Text(c, control.Label).NoWrap().FontSize(s.textCaption()).TextColor(s.palette.Fg)
+			if control.missingTip != "" {
+				name.Strikethrough().TextColor(s.palette.Muted)
+			}
+		})
+	case controlBadge:
+		// A badge of a row: ok and acc take the rail token, warn the focus token, err the no token and neutral the muted token (docs/spec/settings.md#controls).
+		color := s.badgeColor(control.tone)
+		s.exposedBox(c, control.Name, "", control.item()).Shrink(0).Role(ui.RoleGroup).Label(control.Label).Children(func() {
+			if control.Icon == "" {
+				ui.Text(c, control.Label).NoWrap().FontSize(s.textCaption()).TextColor(color)
+				return
+			}
+			// The badge icon is 16 of the 11 points of the caption, and the gap 4 of them, as the badges of the design (docs/spec/settings.md#controls).
+			paint := `fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"`
+			ui.Row(c).AlignItems(ui.Center).Gap(s.textCaption() * 4 / 11).Children(func() {
+				ui.Icon(c, s.declaredIcon("0 0 16 16", paint, s.options.Declared.Icons[control.Icon])).Size(s.textCaption()*16/11, s.textCaption()*16/11).Shrink(0).TextColor(color)
+				ui.Text(c, control.Label).NoWrap().FontSize(s.textCaption()).TextColor(color)
+			})
+		})
+	case controlMark:
+		// The mark that the project value applies, the .set-applied of packages/workbench/app.css (docs/spec/settings.md#scope-of-a-control).
+		s.exposedBox(c, control.Name, "", control.item()).Shrink(0).Role(ui.RoleGroup).Label(control.Label).Children(func() {
+			ui.Text(c, control.Label).NoWrap().FontSize(s.textCaption()).TextColor(s.palette.Focus)
+		})
+	}
+}
+
+// drawButton draws a button, the .ui-button of packages/workbench/app.css. A button that is on has the fill of a chosen chip.
+func (s *Shell) drawButton(c *ui.Context, control *SettingsControl, pane settingsPane) {
+	on := control.On != nil && *control.On
+	button := s.binder.Press(c, control.Name, control.Command.Name, control.item(), control.Command.Params)
+	edge := s.palette.Edge
+	if button.Hovered() {
+		edge = s.palette.Rail
+	}
+	fill := s.palette.Bg
+	if on {
+		fill = faded(s.palette.Fg, s.metrics.chipSelMix)
+	}
+	if control.Primary {
+		edge = s.palette.Rail
+		fill = faded(s.palette.Rail, s.metrics.chipOnMix)
+	}
+	button.Padding(pane.fieldPadY, pane.buttonPadX).Border(s.palette.BorderWidth, edge).Radius(s.radiusSmall()).Background(fill).AlignItems(ui.Center).Label(control.Label)
+	if control.small {
+		button.Height(pane.buttonSmH)
+	}
+	if control.title != "" {
+		// The title of the button shows as its tip, as the title attribute of the button does (docs/spec/settings.md#pages).
+		button.Tooltip(control.title)
+	}
+	button.Children(func() {
+		ui.Text(c, control.Label).FontSize(s.textControl()).TextColor(s.palette.Fg)
+	})
+}
+
+// drawSwatch draws a theme with its own values, the .th of packages/workbench/app.css: its background, rail, focus, and two cards with the
+// passage and the radius of the theme.
+func (s *Shell) drawSwatch(c *ui.Context, control *SettingsControl, pane settingsPane) {
+	theme := control.theme
+	colors := theme.Dark
+	if s.value("mode") == "light" {
+		colors = theme.Light
+	}
+	shape := func(name string) float64 {
+		value, err := strconv.ParseFloat(strings.TrimSuffix(theme.Shape[name], "px"), 64)
+		if err != nil {
+			panic(fmt.Sprintf("the shape value %s of the theme %s is %q, not a number of px", name, theme.Name, theme.Shape[name]))
+		}
+		return value
+	}
+	// The box is small, so the gap is quartered, and a theme without a gap keeps the line that its cards share.
+	gap := shape("gap")
+	slit, between := float32(max(2, math.Round(gap/4))), ui.Hex(colors["bg"])
+	if gap == 0 {
+		slit, between = 1, ui.Hex(colors["rule"])
+	}
+	radius := float32(min(shape("r")/2, 5))
+	on := control.On != nil && *control.On
+	button := s.binder.Press(c, control.Name, control.Command.Name, control.item(), control.Command.Params)
+	name, frame := s.palette.Muted, ui.Transparent
+	if button.Hovered() {
+		name = s.palette.Fg
+	}
+	if on {
+		name, frame = s.palette.Fg, s.palette.Focus
+	}
+	card := func(children func()) {
+		ui.Box(c).Grow(1).FillHeight().Background(ui.Hex(colors["card"])).Border(pane.boxBorder, ui.Hex(colors["edge"])).Radius(radius).Children(children)
+	}
+	button.Column().Gap(pane.swatchGap).Padding(pane.swatchPad).Border(s.palette.BorderWidth, frame).Radius(s.radiusSmall()).Label(control.Label).Children(func() {
+		ui.Box(c).FillWidth().Height(pane.boxH).Background(ui.Hex(colors["bg"])).Border(pane.boxBorder, ui.Hex(colors["edge"])).Radius(s.radiusSmall()).Clip().Children(func() {
+			ui.Box(c).Absolute().Left(0).Top(0).Bottom(0).Width(pane.railW).Background(ui.Hex(colors["rail"]))
+			ui.Row(c).Absolute().Left(pane.pairLeft).Top(pane.pairInset).Right(pane.pairInset).Bottom(pane.pairInset).Gap(slit).Background(between).Children(func() {
+				card(func() {
+					ui.Box(c).Absolute().Right(pane.dotInset).Bottom(pane.dotInset).Size(pane.dot, pane.dot).Radius(pane.dot / 2).Background(ui.Hex(colors["focus"]))
+				})
+				card(func() {})
+			})
+		})
+		ui.Text(c, control.Label).FontSize(s.textCaption()).TextColor(name).AlignSelf(ui.Center)
+	})
+}
+
+// drawSwitch draws an on and off value, the .set-switch of packages/workbench/app.css.
+func (s *Shell) drawSwitch(c *ui.Context, control *SettingsControl, pane settingsPane) {
+	on := control.On != nil && *control.On
+	run := s.binder.Control(c, control.Name, control.Command.Name, control.item())
+	body := s.binder.Bound(ui.SwitchBase(c, &on), control.Name).Size(pane.switchW, pane.switchH).Label(control.Label)
+	if body.Changed() {
+		params := make(map[string]any, len(control.Command.Params)+1)
+		for key, param := range control.Command.Params {
+			params[key] = param
+		}
+		params[control.param] = on
+		run(params)
+	}
+	track, knob, left := faded(s.palette.Fg, s.metrics.insetMix), s.palette.Muted, pane.knobInset
+	if on {
+		track, knob, left = faded(s.palette.Focus, pane.switchOnMix), s.palette.Focus, pane.knobOn
+	}
+	body.FocusRingOffset(pane.focusOffset)
+	body.Radius(pane.switchH).Background(track).Children(func() {
+		ui.Box(c).Absolute().Left(left).Top(pane.knobInset).Size(pane.knob, pane.knob).Radius(pane.knob / 2).Background(knob)
+	})
+}
+
+func (s *Shell) drawSelect(c *ui.Context, control *SettingsControl, pane settingsPane, width float32) {
+	// A select of a plugin setting has no value while nothing is chosen, and then it shows no option.
+	value := ""
+	if control.Value != nil {
+		value = *control.Value
+	}
+	s.binder.Control(c, control.Name, control.Command.Name, control.item())
+	selector := ui.SelectBase(c, &value)
+	s.binder.Bound(selector.Trigger, control.Name)
+	edge := s.palette.Edge
+	if selector.Trigger.Hovered() {
+		edge = s.palette.Rail
+	}
+	if selector.Trigger.Focused() {
+		edge = s.palette.Focus
+	}
+	// .select-field select:focus-visible: the focus color on the border, without an outline. The select has the width of its column
+	// and no minimum (min-width:0), so the label of a long choice is cut at its end and does not widen it.
+	trigger := selector.Trigger.FocusRing(false).Clip().Row().Height(pane.fieldH).Padding(pane.fieldPadY, pane.arrowInset, pane.fieldPadY, pane.fieldPadX).Radius(s.radiusSmall()).Border(s.palette.BorderWidth, edge).Background(s.palette.Bg).AlignItems(ui.Center).Label(control.Label)
+	// A side select has the width of its widest option; the select of a setting fills its column and cuts a long label at its end.
+	if width > 0 {
+		trigger.Width(width).Shrink(0)
+	} else {
+		trigger.Grow(1).Shrink(1).MinWidth(0)
+	}
+	trigger.Children(func() {
+		ui.Text(c, control.labels[value]).FontSize(s.textControl()).TextColor(s.palette.Fg).NoWrap().Grow(1).Shrink(1).MinWidth(0)
+		ui.Text(c, "▾").FontSize(s.textCaption()).TextColor(s.palette.Muted)
+	})
+	selector.Popup(func(panel ui.Element) {
+		panel.Padding(pane.nameGap).Background(s.palette.Card).Border(s.palette.BorderWidth, s.palette.Edge).Radius(s.radiusSmall())
+		option := func(id string) {
+			item := selector.Item(id).Padding(pane.fieldPadY, pane.fieldPadX).AlignItems(ui.Center)
+			if item.Highlighted() {
+				item.Background(s.palette.Rule)
+			}
+			item.Children(func() { ui.Text(c, control.labels[id]).FontSize(s.textControl()) })
+		}
+		if control.Groups == nil {
+			for _, id := range control.Options {
+				option(id)
+			}
+			return
+		}
+		for _, group := range control.Groups {
+			ui.Text(c, group.Label).FontSize(s.textSmall()).TextColor(s.palette.Muted)
+			for _, id := range group.Values {
+				option(id)
+			}
+		}
+	})
+	if selector.Trigger.Changed() {
+		s.runControl(control, value)
+	}
+}
+
+// drawSlider draws a bounded number, the .set-slide of packages/workbench/app.css. A drag shows each value beside the slider and runs
+// the command once, with the value at the release, as the page reports a range only on change; a key runs it for each step.
+func (s *Shell) drawSlider(c *ui.Context, control *SettingsControl, pane settingsPane) {
+	value, err := strconv.ParseFloat(*control.Value, 64)
+	if err != nil {
+		s.fail(fmt.Errorf("the setting %s is not a number: %s", control.item(), *control.Value))
+		return
+	}
+	drag := s.sliderDrag
+	if drag != nil && drag.item != control.item() {
+		drag = nil
+	}
+	if drag != nil {
+		value = drag.value
+	}
+	ui.Row(c).Grow(1).Gap(pane.slideGap).AlignItems(ui.Center).Children(func() {
+		s.binder.Control(c, control.Name, control.Command.Name, control.item())
+		// The slider of the page is as tall as its track, and takes the pointer over the thumb that stands out of it.
+		reach := (pane.thumb - pane.trackH) / 2
+		slider := s.binder.Bound(ui.SliderBase(c, &value, control.lo, control.hi), control.Name).Label(control.item()).Grow(1).Height(pane.trackH).
+			HitOutset(reach).PaddingX(pane.thumb / 2)
+		switch {
+		case slider.Pressed():
+			if slider.Changed() || drag == nil {
+				s.sliderDrag = &sliderDrag{item: control.item(), value: math.Round(value)}
+			}
+		case drag != nil:
+			s.sliderDrag = nil
+			if !slider.PressCanceled() && valueText(drag.value) != *control.Value {
+				s.runControl(control, drag.value)
+			}
+		case slider.Changed():
+			s.runControl(control, math.Round(value))
+		}
+		shown := *control.Value
+		if drag := s.sliderDrag; drag != nil && drag.item == control.item() {
+			shown = valueText(drag.value)
+		}
+		share := float32((value - control.lo) / (control.hi - control.lo))
+		track, thumb, thumbColor, trackH := faded(s.palette.Fg, s.metrics.insetMix), pane.thumb, s.palette.Focus, pane.trackH
+		slider.Draw(func(p *ui.Painter, r ui.Rect) {
+			p.Fill(ui.Rect{X: r.X, Y: r.Y + (r.H-trackH)/2, W: r.W, H: trackH}, track, trackH/2)
+			p.Fill(ui.Rect{X: r.X + (r.W-thumb)*share, Y: r.Y + (r.H-thumb)/2, W: thumb, H: thumb}, thumbColor, thumb/2)
+		})
+		// The browser rings the slider of the page around its track and the thumb that stands out of it.
+		plain, ringed := s.plainControls(), slider.FocusVisible()
+		ring := plain.ringColor(c)
+		slider.FocusRing(false).DrawOver(func(p *ui.Painter, r ui.Rect) {
+			if ringed {
+				plain.ring(p, ui.Rect{X: r.X, Y: r.Y - reach, W: r.W, H: thumb}, thumb/2, ring)
+			}
+		})
+		ui.Text(c, shown+control.unit).Width(s.chLength(c, "slide-value-w", s.textSmall())).TextAlign(ui.End).FontSize(s.textSmall()).TextColor(s.palette.Muted)
+	})
+}
+
+// drawSegment draws a segment of two or three listed values: one button per value in the declared order, the current value pressed. Each
+// button runs the setting command with its value.
+func (s *Shell) drawSegment(c *ui.Context, control *SettingsControl, pane settingsPane) {
+	s.binder.Control(c, control.Name, control.Command.Name, control.item())
+	ui.Row(c).Shrink(0).Gap(pane.segGap).Padding(pane.segPad).AlignItems(ui.Center).Border(s.palette.BorderWidth, s.palette.Edge).Radius(s.radiusSmall()).Background(s.palette.Bg).Children(func() {
+		for _, value := range control.Options {
+			params := make(map[string]any, len(control.Command.Params)+1)
+			for key, param := range control.Command.Params {
+				params[key] = param
+			}
+			if control.param != "" {
+				params[control.param] = value
+			}
+			button := s.binder.Press(c, control.Name, control.Command.Name, control.item()+":"+value, params)
+			on := value == *control.Value
+			color := s.palette.Muted
+			if on {
+				color = s.palette.Fg
+				button.Background(faded(s.palette.Fg, s.metrics.chipSelMix))
+			} else if button.Hovered() {
+				color = s.palette.Fg
+			}
+			label := control.labels[value]
+			button.Padding(pane.segButtonPadY, pane.segButtonPadX).Radius(s.radiusSmall()).AlignItems(ui.Center).Label(label).Children(func() {
+				ui.Text(c, label).NoWrap().FontSize(s.textSmall()).TextColor(color)
+			})
+		}
+	})
+}
+
+// drawStepper draws a stepper, the segment − value unit +: each button runs the setting command with the value one step lower or
+// higher, held within the bounds of the setting (docs/spec/settings.md#controls).
+func (s *Shell) drawStepper(c *ui.Context, control *SettingsControl, pane settingsPane) {
+	value, err := strconv.ParseFloat(*control.Value, 64)
+	if err != nil {
+		s.fail(fmt.Errorf("the setting %s is not a number: %s", control.item(), *control.Value))
+		return
+	}
+	s.binder.Control(c, control.Name, control.Command.Name, control.item())
+	// The box of the stepper is one input of the field height, exposed as core.settings-tab.stepper (docs/spec/settings.md#controls).
+	s.exposedBox(c, "core.settings-tab.stepper", "", control.item()).Row().Shrink(0).Role(ui.RoleGroup).Label(control.Label).Height(pane.fieldH).Gap(pane.segGap).Padding(pane.segPad).AlignItems(ui.Center).Border(s.palette.BorderWidth, s.palette.Edge).Radius(s.radiusSmall()).Background(s.palette.Bg).Children(func() {
+		s.drawStepButton(c, control, "−", "down", math.Max(control.lo, value-1), pane)
+		ui.Text(c, *control.Value+" "+control.unit).NoWrap().FontSize(s.textSmall()).TextColor(s.palette.Fg)
+		s.drawStepButton(c, control, "+", "up", math.Min(control.hi, value+1), pane)
+	})
+}
+
+// drawStepButton draws one button of a stepper; its item is the setting key and the direction, and it runs the setting command with next.
+func (s *Shell) drawStepButton(c *ui.Context, control *SettingsControl, mark, direction string, next float64, pane settingsPane) {
+	params := make(map[string]any, len(control.Command.Params)+1)
+	for key, param := range control.Command.Params {
+		params[key] = param
+	}
+	if control.param != "" {
+		params[control.param] = next
+	}
+	button := s.binder.Press(c, control.Name, control.Command.Name, control.item()+":"+direction, params)
+	color := s.palette.Muted
+	if button.Hovered() {
+		color = s.palette.Fg
+	}
+	button.Padding(pane.segButtonPadY, pane.segButtonPadX).Radius(s.radiusSmall()).AlignItems(ui.Center).Label(mark).Children(func() {
+		ui.Text(c, mark).NoWrap().FontSize(s.textSmall()).TextColor(color)
+	})
+}
+
+// drawTextControl draws a one-line field. A setting takes its text when the field submits or loses the focus, as the change
+// of an input does, and the search takes each change.
+func (s *Shell) drawTextControl(c *ui.Context, control *SettingsControl) {
+	w := &s.settingsTab
+	key := control.item()
+	if control.searchable {
+		s.drawSearchControl(c, control)
+		return
+	}
+	value, drafted := w.drafts[key]
+	if !drafted {
+		value = *control.Value
+	}
+	// The field and its empty line form one column; the line shows while the text is empty (docs/spec/settings.md#sidebar-sets).
+	ui.Box(c).Grow(1).Basis(0).Children(func() {
+		s.binder.Control(c, control.Name, control.Command.Name, key)
+		field := s.plainControls().field(c, s.binder.Bound(ui.TextInputBase(c, &value), control.Name)).Label(key).Placeholder(control.Label).Grow(1).Height(s.readSettingsPane().fieldH)
+		if field.Changed() {
+			w.drafts[key] = value
+			drafted = true
+		}
+		if control.emptyLine != "" && strings.TrimSpace(value) == "" {
+			ui.Text(c, control.emptyLine).Wrap().FontSize(s.textSmall()).TextColor(s.palette.Muted)
+		}
+		if drafted && (field.Submitted() || !field.Focused()) {
+			delete(w.drafts, key)
+			s.runControl(control, value)
+		}
+	})
+}
+
+// drawSearchControl draws the search, which runs its command for each change and has the cancel of the browser while it has a text.
+func (s *Shell) drawSearchControl(c *ui.Context, control *SettingsControl) {
+	plain, value := s.plainControls(), *control.Value
+	plain.searchBox(c).Children(func() {
+		s.binder.Control(c, control.Name, control.Command.Name, control.item())
+		field := plain.search(c, s.binder.Bound(ui.TextInputBase(c, &value), control.Name)).Label(control.item()).Placeholder(control.Label)
+		if field.Changed() {
+			s.runControl(control, value)
+		}
+		// The browser empties a search on Escape as its cancel does, and the cancel keeps the focus in the field. An empty search leaves
+		// the key to the window.
+		if value != "" {
+			if plain.drawSearchCancel(c) {
+				field.Focus()
+				s.runControl(control, "")
+			} else if field.Shortcut(0, ui.KeyEscape) {
+				s.runControl(control, "")
+			}
+		}
+	})
+}
+
+// drawSetupRow draws the name, state, file and optional action of a setup part. The error of a part shows in the error toast.
+func (s *Shell) drawSetupRow(c *ui.Context, control *SettingsControl, pane settingsPane) {
+	row := control.setup
+	s.exposedBox(c, control.Name, "", control.item()).FillWidth().Row().MinHeight(pane.rowH).Gap(pane.rowGap).AlignItems(ui.Center).Role(ui.RoleGroup).Label(control.Label).Children(func() {
+		s.drawLabelArea(c, row.name, "", false, pane)
+		// The state, the file and the action are in the control area, which starts at the same x as the controls of every row.
+		ui.Row(c).Width(pane.controlW).Shrink(0).Gap(pane.rowGap).AlignItems(ui.Center).Children(func() {
+			ui.Column(c).Grow(1).Basis(0).Gap(pane.captionGap).Children(func() {
+				// A failed part keeps a state label; the error text shows in the error toast.
+				if row.failed {
+					ui.Text(c, "오류").Wrap().FontSize(s.textControl()).TextColor(s.palette.Muted)
+				} else {
+					ui.Text(c, row.state).Wrap().FontSize(s.textControl()).TextColor(s.palette.Fg)
+				}
+				ui.Text(c, row.file).Wrap().FontSize(s.textSmall()).TextColor(s.palette.Muted)
+			})
+			if row.action != nil {
+				s.drawButton(c, row.action, pane)
+			}
+		})
+	})
+}
+
+// drawAccountRow draws a row of the group Accounts: the line of the account, its usage lines, and its controls in one line.
+func (s *Shell) drawAccountRow(c *ui.Context, control *SettingsControl, pane settingsPane) {
+	row := control.account
+	s.exposedBox(c, control.Name, "", control.item()).FillWidth().Column().Gap(pane.rowGap).Role(ui.RoleGroup).Label(control.Label).Children(func() {
+		ui.Text(c, row.line).Wrap().FontSize(s.textControl()).TextColor(s.palette.Fg)
+		for _, line := range row.usage {
+			ui.Text(c, line).Wrap().FontSize(s.textSmall()).TextColor(s.palette.Muted)
+		}
+		ui.Row(c).FillWidth().Wrap().Gap(pane.nameGap).AlignItems(ui.Center).Children(func() {
+			for _, item := range row.controls {
+				s.drawControl(c, item, pane)
+			}
+		})
+	})
+}

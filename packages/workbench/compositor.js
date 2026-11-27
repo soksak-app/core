@@ -9,7 +9,7 @@ import { native, surfaces as app } from "./host.js";
 import { gridScale } from "./device-grid.js";
 import { chromeRow, drawnFrameText } from "./frame-text.js";
 import { onRunEnd, runActive, setRunActive } from "./run-state.js";
-import { emptySlot, nativeSurfaceElement, paintClipElement, setSurfaceLabel, standInElement } from "./components.js";
+import { emptySlot, nativeSurfaceElement, paintClipElement, setSurfaceLabel, standInElement } from "./components-cards.js";
 
 const plane = document.getElementById("plane");
 

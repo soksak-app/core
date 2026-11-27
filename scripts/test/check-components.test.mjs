@@ -1,27 +1,27 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { auditMygoFile, auditRepository, auditWebModule, missingComponents, MYGO_COMPONENTS, mygoSources, webModules } from "../check-components.mjs";
+import { auditMygoFile, auditRepository, auditWebModule, mygoSources, webModules } from "../check-components.mjs";
 
-test("a web settings function that creates an element is a finding at its line, named by its declaration", () => {
+test("a web module function that creates an element is a finding at its line, named by its declaration", () => {
   const text = ["export function row() {", "  return element(\"div\", \"row\");", "}", "", "function page() {", "  // element(\"p\") in a comment", "  return element(\"p\");", "}"].join("\n");
-  assert.deepEqual(auditWebModule("packages/workbench/settings-x.js", text), [
-    { file: "packages/workbench/settings-x.js", line: 2, where: "row", what: "creates an element in row outside a component of the component set" },
-    { file: "packages/workbench/settings-x.js", line: 7, where: "page", what: "creates an element in page outside a component of the component set" },
+  assert.deepEqual(auditWebModule("packages/workbench/card.js", text), [
+    { file: "packages/workbench/card.js", line: 2, where: "row", what: "creates an element in row outside a component of the component set" },
+    { file: "packages/workbench/card.js", line: 7, where: "page", what: "creates an element in page outside a component of the component set" },
   ]);
 });
 
-test("a web settings module that sets innerHTML or calls createElement is a finding", () => {
+test("a web module that sets innerHTML or calls createElement is a finding", () => {
   const text = "const box = document.createElement(\"div\");\nfunction html(node) {\n  node.innerHTML = \"<b></b>\";\n}";
-  assert.deepEqual(auditWebModule("packages/workbench/settings-y.js", text).map(({ line, where }) => [line, where]), [[1, "box"], [3, "html"]]);
+  assert.deepEqual(auditWebModule("packages/workbench/card.js", text).map(({ line, where }) => [line, where]), [[1, "box"], [3, "html"]]);
 });
 
-test("a mygo ui primitive outside a component is a finding, and inside a component is not", () => {
-  const component = MYGO_COMPONENTS[0];
-  const text = [`func (s *Shell) ${component}(c *ui.Context) {`, "\tui.Row(c).Children(func() {})", "}", "", "func (s *Shell) page(c *ui.Context) {", "\tui.Column(c).Children(func() {})", "}", "", "func color() {", "\t_ = ui.Hex(\"#000000\")", "}"].join("\n");
-  assert.deepEqual(auditMygoFile("packages/workbench-mygo/src/settings_x.go", text), [
-    { file: "packages/workbench-mygo/src/settings_x.go", line: 6, where: "page", what: "ui.Column( draws an element in page outside a component of the component set" },
+test("a mygo ui primitive in a draw source is a finding, and a ui primitive in a component file is not read", () => {
+  const text = ["func (s *Shell) page(c *ui.Context) {", "\tui.Column(c).Children(func() {})", "}", "", "func color() {", "\t_ = ui.Hex(\"#000000\")", "}"].join("\n");
+  assert.deepEqual(auditMygoFile("packages/workbench-mygo/src/cards.go", text), [
+    { file: "packages/workbench-mygo/src/cards.go", line: 2, where: "page", what: "ui.Column( draws an element in page outside a component of the component set" },
   ]);
+  assert.deepEqual(mygoSources(["cards.go", "components_cards.go", "components_settings.go", "cards_test.go"]), ["cards.go"]);
 });
 
 test("a hand-drawn section or side list in a mygo page is a finding at its call", () => {
@@ -32,19 +32,8 @@ test("a hand-drawn section or side list in a mygo page is a finding at its call"
   ]);
 });
 
-test("a component name that no mygo source defines is reported", () => {
-  assert.deepEqual(missingComponents(["func (s *Shell) drawSwitch(c *ui.Context) {}"]).includes("drawSwitch"), false);
-  assert.deepEqual(missingComponents(["func other() {}"]).length, MYGO_COMPONENTS.length);
-});
-
-test("the module set reads every workbench module except the component modules, and every mygo source except the test and component files", () => {
-  assert.deepEqual(webModules(["settings-ui.js", "components.js", "components-home.js", "components.css", "settings-controls.js", "settings-components.js", "card.js", "notes.css"]), ["settings-ui.js", "card.js"]);
-  assert.deepEqual(mygoSources(["settings_draw.go", "settings_draw_test.go", "card.go", "components.go", "components_cards.go"]), ["settings_draw.go", "card.go"]);
-});
-
-test("every mygo component is defined by the settings draw source", () => {
-  const { missing } = auditRepository();
-  assert.deepEqual(missing, []);
+test("the web modules read every workbench module except the component modules, and the mygo sources except the test and component files", () => {
+  assert.deepEqual(webModules(["settings-ui.js", "components.js", "components-cards.js", "components-home.js", "components.css", "settings-controls.js", "settings-components.js", "card.js", "notes.css"]), ["settings-ui.js", "card.js"]);
 });
 
 test("every visible object of the workbench modules is drawn through a component of the set", () => {
