@@ -29,6 +29,7 @@ import { documentRegions } from "./document-regions.js";
 import { forgetViewFocus, setViewFocus } from "./view-focus.js";
 import { trace, traceEnabled } from "./performance.js";
 import { onRunEnd, onRunStart, runActive } from "./run-state.js";
+import * as parts from "./components-shell.js";
 const mounted = new Map();
 let placementTail = Promise.resolve();
 const mounting = new Map();
@@ -854,11 +855,7 @@ async function mountSurfaceNow(slot, surface, { onState = () => {}, retainedText
   clearSlotPlaceholders(slot, surface.surfaceId);
   // Without a host there are no native regions, so a view is not mounted and a placeholder is drawn (docs/spec/plugins.md#runtime-module).
   if (!native) {
-    const placeholder = document.createElement("div");
-    placeholder.className = "surface-placeholder";
-    placeholder.dataset.surfaceId = surface.surfaceId;
-    placeholder.style.cssText = "position:absolute;inset:0;display:grid;place-items:center;color:var(--muted)";
-    placeholder.textContent = `${plugin(surface.pluginId).name} 표면은 네이티브 호스트가 있어야 열립니다`;
+    const placeholder = parts.surfacePlaceholder(surface.surfaceId, plugin(surface.pluginId).name);
     placeholders.get(surface.surfaceId)?.remove();
     slot.querySelector(":scope > .surface-placeholder")?.remove();
     slot.append(placeholder);
@@ -903,12 +900,7 @@ async function mountSurfaceNow(slot, surface, { onState = () => {}, retainedText
         other.host.remove();
       }
     }
-    const host = document.createElement("div");
-    host.className = "surface-module-host";
-    // A right click and a command of an element find the surface that holds the element through this attribute.
-    host.dataset.surface = surface.surfaceId;
-    // The text scale is set by .surface-module-host in app.css (docs/spec/text-size.md).
-    host.style.cssText = "position:absolute;inset:0;overflow:hidden";
+    const host = parts.surfaceModuleHost(surface.surfaceId);
     slot.append(host);
     const shadow = host.attachShadow({ mode: "open" });
     const scoped = surfaceContextRuntime(surface, surface.declarations);

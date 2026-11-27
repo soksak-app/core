@@ -113,7 +113,8 @@ import { createHome } from "./home.js";
 import { createSettingsChip, screenOfWindow } from "./settings-chip.js";
 import { createSidebarEdges } from "./sidebar-edges.js";
 import { createHomeStatusBar, createStatusBar } from "./statusbar.js";
-import { gripMetrics, installBrandLogo, installChromeMetrics } from "./chrome-metrics.js";
+import { gripMetrics, installChromeMetrics } from "./chrome-metrics.js";
+import { drawBrandLogo } from "./components-shell.js";
 
 /* The chrome metrics and the tokens of the default theme are set on the root before anything is drawn, so the first screen and an error
    that stops the start read every length of the stylesheets (chrome-metrics.js). */
@@ -535,7 +536,7 @@ function drawBars() {
 }
 
 /* The logo is one declaration for both workbenches. */
-installBrandLogo(document.querySelector(".brand__logo"));
+drawBrandLogo(document.querySelector(".brand__logo"));
 
 /* Window tools (docs/spec/external-sidebars.md#window-tools). The logo is the first element of the row and runs core.projects.browse. */
 // The settings module draws the content and holds the state of the settings tab (docs/spec/settings.md#opening-and-closing). Its tab is

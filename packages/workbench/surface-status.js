@@ -2,6 +2,7 @@
 import { mark } from "./commands.js";
 import { hideError, showError } from "./shown-errors.js";
 import { onTabsClosed } from "./closed-tabs.js";
+import * as parts from "./components-shell.js";
 
 // The place of the shown error of each stopped surface by its tab id, which the close of the tab withdraws.
 const surfaceErrorPlaces = new Map();
@@ -17,10 +18,7 @@ export function setSurfaceStatus(status, surface, state) {
   if (typeof surface !== "string" || surface === "") throw new TypeError(`a surface status needs a surface id, not ${surface}`);
   let indicator = status.querySelector("[data-surface-status]");
   if (!indicator) {
-    indicator = document.createElement("span");
-    indicator.className = "surface-status";
-    indicator.dataset.surfaceStatus = "loading";
-    indicator.setAttribute("aria-live", "polite");
+    indicator = parts.surfaceStatusIndicator();
     status.prepend(indicator);
   }
   const { phase } = state;
@@ -44,12 +42,7 @@ export function setSurfaceStatus(status, surface, state) {
     indicator.removeAttribute("title");
     showError(document, where, `표면 오류 · ${surfaceErrorText(state)}`);
     surfaceErrorPlaces.set(surface, where);
-    const reload = document.createElement("button");
-    reload.type = "button";
-    reload.className = "surface-status__reload";
-    reload.dataset.surfaceReload = surface;
-    reload.dataset.expose = "core.tab.reload";
-    reload.textContent = "다시 불러오기";
+    const reload = parts.surfaceReloadButton(surface);
     mark(reload, "core.tab.reload", { tab: surface });
     status.append(reload);
     return;

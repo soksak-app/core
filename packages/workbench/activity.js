@@ -6,6 +6,7 @@
 import { ACTIVITIES } from "@soksak/plugin-api";
 import declaration from "./workbench.json" with { type: "json" };
 import { declaredIcons } from "./icons.js";
+import * as parts from "./components-shell.js";
 
 /** The highest of the activities, or null when none is given. null stands for no activity. */
 export function highestActivity(activities) {
@@ -316,10 +317,7 @@ export function drawActivity(holder, before, activity, expose) {
     return;
   }
   if (!icon) {
-    icon = document.createElement("span");
-    icon.className = "activity";
-    icon.dataset.expose = expose;
-    icon.setAttribute("role", "img");
+    icon = parts.activityIcon(expose);
   }
   if (icon.nextElementSibling !== before) holder.insertBefore(icon, before);
   if (icon.dataset.activity === activity) return;
@@ -327,5 +325,5 @@ export function drawActivity(holder, before, activity, expose) {
   icon.dataset.activity = activity;
   icon.setAttribute("aria-label", name);
   icon.title = name;
-  icon.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true">${declaredIcons[`activity-${activity}`]}</svg>`;
+  parts.activityGlyph(icon, declaredIcons[`activity-${activity}`]);
 }
