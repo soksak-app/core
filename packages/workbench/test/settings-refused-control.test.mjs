@@ -5,7 +5,7 @@ import test from "node:test";
 import { openSettingsTab, startSettingsTab } from "./support/settings-tab-window.mjs";
 
 const REFUSAL = "the configuration directory is read-only";
-const ctx = await startSettingsTab(null, {
+const ctx = await startSettingsTab(null, { start: "settings-refused-control-run",
   refuse: REFUSAL,
   setup: () => ({ common: { memorySaver: true }, projects: [] }),
 });

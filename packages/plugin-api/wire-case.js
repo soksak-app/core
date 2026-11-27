@@ -208,9 +208,33 @@ export function createWire(name, kase, shape) {
   const trace = (text) => {
     if (tracing) process.stderr.write(`${subject}-wire ${name} ${text}\n`);
   };
+  // The environment variable PAGE_WIRE_RECORD=1 (VIEW_WIRE_RECORD=1 for the view) records the call order of the consumer into the case
+  // file, one call step and one reply step for each call. A recording answers a call only with a known reply: the reply that the case
+  // records for the same call name and action, else the reply of shape.recordReplies. A call without a known reply is refused, and every
+  // later call is refused too, so a recorded order never continues past a call whose reply is unknown.
+  const recording = process.env[`${subject.toUpperCase()}_WIRE_RECORD`] === "1";
+  const replyKey = (call) => (call[params]?.action === undefined ? call[identity] : `${call[identity]}:${call[params].action}`);
+  const known = new Map();
+  steps.forEach((step, index) => {
+    if (!("call" in step) || !steps[index + 1] || !("reply" in steps[index + 1])) return;
+    const key = replyKey(step.call);
+    if (!known.has(key)) known.set(key, substitute(steps[index + 1].reply));
+  });
+  for (const [key, reply] of Object.entries(shape.recordReplies ?? {})) {
+    if (!known.has(key)) known.set(key, reply);
+  }
+  const knownReply = (sent) => known.get(replyKey(sent)) ?? known.get(sent[identity]);
+  // The steps that a recording has written, and whether a recording has refused a call.
+  const recorded = [];
+  let refused = false;
 
   return {
     onTheWire,
+    recording,
+    /** The steps that a recording has written, in the order of the calls. */
+    get recorded() {
+      return recorded;
+    },
     fail,
     substitute,
     trace,
@@ -230,6 +254,15 @@ export function createWire(name, kase, shape) {
      */
     match(sent) {
       const isLog = sent[identity] === shape.logName;
+      if (recording) {
+        const reply = refused ? undefined : knownReply(sent);
+        if (reply === undefined) {
+          refused = true;
+          return { error: fail(`the ${subject} called ${JSON.stringify(sent)}, which the recording has no known reply for; the recording stops here`) };
+        }
+        recorded.push({ call: sent }, { reply });
+        return { reply, index: -1 };
+      }
       const index = isLog ? logCalls[logPlayed] : cursor;
       trace(`step ${index}: ${JSON.stringify(sent)}`);
       const step = steps[index];

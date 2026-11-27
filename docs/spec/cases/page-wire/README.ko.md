@@ -23,6 +23,7 @@ case는 이 디렉터리의 추적되는 JSON 파일 하나다. consumer는 work
 | `variables` | 아니요 | host나 page가 고르는 값. 각 변수는 `"<name>": {"type": ..., "example": ..., "source": ...}`이다. |
 | `writer` | 아니요 | case가 실행되는 host의 event writer 상태. `policy`가 `true`이면 writer에 policy 파일(설정 디렉터리의 `log-policy.json`)이 있다. 멤버가 없으면 writer에 policy 파일이 없다. |
 | `steps` | 예 | 순서가 있는 교환. 빈 배열이면 page가 호출을 보내지 않는다. |
+| `start` | 아니오 | 이 디렉터리의 시작 케이스 이름. 그 step들이 이 케이스의 step 앞에 재생되며, 그 variables와 `filter`도 이 케이스에 적용된다. 시작 케이스는 `start` 멤버가 없다. 연결된 설정 탭 테스트는 `settings-start-dark`, `settings-start-light`, `settings-start-stored-common` 중 하나를 시작으로 하는 실행 케이스를 이름으로 가리킨다. |
 
 변수 이름은 소문자, 숫자, 하이픈으로 된 형식이다. `type`은 `string`, `number`, `integer`, `boolean`, `object`, `array`, `null` 중 하나이거나 그 목록이고, `example`은 그 type의 값이다. `source`는 `host`(기본값) 또는 `page`다.
 

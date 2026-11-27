@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { startSettingsTab, openSettingsTab } from "./support/settings-tab-window.mjs";
 
-const ctx = await startSettingsTab(null, {});
+const ctx = await startSettingsTab(null, { start: "settings-redraw-run" });
 await openSettingsTab(ctx);
 
 /** The row elements of the pane by their key. */

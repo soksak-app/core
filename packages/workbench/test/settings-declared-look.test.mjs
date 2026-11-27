@@ -7,7 +7,7 @@ import test from "node:test";
 import { openSettingsTab, startSettingsTab } from "./support/settings-tab-window.mjs";
 
 const chrome = JSON.parse(readFileSync(new URL("../workbench.json", import.meta.url), "utf8")).chrome;
-const ctx = await startSettingsTab(null);
+const ctx = await startSettingsTab(null, { start: "settings-declared-look-run" });
 await openSettingsTab(ctx);
 for (const link of document.querySelectorAll('link[rel="stylesheet"]')) {
   const style = document.createElement("style");

@@ -11,7 +11,9 @@ import { selectPageWire } from "@soksak/runtime";
  * setup may return {common, projects}, the stored snapshot of the window.
  * Returns {registry, core, settings, memory, run, status, control}.
  */
-export async function startSettingsTab(t, { setup = () => {}, connect = true, project = null, refuse = null } = {}) {
+export async function startSettingsTab(t, { start, setup = () => {}, connect = true, project = null, refuse = null } = {}) {
+  // A connected start needs the named start case of its shape (docs/spec/cases/page-wire/README.md); a missing name is an error, with no default.
+  if (connect && typeof start !== "string") throw new Error(`startSettingsTab needs the name of its start case: ${new Error().stack.split("\n")[2]?.trim()}`);
   // The address names the project of the window, as the window of a project does.
   const url = project === null ? "http://localhost/" : `http://localhost/?project=${encodeURIComponent(project)}`;
   const dom = new JSDOM(readFileSync(new URL("../../index.html", import.meta.url), "utf8"), { url });
@@ -29,8 +31,8 @@ export async function startSettingsTab(t, { setup = () => {}, connect = true, pr
 
   const memory = { common: {}, projects: [], refusals: 0 };
   // A start with a connected store is a real page start: the page reads the appearance of the system and then applies the theme and the
-  // menu language (docs/spec/projects.md#shared-appearance). The host calls of the start are the case settings-start (docs/spec/cases/page-wire/README.md).
-  const startWire = connect ? selectPageWire("settings-start") : null;
+  // menu language (docs/spec/projects.md#shared-appearance). The host calls of the start are the named case (docs/spec/cases/page-wire/README.md).
+  const startWire = connect ? selectPageWire(start) : null;
   if (startWire && t) t.after(() => startWire.finish());
   const settings = await import("../../settings.js");
   // setup may return the stored snapshot {common, projects} that the store holds at the start.
@@ -65,6 +67,13 @@ export async function startSettingsTab(t, { setup = () => {}, connect = true, pr
     memorySaver: await pageMemorySaver(),
     home: { state: () => null }, renames: { state: () => null }, chrome: () => null, drawn: async () => {},
   });
+  // The window reads the plugin state of the host at its start (installed-plugins.js, followPluginChanges), the first read and the outdated
+  // sidecars; the plugin rows are listed only from that state. The change subscription and its apply are not part of the start here.
+  if (connect) {
+    const { pluginOperations } = await import("../../installed-plugins.js");
+    await pluginOperations.refresh();
+    await pluginOperations.refreshOutdated();
+  }
   const run = (name, params = {}) => registry.run(name, params);
   /** The status of the core, read as a surface reads it. */
   const status = async (name) => {

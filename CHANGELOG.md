@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-27
+- F1289-2-7: The settings tab tests start from one of three start cases (settings-start-dark, settings-start-light, settings-start-stored-common) and play their own calls after it. A recording refuses to overwrite a case that has no start member.
 - F1289-2-4: The page starts its theme in one order: the appearance reply, the settings snapshot, the performance and log policy, then the host theme and the menu language, sent directly after it. The stored mode system follows the appearance of the system, and the page-wire cases record the calls of that order.
 - F1290-23: The project row name is 13 points at weight 600, from the declared metric home-row-name.
 - F1290-23: The project home brand shows the SOKSAK wordmark beside a 22-point logo and the line 어디서 시작할까? after it, from the declared metrics home-brand-gap, home-brand-logo, home-brand-name and home-brand-tag.

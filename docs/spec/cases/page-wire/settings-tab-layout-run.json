@@ -1,0 +1,7 @@
+{
+  "name": "settings-tab-layout-run",
+  "description": "Recorded page calls, written by PAGE_WIRE_RECORD=1.",
+  "replay": true,
+  "start": "settings-start-dark",
+  "steps": []
+}

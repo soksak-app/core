@@ -4,11 +4,12 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { createSettingsChip } from "../settings-chip.js";
 import { startSettingsTab } from "./support/settings-tab-window.mjs";
 
 const declaration = JSON.parse(readFileSync(new URL("../workbench.json", import.meta.url), "utf8"));
-const ctx = await startSettingsTab(null);
+// The page modules load after the start case is selected: a static import of a page module loads host.js before the case, which then has no native host.
+const ctx = await startSettingsTab(null, { start: "settings-menu-run" });
+const { createSettingsChip } = await import("../settings-chip.js");
 for (const link of document.querySelectorAll('link[rel="stylesheet"]')) {
   const style = document.createElement("style");
   style.textContent = readFileSync(new URL(`../${link.getAttribute("href")}`, import.meta.url), "utf8");

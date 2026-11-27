@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { startSettingsTab, openSettingsTab } from "./support/settings-tab-window.mjs";
 
-const ctx = await startSettingsTab(null, {});
+const ctx = await startSettingsTab(null, { start: "settings-debug-switch-run" });
 
 test("the debug switch runs core.settings.debug and is on only when the trace and every class are at trace", async () => {
   await openSettingsTab(ctx);

@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { startSettingsTab, openSettingsTab } from "./support/settings-tab-window.mjs";
 
-const ctx = await startSettingsTab(null, {
+const ctx = await startSettingsTab(null, { start: "settings-side-groups-run",
   setup: async (settings) => {
     const { installEnvironment } = await import("../environment.js");
     const surface = { composition: { kind: "view", page: "ui/page.html", regions: [{ name: "page", kind: "document", input: "native" }], overlays: [] } };

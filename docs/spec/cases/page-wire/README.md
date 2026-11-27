@@ -23,6 +23,7 @@ A case is one tracked JSON file in this directory. The consumer is the workbench
 | `variables` | no | The values that the host or the page chooses. Each variable is `"<name>": {"type": ..., "example": ..., "source": ...}`. |
 | `writer` | no | The state of the event writer of the host that the case runs against. `policy` is `true` when the writer has a policy file (`log-policy.json` of the configuration directory). Without the member, the writer has no policy file. |
 | `steps` | yes | The ordered exchanges. An empty array means that the page sends no call. |
+| `start` | no | The name of a start case of this directory. Its steps play before the steps of this case, and its variables and `filter` apply to this case too. A start case has no `start` member. The connected settings tests name a run case whose start is `settings-start-dark`, `settings-start-light` or `settings-start-stored-common`. |
 
 A variable name has the form of lower-case letters, digits and hyphens. `type` is one of `string`, `number`, `integer`, `boolean`, `object`, `array` and `null`, or a list of them, and `example` is a value of that type. `source` is `host` (the default) or `page`.
 

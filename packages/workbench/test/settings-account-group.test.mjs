@@ -20,7 +20,7 @@ configureData({
   },
 });
 
-const ctx = await startSettingsTab(null, {
+const ctx = await startSettingsTab(null, { start: "settings-account-group-run",
   setup: async () => {
     const { installEnvironment } = await import("../environment.js");
     const refused = installEnvironment({

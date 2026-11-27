@@ -1,0 +1,142 @@
+{
+  "name": "settings-start-light",
+  "description": "The start calls of a settings window whose stored theme is light, in the order the page sends them.",
+  "replay": true,
+  "steps": [
+    {
+      "call": {
+        "name": "appearance"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "mode": "light"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "performance",
+        "payload": {
+          "action": "off"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "policy",
+          "classes": {
+            "lifecycle": "error",
+            "input": "error",
+            "call": "error",
+            "io": "error",
+            "frame": "error"
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "setTheme",
+        "payload": {
+          "scheme": "light",
+          "tokens": {
+            "--bg": "#eef0f4",
+            "--card": "#ffffff",
+            "--fg": "#252735",
+            "--muted": "#6c6f7e",
+            "--edge": "#d8dbe4",
+            "--rule": "#e3e6ec",
+            "--rail": "#5962e8",
+            "--acc-fg": "#ffffff",
+            "--focus": "#c06a1f",
+            "--no": "#c62c2c",
+            "--fail": "#c62c93",
+            "--ok": "#17784c",
+            "--warn": "#9e5000",
+            "--bg4": "#ebebf0",
+            "--line2": "#c4c6cf",
+            "--bg1": "#fefefe",
+            "--fg2": "#494c5a",
+            "--fg3": "#636574",
+            "--acc-soft": "#4a50d02b",
+            "--r": "10px",
+            "--half-gap": "6px",
+            "--bw": "1px",
+            "--font": "ui-monospace,SFMono-Regular,Menlo,monospace",
+            "--size": "13px"
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "setMenuLanguage",
+        "payload": "ko"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "notificationState"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "authorization": "notDetermined",
+          "error": null
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "pluginsState"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "registry": null,
+          "index": null,
+          "installed": {
+            "plugins": {},
+            "sidecars": {}
+          }
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "sidecarsOutdated"
+      }
+    },
+    {
+      "reply": {
+        "result": []
+      }
+    }
+  ]
+}

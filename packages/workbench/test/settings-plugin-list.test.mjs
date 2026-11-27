@@ -7,7 +7,7 @@ import { startSettingsTab, openSettingsTab } from "./support/settings-tab-window
 const SURFACE = { composition: { kind: "view", page: "ui/page.html", regions: [{ name: "page", kind: "document", input: "native" }], overlays: [] } };
 const manifest = (id, name, description, categories) => ({ id, name, description, mark: name[0], icon: "<path/>", surface: SURFACE, categories, settings: [] });
 
-const ctx = await startSettingsTab(null, {
+const ctx = await startSettingsTab(null, { start: "settings-plugin-list-run",
   setup: async () => {
     const { installEnvironment } = await import("../environment.js");
     const result = installEnvironment({

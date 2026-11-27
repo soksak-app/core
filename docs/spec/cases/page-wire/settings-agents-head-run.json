@@ -1,0 +1,42 @@
+{
+  "name": "settings-agents-head-run",
+  "description": "Recorded page calls, written by PAGE_WIRE_RECORD=1.",
+  "replay": true,
+  "start": "settings-start-dark",
+  "steps": [
+    {
+      "call": {
+        "name": "setupState"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "parts": [
+            {
+              "part": "path",
+              "file": "/Users/person/.local/bin/sok",
+              "state": "ok",
+              "step": "",
+              "enabled": true
+            },
+            {
+              "part": "skill",
+              "file": "/Users/person/.claude/skills/soksak/SKILL.md",
+              "state": "missing",
+              "step": "/Applications/soksak.app/Contents/MacOS/sok skill install",
+              "reason": "differs"
+            },
+            {
+              "part": "mcp",
+              "file": "/Users/person/.claude.json",
+              "state": "missing",
+              "step": "/Applications/soksak.app/Contents/MacOS/sok mcp install",
+              "reason": "absent"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

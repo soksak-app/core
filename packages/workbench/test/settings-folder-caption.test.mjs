@@ -7,7 +7,7 @@ import test from "node:test";
 import { startSettingsTab, openSettingsTab } from "./support/settings-tab-window.mjs";
 
 const ROOT = "/Users/someone/work-tree/a b/name\\with/" + "abcdefgh".repeat(14);
-const ctx = await startSettingsTab(null, {
+const ctx = await startSettingsTab(null, { start: "settings-folder-caption-run",
   project: "fixture",
   setup: async () => ({ common: {}, projects: [{ id: "fixture", root: ROOT, title: "fixture", spaces: [], settings: {} }] }),
 });

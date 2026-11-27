@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { startSettingsTab, openSettingsTab } from "./support/settings-tab-window.mjs";
 
-const ctx = await startSettingsTab(null, {});
+const ctx = await startSettingsTab(null, { start: "settings-error-toast-run" });
 
 test("an error toast closes with its own control, which runs core.notices.close once", async () => {
   const { installErrorExposure } = await import("../core-exposure.js");

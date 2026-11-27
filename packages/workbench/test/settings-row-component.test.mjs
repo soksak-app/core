@@ -17,7 +17,7 @@ const FIXTURE = {
   ] }] }],
 };
 
-const ctx = await startSettingsTab(null, {
+const ctx = await startSettingsTab(null, { start: "settings-row-component-run",
   setup: async () => {
     const { installEnvironment } = await import("../environment.js");
     const result = installEnvironment({

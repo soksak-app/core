@@ -3,12 +3,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { JSDOM } from "jsdom";
-import { mountNoticeView } from "../notice-view.js";
 import { createNotices } from "../notices.js";
-import { beginSettings } from "../settings.js";
 import { openSettingsTab, startSettingsTab } from "./support/settings-tab-window.mjs";
 
-const ctx = await startSettingsTab(null);
+const ctx = await startSettingsTab(null, { start: "settings-nav-group-run" });
 
 test("core.settings-tab.nav scrolls the group with the named id to the top of the pane", async () => {
   await openSettingsTab(ctx);
@@ -34,10 +32,13 @@ test("core.settings-tab.nav refuses an unknown group with -32602 and keeps the p
   assert.ok(ctx.document.querySelector('[data-group="theme"]'), "the refused command changed the page");
 });
 
-test("the gear of the notice center runs core.settings-tab.nav to the group notices of the page behavior", (t) => {
+test("the gear of the notice center runs core.settings-tab.nav to the group notices of the page behavior", async (t) => {
   const dom = new JSDOM("<body></body>");
   t.after(() => dom.window.close());
   Object.assign(globalThis, { window: dom.window, document: dom.window.document });
+  // The page modules load after the start case is selected (see settings-menu.test.mjs).
+  const { mountNoticeView } = await import("../notice-view.js");
+  const { beginSettings } = await import("../settings.js");
   beginSettings({ common: { noticeCenterStyle: "popover" }, projects: [] }, null);
   const store = createNotices({ settings: () => undefined, view: globalThis, log: () => {}, onChange: () => {} });
   const view = mountNoticeView(dom.window.document, store);
