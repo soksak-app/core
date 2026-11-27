@@ -59,7 +59,7 @@ func (s *Shell) drawNoticeCenter(c *ui.Context, width, height float32) {
 			shown = append(shown, toast)
 		}
 	}
-	panel := s.exposedBox(c, "core.notices.panel", "", "").Absolute().Top(top).Background(s.palette.Card).Radius(s.radiusMiddle())
+	panel := s.exposedBox(c, "core.notices.panel", "", "").Absolute().Top(top).Background(s.palette.Card).Radius(m.noticeRadius)
 	if s.noticeCenterStyle() == "drawer" {
 		panel.Right(0).Size(m.noticeCenterW, body)
 	} else {
@@ -87,18 +87,18 @@ func (s *Shell) noticeCenterStyle() string {
 // drawNoticeHead draws the title Notifications, the core.notices.read-all button, the settings button core.notices.settings and the close control core.notices.close.
 func (s *Shell) drawNoticeHead(c *ui.Context) {
 	m := s.metrics
-	noticeRow(c, s, func() {
+	noticeBar(c, s, m.noticeHeadPad, func() {
 		noticeHeading(c, s, "알림")
 		noticeSpacer(c)
 		// The read-all control is an icon of the head, named by its label.
 		readAll := s.binder.Press(c, "core.notices.read-all", "core.notices.read-all", "", nil)
-		readAll.Size(m.noticeGlyph, m.noticeGlyph).Shrink(0).Center().Label("모두 읽음으로").Tooltip("모두 읽음으로").Cursor(ui.CursorPointer).Children(func() {
+		readAll.Size(m.noticeIconBox, m.noticeIconBox).Shrink(0).Center().Label("모두 읽음으로").Tooltip("모두 읽음으로").Cursor(ui.CursorPointer).Children(func() {
 			noticeReadIcon(c, s)
 		})
 		// The gear is the icon switch of the title bar gear, so every gear of the window has one size and stroke.
 		s.drawAct(c, s.binder.Press(c, "core.notices.settings", "core.settings-tab.nav", "", map[string]any{"page": "behavior", "group": "notices"}), "알림 설정", "settings", false, 1)
 		close := s.binder.Press(c, "core.notices.toggle", "core.notices.toggle", "", nil)
-		close.Size(m.noticeGlyph, m.noticeGlyph).Shrink(0).Center().Label("닫기").Tooltip("닫기").Cursor(ui.CursorPointer).Children(func() {
+		close.Size(m.noticeIconBox, m.noticeIconBox).Shrink(0).Center().Label("닫기").Tooltip("닫기").Cursor(ui.CursorPointer).Children(func() {
 			noticeCloseIcon(c, s)
 		})
 	})
@@ -106,7 +106,7 @@ func (s *Shell) drawNoticeHead(c *ui.Context) {
 
 // drawNoticeFilters draws the filter segment with the count of each filter; the selected filter is marked.
 func (s *Shell) drawNoticeFilters(c *ui.Context, counts map[string]int) {
-	noticeRow(c, s, func() {
+	noticeBar(c, s, s.metrics.noticeFilterPad, func() {
 		for _, filter := range noticeFilters {
 			label := fmt.Sprintf("%s %d", noticeFilterLabel[filter], counts[filter])
 			button := s.binder.Press(c, "core.notices.filter", "core.notices.filter", filter, map[string]any{"filter": filter})
@@ -135,7 +135,7 @@ func (s *Shell) drawNoticeGroups(c *ui.Context, shown []*errorToast) {
 	}
 	for _, group := range order {
 		noticeColumn(c, s, func() {
-			noticeRow(c, s, func() {
+			noticeBar(c, s, s.metrics.noticeGroupPad, func() {
 				noticeMutedLine(c, s, groupLabel(group))
 				noticeSpacer(c)
 				if group != "progress" {
@@ -186,7 +186,8 @@ func (s *Shell) drawNoticeEntry(c *ui.Context, toast *errorToast) {
 		if shown {
 			entry.Background(s.palette.Bg)
 		}
-		entry.FillWidth().Row().AlignItems(ui.Start).Gap(m.toastGap).Padding(m.noticeEntryPad, m.noticeEntryPad, m.noticeEntryPad, m.noticeEntryPad).Children(func() {
+		pad := m.noticeItemPad
+		entry.FillWidth().Row().AlignItems(ui.Start).Gap(m.toastGap).Padding(pad[0], pad[1], pad[2], pad[3]).Children(func() {
 			// The room of the icon, which stands over the entry as its sibling (see the holder above).
 			noticeIconRoom(c, s)
 			noticeColumn(c, s, func() {
@@ -232,7 +233,7 @@ func (s *Shell) drawNoticeEntry(c *ui.Context, toast *errorToast) {
 		if toast.kind == "progress" {
 			ring = ring.Role(ui.RoleImage).Label(groupLabel(toast.kind))
 		}
-		ring.Absolute().Left(m.noticeEntryPad).Top(m.noticeEntryPad).PassThrough()
+		ring.Absolute().Left(m.noticeItemPad[3]).Top(m.noticeItemPad[0]).PassThrough()
 	})
 	if !toast.read {
 		noticeDot(c, s, color)
@@ -269,7 +270,7 @@ func (s *Shell) drawNoticeProgress(c *ui.Context, toast *errorToast) {
 
 // drawNoticeFoot draws the rule of the lifetime of the entries and the core.notices.clear-all button.
 func (s *Shell) drawNoticeFoot(c *ui.Context) {
-	noticeRow(c, s, func() {
+	noticeBar(c, s, s.metrics.noticeFootPad, func() {
 		noticeBodyText(c, s, noticeFootText)
 		s.uiButton(c, s.binder.Press(c, "core.notices.clear-all", "core.notices.clear-all", "", nil), "모두 지우기", false)
 	})

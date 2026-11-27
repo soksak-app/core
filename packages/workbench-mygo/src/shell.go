@@ -134,6 +134,12 @@ type metrics struct {
 	toastTop, toastRight, toastWidth, toastGap, toastPadTop, toastPadRight, toastPadBottom, toastPadX, toastLineH, toastDeckLift, toastDeckScale, toastBar, toastMorePadX float32
 	// noticeCenterW, noticeCenterMaxH, noticeEntryPad, noticeGlyph and noticeDotSize are the sizes of the notice center (notice-center-w and the others of workbench.json).
 	noticeCenterW, noticeCenterMaxH, noticeEntryPad, noticeGlyph, noticeDotSize float32
+	// noticeRadius, noticeIconBox, noticeSegH, noticeDotTop and noticeDotLeft are the panel radius, the box of an icon button, the height of
+	// the filter segment and the place of the unread dot (notice-radius, notice-icon-box, notice-seg-h, notice-dot-top and notice-dot-left).
+	noticeRadius, noticeIconBox, noticeSegH, noticeDotTop, noticeDotLeft float32
+	// The paddings of the sections of the center, top, right, bottom and left (notice-head-pad, notice-bar-pad, notice-group-pad,
+	// notice-item-pad, notice-foot-pad, notice-empty-pad and notice-filter-pad).
+	noticeHeadPad, noticeBarPad, noticeGroupPad, noticeItemPad, noticeFootPad, noticeEmptyPad, noticeFilterPad [4]float32
 	// noticeLineH, noticeLineGap and noticeToneMix are the status line of a card notice (notice-line-h, notice-line-gap and notice-tone-mix of workbench.json).
 	noticeLineH, noticeLineGap, noticeToneMix float32
 	// debugW is the width of the debug view, and debugH its largest share of the window height.
@@ -281,6 +287,27 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("notice-dot-size", &m.noticeDotSize)
 	read("notice-line-h", &m.noticeLineH)
 	read("notice-line-gap", &m.noticeLineGap)
+	read("notice-radius", &m.noticeRadius)
+	read("notice-icon-box", &m.noticeIconBox)
+	read("notice-seg-h", &m.noticeSegH)
+	read("notice-dot-top", &m.noticeDotTop)
+	read("notice-dot-left", &m.noticeDotLeft)
+	readBox := func(name string, into *[4]float32) {
+		value, ok := declared.Box(name)
+		if !ok {
+			failed = fmt.Errorf("the chrome metric %s is not a box of one to four lengths", name)
+		}
+		for i := range value {
+			into[i] = float32(value[i])
+		}
+	}
+	readBox("notice-head-pad", &m.noticeHeadPad)
+	readBox("notice-bar-pad", &m.noticeBarPad)
+	readBox("notice-group-pad", &m.noticeGroupPad)
+	readBox("notice-item-pad", &m.noticeItemPad)
+	readBox("notice-foot-pad", &m.noticeFootPad)
+	readBox("notice-empty-pad", &m.noticeEmptyPad)
+	readBox("notice-filter-pad", &m.noticeFilterPad)
 	read("disabled-opacity", &m.disabledOpacity)
 	read("notice-dot-inset", &m.noticeDotInset)
 	read("r-xs-ratio", &m.radiusSmallRatio)

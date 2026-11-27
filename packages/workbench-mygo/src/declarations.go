@@ -76,6 +76,36 @@ func (d *Declarations) Metric(name string) (float64, bool) {
 	return number, err == nil
 }
 
+// Box returns the chrome metric name as a CSS box of one to four lengths in points, in the order top, right, bottom and left, and
+// false when the metric does not exist or holds another form.
+func (d *Declarations) Box(name string) ([4]float64, bool) {
+	var box [4]float64
+	value, ok := d.chrome[name]
+	if !ok {
+		return box, false
+	}
+	parts := strings.Fields(value)
+	if len(parts) == 0 || len(parts) > 4 {
+		return box, false
+	}
+	for i, part := range parts {
+		number, err := strconv.ParseFloat(strings.TrimSuffix(part, "px"), 64)
+		if err != nil {
+			return box, false
+		}
+		box[i] = number
+	}
+	switch len(parts) {
+	case 1:
+		box[1], box[2], box[3] = box[0], box[0], box[0]
+	case 2:
+		box[2], box[3] = box[0], box[1]
+	case 3:
+		box[3] = box[1]
+	}
+	return box, true
+}
+
 // PlainControl returns the value name of the look of a control that the page takes from its browser, which no stylesheet declares.
 func (d *Declarations) PlainControl(name string) string { return d.plain[name] }
 

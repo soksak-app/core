@@ -11,13 +11,17 @@ import (
 
 // noticeScroll draws the scroll area of the center, which holds its head, filters, groups and foot.
 func noticeScroll(c *ui.Context, s *Shell, children func()) {
-	m := s.metrics
-	ui.Scroll(c).Fill().Column().Gap(m.toastGap).Padding(m.noticeEntryPad).Children(children)
+	ui.Scroll(c).Fill().Column().Children(children)
 }
 
 // noticeRow draws a row of the center whose items are centered on the cross axis.
 func noticeRow(c *ui.Context, s *Shell, children func()) {
 	ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(s.metrics.toastGap).Children(children)
+}
+
+// noticeBar draws a row of a section of the center, with the padding of the section: top, right, bottom and left.
+func noticeBar(c *ui.Context, s *Shell, pad [4]float32, children func()) {
+	ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(s.metrics.toastGap).Padding(pad[0], pad[1], pad[2], pad[3]).Children(children)
 }
 
 // noticeActionRow draws the row of the actions of an entry.
@@ -74,7 +78,8 @@ func noticeReadIcon(c *ui.Context, s *Shell) {
 
 // noticeEmpty draws the empty state of the list: the bell above the text of the filter.
 func noticeEmpty(c *ui.Context, s *Shell, text string) {
-	ui.Column(c).FillWidth().AlignItems(ui.Center).Padding(40, 20, 40, 20).Gap(s.metrics.toastGap).TextColor(s.palette.Muted).Children(func() {
+	pad := s.metrics.noticeEmptyPad
+	ui.Column(c).FillWidth().AlignItems(ui.Center).Padding(pad[0], pad[1], pad[2], pad[3]).Gap(s.metrics.toastGap).TextColor(s.palette.Muted).Children(func() {
 		ui.Icon(c, s.declaredIcon("0 0 24 24", fmt.Sprintf(`fill="none" stroke="currentColor" stroke-width="%g"`, 2.0), s.options.Declared.Icons["bell"])).
 			Size(s.metrics.noticeGlyph, s.metrics.noticeGlyph).TextColor(s.palette.Muted)
 		noticeMutedLine(c, s, text)
@@ -99,7 +104,7 @@ func noticeGlyphIcon(c *ui.Context, s *Shell, kind string, size float32, color u
 // noticeDot draws the unread dot of an entry.
 func noticeDot(c *ui.Context, s *Shell, color ui.Color) {
 	m := s.metrics
-	ui.Box(c).Absolute().Left(0).Top(m.noticeEntryPad).Size(m.noticeDotSize, m.noticeDotSize).Radius(m.noticeDotSize / 2).Background(color)
+	ui.Box(c).Absolute().Left(m.noticeDotLeft).Top(m.noticeDotTop).Size(m.noticeDotSize, m.noticeDotSize).Radius(m.noticeDotSize / 2).Background(color)
 }
 
 // noticeProgressBar draws the track of the bar of a progress entry.
