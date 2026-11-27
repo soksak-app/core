@@ -107,7 +107,8 @@ func TestEachButtonVariantHasTheEdgeAndTheFillOfTheDesign(t *testing.T) {
 	}
 	for i, w := range want {
 		b := buttons[i].Bounds
-		if got := f.pixelOf(b.X+b.W/2, b.Y); !near(got, w.edge) {
+		// The middle of the 1-point top edge, a whole pixel of the edge wherever the button starts within a pixel.
+		if got := f.pixelOf(b.X+b.W/2, b.Y+0.5); !near(got, w.edge) {
 			t.Errorf("the %s button has the edge %v; want %v", w.name, got, w.edge)
 		}
 		if got := f.pixelOf(b.X+2, b.Y+b.H/2); !near(got, w.fill) {
