@@ -419,7 +419,7 @@ The settings tab draws each item with the component that its declaration names. 
 | Toggle | `key` or `source`, `command` | a boolean value | `core.settings.change {key, value, scope}`, or `command` when `source` is set |
 | Segmented | `key`, `values`, `icons`? (a map from a value to a name of the icon map of `workbench.json`) | two or three values, in the declared order; the values are all text or all finite numbers, the type of the setting (a number setting takes numbers, such as decimal sizes) | `core.settings.change {key, value, scope}` |
 | Select | `key`, `values` or `category` | four or more values, one option per value in the declared order, all text or all finite numbers; a `category` select takes no `default`, `values` or range prop and lists the loaded and enabled plugins of the category by name ([plugin categories](plugins.md#plugin-categories)) | `core.settings.change {key, value, scope}` |
-| Text | `key`, `kind` (`text` or `address`), `maxLength` (required for `text`, none for `address`), `placeholder`? | one line; stores its value on Enter and on blur; an `address` is empty or an `http` or `https` address of at most 2048 characters | `core.settings.change {key, value, scope}` |
+| Text | `key`, `kind` (`text` or `address`), `maxLength` (required for `text`, none for `address`), `placeholder`?, `validate`? (a function of the typed value that gives the message shown while typing) | one line; stores its value on Enter and on blur; an `address` is empty or an `http` or `https` address of at most 2048 characters | `core.settings.change {key, value, scope}` |
 | Number | `key`, `min`, `max`, `step`?, `unit`? | a stepper `− value unit +` in one 28-point box; an integer from `min` to `max` | `core.settings.change {key, value, scope}` |
 | Slider | `key`, `min`, `max`, `step`, `unit` | all four required; `min` is below `max`; the value is an editable number box with the unit inside it, and a drag runs the command once at the release; typing in the box runs the same command | `core.settings.change {key, value, scope}` |
 | Search | `command`, `placeholder`?, `shortcut`? (a command name: the `command` of an entry of [shortcuts.json](../../packages/workbench/shortcuts.json) that focuses the field; the core declaration check and the sok install reader refuse a name that no entry declares; the hint shows only when an entry declares it) | one line; runs `command` with the typed text; `command` is required | the item `command` |
@@ -438,6 +438,15 @@ The settings tab draws each item with the component that its declaration names. 
 | BrowseRow | `source`, `commands` | one row of the catalog | the commands named by the row |
 | LookPreview | `source` | the two sample cards of the 모양 page, drawn with the applied theme | none |
 | SetList | `source`, `commands` | the sets with their layout and their links | the commands named by the rows |
+| Toast | `text` | the status line of the foot: the text and the button 되돌리기 (ghost, `sm`) | `core.settings-tab.undo` |
+| ChipOpen | none | the chip beside the project tabs: the gear and the label 설정 | `core.settings.open` |
+| ChipClose | none | the × control of the chip, labelled 설정 탭 닫기 | `core.settings.close` |
+| ClosedHint | none | the text 설정이 닫혀 있다 and the button 설정 열기 (primary, `sm`, with the gear icon) | `core.settings.open` |
+| Caption | `text`, `className`? | one line of muted help text | none |
+| SearchHead | `query`, `countLine`, `scope` | the title “<query>” 찾기, the count line, and the scope segment or the badge | none |
+| PluginList | `rows` | the installed plugin rows of a search result | the commands named by the rows |
+| BrowseCard | `count`, `names`, `query` | the count of the catalog plugins that are not installed, their names, and the button 찾아보기에서 보기 (secondary, `sm`) | `core.settings-tab.browse {query}` |
+| SetConfirm | `set`, `uses` | the line “쓰는 곳은 “사용 안 함”이 된다.” or 삭제할까?, the buttons 취소 (ghost, `sm`) and 삭제 (danger, `sm`) | `core.settings-tab.confirm {kind, id, answer}` with `answer` `no` or `yes` |
 | SetEditor | `source`, `commands` | the editor of one set: the name, the layout segment and the section chips | the commands named by the rows |
 
 The layout of every row follows the rule table of the design file: a control is 28 points high, a small button 24 points, a row is at least 36 points high, and a row is a grid of the label with its description, and the scope chip, and the control in a column of 260 points. A wide control takes the full row. A Status row shows its badge in a column of 78 points, its title over its path, and its action at the end.

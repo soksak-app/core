@@ -419,7 +419,7 @@ host가 없는 browser 애플리케이션에서는 페이지가 불러온 플러
 | Toggle | `key` 또는 `source`, `command` | 불리언 값 | `core.settings.change {key, value, scope}`, `source`가 있으면 `command` |
 | Segmented | `key`, `values`, `icons`?(값마다 `workbench.json` 아이콘 맵의 이름을 가진 맵) | 선언 순서의 두 개 또는 세 개 값. 값은 모두 문자열이거나 모두 유한한 수다(숫자 설정은 소수 크기처럼 수 값을 가진다) | `core.settings.change {key, value, scope}` |
 | Select | `key`, `values` 또는 `category` | 네 개 이상 값, 선언 순서대로 값마다 한 옵션. 값은 모두 문자열이거나 모두 유한한 수다; `category` 셀렉트는 `default`, `values`, 범위 속성을 가지지 않으며 그 범주의 로드되고 켜진 플러그인을 이름으로 나열한다([플러그인 범주](plugins.ko.md#plugin-categories)) | `core.settings.change {key, value, scope}` |
-| Text | `key`, `kind`(`text` 또는 `address`), `maxLength`(`text`는 필수, `address`는 없음), `placeholder`? | 한 줄. Enter와 blur에서 값을 저장한다. `address`는 빈 값이거나 최대 2048자의 `http` 또는 `https` 주소다 | `core.settings.change {key, value, scope}` |
+| Text | `key`, `kind`(`text` 또는 `address`), `maxLength`(`text`는 필수, `address`는 없음), `placeholder`?, `validate`?(입력 중 보이는 메시지를 주는 입력값의 함수) | 한 줄. Enter와 blur에서 값을 저장한다. `address`는 빈 값이거나 최대 2048자의 `http` 또는 `https` 주소다 | `core.settings.change {key, value, scope}` |
 | Number | `key`, `min`, `max`, `step`?, `unit`? | 28 point 상자 하나에 든 스테퍼 `− 값 단위 +`. `min`부터 `max`까지의 정수 | `core.settings.change {key, value, scope}` |
 | Slider | `key`, `min`, `max`, `step`, `unit` | 네 가지 모두 필수. `min`은 `max`보다 작다. 값은 단위를 안에 둔 편집 가능한 숫자 상자이며, 드래그는 놓을 때 명령을 한 번 실행한다. 상자에 입력하면 같은 명령을 실행한다 | `core.settings.change {key, value, scope}` |
 | Search | `command`, `placeholder`?, `shortcut`?(명령 이름이다. 필드에 초점을 두는 [shortcuts.json](../../packages/workbench/shortcuts.json) 항목의 `command`다. 핵심 선언 검사와 sok 설치 리더는 어떤 항목도 선언하지 않은 이름을 거부한다. 항목이 선언한 경우에만 힌트를 보인다) | 한 줄. 입력한 글과 함께 `command`를 실행한다. `command`가 필요하다 | 항목의 `command` |
@@ -438,6 +438,15 @@ host가 없는 browser 애플리케이션에서는 페이지가 불러온 플러
 | BrowseRow | `source`, `commands` | 카탈로그의 행 하나 | 행이 이름 붙인 명령 |
 | LookPreview | `source` | 모양 페이지의 샘플 카드 두 개. 적용된 테마로 그린다 | 없음 |
 | SetList | `source`, `commands` | 레이아웃과 연결을 가진 세트 목록 | 행이 이름 붙인 명령 |
+| Toast | `text` | 바닥의 상태 줄: 텍스트와 되돌리기 버튼(ghost, `sm`) | `core.settings-tab.undo` |
+| ChipOpen | 없음 | 프로젝트 탭 옆 칩: 기어 아이콘과 설정 레이블 | `core.settings.open` |
+| ChipClose | 없음 | 칩의 × 컨트롤, 이름은 설정 탭 닫기 | `core.settings.close` |
+| ClosedHint | 없음 | 텍스트 설정이 닫혀 있다와 설정 열기 버튼(primary, `sm`, 기어 아이콘) | `core.settings.open` |
+| Caption | `text`, `className`? | 한 줄의 흐린 도움말 텍스트 | 없음 |
+| SearchHead | `query`, `countLine`, `scope` | “<query>” 찾기 제목, 개수 줄, 범위 세그먼트 또는 배지 | 없음 |
+| PluginList | `rows` | 검색 결과의 설치된 플러그인 행 | 행이 이름 붙인 명령 |
+| BrowseCard | `count`, `names`, `query` | 설치되지 않은 찾아보기 플러그인 개수, 이름, 찾아보기에서 보기 버튼(secondary, `sm`) | `core.settings-tab.browse {query}` |
+| SetConfirm | `set`, `uses` | “쓰는 곳은 “사용 안 함”이 된다.” 또는 삭제할까? 줄, 취소(ghost, `sm`)와 삭제(danger, `sm`) 버튼 | `core.settings-tab.confirm {kind, id, answer}`, `answer`는 `no` 또는 `yes` |
 | SetEditor | `source`, `commands` | 세트 하나의 편집기: 이름, 배치 세그먼트, 섹션 칩 | 행이 이름 붙인 명령 |
 
 모든 행의 배치는 디자인 파일의 규칙 표를 따른다. 컨트롤은 28 point, 작은 버튼은 24 point 높이, 행은 최소 36 point 높이이며, 행은 라벨과 설명, 범위 칩, 컨트롤을 260 point 열의 격자로 둔다. 넓은 컨트롤은 행 전체를 차지한다. Status 행은 배지를 78 point 열에 보이고, 제목을 경로 위에, 동작을 끝에 둔다.

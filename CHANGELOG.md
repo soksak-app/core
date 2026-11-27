@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1290-4: The toast, chip, search, sidebar sets and reset of the settings tab draw through components of the component set.
 - F1217-17-13: The mygo host draws each sidebar set row as a card, with its actions in a second column.
 
 - F1217-17-23-2: The controls test selects the Order move buttons by their label.

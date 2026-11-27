@@ -595,6 +595,7 @@
     "search": "<circle cx=\"7\" cy=\"7\" r=\"4.5\"/><path d=\"M10.5 10.5L14 14\"/>",
     "chevron": "<path d=\"M6 4l4 4-4 4\"/>",
     "settings-close": "<path d=\"M4.5 4.5l7 7M11.5 4.5l-7 7\"/>",
+    "reset": "<path d=\"M3 8a5 5 0 1 0 1.5-3.5\"/><path d=\"M3 2.5V5h2.5\"/>",
     "settings-up": "<path d=\"M4 10l4-4 4 4\"/>",
     "settings-down": "<path d=\"M4 6l4 4 4-4\"/>",
     "settings-check": "<path d=\"M3.5 8.5l3 3 6-7\"/>",
