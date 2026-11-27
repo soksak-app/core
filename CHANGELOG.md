@@ -48,6 +48,7 @@
 - F1290-9: The project home draws its objects through components of `components-home.js`, and the component check reports no finding for `home.js`.
 - F1290-21: The project tab test compares the tab height with the declared project chip height (24 points), as the project tab spec states, not with the space tab height.
 
+- F1217-17-28: The mygo settings tests expect the language row as a select box of four values, because the Japanese menu language added the fourth value.
 - F1308: The status of an account reports the source covering its login, and the account row shows it after the login text.
 - F1307: A login that exits with a status other than 0 reads the account status after its exit, and its error is still shown.
 - F1309: The texts and languages plan states the text catalog, the resolver, the status `core.language`, the plugin texts and the checks; the work is held until the current core release.
