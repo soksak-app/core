@@ -326,7 +326,7 @@ A plugin page has one head: the back link above, the title (the plugin name), th
 
 Before installation the page shows:
 
-- A card row with the [Mark](projects.md#mark) of the plugin, the name, the meta line `<package or key> · v<latest>` and the button `설치` (primary, plus icon). When a required plugin is not installed, the button reads `<필요 이름>와 함께 설치`, with the names of every such plugin joined by `, `. The required plugins are the `dependencies` of the plugin row ([plugin state](installation.md#plugin-state-and-commands)), in their order.
+- A card row with the [Mark](projects.md#mark) of the plugin, the name, the badge `공식` (neutral) after the name when the maker is `soksak`, the meta line `<package or key> · v<latest>` and the button `설치` (primary, plus icon). When a required plugin is not installed, the button reads `<필요 이름>와 함께 설치`, with the names of every such plugin joined by `, `. The required plugins are the `dependencies` of the plugin row ([plugin state](installation.md#plugin-state-and-commands)), in their order.
 - The info rows, each a label and a value:
 
 | Label | Value |

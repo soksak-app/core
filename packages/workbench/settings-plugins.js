@@ -363,7 +363,7 @@ function previewSection(item, lines) {
   const required = plugNeeds(needs.length === 0 ? ["없음"] : needs.map((need) => plugNeed(need.name, need.installed ? badge("있음", "ok") : badge("함께 설치됨", "warn"))));
   const after = plugAfter("설치하면 왼쪽 ‘설정이 있는 플러그인’에 들어오고, 이 페이지에 그 설정이 나타난다.");
   return section({ rows: [...lines,
-    row({ label: item.name, lead: letterMark(item), meta, control: install, key: "install" }),
+    row({ label: item.name, lead: letterMark(item), meta, control: install, key: "install", badges: item.maker === "soksak" ? [badge("공식", "neutral")] : [] }),
     row({ label: "필요", control: required, key: "requires" }),
     row({ label: "사이드카", description: sidecarText(item.sidecars), key: "sidecars" }),
     // An uninstalled plugin has no loaded manifest, so the row Contributes is the dash (docs/spec/settings.md#plugin-page).

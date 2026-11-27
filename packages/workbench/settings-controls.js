@@ -64,14 +64,15 @@ export function chip(text, tone, { expose, command = null, params = {}, key = nu
  * The row of a setting: its label in bold, its description under the label and its control in the 260-point control column. A row
  * without a label keeps an empty label cell (docs/spec/settings.md#rows). wide rows take the whole row.
  */
-export function row({ label = "", description = null, meta = null, lead = null, control = null, key = null, wide = false, indent = false, extras = [] }) {
+export function row({ label = "", description = null, meta = null, lead = null, control = null, key = null, wide = false, indent = false, extras = [], badges = [] }) {
   const el = element("div", "set-row");
   if (wide) el.classList.add("set-row--wide");
   if (indent) el.classList.add("set-row--indent");
   if (key !== null) el.dataset.row = key;
   const head = element("div", "set-row__label");
   const name = element("span", "set-row__name", label);
-  head.append(name);
+  // The badges stand after the name on its line (docs/spec/settings.md#plugin-page).
+  head.append(name, ...badges);
   // A description is a text under the name, or an element that the row draws in its place (docs/spec/settings.md#plugin-page).
   if (description) head.append(typeof description === "string" ? element("p", "set-caption", description) : description);
   // The meta line of a plugin row, under its name (.pl-meta of the settings design).

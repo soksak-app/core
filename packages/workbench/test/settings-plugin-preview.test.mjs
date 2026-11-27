@@ -44,3 +44,8 @@ test("a plugin without dependencies shows 없음 in the row 필요, and the line
   const after = section().querySelector(":scope > .set-box + p.set-group__desc");
   assert.equal(after?.textContent, "설치하면 왼쪽 ‘설정이 있는 플러그인’에 들어오고, 이 페이지에 그 설정이 나타난다.");
 });
+
+test("the card row shows the badge 공식 after the name of a plugin whose maker is soksak", () => {
+  const badge = section().querySelector('.set-row[data-row="install"] .set-row__label .set-badge');
+  assert.equal(badge?.textContent, "공식", "the card row has no 공식 badge after its name");
+});

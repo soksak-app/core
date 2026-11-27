@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-28
+- F1217-17-9-4: The card row of a plugin page before installation shows the badge 공식 after the name when the maker is soksak.
 - F1217-17-9-3: The row 필요 of a plugin page whose dependency is missing shows its warning line in the warn color with the warn icon before its text.
 - F1250-4-7-4-1: Every segment group of the settings tab is the one Segmented on web and mygo: the choice of two or three values, the scope of the page head, the layout of the set editor and the filter of 설치됨 have the box core.settings-tab.segmented of the field height with set-seg-pad and segments of set-seg-b-pad, the chip-on fill and the rail ring; the mygo stepper has no gap and no padding, as .set-stepper; the second segment box .set-seg and the metrics seg-gap, seg-pad, seg-button-pad-y and seg-button-pad-x are removed.
 - F1217-17-7-8: The text of the browse card has its own rule in settings.css, which the class check of the installed page requires.

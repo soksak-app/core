@@ -326,7 +326,7 @@
 
 설치 전 페이지는 다음을 보인다.
 
-- plugin의 [Mark](projects.ko.md#mark), 이름, 메타 줄 `<package or key> · v<latest>`, 버튼 `설치`(primary, plus 아이콘)를 가진 카드 행. 필요한 플러그인이 설치되지 않았으면 버튼은 `<필요 이름>와 함께 설치`가 되며, 그런 플러그인의 이름을 모두 `, `로 잇는다. 필요한 플러그인은 플러그인 행의 `dependencies`이며([plugin 상태](installation.ko.md#plugin-상태와-명령)), 그 순서를 따른다.
+- plugin의 [Mark](projects.ko.md#mark), 이름, maker가 `soksak`이면 이름 뒤의 배지 `공식`(neutral), 메타 줄 `<package or key> · v<latest>`, 버튼 `설치`(primary, plus 아이콘)를 가진 카드 행. 필요한 플러그인이 설치되지 않았으면 버튼은 `<필요 이름>와 함께 설치`가 되며, 그런 플러그인의 이름을 모두 `, `로 잇는다. 필요한 플러그인은 플러그인 행의 `dependencies`이며([plugin 상태](installation.ko.md#plugin-상태와-명령)), 그 순서를 따른다.
 - 라벨과 값으로 이루어진 정보 행:
 
 | 라벨 | 값 |
