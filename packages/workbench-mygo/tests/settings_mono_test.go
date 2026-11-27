@@ -129,3 +129,19 @@ func TestTheSettingsTabDrawsValuesInTheMonoFont(t *testing.T) {
 	}
 	exact("the hint of an option", hint.Bounds.W, monoWidth(t, "iiiiiiii", "set-text-xs"))
 }
+
+// Every slider of the settings tab is the Slider of the component set: the range is the element core.settings-tab.set, as exposure.json
+// lists the sliders, and its value is the editable number box core.settings-tab.number-value, on the workbench pages as on a plugin page
+// (docs/spec/settings.md#controls).
+func TestEverySliderIsTheSliderOfTheComponentSet(t *testing.T) {
+	f := opened(t)
+	for _, key := range []string{"gap", "radius"} {
+		node, ok := exposedNode(f.tester.ElementTree(), "core.settings-tab.set", key)
+		if !ok || node.Role != ui.RoleSlider {
+			t.Errorf("the slider %s is not the element core.settings-tab.set with the slider role: %+v", key, node)
+		}
+		if _, ok := exposedNode(f.tester.ElementTree(), "core.settings-tab.number-value", key); !ok {
+			t.Errorf("the slider %s has no number box core.settings-tab.number-value", key)
+		}
+	}
+}
