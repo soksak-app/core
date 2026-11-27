@@ -817,7 +817,8 @@ func nearColor(pixel, want color.RGBA, tolerance int) bool {
 	return near(pixel.R, want.R) && near(pixel.G, want.G) && near(pixel.B, want.B)
 }
 
-// The focus outline of a switch is the focus color on the edges of the switch, within the offset and the width of the outline (docs/spec/settings.md#controls).
+// The focus outline of a switch is the focus color on the edges of the switch, inside its edge as the outline of a button of the page
+// (docs/spec/settings.md#controls).
 func TestAFocusedSwitchHasTheOutlineOfThePage(t *testing.T) {
 	f := opened(t)
 	declared, err := workbench.Declared()
@@ -825,7 +826,8 @@ func TestAFocusedSwitchHasTheOutlineOfThePage(t *testing.T) {
 		t.Fatal(err)
 	}
 	width, _ := declared.Metric("focus-outline")
-	offset, _ := declared.Metric("switch-focus-offset")
+	// The switch is a button of the page, whose outline stands inside its edge: the offset is the outline width below zero.
+	offset := -width
 	f.tester.SetSize(1200, 2400)
 	f.settle()
 	values := status[map[string]any](t, f, "core.settings")["values"].(map[string]any)

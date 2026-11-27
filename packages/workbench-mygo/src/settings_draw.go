@@ -23,8 +23,8 @@ type settingsPane struct {
 	controlW, rowH, gap, indent                                                          float32
 	segGap, segPad, segButtonPadY, segButtonPadX                                         float32
 	scopeGap, scopePadY, scopePadX, scopeMark, nameGap, captionGap, lineHeight, tracking float32
-	// helpSize is the size of the footer of a card group, cardPadY and cardPadX the padding of its card.
-	helpSize, cardPadY, cardPadX                                                     float32
+	// helpSize is the size of the footer of a sidebar group.
+	helpSize                                                                         float32
 	paneTop, paneX, paneBottom, rowGap, fieldPadY, buttonPadX, fieldPadX, arrowInset float32
 	// fieldH is the height of an input and a select, and buttonSmH the height of a small button (docs/spec/settings.md#controls).
 	fieldH, buttonSmH float32
@@ -39,11 +39,12 @@ type settingsPane struct {
 	// padding of a row and the gap between label and control (docs/spec/settings.md#pages).
 	columnGap, grpGap, grpTitleGap, grpTextGap, grpIndent, boxR, boxRowPadY, boxRowPadX, boxColumnGap float32
 	// The number box of a slider (.set-num-w, .set-num-box, .set-unit): its width, the paddings of its text and the end of its unit.
-	numW, numPadStart, numPadEnd, unitX                                             float32
-	swatchMinW, gridGap, gridMargin, swatchGap, swatchPad, boxH, boxBorder          float32
-	railW, pairLeft, pairInset, dotInset, dot                                       float32
-	focusOutline, focusOffset                                                       float32
-	switchW, switchH, knobInset, knob, knobOn, switchOnMix, slideGap, trackH, thumb float32
+	numW, numPadStart, numPadEnd, unitX                                    float32
+	swatchMinW, gridGap, gridMargin, swatchGap, swatchPad, boxH, boxBorder float32
+	railW, pairLeft, pairInset, dotInset, dot                              float32
+	focusOutline                                                           float32
+	// The switch is the Toggle of the design (.set-toggle): its width, height and pill radius, and its knob and the inset of the knob.
+	toggleW, toggleH, toggleR, knob, knobInset, slideGap, trackH, thumb float32
 }
 
 func (s *Shell) readSettingsPane() settingsPane {
@@ -70,11 +71,11 @@ func (s *Shell) readSettingsPane() settingsPane {
 		swatchMinW: metric("theme-swatch-min-w"), gridGap: metric("theme-grid-gap"), gridMargin: metric("theme-grid-margin"), swatchGap: metric("theme-swatch-gap"),
 		swatchPad: metric("theme-swatch-pad"), boxH: metric("theme-box-h"), boxBorder: metric("theme-box-border"), railW: metric("theme-rail-w"),
 		pairLeft: metric("theme-pair-left"), pairInset: metric("theme-pair-inset"), dotInset: metric("theme-dot-inset"), dot: metric("theme-dot"),
-		switchW: metric("switch-w"), switchH: metric("switch-h"), knobInset: metric("switch-knob-inset"), knob: metric("switch-knob"), knobOn: metric("switch-knob-on"),
-		switchOnMix: s.chromePercent("switch-on-mix"), slideGap: metric("slide-gap"), trackH: metric("slide-track-h"), thumb: metric("slide-thumb"),
-		focusOffset: metric("switch-focus-offset"),
-		nameGap:     metric("space-1"), captionGap: metric("set-caption-gap"), lineHeight: metric("line-height"), tracking: s.sectionTracking(),
-		helpSize: metric("set-text-help"), cardPadY: metric("space-2"), cardPadX: metric("space-3"),
+		toggleW: metric("set-toggle-w"), toggleH: metric("set-toggle-h"), toggleR: metric("set-r-pill"), knob: metric("set-knob"), knobInset: metric("set-knob-inset"),
+		focusOutline: metric("focus-outline"), slideGap: metric("slide-gap"), trackH: metric("slide-track-h"), thumb: metric("slide-thumb"),
+
+		nameGap: metric("space-1"), captionGap: metric("set-caption-gap"), lineHeight: metric("line-height"), tracking: s.sectionTracking(),
+		helpSize: metric("set-text-help"),
 	}
 }
 
@@ -810,7 +811,7 @@ func (s *Shell) drawSwatch(c *ui.Context, control *SettingsControl, pane setting
 func (s *Shell) drawSwitch(c *ui.Context, control *SettingsControl, pane settingsPane) {
 	on := control.On != nil && *control.On
 	run := s.binder.Control(c, control.Name, control.Command.Name, control.item())
-	body := s.binder.Bound(ui.SwitchBase(c, &on), control.Name).Size(pane.switchW, pane.switchH).Label(control.Label)
+	body := s.binder.Bound(ui.SwitchBase(c, &on), control.Name).Size(pane.toggleW, pane.toggleH).Label(control.Label)
 	if body.Changed() {
 		params := make(map[string]any, len(control.Command.Params)+1)
 		for key, param := range control.Command.Params {
@@ -819,12 +820,14 @@ func (s *Shell) drawSwitch(c *ui.Context, control *SettingsControl, pane setting
 		params[control.param] = on
 		run(params)
 	}
-	track, knob, left := faded(s.palette.Fg, s.metrics.insetMix), s.palette.Muted, pane.knobInset
+	// Off: the edge track and the knob in the text color at the start. On: the rail track and the knob in the text color on the accent
+	// at the end. The switch is a button of the page, whose focus outline stands inside its edge.
+	track, knob, left := s.palette.Edge, s.palette.Fg, pane.knobInset
 	if on {
-		track, knob, left = faded(s.palette.Focus, pane.switchOnMix), s.palette.Focus, pane.knobOn
+		track, knob, left = s.palette.Rail, s.palette.AccFg, pane.toggleW-pane.knob-pane.knobInset
 	}
-	body.FocusRingOffset(pane.focusOffset)
-	body.Radius(pane.switchH).Background(track).Children(func() {
+	body.FocusRingOffset(-pane.focusOutline)
+	body.Radius(pane.toggleR).Background(track).Children(func() {
 		ui.Box(c).Absolute().Left(left).Top(pane.knobInset).Size(pane.knob, pane.knob).Radius(pane.knob / 2).Background(knob)
 	})
 }
