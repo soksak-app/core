@@ -1208,6 +1208,19 @@ async fn file_place(
     .await
 }
 
+/// Asks through the save panel of the window for the absolute path of a new folder.
+#[tauri::command]
+async fn folder_save(
+    window: Window,
+    request: Argument<soksak_host::file_place::FolderSaveRequest>,
+) -> Result<Option<String>, String> {
+    let Argument(request) = request;
+    blocking(move || {
+        soksak_host::file_place::folder_save(&window, request)
+    })
+    .await
+}
+
 /// Saves the logs folder as one gzip-compressed tar file through the save panel.
 #[tauri::command]
 async fn debug_save_all(window: Window) -> Result<soksak_host::debug::SaveAllStarted, String> {

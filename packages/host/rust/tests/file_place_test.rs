@@ -6,7 +6,7 @@ mod folder;
 
 use std::path::Path;
 
-use soksak_host::file_place::{check_name, relative};
+use soksak_host::file_place::{check_folder_save_name, check_name, relative};
 
 // contract: files.place.answers-the-path-inside-the-project
 #[test]
@@ -70,4 +70,17 @@ fn a_place_name_that_is_not_a_file_name_is_refused() {
         );
     }
     assert_eq!(check_name("plan.hwp"), Ok(()));
+}
+
+// contract: native-host.folder-save.refuses-a-name-that-is-not-a-path-element
+#[test]
+fn a_folder_save_name_that_is_not_a_path_element_is_refused() {
+    for name in ["", ".", "..", "a/b", "a\\b", "a\0b"] {
+        assert_eq!(
+            check_folder_save_name(name),
+            Err(format!("folder save: name {name} is not a file name")),
+            "check_folder_save_name({name:?})"
+        );
+    }
+    assert_eq!(check_folder_save_name("new-project"), Ok(()));
 }

@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-27
+- F1304-3: The host call folderSave shows the save panel with a suggested folder name and answers the absolute path the person chose, or null, in the Go, Rust and mygo hosts, and refuses a name that is not one path element.
 - F1217-17-25-6: The mygo host places the sections of a settings page `set-grp-gap` (22 points) apart, as the web host does; the mygo-only metric `set-group-gap` (20 points) is removed.
 - F1259-3-1: The text colors on an accent are the declared chrome values `acc-fg-on-light` and `acc-fg-on-dark`, read by the web and mygo hosts; the mygo function held them as literals and failed the mygo literal check.
 - F1259-4-2: The mygo host draws a settings slider as the Slider of the component set: the range `core.settings-tab.set` from the web metrics `set-range-*` in `edge` and `rail`, and the value box `core.settings-tab.number-value`, which takes a typed value; the slider was `core.settings-tab.step` with a plain value text, and the mygo-only metrics `slide-*` are removed.

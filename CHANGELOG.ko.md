@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-27
+- F1304-3: 호스트 call folderSave는 제안 폴더 이름으로 저장 panel을 보이고 사람이 고른 절대 경로 또는 null을 답하며, Go, Rust, mygo 호스트에서 경로 요소가 아닌 이름을 거부한다.
 - F1217-17-25-6: mygo host는 web host처럼 설정 page의 section 사이를 `set-grp-gap`(22 point)만큼 띄운다. mygo 전용 metric `set-group-gap`(20 point)은 지웠다.
 - F1259-3-1: accent 위 글자색은 선언한 chrome 값 `acc-fg-on-light`와 `acc-fg-on-dark`이고, web host와 mygo host가 읽는다. mygo 함수는 이 색을 literal로 가져서 mygo literal 검사에 실패했다.
 - F1259-4-2: mygo host는 설정 slider를 컴포넌트 세트의 Slider로 그린다. range `core.settings-tab.set`은 web metric `set-range-*`와 `edge`, `rail`로 그리고, 값 상자 `core.settings-tab.number-value`는 입력한 값을 받는다. 이전 slider는 `core.settings-tab.step`이었고 값을 글자로만 보였다. mygo 전용 metric `slide-*`는 지웠다.

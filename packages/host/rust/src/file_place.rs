@@ -89,3 +89,36 @@ pub fn place(window: &Window, request: FilePlaceRequest) -> Result<FilePlaced, S
         path: Some(relative(Path::new(&root), &chosen)?),
     })
 }
+
+/// The argument of the folderSave call: the name of the new folder that the save panel offers.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct FolderSaveRequest {
+    pub suggested_name: String,
+}
+
+/// Refuses a suggested name that is not one path element: empty, `.`, `..`, or holding a separator or a NUL character.
+pub fn check_folder_save_name(name: &str) -> Result<(), String> {
+    if name.is_empty() || name == "." || name == ".." || name.contains(['/', '\\', '\0']) {
+        return Err(format!("folder save: name {name} is not a file name"));
+    }
+    Ok(())
+}
+
+/// The page's folderSave call: shows the save panel of the window with the suggested name and answers the absolute path that
+/// the person chose, or `None` when the person cancelled. It creates nothing.
+pub fn folder_save(window: &Window, request: FolderSaveRequest) -> Result<Option<String>, String> {
+    check_folder_save_name(&request.suggested_name)?;
+    let chosen = crate::dialog::save_path(window, &request.suggested_name, None)
+        .map_err(|error| format!("folder save: save panel: {error}"))?;
+    let Some(chosen) = chosen else {
+        return Ok(None);
+    };
+    if !chosen.is_absolute() {
+        return Err(format!(
+            "folder save: the save panel answered {}, which is not an absolute path",
+            chosen.display()
+        ));
+    }
+    Ok(Some(chosen.display().to_string()))
+}

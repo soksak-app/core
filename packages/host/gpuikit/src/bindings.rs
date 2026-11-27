@@ -779,6 +779,11 @@ fn dispatch(
                 argument(method, "request", body)?;
             json!(soksak_host::file_place::place(window, request)?)
         }
+        "folder_save" => {
+            let request: soksak_host::file_place::FolderSaveRequest =
+                argument(method, "request", body)?;
+            json!(soksak_host::file_place::folder_save(window, request)?)
+        }
         "debug_save_all" => json!(soksak_host::debug::save_all(window)?),
         "plugins_state" => json!(app.state::<soksak_host::plugins::Plugins>().state()?),
         "plugins_run" => {

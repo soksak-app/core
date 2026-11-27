@@ -2,6 +2,7 @@ package host
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"os"
 	"path/filepath"
@@ -17,12 +18,16 @@ type panelFramework struct {
 	frameworkRecord
 	mu     sync.Mutex
 	panels []string
+	cancel bool // cancel makes the save panel answer no path, as a person's cancel does.
 }
 
 func (f *panelFramework) SaveFile(_ Frontend, name, directory string) (string, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.panels = append(f.panels, "save "+name+" in "+directory)
+	if f.cancel {
+		return "", nil
+	}
 	return "/person/" + name, nil
 }
 
@@ -375,4 +380,21 @@ func TestARequestOfAPageIsHeldAndItsAnswerApplied(t *testing.T) {
 		t.Fatalf("the end of the watch applied %v, want a cancel", got.paths)
 	}
 	<-held
+}
+
+// contract: native-host.folder-save.answers-the-chosen-absolute-path
+func TestFolderSaveAnswersTheChosenPathOrNull(t *testing.T) {
+	h, _, ctx, panels, _ := dialogHost(t)
+	got, err := h.FolderSave(ctx, json.RawMessage(`{"suggestedName":"new-project"}`))
+	if err != nil || got == nil || *got != "/person/new-project" {
+		t.Fatalf("FolderSave answered %v, %v; want the chosen path /person/new-project", got, err)
+	}
+	if shown := panels.shown(); len(shown) != 1 || shown[0] != "save new-project in " {
+		t.Fatalf("FolderSave showed the panels %v; want one save panel named new-project", shown)
+	}
+	panels.cancel = true
+	got, err = h.FolderSave(ctx, json.RawMessage(`{"suggestedName":"new-project"}`))
+	if err != nil || got != nil {
+		t.Fatalf("a cancelled FolderSave answered %v, %v; want null", got, err)
+	}
 }

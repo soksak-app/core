@@ -121,6 +121,7 @@ const METHOD = {
   debugSave: "DebugSave",
   debugSaveText: "DebugSaveText",
   filePlace: "FilePlace",
+  folderSave: "FolderSave",
   programRun: "ProgramRun",
   programCancel: "ProgramCancel",
   accountRun: "AccountRun",

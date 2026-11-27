@@ -79,3 +79,43 @@ func (h *Host) FilePlace(ctx context.Context, requestJSON json.RawMessage) (File
 	}
 	return FilePlaced{Path: &relative}, nil
 }
+
+// FolderSaveRequest is the argument of the folderSave call: the name of the new folder that the save panel offers.
+type FolderSaveRequest struct {
+	SuggestedName string `json:"suggestedName"`
+}
+
+// FolderSaveName refuses a suggested name that is not one path element: empty, `.`, `..`, or holding a separator or a NUL character.
+func FolderSaveName(name string) error {
+	if name == "" || name == "." || name == ".." || strings.ContainsAny(name, "/\\\x00") {
+		return fmt.Errorf("folder save: name %s is not a file name", name)
+	}
+	return nil
+}
+
+// FolderSave is the page's folderSave call (docs/spec/native-host.md): it shows the save panel of the window with the suggested
+// name and answers the absolute path that the person chose, or nil when the person cancelled. It creates nothing.
+func (h *Host) FolderSave(ctx context.Context, requestJSON json.RawMessage) (*string, error) {
+	request, err := argument[FolderSaveRequest]("request", requestJSON)
+	if err != nil {
+		return nil, err
+	}
+	if err := FolderSaveName(request.SuggestedName); err != nil {
+		return nil, err
+	}
+	s, err := h.surface(ctx)
+	if err != nil {
+		return nil, err
+	}
+	chosen, err := h.savePath(ctx, s, request.SuggestedName, "")
+	if err != nil {
+		return nil, fmt.Errorf("folder save: save panel: %w", err)
+	}
+	if chosen == "" {
+		return nil, nil
+	}
+	if !filepath.IsAbs(chosen) {
+		return nil, fmt.Errorf("folder save: the save panel answered %s, which is not an absolute path", chosen)
+	}
+	return &chosen, nil
+}

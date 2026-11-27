@@ -29,6 +29,7 @@ func hostCalls(h *host.Host) map[string]HostCall {
 		"workspace":                request(h.Workspace),
 		"windowNew":                run(h.WindowNew),
 		"folderChoose":             readOf(h.FolderChoose),
+		"folderSave":               answerOf(h.FolderSave),
 		"projectCreate":            request(h.ProjectCreate),
 		"projectClone":             answerOf(h.ProjectClone),
 		"projectFolder":            request(h.ProjectFolder),
