@@ -16,10 +16,10 @@ func (s *Shell) drawHomeStart(c *ui.Context) {
 	m := s.metrics
 	ui.Row(c).Gap(m.homeBrandGap).AlignItems(ui.Center).Children(func() {
 		ui.Box(c).Shrink(0).Role(ui.RoleImage).Label("soksak").Children(func() {
-			s.drawLogoAt(c, m.homeBrandLogo)
+			s.drawLogoAt(c, m.homeBrandMark)
 		})
-		ui.Text(c, "SOKSAK").Font(debugMonoFont).Bold().LineHeight(m.lineHeight).FontSize(m.homeBrandName).TextColor(s.palette.Fg)
-		ui.Text(c, "어디서 시작할까?").LineHeight(m.lineHeight).FontSize(m.homeBrandTag).TextColor(s.palette.Muted)
+		ui.Text(c, "SOKSAK").Font(debugMonoFont).Bold().LineHeight(m.lineHeight).FontSize(m.homeBrandText).TextColor(s.palette.Fg)
+		ui.Text(c, "어디서 시작할까?").LineHeight(m.lineHeight).FontSize(m.setText).TextColor(s.palette.Muted)
 	})
 }
 
@@ -183,7 +183,7 @@ func (s *Shell) drawHomeRow(c *ui.Context, project projectRecord, selected bool)
 			s.drawMark(c, project.ID, project.Title)
 			ui.Column(c).FillWidth().MinWidth(0).Children(func() {
 				ui.Row(c).Gap(m.space2).AlignItems(ui.Center).Children(func() {
-					ui.Text(c, project.Title).SingleLine().Ellipsis("…").LineHeight(m.lineHeight).FontSize(m.homeRowName).FontWeight(600).TextColor(s.palette.Fg)
+					ui.Text(c, project.Title).SingleLine().Ellipsis("…").LineHeight(m.lineHeight).FontSize(m.homeNameText).FontWeight(600).TextColor(s.palette.Fg)
 					if s.isOpen(project.ID) {
 						ui.Text(c, "열림").LineHeight(m.lineHeight).FontSize(s.textCaption()).TextColor(s.palette.Rail)
 					}
