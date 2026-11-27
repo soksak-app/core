@@ -2191,6 +2191,7 @@ export function exposureEntries(declared, { place = () => null, inert = () => fa
     }
     return {
       index, role, text: firstScalars(element.textContent.replace(/\s+/g, " "), 120), rect: { x, y, width, height },
+      disabled: element.matches(":disabled"),
       ...(withInert ? { inert: inert(element) } : {}),
       command: element.getAttribute("data-command"), params,
     };

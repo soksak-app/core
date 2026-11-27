@@ -183,7 +183,7 @@ test("Number is the stepper of the design with its unit, and an entry moves into
   assert.deepEqual([style(num).height, style(down).width, style(input).width], ["var(--field-h)", "var(--set-step-w)", "var(--set-num)"]);
   input.value = "99";
   input.dispatchEvent(new window.Event("change"));
-  assert.equal(input.value, "20", "an entry above the range is not moved to the maximum");
+  assert.equal(input.value, "99", "an entry above the range is kept as typed, for the store to refuse");
   const top = place(sc.number({ key: "size", now: 20, min: 10, max: 20 }));
   assert.equal(top.lastChild.disabled, true, "+ at the maximum is enabled");
   assert.throws(() => sc.number({ key: "size", now: 30, min: 10, max: 20 }), /not an integer from 10 to 20/);

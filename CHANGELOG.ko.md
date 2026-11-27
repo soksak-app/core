@@ -5,6 +5,11 @@
 
 ## 2026-11-27
 
+- F1217-17-24-4: 창 snapshot의 element 항목이 `disabled`를 담는다. element가 동작하지 않는 동안 `true`다. 웹 항목은 DOM disabled 상태에서 이를 보고하며, 노출 명세가 이 멤버를 정의한다.
+- F1217-17-24-3: mygo 설정 stepper가 행의 선언된 step만큼 움직인다. 선언이 없으면 1이고, 1보다 작은 step은 행 이름과 함께 거부한다.
+- F1217-17-24-1: mygo 설정 정수 stepper가 design을 그린다. 26 point의 − 와 +, 안에 단위가 있는 40 point 숫자 입력, 입력한 값은 그대로 전달, 경계에서 −와 +는 누를 수 없다.
+- F1217-17-24-2: Number와 Slider 상자가 입력을 그대로 보내고 범위 안으로 옮기지 않는다. 저장소가 잘못된 값을 거부하고 거부 문구가 탭의 오류로 보인다.
+- F1217-17-24: 웹 설정의 Number stepper가 숫자 입력, 안의 단위, 선언된 step을 가진 design 상자가 되며, 범위 경계에서 −와 +가 비활성화된다.
 - F1217-17-11-1: 사이드바 링크 거부 테스트가 사이드바가 요구하는 알림 저장소를 넘긴다(docs/spec/notifications.md#sidebar-notices).
 - F1217-17-1-4: 테마 swatch 격자 테스트는 이전 선언의 8 point 간격 대신 디자인 테마 격자의 6 point 간격을 기대한다.
 - F1217-17-1-3: mygo host는 첫 창이 텍스트를 측정하기 전에 번들된 TrueType 글꼴 파일을 platform에 등록한다.

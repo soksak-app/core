@@ -71,6 +71,8 @@ Every control is usable from the keyboard, shows its focus and has a disabled st
 
 Each group of a page has an `id`, unique within its page, in the rows declaration of `workbench.json`. The `id` names the group for `core.settings-tab.nav {page, group}`; the group name is only its title.
 
+A row of the form `stepper` may declare `step`, a positive integer that is the change of each of its buttons. A row without `step` changes by 1, and a `step` below 1 is refused with the row name.
+
 ### Scope of a control
 
 Every control of a setting follows one rule, in the tab and in the window chrome alike. The control shows the applied value of its setting and the scope that the value comes from, and it writes to that scope. A setting that the selected project overrides takes its value from the project scope; every other setting takes its value from the common scope.
@@ -441,6 +443,8 @@ The settings tab draws each item with the component that its declaration names. 
 | LookPreview | `source` | the two sample cards of the 모양 page, drawn with the applied theme | none |
 | SetList | `source`, `commands` | the sets with their layout and their links | the commands named by the rows |
 | SetEditor | `source`, `commands` | the editor of one set: the name, the layout segment and the section chips | the commands named by the rows |
+
+An entry in a Number or Slider box is sent to `core.settings.change` as typed. The store refuses a value that is not an integer inside the range, and the refusal shows its text as the error of the tab; the box does not move the value into the range.
 
 The layout of every row follows the rule table of the design file: a control is 28 points high, a small button 24 points, a row is at least 36 points high, and a row is a grid of the label with its description, and the scope chip, and the control in a column of 260 points. A wide control takes the full row. A Status row shows its badge in a column of 78 points, its title over its path, and its action at the end.
 

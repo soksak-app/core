@@ -100,6 +100,39 @@ test("the sizes are sliders or steppers and the memory delay is bounded in minut
   assert.equal((await controlOf("problemToastDismissSeconds")).name, "core.settings-tab.stepper");
 });
 
+test("the stepper of a Number setting is the design box: − value unit +, bounded at its range", async () => {
+  await ctx.run("core.settings-tab.nav", { page: "behavior" });
+  // The delay is disabled while its switch is off (docs/spec/settings.md#controls), so the test turns the switch on first.
+  await ctx.run("core.settings.change", { key: "autoDismissProblemToasts", value: true, scope: "common" });
+  const stepperOf = () => document.querySelector('[data-expose="core.settings-tab.stepper"][data-key="problemToastDismissSeconds"]');
+  const box = stepperOf();
+  assert.ok(box, "the delay has no stepper box");
+  const [down, input, unit, up] = box.children;
+  assert.deepEqual([down.dataset.expose, input.dataset.expose, unit.textContent, up.dataset.expose], ["core.settings-tab.step", "core.settings-tab.number-value", "초", "core.settings-tab.step"]);
+  assert.equal(input.value, "5", "the box shows the stored seconds");
+  assert.deepEqual([down.disabled, up.disabled], [false, false]);
+  assert.deepEqual(JSON.parse(up.dataset.params), { key: "problemToastDismissSeconds", value: 6, scope: "common" }, "+ steps by one");
+  await ctx.run("core.settings.change", { key: "problemToastDismissSeconds", value: 1, scope: "common" });
+  assert.equal(stepperOf().children[0].disabled, true, "− is disabled at the minimum");
+  await ctx.run("core.settings.change", { key: "problemToastDismissSeconds", value: 60, scope: "common" });
+  assert.equal(stepperOf().children[3].disabled, true, "+ is disabled at the maximum");
+});
+
+test("an entry in the Number box goes to the store as typed, and the store refuses an invalid value", async () => {
+  await ctx.run("core.settings-tab.nav", { page: "behavior" });
+  await ctx.run("core.settings.change", { key: "autoDismissProblemToasts", value: true, scope: "common" });
+  const input = document.querySelector('[data-expose="core.settings-tab.stepper"][data-key="problemToastDismissSeconds"] input');
+  const stored = ctx.memory.common.problemToastDismissSeconds;
+  input.value = "";
+  input.dispatchEvent(new window.Event("change", { bubbles: true }));
+  for (let i = 0; i < 20; i++) await ctx.status("core.settings-tab");
+  assert.equal(input.value, "", "the empty entry is moved to a value instead of going to the store");
+  assert.equal(ctx.memory.common.problemToastDismissSeconds, stored, "the store changed its value for an invalid entry");
+  // The refusal goes through the error display path of the tab, which shows its text (docs/spec/notifications.md).
+  const errors = (await ctx.status("core.settings-tab")).errors;
+  assert.ok(errors.some((item) => /Invalid setting problemToastDismissSeconds/.test(item.text)), `the refusal is not shown: ${JSON.stringify(errors)}`);
+});
+
 test("a plugin page shows its declared settings with their controls", async () => {
   await ctx.run("core.settings-tab.plugin", { plugin: "fixture" });
   assert.equal((await ctx.status("core.settings-tab")).plugin, "fixture");

@@ -3,6 +3,7 @@ package workbench_test
 import (
 	"testing"
 
+	"github.com/egoist/mygo/ui"
 	workbench "github.com/soksak-app/core/packages/workbench-mygo/src"
 )
 
@@ -60,5 +61,76 @@ func TestTheSelectOfTheLookPageIsAFieldHeightInTheControlColumn(t *testing.T) {
 	}
 	if node.Bounds.H != float32(height) || node.Bounds.W != float32(width) {
 		t.Fatalf("the font select is %vx%v, not %vx%v", node.Bounds.W, node.Bounds.H, width, height)
+	}
+}
+
+// The stepper of the text size is the design's stepper: each − and + button is the step width of the declaration, and the number box is
+// the number width of the declaration, so the unit stands inside the box (docs/spec/settings.md#controls).
+func TestTheSizeStepperButtonsAndNumberBoxAreTheDeclaredWidths(t *testing.T) {
+	f := settingsMetricsPage(t, "look")
+	declared, err := workbench.Declared()
+	if err != nil {
+		t.Fatal(err)
+	}
+	step, _ := declared.Metric("set-step-w")
+	number, _ := declared.Metric("set-num")
+	for _, item := range []string{"size:down", "size:up"} {
+		node := exposedNodeOf(f, "core.settings-tab.step", item)
+		if got := node.Bounds.W; got != float32(step) {
+			t.Fatalf("the stepper button %s is %v wide, not the step width %v", item, got, step)
+		}
+	}
+	node := exposedNodeOf(f, "core.settings-tab.stepper", "size:value")
+	if got := node.Bounds.W; got != float32(number) {
+		t.Fatalf("the number box of the text size is %v wide, not the number width %v", got, number)
+	}
+}
+
+// sizeValueOf is the value of the text size in the settings status.
+func sizeValueOf(f *shellFixture) string {
+	f.t.Helper()
+	for _, control := range f.modal().Controls {
+		if control.Key != nil && *control.Key == "size" && control.Value != nil {
+			return *control.Value
+		}
+	}
+	f.t.Fatal("no value of the text size in the settings status")
+	return ""
+}
+
+// The plus button of the stepper takes no press at the upper bound, and the minus still takes one there (docs/spec/settings.md#controls).
+func TestTheSizeStepperPlusTakesNoPressAtTheUpperBound(t *testing.T) {
+	f := settingsMetricsPage(t, "look")
+	for range 200 {
+		if exposedNodeOf(f, "core.settings-tab.step", "size:up").Actions&ui.ActionPress == 0 {
+			break
+		}
+		f.click("core.settings-tab.step", "size:up")
+		f.settle()
+	}
+	if exposedNodeOf(f, "core.settings-tab.step", "size:up").Actions&ui.ActionPress != 0 {
+		t.Fatalf("the plus button of the text size takes a press at the value %s, the upper bound", sizeValueOf(f))
+	}
+	if exposedNodeOf(f, "core.settings-tab.step", "size:down").Actions&ui.ActionPress == 0 {
+		t.Fatal("the minus button of the text size takes no press at the upper bound")
+	}
+}
+
+// The number box takes a typed value and sends it when the person submits it, so the setting holds the value that was typed.
+func TestTheSizeNumberBoxSendsTheTypedValueOnSubmit(t *testing.T) {
+	f := settingsMetricsPage(t, "look")
+	f.click("core.settings-tab.stepper", "size:value")
+	f.settle()
+	f.tester.Key(0, ui.KeyEnd)
+	for range 6 {
+		f.tester.Key(0, ui.KeyBackspace)
+	}
+	f.settle()
+	f.tester.Type("16")
+	f.settle()
+	f.tester.Key(0, ui.KeyEnter)
+	f.settle()
+	if got := sizeValueOf(f); got != "16" {
+		t.Fatalf("the text size is %s after a typed 16 and Enter, not 16", got)
 	}
 }

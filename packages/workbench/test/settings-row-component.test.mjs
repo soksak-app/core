@@ -103,10 +103,10 @@ test("each form draws its control in the control column of its row", async () =>
   const gap = rowOf("gap").querySelector(".set-row__control .set-slide input[type=range]");
   assert.deepEqual([gap.min, gap.max], [String(min), String(max)]);
   assert.ok(rowOf("gap").querySelector(".set-row__control .set-slide output"), "the slider has no value output");
-  // A stepper is two buttons around the value.
-  const size = rowOf("size").querySelector(".set-row__control .set-step");
+  // A stepper is one box of two buttons around the number input.
+  const size = rowOf("size").querySelector(".set-row__control .set-stepper");
   assert.equal(size.querySelectorAll("button").length, 2);
-  assert.ok(size.querySelector("output"), "the stepper has no value output");
+  assert.ok(size.querySelector("input.set-num"), "the stepper has no number input");
   // The theme row takes the whole row, with the swatch grid in it.
   assert.ok(rowOf("theme").classList.contains("set-row--wide"));
   assert.ok(rowOf("theme").querySelector(".th-grid .th"), "the theme row has no swatch");

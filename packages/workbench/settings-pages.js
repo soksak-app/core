@@ -2,7 +2,8 @@
 // declaration of settings-rows.js, and each control runs the declared command of its form (docs/spec/settings.md#controls).
 import { debugOn, overridden, THEMES } from "./settings.js";
 import { GROUPS, choicesOf, rangeOf, rowsOf } from "./settings-rows.js";
-import { badge, button, choice, element, row, scopeMarks, slider, stepper, toggle, editable } from "./settings-controls.js";
+import { badge, button, choice, element, row, scopeMarks, slider, toggle, editable } from "./settings-controls.js";
+import { number } from "./settings-components.js";
 import { workspaceSideOrder } from "./settings-sides.js";
 import { state, shownValue, writeScope, projectSelected, projectTitle, commonOnly } from "./settings-state.js";
 import { setupParts } from "./setup-exposure.js";
@@ -82,7 +83,7 @@ function folderControl(key, disabled) {
 
 /** One row of a core setting, drawn with the control of its form. */
 export function settingRow(def) {
-  const { key, label, form, unit = "", description = null, depends = null } = def;
+  const { key, label, form, unit = "", description = null, depends = null, step = 1 } = def;
   const parentOff = depends !== null && shownValue(depends) === false;
   const disabled = !editable(key) ? true : parentOff;
   const labels = form === "choice" ? labelsOf(key) : null;
@@ -90,7 +91,10 @@ export function settingRow(def) {
   if (form === "choice") control = choice(key, choicesOf(key), shownValue(key), { disabled });
   else if (form === "switch") control = toggle(key, shownValue(key), { disabled });
   else if (form === "slider") control = slider(key, rangeOf(key), shownValue(key), { unit, disabled });
-  else if (form === "stepper") control = stepper(key, rangeOf(key), shownValue(key), { unit, disabled });
+  else if (form === "stepper") {
+    const [min, max] = rangeOf(key);
+    control = number({ key, now: shownValue(key), min, max, step, unit, label, disabled, scope: writeScope() });
+  }
   else if (form === "folder") control = folderControl(key, disabled);
   else throw new Error(`settings row ${key} has form ${form}, which settingRow does not draw`);
   return row({ label, description, control, key, indent: depends !== null, extras: scopeMarks(key, label, labels, unit) });

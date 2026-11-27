@@ -674,6 +674,21 @@ test("the snapshot of a document lists a status whose read fails with the error 
   window.close();
 });
 
+// A disabled element takes no action, and its item says so (docs/spec/exposure.md#window-snapshot): a disabled button is `disabled` and an
+// enabled one is not.
+test("the snapshot marks an item disabled while its element takes no action", async () => {
+  const declared = declarationMap({ element: [{ name: "probe.button", description: "Buttons.", many: true }] });
+  const { window } = new JSDOM("<div><button id='a' disabled>a</button><button id='b'>b</button></div>");
+  const buttons = [...window.document.querySelectorAll("button")];
+  for (const button of buttons) button.getBoundingClientRect = () => ({ left: 1, top: 2, width: 3, height: 4, right: 4, bottom: 6 });
+  const entries = exposureEntries(declared, {});
+  entries.element("probe.button", () => buttons);
+  const group = await entries.snapshot();
+  assert.deepEqual(group.element[0].items.map(({ index, disabled }) => ({ index, disabled })),
+    [{ index: 0, disabled: true }, { index: 1, disabled: false }]);
+  window.close();
+});
+
 // The text of an item is cut to its first 120 Unicode scalar values (docs/spec/exposure.md#window-snapshot), so a character outside
 // the Basic Multilingual Plane at the cut is kept whole, and the page and the mygo workbench give the same text.
 test("the snapshot cuts the text of an item to 120 Unicode scalar values without splitting a character", async () => {
