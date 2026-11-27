@@ -15650,7 +15650,7 @@ const FEATURE_LINKS = [
       { file: "packages/workbench-mygo/src/shell_exposure.go", symbol: "func (s *Shell) closeRegistrations(surface string) {" },
       { file: "packages/workbench-mygo/src/components_picker.go", symbol: "ui.Row(c).Grow(1).Justify(ui.End).AlignItems(ui.Center).PaddingStart(metrics.noteGap)" },
       { file: "packages/workbench/settings-controls.js", symbol: "const el = element(\"input\", `text-field${mono ? \" text-field--mono\" : \"\"}`);" },
-      { file: "packages/workbench/settings-plugins.js", symbol: "el.dataset.expose = \"core.settings-tab.plugins.contribution\";" },
+      { file: "packages/workbench/settings-plugins.js", symbol: "plugCaption(text, \"core.settings-tab.plugins.contribution\");" },
       { file: "packages/workbench-mygo/src/settings_plugin_pages.go", symbol: "func (s *Shell) contributionRows(b *settingsBuilder, plugin string) ([]settingsRow, error) {" },
       { file: "packages/workbench/verify.js", symbol: "const hasPlace = (s) => s.visible !== false || (s.declared.w > 0 && s.declared.h > 0);" },
       { file: "packages/workbench-mygo/src/verify.go", symbol: "if !surface.Visible && (surface.Declared.W == 0 || surface.Declared.H == 0) {" },

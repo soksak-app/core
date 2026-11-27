@@ -18,6 +18,7 @@
 - F1314-4: The debug row of the page 진단 in mygo is labeled `디버그 기록` and reads its label and group from the declaration.
 - F1217-17-9-6: The catalog row of Browse in the mygo host shows the badge of a missing dependency of an installed plugin.
 - F1314-3: The notice-center setting `noticeCenterStyle` is labeled `알림 센터` in the declaration, the spec and both hosts, as in the design; the label was `알림 센터 모양`.
+- F1316-3: The feature link F715-2 names the plugins caption by its current `plugCaption` call with the expose id.
 - F1316-2: The feature link F715-2 names the settings select `drawSelect` in its current file `components_settings.go`.
 - F1316-1: The feature link F715-2 names the picker row in its current file `components_picker.go`.
 - F1217-17-9-5: The meta line of an installed plugin row ends with the maker when the maker is not soksak.
