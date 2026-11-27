@@ -23,7 +23,9 @@ type settingsPane struct {
 	controlW, rowH, gap, indent                                                          float32
 	segGap, segPad, segButtonPadY, segButtonPadX                                         float32
 	scopeGap, scopePadY, scopePadX, scopeMark, nameGap, captionGap, lineHeight, tracking float32
-	paneTop, paneX, paneBottom, rowGap, fieldPadY, buttonPadX, fieldPadX, arrowInset     float32
+	// titleSize and helpSize are the sizes of the title and the description of a sidebar group, cardPadY and cardPadX the padding of its card.
+	titleSize, helpSize, cardPadY, cardPadX                                          float32
+	paneTop, paneX, paneBottom, rowGap, fieldPadY, buttonPadX, fieldPadX, arrowInset float32
 	// fieldH is the height of an input and a select, and buttonSmH the height of a small button (docs/spec/settings.md#controls).
 	fieldH, buttonSmH                                                               float32
 	swatchMinW, gridGap, gridMargin, swatchGap, swatchPad, boxH, boxBorder          float32
@@ -55,6 +57,7 @@ func (s *Shell) readSettingsPane() settingsPane {
 		switchOnMix: s.chromePercent("switch-on-mix"), slideGap: metric("slide-gap"), trackH: metric("slide-track-h"), thumb: metric("slide-thumb"),
 		focusOffset: metric("switch-focus-offset"),
 		nameGap:     metric("space-1"), captionGap: metric("set-caption-gap"), lineHeight: metric("line-height"), tracking: s.sectionTracking(),
+		titleSize: metric("set-text-sm"), helpSize: metric("set-text-help"), cardPadY: metric("space-2"), cardPadX: metric("space-3"),
 	}
 }
 
@@ -336,6 +339,10 @@ func (s *Shell) drawSettingsScope(c *ui.Context, control *SettingsControl, pane 
 }
 
 func (s *Shell) drawSettingsGroup(c *ui.Context, group settingsGroup, pane settingsPane, last, reveal bool) {
+	if group.card {
+		s.drawSideGroup(c, group, pane, last, reveal)
+		return
+	}
 	margin := pane.gap
 	if last {
 		margin = 0
@@ -353,6 +360,32 @@ func (s *Shell) drawSettingsGroup(c *ui.Context, group settingsGroup, pane setti
 		for _, row := range group.rows {
 			s.drawSettingsRow(c, row, pane)
 		}
+	})
+}
+
+// drawSideGroup draws a sidebar group of a plugin page as the design draws it: the title at the declared title size in the foreground
+// colour, the description at the help size, and one card that holds the rows, with no separator after the group (docs/spec/settings.md#plugin-page).
+func (s *Shell) drawSideGroup(c *ui.Context, group settingsGroup, pane settingsPane, last, reveal bool) {
+	margin := pane.gap
+	if last {
+		margin = 0
+	}
+	column := ui.Column(c).FillWidth().Margin(0, 0, margin, 0).Role(ui.RoleGroup).Label(group.name)
+	if reveal {
+		column = column.ScrollIntoView()
+	}
+	column.Children(func() {
+		ui.Text(c, group.name).FontWeight(650).FontSize(pane.titleSize).LineHeight(pane.lineHeight).TextColor(s.palette.Fg).Margin(0, 0, pane.nameGap, 0)
+		if group.text != "" {
+			ui.Text(c, group.text).Wrap().LineHeight(pane.lineHeight).TextColor(s.palette.Muted).FontSize(pane.helpSize).Margin(0, 0, pane.captionGap, 0)
+		}
+		card := ui.Column(c).FillWidth().Padding(pane.cardPadY, pane.cardPadX).Gap(pane.rowGap).Background(s.palette.Card).
+			Border(s.palette.BorderWidth, s.palette.Edge).Radius(s.palette.CardRadius()).Role(ui.RoleGroup).Label(group.name + " 카드")
+		card.Children(func() {
+			for _, row := range group.rows {
+				s.drawSettingsRow(c, row, pane)
+			}
+		})
 	})
 }
 
@@ -471,6 +504,9 @@ func (s *Shell) drawSideRow(c *ui.Context, row settingsRow, pane settingsPane) {
 		ui.Text(c, row.number).FontSize(s.textControl()).TextColor(s.palette.Muted)
 		ui.Row(c).Grow(1).Basis(0).MinWidth(0).Gap(pane.nameGap).AlignItems(ui.Center).Children(func() {
 			ui.Text(c, row.name).FontSize(s.textControl()).TextColor(s.palette.Fg)
+			if row.note != "" {
+				ui.Text(c, row.note).NoWrap().FontSize(s.textCaption()).TextColor(s.palette.Muted)
+			}
 			for _, control := range row.controls {
 				if control.kind == controlBadge || control.kind == controlMark {
 					s.drawControl(c, control, pane)

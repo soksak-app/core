@@ -70,7 +70,7 @@ test("the project scope marks an override with its badge and a reset control, an
 test("the project scope badges each row whose switch or link the project overrides, and the reset controls name each overridden key", async () => {
   await ctx.run("core.settings-tab.nav", { page: "workspace" });
   await ctx.run("core.settings-tab.scope", { scope: "project" });
-  const badges = (side) => [...document.querySelector(`.set-side[data-side="${side}"]`).querySelectorAll('[data-expose="core.settings-tab.override"]')].map((el) => el.textContent);
+  const badges = (side) => [...document.querySelector(`.set-order-row[data-key$=":${side}"]`).querySelectorAll('[data-expose="core.settings-tab.override"]')].map((el) => el.textContent);
   assert.deepEqual(badges("top"), ["a 값"], "the overridden switch has no value badge");
   assert.deepEqual(badges("left"), ["a 값"], "the overridden link has no value badge");
   assert.deepEqual(badges("right"), [], "a row without an override has a badge");
@@ -94,7 +94,7 @@ test("the plugin page badges a window row whose link or order the project overri
   await ctx.run("core.settings.link", { place: "window-left", plugin: "alpha", set: "set-1", scope: "project" });
   await ctx.run("core.settings-tab.plugin", { plugin: "alpha" });
   const windows = () => [...document.querySelectorAll(".set-group")].find((group) => group.querySelector(".set-group__name").textContent === "창 사이드바");
-  const badges = (side) => [...windows().querySelector(`.set-side[data-side="${side}"]`).querySelectorAll('[data-expose="core.settings-tab.override"]')].map((el) => el.textContent);
+  const badges = (side) => [...windows().querySelector(`.set-order-row[data-key$=":${side}"]`).querySelectorAll('[data-expose="core.settings-tab.override"]')].map((el) => el.textContent);
   assert.deepEqual(badges("left"), ["a 값"], "the overridden link of the window row has no value badge");
   assert.deepEqual(badges("right"), [], "a window row without an override has a badge");
   const resets = () => [...windows().querySelectorAll('[data-expose="core.settings-tab.reset"]')].map((el) => el.dataset.key);

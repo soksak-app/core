@@ -344,6 +344,8 @@
 
 묶음 `카드 사이드바`의 설명은 `카드 안쪽 네 변. 세트를 고른 변만 보이고, 위에 있는 줄부터 자리를 잡는다. 순서는 이 플러그인의 카드에만 적용된다.`다. `card-<side>` 연결과 키 `<plugin>.card.order`로 같은 방식으로 동작한다. 표면을 가진 플러그인에만 보인다.
 
+두 묶음은 제목을 전경색 12 point 굵기 650 글자로, 설명을 11.5 point 글자로 그린다. 줄은 테두리와 배경이 있는 카드 하나에 들며, 묶음 뒤에는 구분선을 그리지 않는다. 작업 공간이 숨긴 변의 창 줄은, 플러그인이 그 변에 세트를 연결하는 동안 이름 옆에 안내 `포커스 동안만 보임`을 보인다.
+
 플러그인마다 선언이 허용하는 창 셀렉터와 카드 셀렉터가 있다. 플러그인은 자기 설정, 섹션, 계정을 선언하며, 핵심 페이지는 플러그인 이름이나 플러그인 설정을 코드에 적지 않는다.
 
 ### 플러그인 명령
@@ -423,7 +425,7 @@ host가 없는 browser 애플리케이션에서는 페이지가 불러온 플러
 | Search | `command`, `placeholder`?, `shortcut`?(명령 이름이다. 필드에 초점을 두는 [shortcuts.json](../../packages/workbench/shortcuts.json) 항목의 `command`다. 핵심 선언 검사와 sok 설치 리더는 어떤 항목도 선언하지 않은 이름을 거부한다. 항목이 선언한 경우에만 힌트를 보인다) | 한 줄. 입력한 글과 함께 `command`를 실행한다. `command`가 필요하다 | 항목의 `command` |
 | Badge | `source` | `tone`은 `ok`, `warn`, `acc`, `neutral` 중 하나다. `err`는 톤이 아니다. 오류 색은 각 오류를 애플리케이션 로그에 쓰는 오류 표시 경로의 것이기 때문이다 | 없음 |
 | Chip | `values` 또는 `source`, `command`, `remove`? | 값마다 칩 하나. `remove`는 불리언이며, 제거할 수 있는 칩은 × 를 위해 칩의 값과 함께 그 `command`를 실행한다 | 항목의 `command` |
-| Order | `key` | 네 방향, 각각 한 번 | 전체 새 목록과 함께 `core.settings.change {key, value, scope}` |
+| Order | `key`, `rowControls`?(`"toggle"`과 `{"select": "sidebar-sets", "prefix": "<배치 접두어>"}`의 목록), `note`?(`focus`) | 네 방향, 각각 한 번. `toggle`은 변마다 스위치이며 키는 변 이름이다. `select`는 `<prefix><side>`의 연결 세트이며, 같은 변의 `toggle`이 꺼져 있는 동안 비활성이다. `note` `focus`는 각 창 행에 [플러그인 페이지](#플러그인-페이지)의 포커스 안내를 보인다 | 전체 새 목록과 함께 `core.settings.change {key, value, scope}`; `select`는 `core.settings.link {place, plugin, set, scope}`를 실행 |
 | Theme | `key` | 카탈로그의 테마. 핵심 기본값 `{ "theme": token }`은 카탈로그의 모든 테마가 선언하는 토큰을 이름 붙인다 | `core.settings.theme {name, scope}` |
 | Folder | `key`, `command` | 절대 경로 또는 `~/`로 시작하는 경로, 2048자 이하. 경로를 보이고 `command`를 실행하는 버튼을 가진다. 명령은 `{key, scope}`로 실행되며 고른 폴더를 `key`에 저장한다(예: `core.settings.choose-folder`). 저장된 값은 plugin-api의 환경 검사가 검사하며, sok은 저장된 값을 읽지 않는다 | 항목의 `command` |
 | AccountList | `source`, `commands`(여섯 개, 위치가 역할을 정한다: 1 추가, 2 이름 바꾸기, 3 제거, 4 로그인, 5 로그인 취소, 6 로그아웃) | `source`가 이름 붙인 계정. 행마다 계정과 그 동작을 보인다 | 항목의 `commands` 여섯 개 |
@@ -511,21 +513,20 @@ part마다 행이 하나이며 part 순서를 따른다(요소 이름 `core.sett
 
 ### 순서 행
 
-묶음은 행 네 개의 목록을 보인다. 행 하나가 변 하나이며, 행 순서가 `sidebarOrder`에 저장된 배치 순서다. 각 행은 왼쪽부터 다음을 보인다.
+Order 컴포넌트는 네 방향의 순서 목록을 카드 하나 안에 그린다. 순서는 `key`에 저장된 값이며, 행 하나가 변 하나다. 각 행은 왼쪽부터 다음을 보인다.
 
 1. 행 번호(1–4).
 2. 변 이름 `왼쪽`, `오른쪽`, `위`, `아래`.
-3. 프로젝트 범위에서 프로젝트가 행의 값을 덮어썼으면 배지 `<project> 값`(acc).
-4. 변의 세트 셀렉트. 항목은 `사용 안 함`과 모든 세트다. 세트 항목은 힌트 `목록 · <n>` 또는 `탭 · <n>`을 보이며, `<n>`은 세트의 섹션 수다. 셀렉트는 `core.settings.link {place, plugin: null, set, scope}`를 실행하고, 변이 꺼져 있으면 비활성이다. 변이 꺼진 동안에도 저장된 연결은 남는다.
-5. 변의 켬/끔 스위치. `left`, `right`, `top`, `bottom`에 대해 `core.settings.change {key, value, scope}`를 실행한다.
-6. 제목 `위로`의 버튼 ↑. 행을 한 칸 위로 옮긴다. 첫 행에서는 비활성이다.
-7. 제목 `아래로`의 버튼 ↓. 행을 한 칸 아래로 옮긴다. 마지막 행에서는 비활성이다.
+3. 프로젝트 범위에서 프로젝트가 행의 값(변 스위치, 변 연결, 순서)을 덮어썼으면 배지 `<project> 값`(acc).
+4. 항목이 `note` `focus`를 선언했고, 변 스위치가 꺼져 있으며, 변의 자리가 창 자리(`window-` 접두어)이고, 변에 연결된 세트가 있으면 안내 `포커스 동안만 보임`. 플러그인 페이지는 플러그인이 포커스인 동안 이 안내를 보인다.
+5. `rowControls` 순서대로 행 컨트롤:
+   - `toggle`: 변의 켬/끔 스위치. `core.settings.change {key: <side>, value, scope}`를 실행한다.
+   - `select`: 자리 `<prefix><side>`의 세트 셀렉트. 항목은 `사용 안 함`과 모든 세트다. 세트 항목은 힌트 `목록 · <n>` 또는 `탭 · <n>`을 보이며 `<n>`은 세트의 섹션 수다. `core.settings.link {place, plugin, set, scope}`를 실행하며, `plugin`은 페이지의 플러그인이고 작업 공간 페이지에서는 `null`이다. 같은 변의 `toggle`이 꺼져 있으면 비활성이며, 꺼진 동안에도 저장된 연결은 남는다.
+6. 고스트 버튼 ↑(제목 `위로`)와 ↓(제목 `아래로`). ↑는 행을 한 칸 위로 옮기며 첫 행에서 비활성이고, ↓는 한 칸 아래로 옮기며 마지막 행에서 비활성이다. 둘 다 `core.settings.change {key, value, scope}`를 실행하며 `value`는 새 순서 전체다.
 
-6과 7의 버튼은 `core.settings.change {key: sidebarOrder, value, scope}`를 실행하며, `value`는 새 순서 전체다.
+작업 공간 묶음 `사이드바`는 키 `sidebarOrder`, 접두어가 빈 `select`와 `toggle` 행 컨트롤을 선언하며 `note`는 없다. 플러그인 묶음 `창 사이드바`와 `카드 사이드바`는 키 `<plugin>.win.order`와 `<plugin>.card.order`, 소스 `sidebar-sets`의 `select` 행 컨트롤, 접두어 `window-`와 `card-`를 선언하며, `창 사이드바`는 `note` `focus`도 선언한다. 작업 공간 묶음은 카드 아래에 행 순서와 상관없이 고정된 순서로 단축키를 보인다: `⌘B 왼쪽 · ⌥⌘B 오른쪽 · ⇧⌘J 위 · ⌘J 아래`.
 
-목록 아래의 글은 행 순서와 상관없이 고정된 순서로 단축키를 보인다: `⌘B 왼쪽 · ⌥⌘B 오른쪽 · ⇧⌘J 위 · ⌘J 아래`.
-
-프로젝트 범위에서 프로젝트가 변 스위치, 전역 변 연결, `sidebarOrder`를 덮어쓰면 버튼 `<project> 값 지우기`(reset 아이콘)를 보인다. 버튼은 `core.settings.reset {key, scope: "project"}`를 이 키마다 한 번씩 실행한다.
+프로젝트 범위에서 프로젝트가 변 스위치, 변 연결, 순서를 덮어쓰면 묶음에 버튼 `<project> 값 지우기`(reset 아이콘)를 보인다. 버튼은 `core.settings.reset {key, scope: "project"}`를 이 키마다 한 번씩 실행한다.
 
 ### 세트 편집기
 

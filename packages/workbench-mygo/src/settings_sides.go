@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"slices"
 	"strconv"
+	"strings"
 
 	"github.com/soksak-app/core/packages/workbench-mygo/src/layout"
 )
@@ -11,6 +12,9 @@ import (
 // The sidebar list of Workspace (docs/spec/settings.md#pages): one row per side in the order of sidebarOrder. Each row shows its
 // number, its name, the badge of a project override and the caption of the shortcuts below the list, and its controls are the set
 // select, the on/off switch and the order buttons, as packages/workbench/settings-sides.js draws them.
+
+// sideFocusNote is the note of a window side that the workspace hides while the plugin links a set to it (docs/spec/settings.md#plugin-page).
+const sideFocusNote = "포커스 동안만 보임"
 
 // sideShortcuts is the caption below the list. Its order is fixed, whatever the placement order of the sides is.
 const sideShortcuts = "⌘B 왼쪽 · ⌥⌘B 오른쪽 · ⇧⌘J 위 · ⌘J 아래"
@@ -53,6 +57,16 @@ func (s *Shell) sideRows(b *settingsBuilder, list sideList, sets []StoredSet, li
 		place := list.prefix + side
 		name := sideNames[side]
 		row := settingsRow{side: true, number: strconv.Itoa(index + 1), name: name}
+		// A window side that the workspace hides is shown only while the plugin is focused, when the plugin links a set to it.
+		if !list.switches && strings.HasPrefix(place, "window-") {
+			shown, ok := s.value(side).(bool)
+			if !ok {
+				return nil, fmt.Errorf("sidebar switch %s is not a boolean: %v", side, s.value(side))
+			}
+			if !shown && linked(links, place, list.plugin) != "off" {
+				row.note = sideFocusNote
+			}
+		}
 		on := true
 		if list.switches {
 			value, ok := s.value(side).(bool)

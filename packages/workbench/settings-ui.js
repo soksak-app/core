@@ -29,7 +29,7 @@ import { pluginAccounts, pluginUnits } from "./environment.js";
 import { restoreScroll, scrollPositions } from "./scroll-keep.js";
 import { coreRowFor, sizeGroup } from "./settings-pages.js";
 import { declaredRow } from "./settings-plugins.js";
-import { sideList } from "./settings-sides.js";
+import { pluginSideOrder, workspaceSideOrder } from "./settings-sides.js";
 import { SIDE_NAMES } from "./window-sidebars.js";
 import { showTabError } from "./settings-errors.js";
 
@@ -470,15 +470,11 @@ const PLUGIN_ORDER_KEY = /^([^.]+)\.(win|card)\.order$/;
 
 /** The row element that shows key, as the page of the key draws it, or null when no row of a core or plugin page shows the key. */
 function rowsFor(key) {
-  if (SIDE_KEYS.includes(key)) {
-    const orderRow = ALL_ROWS.find((def) => def.form === "sidebar");
-    return [coreRowFor(orderRow)];
-  }
+  if (SIDE_KEYS.includes(key)) return [workspaceSideOrder()];
   const order = PLUGIN_ORDER_KEY.exec(key);
   if (order !== null) {
     const [, plugin, kind] = order;
-    const title = kind === "win" ? "창 사이드바" : "카드 사이드바";
-    return [sideList({ order: key, place: (side) => `${kind === "win" ? "window" : "card"}-${side}`, plugin, title })];
+    return [pluginSideOrder(plugin, kind)];
   }
   const def = ALL_ROWS.find((item) => item.key === key);
   if (def) return [coreRowFor(def)];
@@ -523,10 +519,12 @@ function patchRows(keys, changed) {
   // A row whose setting depends on a changed setting shows that setting's state (disabled while the parent is off), so it is drawn again too.
   for (const def of ALL_ROWS) if (def.depends !== undefined && keys.includes(def.depends)) names.add(def.key);
   if (keys.includes("links") || keys.includes("sets")) {
-    for (const row of root.querySelectorAll(".set-row[data-row]")) {
+    for (const row of root.querySelectorAll("[data-row]")) {
       if (row.querySelector('[data-set^="link:"]') !== null) names.add(row.dataset.row);
     }
   }
+  // The focus note of a window side follows the workspace switch of the side, so the card of each plugin order is drawn again for it.
+  if (keys.some((key) => SIDE_KEYS.includes(key))) for (const card of root.querySelectorAll('[data-row$=".win.order"]')) names.add(card.dataset.row);
   let sizeDrawn = false;
   for (const name of names) {
     if (SIZE_KEYS.includes(name)) {
@@ -538,7 +536,7 @@ function patchRows(keys, changed) {
       }
       continue;
     }
-    for (const shown of [...root.querySelectorAll(`.set-row[data-row="${CSS.escape(name)}"]`)]) {
+    for (const shown of [...root.querySelectorAll(`[data-row="${CSS.escape(name)}"]`)]) {
       const next = rowsFor(name);
       if (next === null) return false;
       shown.replaceWith(...next);
