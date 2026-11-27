@@ -155,7 +155,7 @@ func readSurfaceUnits(document []byte) (map[string]*installedUnit, error) {
 		if err != nil {
 			return nil, err
 		}
-		_, definitions, err := planPluginPages(plugin.ID, pages)
+		definitions, err := pluginSettingDefinitions(plugin.ID, pages)
 		if err != nil {
 			return nil, err
 		}

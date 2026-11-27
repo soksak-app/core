@@ -100,11 +100,11 @@ func readLoadedPlugins(installed, environment []byte) ([]LoadedPlugin, []Setting
 		if err != nil {
 			return nil, nil, err
 		}
-		plan, pluginDefinitions, err := planPluginPages(entry.ID, pages)
+		pluginDefinitions, err := pluginSettingDefinitions(entry.ID, pages)
 		if err != nil {
 			return nil, nil, err
 		}
-		plugin.settingPages = plan
+		plugin.Settings = pages
 		declaredKeys := map[string]bool{}
 		for _, definition := range pluginDefinitions {
 			local := strings.TrimPrefix(definition.Key, entry.ID+".")

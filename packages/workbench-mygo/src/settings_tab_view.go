@@ -37,10 +37,10 @@ type LoadedPlugin struct {
 	Surface  bool
 	// Params is surface.params, the schema of the parameters of a tab, and nil for a plugin that opens tabs without them.
 	Params any
-	// settingPages are the settings pages of plugin.json lowered to their plans, which the settings tab draws in order.
-	settingPages [][]declaredSectionPlan
 	// Categories are the plugin categories that the plugin serves (docs/spec/plugins.md#plugin-categories).
 	Categories []string
+	// Settings are the settings pages that plugin.json declares, which its page draws (docs/spec/settings.md#declarations).
+	Settings []DeclaredPage
 }
 
 // settingsPages are the pages of the settings tab in menu order, with their labels (docs/spec/settings.md#menu). The plugin page is
@@ -825,35 +825,6 @@ func (s *Shell) loadedPlugin(id string) *LoadedPlugin {
 		}
 	}
 	return nil
-}
-
-// declaredControl is the control of the form of a plugin setting.
-func (s *Shell) declaredControl(b *settingsBuilder, definition SettingDefinition) (*SettingsControl, error) {
-	switch definition.Type {
-	case "boolean":
-		return s.toggle(b, definition.Key), nil
-	case "enum":
-		options := make([][2]string, len(definition.Values))
-		for i, value := range definition.Values {
-			options[i] = [2]string{value, value}
-		}
-		return s.choose(b, definition.Key, options, valueText(s.value(definition.Key)))
-	case "plugin":
-		var options [][2]string
-		for _, plugin := range s.plugins {
-			if slices.Contains(plugin.Categories, definition.Category) {
-				options = append(options, [2]string{plugin.ID, plugin.Name})
-			}
-		}
-		return s.choosePlugin(b, definition.Key, options, s.value(definition.Key)), nil
-	case "integer":
-		return s.slide(b, definition.Key, [2]float64{definition.Minimum, definition.Maximum}, ""), nil
-	case "string":
-		return s.textField(b, definition.Key, definition.MaxLength), nil
-	case "address":
-		return s.textField(b, definition.Key, 2048), nil
-	}
-	return nil, fmt.Errorf("setting %s has no control for type %s", definition.Key, definition.Type)
 }
 
 // accountLogin is the login of an account as its row shows it.

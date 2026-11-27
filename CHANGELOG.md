@@ -156,6 +156,8 @@
 - F1217-17-11-1: The link refusal test of the sidebars passes the notice store that the sidebars require, as docs/spec/notifications.md#sidebar-notices states.
 - F1290-14: The mygo sidebars draw their section, missing-plugin, side, grip, toggle and edge objects through components named as the web components.
 - F1290-14: The mygo missing-plugin line and the sidebar notice line are drawn by the components missingLine and sidebarNoticeLine.
+- F1250-4: The mygo page of a plugin draws its settings pages from the declaration: each section is a group with its boundary label, a Select lists the label and the hint of each value, Number is a stepper, and a Button draws its declared icon before its label.
+- F1250-4: The toggle of a setting is 34 by 20 points with radius 10, the design size; the focus outline check tolerates anti-aliased pixels.
 - F1217-17-1-4: The theme swatch grid test expects the 6-point gap of the design's theme grid instead of the 8-point gap of an earlier declaration.
 - F1217-17-1-3: The mygo host registers the bundled TrueType font files with the platform at start, before the first window measures text.
 - F1299: The mygo host registers the bundled JetBrains Mono and D2Coding files with the framework through ui.RegisterFont before the first measurement, and the native font registration and its platform method are removed.
