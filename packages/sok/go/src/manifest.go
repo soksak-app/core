@@ -8,11 +8,13 @@ package sok
 
 import (
 	"bytes"
+	_ "embed"
 	"encoding/json"
 	"fmt"
 	"math"
 	"regexp"
 	"slices"
+	"sort"
 	"strconv"
 	"strings"
 	"unicode/utf16"
@@ -110,6 +112,26 @@ func integerValue(value any) (float64, bool) {
 }
 
 // isText reports whether the value is a non-empty string (isText of the reader).
+// isSideOrder reports whether the value holds the four sides, each once (isSideOrder of the reader).
+func isSideOrder(value any) bool {
+	list, isList := value.([]any)
+	if !isList || len(list) != 4 {
+		return false
+	}
+	for _, side := range []string{"left", "right", "top", "bottom"} {
+		count := 0
+		for _, item := range list {
+			if text, isText := item.(string); isText && text == side {
+				count++
+			}
+		}
+		if count != 1 {
+			return false
+		}
+	}
+	return true
+}
+
 func isText(value any) bool {
 	s, ok := value.(string)
 	return ok && s != ""
@@ -559,6 +581,107 @@ func checkSidecarFacts(where string, raw any, dependencies map[string]any) error
 	return nil
 }
 
+// The core declarations that a plugin's settings items name. The copies beside this file are equal to packages/workbench
+// (scripts/check-exposure.mjs), so the install check reads the same icon map and shortcuts as the core.
+//
+//go:embed workbench.json
+var coreWorkbench []byte
+
+//go:embed shortcuts.json
+var coreShortcuts []byte
+
+// validateCoreReferences checks that the icon of each Button and each Segmented icon, and the shortcut of each Search, are
+// declared by the core files (docs/spec/settings.md#declarations). It runs after ValidateManifest, so the settings have their shape.
+func validateCoreReferences(manifest map[string]any) error {
+	raw, present := manifest["settings"]
+	if !present {
+		return nil
+	}
+	pages, ok := raw.([]any)
+	if !ok {
+		return fmt.Errorf("plugin.json: settings must be an array")
+	}
+	var workbench struct {
+		Icons map[string]json.RawMessage `json:"icons"`
+	}
+	if err := json.Unmarshal(coreWorkbench, &workbench); err != nil {
+		return fmt.Errorf("workbench.json: %w", err)
+	}
+	var shortcuts struct {
+		Shortcuts []struct {
+			Command string `json:"command"`
+		} `json:"shortcuts"`
+	}
+	if err := json.Unmarshal(coreShortcuts, &shortcuts); err != nil {
+		return fmt.Errorf("shortcuts.json: %w", err)
+	}
+	commands := map[string]bool{}
+	for _, entry := range shortcuts.Shortcuts {
+		commands[entry.Command] = true
+	}
+	where := "plugin " + jsFieldText(manifest, "id")
+	iconError := func(place, icon string) error {
+		return settingError(where, place, "icon "+icon+" is not in the icon map of workbench.json")
+	}
+	for _, rawPage := range pages {
+		page, ok := rawPage.(map[string]any)
+		if !ok {
+			return settingError(where, "", "each page must be an object")
+		}
+		sections, ok := page["sections"].([]any)
+		if !ok {
+			return settingError(where, "", "sections must be an array")
+		}
+		for _, rawSection := range sections {
+			section, ok := rawSection.(map[string]any)
+			if !ok {
+				return settingError(where, "", "each section must be an object")
+			}
+			items, ok := section["items"].([]any)
+			if !ok {
+				return settingError(where, "", "items must be an array")
+			}
+			for index, rawItem := range items {
+				item, ok := rawItem.(map[string]any)
+				if !ok {
+					return settingError(where, "", "each item must be an object")
+				}
+				place := fmt.Sprintf("page %s, section %s, item %d", jsFieldText(page, "id"), jsFieldText(section, "id"), index)
+				switch item["component"] {
+				case "Button":
+					if icon, has := item["icon"].(string); has {
+						if _, declared := workbench.Icons[icon]; !declared {
+							return iconError(place, icon)
+						}
+					}
+				case "Segmented":
+					icons, has := item["icons"].(map[string]any)
+					if !has {
+						continue
+					}
+					// Sorted keys make the first refused icon the same in every run.
+					keys := make([]string, 0, len(icons))
+					for key := range icons {
+						keys = append(keys, key)
+					}
+					sort.Strings(keys)
+					for _, key := range keys {
+						icon, _ := icons[key].(string)
+						if _, declared := workbench.Icons[icon]; !declared {
+							return iconError(place, icon)
+						}
+					}
+				case "Search":
+					if shortcut, has := item["shortcut"].(string); has && !commands[shortcut] {
+						return settingError(where, place, "shortcut "+shortcut+" is not the command of an entry of shortcuts.json")
+					}
+				}
+			}
+		}
+	}
+	return nil
+}
+
 // ValidateManifest checks a parsed plugin.json with the rules of the page reader and returns the first refused member
 // as the reader's error text (validateManifest of packages/plugin-api/index.js).
 func ValidateManifest(value any) error {
@@ -717,7 +840,7 @@ func ValidateManifest(value any) error {
 		return err
 	}
 	if raw, ok := manifest["settings"]; ok {
-		if err := checkSettings(where, raw); err != nil {
+		if err := checkSettings(where, raw, declaredCommands(manifest)); err != nil {
 			return err
 		}
 	}
@@ -1633,8 +1756,8 @@ var settingComponentFields = map[string][]string{
 	"Search":        {"command", "placeholder", "shortcut"},
 	"Badge":         {"source", "tone"},
 	"Chip":          {"values", "source", "command", "remove"},
-	"Order":         {"key"},
-	"Theme":         {"key"},
+	"Order":         {"key", "default"},
+	"Theme":         {"key", "default"},
 	"Button":        {"command", "variant", "size", "icon", "disabled"},
 	"Status":        {"source", "commands"},
 	"PluginHead":    {"source", "commands"},
@@ -1645,24 +1768,27 @@ var settingComponentFields = map[string][]string{
 	"LookPreview":   {"source"},
 	"SetList":       {"source", "commands"},
 	"SetEditor":     {"source", "commands"},
+	"AccountList":   {"source", "commands"},
 }
 
 // settingDataComponents are the components that show a status, so each names its source.
-var settingDataComponents = []string{"Status", "Badge", "PluginHead", "PluginRow", "InstalledList", "BrowseHead", "BrowseRow", "LookPreview", "SetList", "SetEditor"}
+var settingDataComponents = []string{"Status", "Badge", "PluginHead", "PluginRow", "InstalledList", "BrowseHead", "BrowseRow", "LookPreview", "SetList", "SetEditor", "AccountList"}
 
 // settingCommandsComponents are the data components that name their rows by commands (docs/spec/settings.md#controls).
-var settingCommandsComponents = []string{"Status", "PluginHead", "PluginRow", "InstalledList", "BrowseHead", "BrowseRow", "SetList", "SetEditor"}
+var settingCommandsComponents = []string{"Status", "PluginHead", "PluginRow", "InstalledList", "BrowseHead", "BrowseRow", "SetList", "SetEditor", "AccountList"}
 
 // settingKeyedComponents are the components that store a value under a key, so they need a key or a source and a default.
 var settingKeyedComponents = []string{"Toggle", "Segmented", "Select", "Text", "Number", "Slider", "Order", "Theme", "Folder"}
 
-// settingValueForm returns the kind ("text" or "integer"), the text form and whether a value is a non-empty text or an integer.
+// settingValueForm returns the kind ("text" or "number"), the text form and whether a value is a non-empty text or an integer.
 func settingValueForm(value any) (kind, form string, known bool) {
 	if text, isText := value.(string); isText {
 		return "text", text, text != ""
 	}
-	if n, isInt := integerValue(value); isInt {
-		return "integer", strconv.FormatFloat(n, 'f', -1, 64), true
+	if n, isNumber := value.(json.Number); isNumber {
+		if f, err := n.Float64(); err == nil && !math.IsInf(f, 0) && !math.IsNaN(f) {
+			return "number", strconv.FormatFloat(f, 'f', -1, 64), true
+		}
 	}
 	return "", "", false
 }
@@ -1683,7 +1809,7 @@ func settingError(where, place, message string) error {
 
 // checkSettings checks the settings declaration of plugin.json: an array of pages, each of sections, each of items
 // (docs/spec/settings.md#declarations). The flat form of a map of setting names is refused by name.
-func checkSettings(where string, raw any) error {
+func checkSettings(where string, raw any, declared []string) error {
 	if _, flat := raw.(map[string]any); flat {
 		return settingError(where, "", "the flat form is removed; declare settings as an array of pages (docs/spec/settings.md#declarations)")
 	}
@@ -1692,7 +1818,7 @@ func checkSettings(where string, raw any) error {
 		return settingError(where, "", "settings must be an array of pages")
 	}
 	for _, rawPage := range pages {
-		if err := checkSettingPage(where, rawPage); err != nil {
+		if err := checkSettingPage(where, rawPage, declared); err != nil {
 			return err
 		}
 	}
@@ -1725,7 +1851,7 @@ func isSettingAddress(value any) bool {
 }
 
 // checkSettingPage checks one page of the settings declaration.
-func checkSettingPage(where string, raw any) error {
+func checkSettingPage(where string, raw any, declared []string) error {
 	page, ok := raw.(map[string]any)
 	if !ok {
 		return settingError(where, "", "a page must be an object")
@@ -1752,7 +1878,7 @@ func checkSettingPage(where string, raw any) error {
 		return settingError(where, place, "sections must be a non-empty array")
 	}
 	for _, rawSection := range sections {
-		if err := checkSettingSection(where, place, rawSection); err != nil {
+		if err := checkSettingSection(where, place, rawSection, declared); err != nil {
 			return err
 		}
 	}
@@ -1760,7 +1886,7 @@ func checkSettingPage(where string, raw any) error {
 }
 
 // checkSettingSection checks one section of a page.
-func checkSettingSection(where, page string, raw any) error {
+func checkSettingSection(where, page string, raw any, declared []string) error {
 	section, ok := raw.(map[string]any)
 	if !ok {
 		return settingError(where, page, "a section must be an object")
@@ -1784,7 +1910,7 @@ func checkSettingSection(where, page string, raw any) error {
 		return settingError(where, place, "items must be an array")
 	}
 	for i, rawItem := range items {
-		if err := checkSettingItem(where, place, i, rawItem); err != nil {
+		if err := checkSettingItem(where, place, i, rawItem, declared); err != nil {
 			return err
 		}
 	}
@@ -1793,7 +1919,7 @@ func checkSettingSection(where, page string, raw any) error {
 
 // checkSettingItem checks one item of a section: its component, its key or source, the fields the component takes and the
 // value rules of the component (docs/spec/settings.md#controls).
-func checkSettingItem(where, section string, index int, raw any) error {
+func checkSettingItem(where, section string, index int, raw any, declared []string) error {
 	place := fmt.Sprintf("%s, item %d", section, index)
 	item, ok := raw.(map[string]any)
 	if !ok {
@@ -1869,6 +1995,18 @@ func checkSettingItem(where, section string, index int, raw any) error {
 				return settingError(where, place, "commands must be a list of command names")
 			}
 		}
+		if component == "AccountList" && len(commands) != 6 {
+			return settingError(where, place, "component AccountList needs the six commands add, rename, remove, login, login-cancel and logout")
+		}
+		// Each position names a command the plugin exposes; the position carries the role (docs/spec/settings.md#controls).
+		if component == "AccountList" {
+			for position, name := range commands {
+				text, _ := name.(string)
+				if !slices.Contains(declared, text) {
+					return settingError(where, place, fmt.Sprintf("component AccountList command %d %s is not a declared command", position+1, text))
+				}
+			}
+		}
 	}
 	if err := checkSettingComponent(where, place, component, item); err != nil {
 		return err
@@ -1924,7 +2062,7 @@ func checkSettingComponent(where, place, component string, item map[string]any) 
 		if component == "Select" && len(values) < 4 {
 			return at("component Select takes 4 or more values")
 		}
-		// The values are all text or all integers. seen holds each value by its kind and value, and forms holds its text form,
+		// The values are all text or all finite numbers. seen holds each value by its kind and value, and forms holds its text form,
 		// which an icon key names (docs/spec/settings.md#declarations).
 		seen := map[string]bool{}
 		forms := map[string]bool{}
@@ -1933,14 +2071,14 @@ func checkSettingComponent(where, place, component string, item map[string]any) 
 			value, ok := rawValue.(map[string]any)
 			kind, form, known := settingValueForm(value["value"])
 			if !ok || !known || seen[kind+":"+form] || !settingText(value["label"], 1, settingLabelMax) {
-				return at("values must be distinct non-empty strings or distinct integers")
+				return at("values must be distinct non-empty strings or distinct finite numbers")
 			}
 			seen[kind+":"+form] = true
 			forms[form] = true
 			kinds[kind] = true
 		}
 		if len(kinds) > 1 {
-			return at("values must be distinct non-empty strings or distinct integers")
+			return at("values must be distinct non-empty strings or distinct finite numbers")
 		}
 		if icons, has := item["icons"]; has {
 			mapped, isMap := icons.(map[string]any)
@@ -2038,7 +2176,7 @@ func checkSettingComponent(where, place, component string, item map[string]any) 
 		}
 		if values, has := item["values"]; has {
 			if list, isList := values.([]any); !isList || len(list) == 0 {
-				return at("component Chip needs values or a source")
+				return at("values must be a non-empty list")
 			}
 		}
 		if item["command"] == nil {
@@ -2048,6 +2186,15 @@ func checkSettingComponent(where, place, component string, item map[string]any) 
 			if _, isBool := remove.(bool); !isBool {
 				return at("remove must be a boolean")
 			}
+		}
+	case "Order":
+		// An Order default holds the four sides, each once (docs/spec/settings.md#controls).
+		if !isSideOrder(item["default"]) {
+			return at("default must hold the four sides, each once")
+		}
+	case "Theme":
+		if !isText(item["default"]) {
+			return at("default must be a theme name")
 		}
 	case "Button":
 		if d, has := item["disabled"]; has {

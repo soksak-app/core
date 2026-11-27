@@ -6,6 +6,11 @@
 ## 2026-11-27
 
 - F1217-17-8: 찾아보기 행이 버전 앞에 plugin의 package를 보인다.
+- F1250-2-0d: Go와 Rust 리더가 AccountList의 command를 위치별로 검사한다. command는 plugin이 exposes.commands에 노출한 이름이어야 하며, 거부 문구는 위치와 이름을 말한다.
+- F1250-2-0d: Go와 Rust 리더가 AccountList의 command를 case 표와 같은 여섯 개로 검사한다. 개수를 검사하고 문구는 여섯 command를 말한다.
+- F1250-2-0d: Go 리더가 플러그인 설치 때 설정 항목의 아이콘과 단축키를 검사한다. 코어 아이콘 맵과 단축키의 사본을 쓰며, check-exposure가 원본과 같게 유지한다. Rust 리더와 같다.
+- F1250-2-0d: 플러그인 설치가 Button과 Segmented의 아이콘, Search의 단축키를 코어 파일의 아이콘 맵과 단축키와 대조하고, 선언되지 않은 이름을 리더 문구로 거부한다.
+- F1250-2-0d: Go와 Rust 리더가 values가 비지 않은 목록이 아닌 Chip, 네 변을 한 번씩 담지 않은 Order default, 텍스트가 아닌 Theme default를 거부한다.
 - F1217-18-5: mygo의 설정 닫힘 안내가 상태줄 위에 선다.
 - F1217-12-8: 성공과 경고 알림 아이콘이 디자인 파일의 모드별 ok, warn 토큰을 그린다.
 - F1231-3: 플러그인이 빠진 사이드바는 경고를 맨 위, 섹션 위에 설치 또는 켜기 버튼과 함께 한 줄로 한 번 보이며, 경고는 토스트나 상태줄 알림이 아닌 알림 센터의 기록이다.
@@ -50,6 +55,12 @@
 - F1250: 체크리스트에 검증기, 읽기 경로와 남은 선언 단위를 기록한다.
 - F1239: F1239-5를 다시 완료로 표시한다. F1239-4는 F1239-7의 일부로, F1239-8은 F1250으로 옮겨 닫는다.
 - F1248: 기능 증거 표가 Rust surface fixture의 sidecar OS key를 platform audit 시험에 연결한다.
+- F1250-2-0d: Go와 Rust 리더가 Segmented와 Select의 values를 모두 text 또는 모두 유한한 수로 받고, 섞이면 case 표의 문구로 거부한다.
+- F1250-2-0d: Go와 Rust 리더가 AccountList를 검사한다. source와 add, remove, log out, rename 순서의 네 command가 필요하다.
+- F1250-2-0d: Go와 Rust 리더가 Folder 구성 요소, 타입이 있는 values(모두 text 또는 모두 정수, icons 키는 text 형태로 대응), item scope를 case 표대로 검사한다.
+- F1250-2-0d: Go와 Rust 리더가 plugin-api의 설정 규칙을 따른다. category select는 default를 받지 않고, text는 올바른 maxLength가 필요하며, address text는 maxLength를 받지 않는다.
+- F1250-2-0b: plugin.json의 settings 선언은 섹션과 항목의 배열인 페이지 배열이며, Go와 Rust 리더가 검사한다. 평면 형식은 이름을 적어 거부한다.
+- F1250-2-2: background가 설정을 이름 붙이려면 설정 선언의 항목이 그 key를 선언해야 하며, Go와 Rust 리더는 모든 페이지, 섹션, 항목의 key를 모은다.
 - F1245-3: packages/workbench/host.js의 reduceMotionValue가 기본값의 이유를 적어, fallback 검사의 마지막 위치가 해결되고 검사가 통과한다.
 - F1250-1: 설정 페이지는 고정된 컴포넌트 집합의 JSON 선언으로 정해지며, 플러그인 설정의 평면 형식은 거부된다.
 - F1256: 이 항목의 체크리스트 줄이 두 체크리스트 파일에 다시 있다.

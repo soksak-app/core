@@ -173,7 +173,10 @@ fn setting_value_form(value: &Value) -> Option<(&'static str, String)> {
     if let Some(text) = value.as_str() {
         return (!text.is_empty()).then(|| ("text", text.to_string()));
     }
-    integer_value(Some(value)).map(|number| ("integer", format!("{number}")))
+    value
+        .as_f64()
+        .filter(|number| number.is_finite())
+        .map(|number| ("number", format!("{number}")))
 }
 
 /// Whether the member is an absolute path or a path that starts with ~/, of at most 2048 characters (isSettingFolder).
@@ -189,6 +192,20 @@ fn is_text(value: Option<&Value>) -> bool {
     value
         .and_then(Value::as_str)
         .is_some_and(|text| !text.is_empty())
+}
+
+/// Whether the value holds the four sides, each once (isSideOrder of the reader).
+fn is_side_order(value: &Value) -> bool {
+    const SIDES: [&str; 4] = ["left", "right", "top", "bottom"];
+    value.as_array().is_some_and(|list| {
+        list.len() == SIDES.len()
+            && SIDES.iter().all(|side| {
+                list.iter()
+                    .filter(|item| item.as_str() == Some(side))
+                    .count()
+                    == 1
+            })
+    })
 }
 
 /// Whether the value is a JavaScript path inside the package (isModulePath of the reader).
@@ -1745,18 +1762,19 @@ fn setting_component_fields(component: &str) -> Option<&'static [&'static str]> 
         "Search" => &["command", "placeholder", "shortcut"],
         "Badge" => &["source", "tone"],
         "Chip" => &["values", "source", "command", "remove"],
-        "Order" => &["key"],
-        "Theme" => &["key"],
+        "Order" => &["key", "default"],
+        "Theme" => &["key", "default"],
         "Button" => &["command", "variant", "size", "icon", "disabled"],
         "Status" | "PluginHead" | "PluginRow" | "InstalledList" | "BrowseHead" | "BrowseRow"
         | "SetList" | "SetEditor" => &["source", "commands"],
         "LookPreview" => &["source"],
+        "AccountList" => &["source", "commands"],
         _ => return None,
     })
 }
 
 /// The components that show a status, so each names its source.
-const SETTING_DATA_COMPONENTS: [&str; 10] = [
+const SETTING_DATA_COMPONENTS: [&str; 11] = [
     "Status",
     "Badge",
     "PluginHead",
@@ -1767,10 +1785,11 @@ const SETTING_DATA_COMPONENTS: [&str; 10] = [
     "LookPreview",
     "SetList",
     "SetEditor",
+    "AccountList",
 ];
 
 /// The data components that name their rows by commands (docs/spec/settings.md#controls).
-const SETTING_COMMANDS_COMPONENTS: [&str; 8] = [
+const SETTING_COMMANDS_COMPONENTS: [&str; 9] = [
     "Status",
     "PluginHead",
     "PluginRow",
@@ -1779,6 +1798,7 @@ const SETTING_COMMANDS_COMPONENTS: [&str; 8] = [
     "BrowseRow",
     "SetList",
     "SetEditor",
+    "AccountList",
 ];
 
 /// The components that store a value under a key, so they need a key or a source and, with a key, a default.
@@ -1805,7 +1825,7 @@ fn setting_error(where_: &str, place: &str, message: &str) -> String {
 
 /// Checks the settings declaration of plugin.json: an array of pages, each of sections, each of items
 /// (docs/spec/settings.md#declarations). The flat form of a map of setting names is refused by name.
-fn check_settings(where_: &str, raw: &Value) -> Result<(), String> {
+fn check_settings(where_: &str, raw: &Value, declared: &[&str]) -> Result<(), String> {
     if raw.is_object() {
         return Err(setting_error(
             where_,
@@ -1817,7 +1837,7 @@ fn check_settings(where_: &str, raw: &Value) -> Result<(), String> {
         .as_array()
         .ok_or_else(|| setting_error(where_, "", "settings must be an array of pages"))?;
     for page in pages {
-        check_setting_page(where_, page)?;
+        check_setting_page(where_, page, declared)?;
     }
     Ok(())
 }
@@ -1855,7 +1875,7 @@ fn is_absent(map: &Map<String, Value>, key: &str) -> bool {
 }
 
 /// Checks one page of the settings declaration.
-fn check_setting_page(where_: &str, raw: &Value) -> Result<(), String> {
+fn check_setting_page(where_: &str, raw: &Value, declared: &[&str]) -> Result<(), String> {
     let page = raw
         .as_object()
         .ok_or_else(|| setting_error(where_, "", "a page must be an object"))?;
@@ -1895,13 +1915,18 @@ fn check_setting_page(where_: &str, raw: &Value) -> Result<(), String> {
         .filter(|sections| !sections.is_empty())
         .ok_or_else(|| setting_error(where_, &place, "sections must be a non-empty array"))?;
     for section in sections {
-        check_setting_section(where_, &place, section)?;
+        check_setting_section(where_, &place, section, declared)?;
     }
     Ok(())
 }
 
 /// Checks one section of a page.
-fn check_setting_section(where_: &str, page: &str, raw: &Value) -> Result<(), String> {
+fn check_setting_section(
+    where_: &str,
+    page: &str,
+    raw: &Value,
+    declared: &[&str],
+) -> Result<(), String> {
     let section = raw
         .as_object()
         .ok_or_else(|| setting_error(where_, page, "a section must be an object"))?;
@@ -1937,7 +1962,7 @@ fn check_setting_section(where_: &str, page: &str, raw: &Value) -> Result<(), St
         .and_then(Value::as_array)
         .ok_or_else(|| setting_error(where_, &place, "items must be an array"))?;
     for (index, item) in items.iter().enumerate() {
-        check_setting_item(where_, &place, index, item)?;
+        check_setting_item(where_, &place, index, item, declared)?;
     }
     Ok(())
 }
@@ -1949,6 +1974,7 @@ fn check_setting_item(
     section: &str,
     index: usize,
     raw: &Value,
+    declared: &[&str],
 ) -> Result<(), String> {
     let place = format!("{section}, item {index}");
     let item = raw
@@ -2081,6 +2107,29 @@ fn check_setting_item(
                 "commands must be a list of command names",
             ));
         }
+        if component == "AccountList" && commands.map_or(0, Vec::len) != 6 {
+            return Err(setting_error(
+                where_,
+                &place,
+                "component AccountList needs the six commands add, rename, remove, login, login-cancel and logout",
+            ));
+        }
+        // Each position names a command the plugin exposes; the position carries the role (docs/spec/settings.md#controls).
+        if component == "AccountList" {
+            for (position, name) in commands.into_iter().flatten().enumerate() {
+                let text = name.as_str().unwrap_or("");
+                if !declared.contains(&text) {
+                    return Err(setting_error(
+                        where_,
+                        &place,
+                        &format!(
+                            "component AccountList command {} {text} is not a declared command",
+                            position + 1
+                        ),
+                    ));
+                }
+            }
+        }
     }
     check_setting_component(where_, &place, component, item)?;
     if let Some(dependency) = item.get("dependsOn") {
@@ -2154,7 +2203,7 @@ fn check_setting_component(
             if component == "Select" && values.len() < 4 {
                 return Err(at("component Select takes 4 or more values"));
             }
-            // The values are all text or all integers. seen holds each value by its kind and value, and forms holds its text
+            // The values are all text or all finite numbers. seen holds each value by its kind and value, and forms holds its text
             // form, which an icon key names (docs/spec/settings.md#declarations).
             let mut seen = BTreeSet::new();
             let mut forms = BTreeSet::new();
@@ -2166,7 +2215,8 @@ fn check_setting_component(
                     .and_then(setting_value_form);
                 let label_ok =
                     setting_text(value.and_then(|v| v.get("label")), 1, SETTING_LABEL_MAX);
-                let message = "values must be distinct non-empty strings or distinct integers";
+                let message =
+                    "values must be distinct non-empty strings or distinct finite numbers";
                 let Some((kind, text)) = form else {
                     return Err(at(message));
                 };
@@ -2178,7 +2228,7 @@ fn check_setting_component(
             }
             if kinds.len() > 1 {
                 return Err(at(
-                    "values must be distinct non-empty strings or distinct integers",
+                    "values must be distinct non-empty strings or distinct finite numbers",
                 ));
             }
             if let Some(icons) = item.get("icons") {
@@ -2290,7 +2340,7 @@ fn check_setting_component(
             }
             if let Some(values) = item.get("values") {
                 if !values.as_array().is_some_and(|list| !list.is_empty()) {
-                    return Err(at("component Chip needs values or a source"));
+                    return Err(at("values must be a non-empty list"));
                 }
             }
             if is_absent(item, "command") {
@@ -2300,6 +2350,17 @@ fn check_setting_component(
                 if !remove.is_boolean() {
                     return Err(at("remove must be a boolean"));
                 }
+            }
+        }
+        "Order" => {
+            // An Order default holds the four sides, each once (docs/spec/settings.md#controls).
+            if !item.get("default").is_some_and(is_side_order) {
+                return Err(at("default must hold the four sides, each once"));
+            }
+        }
+        "Theme" => {
+            if !is_text(item.get("default")) {
+                return Err(at("default must be a theme name"));
             }
         }
         "Button" => {
@@ -2674,7 +2735,7 @@ pub fn validate_manifest(value: &Value) -> Result<(), String> {
     }
     check_section_actions(&where_, manifest)?;
     if let Some(raw) = manifest.get("settings") {
-        check_settings(&where_, raw)?;
+        check_settings(&where_, raw, &declared_commands(manifest))?;
     }
     if !has("surface") && !has("sections") && !has("contributes") {
         return Err(format!(
@@ -2683,6 +2744,105 @@ pub fn validate_manifest(value: &Value) -> Result<(), String> {
     }
     if let Some(raw) = manifest.get("sidebars") {
         check_sidebar_defaults(&where_, manifest, raw)?;
+    }
+    Ok(())
+}
+
+/// The core declarations that a plugin's settings items name: the icon map and the shortcut commands of
+/// packages/workbench. Install checks each name against them, because the core shows no icon and no shortcut for a name it
+/// does not declare (docs/spec/settings.md#declarations).
+const CORE_WORKBENCH: &str = include_str!("../../../workbench/workbench.json");
+const CORE_SHORTCUTS: &str = include_str!("../../../workbench/shortcuts.json");
+
+/// Checks that the icons and the shortcut of the settings items of plugin.json are declared by the core files. It runs after
+/// validate_manifest, so the settings declaration has its shape.
+pub fn validate_core_references(value: &Value) -> Result<(), String> {
+    let manifest = value
+        .as_object()
+        .ok_or_else(|| "plugin.json: expected an object".to_string())?;
+    let Some(pages) = manifest.get("settings") else {
+        return Ok(());
+    };
+    let pages = pages
+        .as_array()
+        .ok_or_else(|| "plugin.json: settings must be an array".to_string())?;
+    let core: Value =
+        serde_json::from_str(CORE_WORKBENCH).map_err(|error| format!("workbench.json: {error}"))?;
+    let icons = core
+        .get("icons")
+        .and_then(Value::as_object)
+        .ok_or_else(|| "workbench.json: icons must be an object".to_string())?;
+    let shortcuts: Value =
+        serde_json::from_str(CORE_SHORTCUTS).map_err(|error| format!("shortcuts.json: {error}"))?;
+    let commands: Vec<&str> = shortcuts
+        .get("shortcuts")
+        .and_then(Value::as_array)
+        .ok_or_else(|| "shortcuts.json: shortcuts must be an array".to_string())?
+        .iter()
+        .filter_map(|entry| entry.get("command").and_then(Value::as_str))
+        .collect();
+    let where_ = format!("plugin {}", js_field_text(manifest, "id"));
+    let icon_error = |place: &str, icon: &str| {
+        setting_error(
+            &where_,
+            place,
+            &format!("icon {icon} is not in the icon map of workbench.json"),
+        )
+    };
+    for page in pages {
+        let page_map = page.as_object().ok_or_else(|| {
+            format!("{where_}: plugin.json settings: each page must be an object")
+        })?;
+        let page_id = js_field_text(page_map, "id");
+        let sections = page
+            .get("sections")
+            .and_then(Value::as_array)
+            .ok_or_else(|| format!("{where_}: plugin.json settings: sections must be an array"))?;
+        for section in sections {
+            let section_map = section.as_object().ok_or_else(|| {
+                format!("{where_}: plugin.json settings: each section must be an object")
+            })?;
+            let section_id = js_field_text(section_map, "id");
+            let items = section
+                .get("items")
+                .and_then(Value::as_array)
+                .ok_or_else(|| format!("{where_}: plugin.json settings: items must be an array"))?;
+            for (index, item) in items.iter().enumerate() {
+                let place = format!("page {page_id}, section {section_id}, item {index}");
+                match item.get("component").and_then(Value::as_str) {
+                    Some("Button") => {
+                        if let Some(icon) = item.get("icon").and_then(Value::as_str) {
+                            if !icons.contains_key(icon) {
+                                return Err(icon_error(&place, icon));
+                            }
+                        }
+                    }
+                    Some("Segmented") => {
+                        if let Some(map) = item.get("icons").and_then(Value::as_object) {
+                            for icon in map.values().filter_map(Value::as_str) {
+                                if !icons.contains_key(icon) {
+                                    return Err(icon_error(&place, icon));
+                                }
+                            }
+                        }
+                    }
+                    Some("Search") => {
+                        if let Some(shortcut) = item.get("shortcut").and_then(Value::as_str) {
+                            if !commands.contains(&shortcut) {
+                                return Err(setting_error(
+                                    &where_,
+                                    &place,
+                                    &format!(
+                                        "shortcut {shortcut} is not the command of an entry of shortcuts.json"
+                                    ),
+                                ));
+                            }
+                        }
+                    }
+                    _ => {}
+                }
+            }
+        }
     }
     Ok(())
 }

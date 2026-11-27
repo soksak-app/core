@@ -6,6 +6,11 @@
 ## 2026-11-27
 
 - F1217-17-8: The browse row shows the package of the plugin before its version.
+- F1250-2-0d: The Go and Rust readers check each AccountList command by its position: a command must be one the plugin exposes in exposes.commands, and the refusal names the position and the name.
+- F1250-2-0d: The Go and Rust readers take AccountList with six commands, as the case table states: the count is checked and the message names the six commands.
+- F1250-2-0d: The Go reader checks the icons and the shortcuts of settings items at plugin install, against a copy of the core icon map and shortcuts that check-exposure keeps equal to its source, as the Rust reader does.
+- F1250-2-0d: Plugin install checks each icon of a Button or Segmented and each shortcut of a Search against the icon map and the shortcuts of the core files, and refuses an undeclared name with the reader text.
+- F1250-2-0d: The Go and Rust readers refuse a Chip whose values are not a non-empty list, an Order default that does not hold the four sides once each, and a Theme default that is not text.
 - F1217-18-5: The closed settings hint of mygo stands above the status line.
 - F1217-12-8: The success and warning notice icons draw the ok and warn tokens of each mode from the design file.
 - F1231-3: A sidebar whose plugin is missing shows its warning once as a line at its top, above its sections; the warning is a notice-center record and no toast or status line notice.
@@ -50,6 +55,12 @@
 - F1250: The checklist records the validator, its read paths and the remaining declaration units.
 - F1239: F1239-5 is marked complete again; F1239-4 is closed as part of F1239-7 and F1239-8 as moved to F1250.
 - F1248: The feature evidence table links the sidecar OS key of the Rust surface fixture to the platform audit test.
+- F1250-2-0d: The Go and Rust readers accept Segmented and Select values that are all finite numbers, as well as all text, and refuse a mix with the text of the case table.
+- F1250-2-0d: The Go and Rust readers check AccountList: a source and the four commands add, remove, log out and rename, in that order.
+- F1250-2-0d: The Go and Rust readers check the Folder component, the typed values (all text or all integers, icon keys matched by text form) and the item scope, as the case table states.
+- F1250-2-0d: The Go and Rust readers apply the settings rules of plugin-api: a category select takes no default, a text needs a valid maxLength, and an address text takes no maxLength.
+- F1250-2-0b: The settings declaration of plugin.json is an array of pages of sections of items, checked by the Go and Rust readers; the flat form is refused by name.
+- F1250-2-2: A background names a setting only when an item of the settings declaration declares its key; the Go and Rust readers collect the keys of every page, section and item.
 - F1245-3: reduceMotionValue of packages/workbench/host.js states the reason of its default, the last site of the fallback check, which now passes.
 - F1250-1: The settings pages are declared in JSON with a fixed component set; the flat plugin settings form is refused.
 - F1256: The checklist line of this item is present in both checklist files.

@@ -1316,6 +1316,8 @@ impl DependencyPlan<'_> {
         // reader's text (docs/spec/installation.md#installation-layout).
         crate::manifest::validate_manifest(&manifest)
             .map_err(|error| format!("{file}: {error}"))?;
+        crate::manifest::validate_core_references(&manifest)
+            .map_err(|error| format!("{file}: {error}"))?;
         install::check_plugin_id(id, &manifest).map_err(|error| format!("{file}: {error}"))?;
         if let Some(release) = self.releases.get(id) {
             check_release_modules(release, &manifest).map_err(|error| format!("{at}: {error}"))?;
