@@ -137,9 +137,9 @@ test("an entry in the Number box goes to the store as typed, and the store refus
 test("a plugin page shows its declared items with the components that they name", async () => {
   await ctx.run("core.settings-tab.plugin", { plugin: "fixture" });
   assert.equal((await ctx.status("core.settings-tab")).plugin, "fixture");
-  assert.equal((await controlOf("fixture.shape")).name, "core.settings-tab.segmented");
+  assert.equal((await controlOf("fixture.shape")).name, "core.settings-tab.choice");
   // A Segmented has one button per value, in the declared order.
-  assert.deepEqual((await controls()).filter((item) => item.key === "fixture.shape" && item.name !== "core.settings-tab.segmented").map((item) => item.label),
+  assert.deepEqual((await controls()).filter((item) => item.key === "fixture.shape" && item.name === "core.settings-tab.choice").map((item) => item.label),
     ["block", "underline", "beam"]);
   // A Number is the stepper of the component set, whatever its range.
   assert.ok(document.querySelector('[data-row="fixture.columns"] [data-expose="core.settings-tab.stepper"]'), "the Number item has no stepper");
