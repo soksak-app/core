@@ -47,6 +47,7 @@
 - F1290-33: 탭 이름 바꾸기 입력란은 components_rename.go의 컴포넌트 drawRenameInput이 그린다.
 - F1290-33: 창의 루트는 components_chrome.go의 컴포넌트 drawWindowRoot가 그린다.
 - F1290-33: 작업 화면의 닫힌 설정 힌트는 components_settings.go의 컴포넌트 drawClosedHint가 그리고, closed_hint.go는 표시 조건을 담는다.
+- F1290-32: 카드 상태줄은 components-notice.js의 컴포넌트 noticeLine, noticeDot, noticeTab, noticeTitle, noticeText, noticeSeparator로 그리며, cardNoticeLine은 같은 요소 구조로 이것을 조합한다.
 - F1304-3: 호스트 call folderSave는 제안 폴더 이름으로 저장 panel을 보이고 사람이 고른 절대 경로 또는 null을 답하며, Go, Rust, mygo 호스트에서 경로 요소가 아닌 이름을 거부한다.
 - F1290-13-1-1: 알림 센터의 모두 읽음 컨트롤은 읽지 않은 알림이 없으면 비활성이며, Button 컴포넌트의 비활성 모습인 선언 chrome metric `button-disabled-opacity`(.45)와 금지 커서로 그린다.
 - F1290-13-1-5: 알림 패널은 literal 길이나 비율을 그리지 않는다. 제거 버튼의 표시 불투명도와 진행 막대 너비는 선언 chrome metric(`notice-remove-shown-opacity`, `notice-prog-width`)이고, unread metric `notice-entry-pad`는 지웠다.

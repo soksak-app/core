@@ -2,7 +2,7 @@
 // or the drawer form, and the bell. The store (notices.js) decides what shows; this module only draws the state it reports and turns each press
 // into a declared command. Elements are bound through the shared binder, so every press runs a declared command (AGENTS.md).
 import { bind, mark } from "./commands.js";
-import { bellFace, el, setIcon } from "./components-notice.js";
+import { bellFace, el, noticeDot, noticeLine, noticeSeparator, noticeTab, noticeText, noticeTitle, setIcon } from "./components-notice.js";
 import { onTabReports, onToastChange } from "./tab-reports.js";
 import { value as settingValue } from "./settings.js";
 
@@ -64,28 +64,20 @@ export function createBell(document, store) {
  * (docs/spec/notifications.md#card-status-line). The line is the element core.card.notice.
  */
 export function cardNoticeLine(document, store, notice, tabName = null) {
-  const line = el(document, "div", "notice-line");
-  line.dataset.notice = notice.id;
-  line.dataset.kind = notice.kind;
-  line.dataset.expose = "core.card.notice";
-  line.append(el(document, "span", "notice-line__dot"));
+  const line = noticeLine(document, notice);
+  line.append(noticeDot(document));
   const parts = [];
-  if (tabName !== null) parts.push(el(document, "span", "notice-line__tab", tabName));
-  parts.push(el(document, "span", "notice-line__title", notice.base));
-  if (notice.text !== "") parts.push(el(document, "span", "notice-line__text", notice.text));
+  if (tabName !== null) parts.push(noticeTab(document, tabName));
+  parts.push(noticeTitle(document, notice.base));
+  if (notice.text !== "") parts.push(noticeText(document, notice.text));
   const [action] = notice.actions;
   // default: an action without parameters runs its command with none.
   if (action) parts.push(control(document, "button", "notice-line__action", `[${action.label}]`, "core.notices.action", action.command, action.params ?? {}));
   parts.push(control(document, "button", "notice-line__close", "×", "core.notices.close", "core.notices.close", { id: notice.id }));
   parts.forEach((part, index) => {
-    if (index > 0) {
-      const separator = el(document, "span", "notice-line__sep", " · ");
-      separator.setAttribute("aria-hidden", "true");
-      line.append(separator);
-    }
+    if (index > 0) line.append(noticeSeparator(document));
     line.append(part);
   });
-  line.setAttribute("role", notice.kind === "error" ? "alert" : "status");
   return line;
 }
 

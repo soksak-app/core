@@ -47,6 +47,7 @@
 - F1290-33: The text field of a tab being renamed is drawn by the component drawRenameInput of components_rename.go.
 - F1290-33: The root of the window is drawn by the component drawWindowRoot of components_chrome.go.
 - F1290-33: The closed settings hint of the work screen is drawn by the component drawClosedHint of components_settings.go, and closed_hint.go holds the display condition.
+- F1290-32: The card status line is drawn by the components noticeLine, noticeDot, noticeTab, noticeTitle, noticeText and noticeSeparator of components-notice.js, and cardNoticeLine composes them with the same element structure.
 - F1304-3: The host call folderSave shows the save panel with a suggested folder name and answers the absolute path the person chose, or null, in the Go, Rust and mygo hosts, and refuses a name that is not one path element.
 - F1290-13-1-1: The read-all control of the notice center is disabled while no notice is unread, with the disabled look of the Button component: opacity from the declared chrome metric `button-disabled-opacity` (.45) and the not-allowed cursor.
 - F1290-13-1-5: The notice panel draws no literal length or ratio: the remove control's shown opacity and the progress bar width are declared chrome metrics (`notice-remove-shown-opacity`, `notice-prog-width`), and the unread metric `notice-entry-pad` is removed.
