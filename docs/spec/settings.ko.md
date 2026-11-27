@@ -376,8 +376,9 @@ host가 없는 browser 애플리케이션에서는 페이지가 불러온 플러
 - `key`가 설정 이름(점으로 이어지는 소문자 단어)이 아니거나, `key`와 `source`를 함께 가진 항목인 경우;
 - `source`가 비어 있지 않은 이름이 아닌 경우;
 - 데이터 컴포넌트에 `source`가 없거나, 저장 컴포넌트(Toggle, Segmented, Select, Text, Number, Slider, Order, Theme)에 `key`도 `source`도 없는 경우;
-- `key`가 있는 저장 항목에 `default`가 없는 경우;
-- Select가 아닌 컴포넌트에 `category`가 있거나, `category`가 핵심의 플러그인 카테고리가 아니거나, 카테고리 선택에 `default`, `values` 또는 범위 속성이 있는 경우;
+- `key`가 있는 저장 항목에 `default`가 없는 경우(아래의 카테고리 셀렉트는 제외);
+- Select가 아닌 컴포넌트에 `category`가 있거나, `category`가 핵심의 플러그인 카테고리가 아닌 경우;
+- 카테고리 셀렉트에 `default`, `values`, `icons`, `min`, `max`, `step` 또는 `unit`이 있는 경우. 카테고리 셀렉트는 이들을 하나도 가지지 않으므로 각각 알 수 없는 필드로 거부한다;
 - `source`가 있고 `command`가 없는 Toggle; `disabled`가 참이 아니면서 `command`가 없거나 `variant` 또는 `size`가 값 밖인 Button; `tone`이 다섯 톤 중 하나가 아닌 Badge; `values`도 `source`도 없거나, `command`가 없거나, `remove`가 불리언이 아닌 Chip; `command`가 없거나, `placeholder`가 텍스트가 아니거나, `shortcut`이 이름이 아닌 Search;
 - Segmented와 Select가 아닌 컴포넌트에 `values` 속성이 있거나, Number와 Slider가 아닌 컴포넌트에 `min`, `max`, `step`, `unit` 속성이 있거나, Text가 아닌 컴포넌트에 `kind` 또는 `maxLength` 속성이 있는 경우;
 - Segmented의 값이 2개 미만이거나 3개 초과이거나, Select의 값이 4개 미만이거나, 값이 서로 다른 비어 있지 않은 문자열이 아니거나, `default`가 값 중 하나가 아닌 경우;

@@ -376,8 +376,9 @@ An item names its component from the [component set](#controls). An item has `ke
 - a `key` that is not a setting name (lowercase words separated by dots), or an item with both `key` and `source`;
 - a `source` that is not a non-empty name;
 - a data component without `source`, or a keyed component (Toggle, Segmented, Select, Text, Number, Slider, Order, Theme) without `key` or `source`;
-- a keyed item with a `key` and no `default`;
-- a `category` on a component other than Select, a `category` that is not a plugin category of core, or a category select with `default`, `values` or a range prop;
+- a keyed item with a `key` and no `default`, except a category select (below);
+- a `category` on a component other than Select, or a `category` that is not a plugin category of core;
+- a category select with `default`, `values`, `icons`, `min`, `max`, `step` or `unit`, each refused as an unknown field, since a category select takes none of them;
 - a Toggle with a `source` and no `command`; a Button with no `command` unless `disabled` is true, or with a `variant` or `size` outside its values; a Badge whose `tone` is not one of the five tones; a Chip with neither `values` nor `source`, with no `command`, or with a `remove` that is not a boolean; a Search with no `command`, a `placeholder` that is not a text, or a `shortcut` that is not a name;
 - a `values` prop on a component other than Segmented and Select, a `min`, `max`, `step` or `unit` prop on a component other than Number and Slider, or a `kind` or `maxLength` prop on a component other than Text;
 - a Segmented with fewer than 2 or more than 3 values, a Select with fewer than 4 values, a value that is not a distinct non-empty string, or a `default` that is not one of the values;
