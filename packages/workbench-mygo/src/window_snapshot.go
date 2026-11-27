@@ -224,7 +224,7 @@ func (r *Registry) snapshotItem(name string, index int, node ui.ElementNode) (ma
 	return map[string]any{
 		"index": index, "role": ElementRole(node.Role), "text": snapshotText(node.Text),
 		"rect":  map[string]any{"x": node.Bounds.X, "y": node.Bounds.Y, "width": node.Bounds.W, "height": node.Bounds.H},
-		"inert": node.Inert, "command": command, "params": params,
+		"inert": node.Inert, "disabled": node.Disabled, "command": command, "params": params,
 	}, nil
 }
 

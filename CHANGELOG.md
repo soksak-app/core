@@ -5,7 +5,7 @@
 
 ## 2026-11-27
 
-- F1217-17-24-4: The window snapshot element items carry `disabled`, true while the element takes no action; the web items report it from the DOM disabled state, and the exposure spec defines the member.
+- F1217-17-24-4: The window snapshot element items carry `disabled`, true while the element takes no action; the web items report it from the DOM disabled state, the mygo items from the element tree of the fork (v0.7.4-244-g4abb83d-soksak.18), and the exposure spec defines the member.
 - F1217-17-24-3: The mygo settings stepper moves by the declared step of its row, which is 1 when the row declares none; a declared step below 1 is refused with the row name.
 - F1217-17-24-1: The mygo settings stepper of a bounded integer draws the design: 26-point − and + buttons, a 40-point number input with the unit inside, a typed value sent as typed, and − and + taking no press at the bounds.
 - F1217-17-24-2: The Number and Slider boxes send an entry as typed and no longer move it into the range; the store refuses an invalid value and the refusal shows as the tab error.
