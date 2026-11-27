@@ -91,10 +91,10 @@ if (!defaultTheme) throw new Error(`the default theme ${declaration.settings.def
  *                    layout values (pt): the minimum and maximum width of a card sidebar and the initial width of a new sidebar
  *                    (docs/spec/settings.md)
  *   viewProcess      the WebContent process of a new view (docs/spec/plugin-processes.md#view-processes). plugin = the views of a plugin
- *                    share one process, view = each view starts its own. Common-only
+ *                    share one process, view = each view starts its own. Global
  *   memorySaver, memorySaverDelay
  *                    the memory saver (docs/spec/plugins.md#memory-saver): whether hidden tabs are unloaded, and the minutes a tab stays
- *                    hidden before it is unloaded. Both are common-only
+ *                    hidden before it is unloaded. Both are global
  */
 export const defaults = {
   ...declaration.settings.defaults,
@@ -319,16 +319,16 @@ function applied(values) {
 }
 
 /**
- * The common-only keys that a project setting cannot override (docs/spec/projects.md#persistence). The host decides the window title bar from the
- * textSize of the common settings before the page starts, so the frame scale is common-only (docs/spec/native-surfaces.md#title-bar-height).
- * The memory saver settings are common-only because the memory of the application is shared by its projects (docs/spec/settings.md#values).
+ * The global keys that a project setting cannot override (docs/spec/projects.md#persistence). The host decides the window title bar from the
+ * textSize of the common settings before the page starts, so the frame scale is global (docs/spec/native-surfaces.md#title-bar-height).
+ * The memory saver settings are global because the memory of the application is shared by its projects (docs/spec/settings.md#values).
  */
-export const COMMON_ONLY = declaration.settings.commonOnly;
+export const GLOBAL = declaration.settings.global;
 
-/** It is an error when a project setting holds a common-only key. */
-function checkCommonOnly(values) {
-  for (const key of COMMON_ONLY) {
-    if (Object.hasOwn(values, key)) throw new Error(`project settings: ${key} is common-only`);
+/** It is an error when a project setting holds a global key. */
+function checkGlobal(values) {
+  for (const key of GLOBAL) {
+    if (Object.hasOwn(values, key)) throw new Error(`project settings: ${key} is global`);
   }
 }
 
@@ -443,7 +443,7 @@ export function beginSettings(snapshot, id) {
   const nextOverrides = project?.settings ?? {};
   validateValues(nextCommon, "settings.json");
   if (project) validateValues(nextOverrides, projectSettingsFile(project));
-  checkCommonOnly(nextOverrides);
+  checkGlobal(nextOverrides);
   checkValues(effectiveSettings(defaults, applied(nextCommon), applied(nextOverrides)));
   projectId = id;
   // default: without a shown project no project root resolves a setting.
@@ -472,7 +472,7 @@ async function refresh(read = () => store.snapshot()) {
   const nextOverrides = project?.settings ?? {};
   validateValues(snapshot.common, "settings.json");
   if (project) validateValues(nextOverrides, projectSettingsFile(project));
-  checkCommonOnly(nextOverrides);
+  checkGlobal(nextOverrides);
   checkValues(effectiveSettings(defaults, applied(snapshot.common), applied(nextOverrides)));
   // default: without a shown project no project root resolves a setting.
   projectRoot = project?.root ?? null;
@@ -615,7 +615,7 @@ export function set(patch, scope = projectId ? "project" : "common", actor) {
   if (typeof actor !== "string" || actor === "") throw new Error("set requires the actor that changes the settings");
   const id = scope === "project" ? projectId : null;
   if (scope === "project" && !id) throw new Error("No project is selected");
-  for (const key of COMMON_ONLY) if (id && Object.hasOwn(patch, key)) throw new Error(`${key} is common-only`);
+  for (const key of GLOBAL) if (id && Object.hasOwn(patch, key)) throw new Error(`${key} is global`);
   for (const [key, val] of Object.entries(patch)) {
     if (!Object.hasOwn(defaults, key)) throw new Error(`Unknown setting: ${key}`);
     if (val !== undefined) {

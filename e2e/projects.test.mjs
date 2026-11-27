@@ -198,7 +198,7 @@ for (const app of Object.values(APPS)) {
     assert.deepEqual(read(join(second.root, ".soksak/settings.json")), { format: SETTINGS_FORMAT });
     await child.until("core.settings", (value) => value.values.mode === "light", "reset did not restore common settings");
     assert.equal(await failure(settings(child, { projectOpening: "tabs" }, "project")), -32602,
-      "a common-only setting must be rejected in the project scope as invalid params");
+      "a global setting must be rejected in the project scope as invalid params");
 
     const reopened = await s.run("core.project.open", { root: alias, color: "#fff" });
     assert.equal(reopened.id, second.id);
@@ -250,7 +250,7 @@ for (const app of Object.values(APPS)) {
     await child.until("core.settings-tab", (tab) => tab.scope === "project", "Look did not retain the selected project tab");
     await pressScope(child, "common");
     await control(child, "core.settings-tab.choice", "projectOpening", () => true,
-      "Global tab did not display the common-only setting");
+      "Global tab did not display the global setting");
     // In the Global tab a setting that the project overrides shows the project value with its project mark (core.settings-tab.applied) and writes the
     // project scope; every other setting shows and writes the common value (docs/spec/settings.md#scope-of-a-control).
     const projectMode = await control(child, "core.settings-tab.choice", "mode");

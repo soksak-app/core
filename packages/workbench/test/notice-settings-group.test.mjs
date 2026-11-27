@@ -1,4 +1,4 @@
-// The group Notifications of the page Behavior (docs/spec/notifications.md#settings): five common-only rows in the declared order, the delay indented
+// The group Notifications of the page Behavior (docs/spec/notifications.md#settings): five global rows in the declared order, the delay indented
 // and disabled while its switch is off, and its stepper bounded to 1 to 60 seconds with the default 5.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -23,7 +23,7 @@ function drawn(t, values = {}) {
   return root;
 }
 
-test("the group Notifications declares its five common-only rows in order, with the delay depending on its switch", () => {
+test("the group Notifications declares its five global rows in order, with the delay depending on its switch", () => {
   const rows = notices().rows;
   assert.deepEqual(rows.map((row) => row.key), ["toastStyle", "noticeCenterStyle", "quietToasts", "autoDismissProblemToasts", "problemToastDismissSeconds"]);
   for (const row of rows) assert.equal(row.scope, "global", `${row.key} is global only`);
