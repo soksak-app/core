@@ -491,7 +491,13 @@ function accountRow(plugin, kinds, account) {
 
 /** The items of the group Plugins with settings: every installed plugin by id, whether or not it declares settings (docs/spec/settings.md#menu). */
 export function pluginMenuItems() {
-  return menuItemsOf(statusRows());
+  return menuItemsOf(statusRows()).filter(menuPlugin);
+}
+
+/** A plugin of the group 설정이 있는 플러그인: loaded and enabled, and it declares a setting or an account (docs/spec/settings.md#menu). */
+function menuPlugin(row) {
+  if (!row.installed.enabled || !pluginUnits().some((unit) => unit.id === row.id)) return false;
+  return Object.values(settingDefinitions()).some((def) => def.plugin === row.id) || Boolean(pluginAccounts(row.id)?.accounts);
 }
 
 /** The installed rows of the state, by id; a plugin that is not installed has no item. */

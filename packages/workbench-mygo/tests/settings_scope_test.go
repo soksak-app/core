@@ -75,7 +75,7 @@ func TestAControlChangesTheValueThatItShowsInTheScopeThatTheValueComesFrom(t *te
 	if !found || on == nil || !*on || scope != "project" {
 		t.Fatalf("the top switch of the common tab: found %v on %v scope %v", found, on, scope)
 	}
-	if !f.has("core.settings-tab.applied", "applied:top") || !f.tester.HasText("프로젝트 값") {
+	if !f.has("core.settings-tab.applied", "applied:top") || !f.tester.HasText("alpha: 켬") {
 		t.Fatalf("the common tab marks no project value of top; the texts are %q", f.tester.Texts())
 	}
 	// A setting without a project value shows the common value and writes the common scope, without a mark.
