@@ -1719,12 +1719,12 @@ fn setting_component_fields(component: &str) -> Option<&'static [&'static str]> 
         "Text" => &["key", "kind", "maxLength", "default"],
         "Number" => &["key", "min", "max", "step", "unit", "default"],
         "Slider" => &["key", "min", "max", "step", "unit", "default"],
-        "Search" => &["command"],
+        "Search" => &["command", "placeholder", "shortcut"],
         "Badge" => &["source", "tone"],
-        "Chip" => &["values", "source", "command"],
+        "Chip" => &["values", "source", "command", "remove"],
         "Order" => &["key"],
         "Theme" => &["key"],
-        "Button" => &["command", "variant", "disabled"],
+        "Button" => &["command", "variant", "size", "icon", "disabled"],
         "Status" => &["source", "commands"],
         _ => return None,
     })
@@ -2135,35 +2135,73 @@ fn check_setting_component(
                 }
             }
         }
-        "Search" | "Chip" | "Button" => {
+        "Search" => {
             if is_absent(item, "command") {
-                return Err(at(&format!("component {component} needs a command")));
+                return Err(at("component Search needs a command"));
             }
-            if component == "Chip" {
-                if let Some(values) = item.get("values") {
-                    if !values.as_array().is_some_and(|list| !list.is_empty()) {
-                        return Err(at("component Chip needs values or a source"));
-                    }
+            if let Some(placeholder) = item.get("placeholder") {
+                if !placeholder.as_str().is_some_and(|text| !text.is_empty()) {
+                    return Err(at("placeholder must be a text"));
                 }
             }
-            if component == "Button" {
+            if let Some(shortcut) = item.get("shortcut") {
+                if !shortcut.as_str().is_some_and(|name| !name.is_empty()) {
+                    return Err(at("shortcut must be a name"));
+                }
+            }
+        }
+        "Chip" => {
+            if is_absent(item, "values") && is_absent(item, "source") {
+                return Err(at("component Chip needs values or a source"));
+            }
+            if let Some(values) = item.get("values") {
+                if !values.as_array().is_some_and(|list| !list.is_empty()) {
+                    return Err(at("component Chip needs values or a source"));
+                }
+            }
+            if is_absent(item, "command") {
+                return Err(at("component Chip needs a command"));
+            }
+            if let Some(remove) = item.get("remove") {
+                if !remove.is_boolean() {
+                    return Err(at("remove must be a boolean"));
+                }
+            }
+        }
+        "Button" => {
+            if let Some(disabled) = item.get("disabled") {
+                if !disabled.is_boolean() {
+                    return Err(at("disabled must be a boolean"));
+                }
+            }
+            let disabled = item
+                .get("disabled")
+                .and_then(Value::as_bool)
+                .unwrap_or(false);
+            if !disabled && is_absent(item, "command") {
+                return Err(at("component Button needs a command"));
+            }
+            if let Some(variant) = item.get("variant") {
                 if !matches!(
-                    item.get("variant").and_then(Value::as_str),
-                    Some("sm" | "primary")
+                    variant.as_str(),
+                    Some("primary" | "secondary" | "ghost" | "danger")
                 ) {
-                    return Err(at("variant must be sm or primary"));
+                    return Err(at("variant must be primary, secondary, ghost or danger"));
                 }
-                if let Some(disabled) = item.get("disabled") {
-                    if !disabled.is_boolean() {
-                        return Err(at("disabled must be a boolean"));
-                    }
+            }
+            if let Some(size) = item.get("size") {
+                if !matches!(size.as_str(), Some("md" | "sm")) {
+                    return Err(at("size must be md or sm"));
                 }
             }
         }
         "Badge" => {
             if let Some(tone) = item.get("tone") {
-                if !matches!(tone.as_str(), Some("ok" | "warn" | "acc" | "neutral")) {
-                    return Err(at("tone must be ok, warn, acc or neutral"));
+                if !matches!(
+                    tone.as_str(),
+                    Some("ok" | "warn" | "err" | "acc" | "neutral")
+                ) {
+                    return Err(at("tone must be ok, warn, err, acc or neutral"));
                 }
             }
         }
