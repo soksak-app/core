@@ -472,6 +472,14 @@ host가 없는 browser 애플리케이션에서는 페이지가 불러온 플러
 
 AccountList는 `source`로 계정 상태를 가리키고(플러그인은 자기 계정을 선언하며, 에이전트 연동 페이지는 `core.accounts`를 이름 붙인다), `commands`로 여섯 명령을 나열하며 위치가 역할을 정한다: 1 추가, 2 이름 바꾸기, 3 제거, 4 로그인, 5 로그인 취소, 6 로그아웃. 각 이름은 플러그인이 `exposes`로 노출한 명령이어야 하며(핵심 항목은 핵심 선언 옵션의 명령), 그렇지 않으면 위치와 이름을 밝혀 거부한다. 계정 목록의 설명은 그 섹션의 설명이다.
 
+`source`가 주는 값은 다음처럼 읽는다. `null`을 주는 `source`는 그 컴포넌트의 빈 상태를 그린다. 행도 배지도 없고 오류도 없다.
+
+- Badge: `{label, tone}`의 목록이며 항목마다 배지 하나다. `tone`은 `ok`, `warn`, `acc`, `neutral`이다.
+- `source`를 가진 Chip: `{value, label}`의 목록이며, Segmented와 Select의 `values`와 같은 형태다. 항목마다 칩 하나다.
+- Status: `core.setup` 값의 `parts` 목록이다. 각 part는 `{part, file, state, reason?, error?}`이며, `state`는 `ok`, `missing`, `error`이고, `reason`은 `absent`, `differs`, `codex absent`, `codex differs`다. `differs` 사유의 `missing` part는 `다름`을, `absent` 사유의 `missing` part는 `없음`을 보이며, `error`인 part는 그 `error` 문구를 오류 표시 경로로 보인다.
+- AccountList: `core.accounts` 값의 `accounts` 목록이며, 그 값은 `{plugin, accounts}` 또는 `null`이다. 계정마다 `{id, name, kind, login, until, usage}`다.
+- PluginHead, InstalledList, BrowseRow, PluginRow는 `core.plugins` 값의 `plugins` 목록을 읽는다. LookPreview, SetList, SetEditor는 `core.settings` 값을 읽는다.
+
 ### 의존과 검증 규칙
 
 - 탭의 모든 오류 줄은 `error: <where>: <text>`를 애플리케이션 log에 쓰는 표시 경로([exposure](exposure.ko.md))를 거쳐 보이며, 이것이 탭에서 빨간 글을 쓰는 유일한 경우다. 잘못된 칸은 칸 아래에 오류 줄을 보인다. 칸은 사람이 입력한 값을 유지하고, 저장된 값은 바뀌지 않는다.
