@@ -285,8 +285,10 @@ func TestDrawingASidebarGivesEverySeatItsPlaceInTheWindow(t *testing.T) {
 	}
 	head, _ := declared.Metric("head-h")
 	// The head row of the window sidebar stands above the set at the height of a card header, and the first section starts below the head row
-	// of its own, which has the same height. The warning of gone.section stands in the status line at the bottom.
-	if tree.Box.Y != 20+head+head {
+	// of its own, which has the same height. The warning of gone.section stands above the sections, one line of footer height under the
+	// head (F1231-3).
+	footer, _ := declared.Metric("foot-h")
+	if tree.Box.Y != 20+head+footer+head {
 		t.Fatalf("the seat of the tree starts at %v", tree.Box.Y)
 	}
 }
