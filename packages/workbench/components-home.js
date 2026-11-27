@@ -1,7 +1,7 @@
 // The components of the project home (docs/spec/projects.md#project-home). Each object of the home is drawn here once, and home.js
 // composes these components. A component carries its element name and runs its declared command through the shared binder (commands.js).
 import { mark } from "./commands.js";
-import { designIcon } from "./icons.js";
+import { homeIcon } from "./icons.js";
 
 /** Creates an element with a class and a text. */
 function element(tag, className = "", text = null) {
@@ -32,7 +32,7 @@ export function homeBrand() {
   const brand = element("div", "home__brand");
   const logo = element("span", "home__logo");
   logo.setAttribute("aria-hidden", "true");
-  logo.innerHTML = designIcon("logo");
+  logo.innerHTML = homeIcon("logo");
   brand.append(logo, element("span", "home__name", "SOKSAK"), element("span", "home__question", "어디서 시작할까?"));
   return brand;
 }
@@ -43,7 +43,7 @@ export function homeSearch() {
   label.append(element("span", "sr-only", "프로젝트 찾기"));
   const glass = element("span", "home__search-icon");
   glass.setAttribute("aria-hidden", "true");
-  glass.innerHTML = designIcon("search");
+  glass.innerHTML = homeIcon("search");
   label.append(glass);
   const input = element("input", "text-field");
   input.type = "text";
@@ -82,7 +82,7 @@ export function homeRegion(className, { role = null, hidden = false } = {}) {
 export function homeButton(label, { tone = null, icon = null, expose, command = null, params = null }) {
   const button = element("button", tone === null ? "ui-button" : `ui-button ${tone}`, label);
   button.type = "button";
-  if (icon !== null) button.insertAdjacentHTML("afterbegin", designIcon(icon));
+  if (icon !== null) button.insertAdjacentHTML("afterbegin", homeIcon(icon));
   button.dataset.expose = expose;
   bindCommand(button, command, params);
   return button;
@@ -190,7 +190,7 @@ export function homeRowAction({ className, iconName, pressed = null, title, labe
   button.type = "button";
   button.dataset.expose = expose;
   if (pressed !== null) button.setAttribute("aria-pressed", String(pressed));
-  button.innerHTML = designIcon(iconName);
+  button.innerHTML = homeIcon(iconName);
   button.title = title;
   button.setAttribute("aria-label", label);
   bindCommand(button, command, params);

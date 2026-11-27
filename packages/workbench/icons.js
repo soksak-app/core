@@ -3,6 +3,7 @@
 // All are strokes on a 24 viewBox.
 
 import declaration from "./workbench.json" with { type: "json" };
+import { CHROME } from "./chrome-metrics.js";
 
 /** The icons of the card head, declared in workbench.json for both workbenches. */
 export const declaredIcons = declaration.icons;
@@ -46,11 +47,16 @@ export function icon(name) {
 }
 
 /** The declared settings icon of that name on the 16 viewBox, drawn with the stroke of the settings design: the icons of the badges and of
- * the menu (docs/spec/settings.md#controls, docs/spec/settings.md#menu). */
-export function designIcon(name) {
+ * the menu (docs/spec/settings.md#controls, docs/spec/settings.md#menu). A caller passes the stroke width of its own metric. */
+export function designIcon(name, stroke = "1.6") {
   const body = declaredIcons[name];
   if (!body) throw new Error(`unknown design icon: ${name}`);
-  return `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+  return `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="${stroke}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+}
+
+/** A design icon of the home page, drawn with the chrome number home-icon-stroke. */
+export function homeIcon(name) {
+  return designIcon(name, CHROME["home-icon-stroke"]);
 }
 
 /** Whether the core icon table has the name. */

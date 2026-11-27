@@ -46,6 +46,7 @@
 - F1250-4-14: The side list of the workspace page draws the design's .c-order: rows of set-order-row-h (32) with no gap, a 1-point separator inside each row after the first, a 1-point list border, and the card padded by set-row-pad-y and set-row-pad-x. The web order row has a fixed height, not a minimum height. Red: a row pitch of 44 and a card of 186 on mygo, and a failing web row-height assertion. Green: pitch 32, list 130, card 152 on mygo, and 16 of 16 web component tests.
 - F1317-1: The test of the 언어 row expects the scope `global only` that the spec row states, not `global`.
 - F1317-2: The page-wire case of the Installed page gives each registry entry its maker, categories and update date, so the plugin state reads and the notice of each incompatible plugin is drawn.
+- F1317-4: The web home page icons read the chrome metric home-icon-stroke, as the mygo home page does, instead of a stroke width written in designIcon.
 
 ## 2026-11-27
 - F1312-1: The fix-button test sets the window tall enough to press the fix button of the first width.
