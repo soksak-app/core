@@ -859,6 +859,11 @@ func (s *Shell) loadedPlugin(id string) *LoadedPlugin {
 	return nil
 }
 
+// accountKindTip is the tooltip of the kind value of an account row: the label of its kind (docs/spec/settings.md#plugin-page).
+func accountKindTip(row *accountRow) string {
+	return row.kindLabel
+}
+
 // accountBadge is the login badge of an account: 로그인 중 (acc) while its login runs, 로그인됨 (ok), 로그인 안 됨 (neutral) and - (neutral)
 // for a kind without a login state (docs/spec/settings.md#plugin-page).
 func accountBadge(account AccountView) *SettingsControl {
@@ -907,6 +912,9 @@ func (s *Shell) buildAccounts(b *settingsBuilder, plugin *LoadedPlugin, declared
 		content := &accountRow{name: account.Name, kind: account.Kind, kindLabel: kind, login: accountBadge(account)}
 		if account.Login != nil && *account.Login && account.Until != nil {
 			content.detail = append(content.detail, *account.Until+"까지")
+		}
+		if account.Source != nil {
+			content.detail = append(content.detail, *account.Source)
 		}
 		if account.Error != nil {
 			content.error = *account.Error

@@ -62,9 +62,11 @@ type accountUsage struct {
 
 // accountState is what the last status run of an account printed.
 type accountState struct {
-	Login *bool          `json:"login"`
-	Until *string        `json:"until"`
-	Usage []accountUsage `json:"usage"`
+	Login *bool `json:"login"`
+	// Source is the text that names the source covering the login, or nil (docs/spec/plugins.md#accounts).
+	Source *string        `json:"source"`
+	Until  *string        `json:"until"`
+	Usage  []accountUsage `json:"usage"`
 }
 
 // AccountView is an account of the core.accounts status.
@@ -73,6 +75,7 @@ type AccountView struct {
 	Name    string         `json:"name"`
 	Kind    string         `json:"kind"`
 	Login   *bool          `json:"login"`
+	Source  *string        `json:"source"`
 	Until   *string        `json:"until"`
 	Usage   []accountUsage `json:"usage"`
 	Running bool           `json:"running"`
@@ -145,6 +148,12 @@ func accountName(name string) error {
 func accountText(text string) bool {
 	count := utf8.RuneCountInString(text)
 	return count >= 1 && count <= accountTextMax
+}
+
+// accountSource tells whether text is a source of a login: 1 to 80 characters (docs/spec/plugins.md#accounts).
+func accountSource(text string) bool {
+	count := utf8.RuneCountInString(text)
+	return count >= 1 && count <= 80
 }
 
 // isInstant tells whether text is an ISO 8601 date and time.
@@ -442,18 +451,21 @@ func (a *Accounts) next(queue *accountQueue) {
 	})
 }
 
-// statusReason is why the output of a status program is not {login, until, usage}, or "".
+// statusReason is why the output of a status program is not {login, source, until, usage}, or "".
 func statusReason(stdout string) (accountState, string) {
 	var value any
 	if err := json.Unmarshal([]byte(stdout), &value); err != nil {
 		return accountState{}, "printed no JSON"
 	}
-	object, ok := members(value, "login", "until", "usage")
+	object, ok := members(value, "login", "source", "until", "usage")
 	if !ok {
-		return accountState{}, "printed no object {login, until, usage}"
+		return accountState{}, "printed no object {login, source, until, usage}"
 	}
 	if _, isBool := object["login"].(bool); !isBool && object["login"] != nil {
 		return accountState{}, "printed a login that is not true, false or null"
+	}
+	if source, isText := object["source"].(string); object["source"] != nil && (!isText || !accountSource(source)) {
+		return accountState{}, "printed a source that is not 1 to 80 characters or null"
 	}
 	if until, isText := object["until"].(string); object["until"] != nil && (!isText || !isInstant(until)) {
 		return accountState{}, "printed an until that is not an ISO 8601 text or null"
@@ -778,7 +790,7 @@ func (a *Accounts) List(plugin string) ([]AccountView, error) {
 		if text, ok := a.statusErrors[plugin][record.ID]; ok {
 			failure = &text
 		}
-		views[i] = AccountView{ID: record.ID, Name: record.Name, Kind: record.Kind, Login: state.Login, Until: state.Until, Usage: state.Usage, Running: running, Error: failure}
+		views[i] = AccountView{ID: record.ID, Name: record.Name, Kind: record.Kind, Login: state.Login, Source: state.Source, Until: state.Until, Usage: state.Usage, Running: running, Error: failure}
 	}
 	return views, nil
 }

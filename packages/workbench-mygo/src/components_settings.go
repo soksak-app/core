@@ -1161,7 +1161,7 @@ func (s *Shell) drawAccountRow(c *ui.Context, control *SettingsControl, pane set
 	s.exposedBox(c, control.Name, "", control.item()).FillWidth().Column().Gap(pane.rowGap).Role(ui.RoleGroup).Label(control.Label).Children(func() {
 		ui.Row(c).FillWidth().Wrap().Gap(pane.nameGap).AlignItems(ui.Center).Children(func() {
 			ui.Text(c, row.name).Font(s.settingsMono()).FontSize(s.textControl()).TextColor(s.palette.Fg)
-			ui.Text(c, row.kind).Font(s.settingsMono()).FontSize(s.textSmall()).TextColor(s.palette.Muted)
+			ui.Text(c, row.kind).Font(s.settingsMono()).FontSize(s.textSmall()).TextColor(s.palette.Muted).Tooltip(accountKindTip(row))
 			s.drawControl(c, row.login, pane)
 		})
 		for _, line := range row.detail {
