@@ -115,3 +115,13 @@ test("the foot draws the declared ok icon in the ok tone before the line of savi
   // .c-foot .ico{color:var(--ok)}: the ok tone of the tab is the rail, as the ok Badge.
   assert.equal(declared(".set-foot__ok", "color"), "var(--rail)");
 });
+
+test("the plain counts of the menu are the muted description text of the design's .c-desc", async () => {
+  await openSettingsTab(ctx);
+  // The design draws the count of 찾아보기, and of 설치됨 without problems or updates, as h('span',{class:'c-desc'}): 11.5px in fg3.
+  const counts = ctx.document.querySelectorAll("#settingsTab .set-menu .set-count");
+  assert.equal(counts.length, 2, "the items 설치됨 and 찾아보기 do not show their plain counts");
+  assert.equal(declared(".set-count", "font-size"), "var(--set-text-help)");
+  assert.equal(chrome["set-text-help"], "11.5px");
+  assert.equal(declared(".set-count", "color"), "var(--muted)");
+});
