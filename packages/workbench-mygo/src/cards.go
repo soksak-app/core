@@ -63,36 +63,36 @@ func (s *Shell) drawWork(c *ui.Context, width, height float32) {
 	// The stage around the plane is the frame: a press there makes the frame the scope of the text size, and a press inside the plane
 	// leaves it to the cards (docs/spec/text-size.md#scope).
 	planeX, planeY := shiftX-shareLeft+inset, shiftY-shareTop+inset
-	ui.Box(c).Size(width, stage).ObserveInput(func(ev ui.InputEvent) {
+	stageBox(c, width, stage, func(ev ui.InputEvent) {
 		inside := ev.X >= planeX && ev.X < planeX+float32(s.planeBox.W) && ev.Y >= planeY && ev.Y < planeY+float32(s.planeBox.H)
 		if ev.Kind == ui.InputPointerDown && !inside {
 			s.pressPlace(FrameScope())
 		}
-	}).Children(func() {
+	}, func() {
 		// A left press on the plane that lands on no card and on no header of a group card, such as on the frame or the body of a group
 		// card, a gap, a seam or a divider, clears the focus (docs/spec/groups.md#focus); the name of a group header clears it by its own
 		// binding, and a press on a card, a window sidebar included, keeps it. The margin of the stage around the plane is no part of the
 		// plane, as on the page, where it is the padding of the stage.
 		var blur func(params any)
-		ui.Box(c).Absolute().Left(shiftX-shareLeft).Top(shiftY-shareTop).Size(held, heldHeight).ObserveInput(func(ev ui.InputEvent) {
+		blurLayer(c, shiftX-shareLeft, shiftY-shareTop, held, heldHeight, func(ev ui.InputEvent) {
 			x, y := float64(ev.X-inset), float64(ev.Y-inset)
 			onPlane := x >= 0 && x < s.planeBox.W && y >= 0 && y < s.planeBox.H
 			// A press that reaches the plane of a frame drawn before its project closed finds no plane and changes nothing.
 			if ev.Kind == ui.InputPointerDown && ev.Button == 0 && onPlane && s.requirePlane() == nil && !s.onCardOrHeader(x, y) {
 				blur(focusParam{})
 			}
-		}).Draw(func(p *ui.Painter, r ui.Rect) { s.drawRules(p, r, inset, rules, false) }).DrawOver(func(p *ui.Painter, r ui.Rect) {
+		}, func(p *ui.Painter, r ui.Rect) { s.drawRules(p, r, inset, rules, false) }, func(p *ui.Painter, r ui.Rect) {
 			s.drawRail(p, r, inset)
 			paintGrips(p, r, inset, grips)
 			s.drawRules(p, r, inset, rules, true)
-		}).Children(func() {
+		}, func() {
 			// The line around the stage stands where the stage does, outside the box that holds the plane on the grid, and at the seam over
 			// the lines of the bars that it shares.
 			s.drawStageEdge(c, -shiftX, -shiftY, width+shareLeft, stage+shareTop)
 			// The plane is the element core.plane below every card. The element tree holds only an element with a role, so the role group
 			// shows it there and in the window snapshot.
 			blur = s.binder.Control(c, "core.plane", "core.card.focus", "")
-			ui.Box(c).Absolute().Left(inset).Top(inset).Size(float32(s.planeBox.W), float32(s.planeBox.H)).Role(ui.RoleGroup).Label("core.plane")
+			planeElement(c, inset, float32(s.planeBox.W), float32(s.planeBox.H))
 			// Every card of every level in workbench order: a group card stands before the cards inside it, which lie over its rectangle.
 			cards := s.allCards()
 			s.forgetCardReads(cards)
@@ -103,7 +103,7 @@ func (s *Shell) drawWork(c *ui.Context, width, height float32) {
 				}
 				if s.isGroup(card.ID) {
 					if !s.shownFullscreen(card.ID) {
-						ui.Box(c).Absolute().Size(0, 0).Children(func() { s.binder.Absent(c, "core.group", "core.card.focus", card.ID, focusParam{}) })
+						absentSlots(c, func() { s.binder.Absent(c, "core.group", "core.card.focus", card.ID, focusParam{}) })
 						continue
 					}
 					s.drawGroupCard(c, card.ID, rect, inset)
@@ -195,8 +195,7 @@ func (s *Shell) drawCard(c *ui.Context, id string, data *layout.CardData, rect l
 	// focus paints the shared line around it (the seam rules of packages/workbench/app.css).
 	if focusBorder && s.palette.Seam() {
 		line := s.palette.BorderWidth
-		ui.Box(c).Absolute().Left(float32(rect.X)+inset-line).Top(float32(rect.Y)+inset-line).Size(float32(rect.W)+2*line, float32(rect.H)+2*line).
-			Border(line, s.palette.Focus).PassThrough()
+		focusFrame(c, float32(rect.X)+inset-line, float32(rect.Y)+inset-line, float32(rect.W)+2*line, float32(rect.H)+2*line, line, s.palette.Focus)
 	}
 	card.FocusRing(false).Role(ui.RoleGroup).Label(id).Absolute().Left(float32(rect.X)+inset).Top(float32(rect.Y)+inset).Size(float32(rect.W), float32(rect.H)).
 		Background(s.palette.Card).Border(s.palette.CardBorder(), border).Radius(s.palette.CardRadius()).Clip().Column().Children(func() {
@@ -216,8 +215,8 @@ func (s *Shell) drawCard(c *ui.Context, id string, data *layout.CardData, rect l
 		// top and bottom sides and the status line under them. The sides follow the slot in the order of the page, top, bottom, left
 		// and right (SIDEBAR_SIDES of packages/workbench/plane.js), so the index of a side element names the same side on each host.
 		left, top, bottom := sides.extent("left"), sides.extent("top"), sides.extent("bottom")
-		ui.Box(c).Size(inner, body).Children(func() {
-			ui.Box(c).Absolute().Left(left).Top(top).Size(width, slot).Children(func() {
+		cardBody(c, inner, body, func() {
+			cardSlot(c, left, top, width, slot, func() {
 				if active := data.ActiveTab(); active != nil {
 					box := layout.Rect{X: float64(x + left), Y: float64(y + top), W: float64(width), H: float64(slot)}
 					s.drawSeat(c, *active, box)
@@ -230,7 +229,7 @@ func (s *Shell) drawCard(c *ui.Context, id string, data *layout.CardData, rect l
 			for _, side := range layout.SidebarSides {
 				s.drawCardSide(c, id, sides, side, x, y, places[side])
 			}
-			ui.Column(c).Absolute().Left(left).Top(top+slot+bottom).Size(width, foot).Children(func() {
+			cardStatusColumn(c, left, top+slot+bottom, width, foot, func() {
 				s.drawStatus(c, id, data, sides.fold, foot)
 			})
 		})
@@ -283,11 +282,10 @@ func (s *Shell) drawHead(c *ui.Context, id string, data *layout.CardData, sides 
 		tools = group
 	}
 	strip := width - 2*m.cardHeadPad - m.cardButton - 2*m.cardHeadGap - tools
-	ui.Row(s.binder.Name(c, "core.card.header", id)).Size(width, height).PaddingX(m.cardHeadPad).AlignItems(ui.Center).Gap(m.cardHeadGap).Clip().
-		Role(ui.RoleGroup).Label("core.card.header").BorderWidth(0, 0, s.palette.BorderWidth, 0).BorderColor(s.cardLine()).Children(func() {
+	s.cardHeader(c, id, width, height, func() {
 		// What the head does not show stands out of the flow, where the gap of the head does not reach it. The tree holds what stands
 		// out of the flow after what stands in it, which keeps the order of each name, as each card holds these once.
-		ui.Box(c).Absolute().Size(0, 0).Children(func() {
+		absentSlots(c, func() {
 			if s.fullscreen == id {
 				s.binder.Absent(c, "core.card.tab-list", "core.card.tab-list", id, cardParam{Card: id})
 			} else {
@@ -305,7 +303,7 @@ func (s *Shell) drawHead(c *ui.Context, id string, data *layout.CardData, sides 
 			s.drawTabList(c, id, tabs, fit)
 		}
 		if fit.Fit == "ham" {
-			ui.Row(c).Grow(1).Children(func() { s.drawAbsentTabs(c, tabs) })
+			growRow(c, func() { s.drawAbsentTabs(c, tabs) })
 		} else {
 			state := s.stripState(id, active, activeLeft, activeWidth, left-float64(m.cardTabsGap), float64(strip), fit.Fit)
 			ui.ScrollHorizontal(c.Key("strip-"+id)).Size(strip, height).Scrollbars(false).TrackScroll(state).Children(func() {
@@ -314,7 +312,7 @@ func (s *Shell) drawHead(c *ui.Context, id string, data *layout.CardData, sides 
 				if fit.Fit != "strip" {
 					gap = 0
 				}
-				ui.Row(c).FillHeight().AlignItems(ui.Center).Gap(gap).Children(func() {
+				tabRow(c, gap, func() {
 					for _, tab := range tabs {
 						on := active != nil && tab.ID == active.ID
 						if fit.Fit == "strip" || on {
@@ -327,7 +325,7 @@ func (s *Shell) drawHead(c *ui.Context, id string, data *layout.CardData, sides 
 			})
 		}
 		if fit.Tools == "bar" {
-			ui.Row(c).Gap(m.cardActsGap).Padding(m.cardActsPad).Radius(s.radiusSmall()).Border(s.palette.BorderWidth, s.palette.Edge).Shrink(0).Children(func() {
+			s.headToolsRow(c, func() {
 				s.drawSideToggles(c, id, sides)
 				s.drawTools(c, id)
 			})
@@ -424,7 +422,7 @@ func (s *Shell) drawAbsentCard(c *ui.Context, id string, data *layout.CardData, 
 	if data == nil && !s.sidebars.Holds(id) {
 		return
 	}
-	ui.Box(c).Absolute().Size(0, 0).Children(func() {
+	absentSlots(c, func() {
 		s.binder.Absent(c, "core.card", "core.card.focus", id, cardParam{Card: id})
 		if data == nil {
 			return
@@ -435,7 +433,7 @@ func (s *Shell) drawAbsentCard(c *ui.Context, id string, data *layout.CardData, 
 			return
 		}
 		for _, name := range []string{"core.card.header", "core.card.status"} {
-			ui.Box(s.binder.Name(c, name, id)).Size(0, 0).Role(ui.RoleGroup)
+			s.nameSlot(c, name, id)
 		}
 		s.binder.Absent(c, "core.card.tab-list", "core.card.tab-list", id, cardParam{Card: id})
 		s.binder.Absent(c, "core.card.space-apps", "core.space.apps", id, cardParam{Card: id})
@@ -447,13 +445,12 @@ func (s *Shell) drawAbsentCard(c *ui.Context, id string, data *layout.CardData, 
 
 // drawSpaceApps draws the button at the start of the head of a fullscreen card, which lists the tabs of the space.
 func (s *Shell) drawSpaceApps(c *ui.Context, id string) {
-	m := s.metrics
 	apps := s.binder.Press(c, "core.card.space-apps", "core.space.apps", id, cardParam{Card: id})
 	s.anchored("core.card.space-apps/"+id, apps)
 	s.dressHeadButton(apps, "스페이스 앱", false)
 	color := s.headIconColor(apps)
 	apps.Label("스페이스 앱").Children(func() {
-		ui.Icon(c, s.headIcon("card-tabs", false)).Size(m.cardIcon, m.cardIcon).TextColor(color)
+		s.iconMark(c, s.headIcon("card-tabs", false), color)
 	})
 }
 
@@ -466,11 +463,11 @@ func (s *Shell) drawTabList(c *ui.Context, id string, tabs []layout.Tab, fit lay
 	s.dressHeadButton(list, "탭 목록", false)
 	color := s.headIconColor(list)
 	list.Label(fmt.Sprintf("탭 %d개", len(tabs))).Children(func() {
-		ui.Icon(c, s.headIcon("card-tabs", false)).Size(m.cardIcon, m.cardIcon).TextColor(color)
+		s.iconMark(c, s.headIcon("card-tabs", false), color)
 		if fit.Fit != "ham" {
 			return
 		}
-		ui.Box(c).Absolute().Top(m.noticeDotInset).Right(m.noticeDotInset).Children(func() {
+		noticeDotBox(c, m.noticeDotInset, func() {
 			for _, tab := range tabs {
 				s.noticeMark(c, tab.ID)
 			}
@@ -570,7 +567,7 @@ func (s *Shell) drawTab(c *ui.Context, card string, tab layout.Tab, on bool, siz
 	line := lineBox(size, m.lineHeight)
 	family := s.fontFamily()
 	mark := spanWidth(c, ui.Span{Text: tabCloseMark, Size: size, Font: family})
-	holder := ui.Box(c.Key("tab-" + tab.ID)).Shrink(0)
+	holder := tabHolder(c, tab.ID)
 	color := s.palette.Muted
 	if on || holder.Hovered() {
 		color = s.palette.Fg
@@ -608,17 +605,17 @@ func (s *Shell) drawTab(c *ui.Context, card string, tab layout.Tab, on bool, siz
 			// .tab[data-active=true] of the focused card: the border of the active tab takes the focus color of the ring of the card. It
 			// stands over the pill, so it takes no room from the name (docs/spec/example-model.md#card-tabs).
 			if on && card == s.focused {
-				ui.Box(c).Absolute().Left(0).Top(0).Fill().Radius(s.radiusSmall()).Border(s.palette.BorderWidth, s.palette.Focus).PassThrough()
+				focusRing(c, s.radiusSmall(), s.palette.BorderWidth, s.palette.Focus)
 			}
-			ui.Row(c).Padding(0, m.tabGap+mark+2*m.tabXPad+m.tabPadX, 0, start).Children(func() {
+			tabTextRow(c, m.tabGap+mark+2*m.tabXPad+m.tabPadX, start, func() {
 				drawCutText(c, name, size, m.lineHeight, family, color, width)
 			})
 		})
 		if noticed {
-			ui.Box(c).Absolute().Left(m.tabPadX).Top(m.tabPadY + (line-m.noticeDot)/2).Children(func() { s.noticeMark(c, tab.ID) })
+			absoluteBox(c, m.tabPadX, m.tabPadY+(line-m.noticeDot)/2, func() { s.noticeMark(c, tab.ID) })
 		}
 		if activity != "" {
-			ui.Box(c).Absolute().Left(iconAt).Top(m.tabPadY + (line-icon)/2).Children(func() {
+			absoluteBox(c, iconAt, m.tabPadY+(line-icon)/2, func() {
 				s.drawActivity(c, "core.activity.tab", tab.ID, activity, icon)
 			})
 		}
@@ -630,7 +627,7 @@ func (s *Shell) drawTab(c *ui.Context, card string, tab layout.Tab, on bool, siz
 			closing.Opacity(m.tabXOpacity)
 		}
 		closing.Children(func() {
-			ui.Text(c, tabCloseMark).SingleLine().LineHeight(m.lineHeightTight).FontSize(size).TextColor(color)
+			s.closeMarkText(c, size, color)
 		})
 	})
 }
@@ -732,10 +729,8 @@ func (s *Shell) drawToolRow(c *ui.Context, id string, tools []headTool) {
 // and the buttons (docs/spec/groups.md#headers).
 // The frame is a group of the element tree named by the names of its two buttons.
 func (s *Shell) drawPair(c *ui.Context, buttons func()) {
-	m := s.metrics
 	names := s.options.Declared.CardTools
-	ui.Row(c).Role(ui.RoleGroup).Label(names["group-x"]+", "+names["group-y"]).Gap(m.cardActsGap).Padding(m.groupFramePad).
-		Radius(m.groupFrameRadius).Border(s.palette.BorderWidth, s.palette.Edge).Shrink(0).Children(buttons)
+	s.pairRow(c, names["group-x"]+", "+names["group-y"], buttons)
 }
 
 // pairWidth is what the frame of the group split buttons adds to the width of the tool row tools: its border and its padding on each
@@ -760,7 +755,7 @@ func (s *Shell) headButton(c *ui.Context, name, command, item string, params any
 		color = s.palette.Focus
 	}
 	button.Children(func() {
-		ui.Icon(c, icon).Size(s.metrics.cardIcon, s.metrics.cardIcon).TextColor(color)
+		s.iconMark(c, icon, color)
 	})
 	return button
 }
@@ -880,9 +875,9 @@ func (s *Shell) drawSurfaceStatus(c *ui.Context, card, tab string) {
 	}
 	// The state shrinks with the status row and cuts its text with an ellipsis, so an error stays on the one line of the row; its whole
 	// text is the label and the tooltip of the text.
-	ui.Row(c).Shrink(1).MinWidth(0).AlignItems(ui.Center).Gap(m.surfaceStatusGap).Margin(0, m.surfaceStatusMargin, 0, 0).Children(func() {
+	s.surfaceStatusRow(c, func() {
 		size, border, turn := m.spinner, m.spinnerBorder, m.spinnerTurn
-		ui.Box(c).Size(size, size).Shrink(0).Draw(func(p *ui.Painter, r ui.Rect) {
+		spinnerBox(c, size, func(p *ui.Painter, r ui.Rect) {
 			cx, cy, radius := r.X+r.W/2, r.Y+r.H/2, r.W/2
 			if phase == "error" {
 				var dot ui.Path
@@ -910,13 +905,13 @@ func (s *Shell) drawSurfaceStatus(c *ui.Context, card, tab string) {
 			}
 			p.StrokePath(&ring, border, color)
 		})
-		ui.Text(c, text).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).FontSize(s.textCaption()).TextColor(color).Label(text).Tooltip(text)
+		s.statusLabel(c, text, color)
 		if phase == "error" {
 			// The control reloads the view of the failed tab through core.tab.reload (docs/spec/native-surfaces.md#view-surfaces).
 			retry := s.binder.Press(c, "core.tab.reload", "core.tab.reload", tab, tabParam{Tab: tab})
 			s.dressHeadButton(retry, "다시 불러오기", false)
 			retry.Label("다시 불러오기").Children(func() {
-				ui.Text(c, "다시 불러오기").SingleLine().FontSize(s.textCaption()).TextColor(s.palette.Muted)
+				s.captionMuted(c, "다시 불러오기")
 			})
 		}
 	})
@@ -924,8 +919,7 @@ func (s *Shell) drawSurfaceStatus(c *ui.Context, card, tab string) {
 
 // drawStatus draws the status line of a card at height, with the text of the sides folded for lack of space when there is one.
 func (s *Shell) drawStatus(c *ui.Context, id string, data *layout.CardData, fold string, height float32) {
-	ui.Row(s.binder.Name(c, "core.card.status", id)).FillWidth().Height(height).Clip().PaddingX(s.metrics.chromeGap).AlignItems(ui.Center).BorderWidth(s.palette.BorderWidth, 0, 0, 0).BorderColor(s.cardLine()).
-		Role(ui.RoleStatus).Label("core.card.status").Children(func() {
+	s.cardStatusRow(c, id, height, func() {
 		if active := data.ActiveTab(); active != nil {
 			s.drawSurfaceStatus(c, id, active.ID)
 		}
@@ -937,7 +931,7 @@ func (s *Shell) drawStatus(c *ui.Context, id string, data *layout.CardData, fold
 				text = fold
 			}
 			if text != "" {
-				ui.Text(c, text).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).FontSize(s.textCaption()).TextColor(s.palette.Muted)
+				s.statusNote(c, text, s.palette.Muted)
 			}
 		}
 		// The operation error of the active tab is shown through the error display, which records it when it appears

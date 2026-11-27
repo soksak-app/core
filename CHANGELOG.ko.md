@@ -55,6 +55,7 @@
 - F1250-5: 동작 page의 알림 group이 notifications spec의 설명을 가진다.
 - F1250-5: 코어 선언 테스트가 exposure.json의 코어 command를 core 옵션으로 넘겨, AccountList의 command를 그 목록과 대조한다.
 - F1250-5: 코어 선언의 에이전트 계정 목록이 add, rename, remove, login, login-cancel, logout 여섯 command를 이 순서로 말한다.
+- F1290-3: 컴포넌트 검사가 설정 모듈이 컴포넌트 집합 밖에서 그리는 보이는 요소마다 실패하고 파일과 줄을 적는다.
 - F1290: 보이는 모든 것은 컴포넌트 집합의 컴포넌트이고, 보이는 것의 출처는 디자인 하나다. 설정 작업과 그 검사를 기록했다.
 - F1277-1: 창 점검 계층이 보이는 image region의 drawing을 제시된 프레임으로 확인해요.
 - F1277: 표면 테스트는 창을 등록하고 창 파괴 이벤트로 닫으며, drawing을 플랫폼 occlusion 상태로 판정해요.

@@ -1,0 +1,95 @@
+// The component set of the web workbench (F1290). Each visible object that a drawing module shows is an instance of a component of
+// this module, which creates the element and the attributes of the object. A drawing module composes these components and creates no
+// element itself, so one component of an object serves every screen that shows it.
+import { bind, mark } from "./commands.js";
+import { declaredIcons as icons } from "./icons.js";
+
+const svg = (path) => `<svg viewBox="0 0 16 16" aria-hidden="true">${path}</svg>`;
+
+/** Whether the event e is a left press on no button, tool menu or field of the group card. */
+const pressOutsideControls = (e) => e.button === 0 && !e.target.closest("button, input, .chrome__acts, .chrome__more");
+
+/**
+ * Creates the element of the group card id: the frame with its header, the name, the button row and the tool menu button ⋯, which the
+ * header shows in place of its folded buttons (docs/spec/groups.md#headers).
+ */
+export function groupCardElement(id) {
+  const el = document.createElement("section");
+  el.className = "group";
+  el.dataset.expose = "core.group";
+  el.dataset.groupCard = id;
+  // A left press on the frame, the header or the name of a group card outside its buttons, its tool menu and its rename field clears the
+  // focus: a group card takes no ring, and the press lands on no content card (docs/spec/groups.md#focus).
+  bind(el, "core.card.focus", { card: null }, { event: "pointerdown", when: pressOutsideControls });
+  const head = document.createElement("header");
+  head.className = "group__head";
+  head.dataset.expose = "core.group.header";
+  const name = document.createElement("span");
+  name.className = "group__name";
+  name.dataset.expose = "core.group.name";
+  mark(name, "core.card.focus", { card: null });
+  const acts = document.createElement("span");
+  acts.className = "chrome__acts";
+  const more = document.createElement("button");
+  more.type = "button";
+  more.className = "chrome__more";
+  more.dataset.expose = "core.card.tools";
+  more.title = "카드 도구";
+  more.setAttribute("aria-label", more.title);
+  more.innerHTML = svg(icons["card-more"]);
+  bind(more, "core.card.tools", { card: id });
+  head.append(name, acts, more);
+  el.append(head);
+  return el;
+}
+
+/** Creates the button of one head tool of a group header, bound to the command of the tool. */
+export function groupToolButton(tool) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "chrome__act";
+  button.dataset.do = tool.do;
+  button.dataset.expose = tool.expose;
+  bind(button, tool.command, tool.params);
+  return button;
+}
+
+/** Sets the icon of a head tool button of a group header to the declared icon named name. */
+export function setToolIcon(button, name) {
+  button.innerHTML = svg(icons[name]);
+}
+
+/** Creates the element of the native surface id, placed in the plane by its drawing module. */
+export function nativeSurfaceElement(id) {
+  const el = document.createElement("div");
+  el.className = "surface";
+  el.style.position = "absolute";
+  el.style.overflow = "hidden";
+  el.dataset.nativeSurfaceId = id;
+  return el;
+}
+
+/** Creates the style element that holds the paint clip of the native surfaces; the modal document does not copy it. */
+export function paintClipElement() {
+  const style = document.createElement("style");
+  style.dataset.nativePaintClip = "";
+  return style;
+}
+
+/** Sets the label markup of a native surface element. */
+export function setSurfaceLabel(el, label) {
+  el.innerHTML = label;
+}
+
+/** Empties a slot of the native surfaces. */
+export function emptySlot(slot) {
+  slot.innerHTML = "";
+}
+
+/** Creates the stand-in of a native surface that shows the markup html it last showed. */
+export function standInElement(html) {
+  const el = document.createElement("div");
+  el.className = "standin";
+  el.innerHTML = html;
+  return el;
+}

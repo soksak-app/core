@@ -1,16 +1,14 @@
 // The drawing of the group cards of a space (docs/spec/groups.md#drawing): each group card is one container, its frame of the card
 // border and radius on its drawn rectangle filled with the color of its level, and its header, the band of head-h at the top of the frame, with
 // the name of the group and the head buttons of the group in the style of the head of a content card.
-import { bind, mark } from "./commands.js";
 import { framePair } from "./card-tools.js";
-import { declaredIcons as icons } from "./icons.js";
+import { groupCardElement, groupToolButton, setToolIcon } from "./components-cards.js";
 import { CHROME } from "./chrome-metrics.js";
 import { currentGroupLook } from "./settings.js";
 import declaration from "./workbench.json" with { type: "json" };
 
 /** The names of the card tools, declared in workbench.json for both workbenches (docs/spec/example-model.md#card-tools). */
 const names = declaration.cardTools;
-const svg = (path) => `<svg viewBox="0 0 16 16" aria-hidden="true">${path}</svg>`;
 
 /**
  * The head buttons of the group card id in the order of docs/spec/groups.md#headers: the two splits, the two group splits, enabled while
@@ -44,57 +42,12 @@ export function groupHeadTools(tree, id, { fullscreen }) {
   return tools;
 }
 
-/** Whether the event e is a left press on no button, tool menu or field of the group card. */
-const pressOutsideControls = (e) => e.button === 0 && !e.target.closest("button, input, .chrome__acts, .chrome__more");
-
-/**
- * Creates the element of the group card id: the frame with its header, the name, the button row and the tool menu button ⋯, which the
- * header shows in place of its folded buttons (docs/spec/groups.md#headers).
- */
-function createGroupCard(id) {
-  const el = document.createElement("section");
-  el.className = "group";
-  el.dataset.expose = "core.group";
-  el.dataset.groupCard = id;
-  // A left press on the frame, the header or the name of a group card outside its buttons, its tool menu and its rename field clears the
-  // focus: a group card takes no ring, and the press lands on no content card (docs/spec/groups.md#focus).
-  bind(el, "core.card.focus", { card: null }, { event: "pointerdown", when: pressOutsideControls });
-  const head = document.createElement("header");
-  head.className = "group__head";
-  head.dataset.expose = "core.group.header";
-  const name = document.createElement("span");
-  name.className = "group__name";
-  name.dataset.expose = "core.group.name";
-  mark(name, "core.card.focus", { card: null });
-  const acts = document.createElement("span");
-  acts.className = "chrome__acts";
-  const more = document.createElement("button");
-  more.type = "button";
-  more.className = "chrome__more";
-  more.dataset.expose = "core.card.tools";
-  more.title = "카드 도구";
-  more.setAttribute("aria-label", more.title);
-  more.innerHTML = svg(icons["card-more"]);
-  bind(more, "core.card.tools", { card: id });
-  head.append(name, acts, more);
-  el.append(head);
-  return el;
-}
-
 /** Draws the buttons of a group header, replacing the row only when the set of buttons changed, so a press keeps its node. */
 function drawTools(acts, tools) {
   const key = tools.map((tool) => tool.do).join(",");
   if (acts.dataset.tools !== key) {
     acts.dataset.tools = key;
-    acts.replaceChildren(...tools.map((tool) => {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "chrome__act";
-      button.dataset.do = tool.do;
-      button.dataset.expose = tool.expose;
-      bind(button, tool.command, tool.params);
-      return button;
-    }));
+    acts.replaceChildren(...tools.map((tool) => groupToolButton(tool)));
     framePair(acts);
   }
   const buttons = acts.querySelectorAll(".chrome__act");
@@ -109,7 +62,7 @@ function drawTools(acts, tools) {
     if (pressed !== null && button.getAttribute("aria-pressed") !== pressed) button.setAttribute("aria-pressed", pressed);
     if (button.dataset.icon !== tool.icon) {
       button.dataset.icon = tool.icon;
-      button.innerHTML = svg(icons[tool.icon]);
+      setToolIcon(button, tool.icon);
     }
   });
 }
@@ -164,7 +117,7 @@ export function drawGroupCards(planeEl, tree, rects, { head, fullscreen, focused
     const { id, node } = order[index];
     if (!node) continue;
     let el = elementOf(id, node);
-    if (!el) el = createGroupCard(id);
+    if (!el) el = groupCardElement(id);
     const next = elementOf(order[index + 1].id, order[index + 1].node);
     if (el.nextElementSibling !== next) planeEl.insertBefore(el, next);
   }
