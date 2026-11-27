@@ -1,5 +1,5 @@
 // The owned sessions of the main page (docs/spec/plugins.md#owned-sessions, docs/spec/persistent-services.md#owned-session-messages).
-// A surface of a plugin with the member sessions opens a session that the persistent sidecar of the plugin holds. The page keeps one
+// A surface of any plugin opens a session of a plugin with the member sessions, which the persistent sidecar of that plugin holds. The page keeps one
 // entry per open session: its plugin, its owner surface, the tab that shows it, and its sidecar. The entries are the status
 // core.sessions; the sidecar holds the sessions themselves.
 import { plugin, hasPlugin, plugins } from "./registry.js";
@@ -71,7 +71,7 @@ export const ownedSessionsState = () => [...sessions.values()].map(({ session, p
   ({ session, plugin: id, owner, shownBy, program, params }));
 
 /**
- * core.session.open: the caller surface opens a session of its plugin with the size and the params. The page names the session with a
+ * core.session.open: the caller surface opens a session of the named plugin with the size and the params. The page names the session with a
  * creation identifier, so the sidecar returns the same session for a repeated request. Resolves with {session}.
  */
 export async function openOwnedSession({ plugin: id, params, size }, surface) {
