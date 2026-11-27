@@ -154,6 +154,21 @@ func (s *Shell) settingsFootHeight(pane settingsPane) float32 {
 // settingsFootRow keys the foot row of the settings tab, which is not an element of the exposure.
 type settingsFootRow struct{}
 
+// settingsFont is the UI font of the declaration, in which the settings tab draws its text and its fields (docs/spec/settings.md#pages).
+func (s *Shell) settingsFont() string { return s.options.Declared.ChromeValue("ui-font") }
+
+// settingsPlain are the plain controls of the settings tab, which draw their text in the UI font as the fields of the web tab inherit it.
+func (s *Shell) settingsPlain() PlainControls {
+	plain := s.plainControls()
+	plain.Font = s.settingsFont()
+	return plain
+}
+
+// settingsText is the size of the settings text metric name at the size setting, as the text of the design grows with the page.
+func (s *Shell) settingsText(name string) float32 {
+	return float32(s.settings.Value("size").(float64)) * float32(s.options.Declared.ChromeNumber(name, "px")) / s.metrics.textBase
+}
+
 // settingsTabInFront tells whether the settings tab is in front. The chrome of the window draws the tab only while this is true.
 func (s *Shell) settingsTabInFront() bool { return s.settingsTab.open }
 
