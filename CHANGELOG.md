@@ -24,6 +24,7 @@
 - F1290-23: The home path row labels the path with its colon, and its padding, gap and text size come from the declared empty-row metrics.
 - F1290-23-1: The web project mark takes its size, radius, saturation and lightness from the declared mark metrics and its hue from the id as the custom property --mark-hue; the duplicate metric home-row-mark-r is removed.
 - F1290-23-2: The declaration check reads the runtime custom properties from their sources, and each theme token must be declared by every theme in both modes.
+- F1290-23-3: The monospace custom property --font-mono is set from the declared mono-system stack, and the stylesheets read it without a literal fallback.
 - F1290-23: The project group caption is inset within the list by the declared group padding, at 11 points weight 650.
 - F1290-33: The icon of an activity is drawn by the component drawActivityIcon of components_activity.go.
 - F1217-17-27-1: The settings test that names the actor of a change calls the key-list reset with a list of keys, as the single-key form is removed.

@@ -597,10 +597,10 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
 .dbg-card__path{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--text-control);color:var(--fg)}
 .dbg-card__cut{font-size:var(--text-small);color:var(--muted)}
 .dbg-card__image{display:block;max-width:var(--fill);height:auto;border:var(--bw) solid var(--edge);border-radius:var(--r-xs)}
-.dbg-card__text{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-family:var(--font-mono,ui-monospace,monospace);font-size:var(--text-small);line-height:var(--line-height);color:var(--fg)}
+.dbg-card__text{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-family:var(--font-mono);font-size:var(--text-small);line-height:var(--line-height);color:var(--fg)}
 .dbg-card__filters,.dbg-card__choice{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2);margin:0 0 var(--space-3)}
 .dbg-card__filters .set-text{flex:1 1 auto;min-width:0}
-.dbg-card__rows{font-family:var(--font-mono,ui-monospace,monospace);font-size:var(--text-small);line-height:var(--line-height);color:var(--fg)}
+.dbg-card__rows{font-family:var(--font-mono);font-size:var(--text-small);line-height:var(--line-height);color:var(--fg)}
 .dbg-card__line{white-space:pre-wrap;overflow-wrap:anywhere}
 .dbg-card__line[data-context]{color:var(--muted)}
 .dbg-card__pick{display:flex;gap:var(--space-2);align-items:flex-start}
@@ -738,9 +738,9 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
 .notice-center__title { font-weight: 600; font-size: var(--text-small); }
 .notice-center__text { color: var(--fg2); font-size: var(--text-small); margin-top: var(--notice-meta-top); }
 .notice-center__meta { display: flex; align-items: center; gap: var(--notice-meta-gap); margin-top: var(--notice-meta-top); color: var(--fg3); font-size: var(--text-caption); }
-.notice-center__source { font-family: var(--font-mono, ui-monospace, monospace); font-size: var(--notice-src-size); padding: var(--notice-chip-pad); border-radius: var(--notice-radius-xs); background: var(--bg4); color: var(--fg2); }
+.notice-center__source { font-family: var(--font-mono); font-size: var(--notice-src-size); padding: var(--notice-chip-pad); border-radius: var(--notice-radius-xs); background: var(--bg4); color: var(--fg2); }
 .notice-center__side { display: flex; flex-direction: column; align-items: flex-end; gap: var(--toast-gap); }
-.notice-center__side time { font-family: var(--font-mono, ui-monospace, monospace); font-size: var(--notice-src-size); color: var(--fg3); white-space: nowrap; }
+.notice-center__side time { font-family: var(--font-mono); font-size: var(--notice-src-size); color: var(--fg3); white-space: nowrap; }
 .notice-center__remove { border: 0; background: none; color: var(--muted); padding: 0; cursor: pointer; opacity: 0; }
 .notice-center__entry:hover .notice-center__remove, .notice-center__remove:focus-visible { opacity: var(--notice-remove-shown-opacity); }
 .notice-center__remove svg { width: var(--notice-glyph); height: var(--notice-glyph); }
@@ -821,7 +821,7 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
    .sb-tabs and .sb-tab). */
 .set__tabs{display:flex;flex-wrap:wrap;gap:var(--space-1);margin-bottom:var(--sidebar-tabs-mb)}
 .set__tab{flex:0 0 auto;height:auto;padding:var(--sidebar-tab-pad-y) var(--sidebar-tab-pad-x);border:0;border-radius:var(--sidebar-tab-r);
-  font-family:var(--font-mono,ui-monospace,monospace);font-size:var(--sidebar-tab-text);white-space:nowrap;color:var(--fg2);background:var(--bg4)}
+  font-family:var(--font-mono);font-size:var(--sidebar-tab-text);white-space:nowrap;color:var(--fg2);background:var(--bg4)}
 .set__tab[aria-selected=true]{background:var(--chip-on);color:var(--fg);font-weight:600;box-shadow:inset 0 0 0 var(--set-tab-ring-w) color-mix(in srgb,var(--rail) var(--set-tab-ring-mix),transparent)}
 /* The body of a section is the slot of its section surface: the view of the plugin is placed over it and draws its content
    (docs/spec/plugins.md#sections). */

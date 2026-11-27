@@ -562,7 +562,7 @@ function themeTokens() {
     // selected (applyTheme). Writing the theme values here would erase the values the user changed.
     "--r": `${settings.radius}px`, "--half-gap": `${halfGap()}px`,
     "--bw": theme.shape.bw,
-    "--font": fontOf(settings.font).stack, "--size": `${settings.size}px`,
+    "--font": fontOf(settings.font).stack, "--font-mono": fontOf("mono-system").stack, "--size": `${settings.size}px`,
   };
 }
 
