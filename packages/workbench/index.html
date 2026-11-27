@@ -75,7 +75,10 @@ import { observePlaneGrid } from "./device-grid.js";
 /* Reads the plane and the compositor and verifies them. It changes nothing, so those two do not
    know this module. */
 import { verify } from "./verify.js";
-import { chromeSwitches, sideShortcut, textInputFocused } from "./window-sidebars.js";
+import { chromeSwitches, textInputFocused } from "./window-sidebars.js";
+import shortcutFile from "./shortcuts.json" with { type: "json" };
+import { shortcutConditions } from "./shortcut-conditions.js";
+import { shortcutDispatcher } from "./shortcut-dispatch.js";
 /* Wiring of the error display and the layout queue. This document passes the document, the host, the plane and the compositor. */
 import { createPageLayout, reportUncaught, verificationRows } from "./page-layout.js";
 
@@ -669,30 +672,23 @@ try {
   throw error;
 }
 onDrag(coreChanged);
-/* Keyboard shortcuts also run commands. */
+/* Keyboard shortcuts also run commands: the workbench rows of shortcuts.json whose key has cmd run through their conditions
+   (docs/spec/exposure.md#keyboard-shortcuts). The context is read only for a key with the command modifier. */
+const dispatchShortcut = shortcutDispatcher(shortcutFile.shortcuts, shortcutConditions);
 addEventListener("keydown", (event) => {
   if (!(event.metaKey || event.ctrlKey)) return;
-  if (!chrome && event.shiftKey && event.key.toLowerCase() === "n") { event.preventDefault(); return run("core.window.new"); }
-  if (event.key.toLowerCase() === "o" && projects.inHome()) {
-    event.preventDefault();
-    return run("core.home.search.focus", {});
-  }
-  // Cmd+F focuses the menu search of the settings tab while the tab is drawn (docs/spec/exposure.md#keyboard-shortcuts).
-  if (event.key.toLowerCase() === "f" && document.querySelector('[data-expose="core.settings-tab.find"]') !== null) {
-    event.preventDefault();
-    return run("core.settings-tab.find.focus", {});
-  }
-  // The side keys show or hide a window sidebar on the work screen (docs/spec/external-sidebars.md#window-tools).
-  const side = sideShortcut(event);
-  if (side !== null && !projects.inHome() && !textInputFocused(document.activeElement)) {
-    event.preventDefault();
-    return run("core.sidebar.toggle", { side });
-  }
-  // Cmd+Backspace asks the removal of the selected row while the home has focus outside its search field (docs/spec/projects.md#project-home).
-  if (event.key === "Backspace" && projects.inHome()) {
-    event.preventDefault();
-    return run("core.home.confirm", { answer: "ask" });
-  }
+  const state = home.state();
+  const match = dispatchShortcut(event, {
+    chrome: Boolean(chrome),
+    inHome: projects.inHome(),
+    settingsTabShown: document.querySelector('[data-expose="core.settings-tab.find"]') !== null,
+    textInput: textInputFocused(document.activeElement),
+    homeRowSelected: state.selected !== null,
+    homeForm: state.formMode !== "",
+  });
+  if (match === null) return;
+  event.preventDefault();
+  return run(match.command, match.params);
 });
 /* When a frame outside the plane is pressed, the scope of the text size is the frame (docs/spec/text-size.md). */
 addEventListener("pointerdown", (event) => {

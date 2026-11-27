@@ -42,6 +42,8 @@
     "dialog-seat.js",
     "page-identity.js",
     "shortcuts.json",
+      "shortcut-conditions.js",
+      "shortcut-dispatch.js",
     "run-state.js",
     "commands.js",
     "compositor.js",

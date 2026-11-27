@@ -33,17 +33,6 @@ export function chromeSwitches() {
 }
 
 /**
- * The window side of a side shortcut: ⌘B the left side, ⌥⌘B the right side, ⇧⌘J the top side and ⌘J the bottom side, and null for any
- * other key (docs/spec/external-sidebars.md#window-tools). The key is read by its code, so Option does not change the letter.
- */
-export function sideShortcut(event) {
-  if (!event.metaKey) return null;
-  if (event.code === "KeyB" && !event.shiftKey) return event.altKey ? "right" : "left";
-  if (event.code === "KeyJ" && !event.altKey) return event.shiftKey ? "top" : "bottom";
-  return null;
-}
-
-/**
  * Whether element takes the typed keys as text, so that the side keys leave them to it: an input, a textarea or an editable element
  * (docs/spec/exposure.md#keyboard-shortcuts). The rows of the side keys hold only while no text input has focus.
  */
