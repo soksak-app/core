@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1250-5: The installed plugins page is named 설치됨 in the menu; its title is the label of its PluginHead.
 - F1250-5: The 알림 group of the 동작 page has the description of the notifications spec.
 - F1250-5: The core declaration test passes the core commands of exposure.json as the core option, so the AccountList commands are checked against them.
 - F1250-5: The agent accounts list of the core declaration names the six commands add, rename, remove, login, login-cancel and logout, in that order.

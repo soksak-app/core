@@ -24,3 +24,8 @@ test("the 동작 page's 알림 group has the description of the notifications sp
   );
 });
 
+test("the installed plugins page is named 설치됨 in the menu, and its title is the PluginHead label", () => {
+  assert.equal(page("installed").label, "설치됨");
+  assert.equal(section("installed", "installed").items[0].label, "설치된 플러그인");
+});
+

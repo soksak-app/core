@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1250-5: 설치된 플러그인 page는 메뉴에서 설치됨으로 불리며, 제목은 PluginHead의 label이다.
 - F1250-5: 동작 page의 알림 group이 notifications spec의 설명을 가진다.
 - F1250-5: 코어 선언 테스트가 exposure.json의 코어 command를 core 옵션으로 넘겨, AccountList의 command를 그 목록과 대조한다.
 - F1250-5: 코어 선언의 에이전트 계정 목록이 add, rename, remove, login, login-cancel, logout 여섯 command를 이 순서로 말한다.
