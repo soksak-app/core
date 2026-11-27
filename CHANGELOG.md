@@ -45,6 +45,7 @@
 - F1217-17-15: The mygo host draws the declared plus icon before the label of the button 새 세트, as the web host does.
 - F1217-17-4: The language row of the 동작 page is a select of 자동 (시스템), 한국어, English and 日本語 in the mygo host too; the mygo row named the automatic choice 자동.
 - F1217-17-2: The mygo host draws the row 열기 방식 in the project scope disabled, and labels its second value 현재 창의 새 탭 as the spec states.
+- F1289-2-5: The Tauri host answers the call appearance with {mode} and emits each change of the application appearance as the event appearance through one native observer of the process; Windows answers `not implemented on windows`.
 - F1217-17-22-3: The settings chip group paints the surface token bg4 and the border token line2 while the settings tab is in front; the themes of workbench.json declare both tokens.
 - F1217-17-22-4: The shell palette returns an error that names the color token, the theme and the mode when the theme of the mode does not declare the token.
 - F1217-17-22-5: The theme swatch grid test expects the declared 6-point gap instead of 8 points, which the design and the declaration do not use.

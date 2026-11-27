@@ -572,6 +572,14 @@ pub fn on_memory_pressure(_report: crate::memory_pressure::Report) -> Result<(),
     missing("memory pressure reports")
 }
 
+pub fn application_appearance_dark() -> Result<bool, String> {
+    missing("the application appearance")
+}
+
+pub fn on_application_appearance(_changed: crate::appearance::Changed) -> Result<(), String> {
+    missing("the application appearance")
+}
+
 pub fn inject_memory_pressure(_level: &str) -> Result<(), String> {
     missing("memory pressure reports")
 }
