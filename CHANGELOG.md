@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-27
+- F1290-33: The drop preview of the work screen is drawn by the component drawDropZone of components_tabs.go.
 - F1310: A case player started by packages/client/testing/case-player.js removes its configuration folder and its address folder when its process exits, not only when close runs.
 - F1290-14-4b: A manifest that declares `actions` on a section is refused, and the section action readers of the plugin API, sok Go and sok Rust are removed.
 - F1290-14-4b: The section contract drops `actions`, the fold of a section and the section size: a sidebar has no divider, and the validators refuse a manifest with `actions` and a stored sidebar entry with `folded` or `sizes`.

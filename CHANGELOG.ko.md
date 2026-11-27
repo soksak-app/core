@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-27
+- F1290-33: 작업 화면의 놓을 자리 표시는 components_tabs.go의 컴포넌트 drawDropZone이 그린다.
 - F1310: packages/client/testing/case-player.js가 시작한 케이스 플레이어는 close를 부르지 않고 프로세스가 끝나도 설정 폴더와 주소 폴더를 지운다.
 - F1290-14-4b: `actions`를 선언한 section manifest를 거부하며, plugin API, sok Go, sok Rust의 section action reader를 없앤다.
 - F1290-14-4b: 섹션 계약에서 `actions`, 섹션 접기와 섹션 크기를 뺀다. 사이드바에는 divider가 없고, validator는 `actions`를 가진 manifest와 `folded` 또는 `sizes`를 가진 저장 사이드바 항목을 거부한다.

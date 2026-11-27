@@ -64,3 +64,10 @@ func (s *Shell) drawBarTab(c *ui.Context, tab barTab) {
 		})
 	})
 }
+
+// drawDropZone draws the box where a drop lands, over the cards of the stage: the area of the drop in the focus colour, with the
+// radius of the card and the border of the drop (the .drop rules of packages/workbench/app.css).
+func (s *Shell) drawDropZone(c *ui.Context, left, top, width, height, border float32) {
+	ui.Box(s.binder.Name(c, "core.drop", "")).Role(ui.RoleGroup).Label("놓을 자리").Absolute().Left(left).Top(top).Size(width, height).Radius(s.palette.CardRadius()).
+		Background(faded(s.palette.Focus, s.metrics.dropMix)).Border(border, s.palette.Focus)
+}

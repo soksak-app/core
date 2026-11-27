@@ -461,8 +461,7 @@ func (s *Shell) drawDropPreview(c *ui.Context, inset float32) {
 	if s.palette.Seam() {
 		border = s.palette.BorderWidth
 	}
-	ui.Box(s.binder.Name(c, "core.drop", "")).Role(ui.RoleGroup).Label("놓을 자리").Absolute().Left(float32(rect.X)+inset).Top(float32(rect.Y)+inset).Size(float32(rect.W), float32(rect.H)).Radius(s.palette.CardRadius()).
-		Background(faded(s.palette.Focus, s.metrics.dropMix)).Border(border, s.palette.Focus)
+	s.drawDropZone(c, float32(rect.X)+inset, float32(rect.Y)+inset, float32(rect.W), float32(rect.H), border)
 }
 
 // dragGroupTo takes the drop of the dragged group card at x and y of the plane by the target search, and the drop is the move of
