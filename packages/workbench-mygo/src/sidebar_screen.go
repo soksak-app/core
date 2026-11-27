@@ -73,8 +73,8 @@ type SidebarMetrics struct {
 	SectionHeadFont   string
 	// SectionHeadLine is the line height of the name of a section, the ratio of the chrome metrics that every text of the workbench has.
 	SectionHeadLine float32
-	// SectionTabMark is the height of the mark of the selected tab of a `tabs` set.
-	SectionTabMark float32
+	// ChipOnMix is the share of the accent that the selected tab of a `tabs` set takes as its background (the design .c-seg-b.on).
+	ChipOnMix float32
 	// SectionHeadMix and SectionHeadHoverMix are the shares of the text color over the card in a section band, and in a band under
 	// the pointer.
 	SectionHeadMix      float32
@@ -621,15 +621,19 @@ func drawSectionTab(c *ui.Context, binder *Binder, frame SidebarFrame, section S
 	}
 	tab := binder.Press(c, "core.sidebar.section.tab", "core.sidebar.section.select", sectionItem(frame, section), sectionParam{frame.Sidebar, section.ID}).
 		Role(ui.RoleTab).Selected(selected).FillHeight().Background(ui.Transparent)
+	weight := int(metrics.SectionHeadWeight)
+	if selected {
+		// The selected tab takes the look of the selected segment of the design: the chip background, weight 600 and an inset ring of the
+		// accent at half of its strength (.c-seg-b.on).
+		tab.Background(faded(frame.Rail, metrics.ChipOnMix)).Border(metrics.BorderWidth, faded(frame.Rail, 0.5))
+		weight = 600
+	}
 	if tab.Hovered() {
 		// The row is a band already, so a tab adds what the band under the pointer has over it.
 		tab.Background(faded(theme.Text, metrics.SectionHeadHoverMix-metrics.SectionHeadMix))
 	}
 	tab.Children(func() {
-		ui.Text(c, section.Name).NoWrap().FontSize(metrics.SectionHeadText).LineHeight(metrics.SectionHeadLine).Font(metrics.SectionHeadFont).FontWeight(int(metrics.SectionHeadWeight)).TextColor(color).Padding(0, metrics.SectionHeadPad)
-		if selected {
-			ui.Box(c).Absolute().Left(0).Right(0).Bottom(0).Height(metrics.SectionTabMark).Background(frame.Rail)
-		}
+		ui.Text(c, section.Name).NoWrap().FontSize(metrics.SectionHeadText).LineHeight(metrics.SectionHeadLine).Font(metrics.SectionHeadFont).FontWeight(weight).TextColor(color).Padding(0, metrics.SectionHeadPad)
 	})
 }
 

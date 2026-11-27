@@ -14,7 +14,7 @@ import (
 	workbench "github.com/soksak-app/core/packages/workbench-mygo/src"
 )
 
-var sidebarMetrics = workbench.SidebarMetrics{SectionHeadWeight: 600, SectionHeadFont: "system-ui", SectionHeadLine: 1.45, StatusGap: 6, StatusPad: 8, BorderWidth: 1, StatusText: 10, HeadH: 32, FootH: 22, SectionMinH: 32, SectionDivider: 6, SectionHeadGap: 6, SectionHeadPad: 10, SectionHeadText: 11.5, SectionTabMark: 2, FoldButton: 18, FoldIcon: 14, IconStroke: 1.3, FoldRadiusRatio: 0.5, FoldHoverMix: 0.1, SectionHeadMix: 0.03, SectionHeadHoverMix: 0.07}
+var sidebarMetrics = workbench.SidebarMetrics{SectionHeadWeight: 600, SectionHeadFont: "system-ui", SectionHeadLine: 1.45, StatusGap: 6, StatusPad: 8, BorderWidth: 1, StatusText: 10, ChipOnMix: 0.22, HeadH: 32, FootH: 22, SectionMinH: 32, SectionDivider: 6, SectionHeadGap: 6, SectionHeadPad: 10, SectionHeadText: 11.5, FoldButton: 18, FoldIcon: 14, IconStroke: 1.3, FoldRadiusRatio: 0.5, FoldHoverMix: 0.1, SectionHeadMix: 0.03, SectionHeadHoverMix: 0.07}
 
 func pixels(v int) *int { return &v }
 
@@ -189,22 +189,28 @@ func TestTheHeadOfATabsSidebarStaysInTheTopRow(t *testing.T) {
 }
 
 // The selected tab differs in its text and its rail mark, and keeps the background of the sidebar.
-func TestTheSelectedTabHasTheRailMarkOnItsPlainBackground(t *testing.T) {
+// The selected tab takes the look of the selected segment of the design: its background is the accent at the chip mix, and no rail mark
+// stands under it (settings-36 11, .c-seg-b.on). The same tab unselected keeps the plain background.
+func TestTheSelectedTabTakesTheSegmentLookWithoutARailMark(t *testing.T) {
 	var calls []call
 	frame := listFrame()
 	frame.Layout, frame.Tab, frame.Rail = "tabs", "fieldprobe.tree", ui.Hex("#7279ff")
 	tt := drawSidebar(&frame, recorder(t, &calls, sidebarCommands...))
 	tab := element(t, tt, "core.sidebar.section.tab", "left/fieldprobe.tree").Bounds
-	image := tt.Image()
-	rgb := func(x, y float32) [3]uint32 {
+	rgb := func(image interface{ At(int, int) color.Color }, x, y float32) [3]uint32 {
 		r, g, b, _ := image.At(int(x), int(y)).RGBA()
 		return [3]uint32{r >> 8, g >> 8, b >> 8}
 	}
-	if got, want := rgb(tab.X+2, tab.Y+tab.H-1), [3]uint32{0x72, 0x79, 0xff}; got != want {
-		t.Fatalf("the mark is %x, want %x", got, want)
+	selected := rgb(tt.Image(), tab.X+tab.W/2, tab.Y+tab.H/2)
+	bottom := rgb(tt.Image(), tab.X+tab.W/2, tab.Y+tab.H-2)
+	if bottom == [3]uint32{0x72, 0x79, 0xff} {
+		t.Fatalf("the selected tab has the rail mark %x under it", bottom)
 	}
-	if got, want := rgb(tab.X+2, tab.Y+2), rgb(tab.X+tab.W+2, tab.Y+2); got != want {
-		t.Fatalf("the selected tab has the background %x beside %x", got, want)
+	frame.Tab = ""
+	plain := drawSidebar(&frame, recorder(t, &calls, sidebarCommands...))
+	unselected := rgb(plain.Image(), tab.X+tab.W/2, tab.Y+tab.H/2)
+	if selected == unselected {
+		t.Fatalf("the selected tab has the plain background %x", selected)
 	}
 }
 

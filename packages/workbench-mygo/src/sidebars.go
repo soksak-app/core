@@ -198,7 +198,6 @@ func readSidebarMetrics(declared *Declarations) (SidebarMetrics, error) {
 	read("section-head-weight", &m.SectionHeadWeight)
 	read("line-height", &m.SectionHeadLine)
 	m.SectionHeadFont = declared.ChromeValue("ui-font")
-	read("section-tab-mark", &m.SectionTabMark)
 	read("sidebar-status-gap", &m.StatusGap)
 	read("card-head-gap", &m.CardHeadGap)
 	read("card-head-pad", &m.CardHeadPad)
@@ -215,6 +214,7 @@ func readSidebarMetrics(declared *Declarations) (SidebarMetrics, error) {
 		*into = float32(value)
 	}
 	share("inset-mix", &m.FoldHoverMix)
+	share("chip-on-mix", &m.ChipOnMix)
 	share("section-head-mix", &m.SectionHeadMix)
 	share("section-head-hover-mix", &m.SectionHeadHoverMix)
 	return m, failed

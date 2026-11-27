@@ -7,7 +7,7 @@
 - F1290-11: 카드 도구 아이콘은 components-bars.js의 컴포넌트가 설정하고, card-tools.js는 마크업을 직접 설정하지 않는다.
 - F1304-3: 프로젝트 홈 명세는 세 동작을 core.home.add(시스템 저장 대화상자), core.home.open-folder(시스템 폴더 대화상자), core.home.import(검색 칸에 포커스)와 core.home.clone, core.home.open-path 명령으로 적고, 폼 명령을 더 이상 적지 않는다.
 - F1306: 없는 플러그인의 사이드바 글이 상태를 디자인 말로 쓰고, 불러오지 못했거나 요구하는 플러그인은 한 오류 경로가 보이는 오류가 된다.
-- F1290-14-5: 웹 host의 선택된 사이드바 탭이 디자인 선택 세그먼트의 모양을 가진다: 칩 배경, 글자색, 굵기 600과 안쪽 강조 테두리.
+- F1290-14-5: 웹과 mygo host의 선택된 사이드바 탭이 디자인 선택 세그먼트의 모양을 가진다: 칩 배경, 글자색, 굵기 600과 안쪽 강조 테두리.
 - F1217-17-23-4: 작업 공간 사이드바 Order가 명세대로 rowControls를 선언한다. sidebar-sets 원천 select(접두어 빈 값), 그다음 toggle.
 - F1290-7: mygo 설정 화면을 그리는 함수는 components_settings.go에 있고 각각 디자인의 객체 하나를 그린다. 설정 헤드는 제목, 범위 탭, 폴더 캡션을 컴포넌트 셋으로 나눠 그린다.
 - F1290-7-1: 설정 페이지는 섹션과 사이드 목록을 컴포넌트 Group, SideGroup, SideList로 그리고, 사이드 행은 SideRow로 그린다. 어떤 페이지도 b.group이나 s.sideRows를 호출하지 않는다.
