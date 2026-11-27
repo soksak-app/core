@@ -122,7 +122,8 @@ func TestTheSettingsSearchFieldEndsAboveTheFirstMenuItem(t *testing.T) {
 	}
 }
 
-// Two adjacent theme swatches are one theme-grid-gap (6 points) apart, the gap of the .c-themes grid of the design file settings-36 11.html.
+// Two adjacent theme swatches are one theme-grid-gap apart, which is 6 points: the declared value of theme-grid-gap in workbench.json, and the gap
+// of the theme grid of the design (.c-themes).
 func TestTheThemeSwatchesAreOneGridGapApart(t *testing.T) {
 	f := settingsMetricsPage(t, "look")
 	first := exposedNodeOf(f, "core.settings-tab.theme", "theme:midnight").Bounds

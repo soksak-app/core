@@ -1249,16 +1249,29 @@ func (s *SettingsStore) Palette() (Palette, error) {
 	if s.Scheme() == "light" {
 		colors = theme.Light
 	}
-	color := func(key string) ui.Color { return ui.Hex(colors[key]) }
+	// A token that the theme of this mode does not declare fails the palette: the error names the token, the theme and the mode.
+	var failed error
+	color := func(key string) ui.Color {
+		text, ok := colors[key]
+		if !ok {
+			failed = fmt.Errorf("theme %s has no color %s in %s mode", theme.Name, key, s.Scheme())
+			return ui.Color{}
+		}
+		return ui.Hex(text)
+	}
 	border, err := strconv.ParseFloat(strings.TrimSuffix(theme.Shape["bw"], "px"), 32)
 	if err != nil {
 		return Palette{}, fmt.Errorf("theme %s: shape bw: %w", theme.Name, err)
 	}
 	radius, _ := s.Value("radius").(float64) // silent: the settings store checks the type of the value.
 	gap, _ := s.Value("gap").(float64)       // silent: the settings store checks the type of the value.
-	return Palette{Bg: color("bg"), Card: color("card"), Fg: color("fg"), Muted: color("muted"), Edge: color("edge"), Rule: color("rule"), Rail: color("rail"),
+	palette := Palette{Bg: color("bg"), Card: color("card"), Fg: color("fg"), Muted: color("muted"), Edge: color("edge"), Rule: color("rule"), Rail: color("rail"),
 		Focus: color("focus"), No: color("no"), Ok: color("ok"), Warn: color("warn"), Bg4: color("bg4"), Line2: color("line2"),
-		Radius: float32(radius), Gap: float32(gap), BorderWidth: float32(border)}, nil
+		Radius: float32(radius), Gap: float32(gap), BorderWidth: float32(border)}
+	if failed != nil {
+		return Palette{}, failed
+	}
+	return palette, nil
 }
 
 // settingsParam is the parameter of a change of the settings.
