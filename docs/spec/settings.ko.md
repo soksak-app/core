@@ -397,8 +397,8 @@ host가 없는 browser 애플리케이션에서는 페이지가 불러온 플러
 | --- | --- | --- | --- |
 | Toggle | `key` 또는 `source`, `command` | 불리언 값 | `core.settings.change {key, value, scope}`, `source`가 있으면 `command` |
 | Segmented | `key`, `values`, `icons`?(값마다 선언된 아이콘 이름을 가진 맵) | 선언 순서의 두 개 또는 세 개 값 | `core.settings.change {key, value, scope}` |
-| Select | `key`, `values` 또는 `category` | 네 개 이상 값, 선언 순서대로 값마다 한 옵션. `category` 셀렉트는 그 범주의 로드되고 켜진 플러그인을 이름으로 나열한다([플러그인 범주](plugins.ko.md#plugin-categories)) | `core.settings.change {key, value, scope}` |
-| Text | `key`, `kind`(`text` 또는 `address`), `maxLength`?, `placeholder`? | 한 줄. Enter와 blur에서 값을 저장한다. `address`는 빈 값이거나 최대 2048자의 `http` 또는 `https` 주소다 | `core.settings.change {key, value, scope}` |
+| Select | `key`, `values` 또는 `category` | 네 개 이상 값, 선언 순서대로 값마다 한 옵션. `category` 셀렉트는 `default`, `values`, 범위 속성을 가지지 않으며 그 범주의 로드되고 켜진 플러그인을 이름으로 나열한다([플러그인 범주](plugins.ko.md#plugin-categories)) | `core.settings.change {key, value, scope}` |
+| Text | `key`, `kind`(`text` 또는 `address`), `maxLength`(`text`는 필수, `address`는 없음), `placeholder`? | 한 줄. Enter와 blur에서 값을 저장한다. `address`는 빈 값이거나 최대 2048자의 `http` 또는 `https` 주소다 | `core.settings.change {key, value, scope}` |
 | Number | `key`, `min`, `max`, `step`?, `unit`? | 28 point 상자 하나에 든 스테퍼 `− 값 단위 +`. `min`부터 `max`까지의 정수 | `core.settings.change {key, value, scope}` |
 | Slider | `key`, `min`, `max`, `step`, `unit` | 네 가지 모두 필수. `min`은 `max`보다 작다. 값은 단위를 안에 둔 편집 가능한 숫자 상자이며, 드래그는 놓을 때 명령을 한 번 실행한다. 상자에 입력하면 같은 명령을 실행한다 | `core.settings.change {key, value, scope}` |
 | Search | `command`, `placeholder`?, `shortcut`?(이름이다. 워크벤치 선언 검사가 필드에 초점을 두는 명령을 가진 [shortcuts.json](../../packages/workbench/shortcuts.json)의 키로 해석한다. 선언된 경우에만 힌트를 보인다) | 한 줄. 입력한 글과 함께 `command`를 실행한다. `command`가 필요하다 | 항목의 `command` |
