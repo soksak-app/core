@@ -5,6 +5,27 @@
 
 ## 2026-11-27
 
+- F1217-17-10: 공유 검색 사례가 웹과 mygo 호스트에서 플러그인을 분류 이름으로 찾는다.
+- F1266: 폴더 수 event test는 HEAD에서 통과하고, case를 되돌리면 실패한다. 체크리스트 항목을 완료한다.
+- F1271: 설치됨 페이지는 검색어로 이름, id, 설명, 분류를 거르며, F1250-3의 InstalledList가 이를 이어받는다.
+- F1272: Go view probe 테스트가 중첩 view store의 상위 폴더를 만든다.
+- F1270: 복제 이벤트의 Go host 테스트가 다시 빌드된 native library에서 실행되었고, Red와 Green 결과를 기록했다.
+- F1217-17-10: 설정 검색과 설치됨 검색은 플러그인의 분류 이름으로도 플러그인을 찾는다.
+- F1270: 복제 이벤트는 모든 gate를 통과하는 명명된 예외라서 진단 빌드가 기본 정책에서도 저장한다.
+- F1236-6: sidebar 없는 mygo surface 테스트는 테스트 environment의 workspace를 유지하고, 두 테스트는 sidebar plugin을 설치한다.
+- F1268: local monitor 제거마다 `native.observe.removed`를 저장하고, 등록과 짝을 제거 수로 맞춘다.
+- F1217-17-10: 계정 그룹 설명을 workbench.json에 한 번 선언하고 두 워크벤치가 읽는다.
+- F1266: mygo 호스트가 plugin folder 수를 `folders`로 보고하고, `plugins-folders-changed`를 받으면 상태를 다시 읽는다.
+- F1267: host와 시험 source가 folder 규칙을 가진 installation spec의 heading을 인용하도록 바꾼다.
+- F1236-5: mygo snapshot 테스트와 presentation 실패 테스트는 layout fixture가 설치한 sidebar plugin을 기대한다.
+- F1262: 가져오기 폼의 복제가 host.clone.start, host.clone.line, host.clone.end 이벤트를 gated writer로 event log에 기록한다.
+- F1265: 누른 전체 화면 도구 시험은 sidebar set이 없는 fixture를 써서, 없는 plugin의 알림이 그 머리 도구를 가리지 않는다.
+- F1246: 계약 감사가 Rust host의 reload binding 사례 선언을 읽어, tauriv2와 gpuikit이 이 사례를 선언한다.
+- F1264-2: darwin 문서 영역이 선택자에 맞는 요소의 상자와 계산된 스타일을 고정된 script로 측정해 답한다.
+- F1217-17-10: 플러그인 페이지의 계정 그룹이 디자인의 설명을 보이고, 로그인 문장을 뺀다.
+- F1264-1: native surfaces 명세가 상자 조회를 정한다. 문서 영역의 요소 상자와 계산된 스타일을 읽는 요청이다.
+- F1217-9-1-1: Wails와 Tauri 호스트가 선언하도록 host 계약에 plugin 폴더 수 case를 정의한다.
+- F1263: 가져오기 폼의 git clone은 `--progress`로 실행되어, 두 호스트에서 git의 진행 줄이 폼에 도착한다.
 - F1250-1: 선언 컴포넌트가 검토된 속성을 받는다: Badge 톤, Button의 variant와 size, 스테퍼 Number, 편집 가능한 Slider 값, Search의 shortcut, Chip의 remove.
 - F1235: e2e 테스트의 test 이름을 영어로 바꾸고, 기능 연결이 바뀐 이름을 가리키게 했다.
 - F1253: 벤치마크 선행 조건 항목의 남은 단계는 CI benchmark step이다.
@@ -6894,7 +6915,7 @@
 
 - V5-96-14-5를 완료했다. 실패처럼 보인 결과는 검사 창이 비활성·비키·가림 상태에서 HID를 보낸 것이 원인이었다. active/key/비가림 상태를 기록한 뒤 재빌드 Tauri의 실제 TUI 일반 드래그가 마우스 이동 추적 중 10/10 통과했다.
 
-- 일회용 endpoint가 아니라 선배가 현재 실행 중인 Tauri TUI 창을 직접 검사하기 위해 V5-96-14-6을 시작했다.
+- 일회용 endpoint가 아니라 현재 실행 중인 Tauri TUI 창을 직접 검사하기 위해 V5-96-14-6을 시작했다.
 
 - V5-96-14-6을 현재 사용자가 실행 중인 Tauri 창 자체로 완료했다. 현재 TUI 표면은 실제 HID를 누르고 끄는 동안 `selecting:true`, 해제 뒤 `selecting:false`를 보고했고, 10회 모두 세션 오류 없이 `selectionReleases`가 1씩 증가했다. 완전한 캡처는 316프레임, 최대 간격 25.65ms였다. 사용자의 수동 간헐 실패는 재현되지 않았으므로 해결됐다고 선언하지 않는다.
 
@@ -6925,7 +6946,7 @@
 
 - V5-96-14-2를 완료했다. 마우스 보고 중에도 일반 터미널 드래그는 글자를 선택하고 Shift 드래그는 TUI 마우스 보고를 보낸다. 두 계약 경로가 통과했고 `make native-test`는 Wails 221/221, Tauri 220/220을 보고했다.
 
-- 사용자가 선택 우선 변경 뒤 일반 TUI 드래그가 멈췄다고 보고해 V5-96-14-3을 시작했다.
+- 선택 우선 변경 뒤 일반 TUI 드래그가 멈춰서 V5-96-14-3을 시작했다.
 
 - V5-96-14-3을 완료했다. TUI의 일반 드래그 PTY 마우스 소유권을 복구하고 Shift 드래그 텍스트 선택을 유지했다. 집중 Rust 테스트와 이전 전체 네이티브 테스트가 통과했다.
 
