@@ -131,16 +131,38 @@ test("every chrome metric is a CSS value that a stylesheet or a module of the wo
     assert.ok(sheets.includes(`var(--${name})`) || modules.includes(`CHROME["${name}"]`), `nothing reads the chrome metric ${name}`);
     assert.ok(!declaredHere.has(`--${name}`), `a stylesheet declares the chrome metric ${name} again`);
   }
-  // The other custom properties that the stylesheets read: the theme tokens of the settings, the values of the page and the ones the stylesheets declare.
-  // The theme tokens are set by themeTokens (settings.js) from the selected theme.
-  const themeTokens = ["--bg", "--card", "--fg", "--muted", "--edge", "--rule", "--rail", "--acc-fg", "--focus", "--no", "--fail", "--r", "--half-gap", "--bw", "--font", "--size", "--bg4", "--line2", "--fg2", "--fg3"];
-  // --fill-to and --dot are set by the settings components at runtime: the range fill (settings-components.js, the setter of --fill-to)
-  // and the preview dot (settings-components.js, the setter of --dot). --plugin-hue is set on each plugin icon (settings-components.js, the setter of --plugin-hue).
-  // --mark-hue is set on each row mark by homeRowMark (components-home.js).
-  const page = ["--controls-w", "--pl", "--pr", "--pt", "--pb", "--depth", "--text-zoom", "--section-height",
-    "--preview-ink", "--font-mono", "--project-color", "--group-focus", "--fill-to", "--dot", "--plugin-hue", "--mark-hue"];
+  // Every custom property that a stylesheet reads comes from one of three declared sources: a stylesheet declares it, a chrome metric
+  // of workbench.json, or a module sets it. The theme tokens are the names that themeTokens (settings.js) returns; each color or shape
+  // value of them names a key that the themes of workbench.json declare, and the modules set the rest with setProperty.
+  const themes = declaration.themes;
+  const settingsSource = read("settings.js");
+  const tokenBody = settingsSource.slice(settingsSource.indexOf("function themeTokens()"));
+  const tokenBlock = tokenBody.slice(0, tokenBody.indexOf("\n}\n"));
+  const themeTokenNames = new Set();
+  const undeclared = [];
+  for (const [, name, value] of tokenBlock.matchAll(/"(--[\w-]+)":\s*(c\["[\w-]+"\]|c\.[\w-]+|theme\.shape\.[\w-]+|[^,\n]+)/g)) {
+    themeTokenNames.add(name);
+    const color = value.match(/^c\.([\w-]+)$|^c\["([\w-]+)"\]$/);
+    const shape = value.match(/^theme\.shape\.([\w-]+)$/);
+    // Every theme in each mode must declare the value: a theme that lacks it sets the token to undefined.
+    const lacking = (has) => themes.flatMap((theme) => (has(theme) ? [] : [theme.name])).join(", ");
+    if (color) {
+      const key = color[1] ?? color[2];
+      const missing = themes.flatMap((theme) => ["dark", "light"].filter((mode) => !(theme[mode] && key in theme[mode])).map((mode) => `${theme.name} ${mode}`));
+      if (missing.length) undeclared.push(`${name} is set from ${value}, which ${missing.join(", ")} does not declare`);
+    }
+    if (shape) {
+      const missing = lacking((theme) => theme.shape && shape[1] in theme.shape);
+      if (missing) undeclared.push(`${name} is set from ${value}, which ${missing} does not declare`);
+    }
+  }
+  assert.deepEqual(undeclared, [], "a theme token takes a value that no theme declares");
+  const setByModules = new Set([...modules.matchAll(/setProperty\(\s*["'](--[\w-]+)["']/g)].map((match) => match[1]));
+  // A module sets the padding of each sidebar side as --p<first letter of the side> (plane.js), and the sides are SIDEBAR_SIDES (card-sidebars.js).
+  const sides = [...read("card-sidebars.js").matchAll(/SIDEBAR_SIDES = \[([^\]]*)\]/g)].flatMap((match) => [...match[1].matchAll(/"(\w+)"/g)].map((side) => side[1]));
+  for (const [, prefix] of modules.matchAll(/setProperty\(\s*`(--[\w-]*)\$\{side\[0\]\}`/g)) for (const side of sides) setByModules.add(`${prefix}${side[0]}`);
   const unknown = [...new Set([...sheets.matchAll(/var\(\s*(--[\w-]+)/g)].map((match) => match[1]))]
-    .filter((name) => !set.has(name) && !declaredHere.has(name) && !themeTokens.includes(name) && !page.includes(name));
+    .filter((name) => !set.has(name) && !declaredHere.has(name) && !themeTokenNames.has(name) && !setByModules.has(name));
   assert.deepEqual(unknown, [], `the stylesheets read custom properties that nothing declares: ${unknown.join(", ")}`);
 });
 
