@@ -1201,6 +1201,24 @@
   list-style: none;
 }
 
+.set-order-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: var(--fill);
+}
+
+.set-order-caption {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.set-order-row .select-field {
+  flex: none;
+  width: 200px;
+}
+
 .set-order__note {
   color: var(--muted);
   font-size: var(--text-caption);

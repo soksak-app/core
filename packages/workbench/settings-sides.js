@@ -1,8 +1,9 @@
 // The side orders of the settings tab: the workspace order of the window sides and the window and card orders of a plugin. Each order
 // is the declared Order component (docs/spec/settings.md#order-rows); this module gives its rows their marks, controls and note.
 import { SIDE_NAMES } from "./window-sidebars.js";
-import { order } from "./settings-components.js";
-import { badge, button, chip, element, select, toggle, editable } from "./settings-controls.js";
+import { order, button as componentButton } from "./settings-components.js";
+import { badge, chip, element, select, toggle, editable } from "./settings-controls.js";
+import { icon } from "./icons.js";
 import { isOverridden, projectTitle, state, writeScope, shownValue, projectSelected } from "./settings-state.js";
 import { overridden, scopedValue } from "./settings.js";
 
@@ -65,10 +66,29 @@ function rowMarks(order, side, place, plugin, workspace) {
   return marks;
 }
 
-/** The reset buttons of the project overrides of a list's keys, shown below its rows (docs/spec/settings.md#pages). */
-function resetButtons(keys) {
-  return keys.filter((key) => state.scope === "project" && projectSelected() && overridden(key)).map((key) =>
-    button(`${projectTitle()} 값 지우기`, { expose: "core.settings-tab.reset", command: "core.settings.reset", params: { key, scope: "project" }, key, variant: "sm" }));
+/**
+ * The reset button of the project overrides, which resets the given keys with one core.settings.reset. Its icon is the reset icon of the
+ * core icon table, the one that the reset control of a row draws (docs/spec/settings.md#order-rows).
+ */
+function resetButton(label, keys) {
+  const el = componentButton({ label, variant: "ghost", size: "sm", command: "core.settings.reset", params: { keys, scope: "project" }, expose: "core.settings-tab.reset" });
+  el.insertAdjacentHTML("afterbegin", icon("rotate-cw"));
+  return el;
+}
+
+/**
+ * The caption under the card of the workspace list: one reset button for every key of the list that the project overrides
+ * (docs/spec/settings.md#order-rows).
+ */
+function workspaceCaption(keys) {
+  const overriddenKeys = keys.filter((key) => state.scope === "project" && projectSelected() && overridden(key));
+  return overriddenKeys.length === 0 ? [] : [resetButton(`${projectTitle()} 값 지우기`, overriddenKeys)];
+}
+
+/** The caption under the card of a plugin list: the project badge and the reset of its order (docs/spec/settings.md#order-rows). */
+function orderCaption(key) {
+  if (!(state.scope === "project" && projectSelected() && overridden(key))) return [];
+  return [badge(`${projectTitle()} 순서`, "acc", { expose: "core.settings-tab.override", key }), resetButton("지우기", [key])];
 }
 
 /** The focus note of a window row (docs/spec/settings.md#order-rows). */
@@ -84,7 +104,7 @@ export function workspaceSideOrder() {
     key, now: shownValue(key), labels: SIDE_NAMES, disabled: !editable(key), scope: writeScope(),
     rowMarks: (side) => rowMarks(key, side, side, null, true),
     rowControls: (side) => [linkSelect(side, null, { disabled: shownValue(side) === false }), sideSwitch(side)],
-    extras: resetButtons([...["left", "right", "top", "bottom"], "links", key]),
+    caption: workspaceCaption([...["left", "right", "top", "bottom"], "links", key]),
   });
 }
 
@@ -97,7 +117,7 @@ export function pluginSideOrder(plugin, kind) {
     rowMarks: (side) => rowMarks(key, side, `${prefix}${side}`, plugin, false),
     rowControls: (side) => [linkSelect(`${prefix}${side}`, plugin)],
     rowNote: (side) => (kind === "win" ? focusNote(side, `${prefix}${side}`, plugin) : null),
-    extras: resetButtons([key, "links"]),
+    caption: orderCaption(key),
   });
 }
 

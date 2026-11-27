@@ -7,6 +7,7 @@
 
 - F1217-17-13: The mygo host draws each sidebar set row as a card, with its actions in a second column.
 
+- F1217-17-23-2: The Order rows of the sidebar lists are 200 points wide, show the project badge of an overridden row, and draw the reset captions of the workspace list and the window and card lists in the web host.
 - F1217-17-23: The sidebar lists of Workspace and of each plugin page draw the declared Order component in one card, in the web host.
 - F1217-17-3-1: The set name field shows the line 이름이 필요하다. while its text is empty, in the web and mygo hosts.
 - F1217-17-8: The browse row shows the package of the plugin before its version.

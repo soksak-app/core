@@ -74,8 +74,10 @@ test("the project scope badges each row whose switch or link the project overrid
   assert.deepEqual(badges("top"), ["a 값"], "the overridden switch has no value badge");
   assert.deepEqual(badges("left"), ["a 값"], "the overridden link has no value badge");
   assert.deepEqual(badges("right"), [], "a row without an override has a badge");
-  const resets = [...document.querySelectorAll('[data-expose="core.settings-tab.reset"]')].map((el) => [el.dataset.key, JSON.parse(el.dataset.params)]);
-  assert.deepEqual(resets, [["top", { key: "top", scope: "project" }], ["links", { key: "links", scope: "project" }]]);
+  // The list has one caption button under its card, which resets every key of the list that the project overrides in one press.
+  const resets = [...document.querySelectorAll('[data-expose="core.settings-tab.reset"]')].map((el) => [el.textContent, JSON.parse(el.dataset.params)]);
+  assert.deepEqual(resets, [["a 값 지우기", { keys: ["top", "links"], scope: "project" }]], "the list has one reset caption for its overridden keys");
+  assert.equal(document.querySelectorAll(".set-order-row [data-expose=\"core.settings-tab.reset\"]").length, 0, "a row has no reset button");
 });
 
 test("the project scope badges every row when the project overrides the order, and the order has its reset", async () => {
@@ -85,8 +87,8 @@ test("the project scope badges every row when the project overrides the order, a
   await ctx.run("core.settings-tab.nav", { page: "workspace" });
   const badges = [...document.querySelectorAll('[data-expose="core.settings-tab.override"]')].map((el) => el.textContent);
   assert.deepEqual(badges, ["a 값", "a 값", "a 값", "a 값"], "the order override does not badge each row with the value");
-  const resets = [...document.querySelectorAll('[data-expose="core.settings-tab.reset"]')].map((el) => el.dataset.key);
-  assert.deepEqual(resets, ["top", "links", "sidebarOrder"]);
+  const resets = [...document.querySelectorAll('[data-expose="core.settings-tab.reset"]')].map((el) => JSON.parse(el.dataset.params));
+  assert.deepEqual(resets, [{ keys: ["top", "links", "sidebarOrder"], scope: "project" }]);
 });
 
 test("the plugin page badges a window row whose link or order the project overrides, and resets the link and the order", async () => {
@@ -97,10 +99,13 @@ test("the plugin page badges a window row whose link or order the project overri
   const badges = (side) => [...windows().querySelector(`.set-order-row[data-key$=":${side}"]`).querySelectorAll('[data-expose="core.settings-tab.override"]')].map((el) => el.textContent);
   assert.deepEqual(badges("left"), ["a 값"], "the overridden link of the window row has no value badge");
   assert.deepEqual(badges("right"), [], "a window row without an override has a badge");
-  const resets = () => [...windows().querySelectorAll('[data-expose="core.settings-tab.reset"]')].map((el) => el.dataset.key);
-  assert.deepEqual(resets(), ["links"]);
+  // The window list resets its order only, so a link override has no caption.
+  const resets = () => [...windows().querySelectorAll('[data-expose="core.settings-tab.reset"]')].map((el) => JSON.parse(el.dataset.params));
+  assert.deepEqual(resets(), [], "a window list without an order override shows no reset caption");
   await ctx.run("core.settings.change", { key: "alpha.win.order", value: ["top", "left", "right", "bottom"], scope: "project" });
   await ctx.run("core.settings-tab.plugin", { plugin: "alpha" });
-  assert.deepEqual([...windows().querySelectorAll('[data-expose="core.settings-tab.override"]')].map((el) => el.textContent), ["a 값", "a 값", "a 값", "a 값"], "the overridden order of the window rows has no value badge");
-  assert.deepEqual(resets(), ["alpha.win.order", "links"]);
+  assert.deepEqual([...windows().querySelectorAll(".set-order-row [data-expose=\"core.settings-tab.override\"]")].map((el) => el.textContent), ["a 값", "a 값", "a 값", "a 값"], "the overridden order of the window rows has no value badge");
+  const caption = windows().querySelector(".set-order-caption");
+  assert.deepEqual([...caption.querySelectorAll('[data-expose="core.settings-tab.override"]')].map((el) => el.textContent), ["a 순서"], "the order caption has no badge of its project");
+  assert.deepEqual(resets(), [{ keys: ["alpha.win.order"], scope: "project" }], "the order caption resets the order only");
 });
