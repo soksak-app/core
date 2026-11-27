@@ -29,36 +29,46 @@
   },
   "settings": [
     {
-      "id": "main",
-      "label": "Main",
-      "description": "The settings that the probe reports.",
+      "id": "layoutprobe",
+      "label": "Layout probe",
+      "description": "Values that the layout probe reports.",
       "sections": [
         {
-          "id": "probe",
-          "label": "Probe",
+          "id": "values",
+          "label": "Probe values",
+          "description": "Each value is reported back to the probe page.",
           "items": [
             {
               "component": "Segmented",
+              "key": "shade",
               "label": "Shade",
               "description": "A choice that the probe reports.",
-              "key": "shade",
               "default": "plain",
-              "values": [{ "value": "plain", "label": "plain" }, { "value": "strong", "label": "strong" }]
+              "values": [
+                {
+                  "value": "plain",
+                  "label": "Plain"
+                },
+                {
+                  "value": "strong",
+                  "label": "Strong"
+                }
+              ]
             },
             {
               "component": "Number",
+              "key": "rows",
               "label": "Rows",
               "description": "A bounded number that the probe reports.",
-              "key": "rows",
               "default": 4,
               "min": 1,
               "max": 12
             },
             {
               "component": "Text",
+              "key": "caption",
               "label": "Caption",
               "description": "A text that the probe reports.",
-              "key": "caption",
               "kind": "text",
               "default": "probe",
               "maxLength": 40
