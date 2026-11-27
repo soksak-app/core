@@ -35,7 +35,7 @@ func (s *Shell) buildSets(b *settingsBuilder) error {
 		rows = append(rows, settingsRow{controls: controls})
 	}
 	// The page description is drawn once, by the page head, so the group has no text of its own.
-	b.group("세트", "", rows...)
+	b.Group("세트", "", rows...)
 	for _, set := range sets {
 		if set.ID == w.editing {
 			s.setEditor(b, set, scope)
@@ -164,7 +164,7 @@ func (s *Shell) setEditor(b *settingsBuilder, set StoredSet, scope string) {
 	rows = append(rows, settingsRow{controls: []*SettingsControl{s.sectionAdder(b, set, scope)}})
 	rows = append(rows, settingsRow{description: "바꾼 값은 바로 저장된다. 같은 섹션은 한 세트에 한 번만 들어간다.",
 		controls: []*SettingsControl{b.small("done:"+set.ID, "core.settings-tab.edit", "완료", "core.settings-tab.edit", map[string]any{"set": nil})}})
-	b.group("세트 편집: "+set.Title, "", rows...)
+	b.Group("세트 편집: "+set.Title, "", rows...)
 }
 
 // sectionAdder is the select Add section…: its options are the registered sections that the set does not contain, each with its plugin.

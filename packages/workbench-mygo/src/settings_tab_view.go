@@ -470,24 +470,8 @@ func (s *Shell) pageBuilders() map[string]func(*settingsBuilder) error {
 		"plugin": s.buildPluginTab}
 }
 
-func (b *settingsBuilder) group(name, text string, rows ...settingsRow) {
-	// A row without its own description takes the declared description of its setting, as the web rows do.
-	for i := range rows {
-		if rows[i].description == "" && len(rows[i].controls) > 0 && rows[i].controls[0].Key != nil {
-			rows[i].description = b.descriptions[*rows[i].controls[0].Key]
-		}
-	}
-	b.model.groups = append(b.model.groups, settingsGroup{name: name, text: text, rows: rows})
-}
-
 // row is a row of one control. A setting that the project overrides adds its reset button in the project tab and its mark in
 // the common tab.
-// sideGroup adds a sidebar group whose rows stand in one card, with the footer text under the card (docs/spec/settings.md#order-rows).
-func (b *settingsBuilder) sideGroup(name, text, footer string, rows ...settingsRow) {
-	b.group(name, text, rows...)
-	group := &b.model.groups[len(b.model.groups)-1]
-	group.card, group.footer = true, footer
-}
 
 func (s *Shell) row(b *settingsBuilder, name string, control *SettingsControl) settingsRow {
 	row := settingsRow{name: name, controls: []*SettingsControl{control}}
@@ -866,7 +850,7 @@ func (s *Shell) buildAccounts(b *settingsBuilder, plugin *LoadedPlugin, declared
 		Options: values, kind: controlSelect, param: "kind", labels: labels})
 	add := b.button("account-add", "core.settings-tab.account-add", "추가", "core.accounts.add", map[string]any{"plugin": plugin.ID, "name": w.accountName, "kind": w.accountKind})
 	rows = append(rows, settingsRow{name: "새 계정", controls: []*SettingsControl{name, kind, add}})
-	b.group("계정", s.settings.Catalog.Rows.Accounts.Description, rows...)
+	b.Group("계정", s.settings.Catalog.Rows.Accounts.Description, rows...)
 }
 
 // registeredSections are the section ids in the order of the plugins and their declarations.
