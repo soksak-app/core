@@ -2079,7 +2079,7 @@ const FEATURE_LINKS = [
   {
     id: "F937-53",
     implementation: [
-      { file: "packages/workbench-mygo/src/group_cards.go", symbol: "Border(s.palette.CardBorder(), s.frameColor(id)).Radius(radius).PassThrough()" },
+      { file: "packages/workbench-mygo/src/components_cards.go", symbol: "Border(s.palette.CardBorder(), s.frameColor(id)).Radius(s.palette.CardRadius()).PassThrough()" },
       { file: "packages/workbench/app.css", symbol: ".group::after{content:\"\";position:absolute;inset:0;" },
     ],
     tests: [
