@@ -105,7 +105,10 @@ type SettingsControl struct {
 	// dot says that the item of the menu shows the dot of an enabled plugin (docs/spec/settings.md#menu).
 	dot bool
 	// Badge is the Off badge of a disabled plugin item of the menu (docs/spec/settings.md#menu).
-	Badge   string          `json:"badge,omitempty"`
+	Badge string `json:"badge,omitempty"`
+	// Title is the tooltip of a badge: the menu badge of Installed and the development build badge name their counts or versions
+	// (docs/spec/settings.md#menu, docs/spec/settings.md#plugins).
+	Title   string          `json:"title,omitempty"`
 	Name    string          `json:"name"`
 	Index   int             `json:"index"`
 	Key     *string         `json:"key"`
@@ -362,9 +365,9 @@ func (s *Shell) menuBadges(items []*SettingsControl) error {
 		case "nav:installed":
 			switch {
 			case counts["problems"] > 0:
-				item.Badge, item.tone = strconv.Itoa(counts["problems"]), "warn"
+				item.Badge, item.tone, item.Title = strconv.Itoa(counts["problems"]), "warn", "문제 "+strconv.Itoa(counts["problems"])
 			case counts["updates"] > 0:
-				item.Badge, item.tone = strconv.Itoa(counts["updates"]), "acc"
+				item.Badge, item.tone, item.Title = strconv.Itoa(counts["updates"]), "acc", "업데이트 "+strconv.Itoa(counts["updates"])
 			default:
 				item.Badge = strconv.Itoa(len(entries))
 			}
@@ -405,15 +408,13 @@ func (s *Shell) settingsBuild() (*settingsModel, error) {
 		return nil, err
 	}
 	// The installed plugins follow the pages in the group of their plugin items, by id (docs/spec/settings.md#menu).
-	for _, plugin := range s.pluginMenuItems() {
+	for _, plugin := range s.menuPlugins() {
 		item := b.pressedButton("plugin:"+plugin.ID, "core.settings-tab.plugin-item", plugin.Name, "core.settings-tab.plugin",
 			map[string]any{"plugin": plugin.ID}, w.page == "plugin" && w.chosen == plugin.ID)
 		item.pluginItem = true
 		item.menuGroup, item.menuIcon = "설정이 있는 플러그인", "chevron"
-		item.dot = plugin.Installed.Enabled
-		if !plugin.Installed.Enabled {
-			item.Badge, item.tone = "꺼짐", "neutral"
-		}
+		// Every listed plugin is enabled, so its item shows the dot of an enabled plugin (docs/spec/settings.md#menu).
+		item.dot = true
 		model.nav = append(model.nav, item)
 	}
 	// The search field stands at the top of the menu and runs core.settings-tab.find for each change (docs/spec/settings.md#menu).
@@ -421,7 +422,7 @@ func (s *Shell) settingsBuild() (*settingsModel, error) {
 		kind: controlText, param: "query", searchable: true, Label: "설정 찾기"})
 	scopes := [][2]string{{"common", "전역"}}
 	if store.Project() != "" {
-		scopes = append(scopes, [2]string{"project", "프로젝트"})
+		scopes = append(scopes, [2]string{"project", ""})
 	}
 	for _, scope := range scopes {
 		model.scopes = append(model.scopes, b.pressedButton("pick:scope:"+scope[0], "core.settings-tab.scope", scope[1], "core.settings-tab.scope",
@@ -441,25 +442,54 @@ func (s *Shell) settingsBuild() (*settingsModel, error) {
 		if err := s.buildSearch(b, w.find, match); err != nil {
 			return nil, err
 		}
+		s.setProjectScopeLabel(model)
 		return model, nil
 	}
 	if err := s.pageBuilders()[w.page](b); err != nil {
 		return nil, err
 	}
-	// A page that has settings and none that a project can override shows the Global only badge in place of the scope control
-	// (docs/spec/settings.md#page-head).
-	if len(model.groups) > 0 && !s.hasProjectOverride(model) {
-		model.scopes = nil
-		kept := model.controls[:0]
-		for _, control := range model.controls {
-			if control.Name != "core.settings-tab.scope" {
-				kept = append(kept, control)
-			}
-		}
-		model.controls = kept
+	// The head shows the scope segment only while a project is selected, on a page with a setting that a project can override; a page with
+	// settings and none that a project can override shows the badge 전역 전용 in its place; Installed and Browse have no scope control
+	// (docs/spec/settings.md#page-head). The agents page is common only (docs/spec/settings.md#agents).
+	switch {
+	case w.page == "installed" || w.page == "browse" || len(model.groups) == 0:
+		s.dropScopes(model)
+	case w.page == "agents" || !s.hasProjectOverride(model):
+		s.dropScopes(model)
 		model.headBadge = b.add(SettingsControl{Name: "core.settings-tab.badge", Label: "전역 전용", tone: "neutral", kind: controlBadge})
+	case store.Project() == "":
+		s.dropScopes(model)
+	default:
+		s.setProjectScopeLabel(model)
 	}
 	return model, nil
+}
+
+// dropScopes removes the scope segment of the page head.
+func (s *Shell) dropScopes(model *settingsModel) {
+	model.scopes = nil
+	kept := model.controls[:0]
+	for _, control := range model.controls {
+		if control.Name != "core.settings-tab.scope" {
+			kept = append(kept, control)
+		}
+	}
+	model.controls = kept
+}
+
+// setProjectScopeLabel names the project scope as <project> · <n>, where n counts the settings of the page that the project overrides
+// (docs/spec/settings.md#page-head).
+func (s *Shell) setProjectScopeLabel(model *settingsModel) {
+	if len(model.scopes) < 2 || s.opened() == nil {
+		return
+	}
+	count := 0
+	for key := range model.labels {
+		if s.settings.Overridden(key) {
+			count++
+		}
+	}
+	model.scopes[1].Label = fmt.Sprintf("%s · %d", s.opened().Title, count)
 }
 
 // pageBuilders returns the builder of each page of the settings tab, by page id.
@@ -492,21 +522,27 @@ func (s *Shell) row(b *settingsBuilder, name string, control *SettingsControl) s
 	row := settingsRow{name: name, controls: []*SettingsControl{control}}
 	if control.Key != nil {
 		b.model.labels[*control.Key] = name
-		row.controls = append(row.controls, s.overrideControls(b, *control.Key, "전역값 사용")...)
+		row.controls = append(row.controls, s.overrideControls(b, *control.Key, name)...)
 	}
 	return row
 }
 
-// overrideControls are the controls of a setting that the selected project overrides: the button that removes the project value in
-// the project tab, and the mark that the project value applies in the common tab (docs/spec/settings.md#scope-of-a-control).
-func (s *Shell) overrideControls(b *settingsBuilder, key, reset string) []*SettingsControl {
+// overrideControls are the controls of a setting that the selected project overrides: in the project tab the badge <project> 값 and the
+// reset titled <label> 전역 값으로 되돌리기, in the common tab the warn chip <project>: <value> that opens the project tab
+// (docs/spec/settings.md#scope-of-a-control).
+func (s *Shell) overrideControls(b *settingsBuilder, key, name string) []*SettingsControl {
 	if !s.settings.Overridden(key) || s.settings.Project() == "" {
 		return nil
 	}
+	project := s.opened().Title
 	if s.settingsTab.scope == "project" {
-		return []*SettingsControl{b.resetButton(key, reset)}
+		badge := b.add(SettingsControl{Name: "core.settings-tab.override", Key: text(key), Label: project + " 값", tone: "acc", kind: controlBadge})
+		return []*SettingsControl{badge, b.resetButton(key, name+" 전역 값으로 되돌리기")}
 	}
-	return []*SettingsControl{b.add(SettingsControl{Name: "core.settings-tab.applied", Key: text("applied:" + key), Label: "프로젝트 값", kind: controlMark})}
+	chip := b.add(SettingsControl{Name: "core.settings-tab.applied", Key: text("applied:" + key),
+		Label: project + ": " + s.undoValueText(key, s.settings.Value(key)), tone: "warn", kind: controlBadge,
+		Command: settingCommand("core.settings-tab.scope", map[string]any{"scope": "project"})})
+	return []*SettingsControl{chip}
 }
 
 // settingOf is the setting of the key of a control: links for a link, sets for a control of the set editor, and the key itself
@@ -730,6 +766,31 @@ func labelled(values []string, labels map[string]string) ([][2]string, error) {
 
 // pluginMenuItems returns the installed plugins by id: each has an item of the menu group, and its own page whether or not it
 // declares settings (docs/spec/settings.md#menu).
+// menuPlugins are the plugins of the group 설정이 있는 플러그인: the loaded and enabled plugins that declare settings or accounts, by id
+// (docs/spec/settings.md#menu).
+func (s *Shell) menuPlugins() []PluginRow {
+	var items []PluginRow
+	for _, plugin := range s.pluginMenuItems() {
+		if plugin.Installed.Enabled && s.loadedPlugin(plugin.ID) != nil && s.declaresSettings(plugin.ID) {
+			items = append(items, plugin)
+		}
+	}
+	return items
+}
+
+// declaresSettings reports whether the plugin declares an account or a setting (docs/spec/settings.md#menu).
+func (s *Shell) declaresSettings(id string) bool {
+	if declared := s.units[id]; declared != nil && declared.Accounts != nil {
+		return true
+	}
+	for _, definition := range s.settings.Definitions {
+		if definition.Plugin == id {
+			return true
+		}
+	}
+	return false
+}
+
 func (s *Shell) pluginMenuItems() []PluginRow {
 	items := []PluginRow{}
 	for _, row := range s.pluginRowsOf(s.pluginOperations.Status()) {

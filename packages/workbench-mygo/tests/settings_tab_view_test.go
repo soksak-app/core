@@ -53,6 +53,8 @@ type modalStatus struct {
 		Index    int      `json:"index"`
 		Key      *string  `json:"key"`
 		Label    string   `json:"label"`
+		Badge    string   `json:"badge,omitempty"`
+		Title    string   `json:"title,omitempty"`
 		On       *bool    `json:"on"`
 		Value    *string  `json:"value"`
 		Options  []string `json:"options"`
@@ -177,8 +179,9 @@ func TestTheSearchOfThePluginsPersistsWhileTheTabIsReopened(t *testing.T) {
 func TestTheProjectScopeExistsOnlyWhileAProjectIsSelected(t *testing.T) {
 	f := newShell(t, &storedHost{})
 	f.click("core.chrome.settings", "")
-	if got := f.modal().keys("core.settings-tab.scope"); !slices.Equal(got, []string{"pick:scope:common"}) {
-		t.Fatalf("scopes %q", got)
+	f.run("core.settings-tab.nav", map[string]any{"page": "look"})
+	if got := f.modal().keys("core.settings-tab.scope"); len(got) != 0 {
+		t.Fatalf("the project home shows scopes %q", got)
 	}
 	_, err := f.shell.Registry().Run("core.settings-tab.scope", json.RawMessage(`{"scope":"project"}`))
 	if err == nil || err.Error() != "scope project is not available" {
@@ -651,7 +654,8 @@ func TestTheDebugViewSetsTheBackgroundOfTheWorkbench(t *testing.T) {
 // The scope tabs and the group names of the settings tab are those of the page: an underlined tab marked in the rail color, and a
 // group name in that color.
 func TestTheScopeTabsAndGroupsOfTheSettingsTabAreThoseOfThePage(t *testing.T) {
-	f := opened(t)
+	f := openedShell(t)
+	f.click("core.chrome.settings", "")
 	f.run("core.settings.theme", map[string]any{"name": "midnight", "mode": "dark"})
 	f.settle()
 	rail, card := themeToken(t, "midnight", "dark", "rail"), themeToken(t, "midnight", "dark", "card")

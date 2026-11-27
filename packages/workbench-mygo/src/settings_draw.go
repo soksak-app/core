@@ -292,7 +292,10 @@ func (s *Shell) drawSettingsNavItem(c *ui.Context, control *SettingsControl, pan
 			if control.tone != "" {
 				badge = s.badgeColor(control.tone)
 			}
-			ui.Text(c, control.Badge).NoWrap().FontSize(s.textCaption()).TextColor(badge)
+			text := ui.Text(c, control.Badge).NoWrap().FontSize(s.textCaption()).TextColor(badge)
+			if control.Title != "" {
+				text = text.Tooltip(control.Title)
+			}
 		}
 	})
 }
@@ -599,7 +602,14 @@ func (s *Shell) drawControl(c *ui.Context, control *SettingsControl, pane settin
 	case controlBadge:
 		// A badge of a row: ok and acc take the rail token, warn the focus token, err the no token and neutral the muted token (docs/spec/settings.md#controls).
 		color := s.badgeColor(control.tone)
-		s.exposedBox(c, control.Name, "", control.item()).Shrink(0).Role(ui.RoleGroup).Label(control.Label).Children(func() {
+		// A badge with a command is a button that runs it, such as the chip that opens the project scope (docs/spec/settings.md#scope-of-a-control).
+		box := s.exposedBox(c, control.Name, "", control.item())
+		if control.Command != nil {
+			box = s.binder.Press(c, control.Name, control.Command.Name, control.item(), control.Command.Params)
+		} else {
+			box = box.Role(ui.RoleGroup)
+		}
+		box.Shrink(0).Label(control.Label).Children(func() {
 			if control.Icon == "" {
 				ui.Text(c, control.Label).NoWrap().FontSize(s.textCaption()).TextColor(color)
 				return
