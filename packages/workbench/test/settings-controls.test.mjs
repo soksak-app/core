@@ -59,13 +59,13 @@ test("every setting form of the common scope is drawn with its one control", asy
   assert.deepEqual(settings.CHOICES.cardArrange, ["resize", "even"]);
 });
 
-test("the switches of the workspace are checkboxes of the side control", async () => {
+test("the switches of the workspace are Toggles of the side control", async () => {
   await ctx.run("core.settings-tab.nav", { page: "workspace" });
   for (const key of ["left", "right", "top", "bottom"]) {
     const found = await controlOf(key);
     assert.equal(found.name, "core.settings-tab.side", `${key} is not drawn by the side control`);
     assert.equal(typeof found.on, "boolean", `${key} is not a switch`);
-    assert.equal(document.querySelector(`[data-set="${key}"]`).type, "checkbox");
+    assert.equal(document.querySelector(`[data-set="${key}"]`).getAttribute("role"), "switch");
   }
 });
 

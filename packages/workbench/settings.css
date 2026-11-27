@@ -431,10 +431,6 @@
   background: var(--chip-on);
 }
 
-.set-switch[aria-checked="true"] {
-  background: var(--chip-on);
-}
-
 .text-field {
   min-width: 0;
   width: var(--fill);

@@ -115,11 +115,7 @@ function rowsOfGroup(page, name) {
 
 /** The debug switch: on when the performance trace is on and every log class is at trace (docs/spec/settings.md#pages). */
 function debugRow() {
-  const el = element("input", "set-switch");
-  el.type = "checkbox";
-  el.checked = debugOn();
-  el.dataset.expose = "core.settings-tab.debug";
-  mark(el, "core.settings.debug", {}, "on");
+  const el = toggle("debug", debugOn(), { command: "core.settings.debug", params: {}, valueName: "on", label: "디버그 기록", expose: "core.settings-tab.debug" });
   return row({ label: "디버그 기록", control: el, key: "debug" });
 }
 
