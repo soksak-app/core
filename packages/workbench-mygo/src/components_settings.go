@@ -988,6 +988,13 @@ func (s *Shell) drawSearchControl(c *ui.Context, control *SettingsControl) {
 				s.runControl(control, "")
 			}
 		}
+		if control.kbd != "" {
+			// .set-kbd: the key text in the mono font at set-text-kbd, in an edged box set-kbd-h high and set-kbd-x from the end.
+			pane := s.readSettingsPane()
+			ui.Text(c, control.kbd).Absolute().Right(pane.kbdX).Top((plain.Height-pane.kbdH)/2).Height(pane.kbdH).Padding(0, pane.kbdPadX).
+				Border(s.palette.BorderWidth, s.palette.Edge).Radius(pane.kbdR).TextColor(s.palette.Muted).Font(s.settingsMono()).
+				FontSize(s.settingsText("set-text-kbd")).FixedLineHeight(pane.kbdLine).NoWrap()
+		}
 	})
 }
 
