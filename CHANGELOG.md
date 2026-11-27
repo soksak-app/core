@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1250-4: A disabled mygo Button item takes no press and stands at the disabled opacity of the settings, and one that names no command, which the declaration allows while it is disabled, is drawn with no command in its status in place of failing the binder.
 - F1250-4: A mygo Button item with iconOnly is the square icon button of the design: as wide as it is high, it draws its icon and no visible label, and its label is its tip and its accessible name, as the web Button component draws it.
 - F1250-4: The value of a mygo Slider item is an editable number box of the input height with the unit inside it, as the web Slider component draws it; a typed number runs the command of the slider, and the settings store refuses a text that is not a number in range through the error display path.
 - F1250-4: The mygo removal buttons of a plugin page are the small buttons of the design: 제거… and 제거 are danger buttons, and 취소 is a ghost button, as the web tab draws them.
