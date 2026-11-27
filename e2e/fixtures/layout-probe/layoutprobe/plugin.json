@@ -27,11 +27,47 @@
     ],
     "window": { "right": "list" }
   },
-  "settings": {
-    "shade": { "label": "Shade", "description": "A choice that the probe reports.", "type": "enum", "default": "plain", "values": ["plain", "strong"] },
-    "rows": { "label": "Rows", "description": "A bounded number that the probe reports.", "type": "integer", "default": 4, "minimum": 1, "maximum": 12 },
-    "caption": { "label": "Caption", "description": "A text that the probe reports.", "type": "string", "default": "probe", "maxLength": 40 }
-  },
+  "settings": [
+    {
+      "id": "main",
+      "label": "Main",
+      "description": "The settings that the probe reports.",
+      "sections": [
+        {
+          "id": "probe",
+          "label": "Probe",
+          "items": [
+            {
+              "component": "Segmented",
+              "label": "Shade",
+              "description": "A choice that the probe reports.",
+              "key": "shade",
+              "default": "plain",
+              "values": [{ "value": "plain", "label": "plain" }, { "value": "strong", "label": "strong" }]
+            },
+            {
+              "component": "Number",
+              "label": "Rows",
+              "description": "A bounded number that the probe reports.",
+              "key": "rows",
+              "default": 4,
+              "min": 1,
+              "max": 12
+            },
+            {
+              "component": "Text",
+              "label": "Caption",
+              "description": "A text that the probe reports.",
+              "key": "caption",
+              "kind": "text",
+              "default": "probe",
+              "maxLength": 40
+            }
+          ]
+        }
+      ]
+    }
+  ],
   "exposes": {
     "status": [
       {

@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1250-2-3: web과 mygo workbench는 plugin settings를 page, section, item으로 읽고 component마다 값 형태를 정한다. flat form은 거부된다.
 - F1250-2-0d: Go와 Rust 리더가 plugin-api의 설정 규칙을 따른다. category select는 default를 받지 않고, text는 올바른 maxLength가 필요하며, address text는 maxLength를 받지 않는다.
 - F1250-2-0b: plugin.json의 settings 선언은 섹션과 항목의 배열인 페이지 배열이며, Go와 Rust 리더가 검사한다. 평면 형식은 이름을 적어 거부한다.
 - F1250-2-2: background가 설정을 이름 붙이려면 설정 선언의 항목이 그 key를 선언해야 하며, Go와 Rust 리더는 모든 페이지, 섹션, 항목의 key를 모은다.

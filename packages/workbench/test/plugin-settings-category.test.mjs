@@ -10,7 +10,9 @@ globalThis.document = dom.window.document;
 globalThis.window = dom.window;
 
 const terminals = [{ id: "term-one", name: "터미널 하나" }, { id: "term-two", name: "터미널 둘" }];
-const shellSetting = { shell: { type: "plugin", category: "terminal", label: "셸", description: "셸로 쓸 플러그인." } };
+const shellSetting = [{ id: "main", label: "Main", description: "Sample page.", sections: [{ id: "s", label: "S", items: [
+  { component: "Select", label: "셸", description: "셸로 쓸 플러그인.", key: "shell", category: "terminal" },
+] }] }];
 
 test("a plugin setting with no stored or environment value takes the one plugin of its category", async () => {
   const { setPluginSettings, value } = await import("../settings.js?test=one-plugin");

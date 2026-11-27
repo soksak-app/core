@@ -19,41 +19,85 @@ type PluginMenuItem struct {
 	Title   string `json:"title"`
 }
 
-// declaredSetting is a member of the settings of plugin.json.
-type declaredSetting struct {
-	Local       string
-	Type        string   `json:"type"`
-	Label       string   `json:"label"`
-	Description string   `json:"description"`
-	Values      []string `json:"values"`
-	Minimum     float64  `json:"minimum"`
-	Maximum     float64  `json:"maximum"`
-	MaxLength   int      `json:"maxLength"`
-	Default     any      `json:"default"`
-	Category    string   `json:"category"`
+// declaredItem is an item of a section of a settings page of plugin.json (docs/spec/settings.md#declarations).
+type declaredItem struct {
+	Component   string `json:"component"`
+	Label       string `json:"label"`
+	Description string `json:"description"`
+	Key         string `json:"key"`
+	Values      []struct {
+		Value string `json:"value"`
+	} `json:"values"`
+	Min       float64 `json:"min"`
+	Max       float64 `json:"max"`
+	Kind      string  `json:"kind"`
+	MaxLength int     `json:"maxLength"`
+	Default   any     `json:"default"`
+	Category  string  `json:"category"`
 }
 
-// declaredSettings keeps the members of the settings of plugin.json in their order, which is the order of the rows of the plugin.
-type declaredSettings []declaredSetting
+// declaredPages are the settings pages of plugin.json, an array of pages of sections of items.
+type declaredPages []struct {
+	Sections []struct {
+		Items []declaredItem `json:"items"`
+	} `json:"sections"`
+}
 
-// UnmarshalJSON reads the members in document order.
-func (d *declaredSettings) UnmarshalJSON(data []byte) error {
-	decoder := json.NewDecoder(bytes.NewReader(data))
-	if _, err := decoder.Token(); err != nil {
-		return err
+// readPages reads the settings of the plugin.json of plugin, an array of pages, and refuses another form, such as the removed flat map
+// of setting names. A plugin without settings has no pages.
+func readPages(plugin string, data json.RawMessage) (declaredPages, error) {
+	var pages declaredPages
+	if len(data) == 0 {
+		return pages, nil
 	}
-	for decoder.More() {
-		key, err := decoder.Token()
-		if err != nil {
-			return err
-		}
-		item := declaredSetting{Local: key.(string)} // A member name of an object is a string.
-		if err := decoder.Decode(&item); err != nil {
-			return err
-		}
-		*d = append(*d, item)
+	if trimmed := bytes.TrimSpace(data); trimmed[0] != '[' {
+		return nil, fmt.Errorf("plugin %s: plugin.json settings: the flat form is removed; declare settings as an array of pages (docs/spec/settings.md#declarations)", plugin)
 	}
-	return nil
+	if err := json.Unmarshal(data, &pages); err != nil {
+		return nil, fmt.Errorf("plugin %s: plugin.json settings: %w", plugin, err)
+	}
+	return pages, nil
+}
+
+// definitions returns the setting of each keyed item of the pages under the plugin id, in the order of the declaration, in the value
+// form that its component fixes (docs/spec/plugins.md#settings-declarations). The first item of a key declares it; an item with a source
+// and a component that holds no value declare none.
+func (d declaredPages) definitions(plugin string) []SettingDefinition {
+	var definitions []SettingDefinition
+	seen := map[string]bool{}
+	for _, page := range d {
+		for _, section := range page.Sections {
+			for _, item := range section.Items {
+				if item.Key == "" || seen[item.Key] {
+					continue
+				}
+				definition := SettingDefinition{Key: plugin + "." + item.Key, Plugin: plugin, Label: item.Label, Description: item.Description,
+					Default: item.Default}
+				switch {
+				case item.Category != "":
+					definition.Type, definition.Category = "plugin", item.Category
+				case item.Component == "Toggle":
+					definition.Type = "boolean"
+				case item.Component == "Segmented" || item.Component == "Select":
+					definition.Type = "enum"
+					for _, value := range item.Values {
+						definition.Values = append(definition.Values, value.Value)
+					}
+				case item.Component == "Number" || item.Component == "Slider":
+					definition.Type, definition.Minimum, definition.Maximum = "integer", item.Min, item.Max
+				case item.Component == "Text" && item.Kind == "address":
+					definition.Type = "address"
+				case item.Component == "Text":
+					definition.Type, definition.MaxLength = "string", item.MaxLength
+				default:
+					continue
+				}
+				seen[item.Key] = true
+				definitions = append(definitions, definition)
+			}
+		}
+	}
+	return definitions
 }
 
 // readLoadedPlugins returns the plugins of the installed document in id order and their setting definitions, in which a value of
@@ -84,8 +128,8 @@ func readLoadedPlugins(installed, environment []byte) ([]LoadedPlugin, []Setting
 					ID   string `json:"id"`
 					Name string `json:"name"`
 				} `json:"sections"`
-				Settings   declaredSettings `json:"settings"`
-				Categories []string         `json:"categories"`
+				Settings   json.RawMessage `json:"settings"`
+				Categories []string        `json:"categories"`
 			} `json:"manifest"`
 		} `json:"plugins"`
 	}
@@ -118,11 +162,12 @@ func readLoadedPlugins(installed, environment []byte) ([]LoadedPlugin, []Setting
 			plugin.Sections = append(plugin.Sections, LoadedSection{ID: section.ID, Name: section.Name})
 		}
 		plugins = append(plugins, plugin)
-		for _, item := range entry.Manifest.Settings {
-			definition := SettingDefinition{Key: entry.ID + "." + item.Local, Plugin: entry.ID, Type: item.Type, Label: item.Label,
-				Description: item.Description, Values: item.Values, Minimum: item.Minimum, Maximum: item.Maximum, MaxLength: item.MaxLength,
-				Default: item.Default, Category: item.Category}
-			if value, ok := declared.Settings[entry.ID][item.Local]; ok {
+		pages, err := readPages(entry.ID, entry.Manifest.Settings)
+		if err != nil {
+			return nil, nil, err
+		}
+		for _, definition := range pages.definitions(entry.ID) {
+			if value, ok := declared.Settings[entry.ID][strings.TrimPrefix(definition.Key, entry.ID+".")]; ok {
 				definition.Default = value
 			}
 			definitions = append(definitions, definition)

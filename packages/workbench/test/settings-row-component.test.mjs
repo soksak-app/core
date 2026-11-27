@@ -9,12 +9,12 @@ import { startSettingsTab, openSettingsTab } from "./support/settings-tab-window
 const FIXTURE = {
   id: "fixture", name: "Fixture", description: "Fixture card.", mark: "f", icon: "<path/>",
   surface: { composition: { kind: "view", page: "ui/page.html", regions: [{ name: "page", kind: "document", input: "native" }], overlays: [] } },
-  settings: {
-    shape: { label: "모양", type: "enum", values: ["block", "underline", "beam"], default: "block" },
-    columns: { label: "열", type: "integer", minimum: 20, maximum: 400, default: 80 },
-    family: { label: "글꼴", type: "string", maxLength: 40, default: "Menlo" },
-    home: { label: "홈 주소", type: "address", default: "" },
-  },
+  settings: [{ id: "main", label: "Main", description: "Sample page.", sections: [{ id: "s", label: "S", items: [
+    { component: "Segmented", label: "모양", key: "shape", values: [{ value: "block", label: "block" }, { value: "underline", label: "underline" }, { value: "beam", label: "beam" }], default: "block" },
+    { component: "Number", label: "열", key: "columns", min: 20, max: 400, default: 80 },
+    { component: "Text", label: "글꼴", key: "family", kind: "text", maxLength: 40, default: "Menlo" },
+    { component: "Text", label: "홈 주소", key: "home", kind: "address", default: "" },
+  ] }] }],
 };
 
 const ctx = await startSettingsTab(null, {
