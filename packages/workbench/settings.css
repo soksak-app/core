@@ -563,6 +563,19 @@
   font-size: var(--text-caption);
 }
 
+.set-foot__line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* The ok icon of the line of saving: the ok tone of the tab, as the ok Badge (docs/spec/settings.md#saving-and-undo). */
+.set-foot__ok {
+  display: inline-flex;
+  flex: none;
+  color: var(--rail);
+}
+
 .set-toast {
   display: flex;
   align-items: center;

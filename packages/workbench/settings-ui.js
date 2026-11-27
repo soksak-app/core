@@ -225,7 +225,7 @@ function menuEl() {
 
 /** The foot: the line of saving and the undo toast (docs/spec/settings.md#saving-and-undo). */
 function footEl() {
-  return foot("✓ 바꾼 값은 바로 저장된다", undoElement());
+  return foot("바꾼 값은 바로 저장된다", undoElement());
 }
 
 /** The key of the visible content: a change of the page, the scope, the plugin, the edited set or the search starts at the top. */

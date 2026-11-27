@@ -766,10 +766,14 @@ export function menuCount(text) {
   return element("span", "set-count", text);
 }
 
-/** The foot: the line of saving and the undo toast when one is shown (docs/spec/settings.md#saving-and-undo). */
+/** The foot: the line of saving, the ok icon of the design and its text, and the undo toast when one is shown (docs/spec/settings.md#saving-and-undo). */
 export function foot(saved, toast = null) {
   const el = element("footer", "set-foot");
-  el.append(element("span", "set-foot__saved", saved));
+  const line = element("span", "set-foot__line");
+  const mark = element("span", "set-foot__ok");
+  mark.insertAdjacentHTML("afterbegin", designIcon("badge-ok"));
+  line.append(mark, element("span", "set-foot__saved", saved));
+  el.append(line);
   if (toast !== null) el.append(toast);
   return el;
 }
