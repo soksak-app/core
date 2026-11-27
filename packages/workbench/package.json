@@ -86,6 +86,7 @@
     "components-card.js",
     "components-home.js",
     "components-shell.js",
+    "components-sidebar.js",
     "plane.js",
     "group-tree.js",
     "picker-layer.js",
