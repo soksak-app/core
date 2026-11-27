@@ -4,6 +4,13 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-27
+- F1290-22: 프로젝트 홈이 디자인 런처와 마크업이 같다: 아이콘, 동작 이름, listbox와 option 역할, 고정 상태, 행 색, 바닥 키 안내.
+- F1290-22: 프로젝트 홈이 디자인 런처와 마크업과 크기가 같다: 아이콘, 동작 이름, listbox와 option 역할, 고정 상태, 행 색, 바닥 키 안내, 모든 크기는 workbench.json의 메트릭이다.
+- F1290-26: 셸 모듈이 보이는 개체를 `components-shell.js`의 컴포넌트로 그리며, 검사는 피커, 표면 상태, 활동 아이콘과 대화상자 자리에서 발견 사항을 내지 않는다.
+- F1290-19: 플레인의 탭 자리표시자와 라이브러리 판 불일치 페이지가 보이는 개체를 `components-card.js`의 컴포넌트로 그린다.
+- F1290-18: 플레인의 창 사이드바와 카드 사이드바가 보이는 개체를 `components-card.js`의 컴포넌트로 그린다.
+- F1290-17: 플레인의 카드 생성과 카드 머리줄이 보이는 개체를 `components-card.js`의 컴포넌트로 그린다.
+- F1290-9: 프로젝트 홈이 보이는 개체를 `components-home.js`의 컴포넌트로 그리고, 컴포넌트 검사가 `home.js`에서 발견 사항을 내지 않는다.
 - F1290-21: 프로젝트 탭 높이 테스트가 공간 탭 높이가 아니라 선언된 프로젝트 칩 높이(24 point)와 비교한다. 프로젝트 탭 명세와 같다.
 
 - F1217-17-16: mygo host가 섹션 추가… select의 각 항목에 플러그인 id를 힌트로 보인다. 웹 host와 같다.
@@ -51,15 +58,6 @@
 - F1217-18-6: 제목줄의 프로젝트 탭이 선언된 24 point 높이와 10 point 가로 여백의 칩이 된다.
 - F1250-2-6: 설정 명세가 Search의 단축키를 정한다. `shortcut`은 core.settings-tab.find.focus를 매개변수 {item}과 함께 실행하는 shortcuts.json 항목을 이름으로 준다. 검색칸은 그 항목의 key를 ⌘ 형식으로 보이며, key가 비어 있는 동안에는 힌트가 없다.
 - F1217-17-23-3: plugin-api, Go, Rust 리더가 Order 컴포넌트의 rowControls와 note 속성을 검사한다. rowControls는 "toggle"과 sidebar-sets 원천, 글 prefix를 가진 select 항목의 목록이고, note는 focus다.
-- F1290-9: 프로젝트 홈이 보이는 개체를 `components.js`의 컴포넌트로 그리고, 컴포넌트 검사가 `home.js`에서 발견 사항을 내지 않는다.
-- F1290-22: 프로젝트 홈이 디자인 런처와 마크업이 같다: 아이콘, 동작 이름, listbox와 option 역할, 고정 상태, 행 색, 바닥 키 안내.
-- F1290-22: 프로젝트 홈이 디자인 런처와 마크업과 크기가 같다: 아이콘, 동작 이름, listbox와 option 역할, 고정 상태, 행 색, 바닥 키 안내, 모든 크기는 workbench.json의 메트릭이다.
-- F1290-26: 셸 모듈이 보이는 개체를 `components-shell.js`의 컴포넌트로 그리며, 검사는 피커, 표면 상태, 활동 아이콘과 대화상자 자리에서 발견 사항을 내지 않는다.
-- F1290-19: 플레인의 탭 자리표시자와 라이브러리 판 불일치 페이지가 보이는 개체를 `components-card.js`의 컴포넌트로 그린다.
-- F1290-18: 플레인의 창 사이드바와 카드 사이드바가 보이는 개체를 `components-card.js`의 컴포넌트로 그린다.
-- F1290-17: 플레인의 카드 생성과 카드 머리줄이 보이는 개체를 `components-card.js`의 컴포넌트로 그린다.
-- F1290-9: 프로젝트 홈이 보이는 개체를 `components-home.js`의 컴포넌트로 그리고, 컴포넌트 검사가 `home.js`에서 발견 사항을 내지 않는다.
-- F1290-3: 컴포넌트 검사가 설정 모듈이 컴포넌트 집합 밖에서 그리는 보이는 요소마다 실패하고 파일과 줄을 적는다.
 - F1250-2-5: 웹 리더가 데이터 컴포넌트의 값 형식을 읽는다. Status는 core.setup의 part를 읽고 오류 part에 톤 warn의 배지 `오류`를 보인다. `source`를 가진 Chip은 {value, label} 목록을 읽는다. Chip의 remove는 boolean이며 × 는 항목 command를 실행한다. null을 주는 source는 빈 상태를 그린다.
 - F1217-17-8: web host가 찾아보기 행의 버튼 설치에 더하기 아이콘을 그린다.
 - F1231-3-2: section body의 seat 시험은 머리 행과 상태 행이 생기기 전의 fill section 높이 214 point를 기대했다. 이제 선언된 foot-h로 높이를 구한다. 코드는 바뀌지 않았다.

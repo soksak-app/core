@@ -4,6 +4,13 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-27
+- F1290-22: The project home matches the design launcher in its markup: icons, action labels, listbox and option roles, pin state, row tint and footer keys.
+- F1290-22: The project home matches the design launcher in its markup and sizes: icons, labels, listbox and option roles, pin state, row tint, footer keys, and every size as a metric of workbench.json.
+- F1290-26: The shell modules draw their objects through components of `components-shell.js`, and the check reports no finding for the picker, surface status, activity and dialog seat.
+- F1290-19: The placeholder of a tab and the version mismatch page of the plane draw their objects through components of `components-card.js`.
+- F1290-18: The window sidebars and the card sidebars of the plane draw their objects through components of `components-card.js`.
+- F1290-17: The card creation and the card head of the plane draw their objects through components of `components-card.js`.
+- F1290-9: The project home draws its objects through components of `components-home.js`, and the component check reports no finding for `home.js`.
 - F1290-21: The project tab test compares the tab height with the declared project chip height (24 points), as the project tab spec states, not with the space tab height.
 
 - F1217-17-16: The mygo host shows the plugin id of each section option of the select 섹션 추가… as its hint, as the web host does.
@@ -51,15 +58,6 @@
 - F1217-18-6: A project tab of the top bar is a chip of the declared height and padding, 24 points high with 10 points of side padding.
 - F1250-2-6: The settings specification states the Search shortcut: `shortcut` names the shortcuts.json entry that runs core.settings-tab.find.focus with the params {item}, and the search field shows the entry's key in ⌘ form, or no hint while the key is empty.
 - F1217-17-23-3: The plugin-api, Go and Rust readers check the rowControls and note props of the Order component: rowControls is a list of "toggle" and of select entries with the sidebar-sets source and a text prefix, and note is focus.
-- F1290-9: The project home draws its objects through components of `components.js`, and the component check reports no finding for `home.js`.
-- F1290-22: The project home matches the design launcher in its markup: icons, action labels, listbox and option roles, pin state, row tint and footer keys.
-- F1290-22: The project home matches the design launcher in its markup and sizes: icons, labels, listbox and option roles, pin state, row tint, footer keys, and every size as a metric of workbench.json.
-- F1290-26: The shell modules draw their objects through components of `components-shell.js`, and the check reports no finding for the picker, surface status, activity and dialog seat.
-- F1290-19: The placeholder of a tab and the version mismatch page of the plane draw their objects through components of `components-card.js`.
-- F1290-18: The window sidebars and the card sidebars of the plane draw their objects through components of `components-card.js`.
-- F1290-17: The card creation and the card head of the plane draw their objects through components of `components-card.js`.
-- F1290-9: The project home draws its objects through components of `components-home.js`, and the component check reports no finding for `home.js`.
-- F1290-3: The component check fails on each visible element that a settings module draws outside the component set, and names its file and line.
 - F1250-2-5: The web readers take the value forms of the data components: Status reads the parts of core.setup and shows the badge 오류 with tone warn for a part with an error, Chip with source reads its {value, label} list, Chip remove is a boolean that draws the × with the item command, and a source that gives null draws the empty state.
 - F1217-17-8: The web host draws the plus icon on the button 설치 of a Browse row.
 - F1231-3-2: The seat test of a section body expects a fill section 214 points high from before the head row and the status row existed; it now derives the height from the declared foot-h. The code is unchanged.
