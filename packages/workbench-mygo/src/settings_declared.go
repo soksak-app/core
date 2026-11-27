@@ -3,6 +3,7 @@ package workbench
 import (
 	"fmt"
 	"slices"
+	"strconv"
 )
 
 // The renderer of a declared settings page (docs/spec/settings.md#declarations), the mygo form of packages/workbench/settings-declared.js.
@@ -64,53 +65,56 @@ func (s *Shell) declaredPage(b *settingsBuilder, page DeclaredPage, plugin strin
 	for _, section := range page.Sections {
 		rows := make([]settingsRow, 0, len(section.Items))
 		for i, item := range section.Items {
-			row, err := s.declaredRow(b, item, plugin)
+			itemRows, err := s.declaredRows(b, item, plugin)
 			if err != nil {
 				return fmt.Errorf("settings page %s, section %s, item %d: %w", page.ID, section.ID, i, err)
 			}
-			rows = append(rows, row)
+			rows = append(rows, itemRows...)
 		}
 		b.group(section.Label, section.Description, rows...)
 	}
 	return nil
 }
 
-// pluginItemRow is the row of the stored setting local of a plugin, drawn from the first item of its settings pages that declares the key.
-func (s *Shell) pluginItemRow(b *settingsBuilder, plugin, local string) (settingsRow, error) {
+// pluginItemRows are the rows of the stored setting local of a plugin, drawn from the first item of its settings pages that declares the key.
+func (s *Shell) pluginItemRows(b *settingsBuilder, plugin, local string) ([]settingsRow, error) {
 	if loaded := s.loadedPlugin(plugin); loaded != nil {
 		for _, page := range loaded.Settings {
 			for _, section := range page.Sections {
 				for _, item := range section.Items {
 					if item.Key == local {
-						return s.declaredRow(b, item, plugin)
+						return s.declaredRows(b, item, plugin)
 					}
 				}
 			}
 		}
 	}
-	return settingsRow{}, fmt.Errorf("plugin %s declares no settings item of the key %s", plugin, local)
+	return nil, fmt.Errorf("plugin %s declares no settings item of the key %s", plugin, local)
 }
 
-// declaredRow is the row of one item, drawn with its component. A row of a stored setting has its scope controls and its description;
-// a plugin setting whose stored value names no loaded plugin shows its badge beside the choice (docs/spec/settings.md#plugins).
-func (s *Shell) declaredRow(b *settingsBuilder, item DeclaredItem, plugin string) (settingsRow, error) {
-	switch item.Component {
-	case "Theme":
-		// Theme stores the theme of the application, so its key is the core key theme on every page.
-		return s.themeRow(b), nil
-	case "Chip":
-		return s.chipRow(b, item), nil
-	}
+// declaredRows are the rows of one item, drawn with its component: one row, or one row per side of an Order. A row of a stored setting
+// has its scope controls and its description; a plugin setting whose stored value names no loaded plugin shows its badge beside the
+// choice (docs/spec/settings.md#plugins).
+func (s *Shell) declaredRows(b *settingsBuilder, item DeclaredItem, plugin string) ([]settingsRow, error) {
 	key := item.Key
 	if key != "" && plugin != "" {
 		key = plugin + "." + key
 	}
+	switch item.Component {
+	case "Theme":
+		// Theme stores the theme of the application, so its key is the core key theme on every page.
+		return []settingsRow{s.themeRow(b)}, nil
+	case "Chip":
+		return []settingsRow{s.chipRow(b, item)}, nil
+	case "Order":
+		return s.orderRows(b, key)
+	}
 	control, err := s.declaredControl(b, item, key)
 	if err != nil {
-		return settingsRow{}, err
+		return nil, err
 	}
 	if key == "" {
-		return settingsRow{name: item.Label, description: item.Description, controls: []*SettingsControl{control}}, nil
+		return []settingsRow{{name: item.Label, description: item.Description, controls: []*SettingsControl{control}}}, nil
 	}
 	row := s.row(b, item.Label, control)
 	if id, missing := s.settings.Missing(key); missing {
@@ -118,7 +122,28 @@ func (s *Shell) declaredRow(b *settingsBuilder, item DeclaredItem, plugin string
 	}
 	row.key, row.description = key, item.Description
 	b.model.declaredRows = append(b.model.declaredRows, row)
-	return row, nil
+	return []settingsRow{row}, nil
+}
+
+// orderRows are the rows of an Order item: one row per side in the stored order, with its number, its name and the buttons ↑ and ↓,
+// which store the whole new order (docs/spec/settings.md#order-rows).
+func (s *Shell) orderRows(b *settingsBuilder, key string) ([]settingsRow, error) {
+	order, ok := s.value(key).([]any)
+	if !ok {
+		return nil, fmt.Errorf("order %s is not a list: %v", key, s.value(key))
+	}
+	scope := s.controlScope(key)
+	rows := make([]settingsRow, 0, len(order))
+	for index, item := range order {
+		side, ok := item.(string)
+		if !ok {
+			return nil, fmt.Errorf("order %s has a side that is not text: %v", key, item)
+		}
+		row := settingsRow{side: true, number: strconv.Itoa(index + 1), name: sideNames[side], key: key}
+		row.controls = append(row.controls, orderButtons(b, key, order, index, scope)...)
+		rows = append(rows, row)
+	}
+	return rows, nil
 }
 
 // chipRow is the row of a Chip item: one chip per value with its label in the flow of a line, and the × of a removable chip, which runs
@@ -208,11 +233,11 @@ func (s *Shell) declaredControl(b *settingsBuilder, item DeclaredItem, key strin
 }
 
 // declaredDrawnComponents are the components of the set that the renderer of this file draws on a plugin page.
-var declaredDrawnComponents = []string{"Toggle", "Segmented", "Select", "Number", "Slider", "Text", "Button", "Theme", "Chip", "Search"}
+var declaredDrawnComponents = []string{"Toggle", "Segmented", "Select", "Number", "Slider", "Text", "Button", "Theme", "Chip", "Search", "Order"}
 
 // declaredPendingComponents are the components of the set that the settings tab of mygo does not draw yet. A plugin page that names one
 // is refused by name (dropUndrawn), and the checklist item F1250-4-13 draws each of them. A name in neither list is not a component.
-var declaredPendingComponents = []string{"SetupStatus", "Badge", "Order", "Folder", "AccountList", "Status",
+var declaredPendingComponents = []string{"SetupStatus", "Badge", "Folder", "AccountList", "Status",
 	"PluginHead", "PluginRow", "InstalledList", "BrowseHead", "BrowseRow", "LookPreview", "SetList", "Toast", "ChipOpen", "ChipClose",
 	"ClosedHint", "Caption", "SearchHead", "PluginList", "BrowseCard", "SetConfirm", "SetEditor", "Menu", "MenuItem", "PageHead", "Foot",
 	"MainColumn", "Pane"}
@@ -268,6 +293,8 @@ func lowerDeclaredItem(plugin string, item DeclaredItem) (SettingDefinition, err
 		for _, value := range item.Values {
 			definition.Values = append(definition.Values, value.Value)
 		}
+	case "Order":
+		definition.Type = "order"
 	case "Number", "Slider":
 		definition.Type, definition.Minimum, definition.Maximum = "integer", item.Min, item.Max
 	case "Text":
