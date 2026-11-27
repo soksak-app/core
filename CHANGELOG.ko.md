@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1250-4-6: mygo 설정 탭은 web 탭처럼 값을 ui-mono-font로 그린다. theme 이름과 option hint는 set-text-xs, Number 값과 주소 칸은 set-text-sm이고, Number의 단위는 set-text-xs의 muted 별도 글이다.
 - F1250-4-5: mygo switch는 focus color 대신 디자인의 Toggle이다. set-toggle-w × set-toggle-h이고, 꺼짐은 edge track과 text color knob, 켜짐은 rail track과 accent 위 text color knob이다. 더는 아무도 읽지 않는 switch-* metric은 모든 workbench.json 사본에서 없앴다.
 - F1250-4: mygo foot toast는 web toast처럼 선언된 metric set-toast-pad-l과 space-1을 읽고, 각 workbench.json 사본은 set-foot-h와 set-toast-h를 한 번만 선언한다. 이를 되풀이하던 mygo metric set-toast-pad-start와 set-toast-pad-end는 없앴다.
 - F1250-4-4: 모든 mygo 설정 페이지의 모든 group을 선언된 section과 같은 디자인의 section으로 그린다. text color의 label과 설명 아래에 row를 담은 테두리 box가 있고 두 row 사이에 edge 선 하나가 있다. rail color 이름의 평범한 group은 없앴다.

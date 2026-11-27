@@ -209,7 +209,9 @@ func (s *Shell) declaredControl(b *settingsBuilder, item DeclaredItem, key strin
 		return control, nil
 	case "Text":
 		if item.Kind == "address" {
-			return s.textField(b, key, 2048), nil
+			control := s.textField(b, key, 2048)
+			control.mono = true
+			return control, nil
 		}
 		return s.textField(b, key, item.MaxLength), nil
 	case "Search":

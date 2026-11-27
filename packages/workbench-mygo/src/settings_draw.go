@@ -193,6 +193,10 @@ func (s *Shell) drawSettingsFoot(c *ui.Context, width, height float32, pane sett
 // settingsFont is the UI font of the declaration, in which the settings tab draws its text and its fields (docs/spec/settings.md#pages).
 func (s *Shell) settingsFont() string { return s.options.Declared.ChromeValue("ui-font") }
 
+// settingsMono is the UI mono font of the declaration, in which the settings tab draws values: theme names, option hints, numbers and
+// addresses (docs/spec/settings.md#controls).
+func (s *Shell) settingsMono() string { return s.options.Declared.ChromeValue("ui-mono-font") }
+
 // settingsPlain are the plain controls of the settings tab, which draw their text in the UI font as the fields of the web tab inherit it.
 func (s *Shell) settingsPlain() PlainControls {
 	plain := s.plainControls()
@@ -803,7 +807,11 @@ func (s *Shell) drawSwatch(c *ui.Context, control *SettingsControl, pane setting
 				card(func() {})
 			})
 		})
-		ui.Text(c, control.Label).FontSize(s.textCaption()).TextColor(name).AlignSelf(ui.Center)
+		// .set-theme__n: the name in the mono font at set-text-xs, at weight 600 while the theme is the chosen one.
+		label := ui.Text(c, control.Label).Font(s.settingsMono()).FontSize(s.settingsText("set-text-xs")).TextColor(name).AlignSelf(ui.Center)
+		if name == s.palette.Fg {
+			label.FontWeight(600)
+		}
 	})
 }
 
@@ -872,7 +880,7 @@ func (s *Shell) drawSelect(c *ui.Context, control *SettingsControl, pane setting
 				ui.Text(c, control.labels[id]).FontSize(s.textControl()).Grow(1)
 				// The hint stands at the end of the option, after the room of the hint gap, in the muted small text (.set-opt__hint).
 				if hint, ok := control.hints[id]; ok {
-					ui.Text(c, hint).FontSize(s.textCaption()).TextColor(s.palette.Muted).NoWrap().Padding(0, 0, 0, pane.hintGap)
+					ui.Text(c, hint).Font(s.settingsMono()).FontSize(s.settingsText("set-text-xs")).TextColor(s.palette.Muted).NoWrap().Margin(0, 0, 0, pane.hintGap)
 				}
 			})
 		}
@@ -971,12 +979,11 @@ func (s *Shell) drawNumberBox(c *ui.Context, control *SettingsControl, shown str
 	if !drafted {
 		value = shown
 	}
-	mono := s.options.Declared.ChromeValue("ui-mono-font")
 	plain := s.settingsPlain()
 	ui.Box(c).Width(pane.numW).Height(pane.fieldH).Shrink(0).Children(func() {
 		s.binder.Control(c, name, control.Command.Name, key)
 		field := plain.field(c, s.binder.Bound(ui.TextInputBase(c, &value), name)).Label(key+" 값").Width(pane.numW).Basis(pane.numW).Height(pane.fieldH).
-			Padding(plain.PadY, pane.numPadEnd, plain.PadY, pane.numPadStart).Font(mono).FontSize(s.settingsText("set-text-sm")).TextAlign(ui.End)
+			Padding(plain.PadY, pane.numPadEnd, plain.PadY, pane.numPadStart).Font(s.settingsMono()).FontSize(s.settingsText("set-text-sm")).TextAlign(ui.End)
 		if field.Changed() {
 			w.drafts[draft] = value
 			drafted = true
@@ -1037,7 +1044,11 @@ func (s *Shell) drawStepper(c *ui.Context, control *SettingsControl, pane settin
 	// The box of the stepper is one input of the field height, exposed as core.settings-tab.stepper (docs/spec/settings.md#controls).
 	s.exposedBox(c, "core.settings-tab.stepper", "", control.item()).Row().Shrink(0).Role(ui.RoleGroup).Label(control.Label).Height(pane.fieldH).Gap(pane.segGap).Padding(pane.segPad).AlignItems(ui.Center).Border(s.palette.BorderWidth, s.palette.Edge).Radius(s.radiusSmall()).Background(s.palette.Bg).Children(func() {
 		s.drawStepButton(c, control, "−", "down", math.Max(control.lo, value-1), pane)
-		ui.Text(c, *control.Value+" "+control.unit).NoWrap().FontSize(s.textSmall()).TextColor(s.palette.Fg)
+		// The value in the mono font (.set-num) and its unit in the small muted text (.set-unit-in).
+		ui.Text(c, *control.Value).NoWrap().Font(s.settingsMono()).FontSize(s.settingsText("set-text-sm")).TextColor(s.palette.Fg)
+		if control.unit != "" {
+			ui.Text(c, control.unit).NoWrap().FontSize(s.settingsText("set-text-xs")).TextColor(s.palette.Muted)
+		}
 		s.drawStepButton(c, control, "+", "up", math.Min(control.hi, value+1), pane)
 	})
 }
@@ -1078,6 +1089,10 @@ func (s *Shell) drawTextControl(c *ui.Context, control *SettingsControl) {
 	ui.Box(c).Grow(1).Basis(0).Children(func() {
 		s.binder.Control(c, control.Name, control.Command.Name, key)
 		field := s.settingsPlain().field(c, s.binder.Bound(ui.TextInputBase(c, &value), control.Name)).Label(key).Placeholder(control.Label).Grow(1).Height(s.readSettingsPane().fieldH)
+		if control.mono {
+			// An address field draws its text in the mono font at set-text-sm (.set-input--mono).
+			field.Font(s.settingsMono()).FontSize(s.settingsText("set-text-sm"))
+		}
 		if field.Changed() {
 			w.drafts[key] = value
 			drafted = true

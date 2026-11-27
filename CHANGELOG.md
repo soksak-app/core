@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1250-4-6: The mygo settings tab draws its values in ui-mono-font, as the web tab does: the theme name and the option hint at set-text-xs, and the Number value and the address field at set-text-sm; the unit of a Number is a separate muted text at set-text-xs.
 - F1250-4-5: A mygo switch is the Toggle of the design: set-toggle-w by set-toggle-h, an edge track and a knob in the text color while off, and a rail track and a knob in the text color on the accent while on, in place of the focus color; the switch-* metrics, which nothing reads any more, are removed from every workbench.json copy.
 - F1250-4: The mygo foot toast reads the declared metrics set-toast-pad-l and space-1, as the web toast does, and each workbench.json copy declares set-foot-h and set-toast-h once; the mygo metrics set-toast-pad-start and set-toast-pad-end, which repeated them, are removed.
 - F1250-4-4: Every group of every mygo settings page is drawn as the section of the design that a declared section has: its label in the text color and its description above a bordered box of its rows, with one edge line between two rows; the plain group with a name in the rail color is removed.

@@ -1,0 +1,130 @@
+package workbench_test
+
+import (
+	"math"
+	"testing"
+
+	"github.com/egoist/mygo/ui"
+	workbench "github.com/soksak-app/core/packages/workbench-mygo/src"
+)
+
+// monoWidth is the width of the text in the UI mono font of the declaration at the chrome size name, as a plain tester lays it out.
+func monoWidth(t *testing.T, text, size string) float32 {
+	t.Helper()
+	declared, err := workbench.Declared()
+	if err != nil {
+		t.Fatal(err)
+	}
+	points, _ := declared.Metric(size)
+	plain := ui.NewTester(func(c *ui.Context) {
+		ui.Row(c).Children(func() { ui.Text(c, text).FontSize(float32(points)).Font(declared.ChromeValue("ui-mono-font")) })
+	}, 1000, 100)
+	node, ok := nodeLabeled(plain.ElementTree(), text)
+	if !ok {
+		t.Fatalf("no plain element of %q", text)
+	}
+	return node.Bounds.W
+}
+
+// fieldInk is the width of the drawn text inside a text field: from the first to the last column between its edges that holds a pixel
+// other than the fill at the end of the field.
+func fieldInk(f *shellFixture, box ui.Rect) float32 {
+	f.t.Helper()
+	img := f.tester.Image()
+	scale := float32(img.Bounds().Dx()) / f.tester.ElementTree()[0].Bounds.W
+	pixel := func(x, y float32) [4]uint8 {
+		c := img.RGBAAt(int(x*scale), int(y*scale))
+		return [4]uint8{c.R, c.G, c.B, c.A}
+	}
+	fill := pixel(box.X+box.W-3, box.Y+box.H/2)
+	first, last := float32(-1), float32(-1)
+	for x := box.X + 3; x < box.X+box.W-3; x += 0.5 {
+		for y := box.Y + 4; y < box.Y+box.H-4; y += 0.5 {
+			if pixel(x, y) != fill {
+				if first < 0 {
+					first = x
+				}
+				last = x
+				break
+			}
+		}
+	}
+	if first < 0 {
+		f.t.Fatalf("the field at %+v draws no text", box)
+	}
+	return last - first
+}
+
+// swatchNameInk is the width of the drawn name of the theme swatch labelled name: the swatch is one element, so the ink is read in the
+// band of its name, the bottom line of the swatch inside its padding.
+func swatchNameInk(f *shellFixture, name string) float32 {
+	f.t.Helper()
+	swatch, ok := nodeLabeled(f.tester.ElementTree(), name)
+	if !ok {
+		f.t.Fatalf("no swatch %s: %q", name, f.tester.Texts())
+	}
+	declared, err := workbench.Declared()
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	padding, _ := declared.Metric("theme-swatch-pad")
+	pad := float32(padding)
+	box := swatch.Bounds
+	top, bottom := box.Y+box.H-pad-14, box.Y+box.H-pad
+	background := f.pixelOf(box.X+pad+1, bottom-1)
+	first, last := float32(-1), float32(-1)
+	for x := box.X + pad + 1; x < box.X+box.W-pad-1; x += 0.5 {
+		for y := top; y < bottom; y += 0.5 {
+			if f.pixelOf(x, y) != background {
+				if first < 0 {
+					first = x
+				}
+				last = x
+				break
+			}
+		}
+	}
+	if first < 0 {
+		f.t.Fatalf("the swatch %s draws no name", name)
+	}
+	return last - first
+}
+
+// The settings tab draws in the UI mono font the texts that the web tab draws in it: the name of a theme, the hint of an option, the
+// value of a Number and the text of an address field (docs/spec/settings.md#controls).
+func TestTheSettingsTabDrawsValuesInTheMonoFont(t *testing.T) {
+	f := declaredPluginPage(t, `{"component":"Theme","label":"테마","key":"theme","default":"midnight"},`+
+		`{"component":"Select","label":"모델","key":"model","default":"m1","values":[{"value":"m1","label":"One","hint":"iiiiiiii"},{"value":"m2","label":"Two"},{"value":"m3","label":"Three"},{"value":"m4","label":"Four"}]},`+
+		`{"component":"Number","label":"개수","key":"count","default":7,"min":0,"max":9,"step":1,"unit":"개"},`+
+		`{"component":"Text","label":"좁은 주소","key":"narrow","kind":"address","default":"https://iiiiiiii"},`+
+		`{"component":"Text","label":"넓은 주소","key":"wide","kind":"address","default":"https://WWWWWWWW"}`)
+	exact := func(what string, got, want float32) {
+		if math.Abs(float64(got-want)) > 0.01 {
+			t.Errorf("%s is %v wide; in the mono font it is %v", what, got, want)
+		}
+	}
+	// The name of a theme is part of its swatch element, so its ink tells its font: the ink of each name is its width in the mono font,
+	// less the side bearings of its first and last letters. In a proportional font slate, with its narrow l and t, is much narrower.
+	for _, name := range []string{"slate", "ember"} {
+		if ink, want := swatchNameInk(f, name), monoWidth(t, name, "set-text-xs"); math.Abs(float64(ink-want)) > 2.5 {
+			t.Errorf("the theme name %s draws %v wide; in the mono font it is %v", name, ink, want)
+		}
+	}
+	value, ok := nodeLabeled(f.tester.ElementTree(), "7")
+	if ok {
+		exact("the value of the Number", value.Bounds.W, monoWidth(t, "7", "set-text-sm"))
+	} else {
+		t.Errorf("no text of the value 7 of the Number, apart from its unit")
+	}
+	narrow := fieldInk(f, f.box("core.settings-tab.text", "acme.narrow"))
+	wide := fieldInk(f, f.box("core.settings-tab.text", "acme.wide"))
+	if math.Abs(float64(narrow-wide)) > 1 {
+		t.Errorf("the address https://iiiiiiii draws %v wide and https://WWWWWWWW %v; the mono font draws them equally wide", narrow, wide)
+	}
+	f.click("core.settings-tab.choice", "acme.model")
+	hint, ok := nodeLabeled(f.tester.ElementTree(), "iiiiiiii")
+	if !ok {
+		t.Fatalf("the open select shows no hint: %q", f.tester.Texts())
+	}
+	exact("the hint of an option", hint.Bounds.W, monoWidth(t, "iiiiiiii", "set-text-xs"))
+}
