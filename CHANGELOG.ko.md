@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-27
+- F1290-10: 프로젝트 home과 picker가 컴포넌트 집합의 컴포넌트로만 그린다. 그리는 함수가 컴포넌트가 되고, home과 picker는 이를 조합한다.
 - F1290-11: 카드 도구는 components-bars.js의 컴포넌트로 그리고, 이름, 명령과 툴팁은 그대로 둔다.
 - F1290-11: 제목 줄의 창 도구는 components_chrome.go의 컴포넌트로 그리고, 이름과 명령은 그대로 둔다.
 - F1290-11: 제목 줄 행은 components_chrome.go의 컴포넌트로 그리고, 요소, 이름과 명령은 그대로 둔다.

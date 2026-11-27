@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-27
+- F1290-10: The project home and the picker draw only through the component set: their drawing functions are components, and the home and the picker compose them.
 - F1290-11: The card tools are drawn by the components of components-bars.js, and their names, commands and tooltips are unchanged.
 - F1290-11: The window tools of the title bar are drawn by the components of components_chrome.go, and their names and commands are unchanged.
 - F1290-11: The title bar row is drawn by the component of components_chrome.go, and its elements, names and commands are unchanged.
