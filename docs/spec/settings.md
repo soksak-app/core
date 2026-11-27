@@ -584,7 +584,7 @@ The page lists the sets. Each set row shows:
 
 While a set is edited its row shows the button `완료` (primary, sm) in place of `편집`. `완료` runs `core.settings-tab.edit {set: null}`.
 
-Each set row is the element `core.settings-tab.set-card` with the set id as its item, drawn as a card of the design's `.set-row`: a border of 1 point, a padding of 10 points at the top and the bottom and 12 points at the start and the end. The name, the layout badge, the usage line and the section chips fill its first column, and its buttons stand in a second column at the end of the same row. The card of the edited set has the focus color as its edge.
+Each set row is the element `core.settings-tab.set-card` with the set id as its item, drawn as a card of the design's `.set-row`: a border of 1 point, a padding of 10 points at the top and the bottom and 12 points at the start and the end. The name, the layout badge, the usage line and the section chips fill its first column, and its buttons stand in a second column at the end of the same row. The head holds the name, the badge and the usage line 6 points apart (`set-card-name-gap`), and the lines of the first column stand 6 points apart (`set-card-line-gap`). The card of the edited set has the rail color as its edge, which is the `acc` of the design.
 
 Pressing `삭제` runs `core.settings-tab.confirm {kind: "set", id, answer: "ask"}`, which shows a confirmation under the row: `쓰는 곳은 “사용 안 함”이 된다.` when a link uses the set, else `삭제할까?`. The buttons are `취소` (ghost, sm), which runs the same command with `answer: "no"`, and `삭제` (danger, sm), which runs it with `answer: "yes"`. A `yes` answer runs `core.settings.sets.delete {id, scope}`.
 
