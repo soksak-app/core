@@ -608,6 +608,7 @@
 - F1217-17-10-3: 계정 행이 로그인 상태를 배지로, 만료를 따로 한 줄로 보인다.
 - F1217-17-10-2: status core.accounts가 보이는 계정 선언 plugin마다 계정을 담는다.
 - F1217-17-10-1: 에이전트 연동 page의 AccountList 컴포넌트가 계정 행과 위치별 명령 여섯 개를 그린다.
+- F1289-2-6: Go host가 호출 appearance에 답하고, 애플리케이션 외형의 각 변경을 이벤트 appearance로 알리며, Wails와 mygo가 native 관찰자 하나를 공유한다.
 - F1289-2-3: host가 애플리케이션 외형으로 상태 core.appearance를 내보내고, mygo workbench가 변경을 각 shell에 반영한다.
 - F1289-2-2: mygo workbench가 선언된 모드 선택지 dark, light, system을 제공하고, 모드 system에서 고른 테마를 그 모드로 저장한다.
 - F1289-2-1: mygo workbench가 모드 system을 시스템 외형에서 정한다.
