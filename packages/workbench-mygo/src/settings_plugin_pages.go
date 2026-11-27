@@ -557,9 +557,6 @@ func (s *Shell) buildPluginTab(b *settingsBuilder) error {
 	info = append(info, contributions...)
 	b.group(item.Name, item.ID, info...)
 	if declared := s.units[item.ID]; unit != nil && declared != nil && declared.Accounts != nil {
-		if w.accountPlugin != item.ID {
-			w.accountPlugin, w.accountName, w.accountKind, w.accountEdit, w.accountEditName = item.ID, "", declared.Accounts.Kinds[0].Value, "", ""
-		}
 		s.buildAccounts(b, unit, declared.Accounts)
 	}
 	if err := s.buildPluginSettings(b, item.ID); err != nil {

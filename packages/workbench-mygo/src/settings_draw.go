@@ -68,12 +68,8 @@ func (s *Shell) settingsForFrame(c *ui.Context, width, height float32) {
 	// Showing the agent page reads the setup parts (docs/spec/settings.md#agents); the page stands in the common scope while no
 	// project is selected.
 	s.setupOperations.Show(w.open && w.page == "agents" && (w.scope == "common" || s.settings.Project() == ""))
-	// Showing the plugin page reads the accounts of the plugin (docs/spec/plugins.md#accounts).
-	shown := ""
-	if w.open && w.page == "plugin" {
-		shown = w.chosen
-	}
-	s.accounts.Show(shown)
+	// Showing the agent page or a plugin page reads the accounts of the shown plugins (docs/spec/plugins.md#accounts).
+	s.accounts.Show(s.shownAccountPlugins())
 	if !w.open {
 		w.model = nil
 		return
@@ -81,9 +77,20 @@ func (s *Shell) settingsForFrame(c *ui.Context, width, height float32) {
 	if _, err := s.settingsModelNow(); err != nil {
 		s.closeSettings()
 		s.setupOperations.Show(false)
-		s.accounts.Show("")
+		s.accounts.Show(nil)
 		s.fail(err)
 	}
+}
+
+// declaringPlugins returns the ids of the loaded plugins that declare accounts, in the order of the loaded plugins.
+func (s *Shell) declaringPlugins() []string {
+	var ids []string
+	for _, plugin := range s.plugins {
+		if s.accounts.Declares(plugin.ID) {
+			ids = append(ids, plugin.ID)
+		}
+	}
+	return ids
 }
 
 // settingsModelNow returns the model of the current state. It builds the model only when the key of the state changed.
@@ -114,8 +121,7 @@ func (s *Shell) settingsKeyOf(locale string) settingsKey {
 		inputs: w.inputs, setup: s.setupOperations.Generation(), plugins: len(s.plugins), operation: operation,
 		locale: locale, project: s.settings.Project(),
 		page: w.page, scope: w.scope, query: w.query, find: w.find, filter: w.filter, chosen: w.chosen, editing: w.editing, browse: w.browse, confirm: w.confirm,
-		accountPlugin: w.accountPlugin, accountName: w.accountName, accountKind: w.accountKind,
-		accountEdit: w.accountEdit, accountEditName: w.accountEditName,
+		accountDrafts: w.accountDraftsVersion,
 	}
 }
 
@@ -935,11 +941,18 @@ func (s *Shell) drawSetupRow(c *ui.Context, control *SettingsControl, pane setti
 	})
 }
 
-// drawAccountRow draws a row of the group Accounts: the line of the account, its usage lines, and its controls in one line.
+// drawAccountRow draws a row of the group Accounts: the line of the account with its state badge, the expiry line, the usage lines, and
+// its controls in one line.
 func (s *Shell) drawAccountRow(c *ui.Context, control *SettingsControl, pane settingsPane) {
 	row := control.account
 	s.exposedBox(c, control.Name, "", control.item()).FillWidth().Column().Gap(pane.rowGap).Role(ui.RoleGroup).Label(control.Label).Children(func() {
-		ui.Text(c, row.line).Wrap().FontSize(s.textControl()).TextColor(s.palette.Fg)
+		ui.Row(c).FillWidth().Wrap().Gap(pane.nameGap).AlignItems(ui.Center).Children(func() {
+			ui.Text(c, row.line).Wrap().FontSize(s.textControl()).TextColor(s.palette.Fg)
+			s.drawControl(c, row.badge, pane)
+		})
+		if row.until != "" {
+			ui.Text(c, row.until).Wrap().FontSize(s.textSmall()).TextColor(s.palette.Muted)
+		}
 		for _, line := range row.usage {
 			ui.Text(c, line).Wrap().FontSize(s.textSmall()).TextColor(s.palette.Muted)
 		}

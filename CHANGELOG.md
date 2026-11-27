@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1217-17-10-5: The mygo host shows the accounts of each shown plugin in core.accounts, keeps each plugin's account draft apart, and draws its account rows with the identifier, the login badge and the expiry line.
 - F1217-17-10-4: The account groups draw each plugin with AccountList, and the account field commands take the plugin.
 - F1217-17-10-3: The account row shows the login state as a badge and the expiry on its own line.
 - F1217-17-10-2: The status core.accounts lists the accounts of every shown plugin that declares accounts.

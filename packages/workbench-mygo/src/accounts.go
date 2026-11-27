@@ -78,8 +78,14 @@ type AccountView struct {
 	Running bool           `json:"running"`
 }
 
-// AccountsStatus is the value of core.accounts while a page of a plugin with accounts shows.
+// AccountsStatus is the value of core.accounts while a settings page shows plugins: one entry for each shown plugin that declares
+// accounts, in the order of the plugin ids (docs/spec/plugins.md#accounts).
 type AccountsStatus struct {
+	Plugins []PluginAccounts `json:"plugins"`
+}
+
+// PluginAccounts is the entry of one plugin of core.accounts.
+type PluginAccounts struct {
 	Plugin   string        `json:"plugin"`
 	Accounts []AccountView `json:"accounts"`
 }
@@ -114,7 +120,8 @@ type Accounts struct {
 	queues  map[string]*accountQueue
 	folders map[string]string
 	lastRun int
-	shown   string
+	// shown holds the plugins whose accounts the settings tab shows, in the order they were shown.
+	shown []string
 }
 
 // accountQueue runs the status and logout runs of a plugin one after another.
@@ -762,34 +769,54 @@ func (a *Accounts) List(plugin string) ([]AccountView, error) {
 	return views, nil
 }
 
-// Show records the plugin whose page the settings tab shows, or ""; a page of a plugin with accounts that appears reads them.
-func (a *Accounts) Show(plugin string) {
-	appears := plugin != a.shown
-	a.shown = plugin
-	if appears && plugin != "" && a.Declares(plugin) {
-		a.readStates(plugin)
+// Show records the plugins whose accounts the settings tab shows; a plugin with accounts that appears reads them.
+func (a *Accounts) Show(plugins []string) {
+	var appeared []string
+	for _, plugin := range plugins {
+		if !slices.Contains(a.shown, plugin) {
+			appeared = append(appeared, plugin)
+		}
+	}
+	a.shown = plugins
+	for _, plugin := range appeared {
+		if a.Declares(plugin) {
+			a.readStates(plugin)
+		}
 	}
 }
 
-// Event reads the accounts of the shown page again when the window becomes the key window.
+// Event reads the accounts of the shown plugins again when the window becomes the key window.
 func (a *Accounts) Event() {
-	if a.shown != "" && a.Declares(a.shown) {
-		a.readStates(a.shown)
+	for _, plugin := range a.shown {
+		if a.Declares(plugin) {
+			a.readStates(plugin)
+		}
 	}
 }
 
-// Status returns the value of core.accounts, nil while no page of a plugin with accounts shows. A record of another form is shown
-// through the error display, and the status holds no account.
+// Status returns the value of core.accounts: one entry for each shown plugin that declares accounts, in the order of the plugin ids,
+// and nil while no plugin shows. A record of another form is shown through the error display, and the entry holds no account.
 func (a *Accounts) Status() any {
-	if a.shown == "" || !a.Declares(a.shown) {
+	if len(a.shown) == 0 {
 		return nil
 	}
-	views, err := a.List(a.shown)
-	if err != nil {
-		a.fail(a.shown, err)
-		views = []AccountView{}
+	var plugins []string
+	for _, plugin := range a.shown {
+		if a.Declares(plugin) {
+			plugins = append(plugins, plugin)
+		}
 	}
-	return AccountsStatus{Plugin: a.shown, Accounts: views}
+	sort.Strings(plugins)
+	entries := make([]PluginAccounts, 0, len(plugins))
+	for _, plugin := range plugins {
+		views, err := a.List(plugin)
+		if err != nil {
+			a.fail(plugin, err)
+			views = []AccountView{}
+		}
+		entries = append(entries, PluginAccounts{Plugin: plugin, Accounts: views})
+	}
+	return AccountsStatus{Plugins: entries}
 }
 
 // accountParams are the parameters of the account commands.

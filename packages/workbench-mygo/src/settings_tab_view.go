@@ -140,9 +140,12 @@ type SettingsControl struct {
 	account    *accountRow // the content of a row of the group Accounts
 }
 
-// accountRow is the content of a row of the group Accounts: the line of the account, its usage lines and its controls.
+// accountRow is the content of a row of the group Accounts: the line of the account, its state badge, its expiry line, its usage lines
+// and its controls.
 type accountRow struct {
 	line     string
+	badge    *SettingsControl
+	until    string
 	usage    []string
 	controls []*SettingsControl
 }
@@ -215,9 +218,10 @@ type settingsTab struct {
 	// revealGroup is the name of the group that the next draw scrolls into view, from core.settings-tab.nav with a group.
 	revealGroup string
 	drafts      map[string]string
-	// The fields of the group Accounts of the shown plugin page (docs/spec/plugins.md#accounts): the plugin of the page, the name and the
-	// kind of the row of core.settings-tab.account-add, the account whose name is edited and the text of its field. Another page clears them.
-	accountPlugin, accountName, accountKind, accountEdit, accountEditName string
+	// accountDrafts holds the draft of the group Accounts of each plugin (docs/spec/plugins.md#accounts). accountDraftsVersion advances
+	// with each change of a draft, and the settings key reads it.
+	accountDrafts        map[string]*accountDraft
+	accountDraftsVersion uint64
 	// builds counts the models that settingsBuild built, which the tests read (SettingsModelBuilds).
 	builds int
 	// inputs advances with each change of a setting, the plugins or the accounts; the model is kept while its key holds.
@@ -237,9 +241,7 @@ type settingsKey struct {
 	browse                           settingsBrowse
 	confirm                          settingsConfirm
 	chosen, editing                  string
-	accountPlugin                    string
-	accountName, accountKind         string
-	accountEdit, accountEditName     string
+	accountDrafts                    uint64
 }
 
 // settingsInputsChanged records a change that the settings model reads and asks the window for a frame.
@@ -755,32 +757,66 @@ func (s *Shell) declaredControl(b *settingsBuilder, definition SettingDefinition
 	return nil, fmt.Errorf("setting %s has no control for type %s", definition.Key, definition.Type)
 }
 
-// accountLogin is the login of an account as its row shows it.
-func accountLogin(account AccountView) string {
+// accountBadgeState is the login state of an account as its badge shows it, with the tone of the badge (docs/spec/settings.md#plugin-page).
+func accountBadgeState(account AccountView) (string, string) {
 	switch {
 	case account.Running:
-		return "로그인 중"
+		return "로그인 중", "acc"
 	case account.Login == nil:
-		return "-"
-	case *account.Login && account.Until != nil:
-		return "로그인됨 · " + *account.Until + "까지"
+		return "-", "neutral"
 	case *account.Login:
-		return "로그인됨"
+		return "로그인됨", "ok"
 	}
-	return "로그인 필요"
+	return "로그인 안 됨", "neutral"
 }
 
-// accountField is a text field of the group Accounts that runs command with its text as name.
-func accountField(b *settingsBuilder, key, command, now string) *SettingsControl {
-	return b.add(SettingsControl{Name: "core.settings-tab." + key, Key: text(key), Value: text(now), Command: settingCommand(command, nil), kind: controlText, param: "name", maxLength: 40})
+// accountDraft is the draft of the group Accounts of one plugin: the name and the kind of its new account row, and the account whose
+// name is edited with its text. An empty kind is the first kind of the declaration.
+type accountDraft struct {
+	name, kind     string
+	edit, editName string
 }
 
-// buildAccounts adds the group Accounts of a plugin that declares accounts: a row per account and the row of core.settings-tab.account-add.
-func (s *Shell) buildAccounts(b *settingsBuilder, plugin *LoadedPlugin, declared *accountsDeclaration) {
+// accountField is a text field of the group Accounts of plugin that runs command with its text as name.
+func accountField(b *settingsBuilder, key, command, plugin, now string) *SettingsControl {
+	return b.add(SettingsControl{Name: "core.settings-tab." + key, Key: text(key), Value: text(now), Command: settingCommand(command, map[string]any{"plugin": plugin}), kind: controlText, param: "name", maxLength: 40})
+}
+
+// accountDraftOf returns the draft of plugin, which is empty until one of its fields changes.
+func (s *Shell) accountDraftOf(plugin string) accountDraft {
+	if draft := s.settingsTab.accountDrafts[plugin]; draft != nil {
+		return *draft
+	}
+	return accountDraft{}
+}
+
+// changeAccountDraft applies change to the draft of plugin and advances the version of the drafts.
+func (s *Shell) changeAccountDraft(plugin string, change func(draft *accountDraft)) {
 	w := &s.settingsTab
+	if w.accountDrafts == nil {
+		w.accountDrafts = map[string]*accountDraft{}
+	}
+	draft := w.accountDrafts[plugin]
+	if draft == nil {
+		draft = &accountDraft{}
+		w.accountDrafts[plugin] = draft
+	}
+	change(draft)
+	w.accountDraftsVersion++
+}
+
+// buildAccounts adds the group Accounts of a plugin that declares accounts: a row per account and the row of the new account.
+func (s *Shell) buildAccounts(b *settingsBuilder, plugin *LoadedPlugin, declared *accountsDeclaration) {
+	b.group("계정", s.settings.Catalog.Rows.Accounts.Description, s.accountRows(b, plugin, declared)...)
+}
+
+// accountRows returns the rows of the account list of one plugin: a row per account, and the row of the new account, which takes its
+// name, kind and identifier from the draft of the plugin.
+func (s *Shell) accountRows(b *settingsBuilder, plugin *LoadedPlugin, declared *accountsDeclaration) []settingsRow {
+	draft := s.accountDraftOf(plugin.ID)
 	accounts, err := s.accounts.List(plugin.ID)
 	if err != nil {
-		// A record of another form fails the page through the error display, and the group shows no account.
+		// A record of another form fails the page through the error display, and the list shows no account.
 		s.accounts.fail(plugin.ID, err)
 		accounts = []AccountView{}
 	}
@@ -792,7 +828,7 @@ func (s *Shell) buildAccounts(b *settingsBuilder, plugin *LoadedPlugin, declared
 				kind = item.Label
 			}
 		}
-		content := &accountRow{line: account.Name + " · " + kind + " · " + accountLogin(account)}
+		content := &accountRow{line: account.ID + " · " + kind}
 		for _, usage := range account.Usage {
 			line := fmt.Sprintf("%s %s%%", usage.Label, strconv.FormatFloat(usage.Used, 'f', -1, 64))
 			if usage.Resets != nil {
@@ -802,12 +838,17 @@ func (s *Shell) buildAccounts(b *settingsBuilder, plugin *LoadedPlugin, declared
 		}
 		// The row stands before its controls in document order, as the element of the page holds them.
 		row := b.add(SettingsControl{Name: "core.settings-tab.account", kind: controlAccount, account: content})
+		state, tone := accountBadgeState(account)
+		content.badge = b.add(SettingsControl{Name: "core.settings-tab.account-state", Label: state, tone: tone, kind: controlBadge})
+		if account.Login != nil && *account.Login && account.Until != nil {
+			content.until = *account.Until + "까지"
+		}
 		params := map[string]any{"plugin": plugin.ID, "id": account.ID}
-		if w.accountEdit == account.ID {
+		if draft.edit == account.ID {
 			content.controls = append(content.controls,
-				accountField(b, "account-edit-name", "core.settings-tab.account-edit-name", w.accountEditName),
-				b.button("account-save:"+account.ID, "core.settings-tab.account-save", "저장", "core.accounts.rename", map[string]any{"plugin": plugin.ID, "id": account.ID, "name": w.accountEditName}),
-				b.button("account-edit-cancel:"+account.ID, "core.settings-tab.account-edit-cancel", "취소", "core.settings-tab.account-edit", map[string]any{"id": nil}))
+				accountField(b, "account-edit-name", "core.settings-tab.account-edit-name", plugin.ID, draft.editName),
+				b.button("account-save:"+account.ID, "core.settings-tab.account-save", "저장", "core.accounts.rename", map[string]any{"plugin": plugin.ID, "id": account.ID, "name": draft.editName}),
+				b.button("account-edit-cancel:"+account.ID, "core.settings-tab.account-edit-cancel", "취소", "core.settings-tab.account-edit", map[string]any{"plugin": plugin.ID, "id": nil}))
 		} else {
 			switch {
 			case account.Running:
@@ -818,11 +859,11 @@ func (s *Shell) buildAccounts(b *settingsBuilder, plugin *LoadedPlugin, declared
 				content.controls = append(content.controls, b.button("account-logout:"+account.ID, "core.settings-tab.account-logout", "로그아웃", "core.accounts.logout", params))
 			}
 			content.controls = append(content.controls,
-				b.button("account-edit:"+account.ID, "core.settings-tab.account-edit", "이름 변경", "core.settings-tab.account-edit", map[string]any{"id": account.ID}),
+				b.button("account-edit:"+account.ID, "core.settings-tab.account-edit", "이름 변경", "core.settings-tab.account-edit", map[string]any{"plugin": plugin.ID, "id": account.ID}),
 				b.button("account-remove:"+account.ID, "core.settings-tab.account-remove", "삭제", "core.accounts.remove", params))
 		}
 		// The label is the text of the row in document order, as the page reports the textContent of its row.
-		row.Label = content.line + strings.Join(content.usage, "")
+		row.Label = content.line + content.badge.Label + content.until + strings.Join(content.usage, "")
 		for _, control := range content.controls {
 			if control.kind == controlButton {
 				row.Label += control.Label
@@ -830,18 +871,24 @@ func (s *Shell) buildAccounts(b *settingsBuilder, plugin *LoadedPlugin, declared
 		}
 		rows = append(rows, settingsRow{controls: []*SettingsControl{row}})
 	}
+	kindNow := draft.kind
+	if kindNow == "" {
+		kindNow = declared.Kinds[0].Value
+	}
 	options := make([][2]string, len(declared.Kinds))
 	values := make([]string, len(declared.Kinds))
 	labels := make(map[string]string, len(declared.Kinds))
 	for i, item := range declared.Kinds {
 		options[i], values[i], labels[item.Value] = [2]string{item.Value, item.Label}, item.Value, item.Label
 	}
-	name := accountField(b, "account-name", "core.settings-tab.account-name", w.accountName)
-	kind := b.add(SettingsControl{Name: "core.settings-tab.account-kind", Key: text("account-kind"), Value: text(w.accountKind), Command: settingCommand("core.settings-tab.account-kind", nil),
+	name := accountField(b, "account-name", "core.settings-tab.account-name", plugin.ID, draft.name)
+	kind := b.add(SettingsControl{Name: "core.settings-tab.account-kind", Key: text("account-kind"), Value: text(kindNow), Command: settingCommand("core.settings-tab.account-kind", map[string]any{"plugin": plugin.ID}),
 		Options: values, kind: controlSelect, param: "kind", labels: labels})
-	add := b.button("account-add", "core.settings-tab.account-add", "추가", "core.accounts.add", map[string]any{"plugin": plugin.ID, "name": w.accountName, "kind": w.accountKind})
+	add := b.button("account-add", "core.settings-tab.account-add", "추가", "core.accounts.add", map[string]any{"plugin": plugin.ID, "name": draft.name, "kind": kindNow})
+	// The add button takes no press while the name of the new account is empty (docs/spec/settings.md#plugin-page).
+	add.Disabled = draft.name == ""
 	rows = append(rows, settingsRow{name: "새 계정", controls: []*SettingsControl{name, kind, add}})
-	b.group("계정", s.settings.Catalog.Rows.Accounts.Description, rows...)
+	return rows
 }
 
 // registeredSections are the section ids in the order of the plugins and their declarations.
@@ -1579,38 +1626,41 @@ func (s *Shell) registerSettingsTab() {
 		return nil
 	})
 	windowAct(s, "core.settings-tab.account-name", func(value windowParam) error {
-		if err := s.accountPage(); err != nil {
+		plugin, err := s.accountPlugin(value)
+		if err != nil {
 			return err
 		}
 		if value.Name == nil {
 			return errors.New("name must be a string")
 		}
-		w.accountName = *value.Name
+		s.changeAccountDraft(plugin, func(draft *accountDraft) { draft.name = *value.Name })
 		return nil
 	})
 	windowAct(s, "core.settings-tab.account-kind", func(value windowParam) error {
-		if err := s.accountPage(); err != nil {
+		plugin, err := s.accountPlugin(value)
+		if err != nil {
 			return err
 		}
-		if value.Kind == nil || !slices.ContainsFunc(s.units[w.chosen].Accounts.Kinds, func(item accountKind) bool { return item.Value == *value.Kind }) {
+		if value.Kind == nil || !slices.ContainsFunc(s.units[plugin].Accounts.Kinds, func(item accountKind) bool { return item.Value == *value.Kind }) {
 			kind := ""
 			if value.Kind != nil {
 				kind = *value.Kind
 			}
-			return fmt.Errorf("account kind %s is not declared by %s", kind, w.chosen)
+			return fmt.Errorf("account kind %s is not declared by %s", kind, plugin)
 		}
-		w.accountKind = *value.Kind
+		s.changeAccountDraft(plugin, func(draft *accountDraft) { draft.kind = *value.Kind })
 		return nil
 	})
 	windowAct(s, "core.settings-tab.account-edit", func(value windowParam) error {
-		if err := s.accountPage(); err != nil {
+		plugin, err := s.accountPlugin(value)
+		if err != nil {
 			return err
 		}
 		if value.ID == nil {
-			w.accountEdit, w.accountEditName = "", ""
+			s.changeAccountDraft(plugin, func(draft *accountDraft) { draft.edit, draft.editName = "", "" })
 			return nil
 		}
-		accounts, err := s.accounts.List(w.chosen)
+		accounts, err := s.accounts.List(plugin)
 		if err != nil {
 			return err
 		}
@@ -1618,44 +1668,56 @@ func (s *Shell) registerSettingsTab() {
 		if index < 0 {
 			return fmt.Errorf("account %s is not defined", *value.ID)
 		}
-		w.accountEdit, w.accountEditName = *value.ID, accounts[index].Name
+		s.changeAccountDraft(plugin, func(draft *accountDraft) { draft.edit, draft.editName = *value.ID, accounts[index].Name })
 		return nil
 	})
 	windowAct(s, "core.settings-tab.account-edit-name", func(value windowParam) error {
-		if err := s.accountPage(); err != nil {
+		plugin, err := s.accountPlugin(value)
+		if err != nil {
 			return err
 		}
-		if w.accountEdit == "" {
+		if s.accountDraftOf(plugin).edit == "" {
 			return errors.New("no account name is edited")
 		}
 		if value.Name == nil {
 			return errors.New("name must be a string")
 		}
-		w.accountEditName = *value.Name
+		s.changeAccountDraft(plugin, func(draft *accountDraft) { draft.editName = *value.Name })
 		return nil
 	})
 }
 
-// accountPage refuses a field command of the group Accounts while no page of a plugin with accounts shows.
-func (s *Shell) accountPage() error {
+// shownAccountPlugins returns the plugins whose group Accounts the settings tab shows: each loaded plugin that declares accounts on the
+// agent page, and the plugin of a plugin page (docs/spec/settings.md#plugin-page).
+func (s *Shell) shownAccountPlugins() []string {
 	w := &s.settingsTab
-	if w.page != "plugin" || w.chosen == "" || !s.accounts.Declares(w.chosen) {
-		return errors.New("no page of a plugin with accounts shows")
+	switch {
+	case w.open && w.page == "agents":
+		return s.declaringPlugins()
+	case w.open && w.page == "plugin" && w.chosen != "" && s.accounts.Declares(w.chosen):
+		return []string{w.chosen}
 	}
 	return nil
 }
 
-// accountFinished clears the name of the row of core.settings-tab.account-add after a finished add and ends the edit after a finished rename, on the page of
-// the plugin (docs/spec/plugins.md#accounts).
-func (s *Shell) accountFinished(command, plugin string) {
-	w := &s.settingsTab
-	if w.accountPlugin != plugin {
-		return
+// accountPlugin returns the plugin that a field or button command of the group Accounts names, which must be shown with accounts.
+func (s *Shell) accountPlugin(value windowParam) (string, error) {
+	if value.Plugin == nil || *value.Plugin == "" {
+		return "", errors.New("plugin must be a string")
 	}
+	if !slices.Contains(s.shownAccountPlugins(), *value.Plugin) {
+		return "", errors.New("no page of a plugin with accounts shows")
+	}
+	return *value.Plugin, nil
+}
+
+// accountFinished clears the name of the new account row of plugin after a finished add, and ends the edit of its account after a finished
+// rename (docs/spec/plugins.md#accounts).
+func (s *Shell) accountFinished(command, plugin string) {
 	if command == "core.accounts.add" {
-		w.accountName = ""
+		s.changeAccountDraft(plugin, func(draft *accountDraft) { draft.name = "" })
 	} else {
-		w.accountEdit, w.accountEditName = "", ""
+		s.changeAccountDraft(plugin, func(draft *accountDraft) { draft.edit, draft.editName = "", "" })
 	}
 	s.options.Invalidate()
 }
