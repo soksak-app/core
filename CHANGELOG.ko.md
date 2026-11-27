@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-27
+- F1290-24-2: plain_controls.go의 select를 컴포넌트 집합의 설정 컴포넌트로 그린다(components_settings.go).
 - F1290-24-1: 설정 검색 필드의 틀과 취소 표시를 컴포넌트 집합의 컴포넌트로 그린다(components_settings.go).
 - F1304-3: 프로젝트 홈 명세는 세 동작을 core.home.add(시스템 저장 대화상자), core.home.open-folder(시스템 폴더 대화상자), core.home.import(검색 칸에 포커스)와 core.home.clone, core.home.open-path 명령으로 적고, 폼 명령을 더 이상 적지 않는다.
 - F1306: 없는 플러그인의 사이드바 글이 상태를 디자인 말로 쓰고, 불러오지 못했거나 요구하는 플러그인은 한 오류 경로가 보이는 오류가 된다.

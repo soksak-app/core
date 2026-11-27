@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-27
+- F1290-24-2: The select of plain_controls.go draws through the settings components of the component set (components_settings.go).
 - F1290-24-1: The frame and the cancel mark of a settings search field draw through components of the component set (components_settings.go).
 - F1304-3: The project home specifies its three actions as the commands core.home.add (system save dialog), core.home.open-folder (system folder dialog), and core.home.import (focuses the search field), plus core.home.clone and core.home.open-path, and no longer names the form commands.
 - F1306: The sidebar note of a missing plugin names its state in the design words, and a refused or requires plugin is an error that the one error path shows.

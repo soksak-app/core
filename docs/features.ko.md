@@ -140,7 +140,7 @@ DOM-write 수정 뒤 cohort에서 Terminal source interval은 Wails/Tauri 174/66
     - [~] F1290-30 — P0, F1290의 일부: 플러그인 페이지 `packages/workbench/settings-plugins.js`는 요소를 설정 디자인의 클래스로 `packages/workbench/components-plugins.js`의 컴포넌트를 통해 그리며, 페이지 모듈은 자신의 요소를 만들지 않는다. `settings-plugin-list` 테스트와 나머지 설정·플러그인 테스트는 변환된 페이지에서 통과한다.
   - [~] F1290-24 — P0, F1290의 일부: plain_controls.go, shell_text.go, closed_hint.go, dividers.go의 객체를 컴포넌트 집합의 컴포넌트로 그린다. 그래서 컴포넌트 검사가 이 파일들에서 컴포넌트 밖의 그리기를 보고하지 않는다. Red: 기준 헤드 5af1ed80b에서 `node scripts/check-components.mjs`가 이 네 파일에서 발견 사항 15개를 보고한다(plain_controls.go 7, shell_text.go 3, closed_hint.go 3, dividers.go 2). Green: 이 파일들에 발견 사항이 없다.
     - [o] F1290-24-1 — P0, F1290-24의 일부: 설정 검색 필드의 틀과 취소 표시를 `components_settings.go`의 컴포넌트로 그린다. Red: 발견 사항 2개(plain_controls.go 130행과 135행). Green: 두 발견 사항이 없어지고 전체는 72개다.
-    - [ ] F1290-24-2 — P0, F1290-24의 일부: plain_controls.go의 select(`drawSelect`)를 컴포넌트로 그린다. Red: 발견 사항 5개. Green: 이 파일에 발견 사항이 없다.
+    - [o] F1290-24-2 — P0, F1290-24의 일부: plain_controls.go의 select(`drawSelect`)를 `components_settings.go`의 컴포넌트로 그린다. Red: 발견 사항 5개(plain_controls.go 148행부터 173행까지). Green: 이 파일에 발견 사항이 없고, 전체는 67개다.
     - [ ] F1290-24-3 — P0, F1290-24의 일부: shell_text.go의 잘린 글자(`drawCutText`)를 컴포넌트로 그린다. Red: 발견 사항 3개. Green: 이 파일에 발견 사항이 없다.
     - [ ] F1290-24-4 — P0, F1290-24의 일부: closed_hint.go의 닫힌 설정 안내를 컴포넌트로 그린다. Red: 발견 사항 3개. Green: 이 파일에 발견 사항이 없다.
     - [ ] F1290-24-5 — P0, F1290-24의 일부: dividers.go의 구분 그립과 stage 가장자리를 컴포넌트로 그린다. Red: 발견 사항 2개. Green: 이 파일에 발견 사항이 없다.
