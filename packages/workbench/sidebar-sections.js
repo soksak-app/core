@@ -342,7 +342,7 @@ export function drawSet(container, sidebar, set, context, footer = null) {
     // (docs/spec/plugins.md#missing-plugins); the sections start below them.
     container.replaceChildren();
     for (const group of missing) {
-      const line = missingLineNode(document, group);
+      const line = missingLineNode(document, group, { side: true });
       if (line !== null) container.append(line);
     }
     let strip = null;

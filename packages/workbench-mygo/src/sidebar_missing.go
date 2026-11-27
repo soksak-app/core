@@ -2,6 +2,7 @@ package workbench
 
 import (
 	"fmt"
+	"math"
 	"strings"
 
 	"github.com/egoist/mygo/ui"
@@ -140,24 +141,121 @@ func isMissingOrigin(origin string) bool {
 	return strings.HasPrefix(origin, missingOriginPrefix)
 }
 
-// drawMissingLines draws the warning of each missing plugin of the frame as one line at the top of the sidebar, above its sections, with the
-// action of its state (docs/spec/plugins.md#missing-plugins). Each line has the height of the status line.
-func drawMissingLines(c *ui.Context, binder *Binder, frame SidebarFrame, metrics SidebarMetrics) {
-	theme := c.Theme()
-	for _, line := range frame.MissingLines {
-		label := line.Title + " " + line.Text
-		ui.Row(binder.Name(c, "core.sidebar.missing", frame.Sidebar+":"+line.Plugin)).FillWidth().Height(metrics.FootH).AlignItems(ui.Center).
-			Gap(metrics.StatusGap).PaddingX(metrics.StatusPad).Role(ui.RoleStatus).Label(label).Children(func() {
-			ui.Text(c, "⚠").SingleLine().FontSize(metrics.StatusText).TextColor(metrics.Warn)
-			ui.Text(c, label).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Grow(1).FontSize(metrics.StatusText).TextColor(metrics.Warn)
-			if line.Action != nil && binder.Declares(line.Action.Command) {
-				action := line.Action
-				binder.Press(c, "core.sidebar.missing", action.Command, frame.Sidebar+":"+line.Plugin, action.Params).Role(ui.RoleButton).Children(func() {
-					ui.Text(c, action.Label).NoWrap().FontSize(metrics.StatusText).TextColor(theme.Text)
-				})
-			}
+// ButtonLook is the look of a Button of the component set (.set-btn) in one variant and size: the edge, the fill and the label color, the
+// layer that the pointer over it lays on the fill and the label color under the pointer (a zero color changes nothing), and its lengths.
+// A zero Height leaves the height to the padding.
+type ButtonLook struct {
+	Edge, Fill, Ink, Hover, HoverInk              ui.Color
+	Border, Radius, PadY, PadX, Height, Gap, Text float32
+}
+
+// paintButton gives the element of a button the look and returns the color of its label, which the pointer over it changes.
+func paintButton(button ui.Element, look ButtonLook) ui.Color {
+	fill, ink := look.Fill, look.Ink
+	if button.Hovered() {
+		if look.Hover.A > 0 {
+			fill = over(fill, look.Hover)
+		}
+		if look.HoverInk.A > 0 {
+			ink = look.HoverInk
+		}
+	}
+	button.Padding(look.PadY, look.PadX).Border(look.Border, look.Edge).Radius(look.Radius).Background(fill).AlignItems(ui.Center)
+	if look.Height > 0 {
+		button.Height(look.Height)
+	}
+	return ink
+}
+
+// MissingLook is the look of the missing note of the design (.miss-note): the warning color, the size and the line height of the text,
+// the gap between the icon, the text and the button, the size of the warn icon, the padding and the margin of the side form, the warn
+// icon and the small secondary Button.
+type MissingLook struct {
+	Warn                       ui.Color
+	Text, Line, Gap, Icon, Pad float32
+	Glyph                      *ui.SVG
+	Button                     ButtonLook
+}
+
+// missingLabel is the text of the note of a line: the title and the text of the warning.
+func missingLabel(line MissingLine) string {
+	return line.Title + " " + line.Text
+}
+
+// missingNoteHeight is the height of the side form of the note of a line in a sidebar of width, without its margin: the padding, the
+// row of the icon and the text, and the row of the button.
+func missingNoteHeight(c *ui.Context, line MissingLine, look MissingLook, width float32) float32 {
+	// A text element takes the whole points of its line height, as a line box of WebKit does, so the measure takes the same line.
+	lineHeight := float32(math.Floor(float64(look.Text*look.Line)+1e-3)) / look.Text
+	font := ui.Font{Family: c.Theme().Font, Size: look.Text, Lang: c.Locale(), LineHeight: lineHeight}
+	_, text := ui.ShapeRichTextWith([]ui.Span{{Text: missingLabel(line)}}, font, ui.TextShape{Direction: c.Direction(), Width: max(1, width-2*look.Pad-look.Icon-look.Gap)}).Size()
+	height := look.Pad + max(look.Icon, text)
+	if line.Action != nil {
+		height += look.Gap + look.Button.Height
+	}
+	return height
+}
+
+// drawMissingNote draws the warning of a missing plugin as the missing note of the design (.miss-note) under the element name with
+// the item, and its button with the button item (docs/spec/plugins.md#missing-plugins). A set card draws the card form, the warn icon,
+// the text and the button in one wrapping line; a sidebar draws the side form, padded, with the icon column beside the text, the button
+// under the text and the margin Pad under the note.
+func drawMissingNote(c *ui.Context, binder *Binder, name, item, buttonItem string, line MissingLine, look MissingLook, side bool) {
+	label := missingLabel(line)
+	icon := func() { ui.Icon(c, look.Glyph).Size(look.Icon, look.Icon).Shrink(0).TextColor(look.Warn) }
+	text := func() ui.Element {
+		return ui.Text(c, label).FontSize(look.Text).LineHeight(look.Line).TextColor(look.Warn).MinWidth(0)
+	}
+	button := func() {
+		if line.Action == nil || !binder.Declares(line.Action.Command) {
+			return
+		}
+		action := line.Action
+		press := binder.Press(c, name, action.Command, buttonItem, action.Params).Role(ui.RoleButton).Shrink(0)
+		ink := paintButton(press, look.Button)
+		press.Label(action.Label).Children(func() {
+			ui.Text(c, action.Label).NoWrap().FontSize(look.Button.Text).TextColor(ink)
 		})
 	}
+	if !side {
+		ui.Row(binder.Name(c, name, item)).FillWidth().Wrap().Gap(look.Gap).AlignItems(ui.Center).Role(ui.RoleStatus).Label(label).Children(func() {
+			icon()
+			text().Shrink(1)
+			button()
+		})
+		return
+	}
+	ui.Column(binder.Name(c, name, item)).FillWidth().Shrink(0).Padding(look.Pad, look.Pad, 0, look.Pad).Margin(0, 0, look.Pad, 0).Gap(look.Gap).
+		Role(ui.RoleStatus).Label(label).Children(func() {
+		ui.Row(c).FillWidth().Gap(look.Gap).AlignItems(ui.Start).Children(func() {
+			icon()
+			text().Grow(1).Basis(0)
+		})
+		if line.Action != nil && binder.Declares(line.Action.Command) {
+			ui.Row(c).FillWidth().Gap(look.Gap).Children(func() {
+				ui.Box(c).Width(look.Icon).Shrink(0)
+				button()
+			})
+		}
+	})
+}
+
+// drawMissingLines draws the warning of each missing plugin of the frame at the top of the sidebar, above its sections, as the side form
+// of the missing note (docs/spec/plugins.md#missing-plugins).
+func drawMissingLines(c *ui.Context, binder *Binder, frame SidebarFrame, metrics SidebarMetrics) {
+	for _, line := range frame.MissingLines {
+		item := frame.Sidebar + ":" + line.Plugin
+		drawMissingNote(c, binder, "core.sidebar.missing", item, item, line, metrics.Missing, true)
+	}
+}
+
+// missingRoom is the room that the warning lines of the frame take at the top of a sidebar of width: each note and its margin.
+func missingRoom(c *ui.Context, frame SidebarFrame, metrics SidebarMetrics, width float32) float32 {
+	var room float32
+	for _, line := range frame.MissingLines {
+		room += missingNoteHeight(c, line, metrics.Missing, width) + metrics.Missing.Pad
+	}
+	return room
 }
 
 // reconcile shows the warning of each line of the sidebar and withdraws the notice of each origin of the sidebar that has no line now. The

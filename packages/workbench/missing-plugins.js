@@ -1,7 +1,8 @@
 // The sections of a set whose plugin is not loaded, and the texts, lines and chips that show them (docs/spec/plugins.md#missing-plugins).
 // The plugin states come from the plugin operations of this window; installed-plugins.js registers the provider at load, so a module
 // that draws a set does not load the host.
-import { mark } from "./commands.js";
+import { designIcon } from "./icons.js";
+import { button } from "./settings-components.js";
 import { hasSection } from "./registry.js";
 
 const PHRASE = {
@@ -55,30 +56,26 @@ export function missingText(group) {
 }
 
 /**
- * The line of a group in the set editor of the settings page, or null when the group has no warning. It shows the title and the text of
- * the warning and its button; the sidebars show the same warning as a notice (sidebar-sections.js).
+ * The warning line of a group, the missing note of the settings design, or null when the group has no warning: the warn icon, the title
+ * and the text of the warning, and the small secondary Button of its state. A set card draws the card form, and a sidebar the side form
+ * (side: true) (docs/spec/plugins.md#missing-plugins).
  */
-export function missingLineNode(document, group) {
+export function missingLineNode(document, group, { side = false } = {}) {
   const line = missingText(group);
   if (line === null) return null;
   const node = document.createElement("div");
-  node.className = "missing-line missing-line--warn";
+  node.className = side ? "missing-line missing-line--side" : "missing-line";
   node.setAttribute("role", "status");
   node.dataset.expose = "core.sidebar.missing";
   node.dataset.plugin = group.id;
+  const mark = document.createElement("span");
+  mark.className = "missing-line__icon";
+  mark.innerHTML = designIcon("warn");
   const label = document.createElement("span");
-  label.className = "missing-line__text";
   label.textContent = `${line.title} ${line.text}`;
-  node.title = label.textContent;
-  node.append(label);
+  node.append(mark, label);
   if (line.button) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "missing-line__button";
-    button.dataset.expose = "core.sidebar.missing";
-    button.textContent = line.button.label;
-    mark(button, line.button.command, line.button.params);
-    node.append(button);
+    node.append(button({ label: line.button.label, variant: "secondary", size: "sm", command: line.button.command, params: line.button.params, expose: "core.sidebar.missing" }));
   }
   return node;
 }

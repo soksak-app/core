@@ -1,6 +1,8 @@
 package workbench_test
 
 import (
+	"image/color"
+	"math"
 	"testing"
 
 	"github.com/egoist/mygo/ui"
@@ -55,5 +57,89 @@ func TestTheMissingLineCountsEverySectionOfAPlugin(t *testing.T) {
 	lines = workbench.MissingLines(frame, func(string) workbench.PluginLine { return workbench.PluginLine{Name: "고", State: "reload"} })
 	if len(lines) != 0 {
 		t.Fatalf("a reloading plugin has the lines %+v", lines)
+	}
+}
+
+// missingMetric returns the declared chrome metric name in points.
+func missingMetric(t *testing.T, name string) float32 {
+	t.Helper()
+	declared, err := workbench.Declared()
+	if err != nil {
+		t.Fatal(err)
+	}
+	value, ok := declared.Metric(name)
+	if !ok {
+		t.Fatalf("no chrome metric %s", name)
+	}
+	return float32(value)
+}
+
+// hasPixel reports whether a pixel of the box has the color want.
+func hasPixel(f *shellFixture, box ui.Rect, want ui.Color) bool {
+	target := color.RGBA{want.R, want.G, want.B, 255}
+	for y := box.Y; y < box.Y+box.H; y++ {
+		for x := box.X; x < box.X+box.W; x++ {
+			if f.pixelOf(x, y) == target {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// The warning line of a sidebar is the side form of the missing note of the design: padded by space-2, the warn icon in its column
+// before the text, in the warning color, and the set of the sidebar starts space-2 under the note (docs/spec/plugins.md#missing-plugins).
+func TestTheMissingLineOfASidebarIsTheMissingNoteOfTheDesign(t *testing.T) {
+	f := newTabShell(t, &storedHost{installed: sidebarsInstalled, environment: []byte(sidebarsEnvironment),
+		projects: []map[string]any{gridProject(oneCard(tab("tab-aaaaaa", "plain")))}})
+	f.open(t)
+	tree := f.elementTree()
+	note, ok := keyed(tree, "core.sidebar.missing", "left:gone")
+	if !ok {
+		t.Fatalf("no missing note in %q", f.tester.Texts())
+	}
+	pad, icon, gap := missingMetric(t, "space-2"), missingMetric(t, "miss-icon"), missingMetric(t, "miss-gap")
+	text := textLeaf(f.shellFixture, "gone 플러그인이 없어 섹션 1개를 못 보여 준다.").Bounds
+	if want := note.Bounds.X + pad + icon + gap; math.Abs(float64(text.X-want)) > 0.5 {
+		t.Errorf("the text of the note starts at x %v, not after the padding, the icon and the gap at %v", text.X, want)
+	}
+	if want := note.Bounds.Y + pad; math.Abs(float64(text.Y-want)) > 0.5 {
+		t.Errorf("the text of the note starts at y %v, not under the padding at %v", text.Y, want)
+	}
+	if f.tester.HasText("⚠") {
+		t.Error("the note draws the mark ⚠ in place of the warn icon")
+	}
+	if !hasPixel(f.shellFixture, note.Bounds, f.palette().Warn) {
+		t.Errorf("no pixel of the note %+v has the warning color %v", note.Bounds, f.palette().Warn)
+	}
+	set, ok := keyed(tree, "core.sidebar", "left")
+	if !ok {
+		t.Fatal("the sidebar has no set")
+	}
+	if want := note.Bounds.Y + note.Bounds.H + pad; math.Abs(float64(set.Bounds.Y-want)) > 0.5 {
+		t.Errorf("the set starts at y %v, not space-2 under the note at %v", set.Bounds.Y, want)
+	}
+}
+
+// A set card draws the same missing note in its body, the warn icon before the text, in the warning color
+// (docs/spec/plugins.md#missing-plugins).
+func TestTheMissingLineOfASetCardIsTheMissingNoteOfTheDesign(t *testing.T) {
+	f := newTabShell(t, &storedHost{installed: sidebarsInstalled, environment: []byte(sidebarsEnvironment),
+		projects: []map[string]any{gridProject(oneCard(tab("tab-aaaaaa", "plain")))}})
+	f.open(t)
+	f.shellFixture.run("core.settings.open", nil)
+	f.shellFixture.run("core.settings-tab.nav", map[string]any{"page": "sets"})
+	f.settle()
+	note, ok := keyed(f.elementTree(), "core.sidebar.missing", "gone")
+	if !ok {
+		t.Fatalf("no missing note in %q", f.tester.Texts())
+	}
+	icon, gap := missingMetric(t, "miss-icon"), missingMetric(t, "miss-gap")
+	text := textLeaf(f.shellFixture, "gone 플러그인이 없어 섹션 1개를 못 보여 준다.").Bounds
+	if want := note.Bounds.X + icon + gap; math.Abs(float64(text.X-want)) > 0.5 {
+		t.Errorf("the text of the note starts at x %v, not after the icon and the gap at %v", text.X, want)
+	}
+	if !hasPixel(f.shellFixture, note.Bounds, f.palette().Warn) {
+		t.Errorf("no pixel of the note %+v has the warning color %v", note.Bounds, f.palette().Warn)
 	}
 }

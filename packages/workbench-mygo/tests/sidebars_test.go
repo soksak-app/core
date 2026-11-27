@@ -45,7 +45,7 @@ func newSidebars(t *testing.T, environment, installed string) *sidebarsFixture {
 	}
 	fixture := &sidebarsFixture{registry: workbench.NewRegistry(declared), notices: workbench.NewShownErrors(func(string) {})}
 	binder := workbench.NewBinder(fixture.registry, func(command string, err error) { t.Errorf("%s: %v", command, err) })
-	fixture.sidebars, err = workbench.NewSidebars(workbench.SidebarsOptions{Look: func() (float32, float32) { return 1, 10 }, Declared: declared, Registry: fixture.registry, Binder: binder,
+	fixture.sidebars, err = workbench.NewSidebars(workbench.SidebarsOptions{Look: func() (float32, float32) { return 1, 10 }, Missing: missingLookOf(t, declared), Declared: declared, Registry: fixture.registry, Binder: binder,
 		Environment: []byte(environment), Installed: []byte(installed), Notices: fixture.notices, Changed: func() { fixture.changes++ },
 		Seat: func(_ *ui.Context, seat workbench.SidebarSeat) { fixture.seats = append(fixture.seats, seat) }})
 	if err != nil {
@@ -271,7 +271,7 @@ func TestDrawingASidebarGivesEverySeatItsPlaceInTheWindow(t *testing.T) {
 	if failed != nil {
 		t.Fatal(failed)
 	}
-	element(t, tt, "core.sidebar", "left")
+	set := element(t, tt, "core.sidebar", "left").Bounds
 	if len(f.seats) != 2 {
 		t.Fatalf("the seats are %+v", f.seats)
 	}
@@ -284,11 +284,9 @@ func TestDrawingASidebarGivesEverySeatItsPlaceInTheWindow(t *testing.T) {
 		t.Fatal(err)
 	}
 	head, _ := declared.Metric("head-h")
-	// The head row of the window sidebar stands above the set at the height of a card header, and the first section starts below the head row
-	// of its own, which has the same height. The warning of gone.section stands above the sections, one line of footer height under the
-	// head (F1231-3).
-	footer, _ := declared.Metric("foot-h")
-	if tree.Box.Y != 20+head+footer+head {
+	// The set starts under the head row of the window sidebar and the missing note of gone.section, and the first section starts below
+	// the head row of its own, which has the height of a card header (docs/spec/plugins.md#missing-plugins).
+	if tree.Box.Y != 20+float64(set.Y)+head {
 		t.Fatalf("the seat of the tree starts at %v", tree.Box.Y)
 	}
 }

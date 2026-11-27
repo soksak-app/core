@@ -851,10 +851,12 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
 
 /* A section whose plugin is not loaded keeps its tab in a tab layout, dimmed and struck through (docs/spec/plugins.md#missing-plugins). */
 .set__tab--missing { opacity: var(--dim-opacity); text-decoration: line-through; }
-/* The warning line of a missing plugin in a set line or a sidebar, in the warning tone. */
-.missing-line__text{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.missing-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--toast-gap); padding: var(--toast-gap); color: var(--warn); font-size: var(--text-small); }
-.missing-line__button { border: 0; background: none; padding: 0; color: var(--focus); font: inherit; font-weight: 600; cursor: pointer; }
+/* The warning line of a missing plugin, the .miss-note of the settings design, in the warning color: the warn icon, the text and the small
+   secondary Button in one wrapping line in a set card, and in a sidebar the icon column beside the text with the button under the text. */
+.missing-line { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--miss-gap); row-gap: var(--miss-gap); font-size: var(--miss-text); color: var(--warn); }
+.missing-line__icon { display: inline-flex; flex: none; width: var(--miss-icon); height: var(--miss-icon); }
+.missing-line--side { display: grid; grid-template-columns: var(--miss-icon) minmax(0, 1fr); align-items: start; line-height: var(--miss-line); padding: var(--space-2) var(--space-2) 0; margin-bottom: var(--space-2); }
+.missing-line--side > .set-btn { grid-column: 2; justify-self: start; }
 
 /* The line form shows its one toast in inverted colors, and its count of the other notices in the error tone (docs/spec/notifications.md#toasts). */
 #toasts[data-style="line"] .toast { background: var(--fg); color: var(--bg); border-color: var(--fg); }

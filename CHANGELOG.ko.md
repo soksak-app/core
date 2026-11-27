@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1250-4-7-2-2: 없는 플러그인의 경고 줄은 web과 mygo 모두 설정 디자인의 missing note이며 경고 색이다. warn icon, 글, 작은 secondary Button이 세트 카드에서는 감싸는 한 줄이고, 사이드바에서는 글 옆의 icon 열, 글 아래의 버튼, note 아래 space-2 여백이다. 이전에 mygo는 사이드바의 줄을 포커스 색 ⚠ 표시와 함께 상태 줄 높이의 한 row로, 세트 카드의 줄을 caption과 버튼으로 그렸고, web은 둘 다 toast-gap 여백에 link 버튼으로 그렸다. mygo의 note 그리기는 하나이고, 사이드바는 이를 재어 섹션을 놓으며, 설정과 note의 Button은 paintButton을 함께 쓴다.
 - F1250-4-7-6-1: 세트 카드의 본문은 web과 mygo 모두 디자인의 간격을 갖는다. 머리는 이름, 배지, 쓰는 곳 줄을 set-set-head-gap(6점) 간격으로 두고, 본문의 줄은 set-set-line-gap(6점) 간격으로 선다. 이전에는 두 간격 모두 4점이었다. 명세는 편집 중인 카드의 테두리를 포커스 색 대신 디자인의 acc인 rail 색으로 밝힌다.
 - F1250-4-11-1: 설정 메뉴의 검색칸은 web과 mygo 모두 디자인의 Search다. background 위의 지우기 control 없는 type text input이다. web은 set.search로 만들어 규칙 .set-search와 .set-find를 없앴고, mygo는 drawMenuSearch 대신 하나의 Search 그리기로 그린다.
 - F1250-4-7-4: 설치됨의 머리는 web과 mygo 모두 디자인의 도구 행이다. 너비 set-tool-search-w의 Search, 접근 라벨 거르기의 Segmented인 거르기, 남은 자리 뒤의 모두 업데이트 버튼이 감싸는 한 줄에 있다. 이전에는 검색칸과 거르기가 각자의 row였고, mygo의 거르기는 다섯 개의 따로 선 버튼으로 row 끝을 넘었다. web Segmented는 segment의 command, params, element 이름을 받으며, 선언된 Segmented는 선언 검사에서 두세 개의 값을 지킨다.

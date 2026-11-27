@@ -671,7 +671,7 @@ func NewShell(options ShellOptions) (*Shell, error) {
 	s.sidebars, err = NewSidebars(SidebarsOptions{Declared: options.Declared, Registry: s.registry, Binder: s.binder,
 		Look:        func() (float32, float32) { return s.palette.BorderWidth, s.textCaption() },
 		Environment: options.Environment, Installed: installed, Changed: s.settle, Seat: s.drawSectionSeat,
-		Progress: s.sectionProgress, Rail: func() ui.Color { return s.palette.Rail }, Warn: func() ui.Color { return s.palette.Focus },
+		Progress: s.sectionProgress, Rail: func() ui.Color { return s.palette.Rail }, Warn: func() ui.Color { return s.palette.Focus }, Missing: s.missingLook,
 		Plugin: s.missingPluginLine, Notices: s.errors})
 	if err != nil {
 		return nil, err
