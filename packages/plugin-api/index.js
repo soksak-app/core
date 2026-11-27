@@ -515,6 +515,9 @@ function checkSettingPage(where, page) {
   if (typeof page.label !== "string" || page.label.length < 1 || page.label.length > SETTING_LABEL_MAX) {
     throw new Error(`${pageWhere}: label must be 1 to ${SETTING_LABEL_MAX} characters`);
   }
+  if (typeof page.description !== "string" || page.description.length < 1 || page.description.length > SETTING_DESCRIPTION_MAX) {
+    throw new Error(`${pageWhere}: description must be 1 to ${SETTING_DESCRIPTION_MAX} characters`);
+  }
   if (page.scope !== undefined && page.scope !== "global") throw new Error(`${pageWhere}: scope must be "global"`);
   if (!Array.isArray(page.sections) || page.sections.length === 0) throw new Error(`${pageWhere}: sections must be a non-empty array`);
   for (const section of page.sections) {

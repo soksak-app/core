@@ -6698,6 +6698,7 @@
           {
             "id": "probe",
             "label": "Probe",
+            "description": "Probe settings.",
             "sections": [
               {
                 "id": "main",
@@ -6742,6 +6743,7 @@
           {
             "id": "probe",
             "label": "Probe",
+            "description": "Probe settings.",
             "sections": [
               {
                 "id": "main",
@@ -6779,6 +6781,7 @@
           {
             "id": "probe",
             "label": "Probe",
+            "description": "Probe settings.",
             "sections": [
               {
                 "id": "main",
@@ -6822,6 +6825,7 @@
           {
             "id": "probe",
             "label": "Probe",
+            "description": "Probe settings.",
             "sections": [
               {
                 "id": "main",
@@ -6865,6 +6869,7 @@
           {
             "id": "probe",
             "label": "Probe",
+            "description": "Probe settings.",
             "sections": [
               {
                 "id": "main",
@@ -6918,6 +6923,7 @@
           {
             "id": "probe",
             "label": "Probe",
+            "description": "Probe settings.",
             "sections": [
               {
                 "id": "main",
@@ -6970,6 +6976,7 @@
           {
             "id": "probe",
             "label": "Probe",
+            "description": "Probe settings.",
             "sections": [
               {
                 "id": "main",
@@ -7022,6 +7029,7 @@
           {
             "id": "probe",
             "label": "Probe",
+            "description": "Probe settings.",
             "sections": [
               {
                 "id": "main",
@@ -7066,6 +7074,7 @@
           {
             "id": "probe",
             "label": "Probe",
+            "description": "Probe settings.",
             "sections": [
               {
                 "id": "main",
@@ -7110,6 +7119,7 @@
           {
             "id": "probe",
             "label": "Probe",
+            "description": "Probe settings.",
             "sections": [
               {
                 "id": "main",
@@ -7153,6 +7163,7 @@
           {
             "id": "probe",
             "label": "Probe",
+            "description": "Probe settings.",
             "sections": [
               {
                 "id": "main",
@@ -7197,6 +7208,7 @@
           {
             "id": "probe",
             "label": "Probe",
+            "description": "Probe settings.",
             "sections": [
               {
                 "id": "main",
@@ -7240,6 +7252,7 @@
           {
             "id": "probe",
             "label": "Probe",
+            "description": "Probe settings.",
             "sections": [
               {
                 "id": "main",
@@ -7282,6 +7295,7 @@
           {
             "id": "probe",
             "label": "Probe",
+            "description": "Probe settings.",
             "sections": [
               {
                 "id": "main",
@@ -11792,6 +11806,7 @@
           {
             "id": "probe",
             "label": "Probe",
+            "description": "Probe settings.",
             "sections": [
               {
                 "id": "main",
@@ -11834,6 +11849,7 @@
           {
             "id": "probe",
             "label": "Probe",
+            "description": "Probe settings.",
             "sections": [
               {
                 "id": "main",
@@ -11875,6 +11891,7 @@
           {
             "id": "probe",
             "label": "Probe",
+            "description": "Probe settings.",
             "sections": [
               {
                 "id": "main",
@@ -11917,6 +11934,7 @@
           {
             "id": "probe",
             "label": "Probe",
+            "description": "Probe settings.",
             "sections": [
               {
                 "id": "main",

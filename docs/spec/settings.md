@@ -367,7 +367,7 @@ A settings page is a JSON declaration. Core pages are declared in `packages/work
 An item names its component from the [component set](#controls). An item has `key` (a stored setting) or `source` (a host status or a host-computed value), never both. A data component (Status, Badge, Chip) needs its `source`. The reader refuses each of the following with an error that names the file, the page, the section and the item:
 
 - `settings` is not an array of pages. A flat map of setting names to declarations is refused, and the error states that the flat form is removed;
-- a page or a section has a field outside its form, an `id` that is not a lowercase name, a `label` outside 1 to 40 characters, a `description` outside 1 to 200 characters, a `scope` other than `"global"`, no section, or `items` that is not an array;
+- a page has no `description`, or a page or a section has a field outside its form, an `id` that is not a lowercase name, a `label` outside 1 to 40 characters, a `description` outside 1 to 200 characters, a `scope` other than `"global"`, no section, or `items` that is not an array;
 - an item is not an object, or has a field outside the item form;
 - a `component` outside the component set;
 - a `label` outside 1 to 40 characters, or a `description` outside 1 to 200 characters;

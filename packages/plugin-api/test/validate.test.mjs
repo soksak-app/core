@@ -5,7 +5,7 @@ import {
   validateReleaseFiles, validateSidebars, validateSidecar,
 } from "../index.js";
 
-const pageOf = (...items) => [{ id: "probe", label: "Probe", sections: [{ id: "main", label: "Main", items }] }];
+const pageOf = (...items) => [{ id: "probe", label: "Probe", description: "Probe settings.", sections: [{ id: "main", label: "Main", items }] }];
 const card = {
   id: "probe", name: "Probe", description: "검사용 표면.", mark: "p", icon: "<path/>",
   surface: { composition: { kind: "view", page: "ui/page.html", regions: [{ name: "page", kind: "document", input: "native" }], overlays: [] } }, dependencies: { "@scope/sidecar-worker": "^1.2.0" },
