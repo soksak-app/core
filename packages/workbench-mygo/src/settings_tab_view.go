@@ -1686,6 +1686,13 @@ func (s *Shell) registerSettingsTab() {
 		w.find = strings.TrimSpace(*value.Query)
 		return nil
 	})
+	// Cmd+F focuses the menu search field, which is drawn only while the tab is in front (docs/spec/exposure.md#keyboard-shortcuts).
+	act(s, "core.settings-tab.find.focus", func(struct{}) error {
+		if !s.settingsTabInFront() {
+			return fmt.Errorf("the settings tab is not shown")
+		}
+		return s.exposedFocus.Set("core.settings-tab.find", 0)
+	})
 	windowAct(s, "core.settings-tab.filter", func(value windowParam) error {
 		if !slices.Contains([]string{"all", "active", "disabled", "updates", "problems"}, value.Filter) {
 			return fmt.Errorf("unknown filter %s", value.Filter)

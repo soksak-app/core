@@ -677,6 +677,11 @@ addEventListener("keydown", (event) => {
     event.preventDefault();
     return run("core.home.search.focus", {});
   }
+  // Cmd+F focuses the menu search of the settings tab while the tab is drawn (docs/spec/exposure.md#keyboard-shortcuts).
+  if (event.key.toLowerCase() === "f" && document.querySelector('[data-expose="core.settings-tab.find"]') !== null) {
+    event.preventDefault();
+    return run("core.settings-tab.find.focus", {});
+  }
   // The side keys show or hide a window sidebar on the work screen (docs/spec/external-sidebars.md#window-tools).
   const side = sideShortcut(event);
   if (side !== null && !projects.inHome() && !textInputFocused(document.activeElement)) {

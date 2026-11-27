@@ -65,6 +65,8 @@
 - F1290-30: The plugin page and the settings page draw their elements through the components of components-plugins.js and components-pages.js, and their modules create no element; the settings and plugin web tests pass on the rebased tree, and the component check reports no finding in settings-plugins.js and settings-pages.js.
 - F1304-3-1: The project home specifies its three actions as the commands core.home.add (system save dialog), core.home.open-folder (system folder dialog), and core.home.import (focuses the search field), plus core.home.clone and core.home.open-path, and no longer names the form commands.
 - F1290-13-1-2: The unread dot and the progress bar of a notice entry take their declared sizes, and the notice panel casts its declared popover and drawer shadows in both hosts.
+- F1303: Cmd+F focuses the settings search field while the settings tab is shown, through the declared core.settings-tab.find.focus row on both hosts.
+- F1304-3: The project home specifies its three actions as the commands core.home.add (system save dialog), core.home.open-folder (system folder dialog), and core.home.import (focuses the search field), plus core.home.clone and core.home.open-path, and no longer names the form commands.
 - F1306: The sidebar note of a missing plugin names its state in the design words, and a refused or requires plugin is an error that the one error path shows.
 - F1290-14-5: The selected sidebar tab of the web and mygo hosts takes the design look of the selected segment: the chip background, the foreground colour, weight 600 and an inset accent ring.
 - F1290-14-5: The selected sidebar tab of the web host takes the design look of the selected segment: the chip background, the foreground colour, weight 600 and an inset accent ring.

@@ -574,6 +574,12 @@ export function installSettingsTab(sink) {
     state.find = query.trim();
     draw();
   });
+  // Cmd+F focuses the menu search field (docs/spec/exposure.md#keyboard-shortcuts). The field is drawn only while the tab is shown.
+  registry.command("core.settings-tab.find.focus", () => {
+    const field = document.querySelector('[data-expose="core.settings-tab.find"]');
+    if (field === null) throw new Error("the settings tab is not shown");
+    field.focus();
+  });
   registry.command("core.settings-tab.plugin", ({ plugin }) => {
     const id = listedPlugin(plugin);
     state.back = state.page === "browse" ? "browse" : "installed";

@@ -5743,6 +5743,17 @@
         }
       },
       {
+        "name": "core.settings-tab.find.focus",
+        "description": "Focuses the menu search field of the settings tab.",
+        "params": {
+          "type": "object",
+          "properties": {}
+        },
+        "result": {
+          "type": "null"
+        }
+      },
+      {
         "name": "core.settings-tab.filter",
         "description": "Sets the filter of the page 설치됨.",
         "params": {

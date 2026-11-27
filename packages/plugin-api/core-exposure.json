@@ -211,6 +211,7 @@
     "core.settings-tab.account-edit-name",
     "core.settings-tab.edit",
     "core.settings-tab.find",
+    "core.settings-tab.find.focus",
     "core.settings-tab.filter",
     "core.settings-tab.browse",
     "core.settings-tab.undo",

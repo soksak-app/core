@@ -840,6 +840,7 @@ func (s *Shell) shortcutConditions() map[string]func() bool {
 	return map[string]func() bool{
 		"No host chrome (browser build)": never,
 		"The project home is shown":      home,
+		"The settings tab is shown":      func() bool { return s.settingsTabInFront() },
 		"The project home is shown and no form field has focus; the command gets step -1":        noForm,
 		"The project home is shown and no form field has focus; the command gets step 1":         noForm,
 		"The project home search field holds a non-empty query; the command gets an empty query": func() bool { return home() && s.home.query != "" },
