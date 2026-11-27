@@ -153,6 +153,7 @@ type SettingsControl struct {
 	account  *accountRow // the content of a row of the group Accounts
 	iconOnly bool        // a button that draws its icon and no visible label; its label is its tip and its accessible name
 	mono     bool        // a text field of an address, which draws its text in the mono font
+	kbd      string      // the key text of the shortcut hint of a Search, or empty
 }
 
 // accountRow is the content of a row of the group Accounts: the line of the account, its usage lines and its controls.
