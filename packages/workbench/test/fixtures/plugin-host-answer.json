@@ -38,6 +38,9 @@
       "plugins": [
         {
           "id": "gamma",
+          "maker": "example",
+          "categories": [],
+          "updated": "2026-11-01",
           "package": "gamma",
           "name": "Gamma tools",
           "description": "the charts",
