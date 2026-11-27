@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1217-17-1-3: The font fetch script declares its releases and their files with valid identifiers, so the script loads and runs.
 - F1217-17-1-3: The web host loads the JetBrains Mono and D2Coding faces of the font list from the bundled woff2 files, which scripts/fetch-fonts.mjs fetches with pinned sha256 values.
 - F1217-17-1: The settings test of the stored core values uses a radius of 20, the top of the radius range of the design.
 - F1217-17-1: The look page font list is the four fonts of the design, and its gap, radius and size ranges are 0–32, 0–20 and 10–20 as the design shows them.

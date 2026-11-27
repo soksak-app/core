@@ -3,7 +3,7 @@
 //
 //   node scripts/fetch-fonts.mjs <work directory> [--python <interpreter with fontTools>]
 //
-// Each release file is pinned by its release URL and its sha256; a download whose sha256 differs is refused and nothing is written.
+// Each release is pinned by its release URL and its sha256; a download whose sha256 differs is refused and nothing is written.
 // The woff2 of D2Coding is converted from its ttf with fontTools, without recalculating the head timestamp so that the conversion repeats
 // byte for byte (the release ships no woff2). Every output is checked against
 // its pinned sha256. The work directory receives the downloaded releases; it is not part of the repository.
@@ -31,7 +31,7 @@ const releases = {
   },
 };
 
-// Outputs: the file in the font folder, the release file it comes from, and its pinned sha256.
+// Outputs: the file in the font folder, the release it comes from, and its pinned sha256.
 const outputs = [
   { file: "JetBrainsMono-Regular.woff2", from: "jetbrains-mono", entry: "fonts/webfonts/JetBrainsMono-Regular.woff2", sha256: "a9cb1cd82332b23a47e3a1239d25d13c86d16c4220695e34b243effa999f45f2" },
   { file: "D2Coding-Regular.woff2", from: "d2coding", entry: "D2Coding/D2Coding-Ver1.4.0-20261003.ttf", convert: true, sha256: "76def7a188d179bb51e626731f6c2583e31b4ca37175175ed6f319aa713d951c" },
@@ -48,15 +48,15 @@ const python = pythonIndex > 0 ? process.argv[pythonIndex + 1] : "python3";
 mkdirSync(workDir, { recursive: true });
 
 const releaseFiles = {};
-for (const [name, release file] of Object.entries(releases)) {
+for (const [name, releaseFile] of Object.entries(releases)) {
   const path = join(workDir, `${name}.zip`);
-  if (!existsSync(path) || sha256(readFileSync(path)) !== release file.sha256) {
-    const response = await fetch(release file.url);
-    if (!response.ok) throw new Error(`download of ${release file.url} failed: ${response.status}`);
+  if (!existsSync(path) || sha256(readFileSync(path)) !== releaseFile.sha256) {
+    const response = await fetch(releaseFile.url);
+    if (!response.ok) throw new Error(`download of ${releaseFile.url} failed: ${response.status}`);
     writeFileSync(path, Buffer.from(await response.arrayBuffer()));
   }
   const bytes = readFileSync(path);
-  if (sha256(bytes) !== release file.sha256) throw new Error(`sha256 of ${release file.url} is ${sha256(bytes)}, want ${release file.sha256}`);
+  if (sha256(bytes) !== releaseFile.sha256) throw new Error(`sha256 of ${releaseFile.url} is ${sha256(bytes)}, want ${releaseFile.sha256}`);
   releaseFiles[name] = path;
 }
 
