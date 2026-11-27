@@ -49,6 +49,7 @@
 - F1250: The checklist records the validator, its read paths and the remaining declaration units.
 - F1239: F1239-5 is marked complete again; F1239-4 is closed as part of F1239-7 and F1239-8 as moved to F1250.
 - F1248: The feature evidence table links the sidecar OS key of the Rust surface fixture to the platform audit test.
+- F1250-5: The core settings declaration takes the design option lists and ranges where the design shows the setting, marks the common-only settings with item scope, and declares 프로젝트 폴더 as a Folder.
 - F1250-5: packages/workbench/workbench.json declares the core settings pages in settingsPages and their menu in settingsMenu. The Red test that reads them with the plugin reader stays red until the core theme token check and the Folder component are in the readers.
 - F1250-2-0d: The Go and Rust readers apply the settings rules of plugin-api: a category select takes no default, a text needs a valid maxLength, and an address text takes no maxLength.
 - F1250-2-0b: The settings declaration of plugin.json is an array of pages of sections of items, checked by the Go and Rust readers; the flat form is refused by name.

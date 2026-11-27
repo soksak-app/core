@@ -49,6 +49,7 @@
 - F1250: 체크리스트에 검증기, 읽기 경로와 남은 선언 단위를 기록한다.
 - F1239: F1239-5를 다시 완료로 표시한다. F1239-4는 F1239-7의 일부로, F1239-8은 F1250으로 옮겨 닫는다.
 - F1248: 기능 증거 표가 Rust surface fixture의 sidecar OS key를 platform audit 시험에 연결한다.
+- F1250-5: 핵심 설정 선언은 디자인이 보여 주는 설정의 선택지와 범위를 디자인대로 쓰고, 공통 전용 설정에 item scope를 달며, 프로젝트 폴더를 Folder로 선언한다.
 - F1250-5: packages/workbench/workbench.json가 핵심 설정 페이지를 settingsPages에, 메뉴를 settingsMenu에 선언한다. 플러그인 리더로 읽는 Red 테스트는 핵심 theme 토큰 검사와 Folder 구성 요소가 리더에 들어갈 때까지 실패 상태로 남는다.
 - F1250-2-0d: Go와 Rust 리더가 plugin-api의 설정 규칙을 따른다. category select는 default를 받지 않고, text는 올바른 maxLength가 필요하며, address text는 maxLength를 받지 않는다.
 - F1250-2-0b: plugin.json의 settings 선언은 섹션과 항목의 배열인 페이지 배열이며, Go와 Rust 리더가 검사한다. 평면 형식은 이름을 적어 거부한다.

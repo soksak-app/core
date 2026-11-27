@@ -1328,7 +1328,7 @@
               "default": "midnight"
             },
             {
-              "component": "Segmented",
+              "component": "Select",
               "label": "모드",
               "key": "mode",
               "default": "dark",
@@ -1340,6 +1340,10 @@
                 {
                   "value": "light",
                   "label": "밝음"
+                },
+                {
+                  "value": "system",
+                  "label": "시스템 따름"
                 }
               ]
             }
@@ -1356,7 +1360,7 @@
               "key": "gap",
               "description": "카드 사이 간격. 0이면 카드가 선 하나를 공유한다.",
               "min": 0,
-              "max": 48,
+              "max": 32,
               "step": 1,
               "unit": "px",
               "default": {
@@ -1369,7 +1373,7 @@
               "key": "radius",
               "description": "카드 모서리의 둥글기.",
               "min": 0,
-              "max": 24,
+              "max": 20,
               "step": 1,
               "unit": "px",
               "default": {
@@ -1395,7 +1399,7 @@
                 },
                 {
                   "value": "sans-system",
-                  "label": "시스템 비례"
+                  "label": "시스템 기본"
                 },
                 {
                   "value": "sans-inter",
@@ -1411,7 +1415,7 @@
               "label": "글자 크기",
               "key": "size",
               "min": 10,
-              "max": 18,
+              "max": 20,
               "step": 1,
               "unit": "px",
               "default": {
@@ -1422,61 +1426,62 @@
               "component": "Select",
               "label": "글자 크기 단계",
               "key": "textSize",
-              "default": "1",
+              "default": 1,
               "values": [
                 {
-                  "value": "0.5",
+                  "value": 0.5,
                   "label": "0.5"
                 },
                 {
-                  "value": "0.67",
+                  "value": 0.67,
                   "label": "0.67"
                 },
                 {
-                  "value": "0.75",
+                  "value": 0.75,
                   "label": "0.75"
                 },
                 {
-                  "value": "0.8",
+                  "value": 0.8,
                   "label": "0.8"
                 },
                 {
-                  "value": "0.9",
+                  "value": 0.9,
                   "label": "0.9"
                 },
                 {
-                  "value": "1",
+                  "value": 1,
                   "label": "1"
                 },
                 {
-                  "value": "1.1",
+                  "value": 1.1,
                   "label": "1.1"
                 },
                 {
-                  "value": "1.25",
+                  "value": 1.25,
                   "label": "1.25"
                 },
                 {
-                  "value": "1.5",
+                  "value": 1.5,
                   "label": "1.5"
                 },
                 {
-                  "value": "1.75",
+                  "value": 1.75,
                   "label": "1.75"
                 },
                 {
-                  "value": "2",
+                  "value": 2,
                   "label": "2"
                 },
                 {
-                  "value": "2.5",
+                  "value": 2.5,
                   "label": "2.5"
                 },
                 {
-                  "value": "3",
+                  "value": 3,
                   "label": "3"
                 }
-              ]
+              ],
+              "scope": "global"
             }
           ]
         },
@@ -1541,7 +1546,7 @@
           "description": "프로젝트를 여는 방식. 모든 프로젝트에 적용되며, 이미 열린 창은 그대로 둔다.",
           "items": [
             {
-              "component": "Segmented",
+              "component": "Select",
               "label": "열기 방식",
               "key": "projectOpening",
               "default": "windows",
@@ -1553,8 +1558,21 @@
                 {
                   "value": "tabs",
                   "label": "현재 창의 새 탭"
+                },
+                {
+                  "value": "replace",
+                  "label": "현재 창 교체"
                 }
-              ]
+              ],
+              "scope": "global"
+            },
+            {
+              "component": "Folder",
+              "label": "프로젝트 폴더",
+              "key": "projectsFolder",
+              "default": "~/Projects",
+              "command": "core.settings.choose-folder",
+              "scope": "global"
             }
           ]
         },
@@ -1618,8 +1636,8 @@
               "label": "최소 폭",
               "key": "sidebarMinWidth",
               "default": 120,
-              "min": 60,
-              "max": 800,
+              "min": 80,
+              "max": 400,
               "step": 10,
               "unit": "pt"
             },
@@ -1628,7 +1646,7 @@
               "label": "최대 폭",
               "key": "sidebarMaxWidth",
               "default": 480,
-              "min": 60,
+              "min": 200,
               "max": 800,
               "step": 10,
               "unit": "pt"
@@ -1639,7 +1657,7 @@
               "key": "sidebarWidth",
               "description": "카드 안 사이드바와 저장된 크기가 없는 창 사이드바가 여는 크기.",
               "default": 190,
-              "min": 60,
+              "min": 80,
               "max": 800,
               "step": 10,
               "unit": "pt"
@@ -1691,7 +1709,7 @@
           "description": "애플리케이션 메뉴의 언어. 자동은 시스템 언어를 따르고, 목록에 없으면 영어다.",
           "items": [
             {
-              "component": "Segmented",
+              "component": "Select",
               "label": "언어",
               "key": "language",
               "default": "auto",
@@ -1707,6 +1725,10 @@
                 {
                   "value": "en",
                   "label": "English"
+                },
+                {
+                  "value": "ja",
+                  "label": "日本語"
                 }
               ]
             }
@@ -1741,7 +1763,7 @@
           "description": "메모리 절약을 켜면 숨긴 지 정한 시간이 지난 탭을 내리고, 다시 보일 때 저장된 상태로 연다.",
           "items": [
             {
-              "component": "Segmented",
+              "component": "Select",
               "label": "보기 프로세스",
               "key": "viewProcess",
               "default": "plugin",
@@ -1754,14 +1776,20 @@
                 {
                   "value": "view",
                   "label": "카드마다 하나"
+                },
+                {
+                  "value": "app",
+                  "label": "앱 전체에 하나"
                 }
-              ]
+              ],
+              "scope": "global"
             },
             {
               "component": "Toggle",
               "label": "메모리 절약",
               "key": "memorySaver",
-              "default": true
+              "default": true,
+              "scope": "global"
             },
             {
               "component": "Slider",
@@ -1769,13 +1797,14 @@
               "key": "memorySaverDelay",
               "default": 120,
               "min": 5,
-              "max": 720,
+              "max": 480,
               "step": 5,
               "unit": "분",
               "dependsOn": {
                 "key": "memorySaver",
                 "value": true
-              }
+              },
+              "scope": "global"
             }
           ]
         },
@@ -1802,7 +1831,8 @@
                   "value": "deck",
                   "label": "덱"
                 }
-              ]
+              ],
+              "scope": "global"
             },
             {
               "component": "Segmented",
@@ -1819,21 +1849,24 @@
                   "value": "drawer",
                   "label": "서랍"
                 }
-              ]
+              ],
+              "scope": "global"
             },
             {
               "component": "Toggle",
               "label": "조용히",
               "key": "quietToasts",
               "default": false,
-              "description": "켜면 오류만 토스트로 띄우고 나머지는 알림 센터에만 쌓는다."
+              "description": "켜면 오류만 토스트로 띄우고 나머지는 알림 센터에만 쌓는다.",
+              "scope": "global"
             },
             {
               "component": "Toggle",
               "label": "오류·경고 자동 닫힘",
               "key": "autoDismissProblemToasts",
               "default": false,
-              "description": "끄면 오류·경고 토스트는 ×로만 닫힌다. 성공·정보는 4초 뒤 늘 닫힌다."
+              "description": "끄면 오류·경고 토스트는 ×로만 닫힌다. 성공·정보는 4초 뒤 늘 닫힌다.",
+              "scope": "global"
             },
             {
               "component": "Number",
@@ -1846,7 +1879,8 @@
               "dependsOn": {
                 "key": "autoDismissProblemToasts",
                 "value": true
-              }
+              },
+              "scope": "global"
             }
           ]
         }
