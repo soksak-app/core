@@ -17,9 +17,9 @@ const expose = createExpose({
 // default: a static status value has no change to observe, so its subscription has nothing to release.
 const fixed = (value) => [() => value, () => () => {}];
 
-// The state badges of the design: 설치됨 ok, 다름 warn, 없음 and 전역 따름 neutral, 재정의 acc. The design draws 없음 in the error tone,
-// which the spec never uses for a setup state badge (docs/spec/settings.md#controls), so the sheet declares the spec tone: the one
-// declared difference from the design. The error color is reserved for the one error display path (AGENTS.md).
+// The state badges of the design: 설치됨 ok, 다름 warn, 없음 neutral and 전역 따름 neutral, 재정의 acc. The design draws 없음 in the
+// error tone, which the Badge does not have: the tones are ok, warn, acc and neutral, and the error color belongs to the one error display
+// path (AGENTS.md). So 없음 takes neutral: the one declared difference from the design.
 const [badges, subscribeBadges] = fixed([
   { label: "설치됨", tone: "ok" },
   { label: "다름", tone: "warn" },
