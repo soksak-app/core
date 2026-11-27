@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1217-17-1: The look page font list is the four fonts of the design, and its gap, radius and size ranges are 0–32, 0–20 and 10–20 as the design shows them.
 - F1217-17-1: The look page checks confirm that its mode, font, range and row choices follow the spec.
 - F1217-17-1-1: The text size steps row of the look page is named 글자 크기 단계 in the spec and in the mygo host.
 - F1217-17-1: The shape group shows only the description that the spec states.

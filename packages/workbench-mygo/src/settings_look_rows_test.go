@@ -31,20 +31,23 @@ func TestTheLookPageRowsFollowTheSpec(t *testing.T) {
 		t.Fatalf("mode kind=%v options=%v labels=%v", mode.kind, mode.Options, mode.labels)
 	}
 	font, _ := lookControl(groups, "font")
-	if font.kind != controlSelect || len(font.Options) != 5 {
+	if font.kind != controlSelect || !slices.Equal(font.Options, []string{"mono-system", "mono-jet", "mono-d2coding", "sans-system"}) {
 		t.Fatalf("font kind=%v options=%v", font.kind, font.Options)
+	}
+	if font.labels["mono-d2coding"] != "D2Coding" || font.labels["sans-system"] != "시스템 기본" {
+		t.Fatalf("font labels = %v", font.labels)
 	}
 	for _, c := range []struct {
 		key    string
 		lo, hi float64
-	}{{"gap", 0, 48}, {"radius", 0, 24}} {
+	}{{"gap", 0, 32}, {"radius", 0, 20}} {
 		ctl, _ := lookControl(groups, c.key)
 		if ctl.kind != controlSlider || ctl.lo != c.lo || ctl.hi != c.hi {
 			t.Fatalf("%s kind=%v lo=%v hi=%v", c.key, ctl.kind, ctl.lo, ctl.hi)
 		}
 	}
 	size, _ := lookControl(groups, "size")
-	if size.lo != 10 || size.hi != 18 {
+	if size.lo != 10 || size.hi != 20 {
 		t.Fatalf("size lo=%v hi=%v", size.lo, size.hi)
 	}
 	ts, _ := lookControl(groups, "textSize")

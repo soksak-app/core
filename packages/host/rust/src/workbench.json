@@ -44,7 +44,7 @@
         "r": "8px",
         "gap": "10px",
         "bw": "1px",
-        "font": "mono-sf",
+        "font": "mono-system",
         "size": "13px"
       },
       "dark": {
@@ -196,7 +196,7 @@
         "r": "0px",
         "gap": "0px",
         "bw": "1px",
-        "font": "sans-inter",
+        "font": "sans-system",
         "size": "13px"
       },
       "dark": {
@@ -272,7 +272,7 @@
         "r": "16px",
         "gap": "10px",
         "bw": "1px",
-        "font": "sans-inter",
+        "font": "sans-system",
         "size": "13px"
       },
       "dark": {
@@ -310,7 +310,7 @@
         "r": "2px",
         "gap": "8px",
         "bw": "1px",
-        "font": "mono-sf",
+        "font": "mono-system",
         "size": "13px"
       },
       "dark": {
@@ -392,24 +392,19 @@
       "stack": "ui-monospace,SFMono-Regular,Menlo,monospace"
     },
     {
-      "id": "mono-sf",
-      "name": "SF Mono / Menlo",
-      "stack": "'SF Mono',Menlo,'DejaVu Sans Mono',ui-monospace,monospace"
-    },
-    {
       "id": "mono-jet",
       "name": "JetBrains Mono",
       "stack": "'JetBrains Mono','Fira Code',ui-monospace,monospace"
     },
     {
-      "id": "sans-system",
-      "name": "시스템 비례",
-      "stack": "ui-sans-serif,-apple-system,'Segoe UI',sans-serif"
+      "id": "mono-d2coding",
+      "name": "D2Coding",
+      "stack": "D2Coding,ui-monospace,monospace"
     },
     {
-      "id": "sans-inter",
-      "name": "Inter",
-      "stack": "Inter,ui-sans-serif,-apple-system,'Segoe UI',sans-serif"
+      "id": "sans-system",
+      "name": "시스템 기본",
+      "stack": "ui-sans-serif,-apple-system,'Segoe UI',sans-serif"
     }
   ],
   "menuLanguages": [
@@ -479,15 +474,15 @@
     "shapeRanges": {
       "gap": [
         0,
-        48
+        32
       ],
       "radius": [
         0,
-        24
+        20
       ],
       "size": [
         10,
-        18
+        20
       ]
     },
     "memorySaverDelay": [
@@ -1483,20 +1478,16 @@
                   "label": "시스템 고정폭"
                 },
                 {
-                  "value": "mono-sf",
-                  "label": "SF Mono / Menlo"
-                },
-                {
                   "value": "mono-jet",
                   "label": "JetBrains Mono"
                 },
                 {
-                  "value": "sans-system",
-                  "label": "시스템 기본"
+                  "value": "mono-d2coding",
+                  "label": "D2Coding"
                 },
                 {
-                  "value": "sans-inter",
-                  "label": "Inter"
+                  "value": "sans-system",
+                  "label": "시스템 기본"
                 }
               ],
               "default": {
