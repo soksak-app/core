@@ -58,3 +58,30 @@ func TestASetCardHasTheLookOfTheDesign(t *testing.T) {
 		t.Fatalf("%d set cards have the rail border and %d the rule border, want the edited set alone with the rail", edited, plain)
 	}
 }
+
+// TestASetCardHasItsHeadOnOneLineAndChipsWithoutRemoval checks the body of a set card as settings-sets.js draws it: the head line holds the
+// name and the neutral layout badge side by side, the chips of the list have no ×, which only the editor has, and the confirmation of a
+// removal stands in the actions column in place of 편집 and 삭제 (docs/spec/settings.md#sidebar-sets).
+func TestASetCardHasItsHeadOnOneLineAndChipsWithoutRemoval(t *testing.T) {
+	f := settingsMetricsPage(t, "sets")
+	name, badge := textLeaf(f, "하나").Bounds, textLeaf(f, "목록").Bounds
+	if badge.X < name.X+name.W || badge.Y > name.Y+name.H || badge.Y+badge.H < name.Y {
+		t.Errorf("the layout badge %+v does not follow the name %+v on its line", badge, name)
+	}
+	if len(f.controlsNamed("core.settings-tab.chip")) == 0 {
+		t.Fatal("the set list shows no section chip")
+	}
+	if removals := f.controlsNamed("core.settings-tab.row-act"); len(removals) != 0 {
+		t.Errorf("the chips of the set list have %d removal controls", len(removals))
+	}
+	card := exposedNodeOf(f, "core.settings-tab.set-card", "set-1").Bounds
+	f.click("core.settings-tab.delete", "delete:set-1")
+	if f.has("core.settings-tab.edit", "edit:set-1") {
+		t.Error("the confirmation keeps the button 편집")
+	}
+	ask := textLeaf(f, "삭제할까?").Bounds
+	no := exposedNodeOf(f, "core.settings-tab.confirm-no", "confirm-no:set-1").Bounds
+	if ask.X < card.X+card.W/2 || ask.X+ask.W > no.X {
+		t.Errorf("the question %+v does not stand in the actions column before 취소 %+v of the card %+v", ask, no, card)
+	}
+}
