@@ -154,6 +154,10 @@ type settingsFootRow struct{}
 // settingsFont is the UI font of the declaration, in which the settings tab draws its text and its fields (docs/spec/settings.md#pages).
 func (s *Shell) settingsFont() string { return s.options.Declared.ChromeValue("ui-font") }
 
+// settingsMono is the UI mono font of the declaration, in which the settings tab draws values: theme names, option hints, numbers and
+// addresses (docs/spec/settings.md#controls).
+func (s *Shell) settingsMono() string { return s.options.Declared.ChromeValue("ui-mono-font") }
+
 // settingsPlain are the plain controls of the settings tab, which draw their text in the UI font as the fields of the web tab inherit it.
 func (s *Shell) settingsPlain() PlainControls {
 	plain := s.plainControls()
