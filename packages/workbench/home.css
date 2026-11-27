@@ -66,6 +66,6 @@ body[data-screen=home] .chrome-bar__acts{margin-left:auto}
 .settings-chip__open{display:inline-flex;align-items:center;gap:var(--space-1);border:var(--bw) solid var(--edge);border-radius:var(--r-xs);background:var(--chip-on);color:var(--fg);font-size:var(--text-small);padding:0 var(--space-2);height:var(--chrome-row-h)}
 .settings-chip__close{border:0;background:transparent;color:var(--muted);font-size:var(--text-control);padding:0 var(--space-1)}
 /* While the settings tab is in front, the chip and its close control share one frame and the open control has no frame of its own (design: tgroup). */
-.settings-chip[data-on=true]{border:var(--bw) solid var(--edge);border-radius:var(--r-xs);background:var(--chip-sel)}
+.settings-chip[data-on=true]{border:var(--bw) solid var(--line2);border-radius:var(--r-xs);background:var(--bg4)}
 .settings-chip[data-on=true] .settings-chip__open{border-color:transparent;background:transparent;color:var(--fg)}
 .settings-tab{flex:1 1 auto;min-width:0;min-height:0;overflow:auto;background:var(--bg)}

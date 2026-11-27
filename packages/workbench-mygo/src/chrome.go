@@ -108,15 +108,19 @@ func (s *Shell) drawSettingsChip(c *ui.Context) {
 		return
 	}
 	m := s.metrics
-	border := s.palette.Edge
-	if s.settingsTabInFront() {
-		border = s.palette.Rail
-	}
+	front := s.settingsTabInFront()
 	size := s.frameFont(s.textControl())
-	ui.Row(c).Shrink(0).AlignItems(ui.Center).Gap(s.frameLength(m.chromeGap)).Margin(0, 0, 0, s.frameLength(m.chromeGap)).Children(func() {
+	// In front the chip and its close control stand in one group with the surface bg4 and the border line2 (the design group .tgroup.on),
+	// and the chip has no border of its own. Behind the tab the chip keeps the edge border.
+	gap := s.frameLength(m.chromeGap)
+	chips := func() {
 		open := s.binder.Press(c, "core.settings-tab.chip", "core.settings.open", "", nil)
-		open.Height(s.frameLength(m.spaceTabH)).PaddingX(s.frameLength(m.chromeGap)).AlignItems(ui.Center).Radius(s.radiusSmall()).
-			Gap(s.frameLength(m.chromeGap)).Border(s.palette.BorderWidth, border).Label("설정").Children(func() {
+		chip := open.Height(s.frameLength(m.spaceTabH)).PaddingX(s.frameLength(m.chromeGap)).AlignItems(ui.Center).Radius(s.radiusSmall()).
+			Gap(s.frameLength(m.chromeGap))
+		if !front {
+			chip = chip.Border(s.palette.BorderWidth, s.palette.Edge)
+		}
+		chip.Label("설정").Children(func() {
 			// The gear is the settings icon of the title bar gear, at its size and stroke.
 			icon := s.frameLength(m.actIcon)
 			paint := fmt.Sprintf(`fill="none" stroke="currentColor" stroke-width="%g"`, m.actStroke)
@@ -128,7 +132,15 @@ func (s *Shell) drawSettingsChip(c *ui.Context) {
 		closing.Children(func() {
 			ui.Text(c, "×").SingleLine().FontSize(size).TextColor(s.palette.Muted)
 		})
-	})
+	}
+	if front {
+		// A box paints its surface and border, which a row does not (the bell draws its count the same way).
+		ui.Box(c).Shrink(0).Height(s.frameLength(m.spaceTabH)).Margin(0, 0, 0, gap).Background(s.palette.Bg4).Border(s.palette.BorderWidth, s.palette.Line2).Radius(s.radiusSmall()).Children(func() {
+			ui.Row(c).Shrink(0).AlignItems(ui.Center).Gap(gap).Children(chips)
+		})
+		return
+	}
+	ui.Row(c).Shrink(0).AlignItems(ui.Center).Gap(gap).Margin(0, 0, 0, gap).Children(chips)
 }
 
 // appliedPatch is the parameter of core.settings.set that writes value of key to the scope that the applied value of key comes

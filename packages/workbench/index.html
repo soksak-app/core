@@ -790,11 +790,12 @@ if (!chrome) addEventListener("pagehide", () => { projects.flush().catch(showErr
 </div></main>
   <!-- The project tabs at the bottom (settings projectTabs = bottom). Hidden in the other places. -->
   <div class="tabs tabs--project tabs--bottom" id="projectRow" hidden></div>
-  <!-- The status bar of the window: the project, the cards, the theme and the mode (docs/spec/external-sidebars.md#status-bar). -->
-  <div id="statusBar" hidden></div>
-  <div id="homeStatus" hidden></div>
   </div>
 </div>
+<!-- The status bar of the window: the project, the cards, the theme and the mode (docs/spec/external-sidebars.md#status-bar).
+     It is a child of the body after the work area, so it stays visible while the settings tab is in front. -->
+<div id="statusBar" hidden></div>
+<div id="homeStatus" hidden></div>
 
 <!-- Every application uses the same document. The runtime differences are handled by @soksak/runtime, and
      the plugins and defaults are set by environment.json. -->
