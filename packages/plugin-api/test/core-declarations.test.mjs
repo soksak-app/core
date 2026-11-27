@@ -1,0 +1,61 @@
+// The core option of the manifest reader checks the theme tokens, icon names and shortcut commands of core's declarations.
+// Without the option, a plugin's theme default is refused and its icon and shortcut names are left to sok at install.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { validateManifest } from "../index.js";
+
+const surface = { composition: { kind: "view", page: "ui/page.html" } };
+const manifest = (items) => ({
+  id: "probe", name: "Probe", description: "Sample.", surface, mark: "P", icon: "<svg></svg>",
+  settings: [{ id: "probe", label: "Probe", description: "Probe settings.", sections: [{ id: "main", label: "Main", description: "Main section.", items }] }],
+});
+const core = {
+  themes: [
+    { name: "a", shape: { r: "10px", gap: "12px" }, dark: { rail: "#111", focus: "#222" }, light: { rail: "#333", focus: "#444" } },
+    { name: "b", shape: { r: "8px", gap: "10px" }, dark: { rail: "#555", focus: "#666" }, light: { rail: "#777", focus: "#888" } },
+  ],
+  icons: { "settings-look": "<circle/>" },
+  shortcuts: ["core.home.search.focus"],
+};
+const themeDefault = (token) => manifest([{ component: "Theme", key: "tint", label: "Tint", default: { theme: token } }]);
+const button = (extra) => manifest([{ component: "Button", label: "Run", command: "core.run", ...extra }]);
+const search = (shortcut) => manifest([{ component: "Search", label: "Find", command: "core.find", shortcut }]);
+
+test("a core theme default names a token that every theme declares", () => {
+  assert.doesNotThrow(() => validateManifest(themeDefault("r"), { core }));
+  assert.doesNotThrow(() => validateManifest(themeDefault("rail"), { core }));
+});
+
+test("a core theme default is refused when one theme does not declare the token", () => {
+  const partial = { ...core, themes: [core.themes[0], { ...core.themes[1], shape: { r: "8px" } }] };
+  assert.throws(() => validateManifest(themeDefault("gap"), { core: partial }),
+    /theme token gap is not declared by every theme of the catalog/);
+});
+
+test("a theme default is refused without the core option", () => {
+  assert.throws(() => validateManifest(themeDefault("r")), /theme default is core-only/);
+});
+
+test("an icon name is resolved against the icon map of core with the core option", () => {
+  assert.doesNotThrow(() => validateManifest(button({ icon: "settings-look" }), { core }));
+  assert.throws(() => validateManifest(button({ icon: "no-such" }), { core }),
+    /icon no-such is not in the icon map of workbench.json/);
+});
+
+test("a segmented icon map is resolved against the icon map of core with the core option", () => {
+  const segmented = (icon) => manifest([{ component: "Segmented", key: "view", label: "View", default: "a",
+    values: [{ value: "a", label: "A" }, { value: "b", label: "B" }], icons: { a: icon, b: "settings-look" } }]);
+  assert.doesNotThrow(() => validateManifest(segmented("settings-look"), { core }));
+  assert.throws(() => validateManifest(segmented("no-such"), { core }), /icon no-such is not in the icon map of workbench.json/);
+});
+
+test("a shortcut is resolved against the command of an entry of shortcuts.json with the core option", () => {
+  assert.doesNotThrow(() => validateManifest(search("core.home.search.focus"), { core }));
+  assert.throws(() => validateManifest(search("core.no.such"), { core }),
+    /shortcut core.no.such is not the command of an entry of shortcuts.json/);
+});
+
+test("without the core option, icon and shortcut names are not resolved by the reader", () => {
+  assert.doesNotThrow(() => validateManifest(button({ icon: "no-such" })));
+  assert.doesNotThrow(() => validateManifest(search("core.no.such")));
+});
