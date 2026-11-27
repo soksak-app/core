@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1250-5: The plugin browse page is named 찾아보기 in the menu, and its description names the categories of the catalog.
 - F1250-5: The installed plugins page is named 설치됨 in the menu; its title is the label of its PluginHead.
 - F1250-5: The 알림 group of the 동작 page has the description of the notifications spec.
 - F1250-5: The core declaration test passes the core commands of exposure.json as the core option, so the AccountList commands are checked against them.

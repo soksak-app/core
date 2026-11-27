@@ -29,3 +29,7 @@ test("the installed plugins page is named 설치됨 in the menu, and its title i
   assert.equal(section("installed", "installed").items[0].label, "설치된 플러그인");
 });
 
+test("the plugin browse page is named 찾아보기 and its description names the categories", () => {
+  assert.equal(page("browse").label, "찾아보기");
+  assert.equal(page("browse").description, "카탈로그 <N>개. 분류를 고르고, 하나를 누르면 설치 전에 자세히 본다.");
+});
