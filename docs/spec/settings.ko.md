@@ -402,7 +402,7 @@ host가 없는 browser 애플리케이션에서는 페이지가 불러온 플러
 - Segmented의 `icons` 키가 값 중 하나가 아니거나 값이 `workbench.json` 아이콘 맵의 이름이 아닌 경우; Button의 `icon`이 그 맵의 이름이 아닌 경우; Text의 `placeholder`가 텍스트가 아닌 경우;
 - 데이터 컴포넌트의 `commands`가 없거나, 비어 있거나, 명령 이름이 아닌 이름을 나열하는 경우;
 - Segmented나 Select에 `values`가 없거나, Segmented의 값이 2개 미만이거나 3개 초과이거나, Select의 값이 4개 미만이거나, 값이 모두 서로 다른 비어 있지 않은 문자열이거나 모두 서로 다른 유한한 수가 아니거나, `default`가 값 중 하나가 아닌 경우;
-- Toggle의 `default`가 불리언이 아닌 경우; Order의 `default`가 네 방향을 각각 한 번씩 담지 않는 경우; Theme의 `default`가 테마 이름이 아닌 경우;
+- Toggle의 `default`가 불리언이 아닌 경우; Order의 `default`가 네 방향을 각각 한 번씩 담지 않는 경우; Order의 `rowControls`가 `"toggle"`과 `{"select": "sidebar-sets", "prefix"}` 항목의 목록이 아니거나(prefix는 글이어야 한다), `note`가 `focus`가 아닌 경우; Theme의 `default`가 테마 이름이 아닌 경우;
 - Number 또는 Slider의 `min` 또는 `max`가 정수가 아니거나, `min`이 `max`보다 작지 않거나, `default`가 `min`부터 `max`까지의 정수가 아닌 경우. Slider는 정수 `step`과 `unit`도 필요하다;
 - Text의 `kind`가 `text` 또는 `address`가 아닌 경우. `text`인 Text에 1 이상의 정수 `maxLength`가 없거나, `default`가 `maxLength`자 이하의 비어 있지 않은 문자열이 아닌 경우. `address`인 Text에 `maxLength`가 있거나, `default`가 비어 있거나 2048자 이하의 `http` 또는 `https` 주소가 아닌 경우.
 

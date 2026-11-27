@@ -194,6 +194,19 @@ fn is_text(value: Option<&Value>) -> bool {
         .is_some_and(|text| !text.is_empty())
 }
 
+/// Whether an entry of rowControls is "toggle", or {select: "sidebar-sets", prefix} with a text prefix
+/// (docs/spec/settings.md#controls).
+fn is_row_control(entry: &Value) -> bool {
+    if entry == "toggle" {
+        return true;
+    }
+    entry.as_object().is_some_and(|object| {
+        object.len() == 2
+            && object.get("select").and_then(Value::as_str) == Some("sidebar-sets")
+            && object.get("prefix").is_some_and(Value::is_string)
+    })
+}
+
 /// Whether the value holds the four sides, each once (isSideOrder of the reader).
 fn is_side_order(value: &Value) -> bool {
     const SIDES: [&str; 4] = ["left", "right", "top", "bottom"];
@@ -1762,7 +1775,7 @@ fn setting_component_fields(component: &str) -> Option<&'static [&'static str]> 
         "Search" => &["command", "placeholder", "shortcut"],
         "Badge" => &["source", "tone"],
         "Chip" => &["values", "source", "command", "remove"],
-        "Order" => &["key", "default"],
+        "Order" => &["key", "default", "rowControls", "note"],
         "Theme" => &["key", "default"],
         "Button" => &["command", "variant", "size", "icon", "iconOnly", "disabled"],
         "Status" | "PluginHead" | "PluginRow" | "InstalledList" | "BrowseHead" | "BrowseRow"
@@ -2356,6 +2369,21 @@ fn check_setting_component(
             // An Order default holds the four sides, each once (docs/spec/settings.md#controls).
             if !item.get("default").is_some_and(is_side_order) {
                 return Err(at("default must hold the four sides, each once"));
+            }
+            if let Some(row) = item.get("rowControls") {
+                let Some(list) = row.as_array() else {
+                    return Err(at(
+                        "rowControls must be a list of toggle and select entries",
+                    ));
+                };
+                if !list.iter().all(is_row_control) {
+                    return Err(at(
+                        "rowControls entry must be toggle or a select of sidebar-sets with a prefix",
+                    ));
+                }
+            }
+            if item.get("note").is_some_and(|note| note != "focus") {
+                return Err(at("note must be focus"));
             }
         }
         "Theme" => {

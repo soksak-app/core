@@ -15345,6 +15345,481 @@
         "ui/page.html"
       ],
       "error": "plugin probe: plugin.json settings: page probe, section main, item 0: component Segmented needs values"
+    },
+    {
+      "id": "settings-props.order-row-controls-accepts",
+      "manifest": {
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "description": "Main section.",
+                "items": [
+                  {
+                    "component": "Order",
+                    "key": "sides",
+                    "label": "Sides",
+                    "default": [
+                      "left",
+                      "right",
+                      "top",
+                      "bottom"
+                    ],
+                    "rowControls": [
+                      "toggle",
+                      {
+                        "select": "sidebar-sets",
+                        "prefix": "window-"
+                      }
+                    ],
+                    "note": "focus"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": true,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "settings-props.order-row-controls-empty-prefix-accepts",
+      "manifest": {
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "description": "Main section.",
+                "items": [
+                  {
+                    "component": "Order",
+                    "key": "sides",
+                    "label": "Sides",
+                    "default": [
+                      "left",
+                      "right",
+                      "top",
+                      "bottom"
+                    ],
+                    "rowControls": [
+                      {
+                        "select": "sidebar-sets",
+                        "prefix": ""
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": true,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "settings-props.order-note-alone-accepts",
+      "manifest": {
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "description": "Main section.",
+                "items": [
+                  {
+                    "component": "Order",
+                    "key": "sides",
+                    "label": "Sides",
+                    "default": [
+                      "left",
+                      "right",
+                      "top",
+                      "bottom"
+                    ],
+                    "note": "focus"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": true,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "settings-props.order-row-controls-not-list",
+      "manifest": {
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "description": "Main section.",
+                "items": [
+                  {
+                    "component": "Order",
+                    "key": "sides",
+                    "label": "Sides",
+                    "default": [
+                      "left",
+                      "right",
+                      "top",
+                      "bottom"
+                    ],
+                    "rowControls": "toggle"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": false,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ],
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: rowControls must be a list of toggle and select entries"
+    },
+    {
+      "id": "settings-props.order-row-controls-unknown-entry",
+      "manifest": {
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "description": "Main section.",
+                "items": [
+                  {
+                    "component": "Order",
+                    "key": "sides",
+                    "label": "Sides",
+                    "default": [
+                      "left",
+                      "right",
+                      "top",
+                      "bottom"
+                    ],
+                    "rowControls": [
+                      "switch"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": false,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ],
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: rowControls entry must be toggle or a select of sidebar-sets with a prefix"
+    },
+    {
+      "id": "settings-props.order-row-controls-other-source",
+      "manifest": {
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "description": "Main section.",
+                "items": [
+                  {
+                    "component": "Order",
+                    "key": "sides",
+                    "label": "Sides",
+                    "default": [
+                      "left",
+                      "right",
+                      "top",
+                      "bottom"
+                    ],
+                    "rowControls": [
+                      {
+                        "select": "plugins",
+                        "prefix": "window-"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": false,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ],
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: rowControls entry must be toggle or a select of sidebar-sets with a prefix"
+    },
+    {
+      "id": "settings-props.order-row-controls-select-without-prefix",
+      "manifest": {
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "description": "Main section.",
+                "items": [
+                  {
+                    "component": "Order",
+                    "key": "sides",
+                    "label": "Sides",
+                    "default": [
+                      "left",
+                      "right",
+                      "top",
+                      "bottom"
+                    ],
+                    "rowControls": [
+                      {
+                        "select": "sidebar-sets"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": false,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ],
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: rowControls entry must be toggle or a select of sidebar-sets with a prefix"
+    },
+    {
+      "id": "settings-props.order-row-controls-prefix-not-text",
+      "manifest": {
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "description": "Main section.",
+                "items": [
+                  {
+                    "component": "Order",
+                    "key": "sides",
+                    "label": "Sides",
+                    "default": [
+                      "left",
+                      "right",
+                      "top",
+                      "bottom"
+                    ],
+                    "rowControls": [
+                      {
+                        "select": "sidebar-sets",
+                        "prefix": 1
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": false,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ],
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: rowControls entry must be toggle or a select of sidebar-sets with a prefix"
+    },
+    {
+      "id": "settings-props.order-note-not-focus",
+      "manifest": {
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "description": "Main section.",
+                "items": [
+                  {
+                    "component": "Order",
+                    "key": "sides",
+                    "label": "Sides",
+                    "default": [
+                      "left",
+                      "right",
+                      "top",
+                      "bottom"
+                    ],
+                    "note": "hint"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": false,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ],
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: note must be focus"
     }
   ]
 }
