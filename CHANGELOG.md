@@ -608,6 +608,7 @@
 - F1217-17-10-3: The account row shows the login state as a badge and the expiry on its own line.
 - F1217-17-10-2: The status core.accounts lists the accounts of every shown plugin that declares accounts.
 - F1217-17-10-1: The agents page AccountList component draws the account rows and the six commands by position.
+- F1289-2-1: The mygo workbench resolves the mode system from the system appearance.
 - F1289-1: The application appearance is observed natively and read through the Go platform operations, with Windows returning not implemented.
 - F1217-17-8: The browse row shows the package of the plugin before its version.
 - F1250-2-0d: The Go and Rust readers check each AccountList command by its position: a command must be one the plugin exposes in exposes.commands, and the refusal names the position and the name.
