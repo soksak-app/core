@@ -303,7 +303,7 @@ test('a change of the settings names its actor and its keys, and its identifiers
     assert.throws(() => change({ gap: 10 }, 'common'), /set requires the actor that changes the settings/);
     assert.throws(() => change({ gap: 10 }, 'common', ''), /set requires the actor that changes the settings/);
     assert.equal(operations().length, 1, 'a refused change started an operation');
-    assert.throws(() => reset('gap'), /set requires the actor|No project is selected/);
+    assert.throws(() => reset(['gap']), /set requires the actor/);
     wire.finish();
   } finally {
     installOperationSink(null);
