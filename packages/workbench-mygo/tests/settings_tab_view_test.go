@@ -1974,10 +1974,22 @@ func TestAFirstWidthOutsideTheRangeShowsItsLineAndTheFixButton(t *testing.T) {
 	f.run("core.settings.open", nil)
 	// The line is an error of the tab, so the press and the draw that show it are quiet: the error display records it.
 	f.runQuiet("core.settings-tab.nav", map[string]any{"page": "workspace"})
-	// The fix button lies below the first frame of the default size, so the window is made tall enough to press it.
-	f.tester.SetSize(1200, 3200)
 	if !f.has("core.settings-tab.fix", "") || !f.tester.HasText("처음 폭 200pt가 범위 300–500pt 밖이다.") {
 		t.Fatalf("the line and the fix button are not drawn: %q", f.tester.Texts())
+	}
+	// The fix button lies below the frame of the default size, so the pane scrolls it into view as a person would.
+	pane, ok := exposedNode(f.tester.ElementTree(), "core.settings-tab.pane", "")
+	if !ok {
+		t.Fatal("no pane of the settings tab")
+	}
+	fix, _ := exposedNode(f.tester.ElementTree(), "core.settings-tab.fix", "")
+	for i := 0; i < 10 && fix.Bounds.Y+fix.Bounds.H > pane.Bounds.Y+pane.Bounds.H; i++ {
+		f.tester.Scroll(pane.Bounds.X+pane.Bounds.W/2, pane.Bounds.Y+pane.Bounds.H/2, 0, 200)
+		f.tester.Frame()
+		fix, _ = exposedNode(f.tester.ElementTree(), "core.settings-tab.fix", "")
+	}
+	if fix.Bounds.Y+fix.Bounds.H > pane.Bounds.Y+pane.Bounds.H {
+		t.Fatalf("the fix button at y %v stays below the pane, which ends at %v", fix.Bounds.Y, pane.Bounds.Y+pane.Bounds.H)
 	}
 	f.clickQuiet("core.settings-tab.fix", "")
 	values := status[struct {
