@@ -72,6 +72,7 @@ func (s *Shell) declaredPage(b *settingsBuilder, page DeclaredPage, plugin strin
 			rows = append(rows, itemRows...)
 		}
 		b.group(section.Label, section.Description, rows...)
+		b.model.groups[len(b.model.groups)-1].box = true
 	}
 	return nil
 }
