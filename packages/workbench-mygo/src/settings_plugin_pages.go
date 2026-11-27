@@ -528,7 +528,7 @@ func (s *Shell) buildPluginTab(b *settingsBuilder) error {
 	}
 	busy := status.Operation != nil && status.Operation.State == "running"
 	unit := s.loadedPlugin(item.ID)
-	backName := "설치됨"
+	backName := "설치된 플러그인"
 	if w.back == "browse" {
 		backName = "찾아보기"
 	}

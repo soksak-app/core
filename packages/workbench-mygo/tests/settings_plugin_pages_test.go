@@ -366,7 +366,7 @@ func TestThePluginPageHasABackLinkToTheListThatOpenedIt(t *testing.T) {
 	if status.Page != "plugin" || status.Back != "installed" {
 		t.Fatalf("the page is %q back to %q", status.Page, status.Back)
 	}
-	if control, ok := findControl(f.controlsOf(), "core.settings-tab.back", "plugin-back"); !ok || control.Label != "‹ 설치됨" {
+	if control, ok := findControl(f.controlsOf(), "core.settings-tab.back", "plugin-back"); !ok || control.Label != "‹ 설치된 플러그인" {
 		t.Fatalf("the back link is %+v", control)
 	}
 	f.run("core.settings-tab.back", map[string]any{})
