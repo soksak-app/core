@@ -11,6 +11,11 @@
 - F1250-2-0d: The Go reader checks the icons and the shortcuts of settings items at plugin install, against a copy of the core icon map and shortcuts that check-exposure keeps equal to its source, as the Rust reader does.
 - F1250-2-0d: Plugin install checks each icon of a Button or Segmented and each shortcut of a Search against the icon map and the shortcuts of the core files, and refuses an undeclared name with the reader text.
 - F1250-2-0d: The Go and Rust readers refuse a Chip whose values are not a non-empty list, an Order default that does not hold the four sides once each, and a Theme default that is not text.
+- F1250-5: The plugin browse page is named 찾아보기 in the menu, and its description names the categories of the catalog.
+- F1250-5: The installed plugins page is named 설치됨 in the menu; its title is the label of its PluginHead.
+- F1250-5: The 알림 group of the 동작 page has the description of the notifications spec.
+- F1250-5: The core declaration test passes the core commands of exposure.json as the core option, so the AccountList commands are checked against them.
+- F1250-5: The agent accounts list of the core declaration names the six commands add, rename, remove, login, login-cancel and logout, in that order.
 - F1217-18-5: The closed settings hint of mygo stands above the status line.
 - F1217-12-8: The success and warning notice icons draw the ok and warn tokens of each mode from the design file.
 - F1231-3: A sidebar whose plugin is missing shows its warning once as a line at its top, above its sections; the warning is a notice-center record and no toast or status line notice.
@@ -60,6 +65,8 @@
 - F1250-2-0d: The Go and Rust readers check the Folder component, the typed values (all text or all integers, icon keys matched by text form) and the item scope, as the case table states.
 - F1250-2-3: The web and mygo workbenches read plugin settings as pages of sections of items, with the value form of each component; the flat form is refused.
 - F1250-2-0d: The Go and Rust readers check the props of Button, Badge, Chip, Search and Toggle as the case table states: Button takes the variants primary, secondary, ghost and danger and the sizes md and sm, and needs a command unless disabled; Badge takes tone err; Chip needs a command and a boolean remove; Search needs a command, a text placeholder and a name shortcut; Toggle with a source needs a command.
+- F1250-5: The core settings declaration takes the design option lists and ranges where the design shows the setting, marks the common-only settings with item scope, and declares 프로젝트 폴더 as a Folder.
+- F1250-5: packages/workbench/workbench.json declares the core settings pages in settingsPages and their menu in settingsMenu. The Red test that reads them with the plugin reader stays red until the core theme token check and the Folder component are in the readers.
 - F1250-2-0d: The Go and Rust readers apply the settings rules of plugin-api: a category select takes no default, a text needs a valid maxLength, and an address text takes no maxLength.
 - F1250-2-0b: The settings declaration of plugin.json is an array of pages of sections of items, checked by the Go and Rust readers; the flat form is refused by name.
 - F1250-2-2: A background names a setting only when an item of the settings declaration declares its key; the Go and Rust readers collect the keys of every page, section and item.

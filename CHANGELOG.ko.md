@@ -11,6 +11,11 @@
 - F1250-2-0d: Go 리더가 플러그인 설치 때 설정 항목의 아이콘과 단축키를 검사한다. 코어 아이콘 맵과 단축키의 사본을 쓰며, check-exposure가 원본과 같게 유지한다. Rust 리더와 같다.
 - F1250-2-0d: 플러그인 설치가 Button과 Segmented의 아이콘, Search의 단축키를 코어 파일의 아이콘 맵과 단축키와 대조하고, 선언되지 않은 이름을 리더 문구로 거부한다.
 - F1250-2-0d: Go와 Rust 리더가 values가 비지 않은 목록이 아닌 Chip, 네 변을 한 번씩 담지 않은 Order default, 텍스트가 아닌 Theme default를 거부한다.
+- F1250-5: 플러그인 찾아보기 page는 메뉴에서 찾아보기로 불리며, 설명이 카탈로그의 분류를 말한다.
+- F1250-5: 설치된 플러그인 page는 메뉴에서 설치됨으로 불리며, 제목은 PluginHead의 label이다.
+- F1250-5: 동작 page의 알림 group이 notifications spec의 설명을 가진다.
+- F1250-5: 코어 선언 테스트가 exposure.json의 코어 command를 core 옵션으로 넘겨, AccountList의 command를 그 목록과 대조한다.
+- F1250-5: 코어 선언의 에이전트 계정 목록이 add, rename, remove, login, login-cancel, logout 여섯 command를 이 순서로 말한다.
 - F1217-18-5: mygo의 설정 닫힘 안내가 상태줄 위에 선다.
 - F1217-12-8: 성공과 경고 알림 아이콘이 디자인 파일의 모드별 ok, warn 토큰을 그린다.
 - F1231-3: 플러그인이 빠진 사이드바는 경고를 맨 위, 섹션 위에 설치 또는 켜기 버튼과 함께 한 줄로 한 번 보이며, 경고는 토스트나 상태줄 알림이 아닌 알림 센터의 기록이다.
@@ -60,6 +65,8 @@
 - F1250-2-0d: Go와 Rust 리더가 Folder 구성 요소, 타입이 있는 values(모두 text 또는 모두 정수, icons 키는 text 형태로 대응), item scope를 case 표대로 검사한다.
 - F1250-2-3: web과 mygo workbench는 plugin settings를 page, section, item으로 읽고 component마다 값 형태를 정한다. flat form은 거부된다.
 - F1250-2-0d: Go와 Rust 리더가 Button, Badge, Chip, Search, Toggle의 props를 case 표대로 검사한다. Button은 variant primary, secondary, ghost, danger와 size md, sm을 받고 disabled가 아니면 command가 필요하며, Badge의 tone에는 err가 있다. Chip은 command와 boolean remove, Search는 command, 텍스트 placeholder, 이름 shortcut이 필요하며, source가 있는 Toggle은 command가 필요하다.
+- F1250-5: 핵심 설정 선언은 디자인이 보여 주는 설정의 선택지와 범위를 디자인대로 쓰고, 공통 전용 설정에 item scope를 달며, 프로젝트 폴더를 Folder로 선언한다.
+- F1250-5: packages/workbench/workbench.json가 핵심 설정 페이지를 settingsPages에, 메뉴를 settingsMenu에 선언한다. 플러그인 리더로 읽는 Red 테스트는 핵심 theme 토큰 검사와 Folder 구성 요소가 리더에 들어갈 때까지 실패 상태로 남는다.
 - F1250-2-0d: Go와 Rust 리더가 plugin-api의 설정 규칙을 따른다. category select는 default를 받지 않고, text는 올바른 maxLength가 필요하며, address text는 maxLength를 받지 않는다.
 - F1250-2-0b: plugin.json의 settings 선언은 섹션과 항목의 배열인 페이지 배열이며, Go와 Rust 리더가 검사한다. 평면 형식은 이름을 적어 거부한다.
 - F1250-2-2: background가 설정을 이름 붙이려면 설정 선언의 항목이 그 key를 선언해야 하며, Go와 Rust 리더는 모든 페이지, 섹션, 항목의 key를 모은다.

@@ -594,6 +594,16 @@
     "settings-installed": "<path d=\"M3 5h3a1.5 1.5 0 1 1 3 0h3v3a1.5 1.5 0 1 1 0 3v3H3z\"/>",
     "search": "<circle cx=\"7\" cy=\"7\" r=\"4.5\"/><path d=\"M10.5 10.5L14 14\"/>",
     "chevron": "<path d=\"M6 4l4 4-4 4\"/>",
+    "settings-close": "<path d=\"M4.5 4.5l7 7M11.5 4.5l-7 7\"/>",
+    "settings-up": "<path d=\"M4 10l4-4 4 4\"/>",
+    "settings-down": "<path d=\"M4 6l4 4 4-4\"/>",
+    "settings-check": "<path d=\"M3.5 8.5l3 3 6-7\"/>",
+    "settings-grip": "<circle cx=\"6\" cy=\"4\" r=\".9\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"10\" cy=\"4\" r=\".9\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"6\" cy=\"8\" r=\".9\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"10\" cy=\"8\" r=\".9\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"6\" cy=\"12\" r=\".9\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"10\" cy=\"12\" r=\".9\" fill=\"currentColor\" stroke=\"none\"/>",
+    "settings-plus": "<path d=\"M8 3v10M3 8h10\"/>",
+    "settings-refresh": "<path d=\"M13 8a5 5 0 1 1-1.5-3.5\"/><path d=\"M13 2.5V5h-2.5\"/>",
+    "settings-sun": "<circle cx=\"8\" cy=\"8\" r=\"3\"/><path d=\"M8 1v1.5M8 13.5V15M1 8h1.5M13.5 8H15M3 3l1 1M12 12l1 1M3 13l1-1M12 4l1-1\"/>",
+    "settings-moon": "<path d=\"M13 9.5A5.5 5.5 0 0 1 6.5 3a5.5 5.5 0 1 0 6.5 6.5z\"/>",
+    "badge-ok": "<circle cx=\"8\" cy=\"8\" r=\"6\"/><path d=\"M5.5 8.2l1.8 1.8 3.3-3.6\"/>",
     "control-select-arrows": "<path d=\"M.75 3.75l3-3 3 3M.75 6.25l3 3 3-3\"/>",
     "card-add": "<path d=\"M8 3v10M3 8h10\"/>",
     "badge-warn": "<path d=\"M8 2.2l6.2 11H1.8z\"/><path d=\"M8 6.5v3M8 11.3v.01\"/>",
@@ -695,6 +705,87 @@
     "set-search-icon-x": "9px",
     "set-search-pad-start": "30px",
     "set-search-pad-end": "44px",
+    "set-r": "6px",
+    "set-r-in": "4px",
+    "set-r-chip": "5px",
+    "set-r-pill": "10px",
+    "set-text": "12.5px",
+    "set-text-sm": "12px",
+    "set-text-help": "11.5px",
+    "set-text-xs": "11px",
+    "set-text-chip-badge": "10px",
+    "set-btn-pad": "12px",
+    "set-btn-gap": "6px",
+    "set-toggle-w": "34px",
+    "set-toggle-h": "20px",
+    "set-knob": "14px",
+    "set-knob-inset": "3px",
+    "set-seg-pad": "2px",
+    "set-seg-b-pad": "10px",
+    "set-seg-b-gap": "5px",
+    "set-badge-h": "20px",
+    "set-badge-pad": "7px",
+    "set-chip-h": "24px",
+    "set-chip-gap": "5px",
+    "set-chip-rm-pad": "3px",
+    "set-chip-x": "18px",
+    "set-chip-badge-h": "16px",
+    "set-chip-badge-pad": "5px",
+    "set-hover-edge-mix": "28%",
+    "set-seg-on-mix": "50%",
+    "set-danger-edge-mix": "40%",
+    "set-danger-hover-mix": "12%",
+    "set-badge-mix": "15%",
+    "set-miss-line-mix": "40%",
+    "set-disabled-opacity": ".45",
+    "set-miss-opacity": ".55",
+    "set-toggle-transition": ".15s",
+    "set-input-pad": "10px",
+    "set-focus-ring": "3px",
+    "set-err-ring-mix": "20%",
+    "set-help-line": "1.35",
+    "set-text-kbd": "10.5px",
+    "set-kbd-h": "18px",
+    "set-kbd-line": "16px",
+    "set-kbd-x": "6px",
+    "set-pop-gap": "4px",
+    "set-pop-edge": "8px",
+    "set-pop-max-h": "260px",
+    "set-pop-r": "8px",
+    "set-pop-shadow-y": "12px",
+    "set-pop-shadow-blur": "32px",
+    "set-pop-shadow-opacity": ".3",
+    "set-opt-pad-start": "6px",
+    "set-opt-hint-gap": "16px",
+    "set-slider-gap": "10px",
+    "set-range-min-w": "60px",
+    "set-range-h": "4px",
+    "set-range-r": "2px",
+    "set-range-thumb": "14px",
+    "set-range-thumb-ring": "2px",
+    "set-num-w": "76px",
+    "set-num-box-pad-start": "6px",
+    "set-num-box-pad-end": "30px",
+    "set-unit-x": "8px",
+    "set-step-w": "26px",
+    "set-step-text": "14px",
+    "set-num": "40px",
+    "set-num-pad": "2px",
+    "set-unit-in-pad-start": "3px",
+    "set-step-disabled-opacity": ".35",
+    "set-input-disabled-opacity": ".5",
+    "set-order-row-h": "32px",
+    "set-order-pad-start": "8px",
+    "set-order-pad-end": "4px",
+    "set-order-n": "14px",
+    "set-status-badge-w": "78px",
+    "set-status-pad-y": "7px",
+    "set-status-r": "8px",
+    "theme-swatch-r": "8px",
+    "theme-box-r": "5px",
+    "theme-card-r": "3px",
+    "theme-pair-gap": "4px",
+    "ui-mono-font": "ui-monospace,\"SF Mono\",\"JetBrains Mono\",\"D2Coding\",Menlo,Consolas,monospace",
     "divider": "6px",
     "text-control-at-base": "12",
     "text-base": "13",
@@ -897,18 +988,18 @@
     "slide-track-h": "3px",
     "slide-thumb": "13px",
     "slide-value-w": "6ch",
-    "theme-swatch-min-w": "88px",
-    "theme-grid-gap": "8px",
-    "theme-grid-margin": "14px",
-    "theme-swatch-gap": "5px",
-    "theme-swatch-pad": "3px",
-    "theme-box-h": "42px",
+    "theme-swatch-min-w": "76px",
+    "theme-grid-gap": "6px",
+    "theme-grid-margin": "0px",
+    "theme-swatch-gap": "4px",
+    "theme-swatch-pad": "4px",
+    "theme-box-h": "38px",
     "theme-box-border": "1px",
-    "theme-rail-w": "4px",
-    "theme-pair-left": "10px",
+    "theme-rail-w": "3px",
+    "theme-pair-left": "9px",
     "theme-pair-inset": "6px",
-    "theme-dot-inset": "3px",
-    "theme-dot": "6px",
+    "theme-dot-inset": "4px",
+    "theme-dot": "5px",
     "fold-button": "18px",
     "sidebar-status-gap": "6px",
     "section-head-gap": "6px",
@@ -956,7 +1047,9 @@
     "notice-tone-mix": "12%"
   },
   "rows": {
-    "accounts": { "description": "에이전트 CLI 계정." },
+    "accounts": {
+      "description": "에이전트 CLI 계정."
+    },
     "pages": [
       {
         "id": "look",
@@ -1298,5 +1391,747 @@
         }
       ]
     }
-  }
+  },
+  "settingsPages": [
+    {
+      "id": "look",
+      "label": "모양",
+      "description": "테마와 모드, 카드의 간격·모서리·글꼴.",
+      "sections": [
+        {
+          "id": "preview",
+          "label": "미리보기",
+          "items": [
+            {
+              "component": "LookPreview",
+              "label": "미리보기",
+              "source": "core.settings"
+            }
+          ]
+        },
+        {
+          "id": "theme",
+          "label": "테마",
+          "description": "테마가 색과 형태의 기본값을 정하고, 모드는 그 테마의 밝은 쪽과 어두운 쪽을 고른다.",
+          "items": [
+            {
+              "component": "Theme",
+              "label": "테마",
+              "key": "theme",
+              "default": "midnight"
+            },
+            {
+              "component": "Segmented",
+              "label": "모드",
+              "key": "mode",
+              "default": "dark",
+              "values": [
+                {
+                  "value": "dark",
+                  "label": "어두움"
+                },
+                {
+                  "value": "light",
+                  "label": "밝음"
+                },
+                {
+                  "value": "system",
+                  "label": "시스템 따름"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "shape",
+          "label": "형태",
+          "description": "테마가 준 값에서 시작한다.",
+          "items": [
+            {
+              "component": "Slider",
+              "label": "통로",
+              "key": "gap",
+              "description": "카드 사이 간격. 0이면 카드가 선 하나를 공유한다.",
+              "min": 0,
+              "max": 32,
+              "step": 1,
+              "unit": "px",
+              "default": {
+                "theme": "gap"
+              }
+            },
+            {
+              "component": "Slider",
+              "label": "모서리",
+              "key": "radius",
+              "description": "카드 모서리의 둥글기.",
+              "min": 0,
+              "max": 20,
+              "step": 1,
+              "unit": "px",
+              "default": {
+                "theme": "r"
+              }
+            },
+            {
+              "component": "Select",
+              "label": "폰트",
+              "key": "font",
+              "values": [
+                {
+                  "value": "mono-system",
+                  "label": "시스템 고정폭"
+                },
+                {
+                  "value": "mono-sf",
+                  "label": "SF Mono / Menlo"
+                },
+                {
+                  "value": "mono-jet",
+                  "label": "JetBrains Mono"
+                },
+                {
+                  "value": "sans-system",
+                  "label": "시스템 기본"
+                },
+                {
+                  "value": "sans-inter",
+                  "label": "Inter"
+                }
+              ],
+              "default": {
+                "theme": "font"
+              }
+            },
+            {
+              "component": "Number",
+              "label": "글자 크기",
+              "key": "size",
+              "min": 10,
+              "max": 20,
+              "step": 1,
+              "unit": "px",
+              "default": {
+                "theme": "size"
+              }
+            },
+            {
+              "component": "Select",
+              "label": "글자 크기 단계",
+              "key": "textSize",
+              "default": 1,
+              "values": [
+                {
+                  "value": 0.5,
+                  "label": "0.5"
+                },
+                {
+                  "value": 0.67,
+                  "label": "0.67"
+                },
+                {
+                  "value": 0.75,
+                  "label": "0.75"
+                },
+                {
+                  "value": 0.8,
+                  "label": "0.8"
+                },
+                {
+                  "value": 0.9,
+                  "label": "0.9"
+                },
+                {
+                  "value": 1,
+                  "label": "1"
+                },
+                {
+                  "value": 1.1,
+                  "label": "1.1"
+                },
+                {
+                  "value": 1.25,
+                  "label": "1.25"
+                },
+                {
+                  "value": 1.5,
+                  "label": "1.5"
+                },
+                {
+                  "value": 1.75,
+                  "label": "1.75"
+                },
+                {
+                  "value": 2,
+                  "label": "2"
+                },
+                {
+                  "value": 2.5,
+                  "label": "2.5"
+                },
+                {
+                  "value": 3,
+                  "label": "3"
+                }
+              ],
+              "scope": "global"
+            }
+          ]
+        },
+        {
+          "id": "display",
+          "label": "표시",
+          "items": [
+            {
+              "component": "Segmented",
+              "label": "포커스 표시",
+              "key": "focusInd",
+              "default": "border",
+              "values": [
+                {
+                  "value": "border",
+                  "label": "border"
+                },
+                {
+                  "value": "corner",
+                  "label": "corner"
+                }
+              ]
+            },
+            {
+              "component": "Segmented",
+              "label": "경계선",
+              "key": "fullRule",
+              "default": "under",
+              "values": [
+                {
+                  "value": "under",
+                  "label": "under"
+                },
+                {
+                  "value": "over",
+                  "label": "over"
+                },
+                {
+                  "value": "none",
+                  "label": "none"
+                }
+              ]
+            },
+            {
+              "component": "Toggle",
+              "label": "포커스 밖 흐리게",
+              "key": "dim",
+              "default": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "workspace",
+      "label": "작업 공간",
+      "description": "프로젝트 창, 탭 위치, 사이드바 배치와 크기.",
+      "sections": [
+        {
+          "id": "project",
+          "label": "프로젝트",
+          "description": "프로젝트를 여는 방식. 모든 프로젝트에 적용되며, 이미 열린 창은 그대로 둔다.",
+          "items": [
+            {
+              "component": "Segmented",
+              "label": "열기 방식",
+              "key": "projectOpening",
+              "default": "windows",
+              "values": [
+                {
+                  "value": "windows",
+                  "label": "별도 창"
+                },
+                {
+                  "value": "tabs",
+                  "label": "현재 창의 새 탭"
+                },
+                {
+                  "value": "replace",
+                  "label": "현재 창 교체"
+                }
+              ],
+              "scope": "global"
+            },
+            {
+              "component": "Folder",
+              "label": "프로젝트 폴더",
+              "key": "projectsFolder",
+              "default": "~/Projects",
+              "command": "core.settings.choose-folder",
+              "scope": "global"
+            }
+          ]
+        },
+        {
+          "id": "location",
+          "label": "위치",
+          "description": "프로젝트 탭이 놓이는 위치. 바꾸면 카드 배치도 함께 바뀐다.",
+          "items": [
+            {
+              "component": "Select",
+              "label": "프로젝트 탭 위치",
+              "key": "projectTabs",
+              "default": "top",
+              "values": [
+                {
+                  "value": "top",
+                  "label": "위"
+                },
+                {
+                  "value": "bottom",
+                  "label": "아래"
+                },
+                {
+                  "value": "left",
+                  "label": "왼쪽"
+                },
+                {
+                  "value": "right",
+                  "label": "오른쪽"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "sidebars",
+          "label": "사이드바",
+          "description": "위에 있는 줄부터 자리를 잡는다. 먼저 놓인 변이 그 변의 전체 길이를 쓰고, 다음 변은 그만큼 빠진다. 끈 변도 자기 순서를 지킨다.",
+          "items": [
+            {
+              "component": "Order",
+              "label": "사이드바 순서",
+              "key": "sidebarOrder",
+              "default": [
+                "left",
+                "right",
+                "top",
+                "bottom"
+              ],
+              "description": "앞선 변이 먼저 공간을 차지한다. 끌거나 화살표로 옮긴다."
+            }
+          ]
+        },
+        {
+          "id": "sidebar-size",
+          "label": "사이드바 크기",
+          "description": "처음 폭은 최소 폭과 최대 폭 사이여야 한다. 위·아래 사이드바에는 높이로 적용된다.",
+          "items": [
+            {
+              "component": "Slider",
+              "label": "최소 폭",
+              "key": "sidebarMinWidth",
+              "default": 120,
+              "min": 80,
+              "max": 400,
+              "step": 10,
+              "unit": "pt"
+            },
+            {
+              "component": "Slider",
+              "label": "최대 폭",
+              "key": "sidebarMaxWidth",
+              "default": 480,
+              "min": 200,
+              "max": 800,
+              "step": 10,
+              "unit": "pt"
+            },
+            {
+              "component": "Slider",
+              "label": "처음 폭",
+              "key": "sidebarWidth",
+              "description": "카드 안 사이드바와 저장된 크기가 없는 창 사이드바가 여는 크기.",
+              "default": 190,
+              "min": 80,
+              "max": 800,
+              "step": 10,
+              "unit": "pt"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sets",
+      "label": "사이드바 세트",
+      "description": "사이드바에 보여 줄 섹션 묶음. 어느 변에 놓을지는 작업 공간과 플러그인에서 고른다.",
+      "sections": [
+        {
+          "id": "sets",
+          "label": "세트 목록",
+          "items": [
+            {
+              "component": "SetList",
+              "label": "세트 목록",
+              "source": "core.settings",
+              "commands": [
+                "core.settings.sets.create",
+                "core.settings.sets.delete",
+                "core.settings.link"
+              ]
+            },
+            {
+              "component": "SetEditor",
+              "label": "세트 편집",
+              "source": "core.settings",
+              "commands": [
+                "core.settings.sets.update",
+                "core.settings.sets.row"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "behavior",
+      "label": "동작",
+      "description": "언어, 메모리, 알림.",
+      "sections": [
+        {
+          "id": "language",
+          "label": "언어",
+          "description": "애플리케이션 메뉴의 언어. 자동은 시스템 언어를 따르고, 목록에 없으면 영어다.",
+          "items": [
+            {
+              "component": "Select",
+              "label": "언어",
+              "key": "language",
+              "default": "auto",
+              "values": [
+                {
+                  "value": "auto",
+                  "label": "자동 (시스템)"
+                },
+                {
+                  "value": "ko",
+                  "label": "한국어"
+                },
+                {
+                  "value": "en",
+                  "label": "English"
+                },
+                {
+                  "value": "ja",
+                  "label": "日本語"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "card",
+          "label": "카드",
+          "items": [
+            {
+              "component": "Segmented",
+              "label": "카드 자동 정렬",
+              "key": "cardArrange",
+              "default": "resize",
+              "description": "resize는 배치를 지키며 카드 크기를 고르게 나눈다. even은 카드를 같은 격자로 놓는다.",
+              "values": [
+                {
+                  "value": "resize",
+                  "label": "resize"
+                },
+                {
+                  "value": "even",
+                  "label": "even"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "memory",
+          "label": "메모리",
+          "description": "메모리 절약을 켜면 숨긴 지 정한 시간이 지난 탭을 내리고, 다시 보일 때 저장된 상태로 연다.",
+          "items": [
+            {
+              "component": "Segmented",
+              "label": "보기 프로세스",
+              "key": "viewProcess",
+              "default": "plugin",
+              "description": "새로 여는 보기부터 적용된다.",
+              "values": [
+                {
+                  "value": "plugin",
+                  "label": "플러그인마다 하나"
+                },
+                {
+                  "value": "view",
+                  "label": "카드마다 하나"
+                },
+                {
+                  "value": "app",
+                  "label": "앱 전체에 하나"
+                }
+              ],
+              "scope": "global"
+            },
+            {
+              "component": "Toggle",
+              "label": "메모리 절약",
+              "key": "memorySaver",
+              "default": true,
+              "scope": "global"
+            },
+            {
+              "component": "Slider",
+              "label": "숨긴 뒤 내리기까지",
+              "key": "memorySaverDelay",
+              "default": 120,
+              "min": 5,
+              "max": 480,
+              "step": 5,
+              "unit": "분",
+              "dependsOn": {
+                "key": "memorySaver",
+                "value": true
+              },
+              "scope": "global"
+            }
+          ]
+        },
+        {
+          "id": "notices",
+          "label": "알림",
+          "items": [
+            {
+              "component": "Segmented",
+              "label": "토스트 모양",
+              "key": "toastStyle",
+              "default": "card",
+              "description": "앱 알림과, 보고 있지 않은 카드의 오류·경고가 뜨는 모양. 종 아래에 나타난다.",
+              "values": [
+                {
+                  "value": "card",
+                  "label": "카드"
+                },
+                {
+                  "value": "line",
+                  "label": "한 줄"
+                },
+                {
+                  "value": "deck",
+                  "label": "덱"
+                }
+              ],
+              "scope": "global"
+            },
+            {
+              "component": "Segmented",
+              "label": "알림 센터",
+              "key": "noticeCenterStyle",
+              "default": "popover",
+              "description": "제목줄 종을 누르면 여는 모양.",
+              "values": [
+                {
+                  "value": "popover",
+                  "label": "팝오버"
+                },
+                {
+                  "value": "drawer",
+                  "label": "서랍"
+                }
+              ],
+              "scope": "global"
+            },
+            {
+              "component": "Toggle",
+              "label": "조용히",
+              "key": "quietToasts",
+              "default": false,
+              "description": "켜면 오류만 토스트로 띄우고 나머지는 알림 센터에만 쌓는다.",
+              "scope": "global"
+            },
+            {
+              "component": "Toggle",
+              "label": "오류·경고 자동 닫힘",
+              "key": "autoDismissProblemToasts",
+              "default": false,
+              "description": "끄면 오류·경고 토스트는 ×로만 닫힌다. 성공·정보는 4초 뒤 늘 닫힌다.",
+              "scope": "global"
+            },
+            {
+              "component": "Number",
+              "label": "닫힐 때까지",
+              "key": "problemToastDismissSeconds",
+              "default": 5,
+              "min": 1,
+              "max": 60,
+              "unit": "초",
+              "dependsOn": {
+                "key": "autoDismissProblemToasts",
+                "value": true
+              },
+              "scope": "global"
+            }
+          ],
+          "description": "알림은 세 곳에 나온다: 카드 상태줄(그 카드의 알림), 토스트(앱 알림), 알림 센터(전부)."
+        }
+      ]
+    },
+    {
+      "id": "agents",
+      "label": "에이전트 연동",
+      "description": "에이전트가 이 애플리케이션을 배우고 다루게 하는 항목.",
+      "scope": "global",
+      "sections": [
+        {
+          "id": "integration",
+          "label": "연동 상태",
+          "items": [
+            {
+              "component": "Status",
+              "label": "연동 상태",
+              "source": "core.setup",
+              "commands": [
+                "core.setup.check",
+                "core.setup.install",
+                "core.setup.change"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "accounts",
+          "label": "계정",
+          "description": "에이전트 CLI 계정.",
+          "items": [
+            {
+              "component": "AccountList",
+              "label": "계정",
+              "source": "core.accounts",
+              "commands": [
+                "core.accounts.add",
+                "core.accounts.rename",
+                "core.accounts.remove",
+                "core.accounts.login",
+                "core.accounts.login-cancel",
+                "core.accounts.logout"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "diag",
+      "label": "진단",
+      "description": "문제를 추적할 때만 켠다.",
+      "scope": "global",
+      "sections": [
+        {
+          "id": "diagnostics",
+          "label": "진단",
+          "items": [
+            {
+              "component": "Toggle",
+              "label": "디버그 기록",
+              "key": "diagnostics.performance",
+              "default": false,
+              "description": "켜면 성능 트레이스와 모든 로그 종류의 상세 기록이 남는다. 끄면 오류만 기록된다."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "installed",
+      "label": "설치됨",
+      "description": "켜고 끄기, 업데이트, 문제 고치기. 하나를 누르면 그 플러그인의 정보와 설정이 한 페이지에 있다. 새로 찾는 일은 ‘찾아보기’ 화면에서 한다.",
+      "sections": [
+        {
+          "id": "installed",
+          "label": "설치된 플러그인",
+          "items": [
+            {
+              "component": "PluginHead",
+              "label": "설치된 플러그인",
+              "source": "core.plugins",
+              "commands": [
+                "core.settings-tab.search",
+                "core.settings-tab.filter",
+                "core.plugins.update-all",
+                "core.plugins.show-updates"
+              ]
+            },
+            {
+              "component": "InstalledList",
+              "label": "플러그인 목록",
+              "source": "core.plugins",
+              "commands": [
+                "core.plugins.update",
+                "core.plugins.enable",
+                "core.plugins.disable",
+                "core.plugins.replace",
+                "core.settings-tab.plugin"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "browse",
+      "label": "찾아보기",
+      "description": "카탈로그 <N>개. 분류를 고르고, 하나를 누르면 설치 전에 자세히 본다.",
+      "sections": [
+        {
+          "id": "browse",
+          "label": "플러그인 찾아보기",
+          "items": [
+            {
+              "component": "BrowseHead",
+              "label": "플러그인 찾아보기",
+              "source": "core.plugins",
+              "commands": [
+                "core.settings-tab.browse"
+              ]
+            },
+            {
+              "component": "BrowseRow",
+              "label": "카탈로그 행",
+              "source": "core.plugins",
+              "commands": [
+                "core.plugins.install",
+                "core.settings-tab.plugin"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "settingsMenu": [
+    {
+      "id": "settings",
+      "label": "설정",
+      "pages": [
+        "look",
+        "workspace",
+        "sets",
+        "behavior",
+        "agents",
+        "diag"
+      ]
+    },
+    {
+      "id": "plugins",
+      "label": "플러그인",
+      "pages": [
+        "installed",
+        "browse"
+      ]
+    }
+  ]
 }
