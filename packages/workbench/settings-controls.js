@@ -137,13 +137,13 @@ export function toggle(key, now, { command = "core.settings.change", params = nu
 }
 
 /** A slider of an integer range. Its command runs once, when the drag ends (docs/spec/settings.md#performance). */
-export function slider(key, [min, max], now, { unit = "", command = "core.settings.change", scope = writeScope(), disabled = false } = {}) {
+export function slider(key, [min, max], now, { unit = "", step = 1, command = "core.settings.change", scope = writeScope(), disabled = false } = {}) {
   const wrap = element("span", "set-slide");
   const el = element("input");
   el.type = "range";
   el.min = String(min);
   el.max = String(max);
-  el.step = "1";
+  el.step = String(step);
   el.value = String(now);
   el.disabled = disabled;
   el.dataset.set = key;
