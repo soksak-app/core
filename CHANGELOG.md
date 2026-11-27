@@ -18,6 +18,7 @@
 - F1314-4: The debug row of the page 진단 in mygo is labeled `디버그 기록` and reads its label and group from the declaration.
 - F1217-17-9-6: The catalog row of Browse in the mygo host shows the badge of a missing dependency of an installed plugin.
 - F1314-3: The notice-center setting `noticeCenterStyle` is labeled `알림 센터` in the declaration, the spec and both hosts, as in the design; the label was `알림 센터 모양`.
+- F1316-1: The feature link F715-2 names the picker row in its current file `components_picker.go`.
 - F1217-17-9-5: The meta line of an installed plugin row ends with the maker when the maker is not soksak.
 - F1217-17-8-2: The search of Browse has the placeholder `이름, 기능, 만든 이로 찾기` and finds a catalog plugin by its maker.
 - F1250-4-7-4-2: A small button has the declared padding set-btn-sm-pad of 8px at each side on web and mygo, and mygo draws its label at set-text-sm, as the .c-btn.sm of the design.
