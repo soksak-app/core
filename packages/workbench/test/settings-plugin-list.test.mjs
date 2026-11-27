@@ -5,7 +5,7 @@ import test from "node:test";
 import { startSettingsTab, openSettingsTab } from "./support/settings-tab-window.mjs";
 
 const SURFACE = { composition: { kind: "view", page: "ui/page.html", regions: [{ name: "page", kind: "document", input: "native" }], overlays: [] } };
-const manifest = (id, name, description, categories) => ({ id, name, description, mark: name[0], icon: "<path/>", surface: SURFACE, categories, settings: {} });
+const manifest = (id, name, description, categories) => ({ id, name, description, mark: name[0], icon: "<path/>", surface: SURFACE, categories, settings: [] });
 
 const ctx = await startSettingsTab(null, {
   setup: async () => {
