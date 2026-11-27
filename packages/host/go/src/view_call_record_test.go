@@ -12,6 +12,7 @@ import (
 	"sort"
 	"strings"
 	"testing"
+	"time"
 	"unsafe"
 )
 
@@ -601,6 +602,8 @@ func TestAViewCreatedAfterAReloadRecordsTheAppliedTheme(t *testing.T) {
 	if err := probe.attach(t, nullOriginStart(), "ui/page.html"); err != nil {
 		t.Fatalf("attach the view after the reload: %v", err)
 	}
+	// The view created after the reload has opened its page when its first call arrives; the wait names the calls it saw when none came.
+	probe.waitCallCount(t, "probe.opened", 2)
 	// Each view writes the theme that its first script read, so both views leave one record of the same theme.
 	want := []any{
 		map[string]any{"scheme": "dark", "source": "start", "surface": "probe-surface"},
@@ -614,6 +617,8 @@ func TestAViewCreatedAfterAReloadRecordsTheAppliedTheme(t *testing.T) {
 		default:
 		}
 	})
+	// The wait ends at the deadline, so a record that the writer never writes fails the test with the records it did write.
+	deadline := time.After(60 * time.Second)
 	for {
 		var stored []any
 		for _, event := range viewRecordEvents(t, config) {
@@ -621,16 +626,43 @@ func TestAViewCreatedAfterAReloadRecordsTheAppliedTheme(t *testing.T) {
 				stored = append(stored, event["fields"])
 			}
 		}
+		probe.mu.Lock()
+		events := append([]hostEvent(nil), probe.events...)
+		probe.mu.Unlock()
 		if reflect.DeepEqual(stored, want) {
 			return
 		}
 		if len(stored) > len(want) {
-			probe.mu.Lock()
-			events := append([]hostEvent(nil), probe.events...)
-			probe.mu.Unlock()
 			t.Fatalf("page.theme.applied records %v, want %v; probe events %v; host errors %v", stored, want, events, viewRecordErrors(t, config))
 		}
-		<-writes
+		select {
+		case <-writes:
+		case <-deadline:
+			t.Fatalf("page.theme.applied records %v, want %v; no write in 60s; probe events %v; host errors %v", stored, want, events, viewRecordErrors(t, config))
+		}
+	}
+}
+
+// waitCallCount waits until the page of the probe made count view calls of command, and fails at the deadline with the events so far.
+func (p *viewProbe) waitCallCount(t *testing.T, command string, count int) {
+	t.Helper()
+	limit := time.After(10 * time.Second)
+	for {
+		seen := 0
+		for _, event := range p.eventsNow() {
+			data, _ := event.data.(map[string]any)
+			if event.name == "view-call" && data["command"] == command {
+				seen++
+			}
+		}
+		if seen >= count {
+			return
+		}
+		select {
+		case <-p.changed:
+		case <-limit:
+			t.Fatalf("the view call %s was made %d of %d times; the events so far are %v", command, seen, count, p.eventsNow())
+		}
 	}
 }
 
