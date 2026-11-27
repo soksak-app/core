@@ -35,6 +35,8 @@ type settingsPane struct {
 	// helpSize is the size of the footer of a card group, cardPadY and cardPadX the padding of its card.
 	helpSize, cardPadY, cardPadX                                                     float32
 	paneTop, paneX, paneBottom, rowGap, fieldPadY, buttonPadX, fieldPadX, arrowInset float32
+	// btnSmPad is the padding of a small button at each side of its label (.set-btn--sm).
+	btnSmPad float32
 	// fieldH is the height of an input and a select, and buttonSmH the height of a small button (docs/spec/settings.md#controls).
 	fieldH, buttonSmH float32
 	// stepW is the width of a stepper button and numW the width of the number box of a stepper (docs/spec/settings.md#controls).
@@ -95,7 +97,7 @@ func (s *Shell) readSettingsPane() settingsPane {
 		segPad: metric("set-seg-pad"), segSide: metric("set-seg-b-pad"), segLabelGap: metric("set-seg-b-gap"), segR: metric("set-r-in"), segOnMix: share("set-seg-on-mix"),
 		scopeGap: metric("space-4"), scopePadY: metric("space-2"), scopePadX: metric("space-1"), scopeMark: metric("scope-tab-mark"),
 		paneTop: metric("set-pane-pad-top"), paneX: metric("set-pane-pad-x"), paneBottom: metric("set-pane-pad-bottom"), rowGap: metric("space-2"),
-		fieldH: metric("field-h"), stepW: metric("set-step-w"), numW: metric("set-num"), buttonSmH: metric("button-sm-h"), fieldPadY: metric("field-pad-y"), buttonPadX: metric("space-3"), fieldPadX: metric("space-2"), arrowInset: metric("select-arrow-inset"),
+		btnSmPad: metric("set-btn-sm-pad"), fieldH: metric("field-h"), stepW: metric("set-step-w"), numW: metric("set-num"), buttonSmH: metric("button-sm-h"), fieldPadY: metric("field-pad-y"), buttonPadX: metric("space-3"), fieldPadX: metric("space-2"), arrowInset: metric("select-arrow-inset"),
 		swatchMinW: metric("theme-swatch-min-w"), gridGap: metric("theme-grid-gap"), gridMargin: metric("theme-grid-margin"), swatchGap: metric("theme-swatch-gap"),
 		swatchPad: metric("theme-swatch-pad"), boxH: metric("theme-box-h"), boxBorder: metric("theme-box-border"), railW: metric("theme-rail-w"),
 		pairLeft: metric("theme-pair-left"), pairInset: metric("theme-pair-inset"), dotInset: metric("theme-dot-inset"), dot: metric("theme-dot"),

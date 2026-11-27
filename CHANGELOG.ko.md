@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-28
+- F1250-4-7-4-2: 작은 버튼은 web과 mygo에서 선언된 padding set-btn-sm-pad 8px을 양쪽에 두고, mygo는 design의 .c-btn.sm처럼 라벨을 set-text-sm으로 그린다.
 - F1217-17-9-4: 설치 전 플러그인 페이지의 카드 행은 maker가 soksak이면 이름 뒤에 배지 공식을 보인다.
 - F1217-17-9-3: 의존 플러그인이 없는 플러그인 페이지의 행 필요는 경고 줄을 경고 색과 경고 아이콘으로 보인다.
 - F1250-5-1: 프로젝트 범위의 폴더 caption과 폴더 컨트롤의 경로는 web과 mygo에서 design의 경로다. UI mono 글꼴, set-text-xs, muted 색이며(class set-path, settingsPath), caption은 줄바꿈을 유지한다.

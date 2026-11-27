@@ -726,9 +726,9 @@
 .set-btn--sm {
   height: var(--button-sm-h);
   padding-top: 0;
-  padding-right: var(--space-2);
+  padding-right: var(--set-btn-sm-pad);
   padding-bottom: 0;
-  padding-left: var(--space-2);
+  padding-left: var(--set-btn-sm-pad);
   font-size: var(--set-text-sm);
 }
 

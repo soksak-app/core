@@ -48,7 +48,8 @@ test("Button has the variants and the sizes of the design and runs its command",
   const small = place(sc.button({ label: "작게", size: "sm", command: "core.settings.open" }));
   assert.equal(small.dataset.variant, "secondary", "the default variant is secondary");
   assert.equal(style(small).height, "var(--button-sm-h)");
-  assert.deepEqual(sides(style(small), "padding"), ["0px", "var(--space-2)", "0px", "var(--space-2)"]);
+  // The small padding is the declared set-btn-sm-pad, which mygo reads too.
+  assert.deepEqual(sides(style(small), "padding"), ["0px", "var(--set-btn-sm-pad)", "0px", "var(--set-btn-sm-pad)"]);
   assert.equal(style(small).fontSize, "var(--set-text-sm)");
   const icon = place(sc.button({ label: "설정", icon: "settings-diag", command: "core.settings.open", iconOnly: true }));
   assert.equal(icon.getAttribute("aria-label"), "설정");
