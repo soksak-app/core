@@ -84,3 +84,58 @@ func TestAPluginPageWithASearchItemIsNotRefused(t *testing.T) {
 		t.Fatalf("dropUndrawn refused the Search page: kept %s, refused %v, error %v", kept, refused, err)
 	}
 }
+
+// A Button of the sheet (primary, sm or disabled) is drawn as the settings tab draws a button, so a plugin page with one stays
+// loaded (docs/spec/settings.md#controls).
+func TestADeclaredPageWithAButtonOfTheSheetStaysLoaded(t *testing.T) {
+	installed := []byte(`{"plugins":[` +
+		`{"id":"decl","version":"0.0.1","manifest":{"name":"Decl","description":"Decl.","settings":[{"id":"main","label":"Main","description":"Main page.","sections":[{"id":"one","label":"One","items":[` +
+		`{"component":"Button","label":"Run","command":"decl.run","variant":"primary"},` +
+		`{"component":"Button","label":"Small","command":"decl.small","size":"sm"},` +
+		`{"component":"Button","label":"Off","command":"decl.off","disabled":true}]}]}]}}]}`)
+	kept, refused, err := dropUndrawn(installed)
+	if err != nil {
+		t.Fatalf("dropUndrawn returned %v", err)
+	}
+	if len(refused) != 0 || !strings.Contains(string(kept), `"id":"decl"`) {
+		t.Fatalf("a page with buttons of the sheet is refused: %v", refused)
+	}
+}
+
+// A Button of the variant danger is drawn by the Button of the set, and a variant that the set does not have is refused by name.
+func TestADeclaredPageRefusesAButtonVariantTheSetDoesNotHave(t *testing.T) {
+	installed := []byte(`{"plugins":[` +
+		`{"id":"decl","version":"0.0.1","manifest":{"name":"Decl","description":"Decl.","settings":[{"id":"main","label":"Main","description":"Main page.","sections":[{"id":"one","label":"One","items":[` +
+		`{"component":"Button","label":"Remove","command":"decl.remove","variant":"danger"},` +
+		`{"component":"Button","label":"Other","command":"decl.other","variant":"outline"}]}]}]}}]}`)
+	kept, refused, err := dropUndrawn(installed)
+	if err != nil {
+		t.Fatalf("dropUndrawn returned %v", err)
+	}
+	want := "settings: plugin decl page main item 1: variant outline is not a variant of Button"
+	if len(refused) != 1 || refused[0].Error() != want {
+		t.Fatalf("refusals are %v; want exactly %q", refused, want)
+	}
+	if strings.Contains(string(kept), `"id":"decl"`) {
+		t.Fatalf("a page with an unknown variant stays loaded: %s", kept)
+	}
+}
+
+// A Button whose icon is set is drawn with the icon before its label, and a size that the set does not have is refused by name.
+func TestADeclaredButtonWithAnIconIsDrawnAndAnUnknownSizeIsRefused(t *testing.T) {
+	installed := []byte(`{"plugins":[` +
+		`{"id":"decl","version":"0.0.1","manifest":{"name":"Decl","description":"Decl.","settings":[{"id":"main","label":"Main","description":"Main page.","sections":[{"id":"one","label":"One","items":[` +
+		`{"component":"Button","label":"Add","command":"core.settings.open","icon":"plus"},` +
+		`{"component":"Button","label":"Big","command":"core.settings.open","size":"lg"}]}]}]}}]}`)
+	kept, refused, err := dropUndrawn(installed)
+	if err != nil {
+		t.Fatalf("dropUndrawn returned %v", err)
+	}
+	want := "settings: plugin decl page main item 1: size lg is not a size of Button"
+	if len(refused) != 1 || refused[0].Error() != want {
+		t.Fatalf("refusals are %v; want exactly %q", refused, want)
+	}
+	if strings.Contains(string(kept), `"id":"decl"`) {
+		t.Fatalf("a page with an unknown size stays loaded: %s", kept)
+	}
+}

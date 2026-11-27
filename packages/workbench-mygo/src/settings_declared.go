@@ -255,6 +255,8 @@ func (s *Shell) declaredControl(b *settingsBuilder, item DeclaredItem, key strin
 		control := b.add(SettingsControl{Name: "core.settings-tab.button", Label: item.Label, Command: command, kind: controlButton,
 			Icon: item.Icon, Primary: item.Variant == "primary", Disabled: item.Disabled})
 		control.small, control.variant, control.iconOnly = item.Size == "sm", item.Variant, item.IconOnly
+		// A Button of a plugin page is the control of the set, as high as a field unless it is small (docs/spec/settings.md#controls).
+		control.fixed = true
 		return control, nil
 	}
 	return nil, fmt.Errorf("component %s is not in the component set of the mygo renderer", item.Component)
@@ -348,6 +350,16 @@ func checkDrawn(plugin string, page DeclaredPage) error {
 			}
 			if !slices.Contains(declaredDrawnComponents, item.Component) {
 				return fmt.Errorf("settings: plugin %s page %s item %d: component %s is not in the component set", plugin, page.ID, position, item.Component)
+			}
+			// A Button takes only the variants and sizes of the component, and runs its command unless it is disabled (docs/spec/settings.md#controls).
+			if item.Component == "Button" && !slices.Contains([]string{"", "primary", "secondary", "ghost", "danger"}, item.Variant) {
+				return fmt.Errorf("settings: plugin %s page %s item %d: variant %s is not a variant of Button", plugin, page.ID, position, item.Variant)
+			}
+			if item.Component == "Button" && !slices.Contains([]string{"", "md", "sm"}, item.Size) {
+				return fmt.Errorf("settings: plugin %s page %s item %d: size %s is not a size of Button", plugin, page.ID, position, item.Size)
+			}
+			if item.Component == "Button" && item.Command == "" && !item.Disabled {
+				return fmt.Errorf("settings: plugin %s page %s item %d: a Button without a command must be disabled", plugin, page.ID, position)
 			}
 			position++
 		}
