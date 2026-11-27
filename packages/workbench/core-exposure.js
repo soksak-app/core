@@ -741,7 +741,7 @@ export async function installCoreExposure({ home, renames, chrome, drawn, memory
   registry.command("core.settings.set", invalid(async ({ patch, scope }) => {
     await set(patch, scope, "core.settings.set");
   }));
-  registry.command("core.settings.reset", async ({ key }) => { await reset(key, "core.settings.reset"); });
+  registry.command("core.settings.reset", async ({ keys }) => { await reset(keys, "core.settings.reset"); });
   registry.command("core.settings.debug", async ({ on }) => {
     if (typeof on !== "boolean") throw new ExposureError(EXPOSURE_ERRORS.invalidParams, "on must be a boolean");
     await setDebug(on, "core.settings.debug");

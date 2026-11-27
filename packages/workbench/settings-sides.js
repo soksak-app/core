@@ -79,7 +79,7 @@ export function sideList({ order, place, plugin = null, sideSwitch = null, title
   // Each overridden key of the rows has one reset control: the switches, the links and the order of a workspace list (docs/spec/settings.md#pages).
   const resetKeys = workspace ? [...now.map(sideSwitch), "links", order] : [order, "links"];
   const marks = resetKeys.filter((key) => state.scope === "project" && projectSelected() && overridden(key)).map((key) =>
-    button(`${projectTitle()} 값 지우기`, { expose: "core.settings-tab.reset", command: "core.settings.reset", params: { key, scope: "project" }, key, variant: "sm" }));
+    button(`${projectTitle()} 값 지우기`, { expose: "core.settings-tab.reset", command: "core.settings.reset", params: { keys: [key], scope: "project" }, key, variant: "sm" }));
   return row({ label: title, wide: true, control: list, key: order, extras: marks });
 }
 

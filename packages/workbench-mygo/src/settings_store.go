@@ -939,7 +939,21 @@ func (s *SettingsStore) Change(key string, input any, scope string) error {
 }
 
 // Reset removes the project override of key.
-func (s *SettingsStore) Reset(key string) error { return s.Set(map[string]any{key: nil}, "project") }
+// Reset removes the project override of each key of keys in one write. It refuses an empty list and a key that the list
+// names twice; Set refuses an undeclared key, a common-only key and an effective value that is invalid, each by name.
+func (s *SettingsStore) Reset(keys []string) error {
+	if len(keys) == 0 {
+		return errors.New("core.settings.reset needs at least one key")
+	}
+	patch := make(map[string]any, len(keys))
+	for _, key := range keys {
+		if _, twice := patch[key]; twice {
+			return fmt.Errorf("core.settings.reset names %s twice", key)
+		}
+		patch[key] = nil
+	}
+	return s.Set(patch, "project")
+}
 
 // Theme applies the theme name with its shape in the mode, which is the current mode of the scope when it is empty. An empty
 // scope is the common scope.

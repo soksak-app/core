@@ -75,7 +75,7 @@ Each group of a page has an `id`, unique within its page, in the rows declaratio
 
 Every control of a setting follows one rule, in the tab and in the window chrome alike. The control shows the applied value of its setting and the scope that the value comes from, and it writes to that scope. A setting that the selected project overrides takes its value from the project scope; every other setting takes its value from the common scope.
 
-- In the project scope a row whose setting the project overrides shows the badge `<project> 값` (acc) and the reset control ↺, titled `<label> 전역 값으로 되돌리기`. The reset control runs `core.settings.reset {key, scope}`, which removes the project value. The control shows the project value.
+- In the project scope a row whose setting the project overrides shows the badge `<project> 값` (acc) and the reset control ↺, titled `<label> 전역 값으로 되돌리기`. The reset control runs `core.settings.reset {keys, scope}` with the one key of its row, which removes the project value. The control shows the project value.
 - In the project scope a row whose setting the project does not override shows the value of the common scope. A change of that row adds a project value.
 - In the project scope a common-only setting is disabled and shows the badge `전역 전용`.
 - In the common scope a row whose setting the selected project overrides shows the common value and the chip `<project>: <value>` (warn badge) at the row's end. The chip runs `core.settings-tab.scope {scope: "project"}`, which opens the project scope. The chip has the element name `core.settings-tab.applied` and the key `applied:<setting>`.
@@ -475,7 +475,7 @@ Each button of 6 and 7 runs `core.settings.change {key: sidebarOrder, value, sco
 
 The text under the list shows the shortcuts in a fixed order that does not follow the rows: `⌘B 왼쪽 · ⌥⌘B 오른쪽 · ⇧⌘J 위 · ⌘J 아래`.
 
-In the project scope, when the project overrides a side switch, a side link of the general sides or `sidebarOrder`, the button `<project> 값 지우기` (reset icon) shows. The button runs `core.settings.reset {key, scope: "project"}` once for each of these keys.
+In the project scope, when the project overrides a side switch, a side link of the general sides or `sidebarOrder`, the button `<project> 값 지우기` (reset icon) shows. The button runs `core.settings.reset {keys, scope: "project"}` once, with the overridden keys of the list as `keys`.
 
 ### Set editor
 
@@ -552,6 +552,19 @@ Each core setting accepts one form. Reading the settings files and every change 
 The theme catalog with the modes, the fonts, the menu languages with the default language, and the defaults, ranges, choices, switches and common-only keys of these settings are declared once, in the settings of `packages/workbench/workbench.json`. `settings.js` and `text-size.js` import that file as a JSON module and define none of them. The browser runtime imports the common-only keys from that file. Each language host library embeds a copy of that file and reads the common-only keys from it, and `make check-exposure` fails when a copy differs from its source. The defaults of `gap`, `radius`, `font` and `size` are the shape values of the applied theme in that file.
 
 Plugin settings take the form of their declaration ([plugins](plugins.md)).
+
+### Reset of project values
+
+`core.settings.reset {keys, scope}` removes the project override of each key in `keys` in one write. `keys` is a list of one or more setting keys, and `scope` is `project`, the only scope that holds an override. A reset of one value names a list of one key. The command has no other form.
+
+The command refuses the whole list, and writes nothing, with an error that names the refused key or states the refusal:
+
+- an empty list (`core.settings.reset needs at least one key`);
+- a key that no setting declares (the error names the key);
+- a common-only key of `settings.commonOnly` (the error names the key);
+- a key that the list names twice (the error names the key).
+
+A key that the project does not override is removed without a change. The command validates the effective values that remain after the removal and refuses the reset when one is invalid.
 
 ## Earlier formats
 

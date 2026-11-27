@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1217-17-27: core.settings.reset takes a keys list and refuses an empty, undeclared, common-only or repeated key by name; the single key form is removed.
 - F1283-1: The record references name the headings that the specifications have, and a reference to a removed file names the file without an anchor.
 - F1288-1: The Rust host refusal method for runtime.log calls is private, which removes the build warning about its private call type.
 - F1290: Every visible object of every screen, including one that appears once, is a component of the set, and every screen reuses one component per object.

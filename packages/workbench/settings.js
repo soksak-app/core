@@ -523,7 +523,16 @@ export const sourceScope = (key) => (projectId && overridden(key) ? "project" : 
 /** The parameters of core.settings.set that write value of key to the scope that the applied value of key comes from. */
 export const appliedPatch = (key, next) => ({ patch: { [key]: next }, scope: sourceScope(key) });
 export const flushSettings = () => writing;
-export const reset = (key, actor) => set({ [key]: undefined }, "project", actor);
+/** Removes the project override of each key of keys in one write. It refuses an empty list and a repeated key by name; set refuses an undeclared key, a common-only key and an invalid effective value by name. */
+export function reset(keys, actor) {
+  if (!Array.isArray(keys) || keys.length === 0) throw new Error("core.settings.reset needs at least one key");
+  const patch = {};
+  for (const key of keys) {
+    if (Object.hasOwn(patch, key)) throw new Error(`core.settings.reset names ${key} twice`);
+    patch[key] = undefined;
+  }
+  return set(patch, "project", actor);
+}
 
 /** Returns the theme by name. Throws when the name is not in the list. */
 function themeOf(name) {

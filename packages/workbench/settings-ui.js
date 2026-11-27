@@ -457,7 +457,7 @@ function toastOf(keys, before, after) {
   else text = `${labelOf(key)}: ${textOf(key, before[key].shown)} → ${textOf(key, after[key].shown)}`;
   // The undo of a project value that did not exist before removes it; every other undo writes the old value to the scope the tab shows.
   const detail = { key, label: SIDE_KEYS.includes(key) ? `${SIDE_NAMES[key]} 사이드바 보이기` : labelOf(key), old: before[key].shown, new: after[key].shown };
-  if (state.scope === "project" && !before[key].overridden) return { text, command: "core.settings.reset", params: { key, scope: "project" }, detail };
+  if (state.scope === "project" && !before[key].overridden) return { text, command: "core.settings.reset", params: { keys: [key], scope: "project" }, detail };
   return { text, command: "core.settings.change", params: { key, value: before[key].shown, scope: state.scope }, detail };
 }
 

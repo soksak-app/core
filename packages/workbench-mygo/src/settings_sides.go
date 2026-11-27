@@ -107,7 +107,7 @@ func (s *Shell) sideRows(b *settingsBuilder, list sideList, sets []StoredSet, li
 		for _, key := range keys {
 			if s.settings.Overridden(key) {
 				marks = append(marks, b.button("reset:"+key, "core.settings-tab.reset", s.opened().Title+" 값 지우기", "core.settings.reset",
-					map[string]any{"key": key, "scope": "project"}))
+					map[string]any{"keys": []string{key}, "scope": "project"}))
 			}
 		}
 		if len(marks) > 0 {

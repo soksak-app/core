@@ -196,7 +196,7 @@ func (s *Shell) undoChange() {
 		return
 	}
 	if toast.reset {
-		if err := s.changing("core.settings.reset", func() error { return s.settings.Reset(toast.key) }); err != nil {
+		if err := s.changing("core.settings.reset", func() error { return s.settings.Reset([]string{toast.key}) }); err != nil {
 			s.fail(err)
 		}
 		return
