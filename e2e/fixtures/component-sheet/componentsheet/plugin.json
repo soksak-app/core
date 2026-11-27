@@ -128,7 +128,7 @@
               "component": "Button",
               "label": "다시 확인",
               "variant": "secondary",
-              "icon": "refresh",
+              "icon": "settings-refresh",
               "command": "componentsheet.act"
             },
             {
@@ -154,7 +154,7 @@
               "component": "Button",
               "label": "아이콘 버튼",
               "variant": "secondary",
-              "icon": "gear",
+              "icon": "settings",
               "command": "componentsheet.act"
             },
             {
