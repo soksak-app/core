@@ -956,7 +956,9 @@
     "notice-tone-mix": "12%"
   },
   "rows": {
-    "accounts": { "description": "에이전트 CLI 계정." },
+    "accounts": {
+      "description": "에이전트 CLI 계정."
+    },
     "pages": [
       {
         "id": "look",
@@ -1919,9 +1921,11 @@
               "source": "core.accounts",
               "commands": [
                 "core.accounts.add",
+                "core.accounts.rename",
                 "core.accounts.remove",
-                "core.accounts.logout",
-                "core.accounts.rename"
+                "core.accounts.login",
+                "core.accounts.login-cancel",
+                "core.accounts.logout"
               ]
             }
           ]
