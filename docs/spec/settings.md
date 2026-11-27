@@ -302,7 +302,7 @@ The card is one line of two parts: the title and its text on the left, and the b
 
 ### Browse
 
-The page 찾아보기 has the title `플러그인 찾아보기` and the description `카탈로그 <N>개. 하나를 누르면 설치 전에 자세히 본다.` It has no scope control.
+The page 찾아보기 has the title `플러그인 찾아보기` and the description `카탈로그 <N>개. 분류를 고르고, 하나를 누르면 설치 전에 자세히 본다.` It has no scope control.
 
 - The search field, placeholder `이름, 기능으로 찾기`, runs `core.settings-tab.browse {query}`. It matches the name, the id and the description of a catalog plugin.
 - The switch `설치한 것 숨기기` (off by default) runs `core.settings-tab.browse {hideInstalled}`.

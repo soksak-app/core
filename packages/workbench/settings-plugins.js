@@ -268,7 +268,7 @@ export function browsePage() {
     const next = Math.min(30, matched.length - shown.length);
     parts.push(button(`${next}개 더 보기`, { expose: "core.settings-tab.browse-more", command: "core.settings-tab.browse", params: { more: true }, variant: "sm" }));
   }
-  return [section({ label: "플러그인 찾아보기", description: `카탈로그 ${all.length}개. 하나를 누르면 설치 전에 자세히 본다.`, rows: parts })];
+  return [section({ label: "플러그인 찾아보기", description: `카탈로그 ${all.length}개. 분류를 고르고, 하나를 누르면 설치 전에 자세히 본다.`, rows: parts })];
 }
 
 /** BrowseHead: the search of the catalog, the switch that hides the installed plugins and the count of the rows that show (docs/spec/settings.md#plugins). */
