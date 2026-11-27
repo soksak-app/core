@@ -136,6 +136,8 @@ Group `테마`, description `테마가 색과 형태의 기본값을 정하고, 
 
 The status tokens `ok` and `warn` take the values of the design file `settings-36 11.html`, lines 592 to 594, for each mode: dark `ok` `#4cc38a` and `warn` `#f0a33a`, light `ok` `#17784c` and `warn` `#9e5000`. Every theme declares both tokens for both modes with these values in `workbench.json`. The settings set them on the root with the other colors, and the success and warning notice icons draw them.
 
+The surface token `bg4` and the border token `line2` of a chip group take the design formulas of `settings-36 11.html` for each theme, with the hue `h` and the saturation `s` of the theme in its `THEMES` table: dark `bg4` is `hsl(h s 16%)` and `line2` is `hsl(h s 25%)`; light `bg4` is `hsl(h s*0.7 93%)` and `line2` is `hsl(h s*0.5 79%)`. Every theme declares both tokens for both modes in `workbench.json`, and the values are computed from those formulas.
+
 Group `형태`, description `테마가 준 값에서 시작한다.`
 
 | Label | Control | Range | Default | Scope |

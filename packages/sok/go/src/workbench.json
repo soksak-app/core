@@ -21,7 +21,9 @@
         "no": "#ff7c7c",
         "fail": "#ff7cd3",
         "ok": "#4cc38a",
-        "warn": "#f0a33a"
+        "warn": "#f0a33a",
+        "bg4": "#212331",
+        "line2": "#33364c"
       },
       "light": {
         "bg": "#eef0f4",
@@ -35,7 +37,9 @@
         "no": "#c62c2c",
         "fail": "#c62c93",
         "ok": "#17784c",
-        "warn": "#9e5000"
+        "warn": "#9e5000",
+        "bg4": "#ebebf0",
+        "line2": "#c4c6cf"
       }
     },
     {
@@ -59,7 +63,9 @@
         "no": "#bf616a",
         "fail": "#bf61a9",
         "ok": "#4cc38a",
-        "warn": "#f0a33a"
+        "warn": "#f0a33a",
+        "bg4": "#22272f",
+        "line2": "#363e4a"
       },
       "light": {
         "bg": "#eceff4",
@@ -73,7 +79,9 @@
         "no": "#a3454e",
         "fail": "#a3458d",
         "ok": "#17784c",
-        "warn": "#9e5000"
+        "warn": "#9e5000",
+        "bg4": "#ebedef",
+        "line2": "#c5c9ce"
       }
     },
     {
@@ -97,7 +105,9 @@
         "no": "#dc322f",
         "fail": "#dc2f9f",
         "ok": "#4cc38a",
-        "warn": "#f0a33a"
+        "warn": "#f0a33a",
+        "bg4": "#113740",
+        "line2": "#1b5665"
       },
       "light": {
         "bg": "#fdf6e3",
@@ -111,7 +121,9 @@
         "no": "#dc322f",
         "fail": "#dc2f9f",
         "ok": "#17784c",
-        "warn": "#9e5000"
+        "warn": "#9e5000",
+        "bg4": "#e6f1f4",
+        "line2": "#bad3d9"
       }
     },
     {
@@ -135,7 +147,9 @@
         "no": "#e0736d",
         "fail": "#e06db4",
         "ok": "#4cc38a",
-        "warn": "#f0a33a"
+        "warn": "#f0a33a",
+        "bg4": "#213028",
+        "line2": "#344b3e"
       },
       "light": {
         "bg": "#eef4f0",
@@ -149,7 +163,9 @@
         "no": "#b1453f",
         "fail": "#b13f85",
         "ok": "#17784c",
-        "warn": "#9e5000"
+        "warn": "#9e5000",
+        "bg4": "#ebefed",
+        "line2": "#c5cec9"
       }
     },
     {
@@ -173,7 +189,9 @@
         "no": "#e05252",
         "fail": "#e052b1",
         "ok": "#4cc38a",
-        "warn": "#f0a33a"
+        "warn": "#f0a33a",
+        "bg4": "#35241d",
+        "line2": "#53382d"
       },
       "light": {
         "bg": "#faf0ea",
@@ -187,7 +205,9 @@
         "no": "#b23a3a",
         "fail": "#b23a8a",
         "ok": "#17784c",
-        "warn": "#9e5000"
+        "warn": "#9e5000",
+        "bg4": "#f1ece9",
+        "line2": "#d1c6c1"
       }
     },
     {
@@ -211,7 +231,9 @@
         "no": "#d97070",
         "fail": "#d970b6",
         "ok": "#4cc38a",
-        "warn": "#f0a33a"
+        "warn": "#f0a33a",
+        "bg4": "#28282a",
+        "line2": "#3e3f42"
       },
       "light": {
         "bg": "#f1f3f5",
@@ -225,7 +247,9 @@
         "no": "#b1453f",
         "fail": "#b13f85",
         "ok": "#17784c",
-        "warn": "#9e5000"
+        "warn": "#9e5000",
+        "bg4": "#ededee",
+        "line2": "#c9c9ca"
       }
     },
     {
@@ -249,7 +273,9 @@
         "no": "#dd7a74",
         "fail": "#dd74b4",
         "ok": "#4cc38a",
-        "warn": "#f0a33a"
+        "warn": "#f0a33a",
+        "bg4": "#202a32",
+        "line2": "#32424e"
       },
       "light": {
         "bg": "#eef2f5",
@@ -263,7 +289,9 @@
         "no": "#b8453f",
         "fail": "#b83f8a",
         "ok": "#17784c",
-        "warn": "#9e5000"
+        "warn": "#9e5000",
+        "bg4": "#eaeef0",
+        "line2": "#c4cacf"
       }
     },
     {
@@ -287,7 +315,9 @@
         "no": "#e4707f",
         "fail": "#e470cc",
         "ok": "#4cc38a",
-        "warn": "#f0a33a"
+        "warn": "#f0a33a",
+        "bg4": "#2d2032",
+        "line2": "#47324e"
       },
       "light": {
         "bg": "#f4eefb",
@@ -301,7 +331,9 @@
         "no": "#b6455a",
         "fail": "#b645a5",
         "ok": "#17784c",
-        "warn": "#9e5000"
+        "warn": "#9e5000",
+        "bg4": "#efeaf0",
+        "line2": "#ccc4cf"
       }
     },
     {
@@ -325,7 +357,9 @@
         "no": "#cf6f62",
         "fail": "#cf629e",
         "ok": "#4cc38a",
-        "warn": "#f0a33a"
+        "warn": "#f0a33a",
+        "bg4": "#322c20",
+        "line2": "#4e4432"
       },
       "light": {
         "bg": "#f2ede4",
@@ -339,7 +373,9 @@
         "no": "#a8443c",
         "fail": "#a83c7c",
         "ok": "#17784c",
-        "warn": "#9e5000"
+        "warn": "#9e5000",
+        "bg4": "#f0eeea",
+        "line2": "#cfcbc4"
       }
     },
     {
@@ -363,7 +399,9 @@
         "no": "#c96a6a",
         "fail": "#c96aa9",
         "ok": "#4cc38a",
-        "warn": "#f0a33a"
+        "warn": "#f0a33a",
+        "bg4": "#292929",
+        "line2": "#404040"
       },
       "light": {
         "bg": "#ffffff",
@@ -377,7 +415,9 @@
         "no": "#b53a3a",
         "fail": "#b53a8c",
         "ok": "#17784c",
-        "warn": "#9e5000"
+        "warn": "#9e5000",
+        "bg4": "#ededed",
+        "line2": "#c9c9c9"
       }
     }
   ],
