@@ -80,45 +80,6 @@ type dividerGrip struct {
 	color ui.Color
 }
 
-// drawDividers draws the grab area of each boundary over the cards and returns the grips to paint over the rail: each stretch of a
-// divider draws its grip at its center while it holds the grip, so no grip reaches into a header (docs/spec/groups.md#drawing). inset is
-// the origin of the plane in its parent. The grab area takes the pointer over its whole area, also over the edges of the native views of the
-// cards beside it, which it covers, as the window overlays give that area to the page of the Wails and Tauri hosts
-// (docs/spec/native-surfaces.md#surface-host-container).
-func (s *Shell) drawDividers(c *ui.Context, inset float32) []dividerGrip {
-	dividers := s.planeDividers()
-	items := s.items(dividers)
-	grips := make([]dividerGrip, 0, len(dividers))
-	m := s.metrics
-	for i, divider := range dividers {
-		s.binder.Control(c, "core.divider", "core.boundary.move", items[i])
-		cursor, across, along := ui.CursorResizeEW, m.gripThickness, m.gripLength
-		if divider.Axis == "y" {
-			cursor, across, along = ui.CursorResizeNS, m.gripLength, m.gripThickness
-		}
-		// The focus stays where it is under a press, as a press on the element of a boundary is a drag and not a move of the keys.
-		box := ui.Box(c).Role(ui.RoleSplitter).Absolute().Left(float32(divider.X)+inset).Top(float32(divider.Y)+inset).
-			Size(float32(divider.W), float32(divider.H)).Cursor(cursor).Focusable().KeepFocus().FocusRing(false).
-			HandleInput(s.dividerInput(divider, items[i]))
-		color := faded(s.palette.Muted, m.gripMix)
-		if box.Hovered() || box.FocusVisible() || (s.held != nil && s.held.item == items[i]) {
-			color = s.palette.Focus
-		}
-		length := divider.H
-		if divider.Axis == "y" {
-			length = divider.W
-		}
-		if float32(length) < m.gripLength {
-			continue
-		}
-		grips = append(grips, dividerGrip{
-			rect:  ui.Rect{X: float32(divider.X) + (float32(divider.W)-across)/2, Y: float32(divider.Y) + (float32(divider.H)-along)/2, W: across, H: along},
-			color: box.AnimateColor("grip", color, ui.Animation{Duration: m.gripTransition}),
-		})
-	}
-	return grips
-}
-
 // paintGrips paints the grips of the dividers. The grips lie over the rail, whose outline runs along the boundaries.
 func paintGrips(p *ui.Painter, stage ui.Rect, inset float32, grips []dividerGrip) {
 	for _, grip := range grips {
