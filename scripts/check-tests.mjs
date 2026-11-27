@@ -296,6 +296,240 @@ lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-rang
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F1245",
+    implementation: [
+      { file: "packages/sok/rust/src/sok.rs", symbol: "// default: null when the command names none, per docs/spec/events.json sok.status.read" },
+      { file: "scripts/check-fallbacks.mjs", symbol: "export function findFallbacks(files, read) {" },
+    ],
+    tests: [
+      { file: "scripts/test/fallbacks.test.mjs", id: "defaults and discarded errors without a stated reason are found in product code" },
+    ],
+    expected: "Each default or discarded error of product code fails with an explicit error or states its reason as default: <reason>, so the fallback check finds no unjustified site.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1246",
+    implementation: [
+      { file: "packages/host/rust/src/documents_reload_bindings_test.rs", symbol: "// contract: surface.view.reload-keeps-bindings" },
+    ],
+    tests: [
+      { file: "packages/host/rust/src/documents_reload_bindings_test.rs", id: "a_reload_keeps_each_view_bound_to_its_own_surface" },
+      { file: "scripts/test/test-hosts.test.mjs", id: "every contract case of each host scope has a declaring test in the current sources" },
+    ],
+    expected: "The Rust test of the reload bindings declares surface.view.reload-keeps-bindings on a contract line above its function, so the audit counts it for tauriv2 and gpuikit.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1247",
+    implementation: [
+      { file: "packages/host/rust/src/images.rs", symbol: "fn shown(&self, key: &Key, state: &RasterState) -> bool {" },
+    ],
+    tests: [
+      { file: "packages/host/rust/tests/images_test.rs", id: "a_region_attached_while_its_surface_is_hidden_draws_when_the_surface_is_shown" },
+      { file: "packages/host/rust/tests/images_test.rs", id: "a_restarted_region_of_a_hidden_surface_draws_when_the_surface_is_shown" },
+    ],
+    expected: "The Rust host sends the drawing state of a shown surface to its image region, and a region attached while its surface is hidden draws when the surface is shown.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1249",
+    implementation: [
+      { file: "docs/spec/hosts.md", symbol: "| C19 | `tests/plugin_category_test.go` | `src/manifest_categories_test.rs` |" },
+    ],
+    tests: [
+      { file: "scripts/test/soksak-scripts.test.mjs", id: "host structure audit compares the language host libraries, the framework adapters and the command lines" },
+    ],
+    expected: "The allowed differences of the host specification pair the sok Go test plugin_category_test.go with the Rust test manifest_categories_test.rs, so the host file audit lists neither as unpaired.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1251",
+    implementation: [
+      { file: "packages/host/rust/tests/fixtures/plugin-surface/plugin.json", symbol: "\"icon\": \"<rect x=\\\"3\\\" y=\\\"3\\\" width=\\\"10\\\" height=\\\"10\\\" rx=\\\"2\\\"/>\"," },
+    ],
+    tests: [
+      { file: "scripts/test/fixture-compositions.test.mjs", id: "the tracked fixture manifests declare a composition" },
+    ],
+    expected: "The Rust surface fixture plugin declares the icon that the manifest reader requires with a surface, and the fixture manifests pass the reader.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1254",
+    implementation: [
+      { file: "packages/workbench-mygo/src/shortcuts.json", symbol: "the command gets side left" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/sidebar-toggle.test.mjs", id: "the shortcut table holds one row of core.sidebar.toggle for each side, with its side parameter" },
+      { file: "scripts/test/check-exposure.test.mjs", id: "each language host library and the mygo workbench hold their copies of the declarations" },
+    ],
+    expected: "The shortcut rows with parameters hold one when text in the declaration, its mygo copy and the side key test.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1255",
+    implementation: [
+      { file: "packages/host/rust/src/motion.rs", symbol: "#[path = \"diagnostics_motion_test.rs\"]" },
+    ],
+    tests: [
+      { file: "packages/host/rust/src/diagnostics_motion_test.rs", id: "diagnostics_motion_accepts_a_boolean_or_null_and_refuses_any_other_value" },
+      { file: "scripts/test/soksak-scripts.test.mjs", id: "host structure audit compares the language host libraries, the framework adapters and the command lines" },
+    ],
+    expected: "The Rust test of the diagnostics motion has the name of its Go counterpart, diagnostics_motion_test, so the host file audit pairs them.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1256",
+    implementation: [
+      { file: "packages/host/go/src/workbench.json", symbol: "\"badge-warn\"" },
+      { file: "packages/host/rust/src/workbench.json", symbol: "\"badge-warn\"" },
+    ],
+    tests: [
+      { file: "scripts/test/check-exposure.test.mjs", id: "each language host library and the mygo workbench hold their copies of the declarations" },
+    ],
+    expected: "The copies of packages/workbench/workbench.json in the Go and Rust host libraries and in the mygo workbench equal their source.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1257",
+    implementation: [
+      { file: "scripts/check-comment-language.mjs", symbol: "export function comments(file, text) {" },
+    ],
+    tests: [
+      { file: "scripts/test/comment-language.test.mjs", id: "no tracked source file of the repository holds a Hangul comment" },
+    ],
+    expected: "No comment line of packages/workbench holds Hangul, so the comment language check lists none.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1258",
+    implementation: [
+      { file: "Makefile", symbol: "check-lockfiles:" },
+      { file: "scripts/check-preflight.mjs", symbol: "The lockfile rejection of the CI jobs is the make target check-lockfiles" },
+    ],
+    tests: [
+      { file: "scripts/test/check-preflight.test.mjs", id: "the preflight lists the lockfile rejection that every CI job runs through make" },
+    ],
+    expected: "The lockfile rejection that the CI jobs run is the make target check-lockfiles, and make check-preflight lists it.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1260",
+    implementation: [
+      { file: "packages/host/go/src/view_reload.go", symbol: "func (s *Surfaces) ReloadView(surface string) error {" },
+    ],
+    tests: [
+      { file: "packages/host/go/src/documents_reload_bindings_test.go", id: "TestAReloadKeepsEachViewBoundToItsOwnSurface" },
+      { file: "scripts/test/soksak-scripts.test.mjs", id: "host structure audit compares the language host libraries, the framework adapters and the command lines" },
+    ],
+    expected: "The Go test of the reload bindings has the name of its Rust counterpart, documents_reload_bindings_test, and keeps each view bound to its own surface after a reload.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1265",
+    implementation: [
+      { file: "packages/workbench-mygo/src/cards.go", symbol: "whole := headTool{Do: \"fullscreen\", Status: \"fullscreen\", Name: \"core.card.fullscreen\"" },
+    ],
+    tests: [
+      { file: "packages/workbench-mygo/tests/split_test.go", id: "TestThePressedFullscreenToolIsDrawnInTheFocusColor" },
+    ],
+    expected: "The pressed fullscreen tool of a card is drawn in the focus color, on a fixture without sidebar sets whose notice could cover it.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1124",
+    implementation: [
+      { file: "packages/host/go/go.mod", symbol: "replace github.com/fsnotify/fsnotify => github.com/min-0-max/fsnotify " },
+    ],
+    tests: [
+      { file: "packages/host/go/tests/log_policy_test.go", id: "TestThePolicyThatAPageChangeWritesCarriesTheCidsOfTheChange" },
+    ],
+    expected: "The Go host library takes fsnotify from the fork that registers one kqueue path once when Add and the reader register it at once, so each policy write of a page change is applied once.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1228",
+    implementation: [
+      { file: "packages/sok/go/src/agent_window.go", symbol: "takes no argument besides --window <name> or --project <directory>" },
+      { file: "packages/sok/rust/src/agent_window.rs", symbol: "takes no argument besides --window <name> or --project <directory>" },
+    ],
+    tests: [
+      { file: "packages/sok/go/tests/agent_window_test.go", id: "TestAPositionalWindowIsRefusedWithTheOptionForm" },
+      { file: "packages/sok/rust/tests/agent_window_test.rs", id: "a_positional_window_is_refused_with_the_option_form" },
+    ],
+    expected: "A positional window of sok describe, commands, exposures and mcp is refused with the option form --window <name> or --project <directory>, with the same text in Go and Rust.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1236",
+    implementation: [
+      { file: "packages/host/go/src/notifications.go", symbol: "func notificationIdentifier(window, surface string) (string, error) {" },
+      { file: "packages/host/go/src/sidecar_routes.go", symbol: "func viewSidecarMessage(id string, cids []string, body json.RawMessage) ([]byte, error) {" },
+    ],
+    tests: [
+      { file: "packages/host/go/src/notifications_identifier_test.go", id: "TestTheNotificationIdentifierIsTheWindowAndTheSurface" },
+      { file: "packages/host/go/src/sidecar_routes_test.go", id: "TestTheViewMessageWrapsTheRawBodyWithoutParsingItAgain" },
+    ],
+    expected: "The Wails host returns the errors of the JSON encodings of the notification identifier and of the view sidecar message, and the mygo tests pass on their fixtures (F1236-1 to F1236-6).",
+    levels: ["unit"],
+  },
+  {
+    id: "F1237-2",
+    implementation: [
+      { file: "native/darwin/src/document_view.h", symbol: "bool sp_document_store_is_open(const char *directory);" },
+      { file: "native/darwin/src/document_view.h", symbol: "void sp_document_store_close(const char *directory, sp_document_store_closed closed, void *context);" },
+    ],
+    tests: [
+      { file: "native/darwin/tests/document_store_end_test.m", id: "closing a directory without a data store is refused with its path" },
+    ],
+    expected: "Closing a directory without a data store calls the completion with an error that names the directory as the caller gave it, and every spelling of one folder ends the same store.",
+    levels: ["native"],
+  },
+  {
+    id: "F1240",
+    implementation: [
+      { file: "packages/client/client.js", symbol: "#watches = new Map();" },
+    ],
+    tests: [
+      { file: "packages/client/test/client.test.mjs", id: "concurrent watches of one name unwatch only after the last one ends" },
+    ],
+    expected: "Concurrent watches of one status name unwatch only after the last one ends, and the subtest waits for the screen home that its case holds.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1241",
+    implementation: [
+      { file: "scripts/test/shortcut-table.test.mjs", symbol: "const codePattern = /\\.code\\s*[!=]==?\\s*[\"']Key([A-Za-z])[\"']/g;" },
+    ],
+    tests: [
+      { file: "scripts/test/shortcut-table.test.mjs", id: "a code comparison of a letter key is the key of that letter" },
+      { file: "scripts/test/shortcut-table.test.mjs", id: "every workbench key handler has a workbench or view shortcut, and every such shortcut has a handler" },
+    ],
+    expected: "The shortcut table check reads a comparison event.code === \"KeyX\" as the key x, so the row cmd+b has its handler and the check passes.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1242",
+    implementation: [
+      { file: "packages/workbench/shortcuts.json", symbol: "The work screen is shown and no text input has focus; the command gets side left" },
+    ],
+    tests: [
+      { file: "scripts/test/shortcut-table.test.mjs", id: "the exposure spec table lists every shortcut and nothing else" },
+    ],
+    expected: "The when text of each shortcut row with parameters states the parameters that its command gets, so the declaration and the exposure spec table agree.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1244",
+    implementation: [
+      { file: "packages/window-check/catalog.mjs", symbol: "export const CORE_CATALOG = fileURLToPath(new URL(\"./core-events.json\", import.meta.url));" },
+    ],
+    tests: [
+      { file: "packages/window-check/test/catalog.test.mjs", id: "the core catalog that the package ships is docs/spec/events.json" },
+    ],
+    expected: "The core event catalog that @soksak/window-check ships equals docs/spec/events.json.",
+    levels: ["unit"],
+  },
+  {
     id: "F1310",
     implementation: [
       { file: "packages/client/testing/case-player.js", symbol: "rmSync(configDir, { recursive: true, force: true });" },
