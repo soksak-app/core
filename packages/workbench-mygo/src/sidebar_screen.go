@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"math"
 	"slices"
-	"strconv"
 
 	"github.com/egoist/mygo/ui"
 
@@ -351,7 +350,7 @@ func DrawSidebar(c *ui.Context, binder *Binder, drag *SectionDrag, frame Sidebar
 		place.Box.Y += float64(inset.Top + bandTop + topRoom)
 		seat(c, place)
 	}
-	whole := ui.Column(c).Size(width, height).Clip()
+	whole := sidebarWhole(c, width, height)
 	if !named {
 		whole.Role(ui.RoleGroup).Label(frame.Sidebar)
 	}
@@ -365,10 +364,9 @@ func DrawSidebar(c *ui.Context, binder *Binder, drag *SectionDrag, frame Sidebar
 		// The set takes all the room, so a set of short sections leaves the status line at the bottom.
 		var set ui.Element
 		if named {
-			set = ui.Column(binder.Name(c, "core.sidebar", frame.Sidebar)).Size(setWidth, setRoom).
-				Margin(inset.Top, inset.Right, inset.Bottom, inset.Left).Role(ui.RoleGroup).Label(frame.Sidebar)
+			set = sidebarNamedSet(c, binder, frame, setWidth, setRoom, inset)
 		} else {
-			set = ui.Column(c).Size(width, room)
+			set = sidebarPlainSet(c, width, room)
 		}
 		set.Children(func() {
 			switch {
@@ -394,9 +392,9 @@ func DrawSidebar(c *ui.Context, binder *Binder, drag *SectionDrag, frame Sidebar
 // without a body.
 func HideSidebar(c *ui.Context, binder *Binder, frame SidebarFrame, seat seatDrawer) {
 	if frame.Set != "" {
-		ui.Box(binder.Name(c, "core.sidebar", frame.Sidebar)).Size(0, 0).Role(ui.RoleGroup).Label(frame.Sidebar).Children(func() {
+		hiddenSet(c, binder, frame, func() {
 			if frame.Layout == "tabs" {
-				ui.Box(binder.Name(c, "core.sidebar.tabs", frame.Sidebar)).Size(0, 0).Role(ui.RoleTabList).Children(func() {
+				hiddenTabList(c, binder, frame, func() {
 					for _, section := range frame.Sections {
 						binder.Absent(c, "core.sidebar.section.tab", "core.sidebar.section.select", sectionItem(frame, section),
 							sectionParam{frame.Sidebar, section.ID}).Role(ui.RoleTab).Label(section.Name)
@@ -414,13 +412,13 @@ func HideSidebar(c *ui.Context, binder *Binder, frame SidebarFrame, seat seatDra
 					}
 					binder.Absent(c, "core.sidebar.section.header", "core.sidebar.section.fold", item, sectionParam{frame.Sidebar, section.ID}).
 						Role(ui.RoleListItem).Label(section.Name).Children(func() {
-						ui.Box(binder.Name(c, "core.sidebar.section.name", item)).Size(0, 0).Role(ui.RoleText).Label(section.Name)
+						hiddenSectionName(c, binder, item, section.Name)
 					})
 				})
 			}
 		})
 	}
-	ui.Box(binder.Name(c, statusName(frame), frame.Sidebar)).Size(0, 0).Role(ui.RoleStatus).Label(frame.Status)
+	hiddenStatus(c, binder, frame)
 	for _, place := range SidebarSeats(frame) {
 		place.Visible = false
 		seat(c, place)
@@ -430,12 +428,7 @@ func HideSidebar(c *ui.Context, binder *Binder, frame SidebarFrame, seat seatDra
 // absentDivider is the divider above section that the window holds without a place, as the page holds a hidden divider.
 func absentDivider(c *ui.Context, binder *Binder, frame SidebarFrame, section SidebarSection) {
 	binder.Control(c, "core.sidebar.section.divider", "core.sidebar.section.size", sectionItem(frame, section))
-	ui.Box(c).Size(0, 0).Role(ui.RoleSplitter).Label(section.Name)
-}
-
-// absentSection is the element of a section that the window holds without a place, as the page holds a section under display:none.
-func absentSection(c *ui.Context, binder *Binder, frame SidebarFrame, section SidebarSection) ui.Element {
-	return ui.Box(binder.Name(c, "core.sidebar.section", sectionItem(frame, section))).Size(0, 0).Role(ui.RoleGroup).Label(section.Name)
+	absentSplitter(c, section.Name)
 }
 
 func drawSectionHeader(c *ui.Context, binder *Binder, frame SidebarFrame, section SidebarSection, metrics SidebarMetrics) {
@@ -454,16 +447,16 @@ func drawSectionHeader(c *ui.Context, binder *Binder, frame SidebarFrame, sectio
 		if section.Folded {
 			icon = chevronRight
 		}
-		ui.Icon(c, icon).Size(metrics.SectionHeadText, metrics.SectionHeadText)
-		ui.Text(binder.Name(c, "core.sidebar.section.name", item), section.Name).Label(section.Name).SingleLine().Ellipsis("…").FontSize(metrics.SectionHeadText).LineHeight(metrics.SectionHeadLine).Font(metrics.SectionHeadFont).FontWeight(int(metrics.SectionHeadWeight)).TextColor(theme.Text)
+		sectionChevron(c, icon, metrics.SectionHeadText)
+		sectionTitle(c, binder, item, section.Name, metrics)
 		// The actions lie at the right end of the header, in declared order; a press runs the command on the section surface.
 		if len(section.Actions) > 0 {
-			ui.Box(c).Grow(1)
+			sectionSpacer(c)
 		}
 		for index, action := range section.Actions {
 			button := binder.PressOn(c, "core.sidebar.section.action", action.Command, fmt.Sprintf("%s/%d", item, index), seatOf(frame, section).SurfaceID).
 				Role(ui.RoleButton).Label(action.Label).Size(metrics.HeadH, metrics.HeadH).AlignItems(ui.Center).Justify(ui.Center)
-			button.Children(func() { ui.Icon(c, actionIcons[action.Icon]).Size(metrics.SectionHeadText, metrics.SectionHeadText) })
+			button.Children(func() { sectionActionIcon(c, actionIcons[action.Icon], metrics.SectionHeadText) })
 		}
 	})
 }
@@ -472,18 +465,18 @@ func drawSectionHeader(c *ui.Context, binder *Binder, frame SidebarFrame, sectio
 func drawSeat(c *ui.Context, frame SidebarFrame, section SidebarSection, box layout.Rect, seat seatDrawer) {
 	place := seatOf(frame, section)
 	place.Box = box
-	ui.Box(c).Key(place.SurfaceID).Role(ui.RoleGroup).Label(place.Title).Size(float32(box.W), float32(box.H)).Children(func() { seat(c, place) })
+	seatBox(c, place, box, func() { seat(c, place) })
 }
 
 func drawVerticalList(c *ui.Context, binder *Binder, drag *SectionDrag, frame SidebarFrame, metrics SidebarMetrics, width, room float32, seat seatDrawer) {
 	heights := SectionHeights(frame.Sections, metrics, room)
-	ui.Scroll(c).Size(width, room).Children(func() {
-		ui.Column(c).Width(width).Children(func() {
+	verticalScroll(c, width, room, func() {
+		listColumn(c, width, func() {
 			y := float32(0)
 			starts := make([]float32, len(frame.Sections))
 			for i, section := range frame.Sections {
 				starts[i] = y
-				ui.Column(binder.Name(c, "core.sidebar.section", sectionItem(frame, section))).FillWidth().Role(ui.RoleGroup).Label(section.Name).Children(func() {
+				sectionColumn(c, binder, frame, section, func() {
 					drawSectionHeader(c, binder, frame, section, metrics)
 					if !section.Folded {
 						drawSeat(c, frame, section, layout.Rect{Y: float64(y + metrics.HeadH), W: float64(width), H: float64(heights[i])}, seat)
@@ -508,8 +501,7 @@ func drawVerticalList(c *ui.Context, binder *Binder, drag *SectionDrag, frame Si
 // heights of dividerHeights from the heights of the open sections when the drag started.
 func drawDivider(c *ui.Context, binder *Binder, drag *SectionDrag, frame SidebarFrame, below int, heights []float32, top, width float32, metrics SidebarMetrics) {
 	run := binder.Control(c, "core.sidebar.section.divider", "core.sidebar.section.size", sectionItem(frame, frame.Sections[below]))
-	divider := ui.Box(c).Absolute().Left(0).Top(top).Size(width, metrics.SectionDivider).
-		Role(ui.RoleSplitter).Label(frame.Sections[below].Name).Cursor(ui.CursorResizeNS)
+	divider := dividerBox(c, top, width, metrics.SectionDivider, frame.Sections[below].Name)
 	_, dy, pressed := divider.Dragged()
 	if !pressed {
 		if drag.divider == below {
@@ -548,7 +540,7 @@ func drawHorizontalList(c *ui.Context, binder *Binder, frame SidebarFrame, metri
 	if open > 0 {
 		share = (width - float32(len(frame.Sections)-open)*metrics.HeadH) / float32(open)
 	}
-	ui.Row(c).Size(width, room).Children(func() {
+	sectionRow(c, width, room, func() {
 		for i, section := range frame.Sections {
 			// The page hides every divider of a horizontal list, which keeps it without a place.
 			if i > 0 {
@@ -558,7 +550,7 @@ func drawHorizontalList(c *ui.Context, binder *Binder, frame SidebarFrame, metri
 			if !section.Folded {
 				wide = share
 			}
-			ui.Column(binder.Name(c, "core.sidebar.section", sectionItem(frame, section))).Width(wide).FillHeight().Role(ui.RoleGroup).Label(section.Name).Children(func() {
+			sectionColumnWide(c, binder, frame, section, wide, func() {
 				drawSectionHeader(c, binder, frame, section, metrics)
 				if !section.Folded {
 					drawSeat(c, frame, section, layout.Rect{X: float64(x), Y: float64(metrics.HeadH), W: float64(wide), H: float64(room - metrics.HeadH)}, seat)
@@ -579,9 +571,9 @@ func drawSectionTabs(c *ui.Context, binder *Binder, frame SidebarFrame, metrics 
 	}
 	theme := c.Theme()
 	// The set keeps the height of the room, so a section with an integer height leaves the status line at the end of the sidebar.
-	ui.Column(c).Size(width, room).Children(func() {
-		ui.ScrollHorizontal(binder.Name(c, "core.sidebar.tabs", frame.Sidebar)).Size(width, metrics.HeadH).Role(ui.RoleTabList).Background(faded(theme.Text, metrics.SectionHeadMix)).Children(func() {
-			ui.Row(c).FillHeight().Children(func() {
+	setTabs(c, width, room, func() {
+		setTabStrip(c, binder, frame, width, metrics, faded(theme.Text, metrics.SectionHeadMix), func() {
+			setTabRow(c, func() {
 				// The tabs keep the order of the set. A tab of a missing section is dimmed and its name struck through; it selects nothing
 				// (docs/spec/plugins.md#missing-plugins).
 				for _, id := range frame.Order {
@@ -589,9 +581,7 @@ func drawSectionTabs(c *ui.Context, binder *Binder, frame SidebarFrame, metrics 
 						drawSectionTab(c, binder, frame, section, metrics, theme)
 						continue
 					}
-					ui.Box(c).FillHeight().Padding(metrics.SectionHeadPad, 0).Children(func() {
-						ui.Text(c, id).NoWrap().Strikethrough().FontSize(metrics.SectionHeadText).Font(metrics.SectionHeadFont).TextColor(faded(theme.TextMuted, 0.5))
-					})
+					setTabMissing(c, id, metrics, faded(theme.TextMuted, 0.5))
 				}
 			})
 		})
@@ -604,7 +594,7 @@ func drawSectionTabs(c *ui.Context, binder *Binder, frame SidebarFrame, metrics 
 				absentSection(c, binder, frame, section)
 				continue
 			}
-			ui.Column(binder.Name(c, "core.sidebar.section", sectionItem(frame, section))).Role(ui.RoleGroup).Label(section.Name).Children(func() {
+			setSection(c, binder, frame, section, func() {
 				drawSeat(c, frame, section, layout.Rect{Y: float64(metrics.HeadH), W: float64(width), H: float64(height)}, seat)
 			})
 		}
@@ -633,7 +623,7 @@ func drawSectionTab(c *ui.Context, binder *Binder, frame SidebarFrame, section S
 		tab.Background(faded(theme.Text, metrics.SectionHeadHoverMix-metrics.SectionHeadMix))
 	}
 	tab.Children(func() {
-		ui.Text(c, section.Name).NoWrap().FontSize(metrics.SectionHeadText).LineHeight(metrics.SectionHeadLine).Font(metrics.SectionHeadFont).FontWeight(weight).TextColor(color).Padding(0, metrics.SectionHeadPad)
+		setTabLabel(c, section.Name, color, weight, metrics)
 	})
 }
 
@@ -653,13 +643,12 @@ func drawSidebarStatus(c *ui.Context, binder *Binder, frame SidebarFrame, metric
 	if frame.Notice != nil {
 		label = frame.Notice.title
 	}
-	ui.Row(binder.Name(c, statusName(frame), frame.Sidebar)).FillWidth().Height(metrics.FootH).AlignItems(ui.Center).Gap(metrics.StatusGap).PaddingX(metrics.StatusPad).
-		BorderWidth(metrics.BorderWidth, 0, 0, 0).BorderColor(theme.Border).Role(ui.RoleStatus).Label(label).Children(func() {
+	sidebarStatusRow(c, binder, frame, metrics, theme.Border, label, func() {
 		if frame.Notice != nil {
 			sidebarNoticeLine(c, binder, frame.Notice, metrics)
 			return
 		}
-		ui.Text(c, frame.Status).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Grow(1).FontSize(metrics.StatusText).TextColor(theme.TextMuted)
+		statusText(c, frame.Status, metrics, theme.TextMuted)
 	})
 }
 
@@ -676,14 +665,11 @@ func drawSidebarHead(c *ui.Context, binder *Binder, frame SidebarFrame, metrics 
 		}
 	}
 	// The element core.sidebar.head holds only the place as its text, so the name and the badge stand beside it in the band.
-	ui.Row(c).FillWidth().Height(metrics.HeadH).AlignItems(ui.Center).Gap(metrics.CardHeadGap).PaddingX(metrics.CardHeadPad).
-		BorderWidth(0, 0, metrics.BorderWidth, 0).BorderColor(theme.Border).Children(func() {
-		ui.Row(binder.Name(c, "core.sidebar.head", frame.Sidebar)).AlignItems(ui.Center).Role(ui.RoleStatus).Label(frame.Status).Children(func() {
-			ui.Text(c, strconv.Itoa(frame.Number)).SingleLine().FontSize(metrics.StatusText).TextColor(theme.TextMuted)
-		})
-		ui.Text(c, name).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Grow(1).FontSize(metrics.StatusText).TextColor(theme.Text)
+	setHeader(c, metrics, theme.Border, func() {
+		headNumber(c, binder, frame, metrics, theme.TextMuted)
+		headTitle(c, name, metrics, theme.Text)
 		if badge != "" {
-			ui.Text(c, badge).SingleLine().FontSize(metrics.StatusText).TextColor(theme.TextMuted)
+			headBadge(c, badge, metrics, theme.TextMuted)
 		}
 		icon, title := foldIcon(foldPaths[frame.Side], metrics.IconStroke), sideNames[frame.Side]+" 창 사이드바 숨기기"
 		params := settingChange{Key: frame.Side, Value: false, Scope: frame.Scope}
@@ -699,7 +685,7 @@ func drawSidebarHead(c *ui.Context, binder *Binder, frame SidebarFrame, metrics 
 			fold.Background(faded(theme.Text, metrics.FoldHoverMix))
 		}
 		fold.Children(func() {
-			ui.Icon(c, icon).Size(metrics.FoldIcon, metrics.FoldIcon).TextColor(color)
+			headFoldIcon(c, icon, metrics, color)
 		})
 	})
 }

@@ -4,6 +4,8 @@
 package workbench
 
 import (
+	"strconv"
+
 	"github.com/egoist/mygo/ui"
 
 	"github.com/soksak-app/core/packages/workbench-mygo/src/layout"
@@ -84,4 +86,178 @@ func (s *Shell) sidebarEdge(c *ui.Context, edge layout.Rect) ui.Element {
 // sidebarEdgeButton draws the label of the button of a hidden side's edge.
 func (s *Shell) sidebarEdgeButton(c *ui.Context, label string) {
 	ui.Text(c, label).SingleLine().FontSize(s.frameFont(s.textCaption())).TextColor(s.palette.Fg)
+}
+
+// sidebarWhole draws the whole of a sidebar at its size, clipped to it.
+func sidebarWhole(c *ui.Context, width, height float32) ui.Element {
+	return ui.Column(c).Size(width, height).Clip()
+}
+
+// sidebarNamedSet draws the set of a named sidebar in its size, with the insets of the set and the name of the sidebar.
+func sidebarNamedSet(c *ui.Context, binder *Binder, frame SidebarFrame, width, room float32, inset struct{ Top, Right, Bottom, Left float32 }) ui.Element {
+	return ui.Column(binder.Name(c, "core.sidebar", frame.Sidebar)).Size(width, room).
+		Margin(inset.Top, inset.Right, inset.Bottom, inset.Left).Role(ui.RoleGroup).Label(frame.Sidebar)
+}
+
+// sidebarPlainSet draws the set of a sidebar that has no name, in its size.
+func sidebarPlainSet(c *ui.Context, width, room float32) ui.Element {
+	return ui.Column(c).Size(width, room)
+}
+
+// hiddenSet draws the set of a folded sidebar without a place, which keeps its children under display:none.
+func hiddenSet(c *ui.Context, binder *Binder, frame SidebarFrame, children func()) {
+	ui.Box(binder.Name(c, "core.sidebar", frame.Sidebar)).Size(0, 0).Role(ui.RoleGroup).Label(frame.Sidebar).Children(children)
+}
+
+// hiddenTabList draws the tab list of a folded sidebar without a place.
+func hiddenTabList(c *ui.Context, binder *Binder, frame SidebarFrame, children func()) {
+	ui.Box(binder.Name(c, "core.sidebar.tabs", frame.Sidebar)).Size(0, 0).Role(ui.RoleTabList).Children(children)
+}
+
+// hiddenSectionName draws the name of a section of a folded sidebar without a place, which the list item names.
+func hiddenSectionName(c *ui.Context, binder *Binder, item, name string) {
+	ui.Box(binder.Name(c, "core.sidebar.section.name", item)).Size(0, 0).Role(ui.RoleText).Label(name)
+}
+
+// hiddenStatus draws the status line of a folded sidebar without a place.
+func hiddenStatus(c *ui.Context, binder *Binder, frame SidebarFrame) {
+	ui.Box(binder.Name(c, statusName(frame), frame.Sidebar)).Size(0, 0).Role(ui.RoleStatus).Label(frame.Status)
+}
+
+// absentSplitter draws the divider of a section that the window holds without a place.
+func absentSplitter(c *ui.Context, label string) {
+	ui.Box(c).Size(0, 0).Role(ui.RoleSplitter).Label(label)
+}
+
+// absentSection is the element of a section that the window holds without a place, as the page holds a section under display:none.
+func absentSection(c *ui.Context, binder *Binder, frame SidebarFrame, section SidebarSection) ui.Element {
+	return ui.Box(binder.Name(c, "core.sidebar.section", sectionItem(frame, section))).Size(0, 0).Role(ui.RoleGroup).Label(section.Name)
+}
+
+// sectionChevron draws the chevron of the header of a section at size.
+func sectionChevron(c *ui.Context, icon *ui.SVG, size float32) {
+	ui.Icon(c, icon).Size(size, size)
+}
+
+// sectionTitle draws the name of a section in its header.
+func sectionTitle(c *ui.Context, binder *Binder, item, name string, metrics SidebarMetrics) {
+	ui.Text(binder.Name(c, "core.sidebar.section.name", item), name).Label(name).SingleLine().Ellipsis("…").FontSize(metrics.SectionHeadText).
+		LineHeight(metrics.SectionHeadLine).Font(metrics.SectionHeadFont).FontWeight(int(metrics.SectionHeadWeight)).TextColor(c.Theme().Text)
+}
+
+// sectionSpacer draws the room between the name of a section and its actions.
+func sectionSpacer(c *ui.Context) {
+	ui.Box(c).Grow(1)
+}
+
+// sectionActionIcon draws the icon of an action of a section header at size.
+func sectionActionIcon(c *ui.Context, icon *ui.SVG, size float32) {
+	ui.Icon(c, icon).Size(size, size)
+}
+
+// seatBox draws the box of the body of a section, which is the seat of its section surface, in box.
+func seatBox(c *ui.Context, place SidebarSeat, box layout.Rect, children func()) {
+	ui.Box(c).Key(place.SurfaceID).Role(ui.RoleGroup).Label(place.Title).Size(float32(box.W), float32(box.H)).Children(children)
+}
+
+// verticalScroll draws the scroll area of a vertical list in its size.
+func verticalScroll(c *ui.Context, width, room float32, children func()) {
+	ui.Scroll(c).Size(width, room).Children(children)
+}
+
+// listColumn draws the column of the sections of a vertical list at its width.
+func listColumn(c *ui.Context, width float32, children func()) {
+	ui.Column(c).Width(width).Children(children)
+}
+
+// sectionColumn draws the column of a section in a vertical list, which fills the width.
+func sectionColumn(c *ui.Context, binder *Binder, frame SidebarFrame, section SidebarSection, children func()) {
+	ui.Column(binder.Name(c, "core.sidebar.section", sectionItem(frame, section))).FillWidth().Role(ui.RoleGroup).Label(section.Name).Children(children)
+}
+
+// dividerBox draws the divider above a section in a vertical list: a splitter over the head below it, which sizes the sections.
+func dividerBox(c *ui.Context, top, width, height float32, label string) ui.Element {
+	return ui.Box(c).Absolute().Left(0).Top(top).Size(width, height).Role(ui.RoleSplitter).Label(label).Cursor(ui.CursorResizeNS)
+}
+
+// sectionRow draws the row of the sections of a horizontal list in its size.
+func sectionRow(c *ui.Context, width, room float32, children func()) {
+	ui.Row(c).Size(width, room).Children(children)
+}
+
+// sectionColumnWide draws the column of a section in a horizontal list at its width, which fills the height.
+func sectionColumnWide(c *ui.Context, binder *Binder, frame SidebarFrame, section SidebarSection, wide float32, children func()) {
+	ui.Column(binder.Name(c, "core.sidebar.section", sectionItem(frame, section))).Width(wide).FillHeight().Role(ui.RoleGroup).Label(section.Name).Children(children)
+}
+
+// setTabs draws the column that holds the tab strip and the body of the selected section.
+func setTabs(c *ui.Context, width, room float32, children func()) {
+	ui.Column(c).Size(width, room).Children(children)
+}
+
+// setTabStrip draws the strip of the section tabs at the width, on the background.
+func setTabStrip(c *ui.Context, binder *Binder, frame SidebarFrame, width float32, metrics SidebarMetrics, background ui.Color, children func()) {
+	ui.ScrollHorizontal(binder.Name(c, "core.sidebar.tabs", frame.Sidebar)).Size(width, metrics.HeadH).Role(ui.RoleTabList).Background(background).Children(children)
+}
+
+// setTabRow draws the row of the tabs in the strip.
+func setTabRow(c *ui.Context, children func()) {
+	ui.Row(c).FillHeight().Children(children)
+}
+
+// setTabMissing draws the tab of a section id that the frame does not load, with its name struck through.
+func setTabMissing(c *ui.Context, id string, metrics SidebarMetrics, color ui.Color) {
+	ui.Box(c).FillHeight().Padding(metrics.SectionHeadPad, 0).Children(func() {
+		ui.Text(c, id).NoWrap().Strikethrough().FontSize(metrics.SectionHeadText).Font(metrics.SectionHeadFont).TextColor(color)
+	})
+}
+
+// setSection draws the column of the selected section of a tab list, in which its body is drawn.
+func setSection(c *ui.Context, binder *Binder, frame SidebarFrame, section SidebarSection, children func()) {
+	ui.Column(binder.Name(c, "core.sidebar.section", sectionItem(frame, section))).Role(ui.RoleGroup).Label(section.Name).Children(children)
+}
+
+// setTabLabel draws the name of a section tab in color.
+func setTabLabel(c *ui.Context, name string, color ui.Color, weight int, metrics SidebarMetrics) {
+	ui.Text(c, name).NoWrap().FontSize(metrics.SectionHeadText).LineHeight(metrics.SectionHeadLine).Font(metrics.SectionHeadFont).
+		FontWeight(weight).TextColor(color).Padding(0, metrics.SectionHeadPad)
+}
+
+// sidebarStatusRow draws the status line of a sidebar with its label, above the border color.
+func sidebarStatusRow(c *ui.Context, binder *Binder, frame SidebarFrame, metrics SidebarMetrics, border ui.Color, label string, children func()) {
+	ui.Row(binder.Name(c, statusName(frame), frame.Sidebar)).FillWidth().Height(metrics.FootH).AlignItems(ui.Center).Gap(metrics.StatusGap).PaddingX(metrics.StatusPad).
+		BorderWidth(metrics.BorderWidth, 0, 0, 0).BorderColor(border).Role(ui.RoleStatus).Label(label).Children(children)
+}
+
+// statusText draws the text of the status line in color.
+func statusText(c *ui.Context, text string, metrics SidebarMetrics, color ui.Color) {
+	ui.Text(c, text).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Grow(1).FontSize(metrics.StatusText).TextColor(color)
+}
+
+// setHeader draws the head row of a sidebar, with the border under it in the border color.
+func setHeader(c *ui.Context, metrics SidebarMetrics, border ui.Color, children func()) {
+	ui.Row(c).FillWidth().Height(metrics.HeadH).AlignItems(ui.Center).Gap(metrics.CardHeadGap).PaddingX(metrics.CardHeadPad).
+		BorderWidth(0, 0, metrics.BorderWidth, 0).BorderColor(border).Children(children)
+}
+
+// headNumber draws the place of a sidebar in the set of the window, counted from 1, as the status of the head.
+func headNumber(c *ui.Context, binder *Binder, frame SidebarFrame, metrics SidebarMetrics, color ui.Color) {
+	ui.Row(binder.Name(c, "core.sidebar.head", frame.Sidebar)).AlignItems(ui.Center).Role(ui.RoleStatus).Label(frame.Status).Children(func() {
+		ui.Text(c, strconv.Itoa(frame.Number)).SingleLine().FontSize(metrics.StatusText).TextColor(color)
+	})
+}
+
+// headTitle draws the title of a sidebar in its head.
+func headTitle(c *ui.Context, name string, metrics SidebarMetrics, color ui.Color) {
+	ui.Text(c, name).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Grow(1).FontSize(metrics.StatusText).TextColor(color)
+}
+
+// headBadge draws the badge that tells the kind of the sidebar's content in its head.
+func headBadge(c *ui.Context, badge string, metrics SidebarMetrics, color ui.Color) {
+	ui.Text(c, badge).SingleLine().FontSize(metrics.StatusText).TextColor(color)
+}
+
+// headFoldIcon draws the icon of the fold control of a sidebar head at its size, in color.
+func headFoldIcon(c *ui.Context, icon *ui.SVG, metrics SidebarMetrics, color ui.Color) {
+	ui.Icon(c, icon).Size(metrics.FoldIcon, metrics.FoldIcon).TextColor(color)
 }
