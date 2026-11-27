@@ -6,6 +6,7 @@
 ## 2026-11-27
 
 - F1217-17-8: The web host draws the plus icon on the button 설치 of a Browse row.
+- F1231-3-2: The seat test of a section body expects a fill section 214 points high from before the head row and the status row existed; it now derives the height from the declared foot-h. The code is unchanged.
 - F1231-3-1: The window sidebar head and seat tests count the warning line of a missing section above the set.
 - F1217-17-13: The mygo host draws each sidebar set row as a card, with its actions in a second column.
 - F1217-17-3-1: The set name field shows the line 이름이 필요하다. while its text is empty, in the web and mygo hosts.
