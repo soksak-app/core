@@ -524,7 +524,7 @@
 .set-btn[data-variant="primary"] {
   border-color: var(--rail);
   background: var(--rail);
-  color: var(--fg);
+  color: var(--acc-fg);
 }
 
 .set-btn[data-variant="ghost"] {
@@ -610,6 +610,7 @@
 }
 
 .set-toggle[aria-checked="true"]::after {
+  background: var(--acc-fg);
   transform: translateX(calc(var(--set-toggle-w) - var(--set-knob) - var(--set-knob-inset) - var(--set-knob-inset)));
 }
 

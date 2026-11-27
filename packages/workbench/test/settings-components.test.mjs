@@ -43,6 +43,8 @@ test("Button has the variants and the sizes of the design and runs its command",
   assert.equal(s.fontSize, "var(--set-text)");
   assert.equal(s.fontWeight, "500");
   assert.equal(s.gap, "var(--set-btn-gap)");
+  // The label of a primary button is the text on an accent, acc-fg (docs/spec/settings.md#controls).
+  assert.equal(s.color, "var(--acc-fg)");
   const small = place(sc.button({ label: "작게", size: "sm", command: "core.settings.open" }));
   assert.equal(small.dataset.variant, "secondary", "the default variant is secondary");
   assert.equal(style(small).height, "var(--button-sm-h)");
