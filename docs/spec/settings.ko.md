@@ -358,7 +358,7 @@ host가 없는 browser 애플리케이션에서는 페이지가 불러온 플러
 
 ## 선언
 
-설정 페이지는 JSON 선언이다. 핵심 페이지는 `packages/workbench/workbench.json`에, 플러그인 페이지는 `plugin.json`의 `settings`에 선언한다. `settings`는 페이지의 배열이다. 페이지의 형식은 다음과 같다.
+설정 페이지는 JSON 선언이다. 핵심 페이지는 `packages/workbench/workbench.json`의 `settingsPages` 배열에, 플러그인 페이지는 `plugin.json`의 `settings`에 선언한다. 핵심의 메뉴 그룹은 같은 파일의 `settingsMenu` 배열에 순서대로 둔다: `[{ "id", "label", "pages" }]`이며, `pages`는 그 그룹이 보이는 `settingsPages`의 페이지 id를 나열한다. 핵심 선언 검사가 두 배열을 검증하며, 플러그인 리더는 읽지 않는다. `settings`는 페이지의 배열이다. 페이지의 형식은 다음과 같다.
 
 - 페이지: `{ "id", "label", "description", "scope"?, "sections" }`. `scope`가 `"global"`이면 페이지는 프로젝트가 아니라 컴퓨터의 것이며 `전역 전용` 배지를 보인다.
 

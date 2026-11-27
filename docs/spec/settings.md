@@ -358,7 +358,7 @@ Without a host, as in the browser application, the page has only the loaded plug
 
 ## Declarations
 
-A settings page is a JSON declaration. Core pages are declared in `packages/workbench/workbench.json`, and plugin pages in `plugin.json` under `settings`, an array of pages. A page has this form:
+A settings page is a JSON declaration. Core pages are the `settingsPages` array of `packages/workbench/workbench.json`, and plugin pages are in `plugin.json` under `settings`, an array of pages. The menu groups of the core are the `settingsMenu` array of the same file, in order: `[{ "id", "label", "pages" }]`, where `pages` lists the ids of the pages of `settingsPages` that the group shows. The core declaration check validates both arrays; the plugin reader does not read them. A page has this form:
 
 - page: `{ "id", "label", "description", "scope"?, "sections" }`. `scope` is `"global"` when the page belongs to the computer and not to a project; the page then shows the badge `전역 전용`.
 
