@@ -6,6 +6,7 @@
 ## 2026-11-28
 - F1290-33: The hidden element of Absent is created by the component drawAbsent of components_binder.go.
 - F1290-33: The placeholder of a tab whose plugin is not loaded is drawn by the component drawPlaceholder of components_work.go.
+- F1312-3: The Tab test starts focus on the last nav item, which precedes the search field in the visual order.
 - F1312-2: The fix-button test scrolls the settings pane to the button at the default window size.
 - F1250-4-12: The settings tab lowers each keyed item of a plugin page once, through planPluginPages, to the setting that the settings store, the unit keys and the environment defaults read; definitions() is removed. The page draws its controls from that plan. A key that two items declare, and an environment value that no item declares, are refused by name at load. A plugin page with a component that mygo does not draw yet is refused alone with its error.
 

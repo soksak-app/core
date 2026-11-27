@@ -1188,11 +1188,9 @@ func TestTabSelectsTheTextOfTheSearchItReaches(t *testing.T) {
 	f.run("core.settings-tab.nav", map[string]string{"page": "installed"})
 	f.run("core.settings-tab.search", map[string]string{"query": "term"})
 	f.settle()
-	f.run("core.focus.set", map[string]any{"name": "core.settings-tab.search", "index": 0})
-	f.settle()
-	f.tester.Key(0, ui.KeyEnd)
-	f.settle()
-	f.run("core.focus.set", map[string]any{"name": "core.settings-tab.scope", "index": 0})
+	// The element before the search in the visual order is the last item of the nav, 찾아보기 (index 7 of core.settings-tab.nav,
+	// the item before the content of the page in the design, settings-36 11.html).
+	f.run("core.focus.set", map[string]any{"name": "core.settings-tab.nav", "index": 7})
 	f.settle()
 	f.tester.Key(0, ui.KeyTab)
 	f.settle()
