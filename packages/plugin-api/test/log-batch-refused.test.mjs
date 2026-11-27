@@ -41,3 +41,28 @@ test("a refused batch is reported once and its events are counted as dropped in 
   assert.deepEqual(next.map((event) => event.event), ["page.log.dropped", "page.test.after"], "the accepted batch states the 11 events dropped by the two refusals");
   assert.equal(next[0].fields.count, 11);
 });
+
+test("the bytes of a refused batch are the fields and the name of each lost event, the clock statement included", async () => {
+  const sent = [];
+  let refuse = true;
+  const call = async (request) => {
+    if (request.action === "clock") return hostClock;
+    sent.push(request);
+    if (refuse) throw new Error("host refused the batch");
+  };
+  const batcher = createEventBatcher({ writer: { layer: "page", member: "page", identity: PAGE }, call, report: () => {} });
+  batcher.emit("info", "page.test.event", { index: 1, text: "held" });
+  await settle();
+  await settle();
+  assert.equal(sent.length, 1, "the refused batch is sent once");
+  const lost = sent[0].events;
+  assert.deepEqual(lost.map((event) => event.event), ["page.log.clock", "page.test.event"], "the refused batch holds the clock and the event");
+  // The bytes of an event are the UTF-8 bytes of its fields and of its name (docs/spec/logging.md#bounds); the time and the level are not counted.
+  const expected = lost.reduce((sum, event) => sum + Buffer.byteLength(JSON.stringify(event.fields)) + Buffer.byteLength(event.event), 0);
+  batcher.emit("info", "page.test.second", {});
+  await settle();
+  await settle();
+  assert.equal(sent[1].events[0].event, "page.log.dropped");
+  assert.equal(sent[1].events[0].fields.count, 2);
+  assert.equal(sent[1].events[0].fields.bytes, expected, "the bytes of the two lost events");
+});

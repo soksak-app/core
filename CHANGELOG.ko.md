@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1296: 거부된 batch는 잃은 event마다 field와 이름의 바이트를 세며, clock 문장도 포함한다.
 - F1217-17-1-3: native 라이브러리는 sp_font_register_data로 글꼴 데이터를 process에 등록한다. 이 함수는 데이터를 복사한 뒤 graphics font를 등록한다.
 - F1293: 한국어 checklist가 F1235와 F1233 항목을 영어 checklist와 같은 위치에 적는다.
 - F1290-3: 컴포넌트 검사가 설정 모듈이 컴포넌트 집합 밖에서 그리는 보이는 요소마다 실패하고 파일과 줄을 적는다.
