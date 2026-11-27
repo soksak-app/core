@@ -22,7 +22,7 @@ func (s *Shell) drawHome(c *ui.Context, width, height float32) {
 	ui.Column(c).Size(width, height).Background(s.palette.Bg).Children(func() {
 		ui.Scroll(c).FillWidth().Grow(1).Children(func() {
 			ui.Column(c).FillWidth().Padding(m.space4).AlignItems(ui.Center).Children(func() {
-				ui.Column(c).FillWidth().Gap(m.space3).Children(func() {
+				ui.Column(c).FillWidth().MaxWidth(m.homeW).Gap(m.space3).Children(func() {
 					s.drawHomeStart(c)
 					s.drawHomeSearch(c)
 					s.drawHomeButtons(c)

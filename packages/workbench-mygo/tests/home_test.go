@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/egoist/mygo/ui"
+	workbench "github.com/soksak-app/core/packages/workbench-mygo/src"
 )
 
 // homeRead is the part of the status core.home that the home tests read.
@@ -574,5 +575,21 @@ func TestTheSearchFieldShowsItsShortcut(t *testing.T) {
 	f := newShell(t, &storedHost{})
 	if !f.tester.HasText("⌘O") {
 		t.Fatalf("the search field shows no caption ⌘O: %q", f.tester.Texts())
+	}
+}
+
+// The launcher column is at most home-w wide and centred in the window, so its left edge is at least (window - home-w) / 2 in from the
+// left of the window (settings-36 11.html, .ln-in: width min(660px, 100%)).
+func TestTheHomeColumnIsAtMostHomeWideAndCentred(t *testing.T) {
+	f, _, _ := homeOfTwoProjects(t)
+	declared, err := workbench.Declared()
+	if err != nil {
+		t.Fatal(err)
+	}
+	homeW, _ := declared.Metric("home-w")
+	const windowW = 1200
+	field := f.box("core.home.search", "")
+	if want := (windowW - float32(homeW)) / 2; field.X < want-.5 {
+		t.Fatalf("the search starts at %v, the column of %v wide centred in %v starts at %v", field.X, homeW, windowW, want)
 	}
 }
