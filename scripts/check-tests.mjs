@@ -297,6 +297,19 @@ lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-rang
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F1305-1",
+    implementation: [
+      { file: "packages/workbench-mygo/src/accounts.go", symbol: "statusErrors: map[string]map[string]string{}}" },
+      { file: "packages/workbench-mygo/src/components_settings.go", symbol: "drawErrorText(c, row.error)" },
+    ],
+    tests: [
+      { file: "packages/workbench-mygo/src/accounts_error_test.go", id: "TestTheAccountRowDrawsTheErrorOfItsLastStatusRun" },
+      { file: "packages/workbench-mygo/tests/accounts_status_run_test.go", id: "TestAFailedStatusRunShowsItsErrorInTheRowUntilARunReadsTheState" },
+    ],
+    expected: "A failed status run of an account shows its error in the account row until a later run reads the state.",
+    levels: ["unit"],
+  },
+  {
     id: "F1299",
     implementation: [
       { file: "packages/host/mygo/src/host.go", symbol: "if err := ui.RegisterFont(data, \"\"); err != nil {" },
