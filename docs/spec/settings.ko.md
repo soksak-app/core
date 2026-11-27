@@ -364,13 +364,25 @@ host가 없는 browser 애플리케이션에서는 페이지가 불러온 플러
 - 섹션: `{ "id", "label", "description"?, "items" }`. 섹션의 라벨과 설명이 묶음 사이의 경계 라벨이다.
 - 항목: `{ "component", "label", "description"?, "key" | "source", "default"?, "values"?, "min"?, "max"?, "step"?, "unit"?, "dependsOn"?, "validate"?, "command"?, "commands"? }`.
 
-항목은 [컴포넌트 집합](#컨트롤)에서 컴포넌트를 고른다. 항목은 `key`(저장되는 설정) 또는 `source`(호스트 상태 또는 호스트가 계산하는 값)를 가지며 둘을 함께 갖지 않는다. 데이터 컴포넌트(Status, Badge, Chip)는 `source`가 필요하다. 리더는 다음 경우를 파일 이름을 담은 오류로 거부한다.
+항목은 [컴포넌트 집합](#컨트롤)에서 컴포넌트를 고른다. 항목은 `key`(저장되는 설정) 또는 `source`(호스트 상태 또는 호스트가 계산하는 값)를 가지며 둘을 함께 갖지 않는다. 데이터 컴포넌트(Status, Badge, Chip)는 `source`가 필요하다. 리더는 다음 각 경우를 파일, 페이지, 섹션, 항목을 담은 오류로 거부한다.
 
-- 컴포넌트 집합에 없는 컴포넌트;
-- 값이나 한계가 그 컴포넌트에 맞지 않는 경우([컨트롤](#컨트롤));
-- `source`가 없는 데이터 컴포넌트;
-- `key`와 `source`를 함께 가진 항목;
-- 설정 이름에서 선언으로 가는 평면 맵인 옛 형식의 `settings`. 오류는 파일 이름을 담고 평면 형식이 제거되었다고 말한다.
+- `settings`가 페이지의 배열이 아닌 경우. 설정 이름에서 선언으로 가는 평면 맵은 거부하며, 오류는 평면 형식이 제거되었다고 말한다;
+- 페이지 또는 섹션에 형식 밖의 필드가 있거나, `id`가 소문자 이름이 아니거나, `label`이 1자 이상 40자 이하가 아니거나, `description`이 1자 이상 200자 이하가 아니거나, `scope`가 `"global"`이 아니거나, 섹션이 없거나, `items`가 배열이 아닌 경우;
+- 항목이 객체가 아니거나 항목 형식 밖의 필드를 가진 경우;
+- `component`가 컴포넌트 집합에 없는 경우;
+- `label`이 1자 이상 40자 이하가 아니거나 `description`이 1자 이상 200자 이하가 아닌 경우;
+- `key`가 설정 이름(점으로 이어지는 소문자 단어)이 아니거나, `key`와 `source`를 함께 가진 항목인 경우;
+- `source`가 비어 있지 않은 이름이 아닌 경우;
+- 데이터 컴포넌트에 `source`가 없거나, 저장 컴포넌트(Toggle, Segmented, Select, Text, Number, Slider, Order, Theme)에 `key`도 `source`도 없는 경우;
+- `key`가 있는 저장 항목에 `default`가 없는 경우;
+- Select가 아닌 컴포넌트에 `category`가 있거나, `category`가 핵심의 플러그인 카테고리가 아니거나, 카테고리 선택에 `default`, `values` 또는 범위 속성이 있는 경우;
+- Segmented와 Select가 아닌 컴포넌트에 `values` 속성이 있거나, Number와 Slider가 아닌 컴포넌트에 `min`, `max`, `step`, `unit` 속성이 있거나, Text가 아닌 컴포넌트에 `kind` 또는 `maxLength` 속성이 있는 경우;
+- Segmented의 값이 2개 미만이거나 3개 초과이거나, Select의 값이 4개 미만이거나, 값이 서로 다른 비어 있지 않은 문자열이 아니거나, `default`가 값 중 하나가 아닌 경우;
+- Toggle의 `default`가 불리언이 아닌 경우;
+- Number 또는 Slider의 `min` 또는 `max`가 정수가 아니거나, `min`이 `max`보다 작지 않거나, `default`가 `min`부터 `max`까지의 정수가 아닌 경우. Slider는 정수 `step`과 `unit`도 필요하다;
+- Text의 `kind`가 `text` 또는 `address`가 아닌 경우. `text`인 Text에 1 이상의 정수 `maxLength`가 없거나, `default`가 `maxLength`자 이하의 비어 있지 않은 문자열이 아닌 경우. `address`인 Text에 `maxLength`가 있거나, `default`가 비어 있거나 2048자 이하의 `http` 또는 `https` 주소가 아닌 경우.
+
+플러그인의 선언된 키는 모든 페이지의 모든 섹션의 모든 항목의 `key`이다. `source`를 가진 항목은 키를 선언하지 않는다. `plugin.json`의 background 항목은 `settings` 맵에서 선언된 키를 가리킨다. 선언되지 않은 이름은 `plugin <id> background: setting <name> is not declared by the plugin` 오류로 거부된다.
 
 선언에는 코드가 없다. 특별한 부분이 필요한 페이지는 집합의 컴포넌트를 이름 붙이고, 그 컴포넌트를 선언된 `source`와 선언된 `commands`로 채운다.
 
