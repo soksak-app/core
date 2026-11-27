@@ -30,11 +30,14 @@ type settingsPane struct {
 	// fieldH is the height of an input and a select, and buttonSmH the height of a small button (docs/spec/settings.md#controls).
 	fieldH, buttonSmH float32
 	// stepW is the width of a stepper button and numW the width of the number box of a stepper (docs/spec/settings.md#controls).
-	stepW, numW                                                                     float32
-	swatchMinW, gridGap, gridMargin, swatchGap, swatchPad, boxH, boxBorder          float32
-	railW, pairLeft, pairInset, dotInset, dot                                       float32
-	focusOutline, focusOffset                                                       float32
-	switchW, switchH, knobInset, knob, knobOn, switchOnMix, slideGap, trackH, thumb float32
+	stepW, numW                                                            float32
+	swatchMinW, gridGap, gridMargin, swatchGap, swatchPad, boxH, boxBorder float32
+	railW, pairLeft, pairInset, dotInset, dot                              float32
+	// focusOutline is the width of the focus outline of a control, which the page draws inside the control (button:focus-visible of app.css).
+	focusOutline float32
+	// toggleW and toggleH are the size of a Toggle, and knob and knobInset its knob and the inset of the knob (.set-toggle).
+	toggleW, toggleH, knob, knobInset float32
+	slideGap, trackH, thumb           float32
 }
 
 func (s *Shell) readSettingsPane() settingsPane {
@@ -57,10 +60,9 @@ func (s *Shell) readSettingsPane() settingsPane {
 		swatchMinW: metric("theme-swatch-min-w"), gridGap: metric("theme-grid-gap"), gridMargin: metric("theme-grid-margin"), swatchGap: metric("theme-swatch-gap"),
 		swatchPad: metric("theme-swatch-pad"), boxH: metric("theme-box-h"), boxBorder: metric("theme-box-border"), railW: metric("theme-rail-w"),
 		pairLeft: metric("theme-pair-left"), pairInset: metric("theme-pair-inset"), dotInset: metric("theme-dot-inset"), dot: metric("theme-dot"),
-		switchW: metric("switch-w"), switchH: metric("switch-h"), knobInset: metric("switch-knob-inset"), knob: metric("switch-knob"), knobOn: metric("switch-knob-on"),
-		switchOnMix: s.chromePercent("switch-on-mix"), slideGap: metric("slide-gap"), trackH: metric("slide-track-h"), thumb: metric("slide-thumb"),
-		focusOffset: metric("switch-focus-offset"),
-		nameGap:     metric("space-1"), captionGap: metric("set-caption-gap"), lineHeight: metric("line-height"), tracking: s.sectionTracking(),
+		toggleW: metric("set-toggle-w"), toggleH: metric("set-toggle-h"), knobInset: metric("set-knob-inset"), knob: metric("set-knob"),
+		slideGap: metric("slide-gap"), trackH: metric("slide-track-h"), thumb: metric("slide-thumb"), focusOutline: metric("focus-outline"),
+		nameGap: metric("space-1"), captionGap: metric("set-caption-gap"), lineHeight: metric("line-height"), tracking: s.sectionTracking(),
 		helpSize: metric("set-text-help"), cardPadY: metric("space-2"), cardPadX: metric("space-3"),
 	}
 }

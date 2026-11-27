@@ -812,7 +812,8 @@ func switches(nodes []ui.ElementNode) []ui.ElementNode {
 	return found
 }
 
-// A switch that the keyboard reached has the outline of the page around it (.set-switch:focus-visible).
+// A switch that the keyboard reached has the outline of the page inside its edge (button:focus-visible of app.css), read at the middle
+// of its top and bottom edges, where the edge is straight.
 func TestAFocusedSwitchHasTheOutlineOfThePage(t *testing.T) {
 	f := opened(t)
 	declared, err := workbench.Declared()
@@ -820,7 +821,6 @@ func TestAFocusedSwitchHasTheOutlineOfThePage(t *testing.T) {
 		t.Fatal(err)
 	}
 	width, _ := declared.Metric("focus-outline")
-	offset, _ := declared.Metric("switch-focus-offset")
 	f.tester.SetSize(1200, 2400)
 	f.settle()
 	values := status[map[string]any](t, f, "core.settings")["values"].(map[string]any)
@@ -838,18 +838,18 @@ func TestAFocusedSwitchHasTheOutlineOfThePage(t *testing.T) {
 	}
 	want := ui.Hex(colors["focus"])
 	focus := color.RGBA{want.R, want.G, want.B, 255}
-	reach := float32(offset) + float32(width)/2
+	inside := float32(width) / 2
 	var seen []color.RGBA
 	for range 60 {
 		f.tester.Key(0, ui.KeyTab)
 		f.settle()
 		for _, node := range switches(f.tester.ElementTree()) {
-			y := node.Bounds.Y + node.Bounds.H/2
-			left := f.pixelOf(node.Bounds.X-reach, y)
-			if left == focus && f.pixelOf(node.Bounds.X+node.Bounds.W+reach-1, y) == focus {
+			x := node.Bounds.X + node.Bounds.W/2
+			top := f.pixelOf(x, node.Bounds.Y+inside)
+			if top == focus && f.pixelOf(x, node.Bounds.Y+node.Bounds.H-inside) == focus {
 				return
 			}
-			seen = append(seen, left)
+			seen = append(seen, top)
 		}
 	}
 	t.Fatalf("Tab reached no switch with the outline %v: %v", focus, seen[:min(len(seen), 8)])

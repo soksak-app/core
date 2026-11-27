@@ -270,11 +270,12 @@ func (s *Shell) drawSwatch(c *ui.Context, control *SettingsControl, pane setting
 	})
 }
 
-// drawSwitch draws an on and off value, the .set-switch of packages/workbench/app.css.
+// drawSwitch draws an on and off value as the Toggle of the component set, the .set-toggle of packages/workbench/settings.css: the track
+// in edge and the knob in fg at the start while off, the track in rail and the knob in acc-fg at the end while on.
 func (s *Shell) drawSwitch(c *ui.Context, control *SettingsControl, pane settingsPane) {
 	on := control.On != nil && *control.On
 	run := s.binder.Control(c, control.Name, control.Command.Name, control.item())
-	body := s.binder.Bound(ui.SwitchBase(c, &on), control.Name).Size(pane.switchW, pane.switchH).Label(control.Label)
+	body := s.binder.Bound(ui.SwitchBase(c, &on), control.Name).Size(pane.toggleW, pane.toggleH).Label(control.Label)
 	if body.Changed() {
 		params := make(map[string]any, len(control.Command.Params)+1)
 		for key, param := range control.Command.Params {
@@ -283,12 +284,13 @@ func (s *Shell) drawSwitch(c *ui.Context, control *SettingsControl, pane setting
 		params[control.param] = on
 		run(params)
 	}
-	track, knob, left := faded(s.palette.Fg, s.metrics.insetMix), s.palette.Muted, pane.knobInset
+	track, knob, left := s.palette.Edge, s.palette.Fg, pane.knobInset
 	if on {
-		track, knob, left = faded(s.palette.Focus, pane.switchOnMix), s.palette.Focus, pane.knobOn
+		track, knob, left = s.palette.Rail, s.palette.AccFg, pane.toggleW-pane.knob-pane.knobInset
 	}
-	body.FocusRingOffset(pane.focusOffset)
-	body.Radius(pane.switchH).Background(track).Children(func() {
+	// The outline of a focused control lies inside its edge (outline-offset of minus the outline width in app.css).
+	body.FocusRingOffset(-pane.focusOutline)
+	body.Radius(pane.toggleH / 2).Background(track).Children(func() {
 		ui.Box(c).Absolute().Left(left).Top(pane.knobInset).Size(pane.knob, pane.knob).Radius(pane.knob / 2).Background(knob)
 	})
 }

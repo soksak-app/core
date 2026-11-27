@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-27
+- F1259-4-1: The mygo host draws a settings switch as the Toggle of the component set, with the web metrics `set-toggle-*` and `set-knob*`, the off colors `edge` and `fg`, the on colors `rail` and `acc-fg`, and the focus outline inside the edge; the mygo-only metrics `switch-*` are removed.
 - F1290-10: The project home and the picker draw only through the component set: their drawing functions are components, and the home and the picker compose them.
 - F1290-11: The card tools are drawn by the components of components-bars.js, and their names, commands and tooltips are unchanged.
 - F1290-11: The window tools of the title bar are drawn by the components of components_chrome.go, and their names and commands are unchanged.

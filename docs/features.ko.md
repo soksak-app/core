@@ -5842,5 +5842,6 @@ macOS의 터미널 키보드 전달을 수정했다(2026-09-20). Tauri의 빈 �
   - [ ] F1259-1 — 설정 선언의 폼 컴포넌트 디자인 시트. 디자인 파일의 폼 컴포넌트 section에서 만든다.
   - [ ] F1259-3 — web 렌더러가 선언으로 컴포넌트 시트 page를 그린다(settings-app-check).
   - [ ] F1259-4 — mygo 렌더러가 선언으로 컴포넌트 시트 page를 그린다.
+    - [o] F1259-4-1 — mygo 설정 탭은 switch를 컴포넌트 세트의 Toggle로 그린다. 크기는 `set-toggle-w` × `set-toggle-h`, knob은 `set-knob`이고 `set-knob-inset`에 놓인다. 꺼지면 track은 `edge`, knob은 `fg`이고, 켜지면 track은 `rail`, knob은 `acc-fg`이며 끝에 놓인다. focus outline은 `button:focus-visible`처럼 edge 안쪽에 그린다. mygo 전용 이름 `switch-*`는 `workbench.json`과 그 사본에서 지운다.
   - [ ] F1259-5 — F1259 조건에서 디자인, mygo, Wails, Tauri의 컴포넌트 시트를 비교한다. 모든 크기가 0.5 안에서 같고 모든 캡처를 검사한다.
 - [o] F1299 — P1, F1217-17-1-3 다음: mygo host는 시작할 때 번들 JetBrains Mono와 D2Coding 파일을 첫 측정 전에 `ui.RegisterFont`로 framework에 등록하고, native `sp_font_register_data`와 platform `RegisterFont`를 제거한다. 그래서 번들 face는 설치된 같은 이름 사본이 아니라 등록된 데이터에서 그려진다. 입력: 시스템 폰트 폴더에 D2Coding이 설치되어 있다. Red: `TestTheStartupRegistersBothBundledFamiliesWithTheFramework`가 platform 기반 등록에서 두 family가 framework에 등록되지 않았다고 실패했다(등록된 family: 없음). Green: 시험이 통과하고, 두 family가 등록되며, 1000 pt에서 JetBrains Mono의 M과 D2Coding의 A의 advance는 600과 500이다. 이 시험은 등록과 advance를 확인하며, face의 동일성(등록된 face에 file URL이 없음)은 확인하지 않는다.
