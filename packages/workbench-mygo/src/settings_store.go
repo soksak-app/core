@@ -13,6 +13,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync/atomic"
 )
 
 // pluginID is the form of a plugin id, which the value of a plugin setting must have (docs/spec/plugins.md#settings-declarations).
@@ -210,6 +211,9 @@ type SettingsStatus struct {
 type SettingsStore struct {
 	Catalog     *SettingsCatalog
 	Definitions []SettingDefinition
+
+	// systemDark is the dark flag of the system appearance (SetSystemDark), read by the mode system.
+	systemDark atomic.Bool
 
 	defaults, common, overrides map[string]any
 	project                     string
