@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-27
+- F1290-11: The title bar row is drawn by the component of components_chrome.go, and its elements, names and commands are unchanged.
 - F1290-11: The logo of the mygo title bar is drawn by the component of components_chrome.go, and its element, label and command are unchanged.
 - F1290-11: The column tab of a project is drawn by the component of components_projects.go, and its names and commands are unchanged.
 - F1290-11: The bar tab chip is drawn by the component of components_tabs.go, and its names and commands are unchanged.

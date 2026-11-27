@@ -153,3 +153,24 @@ func (s *Shell) drawLogoAt(c *ui.Context, height float32) {
 	text := s.options.Declared.ChromeValue(mode)
 	ui.Image(c, s.declaredIcon(box, "", strings.ReplaceAll(s.options.Declared.Icons["brand-logo"], "currentColor", text))).Size(height*wide/high, height)
 }
+
+// drawChrome draws the chrome bar of the window, a band of the card color with its edge under it: the logo, the tabs of the projects and the
+// switches. The project home has no layout, so its bar leaves out the project list and the balance.
+func (s *Shell) drawChrome(c *ui.Context, width float32) {
+	browsing := s.browsing || s.opened() == nil
+	ui.Row(s.binder.Name(c, "core.chrome.bar", "")).Size(width, s.chromeHeight()).Padding(0, s.metrics.spacePad, 0, s.metrics.spacePad+s.controlsWidth).AlignItems(ui.Center).Gap(s.metrics.chromeGap).
+		Background(s.palette.Card).BorderWidth(0, 0, s.palette.BorderWidth, 0).BorderColor(s.palette.Edge).DragWindow().
+		ObserveInput(s.placeInput(FrameScope())).Role(ui.RoleGroup).Label("core.chrome.bar").Children(func() {
+		s.drawBrand(c)
+		ui.Row(c).Grow(1).MinWidth(0).Clip().AlignItems(ui.Center).Gap(s.frameLength(s.metrics.tabsGap)).Children(func() {
+			if !browsing && s.projectTabsPlace() == "top" {
+				for _, project := range s.projects {
+					s.drawBarTab(c, s.projectTab(c, project))
+				}
+				s.drawBarAdd(c, s.binder.Press(c, "core.project-tab.add", "core.projects.browse", "", nil))
+			}
+		})
+		s.drawSettingsChip(c)
+		ui.Row(c).Shrink(0).AlignItems(ui.Center).Gap(s.frameLength(s.metrics.chromeActsGap)).Children(func() { s.drawChromeActs(c, browsing) })
+	})
+}
