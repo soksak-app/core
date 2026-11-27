@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1288: The Rust host reports a dropped runtime.log call of another generation with the plugin and generation of the call and of the view, as the Go host does.
 - F1237-4: The view test runs its create and close steps in one autorelease pool, so the store end does not wait on the pool of the test.
 - F1283-1: The record links to the settings, installation, logging, plugins and exposure headings name the headings that the specs have.
 - F1239-3: The settings tab on the project home is checked by an e2e window check that opens it from the home and reads the rects of its pane, its search and its first menu item.

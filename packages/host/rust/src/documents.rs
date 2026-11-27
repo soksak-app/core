@@ -1044,6 +1044,31 @@ impl ViewChannels {
         })
     }
 
+    /// The refusal of a runtime.log call whose plugin or generation is not that of the current view of its surface. It names the
+    /// plugin and generation of the call and of the view, as the Go host does (docs/spec/logging.md#policy). None when the call
+    /// belongs to the current view.
+    pub(crate) fn log_refusal(&self, call: &ViewLogCall) -> Option<String> {
+        let channels = self.lock();
+        let Some(channel) = channels.get(&call.surface) else {
+            return Some(format!(
+                "{}: runtime.log of plugin {} generation {}: the surface has no view",
+                call.surface, call.plugin, call.generation
+            ));
+        };
+        if channel.plugin == call.plugin && channel.origin.generation == call.generation {
+            return None;
+        }
+        Some(format!(
+            "{}: runtime.log of plugin {} generation {}: the view of {} has plugin {} generation {}",
+            call.surface,
+            call.plugin,
+            call.generation,
+            call.surface,
+            channel.plugin,
+            channel.origin.generation
+        ))
+    }
+
     fn is_current_log_source(&self, call: &ViewLogCall, origin: &ViewOrigin) -> bool {
         if call.generation != origin.generation {
             return false;
@@ -2009,6 +2034,9 @@ fn view_log_message(
     };
     if !data.documents.views().is_current_log_source(&call, origin) {
         record_view_message_cancelled(surface, "retired-origin");
+        if let Some(refusal) = data.documents.views().log_refusal(&call) {
+            log_error("view channel", refusal);
+        }
         return;
     }
     let log = window.state::<std::sync::Arc<crate::event_log::EventLog>>();

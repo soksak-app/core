@@ -326,6 +326,7 @@ fn invalid_json_closes_connection() {
 | `view.channel.ready` | view의 `view.ready` message는 그 문서를 ready 문서로 기록하고, 호스트는 이어서 현재 테마를 `sok: 1`과 함께 보낸다. view의 새 탐색(document 상태의 `navigations` 값 상승)은 기록을 지우므로, 그 뒤의 post는 다음 ready message 전까지 거부된다. | all |
 | `view.log.uses-direct-writer` | view의 `runtime.log` clock 또는 batch 요청은 host writer가 처리하며 합성 `host.view.call`이나 workbench relay event가 되지 않는다. | all |
 | `view.log.retired-generation-cannot-write-as-replacement` | retired view generation에서 받은 runtime log 요청은 replacement page의 요청으로 받아들이지 않으며 replacement를 통해 기록하지 않는다. | all |
+| `view.log.refuses-another-generation` | 현재 view와 다른 generation의 runtime log 호출은 호출한 plugin과 generation, view의 plugin과 generation을 적은 오류로 거부되어, 버려지는 기록이 보고된다. | all |
 | `view.log-navigation-clears-ready-page` | 새 navigation이 시작되면 이전 ready page의 runtime log 요청은 no-ready-page 오류로 거부하고 요청 id를 reply에 보존한다. | all |
 | `view.log.same-id-replies` | 직접 runtime log reply는 성공 결과와 오류 모두 원래 요청 id를 담는다. | all |
 | `view.log.reply-post-failure-is-reported` | Wails가 direct runtime log reply를 native view에 보내지 못하면 host는 그 native post failure를 view error 경로에 기록한다. | wailsv3 only: Wails runtime log handler는 native post 오류를 보고할 수 있는 WebView API로 reply를 보내며 Tauri는 command response로 invoke 결과를 반환한다 |
