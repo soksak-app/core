@@ -662,13 +662,13 @@ func TestTheDebugViewSetsTheBackgroundOfTheWorkbench(t *testing.T) {
 }
 
 // The scope tabs and the group names of the settings tab are those of the page: an underlined tab marked in the rail color, and a
-// group name in that color.
+// group name in the text color, the label of a section of the design.
 func TestTheScopeTabsAndGroupsOfTheSettingsTabAreThoseOfThePage(t *testing.T) {
 	f := openedShell(t)
 	f.click("core.chrome.settings", "")
 	f.run("core.settings.theme", map[string]any{"name": "midnight", "mode": "dark"})
 	f.settle()
-	rail, card := themeToken(t, "midnight", "dark", "rail"), themeToken(t, "midnight", "dark", "card")
+	rail, card, fg := themeToken(t, "midnight", "dark", "rail"), themeToken(t, "midnight", "dark", "card"), themeToken(t, "midnight", "dark", "fg")
 	tab := f.box("core.settings-tab.scope", "pick:scope:common")
 	middle := tab.X + tab.W/2
 	if got := f.pixelOf(middle, tab.Y+tab.H-1); got != rail {
@@ -680,12 +680,12 @@ func TestTheScopeTabsAndGroupsOfTheSettingsTabAreThoseOfThePage(t *testing.T) {
 	near := func(a, b uint8) bool { return int(a)-int(b) < 8 && int(b)-int(a) < 8 }
 	for y := tab.Y + tab.H + 2; y < tab.Y+tab.H+40; y++ {
 		for x := tab.X; x < tab.X+60; x++ {
-			if got := f.pixelOf(x, y); near(got.R, rail.R) && near(got.G, rail.G) && near(got.B, rail.B) {
+			if got := f.pixelOf(x, y); near(got.R, fg.R) && near(got.G, fg.G) && near(got.B, fg.B) {
 				return
 			}
 		}
 	}
-	t.Fatalf("no group name in the rail color %v below the scopes", rail)
+	t.Fatalf("no group name in the text color %v below the scopes", fg)
 }
 
 // lastLineInk returns the width of the ink on the last line of the element of a text of two lines.
@@ -1600,8 +1600,8 @@ func cloneImage(src *image.RGBA) *image.RGBA {
 	return &image.RGBA{Pix: slices.Clone(src.Pix), Stride: src.Stride, Rect: src.Rect}
 }
 
-// Each row has its control area of 260 points at the right of the pane, which starts at the same x in every row: the control of a row
-// starts in that area and ends inside it (docs/spec/settings.md#rows).
+// Each row has its control area of 260 points at the end of the box of its section, which starts at the same x in every row: the
+// control of a row starts in that area and ends inside it (docs/spec/settings.md#rows).
 func TestEveryRowsControlStandsInTheControlArea(t *testing.T) {
 	declared, err := workbench.Declared()
 	if err != nil {
@@ -1609,6 +1609,7 @@ func TestEveryRowsControlStandsInTheControlArea(t *testing.T) {
 	}
 	padX, _ := declared.Metric("set-pane-pad-x")
 	areaW, _ := declared.Metric("set-control-w")
+	rowPadX, _ := declared.Metric("set-row-pad-x")
 	f := opened(t)
 	f.run("core.settings-tab.nav", map[string]string{"page": "behavior"})
 	f.tester.SetSize(1200, 3200)
@@ -1617,8 +1618,8 @@ func TestEveryRowsControlStandsInTheControlArea(t *testing.T) {
 	if !ok {
 		t.Fatalf("no pane in %q", f.tester.Texts())
 	}
-	// The area is computed from the pane width, so every control of every row starts at the same x.
-	start := pane.Bounds.X + pane.Bounds.W - float32(padX) - float32(areaW)
+	// The area is computed from the pane width less the edge and the row padding of the box, so every control of every row starts at the same x.
+	start := pane.Bounds.X + pane.Bounds.W - float32(padX) - f.palette().BorderWidth - float32(rowPadX) - float32(areaW)
 	checked := 0
 	for _, probe := range []struct{ name, item string }{
 		{"core.settings-tab.set", "autoDismissProblemToasts"},
