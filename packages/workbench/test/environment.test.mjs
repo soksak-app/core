@@ -26,7 +26,7 @@ const files = {
     sections: [{ id: "card.info", name: "Info", composition: { kind: "view", page: "ui/info.html" }, height: 120 }],
     preview: { ink: "--fixture-ink" }, dependencies: { "@fixture/sidecar-card": "^0.1.0", "@fixture/side": "^0.0.1" },
     sidebars: { sets: [{ id: "info", title: "Info", sections: ["card.info"], layout: "tabs" }], card: { top: "info" } },
-    settings: { "cursor.shape": { label: "커서 모양", type: "enum", default: "block", values: ["block", "beam"] } },
+    settings: [{ id: "main", label: "Main", description: "Sample page.", sections: [{ id: "s", label: "S", items: [{ component: "Segmented", label: "커서 모양", key: "cursor.shape", default: "block", values: [{ value: "block", label: "block" }, { value: "beam", label: "beam" }] }] }] }],
   },
   side: {
     id: "side", name: "Side", description: "검사용 섹션.",

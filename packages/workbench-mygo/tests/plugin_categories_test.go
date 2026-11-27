@@ -137,7 +137,7 @@ func TestThePluginCategoriesStatusListsTheLoadedPluginsOfEachCategory(t *testing
 
 // settingsWithTerminal is the document of a plugin with a setting of the category terminal and two plugins of that category.
 var settingsWithTerminal = `{"plugins":[` +
-	categoryPlugin("card", `,"settings":{"terminal":{"type":"plugin","category":"terminal","label":"터미널"}}`) + `,` +
+	categoryPlugin("card", `,"settings":[{"id":"main","label":"Main","description":"Sample page.","sections":[{"id":"s","label":"S","items":[{"component":"Select","label":"터미널","key":"terminal","category":"terminal"}]}]}]`) + `,` +
 	categoryPlugin("term-a", `,"categories":["terminal"]`) + `,` +
 	categoryPlugin("term-b", `,"categories":["terminal"]`) + `]}`
 
@@ -195,7 +195,7 @@ func TestAPluginSettingChoosesFromThePluginsOfItsCategory(t *testing.T) {
 
 // A plugin category with exactly one loaded plugin gives the setting that plugin when nothing is stored.
 func TestAPluginSettingOfTheOnlyPluginOfItsCategoryHasThatPlugin(t *testing.T) {
-	document := `{"plugins":[` + categoryPlugin("card", `,"settings":{"terminal":{"type":"plugin","category":"terminal","label":"터미널"}}`) +
+	document := `{"plugins":[` + categoryPlugin("card", `,"settings":[{"id":"main","label":"Main","description":"Sample page.","sections":[{"id":"s","label":"S","items":[{"component":"Select","label":"터미널","key":"terminal","category":"terminal"}]}]}]`) +
 		`,` + categoryPlugin("term-a", `,"categories":["terminal"]`) + `]}`
 	f := categoryShell(t, enabledPlugins("card", "term-a"), document)
 	f.clickQuiet("core.chrome.settings", "")

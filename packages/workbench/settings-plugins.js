@@ -414,7 +414,8 @@ export function declaredRow(key, def) {
   const now = shownValue(key);
   const disabled = !editable(key);
   let control;
-  if (def.type === "enum") {
+  if (def.type === "boolean") control = toggle(key, now, { disabled });
+  else if (def.type === "enum") {
     const options = def.values.map((value) => [value, String(value)]);
     control = options.length <= 3 ? choice(key, options, now, { disabled }) : select(key, options, now, { disabled });
   } else if (def.type === "integer") control = slider(key, [def.minimum, def.maximum], now, { disabled });
