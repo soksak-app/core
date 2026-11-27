@@ -8,6 +8,7 @@ import { SETUP_NAMES } from "./settings-pages.js";
 import { setupParts } from "./setup-exposure.js";
 import { declaredOrderRows } from "./settings-sides.js";
 import { pluginUnits } from "./environment.js";
+import { registry } from "./exposure.js";
 import { shownValue, writeScope } from "./settings-state.js";
 import { hideTabError, showTabError } from "./settings-errors.js";
 
@@ -32,8 +33,70 @@ export function registerSource(name, read) {
   sources.set(name, read);
 }
 
-/** The current value of the source of an item; null when the source gives no value. */
+/**
+ * The last value of each status that the shown plugin page reads, by status name: the statuses that the plugin declares, which its
+ * surfaces send. A status that no surface sent has no value here.
+ */
+const pluginValues = new Map();
+let watchedPlugin = null;
+let stopWatches = [];
+
+/**
+ * Follows the statuses that the data items of the declared pages of plugin read, while its plugin page is shown, and calls changed after
+ * each value that a surface sends; plugin null ends the watches. Showing the same plugin again keeps its watches.
+ */
+export function showPluginSources(plugin, changed) {
+  if (plugin === watchedPlugin) return;
+  for (const stop of stopWatches) stop();
+  stopWatches = [];
+  pluginValues.clear();
+  watchedPlugin = plugin;
+  if (plugin === null) return;
+  // default: a plugin that is not loaded has no unit and so no data item to follow.
+  const pages = pluginUnits().find((unit) => unit.id === plugin)?.settings ?? [];
+  const names = new Set(pages.flatMap((page) => page.sections.flatMap((section) => section.items.flatMap((item) =>
+    item.source === undefined ? [] : [item.source]))));
+  for (const name of names) {
+    stopWatches.push(registry.observe(name, undefined, (value) => {
+      // The observation starts with null while no surface sends the status, which the page already draws as no value.
+      if (value === null && !pluginValues.has(name)) return;
+      pluginValues.set(name, value);
+      changed();
+    }));
+  }
+}
+
+const isText = (value) => typeof value === "string";
+const isList = (value, row) => Array.isArray(value) && value.every((entry) => entry !== null && typeof entry === "object" && row(entry));
+
+/** The value form of a plugin status for each data component (docs/spec/settings.md#controls), as the text of its form. */
+const PLUGIN_FORMS = {
+  Badge: ["[{label, tone}] with a tone of ok, warn, acc or neutral",
+    (value) => isList(value, (entry) => isText(entry.label) && ["ok", "warn", "acc", "neutral"].includes(entry.tone))],
+  Chip: ["[{value, label}] with a text or number value and a text label",
+    (value) => isList(value, (entry) => (isText(entry.value) || Number.isFinite(entry.value)) && isText(entry.label))],
+  Status: ["[{id, label, path, state}] of texts with a state of ok, diff, missing or error",
+    (value) => isList(value, (entry) => isText(entry.id) && isText(entry.label) && isText(entry.path) && Object.hasOwn(PLUGIN_STATE_BADGES, entry.state))],
+};
+
+/**
+ * The current value of the source of an item; null when the source gives no value. A plugin item reads the status of its plugin, which a
+ * surface sends: a value outside the form of the component shows its error through the error display path and draws as no value, until a
+ * value of the form withdraws the error.
+ */
 function sourceOf(item) {
+  if (item.plugin !== undefined) {
+    // default: a status that no surface of the plugin sent gives no value.
+    const value = pluginValues.get(item.source) ?? null;
+    const where = `settings-source:${item.source}`;
+    const [form, valid] = PLUGIN_FORMS[item.component];
+    if (value !== null && !valid(value)) {
+      showTabError(where, `plugin ${item.plugin} status ${item.source}: the ${item.component} reads ${form}, it has ${JSON.stringify(value)}`);
+      return null;
+    }
+    hideTabError(where);
+    return value;
+  }
   const read = sources.get(item.source);
   if (!read) throw new Error(`settings source ${item.source} has no reader`);
   return read();
@@ -52,6 +115,21 @@ function partBadge(part) {
   if (part.state === "missing" && part.reason?.endsWith("differs") === true) return { text: "다름", tone: "warn", icon: "badge-warn" };
   if (part.state === "missing" && part.reason?.endsWith("absent") === true) return { text: "없음", tone: "warn", icon: "badge-warn" };
   throw new Error(`setup part ${part.part} has state ${part.state} and reason ${part.reason ?? "none"}`);
+}
+
+/** The state badges of a row of a plugin status, by its state (docs/spec/settings.md#controls). */
+const PLUGIN_STATE_BADGES = {
+  ok: { text: "설치됨", tone: "ok", icon: "badge-ok" },
+  diff: { text: "다름", tone: "warn", icon: "badge-warn" },
+  missing: { text: "없음", tone: "warn", icon: "badge-warn" },
+  error: { text: "오류", tone: "warn", icon: "badge-warn" },
+};
+
+/** The row of a plugin status: its label, its path, its state badge, and the action 고치기 with its id while the state is not ok. */
+function pluginStatusRow(source, row, command) {
+  const badge = PLUGIN_STATE_BADGES[row.state];
+  const key = `${source}:${row.id}`;
+  return { key, badge, title: row.label, path: row.path, action: row.state === "ok" ? undefined : { label: "고치기", command, params: { id: row.id } } };
 }
 
 /** The row of a setup part: its name, its file, its state badge, and the action that installs it when it is missing. */
@@ -115,6 +193,11 @@ const COMPONENTS = {
   }),
   Status: (item) => {
     const [command] = item.commands;
+    if (item.plugin !== undefined) {
+      // A plugin status is a list of {id, label, path, state}; a status that gives null has no rows.
+      const rows = (sourceOf(item) ?? []).map((row) => pluginStatusRow(item.source, row, command));
+      return { control: set.status({ rows, expose: "core.settings-tab.status-row" }), wide: true };
+    }
     // The parts of the value of core.setup; a source that gives null has no parts.
     const parts = sourceOf(item)?.parts ?? [];
     return { control: set.status({ rows: parts.map((part) => partRow(part, command)) }), wide: true };
@@ -143,6 +226,7 @@ function pluginItem(item, plugin) {
   const named = { ...item };
   if (item.key !== undefined) named.key = `${plugin}.${item.key}`;
   if (item.dependsOn !== undefined) named.dependsOn = `${plugin}.${item.dependsOn}`;
+  named.plugin = plugin;
   return named;
 }
 

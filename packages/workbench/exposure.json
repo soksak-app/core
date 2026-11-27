@@ -6568,6 +6568,11 @@
         "many": true
       },
       {
+        "name": "core.settings-tab.status-row",
+        "description": "The rows of a Status item of a plugin page in the order of its status value: the label, the path, the state badge and, while the state is not ok, the action 고치기; the key of a row is <source>:<id>.",
+        "many": true
+      },
+      {
         "name": "core.settings-tab.setup-install",
         "description": "The 설치 button of the 에이전트 group, shown while a skill or mcp part is not ok: runs core.setup.install with those kinds."
       },

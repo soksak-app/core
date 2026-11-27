@@ -28,7 +28,7 @@ import { pluginOperations } from "./installed-plugins.js";
 import { pluginAccounts, pluginUnits } from "./environment.js";
 import { restoreScroll, scrollPositions } from "./scroll-keep.js";
 import { coreRowFor, sizeGroup } from "./settings-pages.js";
-import { pluginDependents, pluginKeyRow } from "./settings-declared.js";
+import { pluginDependents, pluginKeyRow, showPluginSources } from "./settings-declared.js";
 import { pluginSideOrder, workspaceSideOrder } from "./settings-sides.js";
 import { SIDE_NAMES } from "./window-sidebars.js";
 import { showTabError } from "./settings-errors.js";
@@ -247,6 +247,7 @@ function syncReads() {
   setupParts.show(shown && state.page === "agents");
   const plugin = shown && state.page === "plugin" && pluginAccounts(state.plugin)?.accounts ? state.plugin : null;
   accounts.show(plugin);
+  showPluginSources(shown && state.page === "plugin" ? state.plugin : null, drawMain);
 }
 
 /** Draws the whole tab again, keeping the scroll position of the same content (docs/spec/settings.md#page-head). */
