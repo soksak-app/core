@@ -3,6 +3,7 @@ package workbench
 import (
 	"encoding/json"
 	"fmt"
+	"math"
 	"strings"
 	"time"
 
@@ -227,7 +228,7 @@ func (s *Shell) drawHomeRow(c *ui.Context, project projectRecord, selected bool)
 		row := s.binder.Press(c, "core.home.open", "core.home.open", project.ID, projectParam{project.ID})
 		row.Grow(1).MinWidth(0).AlignItems(ui.Center).Gap(m.space3).Label(project.Title)
 		row.Children(func() {
-			s.drawHomeLetter(c, project.Title)
+			s.drawHomeLetter(c, project.ID, project.Title)
 			ui.Column(c).FillWidth().MinWidth(0).Children(func() {
 				ui.Row(c).Gap(m.space2).AlignItems(ui.Center).Children(func() {
 					ui.Text(c, project.Title).SingleLine().Ellipsis("…").LineHeight(m.lineHeight).FontSize(s.textControl()).TextColor(s.palette.Fg)
@@ -249,17 +250,56 @@ func (s *Shell) drawHomeRow(c *ui.Context, project projectRecord, selected bool)
 	})
 }
 
-// drawHomeLetter draws the square of the first letter of a name in the accent color with the text color of the theme.
-func (s *Shell) drawHomeLetter(c *ui.Context, name string) {
+// drawHomeLetter draws the mark of a project: the capital first letter of its name on the colour of its id.
+func (s *Shell) drawHomeLetter(c *ui.Context, id, name string) {
 	m := s.metrics
 	letter := "?"
 	for _, r := range name {
 		letter = strings.ToUpper(string(r))
 		break
 	}
-	ui.Box(c).Size(m.actW, m.actW).Radius(s.radiusSmall()).Background(s.palette.Rail).Center().Children(func() {
+	ui.Box(c).Size(m.projectMark, m.projectMark).Radius(s.radiusSmall()).Background(projectMarkColor(id, m.markSaturation, m.markLightness)).Center().Children(func() {
 		ui.Text(c, letter).Bold().LineHeight(m.lineHeight).FontSize(s.textControl()).TextColor(s.palette.Card)
 	})
+}
+
+// projectMarkColor is the colour of the mark of a project id: the hue of projectMarkHue at the saturation and lightness of the
+// design, converted from HSL to RGB (settings-36 11.html, pIcon: hsl(hue 42% 42%)).
+func projectMarkColor(id string, saturation, lightness float32) ui.Color {
+	chroma := (1 - math.Abs(2*float64(lightness)-1)) * float64(saturation)
+	hp := float64(projectMarkHue(id)) / 60
+	x := chroma * (1 - math.Abs(math.Mod(hp, 2)-1))
+	m := float64(lightness) - chroma/2
+	var r, g, b float64
+	switch int(hp) {
+	case 0:
+		r, g, b = chroma, x, 0
+	case 1:
+		r, g, b = x, chroma, 0
+	case 2:
+		r, g, b = 0, chroma, x
+	case 3:
+		r, g, b = 0, x, chroma
+	case 4:
+		r, g, b = x, 0, chroma
+	default:
+		r, g, b = chroma, 0, x
+	}
+	return ui.Color{R: uint8(math.Round((r + m) * 255)), G: uint8(math.Round((g + m) * 255)), B: uint8(math.Round((b + m) * 255)), A: 255}
+}
+
+// projectMarkHue is the hue of a project id in degrees: the hash of settings-36 11.html (pIcon), which folds the first UTF-16 code unit
+// of each code point of the id with the multiplier 31 modulo 360.
+func projectMarkHue(id string) int {
+	hue := 0
+	for _, r := range id {
+		unit := r
+		if r >= 0x10000 {
+			unit = 0xD800 + ((r - 0x10000) >> 10)
+		}
+		hue = (hue*31 + int(unit)) % 360
+	}
+	return hue
 }
 
 // drawHomePin draws the pin button, which runs core.home.pin, with the tooltip Pin to top or Unpin.

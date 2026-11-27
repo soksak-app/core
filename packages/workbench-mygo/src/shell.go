@@ -115,6 +115,10 @@ type metrics struct {
 	// The width of the project home column, at most home-w (settings-36 11.html, .ln-in).
 	homeW float32
 
+	// The square of a project mark and the saturation and lightness of its hue (settings-36 11.html, .p-ic and pIcon).
+	projectMark                   float32
+	markSaturation, markLightness float32
+
 	headH, footH, spaceTabH, actW, actH, actIcon, noticeDot, activityIconEm, activityGapEm, activityStroke, tabsGap, tabsPad, barTabGap, barTabMaxW, tabMaxW, tabPeekW, tabMinW, tabGrabW float32
 	// The card head (.chrome of packages/workbench/app.css).
 	cardHeadGap, cardHeadPad, cardTabsGap, cardButton, cardIcon, cardActsGap, cardActsPad, cardActHalfOpacity, tabGap, tabPadY, tabPadX, tabXPad, tabXOpacity, iconStroke, groupFramePad, groupFrameRadius, disabledOpacity, noticeDotInset, radiusMiddleRatio, radiusSmallRatio, textSmallAtBase, textBase, chipSelMix, renameSelectionMix, insetMix, tabXHoverMix float32
@@ -199,6 +203,7 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("project-chip-h", &m.projectChipH)
 	read("project-chip-pad", &m.projectChipPad)
 	read("home-w", &m.homeW)
+	read("project-mark", &m.projectMark)
 	read("act-w", &m.actW)
 	read("notice-dot", &m.noticeDot)
 	// The activity icon and its gap are lengths in em of the text size of their holder, as the page declares them.
@@ -277,6 +282,8 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	mix("drop-mix", &m.dropMix)
 	mix("chip-mix", &m.chipMix)
 	mix("chip-hover-mix", &m.chipHoverMix)
+	mix("project-mark-saturation", &m.markSaturation)
+	mix("project-mark-lightness", &m.markLightness)
 	mix("chip-on-mix", &m.chipOnMix)
 	mix("project-tab-mix", &m.projectTabMix)
 	mix("inset-mix", &m.insetMix)

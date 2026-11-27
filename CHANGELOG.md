@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-27
+- F1290-23: The project mark is a 28-point square in the colour of the id hue at the design saturation and lightness.
 - F1290-23: The project mark shows the capital first letter of the project name.
 - F1290-23: The project home column is at most home-w wide and centred in the window.
 - F1290-22: The project home matches the design launcher in its markup: icons, action labels, listbox and option roles, pin state, row tint and footer keys.

@@ -603,3 +603,61 @@ func TestTheHomeMarkShowsTheCapitalInitialOfTheName(t *testing.T) {
 		}
 	}
 }
+
+// markRGB is the colour of a project mark: the hue of the id, which the hash of settings-36 11.html (pIcon) gives over the code units of
+// the id, at saturation 42% and lightness 42%, converted to RGB.
+func markRGB(id string) [3]float64 {
+	hue := 0
+	for _, r := range id {
+		hue = (hue*31 + int(r)) % 360
+	}
+	const sat, light = 0.42, 0.42
+	chroma := (1 - absFloat(2*light-1)) * sat
+	hp := float64(hue) / 60
+	x := chroma * (1 - absFloat(float64(int(hp)%2)+(hp-float64(int(hp)))-1))
+	m := light - chroma/2
+	var r, g, b float64
+	switch int(hp) {
+	case 0:
+		r, g, b = chroma, x, 0
+	case 1:
+		r, g, b = x, chroma, 0
+	case 2:
+		r, g, b = 0, chroma, x
+	case 3:
+		r, g, b = 0, x, chroma
+	case 4:
+		r, g, b = x, 0, chroma
+	default:
+		r, g, b = chroma, 0, x
+	}
+	return [3]float64{(r + m) * 255, (g + m) * 255, (b + m) * 255}
+}
+
+func absFloat(v float64) float64 {
+	if v < 0 {
+		return -v
+	}
+	return v
+}
+
+// The mark of a project is a square of 28 points (settings-36 11.html, .p-ic) in the colour of its id. The sample lies 13 points left
+// of the letter: outside a square of 24 points, inside one of 28.
+func TestTheProjectMarkIsA28PointSquareOfItsIdHue(t *testing.T) {
+	f, _, _ := homeOfTwoProjects(t)
+	for _, project := range f.host.projects {
+		title, id := project["title"].(string), project["id"].(string)
+		letter, ok := f.tester.Find(strings.ToUpper(title[:1]))
+		if !ok {
+			t.Fatalf("the home shows %q, without the mark of %s", f.tester.Texts(), title)
+		}
+		x, y := letter.X+letter.W/2-13, letter.Y+letter.H/2
+		got := f.pixelOf(x, y)
+		want := markRGB(id)
+		for channel, value := range []uint8{got.R, got.G, got.B} {
+			if d := float64(value) - want[channel]; d > 2 || d < -2 {
+				t.Fatalf("the mark of %s at %v, %v is %v, want %v (hue of id %s)", title, x, y, got, want, id)
+			}
+		}
+	}
+}
