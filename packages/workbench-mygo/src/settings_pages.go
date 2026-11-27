@@ -92,14 +92,11 @@ func (s *Shell) buildLook(b *settingsBuilder) error {
 
 // buildWorkspace builds Workspace: the project opening, the project tab position, the window sidebars and their sizes.
 func (s *Shell) buildWorkspace(b *settingsBuilder) error {
-	scope := s.settingsTab.scope
-	if scope == "common" {
-		opening, err := s.choiceRow(b, "열기 방식", "projectOpening", map[string]string{"tabs": "현재 창", "windows": "별도 창"})
-		if err != nil {
-			return err
-		}
-		b.group("프로젝트", "프로젝트를 여는 방식. 모든 프로젝트에 적용되며, 이미 열린 창은 그대로 둔다.", opening)
+	opening, err := s.choiceRow(b, "열기 방식", "projectOpening", s.settings.Catalog.Rows.Labels["projectOpening"])
+	if err != nil {
+		return err
 	}
+	b.group("프로젝트", "프로젝트를 여는 방식. 모든 프로젝트에 적용되며, 이미 열린 창은 그대로 둔다.", s.commonOnlyRow(b, "projectOpening", opening))
 	folder := s.folderRow(b)
 	b.group("프로젝트 폴더", "새 프로젝트와 Git 저장소 가져오기가 시작하는 폴더. 모든 프로젝트에 적용된다.", folder)
 	position, err := s.choiceRow(b, "프로젝트 탭 위치", "projectTabs", s.settings.Catalog.Rows.Labels["projectTabs"])
@@ -108,6 +105,19 @@ func (s *Shell) buildWorkspace(b *settingsBuilder) error {
 	}
 	b.group("위치", "프로젝트 탭이 놓이는 위치. 바꾸면 카드 배치도 함께 바뀐다.", position)
 	return s.buildSidebarRows(b)
+}
+
+// commonOnlyRow marks the row of a common-only setting in the project scope: its controls are disabled, and the row shows the badge
+// 전역 전용 (docs/spec/settings.md#scope-of-a-control). In the common scope the row is returned unchanged.
+func (s *Shell) commonOnlyRow(b *settingsBuilder, key string, row settingsRow) settingsRow {
+	if s.settingsTab.scope != "project" || !isCommonOnly(s.settings.Catalog.Settings.CommonOnly, key) {
+		return row
+	}
+	for _, control := range row.controls {
+		control.Disabled = true
+	}
+	row.controls = append(row.controls, b.add(SettingsControl{Name: "core.settings-tab.badge", Label: "전역 전용", tone: "neutral", kind: controlBadge}))
+	return row
 }
 
 // folderRow is the row of projectsFolder: the path, and the browse button that runs core.settings.choose-folder (docs/spec/settings.md#controls).
