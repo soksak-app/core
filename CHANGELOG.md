@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1217-17-1: The look page checks confirm that its mode, font, range and row choices follow the spec.
 - F1217-17-1-1: The text size steps row of the look page is named 글자 크기 단계 in the spec and in the mygo host.
 - F1217-17-1: The shape group shows only the description that the spec states.
 - F1217-17-1: The mygo focus and rule choices show their values, as the spec states for choices that the page does not label.
