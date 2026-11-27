@@ -21,7 +21,9 @@ const loaded = [
   { id: "gone", name: "지운 것", description: "지운 플러그인.", version: "1.0.0", dependencies: {} },
 ];
 
-const entry = (id, name, versions) => ({ id, package: `plugin-${id}`, name, description: `${name} 설명.`, versions: versions.map((version) => ({ version, engines: { soksak: "*" }, sidecars: {}, plugins: {} })) });
+// The fields of a plugin entry of the registry index of format 3 beside its versions (docs/spec/installation.md#registry-index).
+const listing = (maker = "soksak") => ({ maker, categories: [], updated: "2026-11-01" });
+const entry = (id, name, versions) => ({ id, package: `plugin-${id}`, name, description: `${name} 설명.`, ...listing(), versions: versions.map((version) => ({ version, engines: { soksak: "*" }, sidecars: {}, plugins: {} })) });
 
 const state = {
   core: "0.0.24",
@@ -61,12 +63,12 @@ test("plugin rows report loaded surface compositions before any tab is open", { 
 
 test("plugin rows join loaded, installed and registry plugins by id with their states", () => {
   assert.deepEqual(pluginRows(loaded, state, new Set()), [
-    { id: "db", name: "DB", description: "DB 설명.", package: "plugin-db", state: "available", composition: null, installed: null, latest: "2.0.0", incompatible: false, sidecars: [], dependencies: [] },
-    { id: "fresh", name: "fresh", description: "", package: null, state: "reload", composition: null, installed: { version: "0.1.0", enabled: true }, latest: null, incompatible: false, sidecars: [], dependencies: null },
-    { id: "gone", name: "지운 것", description: "지운 플러그인.", package: null, state: "reload", composition: null, installed: null, latest: null, incompatible: false, sidecars: [], dependencies: null },
-    { id: "notes", name: "노트", description: "노트 목록.", package: null, state: "reload", composition: null, installed: { version: "1.1.0", enabled: true }, latest: null, incompatible: false, sidecars: [], dependencies: null },
-    { id: "off", name: "Off", description: "Off 설명.", package: "plugin-off", state: "disabled", composition: null, installed: { version: "1.0.0", enabled: false }, latest: "1.0.0", incompatible: false, sidecars: [], dependencies: [] },
-    { id: "tty", name: "터미널", description: "터미널 표면.", package: "plugin-tty", state: "loaded", composition: null, installed: { version: "0.1.0", enabled: true }, latest: "0.10.0", incompatible: false, sidecars: [], dependencies: [] },
+    { id: "db", name: "DB", description: "DB 설명.", package: "plugin-db", state: "available", composition: null, installed: null, latest: "2.0.0", incompatible: false, sidecars: [], dependencies: [], maker: "soksak", categories: [], updated: "2026-11-01" },
+    { id: "fresh", name: "fresh", description: "", package: null, state: "reload", composition: null, installed: { version: "0.1.0", enabled: true }, latest: null, incompatible: false, sidecars: [], dependencies: null, maker: null, categories: null, updated: null },
+    { id: "gone", name: "지운 것", description: "지운 플러그인.", package: null, state: "reload", composition: null, installed: null, latest: null, incompatible: false, sidecars: [], dependencies: null, maker: null, categories: null, updated: null },
+    { id: "notes", name: "노트", description: "노트 목록.", package: null, state: "reload", composition: null, installed: { version: "1.1.0", enabled: true }, latest: null, incompatible: false, sidecars: [], dependencies: null, maker: null, categories: null, updated: null },
+    { id: "off", name: "Off", description: "Off 설명.", package: "plugin-off", state: "disabled", composition: null, installed: { version: "1.0.0", enabled: false }, latest: "1.0.0", incompatible: false, sidecars: [], dependencies: [], maker: "soksak", categories: [], updated: "2026-11-01" },
+    { id: "tty", name: "터미널", description: "터미널 표면.", package: "plugin-tty", state: "loaded", composition: null, installed: { version: "0.1.0", enabled: true }, latest: "0.10.0", incompatible: false, sidecars: [], dependencies: [], maker: "soksak", categories: [], updated: "2026-11-01" },
   ]);
 });
 
@@ -79,7 +81,7 @@ test("a plugin row carries the package of its registry entry, or null when the r
 });
 
 test("the latest version of a row is the newest version whose range contains the running core, and a plugin without one is incompatible", { timeout: 5000 }, () => {
-  const ranged = (id, versions) => ({ id, package: `plugin-${id}`, name: id, description: `${id} 설명.`,
+  const ranged = (id, versions) => ({ id, package: `plugin-${id}`, name: id, description: `${id} 설명.`, ...listing(),
     versions: versions.map(([version, range, sidecars = {}]) => ({ version, engines: { soksak: range }, sidecars, plugins: {} })) });
   const running = {
     core: "0.0.24",
@@ -101,11 +103,11 @@ test("the latest version of a row is the newest version whose range contains the
 });
 
 test("a row names the plugin dependencies of the registry version that installation selects, and refuses a version without them", () => {
-  const needs = { ...state, index: { ...state.index, plugins: [{ id: "db", package: "plugin-db", name: "DB", description: "DB 설명.", versions: [
+  const needs = { ...state, index: { ...state.index, plugins: [{ id: "db", package: "plugin-db", name: "DB", description: "DB 설명.", ...listing(), versions: [
     { version: "2.0.0", engines: { soksak: "*" }, sidecars: {}, plugins: { lone: "^1.0.0", tty: "^0.1.0" } }] }] } };
   assert.deepEqual(pluginRows(loaded, needs, new Set()).find((row) => row.id === "db").dependencies, ["lone", "tty"]);
   // The registry index of format 3 gives each version its plugin dependencies (docs/spec/installation.md#registry-index).
-  const earlier = { ...state, index: { ...state.index, plugins: [{ id: "db", package: "plugin-db", name: "DB", description: "DB 설명.", versions: [
+  const earlier = { ...state, index: { ...state.index, plugins: [{ id: "db", package: "plugin-db", name: "DB", description: "DB 설명.", ...listing(), versions: [
     { version: "2.0.0", engines: { soksak: "*" }, sidecars: {} }] }] } };
   assert.throws(() => pluginRows(loaded, earlier, new Set()), /registry index: plugin db 2\.0\.0 has no plugins map of its plugin dependencies, it has undefined/);
 });
@@ -154,7 +156,7 @@ test("a row names its sidecars from the installed entry, else the registry versi
   const withSidecars = {
     core: "0.0.24",
     registry: "file:///registry/index.json",
-    index: { plugins: [{ id: "db", package: "plugin-db", name: "DB", description: "DB 설명.", versions: [
+    index: { plugins: [{ id: "db", package: "plugin-db", name: "DB", description: "DB 설명.", ...listing(), versions: [
       { version: "1.0.0", engines: { soksak: "*" }, sidecars: { "@x/old": "1.0.0" }, plugins: {} },
       { version: "2.0.0", engines: { soksak: "*" }, sidecars: { "@x/db": "^1.0.0", "@a/b": "1.0.0" }, plugins: {} },
     ] }], revoked: { plugins: [], sidecars: [], core: [] } },
@@ -471,4 +473,26 @@ test("an installed and enabled plugin that the window does not load because a pl
     [["gamma", "requires"]]);
   // Without the unmet requirement the same enabled plugin waits for a page reload, as before.
   assert.deepEqual(pluginRows([], state, new Set()).map((row) => [row.id, row.state]), [["gamma", "reload"]]);
+});
+
+test("a row carries the maker, the categories and the update date of its registry entry, and an entry without them is refused", () => {
+  const made = { ...state, index: { ...state.index, plugins: [{ ...entry("db", "DB", ["2.0.0"]), maker: "acme", categories: ["database"], updated: "2026-11-20" }] } };
+  const db = pluginRows(loaded, made, new Set()).find((row) => row.id === "db");
+  assert.deepEqual([db.maker, db.categories, db.updated], ["acme", ["database"], "2026-11-20"]);
+  // A plugin that the registry does not list has none of them.
+  const notes = pluginRows(loaded, made, new Set()).find((row) => row.id === "notes");
+  assert.deepEqual([notes.maker, notes.categories, notes.updated], [null, null, null]);
+  for (const [field, value, found] of [["maker", undefined, "undefined"], ["maker", "", '""'], ["categories", "database", '"database"'], ["categories", [1], "[1]"],
+    ["updated", "2026-11-20T00:00:00Z", '"2026-11-20T00:00:00Z"']]) {
+    const broken = { ...state, index: { ...state.index, plugins: [{ ...entry("db", "DB", ["2.0.0"]), [field]: value }] } };
+    assert.throws(() => pluginRows(loaded, broken, new Set()), new RegExp(`registry index: plugin db has no ${field} of the index form, it has ${found.replace(/[[\]]/g, "\\$&")}`), field);
+  }
+});
+
+test("a plugin state whose registry entry has no maker is the failure of the state, which names the plugin", async () => {
+  const operations = createPluginOperations({ host: open("index-maker"), loaded: () => [], refused: () => new Set(), changed: () => {} });
+  await operations.refresh();
+  const status = operations.status();
+  assert.deepEqual([status.error, status.plugins], ["registry index: plugin db has no maker of the index form, it has undefined", []]);
+  wire.finish();
 });

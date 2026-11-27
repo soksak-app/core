@@ -32,6 +32,22 @@ export function hasUpdate(row) {
   return row.installed !== null && row.latest !== null && compareVersions(row.latest, row.installed.version) > 0;
 }
 
+// The fields of a plugin entry of the registry index of format 3 that a row shows, each with its form: maker is the maker of plugin.json,
+// 1 to 100 characters, categories its plugin categories, and updated a UTC date (docs/spec/installation.md#registry-index).
+const LISTING = {
+  maker: (value) => typeof value === "string" && [...value].length >= 1 && [...value].length <= 100,
+  categories: (value) => Array.isArray(value) && value.every((category) => typeof category === "string"),
+  updated: (value) => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value),
+};
+
+/** The maker, the categories and the update date of a registry entry; an entry without one of them in its form is refused by name. */
+function listingOf(entry) {
+  for (const [field, valid] of Object.entries(LISTING)) {
+    if (!valid(entry[field])) throw new Error(`registry index: plugin ${entry.id} has no ${field} of the index form, it has ${JSON.stringify(entry[field]) ?? "undefined"}`);
+  }
+  return { maker: entry.maker, categories: entry.categories, updated: entry.updated };
+}
+
 /** The plugin ids that a registry version names in plugins, the map of its plugin dependencies (docs/spec/installation.md#registry-index). */
 function pluginDependencies(id, version) {
   const map = version.plugins;
@@ -99,6 +115,8 @@ export function pluginRows(loaded, state, refused, unmet = new Map()) {
       sidecars: sidecarsOf(record, selected, unit, state),
       // The plugin dependencies of the version that installation selects, or null without a selected version.
       dependencies: selected ? pluginDependencies(id, selected) : null,
+      // The maker, the categories and the update date of the registry entry; a plugin that the registry does not list has none.
+      ...(entry ? listingOf(entry) : { maker: null, categories: null, updated: null }),
     };
   });
 }
@@ -181,9 +199,13 @@ export function createPluginOperations({ host, loaded, refused, unmet = () => ne
     try {
       const value = await host.call("pluginsState");
       if (read !== lastRead) return;
-      // A registry version without its plugin dependencies is refused here, so the failure of the state names it and no drawing reads it.
+      // A registry entry without its maker, categories or update date, or a version without its plugin dependencies, is refused here, so the
+      // failure of the state names it and no drawing reads it.
       if (Array.isArray(value.index?.plugins)) {
-        for (const entry of value.index.plugins) for (const version of entry.versions) pluginDependencies(entry.id, version);
+        for (const entry of value.index.plugins) {
+          listingOf(entry);
+          for (const version of entry.versions) pluginDependencies(entry.id, version);
+        }
       }
       state = value;
       // The failures of the update at start that the host keeps; a state without the member has none (docs/spec/installation.md#update-at-start).
