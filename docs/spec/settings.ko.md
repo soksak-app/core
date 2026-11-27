@@ -377,6 +377,7 @@ host가 없는 browser 애플리케이션에서는 페이지가 불러온 플러
 - `source`가 비어 있지 않은 이름이 아닌 경우;
 - 데이터 컴포넌트에 `source`가 없거나, 저장 컴포넌트(Toggle, Segmented, Select, Text, Number, Slider, Order, Theme)에 `key`도 `source`도 없는 경우;
 - `key`가 있는 저장 항목에 `default`가 없는 경우(아래의 카테고리 셀렉트는 제외);
+- 플러그인 항목의 `default`가 테마 토큰 `{ "theme": "<token>" }`인 경우. 테마 토큰은 핵심 선언만 이름을 붙이며 플러그인은 테마 토큰을 선언하지 않는다;
 - Select가 아닌 컴포넌트에 `category`가 있거나, `category`가 핵심의 플러그인 카테고리가 아닌 경우;
 - 카테고리 셀렉트에 `default`, `values`, `icons`, `min`, `max`, `step` 또는 `unit`이 있는 경우. 카테고리 셀렉트는 이들을 하나도 가지지 않으므로 각각 알 수 없는 필드로 거부한다;
 - `source`가 있고 `command`가 없는 Toggle; `disabled`가 참이 아니면서 `command`가 없거나 `variant` 또는 `size`가 값 밖인 Button; `tone`이 `ok`, `warn`, `acc`, `neutral` 중 하나가 아닌 Badge; `values`도 `source`도 없거나, `command`가 없거나, `remove`가 불리언이 아닌 Chip; `command`가 없거나, `placeholder`가 텍스트가 아니거나, `shortcut`이 이름이 아닌 Search;

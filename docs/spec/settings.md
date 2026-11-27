@@ -377,6 +377,7 @@ An item names its component from the [component set](#controls). An item has `ke
 - a `source` that is not a non-empty name;
 - a data component without `source`, or a keyed component (Toggle, Segmented, Select, Text, Number, Slider, Order, Theme) without `key` or `source`;
 - a keyed item with a `key` and no `default`, except a category select (below);
+- a plugin item whose `default` is a theme token, `{ "theme": "<token>" }`: only a core declaration names a theme token, and a plugin declares none;
 - a `category` on a component other than Select, or a `category` that is not a plugin category of core;
 - a category select with `default`, `values`, `icons`, `min`, `max`, `step` or `unit`, each refused as an unknown field, since a category select takes none of them;
 - a Toggle with a `source` and no `command`; a Button with no `command` unless `disabled` is true, or with a `variant` or `size` outside its values; a Badge whose `tone` is not one of `ok`, `warn`, `acc` or `neutral`; a Chip with neither `values` nor `source`, with no `command`, or with a `remove` that is not a boolean; a Search with no `command`, a `placeholder` that is not a text, or a `shortcut` that is not a name;

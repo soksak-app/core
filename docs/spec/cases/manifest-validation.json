@@ -13570,6 +13570,62 @@
       "error": "plugin probe: plugin.json settings: page probe, section main, item 0: unknown field tone"
     },
     {
+      "id": "settings-props.theme-default-refused",
+      "manifest": {
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "description": "Main section.",
+                "items": [
+                  {
+                    "component": "Segmented",
+                    "key": "tint",
+                    "label": "Tint",
+                    "default": {
+                      "theme": "--rail"
+                    },
+                    "values": [
+                      {
+                        "value": "a",
+                        "label": "A"
+                      },
+                      {
+                        "value": "b",
+                        "label": "B"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": false,
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: theme default is core-only: a plugin declares no theme token",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
       "id": "background.settings-declared-key-in-new-form",
       "manifest": {
         "id": "probe",

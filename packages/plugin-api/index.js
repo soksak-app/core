@@ -481,6 +481,9 @@ function checkSettingItem(where, item) {
   if (SETTING_KEYED.has(item.component) && item.key !== undefined && item.default === undefined) {
     throw new Error(`${where}: default is required`);
   }
+  if (isObject(item.default) && item.default.theme !== undefined) {
+    throw new Error(`${where}: theme default is core-only: a plugin declares no theme token`);
+  }
   if (item.component === "Toggle" && item.key !== undefined && typeof item.default !== "boolean") {
     throw new Error(`${where}: default must be a boolean`);
   }
