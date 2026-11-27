@@ -379,6 +379,7 @@
 - F1336-3: The account row shows the login state as a badge and the expiry on its own line.
 - F1217-17-10-2: The status core.accounts lists the accounts of every shown plugin that declares accounts.
 - F1217-17-10-1: The agents page AccountList component draws the account rows and the six commands by position.
+- F1289-2-3: The host publishes the status core.appearance from the application appearance, and the mygo workbench applies each change to its shells.
 - F1289-2-2: The mygo workbench offers the declared mode choices dark, light and system, and a theme chosen in the mode system stores it.
 - F1289-2-1: The mygo workbench resolves the mode system from the system appearance.
 - F1289-1: The application appearance is observed natively and read through the Go platform operations, with Windows returning not implemented.
