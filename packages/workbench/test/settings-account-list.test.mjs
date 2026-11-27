@@ -29,7 +29,23 @@ test("an account row shows its identifier, its kind and its login state", (t) =>
   document.body.append(list);
   const row = rowOf(document, "work");
   assert.ok(row, "the row of the account is missing");
-  assert.equal(row.querySelector(".set-account__line").textContent, "work · claude · 로그인 안 됨");
+  assert.equal(row.querySelector(".set-account__line").textContent, "work · claude");
+  const state = row.querySelector(".set-badge");
+  assert.equal(state.textContent, "로그인 안 됨");
+  assert.equal(state.dataset.tone, "neutral", "a logged-out account shows its state with the neutral tone");
+});
+
+test("a logged-in account shows 로그인됨 with the ok tone and its expiry line", (t) => {
+  const document = fixture(t);
+  document.body.append(accountList({ accounts: [{ id: "work", kind: "claude", login: true, until: "2026-12-01", running: false, usage: [
+    { label: "5시간", used: 42, resets: null }] }], kinds: KINDS, commands: COMMANDS, params: (account) => ({ plugin: "agents", id: account.id }),
+  addParams: {}, draft: { name: "", kind: "claude" } }));
+  const row = rowOf(document, "work");
+  const state = row.querySelector(".set-badge");
+  assert.equal(state.textContent, "로그인됨");
+  assert.equal(state.dataset.tone, "ok");
+  assert.equal(row.querySelector(".set-caption").textContent, "2026-12-01까지");
+  assert.equal([...row.querySelectorAll(".set-caption")][1].textContent, "5시간 42%");
 });
 
 test("a logged-out account has the button 로그인 bound to the fourth command", (t) => {

@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1217-17-10-3: The account row shows the login state as a badge and the expiry on its own line.
 - F1217-17-10-2: The status core.accounts lists the accounts of every shown plugin that declares accounts.
 - F1217-17-10-1: The agents page AccountList component draws the account rows and the six commands by position.
 - F1217-17-8: The browse row shows the package of the plugin before its version.

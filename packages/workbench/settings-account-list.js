@@ -2,7 +2,7 @@
 // identifier, the CLI kind, the login state and the usage, and the new account row. Its six commands give the role by position:
 // 1 add, 2 rename, 3 remove, 4 login, 5 login-cancel, 6 logout (docs/spec/settings.md#plugin-page). The component is built from the
 // settings components of settings-components.js, and each button runs its command through the shared binder.
-import { button, select, text } from "./settings-components.js";
+import { badge, button, select, text } from "./settings-components.js";
 
 /** The roles of the six commands, in position order. */
 const ROLES = ["add", "rename", "remove", "login", "loginCancel", "logout"];
@@ -13,6 +13,13 @@ export function loginText(account) {
   if (account.login === true) return account.until === null ? "로그인됨" : `로그인됨 · ${account.until}까지`;
   if (account.login === false) return "로그인 안 됨";
   return "-";
+}
+
+/** The state of an account as a badge: its text and its tone (docs/spec/settings.md#plugin-page). */
+function stateBadge(account) {
+  const text = account.running ? "로그인 중" : account.login === true ? "로그인됨" : account.login === false ? "로그인 안 됨" : "-";
+  const tone = account.running ? "acc" : account.login === true ? "ok" : "neutral";
+  return badge({ text, tone, expose: "core.settings-tab.account-state" });
 }
 
 /** Creates an element with a class and a text. */
@@ -30,7 +37,8 @@ function accountRow(account, { kinds, role, own, editing }) {
   row.dataset.account = account.id;
   // default: an account whose kind is not in the kinds shows its kind value as its kind text.
   const kind = kinds.find((item) => item.value === account.kind)?.label ?? account.kind;
-  row.append(element("p", "set-account__line", `${account.id} · ${kind} · ${loginText(account)}`));
+  row.append(element("p", "set-account__line", `${account.id} · ${kind}`), stateBadge(account));
+  if (account.login === true && account.until !== null) row.append(element("p", "set-caption", `${account.until}까지`));
   for (const usage of account.usage) {
     row.append(element("p", "set-caption", usage.resets === null ? `${usage.label} ${usage.used}%` : `${usage.label} ${usage.used}% · ${usage.resets} 초기화`));
   }
