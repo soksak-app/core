@@ -14,7 +14,7 @@ var noticeGroupLabel = map[string]string{"progress": "진행 중", "today": "오
 
 var noticeFilterLabel = map[string]string{"all": "전체", "problems": "오류·경고", "progress": "진행 중"}
 
-const noticeFootText = "오류는 지울 때까지, 나머지는 7일 동안 남는다."
+const noticeFootText = "오류는 지울 때까지, 나머지는 7일 동안 남는다"
 
 // centerEntries returns the entries in center order, newest first, after the expired ones are dropped.
 func (e *ShownErrors) centerEntries() []*errorToast {
@@ -90,7 +90,11 @@ func (s *Shell) drawNoticeHead(c *ui.Context) {
 	noticeRow(c, s, func() {
 		noticeHeading(c, s, "알림")
 		noticeSpacer(c)
-		s.uiButton(c, s.binder.Press(c, "core.notices.read-all", "core.notices.read-all", "", nil), "모두 읽음", false)
+		// The read-all control is an icon of the head, named by its label.
+		readAll := s.binder.Press(c, "core.notices.read-all", "core.notices.read-all", "", nil)
+		readAll.Size(m.noticeGlyph, m.noticeGlyph).Shrink(0).Center().Label("모두 읽음으로").Tooltip("모두 읽음으로").Cursor(ui.CursorPointer).Children(func() {
+			noticeReadIcon(c, s)
+		})
 		// The gear is the icon switch of the title bar gear, so every gear of the window has one size and stroke.
 		s.drawAct(c, s.binder.Press(c, "core.notices.settings", "core.settings-tab.nav", "", map[string]any{"page": "behavior", "group": "notices"}), "알림 설정", "settings", false, 1)
 		close := s.binder.Press(c, "core.notices.toggle", "core.notices.toggle", "", nil)
@@ -144,6 +148,14 @@ func (s *Shell) drawNoticeGroups(c *ui.Context, shown []*errorToast) {
 			}
 		})
 	}
+	if len(order) == 0 {
+		// The empty state of the list: the bell and the text of the filter.
+		text := "알림이 없다"
+		if s.errors.noticeFilter != "all" {
+			text = "해당하는 알림이 없다"
+		}
+		noticeEmpty(c, s, text)
+	}
 }
 
 // groupLabel is the label of a group: In progress, Today or Yesterday, or the day itself.
@@ -187,7 +199,6 @@ func (s *Shell) drawNoticeEntry(c *ui.Context, toast *errorToast) {
 				}
 				noticeRow(c, s, func() {
 					noticeMutedLine(c, s, sourceChip(toast.source))
-					noticeMutedLine(c, s, toast.at.Local().Format("15:04"))
 				})
 				if len(toast.actions) > 0 {
 					noticeActionRow(c, s, func() {
@@ -197,6 +208,16 @@ func (s *Shell) drawNoticeEntry(c *ui.Context, toast *errorToast) {
 							}
 							s.uiButton(c, s.binder.Press(c, "core.notices.action", action.Command, toast.id, action.Params), action.Label, false)
 						}
+					})
+				}
+			})
+			// The side column holds the time and, except for a progress entry, the close control of the entry.
+			noticeSideColumn(c, s, func() {
+				noticeMutedLine(c, s, toast.at.Local().Format("15:04"))
+				if toast.kind != "progress" {
+					remove := s.binder.Press(c, "core.notices.close", "core.notices.close", toast.id, map[string]any{"id": toast.id})
+					remove.Size(s.metrics.noticeGlyph, s.metrics.noticeGlyph).Shrink(0).Center().Label(displayTitle(toast) + " 지우기").Cursor(ui.CursorPointer).Children(func() {
+						noticeCloseIcon(c, s)
 					})
 				}
 			})

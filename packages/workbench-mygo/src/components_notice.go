@@ -66,6 +66,26 @@ func noticeTitleText(c *ui.Context, s *Shell, text string) {
 }
 
 // noticeCloseIcon draws the close glyph of the center and of a card notice.
+// noticeReadIcon draws the read-all icon of the head: the declared notice-read icon on the 24 viewBox.
+func noticeReadIcon(c *ui.Context, s *Shell) {
+	ui.Icon(c, s.declaredIcon("0 0 24 24", fmt.Sprintf(`fill="none" stroke="currentColor" stroke-width="%g"`, 2.0), s.options.Declared.Icons["notice-read"])).
+		Size(s.metrics.noticeGlyph, s.metrics.noticeGlyph).TextColor(s.palette.Muted)
+}
+
+// noticeEmpty draws the empty state of the list: the bell above the text of the filter.
+func noticeEmpty(c *ui.Context, s *Shell, text string) {
+	ui.Column(c).FillWidth().AlignItems(ui.Center).Padding(40, 20, 40, 20).Gap(s.metrics.toastGap).TextColor(s.palette.Muted).Children(func() {
+		ui.Icon(c, s.declaredIcon("0 0 24 24", fmt.Sprintf(`fill="none" stroke="currentColor" stroke-width="%g"`, 2.0), s.options.Declared.Icons["bell"])).
+			Size(s.metrics.noticeGlyph, s.metrics.noticeGlyph).TextColor(s.palette.Muted)
+		noticeMutedLine(c, s, text)
+	})
+}
+
+// noticeSideColumn draws the side column of an entry: its time and its close control, which sit at the right of the entry.
+func noticeSideColumn(c *ui.Context, s *Shell, children func()) {
+	ui.Column(c).Shrink(0).Gap(s.metrics.toastGap).AlignItems(ui.End).Children(children)
+}
+
 func noticeCloseIcon(c *ui.Context, s *Shell) {
 	ui.Icon(c, s.declaredIcon("0 0 24 24", fmt.Sprintf(`fill="none" stroke="currentColor" stroke-width="%g"`, 2.0), s.options.Declared.Icons["close"])).
 		Size(s.metrics.noticeGlyph, s.metrics.noticeGlyph).TextColor(s.palette.Muted)

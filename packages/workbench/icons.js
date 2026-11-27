@@ -14,6 +14,7 @@ const PATHS = {
   "notice-warning": declaredIcons["notice-warning"],
   "notice-error": declaredIcons["notice-error"],
   "notice-progress": declaredIcons["notice-progress"],
+  "notice-read": declaredIcons["notice-read"],
   "panel-left": declaredIcons["panel-left"],
   "panel-right": declaredIcons["panel-right"],
   "panel-top": declaredIcons["panel-top"],

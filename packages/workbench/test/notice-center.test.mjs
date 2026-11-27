@@ -58,7 +58,7 @@ test("the center lists the entries in the groups progress, today and yesterday, 
   assert.ok(center(), "the center is drawn when it opens");
   const labels = groups().map((g) => g.querySelector(".notice-center__label > span").textContent);
   assert.deepEqual(labels.slice(0, 2), ["진행 중", "오늘"], "progress first, then the day groups");
-  assert.equal(center().querySelector(".notice-center__foot").textContent.includes("오류는 지울 때까지, 나머지는 7일 동안 남는다."), true);
+  assert.equal(center().querySelector(".notice-center__foot").textContent.includes("오류는 지울 때까지, 나머지는 7일 동안 남는다"), true);
   assert.ok(document.querySelector('.notice-center__foot [data-expose="core.notices.clear-all"]'));
 });
 

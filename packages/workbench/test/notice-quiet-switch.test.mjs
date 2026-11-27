@@ -29,7 +29,7 @@ test("the center has the Quiet switch (core.notices.quiet) that sets quietToasts
   const quiet = document.querySelector('[data-expose="core.notices.quiet"]');
   assert.ok(quiet, "the open center has no switch core.notices.quiet");
   assert.equal(quiet.textContent, "조용히");
-  assert.equal(quiet.getAttribute("aria-pressed"), "false");
+  assert.equal(quiet.getAttribute("aria-checked"), "false");
   assert.equal(quiet.dataset.command, "core.settings.set");
   assert.deepEqual(JSON.parse(quiet.dataset.params), { patch: { quietToasts: true }, scope: "common" });
 });

@@ -215,7 +215,12 @@ export function mountNoticeView(document, store) {
     center.setAttribute("aria-label", "알림");
     const head = el(document, "header", "notice-center__head");
     head.append(el(document, "strong", "notice-center__title", "알림"));
-    head.append(control(document, "button", "notice-center__read", "모두 읽음", "core.notices.read-all", "core.notices.read-all", {}));
+    // The read-all control is an icon button of the head, named by its label.
+    const readAll = control(document, "button", "notice-center__read act", "", "core.notices.read-all", "core.notices.read-all", {});
+    readAll.title = "모두 읽음으로";
+    readAll.setAttribute("aria-label", "모두 읽음으로");
+    setIcon(readAll, "notice-read");
+    head.append(readAll);
     // The gear is the settings icon of the title bar in an icon switch, so every gear of the window has one size and stroke.
     const gear = control(document, "button", "notice-center__settings act", "", "core.notices.settings", "core.settings-tab.nav", { page: "behavior", group: "notices" });
     gear.title = "알림 설정";
@@ -223,18 +228,26 @@ export function mountNoticeView(document, store) {
     setIcon(gear, "settings");
     head.append(gear);
     head.append(control(document, "button", "notice-center__close", "", "core.notices.toggle", "core.notices.toggle", {}));
-    setIcon(head.querySelector(".notice-center__close"), "close");
+    const close = head.querySelector(".notice-center__close");
+    setIcon(close, "close");
+    close.title = "닫기 (Esc)";
+    close.setAttribute("aria-label", "알림 센터 닫기");
     const filters = el(document, "div", "notice-center__filters");
+    filters.setAttribute("role", "radiogroup");
+    filters.setAttribute("aria-label", "거르기");
     for (const filter of FILTERS) {
       const count = entries.filter((e) => (filter === "all" ? true : filter === "problems" ? e.kind === "warning" || e.kind === "error" : e.kind === "progress")).length;
       const button = control(document, "button", "notice-center__filter", `${FILTER_LABEL[filter]} ${count}`, "core.notices.filter", "core.notices.filter", { filter });
-      button.setAttribute("aria-pressed", String(status.filter === filter));
+      button.setAttribute("role", "radio");
+      button.setAttribute("aria-checked", String(status.filter === filter));
       filters.append(button);
     }
+    filters.append(el(document, "span", "notice-center__spacer"));
     const quiet = settingValue("quietToasts") === true;
     // The switch Quiet runs core.settings.set with the patch of quietToasts (docs/spec/notifications.md#notice-center).
     const quietButton = control(document, "button", "notice-center__quiet", "조용히", "core.notices.quiet", "core.settings.set", { patch: { quietToasts: !quiet }, scope: "common" });
-    quietButton.setAttribute("aria-pressed", String(quiet));
+    quietButton.setAttribute("role", "switch");
+    quietButton.setAttribute("aria-checked", String(quiet));
     filters.append(quietButton);
     const groups = el(document, "div", "notice-center__groups");
     const shownEntries = entries.filter((e) => status.filter === "all" || (status.filter === "problems" ? e.kind === "warning" || e.kind === "error" : e.kind === "progress"));
@@ -252,8 +265,16 @@ export function mountNoticeView(document, store) {
       groups.append(section);
     }
     const foot = el(document, "footer", "notice-center__foot");
-    foot.append(el(document, "span", "", "오류는 지울 때까지, 나머지는 7일 동안 남는다."));
+    foot.append(el(document, "span", "", "오류는 지울 때까지, 나머지는 7일 동안 남는다"));
     foot.append(control(document, "button", "notice-center__clear-all", "모두 지우기", "core.notices.clear-all", "core.notices.clear-all", {}));
+    if (groups.childElementCount === 0) {
+      // The empty state of the list: the bell and the text of the filter.
+      const empty = el(document, "div", "notice-center__empty");
+      const mark = el(document, "span", "");
+      setIcon(mark, "bell");
+      empty.append(mark, status.filter === "all" ? "알림이 없다" : "해당하는 알림이 없다");
+      groups.append(empty);
+    }
     center.replaceChildren(head, filters, groups, foot);
     if (center.parentElement !== container) container.append(center);
   }
@@ -278,13 +299,21 @@ export function mountNoticeView(document, store) {
     }
     const meta = el(document, "div", "notice-center__meta");
     meta.append(el(document, "span", "notice-center__source", sourceChip(entry.source)));
-    meta.append(el(document, "time", "", new Date(entry.at).toTimeString().slice(0, 5)));
     body.append(meta);
     const actions = el(document, "div", "notice-center__actions");
     // default: an action without parameters runs its command with none.
     for (const action of entry.actions) actions.append(control(document, "button", "toast__action", action.label, "core.notices.action", action.command, action.params ?? {}));
     body.append(actions);
-    node.append(mark, body);
+    // The side column holds the time and, except for a progress entry, the close control of the entry.
+    const side = el(document, "div", "notice-center__side");
+    side.append(el(document, "time", "", new Date(entry.at).toTimeString().slice(0, 5)));
+    if (entry.kind !== "progress") {
+      const remove = control(document, "button", "notice-center__remove", "", "core.notices.close", "core.notices.close", { id: entry.id });
+      remove.setAttribute("aria-label", `${entry.title} 지우기`);
+      setIcon(remove, "close");
+      side.append(remove);
+    }
+    node.append(mark, body, side);
     // A press on the entry reads it (core.notices.read); the press on a card entry also focuses its card (docs/spec/notifications.md#notice-center).
     node.dataset.expose = "core.notices.entry";
     bind(node, "core.notices.read", { id: entry.id });

@@ -14,7 +14,7 @@ func TestTheOpenCenterDrawsItsHeadFilterAndFoot(t *testing.T) {
 	}
 	f.click("core.chrome.notices", "")
 	f.settle()
-	for _, text := range []string{"알림", "모두 읽음", "전체 1", "오류·경고 0", "진행 중 0", "오류는 지울 때까지, 나머지는 7일 동안 남는다.", "모두 지우기"} {
+	for _, text := range []string{"알림", "전체 1", "오류·경고 0", "진행 중 0", "오류는 지울 때까지, 나머지는 7일 동안 남는다", "모두 지우기"} {
 		if !f.tester.HasText(text) {
 			t.Fatalf("the open center shows no %q; the texts are %q", text, f.tester.Texts())
 		}
