@@ -15707,7 +15707,7 @@ const FEATURE_LINKS = [
       { file: "packages/workbench-mygo/src/sidebar_screen.go", symbol: "func HideSidebar(c *ui.Context, binder *Binder, frame SidebarFrame, seat seatDrawer) {" },
       { file: "packages/workbench-mygo/src/sidebar_screen.go", symbol: "body := func(c *ui.Context, place SidebarSeat) {" },
       { file: "native/darwin/src/window_reveal.m", symbol: "static void keepFrame(NSWindow *window, BOOL wasVisible, NSRect given) {" },
-      { file: "packages/workbench-mygo/src/settings_draw.go", symbol: "func (s *Shell) drawSelect(c *ui.Context, control *SettingsControl, pane settingsPane, width float32) {" },
+      { file: "packages/workbench-mygo/src/components_settings.go", symbol: "func (s *Shell) drawSelect(c *ui.Context, control *SettingsControl, pane settingsPane, width float32) {" },
       { file: "packages/workbench-mygo/src/surfaces.go", symbol: "\"titlebar\": s.surfaces.row" },
       { file: "packages/workbench-mygo/src/shell.go", symbol: "func (s *Shell) adopt(value any, chrome windowChrome) error {" },
       { file: "packages/host/go/src/windows.go", symbol: "func (s *Surfaces) startWorkbenchTitlebar(common Record, shown bool) error {" },
