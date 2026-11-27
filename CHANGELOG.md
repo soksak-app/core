@@ -108,6 +108,7 @@
 - F1217-17-11-1: The link refusal test of the sidebars passes the notice store that the sidebars require, as docs/spec/notifications.md#sidebar-notices states.
 - F1290-14: The mygo sidebars draw their section, missing-plugin, side, grip, toggle and edge objects through components named as the web components.
 - F1290-14: The mygo missing-plugin line and the sidebar notice line are drawn by the components missingLine and sidebarNoticeLine.
+- F1250-4: The mygo foot of the settings tab is the .c-foot of the design: 34 points high with and without the toast, with the ok icon and the saving line, and a toast of 26 points with the ghost sm undo button; the pane fills the room above the foot. The foot draws its top rule and reads the chrome metrics set-foot-h, set-toast-h, set-toast-pad-l and set-r, as the web foot does.
 - F1250-4: The mygo plugin page draws an Order item as one row per side with ↑ and ↓, and the mygo store keeps it as the type order, refusing a value that does not hold the four sides once each with the text of the web workbench.
 - F1250-4: The mygo plugin page draws the Theme, Chip and Search items: the swatches of the catalog, one chip per value with the × of a removable chip, and a search that runs its command with each typed text and keeps the text.
 - F1250-4: A mygo settings Button draws the variant of the design: secondary has the edge on the card, primary the rail, ghost no edge and muted text, and danger the no color mixed into its edge; a hover lays the inset or the faded no color over the fill.

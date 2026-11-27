@@ -2,8 +2,11 @@ package workbench_test
 
 import (
 	"encoding/json"
+	"math"
 	"slices"
 	"testing"
+
+	workbench "github.com/soksak-app/core/packages/workbench-mygo/src"
 )
 
 // settingsTabStatus is the status core.settings-tab reports (docs/spec/settings.md#status).
@@ -291,6 +294,38 @@ func TestTheToastIsDrawnInTheFootOfTheTab(t *testing.T) {
 	f.settle()
 	if f.has("core.settings-tab.toast", "") {
 		t.Fatal("the toast stays drawn after the undo")
+	}
+}
+
+// The foot of the tab is one height with and without the undo toast, set-foot-h of the declaration: it shows the ok icon and the saving
+// line, and the toast of set-toast-h at its end (docs/spec/settings.md#saving-and-undo).
+func TestTheFootOfTheTabKeepsItsHeightAndShowsTheSavingLine(t *testing.T) {
+	f := newShell(t, acme())
+	f.run("core.settings.open", nil)
+	f.settle()
+	declared, err := workbench.Declared()
+	if err != nil {
+		t.Fatal(err)
+	}
+	footH, _ := declared.Metric("set-foot-h")
+	toastH, _ := declared.Metric("set-toast-h")
+	foot := func(when string) {
+		t.Helper()
+		tab := f.box("core.settings-tab", "")
+		pane := f.box("core.settings-tab.pane", "")
+		if got := float64(tab.Y + tab.H - (pane.Y + pane.H)); footH == 0 || math.Abs(got-footH) > 0.5 {
+			t.Fatalf("the foot of the tab %s is %v high; want set-foot-h %v", when, got, footH)
+		}
+		if !f.tester.HasText("바꾼 값은 바로 저장된다") {
+			t.Fatalf("the foot of the tab %s shows no saving line: %q", when, f.tester.Texts())
+		}
+	}
+	foot("without a toast")
+	f.run("core.settings.change", map[string]any{"key": "gap", "value": 20, "scope": "common"})
+	f.settle()
+	foot("with a toast")
+	if got := float64(f.box("core.settings-tab.toast", "").H); toastH == 0 || math.Abs(got-toastH) > 0.5 {
+		t.Fatalf("the toast is %v high; want set-toast-h %v", got, toastH)
 	}
 }
 
