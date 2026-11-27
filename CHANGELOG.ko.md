@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1250-4-4: 모든 mygo 설정 페이지의 모든 group을 선언된 section과 같은 디자인의 section으로 그린다. text color의 label과 설명 아래에 row를 담은 테두리 box가 있고 두 row 사이에 edge 선 하나가 있다. rail color 이름의 평범한 group은 없앴다.
 - F1250-4-3: 모든 mygo 설정 페이지의 head가 내용 높이를 가져서, 스크롤 pane이 그 아래에서 시작하고 모양 같은 페이지의 scope 줄을 더 이상 덮지 않는다.
 - F1250-4: disabled mygo Button item은 누름을 받지 않고 settings의 disabled opacity로 그려지며, disabled인 동안 선언이 허용하는 command 없는 Button은 binder 실패 대신 status에 command 없이 그려진다.
 - F1250-4: iconOnly인 mygo Button item은 web Button component처럼 디자인의 정사각형 icon button이다. 폭과 높이가 같고, icon만 그리며 보이는 label이 없고, label을 tip과 accessible name으로 쓴다.

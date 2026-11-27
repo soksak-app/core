@@ -650,12 +650,12 @@ func TestTheDebugViewSetsTheBackgroundOfTheWorkbench(t *testing.T) {
 }
 
 // The scope tabs and the group names of the settings tab are those of the page: an underlined tab marked in the rail color, and a
-// group name in that color.
+// group name in the text color, the label of a section of the design.
 func TestTheScopeTabsAndGroupsOfTheSettingsTabAreThoseOfThePage(t *testing.T) {
 	f := opened(t)
 	f.run("core.settings.theme", map[string]any{"name": "midnight", "mode": "dark"})
 	f.settle()
-	rail, card := themeToken(t, "midnight", "dark", "rail"), themeToken(t, "midnight", "dark", "card")
+	rail, card, fg := themeToken(t, "midnight", "dark", "rail"), themeToken(t, "midnight", "dark", "card"), themeToken(t, "midnight", "dark", "fg")
 	tab := f.box("core.settings-tab.scope", "pick:scope:common")
 	middle := tab.X + tab.W/2
 	if got := f.pixelOf(middle, tab.Y+tab.H-1); got != rail {
@@ -667,12 +667,12 @@ func TestTheScopeTabsAndGroupsOfTheSettingsTabAreThoseOfThePage(t *testing.T) {
 	near := func(a, b uint8) bool { return int(a)-int(b) < 8 && int(b)-int(a) < 8 }
 	for y := tab.Y + tab.H + 2; y < tab.Y+tab.H+40; y++ {
 		for x := tab.X; x < tab.X+60; x++ {
-			if got := f.pixelOf(x, y); near(got.R, rail.R) && near(got.G, rail.G) && near(got.B, rail.B) {
+			if got := f.pixelOf(x, y); near(got.R, fg.R) && near(got.G, fg.G) && near(got.B, fg.B) {
 				return
 			}
 		}
 	}
-	t.Fatalf("no group name in the rail color %v below the scopes", rail)
+	t.Fatalf("no group name in the text color %v below the scopes", fg)
 }
 
 // lastLineInk returns the width of the ink on the last line of the element of a text of two lines.

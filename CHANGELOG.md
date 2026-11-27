@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1250-4-4: Every group of every mygo settings page is drawn as the section of the design that a declared section has: its label in the text color and its description above a bordered box of its rows, with one edge line between two rows; the plain group with a name in the rail color is removed.
 - F1250-4-3: The head of every mygo settings page has the height of its content, so the scrolling pane starts below it and no longer covers the scope row of a page such as 모양.
 - F1250-4: A disabled mygo Button item takes no press and stands at the disabled opacity of the settings, and one that names no command, which the declaration allows while it is disabled, is drawn with no command in its status in place of failing the binder.
 - F1250-4: A mygo Button item with iconOnly is the square icon button of the design: as wide as it is high, it draws its icon and no visible label, and its label is its tip and its accessible name, as the web Button component draws it.
