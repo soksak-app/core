@@ -462,7 +462,7 @@ function themeDeclares(theme, token) {
  * Checks an item. core is the core declarations (themes, icons, shortcuts) when the reader checks core's own declaration; it is
  * undefined for a plugin, whose icon, shortcut and theme names are checked by sok at install against the same declarations.
  */
-function checkSettingItem(where, item, core) {
+function checkSettingItem(where, item, core, declared) {
   if (!isObject(item)) throw new Error(`${where}: item must be an object`);
   only(where, item, SETTING_ITEM_FIELDS);
   if (typeof item.component !== "string" || !SETTING_COMPONENTS.includes(item.component)) {
@@ -595,6 +595,12 @@ function checkSettingItem(where, item, core) {
   if (item.component === "AccountList" && item.commands.length !== ACCOUNT_LIST_COMMANDS) {
     throw new Error(`${where}: component AccountList needs the six commands add, rename, remove, login, login-cancel and logout`);
   }
+  // Each position names a command the plugin exposes (or the core option declares for a core item); the positions carry the roles.
+  if (item.component === "AccountList") {
+    item.commands.forEach((name, index) => {
+      if (!declared.includes(name)) throw new Error(`${where}: component AccountList command ${index + 1} ${name} is not a declared command`);
+    });
+  }
   if (core !== undefined && item.shortcut !== undefined && !core.shortcuts.includes(item.shortcut)) {
     throw new Error(`${where}: shortcut ${item.shortcut} is not the command of an entry of shortcuts.json`);
   }
@@ -615,7 +621,7 @@ function checkSettingItem(where, item, core) {
   }
 }
 
-function checkSettingPage(where, page, core) {
+function checkSettingPage(where, page, core, declared) {
   const pageWhere = `${where}: plugin.json settings: page ${isObject(page) ? page.id : page}`;
   if (!isObject(page)) throw new Error(`${where}: plugin.json settings: a page must be an object`);
   only(pageWhere, page, ["id", "label", "description", "icon", "scope", "sections"]);
@@ -634,18 +640,18 @@ function checkSettingPage(where, page, core) {
     only(sectionWhere, section, ["id", "label", "description", "items"]);
     if (typeof section.id !== "string" || !SETTING_ID.test(section.id)) throw new Error(`${sectionWhere}: id must be a lowercase name`);
     if (!Array.isArray(section.items)) throw new Error(`${sectionWhere}: items must be an array`);
-    section.items.forEach((item, index) => checkSettingItem(`${sectionWhere}, item ${index}`, item, core));
+    section.items.forEach((item, index) => checkSettingItem(`${sectionWhere}, item ${index}`, item, core, declared));
   }
 }
 
-function checkSettings(where, settings, core) {
+function checkSettings(where, settings, core, declared) {
   if (settings === undefined) return;
   if (!Array.isArray(settings)) {
     throw new Error(`${where}: plugin.json settings: ${isObject(settings)
       ? "the flat form is removed; declare settings as an array of pages (docs/spec/settings.md#declarations)"
       : "settings must be an array of pages"}`);
   }
-  for (const page of settings) checkSettingPage(where, page, core);
+  for (const page of settings) checkSettingPage(where, page, core, declared);
 }
 
 /* The first item of each key of the settings pages, in the order of the declaration. */
@@ -1301,7 +1307,8 @@ export function validateManifest(manifest, options = {}) {
     validateExposes(id, manifest.exposes);
   }
   checkSectionActions(where, manifest);
-  checkSettings(`${where}`, manifest.settings, options.core);
+  // A core declaration names the commands of the core option; a plugin names the commands it exposes.
+  checkSettings(`${where}`, manifest.settings, options.core, options.core === undefined ? declaredCommandNames(manifest) : options.core.commands ?? []);
   if (manifest.surface === undefined && manifest.sections === undefined && manifest.contributes === undefined) {
     throw new Error(`${where}: a plugin requires a surface, sections or contributes`);
   }

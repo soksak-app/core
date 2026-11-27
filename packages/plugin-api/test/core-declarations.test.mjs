@@ -68,3 +68,12 @@ test("a core keyed item takes a theme default in place of its value, whatever th
   assert.doesNotThrow(() => validateManifest(select, { core }));
   assert.throws(() => validateManifest(number), /theme default is core-only/);
 });
+
+const accountList = (commands) => manifest([{ component: "AccountList", label: "Accounts", source: "accounts", commands }]);
+const coreAccounts = ["core.accounts.add", "core.accounts.rename", "core.accounts.remove", "core.accounts.login", "core.accounts.login-cancel", "core.accounts.logout"];
+
+test("an AccountList names by position commands that the core option declares", () => {
+  assert.doesNotThrow(() => validateManifest(accountList(coreAccounts), { core: { ...core, commands: coreAccounts } }));
+  assert.throws(() => validateManifest(accountList(coreAccounts), { core: { ...core, commands: coreAccounts.slice(0, 4) } }),
+    /command 5 core\.accounts\.login-cancel is not a declared command/);
+});
