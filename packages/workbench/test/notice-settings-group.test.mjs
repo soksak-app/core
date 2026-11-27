@@ -26,7 +26,7 @@ function drawn(t, values = {}) {
 test("the group Notifications declares its five common-only rows in order, with the delay depending on its switch", () => {
   const rows = notices().rows;
   assert.deepEqual(rows.map((row) => row.key), ["toastStyle", "noticeCenterStyle", "quietToasts", "autoDismissProblemToasts", "problemToastDismissSeconds"]);
-  for (const row of rows) assert.equal(row.scope, "common", `${row.key} is common only`);
+  for (const row of rows) assert.equal(row.scope, "global", `${row.key} is global only`);
   assert.equal(rows.at(-1).depends, "autoDismissProblemToasts");
   assert.deepEqual(rows.map((row) => row.form), ["choice", "choice", "switch", "switch", "stepper"]);
 });

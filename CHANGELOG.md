@@ -6,6 +6,7 @@
 ## 2026-11-27
 - F1290-21: The project tab test compares the tab height with the declared project chip height (24 points), as the project tab spec states, not with the space tab height.
 
+- F1217-17-21: The declared rows of the rows section use the scope `global`, the term of the settings spec and of settingsPages, instead of `common`.
 - F1217-17-28: The mygo settings tests expect the language row as a select box of four values, because the Japanese menu language added the fourth value.
 - F1217-17-16: The mygo host shows the plugin id of each section option of the select 섹션 추가… as its hint, as the web host does.
 - F1217-17-15: The mygo host draws the declared plus icon before the label of the button 새 세트, as the web host does.
