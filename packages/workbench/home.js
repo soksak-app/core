@@ -148,7 +148,7 @@ export function createHome(root) {
       className: 'home-row__remove act', iconName: 'close', title: `${project.title} 목록에서 빼기`, label: `${project.title} 목록에서 빼기`,
       expose: 'core.home.remove-ask', command: 'core.home.confirm', params: { project: project.id, answer: 'ask' },
     });
-    row.append(parts.homeRowMark(([...project.title][0] ?? '').toUpperCase(), project.id), main, parts.homeRowMeta(project.spaces.length, day), pin, remove);
+    row.append(parts.homeRowMark(([...project.title][0] ?? '').toUpperCase(), project.id), main, parts.homeRowMeta(project.spaces.length, day), parts.homeRowActions([pin, remove]));
     return row;
   }
 

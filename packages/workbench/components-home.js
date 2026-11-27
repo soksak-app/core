@@ -145,6 +145,13 @@ export function homeRowConfirmButtons(projectId) {
   return buttons;
 }
 
+/** The actions of a row: the pin and the removal, which show on hover or selection. */
+export function homeRowActions(buttons) {
+  const actions = element("div", "home-row__actions");
+  actions.append(...buttons);
+  return actions;
+}
+
 /** The letter mark of a row: the first character of the title, hidden from assistive technology. */
 export function homeRowMark(letter, projectId) {
   const letterMark = element("span", "home-row__mark", letter);
