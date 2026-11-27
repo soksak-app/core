@@ -188,6 +188,8 @@ type settingsRow struct {
 	// edited set, whose edge takes the rail color.
 	card, current bool
 	lines         [][]*SettingsControl
+	// tool says that the row is the toolbar of 설치됨: the search, the filter and the buttons in one wrapping line (docs/spec/settings.md#plugins).
+	tool bool
 	// note is the focus note of a window side row, shown beside its name (docs/spec/settings.md#plugin-page).
 	note string
 	// indent says that the row depends on a parent setting, so it is indented under it, and disabled that its controls take no
