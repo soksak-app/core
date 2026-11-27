@@ -61,7 +61,7 @@ func newTabAppAt(t *testing.T, stored *surfaceHost, document string, time workbe
 		}
 		return calls
 	}
-	app, err := workbench.NewApp(workbench.AppOptions{Environment: environment(t), Post: f.queue.post, Table: table, Clock: time,
+	app, err := workbench.NewApp(workbench.AppOptions{SystemAppearance: systemAppearance, WatchAppearance: systemWatch, Environment: environment(t), Post: f.queue.post, Table: table, Clock: time,
 		Detaching: func(host.Frontend) []string { return stored.detaching },
 		Installed: func() []byte { return []byte(document) },
 		Element:   func(host.Frontend, string) (uintptr, uintptr, bool) { return 0, 0, false },

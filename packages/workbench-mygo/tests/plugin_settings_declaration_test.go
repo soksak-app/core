@@ -54,7 +54,7 @@ func TestTheFlatFormOfPluginSettingsIsRefused(t *testing.T) {
 		plugins: enabledPlugins("flat")}
 	stored.plugins.core = "1.0.0"
 	queue := make(steps, 256)
-	app, err := workbench.NewApp(workbench.AppOptions{Detaching: func(host.Frontend) []string { return nil }, Environment: environment(t), Post: queue.post,
+	app, err := workbench.NewApp(workbench.AppOptions{SystemAppearance: systemAppearance, WatchAppearance: systemWatch, Detaching: func(host.Frontend) []string { return nil }, Environment: environment(t), Post: queue.post,
 		Table:     func(host.Frontend) map[string]workbench.HostCall { return stored.table() },
 		Report:    func(string) {},
 		Installed: func() []byte { return []byte(stored.installedDocument()) }})

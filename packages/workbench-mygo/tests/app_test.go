@@ -130,7 +130,7 @@ func reportingApp(t *testing.T, stored *storedHost, report func(line string)) (*
 		}
 		return calls
 	}
-	app, err := workbench.NewApp(workbench.AppOptions{Environment: environment(t), Post: queue.post, Detaching: func(host.Frontend) []string { return stored.detaching }, Element: func(host.Frontend, string) (uintptr, uintptr, bool) { return 0, 0, false }, Table: table, Installed: func() []byte { return []byte(stored.installedDocument()) }, Report: report})
+	app, err := workbench.NewApp(workbench.AppOptions{SystemAppearance: systemAppearance, WatchAppearance: systemWatch, Environment: environment(t), Post: queue.post, Detaching: func(host.Frontend) []string { return stored.detaching }, Element: func(host.Frontend, string) (uintptr, uintptr, bool) { return 0, 0, false }, Table: table, Installed: func() []byte { return []byte(stored.installedDocument()) }, Report: report})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -711,7 +711,7 @@ func TestAnInstalledPluginGetsItsBackgroundSessionInTheApplication(t *testing.T)
 func TestAnInstallationThatCannotBeReadIsShown(t *testing.T) {
 	stored := &storedHost{installed: `{"error":"the installation is broken"}`}
 	queue := make(steps, 256)
-	app, err := workbench.NewApp(workbench.AppOptions{Detaching: func(host.Frontend) []string { return nil }, Environment: environment(t), Post: queue.post,
+	app, err := workbench.NewApp(workbench.AppOptions{SystemAppearance: systemAppearance, WatchAppearance: systemWatch, Detaching: func(host.Frontend) []string { return nil }, Environment: environment(t), Post: queue.post,
 		Table:     func(host.Frontend) map[string]workbench.HostCall { return stored.table() },
 		Report:    func(line string) { t.Fatal(line) },
 		Installed: func() []byte { return []byte(stored.installedDocument()) }})
@@ -730,7 +730,7 @@ func TestAnInstallationThatCannotBeReadIsShown(t *testing.T) {
 
 func TestACancelledTimerDoesNotRun(t *testing.T) {
 	queue := make(steps, 8)
-	app, err := workbench.NewApp(workbench.AppOptions{Detaching: func(host.Frontend) []string { return nil }, Environment: environment(t), Post: queue.post, Report: func(string) {},
+	app, err := workbench.NewApp(workbench.AppOptions{SystemAppearance: systemAppearance, WatchAppearance: systemWatch, Detaching: func(host.Frontend) []string { return nil }, Environment: environment(t), Post: queue.post, Report: func(string) {},
 		Table: func(host.Frontend) map[string]workbench.HostCall { return (&storedHost{}).table() }, Installed: func() []byte { return []byte(`{"plugins":[]}`) }})
 	if err != nil {
 		t.Fatal(err)
