@@ -49,6 +49,17 @@ test("the sidebar tab strip is a row of chips with the declared metrics, not an 
   assert.match(rule(".set__tab--missing"), /var\(--sidebar-tab-miss-opacity\)/);
 });
 
+test("the selected sidebar tab takes the design look of the selected segment, and a missing tab keeps its dimmed look", () => {
+  // The design selected look is .c-seg-b.on: the accent soft background (--chip-on, the design acc-soft), the foreground colour, weight 600
+  // and an inset accent ring (--rail, the design acc).
+  const selected = rule(".set__tab[aria-selected=true]");
+  assert.match(selected, /background:\s*var\(--chip-on\)/);
+  assert.match(selected, /color:\s*var\(--fg\)/);
+  assert.match(selected, /font-weight:\s*600/);
+  assert.match(selected, /box-shadow:\s*inset 0 0 0 1px color-mix\(in srgb,\s*var\(--rail\) 50%,\s*transparent\)/);
+  assert.match(rule(".set__tab--missing"), /opacity:\s*var\(--sidebar-tab-miss-opacity\)/);
+});
+
 test("the sidebar missing note is a grid of the warn icon and the text, with the button in the second column", () => {
   const note = rule(".missing-line--sidebar");
   assert.match(note, /display:\s*grid/);
