@@ -281,15 +281,15 @@ func (d *Declarations) DefaultPalette() (Palette, error) {
 	}
 	return Palette{Bg: color("bg"), Card: color("card"), Fg: color("fg"), Muted: color("muted"), Edge: color("edge"), Rule: color("rule"),
 		Bg4: color("bg4"), Line2: color("line2"),
-		Rail: color("rail"), AccFg: AccentForeground(color("rail")), Focus: color("focus"), No: color("no"), Fail: color("fail"), Ok: color("ok"),
+		Rail: color("rail"), AccFg: d.AccentForeground(color("rail")), Focus: color("focus"), No: color("no"), Fail: color("fail"), Ok: color("ok"),
 		Warn: color("warn"), Radius: length("r"), Gap: length("gap"), BorderWidth: length("bw")}, failed
 }
 
-// AccentForeground is the text color on the accent (docs/spec/settings.md#controls): #111111 when the WCAG relative luminance of the
-// accent is above 0.4, else #ffffff, accentForeground of packages/workbench/accent-foreground.js (docs/spec/cases/accent-foreground.json).
-// The module has no color library, and the luminance is the formula of the WCAG definition, with the linear part of a channel up to
-// 0.03928, as the settings design computes it.
-func AccentForeground(accent ui.Color) ui.Color {
+// AccentForeground is the text color on the accent (docs/spec/settings.md#controls): the chrome value acc-fg-on-light when the WCAG
+// relative luminance of the accent is above 0.4, else acc-fg-on-dark, accentForeground of packages/workbench/accent-foreground.js
+// (docs/spec/cases/accent-foreground.json). The module has no color library, and the luminance is the formula of the WCAG definition,
+// with the linear part of a channel up to 0.03928, as the settings design computes it.
+func (d *Declarations) AccentForeground(accent ui.Color) ui.Color {
 	linear := func(channel uint8) float64 {
 		value := float64(channel) / 255
 		if value <= 0.03928 {
@@ -298,9 +298,9 @@ func AccentForeground(accent ui.Color) ui.Color {
 		return math.Pow((value+0.055)/1.055, 2.4)
 	}
 	if 0.2126*linear(accent.R)+0.7152*linear(accent.G)+0.0722*linear(accent.B) > 0.4 {
-		return ui.Hex("#111111")
+		return ui.Hex(d.ChromeValue("acc-fg-on-light"))
 	}
-	return ui.Hex("#ffffff")
+	return ui.Hex(d.ChromeValue("acc-fg-on-dark"))
 }
 
 // Declared returns the declarations of the embedded copies.

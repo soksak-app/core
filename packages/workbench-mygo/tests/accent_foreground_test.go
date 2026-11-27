@@ -32,11 +32,30 @@ func TestAccentForegroundCases(t *testing.T) {
 	if err := decoder.Decode(&file); err != nil {
 		t.Fatal(err)
 	}
+	declared, err := workbench.Declared()
+	if err != nil {
+		t.Fatal(err)
+	}
 	for _, kase := range file.Cases {
 		t.Run(kase.Name, func(t *testing.T) {
-			if got := hexOf(workbench.AccentForeground(ui.Hex(kase.Accent))); got != kase.Returns {
+			if got := hexOf(declared.AccentForeground(ui.Hex(kase.Accent))); got != kase.Returns {
 				t.Errorf("the text on %s is %s, want %s", kase.Accent, got, kase.Returns)
 			}
 		})
+	}
+}
+
+// The two text colors on an accent are the chrome values acc-fg-on-light and acc-fg-on-dark of workbench.json, which the page reads too.
+func TestAccentForegroundReadsTheDeclaredColors(t *testing.T) {
+	declared, err := workbench.Declared()
+	if err != nil {
+		t.Fatal(err)
+	}
+	changed := declared.WithChrome("acc-fg-on-light", "#202020").WithChrome("acc-fg-on-dark", "#fafafa")
+	if got := hexOf(changed.AccentForeground(ui.Hex("#ffffff"))); got != "#202020" {
+		t.Errorf("the text on a light accent is %s, want the declared acc-fg-on-light #202020", got)
+	}
+	if got := hexOf(changed.AccentForeground(ui.Hex("#000000"))); got != "#fafafa" {
+		t.Errorf("the text on a dark accent is %s, want the declared acc-fg-on-dark #fafafa", got)
 	}
 }

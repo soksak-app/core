@@ -1010,6 +1010,8 @@
     "brand-gap": "2px",
     "brand-logo-at-base": "20",
     "brand-logo-box": "0 0 323 80",
+    "acc-fg-on-light": "#111111",
+    "acc-fg-on-dark": "#ffffff",
     "brand-text-dark": "#EDE6D8",
     "brand-text-light": "#16181D",
     "chrome-acts-gap": "6px",
