@@ -29,6 +29,7 @@
 - F1290-14-5: The selected sidebar tab of the web host takes the design look of the selected segment: the chip background, the foreground colour, weight 600 and an inset accent ring.
 - F1217-17-7-3: The mygo host draws the core update row and the outdated sidecar rows as plugin rows, and leaves them out of the count of the update-all button.
 - F1217-17-23-4: The workspace sidebar Order declares the rowControls of the sidebar-sets select with the empty prefix, then the toggle, as the spec defines.
+- F1302: A setup part that is missing with the reason `absent` shows the badge `없음` with the err tone in its row, in the inline form of the error display path with no toast, and writes `error: setup:<part>:<file>: <part name> 없음` to the application log once, on web and mygo. The error display section of the exposure specification and the agents section of the settings specification state the inline form.
 - F1290-7: The settings functions that draw the mygo settings screen are in components_settings.go, and each draws one object of the design; the settings head draws its title, its scope tabs and its folder caption as three components.
 - F1290-7-1: The settings pages draw their sections and side lists through the components Group, SideGroup and SideList, and each side row through SideRow; no page calls b.group or s.sideRows.
 - F1290-7-2: The component check flags a mygo page by the ui primitives it calls, and no longer names the methods b.group and s.sideRows, which do not exist.

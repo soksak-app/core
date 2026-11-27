@@ -91,7 +91,27 @@ func setupShell(t *testing.T, host *setupHost) *shellFixture {
 	t.Helper()
 	stored := acme()
 	stored.extra = host.calls()
-	return newShell(t, stored)
+	f := newShell(t, stored)
+	f.declared = host.absentRecords()
+	return f
+}
+
+// absentRecords are the error records that the answers of the host write: each part missing with the reason absent, except a path
+// that is switched off (docs/spec/settings.md#agents).
+func (h *setupHost) absentRecords() []shownRecord {
+	names := map[string]string{"path": "명령 경로", "skill": "스킬", "mcp": "MCP 등록", "hook": "훅"}
+	var records []shownRecord
+	for _, answer := range h.states {
+		for _, part := range answer.parts {
+			enabled, switchable := part["enabled"].(bool)
+			if part["state"] != "missing" || part["reason"] != "absent" || (switchable && !enabled) {
+				continue
+			}
+			name := part["part"].(string)
+			records = append(records, shownRecord{"setup:" + name + ":" + part["file"].(string), names[name] + " 없음"})
+		}
+	}
+	return records
 }
 
 func TestTheAgentGroupChangesTheDesiredPathState(t *testing.T) {
@@ -107,6 +127,8 @@ func TestTheAgentGroupChangesTheDesiredPathState(t *testing.T) {
 		return map[string]any{"parts": []map[string]any{off}}, nil
 	}
 	f := newShell(t, stored)
+	// The missing path is switched on, so its absent state writes the record of the path (docs/spec/settings.md#agents).
+	f.declared = []shownRecord{{"setup:path:/Users/person/.local/bin/sok", "명령 경로 없음"}}
 	f.click("core.chrome.settings", "")
 	f.run("core.settings-tab.nav", map[string]any{"page": "agents"})
 	for _, control := range f.modal().Controls {
@@ -250,7 +272,7 @@ func TestTheSetupFailuresAreShownAndKeepTheParts(t *testing.T) {
 	}
 	var failure error
 	f.shell.Registry().RunLater("core.setup.check", json.RawMessage(`{}`), func(_ any, err error) { failure = err })
-	if errors := f.shownErrors(); failure == nil || !slices.Equal(errors, []string{"setup: login shell /bin/zsh: no environment within 10 s"}) {
+	if errors := f.shownErrors(); failure == nil || !slices.Equal(errors, []string{"명령 경로 없음", "MCP 등록 없음", "훅 없음", "setup: login shell /bin/zsh: no environment within 10 s"}) {
 		t.Fatalf("the failed read answered %v and showed %q", failure, errors)
 	}
 	if status := f.setupStatus(); len(status.Parts) != 4 {
@@ -357,5 +379,26 @@ func TestTheAgentGroupSummarizesThePartsWithTheWarningIcon(t *testing.T) {
 	}
 	if icon != "badge-warn" {
 		t.Fatalf("the summary icon is %q, not badge-warn", icon)
+	}
+}
+
+// A missing setup part whose state is absent shows the error 명령 경로 없음 through the error display path, which writes the record
+// `error: setup:<part>:<file>: <text>` to the application log, and a differing part writes no record (docs/spec/settings.md#agents).
+func TestTheMissingSetupPartsWriteOneRecordEach(t *testing.T) {
+	host := &setupHost{states: []setupAnswer{{parts: setupMissing}}}
+	f := setupShell(t, host)
+	f.click("core.chrome.settings", "")
+	f.run("core.settings-tab.nav", map[string]any{"page": "agents"})
+	want := []shownRecord{
+		{"setup:path:/Users/person/.local/bin/sok", "명령 경로 없음"},
+		{"setup:mcp:/Users/person/.claude.json", "MCP 등록 없음"},
+		{"setup:hook:/Users/person/.claude/settings.json", "훅 없음"},
+	}
+	if records := f.shownRecords(); !slices.Equal(records, want) {
+		t.Fatalf("the missing parts recorded %+v, want %+v", records, want)
+	}
+	// The inline form of a missing part draws its state at its row, so it shows no toast (docs/spec/exposure.md#error-presentation).
+	if toasts := f.toasts(); len(toasts) != 0 {
+		t.Fatalf("a missing part showed the toasts %+v", toasts)
 	}
 }

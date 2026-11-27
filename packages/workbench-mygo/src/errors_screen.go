@@ -30,6 +30,8 @@ type ShownErrors struct {
 	// focusOf returns the card that has the focus; a card sidebar's notice shows no toast while that card has the focus.
 	focusOf     func() string
 	occurrences map[errorOrigin]string
+	// recorded holds the text of the last inline record of each place (Record), withdrawn by ClearRecord.
+	recorded map[string]string
 	// toasts holds the shown notices, oldest first. An occurrence whose title matches a shown notice merges into it.
 	toasts []*errorToast
 	seq    int
@@ -90,7 +92,7 @@ type errorToast struct {
 // NewShownErrors returns the display that writes each line with report.
 func NewShownErrors(report func(line string)) *ShownErrors {
 	return &ShownErrors{
-		report: report, occurrences: map[errorOrigin]string{}, now: time.Now, noticeFilter: "all",
+		report: report, occurrences: map[errorOrigin]string{}, recorded: map[string]string{}, now: time.Now, noticeFilter: "all",
 	}
 }
 
@@ -126,6 +128,21 @@ func splitNotice(message string) (title, text string) {
 // (docs/spec/exposure.md), as showError of packages/workbench/shown-errors.js does.
 func (e *ShownErrors) Show(where, text, detail string) {
 	e.ShowToast(where, text, detail)
+}
+
+// Record writes the error of where to the application log without a toast: the inline form of an error that the page draws at its own
+// element (docs/spec/exposure.md#error-presentation). The same text of a place is written once until ClearRecord withdraws it.
+func (e *ShownErrors) Record(where, text string) {
+	if previous, ok := e.recorded[where]; ok && previous == text {
+		return
+	}
+	e.recorded[where] = text
+	e.report(where + ": " + text)
+}
+
+// ClearRecord withdraws the inline record of where, so its next occurrence is written again.
+func (e *ShownErrors) ClearRecord(where string) {
+	delete(e.recorded, where)
 }
 
 // ShowToast shows the error of where in the window's toast component. A new error of the workbench can stack with its earlier errors.

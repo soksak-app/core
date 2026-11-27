@@ -29,6 +29,7 @@
 - F1290-14-5: 웹 host의 선택된 사이드바 탭이 디자인 선택 세그먼트의 모양을 가진다: 칩 배경, 글자색, 굵기 600과 안쪽 강조 테두리.
 - F1217-17-7-3: mygo host는 코어 업데이트 행과 오래된 사이드카 행을 플러그인 행으로 그리고 모두 업데이트 버튼의 수에서 뺀다.
 - F1217-17-23-4: 작업 공간 사이드바 Order가 명세대로 rowControls를 선언한다. sidebar-sets 원천 select(접두어 빈 값), 그다음 toggle.
+- F1302: 이유가 `absent`인 누락된 setup part는 행에서 톤 err의 배지 `없음`을 보이며, toast 없이 오류 표시 경로의 inline 형태로 그리고, `error: setup:<part>:<file>: <part name> 없음`을 애플리케이션 로그에 한 번 쓴다(웹과 mygo). 오류 표시 명세와 설정 명세의 에이전트 절에 inline 형태가 적혀 있다.
 - F1290-7: mygo 설정 화면을 그리는 함수는 components_settings.go에 있고 각각 디자인의 객체 하나를 그린다. 설정 헤드는 제목, 범위 탭, 폴더 캡션을 컴포넌트 셋으로 나눠 그린다.
 - F1290-7-1: 설정 페이지는 섹션과 사이드 목록을 컴포넌트 Group, SideGroup, SideList로 그리고, 사이드 행은 SideRow로 그린다. 어떤 페이지도 b.group이나 s.sideRows를 호출하지 않는다.
 - F1290-7-2: 컴포넌트 검사는 mygo 페이지를 호출하는 ui 프리미티브로 판정하고, 존재하지 않는 메서드 b.group과 s.sideRows를 더 이상 이름으로 보지 않는다.

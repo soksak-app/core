@@ -694,6 +694,8 @@ type shellFixture struct {
 	pending steps
 	lines   []string
 	reloads int
+	// declared lists the error records that the test expects the shell to write; settle fails on any other record.
+	declared []shownRecord
 	// frames counts the frames that the shell asked for, and drawn the requests that until answered with a frame.
 	frames, drawn int
 	// treeReads counts the reads of the element tree.
@@ -860,8 +862,12 @@ func (f *shellFixture) settle() {
 	if len(f.lines) > 0 {
 		f.t.Fatalf("the shell reported %q", f.lines)
 	}
-	if errors := f.host.written("workbench.record.error"); len(errors) > 0 {
-		f.t.Fatalf("the shell recorded %v", errors)
+	// A record is accepted only when the test declares it (shellFixture.declared); every other record fails the check.
+	for _, event := range f.host.written("workbench.record.error") {
+		fields, _ := event["fields"].(map[string]any)
+		if record := (shownRecord{fmt.Sprint(fields["where"]), fmt.Sprint(fields["text"])}); !slices.Contains(f.declared, record) {
+			f.t.Fatalf("the shell recorded %v", event)
+		}
 	}
 }
 

@@ -239,6 +239,8 @@ export function createNotices({ settings, view, log, onChange = () => {}, now = 
   const store = {
     /** Shows a notice that the workbench or a tab creates; returns its id. */
     show: occur,
+    /** Writes the error log line of place without a notice: the inline form of the error display path (docs/spec/exposure.md#error-presentation). */
+    record: (place, text) => log("error", `${place}: ${text}`),
 
     /** Shows a notice of a tab, checked with the notice rule of the plugin api, and returns its id. */
     showTab(fields, { card, tab, plugin, label }, origin = null) {

@@ -246,6 +246,7 @@ var (
 type setupRow struct {
 	name, state, file string
 	failed            bool
+	absent            bool
 	action            *SettingsControl
 }
 

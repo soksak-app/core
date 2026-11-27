@@ -20,9 +20,17 @@ func (s *Shell) buildSetupStatus(b *settingsBuilder) {
 			state = part.Error
 			s.errors.Show(key, part.Error, "")
 		}
+		// A missing part with the reason absent is an error the person sees (docs/spec/settings.md#agents). A path that is
+		// switched off is not an error, so it is excluded.
+		absent := part.State == "missing" && part.Reason == "absent" && !(part.Part == "path" && part.Enabled != nil && !*part.Enabled)
+		if absent {
+			s.errors.Record(key, setupNames[part.Part]+" 없음")
+		} else {
+			s.errors.ClearRecord(key)
+		}
 		// The label is the text of the row in document order, as the page reports the textContent of its row.
 		control := b.add(SettingsControl{Name: "core.settings-tab.setup", Key: text(key), Label: setupNames[part.Part] + state + part.File,
-			kind: controlSetup, setup: &setupRow{name: setupNames[part.Part], state: state, file: part.File, failed: part.State == "error"}})
+			kind: controlSetup, setup: &setupRow{name: setupNames[part.Part], state: state, file: part.File, failed: part.State == "error", absent: absent}})
 		if part.Part == "path" && part.Enabled != nil {
 			label := "켜기"
 			if *part.Enabled {

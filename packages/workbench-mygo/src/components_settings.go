@@ -925,6 +925,9 @@ func (s *Shell) drawSetupRow(c *ui.Context, control *SettingsControl, pane setti
 				// A failed part keeps a state label; the error text shows in the error toast.
 				if row.failed {
 					ui.Text(c, "오류").Wrap().FontSize(s.textControl()).TextColor(s.palette.Muted)
+				} else if row.absent {
+					// The state 없음 uses the error color of the design (settings-36 11.html, the badge err).
+					ui.Text(c, row.state).Wrap().FontSize(s.textControl()).TextColor(s.palette.No)
 				} else {
 					ui.Text(c, row.state).Wrap().FontSize(s.textControl()).TextColor(s.palette.Fg)
 				}

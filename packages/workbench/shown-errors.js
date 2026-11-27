@@ -16,6 +16,11 @@ export function showError(document, where, text, detail = "") {
   errorToasts(document).show(text, detail, where, where);
 }
 
+/** Writes the error record of where to the application log without a toast: the inline form of an error the page draws at its element. */
+export function recordError(document, where, text) {
+  errorToasts(document).record(where, text);
+}
+
 /** Withdraws the error of the origin where; its toast and status line close and its center entry stays, read. */
 export function hideError(document, where) {
   errorToasts(document).withdraw(where);
@@ -52,6 +57,8 @@ export function createErrorDisplay(document, store) {
       const { title, text: body } = titleAndText(text);
       store.show({ kind: "error", title, text: body, origin: origin === "" ? null : origin, detail, where, logText: text });
     },
+    /** Writes the error record of place to the application log without a notice. */
+    record: (place, text) => store.record(place, text),
     /** Withdraws the error of an origin. */
     withdraw(origin) {
       store.withdrawOrigin(origin);
