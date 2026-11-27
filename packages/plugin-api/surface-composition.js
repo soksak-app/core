@@ -220,7 +220,7 @@ export async function createSurfaceCompositionController(
           name, onState: handle.onState, load: handle.load, zoom: handle.zoom, go: handle.go,
           post: handle.post, onMessage: handle.onMessage.bind(handle), subscribe: handle.subscribe.bind(handle),
           entry: handle.entry.bind(handle), back: handle.back.bind(handle), forward: handle.forward.bind(handle),
-          reload: handle.reload.bind(handle), stop: handle.stop.bind(handle),
+          reload: handle.reload.bind(handle), stop: handle.stop.bind(handle), boxes: handle.boxes.bind(handle),
         };
         Object.defineProperty(exposed, "state", { get: () => handle.state });
         // The same history as the document handle of a page (docs/spec/native-surfaces.md#document-regions).
