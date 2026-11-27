@@ -1629,12 +1629,12 @@ var settingComponentFields = map[string][]string{
 	"Text":      {"key", "kind", "maxLength", "default"},
 	"Number":    {"key", "min", "max", "step", "unit", "default"},
 	"Slider":    {"key", "min", "max", "step", "unit", "default"},
-	"Search":    {"command"},
+	"Search":    {"command", "placeholder", "shortcut"},
 	"Badge":     {"source", "tone"},
-	"Chip":      {"values", "source", "command"},
+	"Chip":      {"values", "source", "command", "remove"},
 	"Order":     {"key"},
 	"Theme":     {"key"},
-	"Button":    {"command", "variant", "disabled"},
+	"Button":    {"command", "variant", "size", "icon", "disabled"},
 	"Status":    {"source", "commands"},
 }
 
@@ -1924,31 +1924,62 @@ func checkSettingComponent(where, place, component string, item map[string]any) 
 				return at("integer default and bounds are invalid")
 			}
 		}
-	case "Search", "Chip", "Button":
+	case "Search":
 		if item["command"] == nil {
-			return at(fmt.Sprintf("component %s needs a command", component))
+			return at("component Search needs a command")
 		}
-		if component == "Chip" {
-			if values, has := item["values"]; has {
-				if list, isList := values.([]any); !isList || len(list) == 0 {
-					return at("component Chip needs values or a source")
-				}
+		if placeholder, has := item["placeholder"]; has {
+			if text, isText := placeholder.(string); !isText || text == "" {
+				return at("placeholder must be a text")
 			}
 		}
-		if component == "Button" {
-			if variant, _ := item["variant"].(string); variant != "sm" && variant != "primary" {
-				return at("variant must be sm or primary")
+		if shortcut, has := item["shortcut"]; has {
+			if name, isText := shortcut.(string); !isText || name == "" {
+				return at("shortcut must be a name")
 			}
-			if d, has := item["disabled"]; has {
-				if _, isBool := d.(bool); !isBool {
-					return at("disabled must be a boolean")
-				}
+		}
+	case "Chip":
+		if _, has := item["values"]; !has {
+			if _, has := item["source"]; !has {
+				return at("component Chip needs values or a source")
+			}
+		}
+		if values, has := item["values"]; has {
+			if list, isList := values.([]any); !isList || len(list) == 0 {
+				return at("component Chip needs values or a source")
+			}
+		}
+		if item["command"] == nil {
+			return at("component Chip needs a command")
+		}
+		if remove, has := item["remove"]; has {
+			if _, isBool := remove.(bool); !isBool {
+				return at("remove must be a boolean")
+			}
+		}
+	case "Button":
+		if d, has := item["disabled"]; has {
+			if _, isBool := d.(bool); !isBool {
+				return at("disabled must be a boolean")
+			}
+		}
+		if disabled, _ := item["disabled"].(bool); !disabled && item["command"] == nil {
+			return at("component Button needs a command")
+		}
+		if variant, has := item["variant"]; has {
+			if v, _ := variant.(string); v != "primary" && v != "secondary" && v != "ghost" && v != "danger" {
+				return at("variant must be primary, secondary, ghost or danger")
+			}
+		}
+		if size, has := item["size"]; has {
+			if z, _ := size.(string); z != "md" && z != "sm" {
+				return at("size must be md or sm")
 			}
 		}
 	case "Badge":
 		if tone, has := item["tone"]; has {
-			if t, _ := tone.(string); t != "ok" && t != "warn" && t != "acc" && t != "neutral" {
-				return at("tone must be ok, warn, acc or neutral")
+			if t, _ := tone.(string); t != "ok" && t != "warn" && t != "err" && t != "acc" && t != "neutral" {
+				return at("tone must be ok, warn, err, acc or neutral")
 			}
 		}
 	case "Status":
