@@ -43,41 +43,41 @@ Both hosts build the application menu from one table, so a menu item present on 
 
 Menus:
 
-| id | ko | en |
-|---|---|---|
-| app | (the application name) | (the application name) |
-| file | 파일 | File |
-| edit | 편집 | Edit |
-| view | 보기 | View |
-| window | 윈도우 | Window |
-| help | 도움말 | Help |
+| id | ko | en | ja |
+|---|---|---|---|
+| app | (the application name) | (the application name) | (アプリケーション名) |
+| file | 파일 | File | ファイル |
+| edit | 편집 | Edit | 編集 |
+| view | 보기 | View | 表示 |
+| window | 윈도우 | Window | ウインドウ |
+| help | 도움말 | Help | ヘルプ |
 
 Items:
 
-| menu | id | source | ko | en | key |
-|---|---|---|---|---|---|
-| app | about | title | 정보 | About | |
-| app | settings | title | 설정… | Settings… | cmd+, |
-| app | services | system | | | |
-| app | hide | title | 가리기 | Hide | cmd+h |
-| app | hide-others | title | 기타 가리기 | Hide Others | opt+cmd+h |
-| app | show-all | title | 모두 보이기 | Show All | |
-| app | quit | title | 종료 | Quit | cmd+q |
-| file | close-window | title | 윈도우 닫기 | Close Window | cmd+w |
-| file | close-all | system | | | |
-| edit | undo | system | | | cmd+z |
-| edit | redo | system | | | shift+cmd+z |
-| edit | cut | title | 잘라내기 | Cut | cmd+x |
-| edit | copy | title | 복사 | Copy | cmd+c |
-| edit | paste | title | 붙여넣기 | Paste | cmd+v |
-| edit | select-all | title | 모두 선택 | Select All | cmd+a |
-| view | text-larger | title | 글자 크게 | Bigger Text | cmd+= |
-| view | text-smaller | title | 글자 작게 | Smaller Text | cmd+- |
-| view | text-default | title | 글자 기본 크기 | Default Text Size | cmd+0 |
-| view | fullscreen | system | | | |
-| window | new-window | title | 새 창 | New Window | shift+cmd+n |
-| window | bring-all-to-front | system | | | |
-| help | debug | title | 디버그 | Debug | |
+| menu | id | source | ko | en | ja | key |
+|---|---|---|---|---|---|---|
+| app | about | title | 정보 | About | 情報 |  |
+| app | settings | title | 설정… | Settings… | 設定… | cmd+, |
+| app | services | system |  |  |  |  |
+| app | hide | title | 가리기 | Hide | 隠す | cmd+h |
+| app | hide-others | title | 기타 가리기 | Hide Others | ほかを隠す | opt+cmd+h |
+| app | show-all | title | 모두 보이기 | Show All | すべてを表示 |  |
+| app | quit | title | 종료 | Quit | 終了 | cmd+q |
+| file | close-window | title | 윈도우 닫기 | Close Window | ウインドウを閉じる | cmd+w |
+| file | close-all | system |  |  |  |  |
+| edit | undo | system |  |  |  | cmd+z |
+| edit | redo | system |  |  |  | shift+cmd+z |
+| edit | cut | title | 잘라내기 | Cut | カット | cmd+x |
+| edit | copy | title | 복사 | Copy | コピー | cmd+c |
+| edit | paste | title | 붙여넣기 | Paste | ペースト | cmd+v |
+| edit | select-all | title | 모두 선택 | Select All | すべてを選択 | cmd+a |
+| view | text-larger | title | 글자 크게 | Bigger Text | 文字を大きく | cmd+= |
+| view | text-smaller | title | 글자 작게 | Smaller Text | 文字を小さく | cmd+- |
+| view | text-default | title | 글자 기본 크기 | Default Text Size | 文字の標準サイズ | cmd+0 |
+| view | fullscreen | system |  |  |  |  |
+| window | new-window | title | 새 창 | New Window | 新規ウインドウ | shift+cmd+n |
+| window | bring-all-to-front | system |  |  |  |  |
+| help | debug | title | 디버그 | Debug | デバッグ |  |
 
 `host.menu` reports `{language, menus}` — the active menu language and the built menus; the language is the host's own state, never inferred from titles. Its per-host comparison and the table above are checked at the window tier, and `scripts/check-hosts-same.mjs` checks that both hosts carry this same table in their menu builders.
 

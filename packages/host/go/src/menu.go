@@ -9,43 +9,43 @@ import (
 	"github.com/soksak-app/core/packages/host/go/src/platform"
 )
 
-// The contract table of the top-level menus. (id, ko, en). The title of app is the application name, so it is left empty.
-var menuTable = []struct{ id, ko, en string }{
-	{"app", "", ""},
-	{"file", "파일", "File"},
-	{"edit", "편집", "Edit"},
-	{"view", "보기", "View"},
-	{"window", "윈도우", "Window"},
-	{"help", "도움말", "Help"},
+// The contract table of the top-level menus. (id, ko, en, ja). The title of app is the application name, so it is left empty.
+var menuTable = []struct{ id, ko, en, ja string }{
+	{"app", "", "", ""},
+	{"file", "파일", "File", "ファイル"},
+	{"edit", "편집", "Edit", "編集"},
+	{"view", "보기", "View", "表示"},
+	{"window", "윈도우", "Window", "ウインドウ"},
+	{"help", "도움말", "Help", "ヘルプ"},
 }
 
-// The contract table of the menu items. (menu, id, source, ko, en, key). An item whose source is "system" keeps
+// The contract table of the menu items. (menu, id, source, ko, en, ja, key). An item whose source is "system" keeps
 // the framework title and shortcut, and its key is the shortcut that the framework provides; an item whose source is
 // "title" uses the title of the table. undo and redo are system items because AppKit sets the title of an item with the
 // undo: or redo: action from the undo manager each time it validates the menu.
-var itemTable = []struct{ menu, id, source, ko, en, key string }{
-	{"app", "about", "title", "정보", "About", ""},
-	{"app", "settings", "title", "설정…", "Settings…", "cmd+,"},
-	{"app", "services", "system", "", "", ""},
-	{"app", "hide", "title", "가리기", "Hide", "cmd+h"},
-	{"app", "hide-others", "title", "기타 가리기", "Hide Others", "opt+cmd+h"},
-	{"app", "show-all", "title", "모두 보이기", "Show All", ""},
-	{"app", "quit", "title", "종료", "Quit", "cmd+q"},
-	{"file", "close-window", "title", "윈도우 닫기", "Close Window", "cmd+w"},
-	{"file", "close-all", "system", "", "", ""},
-	{"edit", "undo", "system", "", "", "cmd+z"},
-	{"edit", "redo", "system", "", "", "shift+cmd+z"},
-	{"edit", "cut", "title", "잘라내기", "Cut", "cmd+x"},
-	{"edit", "copy", "title", "복사", "Copy", "cmd+c"},
-	{"edit", "paste", "title", "붙여넣기", "Paste", "cmd+v"},
-	{"edit", "select-all", "title", "모두 선택", "Select All", "cmd+a"},
-	{"view", "text-larger", "title", "글자 크게", "Bigger Text", "cmd+="},
-	{"view", "text-smaller", "title", "글자 작게", "Smaller Text", "cmd+-"},
-	{"view", "text-default", "title", "글자 기본 크기", "Default Text Size", "cmd+0"},
-	{"view", "fullscreen", "system", "", "", ""},
-	{"window", "new-window", "title", "새 창", "New Window", "shift+cmd+n"},
-	{"window", "bring-all-to-front", "system", "", "", ""},
-	{"help", "debug", "title", "디버그", "Debug", ""},
+var itemTable = []struct{ menu, id, source, ko, en, ja, key string }{
+	{"app", "about", "title", "정보", "About", "情報", ""},
+	{"app", "settings", "title", "설정…", "Settings…", "設定…", "cmd+,"},
+	{"app", "services", "system", "", "", "", ""},
+	{"app", "hide", "title", "가리기", "Hide", "隠す", "cmd+h"},
+	{"app", "hide-others", "title", "기타 가리기", "Hide Others", "ほかを隠す", "opt+cmd+h"},
+	{"app", "show-all", "title", "모두 보이기", "Show All", "すべてを表示", ""},
+	{"app", "quit", "title", "종료", "Quit", "終了", "cmd+q"},
+	{"file", "close-window", "title", "윈도우 닫기", "Close Window", "ウインドウを閉じる", "cmd+w"},
+	{"file", "close-all", "system", "", "", "", ""},
+	{"edit", "undo", "system", "", "", "", "cmd+z"},
+	{"edit", "redo", "system", "", "", "", "shift+cmd+z"},
+	{"edit", "cut", "title", "잘라내기", "Cut", "カット", "cmd+x"},
+	{"edit", "copy", "title", "복사", "Copy", "コピー", "cmd+c"},
+	{"edit", "paste", "title", "붙여넣기", "Paste", "ペースト", "cmd+v"},
+	{"edit", "select-all", "title", "모두 선택", "Select All", "すべてを選択", "cmd+a"},
+	{"view", "text-larger", "title", "글자 크게", "Bigger Text", "文字を大きく", "cmd+="},
+	{"view", "text-smaller", "title", "글자 작게", "Smaller Text", "文字を小さく", "cmd+-"},
+	{"view", "text-default", "title", "글자 기본 크기", "Default Text Size", "文字の標準サイズ", "cmd+0"},
+	{"view", "fullscreen", "system", "", "", "", ""},
+	{"window", "new-window", "title", "새 창", "New Window", "新規ウインドウ", "shift+cmd+n"},
+	{"window", "bring-all-to-front", "system", "", "", "", ""},
+	{"help", "debug", "title", "디버그", "Debug", "デバッグ", ""},
 }
 
 // menuCommands are the commands that the command items of the table send to the main window page (docs/spec/text-size.md).
@@ -94,19 +94,21 @@ func assignMenuLanguage(language string) {
 
 // titleOf selects the language title column of the contract table. It returns an error when the language is not in the table. An unsupported
 // language is reported as an error and not replaced silently by a default.
-func titleOf(language, ko, en string) (string, error) {
+func titleOf(language, ko, en, ja string) (string, error) {
 	switch language {
 	case "ko":
 		return ko, nil
 	case "en":
 		return en, nil
+	case "ja":
+		return ja, nil
 	}
 	return "", fmt.Errorf("menu language %q is not in the menu table", language)
 }
 
 // menuLanguageInTable returns whether language is a language of the contract table.
 func menuLanguageInTable(language string) bool {
-	_, err := titleOf(language, "", "")
+	_, err := titleOf(language, "", "", "")
 	return err == nil
 }
 
@@ -165,7 +167,7 @@ func ApplicationMenuFor(language string) ([]Menu, error) {
 		title := menuAppName
 		if row.id != "app" {
 			var err error
-			if title, err = titleOf(language, row.ko, row.en); err != nil {
+			if title, err = titleOf(language, row.ko, row.en, row.ja); err != nil {
 				return nil, err
 			}
 		}
@@ -189,7 +191,7 @@ func tableItems(menu, language string) ([]MenuItem, error) {
 		if row.menu != menu || row.id == "close-all" {
 			continue
 		}
-		title, err := titleOf(language, row.ko, row.en)
+		title, err := titleOf(language, row.ko, row.en, row.ja)
 		if err != nil {
 			return nil, err
 		}

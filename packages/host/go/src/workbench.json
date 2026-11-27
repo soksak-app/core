@@ -420,6 +420,10 @@
     {
       "id": "en",
       "label": "English"
+    },
+    {
+      "id": "ja",
+      "label": "日本語"
     }
   ],
   "defaultLanguage": "en",

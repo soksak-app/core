@@ -72,15 +72,18 @@ test("the menu language follows the setting, the supported system tag, or the de
       onChange: () => () => {},
     });
     assert.equal(value("language"), "auto");
-    assert.deepEqual(MENU_LANGUAGES.map(({ id }) => id), ["ko", "en"]);
+    assert.deepEqual(MENU_LANGUAGES.map(({ id }) => id), ["ko", "en", "ja"]);
     // auto looks up the primary tag of the system language in the table. Regardless of the system language of the test context,
     // a tag in the table is kept as it is, and a tag not in the table falls back to the default language.
-    assert.ok(["ko", "en"].includes(menuLanguage()), `auto resolves to a declared language: ${menuLanguage()}`);
+    assert.ok(["ko", "en", "ja"].includes(menuLanguage()), `auto resolves to a declared language: ${menuLanguage()}`);
     await change({ language: "ko" }, "common", "test");
     assert.equal(menuLanguage(), "ko");
     await change({ language: "en" }, "common", "test");
     assert.equal(menuLanguage(), "en");
-    assert.throws(() => change({ language: "ja" }, "common", "test"), /Invalid setting language/);
+    // A choice of the declaration is a menu language, so the menu follows it (the menu of ja is the Japanese column of the table).
+    await change({ language: "ja" }, "common", "test");
+    assert.equal(menuLanguage(), "ja");
+    assert.throws(() => change({ language: "fr" }, "common", "test"), /Invalid setting language/);
     await change({ language: "auto" }, "common", "test");
     assert.equal(memory.common.language, "auto");
   } finally {

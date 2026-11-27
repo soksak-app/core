@@ -11,7 +11,7 @@ use soksak_host_tauriv2::accelerator;
 fn menu_titles(language: &str) -> Vec<String> {
     menu::MENUS
         .iter()
-        .map(|(id, _, _)| menu::menu_title(id, language).unwrap())
+        .map(|(id, _, _, _)| menu::menu_title(id, language).unwrap())
         .collect()
 }
 
@@ -20,7 +20,7 @@ fn titled_item_titles(menu_id: &str, language: &str) -> Vec<String> {
     menu::ITEMS
         .iter()
         .filter(|(row, _, source, ..)| *row == menu_id && *source == "title")
-        .map(|(_, id, _, _, _, _)| menu::item_title(menu_id, id, language).unwrap())
+        .map(|(_, id, _, _, _, _, _)| menu::item_title(menu_id, id, language).unwrap())
         .collect()
 }
 
@@ -88,7 +88,7 @@ fn table_titles_serve_both_languages() {
         assert!(
             menu::ITEMS
                 .iter()
-                .any(|(row, item, source, ko, en, _)| *row == "edit"
+                .any(|(row, item, source, ko, en, _, _)| *row == "edit"
                     && *item == id
                     && *source == "system"
                     && ko.is_empty()
@@ -137,7 +137,10 @@ fn table_titles_serve_both_languages() {
     // A language that is not in the contract table cannot build a menu.
     let error = menu::menu_title("file", "fr").unwrap_err();
     assert!(error.contains("fr"), "{error}");
-    assert!(menu::item_title("edit", "undo", "ja").is_err());
+    // Japanese is a language of the table: its titles come from the ja column, and a system item has no title in it.
+    assert_eq!(menu::menu_title("file", "ja").unwrap(), "ファイル");
+    assert_eq!(menu::item_title("app", "settings", "ja").unwrap(), "設定…");
+    assert!(menu::item_title("edit", "undo", "ja").unwrap().is_empty());
     assert!(menu::language_column("korean").is_err());
 }
 

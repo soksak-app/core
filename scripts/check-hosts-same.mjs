@@ -145,11 +145,11 @@ export function specMenuTables(specMarkdown) {
     const cells = (line) => tableCells(line).map((cell) => (/^\(.*\)$/.test(cell) ? "" : cell));
     return { header: cells(lines[0]), rows: lines.slice(2).map(cells) };
   };
-  const menus = readTable('| id | ko | en |');
+  const menus = readTable('| id | ko | en | ja |');
   return {
     languages: menus.header.slice(1),
     menus: menus.rows,
-    items: readTable('| menu | id | source | ko | en | key |').rows,
+    items: readTable('| menu | id | source | ko | en | ja | key |').rows,
   };
 }
 
@@ -162,7 +162,7 @@ export function rustMenuTables(source) {
     return [...body.matchAll(new RegExp(`\\(${Array.from({ length: width }, () => '"([^"]*)"').join(', ')}\\)`, 'g'))]
       .map((match) => match.slice(1));
   };
-  return { menus: rows('MENUS', 3), items: rows('ITEMS', 6) };
+  return { menus: rows('MENUS', 4), items: rows('ITEMS', 7) };
 }
 
 /** Proposition 3: reads the table of the Go menu builder. */
@@ -174,7 +174,7 @@ export function goMenuTables(source) {
     return [...body.matchAll(new RegExp(`\\{${Array.from({ length: width }, () => '"([^"]*)"').join(', ')}\\}`, 'g'))]
       .map((match) => match.slice(1));
   };
-  return { menus: rows('menuTable', 3), items: rows('itemTable', 6) };
+  return { menus: rows('menuTable', 4), items: rows('itemTable', 7) };
 }
 
 /** Proposition 3: compares the specification table with the tables of the two host builders. */

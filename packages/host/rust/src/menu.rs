@@ -37,51 +37,51 @@ pub enum MenuItem {
     Separator,
 }
 
-/// The contract table of the top-level menus. (id, ko, en). The title of app is the application name, so it is left
+/// The contract table of the top-level menus. (id, ko, en, ja). The title of app is the application name, so it is left
 /// empty.
-pub const MENUS: &[(&str, &str, &str)] = &[
-    ("app", "", ""),
-    ("file", "파일", "File"),
-    ("edit", "편집", "Edit"),
-    ("view", "보기", "View"),
-    ("window", "윈도우", "Window"),
-    ("help", "도움말", "Help"),
+pub const MENUS: &[(&str, &str, &str, &str)] = &[
+    ("app", "", "", ""),
+    ("file", "파일", "File", "ファイル"),
+    ("edit", "편집", "Edit", "編集"),
+    ("view", "보기", "View", "表示"),
+    ("window", "윈도우", "Window", "ウインドウ"),
+    ("help", "도움말", "Help", "ヘルプ"),
 ];
 
-/// The contract table of the menu items. (menu, id, source, ko, en, key). An item whose source is "system" keeps the
+/// The contract table of the menu items. (menu, id, source, ko, en, ja, key). An item whose source is "system" keeps the
 /// framework title and shortcut, and its key is the shortcut that the framework provides; an item whose source is
 /// "title" uses the title of the table. undo and redo are system items because AppKit sets the title of an item with
 /// the undo: or redo: action from the undo manager each time it validates the menu. Each row must be one line so that
 /// scripts/check-hosts-same.mjs can read the rows, so this table is excluded from alignment.
 #[rustfmt::skip]
-pub const ITEMS: &[(&str, &str, &str, &str, &str, &str)] = &[
-    ("app", "about", "title", "정보", "About", ""),
-    ("app", "settings", "title", "설정…", "Settings…", "cmd+,"),
-    ("app", "services", "system", "", "", ""),
-    ("app", "hide", "title", "가리기", "Hide", "cmd+h"),
-    ("app", "hide-others", "title", "기타 가리기", "Hide Others", "opt+cmd+h"),
-    ("app", "show-all", "title", "모두 보이기", "Show All", ""),
-    ("app", "quit", "title", "종료", "Quit", "cmd+q"),
-    ("file", "close-window", "title", "윈도우 닫기", "Close Window", "cmd+w"),
-    ("file", "close-all", "system", "", "", ""),
-    ("edit", "undo", "system", "", "", "cmd+z"),
-    ("edit", "redo", "system", "", "", "shift+cmd+z"),
-    ("edit", "cut", "title", "잘라내기", "Cut", "cmd+x"),
-    ("edit", "copy", "title", "복사", "Copy", "cmd+c"),
-    ("edit", "paste", "title", "붙여넣기", "Paste", "cmd+v"),
-    ("edit", "select-all", "title", "모두 선택", "Select All", "cmd+a"),
-    ("view", "text-larger", "title", "글자 크게", "Bigger Text", "cmd+="),
-    ("view", "text-smaller", "title", "글자 작게", "Smaller Text", "cmd+-"),
-    ("view", "text-default", "title", "글자 기본 크기", "Default Text Size", "cmd+0"),
-    ("view", "fullscreen", "system", "", "", ""),
-    ("window", "new-window", "title", "새 창", "New Window", "shift+cmd+n"),
-    ("window", "bring-all-to-front", "system", "", "", ""),
-    ("help", "debug", "title", "디버그", "Debug", ""),
+pub const ITEMS: &[(&str, &str, &str, &str, &str, &str, &str)] = &[
+    ("app", "about", "title", "정보", "About", "情報", ""),
+    ("app", "settings", "title", "설정…", "Settings…", "設定…", "cmd+,"),
+    ("app", "services", "system", "", "", "", ""),
+    ("app", "hide", "title", "가리기", "Hide", "隠す", "cmd+h"),
+    ("app", "hide-others", "title", "기타 가리기", "Hide Others", "ほかを隠す", "opt+cmd+h"),
+    ("app", "show-all", "title", "모두 보이기", "Show All", "すべてを表示", ""),
+    ("app", "quit", "title", "종료", "Quit", "終了", "cmd+q"),
+    ("file", "close-window", "title", "윈도우 닫기", "Close Window", "ウインドウを閉じる", "cmd+w"),
+    ("file", "close-all", "system", "", "", "", ""),
+    ("edit", "undo", "system", "", "", "", "cmd+z"),
+    ("edit", "redo", "system", "", "", "", "shift+cmd+z"),
+    ("edit", "cut", "title", "잘라내기", "Cut", "カット", "cmd+x"),
+    ("edit", "copy", "title", "복사", "Copy", "コピー", "cmd+c"),
+    ("edit", "paste", "title", "붙여넣기", "Paste", "ペースト", "cmd+v"),
+    ("edit", "select-all", "title", "모두 선택", "Select All", "すべてを選択", "cmd+a"),
+    ("view", "text-larger", "title", "글자 크게", "Bigger Text", "文字を大きく", "cmd+="),
+    ("view", "text-smaller", "title", "글자 작게", "Smaller Text", "文字を小さく", "cmd+-"),
+    ("view", "text-default", "title", "글자 기본 크기", "Default Text Size", "文字の標準サイズ", "cmd+0"),
+    ("view", "fullscreen", "system", "", "", "", ""),
+    ("window", "new-window", "title", "새 창", "New Window", "新規ウインドウ", "shift+cmd+n"),
+    ("window", "bring-all-to-front", "system", "", "", "", ""),
+    ("help", "debug", "title", "디버그", "Debug", "デバッグ", ""),
 ];
 
 /// The languages of the table and their title columns. When a language column is added to the contract table, this
 /// table grows with it.
-const LANGUAGES: &[(&str, usize)] = &[("ko", 1), ("en", 2)];
+const LANGUAGES: &[(&str, usize)] = &[("ko", 1), ("en", 2), ("ja", 3)];
 
 /// The default language. The initial menu uses it when the system language is not a language of the table.
 const DEFAULT_LANGUAGE: &str = "en";
@@ -116,15 +116,15 @@ pub fn menu_title(id: &str, language: &str) -> Result<String, String> {
     let column = language_column(language)?;
     MENUS
         .iter()
-        .find(|(menu, _, _)| *menu == id)
+        .find(|(menu, _, _, _)| *menu == id)
         .ok_or_else(|| format!("the menu table has no menu {id:?}"))
-        .and_then(|(_, ko, en)| column_title(&[ko, en], column))
+        .and_then(|(_, ko, en, ja)| column_title(&[ko, en, ja], column))
 }
 
 /// The titles by language of the item (menu, id) in the contract table.
 pub fn item_title(menu: &str, id: &str, language: &str) -> Result<String, String> {
     let column = language_column(language)?;
-    item_row(menu, id).and_then(|row| column_title(&[row.3, row.4], column))
+    item_row(menu, id).and_then(|row| column_title(&[row.3, row.4, row.5], column))
 }
 
 /// The page command that the item of table id runs, or `None` when the item runs none.
@@ -175,7 +175,7 @@ pub fn set_language(app: &AppHandle, language: &str) -> Result<(), String> {
 pub fn build(language: &str) -> Result<Vec<Menu>, String> {
     language_column(language)?;
     let mut menus = Vec::new();
-    for id in MENUS.iter().map(|(menu, _, _)| *menu) {
+    for id in MENUS.iter().map(|(menu, _, _, _)| *menu) {
         let submenu = match id {
             "app" => app_submenu(language),
             "file" => file_submenu(language),
@@ -340,6 +340,7 @@ fn item_row(
         &'static str,
         &'static str,
         &'static str,
+        &'static str,
     ),
     String,
 > {
@@ -347,12 +348,12 @@ fn item_row(
         .iter()
         .find(|(row_menu, row_id, ..)| *row_menu == menu && *row_id == id)
         .ok_or_else(|| format!("the menu table has no {menu:?} item {id:?}"))?;
-    Ok((row.0, row.1, row.2, row.3, row.4, row.5))
+    Ok((row.0, row.1, row.2, row.3, row.4, row.5, row.6))
 }
 
 /// The key-format shortcut of the item (menu, id) in the contract table.
 pub fn item_key(menu: &str, id: &str) -> Result<&'static str, String> {
-    item_row(menu, id).map(|row| row.5)
+    item_row(menu, id).map(|row| row.6)
 }
 
 /// Chooses the value of the language column among the title columns of the table.

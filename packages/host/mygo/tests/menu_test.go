@@ -175,3 +175,18 @@ func TestApplicationMenuAppHasSettings(t *testing.T) {
 		t.Fatalf("the settings item runs %q (%v), want core.settings.open", command, ok)
 	}
 }
+
+// contract: menu.application.japanese-titles
+func TestApplicationMenuJapaneseTitles(t *testing.T) {
+	menu, err := adapter.ApplicationMenuFor("ja")
+	if err != nil {
+		t.Fatalf("the application menu of ja is not built: %v", err)
+	}
+	if got, want := labels(menu.Items())[1:], []string{"ファイル", "編集", "表示", "ウインドウ", "ヘルプ"}; !slices.Equal(got, want) {
+		t.Fatalf("top-level menus = %v, want %v", got, want)
+	}
+	view := submenuOf(menu, "表示")
+	if got, want := labels(view)[:3], []string{"文字を大きく", "文字を小さく", "文字の標準サイズ"}; !slices.Equal(got, want) {
+		t.Fatalf("View menu text items = %v, want %v", got, want)
+	}
+}
