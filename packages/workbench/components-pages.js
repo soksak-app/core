@@ -49,9 +49,9 @@ export function folderBox(children) {
   return wrap;
 }
 
-/** The path of a folder control, in a fixed-width font, with the whole path as its title (docs/spec/settings.md#controls). */
+/** The path of a folder control, the path of the design (.set-path), with the whole path as its title (docs/spec/settings.md#controls). */
 export function folderPath(text) {
-  const path = element("span", "set-folder__path", text);
+  const path = element("span", "set-path", text);
   path.title = text;
   return path;
 }

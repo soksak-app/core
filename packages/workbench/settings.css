@@ -659,6 +659,14 @@
   overflow-wrap: anywhere;
 }
 
+/* A path is the path of the design (.ln-path, .integ-p): the UI mono font at set-text-xs in the muted color. The rule stands after
+   .set-caption, so the folder caption takes its size. */
+.set-path {
+  color: var(--muted);
+  font-family: var(--ui-mono-font);
+  font-size: var(--set-text-xs);
+}
+
 /* The component set (settings-components.js). Each rule is the rule of the settings design (settings-36, section 폼 컴포넌트) on the
    tokens of workbench.json: .c-btn, .c-toggle, .c-seg, .c-badge and .c-chip (docs/spec/settings.md#controls). The design colors map to
    the theme: bg2 card, bg3 bg, bg4 inset, line rule, line2 edge, fg2 and fg3 muted, acc rail, acc-soft chip-on, err no. */

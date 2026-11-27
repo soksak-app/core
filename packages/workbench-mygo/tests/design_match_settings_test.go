@@ -47,28 +47,27 @@ func TestTheFolderCaptionBreaksAfterItsSeparatorsInsideThePane(t *testing.T) {
 	if folder.Label != root {
 		t.Fatalf("the caption shows %q, not the whole path %q", folder.Label, root)
 	}
-	tabs, ok := groupLabeled(nodes, "설정 범위")
-	if !ok {
-		t.Fatal("no group of the scope buttons")
-	}
-	pane := tabs.Bounds
-	if folder.Bounds.X < pane.X-0.5 || folder.Bounds.X+folder.Bounds.W > pane.X+pane.W+0.5 {
-		t.Fatalf("the caption %+v runs past the pane %+v", folder.Bounds, pane)
-	}
 	declared, err := workbench.Declared()
 	if err != nil {
 		t.Fatal(err)
 	}
-	small, _ := declared.Metric("text-small-at-base")
+	// The head stands in the content pane inside its padding set-pane-pad-x at each side.
+	content, ok := exposedNode(nodes, "core.settings-tab.pane", "")
+	if !ok {
+		t.Fatal("no content pane of the settings tab")
+	}
+	padX, _ := declared.Metric("set-pane-pad-x")
+	pane := ui.Rect{X: content.Bounds.X + float32(padX), Y: content.Bounds.Y, W: content.Bounds.W - 2*float32(padX), H: content.Bounds.H}
+	if folder.Bounds.X < pane.X-0.5 || folder.Bounds.X+folder.Bounds.W > pane.X+pane.W+0.5 {
+		t.Fatalf("the caption %+v runs past the pane %+v", folder.Bounds, pane)
+	}
+	// The caption is a path of the tab: the UI mono font at set-text-xs (docs/spec/settings.md#page-head).
+	small, _ := declared.Metric("set-text-xs")
 	base, _ := declared.Metric("text-base")
 	// The card sets the line height of the chrome for all of its text.
 	leading, _ := declared.Metric("line-height")
-	catalog, err := workbench.ReadSettingsCatalog()
-	if err != nil {
-		t.Fatal(err)
-	}
 	values := status[map[string]any](t, f.shellFixture, "core.settings")["values"].(map[string]any)
-	stack := catalog.Stack(values["font"].(string))
+	stack := declared.ChromeValue("ui-mono-font")
 	size := float32(values["size"].(float64) * small / base)
 	// A line box takes the whole points of its line height (docs/spec/settings.md#layout-values).
 	line := float32(math.Floor(float64(size)*leading + 1e-3))
