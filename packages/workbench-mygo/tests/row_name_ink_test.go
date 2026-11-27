@@ -5,7 +5,7 @@ import (
 )
 
 // rowNameInk returns the ink box, in DIPs, of the name of the project row item: the first run of text to the right of the mark,
-// on the top half of the row, before the open badge. The background is the pixel at the top edge of the row, in its middle.
+// on the top half of the row, before the open badge. Runs split at a gap of 4 DIPs, wider than any gap between letters. The background is the pixel at the top edge of the row, in its middle.
 func rowNameInk(t *testing.T, f *shellFixture, item string) (x0, y0, x1, y1 float32) {
 	t.Helper()
 	row := exposedNodeOf(f, "core.home.open", item)
@@ -29,7 +29,7 @@ func rowNameInk(t *testing.T, f *shellFixture, item string) (x0, y0, x1, y1 floa
 	left := int((mark.X + mark.W + 12) * scale)
 	top, bottom := int(row.Bounds.Y*scale), int((row.Bounds.Y+row.Bounds.H/2)*scale)
 	right := int((row.Bounds.X + row.Bounds.W) * scale)
-	gap := int(8 * scale)
+	gap := int(4 * scale)
 	runStart, runEnd, last := -1, -1, -1000
 	for px := left; px < right; px++ {
 		any := false

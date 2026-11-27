@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-27
+- F1290-23: The name of a project row is 6 points from its open badge, the declared home-name-gap.
 - F1290-23: The project home search field starts 18 points below the brand, with the brand margin home-brand-below.
 - F1290-23: The project home reads the launcher metrics of the web (home-brand-mark, home-brand-text, set-text, home-name-text) in place of four duplicate keys, with the same values.
 - F1290-11: The card tool icons are set by the components of components-bars.js, so card-tools.js sets no markup itself.
