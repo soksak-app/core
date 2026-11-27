@@ -103,6 +103,7 @@
 - F1217-17-23: 작업 공간과 플러그인 페이지의 사이드바 목록이 선언된 Order 컴포넌트를 카드 하나로 웹 host에서 그린다.
 - F1217-17-23-1: mygo host가 작업 공간과 플러그인 페이지의 사이드바 목록을 선언된 Order 컴포넌트로 카드 하나에 그리고, 단축키 안내를 카드 아래에 둔다.
 - F1217-17-3-1: 세트 이름 칸이 비어 있는 동안 웹과 mygo 모두 이름이 필요하다. 줄을 보인다.
+- F1289-2-2: mygo workbench가 선언된 모드 선택지 dark, light, system을 제공하고, 모드 system에서 고른 테마를 그 모드로 저장한다.
 - F1289-2-1: mygo workbench가 모드 system을 시스템 외형에서 정한다.
 - F1289-1: 애플리케이션 외형을 native에서 관찰하고 Go platform 작업으로 읽으며, Windows는 not implemented를 반환한다.
 - F1217-17-8: 찾아보기 행이 버전 앞에 plugin의 package를 보인다.

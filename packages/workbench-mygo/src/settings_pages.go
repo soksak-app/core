@@ -48,7 +48,7 @@ func (s *Shell) buildLook(b *settingsBuilder) error {
 	theme.controls = append(theme.controls, s.overrideControls(b, "theme", "전역 테마 사용")...)
 	// The row is the key of the theme, so the search finds it on this page (docs/spec/settings.md#search).
 	theme.key = "theme"
-	mode, err := s.choiceRow(b, "모드", "mode", map[string]string{"dark": "어두움", "light": "밝음"})
+	mode, err := s.choiceRow(b, "모드", "mode", map[string]string{"dark": "어두움", "light": "밝음", "system": "시스템 따름"})
 	if err != nil {
 		return err
 	}

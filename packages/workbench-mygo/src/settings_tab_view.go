@@ -1211,7 +1211,7 @@ func (s *SettingsStore) pageTheme() (map[string]any, error) {
 		return nil, err
 	}
 	colors := theme.Dark
-	if values["mode"] == "light" {
+	if s.SchemeOf(values["mode"]) == "light" {
 		colors = theme.Light
 	}
 	tokens := map[string]string{}
@@ -1299,8 +1299,12 @@ func (s *Shell) tellLanguage(locale string) {
 
 // Scheme is the color scheme of the effective mode. The stored mode is one that the settings choose, so a mode without a scheme
 // is a broken settings store, and Scheme stops with the error that names it.
-func (s *SettingsStore) Scheme() string {
-	scheme, err := effectiveScheme(fmt.Sprint(s.Value("mode")), s.systemDark.Load())
+func (s *SettingsStore) Scheme() string { return s.SchemeOf(s.Value("mode")) }
+
+// SchemeOf is the color scheme of mode, which is a stored mode of the settings. It stops with the error of a mode without a scheme,
+// as Scheme does.
+func (s *SettingsStore) SchemeOf(mode any) string {
+	scheme, err := effectiveScheme(fmt.Sprint(mode), s.systemDark.Load())
 	if err != nil {
 		panic(err)
 	}
