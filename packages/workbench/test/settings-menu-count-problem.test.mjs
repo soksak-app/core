@@ -1,0 +1,39 @@
+// The count of the menu item 설치됨 follows the rule of the settings design (settings-36, the item 설치됨 of the menu): a warn badge
+// 문제 <n> when a plugin has a problem, else an acc badge 업데이트 <n> when a plugin has an update, else the plain count
+// (docs/spec/settings.md#menu). The host calls are answered by the page-wire case library-plugins-list, whose tty has the update 0.2.0
+// and whose lone is available and not installed.
+import assert from "node:assert/strict";
+import test from "node:test";
+import { selectPageWire } from "@soksak/runtime";
+
+const wire = selectPageWire("library-plugins-list");
+const { startSettingsTab, openSettingsTab } = await import("./support/settings-tab-window.mjs");
+// The loaded plugin db requires lone, which the state lists as available and not installed: a missing dependency.
+const ctx = await startSettingsTab(null, {
+  connect: false,
+  setup: async () => {
+    const { installEnvironment } = await import("../environment.js");
+    const surface = { composition: { kind: "view", page: "ui/page.html", regions: [{ name: "page", kind: "document", input: "native" }], overlays: [] } };
+    const refused = installEnvironment({
+      runtime: "runtime",
+      workspace: { focus: "main", grid: { root: { card: "main", tabs: [{ plugin: "db", title: "디비" }] } } },
+      sidebars: { sets: [], links: [] },
+    }, { plugins: [{ id: "db", package: "@fixture/db", version: "2.0.0", folder: "/installed/plugin", manifest: {
+      id: "db", name: "디비", description: "디비 표면.", mark: "d", icon: "<path/>", surface, dependencies: { lone: "^1.0.0" } } }] });
+    if (refused.length > 0) throw new Error(`fixture refused: ${refused.join(", ")}`);
+  },
+});
+const { pluginOperations, appUpdate } = await import("../installed-plugins.js");
+const installing = pluginOperations.run("install", "db");
+wire.release();
+await installing;
+await pluginOperations.refreshOutdated();
+await appUpdate.refresh();
+await pluginOperations.refresh();
+
+test("the item 설치됨 shows the warn badge 문제 <n> while a plugin has a missing dependency, before the updates", async () => {
+  await openSettingsTab(ctx);
+  const item = document.querySelector('#settingsTab [data-key="nav:installed"]');
+  const count = item.querySelector(".set-badge, .set-count");
+  assert.deepEqual([count?.className, count?.dataset.tone, count?.textContent, count?.title], ["set-badge", "warn", "1", "문제 1"]);
+});
