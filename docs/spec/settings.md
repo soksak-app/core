@@ -476,7 +476,7 @@ The value that a `source` gives is read as follows. A `source` that gives `null`
 
 - Badge: a list of `{label, tone}`, one badge for each entry; `tone` is `ok`, `warn`, `acc` or `neutral`.
 - Chip with `source`: a list of `{value, label}`, the form of the `values` of Segmented and Select; one chip for each entry.
-- Status: the `parts` list of the value of `core.setup`; each part is `{part, file, state, reason?, error?}`, where `state` is `ok`, `missing` or `error`, and `reason` is `absent`, `differs`, `codex absent` or `codex differs`. A `missing` part with reason `differs` shows `다름`, one with reason `absent` shows `없음`, and a part with `error` shows its `error` text through the error display path.
+- Status: the `parts` list of the value of `core.setup`; each part is `{part, file, state, reason?, error?}`, where `state` is `ok`, `missing` or `error`, and `reason` is `absent`, `differs`, `codex absent` or `codex differs`. A `missing` part with reason `differs` shows `다름`, one with reason `absent` shows `없음`, and a part with `error` shows its `error` text through the error display path, with the badge `오류` (tone warn).
 - AccountList: the `accounts` list of the value of `core.accounts`, which is `{plugin, accounts}` or `null`; each account is `{id, name, kind, login, until, usage}`.
 - PluginHead, InstalledList, BrowseRow and PluginRow read the `plugins` list of the value of `core.plugins`; LookPreview, SetList and SetEditor read the value of `core.settings`.
 
