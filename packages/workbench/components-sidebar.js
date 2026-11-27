@@ -1,8 +1,8 @@
 // The components of the sidebars of a window and of a card: the sections with their header, tabs, actions, body and divider, the
 // warning line and chip of a missing plugin, and the edge button of a hidden side (docs/spec/external-sidebars.md). Each object of these
 // modules is drawn here once, and the modules compose these components. A command is bound by the module that owns the object.
-import { mark } from "./commands.js";
 import { designIcon, icon } from "./icons.js";
+import { button as componentButton } from "./settings-components.js";
 
 /** Creates an element with a class and a text, in the document that owns the sidebar. */
 function element(tag, className = "", text = null, doc = document) {
@@ -13,18 +13,17 @@ function element(tag, className = "", text = null, doc = document) {
 }
 
 /**
- * The warning line of a missing plugin: its title and text, and its button when the warning has one. The sidebar form (sidebar: true)
- * starts with the warn icon of the design, in the place of the sidebar warning (settings-36 11, .miss-note.sb).
+ * The warning line of a missing plugin, the .miss-note of the settings design: the warn icon, its title and text, and the small
+ * secondary Button of the component set when the warning has one. A set card draws it as one wrapping line; the sidebar form
+ * (sidebar: true) stands the icon column beside the text and the button under the text (settings-36 11, .miss-note.sb).
  */
 export function missingLine(doc, { plugin, title, text, button }, { sidebar = false } = {}) {
   const node = element("div", "missing-line missing-line--warn", null, doc);
-  if (sidebar) {
-    node.classList.add("missing-line--sidebar");
-    const mark = element("span", "missing-line__icon", null, doc);
-    mark.setAttribute("aria-hidden", "true");
-    mark.innerHTML = designIcon("badge-warn");
-    node.append(mark);
-  }
+  if (sidebar) node.classList.add("missing-line--sidebar");
+  const glyph = element("span", "missing-line__icon", null, doc);
+  glyph.setAttribute("aria-hidden", "true");
+  glyph.innerHTML = designIcon("badge-warn");
+  node.append(glyph);
   node.setAttribute("role", "status");
   node.dataset.expose = "core.sidebar.missing";
   node.dataset.plugin = plugin;
@@ -32,11 +31,7 @@ export function missingLine(doc, { plugin, title, text, button }, { sidebar = fa
   node.title = label.textContent;
   node.append(label);
   if (button) {
-    const control = element("button", "missing-line__button", button.label, doc);
-    control.type = "button";
-    control.dataset.expose = "core.sidebar.missing";
-    mark(control, button.command, button.params);
-    node.append(control);
+    node.append(componentButton({ label: button.label, size: "sm", command: button.command, params: button.params, expose: "core.sidebar.missing" }));
   }
   return node;
 }

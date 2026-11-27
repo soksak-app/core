@@ -117,6 +117,8 @@ func (s *Shell) drawControl(c *ui.Context, control *SettingsControl, pane settin
 	switch control.kind {
 	case controlButton:
 		s.drawButton(c, control, pane)
+	case controlMissing:
+		drawMissingNote(c, s.binder, control.Name, control.item(), control.item()+":missing", control.Label, *control.missing, s.missingLook(), false)
 	case controlSwatch:
 		s.drawSwatch(c, control, pane)
 	case controlSwitch:
@@ -220,35 +222,14 @@ func (s *Shell) drawButton(c *ui.Context, control *SettingsControl, pane setting
 	if control.Disabled {
 		button.Disabled(true).Opacity(float32(s.options.Declared.ChromeNumber("set-disabled-opacity", ""))).Cursor(ui.CursorNotAllowed)
 	}
-	// The variants of the design (.set-btn): secondary has the edge on the card, primary the rail, ghost no edge and the muted text on
-	// the page, and danger the no color mixed into the edge; a hover lays the inset over the fill, and danger the faded no color.
-	edge, fill, ink := s.palette.Edge, s.palette.Card, s.palette.Fg
-	hover := faded(s.palette.Fg, s.chromePercent("inset-mix"))
-	switch {
-	case control.Primary:
-		edge, fill, hover = s.palette.Rail, s.palette.Rail, ui.Color{}
-	case control.variant == "ghost":
-		edge, fill, ink = ui.Color{}, ui.Color{}, s.palette.Muted
-		if button.Hovered() {
-			ink = s.palette.Fg
-		}
-	case control.variant == "danger":
-		edge, ink = mixed(s.palette.No, s.palette.Edge, s.chromePercent("set-danger-edge-mix")), s.palette.No
-		hover = faded(s.palette.No, s.chromePercent("set-danger-hover-mix"))
-	}
+	look := s.buttonLook(control.variant, control.Primary, control.small, pane)
 	if on {
-		fill = faded(s.palette.Fg, s.metrics.chipSelMix)
+		look.Fill = faded(s.palette.Fg, s.metrics.chipSelMix)
 	}
-	if button.Hovered() && hover.A > 0 {
-		fill = over(fill, hover)
-	}
-	button.Padding(pane.fieldPadY, pane.buttonPadX).Border(s.palette.BorderWidth, edge).Radius(s.radiusSmall()).Background(fill).AlignItems(ui.Center)
+	ink := paintButton(button, look)
 	// A button with an icon holds its label in a row, so its text is the name the frame reads and the name of the button is not set twice.
 	if control.Icon == "" {
 		button.Label(control.Label)
-	}
-	if control.small {
-		button.Height(pane.buttonSmH)
 	}
 	if control.title != "" {
 		// The title of the button shows as its tip, as the title attribute of the button does (docs/spec/settings.md#pages).
@@ -870,6 +851,39 @@ func (s *Shell) segmentChoice(c *ui.Context, button ui.Element, label string, on
 	button.Padding(pane.segButtonPadY, pane.segButtonPadX).Radius(s.radiusSmall()).AlignItems(ui.Center).Label(label).Children(func() {
 		ui.Text(c, label).NoWrap().FontSize(s.textSmall()).TextColor(color)
 	})
+}
+
+// buttonLook is the look of a Button of the component set in a variant (.set-btn): secondary has the edge on the card, primary the rail,
+// ghost no edge and the muted text on the page that the pointer turns to the text color, and danger the no color mixed into the edge; a
+// hover lays the inset over the fill, and over danger the faded no color. A small button is button-sm-h high.
+func (s *Shell) buttonLook(variant string, primary, small bool, pane settingsPane) ButtonLook {
+	look := ButtonLook{Edge: s.palette.Edge, Fill: s.palette.Card, Ink: s.palette.Fg, Hover: faded(s.palette.Fg, s.chromePercent("inset-mix")),
+		Border: s.palette.BorderWidth, Radius: s.radiusSmall(), PadY: pane.fieldPadY, PadX: pane.buttonPadX, Gap: pane.btnGap, Text: s.textControl()}
+	switch {
+	case primary:
+		look.Edge, look.Fill, look.Hover = s.palette.Rail, s.palette.Rail, ui.Color{}
+	case variant == "ghost":
+		look.Edge, look.Fill, look.Ink, look.HoverInk = ui.Color{}, ui.Color{}, s.palette.Muted, s.palette.Fg
+	case variant == "danger":
+		look.Edge, look.Ink = mixed(s.palette.No, s.palette.Edge, s.chromePercent("set-danger-edge-mix")), s.palette.No
+		look.Hover = faded(s.palette.No, s.chromePercent("set-danger-hover-mix"))
+	}
+	if small {
+		look.Height = pane.buttonSmH
+	}
+	return look
+}
+
+// missingLook is the look of the missing note of the design at the settings of the window: the warning color of the theme, the miss-*
+// lengths of the card form, the sidebar-miss-* lengths and the margin space-2 of the side form, the warn icon, and the small secondary
+// Button (docs/spec/plugins.md#missing-plugins).
+func (s *Shell) missingLook() MissingLook {
+	metric := func(name string) float32 {
+		return float32(s.options.Declared.ChromeNumber(name, "px"))
+	}
+	return MissingLook{Warn: s.palette.Warn, Text: metric("miss-text"), Gap: metric("miss-gap"), Icon: metric("miss-icon"),
+		SideText: metric("sidebar-miss-text"), SideLine: float32(s.options.Declared.ChromeNumber("sidebar-miss-lh", "")), SideCol: metric("sidebar-miss-col"),
+		SideMargin: metric("space-2"), Glyph: s.designIcon("badge-warn"), Button: s.buttonLook("secondary", false, true, s.readSettingsPane())}
 }
 
 // drawToolbar draws a toolbar row, the head of 설치됨 in the settings design: one wrapping line with the gap space-2 and the margin
