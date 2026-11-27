@@ -5876,7 +5876,7 @@ macOS의 터미널 키보드 전달을 수정했다(2026-09-20). Tauri의 빈 �
 
 - [ ] F1259 — P1, F1250의 일부: 컴포넌트 시트 page는 각 폼 컴포넌트를 한 번씩 담고, 디자인, mygo, Wails, Tauri에서 한 조건으로 비교한다. 조건: 창 1200×800, zoom 1, 밝음과 어두움. 하위: -1 디자인 시트, -2 픽스처 plugin `e2e/fixtures/component-sheet`, -3 web 렌더러가 그린다(settings-app-check), -4 mygo 렌더러가 그린다, -5 비교: 모든 크기가 0.5 안에서 같고 모든 캡처를 검사한다.
   - [~] F1259-2 — 컴포넌트 시트 픽스처 `e2e/fixtures/component-sheet/componentsheet/plugin.json`은 선언 형식의 settings page 하나를 선언한다. section은 하나이고, 컴포넌트마다 item이 하나다. Button은 variant 세 개(primary, sm, 비활성)이고, 이어서 Toggle, Segmented, Select, validate가 있는 Text, Number, Slider, Search, Badge, Chip, Order, Theme, Status다. 완료: 시험 `e2e/fixtures/component-sheet/component-sheet.test.mjs`가 픽스처를 일회용 설정 폴더에 설치하고 item을 선언 순서로 나열한다. 남은 것: 픽스처가 선언 reader의 validator(design-setup)를 통과해야 한다. 이 브랜치에는 아직 없다. Select는 규칙이 네 개 이상을 요구하므로 값이 네 개다. 디자인 시트의 select는 세 개다(컴포넌트 규칙 참고).
-  - [ ] F1259-1 — 설정 선언의 폼 컴포넌트 디자인 시트. 디자인 파일의 폼 컴포넌트 section에서 만든다.
+  - [o] F1259-1 — 설정 선언의 폼 컴포넌트 디자인 시트. 디자인 파일의 폼 컴포넌트 section에서 만든다. `docs/spec/cases/form-components-sheet.json`은 13개 행(Button, Toggle, Segmented, Select, Text, Number, Slider, Search, Badge, Chip, Order, Theme, Status)을 실측한 CSS와 팩토리 크기로 담고, 각 측정값에 디자인 파일 줄을 붙인다. 조건은 창 1200×800, zoom 1, 밝음과 어두움이다. Red: 시트 테스트가 없는 시트 파일에 대해 ENOENT로 실패했다. Green: 시트 테스트 3/3 통과.
   - [ ] F1259-3 — web 렌더러가 선언으로 컴포넌트 시트 page를 그린다(settings-app-check).
     - [o] F1259-3-1 — accent 위 글자색 두 개는 `workbench.json`의 chrome 값 `acc-fg-on-light`(#111111)와 `acc-fg-on-dark`(#ffffff)이고, web의 `accentForeground`와 mygo의 `AccentForeground`가 읽는다. mygo 함수는 이 색을 literal로 가졌고, mygo literal 검사가 이를 거부한다.
   - [ ] F1259-4 — mygo 렌더러가 선언으로 컴포넌트 시트 page를 그린다.

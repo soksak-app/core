@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 - F1290-14-4b: The section contract drops `actions`, the fold of a section and the section size: a sidebar has no divider, and the validators refuse a manifest with `actions` and a stored sidebar entry with `folded` or `sizes`.
+- F1259-1: The form-component design sheet `docs/spec/cases/form-components-sheet.json` records the thirteen rows of the form-component section with their measured CSS and factory sizes and the design-file line of each measure, under window 1200 by 800, zoom 1, light and dark; `packages/workbench/test/form-components-sheet.test.mjs` checks its shape.
 - F1290-23: The home path row labels the path with its colon, and its padding, gap and text size come from the declared empty-row metrics.
 - F1290-23: The project group caption is inset within the list by the declared group padding, at 11 points weight 650.
 - F1290-33: The icon of an activity is drawn by the component drawActivityIcon of components_activity.go.
