@@ -1769,13 +1769,14 @@ var settingComponentFields = map[string][]string{
 	"SetList":       {"source", "commands"},
 	"SetEditor":     {"source", "commands"},
 	"AccountList":   {"source", "commands"},
+	"SetupStatus":   {"source", "commands"},
 }
 
 // settingDataComponents are the components that show a status, so each names its source.
-var settingDataComponents = []string{"Status", "Badge", "PluginHead", "PluginRow", "InstalledList", "BrowseHead", "BrowseRow", "LookPreview", "SetList", "SetEditor", "AccountList"}
+var settingDataComponents = []string{"Status", "Badge", "PluginHead", "PluginRow", "InstalledList", "BrowseHead", "BrowseRow", "LookPreview", "SetList", "SetEditor", "AccountList", "SetupStatus"}
 
 // settingCommandsComponents are the data components that name their rows by commands (docs/spec/settings.md#controls).
-var settingCommandsComponents = []string{"Status", "PluginHead", "PluginRow", "InstalledList", "BrowseHead", "BrowseRow", "SetList", "SetEditor", "AccountList"}
+var settingCommandsComponents = []string{"Status", "PluginHead", "PluginRow", "InstalledList", "BrowseHead", "BrowseRow", "SetList", "SetEditor", "AccountList", "SetupStatus"}
 
 // settingKeyedComponents are the components that store a value under a key, so they need a key or a source and a default.
 var settingKeyedComponents = []string{"Toggle", "Segmented", "Select", "Text", "Number", "Slider", "Order", "Theme", "Folder"}
@@ -1998,12 +1999,15 @@ func checkSettingItem(where, section string, index int, raw any, declared []stri
 		if component == "AccountList" && len(commands) != 6 {
 			return settingError(where, place, "component AccountList needs the six commands add, rename, remove, login, login-cancel and logout")
 		}
+		if component == "SetupStatus" && len(commands) != 3 {
+			return settingError(where, place, "component SetupStatus needs the three commands check, install and change")
+		}
 		// Each position names a command the plugin exposes; the position carries the role (docs/spec/settings.md#controls).
-		if component == "AccountList" {
+		if component == "AccountList" || component == "SetupStatus" {
 			for position, name := range commands {
 				text, _ := name.(string)
 				if !slices.Contains(declared, text) {
-					return settingError(where, place, fmt.Sprintf("component AccountList command %d %s is not a declared command", position+1, text))
+					return settingError(where, place, fmt.Sprintf("component %s command %d %s is not a declared command", component, position+1, text))
 				}
 			}
 		}
