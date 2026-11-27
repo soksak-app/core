@@ -142,11 +142,11 @@
 
 | 라벨 | 컨트롤 | 범위 | 기본값 | 범위 구분 |
 | --- | --- | --- | --- | --- |
-| `통로`(설명 `카드 사이 간격. 0이면 카드가 선 하나를 공유한다.`) | 단위 `px`가 붙은 슬라이더 | 0–48 | 테마 값 | 전역과 프로젝트 |
-| `모서리`(설명 `카드 모서리의 둥글기.`) | 단위 `px`가 붙은 슬라이더 | 0–24 | 테마 값 | 전역과 프로젝트 |
-| `폰트` | 셀렉트 | `시스템 고정폭`(`mono-system`), `SF Mono / Menlo`(`mono-sf`), `JetBrains Mono`(`mono-jet`), `시스템 비례`(`sans-system`), `Inter`(`sans-inter`) | 테마 값 | 전역과 프로젝트 |
-| `글자 크기` | 단위 `px`가 붙은 스테퍼 `− value +` | 10–18 | 테마 값 | 전역과 프로젝트 |
-| `textSize` | 글자 크기 단계의 셀렉트 | 0.5, 0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3 | 1 | 전역 전용 |
+| `통로`(설명 `카드 사이 간격. 0이면 카드가 선 하나를 공유한다.`) | 단위 `px`가 붙은 슬라이더 | 0–32 | 테마 값 | 전역과 프로젝트 |
+| `모서리`(설명 `카드 모서리의 둥글기.`) | 단위 `px`가 붙은 슬라이더 | 0–20 | 테마 값 | 전역과 프로젝트 |
+| `폰트` | 셀렉트 | `시스템 고정폭`(`mono-system`), `JetBrains Mono`(`mono-jet`), `D2Coding`(`mono-d2coding`), `시스템 기본`(`sans-system`) | 테마 값 | 전역과 프로젝트 |
+| `글자 크기` | 단위 `px`가 붙은 스테퍼 `− value +` | 10–20 | 테마 값 | 전역과 프로젝트 |
+| `글자 크기 단계` | 글자 크기 단계의 셀렉트 | 0.5, 0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3 | 1 | 전역 전용 |
 
 묶음 `표시`:
 
@@ -590,10 +590,10 @@ Order 컴포넌트는 네 방향의 순서 목록을 카드 하나 안에 그린
 | `projectOpening` | `tabs` 또는 `windows`, 전역 범위 |
 | `theme` | `midnight`, `nord`, `solar`, `forest`, `ember`, `slate`, `mist`, `grape`, `sand`, `paper` |
 | `mode` | `dark` 또는 `light` |
-| `font` | `mono-system`, `mono-sf`, `mono-jet`, `sans-system`, `sans-inter` |
-| `gap` | 0부터 48까지의 정수(px). 인접한 두 카드 사이의 간격 전체다. 평면과 스테이지 가장자리 사이의 여백은 간격의 절반이다. 0이면 두 카드가 한 줄을 공유한다. 평면 간격은 테두리 너비이고, 카드는 자기 테두리와 모서리를 그리지 않는다. 탭 드래그의 drop zone은 모서리를 그리지 않고 테두리 너비의 테두리를 그린다. 스테이지는 여백이 없고 위 줄을 space bar의 아래 줄과 공유한다. 프로젝트 탭이 왼쪽에 있으면 왼쪽 줄도 프로젝트 열의 오른쪽 줄과 공유한다. 그래서 평면의 가장자리는 양쪽에서 한 줄이다(seam) |
-| `radius` | 0부터 24까지의 정수(px) |
-| `size` | 10부터 18까지의 정수(px) |
+| `font` | `mono-system`, `mono-jet`, `mono-d2coding`, `sans-system` |
+| `gap` | 0부터 32까지의 정수(px). 인접한 두 카드 사이의 간격 전체다. 평면과 스테이지 가장자리 사이의 여백은 간격의 절반이다. 0이면 두 카드가 한 줄을 공유한다. 평면 간격은 테두리 너비이고, 카드는 자기 테두리와 모서리를 그리지 않는다. 탭 드래그의 drop zone은 모서리를 그리지 않고 테두리 너비의 테두리를 그린다. 스테이지는 여백이 없고 위 줄을 space bar의 아래 줄과 공유한다. 프로젝트 탭이 왼쪽에 있으면 왼쪽 줄도 프로젝트 열의 오른쪽 줄과 공유한다. 그래서 평면의 가장자리는 양쪽에서 한 줄이다(seam) |
+| `radius` | 0부터 20까지의 정수(px) |
+| `size` | 10부터 20까지의 정수(px) |
 | `textSize` | [글자 크기 단계](text-size.ko.md)의 값, 전역 범위, 기본값 1 |
 | `projectTabs` | `top`, `bottom`, `left` 또는 `right`, 기본값 `top`. `top`은 프로젝트 탭을 로고 옆 제목줄에 둔다. `bottom`은 작업 영역 아래의 줄에 둔다. `left`와 `right`는 작업 영역의 그 변에 있는 열에 둔다. 프로젝트 홈은 어느 위치에서도 프로젝트 탭을 그리지 않는다 |
 | `left`, `right`, `top`, `bottom`, `dim`, `diagnostics.performance` | 불리언. `left`와 `right`의 기본값은 `true`, `top`과 `bottom`은 `false`, `dim`과 `diagnostics.performance`는 `false` |
@@ -613,6 +613,8 @@ Order 컴포넌트는 네 방향의 순서 목록을 카드 하나 안에 그린
 | `sets`, `links` | [저장되는 세트와 연결](#저장되는-세트와-연결) |
 
 모드, 폰트, 메뉴 언어와 기본 언어, 그리고 이 설정들의 기본값, 범위, 선택지, 스위치는 `packages/workbench/workbench.json`의 설정에 한 번 선언한다. `settings.js`와 `text-size.js`는 그 파일을 JSON 모듈로 가져오며, 이 값들을 정의하지 않는다. 전역 전용 키는 `scope`가 `"global"`인 설정 항목의 `key`다([선언](#선언)). 브라우저 런타임과 각 언어 host 라이브러리는 그 파일의 설정 페이지에서 그 키를 읽는다. 사본이 원본과 다르면 `make check-exposure`가 실패한다. `gap`, `radius`, `font`, `size`의 기본값은 그 파일에서 적용된 테마의 shape 값이다.
+
+번들 UI 폰트 파일은 웹 workbench용 `packages/workbench/fonts/JetBrainsMono-Regular.woff2`와 `D2Coding-Regular.woff2`, mygo host용 `JetBrainsMono-Regular.ttf`와 `D2Coding-Regular.ttf`이다. `scripts/fetch-fonts.mjs`는 각 파일을 고정된 release에서 받아 sha256을 확인하고, 옆에 OFL 라이선스 본문과 `NOTICE.md`를 쓴다. 웹 workbench는 `app.css`의 `@font-face`로 woff2 face를 선언한다. mygo host는 첫 창이 텍스트를 측정하기 전에 스테이징된 `fonts/` 폴더의 모든 TrueType 파일을 platform에 등록한다(`sp_font_register_data`, process 범위). mygo ui는 한 family가 처음 측정될 때 정해진 face를 유지하기 때문이다. 터미널 폰트는 번들 UI 폰트가 아니며, 이 규칙은 그것을 바꾸지 않는다.
 
 플러그인 설정은 선언의 형식을 따른다([플러그인](plugins.ko.md)).
 

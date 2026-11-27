@@ -29,6 +29,10 @@ func Run(assets fs.FS, options host.Options, workbench Workbench) error {
 		return err
 	}
 	defer session.End()
+	// The bundled fonts are registered before the first window draws, so the settings rows resolve them by their family names.
+	if err := registerBundledFonts(assets); err != nil {
+		return err
+	}
 	framework.Serve(session.Host())
 	ConfigureApplication()
 	mygo.App.OnBeforeQuit(func(event *mygo.QuitEvent) {
@@ -81,4 +85,27 @@ func ConfigureApplication() {
 	mygo.App.SetSignalQuit(false)
 	mygo.App.SetNotificationDelegate(false)
 	mygo.App.OnWindowAllClosed(func() {})
+}
+
+// registerBundledFonts registers every TrueType font file of the staged frontend with the platform. Each file of fonts/ is a face
+// that the workbench draws by its PostScript name, and a failed registration ends the start with the file name.
+func registerBundledFonts(assets fs.FS) error {
+	current, err := platform.Current()
+	if err != nil {
+		return err
+	}
+	files, err := fs.Glob(assets, "frontend/fonts/*.ttf")
+	if err != nil {
+		return err
+	}
+	for _, file := range files {
+		data, err := fs.ReadFile(assets, file)
+		if err != nil {
+			return fmt.Errorf("bundled font %s: %w", file, err)
+		}
+		if err := current.RegisterFont(data); err != nil {
+			return fmt.Errorf("bundled font %s: %w", file, err)
+		}
+	}
+	return nil
 }

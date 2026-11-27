@@ -5,6 +5,17 @@
 
 ## 2026-11-27
 
+- F1217-17-1-4: The theme swatch grid test expects the 6-point gap of the design's theme grid instead of the 8-point gap of an earlier declaration.
+- F1217-17-1-3: The mygo host registers the bundled TrueType font files with the platform at start, before the first window measures text.
+- F1217-17-1-3: The native library registers font data for the process with sp_font_register_data, which copies the data and registers a graphics font.
+- F1217-17-1-3: The font fetch script declares its releases and their files with valid identifiers, so the script loads and runs.
+- F1217-17-1-3: The web host loads the JetBrains Mono and D2Coding faces of the font list from the bundled woff2 files, which scripts/fetch-fonts.mjs fetches with pinned sha256 values.
+- F1217-17-1: The settings test of the stored core values uses a radius of 20, the top of the radius range of the design.
+- F1217-17-1: The look page font list is the four fonts of the design, and its gap, radius and size ranges are 0–32, 0–20 and 10–20 as the design shows them.
+- F1217-17-1: The look page checks confirm that its mode, font, range and row choices follow the spec.
+- F1217-17-1-1: The text size steps row of the look page is named 글자 크기 단계 in the spec and in the mygo host.
+- F1217-17-1: The shape group shows only the description that the spec states.
+- F1217-17-1: The mygo focus and rule choices show their values, as the spec states for choices that the page does not label.
 - F1217-17-19: 日本語 (`ja`) is a menu language: the menu of every host has the Japanese column, and the app bundles list ja.
 - F1217-17-17: The language of the application menu is a global setting: the declaration gives it `"scope": "global"`, and the 동작 page head shows the badge 전역 전용.
 - F1291: The workbench declaration check passes on the settings series: the set label column reads the metric `set-label-w`, the sets list has no literal percentage width, and the runtime-set tokens `--fill-to` and `--dot` are named in the check's page list.

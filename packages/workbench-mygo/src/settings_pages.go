@@ -67,22 +67,22 @@ func (s *Shell) buildLook(b *settingsBuilder) error {
 	for _, step := range catalog.Settings.TextSteps {
 		steps[strconv.FormatFloat(step, 'f', -1, 64)] = strconv.FormatFloat(step, 'f', -1, 64)
 	}
-	textSize, err := s.choiceRow(b, "textSize", "textSize", steps)
+	textSize, err := s.choiceRow(b, "글자 크기 단계", "textSize", steps)
 	if err != nil {
 		return err
 	}
-	b.group("형태", "테마가 준 값에서 시작한다. 통로를 0 으로 내리면 카드가 선 하나를 공유한다.",
+	b.group("형태", "테마가 준 값에서 시작한다.",
 		s.row(b, "통로", s.slide(b, "gap", shape["gap"], "px")),
 		s.row(b, "모서리", s.slide(b, "radius", shape["radius"], "px")),
 		font,
 		s.row(b, "글자 크기", s.stepper(b, "size", shape["size"], "px")),
 		textSize)
 
-	focus, err := s.choiceRow(b, "포커스 표시", "focusInd", map[string]string{"border": "테두리", "corner": "꺽쇠"})
+	focus, err := s.choiceRow(b, "포커스 표시", "focusInd", nil)
 	if err != nil {
 		return err
 	}
-	rule, err := s.choiceRow(b, "경계선", "fullRule", map[string]string{"under": "가림", "over": "보임", "none": "숨김"})
+	rule, err := s.choiceRow(b, "경계선", "fullRule", nil)
 	if err != nil {
 		return err
 	}

@@ -710,12 +710,18 @@ func (s *Shell) linkChoice(b *settingsBuilder, name, place, plugin string, sets 
 	return s.row(b, name, control), nil
 }
 
+// labelled pairs each value with its label. A nil labels map means the page declares no label, so each value is shown as its own label
+// (docs/spec/settings.md#pages).
 func labelled(values []string, labels map[string]string) ([][2]string, error) {
 	options := make([][2]string, len(values))
 	for i, value := range values {
-		label, ok := labels[value]
-		if !ok {
-			return nil, fmt.Errorf("settings choice %s has no label", value)
+		label := value
+		if labels != nil {
+			declared, ok := labels[value]
+			if !ok {
+				return nil, fmt.Errorf("settings choice %s has no label", value)
+			}
+			label = declared
 		}
 		options[i] = [2]string{value, label}
 	}

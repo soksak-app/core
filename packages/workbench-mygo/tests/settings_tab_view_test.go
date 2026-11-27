@@ -246,7 +246,7 @@ func TestTheKeysOfAnOpenSelectBoxChooseItsItem(t *testing.T) {
 	f.tester.Key(0, ui.KeyDown)
 	f.tester.Key(0, ui.KeyEnter)
 	f.settle()
-	if f.settingValues()["font"] != "mono-sf" {
+	if f.settingValues()["font"] != "mono-jet" {
 		t.Fatalf("font %v", f.settingValues()["font"])
 	}
 	if !f.modal().Open {

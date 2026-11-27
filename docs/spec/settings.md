@@ -142,11 +142,11 @@ Group `형태`, description `테마가 준 값에서 시작한다.`
 
 | Label | Control | Range | Default | Scope |
 | --- | --- | --- | --- | --- |
-| `통로` (description `카드 사이 간격. 0이면 카드가 선 하나를 공유한다.`) | Slider with unit `px` | 0–48 | the theme value | common and project |
-| `모서리` (description `카드 모서리의 둥글기.`) | Slider with unit `px` | 0–24 | the theme value | common and project |
-| `폰트` | Select | `시스템 고정폭` (`mono-system`), `SF Mono / Menlo` (`mono-sf`), `JetBrains Mono` (`mono-jet`), `시스템 비례` (`sans-system`), `Inter` (`sans-inter`) | the theme value | common and project |
-| `글자 크기` | Stepper `− value +` with unit `px` | 10–18 | the theme value | common and project |
-| `textSize` | Select of the text size steps | 0.5, 0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3 | 1 | common only |
+| `통로` (description `카드 사이 간격. 0이면 카드가 선 하나를 공유한다.`) | Slider with unit `px` | 0–32 | the theme value | common and project |
+| `모서리` (description `카드 모서리의 둥글기.`) | Slider with unit `px` | 0–20 | the theme value | common and project |
+| `폰트` | Select | `시스템 고정폭` (`mono-system`), `JetBrains Mono` (`mono-jet`), `D2Coding` (`mono-d2coding`), `시스템 기본` (`sans-system`) | the theme value | common and project |
+| `글자 크기` | Stepper `− value +` with unit `px` | 10–20 | the theme value | common and project |
+| `글자 크기 단계` | Select of the text size steps | 0.5, 0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3 | 1 | common only |
 
 Group `표시`:
 
@@ -590,10 +590,10 @@ Each core setting accepts one form. Reading the settings files and every change 
 | `projectOpening` | `tabs` or `windows`, common scope |
 | `theme` | `midnight`, `nord`, `solar`, `forest`, `ember`, `slate`, `mist`, `grape`, `sand` or `paper` |
 | `mode` | `dark` or `light` |
-| `font` | `mono-system`, `mono-sf`, `mono-jet`, `sans-system` or `sans-inter` |
-| `gap` | An integer from 0 to 48 (px): the gap between two adjacent cards: the full distance between them. The margin between the plane and the edge of the stage is half the gap. At 0 the two cards share one line: the plane gap is the border width, a card draws no border and no radius of its own, the drop zone of a tab drag draws no radius and a border of the border width, and the stage has no margin and shares its top line with the bottom line of the space bar and, while the project tabs stand at the left, its left line with the right line of the project column, so the edge of the plane is one line on each side (the seam) |
-| `radius` | An integer from 0 to 24 (px) |
-| `size` | An integer from 10 to 18 (px) |
+| `font` | `mono-system`, `mono-jet`, `mono-d2coding` or `sans-system` |
+| `gap` | An integer from 0 to 32 (px): the gap between two adjacent cards: the full distance between them. The margin between the plane and the edge of the stage is half the gap. At 0 the two cards share one line: the plane gap is the border width, a card draws no border and no radius of its own, the drop zone of a tab drag draws no radius and a border of the border width, and the stage has no margin and shares its top line with the bottom line of the space bar and, while the project tabs stand at the left, its left line with the right line of the project column, so the edge of the plane is one line on each side (the seam) |
+| `radius` | An integer from 0 to 20 (px) |
+| `size` | An integer from 10 to 20 (px) |
 | `textSize` | A [text size step](text-size.md), common scope, default 1 |
 | `projectTabs` | `top`, `bottom`, `left` or `right`, default `top`. `top` puts the project tabs in the title bar beside the logo. `bottom` puts them in a row under the work area. `left` and `right` put them in a column at that side of the work area. The project home draws no project tab in any position |
 | `left`, `right`, `top`, `bottom`, `dim`, `diagnostics.performance` | A boolean; `left` and `right` default to `true`, `top` and `bottom` to `false`, `dim` and `diagnostics.performance` to `false` |
@@ -613,6 +613,8 @@ Each core setting accepts one form. Reading the settings files and every change 
 | `sets`, `links` | [Stored sets and links](#stored-sets-and-links) |
 
 The theme catalog with the modes, the fonts, the menu languages with the default language, and the defaults, ranges, choices and switches of these settings are declared once, in the settings of `packages/workbench/workbench.json`. `settings.js` and `text-size.js` import that file as a JSON module and define none of them. The common-only keys are not a list of that file: each one is the `key` of a setting item with `scope` `"global"` ([declarations](#declarations)). The browser runtime and each language host library read them from the settings pages of that file, and `make check-exposure` fails when a copy differs from its source. The defaults of `gap`, `radius`, `font` and `size` are the shape values of the applied theme in that file.
+
+The bundled UI font files are `packages/workbench/fonts/JetBrainsMono-Regular.woff2` and `D2Coding-Regular.woff2` for the web workbench, and `JetBrainsMono-Regular.ttf` and `D2Coding-Regular.ttf` for the mygo host. `scripts/fetch-fonts.mjs` downloads each file from its pinned release, checks its sha256, and writes the OFL license texts and `NOTICE.md` beside them. The web workbench declares the woff2 faces with `@font-face` in `app.css`. The mygo host registers every TrueType file of the staged `fonts/` folder with the platform before the first window measures text (`sp_font_register_data`, process scope), because the mygo ui keeps the face that a family resolves to from its first measurement. The terminal font is not a bundled UI font, and this rule does not change it.
 
 Plugin settings take the form of their declaration ([plugins](plugins.md)).
 
