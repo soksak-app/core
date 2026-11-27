@@ -58,9 +58,9 @@ func (s *Shell) drawSettingsRow(c *ui.Context, row settingsRow, pane settingsPan
 	})
 	// A row of the Installed page is the element core.settings-tab.plugin-row with the plugin id as its item.
 	// The group role and the label keep the row in the element tree; an unlabelled container is not kept.
-	line := ui.Row(c).FillWidth().MinHeight(pane.rowH).Gap(pane.rowGap).AlignItems(ui.Center)
+	line := ui.Row(c).FillWidth().MinHeight(pane.rowH).Gap(pane.columnGap).AlignItems(ui.Center)
 	if row.plugin != "" {
-		line = ui.Row(s.binder.Name(c, "core.settings-tab.plugin-row", row.plugin)).Role(ui.RoleGroup).Label(row.name).FillWidth().MinHeight(pane.rowH).Gap(pane.rowGap).AlignItems(ui.Center)
+		line = ui.Row(s.binder.Name(c, "core.settings-tab.plugin-row", row.plugin)).Role(ui.RoleGroup).Label(row.name).FillWidth().MinHeight(pane.rowH).Gap(pane.columnGap).AlignItems(ui.Center)
 	}
 	if marked {
 		line.Wrap()
@@ -593,6 +593,10 @@ func (s *Shell) drawSettingsScope(c *ui.Context, control *SettingsControl, pane 
 // drawSettingsGroup draws one group of a settings page with the frame of the web group section: the name, the description as a
 // caption, and the rows. A card group holds its rows in one card, and its footer stays under the card (docs/spec/settings.md#order-rows).
 func (s *Shell) drawSettingsGroup(c *ui.Context, group settingsGroup, pane settingsPane, last, reveal bool) {
+	if group.box {
+		s.drawBoxGroup(c, group, pane, reveal)
+		return
+	}
 	margin := pane.gap
 	if last {
 		margin = 0
@@ -634,6 +638,35 @@ func (s *Shell) drawSettingsGroup(c *ui.Context, group settingsGroup, pane setti
 		if group.footer != "" {
 			ui.Text(c, group.footer).Wrap().LineHeight(pane.lineHeight).TextColor(s.palette.Muted).FontSize(pane.helpSize).Margin(pane.captionGap, 0, 0, 0)
 		}
+	})
+}
+
+// drawBoxGroup draws a section of a declared page as the group of the design (.c-grp, .c-grp-t, .c-grp-d): its label in the text color
+// and its description above the box (.c-card) that holds its rows, with one edge line between two rows (docs/spec/settings.md#pages).
+func (s *Shell) drawBoxGroup(c *ui.Context, group settingsGroup, pane settingsPane, reveal bool) {
+	column := ui.Column(c).FillWidth().Margin(0, 0, pane.gap, 0).Role(ui.RoleGroup).Label(group.name)
+	if reveal {
+		column = column.ScrollIntoView()
+	}
+	inner := pane
+	inner.columnGap = pane.boxColumnGap
+	column.Children(func() {
+		if group.name != "" {
+			ui.Text(c, group.name).FontSize(s.settingsText("set-text-sm")).FontWeight(650).TextColor(s.palette.Fg).Margin(0, 0, pane.grpTitleGap, pane.grpIndent)
+		}
+		if group.text != "" {
+			ui.Text(c, group.text).Wrap().FontSize(s.settingsText("set-text-help")).TextColor(s.palette.Muted).Margin(0, 0, pane.grpTextGap, pane.grpIndent)
+		}
+		ui.Column(c).FillWidth().Border(s.palette.BorderWidth, s.palette.Edge).Radius(pane.boxR).Background(s.palette.Card).Clip().Children(func() {
+			for index, row := range group.rows {
+				if index > 0 {
+					ui.Box(c).FillWidth().Height(s.palette.BorderWidth).Shrink(0).Background(s.palette.Edge)
+				}
+				ui.Column(c).FillWidth().Padding(pane.boxRowPadY, pane.boxRowPadX, pane.boxRowPadY, pane.boxRowPadX).Children(func() {
+					s.drawSettingsRow(c, row, inner)
+				})
+			}
+		})
 	})
 }
 
