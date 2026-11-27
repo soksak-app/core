@@ -101,12 +101,12 @@ const COMPONENTS = {
   Chip: (item) => {
     const wrap = document.createElement("span");
     wrap.className = "set-chips";
-    // default: a Chip without remove has no × on its chips.
-    const remove = item.remove ?? null;
+    // default: a Chip without remove has no × on its chips; remove is a boolean, and × runs the item command with the value of the chip.
+    const removable = item.remove === true;
     // A Chip with source takes its {value, label} list from the source; a source that gives null draws no chip.
     const options = item.source === undefined ? optionsOf(item) : (sourceOf(item) ?? []).map(({ value, label }) => [value, label]);
     wrap.append(...options.map(([value, label]) => set.chip({ text: label, key: String(value),
-      remove: remove === null ? null : { command: remove, params: { value } } })));
+      remove: removable ? { command: item.command, params: { value } } : null })));
     return { control: wrap };
   },
   Order: (item, disabled) => ({
