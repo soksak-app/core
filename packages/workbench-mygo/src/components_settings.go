@@ -619,61 +619,15 @@ func (s *Shell) drawSettingsScope(c *ui.Context, control *SettingsControl, pane 
 	})
 }
 
-// drawSettingsGroup draws one group of a settings page with the frame of the web group section: the name, the description as a
-// caption, and the rows. A card group holds its rows in one card, and its footer stays under the card (docs/spec/settings.md#order-rows).
+// drawSettingsGroup draws a section of a page as the group of the design (.c-grp, .c-grp-t, .c-grp-d): its label in the text color and
+// its description above the box (.c-card) that holds its rows, with one edge line between two rows. Every section of every page has
+// this drawing, and the groups stand set-grp-gap apart, the last one without the gap under it (docs/spec/settings.md#pages).
 func (s *Shell) drawSettingsGroup(c *ui.Context, group settingsGroup, pane settingsPane, last, reveal bool) {
-	if group.box {
-		s.drawBoxGroup(c, group, pane, reveal)
-		return
-	}
 	margin := pane.gap
 	if last {
 		margin = 0
 	}
 	column := ui.Column(c).FillWidth().Margin(0, 0, margin, 0).Role(ui.RoleGroup).Label(group.name)
-	if reveal {
-		column = column.ScrollIntoView()
-	}
-	column.Children(func() {
-		size := s.textCaption()
-		ui.Text(c, group.name).Bold().FontSize(size).LetterSpacing(size*pane.tracking).TextColor(s.palette.Rail).Margin(0, 0, pane.nameGap, 0)
-		if group.text != "" {
-			// The description wraps within set-grp-d-w (max-width of .set-group__desc).
-			ui.Text(c, group.text).Wrap().MaxWidth(pane.grpDescW).LineHeight(pane.lineHeight).TextColor(s.palette.Muted).FontSize(s.textSmall()).
-				Margin(0, 0, pane.captionGap, 0)
-		}
-		if !group.card {
-			for _, row := range group.rows {
-				s.drawSettingsRow(c, row, pane)
-			}
-			return
-		}
-		if group.order {
-			// The card of a side list is the design's .c-card with the padding of its .c-row.wide, and the list stands in it.
-			card := ui.Column(c).FillWidth().Padding(pane.rowPadY, pane.rowPadX).Background(s.palette.Card).
-				Border(s.palette.BorderWidth, s.palette.Edge).Radius(s.palette.CardRadius()).Role(ui.RoleGroup).Label(group.name + " 카드")
-			card.Children(func() {
-				s.drawOrderList(c, group, pane)
-			})
-		} else {
-			card := ui.Column(c).FillWidth().Padding(pane.cardPadY, pane.cardPadX).Gap(pane.rowGap).Background(s.palette.Card).
-				Border(s.palette.BorderWidth, s.palette.Edge).Radius(s.palette.CardRadius()).Role(ui.RoleGroup).Label(group.name + " 카드")
-			card.Children(func() {
-				for _, row := range group.rows {
-					s.drawSettingsRow(c, row, pane)
-				}
-			})
-		}
-		if group.footer != "" {
-			ui.Text(c, group.footer).Wrap().LineHeight(pane.lineHeight).TextColor(s.palette.Muted).FontSize(pane.helpSize).Margin(pane.captionGap, 0, 0, 0)
-		}
-	})
-}
-
-// drawBoxGroup draws a section of a declared page as the group of the design (.c-grp, .c-grp-t, .c-grp-d): its label in the text color
-// and its description above the box (.c-card) that holds its rows, with one edge line between two rows (docs/spec/settings.md#pages).
-func (s *Shell) drawBoxGroup(c *ui.Context, group settingsGroup, pane settingsPane, reveal bool) {
-	column := ui.Column(c).FillWidth().Margin(0, 0, pane.gap, 0).Role(ui.RoleGroup).Label(group.name)
 	if reveal {
 		column = column.ScrollIntoView()
 	}
@@ -684,9 +638,22 @@ func (s *Shell) drawBoxGroup(c *ui.Context, group settingsGroup, pane settingsPa
 			ui.Text(c, group.name).FontSize(s.settingsText("set-text-sm")).FontWeight(650).TextColor(s.palette.Fg).Margin(0, 0, pane.grpTitleGap, pane.grpIndent)
 		}
 		if group.text != "" {
-			ui.Text(c, group.text).Wrap().FontSize(s.settingsText("set-text-help")).TextColor(s.palette.Muted).Margin(0, 0, pane.grpTextGap, pane.grpIndent)
+			// The description wraps within set-grp-d-w (max-width of .set-group__desc).
+			ui.Text(c, group.text).Wrap().MaxWidth(pane.grpDescW).FontSize(s.settingsText("set-text-help")).TextColor(s.palette.Muted).Margin(0, 0, pane.grpTextGap, pane.grpIndent)
 		}
-		ui.Column(c).FillWidth().Border(s.palette.BorderWidth, s.palette.Edge).Radius(pane.boxR).Background(s.palette.Card).Clip().Children(func() {
+		// The box is the card of the rows, a group named after the section, so the rows of a section stay one exposed card.
+		box := ui.Column(c).FillWidth().Border(s.palette.BorderWidth, s.palette.Edge).Radius(pane.boxR).Background(s.palette.Card).Clip()
+		if group.name != "" {
+			box.Role(ui.RoleGroup).Label(group.name + " 카드")
+		}
+		box.Children(func() {
+			if group.order {
+				// The rows of a side list stand in the design's order list, in the padding of its .c-row.wide.
+				ui.Column(c).FillWidth().Padding(pane.boxRowPadY, pane.boxRowPadX, pane.boxRowPadY, pane.boxRowPadX).Children(func() {
+					s.drawOrderList(c, group, inner)
+				})
+				return
+			}
 			for index, row := range group.rows {
 				if index > 0 {
 					ui.Box(c).FillWidth().Height(s.palette.BorderWidth).Shrink(0).Background(s.palette.Edge)
@@ -696,6 +663,10 @@ func (s *Shell) drawBoxGroup(c *ui.Context, group settingsGroup, pane settingsPa
 				})
 			}
 		})
+		// The footer of a sidebar group stays under the box (docs/spec/settings.md#order-rows).
+		if group.footer != "" {
+			ui.Text(c, group.footer).Wrap().LineHeight(pane.lineHeight).TextColor(s.palette.Muted).FontSize(pane.helpSize).Margin(pane.captionGap, 0, 0, 0)
+		}
 	})
 }
 
