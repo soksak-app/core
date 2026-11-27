@@ -33,7 +33,7 @@ test("the button 새 세트 draws the plus icon", () => {
 
 test("each section option of 섹션 추가… shows the plugin id as its hint", () => {
   const editor = setEditor({ set: SET, remaining: REMAINING, scope: "common" });
-  editor.querySelector('[data-expose="core.settings-tab.set-add"]').click();
+  editor.querySelector('[data-expose="core.settings-tab.add"]').click();
   const hints = [...editor.querySelectorAll(".set-opt__hint")].map((el) => el.textContent);
   assert.deepEqual(hints, ["beta"], "the option shows the plugin id");
 });

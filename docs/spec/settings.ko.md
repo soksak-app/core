@@ -539,6 +539,8 @@ part마다 행이 하나이며 part 순서를 따른다(요소 이름 `core.sett
 
 편집 중인 세트의 행은 `편집` 자리에 버튼 `완료`(primary, sm)를 보인다. `완료`는 `core.settings-tab.edit {set: null}`을 실행한다.
 
+각 세트 행은 세트 id를 항목으로 가진 요소 `core.settings-tab.set-card`이며, 디자인의 `.set-row` 카드로 그린다. 테두리는 1점, 안쪽 여백은 위아래 10점, 시작과 끝 12점이다. 이름, 배치 배지, 쓰는 곳 줄, 섹션 칩이 첫 열을 채우고, 버튼은 같은 행의 끝 두 번째 열에 선다. 편집 중인 세트 카드의 테두리는 포커스 색이다.
+
 `삭제`를 누르면 `core.settings-tab.confirm {kind: "set", id, answer: "ask"}`가 실행되고, 행 아래에 확인이 나온다. 링크가 세트를 쓰면 `쓰는 곳은 “사용 안 함”이 된다.`, 아니면 `삭제할까?`다. 버튼은 `취소`(ghost, sm)와 `삭제`(danger, sm)다. `취소`는 `answer: "no"`로 같은 명령을 실행한다. `삭제`는 `answer: "yes"`로 같은 명령을 실행하며, `yes` 답은 `core.settings.sets.delete {id, scope}`를 실행한다.
 
 버튼 `새 세트`(plus 아이콘)는 `core.settings.sets.create {scope}`를 실행한다. 이 명령은 제목 `새 세트`, 배치 `list`, 섹션 없는 세트를 더하고 그 세트의 편집기를 연다.

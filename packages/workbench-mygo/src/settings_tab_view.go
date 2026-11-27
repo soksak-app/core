@@ -127,6 +127,8 @@ type SettingsControl struct {
 	kind controlKind
 	// missingTip is the tooltip of a section chip whose plugin is not loaded (docs/spec/plugins.md#missing-plugins).
 	missingTip string
+	// emptyLine is the line under a text field while its text is empty; empty means no line (docs/spec/settings.md#sidebar-sets).
+	emptyLine  string
 	title      string            // the title of a button, which shows as its tip while the pointer rests on it (docs/spec/settings.md#pages)
 	param      string            // the parameter that takes the value of the control
 	labels     map[string]string // the text of each option
@@ -163,6 +165,9 @@ type settingsRow struct {
 	// (docs/spec/settings.md#pages).
 	side   bool
 	number string
+	// card says that the row is a sidebar set drawn as the card of the design's .set-row, with its buttons in a second column
+	// (docs/spec/settings.md#sidebar-sets). current says that the card is the edited set, whose edge takes the focus color.
+	card, current bool
 	// indent says that the row depends on a parent setting, so it is indented under it, and disabled that its controls take no
 	// press while the parent is off (docs/spec/settings.md#dependency-and-validation-rules).
 	indent, disabled bool
