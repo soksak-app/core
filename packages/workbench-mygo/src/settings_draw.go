@@ -38,10 +38,12 @@ type settingsPane struct {
 	// (.c-grp): its gap below, the gap and the indent of its label and its description, and the box of its rows with its radius, the
 	// padding of a row and the gap between label and control (docs/spec/settings.md#pages).
 	columnGap, grpGap, grpTitleGap, grpTextGap, grpIndent, boxR, boxRowPadY, boxRowPadX, boxColumnGap float32
-	swatchMinW, gridGap, gridMargin, swatchGap, swatchPad, boxH, boxBorder                            float32
-	railW, pairLeft, pairInset, dotInset, dot                                                         float32
-	focusOutline, focusOffset                                                                         float32
-	switchW, switchH, knobInset, knob, knobOn, switchOnMix, slideGap, trackH, thumb                   float32
+	// The number box of a slider (.set-num-w, .set-num-box, .set-unit): its width, the paddings of its text and the end of its unit.
+	numW, numPadStart, numPadEnd, unitX                                             float32
+	swatchMinW, gridGap, gridMargin, swatchGap, swatchPad, boxH, boxBorder          float32
+	railW, pairLeft, pairInset, dotInset, dot                                       float32
+	focusOutline, focusOffset                                                       float32
+	switchW, switchH, knobInset, knob, knobOn, switchOnMix, slideGap, trackH, thumb float32
 }
 
 func (s *Shell) readSettingsPane() settingsPane {
@@ -63,7 +65,8 @@ func (s *Shell) readSettingsPane() settingsPane {
 		footH: metric("set-foot-h"), footPadX: metric("space-4"), toastH: metric("set-toast-h"), toastPadStart: metric("set-toast-pad-start"),
 		toastPadEnd: metric("set-toast-pad-end"), columnGap: metric("space-2"), grpGap: metric("set-grp-gap"), grpTitleGap: metric("set-grp-t-gap"),
 		grpTextGap: metric("set-grp-d-gap"), grpIndent: metric("set-grp-indent"), boxR: metric("set-box-r"), boxRowPadY: metric("set-row-pad-y"),
-		boxRowPadX: metric("set-row-pad-x"), boxColumnGap: metric("set-row-gap"), fieldPadY: metric("field-pad-y"), buttonPadX: metric("space-3"), fieldPadX: metric("space-2"), arrowInset: metric("select-arrow-inset"),
+		boxRowPadX: metric("set-row-pad-x"), boxColumnGap: metric("set-row-gap"), numW: metric("set-num-w"), numPadStart: metric("set-num-box-pad-start"),
+		numPadEnd: metric("set-num-box-pad-end"), unitX: metric("set-unit-x"), fieldPadY: metric("field-pad-y"), buttonPadX: metric("space-3"), fieldPadX: metric("space-2"), arrowInset: metric("select-arrow-inset"),
 		swatchMinW: metric("theme-swatch-min-w"), gridGap: metric("theme-grid-gap"), gridMargin: metric("theme-grid-margin"), swatchGap: metric("theme-swatch-gap"),
 		swatchPad: metric("theme-swatch-pad"), boxH: metric("theme-box-h"), boxBorder: metric("theme-box-border"), railW: metric("theme-rail-w"),
 		pairLeft: metric("theme-pair-left"), pairInset: metric("theme-pair-inset"), dotInset: metric("theme-dot-inset"), dot: metric("theme-dot"),
@@ -960,7 +963,46 @@ func (s *Shell) drawSlider(c *ui.Context, control *SettingsControl, pane setting
 				plain.ring(p, ui.Rect{X: r.X, Y: r.Y - reach, W: r.W, H: thumb}, thumb/2, ring)
 			}
 		})
+		if control.numberBox {
+			s.drawNumberBox(c, control, shown, pane)
+			return
+		}
 		ui.Text(c, shown+control.unit).Width(s.chLength(c, "slide-value-w", s.textSmall())).TextAlign(ui.End).FontSize(s.textSmall()).TextColor(s.palette.Muted)
+	})
+}
+
+// drawNumberBox draws the value of a slider as an editable number box of the input height with the unit inside it (.set-num-w,
+// .set-num-box, .set-unit). A typed text runs the command of the slider at Return or when the box loses the focus; the settings store
+// refuses a text that is not a number or a number out of the bounds with its error (docs/spec/settings.md#controls).
+func (s *Shell) drawNumberBox(c *ui.Context, control *SettingsControl, shown string, pane settingsPane) {
+	w := &s.settingsTab
+	name, key := "core.settings-tab.number-value", control.item()
+	draft := "number:" + key
+	value, drafted := w.drafts[draft]
+	if !drafted {
+		value = shown
+	}
+	mono := s.options.Declared.ChromeValue("ui-mono-font")
+	plain := s.settingsPlain()
+	ui.Box(c).Width(pane.numW).Height(pane.fieldH).Shrink(0).Children(func() {
+		s.binder.Control(c, name, control.Command.Name, key)
+		field := plain.field(c, s.binder.Bound(ui.TextInputBase(c, &value), name)).Label(key+" 값").Width(pane.numW).Basis(pane.numW).Height(pane.fieldH).
+			Padding(plain.PadY, pane.numPadEnd, plain.PadY, pane.numPadStart).Font(mono).FontSize(s.settingsText("set-text-sm")).TextAlign(ui.End)
+		if field.Changed() {
+			w.drafts[draft] = value
+			drafted = true
+		}
+		if drafted && (field.Submitted() || !field.Focused()) {
+			delete(w.drafts, draft)
+			if number, err := strconv.ParseFloat(strings.TrimSpace(value), 64); err == nil {
+				s.runControl(control, number)
+			} else {
+				s.runControl(control, value)
+			}
+		}
+		ui.Row(c).Absolute().Top(0).Bottom(0).Right(pane.unitX).AlignItems(ui.Center).IgnoreInput(true).Children(func() {
+			ui.Text(c, control.unit).NoWrap().FontSize(s.settingsText("set-text-xs")).TextColor(s.palette.Muted)
+		})
 	})
 }
 

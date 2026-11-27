@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1250-4: The value of a mygo Slider item is an editable number box of the input height with the unit inside it, as the web Slider component draws it; a typed number runs the command of the slider, and the settings store refuses a text that is not a number in range through the error display path.
 - F1250-4: The mygo removal buttons of a plugin page are the small buttons of the design: 제거… and 제거 are danger buttons, and 취소 is a ghost button, as the web tab draws them.
 - F1250-4: A mygo plugin page draws its back button, its name and its description lines once in the page head, in place of a second name in a group, and the rows 사용, 필요 and 제거 of an installed plugin stand in the box of the design, as the web tab draws them.
 - F1250-4: A mygo declared section is the group of the design: its label in the text color and its description above a bordered box with rounded corners that holds its rows, with one edge line between two rows, on the metrics of the web tab.

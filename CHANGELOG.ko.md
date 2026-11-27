@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1250-4: mygo Slider item의 값은 web Slider component처럼 input 높이에 단위를 안에 둔 편집 가능한 number box다. 입력한 숫자는 slider의 command를 실행하고, settings store는 범위 안의 숫자가 아닌 글을 오류 표시 경로로 거부한다.
 - F1250-4: mygo plugin 페이지의 제거 버튼은 web 탭처럼 디자인의 작은 버튼이다. 제거…와 제거는 danger, 취소는 ghost 버튼이다.
 - F1250-4: mygo plugin 페이지는 group 안의 두 번째 이름 대신 back 버튼, 이름, 설명 줄을 page head에 한 번 그리고, 설치된 plugin의 row 사용, 필요, 제거는 web 탭처럼 디자인의 box 안에 있다.
 - F1250-4: mygo의 선언된 section은 디자인의 group이다. text color의 label과 설명 아래에 모서리가 둥근 테두리 box가 row를 담고, 두 row 사이에 edge 선 하나가 있으며, web 탭의 metric을 쓴다.
