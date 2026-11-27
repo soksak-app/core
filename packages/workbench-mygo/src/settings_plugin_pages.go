@@ -577,7 +577,6 @@ func (s *Shell) buildPluginTab(b *settingsBuilder) error {
 	}
 	// The rows 사용, 필요 and 제거 of an installed plugin stand in the box of the design (docs/spec/settings.md#plugin-page).
 	b.group("", "", info...)
-	b.model.groups[len(b.model.groups)-1].box = item.Installed != nil
 	if declared := s.units[item.ID]; unit != nil && declared != nil && declared.Accounts != nil {
 		if w.accountPlugin != item.ID {
 			w.accountPlugin, w.accountName, w.accountKind, w.accountEdit, w.accountEditName = item.ID, "", declared.Accounts.Kinds[0].Value, "", ""
