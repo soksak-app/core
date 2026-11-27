@@ -1197,6 +1197,9 @@ func (p *dependencyPlan) replace(id string, current InstalledPlugin, installed b
 	if err := ValidateManifest(manifest); err != nil {
 		return fmt.Errorf("%s: %w", file, err)
 	}
+	if err := validateCoreReferences(manifest); err != nil {
+		return fmt.Errorf("%s: %w", file, err)
+	}
 	if err := checkPluginID(id, file, manifest); err != nil {
 		return err
 	}

@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1250-2-0d: The Go reader checks the icons and the shortcuts of settings items at plugin install, against a copy of the core icon map and shortcuts that check-exposure keeps equal to its source, as the Rust reader does.
 - F1250-2-0d: Plugin install checks each icon of a Button or Segmented and each shortcut of a Search against the icon map and the shortcuts of the core files, and refuses an undeclared name with the reader text.
 - F1250-2-0d: The Go and Rust readers refuse a Chip whose values are not a non-empty list, an Order default that does not hold the four sides once each, and a Theme default that is not text.
 - F1217-18-5: The closed settings hint of mygo stands above the status line.

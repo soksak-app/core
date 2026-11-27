@@ -8,11 +8,13 @@ package sok
 
 import (
 	"bytes"
+	_ "embed"
 	"encoding/json"
 	"fmt"
 	"math"
 	"regexp"
 	"slices"
+	"sort"
 	"strconv"
 	"strings"
 	"unicode/utf16"
@@ -573,6 +575,107 @@ func checkSidecarFacts(where string, raw any, dependencies map[string]any) error
 			}
 			if field, ok := message["operationField"].(string); !ok || !operationFieldPattern.MatchString(field) {
 				return fmt.Errorf("%s: message operationField must be a field name", sidecarWhere)
+			}
+		}
+	}
+	return nil
+}
+
+// The core declarations that a plugin's settings items name. The copies beside this file are equal to packages/workbench
+// (scripts/check-exposure.mjs), so the install check reads the same icon map and shortcuts as the core.
+//
+//go:embed workbench.json
+var coreWorkbench []byte
+
+//go:embed shortcuts.json
+var coreShortcuts []byte
+
+// validateCoreReferences checks that the icon of each Button and each Segmented icon, and the shortcut of each Search, are
+// declared by the core files (docs/spec/settings.md#declarations). It runs after ValidateManifest, so the settings have their shape.
+func validateCoreReferences(manifest map[string]any) error {
+	raw, present := manifest["settings"]
+	if !present {
+		return nil
+	}
+	pages, ok := raw.([]any)
+	if !ok {
+		return fmt.Errorf("plugin.json: settings must be an array")
+	}
+	var workbench struct {
+		Icons map[string]json.RawMessage `json:"icons"`
+	}
+	if err := json.Unmarshal(coreWorkbench, &workbench); err != nil {
+		return fmt.Errorf("workbench.json: %w", err)
+	}
+	var shortcuts struct {
+		Shortcuts []struct {
+			Command string `json:"command"`
+		} `json:"shortcuts"`
+	}
+	if err := json.Unmarshal(coreShortcuts, &shortcuts); err != nil {
+		return fmt.Errorf("shortcuts.json: %w", err)
+	}
+	commands := map[string]bool{}
+	for _, entry := range shortcuts.Shortcuts {
+		commands[entry.Command] = true
+	}
+	where := "plugin " + jsFieldText(manifest, "id")
+	iconError := func(place, icon string) error {
+		return settingError(where, place, "icon "+icon+" is not in the icon map of workbench.json")
+	}
+	for _, rawPage := range pages {
+		page, ok := rawPage.(map[string]any)
+		if !ok {
+			return settingError(where, "", "each page must be an object")
+		}
+		sections, ok := page["sections"].([]any)
+		if !ok {
+			return settingError(where, "", "sections must be an array")
+		}
+		for _, rawSection := range sections {
+			section, ok := rawSection.(map[string]any)
+			if !ok {
+				return settingError(where, "", "each section must be an object")
+			}
+			items, ok := section["items"].([]any)
+			if !ok {
+				return settingError(where, "", "items must be an array")
+			}
+			for index, rawItem := range items {
+				item, ok := rawItem.(map[string]any)
+				if !ok {
+					return settingError(where, "", "each item must be an object")
+				}
+				place := fmt.Sprintf("page %s, section %s, item %d", jsFieldText(page, "id"), jsFieldText(section, "id"), index)
+				switch item["component"] {
+				case "Button":
+					if icon, has := item["icon"].(string); has {
+						if _, declared := workbench.Icons[icon]; !declared {
+							return iconError(place, icon)
+						}
+					}
+				case "Segmented":
+					icons, has := item["icons"].(map[string]any)
+					if !has {
+						continue
+					}
+					// Sorted keys make the first refused icon the same in every run.
+					keys := make([]string, 0, len(icons))
+					for key := range icons {
+						keys = append(keys, key)
+					}
+					sort.Strings(keys)
+					for _, key := range keys {
+						icon, _ := icons[key].(string)
+						if _, declared := workbench.Icons[icon]; !declared {
+							return iconError(place, icon)
+						}
+					}
+				case "Search":
+					if shortcut, has := item["shortcut"].(string); has && !commands[shortcut] {
+						return settingError(where, place, "shortcut "+shortcut+" is not the command of an entry of shortcuts.json")
+					}
+				}
 			}
 		}
 	}
