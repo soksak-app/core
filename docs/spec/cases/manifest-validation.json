@@ -2347,15 +2347,31 @@
         "dependencies": {
           "@scope/x": "^0.1.0"
         },
-        "settings": {
-          "interval": {
-            "label": "Interval",
-            "type": "integer",
-            "default": 5,
-            "minimum": 1,
-            "maximum": 10
+        "settings": [
+          {
+            "id": "main",
+            "label": "Main",
+            "description": "Sample page.",
+            "sections": [
+              {
+                "id": "s",
+                "label": "S",
+                "description": "Sample section.",
+                "items": [
+                  {
+                    "component": "Number",
+                    "label": "Interval",
+                    "key": "interval",
+                    "default": 5,
+                    "min": 1,
+                    "max": 10,
+                    "step": 1
+                  }
+                ]
+              }
+            ]
           }
-        },
+        ],
         "background": {
           "sidecar": "@scope/x",
           "operation": "run",
@@ -2387,15 +2403,31 @@
         "dependencies": {
           "@scope/x": "^0.1.0"
         },
-        "settings": {
-          "interval": {
-            "label": "Interval",
-            "type": "integer",
-            "default": 5,
-            "minimum": 1,
-            "maximum": 10
+        "settings": [
+          {
+            "id": "main",
+            "label": "Main",
+            "description": "Sample page.",
+            "sections": [
+              {
+                "id": "s",
+                "label": "S",
+                "description": "Sample section.",
+                "items": [
+                  {
+                    "component": "Number",
+                    "label": "Interval",
+                    "key": "interval",
+                    "default": 5,
+                    "min": 1,
+                    "max": 10,
+                    "step": 1
+                  }
+                ]
+              }
+            ]
           }
-        },
+        ],
         "background": {
           "sidecar": "@scope/x",
           "operation": "run",
@@ -2432,15 +2464,31 @@
         "dependencies": {
           "@scope/x": "^0.1.0"
         },
-        "settings": {
-          "interval": {
-            "label": "Interval",
-            "type": "integer",
-            "default": 5,
-            "minimum": 1,
-            "maximum": 10
+        "settings": [
+          {
+            "id": "main",
+            "label": "Main",
+            "description": "Sample page.",
+            "sections": [
+              {
+                "id": "s",
+                "label": "S",
+                "description": "Sample section.",
+                "items": [
+                  {
+                    "component": "Number",
+                    "label": "Interval",
+                    "key": "interval",
+                    "default": 5,
+                    "min": 1,
+                    "max": 10,
+                    "step": 1
+                  }
+                ]
+              }
+            ]
           }
-        },
+        ],
         "background": {
           "sidecar": "@scope/x",
           "operation": "run",
@@ -2474,15 +2522,31 @@
         "dependencies": {
           "@scope/x": "^0.1.0"
         },
-        "settings": {
-          "interval": {
-            "label": "Interval",
-            "type": "integer",
-            "default": 5,
-            "minimum": 1,
-            "maximum": 10
+        "settings": [
+          {
+            "id": "main",
+            "label": "Main",
+            "description": "Sample page.",
+            "sections": [
+              {
+                "id": "s",
+                "label": "S",
+                "description": "Sample section.",
+                "items": [
+                  {
+                    "component": "Number",
+                    "label": "Interval",
+                    "key": "interval",
+                    "default": 5,
+                    "min": 1,
+                    "max": 10,
+                    "step": 1
+                  }
+                ]
+              }
+            ]
           }
-        },
+        ],
         "background": {
           "sidecar": "@scope/x",
           "operation": "run",
@@ -2516,15 +2580,31 @@
         "dependencies": {
           "@scope/x": "^0.1.0"
         },
-        "settings": {
-          "interval": {
-            "label": "Interval",
-            "type": "integer",
-            "default": 5,
-            "minimum": 1,
-            "maximum": 10
+        "settings": [
+          {
+            "id": "main",
+            "label": "Main",
+            "description": "Sample page.",
+            "sections": [
+              {
+                "id": "s",
+                "label": "S",
+                "description": "Sample section.",
+                "items": [
+                  {
+                    "component": "Number",
+                    "label": "Interval",
+                    "key": "interval",
+                    "default": 5,
+                    "min": 1,
+                    "max": 10,
+                    "step": 1
+                  }
+                ]
+              }
+            ]
           }
-        },
+        ],
         "background": {
           "sidecar": "@scope/x",
           "operation": "run",
@@ -2558,15 +2638,31 @@
         "dependencies": {
           "@scope/x": "^0.1.0"
         },
-        "settings": {
-          "interval": {
-            "label": "Interval",
-            "type": "integer",
-            "default": 5,
-            "minimum": 1,
-            "maximum": 10
+        "settings": [
+          {
+            "id": "main",
+            "label": "Main",
+            "description": "Sample page.",
+            "sections": [
+              {
+                "id": "s",
+                "label": "S",
+                "description": "Sample section.",
+                "items": [
+                  {
+                    "component": "Number",
+                    "label": "Interval",
+                    "key": "interval",
+                    "default": 5,
+                    "min": 1,
+                    "max": 10,
+                    "step": 1
+                  }
+                ]
+              }
+            ]
           }
-        },
+        ],
         "background": {
           "sidecar": "@scope/x",
           "operation": "run",
@@ -2602,15 +2698,31 @@
         "dependencies": {
           "@scope/x": "^0.1.0"
         },
-        "settings": {
-          "interval": {
-            "label": "Interval",
-            "type": "integer",
-            "default": 5,
-            "minimum": 1,
-            "maximum": 10
+        "settings": [
+          {
+            "id": "main",
+            "label": "Main",
+            "description": "Sample page.",
+            "sections": [
+              {
+                "id": "s",
+                "label": "S",
+                "description": "Sample section.",
+                "items": [
+                  {
+                    "component": "Number",
+                    "label": "Interval",
+                    "key": "interval",
+                    "default": 5,
+                    "min": 1,
+                    "max": 10,
+                    "step": 1
+                  }
+                ]
+              }
+            ]
           }
-        },
+        ],
         "background": {
           "sidecar": "@scope/x",
           "operation": "run",
@@ -2646,15 +2758,31 @@
         "dependencies": {
           "@scope/x": "^0.1.0"
         },
-        "settings": {
-          "interval": {
-            "label": "Interval",
-            "type": "integer",
-            "default": 5,
-            "minimum": 1,
-            "maximum": 10
+        "settings": [
+          {
+            "id": "main",
+            "label": "Main",
+            "description": "Sample page.",
+            "sections": [
+              {
+                "id": "s",
+                "label": "S",
+                "description": "Sample section.",
+                "items": [
+                  {
+                    "component": "Number",
+                    "label": "Interval",
+                    "key": "interval",
+                    "default": 5,
+                    "min": 1,
+                    "max": 10,
+                    "step": 1
+                  }
+                ]
+              }
+            ]
           }
-        },
+        ],
         "background": {
           "sidecar": "@scope/x",
           "operation": "run",
@@ -2690,15 +2818,31 @@
         "dependencies": {
           "@scope/x": "^0.1.0"
         },
-        "settings": {
-          "interval": {
-            "label": "Interval",
-            "type": "integer",
-            "default": 5,
-            "minimum": 1,
-            "maximum": 10
+        "settings": [
+          {
+            "id": "main",
+            "label": "Main",
+            "description": "Sample page.",
+            "sections": [
+              {
+                "id": "s",
+                "label": "S",
+                "description": "Sample section.",
+                "items": [
+                  {
+                    "component": "Number",
+                    "label": "Interval",
+                    "key": "interval",
+                    "default": 5,
+                    "min": 1,
+                    "max": 10,
+                    "step": 1
+                  }
+                ]
+              }
+            ]
           }
-        },
+        ],
         "background": {
           "sidecar": "@scope/x",
           "operation": "run",
@@ -11221,6 +11365,190 @@
       },
       "accepted": false,
       "error": "plugin probe.shell: unknown field default",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "background.settings-declared-key-in-new-form",
+      "manifest": {
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "dependencies": {
+          "@scope/x": "^0.1.0"
+        },
+        "settings": [
+          {
+            "id": "main",
+            "label": "Main",
+            "description": "Sample page.",
+            "sections": [
+              {
+                "id": "s",
+                "label": "S",
+                "description": "Sample section.",
+                "items": [
+                  {
+                    "component": "Toggle",
+                    "label": "Auto",
+                    "key": "auto",
+                    "default": false
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "second",
+            "label": "Second",
+            "description": "Sample page.",
+            "sections": [
+              {
+                "id": "s",
+                "label": "S",
+                "description": "Sample section.",
+                "items": [
+                  {
+                    "component": "Number",
+                    "label": "Interval",
+                    "key": "interval",
+                    "default": 5,
+                    "min": 1,
+                    "max": 60,
+                    "step": 1,
+                    "unit": "s"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "background": {
+          "sidecar": "@scope/x",
+          "operation": "run",
+          "settings": {
+            "interval": "interval"
+          }
+        }
+      },
+      "accepted": true,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "background.setting-undeclared-in-new-form",
+      "manifest": {
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "dependencies": {
+          "@scope/x": "^0.1.0"
+        },
+        "settings": [
+          {
+            "id": "main",
+            "label": "Main",
+            "description": "Sample page.",
+            "sections": [
+              {
+                "id": "s",
+                "label": "S",
+                "description": "Sample section.",
+                "items": [
+                  {
+                    "component": "Toggle",
+                    "label": "Auto",
+                    "key": "auto",
+                    "default": false
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "background": {
+          "sidecar": "@scope/x",
+          "operation": "run",
+          "settings": {
+            "interval": "interval"
+          }
+        }
+      },
+      "accepted": false,
+      "error": "plugin probe background: setting interval is not declared by the plugin",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "background.setting-source-not-a-key",
+      "manifest": {
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "dependencies": {
+          "@scope/x": "^0.1.0"
+        },
+        "settings": [
+          {
+            "id": "main",
+            "label": "Main",
+            "description": "Sample page.",
+            "sections": [
+              {
+                "id": "s",
+                "label": "S",
+                "description": "Sample section.",
+                "items": [
+                  {
+                    "component": "Badge",
+                    "label": "State",
+                    "source": "interval"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "background": {
+          "sidecar": "@scope/x",
+          "operation": "run",
+          "settings": {
+            "interval": "interval"
+          }
+        }
+      },
+      "accepted": false,
+      "error": "plugin probe background: setting interval is not declared by the plugin",
       "packageFiles": [
         "plugin.json",
         "ui/page.html"
