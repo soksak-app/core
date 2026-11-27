@@ -1,0 +1,36 @@
+// The bar components of the mygo workbench (F1290): the status bar and its items. The draw functions of statusbar.go compose them, and
+// each component draws its object with the builder chain of the draw function that it replaced, so the look does not change.
+package workbench
+
+import "github.com/egoist/mygo/ui"
+
+// statusBar draws the status bar of a window with the label label: a row of width and height whose top line has the width topLine,
+// and children draw its items.
+func (s *Shell) statusBar(c *ui.Context, label string, width, height, topLine float32, children func()) {
+	m := s.metrics
+	ui.Row(c).Size(width, height).Padding(0, m.spacePad, 0, m.spacePad).AlignItems(ui.Center).Gap(s.frameLength(m.chromeGap)).
+		Background(s.palette.Card).BorderWidth(topLine, 0, 0, 0).BorderColor(s.palette.Edge).Role(ui.RoleGroup).Label(label).Children(children)
+}
+
+// statusText draws one text item of a status bar in one line of the control text size and the color color. A nonempty name exposes the
+// item as the element of that name, whose text the commands read.
+func (s *Shell) statusText(c *ui.Context, name, text string, color ui.Color) {
+	at := c
+	if name != "" {
+		at = s.binder.Name(c, name, "")
+	}
+	ui.Text(at, text).SingleLine().FontSize(s.frameFont(s.textControl())).TextColor(color)
+}
+
+// statusButton draws a button item of a status bar that presses the command command under the name name, with the label label in the
+// color color.
+func (s *Shell) statusButton(c *ui.Context, name, command, label string, color ui.Color) {
+	s.binder.Press(c, name, command, "", nil).Role(ui.RoleButton).Label(label).Children(func() {
+		ui.Text(c, label).SingleLine().FontSize(s.frameFont(s.textControl())).TextColor(color)
+	})
+}
+
+// statusSpacer draws the flexible space that moves the items after it to the right edge of a status bar.
+func statusSpacer(c *ui.Context) {
+	ui.Row(c).Grow(1).Children(func() {})
+}

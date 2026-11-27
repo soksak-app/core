@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-27
+- F1290-11: The status bar is drawn by the bar components of the mygo and web workbenches, and its items keep their exposed names and commands.
 - F1290-23: The project row name is 13 points at weight 600, from the declared metric home-row-name.
 - F1290-23: The project home brand shows the SOKSAK wordmark beside a 22-point logo and the line 어디서 시작할까? after it, from the declared metrics home-brand-gap, home-brand-logo, home-brand-name and home-brand-tag.
 - F1290-23: The project rows of the home are one list named 프로젝트, as wide as the home column and centred, with the declared radius of 10 points.

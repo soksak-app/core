@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-27
+- F1290-11: 상태 줄은 mygo와 웹 workbench의 bar 컴포넌트로 그리고, 항목은 노출 이름과 명령을 그대로 둔다.
 - F1290-23: 프로젝트 행의 이름은 측정값 home-row-name에서 온 13 point, 굵기 600이다.
 - F1290-23: 프로젝트 홈 브랜드는 22 point 로고 옆에 SOKSAK 상표와 그 뒤의 어디서 시작할까? 줄을 보이며, 측정값 home-brand-gap, home-brand-logo, home-brand-name, home-brand-tag에서 온다.
 - F1290-23: 프로젝트 홈의 행이 프로젝트 이름의 목록 하나이며, 홈 열과 같은 너비로 가운데에 놓이고 측정값 10 point 반지름을 쓴다.

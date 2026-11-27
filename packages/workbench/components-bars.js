@@ -1,0 +1,50 @@
+// The bar components of the web workbench (F1290-11): the status bar and its items. The drawing module statusbar.js composes them and
+// creates no element itself, so the items of a bar keep one structure in every screen that shows them.
+
+/** Sets the class of root to the status bar and returns root. */
+export function statusBarElement(root) {
+  root.className = "statusbar";
+  return root;
+}
+
+/** Creates a text item of a status bar with the text text in the document doc, exposed as the element name when name is a string. */
+export function statusTextElement(doc, text = "", name = null) {
+  const el = doc.createElement("span");
+  el.className = "statusbar__item";
+  if (name !== null) el.dataset.expose = name;
+  el.textContent = text;
+  return el;
+}
+
+/** Creates a button item of a status bar in the document doc with the text text, exposed as the element name and with the class extra added. */
+export function statusButtonElement(doc, text, name, extra = "") {
+  const el = doc.createElement("button");
+  el.className = extra ? `statusbar__item ${extra}` : "statusbar__item";
+  el.type = "button";
+  el.dataset.expose = name;
+  el.textContent = text;
+  return el;
+}
+
+/** Creates the separator item of a status bar in the document doc that shows the text text. */
+export function statusSeparatorElement(doc, text) {
+  const el = doc.createElement("span");
+  el.className = "statusbar__sep";
+  el.textContent = text;
+  return el;
+}
+
+/** Creates the key hint at the right edge of the work screen status bar in the document doc, which shows the text text. */
+export function statusKeyElement(doc, text) {
+  const el = doc.createElement("span");
+  el.className = "statusbar__key";
+  el.textContent = text;
+  return el;
+}
+
+/** Creates the flexible space in the document doc that moves the items after it to the right edge of a status bar. */
+export function statusSpacerElement(doc) {
+  const el = doc.createElement("span");
+  el.className = "statusbar__spacer";
+  return el;
+}
