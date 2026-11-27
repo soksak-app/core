@@ -9,6 +9,7 @@ import { native, surfaces as app } from "./host.js";
 import { gridScale } from "./device-grid.js";
 import { chromeRow, drawnFrameText } from "./frame-text.js";
 import { onRunEnd, runActive, setRunActive } from "./run-state.js";
+import { emptySlot, nativeSurfaceElement, paintClipElement, setSurfaceLabel, standInElement } from "./components.js";
 
 const plane = document.getElementById("plane");
 
@@ -95,11 +96,7 @@ export const placementPending = () => Boolean(
 function surfaceEl(id) {
   let el = drawn.get(id);
   if (el) return el;
-  el = document.createElement("div");
-  el.className = "surface";
-  el.style.position = "absolute";
-  el.style.overflow = "hidden";
-  el.dataset.nativeSurfaceId = id;
+  el = nativeSurfaceElement(id);
   plane.appendChild(el);
   drawn.set(id, el);
   return el;
@@ -201,9 +198,8 @@ function syncNativePaintClip(rects) {
   // clip-path also blocks pointer events in the clipped area, so clipping body would interrupt a drag over a hole.
   const rule = `body::before{clip-path:path("M0,0H${width}V${height}H0Z${holes}")}`;
   if (!paintClip) {
-    paintClip = document.createElement("style");
     // The modal document copies the styles of the main document but does not copy this clip (docs/spec/native-modals.md).
-    paintClip.dataset.nativePaintClip = "";
+    paintClip = paintClipElement();
     document.head.appendChild(paintClip);
   }
   paintClip.textContent = rule;
@@ -612,7 +608,7 @@ function commit(mine, snapshot, final, titlebar, grabs) {
     // The label is updated only when its value changes. A commit occurs on every frame, but the title and layer
     // rarely change, so writing every time would recreate the content of the surface on every frame.
     const label = `<b>${s.title}</b><br>네이티브 표면 · ${s.plugin} · layer ${s.layer}`;
-    if (el.dataset.label !== label) { el.innerHTML = label; el.dataset.label = label; }
+    if (el.dataset.label !== label) { setSurfaceLabel(el, label); el.dataset.label = label; }
     record.surfaces.push(declared);
   }
   for (const [id, el] of drawn) {
@@ -723,7 +719,7 @@ export function standIn(on, over) {
     }
     if (hide) slot.dataset.nativeCaptureHidden = "true";
     else delete slot.dataset.nativeCaptureHidden;
-    slot.innerHTML = "";
+    emptySlot(slot);
     if (!hide) continue;
 
     // Clones what the surface last showed. Rebuilding from the model would show the current model, not the one at
@@ -731,9 +727,7 @@ export function standIn(on, over) {
     const id = slot.dataset.nativeSurfaceId;
     const shown = drawn.get(id);
     if (!shown) continue;
-    const el = document.createElement("div");
-    el.className = "standin";
-    el.innerHTML = shown.innerHTML;
+    const el = standInElement(shown.innerHTML);
     // Placed at the position where the surface was. At the declared position it would be off by the applied error.
     const rec = latestRecord?.surfaces.find((x) => x.id === id);
     if (rec) el.style.transform =
