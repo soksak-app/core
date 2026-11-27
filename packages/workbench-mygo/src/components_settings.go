@@ -549,3 +549,314 @@ func (s *Shell) drawAccountRow(c *ui.Context, control *SettingsControl, pane set
 		})
 	})
 }
+
+// drawSettingsTab draws the settings tab into rect of the frame while the tab is in front (settingsTabInFront). The menu stands at the
+// left of the rect and the page at its right; the tab has no scrim, no card and no drag (docs/spec/settings.md#opening-and-closing).
+func (s *Shell) drawSettingsTab(c *ui.Context, rect ui.Rect) {
+	model := s.settingsTab.model
+	if !s.settingsTabInFront() || model == nil {
+		return
+	}
+	pane := s.readSettingsPane()
+	tab := s.exposedBox(c, "core.settings-tab", "", "")
+	tab.Absolute().Left(rect.X).Top(rect.Y).Size(rect.W, rect.H).Background(s.palette.Card).Clip().Row().Children(func() {
+		s.drawSettingsMenu(c, model, pane)
+		ui.Column(c).FillWidth().Children(func() {
+			width := rect.W - pane.menuW
+			foot := s.settingsFootHeight(pane)
+			s.drawSettingsHead(c, model, width, pane)
+			s.drawSettingsBody(c, model, width, rect.H-s.settingsHeadHeight(pane)-foot, pane)
+			if s.settingsTab.undo != nil {
+				s.drawSettingsToast(c, width, foot, pane)
+			}
+		})
+	})
+}
+
+// exposedBox is a box with an element name that takes no input.
+func (s *Shell) exposedBox(c *ui.Context, name, command, item string) ui.Element {
+	return ui.Box(c.Key(Exposed{Name: name, Command: command, Item: item}))
+}
+
+// drawSettingsToast draws the undo toast in the foot of the tab: its text and the Undo button, which runs core.settings-tab.undo
+// (docs/spec/settings.md#saving-and-undo).
+func (s *Shell) drawSettingsToast(c *ui.Context, width, height float32, pane settingsPane) {
+	toast := s.settingsTab.undo
+	text := toast.text
+	// The row is a status with the text as its label, so the element tree keeps it (an unnamed container is not kept).
+	row := ui.Row(s.binder.Name(c, "core.settings-tab.toast", "")).Role(ui.RoleStatus).Label(text).Size(width, height).Padding(pane.paneTop, pane.paneX, pane.paneBottom, pane.paneX)
+	row.AlignItems(ui.Center).Gap(pane.rowGap).Children(func() {
+		ui.Text(c, text).SingleLine().Ellipsis("…").MinWidth(0).Grow(1).Basis(0).FontSize(s.textControl()).TextColor(s.palette.Fg)
+		s.uiButton(c, s.binder.Press(c, "core.settings-tab.undo", "core.settings-tab.undo", "", windowParam{}), "되돌리기", false)
+	})
+}
+
+// drawSettingsHead draws the head of the page: the title, the description, the badge of the head and the scope tabs, then the folder
+// caption of the project scope. Each part is one object of the design and has its own component.
+func (s *Shell) drawSettingsHead(c *ui.Context, model *settingsModel, width float32, pane settingsPane) {
+	head := ui.Column(c).Size(width, pane.headH).Padding(pane.paneTop, pane.paneX, 0, pane.paneX)
+	head.Children(func() {
+		s.drawSettingsTitle(c, pane)
+		if model.headBadge != nil {
+			ui.Row(c).FillWidth().Margin(0, 0, pane.scopeGap, 0).Children(func() {
+				s.drawControl(c, model.headBadge, pane)
+			})
+		}
+		if len(model.scopes) > 0 {
+			s.drawSettingsScopeRow(c, model, pane)
+		}
+		if model.folder != "" {
+			s.drawSettingsFolder(c, model, pane)
+		}
+	})
+}
+
+// drawSettingsTitle draws the title of the page and its description, the caption under the title.
+func (s *Shell) drawSettingsTitle(c *ui.Context, pane settingsPane) {
+	w := &s.settingsTab
+	ui.Text(c, settingsPageTitle(w)).FontSize(s.textControl()).TextColor(s.palette.Fg)
+	if description := settingsPageDescription(w.page); description != "" {
+		ui.Text(c, description).FontSize(s.textSmall()).TextColor(s.palette.Muted)
+	}
+}
+
+// drawSettingsScopeRow draws the scope tabs of the head, the row that holds one button of each scope under a border.
+func (s *Shell) drawSettingsScopeRow(c *ui.Context, model *settingsModel, pane settingsPane) {
+	ui.Row(c).FillWidth().Gap(pane.scopeGap).Margin(0, 0, pane.scopeGap, 0).BorderWidth(0, 0, s.palette.BorderWidth, 0).BorderColor(s.palette.Edge).Role(ui.RoleGroup).Label("설정 범위").Children(func() {
+		for _, control := range model.scopes {
+			s.drawSettingsScope(c, control, pane)
+		}
+	})
+}
+
+// drawSettingsFolder draws the folder caption of the project scope under the head.
+func (s *Shell) drawSettingsFolder(c *ui.Context, model *settingsModel, pane settingsPane) {
+	ui.Text(s.binder.Name(c, "core.settings-tab.folder", ""), model.folder).LineHeight(s.metrics.lineHeight).TextColor(s.palette.Muted).FontSize(s.textSmall()).Margin(0, 0, pane.captionGap, 0)
+}
+
+// drawSettingsMenu draws the menu at the left of the tab as the menu of the settings design: the search field on top, the group 설정 with
+// the core pages, the group 플러그인 with the list pages, and the group of the plugins with settings (docs/spec/settings.md#menu).
+func (s *Shell) drawSettingsMenu(c *ui.Context, model *settingsModel, pane settingsPane) {
+	ui.Column(c).Width(pane.menuW).Shrink(0).FillHeight().Justify(ui.Start).Gap(pane.menuGap).Padding(pane.menuPadY, pane.menuPadX).
+		BorderWidth(0, s.palette.BorderWidth, 0, 0).BorderColor(s.palette.Rule).Children(func() {
+		s.drawMenuSearch(c, model.find, pane)
+		group := ""
+		for _, control := range model.nav {
+			if control.menuGroup != group {
+				group = control.menuGroup
+				s.drawMenuLabel(c, group, pane)
+			}
+			s.drawSettingsNavItem(c, control, pane)
+		}
+	})
+}
+
+// drawMenuLabel draws the label of a group of the menu, the .set-menu__label of packages/workbench/settings.css.
+func (s *Shell) drawMenuLabel(c *ui.Context, label string, pane settingsPane) {
+	m := s.metrics
+	ui.Text(c, label).Bold().FontSize(s.textSmall()).TextColor(s.palette.Muted).
+		Padding(m.space3, pane.menuItemPadStart, m.space1, pane.menuItemPadStart)
+}
+
+// drawMenuSearch draws the search field of the menu, the .set-search of packages/workbench/settings.css: the field height, the search
+// icon inside its start and the text after the icon.
+func (s *Shell) drawMenuSearch(c *ui.Context, control *SettingsControl, pane settingsPane) {
+	value := *control.Value
+	ui.Box(c).FillWidth().Height(pane.fieldH).Shrink(0).Children(func() {
+		s.binder.Control(c, control.Name, control.Command.Name, control.item())
+		field := s.binder.Bound(ui.TextInputBase(c, &value), control.Name).Label(control.item()).Placeholder(control.Label)
+		field.FillWidth().Height(pane.fieldH).Padding(0, pane.searchPadEnd, 0, pane.searchPadStart).Radius(s.radiusSmall()).
+			Border(s.palette.BorderWidth, s.palette.Edge).Background(s.palette.Card).TextColor(s.palette.Fg).PlaceholderColor(s.palette.Muted).
+			FontSize(s.textControl())
+		if field.Changed() {
+			s.runControl(control, value)
+		}
+		if value != "" && field.Shortcut(0, ui.KeyEscape) {
+			s.runControl(control, "")
+		}
+		top := (pane.fieldH - pane.menuIcon) / 2
+		ui.Icon(c, s.designIcon("search")).Absolute().Left(pane.searchIconX).Top(top).Size(pane.menuIcon, pane.menuIcon).TextColor(s.palette.Muted)
+	})
+}
+
+// drawSettingsNavItem draws an item of the menu, the .set-button--nav of packages/workbench/settings.css: its icon, its name, and its
+// badge, count or dot at the end; the shown page is bold on the selection color.
+func (s *Shell) drawSettingsNavItem(c *ui.Context, control *SettingsControl, pane settingsPane) {
+	m := s.metrics
+	on := control.On != nil && *control.On
+	button := s.binder.Press(c, control.Name, control.Command.Name, control.item(), control.Command.Params)
+	button.FillWidth().Height(pane.menuItemH).Shrink(0).Padding(0, m.space2, 0, pane.menuItemPadStart).Gap(m.space2).Radius(s.radiusSmall()).
+		Row().Justify(ui.Start).AlignItems(ui.Center).Label(control.Label)
+	color := s.palette.Muted
+	if button.Hovered() {
+		color = s.palette.Fg
+		button.Background(faded(s.palette.Fg, m.insetMix))
+	}
+	if on {
+		color = s.palette.Fg
+		button.Background(faded(s.palette.Rail, m.chipOnMix))
+	}
+	button.Children(func() {
+		ui.Icon(c, s.designIcon(control.menuIcon)).Size(pane.menuIcon, pane.menuIcon).Shrink(0).TextColor(color)
+		label := ui.Text(c, control.Label).FontSize(s.textControl()).TextColor(color).NoWrap()
+		if on {
+			label.Bold()
+		}
+		ui.Box(c).Grow(1)
+		if control.dot {
+			// The dot of an enabled plugin uses the accent color, as .set-dot of packages/workbench/settings.css does; it stands at the end.
+			ui.Box(c).Size(m.space2, m.space2).Radius(m.space2 / 2).Background(s.palette.Rail)
+		}
+		if control.Badge != "" {
+			// A count is plain text, and a badge has the color of its tone (docs/spec/settings.md#menu).
+			badge := s.palette.Muted
+			if control.tone != "" {
+				badge = s.badgeColor(control.tone)
+			}
+			ui.Text(c, control.Badge).NoWrap().FontSize(s.textCaption()).TextColor(badge)
+		}
+	})
+}
+
+func (s *Shell) drawSettingsBody(c *ui.Context, model *settingsModel, width, most float32, pane settingsPane) {
+	w := &s.settingsTab
+	key := fmt.Sprint(w.page, w.scope, w.chosen, w.editing)
+	if key != w.scrollKey {
+		w.scrollKey, w.scroll.X, w.scroll.Y = key, 0, 0
+	}
+	scroll := ui.Scroll(c.Key(Exposed{Name: "core.settings-tab.pane"}))
+	scroll.TrackScroll(&w.scroll).Width(width).MaxHeight(most).Children(func() {
+		// The pane fills the room the scroll container gives it, beside its classic bar when the content overflows, as the pane of
+		// packages/workbench/app.css does.
+		ui.Column(c).FillWidth().Padding(pane.paneTop, pane.paneX, pane.paneBottom, pane.paneX).Children(func() {
+			for index, group := range model.groups {
+				reveal := group.name == w.revealGroup
+				if reveal {
+					w.revealGroup = ""
+				}
+				s.drawSettingsGroup(c, group, pane, index == len(model.groups)-1, reveal)
+			}
+		})
+	})
+}
+
+// drawSettingsScope draws a scope of the window, the button of .set-scope-tabs of packages/workbench/app.css: the shown scope is
+// underlined in the rail color.
+func (s *Shell) drawSettingsScope(c *ui.Context, control *SettingsControl, pane settingsPane) {
+	on := control.On != nil && *control.On
+	button := s.binder.Press(c, control.Name, control.Command.Name, control.item(), control.Command.Params)
+	button.Padding(pane.scopePadY, pane.scopePadX).Margin(0, 0, -s.palette.BorderWidth, 0).BorderWidth(0, 0, pane.scopeMark, 0).Label(control.Label)
+	color := s.palette.Muted
+	if button.Hovered() {
+		color = s.palette.Fg
+	}
+	mark := ui.Transparent
+	if on {
+		color, mark = s.palette.Fg, s.palette.Rail
+	}
+	button.BorderColor(mark).Children(func() {
+		ui.Text(c, control.Label).FontSize(s.textControl()).TextColor(color)
+	})
+}
+
+// drawSettingsGroup draws one group of a settings page with the frame of the web group section: the name, the description as a
+// caption, and the rows. A card group holds its rows in one card, and its footer stays under the card (docs/spec/settings.md#order-rows).
+func (s *Shell) drawSettingsGroup(c *ui.Context, group settingsGroup, pane settingsPane, last, reveal bool) {
+	margin := pane.gap
+	if last {
+		margin = 0
+	}
+	column := ui.Column(c).FillWidth().Margin(0, 0, margin, 0).Role(ui.RoleGroup).Label(group.name)
+	if reveal {
+		column = column.ScrollIntoView()
+	}
+	column.Children(func() {
+		size := s.textCaption()
+		ui.Text(c, group.name).Bold().FontSize(size).LetterSpacing(size*pane.tracking).TextColor(s.palette.Rail).Margin(0, 0, pane.nameGap, 0)
+		if group.text != "" {
+			ui.Text(c, group.text).Wrap().LineHeight(pane.lineHeight).TextColor(s.palette.Muted).FontSize(s.textSmall()).Margin(0, 0, pane.captionGap, 0)
+		}
+		if !group.card {
+			for _, row := range group.rows {
+				s.drawSettingsRow(c, row, pane)
+			}
+			return
+		}
+		card := ui.Column(c).FillWidth().Padding(pane.cardPadY, pane.cardPadX).Gap(pane.rowGap).Background(s.palette.Card).
+			Border(s.palette.BorderWidth, s.palette.Edge).Radius(s.palette.CardRadius()).Role(ui.RoleGroup).Label(group.name + " 카드")
+		card.Children(func() {
+			for _, row := range group.rows {
+				s.drawSettingsRow(c, row, pane)
+			}
+		})
+		if group.footer != "" {
+			ui.Text(c, group.footer).Wrap().LineHeight(pane.lineHeight).TextColor(s.palette.Muted).FontSize(pane.helpSize).Margin(pane.captionGap, 0, 0, 0)
+		}
+	})
+}
+
+// drawSetCard draws a sidebar set as the card of the design's .set-row (settings-36 page 3): a box with a border of 1 point, the radius of a
+// small card and the padding of 10 points at the top and the bottom and 12 at the start and the end. The name, the badges and the section
+// chips fill its first column, and the buttons stand in a second column at the end of the same row. The edge of the edited set takes the
+// focus color.
+func (s *Shell) drawSetCard(c *ui.Context, row settingsRow, pane settingsPane) {
+	var body, actions []*SettingsControl
+	for _, control := range row.controls {
+		if control.kind == controlButton {
+			actions = append(actions, control)
+		} else {
+			body = append(body, control)
+		}
+	}
+	edge := s.palette.Edge
+	if row.current {
+		edge = s.palette.Focus
+	}
+	card := ui.Row(s.binder.Name(c, "core.settings-tab.set-card", row.key)).Role(ui.RoleGroup).Label(row.name).FillWidth().Gap(pane.rowGap).AlignItems(ui.Center).
+		Padding(10, 12, 10, 12).BorderWidth(s.palette.BorderWidth).BorderColor(edge).Radius(s.radiusSmall()).Background(s.palette.Card)
+	card.Children(func() {
+		ui.Column(c).Grow(1).Basis(0).MinWidth(0).Gap(pane.nameGap).Children(func() {
+			for _, control := range body {
+				s.drawControl(c, control, pane)
+			}
+		})
+		ui.Row(c).Shrink(0).Gap(pane.rowGap).AlignItems(ui.Center).Children(func() {
+			for _, control := range actions {
+				s.drawControl(c, control, pane)
+			}
+		})
+	})
+}
+
+// drawSideRow draws a row of the sidebar list (docs/spec/settings.md#pages) as the web grid of .set-side: the number, the name
+// that fills the row, the badges of the side, then the set select sized to its widest option, the switch and the order buttons, with a
+// gap of space-2 between the columns. The list has no 260-point control column.
+func (s *Shell) drawSideRow(c *ui.Context, row settingsRow, pane settingsPane) {
+	ui.Row(c).FillWidth().MinHeight(pane.rowH).Gap(pane.rowGap).AlignItems(ui.Center).Children(func() {
+		ui.Text(c, row.number).FontSize(s.textControl()).TextColor(s.palette.Muted)
+		ui.Row(c).Grow(1).Basis(0).MinWidth(0).Gap(pane.nameGap).AlignItems(ui.Center).Children(func() {
+			ui.Text(c, row.name).FontSize(s.textControl()).TextColor(s.palette.Fg)
+			if row.note != "" {
+				ui.Text(c, row.note).NoWrap().FontSize(s.textCaption()).TextColor(s.palette.Muted)
+			}
+			for _, control := range row.controls {
+				if control.kind == controlBadge || control.kind == controlMark {
+					s.drawControl(c, control, pane)
+				}
+			}
+		})
+		for _, control := range row.controls {
+			if control.kind == controlBadge || control.kind == controlMark {
+				continue
+			}
+			wrap := ui.Row(c).Disabled(control.Disabled).Shrink(0)
+			wrap.Children(func() {
+				if control.kind == controlSelect {
+					s.drawSelect(c, control, pane, s.sideSelectWidth(c, control, pane))
+					return
+				}
+				s.drawControl(c, control, pane)
+			})
+		}
+	})
+}
