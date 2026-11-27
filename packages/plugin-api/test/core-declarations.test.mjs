@@ -11,8 +11,8 @@ const manifest = (items) => ({
 });
 const core = {
   themes: [
-    { name: "a", shape: { r: "10px", gap: "12px" }, dark: { rail: "#111", focus: "#222" }, light: { rail: "#333", focus: "#444" } },
-    { name: "b", shape: { r: "8px", gap: "10px" }, dark: { rail: "#555", focus: "#666" }, light: { rail: "#777", focus: "#888" } },
+    { name: "a", shape: { r: "10px", gap: "12px", font: "mono" }, dark: { rail: "#111", focus: "#222" }, light: { rail: "#333", focus: "#444" } },
+    { name: "b", shape: { r: "8px", gap: "10px", font: "sans" }, dark: { rail: "#555", focus: "#666" }, light: { rail: "#777", focus: "#888" } },
   ],
   icons: { "settings-look": "<circle/>" },
   shortcuts: ["core.home.search.focus"],
@@ -58,4 +58,13 @@ test("a shortcut is resolved against the command of an entry of shortcuts.json w
 test("without the core option, icon and shortcut names are not resolved by the reader", () => {
   assert.doesNotThrow(() => validateManifest(button({ icon: "no-such" })));
   assert.doesNotThrow(() => validateManifest(search("core.no.such")));
+});
+
+test("a core keyed item takes a theme default in place of its value, whatever the component", () => {
+  const number = manifest([{ component: "Number", key: "gap", label: "Gap", min: 0, max: 48, unit: "px", default: { theme: "gap" } }]);
+  const select = manifest([{ component: "Select", key: "font", label: "Font", default: { theme: "font" },
+    values: [{ value: "a", label: "A" }, { value: "b", label: "B" }, { value: "c", label: "C" }, { value: "d", label: "D" }] }]);
+  assert.doesNotThrow(() => validateManifest(number, { core }));
+  assert.doesNotThrow(() => validateManifest(select, { core }));
+  assert.throws(() => validateManifest(number), /theme default is core-only/);
 });

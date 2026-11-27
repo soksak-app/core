@@ -507,13 +507,15 @@ function checkSettingItem(where, item, core) {
   if (SETTING_KEYED.has(item.component) && item.key !== undefined && item.default === undefined) {
     throw new Error(`${where}: default is required`);
   }
+  // A core keyed item may take {"theme": token} as its default: the theme supplies the value, so the value checks do not apply.
+  const themed = isObject(item.default) && item.default.theme !== undefined;
   if (isObject(item.default) && item.default.theme !== undefined) {
     if (core === undefined) throw new Error(`${where}: theme default is core-only: a plugin declares no theme token`);
     if (!isText(item.default.theme) || !core.themes.every((theme) => themeDeclares(theme, item.default.theme))) {
       throw new Error(`${where}: theme token ${item.default.theme} is not declared by every theme of the catalog`);
     }
   }
-  if (item.component === "Toggle" && item.key !== undefined && typeof item.default !== "boolean") {
+  if (item.component === "Toggle" && item.key !== undefined && !themed && typeof item.default !== "boolean") {
     throw new Error(`${where}: default must be a boolean`);
   }
   if (item.component === "Segmented" || item.component === "Select") {
@@ -534,14 +536,14 @@ function checkSettingItem(where, item, core) {
         Object.values(item.icons).some((icon) => !isText(icon)))) {
       throw new Error(`${where}: icons must map values to icon names`);
     }
-    if (!names.includes(item.default)) throw new Error(`${where}: default must be one of values`);
+    if (!themed && !names.includes(item.default)) throw new Error(`${where}: default must be one of values`);
   }
   if (item.component === "Number" || item.component === "Slider") {
     if (item.component === "Slider" && (!Number.isInteger(item.step) || typeof item.unit !== "string")) {
       throw new Error(`${where}: component Slider needs an integer step and a unit`);
     }
     if (!Number.isInteger(item.min) || !Number.isInteger(item.max) || item.min >= item.max ||
-        !Number.isInteger(item.default) || item.default < item.min || item.default > item.max) {
+        (!themed && (!Number.isInteger(item.default) || item.default < item.min || item.default > item.max))) {
       throw new Error(`${where}: integer default and bounds are invalid`);
     }
   }
@@ -577,7 +579,7 @@ function checkSettingItem(where, item, core) {
   if (item.component === "Folder") {
     if (item.command === undefined) throw new Error(`${where}: component Folder needs a command`);
     if (!isText(item.command)) throw new Error(`${where}: command must be a command name`);
-    if (!isSettingFolder(item.default)) throw new Error(`${where}: default must be an absolute path or a path that starts with ~/`);
+    if (!themed && !isSettingFolder(item.default)) throw new Error(`${where}: default must be an absolute path or a path that starts with ~/`);
   }
   if (item.component === "AccountList" && item.commands.length !== ACCOUNT_LIST_COMMANDS) {
     throw new Error(`${where}: component AccountList needs the four commands add, remove, log out and rename`);
@@ -593,10 +595,10 @@ function checkSettingItem(where, item, core) {
   if (item.component === "Text" && item.kind !== "text" && item.kind !== "address") throw new Error(`${where}: kind must be text or address`);
   if (item.component === "Text" && item.kind === "address") {
     if (item.maxLength !== undefined) throw new Error(`${where}: unknown field maxLength`);
-    if (!isSettingAddress(item.default)) throw new Error(`${where}: address default must be empty or an http or https address`);
+    if (!themed && !isSettingAddress(item.default)) throw new Error(`${where}: address default must be empty or an http or https address`);
   } else if (item.component === "Text") {
-    if (!Number.isInteger(item.maxLength) || item.maxLength < 1 || typeof item.default !== "string" || item.default.length === 0 ||
-        item.default.length > item.maxLength) {
+    if (!Number.isInteger(item.maxLength) || item.maxLength < 1 ||
+        (!themed && (typeof item.default !== "string" || item.default.length === 0 || item.default.length > item.maxLength))) {
       throw new Error(`${where}: string default and maxLength are invalid`);
     }
   }
