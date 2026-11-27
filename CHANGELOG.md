@@ -48,6 +48,7 @@
 - F1290-33: The root of the window is drawn by the component drawWindowRoot of components_chrome.go.
 - F1290-33: The closed settings hint of the work screen is drawn by the component drawClosedHint of components_settings.go, and closed_hint.go holds the display condition.
 - F1290-32: The card status line is drawn by the components noticeLine, noticeDot, noticeTab, noticeTitle, noticeText and noticeSeparator of components-notice.js, and cardNoticeLine composes them with the same element structure.
+- F1290-32: The toasts of the notice view are drawn by the components noticeToasts, noticeToast, noticeToastBody, noticeToastHead, noticeToastMark, noticeToastTitle, noticeToastText, noticeToastActions, noticeToastBar and noticeToastList of components-notice.js.
 - F1290-32: The buttons of the notice view are drawn by the component noticeButton of components-notice.js with the element name, command and parameters of each button; the generic helper control of notice-view.js is removed.
 - F1304-3: The host call folderSave shows the save panel with a suggested folder name and answers the absolute path the person chose, or null, in the Go, Rust and mygo hosts, and refuses a name that is not one path element.
 - F1290-13-1-1: The read-all control of the notice center is disabled while no notice is unread, with the disabled look of the Button component: opacity from the declared chrome metric `button-disabled-opacity` (.45) and the not-allowed cursor.

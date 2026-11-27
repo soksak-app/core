@@ -2,7 +2,7 @@
 // or the drawer form, and the bell. The store (notices.js) decides what shows; this module only draws the state it reports and turns each press
 // into a declared command. Elements are bound through the shared binder, so every press runs a declared command (AGENTS.md).
 import { bind, mark } from "./commands.js";
-import { bellFace, el, noticeButton, noticeDot, noticeLine, noticeSeparator, noticeTab, noticeText, noticeTitle, setIcon } from "./components-notice.js";
+import { bellFace, el, noticeButton, noticeDot, noticeLine, noticeSeparator, noticeTab, noticeText, noticeTitle, noticeToast, noticeToastActions, noticeToastBar, noticeToastBody, noticeToastHead, noticeToastList, noticeToastMark, noticeToastText, noticeToastTitle, noticeToasts, setIcon } from "./components-notice.js";
 import { onTabReports, onToastChange } from "./tab-reports.js";
 import { value as settingValue } from "./settings.js";
 
@@ -74,7 +74,7 @@ export function cardNoticeLine(document, store, notice, tabName = null) {
 
 /** Draws the toasts, the center and the bell of the document. The page redraws them on each change of the notices. */
 export function mountNoticeView(document, store) {
-  const holder = el(document, "div", "toasts");
+  const holder = noticeToasts(document);
   holder.id = "toasts";
   const toastNodes = new Map();
   // The counter of the toasts that do not show, made at the first draw, when the core commands are declared: a press opens the notice
@@ -86,22 +86,22 @@ export function mountNoticeView(document, store) {
   // A toast element keeps its identity across redraws, so the pointer and the focus on it are not lost.
   function toastNode(notice) {
     if (toastNodes.has(notice.id)) return toastNodes.get(notice.id);
-    const node = el(document, "div", "toast");
+    const node = noticeToast(document);
     node.dataset.notice = notice.id;
-    const body = el(document, "div", "toast__body");
-    const head = el(document, "div", "toast__head");
-    const mark = el(document, "span", "toast__mark");
+    const body = noticeToastBody(document);
+    const head = noticeToastHead(document);
+    const mark = noticeToastMark(document);
     setIcon(mark, glyphOf(notice.kind));
-    head.append(mark, el(document, "span", "toast__title"));
-    const message = el(document, "div", "toast__text");
-    const actions = el(document, "div", "toast__actions");
+    head.append(mark, noticeToastTitle(document));
+    const message = noticeToastText(document);
+    const actions = noticeToastActions(document);
     body.append(head, message, actions);
     const close = noticeButton(document, "toast__close", "닫기", "core.notices.close", "core.notices.close", { id: notice.id });
     close.setAttribute("aria-label", "닫기");
     // The key of the close control is the notice id, which a modal answer names (obsoleteClose in host.js checks it).
     close.dataset.key = notice.id;
     setIcon(close, "close");
-    const bar = el(document, "div", "toast__bar");
+    const bar = noticeToastBar(document);
     node.append(body, close, bar);
     node.release = holdWhile(node, store, notice.id);
     node.setAttribute("role", notice.kind === "error" ? "alert" : "status");
@@ -166,7 +166,7 @@ export function mountNoticeView(document, store) {
     // The line form lists the other toasts as a column under the line while the list is open (docs/spec/notifications.md#toasts).
     const listed = style === "line" && store.toastStatus().listOpen ? nodes.slice(1) : [];
     for (const node of nodes) if (!shown.includes(node) && !listed.includes(node)) node.release();
-    const column = el(document, "div", "toast__list");
+    const column = noticeToastList(document);
     column.hidden = listed.length === 0;
     column.replaceChildren(...listed);
     // default: the toast counter is created when the first toast needs it.

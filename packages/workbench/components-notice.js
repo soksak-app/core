@@ -62,6 +62,76 @@ export function noticeSeparator(document) {
   return separator;
 }
 
+/** The holder of the toasts under the bell, which the view hides when no toast is shown (docs/spec/notifications.md#toasts). */
+export function noticeToasts(document) {
+  const node = document.createElement("div");
+  node.className = "toasts";
+  return node;
+}
+
+/** One toast: its body, its close control and its bar of remaining time (docs/spec/notifications.md#toasts). */
+export function noticeToast(document) {
+  const node = document.createElement("div");
+  node.className = "toast";
+  return node;
+}
+
+/** The body of a toast: its head, its text and its actions. */
+export function noticeToastBody(document) {
+  const node = document.createElement("div");
+  node.className = "toast__body";
+  return node;
+}
+
+/** The head of a toast: its kind mark and its title. */
+export function noticeToastHead(document) {
+  const node = document.createElement("div");
+  node.className = "toast__head";
+  return node;
+}
+
+/** The kind mark of a toast, which carries the icon of its kind. */
+export function noticeToastMark(document) {
+  const node = document.createElement("span");
+  node.className = "toast__mark";
+  return node;
+}
+
+/** The title of a toast. */
+export function noticeToastTitle(document) {
+  const node = document.createElement("span");
+  node.className = "toast__title";
+  return node;
+}
+
+/** The text of a toast, hidden when the notice has none. */
+export function noticeToastText(document) {
+  const node = document.createElement("div");
+  node.className = "toast__text";
+  return node;
+}
+
+/** The actions of a toast. */
+export function noticeToastActions(document) {
+  const node = document.createElement("div");
+  node.className = "toast__actions";
+  return node;
+}
+
+/** The bar of a toast, which shows the remaining time of its notice. */
+export function noticeToastBar(document) {
+  const node = document.createElement("div");
+  node.className = "toast__bar";
+  return node;
+}
+
+/** The column of the other toasts under the line form while its list is open. */
+export function noticeToastList(document) {
+  const node = document.createElement("div");
+  node.className = "toast__list";
+  return node;
+}
+
 /** A button of the notice view that runs its declared command with its parameters, and is named by the element name (docs/spec/exposure.md). */
 export function noticeButton(document, className, label, name, command, params) {
   const node = document.createElement("button");
