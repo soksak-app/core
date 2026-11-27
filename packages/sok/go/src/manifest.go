@@ -1128,6 +1128,51 @@ func checkPrograms(where string, raw any) error {
 	return nil
 }
 
+// declaredSettingKeys returns the declared keys of the settings declaration of a plugin: the key of each item of each section of
+// each page (docs/spec/settings.md#declarations). An item with a source declares no key. A declaration that is not an array of
+// pages of sections of items is refused, because a background cannot name its keys.
+func declaredSettingKeys(where string, settings any) (map[string]bool, error) {
+	keys := map[string]bool{}
+	if settings == nil {
+		return keys, nil // default: a plugin without a settings declaration declares no key.
+	}
+	malformed := fmt.Errorf("%s background: settings must be an array of pages", where)
+	pages, ok := settings.([]any)
+	if !ok {
+		return nil, malformed
+	}
+	for _, rawPage := range pages {
+		page, ok := rawPage.(map[string]any)
+		if !ok {
+			return nil, malformed
+		}
+		sections, ok := page["sections"].([]any)
+		if !ok {
+			return nil, malformed
+		}
+		for _, rawSection := range sections {
+			section, ok := rawSection.(map[string]any)
+			if !ok {
+				return nil, malformed
+			}
+			items, ok := section["items"].([]any)
+			if !ok {
+				return nil, malformed
+			}
+			for _, rawItem := range items {
+				item, ok := rawItem.(map[string]any)
+				if !ok {
+					return nil, malformed
+				}
+				if key, isText := item["key"].(string); isText {
+					keys[key] = true
+				}
+			}
+		}
+	}
+	return keys, nil
+}
+
 // checkBackground checks the background declaration (checkBackground of the reader). sidecars are the dependency names.
 func checkBackground(where string, raw any, sidecars []string, settings any) error {
 	background, ok := raw.(map[string]any)
@@ -1137,19 +1182,25 @@ func checkBackground(where string, raw any, sidecars []string, settings any) err
 	if err := only(where+" background", background, "sidecar", "operation", "settings", "directory", "params"); err != nil {
 		return err
 	}
-	// default: settings that are not an object declare no setting, so no background field names one.
-	declared, _ := settings.(map[string]any)
 	if raw, ok := background["settings"]; ok {
 		fields, ok := raw.(map[string]any)
 		if !ok {
 			return fmt.Errorf("%s background: settings must map request fields to setting names", where)
 		}
+		var declared map[string]bool
 		for _, field := range sortedKeys(fields) {
 			if field == "operation" {
 				return fmt.Errorf("%s background: a setting cannot replace operation", where)
 			}
+			if declared == nil {
+				keys, err := declaredSettingKeys(where, settings)
+				if err != nil {
+					return err
+				}
+				declared = keys
+			}
 			setting, isText := fields[field].(string)
-			if _, has := declared[setting]; !isText || !has {
+			if !isText || !declared[setting] {
 				return fmt.Errorf("%s background: setting %s is not declared by the plugin", where, jsValueText(fields[field]))
 			}
 		}
