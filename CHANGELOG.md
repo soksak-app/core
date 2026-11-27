@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1217-17-3-1: The set name field shows the line 이름이 필요하다. while its text is empty, in the web and mygo hosts.
 - F1217-17-8: The browse row shows the package of the plugin before its version.
 - F1250-2-0d: The Go and Rust readers check each AccountList command by its position: a command must be one the plugin exposes in exposes.commands, and the refusal names the position and the name.
 - F1250-2-0d: The Go and Rust readers take AccountList with six commands, as the case table states: the count is checked and the message names the six commands.

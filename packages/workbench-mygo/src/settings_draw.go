@@ -878,16 +878,22 @@ func (s *Shell) drawTextControl(c *ui.Context, control *SettingsControl) {
 	if !drafted {
 		value = *control.Value
 	}
-	s.binder.Control(c, control.Name, control.Command.Name, key)
-	field := s.plainControls().field(c, s.binder.Bound(ui.TextInputBase(c, &value), control.Name)).Label(key).Placeholder(control.Label).Grow(1).Height(s.readSettingsPane().fieldH)
-	if field.Changed() {
-		w.drafts[key] = value
-		drafted = true
-	}
-	if drafted && (field.Submitted() || !field.Focused()) {
-		delete(w.drafts, key)
-		s.runControl(control, value)
-	}
+	// The field and its empty line form one column; the line shows while the text is empty (docs/spec/settings.md#sidebar-sets).
+	ui.Box(c).Grow(1).Basis(0).Children(func() {
+		s.binder.Control(c, control.Name, control.Command.Name, key)
+		field := s.plainControls().field(c, s.binder.Bound(ui.TextInputBase(c, &value), control.Name)).Label(key).Placeholder(control.Label).Grow(1).Height(s.readSettingsPane().fieldH)
+		if field.Changed() {
+			w.drafts[key] = value
+			drafted = true
+		}
+		if control.emptyLine != "" && strings.TrimSpace(value) == "" {
+			ui.Text(c, control.emptyLine).Wrap().FontSize(s.textSmall()).TextColor(s.palette.Muted)
+		}
+		if drafted && (field.Submitted() || !field.Focused()) {
+			delete(w.drafts, key)
+			s.runControl(control, value)
+		}
+	})
 }
 
 // drawSearchControl draws the search, which runs its command for each change and has the cancel of the browser while it has a text.

@@ -136,6 +136,16 @@ function editor(set) {
     command: "core.settings.sets.update", params: { id: set.id, scope: writeScope() }, now: set.title, maxLength: 40,
     expose: "core.settings-tab.set-title", valueName: "title",
   });
+  // The line under the name field shows while its text is empty; the store keeps the stored name when an empty text is committed.
+  const nameWrap = element("div", "set-name");
+  nameWrap.append(name);
+  const syncNameLine = () => {
+    const shown = nameWrap.querySelector(".set-name__line");
+    if (name.value.trim() === "" && shown === null) nameWrap.append(element("p", "set-caption set-name__line", "이름이 필요하다."));
+    if (name.value.trim() !== "" && shown !== null) shown.remove();
+  };
+  name.addEventListener("input", syncNameLine);
+  syncNameLine();
   const layout = element("span", "set-seg");
   layout.setAttribute("role", "group");
   for (const [value, label] of [["list", "목록"], ["tabs", "탭"]]) {
@@ -148,7 +158,7 @@ function editor(set) {
   const wrap = element("div", "set-editor");
   wrap.dataset.set = set.id;
   wrap.append(
-    row({ label: "이름", control: name, key: `title:${set.id}` }),
+    row({ label: "이름", control: nameWrap, key: `title:${set.id}` }),
     row({ label: "배치", control: layout, key: `layout:${set.id}` }),
     row({ label: "섹션", control: sections, key: `sections:${set.id}`, extras: [addSection(set)] }),
     element("p", "set-caption", "바꾼 값은 바로 저장된다. 같은 섹션은 한 세트에 한 번만 들어간다."),
