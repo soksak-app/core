@@ -5,7 +5,7 @@ import { pluginAccounts, pluginCategories, pluginUnits } from "./environment.js"
 import { settingDefinitions, pluginsOfCategory, missingPluginValue } from "./settings.js";
 import { ACCOUNTS_DESCRIPTION } from "./settings-rows.js";
 import { button as componentButton, caption, chipRow, pluginIcon, pluginList, section } from "./settings-components.js";
-import { plugAccount, plugAccountButtons, plugAccountError, plugAccountLine, plugAccountNew, plugAfter, plugBrowseCard, plugBrowseHead, plugCaption, plugChip, plugActions, plugHead, plugName, plugNeed, plugNeeds, plugRemoval, plugRow, plugSearchField, plugSegment, appUpdateRow, outdatedRow } from "./components-plugins.js";
+import { plugAccount, plugAccountButtons, plugAccountError, plugAccountLine, plugAccountNew, plugAfter, plugBrowseCard, plugBrowseHead, plugCaption, plugChip, plugActions, plugHead, plugLead, plugName, plugNeed, plugNeeds, plugRemoval, plugRow, plugSearchField, plugSegment, appUpdateRow, outdatedRow } from "./components-plugins.js";
 import { accounts } from "./accounts-exposure.js";
 import { button, badge, iconButton, row, scopeMarks, select, slider, textField, toggle, choice, editable } from "./settings-controls.js";
 import { pluginSideOrder } from "./settings-sides.js";
@@ -148,7 +148,7 @@ function pluginActions(row) {
 
 /** PluginRow: one row of Installed (docs/spec/settings.md#plugins), the letter, the head and the actions. */
 export function pluginRow(row) {
-  return plugRow({ plugin: row.id, expose: "core.settings-tab.plugin-row", children: [pluginIcon(row), pluginHead(row), pluginActions(row)] });
+  return plugRow({ plugin: row.id, expose: "core.settings-tab.plugin-row", children: [plugLead([pluginIcon(row), pluginHead(row)]), pluginActions(row)] });
 }
 
 /** The switch of a plugin: on runs core.plugins.disable and off runs core.plugins.enable (docs/spec/settings.md#plugins). */
@@ -306,7 +306,7 @@ export function browseRow(item) {
   if (item.installed === null) actions.push(action(item.id, "install", "설치", "core.plugins.install", { plugin: item.id }, "primary", "settings-plus"));
   else if (item.installed.enabled) actions.push(badge("설치됨", "ok"));
   else actions.push(badge("설치됨 · 꺼짐", "neutral"));
-  return plugRow({ plugin: item.id, children: [pluginIcon(item), plugHead(head), plugActions(actions)] });
+  return plugRow({ plugin: item.id, children: [plugLead([pluginIcon(item), plugHead(head)]), plugActions(actions)] });
 }
 
 /** The page of one plugin: its info card, then the groups Accounts, Settings, Sections, window sidebar and card sidebar (docs/spec/settings.md#plugin-page). */

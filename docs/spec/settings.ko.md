@@ -269,6 +269,8 @@
 
 행은 왼쪽부터 문자 아이콘(이름의 첫 글자, 강조색 토큰과 글자 토큰을 쓴다), 배지를 포함한 이름, 메타 줄 `분류 · 패키지 또는 키 · v<버전> · 만든 이`을 보인다. 메타 줄은 plugin이 선언한 plugin category, key, 알려진 경우의 version, 그리고 만든 이가 `soksak`이 아닐 때의 만든 이이며, 값이 없는 부분은 뺀다. 만든 이는 [plugin manifest](plugins.ko.md#pluginjson)의 `maker`이며 [registry index](installation.ko.md#registry-index)가 복사한다. `soksak`의 plugin은 만든 이를 보이지 않는다. 행의 오른쪽에는 다음 순서로 버튼이 있다.
 
+플러그인 행은 두 열의 grid다. 왼쪽은 lead(문자 아이콘, 배지를 포함한 이름, 메타 줄)이고, 오른쪽은 끝에 맞춘 260 point 너비의 동작 열이다. 두 열의 간격은 16 point이다. 행은 위아래 10 point, 시작과 끝 14 point의 여백을 가지며, 첫 행을 뺀 모든 행은 위에 구분선이 있다.
+
 1. 없는 필요 플러그인의 `<필요 이름> 설치`(sm). 필요 플러그인에 대해 `core.plugins.install {plugin}`을 실행한다.
 2. 업데이트가 있으면 `업데이트`(sm). `core.plugins.update {plugin}`을 실행한다.
 3. 스위치 `<이름> 사용`. 값에 따라 `core.plugins.enable {plugin}` 또는 `core.plugins.disable {plugin}`을 실행한다.

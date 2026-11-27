@@ -822,6 +822,9 @@
   },
   "chrome": {
     "set-control-w": "260px",
+    "set-plugin-row-gap": "16px",
+    "set-plugin-row-pad-y": "10px",
+    "set-plugin-row-pad-x": "14px",
     "set-menu-w": "204px",
     "set-menu-pad-y": "10px",
     "set-menu-pad-x": "8px",

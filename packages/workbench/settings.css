@@ -440,11 +440,24 @@
 }
 
 .set-plugin-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--set-control-w);
+  align-items: center;
+  gap: var(--set-plugin-row-gap);
+  padding: var(--set-plugin-row-pad-y) var(--set-plugin-row-pad-x);
+  border-top: var(--bw) solid var(--rule);
+}
+
+.set-plugin-row:first-child {
+  border-top: 0;
+}
+
+/* The lead of a plugin row: the letter icon and the head, side by side (docs/spec/settings.md#plugins). */
+.set-plugin-row__lead {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  padding: var(--space-2) 0;
-  border-bottom: var(--bw) solid var(--rule);
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
 }
 
 .set-plugin-row__head,

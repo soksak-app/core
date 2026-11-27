@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-28
+- F1217-17-7-4: The web plugin row is a two-column grid: the lead holds the letter icon and the head, and the actions take the 260-point column, with the gap and padding of the declared metrics set-plugin-row-gap, set-plugin-row-pad-y and set-plugin-row-pad-x.
 - F1290-33: The hidden element of Absent is created by the component drawAbsent of components_binder.go.
 - F1290-33: The placeholder of a tab whose plugin is not loaded is drawn by the component drawPlaceholder of components_work.go.
 - F1312-3: The Tab test starts focus on the last nav item, which precedes the search field in the visual order.

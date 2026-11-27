@@ -25,6 +25,13 @@ export function plugName(text) {
   return element("span", "set-plugin-row__name", text);
 }
 
+/** The lead of a plugin row: the letter icon and the head, which the row sets in its first column (docs/spec/settings.md#plugins). */
+export function plugLead(children) {
+  const lead = element("div", "set-plugin-row__lead");
+  lead.append(...children);
+  return lead;
+}
+
 /** The head of a plugin row: the name, the badges and the meta line (docs/spec/settings.md#plugins). */
 export function plugHead(children) {
   const head = element("div", "set-plugin-row__head");

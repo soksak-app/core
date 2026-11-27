@@ -269,6 +269,8 @@ The tool row has:
 
 A row shows, from left to right: a letter icon (the first letter of the name, in the accent token with the text token), the name with its badges, and the meta line `분류 · 패키지 또는 키 · v<버전> · 만든 이`: the plugin category of the plugin, when it declares one, its key, its version, when one is known, and its maker, when the maker is not `soksak`; a part without a value is left out. The maker is the `maker` of the [plugin manifest](plugins.md#pluginjson), which the [registry index](installation.md#registry-index) copies. A plugin of `soksak` shows no maker here. The right side of the row holds the buttons, in this order:
 
+A plugin row is a grid of two columns: the lead on the left (the letter icon, the name with its badges and the meta line), and the actions on the right, in a column 260 points wide that aligns to the end. The columns are 16 points apart. A row has 10 points above and below and 14 points at the start and the end, and every row except the first has a rule above it.
+
 1. `<필요 이름> 설치` (sm) for a required plugin that is missing. It runs `core.plugins.install {plugin}` for the required plugin.
 2. `업데이트` (sm) when the plugin has an update. It runs `core.plugins.update {plugin}`.
 3. A switch titled `<이름> 사용`, which runs `core.plugins.enable {plugin}` or `core.plugins.disable {plugin}` by its value.
