@@ -58,8 +58,12 @@ func Functions() abi.NativeFunctions {
 		MainThreadInstalled: func(a0 *bool, a1 *bool) {
 			C.mainThreadInstalled((*C.bool)(unsafe.Pointer(a0)), (*C.bool)(unsafe.Pointer(a1)))
 		},
-		MainSpAppMainWindow:         func() uintptr { return uintptr(C.main_sp_app_main_window()) },
-		MainSpApplicationActive:     func() bool { return bool(C.main_sp_application_active()) },
+		MainSpAppMainWindow:     func() uintptr { return uintptr(C.main_sp_app_main_window()) },
+		MainSpAppearanceObserve: func() bool { return bool(C.main_sp_appearance_observe()) },
+		MainSpApplicationActive: func() bool { return bool(C.main_sp_application_active()) },
+		MainSpApplicationAppearanceIsDark: func(a0 *bool) bool {
+			return bool(C.main_sp_application_appearance_is_dark((*C.bool)(unsafe.Pointer(a0))))
+		},
 		MainSpClipboardClose:        func(a0 unsafe.Pointer) { C.main_sp_clipboard_close(a0) },
 		MainSpClipboardOpen:         func(a0 *byte) unsafe.Pointer { return C.main_sp_clipboard_open((*C.char)(unsafe.Pointer(a0))) },
 		MainSpClipboardReadFileUrls: func(a0 unsafe.Pointer) *byte { return (*byte)(unsafe.Pointer(C.main_sp_clipboard_read_file_urls(a0))) },

@@ -16,6 +16,7 @@
 #include "stall_watch.h"
 #include "connection_activity.h"
 #include "diagnostic_reports.h"
+#include "host_api_appearance.h"
 #include "host_api_capture.h"
 #include "host_api_clipboard.h"
 #include "host_api_dock.h"

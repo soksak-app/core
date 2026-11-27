@@ -50,7 +50,8 @@ type Callbacks struct {
 	MemoryPressure            func(*byte, uint64)
 	DockNewWindow             func()
 	MouseButtonsChanged       func(uintptr, uint64)
+	AppearanceChanged         func(bool)
 }
 
 // CallbackTable holds process-lifetime function addresses in the native header's field order.
-type CallbackTable [42]uintptr
+type CallbackTable [43]uintptr

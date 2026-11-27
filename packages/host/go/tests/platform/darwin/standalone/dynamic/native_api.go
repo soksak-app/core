@@ -272,6 +272,16 @@ func Functions(library uintptr) (abi.NativeFunctions, error) {
 		purego.RegisterFunc(&functions.MainSpAppMainWindow, address)
 	}
 	{
+		address, err := purego.Dlsym(library, "main_sp_appearance_observe")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_appearance_observe: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_appearance_observe: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSpAppearanceObserve, address)
+	}
+	{
 		address, err := purego.Dlsym(library, "main_sp_application_active")
 		if err != nil {
 			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_application_active: %w", err)
@@ -280,6 +290,16 @@ func Functions(library uintptr) (abi.NativeFunctions, error) {
 			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_application_active: symbol has a null address")
 		}
 		purego.RegisterFunc(&functions.MainSpApplicationActive, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_sp_application_appearance_is_dark")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_application_appearance_is_dark: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_application_appearance_is_dark: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSpApplicationAppearanceIsDark, address)
 	}
 	{
 		address, err := purego.Dlsym(library, "main_sp_clipboard_close")
