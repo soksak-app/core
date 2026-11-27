@@ -359,7 +359,16 @@ func TestTheSeatOfASectionIsItsBody(t *testing.T) {
 	if first.Y != head+32 || first.H != 100 || first.W != 240 {
 		t.Fatalf("the seat of the first section is %+v", first)
 	}
-	if second.Y != head+164 || second.H != 214 {
+	// The fill section ends above the status row at the bottom of the window sidebar (foot-h) of the 400-point frame.
+	declared, err := workbench.Declared()
+	if err != nil {
+		t.Fatal(err)
+	}
+	footer, ok := declared.Metric("foot-h")
+	if !ok {
+		t.Fatal("the chrome metric foot-h is not declared")
+	}
+	if second.Y != head+164 || second.H != float32(400)-float32(footer)-(head+164) {
 		t.Fatalf("the seat of the fill section is %+v", second)
 	}
 }
