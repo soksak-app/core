@@ -191,7 +191,7 @@ func (s *Shell) sizeErrorRows(b *settingsBuilder) []settingsRow {
 // buildBehavior builds Behavior: the language, the card arrangement, the memory saver and the error toasts.
 func (s *Shell) buildBehavior(b *settingsBuilder) error {
 	catalog := s.settings.Catalog
-	languages := map[string]string{"auto": "자동"}
+	languages := map[string]string{"auto": "자동 (시스템)"}
 	for _, language := range catalog.MenuLanguages {
 		languages[language.ID] = language.Label
 	}

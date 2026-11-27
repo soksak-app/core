@@ -1,0 +1,21 @@
+// The language choice is a select of the four declared choices, which names the automatic choice as the system language
+// (docs/spec/settings.md, 동작: the row 언어 is a Select of 자동 (시스템), 한국어, English and 日本語).
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { readFileSync } from "node:fs";
+import { JSDOM } from "jsdom";
+
+const dom = new JSDOM("<body></body>");
+Object.assign(globalThis, { window: dom.window, document: dom.window.document });
+const { installExposure } = await import("../exposure.js");
+installExposure(JSON.parse(readFileSync(new URL("../exposure.json", import.meta.url), "utf8")));
+const { choice } = await import("./../settings-controls.js");
+const { choicesOf } = await import("./../settings-rows.js");
+
+test("the language choice draws a select of the four declared choices with their labels", () => {
+  const el = choice("language", choicesOf("language"), "auto", { scope: "common" });
+  const control = el.tagName === "SELECT" ? el : el.querySelector("select");
+  assert.ok(control, "the language choice is not a select");
+  assert.deepEqual([...control.options].map((option) => option.textContent), ["자동 (시스템)", "한국어", "English", "日本語"]);
+  assert.equal(control.value, "auto");
+});
