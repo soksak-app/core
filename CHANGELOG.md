@@ -18,6 +18,7 @@
 - F1314-4: The debug row of the page 진단 in mygo is labeled `디버그 기록` and reads its label and group from the declaration.
 - F1217-17-9-6: The catalog row of Browse in the mygo host shows the badge of a missing dependency of an installed plugin.
 - F1314-3: The notice-center setting `noticeCenterStyle` is labeled `알림 센터` in the declaration, the spec and both hosts, as in the design; the label was `알림 센터 모양`.
+- F1316-23: The host contract lists the Japanese application menu case of F1217-17-19.
 - F1316-22: The host contract lists the folder save cases of F1304-3.
 - F1316-21: Lanes claim the font fetch script and the font probe page, which F1217-17-1-3 added.
 - F1316-20: A lane claims the component check script and its test, which F1290-3 added.
