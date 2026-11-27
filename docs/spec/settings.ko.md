@@ -271,6 +271,8 @@
 
 플러그인 행은 두 열의 grid다. 왼쪽은 lead(문자 아이콘, 배지를 포함한 이름, 메타 줄)이고, 오른쪽은 끝에 맞춘 260 point 너비의 동작 열이다. 두 열의 간격은 16 point이다. 행은 위아래 10 point, 시작과 끝 14 point의 여백을 가지며, 첫 행을 뺀 모든 행은 위에 구분선이 있다.
 
+이름과 배지는 lead의 첫 줄이고, 메타 줄은 그 아래 한 줄이다. 메타 줄은 11 point 등폭 글꼴과 fg3 토큰을 쓰며, 행이 좁아 들어가지 않으면 끝을 말줄임표로 줄인다.
+
 1. 없는 필요 플러그인의 `<필요 이름> 설치`(sm). 필요 플러그인에 대해 `core.plugins.install {plugin}`을 실행한다.
 2. 업데이트가 있으면 `업데이트`(sm). `core.plugins.update {plugin}`을 실행한다.
 3. 스위치 `<이름> 사용`. 값에 따라 `core.plugins.enable {plugin}` 또는 `core.plugins.disable {plugin}`을 실행한다.

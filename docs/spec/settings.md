@@ -271,6 +271,8 @@ A row shows, from left to right: the [Mark](projects.md#mark) of the plugin, the
 
 A plugin row is a grid of two columns: the lead on the left (the letter icon, the name with its badges and the meta line), and the actions on the right, in a column 260 points wide that aligns to the end. The columns are 16 points apart. A row has 10 points above and below and 14 points at the start and the end, and every row except the first has a rule above it.
 
+The name with its badges is the first line of the lead, and the meta line is the line under it: one line of 11 points in the mono font and the fg3 token, which ends with an ellipsis when the row is too narrow for it.
+
 1. `<필요 이름> 설치` (sm) for a required plugin that is missing. It runs `core.plugins.install {plugin}` for the required plugin.
 2. `업데이트` (sm) when the plugin has an update. It runs `core.plugins.update {plugin}`.
 3. A switch titled `<이름> 사용`, which runs `core.plugins.enable {plugin}` or `core.plugins.disable {plugin}` by its value.

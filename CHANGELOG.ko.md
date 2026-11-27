@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-28
+- F1217-17-7-5: 웹 플러그인 행은 메타 줄을 요소 .set-plugin-meta로, 11 point 등폭 글꼴과 fg3 토큰으로 이름 줄 아래에 그린다.
 - F1217-17-7-4: 웹 플러그인 행은 두 열의 grid다. lead에 문자 아이콘과 head를 두고, 동작은 260 point 열에 둔다. 간격과 여백은 선언 metric set-plugin-row-gap, set-plugin-row-pad-y, set-plugin-row-pad-x를 쓴다.
 - F1290-23-4: 홈의 세 동작 버튼이 선언된 높이 home-acts-h를 가진다.
 - F1290-23-5: 프로젝트 행의 고정과 빼기 버튼이 글자 대신 버튼 안에 아이콘을 그린다.

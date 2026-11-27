@@ -42,8 +42,8 @@ test("the installed page lists the loaded plugins by name", async () => {
 test("the meta line of a row reads its plugin category and its key, and leaves out a category that the plugin does not have", async () => {
   await openSettingsTab(ctx);
   await ctx.run("core.settings-tab.nav", { page: "installed" });
-  assert.equal(document.querySelector('[data-plugin="alpha"] .set-caption')?.textContent, "terminal · alpha");
-  assert.equal(document.querySelector('[data-plugin="beta"] .set-caption')?.textContent, "beta");
+  assert.equal(document.querySelector('[data-plugin="alpha"] .set-plugin-meta')?.textContent, "terminal · alpha");
+  assert.equal(document.querySelector('[data-plugin="beta"] .set-plugin-meta')?.textContent, "beta");
 });
 
 test("a plugin that is not listed is refused, and the plugin page shows no plugin versions", async () => {

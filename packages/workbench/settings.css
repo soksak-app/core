@@ -460,12 +460,23 @@
   min-width: 0;
 }
 
-.set-plugin-row__head,
+/* The head of a plugin row is the name line, with its badges, and the meta line under it (docs/spec/settings.md#plugins). */
+.set-plugin-row__head {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.set-plugin-row__lab,
 .set-plugin-row__name {
   display: flex;
   align-items: center;
   gap: var(--space-2);
   min-width: 0;
+}
+
+.set-plugin-row__lab {
+  flex-wrap: wrap;
 }
 
 .set-plugin-row__name {
@@ -501,7 +512,7 @@
   margin-top: var(--set-plugin-meta-gap);
   margin-bottom: 0;
   overflow: hidden;
-  color: var(--muted);
+  color: var(--fg3);
   font-family: var(--ui-mono-font);
   font-size: var(--set-text-xs);
   text-overflow: ellipsis;
