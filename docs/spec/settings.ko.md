@@ -601,6 +601,8 @@ part마다 행이 하나이며 part 순서를 따른다(요소 이름 `core.sett
 
 모드, 폰트, 메뉴 언어와 기본 언어, 그리고 이 설정들의 기본값, 범위, 선택지, 스위치는 `packages/workbench/workbench.json`의 설정에 한 번 선언한다. `settings.js`와 `text-size.js`는 그 파일을 JSON 모듈로 가져오며, 이 값들을 정의하지 않는다. 전역 전용 키는 `scope`가 `"global"`인 설정 항목의 `key`다([선언](#선언)). 브라우저 런타임과 각 언어 host 라이브러리는 그 파일의 설정 페이지에서 그 키를 읽는다. 사본이 원본과 다르면 `make check-exposure`가 실패한다. `gap`, `radius`, `font`, `size`의 기본값은 그 파일에서 적용된 테마의 shape 값이다.
 
+번들 UI 폰트 파일은 웹 workbench용 `packages/workbench/fonts/JetBrainsMono-Regular.woff2`와 `D2Coding-Regular.woff2`, mygo host용 `JetBrainsMono-Regular.ttf`와 `D2Coding-Regular.ttf`이다. `scripts/fetch-fonts.mjs`는 각 파일을 고정된 release에서 받아 sha256을 확인하고, 옆에 OFL 라이선스 본문과 `NOTICE.md`를 쓴다. 웹 workbench는 `app.css`의 `@font-face`로 woff2 face를 선언한다. mygo host는 첫 창이 텍스트를 측정하기 전에 스테이징된 `fonts/` 폴더의 모든 TrueType 파일을 platform에 등록한다(`sp_font_register_data`, process 범위). mygo ui는 한 family가 처음 측정될 때 정해진 face를 유지하기 때문이다. 터미널 폰트는 번들 UI 폰트가 아니며, 이 규칙은 그것을 바꾸지 않는다.
+
 플러그인 설정은 선언의 형식을 따른다([플러그인](plugins.ko.md)).
 
 ## 이전 형식

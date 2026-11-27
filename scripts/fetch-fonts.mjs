@@ -4,7 +4,7 @@
 //   node scripts/fetch-fonts.mjs <work directory> [--python <interpreter with fontTools>]
 //
 // Each release is pinned by its release URL and its sha256; a download whose sha256 differs is refused and nothing is written.
-// The woff2 of D2Coding is converted from its ttf with fontTools, without recalculating the head timestamp so that the conversion repeats
+// The TrueType files are the registered faces of the mygo host (CoreText reads no woff2). The woff2 of D2Coding is converted from its ttf with fontTools, without recalculating the head timestamp so that the conversion repeats
 // byte for byte (the release ships no woff2). Every output is checked against
 // its pinned sha256. The work directory receives the downloaded releases; it is not part of the repository.
 // The license file of each font is written next to the font, with the source of the font and its version (docs/spec/settings.md#pages).
@@ -35,6 +35,8 @@ const releases = {
 const outputs = [
   { file: "JetBrainsMono-Regular.woff2", from: "jetbrains-mono", entry: "fonts/webfonts/JetBrainsMono-Regular.woff2", sha256: "a9cb1cd82332b23a47e3a1239d25d13c86d16c4220695e34b243effa999f45f2" },
   { file: "D2Coding-Regular.woff2", from: "d2coding", entry: "D2Coding/D2Coding-Ver1.4.0-20261003.ttf", convert: true, sha256: "76def7a188d179bb51e626731f6c2583e31b4ca37175175ed6f319aa713d951c" },
+  { file: "JetBrainsMono-Regular.ttf", from: "jetbrains-mono", entry: "fonts/ttf/JetBrainsMono-Regular.ttf", sha256: "a0bf60ef0f83c5ed4d7a75d45838548b1f6873372dfac88f71804491898d138f" },
+  { file: "D2Coding-Regular.ttf", from: "d2coding", entry: "D2Coding/D2Coding-Ver1.4.0-20261003.ttf", sha256: "d5f2b6bf5b1826cfbf3734c70582f0cd42ea2e1d6c2636ae681b612bc9c5682f" },
   { file: "OFL-JetBrainsMono.txt", from: "jetbrains-mono", entry: "OFL.txt", sha256: "30f0c136e3c88e422d0791acd97238870f9054a9729bc34cf2ff0d4ed8cac4ad" },
   { file: "OFL-D2Coding.txt", from: "d2coding", entry: "OFL.txt", sha256: "1807e8dec4d65f474cbf9be39f5e2254ecb81702babc320749e272ea66ffcc69" },
 ];
@@ -88,8 +90,8 @@ const notice = [
   "",
   "The settings font list of the workbench uses these fonts. Each is licensed under the SIL Open Font License, Version 1.1; its full text is in the file named below it.",
   "",
-  `- JetBrains Mono: ${releases["jetbrains-mono"].project}, file JetBrainsMono-Regular.woff2 (from fonts/webfonts), license OFL-JetBrainsMono.txt.`,
-  `- D2Coding: ${releases.d2coding.project}, file D2Coding-Regular.woff2 (converted to woff2 from D2Coding-Ver1.4.0-20261003.ttf), license OFL-D2Coding.txt.`,
+  `- JetBrains Mono: ${releases["jetbrains-mono"].project}, files JetBrainsMono-Regular.woff2 (from fonts/webfonts) and JetBrainsMono-Regular.ttf (from fonts/ttf), license OFL-JetBrainsMono.txt.`,
+  `- D2Coding: ${releases.d2coding.project}, files D2Coding-Regular.woff2 (converted to woff2 from D2Coding-Ver1.4.0-20261003.ttf) and D2Coding-Regular.ttf (the same file), license OFL-D2Coding.txt.`,
   "",
 ].join("\n");
 writeFileSync(join(fontsDir, "NOTICE.md"), notice);

@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1217-17-1-3: The mygo host registers the bundled TrueType font files with the platform at start, before the first window measures text.
 - F1217-17-1-3: The native library registers font data for the process with sp_font_register_data, which copies the data and registers a graphics font.
 - F1217-17-1-3: The font fetch script declares its releases and their files with valid identifiers, so the script loads and runs.
 - F1217-17-1-3: The web host loads the JetBrains Mono and D2Coding faces of the font list from the bundled woff2 files, which scripts/fetch-fonts.mjs fetches with pinned sha256 values.
