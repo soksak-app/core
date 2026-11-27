@@ -92,7 +92,7 @@ func (s *Shell) buildLook(b *settingsBuilder) error {
 
 // buildWorkspace builds Workspace: the project opening, the project tab position, the window sidebars and their sizes.
 func (s *Shell) buildWorkspace(b *settingsBuilder) error {
-	// The row of projectOpening is common only: it is drawn in the project scope too, disabled there (docs/spec/settings.md#workspace).
+	// The row of projectOpening is global: it is drawn in the project scope too, disabled there (docs/spec/settings.md#workspace).
 	opening, err := s.choiceRow(b, "열기 방식", "projectOpening", s.settings.Catalog.Rows.Labels["projectOpening"])
 	if err != nil {
 		return err

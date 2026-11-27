@@ -67,8 +67,8 @@ test("the project scope marks an override with its badge and a reset control, an
   assert.equal(ctx.settings.sourceScope("mode"), "common", "the reset kept the project value");
 });
 
-// core.settings.reset takes a list of one or more keys. An empty list, an undeclared key, a common-only key and a repeated key are refused by name, and the refusal writes nothing.
-test("the reset refuses an empty list, an undeclared key, a common-only key and a repeated key by name", async () => {
+// core.settings.reset takes a list of one or more keys. An empty list, an undeclared key, a global key and a repeated key are refused by name, and the refusal writes nothing.
+test("the reset refuses an empty list, an undeclared key, a global key and a repeated key by name", async () => {
   await assert.rejects(ctx.run("core.settings.reset", { keys: [] }), /at least one key/);
   await assert.rejects(ctx.run("core.settings.reset", { keys: ["noSuchSetting"] }), /noSuchSetting/);
   await assert.rejects(ctx.run("core.settings.reset", { keys: ["memorySaver"] }), /memorySaver/);

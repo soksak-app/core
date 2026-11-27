@@ -80,7 +80,7 @@ func TestTheScopeControlIsAbsentOnTheProjectHome(t *testing.T) {
 
 // The page Installed shows neither the badge 전역 전용 nor a scope control: a page without settings shows neither
 // (docs/spec/settings.md#page-head).
-func TestTheInstalledPageShowsNoCommonOnlyBadge(t *testing.T) {
+func TestTheInstalledPageShowsNoGlobalBadge(t *testing.T) {
 	plugins := &pluginsHost{registry: "file:///registry/index.json", index: registryOf(map[string][]string{"zzz": {"1.0.0"}}),
 		plugins: map[string]map[string]any{"zzz": {"version": "1.0.0", "enabled": true, "sidecars": map[string]string{}}}}
 	f := pluginShell(t, plugins, "")
@@ -110,9 +110,9 @@ func TestTheInstalledMenuBadgeCarriesItsTitle(t *testing.T) {
 	t.Fatal("no Installed menu item")
 }
 
-// The page 에이전트 연동 is common only: it shows the badge 전역 전용 in place of the scope control, also while a project is selected
+// The page 에이전트 연동 is global: it shows the badge 전역 전용 in place of the scope control, also while a project is selected
 // (docs/spec/settings.md#agents).
-func TestTheAgentsPageShowsTheCommonOnlyBadgeWhileAProjectIsSelected(t *testing.T) {
+func TestTheAgentsPageShowsTheGlobalBadgeWhileAProjectIsSelected(t *testing.T) {
 	f := openedShell(t)
 	f.click("core.chrome.settings", "")
 	f.run("core.settings-tab.nav", map[string]any{"page": "agents"})

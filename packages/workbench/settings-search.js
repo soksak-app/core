@@ -8,7 +8,7 @@ import { pluginOperations } from "./installed-plugins.js";
 import { badge } from "./settings-controls.js";
 import { browseCard, caption, pluginList, searchHead, section } from "./settings-components.js";
 import { coreRowFor, scopeSegment } from "./settings-pages.js";
-import { projectSelected, commonOnly } from "./settings-state.js";
+import { projectSelected, global } from "./settings-state.js";
 import { declaredRow, pluginRow } from "./settings-plugins.js";
 
 /** The matches of the query over the loaded data, computed by the pure matcher (settings-match.js). */
@@ -30,7 +30,7 @@ export function searchPage(query) {
   const { core, pluginSettings: plugins, installed, catalog, settings: keys } = matchesOf(query.toLowerCase());
   const count = keys.length;
   // The scope control follows the rule of the page head: a setting that a project can override shows the segment while a project is selected.
-  const scope = projectSelected() && keys.some((key) => !commonOnly(key)) ? scopeSegment(keys.filter((key) => !commonOnly(key))) : badge("전역 전용", "neutral");
+  const scope = projectSelected() && keys.some((key) => !global(key)) ? scopeSegment(keys.filter((key) => !global(key))) : badge("전역 전용", "neutral");
   const head = searchHead({ query, countLine: `${count}개 설정${installed.length ? ` · 플러그인 ${installed.length}개` : ""}`, scope });
   const out = [head];
   if (count === 0 && installed.length === 0 && catalog.length === 0) {

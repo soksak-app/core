@@ -1,4 +1,4 @@
-// The workspace page follows the spec: the row 열기 방식 shows the two values and is common only, the group 프로젝트 폴더 is drawn in both
+// The workspace page follows the spec: the row 열기 방식 shows the two values and is global, the group 프로젝트 폴더 is drawn in both
 // scopes, and the three sidebar widths keep the scopes common and project (docs/spec/settings.md#workspace).
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -35,7 +35,7 @@ test("the group 프로젝트 폴더 is drawn in both scopes with its description
   await ctx.run("core.settings-tab.scope", { scope: "common" });
 });
 
-test("the button 찾아보기 of the folder row is common only", async () => {
+test("the button 찾아보기 of the folder row is global", async () => {
   for (const [scope, disabled] of [["common", false], ["project", true]]) {
     await ctx.run("core.settings-tab.scope", { scope });
     await ctx.run("core.settings-tab.nav", { page: "workspace" });

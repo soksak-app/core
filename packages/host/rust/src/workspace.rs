@@ -36,14 +36,14 @@ pub fn prepare_config_directory(
 /// window title bar from textSize of the common settings before the page starts
 /// (docs/spec/native-surfaces.md#title-bar-height), and the memory of the application that the memory saver settings
 /// govern is shared by its projects (docs/spec/settings.md#values). The workbench refuses the same keys.
-static COMMON_ONLY: LazyLock<Vec<String>> = LazyLock::new(|| {
+static GLOBAL: LazyLock<Vec<String>> = LazyLock::new(|| {
     let declaration: Value = serde_json::from_str(WORKBENCH_DECLARATION)
         .expect("the embedded workbench.json parses: make check-exposure holds it to its source");
-    let keys: Vec<String> = serde_json::from_value(declaration["settings"]["commonOnly"].clone())
-        .expect("the embedded workbench.json lists the common-only keys as strings");
+    let keys: Vec<String> = serde_json::from_value(declaration["settings"]["global"].clone())
+        .expect("the embedded workbench.json lists the global keys as strings");
     assert!(
         !keys.is_empty(),
-        "workbench.json declares no common-only key"
+        "workbench.json declares no global key"
     );
     keys
 });
@@ -52,8 +52,8 @@ static COMMON_ONLY: LazyLock<Vec<String>> = LazyLock::new(|| {
 const WORKBENCH_DECLARATION: &str = include_str!("workbench.json");
 
 /// The keys that a project setting cannot hold.
-pub fn common_only_keys() -> &'static [String] {
-    &COMMON_ONLY
+pub fn global_keys() -> &'static [String] {
+    &GLOBAL
 }
 
 /// The store of one configuration directory. Write requests run in order.
@@ -331,8 +331,8 @@ fn common_settings(path: &Path) -> Result<Option<Map<String, Value>>, String> {
 /// Reads the overrides of the project settings file at path; a missing file holds no override.
 fn project_settings(path: &Path) -> Result<Map<String, Value>, String> {
     let mut settings = read_stored(path, "settings.json", SETTINGS_FORMAT)?.unwrap_or_default(); // default: a missing project settings file holds no overrides.
-    if let Some(key) = COMMON_ONLY.iter().find(|key| settings.contains_key(*key)) {
-        return Err(format!("{}: {key} is common-only", path.display()));
+    if let Some(key) = GLOBAL.iter().find(|key| settings.contains_key(*key)) {
+        return Err(format!("{}: {key} is global", path.display()));
     }
     // The format member is the carrier of the stored form, not a setting, so the snapshot does not show it
     // (docs/spec/installation.md#stored-data-formats).
@@ -898,8 +898,8 @@ impl Workspace {
                 let patch = req.patch.unwrap_or_default();
                 let path = if let Some(id) = req.id.as_deref() {
                     let at = at.ok_or_else(|| format!("unknown project: {id}"))?;
-                    if let Some(key) = COMMON_ONLY.iter().find(|key| patch.contains_key(*key)) {
-                        return Err(format!("{key} is common-only"));
+                    if let Some(key) = GLOBAL.iter().find(|key| patch.contains_key(*key)) {
+                        return Err(format!("{key} is global"));
                     }
                     Path::new(
                         projects[at]["root"]

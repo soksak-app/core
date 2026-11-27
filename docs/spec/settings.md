@@ -79,7 +79,7 @@ Every control of a setting follows one rule, in the tab and in the window chrome
 
 - In the project scope a row whose setting the project overrides shows the badge `<project> 값` (acc) and the reset control ↺, titled `<label> 전역 값으로 되돌리기`. The reset control runs `core.settings.reset {keys, scope}` with the one key of its row, which removes the project value. The control shows the project value.
 - In the project scope a row whose setting the project does not override shows the value of the common scope. A change of that row adds a project value.
-- In the project scope a common-only setting is disabled and shows the badge `전역 전용`.
+- In the project scope a global setting is disabled and shows the badge `전역 전용`.
 - In the common scope a row whose setting the selected project overrides shows the common value and the chip `<project>: <value>` (warn badge) at the row's end. The chip runs `core.settings-tab.scope {scope: "project"}`, which opens the project scope. The chip has the element name `core.settings-tab.applied` and the key `applied:<setting>`.
 - In the common scope every control writes the common value. The common scope never adds a project value and never removes one.
 - A link control follows `links` and offers the sets of the scope of `links`. The set list, its buttons and the set editor follow `sets`. The theme swatches follow `theme`. An order row follows its key. The chip of `links` stands after the link controls, the chip of `sets` after the set list, the chip of `theme` in the swatch grid and the chip of an order on its first row.
@@ -385,7 +385,7 @@ The page head grows with its content, with the padding of the design head (16 po
 - section: `{ "id", "label", "description"?, "items" }`. The section label and its description are the boundary label between groups.
 - item: `{ "component", "label", "description"?, "key" | "source", "default"?, "values"?, "min"?, "max"?, "step"?, "unit"?, "dependsOn"?, "validate"?, "command"?, "commands"?, "scope"? }`.
 
-An item names its component from the [component set](#controls). An item has `key` (a stored setting) or `source` (a host status or a host-computed value), never both. An item with `scope` `"global"` is global only: in the project scope its control is disabled and shows the badge `전역 전용`, as a page with that scope does. An item `scope` needs a `key`. It replaces the `commonOnly` list of `workbench.json`, which the declaration does not use. A data component (Status, Badge, Chip) needs its `source`. The reader refuses each of the following with an error that names the file, the page, the section and the item:
+An item names its component from the [component set](#controls). An item has `key` (a stored setting) or `source` (a host status or a host-computed value), never both. An item with `scope` `"global"` is global only: in the project scope its control is disabled and shows the badge `전역 전용`, as a page with that scope does. An item `scope` needs a `key`. It replaces the `global` list of `workbench.json`, which the declaration does not use. A data component (Status, Badge, Chip) needs its `source`. The reader refuses each of the following with an error that names the file, the page, the section and the item:
 
 - `settings` is not an array of pages. A flat map of setting names to declarations is refused, and the error states that the flat form is removed;
 - a page has no `description`, or a page or a section has a field outside its form, an `id` that is not a lowercase name, a `label` outside 1 to 40 characters, a `description` outside 1 to 200 characters, a `scope` other than `"global"`, no section, or `items` that is not an array;
@@ -646,7 +646,7 @@ Each core setting accepts one form. Reading the settings files and every change 
 | `problemToastDismissSeconds` | An integer from 1 to 60 (seconds), common scope, default 5 ([notifications](notifications.md#settings)) |
 | `sets`, `links` | [Stored sets and links](#stored-sets-and-links) |
 
-The theme catalog with the modes, the fonts, the menu languages with the default language, and the defaults, ranges, choices and switches of these settings are declared once, in the settings of `packages/workbench/workbench.json`. `settings.js` and `text-size.js` import that file as a JSON module and define none of them. The common-only keys are not a list of that file: each one is the `key` of a setting item with `scope` `"global"` ([declarations](#declarations)). The browser runtime and each language host library read them from the settings pages of that file, and `make check-exposure` fails when a copy differs from its source. The defaults of `gap`, `radius`, `font` and `size` are the shape values of the applied theme in that file.
+The theme catalog with the modes, the fonts, the menu languages with the default language, and the defaults, ranges, choices and switches of these settings are declared once, in the settings of `packages/workbench/workbench.json`. `settings.js` and `text-size.js` import that file as a JSON module and define none of them. The global keys are not a list of that file: each one is the `key` of a setting item with `scope` `"global"` ([declarations](#declarations)). The browser runtime and each language host library read them from the settings pages of that file, and `make check-exposure` fails when a copy differs from its source. The defaults of `gap`, `radius`, `font` and `size` are the shape values of the applied theme in that file.
 
 The bundled UI font files are `packages/workbench/fonts/JetBrainsMono-Regular.woff2` and `D2Coding-Regular.woff2` for the web workbench, and `JetBrainsMono-Regular.ttf` and `D2Coding-Regular.ttf` for the mygo host. `scripts/fetch-fonts.mjs` downloads each file from its pinned release, checks its sha256, and writes the OFL license texts and `NOTICE.md` beside them. The web workbench declares the woff2 faces with `@font-face` in `app.css`. The mygo host registers every TrueType file of the staged `fonts/` folder with the framework through `ui.RegisterFont(data, "")`, under the family name of each file, before the first window measures text. The framework draws a registered family from the descriptors of its data before a system family of the same name (`internal/text/coretext_darwin.go`, where a registered family resolves first), so an installed copy of a bundled font does not replace the bundled face. The mygo ui keeps the face that a family resolves to from its first measurement, so the registration precedes every measurement. The terminal font is not a bundled UI font, and this rule does not change it.
 
@@ -660,7 +660,7 @@ The command refuses the whole list, and writes nothing, with an error that names
 
 - an empty list (`core.settings.reset needs at least one key`);
 - a key that no setting declares (the error names the key);
-- a common-only key of `settings.commonOnly` (the error names the key);
+- a global key of `settings.global` (the error names the key);
 - a key that the list names twice (the error names the key).
 
 A key that the project does not override is removed without a change. The command validates the effective values that remain after the removal and refuses the reset when one is invalid.
@@ -756,7 +756,7 @@ The settings tab keeps these rules, which apply to every page:
 | `back` | `installed` or `browse`: the page that the back link of the plugin page returns to |
 | `editing` | The edited set id, or `null` |
 | `rows` | Each declared plugin setting row on a plugin page as `{key, name, description}` |
-| `controls` | Every control with its element name, key, command, current value, `disabled` (true while a dependent setting's parent is off or a common-only setting is shown in the project scope), `primary` (true for the primary button of its group, such as 모두 설치), and the option values of a select box (`options`, otherwise `null`) |
+| `controls` | Every control with its element name, key, command, current value, `disabled` (true while a dependent setting's parent is off or a global setting is shown in the project scope), `primary` (true for the primary button of its group, such as 모두 설치), and the option values of a select box (`options`, otherwise `null`) |
 | `scroll` | The scroll position of the shown content, in points from the top. It is negative while the content is pulled past its start, and a value that is not a number is refused |
 | `undo` | The toast that is shown as `{key, label, old, new}`, or `null` |
 | `confirm` | The open confirmation as `{kind, id}`, `kind` being `set` or `plugin`, or `null` |

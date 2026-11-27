@@ -39,7 +39,7 @@ export function rangeOf(key) {
 
 /**
  * The groups of the pages, read from the rows section of the workbench declaration. A row is {key, label, form, description?, scope?, depends?}:
- * scope is `global` for a common-only setting (the default is `both`), and depends names the parent whose off state disables the row.
+ * scope is `global` for a global setting (the default is `both`), and depends names the parent whose off state disables the row.
  */
 export const GROUPS = declaration.rows.groups;
 

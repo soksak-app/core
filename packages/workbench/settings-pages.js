@@ -6,7 +6,7 @@ import { badge, button, choice, row, scopeMarks, slider, toggle, editable } from
 import { caption, number, section } from "./settings-components.js";
 import { folderBox, folderPath, previewBox, previewCard, previewLine, scopeBox, setupActions, setupControl, themeGridBox, themeSwatch } from "./components-pages.js";
 import { workspaceSideOrder } from "./settings-sides.js";
-import { state, shownValue, writeScope, projectSelected, projectTitle, commonOnly } from "./settings-state.js";
+import { state, shownValue, writeScope, projectSelected, projectTitle, global } from "./settings-state.js";
 import { setupParts } from "./setup-exposure.js";
 import { missingKinds } from "./setup-parts.js";
 import { hideTabError, showTabError } from "./settings-errors.js";
@@ -214,15 +214,15 @@ const PAGE_KEYS = {
 };
 
 /** The pages that have a setting outside rowsOf and that no project can override: the agent page, whose setup parts are common (docs/spec/settings.md#agents). */
-const COMMON_ONLY_PAGES = new Set(["agents"]);
+const GLOBAL_PAGES = new Set(["agents"]);
 
 /**
  * The scope control of the page head (docs/spec/settings.md#page-head): the segment global | <project> · <n> while a project is selected and the page
  * has a setting that a project can override, the badge global only when the page has settings but none that a project can override, and null otherwise.
  */
 export function headScope(page) {
-  const overridable = PAGE_KEYS[page]().filter((key) => !commonOnly(key));
-  if (overridable.length === 0) return rowsOf(page).length || COMMON_ONLY_PAGES.has(page) ? badge("전역 전용", "neutral") : null;
+  const overridable = PAGE_KEYS[page]().filter((key) => !global(key));
+  if (overridable.length === 0) return rowsOf(page).length || GLOBAL_PAGES.has(page) ? badge("전역 전용", "neutral") : null;
   return projectSelected() ? scopeSegment(overridable) : null;
 }
 

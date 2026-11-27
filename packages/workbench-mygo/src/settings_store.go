@@ -79,8 +79,8 @@ type SettingsCatalog struct {
 		TextSteps                  []float64             `json:"textSteps"`
 		Switches                   []string              `json:"switches"`
 		// Orders are the settings whose value is an order of their listed values, each once (docs/spec/settings.md#values).
-		Orders     map[string][]string `json:"orders"`
-		CommonOnly []string            `json:"commonOnly"`
+		Orders map[string][]string `json:"orders"`
+		Global []string            `json:"global"`
 	} `json:"settings"`
 }
 
@@ -344,9 +344,9 @@ func (s *SettingsStore) Check(common, overrides map[string]any) error {
 			}
 		}
 	}
-	for _, key := range s.Catalog.Settings.CommonOnly {
+	for _, key := range s.Catalog.Settings.Global {
 		if _, ok := overrides[key]; ok {
-			return fmt.Errorf("project settings: %s is common-only", key)
+			return fmt.Errorf("project settings: %s is global", key)
 		}
 	}
 	return s.check(s.effective(common, overrides))
@@ -807,9 +807,9 @@ func (s *SettingsStore) Set(patch map[string]any, scope string) error {
 		if project == "" {
 			return errors.New("No project is selected")
 		}
-		for _, key := range s.Catalog.Settings.CommonOnly {
+		for _, key := range s.Catalog.Settings.Global {
 			if _, ok := patch[key]; ok {
-				return fmt.Errorf("%s is common-only", key)
+				return fmt.Errorf("%s is global", key)
 			}
 		}
 	}
@@ -948,7 +948,7 @@ func (s *SettingsStore) Change(key string, input any, scope string) error {
 
 // Reset removes the project override of key.
 // Reset removes the project override of each key of keys in one write. It refuses an empty list and a key that the list
-// names twice; Set refuses an undeclared key, a common-only key and an effective value that is invalid, each by name.
+// names twice; Set refuses an undeclared key, a global key and an effective value that is invalid, each by name.
 func (s *SettingsStore) Reset(keys []string) error {
 	if len(keys) == 0 {
 		return errors.New("core.settings.reset needs at least one key")

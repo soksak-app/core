@@ -6,7 +6,7 @@ import (
 )
 
 // core.settings.reset takes keys, a list of one or more setting keys, and removes the project override of each key in one write.
-// It refuses an empty list, a key that is not declared, and a common-only key, and each refusal names what it refused.
+// It refuses an empty list, a key that is not declared, and a global key, and each refusal names what it refused.
 
 func TestResetRefusesAnEmptyKeyList(t *testing.T) {
 	f := viewShell(t)
@@ -24,11 +24,11 @@ func TestResetRefusesAnUndeclaredKeyByName(t *testing.T) {
 	}
 }
 
-func TestResetRefusesACommonOnlyKeyByName(t *testing.T) {
+func TestResetRefusesAGlobalKeyByName(t *testing.T) {
 	f := viewShell(t)
 	err := f.finish("core.settings.reset", map[string]any{"keys": []string{"memorySaver"}, "scope": "project"})
 	if err == nil || !strings.Contains(err.Error(), "memorySaver") {
-		t.Fatalf("a common-only key returned %v, want an error naming memorySaver", err)
+		t.Fatalf("a global key returned %v, want an error naming memorySaver", err)
 	}
 }
 

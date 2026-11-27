@@ -50,6 +50,7 @@
 
 - F1250-2-4: layout-probe fixture는 설정을 페이지로 선언하며, 단위 테스트가 16개 중 16개 통과한다.
 - F1217-17-21: 선언의 rows 구역 행은 스펙과 settingsPages의 용어인 scope `global`을 쓴다. 이전에는 `common`을 썼다.
+- F1217-17-21-1: core 파일은 범위 용어 `global`을 식별자, 키, 테스트, 본문에서 쓰며 용어의 거부된 동의어를 쓰지 않는다.
 - F1217-17-28: mygo 설정 시험은 언어 행을 네 값의 select box로 기대한다. 일본어 메뉴 언어가 네 번째 값을 더했기 때문이다.
 - F1308: account의 status가 login을 덮는 출처를 보고하고, 계정 행이 login text 뒤에 그것을 보인다.
 - F1307: exit 0 이외의 status로 끝난 login도 exit 뒤 계정 status를 읽고, login error는 그대로 보인다.
@@ -74,7 +75,7 @@
 - F1217-17-24-1: mygo 설정 정수 stepper가 design을 그린다. 26 point의 − 와 +, 안에 단위가 있는 40 point 숫자 입력, 입력한 값은 그대로 전달, 경계에서 −와 +는 누를 수 없다.
 - F1217-17-24-2: Number와 Slider 상자가 입력을 그대로 보내고 범위 안으로 옮기지 않는다. 저장소가 잘못된 값을 거부하고 거부 문구가 탭의 오류로 보인다.
 - F1217-17-24: 웹 설정의 Number stepper가 숫자 입력, 안의 단위, 선언된 step을 가진 design 상자가 되며, 범위 경계에서 −와 +가 비활성화된다.
-- F1217-17-11-1: 사이드바 링크 거부 테스트가 사이드바가 요구하는 알림 저장소를 넘긴다(docs/spec/notifications.md#sidebar-notices).
+- F1217-17-11-1: 사이드바 링크 거부 테스트가 사이드바가 요구하는 알림 저장소를 넘긴다(docs/spec/notifications.md#sidebar-notice).
 - F1217-17-1-4: 테마 swatch 격자 테스트는 이전 선언의 8 point 간격 대신 디자인 테마 격자의 6 point 간격을 기대한다.
 - F1217-17-1-3: mygo host는 첫 창이 텍스트를 측정하기 전에 번들된 TrueType 글꼴 파일을 platform에 등록한다.
 - F1217-17-11: 설정 메뉴는 로드되고 사용 중이며 설정 또는 계정을 선언한 plugin만 보인다. mygo는 명세대로 재정의 표시, 범위 이름, 에이전트 연동의 전역 전용 배지, 설치됨 메뉴 배지의 제목을 보인다.

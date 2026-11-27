@@ -50,6 +50,7 @@
 
 - F1250-2-4: The layout-probe fixture declares its settings as a page, and its unit tests pass 16 of 16.
 - F1217-17-21: The declared rows of the rows section use the scope `global`, the term of the settings spec and of settingsPages, instead of `common`.
+- F1217-17-21-1: Core files use the scope term `global` in identifiers, keys, tests and prose, with no rejected synonym of the term.
 - F1217-17-28: The mygo settings tests expect the language row as a select box of four values, because the Japanese menu language added the fourth value.
 - F1308: The status of an account reports the source covering its login, and the account row shows it after the login text.
 - F1307: A login that exits with a status other than 0 reads the account status after its exit, and its error is still shown.
@@ -74,7 +75,7 @@
 - F1217-17-24-1: The mygo settings stepper of a bounded integer draws the design: 26-point − and + buttons, a 40-point number input with the unit inside, a typed value sent as typed, and − and + taking no press at the bounds.
 - F1217-17-24-2: The Number and Slider boxes send an entry as typed and no longer move it into the range; the store refuses an invalid value and the refusal shows as the tab error.
 - F1217-17-24: The web settings stepper of a Number setting is the design box with a number input, the unit inside and the declared step; − and + are disabled at the range bounds.
-- F1217-17-11-1: The link refusal test of the sidebars passes the notice store that the sidebars require, as docs/spec/notifications.md#sidebar-notices states.
+- F1217-17-11-1: The link refusal test of the sidebars passes the notice store that the sidebars require, as docs/spec/notifications.md#sidebar-notice states.
 - F1217-17-1-4: The theme swatch grid test expects the 6-point gap of the design's theme grid instead of the 8-point gap of an earlier declaration.
 - F1217-17-1-3: The mygo host registers the bundled TrueType font files with the platform at start, before the first window measures text.
 - F1299: The mygo host registers the bundled JetBrains Mono and D2Coding files with the framework through ui.RegisterFont before the first measurement, and the native font registration and its platform method are removed.

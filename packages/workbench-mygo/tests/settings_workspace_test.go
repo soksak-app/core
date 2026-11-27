@@ -23,7 +23,7 @@ func TestTheOpeningRowOffersTheTwoSpecifiedValues(t *testing.T) {
 	}
 }
 
-// The row 열기 방식 is common only: in project scope it stays drawn and takes no press (docs/spec/settings.md#workspace).
+// The row 열기 방식 is global: in project scope it stays drawn and takes no press (docs/spec/settings.md#workspace).
 func TestTheOpeningRowIsDisabledInProjectScope(t *testing.T) {
 	f := openWorkspace(t, "project")
 	var found bool
@@ -40,7 +40,7 @@ func TestTheOpeningRowIsDisabledInProjectScope(t *testing.T) {
 	}
 }
 
-// The group 프로젝트 폴더 draws its description and its row in both scopes; its row is common only (docs/spec/settings.md#workspace).
+// The group 프로젝트 폴더 draws its description and its row in both scopes; its row is global (docs/spec/settings.md#workspace).
 func TestTheProjectFolderGroupIsDrawnInBothScopes(t *testing.T) {
 	for _, scope := range []string{"common", "project"} {
 		f := openWorkspace(t, scope)
@@ -50,8 +50,8 @@ func TestTheProjectFolderGroupIsDrawnInBothScopes(t *testing.T) {
 	}
 }
 
-// The button 찾아보기 of the folder row is common only: it takes a press in the common scope and none in the project scope.
-func TestTheProjectFolderButtonIsCommonOnly(t *testing.T) {
+// The button 찾아보기 of the folder row is global: it takes a press in the common scope and none in the project scope.
+func TestTheProjectFolderButtonIsGlobal(t *testing.T) {
 	for scope, disabled := range map[string]bool{"common": false, "project": true} {
 		f := openWorkspace(t, scope)
 		var found bool

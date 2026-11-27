@@ -456,7 +456,7 @@ func (s *Shell) settingsBuild() (*settingsModel, error) {
 	}
 	// The head shows the scope segment only while a project is selected, on a page with a setting that a project can override; a page with
 	// settings and none that a project can override shows the badge 전역 전용 in its place; Installed and Browse have no scope control
-	// (docs/spec/settings.md#page-head). The agents page is common only (docs/spec/settings.md#agents).
+	// (docs/spec/settings.md#page-head). The agents page is global (docs/spec/settings.md#agents).
 	switch {
 	case w.page == "installed" || w.page == "browse" || len(model.groups) == 0:
 		s.dropScopes(model)
@@ -606,8 +606,8 @@ func (s *Shell) choose(b *settingsBuilder, key string, options [][2]string, now 
 		return nil, fmt.Errorf("unknown settings choice %s for %s", now, key)
 	}
 	command, param := s.setting(key)
-	// A common-only choice takes no press in the project scope (docs/spec/settings.md#scope-of-a-control).
-	disabled := s.settingsTab.scope == "project" && isCommonOnly(s.settings.Catalog.Settings.CommonOnly, key)
+	// A global choice takes no press in the project scope (docs/spec/settings.md#scope-of-a-control).
+	disabled := s.settingsTab.scope == "project" && isGlobal(s.settings.Catalog.Settings.Global, key)
 	return b.add(SettingsControl{Name: "core.settings-tab.choice", Key: text(key), Value: text(now), Command: command, Options: values, Disabled: disabled, kind: choiceKind(len(values)), param: param, labels: labels}), nil
 }
 
@@ -1906,7 +1906,7 @@ func (s *Shell) hasProjectOverride(model *settingsModel) bool {
 	for _, group := range model.groups {
 		for _, row := range group.rows {
 			for _, control := range row.controls {
-				if control.Key != nil && !isCommonOnly(s.settings.Catalog.Settings.CommonOnly, *control.Key) {
+				if control.Key != nil && !isGlobal(s.settings.Catalog.Settings.Global, *control.Key) {
 					return true
 				}
 			}
@@ -1915,8 +1915,8 @@ func (s *Shell) hasProjectOverride(model *settingsModel) bool {
 	return false
 }
 
-// isCommonOnly reports whether key is one of the common-only settings.
-func isCommonOnly(keys []string, key string) bool {
+// isGlobal reports whether key is one of the global settings.
+func isGlobal(keys []string, key string) bool {
 	for _, item := range keys {
 		if item == key {
 			return true
