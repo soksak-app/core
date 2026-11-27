@@ -129,8 +129,8 @@ const acmeDocument = `{"plugins":[
 			"params":{"type":"object","properties":{"path":{"type":"string"}}}},
 		"sections":[{"id":"acme.files","name":"파일","composition":{"kind":"view","page":"f.html"},"height":"fill"},
 			{"id":"acme.git","name":"변경","composition":{"kind":"view","page":"g.html"},"height":120}],
-		"settings":{"level":{"type":"integer","label":"수준","description":"높을수록 많다","minimum":1,"maximum":5,"default":2},
-			"mode":{"type":"enum","label":"방식","values":["a","b"],"default":"a"}}}}]}`
+		"settings":[{"id":"main","label":"Main","description":"Sample page.","sections":[{"id":"s","label":"S","items":[{"component":"Number","label":"수준","description":"높을수록 많다","key":"level","min":1,"max":5,"default":2},
+			{"component":"Segmented","label":"방식","key":"mode","values":[{"value":"a","label":"a"},{"value":"b","label":"b"}],"default":"a"}]}]}]}}]}`
 
 func acme() *storedHost {
 	return &storedHost{
@@ -543,7 +543,7 @@ func TestTheSectionAddAddsTheNamedSectionAndRefusesARepeat(t *testing.T) {
 
 func TestTheEnvironmentValueReplacesTheDefaultOfThePlugin(t *testing.T) {
 	f := newShell(t, &storedHost{installed: `{"plugins":[{"id":"textprobe","package":"textprobe","version":"1.0.0","folder": "/installed/plugin", "manifest":{"id":"textprobe",
-		"name":"Terminal","description":"the textprobe","contributes":{},"settings":{"cursor.shape":{"type":"enum","label":"모양","values":["bar","block"],"default":"bar"}}}}]}`})
+		"name":"Terminal","description":"the textprobe","contributes":{},"settings":[{"id":"main","label":"Main","description":"Sample page.","sections":[{"id":"s","label":"S","items":[{"component":"Segmented","label":"모양","key":"cursor.shape","values":[{"value":"bar","label":"bar"},{"value":"block","label":"block"}],"default":"bar"}]}]}]}}]}`})
 	f.click("core.chrome.settings", "")
 	if got := f.settingValues()["textprobe.cursor.shape"]; got != "block" {
 		t.Fatalf("the setting is %v", got)

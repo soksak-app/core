@@ -246,7 +246,7 @@ test("a text size subscription is registered once and pushes each change of the 
 });
 
 test("a settings subscription is registered once and pushes each change of the settings", async () => {
-  setPluginSettings([{ id: "probe", settings: { home: { label: "홈 주소", type: "address", default: "https://example.test/" } } }]);
+  setPluginSettings([{ id: "probe", settings: [{ id: "main", label: "Main", description: "Sample page.", sections: [{ id: "s", label: "S", items: [{ component: "Text", label: "홈 주소", key: "home", kind: "address", default: "https://example.test/" }] }] }] }]);
   const { subs } = open("settings", () => ({
     settings: (listener) => Promise.resolve(onSettingsChange(() => listener(pluginSettings("probe")))),
   }));

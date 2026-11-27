@@ -26,7 +26,7 @@
 
 import { host as bridge } from "@soksak/runtime";
 import { log, surfaces as host } from "./host.js";
-import { checkSidebarReferences, isSettingAddress, validateSidebars } from "@soksak/plugin-api";
+import { checkSidebarReferences, isSettingAddress, settingDeclarations, validateSidebars } from "@soksak/plugin-api";
 import { effectiveSettings } from "./settings-scope.js";
 import { chooseLink, resolveSidebar } from "./sidebar-sets.js";
 import { TEXT_STEPS, notifyTextSize } from "./text-size.js";
@@ -244,6 +244,9 @@ function validateValue(key, value) {
   }
   const definition = pluginDefinitions.get(key);
   if (!definition) return;
+  if (definition.type === "boolean" && typeof value !== "boolean") {
+    throw new Error(`Invalid setting ${key}: boolean value is not true or false`);
+  }
   if (definition.type === "enum" && !definition.values.includes(value)) {
     throw new Error(`Invalid setting ${key}: value is not declared`);
   }
@@ -283,6 +286,7 @@ export function settingType(key) {
   if (CHOICES[key]) return typeof CHOICES[key][0];
   const definition = pluginDefinitions.get(key);
   if (!definition) throw new Error(`Unknown setting: ${key}`);
+  if (definition.type === "boolean") return "boolean";
   if (definition.type === "integer") return "number";
   if (definition.type === "enum") return typeof definition.values[0];
   return "string";
@@ -376,18 +380,21 @@ export function setPluginSettings(manifests, applicationValues = {}, categoryPlu
     // Each plugin has the side orders of its window sidebars, and of its card sidebars when it has a surface (docs/spec/settings.md#plugin-page).
     defaults[`${manifest.id}.win.order`] = [...ORDERS.sidebarOrder];
     if (manifest.surface !== undefined) defaults[`${manifest.id}.card.order`] = [...ORDERS.sidebarOrder];
-    // default: settings is an optional field of plugin.json, and without it the plugin has no settings (docs/spec/plugins.md).
-    for (const [local, definition] of Object.entries(manifest.settings ?? {})) {
-      const key = `${manifest.id}.${local}`;
+    // The keyed items of the settings pages, each in the value form of its component (docs/spec/plugins.md#settings-declarations).
+    if (manifest.settings !== undefined && !Array.isArray(manifest.settings)) {
+      throw new Error(`plugin ${manifest.id}: plugin.json settings: the flat form is removed; declare settings as an array of pages (docs/spec/settings.md#declarations)`);
+    }
+    for (const [key, definition] of Object.entries(settingDeclarations(manifest))) {
+      const local = definition.key;
       if (pluginDefinitions.has(key) || Object.hasOwn(defaults, key)) {
         throw new Error(`duplicate setting: ${key}`);
       }
-      // docs/spec/plugins.md: a string declaration states a non-empty default of at most maxLength characters; the same refusal as plugin-api.
+      // docs/spec/settings.md#declarations: a Text of kind text states a non-empty default of at most maxLength characters; the same refusal as plugin-api.
       if (definition.type === "string" && !(Number.isInteger(definition.maxLength) && definition.maxLength > 0 &&
           typeof definition.default === "string" && definition.default.length > 0 && definition.default.length <= definition.maxLength)) {
         throw new Error(`plugin ${key}: string default and maxLength are invalid`);
       }
-      pluginDefinitions.set(key, Object.freeze({ ...definition, plugin: manifest.id, local }));
+      pluginDefinitions.set(key, Object.freeze({ ...definition, local }));
       // default: a plugin setting has no default; without a value it names the one plugin of its category when there is exactly one (undefined otherwise).
       defaults[key] = definition.type === "plugin"
         ? (pluginsOfCategory(definition.category).length === 1 ? pluginsOfCategory(definition.category)[0].id : undefined)
