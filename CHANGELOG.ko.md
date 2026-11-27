@@ -23,6 +23,7 @@
 - F1217-18-6: 제목줄의 프로젝트 탭이 선언된 24 point 높이와 10 point 가로 여백의 칩이 된다.
 - F1250-2-6: 설정 명세가 Search의 단축키를 정한다. `shortcut`은 core.settings-tab.find.focus를 매개변수 {item}과 함께 실행하는 shortcuts.json 항목을 이름으로 준다. 검색칸은 그 항목의 key를 ⌘ 형식으로 보이며, key가 비어 있는 동안에는 힌트가 없다.
 - F1217-17-23-3: plugin-api, Go, Rust 리더가 Order 컴포넌트의 rowControls와 note 속성을 검사한다. rowControls는 "toggle"과 sidebar-sets 원천, 글 prefix를 가진 select 항목의 목록이고, note는 focus다.
+- F1290-5: settings-ui.js는 페이지 머리, 메뉴, 메뉴 항목, foot, 메인 열과 패널을 컴포넌트 집합의 컴포넌트로 그린다. 컴포넌트 검사는 그 파일에서 발견 사항을 보고하지 않는다.
 - F1250-2-5: 웹 리더가 데이터 컴포넌트의 값 형식을 읽는다. Status는 core.setup의 part를 읽고 오류 part에 톤 warn의 배지 `오류`를 보인다. `source`를 가진 Chip은 {value, label} 목록을 읽는다. Chip의 remove는 boolean이며 × 는 항목 command를 실행한다. null을 주는 source는 빈 상태를 그린다.
 - F1217-17-8: web host가 찾아보기 행의 버튼 설치에 더하기 아이콘을 그린다.
 - F1231-3-2: section body의 seat 시험은 머리 행과 상태 행이 생기기 전의 fill section 높이 214 point를 기대했다. 이제 선언된 foot-h로 높이를 구한다. 코드는 바뀌지 않았다.

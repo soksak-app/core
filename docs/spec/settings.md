@@ -458,6 +458,19 @@ Sizes and keys of the controls:
 - A key press that changes a value runs the command of its control. A key that only moves the focus or the highlight runs no command.
 - Every color of a control is a token of the applied theme. The tone of a badge is one of `ok`, `warn`, `acc` and `neutral`, drawn from the theme tokens: `ok` and `acc` from `rail`, `warn` from `focus` and `neutral` from `muted`; the text of a badge tells `ok` from `acc`, because the themes have no further token. The text on an accent (`acc-fg`) is `#111111` when the WCAG relative luminance of the accent, computed from the sRGB channels, is above 0.4, else `#ffffff`.
 
+### Frame components
+
+The frame of the tab is drawn by components that are not items of a declaration: a declaration that names one of them as an item component is refused as a component outside the set. Each one draws a part of the frame of the tab, and no page draws that part by hand.
+
+| Component | Draws |
+| --- | --- |
+| Menu | the menu: its search field and its groups ([menu](#menu)) |
+| MenuItem | one item of the menu with its icon, its label, and its badge, count or dot at the end; the selected item is marked |
+| PageHead | the page head: the back link of a plugin page, the title, the description, the scope control and the folder caption ([page head](#page-head)) |
+| Foot | the line of saving and the undo toast ([saving and undo](#saving-and-undo)) |
+| MainColumn | the page head, the pane and the foot |
+| Pane | the page or the search result; it returns to the top when its scroll key changes |
+
 ### Special components
 
 A special component draws the status of its `source` and runs the commands of its rows. Each name below is a status or a command of `exposure.json`, and the core declaration check verifies it:
