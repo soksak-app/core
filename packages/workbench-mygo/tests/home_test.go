@@ -777,3 +777,25 @@ func TestTheHomeListIsOneListAsWideAsTheColumnAndCentred(t *testing.T) {
 		t.Fatalf("the list is %+v, want %v wide at %v in %v", list.Bounds, homeW, (windowW-float32(homeW))/2, windowW)
 	}
 }
+
+// The project home brand shows the SOKSAK wordmark beside its logo, as the design's brand does (settings-36 11.html, .ln-brand: the
+// wordmark is SOKSAK in mono 700 14px, the line 어디서 시작할까? follows it).
+func TestTheHomeBrandShowsTheSoksakWordmark(t *testing.T) {
+	f, _, _ := homeOfTwoProjects(t)
+	if _, ok := f.tester.Find("SOKSAK"); !ok {
+		t.Fatalf("the home brand shows no SOKSAK wordmark; the texts are %q", f.tester.Texts())
+	}
+}
+
+// The logo of the project home is 22 points high (settings-36 11.html, .ln-brand .ico svg 22px).
+func TestTheHomeLogoIsTwentyTwoPointsHigh(t *testing.T) {
+	f, _, _ := homeOfTwoProjects(t)
+	bar := f.box("core.chrome.bar", "")
+	logo, ok := homeLogo(f, bar.Y+bar.H)
+	if !ok {
+		t.Fatalf("the home shows no logo below the title bar %+v", bar)
+	}
+	if logo.Bounds.H < 21.5 || logo.Bounds.H > 22.5 {
+		t.Fatalf("the home logo is %v high, want 22", logo.Bounds.H)
+	}
+}

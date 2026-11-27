@@ -43,11 +43,13 @@ func (s *Shell) drawHome(c *ui.Context, width, height float32) {
 
 // drawHomeStart draws the logo and the start line that asks where to start.
 func (s *Shell) drawHomeStart(c *ui.Context) {
-	ui.Row(c).Gap(s.metrics.space3).AlignItems(ui.Center).Children(func() {
-		ui.Box(c).Shrink(0).MarginEnd(s.frameLength(s.metrics.brandGap)).Role(ui.RoleImage).Label("soksak").Children(func() {
-			s.drawLogo(c)
+	m := s.metrics
+	ui.Row(c).Gap(m.homeBrandGap).AlignItems(ui.Center).Children(func() {
+		ui.Box(c).Shrink(0).Role(ui.RoleImage).Label("soksak").Children(func() {
+			s.drawLogoAt(c, m.homeBrandLogo)
 		})
-		ui.Text(c, "어디서 시작할까?").Bold().LineHeight(s.metrics.lineHeight).FontSize(s.textControl()).TextColor(s.palette.Fg)
+		ui.Text(c, "SOKSAK").Font(debugMonoFont).Bold().LineHeight(m.lineHeight).FontSize(m.homeBrandName).TextColor(s.palette.Fg)
+		ui.Text(c, "어디서 시작할까?").LineHeight(m.lineHeight).FontSize(m.homeBrandTag).TextColor(s.palette.Muted)
 	})
 }
 

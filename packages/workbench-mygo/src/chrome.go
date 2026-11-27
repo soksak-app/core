@@ -58,6 +58,11 @@ func (s *Shell) drawBrand(c *ui.Context) {
 // drawLogo draws the logo image of the workbench in its declared box, in the color of the mode. It is not a control: the title bar
 // presses it, and the project home shows it without a press, since its brand is not a control (settings-36 11.html, .ln-brand).
 func (s *Shell) drawLogo(c *ui.Context) {
+	s.drawLogoAt(c, s.frameLength(float32(s.settings.Value("size").(float64))*s.metrics.brandLogoAtBase/s.metrics.textBase))
+}
+
+// drawLogoAt draws the brand logo at height DIPs, keeping its declared proportions.
+func (s *Shell) drawLogoAt(c *ui.Context, height float32) {
 	box := s.options.Declared.ChromeValue("brand-logo-box")
 	var left, top, wide, high float32
 	if _, err := fmt.Sscanf(box, "%g %g %g %g", &left, &top, &wide, &high); err != nil {
@@ -69,7 +74,6 @@ func (s *Shell) drawLogo(c *ui.Context) {
 		mode = "brand-text-light"
 	}
 	text := s.options.Declared.ChromeValue(mode)
-	height := s.frameLength(float32(s.settings.Value("size").(float64)) * s.metrics.brandLogoAtBase / s.metrics.textBase)
 	ui.Image(c, s.declaredIcon(box, "", strings.ReplaceAll(s.options.Declared.Icons["brand-logo"], "currentColor", text))).Size(height*wide/high, height)
 }
 
