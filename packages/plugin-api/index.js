@@ -428,7 +428,16 @@ const SETTING_ITEM_FIELDS = ["component", "label", "description", "key", "source
 const SETTING_ID = /^[a-z][a-z0-9-]*$/;
 const BUTTON_VARIANTS = Object.freeze(["primary", "secondary", "ghost", "danger"]);
 const BUTTON_SIZES = Object.freeze(["md", "sm"]);
-const BADGE_TONES = Object.freeze(["ok", "warn", "err", "acc", "neutral"]);
+/* The components that take each prop (docs/spec/settings.md#controls); a prop of another component is an unknown field. */
+const PROP_COMPONENTS = Object.freeze({
+  values: ["Segmented", "Select"], min: ["Number", "Slider"], max: ["Number", "Slider"], step: ["Number", "Slider"], unit: ["Number", "Slider"],
+  icons: ["Segmented"], kind: ["Text"], maxLength: ["Text"], placeholder: ["Text", "Search"], shortcut: ["Search"], remove: ["Chip"],
+  tone: ["Badge"], variant: ["Button"], size: ["Button"], icon: ["Button"], disabled: ["Button"],
+  commands: ["Status", "PluginHead", "PluginRow", "InstalledList", "BrowseHead", "BrowseRow", "SetList", "SetEditor"],
+});
+/* The data components that name their commands by commands (docs/spec/settings.md#controls). */
+const COMMANDS_COMPONENTS = PROP_COMPONENTS.commands;
+const BADGE_TONES = Object.freeze(["ok", "warn", "acc", "neutral"]);
 
 function checkSettingItem(where, item) {
   if (!isObject(item)) throw new Error(`${where}: item must be an object`);
@@ -462,16 +471,13 @@ function checkSettingItem(where, item) {
     return;
   }
   // A prop belongs only to the components that take it (docs/spec/settings.md#controls); any other prop is an unknown field.
-  if (item.values !== undefined && item.component !== "Segmented" && item.component !== "Select") {
-    throw new Error(`${where}: unknown field values`);
+  for (const [field, components] of Object.entries(PROP_COMPONENTS)) {
+    if (item[field] !== undefined && !components.includes(item.component)) throw new Error(`${where}: unknown field ${field}`);
   }
-  for (const field of ["min", "max", "step", "unit"]) {
-    if (item[field] !== undefined && item.component !== "Number" && item.component !== "Slider") {
-      throw new Error(`${where}: unknown field ${field}`);
-    }
+  if (COMMANDS_COMPONENTS.includes(item.component)) {
+    if (!Array.isArray(item.commands) || item.commands.length === 0) throw new Error(`${where}: component ${item.component} needs commands`);
+    if (item.commands.some((name) => !isText(name))) throw new Error(`${where}: commands must be a list of command names`);
   }
-  if (item.kind !== undefined && item.component !== "Text") throw new Error(`${where}: unknown field kind`);
-  if (item.maxLength !== undefined && item.component !== "Text") throw new Error(`${where}: unknown field maxLength`);
   if (SETTING_KEYED.has(item.component) && item.key !== undefined && item.default === undefined) {
     throw new Error(`${where}: default is required`);
   }
@@ -486,6 +492,10 @@ function checkSettingItem(where, item) {
     const names = Array.isArray(values) ? values.map((value) => (isObject(value) ? value.value : undefined)) : [];
     if (names.some((name) => typeof name !== "string" || name.length === 0) || new Set(names).size !== names.length) {
       throw new Error(`${where}: values must be distinct non-empty strings`);
+    }
+    if (item.icons !== undefined && (!isObject(item.icons) || Object.keys(item.icons).some((key) => !names.includes(key)) ||
+        Object.values(item.icons).some((icon) => !isText(icon)))) {
+      throw new Error(`${where}: icons must map values to icon names`);
     }
     if (!names.includes(item.default)) throw new Error(`${where}: default must be one of values`);
   }
@@ -509,9 +519,10 @@ function checkSettingItem(where, item) {
       throw new Error(`${where}: variant must be primary, secondary, ghost or danger`);
     }
     if (item.size !== undefined && !BUTTON_SIZES.includes(item.size)) throw new Error(`${where}: size must be md or sm`);
+    if (item.icon !== undefined && !isText(item.icon)) throw new Error(`${where}: icon must be a name`);
   }
   if (item.component === "Badge" && item.tone !== undefined && !BADGE_TONES.includes(item.tone)) {
-    throw new Error(`${where}: tone must be ok, warn, err, acc or neutral`);
+    throw new Error(`${where}: tone must be ok, warn, acc or neutral`);
   }
   if (item.component === "Chip") {
     if (item.values === undefined && item.source === undefined) throw new Error(`${where}: component Chip needs values or a source`);
@@ -522,6 +533,9 @@ function checkSettingItem(where, item) {
     if (item.command === undefined) throw new Error(`${where}: component Search needs a command`);
     if (item.placeholder !== undefined && !isText(item.placeholder)) throw new Error(`${where}: placeholder must be a text`);
     if (item.shortcut !== undefined && !isText(item.shortcut)) throw new Error(`${where}: shortcut must be a name`);
+  }
+  if (item.component === "Text" && item.placeholder !== undefined && !isText(item.placeholder)) {
+    throw new Error(`${where}: placeholder must be a text`);
   }
   if (item.component === "Text" && item.kind !== "text" && item.kind !== "address") throw new Error(`${where}: kind must be text or address`);
   if (item.component === "Text" && item.kind === "address") {

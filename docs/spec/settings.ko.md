@@ -379,8 +379,10 @@ host가 없는 browser 애플리케이션에서는 페이지가 불러온 플러
 - `key`가 있는 저장 항목에 `default`가 없는 경우(아래의 카테고리 셀렉트는 제외);
 - Select가 아닌 컴포넌트에 `category`가 있거나, `category`가 핵심의 플러그인 카테고리가 아닌 경우;
 - 카테고리 셀렉트에 `default`, `values`, `icons`, `min`, `max`, `step` 또는 `unit`이 있는 경우. 카테고리 셀렉트는 이들을 하나도 가지지 않으므로 각각 알 수 없는 필드로 거부한다;
-- `source`가 있고 `command`가 없는 Toggle; `disabled`가 참이 아니면서 `command`가 없거나 `variant` 또는 `size`가 값 밖인 Button; `tone`이 다섯 톤 중 하나가 아닌 Badge; `values`도 `source`도 없거나, `command`가 없거나, `remove`가 불리언이 아닌 Chip; `command`가 없거나, `placeholder`가 텍스트가 아니거나, `shortcut`이 이름이 아닌 Search;
-- Segmented와 Select가 아닌 컴포넌트에 `values` 속성이 있거나, Number와 Slider가 아닌 컴포넌트에 `min`, `max`, `step`, `unit` 속성이 있거나, Text가 아닌 컴포넌트에 `kind` 또는 `maxLength` 속성이 있는 경우;
+- `source`가 있고 `command`가 없는 Toggle; `disabled`가 참이 아니면서 `command`가 없거나 `variant` 또는 `size`가 값 밖인 Button; `tone`이 `ok`, `warn`, `acc`, `neutral` 중 하나가 아닌 Badge; `values`도 `source`도 없거나, `command`가 없거나, `remove`가 불리언이 아닌 Chip; `command`가 없거나, `placeholder`가 텍스트가 아니거나, `shortcut`이 이름이 아닌 Search;
+- 그 속성을 받지 않는 컴포넌트의 속성은 알 수 없는 필드로 거부한다: `values`와 `icons`(Segmented와 Select, `icons`는 Segmented만), `min`, `max`, `step`, `unit`(Number와 Slider), `kind`와 `maxLength`(Text), `placeholder`(Text와 Search), `shortcut`(Search), `remove`(Chip), `tone`(Badge), `variant`, `size`, `icon`, `disabled`(Button), `commands`(명령을 이름으로 가지는 [컨트롤](#컨트롤)의 데이터 컴포넌트);
+- Segmented의 `icons` 키가 값 중 하나가 아니거나 값이 아이콘 이름이 아닌 경우; Button의 `icon`이 이름이 아닌 경우; Text의 `placeholder`가 텍스트가 아닌 경우;
+- 데이터 컴포넌트의 `commands`가 없거나, 비어 있거나, 명령 이름이 아닌 이름을 나열하는 경우;
 - Segmented의 값이 2개 미만이거나 3개 초과이거나, Select의 값이 4개 미만이거나, 값이 서로 다른 비어 있지 않은 문자열이 아니거나, `default`가 값 중 하나가 아닌 경우;
 - Toggle의 `default`가 불리언이 아닌 경우;
 - Number 또는 Slider의 `min` 또는 `max`가 정수가 아니거나, `min`이 `max`보다 작지 않거나, `default`가 `min`부터 `max`까지의 정수가 아닌 경우. Slider는 정수 `step`과 `unit`도 필요하다;
@@ -403,7 +405,7 @@ host가 없는 browser 애플리케이션에서는 페이지가 불러온 플러
 | Number | `key`, `min`, `max`, `step`?, `unit`? | 28 point 상자 하나에 든 스테퍼 `− 값 단위 +`. `min`부터 `max`까지의 정수 | `core.settings.change {key, value, scope}` |
 | Slider | `key`, `min`, `max`, `step`, `unit` | 네 가지 모두 필수. `min`은 `max`보다 작다. 값은 단위를 안에 둔 편집 가능한 숫자 상자이며, 드래그는 놓을 때 명령을 한 번 실행한다. 상자에 입력하면 같은 명령을 실행한다 | `core.settings.change {key, value, scope}` |
 | Search | `command`, `placeholder`?, `shortcut`?(이름이다. 워크벤치 선언 검사가 필드에 초점을 두는 명령을 가진 [shortcuts.json](../../packages/workbench/shortcuts.json)의 키로 해석한다. 선언된 경우에만 힌트를 보인다) | 한 줄. 입력한 글과 함께 `command`를 실행한다. `command`가 필요하다 | 항목의 `command` |
-| Badge | `source` | `tone`은 `ok`, `warn`, `err`, `acc`, `neutral` 중 하나다. 설정 part의 상태 배지(`설치됨`, `다름`, `없음`)는 검증 규칙에 따라 `err`가 아니다 | 없음 |
+| Badge | `source` | `tone`은 `ok`, `warn`, `acc`, `neutral` 중 하나다. `err`는 톤이 아니다. 오류 색은 각 오류를 애플리케이션 로그에 쓰는 오류 표시 경로의 것이기 때문이다 | 없음 |
 | Chip | `values` 또는 `source`, `command`, `remove`? | 값마다 칩 하나. `remove`는 불리언이며, 제거할 수 있는 칩은 × 를 위해 칩의 값과 함께 그 `command`를 실행한다 | 항목의 `command` |
 | Order | `key` | 네 방향, 각각 한 번 | 전체 새 목록과 함께 `core.settings.change {key, value, scope}` |
 | Theme | `key` | 카탈로그의 테마 | `core.settings.theme {name, scope}` |
@@ -432,7 +434,7 @@ host가 없는 browser 애플리케이션에서는 페이지가 불러온 플러
 - 셀렉트 박스는 ↑와 ↓로 강조를 옮기고, Enter로 고르고, Escape로 닫고, Tab으로 나간다. 각 선택지는 끝에 힌트를 보인다. 컨트롤 아래에 공간이 없으면 목록은 위로 열린다.
 - 글자 입력칸은 Enter와 포커스 해제(blur) 때 값을 저장한다.
 - 값을 바꾸는 키 입력은 자기 컨트롤의 명령을 실행한다. 포커스나 강조만 옮기는 키는 명령을 실행하지 않는다.
-- 컨트롤의 모든 색은 적용된 테마의 토큰이다. 배지의 톤은 `ok`, `warn`, `err`, `acc`, `neutral` 중 하나이며 테마 토큰으로 그린다. `ok`와 `acc`는 `rail`, `warn`은 `focus`, `err`는 `no`, `neutral`은 `muted`를 쓴다. 테마에 다른 토큰이 없으므로 `ok`와 `acc`는 배지의 글자로 구별한다.
+- 컨트롤의 모든 색은 적용된 테마의 토큰이다. 배지의 톤은 `ok`, `warn`, `acc`, `neutral` 중 하나이며 테마 토큰으로 그린다. `ok`와 `acc`는 `rail`, `warn`은 `focus`, `neutral`은 `muted`를 쓴다. 테마에 다른 토큰이 없으므로 `ok`와 `acc`는 배지의 글자로 구별한다.
 
 ### 의존과 검증 규칙
 

@@ -379,8 +379,10 @@ An item names its component from the [component set](#controls). An item has `ke
 - a keyed item with a `key` and no `default`, except a category select (below);
 - a `category` on a component other than Select, or a `category` that is not a plugin category of core;
 - a category select with `default`, `values`, `icons`, `min`, `max`, `step` or `unit`, each refused as an unknown field, since a category select takes none of them;
-- a Toggle with a `source` and no `command`; a Button with no `command` unless `disabled` is true, or with a `variant` or `size` outside its values; a Badge whose `tone` is not one of the five tones; a Chip with neither `values` nor `source`, with no `command`, or with a `remove` that is not a boolean; a Search with no `command`, a `placeholder` that is not a text, or a `shortcut` that is not a name;
-- a `values` prop on a component other than Segmented and Select, a `min`, `max`, `step` or `unit` prop on a component other than Number and Slider, or a `kind` or `maxLength` prop on a component other than Text;
+- a Toggle with a `source` and no `command`; a Button with no `command` unless `disabled` is true, or with a `variant` or `size` outside its values; a Badge whose `tone` is not one of `ok`, `warn`, `acc` or `neutral`; a Chip with neither `values` nor `source`, with no `command`, or with a `remove` that is not a boolean; a Search with no `command`, a `placeholder` that is not a text, or a `shortcut` that is not a name;
+- a prop of a component that does not take it, refused as an unknown field: `values` and `icons` (Segmented and Select, `icons` only Segmented), `min`, `max`, `step` and `unit` (Number and Slider), `kind` and `maxLength` (Text), `placeholder` (Text and Search), `shortcut` (Search), `remove` (Chip), `tone` (Badge), `variant`, `size`, `icon` and `disabled` (Button), and `commands` (the components of the [controls](#controls) that name commands);
+- a Segmented `icons` whose key is not one of its values, or whose value is not an icon name; a Button `icon` that is not a name; a Text `placeholder` that is not text;
+- a component of the data set with `commands` that is missing, empty, or lists a name that is not a command name;
 - a Segmented with fewer than 2 or more than 3 values, a Select with fewer than 4 values, a value that is not a distinct non-empty string, or a `default` that is not one of the values;
 - a Toggle `default` that is not a boolean;
 - a Number or Slider whose `min` or `max` is not an integer, whose `min` is not below `max`, or whose `default` is not an integer from `min` to `max`; a Slider also needs an integer `step` and a `unit`;
@@ -403,7 +405,7 @@ The settings tab draws each item with the component that its declaration names. 
 | Number | `key`, `min`, `max`, `step`?, `unit`? | a stepper `− value unit +` in one 28-point box; an integer from `min` to `max` | `core.settings.change {key, value, scope}` |
 | Slider | `key`, `min`, `max`, `step`, `unit` | all four required; `min` is below `max`; the value is an editable number box with the unit inside it, and a drag runs the command once at the release; typing in the box runs the same command | `core.settings.change {key, value, scope}` |
 | Search | `command`, `placeholder`?, `shortcut`? (a name; the workbench declaration check resolves it to a key of [shortcuts.json](../../packages/workbench/shortcuts.json) whose command focuses the field; the hint shows only when it is declared) | one line; runs `command` with the typed text; `command` is required | the item `command` |
-| Badge | `source` | `tone` is one of `ok`, `warn`, `err`, `acc` or `neutral`; the state badges of the setup parts (`설치됨`, `다름`, `없음`) are never `err`, by the validation rules | none |
+| Badge | `source` | `tone` is one of `ok`, `warn`, `acc` or `neutral`; `err` is not a tone, because the error color belongs to the error display path, which writes each error to the application log | none |
 | Chip | `values` or `source`, `command`, `remove`? | one chip per value; `remove` is a boolean, and a removable chip runs its `command` with the value of the chip for the × | the item `command` |
 | Order | `key` | the four sides, each once | `core.settings.change {key, value, scope}` with the whole new list |
 | Theme | `key` | a theme of the catalog | `core.settings.theme {name, scope}` |
@@ -432,7 +434,7 @@ Sizes and keys of the controls:
 - A select box moves its highlight with ↑ and ↓, chooses with Enter, closes with Escape and leaves with Tab. Each option shows its hint at its end. The list opens upward when no room is below the control.
 - A text field stores its value on Enter and on blur.
 - A key press that changes a value runs the command of its control. A key that only moves the focus or the highlight runs no command.
-- Every color of a control is a token of the applied theme. The tone of a badge is one of `ok`, `warn`, `err`, `acc` and `neutral`, drawn from the theme tokens: `ok` and `acc` from `rail`, `warn` from `focus`, `err` from `no` and `neutral` from `muted`; the text of a badge tells `ok` from `acc`, because the themes have no further token.
+- Every color of a control is a token of the applied theme. The tone of a badge is one of `ok`, `warn`, `acc` and `neutral`, drawn from the theme tokens: `ok` and `acc` from `rail`, `warn` from `focus` and `neutral` from `muted`; the text of a badge tells `ok` from `acc`, because the themes have no further token.
 
 ### Dependency and validation rules
 
