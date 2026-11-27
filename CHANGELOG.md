@@ -44,6 +44,7 @@
 - F1250-5: The 알림 group of the 동작 page has the description of the notifications spec.
 - F1250-5: The core declaration test passes the core commands of exposure.json as the core option, so the AccountList commands are checked against them.
 - F1250-5: The agent accounts list of the core declaration names the six commands add, rename, remove, login, login-cancel and logout, in that order.
+- F1290-3: The component check fails on each visible element that a settings module draws outside the component set, and names its file and line.
 - F1290: Every visible object is a component of the component set, and the design is the only source of what is visible; the settings work and its check are recorded.
 - F1277-1: The window-check tier checks the drawing of a visible image region against its presented frame.
 - F1277: The surface tests register their window and close it through its destruction event, and judge drawing by the platform occlusion state.
