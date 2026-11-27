@@ -411,34 +411,6 @@ func (s *Shell) drawColumnTab(c *ui.Context, tab barTab, width float32) {
 	})
 }
 
-// drawSpaces draws the row of the spaces of the project, a band of the card color with its edge under it.
-func (s *Shell) drawSpaces(c *ui.Context, project *projectRecord, width float32) {
-	m := s.metrics
-	ui.Row(c).Size(width, s.spaceRowHeight()).Padding(0, s.frameLength(m.spacePad)).AlignItems(ui.Center).Gap(s.frameLength(m.spaceGap)).
-		Background(s.palette.Card).BorderWidth(0, 0, s.palette.BorderWidth, 0).BorderColor(s.palette.Edge).ObserveInput(s.placeInput(FrameScope())).Children(func() {
-		for _, space := range project.Spaces {
-			s.drawSpaceTab(c, project, space)
-		}
-		s.drawBarAdd(c, s.binder.Press(c, "core.space-tab.add", "core.space.add", "", nil))
-	})
-}
-
-func (s *Shell) drawSpaceTab(c *ui.Context, project *projectRecord, space layout.Space) {
-	radius := s.radiusSmall()
-	_, _, _, activities := s.shownActivities()
-	tab := barTab{key: "space-" + space.ID, title: space.Title, on: space.ID == project.ActiveSpaceID, rename: renameTarget{"space", space.ID}, radius: [4]float32{radius, radius, 0, 0},
-		id: space.ID, activity: activities[space.ID], activityName: "core.activity.space",
-		pick: func() ui.Element {
-			return s.binder.Press(c, "core.space-tab", "core.space.activate", space.ID, idParam{space.ID})
-		}}
-	if len(project.Spaces) > 1 {
-		tab.close = func() ui.Element {
-			return s.binder.Press(c, "core.space-tab.close", "core.space.close", space.ID, idParam{space.ID})
-		}
-	}
-	s.drawBarTab(c, tab)
-}
-
 // BalanceIcon is the icon of the card auto-arrange button for the arrangement that its command runs: layout-grid for even, and
 // columns-3 for resize (docs/spec/settings.md#controls).
 func BalanceIcon(arrange string) string {
