@@ -217,7 +217,7 @@ agent CLI처럼 프로그램이 사람의 login을 필요로 하는 plugin은 `p
 
 **프로그램.** workbench는 설정 탭을 위해 surface와 project 없이 `accounts`의 프로그램을 실행한다. host 명령 `accountRun`([계정 실행](native-surfaces.ko.md#계정-실행))으로, 인자 `<kind>`와 home의 절대 경로 `<home>`을 주고, plugin data folder를 작업 folder로 쓴다.
 
-- `status`는 JSON object 하나 `{login, until, usage}`를 출력하고 0으로 끝난다. `login`은 `true`, `false`, 또는 login 상태가 없는 종류의 `null`이다. `until`은 login이 끝나는 시각의 ISO 8601 text 또는 `null`이다. `usage`는 `{label, used, resets}`의 목록이다. `label`은 1~40자, `used`는 한도 중 쓴 비율인 0~100의 수, `resets`는 다음 초기화 시각의 ISO 8601 text 또는 `null`이다.
+- `status`는 JSON object 하나 `{login, source, until, usage}`를 출력하고 0으로 끝난다. `source`는 login을 덮고 있는 출처(예: 환경 인증)를 가리키는 1~80자 text 또는 `null`이다. `login`은 `true`, `false`, 또는 login 상태가 없는 종류의 `null`이다. `until`은 login이 끝나는 시각의 ISO 8601 text 또는 `null`이다. `usage`는 `{label, used, resets}`의 목록이다. `label`은 1~40자, `used`는 한도 중 쓴 비율인 0~100의 수, `resets`는 다음 초기화 시각의 ISO 8601 text 또는 `null`이다.
 - `login`은 home에서 CLI의 login을 실행하며, CLI는 system 기본 browser를 연다. 0으로 끝나면 login이 끝난 것이다. 취소가 실행을 취소한다.
 - `logout`은 home의 login을 끝내고 0으로 끝난다.
 
@@ -225,7 +225,7 @@ agent CLI처럼 프로그램이 사람의 login을 필요로 하는 plugin은 `p
 
 **Plugin page.** plugin page는 머리 아래, 그룹 설정 위에 그룹 계정을 계정 목록의 [control](settings.ko.md#컨트롤)로 보인다.
 
-- `name` 순서로 계정마다 행 하나: 이름, 종류의 label, login, 그리고 `usage` 항목마다 줄 하나. login은 `until`이 `null`이 아니면 `· <until>까지`가 붙은 `로그인됨`, `로그인 필요`, login이 실행되는 동안 `로그인 중`, 또는 `null`의 `-`다. usage 줄은 `<label> <used>%`이고, `resets`가 `null`이 아니면 `· <resets> 초기화`가 붙는다. 마지막 `status` 실행이 실패한 행은 그 실패의 text를 label 아래 error 줄로 보인다.
+- `name` 순서로 계정마다 행 하나: 이름, 종류의 label, login, 그리고 `usage` 항목마다 줄 하나. login은 `until`이 `null`이 아니면 `· <until>까지`가 붙은 `로그인됨`, 그 뒤 `source`가 `null`이 아니면 `· <source>`가 붙는다, `로그인 필요`, login이 실행되는 동안 `로그인 중`, 또는 `null`의 `-`다. usage 줄은 `<label> <used>%`이고, `resets`가 `null`이 아니면 `· <resets> 초기화`가 붙는다. 마지막 `status` 실행이 실패한 행은 그 실패의 text를 label 아래 error 줄로 보인다.
 - 행의 버튼: login `false`의 로그인, login이 실행되는 동안의 취소, login `true`의 로그아웃, 이름 변경, 삭제. 이름 변경은 이름을 text field에 저장, 취소 버튼과 함께 보인다.
 - 행 새 계정: 이름 field, label로 보이는 종류 select, 버튼 추가.
 - field의 글자는 설정 탭이 가진다. 이름 field는 `core.settings-tab.account-name {name}`을, select는 처음 선언된 종류에서 시작하는 `core.settings-tab.account-kind {kind}`를 실행하고, 추가는 그 값으로 `core.accounts.add`를 실행한다. 이름 변경은 `core.settings-tab.account-edit {id}`를, 그 field는 `core.settings-tab.account-edit-name {name}`을 실행하며, 저장은 그 글자로 `core.accounts.rename`을, 취소는 `core.settings-tab.account-edit {id: null}`을 실행한다. 끝난 추가는 이름을 비우고, 끝난 이름 변경은 편집을 끝내며, 다른 page는 둘 다 비운다. 창은 card의 사본을 native view에 그리고, 사본의 field는 글자가 바뀔 때, 곧 Enter나 focus를 잃을 때 글자를 보내므로 글자는 다음 버튼을 누르기 전에 온다.
@@ -236,7 +236,7 @@ agent CLI처럼 프로그램이 사람의 login을 필요로 하는 plugin은 `p
 - `core.accounts.add {plugin, name, kind}`는 home을 만들고 계정을 저장하며 `{id}`로 답한다.
 - `core.accounts.rename {plugin, id, name}`, `core.accounts.remove {plugin, id}`, 먼저 home에서 `logout` 프로그램을 실행하고 exit 0 뒤에 record와 home을 지운다. 실패한 `logout`은 둘 다 남기고 그 오류를 보인다, `core.accounts.login {plugin, id}`, `core.accounts.login-cancel {plugin, id}`, `core.accounts.logout {plugin, id}`는 `null`로 답한다.
 - 거부: `plugin <plugin> declares no accounts`, `account name must be 1 to 40 characters without a control character`, `account name <name> is already used`, `account kind <kind> is not declared by <plugin>`, `account <id> is not defined`, login이 실행되는 동안의 login, logout, 이름 변경, 삭제에 `the login of account <name> is running`, 취소에 `no login of account <name> is running`.
-- status `core.accounts`는 보이는 page의 plugin에 대한 `{plugin, accounts: [{id, name, kind, login, until, usage, running, error}]}`, 또는 `accounts`가 있는 plugin의 page가 보이지 않는 동안 `null`이다. `running`은 login이 실행되는 동안 `true`이고, `login`, `until`, `usage`는 첫 `status` 실행 전까지 `null`, `null`, `[]`이다. `error`는 계정의 마지막 `status` 실행이 실패한 text, 또는 상태를 읽은 실행 뒤 `null`이다.
+- status `core.accounts`는 보이는 page의 plugin에 대한 `{plugin, accounts: [{id, name, kind, login, source, until, usage, running, error}]}`, 또는 `accounts`가 있는 plugin의 page가 보이지 않는 동안 `null`이다. `running`은 login이 실행되는 동안 `true`이고, `login`, `source`, `until`, `usage`는 첫 `status` 실행 전까지 `null`, `null`, `null`, `[]`이다. `error`는 계정의 마지막 `status` 실행이 실패한 text, 또는 상태를 읽은 실행 뒤 `null`이다.
 
 이유: 행 동작이 있는 계정 목록은 설정 형식이 다루지 않는 유일한 plugin 설정이고, login이 있는 CLI를 실행하는 모든 plugin이 필요로 하므로 core가 한 번 정하고, 각 CLI를 아는 부분은 plugin이 프로그램에 둔다. plugin은 설정 탭에서 코드를 실행하지 않으므로, CLI가 필요한 동작은 선언된 프로그램이다. CLI가 login을 home 경로에 묶을 수 있고 plugin의 기록이 계정을 가리키므로 `id`는 바뀌지 않는다. owner의 열린 실행 수에 한도가 있으므로 plugin의 실행은 차례로 이어진다.
 

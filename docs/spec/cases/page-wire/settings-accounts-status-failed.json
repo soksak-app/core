@@ -100,7 +100,7 @@
       "reply": {
         "result": {
           "code": 0,
-          "stdout": "{\"login\":true,\"until\":\"2026-12-01T09:00:00+09:00\",\"usage\":[{\"label\":\"5시간\",\"used\":42,\"resets\":\"2026-11-26T15:00:00+09:00\"}]}\n",
+          "stdout": "{\"login\":true,\"source\":null,\"until\":\"2026-12-01T09:00:00+09:00\",\"usage\":[{\"label\":\"5시간\",\"used\":42,\"resets\":\"2026-11-26T15:00:00+09:00\"}]}\n",
           "stderr": "",
           "truncated": {
             "stdout": false,

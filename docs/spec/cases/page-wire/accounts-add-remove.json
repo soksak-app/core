@@ -9,7 +9,7 @@
     {"call":{"name":"accountHomeCreate","payload":{"plugin":"agents","id":"account-2"}}},
     {"reply":{"result":null}},
     {"call":{"name":"accountRun","payload":{"plugin":"agents","programs":{"account-status":{"program":"plugin:bin/account.mjs","args":[{"pattern":"[a-z]+"},{"pattern":"/.+"}]},"account-login":{"program":"plugin:bin/account.mjs","args":[{"pattern":"[a-z]+"},{"pattern":"/.+"}]},"account-logout":{"program":"plugin:bin/account.mjs","args":[{"pattern":"[a-z]+"},{"pattern":"/.+"}]}},"run":1,"name":"account-status","args":["claude","/Users/person/Library/Application Support/soksak/plugin-data/agents/accounts/account-2"]}}},
-    {"reply":{"result":{"code":0,"stdout":"{\"login\":false,\"until\":null,\"usage\":[]}\n","stderr":"","truncated":{"stdout":false,"stderr":false}}}},
+    {"reply":{"result":{"code":0,"stdout":"{\"login\":false,\"source\":null,\"until\":null,\"usage\":[]}\n","stderr":"","truncated":{"stdout":false,"stderr":false}}}},
     {"call":{"name":"accountRun","payload":{"plugin":"agents","programs":{"account-status":{"program":"plugin:bin/account.mjs","args":[{"pattern":"[a-z]+"},{"pattern":"/.+"}]},"account-login":{"program":"plugin:bin/account.mjs","args":[{"pattern":"[a-z]+"},{"pattern":"/.+"}]},"account-logout":{"program":"plugin:bin/account.mjs","args":[{"pattern":"[a-z]+"},{"pattern":"/.+"}]}},"run":2,"name":"account-logout","args":["claude","/Users/person/Library/Application Support/soksak/plugin-data/agents/accounts/account-2"]}}},
     {"reply":{"result":{"code":0,"stdout":"","stderr":"","truncated":{"stdout":false,"stderr":false}}}},
     {"call":{"name":"accountHomeRemove","payload":{"plugin":"agents","id":"account-2"}}},

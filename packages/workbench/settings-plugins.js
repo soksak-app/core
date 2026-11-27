@@ -449,12 +449,12 @@ function accountsGroup(unit) {
   return group("계정", ACCOUNTS_DESCRIPTION, [...rows, row({ label: "새 계정", control: fresh, key: "account-new", wide: true })]);
 }
 
-/** The login text of an account (docs/spec/plugins.md#accounts). */
+/** The login text of an account, then the source that covers its login (docs/spec/plugins.md#accounts). */
 function loginText(account) {
-  if (account.running) return "로그인 중";
-  if (account.login === true) return account.until === null ? "로그인됨" : `로그인됨 · ${account.until}까지`;
-  if (account.login === false) return "로그인 안 됨";
-  return "-";
+  const text = account.running ? "로그인 중"
+    : account.login === true ? (account.until === null ? "로그인됨" : `로그인됨 · ${account.until}까지`)
+    : account.login === false ? "로그인 안 됨" : "-";
+  return account.source === null ? text : `${text} · ${account.source}`;
 }
 
 /** One account row: its identifier, its CLI kind, its login state and its usage, and its buttons (docs/spec/settings.md#plugin-page). */

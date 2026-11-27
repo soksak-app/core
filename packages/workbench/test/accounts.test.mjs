@@ -73,9 +73,9 @@ test("showing a page runs status for each account in turn, a failure keeps the s
   await settled();
   await settled();
   assert.deepEqual(accounts.status(), { plugin: "agents", accounts: [
-    { id: "account-2", name: "개인", kind: "codex", login: null, until: null, usage: [], running: false,
+    { id: "account-2", name: "개인", kind: "codex", login: null, source: null, until: null, usage: [], running: false,
       error: "account 개인: account-status exited with 1: codex: command not found" },
-    { id: "account-1", name: "업무", kind: "claude", login: true, until: "2026-12-01T09:00:00+09:00",
+    { id: "account-1", name: "업무", kind: "claude", login: true, source: null, until: "2026-12-01T09:00:00+09:00",
       usage: [{ label: "5시간", used: 42, resets: "2026-11-26T15:00:00+09:00" }], running: false, error: null },
   ] });
   assert.deepEqual(shown, [["agents", "account 개인: account-status exited with 1: codex: command not found"]]);
@@ -145,6 +145,7 @@ test("a login reports running until it ends, a cancel ends it, and a login and a
   assert.equal(await accounts.login({ plugin: "agents", id: "account-1" }), null);
   await settled();
   assert.equal(accounts.list("agents")[0].login, true);
+  assert.equal(accounts.list("agents")[0].source, "환경 인증", "the source of the login was not read");
   assert.equal(await accounts.logout({ plugin: "agents", id: "account-1" }), null);
   await settled();
   assert.equal(accounts.list("agents")[0].login, false);

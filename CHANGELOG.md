@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1308: The status of an account reports the source covering its login, and the account row shows it after the login text.
 - F1307: A login that exits with a status other than 0 reads the account status after its exit, and its error is still shown.
 - F1309: The texts and languages plan states the text catalog, the resolver, the status `core.language`, the plugin texts and the checks; the work is held until the current core release.
 - F1304-1: The project specification names the element core.home.open-folder of 폴더 열기 in its declared list and its sentence.

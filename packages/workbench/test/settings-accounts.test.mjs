@@ -50,7 +50,7 @@ test("the plugin page draws a row per account in the order of the names, with th
   assert.deepEqual(shown, []);
   const rows = [...document.querySelectorAll('[data-expose="core.settings-tab.account"]')];
   assert.deepEqual(rows.map((row) => row.dataset.account), ["account-2", "account-1"], "the rows are not in the order of the names");
-  assert.equal(rows[1].querySelector(".set-account__line").textContent, "account-1 · Claude Code · 로그인됨 · 2026-12-01T09:00:00+09:00까지");
+  assert.equal(rows[1].querySelector(".set-account__line").textContent, "account-1 · Claude Code · 로그인됨 · 2026-12-01T09:00:00+09:00까지 · 환경 인증");
   assert.equal(rows[0].querySelector(".set-account__line").textContent, "account-2 · Codex · 로그인 안 됨");
   const login = document.querySelector('[data-expose="core.settings-tab.account-login"]');
   assert.deepEqual([login.dataset.command, params(login)], ["core.accounts.login", { plugin: "agents", id: "account-2" }]);

@@ -7,6 +7,7 @@
 const ACCOUNT_ID = /^[a-z][a-z0-9-]{0,39}$/;
 /** The most characters of a name of an account and of a label of a usage line. */
 const TEXT_MAX = 40;
+const SOURCE_MAX = 80; // docs/spec/plugins.md#accounts: the source of a login is 1 to 80 characters.
 /** The reads of the stored accounts before a change gives up, as runtime.data.change does (docs/spec/plugins.md#plugin-data). */
 const CHANGE_READS = 64;
 /** An ISO 8601 date and time. */
@@ -53,10 +54,11 @@ function recordsReason(records, kinds) {
   return null;
 }
 
-/** The reason why the output of a status program is not {login, until, usage}, or null. */
+/** The reason why the output of a status program is not {login, source, until, usage}, or null. */
 function statusReason(value) {
-  if (!hasMembers(value, ["login", "until", "usage"])) return "printed no object {login, until, usage}";
+  if (!hasMembers(value, ["login", "source", "until", "usage"])) return "printed no object {login, source, until, usage}";
   if (value.login !== true && value.login !== false && value.login !== null) return "printed a login that is not true, false or null";
+  if (value.source !== null && !isText(value.source, SOURCE_MAX)) return "printed a source that is not a text of 1 to 80 characters or null";
   if (value.until !== null && !isInstant(value.until)) return "printed an until that is not an ISO 8601 text or null";
   if (!Array.isArray(value.usage)) return "printed a usage that is not a list";
   for (const [index, line] of value.usage.entries()) {
@@ -86,7 +88,7 @@ function exitReason(reply) {
  * display with the place settings <plugin>.
  */
 export function createAccounts({ host, declarations, data, changed, failed }) {
-  // The state that the last status run of each account reported: plugin → id → {login, until, usage}.
+  // The state that the last status run of each account reported: plugin → id → {login, source, until, usage}.
   const states = new Map();
   // The text of the failure of the last status run of each account, null or absent after a run that read its state: plugin → id → text.
   const statusErrors = new Map();
@@ -327,8 +329,8 @@ export function createAccounts({ host, declarations, data, changed, failed }) {
     const errors = entries(statusErrors, plugin);
     return records(plugin).toSorted(byName).map((record) => {
       // default: an account before its first status run has no login state and no usage.
-      const { login: now, until, usage } = state.get(record.id) ?? { login: null, until: null, usage: [] };
-      return { ...record, login: now, until, usage, running: running.has(record.id), error: errors.get(record.id) ?? null };
+      const { login: now, source, until, usage } = state.get(record.id) ?? { login: null, source: null, until: null, usage: [] };
+      return { ...record, login: now, source, until, usage, running: running.has(record.id), error: errors.get(record.id) ?? null };
     });
   }
 

@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1308: account의 status가 login을 덮는 출처를 보고하고, 계정 행이 login text 뒤에 그것을 보인다.
 - F1307: exit 0 이외의 status로 끝난 login도 exit 뒤 계정 status를 읽고, login error는 그대로 보인다.
 - F1309: texts and languages plan이 text catalog, resolver, status `core.language`, plugin text, 검사를 밝힌다. 작업은 현재 core release 뒤로 보류한다.
 - F1304-1: 프로젝트 명세가 폴더 열기의 element core.home.open-folder를 선언 목록과 문장에 적는다.

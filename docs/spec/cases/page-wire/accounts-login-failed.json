@@ -9,6 +9,6 @@
     {"call":{"name":"accountRun","payload":{"plugin":"agents","programs":{"account-status":{"program":"plugin:bin/account.mjs","args":[{"pattern":"[a-z]+"},{"pattern":"/.+"}]},"account-login":{"program":"plugin:bin/account.mjs","args":[{"pattern":"[a-z]+"},{"pattern":"/.+"}]},"account-logout":{"program":"plugin:bin/account.mjs","args":[{"pattern":"[a-z]+"},{"pattern":"/.+"}]}},"run":1,"name":"account-login","args":["claude","/Users/person/Library/Application Support/soksak/plugin-data/agents/accounts/account-1"]}}},
     {"reply":{"result":{"code":1,"stdout":"","stderr":"login refused\n","truncated":{"stdout":false,"stderr":false}}}},
     {"call":{"name":"accountRun","payload":{"plugin":"agents","programs":{"account-status":{"program":"plugin:bin/account.mjs","args":[{"pattern":"[a-z]+"},{"pattern":"/.+"}]},"account-login":{"program":"plugin:bin/account.mjs","args":[{"pattern":"[a-z]+"},{"pattern":"/.+"}]},"account-logout":{"program":"plugin:bin/account.mjs","args":[{"pattern":"[a-z]+"},{"pattern":"/.+"}]}},"run":2,"name":"account-status","args":["claude","/Users/person/Library/Application Support/soksak/plugin-data/agents/accounts/account-1"]}}},
-    {"reply":{"result":{"code":0,"stdout":"{\"login\":true,\"until\":null,\"usage\":[]}\n","stderr":"","truncated":{"stdout":false,"stderr":false}}}}
+    {"reply":{"result":{"code":0,"stdout":"{\"login\":true,\"source\":null,\"until\":null,\"usage\":[]}\n","stderr":"","truncated":{"stdout":false,"stderr":false}}}}
   ]
 }
