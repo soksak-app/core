@@ -8,6 +8,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/egoist/mygo/ui"
+
 	workbench "github.com/soksak-app/core/packages/workbench-mygo/src"
 )
 
@@ -112,5 +114,36 @@ func TestASearchWithTextHasNoClearControlUnderItsHint(t *testing.T) {
 	}
 	if len(asked) > 0 {
 		t.Errorf("the searches of 설치됨 and 찾아보기 draw the symbols %v of the system in place of the search icon of the design", asked)
+	}
+}
+
+// The search field of the menu is the Search of the design, as every search field of the settings tab: the .set-input field on the
+// background with the edge border and the search icon of the design, with no clear control (docs/spec/settings.md#menu).
+func TestTheMenuSearchIsTheSearchOfTheDesign(t *testing.T) {
+	f := opened(t)
+	asked := map[string]bool{}
+	f.tester.SetSystemSymbols(func(name string, pointSize, scale float64) (image.Image, bool) {
+		asked[name] = true
+		return squareSymbols(name, pointSize, scale)
+	})
+	f.run("core.settings-tab.find", map[string]string{"query": "term"})
+	f.settle()
+	node, ok := exposedNode(f.tester.ElementTree(), "core.settings-tab.find", "find")
+	if !ok {
+		t.Fatalf("no menu search in %q", f.tester.Texts())
+	}
+	box, palette := node.Bounds, f.palette()
+	opaque := func(c ui.Color) color.RGBA { return color.RGBA{c.R, c.G, c.B, 255} }
+	if got, want := f.pixelOf(box.X+box.W/2, box.Y+palette.BorderWidth/2), opaque(palette.Edge); got != want {
+		t.Errorf("the top border of the menu search is %v, not the edge %v", got, want)
+	}
+	if got, want := f.pixelOf(box.X+box.W-3, box.Y+box.H/2), opaque(palette.Bg); got != want {
+		t.Errorf("the end of the menu search is %v, not the background %v", got, want)
+	}
+	if _, ok := nodeLabeled(f.tester.ElementTree(), "cancel"); ok {
+		t.Error("the menu search with a query draws a clear control")
+	}
+	if len(asked) > 0 {
+		t.Errorf("the menu search draws the symbols %v of the system", asked)
 	}
 }
