@@ -19,8 +19,10 @@ type settingsControl struct {
 	Key     *string `json:"key"`
 	Label   string  `json:"label"`
 	Badge   string  `json:"badge"`
+	Value   *string `json:"value"`
 	Command *struct {
-		Name string `json:"name"`
+		Name   string         `json:"name"`
+		Params map[string]any `json:"params"`
 	} `json:"command"`
 }
 
