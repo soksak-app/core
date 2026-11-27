@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1250-4: mygo 설정 탭의 foot은 되돌리기 toast가 있든 없든 rule 아래에 저장 줄 `✓ 바꾼 값은 바로 저장된다`를 보인다.
 - F1250-4: mygo의 플러그인 page는 선언에서 settings page를 그린다. 각 section은 경계 라벨이 있는 group이고, Select는 각 값의 label과 hint를 나열하며, Number는 stepper이고, Button은 선언된 icon을 label 앞에 그린다.
 - F1250-4: 설정 토글은 디자인 크기 34 × 20 point, 반지름 10이며, 포커스 윤곽 검사는 안티앨리어싱된 픽셀을 허용한다.
 - F1250-2-0d: Go와 Rust 리더가 Button, Badge, Chip, Search, Toggle의 props를 case 표대로 검사한다. Button은 variant primary, secondary, ghost, danger와 size md, sm을 받고 disabled가 아니면 command가 필요하며, Badge의 tone에는 err가 있다. Chip은 command와 boolean remove, Search는 command, 텍스트 placeholder, 이름 shortcut이 필요하며, source가 있는 Toggle은 command가 필요하다.

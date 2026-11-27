@@ -1996,6 +1996,8 @@ func TestAFirstWidthOutsideTheRangeShowsItsLineAndTheFixButton(t *testing.T) {
 	h := acme()
 	h.common["sidebarMinWidth"], h.common["sidebarMaxWidth"], h.common["sidebarWidth"] = 300.0, 500.0, 200.0
 	f := newShell(t, h)
+	// The window is tall enough to show the whole workspace page above the foot of the tab, so the press finds the fix button.
+	f.tester.SetSize(1200, 3200)
 	f.run("core.settings.open", nil)
 	// The line is an error of the tab, so the press and the draw that show it are quiet: the error display records it.
 	f.runQuiet("core.settings-tab.nav", map[string]any{"page": "workspace"})

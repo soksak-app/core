@@ -294,6 +294,21 @@ func TestTheToastIsDrawnInTheFootOfTheTab(t *testing.T) {
 	}
 }
 
+// The foot of the tab shows the saving line, with and without the undo toast (docs/spec/settings.md#saving-and-undo).
+func TestTheFootOfTheTabShowsTheSavingLineWithAndWithoutAToast(t *testing.T) {
+	f := newShell(t, acme())
+	f.run("core.settings.open", nil)
+	f.settle()
+	if !f.tester.HasText("✓ 바꾼 값은 바로 저장된다") {
+		t.Fatalf("the foot of the tab shows no saving line without a toast: %q", f.tester.Texts())
+	}
+	f.run("core.settings.change", map[string]any{"key": "gap", "value": 20, "scope": "common"})
+	f.settle()
+	if !f.tester.HasText("✓ 바꾼 값은 바로 저장된다") || !f.has("core.settings-tab.toast", "") {
+		t.Fatalf("the foot of the tab does not show the saving line beside the toast: %q", f.tester.Texts())
+	}
+}
+
 // A toast names the values of its change in the form of its kind: a choice shows its option label, and a side switch names its side
 // (docs/spec/settings.md#saving-and-undo).
 func TestAToastNamesTheValuesOfAChangeByItsKind(t *testing.T) {
