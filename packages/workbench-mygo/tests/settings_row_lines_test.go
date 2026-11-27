@@ -1,9 +1,11 @@
 package workbench_test
 
 import (
+	"math"
 	"testing"
 
 	"github.com/egoist/mygo/ui"
+	workbench "github.com/soksak-app/core/packages/workbench-mygo/src"
 )
 
 // overlaps says whether two boxes share an area.
@@ -61,5 +63,21 @@ func TestTheNameOfASetStandsAboveItsBadge(t *testing.T) {
 	name, badge := textLeaf(f, "하나").Bounds, textLeaf(f, "목록").Bounds
 	if name.H <= 0 || overlaps(name, badge) {
 		t.Errorf("the name %+v and the badge %+v of the set overlap", name, badge)
+	}
+}
+
+// A row of the page 설치됨 holds only its plugin row: the next plugin row starts one row height, the row padding above and below and
+// the edge line between them after it, with no empty room above its name.
+func TestAPluginRowHasNoRoomAboveItsName(t *testing.T) {
+	f := settingsMetricsPage(t, "plugins")
+	declared, err := workbench.Declared()
+	if err != nil {
+		t.Fatal(err)
+	}
+	padY, _ := declared.Metric("set-row-pad-y")
+	edge := float64(f.palette().BorderWidth)
+	acme, plain := exposedNodeOf(f, "core.settings-tab.plugin-row", "acme").Bounds, exposedNodeOf(f, "core.settings-tab.plugin-row", "plain").Bounds
+	if got, want := plain.Y-acme.Y, acme.H+float32(2*padY+edge); math.Abs(float64(got-want)) > 0.5 {
+		t.Errorf("the plugin row plain starts %v after acme; want its height %v, the row padding and the edge line, %v", got, acme.H, want)
 	}
 }
