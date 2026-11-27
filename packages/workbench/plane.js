@@ -41,6 +41,7 @@ import { emptySlot, mountSurface, mountedSurface, placePluginPlaceholder, surfac
 import { onDialogChange } from "./dialogs.js";
 import { drawDialogSeat } from "./dialog-seat.js";
 import { emitEvent } from "./page-log.js";
+import * as parts from "./components-card.js";
 import { trace } from "./performance.js";
 import { onPluginOperations, pluginOperations } from "./installed-plugins.js";
 import { setSurfaceStatus, setTabError, surfaceErrorText } from "./surface-status.js";
@@ -282,12 +283,7 @@ function initial(random) {
 /* ── Card ─────────────────────────────────────────────────────────────── */
 
 function createCard(card) {
-  const el = document.createElement("article");
-  el.className = "card";
-  el.dataset.expose = "core.card";
-  el.innerHTML = isPlace(card.id)
-    ? '<header class="chrome sidebar-head" data-expose="core.sidebar.head"></header><div class="set"></div><footer class="sidebar-status" data-expose="core.sidebar.status"></footer>'
-    : '<header class="chrome" data-expose="core.card.header"></header><div class="slot"></div><footer class="status" data-expose="core.card.status"></footer>';
+  const el = parts.cardArticle(isPlace(card.id));
   // It reads data-card-id of the element and does not capture the card object in a closure. Switching the space creates new
   // card objects with the same ids, so a captured reference is an object that no longer exists.
   el.dataset.command = "core.card.focus";
@@ -311,7 +307,6 @@ function createCard(card) {
  * tab list actually changed.
  */
 const setText = (el, text) => { if (el.textContent !== text) el.textContent = text; };
-const setHTML = (el, html) => { if (el.dataset.html !== html) { el.innerHTML = html; el.dataset.html = html; } };
 const setData = (el, name, value) => { if (el.dataset[name] !== value) el.dataset[name] = value; };
 
 function updateCard(el, card, rect) {
@@ -385,8 +380,7 @@ function updateCard(el, card, rect) {
   const status = el.querySelector(".status");
   let statusText = status.querySelector(".status__text");
   if (!statusText) {
-    statusText = document.createElement("span");
-    statusText.className = "status__text";
+    statusText = parts.statusText();
     status.appendChild(statusText);
   }
   const folded = drawCardSidebars(el, card, rect);
@@ -394,31 +388,19 @@ function updateCard(el, card, rect) {
   const key = tabs.map((t) => `${t.id}\u0000${tabName(t)}`).join("\u0001");
   let ham = chrome.querySelector(".chrome__ham");
   if (!ham) {
-    ham = document.createElement("button");
-    ham.className = "chrome__ham";
-    ham.dataset.expose = "core.card.tab-list";
-    ham.type = "button";
-    ham.title = "탭 목록";
-    ham.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true">${declaredIcons["card-tabs"]}</svg>`;
+    ham = parts.chromeHam(declaredIcons["card-tabs"]);
     bind(ham, "core.card.tab-list", () => ({ card: el.dataset.cardId }));
     chrome.insertBefore(ham, chrome.firstChild);
   }
   // The space app button at the very start of the head of a fullscreen card. CSS hides it when the card is not fullscreen (docs/spec/example-model.md).
   if (!chrome.querySelector(".chrome__apps")) {
-    const apps = document.createElement("button");
-    apps.className = "chrome__apps";
-    apps.dataset.expose = "core.card.space-apps";
-    apps.type = "button";
-    apps.title = "스페이스 앱";
-    apps.setAttribute("aria-label", apps.title);
-    apps.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true">${declaredIcons["card-tabs"]}</svg>`;
+    const apps = parts.chromeApps(declaredIcons["card-tabs"]);
     bind(apps, "core.space.apps", () => ({ card: el.dataset.cardId }));
     chrome.insertBefore(apps, chrome.firstChild);
   }
   let strip = chrome.querySelector(".chrome__tabs");
   if (!strip) {
-    strip = document.createElement("div");
-    strip.className = "chrome__tabs";
+    strip = parts.chromeTabs();
     ham.after(strip);                                 // Arranged in the order ≡, tab list, tools
   }
   let acts = chrome.querySelector(".chrome__acts");
@@ -427,18 +409,7 @@ function updateCard(el, card, rect) {
     chrome.dataset.tabs = key;
     for (const gone of [...strip.querySelectorAll(".tab")]) gone.remove();
     for (const t of tabs) {
-      const b = document.createElement("span");
-      b.className = "tab";
-      b.dataset.expose = "core.card.tab";
-      b.dataset.tabId = t.id;
-      b.draggable = false;
-      mark(b, "core.tab.select", { tab: t.id });
-      // The title is set with `textContent`. User input is not interpreted as markup.
-      b.innerHTML = '<span class="tab__name"></span>' +
-        '<button class="tab__x" title="닫기" data-expose="core.card.tab-close">&#10005;</button>';
-      b.querySelector(".tab__name").textContent = tabName(t);
-      // A name longer than the width bound of a tab is cut, so the tooltip shows the whole name.
-      b.title = tabName(t);
+      const b = parts.chromeTab({ id: t.id, name: tabName(t) });
       // A press leaves the DOM focus where it is, so the keyboard does not stay on the tab, and the Tab key still stops here.
       b.addEventListener("mousedown", (e) => e.preventDefault());
       // A press selects the tab and starts a drag. The result at the drop position is produced by core.tab.move.
@@ -462,13 +433,7 @@ function updateCard(el, card, rect) {
     acts = createCardTools(card.id);
     chrome.appendChild(acts);
     // The menu button that replaces the tools in a narrow head where the tools do not fit in one row. It is placed after the tools.
-    const more = document.createElement("button");
-    more.className = "chrome__more";
-    more.dataset.expose = "core.card.tools";
-    more.type = "button";
-    more.title = "카드 도구";
-    more.setAttribute("aria-label", more.title);
-    more.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true">${declaredIcons["card-more"]}</svg>`;
+    const more = parts.chromeMore(declaredIcons["card-more"]);
     bind(more, "core.card.tools", () => ({ card: el.dataset.cardId }));
     chrome.appendChild(more);
   }
