@@ -73,11 +73,11 @@ test("the sidebar order is one row per side with ↑ and ↓ that write the whol
   await ctx.run("core.settings-tab.nav", { page: "workspace" });
   const rows = [...document.querySelectorAll(".set-order-row")];
   assert.equal(rows.length, 4, "the sidebar group has four rows");
-  const up = rows[1].querySelector('[title="위로"]');
+  const up = rows[1].querySelector('[aria-label="오른쪽 위로"]');
   assert.equal(up.dataset.command, "core.settings.change");
   assert.deepEqual(JSON.parse(up.dataset.params), { key: "sidebarOrder", value: ["right", "left", "top", "bottom"], scope: "common" });
-  assert.equal(rows[0].querySelector('[title="위로"]').disabled, true, "the first row has no ↑");
-  assert.equal(rows[3].querySelector('[title="아래로"]').disabled, true, "the last row has no ↓");
+  assert.equal(rows[0].querySelector('[aria-label="왼쪽 위로"]').disabled, true, "the first row has no ↑");
+  assert.equal(rows[3].querySelector('[aria-label="아래 아래로"]').disabled, true, "the last row has no ↓");
   assert.deepEqual([...document.querySelectorAll(".set-order__l")].map((el) => el.textContent), ["왼쪽", "오른쪽", "위", "아래"]);
 });
 
