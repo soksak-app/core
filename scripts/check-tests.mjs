@@ -4158,7 +4158,7 @@ const FEATURE_LINKS = [
   {
     id: "F721",
     implementation: [
-      { file: "packages/workbench-mygo/src/settings_draw.go", symbol: "ui.Text(c, row.name).FontSize(s.textControl()).TextColor(s.palette.Fg)" },
+      { file: "packages/workbench-mygo/src/components_settings.go", symbol: "ui.Text(c, row.name).FontSize(s.textControl()).TextColor(s.palette.Fg)" },
     ],
     tests: [
       { file: "packages/workbench-mygo/tests/design_match_test.go", id: "TestTheButtonsOfAnOrderRowStandAfterTheNameOfItsValueAtTheBodySize" },
