@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1250-4: The mygo plugin page draws an Order item as one row per side with ↑ and ↓, and the mygo store keeps it as the type order, refusing a value that does not hold the four sides once each with the text of the web workbench.
 - F1250-4: The mygo plugin page draws the Theme, Chip and Search items: the swatches of the catalog, one chip per value with the × of a removable chip, and a search that runs its command with each typed text and keeps the text.
 - F1250-4: A mygo settings Button draws the variant of the design: secondary has the edge on the card, primary the rail, ghost no edge and muted text, and danger the no color mixed into its edge; a hover lays the inset or the faded no color over the fill.
 - F1250-4: The mygo foot of the settings tab shows the saving line `✓ 바꾼 값은 바로 저장된다` with and without the undo toast, under its rule.

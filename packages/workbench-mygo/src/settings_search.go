@@ -112,11 +112,11 @@ func (s *Shell) buildSearch(b *settingsBuilder, query string, match settingsMatc
 		return err
 	}
 	for _, definition := range match.pluginSettings {
-		row, err := s.pluginItemRow(b, definition.Plugin, strings.TrimPrefix(definition.Key, definition.Plugin+"."))
+		rows, err := s.pluginItemRows(b, definition.Plugin, strings.TrimPrefix(definition.Key, definition.Plugin+"."))
 		if err != nil {
 			return err
 		}
-		b.group("플러그인 › "+s.pluginName(definition.Plugin), "", row)
+		b.group("플러그인 › "+s.pluginName(definition.Plugin), "", rows...)
 	}
 	if len(match.installed) > 0 {
 		status := s.pluginOperations.Status()
