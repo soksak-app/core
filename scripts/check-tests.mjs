@@ -297,6 +297,17 @@ lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-rang
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F1305-2",
+    implementation: [
+      { file: "packages/workbench/settings-errors.js", symbol: "export function recordTabError(where, text) {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/settings-accounts-error.test.mjs", id: "a failed status run shows its text as the error of its account row in the inline form, with no toast" },
+    ],
+    expected: "A failed status run shows its text as the error of its account row in the inline form, with no toast.",
+    levels: ["unit"],
+  },
+  {
     id: "F1305-1",
     implementation: [
       { file: "packages/workbench-mygo/src/accounts.go", symbol: "statusErrors: map[string]map[string]string{}}" },
