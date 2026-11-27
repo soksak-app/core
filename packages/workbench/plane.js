@@ -32,7 +32,7 @@ import { recordClosedTabs, tabClosed } from "./closed-tabs.js";
 import { clearSlotSurface, setSlotSurface, standIn } from "./compositor.js";
 import { followRing, keyboardOwed } from "./keyboard.js";
 import { native, onSurfaceInput, overlay, report, shapes, windowSidecar } from "./host.js";
-import { declaredIcons, icon } from "./icons.js";
+import { declaredIcons } from "./icons.js";
 import { issueId } from "./ids.js";
 import { drawActivity } from "./activity.js";
 import { bind, delegate, mark, run, runOn } from "./commands.js";
@@ -237,12 +237,7 @@ function keepHiddenSidebars() {
     }
     let holder = keptSets.get(side);
     if (!holder) {
-      holder = document.createElement("div");
-      holder.className = "kept-sidebar";
-      // The side names the card that a show draws the sections into again (publishAhead of compositor.js).
-      holder.dataset.sideOf = side;
-      holder.hidden = true;
-      holder.innerHTML = '<div class="set"></div>';
+      holder = parts.keptSidebar(side);
       plane.appendChild(holder);
       keptSets.set(side, holder);
     }
@@ -353,7 +348,7 @@ function updateCard(el, card, rect) {
     // that turns the sidebar off (docs/spec/external-sidebars.md#sidebar-head-and-edge).
     chrome.classList.add("sidebar-head");
     if (!chrome.querySelector(".sidebar-head__order")) {
-      chrome.innerHTML = '<span class="sidebar-head__order"></span><span class="sidebar-head__name"></span><span class="sidebar-head__layout"></span><span class="sidebar-head__spacer"></span>';
+      chrome.replaceChildren(...parts.sidebarHeadParts());
     }
     setText(chrome.querySelector(".sidebar-head__order"), String(value("sidebarOrder").indexOf(side) + 1));
     setText(chrome.querySelector(".sidebar-head__name"), set ? set.title : SIDE_NAMES[side]);
@@ -362,14 +357,7 @@ function updateCard(el, card, rect) {
     let fold = chrome.querySelector(":scope > .sidebar-status__fold");
     if (!fold || fold.dataset.side !== side) {
       fold?.remove();
-      fold = document.createElement("button");
-      fold.type = "button";
-      fold.className = "sidebar-status__fold";
-      fold.dataset.side = side;
-      fold.dataset.expose = "core.sidebar.fold";
-      fold.title = `${SIDE_NAMES[side]} 창 사이드바 숨기기`;
-      fold.setAttribute("aria-label", fold.title);
-      fold.innerHTML = icon(FOLD_ICONS[side]);
+      fold = parts.sidebarFold({ side, title: `${SIDE_NAMES[side]} 창 사이드바 숨기기`, iconName: FOLD_ICONS[side] });
       // The fold writes the scope that the applied value of the side comes from (docs/spec/settings.md#scope-of-a-control).
       bind(fold, "core.settings.change", () => ({ key: side, value: false, scope: appliedPatch(side, false).scope }));
       chrome.appendChild(fold);
@@ -1336,15 +1324,9 @@ function drawCardSidebars(el, card, rect) {
     }
     let body = existing;
     if (!body) {
-      body = document.createElement("aside");
-      body.className = "card-sidebar";
-      body.dataset.sideOf = side;
       // A sidebar ends with a status line that describes its own side and set (docs/spec/example-model.md).
-      body.innerHTML = '<div class="set"></div><footer class="card-sidebar__status" data-expose="core.card.sidebar.status"></footer>';
-      const handle = document.createElement("div");
-      handle.className = "card-sidebar__grip";
-      handle.dataset.sideOf = side;
-      handle.dataset.expose = "core.card.sidebar.grip";
+      body = parts.cardSidebarBody(side);
+      const handle = parts.cardSidebarGrip(side);
       body.appendChild(handle);
       // What follows the drawing area is the sidebar frame and not a surface, so it is placed at the end of the card and not after .slot.
       const status = el.querySelector(".status");
@@ -3083,12 +3065,7 @@ function drawSideToggles(acts, el, cardId) {
       continue;
     }
     if (!button) {
-      button = document.createElement("button");
-      button.type = "button";
-      button.className = "chrome__act chrome__side";
-      button.dataset.side = side;
-      button.dataset.expose = "core.card.sidebar.fold";
-      button.innerHTML = icon(`panel-${side}`);
+      button = parts.sideToggle(side, `panel-${side}`);
       bind(button, "core.card.sidebar.toggle", { card: cardId, side });
     }
     button.setAttribute("aria-pressed", String(shown === "open"));

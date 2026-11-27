@@ -2,6 +2,7 @@
 // these components. A component carries its element name and runs its declared command through the shared binder (commands.js).
 
 import { mark } from "./commands.js";
+import { icon } from "./icons.js";
 
 /** Creates an element with a class and a text. */
 function element(tag, className = "", text = null) {
@@ -125,3 +126,69 @@ export function statusText() {
   return element("span", "status__text");
 }
 
+
+/* The window sidebar that is kept while its side is not shown, and the cards of the plane. */
+
+/** The holder of a kept window sidebar: hidden, naming its side, and holding the section of the side. */
+export function keptSidebar(side) {
+  const holder = element("div", "kept-sidebar");
+  holder.dataset.sideOf = side;
+  holder.hidden = true;
+  holder.append(element("div", "set"));
+  return holder;
+}
+
+/** The four parts of the head of a window sidebar: the order, the name, the layout badge and the spacer. */
+export function sidebarHeadParts() {
+  return [
+    element("span", "sidebar-head__order"),
+    element("span", "sidebar-head__name"),
+    element("span", "sidebar-head__layout"),
+    element("span", "sidebar-head__spacer"),
+  ];
+}
+
+/** The fold button of a window sidebar: it turns the sidebar off, and names its side. */
+export function sidebarFold({ side, title, iconName }) {
+  const fold = element("button", "sidebar-status__fold");
+  fold.type = "button";
+  fold.dataset.side = side;
+  fold.dataset.expose = "core.sidebar.fold";
+  fold.title = title;
+  fold.setAttribute("aria-label", title);
+  fold.innerHTML = icon(iconName);
+  return fold;
+}
+
+/** The side button of a card head: it folds or unfolds its side. */
+export function sideToggle(side, iconName) {
+  const button = element("button", "chrome__act chrome__side");
+  button.type = "button";
+  button.dataset.side = side;
+  button.dataset.expose = "core.card.sidebar.fold";
+  button.innerHTML = icon(iconName);
+  return button;
+}
+
+/** The body of a sidebar of a card: its section and its status line. */
+export function cardSidebarBody(side) {
+  const body = element("aside", "card-sidebar");
+  body.dataset.sideOf = side;
+  body.append(cardSet(), cardSidebarStatus());
+  return body;
+}
+
+/** The status line of a card sidebar. */
+function cardSidebarStatus() {
+  const status = element("footer", "card-sidebar__status");
+  status.dataset.expose = "core.card.sidebar.status";
+  return status;
+}
+
+/** The grip that sizes a card sidebar. */
+export function cardSidebarGrip(side) {
+  const handle = element("div", "card-sidebar__grip");
+  handle.dataset.sideOf = side;
+  handle.dataset.expose = "core.card.sidebar.grip";
+  return handle;
+}
