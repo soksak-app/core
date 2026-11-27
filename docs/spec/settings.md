@@ -108,7 +108,7 @@ The result shows the heading `“<query>” 찾기`. The line under the heading 
 - A query without a match shows `일치하는 설정이 없다.`
 - A search does not match the content of the set list or of the installed list.
 - A search shows no selected menu item. Clearing the query returns to the last page.
-- The search field shows no shortcut hint while no shortcut is bound to it.
+- The search field of a Search item with `shortcut` shows the `key` of the `shortcuts.json` entry that the `shortcut` names, in ⌘ form, as its hint. While that entry has an empty `key`, the field shows no hint, and a Search without `shortcut` shows no hint.
 - The search runs over the loaded data at each input event. It uses no timer.
 
 ## Pages
@@ -420,7 +420,7 @@ The settings tab draws each item with the component that its declaration names. 
 | Text | `key`, `kind` (`text` or `address`), `maxLength` (required for `text`, none for `address`), `placeholder`? | one line; stores its value on Enter and on blur; an `address` is empty or an `http` or `https` address of at most 2048 characters | `core.settings.change {key, value, scope}` |
 | Number | `key`, `min`, `max`, `step`?, `unit`? | a stepper `− value unit +` in one 28-point box; an integer from `min` to `max` | `core.settings.change {key, value, scope}` |
 | Slider | `key`, `min`, `max`, `step`, `unit` | all four required; `min` is below `max`; the value is an editable number box with the unit inside it, and a drag runs the command once at the release; typing in the box runs the same command | `core.settings.change {key, value, scope}` |
-| Search | `command`, `placeholder`?, `shortcut`? (a command name: the `command` of an entry of [shortcuts.json](../../packages/workbench/shortcuts.json) that focuses the field; the core declaration check and the sok install reader refuse a name that no entry declares; the hint shows only when an entry declares it) | one line; runs `command` with the typed text; `command` is required | the item `command` |
+| Search | `command`, `placeholder`?, `shortcut`? (a command name: the `command` of an entry of [shortcuts.json](../../packages/workbench/shortcuts.json) that focuses the field, which the search field names as `core.settings-tab.find.focus` with the params `{item}`; the core declaration check and the sok install reader refuse a name that no entry declares; the hint shows the `key` of the entry in ⌘ form, and no hint while the key is empty) | one line; runs `command` with the typed text; `command` is required | the item `command` |
 | Badge | `source` | `tone` is one of `ok`, `warn`, `acc` or `neutral`; `err` is not a tone, because the error color belongs to the error display path, which writes each error to the application log | none |
 | Chip | `values` or `source`, `command`, `remove`? | one chip per value; `remove` is a boolean, and a removable chip runs its `command` with the value of the chip for the × | the item `command` |
 | Order | `key` | the four sides, each once | `core.settings.change {key, value, scope}` with the whole new list |
