@@ -648,6 +648,7 @@ func viewRecordErrors(t *testing.T, config string) []map[string]any {
 
 // A runtime.log call of a generation that is not the current view is refused with an error that names the plugin and generation of the
 // view it found and the plugin and generation of the call, so a record that the view drops is reported (docs/spec/logging.md#policy).
+// contract: view.log.refuses-another-generation
 func TestARuntimeLogOfAnotherGenerationIsAnErrorNamingBoth(t *testing.T) {
 	log := startViewRecordWriter(t, t.TempDir())
 	s := readyViewLogSurfaces(t, log)

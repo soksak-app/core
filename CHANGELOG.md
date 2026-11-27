@@ -22,6 +22,39 @@
 - F1250-5: The 알림 group of the 동작 page has the description of the notifications spec.
 - F1250-5: The core declaration test passes the core commands of exposure.json as the core option, so the AccountList commands are checked against them.
 - F1250-5: The agent accounts list of the core declaration names the six commands add, rename, remove, login, login-cancel and logout, in that order.
+- F1290: Every visible object is a component of the component set, and the design is the only source of what is visible; the settings work and its check are recorded.
+- F1277-1: The window-check tier checks the drawing of a visible image region against its presented frame.
+- F1277: The surface tests register their window and close it through its destruction event, and judge drawing by the platform occlusion state.
+- F1264-4-1: The document region of the surface composition exposes `boxes`, so a view page can call the box query.
+- F1288: The Rust host reports a dropped runtime.log call of another generation with the plugin and generation of the call and of the view, as the Go host does.
+- F1237-4: The view test runs its create and close steps in one autorelease pool, so the store end does not wait on the pool of the test.
+- F1283-1: The record links to the settings, installation, logging, plugins and exposure headings name the headings that the specs have.
+- F1239-3: The settings tab on the project home is checked by an e2e window check that opens it from the home and reads the rects of its pane, its search and its first menu item.
+- F1217-12-8-1: The page-wire cases of a settings theme record the ok and warn tokens that setTheme sends.
+- F1217-17-5: The Korean checklist line states its closure with the `Closed:` label, as the English line does.
+- F1264-4: The plugin API document handle has `boxes(selector, properties)`, which resolves to the reply and rejects with the refusals of the host.
+- F1283-2: The Go comments that name the plugin folder count point at the installation spec heading that exists.
+- F1217-18-6: A project tab of the top bar is a chip of the declared height and padding, 24 points high with 10 points of side padding.
+- F1285: The English notifications spec names its sidebar notice section `Sidebar notice`, so the anchor that the code cites resolves.
+- F1282: The benchmark runner test runs only on darwin, so the linux-node job does not run the darwin native build.
+- F1281: The clone, clone event and notification identifier tests name contract rows that the host contract defines, and the Rust host runs the clone cases and the parent refusal.
+- F1283: The English settings spec names its sections in English, so the anchors that the code refers to resolve.
+- F1280: The native host callback test and the hosts specification state 42 base callbacks, which the header declares, so the build-native check passes.
+- F1279: The failure table of the diagnostics has a row for each error record of the plugin folder watch and the document boxes, so the failure table check passes.
+- F1217-9-1-1: The plugin folder count case has the scope all, because the gpuikit host runs the Rust library test that declares it.
+- F1278: The plugin folder count case names its hosts in the scope cell, so the contract parser reads it and the gpuikit check runs.
+- F1264-3: The Go and Rust hosts bind `documentBoxes` to the native box query, with the refusal texts of the specification.
+- F1107-6: The mygo workbench records each status read that names a surface as workbench.status.read, as the page does.
+- F1260: The Go test of the reload binding has the name of its Rust counterpart, so the host file audit pairs the two.
+- F1276: Format four Rust host sources with rustfmt.
+- F1275: The host contract declares the cases of the diagnostic motion, the positional window refusal and the plugin categories in the Go and Rust tests, so the wailsv3 host contract check lists none of them.
+- F1255: The Rust diagnostics motion test file has the name of its Go counterpart, so the host file audit pairs the two.
+- Retired checklist entry `F1217-17-14`: it repeats F1217-17-3-1, which tracks the same defect.
+- Retired checklist entry `F1217-17-15`: it repeats F1217-17-3-2, which tracks the same defect.
+- Retired checklist entry `F1217-17-16`: it repeats F1217-17-3-3, which tracks the same defect.
+- F1217-12-8: The notice color test compares the icons with the palette tokens instead of literal values.
+- F1269: The default test host installs the probe plugin that the test environment names, so the missing-plugin notice no longer covers the card head.
+- F1274: Ship the current core event catalog in the window-check package.
 - F1217-18-5: The closed settings hint of mygo stands above the status line.
 - F1217-12-8: The success and warning notice icons draw the ok and warn tokens of each mode from the design file.
 - F1231-3: A sidebar whose plugin is missing shows its warning once as a line at its top, above its sections; the warning is a notice-center record and no toast or status line notice.
@@ -126,7 +159,7 @@
 - F1239-1: The settings tab draws its menu beside the content, and the theme swatches of the page 모양 fill the width of the pane.
 - F1245-1: Name the reason of the three status read defaults of sok.rs, quoting the spec of sok.status.read.
 - F1217-9: The registry index format 3 carries maker, categories and updated, and plugin.json requires maker; the index build and the pages follow.
-- F1241: The shortcut table check reads a code comparison of a letter key, such as event.code === "KeyB", as the key of that letter.
+- F1241: The shortcut table check reads a code comparison of a letter key, such as `event.code === "KeyB"`, as the key of that letter.
 - F1217-17-5: The agent group summary names the check icon of settings-36 for the state where every setup part is ok.
 - F1217-17: The settings tab is compared page by page with the settings-36 design, and its look preview missing from both hosts is recorded as a defect.
 - F1236-2: The Wails host returns the errors of the JSON encodings of the notification identifier and of the view sidecar message instead of discarding them.

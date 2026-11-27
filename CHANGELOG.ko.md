@@ -22,6 +22,39 @@
 - F1250-5: 동작 page의 알림 group이 notifications spec의 설명을 가진다.
 - F1250-5: 코어 선언 테스트가 exposure.json의 코어 command를 core 옵션으로 넘겨, AccountList의 command를 그 목록과 대조한다.
 - F1250-5: 코어 선언의 에이전트 계정 목록이 add, rename, remove, login, login-cancel, logout 여섯 command를 이 순서로 말한다.
+- F1290: 보이는 모든 것은 컴포넌트 집합의 컴포넌트이고, 보이는 것의 출처는 디자인 하나다. 설정 작업과 그 검사를 기록했다.
+- F1277-1: 창 점검 계층이 보이는 image region의 drawing을 제시된 프레임으로 확인해요.
+- F1277: 표면 테스트는 창을 등록하고 창 파괴 이벤트로 닫으며, drawing을 플랫폼 occlusion 상태로 판정해요.
+- F1264-4-1: surface composition의 문서 영역이 `boxes`를 노출하여 view page가 상자 조회를 호출할 수 있다.
+- F1288: Rust host가 다른 generation의 버려진 runtime.log 호출을 호출과 view의 plugin, generation을 적어 보고하며, Go host와 같다.
+- F1237-4: 뷰 테스트는 생성과 close 단계를 하나의 autorelease 풀에서 실행해, store end가 테스트 풀을 기다리지 않아요.
+- F1283-1: 설정, 설치, 로그, 플러그인, 노출 제목을 가리키는 기록 링크가 spec에 있는 제목을 가리킨다.
+- F1239-3: 설정 탭이 project home에서 열리는지 e2e window check로 확인한다. home에서 열고 pane, search, 첫 menu item의 rect를 읽는다.
+- F1217-12-8-1: settings theme을 이름 붙인 page-wire case가 setTheme이 보내는 ok, warn token을 기록한다.
+- F1217-17-5: 한국어 checklist 줄이 영문 줄과 같이 `Closed:` 표지로 closure를 적는다.
+- F1264-4: plugin API 문서 손잡이가 `boxes(selector, properties)`를 가지며, 답으로 resolve하고 host의 거부 사유로 reject한다.
+- F1283-2: 플러그인 폴더 수를 가리키는 Go 주석은 설치 spec에 있는 제목을 가리킨다.
+- F1217-18-6: 제목줄의 프로젝트 탭이 선언된 24 point 높이와 10 point 가로 여백의 칩이 된다.
+- F1285: 영문 알림 명세의 사이드바 알림 절이 `Sidebar notice` 제목을 쓰며, 코드가 인용하는 anchor가 해석된다.
+- F1282: 벤치마크 러너 테스트는 darwin에서만 실행되어, linux-node 작업은 darwin 네이티브 빌드를 실행하지 않는다.
+- F1281: clone, clone event, notification identifier 테스트가 host 계약에 정의된 행을 가리키며, Rust host가 clone 사례와 parent 거부 사례를 실행한다.
+- F1283: 영어 설정 spec의 절 제목을 영어로 바꿔, 코드가 가리키는 anchor가 resolve된다.
+- F1280: native host callback 테스트와 hosts 명세가 header가 선언하는 기본 callback 42개를 적어, build-native 검사가 통과한다.
+- F1279: 진단 실패 표가 plugin 폴더 감시와 문서 box의 오류 기록마다 행을 가져, 실패 표 검사가 통과한다.
+- F1217-9-1-1: 플러그인 폴더 수 case는 gpuikit 호스트도 이 case를 선언한 Rust library test를 실행하므로 scope를 all로 한다.
+- F1278: plugin 폴더 개수 사례가 범위 칸에 host를 이름 대어, 계약 파서가 읽고 gpuikit 검사가 실행된다.
+- F1264-3: Go와 Rust 호스트가 `documentBoxes`를 native 상자 조회에 바인딩하고, 명세의 거부 문구를 쓴다.
+- F1107-6: mygo workbench는 surface를 지정한 status 읽기를 workbench.status.read로 기록한다.
+- F1260: reload binding의 Go test가 Rust 짝의 이름을 가져, host 파일 감사가 둘을 짝으로 인식한다.
+- F1276: Rust host source 네 개를 rustfmt로 정렬한다.
+- F1275: 진단 motion, 위치 인자 창 거부, plugin 카테고리의 Go와 Rust test가 계약 사례를 선언하여 wailsv3 host 계약 검사가 이들을 나열하지 않는다.
+- F1255: Rust diagnostics motion 테스트 파일이 Go 짝의 이름을 가져, host 파일 감사가 둘을 짝으로 인식한다.
+- 체크리스트 항목 `F1217-17-14` 폐기: 같은 결함을 기록하는 F1217-17-3-1의 반복이다.
+- 체크리스트 항목 `F1217-17-15` 폐기: 같은 결함을 기록하는 F1217-17-3-2의 반복이다.
+- 체크리스트 항목 `F1217-17-16` 폐기: 같은 결함을 기록하는 F1217-17-3-3의 반복이다.
+- F1217-12-8: 알림 색 테스트가 리터럴 값 대신 palette 토큰과 비교한다.
+- F1269: 기본 시험 host가 시험 환경이 이름 붙인 probe plugin을 설치하여, 없는 plugin의 알림이 카드 머리를 더 이상 가리지 않는다.
+- F1274: window-check package가 현재 core event catalog를 내보낸다.
 - F1217-18-5: mygo의 설정 닫힘 안내가 상태줄 위에 선다.
 - F1217-12-8: 성공과 경고 알림 아이콘이 디자인 파일의 모드별 ok, warn 토큰을 그린다.
 - F1231-3: 플러그인이 빠진 사이드바는 경고를 맨 위, 섹션 위에 설치 또는 켜기 버튼과 함께 한 줄로 한 번 보이며, 경고는 토스트나 상태줄 알림이 아닌 알림 센터의 기록이다.

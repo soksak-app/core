@@ -166,6 +166,8 @@ pub struct FixtureFrontend {
     asked: Mutex<Receiver<PresentationDone>>,
     presentation: std::result::Result<usize, String>,
     native: std::result::Result<usize, String>,
+    /// The listeners of the window events that the application registers for the window.
+    listeners: Mutex<Vec<Box<dyn Fn(&WindowEvent) + Send + Sync>>>,
     /// Whether a page receives the events of the window; a window without one refuses each event.
     page: bool,
     /// The window identifier, which is the label of the window.
@@ -191,6 +193,19 @@ impl FixtureFrontend {
             page: false,
             name: "fixture".to_string(),
             main: None,
+            listeners: Mutex::new(Vec::new()),
+        }
+    }
+
+    /// Delivers the destruction of the window to its listeners, as the platform does when the native window closes.
+    pub fn destroyed(&self) {
+        for listener in self
+            .listeners
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .iter()
+        {
+            listener(&WindowEvent::Destroyed);
         }
     }
 
@@ -212,6 +227,7 @@ impl FixtureFrontend {
     ) -> Self {
         Self {
             main: Some(main),
+            listeners: Mutex::new(Vec::new()),
             // The main page of the window receives the events of the window, such as the page-ready event of its first commit.
             page: true,
             ..Self::with_native(native, presentation)
@@ -267,8 +283,18 @@ impl Frontend for FixtureFrontend {
         Err(absent())
     }
 
+    // A window with a main webview of the platform is a real native window, which the show of a new window puts on the screen
+    // through the platform show of the application (sp_window_show).
     fn show(&self) -> Result<()> {
-        Err(absent())
+        if self.main.is_none() {
+            return Err(absent());
+        }
+        let window = self.native.clone().map_err(Error::from)?;
+        unsafe extern "C" {
+            fn sp_window_show(window: *mut std::ffi::c_void);
+        }
+        unsafe { sp_window_show(window as *mut std::ffi::c_void) };
+        Ok(())
     }
 
     fn focus(&self) -> Result<()> {
@@ -348,7 +374,12 @@ impl Frontend for FixtureFrontend {
         self.emit(name, payload)
     }
 
-    fn on_window_event(&self, _listener: Box<dyn Fn(&WindowEvent) + Send + Sync>) {}
+    fn on_window_event(&self, listener: Box<dyn Fn(&WindowEvent) + Send + Sync>) {
+        self.listeners
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .push(listener);
+    }
 
     fn on_closing(&self, _hook: Box<dyn Fn() -> bool + Send + Sync>) {}
 

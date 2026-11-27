@@ -142,6 +142,7 @@ fn invalid_json_closes_connection() {
 | `links.open.rejects-other-schemes` | 다른 스킴의 URL, 해석되지 않는 URL, 8192자보다 긴 URL은 거부한다. | all |
 | `notifications.request.accepts-tab-notices` | 제어 문자 없이 1–256자인 표면과 제목, 1–1024자인 본문의 알림을 받아들이며, 제거에는 표면만 필요하다. | all |
 | `notifications.request.rejects-invalid-fields` | 비었거나 너무 길거나 제어 문자가 있는 표면, 제목, 본문은 그 필드를 적은 오류로 거부한다. | all |
+| `notifications.identifier.window-and-surface` | notification의 identifier는 window 이름과 surface의 JSON list이며, 눌린 notification은 그 list를 돌려준다. | all |
 | `notifications.event.records-each-event-and-failure` | host가 해석하는 알림 센터의 사건마다 `type`, 상태의 `authorization`, 알림의 `window`와 `surface`를 가진 event `host.notification.event`가 있고, 실패(읽을 수 없거나 알 수 없는 종류의 사건, 창과 표면이 없는 알림, 닫힌 창, 알림 센터가 알린 실패)마다 장소 `notification`의 `error` 기록이 있다. Go 시험은 전체 경로를, Rust 시험은 이벤트를 읽는 부분까지를 다룬다. 창 조회에는 application handle이 필요하기 때문이다. | all |
 | `diagnostics.input-reference.declared` | Diagnostic endpoint는 같은 window의 input reference method를 선언한다. | all |
 | `diagnostics.input-person.declared` | 진단 build는 `diagnostics.input.person`을 선언한다. | all |
@@ -241,6 +242,7 @@ fn invalid_json_closes_connection() {
 | `documents.request.rejects-invalid-names` | 빈 이름, 대문자, 하이픈으로 시작, 슬래시 포함, 65자 문서 이름을 거부한다. | all |
 | `documents.request.zoom-must-be-finite-positive` | 확대 값이 없거나 0 또는 음수인 문서 확대 요청은 거부하고, 유한한 양수는 배율이다. | all |
 | `documents.query.reply-is-the-region-report` | 세 boolean으로 된 native의 질의 답 `{media, capture, form}`은 `documentQuery`의 보고다. 답 `{error}`는 오류 `document <name>: <error>`이고, 다른 값, 빠진 field, JSON이 아닌 글은 오류 `document <name> answered an invalid query reply: <reply>`다. | all |
+| `documents.boxes.reply-is-the-box-report` | native의 상자 답 `{total, truncated, boxes}`은 `documentBoxes`의 답이며 일치 요소는 문서 순서다. 답 `{error}`는 텍스트가 그대로인 오류이고, 그 밖의 값, 빠진 필드 또는 JSON이 아닌 텍스트는 `document boxes answered an invalid reply: <reply>` 오류다. | all |
 | `documents.request.interaction-state-must-not-be-empty` | `interactionState`가 없는 문서 요청은 아무것도 복원하지 않고, 비어 있지 않은 `interactionState`는 `documentAttach`가 복원하는 상태이며, 빈 값은 `document interactionState must not be empty`로 거부한다. | all |
 | `documents.request.entry-requires-offset` | `entry` 문서 `go` 요청은 0이 아닌 정수 `offset`이 필요하고, `offset`이 있는 다른 동작은 거부한다. | all |
 | `documents.commit.precedes-messages` | 웹뷰가 문서 commit 뒤에 보낸 메시지는 그 commit 처리 뒤에 처리되고, 한 웹뷰의 commit은 순서대로 처리되며, 다른 웹뷰의 메시지는 기다리지 않는다. | wailsv3, mygo only: Go host는 WebKit의 commit과 script message를 메인 스레드에서 record를 쓰고 돌아가는 C callback으로 받고, 메인 스레드의 worker([hosts](hosts.ko.md#wails-host의-main-thread))가 각 record를 그 웹뷰의 고루틴에 넘기며, 그 고루틴은 그 웹뷰의 record를 순서대로 처리하고 다른 웹뷰를 기다리지 않지만, Tauri는 commit에서 표면의 문서 상태를 초기화하지 않는다 |
@@ -324,6 +326,7 @@ fn invalid_json_closes_connection() {
 | `view.channel.ready` | view의 `view.ready` message는 그 문서를 ready 문서로 기록하고, 호스트는 이어서 현재 테마를 `sok: 1`과 함께 보낸다. view의 새 탐색(document 상태의 `navigations` 값 상승)은 기록을 지우므로, 그 뒤의 post는 다음 ready message 전까지 거부된다. | all |
 | `view.log.uses-direct-writer` | view의 `runtime.log` clock 또는 batch 요청은 host writer가 처리하며 합성 `host.view.call`이나 workbench relay event가 되지 않는다. | all |
 | `view.log.retired-generation-cannot-write-as-replacement` | retired view generation에서 받은 runtime log 요청은 replacement page의 요청으로 받아들이지 않으며 replacement를 통해 기록하지 않는다. | all |
+| `view.log.refuses-another-generation` | 현재 view와 다른 generation의 runtime log 호출은 호출한 plugin과 generation, view의 plugin과 generation을 적은 오류로 거부되어, 버려지는 기록이 보고된다. | all |
 | `view.log-navigation-clears-ready-page` | 새 navigation이 시작되면 이전 ready page의 runtime log 요청은 no-ready-page 오류로 거부하고 요청 id를 reply에 보존한다. | all |
 | `view.log.same-id-replies` | 직접 runtime log reply는 성공 결과와 오류 모두 원래 요청 id를 담는다. | all |
 | `view.log.reply-post-failure-is-reported` | Wails가 direct runtime log reply를 native view에 보내지 못하면 host는 그 native post failure를 view error 경로에 기록한다. | wailsv3 only: Wails runtime log handler는 native post 오류를 보고할 수 있는 WebView API로 reply를 보내며 Tauri는 command response로 invoke 결과를 반환한다 |
@@ -615,6 +618,8 @@ fn invalid_json_closes_connection() {
 | `platform.windows.show.position-change-keeps-the-front` | foreground 밖에서 창을 보이는 위치 변경에는 활성화 안 함과 z-order 유지를 더해 앞 창이 앞에 남는다. foreground 안의 show와 아무것도 보이지 않는 변경은 요청한 그대로 둔다. | tauriv2 only: tao는 host가 고쳐 쓰는 위치 변경으로 창을 보이고, Go host들은 host의 show로 창을 보인다 |
 | `platform.windows.page-process.failure-kind-decides-the-page` | WebView2의 browser process나 render process가 끝나면 page가 끝나고, 다른 종류의 process 실패는 page를 유지한다. | all |
 | `log.application.start-replaces-standard-error` | 애플리케이션 로그를 시작하면 실행의 첫 줄을 쓰고 그 파일을 프로세스와 그 프로세스가 시작하는 자식의 표준 오류로 만든다. | all |
+| `logging.clone-events` | clone은 `host.clone.start` event, 출력 줄마다 `host.clone.line` event, 상태와 target을 적은 `host.clone.end` event를 기록하며, 어떤 event도 주소를 저장하지 않는다. | all |
+| `logging.clone-events-default-policy` | diagnostic build의 기본 정책은 clone의 start, line, end event를 저장하며, event class table은 이것들을 lifecycle로 선언한다. | all |
 | `log.error.line-form` | 헬퍼로 쓴 호스트 오류는 애플리케이션 로그의 기록 `<time> error host <where>: <text>`다. | all |
 | `log.transcript.line-reaches-the-application-log` | 창의 진단 기록 줄은 `info host transcript <window>: <line>`으로도 쓰고, Wails host는 진단 기록이 싣는 오류를 `error host <operation> <window>: <error>`로도 써서, 진단 기록을 요청한 연결이 없어도 그 줄이 남는다. | all |
 | `log.page.clock-anchor-passes-default-policy` | Writer는 기본 lifecycle/error 정책에서 view page의 `page.log.clock`과 workbench의 `workbench.log.clock` 시각 metadata를 저장하고 일반 lifecycle/info event는 계속 거부한다. | all |
@@ -1232,6 +1237,12 @@ fn invalid_json_closes_connection() {
 | `project.open.staged-until-shown` | project owner는 project를 여는 동안 staged 상태로 남고, workbench가 표시된 project를 알린 뒤에만 commit된다. | all |
 | `project.open.other-owner-is-shown-without-activation` | 다른 창이 가진 project를 열면 응용의 활성화를 요청하지 않은 채 그 창을 보인다. | all |
 | `project.open.front-is-recorded` | project owner의 창을 보이게 하면 event `host.project.front`를 level `info`로 저장한다. 필드는 `window`, `project`, `key`(보이게 한 뒤 그 창이 key window인지)와 `app_active`(응용이 활성 상태인지, 그 상태를 읽지 못하면 null)다. | all |
+| `projects.clone.clones-the-address-into-the-target` | 주소의 clone은 repository를 target folder에 쓰고, 그 folder를 identity와 함께 돌려준다. | all |
+| `projects.clone.refuses-an-existing-target-and-keeps-it` | 이미 있는 target은 clone을 시작하기 전에 그 이름을 적은 오류로 거부하며, 내용은 그대로 남는다. | all |
+| `projects.clone.failed-clone-leaves-no-target-folder` | 실패한 clone은 target folder를 남기지 않으며, 거부 오류는 git 실패를 적는다. | all |
+| `projects.clone.refuses-a-parent-that-is-no-folder` | parent가 folder가 아닌 target은 clone을 시작하기 전에 그 parent를 적은 오류로 거부하며, target folder를 만들지 않는다. | all |
+| `projects.clone.sends-each-output-line-to-the-window-of-the-call` | clone의 출력 줄마다 project-clone event를 호출한 window에 보낸다. | all |
+| `projects.clone.streams-the-progress-lines-of-git` | 파일 주소의 clone은 git의 진행 줄을 첫 줄만이 아니라 전부 호출한 window에 흘려 보낸다. | all |
 | `projects.open.geometry-failure-closes-before-reservation` | 새 project window의 geometry 설정이 실패하면 host는 owner reservation을 추가하기 전에 그 window를 닫고 다른 project 상태는 유지한다. | tauriv2 only: Tauri window geometry operation은 오류 결과를 반환한다 |
 | `project.shown-commits-after-page-ready` | workbench가 선택한 project를 알린 뒤 host가 해당 project를 commit한다. 게시되는 값은 commit된 상태를 반영하며, project 없음 선택은 그 상태를 지운다. | all |
 | `projects.shown.requires-project-field` | Project-shown 요청에는 `project` member가 필요하다. 명시적 `null`은 표시 project를 지우며, member를 생략하면 상태 변경 전에 거부한다. | all |
@@ -1461,7 +1472,7 @@ fn invalid_json_closes_connection() {
 | `plugins.run.applies-before-it-notifies` | `installed.json`을 바꾸는 plugin 작업은 `plugins-changed`를 보내기 전에 변경을 사이드카에 적용한다. | all |
 | `plugins.run.rejects-invalid-and-concurrent` | `pluginsRun`은 알 수 없는 action, 비어 있지 않은 문자열이 아닌 plugin id, 명령의 message로 실패한 작업, 다른 작업이 실행 중일 때의 호출을 `another plugin operation is running`으로 거부하고, `plugins-changed` event를 보내지 않는다. | all |
 | `plugins.run.end-is-optional` | `pluginsRun`은 `end`가 없는 요청과 null `end`인 요청을 service를 끝내지 않는 작업으로 받는다. workbench가 그 작업에 `{action, plugin}`을 보내기 때문이다. | all |
-| `plugins.folders.count-follows-a-folder-added-or-removed` | `pluginsState`는 `plugins/`의 폴더 수인 `folders`를 보고한다. 폴더를 추가하거나 제거하면 수가 바뀌어 `plugins-folders-changed`가 새 수와 함께 전송되며, 호스트는 감시를 시작할 때 `plugins/`를 만든다. | all: Wails, Tauri, mygo 호스트가 plugin 폴더를 Go와 Rust host library와 같은 감시로 지켜본다. |
+| `plugins.folders.count-follows-a-folder-added-or-removed` | `pluginsState`는 `plugins/`의 폴더 수인 `folders`를 보고한다. 폴더를 추가하거나 제거하면 수가 바뀌어 `plugins-folders-changed`가 새 수와 함께 전송되며, 호스트는 감시를 시작할 때 `plugins/`를 만든다. | all |
 | `plugins.registry.sets-like-the-command` | registry index로 `pluginsUseRegistry`를 부르면 `sok registry use`처럼 `plugins/registry.json`을 쓰고 `{ index }`를 돌려준다. 비어 있지 않은 문자열이 아닌 `index`는 `index must be a non-empty string`으로 거부한다. | all |
 | `plugins.start-update.replaces-refused-with-newest-accepted` | start 때 reader가 `plugin.json`을 거부하는 설치된 plugin은 index의 가장 새로운 수용 version으로 갱신되고, `pluginsState`는 새 설치 version을 보고한다. | all |
 | `plugins.start-update.advances-older-accepted` | start 때 index의 가장 새로운 수용 version보다 오래된 설치된 plugin은 그 version으로 갱신된다. | all |
@@ -1670,6 +1681,21 @@ fn invalid_json_closes_connection() {
 | `account.home.creates-a-private-folder` | `accountHomeCreate`는 `accounts/<id>`를 mode 0700으로 만들고, `accountHomeRemove`는 그것을 내용과 함께 지우며 없으면 아무것도 바꾸지 않는다. | all |
 | `account.home.refuses-an-identifier` | `id`가 `^[a-z][a-z0-9-]{0,39}$`에 맞지 않는 account home은 `account home <id> is not an account identifier`로, plugin 식별자가 아닌 `plugin`은 `account home: plugin <plugin> is not a plugin identifier`로 거부된다. | all |
 | `sidecars.environment.start-records-the-sok-folder` | 설치된 sidecar의 sidecar channel의 시작은 level `info`의 event `host.sidecar.path` 하나를 기록하고, 그 `folder`는 host 실행 파일의 폴더이며 `sok`은 그 폴더의 `sok`이다. | all |
+| `diagnostics.motion.sets-the-override-and-publishes-it` | `reduce`가 true인 `diagnostics.motion`은 창의 동작 줄이기 재정의를 true로 정하고, 마지막 이벤트로 `reduce`가 true인 `motion` 이벤트를 창에 게시하며, `reduce`가 null이면 재정의를 플랫폼 값으로 되돌린다. | all |
+| `diagnostics.motion.refuses-other-values` | `diagnostics.motion`은 불리언도 null도 아닌 `reduce`와 `reduce`가 없는 요청을 `reduce must be a boolean or null` 오류로 거부하고, 재정의를 바꾸지 않는다. | all |
+| `cli.positional-window.refused-with-option-form` | `describe`, `commands`, `exposures`, `mcp`에 위치 인자를 주면 상태 2로 끝나고 표준 오류에 `sok: <command> takes no argument besides --window <name> or --project <directory>`를 출력하며, 표준 출력에는 아무것도 쓰지 않는다. | all |
+| `plugins.category.case-file-lists-the-categories` | `sok`가 보고하는 plugin 카테고리는 같은 순서로 `docs/spec/cases/plugin-categories.json`의 카테고리와 같다. | all |
+| `plugins.manifest.accepts-categories-and-requires` | `categories` 또는 `requires` 멤버가 core의 plugin 카테고리 목록이고 각 이름이 한 번씩만 나오거나 빈 목록인 plugin.json은 검증을 통과한다. | all |
+| `plugins.manifest.refuses-invalid-categories-and-requires` | core의 plugin 카테고리 목록이 아니거나, 같은 카테고리를 두 번 이름 대거나, `requires`가 `categories`에 나온 카테고리를 이름 대거나, surface나 sections가 없는 `categories` 또는 `requires` 멤버는 `plugin <id>: <member> <reason>`로 거부되며, 사유는 [plugin 카테고리](plugins.md#plugin-categories)가 정한 것이다. | all |
+| `plugins.setting.accepts-a-plugin-category` | `type`이 `plugin`이고 core가 정의한 `category`, `label`, `description`을 가진 설정은 검증을 통과한다. | all |
+| `plugins.setting.refuses-a-default-or-unknown-category` | `default`가 있는 `plugin` 타입 설정은 `plugin <id>.<key>: unknown field default`로 거부되고, `category`가 없거나 core의 plugin 카테고리가 아닌 설정은 `plugin <id>.<key>: category <name> is not a plugin category of core`로 거부되며, 없는 category는 `undefined`로 적는다. | all |
+| `plugins.install.refuses-a-required-category-without-a-plugin` | 필요한 카테고리에 설치되고 활성화된 plugin이 없는 plugin의 `sok plugin install`은 상태 1로 끝나고 표준 오류에 `sok: plugin <id> requires a <category> plugin, and no installed and enabled plugin is one`을 출력하며, 설치 상태를 바꾸지 않는다. | all |
+| `plugins.install.refuses-a-required-category-with-a-disabled-provider` | 그 카테고리의 유일한 plugin이 설치되고 비활성화된 경우에도 `plugins.install.refuses-a-required-category-without-a-plugin`의 거부가 적용되며, `installed.json`은 내용을 유지한다. | all |
+| `plugins.enable.refuses-a-required-category-without-a-plugin` | 필요한 카테고리에 다른 설치되고 활성화된 plugin이 없는 비활성 plugin의 `sok plugin enable`은 상태 1로 끝나고 설치 거부와 같은 메시지를 출력하며, `installed.json`은 내용을 유지한다. | all |
+| `plugins.disable.refuses-the-last-plugin-of-a-required-category` | 활성화된 plugin이 필요로 하는 카테고리의 마지막 활성 plugin에 대한 `sok plugin disable`과 `sok plugin remove`는 상태 1로 끝나고 `sok: plugin <id> is the last <category> plugin, which <requirers> requires`를 출력하며, 필요자는 id 순서로 나열하고, 아무것도 바꾸지 않는다. 비활성 필요자는 세지 않으며, 필요자를 모두 비활성화하면 그 plugin을 비활성화할 수 있다. | all |
+| `plugins.disable.allows-the-last-plugin-of-a-category-without-requirers` | 활성화된 plugin이 필요로 하지 않는 카테고리의 마지막 활성 plugin에 대한 `sok plugin disable`은 성공한다. | all |
+| `plugins.update.refuses-a-drop-of-a-required-category` | 활성화된 plugin이 필요로 하는 카테고리의 마지막 활성 plugin을 그 카테고리를 더 이상 나열하지 않는 버전으로 `sok plugin update`하면 상태 1로 끝나고 비활성화 거부와 같은 메시지를 출력하며 `installed.json`을 유지한다. 카테고리를 유지하는 버전으로의 update는 성공한다. | all |
+| `plugins.update.refuses-a-new-requirement-without-a-plugin` | 필요한 카테고리에 다른 설치되고 활성화된 plugin이 없는 버전으로 `sok plugin update`하면 상태 1로 끝나고 설치 거부와 같은 메시지를 출력하며 `installed.json`을 유지한다. 그 카테고리의 plugin을 설치한 뒤에는 update가 성공한다. | all |
 
 ## Workbench cases
 

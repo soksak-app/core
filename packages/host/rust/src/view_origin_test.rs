@@ -653,3 +653,40 @@ fn a_view_process_end_retires_its_origin_before_replacement_registration() {
         Some(replacement_generation)
     );
 }
+
+// contract: view.log.refuses-another-generation
+#[test]
+fn a_runtime_log_of_another_generation_is_an_error_naming_both() {
+    let channels = ViewChannels::default();
+    let old_origin = channels.register_origin("surface", "probe", 1);
+    channels
+        .dispatch(
+            "surface",
+            r#"{"message":{"event":"view.ready","plugin":"probe","document":"doc-old","time_origin":1791948729050}}"#,
+        )
+        .expect("the old page is ready");
+    let call = match channels.dispatch(
+        "surface",
+        r#"{"message":{"sok":1,"id":19,"command":"runtime.log","params":{"action":"clock"}}}"#,
+    ) {
+        Ok(super::ViewDispatch::Log(call)) => call,
+        other => panic!("runtime.log did not select the direct writer: {other:?}"),
+    };
+    assert!(channels.is_current_log_source(&call, &old_origin));
+
+    let replacement = channels.register_origin("surface", "probe", 2);
+    channels
+        .dispatch(
+            "surface",
+            r#"{"message":{"event":"view.ready","plugin":"probe","document":"doc-new","time_origin":1791948729051}}"#,
+        )
+        .expect("the replacement page is ready");
+    assert!(!channels.is_current_log_source(&call, &replacement));
+    assert_eq!(
+        channels.log_refusal(&call).as_deref(),
+        Some(
+            "surface: runtime.log of plugin probe generation 1: the view of surface has plugin probe generation 2"
+        ),
+        "the refusal names the plugin and generation of the call and of the view"
+    );
+}

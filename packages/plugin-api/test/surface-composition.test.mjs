@@ -68,6 +68,7 @@ function runtime({ documentAttach, imageAttach, place } = {}) {
     place: (...args) => { documentCalls.push(["place", ...args]); return Promise.resolve(); },
     load: (...args) => { documentCalls.push(["load", ...args]); return Promise.resolve(); },
     go: (...args) => { documentCalls.push(["go", ...args]); return Promise.resolve(true); },
+    boxes: (...args) => { documentCalls.push(["boxes", ...args]); return Promise.resolve({ total: 0, truncated: false, boxes: [] }); },
     detach: (name) => { documentCalls.push(["detach", name]); return Promise.resolve(); },
     onState: () => Promise.resolve(() => {}),
     post: (...args) => { documentCalls.push(["post", ...args]); return Promise.resolve(); },
@@ -464,6 +465,19 @@ test("the document region handle loads a session history entry by its offset", a
   }, f.window);
   assert.equal(await composition.region("page").entry(-1), true);
   assert.deepEqual(r.documentCalls.at(-1), ["go", "page", "entry", -1]);
+  await composition.dispose();
+});
+
+test("the document region handle answers a box query through the host", async () => {
+  const f = fixture();
+  const r = runtime();
+  const composition = await createSurfaceCompositionController(r.page, declaration, {
+    regions: { image: f.image, page: f.page },
+    overlays: { badge: f.badge, toolbar: f.toolbar },
+    input: { image: () => {} },
+  }, f.window);
+  assert.deepEqual(await composition.region("page").boxes("h1", ["font-size"]), { total: 0, truncated: false, boxes: [] });
+  assert.deepEqual(r.documentCalls.at(-1), ["boxes", "page", "h1", ["font-size"]]);
   await composition.dispose();
 });
 

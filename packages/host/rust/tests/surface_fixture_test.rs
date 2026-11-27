@@ -165,46 +165,47 @@ fn layout_request(visible: bool) -> Result<soksak_host::surfaces::SyncRequest, S
     .map_err(|error| error.to_string())
 }
 
-/// Reports whether a line that the echo sidecar recorded is a drawing state of the region of the probe surface that draws.
-fn is_drawing_state(line: &str) -> bool {
-    let Ok(message) = serde_json::from_str::<serde_json::Value>(line) else {
-        return false;
-    };
-    let drawing = &message["body"]["image"]["drawing"];
-    drawing["name"] == REGION && drawing["drawing"] == true
+/// The drawing flags of the region of the probe surface in the lines that the echo sidecar recorded, in order.
+fn region_drawing_states(requests: &str) -> Vec<bool> {
+    requests
+        .lines()
+        .filter_map(|line| {
+            let message = serde_json::from_str::<serde_json::Value>(line).ok()?;
+            let drawing = &message["body"]["image"]["drawing"];
+            (drawing["name"] == REGION).then(|| drawing["drawing"] == true)
+        })
+        .collect()
 }
 
 /// A shown surface sends the drawing state of its image region to the supplier, which is the flush after the layout of the
 /// visibility change (surfaces.rs apply_surfaces). The test window and its main webview are real; the echo sidecar is the one
 /// that the installed probe plugin declares, and its requests file is the observation.
-
-/// Counts the drawing states that draw in the requests that the echo sidecar recorded.
-fn count_drawing_states(requests: &str) -> usize {
-    requests
-        .lines()
-        .filter(|line| is_drawing_state(line))
-        .count()
-}
-
-/// Waits until the echo sidecar records a drawing state that draws beyond the first `after` of them, which the flush after the
-/// layout sends on a routine thread.
+///
+/// Waits for a drawing state of the region beyond the first `after` of them, which the flush after the layout sends on a routine
+/// thread. The region draws only when the platform reports the window on screen, so the state that ends the wait is the one that
+/// judges the real occlusion state: its flag must equal window_on_screen. The bound of the wait only ends a stalled wait.
 fn wait_for_drawing_state(
     config: &std::path::Path,
+    native: usize,
     after: usize,
     what: &str,
 ) -> Result<(), String> {
+    use soksak_host::platform::Platform;
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
     loop {
         let requests = surface_fixture::installed_echo_requests_so_far(config)?;
-        if count_drawing_states(&requests) > after {
+        let states = region_drawing_states(&requests);
+        let on_screen = soksak_host::platform::current()?.window_on_screen(native)?;
+        if states.len() > after && states.last() == Some(&on_screen) {
             return Ok(());
         }
         if std::time::Instant::now() >= deadline {
             return Err(format!(
-                "{what} sent its region no drawing state that draws: {requests:?}"
+                "{what}: the region states {states:?} do not end with the window on screen ({on_screen}): {requests:?}"
             ));
         }
-        std::thread::sleep(std::time::Duration::from_millis(10));
+        // The presentation and occlusion events of the window are delivered by the run loop of the main thread.
+        surface_drawing::pump_run_loop();
     }
 }
 
@@ -254,15 +255,21 @@ fn shown_surface_sends_drawing_state(phase: Phase) -> Result<(), String> {
         Ok(1),
     ));
     framework.add_window(frontend.clone());
-    let webview = app.webview_of(frontend, "fixture");
+    let webview = app.webview_of(frontend.clone(), "fixture");
     let records = Arc::new(windows::WindowData::default());
     // The states of the start of a host: the registry of the windows, the exposure and the background of the surfaces.
     soksak_host::manage_start_state(&app);
+    // The dialog holds of the application, which the closing of the window reads, as the start of the host sets them.
+    soksak_host::exposure::hold_dialogs_for_test(&app);
     windows::register_records(&app.state::<windows::Windows>(), "fixture", records.clone());
     let sidecars = installed::new_installed_sidecars::<Window>(config.path().to_path_buf());
-    let outcome = sidecars.and_then(|sidecars| {
+    // The views of the window are created and closed in one autorelease pool, as NSApplication runs each event: the objects that the
+    // creation and the close autorelease are released when the pool ends, so the store end does not wait for them.
+    let (outcome, closed) = objc2::rc::autoreleasepool(|_| {
+        let outcome = sidecars.and_then(|sidecars| {
         app.manage(sidecars);
         let window = webview.window();
+        windows::register_for_test(window.clone())?;
         let checked = (|| -> Result<(), String> {
             surfaces::declare(
                 &webview,
@@ -298,27 +305,24 @@ fn shown_surface_sends_drawing_state(phase: Phase) -> Result<(), String> {
                 }))
                 .map_err(|error| error.to_string())?,
             )?;
-            // The window of the test is not on the screen of the person: a window behind another application is occluded, and the
-            // test does not bring it to the front. The state that the platform reads at attach is replaced by the on-screen state
-            // of the scenario, the same as the Go host test does, so the region draws when its surface shows.
-            records.images.set_on_screen(true);
             if phase == Phase::Hidden {
                 // The view restarts while the tab is hidden, which begins a new generation (documents.rs), and the layout selects the tab.
                 records.images.begin_generation(SURFACE);
                 surfaces::sync(&window, layout_request(true)?)?;
-                wait_for_drawing_state(config.path(), 0, "selecting the hidden tab after its restart")?;
+                wait_for_drawing_state(config.path(), native as usize, 0, "selecting the hidden tab after its restart")?;
                 return Ok(());
             }
             // The layout that shows the surface sends the drawing state of its region. The sends run on a routine thread that
             // reports no event to the test, so the test waits for their lines in the requests of the echo sidecar.
             surfaces::sync(&window, layout_request(true)?)?;
-            wait_for_drawing_state(config.path(), 0, "showing the surface")?;
+            wait_for_drawing_state(config.path(), native as usize, 0, "showing the surface")?;
             if phase == Phase::Mounted {
-                let before = count_drawing_states(&surface_fixture::installed_echo_requests_so_far(config.path())?);
-                // The mounted page opens its document, which begins a new generation of the surface (documents.rs).
+                // The mounted page opens its document, which begins a new generation of the surface (documents.rs). A region that
+                // does not draw keeps its drawing flag, so the generation sends no new state while the window is occluded: the
+                // last state must still judge the platform occlusion state, and no event is waited for.
                 records.images.begin_generation(SURFACE);
                 surfaces::sync(&window, layout_request(true)?)?;
-                wait_for_drawing_state(config.path(), before, "the mounted page and the layout after it")?;
+                wait_for_drawing_state(config.path(), native as usize, 0, "the mounted page and the layout after it")?;
             }
             Ok(())
         })();
@@ -326,7 +330,12 @@ fn shown_surface_sends_drawing_state(phase: Phase) -> Result<(), String> {
         window.state::<WindowSidecars>().stop();
         checked
     });
-    let closed = surface_drawing::close_window(native);
+        let closed = surface_drawing::close_window(native);
+        frontend.destroyed();
+        // The window close queues the close of its surfaces and documents on the UI thread; the store ends after that work ran.
+        surface_drawing::drain_ui_queue();
+        (outcome, closed)
+    });
     // The document data of the configuration folder is written by the web process until its store ends.
     let store =
         surface_drawing::end_document_store(&config.path().join("document-data").to_string_lossy());
