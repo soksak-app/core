@@ -6,7 +6,7 @@ import { value } from "./settings.js";
 import { windows } from "@soksak/runtime";
 import { delegate, mark, run } from "./commands.js";
 import { errorToasts, hideError, showError } from "./shown-errors.js";
-import * as parts from "./components.js";
+import * as parts from "./components-home.js";
 
 const TINTS = ["#ffb36b", "#7fe3b0", "#7db4ff", "#e08bd8", "#f2d16b"];
 
