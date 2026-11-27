@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1297: 성능 page-wire case는 버려진 batch의 bytes를 잰 시간에 따라 달라지므로 페이지가 고른 값으로 선언한다.
 - F1296: 거부된 batch는 잃은 event마다 field와 이름의 바이트를 세며, clock 문장도 포함한다.
 - F1217-17-1-3: native 라이브러리는 sp_font_register_data로 글꼴 데이터를 process에 등록한다. 이 함수는 데이터를 복사한 뒤 graphics font를 등록한다.
 - F1293: 한국어 checklist가 F1235와 F1233 항목을 영어 checklist와 같은 위치에 적는다.
