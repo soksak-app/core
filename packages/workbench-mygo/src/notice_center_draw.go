@@ -66,7 +66,7 @@ func (s *Shell) drawNoticeCenter(c *ui.Context, width, height float32) {
 		panel.Right(m.toastRight).Size(m.noticeCenterW, min(m.noticeCenterMaxH, body))
 	}
 	panel.Role(ui.RoleGroup).Label("알림").Children(func() {
-		ui.Scroll(c).Fill().Column().Gap(m.toastGap).Padding(m.noticeEntryPad).Children(func() {
+		noticeScroll(c, s, func() {
 			s.drawNoticeHead(c)
 			s.drawNoticeFilters(c, counts)
 			s.drawNoticeGroups(c, shown)
@@ -87,24 +87,22 @@ func (s *Shell) noticeCenterStyle() string {
 // drawNoticeHead draws the title Notifications, the core.notices.read-all button, the settings button core.notices.settings and the close control core.notices.close.
 func (s *Shell) drawNoticeHead(c *ui.Context) {
 	m := s.metrics
-	ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(m.toastGap).Children(func() {
-		ui.Text(c, "알림").SingleLine().TextColor(s.palette.Fg)
-		ui.Box(c).Grow(1)
+	noticeRow(c, s, func() {
+		noticeHeading(c, s, "알림")
+		noticeSpacer(c)
 		s.uiButton(c, s.binder.Press(c, "core.notices.read-all", "core.notices.read-all", "", nil), "모두 읽음", false)
 		// The gear is the icon switch of the title bar gear, so every gear of the window has one size and stroke.
 		s.drawAct(c, s.binder.Press(c, "core.notices.settings", "core.settings-tab.nav", "", map[string]any{"page": "behavior", "group": "notices"}), "알림 설정", "settings", false, 1)
 		close := s.binder.Press(c, "core.notices.toggle", "core.notices.toggle", "", nil)
 		close.Size(m.noticeGlyph, m.noticeGlyph).Shrink(0).Center().Label("닫기").Tooltip("닫기").Cursor(ui.CursorPointer).Children(func() {
-			ui.Icon(c, s.declaredIcon("0 0 24 24", fmt.Sprintf(`fill="none" stroke="currentColor" stroke-width="%g"`, 2.0), s.options.Declared.Icons["close"])).
-				Size(m.noticeGlyph, m.noticeGlyph).TextColor(s.palette.Muted)
+			noticeCloseIcon(c, s)
 		})
 	})
 }
 
 // drawNoticeFilters draws the filter segment with the count of each filter; the selected filter is marked.
 func (s *Shell) drawNoticeFilters(c *ui.Context, counts map[string]int) {
-	m := s.metrics
-	ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(m.toastGap).Children(func() {
+	noticeRow(c, s, func() {
 		for _, filter := range noticeFilters {
 			label := fmt.Sprintf("%s %d", noticeFilterLabel[filter], counts[filter])
 			button := s.binder.Press(c, "core.notices.filter", "core.notices.filter", filter, map[string]any{"filter": filter})
@@ -119,7 +117,6 @@ func (s *Shell) drawNoticeFilters(c *ui.Context, counts map[string]int) {
 
 // drawNoticeGroups draws the groups in order: In progress first, then each day of the entries, each with its core.notices.clear button except In progress.
 func (s *Shell) drawNoticeGroups(c *ui.Context, shown []*errorToast) {
-	m := s.metrics
 	var order []string
 	groups := map[string][]*errorToast{}
 	for _, toast := range shown {
@@ -133,10 +130,10 @@ func (s *Shell) drawNoticeGroups(c *ui.Context, shown []*errorToast) {
 		order = append([]string{"progress"}, order...)
 	}
 	for _, group := range order {
-		ui.Column(c).FillWidth().Gap(m.toastGap).Children(func() {
-			ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(m.toastGap).Children(func() {
-				ui.Text(c, groupLabel(group)).SingleLine().TextColor(s.palette.Muted)
-				ui.Box(c).Grow(1)
+		noticeColumn(c, s, func() {
+			noticeRow(c, s, func() {
+				noticeMutedLine(c, s, groupLabel(group))
+				noticeSpacer(c)
 				if group != "progress" {
 					clear := s.binder.Press(c, "core.notices.clear", "core.notices.clear", group, map[string]any{"group": group})
 					s.uiButton(c, clear, "지우기", false)
@@ -169,7 +166,7 @@ func (s *Shell) drawNoticeEntry(c *ui.Context, toast *errorToast) {
 	shown := toast.id == s.errors.shownNotice
 	// The ring is a sibling of the press target, not a child of it: an element that holds an image hides the image from the element tree
 	// (a leaf role), so the ring of a progress notice is drawn over the entry as a pass-through element with its own name.
-	ui.Box(c).FillWidth().Children(func() {
+	noticeEntryBox(c, func() {
 		entry := s.binder.PressAll(c, "core.notices.entry", toast.id, steps...)
 		if shown && s.errors.revealShown {
 			entry.ScrollIntoView()
@@ -179,21 +176,21 @@ func (s *Shell) drawNoticeEntry(c *ui.Context, toast *errorToast) {
 		}
 		entry.FillWidth().Row().AlignItems(ui.Start).Gap(m.toastGap).Padding(m.noticeEntryPad, m.noticeEntryPad, m.noticeEntryPad, m.noticeEntryPad).Children(func() {
 			// The room of the icon, which stands over the entry as its sibling (see the holder above).
-			ui.Box(c).Size(m.noticeGlyph, 0).Shrink(0)
-			ui.Column(c).FillWidth().Gap(m.toastGap).Children(func() {
-				ui.Text(c, displayTitle(toast)).Wrap().TextColor(s.palette.Fg).Label(displayTitle(toast))
+			noticeIconRoom(c, s)
+			noticeColumn(c, s, func() {
+				noticeTitleText(c, s, displayTitle(toast))
 				if toast.text != "" {
-					ui.Text(c, toast.text).Wrap().TextColor(s.palette.Muted)
+					noticeBodyText(c, s, toast.text)
 				}
 				if toast.kind == "progress" {
 					s.drawNoticeProgress(c, toast)
 				}
-				ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(m.toastGap).Children(func() {
-					ui.Text(c, sourceChip(toast.source)).SingleLine().TextColor(s.palette.Muted)
-					ui.Text(c, toast.at.Local().Format("15:04")).SingleLine().TextColor(s.palette.Muted)
+				noticeRow(c, s, func() {
+					noticeMutedLine(c, s, sourceChip(toast.source))
+					noticeMutedLine(c, s, toast.at.Local().Format("15:04"))
 				})
 				if len(toast.actions) > 0 {
-					ui.Row(c).FillWidth().Gap(m.toastGap).Children(func() {
+					noticeActionRow(c, s, func() {
 						for _, action := range toast.actions {
 							if !s.binder.Declares(action.Command) {
 								continue
@@ -217,7 +214,7 @@ func (s *Shell) drawNoticeEntry(c *ui.Context, toast *errorToast) {
 		ring.Absolute().Left(m.noticeEntryPad).Top(m.noticeEntryPad).PassThrough()
 	})
 	if !toast.read {
-		ui.Box(c).Absolute().Left(0).Top(m.noticeEntryPad).Size(m.noticeDotSize, m.noticeDotSize).Radius(m.noticeDotSize / 2).Background(color)
+		noticeDot(c, s, color)
 	}
 }
 
@@ -236,25 +233,23 @@ func sourceChip(source NoticeSource) string {
 
 // drawNoticeProgress draws the bar of a progress entry; a progress that is not known yet draws an empty bar.
 func (s *Shell) drawNoticeProgress(c *ui.Context, toast *errorToast) {
-	m := s.metrics
-	bar := ui.Row(c).FillWidth().Height(m.noticeDotSize).Background(s.palette.Edge).Radius(m.noticeDotSize / 2)
+	bar := noticeProgressBar(c, s)
 	fraction := float32(0)
 	if toast.progress != nil {
 		fraction = float32(min(max(*toast.progress, 0), 1))
 	}
 	bar.Children(func() {
 		if fraction > 0 {
-			ui.Box(c).Grow(fraction).Height(m.noticeDotSize).Background(s.palette.Focus).Radius(m.noticeDotSize / 2)
+			noticeProgressFill(c, s, fraction)
 		}
-		ui.Box(c).Grow(1 - fraction)
+		noticeProgressRest(c, fraction)
 	})
 }
 
 // drawNoticeFoot draws the rule of the lifetime of the entries and the core.notices.clear-all button.
 func (s *Shell) drawNoticeFoot(c *ui.Context) {
-	m := s.metrics
-	ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(m.toastGap).Children(func() {
-		ui.Text(c, noticeFootText).Wrap().TextColor(s.palette.Muted)
+	noticeRow(c, s, func() {
+		noticeBodyText(c, s, noticeFootText)
 		s.uiButton(c, s.binder.Press(c, "core.notices.clear-all", "core.notices.clear-all", "", nil), "모두 지우기", false)
 	})
 }
@@ -326,7 +321,7 @@ func (s *Shell) reduceMotionOverride() *bool {
 // noticeIcon draws the icon of a notice kind at size. A progress ring turns with the frames of its window, which the Loop of the element
 // keeps coming while the ring is drawn, so a ring that is not drawn does not turn; the period is the time of one turn, not a frame time.
 func (s *Shell) noticeIcon(c *ui.Context, kind string, size float32, color ui.Color) ui.Element {
-	icon := ui.Icon(c, s.noticeGlyph(kind)).Size(size, size).Shrink(0).TextColor(color)
+	icon := noticeGlyphIcon(c, s, kind, size, color)
 	if noticeTurns(kind, effectiveReduceMotion(s.reduceMotionOverride(), c.Preferences().ReduceMotion)) {
 		icon.Rotate(icon.Loop("notice-ring", time.Second, ui.Linear) * 360)
 	}
@@ -364,21 +359,20 @@ func (s *Shell) drawCardNotice(c *ui.Context, card string, data *layout.CardData
 	if toast.text != "" {
 		title += " · " + toast.text
 	}
-	line := ui.Row(s.binder.Name(c, "core.card.notice", card)).FillWidth().Height(m.noticeLineH).Shrink(0).AlignItems(ui.Center).Gap(m.noticeLineGap).PaddingX(m.noticeLineGap).Role(ui.RoleStatus).Label(title)
+	line := noticeCardLine(c, s, card, title)
 	if toast.kind == "warning" || toast.kind == "error" {
 		line.Background(faded(color, m.noticeToneMix))
 	}
 	line.Children(func() {
 		s.noticeIcon(c, toast.kind, m.noticeGlyph, color)
-		ui.Text(c, title).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).FontSize(s.textCaption()).TextColor(s.palette.Fg)
+		noticeCardTitle(c, s, title)
 		if len(toast.actions) > 0 && s.binder.Declares(toast.actions[0].Command) {
 			action := toast.actions[0]
 			s.uiButton(c, s.binder.Press(c, "core.notices.action", action.Command, toast.id, action.Params), action.Label, false)
 		}
 		close := s.binder.Press(c, "core.notices.close", "core.notices.close", toast.id, map[string]any{"id": toast.id})
 		close.Size(m.noticeGlyph, m.noticeGlyph).Shrink(0).Center().Label("닫기").Tooltip("닫기").Cursor(ui.CursorPointer).Children(func() {
-			ui.Icon(c, s.declaredIcon("0 0 24 24", fmt.Sprintf(`fill="none" stroke="currentColor" stroke-width="%g"`, 2.0), s.options.Declared.Icons["close"])).
-				Size(m.noticeGlyph, m.noticeGlyph).TextColor(s.palette.Muted)
+			noticeCloseIcon(c, s)
 		})
 	})
 }

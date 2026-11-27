@@ -1,0 +1,118 @@
+package workbench
+
+import (
+	"fmt"
+
+	"github.com/egoist/mygo/ui"
+)
+
+// The components of the notice center and of the notice mark of a tab (F1290-13). Each one draws one object of the center, and the page
+// functions of notice_center_draw.go and tab_notifications.go compose them. The metrics and colors of the shell are read here.
+
+// noticeScroll draws the scroll area of the center, which holds its head, filters, groups and foot.
+func noticeScroll(c *ui.Context, s *Shell, children func()) {
+	m := s.metrics
+	ui.Scroll(c).Fill().Column().Gap(m.toastGap).Padding(m.noticeEntryPad).Children(children)
+}
+
+// noticeRow draws a row of the center whose items are centered on the cross axis.
+func noticeRow(c *ui.Context, s *Shell, children func()) {
+	ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(s.metrics.toastGap).Children(children)
+}
+
+// noticeActionRow draws the row of the actions of an entry.
+func noticeActionRow(c *ui.Context, s *Shell, children func()) {
+	ui.Row(c).FillWidth().Gap(s.metrics.toastGap).Children(children)
+}
+
+// noticeColumn draws a column of the center: a group, or the text and rows of an entry.
+func noticeColumn(c *ui.Context, s *Shell, children func()) {
+	ui.Column(c).FillWidth().Gap(s.metrics.toastGap).Children(children)
+}
+
+// noticeSpacer draws the empty box that takes the free width of a row.
+func noticeSpacer(c *ui.Context) {
+	ui.Box(c).Grow(1)
+}
+
+// noticeEntryBox draws the box that holds an entry and its icon, which stands over the entry as its sibling.
+func noticeEntryBox(c *ui.Context, children func()) {
+	ui.Box(c).FillWidth().Children(children)
+}
+
+// noticeIconRoom draws the room of the icon of an entry, which the icon overlays.
+func noticeIconRoom(c *ui.Context, s *Shell) {
+	ui.Box(c).Size(s.metrics.noticeGlyph, 0).Shrink(0)
+}
+
+// noticeHeading draws the title of the center.
+func noticeHeading(c *ui.Context, s *Shell, text string) {
+	ui.Text(c, text).SingleLine().TextColor(s.palette.Fg)
+}
+
+// noticeMutedLine draws one line of muted text, such as a group label, a source or a time.
+func noticeMutedLine(c *ui.Context, s *Shell, text string) {
+	ui.Text(c, text).SingleLine().TextColor(s.palette.Muted)
+}
+
+// noticeBodyText draws a wrapped muted text, the body of an entry or the rule of the lifetime of the entries.
+func noticeBodyText(c *ui.Context, s *Shell, text string) {
+	ui.Text(c, text).Wrap().TextColor(s.palette.Muted)
+}
+
+// noticeTitleText draws the title of an entry, with its label.
+func noticeTitleText(c *ui.Context, s *Shell, text string) {
+	ui.Text(c, text).Wrap().TextColor(s.palette.Fg).Label(text)
+}
+
+// noticeCloseIcon draws the close glyph of the center and of a card notice.
+func noticeCloseIcon(c *ui.Context, s *Shell) {
+	ui.Icon(c, s.declaredIcon("0 0 24 24", fmt.Sprintf(`fill="none" stroke="currentColor" stroke-width="%g"`, 2.0), s.options.Declared.Icons["close"])).
+		Size(s.metrics.noticeGlyph, s.metrics.noticeGlyph).TextColor(s.palette.Muted)
+}
+
+// noticeGlyphIcon draws the glyph of a notice kind at size and returns it, so the caller can turn it.
+func noticeGlyphIcon(c *ui.Context, s *Shell, kind string, size float32, color ui.Color) ui.Element {
+	return ui.Icon(c, s.noticeGlyph(kind)).Size(size, size).Shrink(0).TextColor(color)
+}
+
+// noticeDot draws the unread dot of an entry.
+func noticeDot(c *ui.Context, s *Shell, color ui.Color) {
+	m := s.metrics
+	ui.Box(c).Absolute().Left(0).Top(m.noticeEntryPad).Size(m.noticeDotSize, m.noticeDotSize).Radius(m.noticeDotSize / 2).Background(color)
+}
+
+// noticeProgressBar draws the track of the bar of a progress entry.
+func noticeProgressBar(c *ui.Context, s *Shell) ui.Element {
+	m := s.metrics
+	return ui.Row(c).FillWidth().Height(m.noticeDotSize).Background(s.palette.Edge).Radius(m.noticeDotSize / 2)
+}
+
+// noticeProgressFill draws the done part of the bar of a progress entry.
+func noticeProgressFill(c *ui.Context, s *Shell, fraction float32) {
+	m := s.metrics
+	ui.Box(c).Grow(fraction).Height(m.noticeDotSize).Background(s.palette.Focus).Radius(m.noticeDotSize / 2)
+}
+
+// noticeProgressRest draws the part of the bar of a progress entry that is not done.
+func noticeProgressRest(c *ui.Context, fraction float32) {
+	ui.Box(c).Grow(1 - fraction)
+}
+
+// noticeCardLine draws the status line of a card for its notice, named by the card.
+func noticeCardLine(c *ui.Context, s *Shell, card, title string) ui.Element {
+	m := s.metrics
+	return ui.Row(s.binder.Name(c, "core.card.notice", card)).FillWidth().Height(m.noticeLineH).Shrink(0).AlignItems(ui.Center).Gap(m.noticeLineGap).
+		PaddingX(m.noticeLineGap).Role(ui.RoleStatus).Label(title)
+}
+
+// noticeCardTitle draws the title of a card notice in its status line.
+func noticeCardTitle(c *ui.Context, s *Shell, title string) {
+	ui.Text(c, title).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).FontSize(s.textCaption()).TextColor(s.palette.Fg)
+}
+
+// noticeTabMark draws the notice mark of a tab, with its text as the label.
+func noticeTabMark(c *ui.Context, s *Shell, tab, text string) {
+	m := s.metrics
+	ui.Box(c.Key("notice-"+tab)).Role(ui.RoleStatus).Label(text).Size(m.noticeDot, m.noticeDot).Radius(m.noticeDot / 2).Background(s.palette.Focus)
+}
