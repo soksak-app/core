@@ -27,7 +27,7 @@ export function hostWindows(host) {
     folder: (root) => host.call("projectFolder", root),
     chooseFolder: () => host.call("folderChoose"),
     /** Shows the save panel with the suggested name and answers the absolute path that the person chose, or null when the person cancelled. Creates nothing. */
-    folderSave: (request) => host.call("folderSave", request),
+    saveFolder: (request) => host.call("folderSave", request),
     createFolder: (request) => host.call("projectCreate", request),
     /**
      * Opens a project. The host decides from the window ownership whether to open it in this window,

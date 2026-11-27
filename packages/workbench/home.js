@@ -284,7 +284,7 @@ export function createHome(root) {
     add() {
       if (!windows.createsFolders) throw new Error('this application cannot create folders');
       return perform(async () => {
-        const path = await windows.folderSave({ suggestedName: NEW_FOLDER_NAME });
+        const path = await windows.saveFolder({ suggestedName: NEW_FOLDER_NAME });
         if (path === null) return;
         const cut = path.lastIndexOf('/');
         const created = await windows.createFolder({ parent: path.slice(0, cut) || '/', name: path.slice(cut + 1) });

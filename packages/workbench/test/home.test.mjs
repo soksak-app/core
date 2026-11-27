@@ -261,7 +261,7 @@ test("the project home has the import button, which focuses the search field whe
 });
 test("a folder that the project home cannot create shows its error in the shared error toast", async () => {
   const { windows } = await import("@soksak/runtime");
-  windows.folderSave = async () => "/work/new-folder";
+  windows.saveFolder = async () => "/work/new-folder";
   windows.createFolder = async () => { throw new Error("the folder cannot be created"); };
   const { home } = mount([]);
   await settled();
