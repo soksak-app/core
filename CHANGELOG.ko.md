@@ -5,6 +5,8 @@
 
 ## 2026-11-27
 
+- F1217-17-13: mygo host가 사이드바 세트 행을 카드로 그리고 동작을 둘째 열에 둔다.
+- F1217-17-3-1: 세트 이름 칸이 비어 있는 동안 웹과 mygo 모두 이름이 필요하다. 줄을 보인다.
 - F1217-17-8: 찾아보기 행이 버전 앞에 plugin의 package를 보인다.
 - F1250-2-0d: Go와 Rust 리더가 AccountList의 command를 위치별로 검사한다. command는 plugin이 exposes.commands에 노출한 이름이어야 하며, 거부 문구는 위치와 이름을 말한다.
 - F1250-2-0d: Go와 Rust 리더가 AccountList의 command를 case 표와 같은 여섯 개로 검사한다. 개수를 검사하고 문구는 여섯 command를 말한다.

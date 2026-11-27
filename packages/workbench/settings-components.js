@@ -462,11 +462,10 @@ export function status({ rows, expose = "core.settings-tab.setup" }) {
  */
 export function setEditor({ set, remaining, scope = "common" }) {
   const root = element("div", "set-edit");
-  root.dataset.expose = "core.settings-tab.set-edit";
   root.dataset.set = set.id;
   root.append(element("span", "lab", "이름"), text({
     key: `${set.id}.title`, now: set.title, kind: "text", label: "세트 이름", command: "core.settings.sets.update", params: { id: set.id, scope },
-    valueName: "title", scope, expose: "core.settings-tab.set-name", error: set.title.trim() === "" ? "이름이 필요하다." : null,
+    valueName: "title", scope, expose: "core.settings-tab.set-title", error: set.title.trim() === "" ? "이름이 필요하다." : null,
   }));
   const layout = element("span", "set-segmented");
   layout.setAttribute("role", "group");
@@ -497,7 +496,7 @@ export function setEditor({ set, remaining, scope = "common" }) {
     sections.append(select({
       key: `${set.id}.add`, options: [["", "섹션 추가…"], ...remaining.map((item) => [item.id, item.label, item.plugin])], now: "",
       label: "섹션 추가", command: "core.settings.sets.row", params: { id: set.id, action: "add", scope }, valueName: "section", scope,
-      expose: "core.settings-tab.set-add",
+      expose: "core.settings-tab.add",
     }));
   }
   root.append(element("span", "lab", "섹션"), sections);
@@ -508,7 +507,7 @@ export function setEditor({ set, remaining, scope = "common" }) {
 
 /** The button 새 세트 with the plus icon of the design: it runs core.settings.sets.create with the scope and opens the editor of the set. */
 export function setNewButton({ scope = "common" }) {
-  return button({ label: "새 세트", icon: "settings-plus", command: "core.settings.sets.create", params: { scope }, expose: "core.settings-tab.set-new" });
+  return button({ label: "새 세트", icon: "settings-plus", command: "core.settings.sets.create", params: { scope }, expose: "core.settings-tab.create" });
 }
 
 /**
@@ -537,7 +536,7 @@ export function setRow({ set, usedBy, editing = false, scope = "common" }) {
     label: editing ? "완료" : "편집", variant: editing ? "primary" : "secondary", size: "sm",
     command: "core.settings-tab.edit", params: { set: editing ? null : set.id }, expose: "core.settings-tab.edit",
   }));
-  actions.append(button({ label: "삭제", variant: "ghost", size: "sm", command: "core.settings-tab.confirm", params: { kind: "set", id: set.id, answer: "ask" }, expose: "core.settings-tab.confirm" }));
+  actions.append(button({ label: "삭제", variant: "ghost", size: "sm", command: "core.settings-tab.confirm", params: { kind: "set", id: set.id, answer: "ask" }, expose: "core.settings-tab.delete" }));
   row.append(body, actions);
   return row;
 }

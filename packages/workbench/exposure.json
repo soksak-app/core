@@ -6799,6 +6799,10 @@
         "description": "The name field of the set editor, bound to core.settings.sets.update."
       },
       {
+        "name": "core.settings-tab.set-card",
+        "description": "A sidebar set row, drawn as a card with its name, its badges and its section chips in the first column, and its buttons in the second column."
+      },
+      {
         "name": "core.settings-tab.toast",
         "description": "The undo toast of the last change."
       },
