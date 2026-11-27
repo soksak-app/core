@@ -215,10 +215,6 @@ func (implementation) InstantWindowResize() error {
 	return unsupported("window resize animation")
 }
 
-func (implementation) RegisterFont(data []byte) error {
-	return unsupported("font registration")
-}
-
 func (implementation) PullNativeEvents([]byte) (int, error) {
 	return 0, unsupported("native event pull")
 }

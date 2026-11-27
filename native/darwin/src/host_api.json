@@ -166,7 +166,6 @@
     "sp_event_take_loss",
     "sp_event_wake_fd",
     "sp_facts_free",
-    "sp_font_register_data",
     "sp_mono_ns",
     "sp_observe_flush",
     "sp_stall_await_awake",
