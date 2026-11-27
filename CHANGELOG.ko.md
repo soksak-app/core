@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1250-4: mygo의 플러그인 page는 선언에서 settings page를 그린다. 각 section은 경계 라벨이 있는 group이고, Select는 각 값의 label과 hint를 나열하며, Number는 stepper이고, Button은 선언된 icon을 label 앞에 그린다.
 - F1250-4: 설정 토글은 디자인 크기 34 × 20 point, 반지름 10이며, 포커스 윤곽 검사는 안티앨리어싱된 픽셀을 허용한다.
 - F1217-17-1-4: 테마 swatch 격자 테스트는 이전 선언의 8 point 간격 대신 디자인 테마 격자의 6 point 간격을 기대한다.
 - F1217-17-1-3: mygo host는 첫 창이 텍스트를 측정하기 전에 번들된 TrueType 글꼴 파일을 platform에 등록한다.

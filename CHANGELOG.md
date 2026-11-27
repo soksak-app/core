@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1250-4: The mygo page of a plugin draws its settings pages from the declaration: each section is a group with its boundary label, a Select lists the label and the hint of each value, Number is a stepper, and a Button draws its declared icon before its label.
 - F1250-4: The toggle of a setting is 34 by 20 points with radius 10, the design size; the focus outline check tolerates anti-aliased pixels.
 - F1217-17-1-4: The theme swatch grid test expects the 6-point gap of the design's theme grid instead of the 8-point gap of an earlier declaration.
 - F1217-17-1-3: The mygo host registers the bundled TrueType font files with the platform at start, before the first window measures text.
