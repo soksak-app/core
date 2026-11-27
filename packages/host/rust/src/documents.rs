@@ -1047,7 +1047,7 @@ impl ViewChannels {
     /// The refusal of a runtime.log call whose plugin or generation is not that of the current view of its surface. It names the
     /// plugin and generation of the call and of the view, as the Go host does (docs/spec/logging.md#policy). None when the call
     /// belongs to the current view.
-    pub(crate) fn log_refusal(&self, call: &ViewLogCall) -> Option<String> {
+    fn log_refusal(&self, call: &ViewLogCall) -> Option<String> {
         let channels = self.lock();
         let Some(channel) = channels.get(&call.surface) else {
             return Some(format!(
