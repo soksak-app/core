@@ -1004,9 +1004,9 @@ func (s *Shell) drawStepNumber(c *ui.Context, control *SettingsControl, pane set
 	if !drafted {
 		value = *control.Value
 	}
-	// The number box is one input of the number width, exposed as core.settings-tab.stepper with the item of the number box.
-	s.binder.Control(c, "core.settings-tab.stepper", control.Command.Name, control.item()+":value")
-	field := s.settingsPlain().field(c, s.binder.Bound(ui.TextInputBase(c, &value), "core.settings-tab.stepper")).Label(control.Label).Basis(pane.numW).Width(pane.numW).Height(pane.fieldH).Shrink(0).
+	// The number box is one input of the number width, exposed as core.settings-tab.number-value with the setting key, as the web page does.
+	s.binder.Control(c, "core.settings-tab.number-value", control.Command.Name, control.item())
+	field := s.settingsPlain().field(c, s.binder.Bound(ui.TextInputBase(c, &value), "core.settings-tab.number-value")).Label(control.Label).Basis(pane.numW).Width(pane.numW).Height(pane.fieldH).Shrink(0).
 		Font(s.settingsMono()).FontSize(s.settingsText("set-text-sm"))
 	if field.Changed() {
 		w.drafts[key] = value

@@ -80,7 +80,7 @@ func TestTheSizeStepperButtonsAndNumberBoxAreTheDeclaredWidths(t *testing.T) {
 			t.Fatalf("the stepper button %s is %v wide, not the step width %v", item, got, step)
 		}
 	}
-	node := exposedNodeOf(f, "core.settings-tab.stepper", "size:value")
+	node := exposedNodeOf(f, "core.settings-tab.number-value", "size")
 	if got := node.Bounds.W; got != float32(number) {
 		t.Fatalf("the number box of the text size is %v wide, not the number width %v", got, number)
 	}
@@ -119,7 +119,7 @@ func TestTheSizeStepperPlusTakesNoPressAtTheUpperBound(t *testing.T) {
 // The number box takes a typed value and sends it when the person submits it, so the setting holds the value that was typed.
 func TestTheSizeNumberBoxSendsTheTypedValueOnSubmit(t *testing.T) {
 	f := settingsMetricsPage(t, "look")
-	f.click("core.settings-tab.stepper", "size:value")
+	f.click("core.settings-tab.number-value", "size")
 	f.settle()
 	f.tester.Key(0, ui.KeyEnd)
 	for range 6 {

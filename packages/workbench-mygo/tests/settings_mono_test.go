@@ -112,8 +112,8 @@ func TestTheSettingsTabDrawsValuesInTheMonoFont(t *testing.T) {
 			t.Errorf("the theme name %s draws %v wide; in the mono font it is %v", name, ink, want)
 		}
 	}
-	one := fieldInk(f, f.box("core.settings-tab.stepper", "acme.count:value"))
-	eight := fieldInk(f, f.box("core.settings-tab.stepper", "acme.stage:value"))
+	one := fieldInk(f, f.box("core.settings-tab.number-value", "acme.count"))
+	eight := fieldInk(f, f.box("core.settings-tab.number-value", "acme.stage"))
 	if math.Abs(float64(one-eight)) > 1.5 {
 		t.Errorf("the Number value 1 draws %v wide and 8 %v; the mono font draws them about equally wide", one, eight)
 	}

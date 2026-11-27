@@ -5,6 +5,7 @@
 
 ## 2026-11-28
 - F1290-24-2: `plain_controls.go`의 select를 `components_settings.go`로 옮겨, 컴포넌트 검사가 `plain_controls.go`에서 컴포넌트 밖의 그리기를 보고하지 않는다. F1290-24-1의 검색 그리기는 F1250-4-11이 제거해서 종료한다.
+- F1326: mygo의 Number 컴포넌트 stepper는 값 필드를 웹 페이지와 `exposure.json`이 선언한 `core.settings-tab.number-value`에 설정 key로 노출한다.
 - F1317-6: 세트를 보여 주지 않는 창 사이드바는 창 사이드바 명세대로 null 상태를 보고하며, 그 경우의 명세 문장은 더 이상 상태 줄을 말하지 않는다.
 - F1320-2: debug 저장 거부 case는 toast 버튼의 `type`을 `class`보다 앞에 기록하며, wire가 overlay update 단계에서 더 이상 멈추지 않는다.
 - F1320-1: debug timeline page-wire case 두 개가 toast 버튼의 `type`을 `class`보다 앞에 기록하며, page가 보내는 순서이고, 두 test가 통과한다.
