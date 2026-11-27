@@ -1,6 +1,9 @@
 package workbench
 
-import "testing"
+import (
+	"slices"
+	"testing"
+)
 
 // The effective scheme of a mode: the mode system takes the system appearance, and dark and light are the schemes themselves.
 func TestEffectiveSchemeFollowsTheSystemAppearance(t *testing.T) {
@@ -26,5 +29,19 @@ func TestEffectiveSchemeFollowsTheSystemAppearance(t *testing.T) {
 func TestEffectiveSchemeRefusesUnknownMode(t *testing.T) {
 	if got, err := effectiveScheme("auto", true); err == nil {
 		t.Fatalf("effectiveScheme(%q) = %q with no error; want an error that names the mode", "auto", got)
+	}
+}
+
+// The mode control offers the declared choices, and the palette modes stay dark and light.
+func TestModeChoicesAreTheDeclaredChoices(t *testing.T) {
+	catalog, err := ReadSettingsCatalog()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := catalog.choices("mode"), []string{"dark", "light", "system"}; !slices.Equal(got, want) {
+		t.Fatalf("choices(mode) = %v; want %v from settings.choices.mode", got, want)
+	}
+	if got, want := catalog.Modes, []string{"dark", "light"}; !slices.Equal(got, want) {
+		t.Fatalf("palette modes = %v; want %v", got, want)
 	}
 }

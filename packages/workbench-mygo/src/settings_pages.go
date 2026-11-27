@@ -53,7 +53,7 @@ func (s *Shell) themeRow(b *settingsBuilder) settingsRow {
 func (s *Shell) buildLook(b *settingsBuilder) error {
 	catalog := s.settings.Catalog
 	theme := s.themeRow(b)
-	mode, err := s.choiceRow(b, "모드", "mode", map[string]string{"dark": "어두움", "light": "밝음"})
+	mode, err := s.choiceRow(b, "모드", "mode", map[string]string{"dark": "어두움", "light": "밝음", "system": "시스템 따름"})
 	if err != nil {
 		return err
 	}

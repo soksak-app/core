@@ -277,7 +277,7 @@ func (s *Shell) drawButton(c *ui.Context, control *SettingsControl, pane setting
 func (s *Shell) drawSwatch(c *ui.Context, control *SettingsControl, pane settingsPane) {
 	theme := control.theme
 	colors := theme.Dark
-	if s.value("mode") == "light" {
+	if s.settings.SchemeOf(s.value("mode")) == "light" {
 		colors = theme.Light
 	}
 	shape := func(name string) float64 {
