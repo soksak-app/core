@@ -5,6 +5,7 @@
 
 ## 2026-11-28
 - F1311: The workbench files list names the four component modules that the pages import and lists components-sidebar.js once, so the staged frontend holds them.
+- F1217-17-3-6: The page-wire cases record the declared midnight colours and the whole token set of the page.
 - F1217-17-3-5: The selected sidebar tab test reads the ring variables, and the view-events settings case records the declared midnight tokens.
 - F1314-7: The web debug row of the page 진단 takes its label from the declared row, and the literal label is removed from settings-pages.js.
 - F1313-2: The row minimum height of the mygo settings rows is `set-row-h` less the row padding, so a row with a 28 point control is 49 points with its edge, as the design's `.c-row`.
