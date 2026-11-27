@@ -88,8 +88,8 @@ export function settingRow(def) {
   const labels = form === "choice" ? labelsOf(key) : null;
   let control;
   if (form === "choice") control = choice(key, choicesOf(key), shownValue(key), { disabled });
-  else if (form === "switch") control = toggle(key, shownValue(key), { disabled });
-  else if (form === "slider") control = slider(key, rangeOf(key), shownValue(key), { unit, disabled });
+  else if (form === "switch") control = toggle(key, shownValue(key), { disabled, label });
+  else if (form === "slider") control = slider(key, rangeOf(key), shownValue(key), { label, unit, disabled });
   else if (form === "stepper") control = stepper(key, rangeOf(key), shownValue(key), { unit, disabled });
   else if (form === "folder") control = folderControl(key, disabled);
   else throw new Error(`settings row ${key} has form ${form}, which settingRow does not draw`);
