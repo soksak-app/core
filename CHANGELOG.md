@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-27
+- F1250-4-9: The key text of a Search shortcut is the macOS key text of the one shortcuts.json entry it names, and zero or several keys are an error naming the command.
 - F1250-4-10: A declared Search lowers to the search field with its command, placeholder and shortcut, and a Search field on another component is refused by name.
 - F1217-17-25-6: The mygo host places the sections of a settings page `set-grp-gap` (22 points) apart, as the web host does; the mygo-only metric `set-group-gap` (20 points) is removed.
 - F1259-3-1: The text colors on an accent are the declared chrome values `acc-fg-on-light` and `acc-fg-on-dark`, read by the web and mygo hosts; the mygo function held them as literals and failed the mygo literal check.
