@@ -15,6 +15,7 @@
 - F1312: The three settings-row tests of the mygo host read the current element names of the value box and the delay slider.
 - F1290-6: The item for the components of the web plugin and settings pages is closed as a duplicate of F1290-30, which drew both modules through components.
 - F1217-17-25-2: The description of a settings section wraps within the declared `set-grp-d-w` (600 points) in the web and mygo hosts; it took the full width of the pane.
+- F1250-4-10: A declared mygo Search is drawn by the declared renderer through drawSearchControl, and tests check that the settings check of the plugin manifest refuses a Search without a command and a placeholder or a shortcut on another component by name.
 - F1250-4-4: The test of the gap between settings sections compares each gap with set-grp-gap within 1e-3 points, the precision of a float32 position of a few hundred points.
 - F1250-4-8: The test of the sidebar widths in project scope names their sliders core.settings-tab.set, the element of every slider.
 - F1310: A case player started by packages/client/testing/case-player.js removes its configuration folder and its address folder when its process exits, not only when close runs.
