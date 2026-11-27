@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1291: The workbench declaration check passes on the settings series: the set label column reads the metric `set-label-w`, the sets list has no literal percentage width, and the runtime-set tokens `--fill-to` and `--dot` are named in the check's page list.
 - F1217-18-6: A project tab of the top bar is a chip of the declared height and padding, 24 points high with 10 points of side padding.
 - F1217-17-8: The web host draws the plus icon on the button 설치 of a Browse row.
 - F1217-17-13: The mygo host draws each sidebar set row as a card, with its actions in a second column.
