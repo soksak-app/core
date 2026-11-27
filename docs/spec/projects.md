@@ -69,9 +69,13 @@ The project home and project workspace use the same typography, color, border, c
 
 The configured font family and base size apply to both screens. At the default 13px base size, project names and controls use 12px, secondary content uses 11px, and metadata and status text use 10px. These sizes scale with the base size. Body and control text use the same line height and normal letter spacing; section captions share one letter-spacing value. Screen headings use the base size rather than a separate large display style.
 
-A project tab of the top bar is a chip of the height `project-chip-h` (24 points) with the horizontal padding `project-chip-pad` (10 points). The chip keeps the corner radius of the theme, as the other controls do, and the space tabs keep the height `space-tab-h`. A project mark of the home is a square of `project-mark` (28 points), with the capital first letter of the name, on the colour `hsl(H, project-mark-saturation, project-mark-lightness)`. `H` is the hash of the project id: starting at 0, each code point of the id folds as `H = (H * 31 + unit) % 360`, where `unit` is the first UTF-16 code unit of the code point.
+A project tab of the top bar is a chip of the height `project-chip-h` (24 points) with the horizontal padding `project-chip-pad` (10 points). The chip keeps the corner radius of the theme, as the other controls do, and the space tabs keep the height `space-tab-h`. The mark of a project is described in [Mark](#mark).
 
 Project home controls, forms, rows, and the key hint line use the workspace's compact spacing and theme-derived borders and corners. Changing font, size, theme, or corner settings applies the same definitions in both screens.
+
+### Mark
+
+The mark of a project and the icon of a plugin are one component, `Mark`, with one set of declared metrics: `mark` (28 points, the square), `mark-r` (6 points, the corner radius), `mark-saturation` (42%) and `mark-lightness` (42%). The mark shows the capital first letter of its name on the colour `hsl(H, mark-saturation, mark-lightness)`. `H` is the hash of the id: starting at 0, each code point of the id folds as `H = (H * 31 + unit) % 360`, where `unit` is the first UTF-16 code unit of the code point. A plugin page references this section for its icon.
 
 ## Settings
 

@@ -643,7 +643,7 @@ func absFloat(v float64) float64 {
 
 // The mark of a project is a square of 28 points (settings-36 11.html, .p-ic) in the colour of its id. The sample lies 13 points left
 // of the letter: outside a square of 24 points, inside one of 28.
-func TestTheProjectMarkIsA28PointSquareOfItsIdHue(t *testing.T) {
+func TestTheMarkIsA28PointSquareOfItsIdHue(t *testing.T) {
 	f, _, _ := homeOfTwoProjects(t)
 	for _, project := range f.host.projects {
 		title, id := project["title"].(string), project["id"].(string)
@@ -658,6 +658,34 @@ func TestTheProjectMarkIsA28PointSquareOfItsIdHue(t *testing.T) {
 			if d := float64(value) - want[channel]; d > 2 || d < -2 {
 				t.Fatalf("the mark of %s at %v, %v is %v, want %v (hue of id %s)", title, x, y, got, want, id)
 			}
+		}
+	}
+}
+
+// The corner of a mark is rounded at mark-r, 6 points, whatever the theme radius is (settings-36 11.html, .p-ic). The theme slate has
+// no corner radius, so a mark that takes the theme radius has a square corner, and the sample 1 point inside both axes of the corner is
+// the mark colour; a mark of 6 points rounds that corner, and the sample shows the window instead.
+func TestTheMarkCornerIsRoundedAtMarkRWhateverTheTheme(t *testing.T) {
+	f, _, _ := homeOfTwoProjects(t)
+	f.run("core.settings.theme", map[string]any{"name": "slate", "mode": "light"})
+	f.settle()
+	for _, project := range f.host.projects {
+		title, id := project["title"].(string), project["id"].(string)
+		letter, ok := f.tester.Find(strings.ToUpper(title[:1]))
+		if !ok {
+			t.Fatalf("the home shows %q, without the mark of %s", f.tester.Texts(), title)
+		}
+		left, top := letter.X+letter.W/2-14, letter.Y+letter.H/2-14
+		got := f.pixelOf(left+1, top+1)
+		want := markRGB(id)
+		square := true
+		for channel, value := range []uint8{got.R, got.G, got.B} {
+			if d := float64(value) - want[channel]; d > 2 || d < -2 {
+				square = false
+			}
+		}
+		if square {
+			t.Fatalf("the corner of the mark of %s is %v, the mark colour %v: the corner is square, not rounded at mark-r", title, got, want)
 		}
 	}
 }

@@ -228,7 +228,7 @@ func (s *Shell) drawHomeRow(c *ui.Context, project projectRecord, selected bool)
 		row := s.binder.Press(c, "core.home.open", "core.home.open", project.ID, projectParam{project.ID})
 		row.Grow(1).MinWidth(0).AlignItems(ui.Center).Gap(m.space3).Label(project.Title)
 		row.Children(func() {
-			s.drawHomeLetter(c, project.ID, project.Title)
+			s.drawMark(c, project.ID, project.Title)
 			ui.Column(c).FillWidth().MinWidth(0).Children(func() {
 				ui.Row(c).Gap(m.space2).AlignItems(ui.Center).Children(func() {
 					ui.Text(c, project.Title).SingleLine().Ellipsis("…").LineHeight(m.lineHeight).FontSize(s.textControl()).TextColor(s.palette.Fg)
@@ -250,24 +250,25 @@ func (s *Shell) drawHomeRow(c *ui.Context, project projectRecord, selected bool)
 	})
 }
 
-// drawHomeLetter draws the mark of a project: the capital first letter of its name on the colour of its id.
-func (s *Shell) drawHomeLetter(c *ui.Context, id, name string) {
+// drawMark draws the mark of a project id: the capital first letter of the name on the colour of the id, in the square and the corner
+// radius of the design (settings-36 11.html, .p-ic). The plugin icon draws the same mark (projects.md#mark).
+func (s *Shell) drawMark(c *ui.Context, id, name string) {
 	m := s.metrics
 	letter := "?"
 	for _, r := range name {
 		letter = strings.ToUpper(string(r))
 		break
 	}
-	ui.Box(c).Size(m.projectMark, m.projectMark).Radius(s.radiusSmall()).Background(projectMarkColor(id, m.markSaturation, m.markLightness)).Center().Children(func() {
+	ui.Box(c).Size(m.markSize, m.markSize).Radius(m.markRadius).Background(markColor(id, m.markSaturation, m.markLightness)).Center().Children(func() {
 		ui.Text(c, letter).Bold().LineHeight(m.lineHeight).FontSize(s.textControl()).TextColor(s.palette.Card)
 	})
 }
 
-// projectMarkColor is the colour of the mark of a project id: the hue of projectMarkHue at the saturation and lightness of the
-// design, converted from HSL to RGB (settings-36 11.html, pIcon: hsl(hue 42% 42%)).
-func projectMarkColor(id string, saturation, lightness float32) ui.Color {
+// markColor is the colour of the mark of an id: the hue of markHue at the saturation and lightness of the design, converted from
+// HSL to RGB (settings-36 11.html, pIcon: hsl(hue 42% 42%)).
+func markColor(id string, saturation, lightness float32) ui.Color {
 	chroma := (1 - math.Abs(2*float64(lightness)-1)) * float64(saturation)
-	hp := float64(projectMarkHue(id)) / 60
+	hp := float64(markHue(id)) / 60
 	x := chroma * (1 - math.Abs(math.Mod(hp, 2)-1))
 	m := float64(lightness) - chroma/2
 	var r, g, b float64
@@ -288,9 +289,9 @@ func projectMarkColor(id string, saturation, lightness float32) ui.Color {
 	return ui.Color{R: uint8(math.Round((r + m) * 255)), G: uint8(math.Round((g + m) * 255)), B: uint8(math.Round((b + m) * 255)), A: 255}
 }
 
-// projectMarkHue is the hue of a project id in degrees: the hash of settings-36 11.html (pIcon), which folds the first UTF-16 code unit
+// markHue is the hue of an id in degrees: the hash of settings-36 11.html (pIcon), which folds the first UTF-16 code unit
 // of each code point of the id with the multiplier 31 modulo 360.
-func projectMarkHue(id string) int {
+func markHue(id string) int {
 	hue := 0
 	for _, r := range id {
 		unit := r

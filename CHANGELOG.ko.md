@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-27
+- F1290-23: 프로젝트 표지가 컴포넌트 Mark이며 측정값 mark, mark-saturation, mark-lightness, mark-r을 쓰고, 모서리는 6 point다.
 - F1290-23: 프로젝트 표지가 id 색상의 28 point 정사각형이고, 디자인의 채도와 명도를 쓴다.
 - F1290-23: 프로젝트 표지가 프로젝트 이름의 첫 글자를 대문자로 보인다.
 - F1290-23: 프로젝트 home 열이 home-w 이하 너비로 창 가운데에 놓인다.
