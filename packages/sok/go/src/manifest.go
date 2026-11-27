@@ -1567,40 +1567,69 @@ func checkPreview(where string, raw any) error {
 	return nil
 }
 
-// settingComponents is the component set of a settings declaration (docs/spec/settings.md#controls).
-var settingComponents = []string{"Toggle", "Segmented", "Select", "Text", "Number", "Slider", "Search", "Badge", "Chip", "Order", "Theme", "Button", "Status"}
+// settingCommonFields are the fields that every item may hold (docs/spec/settings.md#declarations).
+var settingCommonFields = []string{"component", "label", "description", "dependsOn", "validate"}
 
-// settingItemFields are the fields that an item may hold (docs/spec/settings.md#declarations); a component takes the subset its row needs.
-var settingItemFields = []string{"component", "label", "description", "key", "source", "default", "values", "min", "max", "step", "unit",
-	"dependsOn", "validate", "command", "commands", "kind", "maxLength", "tone", "variant", "disabled", "category"}
+// settingComponentFields are the fields that each component takes beyond the common fields (docs/spec/settings.md#controls).
+var settingComponentFields = map[string][]string{
+	"Toggle":    {"key", "source", "command", "default"},
+	"Segmented": {"key", "values", "default", "category"},
+	"Select":    {"key", "values", "category", "default"},
+	"Text":      {"key", "kind", "maxLength", "default"},
+	"Number":    {"key", "min", "max", "step", "unit", "default"},
+	"Slider":    {"key", "min", "max", "step", "unit", "default"},
+	"Search":    {"command"},
+	"Badge":     {"source", "tone"},
+	"Chip":      {"values", "source", "command"},
+	"Order":     {"key"},
+	"Theme":     {"key"},
+	"Button":    {"command", "variant", "disabled"},
+	"Status":    {"source", "commands"},
+}
+
+// settingKeyedComponents are the components that store a value under a key, so they need a key or a source and a default.
+var settingKeyedComponents = []string{"Toggle", "Segmented", "Select", "Text", "Number", "Slider", "Order", "Theme"}
+
+// settingError is the error of a settings declaration: the plugin, then the page, section or item that holds the error.
+func settingError(where, place, message string) error {
+	if place == "" {
+		return fmt.Errorf("%s: plugin.json settings: %s", where, message)
+	}
+	return fmt.Errorf("%s: plugin.json settings: %s: %s", where, place, message)
+}
 
 // checkSettings checks the settings declaration of plugin.json: an array of pages, each of sections, each of items
-// (docs/spec/settings.md#declarations). The flat form of a map of setting names is refused.
+// (docs/spec/settings.md#declarations). The flat form of a map of setting names is refused by name.
 func checkSettings(where string, raw any) error {
 	if _, flat := raw.(map[string]any); flat {
-		return fmt.Errorf("%s: plugin.json settings: the flat form is removed; declare settings as an array of pages (docs/spec/settings.md#declarations)", where)
+		return settingError(where, "", "the flat form is removed; declare settings as an array of pages (docs/spec/settings.md#declarations)")
 	}
 	pages, ok := raw.([]any)
 	if !ok {
-		return fmt.Errorf("%s: plugin.json settings: settings must be an array of pages", where)
+		return settingError(where, "", "settings must be an array of pages")
 	}
-	for i, rawPage := range pages {
-		if err := checkSettingPage(where, i, rawPage); err != nil {
+	for _, rawPage := range pages {
+		if err := checkSettingPage(where, rawPage); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
-// settingPlace names the page, section or item that a settings error belongs to, in the form of the reader's errors.
-func settingPlace(parts ...string) string {
-	return strings.Join(parts, ", ")
-}
-
 // settingText reports whether the value is a string of from low to high UTF-16 code units.
 func settingText(value any, low, high int) bool {
 	s, ok := value.(string)
 	return ok && utf16Length(s) >= low && utf16Length(s) <= high
+}
+
+// settingUnknown reports the first field of the object that the allowed fields do not name.
+func settingUnknown(where, place string, object map[string]any, allowed ...string) error {
+	for _, key := range sortedKeys(object) {
+		if !slices.Contains(allowed, key) {
+			return settingError(where, place, "unknown field "+key)
+		}
+	}
+	return nil
 }
 
 // isSettingAddress reports whether the value is an empty string or an http or https address of at most 2048 characters.
@@ -1613,37 +1642,34 @@ func isSettingAddress(value any) bool {
 }
 
 // checkSettingPage checks one page of the settings declaration.
-func checkSettingPage(where string, index int, raw any) error {
+func checkSettingPage(where string, raw any) error {
 	page, ok := raw.(map[string]any)
 	if !ok {
-		return fmt.Errorf("%s: plugin.json settings: page %d must be an object", where, index)
+		return settingError(where, "", "a page must be an object")
 	}
 	id, _ := page["id"].(string)
-	place := settingPlace(fmt.Sprintf("page %s", id))
-	at := func(message string) error {
-		return fmt.Errorf("%s: plugin.json settings: %s: %s", where, place, message)
-	}
+	place := "page " + id
 	if !idPattern.MatchString(id) {
-		return fmt.Errorf("%s: plugin.json settings: page %d: id must be a name", where, index)
+		return settingError(where, place, "id must be a lowercase name")
 	}
-	if err := only(where+": plugin.json settings: "+place, page, "id", "label", "description", "scope", "sections"); err != nil {
+	if err := settingUnknown(where, place, page, "id", "label", "description", "scope", "sections"); err != nil {
 		return err
 	}
 	if !settingText(page["label"], 1, settingLabelMax) {
-		return at(fmt.Sprintf("label must be 1 to %d characters", settingLabelMax))
+		return settingError(where, place, fmt.Sprintf("label must be 1 to %d characters", settingLabelMax))
 	}
 	if !settingText(page["description"], 1, settingDescriptionMax) {
-		return at(fmt.Sprintf("description must be 1 to %d characters", settingDescriptionMax))
+		return settingError(where, place, fmt.Sprintf("description must be 1 to %d characters", settingDescriptionMax))
 	}
 	if scope, has := page["scope"]; has && scope != "global" {
-		return at(`scope must be "global"`)
+		return settingError(where, place, `scope must be "global"`)
 	}
 	sections, ok := page["sections"].([]any)
 	if !ok || len(sections) == 0 {
-		return at("sections must be a non-empty array of sections")
+		return settingError(where, place, "sections must be a non-empty array")
 	}
-	for i, rawSection := range sections {
-		if err := checkSettingSection(where, place, i, rawSection); err != nil {
+	for _, rawSection := range sections {
+		if err := checkSettingSection(where, place, rawSection); err != nil {
 			return err
 		}
 	}
@@ -1651,31 +1677,28 @@ func checkSettingPage(where string, index int, raw any) error {
 }
 
 // checkSettingSection checks one section of a page.
-func checkSettingSection(where, page string, index int, raw any) error {
+func checkSettingSection(where, page string, raw any) error {
 	section, ok := raw.(map[string]any)
 	if !ok {
-		return fmt.Errorf("%s: plugin.json settings: %s, section %d must be an object", where, page, index)
+		return settingError(where, page, "a section must be an object")
 	}
 	id, _ := section["id"].(string)
-	place := settingPlace(page, fmt.Sprintf("section %s", id))
-	at := func(message string) error {
-		return fmt.Errorf("%s: plugin.json settings: %s: %s", where, place, message)
-	}
+	place := page + ", section " + id
 	if !idPattern.MatchString(id) {
-		return at("id must be a name")
+		return settingError(where, place, "id must be a lowercase name")
 	}
-	if err := only(where+": plugin.json settings: "+place, section, "id", "label", "description", "items"); err != nil {
+	if err := settingUnknown(where, place, section, "id", "label", "description", "items"); err != nil {
 		return err
 	}
 	if !settingText(section["label"], 1, settingLabelMax) {
-		return at(fmt.Sprintf("label must be 1 to %d characters", settingLabelMax))
+		return settingError(where, place, fmt.Sprintf("label must be 1 to %d characters", settingLabelMax))
 	}
 	if described, has := section["description"]; has && !settingText(described, 1, settingDescriptionMax) {
-		return at(fmt.Sprintf("description must be 1 to %d characters", settingDescriptionMax))
+		return settingError(where, place, fmt.Sprintf("description must be 1 to %d characters", settingDescriptionMax))
 	}
 	items, ok := section["items"].([]any)
 	if !ok {
-		return at("items must be an array of items")
+		return settingError(where, place, "items must be an array")
 	}
 	for i, rawItem := range items {
 		if err := checkSettingItem(where, place, i, rawItem); err != nil {
@@ -1685,77 +1708,81 @@ func checkSettingSection(where, page string, index int, raw any) error {
 	return nil
 }
 
-// checkSettingItem checks one item of a section: its component, its key or source and the props and limits of the component.
+// checkSettingItem checks one item of a section: its component, its key or source, the fields the component takes and the
+// value rules of the component (docs/spec/settings.md#controls).
 func checkSettingItem(where, section string, index int, raw any) error {
+	place := fmt.Sprintf("%s, item %d", section, index)
 	item, ok := raw.(map[string]any)
 	if !ok {
-		return fmt.Errorf("%s: plugin.json settings: %s, item %d must be an object", where, section, index)
-	}
-	place := settingPlace(section, fmt.Sprintf("item %d", index))
-	at := func(message string) error {
-		return fmt.Errorf("%s: plugin.json settings: %s: %s", where, place, message)
-	}
-	if err := only(where+": plugin.json settings: "+place, item, settingItemFields...); err != nil {
-		return err
+		return settingError(where, place, "item must be an object")
 	}
 	component, _ := item["component"].(string)
-	if !slices.Contains(settingComponents, component) {
-		return at(fmt.Sprintf("component %s is not in the component set", jsFieldText(item, "component")))
+	takes, known := settingComponentFields[component]
+	if !known {
+		return settingError(where, place, fmt.Sprintf("component %s is not in the component set", jsFieldText(item, "component")))
+	}
+	if err := settingUnknown(where, place, item, append(append([]string{}, settingCommonFields...), takes...)...); err != nil {
+		return err
 	}
 	if !settingText(item["label"], 1, settingLabelMax) {
-		return at(fmt.Sprintf("label must be 1 to %d characters", settingLabelMax))
+		return settingError(where, place, fmt.Sprintf("label must be 1 to %d characters", settingLabelMax))
 	}
 	if described, has := item["description"]; has && !settingText(described, 1, settingDescriptionMax) {
-		return at(fmt.Sprintf("description must be 1 to %d characters", settingDescriptionMax))
+		return settingError(where, place, fmt.Sprintf("description must be 1 to %d characters", settingDescriptionMax))
 	}
 	key, hasKey := item["key"]
 	source, hasSource := item["source"]
 	if hasKey && hasSource {
-		return at("an item sets key or source, not both")
+		return settingError(where, place, "an item sets key or source, not both")
 	}
 	if hasKey {
-		name, isText := key.(string)
-		if !isText || !settingPattern.MatchString(name) {
-			return at("key must be a setting name")
+		if name, isText := key.(string); !isText || !settingPattern.MatchString(name) {
+			return settingError(where, place, "invalid setting name "+jsValueText(key))
 		}
 	}
 	if hasSource {
 		if name, isText := source.(string); !isText || name == "" {
-			return at("source must be a non-empty name")
+			return settingError(where, place, "source must be a name")
 		}
 	}
 	if (component == "Status" || component == "Badge") && !hasSource {
-		return at(fmt.Sprintf("component %s needs a source", component))
+		return settingError(where, place, fmt.Sprintf("component %s needs a source", component))
 	}
 	if component == "Chip" && !hasSource && item["values"] == nil {
-		return at("component Chip needs values or a source")
+		return settingError(where, place, "component Chip needs values or a source")
 	}
-	if !hasKey && !hasSource && (component == "Segmented" || component == "Select" || component == "Text" || component == "Number" || component == "Slider" || component == "Order" || component == "Theme" || component == "Toggle") {
-		return at(fmt.Sprintf("component %s needs a key", component))
+	if slices.Contains(settingKeyedComponents, component) && !hasKey && !hasSource {
+		return settingError(where, place, fmt.Sprintf("component %s needs a key or a source", component))
 	}
-	if err := checkSettingComponent(at, component, item); err != nil {
+	if slices.Contains(settingKeyedComponents, component) && hasKey {
+		if _, has := item["default"]; !has {
+			return settingError(where, place, "default is required")
+		}
+	}
+	if err := checkSettingComponent(where, place, component, item); err != nil {
 		return err
 	}
 	if raw, has := item["dependsOn"]; has {
 		dep, ok := raw.(map[string]any)
 		if !ok || !settingText(dep["key"], 1, math.MaxInt) {
-			return at("dependsOn must be an object with a key and a value")
+			return settingError(where, place, "dependsOn must be an object with a key and a value")
 		}
 		if _, has := dep["value"]; !has {
-			return at("dependsOn must be an object with a key and a value")
+			return settingError(where, place, "dependsOn must be an object with a key and a value")
 		}
 	}
 	if raw, has := item["validate"]; has {
 		validate, ok := raw.(map[string]any)
 		if !ok || !settingText(validate["pattern"], 1, math.MaxInt) || !settingText(validate["message"], 1, math.MaxInt) {
-			return at("validate must be an object with a pattern and a message")
+			return settingError(where, place, "validate must be an object with a pattern and a message")
 		}
 	}
 	return nil
 }
 
-// checkSettingComponent checks the props and limits that the component of an item takes (docs/spec/settings.md#controls).
-func checkSettingComponent(at func(string) error, component string, item map[string]any) error {
+// checkSettingComponent checks the value rules and the limits of the component of an item.
+func checkSettingComponent(where, place, component string, item map[string]any) error {
+	at := func(message string) error { return settingError(where, place, message) }
 	switch component {
 	case "Toggle":
 		if _, has := item["source"]; has && item["command"] == nil {
@@ -1767,12 +1794,14 @@ func checkSettingComponent(at func(string) error, component string, item map[str
 			}
 		}
 	case "Segmented", "Select":
-		_, hasCategory := item["category"]
-		if component == "Select" && hasCategory {
+		if _, has := item["category"]; has {
+			if component != "Select" {
+				return at("category needs component Select")
+			}
 			if !isPluginCategory(item["category"]) {
 				return at(fmt.Sprintf("category %s is not a plugin category of core", jsFieldText(item, "category")))
 			}
-			break
+			return nil
 		}
 		values, ok := item["values"].([]any)
 		if !ok {
@@ -1787,61 +1816,78 @@ func checkSettingComponent(at func(string) error, component string, item map[str
 		seen := map[string]bool{}
 		for _, rawValue := range values {
 			value, ok := rawValue.(map[string]any)
-			if !ok || !settingText(value["value"], 1, math.MaxInt) || seen[value["value"].(string)] || !settingText(value["label"], 1, settingLabelMax) {
-				return at("values must be distinct values, each with a value and a label")
+			name, _ := value["value"].(string)
+			if !ok || name == "" || seen[name] || !settingText(value["label"], 1, settingLabelMax) {
+				return at("values must be distinct non-empty strings")
 			}
-			seen[value["value"].(string)] = true
+			seen[name] = true
 		}
-		if d, has := item["default"]; has {
-			if name, isText := d.(string); !isText || !seen[name] {
-				return at("default must be one of values")
-			}
+		if name, isText := item["default"].(string); !isText || !seen[name] {
+			return at("default must be one of values")
 		}
 	case "Text":
 		kind, isText := item["kind"].(string)
 		if !isText || (kind != "text" && kind != "address") {
 			return at("kind must be text or address")
 		}
-		if max, has := item["maxLength"]; has {
-			if n, isInt := integerValue(max); !isInt || n < 1 {
-				return at("maxLength must be a positive integer")
+		if kind == "address" {
+			if !isSettingAddress(item["default"]) {
+				return at("address default must be empty or an http or https address")
 			}
+			return nil
 		}
-		if kind == "address" && !isSettingAddress(item["default"]) {
-			return at("address default must be empty or an http or https address")
+		value, okDefault := item["default"].(string)
+		if max, has := item["maxLength"]; has {
+			n, isInt := integerValue(max)
+			if !isInt || n < 1 || !okDefault || float64(utf16Length(value)) > n {
+				return at("string default and maxLength are invalid")
+			}
+		} else if !okDefault {
+			return at("string default and maxLength are invalid")
 		}
 	case "Number", "Slider":
 		low, okMin := integerValue(item["min"])
 		high, okMax := integerValue(item["max"])
 		if !okMin || !okMax {
-			return at(fmt.Sprintf("component %s needs integer min and max", component))
+			return at("integer default and bounds are invalid")
 		}
 		if component == "Slider" {
-			if _, has := item["step"]; !has {
-				return at("component Slider needs min, max, step and unit")
-			}
-			if _, has := item["unit"]; !has {
-				return at("component Slider needs min, max, step and unit")
+			_, okStep := integerValue(item["step"])
+			unit, okUnit := item["unit"].(string)
+			if !okStep || !okUnit || unit == "" {
+				return at("component Slider needs an integer step and a unit")
 			}
 			if low >= high {
-				return at("min must be below max")
+				return at("integer default and bounds are invalid")
 			}
 		} else if low > high {
-			return at("min must not be above max")
+			return at("integer default and bounds are invalid")
 		}
 		if d, has := item["default"]; has {
 			n, isInt := integerValue(d)
 			if !isInt || n < low || n > high {
-				return at("default must be an integer from min to max")
+				return at("integer default and bounds are invalid")
 			}
 		}
 	case "Search", "Chip", "Button":
 		if item["command"] == nil {
 			return at(fmt.Sprintf("component %s needs a command", component))
 		}
+		if component == "Chip" {
+			if values, has := item["values"]; has {
+				if list, isList := values.([]any); !isList || len(list) == 0 {
+					return at("component Chip needs values or a source")
+				}
+			}
+		}
 		if component == "Button" {
 			if variant, _ := item["variant"].(string); variant != "sm" && variant != "primary" {
 				return at("variant must be sm or primary")
+			}
+			if d, has := item["disabled"]; has {
+				if _, isBool := d.(bool); !isBool {
+					return at("disabled must be a boolean")
+				}
 			}
 		}
 	case "Badge":
@@ -1855,8 +1901,6 @@ func checkSettingComponent(at func(string) error, component string, item map[str
 		if !ok || len(commands) == 0 {
 			return at("component Status needs commands")
 		}
-	case "Order", "Theme":
-		// default: no props beyond the key.
 	}
 	return nil
 }
