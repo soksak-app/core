@@ -1096,6 +1096,33 @@ fn check_programs(where_: &str, raw: &Value) -> Result<(), String> {
     Ok(())
 }
 
+/// Returns the declared keys of the settings declaration of a plugin: the key of each item of each section of each page
+/// (docs/spec/settings.md#declarations). An item with a source declares no key. A declaration that is not an array of pages
+/// of sections of items is refused, because a background cannot name its keys.
+fn declared_setting_keys(
+    where_: &str,
+    settings: Option<&Value>,
+) -> Result<BTreeSet<String>, String> {
+    let malformed = || format!("{where_} background: settings must be an array of pages");
+    let mut keys = BTreeSet::new();
+    let Some(settings) = settings else {
+        return Ok(keys); // default: a plugin without a settings declaration declares no key.
+    };
+    for page in settings.as_array().ok_or_else(malformed)? {
+        let sections = page["sections"].as_array().ok_or_else(malformed)?;
+        for section in sections {
+            let items = section["items"].as_array().ok_or_else(malformed)?;
+            for item in items {
+                let item = item.as_object().ok_or_else(malformed)?;
+                if let Some(key) = item.get("key").and_then(Value::as_str) {
+                    keys.insert(key.to_string());
+                }
+            }
+        }
+    }
+    Ok(keys)
+}
+
 /// Checks the background declaration (checkBackground of the reader). `sidecars` are the dependency names.
 fn check_background(
     where_: &str,
@@ -1115,15 +1142,19 @@ fn check_background(
         let fields = fields_raw.as_object().ok_or_else(|| {
             format!("{where_} background: settings must map request fields to setting names")
         })?;
-        let declared = settings.and_then(Value::as_object);
+        let mut declared: Option<BTreeSet<String>> = None;
         for field in sorted_keys(fields) {
             if field == "operation" {
                 return Err(format!(
                     "{where_} background: a setting cannot replace operation"
                 ));
             }
+            if declared.is_none() {
+                declared = Some(declared_setting_keys(where_, settings)?);
+            }
             let setting = fields[field.as_str()].as_str();
-            let is_declared = setting.is_some_and(|s| declared.is_some_and(|d| d.contains_key(s)));
+            let is_declared =
+                setting.is_some_and(|s| declared.as_ref().is_some_and(|keys| keys.contains(s)));
             if !is_declared {
                 return Err(format!(
                     "{where_} background: setting {} is not declared by the plugin",
