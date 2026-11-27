@@ -659,6 +659,13 @@ func (s *Shell) choose(b *settingsBuilder, key string, options [][2]string, now 
 			box.WriteString(labels[value])
 		}
 		b.add(SettingsControl{Name: "core.settings-tab.segmented", Key: text(key), Label: box.String(), kind: controlSegment})
+		// Each segment is one choice entry of the status, with its label, its on state and the command of its setting; the drawn
+		// segments are not status entries (docs/spec/settings.md#controls).
+		for _, value := range values {
+			on := value == now
+			b.add(SettingsControl{Name: "core.settings-tab.choice", Key: text(key), Label: labels[value], Value: text(value), On: &on, Command: command, Disabled: disabled, kind: kind, param: param})
+		}
+		return &SettingsControl{Name: "core.settings-tab.choice", Key: text(key), Value: text(now), Command: command, Options: values, Disabled: disabled, kind: kind, param: param, labels: labels}, nil
 	}
 	return b.add(SettingsControl{Name: "core.settings-tab.choice", Key: text(key), Value: text(now), Command: command, Options: values, Disabled: disabled, kind: kind, param: param, labels: labels}), nil
 }

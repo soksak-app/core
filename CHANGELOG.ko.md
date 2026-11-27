@@ -8,6 +8,7 @@
 - F1329-4: 기능 연결 F937-49가 mygo fork의 replace 줄을 version 없이 가리킨다.
 - F1329-3: 기능 연결 F686-3이 base callback 42개의 native callback check를 가리킨다.
 - F1329-2: 기능 연결 F502-18과 F617이 error를 반환하는 signature로 followSettings와 viewSidecarMessage를 가리킨다.
+- F1328-2: mygo status는 Segmented의 값마다 라벨, `on` 상태, 설정의 명령을 가진 choice 항목 하나를 box 항목 뒤에 나열한다.
 - F1329-1: 기능 연결 F1231이 F1231-3이 이름을 바꾼 missing plugin 경고의 현재 test를 가리킨다.
 - F1317-3: 검색 행 픽스처 항목 `gamma`가 index 멤버 `maker`, `categories`, `updated`를 가져, 레지스트리 reader가 받아들이고 검색 행 테스트가 통과한다.
 - F1311-2: view-calls 페이지-와이어 하네스는 view 문서의 window error 이벤트를 기록하므로, 호스트가 거부한 view 이벤트는 그 텍스트와 함께 보고되며 하네스에서 보고가 더 이상 throw하지 않는다.

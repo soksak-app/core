@@ -1354,8 +1354,16 @@ func TestTheLookAndBehaviorPagesDrawEachFormWithItsOneControl(t *testing.T) {
 					found = append(found, control.Name)
 				}
 			}
-			if len(found) != 1 || found[0] != form.name {
-				t.Errorf("%s: %s has the controls %q, want one %s", page.page, form.key, found, form.name)
+			// A segment is its box and one choice entry per value; every other form is one entry (docs/spec/settings.md#controls).
+			ok := len(found) == 1 && found[0] == form.name
+			if form.kind == "segment" {
+				ok = len(found) >= 3 && found[0] == "core.settings-tab.segmented"
+				for _, name := range found[1:] {
+					ok = ok && name == form.name
+				}
+			}
+			if !ok {
+				t.Errorf("%s: %s has the controls %q, want one %s, or a segmented box and its choices", page.page, form.key, found, form.name)
 			}
 			switch form.kind {
 			case "segment":
@@ -1384,7 +1392,7 @@ func TestCardArrangeIsDrawnAsItsSegment(t *testing.T) {
 		t.Fatalf("the segment changed cardArrange to %v", got)
 	}
 	for _, control := range f.modal().Controls {
-		if control.Key != nil && *control.Key == "cardArrange" && (control.Command == nil || control.Command.Name != "core.settings.change" || control.Command.Params["scope"] != "common") {
+		if control.Name == "core.settings-tab.choice" && control.Key != nil && *control.Key == "cardArrange" && (control.Command == nil || control.Command.Name != "core.settings.change" || control.Command.Params["scope"] != "common") {
 			t.Fatalf("the segment of cardArrange runs %+v", control.Command)
 		}
 	}

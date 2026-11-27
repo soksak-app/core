@@ -8,6 +8,7 @@
 - F1329-4: The feature link F937-49 names the replace line of the mygo fork without its version.
 - F1329-3: The feature link F686-3 names the native callback check of 42 base callbacks.
 - F1329-2: The feature links F502-18 and F617 name followSettings and viewSidecarMessage by their signatures that return an error.
+- F1328-2: The mygo status lists each value of a Segmented as one choice entry with its label, its `on` state and the command of its setting, after the box entry.
 - F1329-1: The feature link F1231 names the current tests of the missing plugin warning, which F1231-3 renamed.
 - F1317-3: The search-rows fixture entry `gamma` carries the index members `maker`, `categories` and `updated`, so the registry reader accepts it and the search rows test passes.
 - F1311-2: The page-wire harness of view-calls records the window error events of the view document, so a view event that the host refuses is reported with its text, and the report no longer throws in the harness.
