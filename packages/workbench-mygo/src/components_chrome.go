@@ -6,6 +6,7 @@ package workbench
 import (
 	"fmt"
 	"strconv"
+	"strings"
 
 	"github.com/egoist/mygo/ui"
 )
@@ -121,4 +122,34 @@ func (s *Shell) drawAct(c *ui.Context, button ui.Element, title, icon string, on
 			badge()
 		}
 	})
+}
+
+// drawBrand draws the logo of the workbench as the element core.chrome.projects, the first element of the title bar. A press on it runs
+// core.projects.browse (docs/spec/external-sidebars.md#window-tools).
+func (s *Shell) drawBrand(c *ui.Context) {
+	s.binder.Press(c, "core.chrome.projects", "core.projects.browse", "", nil).Shrink(0).MarginEnd(s.frameLength(s.metrics.brandGap)).Role(ui.RoleButton).Label("soksak").Children(func() {
+		s.drawLogo(c)
+	})
+}
+
+// drawLogo draws the logo image of the workbench in its declared box, in the color of the mode. It is not a control: the title bar
+// presses it, and the project home shows it without a press, since its brand is not a control (settings-36 11.html, .ln-brand).
+func (s *Shell) drawLogo(c *ui.Context) {
+	s.drawLogoAt(c, s.frameLength(float32(s.settings.Value("size").(float64))*s.metrics.brandLogoAtBase/s.metrics.textBase))
+}
+
+// drawLogoAt draws the brand logo at height DIPs, keeping its declared proportions.
+func (s *Shell) drawLogoAt(c *ui.Context, height float32) {
+	box := s.options.Declared.ChromeValue("brand-logo-box")
+	var left, top, wide, high float32
+	if _, err := fmt.Sscanf(box, "%g %g %g %g", &left, &top, &wide, &high); err != nil {
+		s.fail(fmt.Errorf("the chrome value brand-logo-box %q: %w", box, err))
+		return
+	}
+	mode := "brand-text-dark"
+	if s.settings.Value("mode") == "light" {
+		mode = "brand-text-light"
+	}
+	text := s.options.Declared.ChromeValue(mode)
+	ui.Image(c, s.declaredIcon(box, "", strings.ReplaceAll(s.options.Declared.Icons["brand-logo"], "currentColor", text))).Size(height*wide/high, height)
 }
