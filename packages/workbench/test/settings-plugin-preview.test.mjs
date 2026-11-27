@@ -42,5 +42,5 @@ test("a plugin without dependencies shows 없음 in the row 필요, and the line
   const install = section().querySelector('.set-row[data-row="install"] [data-expose="core.settings-tab.plugins.action"]');
   assert.equal(install?.textContent, "설치");
   const after = section().querySelector(":scope > .set-box + p.set-group__desc");
-  assert.equal(after?.textContent, "설정을 선언한 플러그인은 설치하면 메뉴 ‘설정이 있는 플러그인’에 들어오고, 이 페이지에 그 설정이 나타난다.");
+  assert.equal(after?.textContent, "설치하면 왼쪽 ‘설정이 있는 플러그인’에 들어오고, 이 페이지에 그 설정이 나타난다.");
 });

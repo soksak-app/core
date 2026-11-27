@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-28
+- F1217-17-9-2: The plugin page before installation ends with the line of the design, which says the plugin enters the left menu after installation.
 - F1217-17-8-1: The description of Browse names the categories, as the design states it.
 - F1217-17-7-7: The browse card of Installed has a bold title at the declared text size, and its text names the category and maker filters of the design.
 - F1217-17-7-6: The browse card below the installed plugin rows is a dashed row box with its declared gap, space above, padding and radius.

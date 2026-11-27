@@ -335,7 +335,7 @@ Before installation the page shows:
 | `사이드카` | The name and the range of each sidecar, or `없음` |
 | `더하는 것` | `사이드바 섹션 <n> · 설정 <n> · <기여>` from the loaded manifest, or `—` when no manifest is loaded |
 
-- The line `설정을 선언한 플러그인은 설치하면 메뉴 ‘설정이 있는 플러그인’에 들어오고, 이 페이지에 그 설정이 나타난다.`
+- The line `설치하면 왼쪽 ‘설정이 있는 플러그인’에 들어오고, 이 페이지에 그 설정이 나타난다.`
 
 After installation the page shows an info card with these rows:
 
