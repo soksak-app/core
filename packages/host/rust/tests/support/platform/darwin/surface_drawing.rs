@@ -80,6 +80,30 @@ pub fn close_window(window: *mut c_void) -> Result<(), String> {
     objc2::rc::autoreleasepool(|_| native_error(unsafe { sp_host_test_window_close(window) }))
 }
 
+/// Runs the work that the application queued on the UI thread before this call. The queue is first in first out, so a marker
+/// queued now runs after every earlier work; the run loop runs until the marker ran (sp_ui_enqueue, native/darwin/src/ui_queue.m).
+pub fn drain_ui_queue() {
+    unsafe extern "C" {
+        fn sp_ui_enqueue(callback: extern "C" fn(usize), context: usize);
+    }
+    extern "C" fn mark(context: usize) {
+        let done = unsafe { &*(context as *const AtomicBool) };
+        done.store(true, Ordering::SeqCst);
+        CFRunLoop::get_main().stop();
+    }
+    let done = AtomicBool::new(false);
+    unsafe { sp_ui_enqueue(mark, &done as *const AtomicBool as usize) };
+    while !done.load(Ordering::SeqCst) {
+        objc2::rc::autoreleasepool(|_| {
+            CFRunLoop::run_in_mode(
+                unsafe { kCFRunLoopDefaultMode },
+                std::time::Duration::from_secs(10),
+                false,
+            );
+        });
+    }
+}
+
 /// The end of the data store that `end_document_store` waits for: `None` until the store ended, then its error, if any.
 type StoreEnd = std::cell::RefCell<Option<Result<(), String>>>;
 
@@ -109,11 +133,13 @@ pub fn end_document_store(directory: &str) -> Result<(), String> {
         )
     };
     while end.borrow().is_none() {
-        CFRunLoop::run_in_mode(
-            unsafe { kCFRunLoopDefaultMode },
-            std::time::Duration::from_secs(10),
-            false,
-        );
+        objc2::rc::autoreleasepool(|_| {
+            CFRunLoop::run_in_mode(
+                unsafe { kCFRunLoopDefaultMode },
+                std::time::Duration::from_secs(10),
+                false,
+            );
+        });
     }
     end.into_inner().expect("the store ended")
 }

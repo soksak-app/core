@@ -143,16 +143,22 @@ fn a_view_created_after_a_main_page_reload_applies_the_current_theme() -> Result
         Ok(1),
     ));
     framework.add_window(frontend.clone());
-    let webview = app.webview_of(frontend, "fixture");
+    let webview = app.webview_of(frontend.clone(), "fixture");
     let records = Arc::new(windows::WindowData::default());
     soksak_host::manage_start_state(&app);
+    // The dialog holds of the application, which the closing of the window reads, as the start of the host sets them.
+    soksak_host::exposure::hold_dialogs_for_test(&app);
     // The view messages of the window write their records through the event log of the application.
     app.manage(log.clone());
     windows::register_records(&app.state::<windows::Windows>(), "fixture", records.clone());
     let sidecars = installed::new_installed_sidecars::<Window>(config.path().to_path_buf());
-    let outcome = sidecars.and_then(|sidecars| {
+    // The views of the window are created and closed in one autorelease pool, as NSApplication runs each event: the objects that the
+    // creation and the close autorelease are released when the pool ends, so the store end does not wait for them.
+    let (outcome, closed) = objc2::rc::autoreleasepool(|_| {
+        let outcome = sidecars.and_then(|sidecars| {
         app.manage(sidecars);
         let window = webview.window();
+        windows::register_for_test(window.clone())?;
         (|| -> Result<(), String> {
             // The theme of the window is the theme that the page selected before the reload; the view created after the reload
             // reads it in its start script.
@@ -203,7 +209,12 @@ fn a_view_created_after_a_main_page_reload_applies_the_current_theme() -> Result
             Ok(())
         })()
     });
-    let closed = surface_drawing::close_window(native);
+        let closed = surface_drawing::close_window(native);
+        frontend.destroyed();
+        // The window close queues the close of its surfaces and documents on the UI thread; the store ends after that work ran.
+        surface_drawing::drain_ui_queue();
+        (outcome, closed)
+    });
     let store =
         surface_drawing::end_document_store(&config.path().join("document-data").to_string_lossy());
     outcome.and(closed).and(store)

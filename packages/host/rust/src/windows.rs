@@ -1069,6 +1069,12 @@ pub fn placement_changed(
     }
 }
 
+/// Registers the window as the production start registers it. The host tests run the registration with the platform of their process.
+#[cfg(feature = "host-test")]
+pub fn register_for_test(window: Window) -> Result<(), String> {
+    register(window)
+}
+
 pub(crate) fn register(window: Window) -> Result<(), String> {
     let context = Arc::new(WindowData::default());
     window

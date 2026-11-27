@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1237-4: 뷰 테스트는 생성과 close 단계를 하나의 autorelease 풀에서 실행해, store end가 테스트 풀을 기다리지 않아요.
 - F1283-1: 설정, 설치, 로그, 플러그인, 노출 제목을 가리키는 기록 링크가 spec에 있는 제목을 가리킨다.
 - F1239-3: 설정 탭이 project home에서 열리는지 e2e window check로 확인한다. home에서 열고 pane, search, 첫 menu item의 rect를 읽는다.
 - F1217-12-8-1: settings theme을 이름 붙인 page-wire case가 setTheme이 보내는 ok, warn token을 기록한다.

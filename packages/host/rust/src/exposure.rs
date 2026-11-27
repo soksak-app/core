@@ -1666,6 +1666,13 @@ pub(crate) fn log_notice_changed(app: &AppHandle, notice: &crate::debug_follow::
     }
 }
 
+/// Starts the dialog holds of the application as the start of the host does. The host tests call it to manage the states that
+/// the closing of a window reads.
+#[cfg(feature = "host-test")]
+pub fn hold_dialogs_for_test(app: &AppHandle) {
+    hold_dialogs(app);
+}
+
 /// Holds the dialogs of the windows whose host.dialog a client watches. A changed value is sent to the watching
 /// connections by one thread in the order of the changes, because a write of the endpoint can wait for a connection
 /// (docs/spec/exposure.md#dialogs). It is called before endpoint.json is written.
