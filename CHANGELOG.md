@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1217-17-2-5: The project scope cases of the sidebar sizes in the e2e test check the disabled common-only slider and that no project value is written; the web test refuses a project file that holds sidebarWidth.
 - F1217-17-2-3: The sidebar size rows are verified in both scopes against the settings spec (ranges 60–800; common and project); the design differences stay as the spec states.
 - F1217-17-2-2: The 프로젝트 폴더 row shows the badge 전역 전용 in the project scope, as the settings spec states.
 - F1217-17-2-4: The sidebar size rows use the design file ranges (minimum 80–400, maximum 200–800, first width 80–800), a slider step of 10, and are common only; a project file that holds one of the three keys fails to load with the common-only error.

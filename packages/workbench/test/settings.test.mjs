@@ -250,6 +250,12 @@ test('a project write of each common-only key fails with the message of the host
 
 // The memory saver settings are common-only, memorySaver is a boolean defaulting to true and memorySaverDelay an integer
 // from 5 to 720 minutes defaulting to 120 (docs/spec/settings.md#values).
+test('a project file that holds a sidebar size is refused and the common size applies', async () => {
+  const { beginSettings } = await import('../settings.js?test=sidebar-size-project');
+  assert.throws(() => beginSettings({ common: { sidebarWidth: 240 }, projects: [{ id: 'prj-a', settings: { sidebarWidth: 300 } }] }, 'prj-a'),
+    { message: 'project settings: sidebarWidth is common-only' });
+});
+
 test('the memory saver settings are common-only with their defaults and ranges', async () => {
   const wire = selectPageWire('settings-memory-saver');
   const { beginSettings, set: change, value } = await import('../settings.js?test=memory-saver');
