@@ -212,10 +212,7 @@ func (s *Shell) declaredControl(b *settingsBuilder, item DeclaredItem, key strin
 		}
 		return s.stepper(b, key, [2]float64{item.Min, item.Max}, item.Unit, step), nil
 	case "Slider":
-		// The Slider component shows its value in an editable number box; the sliders of the workbench pages show it as text.
-		control := s.slide(b, key, [2]float64{item.Min, item.Max}, item.Unit)
-		control.numberBox = true
-		return control, nil
+		return s.slide(b, key, [2]float64{item.Min, item.Max}, item.Unit), nil
 	case "Text":
 		if item.Kind == "address" {
 			control := s.textField(b, key, 2048)

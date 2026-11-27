@@ -48,7 +48,7 @@ func TestAButtonOfARowWithoutANameStandsInTheControlColumn(t *testing.T) {
 // The slider of the page is as tall as its track.
 func TestASliderIsAsTallAsItsTrack(t *testing.T) {
 	f := opened(t)
-	if slider := f.box("core.settings-tab.step", "gap"); !designNear(slider.H, 3) {
+	if slider := f.box("core.settings-tab.set", "gap"); !designNear(slider.H, 3) {
 		t.Fatalf("the slider is %v tall, want 3", slider.H)
 	}
 }

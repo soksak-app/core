@@ -72,7 +72,7 @@ func TestADependentRowIsDisabledWhileItsParentIsOff(t *testing.T) {
 	// A control that takes no press has no press action in the element tree.
 	delayPresses := func() bool {
 		t.Helper()
-		return exposedNodeOf(f, "core.settings-tab.step", "memorySaverDelay").Actions&ui.ActionPress != 0
+		return exposedNodeOf(f, "core.settings-tab.set", "memorySaverDelay").Actions&ui.ActionPress != 0
 	}
 	if !delayPresses() {
 		t.Fatal("the delay takes no press while the memory saver is on")

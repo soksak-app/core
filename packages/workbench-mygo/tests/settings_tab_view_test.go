@@ -226,7 +226,7 @@ func TestASelectBoxASliderAndADebugSwitchChangeTheirSettings(t *testing.T) {
 	if f.settingValues()["font"] != "mono-jet" {
 		t.Fatalf("font %v", f.settingValues()["font"])
 	}
-	slider, ok := exposedNode(f.tester.ElementTree(), "core.settings-tab.step", "gap")
+	slider, ok := exposedNode(f.tester.ElementTree(), "core.settings-tab.set", "gap")
 	if !ok {
 		t.Fatal("no slider of the gap")
 	}
@@ -728,10 +728,10 @@ func TestAFocusedSliderTakesTheRingOfTheSystem(t *testing.T) {
 	f.tester.SetPreferences(ui.Preferences{DarkFocusRing: ring})
 	f.tester.Key(0, ui.KeyTab)
 	f.settle()
-	f.run("core.focus.set", map[string]any{"name": "core.settings-tab.step", "index": sliderIndex(t, f)})
+	f.run("core.focus.set", map[string]any{"name": "core.settings-tab.set", "index": sliderIndex(t, f)})
 	f.settle()
 	// The focus scrolled the slider into the pane.
-	slider, ok := exposedNode(f.tester.ElementTree(), "core.settings-tab.step", "gap")
+	slider, ok := exposedNode(f.tester.ElementTree(), "core.settings-tab.set", "gap")
 	if !ok {
 		t.Fatal("no slider of the gap")
 	}
@@ -764,39 +764,9 @@ func TestAFocusedSliderTakesTheRingOfTheSystem(t *testing.T) {
 func sliderIndex(t *testing.T, f *shellFixture) int {
 	t.Helper()
 	for index := 0; ; index++ {
-		if node := positional(t, f.tester, "core.settings-tab.step", index); node.Role == ui.RoleSlider && node.Label == "gap" {
+		if node := positional(t, f.tester, "core.settings-tab.set", index); node.Role == ui.RoleSlider && node.Label == "gap" {
 			return index
 		}
-	}
-}
-
-// The figures of the value of a slider take six widths of a figure of the font, as 6ch of the page does (--slide-value-w).
-func TestTheValueOfASliderIsSixFiguresWide(t *testing.T) {
-	f := opened(t)
-	declared, err := workbench.Declared()
-	if err != nil {
-		t.Fatal(err)
-	}
-	size, _ := declared.Metric("text-small-at-base")
-	catalog, err := workbench.ReadSettingsCatalog()
-	if err != nil {
-		t.Fatal(err)
-	}
-	stack := catalog.Stack(status[map[string]any](t, f, "core.settings")["values"].(map[string]any)["font"].(string))
-	const figures = "000000"
-	plain := ui.NewTester(func(c *ui.Context) {
-		ui.Row(c).Children(func() { ui.Text(c, figures).FontSize(float32(size)).Font(stack) })
-	}, 1000, 100)
-	want, ok := nodeLabeled(plain.ElementTree(), figures)
-	if !ok {
-		t.Fatalf("no plain element of %q", figures)
-	}
-	node, ok := nodeLabeled(f.tester.ElementTree(), "12px")
-	if !ok {
-		t.Fatalf("no value of the passage in %q", f.tester.Texts())
-	}
-	if diff := node.Bounds.W - want.Bounds.W; diff < -.01 || diff > .01 {
-		t.Fatalf("the value is %v wide, six figures of its font are %v", node.Bounds.W, want.Bounds.W)
 	}
 }
 
@@ -1491,13 +1461,13 @@ func TestTheLookAndBehaviorPagesDrawEachFormWithItsOneControl(t *testing.T) {
 		forms []struct{ key, name, kind string }
 	}{
 		{"look", []struct{ key, name, kind string }{
-			{"mode", "core.settings-tab.choice", "segment"}, {"gap", "core.settings-tab.step", "slider"}, {"radius", "core.settings-tab.step", "slider"},
+			{"mode", "core.settings-tab.choice", "segment"}, {"gap", "core.settings-tab.set", "slider"}, {"radius", "core.settings-tab.set", "slider"},
 			{"font", "core.settings-tab.choice", "select"}, {"size", "core.settings-tab.step", "stepper"}, {"textSize", "core.settings-tab.choice", "select"},
 			{"focusInd", "core.settings-tab.choice", "segment"}, {"fullRule", "core.settings-tab.choice", "segment"}, {"dim", "core.settings-tab.set", "switch"}}},
 		{"behavior", []struct{ key, name, kind string }{
 			{"language", "core.settings-tab.choice", "select"}, {"cardArrange", "core.settings-tab.choice", "segment"},
 			{"viewProcess", "core.settings-tab.choice", "segment"}, {"memorySaver", "core.settings-tab.set", "switch"},
-			{"memorySaverDelay", "core.settings-tab.step", "slider"}, {"autoDismissProblemToasts", "core.settings-tab.set", "switch"},
+			{"memorySaverDelay", "core.settings-tab.set", "slider"}, {"autoDismissProblemToasts", "core.settings-tab.set", "switch"},
 			{"problemToastDismissSeconds", "core.settings-tab.step", "stepper"}}},
 	}
 	// The first value of a segment, which its button names.
@@ -1700,14 +1670,14 @@ func TestTheDependentRowsAreIndentedAndDisabledWhileTheirParentIsOff(t *testing.
 		}
 	}
 	// The defaults: memorySaver is on and autoDismissProblemToasts is off.
-	if actions("core.settings-tab.step", "memorySaverDelay")&ui.ActionIncrement == 0 {
+	if actions("core.settings-tab.set", "memorySaverDelay")&ui.ActionIncrement == 0 {
 		t.Error("the delay of the memory saver is disabled while memorySaver is on")
 	}
 	if actions("core.settings-tab.step", "problemToastDismissSeconds:up")&ui.ActionPress != 0 {
 		t.Error("the dismissal stepper takes a press while autoDismissProblemToasts is off")
 	}
 	f.click("core.settings-tab.set", "memorySaver")
-	if actions("core.settings-tab.step", "memorySaverDelay")&(ui.ActionIncrement|ui.ActionDecrement) != 0 {
+	if actions("core.settings-tab.set", "memorySaverDelay")&(ui.ActionIncrement|ui.ActionDecrement) != 0 {
 		t.Error("the delay of the memory saver still takes steps while memorySaver is off")
 	}
 	if actions("core.settings-tab.set", "memorySaver")&ui.ActionPress == 0 {

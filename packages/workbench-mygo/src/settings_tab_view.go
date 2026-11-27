@@ -147,7 +147,6 @@ type SettingsControl struct {
 	theme      *CatalogTheme // the theme of a swatch
 	maxLength  int
 	searchable bool        // a field that runs its command for each change, as the plugin search does
-	numberBox  bool        // a slider whose value is an editable number box, the Slider component (docs/spec/settings.md#controls)
 	iconOnly   bool        // a button that draws its icon and no visible label; its label is its tip and its accessible name
 	mono       bool        // a text field of an address, which draws its text in the mono font
 	tone       string      // the tone of a badge: ok, acc, warn, err or neutral (docs/spec/settings.md#controls)
@@ -692,7 +691,8 @@ func (s *Shell) toggle(b *settingsBuilder, key string) *SettingsControl {
 func (s *Shell) slide(b *settingsBuilder, key string, bounds [2]float64, unit string) *SettingsControl {
 	now := valueText(s.value(key))
 	command, param := s.setting(key)
-	return b.add(SettingsControl{Name: "core.settings-tab.step", Key: text(key), Value: text(now), Command: command, kind: controlSlider, param: param, lo: bounds[0], hi: bounds[1], unit: unit})
+	// The range is the element core.settings-tab.set, as exposure.json lists the sliders (docs/spec/settings.md#controls).
+	return b.add(SettingsControl{Name: "core.settings-tab.set", Key: text(key), Value: text(now), Command: command, kind: controlSlider, param: param, lo: bounds[0], hi: bounds[1], unit: unit})
 }
 
 // stepper is a stepper of a small bounded integer: its element is core.settings-tab.step, and its buttons change the value by the step.
