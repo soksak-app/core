@@ -15,7 +15,7 @@ function element(tag, className = "", text = null) {
 function markHue(id) {
   let hue = 0;
   for (const ch of id) hue = (hue * 31 + ch.charCodeAt(0)) % 360;
-  return `hsl(${hue} 42% 42%)`;
+  return hue;
 }
 
 /** Runs command with params when the binder receives them; a command without params takes none. */
@@ -156,7 +156,7 @@ export function homeRowActions(buttons) {
 export function homeRowMark(letter, projectId) {
   const letterMark = element("span", "home-row__mark", letter);
   letterMark.setAttribute("aria-hidden", "true");
-  letterMark.style.background = markHue(projectId);
+  letterMark.style.setProperty("--mark-hue", String(markHue(projectId)));
   return letterMark;
 }
 

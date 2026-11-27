@@ -132,11 +132,13 @@ test("every chrome metric is a CSS value that a stylesheet or a module of the wo
     assert.ok(!declaredHere.has(`--${name}`), `a stylesheet declares the chrome metric ${name} again`);
   }
   // The other custom properties that the stylesheets read: the theme tokens of the settings, the values of the page and the ones the stylesheets declare.
-  const themeTokens = ["--bg", "--card", "--fg", "--muted", "--edge", "--rule", "--rail", "--acc-fg", "--focus", "--no", "--fail", "--r", "--half-gap", "--bw", "--font", "--size"];
+  // The theme tokens are set by themeTokens (settings.js) from the selected theme.
+  const themeTokens = ["--bg", "--card", "--fg", "--muted", "--edge", "--rule", "--rail", "--acc-fg", "--focus", "--no", "--fail", "--r", "--half-gap", "--bw", "--font", "--size", "--bg4", "--line2", "--fg2", "--fg3"];
   // --fill-to and --dot are set by the settings components at runtime: the range fill (settings-components.js, the setter of --fill-to)
-  // and the preview dot (settings-components.js, the setter of --dot).
+  // and the preview dot (settings-components.js, the setter of --dot). --plugin-hue is set on each plugin icon (settings-components.js, the setter of --plugin-hue).
+  // --mark-hue is set on each row mark by homeRowMark (components-home.js).
   const page = ["--controls-w", "--pl", "--pr", "--pt", "--pb", "--depth", "--text-zoom", "--section-height",
-    "--preview-ink", "--font-mono", "--project-color", "--group-focus", "--fill-to", "--dot"];
+    "--preview-ink", "--font-mono", "--project-color", "--group-focus", "--fill-to", "--dot", "--plugin-hue", "--mark-hue"];
   const unknown = [...new Set([...sheets.matchAll(/var\(\s*(--[\w-]+)/g)].map((match) => match[1]))]
     .filter((name) => !set.has(name) && !declaredHere.has(name) && !themeTokens.includes(name) && !page.includes(name));
   assert.deepEqual(unknown, [], `the stylesheets read custom properties that nothing declares: ${unknown.join(", ")}`);

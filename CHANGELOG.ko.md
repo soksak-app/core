@@ -19,6 +19,7 @@
 - F1290-23: 홈의 세 동작 버튼은 선언된 크기 act-icon의 아이콘을 그리고, 뒤에 home-acts-gap 간격으로 설명이 온다.
 - F1217-17-24-4-1: 창 snapshot 계약 사례가 snapshot이 보고하는 element 항목의 `disabled` 필드를 기대한다.
 - F1290-23: 홈의 경로 행은 콜론이 있는 설명을 보이며, 여백·간격·글자 크기는 선언된 빈 행 측정값에서 온다.
+- F1290-23-1: 웹 프로젝트 표지는 크기, 모서리, 채도, 명도를 선언 mark metric에서 받고, 색조는 id에서 나온 custom property --mark-hue로 받는다. 중복 metric home-row-mark-r은 지웠다.
 - F1290-23: 프로젝트 그룹 캡션은 목록 안에서 측정값 그룹 여백만큼 들어가며, 11 point 굵기 650이다.
 - F1290-33: 활동 아이콘은 components_activity.go의 컴포넌트 drawActivityIcon이 그린다.
 - F1217-17-27-1: 변경의 actor를 이름으로 확인하는 설정 테스트가 단일 키 형태가 제거되었으므로 키 목록으로 초기화를 부른다.

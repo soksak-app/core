@@ -35,7 +35,7 @@ body[data-screen=home] #chromeActs .act[title="우측 사이드바 위치"]{disp
 .home-row:first-child{border-top:0}
 .home-row[data-selected=true]{background:var(--chip-on)}
 .home-row:not([data-confirm]){cursor:pointer}
-.home-row__mark{display:grid;place-items:center;width:var(--home-row-mark);height:var(--home-row-mark);border-radius:var(--home-row-mark-r);color:#fff;font-size:var(--set-text-sm);font-weight:700}
+.home-row__mark{display:grid;place-items:center;width:var(--mark);height:var(--mark);border-radius:var(--mark-r);background:hsl(var(--mark-hue) var(--mark-saturation) var(--mark-lightness));color:#fff;font-size:var(--set-text-sm);font-weight:700}
 .home-row__main{min-width:0}
 .home-row__name{display:inline-flex;align-items:center;gap:var(--home-name-gap);max-width:var(--fill);padding:0;border:0;background:transparent;color:var(--fg);font-size:var(--home-name-text);font-weight:600}
 .home-row__badge{color:var(--rail);font-size:var(--text-caption);font-weight:400}
