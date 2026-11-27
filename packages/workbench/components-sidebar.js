@@ -28,7 +28,7 @@ export function missingLine(doc, { plugin, title, text, button }, { sidebar = fa
   node.setAttribute("role", "status");
   node.dataset.expose = "core.sidebar.missing";
   node.dataset.plugin = plugin;
-  const label = element("span", "missing-line__text", `${title} ${text}`, doc);
+  const label = element("span", "missing-line__text", [title, text].filter(Boolean).join(" "), doc);
   node.title = label.textContent;
   node.append(label);
   if (button) {

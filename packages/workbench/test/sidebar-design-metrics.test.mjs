@@ -21,6 +21,7 @@ const DESIGN = {
   "sidebar-miss-col": "16px",
   "sidebar-miss-lh": "1.35",
   "sidebar-miss-text": "12px",
+  "font-sans": "-apple-system, BlinkMacSystemFont, \"Pretendard\", \"Apple SD Gothic Neo\", \"Segoe UI\", \"Noto Sans KR\", system-ui, sans-serif",
 };
 
 // The body of the rule whose selector list is exactly the selector (a rule that lists other selectors is not the one).
@@ -44,7 +45,7 @@ test("the sidebar tab strip is a row of chips with the declared metrics, not an 
   assert.match(tab, /var\(--sidebar-tab-r\)/);
   assert.match(tab, /var\(--sidebar-tab-pad-x\)/);
   assert.match(tab, /var\(--sidebar-tab-text\)/);
-  assert.match(tab, /var\(--chip\)/);
+  assert.match(tab, /background:\s*var\(--bg4\)/);
   assert.match(rule(".set__tab--missing"), /var\(--sidebar-tab-miss-opacity\)/);
 });
 
@@ -54,6 +55,7 @@ test("the sidebar missing note is a grid of the warn icon and the text, with the
   assert.match(note, /grid-template-columns:\s*var\(--sidebar-miss-col\) minmax\(0,\s*1fr\)/);
   assert.match(note, /line-height:\s*var\(--sidebar-miss-lh\)/);
   assert.match(note, /font-size:\s*var\(--sidebar-miss-text\)/);
+  assert.match(note, /font-family:\s*var\(--font-sans\)/);
   assert.match(rule(".missing-line--sidebar .missing-line__button"), /grid-column:\s*2/);
 });
 
