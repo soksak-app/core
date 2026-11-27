@@ -400,7 +400,7 @@ An item names its component from the [component set](#controls). An item has `ke
 - a Segmented `icons` whose key is not one of its values, or whose value is not a name of the icon map of `workbench.json`; a Button `icon` that is not a name of that map; a Text `placeholder` that is not text;
 - a component of the data set with `commands` that is missing, empty, or lists a name that is not a command name;
 - a Segmented or a Select without `values`, a Segmented with fewer than 2 or more than 3 values, a Select with fewer than 4 values, values that are not all distinct non-empty strings or all distinct finite numbers, or a `default` that is not one of the values;
-- a Toggle `default` that is not a boolean; an Order `default` that does not hold the four sides, each once; a Theme `default` that is not a theme name;
+- a Toggle `default` that is not a boolean; an Order `default` that does not hold the four sides, each once; an Order `rowControls` that is not a list of `"toggle"` and `{"select": "sidebar-sets", "prefix"}` entries, where the prefix is a text, or a `note` other than `focus`; a Theme `default` that is not a theme name;
 - a Number or Slider whose `min` or `max` is not an integer, whose `min` is not below `max`, or whose `default` is not an integer from `min` to `max`; a Slider also needs an integer `step` and a `unit`;
 - a Text whose `kind` is not `text` or `address`; a Text of kind `text` without an integer `maxLength` of at least 1, or whose `default` is not a non-empty string of at most `maxLength` characters; a Text of kind `address` with a `maxLength`, or whose `default` is not empty or an `http` or `https` address of at most 2048 characters.
 
