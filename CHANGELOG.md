@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-27
+- F1290-23: The project mark shows the capital first letter of the project name.
 - F1290-23: The project home column is at most home-w wide and centred in the window.
 - F1290-22: The project home matches the design launcher in its markup: icons, action labels, listbox and option roles, pin state, row tint and footer keys.
 - F1290-22: The project home matches the design launcher in its markup and sizes: icons, labels, listbox and option roles, pin state, row tint, footer keys, and every size as a metric of workbench.json.

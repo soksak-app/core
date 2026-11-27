@@ -254,7 +254,7 @@ func (s *Shell) drawHomeLetter(c *ui.Context, name string) {
 	m := s.metrics
 	letter := "?"
 	for _, r := range name {
-		letter = string(r)
+		letter = strings.ToUpper(string(r))
 		break
 	}
 	ui.Box(c).Size(m.actW, m.actW).Radius(s.radiusSmall()).Background(s.palette.Rail).Center().Children(func() {

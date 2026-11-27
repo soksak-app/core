@@ -593,3 +593,13 @@ func TestTheHomeColumnIsAtMostHomeWideAndCentred(t *testing.T) {
 		t.Fatalf("the search starts at %v, the column of %v wide centred in %v starts at %v", field.X, homeW, windowW, want)
 	}
 }
+
+// The mark of a project shows the first letter of its name in capitals (settings-36 11.html, pIcon: name.slice(0, 1).toUpperCase()).
+func TestTheHomeMarkShowsTheCapitalInitialOfTheName(t *testing.T) {
+	f, _, _ := homeOfTwoProjects(t)
+	for _, initial := range []string{"A", "B"} {
+		if !f.tester.HasText(initial) {
+			t.Fatalf("the home shows %q, without the mark %s of a project", f.tester.Texts(), initial)
+		}
+	}
+}
