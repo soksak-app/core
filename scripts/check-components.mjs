@@ -5,8 +5,8 @@
 //   web: packages/workbench/components*.js, packages/workbench/settings-controls.js, packages/workbench/settings-components.js
 //   mygo: packages/workbench-mygo/src/components*.go
 // Every other web workbench module that creates an element (element, createElement, innerHTML, insertAdjacentHTML) is a finding.
-// Every other mygo draw source that calls a ui drawing primitive is a finding. b.group and s.sideRows lay out a section and a side list
-// by hand, so each call is a finding too. A file that is absent is not a finding.
+// Every other mygo draw source that calls a ui drawing primitive is a finding, so a page lays out its objects only through components.
+// A file that is absent is not a finding.
 //
 // Every finding names its file and line. A finding is not an exemption: the check fails until the site is drawn by a component.
 //
@@ -28,10 +28,6 @@ export const MYGO_COMPONENT_FILE = /^components.*\.go$/;
 // element( is a bare call of the element helper: a method named element on an object (such as core.element) draws nothing.
 const WEB_PRIMITIVE = /(?<![.\w])element\(|\bcreateElement\(|\.innerHTML\s*=|\.insertAdjacentHTML\(/;
 const MYGO_PRIMITIVE = /\bui\.(Text|Row|Box|Column|Grid|Icon|Scroll|TextInputBase|SwitchBase|SliderBase|SelectBase)\(/;
-const HAND_DRAWN = Object.freeze([
-  { pattern: /\bb\.group\(/, what: "b.group lays out a section by hand, not through the section component" },
-  { pattern: /\bs\.sideRows\(/, what: "s.sideRows lays out a side list by hand, not through a component" },
-]);
 
 const isComment = (line) => /^\s*(\/\/|\/\*|\*)/.test(line);
 
@@ -63,6 +59,8 @@ export function auditWebModule(file, text) {
 
 /** The mygo findings of one draw source: ui drawing primitives and the hand-drawn layouts. */
 export function auditMygoFile(file, text) {
+  // A component file draws its objects through the primitives; it is the component set, so it is no finding.
+  if (MYGO_COMPONENT_FILE.test(file.split("/").pop())) return [];
   const findings = [];
   let where = "<file>";
   text.split("\n").forEach((line, index) => {
@@ -70,9 +68,6 @@ export function auditMygoFile(file, text) {
     if (isComment(line)) return;
     const primitive = MYGO_PRIMITIVE.exec(line);
     if (primitive) findings.push({ file, line: index + 1, where, what: `${primitive[0]} draws an element in ${where} outside a component of the component set` });
-    for (const { pattern, what } of HAND_DRAWN) {
-      if (pattern.test(line)) findings.push({ file, line: index + 1, where, what });
-    }
   });
   return findings;
 }

@@ -4,6 +4,9 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-27
+- F1290-7: The settings functions that draw the mygo settings screen are in components_settings.go, and each draws one object of the design; the settings head draws its title, its scope tabs and its folder caption as three components.
+- F1290-7-1: The settings pages draw their sections and side lists through the components Group, SideGroup and SideList, and each side row through SideRow; no page calls b.group or s.sideRows.
+- F1290-7-2: The component check flags a mygo page by the ui primitives it calls, and no longer names the methods b.group and s.sideRows, which do not exist.
 - F1259-4-1: The mygo host draws a settings switch as the Toggle of the component set, with the web metrics `set-toggle-*` and `set-knob*`, the off colors `edge` and `fg`, the on colors `rail` and `acc-fg`, and the focus outline inside the edge; the mygo-only metrics `switch-*` are removed.
 - F1290-10: The project home and the picker draw only through the component set: their drawing functions are components, and the home and the picker compose them.
 - F1217-17-7-2: The mygo host tests the Installed badges of the states requires and reload.

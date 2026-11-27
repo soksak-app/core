@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { readFileSync, readdirSync } from "node:fs";
 
 import { auditMygoFile, auditRepository, auditWebModule, mygoSources, webModules } from "../check-components.mjs";
 
@@ -39,12 +40,19 @@ test("a mygo ui primitive in a draw source is a finding, and a ui primitive in a
   assert.deepEqual(mygoSources(["cards.go", "components_cards.go", "components_settings.go", "cards_test.go"]), ["cards.go"]);
 });
 
-test("a hand-drawn section or side list in a mygo page is a finding at its call", () => {
-  const text = "func (s *Shell) buildA(b *settingsBuilder) error {\n\tb.group(\"테마\", \"\", rows...)\n\trows, _ := s.sideRows(b, list, sets, links)\n\treturn nil\n}";
+test("a mygo page that calls a ui primitive is a finding, and a page that calls the components Group, SideGroup and SideList is not", () => {
+  const text = "func (s *Shell) buildA(b *settingsBuilder) error {\n\tb.Group(\"테마\", \"\", rows...)\n\trows, _ := s.SideList(b, list, sets, links)\n\tui.Column(c).Children(func() {})\n\treturn nil\n}";
   assert.deepEqual(auditMygoFile("packages/workbench-mygo/src/settings_pages.go", text).map(({ line, what }) => [line, what.split(" ")[0]]), [
-    [2, "b.group"],
-    [3, "s.sideRows"],
+    [4, "ui.Column("],
   ]);
+});
+
+test("the mygo settings pages draw every object through components, with no ui primitive in a page (F1290-7-1)", () => {
+  const root = new URL("../../", import.meta.url);
+  const dir = "packages/workbench-mygo/src";
+  const pages = readdirSync(new URL(`${dir}/`, root)).filter((file) => /^settings_.*\.go$/.test(file));
+  const findings = pages.flatMap((file) => auditMygoFile(`${dir}/${file}`, readFileSync(new URL(`${dir}/${file}`, root), "utf8")));
+  assert.deepEqual(findings.map(({ file, line, what }) => `${file}:${line}: ${what}`), []);
 });
 
 test("the web modules read every workbench module except the component modules, and the mygo sources except the test and component files", () => {
