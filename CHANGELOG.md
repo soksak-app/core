@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1250-4-7-3: A plugin row of the mygo page 설치됨 has no empty room above its name; drawSettingsRow made a plain row and then the plugin row, and the unused first row stood empty above each plugin row.
 - F1250-4-7-1: A caption that opens a mygo settings row stands at the height of its text above the next line, since it grew from a zero basis, which inside a column is its height, and the next line covered it; the caption now grows from the size of its text; the row 프로젝트 폴더 is the web row, with its label in the label area and the path in the text color followed by the button 찾아보기 in the control column.
 - F1250-4-9: A declared mygo Search with a shortcut draws the key of the shortcuts.json entry whose command is the name as macOS key text, such as ⌘O, in ui-mono-font at set-text-kbd inside an edged box set-kbd-h high and set-kbd-x from the end of the field, as the web Search does; a name with no key, more than one key, or a key without key text refuses the plugin page with an error that names it.
 - F1250-4-8: Every mygo slider is the Slider of the component set, as the web pages draw it since the core slider became the component: the value is the editable number box core.settings-tab.number-value with the unit inside it, and the range is the element core.settings-tab.set in place of core.settings-tab.step, which names the stepper buttons; the metric slide-value-w of the former value text is removed.
