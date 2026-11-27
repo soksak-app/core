@@ -26,3 +26,16 @@ test("pagehide sends the counts that the closed gate holds in a batch of the pag
   assert.ok(events.some((event) => event.event === "workbench.log.gated"),
     `the unload sent no count of the closed gate; the batches hold ${JSON.stringify(events.map((event) => event.event))}`);
 });
+
+test("visibilitychange sends the counts that the closed gate holds in a batch of the page", async () => {
+  const wire = selectPageWire("page-log-unload");
+  const { emitEvent, flushOnUnload } = await import("../page-log.js");
+  flushOnUnload(dom.window);
+  emitEvent("info", "workbench.trace.picker.close", { reason: "dismiss" });
+  await turn();
+  dom.window.document.dispatchEvent(new dom.window.Event("visibilitychange", { bubbles: true }));
+  await turn();
+  const events = wire.calls.filter((call) => call.name === "log" && call.payload?.action === "batch").flatMap((call) => call.payload.events);
+  assert.ok(events.some((event) => event.event === "workbench.log.gated"),
+    `the visibility change sent no count of the closed gate; the batches hold ${JSON.stringify(events.map((event) => event.event))}`);
+});

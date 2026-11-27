@@ -96,6 +96,7 @@
 - F1318: 크롬 이름 테스트가 `components_settings.go`의 `missingLook` `metric` 클로저를 `settings_draw.go`의 클로저처럼 크롬 읽기로 읽는다. 클로저가 추가된 뒤 시리즈 head에서 실패했고, 이제 모든 이름이 선언되어 통과한다.
 - F1327: `pagehide`로 언로드되는 page가 보유한 이벤트와 count를 로그 명세가 정한 대로 보낸다.
 - F1327-1: page log는 `pagehide` flush를 import 시점의 전역이 아니라 page 시작이 주는 window에 건다. 그래서 이를 import하는 module은 전역이 없는 window에서도 load된다.
+- F1327-2: page log는 `pagehide`와 더불어 `visibilitychange`에도 batch를 flush한다. 로그 명세가 정한 대로다.
 - F1324: 설정 버튼의 라벨이 web과 mygo에서 선언된 굵기 `set-btn-weight`(500)를 가진다. 사이드바 note 버튼도 포함한다.
 - F1323-2: 사이드바 빠진 플러그인 note가 디자인의 간격 `miss-gap`과 글 크기 `miss-text`를 web과 mygo에서 쓰며, 메트릭 `sidebar-miss-text`를 제거한다.
 - F1323-1: 한국어 명세가 영어 명세와 같이 사이드바 빠진 플러그인 note의 글을 적는다.

@@ -79,15 +79,18 @@ export function flushEvents() {
 }
 
 /**
- * Sends the events and the counts that the batcher holds when the window of the page unloads, so the counts of the closed gate and
- * of the lost events are not left in a page that is gone (docs/spec/logging.md#writers). The start of the page gives its window;
- * nothing is registered in a page without a host.
+ * Sends the events and the counts that the batcher holds when the window of the page unloads or its visibility changes, so the
+ * counts of the closed gate and of the lost events are not left in a page that is gone (docs/spec/logging.md#writers). The start of
+ * the page gives its window; nothing is registered in a page without a host. A visibilitychange event bubbles from the document to
+ * the window, so one listener on the window receives both triggers.
  */
 export function flushOnUnload(target) {
   if (!batcher) return;
-  target.addEventListener("pagehide", () => {
-    flushEvents().catch((error) => rawConsole.error(error));
-  });
+  for (const type of ["pagehide", "visibilitychange"]) {
+    target.addEventListener(type, () => {
+      flushEvents().catch((error) => rawConsole.error(error));
+    });
+  }
 }
 
 /**
