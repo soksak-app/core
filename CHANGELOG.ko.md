@@ -108,6 +108,8 @@
 - F1217-17-11-1: 사이드바 링크 거부 테스트가 사이드바가 요구하는 알림 저장소를 넘긴다(docs/spec/notifications.md#sidebar-notices).
 - F1290-14: mygo sidebar의 section, 누락 plugin, 측면, grip, 토글, edge 객체를 web 컴포넌트와 같은 이름의 컴포넌트가 그린다.
 - F1290-14: mygo 누락 plugin 줄과 sidebar 알림 줄을 컴포넌트 missingLine과 sidebarNoticeLine이 그린다.
+- F1250-4: mygo의 플러그인 page는 선언에서 settings page를 그린다. 각 section은 경계 라벨이 있는 group이고, Select는 각 값의 label과 hint를 나열하며, Number는 stepper이고, Button은 선언된 icon을 label 앞에 그린다.
+- F1250-4: 설정 토글은 디자인 크기 34 × 20 point, 반지름 10이며, 포커스 윤곽 검사는 안티앨리어싱된 픽셀을 허용한다.
 - F1217-17-1-4: 테마 swatch 격자 테스트는 이전 선언의 8 point 간격 대신 디자인 테마 격자의 6 point 간격을 기대한다.
 - F1217-17-1-3: mygo host는 첫 창이 텍스트를 측정하기 전에 번들된 TrueType 글꼴 파일을 platform에 등록한다.
 - F1217-17-11: 설정 메뉴는 로드되고 사용 중이며 설정 또는 계정을 선언한 plugin만 보인다. mygo는 명세대로 재정의 표시, 범위 이름, 에이전트 연동의 전역 전용 배지, 설치됨 메뉴 배지의 제목을 보인다.
