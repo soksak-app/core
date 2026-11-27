@@ -15,9 +15,11 @@
           "--muted": "#8f92a4",
           "--edge": "#2b2e3d",
           "--rule": "#22242f",
-          "--rail": "#7279ff", "--acc-fg": "#ffffff",
+          "--rail": "#7279ff",
+          "--acc-fg": "#ffffff",
           "--focus": "#ffb36b",
-          "--no": "#ff7c7c", "--fail": "#ff7cd3",
+          "--no": "#ff7c7c",
+          "--fail": "#ff7cd3",
           "--r": "10px",
           "--half-gap": "6px",
           "--bw": "1px",
@@ -79,28 +81,6 @@
     }
   },
   "steps": [
-    {
-      "call": {
-        "name": "setTheme",
-        "payload": "$theme"
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "setMenuLanguage",
-        "payload": "$language"
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
     {
       "call": {
         "name": "notificationState"
