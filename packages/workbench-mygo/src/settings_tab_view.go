@@ -650,7 +650,17 @@ func (s *Shell) choose(b *settingsBuilder, key string, options [][2]string, now 
 	command, param := s.setting(key)
 	// A global choice takes no press in the project scope (docs/spec/settings.md#scope-of-a-control).
 	disabled := s.settingsTab.scope == "project" && isGlobal(s.settings.Catalog.Settings.Global, key)
-	return b.add(SettingsControl{Name: "core.settings-tab.choice", Key: text(key), Value: text(now), Command: command, Options: values, Disabled: disabled, kind: choiceKind(len(values)), param: param, labels: labels}), nil
+	kind := choiceKind(len(values))
+	if kind == controlSegment {
+		// The box of the Segmented is a control of the status with its element name and the key of its setting, and its label is the
+		// texts of its segments in order, as the page reads it (docs/spec/settings.md#controls). The box is not drawn apart from its segments.
+		var box strings.Builder
+		for _, value := range values {
+			box.WriteString(labels[value])
+		}
+		b.add(SettingsControl{Name: "core.settings-tab.segmented", Key: text(key), Label: box.String(), kind: controlSegment})
+	}
+	return b.add(SettingsControl{Name: "core.settings-tab.choice", Key: text(key), Value: text(now), Command: command, Options: values, Disabled: disabled, kind: kind, param: param, labels: labels}), nil
 }
 
 // choiceKind is the control of a listed choice: a segment for two or three values, a select box for more (docs/spec/settings.md#controls).
