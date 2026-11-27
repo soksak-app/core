@@ -509,11 +509,11 @@
   gap: var(--space-2);
 }
 
-/* The ok icon of the line of saving: the ok tone of the tab, as the ok Badge (docs/spec/settings.md#saving-and-undo). */
+/* The ok icon of the line of saving: the ok token, as the ok Badge (docs/spec/settings.md#saving-and-undo). */
 .set-foot__ok {
   display: inline-flex;
   flex: none;
-  color: var(--rail);
+  color: var(--ok);
 }
 
 /* The undo toast of the design (.c-toast), inside the foot. */
@@ -542,7 +542,7 @@
   width: var(--space-2);
   height: var(--space-2);
   border-radius: var(--circle);
-  background: var(--rail);
+  background: var(--ok);
 }
 
 /* A plain count of the menu: the description text of the design (.c-desc). */
@@ -754,8 +754,11 @@
   white-space: nowrap;
 }
 
-/* Badge tones (docs/spec/settings.md#controls): ok and acc use rail, warn uses focus, err uses no, neutral uses muted. */
-.set-badge[data-tone="ok"],
+/* Badge tones (docs/spec/settings.md#controls): ok uses ok, acc uses rail, warn uses focus, err uses no, neutral uses muted. */
+.set-badge[data-tone="ok"] {
+  --tone: var(--ok);
+}
+
 .set-badge[data-tone="acc"] {
   --tone: var(--rail);
 }

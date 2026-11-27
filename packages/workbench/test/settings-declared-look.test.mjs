@@ -112,8 +112,15 @@ test("the foot draws the declared ok icon in the ok tone before the line of savi
   const expected = ctx.document.createElementNS("http://www.w3.org/2000/svg", "svg");
   expected.innerHTML = icons["badge-ok"];
   assert.equal(mark.querySelector("svg")?.innerHTML, expected.innerHTML);
-  // .c-foot .ico{color:var(--ok)}: the ok tone of the tab is the rail, as the ok Badge.
-  assert.equal(declared(".set-foot__ok", "color"), "var(--rail)");
+  // .c-foot .ico{color:var(--ok)}: the ok token of the applied theme, the token of the design's ok Badge (.t-ok{--t:var(--ok)}).
+  assert.equal(declared(".set-foot__ok", "color"), "var(--ok)");
+  assert.equal(declared('.set-badge[data-tone="ok"]', "--tone"), "var(--ok)");
+  assert.equal(declared(".set-dot", "background"), "var(--ok)");
+  // The design's ok is #4cc38a in dark and #17784c in light; the applied theme sets --ok on the root.
+  for (const [mode, ok] of [["dark", "#4cc38a"], ["light", "#17784c"]]) {
+    await ctx.run("core.settings.change", { key: "mode", value: mode, scope: "common" });
+    assert.equal(ctx.document.documentElement.style.getPropertyValue("--ok"), ok, `the ${mode} theme does not set the ok token`);
+  }
 });
 
 test("the plain counts of the menu are the muted description text of the design's .c-desc", async () => {

@@ -433,7 +433,7 @@ Sizes and keys of the controls:
 - A select box moves its highlight with ↑ and ↓, chooses with Enter, closes with Escape and leaves with Tab. Each option shows its hint at its end. The list opens upward when no room is below the control.
 - A text field stores its value on Enter and on blur.
 - A key press that changes a value runs the command of its control. A key that only moves the focus or the highlight runs no command.
-- Every color of a control is a token of the applied theme. The tone of a badge is one of `ok`, `warn`, `err`, `acc` and `neutral`, drawn from the theme tokens: `ok` and `acc` from `rail`, `warn` from `focus`, `err` from `no` and `neutral` from `muted`; the text of a badge tells `ok` from `acc`, because the themes have no further token.
+- Every color of a control is a token of the applied theme. The tone of a badge is one of `ok`, `warn`, `err`, `acc` and `neutral`, drawn from the theme tokens: `ok` from `ok`, `acc` from `rail`, `warn` from `focus`, `err` from `no` and `neutral` from `muted`. Every theme declares `ok` in both modes with the ok color of the design, `#4cc38a` in dark and `#17784c` in light; the ok icon of the foot and the dot of an enabled plugin in the menu use it too.
 
 ### Dependency and validation rules
 
