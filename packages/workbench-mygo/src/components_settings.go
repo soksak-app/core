@@ -405,15 +405,17 @@ func (s *Shell) exposedBox(c *ui.Context, name, command, item string) ui.Element
 	return ui.Box(c.Key(Exposed{Name: name, Command: command, Item: item}))
 }
 
-// drawSettingsToast draws the undo toast in the foot of the tab: its text and the Undo button, which runs core.settings-tab.undo
-// (docs/spec/settings.md#saving-and-undo).
+// drawSettingsToast draws the undo toast, the .set-toast of the web tab: one box of set-toast-h on the card with the edge, its text and
+// the ghost sm button 되돌리기, which runs core.settings-tab.undo (docs/spec/settings.md#saving-and-undo).
 func (s *Shell) drawSettingsToast(c *ui.Context, toast *settingsUndo, pane settingsPane) {
 	text := toast.text
 	// The row is a status with the text as its label, so the element tree keeps it (an unnamed container is not kept).
-	row := ui.Row(s.binder.Name(c, "core.settings-tab.toast", "")).Role(ui.RoleStatus).Label(text).Grow(1).Basis(0).MinWidth(0)
+	row := ui.Row(s.binder.Name(c, "core.settings-tab.toast", "")).Role(ui.RoleStatus).Label(text).Shrink(1).MinWidth(0).Height(pane.toastH).
+		Padding(0, pane.toastPadR, 0, pane.toastPadL).Border(s.palette.BorderWidth, s.palette.Edge).Radius(pane.toastR).Background(s.palette.Card)
 	row.AlignItems(ui.Center).Gap(pane.rowGap).Children(func() {
-		ui.Text(c, text).SingleLine().Ellipsis("…").MinWidth(0).Grow(1).Basis(0).FontSize(s.textControl()).TextColor(s.palette.Fg)
-		s.uiButton(c, s.binder.Press(c, "core.settings-tab.undo", "core.settings-tab.undo", "", windowParam{}), "되돌리기", false)
+		ui.Text(c, text).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).FontSize(s.textControl()).TextColor(s.palette.Fg)
+		s.drawButton(c, &SettingsControl{Name: "core.settings-tab.undo", Label: "되돌리기", Command: settingCommand("core.settings-tab.undo", nil),
+			kind: controlButton, small: true, variant: "ghost"}, pane)
 	})
 }
 
@@ -555,7 +557,8 @@ func (s *Shell) drawSettingsBody(c *ui.Context, model *settingsModel, width, mos
 	}
 	w.keepReveal()
 	scroll := ui.Scroll(c.Key(Exposed{Name: "core.settings-tab.pane"}))
-	scroll.TrackScroll(&w.scroll).Width(width).MaxHeight(most).Children(func() {
+	// The pane takes all the room above the foot, so the foot stands at the bottom of the tab however short the page is.
+	scroll.TrackScroll(&w.scroll).Width(width).Height(most).Children(func() {
 		// The pane fills the room the scroll container gives it, beside its classic bar when the content overflows, as the pane of
 		// packages/workbench/app.css does.
 		ui.Column(c).FillWidth().Padding(pane.paneTop, pane.paneX, pane.paneBottom, pane.paneX).Children(func() {
@@ -1023,16 +1026,21 @@ func (s *Shell) drawAccountRow(c *ui.Context, control *SettingsControl, pane set
 	})
 }
 
-// drawSettingsFoot draws the foot of the tab: the icon badge-ok in the ok tone and the line 바꾼 값은 바로 저장된다, then the undo toast
-// while one is shown (docs/spec/settings.md#saving-and-undo).
+// drawSettingsFoot draws the foot of the tab, the .set-foot of the web tab under its top rule: the icon badge-ok in the ok tone and the
+// line 바꾼 값은 바로 저장된다 at its start, then the undo toast at its end while one is shown (docs/spec/settings.md#saving-and-undo).
 func (s *Shell) drawSettingsFoot(c *ui.Context, width, height float32, pane settingsPane) {
-	row := ui.Row(c.Key(settingsFootRow{})).Size(width, height).Padding(pane.paneTop, pane.paneX, pane.paneBottom, pane.paneX)
-	row.AlignItems(ui.Center).Gap(pane.rowGap).Children(func() {
-		ui.Icon(c, s.declaredIcon("0 0 16 16", `fill="none" stroke="currentColor" stroke-width="1.6"`, s.options.Declared.Icons["badge-ok"])).Size(s.textCaption()*16/11, s.textCaption()*16/11).Shrink(0).TextColor(s.palette.Ok)
-		ui.Text(c, "바꾼 값은 바로 저장된다").SingleLine().Shrink(0).FontSize(s.textCaption()).TextColor(s.palette.Muted)
-		if toast := s.settingsTab.undo; toast != nil {
-			s.drawSettingsToast(c, toast, pane)
-		}
+	ui.Column(c.Key(settingsFootRow{})).Size(width, height).Shrink(0).Children(func() {
+		ui.Box(c).Height(s.palette.BorderWidth).FillWidth().Shrink(0).Background(s.palette.Rule)
+		row := ui.Row(c).FillWidth().Grow(1).Padding(0, pane.footPadX, 0, pane.footPadX)
+		row.AlignItems(ui.Center).Justify(ui.SpaceBetween).Gap(pane.rowGap).Children(func() {
+			ui.Row(c).AlignItems(ui.Center).Gap(pane.rowGap).Shrink(0).Children(func() {
+				ui.Icon(c, s.designIcon("badge-ok")).Size(pane.menuIcon, pane.menuIcon).Shrink(0).TextColor(s.badgeColor("ok"))
+				ui.Text(c, "바꾼 값은 바로 저장된다").SingleLine().Shrink(0).FontSize(pane.helpSize).TextColor(s.palette.Muted)
+			})
+			if toast := s.settingsTab.undo; toast != nil {
+				s.drawSettingsToast(c, toast, pane)
+			}
+		})
 	})
 }
 
