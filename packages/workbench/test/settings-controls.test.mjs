@@ -118,6 +118,21 @@ test("the stepper of a Number setting is the design box: − value unit +, bound
   assert.equal(stepperOf().children[3].disabled, true, "+ is disabled at the maximum");
 });
 
+test("an entry in the Number box goes to the store as typed, and the store refuses an invalid value", async () => {
+  await ctx.run("core.settings-tab.nav", { page: "behavior" });
+  await ctx.run("core.settings.change", { key: "autoDismissProblemToasts", value: true, scope: "common" });
+  const input = document.querySelector('[data-expose="core.settings-tab.stepper"][data-key="problemToastDismissSeconds"] input');
+  const stored = ctx.memory.common.problemToastDismissSeconds;
+  input.value = "";
+  input.dispatchEvent(new window.Event("change", { bubbles: true }));
+  for (let i = 0; i < 20; i++) await ctx.status("core.settings-tab");
+  assert.equal(input.value, "", "the empty entry is moved to a value instead of going to the store");
+  assert.equal(ctx.memory.common.problemToastDismissSeconds, stored, "the store changed its value for an invalid entry");
+  // The refusal goes through the error display path of the tab, which shows its text (docs/spec/notifications.md).
+  const errors = (await ctx.status("core.settings-tab")).errors;
+  assert.ok(errors.some((item) => /Invalid setting problemToastDismissSeconds/.test(item.text)), `the refusal is not shown: ${JSON.stringify(errors)}`);
+});
+
 test("a plugin page shows its declared settings with their controls", async () => {
   await ctx.run("core.settings-tab.plugin", { plugin: "fixture" });
   assert.equal((await ctx.status("core.settings-tab")).plugin, "fixture");

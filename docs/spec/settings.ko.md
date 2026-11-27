@@ -438,6 +438,8 @@ host가 없는 browser 애플리케이션에서는 페이지가 불러온 플러
 | SetList | `source`, `commands` | 레이아웃과 연결을 가진 세트 목록 | 행이 이름 붙인 명령 |
 | SetEditor | `source`, `commands` | 세트 하나의 편집기: 이름, 배치 세그먼트, 섹션 칩 | 행이 이름 붙인 명령 |
 
+Number와 Slider 상자의 입력은 입력한 그대로 `core.settings.change`에 보낸다. 저장소는 범위 안의 정수가 아닌 값을 거부하고, 거부 문구를 탭의 오류로 보여 준다. 상자는 값을 범위 안으로 옮기지 않는다.
+
 모든 행의 배치는 디자인 파일의 규칙 표를 따른다. 컨트롤은 28 point, 작은 버튼은 24 point 높이, 행은 최소 36 point 높이이며, 행은 라벨과 설명, 범위 칩, 컨트롤을 260 point 열의 격자로 둔다. 넓은 컨트롤은 행 전체를 차지한다. Status 행은 배지를 78 point 열에 보이고, 제목을 경로 위에, 동작을 끝에 둔다.
 
 전체 행을 쓰는 컴포넌트는 `Theme`, `LookPreview`, `Order`, `Status`, `PluginHead`, `InstalledList`, `BrowseHead`, `BrowseRow`, `SetList`, `SetEditor`다. 나머지 컴포넌트는 260 point 컨트롤 열에 놓이며, 항목에는 `wide` 필드가 없다.

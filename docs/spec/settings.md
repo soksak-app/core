@@ -438,6 +438,8 @@ The settings tab draws each item with the component that its declaration names. 
 | SetList | `source`, `commands` | the sets with their layout and their links | the commands named by the rows |
 | SetEditor | `source`, `commands` | the editor of one set: the name, the layout segment and the section chips | the commands named by the rows |
 
+An entry in a Number or Slider box is sent to `core.settings.change` as typed. The store refuses a value that is not an integer inside the range, and the refusal shows its text as the error of the tab; the box does not move the value into the range.
+
 The layout of every row follows the rule table of the design file: a control is 28 points high, a small button 24 points, a row is at least 36 points high, and a row is a grid of the label with its description, and the scope chip, and the control in a column of 260 points. A wide control takes the full row. A Status row shows its badge in a column of 78 points, its title over its path, and its action at the end.
 
 The components that take the full row are `Theme`, `LookPreview`, `Order`, `Status`, `PluginHead`, `InstalledList`, `BrowseHead`, `BrowseRow`, `SetList` and `SetEditor`. Every other component sits in the 260-point control column, and no item has a `wide` field.

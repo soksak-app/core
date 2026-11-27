@@ -283,8 +283,8 @@ export function text({ key, now = "", kind = "text", placeholder = null, maxLeng
   return wrap;
 }
 
-/** The integer that an entry means: the typed value moved to the nearest step inside the range. */
-const clamp = (raw, min, max, step) => Math.min(max, Math.max(min, Math.round((Number(raw) || min) / step) * step));
+/** Whether an entry is an integer inside the range: the store refuses any other entry, so the box only follows a valid one. */
+const inRange = (raw, min, max) => raw !== "" && Number.isInteger(Number(raw)) && Number(raw) >= min && Number(raw) <= max;
 
 /** Number: the stepper − value unit + of an integer range (docs/spec/settings.md#controls). A step and an entry run command with the value. */
 export function number({ key, now, min, max, step = 1, unit = "", label = "", disabled = false, command = "core.settings.change", scope = "common" }) {
@@ -310,8 +310,6 @@ export function number({ key, now, min, max, step = 1, unit = "", label = "", di
   input.dataset.expose = "core.settings-tab.number-value";
   input.dataset.set = key;
   mark(input, command, { key, scope });
-  // The entry moves to the range before the delegated root reads it.
-  input.addEventListener("change", () => { input.value = String(clamp(input.value, min, max, step)); });
   wrap.append(stepButton(-1, "줄이기"), input);
   if (unit !== "") wrap.append(element("span", "set-unit-in", unit));
   wrap.append(stepButton(1, "늘리기"));
@@ -320,7 +318,7 @@ export function number({ key, now, min, max, step = 1, unit = "", label = "", di
 
 /**
  * Slider: the range and the value box with its unit (docs/spec/settings.md#controls). The box follows the drag without a command, and the
- * command runs once at the release; an entry in the box runs it with the value moved into the range.
+ * command runs once at the release; an entry in the box runs it with the value as typed, and the store refuses a value out of the range.
  */
 export function slider({ key, now, min, max, step, unit, label = "", disabled = false, command = "core.settings.change", scope = "common" }) {
   if (!(min < max)) throw new Error(`the slider ${key} has min ${min}, which is not below max ${max}`);
@@ -342,7 +340,7 @@ export function slider({ key, now, min, max, step, unit, label = "", disabled = 
   const fill = () => range.style.setProperty("--fill-to", `${((Number(range.value) - min) / (max - min)) * 100}%`);
   fill();
   range.addEventListener("input", () => { box.value = range.value; fill(); });
-  box.addEventListener("change", () => { box.value = String(clamp(box.value, min, max, step)); range.value = box.value; fill(); });
+  box.addEventListener("change", () => { if (inRange(box.value, min, max)) { range.value = box.value; fill(); } });
   const boxWrap = element("div", "set-num-w");
   boxWrap.append(box, element("span", "set-unit", unit));
   wrap.append(range, boxWrap);
