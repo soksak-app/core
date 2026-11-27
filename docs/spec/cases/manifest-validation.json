@@ -6978,6 +6978,309 @@
       ]
     },
     {
+      "id": "settings-decl.accepts-page",
+      "manifest": {
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "main",
+            "label": "Main",
+            "description": "Sample page.",
+            "scope": "global",
+            "sections": [
+              {
+                "id": "s",
+                "label": "S",
+                "description": "Sample section.",
+                "items": [
+                  {
+                    "component": "Toggle",
+                    "label": "Auto",
+                    "key": "auto",
+                    "default": false
+                  },
+                  {
+                    "component": "Segmented",
+                    "label": "Mode",
+                    "key": "mode",
+                    "default": "a",
+                    "values": [
+                      {
+                        "value": "a",
+                        "label": "A"
+                      },
+                      {
+                        "value": "b",
+                        "label": "B"
+                      }
+                    ]
+                  },
+                  {
+                    "component": "Select",
+                    "label": "Lang",
+                    "key": "lang",
+                    "default": "a",
+                    "values": [
+                      {
+                        "value": "a",
+                        "label": "a"
+                      },
+                      {
+                        "value": "b",
+                        "label": "b"
+                      },
+                      {
+                        "value": "c",
+                        "label": "c"
+                      },
+                      {
+                        "value": "d",
+                        "label": "d"
+                      }
+                    ]
+                  },
+                  {
+                    "component": "Slider",
+                    "label": "Gap",
+                    "key": "gap",
+                    "default": 4,
+                    "min": 0,
+                    "max": 10,
+                    "step": 1,
+                    "unit": "px"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": true,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "settings-decl.unknown-component",
+      "manifest": {
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "main",
+            "label": "Main",
+            "description": "Sample page.",
+            "sections": [
+              {
+                "id": "s",
+                "label": "S",
+                "items": [
+                  {
+                    "component": "Dropdown",
+                    "label": "X",
+                    "key": "x",
+                    "default": "a"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": false,
+      "error": "plugin probe: plugin.json settings: page main, section s, item 0: component Dropdown is not in the component set",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "settings-decl.segmented-value-count",
+      "manifest": {
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "main",
+            "label": "Main",
+            "description": "Sample page.",
+            "sections": [
+              {
+                "id": "s",
+                "label": "S",
+                "items": [
+                  {
+                    "component": "Segmented",
+                    "label": "X",
+                    "key": "x",
+                    "default": "a",
+                    "values": [
+                      {
+                        "value": "a",
+                        "label": "A"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": false,
+      "error": "plugin probe: plugin.json settings: page main, section s, item 0: component Segmented takes 2 or 3 values",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "settings-decl.status-needs-source",
+      "manifest": {
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "main",
+            "label": "Main",
+            "description": "Sample page.",
+            "sections": [
+              {
+                "id": "s",
+                "label": "S",
+                "items": [
+                  {
+                    "component": "Status",
+                    "label": "X"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": false,
+      "error": "plugin probe: plugin.json settings: page main, section s, item 0: component Status needs a source",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "settings-decl.key-and-source",
+      "manifest": {
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "main",
+            "label": "Main",
+            "description": "Sample page.",
+            "sections": [
+              {
+                "id": "s",
+                "label": "S",
+                "items": [
+                  {
+                    "component": "Toggle",
+                    "label": "X",
+                    "key": "x",
+                    "source": "probe.state",
+                    "default": false
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": false,
+      "error": "plugin probe: plugin.json settings: page main, section s, item 0: an item sets key or source, not both",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "settings-decl.flat-form-refused",
+      "manifest": {
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": {
+          "x": {
+            "label": "L",
+            "type": "enum",
+            "default": "a",
+            "values": [
+              "a"
+            ]
+          }
+        }
+      },
+      "accepted": false,
+      "error": "plugin probe: plugin.json settings: the flat form is removed; declare settings as an array of pages (docs/spec/settings.md#declarations)",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
       "id": "sidebars.not-object",
       "manifest": {
         "id": "probe",
