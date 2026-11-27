@@ -575,9 +575,6 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
   background:transparent;color:var(--muted);font:inherit;font-size:var(--text-control);cursor:pointer}
 .set-scope-tabs button:hover{color:var(--fg)}
 .set-scope-tabs button[aria-pressed=true]{color:var(--fg);border-bottom-color:var(--rail)}
-.set-group{margin:0 0 var(--set-group-gap)}
-.set-group:last-child{margin-bottom:0}
-.set-group__name{margin:0 0 var(--space-1);font-size:var(--text-caption);letter-spacing:var(--section-tracking);color:var(--rail)}
 .set-caption{margin:0 0 var(--set-caption-gap);font-size:var(--text-small);line-height:var(--line-height);color:var(--muted)}
 .set-folder{overflow-wrap:anywhere}
 .set-actions{display:flex;flex-wrap:wrap;gap:var(--set-actions-gap);margin:0 0 var(--set-actions-margin)}

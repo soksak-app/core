@@ -4,7 +4,7 @@
 import { THEMES } from "./settings.js";
 import * as set from "./settings-components.js";
 import { editable, row, scopeMarks } from "./settings-controls.js";
-import { SETUP_NAMES, group } from "./settings-pages.js";
+import { SETUP_NAMES } from "./settings-pages.js";
 import { setupParts } from "./setup-exposure.js";
 import { declaredOrderRows } from "./settings-sides.js";
 import { shownValue, writeScope } from "./settings-state.js";
@@ -149,12 +149,7 @@ export function declaredPage(page) {
         throw new Error(`settings page ${page.id}, section ${section.id}, item ${index}: ${error.message}`, { cause: error });
       }
     });
-    // The rows of a section stand in the box of the design (.c-card) (docs/spec/settings.md#pages).
-    const card = document.createElement("div");
-    card.className = "set-box";
-    card.append(...rows);
-    const el = group(section.label, section.description ?? null, [card], section.id);
-    el.classList.add("set-group--card");
-    return el;
+    // default: a section without a description draws none (docs/spec/settings.md#declarations).
+    return set.section({ id: section.id, label: section.label, description: section.description ?? null, rows });
   });
 }

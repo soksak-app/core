@@ -39,7 +39,7 @@ test("the group draws its rows with their labels, and the delay is indented and 
   const root = drawn(t, { autoDismissProblemToasts: false });
   const group = [...root.querySelectorAll("section.set-group")].find((el) => el.querySelector(".set-group__name").textContent === "알림");
   assert.ok(group, "the group 알림 is drawn");
-  const rows = [...group.querySelectorAll(":scope > .set-row")];
+  const rows = [...group.querySelectorAll(":scope > .set-box > .set-row")];
   assert.deepEqual(rows.map((row) => row.dataset.row), ["toastStyle", "noticeCenterStyle", "quietToasts", "autoDismissProblemToasts", "problemToastDismissSeconds"]);
   assert.deepEqual(rows.map((row) => row.querySelector(".set-row__name").textContent), ["토스트 모양", "알림 센터 모양", "조용히", "오류·경고 자동 닫힘", "닫힐 때까지"]);
   const delay = rows.at(-1);
@@ -51,7 +51,7 @@ test("the group draws its rows with their labels, and the delay is indented and 
 test("the delay is enabled while the switch is on", (t) => {
   const root = drawn(t, { autoDismissProblemToasts: true });
   const group = [...root.querySelectorAll("section.set-group")].find((el) => el.querySelector(".set-group__name").textContent === "알림");
-  const delay = [...group.querySelectorAll(":scope > .set-row")].at(-1);
+  const delay = [...group.querySelectorAll(":scope > .set-box > .set-row")].at(-1);
   const controls = [...delay.querySelectorAll("input, button")];
   assert.ok(controls.length > 0 && controls.every((el) => !el.disabled), "the delay is enabled while the switch is on");
 });
@@ -67,7 +67,7 @@ test("the group Project folder on the page Workspace draws the folder row with i
   root.append(...workspacePage());
   const group = [...root.querySelectorAll("section.set-group")].find((el) => el.querySelector(".set-group__name").textContent === "프로젝트 폴더");
   assert.ok(group, "the group 프로젝트 폴더 is drawn");
-  const row = group.querySelector(':scope > .set-row[data-row="projectsFolder"]');
+  const row = group.querySelector(':scope > .set-box > .set-row[data-row="projectsFolder"]');
   assert.ok(row, "the folder row is drawn");
   assert.ok(row.textContent.includes("~/Work"), "the row shows the value of projectsFolder");
   const button = row.querySelector('button[data-command="core.settings.choose-folder"]');

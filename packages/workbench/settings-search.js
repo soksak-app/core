@@ -6,8 +6,8 @@ import { pluginUnits } from "./environment.js";
 import { settingDefinitions } from "./settings.js";
 import { pluginOperations } from "./installed-plugins.js";
 import { badge } from "./settings-controls.js";
-import { browseCard, caption, pluginList, searchHead } from "./settings-components.js";
-import { coreRowFor, group, scopeSegment } from "./settings-pages.js";
+import { browseCard, caption, pluginList, searchHead, section } from "./settings-components.js";
+import { coreRowFor, scopeSegment } from "./settings-pages.js";
 import { projectSelected, commonOnly } from "./settings-state.js";
 import { declaredRow, pluginRow } from "./settings-plugins.js";
 
@@ -41,16 +41,16 @@ export function searchPage(query) {
     const matches = core.filter((def) => def.page === page);
     if (matches.length === 0) continue;
     const rows = matches.flatMap((def) => [caption(`${pageName(page)} · ${def.group}`, "set-search__group"), coreRowFor(def)]);
-    out.push(group(pageName(page), "", rows));
+    out.push(section({ label: pageName(page), rows }));
   }
   for (const [key, def] of plugins) {
     const unit = pluginUnits().find((item) => item.id === def.plugin);
     // default: a plugin that no unit names is labelled by its id.
     const label = `플러그인 › ${unit?.name ?? def.plugin}`;
-    out.push(group(label, "", [caption(label, "set-search__group"), ...declaredRow(key, def)]));
+    out.push(section({ label, rows: [caption(label, "set-search__group"), ...declaredRow(key, def)] }));
   }
   if (installed.length) {
-    out.push(group("설치된 플러그인", "", [pluginList(installed.map((item) => pluginRow(item)))]));
+    out.push(section({ label: "설치된 플러그인", rows: [pluginList(installed.map((item) => pluginRow(item)))] }));
   }
   if (catalog.length) {
     const names = catalog.slice(0, 4).map((item) => item.name).join(", ") + (catalog.length > 4 ? " …" : "");

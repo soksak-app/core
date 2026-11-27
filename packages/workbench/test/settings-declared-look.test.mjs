@@ -73,7 +73,7 @@ test("a section is the bordered box of the design with a line between its rows",
   const title = style(section.querySelector(".set-group__name"));
   assert.deepEqual([title.fontSize, title.fontWeight, title.color], ["var(--set-text-sm)", "650", "var(--fg)"]);
   assert.deepEqual(sides(title, "margin"), ["0px", "0px", "var(--set-grp-t-gap)", "var(--set-grp-indent)"]);
-  const caption = style(section.querySelector(":scope > .set-caption"));
+  const caption = style(section.querySelector(":scope > .set-group__desc"));
   assert.deepEqual([caption.fontSize, caption.color], ["var(--set-text-help)", "var(--muted)"]);
   assert.deepEqual(sides(caption, "margin"), ["0px", "0px", "var(--set-grp-d-gap)", "var(--set-grp-indent)"]);
   assert.deepEqual(["set-grp-gap", "set-grp-t-gap", "set-grp-d-gap", "set-grp-indent"].map((name) => chrome[name]), ["22px", "2px", "8px", "2px"]);

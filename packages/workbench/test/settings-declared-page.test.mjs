@@ -33,8 +33,8 @@ test("a declared page draws its sections in order with their boundary labels", (
   const sections = declaredPage(page);
   assert.deepEqual(sections.map((el) => el.dataset.group), ["look", "work"]);
   assert.deepEqual(sections.map((el) => el.querySelector(".set-group__name").textContent), ["모양", "동작"]);
-  assert.equal(sections[0].querySelector(":scope > .set-caption").textContent, "보이는 값.");
-  assert.equal(sections[1].querySelector(":scope > .set-caption"), null, "a section without a description draws one");
+  assert.equal(sections[0].querySelector(":scope > .set-group__desc").textContent, "보이는 값.");
+  assert.equal(sections[1].querySelector(":scope > .set-group__desc"), null, "a section without a description draws one");
 });
 
 test("each item is a row with the control of its component", () => {

@@ -425,6 +425,7 @@ The settings tab draws each item with the component that its declaration names. 
 
 | Component | Props | Limits | Command |
 | --- | --- | --- | --- |
+| Section | a declared section: `id`, `label`, `description`?, `items` | the group of the design: the title, the description, the rows in one box, and no separator line; a component that draws its own card, such as an Order, stands in place of the box, never inside it; a part that the design draws under the box, such as the shortcut line or a fix button, follows the box. Every section of the tab, on a core page, a plugin page, a declared page, the sets page and the search result, is a Section; a section without a title is the plugin information box under the page head | none |
 | Toggle | `key` or `source`, `command` | a boolean value | `core.settings.change {key, value, scope}`, or `command` when `source` is set |
 | Segmented | `key`, `values`, `icons`? (a map from a value to a name of the icon map of `workbench.json`) | two or three values, in the declared order; the values are all text or all finite numbers, the type of the setting (a number setting takes numbers, such as decimal sizes) | `core.settings.change {key, value, scope}` |
 | Select | `key`, `values` or `category` | four or more values, one option per value in the declared order, all text or all finite numbers; a `category` select takes no `default`, `values` or range prop and lists the loaded and enabled plugins of the category by name ([plugin categories](plugins.md#plugin-categories)) | `core.settings.change {key, value, scope}` |

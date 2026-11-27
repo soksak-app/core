@@ -5,8 +5,7 @@ import { pluginUnits } from "./environment.js";
 import { missingGroups, missingLineNode, pluginRowsNow } from "./missing-plugins.js";
 import { hasSection, section, sectionNames } from "./registry.js";
 import { chip } from "./settings-controls.js";
-import { group } from "./settings-pages.js";
-import { setList, setRow } from "./settings-components.js";
+import { section as groupSection, setList, setRow } from "./settings-components.js";
 import { state, shownValue, writeScope, isOverridden, projectTitle } from "./settings-state.js";
 
 /** The names of the places that use a set: the sides and the plugin windows, in link order (docs/spec/settings.md#stored-sets-and-links). */
@@ -89,5 +88,5 @@ export function setsPage() {
     parts.push(chip(`${projectTitle()}: 세트 ${sets.length}개`, "warn", { expose: "core.settings-tab.applied", command: "core.settings-tab.scope", params: { scope: "project" }, key: "applied:sets" }));
   }
   // The page description is drawn once, by the page head; the group carries no second copy of it.
-  return [group("세트", "", parts)];
+  return [groupSection({ label: "세트", rows: parts })];
 }

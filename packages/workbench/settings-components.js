@@ -21,6 +21,26 @@ const BUTTON_SIZES = ["md", "sm"];
 const TONES = ["ok", "warn", "err", "acc", "neutral"];
 
 /**
+ * Section: the group of the settings design (.c-grp). An optional title (.c-grp-t) and description (.c-grp-d), the rows in one box
+ * (.c-card), or a component that draws its own card in place of the box, such as an Order, and the parts that the design draws under
+ * it, such as a line of shortcuts or a fix button (docs/spec/settings.md#controls). A declared section carries its id as data-group.
+ */
+export function section({ id = null, label = null, description = null, rows = null, card = null, after = [] }) {
+  if ((rows === null) === (card === null)) throw new Error("a Section takes either rows or a card");
+  const el = element("section", "set-group");
+  if (id !== null) el.dataset.group = id;
+  if (label !== null && label !== "") el.append(element("h3", "set-group__name", label));
+  if (description !== null && description !== "") el.append(element("p", "set-group__desc", description));
+  if (card !== null) el.append(card, ...after);
+  else {
+    const box = element("div", "set-box");
+    box.append(...rows);
+    el.append(box, ...after);
+  }
+  return el;
+}
+
+/**
  * Toast: the status line of the foot with its text and the button 되돌리기 that runs core.settings-tab.undo (docs/spec/settings.md#toast).
  */
 export function toast({ text }) {

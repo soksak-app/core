@@ -10,16 +10,7 @@ import { setupParts } from "./setup-exposure.js";
 import { missingKinds } from "./setup-parts.js";
 import { hideTabError, showTabError } from "./settings-errors.js";
 import { mark } from "./commands.js";
-
-/** Creates one group: its name, its description, and its rows. A declared group carries its id as data-group (docs/spec/settings.md#rows). */
-export function group(name, description, children, id) {
-  const el = element("section", "set-group");
-  if (id !== undefined) el.dataset.group = id;
-  el.append(element("h3", "set-group__name", name));
-  if (description) el.append(element("p", "set-caption", description));
-  el.append(...children);
-  return el;
-}
+import { section } from "./settings-components.js";
 
 /** The group of a page with the name, which the pages draw in their own places. */
 const groupOf = (page, name) => {
@@ -130,7 +121,7 @@ export function lookPage() {
   }
   return [
     preview,
-    ...GROUPS.look.map((item) => group(item.name, item.description, rowsOfGroup("look", item.name), item.id)),
+    ...GROUPS.look.map((item) => section({ id: item.id, label: item.name, description: item.description, rows: rowsOfGroup("look", item.name) })),
   ];
 }
 
@@ -139,7 +130,7 @@ function sidebarGroup() {
   // The shortcuts follow a fixed order, not the rows, and stand under the card (docs/spec/settings.md#order-rows).
   const shortcuts = element("p", "set-caption", "⌘B 왼쪽 · ⌥⌘B 오른쪽 · ⇧⌘J 위 · ⌘J 아래");
   const declared = groupOf("workspace", "사이드바");
-  return group("사이드바", declared.description, [workspaceSideOrder(), shortcuts], declared.id);
+  return section({ id: declared.id, label: "사이드바", description: declared.description, card: workspaceSideOrder(), after: [shortcuts] });
 }
 
 /**
@@ -151,23 +142,25 @@ export function sizeGroup() {
   const max = shownValue("sidebarMaxWidth");
   const width = shownValue("sidebarWidth");
   const sizes = groupOf("workspace", "사이드바 크기");
-  const children = sizes.rows.map((def) => settingRow(def));
+  const rows = sizes.rows.map((def) => settingRow(def));
+  const after = [];
   const where = "settings sidebar-size";
   if (min >= max) showTabError(where, `최소 폭(${min}pt)이 최대 폭(${max}pt)보다 작아야 한다.`);
   else if (width < min || width > max) {
     const cut = Math.min(max, Math.max(min, width));
     showTabError(where, `처음 폭 ${width}pt가 범위 ${min}–${max}pt 밖이다.`);
-    children.push(button("범위 안으로 맞추기", {
+    after.push(button("범위 안으로 맞추기", {
       expose: "core.settings-tab.fix", command: "core.settings.change", params: { key: "sidebarWidth", value: cut, scope: writeScope() }, key: "sidebarWidth", variant: "sm",
     }));
   } else hideTabError(where);
-  return group(sizes.name, sizes.description, children, sizes.id);
+  return section({ id: sizes.id, label: sizes.name, description: sizes.description, rows, after });
 }
 
 /** The workspace page: the project and position groups, the four-row sidebar list, and the sizes (docs/spec/settings.md#pages). */
 export function workspacePage() {
   return [
-    ...["프로젝트", "프로젝트 폴더", "위치"].map((name) => group(name, groupOf("workspace", name).description, rowsOfGroup("workspace", name), groupOf("workspace", name).id)),
+    ...["프로젝트", "프로젝트 폴더", "위치"].map((name) => section({ id: groupOf("workspace", name).id, label: name, description: groupOf("workspace", name).description,
+      rows: rowsOfGroup("workspace", name) })),
     sidebarGroup(),
     sizeGroup(),
   ];
@@ -175,12 +168,12 @@ export function workspacePage() {
 
 /** The behavior page: language, cards, memory and notifications (docs/spec/settings.md#pages). */
 export function behaviorPage() {
-  return GROUPS.behavior.map((item) => group(item.name, item.description, rowsOfGroup("behavior", item.name), item.id));
+  return GROUPS.behavior.map((item) => section({ id: item.id, label: item.name, description: item.description, rows: rowsOfGroup("behavior", item.name) }));
 }
 
 /** The diagnostics page (docs/spec/settings.md#pages). */
 export function diagPage() {
-  return GROUPS.diag.map((item) => group(item.name, item.description, rowsOfGroup("diag", item.name), item.id));
+  return GROUPS.diag.map((item) => section({ id: item.id, label: item.name, description: item.description, rows: rowsOfGroup("diag", item.name) }));
 }
 
 /** The name of a setup part, and the state label of its state (docs/spec/settings.md#agents). */
@@ -234,7 +227,7 @@ export function agentsPage() {
     button("다시 확인", { expose: "core.settings-tab.setup-check", command: "core.setup.check", params: {}, variant: "sm" }),
     button("모두 설치", { expose: "core.settings-tab.setup-install-all", command: "core.setup.install", params: { parts: kinds }, disabled: kinds.length === 0, variant: "primary" }),
   );
-  return [group("연동 상태", "에이전트가 이 애플리케이션을 배우고 다루게 하는 항목.", [...rows, actions])];
+  return [section({ label: "연동 상태", description: "에이전트가 이 애플리케이션을 배우고 다루게 하는 항목.", rows: [...rows, actions] })];
 }
 
 /** The keys of a page that a project can override: its rows, the sidebar keys of Workspace, and the sets of Sidebar sets (docs/spec/settings.md#scope-of-a-control). */

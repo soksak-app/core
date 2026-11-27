@@ -4,11 +4,10 @@ import { appUpdate, pluginOperations } from "./installed-plugins.js";
 import { pluginAccounts, pluginCategories, pluginUnits } from "./environment.js";
 import { settingDefinitions, pluginsOfCategory, missingPluginValue } from "./settings.js";
 import { ACCOUNTS_DESCRIPTION } from "./settings-rows.js";
-import { button as componentButton } from "./settings-components.js";
+import { button as componentButton, section } from "./settings-components.js";
 import { accounts } from "./accounts-exposure.js";
 import { button, badge, element, iconButton, row, scopeMarks, select, slider, textField, toggle, choice, editable } from "./settings-controls.js";
 import { pluginSideOrder } from "./settings-sides.js";
-import { group } from "./settings-pages.js";
 import { state, shownValue, writeScope } from "./settings-state.js";
 import { hasUpdate } from "./plugin-operations.js";
 import { contributionsState } from "./contributions.js";
@@ -261,7 +260,8 @@ export function installedPage() {
   const browse = element("div", "set-browse-card");
   browse.append(element("p", "set-caption", `카탈로그 ${catalogRows().length}개 중 ${catalogRows().filter((r) => r.state === "available").length}개를 더 설치할 수 있다. 설치 전에 필요한 플러그인을 확인한다.`));
   browse.append(button("찾아보기", { expose: "core.settings-tab.nav", command: "core.settings-tab.nav", params: { page: "browse" }, variant: "primary" }));
-  return [group("설치된 플러그인", "켜고 끄기, 업데이트, 문제 고치기. 하나를 누르면 그 플러그인의 정보와 설정이 한 페이지에 있다. 새로 찾는 일은 ‘찾아보기’ 화면에서 한다.", [...appRows(), ...outdatedRows(), ...head, list, browse])];
+  return [section({ label: "설치된 플러그인", description: "켜고 끄기, 업데이트, 문제 고치기. 하나를 누르면 그 플러그인의 정보와 설정이 한 페이지에 있다. 새로 찾는 일은 ‘찾아보기’ 화면에서 한다.",
+    rows: [...appRows(), ...outdatedRows(), ...head, list, browse] })];
 }
 
 /** The count of the menu badge of Installed: a problem count (warn), else an update count (acc), else the installed count (plain). */
@@ -291,7 +291,7 @@ export function browsePage() {
     const next = Math.min(30, matched.length - shown.length);
     parts.push(button(`${next}개 더 보기`, { expose: "core.settings-tab.browse-more", command: "core.settings-tab.browse", params: { more: true }, variant: "sm" }));
   }
-  return [group("플러그인 찾아보기", `카탈로그 ${all.length}개. 하나를 누르면 설치 전에 자세히 본다.`, parts)];
+  return [section({ label: "플러그인 찾아보기", description: `카탈로그 ${all.length}개. 하나를 누르면 설치 전에 자세히 본다.`, rows: parts })];
 }
 
 /** BrowseHead: the search of the catalog, the switch that hides the installed plugins and the count of the rows that show (docs/spec/settings.md#plugins). */
@@ -359,12 +359,12 @@ export function pluginPage(id) {
   if (unit && pluginAccounts(id)?.accounts) body.push(accountsGroup(unit));
   body.push(settingsGroup(unit));
   // The group of a plugin without sections is not drawn (docs/spec/settings.md#plugin-page).
-  if (unit && unit.sections.length > 0) body.push(group("섹션", "이 플러그인이 사이드바에 제공하는 섹션.", [sectionChips(unit)]));
+  if (unit && unit.sections.length > 0) body.push(section({ label: "섹션", description: "이 플러그인이 사이드바에 제공하는 섹션.", rows: [sectionChips(unit)] }));
   // The window selectors come from the loaded manifest; a plugin that is not loaded declares none, so its group does not show.
-  if (unit) body.push(group("창 사이드바", "이 플러그인의 탭이 포커스 카드의 활성 탭인 동안 쓰는 창 사이드바. 세트를 고른 변만 바뀌고, 위에 있는 줄부터 자리를 잡는다.",
-    [pluginSideOrder(id, "win")]));
-  if (unit?.surface) body.push(group("카드 사이드바", "카드 안쪽 네 변. 세트를 고른 변만 보이고, 위에 있는 줄부터 자리를 잡는다. 순서는 이 플러그인의 카드에만 적용된다.",
-    [pluginSideOrder(id, "card")]));
+  if (unit) body.push(section({ label: "창 사이드바", description: "이 플러그인의 탭이 포커스 카드의 활성 탭인 동안 쓰는 창 사이드바. 세트를 고른 변만 바뀌고, 위에 있는 줄부터 자리를 잡는다.",
+    card: pluginSideOrder(id, "win") }));
+  if (unit?.surface) body.push(section({ label: "카드 사이드바", description: "카드 안쪽 네 변. 세트를 고른 변만 보이고, 위에 있는 줄부터 자리를 잡는다. 순서는 이 플러그인의 카드에만 적용된다.",
+    card: pluginSideOrder(id, "card") }));
   return body;
 }
 
@@ -389,15 +389,15 @@ function contributionLines(id) {
 
 /** The info card of a plugin: before installation the install line, after it the switch, the dependency line and the removal (docs/spec/settings.md#plugin-page). */
 export function infoCard(item, unit) {
-  // The page head draws the name and the description once, so the card holds only the rows (docs/spec/settings.md#plugin-page).
-  const card = element("div", "set-plugin-info");
-  card.append(...contributionLines(item.id));
+  // The page head draws the name and the description once, so the section has no title and holds only the rows, in the box of the
+  // design (pluginInfoC, docs/spec/settings.md#plugin-page).
+  const lines = contributionLines(item.id);
   if (item.installed === null) {
-    card.append(row({ label: "설치", control: action(item.id, "install", "설치", "core.plugins.install", { plugin: item.id }, "primary"), key: "install" }));
-    card.append(row({ label: "사이드카", description: sidecarText(item.sidecars), key: "sidecars" }));
-    // An uninstalled plugin has no loaded manifest, so the row Contributes is the dash (docs/spec/settings.md#plugin-page).
-    card.append(row({ label: "더하는 것", description: "—", key: "contributes" }));
-    return card;
+    return section({ rows: [...lines,
+      row({ label: "설치", control: action(item.id, "install", "설치", "core.plugins.install", { plugin: item.id }, "primary"), key: "install" }),
+      row({ label: "사이드카", description: sidecarText(item.sidecars), key: "sidecars" }),
+      // An uninstalled plugin has no loaded manifest, so the row Contributes is the dash (docs/spec/settings.md#plugin-page).
+      row({ label: "더하는 것", description: "—", key: "contributes" })] });
   }
   const controls = [];
   if (developmentBuild(item)) controls.push(badge("개발 빌드", "warn", { title: `설치 ${item.installed.version} > 배포 ${item.latest}` }));
@@ -405,17 +405,14 @@ export function infoCard(item, unit) {
   if (hasUpdate(item)) controls.push(action(item.id, "update", `${item.latest} 로 업데이트`, "core.plugins.update", { plugin: item.id }));
   const ending = heldAction(item.id);
   if (ending) controls.push(ending);
-  // The rows 사용, 필요 and 제거 stand in the box of the design (.c-card) (pluginInfoC, docs/spec/settings.md#plugin-page).
-  const box = element("div", "set-box");
-  box.append(row({ label: "사용", description: useMetaOf(item), key: "enable", extras: controls }));
+  // The rows 사용, 필요 and 제거.
+  const rows = [...lines, row({ label: "사용", description: useMetaOf(item), key: "enable", extras: controls })];
   for (const id of missingDependencies(item)) {
     const name = nameOfPlugin(id);
-    box.append(row({ label: "필요", description: `필요한 ${name}(${id}) 플러그인이 설치되어 있지 않다.`, control: action(item.id, "install-dependency", `${name} 설치`, "core.plugins.install", { plugin: id }, "primary"), key: "requires" }));
+    rows.push(row({ label: "필요", description: `필요한 ${name}(${id}) 플러그인이 설치되어 있지 않다.`, control: action(item.id, "install-dependency", `${name} 설치`, "core.plugins.install", { plugin: id }, "primary"), key: "requires" }));
   }
-  box.append(row({ label: "제거", description: "설정 값은 남겨 두고, 다시 설치하면 이어서 쓴다.", control: removal(item), key: "remove" }));
-  card.classList.add("set-group", "set-group--card");
-  card.append(box);
-  return card;
+  rows.push(row({ label: "제거", description: "설정 값은 남겨 두고, 다시 설치하면 이어서 쓴다.", control: removal(item), key: "remove" }));
+  return section({ rows });
 }
 
 /** The removal control of the row 제거: the button 제거…, and after it the buttons 취소 and 제거, all small (docs/spec/settings.md#plugin-page). */
@@ -442,8 +439,8 @@ function sectionChips(unit) {
 /** The group Settings with one row for each declared setting (docs/spec/settings.md#plugin-page). */
 function settingsGroup(unit) {
   const defs = Object.entries(settingDefinitions()).filter(([, def]) => unit && def.plugin === unit.id);
-  if (!unit || defs.length === 0) return group("설정", "플러그인이 선언한 설정.", [element("p", "set-caption", "이 플러그인에는 설정이 없다.")]);
-  return group("설정", "플러그인이 선언한 설정.", defs.flatMap(([key, def]) => declaredRow(key, def)));
+  if (!unit || defs.length === 0) return section({ label: "설정", description: "플러그인이 선언한 설정.", rows: [element("p", "set-caption", "이 플러그인에는 설정이 없다.")] });
+  return section({ label: "설정", description: "플러그인이 선언한 설정.", rows: defs.flatMap(([key, def]) => declaredRow(key, def)) });
 }
 
 /** One row of a declared setting, drawn with the control of its form (docs/spec/plugins.md#settings-declarations). */
@@ -483,7 +480,7 @@ function accountsGroup(unit) {
   const add = button("추가", { expose: "core.settings-tab.account-add", command: "core.accounts.add", params: { plugin: unit.id, name: state.account.name, kind: state.account.kind ?? declared.kinds[0].value }, disabled: state.account.name === "", variant: "primary" });
   const fresh = element("div", "set-account set-account--new");
   fresh.append(nameField, kindSelect, add);
-  return group("계정", ACCOUNTS_DESCRIPTION, [...rows, row({ label: "새 계정", control: fresh, key: "account-new", wide: true })]);
+  return section({ label: "계정", description: ACCOUNTS_DESCRIPTION, rows: [...rows, row({ label: "새 계정", control: fresh, key: "account-new", wide: true })] });
 }
 
 /** The login text of an account (docs/spec/plugins.md#accounts). */

@@ -146,31 +146,14 @@
   padding: var(--space-3) var(--space-4);
 }
 
+/* The Section of the component set is the group of the design (.c-grp, .c-grp-t, .c-grp-d) with its rows in the box .c-card, one line
+   between two rows (.c-row), and no separator line (docs/spec/settings.md#controls). */
+/* .c-grp{margin-bottom:22px}: the other margins are the default 0 of a section. */
 .set-group {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  padding: var(--space-3) 0;
-  border-bottom: var(--bw) solid var(--rule);
+  margin-bottom: var(--set-grp-gap);
 }
 
 .set-group__name {
-  margin: 0;
-  font-size: var(--text-small);
-  font-weight: 600;
-}
-
-/* A declared section is the group of the design (.c-grp, .c-grp-t, .c-grp-d) with its rows in the box .c-card, one line between
-   two rows (.c-row) (docs/spec/settings.md#pages). */
-/* Two classes, so the margin of the last group of app.css (.set-group:last-child) does not remove the gap of the design. */
-.set-group.set-group--card {
-  display: block;
-  margin-bottom: var(--set-grp-gap);
-  padding: 0;
-  border-bottom: 0;
-}
-
-.set-group--card > .set-group__name {
   margin-top: 0;
   margin-right: 0;
   margin-bottom: var(--set-grp-t-gap);
@@ -180,7 +163,7 @@
   color: var(--fg);
 }
 
-.set-group--card > .set-caption {
+.set-group__desc {
   margin-top: 0;
   margin-right: 0;
   margin-bottom: var(--set-grp-d-gap);
@@ -485,10 +468,6 @@
 
 .set-plugin-row__name {
   font-weight: 600;
-}
-
-.set-plugin-info {
-  padding: var(--space-3) 0;
 }
 
 .set-removal {

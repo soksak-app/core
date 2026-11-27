@@ -367,6 +367,7 @@ DOM-write 수정 뒤 cohort에서 Terminal source interval은 Wails/Tauri 174/66
       - [o] F1217-17-24-3 — mygo 설정 stepper가 행의 선언된 step(없으면 1)만큼 움직인다. 웹 stepper와 같다. Red: 선언된 step과 step 목표가 없어 시험이 빌드되지 않았다. Green: 시험과 mygo 설정, 알림, 토스트 시험이 통과한다.
       - [~] F1217-17-24-4 — 창 snapshot이 element 항목마다 `disabled`를 보고하며, element가 동작하지 않는 동안 `true`다. 완료: 노출 명세와 웹 항목(DOM disabled 상태를 읽음, packages/plugin-api와 packages/workbench에서 Red와 Green). 대기: mygo 항목. mygo framework의 element tree는 disabled 상태를 내보내지 않으므로 그 보고에는 framework 변경이 먼저 필요하다.
   - [o] F1217-12 — P0, F1217-10 다음: mygo host가 같은 알림을 같은 글로 보인다. 모든 하위 항목이 닫혔다.
+    - [o] F1217-17-25 — 설정 탭의 모든 섹션은 컴포넌트 집합의 Section, 즉 디자인의 그룹이다. 제목은 전경색 12 point, 굵기 650이고, 설명, 상자 하나에 든 행이 있으며 구분선이 없다. Order 카드는 상자 자리에 선다. 코어 페이지, 플러그인 페이지, 설치됨과 찾아보기 페이지, 세트 페이지, 찾기 결과, 선언된 페이지가 두 형식을 그렸다. 도우미 `group()`은 accent 제목, 상자 없음, 구분선으로 그렸다. 완료(web): 탭의 모든 페이지와 찾기 결과가 Section을 그리고, `group()`을 지웠다. Red·Green: test/settings-section-frame.test.mjs. mygo는 F1217-17-25-1에서 따른다.
     - [o] F1217-12-1 — mygo에서 알림 경로가 오류 토스트를 대신한다. 토스트를 보이던 모든 오류는 오류 notice를 만들고, notice는 kind와 title로 합쳐지며, 세 모양의 토스트가 정해진 시간 동안 보이고, `core.toasts`와 `core.notices.close {id}`가 `core.workbench.error`와 `core.error.dismiss`를 대신한다.
     - [o] F1217-12-2 — 모든 화면의 제목줄 종과, 거르기·묶음·지우기·읽음을 가진 팝오버와 서랍의 notice center. 기록은 configuration directory의 `notices.json`에 둔다.
     - [o] F1217-12-3 — content footer의 카드 status line과 카드마다의 `core.grid` `notice`, view 호출 `tab.notify`, `tab.progress`, `tab.done`.

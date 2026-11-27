@@ -51,7 +51,7 @@ test("the account group of a plugin page reads the description of the design", a
   await ctx.run("core.settings-tab.plugin", { plugin: "gamma" });
   const group = document.querySelector('[data-group="account"]') ?? [...document.querySelectorAll(".set-group")].find((el) => el.querySelector(".set-group__name")?.textContent === "계정");
   assert.ok(group, "the plugin page shows the account group");
-  assert.equal(group.querySelector(".set-caption")?.textContent, "에이전트 CLI 계정.");
+  assert.equal(group.querySelector(":scope > .set-group__desc")?.textContent, "에이전트 CLI 계정.");
 });
 
 // The text of the account group is declared once, in the rows section of workbench.json, which both workbenches read.
