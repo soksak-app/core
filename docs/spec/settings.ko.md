@@ -663,7 +663,7 @@ Order 컴포넌트는 네 방향의 순서 목록을 카드 하나 안에 그린
 
 세 값은 60부터 800 포인트까지의 같은 범위를 쓰며, 슬라이더도 그 범위를 쓰므로 같은 값은 같은 슬라이더 위치에 놓인다. `sidebarMinWidth` ≤ `sidebarWidth` ≤ `sidebarMaxWidth`가 거짓이 되는 변경은 -32602(invalid params)로 실패하고 아무것도 바꾸지 않는다. 현재 범위 밖에 저장된 카드 폭은 손잡이가 바꾸기 전까지 저장된 대로 그린다.
 
-두 워크벤치가 읽는 배치 값은 `workbench.json`의 chrome metric 하나를 출처로 가진다. 카드 머리 `head-h`와 바닥 `foot-h`가 있다. 머리는 대상 검색의 탭 줄이기도 하다. 대상 검색 띠의 폭 `drop-band`와 여백 `drop-band-margin`이 있다([대상 검색](groups.ko.md#target-찾기)). 탭 줄 임계값 `tab-peek-w`, `tab-min-w`, `tab-grab-w`도 있다. 워크벤치 코드마다 값을 쓰면 값이 어긋나는 사본이 생기기 때문이다. 새 공간의 창 사이드바 크기는 `environment.json`의 `workspace.grid` 카드에서 온다.
+두 워크벤치가 읽는 배치 값은 `workbench.json`의 chrome metric 하나를 출처로 가진다. 카드 머리 `head-h`와 바닥 `foot-h`가 있다. 머리는 대상 검색의 탭 줄이기도 하다. 대상 검색 띠의 폭 `drop-band`와 여백 `drop-band-margin`이 있다([대상 검색](groups.ko.md#target-찾기)). 탭 줄 임계값 `tab-peek-w`, `tab-min-w`, `tab-grab-w`도 있다. 워크벤치 코드마다 값을 쓰면 값이 어긋나는 사본이 생기기 때문이다. 새 공간의 창 사이드바 크기는 `environment.json`의 `workspace.grid` 카드에서 온다. 설정 편집기의 라벨 열은 chrome metric `set-label-w`(72 point, 설정 디자인의 세트 편집기 라벨 열)다. mygo 워크벤치는 세트 편집기를 그리지 않으므로 이 값을 읽는 것은 웹 설정 페이지뿐이다.
 
 워크벤치 스타일시트(`app.css`, `home.css`, `settings.css`, `overlay.html`)의 길이, 비율, 지속 시간은 `packages/workbench/workbench.json`의 chrome metric이다. 워크벤치는 페이지를 그리기 전에 각 값을 문서 루트의 custom property로 설정하고, 스타일시트는 custom property를 읽는다. 스타일시트는 길이, 비율, 지속 시간의 리터럴을 가지지 않는다. 포커스 표시는 포커스된 카드의 본문 밖에서 모든 변에 `focus-mark-t`만큼 떨어져 선다. 그래서 획이 표면을 덮지 않는다.
 
