@@ -821,7 +821,7 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
    .sb-tabs and .sb-tab). */
 .set__tabs{display:flex;flex-wrap:wrap;gap:var(--space-1);margin-bottom:var(--sidebar-tabs-mb)}
 .set__tab{flex:0 0 auto;height:auto;padding:var(--sidebar-tab-pad-y) var(--sidebar-tab-pad-x);border:0;border-radius:var(--sidebar-tab-r);
-  font-family:var(--font-mono,ui-monospace,monospace);font-size:var(--sidebar-tab-text);white-space:nowrap;color:var(--muted);background:var(--bg4)}
+  font-family:var(--font-mono,ui-monospace,monospace);font-size:var(--sidebar-tab-text);white-space:nowrap;color:var(--fg2);background:var(--bg4)}
 .set__tab[aria-selected=true]{background:var(--chip-on);color:var(--fg);font-weight:600;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--rail) 50%,transparent)}
 /* The body of a section is the slot of its section surface: the view of the plugin is placed over it and draws its content
    (docs/spec/plugins.md#sections). */
