@@ -122,7 +122,7 @@ func TestTheSettingsSearchFieldEndsAboveTheFirstMenuItem(t *testing.T) {
 	}
 }
 
-// Two adjacent theme swatches are one theme-grid-gap (8 points) apart, as the grid .th-grid (docs/spec/settings.md#pages).
+// Two adjacent theme swatches are one declared theme-grid-gap apart, as the grid .th-grid (docs/spec/settings.md#pages).
 func TestTheThemeSwatchesAreOneGridGapApart(t *testing.T) {
 	f := settingsMetricsPage(t, "look")
 	first := exposedNodeOf(f, "core.settings-tab.theme", "theme:midnight").Bounds
@@ -130,8 +130,9 @@ func TestTheThemeSwatchesAreOneGridGapApart(t *testing.T) {
 	if math.Abs(float64(first.Y-second.Y)) > 0.5 {
 		t.Fatalf("the swatches midnight and nord are not in one row: y %v and %v", first.Y, second.Y)
 	}
-	if got := second.X - (first.X + first.W); math.Abs(float64(got-8)) > 0.5 {
-		t.Fatalf("the swatches are %v points apart, want 8", got)
+	gap := declaredChrome(t)["theme-grid-gap"]
+	if got := second.X - (first.X + first.W); math.Abs(float64(got-gap)) > 0.5 {
+		t.Fatalf("the swatches are %v points apart, want theme-grid-gap %v", got, gap)
 	}
 }
 

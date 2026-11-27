@@ -156,6 +156,8 @@ func (d *Declarations) HeightMetric(name string) (float64, bool) {
 // Palette is the colors and the shape of a theme in one mode.
 type Palette struct {
 	Bg, Card, Fg, Muted, Edge, Rule, Rail, Focus, No, Fail ui.Color
+	// AccFg is the text color on the accent Rail, AccentForeground of Rail (docs/spec/settings.md#controls).
+	AccFg ui.Color
 	// Gap is the gap setting: the full distance between two adjacent cards, 0 for the seam (docs/spec/settings.md#values).
 	Radius, Gap, BorderWidth float32
 }
@@ -244,7 +246,26 @@ func (d *Declarations) DefaultPalette() (Palette, error) {
 		return float32(number)
 	}
 	return Palette{Bg: color("bg"), Card: color("card"), Fg: color("fg"), Muted: color("muted"), Edge: color("edge"), Rule: color("rule"),
-		Rail: color("rail"), Focus: color("focus"), No: color("no"), Fail: color("fail"), Radius: length("r"), Gap: length("gap"), BorderWidth: length("bw")}, failed
+		Rail: color("rail"), AccFg: AccentForeground(color("rail")), Focus: color("focus"), No: color("no"), Fail: color("fail"), Radius: length("r"),
+		Gap: length("gap"), BorderWidth: length("bw")}, failed
+}
+
+// AccentForeground is the text color on the accent (docs/spec/settings.md#controls): #111111 when the WCAG relative luminance of the
+// accent is above 0.4, else #ffffff, accentForeground of packages/workbench/accent-foreground.js (docs/spec/cases/accent-foreground.json).
+// The module has no color library, and the luminance is the formula of the WCAG definition, with the linear part of a channel up to
+// 0.03928, as the settings design computes it.
+func AccentForeground(accent ui.Color) ui.Color {
+	linear := func(channel uint8) float64 {
+		value := float64(channel) / 255
+		if value <= 0.03928 {
+			return value / 12.92
+		}
+		return math.Pow((value+0.055)/1.055, 2.4)
+	}
+	if 0.2126*linear(accent.R)+0.7152*linear(accent.G)+0.0722*linear(accent.B) > 0.4 {
+		return ui.Hex("#111111")
+	}
+	return ui.Hex("#ffffff")
 }
 
 // Declared returns the declarations of the embedded copies.
