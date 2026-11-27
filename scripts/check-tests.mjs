@@ -121,7 +121,7 @@ lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-rang
     "packages/soksak/scripts/check-breaks.mjs",
     "packages/soksak/scripts/mutate.mjs",
     "packages/soksak/scripts/workspace-copy.mjs",
-  ], ["scripts/test/soksak-scripts.test.mjs"], { sharedTests: true }),
+  ], ["scripts/test/soksak-scripts.test.mjs", "scripts/test/break-copy-cleanup.test.mjs"], { sharedTests: true }),
   lane("host structure audit", "js-ts", ["scripts/check-host-files.mjs"], ["scripts/test/soksak-scripts.test.mjs", "scripts/test/main-thread-calls.test.mjs", "scripts/test/platform/darwin/system/main-thread-calls.test.mjs", "scripts/test/platform/darwin/system/host-structure.test.mjs"], { sharedTests: true }),
   lane("main-thread audit Go reader", "go", ["scripts/cgo-sources.go"], ["scripts/test/main-thread-calls.test.mjs", "scripts/test/platform/darwin/system/main-thread-calls.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
   lane("release diagnostic audit", "js-ts", ["scripts/check-release.mjs"], ["scripts/test/soksak-scripts.test.mjs", "scripts/test/check-release-paths.test.mjs"], { sharedTests: true }),
