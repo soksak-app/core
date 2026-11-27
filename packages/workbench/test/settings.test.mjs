@@ -204,7 +204,7 @@ test('stored and changed core setting values must have their declared form', asy
     assert.throws(() => change({ [key]: value }, 'common', 'test'), new RegExp(`Invalid setting ${key}`),
       `changing ${key} to ${JSON.stringify(value)} was accepted`);
   }
-  beginSettings({ common: { gap: 0, radius: 24, size: 10, font: 'mono-jet', theme: 'slate', mode: 'light', projectsFolder: '~/Work',
+  beginSettings({ common: { gap: 0, radius: 20, size: 10, font: 'mono-jet', theme: 'slate', mode: 'light', projectsFolder: '~/Work',
     projectOpening: 'tabs', projectTabs: 'left', focusInd: 'corner', fullRule: 'none', left: false, right: true, dim: true },
   projects: [] }, null);
   await orderedCallsAnswered();
