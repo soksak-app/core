@@ -163,11 +163,13 @@ export function createEventBatcher({ call, report, maxEvents = DEFAULT_MAX_EVENT
     queue = queue.slice(BATCH_EVENTS);
     // The queued events of this batch, and their bytes, are the ones a refusal loses; the records that the batch adds below are not counted.
     const queued = events.length;
-    const queuedBytes = events.reduce((sum, entry) => sum + entry.charge, 0);
+    const queuedBytes = events.reduce((sum, entry) => sum + entry.payload, 0);
     let carried = new Map();
     let refused = false;
     // The statement of the anchor that this batch carries: a refused batch loses it, so it is counted with the queued events.
     let clockStated = 0;
+    // The bytes of the clock statement of this batch, which a refusal counts with the queued events.
+    let clockPayload = 0;
     for (const entry of events) queueBytes -= entry.charge;
     // The waits end with the batch that carries their record, so each record names its own waiter.
     const mine = events.filter((entry) => entry.waiter !== undefined).map((entry) => entry.waiter);
@@ -199,11 +201,12 @@ export function createEventBatcher({ call, report, maxEvents = DEFAULT_MAX_EVENT
           base.stated = true;
           clockStated = 1;
           // events: page.log.clock, workbench.log.clock
-          events.unshift(ownRecord(base.at, "info", own.clock,
-            { trip_us: Math.round(base.trip * 1000), resolution_us: base.resolution_us }));
+          const clockFields = { trip_us: Math.round(base.trip * 1000), resolution_us: base.resolution_us };
+          events.unshift(ownRecord(base.at, "info", own.clock, clockFields));
+          clockPayload = boundFields(clockFields).bytes + byteLength(own.clock);
         }
         // Every event names the document that wrote it in the member of its writer (docs/spec/logging.md#event).
-        const stamped = events.map(({ at, cids, charge, waiter, ...rest }) => ({
+        const stamped = events.map(({ at, cids, charge, payload, waiter, ...rest }) => ({
           ts_us: Math.round(base.ts_us + (at - base.at) * 1000),
           mono_ns: Math.round(base.mono_ns + (at - base.at) * 1e6),
           [member]: identity,
@@ -217,7 +220,7 @@ export function createEventBatcher({ call, report, maxEvents = DEFAULT_MAX_EVENT
         // The counts that this batch carried are kept for the next batch, and the refused queued events are added to them. A refusal does
         // not send again at once: the next send starts from a new event or from the next interval, so the sends stay bounded.
         const lostEvents = queued + clockStated;
-        const reasons = lostEvents > 0 ? [...carried, ["the host refused the batch", { count: lostEvents, bytes: queuedBytes }]] : carried;
+        const reasons = lostEvents > 0 ? [...carried, ["the host refused the batch", { count: lostEvents, bytes: queuedBytes + clockPayload }]] : carried;
         for (const [reason, { count, bytes }] of reasons) {
           // default: a reason that no earlier batch lost starts with zero counts, so its counts accumulate from this batch.
           const held = lost.get(reason) ?? { count: 0, bytes: 0 };
@@ -262,10 +265,10 @@ export function createEventBatcher({ call, report, maxEvents = DEFAULT_MAX_EVENT
     return cids.length === 0 ? undefined : cids;
   };
 
-  const refuse = (reason, bytes) => {
+  const refuse = (reason, payload) => {
     // default: the first refusal for a reason starts its count at zero.
     const held = lost.get(reason) ?? { count: 0, bytes: 0 };
-    lost.set(reason, { count: held.count + 1, bytes: held.bytes + bytes });
+    lost.set(reason, { count: held.count + 1, bytes: held.bytes + payload });
     schedule();
     return false;
   };
@@ -297,10 +300,12 @@ export function createEventBatcher({ call, report, maxEvents = DEFAULT_MAX_EVENT
     if (klass !== undefined && !ungated.has(event) && !open(klass, level)) return false;
     const { stored, bytes } = boundFields(typeof fields === "function" ? fields() : fields);
     const charge = bytes + event.length + EVENT_OVERHEAD_BYTES;
-    if (queue.length >= maxEvents) return refuse("the page queue was full", charge);
-    if (queueBytes + charge > maxBytes) return refuse(`the page queue reached ${maxBytes} bytes`, charge);
+    // The bound counts the charge, and a refused event counts its payload: the bytes of its fields and its name (docs/spec/logging.md#bounds).
+    const payload = bytes + byteLength(event);
+    if (queue.length >= maxEvents) return refuse("the page queue was full", payload);
+    if (queueBytes + charge > maxBytes) return refuse(`the page queue reached ${maxBytes} bytes`, payload);
     const checked = checkedCids(event, cids);
-    queue.push({ at: now(), level, event, fields: stored, charge, ...(checked === undefined ? {} : { cids: checked }) });
+    queue.push({ at: now(), level, event, fields: stored, charge, payload, ...(checked === undefined ? {} : { cids: checked }) });
     queueBytes += charge;
     schedule();
     return true;

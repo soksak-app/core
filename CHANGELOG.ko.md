@@ -56,6 +56,25 @@
 - F1250-5: 코어 선언 테스트가 exposure.json의 코어 command를 core 옵션으로 넘겨, AccountList의 command를 그 목록과 대조한다.
 - F1250-5: 코어 선언의 에이전트 계정 목록이 add, rename, remove, login, login-cancel, logout 여섯 command를 이 순서로 말한다.
 - F1290-3: 컴포넌트 검사가 설정 모듈이 컴포넌트 집합 밖에서 그리는 보이는 요소마다 실패하고 파일과 줄을 적는다.
+- F1290-14: 워크벤치 package 파일 목록이 main에 있는 모듈만 이름으로 든다.
+- F1290-14: 웹 사이드바가 섹션, 누락 플러그인 줄과 가장자리 버튼을 components-sidebar.js의 컴포넌트로 그린다.
+- F1217-17-25-4: mygo 모듈의 go mod tidy가 go.work의 매핑과 같이 로컬 모듈마다 폴더 replace로 해석한다.
+- F1217-17-25-3: 드러낸 설정 그룹은 창 크기를 바꾼 뒤에도 사람이 스크롤할 때까지 보이는 자리에 남는다. mygo 포크 soksak.19는 드러내기의 오프셋을 ScrollState에 기록한다.
+- F1283-3: 기록의 평문 section 참조는 spec을 docs/ 경로로 적어 section 참조 형식이 하나다.
+- F1222-2-2: 보류된 motion 항목의 기록은 literal 동사와 KO 라벨을 F1222-2-1과 함께 이미 커밋해 닫는다.
+- F1217-17-27: core.settings.reset는 keys 목록을 받고, 빈 목록, 선언되지 않은 키, 전역 전용 키, 두 번 적은 키를 이름으로 거부한다. 단일 key 형태는 제거되었다.
+- F1283-1: 기록의 참조는 명세가 가진 제목을 가리키고, 제거된 파일을 가리키는 참조는 anchor 없이 파일만 적는다.
+- F1288-1: Rust host의 runtime.log 호출 거부 메서드를 private으로 바꿔, 비공개 호출 타입에 대한 빌드 경고를 없앴다.
+- F1290: 모든 화면의 보이는 모든 것은 한 번만 나오는 것을 포함해 집합의 컴포넌트이고, 모든 화면이 대상마다 컴포넌트 하나를 재사용한다.
+- F1295: Go host의 theme 기록 테스트가 대기를 기한에서 끝내고, 본 기록, probe 이벤트, host 오류를 이름으로 적으며, 두 번째 view의 첫 호출을 기다린다.
+- F1277: 체크리스트가 surface test 창 항목과 창 검사 그리기 항목을 결과와 함께 기록한다.
+- F1290-3: 컴포넌트 검사가 설정 시리즈로 옮겨가며, 발견 사항이 전환되기 전까지 main은 설정 컴포넌트 검사를 실행하지 않는다.
+- F1222-2-1: 동작 줄이기 재정의가 gpuikit 호스트에도 페이지 호출과 event로 전달되며, 보류 항목의 기록은 두 언어 모두 원인과 재시도 조건을 적는다.
+- F1298: host 검사가 표면 그리기, view 테마, clone 테스트의 계약 선언을 받아들이며, 빈 주소와 `-` 주소의 clone 거부가 계약 사례다.
+- F1297: 성능 page-wire case는 버려진 batch의 bytes를 잰 시간에 따라 달라지므로 페이지가 고른 값으로 선언한다.
+- F1296: 거부된 batch는 잃은 event마다 field와 이름의 바이트를 세며, clock 문장도 포함한다.
+- F1293: 한국어 checklist가 F1235와 F1233 항목을 영어 checklist와 같은 위치에 적는다.
+- F1292: 진단의 failure table이 실패한 plugins-folders-changed 전송의 error record를 적는다.
 - F1290: 보이는 모든 것은 컴포넌트 집합의 컴포넌트이고, 보이는 것의 출처는 디자인 하나다. 설정 작업과 그 검사를 기록했다.
 - F1277-1: 창 점검 계층이 보이는 image region의 drawing을 제시된 프레임으로 확인해요.
 - F1277: 표면 테스트는 창을 등록하고 창 파괴 이벤트로 닫으며, drawing을 플랫폼 occlusion 상태로 판정해요.
@@ -116,6 +135,7 @@
 - F1264-1: native surfaces 명세가 상자 조회를 정한다. 문서 영역의 요소 상자와 계산된 스타일을 읽는 요청이다.
 - F1217-9-1-1: Wails와 Tauri 호스트가 선언하도록 host 계약에 plugin 폴더 수 case를 정의한다.
 - F1263: 가져오기 폼의 git clone은 `--progress`로 실행되어, 두 호스트에서 git의 진행 줄이 폼에 도착한다.
+- F1263: 가져오기 폼의 git clone은 `--progress`로 실행되어, 두 호스트에서 git의 진행 줄이 폼에 전달된다.
 - F1250-1: 선언 컴포넌트가 검토된 속성을 받는다: Badge 톤, Button의 variant와 size, 스테퍼 Number, 편집 가능한 Slider 값, Search의 shortcut, Chip의 remove.
 - F1235: e2e 테스트의 test 이름을 영어로 바꾸고, 기능 연결이 바뀐 이름을 가리키게 했다.
 - F1253: 벤치마크 선행 조건 항목의 남은 단계는 CI benchmark step이다.

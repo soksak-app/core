@@ -77,7 +77,7 @@ A row of the form `stepper` may declare `step`, a positive integer that is the c
 
 Every control of a setting follows one rule, in the tab and in the window chrome alike. The control shows the applied value of its setting and the scope that the value comes from, and it writes to that scope. A setting that the selected project overrides takes its value from the project scope; every other setting takes its value from the common scope.
 
-- In the project scope a row whose setting the project overrides shows the badge `<project> 값` (acc) and the reset control ↺, titled `<label> 전역 값으로 되돌리기`. The reset control runs `core.settings.reset {key, scope}`, which removes the project value. The control shows the project value.
+- In the project scope a row whose setting the project overrides shows the badge `<project> 값` (acc) and the reset control ↺, titled `<label> 전역 값으로 되돌리기`. The reset control runs `core.settings.reset {keys, scope}` with the one key of its row, which removes the project value. The control shows the project value.
 - In the project scope a row whose setting the project does not override shows the value of the common scope. A change of that row adds a project value.
 - In the project scope a common-only setting is disabled and shows the badge `전역 전용`.
 - In the common scope a row whose setting the selected project overrides shows the common value and the chip `<project>: <value>` (warn badge) at the row's end. The chip runs `core.settings-tab.scope {scope: "project"}`, which opens the project scope. The chip has the element name `core.settings-tab.applied` and the key `applied:<setting>`.
@@ -564,7 +564,9 @@ The Order component draws one ordered list of the four sides in one card. The or
 
 The workspace group `사이드바` declares `key` `sidebarOrder`, the row controls `select` with the prefix `` (empty) and `toggle`, and no note. The plugin groups `창 사이드바` and `카드 사이드바` declare the keys `<plugin>.win.order` and `<plugin>.card.order` with the `select` row control of the prefixes `window-` and `card-` (the source `sidebar-sets`); the window group also declares the note `focus`. The workspace group shows the shortcuts in a fixed order that does not follow the rows, under the card: `⌘B 왼쪽 · ⌥⌘B 오른쪽 · ⇧⌘J 위 · ⌘J 아래`.
 
-In the project scope, when the project overrides a side switch, a side link of the general sides or the order, the button `<project> 값 지우기` (reset icon) shows in the group. The button runs `core.settings.reset {key, scope: "project"}` once for each of these keys.
+The text under the list shows the shortcuts in a fixed order that does not follow the rows: `⌘B 왼쪽 · ⌥⌘B 오른쪽 · ⇧⌘J 위 · ⌘J 아래`.
+
+In the project scope, when the project overrides a side switch, a side link of the general sides or `sidebarOrder`, the button `<project> 값 지우기` (reset icon) shows. The button runs `core.settings.reset {keys, scope: "project"}` once, with the overridden keys of the list as `keys`.
 
 ### Set editor
 
@@ -645,6 +647,19 @@ The theme catalog with the modes, the fonts, the menu languages with the default
 The bundled UI font files are `packages/workbench/fonts/JetBrainsMono-Regular.woff2` and `D2Coding-Regular.woff2` for the web workbench, and `JetBrainsMono-Regular.ttf` and `D2Coding-Regular.ttf` for the mygo host. `scripts/fetch-fonts.mjs` downloads each file from its pinned release, checks its sha256, and writes the OFL license texts and `NOTICE.md` beside them. The web workbench declares the woff2 faces with `@font-face` in `app.css`. The mygo host registers every TrueType file of the staged `fonts/` folder with the platform before the first window measures text (`sp_font_register_data`, process scope), because the mygo ui keeps the face that a family resolves to from its first measurement. The terminal font is not a bundled UI font, and this rule does not change it.
 
 Plugin settings take the form of their declaration ([plugins](plugins.md)).
+
+### Reset of project values
+
+`core.settings.reset {keys, scope}` removes the project override of each key in `keys` in one write. `keys` is a list of one or more setting keys, and `scope` is `project`, the only scope that holds an override. A reset of one value names a list of one key. The command has no other form.
+
+The command refuses the whole list, and writes nothing, with an error that names the refused key or states the refusal:
+
+- an empty list (`core.settings.reset needs at least one key`);
+- a key that no setting declares (the error names the key);
+- a common-only key of `settings.commonOnly` (the error names the key);
+- a key that the list names twice (the error names the key).
+
+A key that the project does not override is removed without a change. The command validates the effective values that remain after the removal and refuses the reset when one is invalid.
 
 ## Earlier formats
 

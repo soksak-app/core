@@ -112,6 +112,25 @@ func TestProjectCloneRefusesAParentThatIsNoFolder(t *testing.T) {
 	}
 }
 
+// An empty address and an address that starts with - are refused before any clone starts, and no target folder is created.
+// contract: projects.clone.refuses-an-empty-or-dash-address
+func TestProjectCloneRefusesAnEmptyOrDashAddress(t *testing.T) {
+	cases := []struct{ address, want string }{
+		{"  ", "the address is empty"},
+		{"-upload-pack=echo", "the address starts with -"},
+	}
+	for _, c := range cases {
+		target := filepath.Join(t.TempDir(), "widget")
+		_, err := (&Host{}).ProjectClone(context.Background(), cloneRequest(t, c.address, target))
+		if err == nil || err.Error() != c.want {
+			t.Fatalf("ProjectClone(%q) error %v, want %s", c.address, err, c.want)
+		}
+		if _, statErr := os.Stat(target); !os.IsNotExist(statErr) {
+			t.Fatalf("ProjectClone(%q) left the target folder: %v", c.address, statErr)
+		}
+	}
+}
+
 // cloneWindow is the window of a call; it records the lines of the project-clone events.
 type cloneWindow struct {
 	Frontend

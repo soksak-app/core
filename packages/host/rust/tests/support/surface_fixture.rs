@@ -5,10 +5,7 @@
 
 use std::path::Path;
 
-use soksak_host::sidecars::{SidecarDeclaration, Sidecars};
-
-use crate::folder::{Folder, install_fixture};
-use crate::sidecar_recorder::SidecarRecorder;
+use crate::folder::install_fixture;
 
 /// The declared name of the echo sidecar of the surface tests, and its version.
 pub const ECHO: &str = "@fixture/sidecar-echo";
@@ -113,34 +110,4 @@ pub fn install_probe_plugin(config: &Path) {
         serde_json::to_vec_pretty(&state).expect("serialize the installed state"),
     )
     .expect("write plugins/installed.json");
-}
-
-/// Declares the echo sidecar in folder: the sidecar fixture program (docs/spec/cases/sidecars/fixture.sh) runs as `echo`, ignores
-/// the terminate signal of the stop, and appends each line that it receives to the file `requests` of folder, so the file is the
-/// observation of what the sidecar received. It panics on any error.
-pub fn echo_sidecars(folder: &Folder) -> Sidecars<SidecarRecorder> {
-    folder.fixture(
-        "echo",
-        &format!(
-            "ignore-term\non any tee {}\n",
-            folder.path().join("requests").display()
-        ),
-    );
-    let declaration = SidecarDeclaration {
-        name: ECHO.to_string(),
-        folder: folder.path().to_path_buf(),
-        data: br#"{"executable":"echo","displayName":"soksak://sidecar/probe","protocol":1}"#
-            .to_vec(),
-        error: None,
-        version: "0.0.1".to_string(),
-        dependents: Vec::new(),
-    };
-    Sidecars::new(&[declaration], folder.path().to_path_buf())
-        .unwrap_or_else(|error| panic!("declare the echo sidecar: {error}"))
-}
-
-/// The lines that the echo sidecar of folder received, after its stop.
-pub fn recorded_requests(folder: &Folder) -> String {
-    std::fs::read_to_string(folder.path().join("requests"))
-        .unwrap_or_else(|error| panic!("read the requests of the echo sidecar: {error}"))
 }

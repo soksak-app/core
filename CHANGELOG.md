@@ -56,6 +56,25 @@
 - F1250-5: The core declaration test passes the core commands of exposure.json as the core option, so the AccountList commands are checked against them.
 - F1250-5: The agent accounts list of the core declaration names the six commands add, rename, remove, login, login-cancel and logout, in that order.
 - F1290-3: The component check fails on each visible element that a settings module draws outside the component set, and names its file and line.
+- F1290-14: The workbench package files list names only modules that main contains.
+- F1290-14: The web sidebars draw their sections, missing plugin lines and edge buttons through components-sidebar.js.
+- F1217-17-25-4: go mod tidy in the mygo modules resolves each local module through a replacement of its folder, as go.work maps them.
+- F1217-17-25-3: A revealed settings group stays in view after a window resize until a person scrolls; the mygo fork soksak.19 records the offset of a reveal in ScrollState.
+- F1283-3: The plain section references of the records name their spec by the docs/ path, so one form of section reference exists.
+- F1222-2-2: The record of the held motion item closes, since its literal verb and Korean labels were committed with F1222-2-1.
+- F1217-17-27: core.settings.reset takes a keys list and refuses an empty, undeclared, common-only or repeated key by name; the single key form is removed.
+- F1283-1: The record references name the headings that the specifications have, and a reference to a removed file names the file without an anchor.
+- F1288-1: The Rust host refusal method for runtime.log calls is private, which removes the build warning about its private call type.
+- F1290: Every visible object of every screen, including one that appears once, is a component of the set, and every screen reuses one component per object.
+- F1295: The Go host theme-record test ends its waits at a deadline and names the records, probe events and host errors it saw, and waits for the first call of the second view.
+- F1277: The checklist records the surface test window and the window-check drawing items with their results.
+- F1290-3: The component check moves to the settings series; main runs no settings component check until its findings are converted.
+- F1222-2-1: The reduced motion override is delivered to the gpuikit host through its page call and its event, and the record of the held item states its reason and its retry condition in both languages.
+- F1298: The host audit accepts the contract declarations of the surface drawing, view theme and clone tests, and the clone refusal of an empty or dash address is a contract case.
+- F1297: The performance page-wire case declares the dropped batch bytes as a page value, because they depend on the measured duration.
+- F1296: A refused batch counts the bytes of its lost events as the fields and the name of each event, the clock statement included.
+- F1293: The Korean checklist lists the F1235 and F1233 items in the position of the English checklist.
+- F1292: The failure table of the diagnostics lists the error record of a failed plugins-folders-changed send.
 - F1290: Every visible object is a component of the component set, and the design is the only source of what is visible; the settings work and its check are recorded.
 - F1277-1: The window-check tier checks the drawing of a visible image region against its presented frame.
 - F1277: The surface tests register their window and close it through its destruction event, and judge drawing by the platform occlusion state.
@@ -116,6 +135,7 @@
 - F1264-1: The native surfaces specification defines the box query, the request that reads the boxes and computed style of the elements of a document region.
 - F1217-9-1-1: The host contract defines the plugin folder count case for the Wails and Tauri hosts, which declare it in their tests.
 - F1263: The git clone of the import form runs with `--progress`, so the progress lines of git reach the form in both hosts.
+- F1263: The git clone of the import form runs with `--progress`, so the progress lines of git are delivered to the form in both hosts.
 - F1250-1: The declaration components take the review props: the Badge tones, the Button variant and size, the stepper Number, the editable Slider value, the Search shortcut and the Chip remove.
 - F1235: The test names of the e2e tests are English, and the feature links name them.
 - F1253: The remaining step of the benchmark precondition item is the CI benchmark step.

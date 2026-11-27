@@ -72,7 +72,7 @@ func TestAChangeIsCheckedAppliedAndWrittenToItsScope(t *testing.T) {
 	if store.Status().Values["gap"] != 12.0 || store.Status().Values["dim"] != true {
 		t.Fatalf("values %v", store.Status().Values)
 	}
-	if err := store.Reset("gap"); err != nil {
+	if err := store.Reset([]string{"gap"}); err != nil {
 		t.Fatal(err)
 	}
 	if last := writes[len(writes)-1]; last.project != "prj-a" || !reflect.DeepEqual(last.remove, []string{"gap"}) {
@@ -588,7 +588,7 @@ func TestCoreSettingsOverriddenIsAnArrayAcrossEmptyAndReset(t *testing.T) {
 		Overridden []string `json:"overridden"`
 	}](t, f, "core.settings")
 	for _, key := range initial.Overridden {
-		f.run("core.settings.reset", map[string]string{"key": key})
+		f.run("core.settings.reset", map[string][]string{"keys": {key}})
 	}
 	if keys := read(); len(keys) != 0 {
 		t.Fatalf("reset settings retained overrides: %v", keys)
@@ -597,7 +597,7 @@ func TestCoreSettingsOverriddenIsAnArrayAcrossEmptyAndReset(t *testing.T) {
 	if keys := read(); !reflect.DeepEqual(keys, []any{"gap"}) {
 		t.Fatalf("the actual project override is %v", keys)
 	}
-	f.run("core.settings.reset", map[string]string{"key": "gap"})
+	f.run("core.settings.reset", map[string][]string{"keys": {"gap"}})
 	if keys := read(); len(keys) != 0 {
 		t.Fatalf("last reset retained overrides: %v", keys)
 	}

@@ -2387,18 +2387,21 @@
       },
       {
         "name": "core.settings.reset",
-        "description": "Removes the project override of one setting; scope names the project scope, the only scope that holds an override.",
+        "description": "Removes the project overrides of the listed settings in one write; scope names the project scope, the only scope that holds an override. An empty list, an undeclared key, a common-only key or a repeated key is refused by name.",
         "params": {
           "type": "object",
           "properties": {
-            "key": {
-              "type": "string"
+            "keys": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
             },
             "scope": {
               "enum": ["project"]
             }
           },
-          "required": ["key"]
+          "required": ["keys"]
         },
         "result": {
           "type": "null"

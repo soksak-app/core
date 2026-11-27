@@ -58,13 +58,22 @@ test("the project scope marks an override with its badge and a reset control, an
   await ctx.run("core.settings-tab.scope", { scope: "project" });
   const reset = document.querySelector('[data-expose="core.settings-tab.reset"][data-key="mode"]');
   assert.ok(reset, "the overridden mode has no reset control");
-  assert.deepEqual([reset.dataset.command, JSON.parse(reset.dataset.params)], ["core.settings.reset", { key: "mode", scope: "project" }]);
+  assert.deepEqual([reset.dataset.command, JSON.parse(reset.dataset.params)], ["core.settings.reset", { keys: ["mode"], scope: "project" }]);
   // The badge names the project: "<project> value", here the title "a" of the project.
   assert.ok([...document.querySelectorAll('[data-expose="core.settings-tab.override"]')].some((el) => el.textContent === "a 값"),
     "the overridden mode has no badge of its project");
-  // The declared parameters of core.settings.reset name the key only, and the reset writes the project scope (settings.js reset).
-  await ctx.run("core.settings.reset", { key: "mode" });
+  // The declared parameters of core.settings.reset name the keys only, and the reset writes the project scope (settings.js reset).
+  await ctx.run("core.settings.reset", { keys: ["mode"] });
   assert.equal(ctx.settings.sourceScope("mode"), "common", "the reset kept the project value");
+});
+
+// core.settings.reset takes a list of one or more keys. An empty list, an undeclared key, a common-only key and a repeated key are refused by name, and the refusal writes nothing.
+test("the reset refuses an empty list, an undeclared key, a common-only key and a repeated key by name", async () => {
+  await assert.rejects(ctx.run("core.settings.reset", { keys: [] }), /at least one key/);
+  await assert.rejects(ctx.run("core.settings.reset", { keys: ["noSuchSetting"] }), /noSuchSetting/);
+  await assert.rejects(ctx.run("core.settings.reset", { keys: ["memorySaver"] }), /memorySaver/);
+  await assert.rejects(ctx.run("core.settings.reset", { keys: ["mode", "mode"] }), /mode/);
+  assert.equal(ctx.settings.overridden("top"), true, "a refused reset removed the project value");
 });
 
 test("the project scope badges each row whose switch or link the project overrides, and the reset controls name each overridden key", async () => {

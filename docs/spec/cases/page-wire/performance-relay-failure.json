@@ -44,6 +44,11 @@
       "example": 1500,
       "source": "page"
     },
+    "lost-bytes": {
+      "type": "integer",
+      "example": 123,
+      "source": "page"
+    },
     "clock-ts-us-1": {
       "type": "integer",
       "example": 1791000000000456
@@ -254,7 +259,7 @@
               "event": "workbench.log.dropped",
               "fields": {
                 "count": 2,
-                "bytes": 123,
+                "bytes": "$lost-bytes",
                 "reason": "the host refused the batch"
               }
             }

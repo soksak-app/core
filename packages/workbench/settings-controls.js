@@ -169,7 +169,7 @@ export function textField(key, { command, params = {}, now = "", maxLength = 40,
 /** The reset control ↺ of a project override, which removes the project value (docs/spec/settings.md#scope-of-a-control). */
 export function resetButton(key, label) {
   return iconButton("rotate-cw", `${label} 전역 값으로 되돌리기`, {
-    expose: "core.settings-tab.reset", command: "core.settings.reset", params: { key, scope: "project" }, key,
+    expose: "core.settings-tab.reset", command: "core.settings.reset", params: { keys: [key], scope: "project" }, key,
   });
 }
 

@@ -77,7 +77,7 @@
 
 설정의 모든 컨트롤은 탭 안에서도 창 chrome에서도 같은 규칙을 따른다. 컨트롤은 자기 설정의 적용 값과 그 값이 나온 범위를 보여 주고, 그 범위에 쓴다. 선택된 프로젝트가 덮어쓴 설정은 프로젝트 범위에서 값을 가져오고, 나머지 설정은 전역 범위에서 값을 가져온다.
 
-- 프로젝트 범위에서 프로젝트가 덮어쓴 설정의 행은 배지 `<project> 값`(acc)과 ↺ 컨트롤을 보인다. ↺ 컨트롤의 제목은 `<label> 전역 값으로 되돌리기`다. ↺는 `core.settings.reset {key, scope}`를 실행하며, 프로젝트 값을 지운다. 컨트롤은 프로젝트 값을 보여 준다.
+- 프로젝트 범위에서 프로젝트가 덮어쓴 설정의 행은 배지 `<project> 값`(acc)과 ↺ 컨트롤을 보인다. ↺ 컨트롤의 제목은 `<label> 전역 값으로 되돌리기`다. ↺는 행의 키 하나를 담은 `core.settings.reset {keys, scope}`를 실행하며, 프로젝트 값을 지운다. 컨트롤은 프로젝트 값을 보여 준다.
 - 프로젝트 범위에서 프로젝트가 덮어쓰지 않은 설정의 행은 전역 값을 보여 준다. 그 행을 바꾸면 프로젝트 값이 더해진다.
 - 프로젝트 범위에서 전역 전용 설정은 비활성이며 배지 `전역 전용`을 보인다.
 - 전역 범위에서 선택된 프로젝트가 덮어쓴 설정의 행은 전역 값을 보여 주고, 행 끝에 칩 `<project>: <value>`(warn 배지)를 보인다. 칩은 `core.settings-tab.scope {scope: "project"}`를 실행해 프로젝트 범위를 연다. 칩의 요소 이름은 `core.settings-tab.applied`이고 키는 `applied:<setting>`이다.
@@ -564,7 +564,9 @@ Order 컴포넌트는 네 방향의 순서 목록을 카드 하나 안에 그린
 
 작업 공간 묶음 `사이드바`는 키 `sidebarOrder`, 접두어가 빈 `select`와 `toggle` 행 컨트롤을 선언하며 `note`는 없다. 플러그인 묶음 `창 사이드바`와 `카드 사이드바`는 키 `<plugin>.win.order`와 `<plugin>.card.order`, 소스 `sidebar-sets`의 `select` 행 컨트롤, 접두어 `window-`와 `card-`를 선언하며, `창 사이드바`는 `note` `focus`도 선언한다. 작업 공간 묶음은 카드 아래에 행 순서와 상관없이 고정된 순서로 단축키를 보인다: `⌘B 왼쪽 · ⌥⌘B 오른쪽 · ⇧⌘J 위 · ⌘J 아래`.
 
-프로젝트 범위에서 프로젝트가 변 스위치, 변 연결, 순서를 덮어쓰면 묶음에 버튼 `<project> 값 지우기`(reset 아이콘)를 보인다. 버튼은 `core.settings.reset {key, scope: "project"}`를 이 키마다 한 번씩 실행한다.
+목록 아래의 글은 행 순서와 상관없이 고정된 순서로 단축키를 보인다: `⌘B 왼쪽 · ⌥⌘B 오른쪽 · ⇧⌘J 위 · ⌘J 아래`.
+
+프로젝트 범위에서 프로젝트가 변 스위치, 전역 변 연결, `sidebarOrder`를 덮어쓰면 버튼 `<project> 값 지우기`(reset 아이콘)를 보인다. 버튼은 덮어쓴 키의 목록을 `keys`로 담은 `core.settings.reset {keys, scope: "project"}`를 한 번 실행한다.
 
 ### 세트 편집기
 
@@ -645,6 +647,19 @@ Order 컴포넌트는 네 방향의 순서 목록을 카드 하나 안에 그린
 번들 UI 폰트 파일은 웹 workbench용 `packages/workbench/fonts/JetBrainsMono-Regular.woff2`와 `D2Coding-Regular.woff2`, mygo host용 `JetBrainsMono-Regular.ttf`와 `D2Coding-Regular.ttf`이다. `scripts/fetch-fonts.mjs`는 각 파일을 고정된 release에서 받아 sha256을 확인하고, 옆에 OFL 라이선스 본문과 `NOTICE.md`를 쓴다. 웹 workbench는 `app.css`의 `@font-face`로 woff2 face를 선언한다. mygo host는 첫 창이 텍스트를 측정하기 전에 스테이징된 `fonts/` 폴더의 모든 TrueType 파일을 platform에 등록한다(`sp_font_register_data`, process 범위). mygo ui는 한 family가 처음 측정될 때 정해진 face를 유지하기 때문이다. 터미널 폰트는 번들 UI 폰트가 아니며, 이 규칙은 그것을 바꾸지 않는다.
 
 플러그인 설정은 선언의 형식을 따른다([플러그인](plugins.ko.md)).
+
+### 프로젝트 값 되돌리기
+
+`core.settings.reset {keys, scope}`는 `keys`의 키마다 프로젝트 덮어쓰기를 한 번의 쓰기로 지운다. `keys`는 설정 키 하나 이상의 목록이고, `scope`는 덮어쓰기를 담는 유일한 범위인 `project`다. 값 하나의 되돌리기도 키 하나짜리 목록으로 보낸다. 명령의 다른 형태는 없다.
+
+명령은 목록 전체를 거부하며, 아무것도 쓰지 않고, 거부한 키를 이름으로 밝히거나 거부 이유를 적은 오류를 낸다.
+
+- 빈 목록 (`core.settings.reset needs at least one key`);
+- 어떤 설정도 선언하지 않은 키 (오류가 키를 이름으로 밝힌다);
+- `settings.commonOnly`의 전역 전용 키 (오류가 키를 이름으로 밝힌다);
+- 목록이 두 번 적은 키 (오류가 키를 이름으로 밝힌다).
+
+프로젝트가 덮어쓰지 않은 키는 바뀌지 않고 지워진다. 명령은 지운 뒤 남는 유효 값을 검사하고, 그중 하나라도 유효하지 않으면 되돌리기를 거부한다.
 
 ## 이전 형식
 

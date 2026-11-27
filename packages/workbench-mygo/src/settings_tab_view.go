@@ -224,8 +224,12 @@ type settingsTab struct {
 	width, height   float64
 	scroll          ui.ScrollState
 	scrollKey       string
-	// revealGroup is the name of the group that the next draw scrolls into view, from core.settings-tab.nav with a group.
+	// revealGroup is the name of the group that the draws keep in view, from core.settings-tab.nav with a group, until a person
+	// scrolls the pane (keepReveal). revealDrawn is whether a draw has run since the request, and revealLeft is the offset at the
+	// start of the last draw, which is where a reveal that moved nothing left the pane.
 	revealGroup string
+	revealDrawn bool
+	revealLeft  [2]float32
 	drafts      map[string]string
 	// The fields of the group Accounts of the shown plugin page (docs/spec/plugins.md#accounts): the plugin of the page, the name and the
 	// kind of the row of core.settings-tab.account-add, the account whose name is edited and the text of its field. Another page clears them.
@@ -534,7 +538,7 @@ func (s *Shell) controlScope(key string) string {
 }
 
 func (b *settingsBuilder) resetButton(key, label string) *SettingsControl {
-	return b.button("reset:"+key, "core.settings-tab.reset", label, "core.settings.reset", map[string]any{"key": key})
+	return b.button("reset:"+key, "core.settings-tab.reset", label, "core.settings.reset", map[string]any{"keys": []string{key}})
 }
 
 // setting is the command of a control of the setting key: core.settings.change, or core.settings.link for a link key of the
@@ -1260,6 +1264,7 @@ func (s *SettingsStore) Palette() (Palette, error) {
 // settingsParam is the parameter of a change of the settings.
 type settingsParam struct {
 	Key     string          `json:"key"`
+	Keys    []string        `json:"keys"`
 	Value   json.RawMessage `json:"value"`
 	Scope   string          `json:"scope"`
 	Name    string          `json:"name"`
@@ -1321,7 +1326,7 @@ func (s *Shell) registerSettingsValues() {
 		return invalidSetting(s.changing("core.settings.set", func() error { return s.settings.Set(value.Patch, value.Scope) }))
 	})
 	act(s, "core.settings.reset", func(value settingsParam) error {
-		return s.changing("core.settings.reset", func() error { return s.settings.Reset(value.Key) })
+		return s.changing("core.settings.reset", func() error { return s.settings.Reset(value.Keys) })
 	})
 	act(s, "core.settings.debug", func(value settingsParam) error {
 		return s.changing("core.settings.debug", func() error { return s.settings.Debug(value.On) })
@@ -1531,7 +1536,7 @@ func (s *Shell) registerSettingsTab() {
 			if !ok {
 				return Refuse(InvalidParams, "unknown group %q of page %q", value.Group, value.Page)
 			}
-			w.revealGroup = group.Name
+			w.revealGroup, w.revealDrawn = group.Name, false
 		}
 		if value.Page == "installed" {
 			// The installed page reads the plugin state and the application update of the host when it is shown, as the plugin page did
