@@ -478,7 +478,7 @@ func (s *Shell) drawSettingsHead(c *ui.Context, model *settingsModel, width floa
 func (s *Shell) drawSettingsTitle(c *ui.Context, pane settingsPane) {
 	w := &s.settingsTab
 	ui.Text(c, settingsPageTitle(w)).FontSize(s.textControl()).TextColor(s.palette.Fg)
-	if description := settingsPageDescription(w.page); description != "" {
+	if description := s.settings.Catalog.Rows.pageDescription(w.page); description != "" {
 		ui.Text(c, description).FontSize(s.textSmall()).TextColor(s.palette.Muted)
 	}
 }

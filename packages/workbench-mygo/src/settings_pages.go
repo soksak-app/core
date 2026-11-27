@@ -273,17 +273,6 @@ func (s *Shell) buildDiag(b *settingsBuilder) error {
 	return nil
 }
 
-// settingsPageDescriptions are the descriptions under the title of each page of the menu (docs/spec/settings.md#pages).
-var settingsPageDescriptions = map[string]string{
-	"look":      "테마와 모드, 카드의 간격·모서리·글꼴.",
-	"workspace": "프로젝트 창, 탭 위치, 사이드바 배치와 크기.",
-	"sets":      "사이드바에 보여 줄 섹션 묶음. 어느 변에 놓을지는 작업 공간과 플러그인에서 고른다.",
-	"behavior":  "언어, 메모리, 알림.",
-}
-
-// settingsPageDescription is the description of a page, or empty for a page whose description is not implemented yet.
-func settingsPageDescription(page string) string { return settingsPageDescriptions[page] }
-
 // settingsPageTitle is the title of the page in front: the label of the menu, or the name of the plugin of a plugin page.
 func settingsPageTitle(w *settingsTab) string {
 	if w.page == "plugin" {
