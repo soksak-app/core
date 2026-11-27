@@ -50,3 +50,18 @@ func TestADeclaredPageRefusesAnUnknownComponentByName(t *testing.T) {
 		t.Fatalf("an unknown component error = %v; want it to name Dropdown", err)
 	}
 }
+
+// The SetupStatus component of the set lowers to the exposed element of its setup rows, so a page that declares it is accepted
+// (docs/spec/settings.md#controls).
+func TestADeclaredPageLowersASetupStatusItemToItsRows(t *testing.T) {
+	page := DeclaredPage{ID: "agents", Label: "Agents", Sections: []DeclaredSection{
+		{ID: "setup", Label: "에이전트 연동", Items: []DeclaredItem{{Component: "SetupStatus", Label: "에이전트 연동", Key: "core.setup"}}},
+	}}
+	plan, err := planDeclaredPage(page)
+	if err != nil {
+		t.Fatalf("a page with a SetupStatus item is refused: %v", err)
+	}
+	if len(plan) != 1 || len(plan[0].items) != 1 || plan[0].items[0].exposure != "core.settings-tab.setup" {
+		t.Fatalf("SetupStatus lowered to %+v; want the exposed element core.settings-tab.setup", plan)
+	}
+}

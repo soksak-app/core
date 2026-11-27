@@ -289,6 +289,6 @@ func settingsPageTitle(w *settingsTab) string {
 
 // buildAgents builds Agent integration: the setup parts of the agent.
 func (s *Shell) buildAgents(b *settingsBuilder) error {
-	s.buildSetup(b)
+	s.buildSetupStatus(b)
 	return nil
 }

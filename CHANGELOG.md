@@ -62,6 +62,7 @@
 - F1290-9: The project home draws its objects through components of `components-home.js`, and the component check reports no finding for `home.js`.
 - F1290-21: The project tab test compares the tab height with the declared project chip height (24 points), as the project tab spec states, not with the space tab height.
 
+- F1217-17-10-9: The mygo declared component set accepts SetupStatus, and the agent group is drawn by its component.
 - F1250-2-4: The layout-probe fixture declares its settings as a page, and its unit tests pass 16 of 16.
 - F1217-17-21: The declared rows of the rows section use the scope `global`, the term of the settings spec and of settingsPages, instead of `common`.
 - F1217-17-21-1: Core files use the scope term `global` in identifiers, keys, tests and prose, with no rejected synonym of the term.

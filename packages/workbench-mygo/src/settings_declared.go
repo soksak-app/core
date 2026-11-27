@@ -26,9 +26,10 @@ type DeclaredItem struct {
 
 // declaredComponents maps each component of the set to the exposed element that it draws (docs/spec/settings.md#controls).
 var declaredComponents = map[string]string{
-	"Toggle":    "core.settings-tab.set",
-	"Segmented": "core.settings-tab.choice",
-	"Select":    "core.settings-tab.choice",
+	"Toggle":      "core.settings-tab.set",
+	"Segmented":   "core.settings-tab.choice",
+	"Select":      "core.settings-tab.choice",
+	"SetupStatus": "core.settings-tab.setup",
 }
 
 // declaredItemPlan is an item lowered to the exposed element and the setting key of its component.
