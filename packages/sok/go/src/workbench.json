@@ -1931,6 +1931,13 @@
               "component": "Order",
               "label": "사이드바 순서",
               "key": "sidebarOrder",
+              "rowControls": [
+                {
+                  "select": "sidebar-sets",
+                  "prefix": ""
+                },
+                "toggle"
+              ],
               "default": [
                 "left",
                 "right",

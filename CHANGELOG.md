@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-27
+- F1217-17-23-4: The workspace sidebar Order declares the rowControls of the sidebar-sets select with the empty prefix, then the toggle, as the spec defines.
 - F1290-7: The settings functions that draw the mygo settings screen are in components_settings.go, and each draws one object of the design; the settings head draws its title, its scope tabs and its folder caption as three components.
 - F1290-7-1: The settings pages draw their sections and side lists through the components Group, SideGroup and SideList, and each side row through SideRow; no page calls b.group or s.sideRows.
 - F1290-7-2: The component check flags a mygo page by the ui primitives it calls, and no longer names the methods b.group and s.sideRows, which do not exist.
