@@ -1015,6 +1015,10 @@
   color: var(--no);
 }
 
+.set-help--warn {
+  color: var(--warn);
+}
+
 .set-help svg {
   flex: none;
   width: var(--set-menu-icon);

@@ -72,7 +72,8 @@ export function row({ label = "", description = null, meta = null, lead = null, 
   const head = element("div", "set-row__label");
   const name = element("span", "set-row__name", label);
   head.append(name);
-  if (description) head.append(element("p", "set-caption", description));
+  // A description is a text under the name, or an element that the row draws in its place (docs/spec/settings.md#plugin-page).
+  if (description) head.append(typeof description === "string" ? element("p", "set-caption", description) : description);
   // The meta line of a plugin row, under its name (.pl-meta of the settings design).
   if (meta) head.append(element("p", "set-plugin-meta", meta));
   if (lead === null) el.append(head);

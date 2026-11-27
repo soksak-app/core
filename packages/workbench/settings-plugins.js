@@ -5,7 +5,7 @@ import { pluginAccounts, pluginCategories, pluginUnits } from "./environment.js"
 import { settingDefinitions, pluginsOfCategory, missingPluginValue } from "./settings.js";
 import { ACCOUNTS_DESCRIPTION } from "./settings-rows.js";
 import { button as componentButton, caption, chipRow, letterMark, pluginList, section } from "./settings-components.js";
-import { plugAccount, plugAccountButtons, plugAccountError, plugAccountLine, plugAccountNew, plugAfter, plugBrowseCard, plugBrowseHead, plugBrowseText, plugCaption, plugChip, plugActions, plugHead, plugLab, plugLead, plugMeta, plugName, plugNeed, plugNeeds, plugRemoval, plugRow, plugTool, appUpdateRow, outdatedRow } from "./components-plugins.js";
+import { plugAccount, plugAccountButtons, plugAccountError, plugAccountLine, plugAccountNew, plugAfter, plugBrowseCard, plugBrowseHead, plugBrowseText, plugCaption, plugChip, plugActions, plugHead, plugLab, plugLead, plugMeta, plugWarn, plugName, plugNeed, plugNeeds, plugRemoval, plugRow, plugTool, appUpdateRow, outdatedRow } from "./components-plugins.js";
 import { accounts } from "./accounts-exposure.js";
 import { button, badge, iconButton, row, scopeMarks, select, slider, textField, toggle, choice, editable } from "./settings-controls.js";
 import { pluginSideOrder } from "./settings-sides.js";
@@ -386,7 +386,7 @@ export function infoCard(item, unit) {
   const rows = [...lines, row({ label: "사용", description: useMetaOf(item), key: "enable", extras: controls })];
   for (const id of missingDependencies(item)) {
     const name = nameOfPlugin(id);
-    rows.push(row({ label: "필요", description: `필요한 ${name}(${id}) 플러그인이 설치되어 있지 않다.`, control: action(item.id, "install-dependency", `${name} 설치`, "core.plugins.install", { plugin: id }, "primary"), key: "requires" }));
+    rows.push(row({ label: "필요", description: plugWarn(`필요한 ${name}(${id}) 플러그인이 설치되어 있지 않다.`), control: action(item.id, "install-dependency", `${name} 설치`, "core.plugins.install", { plugin: id }, "primary"), key: "requires" }));
   }
   rows.push(row({ label: "제거", description: "설정 값은 남겨 두고, 다시 설치하면 이어서 쓴다.", control: removal(item), key: "remove" }));
   return section({ rows });

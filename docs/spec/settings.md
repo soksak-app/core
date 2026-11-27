@@ -340,7 +340,7 @@ Before installation the page shows:
 After installation the page shows an info card with these rows:
 
 - `사용`: the switch `<이름> 사용`, which runs `core.plugins.enable` or `core.plugins.disable`. The meta line reads `<분류> · <패키지> · 설치 <버전>` and then ` · 최신` or ` · 배포 <버전>`, then the sidecar and the contribution. The badge `개발 빌드` shows as in the list. The button `<배포 버전>로 업데이트` (sm) shows when an update exists and runs `core.plugins.update {plugin}`.
-- `필요`: this row exists only while a plugin named in `dependencies` is not installed. It shows the warning line `필요한 <이름>(<키>) 플러그인이 설치되어 있지 않다.` and the button `<이름> 설치` (primary, sm), which runs `core.plugins.install {plugin}` for that plugin.
+- `필요`: this row exists only while a plugin named in `dependencies` is not installed. It shows the warning line `필요한 <이름>(<키>) 플러그인이 설치되어 있지 않다.`, in the warn color with the warn icon before its text, in place of the caption that other rows show under their name, and the button `<이름> 설치` (primary, sm), which runs `core.plugins.install {plugin}` for that plugin.
 - `제거`: the description `설정 값은 남겨 두고, 다시 설치하면 이어서 쓴다.` and the button `제거…` (danger, sm). Pressing it shows the buttons `취소` (ghost, sm) and `제거` (danger, sm). `제거` runs `core.plugins.remove {plugin}` and returns to 설치됨.
 
 The held action and the error line of the plugin row also appear on the plugin page, in the `사용` row.

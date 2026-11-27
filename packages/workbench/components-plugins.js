@@ -2,6 +2,7 @@
 // (docs/spec/settings.md#plugins). Each draws the markup of the settings design with the classes of settings.css; the plugin pages
 // compose these components and create no element of their own.
 import { mark } from "./commands.js";
+import { designIcon } from "./icons.js";
 
 /** Creates an element with a class and a text. */
 function element(tag, className, text = null) {
@@ -95,6 +96,13 @@ export function plugBrowseText(title, text) {
   const el = element("div", "set-browse-card__text");
   const name = element("strong", "set-browse-card__title", title);
   el.append(name, text);
+  return el;
+}
+
+/** The warning line of a plugin row that lacks a dependency: the warn icon before its text, in the warn color (docs/spec/settings.md#plugin-page). */
+export function plugWarn(text) {
+  const el = element("div", "set-help set-help--warn", text);
+  el.insertAdjacentHTML("afterbegin", designIcon("badge-warn"));
   return el;
 }
 
