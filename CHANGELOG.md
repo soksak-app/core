@@ -18,6 +18,7 @@
 - F1314-4: The debug row of the page 진단 in mygo is labeled `디버그 기록` and reads its label and group from the declaration.
 - F1217-17-9-6: The catalog row of Browse in the mygo host shows the badge of a missing dependency of an installed plugin.
 - F1314-3: The notice-center setting `noticeCenterStyle` is labeled `알림 센터` in the declaration, the spec and both hosts, as in the design; the label was `알림 센터 모양`.
+- F1316: The settings series no longer adds check-tests issues; the head reports the 63 issues of main.
 - F1316-31: The font probe page is the test of the font bundle lane, which holds the fetch script.
 - F1316-30: F1312 changes only test files and needs no feature link.
 - F1316-29: F1310의 기능 연결이 케이스 플레이어의 폴더 정리와 그 테스트를 가리킨다.
