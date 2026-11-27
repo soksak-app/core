@@ -2,7 +2,7 @@
 // command through the shared binder (commands.js), and every control and every reset, chip and badge of a row follows the scope rule
 // (docs/spec/settings.md#scope-of-a-control).
 import { mark } from "./commands.js";
-import { icon } from "./icons.js";
+import { designIcon, icon } from "./icons.js";
 import { badge as componentBadge } from "./settings-components.js";
 import { isOverridden, commonOnly, projectSelected, projectTitle, state, writeScope } from "./settings-state.js";
 import { scopedValue } from "./settings.js";
@@ -23,10 +23,12 @@ export function element(tag, className = "", text = null) {
 }
 
 /** Creates a button that runs command with params. key is the target of the control, and expose names the element (docs/spec/exposure.md). */
-export function button(label, { expose, command, params = {}, key = null, on = null, disabled = false, variant = "ui", title = null }) {
+export function button(label, { expose, command, params = {}, key = null, on = null, disabled = false, variant = "ui", title = null, icon: declared = null }) {
   const el = element("button", `ui-button set-button set-button--${variant}`, label);
   el.type = "button";
   el.dataset.expose = expose;
+  // A declared design icon stands before the label (docs/spec/settings.md#plugins).
+  if (declared !== null) el.insertAdjacentHTML("afterbegin", designIcon(declared));
   if (key !== null) el.dataset.key = key;
   if (on !== null) el.dataset.on = String(on);
   if (title !== null) el.title = title;

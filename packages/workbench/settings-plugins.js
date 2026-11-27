@@ -102,8 +102,8 @@ export function installedList(rows, filter, query) {
 const busy = () => pluginOperations.status().operation?.state === "running";
 
 /** One action button of a plugin row. Its key names the plugin and the action, and it is in the status actions list. */
-function action(plugin, name, label, command, params, variant = "sm") {
-  return button(label, { expose: "core.settings-tab.plugins.action", command, params, key: `${plugin}:${name}`, disabled: busy(), variant });
+function action(plugin, name, label, command, params, variant = "sm", icon = null) {
+  return button(label, { expose: "core.settings-tab.plugins.action", command, params, key: `${plugin}:${name}`, disabled: busy(), variant, icon });
 }
 
 /** The labels of the actions that a held operation runs (docs/spec/settings.md#plugins). */
@@ -340,7 +340,7 @@ export function browseRow(item) {
   if (item.description) head.append(descriptionLine(item.description));
   head.append(element("p", "set-caption", [item.package, versionText(item)].filter(Boolean).join(" · ")));
   const actions = element("div", "set-plugin-row__actions");
-  if (item.installed === null) actions.append(action(item.id, "install", "설치", "core.plugins.install", { plugin: item.id }, "primary"));
+  if (item.installed === null) actions.append(action(item.id, "install", "설치", "core.plugins.install", { plugin: item.id }, "primary", "settings-plus"));
   else if (item.installed.enabled) actions.append(badge("설치됨", "ok"));
   else actions.append(badge("설치됨 · 꺼짐", "neutral"));
   el.append(head, actions);
