@@ -96,7 +96,8 @@ func (s *Shell) drawLabelArea(c *ui.Context, name, description string, aboutLine
 	ui.Column(c).Grow(1).Basis(0).Gap(pane.nameGap).Children(func() {
 		if name != "" {
 			// .set-row__name: one line that ends with an ellipsis, so a long label does not grow the row.
-			ui.Text(c, name).SingleLine().Ellipsis("…").MinWidth(0).FontSize(s.textControl()).TextColor(s.palette.Muted)
+			// The row label of the design (.c-lab): set-text at weight 550 in the text color.
+			ui.Text(c, name).SingleLine().Ellipsis("…").MinWidth(0).FontSize(s.settingsText("set-text")).FontWeight(550).TextColor(s.palette.Fg)
 		}
 		if aboutLines {
 			// Each line is a named element; the item is the line number, so the lines of one plugin page stay apart.
@@ -384,7 +385,8 @@ func (s *Shell) drawSettingsTab(c *ui.Context, rect ui.Rect) {
 	}
 	pane := s.readSettingsPane()
 	tab := s.exposedBox(c, "core.settings-tab", "", "")
-	tab.Absolute().Left(rect.X).Top(rect.Y).Size(rect.W, rect.H).Background(s.palette.Card).Clip().Row().Children(func() {
+	// The tab draws its text in the UI font of the declaration, as the settings design draws it in its sans font (docs/spec/settings.md#pages).
+	tab.Absolute().Left(rect.X).Top(rect.Y).Size(rect.W, rect.H).Background(s.palette.Card).Font(s.settingsFont()).Clip().Row().Children(func() {
 		s.drawSettingsMenu(c, model, pane)
 		ui.Column(c).FillWidth().Children(func() {
 			width := rect.W - pane.menuW
@@ -742,7 +744,7 @@ func (s *Shell) drawSlider(c *ui.Context, control *SettingsControl, pane setting
 			circle(pane.thumb-2*pane.thumbRing, rail)
 		})
 		// The browser rings the range around its track and the thumb that stands out of it.
-		plain, ringed := s.plainControls(), slider.FocusVisible()
+		plain, ringed := s.settingsPlain(), slider.FocusVisible()
 		ring := plain.ringColor(c)
 		slider.FocusRing(false).DrawOver(func(p *ui.Painter, r ui.Rect) {
 			if ringed {
@@ -846,7 +848,7 @@ func (s *Shell) drawStepNumber(c *ui.Context, control *SettingsControl, pane set
 	}
 	// The number box is one input of the number width, exposed as core.settings-tab.stepper with the item of the number box.
 	s.binder.Control(c, "core.settings-tab.stepper", control.Command.Name, control.item()+":value")
-	field := s.plainControls().field(c, s.binder.Bound(ui.TextInputBase(c, &value), "core.settings-tab.stepper")).Label(control.Label).Basis(pane.numW).Width(pane.numW).Height(pane.fieldH).Shrink(0)
+	field := s.settingsPlain().field(c, s.binder.Bound(ui.TextInputBase(c, &value), "core.settings-tab.stepper")).Label(control.Label).Basis(pane.numW).Width(pane.numW).Height(pane.fieldH).Shrink(0)
 	if field.Changed() {
 		w.drafts[key] = value
 		drafted = true
@@ -897,7 +899,7 @@ func (s *Shell) drawTextControl(c *ui.Context, control *SettingsControl) {
 	// The field and its empty line form one column; the line shows while the text is empty (docs/spec/settings.md#sidebar-sets).
 	ui.Box(c).Grow(1).Basis(0).Children(func() {
 		s.binder.Control(c, control.Name, control.Command.Name, key)
-		field := s.plainControls().field(c, s.binder.Bound(ui.TextInputBase(c, &value), control.Name)).Label(key).Placeholder(control.Label).Grow(1).Height(s.readSettingsPane().fieldH)
+		field := s.settingsPlain().field(c, s.binder.Bound(ui.TextInputBase(c, &value), control.Name)).Label(key).Placeholder(control.Label).Grow(1).Height(s.readSettingsPane().fieldH)
 		if field.Changed() {
 			w.drafts[key] = value
 			drafted = true
@@ -914,7 +916,7 @@ func (s *Shell) drawTextControl(c *ui.Context, control *SettingsControl) {
 
 // drawSearchControl draws the search, which runs its command for each change and has the cancel of the browser while it has a text.
 func (s *Shell) drawSearchControl(c *ui.Context, control *SettingsControl) {
-	plain, value := s.plainControls(), *control.Value
+	plain, value := s.settingsPlain(), *control.Value
 	plain.searchBox(c).Children(func() {
 		s.binder.Control(c, control.Name, control.Command.Name, control.item())
 		field := plain.search(c, s.binder.Bound(ui.TextInputBase(c, &value), control.Name)).Label(control.item()).Placeholder(control.Label)
