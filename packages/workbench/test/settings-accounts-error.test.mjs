@@ -1,0 +1,57 @@
+// The account row of the plugin page of the settings tab shows the text of a failed status run as its error (docs/spec/plugins.md#accounts).
+// The host calls are answered by the page-wire case settings-accounts-status-failed.
+import assert from "node:assert/strict";
+import test from "node:test";
+import { selectPageWire } from "@soksak/runtime";
+import { startSettingsTab, openSettingsTab } from "./support/settings-tab-window.mjs";
+
+const PATTERNS = [{ pattern: "[a-z]+" }, { pattern: "/.+" }];
+const wire = selectPageWire("settings-accounts-status-failed");
+
+const shown = [];
+const ctx = await startSettingsTab(null, {
+  connect: false,
+  setup: async () => {
+    const { installEnvironment } = await import("../environment.js");
+    const { configureData } = await import("../plugin-data.js");
+    const entries = { agents: { accounts: { format: 1, value: [
+      { id: "account-1", name: "업무", kind: "claude" }, { id: "account-2", name: "개인", kind: "codex" },
+    ] } } };
+    configureData({ data: { get: () => ({}), set: async () => {}, plugin: { get: (plugin) => entries[plugin] ?? {}, put: async () => true } } });
+    const refused = installEnvironment({
+      runtime: "runtime",
+      workspace: { focus: "main", grid: { root: { card: "main", tabs: [] } } },
+      sidebars: { sets: [], links: [] },
+    }, { plugins: [{ id: "agents", package: "@fixture/agents", version: "1.0.0", folder: "/installed/plugin", manifest: {
+      id: "agents", name: "에이전트", description: "에이전트 정의.",
+      sections: [{ id: "agents.list", name: "목록", height: "fill", composition: { kind: "view", page: "ui/list.html" } }],
+      programs: Object.fromEntries(["account-status", "account-login", "account-logout"].map((name) => [name, { program: "plugin:bin/account.mjs", args: PATTERNS }])),
+      data: { accounts: { schema: { type: "array" }, default: [], scope: "plugin" } },
+      accounts: {
+        kinds: [{ value: "claude", label: "Claude Code" }, { value: "codex", label: "Codex" }],
+        programs: { status: "account-status", login: "account-login", logout: "account-logout" },
+      },
+    } }] });
+    if (refused.length > 0) throw new Error(`fixture refused: ${refused.join(", ")}`);
+  },
+});
+// The plugin list of the window comes from the host state, which the page reads when it starts (installed-plugins.js).
+await (await import("../installed-plugins.js")).pluginOperations.refresh();
+const { installAccountsExposure } = await import("../accounts-exposure.js");
+installAccountsExposure({ showError: (plugin, text) => shown.push([plugin, text]), changed: () => ctx.core.redrawSettings() });
+const settled = () => new Promise((resolve) => setImmediate(resolve));
+const params = (el) => JSON.parse(el.dataset.params);
+
+test("a failed status run shows its text as the error of its account row and through the error display", async () => {
+  await openSettingsTab(ctx);
+  await ctx.run("core.settings-tab.plugin", { plugin: "agents" });
+  await settled();
+  await settled();
+  const text = "account 개인: account-status exited with 1: codex: command not found";
+  const rows = [...document.querySelectorAll('[data-expose="core.settings-tab.account"]')];
+  assert.deepEqual(rows.map((row) => row.dataset.account), ["account-2", "account-1"]);
+  assert.equal(rows[0].querySelector(".set-help--err")?.textContent, text, "the row of the failed account shows no error");
+  assert.equal(rows[1].querySelector(".set-help--err"), null, "the row of the account that read its state shows an error");
+  assert.deepEqual(shown, [["agents", text]]);
+  wire.finish();
+});

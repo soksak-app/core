@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1305: An account whose last status run failed shows the text of the failure as the error of its row, and the status of core.accounts carries the error of each account until a status run reads its state.
 - F1301: core.accounts.remove runs the logout program of the account in its home before it removes the record and the home; a failed logout keeps both and shows its error.
 - F1300: The owned-session sentence of the plugin specification states that a surface of any plugin opens a session of a plugin that declares sessions, as the workbench checks.
 - F1290-14: The workbench package files list names only modules that main contains.

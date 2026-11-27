@@ -73,9 +73,10 @@ test("showing a page runs status for each account in turn, a failure keeps the s
   await settled();
   await settled();
   assert.deepEqual(accounts.status(), { plugin: "agents", accounts: [
-    { id: "account-2", name: "개인", kind: "codex", login: null, until: null, usage: [], running: false },
+    { id: "account-2", name: "개인", kind: "codex", login: null, until: null, usage: [], running: false,
+      error: "account 개인: account-status exited with 1: codex: command not found" },
     { id: "account-1", name: "업무", kind: "claude", login: true, until: "2026-12-01T09:00:00+09:00",
-      usage: [{ label: "5시간", used: 42, resets: "2026-11-26T15:00:00+09:00" }], running: false },
+      usage: [{ label: "5시간", used: 42, resets: "2026-11-26T15:00:00+09:00" }], running: false, error: null },
   ] });
   assert.deepEqual(shown, [["agents", "account 개인: account-status exited with 1: codex: command not found"]]);
   // Drawing the shown page again starts no run.
@@ -89,6 +90,11 @@ test("showing a page runs status for each account in turn, a failure keeps the s
   assert.deepEqual(shown.at(-1), ["agents", "account 업무: account-status printed no JSON"]);
   assert.deepEqual(accounts.list("agents").map((item) => [item.name, item.login]), [["개인", false], ["업무", true]],
     "a failed run replaced the state of its account");
+  // The text of a failed run is the error of its account until a status run reads its state: 개인 reads at the notice, so its error is cleared.
+  assert.deepEqual(accounts.list("agents").map((item) => [item.name, item.error]), [
+    ["개인", null],
+    ["업무", "account 업무: account-status printed no JSON"],
+  ]);
   accounts.show(null);
   assert.equal(accounts.status(), null);
   wire.finish();

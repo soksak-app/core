@@ -465,6 +465,8 @@ function accountRow(plugin, kinds, account) {
   // default: docs/spec/settings.md#plugins, an account whose kind the declaration no longer names shows its kind value.
   const kind = kinds.find((item) => item.value === account.kind)?.label ?? account.kind;
   el.append(element("p", "set-account__line", `${account.id} · ${kind} · ${loginText(account)}`));
+  // The text of a failed status run is the error of the row until a status run reads the state (docs/spec/plugins.md#accounts).
+  if (account.error !== null) el.append(element("p", "set-help set-help--err", account.error));
   for (const usage of account.usage) {
     el.append(element("p", "set-caption", usage.resets === null ? `${usage.label} ${usage.used}%` : `${usage.label} ${usage.used}% · ${usage.resets} 초기화`));
   }

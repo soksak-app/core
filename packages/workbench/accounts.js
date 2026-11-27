@@ -88,6 +88,8 @@ function exitReason(reply) {
 export function createAccounts({ host, declarations, data, changed, failed }) {
   // The state that the last status run of each account reported: plugin → id → {login, until, usage}.
   const states = new Map();
+  // The text of the failure of the last status run of each account, null or absent after a run that read its state: plugin → id → text.
+  const statusErrors = new Map();
   // The run of the login of each account while it runs: plugin → id → run.
   const logins = new Map();
   // The end of the last queued status or logout run of each plugin, after which the next one starts.
@@ -195,8 +197,12 @@ export function createAccounts({ host, declarations, data, changed, failed }) {
         const reason = statusReason(value);
         if (reason !== null) throw new Error(`account ${record.name}: ${declared(plugin).accounts.programs.status} ${reason}`);
         entries(states, plugin).set(id, value);
+        entries(statusErrors, plugin).delete(id);
         changed();
       } catch (error) {
+        // The failure is the error of the account row until the next status run reads its state.
+        entries(statusErrors, plugin).set(id, error.message);
+        changed();
         failed(plugin, error.message);
       }
     });
@@ -269,6 +275,7 @@ export function createAccounts({ host, declarations, data, changed, failed }) {
       return stored.filter((item) => item.id !== id);
     });
     entries(states, plugin).delete(id);
+    entries(statusErrors, plugin).delete(id);
     await host.call("accountHomeRemove", { plugin, id });
     changed();
     return null;
@@ -312,10 +319,11 @@ export function createAccounts({ host, declarations, data, changed, failed }) {
   function list(plugin) {
     const state = entries(states, plugin);
     const running = entries(logins, plugin);
+    const errors = entries(statusErrors, plugin);
     return records(plugin).toSorted(byName).map((record) => {
       // default: an account before its first status run has no login state and no usage.
       const { login: now, until, usage } = state.get(record.id) ?? { login: null, until: null, usage: [] };
-      return { ...record, login: now, until, usage, running: running.has(record.id) };
+      return { ...record, login: now, until, usage, running: running.has(record.id), error: errors.get(record.id) ?? null };
     });
   }
 

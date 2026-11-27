@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1305: 마지막 status 실행이 실패한 계정은 그 실패의 text를 행의 error로 보이며, core.accounts 상태는 상태를 읽는 status 실행 전까지 계정마다 error를 담는다.
 - F1301: core.accounts.remove는 record와 home을 지우기 전에 계정의 logout 프로그램을 home에서 실행한다. 실패한 logout은 둘 다 남기고 오류를 보인다.
 - F1300: 플러그인 명세의 소유 세션 문장은 어느 플러그인의 표면이든 sessions를 선언한 플러그인의 세션을 연다고 말하며, 이는 워크벤치의 검사와 같다.
 - F1290-14: 워크벤치 package 파일 목록이 main에 있는 모듈만 이름으로 든다.
