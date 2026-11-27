@@ -1655,9 +1655,10 @@ fn check_preview(where_: &str, raw: &Value) -> Result<(), String> {
     Ok(())
 }
 
-/// Whether an address setting value is empty or an http or https address of at most 2048 characters.
+/// Whether an address setting value is empty, absent or an http or https address of at most 2048 characters.
 fn is_setting_address(value: &Value) -> bool {
     match value.as_str() {
+        _ if value.is_null() => true,
         Some("") => true,
         Some(text) => {
             utf16_length(text) <= ADDRESS_MAX
@@ -1674,138 +1675,383 @@ fn is_setting_address(value: &Value) -> bool {
     }
 }
 
-/// Checks one setting declaration (checkSettingDeclaration of the reader).
-fn check_setting_declaration(where_: &str, raw: &Value) -> Result<(), String> {
-    let full = raw
-        .as_object()
-        .ok_or_else(|| format!("{where_}: setting must be an object"))?;
-    let label_ok = full
-        .get("label")
-        .and_then(Value::as_str)
-        .is_some_and(|l| (1..=SETTING_LABEL_MAX).contains(&utf16_length(l)));
-    if !label_ok {
+/// The component set of a settings declaration (docs/spec/settings.md#controls).
+const SETTING_COMPONENTS: [&str; 13] = [
+    "Toggle",
+    "Segmented",
+    "Select",
+    "Text",
+    "Number",
+    "Slider",
+    "Search",
+    "Badge",
+    "Chip",
+    "Order",
+    "Theme",
+    "Button",
+    "Status",
+];
+
+/// The fields that an item may hold (docs/spec/settings.md#declarations); a component takes the subset its row needs.
+const SETTING_ITEM_FIELDS: [&str; 21] = [
+    "component",
+    "label",
+    "description",
+    "key",
+    "source",
+    "default",
+    "values",
+    "min",
+    "max",
+    "step",
+    "unit",
+    "dependsOn",
+    "validate",
+    "command",
+    "commands",
+    "kind",
+    "maxLength",
+    "tone",
+    "variant",
+    "disabled",
+    "category",
+];
+
+/// Checks the settings declaration of plugin.json: an array of pages, each of sections, each of items
+/// (docs/spec/settings.md#declarations). The flat form of a map of setting names is refused.
+fn check_settings(where_: &str, raw: &Value) -> Result<(), String> {
+    if raw.is_object() {
         return Err(format!(
-            "{where_}: label must be 1 to {SETTING_LABEL_MAX} characters"
+            "{where_}: plugin.json settings: the flat form is removed; declare settings as an array of pages (docs/spec/settings.md#declarations)"
         ));
     }
-    if let Some(description) = full.get("description") {
-        let ok = description
-            .as_str()
-            .is_some_and(|d| (1..=SETTING_DESCRIPTION_MAX).contains(&utf16_length(d)));
-        if !ok {
-            return Err(format!(
-                "{where_}: description must be 1 to {SETTING_DESCRIPTION_MAX} characters"
+    let pages = raw.as_array().ok_or_else(|| {
+        format!("{where_}: plugin.json settings: settings must be an array of pages")
+    })?;
+    for (index, page) in pages.iter().enumerate() {
+        check_setting_page(where_, index, page)?;
+    }
+    Ok(())
+}
+
+/// Whether the member is a string of from low to high UTF-16 code units (settingText of the reader).
+fn setting_text(value: Option<&Value>, low: usize, high: usize) -> bool {
+    value
+        .and_then(Value::as_str)
+        .is_some_and(|text| (low..=high).contains(&utf16_length(text)))
+}
+
+/// Whether the member is absent or null.
+fn is_absent(map: &Map<String, Value>, key: &str) -> bool {
+    map.get(key).is_none_or(Value::is_null)
+}
+
+/// Checks one page of the settings declaration.
+fn check_setting_page(where_: &str, index: usize, raw: &Value) -> Result<(), String> {
+    let page = raw
+        .as_object()
+        .ok_or_else(|| format!("{where_}: plugin.json settings: page {index} must be an object"))?;
+    let id = page.get("id").and_then(Value::as_str).unwrap_or("");
+    if !is_id(id) {
+        return Err(format!(
+            "{where_}: plugin.json settings: page {index}: id must be a name"
+        ));
+    }
+    let place = format!("page {id}");
+    let at = |message: &str| format!("{where_}: plugin.json settings: {place}: {message}");
+    only(
+        &format!("{where_}: plugin.json settings: {place}"),
+        page,
+        &["id", "label", "description", "scope", "sections"],
+    )?;
+    if !setting_text(page.get("label"), 1, SETTING_LABEL_MAX) {
+        return Err(at(&format!(
+            "label must be 1 to {SETTING_LABEL_MAX} characters"
+        )));
+    }
+    if !setting_text(page.get("description"), 1, SETTING_DESCRIPTION_MAX) {
+        return Err(at(&format!(
+            "description must be 1 to {SETTING_DESCRIPTION_MAX} characters"
+        )));
+    }
+    if let Some(scope) = page.get("scope") {
+        if scope.as_str() != Some("global") {
+            return Err(at(r#"scope must be "global""#));
+        }
+    }
+    let sections = page
+        .get("sections")
+        .and_then(Value::as_array)
+        .filter(|sections| !sections.is_empty())
+        .ok_or_else(|| at("sections must be a non-empty array of sections"))?;
+    for (section_index, section) in sections.iter().enumerate() {
+        check_setting_section(where_, &place, section_index, section)?;
+    }
+    Ok(())
+}
+
+/// Checks one section of a page.
+fn check_setting_section(
+    where_: &str,
+    page: &str,
+    index: usize,
+    raw: &Value,
+) -> Result<(), String> {
+    let section = raw.as_object().ok_or_else(|| {
+        format!("{where_}: plugin.json settings: {page}, section {index} must be an object")
+    })?;
+    let id = section.get("id").and_then(Value::as_str).unwrap_or("");
+    let place = format!("{page}, section {id}");
+    let at = |message: &str| format!("{where_}: plugin.json settings: {place}: {message}");
+    if !is_id(id) {
+        return Err(at("id must be a name"));
+    }
+    only(
+        &format!("{where_}: plugin.json settings: {place}"),
+        section,
+        &["id", "label", "description", "items"],
+    )?;
+    if !setting_text(section.get("label"), 1, SETTING_LABEL_MAX) {
+        return Err(at(&format!(
+            "label must be 1 to {SETTING_LABEL_MAX} characters"
+        )));
+    }
+    if let Some(described) = section.get("description") {
+        if !setting_text(Some(described), 1, SETTING_DESCRIPTION_MAX) {
+            return Err(at(&format!(
+                "description must be 1 to {SETTING_DESCRIPTION_MAX} characters"
+            )));
+        }
+    }
+    let items = section
+        .get("items")
+        .and_then(Value::as_array)
+        .ok_or_else(|| at("items must be an array of items"))?;
+    for (item_index, item) in items.iter().enumerate() {
+        check_setting_item(where_, &place, item_index, item)?;
+    }
+    Ok(())
+}
+
+/// Checks one item of a section: its component, its key or source and the props and limits of the component.
+fn check_setting_item(
+    where_: &str,
+    section: &str,
+    index: usize,
+    raw: &Value,
+) -> Result<(), String> {
+    let item = raw.as_object().ok_or_else(|| {
+        format!("{where_}: plugin.json settings: {section}, item {index} must be an object")
+    })?;
+    let place = format!("{section}, item {index}");
+    let at = |message: &str| format!("{where_}: plugin.json settings: {place}: {message}");
+    only(
+        &format!("{where_}: plugin.json settings: {place}"),
+        item,
+        &SETTING_ITEM_FIELDS,
+    )?;
+    let component = item.get("component").and_then(Value::as_str).unwrap_or("");
+    if !SETTING_COMPONENTS.contains(&component) {
+        return Err(at(&format!(
+            "component {} is not in the component set",
+            js_field_text(item, "component")
+        )));
+    }
+    if !setting_text(item.get("label"), 1, SETTING_LABEL_MAX) {
+        return Err(at(&format!(
+            "label must be 1 to {SETTING_LABEL_MAX} characters"
+        )));
+    }
+    if let Some(described) = item.get("description") {
+        if !setting_text(Some(described), 1, SETTING_DESCRIPTION_MAX) {
+            return Err(at(&format!(
+                "description must be 1 to {SETTING_DESCRIPTION_MAX} characters"
+            )));
+        }
+    }
+    let has_key = item.contains_key("key");
+    let has_source = item.contains_key("source");
+    if has_key && has_source {
+        return Err(at("an item sets key or source, not both"));
+    }
+    if let Some(key) = item.get("key") {
+        if !key.as_str().is_some_and(is_setting_name) {
+            return Err(at("key must be a setting name"));
+        }
+    }
+    if let Some(source) = item.get("source") {
+        if source.as_str().is_none_or(str::is_empty) {
+            return Err(at("source must be a non-empty name"));
+        }
+    }
+    if matches!(component, "Status" | "Badge") && !has_source {
+        return Err(at(&format!("component {component} needs a source")));
+    }
+    if component == "Chip" && !has_source && is_absent(item, "values") {
+        return Err(at("component Chip needs values or a source"));
+    }
+    if !has_key
+        && !has_source
+        && matches!(
+            component,
+            "Segmented" | "Select" | "Text" | "Number" | "Slider" | "Order" | "Theme" | "Toggle"
+        )
+    {
+        return Err(at(&format!("component {component} needs a key")));
+    }
+    check_setting_component(&at, component, item)?;
+    if let Some(dependency) = item.get("dependsOn") {
+        let dependency = dependency.as_object();
+        let valid = dependency.is_some_and(|dep| {
+            setting_text(dep.get("key"), 1, usize::MAX) && dep.contains_key("value")
+        });
+        if !valid {
+            return Err(at("dependsOn must be an object with a key and a value"));
+        }
+    }
+    if let Some(validate) = item.get("validate") {
+        let valid = validate.as_object().is_some_and(|v| {
+            setting_text(v.get("pattern"), 1, usize::MAX)
+                && setting_text(v.get("message"), 1, usize::MAX)
+        });
+        if !valid {
+            return Err(at(
+                "validate must be an object with a pattern and a message",
             ));
         }
     }
-    let mut declaration = full.clone();
-    declaration.remove("label");
-    declaration.remove("description");
-    match declaration.get("type").and_then(Value::as_str) {
-        Some("enum") => {
-            only(where_, &declaration, &["type", "default", "values"])?;
-            let values = declaration
-                .get("values")
-                .and_then(Value::as_array)
-                .filter(|list| !list.is_empty())
-                .ok_or_else(|| {
-                    format!("{where_}: enum values must be distinct non-empty strings")
-                })?;
-            let mut seen = BTreeSet::new();
-            for item in values {
-                match item.as_str() {
-                    Some(value) if !value.is_empty() && seen.insert(value) => {}
-                    _ => {
-                        return Err(format!(
-                            "{where_}: enum values must be distinct non-empty strings"
-                        ));
-                    }
-                }
-            }
-            let default = declaration.get("default").and_then(Value::as_str);
-            if !default.is_some_and(|d| seen.contains(d)) {
-                return Err(format!("{where_}: default must be one of values"));
-            }
-            Ok(())
-        }
-        Some("integer") => {
-            only(
-                where_,
-                &declaration,
-                &["type", "default", "minimum", "maximum"],
-            )?;
-            let default = integer_value(declaration.get("default"));
-            let minimum = integer_value(declaration.get("minimum"));
-            let maximum = integer_value(declaration.get("maximum"));
-            match (default, minimum, maximum) {
-                (Some(d), Some(lo), Some(hi)) if lo <= hi && d >= lo && d <= hi => Ok(()),
-                _ => Err(format!("{where_}: integer default and bounds are invalid")),
-            }
-        }
-        Some("string") => {
-            only(where_, &declaration, &["type", "default", "maxLength"])?;
-            let max_length = integer_value(declaration.get("maxLength"));
-            let default = declaration.get("default").and_then(Value::as_str);
-            let valid = match (max_length, default) {
-                (Some(max), Some(text)) => {
-                    max >= 1.0 && !text.is_empty() && utf16_length(text) as f64 <= max
-                }
-                _ => false,
-            };
-            if valid {
-                Ok(())
-            } else {
-                Err(format!(
-                    "{where_}: string default and maxLength are invalid"
-                ))
-            }
-        }
-        Some("address") => {
-            only(where_, &declaration, &["type", "default"])?;
-            // default: a missing default is refused like null, which is not an address.
-            let default = declaration.get("default").unwrap_or(&Value::Null);
-            if !is_setting_address(default) {
-                return Err(format!(
-                    "{where_}: address default must be empty or an http or https address"
-                ));
-            }
-            Ok(())
-        }
-        // A plugin setting names the plugin category whose plugin it selects, and has no default (checkSettingDeclaration of the reader).
-        Some("plugin") => {
-            only(where_, &declaration, &["type", "category"])?;
-            let category = declaration.get("category").map_or_else(
-                || "undefined".to_string(),
-                |value| {
-                    value
-                        .as_str()
-                        .map_or_else(|| value.to_string(), str::to_string)
-                },
-            );
-            if PLUGIN_CATEGORIES.contains(&category.as_str()) {
-                Ok(())
-            } else {
-                Err(format!(
-                    "{where_}: category {category} is not a plugin category of core"
-                ))
-            }
-        }
-        _ => Err(format!(
-            "{where_}: setting type must be enum, integer, string, address, or plugin"
-        )),
-    }
+    Ok(())
 }
 
-/// Checks the setting declarations (checkSettings of the reader).
-fn check_settings(where_: &str, raw: &Value) -> Result<(), String> {
-    let settings = raw
-        .as_object()
-        .ok_or_else(|| format!("{where_}: settings must be an object"))?;
-    for key in sorted_keys(settings) {
-        if !is_setting_name(key) {
-            return Err(format!("{where_}: invalid setting name {key}"));
+/// Checks the props and limits that the component of an item takes (docs/spec/settings.md#controls).
+fn check_setting_component(
+    at: &dyn Fn(&str) -> String,
+    component: &str,
+    item: &Map<String, Value>,
+) -> Result<(), String> {
+    match component {
+        "Toggle" => {
+            if item.contains_key("source") && is_absent(item, "command") {
+                return Err(at("component Toggle with a source needs a command"));
+            }
+            if let Some(default) = item.get("default") {
+                if !default.is_boolean() {
+                    return Err(at("default must be a boolean"));
+                }
+            }
         }
-        check_setting_declaration(&format!("{where_}.{key}"), &settings[key.as_str()])?;
+        "Segmented" | "Select" => {
+            if component == "Select" && item.contains_key("category") {
+                if !item
+                    .get("category")
+                    .and_then(Value::as_str)
+                    .is_some_and(|name| PLUGIN_CATEGORIES.contains(&name))
+                {
+                    return Err(at(&format!(
+                        "category {} is not a plugin category of core",
+                        js_field_text(item, "category")
+                    )));
+                }
+                return Ok(());
+            }
+            let values = item
+                .get("values")
+                .and_then(Value::as_array)
+                .ok_or_else(|| at(&format!("component {component} needs values")))?;
+            if component == "Segmented" && !(2..=3).contains(&values.len()) {
+                return Err(at("component Segmented takes 2 or 3 values"));
+            }
+            if component == "Select" && values.len() < 4 {
+                return Err(at("component Select takes 4 or more values"));
+            }
+            let mut seen = BTreeSet::new();
+            for raw in values {
+                let value = raw.as_object();
+                let name = value.and_then(|v| v.get("value")).and_then(Value::as_str);
+                let valid = name
+                    .is_some_and(|name| !name.is_empty() && seen.insert(name.to_string()))
+                    && setting_text(value.and_then(|v| v.get("label")), 1, SETTING_LABEL_MAX);
+                if !valid {
+                    return Err(at(
+                        "values must be distinct values, each with a value and a label",
+                    ));
+                }
+            }
+            if let Some(default) = item.get("default") {
+                let known = default.as_str().is_some_and(|name| seen.contains(name));
+                if !known {
+                    return Err(at("default must be one of values"));
+                }
+            }
+        }
+        "Text" => {
+            let kind = item.get("kind").and_then(Value::as_str);
+            if !matches!(kind, Some("text" | "address")) {
+                return Err(at("kind must be text or address"));
+            }
+            if let Some(max) = item.get("maxLength") {
+                if !integer_value(Some(max)).is_some_and(|n| n >= 1.0) {
+                    return Err(at("maxLength must be a positive integer"));
+                }
+            }
+            if kind == Some("address")
+                && !is_setting_address(item.get("default").unwrap_or(&Value::Null))
+            {
+                return Err(at(
+                    "address default must be empty or an http or https address",
+                ));
+            }
+        }
+        "Number" | "Slider" => {
+            let low = integer_value(item.get("min"));
+            let high = integer_value(item.get("max"));
+            let (Some(low), Some(high)) = (low, high) else {
+                return Err(at(&format!(
+                    "component {component} needs integer min and max"
+                )));
+            };
+            if component == "Slider" {
+                if !item.contains_key("step") || !item.contains_key("unit") {
+                    return Err(at("component Slider needs min, max, step and unit"));
+                }
+                if low >= high {
+                    return Err(at("min must be below max"));
+                }
+            } else if low > high {
+                return Err(at("min must not be above max"));
+            }
+            if let Some(default) = item.get("default") {
+                let n = integer_value(Some(default));
+                if !n.is_some_and(|n| n >= low && n <= high) {
+                    return Err(at("default must be an integer from min to max"));
+                }
+            }
+        }
+        "Search" | "Chip" | "Button" => {
+            if is_absent(item, "command") {
+                return Err(at(&format!("component {component} needs a command")));
+            }
+            if component == "Button" {
+                let variant = item.get("variant").and_then(Value::as_str);
+                if !matches!(variant, Some("sm" | "primary")) {
+                    return Err(at("variant must be sm or primary"));
+                }
+            }
+        }
+        "Badge" => {
+            if let Some(tone) = item.get("tone") {
+                if !matches!(tone.as_str(), Some("ok" | "warn" | "acc" | "neutral")) {
+                    return Err(at("tone must be ok, warn, acc or neutral"));
+                }
+            }
+        }
+        "Status" => {
+            let commands = item.get("commands").and_then(Value::as_array);
+            if !commands.is_some_and(|c| !c.is_empty()) {
+                return Err(at("component Status needs commands"));
+            }
+        }
+        _ => {}
     }
     Ok(())
 }
