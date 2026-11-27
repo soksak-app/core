@@ -5,6 +5,7 @@
 
 ## 2026-11-28
 - F1290-32-1: 컴포넌트 검사는 컴포넌트 모듈의 내보낸 일반 요소 factory와 컴포넌트 집합 밖의 그 호출마다 finding을 낸다. private helper는 자기 모듈의 이름 있는 컴포넌트를 만들므로 검사하지 않는다.
+- F1329-5: test inventory가 각 항목이 lane에 넣지 않고 추가한 test 여섯 개를 claim한다.
 - F1290-24-7: sidebar_screen.go에 남은 그리기 두 개를 components_sidebar.go의 컴포넌트 hiddenSection과 sectionHeader로 옮겨, 컴포넌트 검사가 컴포넌트 밖의 그리기를 보고하지 않는다.
 - F1329-4: 기능 연결 F937-49가 mygo fork의 replace 줄을 version 없이 가리킨다.
 - F1329-3: 기능 연결 F686-3이 base callback 42개의 native callback check를 가리킨다.
