@@ -414,75 +414,172 @@ export function isSettingAddress(value) {
   return value === "" || (typeof value === "string" && value.length <= ADDRESS_MAX && /^https?:\/\/[^/]/i.test(value));
 }
 
-function checkSettingDeclaration(where, full) {
-  if (!isObject(full)) throw new Error(`${where}: setting must be an object`);
-  // The settings tab shows label as the row name and description as the explanation below it.
-  const { label, description, ...declaration } = full;
-  if (typeof label !== "string" || label.length < 1 || label.length > SETTING_LABEL_MAX) {
+const SETTING_COMPONENTS = Object.freeze(["Toggle", "Segmented", "Select", "Text", "Number", "Slider", "Search", "Badge", "Chip",
+  "Order", "Theme", "Button", "Status", "PluginHead", "PluginRow", "InstalledList", "BrowseHead", "BrowseRow", "LookPreview", "SetList",
+  "SetEditor"]);
+/* The components that hold a stored setting by key. */
+const SETTING_KEYED = new Set(["Toggle", "Segmented", "Select", "Text", "Number", "Slider", "Order", "Theme"]);
+/* The components that show a status, so each names its source. */
+const SETTING_DATA = new Set(["Status", "Badge", "PluginHead", "PluginRow", "InstalledList", "BrowseHead", "BrowseRow", "LookPreview",
+  "SetList", "SetEditor"]);
+const SETTING_ITEM_FIELDS = ["component", "label", "description", "key", "source", "default", "values", "icons", "min", "max", "step",
+  "unit", "dependsOn", "validate", "command", "commands", "kind", "maxLength", "placeholder", "shortcut", "remove", "category",
+  "variant", "size", "icon", "disabled", "scope", "tone"];
+const SETTING_ID = /^[a-z][a-z0-9-]*$/;
+
+function checkSettingItem(where, item) {
+  if (!isObject(item)) throw new Error(`${where}: item must be an object`);
+  only(where, item, SETTING_ITEM_FIELDS);
+  if (typeof item.component !== "string" || !SETTING_COMPONENTS.includes(item.component)) {
+    throw new Error(`${where}: component ${item.component} is not in the component set`);
+  }
+  if (typeof item.label !== "string" || item.label.length < 1 || item.label.length > SETTING_LABEL_MAX) {
     throw new Error(`${where}: label must be 1 to ${SETTING_LABEL_MAX} characters`);
   }
-  if (description !== undefined &&
-      (typeof description !== "string" || description.length < 1 || description.length > SETTING_DESCRIPTION_MAX)) {
+  if (item.description !== undefined &&
+      (typeof item.description !== "string" || item.description.length < 1 || item.description.length > SETTING_DESCRIPTION_MAX)) {
     throw new Error(`${where}: description must be 1 to ${SETTING_DESCRIPTION_MAX} characters`);
   }
-  // A plugin setting names the plugin category whose plugin the setting selects; a plugin setting has no default.
-  if (declaration.type === "plugin") {
-    only(where, declaration, ["type", "category"]);
-    if (!PLUGIN_CATEGORIES.includes(declaration.category)) {
-      throw new Error(`${where}: category ${declaration.category} is not a plugin category of core`);
-    }
+  if (item.key !== undefined && item.source !== undefined) throw new Error(`${where}: an item sets key or source, not both`);
+  if (item.key !== undefined && (typeof item.key !== "string" || !SETTING.test(item.key))) {
+    throw new Error(`${where}: invalid setting name ${item.key}`);
+  }
+  if (item.source !== undefined && (typeof item.source !== "string" || item.source.length === 0)) {
+    throw new Error(`${where}: source must be a name`);
+  }
+  if (SETTING_DATA.has(item.component) && item.source === undefined) throw new Error(`${where}: component ${item.component} needs a source`);
+  if (SETTING_KEYED.has(item.component) && item.key === undefined && item.source === undefined) {
+    throw new Error(`${where}: component ${item.component} needs a key or a source`);
+  }
+  if (item.category !== undefined) {
+    // A plugin select names the plugin category; it holds no default and no value list (docs/spec/settings.md#controls).
+    only(where, item, SETTING_ITEM_FIELDS.filter((field) => !["default", "values", "icons", "min", "max", "step", "unit"].includes(field)));
+    if (item.component !== "Select") throw new Error(`${where}: category needs component Select`);
+    if (!PLUGIN_CATEGORIES.includes(item.category)) throw new Error(`${where}: category ${item.category} is not a plugin category of core`);
     return;
   }
-  if (declaration.type === "enum") {
-    only(where, declaration, ["type", "default", "values"]);
-    if (!Array.isArray(declaration.values) || declaration.values.length === 0 ||
-        declaration.values.some((value) => typeof value !== "string" || value.length === 0) ||
-        new Set(declaration.values).size !== declaration.values.length) {
-      throw new Error(`${where}: enum values must be distinct non-empty strings`);
-    }
-    if (!declaration.values.includes(declaration.default)) {
-      throw new Error(`${where}: default must be one of values`);
-    }
-    return;
+  // A prop belongs only to the components that take it (docs/spec/settings.md#controls); any other prop is an unknown field.
+  if (item.values !== undefined && item.component !== "Segmented" && item.component !== "Select") {
+    throw new Error(`${where}: unknown field values`);
   }
-  if (declaration.type === "integer") {
-    only(where, declaration, ["type", "default", "minimum", "maximum"]);
-    if (!Number.isInteger(declaration.default) || !Number.isInteger(declaration.minimum) ||
-        !Number.isInteger(declaration.maximum) || declaration.minimum > declaration.maximum ||
-        declaration.default < declaration.minimum || declaration.default > declaration.maximum) {
+  for (const field of ["min", "max", "step", "unit"]) {
+    if (item[field] !== undefined && item.component !== "Number" && item.component !== "Slider") {
+      throw new Error(`${where}: unknown field ${field}`);
+    }
+  }
+  if (item.kind !== undefined && item.component !== "Text") throw new Error(`${where}: unknown field kind`);
+  if (item.maxLength !== undefined && item.component !== "Text") throw new Error(`${where}: unknown field maxLength`);
+  if (SETTING_KEYED.has(item.component) && item.key !== undefined && item.default === undefined) {
+    throw new Error(`${where}: default is required`);
+  }
+  if (item.component === "Toggle" && item.key !== undefined && typeof item.default !== "boolean") {
+    throw new Error(`${where}: default must be a boolean`);
+  }
+  if (item.component === "Segmented" || item.component === "Select") {
+    const values = item.values;
+    const count = Array.isArray(values) ? values.length : 0;
+    if (item.component === "Segmented" && (count < 2 || count > 3)) throw new Error(`${where}: component Segmented takes 2 or 3 values`);
+    if (item.component === "Select" && count < 4) throw new Error(`${where}: component Select takes 4 or more values`);
+    const names = Array.isArray(values) ? values.map((value) => (isObject(value) ? value.value : undefined)) : [];
+    if (names.some((name) => typeof name !== "string" || name.length === 0) || new Set(names).size !== names.length) {
+      throw new Error(`${where}: values must be distinct non-empty strings`);
+    }
+    if (!names.includes(item.default)) throw new Error(`${where}: default must be one of values`);
+  }
+  if (item.component === "Number" || item.component === "Slider") {
+    if (item.component === "Slider" && (!Number.isInteger(item.step) || typeof item.unit !== "string")) {
+      throw new Error(`${where}: component Slider needs an integer step and a unit`);
+    }
+    if (!Number.isInteger(item.min) || !Number.isInteger(item.max) || item.min >= item.max ||
+        !Number.isInteger(item.default) || item.default < item.min || item.default > item.max) {
       throw new Error(`${where}: integer default and bounds are invalid`);
     }
-    return;
   }
-  if (declaration.type === "string") {
-    only(where, declaration, ["type", "default", "maxLength"]);
-    if (!Number.isInteger(declaration.maxLength) || declaration.maxLength < 1 ||
-        typeof declaration.default !== "string" || declaration.default.length === 0 ||
-        declaration.default.length > declaration.maxLength) {
+  if (item.component === "Text" && item.kind !== "text" && item.kind !== "address") throw new Error(`${where}: kind must be text or address`);
+  if (item.component === "Text" && item.kind === "address") {
+    if (item.maxLength !== undefined) throw new Error(`${where}: unknown field maxLength`);
+    if (!isSettingAddress(item.default)) throw new Error(`${where}: address default must be empty or an http or https address`);
+  } else if (item.component === "Text") {
+    if (!Number.isInteger(item.maxLength) || item.maxLength < 1 || typeof item.default !== "string" || item.default.length === 0 ||
+        item.default.length > item.maxLength) {
       throw new Error(`${where}: string default and maxLength are invalid`);
     }
-    return;
   }
-  if (declaration.type === "address") {
-    only(where, declaration, ["type", "default"]);
-    if (!isSettingAddress(declaration.default)) {
-      throw new Error(`${where}: address default must be empty or an http or https address`);
-    }
-    return;
+}
+
+function checkSettingPage(where, page) {
+  const pageWhere = `${where}: plugin.json settings: page ${isObject(page) ? page.id : page}`;
+  if (!isObject(page)) throw new Error(`${where}: plugin.json settings: a page must be an object`);
+  only(pageWhere, page, ["id", "label", "description", "icon", "scope", "sections"]);
+  if (typeof page.id !== "string" || !SETTING_ID.test(page.id)) throw new Error(`${pageWhere}: id must be a lowercase name`);
+  if (typeof page.label !== "string" || page.label.length < 1 || page.label.length > SETTING_LABEL_MAX) {
+    throw new Error(`${pageWhere}: label must be 1 to ${SETTING_LABEL_MAX} characters`);
   }
-  throw new Error(`${where}: setting type must be enum, integer, string, address, or plugin`);
+  if (page.scope !== undefined && page.scope !== "global") throw new Error(`${pageWhere}: scope must be "global"`);
+  if (!Array.isArray(page.sections) || page.sections.length === 0) throw new Error(`${pageWhere}: sections must be a non-empty array`);
+  for (const section of page.sections) {
+    const sectionWhere = `${pageWhere}, section ${isObject(section) ? section.id : section}`;
+    if (!isObject(section)) throw new Error(`${pageWhere}: a section must be an object`);
+    only(sectionWhere, section, ["id", "label", "description", "items"]);
+    if (typeof section.id !== "string" || !SETTING_ID.test(section.id)) throw new Error(`${sectionWhere}: id must be a lowercase name`);
+    if (!Array.isArray(section.items)) throw new Error(`${sectionWhere}: items must be an array`);
+    section.items.forEach((item, index) => checkSettingItem(`${sectionWhere}, item ${index}`, item));
+  }
 }
 
 function checkSettings(where, settings) {
   if (settings === undefined) return;
-  if (!isObject(settings)) throw new Error(`${where}: settings must be an object`);
-  for (const [key, declaration] of sortedEntries(settings)) {
-    if (!SETTING.test(key)) throw new Error(`${where}: invalid setting name ${key}`);
-    checkSettingDeclaration(`${where}.${key}`, declaration);
+  if (!Array.isArray(settings)) {
+    throw new Error(`${where}: plugin.json settings: ${isObject(settings)
+      ? "the flat form is removed; declare settings as an array of pages (docs/spec/settings.md#declarations)"
+      : "settings must be an array of pages"}`);
   }
+  for (const page of settings) checkSettingPage(where, page);
+}
+
+/* The first item of each key of the settings pages, in the order of the declaration. */
+function settingItemsByKey(settings) {
+  const items = new Map();
+  for (const page of Array.isArray(settings) ? settings : []) {
+    for (const section of page.sections ?? []) {
+      for (const item of section.items ?? []) {
+        if (item.key !== undefined && !items.has(item.key)) items.set(item.key, item);
+      }
+    }
+  }
+  return items;
+}
+
+/* The value form of a keyed item, in the declaration form that checkSettingValue reads; null for a component with no stored value. */
+function settingDeclarationOf(item) {
+  const label = { label: item.label, description: item.description };
+  if (item.category !== undefined) return { type: "plugin", category: item.category, ...label };
+  if (item.component === "Toggle") return { type: "boolean", default: item.default, ...label };
+  if (item.component === "Segmented" || item.component === "Select") {
+    return { type: "enum", default: item.default, values: item.values.map((value) => value.value), ...label };
+  }
+  if (item.component === "Number" || item.component === "Slider") {
+    return { type: "integer", default: item.default, minimum: item.min, maximum: item.max, ...label };
+  }
+  if (item.component === "Text") {
+    return item.kind === "address" ? { type: "address", default: item.default, ...label }
+      : { type: "string", default: item.default, maxLength: item.maxLength, ...label };
+  }
+  return null;
+}
+
+/* The declarations of the keyed settings of one plugin, by local key. */
+function localDeclarations(settings) {
+  const declarations = {};
+  for (const [key, item] of settingItemsByKey(settings)) {
+    const declaration = settingDeclarationOf(item);
+    if (declaration !== null) declarations[key] = declaration;
+  }
+  return declarations;
 }
 
 function checkSettingValue(where, declaration, value) {
+  if (declaration.type === "boolean" && typeof value !== "boolean") throw new Error(`${where}: boolean value is required`);
   if (declaration.type === "enum" && !declaration.values.includes(value)) {
     throw new Error(`${where}: value is not declared`);
   }
@@ -504,7 +601,7 @@ function checkSettingValue(where, declaration, value) {
 
 export function settingDeclarations(manifest) {
   // default: settings is an optional field of plugin.json; a plugin without it has no settings.
-  return Object.fromEntries(Object.entries(manifest.settings ?? {}).map(([key, declaration]) => [
+  return Object.fromEntries(Object.entries(localDeclarations(manifest.settings)).map(([key, declaration]) => [
     `${manifest.id}.${key}`, { ...declaration, plugin: manifest.id, key },
   ]));
 }
@@ -739,7 +836,7 @@ function checkAccounts(where, manifest) {
   }
 }
 
-function checkBackground(where, background, sidecars, settings = {}) {
+function checkBackground(where, background, sidecars, settings = new Set()) {
   if (!isObject(background)) throw new Error(`${where}: background must be an object`);
   only(`${where} background`, background, ["sidecar", "operation", "settings", "directory", "params"]);
   // settings maps a request field name to a setting name that this plugin declares. When the core opens a session, it puts the value
@@ -749,7 +846,7 @@ function checkBackground(where, background, sidecars, settings = {}) {
     for (const [field, setting] of sortedEntries(background.settings)) {
       if (field === "operation") throw new Error(`${where} background: a setting cannot replace operation`);
       // default: settings is an optional field of plugin.json; for a plugin without it, background has no setting to point to.
-      if (typeof setting !== "string" || !Object.hasOwn(settings ?? {}, setting)) {
+      if (typeof setting !== "string" || !settings.has(setting)) {
         throw new Error(`${where} background: setting ${setting} is not declared by the plugin`);
       }
     }
@@ -951,7 +1048,7 @@ export function validateManifest(manifest) {
   if (manifest.contributes !== undefined) checkContributes(where, id, manifest.contributes);
   if (manifest.background !== undefined) {
     if (manifest.surface === undefined) throw new Error(`${where}: background requires a surface`);
-    checkBackground(`${where}`, manifest.background, manifestSidecars(manifest), manifest.settings);
+    checkBackground(`${where}`, manifest.background, manifestSidecars(manifest), new Set(settingItemsByKey(manifest.settings).keys()));
   }
   // default: sessions is an optional field of plugin.json; without it the surfaces of the plugin open no owned session.
   // The persistent transport of the sidecar is checked by the host, which reads sidecar.json (docs/spec/plugins.md#owned-sessions).
@@ -1302,7 +1399,7 @@ export function checkReferences(environment, manifests) {
     if (!manifest) continue;
     if (!isObject(values)) throw new Error(`environment.json: settings for ${pluginId} must be an object`);
     // default: settings is an optional field of plugin.json; a plugin without it has no settings.
-    const declarations = manifest.settings ?? {};
+    const declarations = localDeclarations(manifest.settings);
     for (const [key, value] of Object.entries(values)) {
       const declaration = declarations[key];
       if (!declaration) throw new Error(`environment.json: settings names unknown key ${pluginId}.${key}`);

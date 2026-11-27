@@ -364,13 +364,25 @@ A settings page is a JSON declaration. Core pages are declared in `packages/work
 - section: `{ "id", "label", "description"?, "items" }`. The section label and its description are the boundary label between groups.
 - item: `{ "component", "label", "description"?, "key" | "source", "default"?, "values"?, "min"?, "max"?, "step"?, "unit"?, "dependsOn"?, "validate"?, "command"?, "commands"? }`.
 
-An item names its component from the [component set](#controls). An item has `key` (a stored setting) or `source` (a host status or a host-computed value), never both. A data component (Status, Badge, Chip) needs its `source`. The reader refuses each of these with an error that names the file:
+An item names its component from the [component set](#controls). An item has `key` (a stored setting) or `source` (a host status or a host-computed value), never both. A data component (Status, Badge, Chip) needs its `source`. The reader refuses each of the following with an error that names the file, the page, the section and the item:
 
-- a component outside the component set;
-- a component with values or limits that do not fit it ([controls](#controls));
-- a data component without `source`;
-- an item with both `key` and `source`;
-- the flat form of `settings`, a map of setting names to declarations. The error names the file and states that the flat form is removed.
+- `settings` is not an array of pages. A flat map of setting names to declarations is refused, and the error states that the flat form is removed;
+- a page or a section has a field outside its form, an `id` that is not a lowercase name, a `label` outside 1 to 40 characters, a `description` outside 1 to 200 characters, a `scope` other than `"global"`, no section, or `items` that is not an array;
+- an item is not an object, or has a field outside the item form;
+- a `component` outside the component set;
+- a `label` outside 1 to 40 characters, or a `description` outside 1 to 200 characters;
+- a `key` that is not a setting name (lowercase words separated by dots), or an item with both `key` and `source`;
+- a `source` that is not a non-empty name;
+- a data component without `source`, or a keyed component (Toggle, Segmented, Select, Text, Number, Slider, Order, Theme) without `key` or `source`;
+- a keyed item with a `key` and no `default`;
+- a `category` on a component other than Select, a `category` that is not a plugin category of core, or a category select with `default`, `values` or a range prop;
+- a `values` prop on a component other than Segmented and Select, a `min`, `max`, `step` or `unit` prop on a component other than Number and Slider, or a `kind` or `maxLength` prop on a component other than Text;
+- a Segmented with fewer than 2 or more than 3 values, a Select with fewer than 4 values, a value that is not a distinct non-empty string, or a `default` that is not one of the values;
+- a Toggle `default` that is not a boolean;
+- a Number or Slider whose `min` or `max` is not an integer, whose `min` is not below `max`, or whose `default` is not an integer from `min` to `max`; a Slider also needs an integer `step` and a `unit`;
+- a Text whose `kind` is not `text` or `address`; a Text of kind `text` without an integer `maxLength` of at least 1, or whose `default` is not a non-empty string of at most `maxLength` characters; a Text of kind `address` with a `maxLength`, or whose `default` is not empty or an `http` or `https` address of at most 2048 characters.
+
+The declared keys of a plugin are the `key` of every item of every section of every page; an item with `source` declares no key. A background entry of `plugin.json` names a declared key in its `settings` map: an undeclared name is refused with `plugin <id> background: setting <name> is not declared by the plugin`.
 
 A declaration has no code: a page that needs a special part names a component of the set and feeds it from a declared `source` and declared `commands`.
 
