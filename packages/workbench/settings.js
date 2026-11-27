@@ -33,6 +33,7 @@ import { TEXT_STEPS, notifyTextSize } from "./text-size.js";
 import { reportTraceAtStart, setTraceEnabled } from "./performance.js";
 import { setLogPolicy } from "./log-policy.js";
 import { groupLook } from "./group-look.js";
+import { accentForeground } from "./accent-foreground.js";
 import { CHROME } from "./chrome-metrics.js";
 import { logPolicyOf } from "./log-gate.js";
 import { CLASSES } from "./event-classes.js";
@@ -554,7 +555,7 @@ function themeTokens() {
   const c = theme[settings.mode];
   return {
     "--bg": c.bg, "--card": c.card, "--fg": c.fg, "--muted": c.muted,
-    "--edge": c.edge, "--rule": c.rule, "--rail": c.rail, "--focus": c.focus,
+    "--edge": c.edge, "--rule": c.rule, "--rail": c.rail, "--acc-fg": accentForeground(c.rail), "--focus": c.focus,
     "--no": c.no, "--fail": c.fail, "--ok": c.ok, "--warn": c.warn, "--bg4": c.bg4, "--line2": c.line2,
     "--bg1": c.bg1, "--fg2": c.fg2, "--fg3": c.fg3, "--acc-soft": c["acc-soft"],
     // The four shape values are kept by the settings, not by the theme. A theme sets the values once when it is
