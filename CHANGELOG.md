@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-28
+- F1317-6: A window sidebar that shows no set reports a null status, as the spec of window sidebars states, and the spec sentence of that case no longer describes a status line.
 - F1320-2: The debug save refusal case records the toast buttons with `type` before `class`, and the wire no longer stops at its overlay update.
 - F1320-1: The two debug timeline page-wire cases record the toast buttons with `type` before `class`, the order the page sends, and both tests pass.
 - F1311: The workbench files list names the four component modules that the pages import and lists components-sidebar.js once, so the staged frontend holds them.
