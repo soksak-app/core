@@ -11,6 +11,11 @@ test("a web module function that creates an element is a finding at its line, na
   ]);
 });
 
+test("a method call named element on an object draws nothing and is not a finding", () => {
+  const text = "export const exposure = {\n  element: (name) => core.element(name, provide),\n};\nconst found = registry.element(name);\n";
+  assert.deepEqual(auditWebModule("packages/workbench/exposure.js", text), []);
+});
+
 test("a web module that sets innerHTML or calls createElement is a finding", () => {
   const text = "const box = document.createElement(\"div\");\nfunction html(node) {\n  node.innerHTML = \"<b></b>\";\n}";
   assert.deepEqual(auditWebModule("packages/workbench/card.js", text).map(({ line, where }) => [line, where]), [[1, "box"], [3, "html"]]);

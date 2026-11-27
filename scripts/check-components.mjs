@@ -25,7 +25,8 @@ export const WEB_COMPONENT_MODULES = Object.freeze(["settings-controls.js", "set
 // The mygo component files: every function they define is a component.
 export const MYGO_COMPONENT_FILE = /^components.*\.go$/;
 
-const WEB_PRIMITIVE = /\belement\(|\bcreateElement\(|\.innerHTML\s*=|\.insertAdjacentHTML\(/;
+// element( is a bare call of the element helper: a method named element on an object (such as core.element) draws nothing.
+const WEB_PRIMITIVE = /(?<![.\w])element\(|\bcreateElement\(|\.innerHTML\s*=|\.insertAdjacentHTML\(/;
 const MYGO_PRIMITIVE = /\bui\.(Text|Row|Box|Column|Grid|Icon|Scroll|TextInputBase|SwitchBase|SliderBase|SelectBase)\(/;
 const HAND_DRAWN = Object.freeze([
   { pattern: /\bb\.group\(/, what: "b.group lays out a section by hand, not through the section component" },
