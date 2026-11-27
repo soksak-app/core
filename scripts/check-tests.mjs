@@ -5796,7 +5796,7 @@ const FEATURE_LINKS = [
       { file: "packages/host/go/src/start.go", symbol: "func StartWorkbench(h *Host, window Frontend, shown bool) error {" },
       { file: "packages/host/mygo/src/frontend.go", symbol: "func (f *Frontend) StartWorkbench() {" },
       { file: "packages/workbench-mygo/src/app.go", symbol: "func (s *Shell) pluginsChanged() {" },
-      { file: "packages/workbench-mygo/src/view_input.go", symbol: "func (s *Shell) followSettings() {" },
+      { file: "packages/workbench-mygo/src/view_input.go", symbol: "func (s *Shell) followSettings() error {" },
       { file: "packages/workbench-mygo/src/surfaces.go", symbol: "func (s *Shell) drawSeat(c *ui.Context, tab layout.Tab, box layout.Rect) {" },
     ],
     tests: [
@@ -7121,7 +7121,7 @@ const FEATURE_LINKS = [
   {
     id: "F617",
     implementation: [
-      { file: "packages/host/go/src/sidecar_routes.go", symbol: "func viewSidecarMessage(id string, cids []string, body json.RawMessage) []byte" },
+      { file: "packages/host/go/src/sidecar_routes.go", symbol: "func viewSidecarMessage(id string, cids []string, body json.RawMessage) ([]byte, error) {" },
       { file: "packages/host/rust/src/sidecar_routes.rs", symbol: "pub(crate) fn view_message(id: &str, cids: &[String], body: &RawValue) -> String" },
       { file: "packages/plugin-api/view.js", symbol: "(data) => listener(data.body, data.cids ?? [])" },
     ],
