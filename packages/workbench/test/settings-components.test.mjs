@@ -241,6 +241,21 @@ test("the searches of 설치됨 and 찾아보기 are the Search of the design", 
   }
 });
 
+// The set card is the .set-row of the design: set-card-pad-y by set-card-pad-x, the column gap set-card-gap, set-card-r round, on the
+// background with the rule border, and the rail border while the set is edited.
+test("SetList draws each set as the set card of the design", () => {
+  const set = { id: "one", title: "하나", layout: "list", sections: [] };
+  const plain = style(place(sc.setRow({ set, usedBy: [] })));
+  assert.deepEqual([...sides(plain, "padding"), plain.columnGap, plain.borderRadius, plain.backgroundColor],
+    ["var(--set-card-pad-y)", "var(--set-card-pad-x)", "var(--set-card-pad-y)", "var(--set-card-pad-x)", "var(--set-card-gap)", "var(--set-card-r)", "var(--bg)"]);
+  assert.equal(place(sc.setRow({ set, usedBy: [], editing: true })).classList.contains("set-set--on"), true);
+  // The DOM of the tests computes no border color from a custom property, so the rules state the colors.
+  const sheet = readFileSync(new URL("../settings.css", import.meta.url), "utf8");
+  const rule = (selector) => sheet.match(new RegExp(`\\n${selector.replace(".", "\\.")} \\{([^}]*)\\}`))?.[1] ?? "";
+  assert.match(rule(".set-set"), /border-color: var\(--rule\);/);
+  assert.match(rule(".set-set--on"), /border-color: var\(--rail\);/);
+});
+
 test("Order draws one row per item with ↑ and ↓ that write the whole order", () => {
   const list = place(sc.order({ key: "sidebarOrder", now: ["left", "right", "top", "bottom"], labels: { left: "왼쪽", right: "오른쪽", top: "위", bottom: "아래" } })).querySelector(".set-order");
   // The order is one card, and its rows are the list of the card (docs/spec/settings.md#order-rows).
