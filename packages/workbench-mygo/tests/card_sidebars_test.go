@@ -425,11 +425,6 @@ func TestASectionIsMountedOnceItsViewAnswers(t *testing.T) {
 	if !ready.Mounted || ready.Phase == nil || *ready.Phase != "ready" || ready.Error != nil {
 		t.Fatalf("a section whose view answered is %+v", ready)
 	}
-	// A folded section keeps its surface, as a hidden tab does.
-	f.run("core.sidebar.section.fold", map[string]string{"sidebar": "left", "section": "fieldprobe.tree"})
-	if folded := f.sectionOf("left", "fieldprobe.tree"); !folded.Folded || !folded.Mounted || *folded.Phase != "ready" {
-		t.Fatalf("a folded section is %+v", folded)
-	}
 }
 
 func TestASectionShowsThatItsViewStopped(t *testing.T) {
@@ -487,18 +482,6 @@ func TestASectionOfAnUnselectedTabHasItsSurfaceHidden(t *testing.T) {
 	surface = sectionSurface(t, stored, tail)
 	if surface == nil || surface["visible"] != true || surface["w"].(float64) <= 0 || surface["h"].(float64) <= 0 {
 		t.Fatalf("the section of the selected tab has the surface %v", surface)
-	}
-}
-
-func TestAFoldedSectionKeepsItsSurfaceHidden(t *testing.T) {
-	f, stored := surfaceShellOf(t, sidebarsInstalled)
-	f.run("core.sidebar.section.fold", map[string]string{"sidebar": "left", "section": "fieldprobe.tree"})
-	if surface := sectionSurface(t, stored, "/left/fieldprobe.tree"); surface == nil || surface["visible"] != false {
-		t.Fatalf("the folded section has the surface %v", surface)
-	}
-	f.run("core.sidebar.section.fold", map[string]string{"sidebar": "left", "section": "fieldprobe.tree"})
-	if surface := sectionSurface(t, stored, "/left/fieldprobe.tree"); surface == nil || surface["visible"] != true {
-		t.Fatalf("the open section has the surface %v", surface)
 	}
 }
 

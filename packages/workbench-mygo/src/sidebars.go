@@ -15,8 +15,8 @@ import (
 )
 
 // The sidebars of a window: the set that each sidebar shows and its choices, as packages/workbench/window-sidebars.js and
-// sidebar-sections.js hold them (docs/spec/plugins.md#sections). It holds the selected tab, the folded sections and the dragged
-// heights of each sidebar, and the frames of the build.
+// sidebar-sections.js hold them (docs/spec/plugins.md#sections). It holds the selected tab of each sidebar, and the frames of the
+// build.
 
 // SidebarSet is a set of sections.
 type SidebarSet struct {
@@ -41,15 +41,6 @@ type PluginSection struct {
 	Height      json.RawMessage `json:"height"`
 	// Unload holds the declaration that lets the memory saver unload the section surface.
 	Unload *surfaceUnload `json:"unload"`
-	// Actions are the buttons at the right end of the header, in declared order (docs/spec/plugins.md#sections).
-	Actions []SectionAction `json:"actions"`
-}
-
-// SectionAction is an action of a section header: a press runs Command on the section surface with no parameter.
-type SectionAction struct {
-	Icon    string `json:"icon"`
-	Label   string `json:"label"`
-	Command string `json:"command"`
 }
 
 // PluginSidebars are the default sidebar sets of a plugin (docs/spec/plugins.md#default-sidebar-sets).
@@ -66,9 +57,7 @@ type FocusedSurface struct {
 
 // SidebarChoice is what a sidebar keeps, in the form that a space stores (docs/spec/projects.md#persistence).
 type SidebarChoice struct {
-	Tab    *string        `json:"tab"`
-	Folded []string       `json:"folded"`
-	Sizes  map[string]int `json:"sizes,omitempty"`
+	Tab *string `json:"tab"`
 }
 
 // SidebarsOptions is what the sidebars of a window need.
@@ -132,7 +121,6 @@ type Sidebars struct {
 	sections map[string]section
 	plugins  map[string]bool
 	choices  map[string]*SidebarChoice
-	drags    map[string]*SectionDrag
 	drawn    []*drawnSidebar
 	// missing shows the warning of each missing plugin as a notice of the sidebar (sidebar_missing.go).
 	missing *missingNotices
@@ -157,7 +145,7 @@ func NewSidebars(options SidebarsOptions) (*Sidebars, error) {
 		return nil, errors.New("the sidebars need the notice store of the missing-plugin warnings")
 	}
 	s := &Sidebars{options: options, metrics: metrics, divider: divider, sections: map[string]section{}, plugins: map[string]bool{},
-		choices: map[string]*SidebarChoice{}, drags: map[string]*SectionDrag{}, missing: &missingNotices{store: options.Notices, shown: map[string]map[string]string{}, errors: map[string]map[string]bool{}}}
+		choices: map[string]*SidebarChoice{}, missing: &missingNotices{store: options.Notices, shown: map[string]map[string]string{}, errors: map[string]map[string]bool{}}}
 	for _, plugin := range installed {
 		s.plugins[plugin.ID] = true
 		for _, declared := range plugin.Manifest.Sections {
@@ -191,7 +179,6 @@ func readSidebarMetrics(declared *Declarations) (SidebarMetrics, error) {
 	read("head-h", &m.HeadH)
 	read("foot-h", &m.FootH)
 	read("section-min-h", &m.SectionMinH)
-	read("section-divider", &m.SectionDivider)
 	read("section-head-gap", &m.SectionHeadGap)
 	read("section-head-pad", &m.SectionHeadPad)
 	read("section-head-text", &m.SectionHeadText)
@@ -393,7 +380,7 @@ func (s *Sidebars) setDocuments() (map[string]json.RawMessage, error) {
 func (s *Sidebars) choice(sidebar string) *SidebarChoice {
 	choice := s.choices[sidebar]
 	if choice == nil {
-		choice = &SidebarChoice{Folded: []string{}}
+		choice = &SidebarChoice{}
 		s.choices[sidebar] = choice
 	}
 	return choice
@@ -589,11 +576,8 @@ func (s *Sidebars) fill(frame *SidebarFrame, set *SidebarSet) {
 			frame.Missing = append(frame.Missing, MissingSection{ID: id, Plugin: plugin})
 			continue
 		}
-		drawn := SidebarSection{ID: id, Name: loaded.Name, Plugin: loaded.plugin, Actions: loaded.Actions, Height: loaded.height, Fill: loaded.fill, Unload: loaded.Unload,
-			Folded: set.Layout == "list" && slices.Contains(choice.Folded, id), Composition: loaded.Composition}
-		if size, ok := choice.Sizes[id]; ok {
-			drawn.Size = &size
-		}
+		drawn := SidebarSection{ID: id, Name: loaded.Name, Plugin: loaded.plugin, Height: loaded.height, Fill: loaded.fill, Unload: loaded.Unload,
+			Composition: loaded.Composition}
 		frame.Sections = append(frame.Sections, drawn)
 	}
 	// The card of a card sidebar is the part of its key before the colon, and a window sidebar has no card.
@@ -633,15 +617,10 @@ func (s *Sidebars) Draw(c *ui.Context, frame SidebarFrame, box layout.Rect) {
 			drawn.rect = set
 		}
 	}
-	drag := s.drags[frame.Sidebar]
-	if drag == nil {
-		drag = &SectionDrag{}
-		s.drags[frame.Sidebar] = drag
-	}
 	if s.options.Rail != nil {
 		frame.Rail = s.options.Rail()
 	}
-	DrawSidebar(c, s.options.Binder, drag, frame, s.drawnMetrics(), float32(box.W), float32(box.H), func(c *ui.Context, seat SidebarSeat) {
+	DrawSidebar(c, s.options.Binder, frame, s.drawnMetrics(), float32(box.W), float32(box.H), func(c *ui.Context, seat SidebarSeat) {
 		if s.options.Seat == nil {
 			return
 		}
@@ -680,87 +659,6 @@ func (s *Sidebars) selectSection(value sectionParam) error {
 	return nil
 }
 
-// foldSection folds or opens one section of a sidebar with the list layout.
-func (s *Sidebars) foldSection(value sectionParam) error {
-	drawn, err := s.held(value.Sidebar, value.Section)
-	if err != nil {
-		return err
-	}
-	if drawn.frame.Layout != "list" {
-		return fmt.Errorf("sidebar %s does not use the list layout", value.Sidebar)
-	}
-	choice := s.choice(value.Sidebar)
-	if at := slices.Index(choice.Folded, value.Section); at >= 0 {
-		choice.Folded = slices.Delete(choice.Folded, at, at+1)
-	} else {
-		choice.Folded = append(choice.Folded, value.Section)
-	}
-	return nil
-}
-
-func validSectionHeight(height int) bool {
-	return height >= sectionHeightMin && height <= sectionHeightMax
-}
-
-// sizeSection sets the dragged heights {<section>: <height>} of sections of a sidebar with the list layout, all at once.
-func (s *Sidebars) sizeSection(value sectionSizeParam) error {
-	type entry struct {
-		section string
-		height  json.Number
-	}
-	var entries []entry
-	decoder := json.NewDecoder(bytes.NewReader(value.Heights))
-	decoder.UseNumber()
-	if token, err := decoder.Token(); err != nil || token != json.Delim('{') {
-		return fmt.Errorf("section heights must name at least one section, got %s", rawJSONText(value.Heights))
-	}
-	for decoder.More() {
-		key, err := decoder.Token()
-		if err != nil {
-			return fmt.Errorf("section heights: %w", err)
-		}
-		var height any
-		if err := decoder.Decode(&height); err != nil {
-			return fmt.Errorf("section heights: %w", err)
-		}
-		number, isNumber := height.(json.Number)
-		if !isNumber {
-			encoded, err := json.Marshal(height)
-			if err != nil {
-				return fmt.Errorf("section heights: %w", err)
-			}
-			return fmt.Errorf("section height must be an integer from %d to %d, got %s", sectionHeightMin, sectionHeightMax, encoded)
-		}
-		entries = append(entries, entry{key.(string), number})
-	}
-	if len(entries) == 0 {
-		return fmt.Errorf("section heights must name at least one section, got {}")
-	}
-	heights := make(map[string]int, len(entries))
-	for _, item := range entries {
-		drawn, err := s.held(value.Sidebar, item.section)
-		if err != nil {
-			return err
-		}
-		if drawn.frame.Layout != "list" {
-			return fmt.Errorf("sidebar %s does not use the list layout", value.Sidebar)
-		}
-		height, err := item.height.Int64()
-		if err != nil || !validSectionHeight(int(height)) {
-			return fmt.Errorf("section height must be an integer from %d to %d, got %s", sectionHeightMin, sectionHeightMax, item.height)
-		}
-		heights[item.section] = int(height)
-	}
-	choice := s.choice(value.Sidebar)
-	if choice.Sizes == nil {
-		choice.Sizes = map[string]int{}
-	}
-	for section, height := range heights {
-		choice.Sizes[section] = height
-	}
-	return nil
-}
-
 // rawJSONText is the JSON text of a value as the page writes it, null for an absent value.
 func rawJSONText(raw json.RawMessage) string {
 	if len(raw) == 0 {
@@ -792,8 +690,6 @@ func sectionCommand[T any](s *Sidebars, name string, run func(value T) error) {
 
 func (s *Sidebars) register() {
 	sectionCommand(s, "core.sidebar.section.select", s.selectSection)
-	sectionCommand(s, "core.sidebar.section.fold", s.foldSection)
-	sectionCommand(s, "core.sidebar.section.size", s.sizeSection)
 	s.options.Registry.Status("core.sidebars", func() any { return s.status() })
 }
 
@@ -810,18 +706,19 @@ func (s *Sidebars) Stored() map[string]SidebarChoice {
 func (s *Sidebars) Restore(raw json.RawMessage) error {
 	restored := map[string]*SidebarChoice{}
 	if len(raw) > 0 {
-		if err := json.Unmarshal(raw, &restored); err != nil {
+		var members map[string]map[string]json.RawMessage
+		if err := json.Unmarshal(raw, &members); err != nil {
 			return fmt.Errorf("stored sidebars: %w", err)
 		}
-	}
-	for sidebar, choice := range restored {
-		if choice.Folded == nil {
-			choice.Folded = []string{}
-		}
-		for id, height := range choice.Sizes {
-			if !validSectionHeight(height) {
-				return fmt.Errorf("sidebar %s stores an invalid size of %s: %d", sidebar, id, height)
+		for sidebar, entry := range members {
+			for member := range entry {
+				if member != "tab" {
+					return fmt.Errorf("sidebar %s stores an unknown member: %s", sidebar, member)
+				}
 			}
+		}
+		if err := json.Unmarshal(raw, &restored); err != nil {
+			return fmt.Errorf("stored sidebars: %w", err)
 		}
 	}
 	s.choices = restored
@@ -840,11 +737,9 @@ type sidebarRect struct {
 type sectionStatus struct {
 	ID        string  `json:"id"`
 	Name      string  `json:"name"`
-	Folded    bool    `json:"folded"`
 	SurfaceID string  `json:"surfaceId"`
 	Surface   *string `json:"surface"`
 	Height    any     `json:"height"`
-	Size      *int    `json:"size"`
 	Mounted   bool    `json:"mounted"`
 	Phase     *string `json:"phase"`
 	Error     *string `json:"error"`
@@ -901,8 +796,8 @@ func (s *Sidebars) status() []sidebarStatus {
 			if s.options.Progress != nil {
 				progress = s.options.Progress(id)
 			}
-			sections[i] = sectionStatus{ID: section.ID, Name: section.Name, Folded: section.Folded, SurfaceID: id, Surface: surface, Height: height,
-				Size: section.Size, Mounted: progress.Mounted, Phase: progress.Phase, Error: progress.Error}
+			sections[i] = sectionStatus{ID: section.ID, Name: section.Name, SurfaceID: id, Surface: surface, Height: height,
+				Mounted: progress.Mounted, Phase: progress.Phase, Error: progress.Error}
 		}
 		placement, plugin := "window", nullable(drawn.owner.Plugin)
 		if frame.Side == "" {

@@ -1,8 +1,8 @@
-// The components of the sidebars of a window and of a card: the sections with their header, tabs, actions, body and divider, the
+// The components of the sidebars of a window and of a card: the sections with their caption, tabs and body, the
 // warning line and chip of a missing plugin, and the edge button of a hidden side (docs/spec/external-sidebars.md). Each object of these
 // modules is drawn here once, and the modules compose these components. A command is bound by the module that owns the object.
 import { mark } from "./commands.js";
-import { designIcon, icon } from "./icons.js";
+import { designIcon } from "./icons.js";
 
 /** Creates an element with a class and a text, in the document that owns the sidebar. */
 function element(tag, className = "", text = null, doc = document) {
@@ -64,24 +64,6 @@ export function sidebarEdgeButton(label) {
   return button;
 }
 
-/** The bar of the actions of a section, at the right end of its header. The binder runs each action on the surface of the bar. */
-export function sectionActionBar(surfaceId) {
-  const bar = element("div", "set__actions");
-  bar.dataset.surface = surfaceId;
-  return bar;
-}
-
-/** One action of a section: a button with its declared icon, its label as title and as name. */
-export function sectionAction({ label, iconName }) {
-  const button = element("button", "set__action");
-  button.type = "button";
-  button.dataset.expose = "core.sidebar.section.action";
-  button.title = label;
-  button.setAttribute("aria-label", label);
-  button.innerHTML = icon(iconName);
-  return button;
-}
-
 /** The tab of a section that is missing its plugin: dimmed, struck through and disabled. */
 export function setTabMissing(name) {
   const tab = element("button", "set__tab set__tab--missing", name);
@@ -128,22 +110,12 @@ export function setTab(name) {
   return tab;
 }
 
-/** The header of a section in a list set: its chevron and its name, which folds the section. */
+/** The caption of a section in a list set: its name. A caption is not a control. */
 export function setHeader(name) {
-  const header = element("button", "set__head");
-  header.type = "button";
+  const header = element("div", "set__head");
   header.dataset.expose = "core.sidebar.section.header";
-  header.innerHTML = `<span class="set__chevron" aria-hidden="true">${icon("chevron-down")}</span><span class="set__name" data-expose="core.sidebar.section.name"></span>`;
+  header.innerHTML = `<span class="set__name" data-expose="core.sidebar.section.name"></span>`;
   header.querySelector(".set__name").textContent = name;
   return header;
 }
 
-/** The divider between two sections of a list set, which resizes the section above it. */
-export function setDivider(sectionId) {
-  const divider = element("div", "set__divider");
-  divider.dataset.expose = "core.sidebar.section.divider";
-  divider.dataset.section = sectionId;
-  divider.setAttribute("role", "separator");
-  divider.setAttribute("aria-orientation", "horizontal");
-  return divider;
-}

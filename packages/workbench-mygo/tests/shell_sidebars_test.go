@@ -127,22 +127,6 @@ func TestTheChromeShowsAndHidesASidebar(t *testing.T) {
 	element(t, f.tester, "core.sidebar.head", "right")
 }
 
-func TestAFoldedSectionIsStoredWithTheSpace(t *testing.T) {
-	f := sidebarShell(t)
-	f.run("core.sidebar.section.fold", map[string]string{"sidebar": "left", "section": "fieldprobe.tree"})
-	f.settle()
-	if divider := element(t, f.tester, "core.sidebar.section.divider", "left/fieldprobe.bookmarks").Bounds; divider.W != 0 || divider.H != 0 {
-		t.Fatalf("a divider next to the folded section has the place %+v", divider)
-	}
-	encoded, err := json.Marshal(f.host.projects[0]["spaces"])
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !strings.Contains(string(encoded), `folded\":[\"fieldprobe.tree\"]`) && !strings.Contains(string(encoded), `"folded":["fieldprobe.tree"]`) {
-		t.Fatalf("the stored spaces are %s", encoded)
-	}
-}
-
 func TestStatusOfTheShellReportsItsSidebars(t *testing.T) {
 	f := sidebarShell(t)
 	value, err := f.shell.Registry().Read("core.sidebars")

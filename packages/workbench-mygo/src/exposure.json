@@ -3988,44 +3988,6 @@
         }
       },
       {
-        "name": "core.sidebar.section.size",
-        "description": "Sets the heights of sections of a vertical sidebar whose set uses the list layout, all at once: heights maps the id of each section to an integer from 32 to 4096 pixels. The heights are kept for that sidebar and saved with the space; a drag of a divider sets the two sections beside it.",
-        "params": {
-          "type": "object",
-          "properties": {
-            "sidebar": {
-              "type": "string"
-            },
-            "heights": {
-              "type": "object"
-            }
-          },
-          "required": ["sidebar", "heights"]
-        },
-        "result": {
-          "type": "null"
-        }
-      },
-      {
-        "name": "core.sidebar.section.fold",
-        "description": "Folds or unfolds one section of a sidebar whose set uses the list layout; the state is kept for that sidebar.",
-        "params": {
-          "type": "object",
-          "properties": {
-            "sidebar": {
-              "type": "string"
-            },
-            "section": {
-              "type": "string"
-            }
-          },
-          "required": ["sidebar", "section"]
-        },
-        "result": {
-          "type": "null"
-        }
-      },
-      {
         "name": "core.card.tab-list",
         "description": "Opens or closes a card's tab list.",
         "params": {
@@ -6100,11 +6062,6 @@
         "many": true
       },
       {
-        "name": "core.sidebar.section.action",
-        "description": "The action buttons at the right end of the section headers of list-layout sidebars, in workbench order and declared order; each runs the command of its action on the section surface.",
-        "many": true
-      },
-      {
         "name": "core.sidebar.tabs",
         "description": "The tab strips of tabs-layout sidebars in workbench order.",
         "many": true
@@ -6112,11 +6069,6 @@
       {
         "name": "core.sidebar.section.name",
         "description": "The names in the fold headers of list-layout sidebars in workbench order.",
-        "many": true
-      },
-      {
-        "name": "core.sidebar.section.divider",
-        "description": "The dividers between adjacent open sections of vertical list-layout sidebars in workbench order; dragging one sizes a section.",
         "many": true
       },
       {

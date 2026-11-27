@@ -82,7 +82,7 @@ func recorder(t *testing.T, calls *[]call, commands ...string) *workbench.Binder
 }
 
 // sidebarCommands are the commands that the frame of a sidebar runs.
-var sidebarCommands = []string{"core.sidebar.section.fold", "core.sidebar.section.select", "core.sidebar.section.size", "core.settings.set"}
+var sidebarCommands = []string{"core.sidebar.section.select", "core.settings.set"}
 
 // positional returns the element with the name at the position index in document order.
 func positional(t *testing.T, tt *ui.Tester, name string, index int) ui.ElementNode {

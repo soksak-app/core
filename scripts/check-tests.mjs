@@ -877,19 +877,6 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
-    id: "F1170",
-    implementation: [
-      { file: "packages/workbench/sidebar-sections.js", symbol: "export function dividerHeights(open, below, delta) {" },
-      { file: "packages/workbench-mygo/src/sidebar_screen.go", symbol: "func dividerHeights(open []dividerSection, below int, delta float32) map[string]int {" },
-    ],
-    tests: [
-      { file: "packages/workbench/test/section-divider.test.mjs", id: "a divider between two sections with integer heights sizes both and leaves the fill section elsewhere" },
-      { file: "packages/workbench-mygo/tests/sidebar_screen_test.go", id: "TestDraggingADividerChangesOnlyTheTwoSectionsBesideIt" },
-    ],
-    expected: "A drag of a section divider changes only the two sections beside it through core.sidebar.section.size {sidebar, heights}.",
-    levels: ["unit"],
-  },
-  {
     id: "F1169",
     implementation: [
       { file: "packages/sok/go/tests/plugin_program_file_test.go", symbol: "// contract: install.refused-install-leaves-no-version-folder" },
@@ -2538,20 +2525,6 @@ const FEATURE_LINKS = [
       { file: "packages/host/rust/tests/sidecars_transport_test.rs", id: "persistent_connections_are_recorded_as_events" },
     ],
     expected: "The stop of the sidecars ends after the reader of each persistent connection removed the service from the sampled processes and recorded host.sidecar.disconnect.",
-    levels: ["unit"],
-  },
-  {
-    id: "F1127",
-    implementation: [
-      { file: "packages/plugin-api/index.js", symbol: "function checkSectionActions(where, manifest) {" },
-      { file: "packages/workbench/sidebar-sections.js", symbol: "function sectionActions(section, surfaceId) {" },
-      { file: "packages/workbench-mygo/src/binder.go", symbol: "func (b *Binder) PressOn(c *ui.Context, name, command, item, surface string) ui.Element {" },
-    ],
-    tests: [
-      { file: "packages/workbench/test/sidebar-choices.test.mjs", id: "a section draws the buttons of its actions at the right end of its header, bound to its commands on the section surface" },
-      { file: "packages/workbench-mygo/tests/sidebar_screen_test.go", id: "TestASectionDrawsItsActionsAtTheRightEndOfItsHeader" },
-    ],
-    expected: "A section declares header actions, which the manifest readers check and the workbench draws as buttons at the right end of the section header.",
     levels: ["unit"],
   },
   {
@@ -5858,7 +5831,6 @@ const FEATURE_LINKS = [
     ],
     tests: [
       { file: "packages/workbench-mygo/tests/errors_screen_test.go", id: "TestTheErrorToastShowsAndDismissesThroughTheWorkbench" },
-      { file: "packages/workbench-mygo/tests/sidebar_screen_test.go", id: "TestAListSidebarDrawsItsHeadersAndFoldsASection" },
       { file: "packages/workbench-mygo/tests/sidebar_screen_test.go", id: "TestTheSeatOfASectionIsItsBody" },
       { file: "packages/workbench-mygo/tests/settings_plugin_pages_test.go", id: "TestTheActionsOfThePluginPageFollowThePlugin" },
       { file: "packages/workbench-mygo/tests/debug_view_test.go", id: "TestTheDebugViewListsEachFileWithItsActions" },
@@ -15241,30 +15213,6 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
-    id: "F373",
-    implementation: [
-      { file: "packages/workbench/sidebar-sections.js", symbol: "export function sizeSections(sidebar, heights)" },
-      { file: "packages/workbench/sidebar-sections.js", symbol: "function bindSectionDivider(divider, record, above, below)" },
-    ],
-    tests: [
-      { file: "packages/workbench/test/sidebar-choices.test.mjs", id: "a dragged section height is applied, reported, saved with the space and restored" },
-      { file: "packages/workbench/test/section-choice-settled.test.mjs", id: "folding, selecting and sizing a section lay out the plane again" },
-    ],
-    expected: "The divider between two open sections of a vertical list sizes a section; the height is reported, saved with the space and restored.",
-    levels: ["unit"],
-  },
-  {
-    id: "F372",
-    implementation: [
-      { file: "packages/workbench/core-exposure.js", symbol: "registry.command(\"core.sidebar.section.fold\", ({ sidebar, section }) => { foldSection(sidebar, section); settle(); });" },
-    ],
-    tests: [
-      { file: "packages/workbench/test/section-choice-settled.test.mjs", id: "folding, selecting and sizing a section lay out the plane again" },
-    ],
-    expected: "A section fold and a section tab selection lay out the plane again, so the view of the hidden section is hidden.",
-    levels: ["unit"],
-  },
-  {
     id: "F371",
     implementation: [
       { file: "native/darwin/src/document_view.m", symbol: "if (self.pluginRootView && self.viewDocumentCommitted && action.targetFrame.isMainFrame && !sameDocument(action, view.URL))" },
@@ -15757,9 +15705,7 @@ const FEATURE_LINKS = [
       { file: "packages/workbench-mygo/src/shell_plugins.go", symbol: "s.appUpdates.Refresh(func() { answer(err) })" },
       { file: "packages/workbench-mygo/src/view_calls.go", symbol: "func (s *Shell) statusesAfterFrame() {" },
       { file: "packages/workbench-mygo/src/sidebar_screen.go", symbol: "func HideSidebar(c *ui.Context, binder *Binder, frame SidebarFrame, seat seatDrawer) {" },
-      { file: "packages/workbench-mygo/src/sidebar_screen.go", symbol: "func absentSection(c *ui.Context, binder *Binder, frame SidebarFrame, section SidebarSection) ui.Element {" },
       { file: "packages/workbench-mygo/src/sidebar_screen.go", symbol: "body := func(c *ui.Context, place SidebarSeat) {" },
-      { file: "packages/workbench-mygo/src/sidebar_screen.go", symbol: "func absentDivider(c *ui.Context, binder *Binder, frame SidebarFrame, section SidebarSection) {" },
       { file: "native/darwin/src/window_reveal.m", symbol: "static void keepFrame(NSWindow *window, BOOL wasVisible, NSRect given) {" },
       { file: "packages/workbench-mygo/src/settings_draw.go", symbol: "func (s *Shell) drawSelect(c *ui.Context, control *SettingsControl, pane settingsPane, width float32) {" },
       { file: "packages/workbench-mygo/src/surfaces.go", symbol: "\"titlebar\": s.surfaces.row" },
@@ -15995,10 +15941,8 @@ const FEATURE_LINKS = [
       { file: "packages/workbench-mygo/tests/app_update_test.go", id: "TestTheRegistryCommandAnswersAfterTheFrameThatShowsTheApplicationUpdate" },
       { file: "native/darwin/tests/webview_geometry_test.m", id: "the view web view keeps the fractional height of its surface and its last device pixel row" },
       { file: "packages/workbench-mygo/tests/sidebar_screen_test.go", id: "TestASeatStandsOnItsBodyInsideTheInsetsOfTheSet" },
-      { file: "packages/workbench-mygo/tests/sidebar_screen_test.go", id: "TestAFoldedSidebarKeepsItsSectionsWithoutAPlace" },
       { file: "packages/workbench-mygo/tests/sidebar_screen_test.go", id: "TestTheSectionOfAnUnselectedTabStaysWithoutAPlace" },
       { file: "packages/workbench-mygo/tests/home_test.go", id: "TestTheHomeListScrollsAndItsKeyHintStays" },
-      { file: "packages/workbench-mygo/tests/sidebar_screen_test.go", id: "TestAListHasADividerBeforeEachSectionAfterTheFirst" },
       { file: "native/darwin/tests/window_show_test.m", id: "the window showed with the frame" },
       { file: "packages/workbench-mygo/tests/settings_tab_view_test.go", id: "TestASelectWithALongChoiceKeepsTheWidthOfItsColumn" },
       { file: "packages/workbench-mygo/tests/surfaces_test.go", id: "TestAPlacementAtTheAnswerGivesTheFirstRowItsFrameDrew" },

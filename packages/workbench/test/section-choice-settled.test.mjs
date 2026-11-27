@@ -1,5 +1,4 @@
-// core.sidebar.section.fold, core.sidebar.section.select and core.sidebar.section.size change the slots of the section surfaces: a folded section and the section of
-// an unselected tab are hidden, and the other sections take its room. The commands lay out the plane again, so the compositor publishes
+// core.sidebar.section.select changes the slots of the section surfaces: the section of an unselected tab is hidden, and the other sections take its room. The commands lay out the plane again, so the compositor publishes
 // the new seats and the host hides the view of the hidden section (docs/spec/plugins.md#sections).
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -77,14 +76,9 @@ test("folding, selecting and sizing a section lay out the plane again", { timeou
       memorySaver: await pageMemorySaver(),
       home: { state: () => null }, renames: { state: () => null }, chrome: () => null, drawn: async () => {},
     });
-    await registry.run("core.sidebar.section.fold", { sidebar: "fixture-list", section: "fixture.marks" });
     await registry.run("core.sidebar.section.select", { sidebar: "fixture-tabs", section: "fixture.tree" });
-    await registry.run("core.sidebar.section.size", { sidebar: "fixture-list", heights: { "fixture.marks": 200 } });
-    const folded = { tab: null, folded: ["fixture.marks"] };
     assert.deepEqual(layouts, [
-      { list: folded, tabs: { tab: "fixture.list", folded: [] } },
-      { list: folded, tabs: { tab: "fixture.tree", folded: [] } },
-      { list: { ...folded, sizes: { "fixture.marks": 200 } }, tabs: { tab: "fixture.tree", folded: [] } },
+      { list: { tab: null }, tabs: { tab: "fixture.tree" } },
     ], "a section choice did not lay out the plane again");
   } finally {
     plane.clear?.();

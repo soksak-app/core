@@ -16,7 +16,7 @@ globalThis.dispatchEvent = (event) => dom.window.dispatchEvent(event);
 const { registry } = await import("../exposure.js");
 const { registerPlugin, registerSection } = await import("../registry.js");
 registry.declare("core", JSON.parse(readFileSync(new URL("../exposure.json", import.meta.url), "utf8")).exposes);
-const { drawSet, sidebarsState, clearSet, foldSection, selectSection, mountPlacedSections, unloadSections, restoreSection, unloadedSections } = await import("../sidebar-sections.js");
+const { drawSet, sidebarsState, clearSet, selectSection, mountPlacedSections, unloadSections, restoreSection, unloadedSections } = await import("../sidebar-sections.js");
 const { shownSectionSurfaces } = await import("../section-surfaces.js");
 const { publish } = await import("../compositor.js");
 
@@ -117,7 +117,7 @@ test("a window sidebar section starts with card null", async () => {
   } finally { clearSet(container); container.remove(); }
 });
 
-test("folding and an unselected tab hide a section surface without releasing it", async () => {
+test("an unselected tab hides a section surface without releasing it", async () => {
   const listed = sidebar();
   const tabbed = sidebar();
   try {
@@ -126,14 +126,11 @@ test("folding and an unselected tab hide a section surface without releasing it"
     mountPlacedSections(["spc-aaaaaa/c2:right/probe.marks"]);
     await turn();
     const kept = ["spc-aaaaaa/c2:left/probe.tree", "spc-aaaaaa/c2:right/probe.marks"].map((id) => mountedSurface(id));
-    foldSection("c2:left", "probe.tree");
     selectSection("c2:right", "probe.marks");
     assert.ok(kept.every((view) => view !== null), "the sections must be mounted");
     assert.ok(["spc-aaaaaa/c2:left/probe.tree", "spc-aaaaaa/c2:right/probe.marks"].every((id, index) => mountedSurface(id) === kept[index]),
       "a hidden section surface must stay mounted");
     assert.equal(mountedIds("spc-aaaaaa/c2:").length, 4, "every section of both sets must mount once");
-    const tree = listed.querySelector('[data-native-surface-id="spc-aaaaaa/c2:left/probe.tree"]');
-    assert.ok(tree.closest("[hidden]") || tree.hidden || tree.closest('[data-folded="true"]'), "a folded section body must be hidden");
     const unselected = tabbed.querySelector('[data-native-surface-id="spc-aaaaaa/c2:right/probe.tree"]');
     assert.ok(unselected.closest("[hidden]"), "the section of an unselected tab must be hidden");
   } finally { clearSet(listed); clearSet(tabbed); listed.remove(); tabbed.remove(); }

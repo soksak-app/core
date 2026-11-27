@@ -20,19 +20,6 @@ const (
 	sectionHeightMax = 4096
 )
 
-// actionIcons are the icons of section actions, plus, settings, ellipsis and bell of Lucide, as the page draws them.
-var actionIcons = map[string]*ui.SVG{
-	"bell":     strokeIcon(`<path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>`),
-	"plus":     strokeIcon(`<path d="M5 12h14"/><path d="M12 5v14"/>`),
-	"settings": strokeIcon(`<path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/>`),
-	"more":     strokeIcon(`<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>`),
-}
-
-var (
-	chevronDown  = chevronIcon("m6 9 6 6 6-6")
-	chevronRight = chevronIcon("m9 18 6-6-6-6")
-)
-
 // foldIcons holds the parsed icon of a fold control by its path and stroke.
 var foldIcons = map[string]*ui.SVG{}
 
@@ -47,9 +34,6 @@ func foldIcon(d string, stroke float32) *ui.SVG {
 	return icon
 }
 
-// chevronIcon is the stroke icon of the path d, as packages/workbench/icons.js holds it.
-func chevronIcon(d string) *ui.SVG { return strokeIcon(`<path d="` + d + `"/>`) }
-
 // strokeIcon is the stroke icon of the shapes of body.
 func strokeIcon(body string) *ui.SVG {
 	return ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#888" ` +
@@ -58,10 +42,9 @@ func strokeIcon(body string) *ui.SVG {
 
 // SidebarMetrics are the chrome metrics of workbench.json that the frame reads, in points.
 type SidebarMetrics struct {
-	HeadH          float32
-	FootH          float32
-	SectionMinH    float32
-	SectionDivider float32
+	HeadH       float32
+	FootH       float32
+	SectionMinH float32
 	// SectionHeadGap, SectionHeadPad and SectionHeadText are the gap, the side padding and the text size of a section header.
 	SectionHeadGap  float32
 	SectionHeadPad  float32
@@ -102,15 +85,10 @@ type SidebarSection struct {
 	Height int
 	// Fill is the declared height `fill`.
 	Fill bool
-	// Size is the height that the person dragged the section to, which replaces the declared height.
-	Size   *int
-	Folded bool
 	// Composition is the composition that the section declares.
 	Composition json.RawMessage
 	// Unload holds the declaration of unload of the section.
 	Unload *surfaceUnload
-	// Actions are the buttons at the right end of the header.
-	Actions []SectionAction
 }
 
 // SidebarFrame is what a sidebar draws.
@@ -152,8 +130,7 @@ type SidebarFrame struct {
 	Rail ui.Color
 }
 
-// SidebarSeat is the seat of a section surface. A folded section and a section of an unselected tab keep their surface,
-// which is not visible.
+// SidebarSeat is the seat of a section surface. A section of an unselected tab keeps its surface, which is not visible.
 type SidebarSeat struct {
 	SurfaceID string
 	Section   string
@@ -169,49 +146,6 @@ type SidebarSeat struct {
 	Box layout.Rect
 }
 
-// SectionDrag is the drag of a divider. It lives across builds, so the shell keeps one for each sidebar.
-type SectionDrag struct {
-	divider int
-	dragged bool
-	// open holds the open sections with the heights they had when the drag started, and index the section below the divider in it.
-	open  []dividerSection
-	index int
-	moved float32
-}
-
-// dividerSection is an open section of a vertical list at the start of a drag.
-type dividerSection struct {
-	id     string
-	height float32
-	fills  bool
-}
-
-// dividerHeights returns the heights that a drag of the divider above the open section at index below sets, from the open sections
-// with the heights they had when the drag started and the distance of the pointer, positive downward. The section above grows by the
-// distance and the section below shrinks by it, within the minimum and the maximum height. Both are sized, except when no other open
-// section fills: then a section of the two that fills takes the change, and of two that fill the section above is sized
-// (docs/spec/plugins.md#sections).
-func dividerHeights(open []dividerSection, below int, delta float32) map[string]int {
-	upper, lower := open[below-1], open[below]
-	room := upper.height + lower.height
-	top := min(sectionHeightMax, room-sectionHeightMin, max(sectionHeightMin, room-sectionHeightMax, upper.height+delta))
-	heights := map[string]int{upper.id: int(math.Round(float64(top))), lower.id: int(math.Round(float64(room - top)))}
-	for i, section := range open {
-		if section.fills && i != below-1 && i != below {
-			return heights
-		}
-	}
-	switch {
-	case upper.fills && lower.fills:
-		return map[string]int{upper.id: heights[upper.id]}
-	case upper.fills:
-		return map[string]int{lower.id: heights[lower.id]}
-	case lower.fills:
-		return map[string]int{upper.id: heights[upper.id]}
-	}
-	return heights
-}
-
 // SidebarSeats returns the seat of each section of the frame, in the order of the set.
 func SidebarSeats(frame SidebarFrame) []SidebarSeat {
 	seats := make([]SidebarSeat, len(frame.Sections))
@@ -222,7 +156,7 @@ func SidebarSeats(frame SidebarFrame) []SidebarSeat {
 }
 
 func seatOf(frame SidebarFrame, section SidebarSection) SidebarSeat {
-	visible := !section.Folded
+	visible := true
 	if frame.Layout == "tabs" {
 		visible = section.ID == frame.Tab
 	}
@@ -232,14 +166,9 @@ func seatOf(frame SidebarFrame, section SidebarSection) SidebarSeat {
 	}
 }
 
-func (s SidebarSection) fills() bool { return s.Fill && s.Size == nil }
+func (s SidebarSection) fills() bool { return s.Fill }
 
-func (s SidebarSection) points() float32 {
-	if s.Size != nil {
-		return float32(*s.Size)
-	}
-	return float32(s.Height)
-}
+func (s SidebarSection) points() float32 { return float32(s.Height) }
 
 // SectionHeights returns the height of the body of each section of a vertical list in a set of the height room: the open
 // section with a height has it, fill sections share what the other sections leave and keep their head and the minimum
@@ -249,8 +178,6 @@ func SectionHeights(sections []SidebarSection, metrics SidebarMetrics, room floa
 	fixed, shrinking, fills := float32(0), float32(0), 0
 	for _, section := range sections {
 		switch {
-		case section.Folded:
-			fixed += metrics.HeadH
 		case section.fills():
 			fills++
 		default:
@@ -274,8 +201,6 @@ func SectionHeights(sections []SidebarSection, metrics SidebarMetrics, room floa
 	heights := make([]float32, len(sections))
 	for i, section := range sections {
 		switch {
-		case section.Folded:
-			heights[i] = 0
 		case section.fills():
 			heights[i] = share - metrics.HeadH
 		default:
@@ -289,19 +214,6 @@ func SectionHeights(sections []SidebarSection, metrics SidebarMetrics, room floa
 type sectionParam struct {
 	Sidebar string `json:"sidebar"`
 	Section string `json:"section"`
-}
-
-// sectionSizeParam is the parameter of core.sidebar.section.size. Heights keeps the members in their order, so a refusal names the
-// first invalid member as the page does.
-type sectionSizeParam struct {
-	Sidebar string          `json:"sidebar"`
-	Heights json.RawMessage `json:"heights"`
-}
-
-// sectionSizeRun is the parameter that a drag of a divider passes to core.sidebar.section.size.
-type sectionSizeRun struct {
-	Sidebar string         `json:"sidebar"`
-	Heights map[string]int `json:"heights"`
 }
 
 // settingsPatchParam is the parameter of core.settings.set.
@@ -330,7 +242,7 @@ func sidebarBands(frame SidebarFrame, metrics SidebarMetrics) (top, bottom float
 
 // DrawSidebar draws the sidebar of the frame in a box of width and height. seat runs in the body of an open section, where the
 // native view of the section surface stands, and at the end for each section that is not visible.
-func DrawSidebar(c *ui.Context, binder *Binder, drag *SectionDrag, frame SidebarFrame, metrics SidebarMetrics, width, height float32, seat seatDrawer) {
+func DrawSidebar(c *ui.Context, binder *Binder, frame SidebarFrame, metrics SidebarMetrics, width, height float32, seat seatDrawer) {
 	// A window sidebar has its head as the top row and its status line as the bottom row, and a card sidebar has its status line as the bottom
 	// row (docs/spec/external-sidebars.md#sidebar-head-and-edge).
 	window := frame.Side != ""
@@ -375,7 +287,7 @@ func DrawSidebar(c *ui.Context, binder *Binder, drag *SectionDrag, frame Sidebar
 			case frame.Orientation == "horizontal":
 				drawHorizontalList(c, binder, frame, metrics, setWidth, setRoom, body)
 			default:
-				drawVerticalList(c, binder, drag, frame, metrics, setWidth, setRoom, body)
+				drawVerticalList(c, binder, frame, metrics, setWidth, setRoom, body)
 			}
 		})
 		drawSidebarStatus(c, binder, frame, metrics)
@@ -401,17 +313,13 @@ func HideSidebar(c *ui.Context, binder *Binder, frame SidebarFrame, seat seatDra
 					}
 				})
 			}
-			for i, section := range frame.Sections {
+			for _, section := range frame.Sections {
 				item := sectionItem(frame, section)
-				if frame.Layout != "tabs" && i > 0 {
-					absentDivider(c, binder, frame, section)
-				}
 				absentSection(c, binder, frame, section).Children(func() {
 					if frame.Layout == "tabs" {
 						return
 					}
-					binder.Absent(c, "core.sidebar.section.header", "core.sidebar.section.fold", item, sectionParam{frame.Sidebar, section.ID}).
-						Role(ui.RoleListItem).Label(section.Name).Children(func() {
+					ui.Box(binder.Name(c, "core.sidebar.section.header", item)).Size(0, 0).Role(ui.RoleListItem).Label(section.Name).Children(func() {
 						hiddenSectionName(c, binder, item, section.Name)
 					})
 				})
@@ -425,39 +333,15 @@ func HideSidebar(c *ui.Context, binder *Binder, frame SidebarFrame, seat seatDra
 	}
 }
 
-// absentDivider is the divider above section that the window holds without a place, as the page holds a hidden divider.
-func absentDivider(c *ui.Context, binder *Binder, frame SidebarFrame, section SidebarSection) {
-	binder.Control(c, "core.sidebar.section.divider", "core.sidebar.section.size", sectionItem(frame, section))
-	absentSplitter(c, section.Name)
-}
-
+// drawSectionHeader draws the caption of a section: its name in a row of the head height, over a rule. A caption is not a control.
 func drawSectionHeader(c *ui.Context, binder *Binder, frame SidebarFrame, section SidebarSection, metrics SidebarMetrics) {
 	theme := c.Theme()
 	item := sectionItem(frame, section)
-	// A list item keeps the name as an element of its own, which a button takes as its text.
-	header := binder.Press(c, "core.sidebar.section.header", "core.sidebar.section.fold", item, sectionParam{frame.Sidebar, section.ID}).
-		Role(ui.RoleListItem).Label(section.Name).Height(metrics.HeadH).FillWidth().Row().
-		Justify(ui.Start).AlignItems(ui.Center).Gap(metrics.SectionHeadGap).PaddingX(metrics.SectionHeadPad).Expanded(!section.Folded).
+	header := ui.Row(binder.Name(c, "core.sidebar.section.header", item)).Role(ui.RoleListItem).Label(section.Name).Height(metrics.HeadH).FillWidth().
+		Justify(ui.Start).AlignItems(ui.Center).Gap(metrics.SectionHeadGap).PaddingX(metrics.SectionHeadPad).
 		BorderWidth(0, 0, metrics.BorderWidth, 0).BorderColor(theme.Border).Background(faded(theme.Text, metrics.SectionHeadMix))
-	if header.Hovered() {
-		header.Background(faded(theme.Text, metrics.SectionHeadHoverMix))
-	}
 	header.Children(func() {
-		icon := chevronDown
-		if section.Folded {
-			icon = chevronRight
-		}
-		sectionChevron(c, icon, metrics.SectionHeadText)
 		sectionTitle(c, binder, item, section.Name, metrics)
-		// The actions lie at the right end of the header, in declared order; a press runs the command on the section surface.
-		if len(section.Actions) > 0 {
-			sectionSpacer(c)
-		}
-		for index, action := range section.Actions {
-			button := binder.PressOn(c, "core.sidebar.section.action", action.Command, fmt.Sprintf("%s/%d", item, index), seatOf(frame, section).SurfaceID).
-				Role(ui.RoleButton).Label(action.Label).Size(metrics.HeadH, metrics.HeadH).AlignItems(ui.Center).Justify(ui.Center)
-			button.Children(func() { sectionActionIcon(c, actionIcons[action.Icon], metrics.SectionHeadText) })
-		}
 	})
 }
 
@@ -468,95 +352,35 @@ func drawSeat(c *ui.Context, frame SidebarFrame, section SidebarSection, box lay
 	seatBox(c, place, box, func() { seat(c, place) })
 }
 
-func drawVerticalList(c *ui.Context, binder *Binder, drag *SectionDrag, frame SidebarFrame, metrics SidebarMetrics, width, room float32, seat seatDrawer) {
+func drawVerticalList(c *ui.Context, binder *Binder, frame SidebarFrame, metrics SidebarMetrics, width, room float32, seat seatDrawer) {
 	heights := SectionHeights(frame.Sections, metrics, room)
 	verticalScroll(c, width, room, func() {
 		listColumn(c, width, func() {
 			y := float32(0)
-			starts := make([]float32, len(frame.Sections))
 			for i, section := range frame.Sections {
-				starts[i] = y
 				sectionColumn(c, binder, frame, section, func() {
 					drawSectionHeader(c, binder, frame, section, metrics)
-					if !section.Folded {
-						drawSeat(c, frame, section, layout.Rect{Y: float64(y + metrics.HeadH), W: float64(width), H: float64(heights[i])}, seat)
-					}
+					drawSeat(c, frame, section, layout.Rect{Y: float64(y + metrics.HeadH), W: float64(width), H: float64(heights[i])}, seat)
 				})
 				y += metrics.HeadH + heights[i]
-			}
-			// A divider lies over the top of the head below it, which the page draws, so a view never covers it.
-			// The page hides the divider next to a folded section, which keeps it without a place.
-			for i := 1; i < len(frame.Sections); i++ {
-				if !frame.Sections[i-1].Folded && !frame.Sections[i].Folded {
-					drawDivider(c, binder, drag, frame, i, heights, starts[i], width, metrics)
-				} else {
-					absentDivider(c, binder, frame, frame.Sections[i])
-				}
 			}
 		})
 	})
 }
 
-// drawDivider draws the divider above the section below, and passes its drag to `core.sidebar.section.size` at each move with the
-// heights of dividerHeights from the heights of the open sections when the drag started.
-func drawDivider(c *ui.Context, binder *Binder, drag *SectionDrag, frame SidebarFrame, below int, heights []float32, top, width float32, metrics SidebarMetrics) {
-	run := binder.Control(c, "core.sidebar.section.divider", "core.sidebar.section.size", sectionItem(frame, frame.Sections[below]))
-	divider := dividerBox(c, top, width, metrics.SectionDivider, frame.Sections[below].Name)
-	_, dy, pressed := divider.Dragged()
-	if !pressed {
-		if drag.divider == below {
-			drag.dragged = false
-		}
-		return
-	}
-	if !drag.dragged || drag.divider != below {
-		*drag = SectionDrag{divider: below, dragged: true}
-		for i, section := range frame.Sections {
-			if section.Folded {
-				continue
-			}
-			if i == below {
-				drag.index = len(drag.open)
-			}
-			drag.open = append(drag.open, dividerSection{id: section.ID, height: heights[i], fills: section.fills()})
-		}
-	}
-	if dy == 0 {
-		return
-	}
-	drag.moved += dy
-	run(sectionSizeRun{frame.Sidebar, dividerHeights(drag.open, drag.index, drag.moved)})
-}
-
-// drawHorizontalList divides the width equally among the open sections within the height of the set.
+// drawHorizontalList divides the width equally among the sections within the height of the set.
 func drawHorizontalList(c *ui.Context, binder *Binder, frame SidebarFrame, metrics SidebarMetrics, width, room float32, seat seatDrawer) {
-	open := 0
-	for _, section := range frame.Sections {
-		if !section.Folded {
-			open++
-		}
-	}
 	share, x := float32(0), float32(0)
-	if open > 0 {
-		share = (width - float32(len(frame.Sections)-open)*metrics.HeadH) / float32(open)
+	if n := len(frame.Sections); n > 0 {
+		share = width / float32(n)
 	}
 	sectionRow(c, width, room, func() {
-		for i, section := range frame.Sections {
-			// The page hides every divider of a horizontal list, which keeps it without a place.
-			if i > 0 {
-				absentDivider(c, binder, frame, section)
-			}
-			wide := metrics.HeadH
-			if !section.Folded {
-				wide = share
-			}
-			sectionColumnWide(c, binder, frame, section, wide, func() {
+		for _, section := range frame.Sections {
+			sectionColumnWide(c, binder, frame, section, share, func() {
 				drawSectionHeader(c, binder, frame, section, metrics)
-				if !section.Folded {
-					drawSeat(c, frame, section, layout.Rect{X: float64(x), Y: float64(metrics.HeadH), W: float64(wide), H: float64(room - metrics.HeadH)}, seat)
-				}
+				drawSeat(c, frame, section, layout.Rect{X: float64(x), Y: float64(metrics.HeadH), W: float64(share), H: float64(room - metrics.HeadH)}, seat)
 			})
-			x += wide
+			x += share
 		}
 	})
 }

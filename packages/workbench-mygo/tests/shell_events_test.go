@@ -186,7 +186,7 @@ func TestTheDrawnSidebarsOfAnOpenedProjectAreStoredBeforeAFlush(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(spaces), `"sidebars":{"left":{"folded":[],"tab":null}}`) {
+	if !strings.Contains(string(spaces), `"sidebars":{"left":{"tab":null}}`) {
 		t.Fatalf("the store holds the spaces %s", spaces)
 	}
 	stored.calls = nil

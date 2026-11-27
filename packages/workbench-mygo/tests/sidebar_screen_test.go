@@ -14,7 +14,7 @@ import (
 	workbench "github.com/soksak-app/core/packages/workbench-mygo/src"
 )
 
-var sidebarMetrics = workbench.SidebarMetrics{SectionHeadWeight: 600, SectionHeadFont: "system-ui", SectionHeadLine: 1.45, StatusGap: 6, StatusPad: 8, BorderWidth: 1, StatusText: 10, ChipOnMix: 0.22, HeadH: 32, FootH: 22, SectionMinH: 32, SectionDivider: 6, SectionHeadGap: 6, SectionHeadPad: 10, SectionHeadText: 11.5, FoldButton: 18, FoldIcon: 14, IconStroke: 1.3, FoldRadiusRatio: 0.5, FoldHoverMix: 0.1, SectionHeadMix: 0.03, SectionHeadHoverMix: 0.07}
+var sidebarMetrics = workbench.SidebarMetrics{SectionHeadWeight: 600, SectionHeadFont: "system-ui", SectionHeadLine: 1.45, StatusGap: 6, StatusPad: 8, BorderWidth: 1, StatusText: 10, ChipOnMix: 0.22, HeadH: 32, FootH: 22, SectionMinH: 32, SectionHeadGap: 6, SectionHeadPad: 10, SectionHeadText: 11.5, FoldButton: 18, FoldIcon: 14, IconStroke: 1.3, FoldRadiusRatio: 0.5, FoldHoverMix: 0.1, SectionHeadMix: 0.03, SectionHeadHoverMix: 0.07}
 
 func pixels(v int) *int { return &v }
 
@@ -32,14 +32,12 @@ func listFrame() workbench.SidebarFrame {
 }
 
 func drawSidebar(frame *workbench.SidebarFrame, binder *workbench.Binder) *ui.Tester {
-	var drag workbench.SectionDrag
 	return ui.NewTester(func(c *ui.Context) {
-		workbench.DrawSidebar(c, binder, &drag, *frame, sidebarMetrics, 240, 400, func(*ui.Context, workbench.SidebarSeat) {})
+		workbench.DrawSidebar(c, binder, *frame, sidebarMetrics, 240, 400, func(*ui.Context, workbench.SidebarSeat) {})
 	}, 240, 400)
 }
 
 func TestTheHeightsOfTheSectionsOfAList(t *testing.T) {
-	section := func(s workbench.SidebarSection) workbench.SidebarSection { return s }
 	cases := []struct {
 		name     string
 		sections []workbench.SidebarSection
@@ -48,8 +46,6 @@ func TestTheHeightsOfTheSectionsOfAList(t *testing.T) {
 	}{
 		{"an integer height is the height of the open section", []workbench.SidebarSection{{ID: "a", Height: 100}}, 400, []float32{100}},
 		{"fill sections share the height that the others leave", []workbench.SidebarSection{{ID: "a", Height: 100}, {ID: "b", Fill: true}, {ID: "c", Fill: true}}, 400, []float32{100, 102, 102}},
-		{"a folded fill section gives its room to the other fill sections", []workbench.SidebarSection{{ID: "a", Fill: true, Folded: true}, {ID: "b", Fill: true}}, 400, []float32{0, 336}},
-		{"a stored size replaces the declared height of a fill section", []workbench.SidebarSection{section(workbench.SidebarSection{ID: "a", Fill: true, Size: pixels(50)}), {ID: "b", Fill: true}}, 400, []float32{50, 286}},
 		{"an integer height gives way and a fill section keeps its minimum", []workbench.SidebarSection{{ID: "a", Height: 300}, {ID: "b", Fill: true}}, 200, []float32{104, 32}},
 		{"an integer section gives way without a fill section", []workbench.SidebarSection{{ID: "a", Height: 100}, {ID: "b", Height: 100}}, 100, []float32{18, 18}},
 	}
@@ -68,84 +64,16 @@ func TestTheHeightsOfTheSectionsOfAList(t *testing.T) {
 	}
 }
 
-func TestAListSidebarDrawsItsHeadersAndFoldsASection(t *testing.T) {
-	var calls []call
-	frame := listFrame()
-	tt := drawSidebar(&frame, recorder(t, &calls, sidebarCommands...))
-	element(t, tt, "core.sidebar", "left")
-	element(t, tt, "core.sidebar.section", "left/git.log")
-	if name := element(t, tt, "core.sidebar.section.name", "left/git.log"); name.Label != "Log" {
-		t.Fatalf("the name of the second section is %q", name.Label)
-	}
-	if name := element(t, tt, "core.sidebar.section.name", "left/git.log"); name.Bounds.X > sidebarMetrics.SectionHeadPad+2*sidebarMetrics.SectionHeadText {
-		t.Fatalf("the header does not start with its chevron and its name: %+v", name.Bounds)
-	}
-	if header := element(t, tt, "core.sidebar.section.header", "left/git.log"); header.Actions&ui.ActionPress == 0 {
-		t.Fatalf("the header takes no press: %+v", header)
-	}
-	press(t, tt, "core.sidebar.section.header", "left/git.log")
-	want := []call{{"core.sidebar.section.fold", map[string]any{"sidebar": "left", "section": "git.log"}}}
-	if !reflect.DeepEqual(calls, want) {
-		t.Fatalf("commands %+v, want %+v", calls, want)
-	}
-}
-
-func TestASectionDrawsItsActionsAtTheRightEndOfItsHeader(t *testing.T) {
-	frame := listFrame()
-	frame.Sections[1].Actions = []workbench.SectionAction{{Icon: "plus", Label: "추가", Command: "git.add"}, {Icon: "more", Label: "더 보기", Command: "git.add"}}
-	tt := drawSidebar(&frame, recorder(t, new([]call), sidebarCommands...))
-	noteElementNames(tt.ElementTree())
-	header := element(t, tt, "core.sidebar.section.header", "left/git.log")
-	first := element(t, tt, "core.sidebar.section.action", "left/git.log/0")
-	second := element(t, tt, "core.sidebar.section.action", "left/git.log/1")
-	if first.Label != "추가" || second.Label != "더 보기" {
-		t.Fatalf("action labels %q and %q", first.Label, second.Label)
-	}
-	if first.Actions&ui.ActionPress == 0 || second.Actions&ui.ActionPress == 0 {
-		t.Fatalf("an action takes no press: %+v %+v", first, second)
-	}
-	right := header.Bounds.X + header.Bounds.W
-	if math.Abs(float64(second.Bounds.X+second.Bounds.W-(right-sidebarMetrics.SectionHeadPad))) > 0.5 || first.Bounds.X >= second.Bounds.X {
-		t.Fatalf("the actions are not at the right end of the header in declared order: header %+v, actions %+v %+v", header.Bounds, first.Bounds, second.Bounds)
-	}
-	if _, ok := keyed(tt.ElementTree(), "core.sidebar.section.action", "left/fieldprobe.tree/0"); ok {
-		t.Fatal("a section without actions draws an action")
-	}
-}
-
-func TestAFoldedSectionKeepsOnlyItsHeader(t *testing.T) {
-	seats := map[string]bool{}
-	binder := recorder(t, new([]call), sidebarCommands...)
-	frame := listFrame()
-	frame.Sections[0].Folded = true
-	tt := ui.NewTester(func(c *ui.Context) {
-		workbench.DrawSidebar(c, binder, &workbench.SectionDrag{}, frame, sidebarMetrics, 240, 400,
-			func(_ *ui.Context, seat workbench.SidebarSeat) { seats[seat.SurfaceID] = seat.Visible })
-	}, 240, 400)
-	element(t, tt, "core.sidebar.section.header", "left/fieldprobe.tree")
-	if visible, ok := seats["spc-1/left/fieldprobe.tree"]; !ok || visible {
-		t.Fatalf("a folded section keeps its seat without a body: %v", seats)
-	}
-	if !seats["spc-1/left/git.log"] {
-		t.Fatalf("the open section draws no body: %v", seats)
-	}
-	if divider := element(t, tt, "core.sidebar.section.divider", "left/git.log").Bounds; divider.W != 0 || divider.H != 0 {
-		t.Fatalf("a divider next to a folded section has the place %+v", divider)
-	}
-}
-
 func TestTheSeatsOfASidebarNameEverySectionWithItsVisibility(t *testing.T) {
 	frame := listFrame()
-	frame.Sections[0].Folded = true
 	want := []workbench.SidebarSeat{
-		{SurfaceID: "spc-1/left/fieldprobe.tree", Section: "fieldprobe.tree", Sidebar: "left", Plugin: "fieldprobe", Title: "Files", Visible: false},
+		{SurfaceID: "spc-1/left/fieldprobe.tree", Section: "fieldprobe.tree", Sidebar: "left", Plugin: "fieldprobe", Title: "Files", Visible: true},
 		{SurfaceID: "spc-1/left/git.log", Section: "git.log", Sidebar: "left", Plugin: "git", Title: "Log", Visible: true},
 	}
 	if got := workbench.SidebarSeats(frame); !reflect.DeepEqual(got, want) {
 		t.Fatalf("seats %+v, want %+v", got, want)
 	}
 	frame.Layout, frame.Tab = "tabs", "git.log"
-	frame.Sections[0].Folded = false
 	if got := workbench.SidebarSeats(frame); got[0].Visible || !got[1].Visible {
 		t.Fatalf("a tabs set shows only the selected section: %+v", got)
 	}
@@ -159,7 +87,7 @@ func TestATabsSidebarShowsTheSelectedSection(t *testing.T) {
 	binder := recorder(t, &calls, sidebarCommands...)
 	tt := ui.NewTester(func(c *ui.Context) {
 		bodies = bodies[:0]
-		workbench.DrawSidebar(c, binder, &workbench.SectionDrag{}, frame, sidebarMetrics, 240, 400, func(_ *ui.Context, seat workbench.SidebarSeat) {
+		workbench.DrawSidebar(c, binder, frame, sidebarMetrics, 240, 400, func(_ *ui.Context, seat workbench.SidebarSeat) {
 			if seat.Visible {
 				bodies = append(bodies, seat.Section)
 			}
@@ -244,39 +172,6 @@ func sized(heights map[string]float64) call {
 	return call{"core.sidebar.section.size", map[string]any{"sidebar": "left", "heights": value}}
 }
 
-func TestDraggingADividerChangesOnlyTheTwoSectionsBesideIt(t *testing.T) {
-	calls := dragDivider(t, listOf(
-		workbench.SidebarSection{ID: "a", Name: "A", Plugin: "p", Fill: true},
-		workbench.SidebarSection{ID: "b", Name: "B", Plugin: "p", Height: 100},
-		workbench.SidebarSection{ID: "c", Name: "C", Plugin: "p", Height: 100},
-	), "c")
-	want := []call{sized(map[string]float64{"b": 80, "c": 120}), sized(map[string]float64{"b": 32, "c": 168})}
-	if !reflect.DeepEqual(calls, want) {
-		t.Fatalf("commands %+v, want %+v", calls, want)
-	}
-}
-
-func TestDraggingADividerBetweenTwoSectionsWithoutAFillSectionSizesBoth(t *testing.T) {
-	calls := dragDivider(t, listOf(
-		workbench.SidebarSection{ID: "a", Name: "A", Plugin: "p", Height: 100},
-		workbench.SidebarSection{ID: "b", Name: "B", Plugin: "p", Height: 100},
-	), "b")
-	want := []call{sized(map[string]float64{"a": 80, "b": 120}), sized(map[string]float64{"a": 32, "b": 168})}
-	if !reflect.DeepEqual(calls, want) {
-		t.Fatalf("commands %+v, want %+v", calls, want)
-	}
-}
-
-func TestAFillSectionBesideADividerTakesTheChangeWhenNoOtherSectionFills(t *testing.T) {
-	calls := dragDivider(t, listOf(
-		workbench.SidebarSection{ID: "a", Name: "A", Plugin: "p", Fill: true},
-		workbench.SidebarSection{ID: "b", Name: "B", Plugin: "p", Height: 100},
-	), "b")
-	if len(calls) != 2 || !reflect.DeepEqual(calls[0], sized(map[string]float64{"b": 120})) {
-		t.Fatalf("commands %+v, want the height of b alone, 120 first", calls)
-	}
-}
-
 func TestAWindowSidebarEndsInItsStatusLineAndFoldControl(t *testing.T) {
 	var calls []call
 	frame := listFrame()
@@ -300,7 +195,6 @@ func TestTheHeadStaysInTheTopRowOfASidebarWithShortTabs(t *testing.T) {
 	frame := listFrame()
 	frame.Layout, frame.Tab = "tabs", frame.Sections[0].ID
 	frame.Sections[0].Fill, frame.Sections[0].Height = false, 40
-	frame.Sections[0].Size = nil
 	tt := drawSidebar(&frame, recorder(t, new([]call), sidebarCommands...))
 	head := element(t, tt, "core.sidebar.head", "left")
 	if head.Bounds.Y < 0 || head.Bounds.Y+head.Bounds.H > headRow(t) {
@@ -327,7 +221,7 @@ func TestTheElementsOfTwoSidebarsAreToldApart(t *testing.T) {
 	tt := ui.NewTester(func(c *ui.Context) {
 		ui.Row(c).Children(func() {
 			for _, frame := range []*workbench.SidebarFrame{&first, &second} {
-				workbench.DrawSidebar(c, binder, &workbench.SectionDrag{}, *frame, sidebarMetrics, 240, 400, func(*ui.Context, workbench.SidebarSeat) {})
+				workbench.DrawSidebar(c, binder, *frame, sidebarMetrics, 240, 400, func(*ui.Context, workbench.SidebarSeat) {})
 			}
 		})
 	}, 480, 400)
@@ -402,7 +296,7 @@ func TestASeatStandsOnItsBodyInsideTheInsetsOfTheSet(t *testing.T) {
 		binder := recorder(t, new([]call), sidebarCommands...)
 		places := map[string][2]float64{}
 		tt := ui.NewTester(func(c *ui.Context) {
-			workbench.DrawSidebar(c, binder, &workbench.SectionDrag{}, frame, sidebarMetrics, 240, 400, func(_ *ui.Context, seat workbench.SidebarSeat) {
+			workbench.DrawSidebar(c, binder, frame, sidebarMetrics, 240, 400, func(_ *ui.Context, seat workbench.SidebarSeat) {
 				if seat.Visible {
 					places[seat.SurfaceID] = [2]float64{seat.Box.X, seat.Box.Y}
 				}
@@ -425,40 +319,13 @@ func TestASeatStandsOnItsBodyInsideTheInsetsOfTheSet(t *testing.T) {
 
 // A folded side keeps its set as the page keeps it under display:none: each section stays an element without a place, so the
 // section elements of the sidebars follow the order of their sections, and every section keeps its seat without a body.
-func TestAFoldedSidebarKeepsItsSectionsWithoutAPlace(t *testing.T) {
-	for _, set := range []string{"list", "tabs"} {
-		frame := listFrame()
-		frame.Layout = set
-		if set == "tabs" {
-			frame.Tab = "fieldprobe.tree"
-		}
-		binder := recorder(t, new([]call), sidebarCommands...)
-		seats := map[string]bool{}
-		tt := ui.NewTester(func(c *ui.Context) {
-			workbench.HideSidebar(c, binder, frame, func(_ *ui.Context, seat workbench.SidebarSeat) {
-				seats[seat.SurfaceID] = seat.Visible
-			})
-		}, 240, 400)
-		element(t, tt, "core.sidebar", "left")
-		for _, section := range frame.Sections {
-			node := element(t, tt, "core.sidebar.section", "left/"+section.ID)
-			if node.Bounds.W != 0 || node.Bounds.H != 0 {
-				t.Fatalf("%s: the folded section %s has the place %+v", set, section.ID, node.Bounds)
-			}
-			if visible, ok := seats["spc-1/left/"+section.ID]; !ok || visible {
-				t.Fatalf("%s: the folded section %s keeps no hidden seat: %v", set, section.ID, seats)
-			}
-		}
-	}
-}
-
 // The section of an unselected tab stays an element without a place, as the page keeps it under display:none.
 func TestTheSectionOfAnUnselectedTabStaysWithoutAPlace(t *testing.T) {
 	frame := listFrame()
 	frame.Layout, frame.Tab = "tabs", "fieldprobe.tree"
 	binder := recorder(t, new([]call), sidebarCommands...)
 	tt := ui.NewTester(func(c *ui.Context) {
-		workbench.DrawSidebar(c, binder, &workbench.SectionDrag{}, frame, sidebarMetrics, 240, 400, func(*ui.Context, workbench.SidebarSeat) {})
+		workbench.DrawSidebar(c, binder, frame, sidebarMetrics, 240, 400, func(*ui.Context, workbench.SidebarSeat) {})
 	}, 240, 400)
 	if shown := element(t, tt, "core.sidebar.section", "left/fieldprobe.tree").Bounds; shown.W == 0 || shown.H == 0 {
 		t.Fatalf("the selected section has no place: %+v", shown)
@@ -482,43 +349,6 @@ func dividers(nodes []ui.ElementNode) []ui.ElementNode {
 
 // A list has a divider before each section after the first, as the page draws it: only a divider of a vertical list between two
 // open sections has a place, and the others stay without one, as the page hides them.
-func TestAListHasADividerBeforeEachSectionAfterTheFirst(t *testing.T) {
-	for _, shape := range []struct {
-		name        string
-		orientation string
-		folded      int
-		placed      []bool
-	}{
-		{"vertical open", "vertical", -1, []bool{true, true}},
-		{"vertical second folded", "vertical", 1, []bool{false, false}},
-		{"horizontal", "horizontal", -1, []bool{false, false}},
-	} {
-		frame := listFrame()
-		frame.Orientation = shape.orientation
-		frame.Sections = append(frame.Sections, workbench.SidebarSection{ID: "fieldprobe.outline", Name: "Outline", Plugin: "fieldprobe", Height: 60})
-		if shape.folded >= 0 {
-			frame.Sections[shape.folded].Folded = true
-		}
-		binder := recorder(t, new([]call), sidebarCommands...)
-		tt := ui.NewTester(func(c *ui.Context) {
-			workbench.DrawSidebar(c, binder, &workbench.SectionDrag{}, frame, sidebarMetrics, 240, 400, func(*ui.Context, workbench.SidebarSeat) {})
-		}, 240, 400)
-		found := dividers(tt.ElementTree())
-		if len(found) != len(frame.Sections)-1 {
-			t.Fatalf("%s: %d dividers for %d sections", shape.name, len(found), len(frame.Sections))
-		}
-		for i, divider := range found {
-			want := "left/" + frame.Sections[i+1].ID
-			if item := divider.Key.(workbench.Exposed).Item; item != want {
-				t.Fatalf("%s: divider %d is %s, want %s", shape.name, i, item, want)
-			}
-			if placed := divider.Bounds.W > 0 && divider.Bounds.H > 0; placed != shape.placed[i] {
-				t.Fatalf("%s: divider %s has the place %+v", shape.name, want, divider.Bounds)
-			}
-		}
-	}
-}
-
 // bandColor is the color of a band with share of the text color over body.
 func bandColor(body color.RGBA, text ui.Color, share float32) color.RGBA {
 	mix := func(from, to uint8) uint8 { return uint8(float32(from)*(1-share) + float32(to)*share + 0.5) }
@@ -542,7 +372,7 @@ func TestASectionHeadIsABandOverTheCard(t *testing.T) {
 			tt := ui.NewTester(func(c *ui.Context) {
 				text = c.Theme().Text
 				ui.Box(c).Size(240, 400).Background(ui.RGB(0xff, 0xff, 0xff)).Children(func() {
-					workbench.DrawSidebar(c, binder, &workbench.SectionDrag{}, frame, sidebarMetrics, 240, 400, func(*ui.Context, workbench.SidebarSeat) {})
+					workbench.DrawSidebar(c, binder, frame, sidebarMetrics, 240, 400, func(*ui.Context, workbench.SidebarSeat) {})
 				})
 			}, 240, 400)
 			item := "left"
@@ -561,7 +391,7 @@ func TestASectionHeadIsABandOverTheCard(t *testing.T) {
 			}
 			tt.Move(box.X+box.W-4, box.Y+box.H/2)
 			tt.Frame()
-			if got, want := tt.Image().RGBAAt(x, y), bandColor(body, text, sidebarMetrics.SectionHeadHoverMix); !near(got, want) {
+			if got, want := tt.Image().RGBAAt(x, y), bandColor(body, text, sidebarMetrics.SectionHeadMix); !near(got, want) {
 				t.Fatalf("the band under the pointer is %v, want %v", got, want)
 			}
 		})
@@ -579,7 +409,7 @@ func TestTheFoldOfAStatusLineIsAMutedStrokeIcon(t *testing.T) {
 	tt := ui.NewTester(func(c *ui.Context) {
 		theme = c.Theme()
 		ui.Box(c).Size(240, 400).Background(ui.RGB(body.R, body.G, body.B)).Children(func() {
-			workbench.DrawSidebar(c, binder, &workbench.SectionDrag{}, frame, sidebarMetrics, 240, 400, func(*ui.Context, workbench.SidebarSeat) {})
+			workbench.DrawSidebar(c, binder, frame, sidebarMetrics, 240, 400, func(*ui.Context, workbench.SidebarSeat) {})
 		})
 	}, 240, 400)
 	hoverStatus(t, tt, "left")
@@ -646,7 +476,7 @@ func TestATabsFrameWhoseOrderOmitsASectionFails(t *testing.T) {
 	func() {
 		defer func() { failure = recover() }()
 		tt := ui.NewTester(func(c *ui.Context) {
-			workbench.DrawSidebar(c, recorder(t, new([]call), sidebarCommands...), &workbench.SectionDrag{}, frame, sidebarMetrics, 240, 400, func(*ui.Context, workbench.SidebarSeat) {})
+			workbench.DrawSidebar(c, recorder(t, new([]call), sidebarCommands...), frame, sidebarMetrics, 240, 400, func(*ui.Context, workbench.SidebarSeat) {})
 		}, 240, 400)
 		tt.Frame()
 	}()

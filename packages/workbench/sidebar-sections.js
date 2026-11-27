@@ -3,7 +3,7 @@
 // Each section is a section surface: a view of its plugin whose slot is the body of the section, with the surface id
 // <space id>/<sidebar id>/<section id>. The sidebar draws only the frame (headers, tabs, heights); the plugin draws the body.
 // This module holds the tab selection and the section collapse for each sidebar.
-import { bind, mark, run } from "./commands.js";
+import { bind } from "./commands.js";
 import { clearSlotSurface, setSlotSurface } from "./compositor.js";
 import { icon } from "./icons.js";
 import { missingGroups, missingLineNode, missingText, pluginRowsNow } from "./missing-plugins.js";
@@ -32,7 +32,7 @@ export function onSectionsChange(fn) {
 }
 
 function choiceOf(sidebar) {
-  if (!choices.has(sidebar)) choices.set(sidebar, { tab: null, folded: new Set(), sizes: new Map() });
+  if (!choices.has(sidebar)) choices.set(sidebar, { tab: null });
   return choices.get(sidebar);
 }
 
@@ -166,8 +166,8 @@ function sweep() {
 }
 
 /**
- * Applies the selected tab and the collapse to the elements. Every section of the set keeps its surface mounted; a folded section
- * and the section of an unselected tab are hidden, as an inactive tab is hidden (docs/spec/plugins.md#sections).
+ * Applies the selected tab to the elements. Every section of the set keeps its surface mounted; the section of an unselected tab is
+ * hidden, as an inactive tab is hidden (docs/spec/plugins.md#sections).
  */
 function apply(record) {
   const choice = choiceOf(record.sidebar);
@@ -177,107 +177,21 @@ function apply(record) {
       const selected = choice.tab === id;
       entry.tab.setAttribute("aria-selected", String(selected));
       entry.element.hidden = !selected;
-    } else {
-      const folded = choice.folded.has(id);
-      entry.element.dataset.folded = String(folded);
-      entry.header.setAttribute("aria-expanded", String(!folded));
-      entry.body.hidden = folded;
     }
-    // An integer height is the height of the open section; fill sections share the height left after the other sections. A dragged
-    // height replaces the declared one (docs/spec/plugins.md#sections).
-    // default: a section that was not dragged has its declared height.
-    const height = choice.sizes.get(id) ?? entry.section.height;
+    // An integer height is the height of the section; fill sections share the height left after the other sections
+    // (docs/spec/plugins.md#sections).
+    const height = entry.section.height;
     entry.element.dataset.height = String(height);
     if (height === "fill") entry.element.style.removeProperty("--section-height");
     else entry.element.style.setProperty("--section-height", `${height}px`);
     seat(entry);
     // The kept set of a hidden window sidebar shows no section: a placement that holds them mounts them (mountPlacedSections).
-    const shown = !record.context.hidden && (record.layout === "tabs" ? choice.tab === id : !choice.folded.has(id));
+    const shown = !record.context.hidden && (record.layout === "tabs" ? choice.tab === id : true);
     if (!shown) continue;
     // A shown unloaded section takes its seat again, which gives the memory saver its show.
     if (unloaded.has(entry.surface.surfaceId)) entry.body.dataset.nativeSurface = "view";
     mount(entry);
   }
-  // A divider lies between two adjacent open sections of a vertical list.
-  record.entries.forEach((entry, index) => {
-    if (!entry.divider) return;
-    const above = record.entries[index - 1];
-    entry.divider.hidden = record.context.orientation !== "vertical" || choice.folded.has(above.section.id) || choice.folded.has(entry.section.id);
-    mark(entry.divider, "core.sidebar.section.size", { sidebar: record.sidebar });
-  });
-}
-
-/**
- * The heights that a drag of the divider above the open section at index below sets, from the open sections {id, height, fills} of a
- * vertical list in order, with the heights they had when the drag started, and the distance of the pointer, positive downward. The
- * section above grows by the distance and the section below shrinks by it, within the minimum and the maximum height. Both are sized,
- * except when no other open section fills: then a section of the two that fills takes the change, and of two that fill the section above
- * is sized (docs/spec/plugins.md#sections).
- */
-export function dividerHeights(open, below, delta) {
-  const upper = open[below - 1];
-  const lower = open[below];
-  const room = upper.height + lower.height;
-  const top = Math.min(SECTION_HEIGHT.max, room - SECTION_HEIGHT.min, Math.max(SECTION_HEIGHT.min, room - SECTION_HEIGHT.max, upper.height + delta));
-  const heights = { [upper.id]: Math.round(top), [lower.id]: Math.round(room - top) };
-  if (open.some((entry, index) => entry.fills && index !== below - 1 && index !== below)) return heights;
-  if (upper.fills) return lower.fills ? { [upper.id]: heights[upper.id] } : { [lower.id]: heights[lower.id] };
-  if (lower.fills) return { [upper.id]: heights[upper.id] };
-  return heights;
-}
-
-// The core icon of each section action icon (docs/spec/plugins.md#sections).
-const ACTION_ICONS = Object.freeze({ plus: "plus", settings: "settings", more: "ellipsis" });
-
-/**
- * The buttons of the actions of a section, at the right end of its header in declared order. The header is a button, so the actions are
- * its siblings, placed over its right end. A press runs the command of the action through the binder on the section surface with no
- * parameter.
- */
-function sectionActions(section, surfaceId) {
-  if (section.actions.length === 0) return [];
-  const bar = parts.sectionActionBar(surfaceId);
-  for (const action of section.actions) {
-    const button = parts.sectionAction({ label: action.label, iconName: ACTION_ICONS[action.icon] });
-    bind(button, action.command, {});
-    bar.append(button);
-  }
-  return [bar];
-}
-
-/**
- * Passes the drag of the divider between the sections above and below to core.sidebar.section.size at each move, with the heights of
- * dividerHeights from the heights of the open sections when the drag started (docs/spec/plugins.md#sections).
- */
-function bindSectionDivider(divider, record, above, below) {
-  const sidebar = record.sidebar;
-  divider.addEventListener("pointerdown", (event) => {
-    event.stopPropagation();
-    divider.setPointerCapture(event.pointerId);
-    const choice = choiceOf(sidebar);
-    const open = record.entries.filter((entry) => !choice.folded.has(entry.section.id)).map((entry) => ({
-      id: entry.section.id, height: entry.body.getBoundingClientRect().height,
-      // default: a section that was not dragged has its declared height.
-      fills: (choice.sizes.get(entry.section.id) ?? entry.section.height) === "fill",
-    }));
-    const index = open.findIndex((entry) => entry.id === below.section.id);
-    const startY = event.clientY;
-    if (index < 1 || open[index - 1].id !== above.section.id) throw new Error(`the divider of section ${below.section.id} in sidebar ${sidebar} lies between no two open sections`);
-    if (![startY, ...open.map((entry) => entry.height)].every(Number.isFinite)) throw new Error(`invalid section drag extent in sidebar ${sidebar}`);
-    const move = (e) => {
-      const delta = e.clientY - startY;
-      if (!Number.isFinite(delta)) throw new Error(`invalid section pointer displacement in sidebar ${sidebar}`);
-      run("core.sidebar.section.size", { sidebar, heights: dividerHeights(open, index, delta) });
-    };
-    const end = () => {
-      divider.removeEventListener("pointermove", move);
-      divider.removeEventListener("pointerup", end);
-      divider.removeEventListener("pointercancel", end);
-    };
-    divider.addEventListener("pointermove", move);
-    divider.addEventListener("pointerup", end);
-    divider.addEventListener("pointercancel", end);
-  });
 }
 
 /**
@@ -358,7 +272,7 @@ export function drawSet(container, sidebar, set, context, footer = null) {
       // default: a window sidebar has no card (docs/spec/native-surfaces.md#view-surfaces).
       const start = { id: section.id, sidebar, card: context.card ?? null };
       const body = parts.setBody({ surfaceId, plugin: section.plugin, name: section.name });
-      const entry = { section, element, header: null, tab: null, divider: null, body,
+      const entry = { section, element, header: null, tab: null, body,
         surface: section.surface(surfaceId, start), mount: null, mounted: false, phase: null, error: null };
       // An unloaded section has no seat while it is hidden, also in the set that holds it next (unloadSections).
       if (unloaded.has(surfaceId)) delete entry.body.dataset.nativeSurface;
@@ -370,13 +284,7 @@ export function drawSet(container, sidebar, set, context, footer = null) {
         element.append(entry.body);
       } else {
         entry.header = parts.setHeader(section.name);
-        bind(entry.header, "core.sidebar.section.fold", params);
-        element.append(entry.header, ...sectionActions(section, surfaceId), entry.body);
-        if (record.entries.length > 0) {
-          entry.divider = parts.setDivider(section.id);
-          bindSectionDivider(entry.divider, record, record.entries.at(-1), entry);
-          container.append(entry.divider);
-        }
+        element.append(entry.header, entry.body);
       }
       record.entries.push(entry);
       container.append(element);
@@ -417,46 +325,6 @@ export function selectSection(sidebar, section) {
   choiceListener();
 }
 
-/** Collapses or expands one section in a sidebar with the list layout. */
-export function foldSection(sidebar, section) {
-  const records = recordsOf(sidebar, section);
-  if (records[0].layout !== "list") throw new Error(`sidebar ${sidebar} does not use the list layout`);
-  const { folded } = choiceOf(sidebar);
-  if (folded.has(section)) folded.delete(section);
-  else folded.add(section);
-  for (const record of records) apply(record);
-  notify();
-  choiceListener();
-}
-
-/** The bounds of a dragged section height in pixels (docs/spec/plugins.md#sections). */
-const SECTION_HEIGHT = { min: 32, max: 4096 };
-
-function checkSectionHeight(height) {
-  if (!Number.isInteger(height) || height < SECTION_HEIGHT.min || height > SECTION_HEIGHT.max) {
-    throw new Error(`section height must be an integer from ${SECTION_HEIGHT.min} to ${SECTION_HEIGHT.max}, got ${JSON.stringify(height)}`);
-  }
-}
-
-/** Sets the dragged heights {<section>: <height>} of sections in a sidebar with the list layout, all at once. */
-export function sizeSections(sidebar, heights) {
-  if (heights === null || typeof heights !== "object" || Array.isArray(heights) || Object.keys(heights).length === 0) {
-    throw new Error(`section heights must name at least one section, got ${JSON.stringify(heights)}`);
-  }
-  const records = new Set();
-  for (const [section, height] of Object.entries(heights)) {
-    const held = recordsOf(sidebar, section);
-    if (held[0].layout !== "list") throw new Error(`sidebar ${sidebar} does not use the list layout`);
-    checkSectionHeight(height);
-    for (const record of held) records.add(record);
-  }
-  const choice = choiceOf(sidebar);
-  for (const [section, height] of Object.entries(heights)) choice.sizes.set(section, height);
-  for (const record of records) apply(record);
-  notify();
-  choiceListener();
-}
-
 /* Function to call when the user selects a tab or collapses a section. The document connects the space save to it. */
 let choiceListener = () => {};
 
@@ -465,21 +333,17 @@ export function onChoicesChange(fn) {
   choiceListener = fn;
 }
 
-/** Selected tab and collapsed sections of each sidebar. The space stores them (docs/spec/projects.md#persistence). */
-// default: a sidebar without a dragged height omits sizes (docs/spec/projects.md#persistence).
-export const sidebarChoices = () => Object.fromEntries([...choices].map(([sidebar, choice]) =>
-  [sidebar, { tab: choice.tab, folded: [...choice.folded], ...(choice.sizes.size > 0 ? { sizes: Object.fromEntries(choice.sizes) } : {}) }]));
+/** Selected tab of each sidebar. The space stores it (docs/spec/projects.md#persistence). */
+export const sidebarChoices = () => Object.fromEntries([...choices].map(([sidebar, choice]) => [sidebar, { tab: choice.tab }]));
 
 /** Replaces them with the stored selection and applies it to the drawn sidebars. Called when a space is opened. */
 export function restoreSidebarChoices(saved) {
   const restored = new Map();
-  for (const [sidebar, { tab, folded, sizes = {} }] of Object.entries(saved)) {
-    for (const [section, height] of Object.entries(sizes)) {
-      if (!Number.isInteger(height) || height < SECTION_HEIGHT.min || height > SECTION_HEIGHT.max) {
-        throw new Error(`sidebar ${sidebar} stores an invalid size of ${section}: ${JSON.stringify(height)}`);
-      }
+  for (const [sidebar, entry] of Object.entries(saved)) {
+    for (const member of Object.keys(entry)) {
+      if (member !== "tab") throw new Error(`sidebar ${sidebar} stores an unknown member: ${member}`);
     }
-    restored.set(sidebar, { tab, folded: new Set(folded), sizes: new Map(Object.entries(sizes)) });
+    restored.set(sidebar, { tab: entry.tab });
   }
   choices.clear();
   for (const [sidebar, choice] of restored) choices.set(sidebar, choice);
@@ -578,13 +442,10 @@ export function sidebarsState() {
         rect: (() => { const {x,y,width:w,height:h} = record.container.getBoundingClientRect(); return {x,y,w,h}; })(),
         sections: record.entries.map((entry) => ({
           id: entry.section.id, name: entry.section.name,
-          folded: record.layout === "list" && choice.folded.has(entry.section.id),
           // The section surface and the surface that its view follows (docs/spec/plugins.md#sections).
           surfaceId: entry.surface.surfaceId,
           surface: record.context.surface,
           height: entry.section.height,
-          // default: a section that the person did not drag has no stored size.
-          size: choice.sizes.get(entry.section.id) ?? null,
           mounted: entry.mounted,
           phase: entry.phase,
           error: entry.error,

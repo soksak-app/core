@@ -124,35 +124,15 @@ func hiddenStatus(c *ui.Context, binder *Binder, frame SidebarFrame) {
 	ui.Box(binder.Name(c, statusName(frame), frame.Sidebar)).Size(0, 0).Role(ui.RoleStatus).Label(frame.Status)
 }
 
-// absentSplitter draws the divider of a section that the window holds without a place.
-func absentSplitter(c *ui.Context, label string) {
-	ui.Box(c).Size(0, 0).Role(ui.RoleSplitter).Label(label)
-}
-
 // absentSection is the element of a section that the window holds without a place, as the page holds a section under display:none.
 func absentSection(c *ui.Context, binder *Binder, frame SidebarFrame, section SidebarSection) ui.Element {
 	return ui.Box(binder.Name(c, "core.sidebar.section", sectionItem(frame, section))).Size(0, 0).Role(ui.RoleGroup).Label(section.Name)
-}
-
-// sectionChevron draws the chevron of the header of a section at size.
-func sectionChevron(c *ui.Context, icon *ui.SVG, size float32) {
-	ui.Icon(c, icon).Size(size, size)
 }
 
 // sectionTitle draws the name of a section in its header.
 func sectionTitle(c *ui.Context, binder *Binder, item, name string, metrics SidebarMetrics) {
 	ui.Text(binder.Name(c, "core.sidebar.section.name", item), name).Label(name).SingleLine().Ellipsis("…").FontSize(metrics.SectionHeadText).
 		LineHeight(metrics.SectionHeadLine).Font(metrics.SectionHeadFont).FontWeight(int(metrics.SectionHeadWeight)).TextColor(c.Theme().Text)
-}
-
-// sectionSpacer draws the room between the name of a section and its actions.
-func sectionSpacer(c *ui.Context) {
-	ui.Box(c).Grow(1)
-}
-
-// sectionActionIcon draws the icon of an action of a section header at size.
-func sectionActionIcon(c *ui.Context, icon *ui.SVG, size float32) {
-	ui.Icon(c, icon).Size(size, size)
 }
 
 // seatBox draws the box of the body of a section, which is the seat of its section surface, in box.
@@ -173,11 +153,6 @@ func listColumn(c *ui.Context, width float32, children func()) {
 // sectionColumn draws the column of a section in a vertical list, which fills the width.
 func sectionColumn(c *ui.Context, binder *Binder, frame SidebarFrame, section SidebarSection, children func()) {
 	ui.Column(binder.Name(c, "core.sidebar.section", sectionItem(frame, section))).FillWidth().Role(ui.RoleGroup).Label(section.Name).Children(children)
-}
-
-// dividerBox draws the divider above a section in a vertical list: a splitter over the head below it, which sizes the sections.
-func dividerBox(c *ui.Context, top, width, height float32, label string) ui.Element {
-	return ui.Box(c).Absolute().Left(0).Top(top).Size(width, height).Role(ui.RoleSplitter).Label(label).Cursor(ui.CursorResizeNS)
 }
 
 // sectionRow draws the row of the sections of a horizontal list in its size.

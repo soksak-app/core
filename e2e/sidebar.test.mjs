@@ -149,15 +149,10 @@ for (const app of Object.values(APPS)) {
       "the card sidebar of the start card did not mount both sections");
     const listed = of(sidebars, inset);
     assert.equal(listed.layout, "list");
-    assert.deepEqual(listed.sections.map((item) => [item.id, item.folded, item.error]),
-      [[first, false, null], [second, false, null]]);
+    assert.deepEqual(listed.sections.map((item) => [item.id, item.error]),
+      [[first, null], [second, null]]);
     const startCard = (await s.get("core.grid")).cards.find((card) => card.id === own);
     assert.deepEqual([listed.card, listed.surface], [own, startCard.active], "the sections received the focused card and tab");
-    // Pressing the header with a native click folds that section.
-    await press(s, "core.sidebar.section.header", indexOf(sidebars, "list", inset, second));
-    sidebars = await s.until("core.sidebars", (value) => of(value, inset)?.sections[1].folded === true,
-      "a click on the header did not fold the section");
-    assert.equal(of(sidebars, inset).sections[0].folded, false);
 
     // tabs: changing the same set to tabs mounts only the chosen section.
     const sets = (await s.get("core.settings")).values.sets;
@@ -177,7 +172,6 @@ for (const app of Object.values(APPS)) {
       "a click on the tab did not show its section");
     await hidden(first, "the section of the previous tab stayed shown");
 
-    await assert.rejects(s.run("core.sidebar.section.fold", { sidebar: inset, section: second }), /does not use the list layout/);
   });
 }
 
@@ -300,14 +294,13 @@ for (const app of Object.values(APPS)) {
 }
 
 for (const app of Object.values(APPS)) {
-  test(`${app.name}: a section header's name stays in place when sections fold and sits alike in every header`, async (t) => {
+  test(`${app.name}: a section header's name sits alike in every header`, async (t) => {
     const s = await open(t, app);
     await fresh(s);
     // The left set (a fill section and a section of a declared height) is the first list sidebar in the document.
     await linkSet(s, { id: "check-left", sections: LEFT_SECTIONS, place: "left" });
-    const sidebars = await s.until("core.sidebars", (value) => value[0]?.sidebar === "left" && value[0].layout === "list"
+    await s.until("core.sidebars", (value) => value[0]?.sidebar === "left" && value[0].layout === "list"
       && value[0].sections.length >= 2, "the left sidebar did not draw two list sections");
-    const [one, two] = sidebars[0].sections;
     const place = async (index) => {
       const header = await s.rect("core.sidebar.section.header", index);
       const name = await s.rect("core.sidebar.section.name", index);
@@ -317,31 +310,16 @@ for (const app of Object.values(APPS)) {
     const second = await place(1);
     assert.ok(samePlace(second.offset, first.offset),
       `the second header places its name differently from the first: ${JSON.stringify(second.offset)}, ${JSON.stringify(first.offset)}`);
-    for (const [index, section] of [[0, one], [1, two]]) {
-      const open = await place(index);
-      await s.run("core.sidebar.section.fold", { sidebar: "left", section: section.id });
-      await s.until("core.sidebars", (value) => value[0].sections[index].folded === true, `${section.id} did not fold`);
-      const folded = await place(index);
-      // When a fill section receives the space, the header can move, so the name positions inside the headers are compared.
-      assert.ok(samePlace(folded.offset, open.offset),
-        `${section.id}: the name moved inside its header when the section folded: ${JSON.stringify(folded.offset)}, ${JSON.stringify(open.offset)}`);
-      await s.run("core.sidebar.section.fold", { sidebar: "left", section: section.id });
-      await s.until("core.sidebars", (value) => value[0].sections[index].folded === false, `${section.id} did not unfold`);
-      const unfolded = await place(index);
-      assert.ok(samePlace(unfolded.offset, open.offset),
-        `${section.id}: the name moved inside its header when the section unfolded: ${JSON.stringify(unfolded.offset)}, ${JSON.stringify(open.offset)}`);
-    }
   });
 }
 
 for (const app of Object.values(APPS)) {
-  test(`${app.name}: a fill section takes the sidebar height the other sections leave and gives it up when folded`, async (t) => {
+  test(`${app.name}: a fill section takes the sidebar height the other sections leave`, async (t) => {
     const s = await open(t, app);
     await fresh(s);
     // The left set is the fill section (tree) and a section of a declared height (marks). The left sidebar is the first sidebar in
     // the document.
     await linkSet(s, { id: "check-left", sections: LEFT_SECTIONS, place: "left" });
-    const [tree, marks] = LEFT_SECTIONS;
     const ready = (value) => value[0]?.sidebar === "left" && value[0].sections.every((item) => item.mounted);
     await s.until("core.sidebars", ready, "the left sidebar did not mount its sections");
     const measure = async () => {
@@ -357,23 +335,6 @@ for (const app of Object.values(APPS)) {
     assert.ok(Math.abs(body - room) <= 1, `the fill body is ${body} pt, the room is ${room} pt`);
     assert.ok(open1.marks.height < open1.box.height / 3, `the declared-height section stretched to ${open1.marks.height} pt`);
 
-    // Folding the declared-height section gives its space to the fill section.
-    await s.run("core.sidebar.section.fold", { sidebar: "left", section: marks });
-    await s.until("core.sidebars", (value) => value[0].sections[1].folded === true, "the declared-height section did not fold");
-    const marksFolded = await measure();
-    assert.ok(Math.abs(marksFolded.tree.height - (marksFolded.box.height - marksFolded.marksHead.height)) <= 1,
-      `the fill section is ${marksFolded.tree.height} pt after the declared-height section folded in a ${marksFolded.box.height} pt sidebar`);
-    await s.run("core.sidebar.section.fold", { sidebar: "left", section: marks });
-    await s.until("core.sidebars", (value) => value[0].sections[1].folded === false, "the declared-height section did not unfold");
-
-    // Folding the fill section leaves only its header, and the declared-height section does not grow.
-    await s.run("core.sidebar.section.fold", { sidebar: "left", section: tree });
-    await s.until("core.sidebars", (value) => value[0].sections[0].folded === true, "the fill section did not fold");
-    const treeFolded = await measure();
-    assert.ok(Math.abs(treeFolded.tree.height - treeFolded.treeHead.height) <= 0.5, "a folded fill section kept more than its header");
-    assert.ok(Math.abs(treeFolded.marks.height - open1.marks.height) <= 0.5,
-      `the declared-height section changed from ${open1.marks.height} to ${treeFolded.marks.height} pt when the fill section folded`);
-    await s.run("core.sidebar.section.fold", { sidebar: "left", section: tree });
   });
 }
 

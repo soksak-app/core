@@ -151,109 +151,38 @@ func TestALinkToASetThatIsGoneIsRefused(t *testing.T) {
 	}
 }
 
-func TestFoldingASectionFoldsItAndStoresTheChoice(t *testing.T) {
-	f := newSidebars(t, sidebarsEnvironment, sidebarsInstalled)
-	f.frame(t, "left", workbench.FocusedSurface{})
-	if err := f.run("core.sidebar.section.fold", `{"sidebar":"left","section":"fieldprobe.tree"}`); err != nil {
-		t.Fatal(err)
-	}
-	if frame := f.frame(t, "left", workbench.FocusedSurface{}); !frame.Sections[0].Folded || frame.Sections[1].Folded {
-		t.Fatalf("the sections are %+v", frame.Sections)
-	}
-	if f.changes != 1 {
-		t.Fatalf("%d changes", f.changes)
-	}
-	stored, err := json.Marshal(f.sidebars.Stored())
-	if err != nil {
-		t.Fatal(err)
-	}
-	if want := `{"left":{"tab":null,"folded":["fieldprobe.tree"]}}`; string(stored) != want {
-		t.Fatalf("stored %s, want %s", stored, want)
-	}
-	if err := f.run("core.sidebar.section.fold", `{"sidebar":"left","section":"fieldprobe.tree"}`); err != nil {
-		t.Fatal(err)
-	}
-	if frame := f.frame(t, "left", workbench.FocusedSurface{}); frame.Sections[0].Folded {
-		t.Fatal("a second fold does not open the section")
-	}
-}
-
-func TestSizingAndSelectingASection(t *testing.T) {
-	f := newSidebars(t, sidebarsEnvironment, sidebarsInstalled)
-	f.sidebars.Begin()
-	for _, place := range []string{"left", "right"} {
-		if _, err := f.sidebars.Frame(place, "spc-1", workbench.FocusedSurface{Card: "c1", Tab: "tab-1", Plugin: "boxprobe"}); err != nil {
-			t.Fatal(err)
-		}
-	}
-	if err := f.run("core.sidebar.section.size", `{"sidebar":"left","heights":{"fieldprobe.bookmarks":200}}`); err != nil {
-		t.Fatal(err)
-	}
-	if err := f.run("core.sidebar.section.select", `{"sidebar":"right","section":"boxprobe.history"}`); err != nil {
-		t.Fatal(err)
-	}
-	f.sidebars.Begin()
-	left, err := f.sidebars.Frame("left", "spc-1", workbench.FocusedSurface{})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if size := left.Sections[1].Size; size == nil || *size != 200 {
-		t.Fatalf("the size of the section is %v", size)
-	}
-	if right := f.frame(t, "right", workbench.FocusedSurface{Card: "c1", Tab: "tab-1", Plugin: "boxprobe"}); right.Tab != "boxprobe.history" {
-		t.Fatalf("the selected tab is %q", right.Tab)
-	}
-}
-
 func TestTheSectionCommandsRefuseWhatTheSidebarDoesNotHold(t *testing.T) {
 	f := newSidebars(t, sidebarsEnvironment, sidebarsInstalled)
 	f.frame(t, "left", workbench.FocusedSurface{})
 	cases := []struct{ name, params, want string }{
-		{"core.sidebar.section.fold", `{"sidebar":"right","section":"fieldprobe.tree"}`, "no sidebar right is drawn"},
-		{"core.sidebar.section.fold", `{"sidebar":"left","section":"gone.section"}`, "sidebar left has no section gone.section"},
 		{"core.sidebar.section.select", `{"sidebar":"left","section":"fieldprobe.tree"}`, "sidebar left does not use the tabs layout"},
-		{"core.sidebar.section.size", `{"sidebar":"left","heights":{}}`, "section heights must name at least one section, got {}"},
-		{"core.sidebar.section.size", `{"sidebar":"left","heights":{"fieldprobe.tree":31}}`, "section height must be an integer from 32 to 4096, got 31"},
 	}
 	for _, test := range cases {
 		if err := f.run(test.name, test.params); err == nil || err.Error() != test.want {
 			t.Fatalf("%s %s: %v, want %s", test.name, test.params, err, test.want)
 		}
 	}
-	f.frame(t, "right", workbench.FocusedSurface{Card: "c1", Tab: "tab-1", Plugin: "boxprobe"})
-	for name, params := range map[string]string{
-		"core.sidebar.section.fold": `{"sidebar":"right","section":"boxprobe.tabs"}`,
-		"core.sidebar.section.size": `{"sidebar":"right","heights":{"boxprobe.tabs":100}}`,
-	} {
-		err := f.run(name, params)
-		if err == nil || err.Error() != "sidebar right does not use the list layout" {
-			t.Fatalf("%s: %v", name, err)
+	// The fold and size commands are removed: the sections keep no fold state and no dragged height (docs/spec/plugins.md#sections).
+	for _, name := range []string{"core.sidebar.section.fold", "core.sidebar.section.size"} {
+		if err := f.run(name, `{"sidebar":"left"}`); err == nil || !strings.Contains(err.Error(), "is not registered") {
+			t.Fatalf("%s: %v, want it not registered", name, err)
 		}
 	}
 }
 
 func TestStoredChoicesComeBackWithASpace(t *testing.T) {
 	f := newSidebars(t, sidebarsEnvironment, sidebarsInstalled)
-	stored := `{"left":{"tab":null,"folded":["fieldprobe.bookmarks"],"sizes":{"fieldprobe.tree":120}},"right":{"tab":"boxprobe.history","folded":[]}}`
+	stored := `{"left":{"tab":null},"right":{"tab":"boxprobe.history"}}`
 	if err := f.sidebars.Restore(json.RawMessage(stored)); err != nil {
 		t.Fatal(err)
-	}
-	left := f.frame(t, "left", workbench.FocusedSurface{})
-	if !left.Sections[1].Folded || left.Sections[0].Size == nil || *left.Sections[0].Size != 120 {
-		t.Fatalf("the sections are %+v", left.Sections)
 	}
 	if right := f.frame(t, "right", workbench.FocusedSurface{Card: "c1", Tab: "tab-1", Plugin: "boxprobe"}); right.Tab != "boxprobe.history" {
 		t.Fatalf("the selected tab is %q", right.Tab)
 	}
-	if err := f.sidebars.Restore(nil); err != nil {
-		t.Fatal(err)
-	}
-	if left := f.frame(t, "left", workbench.FocusedSurface{}); left.Sections[1].Folded {
-		t.Fatal("a space without stored choices keeps the choices of the space before it")
-	}
-	err := f.sidebars.Restore(json.RawMessage(`{"left":{"tab":null,"folded":[],"sizes":{"fieldprobe.tree":12}}}`))
-	if err == nil || !strings.Contains(err.Error(), "sidebar left stores an invalid size of fieldprobe.tree: 12") {
-		t.Fatalf("the error is %v", err)
+	for _, member := range []string{`{"left":{"tab":null,"folded":[]}}`, `{"left":{"tab":null,"sizes":{"fieldprobe.tree":12}}}`} {
+		if err := f.sidebars.Restore(json.RawMessage(member)); err == nil || !strings.Contains(err.Error(), "stores an unknown member") {
+			t.Fatalf("a stored entry %s is accepted: %v", member, err)
+		}
 	}
 }
 

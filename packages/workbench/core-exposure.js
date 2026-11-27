@@ -50,7 +50,7 @@ import { systemNotifications } from "./system-notifications.js";
 import { windows } from "@soksak/runtime";
 import { audit, onBinding } from "./commands.js";
 import { onTextScope } from "./text-size.js";
-import { foldSection, onSectionsChange, sectionDrawn, selectSection, sidebarsState, sizeSections } from "./sidebar-sections.js";
+import { onSectionsChange, sectionDrawn, selectSection, sidebarsState } from "./sidebar-sections.js";
 import { noticeTargetOfTab, notificationStore, onTabReports, reportPageNotice, tabError, tabFooter, tabLabel, tabModified } from "./tab-reports.js";
 import { appUpdate, followActivation, followPluginChanges, followSidecarChanges, onPluginOperations, pluginOperations } from "./installed-plugins.js";
 import { followOutdatedSidecars } from "./sidecar-outdated.js";
@@ -892,8 +892,6 @@ export async function installCoreExposure({ home, renames, chrome, drawn, memory
   // A section choice hides a section and gives its room to the others, so the plane is laid out again and the compositor publishes the
   // new seats of the section surfaces (docs/spec/plugins.md#sections).
   registry.command("core.sidebar.section.select", ({ sidebar, section }) => { selectSection(sidebar, section); settle(); });
-  registry.command("core.sidebar.section.fold", ({ sidebar, section }) => { foldSection(sidebar, section); settle(); });
-  registry.command("core.sidebar.section.size", ({ sidebar, heights }) => { sizeSections(sidebar, heights); settle(); });
   registry.command("core.text.larger", async () => { await changeTextSize(1, "core.text.larger"); });
   registry.command("core.text.smaller", async () => { await changeTextSize(-1, "core.text.smaller"); });
   registry.command("core.text.reset", async () => { await changeTextSize(0, "core.text.reset"); });
