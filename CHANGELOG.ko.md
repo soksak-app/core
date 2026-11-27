@@ -15,6 +15,7 @@
 - F1217-17-7-4: 웹 플러그인 행은 두 열의 grid다. lead에 문자 아이콘과 head를 두고, 동작은 260 point 열에 둔다. 간격과 여백은 선언 metric set-plugin-row-gap, set-plugin-row-pad-y, set-plugin-row-pad-x를 쓴다.
 - F1290-23-4: 홈의 세 동작 버튼이 선언된 높이 home-acts-h를 가진다.
 - F1290-23-5: 프로젝트 행의 고정과 빼기 버튼이 글자 대신 버튼 안에 아이콘을 그린다.
+- F1250-4-12: 플러그인 페이지의 키가 있는 항목은 settings_declared.go의 pluginSettingDefinitions로 한 번 내려가며, 선언 renderer, 설정 저장소, unit의 키, environment 기본값이 이를 읽는다. page 계획과 적재된 plugin 안의 그 사본은 제거된다. 컴포넌트 세트 밖의 컴포넌트는 적재 때 이름과 함께 거부되고, Theme은 plugin 설정을 선언하지 않으며, Button, Theme, Chip, Search, Order는 mygo가 거부하는 컴포넌트에서 빠진다. 선언된 Search는 입력 텍스트를 plugin id, page id, 항목의 위치 아래에 두며, plugin Search를 계획에서 그리던 경로는 제거된다.
 - F1290-33: Absent의 숨은 요소는 components_binder.go의 컴포넌트 drawAbsent가 만든다.
 - F1290-33: 로드되지 않은 플러그인 탭의 자리표시자는 components_work.go의 컴포넌트 drawPlaceholder가 그린다.
 - F1312-3: Tab 테스트가 시각 순서에서 검색 필드 앞의 마지막 nav 항목에서 포커스를 시작한다.
