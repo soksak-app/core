@@ -379,13 +379,14 @@ An item names its component from the [component set](#controls). An item has `ke
 - a keyed item with a `key` and no `default`; the one exception is a category select, which takes no `default` (below);
 - a plugin item whose `default` is a theme token, `{ "theme": "<token>" }`: only a core declaration names a theme token, and a plugin declares none;
 - a `category` on a component other than Select, or a `category` that is not a plugin category of core;
-- a category select with `default`, `values`, `icons`, `min`, `max`, `step` or `unit`, each refused as an unknown field, since a category select takes none of them;
+- a category select with a field outside `key`, `label`, `description`, `category`, `scope`, `dependsOn` and `validate` (among them `default`, `values`, `icons`, `min`, `max`, `step`, `unit`, `placeholder` and `command`), each refused as an unknown field;
 - a Toggle with a `source` and no `command`; a Button with no `command` unless `disabled` is true, or with a `variant` or `size` outside its values; a Badge whose `tone` is not one of `ok`, `warn`, `acc` or `neutral`; a Chip with neither `values` nor `source`, with no `command`, or with a `remove` that is not a boolean; a Search with no `command`, a `placeholder` that is not a text, or a `shortcut` that is not a name;
 - a prop of a component that does not take it, refused as an unknown field: `values` and `icons` (Segmented and Select, `icons` only Segmented), `min`, `max`, `step` and `unit` (Number and Slider), `kind` and `maxLength` (Text), `placeholder` (Text and Search), `shortcut` (Search), `remove` (Chip), `tone` (Badge), `variant`, `size`, `icon` and `disabled` (Button), and `commands` (the components of the [controls](#controls) that name commands);
 - an item `scope` other than `"global"`, or an item `scope` with no `key`;
 - a Folder with no `command`, a `command` that is not a name, or a `default` that is not an absolute path or a path that starts with `~/` of at most 2048 characters;
 - a Search `shortcut` that no entry of `shortcuts.json` declares as its `command`;
-- a core theme default whose token is not a shape or color key of a theme of the catalog;
+- an AccountList without a `source`, or without four `commands` in the order add, remove, log out and rename;
+- a core theme default whose token is not a shape or color key that every theme of the catalog declares;
 - a Segmented `icons` whose key is not one of its values, or whose value is not a name of the icon map of `workbench.json`; a Button `icon` that is not a name of that map; a Text `placeholder` that is not text;
 - a component of the data set with `commands` that is missing, empty, or lists a name that is not a command name;
 - a Segmented with fewer than 2 or more than 3 values, a Select with fewer than 4 values, values that are not all distinct non-empty strings or all distinct integers, or a `default` that is not one of the values;
@@ -395,7 +396,7 @@ An item names its component from the [component set](#controls). An item has `ke
 
 The declared keys of a plugin are the `key` of every item of every section of every page; an item with `source` declares no key. A background entry of `plugin.json` names a declared key in its `settings` map: an undeclared name is refused with `plugin <id> background: setting <name> is not declared by the plugin`.
 
-Icon names, shortcut names and theme tokens are checked against the core declarations: the core declaration check refuses a core item, and sok refuses a plugin item at install, under the same rule.
+Icon names, shortcut names and theme tokens are checked against the core declarations. The core declaration check runs the reader of plugin-api with the core declarations as its option, so a core item and a plugin item follow one rule. Without that option a plugin's theme default is refused, and sok checks the names of a plugin item at install against the same declarations.
 
 A declaration has no code: a page that needs a special part names a component of the set and feeds it from a declared `source` and declared `commands`.
 
@@ -415,8 +416,9 @@ The settings tab draws each item with the component that its declaration names. 
 | Badge | `source` | `tone` is one of `ok`, `warn`, `acc` or `neutral`; `err` is not a tone, because the error color belongs to the error display path, which writes each error to the application log | none |
 | Chip | `values` or `source`, `command`, `remove`? | one chip per value; `remove` is a boolean, and a removable chip runs its `command` with the value of the chip for the × | the item `command` |
 | Order | `key` | the four sides, each once | `core.settings.change {key, value, scope}` with the whole new list |
-| Theme | `key` | a theme of the catalog | `core.settings.theme {name, scope}` |
+| Theme | `key` | a theme of the catalog; a core default `{ "theme": token }` names a token that every theme of the catalog declares | `core.settings.theme {name, scope}` |
 | Folder | `key`, `command` | an absolute path or a path that starts with `~/`, of at most 2048 characters; shows the path and a button that runs `command` with `{key, scope}`; the command stores the picked folder under `key`, such as `core.settings.choose-folder` | the item `command` |
+| AccountList | `source`, `commands` (four: add, remove, log out and rename, in that order) | the accounts that the plugin declares under `source`; each row shows an account with its actions | the four item `commands` |
 | Button | `label`, `command`, `variant` (`primary`, `secondary`, `ghost` or `danger`; default `secondary`), `size` (`md`, 28 points, or `sm`, 24 points), `icon`? (a name of the icon map of `workbench.json`), `disabled`? | `command` is required unless `disabled` is true; an icon-only button has `icon` and no visible label; its `label` is its title | the item `command` |
 | Status | `source`, `commands` (required) | rows from the status of `source`; each row names its action by a declared command, such as `고치기`, `다시 확인` or `모두 설치` | the commands named by the rows |
 | PluginHead | `source`, `commands` | the plugin page head: the back link, the title, the description, and the `사용` row; grows with its content | the commands named by the rows |
@@ -443,6 +445,24 @@ Sizes and keys of the controls:
 - A text field stores its value on Enter and on blur.
 - A key press that changes a value runs the command of its control. A key that only moves the focus or the highlight runs no command.
 - Every color of a control is a token of the applied theme. The tone of a badge is one of `ok`, `warn`, `acc` and `neutral`, drawn from the theme tokens: `ok` and `acc` from `rail`, `warn` from `focus` and `neutral` from `muted`; the text of a badge tells `ok` from `acc`, because the themes have no further token.
+
+### Special components
+
+A special component draws the status of its `source` and runs the commands of its rows. Each name below is a status or a command of `exposure.json`, and the core declaration check verifies it:
+
+| Component | Source | Commands |
+| --- | --- | --- |
+| LookPreview | `core.settings` | none |
+| SetList | `core.settings` | `core.settings.sets.create`, `core.settings.sets.delete`, `core.settings.link` |
+| SetEditor | `core.settings` | `core.settings.sets.update`, `core.settings.sets.row` |
+| Status (agent setup) | `core.setup` | `core.setup.check`, `core.setup.install`, `core.setup.change` |
+| PluginHead | `core.plugins` | `core.settings-tab.search`, `core.settings-tab.filter`, `core.plugins.update-all`, `core.plugins.show-updates` |
+| InstalledList | `core.plugins` | `core.plugins.update`, `core.plugins.enable`, `core.plugins.disable`, `core.plugins.replace`, `core.settings-tab.plugin` |
+| BrowseHead | `core.plugins` | `core.settings-tab.browse` |
+| BrowseRow | `core.plugins` | `core.plugins.install`, `core.settings-tab.plugin` |
+| PluginRow | `core.plugins` | `core.plugins.update`, `core.plugins.enable`, `core.plugins.disable`, `core.settings-tab.plugin` |
+
+AccountList takes a `source` that names the status of the accounts a plugin declares, and `commands` with four commands in the order add, remove, log out and rename. The description of the account list is the description of its section.
 
 ### Dependency and validation rules
 
