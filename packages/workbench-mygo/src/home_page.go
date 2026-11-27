@@ -244,7 +244,7 @@ func (s *Shell) drawHomeRow(c *ui.Context, project projectRecord, selected bool)
 			s.drawMark(c, project.ID, project.Title)
 			ui.Column(c).FillWidth().MinWidth(0).Children(func() {
 				ui.Row(c).Gap(m.space2).AlignItems(ui.Center).Children(func() {
-					ui.Text(c, project.Title).SingleLine().Ellipsis("…").LineHeight(m.lineHeight).FontSize(s.textControl()).TextColor(s.palette.Fg)
+					ui.Text(c, project.Title).SingleLine().Ellipsis("…").LineHeight(m.lineHeight).FontSize(m.homeRowName).FontWeight(600).TextColor(s.palette.Fg)
 					if s.isOpen(project.ID) {
 						ui.Text(c, "열림").LineHeight(m.lineHeight).FontSize(s.textCaption()).TextColor(s.palette.Rail)
 					}

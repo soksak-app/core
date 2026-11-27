@@ -121,6 +121,7 @@ type metrics struct {
 	// The radius of the project list of the home (settings-36 11.html, .ln-list).
 	homeListR                                                float32
 	homeBrandGap, homeBrandLogo, homeBrandName, homeBrandTag float32
+	homeRowName                                              float32
 
 	// The square, the corner radius, and the saturation and lightness of the hue of a mark (settings-36 11.html, .p-ic and pIcon).
 	markSize, markRadius, markSaturation, markLightness float32
@@ -217,6 +218,7 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("home-brand-logo", &m.homeBrandLogo)
 	read("home-brand-name", &m.homeBrandName)
 	read("home-brand-tag", &m.homeBrandTag)
+	read("home-row-name", &m.homeRowName)
 	read("mark", &m.markSize)
 	read("mark-r", &m.markRadius)
 	read("act-w", &m.actW)
