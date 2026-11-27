@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1217-17-22-1: The status bar of the web window stays visible while the settings tab is in front; it is a child of the body after the work area.
 - F1217-17-17: The language of the application menu is a global setting: the declaration gives it `"scope": "global"`, and the 동작 page head shows the badge 전역 전용.
 - F1217-17-13: The mygo host draws each sidebar set row as a card, with its actions in a second column.
 - F1217-17-3-1: The set name field shows the line 이름이 필요하다. while its text is empty, in the web and mygo hosts.

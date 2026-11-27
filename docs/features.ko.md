@@ -300,6 +300,10 @@ DOM-write 수정 뒤 cohort에서 Terminal source interval은 Wails/Tauri 174/66
     - [o] F1217-17-18 — P1, F1217-17의 일부: 동작 표의 언어 행은 선언된 컨트롤을 적는다. 입력: 동작 페이지의 스펙 표. 동작: 스펙은 범위가 전역과 프로젝트인 세 값의 세그먼트라고 적었고, 선언은 범위가 전역 전용인 네 값의 셀렉트다. 기대: 행이 선언을 따른다(docs/spec/settings.ko.md). 변경: `docs/spec/settings.md`와 `docs/spec/settings.ko.md`의 동작 표 언어 행. 테스트: `packages/workbench/test/settings-language-scope.test.mjs`의 두 번째 테스트. Red: `the 언어 row of the 동작 table states the declared control, its choices and the common scope` (`'Segment'`, 기대값 `'Select'`). Green: 테스트가 통과한다.
     - [!] F1217-17-19 — P1, F1217-17의 일부: 언어의 선택지 日本語(`ja`). Held: 선택지가 선언과 스펙에 있지만 `menuLanguages`에는 없어서, 고르면 메뉴에 아무 효과가 없다. Cause: 선언이 메뉴 언어와 번역 표 없이 선택지를 얻었다. Retry when: `ja` 선택지가 정해지면, 배포 언어로(`menuLanguages` 항목과 두 host의 번역 표) 또는 선언과 스펙에서 뺀 선택지로.
     - [-] F1217-17-20 — Closed: 알림 센터 모양의 값은 선언과 스펙의 `popover`이며, 이 모양의 다른 값 이름은 쓰지 않는다. 라벨 팝오버와 기본값은 두 곳이 같다.
+    - [~] F1217-17-22 — P2, F1217-17의 일부: 설정 탭이 앞일 때 창의 제목줄이 디자인과 맞는다. 기다리는 조건: F1217-17-22-3.
+      - [o] F1217-17-22-1 — P2: 설정 탭이 앞일 때 상태줄이 보인다. Red: 상태줄이 앞일 때 숨는 작업 화면의 자식이었고, `the status bar is outside the work screen` 테스트가 실패했다. Green: 상태줄이 작업 영역 뒤 body의 자식이며, 관련 레이아웃과 상태 테스트가 통과한다(23/23).
+      - [-] F1217-17-22-2 — Closed: 벨 개수는 스펙대로 강조색을 쓰고, 읽지 않은 경고나 오류가 있을 때만 오류 토큰을 쓴다(notifications 스펙). 디자인 샘플은 읽지 않은 알림 2개인 한 상태만 보이고 문제가 아닌 상태의 색을 주지 않으므로 디자인과의 차이가 아니다.
+      - [~] F1217-17-22-3 — P2: 설정 칩 그룹(설정 칩과 ×를 한 테두리 그룹에 둔다)을 web과 mygo에서 맞춘다. 남은 일: 벨 검사처럼 테두리의 픽셀을 샘플링한 Red와 Green 검사. 기다리는 조건: 두 host의 Red 검사.
     - [ ] F1217-17-21 — P2, F1217-17의 일부: 행의 범위는 한 용어를 쓴다. 스펙은 알림과 메모리 행에 `전역 전용`을 적고, 선언은 메모리, notices, project, shape 행에 `global`을 쓴다. Open: 선언과 스펙이 한 용어를 쓴다.
   - [o] F1217-12 — P0, F1217-10 다음: mygo host가 같은 알림을 같은 글로 보인다. 모든 하위 항목이 닫혔다.
     - [o] F1217-12-1 — mygo에서 알림 경로가 오류 토스트를 대신한다. 토스트를 보이던 모든 오류는 오류 notice를 만들고, notice는 kind와 title로 합쳐지며, 세 모양의 토스트가 정해진 시간 동안 보이고, `core.toasts`와 `core.notices.close {id}`가 `core.workbench.error`와 `core.error.dismiss`를 대신한다.
