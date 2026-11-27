@@ -228,28 +228,8 @@
         }
       }
     },
-    {
-      "call": {
-        "name": "setTheme",
-        "payload": "$theme"
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "setMenuLanguage",
-        "payload": "$language"
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
+    {"call": {"name": "appearance"}},
+    {"reply": {"result": {"mode": "light"}}},
     {
       "call": {
         "name": "workspace",
@@ -289,6 +269,28 @@
             "frame": "error"
           }
         }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "setTheme",
+        "payload": "$theme"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "setMenuLanguage",
+        "payload": "$language"
       }
     },
     {

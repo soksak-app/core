@@ -499,6 +499,11 @@
         "tabs",
         "windows"
       ],
+      "mode": [
+        "dark",
+        "light",
+        "system"
+      ],
       "viewProcess": [
         "plugin",
         "view"
@@ -1101,7 +1106,8 @@
       },
       "mode": {
         "dark": "어두움",
-        "light": "밝음"
+        "light": "밝음",
+        "system": "시스템 따름"
       },
       "viewProcess": {
         "plugin": "플러그인마다 하나",

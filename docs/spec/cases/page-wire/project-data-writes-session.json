@@ -50,28 +50,8 @@
     }
   },
   "steps": [
-    {
-      "call": {
-        "name": "setTheme",
-        "payload": "$theme"
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "setMenuLanguage",
-        "payload": "$language"
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
+    {"call": {"name": "appearance"}},
+    {"reply": {"result": {"mode": "light"}}},
     {
       "call": {
         "name": "workspace",
@@ -120,6 +100,28 @@
     },
     {
       "call": {
+        "name": "setTheme",
+        "payload": "$theme"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "setMenuLanguage",
+        "payload": "$language"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
         "name": "workspace",
         "payload": {
           "kind": "snapshot"
@@ -144,7 +146,9 @@
         "result": null
       }
     },
-    {"call":{"name":"workspace","payload":{"kind":"notices"}}},{"reply":{"result":null}},{
+    {"call":{"name":"workspace","payload":{"kind":"notices"}}},
+    {"reply":{"result":null}},
+    {
       "call": {
         "name": "workspace",
         "payload": {

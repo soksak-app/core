@@ -1,7 +1,7 @@
 {
   "name": "home-removed-project",
   "replay": false,
-  "reason": "The case calls notificationState, setTheme, setMenuLanguage and projectFolder, which only the native host with a window answers (docs/spec/cases/page-wire/README.md#producer-runs).",
+  "reason": "The case calls notificationState and projectFolder, which only the native host with a window answers (docs/spec/cases/page-wire/README.md#producer-runs).",
   "variables": {
     "authorization": {
       "type": "string",
@@ -141,28 +141,6 @@
     },
     {
       "call": {
-        "name": "setTheme",
-        "payload": "$theme-1"
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "setMenuLanguage",
-        "payload": "$menu-language-1"
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
         "name": "log",
         "payload": {
           "action": "clock"
@@ -280,28 +258,6 @@
     },
     {
       "call": {
-        "name": "setTheme",
-        "payload": "$theme-2"
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "setMenuLanguage",
-        "payload": "$menu-language-2"
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
         "name": "projectFolder",
         "payload": "/work/missing"
       }
@@ -309,28 +265,6 @@
     {
       "reply": {
         "error": "project directory does not exist: /work/missing"
-      }
-    },
-    {
-      "call": {
-        "name": "setTheme",
-        "payload": "$theme-3"
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "setMenuLanguage",
-        "payload": "$menu-language-3"
-      }
-    },
-    {
-      "reply": {
-        "result": null
       }
     },
     {
