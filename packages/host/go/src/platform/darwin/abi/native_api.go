@@ -142,7 +142,9 @@ type NativeFunctions struct {
 	InstallQuitRequest                     func() bool
 	MainThreadInstalled                    func(*bool, *bool)
 	MainSpAppMainWindow                    func() uintptr
+	MainSpAppearanceObserve                func() bool
 	MainSpApplicationActive                func() bool
+	MainSpApplicationAppearanceIsDark      func(*bool) bool
 	MainSpClipboardClose                   func(unsafe.Pointer)
 	MainSpClipboardOpen                    func(*byte) unsafe.Pointer
 	MainSpClipboardReadFileUrls            func(unsafe.Pointer) *byte
@@ -379,8 +381,14 @@ func (functions NativeFunctions) Validate() error {
 	if functions.MainSpAppMainWindow == nil {
 		return fmt.Errorf("native API function is missing: main_sp_app_main_window")
 	}
+	if functions.MainSpAppearanceObserve == nil {
+		return fmt.Errorf("native API function is missing: main_sp_appearance_observe")
+	}
 	if functions.MainSpApplicationActive == nil {
 		return fmt.Errorf("native API function is missing: main_sp_application_active")
+	}
+	if functions.MainSpApplicationAppearanceIsDark == nil {
+		return fmt.Errorf("native API function is missing: main_sp_application_appearance_is_dark")
 	}
 	if functions.MainSpClipboardClose == nil {
 		return fmt.Errorf("native API function is missing: main_sp_clipboard_close")
