@@ -39,7 +39,7 @@ test("the menu has the width and the padding of the design and starts at the top
 
 test("the search field stands on top with the search icon inside its start", () => {
   const first = menu().firstElementChild;
-  assert.equal(first.className, "set-search", "the search field is not the first element of the menu");
+  assert.equal(first.className, "set-search-c", "the search field of the menu is not the Search of the design");
   const glyph = first.querySelector(":scope > svg");
   assert.ok(glyph, "the search field has no icon");
   assert.equal(getComputedStyle(glyph).position, "absolute");
@@ -48,6 +48,8 @@ test("the search field stands on top with the search icon inside its start", () 
   assert.equal(field.placeholder, "설정 찾기");
   assert.equal(getComputedStyle(field).height, "var(--field-h)");
   assert.equal(getComputedStyle(field).paddingLeft, "var(--set-search-pad-start)");
+  // The Search of the design is an input of type text, without the clear control of a search input (docs/spec/settings.md#controls).
+  assert.equal(field.type, "text");
 });
 
 test("the group labels stand apart from the search field and the items", () => {
