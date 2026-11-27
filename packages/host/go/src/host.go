@@ -390,6 +390,7 @@ func (s *Session) Started() []func() {
 		func() { setupDockMenu(host) },
 		setupQuitRequest,
 		setupMemoryPressure(host),
+		setupAppearance(host),
 		func() { s.main.prepareNative() },
 		// A stall of the main thread is recorded without a window check (docs/spec/logging.md, stalls). The heartbeat starts when the
 		// main loop runs, because before it the main thread runs the start and takes no heartbeat.
