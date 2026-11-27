@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-27
+- F1290-33: The closed settings hint of the work screen is drawn by the component drawClosedHint of components_settings.go, and closed_hint.go holds the display condition.
 - F1304-3: The host call folderSave shows the save panel with a suggested folder name and answers the absolute path the person chose, or null, in the Go, Rust and mygo hosts, and refuses a name that is not one path element.
 - F1217-17-25-6: The mygo host places the sections of a settings page `set-grp-gap` (22 points) apart, as the web host does; the mygo-only metric `set-group-gap` (20 points) is removed.
 - F1259-3-1: The text colors on an accent are the declared chrome values `acc-fg-on-light` and `acc-fg-on-dark`, read by the web and mygo hosts; the mygo function held them as literals and failed the mygo literal check.

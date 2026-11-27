@@ -965,3 +965,19 @@ func (s *Shell) drawSettingsFoot(c *ui.Context, width, height float32, pane sett
 		}
 	})
 }
+
+// drawClosedHint draws the hint at the bottom right of the work screen: the text of the closed settings tab and the button that
+// opens it (docs/spec/settings.md#opening-and-closing). The hint stands above the status bar, so the status line keeps its own content.
+func (s *Shell) drawClosedHint(c *ui.Context) {
+	m := s.metrics
+	box := ui.Box(c).Absolute().Right(s.frameLength(m.spacePad)).Bottom(s.frameLength(m.spacePad) + s.statusBarHeight())
+	box.Row().AlignItems(ui.Center).Gap(s.frameLength(m.chromeGap)).Children(func() {
+		ui.Text(c, "설정이 닫혀 있다").SingleLine().FontSize(s.frameFont(s.textControl())).TextColor(s.palette.Muted)
+		open := s.binder.Press(c, "core.settings-tab.reopen", "core.settings.open", "", nil)
+		open.Height(s.frameLength(m.spaceTabH)).PaddingX(s.frameLength(m.chromeGap)).AlignItems(ui.Center).Radius(s.radiusSmall()).
+			Border(s.palette.BorderWidth, s.palette.Edge).Label("설정 열기")
+		open.Children(func() {
+			ui.Text(c, "설정 열기").SingleLine().FontSize(s.frameFont(s.textControl())).TextColor(s.palette.Fg)
+		})
+	})
+}
