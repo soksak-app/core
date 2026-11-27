@@ -47,10 +47,11 @@ func TestTheNoticeCenterGearOpensTheNoticesGroup(t *testing.T) {
 	if err := f.finish("core.notices.add", map[string]any{"card": f.tabbedCards()[0], "kind": "info", "title": "Shown"}); err != nil {
 		t.Fatal(err)
 	}
+	// The window has its size before the press, so the gear reveals the group in the pane of that window.
+	f.tester.SetSize(1200, 500)
 	f.click("core.chrome.notices", "")
 	f.settle()
 	f.click("core.notices.settings", "")
-	f.tester.SetSize(1200, 500)
 	f.settle()
 
 	rect, ok := f.tester.Find("알림은 세 곳에 나온다: 카드 상태줄(그 카드의 알림), 토스트(앱 알림), 알림 센터(전부).")

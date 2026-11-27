@@ -1565,9 +1565,11 @@ func TestScrollingTheSettingsTabRedrawsOnlyTheTabContent(t *testing.T) {
 		t.Fatalf("no content pane in %q", f.tester.Texts())
 	}
 	scale := float32(f.tester.Image().Bounds().Dx()) / width
+	// A pixel is inside when it overlaps the content area: the head has the height of its text, so the edge of the area can cross a
+	// pixel, which then shows the content that scrolls under it.
 	inside := func(px, py int) bool {
 		x, y := float32(px)/scale, float32(py)/scale
-		return x >= pane.Bounds.X && x < pane.Bounds.X+pane.Bounds.W && y >= pane.Bounds.Y && y < pane.Bounds.Y+pane.Bounds.H
+		return x+1/scale > pane.Bounds.X && x < pane.Bounds.X+pane.Bounds.W && y+1/scale > pane.Bounds.Y && y < pane.Bounds.Y+pane.Bounds.H
 	}
 	// changed counts the pixels that differ between two images, inside and outside the content area.
 	changed := func(before, after *image.RGBA) (int, int) {
