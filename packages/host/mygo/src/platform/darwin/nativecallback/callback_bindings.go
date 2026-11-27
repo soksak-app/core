@@ -147,6 +147,9 @@ func Bind(callbacks abi.Callbacks) (abi.CallbackTable, error) {
 	if callbacks.MouseButtonsChanged == nil {
 		return abi.CallbackTable{}, fmt.Errorf("native callback is missing: mouse_buttons_changed")
 	}
+	if callbacks.AppearanceChanged == nil {
+		return abi.CallbackTable{}, fmt.Errorf("native callback is missing: appearance_changed")
+	}
 	table := abi.CallbackTable{
 		purego.NewCallback(callbacks.NativeCommitted),
 		purego.NewCallback(callbacks.NativeTerminated),
@@ -190,6 +193,7 @@ func Bind(callbacks abi.Callbacks) (abi.CallbackTable, error) {
 		purego.NewCallback(callbacks.MemoryPressure),
 		purego.NewCallback(callbacks.DockNewWindow),
 		purego.NewCallback(callbacks.MouseButtonsChanged),
+		purego.NewCallback(callbacks.AppearanceChanged),
 	}
 	callbackAddressesBound = true
 	return table, nil
