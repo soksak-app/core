@@ -1714,9 +1714,9 @@ const SETTING_COMMON_FIELDS: [&str; 5] =
 fn setting_component_fields(component: &str) -> Option<&'static [&'static str]> {
     Some(match component {
         "Toggle" => &["key", "source", "command", "default"],
-        "Segmented" => &["key", "values", "default", "category"],
+        "Segmented" => &["key", "values", "default", "category", "icons"],
         "Select" => &["key", "values", "category", "default"],
-        "Text" => &["key", "kind", "maxLength", "default"],
+        "Text" => &["key", "kind", "maxLength", "default", "placeholder"],
         "Number" => &["key", "min", "max", "step", "unit", "default"],
         "Slider" => &["key", "min", "max", "step", "unit", "default"],
         "Search" => &["command", "placeholder", "shortcut"],
@@ -1725,10 +1725,38 @@ fn setting_component_fields(component: &str) -> Option<&'static [&'static str]> 
         "Order" => &["key"],
         "Theme" => &["key"],
         "Button" => &["command", "variant", "size", "icon", "disabled"],
-        "Status" => &["source", "commands"],
+        "Status" | "PluginHead" | "PluginRow" | "InstalledList" | "BrowseHead" | "BrowseRow"
+        | "SetList" | "SetEditor" => &["source", "commands"],
+        "LookPreview" => &["source"],
         _ => return None,
     })
 }
+
+/// The components that show a status, so each names its source.
+const SETTING_DATA_COMPONENTS: [&str; 10] = [
+    "Status",
+    "Badge",
+    "PluginHead",
+    "PluginRow",
+    "InstalledList",
+    "BrowseHead",
+    "BrowseRow",
+    "LookPreview",
+    "SetList",
+    "SetEditor",
+];
+
+/// The data components that name their rows by commands (docs/spec/settings.md#controls).
+const SETTING_COMMANDS_COMPONENTS: [&str; 8] = [
+    "Status",
+    "PluginHead",
+    "PluginRow",
+    "InstalledList",
+    "BrowseHead",
+    "BrowseRow",
+    "SetList",
+    "SetEditor",
+];
 
 /// The components that store a value under a key, so they need a key or a source and, with a key, a default.
 const SETTING_KEYED_COMPONENTS: [&str; 8] = [
@@ -1963,7 +1991,7 @@ fn check_setting_item(
             return Err(setting_error(where_, &place, "source must be a name"));
         }
     }
-    if matches!(component, "Status" | "Badge") && !has_source {
+    if SETTING_DATA_COMPONENTS.contains(&component) && !has_source {
         return Err(setting_error(
             where_,
             &place,
@@ -1990,6 +2018,37 @@ fn check_setting_item(
         && !item.contains_key("default")
     {
         return Err(setting_error(where_, &place, "default is required"));
+    }
+    if item
+        .get("default")
+        .and_then(Value::as_object)
+        .is_some_and(|theme| theme.contains_key("theme"))
+    {
+        return Err(setting_error(
+            where_,
+            &place,
+            "theme default is core-only: a plugin declares no theme token",
+        ));
+    }
+    if SETTING_COMMANDS_COMPONENTS.contains(&component) {
+        let commands = item.get("commands").and_then(Value::as_array);
+        if !commands.is_some_and(|c| !c.is_empty()) {
+            return Err(setting_error(
+                where_,
+                &place,
+                &format!("component {component} needs commands"),
+            ));
+        }
+        if commands.is_some_and(|c| {
+            c.iter()
+                .any(|name| !name.as_str().is_some_and(|t| !t.is_empty()))
+        }) {
+            return Err(setting_error(
+                where_,
+                &place,
+                "commands must be a list of command names",
+            ));
+        }
     }
     check_setting_component(where_, &place, component, item)?;
     if let Some(dependency) = item.get("dependsOn") {
@@ -2076,6 +2135,17 @@ fn check_setting_component(
                     return Err(at("values must be distinct non-empty strings"));
                 }
             }
+            if let Some(icons) = item.get("icons") {
+                let map = icons
+                    .as_object()
+                    .ok_or_else(|| at("icons must map values to icon names"))?;
+                for (value, icon) in map {
+                    let icon_ok = icon.as_str().is_some_and(|name| !name.is_empty());
+                    if !seen.contains(value) || !icon_ok {
+                        return Err(at("icons must map values to icon names"));
+                    }
+                }
+            }
             let known = item
                 .get("default")
                 .and_then(Value::as_str)
@@ -2085,6 +2155,11 @@ fn check_setting_component(
             }
         }
         "Text" => {
+            if let Some(placeholder) = item.get("placeholder") {
+                if !placeholder.as_str().is_some_and(|text| !text.is_empty()) {
+                    return Err(at("placeholder must be a text"));
+                }
+            }
             let kind = item.get("kind").and_then(Value::as_str);
             if !matches!(kind, Some("text" | "address")) {
                 return Err(at("kind must be text or address"));
@@ -2194,21 +2269,17 @@ fn check_setting_component(
                     return Err(at("size must be md or sm"));
                 }
             }
-        }
-        "Badge" => {
-            if let Some(tone) = item.get("tone") {
-                if !matches!(
-                    tone.as_str(),
-                    Some("ok" | "warn" | "err" | "acc" | "neutral")
-                ) {
-                    return Err(at("tone must be ok, warn, err, acc or neutral"));
+            if let Some(icon) = item.get("icon") {
+                if !icon.as_str().is_some_and(|name| !name.is_empty()) {
+                    return Err(at("icon must be a name"));
                 }
             }
         }
-        "Status" => {
-            let commands = item.get("commands").and_then(Value::as_array);
-            if !commands.is_some_and(|c| !c.is_empty()) {
-                return Err(at("component Status needs commands"));
+        "Badge" => {
+            if let Some(tone) = item.get("tone") {
+                if !matches!(tone.as_str(), Some("ok" | "warn" | "acc" | "neutral")) {
+                    return Err(at("tone must be ok, warn, acc or neutral"));
+                }
             }
         }
         _ => {}
