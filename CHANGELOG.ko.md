@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-27
+- F1290-14-4b: 섹션 계약에서 `actions`, 섹션 접기와 섹션 크기를 뺀다. 사이드바에는 divider가 없고, validator는 `actions`를 가진 manifest와 `folded` 또는 `sizes`를 가진 저장 사이드바 항목을 거부한다.
 - F1290-23: 홈의 경로 행은 콜론이 있는 설명을 보이며, 여백·간격·글자 크기는 선언된 빈 행 측정값에서 온다.
 - F1290-23: 프로젝트 그룹 캡션은 목록 안에서 측정값 그룹 여백만큼 들어가며, 11 point 굵기 650이다.
 - F1290-33: 작업 화면의 닫힌 설정 힌트는 components_settings.go의 컴포넌트 drawClosedHint가 그리고, closed_hint.go는 표시 조건을 담는다.
