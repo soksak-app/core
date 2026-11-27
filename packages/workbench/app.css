@@ -710,7 +710,9 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
 .notice-center__head { display: flex; align-items: center; gap: var(--toast-gap); padding: var(--notice-head-pad); }
 .notice-center__head strong { flex: 1; font-size: var(--notice-title-size); font-weight: 650; }
 .notice-center__head button, .notice-center__read, .notice-center__settings, .notice-center__close { display: inline-flex; align-items: center; justify-content: center; width: var(--notice-icon-box); height: var(--notice-icon-box); border: 0; border-radius: var(--notice-radius-sm); background: none; color: var(--fg2); cursor: pointer; padding: 0; }
-.notice-center__read svg, .notice-center__settings svg, .notice-center__close svg { width: var(--notice-glyph); height: var(--notice-glyph); }
+.notice-center__read svg, .notice-center__close svg { width: var(--notice-glyph); height: var(--notice-glyph); }
+/* The gear of the notice center is the settings icon of the title bar gear, at its size and stroke (docs/spec/notifications.md#notice-center). */
+.notice-center__settings svg { width: var(--act-icon); height: var(--act-icon); }
 .notice-center__read:disabled { opacity: var(--button-disabled-opacity); cursor: not-allowed; }
 .notice-center__filters { display: flex; align-items: center; gap: var(--toast-gap); height: var(--notice-seg-h); padding: var(--notice-bar-pad); border-bottom: var(--bw) solid var(--rule); }
 .notice-center__filters button { border: 0; background: none; color: var(--muted); font: inherit; font-size: var(--text-caption); cursor: pointer; padding: 0 var(--notice-filter-pad); height: var(--notice-seg-h); }

@@ -48,6 +48,7 @@
 - F1317-1: The test of the 언어 row expects the scope `global only` that the spec row states, not `global`.
 - F1317-2: The page-wire case of the Installed page gives each registry entry its maker, categories and update date, so the plugin state reads and the notice of each incompatible plugin is drawn.
 - F1317-4: The web home page icons read the chrome metric home-icon-stroke, as the mygo home page does, instead of a stroke width written in designIcon.
+- F1317-5: The notice-center gear takes the title bar gear size, and the settings chip gear draws the settings icon of the title bar gear.
 
 ## 2026-11-27
 - F1312-1: The fix-button test sets the window tall enough to press the fix button of the first width.

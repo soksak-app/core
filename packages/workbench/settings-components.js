@@ -4,7 +4,7 @@
 import { isSettingAddress } from "@soksak/plugin-api";
 import { CHROME } from "./chrome-metrics.js";
 import { mark } from "./commands.js";
-import { designIcon } from "./icons.js";
+import { designIcon, icon } from "./icons.js";
 import { hideTabError, showTabError } from "./settings-errors.js";
 import shortcutTable from "./shortcuts.json" with { type: "json" };
 
@@ -70,7 +70,7 @@ export function chipOpen() {
   const el = element("button", "settings-chip__open");
   el.type = "button";
   el.dataset.expose = "core.settings-tab.chip";
-  el.insertAdjacentHTML("afterbegin", designIcon("settings"));
+  el.insertAdjacentHTML("afterbegin", icon("settings"));
   el.append("설정");
   return el;
 }
