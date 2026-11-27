@@ -72,3 +72,22 @@ test("a Status of core.setup before its first read draws no rows", () => {
   const section = sectionOf([{ component: "Status", source: "core.setup", label: "연동", commands: ["core.setup.install"] }]);
   assert.equal(section.querySelectorAll(".set-status__row").length, 0);
 });
+
+test("a Chip with remove true draws the × of each chip, which runs the item command with the value of the chip", () => {
+  const section = sectionOf([{ component: "Chip", label: "표시", values: [{ value: "dom", label: "DOM" }, { value: "gpu", label: "GPU" }],
+    remove: true, command: "core.settings.open" }]);
+  const buttons = [...section.querySelectorAll(".set-chip__x")];
+  assert.deepEqual(buttons.map((button) => button.dataset.command), ["core.settings.open", "core.settings.open"]);
+  assert.deepEqual(buttons.map((button) => JSON.parse(button.dataset.params)), [{ value: "dom" }, { value: "gpu" }]);
+});
+
+test("a Chip with remove false or without remove draws no × on its chips", () => {
+  for (const item of [
+    { component: "Chip", label: "표시", values: [{ value: "dom", label: "DOM" }], remove: false, command: "core.settings.open" },
+    { component: "Chip", label: "표시", values: [{ value: "dom", label: "DOM" }], command: "core.settings.open" },
+  ]) {
+    const section = sectionOf([item]);
+    assert.equal(section.querySelectorAll(".set-chip__x").length, 0);
+    assert.equal(section.querySelectorAll(".set-chip").length, 1);
+  }
+});
