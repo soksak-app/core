@@ -45,7 +45,8 @@ function ordered(list) {
  * Creates the project home. The home draws into root; render redraws it from the registry, and state reads the screen.
  */
 export function createHome(root) {
-  const list = parts.homeRegion("home__list", { role: "list" });
+  const list = parts.homeRegion("home__list", { role: "listbox" });
+  list.setAttribute("aria-label", "프로젝트");
   const actionsRow = parts.homeRegion("home__actions");
   const form = parts.homeRegion("home__form", { hidden: true });
   root.replaceChildren(parts.homeScreen({
@@ -140,14 +141,14 @@ export function createHome(root) {
     const day = project.lastOpened === undefined || project.lastOpened === null ? '' : dayLabel(project.lastOpened, Date.now());
     const pinTitle = project.pinned ? '고정 풀기' : '위에 고정';
     const pin = parts.homeRowAction({
-      className: 'home-row__pin act', iconName: 'star', title: pinTitle, label: `${project.title} ${pinTitle}`,
+      className: 'home-row__pin act', iconName: project.pinned ? 'pinOn' : 'pin', pressed: Boolean(project.pinned), title: pinTitle, label: `${project.title} ${pinTitle}`,
       expose: 'core.home.pin', command: 'core.home.pin', params: { project: project.id },
     });
     const remove = parts.homeRowAction({
       className: 'home-row__remove act', iconName: 'close', title: `${project.title} 목록에서 빼기`, label: `${project.title} 목록에서 빼기`,
       expose: 'core.home.remove-ask', command: 'core.home.confirm', params: { project: project.id, answer: 'ask' },
     });
-    row.append(parts.homeRowMark([...project.title][0] ?? ''), main, parts.homeRowMeta(project.spaces.length, day), pin, remove);
+    row.append(parts.homeRowMark(([...project.title][0] ?? '').toUpperCase(), project.id), main, parts.homeRowMeta(project.spaces.length, day), pin, remove);
     return row;
   }
 
@@ -196,9 +197,9 @@ export function createHome(root) {
   /** The actions row: the new project button and the open folder button. */
   function renderActions() {
     if (actionsRow.children.length) return;
-    const add = parts.homeButton('새 프로젝트', { tone: 'primary', expose: 'core.home.add', command: 'core.home.form.open', params: { mode: 'create' } });
-    const open = parts.homeButton('폴더 열기', { expose: 'core.home.open-folder', command: 'core.home.form.open', params: { mode: 'open' } });
-    const clone = parts.homeButton('Git 저장소 가져오기', { expose: 'core.home.import', command: 'core.home.form.open', params: { mode: 'import' } });
+    const add = parts.homeButton('새 프로젝트', { tone: 'primary', icon: 'plus', expose: 'core.home.add', command: 'core.home.form.open', params: { mode: 'create' } });
+    const open = parts.homeButton('폴더 열기', { icon: 'folder', expose: 'core.home.open-folder', command: 'core.home.form.open', params: { mode: 'open' } });
+    const clone = parts.homeButton('git 저장소 가져오기', { icon: 'refresh', expose: 'core.home.import', command: 'core.home.form.open', params: { mode: 'import' } });
     actionsRow.append(add, open, clone);
   }
 
