@@ -18,7 +18,7 @@
 
 1. SOKSAK 로고와 줄 어디서 시작할까?. 이 글은 명령이 없다.
 2. 자리 표시(placeholder) 문구 프로젝트 찾기 또는 폴더 경로 붙여넣기를 가진 검색 칸(element `core.home.search`). 홈이 보이면 칸이 포커스를 받는다. 입력하면 `core.home.search {query}`를 실행하며, 목록은 각 프로젝트를 이름과 경로로 맞춘다. `core.home.search.focus`는 칸에 포커스를 두며 `cmd+o`에 묶여 있다([exposure](exposure.ko.md)). Escape는 검색어가 비어 있지 않으면 `core.home.search {query: ""}`를 실행한다. 묶인 `core.home.search.focus`의 단축키 ⌘O를 칸 뒤의 글로 보이며, 묶인 단축키가 없는 동안에는 글을 보이지 않는다.
-3. 버튼 세 개가 있는 줄. 기본 버튼인 새 프로젝트(element `core.home.add`)는 `core.home.form.open {mode: "create"}`를 실행한다. 폴더 열기는 `core.home.form.open {mode: "open"}`을 실행하며, 이는 기존 폴더를 받아들이는 폼을 연다. Git 저장소 가져오기(element `core.home.import`)는 `core.home.form.open {mode: "import"}`를 실행하며, 이는 저장소를 복제하는 폼을 연다([프로젝트 폴더](#프로젝트-폴더)).
+3. 버튼 세 개가 있는 줄. 기본 버튼인 새 프로젝트(element `core.home.add`)는 `core.home.form.open {mode: "create"}`를 실행한다. 폴더 열기(element `core.home.open-folder`)는 `core.home.form.open {mode: "open"}`을 실행하며, 이는 기존 폴더를 받아들이는 폼을 연다. Git 저장소 가져오기(element `core.home.import`)는 `core.home.form.open {mode: "import"}`를 실행하며, 이는 저장소를 복제하는 폼을 연다([프로젝트 폴더](#프로젝트-폴더)).
 4. 프로젝트 목록. 고정한 프로젝트가 먼저 묶음 제목 고정 아래에 나온다. 나머지 프로젝트는 묶음 제목 최근 아래에 나오며, 최근 묶음 제목은 고정한 프로젝트가 있는 동안에만 보인다. 각 묶음 안의 순서는 마지막으로 연 시각의 최신순이다. 목록에는 정렬 컨트롤이 없다. 줄의 어느 곳을 누르든 `core.home.open {project}`를 실행하며, 프로젝트를 그 자리에서 연다. 각 줄은 한 줄에 다음을 보여 준다:
    - 이름의 첫 글자를 담은 문자 정사각형. 적용된 테마의 text 토큰과 함께 accent 토큰을 쓴다.
    - 이름. `core.home.open {project}`를 실행하는 버튼이다(element `core.home.open`). 열린 프로젝트는 배지 열림을 보여 준다.
@@ -35,7 +35,7 @@
 
 프로젝트 홈의 제목줄에는 설정 버튼 하나만 보인다([창 도구](external-sidebars.ko.md#창-도구)). 제목줄 로고는 `core.projects.browse`를 실행한다. 이 명령은 현재 작업을 유지하면서 그 창에 프로젝트 홈을 보여 준다. 작업 화면의 상태 막대에 있는 항목 홈은 `core.home.show`를 실행하며, 같은 방식으로 그 창에 프로젝트 홈을 보여 준다. 프로젝트를 선택하거나 작업으로 돌아오면 작업 화면을 복원한다. 새 창은 항상 프로젝트가 배정되지 않은 창을 만든다. macOS에서는 모든 창을 닫아도 이 동작을 쓸 수 있도록 앱을 유지한다. Command/Ctrl+Shift+N과 macOS Dock 메뉴는 같은 동작을 실행한다. 프로젝트 홈은 프로젝트 작업 화면에서 돌아온 경우에도 항상 공통 설정을 쓴다. 작업 화면으로 돌아가면 그 프로젝트의 덮어쓰기를 다시 적용한다.
 
-프로젝트 홈이 선언하는 명령과 element는 다음과 같다: `core.home.show`, `core.home.search`, `core.home.search.focus`, `core.home.select`, `core.home.open`, `core.home.form.open`, `core.home.import`, `core.home.pin`, `core.home.confirm`, `core.home.remove`, `core.home.no-results`, `core.home.add`, `core.home.remove-ask`, `core.home.back`, `core.home.status.projects`, `core.home.status.open`, `core.home.status.plugins`, `core.home.status.back`, `core.home.status.new`. 상태 `core.home`은 `query`(검색 문구), `selected`(선택한 줄의 프로젝트 id 또는 `null`), `rows`(보이는 순서의 프로젝트 id), `previewErrors`, `folderErrors`, 상태줄용 `projects`(프로젝트 수), `open`(창이 연 프로젝트 수), `plugins`(`enabled`, `installed` 수)를 보고한다.
+프로젝트 홈이 선언하는 명령과 element는 다음과 같다: `core.home.show`, `core.home.search`, `core.home.search.focus`, `core.home.select`, `core.home.open`, `core.home.form.open`, `core.home.import`, `core.home.open-folder`, `core.home.pin`, `core.home.confirm`, `core.home.remove`, `core.home.no-results`, `core.home.add`, `core.home.remove-ask`, `core.home.back`, `core.home.status.projects`, `core.home.status.open`, `core.home.status.plugins`, `core.home.status.back`, `core.home.status.new`. 상태 `core.home`은 `query`(검색 문구), `selected`(선택한 줄의 프로젝트 id 또는 `null`), `rows`(보이는 순서의 프로젝트 id), `previewErrors`, `folderErrors`, 상태줄용 `projects`(프로젝트 수), `open`(창이 연 프로젝트 수), `plugins`(`enabled`, `installed` 수)를 보고한다.
 
 ## 프로젝트 폴더
 
