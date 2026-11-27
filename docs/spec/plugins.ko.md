@@ -221,7 +221,7 @@ agent CLI처럼 프로그램이 사람의 login을 필요로 하는 plugin은 `p
 - `login`은 home에서 CLI의 login을 실행하며, CLI는 system 기본 browser를 연다. 0으로 끝나면 login이 끝난 것이다. 취소가 실행을 취소한다.
 - `logout`은 home의 login을 끝내고 0으로 끝난다.
 
-다른 종료 상태, 잘린 출력, 다른 형식의 출력은 place `settings <plugin>`의 error display에 `account <name>: <program> <reason>`로 보인다. 같은 text가 `status` 실행이 상태를 읽을 때까지 계정 행의 error가 된다. workbench는 plugin page가 보일 때, 추가, login, logout, 이름 변경 뒤, 그리고 창이 key window가 될 때 각 계정의 `status`를 실행하며, 한 plugin에서 한 번에 하나씩 실행한다. terminal에서나 그 끝에 맞아 애플리케이션 밖에서 바뀐 login은 event를 보내지 않으므로, key window가 되는 창이 다시 읽는다. timer는 읽지 않는다.
+다른 종료 상태, 잘린 출력, 다른 형식의 출력은 place `settings <plugin>`의 error display에 `account <name>: <program> <reason>`로 보인다. 같은 text가 `status` 실행이 상태를 읽을 때까지 계정 행의 error가 된다. workbench는 plugin page가 보일 때, 추가, login, logout, 이름 변경 뒤, 그리고 창이 key window가 될 때 각 계정의 `status`를 실행하며, 한 plugin에서 한 번에 하나씩 실행한다. login은 프로그램의 exit(exit 0 또는 다른 status)으로 끝나며, 그 뒤 계정의 `status`를 실행한다. 취소된 login은 exit가 없어 status를 읽지 않는다. terminal에서 애플리케이션 밖에서 바뀐 login은 event를 보내지 않으므로, key window가 되는 창이 다시 읽는다. timer는 읽지 않는다.
 
 **Plugin page.** plugin page는 머리 아래, 그룹 설정 위에 그룹 계정을 계정 목록의 [control](settings.ko.md#컨트롤)로 보인다.
 

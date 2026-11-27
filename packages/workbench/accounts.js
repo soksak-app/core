@@ -285,17 +285,22 @@ export function createAccounts({ host, declarations, data, changed, failed }) {
     const record = recordOf(plugin, id);
     refuseRunning(plugin, record);
     const running = entries(logins, plugin);
+    let reply = null;
+    let failure = null;
     try {
-      const reply = await run(plugin, "login", record, (runId) => {
+      reply = await run(plugin, "login", record, (runId) => {
         running.set(id, runId);
         changed();
       });
-      if (reply === null) return null;
+    } catch (error) {
+      failure = error; // the status is read after every exit, and then the exit status is thrown.
     } finally {
       running.delete(id);
       changed();
     }
+    if (failure === null && reply === null) return null; // a cancelled run has no exit, so no status is read after it.
     readState(plugin, id);
+    if (failure !== null) throw failure;
     return null;
   }
 

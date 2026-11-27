@@ -151,6 +151,16 @@ test("a login reports running until it ends, a cancel ends it, and a login and a
   wire.finish();
 });
 
+test("a login that exits with another status reads the status after its exit and still shows its failure", { timeout: 5000 }, async () => {
+  store([{ id: "account-1", name: "업무", kind: "claude" }]);
+  const { wire, accounts } = open("accounts-login-failed");
+  await assert.rejects(accounts.login({ plugin: "agents", id: "account-1" }), /^Error: account 업무: account-login exited with 1: login refused$/);
+  await settled();
+  assert.equal(accounts.list("agents")[0].running, false);
+  assert.equal(accounts.list("agents")[0].login, true, "the status after the exit was not read");
+  wire.finish();
+});
+
 test("the commands refuse what the contract refuses before any host call", { timeout: 5000 }, async () => {
   store([{ id: "account-1", name: "업무", kind: "claude" }]);
   const { wire, accounts } = open("accounts-refused");

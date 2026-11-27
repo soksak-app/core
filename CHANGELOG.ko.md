@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1307: exit 0 이외의 status로 끝난 login도 exit 뒤 계정 status를 읽고, login error는 그대로 보인다.
 - F1309: texts and languages plan이 text catalog, resolver, status `core.language`, plugin text, 검사를 밝힌다. 작업은 현재 core release 뒤로 보류한다.
 - F1304-1: 프로젝트 명세가 폴더 열기의 element core.home.open-folder를 선언 목록과 문장에 적는다.
 - F1305: 마지막 status 실행이 실패한 계정은 그 실패의 text를 행의 error로 보이며, core.accounts 상태는 상태를 읽는 status 실행 전까지 계정마다 error를 담는다.
