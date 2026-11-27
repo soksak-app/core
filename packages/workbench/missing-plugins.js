@@ -59,11 +59,11 @@ export function missingText(group) {
  * The line of a group in the set editor of the settings page, or null when the group has no warning. It shows the title and the text of
  * the warning and its button; the sidebars show the same warning as a notice (sidebar-sections.js).
  */
-export function missingLineNode(document, group) {
+export function missingLineNode(document, group, options) {
   const line = missingText(group);
   if (line === null) return null;
   const button = line.button ? { label: line.button.label, command: line.button.command, params: line.button.params } : null;
-  return parts.missingLine(document, { plugin: group.id, title: line.title, text: line.text, button });
+  return parts.missingLine(document, { plugin: group.id, title: line.title, text: line.text, button }, options);
 }
 
 /** The chip of a missing section in the set editor: dashed and struck through, with the tooltip `<name>(<id>) plugin required`. */

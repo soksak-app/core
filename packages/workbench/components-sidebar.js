@@ -2,7 +2,7 @@
 // warning line and chip of a missing plugin, and the edge button of a hidden side (docs/spec/external-sidebars.md). Each object of these
 // modules is drawn here once, and the modules compose these components. A command is bound by the module that owns the object.
 import { mark } from "./commands.js";
-import { icon } from "./icons.js";
+import { designIcon, icon } from "./icons.js";
 
 /** Creates an element with a class and a text, in the document that owns the sidebar. */
 function element(tag, className = "", text = null, doc = document) {
@@ -12,9 +12,19 @@ function element(tag, className = "", text = null, doc = document) {
   return el;
 }
 
-/** The warning line of a missing plugin: its title and text, and its button when the warning has one. */
-export function missingLine(doc, { plugin, title, text, button }) {
+/**
+ * The warning line of a missing plugin: its title and text, and its button when the warning has one. The sidebar form (sidebar: true)
+ * starts with the warn icon of the design, in the place of the sidebar warning (settings-36 11, .miss-note.sb).
+ */
+export function missingLine(doc, { plugin, title, text, button }, { sidebar = false } = {}) {
   const node = element("div", "missing-line missing-line--warn", null, doc);
+  if (sidebar) {
+    node.classList.add("missing-line--sidebar");
+    const mark = element("span", "missing-line__icon", null, doc);
+    mark.setAttribute("aria-hidden", "true");
+    mark.innerHTML = designIcon("badge-warn");
+    node.append(mark);
+  }
   node.setAttribute("role", "status");
   node.dataset.expose = "core.sidebar.missing";
   node.dataset.plugin = plugin;
