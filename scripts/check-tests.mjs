@@ -297,6 +297,18 @@ lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-rang
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F1271",
+    implementation: [
+      { file: "packages/workbench/settings-plugins.js", symbol: "function matchesQuery(row, query) {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/settings-plugin-list.test.mjs", id: "Installed shows the rows whose category matches the query" },
+      { file: "packages/workbench/test/settings-plugin-list.test.mjs", id: "Installed shows the rows whose name, id or description matches the query" },
+    ],
+    expected: "The Installed page keeps the rows whose name, id, description or category contains the query, without regard to case.",
+    levels: ["unit"],
+  },
+  {
     id: "F1217-17-28",
     implementation: [
       { file: "packages/workbench-mygo/src/components_settings.go", symbol: "func (s *Shell) drawSelect(c *ui.Context, control *SettingsControl, pane settingsPane, width float32) {" },
