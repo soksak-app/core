@@ -93,7 +93,7 @@ test("the plugin page badges a window row whose link or order the project overri
   await ctx.run("core.settings-tab.scope", { scope: "project" });
   await ctx.run("core.settings.link", { place: "window-left", plugin: "alpha", set: "set-1", scope: "project" });
   await ctx.run("core.settings-tab.plugin", { plugin: "alpha" });
-  const windows = () => [...document.querySelectorAll(".set-group")].find((group) => group.querySelector(".set-group__name").textContent === "창 사이드바");
+  const windows = () => [...document.querySelectorAll(".set-grp")].find((group) => group.querySelector(".set-grp__title").textContent === "창 사이드바");
   const badges = (side) => [...windows().querySelector(`.set-side[data-side="${side}"]`).querySelectorAll('[data-expose="core.settings-tab.override"]')].map((el) => el.textContent);
   assert.deepEqual(badges("left"), ["a 값"], "the overridden link of the window row has no value badge");
   assert.deepEqual(badges("right"), [], "a window row without an override has a badge");

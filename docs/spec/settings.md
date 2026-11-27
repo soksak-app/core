@@ -344,6 +344,8 @@ The group `창 사이드바` has the description `이 플러그인의 탭이 포
 
 The group `카드 사이드바` has the description `카드 안쪽 네 변. 세트를 고른 변만 보이고, 위에 있는 줄부터 자리를 잡는다. 순서는 이 플러그인의 카드에만 적용된다.` It works the same way with `card-<side>` links and the key `<plugin>.card.order`. It is shown for a plugin with a surface.
 
+Both groups draw their titles in the foreground colour at 12 points in weight 650 and their descriptions at 11.5 points. Their rows stand in one card with a border and a background, and a group draws no separator after it. A window row whose side the workspace hides shows the note `포커스 동안만 보임` beside its name while the plugin links a set to that side.
+
 Every plugin has the window selectors and the card selectors that its declaration allows. The plugin declares its own settings, sections and accounts, and the core page names no plugin and no plugin setting.
 
 ### Plugin commands

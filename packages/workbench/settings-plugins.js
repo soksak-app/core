@@ -6,7 +6,7 @@ import { settingDefinitions, pluginsOfCategory, missingPluginValue } from "./set
 import { ACCOUNTS_DESCRIPTION } from "./settings-rows.js";
 import { accounts } from "./accounts-exposure.js";
 import { button, badge, element, iconButton, row, scopeMarks, select, slider, textField, toggle, choice, editable } from "./settings-controls.js";
-import { sideList } from "./settings-sides.js";
+import { sideCard, sideGroup } from "./settings-sides.js";
 import { group } from "./settings-pages.js";
 import { state, shownValue, writeScope } from "./settings-state.js";
 import { hasUpdate } from "./plugin-operations.js";
@@ -360,10 +360,10 @@ export function pluginPage(id) {
   // The group of a plugin without sections is not drawn (docs/spec/settings.md#plugin-page).
   if (unit && unit.sections.length > 0) body.push(group("섹션", "이 플러그인이 사이드바에 제공하는 섹션.", [sectionChips(unit)]));
   // The window selectors come from the loaded manifest; a plugin that is not loaded declares none, so its group does not show.
-  if (unit) body.push(group("창 사이드바", "이 플러그인의 탭이 포커스 카드의 활성 탭인 동안 쓰는 창 사이드바. 세트를 고른 변만 바뀌고, 위에 있는 줄부터 자리를 잡는다.",
-    [sideList({ order: `${id}.win.order`, place: (side) => `window-${side}`, plugin: id, title: "창 사이드바" })]));
-  if (unit?.surface) body.push(group("카드 사이드바", "카드 안쪽 네 변. 세트를 고른 변만 보이고, 위에 있는 줄부터 자리를 잡는다. 순서는 이 플러그인의 카드에만 적용된다.",
-    [sideList({ order: `${id}.card.order`, place: (side) => `card-${side}`, plugin: id, title: "카드 사이드바" })]));
+  if (unit) body.push(sideGroup("창 사이드바", "이 플러그인의 탭이 포커스 카드의 활성 탭인 동안 쓰는 창 사이드바. 세트를 고른 변만 바뀌고, 위에 있는 줄부터 자리를 잡는다.",
+    sideCard({ order: `${id}.win.order`, place: (side) => `window-${side}`, plugin: id })));
+  if (unit?.surface) body.push(sideGroup("카드 사이드바", "카드 안쪽 네 변. 세트를 고른 변만 보이고, 위에 있는 줄부터 자리를 잡는다. 순서는 이 플러그인의 카드에만 적용된다.",
+    sideCard({ order: `${id}.card.order`, place: (side) => `card-${side}`, plugin: id })));
   return body;
 }
 

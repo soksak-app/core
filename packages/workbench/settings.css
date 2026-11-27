@@ -158,6 +158,49 @@
   font-weight: 600;
 }
 
+/* A sidebar group of a plugin page: its title and description, then one card of the rows, with no separator (docs/spec/settings.md#plugin-page). */
+.set-grp {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
+}
+
+.set-grp__title {
+  margin: 0;
+  font-size: var(--text-small);
+  font-weight: 650;
+  color: var(--fg);
+}
+
+.set-grp__desc {
+  margin: 0;
+  font-size: var(--text-caption);
+  color: var(--muted);
+}
+
+.set-grp__card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  border: var(--bw) solid var(--rule);
+  border-radius: var(--r);
+  background: var(--card);
+}
+
+.set-side__label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.set-side__note {
+  color: var(--muted);
+  font-size: var(--text-caption);
+}
+
 .set-list {
   display: flex;
   flex-direction: column;

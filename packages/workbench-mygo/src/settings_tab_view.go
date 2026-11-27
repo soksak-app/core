@@ -168,6 +168,8 @@ type settingsRow struct {
 	// card says that the row is a sidebar set drawn as the card of the design's .set-row, with its buttons in a second column
 	// (docs/spec/settings.md#sidebar-sets). current says that the card is the edited set, whose edge takes the focus color.
 	card, current bool
+	// note is the focus note of a window side row, shown beside its name (docs/spec/settings.md#plugin-page).
+	note string
 	// indent says that the row depends on a parent setting, so it is indented under it, and disabled that its controls take no
 	// press while the parent is off (docs/spec/settings.md#dependency-and-validation-rules).
 	indent, disabled bool
@@ -177,6 +179,8 @@ type settingsRow struct {
 type settingsGroup struct {
 	name, text string
 	rows       []settingsRow
+	// card says that the rows of the group stand in one card under its title and text, as a sidebar group of a plugin page (docs/spec/settings.md#plugin-page).
+	card bool
 }
 
 // settingsModel is the card: its section buttons, its scope buttons, the folder of the project scope and its groups.
@@ -475,6 +479,12 @@ func (b *settingsBuilder) group(name, text string, rows ...settingsRow) {
 
 // row is a row of one control. A setting that the project overrides adds its reset button in the project tab and its mark in
 // the common tab.
+// sideGroup adds a sidebar group of a plugin page, whose rows stand in one card (docs/spec/settings.md#plugin-page).
+func (b *settingsBuilder) sideGroup(name, text string, rows ...settingsRow) {
+	b.group(name, text, rows...)
+	b.model.groups[len(b.model.groups)-1].card = true
+}
+
 func (s *Shell) row(b *settingsBuilder, name string, control *SettingsControl) settingsRow {
 	row := settingsRow{name: name, controls: []*SettingsControl{control}}
 	if control.Key != nil {
