@@ -249,6 +249,11 @@ test("SetList draws each set as the set card of the design", () => {
   assert.deepEqual([...sides(plain, "padding"), plain.columnGap, plain.borderRadius, plain.backgroundColor],
     ["var(--set-set-pad-y)", "var(--set-set-pad-x)", "var(--set-set-pad-y)", "var(--set-set-pad-x)", "var(--set-set-gap)", "var(--set-set-r)", "var(--bg)"]);
   assert.equal(place(sc.setRow({ set, usedBy: [], editing: true })).classList.contains("set-set--on"), true);
+  // The lines of the body stand set-set-line-gap apart (.set-meta and .miss-note have the margin 6 of the design), and the head holds
+  // the name, the badge and the users set-set-head-gap apart (.set-n).
+  const row = place(sc.setRow({ set, usedBy: [] }));
+  assert.equal(style(row.querySelector(".set-set__body")).rowGap, "var(--set-set-line-gap)");
+  assert.equal(style(row.querySelector(".set-set__head")).columnGap, "var(--set-set-head-gap)");
   // The DOM of the tests computes no border color from a custom property, so the rules state the colors.
   const sheet = readFileSync(new URL("../settings.css", import.meta.url), "utf8");
   const rule = (selector) => sheet.match(new RegExp(`\\n${selector.replace(".", "\\.")} \\{([^}]*)\\}`))?.[1] ?? "";

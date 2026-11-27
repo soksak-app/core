@@ -23,6 +23,8 @@ type settingsPane struct {
 	inputR, focusRing, hoverEdgeMix float32
 	// setR, setPadY, setPadX and setGap are the corner, the padding and the column gap of the set card .set-set.
 	setR, setPadY, setPadX, setGap float32
+	// setHeadGap and setLineGap are the gap of the head of a set card and the gap between the lines of its body.
+	setHeadGap, setLineGap float32
 	// toolSearchW and toolMargin are the width of the search and the margin under the toolbar of 설치됨.
 	toolSearchW, toolMargin                                                              float32
 	headH, headGap, headPadStart, headPadEnd                                             float32
@@ -70,6 +72,7 @@ func (s *Shell) readSettingsPane() settingsPane {
 		menuW: metric("set-menu-w"), menuGap: metric("set-menu-gap"), menuPadY: metric("set-menu-pad-y"), menuPadX: metric("set-menu-pad-x"),
 		menuItemH: metric("set-menu-item-h"), menuItemPadStart: metric("set-menu-item-pad-start"), menuIcon: metric("set-menu-icon"),
 		toolSearchW: metric("set-tool-search-w"), toolMargin: metric("space-3"),
+		setHeadGap: metric("set-set-head-gap"), setLineGap: metric("set-set-line-gap"),
 		setR: metric("set-set-r"), setPadY: metric("set-set-pad-y"), setPadX: metric("set-set-pad-x"), setGap: metric("set-set-gap"),
 		inputR: metric("set-r"), focusRing: metric("set-focus-ring"), hoverEdgeMix: share("set-hover-edge-mix"),
 		kbdH: metric("set-kbd-h"), kbdLine: metric("set-kbd-line"), kbdX: metric("set-kbd-x"), kbdR: metric("set-r-in"), kbdPadX: metric("space-1"),
@@ -527,10 +530,15 @@ func (s *Shell) drawSetCard(c *ui.Context, row settingsRow, pane settingsPane) {
 	card := ui.Row(s.binder.Name(c, "core.settings-tab.set-card", row.key)).Role(ui.RoleGroup).Label(row.name).FillWidth().Gap(pane.setGap).AlignItems(ui.Center).
 		Padding(pane.setPadY, pane.setPadX).BorderWidth(s.palette.BorderWidth).BorderColor(edge).Radius(pane.setR).Background(s.palette.Bg)
 	card.Children(func() {
-		// .set-set__body: each line wraps its controls with the gap space-1; .set-set__actions: the actions with the same gap.
-		ui.Column(c).Grow(1).Basis(0).MinWidth(0).Gap(pane.nameGap).Children(func() {
-			for _, line := range row.lines {
-				ui.Row(c).FillWidth().Wrap().Gap(pane.nameGap).AlignItems(ui.Center).Children(func() {
+		// .set-set__body: the lines stand set-set-line-gap apart; the head holds its controls set-set-head-gap apart, and each other line
+		// wraps its controls with the gap space-1 of the chips. .set-set__actions: the actions with the gap space-1.
+		ui.Column(c).Grow(1).Basis(0).MinWidth(0).Gap(pane.setLineGap).Children(func() {
+			for index, line := range row.lines {
+				gap := pane.nameGap
+				if index == 0 {
+					gap = pane.setHeadGap
+				}
+				ui.Row(c).FillWidth().Wrap().Gap(gap).AlignItems(ui.Center).Children(func() {
 					for _, control := range line {
 						s.drawControl(c, control, pane)
 					}

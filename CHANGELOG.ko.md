@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1250-4-7-6-1: 세트 카드의 본문은 web과 mygo 모두 디자인의 간격을 갖는다. 머리는 이름, 배지, 쓰는 곳 줄을 set-set-head-gap(6점) 간격으로 두고, 본문의 줄은 set-set-line-gap(6점) 간격으로 선다. 이전에는 두 간격 모두 4점이었다. 명세는 편집 중인 카드의 테두리를 포커스 색 대신 디자인의 acc인 rail 색으로 밝힌다.
 - F1250-4-11-1: 설정 메뉴의 검색칸은 web과 mygo 모두 디자인의 Search다. background 위의 지우기 control 없는 type text input이다. web은 set.search로 만들어 규칙 .set-search와 .set-find를 없앴고, mygo는 drawMenuSearch 대신 하나의 Search 그리기로 그린다.
 - F1250-4-7-4: 설치됨의 머리는 web과 mygo 모두 디자인의 도구 행이다. 너비 set-tool-search-w의 Search, 접근 라벨 거르기의 Segmented인 거르기, 남은 자리 뒤의 모두 업데이트 버튼이 감싸는 한 줄에 있다. 이전에는 검색칸과 거르기가 각자의 row였고, mygo의 거르기는 다섯 개의 따로 선 버튼으로 row 끝을 넘었다. web Segmented는 segment의 command, params, element 이름을 받으며, 선언된 Segmented는 선언 검사에서 두세 개의 값을 지킨다.
 - F1250-4-7-2-1: 사이드바 세트의 mygo 세트 카드는 settings-sets.js처럼 본문을 그린다. 글 색 weight 600의 이름, neutral 배치 badge, 쓰는 곳이 있는 머리 줄, 목록에서 ×가 없는 chip 줄, 경고 줄이다. 삭제 질문, 취소, 삭제가 편집과 삭제의 자리를 갖는다. element 이름이 있는 caption은 더 이상 자기 box 앞에 빈 box를 더하지 않으며, 이 빈 box가 세트 이름을 간격만큼 밀었다.

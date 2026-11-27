@@ -703,6 +703,8 @@
     "set-set-pad-y": "10px",
     "set-set-pad-x": "12px",
     "set-set-gap": "10px",
+    "set-set-head-gap": "6px",
+    "set-set-line-gap": "6px",
     "set-row-pad-y": "10px",
     "set-row-pad-x": "14px",
     "set-row-gap": "16px",
