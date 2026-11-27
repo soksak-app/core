@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1250-4: The declaration and its copies declare the settings metrics that the mygo settings tab reads: set-box-r, set-row-pad-y, set-row-pad-x, set-row-gap, set-grp-gap, set-grp-t-gap, set-grp-d-gap, set-grp-indent, set-foot-h, set-toast-h and set-toast-pad-l, with the values of the design. The switch-* metrics and slide-value-w stay declared, because the web .set-switch and .set-slide of app.css read them, and the copy in packages/sok/go/src equals its source.
 - F1250-4-7-3: A plugin row of the mygo page 설치됨 has no empty room above its name; drawSettingsRow made a plain row and then the plugin row, and the unused first row stood empty above each plugin row.
 - F1250-4-7-1: A caption that opens a mygo settings row stands at the height of its text above the next line, since it grew from a zero basis, which inside a column is its height, and the next line covered it; the caption now grows from the size of its text; the row 프로젝트 폴더 is the web row, with its label in the label area and the path in the text color followed by the button 찾아보기 in the control column.
 - F1250-4-9: A declared mygo Search with a shortcut draws the key of the shortcuts.json entry whose command is the name as macOS key text, such as ⌘O, in ui-mono-font at set-text-kbd inside an edged box set-kbd-h high and set-kbd-x from the end of the field, as the web Search does; a name with no key, more than one key, or a key without key text refuses the plugin page with an error that names it.
