@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-28
+- F1217-17-9-5: The meta line of an installed plugin row ends with the maker when the maker is not soksak.
 - F1217-17-8-2: The search of Browse has the placeholder `이름, 기능, 만든 이로 찾기` and finds a catalog plugin by its maker.
 - F1250-4-7-4-2: A small button has the declared padding set-btn-sm-pad of 8px at each side on web and mygo, and mygo draws its label at set-text-sm, as the .c-btn.sm of the design.
 - F1217-17-9-4: The card row of a plugin page before installation shows the badge 공식 after the name when the maker is soksak.

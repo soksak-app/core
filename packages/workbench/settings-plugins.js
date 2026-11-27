@@ -79,8 +79,10 @@ function categoriesOf(id) {
 /** The meta line of a plugin: its plugin categories, its key and its version (docs/spec/settings.md#plugins). A category is listed when the window loads the plugin in it. */
 function metaOf(row) {
   const version = row.installed ? `v${row.installed.version}` : row.latest ? `v${row.latest}` : "";
+  // The maker follows the version when it is not soksak (docs/spec/settings.md#installed).
+  const maker = row.maker && row.maker !== "soksak" ? row.maker : "";
   // default: a plugin without a registry entry has no package, so its key is shown (docs/spec/settings.md#plugins).
-  return [categoriesOf(row.id).join(", "), row.package ?? row.id, version].filter(Boolean).join(" · ");
+  return [categoriesOf(row.id).join(", "), row.package ?? row.id, version, maker].filter(Boolean).join(" · ");
 }
 
 /** Whether a row matches the query: its name, id, description or one of its categories contains it, without regard to case (docs/spec/settings.md#plugins). */

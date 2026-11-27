@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-28
+- F1217-17-9-5: 설치됨 플러그인 행의 메타 줄은 만든 이가 soksak이 아니면 그 이름으로 끝난다.
 - F1217-17-8-2: 찾기 페이지의 검색은 placeholder `이름, 기능, 만든 이로 찾기`를 쓰고 카탈로그 플러그인을 만든 이로도 찾는다.
 - F1250-4-7-4-2: 작은 버튼은 web과 mygo에서 선언된 padding set-btn-sm-pad 8px을 양쪽에 두고, mygo는 design의 .c-btn.sm처럼 라벨을 set-text-sm으로 그린다.
 - F1217-17-9-4: 설치 전 플러그인 페이지의 카드 행은 maker가 soksak이면 이름 뒤에 배지 공식을 보인다.
