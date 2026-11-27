@@ -18,6 +18,7 @@
 - F1314-4: mygo의 진단 page 디버그 행은 `디버그 기록`으로 쓰고, 라벨과 group을 선언에서 읽는다.
 - F1217-17-9-6: mygo 호스트의 찾아보기 카탈로그 행은 설치된 플러그인의 빠진 의존성 배지를 보인다.
 - F1314-3: 알림 센터 설정 `noticeCenterStyle`의 라벨은 디자인과 같은 `알림 센터`다(선언, 명세, 두 host). 이전 라벨은 `알림 센터 모양`이었다.
+- F1316-30: F1312는 테스트 파일만 바꿔 기능 연결이 필요 없다.
 - F1316-29: The feature link of F1310 names the case player folder cleanup and its test.
 - F1316-28: The feature link of F1305-2 names the web account row inline error and its test.
 - F1316-27: The feature link of F1305-1 names the mygo account row error and its tests.
