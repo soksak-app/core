@@ -133,6 +133,7 @@ type SettingsControl struct {
 	param      string            // the parameter that takes the value of the control
 	labels     map[string]string // the text of each option
 	hints      map[string]string // the hint that the list of a select shows after the text of an option, by value
+	variant    string            // the variant ghost or danger of a button; primary is Primary (docs/spec/settings.md#controls)
 	lo, hi     float64           // the bounds of a slider
 	unit       string
 	theme      *CatalogTheme // the theme of a swatch

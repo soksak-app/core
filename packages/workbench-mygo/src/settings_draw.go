@@ -596,17 +596,27 @@ func (s *Shell) runControl(control *SettingsControl, value any) {
 func (s *Shell) drawButton(c *ui.Context, control *SettingsControl, pane settingsPane) {
 	on := control.On != nil && *control.On
 	button := s.binder.Press(c, control.Name, control.Command.Name, control.item(), control.Command.Params)
-	edge := s.palette.Edge
-	if button.Hovered() {
-		edge = s.palette.Rail
+	// The variants of the design (.set-btn): secondary has the edge on the card, primary the rail, ghost no edge and the muted text on
+	// the page, and danger the no color mixed into the edge; a hover lays the inset over the fill, and danger the faded no color.
+	edge, fill, ink := s.palette.Edge, s.palette.Card, s.palette.Fg
+	hover := faded(s.palette.Fg, s.chromePercent("inset-mix"))
+	switch {
+	case control.Primary:
+		edge, fill, hover = s.palette.Rail, s.palette.Rail, ui.Color{}
+	case control.variant == "ghost":
+		edge, fill, ink = ui.Color{}, ui.Color{}, s.palette.Muted
+		if button.Hovered() {
+			ink = s.palette.Fg
+		}
+	case control.variant == "danger":
+		edge, ink = mixed(s.palette.No, s.palette.Edge, s.chromePercent("set-danger-edge-mix")), s.palette.No
+		hover = faded(s.palette.No, s.chromePercent("set-danger-hover-mix"))
 	}
-	fill := s.palette.Bg
 	if on {
 		fill = faded(s.palette.Fg, s.metrics.chipSelMix)
 	}
-	if control.Primary {
-		edge = s.palette.Rail
-		fill = faded(s.palette.Rail, s.metrics.chipOnMix)
+	if button.Hovered() && hover.A > 0 {
+		fill = over(fill, hover)
 	}
 	button.Padding(pane.fieldPadY, pane.buttonPadX).Border(s.palette.BorderWidth, edge).Radius(s.radiusSmall()).Background(fill).AlignItems(ui.Center).Label(control.Label)
 	if control.small {
@@ -619,9 +629,9 @@ func (s *Shell) drawButton(c *ui.Context, control *SettingsControl, pane setting
 	button.Gap(pane.buttonGap).Children(func() {
 		// A declared icon stands before the label, at the icon size of the settings menu (docs/spec/settings.md#controls).
 		if control.Icon != "" {
-			ui.Icon(c, s.designIcon(control.Icon)).Size(pane.menuIcon, pane.menuIcon).Shrink(0).TextColor(s.palette.Fg)
+			ui.Icon(c, s.designIcon(control.Icon)).Size(pane.menuIcon, pane.menuIcon).Shrink(0).TextColor(ink)
 		}
-		ui.Text(c, control.Label).FontSize(s.textControl()).TextColor(s.palette.Fg)
+		ui.Text(c, control.Label).FontSize(s.textControl()).TextColor(ink)
 	})
 }
 
@@ -983,4 +993,14 @@ func (s *Shell) badgeColor(tone string) ui.Color {
 		return s.palette.No
 	}
 	return s.palette.Muted
+}
+
+// over is the color of top laid over base, as a background color over another; a transparent base shows top alone.
+func over(base, top ui.Color) ui.Color {
+	if base.A == 0 {
+		return top
+	}
+	opaque := top
+	opaque.A = base.A
+	return mixed(opaque, base, float32(top.A)/255)
 }
