@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-27
+- F1250-4-8: 프로젝트 범위의 사이드바 너비 테스트는 그 slider를 모든 slider의 element인 core.settings-tab.set으로 부른다.
 - F1310: packages/client/testing/case-player.js가 시작한 케이스 플레이어는 close를 부르지 않고 프로세스가 끝나도 설정 폴더와 주소 폴더를 지운다.
 - F1290-14-4b: 섹션 계약에서 `actions`, 섹션 접기와 섹션 크기를 뺀다. 사이드바에는 divider가 없고, validator는 `actions`를 가진 manifest와 `folded` 또는 `sizes`를 가진 저장 사이드바 항목을 거부한다.
 - F1259-1: 폼 컴포넌트 디자인 시트 `docs/spec/cases/form-components-sheet.json`은 폼 컴포넌트 section의 13개 행을 실측한 CSS와 팩토리 크기, 각 측정값의 디자인 파일 줄과 함께 담는다. 조건은 창 1200×800, zoom 1, 밝음과 어두움이다. `packages/workbench/test/form-components-sheet.test.mjs`가 형식을 검사한다.

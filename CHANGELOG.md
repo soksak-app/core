@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-27
+- F1250-4-8: The test of the sidebar widths in project scope names their sliders core.settings-tab.set, the element of every slider.
 - F1310: A case player started by packages/client/testing/case-player.js removes its configuration folder and its address folder when its process exits, not only when close runs.
 - F1290-14-4b: The section contract drops `actions`, the fold of a section and the section size: a sidebar has no divider, and the validators refuse a manifest with `actions` and a stored sidebar entry with `folded` or `sizes`.
 - F1259-1: The form-component design sheet `docs/spec/cases/form-components-sheet.json` records the thirteen rows of the form-component section with their measured CSS and factory sizes and the design-file line of each measure, under window 1200 by 800, zoom 1, light and dark; `packages/workbench/test/form-components-sheet.test.mjs` checks its shape.

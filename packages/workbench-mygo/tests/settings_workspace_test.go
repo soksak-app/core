@@ -75,7 +75,7 @@ func TestTheSidebarWidthsTakeAPressInProjectScope(t *testing.T) {
 	for _, key := range []string{"sidebarMinWidth", "sidebarMaxWidth", "sidebarWidth"} {
 		var found bool
 		for _, control := range f.modal().Controls {
-			if control.Name == "core.settings-tab.step" && control.Key != nil && *control.Key == key {
+			if control.Name == "core.settings-tab.set" && control.Key != nil && *control.Key == key {
 				found = true
 				if control.Disabled {
 					t.Fatalf("the width %s takes no press in project scope", key)
