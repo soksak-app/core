@@ -2,9 +2,12 @@ package workbench_test
 
 import (
 	"image/color"
+	"math"
 	"testing"
 
 	"github.com/egoist/mygo/ui"
+
+	workbench "github.com/soksak-app/core/packages/workbench-mygo/src"
 )
 
 // TestASetRowIsDrawnAsACardWithItsActionsInASecondColumn checks the set row of Sidebar sets as the card of the design's .set-row: the
@@ -83,5 +86,42 @@ func TestASetCardHasItsHeadOnOneLineAndChipsWithoutRemoval(t *testing.T) {
 	no := exposedNodeOf(f, "core.settings-tab.confirm-no", "confirm-no:set-1").Bounds
 	if ask.X < card.X+card.W/2 || ask.X+ask.W > no.X {
 		t.Errorf("the question %+v does not stand in the actions column before 취소 %+v of the card %+v", ask, no, card)
+	}
+}
+
+// TestASetCardSpacesItsLinesAsTheDesign checks the spacing of the body of a set card as the .set-row of the design: the head holds the name
+// and the layout badge set-card-name-gap apart (.set-n), and the line of the chips starts set-card-line-gap under the head (.set-meta)
+// (docs/spec/settings.md#sidebar-sets).
+func TestASetCardSpacesItsLinesAsTheDesign(t *testing.T) {
+	f := settingsMetricsPage(t, "sets")
+	declared, err := workbench.Declared()
+	if err != nil {
+		t.Fatal(err)
+	}
+	metric := func(name string) float32 {
+		value, ok := declared.Metric(name)
+		if !ok {
+			t.Fatalf("no chrome metric %s", name)
+		}
+		return float32(value)
+	}
+	name, badge := textLeaf(f, "하나").Bounds, textLeaf(f, "목록").Bounds
+	chips := exposedNodesOf(f.tester.ElementTree(), "core.settings-tab.chip")
+	if len(chips) == 0 {
+		t.Fatal("the set list shows no section chip")
+	}
+	if gap, want := badge.X-(name.X+name.W), metric("set-card-name-gap"); math.Abs(float64(gap-want)) > 0.5 {
+		t.Errorf("the layout badge starts %v after the name, not set-card-name-gap %v", gap, want)
+	}
+	// The chips of the set 하나 are the first chips under its head.
+	bottom := max(name.Y+name.H, badge.Y+badge.H)
+	first := float32(math.Inf(1))
+	for _, chip := range chips {
+		if chip.Bounds.Y > name.Y {
+			first = min(first, chip.Bounds.Y)
+		}
+	}
+	if gap, want := first-bottom, metric("set-card-line-gap"); math.Abs(float64(gap-want)) > 0.5 {
+		t.Errorf("the chips start %v under the head, not set-card-line-gap %v", gap, want)
 	}
 }
