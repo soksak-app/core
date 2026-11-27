@@ -108,7 +108,7 @@
 - 맞는 것이 없으면 `일치하는 설정이 없다.`를 보인다.
 - 검색은 사이드바 세트 목록이나 설치 목록의 내용과 맞추지 않는다.
 - 검색 중에는 선택된 메뉴 항목이 없다. 검색어를 지우면 마지막 페이지로 돌아간다.
-- `shortcut`을 가진 Search 항목의 검색칸은 `shortcut`이 이름을 준 `shortcuts.json` 항목의 `key`를 ⌘ 형식으로 힌트에 보인다. 그 항목의 `key`가 비어 있는 동안 검색칸은 힌트를 보이지 않으며, `shortcut`이 없는 Search도 힌트를 보이지 않는다.
+- `shortcut`을 가진 Search 항목의 검색칸은 힌트로 `shortcut` 이름을 `command`로 가진 `shortcuts.json` 항목 하나의 키를 macOS 키 글자로 보인다. 수식 키를 ⌃⌥⇧⌘ 순서로 쓰고 그 뒤에 키를 쓴다(예: `⌘F`). 키가 없거나 서로 다른 키가 둘 이상인 이름, 그리고 키 글자가 없는 키는 명령 이름을 밝히는 오류다. `shortcut`이 없는 Search는 힌트를 보이지 않는다.
 - 검색은 입력 이벤트마다 불러온 데이터에서 실행한다. 타이머를 쓰지 않는다.
 
 ## 페이지
@@ -396,7 +396,7 @@ host가 없는 browser 애플리케이션에서는 페이지가 불러온 플러
 - 그 속성을 받지 않는 컴포넌트의 속성은 알 수 없는 필드로 거부한다: `values`와 `icons`(Segmented, Select, 그리고 `values`의 Chip; `icons`는 Segmented만), `min`, `max`, `step`, `unit`(Number와 Slider), `kind`와 `maxLength`(Text), `placeholder`(Text와 Search), `shortcut`(Search), `remove`(Chip), `tone`(Badge), `variant`, `size`, `icon`, `disabled`(Button), `commands`(명령을 이름으로 가지는 [컨트롤](#컨트롤)의 데이터 컴포넌트);
 - 항목의 `scope`가 `"global"`이 아니거나, `key`가 없는 항목에 `scope`가 있는 경우;
 - Folder에 `command`가 없거나, `command`가 이름이 아니거나, `default`가 2048자 이하의 절대 경로 또는 `~/`로 시작하는 경로가 아닌 경우;
-- Search의 `shortcut`이 `shortcuts.json` 항목 중 어느 것도 `command`로 선언하지 않은 경우;
+- Search의 `shortcut`이 `shortcuts.json` 항목 중 어느 것도 `command`로 선언하지 않거나, 서로 다른 키를 가진 항목 여럿이 선언한 경우;
 - AccountList에 `source`가 없거나, `commands`가 여섯 개가 아니거나, 위치의 이름이 플러그인이 `exposes`로 노출하지 않는 명령인 경우(핵심 항목은 핵심 선언 옵션이 선언하지 않은 명령). 위치와 이름을 밝혀 거부한다;
 - 핵심 테마 기본값의 토큰을 카탈로그의 모든 테마가 선언하지 않는 경우;
 - Segmented의 `icons` 키가 값 중 하나가 아니거나 값이 `workbench.json` 아이콘 맵의 이름이 아닌 경우; Button의 `icon`이 그 맵의 이름이 아닌 경우; Text의 `placeholder`가 텍스트가 아닌 경우;
@@ -424,7 +424,7 @@ host가 없는 browser 애플리케이션에서는 페이지가 불러온 플러
 | Text | `key`, `kind`(`text` 또는 `address`), `maxLength`(`text`는 필수, `address`는 없음), `placeholder`? | 한 줄. Enter와 blur에서 값을 저장한다. `address`는 빈 값이거나 최대 2048자의 `http` 또는 `https` 주소다 | `core.settings.change {key, value, scope}` |
 | Number | `key`, `min`, `max`, `step`?, `unit`? | 28 point 상자 하나에 든 스테퍼 `− 값 단위 +`. `min`부터 `max`까지의 정수 | `core.settings.change {key, value, scope}` |
 | Slider | `key`, `min`, `max`, `step`, `unit` | 네 가지 모두 필수. `min`은 `max`보다 작다. 값은 단위를 안에 둔 편집 가능한 숫자 상자이며, 드래그는 놓을 때 명령을 한 번 실행한다. 상자에 입력하면 같은 명령을 실행한다 | `core.settings.change {key, value, scope}` |
-| Search | `command`, `placeholder`?, `shortcut`?(명령 이름이다. 필드에 초점을 두는 [shortcuts.json](../../packages/workbench/shortcuts.json) 항목의 `command`이며, 검색칸은 `core.settings-tab.find.focus`를 매개변수 `{item}`과 함께 이름으로 준다. 핵심 선언 검사와 sok 설치 리더는 어떤 항목도 선언하지 않은 이름을 거부한다. 힌트는 항목의 `key`를 ⌘ 형식으로 보이며, `key`가 비어 있는 동안에는 힌트가 없다) | 한 줄. 입력한 글과 함께 `command`를 실행한다. `command`가 필요하다 | 항목의 `command` |
+| Search | `command`, `placeholder`?, `shortcut`?(이름이다. 필드에 초점을 두는 명령을 가진 [shortcuts.json](../../packages/workbench/shortcuts.json) 항목 하나의 `command`다. 필드는 그 항목의 키를 macOS 키 글자로 보인다. 수식 키를 ⌃⌥⇧⌘ 순서로 쓰고 그 뒤에 키를 쓴다(예: `⌘F`). 키가 없거나 둘 이상인 이름은 오류다. 선언된 경우에만 힌트를 보인다)) | 한 줄. 입력한 글과 함께 `command`를 실행한다. `command`가 필요하다 | 항목의 `command` |
 | Badge | `source` | `tone`은 `ok`, `warn`, `acc`, `neutral` 중 하나다. `err`는 톤이 아니다. 오류 색은 각 오류를 애플리케이션 로그에 쓰는 오류 표시 경로의 것이기 때문이다 | 없음 |
 | Chip | `values` 또는 `source`, `command`, `remove`? | 값마다 칩 하나. `remove`는 불리언이며, 제거할 수 있는 칩은 × 를 위해 칩의 값과 함께 그 `command`를 실행한다 | 항목의 `command` |
 | Order | `key`, `rowControls`?(`"toggle"`과 `{"select": "sidebar-sets", "prefix": "<배치 접두어>"}`의 목록), `note`?(`focus`) | 네 방향, 각각 한 번. `toggle`은 변마다 스위치이며 키는 변 이름이다. `select`는 `<prefix><side>`의 연결 세트이며, 같은 변의 `toggle`이 꺼져 있는 동안 비활성이다. `note` `focus`는 각 창 행에 [플러그인 페이지](#플러그인-페이지)의 포커스 안내를 보인다 | 전체 새 목록과 함께 `core.settings.change {key, value, scope}`; `select`는 `core.settings.link {place, plugin, set, scope}`를 실행 |

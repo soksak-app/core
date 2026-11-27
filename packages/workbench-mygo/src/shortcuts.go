@@ -2,6 +2,7 @@ package workbench
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/egoist/mygo/ui"
@@ -42,6 +43,53 @@ func ParseShortcut(text string) (ui.Modifiers, ui.Key, error) {
 		return mods, ui.Key0 + ui.Key(name[0]-'0'), nil
 	}
 	return 0, 0, fmt.Errorf("shortcut %s has the unknown key %s", text, name)
+}
+
+// shortcutModifierText is the macOS symbol of each modifier of the shortcut table, in the display order ⌃⌥⇧⌘.
+var shortcutModifierText = []struct{ name, text string }{{"ctrl", "⌃"}, {"opt", "⌥"}, {"shift", "⇧"}, {"cmd", "⌘"}}
+
+// shortcutKeyText is the macOS key text of each named key of the shortcut table; a single letter or digit is its upper case.
+var shortcutKeyText = map[string]string{"Backspace": "⌫", "Enter": "↩", "Escape": "⎋", "Tab": "⇥", "ArrowUp": "↑", "ArrowDown": "↓", "ArrowLeft": "←", "ArrowRight": "→"}
+
+// ShortcutText is the macOS key text of the shortcut table entry whose command is name, such as ⌘F (docs/spec/settings.md#controls).
+// A name with no key, with several different keys, with a modifier that has no symbol or with a key that has no key text is an error
+// that names the command.
+func ShortcutText(name string, table []Shortcut) (string, error) {
+	var keys []string
+	for _, entry := range table {
+		if entry.Command == name && !slices.Contains(keys, entry.Key) {
+			keys = append(keys, entry.Key)
+		}
+	}
+	if len(keys) == 0 {
+		return "", fmt.Errorf("the shortcut %s has no key in shortcuts.json", name)
+	}
+	if len(keys) > 1 {
+		return "", fmt.Errorf("the shortcut %s has %d keys in shortcuts.json: %s", name, len(keys), strings.Join(keys, ", "))
+	}
+	parts := strings.Split(keys[0], "+")
+	key := parts[len(parts)-1]
+	for _, part := range parts[:len(parts)-1] {
+		if !slices.ContainsFunc(shortcutModifierText, func(modifier struct{ name, text string }) bool { return modifier.name == part }) {
+			return "", fmt.Errorf("the shortcut %s has the modifier %s, which has no key text", name, part)
+		}
+	}
+	var text strings.Builder
+	for _, modifier := range shortcutModifierText {
+		if slices.Contains(parts[:len(parts)-1], modifier.name) {
+			text.WriteString(modifier.text)
+		}
+	}
+	if len(key) == 1 {
+		text.WriteString(strings.ToUpper(key))
+		return text.String(), nil
+	}
+	symbol, ok := shortcutKeyText[key]
+	if !ok {
+		return "", fmt.Errorf("the shortcut %s has the key %s, which has no key text", name, key)
+	}
+	text.WriteString(symbol)
+	return text.String(), nil
 }
 
 // boundShortcut is a row of the workbench with its key and its condition.
