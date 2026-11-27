@@ -8,7 +8,7 @@ import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { JSDOM } from "jsdom";
-import { matchesSchema, normalizeSidebarDefaults, validateManifest, validateReleaseFiles } from "@soksak/plugin-api";
+import { matchesSchema, normalizeSidebarDefaults, settingDeclarations, validateManifest, validateReleaseFiles } from "@soksak/plugin-api";
 
 import {
   documentAddress, followedSurface, FOOTER, regionVisibility, startLayoutProbe, startProbeSection,
@@ -104,7 +104,7 @@ test("the layout probe manifests satisfy the installation contract and only the 
   ]);
   assert.deepEqual(probe.sections.map((section) => section.height), [96, 64, "fill", 72]);
   assert.deepEqual(probe.surface.opens.extensions, ["lprobe"]);
-  assert.deepEqual(Object.values(probe.settings).map((setting) => setting.type), ["enum", "integer", "string"]);
+  assert.deepEqual(Object.values(settingDeclarations(probe)).map((setting) => setting.type), ["enum", "integer", "string"]);
 });
 
 test("the tab view and a section view together serve every declared status and register every declared command", { timeout: 5000 }, async () => {
