@@ -1328,7 +1328,7 @@
               "default": "midnight"
             },
             {
-              "component": "Select",
+              "component": "Segmented",
               "label": "모드",
               "key": "mode",
               "default": "dark",
@@ -1546,7 +1546,7 @@
           "description": "프로젝트를 여는 방식. 모든 프로젝트에 적용되며, 이미 열린 창은 그대로 둔다.",
           "items": [
             {
-              "component": "Select",
+              "component": "Segmented",
               "label": "열기 방식",
               "key": "projectOpening",
               "default": "windows",
@@ -1763,7 +1763,7 @@
           "description": "메모리 절약을 켜면 숨긴 지 정한 시간이 지난 탭을 내리고, 다시 보일 때 저장된 상태로 연다.",
           "items": [
             {
-              "component": "Select",
+              "component": "Segmented",
               "label": "보기 프로세스",
               "key": "viewProcess",
               "default": "plugin",
