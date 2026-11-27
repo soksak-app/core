@@ -71,7 +71,7 @@ func (s *Shell) buildLook(b *settingsBuilder) error {
 	if err != nil {
 		return err
 	}
-	b.group("형태", "테마가 준 값에서 시작한다. 통로를 0 으로 내리면 카드가 선 하나를 공유한다.",
+	b.group("형태", "테마가 준 값에서 시작한다.",
 		s.row(b, "통로", s.slide(b, "gap", shape["gap"], "px")),
 		s.row(b, "모서리", s.slide(b, "radius", shape["radius"], "px")),
 		font,

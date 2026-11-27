@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1217-17-1: The shape group shows only the description that the spec states.
 - F1217-17-1: The mygo focus and rule choices show their values, as the spec states for choices that the page does not label.
 - F1217-17-8: The browse row shows the package of the plugin before its version.
 - F1250-2-0d: The Go and Rust readers check each AccountList command by its position: a command must be one the plugin exposes in exposes.commands, and the refusal names the position and the name.
