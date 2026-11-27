@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1250-4-3: 모든 mygo 설정 페이지의 head가 내용 높이를 가져서, 스크롤 pane이 그 아래에서 시작하고 모양 같은 페이지의 scope 줄을 더 이상 덮지 않는다.
 - F1250-4: disabled mygo Button item은 누름을 받지 않고 settings의 disabled opacity로 그려지며, disabled인 동안 선언이 허용하는 command 없는 Button은 binder 실패 대신 status에 command 없이 그려진다.
 - F1250-4: iconOnly인 mygo Button item은 web Button component처럼 디자인의 정사각형 icon button이다. 폭과 높이가 같고, icon만 그리며 보이는 label이 없고, label을 tip과 accessible name으로 쓴다.
 - F1250-4: mygo Slider item의 값은 web Slider component처럼 input 높이에 단위를 안에 둔 편집 가능한 number box다. 입력한 숫자는 slider의 command를 실행하고, settings store는 범위 안의 숫자가 아닌 글을 오류 표시 경로로 거부한다.

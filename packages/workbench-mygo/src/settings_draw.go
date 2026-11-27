@@ -224,13 +224,8 @@ func (s *Shell) settingsTabInFront() bool { return s.settingsTab.open }
 // drawSettingsHead draws the title of the page, its description and the scope control with the folder caption of the project scope.
 func (s *Shell) drawSettingsHead(c *ui.Context, model *settingsModel, width float32, pane settingsPane) {
 	w := &s.settingsTab
-	// The head has the head height. The head of a plugin page grows with its back button and its description lines.
+	// The head has the height of its content, so the pane below it covers none of its lines (docs/spec/settings.md#pages).
 	head := ui.Column(c).Width(width).Shrink(0).Padding(pane.paneTop, pane.paneX, 0, pane.paneX)
-	if model.pluginHead != nil {
-		head.MinHeight(pane.headH)
-	} else {
-		head.Height(pane.headH)
-	}
 	head.Children(func() {
 		if plugin := model.pluginHead; plugin != nil {
 			// The page of a plugin draws its name and its description once, here (docs/spec/settings.md#plugin-page).
