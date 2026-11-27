@@ -314,7 +314,7 @@ func (s *Shell) settingsInputsChanged() {
 func (s *Shell) SettingsModelBuilds() int { return s.settingsTab.builds }
 
 func newSettingsTab() settingsTab {
-	return settingsTab{page: "look", scope: "common", filter: "all", back: "installed", browse: settingsBrowse{limit: settingsBrowseFirst}, drafts: map[string]string{}}
+	return settingsTab{page: "look", scope: "common", filter: "all", back: "installed", browse: settingsBrowse{limit: settingsBrowseFirst, maker: "all"}, drafts: map[string]string{}}
 }
 
 // builder adds the controls of a card in document order.
@@ -1061,7 +1061,7 @@ func (s *Shell) settingsStatus() (any, error) {
 		rows[i] = settingsRowValue{Key: row.key, Name: row.name, Description: optional(row.description)}
 	}
 	status := settingsTabStatus{Page: w.page, Scope: w.scope, Find: w.find, Query: w.query, Filter: w.filter, Back: w.back,
-		Browse:   settingsBrowseStatus{Query: w.browse.query, HideInstalled: w.browse.hideInstalled, Shown: model.shown},
+		Browse:   settingsBrowseStatus{Query: w.browse.query, HideInstalled: w.browse.hideInstalled, Maker: w.browse.maker, Shown: model.shown},
 		Listed:   settingsList(model.listed),
 		Actions:  settingsList(model.actions),
 		Rows:     settingsList(rows),
@@ -1626,16 +1626,18 @@ type windowParam struct {
 	Group  string `json:"group,omitempty"`
 	Answer string `json:"answer,omitempty"`
 	// HideInstalled is the switch of Browse, and More asks for the next rows of Browse.
-	HideInstalled *bool   `json:"hideInstalled,omitempty"`
-	More          bool    `json:"more,omitempty"`
-	Filter        string  `json:"filter,omitempty"`
-	Scope         string  `json:"scope,omitempty"`
-	Plugin        *string `json:"plugin,omitempty"`
-	Query         *string `json:"query,omitempty"`
-	Set           *string `json:"set,omitempty"`
-	Name          *string `json:"name,omitempty"`
-	Kind          *string `json:"kind,omitempty"`
-	ID            *string `json:"id,omitempty"`
+	HideInstalled *bool `json:"hideInstalled,omitempty"`
+	// Maker is the choice of the segment 만든 이 of Browse.
+	Maker  *string `json:"maker,omitempty"`
+	More   bool    `json:"more,omitempty"`
+	Filter string  `json:"filter,omitempty"`
+	Scope  string  `json:"scope,omitempty"`
+	Plugin *string `json:"plugin,omitempty"`
+	Query  *string `json:"query,omitempty"`
+	Set    *string `json:"set,omitempty"`
+	Name   *string `json:"name,omitempty"`
+	Kind   *string `json:"kind,omitempty"`
+	ID     *string `json:"id,omitempty"`
 }
 
 // windowAct is a command of the open window.

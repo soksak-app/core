@@ -256,7 +256,9 @@ export function browsePage() {
   const query = state.browse.query.trim().toLowerCase();
   const hide = state.browse.hideInstalled;
   const all = catalogRows().toSorted((a, b) => a.name.localeCompare(b.name));
+  const maker = state.browse.maker;
   const matched = all.filter((row) => (!hide || row.installed === null)
+    && (maker === "all" || (maker === "official") === (row.maker === "soksak"))
     // default: a row field without text contributes no text to the search.
     && (query === "" || [row.name, row.id, row.description, row.maker].some((text) => String(text ?? "").toLowerCase().includes(query))));
   const shown = matched.slice(0, state.browse.shown);
@@ -275,12 +277,17 @@ export function browsePage() {
 export function browseHead(all, shown) {
   const hide = state.browse.hideInstalled;
   const query = state.browse.query.trim().toLowerCase();
-  const search = searchField({ placeholder: "이름, 기능, 만든 이로 찾기", now: state.browse.query, command: "core.settings-tab.browse", params: { hideInstalled: hide }, expose: "core.settings-tab.browse-search" });
+  const maker = state.browse.maker;
+  const search = searchField({ placeholder: "이름, 기능, 만든 이로 찾기", now: state.browse.query, command: "core.settings-tab.browse", params: { hideInstalled: hide, maker }, expose: "core.settings-tab.browse-search" });
+  const makers = segmented({
+    key: "browse-maker", label: "만든 이", now: maker, command: "core.settings-tab.browse", expose: "core.settings-tab.browse-maker",
+    options: [["all", "모두"], ["official", "공식"], ["community", "커뮤니티"]], params: (value) => ({ maker: value }),
+  });
   const switchEl = toggle("hideInstalled", hide, {
-    expose: "core.settings-tab.browse-hide", command: "core.settings-tab.browse", params: { query: state.browse.query }, valueName: "hideInstalled", label: "설치한 것 숨기기",
+    expose: "core.settings-tab.browse-hide", command: "core.settings-tab.browse", params: { query: state.browse.query, maker }, valueName: "hideInstalled", label: "설치한 것 숨기기",
   });
   const count = caption(query === "" && !hide ? `${all.length}개` : `${shown.length} / ${all.length}개`);
-  return plugBrowseHead([row({ label: "", control: search, key: "browse-query" }), row({ label: "설치한 것 숨기기", control: switchEl, key: "browse-hide" }), count]);
+  return plugBrowseHead([row({ label: "", control: search, key: "browse-query" }), row({ label: "", control: makers, key: "browse-maker" }), row({ label: "설치한 것 숨기기", control: switchEl, key: "browse-hide" }), count]);
 }
 
 /** The description line of a plugin, a named element of the plugin pages (docs/spec/settings.md#plugin-page). */

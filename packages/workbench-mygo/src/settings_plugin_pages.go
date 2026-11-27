@@ -429,6 +429,9 @@ func (s *Shell) buildBrowse(b *settingsBuilder) error {
 		if w.browse.hideInstalled && row.Installed != nil {
 			continue
 		}
+		if !browseMakerMatches(w.browse.maker, row) {
+			continue
+		}
 		if query != "" && !catalogQueryMatches(row, query) {
 			continue
 		}
@@ -445,13 +448,16 @@ func (s *Shell) buildBrowse(b *settingsBuilder) error {
 	b.model.shown = len(shown)
 
 	search := b.add(SettingsControl{Name: "core.settings-tab.browse-search", Key: text("browse-query"), Value: text(w.browse.query),
-		Command: settingCommand("core.settings-tab.browse", nil), kind: controlText, param: "query", searchable: true, Label: "이름, 기능으로 찾기"})
+		Command: settingCommand("core.settings-tab.browse", nil), kind: controlText, param: "query", searchable: true, Label: "이름, 기능, 만든 이로 찾기"})
+	makers := b.add(SettingsControl{Name: "core.settings-tab.browse-maker", Key: text("browse-maker"), Value: text(w.browse.maker), Options: settingsBrowseMakers,
+		Command: settingCommand("core.settings-tab.browse", nil), kind: choiceKind(len(settingsBrowseMakers)), param: "maker",
+		labels: map[string]string{"all": "모두", "official": "공식", "community": "커뮤니티"}})
 	hide := hideInstalledSwitch(b, w.browse.hideInstalled)
 	count := fmt.Sprintf("%d개", len(catalog))
 	if query != "" || w.browse.hideInstalled {
 		count = fmt.Sprintf("%d / %d개", len(shown), len(catalog))
 	}
-	rows := []settingsRow{{controls: []*SettingsControl{search}}, {controls: []*SettingsControl{hide}}, {description: count}}
+	rows := []settingsRow{{controls: []*SettingsControl{search}}, {controls: []*SettingsControl{makers}}, {controls: []*SettingsControl{hide}}, {description: count}}
 	for _, row := range shown {
 		b.model.listed = append(b.model.listed, row.ID)
 		rows = append(rows, s.catalogRow(b, row, catalog, busy))
@@ -471,9 +477,26 @@ func (s *Shell) buildBrowse(b *settingsBuilder) error {
 	return nil
 }
 
-// catalogQueryMatches reports whether a catalog row matches the lower-cased search text: its name, its id or its description.
+// browseMakerMatches reports whether a catalog row is in the chosen maker of the segment 만든 이: official is the maker soksak, community
+// every other maker, and all every row (docs/spec/settings.md#plugins).
+func browseMakerMatches(choice string, row PluginRow) bool {
+	switch choice {
+	case "official":
+		return row.Maker != nil && *row.Maker == "soksak"
+	case "community":
+		return row.Maker != nil && *row.Maker != "soksak"
+	default:
+		return true
+	}
+}
+
+// catalogQueryMatches reports whether a catalog row matches the lower-cased search text: its name, its id, its description or its maker.
 func catalogQueryMatches(row PluginRow, query string) bool {
-	for _, text := range []string{row.Name, row.ID, row.Description} {
+	texts := []string{row.Name, row.ID, row.Description}
+	if row.Maker != nil {
+		texts = append(texts, *row.Maker)
+	}
+	for _, text := range texts {
 		if strings.Contains(strings.ToLower(text), query) {
 			return true
 		}

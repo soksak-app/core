@@ -29,7 +29,9 @@ type PluginRow struct {
 	ID          string `json:"id"`
 	Name        string `json:"name"`
 	Description string `json:"description"`
-	State       string `json:"state"`
+	// Maker is the maker of the registry entry, and nil for a plugin that the registry does not list.
+	Maker *string `json:"maker"`
+	State string  `json:"state"`
 	// Composition is the kind of the surface composition of a loaded plugin, and nil without one.
 	Composition  *string          `json:"composition"`
 	Installed    *PluginInstalled `json:"installed"`

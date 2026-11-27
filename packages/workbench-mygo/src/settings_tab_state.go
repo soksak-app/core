@@ -7,12 +7,17 @@ package workbench
 type settingsBrowse struct {
 	query         string
 	hideInstalled bool
+	// maker is the choice of the segment 만든 이: all, official (the maker soksak) or community (every other maker).
+	maker string
 	// limit is the number of catalog rows shown; it starts at the first 30 rows and grows by 30 with core.settings-tab.browse {more}.
 	limit int
 }
 
 // settingsBrowseFirst is the number of rows that Browse shows at once (docs/spec/settings.md#plugins).
 const settingsBrowseFirst = 30
+
+// settingsBrowseMakers are the choices of the segment 만든 이 of Browse (docs/spec/settings.md#plugins).
+var settingsBrowseMakers = []string{"all", "official", "community"}
 
 // settingsConfirm is the open confirmation of a set or a plugin removal (docs/spec/settings.md#pages).
 type settingsConfirm struct {
@@ -36,6 +41,7 @@ type settingsUndo struct {
 type settingsBrowseStatus struct {
 	Query         string `json:"query"`
 	HideInstalled bool   `json:"hideInstalled"`
+	Maker         string `json:"maker"`
 	Shown         int    `json:"shown"`
 }
 

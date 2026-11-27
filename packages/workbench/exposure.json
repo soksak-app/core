@@ -2225,11 +2225,14 @@
                 "hideInstalled": {
                   "type": "boolean"
                 },
+                "maker": {
+                  "enum": ["all", "official", "community"]
+                },
                 "shown": {
                   "type": "integer"
                 }
               },
-              "required": ["query", "hideInstalled", "shown"]
+              "required": ["query", "hideInstalled", "maker", "shown"]
             },
             "listed": {
               "type": "array",
@@ -5765,7 +5768,7 @@
       },
       {
         "name": "core.settings-tab.browse",
-        "description": "Sets the search text or the switch of the page 찾아보기, or shows the next rows with more.",
+        "description": "Sets the search text, the segment 만든 이 or the switch of the page 찾아보기, or shows the next rows with more.",
         "params": {
           "type": "object",
           "properties": {
@@ -5774,6 +5777,9 @@
             },
             "hideInstalled": {
               "type": "boolean"
+            },
+            "maker": {
+              "enum": ["all", "official", "community"]
             },
             "more": {
               "type": "boolean"
@@ -6787,6 +6793,10 @@
       {
         "name": "core.settings-tab.browse-hide",
         "description": "The switch 설치된 것 숨기기 of the page 찾아보기, bound to core.settings-tab.browse."
+      },
+      {
+        "name": "core.settings-tab.browse-maker",
+        "description": "The segment 만든 이 of the page 찾아보기 with the choices 모두, 공식 and 커뮤니티, bound to core.settings-tab.browse."
       },
       {
         "name": "core.settings-tab.browse-more",

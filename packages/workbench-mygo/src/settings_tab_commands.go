@@ -3,6 +3,7 @@ package workbench
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 )
@@ -31,6 +32,13 @@ func (s *Shell) registerSettingsTabCommands() {
 		}
 		if value.HideInstalled != nil {
 			w.browse.hideInstalled = *value.HideInstalled
+			w.browse.limit = settingsBrowseFirst
+		}
+		if value.Maker != nil {
+			if !slices.Contains(settingsBrowseMakers, *value.Maker) {
+				return fmt.Errorf("maker must be one of %v, found %s", settingsBrowseMakers, *value.Maker)
+			}
+			w.browse.maker = *value.Maker
 			w.browse.limit = settingsBrowseFirst
 		}
 		if value.More {

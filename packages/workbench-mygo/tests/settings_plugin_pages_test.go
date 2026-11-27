@@ -15,12 +15,13 @@ import (
 
 // settingsControl is a control of core.settings-tab as the status reports it, with its label and command.
 type settingsControl struct {
-	Name     string  `json:"name"`
-	Key      *string `json:"key"`
-	Label    string  `json:"label"`
-	Badge    string  `json:"badge"`
-	Value    *string `json:"value"`
-	Disabled bool    `json:"disabled"`
+	Name     string   `json:"name"`
+	Key      *string  `json:"key"`
+	Label    string   `json:"label"`
+	Badge    string   `json:"badge"`
+	Value    *string  `json:"value"`
+	Options  []string `json:"options"`
+	Disabled bool     `json:"disabled"`
 	Command  *struct {
 		Name   string         `json:"name"`
 		Params map[string]any `json:"params"`
@@ -736,5 +737,59 @@ func TestTheHeadOfInstalledIsTheToolbarWithTheSegmentedFilter(t *testing.T) {
 	}
 	if f.tester.HasText("거르기") {
 		t.Error("the filter keeps a row named 거르기")
+	}
+}
+
+// browseFixtureWithMakers is browseFixture whose registry lists each catalog id with the maker of makers.
+func browseFixtureWithMakers(t *testing.T, makers map[string]string, installed ...string) *shellFixture {
+	t.Helper()
+	versions := map[string][]string{}
+	for id := range makers {
+		versions[id] = []string{"1.0.0"}
+	}
+	index := registryOf(versions)
+	for _, entry := range index["plugins"].([]any) {
+		plugin := entry.(map[string]any)
+		plugin["maker"] = makers[plugin["id"].(string)]
+	}
+	plugins := &pluginsHost{registry: "file:///registry/index.json", index: index}
+	plugins.plugins = map[string]map[string]any{}
+	for _, id := range installed {
+		plugins.plugins[id] = map[string]any{"version": "1.0.0", "enabled": true, "sidecars": map[string]string{}}
+	}
+	f := pluginShell(t, plugins, "")
+	f.run("core.settings.open", nil)
+	f.run("core.settings-tab.nav", map[string]string{"page": "browse"})
+	return f
+}
+
+// The segment 만든 이 of Browse has the choices 모두, 공식 and 커뮤니티, and keeps the catalog plugins of the chosen maker: 공식 those whose
+// maker is soksak (docs/spec/settings.md#plugins).
+func TestTheMakerSegmentKeepsThePluginsOfTheChosenMaker(t *testing.T) {
+	f := browseFixtureWithMakers(t, map[string]string{"zzz": "soksak", "aaa": "community", "mmm": "soksak"})
+	segment, ok := findControl(f.controlsOf(), "core.settings-tab.browse-maker", "browse-maker")
+	if !ok || !slices.Equal(segment.Options, []string{"all", "official", "community"}) {
+		t.Fatalf("the maker segment is %+v, want the choices all, official and community", segment)
+	}
+	f.run("core.settings-tab.browse", map[string]string{"maker": "community"})
+	if want := []string{"aaa"}; !slices.Equal(f.tabStatus().Listed, want) {
+		t.Fatalf("the community choice lists %v, want %v", f.tabStatus().Listed, want)
+	}
+	f.run("core.settings-tab.browse", map[string]string{"maker": "official"})
+	if want := []string{"mmm", "zzz"}; !slices.Equal(f.tabStatus().Listed, want) {
+		t.Fatalf("the official choice lists %v, want %v", f.tabStatus().Listed, want)
+	}
+}
+
+// The search of Browse matches the maker of a catalog plugin, and its placeholder names the maker (docs/spec/settings.md#plugins).
+func TestTheBrowseSearchMatchesTheMaker(t *testing.T) {
+	f := browseFixtureWithMakers(t, map[string]string{"zzz": "soksak", "aaa": "community", "mmm": "soksak"})
+	search, ok := findControl(f.controlsOf(), "core.settings-tab.browse-search", "browse-query")
+	if !ok || search.Label != "이름, 기능, 만든 이로 찾기" {
+		t.Fatalf("the search is %+v, want the placeholder that names the maker", search)
+	}
+	f.run("core.settings-tab.browse", map[string]string{"query": "community"})
+	if want := []string{"aaa"}; !slices.Equal(f.tabStatus().Listed, want) {
+		t.Fatalf("the search community lists %v, want %v", f.tabStatus().Listed, want)
 	}
 }

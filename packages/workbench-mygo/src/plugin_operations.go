@@ -211,6 +211,8 @@ func pluginRow(id string, unit *LoadedPlugin, state *PluginsState, listed map[st
 	row := PluginRow{ID: id, Name: id, State: rowState(unit, record, refused, requires), Incompatible: len(entry.Versions) > 0 && selected == nil}
 	if indexed {
 		row.Name, row.Description = entry.Name, entry.Description
+		maker := entry.Maker
+		row.Maker = &maker
 	}
 	if unit != nil {
 		row.Name, row.Description, row.Composition = unit.Name, unit.Description, unit.Composition
