@@ -43,7 +43,6 @@ func (s *Shell) drawNoticeCenter(c *ui.Context, width, height float32) {
 	if !s.errors.noticeOpen {
 		return
 	}
-	m := s.metrics
 	top := s.chromeHeight()
 	body := max(0, height-top)
 	entries := s.errors.centerEntries()
@@ -59,13 +58,7 @@ func (s *Shell) drawNoticeCenter(c *ui.Context, width, height float32) {
 			shown = append(shown, toast)
 		}
 	}
-	panel := s.exposedBox(c, "core.notices.panel", "", "").Absolute().Top(top).Background(s.palette.Card).Radius(m.noticeRadius)
-	if s.noticeCenterStyle() == "drawer" {
-		panel.Right(0).Size(m.noticeCenterW, body).Shadow(m.noticeDrawerShadowX, m.noticeDrawerShadowY, m.noticeDrawerShadowBlur, 0, ui.RGBA(0, 0, 0, m.noticeDrawerShadowAlpha))
-	} else {
-		panel.Right(m.toastRight).Size(m.noticeCenterW, min(m.noticeCenterMaxH, body)).Shadow(0, m.noticeShadowY, m.noticeShadowBlur, 0, ui.RGBA(0, 0, 0, m.noticeShadowAlpha))
-	}
-	panel.Role(ui.RoleGroup).Label("알림").Children(func() {
+	noticePanel(c, s, s.noticeCenterStyle() == "drawer", top, body, func() {
 		noticeScroll(c, s, func() {
 			s.drawNoticeHead(c)
 			s.drawNoticeFilters(c, counts)
@@ -94,19 +87,13 @@ func (s *Shell) drawNoticeHead(c *ui.Context) {
 		// read-all is disabled while no notice is unread, as the design states (disabled:!unread).
 		unread, _ := s.errors.UnreadNotices()
 		readAll := s.binder.Press(c, "core.notices.read-all", "core.notices.read-all", "", nil)
-		readAll.Size(m.noticeIconBox, m.noticeIconBox).Shrink(0).Center().Label("모두 읽음으로").Tooltip("모두 읽음으로")
-		if unread == 0 {
-			readAll.Disabled(true).Opacity(m.buttonDisabledOpacity).Cursor(ui.CursorNotAllowed)
-		} else {
-			readAll.Cursor(ui.CursorPointer)
-		}
-		readAll.Children(func() {
+		noticeHeadButton(c, s, readAll, "모두 읽음으로", unread == 0, func() {
 			noticeReadIcon(c, s)
 		})
 		// The gear is the icon switch of the title bar gear, so every gear of the window has one size and stroke.
 		s.drawAct(c, s.binder.Press(c, "core.notices.settings", "core.settings-tab.nav", "", map[string]any{"page": "behavior", "group": "notices"}), "알림 설정", "settings", false, 1)
 		close := s.binder.Press(c, "core.notices.toggle", "core.notices.toggle", "", nil)
-		close.Size(m.noticeIconBox, m.noticeIconBox).Shrink(0).Center().Label("닫기").Tooltip("닫기").Cursor(ui.CursorPointer).Children(func() {
+		noticeHeadButton(c, s, close, "닫기", false, func() {
 			noticeCloseIcon(c, s)
 		})
 	})
@@ -191,11 +178,7 @@ func (s *Shell) drawNoticeEntry(c *ui.Context, toast *errorToast) {
 		if shown && s.errors.revealShown {
 			entry.ScrollIntoView()
 		}
-		if shown {
-			entry.Background(s.palette.Bg)
-		}
-		pad := m.noticeItemPad
-		entry.FillWidth().Row().AlignItems(ui.Start).Gap(m.toastGap).Padding(pad[0], pad[1], pad[2], pad[3]).Children(func() {
+		noticeEntry(c, s, entry, shown, func() {
 			// The room of the icon, which stands over the entry as its sibling (see the holder above).
 			noticeIconRoom(c, s)
 			noticeColumn(c, s, func() {
@@ -225,9 +208,7 @@ func (s *Shell) drawNoticeEntry(c *ui.Context, toast *errorToast) {
 				noticeMutedLine(c, s, toast.at.Local().Format("15:04"))
 				if toast.kind != "progress" {
 					remove := s.binder.Press(c, "core.notices.close", "core.notices.close", toast.id, map[string]any{"id": toast.id})
-					remove.Size(s.metrics.noticeGlyph, s.metrics.noticeGlyph).Shrink(0).Center().Label(displayTitle(toast) + " 지우기").Cursor(ui.CursorPointer).Children(func() {
-						noticeCloseIcon(c, s)
-					})
+					noticeRemove(c, s, remove, displayTitle(toast)+" 지우기")
 				}
 			})
 		})

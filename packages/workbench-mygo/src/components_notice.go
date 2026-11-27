@@ -141,3 +141,47 @@ func noticeTabMark(c *ui.Context, s *Shell, tab, text string) {
 	m := s.metrics
 	ui.Box(c.Key("notice-"+tab)).Role(ui.RoleStatus).Label(text).Size(m.noticeDot, m.noticeDot).Radius(m.noticeDot / 2).Background(s.palette.Focus)
 }
+
+// noticePanel draws the panel of the center, which holds its children: a drawer at the right edge with the full body height, or a
+// popover over the toasts with at most notice-center-max-h. top is the height of the title bar and body the height below it.
+func noticePanel(c *ui.Context, s *Shell, drawer bool, top, body float32, children func()) {
+	m := s.metrics
+	panel := s.exposedBox(c, "core.notices.panel", "", "").Absolute().Top(top).Background(s.palette.Card).Radius(m.noticeRadius)
+	if drawer {
+		panel.Right(0).Size(m.noticeCenterW, body).Shadow(m.noticeDrawerShadowX, m.noticeDrawerShadowY, m.noticeDrawerShadowBlur, 0, ui.RGBA(0, 0, 0, m.noticeDrawerShadowAlpha))
+	} else {
+		panel.Right(m.toastRight).Size(m.noticeCenterW, min(m.noticeCenterMaxH, body)).Shadow(0, m.noticeShadowY, m.noticeShadowBlur, 0, ui.RGBA(0, 0, 0, m.noticeShadowAlpha))
+	}
+	panel.Role(ui.RoleGroup).Label("알림").Children(children)
+}
+
+// noticeHeadButton draws an icon button of the head of the center with its label and tooltip. A disabled button takes no press and
+// shows the disabled look of the Button component, the declared chrome metric button-disabled-opacity with the not-allowed cursor.
+func noticeHeadButton(c *ui.Context, s *Shell, button ui.Element, label string, disabled bool, icon func()) {
+	m := s.metrics
+	button.Size(m.noticeIconBox, m.noticeIconBox).Shrink(0).Center().Label(label).Tooltip(label)
+	if disabled {
+		button.Disabled(true).Opacity(m.buttonDisabledOpacity).Cursor(ui.CursorNotAllowed)
+	} else {
+		button.Cursor(ui.CursorPointer)
+	}
+	button.Children(icon)
+}
+
+// noticeRemove draws the close control of an entry, labeled with the label the caller names.
+func noticeRemove(c *ui.Context, s *Shell, button ui.Element, label string) {
+	m := s.metrics
+	button.Size(m.noticeGlyph, m.noticeGlyph).Shrink(0).Center().Label(label).Cursor(ui.CursorPointer).Children(func() {
+		noticeCloseIcon(c, s)
+	})
+}
+
+// noticeEntry draws the press target of an entry as a row with the padding of an entry, and marks the shown entry with the background.
+func noticeEntry(c *ui.Context, s *Shell, entry ui.Element, shown bool, children func()) {
+	m := s.metrics
+	if shown {
+		entry.Background(s.palette.Bg)
+	}
+	pad := m.noticeItemPad
+	entry.FillWidth().Row().AlignItems(ui.Start).Gap(m.toastGap).Padding(pad[0], pad[1], pad[2], pad[3]).Children(children)
+}
