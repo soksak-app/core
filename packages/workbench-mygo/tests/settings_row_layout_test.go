@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/egoist/mygo/ui"
+	workbench "github.com/soksak-app/core/packages/workbench-mygo/src"
 )
 
 // The description of a row stands under its label in the label column, which ends where the control column starts, so the text does
@@ -84,15 +85,20 @@ func TestADependentRowIsDisabledWhileItsParentIsOff(t *testing.T) {
 }
 
 // The label column takes the width that the control column leaves, less the gap of the row (docs/spec/settings.md#rows): the name of the fixture row
-// ends one space-2 gap (8 points) before the control column of font.
+// ends one set-row-gap before the control column of font, the gap between label and control of a row in the box of a section.
 func TestTheLabelColumnTakesTheWidthThatTheControlColumnLeaves(t *testing.T) {
 	f := settingsMetricsPage(t, "look")
+	declared, err := workbench.Declared()
+	if err != nil {
+		t.Fatal(err)
+	}
+	gap, _ := declared.Metric("set-row-gap")
 	label, ok := setupRowTextNode(f.tester.ElementTree(), "통로")
 	if !ok {
 		t.Fatal("no label 통로")
 	}
 	controlX := exposedNodeOf(f, "core.settings-tab.choice", "font").Bounds.X
-	if right := label.Bounds.X + label.Bounds.W; math.Abs(float64(right-(controlX-8))) > 0.5 {
+	if right := label.Bounds.X + label.Bounds.W; math.Abs(float64(right)-(float64(controlX)-gap)) > 0.5 {
 		t.Fatalf("the label ends at x %v, want one gap before the control column at %v", right, controlX)
 	}
 }
