@@ -148,6 +148,7 @@ type SettingsControl struct {
 	maxLength  int
 	searchable bool        // a field that runs its command for each change, as the plugin search does
 	numberBox  bool        // a slider whose value is an editable number box, the Slider component (docs/spec/settings.md#controls)
+	iconOnly   bool        // a button that draws its icon and no visible label; its label is its tip and its accessible name
 	tone       string      // the tone of a badge: ok, acc, warn, err or neutral (docs/spec/settings.md#controls)
 	setup      *setupRow   // the content of a row of the agent group
 	account    *accountRow // the content of a row of the group Accounts

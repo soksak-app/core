@@ -272,3 +272,35 @@ func TestANumberBoxRefusesATextThatIsNotANumber(t *testing.T) {
 		t.Fatalf("typing abc in the number box showed no error of acme.gap: %q", shown)
 	}
 }
+
+// A Button with iconOnly is the square icon button: it is as wide as it is high, the field height or the small button height, draws
+// its icon and no visible label, and its label is its accessible name (docs/spec/settings.md#controls).
+func TestAnIconOnlyButtonIsASquareWithoutAVisibleLabel(t *testing.T) {
+	f := declaredPluginPage(t, `{"component":"Button","label":"더하기","icon":"settings-plus","iconOnly":true,"command":"core.settings.open"},`+
+		`{"component":"Button","label":"빼기","icon":"settings-close","iconOnly":true,"size":"sm","command":"core.settings.open"}`)
+	declared, err := workbench.Declared()
+	if err != nil {
+		t.Fatal(err)
+	}
+	fieldH, _ := declared.Metric("field-h")
+	smallH, _ := declared.Metric("button-sm-h")
+	buttons := exposedNodesOf(f.tester.ElementTree(), "core.settings-tab.button")
+	if len(buttons) != 2 {
+		t.Fatalf("the page of acme has %d buttons; want 2", len(buttons))
+	}
+	for i, want := range []struct {
+		label string
+		side  float64
+	}{{"더하기", fieldH}, {"빼기", smallH}} {
+		b := buttons[i]
+		if math.Abs(float64(b.Bounds.W)-want.side) > 0.5 || math.Abs(float64(b.Bounds.H)-want.side) > 0.5 {
+			t.Errorf("the icon button %s is %vx%v; want a square of %v", want.label, b.Bounds.W, b.Bounds.H, want.side)
+		}
+		if b.Label != want.label {
+			t.Errorf("the icon button %s has the accessible name %q", want.label, b.Label)
+		}
+		if b.Text != "" {
+			t.Errorf("the icon button %s draws the text %q; want no visible label", want.label, b.Text)
+		}
+	}
+}
