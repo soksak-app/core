@@ -1,5 +1,6 @@
 // The components of the notice view (F1290-13): each one builds or fills one object of the center, the toasts or the bell. notice-view.js
 // composes them and sets their state, so the view creates no element of its own.
+import { bind } from "./commands.js";
 import { icon } from "./icons.js";
 
 /** An element of the tag with its class and its text. */
@@ -59,6 +60,17 @@ export function noticeSeparator(document) {
   separator.textContent = " · ";
   separator.setAttribute("aria-hidden", "true");
   return separator;
+}
+
+/** A button of the notice view that runs its declared command with its parameters, and is named by the element name (docs/spec/exposure.md). */
+export function noticeButton(document, className, label, name, command, params) {
+  const node = document.createElement("button");
+  node.type = "button";
+  if (className) node.className = className;
+  if (label !== undefined) node.textContent = label;
+  node.dataset.expose = name;
+  bind(node, command, params);
+  return node;
 }
 
 /** Fills a node with the icon of a name. */

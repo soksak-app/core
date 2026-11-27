@@ -2,7 +2,7 @@
 // or the drawer form, and the bell. The store (notices.js) decides what shows; this module only draws the state it reports and turns each press
 // into a declared command. Elements are bound through the shared binder, so every press runs a declared command (AGENTS.md).
 import { bind, mark } from "./commands.js";
-import { bellFace, el, noticeDot, noticeLine, noticeSeparator, noticeTab, noticeText, noticeTitle, setIcon } from "./components-notice.js";
+import { bellFace, el, noticeButton, noticeDot, noticeLine, noticeSeparator, noticeTab, noticeText, noticeTitle, setIcon } from "./components-notice.js";
 import { onTabReports, onToastChange } from "./tab-reports.js";
 import { value as settingValue } from "./settings.js";
 
@@ -20,15 +20,6 @@ const FILTER_LABEL = { all: "전체", problems: "오류·경고", progress: "진
 const FILTERS = ["all", "problems", "progress"];
 const TOAST_LIMIT = 3;
 
-// The element of a declared name, with the command it runs and its parameters.
-function control(document, tag, className, label, name, command, params) {
-  const node = el(document, tag, className, label);
-  if (tag === "button") node.type = "button";
-  node.dataset.expose = name;
-  bind(node, command, params);
-  return node;
-}
-
 // A press on an element that a notice holds: the pointer and the keyboard focus pause the timers of that notice.
 function holdWhile(node, store, id) {
   let pointer = false;
@@ -43,7 +34,7 @@ function holdWhile(node, store, id) {
 
 /** The bell of the title bar: the element core.chrome.notices, which runs core.notices.toggle and shows the unread entries (docs/spec/notifications.md#bell). */
 export function createBell(document, store) {
-  const button = control(document, "button", "act notice-bell", "알림 센터", "core.chrome.notices", "core.notices.toggle", {});
+  const button = noticeButton(document, "act notice-bell", "알림 센터", "core.chrome.notices", "core.notices.toggle", {});
   bellFace(button);
   button.dataset.on = "false";
   const count = button.querySelector(".notice-bell__count");
@@ -72,8 +63,8 @@ export function cardNoticeLine(document, store, notice, tabName = null) {
   if (notice.text !== "") parts.push(noticeText(document, notice.text));
   const [action] = notice.actions;
   // default: an action without parameters runs its command with none.
-  if (action) parts.push(control(document, "button", "notice-line__action", `[${action.label}]`, "core.notices.action", action.command, action.params ?? {}));
-  parts.push(control(document, "button", "notice-line__close", "×", "core.notices.close", "core.notices.close", { id: notice.id }));
+  if (action) parts.push(noticeButton(document, "notice-line__action", `[${action.label}]`, "core.notices.action", action.command, action.params ?? {}));
+  parts.push(noticeButton(document, "notice-line__close", "×", "core.notices.close", "core.notices.close", { id: notice.id }));
   parts.forEach((part, index) => {
     if (index > 0) line.append(noticeSeparator(document));
     line.append(part);
@@ -105,7 +96,7 @@ export function mountNoticeView(document, store) {
     const message = el(document, "div", "toast__text");
     const actions = el(document, "div", "toast__actions");
     body.append(head, message, actions);
-    const close = control(document, "button", "toast__close", "닫기", "core.notices.close", "core.notices.close", { id: notice.id });
+    const close = noticeButton(document, "toast__close", "닫기", "core.notices.close", "core.notices.close", { id: notice.id });
     close.setAttribute("aria-label", "닫기");
     // The key of the close control is the notice id, which a modal answer names (obsoleteClose in host.js checks it).
     close.dataset.key = notice.id;
@@ -133,7 +124,7 @@ export function mountNoticeView(document, store) {
     const shown = style === "line" ? actionsOfToast.slice(0, 1) : actionsOfToast;
     for (const action of shown) {
       // default: an action without parameters runs its command with none.
-      const button = control(document, "button", "toast__action", action.label, "core.notices.action", action.command, action.params ?? {});
+      const button = noticeButton(document, "toast__action", action.label, "core.notices.action", action.command, action.params ?? {});
       button.dataset.id = notice.id;
       // Running an action closes its toast (docs/spec/notifications.md#toasts).
       button.addEventListener("click", () => store.close(notice.id));
@@ -179,7 +170,7 @@ export function mountNoticeView(document, store) {
     column.hidden = listed.length === 0;
     column.replaceChildren(...listed);
     // default: the toast counter is created when the first toast needs it.
-    counter ??= control(document, "button", "toast__more", "", "core.toasts.more", "core.toasts.list", { open: true });
+    counter ??= noticeButton(document, "toast__more", "", "core.toasts.more", "core.toasts.list", { open: true });
     bind(counter, "core.toasts.list", { open: !store.toastStatus().listOpen });
     counter.hidden = rest === 0;
     counter.textContent = style === "line" ? String(rest) : `+${rest}개 더`;
@@ -208,7 +199,7 @@ export function mountNoticeView(document, store) {
     const head = el(document, "header", "notice-center__head");
     head.append(el(document, "strong", "notice-center__title", "알림"));
     // The read-all control is an icon button of the head, named by its label.
-    const readAll = control(document, "button", "notice-center__read act", "", "core.notices.read-all", "core.notices.read-all", {});
+    const readAll = noticeButton(document, "notice-center__read act", "", "core.notices.read-all", "core.notices.read-all", {});
     readAll.title = "모두 읽음으로";
     readAll.setAttribute("aria-label", "모두 읽음으로");
     setIcon(readAll, "notice-read");
@@ -216,12 +207,12 @@ export function mountNoticeView(document, store) {
     readAll.disabled = status.unread === 0;
     head.append(readAll);
     // The gear is the settings icon of the title bar in an icon switch, so every gear of the window has one size and stroke.
-    const gear = control(document, "button", "notice-center__settings act", "", "core.notices.settings", "core.settings-tab.nav", { page: "behavior", group: "notices" });
+    const gear = noticeButton(document, "notice-center__settings act", "", "core.notices.settings", "core.settings-tab.nav", { page: "behavior", group: "notices" });
     gear.title = "알림 설정";
     gear.setAttribute("aria-label", "알림 설정");
     setIcon(gear, "settings");
     head.append(gear);
-    head.append(control(document, "button", "notice-center__close", "", "core.notices.toggle", "core.notices.toggle", {}));
+    head.append(noticeButton(document, "notice-center__close", "", "core.notices.toggle", "core.notices.toggle", {}));
     const close = head.querySelector(".notice-center__close");
     setIcon(close, "close");
     close.title = "닫기 (Esc)";
@@ -231,7 +222,7 @@ export function mountNoticeView(document, store) {
     filters.setAttribute("aria-label", "거르기");
     for (const filter of FILTERS) {
       const count = entries.filter((e) => (filter === "all" ? true : filter === "problems" ? e.kind === "warning" || e.kind === "error" : e.kind === "progress")).length;
-      const button = control(document, "button", "notice-center__filter", `${FILTER_LABEL[filter]} ${count}`, "core.notices.filter", "core.notices.filter", { filter });
+      const button = noticeButton(document, "notice-center__filter", `${FILTER_LABEL[filter]} ${count}`, "core.notices.filter", "core.notices.filter", { filter });
       button.setAttribute("role", "radio");
       button.setAttribute("aria-checked", String(status.filter === filter));
       filters.append(button);
@@ -239,7 +230,7 @@ export function mountNoticeView(document, store) {
     filters.append(el(document, "span", "notice-center__spacer"));
     const quiet = settingValue("quietToasts") === true;
     // The switch Quiet runs core.settings.set with the patch of quietToasts (docs/spec/notifications.md#notice-center).
-    const quietButton = control(document, "button", "notice-center__quiet", "조용히", "core.notices.quiet", "core.settings.set", { patch: { quietToasts: !quiet }, scope: "common" });
+    const quietButton = noticeButton(document, "notice-center__quiet", "조용히", "core.notices.quiet", "core.settings.set", { patch: { quietToasts: !quiet }, scope: "common" });
     quietButton.setAttribute("role", "switch");
     quietButton.setAttribute("aria-checked", String(quiet));
     filters.append(quietButton);
@@ -253,14 +244,14 @@ export function mountNoticeView(document, store) {
       const label = el(document, "div", "notice-center__label");
       // default: an earlier day has no label, so its group id, the day, is its label.
       label.append(el(document, "span", "", GROUP_LABEL[group] ?? group));
-      if (group !== "progress") label.append(control(document, "button", "notice-center__clear", "지우기", "core.notices.clear", "core.notices.clear", { group }));
+      if (group !== "progress") label.append(noticeButton(document, "notice-center__clear", "지우기", "core.notices.clear", "core.notices.clear", { group }));
       section.append(label);
       for (const entry of entries) section.append(entryNode(entry));
       groups.append(section);
     }
     const foot = el(document, "footer", "notice-center__foot");
     foot.append(el(document, "span", "", "오류는 지울 때까지, 나머지는 7일 동안 남는다"));
-    foot.append(control(document, "button", "notice-center__clear-all", "모두 지우기", "core.notices.clear-all", "core.notices.clear-all", {}));
+    foot.append(noticeButton(document, "notice-center__clear-all", "모두 지우기", "core.notices.clear-all", "core.notices.clear-all", {}));
     if (groups.childElementCount === 0) {
       // The empty state of the list: the bell and the text of the filter.
       const empty = el(document, "div", "notice-center__empty");
@@ -296,13 +287,13 @@ export function mountNoticeView(document, store) {
     body.append(meta);
     const actions = el(document, "div", "notice-center__actions");
     // default: an action without parameters runs its command with none.
-    for (const action of entry.actions) actions.append(control(document, "button", "toast__action", action.label, "core.notices.action", action.command, action.params ?? {}));
+    for (const action of entry.actions) actions.append(noticeButton(document, "toast__action", action.label, "core.notices.action", action.command, action.params ?? {}));
     body.append(actions);
     // The side column holds the time and, except for a progress entry, the close control of the entry.
     const side = el(document, "div", "notice-center__side");
     side.append(el(document, "time", "", new Date(entry.at).toTimeString().slice(0, 5)));
     if (entry.kind !== "progress") {
-      const remove = control(document, "button", "notice-center__remove", "", "core.notices.close", "core.notices.close", { id: entry.id });
+      const remove = noticeButton(document, "notice-center__remove", "", "core.notices.close", "core.notices.close", { id: entry.id });
       remove.setAttribute("aria-label", `${entry.title} 지우기`);
       setIcon(remove, "close");
       side.append(remove);
