@@ -133,6 +133,7 @@ type SettingsControl struct {
 	param      string            // the parameter that takes the value of the control
 	labels     map[string]string // the text of each option
 	lo, hi     float64           // the bounds of a slider
+	step       float64           // the change of a stepper by one of its buttons
 	unit       string
 	theme      *CatalogTheme // the theme of a swatch
 	maxLength  int
@@ -626,11 +627,11 @@ func (s *Shell) slide(b *settingsBuilder, key string, bounds [2]float64, unit st
 	return b.add(SettingsControl{Name: "core.settings-tab.step", Key: text(key), Value: text(now), Command: command, kind: controlSlider, param: param, lo: bounds[0], hi: bounds[1], unit: unit})
 }
 
-// stepper is a stepper of a small bounded integer: its element is core.settings-tab.step, and its buttons change the value by one.
-func (s *Shell) stepper(b *settingsBuilder, key string, bounds [2]float64, unit string) *SettingsControl {
+// stepper is a stepper of a small bounded integer: its element is core.settings-tab.step, and its buttons change the value by the step.
+func (s *Shell) stepper(b *settingsBuilder, key string, bounds [2]float64, unit string, step int) *SettingsControl {
 	now := valueText(s.value(key))
 	command, param := s.setting(key)
-	return b.add(SettingsControl{Name: "core.settings-tab.step", Key: text(key), Value: text(now), Command: command, kind: controlStepper, param: param, lo: bounds[0], hi: bounds[1], unit: unit})
+	return b.add(SettingsControl{Name: "core.settings-tab.step", Key: text(key), Value: text(now), Command: command, kind: controlStepper, param: param, lo: bounds[0], hi: bounds[1], step: float64(step), unit: unit})
 }
 
 func (s *Shell) textField(b *settingsBuilder, key string, maxLength int) *SettingsControl {

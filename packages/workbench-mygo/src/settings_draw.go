@@ -880,11 +880,17 @@ func (s *Shell) drawStepper(c *ui.Context, control *SettingsControl, pane settin
 	s.binder.Control(c, control.Name, control.Command.Name, control.item())
 	// The box of the stepper is one input of the field height, exposed as core.settings-tab.stepper (docs/spec/settings.md#controls).
 	s.exposedBox(c, "core.settings-tab.stepper", "", control.item()).Row().Shrink(0).Role(ui.RoleGroup).Label(control.Label).Height(pane.fieldH).Gap(pane.segGap).Padding(pane.segPad).AlignItems(ui.Center).Border(s.palette.BorderWidth, s.palette.Edge).Radius(s.radiusSmall()).Background(s.palette.Bg).Children(func() {
-		s.drawStepButton(c, control, "−", "down", value <= control.lo, math.Max(control.lo, value-1), pane)
+		down, up := stepperTargets(value, control.step, control.lo, control.hi)
+		s.drawStepButton(c, control, "−", "down", value <= control.lo, down, pane)
 		s.drawStepNumber(c, control, pane)
 		ui.Text(c, control.unit).NoWrap().FontSize(s.textSmall()).TextColor(s.palette.Muted)
-		s.drawStepButton(c, control, "+", "up", value >= control.hi, math.Min(control.hi, value+1), pane)
+		s.drawStepButton(c, control, "+", "up", value >= control.hi, up, pane)
 	})
+}
+
+// stepperTargets is the value that the minus and the plus of a stepper set: the value one step lower or higher, held within the bounds.
+func stepperTargets(value, step, lo, hi float64) (down, up float64) {
+	return math.Max(lo, value-step), math.Min(hi, value+step)
 }
 
 // drawStepNumber draws the number box of a stepper: an input of the number width with the unit inside it. A value that the person types

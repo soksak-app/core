@@ -75,7 +75,7 @@ func (s *Shell) buildLook(b *settingsBuilder) error {
 		s.row(b, "통로", s.slide(b, "gap", shape["gap"], "px")),
 		s.row(b, "모서리", s.slide(b, "radius", shape["radius"], "px")),
 		font,
-		s.row(b, "글자 크기", s.stepper(b, "size", shape["size"], "px")),
+		s.row(b, "글자 크기", s.stepper(b, "size", shape["size"], "px", 1)),
 		textSize)
 
 	focus, err := s.choiceRow(b, "포커스 표시", "focusInd", map[string]string{"border": "테두리", "corner": "꺽쇠"})
@@ -236,7 +236,11 @@ func (s *Shell) buildNotices(b *settingsBuilder, rows declaredRows) error {
 		case "switch":
 			row = s.row(b, def.Label, s.toggle(b, def.Key))
 		case "stepper":
-			row = s.dependentRow(b, def.Label, s.stepper(b, def.Key, s.settings.Catalog.Settings.ProblemToastDismissSeconds, def.Unit), def.Depends)
+			step, err := def.stepValue()
+			if err != nil {
+				return err
+			}
+			row = s.dependentRow(b, def.Label, s.stepper(b, def.Key, s.settings.Catalog.Settings.ProblemToastDismissSeconds, def.Unit, step), def.Depends)
 		default:
 			return fmt.Errorf("the notification row %s has the form %q, which the group 알림 does not draw", def.Key, def.Form)
 		}

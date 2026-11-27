@@ -71,6 +71,8 @@ Every control is usable from the keyboard, shows its focus and has a disabled st
 
 Each group of a page has an `id`, unique within its page, in the rows declaration of `workbench.json`. The `id` names the group for `core.settings-tab.nav {page, group}`; the group name is only its title.
 
+A row of the form `stepper` may declare `step`, a positive integer that is the change of each of its buttons. A row without `step` changes by 1, and a `step` below 1 is refused with the row name.
+
 ### Scope of a control
 
 Every control of a setting follows one rule, in the tab and in the window chrome alike. The control shows the applied value of its setting and the scope that the value comes from, and it writes to that scope. A setting that the selected project overrides takes its value from the project scope; every other setting takes its value from the common scope.

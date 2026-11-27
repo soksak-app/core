@@ -39,6 +39,19 @@ type declaredRow struct {
 	Description string `json:"description"`
 	Unit        string `json:"unit"`
 	Depends     string `json:"depends"`
+	// Step is the declared step of a stepper, a positive integer; nil when the row declares none (docs/spec/settings.md#declaration).
+	Step *int `json:"step"`
+}
+
+// stepValue is the step of the row: its declared step, or 1 when it declares none. A declared step below 1 is refused.
+func (r declaredRow) stepValue() (int, error) {
+	if r.Step == nil {
+		return 1, nil
+	}
+	if *r.Step < 1 {
+		return 0, fmt.Errorf("the row %s has the step %d, not a positive integer", r.Key, *r.Step)
+	}
+	return *r.Step, nil
 }
 
 // group returns the declared group of the page with the name, or an error when the declaration has none.
