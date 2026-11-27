@@ -125,3 +125,23 @@ test("the plain counts of the menu are the muted description text of the design'
   assert.equal(chrome["set-text-help"], "11.5px");
   assert.equal(declared(".set-count", "color"), "var(--muted)");
 });
+
+test("the foot and its undo toast have the box of the design's .c-foot and .c-toast", async () => {
+  // .c-foot{height:34px;gap:8px;padding:0 16px;border-top:1px;font-size:11.5px;color:var(--fg3)}: the height holds the top border.
+  assert.deepEqual([chrome["set-foot-h"], chrome["set-toast-h"], chrome["set-toast-pad-l"]], ["34px", "26px", "10px"]);
+  const foot = [["height", "var(--set-foot-h)"], ["box-sizing", "border-box"], ["column-gap", "var(--space-2)"], ["padding-top", "0px"],
+    ["padding-right", "var(--space-4)"], ["padding-bottom", "0px"], ["padding-left", "var(--space-4)"], ["font-size", "var(--set-text-help)"],
+    ["color", "var(--muted)"]];
+  assert.deepEqual(foot.map(([property]) => [property, declared(".set-foot", property)]), foot);
+  // .c-toast{height:26px;gap:8px;padding:0 4px 0 10px;border-radius:6px}, inside the foot.
+  const toast = [["height", "var(--set-toast-h)"], ["box-sizing", "border-box"], ["column-gap", "var(--space-2)"], ["padding-top", "0px"],
+    ["padding-right", "var(--space-1)"], ["padding-bottom", "0px"], ["padding-left", "var(--set-toast-pad-l)"], ["border-radius", "var(--set-r)"]];
+  assert.deepEqual(toast.map(([property]) => [property, declared(".set-toast", property)]), toast);
+  // The undo button is UI.button('되돌리기',{size:'sm',variant:'ghost'}): the component Button.
+  await openSettingsTab(ctx);
+  await ctx.run("core.settings.change", { key: "dim", value: !ctx.settings.value("dim"), scope: "common" });
+  await ctx.run("core.settings-tab.nav", { page: "look" });
+  const undo = ctx.document.querySelector('#settingsTab .set-foot .set-toast [data-expose="core.settings-tab.undo"]');
+  assert.ok(undo, "the foot shows no undo button after a change");
+  assert.deepEqual([undo.className, undo.dataset.variant, undo.textContent, undo.dataset.command], ["set-btn set-btn--sm", "ghost", "되돌리기", "core.settings-tab.undo"]);
+});

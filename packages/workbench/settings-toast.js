@@ -1,6 +1,6 @@
 // The undo toast of the settings tab (docs/spec/settings.md#saving-and-undo). A change of a setting shows its text with the button Undo for
 // five seconds. The toast has no close control and it is not an error: it uses no error color and no error display path.
-import { mark } from "./commands.js";
+import { button } from "./settings-components.js";
 import { element } from "./settings-controls.js";
 
 /** The time that the toast stays, in milliseconds (docs/spec/settings.md#saving-and-undo). */
@@ -47,11 +47,7 @@ export function undoElement() {
   el.setAttribute("role", "status");
   el.dataset.expose = "core.settings-tab.toast";
   el.append(element("span", "set-toast__text", current.text));
-  const button = element("button", "ui-button set-button set-button--sm", "되돌리기");
-  button.type = "button";
-  button.dataset.expose = "core.settings-tab.undo";
-  mark(button, "core.settings-tab.undo", {});
-  el.append(button);
+  el.append(button({ label: "되돌리기", variant: "ghost", size: "sm", command: "core.settings-tab.undo", expose: "core.settings-tab.undo" }));
   return el;
 }
 
