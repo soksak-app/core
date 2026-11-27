@@ -630,8 +630,16 @@ func (s *Shell) drawControl(c *ui.Context, control *SettingsControl, pane settin
 		if control.Name != "" {
 			box = s.exposedBox(c, control.Name, "", control.item())
 		}
-		box.Grow(1).Basis(0).Role(ui.RoleGroup).Label(control.Label).Children(func() {
+		// The caption grows from the size of its text and shrinks to the room of its row, where its text wraps; a zero basis would be
+		// its height in a column.
+		box.Grow(1).MinWidth(0).Role(ui.RoleGroup).Label(control.Label).Children(func() {
 			ui.Text(c, control.Label).Wrap().FontSize(s.textSmall()).TextColor(s.palette.Muted)
+		})
+	case controlFolder:
+		// .set-folder: the path in the text color, which wraps anywhere, and the button 찾아보기 after it, in the control column.
+		ui.Row(c).Shrink(1).MinWidth(0).AlignItems(ui.Center).Role(ui.RoleGroup).Label(control.Label).Children(func() {
+			ui.Text(c, control.Label).Wrap().Shrink(1).FontSize(s.textControl()).TextColor(s.palette.Fg)
+			s.drawControl(c, control.browse, pane)
 		})
 	case controlSetup:
 		s.drawSetupRow(c, control, pane)

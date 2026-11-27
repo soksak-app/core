@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1250-4-7-1: mygo 설정 row를 여는 caption은 글 높이로 다음 줄 위에 선다. 이전에는 column 안에서 높이가 되는 basis 0부터 늘어나 다음 줄이 덮었다. 이제 caption은 글 크기에서 늘어난다. 프로젝트 폴더 row는 web row처럼 label area에 label을, control column에 text color 경로와 그 뒤의 찾아보기 버튼을 둔다.
 - F1250-4-9: shortcut이 있는 선언된 mygo Search는 web Search처럼 command가 그 이름인 shortcuts.json entry의 key를 ⌘O 같은 macOS key 글로, 칸 끝에서 set-kbd-x, set-kbd-h 높이의 edge 상자 안에 ui-mono-font set-text-kbd로 그린다. key가 없거나 둘 이상이거나 key 글이 없는 이름은 그 이름을 밝히는 오류로 plugin page를 거부한다.
 - F1250-4-8: 모든 mygo slider는 core slider가 component가 된 web 페이지처럼 component set의 Slider다. 값은 단위를 안에 둔 편집 가능한 number box core.settings-tab.number-value이고, range는 stepper 버튼의 이름인 core.settings-tab.step 대신 core.settings-tab.set element다. 예전 값 글의 metric slide-value-w는 없앴다.
 - F1250-4-6: mygo 설정 탭은 web 탭처럼 값을 ui-mono-font로 그린다. theme 이름과 option hint는 set-text-xs, Number 값과 주소 칸은 set-text-sm이고, Number의 단위는 set-text-xs의 muted 별도 글이다.
