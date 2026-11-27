@@ -54,6 +54,7 @@
 - F1217-17-11-1: The link refusal test of the sidebars passes the notice store that the sidebars require, as docs/spec/notifications.md#sidebar-notices states.
 - F1217-17-1-4: The theme swatch grid test expects the 6-point gap of the design's theme grid instead of the 8-point gap of an earlier declaration.
 - F1217-17-1-3: The mygo host registers the bundled TrueType font files with the platform at start, before the first window measures text.
+- F1299: The mygo host registers the bundled JetBrains Mono and D2Coding files with the framework through ui.RegisterFont before the first measurement, and the native font registration and its platform method are removed.
 - F1217-17-11: The settings menu lists only the loaded and enabled plugins that declare settings or accounts, and mygo marks project overrides, names the project scope, shows the common-only badge on the agents page, and titles the Installed menu badge as the spec states.
 - F1217-17-27: core.settings.reset takes a keys list and refuses an empty, undeclared, common-only or repeated key by name; the single key form is removed.
 - F1283-1: The record references name the headings that the specifications have, and a reference to a removed file names the file without an anchor.

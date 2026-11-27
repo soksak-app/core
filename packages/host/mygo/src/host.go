@@ -8,6 +8,7 @@ import (
 	"io/fs"
 
 	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/ui"
 
 	host "github.com/soksak-app/core/packages/host/go/src"
 	"github.com/soksak-app/core/packages/host/go/src/platform"
@@ -30,7 +31,7 @@ func Run(assets fs.FS, options host.Options, workbench Workbench) error {
 	}
 	defer session.End()
 	// The bundled fonts are registered before the first window draws, so the settings rows resolve them by their family names.
-	if err := registerBundledFonts(assets); err != nil {
+	if err := RegisterBundledFonts(assets); err != nil {
 		return err
 	}
 	framework.Serve(session.Host())
@@ -87,13 +88,11 @@ func ConfigureApplication() {
 	mygo.App.OnWindowAllClosed(func() {})
 }
 
-// registerBundledFonts registers every TrueType font file of the staged frontend with the platform. Each file of fonts/ is a face
-// that the workbench draws by its PostScript name, and a failed registration ends the start with the file name.
-func registerBundledFonts(assets fs.FS) error {
-	current, err := platform.Current()
-	if err != nil {
-		return err
-	}
+// RegisterBundledFonts registers every TrueType font file of the staged frontend with the framework under the family name of its file.
+// The framework draws a registered family from the descriptors of its data, before a system family of the same name
+// (internal/text/coretext_darwin.go), so an installed copy of a bundled font does not replace the bundled face. A failed registration
+// ends the start with the file name.
+func RegisterBundledFonts(assets fs.FS) error {
 	files, err := fs.Glob(assets, "frontend/fonts/*.ttf")
 	if err != nil {
 		return err
@@ -103,7 +102,7 @@ func registerBundledFonts(assets fs.FS) error {
 		if err != nil {
 			return fmt.Errorf("bundled font %s: %w", file, err)
 		}
-		if err := current.RegisterFont(data); err != nil {
+		if err := ui.RegisterFont(data, ""); err != nil {
 			return fmt.Errorf("bundled font %s: %w", file, err)
 		}
 	}

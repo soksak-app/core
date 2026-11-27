@@ -24,7 +24,6 @@
 #include "host_api_document_viewport_marker.h"
 #include "host_api_events.h"
 #include "host_api_image.h"
-#include "font_register.h"
 #include "host_api_input.h"
 #include "host_api_input_person.h"
 #include "host_api_input_reference.h"

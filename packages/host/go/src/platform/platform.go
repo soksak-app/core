@@ -830,10 +830,6 @@ type Platform interface {
 	// Call it before creating a window.
 	InstantWindowResize() error
 
-	// RegisterFont registers the TrueType or OpenType data of a bundled font for the process, so that its faces draw by their
-	// PostScript names in every window. The data is copied. Call it before the first window draws.
-	RegisterFont(data []byte) error
-
 	// PullNativeEvents moves whole records of the native event ring into buffer and returns the number of bytes written;
 	// 0 means the ring is empty (docs/spec/logging.md#writers).
 	PullNativeEvents(buffer []byte) (int, error)
