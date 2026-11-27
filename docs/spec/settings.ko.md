@@ -263,7 +263,7 @@
 
 도구 행은 다음을 가진다.
 
-- 검색칸, placeholder `설치된 플러그인 찾기`. `core.settings-tab.search {query}`를 실행한다. 검색은 플러그인의 이름, id, 설명, 분류 이름과 맞춘다.
+- Search([컨트롤](#컨트롤)), placeholder `설치된 플러그인 찾기`. `core.settings-tab.search {query}`를 실행한다. 검색은 플러그인의 이름, id, 설명, 분류 이름과 맞춘다.
 - 세그먼트 거르기(라벨 `거르기`)의 선택지 `전체 <n>`, `사용 중 <n>`, `꺼짐 <n>`, `업데이트 <n>`, `문제 <n>`. 각 선택지는 `core.settings-tab.filter {filter}`를 `all`, `active`, `disabled`, `updates`, `problems` 중 하나로 실행한다. `updates` 필터는 `core.plugins.show-updates`가 고르는 필터다.
 - 버튼 `모두 업데이트 (<n>)`(sm). 업데이트가 있는 플러그인 행이 있을 때 보인다. `<n>`은 업데이트가 있는 플러그인 행의 수다. `core.plugins.update-all`을 실행하며, 이 명령은 세어진 플러그인 행만 갱신한다. core 행과 사이드카 행은 세지 않고 각자의 `업데이트` 버튼을 쓴다.
 
@@ -298,7 +298,7 @@
 
 페이지 찾아보기의 제목은 `플러그인 찾아보기`, 설명은 `카탈로그 <N>개. 하나를 누르면 설치 전에 자세히 본다.`다. 범위 컨트롤이 없다.
 
-- 검색칸, placeholder `이름, 기능으로 찾기`는 `core.settings-tab.browse {query}`를 실행한다. 카탈로그 플러그인의 이름, id, 설명과 맞춘다.
+- Search([컨트롤](#컨트롤)), placeholder `이름, 기능으로 찾기`는 `core.settings-tab.browse {query}`를 실행한다. 카탈로그 플러그인의 이름, id, 설명과 맞춘다.
 - 스위치 `설치한 것 숨기기`(기본 끔)는 `core.settings-tab.browse {hideInstalled}`를 실행한다.
 - 개수 줄은 `<N>개`를 보이며, 검색어나 스위치가 목록을 거르면 `<shown> / <N>개`를 보인다.
 
@@ -432,7 +432,7 @@ host가 없는 browser 애플리케이션에서는 페이지가 불러온 플러
 | Text | `key`, `kind`(`text` 또는 `address`), `maxLength`(`text`는 필수, `address`는 없음), `placeholder`?, `validate`?(입력 중 보이는 메시지를 주는 입력값의 함수) | 한 줄. Enter와 blur에서 값을 저장한다. `address`는 빈 값이거나 최대 2048자의 `http` 또는 `https` 주소다 | `core.settings.change {key, value, scope}` |
 | Number | `key`, `min`, `max`, `step`?, `unit`? | 28 point 상자 하나에 든 스테퍼 `− 값 단위 +`. `min`부터 `max`까지의 정수 | `core.settings.change {key, value, scope}` |
 | Slider | `key`, `min`, `max`, `step`, `unit` | 네 가지 모두 필수. `min`은 `max`보다 작다. 값은 단위를 안에 둔 편집 가능한 숫자 상자이며, 드래그는 놓을 때 명령을 한 번 실행한다. 상자에 입력하면 같은 명령을 실행한다 | `core.settings.change {key, value, scope}` |
-| Search | `command`, `placeholder`?, `shortcut`?(명령 이름이다. 필드에 초점을 두는 [shortcuts.json](../../packages/workbench/shortcuts.json) 항목의 `command`이며, 검색칸은 `core.settings-tab.find.focus`를 매개변수 `{item}`과 함께 이름으로 준다. 핵심 선언 검사와 sok 설치 리더는 어떤 항목도 선언하지 않은 이름을 거부한다. 힌트는 항목의 `key`를 ⌘ 형식으로 보이며, 수식 키를 ⌃⌥⇧⌘ 순서로 쓰고 그 뒤에 키를 쓴다(예: `⌘F`). `key`가 비어 있는 동안에는 힌트가 없다. 키가 서로 다른 같은 이름의 항목은 오류다) | 한 줄. 입력한 글과 함께 `command`를 실행한다. `command`가 필요하다 | 항목의 `command` |
+| Search | `command`, `placeholder`?, `shortcut`?(명령 이름이다. 필드에 초점을 두는 [shortcuts.json](../../packages/workbench/shortcuts.json) 항목의 `command`이며, 검색칸은 `core.settings-tab.find.focus`를 매개변수 `{item}`과 함께 이름으로 준다. 핵심 선언 검사와 sok 설치 리더는 어떤 항목도 선언하지 않은 이름을 거부한다. 힌트는 항목의 `key`를 ⌘ 형식으로 보이며, 수식 키를 ⌃⌥⇧⌘ 순서로 쓰고 그 뒤에 키를 쓴다(예: `⌘F`). `key`가 비어 있는 동안에는 힌트가 없다. 키가 서로 다른 같은 이름의 항목은 오류다) | 한 줄. 입력한 글과 함께 `command`를 실행한다. `command`가 필요하다. 시작에 검색 icon, 끝에 힌트가 있는 type text input이며, 디자인이 지우기 control을 그리지 않으므로 지우기 control이 없다. Escape는 글이 있는 칸을 비우고 빈 글과 함께 `command`를 실행한다 | 항목의 `command` |
 | Badge | `source` | `tone`은 `ok`, `warn`, `acc`, `neutral` 중 하나다. `err`는 톤이 아니다. 오류 색은 각 오류를 애플리케이션 로그에 쓰는 오류 표시 경로의 것이기 때문이다 | 없음 |
 | Chip | `values` 또는 `source`, `command`, `remove`? | 값마다 칩 하나. `remove`는 불리언이며, 제거할 수 있는 칩은 × 를 위해 칩의 값과 함께 그 `command`를 실행한다 | 항목의 `command` |
 | Order | `key`, `rowControls`?(`"toggle"`과 `{"select": "sidebar-sets", "prefix": "<배치 접두어>"}`의 목록), `note`?(`focus`) | 네 방향, 각각 한 번. `toggle`은 변마다 스위치이며 키는 변 이름이다. `select`는 `<prefix><side>`의 연결 세트이며, 같은 변의 `toggle`이 꺼져 있는 동안 비활성이다. `note` `focus`는 각 창 행에 [플러그인 페이지](#플러그인-페이지)의 포커스 안내를 보인다 | 전체 새 목록과 함께 `core.settings.change {key, value, scope}`; `select`는 `core.settings.link {place, plugin, set, scope}`를 실행 |
@@ -718,9 +718,9 @@ Order 컴포넌트는 네 방향의 순서 목록을 카드 하나 안에 그린
 
 워크벤치의 모든 글은 chrome metric의 줄 높이 `line-height`를 가진다. body가 값을 주고 글이 상속한다. 규칙이 `line-height-tight`를 지정한 글은 예외다. `font` 축약형은 줄 높이를 `normal`로 재설정한다. 그 값은 글꼴이 정하며 chrome metric이 정하지 않는다. 그래서 축약형으로 글꼴을 정하는 규칙은 줄 높이도 함께 적는다. 섹션 머리의 이름과 `tabs` 세트 탭의 이름은 크기 `section-head-text`에서 `line-height`를 가지며 머리 가운데에 선다. 네이티브 워크벤치도 같은 줄 높이로 이 글을 그리므로, 섹션 이름 요소는 모든 host에서 같은 높이와 자리를 가진다. 페이지의 줄 상자는 줄 높이의 정수 포인트를 모두 차지한다. 12에 1.45를 곱한 계산 줄 높이 17.4는, WebKit 21624.5.1.11.3(macOS 26.6.2)에서 그 글의 각 줄이 17의 높이로 배치된다. 세 줄은 51이다. 고정 줄 높이 20.7은 20으로 배치된다. 네이티브 워크벤치의 글도 같은 정수 포인트로 각 줄을 배치한다(`v0.7.4-244-g4abb83d-soksak.11`의 mygo fork). 워크벤치는 탭의 가운데처럼 자기가 계산하는 자리의 줄을 같은 규칙으로 센다(`packages/workbench-mygo/src/shell.go`의 `lineBox`).
 
-페이지의 input과 select는 자기 규칙이 없으면 브라우저가 정한 모양을 쓴다. 이 모양은 페이지의 색 체계를 따른다. 그래서 스타일시트는 이를 선언하지 않는다. 네이티브 워크벤치는 `workbench.json`의 `plainControls` 값으로 이를 그린다. 이 값은 페이지의 window가 측정한 값이며, 어떤 스타일시트도 이 표를 읽지 않는다. 워크벤치는 브라우저가 하는 동작도 한다. Escape는 검색을 비우고, Tab은 이동한 칸의 글을 고르며, 포커스 명령은 포커스를 받지 않은 칸의 글을 고르고 이미 포커스를 가진 칸의 선택은 그대로 둔다. 검색의 돋보기와 취소 표시는 브라우저가 그리는 시스템 기호이며, 그 기호가 없는 시스템은 오류다.
+페이지의 input과 select는 자기 규칙이 없으면 브라우저가 정한 모양을 쓴다. 이 모양은 페이지의 색 체계를 따른다. 그래서 스타일시트는 이를 선언하지 않는다. 네이티브 워크벤치는 `workbench.json`의 `plainControls` 값으로 이를 그린다. 이 값은 페이지의 window가 측정한 값이며, 어떤 스타일시트도 이 표를 읽지 않는다. 워크벤치는 브라우저가 하는 동작도 한다. Tab은 이동한 칸의 글을 고르며, 포커스 명령은 포커스를 받지 않은 칸의 글을 고르고 이미 포커스를 가진 칸의 선택은 그대로 둔다. 설정 탭의 검색칸은 이런 input이 아니라 component set의 Search다([컨트롤](#컨트롤)).
 
-그런 컨트롤의 포커스 링은 어두운 외형의 시스템 포커스 색이다. 페이지는 항상 어두운 외형이므로 이 색은 강조색을 따르며, 어떤 선언도 이를 정하지 않는다. 다른 색은 시스템을 따르지 않는다. 플레이스홀더는 브라우저 스타일시트의 색이다. 검색의 돋보기와 취소는 글의 색과 상관없이 자기 색을 가진 시스템의 이미지다.
+그런 컨트롤의 포커스 링은 어두운 외형의 시스템 포커스 색이다. 페이지는 항상 어두운 외형이므로 이 색은 강조색을 따르며, 어떤 선언도 이를 정하지 않는다. 다른 색은 시스템을 따르지 않는다. 플레이스홀더는 브라우저 스타일시트의 색이다.
 
 워크벤치의 스크롤 영역은 시스템의 스크롤러 스타일을 따른다. 오버레이 스타일에서 스크롤 바는 공간을 차지하지 않는다. 클래식 스타일에서 내용이 넘치는 영역은 세로 바의 폭을 차지한다. 이 폭은 legacy 스타일에 대한 AppKit의 `scrollerWidthForControlSize:scrollerStyle:` 값이며, `scrollbar-width:thin` 영역의 보통 크기는 17포인트, 작은 크기는 13포인트다. 폭은 내용을 배치하는 폭에서 계산하며, 가로 바도 같은 방식으로 높이를 가진다. 페이지 host의 web view가 이를 하고, mygo 프레임워크는 스타일, 변경 알림, 두 폭을 AppKit에서 읽어 같게 한다. 메뉴의 목록은 두 워크벤치의 유일한 thin 영역이다.
 

@@ -977,12 +977,31 @@ func (s *Shell) drawTextControl(c *ui.Context, control *SettingsControl) {
 	})
 }
 
-// drawSearchControl draws the search, which runs its command for each change and has the cancel of the browser while it has a text.
+// drawSearchControl draws the Search of the settings design, the .set-search-c of packages/workbench/settings.css: the field of
+// .set-input, set-r round with the edge border on the background, the search icon at set-search-icon-x, the text between
+// set-search-pad-start and set-search-pad-end, and the shortcut hint at the end. The design draws no clear control, so the field has
+// none and the end of the field stays free for the hint. Escape empties the field, as it empties a search field of the browser.
 func (s *Shell) drawSearchControl(c *ui.Context, control *SettingsControl) {
-	plain, value := s.settingsPlain(), *control.Value
-	plain.searchBox(c).Children(func() {
+	pane, value := s.readSettingsPane(), *control.Value
+	ui.Box(c).FillWidth().Height(pane.fieldH).Shrink(0).Children(func() {
 		s.binder.Control(c, control.Name, control.Command.Name, control.item())
-		field := plain.search(c, s.binder.Bound(ui.TextInputBase(c, &value), control.Name)).Label(control.item()).Placeholder(control.Label)
+		field := s.binder.Bound(ui.TextInputBase(c, &value), control.Name).Label(control.item()).Placeholder(control.Label)
+		// .set-input:hover mixes the text color into the edge, and .set-input:focus has the rail border and the ring of chip-on.
+		edge, focused := s.palette.Edge, field.Focused()
+		if focused {
+			edge = s.palette.Rail
+		} else if field.Hovered() {
+			edge = mixed(s.palette.Fg, s.palette.Edge, pane.hoverEdgeMix)
+		}
+		radius, ring := pane.inputR, faded(s.palette.Rail, s.metrics.chipOnMix)
+		field.FocusRing(false).FillWidth().Height(pane.fieldH).Padding(0, pane.searchPadEnd, 0, pane.searchPadStart).Radius(radius).
+			Border(s.palette.BorderWidth, edge).Background(s.palette.Bg).TextColor(s.palette.Fg).PlaceholderColor(s.palette.Muted).
+			Font(s.settingsFont()).FontSize(s.settingsText("set-text")).DrawOver(func(painter *ui.Painter, box ui.Rect) {
+			if focused {
+				w := pane.focusRing
+				painter.Stroke(ui.Rect{X: box.X - w, Y: box.Y - w, W: box.W + 2*w, H: box.H + 2*w}, ring, radius+w, w)
+			}
+		})
 		if field.Changed() {
 			if control.draft != "" {
 				s.settingsTab.drafts[control.draft] = value
@@ -990,20 +1009,14 @@ func (s *Shell) drawSearchControl(c *ui.Context, control *SettingsControl) {
 			}
 			s.runControl(control, value)
 		}
-		// The browser empties a search on Escape as its cancel does, and the cancel keeps the focus in the field. An empty search leaves
-		// the key to the window.
-		if value != "" {
-			if plain.drawSearchCancel(c) {
-				field.Focus()
-				s.runControl(control, "")
-			} else if field.Shortcut(0, ui.KeyEscape) {
-				s.runControl(control, "")
-			}
+		if value != "" && field.Shortcut(0, ui.KeyEscape) {
+			s.runControl(control, "")
 		}
+		top := (pane.fieldH - pane.menuIcon) / 2
+		ui.Icon(c, s.designIcon("search")).Absolute().Left(pane.searchIconX).Top(top).Size(pane.menuIcon, pane.menuIcon).TextColor(s.palette.Muted)
 		if control.kbd != "" {
 			// .set-kbd: the key text in the mono font at set-text-kbd, in an edged box set-kbd-h high and set-kbd-x from the end.
-			pane := s.readSettingsPane()
-			ui.Text(c, control.kbd).Absolute().Right(pane.kbdX).Top((plain.Height-pane.kbdH)/2).Height(pane.kbdH).Padding(0, pane.kbdPadX).
+			ui.Text(c, control.kbd).Absolute().Right(pane.kbdX).Top((pane.fieldH-pane.kbdH)/2).Height(pane.kbdH).Padding(0, pane.kbdPadX).
 				Border(s.palette.BorderWidth, s.palette.Edge).Radius(pane.kbdR).TextColor(s.palette.Muted).Font(s.settingsMono()).
 				FontSize(s.settingsText("set-text-kbd")).FixedLineHeight(pane.kbdLine).NoWrap()
 		}

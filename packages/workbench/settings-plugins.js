@@ -5,7 +5,7 @@ import { pluginAccounts, pluginCategories, pluginUnits } from "./environment.js"
 import { settingDefinitions, pluginsOfCategory, missingPluginValue } from "./settings.js";
 import { ACCOUNTS_DESCRIPTION } from "./settings-rows.js";
 import { button as componentButton, caption, chipRow, pluginIcon, pluginList, section } from "./settings-components.js";
-import { plugAccount, plugAccountButtons, plugAccountError, plugAccountLine, plugAccountNew, plugAfter, plugBrowseCard, plugBrowseHead, plugCaption, plugChip, plugActions, plugHead, plugName, plugNeed, plugNeeds, plugRemoval, plugRow, plugSearchField, plugSegment, appUpdateRow, outdatedRow } from "./components-plugins.js";
+import { plugAccount, plugAccountButtons, plugAccountError, plugAccountLine, plugAccountNew, plugAfter, plugBrowseCard, plugBrowseHead, plugCaption, plugChip, plugActions, plugHead, plugName, plugNeed, plugNeeds, plugRemoval, plugRow, plugSegment, appUpdateRow, outdatedRow } from "./components-plugins.js";
 import { accounts } from "./accounts-exposure.js";
 import { button, badge, iconButton, row, scopeMarks, select, slider, textField, toggle, choice, editable } from "./settings-controls.js";
 import { pluginSideOrder } from "./settings-sides.js";
@@ -14,6 +14,7 @@ import { hasUpdate } from "./plugin-operations.js";
 import { contributionsState } from "./contributions.js";
 import { sectionNames } from "./registry.js";
 import { hideTabError, showTabError } from "./settings-errors.js";
+import { search as searchField } from "./settings-components.js";
 import { compareVersions } from "@soksak/plugin-api";
 
 /** The rows of the plugin state, in the order the page shows them: installed and loaded plugins only, for Installed (docs/spec/settings.md#plugins). */
@@ -223,7 +224,7 @@ export function installedPage() {
   const counts = Object.fromEntries(Object.keys(FILTERS).map((name) => [name, rows.filter(FILTERS[name]).length]));
   const updates = rows.filter(hasUpdate);
   const list = installedList(rows, state.filter, state.query.trim().toLowerCase());
-  const search = plugSearchField({ placeholder: "설치된 플러그인 찾기", value: state.query, expose: "core.settings-tab.search", command: "core.settings-tab.search", params: {}, valueName: "query" });
+  const search = searchField({ placeholder: "설치된 플러그인 찾기", now: state.query, command: "core.settings-tab.search", expose: "core.settings-tab.search" });
   const segments = [];
   for (const [name, label] of [["all", `전체 ${counts.all}`], ["active", `사용 중 ${counts.active}`], ["disabled", `꺼짐 ${counts.disabled}`], ["updates", `업데이트 ${counts.updates}`], ["problems", `문제 ${counts.problems}`]]) {
     const pressed = state.filter === name;
@@ -274,7 +275,7 @@ export function browsePage() {
 export function browseHead(all, shown) {
   const hide = state.browse.hideInstalled;
   const query = state.browse.query.trim().toLowerCase();
-  const search = plugSearchField({ placeholder: "이름, 기능으로 찾기", value: state.browse.query, expose: "core.settings-tab.browse-search", command: "core.settings-tab.browse", params: { hideInstalled: hide }, valueName: "query" });
+  const search = searchField({ placeholder: "이름, 기능으로 찾기", now: state.browse.query, command: "core.settings-tab.browse", params: { hideInstalled: hide }, expose: "core.settings-tab.browse-search" });
   const switchEl = toggle("hideInstalled", hide, {
     expose: "core.settings-tab.browse-hide", command: "core.settings-tab.browse", params: { query: state.browse.query }, valueName: "hideInstalled", label: "설치한 것 숨기기",
   });
