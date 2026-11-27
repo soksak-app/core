@@ -960,6 +960,8 @@
     "set-actions-gap": "8px",
     "set-actions-margin": "10px",
     "set-row-h": "36px",
+    "set-card-pad-y": "10px",
+    "set-card-pad-x": "12px",
     "dbg-card-w": "640px",
     "dbg-pane-pad-x": "18px",
     "dbg-pane-pad-bottom": "18px",
