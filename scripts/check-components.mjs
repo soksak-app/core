@@ -47,7 +47,8 @@ function declarationName(line) {
 export function auditWebModule(file, text) {
   const findings = [];
   let where = "<module>";
-  // A template only parses markup: its content is read, never attached, so it draws no element (F1290-27).
+  // A template element is never rendered, and its content is inert (HTML specification). The overlay copies only markup that
+  // the page builds through its components, so a template draws no object of its own (F1290-27).
   const templates = new Set([...text.matchAll(/(\w+)\s*=\s*[\w.]*createElement\("template"\)/g)].map((match) => match[1]));
   text.split("\n").forEach((line, index) => {
     if (/^\S/.test(line)) where = declarationName(line) ?? where;
