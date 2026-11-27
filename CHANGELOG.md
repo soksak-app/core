@@ -38,6 +38,7 @@
 - F1318: The chrome-name test reads the metric closure of `missingLook` in `components_settings.go` as a chrome read, as it reads the closure of `settings_draw.go`. The test failed on the series head since the closure was added, and it passes now with every name declared.
 - F1250-4-12: The settings tab lowers each keyed item of a plugin page once, through planPluginPages, to the setting that the settings store, the unit keys and the environment defaults read; definitions() is removed. The page draws its controls from that plan. A key that two items declare, and an environment value that no item declares, are refused by name at load. A plugin page with a component that mygo does not draw yet is refused alone with its error.
 - F1250-4-14: The side list of the workspace page draws the design's .c-order: rows of set-order-row-h (32) with no gap, a 1-point separator inside each row after the first, a 1-point list border, and the card padded by set-row-pad-y and set-row-pad-x. The web order row has a fixed height, not a minimum height. Red: a row pitch of 44 and a card of 186 on mygo, and a failing web row-height assertion. Green: pitch 32, list 130, card 152 on mygo, and 16 of 16 web component tests.
+- F1317-1: The test of the 언어 row expects the scope `global only` that the spec row states, not `global`.
 
 ## 2026-11-27
 - F1312-1: The fix-button test sets the window tall enough to press the fix button of the first width.

@@ -17,7 +17,7 @@ test("the language of the application menu is a global setting, which no project
   assert.equal(languageItem().scope, "global");
 });
 
-test("the 언어 row of the 동작 table states the declared control, its choices and the common scope", () => {
+test("the 언어 row of the 동작 table states the declared control, its choices and the global scope", () => {
   const spec = readFileSync(new URL("../../../docs/spec/settings.md", import.meta.url), "utf8");
   const row = spec.split("\n").find((line) => line.startsWith("| `언어` |"));
   assert.ok(row, "docs/spec/settings.md has no 언어 row in the 동작 table");
@@ -25,5 +25,5 @@ test("the 언어 row of the 동작 table states the declared control, its choice
   const item = languageItem();
   assert.equal(control, "Select");
   assert.deepEqual([...choices.matchAll(/\(`([^`]+)`\)/g)].map((match) => match[1]), item.values.map((value) => value.value));
-  assert.equal(scope, "global");
+  assert.equal(scope, "global only");
 });
