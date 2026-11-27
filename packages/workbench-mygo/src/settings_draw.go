@@ -42,6 +42,9 @@ type settingsPane struct {
 	orderSelectW float32
 	// grpDescW is the widest that the description of a section is (.set-group__desc).
 	grpDescW float32
+	// footH is the height of the foot of the tab with its rule, and footPadX its side padding; toastH is the height of the undo toast,
+	// toastPadL its start padding, toastPadR its end padding and toastR its radius (.set-foot and .set-toast, docs/spec/settings.md#saving-and-undo).
+	footH, footPadX, toastH, toastPadL, toastPadR, toastR float32
 }
 
 func (s *Shell) readSettingsPane() settingsPane {
@@ -69,6 +72,7 @@ func (s *Shell) readSettingsPane() settingsPane {
 		thumb: metric("set-range-thumb"), thumbRing: metric("set-range-thumb-ring"), numBoxW: metric("set-num-w"), numBoxPadStart: metric("set-num-box-pad-start"),
 		numBoxPadEnd: metric("set-num-box-pad-end"), unitX: metric("set-unit-x"), textSm: metric("set-text-sm"), textXs: metric("set-text-xs"),
 		focusOutline: metric("focus-outline"), orderSelectW: metric("set-order-select-w"), grpDescW: metric("set-grp-d-w"),
+		footH: metric("set-foot-h"), footPadX: metric("space-4"), toastH: metric("set-toast-h"), toastPadL: metric("set-toast-pad-l"), toastPadR: metric("space-1"), toastR: metric("set-r"),
 		nameGap: metric("space-1"), captionGap: metric("set-caption-gap"), lineHeight: metric("line-height"), tracking: s.sectionTracking(),
 		helpSize: metric("set-text-help"), cardPadY: metric("space-2"), cardPadX: metric("space-3"),
 	}
@@ -135,10 +139,10 @@ func (s *Shell) settingsKeyOf(locale string) settingsKey {
 	}
 }
 
-// settingsFootHeight is the height of the foot of the tab, which always shows the line of saving and holds the undo toast while one is
-// shown. The foot is the button height between the paddings of the pane (docs/spec/settings.md#saving-and-undo).
+// settingsFootHeight is the height of the foot of the tab with its rule, set-foot-h of the settings design, which the foot keeps when the
+// undo toast comes and goes (docs/spec/settings.md#saving-and-undo).
 func (s *Shell) settingsFootHeight(pane settingsPane) float32 {
-	return s.metrics.actH + pane.paneTop + pane.paneBottom
+	return pane.footH
 }
 
 // settingsFootRow keys the foot row of the settings tab, which is not an element of the exposure.
