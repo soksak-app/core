@@ -104,3 +104,14 @@ test("the description of a section wraps within set-grp-d-w, 600 points", () => 
   assert.match(rule[1].replace(/\s+/g, ""), /max-width:var\(--set-grp-d-w\)/);
   assert.equal(CHROME["set-grp-d-w"], "600px");
 });
+
+test("the Mark of a project and a plugin is one rule that reads mark, mark-r, mark-saturation and mark-lightness (docs/spec/projects.md#mark)", () => {
+  const css = readFileSync(new URL("../settings.css", import.meta.url), "utf8");
+  const rule = /(?:^|\})\s*\.mark\s*\{([^}]*)\}/m.exec(css);
+  assert.ok(rule, "settings.css has the rule .mark");
+  const body = rule[1].replace(/\s+/g, "");
+  for (const part of ["width:var(--mark)", "height:var(--mark)", "border-radius:var(--mark-r)", "background:hsl(var(--mark-hue)var(--mark-saturation)var(--mark-lightness))"]) {
+    assert.ok(body.includes(part), `.mark has ${part}`);
+  }
+  assert.deepEqual([CHROME.mark, CHROME["mark-r"], CHROME["mark-saturation"], CHROME["mark-lightness"]], ["28px", "6px", "42%", "42%"]);
+});

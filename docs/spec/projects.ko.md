@@ -75,7 +75,7 @@ Git 가져오기(`core.home.clone {address}`)는 폼을 보이지 않고, 시스
 
 ### Mark
 
-프로젝트 표지와 플러그인 아이콘은 하나의 컴포넌트 `Mark`이며, 선언된 측정값 한 벌을 쓴다. `mark`(28 point, 정사각형), `mark-r`(6 point, 모서리 반지름), `mark-saturation`(42%), `mark-lightness`(42%)다. 표지는 이름의 대문자 첫 글자를 `hsl(H, mark-saturation, mark-lightness)` 색으로 보인다. `H`는 id의 해시다. 0에서 시작해 id의 코드 포인트마다 `H = (H * 31 + unit) % 360`으로 접는다. `unit`은 코드 포인트의 첫 UTF-16 코드 단위다. 플러그인 페이지는 아이콘을 이 절로 참조한다.
+프로젝트 표지와 플러그인 아이콘은 하나의 컴포넌트 `Mark`이며, 선언된 측정값 한 벌을 쓴다. `mark`(28 point, 정사각형), `mark-r`(6 point, 모서리 반지름), `mark-saturation`(42%), `mark-lightness`(42%), `mark-fg`(글자 색)다. 표지는 이름의 대문자 첫 글자를 굵게, 크기 `set-text-sm`(12 point, 설정 `size`가 바꾸지 않는다), 색 `mark-fg`(`#ffffff`)로 `hsl(H, mark-saturation, mark-lightness)` 색 위에 보인다. `H`는 id의 해시다. 0에서 시작해 id의 코드 포인트마다 `H = (H * 31 + unit) % 360`으로 접는다. `unit`은 코드 포인트의 첫 UTF-16 코드 단위다. 플러그인 페이지는 아이콘을 이 절로 참조한다.
 
 ## 설정
 

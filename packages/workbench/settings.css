@@ -333,7 +333,7 @@
   font-size: var(--text-caption);
 }
 
-/* The plugin rows of Installed and Browse: the letter icon of the plugin (.set-plugin-icon), the head with the name and the meta line, the
+/* The plugin rows of Installed and Browse: the Mark of the plugin (.mark), the head with the name and the meta line, the
    actions at the end of the row, and the buttons that the rows and the filter segment draw (docs/spec/settings.md#plugins). */
 .set-browse-head {
   display: flex;
@@ -472,16 +472,17 @@
   font-weight: 600;
 }
 
-/* The letter icon of a plugin (.p-ic): the design draws the first letter in white on a hue of the plugin id, not in a theme token. */
-.set-plugin-icon {
+/* The Mark of a project and a plugin (.p-ic, docs/spec/projects.md#mark): the design draws the first letter in mark-fg on a hue of the id,
+   not in a theme token. */
+.mark {
   display: grid;
   flex: none;
   place-items: center;
-  width: var(--set-plugin-icon);
-  height: var(--set-plugin-icon);
-  border-radius: var(--set-r);
-  background: hsl(var(--plugin-hue) var(--set-plugin-icon-saturation) var(--set-plugin-icon-lightness));
-  color: #ffffff;
+  width: var(--mark);
+  height: var(--mark);
+  border-radius: var(--mark-r);
+  background: hsl(var(--mark-hue) var(--mark-saturation) var(--mark-lightness));
+  color: var(--mark-fg);
   font-family: var(--ui-font);
   font-size: var(--set-text-sm);
   font-weight: 700;

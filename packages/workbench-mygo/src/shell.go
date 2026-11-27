@@ -126,6 +126,9 @@ type metrics struct {
 
 	// The square, the corner radius, and the saturation and lightness of the hue of a mark (settings-36 11.html, .p-ic and pIcon).
 	markSize, markRadius, markSaturation, markLightness float32
+	// The colour of the letter of a mark (mark-fg) and its size (set-text-sm), which the size setting does not change.
+	markFg    ui.Color
+	setTextSm float32
 
 	headH, footH, spaceTabH, actW, actH, actIcon, noticeDot, activityIconEm, activityGapEm, activityStroke, tabsGap, tabsPad, barTabGap, barTabMaxW, tabMaxW, tabPeekW, tabMinW, tabGrabW float32
 	// The card head (.chrome of packages/workbench/app.css).
@@ -261,6 +264,8 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("home-acts-h", &m.homeActsH)
 	read("home-icon-stroke", &m.homeIconStroke)
 	read("mark", &m.markSize)
+	read("set-text-sm", &m.setTextSm)
+	m.markFg = ui.Hex(declared.ChromeValue("mark-fg"))
 	read("mark-r", &m.markRadius)
 	read("act-w", &m.actW)
 	read("notice-dot", &m.noticeDot)

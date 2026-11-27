@@ -21,15 +21,15 @@ const BUTTON_SIZES = ["md", "sm"];
 const TONES = ["ok", "warn", "err", "acc", "neutral"];
 
 /**
- * PluginIcon: the letter icon of a plugin (.p-ic of the settings design): the first letter of its name, upper case, on the hue that the
- * design derives from the id (docs/spec/settings.md#plugin-page).
+ * letterMark draws the Mark, the mark of a project and the icon of a plugin (docs/spec/projects.md#mark): the capital first letter of
+ * the name on the hue of the id, which the stylesheet draws as hsl(hue mark-saturation mark-lightness).
  */
-export function pluginIcon({ name, id }) {
-  const el = element("span", "set-plugin-icon", [...name][0].toUpperCase());
+export function letterMark({ name, id }) {
+  const el = element("span", "mark", ([...name][0] ?? "").toUpperCase());
   el.setAttribute("aria-hidden", "true");
   let hue = 0;
   for (const ch of id) hue = (hue * 31 + ch.charCodeAt(0)) % 360;
-  el.style.setProperty("--plugin-hue", String(hue));
+  el.style.setProperty("--mark-hue", String(hue));
   return el;
 }
 

@@ -48,6 +48,7 @@
 - F1290-13-1-6: The notice center draws its panel, head buttons, remove control and entry row through components; the page sets no look itself.
 - F1217-17-25-6: The mygo host places the sections of a settings page `set-grp-gap` (22 points) apart, as the web host does; the mygo-only metric `set-group-gap` (20 points) is removed.
 - F1259-3-1: The text colors on an accent are the declared chrome values `acc-fg-on-light` and `acc-fg-on-dark`, read by the web and mygo hosts; the mygo function held them as literals and failed the mygo literal check.
+- F1259-4-3: The project mark and the plugin icon are one Mark component on both hosts, from the metrics `mark`, `mark-r`, `mark-saturation`, `mark-lightness`, the new letter colour `mark-fg` and `set-text-sm`. A row of Installed in mygo now starts with the Mark, the mygo letter is white in every theme and keeps 12 points at every size, and an empty name draws no letter in place of `?`. The names `set-plugin-icon*` and `home-row-mark*` are removed.
 - F1259-4-2: The mygo host draws a settings slider as the Slider of the component set: the range `core.settings-tab.set` from the web metrics `set-range-*` in `edge` and `rail`, and the value box `core.settings-tab.number-value`, which takes a typed value; the slider was `core.settings-tab.step` with a plain value text, and the mygo-only metrics `slide-*` are removed.
 - F1290-23: The meta of a project row is two right-aligned lines at 11.5 points, from set-text-help.
 - F1290-23: The name of a project row is 6 points from its open badge, the declared home-name-gap.

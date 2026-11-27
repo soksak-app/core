@@ -48,6 +48,7 @@
 - F1290-13-1-6: 알림 센터는 패널, 머리 버튼, 지우기 컨트롤, 항목 행을 컴포넌트로 그리며 page가 모양을 직접 정하지 않는다.
 - F1217-17-25-6: mygo host는 web host처럼 설정 page의 section 사이를 `set-grp-gap`(22 point)만큼 띄운다. mygo 전용 metric `set-group-gap`(20 point)은 지웠다.
 - F1259-3-1: accent 위 글자색은 선언한 chrome 값 `acc-fg-on-light`와 `acc-fg-on-dark`이고, web host와 mygo host가 읽는다. mygo 함수는 이 색을 literal로 가져서 mygo literal 검사에 실패했다.
+- F1259-4-3: 프로젝트 표지와 plugin 아이콘은 두 host에서 하나의 Mark 컴포넌트이며, metric `mark`, `mark-r`, `mark-saturation`, `mark-lightness`, 새 글자 색 `mark-fg`, `set-text-sm`을 쓴다. 이제 mygo의 Installed 행은 Mark로 시작하고, mygo 글자는 모든 theme에서 흰색이며 모든 크기에서 12 point를 유지하고, 빈 이름은 `?` 대신 글자를 그리지 않는다. 이름 `set-plugin-icon*`과 `home-row-mark*`는 지웠다.
 - F1259-4-2: mygo host는 설정 slider를 컴포넌트 세트의 Slider로 그린다. range `core.settings-tab.set`은 web metric `set-range-*`와 `edge`, `rail`로 그리고, 값 상자 `core.settings-tab.number-value`는 입력한 값을 받는다. 이전 slider는 `core.settings-tab.step`이었고 값을 글자로만 보였다. mygo 전용 metric `slide-*`는 지웠다.
 - F1290-23: 프로젝트 행의 메타는 오른쪽 맞춤 두 줄이며 set-text-help인 11.5 point다.
 - F1290-23: 프로젝트 행의 이름은 열림 표지와 측정값 home-name-gap인 6 point 떨어진다.

@@ -7,6 +7,7 @@ import { windows } from "@soksak/runtime";
 import { delegate, mark, run } from "./commands.js";
 import { errorToasts, hideError, showError } from "./shown-errors.js";
 import * as parts from "./components-home.js";
+import { letterMark } from "./settings-components.js";
 
 const TINTS = ["#ffb36b", "#7fe3b0", "#7db4ff", "#e08bd8", "#f2d16b"];
 
@@ -148,7 +149,7 @@ export function createHome(root) {
       className: 'home-row__remove act', iconName: 'close', title: `${project.title} 목록에서 빼기`, label: `${project.title} 목록에서 빼기`,
       expose: 'core.home.remove-ask', command: 'core.home.confirm', params: { project: project.id, answer: 'ask' },
     });
-    row.append(parts.homeRowMark(([...project.title][0] ?? '').toUpperCase(), project.id), main, parts.homeRowMeta(project.spaces.length, day), parts.homeRowActions([pin, remove]));
+    row.append(letterMark({ name: project.title, id: project.id }), main, parts.homeRowMeta(project.spaces.length, day), parts.homeRowActions([pin, remove]));
     return row;
   }
 

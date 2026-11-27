@@ -267,7 +267,7 @@
 - 세그먼트 거르기(라벨 `거르기`)의 선택지 `전체 <n>`, `사용 중 <n>`, `꺼짐 <n>`, `업데이트 <n>`, `문제 <n>`. 각 선택지는 `core.settings-tab.filter {filter}`를 `all`, `active`, `disabled`, `updates`, `problems` 중 하나로 실행한다. `updates` 필터는 `core.plugins.show-updates`가 고르는 필터다.
 - 버튼 `모두 업데이트 (<n>)`(sm). 업데이트가 있는 플러그인 행이 있을 때 보인다. `<n>`은 업데이트가 있는 플러그인 행의 수다. `core.plugins.update-all`을 실행하며, 이 명령은 세어진 플러그인 행만 갱신한다. core 행과 사이드카 행은 세지 않고 각자의 `업데이트` 버튼을 쓴다.
 
-행은 왼쪽부터 문자 아이콘(이름의 첫 글자, 강조색 토큰과 글자 토큰을 쓴다), 배지를 포함한 이름, 메타 줄 `분류 · 패키지 또는 키 · v<버전> · 만든 이`을 보인다. 메타 줄은 plugin이 선언한 plugin category, key, 알려진 경우의 version, 그리고 만든 이가 `soksak`이 아닐 때의 만든 이이며, 값이 없는 부분은 뺀다. 만든 이는 [plugin manifest](plugins.ko.md#pluginjson)의 `maker`이며 [registry index](installation.ko.md#registry-index)가 복사한다. `soksak`의 plugin은 만든 이를 보이지 않는다. 행의 오른쪽에는 다음 순서로 버튼이 있다.
+행은 왼쪽부터 plugin의 [Mark](projects.ko.md#mark), 배지를 포함한 이름, 메타 줄 `분류 · 패키지 또는 키 · v<버전> · 만든 이`을 보인다. 메타 줄은 plugin이 선언한 plugin category, key, 알려진 경우의 version, 그리고 만든 이가 `soksak`이 아닐 때의 만든 이이며, 값이 없는 부분은 뺀다. 만든 이는 [plugin manifest](plugins.ko.md#pluginjson)의 `maker`이며 [registry index](installation.ko.md#registry-index)가 복사한다. `soksak`의 plugin은 만든 이를 보이지 않는다. 행의 오른쪽에는 다음 순서로 버튼이 있다.
 
 플러그인 행은 두 열의 grid다. 왼쪽은 lead(문자 아이콘, 배지를 포함한 이름, 메타 줄)이고, 오른쪽은 끝에 맞춘 260 point 너비의 동작 열이다. 두 열의 간격은 16 point이다. 행은 위아래 10 point, 시작과 끝 14 point의 여백을 가지며, 첫 행을 뺀 모든 행은 위에 구분선이 있다.
 
@@ -322,7 +322,7 @@
 
 설치 전 페이지는 다음을 보인다.
 
-- 문자 아이콘, 이름, 메타 줄 `<package or key> · v<latest>`, 버튼 `설치`(primary, plus 아이콘)를 가진 카드 행. 필요한 플러그인이 설치되지 않았으면 버튼은 `<필요 이름>와 함께 설치`가 되며, 그런 플러그인의 이름을 모두 `, `로 잇는다. 문자 아이콘은 이름의 첫 글자를 대문자로, plugin id의 색상 `h`에 채도와 명도 42%인 바탕 위에 흰색으로 그린다. `h`는 0에서 시작해 id의 각 문자의 UTF-16 코드마다 `(h × 31 + 코드) mod 360`을 취한다. 디자인이 그리는 방식이다. 필요한 플러그인은 플러그인 행의 `dependencies`이며([plugin 상태](installation.ko.md#plugin-상태와-명령)), 그 순서를 따른다.
+- plugin의 [Mark](projects.ko.md#mark), 이름, 메타 줄 `<package or key> · v<latest>`, 버튼 `설치`(primary, plus 아이콘)를 가진 카드 행. 필요한 플러그인이 설치되지 않았으면 버튼은 `<필요 이름>와 함께 설치`가 되며, 그런 플러그인의 이름을 모두 `, `로 잇는다. 필요한 플러그인은 플러그인 행의 `dependencies`이며([plugin 상태](installation.ko.md#plugin-상태와-명령)), 그 순서를 따른다.
 - 라벨과 값으로 이루어진 정보 행:
 
 | 라벨 | 값 |

@@ -70,6 +70,10 @@ func (s *Shell) drawSettingsRow(c *ui.Context, row settingsRow, pane settingsPan
 		line.Padding(0, 0, 0, pane.indent)
 	}
 	line.Children(func() {
+		if row.plugin != "" {
+			// A row of Installed starts with the Mark of its plugin (docs/spec/projects.md#mark).
+			s.drawMark(c, row.plugin, row.name)
+		}
 		s.drawLabelArea(c, row.name, row.description, row.aboutLines, pane)
 		// The control area is 260 points at the end of the row, so the controls of every row start at the same x and end at its end. A
 		// disabled row takes no press in its control area. The reset marks of the project scope wrap inside it, so each mark stays inside

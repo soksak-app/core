@@ -75,7 +75,7 @@ Project home controls, forms, rows, and the key hint line use the workspace's co
 
 ### Mark
 
-The mark of a project and the icon of a plugin are one component, `Mark`, with one set of declared metrics: `mark` (28 points, the square), `mark-r` (6 points, the corner radius), `mark-saturation` (42%) and `mark-lightness` (42%). The mark shows the capital first letter of its name on the colour `hsl(H, mark-saturation, mark-lightness)`. `H` is the hash of the id: starting at 0, each code point of the id folds as `H = (H * 31 + unit) % 360`, where `unit` is the first UTF-16 code unit of the code point. A plugin page references this section for its icon.
+The mark of a project and the icon of a plugin are one component, `Mark`, with one set of declared metrics: `mark` (28 points, the square), `mark-r` (6 points, the corner radius), `mark-saturation` (42%), `mark-lightness` (42%) and `mark-fg` (the letter colour). The mark shows the capital first letter of its name, bold, at the size `set-text-sm` (12 points, which the setting `size` does not change) in the colour `mark-fg` (`#ffffff`), on the colour `hsl(H, mark-saturation, mark-lightness)`. `H` is the hash of the id: starting at 0, each code point of the id folds as `H = (H * 31 + unit) % 360`, where `unit` is the first UTF-16 code unit of the code point. A plugin page references this section for its icon.
 
 ## Settings
 

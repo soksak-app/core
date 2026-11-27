@@ -347,12 +347,12 @@ test("the list is a listbox of options whose ids name the projects, and the pin 
   assert.equal(rows[1].querySelector(".home-row__pin").getAttribute("aria-pressed"), "false");
 });
 
-test("the row mark is a square tinted by a color of the project id, and shows the first letter", async () => {
+test("the row mark is the Mark component: the first letter on the hue of the project id (docs/spec/projects.md#mark)", async () => {
   const { root, home } = mount([project("a", "alpha")]);
   await settled();
   home.render();
-  const mark = root.querySelector(".home-row__mark");
-  assert.equal(mark.textContent, "A", "the mark shows the first letter of the title");
-  // The design hue of id "a" is 97 (hue = (hue * 31 + code) % 360), drawn as hsl(97 42% 42%), which the DOM reports as rgb.
-  assert.equal(mark.style.getPropertyValue("--mark-hue"), "97", "the mark takes the design hue of the id; its saturation and lightness are the declared mark metrics");
+  const mark = root.querySelector(".home-row > .mark");
+  assert.equal(mark?.textContent, "A", "the mark shows the first letter of the title");
+  // The hue of id "a" is 97 (hue = (hue * 31 + code) % 360); the stylesheet draws it as hsl(hue mark-saturation mark-lightness).
+  assert.equal(mark.style.getPropertyValue("--mark-hue"), "97", "the mark carries the hue of the id");
 });

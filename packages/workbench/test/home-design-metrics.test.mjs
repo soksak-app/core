@@ -15,14 +15,14 @@ const DESIGN = {
   "home-search-icon-x": "14px", "home-search-icon-y": "14px", "home-search-key-top": "14px", "home-search-key-end": "12px",
   "home-acts-gap": "6px", "home-acts-h": "32px", "home-list-r": "10px",
   "home-group-pad-top": "8px", "home-group-pad-x": "12px", "home-group-pad-bottom": "4px", "home-group-weight": "650",
-  "home-row-mark": "28px", "home-row-pad-y": "7px", "home-name-text": "13px", "home-name-gap": "6px",
+  "home-row-pad-y": "7px", "home-name-text": "13px", "home-name-gap": "6px",
   "home-ra-gap": "2px",
   "home-foot-gap": "14px", "home-foot-pad-y": "2px", "home-foot-pad-x": "4px",
   "home-kbd-r": "4px", "home-kbd-pad-x": "4px", "home-kbd-gap": "4px",
   "home-empty-pad-y": "18px", "home-empty-pad-x": "14px", "home-empty-gap": "10px",
 };
 // Existing metrics that carry a design value: the design value of each is checked, and home.css uses the existing name.
-const REUSED = { "mark-r": "6px", "set-text": "12.5px", "set-text-help": "11.5px", "set-text-kbd": "10.5px", "set-text-xs": "11px", "set-text-sm": "12px", "space-2": "8px", "space-3": "12px", "pixel": "1px", "space-4": "16px" };
+const REUSED = { "set-text": "12.5px", "set-text-help": "11.5px", "set-text-kbd": "10.5px", "set-text-xs": "11px", "mark": "28px", "space-2": "8px", "space-3": "12px", "pixel": "1px", "space-4": "16px" };
 
 test("each design value of the project home is a metric of workbench.json", () => {
   for (const [name, value] of Object.entries(DESIGN)) assert.equal(chrome[name], value, `${name} carries the design value ${value}`);

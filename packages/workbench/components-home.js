@@ -11,13 +11,6 @@ function element(tag, className = "", text = null) {
   return el;
 }
 
-/** The tint of a project mark: a hue from the project id, as the design's launcher draws it. */
-function markHue(id) {
-  let hue = 0;
-  for (const ch of id) hue = (hue * 31 + ch.charCodeAt(0)) % 360;
-  return hue;
-}
-
 /** Runs command with params when the binder receives them; a command without params takes none. */
 function bindCommand(el, command, params) {
   if (command === null) return;
@@ -150,14 +143,6 @@ export function homeRowActions(buttons) {
   const actions = element("div", "home-row__actions");
   actions.append(...buttons);
   return actions;
-}
-
-/** The letter mark of a row: the first character of the title, hidden from assistive technology. */
-export function homeRowMark(letter, projectId) {
-  const letterMark = element("span", "home-row__mark", letter);
-  letterMark.setAttribute("aria-hidden", "true");
-  letterMark.style.setProperty("--mark-hue", String(markHue(projectId)));
-  return letterMark;
 }
 
 /** The main part of a row: the name, the path and the missing-folder note. */

@@ -18,7 +18,7 @@ test("the card row shows the letter icon, the name, the meta line and the instal
   await ctx.run("core.settings-tab.plugin", { plugin: "pad" });
   const card = section().querySelector(':scope > .set-box > .set-row[data-row="install"]');
   assert.ok(card, "the page has no card row");
-  assert.equal(card.querySelector(".set-plugin-icon")?.textContent, "패");
+  assert.equal(card.querySelector(".mark")?.textContent, "패");
   assert.equal(card.querySelector(".set-row__name")?.textContent, "패드");
   assert.equal(card.querySelector(".set-row__label .set-plugin-meta")?.textContent, "@x/pad · v1.2.0");
   const install = card.querySelector('[data-expose="core.settings-tab.plugins.action"]');

@@ -267,7 +267,7 @@ The tool row has:
 - The filter segment with the label `거르기` and the choices `전체 <n>`, `사용 중 <n>`, `꺼짐 <n>`, `업데이트 <n>` and `문제 <n>`. Each choice runs `core.settings-tab.filter {filter}` with `all`, `active`, `disabled`, `updates` or `problems`. The filter `updates` is the one that the command `core.plugins.show-updates` selects.
 - The button `모두 업데이트 (<n>)` (sm), shown when a plugin row has an update. `<n>` counts the plugin rows with an update, and the button runs `core.plugins.update-all`, which updates exactly those rows. The core and sidecar rows are not counted and keep their own `업데이트` buttons.
 
-A row shows, from left to right: a letter icon (the first letter of the name, in the accent token with the text token), the name with its badges, and the meta line `분류 · 패키지 또는 키 · v<버전> · 만든 이`: the plugin category of the plugin, when it declares one, its key, its version, when one is known, and its maker, when the maker is not `soksak`; a part without a value is left out. The maker is the `maker` of the [plugin manifest](plugins.md#pluginjson), which the [registry index](installation.md#registry-index) copies. A plugin of `soksak` shows no maker here. The right side of the row holds the buttons, in this order:
+A row shows, from left to right: the [Mark](projects.md#mark) of the plugin, the name with its badges, and the meta line `분류 · 패키지 또는 키 · v<버전> · 만든 이`: the plugin category of the plugin, when it declares one, its key, its version, when one is known, and its maker, when the maker is not `soksak`; a part without a value is left out. The maker is the `maker` of the [plugin manifest](plugins.md#pluginjson), which the [registry index](installation.md#registry-index) copies. A plugin of `soksak` shows no maker here. The right side of the row holds the buttons, in this order:
 
 A plugin row is a grid of two columns: the lead on the left (the letter icon, the name with its badges and the meta line), and the actions on the right, in a column 260 points wide that aligns to the end. The columns are 16 points apart. A row has 10 points above and below and 14 points at the start and the end, and every row except the first has a rule above it.
 
@@ -322,7 +322,7 @@ A plugin page has one head: the back link above, the title (the plugin name), th
 
 Before installation the page shows:
 
-- A card row with the letter icon, the name, the meta line `<package or key> · v<latest>` and the button `설치` (primary, plus icon). When a required plugin is not installed, the button reads `<필요 이름>와 함께 설치`, with the names of every such plugin joined by `, `. The letter icon is the first letter of the name, upper case, in white on the hue `h` of the plugin id at saturation and lightness 42%, where `h` starts at 0 and takes `(h × 31 + code) mod 360` for the UTF-16 code of each character of the id, as the design draws it. The required plugins are the `dependencies` of the plugin row ([plugin state](installation.md#plugin-state-and-commands)), in their order.
+- A card row with the [Mark](projects.md#mark) of the plugin, the name, the meta line `<package or key> · v<latest>` and the button `설치` (primary, plus icon). When a required plugin is not installed, the button reads `<필요 이름>와 함께 설치`, with the names of every such plugin joined by `, `. The required plugins are the `dependencies` of the plugin row ([plugin state](installation.md#plugin-state-and-commands)), in their order.
 - The info rows, each a label and a value:
 
 | Label | Value |

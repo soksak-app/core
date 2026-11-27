@@ -212,13 +212,13 @@ func (s *Shell) drawHomeRow(c *ui.Context, project projectRecord, selected bool)
 // radius of the design (settings-36 11.html, .p-ic). The plugin icon draws the same mark (projects.md#mark).
 func (s *Shell) drawMark(c *ui.Context, id, name string) {
 	m := s.metrics
-	letter := "?"
+	letter := ""
 	for _, r := range name {
 		letter = strings.ToUpper(string(r))
 		break
 	}
 	ui.Box(c).Size(m.markSize, m.markSize).Radius(m.markRadius).Background(markColor(id, m.markSaturation, m.markLightness)).Center().Children(func() {
-		ui.Text(c, letter).Bold().LineHeight(m.lineHeight).FontSize(s.textControl()).TextColor(s.palette.Card)
+		ui.Text(c, letter).Bold().LineHeight(m.lineHeight).FontSize(m.setTextSm).TextColor(m.markFg)
 	})
 }
 

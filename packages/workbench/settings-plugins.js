@@ -4,7 +4,7 @@ import { appUpdate, pluginOperations } from "./installed-plugins.js";
 import { pluginAccounts, pluginCategories, pluginUnits } from "./environment.js";
 import { settingDefinitions, pluginsOfCategory, missingPluginValue } from "./settings.js";
 import { ACCOUNTS_DESCRIPTION } from "./settings-rows.js";
-import { button as componentButton, caption, chipRow, pluginIcon, pluginList, section } from "./settings-components.js";
+import { button as componentButton, caption, chipRow, letterMark, pluginList, section } from "./settings-components.js";
 import { plugAccount, plugAccountButtons, plugAccountError, plugAccountLine, plugAccountNew, plugAfter, plugBrowseCard, plugBrowseHead, plugCaption, plugChip, plugActions, plugHead, plugLead, plugName, plugNeed, plugNeeds, plugRemoval, plugRow, plugSearchField, plugSegment, appUpdateRow, outdatedRow } from "./components-plugins.js";
 import { accounts } from "./accounts-exposure.js";
 import { button, badge, iconButton, row, scopeMarks, select, slider, textField, toggle, choice, editable } from "./settings-controls.js";
@@ -148,7 +148,7 @@ function pluginActions(row) {
 
 /** PluginRow: one row of Installed (docs/spec/settings.md#plugins), the letter, the head and the actions. */
 export function pluginRow(row) {
-  return plugRow({ plugin: row.id, expose: "core.settings-tab.plugin-row", children: [plugLead([pluginIcon(row), pluginHead(row)]), pluginActions(row)] });
+  return plugRow({ plugin: row.id, expose: "core.settings-tab.plugin-row", children: [plugLead([letterMark(row), pluginHead(row)]), pluginActions(row)] });
 }
 
 /** The switch of a plugin: on runs core.plugins.disable and off runs core.plugins.enable (docs/spec/settings.md#plugins). */
@@ -306,7 +306,7 @@ export function browseRow(item) {
   if (item.installed === null) actions.push(action(item.id, "install", "설치", "core.plugins.install", { plugin: item.id }, "primary", "settings-plus"));
   else if (item.installed.enabled) actions.push(badge("설치됨", "ok"));
   else actions.push(badge("설치됨 · 꺼짐", "neutral"));
-  return plugRow({ plugin: item.id, children: [plugLead([pluginIcon(item), plugHead(head)]), plugActions(actions)] });
+  return plugRow({ plugin: item.id, children: [plugLead([letterMark(item), plugHead(head)]), plugActions(actions)] });
 }
 
 /** The page of one plugin: its info card, then the groups Accounts, Settings, Sections, window sidebar and card sidebar (docs/spec/settings.md#plugin-page). */
@@ -365,7 +365,7 @@ function previewSection(item, lines) {
   const required = plugNeeds(needs.length === 0 ? ["없음"] : needs.map((need) => plugNeed(need.name, need.installed ? badge("있음", "ok") : badge("함께 설치됨", "warn"))));
   const after = plugAfter("설정을 선언한 플러그인은 설치하면 메뉴 ‘설정이 있는 플러그인’에 들어오고, 이 페이지에 그 설정이 나타난다.");
   return section({ rows: [...lines,
-    row({ label: item.name, lead: pluginIcon(item), meta, control: install, key: "install" }),
+    row({ label: item.name, lead: letterMark(item), meta, control: install, key: "install" }),
     row({ label: "필요", control: required, key: "requires" }),
     row({ label: "사이드카", description: sidecarText(item.sidecars), key: "sidecars" }),
     // An uninstalled plugin has no loaded manifest, so the row Contributes is the dash (docs/spec/settings.md#plugin-page).
