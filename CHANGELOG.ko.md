@@ -113,6 +113,7 @@
 - F1290-14-4b: web과 mygo workbench는 section 접기, 크기, action을 그리지 않고, 저장된 sidebar 항목은 tab만 가진다.
 - F1290-14-4a: 창 사이드바는 상태줄을 그리지 않고 notice는 알림 센터에만 보이며, element `core.sidebar.status`를 뺀다.
 - F1231-2: 없는 플러그인 경고의 맨 위 줄 문구가 창 사이드바의 상태줄 문구를 대체한다.
+- F1290-14-4c: 창 사이드바의 머리 단추가 class `sidebar-head__fold`를 쓰고, 창 카드 grid는 상태줄 행이 없다.
 - F1259-1: 폼 컴포넌트 디자인 시트 `docs/spec/cases/form-components-sheet.json`은 폼 컴포넌트 section의 13개 행을 실측한 CSS와 팩토리 크기, 각 측정값의 디자인 파일 줄과 함께 담는다. 조건은 창 1200×800, zoom 1, 밝음과 어두움이다. `packages/workbench/test/form-components-sheet.test.mjs`가 형식을 검사한다.
 - F1217-17-9-1: web plugin 행은 registry index 항목의 `maker`, `categories`, `updated`를 가지며, 항목에 이 중 하나가 없는 state는 그 plugin을 밝히는 실패다. page-wire case는 세 field를 가진다.
 - F1250-4-10: 선언된 Search는 명령, placeholder, shortcut을 가진 검색칸으로 낮추고, 다른 컴포넌트의 검색칸 속성은 이름을 밝혀 거부한다.

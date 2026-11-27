@@ -347,7 +347,7 @@ function updateCard(el, card, rect) {
     setText(chrome.querySelector(".sidebar-head__name"), set ? set.title : SIDE_NAMES[side]);
     setText(chrome.querySelector(".sidebar-head__layout"), set ? (set.layout === "tabs" ? "탭" : "목록") : "");
     // The × of the head turns this sidebar off. It is shown while the pointer is over the sidebar or the sidebar has focus (CSS).
-    let fold = chrome.querySelector(":scope > .sidebar-status__fold");
+    let fold = chrome.querySelector(":scope > .sidebar-head__fold");
     if (!fold || fold.dataset.side !== side) {
       fold?.remove();
       fold = parts.sidebarFold({ side, title: `${SIDE_NAMES[side]} 창 사이드바 숨기기`, iconName: FOLD_ICONS[side] });

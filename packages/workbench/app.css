@@ -770,24 +770,23 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
 /* A window sidebar has its head row and its status line below its set (docs/spec/external-sidebars.md#sidebar-head-and-edge). */
 .card[data-place] > .chrome:not(.sidebar-head){display:none}
 .card[data-place] > .set{grid-row:2}
-.card[data-place] > .sidebar-status{grid-row:3}
-.card:has(> .sidebar-head){grid-template-rows:minmax(0,var(--head-h)) minmax(0,1fr) minmax(0,var(--foot-h))}
+.card:has(> .sidebar-head){grid-template-rows:minmax(0,var(--head-h)) minmax(0,1fr)}
 /* The warning line of a window sidebar takes the status line; its text is cut at the end and its whole text is the tooltip. */
 .set{flex:1 1 auto;min-height:0;overflow:auto;display:flex;flex-direction:column}
 /* The status line has the same height and text as the card foot, so the bottom lines of the sidebar and the neighboring card lie in one line. */
-.sidebar-status__fold{display:grid;place-items:center;margin-left:auto;width:var(--fold-button);height:var(--fold-button);padding:0;border:0;border-radius:var(--r-xs);
+.sidebar-head__fold{display:grid;place-items:center;margin-left:auto;width:var(--fold-button);height:var(--fold-button);padding:0;border:0;border-radius:var(--r-xs);
   background:transparent;color:var(--muted);cursor:pointer}
-.sidebar-status__fold:hover{background:var(--inset);color:var(--fg)}
+.sidebar-head__fold:hover{background:var(--inset);color:var(--fg)}
 /* The × of the head shows while the pointer is over the window sidebar or the sidebar has focus (docs/spec/external-sidebars.md#sidebar-head-and-edge). */
-.sidebar-status__fold{opacity:0}
-.card:hover > .sidebar-head > .sidebar-status__fold,.card:focus-within > .sidebar-head > .sidebar-status__fold,.sidebar-status__fold:focus-visible{opacity:var(--opaque)}
+.sidebar-head__fold{opacity:0}
+.card:hover > .sidebar-head > .sidebar-head__fold,.card:focus-within > .sidebar-head > .sidebar-head__fold,.sidebar-head__fold:focus-visible{opacity:var(--opaque)}
 /* The head row of a window sidebar: the position of its side, the name and the layout badge of its set, and the × at the right. */
 .sidebar-head{display:flex;align-items:center;gap:var(--card-head-gap);padding:0 var(--card-head-pad);border-bottom:var(--bw) solid var(--edge);font-size:var(--text-caption);color:var(--muted);white-space:nowrap;overflow:hidden}
 .sidebar-head__order{font-weight:600;color:var(--fg)}
 .sidebar-head__spacer{flex:1 1 auto}
-.sidebar-head > .sidebar-status__fold{margin-left:0}
-.sidebar-status__fold svg{width:var(--card-icon);height:var(--card-icon);fill:none;stroke:currentColor;stroke-width:var(--icon-stroke);stroke-linecap:round;stroke-linejoin:round}
-.sidebar-status,.card-sidebar__status{display:flex;align-items:center;gap:var(--sidebar-status-gap);height:var(--foot-h);flex:0 0 var(--foot-h);box-sizing:border-box;
+.sidebar-head > .sidebar-head__fold{margin-left:0}
+.sidebar-head__fold svg{width:var(--card-icon);height:var(--card-icon);fill:none;stroke:currentColor;stroke-width:var(--icon-stroke);stroke-linecap:round;stroke-linejoin:round}
+.card-sidebar__status{display:flex;align-items:center;gap:var(--sidebar-status-gap);height:var(--foot-h);flex:0 0 var(--foot-h);box-sizing:border-box;
   padding:0 var(--space-2);border-top:var(--bw) solid var(--edge);font-size:var(--text-caption);color:var(--muted);
   white-space:nowrap;overflow:hidden}
 /* The head has the height of the card head, so the bottom line of the first sidebar head and the bottom line of the neighboring card head lie in one line. */

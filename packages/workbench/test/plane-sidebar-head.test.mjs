@@ -57,7 +57,7 @@ test("the head of the left window sidebar shows 1 and its × turns the sidebar o
     assert.equal(head.querySelector(".sidebar-head__name").textContent, "Fixture", "the head shows the name of the set");
     assert.equal(head.querySelector(".sidebar-head__layout").textContent, "목록", "the head shows the layout badge of the set");
     assert.equal(side.querySelector(":scope > .status"), null, "the sidebar keeps its status line below the head");
-    const fold = head.querySelector(":scope > .sidebar-status__fold");
+    const fold = head.querySelector(":scope > .sidebar-head__fold");
     assert.ok(fold, "the head has the × control");
     assert.equal(fold.dataset.expose, "core.sidebar.fold");
     assert.equal(fold.dataset.command, "core.settings.change");

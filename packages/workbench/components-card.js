@@ -144,7 +144,7 @@ export function sidebarHeadParts() {
 
 /** The fold button of a window sidebar: it turns the sidebar off, and names its side. */
 export function sidebarFold({ side, title, iconName }) {
-  const fold = element("button", "sidebar-status__fold");
+  const fold = element("button", "sidebar-head__fold");
   fold.type = "button";
   fold.dataset.side = side;
   fold.dataset.expose = "core.sidebar.fold";

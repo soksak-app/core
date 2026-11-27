@@ -217,7 +217,7 @@ test("the fold of a sidebar status line is a stroke icon in the color of its but
   const { readFile } = await import("node:fs/promises");
   const css = await readFile(new URL("../app.css", import.meta.url), "utf8");
   // The declarations are read from the rule, because jsdom does not keep the keyword of an SVG paint in a computed style.
-  const rule = css.match(/\.sidebar-status__fold svg\{([^}]*)\}/);
+  const rule = css.match(/\.sidebar-head__fold svg\{([^}]*)\}/);
   assert.ok(rule, "the rule of the fold icon");
   const declared = new Map(rule[1].split(";").map((item) => item.split(":").map((part) => part.trim())));
   assert.equal(declared.get("fill"), "none");
