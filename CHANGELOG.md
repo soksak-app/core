@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1250-2-6: The settings specification states the Search shortcut: `shortcut` names the shortcuts.json entry that runs core.settings-tab.find.focus with the params {item}, and the search field shows the entry's key in ⌘ form, or no hint while the key is empty.
 - F1250-2-5: The web readers take the value forms of the data components: Status reads the parts of core.setup and shows the badge 오류 with tone warn for a part with an error, Chip with source reads its {value, label} list, Chip remove is a boolean that draws the × with the item command, and a source that gives null draws the empty state.
 - F1217-17-8: The web host draws the plus icon on the button 설치 of a Browse row.
 - F1217-17-13: The mygo host draws each sidebar set row as a card, with its actions in a second column.
