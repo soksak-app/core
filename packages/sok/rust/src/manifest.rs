@@ -1764,7 +1764,7 @@ fn setting_component_fields(component: &str) -> Option<&'static [&'static str]> 
         "Chip" => &["values", "source", "command", "remove"],
         "Order" => &["key", "default"],
         "Theme" => &["key", "default"],
-        "Button" => &["command", "variant", "size", "icon", "disabled"],
+        "Button" => &["command", "variant", "size", "icon", "iconOnly", "disabled"],
         "Status" | "PluginHead" | "PluginRow" | "InstalledList" | "BrowseHead" | "BrowseRow"
         | "SetList" | "SetEditor" => &["source", "commands"],
         "LookPreview" => &["source"],
@@ -2392,6 +2392,14 @@ fn check_setting_component(
             if let Some(icon) = item.get("icon") {
                 if !icon.as_str().is_some_and(|name| !name.is_empty()) {
                     return Err(at("icon must be a name"));
+                }
+            }
+            if let Some(raw) = item.get("iconOnly") {
+                let icon_only = raw
+                    .as_bool()
+                    .ok_or_else(|| at("iconOnly must be a boolean"))?;
+                if icon_only && !item.contains_key("icon") {
+                    return Err(at("an icon-only button needs an icon"));
                 }
             }
         }

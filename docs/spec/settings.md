@@ -108,7 +108,7 @@ The result shows the heading `“<query>” 찾기`. The line under the heading 
 - A query without a match shows `일치하는 설정이 없다.`
 - A search does not match the content of the set list or of the installed list.
 - A search shows no selected menu item. Clearing the query returns to the last page.
-- The search field shows no shortcut hint while no shortcut is bound to it.
+- The search field of a Search item with `shortcut` shows the `key` of the `shortcuts.json` entry that the `shortcut` names, in ⌘ form, as its hint. While that entry has an empty `key`, the field shows no hint, and a Search without `shortcut` shows no hint.
 - The search runs over the loaded data at each input event. It uses no timer.
 
 ## Pages
@@ -388,7 +388,7 @@ An item names its component from the [component set](#controls). An item has `ke
 - a plugin item whose `default` is a theme token, `{ "theme": "<token>" }`: only a core declaration names a theme token, and a plugin declares none;
 - a `category` on a component other than Select, or a `category` that is not a plugin category of core;
 - a category select with a field outside `key`, `label`, `description`, `category`, `scope`, `dependsOn` and `validate` (among them `default`, `values`, `icons`, `min`, `max`, `step`, `unit`, `placeholder` and `command`), each refused as an unknown field;
-- a Toggle with a `source` and no `command`; a Button with no `command` unless `disabled` is true, or with a `variant` or `size` outside its values; a Badge whose `tone` is not one of `ok`, `warn`, `acc` or `neutral`; a Chip with neither `values` nor `source`, with no `command`, or with a `remove` that is not a boolean; a Search with no `command`, a `placeholder` that is not a text, or a `shortcut` that is not a name;
+- a Toggle with a `source` and no `command`; a Button with no `command` unless `disabled` is true, or with a `variant` or `size` outside its values, with an `iconOnly` that is not a boolean, or with `iconOnly` true and no `icon`; a Badge whose `tone` is not one of `ok`, `warn`, `acc` or `neutral`; a Chip with neither `values` nor `source`, with no `command`, or with a `remove` that is not a boolean; a Search with no `command`, a `placeholder` that is not a text, or a `shortcut` that is not a name;
 - a prop of a component that does not take it, refused as an unknown field: `values` and `icons` (Segmented, Select and Chip for `values`; `icons` only Segmented), `min`, `max`, `step` and `unit` (Number and Slider), `kind` and `maxLength` (Text), `placeholder` (Text and Search), `shortcut` (Search), `remove` (Chip), `tone` (Badge), `variant`, `size`, `icon` and `disabled` (Button), and `commands` (the components of the [controls](#controls) that name commands);
 - an item `scope` other than `"global"`, or an item `scope` with no `key`;
 - a Folder with no `command`, a `command` that is not a name, or a `default` that is not an absolute path or a path that starts with `~/` of at most 2048 characters;
@@ -420,14 +420,14 @@ The settings tab draws each item with the component that its declaration names. 
 | Text | `key`, `kind` (`text` or `address`), `maxLength` (required for `text`, none for `address`), `placeholder`? | one line; stores its value on Enter and on blur; an `address` is empty or an `http` or `https` address of at most 2048 characters | `core.settings.change {key, value, scope}` |
 | Number | `key`, `min`, `max`, `step`?, `unit`? | a stepper `− value unit +` in one 28-point box; an integer from `min` to `max` | `core.settings.change {key, value, scope}` |
 | Slider | `key`, `min`, `max`, `step`, `unit` | all four required; `min` is below `max`; the value is an editable number box with the unit inside it, and a drag runs the command once at the release; typing in the box runs the same command | `core.settings.change {key, value, scope}` |
-| Search | `command`, `placeholder`?, `shortcut`? (a command name: the `command` of an entry of [shortcuts.json](../../packages/workbench/shortcuts.json) that focuses the field; the core declaration check and the sok install reader refuse a name that no entry declares; the hint shows only when an entry declares it) | one line; runs `command` with the typed text; `command` is required | the item `command` |
+| Search | `command`, `placeholder`?, `shortcut`? (a command name: the `command` of an entry of [shortcuts.json](../../packages/workbench/shortcuts.json) that focuses the field, which the search field names as `core.settings-tab.find.focus` with the params `{item}`; the core declaration check and the sok install reader refuse a name that no entry declares; the hint shows the `key` of the entry in ⌘ form, and no hint while the key is empty) | one line; runs `command` with the typed text; `command` is required | the item `command` |
 | Badge | `source` | `tone` is one of `ok`, `warn`, `acc` or `neutral`; `err` is not a tone, because the error color belongs to the error display path, which writes each error to the application log | none |
 | Chip | `values` or `source`, `command`, `remove`? | one chip per value; `remove` is a boolean, and a removable chip runs its `command` with the value of the chip for the × | the item `command` |
 | Order | `key` | the four sides, each once | `core.settings.change {key, value, scope}` with the whole new list |
 | Theme | `key` | a theme of the catalog; a core default `{ "theme": token }` names a token that every theme of the catalog declares | `core.settings.theme {name, scope}` |
 | Folder | `key`, `command` | an absolute path or a path that starts with `~/`, of at most 2048 characters; shows the path and a button that runs `command` with `{key, scope}`; the command stores the picked folder under `key`, such as `core.settings.choose-folder`; the environment check of plugin-api checks the stored value, and sok reads no stored value | the item `command` |
 | AccountList | `source`, `commands` (six; the position gives the role: 1 add, 2 rename, 3 remove, 4 login, 5 login-cancel, 6 logout) | the accounts that `source` names; each row shows an account with its actions | the six item `commands` |
-| Button | `label`, `command`, `variant` (`primary`, `secondary`, `ghost` or `danger`; default `secondary`), `size` (`md`, 28 points, or `sm`, 24 points), `icon`? (a name of the icon map of `workbench.json`), `disabled`? | `command` is required unless `disabled` is true; an icon-only button has `icon` and no visible label; its `label` is its title | the item `command` |
+| Button | `label`, `command`, `variant` (`primary`, `secondary`, `ghost` or `danger`; default `secondary`), `size` (`md`, 28 points, or `sm`, 24 points), `icon`? (a name of the icon map of `workbench.json`), `iconOnly`? (a boolean), `disabled`? | `command` is required unless `disabled` is true; a button with `iconOnly` true is the square icon button: it draws its `icon` and no visible label, and its `label` is its title and its accessible name | the item `command` |
 | Status | `source`, `commands` (required) | rows from the status of `source`; each row names its action by a declared command, such as `고치기`, `다시 확인` or `모두 설치` | the commands named by the rows |
 | PluginHead | `source`, `commands` | the plugin page head: the back link, the title, the description, and the `사용` row; grows with its content | the commands named by the rows |
 | PluginRow | `source`, `commands` | one plugin row fed by one plugin of the catalog | the commands named by the row |
@@ -471,6 +471,14 @@ A special component draws the status of its `source` and runs the commands of it
 | PluginRow | `core.plugins` | `core.plugins.update`, `core.plugins.enable`, `core.plugins.disable`, `core.settings-tab.plugin` |
 
 AccountList takes a `source` that names the status of the accounts (a plugin declares its own accounts; the agent page names `core.accounts`), and `commands` with six commands. The position gives the role: 1 add, 2 rename, 3 remove, 4 login, 5 login-cancel, 6 logout. Each name is a command that the plugin exposes in `exposes` (a core item names a command of the core option), and another name is refused with its position and name. The description of the account list is the description of its section.
+
+The value that a `source` gives is read as follows. A `source` that gives `null` draws the empty state of its component: no rows and no badges, and no error.
+
+- Badge: a list of `{label, tone}`, one badge for each entry; `tone` is `ok`, `warn`, `acc` or `neutral`.
+- Chip with `source`: a list of `{value, label}`, the form of the `values` of Segmented and Select; one chip for each entry.
+- Status: the `parts` list of the value of `core.setup`; each part is `{part, file, state, reason?, error?}`, where `state` is `ok`, `missing` or `error`, and `reason` is `absent`, `differs`, `codex absent` or `codex differs`. A `missing` part with reason `differs` shows `다름`, one with reason `absent` shows `없음`, and a part with `error` shows its `error` text through the error display path, with the badge `오류` (tone warn).
+- AccountList: the `accounts` list of the value of `core.accounts`, which is `{plugin, accounts}` or `null`; each account is `{id, name, kind, login, until, usage}`.
+- PluginHead, InstalledList, BrowseRow and PluginRow read the `plugins` list of the value of `core.plugins`; LookPreview, SetList and SetEditor read the value of `core.settings`.
 
 ### Dependency and validation rules
 
