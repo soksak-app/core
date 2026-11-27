@@ -144,7 +144,7 @@ Group `형태`, description `테마가 준 값에서 시작한다.`
 | `모서리` (description `카드 모서리의 둥글기.`) | Slider with unit `px` | 0–24 | the theme value | common and project |
 | `폰트` | Select | `시스템 고정폭` (`mono-system`), `SF Mono / Menlo` (`mono-sf`), `JetBrains Mono` (`mono-jet`), `시스템 비례` (`sans-system`), `Inter` (`sans-inter`) | the theme value | common and project |
 | `글자 크기` | Stepper `− value +` with unit `px` | 10–18 | the theme value | common and project |
-| `textSize` | Select of the text size steps | 0.5, 0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3 | 1 | common only |
+| `글자 크기 단계` | Select of the text size steps | 0.5, 0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3 | 1 | common only |
 
 Group `표시`:
 

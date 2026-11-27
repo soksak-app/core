@@ -67,7 +67,7 @@ func (s *Shell) buildLook(b *settingsBuilder) error {
 	for _, step := range catalog.Settings.TextSteps {
 		steps[strconv.FormatFloat(step, 'f', -1, 64)] = strconv.FormatFloat(step, 'f', -1, 64)
 	}
-	textSize, err := s.choiceRow(b, "textSize", "textSize", steps)
+	textSize, err := s.choiceRow(b, "글자 크기 단계", "textSize", steps)
 	if err != nil {
 		return err
 	}
