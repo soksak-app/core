@@ -52,6 +52,7 @@
 - F1250-2-6: 설정 명세가 Search의 단축키를 정한다. `shortcut`은 core.settings-tab.find.focus를 매개변수 {item}과 함께 실행하는 shortcuts.json 항목을 이름으로 준다. 검색칸은 그 항목의 key를 ⌘ 형식으로 보이며, key가 비어 있는 동안에는 힌트가 없다.
 - F1217-17-23-3: plugin-api, Go, Rust 리더가 Order 컴포넌트의 rowControls와 note 속성을 검사한다. rowControls는 "toggle"과 sidebar-sets 원천, 글 prefix를 가진 select 항목의 목록이고, note는 focus다.
 - F1290-9: 프로젝트 홈이 보이는 개체를 `components.js`의 컴포넌트로 그리고, 컴포넌트 검사가 `home.js`에서 발견 사항을 내지 않는다.
+- F1290-22: 프로젝트 홈이 디자인 런처와 마크업이 같다: 아이콘, 동작 이름, listbox와 option 역할, 고정 상태, 행 색, 바닥 키 안내.
 - F1290-26: 셸 모듈이 보이는 개체를 `components-shell.js`의 컴포넌트로 그리며, 검사는 피커, 표면 상태, 활동 아이콘과 대화상자 자리에서 발견 사항을 내지 않는다.
 - F1290-19: 플레인의 탭 자리표시자와 라이브러리 판 불일치 페이지가 보이는 개체를 `components-card.js`의 컴포넌트로 그린다.
 - F1290-18: 플레인의 창 사이드바와 카드 사이드바가 보이는 개체를 `components-card.js`의 컴포넌트로 그린다.

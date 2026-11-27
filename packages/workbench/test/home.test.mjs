@@ -240,7 +240,9 @@ test("the declared cmd+Backspace row asks the removal of the selected row, and t
 test("the key hint of the project home names the bound keys: the arrows, Enter, cmd+Backspace and cmd+comma", async () => {
   const { root } = mount([project("a", "alpha")]);
   await settled();
-  assert.equal(root.querySelector(".home__hint").textContent, "↑↓ 이동Enter 열기⌘⌫ 목록에서 빼기⌘, 설정");
+  // The design's footer names each key in a kbd element, and its last item names the settings and the plugins (docs/spec/projects.md#project-home).
+  assert.deepEqual([...root.querySelectorAll(".home__hint kbd")].map((k) => k.textContent), ["↑↓", "Enter", "⌘⌫", "⌘,"]);
+  assert.equal(root.querySelector(".home__hint").textContent, "↑↓이동Enter열기⌘⌫목록에서 빼기⌘,설정 · 플러그인");
 });
 
 test("the search field shows the shortcut of its focus command after the field", async () => {
@@ -316,4 +318,41 @@ test("the import form shows each output line of git while the clone runs", async
   assert.ok(document.body.textContent.includes("Cloning into '~/Projects/widget'..."), "the form shows the output line of git");
   release();
   await pending;
+});
+
+test("the brand, the search field and the action buttons draw the design's icons and labels", async () => {
+  const { root, home } = mount([project("a", "alpha")]);
+  await settled();
+  home.render();
+  assert.ok(root.querySelector(".home__brand svg"), "the brand shows the logo icon");
+  const input = root.querySelector(".home__search input");
+  assert.equal(input.type, "text", "the search field is a text field, as the design's launcher input is");
+  assert.equal(input.getAttribute("aria-label"), "프로젝트 찾기");
+  assert.ok(root.querySelector(".home__search svg"), "the search field shows the search icon");
+  const labels = [...root.querySelectorAll(".home__actions button")];
+  assert.deepEqual(labels.map((b) => b.textContent), ["새 프로젝트", "폴더 열기", "git 저장소 가져오기"], "the action labels follow the design");
+  for (const b of labels) assert.ok(b.querySelector("svg"), `${b.textContent} shows its icon`);
+});
+
+test("the list is a listbox of options whose ids name the projects, and the pin button states its pressed state", async () => {
+  const { root, home } = mount([project("a", "alpha", { pinned: true }), project("b", "beta")]);
+  await settled();
+  home.render();
+  assert.equal(root.querySelector(".home__list").getAttribute("role"), "listbox");
+  const rows = [...root.querySelectorAll(".home__list [role=option]")];
+  assert.deepEqual(rows.map((r) => r.id), ["ln-a", "ln-b"]);
+  assert.equal(rows[0].getAttribute("aria-selected"), "true");
+  assert.equal(rows[1].getAttribute("aria-selected"), "false");
+  assert.equal(rows[0].querySelector(".home-row__pin").getAttribute("aria-pressed"), "true");
+  assert.equal(rows[1].querySelector(".home-row__pin").getAttribute("aria-pressed"), "false");
+});
+
+test("the row mark is a square tinted by a color of the project id, and shows the first letter", async () => {
+  const { root, home } = mount([project("a", "alpha")]);
+  await settled();
+  home.render();
+  const mark = root.querySelector(".home-row__mark");
+  assert.equal(mark.textContent, "A", "the mark shows the first letter of the title");
+  // The design hue of id "a" is 97 (hue = (hue * 31 + code) % 360), drawn as hsl(97 42% 42%), which the DOM reports as rgb.
+  assert.equal(mark.style.background, "rgb(97, 152, 62)", "the mark uses the design's tint of the id");
 });

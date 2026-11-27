@@ -1,7 +1,7 @@
 // The components of the project home (docs/spec/projects.md#project-home). Each object of the home is drawn here once, and home.js
 // composes these components. A component carries its element name and runs its declared command through the shared binder (commands.js).
 import { mark } from "./commands.js";
-import { icon } from "./icons.js";
+import { designIcon } from "./icons.js";
 
 /** Creates an element with a class and a text. */
 function element(tag, className = "", text = null) {
@@ -9,6 +9,13 @@ function element(tag, className = "", text = null) {
   if (className) el.className = className;
   if (text !== null) el.textContent = text;
   return el;
+}
+
+/** The tint of a project mark: a hue from the project id, as the design's launcher draws it. */
+function markHue(id) {
+  let hue = 0;
+  for (const ch of id) hue = (hue * 31 + ch.charCodeAt(0)) % 360;
+  return `hsl(${hue} 42% 42%)`;
 }
 
 /** Runs command with params when the binder receives them; a command without params takes none. */
@@ -32,6 +39,7 @@ export function homeBrand() {
   const brand = element("div", "home__brand");
   const logo = element("span", "home__logo");
   logo.setAttribute("aria-hidden", "true");
+  logo.innerHTML = designIcon("logo");
   brand.append(logo, element("span", "home__name", "SOKSAK"), element("span", "home__question", "어디서 시작할까?"));
   return brand;
 }
@@ -40,8 +48,14 @@ export function homeBrand() {
 export function homeSearch() {
   const label = element("label", "home__search");
   label.append(element("span", "sr-only", "프로젝트 찾기"));
+  const glass = element("span", "home__search-icon");
+  glass.setAttribute("aria-hidden", "true");
+  glass.innerHTML = designIcon("search");
+  label.append(glass);
   const input = element("input", "text-field");
-  input.type = "search";
+  input.type = "text";
+  input.setAttribute("aria-label", "프로젝트 찾기");
+  input.spellcheck = false;
   input.dataset.expose = "core.home.search";
   input.dataset.command = "core.home.search";
   input.dataset.value = "query";
@@ -55,7 +69,11 @@ export function homeSearch() {
 /** The line of the keys that the launcher answers. */
 export function homeHint() {
   const hint = element("p", "home__hint");
-  for (const text of ["↑↓ 이동", "Enter 열기", "⌘⌫ 목록에서 빼기", "⌘, 설정"]) hint.append(element("span", "", text));
+  for (const [key, text] of [["↑↓", "이동"], ["Enter", "열기"], ["⌘⌫", "목록에서 빼기"], ["⌘,", "설정 · 플러그인"]]) {
+    const item = element("span");
+    item.append(element("kbd", "", key), document.createTextNode(text));
+    hint.append(item);
+  }
   return hint;
 }
 
@@ -68,9 +86,10 @@ export function homeRegion(className, { role = null, hidden = false } = {}) {
 }
 
 /** A button of the launcher: a ui-button with an optional tone class, its expose name and its declared command. */
-export function homeButton(label, { tone = null, expose, command = null, params = null }) {
+export function homeButton(label, { tone = null, icon = null, expose, command = null, params = null }) {
   const button = element("button", tone === null ? "ui-button" : `ui-button ${tone}`, label);
   button.type = "button";
+  if (icon !== null) button.insertAdjacentHTML("afterbegin", designIcon(icon));
   button.dataset.expose = expose;
   bindCommand(button, command, params);
   return button;
@@ -98,11 +117,13 @@ export function homeNoResults(query) {
 /** One row of the list: a project in its group, with the selection and the open state as data attributes. */
 export function homeRow({ projectId, group, selected, open, pinned, confirming }) {
   const row = element("div", "home-row");
+  row.id = `ln-${projectId}`;
   row.dataset.projectId = projectId;
   row.dataset.selected = String(selected);
+  row.setAttribute("aria-selected", String(selected));
   row.dataset.open = String(open);
   row.dataset.pinned = String(pinned);
-  row.setAttribute("role", "listitem");
+  row.setAttribute("role", "option");
   row.dataset.group = group;
   if (confirming) row.dataset.confirm = "";
   return row;
@@ -125,9 +146,10 @@ export function homeRowConfirmButtons(projectId) {
 }
 
 /** The letter mark of a row: the first character of the title, hidden from assistive technology. */
-export function homeRowMark(letter) {
+export function homeRowMark(letter, projectId) {
   const letterMark = element("span", "home-row__mark", letter);
   letterMark.setAttribute("aria-hidden", "true");
+  letterMark.style.background = markHue(projectId);
   return letterMark;
 }
 
@@ -171,11 +193,12 @@ export function homeRowMeta(spaces, day) {
 }
 
 /** A row action button with an icon: the pin and the removal of a row. */
-export function homeRowAction({ className, iconName, title, label, expose, command = null, params = null }) {
+export function homeRowAction({ className, iconName, pressed = null, title, label, expose, command = null, params = null }) {
   const button = element("button", className);
   button.type = "button";
   button.dataset.expose = expose;
-  button.innerHTML = icon(iconName);
+  if (pressed !== null) button.setAttribute("aria-pressed", String(pressed));
+  button.innerHTML = designIcon(iconName);
   button.title = title;
   button.setAttribute("aria-label", label);
   bindCommand(button, command, params);
