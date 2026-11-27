@@ -1,3 +1,7 @@
+/* The fonts of the settings font list (fonts/NOTICE.md): each face is the bundled file, so the font row draws the face and not a fallback. */
+@font-face{font-family:"JetBrains Mono";src:url("fonts/JetBrainsMono-Regular.woff2") format("woff2");font-weight:400;font-style:normal;font-display:block}
+@font-face{font-family:"D2Coding";src:url("fonts/D2Coding-Regular.woff2") format("woff2");font-weight:400;font-style:normal;font-display:block}
+
 :root{
   color-scheme:dark;
 
