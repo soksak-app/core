@@ -16,6 +16,16 @@ test("a method call named element on an object draws nothing and is not a findin
   assert.deepEqual(auditWebModule("packages/workbench/exposure.js", text), []);
 });
 
+test("a template that only parses markup is not a drawn element, and its content is not a finding", () => {
+  const text = "export function updateContent(root, html) {\n  const template = root.ownerDocument.createElement(\"template\");\n  template.innerHTML = html;\n  patchChildren(root, template.content);\n}\n";
+  assert.deepEqual(auditWebModule("packages/workbench/overlay-content.js", text), []);
+});
+
+test("an innerHTML assignment to an element that is not a template is still a finding", () => {
+  const text = "export function show(root, html) {\n  const holder = root.ownerDocument.createElement(\"div\");\n  holder.innerHTML = html;\n}\n";
+  assert.deepEqual(auditWebModule("packages/workbench/overlay-content.js", text).map(({ line }) => line), [2, 3]);
+});
+
 test("a web module that sets innerHTML or calls createElement is a finding", () => {
   const text = "const box = document.createElement(\"div\");\nfunction html(node) {\n  node.innerHTML = \"<b></b>\";\n}";
   assert.deepEqual(auditWebModule("packages/workbench/card.js", text).map(({ line, where }) => [line, where]), [[1, "box"], [3, "html"]]);

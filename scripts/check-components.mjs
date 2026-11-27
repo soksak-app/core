@@ -47,9 +47,14 @@ function declarationName(line) {
 export function auditWebModule(file, text) {
   const findings = [];
   let where = "<module>";
+  // A template only parses markup: its content is read, never attached, so it draws no element (F1290-27).
+  const templates = new Set([...text.matchAll(/(\w+)\s*=\s*[\w.]*createElement\("template"\)/g)].map((match) => match[1]));
   text.split("\n").forEach((line, index) => {
     if (/^\S/.test(line)) where = declarationName(line) ?? where;
     if (isComment(line) || !WEB_PRIMITIVE.test(line)) return;
+    if (line.includes('createElement("template")')) return;
+    const assigned = /^\s*(\w+)\.innerHTML\s*=/.exec(line);
+    if (assigned && templates.has(assigned[1])) return;
     findings.push({ file, line: index + 1, where, what: `creates an element in ${where} outside a component of the component set` });
   });
   return findings;
