@@ -145,6 +145,7 @@ type SettingsControl struct {
 	searchable bool        // a field that runs its command for each change, as the plugin search does
 	iconOnly   bool        // a button that draws its icon and no visible label; its label is its tip and its accessible name
 	mono       bool        // a text field of an address, which draws its text in the mono font
+	kbd        string      // the key text of the shortcut hint of a Search, or empty
 	tone       string      // the tone of a badge: ok, acc, warn, err or neutral (docs/spec/settings.md#controls)
 	setup      *setupRow   // the content of a row of the agent group
 	account    *accountRow // the content of a row of the group Accounts

@@ -59,6 +59,8 @@ type DeclaredItem struct {
 	// Placeholder is the empty text of a Search, and Remove says that the chips of a Chip have the × that runs Command with their value.
 	Placeholder string `json:"placeholder"`
 	Remove      bool   `json:"remove"`
+	// Shortcut is the name of the shortcut hint of a Search: the command of one shortcuts.json entry.
+	Shortcut string `json:"shortcut"`
 }
 
 // declaredPage builds the groups of a declared page. The key of an item of a plugin page is local to the plugin and is stored as
@@ -218,8 +220,16 @@ func (s *Shell) declaredControl(b *settingsBuilder, item DeclaredItem, key strin
 		if placeholder == "" {
 			placeholder = item.Label
 		}
+		// A Search without a shortcut shows no hint.
+		hint := ""
+		if item.Shortcut != "" {
+			var err error
+			if hint, err = ShortcutText(s.options.Declared.Shortcuts, item.Shortcut); err != nil {
+				return nil, err
+			}
+		}
 		return b.add(SettingsControl{Name: "core.settings-tab.find", Key: text(item.Command), Value: text(s.settingsTab.drafts[draft]), Label: placeholder,
-			Command: settingCommand(item.Command, nil), kind: controlText, param: "query", searchable: true, draft: draft}), nil
+			Command: settingCommand(item.Command, nil), kind: controlText, param: "query", searchable: true, draft: draft, kbd: hint}), nil
 	case "Button":
 		// A disabled Button without a command has no command in its status (docs/spec/settings.md#controls).
 		var command *ControlCommand

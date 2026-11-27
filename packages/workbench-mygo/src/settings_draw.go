@@ -18,6 +18,7 @@ type settingsPane struct {
 	// The menu takes the lengths of the menu of the settings design (docs/spec/settings.md#menu).
 	menuW, menuGap, menuPadY, menuPadX, menuItemH, menuItemPadStart                      float32
 	menuIcon, searchIconX, searchPadStart, searchPadEnd                                  float32
+	kbdH, kbdLine, kbdX, kbdR, kbdPadX                                                   float32
 	headH, headGap, headPadStart, headPadEnd                                             float32
 	shadowY, shadowBlur, shadowAlpha                                                     float32
 	controlW, rowH, gap, indent                                                          float32
@@ -54,6 +55,7 @@ func (s *Shell) readSettingsPane() settingsPane {
 	return settingsPane{
 		menuW: metric("set-menu-w"), menuGap: metric("set-menu-gap"), menuPadY: metric("set-menu-pad-y"), menuPadX: metric("set-menu-pad-x"),
 		menuItemH: metric("set-menu-item-h"), menuItemPadStart: metric("set-menu-item-pad-start"), menuIcon: metric("set-menu-icon"),
+		kbdH: metric("set-kbd-h"), kbdLine: metric("set-kbd-line"), kbdX: metric("set-kbd-x"), kbdR: metric("set-r-in"), kbdPadX: metric("space-1"),
 		searchIconX: metric("set-search-icon-x"), searchPadStart: metric("set-search-pad-start"), searchPadEnd: metric("set-search-pad-end"),
 		headH: metric("set-card-head-h"), headGap: metric("set-card-head-gap"), headPadStart: metric("set-card-head-pad-start"), headPadEnd: metric("set-card-head-pad-end"),
 		shadowY: metric("set-card-shadow-y"), shadowBlur: metric("set-card-shadow-blur"), shadowAlpha: metric("set-card-shadow-alpha"),
@@ -1125,6 +1127,13 @@ func (s *Shell) drawSearchControl(c *ui.Context, control *SettingsControl) {
 			} else if field.Shortcut(0, ui.KeyEscape) {
 				s.runControl(control, "")
 			}
+		}
+		if control.kbd != "" {
+			// .set-kbd: the key text in the mono font at set-text-kbd, in an edged box set-kbd-h high and set-kbd-x from the end.
+			pane := s.readSettingsPane()
+			ui.Text(c, control.kbd).Absolute().Right(pane.kbdX).Top((plain.Height-pane.kbdH)/2).Height(pane.kbdH).Padding(0, pane.kbdPadX).
+				Border(s.palette.BorderWidth, s.palette.Edge).Radius(pane.kbdR).TextColor(s.palette.Muted).Font(s.settingsMono()).
+				FontSize(s.settingsText("set-text-kbd")).FixedLineHeight(pane.kbdLine).NoWrap()
 		}
 	})
 }
