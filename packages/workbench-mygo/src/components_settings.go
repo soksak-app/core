@@ -70,7 +70,7 @@ func (s *Shell) drawSettingsRow(c *ui.Context, row settingsRow, pane settingsPan
 		line.Padding(0, 0, 0, pane.indent)
 	}
 	line.Children(func() {
-		s.drawLabelArea(c, row.name, row.description, row.aboutLines, pane)
+		s.drawLabelArea(c, row.name, row.description, pane)
 		// The control area is 260 points at the end of the row, so the controls of every row start at the same x and end at its end. A
 		// disabled row takes no press in its control area. The reset marks of the project scope wrap inside it, so each mark stays inside
 		// the window.
@@ -88,7 +88,7 @@ func (s *Shell) drawSettingsRow(c *ui.Context, row settingsRow, pane settingsPan
 
 // drawLabelArea draws the label area of a row, which takes the width that the control area leaves: the name, and under it the
 // description of the row (docs/spec/settings.md#rows). A row without a label keeps the area empty.
-func (s *Shell) drawLabelArea(c *ui.Context, name, description string, aboutLines bool, pane settingsPane) {
+func (s *Shell) drawLabelArea(c *ui.Context, name, description string, pane settingsPane) {
 	if name == "" && description == "" {
 		ui.Box(c).Grow(1).Basis(0)
 		return
@@ -99,15 +99,7 @@ func (s *Shell) drawLabelArea(c *ui.Context, name, description string, aboutLine
 			// The row label of the design (.c-lab): set-text at weight 550 in the text color.
 			ui.Text(c, name).SingleLine().Ellipsis("…").MinWidth(0).FontSize(s.settingsText("set-text")).FontWeight(550).TextColor(s.palette.Fg)
 		}
-		if aboutLines {
-			// Each line is a named element; the item is the line number, so the lines of one plugin page stay apart.
-			for index, line := range strings.Split(description, "\n") {
-				if line == "" {
-					continue
-				}
-				ui.Text(s.binder.Name(c, "core.settings-tab.plugins.about", fmt.Sprint(index)), line).Wrap().FontSize(s.textSmall()).TextColor(s.palette.Muted)
-			}
-		} else if description != "" {
+		if description != "" {
 			ui.Text(c, description).Wrap().FontSize(s.textSmall()).TextColor(s.palette.Muted)
 		}
 	})
@@ -388,12 +380,12 @@ func (s *Shell) drawSettingsTab(c *ui.Context, rect ui.Rect) {
 	// The tab draws its text in the UI font of the declaration, as the settings design draws it in its sans font (docs/spec/settings.md#pages).
 	tab.Absolute().Left(rect.X).Top(rect.Y).Size(rect.W, rect.H).Background(s.palette.Card).Font(s.settingsFont()).Clip().Row().Children(func() {
 		s.drawSettingsMenu(c, model, pane)
-		ui.Column(c).FillWidth().Children(func() {
+		// The head takes the height of its content, the foot its own height, and the body the room between them.
+		ui.Column(c).FillWidth().Height(rect.H).Children(func() {
 			width := rect.W - pane.menuW
-			foot := s.settingsFootHeight(pane)
 			s.drawSettingsHead(c, model, width, pane)
-			s.drawSettingsBody(c, model, width, rect.H-s.settingsHeadHeight(pane)-foot, pane)
-			s.drawSettingsFoot(c, width, foot, pane)
+			s.drawSettingsBody(c, model, width, pane)
+			s.drawSettingsFoot(c, width, s.settingsFootHeight(pane), pane)
 		})
 	})
 }
@@ -420,9 +412,19 @@ func (s *Shell) drawSettingsToast(c *ui.Context, toast *settingsUndo, pane setti
 // drawSettingsHead draws the head of the page: the title, the description, the badge of the head and the scope tabs, then the folder
 // caption of the project scope. Each part is one object of the design and has its own component.
 func (s *Shell) drawSettingsHead(c *ui.Context, model *settingsModel, width float32, pane settingsPane) {
-	head := ui.Column(c).Size(width, pane.headH).Padding(pane.paneTop, pane.paneX, 0, pane.paneX)
+	// The head has the head height. The head of a plugin page grows with its back button and its description lines.
+	head := ui.Column(c).Width(width).Shrink(0).Padding(pane.paneTop, pane.paneX, 0, pane.paneX)
+	if model.pluginHead != nil {
+		head.MinHeight(pane.headH)
+	} else {
+		head.Height(pane.headH)
+	}
 	head.Children(func() {
-		s.drawSettingsTitle(c, pane)
+		if model.pluginHead != nil {
+			s.drawPluginHead(c, model.pluginHead, pane)
+		} else {
+			s.drawSettingsTitle(c, pane)
+		}
 		if model.headBadge != nil {
 			ui.Row(c).FillWidth().Margin(0, 0, pane.scopeGap, 0).Children(func() {
 				s.drawControl(c, model.headBadge, pane)
@@ -443,6 +445,16 @@ func (s *Shell) drawSettingsTitle(c *ui.Context, pane settingsPane) {
 	ui.Text(c, settingsPageTitle(w)).FontSize(s.textControl()).TextColor(s.palette.Fg)
 	if description := settingsPageDescription(w.page); description != "" {
 		ui.Text(c, description).FontSize(s.textSmall()).TextColor(s.palette.Muted)
+	}
+}
+
+// drawPluginHead draws the head of the page of a plugin: its back button, its name and its description lines, once
+// (docs/spec/settings.md#plugin-page). Each line is a named element; the item is the line number, so the lines stay apart.
+func (s *Shell) drawPluginHead(c *ui.Context, plugin *pluginHead, pane settingsPane) {
+	ui.Row(c).Children(func() { s.drawControl(c, plugin.back, pane) })
+	ui.Text(c, plugin.name).FontSize(s.textControl()).TextColor(s.palette.Fg)
+	for index, line := range plugin.about {
+		ui.Text(s.binder.Name(c, "core.settings-tab.plugins.about", fmt.Sprint(index)), line).Wrap().FontSize(s.textSmall()).TextColor(s.palette.Muted)
 	}
 }
 
@@ -547,7 +559,7 @@ func (s *Shell) drawSettingsNavItem(c *ui.Context, control *SettingsControl, pan
 	})
 }
 
-func (s *Shell) drawSettingsBody(c *ui.Context, model *settingsModel, width, most float32, pane settingsPane) {
+func (s *Shell) drawSettingsBody(c *ui.Context, model *settingsModel, width float32, pane settingsPane) {
 	w := &s.settingsTab
 	key := fmt.Sprint(w.page, w.scope, w.chosen, w.editing)
 	if key != w.scrollKey {
@@ -556,7 +568,7 @@ func (s *Shell) drawSettingsBody(c *ui.Context, model *settingsModel, width, mos
 	w.keepReveal()
 	scroll := ui.Scroll(c.Key(Exposed{Name: "core.settings-tab.pane"}))
 	// The pane takes all the room above the foot, so the foot stands at the bottom of the tab however short the page is.
-	scroll.TrackScroll(&w.scroll).Width(width).Height(most).Children(func() {
+	scroll.TrackScroll(&w.scroll).Width(width).Grow(1).Basis(0).MinHeight(0).Children(func() {
 		// The pane fills the room the scroll container gives it, beside its classic bar when the content overflows, as the pane of
 		// packages/workbench/app.css does.
 		ui.Column(c).FillWidth().Padding(pane.paneTop, pane.paneX, pane.paneBottom, pane.paneX).Children(func() {
@@ -979,7 +991,7 @@ func (s *Shell) drawSearchControl(c *ui.Context, control *SettingsControl) {
 func (s *Shell) drawSetupRow(c *ui.Context, control *SettingsControl, pane settingsPane) {
 	row := control.setup
 	s.exposedBox(c, control.Name, "", control.item()).FillWidth().Row().MinHeight(pane.rowH).Gap(pane.rowGap).AlignItems(ui.Center).Role(ui.RoleGroup).Label(control.Label).Children(func() {
-		s.drawLabelArea(c, row.name, "", false, pane)
+		s.drawLabelArea(c, row.name, "", pane)
 		// The state, the file and the action are in the control area, which starts at the same x as the controls of every row.
 		ui.Row(c).Width(pane.controlW).Shrink(0).Gap(pane.rowGap).AlignItems(ui.Center).Children(func() {
 			ui.Column(c).Grow(1).Basis(0).Gap(pane.captionGap).Children(func() {
