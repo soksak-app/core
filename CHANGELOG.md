@@ -80,6 +80,8 @@
 - F1217-18-6: A project tab of the top bar is a chip of the declared height and padding, 24 points high with 10 points of side padding.
 - F1250-2-6: The settings specification states the Search shortcut: `shortcut` names the shortcuts.json entry that runs core.settings-tab.find.focus with the params {item}, and the search field shows the entry's key in ⌘ form, or no hint while the key is empty.
 - F1217-17-23-3: The plugin-api, Go and Rust readers check the rowControls and note props of the Order component: rowControls is a list of "toggle" and of select entries with the sidebar-sets source and a text prefix, and note is focus.
+- F1290-3: The component check fails on each visible element that a settings module draws outside the component set, and names its file and line.
+- F1290-15: The debug view and the error toasts draw every object through a component, and the component check finds nothing in their files.
 - F1250-2-5: The web readers take the value forms of the data components: Status reads the parts of core.setup and shows the badge 오류 with tone warn for a part with an error, Chip with source reads its {value, label} list, Chip remove is a boolean that draws the × with the item command, and a source that gives null draws the empty state.
 - F1217-17-8: The web host draws the plus icon on the button 설치 of a Browse row.
 - F1231-3-2: The seat test of a section body expects a fill section 214 points high from before the head row and the status row existed; it now derives the height from the declared foot-h. The code is unchanged.

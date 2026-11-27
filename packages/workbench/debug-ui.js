@@ -5,10 +5,10 @@
 // runs the command of the control that answered.
 import { standIn } from "./compositor.js";
 import { debug, native, overlay } from "./host.js";
-import { icon } from "./icons.js";
 import { commandOf, delegate, mark, run } from "./commands.js";
 import { registry } from "./exposure.js";
 import { hideError, showError } from "./shown-errors.js";
+import { debugButton, debugCard, debugFilterInput, debugLine, debugOption, debugPick, debugRow, debugRowActions, debugRowCell, debugScrim, debugSelect, debugSpacer } from "./components-debug.js";
 import { newestFirst } from "./debug-order.js";
 import { CHANNELS, CLEAR_FILTER, CONTEXT_ROWS, HOLD_LIMIT, PAGE_ROWS, compareRows, eventLine, isEventFile, keyOf, LAYERS, LEVELS, mergeRows, queryOf, rowId } from "./debug-timeline.js";
 import { compareStates, parseState, stateFiles, stateLines } from "./debug-state.js";
@@ -126,17 +126,6 @@ function sizeText(size) {
 /** A modification time in milliseconds since the epoch as local text. */
 const timeText = (modified) => new Date(modified).toLocaleString();
 
-function button(key, name, label, command, params) {
-  const el = document.createElement("button");
-  el.className = "ui-button";
-  el.type = "button";
-  el.dataset.key = key;
-  el.dataset.expose = name;
-  mark(el, command, params);
-  el.textContent = label;
-  return el;
-}
-
 /** Draws the list and, while the view is open, updates the view of the host. */
 function draw() {
   if (!card) return;
@@ -152,21 +141,14 @@ function draw() {
   else pane.dataset.scrollEnd = "";
   list.textContent = "";
   for (const file of entries) {
-    const row = document.createElement("div");
-    row.className = "dbg-row";
-    row.dataset.expose = "core.debug.file";
-    const path = document.createElement("span");
-    path.className = "dbg-row__path";
-    path.textContent = file.path;
-    const facts = document.createElement("span");
-    facts.className = "dbg-row__facts";
-    facts.textContent = `${sizeText(file.size)} · ${timeText(file.modified)}`;
-    const acts = document.createElement("span");
-    acts.className = "dbg-row__acts";
+    const row = debugRow();
+    const path = debugRowCell("dbg-row__path", file.path);
+    const facts = debugRowCell("dbg-row__facts", `${sizeText(file.size)} · ${timeText(file.modified)}`);
+    const acts = debugRowActions();
     const isState = stateFiles([file]).length === 1;
-    acts.append(isState ? button(`state:${file.path}`, "core.debug.state", "상태", "core.debug.state", { path: file.path }) : document.createElement("span"));
-    acts.append(button(`view:${file.path}`, "core.debug.view", "보기", "core.debug.view", { path: file.path }));
-    acts.append(button(`save:${file.path}`, "core.debug.save", "저장", "core.debug.save", { path: file.path }));
+    acts.append(isState ? debugButton(`state:${file.path}`, "core.debug.state", "상태", "core.debug.state", { path: file.path }) : debugSpacer());
+    acts.append(debugButton(`view:${file.path}`, "core.debug.view", "보기", "core.debug.view", { path: file.path }));
+    acts.append(debugButton(`save:${file.path}`, "core.debug.save", "저장", "core.debug.save", { path: file.path }));
     row.append(path, facts, acts);
     list.appendChild(row);
   }
@@ -224,16 +206,12 @@ function drawTimeline() {
   omittedLabel.textContent = `앞쪽 ${timeline.omitted}행은 보관하지 않음`;
   timeline.rows.forEach((row, index) => {
     const selected = timeline.selected.has(rowId(row));
-    const pick = document.createElement("div");
-    pick.className = "dbg-card__pick";
-    pick.dataset.selected = String(selected);
-    const choose = button(`select:${index}`, "core.debug.timeline.select", selected ? "●" : "○", "core.debug.timeline.select", { row: index, selected: !selected });
+    const pick = debugPick(selected);
+    const choose = debugButton(`select:${index}`, "core.debug.timeline.select", selected ? "●" : "○", "core.debug.timeline.select", { row: index, selected: !selected });
     choose.setAttribute("aria-label", selected ? "행 선택 해제" : "행 선택");
-    const around = button(`context:${index}`, "core.debug.timeline.context", "주변", "core.debug.timeline.context", { row: index });
+    const around = debugButton(`context:${index}`, "core.debug.timeline.context", "주변", "core.debug.timeline.context", { row: index });
     around.setAttribute("aria-label", "행 주변 보기");
-    const el = document.createElement("div");
-    el.className = "dbg-card__line";
-    el.dataset.expose = "core.debug.timeline.row";
+    const el = debugLine("core.debug.timeline.row");
     // A row that is only context is indented by two spaces, as `sok debug query` prints it.
     const isContext = timeline.context.has(rowId(row));
     el.dataset.context = String(isContext);
@@ -249,27 +227,21 @@ function drawState() {
   const choice = stateBox.querySelector("select");
   choice.textContent = "";
   for (const [value, label] of [["", "비교 안 함"], ...stateFiles(entries).filter((path) => path !== stateShown.path).map((path) => [path, path])]) {
-    const option = document.createElement("option");
-    option.value = value;
-    option.textContent = label;
+    const option = debugOption(value, label);
     // default: a state view that compares with no other file has no selected comparison file.
     if (value === (stateShown.with ?? "")) option.setAttribute("selected", "");
     choice.appendChild(option);
   }
   stateDiffs.textContent = "";
   for (const { path, a, b } of stateShown.differences) {
-    const el = document.createElement("div");
-    el.className = "dbg-card__line";
-    el.dataset.expose = "core.debug.state.difference";
+    const el = debugLine("core.debug.state.difference");
     // default: a path that exists in only one of the compared files has no value in the other, shown as the Korean text for "none" in parentheses.
     el.textContent = `${path}: ${a ?? "(없음)"} -> ${b ?? "(없음)"}`;
     stateDiffs.appendChild(el);
   }
   stateTree.textContent = "";
   for (const { depth, key, value, size } of stateShown.lines) {
-    const el = document.createElement("div");
-    el.className = "dbg-card__line";
-    el.dataset.expose = "core.debug.state.line";
+    const el = debugLine("core.debug.state.line");
     el.textContent = `${"  ".repeat(depth)}${key}${value === null ? ` ${size}` : `: ${value}`}`;
     stateTree.appendChild(el);
   }
@@ -286,22 +258,15 @@ function filterControl(el, name, expose, label) {
 
 /** A text field for a filter member of the timeline. */
 function filterField(name, expose, label) {
-  const el = document.createElement("input");
-  el.type = "text";
-  el.className = "set-text";
+  const el = debugFilterInput();
   el.placeholder = label;
   return filterControl(el, name, expose, label);
 }
 
 /** A selection box for a filter member of the timeline. */
 function filterSelect(name, expose, label, values) {
-  const el = document.createElement("select");
-  for (const value of values) {
-    const option = document.createElement("option");
-    option.value = value;
-    option.textContent = value;
-    el.appendChild(option);
-  }
+  const el = debugSelect();
+  for (const value of values) el.appendChild(debugOption(value, value));
   return filterControl(el, name, expose, label);
 }
 
@@ -330,57 +295,20 @@ function cardRect() {
 }
 
 function makeCard() {
-  const el = document.createElement("div");
-  el.className = "set-card dbg-card";
-  el.id = "debug";
-  el.dataset.nativeModal = "dialog";
-  el.dataset.expose = "core.debug.card";
-  el.setAttribute("role", "dialog");
-  el.setAttribute("aria-modal", "true");
-  el.setAttribute("aria-label", NAME);
-  el.innerHTML =
-    '<header class="set-card__head">' +
-      `<span class="set-card__title">${NAME}</span>` +
-      `<button class="act" type="button" data-key="close" data-expose="core.debug.close" data-command="core.debug.close" title="닫는다">${icon("close")}</button>` +
-    '</header>' +
-    '<div class="dbg-card__pane">' +
-      '<p class="set-caption">애플리케이션의 모든 진단 파일이다. 결함을 알릴 때 모두 저장한 파일을 함께 보낸다.</p>' +
-      '<div class="set-actions"></div>' +
-      '<div class="dbg-card__progress" hidden><progress data-expose="core.debug.progress" value="0" max="1"></progress><span class="dbg-card__progress-text"></span></div>' +
-      '<div class="dbg-card__list"></div>' +
-      '<div class="dbg-card__view" hidden>' +
-        '<div class="dbg-card__bar"><span class="dbg-card__path"></span><span class="dbg-card__cut" hidden>앞부분 생략</span></div>' +
-        '<pre class="dbg-card__text" data-expose="core.debug.text"></pre>' +
-        '<img class="dbg-card__image" data-expose="core.debug.image" alt="" hidden>' +
-      '</div>' +
-      '<div class="dbg-card__state" hidden>' +
-        '<div class="dbg-card__bar"><span class="dbg-card__path"></span></div>' +
-        '<div class="dbg-card__choice"><select data-key="state-with" data-expose="core.debug.state.with" aria-label="비교할 상태 파일"></select></div>' +
-        '<div class="dbg-card__rows" data-expose="core.debug.state.differences"></div>' +
-        '<div class="dbg-card__rows" data-expose="core.debug.state.tree"></div>' +
-      '</div>' +
-      '<div class="dbg-card__timeline" hidden>' +
-        '<div class="dbg-card__bar"><span class="dbg-card__cut" data-expose="core.debug.timeline.omitted" hidden></span></div>' +
-        '<div class="dbg-card__filters"></div>' +
-        '<div class="dbg-card__save"><span class="dbg-card__warning" data-expose="core.debug.timeline.warning"></span></div>' +
-        '<div class="dbg-card__rows" data-expose="core.debug.timeline.rows"></div>' +
-      '</div>' +
-    '</div>';
+  const el = debugCard(NAME);
   el.querySelector(".set-actions").append(
-    button("save-all", "core.debug.save-all", "모두 저장", "core.debug.save-all", {}),
-    button("timeline", "core.debug.timeline", "타임라인", "core.debug.timeline", {}));
-  el.querySelector(".dbg-card__view .dbg-card__bar").prepend(button("list", "core.debug.list", "목록", "core.debug.list", {}));
+    debugButton("save-all", "core.debug.save-all", "모두 저장", "core.debug.save-all", {}),
+    debugButton("timeline", "core.debug.timeline", "타임라인", "core.debug.timeline", {}));
+  el.querySelector(".dbg-card__view .dbg-card__bar").prepend(debugButton("list", "core.debug.list", "목록", "core.debug.list", {}));
   mark(el.querySelector(".dbg-card__state select"), "core.debug.state.compare", {}, "with");
-  el.querySelector(".dbg-card__state .dbg-card__bar").prepend(button("state-list", "core.debug.state.list", "목록", "core.debug.list", {}));
-  el.querySelector(".dbg-card__save").prepend(button("timeline-save", "core.debug.timeline.save", "선택한 행 저장", "core.debug.timeline.save", {}));
+  el.querySelector(".dbg-card__state .dbg-card__bar").prepend(debugButton("state-list", "core.debug.state.list", "목록", "core.debug.list", {}));
+  el.querySelector(".dbg-card__save").prepend(debugButton("timeline-save", "core.debug.timeline.save", "선택한 행 저장", "core.debug.timeline.save", {}));
   el.querySelector(".dbg-card__warning").textContent = SELECTION_WARNING;
   el.querySelector(".dbg-card__timeline .dbg-card__bar").prepend(
-    button("timeline-list", "core.debug.timeline.list", "목록", "core.debug.list", {}),
-    button("timeline-follow", "core.debug.timeline.follow", "따라가기 멈춤", "core.debug.timeline.follow", { on: false }),
-    button("timeline-older", "core.debug.timeline.older", "이전 행", "core.debug.timeline.older", {}));
-  const text = document.createElement("input");
-  text.type = "text";
-  text.className = "set-text";
+    debugButton("timeline-list", "core.debug.timeline.list", "목록", "core.debug.list", {}),
+    debugButton("timeline-follow", "core.debug.timeline.follow", "따라가기 멈춤", "core.debug.timeline.follow", { on: false }),
+    debugButton("timeline-older", "core.debug.timeline.older", "이전 행", "core.debug.timeline.older", {}));
+  const text = debugFilterInput();
   text.placeholder = "찾을 글자";
   el.querySelector(".dbg-card__filters").append(
     filterSelect("channel", "core.debug.timeline.channel", "channel", CHANNELS),
@@ -433,9 +361,7 @@ export const debugScroll = () => (native ? paneScroll : card ? card.querySelecto
 export async function openDebug() {
   if (!debug) throw new Error("the debug view needs the application host");
   if (card) return;
-  scrim = document.createElement("div");
-  scrim.className = "set-scrim";
-  scrim.dataset.expose = "core.debug.scrim";
+  scrim = debugScrim();
   card = makeCard();
   scrim.appendChild(card);
   document.body.appendChild(scrim);

@@ -55,3 +55,16 @@ test("every visible object of the workbench modules is drawn through a component
   const { findings } = auditRepository();
   assert.deepEqual(findings.map(({ file, line, what }) => `${file}:${line}: ${what}`), []);
 });
+
+test("the debug screen, the error screen, the debug view and their components draw every object through a component of the set", () => {
+  const { findings } = auditRepository();
+  const debugAndErrorFiles = ["packages/workbench-mygo/src/debug_screen.go", "packages/workbench-mygo/src/errors_screen.go", "packages/workbench/debug-ui.js",
+    "packages/workbench-mygo/src/components_debug.go", "packages/workbench-mygo/src/components_errors.go", "packages/workbench/components-debug.js"];
+  assert.deepEqual(findings.filter(({ file }) => debugAndErrorFiles.includes(file)).map(({ file, line, what }) => `${file}:${line}: ${what}`), []);
+});
+
+test("a mygo component file, named components_<name>.go, draws its objects without a finding, and any other mygo file does not", () => {
+  const draw = "func drawThing(c *ui.Context) {\n\tui.Row(c).Children(func() {})\n}";
+  assert.deepEqual(auditMygoFile("packages/workbench-mygo/src/components_debug.go", draw), []);
+  assert.deepEqual(auditMygoFile("packages/workbench-mygo/src/debug_screen.go", draw).map(({ line }) => line), [2]);
+});
