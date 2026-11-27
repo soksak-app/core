@@ -298,7 +298,11 @@ func (s *Shell) drawSwatch(c *ui.Context, control *SettingsControl, pane setting
 				card(func() {})
 			})
 		})
-		ui.Text(c, control.Label).FontSize(s.textCaption()).TextColor(name).AlignSelf(ui.Center)
+		// .set-theme__n: the name in the mono font at set-text-xs, at weight 600 while the theme is the chosen one.
+		label := ui.Text(c, control.Label).Font(s.settingsMono()).FontSize(s.settingsText("set-text-xs")).TextColor(name).AlignSelf(ui.Center)
+		if name == s.palette.Fg {
+			label.FontWeight(600)
+		}
 	})
 }
 
@@ -368,7 +372,7 @@ func (s *Shell) drawSelect(c *ui.Context, control *SettingsControl, pane setting
 				if hint, ok := control.hints[id]; ok {
 					// The hint stands at the end of the option, after a gap of the design's .set-opt__hint (docs/spec/settings.md#sidebar-sets).
 					ui.Spacer(c).Grow(1)
-					ui.Text(c, hint).Padding(0, 0, 0, pane.optHintGap).FontSize(s.textCaption()).TextColor(s.palette.Muted)
+					ui.Text(c, hint).Margin(0, 0, 0, pane.optHintGap).Font(s.settingsMono()).FontSize(s.settingsText("set-text-xs")).TextColor(s.palette.Muted)
 				}
 			})
 		}
@@ -791,12 +795,11 @@ func (s *Shell) drawNumberBox(c *ui.Context, control *SettingsControl, shown str
 	if !drafted {
 		value = shown
 	}
-	mono := s.options.Declared.ChromeValue("ui-mono-font")
 	plain := s.settingsPlain()
 	ui.Box(c).Width(pane.numBoxW).Height(pane.fieldH).Shrink(0).Children(func() {
 		s.binder.Control(c, name, control.Command.Name, key)
 		field := plain.field(c, s.binder.Bound(ui.TextInputBase(c, &value), name)).Label(key+" 값").Width(pane.numBoxW).Basis(pane.numBoxW).Height(pane.fieldH).
-			Padding(plain.PadY, pane.numPadEnd, plain.PadY, pane.numPadStart).Font(mono).FontSize(s.settingsText("set-text-sm")).TextAlign(ui.End)
+			Padding(plain.PadY, pane.numPadEnd, plain.PadY, pane.numPadStart).Font(s.settingsMono()).FontSize(s.settingsText("set-text-sm")).TextAlign(ui.End)
 		if field.Changed() {
 			w.drafts[draft] = value
 			drafted = true
@@ -860,7 +863,10 @@ func (s *Shell) drawStepper(c *ui.Context, control *SettingsControl, pane settin
 		down, up := stepperTargets(value, control.step, control.lo, control.hi)
 		s.drawStepButton(c, control, "−", "down", value <= control.lo, down, pane)
 		s.drawStepNumber(c, control, pane)
-		ui.Text(c, control.unit).NoWrap().FontSize(s.textSmall()).TextColor(s.palette.Muted)
+		// The unit in the small muted text (.set-unit-in).
+		if control.unit != "" {
+			ui.Text(c, control.unit).NoWrap().FontSize(s.settingsText("set-text-xs")).TextColor(s.palette.Muted)
+		}
 		s.drawStepButton(c, control, "+", "up", value >= control.hi, up, pane)
 	})
 }
@@ -876,7 +882,8 @@ func (s *Shell) drawStepNumber(c *ui.Context, control *SettingsControl, pane set
 	}
 	// The number box is one input of the number width, exposed as core.settings-tab.stepper with the item of the number box.
 	s.binder.Control(c, "core.settings-tab.stepper", control.Command.Name, control.item()+":value")
-	field := s.settingsPlain().field(c, s.binder.Bound(ui.TextInputBase(c, &value), "core.settings-tab.stepper")).Label(control.Label).Basis(pane.numW).Width(pane.numW).Height(pane.fieldH).Shrink(0)
+	field := s.settingsPlain().field(c, s.binder.Bound(ui.TextInputBase(c, &value), "core.settings-tab.stepper")).Label(control.Label).Basis(pane.numW).Width(pane.numW).Height(pane.fieldH).Shrink(0).
+		Font(s.settingsMono()).FontSize(s.settingsText("set-text-sm"))
 	if field.Changed() {
 		w.drafts[key] = value
 		drafted = true
@@ -927,7 +934,14 @@ func (s *Shell) drawTextControl(c *ui.Context, control *SettingsControl) {
 	// The field and its empty line form one column; the line shows while the text is empty (docs/spec/settings.md#sidebar-sets).
 	ui.Box(c).Grow(1).Basis(0).Children(func() {
 		s.binder.Control(c, control.Name, control.Command.Name, key)
-		field := s.settingsPlain().field(c, s.binder.Bound(ui.TextInputBase(c, &value), control.Name)).Label(key).Placeholder(control.Label).Grow(1).Height(s.readSettingsPane().fieldH)
+		// The field fills the width of its column at the input height. The basis of a plain field is its width in a row, so in this
+		// column the field takes the input height as its basis, and a long maximum length does not make it tall.
+		height := s.readSettingsPane().fieldH
+		field := s.settingsPlain().field(c, s.binder.Bound(ui.TextInputBase(c, &value), control.Name)).Label(key).Placeholder(control.Label).FillWidth().Basis(height).Height(height)
+		if control.mono {
+			// An address field draws its text in the mono font at set-text-sm (.set-input--mono).
+			field.Font(s.settingsMono()).FontSize(s.settingsText("set-text-sm"))
+		}
 		if field.Changed() {
 			w.drafts[key] = value
 			drafted = true
