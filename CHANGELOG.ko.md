@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1309: texts and languages plan이 text catalog, resolver, status `core.language`, plugin text, 검사를 밝힌다. 작업은 현재 core release 뒤로 보류한다.
 - F1304-1: 프로젝트 명세가 폴더 열기의 element core.home.open-folder를 선언 목록과 문장에 적는다.
 - F1305: 마지막 status 실행이 실패한 계정은 그 실패의 text를 행의 error로 보이며, core.accounts 상태는 상태를 읽는 status 실행 전까지 계정마다 error를 담는다.
 - F1301: core.accounts.remove는 record와 home을 지우기 전에 계정의 logout 프로그램을 home에서 실행한다. 실패한 logout은 둘 다 남기고 오류를 보인다.

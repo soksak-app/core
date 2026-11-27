@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1309: The texts and languages plan states the text catalog, the resolver, the status `core.language`, the plugin texts and the checks; the work is held until the current core release.
 - F1304-1: The project specification names the element core.home.open-folder of 폴더 열기 in its declared list and its sentence.
 - F1305: An account whose last status run failed shows the text of the failure as the error of its row, and the status of core.accounts carries the error of each account until a status run reads its state.
 - F1301: core.accounts.remove runs the logout program of the account in its home before it removes the record and the home; a failed logout keeps both and shows its error.
