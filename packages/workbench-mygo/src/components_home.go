@@ -152,10 +152,11 @@ func (s *Shell) drawHomeNoRows(c *ui.Context) {
 		return
 	}
 	m := s.metrics
-	ui.Row(s.binder.Name(c, "core.home.path", "")).Role(ui.RoleGroup).FillWidth().Gap(m.space3).AlignItems(ui.Center).Padding(m.space3).
+	ui.Row(s.binder.Name(c, "core.home.path", "")).Role(ui.RoleGroup).FillWidth().Gap(m.homeEmptyGap).AlignItems(ui.Center).
+		Padding(m.homeEmptyPadY, m.homeEmptyPadX, m.homeEmptyPadY, m.homeEmptyPadX).
 		Radius(s.radiusSmall()).Border(s.palette.BorderWidth, s.palette.Edge).Children(func() {
-		ui.Text(c, "이 경로를 프로젝트로 연다").LineHeight(m.lineHeight).FontSize(s.textControl()).TextColor(s.palette.Fg)
-		ui.Text(c, query).SingleLine().Ellipsis("…").Font(debugMonoFont).LineHeight(m.lineHeight).FontSize(s.textSmall()).TextColor(s.palette.Muted).FillWidth()
+		ui.Text(c, "이 경로를 프로젝트로 연다:").LineHeight(m.lineHeight).FontSize(m.setText).TextColor(s.palette.Fg)
+		ui.Text(c, query).SingleLine().Ellipsis("…").Font(debugMonoFont).LineHeight(m.lineHeight).FontSize(m.setText).TextColor(s.palette.Muted).FillWidth()
 		s.uiButton(c, s.binder.Press(c, "core.home.path", "core.home.form.open", query, map[string]any{"mode": "open", "parent": query}), "열기", true)
 	})
 }

@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-27
+- F1290-23: The home path row labels the path with its colon, and its padding, gap and text size come from the declared empty-row metrics.
 - F1290-23: The project group caption is inset within the list by the declared group padding, at 11 points weight 650.
 - F1290-33: The closed settings hint of the work screen is drawn by the component drawClosedHint of components_settings.go, and closed_hint.go holds the display condition.
 - F1304-3: The host call folderSave shows the save panel with a suggested folder name and answers the absolute path the person chose, or null, in the Go, Rust and mygo hosts, and refuses a name that is not one path element.
