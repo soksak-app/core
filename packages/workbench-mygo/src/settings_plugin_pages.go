@@ -231,7 +231,7 @@ func (s *Shell) buildInstalled(b *settingsBuilder) error {
 			}
 		}
 	}
-	rows, err := s.installedTopRows(b, entries, busy)
+	rows, all, err := s.installedTopRows(b, entries, busy)
 	if err != nil {
 		return err
 	}
@@ -242,7 +242,12 @@ func (s *Shell) buildInstalled(b *settingsBuilder) error {
 		chips = append(chips, b.pressedButton("filter:"+item[0], "core.settings-tab.filter", fmt.Sprintf("%s %d", item[1], counts[item[0]]),
 			"core.settings-tab.filter", map[string]any{"filter": item[0]}, w.filter == item[0]))
 	}
-	rows = append(rows, settingsRow{name: "", controls: []*SettingsControl{search}}, settingsRow{name: "거르기", controls: chips})
+	// The toolbar holds the search, the filter and the button 모두 업데이트 that installedTopRows makes while an update exists.
+	tool := settingsRow{name: "거르기", tool: true, controls: append([]*SettingsControl{search}, chips...)}
+	if all != nil {
+		tool.controls = append(tool.controls, all)
+	}
+	rows = append(rows, tool)
 	shown := 0
 	for _, entry := range entries {
 		// default: a row of a plugin that is not loaded has no categories.
@@ -294,9 +299,10 @@ func (s *Shell) pluginOperationLine(id string, operation *PluginOperation) strin
 	return ""
 }
 
-// installedTopRows builds the lines above the tool row of Installed, in document order: the core update row with its notices and its
-// operation, the update list with Update all, the outdated sidecars and the held operations (docs/spec/settings.md#plugins).
-func (s *Shell) installedTopRows(b *settingsBuilder, entries []pluginEntry, busy bool) ([]settingsRow, error) {
+// installedTopRows builds the lines above the toolbar of Installed, in document order: the core update row with its notices and its
+// operation, the outdated sidecars and the held operations, and it gives the button Update all of the toolbar while an update exists
+// (docs/spec/settings.md#plugins).
+func (s *Shell) installedTopRows(b *settingsBuilder, entries []pluginEntry, busy bool) ([]settingsRow, *SettingsControl, error) {
 	var rows []settingsRow
 	app := s.appUpdates.Status()
 	if app.Available != nil {
@@ -338,10 +344,10 @@ func (s *Shell) installedTopRows(b *settingsBuilder, entries []pluginEntry, busy
 			updates++
 		}
 	}
+	var all *SettingsControl
 	if updates > 0 {
-		all := b.small("update-all", "core.settings-tab.plugins.update-all", fmt.Sprintf("모두 업데이트 (%d)", updates), "core.plugins.update-all", map[string]any{})
+		all = b.small("update-all", "core.settings-tab.plugins.update-all", fmt.Sprintf("모두 업데이트 (%d)", updates), "core.plugins.update-all", map[string]any{})
 		all.Disabled = busy
-		rows = append(rows, settingsRow{controls: []*SettingsControl{all}})
 	}
 	for _, item := range s.pluginOperations.Status().Outdated {
 		running, declared, verb := "이전 버전", "선언 없음", "종료"
@@ -367,9 +373,9 @@ func (s *Shell) installedTopRows(b *settingsBuilder, entries []pluginEntry, busy
 	}
 	held, err := s.heldRows(b, busy)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	return append(rows, held...), nil
+	return append(rows, held...), all, nil
 }
 
 // heldVerbs are the label verb and the command of the action that ends the sessions of a held operation, by the held action.

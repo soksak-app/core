@@ -82,11 +82,12 @@ export function plugCaption(text, expose = null) {
   return el;
 }
 
-/** The segment of the filters of Installed (docs/spec/settings.md#plugins). */
-export function plugSegment(children) {
-  const segment = element("span", "set-seg");
-  segment.append(...children);
-  return segment;
+/** The toolbar of Installed: the search, the filter and, after the free room of the line, the trailing children, in one wrapping
+ * line (docs/spec/settings.md#plugins). */
+export function plugTool(children, trailing) {
+  const tool = element("div", "set-tool");
+  tool.append(...children, element("span", "set-tool__fill"), ...trailing);
+  return tool;
 }
 
 /** The title and the text of the card of Installed that opens Browse: the bold title, then the text (docs/spec/settings.md#plugins). */

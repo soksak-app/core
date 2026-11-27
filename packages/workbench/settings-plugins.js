@@ -5,7 +5,7 @@ import { pluginAccounts, pluginCategories, pluginUnits } from "./environment.js"
 import { settingDefinitions, pluginsOfCategory, missingPluginValue } from "./settings.js";
 import { ACCOUNTS_DESCRIPTION } from "./settings-rows.js";
 import { button as componentButton, caption, chipRow, letterMark, pluginList, section } from "./settings-components.js";
-import { plugAccount, plugAccountButtons, plugAccountError, plugAccountLine, plugAccountNew, plugAfter, plugBrowseCard, plugBrowseHead, plugBrowseText, plugCaption, plugChip, plugActions, plugHead, plugLab, plugLead, plugMeta, plugName, plugNeed, plugNeeds, plugRemoval, plugRow, plugSegment, appUpdateRow, outdatedRow } from "./components-plugins.js";
+import { plugAccount, plugAccountButtons, plugAccountError, plugAccountLine, plugAccountNew, plugAfter, plugBrowseCard, plugBrowseHead, plugBrowseText, plugCaption, plugChip, plugActions, plugHead, plugLab, plugLead, plugMeta, plugName, plugNeed, plugNeeds, plugRemoval, plugRow, plugTool, appUpdateRow, outdatedRow } from "./components-plugins.js";
 import { accounts } from "./accounts-exposure.js";
 import { button, badge, iconButton, row, scopeMarks, select, slider, textField, toggle, choice, editable } from "./settings-controls.js";
 import { pluginSideOrder } from "./settings-sides.js";
@@ -14,7 +14,7 @@ import { hasUpdate } from "./plugin-operations.js";
 import { contributionsState } from "./contributions.js";
 import { sectionNames } from "./registry.js";
 import { hideTabError, recordTabError, showTabError } from "./settings-errors.js";
-import { search as searchField } from "./settings-components.js";
+import { search as searchField, segmented } from "./settings-components.js";
 import { compareVersions } from "@soksak/plugin-api";
 
 /** The rows of the plugin state, in the order the page shows them: installed and loaded plugins only, for Installed (docs/spec/settings.md#plugins). */
