@@ -1047,6 +1047,8 @@
     "mark-saturation": "42%",
     "mark-lightness": "42%",
     "mark-r": "6px",
+    "set-tab-ring-w": "1px",
+    "set-tab-ring-mix": "50%",
     "home-pad-top": "48px",
     "home-pad-x": "24px",
     "home-pad-bottom": "28px",
