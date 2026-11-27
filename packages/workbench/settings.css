@@ -227,16 +227,6 @@
   gap: var(--space-1);
 }
 
-.set-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  padding: 0 var(--space-2);
-  border-radius: var(--r-sm);
-  background: var(--chip);
-  color: var(--fg);
-  font-size: var(--text-caption);
-}
 
 /* A set row is a card: the body with the head, the chips and the warnings, and the actions in the second column of the same row
    (the layout of the design, settings-36 page 3, .set-row; the tokens and class names are ours). */
@@ -495,35 +485,273 @@
   padding: var(--space-2) 0;
 }
 
-/* Badge tones (docs/spec/settings.md#controls): ok and acc use rail, warn uses focus, err uses no, neutral uses muted. */
-.set-badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 0 var(--space-2);
-  border: var(--bw) solid currentColor;
-  border-radius: var(--r-sm);
-  font-size: var(--text-caption);
-}
-
-.set-badge--ok,
-.set-badge--acc {
-  color: var(--rail);
-}
-
-.set-badge--warn {
-  color: var(--focus);
-}
-
-
-.set-badge--neutral {
-  color: var(--muted);
-}
-
 /* The folder caption of the project scope breaks after a space, a hyphen and a path separator, and a name wider than the pane breaks at the
    end of the line; it is never shortened or cut off (docs/spec/settings.md#page-head). */
 .set-folder {
   overflow-wrap: anywhere;
 }
 
-/* A chip of a section whose plugin is not loaded: dashed, muted and struck through (docs/spec/plugins.md#missing-plugins). */
-.set-chip--missing { border: var(--bw) dashed var(--muted); color: var(--muted); background: none; text-decoration: line-through; }
+/* The component set (settings-components.js). Each rule is the rule of the settings design (settings-36, section 폼 컴포넌트) on the
+   tokens of workbench.json: .c-btn, .c-toggle, .c-seg, .c-badge and .c-chip (docs/spec/settings.md#controls). The design colors map to
+   the theme: bg2 card, bg3 bg, bg4 inset, line rule, line2 edge, fg2 and fg3 muted, acc rail, acc-soft chip-on, err no. */
+.set-btn {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: var(--set-btn-gap);
+  box-sizing: border-box;
+  height: var(--field-h);
+  padding-top: 0;
+  padding-right: var(--set-btn-pad);
+  padding-bottom: 0;
+  padding-left: var(--set-btn-pad);
+  border: var(--bw) solid var(--edge);
+  border-radius: var(--set-r);
+  background: var(--card);
+  color: var(--fg);
+  font-family: var(--ui-font);
+  font-size: var(--set-text);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.set-btn:hover:not(:disabled) {
+  background: var(--inset);
+}
+
+.set-btn[data-variant="primary"] {
+  border-color: var(--rail);
+  background: var(--rail);
+  color: var(--fg);
+}
+
+.set-btn[data-variant="ghost"] {
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted);
+}
+
+.set-btn[data-variant="ghost"]:hover:not(:disabled) {
+  background: var(--inset);
+  color: var(--fg);
+}
+
+.set-btn[data-variant="danger"] {
+  border-color: color-mix(in srgb, var(--no) var(--set-danger-edge-mix), var(--edge));
+  color: var(--no);
+}
+
+.set-btn[data-variant="danger"]:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--no) var(--set-danger-hover-mix), transparent);
+}
+
+.set-btn--sm {
+  height: var(--button-sm-h);
+  padding-top: 0;
+  padding-right: var(--space-2);
+  padding-bottom: 0;
+  padding-left: var(--space-2);
+  font-size: var(--set-text-sm);
+}
+
+.set-btn--icon {
+  width: var(--field-h);
+  padding-right: 0;
+  padding-left: 0;
+}
+
+.set-btn--icon.set-btn--sm {
+  width: var(--button-sm-h);
+}
+
+.set-btn svg,
+.set-segmented__b svg,
+.set-badge svg {
+  flex: none;
+  width: var(--set-menu-icon);
+  height: var(--set-menu-icon);
+}
+
+.set-btn:disabled,
+.set-toggle:disabled {
+  opacity: var(--set-disabled-opacity);
+  cursor: not-allowed;
+}
+
+.set-toggle {
+  position: relative;
+  flex: none;
+  width: var(--set-toggle-w);
+  height: var(--set-toggle-h);
+  padding: 0;
+  border: 0;
+  border-radius: var(--set-r-pill);
+  background: var(--edge);
+  cursor: pointer;
+  transition: background var(--set-toggle-transition);
+}
+
+.set-toggle::after {
+  content: "";
+  position: absolute;
+  left: var(--set-knob-inset);
+  top: var(--set-knob-inset);
+  width: var(--set-knob);
+  height: var(--set-knob);
+  border-radius: var(--circle);
+  background: var(--fg);
+  transition: transform var(--set-toggle-transition);
+}
+
+.set-toggle[aria-checked="true"] {
+  background: var(--rail);
+}
+
+.set-toggle[aria-checked="true"]::after {
+  transform: translateX(calc(var(--set-toggle-w) - var(--set-knob) - var(--set-knob-inset) - var(--set-knob-inset)));
+}
+
+.set-segmented {
+  display: inline-flex;
+  flex: none;
+  gap: var(--set-seg-pad);
+  box-sizing: border-box;
+  height: var(--field-h);
+  padding-top: var(--set-seg-pad);
+  padding-right: var(--set-seg-pad);
+  padding-bottom: var(--set-seg-pad);
+  padding-left: var(--set-seg-pad);
+  border: var(--bw) solid var(--edge);
+  border-radius: var(--set-r);
+  background: var(--bg);
+}
+
+.set-segmented__b {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--set-seg-b-gap);
+  padding-top: 0;
+  padding-right: var(--set-seg-b-pad);
+  padding-bottom: 0;
+  padding-left: var(--set-seg-b-pad);
+  border: 0;
+  border-radius: var(--set-r-in);
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--ui-font);
+  font-size: var(--set-text-sm);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.set-segmented__b:hover:not(:disabled) {
+  color: var(--fg);
+}
+
+.set-segmented__b[data-on="true"] {
+  background: var(--chip-on);
+  box-shadow: inset 0 0 0 var(--bw) color-mix(in srgb, var(--rail) var(--set-seg-on-mix), transparent);
+  color: var(--fg);
+  font-weight: 600;
+}
+
+.set-badge {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1);
+  box-sizing: border-box;
+  height: var(--set-badge-h);
+  padding-top: 0;
+  padding-right: var(--set-badge-pad);
+  padding-bottom: 0;
+  padding-left: var(--set-badge-pad);
+  border-radius: var(--set-r-pill);
+  background: color-mix(in srgb, var(--tone) var(--set-badge-mix), transparent);
+  color: var(--tone);
+  font-family: var(--ui-font);
+  font-size: var(--set-text-xs);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Badge tones (docs/spec/settings.md#controls): ok and acc use rail, warn uses focus, err uses no, neutral uses muted. */
+.set-badge[data-tone="ok"],
+.set-badge[data-tone="acc"] {
+  --tone: var(--rail);
+}
+
+.set-badge[data-tone="warn"] {
+  --tone: var(--focus);
+}
+
+.set-badge[data-tone="err"] {
+  --tone: var(--no);
+}
+
+.set-badge[data-tone="neutral"] {
+  --tone: var(--muted);
+}
+
+.set-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--set-chip-gap);
+  box-sizing: border-box;
+  height: var(--set-chip-h);
+  padding-top: 0;
+  padding-right: var(--space-2);
+  padding-bottom: 0;
+  padding-left: var(--space-2);
+  border: var(--bw) solid var(--rule);
+  border-radius: var(--set-r-chip);
+  background: var(--inset);
+  color: var(--fg);
+  font-family: var(--ui-font);
+  font-size: var(--set-text-help);
+  white-space: nowrap;
+}
+
+.set-chip--rm {
+  padding-right: var(--set-chip-rm-pad);
+}
+
+.set-chip .set-badge {
+  height: var(--set-chip-badge-h);
+  padding-right: var(--set-chip-badge-pad);
+  padding-left: var(--set-chip-badge-pad);
+  font-size: var(--set-text-chip-badge);
+}
+
+.set-chip__x {
+  display: grid;
+  place-items: center;
+  width: var(--set-chip-x);
+  height: var(--set-chip-x);
+  padding: 0;
+  border: 0;
+  border-radius: var(--set-r-in);
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.set-chip__x:hover {
+  background: var(--edge);
+  color: var(--fg);
+}
+
+.set-chip__x svg {
+  width: var(--set-menu-icon);
+  height: var(--set-menu-icon);
+}
+
+/* A chip of a section whose plugin is not loaded: dashed, faded and struck through (docs/spec/plugins.md#missing-plugins). */
+.set-chip--missing {
+  border-style: dashed;
+  opacity: var(--set-miss-opacity);
+  text-decoration: line-through;
+  text-decoration-color: color-mix(in srgb, var(--fg) var(--set-miss-line-mix), transparent);
+}
