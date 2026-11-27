@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-28
+- F1311: workbench files 목록은 페이지가 가져오는 component 모듈 네 개를 적고 components-sidebar.js를 한 번만 적어서, staging된 frontend가 그 모듈을 가진다.
 - F1217-17-3-5: 선택된 사이드바 탭 테스트는 링 변수를 읽고, view-events 설정 케이스는 선언된 midnight 토큰을 기록한다.
 - F1314-7: web 진단 page의 debug 행은 선언된 행의 라벨을 쓰고, settings-pages.js의 라벨 리터럴을 지운다.
 - F1313-2: mygo 설정 행의 최소 높이는 `set-row-h`에서 행 여백을 뺀 값이라, 28 pt 컨트롤의 행은 디자인의 `.c-row`처럼 가장자리 포함 49 pt다.
