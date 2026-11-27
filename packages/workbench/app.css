@@ -635,14 +635,6 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
 
 /* On/off value. */
 
-.set-slide{display:flex;align-items:center;gap:var(--slide-gap)}
-.set-slide input[type=range]{appearance:none;flex:1 1 auto;min-width:0;height:var(--slide-track-h);margin:0;
-  border-radius:var(--slide-track-h);background:var(--inset);cursor:pointer}
-.set-slide input[type=range]::-webkit-slider-thumb{appearance:none;width:var(--slide-thumb);height:var(--slide-thumb);
-  border-radius:var(--circle);background:var(--focus)}
-.set-slide input[type=range]::-moz-range-thumb{width:var(--slide-thumb);height:var(--slide-thumb);border:0;
-  border-radius:var(--circle);background:var(--focus)}
-.set-slide output{flex:0 0 auto;width:var(--slide-value-w);text-align:right;font-size:var(--text-small);color:var(--muted)}
 
 .ui-button{justify-self:start;padding:var(--field-pad-y) var(--space-3);border:var(--bw) solid var(--edge);border-radius:var(--r-xs);
   background:var(--bg);color:var(--fg);font:inherit;font-size:var(--text-control);cursor:pointer}

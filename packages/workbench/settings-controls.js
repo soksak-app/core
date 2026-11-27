@@ -3,7 +3,7 @@
 // (docs/spec/settings.md#scope-of-a-control).
 import { mark } from "./commands.js";
 import { designIcon, icon } from "./icons.js";
-import { badge as componentBadge, toggle as componentToggle } from "./settings-components.js";
+import { badge as componentBadge, slider as componentSlider, toggle as componentToggle } from "./settings-components.js";
 import { isOverridden, commonOnly, projectSelected, projectTitle, state, writeScope } from "./settings-state.js";
 import { scopedValue } from "./settings.js";
 
@@ -127,24 +127,12 @@ export function toggle(key, now, { command = "core.settings.change", params = nu
   return componentToggle({ key, now: now === true, label: label ?? key, disabled, command, params, scope, valueName, expose });
 }
 
-/** A slider of an integer range. Its command runs once, when the drag ends (docs/spec/settings.md#performance). */
-export function slider(key, [min, max], now, { unit = "", step = 1, command = "core.settings.change", scope = writeScope(), disabled = false } = {}) {
-  const wrap = element("span", "set-slide");
-  const el = element("input");
-  el.type = "range";
-  el.min = String(min);
-  el.max = String(max);
-  el.step = String(step);
-  el.value = String(now);
-  el.disabled = disabled;
-  el.dataset.set = key;
-  el.dataset.expose = "core.settings-tab.set";
-  mark(el, command, { key, scope }, "value");
-  const out = element("output", "", `${now}${unit}`);
-  // The value that the output shows follows the drag without a command; the command runs at the release.
-  el.addEventListener("input", () => { out.textContent = `${el.value}${unit}`; });
-  wrap.append(el, out);
-  return wrap;
+/**
+ * A slider of an integer range: the Slider of the component set, a range and an editable number box with the unit inside it. Its command
+ * runs once, when the drag ends, and on an entry in the box (docs/spec/settings.md#controls, docs/spec/settings.md#performance).
+ */
+export function slider(key, [min, max], now, { label, unit = "", step = 1, command = "core.settings.change", scope = writeScope(), disabled = false }) {
+  return componentSlider({ key, now, min, max, step, unit, label, disabled, command, scope });
 }
 
 /** A one-line text field that stores its value on Enter and on blur (docs/spec/settings.md#controls). */

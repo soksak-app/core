@@ -98,11 +98,16 @@ test("each form draws its control in the control column of its row", async () =>
   assert.equal(font.options.length, ctx.settings.FONTS.length);
   // A switch is the Toggle of the component set in the control column.
   assert.equal(rowOf("dim").querySelector('.set-row__control > .set-toggle[role="switch"]')?.tagName, "BUTTON");
-  // A slider is a range input with the bounds of its key, and an output with the unit.
+  // A slider is the Slider of the component set: a range with the bounds of its key, and an editable number box with the unit inside it
+  // that runs the same command (docs/spec/settings.md#controls).
   const [min, max] = rangeOf("gap");
-  const gap = rowOf("gap").querySelector(".set-row__control .set-slide input[type=range]");
-  assert.deepEqual([gap.min, gap.max], [String(min), String(max)]);
-  assert.ok(rowOf("gap").querySelector(".set-row__control .set-slide output"), "the slider has no value output");
+  const gap = rowOf("gap").querySelector(".set-row__control .set-slider input[type=range]");
+  assert.deepEqual([gap?.min, gap?.max], [String(min), String(max)]);
+  const box = rowOf("gap").querySelector(".set-row__control .set-slider .set-num-w input.set-num-box[type=number]");
+  assert.ok(box, "the slider has no editable number box");
+  assert.deepEqual([box.min, box.max, box.dataset.command, JSON.parse(box.dataset.params).key], [String(min), String(max), gap.dataset.command, "gap"]);
+  assert.equal(rowOf("gap").querySelector(".set-num-w .set-unit")?.textContent, "px", "the number box has no unit inside it");
+  assert.equal(rowOf("gap").querySelector(".set-row__control output"), null, "the slider shows its value in an output");
   // A stepper is one box of two buttons around the number input.
   const size = rowOf("size").querySelector(".set-row__control .set-stepper");
   assert.equal(size.querySelectorAll("button").length, 2);
@@ -142,7 +147,7 @@ test("a change of a slider redraws its row only", async () => {
   const current = valueOf("gap");
   const next = current < max ? current + 1 : min;
   await changeAndCompare("look", ["gap"], "core.settings.change", { key: "gap", value: next, scope: "common" });
-  assert.equal(parseFloat(rowOf("gap").querySelector(".set-slide output").textContent), next, "the slider output does not show the applied value");
+  assert.equal(Number(rowOf("gap").querySelector(".set-slider .set-num-box").value), next, "the number box does not show the applied value");
 });
 
 test("a change of a stepper redraws its row only", async () => {
