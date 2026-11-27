@@ -2,15 +2,14 @@
 // declaration of settings-rows.js, and each control runs the declared command of its form (docs/spec/settings.md#controls).
 import { debugOn, overridden, THEMES } from "./settings.js";
 import { GROUPS, choicesOf, rangeOf, rowsOf } from "./settings-rows.js";
-import { badge, button, choice, element, row, scopeMarks, slider, toggle, editable } from "./settings-controls.js";
-import { number } from "./settings-components.js";
+import { badge, button, choice, row, scopeMarks, slider, toggle, editable } from "./settings-controls.js";
+import { caption, number, section } from "./settings-components.js";
+import { folderBox, folderPath, previewBox, previewCard, previewLine, scopeBox, setupActions, setupControl, themeGridBox, themeSwatch } from "./components-pages.js";
 import { workspaceSideOrder } from "./settings-sides.js";
 import { state, shownValue, writeScope, projectSelected, projectTitle, commonOnly } from "./settings-state.js";
 import { setupParts } from "./setup-exposure.js";
 import { missingKinds } from "./setup-parts.js";
 import { hideTabError, showTabError } from "./settings-errors.js";
-import { mark } from "./commands.js";
-import { section } from "./settings-components.js";
 
 /** The group of a page with the name, which the pages draw in their own places. */
 const groupOf = (page, name) => {
@@ -24,36 +23,18 @@ const labelsOf = (key) => Object.fromEntries(choicesOf(key));
 
 /** The swatch of one theme: its colors are the colors of that theme, and it runs core.settings.theme (docs/spec/settings.md#pages). */
 function swatch(theme) {
-  const el = element("button", "th");
-  el.type = "button";
-  el.dataset.expose = "core.settings-tab.theme";
-  el.dataset.key = `theme:${theme.name}`;
-  el.dataset.on = String(theme.name === shownValue("theme"));
-  el.setAttribute("aria-pressed", String(theme.name === shownValue("theme")));
-  mark(el, "core.settings.theme", { name: theme.name, scope: writeScope() });
   const c = theme[shownValue("mode")];
   const gap = parseFloat(theme.shape.gap);
   // The swatch is drawn in its own colors, so the difference of two themes shows; a gap of 0 keeps a 1px line between the two cards.
   const slit = gap === 0 ? 1 : Math.max(2, Math.round(gap / 4));
   const between = gap === 0 ? c.rule : c.bg;
-  const r = Math.min(parseFloat(theme.shape.r) / 2, 5);
-  el.innerHTML =
-    `<span class="th__box" style="background:${c.bg};border-color:${c.edge}">` +
-    `<span class="th__rail" style="background:${c.rail}"></span>` +
-    `<span class="th__pair" style="gap:${slit}px;background:${between}">` +
-      `<span class="th__card" style="background:${c.card};border-color:${c.edge};border-radius:${r}px">` +
-        `<span class="th__dot" style="background:${c.focus}"></span></span>` +
-      `<span class="th__card" style="background:${c.card};border-color:${c.edge};border-radius:${r}px"></span>` +
-    `</span></span>` +
-    `<span class="th__name">${theme.name}</span>`;
-  return el;
+  const radius = Math.min(parseFloat(theme.shape.r) / 2, 5);
+  return themeSwatch({ name: theme.name, pressed: theme.name === shownValue("theme"), scope: writeScope(), colors: c, slit, between, radius });
 }
 
 /** The swatch grid of the themes, the control of the component Theme (docs/spec/settings.md#controls). */
 export function themeGrid() {
-  const grid = element("div", "th-grid");
-  for (const theme of THEMES) grid.append(swatch(theme));
-  return grid;
+  return themeGridBox(THEMES.map((theme) => swatch(theme)));
 }
 
 /** The theme row: the swatch grid of the themes, with the chip of a project override (docs/spec/settings.md#scope-of-a-control). */
@@ -64,12 +45,9 @@ function themeRow() {
 
 /** The folder control: the path in a fixed-width font and the button that chooses another folder (docs/spec/settings.md#controls). */
 function folderControl(key, disabled) {
-  const wrap = element("div", "set-folder");
-  const path = element("span", "set-folder__path", String(shownValue(key)));
-  path.title = String(shownValue(key));
+  const path = folderPath(String(shownValue(key)));
   const choose = button("찾아보기", { expose: "core.settings-tab.choose-folder", command: "core.settings.choose-folder", params: { key, scope: writeScope() }, key, disabled });
-  wrap.append(path, choose);
-  return wrap;
+  return folderBox([path, choose]);
 }
 
 /** One row of a core setting, drawn with the control of its form. */
@@ -112,15 +90,12 @@ function debugRow() {
 
 /** The look page: a preview of the cards with the applied values, then the groups (docs/spec/settings.md#pages). */
 export function lookPage() {
-  const preview = element("div", "set-preview");
-  for (const name of ["터미널", "브라우저"]) {
-    const card = element("div", "set-preview__card");
-    card.append(element("div", "set-preview__head", name));
-    card.append(element("div", "set-preview__body", name === "터미널" ? "~/project $ claude" : "GET /settings   200"));
-    preview.append(card);
-  }
+  const cards = ["터미널", "브라우저"].map((name) => previewCard([
+    previewLine("set-preview__head", name),
+    previewLine("set-preview__body", name === "터미널" ? "~/project $ claude" : "GET /settings   200"),
+  ]));
   return [
-    preview,
+    previewBox(cards),
     ...GROUPS.look.map((item) => section({ id: item.id, label: item.name, description: item.description, rows: rowsOfGroup("look", item.name) })),
   ];
 }
@@ -128,7 +103,7 @@ export function lookPage() {
 /** The window sidebar rows of Workspace, the set select of the side and the on/off switch (docs/spec/settings.md#pages). */
 function sidebarGroup() {
   // The shortcuts follow a fixed order, not the rows, and stand under the card (docs/spec/settings.md#order-rows).
-  const shortcuts = element("p", "set-caption", "⌘B 왼쪽 · ⌥⌘B 오른쪽 · ⇧⌘J 위 · ⌘J 아래");
+  const shortcuts = caption("⌘B 왼쪽 · ⌥⌘B 오른쪽 · ⇧⌘J 위 · ⌘J 아래");
   const declared = groupOf("workspace", "사이드바");
   return section({ id: declared.id, label: "사이드바", description: declared.description, card: workspaceSideOrder(), after: [shortcuts] });
 }
@@ -213,20 +188,18 @@ export function agentsPage() {
         expose: "core.settings-tab.setup-install", command: "core.setup.install", params: { parts: [part.part] }, key: where, variant: "sm",
       }));
     }
-    const control = element("span", "set-setup");
-    control.append(state, element("span", "set-caption", part.file));
+    const control = setupControl([state, caption(part.file)]);
     const el = row({ label: SETUP_NAMES[part.part], control, key: where, extras: actions });
     el.dataset.expose = "core.settings-tab.setup";
     return el;
   });
-  if (!rows.length) rows.push(element("p", "set-caption", "이 컴퓨터에서 설정할 에이전트 항목이 없습니다."));
+  if (!rows.length) rows.push(caption("이 컴퓨터에서 설정할 에이전트 항목이 없습니다."));
   const kinds = missingKinds(parts);
-  const actions = element("div", "set-actions");
-  actions.append(
+  const actions = setupActions([
     summary,
     button("다시 확인", { expose: "core.settings-tab.setup-check", command: "core.setup.check", params: {}, variant: "sm" }),
     button("모두 설치", { expose: "core.settings-tab.setup-install-all", command: "core.setup.install", params: { parts: kinds }, disabled: kinds.length === 0, variant: "primary" }),
-  );
+  ]);
   return [section({ label: "연동 상태", description: "에이전트가 이 애플리케이션을 배우고 다루게 하는 항목.", rows: [...rows, actions] })];
 }
 
@@ -255,14 +228,12 @@ export function headScope(page) {
 
 /** The scope segment global | <project> · <n>; n counts the keys of the page that the selected project overrides. */
 export function scopeSegment(keys) {
-  const wrap = element("span", "set-seg set-scope");
-  wrap.setAttribute("role", "group");
-  wrap.setAttribute("aria-label", "설정 범위");
   const count = keys.filter((key) => overridden(key)).length;
+  const segments = [];
   for (const [scope, label] of [["common", "전역"], ["project", `${projectTitle()} · ${count}`]]) {
     const el = button(label, { expose: "core.settings-tab.scope", command: "core.settings-tab.scope", params: { scope }, on: state.scope === scope, variant: "seg" });
     el.setAttribute("aria-pressed", String(state.scope === scope));
-    wrap.append(el);
+    segments.push(el);
   }
-  return wrap;
+  return scopeBox(segments);
 }

@@ -89,6 +89,7 @@
     "components-sidebar.js",
     "components-bar.js",
     "components-plugins.js",
+    "components-pages.js",
     "plane.js",
     "group-tree.js",
     "picker-layer.js",
