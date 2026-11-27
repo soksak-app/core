@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1290-7: 설정 페이지는 섹션과 사이드 목록을 컴포넌트 Group, SideGroup, SideList로 그리고, 사이드 행은 SideRow로 그린다. 어떤 페이지도 b.group이나 s.sideRows를 호출하지 않는다.
 - F1290-7: mygo 설정 화면을 그리는 함수는 components_settings.go에 있고 각각 디자인의 객체 하나를 그린다. 헤드는 제목, 범위 탭, 폴더 캡션을 컴포넌트 셋으로 나눠 그린다.
 - F1217-17-1-4: 테마 swatch 격자 테스트는 이전 선언의 8 point 간격 대신 디자인 테마 격자의 6 point 간격을 기대한다.
 - F1217-17-1-3: mygo host는 첫 창이 텍스트를 측정하기 전에 번들된 TrueType 글꼴 파일을 platform에 등록한다.

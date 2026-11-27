@@ -52,7 +52,7 @@ func (s *Shell) buildLook(b *settingsBuilder) error {
 	if err != nil {
 		return err
 	}
-	b.group("테마", "테마가 색과 형태의 기본값을 정하고, 모드는 그 테마의 밝은 쪽과 어두운 쪽을 고른다.", theme, mode)
+	b.Group("테마", "테마가 색과 형태의 기본값을 정하고, 모드는 그 테마의 밝은 쪽과 어두운 쪽을 고른다.", theme, mode)
 
 	fonts := make(map[string]string, len(catalog.Fonts))
 	for _, font := range catalog.Fonts {
@@ -71,7 +71,7 @@ func (s *Shell) buildLook(b *settingsBuilder) error {
 	if err != nil {
 		return err
 	}
-	b.group("형태", "테마가 준 값에서 시작한다.",
+	b.Group("형태", "테마가 준 값에서 시작한다.",
 		s.row(b, "통로", s.slide(b, "gap", shape["gap"], "px")),
 		s.row(b, "모서리", s.slide(b, "radius", shape["radius"], "px")),
 		font,
@@ -86,7 +86,7 @@ func (s *Shell) buildLook(b *settingsBuilder) error {
 	if err != nil {
 		return err
 	}
-	b.group("표시", "배치는 그대로 두고 보이는 모습만 바꾼다.", focus, rule, s.row(b, "포커스 밖 흐리게", s.toggle(b, "dim")))
+	b.Group("표시", "배치는 그대로 두고 보이는 모습만 바꾼다.", focus, rule, s.row(b, "포커스 밖 흐리게", s.toggle(b, "dim")))
 	return nil
 }
 
@@ -98,15 +98,15 @@ func (s *Shell) buildWorkspace(b *settingsBuilder) error {
 		if err != nil {
 			return err
 		}
-		b.group("프로젝트", "프로젝트를 여는 방식. 모든 프로젝트에 적용되며, 이미 열린 창은 그대로 둔다.", opening)
+		b.Group("프로젝트", "프로젝트를 여는 방식. 모든 프로젝트에 적용되며, 이미 열린 창은 그대로 둔다.", opening)
 	}
 	folder := s.folderRow(b)
-	b.group("프로젝트 폴더", "새 프로젝트와 Git 저장소 가져오기가 시작하는 폴더. 모든 프로젝트에 적용된다.", folder)
+	b.Group("프로젝트 폴더", "새 프로젝트와 Git 저장소 가져오기가 시작하는 폴더. 모든 프로젝트에 적용된다.", folder)
 	position, err := s.choiceRow(b, "프로젝트 탭 위치", "projectTabs", s.settings.Catalog.Rows.Labels["projectTabs"])
 	if err != nil {
 		return err
 	}
-	b.group("위치", "프로젝트 탭이 놓이는 위치. 바꾸면 카드 배치도 함께 바뀐다.", position)
+	b.Group("위치", "프로젝트 탭이 놓이는 위치. 바꾸면 카드 배치도 함께 바뀐다.", position)
 	return s.buildSidebarRows(b)
 }
 
@@ -132,11 +132,11 @@ func (s *Shell) buildSidebarRows(b *settingsBuilder) error {
 	}
 	// The order sets which sidebar takes the room of the plane first, so the list shows the sides in the order of sidebarOrder
 	// (docs/spec/external-sidebars.md).
-	rows, err := s.sideRows(b, sideList{order: "sidebarOrder", switches: true}, sets, links)
+	rows, err := s.SideList(b, sideList{order: "sidebarOrder", switches: true}, sets, links)
 	if err != nil {
 		return err
 	}
-	b.sideGroup("사이드바", "위에 있는 줄부터 자리를 잡는다. 먼저 놓인 변이 그 변의 전체 길이를 쓰고, 다음 변은 그만큼 빠진다. 끈 변도 자기 순서를 지킨다.", sideShortcuts, rows...)
+	b.SideGroup("사이드바", "위에 있는 줄부터 자리를 잡는다. 먼저 놓인 변이 그 변의 전체 길이를 쓰고, 다음 변은 그만큼 빠진다. 끈 변도 자기 순서를 지킨다.", sideShortcuts, rows...)
 
 	widths := s.settings.Catalog.Settings.LayoutRanges
 	sizeRows := []settingsRow{
@@ -145,7 +145,7 @@ func (s *Shell) buildSidebarRows(b *settingsBuilder) error {
 		s.row(b, "처음 폭", s.slide(b, "sidebarWidth", widths["sidebarWidth"], "pt")),
 	}
 	sizeRows = append(sizeRows, s.sizeErrorRows(b)...)
-	b.group("사이드바 크기", "사이드바의 폭(pt). 처음 폭은 카드 안 사이드바와 저장 크기가 없는 창 사이드바가 여는 크기(위·아래 사이드바는 높이)이며 최소 폭과 최대 폭 사이여야 한다.",
+	b.Group("사이드바 크기", "사이드바의 폭(pt). 처음 폭은 카드 안 사이드바와 저장 크기가 없는 창 사이드바가 여는 크기(위·아래 사이드바는 높이)이며 최소 폭과 최대 폭 사이여야 한다.",
 		sizeRows...)
 	return nil
 }
@@ -199,12 +199,12 @@ func (s *Shell) buildBehavior(b *settingsBuilder) error {
 	if err != nil {
 		return err
 	}
-	b.group("언어", "애플리케이션 메뉴의 언어. 자동은 시스템 언어를 따르고, 목록에 없으면 영어다.", language)
+	b.Group("언어", "애플리케이션 메뉴의 언어. 자동은 시스템 언어를 따르고, 목록에 없으면 영어다.", language)
 	arrange, err := s.choiceRow(b, "카드 자동 정렬", "cardArrange", map[string]string{"resize": "크기맞춤", "even": "균등"})
 	if err != nil {
 		return err
 	}
-	b.group("카드", "resize는 배치를 지키며 카드 크기를 고르게 나눈다. even은 카드를 같은 격자로 놓는다.", arrange)
+	b.Group("카드", "resize는 배치를 지키며 카드 크기를 고르게 나눈다. even은 카드를 같은 격자로 놓는다.", arrange)
 	if s.settingsTab.scope != "common" {
 		return nil
 	}
@@ -212,7 +212,7 @@ func (s *Shell) buildBehavior(b *settingsBuilder) error {
 	if err != nil {
 		return err
 	}
-	b.group("메모리", "메모리 절약을 켜면 숨긴 지 정한 시간이 지난 탭을 내리고, 다시 보일 때 저장된 상태로 연다.",
+	b.Group("메모리", "메모리 절약을 켜면 숨긴 지 정한 시간이 지난 탭을 내리고, 다시 보일 때 저장된 상태로 연다.",
 		process,
 		s.row(b, "메모리 절약", s.toggle(b, "memorySaver")),
 		s.dependentRow(b, "숨긴 뒤 내리기까지", s.slide(b, "memorySaverDelay", catalog.Settings.MemorySaverDelay, "분"), "memorySaver"))
@@ -246,7 +246,7 @@ func (s *Shell) buildNotices(b *settingsBuilder, rows declaredRows) error {
 		row.description = def.Description
 		built = append(built, row)
 	}
-	b.group(group.Name, group.Description, built...)
+	b.Group(group.Name, group.Description, built...)
 	return nil
 }
 
@@ -254,7 +254,7 @@ func (s *Shell) buildNotices(b *settingsBuilder, rows declaredRows) error {
 func (s *Shell) buildDiag(b *settingsBuilder) error {
 	on := s.settings.DebugOn()
 	debug := b.add(SettingsControl{Name: "core.settings-tab.debug", Label: "디버그", On: &on, Command: settingCommand("core.settings.debug", nil), kind: controlSwitch, param: "on"})
-	b.group("진단", "디버그를 켜면 성능 트레이스와 모든 로그 종류의 상세 기록이 남는다. 끄면 오류만 기록된다.", settingsRow{name: "디버그", controls: []*SettingsControl{debug}})
+	b.Group("진단", "디버그를 켜면 성능 트레이스와 모든 로그 종류의 상세 기록이 남는다. 끄면 오류만 기록된다.", settingsRow{name: "디버그", controls: []*SettingsControl{debug}})
 	return nil
 }
 

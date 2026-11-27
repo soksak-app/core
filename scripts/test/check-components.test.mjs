@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync, readdirSync } from "node:fs";
 import test from "node:test";
 
 import { auditMygoFile, auditRepository, auditWebModule, mygoSources, webModules } from "../check-components.mjs";
@@ -45,6 +46,14 @@ test("a hand-drawn section or side list in a mygo page is a finding at its call"
     [2, "b.group"],
     [3, "s.sideRows"],
   ]);
+});
+
+test("the mygo settings pages draw every section and side list through the Group and SideRow components (F1290-7-1)", () => {
+  const root = new URL("../../", import.meta.url);
+  const dir = "packages/workbench-mygo/src";
+  const pages = readdirSync(new URL(`${dir}/`, root)).filter((file) => /^settings_.*\.go$/.test(file));
+  const findings = pages.flatMap((file) => auditMygoFile(`${dir}/${file}`, readFileSync(new URL(`${dir}/${file}`, root), "utf8")));
+  assert.deepEqual(findings.filter(({ what }) => what.includes("by hand")).map(({ file, line, what }) => `${file}:${line}: ${what}`), []);
 });
 
 test("the web modules read every workbench module except the component modules, and the mygo sources except the test and component files", () => {

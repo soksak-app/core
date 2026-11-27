@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1290-7: The settings pages draw their sections and side lists through the components Group, SideGroup and SideList, and each side row through SideRow; no page calls b.group or s.sideRows.
 - F1290-7: The mygo settings functions that draw the settings screen are in components_settings.go, and each draws one object of the design; the head draws its title, its scope tabs and its folder caption as three components.
 - F1217-17-1-4: The theme swatch grid test expects the 6-point gap of the design's theme grid instead of the 8-point gap of an earlier declaration.
 - F1217-17-1-3: The mygo host registers the bundled TrueType font files with the platform at start, before the first window measures text.
