@@ -298,6 +298,8 @@ An operation that runs disables every action of every row, and the row of its pl
 
 Below the rows, a dashed card titled `플러그인 찾아보기` says `카탈로그 <N>개 중 <M>개를 더 설치할 수 있다. 설치 전에 필요한 플러그인을 확인한다.`, where `<N>` is the catalog count and `<M>` the number of catalog plugins that are not installed. The button `찾아보기` (primary, search icon) runs `core.settings-tab.nav {page: "browse"}`. When no row matches the filter, the page shows `맞는 플러그인이 없다.`
 
+The card is one line of two parts: the title and its text on the left, and the button on the right. The card has a dashed border of the line token and a radius of 10 points, 14 points of space above it, 12 points of padding above and below and 14 points at the start and the end, and 12 points between its two parts.
+
 ### Browse
 
 The page 찾아보기 has the title `플러그인 찾아보기` and the description `카탈로그 <N>개. 하나를 누르면 설치 전에 자세히 본다.` It has no scope control.

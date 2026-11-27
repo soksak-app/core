@@ -435,8 +435,14 @@
 .set-setup,
 .set-browse-card {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--set-browse-card-gap);
+  margin-top: var(--set-browse-card-mt);
+  padding: var(--set-browse-card-pad-y) var(--set-browse-card-pad-x);
+  border: var(--bw) dashed var(--line2);
+  border-radius: var(--set-browse-card-r);
 }
 
 .set-plugin-row {
