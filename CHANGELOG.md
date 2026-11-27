@@ -6,6 +6,7 @@
 ## 2026-11-27
 
 - F1217-17-22-3: The settings chip group paints the surface token bg4 and the border token line2 while the settings tab is in front; the themes of workbench.json declare both tokens.
+- F1217-17-22-4: The shell palette returns an error that names the color token, the theme and the mode when the theme of the mode does not declare the token.
 - F1217-17-22-1: The status bar of the web window stays visible while the settings tab is in front; it is a child of the body after the work area.
 - F1217-17-17: The language of the application menu is a global setting: the declaration gives it `"scope": "global"`, and the 동작 page head shows the badge 전역 전용.
 - F1217-17-13: The mygo host draws each sidebar set row as a card, with its actions in a second column.
