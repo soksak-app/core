@@ -63,18 +63,6 @@ export function plugCaption(text, expose = null) {
   return el;
 }
 
-/** The search field of a plugin list. It runs its command with the params and the value of the field under valueName (docs/spec/settings.md#plugins). */
-export function plugSearchField({ placeholder, value, expose, command, params, valueName }) {
-  const search = element("input", "text-field");
-  search.type = "search";
-  search.placeholder = placeholder;
-  search.value = value;
-  search.dataset.expose = expose;
-  mark(search, command, params, valueName);
-  search.dataset.live = "";
-  return search;
-}
-
 /** The segment of the filters of Installed (docs/spec/settings.md#plugins). */
 export function plugSegment(children) {
   const segment = element("span", "set-seg");
