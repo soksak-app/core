@@ -62,6 +62,8 @@ func (d declaredPages) definitions(plugin string) []SettingDefinition {
 					for _, value := range item.Values {
 						definition.Values = append(definition.Values, value.Value)
 					}
+				case item.Component == "Order":
+					definition.Type = "order"
 				case item.Component == "Number" || item.Component == "Slider":
 					definition.Type, definition.Minimum, definition.Maximum = "integer", item.Min, item.Max
 				case item.Component == "Text" && item.Kind == "address":
