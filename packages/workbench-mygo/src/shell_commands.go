@@ -152,6 +152,7 @@ func (s *Shell) register() {
 	s.registerPlugins()
 	s.registerSetup()
 	s.registerAccounts()
+	s.registerAppearance()
 	s.registerDebug()
 	// The project home shows the projects (docs/spec/projects.md#project-home).
 	act(s, "core.projects.browse", func(struct{}) error {
