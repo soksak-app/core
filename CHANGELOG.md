@@ -15,6 +15,7 @@
 - F1217-17-7-4: The web plugin row is a two-column grid: the lead holds the letter icon and the head, and the actions take the 260-point column, with the gap and padding of the declared metrics set-plugin-row-gap, set-plugin-row-pad-y and set-plugin-row-pad-x.
 - F1290-23-4: The three action buttons of the home are the declared height home-acts-h.
 - F1290-23-5: The pin and remove buttons of a project row draw their icons inside the button instead of the glyphs.
+- F1250-4-12: The keyed items of a plugin page lower once, through pluginSettingDefinitions of settings_declared.go, which the declared renderer, the settings store, the unit keys and the environment defaults read. The page plan and its copy in the loaded plugin are removed, a component outside the component set is refused at load by name, a Theme declares no plugin setting, and Button, Theme, Chip, Search and Order leave the components that mygo refuses. The declared Search keeps its text under the plugin id, the page id and the position of the item, and the plan drawing of a plugin Search is removed.
 - F1290-33: The hidden element of Absent is created by the component drawAbsent of components_binder.go.
 - F1290-33: The placeholder of a tab whose plugin is not loaded is drawn by the component drawPlaceholder of components_work.go.
 - F1312-3: The Tab test starts focus on the last nav item, which precedes the search field in the visual order.
