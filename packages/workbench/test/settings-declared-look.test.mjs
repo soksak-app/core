@@ -99,3 +99,19 @@ test("a Button item with iconOnly draws the square icon button of the design wit
   const s = style(button);
   assert.deepEqual([s.width, s.paddingLeft, s.paddingRight], ["var(--field-h)", "0px", "0px"]);
 });
+
+test("the foot draws the declared ok icon in the ok tone before the line of saving, as the design's .c-foot", async () => {
+  await openSettingsTab(ctx);
+  const saved = ctx.document.querySelector("#settingsTab .set-foot__saved");
+  assert.ok(saved, "the tab has no line of saving");
+  assert.equal(saved.textContent, "바꾼 값은 바로 저장된다", "the line of saving carries a text mark");
+  const mark = saved.previousElementSibling;
+  assert.equal(mark?.className, "set-foot__ok", "no icon precedes the line of saving");
+  // The design draws ico('ok'), the icon badge-ok of workbench.json on the 16 viewBox.
+  const icons = JSON.parse(readFileSync(new URL("../workbench.json", import.meta.url), "utf8")).icons;
+  const expected = ctx.document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  expected.innerHTML = icons["badge-ok"];
+  assert.equal(mark.querySelector("svg")?.innerHTML, expected.innerHTML);
+  // .c-foot .ico{color:var(--ok)}: the ok tone of the tab is the rail, as the ok Badge.
+  assert.equal(declared(".set-foot__ok", "color"), "var(--rail)");
+});

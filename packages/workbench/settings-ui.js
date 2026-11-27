@@ -274,7 +274,12 @@ function menuEl() {
 /** The foot: the line of saving and the undo toast (docs/spec/settings.md#saving-and-undo). */
 function footEl() {
   const foot = element("footer", "set-foot");
-  foot.append(element("span", "set-foot__saved", "✓ 바꾼 값은 바로 저장된다"));
+  // The line of saving: the ok icon of the design, then its text, in one group at the start of the foot.
+  const line = element("span", "set-foot__line");
+  const mark = element("span", "set-foot__ok");
+  mark.insertAdjacentHTML("afterbegin", designIcon("badge-ok"));
+  line.append(mark, element("span", "set-foot__saved", "바꾼 값은 바로 저장된다"));
+  foot.append(line);
   const toast = undoElement();
   if (toast !== null) foot.append(toast);
   return foot;
