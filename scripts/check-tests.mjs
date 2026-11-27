@@ -297,6 +297,17 @@ lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-rang
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F1310",
+    implementation: [
+      { file: "packages/client/testing/case-player.js", symbol: "rmSync(configDir, { recursive: true, force: true });" },
+    ],
+    tests: [
+      { file: "packages/client/test/case-player-cleanup.test.mjs", id: "a case player that is not closed removes its folders when its process exits" },
+    ],
+    expected: "A case player that is not closed removes its configuration folder when its process exits.",
+    levels: ["unit"],
+  },
+  {
     id: "F1305-2",
     implementation: [
       { file: "packages/workbench/settings-errors.js", symbol: "export function recordTabError(where, text) {" },
