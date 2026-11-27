@@ -11,19 +11,48 @@ import (
 	"github.com/soksak-app/core/packages/workbench-mygo/src/layout"
 )
 
-// missingLine draws the warning line of a missing plugin at the top of its sidebar, with the action of its state. Each line has the
-// height of the status line (docs/spec/plugins.md#missing-plugins).
+// missingLine draws the warning line of a missing plugin at the top of its sidebar as the side form of the missing note, with its
+// sidebar note and the action of its state (docs/spec/plugins.md#missing-plugins).
 func missingLine(c *ui.Context, binder *Binder, frame SidebarFrame, line MissingLine, metrics SidebarMetrics) {
-	theme := c.Theme()
-	label := line.Note
-	ui.Row(binder.Name(c, "core.sidebar.missing", frame.Sidebar+":"+line.Plugin)).FillWidth().Height(metrics.FootH).AlignItems(ui.Center).
-		Gap(metrics.StatusGap).PaddingX(metrics.StatusPad).Role(ui.RoleStatus).Label(label).Children(func() {
-		ui.Text(c, "⚠").SingleLine().FontSize(metrics.StatusText).TextColor(metrics.Warn)
-		ui.Text(c, label).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Grow(1).FontSize(metrics.StatusText).TextColor(metrics.Warn)
+	item := frame.Sidebar + ":" + line.Plugin
+	drawMissingNote(c, binder, "core.sidebar.missing", item, item, line.Note, line, metrics.Missing, true)
+}
+
+// drawMissingNote draws the warning of a missing plugin with the text label as the missing note of the design (.miss-note) under the
+// element name with the item, and its button with the button item (docs/spec/plugins.md#missing-plugins). A set card draws the card form, the warn icon,
+// the text and the button in one wrapping line; a sidebar draws the side form, the icon column beside the text, the button under the
+// text and the margin SideMargin under the note.
+func drawMissingNote(c *ui.Context, binder *Binder, name, item, buttonItem, label string, line MissingLine, look MissingLook, side bool) {
+	icon := func() { ui.Icon(c, look.Glyph).Size(look.Icon, look.Icon).Shrink(0).TextColor(look.Warn) }
+	button := func() {
+		if line.Action == nil || !binder.Declares(line.Action.Command) {
+			return
+		}
+		action := line.Action
+		press := binder.Press(c, name, action.Command, buttonItem, action.Params).Role(ui.RoleButton).Shrink(0)
+		ink := paintButton(press, look.Button)
+		press.Label(action.Label).Children(func() {
+			ui.Text(c, action.Label).NoWrap().FontSize(look.Button.Text).TextColor(ink)
+		})
+	}
+	if !side {
+		ui.Row(binder.Name(c, name, item)).FillWidth().Wrap().Gap(look.Gap).AlignItems(ui.Center).Role(ui.RoleStatus).Label(label).Children(func() {
+			icon()
+			ui.Text(c, label).FontSize(look.Text).TextColor(look.Warn).MinWidth(0).Shrink(1)
+			button()
+		})
+		return
+	}
+	// The side form is the grid .missing-line--sidebar of the web host: the icon column SideCol wide and the text column, without gaps.
+	ui.Column(binder.Name(c, name, item)).FillWidth().Shrink(0).Margin(0, 0, look.SideMargin, 0).Role(ui.RoleStatus).Label(label).Children(func() {
+		ui.Row(c).FillWidth().AlignItems(ui.Start).Children(func() {
+			ui.Box(c).Width(look.SideCol).Shrink(0).Children(icon)
+			ui.Text(c, label).FontSize(look.SideText).LineHeight(look.SideLine).TextColor(look.Warn).MinWidth(0).Grow(1).Basis(0)
+		})
 		if line.Action != nil && binder.Declares(line.Action.Command) {
-			action := line.Action
-			binder.Press(c, "core.sidebar.missing", action.Command, frame.Sidebar+":"+line.Plugin, action.Params).Role(ui.RoleButton).Children(func() {
-				ui.Text(c, action.Label).NoWrap().FontSize(metrics.StatusText).TextColor(theme.Text)
+			ui.Row(c).FillWidth().Children(func() {
+				ui.Box(c).Width(look.SideCol).Shrink(0)
+				button()
 			})
 		}
 	})
