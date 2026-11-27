@@ -272,7 +272,7 @@ func (s *Shell) buildInstalled(b *settingsBuilder) error {
 	browse := settingsRow{description: fmt.Sprintf("카탈로그 %d개 중 %d개를 더 설치할 수 있다. 설치 전에 필요한 플러그인을 확인한다.", catalog, missing),
 		controls: []*SettingsControl{b.pressedButton("nav:browse", "core.settings-tab.nav", "찾아보기", "core.settings-tab.nav", map[string]any{"page": "browse"}, false)}}
 	rows = append(rows, browse)
-	b.group("설치된 플러그인", "켜고 끄기, 업데이트, 문제 고치기. 하나를 누르면 그 플러그인의 정보와 설정이 한 페이지에 있다. 새로 찾는 일은 ‘찾아보기’ 화면에서 한다.", rows...)
+	b.Group("설치된 플러그인", "켜고 끄기, 업데이트, 문제 고치기. 하나를 누르면 그 플러그인의 정보와 설정이 한 페이지에 있다. 새로 찾는 일은 ‘찾아보기’ 화면에서 한다.", rows...)
 	return nil
 }
 
@@ -449,7 +449,7 @@ func (s *Shell) buildBrowse(b *settingsBuilder) error {
 		more := b.button("browse-more", "core.settings-tab.browse-more", fmt.Sprintf("%d개 더 보기", next), "core.settings-tab.browse", map[string]any{"more": true})
 		rows = append(rows, settingsRow{controls: []*SettingsControl{more}})
 	}
-	b.group("플러그인 찾아보기", fmt.Sprintf("카탈로그 %d개. 하나를 누르면 설치 전에 자세히 본다.", len(catalog)), rows...)
+	b.Group("플러그인 찾아보기", fmt.Sprintf("카탈로그 %d개. 하나를 누르면 설치 전에 자세히 본다.", len(catalog)), rows...)
 	return nil
 }
 
@@ -555,7 +555,7 @@ func (s *Shell) buildPluginTab(b *settingsBuilder) error {
 		return err
 	}
 	info = append(info, contributions...)
-	b.group(item.Name, item.ID, info...)
+	b.Group(item.Name, item.ID, info...)
 	if declared := s.units[item.ID]; unit != nil && declared != nil && declared.Accounts != nil {
 		if w.accountPlugin != item.ID {
 			w.accountPlugin, w.accountName, w.accountKind, w.accountEdit, w.accountEditName = item.ID, "", declared.Accounts.Kinds[0].Value, "", ""
@@ -578,7 +578,7 @@ func (s *Shell) buildPluginTab(b *settingsBuilder) error {
 			for i, id := range ids {
 				chips[i] = b.add(SettingsControl{Name: "core.settings-tab.chip", Key: text("section:" + id), Label: names[i], kind: controlChip})
 			}
-			b.group("섹션", "이 플러그인이 사이드바에 제공하는 섹션.", settingsRow{controls: chips})
+			b.Group("섹션", "이 플러그인이 사이드바에 제공하는 섹션.", settingsRow{controls: chips})
 		}
 	}
 	// The sidebar choices come from the loaded manifest, so a plugin that is not loaded has no sidebar group.
@@ -658,7 +658,7 @@ func (s *Shell) buildPluginSettings(b *settingsBuilder, plugin string) error {
 	if len(rows) == 0 {
 		rows = []settingsRow{{description: "이 플러그인에는 설정이 없다."}}
 	}
-	b.group("설정", "플러그인이 선언한 설정.", rows...)
+	b.Group("설정", "플러그인이 선언한 설정.", rows...)
 	return nil
 }
 
@@ -674,17 +674,17 @@ func (s *Shell) buildPluginSides(b *settingsBuilder, plugin string, surface bool
 	if err != nil {
 		return err
 	}
-	window, err := s.sideRows(b, sideList{order: plugin + ".win.order", prefix: "window-", plugin: plugin}, sets, links)
+	window, err := s.SideList(b, sideList{order: plugin + ".win.order", prefix: "window-", plugin: plugin}, sets, links)
 	if err != nil {
 		return err
 	}
-	b.sideGroup("창 사이드바", "이 플러그인의 탭이 포커스 카드의 활성 탭인 동안 쓰는 창 사이드바. 세트를 고른 변만 바뀌고, 위에 있는 줄부터 자리를 잡는다.", "", window...)
+	b.SideGroup("창 사이드바", "이 플러그인의 탭이 포커스 카드의 활성 탭인 동안 쓰는 창 사이드바. 세트를 고른 변만 바뀌고, 위에 있는 줄부터 자리를 잡는다.", "", window...)
 	if surface {
-		card, err := s.sideRows(b, sideList{order: plugin + ".card.order", prefix: "card-", plugin: plugin}, sets, links)
+		card, err := s.SideList(b, sideList{order: plugin + ".card.order", prefix: "card-", plugin: plugin}, sets, links)
 		if err != nil {
 			return err
 		}
-		b.sideGroup("카드 사이드바", "카드 안쪽 네 변. 세트를 고른 변만 보이고, 위에 있는 줄부터 자리를 잡는다. 순서는 이 플러그인의 카드에만 적용된다.", "", card...)
+		b.SideGroup("카드 사이드바", "카드 안쪽 네 변. 세트를 고른 변만 보이고, 위에 있는 줄부터 자리를 잡는다. 순서는 이 플러그인의 카드에만 적용된다.", "", card...)
 	}
 	return nil
 }

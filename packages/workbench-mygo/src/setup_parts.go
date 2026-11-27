@@ -299,7 +299,7 @@ func (s *Shell) buildSetup(b *settingsBuilder) {
 	actions := []*SettingsControl{summary, install}
 	actions = append(actions, b.small("setup-check", "core.settings-tab.setup-check", "다시 확인", "core.setup.check", nil))
 	rows = append(rows, settingsRow{controls: actions, list: true})
-	b.group("에이전트 연동", "에이전트가 이 애플리케이션을 배우고 다루게 하는 항목.", rows...)
+	b.Group("에이전트 연동", "에이전트가 이 애플리케이션을 배우고 다루게 하는 항목.", rows...)
 }
 
 // setupRow is the content of a row of the agent group.

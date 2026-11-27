@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/egoist/mygo/ui"
+	"github.com/soksak-app/core/packages/workbench-mygo/src/layout"
 )
 
 func (s *Shell) drawSettingsRow(c *ui.Context, row settingsRow, pane settingsPane) {
@@ -886,4 +887,159 @@ func (s *Shell) drawAccountRow(c *ui.Context, control *SettingsControl, pane set
 			}
 		})
 	})
+}
+
+// Group is a settings group of a page: its name, its caption and its rows, drawn by drawSettingsGroup.
+func (b *settingsBuilder) Group(name, text string, rows ...settingsRow) {
+	// A row without its own description takes the declared description of its setting, as the web rows do.
+	for i := range rows {
+		if rows[i].description == "" && len(rows[i].controls) > 0 && rows[i].controls[0].Key != nil {
+			rows[i].description = b.descriptions[*rows[i].controls[0].Key]
+		}
+	}
+	b.model.groups = append(b.model.groups, settingsGroup{name: name, text: text, rows: rows})
+}
+
+// SideGroup adds a sidebar group whose rows stand in one card, with the footer text under the card (docs/spec/settings.md#order-rows).
+func (b *settingsBuilder) SideGroup(name, text, footer string, rows ...settingsRow) {
+	b.Group(name, text, rows...)
+	group := &b.model.groups[len(b.model.groups)-1]
+	group.card, group.footer = true, footer
+}
+
+// sideContext is what the rows of one sidebar list share: the list, its scope, its order, the sets and links it shows, and the links of
+// the project and the common scope when the project overrides them.
+type sideContext struct {
+	list         sideList
+	scope        string
+	order        []any
+	sets         []StoredSet
+	links        []StoredLink
+	inProject    bool
+	projectLinks []StoredLink
+	commonLinks  []StoredLink
+}
+
+// sideContextOf reads the order of a sidebar list and the links of the scopes that the list needs.
+func (s *Shell) sideContextOf(list sideList, sets []StoredSet, links []StoredLink) (sideContext, error) {
+	ctx := sideContext{list: list, scope: s.controlScope(list.order), sets: sets, links: links}
+	order, ok := s.value(list.order).([]any)
+	if !ok {
+		return sideContext{}, fmt.Errorf("sidebar order %s is not a list: %v", list.order, s.value(list.order))
+	}
+	ctx.order = order
+	ctx.inProject = s.settingsTab.scope == "project" && s.settings.Project() != ""
+	if ctx.inProject && s.settings.Overridden("links") {
+		var err error
+		if ctx.projectLinks, err = s.settings.Links("project"); err != nil {
+			return sideContext{}, err
+		}
+		if ctx.commonLinks, err = s.settings.Links("common"); err != nil {
+			return sideContext{}, err
+		}
+	}
+	return ctx, nil
+}
+
+// SideList is the sidebar list of a settings page: one row per side in the order of the list, then the reset buttons of the project
+// overrides. Each row shows its number, its name, the badge of a project override, the set select, the switch of the workspace list, and
+// the order buttons (docs/spec/settings.md#pages, docs/spec/settings.md#plugin-page).
+func (s *Shell) SideList(b *settingsBuilder, list sideList, sets []StoredSet, links []StoredLink) ([]settingsRow, error) {
+	ctx, err := s.sideContextOf(list, sets, links)
+	if err != nil {
+		return nil, err
+	}
+	rows := make([]settingsRow, 0, len(ctx.order)+2)
+	for index := range ctx.order {
+		row, err := s.SideRow(b, ctx, index)
+		if err != nil {
+			return nil, err
+		}
+		rows = append(rows, row)
+	}
+	if ctx.inProject {
+		var marks []*SettingsControl
+		keys := []string{"links", list.order}
+		if list.switches {
+			keys = append(slices.Clone(layout.WindowSides), keys...)
+		}
+		for _, key := range keys {
+			if s.settings.Overridden(key) {
+				marks = append(marks, b.button("reset:"+key, "core.settings-tab.reset", s.opened().Title+" 값 지우기", "core.settings.reset",
+					map[string]any{"keys": []string{key}, "scope": "project"}))
+			}
+		}
+		if len(marks) > 0 {
+			rows = append(rows, settingsRow{controls: marks})
+		}
+	}
+	// The rows are the parts of one list keyed by its order, as sideList of settings-sides.js keys it, so the search finds the list.
+	for i := range rows {
+		rows[i].key = list.order
+	}
+	return rows, nil
+}
+
+// SideRow is the row of one side of a sidebar list at its index in the order: its number, its name and note, the badges of the side, the
+// set select, the switch of the workspace list, and the order buttons (docs/spec/settings.md#pages).
+func (s *Shell) SideRow(b *settingsBuilder, ctx sideContext, index int) (settingsRow, error) {
+	list, order := ctx.list, ctx.order
+	side, ok := order[index].(string)
+	if !ok {
+		return settingsRow{}, fmt.Errorf("sidebar order %s has a side that is not text: %v", list.order, order[index])
+	}
+	place := list.prefix + side
+	name := sideNames[side]
+	row := settingsRow{side: true, number: strconv.Itoa(index + 1), name: name}
+	// A window side that the workspace hides is shown only while the plugin is focused, when the plugin links a set to it.
+	if !list.switches && strings.HasPrefix(place, "window-") {
+		shown, ok := s.value(side).(bool)
+		if !ok {
+			return settingsRow{}, fmt.Errorf("sidebar switch %s is not a boolean: %v", side, s.value(side))
+		}
+		if !shown && linked(ctx.links, place, list.plugin) != "off" {
+			row.note = sideFocusNote
+		}
+	}
+	on := true
+	if list.switches {
+		value, ok := s.value(side).(bool)
+		if !ok {
+			return settingsRow{}, fmt.Errorf("sidebar switch %s is not a boolean: %v", side, s.value(side))
+		}
+		on = value
+	}
+	linkOverridden := ctx.inProject && s.settings.Overridden("links") && linked(ctx.projectLinks, place, list.plugin) != linked(ctx.commonLinks, place, list.plugin)
+	orderOverridden := ctx.inProject && s.settings.Overridden(list.order)
+	if ctx.inProject && (linkOverridden || orderOverridden || (list.switches && s.settings.Overridden(side))) {
+		row.controls = append(row.controls, b.add(SettingsControl{Name: "core.settings-tab.override", Key: text("override:" + side),
+			Label: s.opened().Title + " 값", kind: controlBadge, tone: "acc"}))
+	}
+	if !ctx.inProject && list.switches {
+		row.controls = append(row.controls, s.overrideControls(b, side, "")...)
+	}
+	link, err := s.choose(b, "link:"+place+":"+list.plugin, s.setOptions(ctx.sets), linked(ctx.links, place, list.plugin))
+	if err != nil {
+		return settingsRow{}, err
+	}
+	// A side that is off keeps its stored link and shows the select disabled (docs/spec/settings.md#pages).
+	link.Name, link.kind, link.Disabled = "core.settings-tab.link", controlSelect, list.switches && !on
+	row.controls = append(row.controls, link)
+	if list.switches {
+		label := name + " 사이드바 보이기"
+		b.model.labels[side] = label
+		sw := s.toggle(b, side)
+		sw.Name, sw.Label = "core.settings-tab.side", label
+		row.controls = append(row.controls, sw)
+	}
+	up := b.button(fmt.Sprintf("order:%s:%d:up", list.order, index), "core.settings-tab.order", "↑", "core.settings.change",
+		map[string]any{"key": list.order, "value": swapped(order, index, index-1), "scope": ctx.scope})
+	up.title = "위로"
+	up.Disabled = index == 0
+	down := b.button(fmt.Sprintf("order:%s:%d:down", list.order, index), "core.settings-tab.order", "↓", "core.settings.change",
+		map[string]any{"key": list.order, "value": swapped(order, index, index+1), "scope": ctx.scope})
+	down.title = "아래로"
+	down.Disabled = index == len(order)-1
+	row.controls = append(row.controls, up, down)
+	return row, nil
 }
