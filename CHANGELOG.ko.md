@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-28
+- F1250-4-12: 플러그인 페이지의 키가 있는 항목은 settings_declared.go의 pluginSettingDefinitions로 한 번 내려가며, 선언 renderer, 설정 저장소, unit의 키, environment 기본값이 이를 읽는다. page 계획과 적재된 plugin 안의 그 사본은 제거된다. 컴포넌트 세트 밖의 컴포넌트는 적재 때 이름과 함께 거부되고, Theme은 plugin 설정을 선언하지 않으며, Button, Theme, Chip, Search, Order는 mygo가 거부하는 컴포넌트에서 빠진다.
 - F1290-33: Absent의 숨은 요소는 components_binder.go의 컴포넌트 drawAbsent가 만든다.
 - F1290-33: 로드되지 않은 플러그인 탭의 자리표시자는 components_work.go의 컴포넌트 drawPlaceholder가 그린다.
 - F1250-4-12: 설정 탭은 플러그인 페이지의 키가 있는 항목을 `planPluginPages`로 한 번 내린다. 설정 저장소, unit의 키, environment 기본값은 그 결과를 읽으며 `definitions()`는 제거된다. 페이지는 그 계획에서 컨트롤을 그린다. 두 항목이 선언한 같은 키와 어떤 항목도 선언하지 않은 environment 값은 적재 때 이름과 함께 거부된다. mygo가 아직 그리지 않는 컴포넌트를 가진 플러그인 페이지는 그 플러그인만 거부된다.

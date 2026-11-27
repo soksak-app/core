@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-28
+- F1250-4-12: The keyed items of a plugin page lower once, through pluginSettingDefinitions of settings_declared.go, which the declared renderer, the settings store, the unit keys and the environment defaults read. The page plan and its copy in the loaded plugin are removed, a component outside the component set is refused at load by name, a Theme declares no plugin setting, and Button, Theme, Chip, Search and Order leave the components that mygo refuses.
 - F1290-33: The hidden element of Absent is created by the component drawAbsent of components_binder.go.
 - F1290-33: The placeholder of a tab whose plugin is not loaded is drawn by the component drawPlaceholder of components_work.go.
 - F1250-4-12: The settings tab lowers each keyed item of a plugin page once, through planPluginPages, to the setting that the settings store, the unit keys and the environment defaults read; definitions() is removed. The page draws its controls from that plan. A key that two items declare, and an environment value that no item declares, are refused by name at load. A plugin page with a component that mygo does not draw yet is refused alone with its error.
