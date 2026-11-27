@@ -274,14 +274,20 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: var(--space-2);
-  padding: var(--set-card-pad-y) var(--set-card-pad-x);
-  border: var(--bw) solid var(--rule);
-  border-radius: var(--r-sm);
-  background: var(--card);
+  column-gap: var(--set-card-gap);
+  row-gap: var(--set-card-gap);
+  padding-top: var(--set-card-pad-y);
+  padding-right: var(--set-card-pad-x);
+  padding-bottom: var(--set-card-pad-y);
+  padding-left: var(--set-card-pad-x);
+  border-width: var(--bw);
+  border-style: solid;
+  border-color: var(--rule);
+  border-radius: var(--set-card-r);
+  background-color: var(--bg);
 }
 .set-set--on {
-  border-color: var(--focus);
+  border-color: var(--rail);
 }
 .set-set__body {
   display: flex;

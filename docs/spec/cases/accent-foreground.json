@@ -1,5 +1,5 @@
 {
-  "description": "The text color on an accent (acc-fg) from the accent, the rail token of the theme and mode (docs/spec/settings.md#controls): the chrome value acc-fg-on-light of workbench.json (#111111) when the WCAG relative luminance of the accent, from its sRGB channels with the linear part up to 0.03928, is above 0.4, else acc-fg-on-dark (#ffffff). accentForeground of packages/workbench/accent-foreground.js and AccentForeground of packages/workbench-mygo run the same file.",
+  "description": "The text color on an accent (acc-fg) from the accent, the rail token of the theme and mode (docs/spec/settings.md#controls): the chrome value acc-fg-on-light (#111111) when the WCAG relative luminance of the accent, from its sRGB channels with the linear part up to 0.03928, is above the chrome number acc-fg-threshold (0.4), else acc-fg-on-dark (#ffffff). accentForeground of packages/workbench/accent-foreground.js and AccentForeground of packages/workbench-mygo run the same file.",
   "cases": [
     {
       "name": "white has luminance 1 and takes the dark text",
