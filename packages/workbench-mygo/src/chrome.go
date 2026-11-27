@@ -182,7 +182,7 @@ func (s *Shell) drawSidebarEdges(c *ui.Context, stage layout.Rect) {
 		default:
 			edge = layout.Rect{X: stage.X, Y: stage.Y + stage.H - thick, W: stage.W, H: thick}
 		}
-		box := ui.Column(c).Absolute().Left(float32(edge.X)).Top(float32(edge.Y)).Size(float32(edge.W), float32(edge.H)).Center()
+		box := s.sidebarEdge(c, edge)
 		box.Children(func() {
 			if !box.Hovered() {
 				s.binder.Absent(c, "core.sidebar.edge", "core.settings.change", side, settingChange{Key: side, Value: true, Scope: s.settings.Source(side)})
@@ -191,7 +191,7 @@ func (s *Shell) drawSidebarEdges(c *ui.Context, stage layout.Rect) {
 			button := s.binder.Press(c, "core.sidebar.edge", "core.settings.change", side, settingChange{Key: side, Value: true, Scope: s.settings.Source(side)})
 			button.Border(s.palette.BorderWidth, s.palette.Edge).Radius(s.radiusSmall()).Background(s.palette.Card).PaddingX(s.frameLength(s.metrics.chromeGap))
 			button.Children(func() {
-				ui.Text(c, "+ "+sideNames[side]).SingleLine().FontSize(s.frameFont(s.textCaption())).TextColor(s.palette.Fg)
+				s.sidebarEdgeButton(c, "+ "+sideNames[side])
 			})
 		})
 	}

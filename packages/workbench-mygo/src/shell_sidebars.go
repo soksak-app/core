@@ -39,10 +39,8 @@ func (s *Shell) drawSidebarCard(c *ui.Context, id string, rect layout.Rect, inse
 	// The border takes its width from every edge of the card, so the set with its status line stands in what lies inside it.
 	edge := float64(s.palette.CardBorder())
 	box := layout.Rect{X: rect.X + float64(originX) + edge, Y: rect.Y + float64(originY) + edge, W: rect.W - 2*edge, H: rect.H - 2*edge}
-	ui.Box(s.binder.Name(c, "core.card", id)).Role(ui.RoleGroup).Label(id).Absolute().Left(float32(rect.X)+inset).Top(float32(rect.Y)+inset).
-		Size(float32(rect.W), float32(rect.H)).Background(s.palette.Card).Border(s.palette.CardBorder(), s.palette.Edge).Radius(s.palette.CardRadius()).
-		ObserveInput(s.placeInput(CardScope(id))).Clip().Column().Children(func() {
-		ui.Box(c).Size(float32(box.W), float32(box.H)).Children(func() { s.sidebars.Draw(c, frame, box) })
+	s.cardSurface(c, id, rect, inset, func() {
+		sidebarContent(c, box, func() { s.sidebars.Draw(c, frame, box) })
 	})
 }
 
@@ -184,7 +182,7 @@ func (s *Shell) drawCardSide(c *ui.Context, id string, sides cardSides, side lay
 	x, y := originX+float32(place.X), originY+float32(place.Y)
 	width, height := float32(place.W), float32(place.H)
 	frame := s.sidebars.CardFrame(current.set, s.opened().ActiveSpaceID, side, sides.owner)
-	ui.Box(c).Absolute().Left(float32(place.X)).Top(float32(place.Y)).Size(width, height).Background(s.palette.Card).Children(func() {
+	s.sideSurface(c, place, func() {
 		if current.shown.Collapsed {
 			s.sidebars.Hide(c, frame)
 		} else {
@@ -222,9 +220,7 @@ func (s *Shell) drawGrip(c *ui.Context, id string, side layout.Side, shown layou
 		title = "눌러 " + name + " 사이드바 펼치기"
 	}
 	run := s.binder.Control(c, "core.card.sidebar.grip", "core.card.sidebar.size", id+":"+side)
-	box := ui.Box(c).Role(ui.RoleSplitter).Label(title).Tooltip(title).Absolute().Left(left).Top(top).Size(w, h).Cursor(cursor).
-		BorderWidth(edges[0], edges[1], edges[2], edges[3]).BorderColor(s.palette.Edge).
-		HandleInput(s.gripInput(id, side, float64(x+left), float64(y+top), float64(extent), shown.Collapsed, run))
+	box := s.gripBox(c, title, cursor, left, top, w, h, edges, s.gripInput(id, side, float64(x+left), float64(y+top), float64(extent), shown.Collapsed, run))
 	if shown.Collapsed {
 		s.drawGripDots(box, side)
 	}
@@ -309,7 +305,7 @@ func (s *Shell) drawSideToggles(c *ui.Context, id string, sides cardSides) {
 			color = s.palette.Focus
 		}
 		button.Checked(open).Children(func() {
-			ui.Icon(c, s.panelIcon(side)).Size(s.metrics.cardIcon, s.metrics.cardIcon).TextColor(color)
+			s.sideToggleIcon(c, side, color)
 		})
 	}
 }
