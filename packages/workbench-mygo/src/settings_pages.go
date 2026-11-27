@@ -260,11 +260,16 @@ func (s *Shell) buildNotices(b *settingsBuilder, rows declaredRows) error {
 	return nil
 }
 
-// buildDiag builds Diagnostics: the debug switch.
+// buildDiag builds Diagnostics: the debug switch, with the group and the label of the declaration (docs/spec/settings.md#pages).
 func (s *Shell) buildDiag(b *settingsBuilder) error {
+	group, ok := s.settings.Catalog.Rows.groupByID("diag", "diagnostics")
+	if !ok || len(group.Rows) != 1 || group.Rows[0].Key != "debug" {
+		return fmt.Errorf("the workbench declaration has no group diagnostics of the single row debug on the page diag")
+	}
+	label := group.Rows[0].Label
 	on := s.settings.DebugOn()
-	debug := b.add(SettingsControl{Name: "core.settings-tab.debug", Label: "디버그", On: &on, Command: settingCommand("core.settings.debug", nil), kind: controlSwitch, param: "on"})
-	b.group("진단", "디버그를 켜면 성능 트레이스와 모든 로그 종류의 상세 기록이 남는다. 끄면 오류만 기록된다.", settingsRow{name: "디버그", controls: []*SettingsControl{debug}})
+	debug := b.add(SettingsControl{Name: "core.settings-tab.debug", Label: label, On: &on, Command: settingCommand("core.settings.debug", nil), kind: controlSwitch, param: "on"})
+	b.group(group.Name, group.Description, settingsRow{name: label, controls: []*SettingsControl{debug}})
 	return nil
 }
 
