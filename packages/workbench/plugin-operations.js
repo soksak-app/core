@@ -32,6 +32,15 @@ export function hasUpdate(row) {
   return row.installed !== null && row.latest !== null && compareVersions(row.latest, row.installed.version) > 0;
 }
 
+/** The plugin ids that a registry version names in plugins, the map of its plugin dependencies (docs/spec/installation.md#registry-index). */
+function pluginDependencies(id, version) {
+  const map = version.plugins;
+  if (map === null || typeof map !== "object" || Array.isArray(map)) {
+    throw new Error(`registry index: plugin ${id} ${version.version} has no plugins map of its plugin dependencies, it has ${JSON.stringify(map) ?? "undefined"}`);
+  }
+  return Object.keys(map);
+}
+
 /**
  * Builds the list rows in id order. loaded holds the manifests of the plugins that the window loaded; state is the result
  * of pluginsState of the host, and null if there is no host; refused holds the ids of the installed plugins whose entry or
@@ -88,6 +97,8 @@ export function pluginRows(loaded, state, refused, unmet = new Map()) {
       incompatible: Boolean(entry?.versions.length) && !selected,
       // A plugin that exists only in installed.json also has sidecars in that entry.
       sidecars: sidecarsOf(record, selected, unit, state),
+      // The plugin dependencies of the version that installation selects, or null without a selected version.
+      dependencies: selected ? pluginDependencies(id, selected) : null,
     };
   });
 }
@@ -170,6 +181,10 @@ export function createPluginOperations({ host, loaded, refused, unmet = () => ne
     try {
       const value = await host.call("pluginsState");
       if (read !== lastRead) return;
+      // A registry version without its plugin dependencies is refused here, so the failure of the state names it and no drawing reads it.
+      if (Array.isArray(value.index?.plugins)) {
+        for (const entry of value.index.plugins) for (const version of entry.versions) pluginDependencies(entry.id, version);
+      }
       state = value;
       // The failures of the update at start that the host keeps; a state without the member has none (docs/spec/installation.md#update-at-start).
       startUpdate = Array.isArray(value.startUpdate) ? value.startUpdate : [];

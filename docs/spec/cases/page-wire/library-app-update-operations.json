@@ -88,7 +88,9 @@
                     "version": "1.0.0",
                     "engines": {
                       "soksak": "0.0.8"
-                    }
+                    },
+                    "sidecars": {},
+                    "plugins": {}
                   }
                 ]
               },
@@ -101,19 +103,25 @@
                     "version": "0.2.0",
                     "engines": {
                       "soksak": "0.0.8"
-                    }
+                    },
+                    "sidecars": {},
+                    "plugins": {}
                   },
                   {
                     "version": "0.3.0",
                     "engines": {
                       "soksak": "0.0.9"
-                    }
+                    },
+                    "sidecars": {},
+                    "plugins": {}
                   },
                   {
                     "version": "0.4.0",
                     "engines": {
                       "soksak": "0.0.8"
-                    }
+                    },
+                    "sidecars": {},
+                    "plugins": {}
                   }
                 ]
               }

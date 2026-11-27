@@ -1036,7 +1036,7 @@
       },
       {
         "name": "core.plugins",
-        "description": "The plugin cards of the plugin pages of the settings tab: the registry index URL or null, the registry index or plugin state error or null, one entry per loaded, installed or registry plugin sorted by id with its name, description, state (loaded, disabled, available, reload or refused), the loaded surface composition kind or null without a loaded surface declaration, installed version and enabled value or null, newest registry version or null, and sidecars with their range and installed version, the latest plugin operation with its state (running, done or failed) and error, or null, whether a plugin waits for a page reload, the installed plugins whose registry index lists a newer version, the outdated persistent services, and the latest held operation of each plugin with its planned version, its error and the planned version, running version and sessions count of each service that holds it.",
+        "description": "The plugin cards of the plugin pages of the settings tab: the registry index URL or null, the registry index or plugin state error or null, one entry per loaded, installed or registry plugin sorted by id with its name, description, state (loaded, disabled, available, reload or refused), the loaded surface composition kind or null without a loaded surface declaration, installed version and enabled value or null, newest registry version or null, and sidecars with their range and installed version, the plugin dependencies of the version that installation selects or null, the package name of the registry entry or null, the latest plugin operation with its state (running, done or failed) and error, or null, whether a plugin waits for a page reload, the installed plugins whose registry index lists a newer version, the outdated persistent services, and the latest held operation of each plugin with its planned version, its error and the planned version, running version and sessions count of each service that holds it.",
         "schema": {
           "type": "object",
           "properties": {
@@ -1111,6 +1111,15 @@
                         "version": { "type": ["string", "null"] }
                       }
                     }
+                  },
+                  "dependencies": {
+                    "type": ["array", "null"],
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "package": {
+                    "type": ["string", "null"]
                   }
                 }
               }

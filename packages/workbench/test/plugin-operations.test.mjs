@@ -21,7 +21,7 @@ const loaded = [
   { id: "gone", name: "지운 것", description: "지운 플러그인.", version: "1.0.0", dependencies: {} },
 ];
 
-const entry = (id, name, versions) => ({ id, package: `plugin-${id}`, name, description: `${name} 설명.`, versions: versions.map((version) => ({ version, engines: { soksak: "*" }, sidecars: {} })) });
+const entry = (id, name, versions) => ({ id, package: `plugin-${id}`, name, description: `${name} 설명.`, versions: versions.map((version) => ({ version, engines: { soksak: "*" }, sidecars: {}, plugins: {} })) });
 
 const state = {
   core: "0.0.24",
@@ -61,12 +61,12 @@ test("plugin rows report loaded surface compositions before any tab is open", { 
 
 test("plugin rows join loaded, installed and registry plugins by id with their states", () => {
   assert.deepEqual(pluginRows(loaded, state, new Set()), [
-    { id: "db", name: "DB", description: "DB 설명.", package: "plugin-db", state: "available", composition: null, installed: null, latest: "2.0.0", incompatible: false, sidecars: [] },
-    { id: "fresh", name: "fresh", description: "", package: null, state: "reload", composition: null, installed: { version: "0.1.0", enabled: true }, latest: null, incompatible: false, sidecars: [] },
-    { id: "gone", name: "지운 것", description: "지운 플러그인.", package: null, state: "reload", composition: null, installed: null, latest: null, incompatible: false, sidecars: [] },
-    { id: "notes", name: "노트", description: "노트 목록.", package: null, state: "reload", composition: null, installed: { version: "1.1.0", enabled: true }, latest: null, incompatible: false, sidecars: [] },
-    { id: "off", name: "Off", description: "Off 설명.", package: "plugin-off", state: "disabled", composition: null, installed: { version: "1.0.0", enabled: false }, latest: "1.0.0", incompatible: false, sidecars: [] },
-    { id: "tty", name: "터미널", description: "터미널 표면.", package: "plugin-tty", state: "loaded", composition: null, installed: { version: "0.1.0", enabled: true }, latest: "0.10.0", incompatible: false, sidecars: [] },
+    { id: "db", name: "DB", description: "DB 설명.", package: "plugin-db", state: "available", composition: null, installed: null, latest: "2.0.0", incompatible: false, sidecars: [], dependencies: [] },
+    { id: "fresh", name: "fresh", description: "", package: null, state: "reload", composition: null, installed: { version: "0.1.0", enabled: true }, latest: null, incompatible: false, sidecars: [], dependencies: null },
+    { id: "gone", name: "지운 것", description: "지운 플러그인.", package: null, state: "reload", composition: null, installed: null, latest: null, incompatible: false, sidecars: [], dependencies: null },
+    { id: "notes", name: "노트", description: "노트 목록.", package: null, state: "reload", composition: null, installed: { version: "1.1.0", enabled: true }, latest: null, incompatible: false, sidecars: [], dependencies: null },
+    { id: "off", name: "Off", description: "Off 설명.", package: "plugin-off", state: "disabled", composition: null, installed: { version: "1.0.0", enabled: false }, latest: "1.0.0", incompatible: false, sidecars: [], dependencies: [] },
+    { id: "tty", name: "터미널", description: "터미널 표면.", package: "plugin-tty", state: "loaded", composition: null, installed: { version: "0.1.0", enabled: true }, latest: "0.10.0", incompatible: false, sidecars: [], dependencies: [] },
   ]);
 });
 
@@ -80,7 +80,7 @@ test("a plugin row carries the package of its registry entry, or null when the r
 
 test("the latest version of a row is the newest version whose range contains the running core, and a plugin without one is incompatible", { timeout: 5000 }, () => {
   const ranged = (id, versions) => ({ id, package: `plugin-${id}`, name: id, description: `${id} 설명.`,
-    versions: versions.map(([version, range, sidecars = {}]) => ({ version, engines: { soksak: range }, sidecars })) });
+    versions: versions.map(([version, range, sidecars = {}]) => ({ version, engines: { soksak: range }, sidecars, plugins: {} })) });
   const running = {
     core: "0.0.24",
     registry: "file:///registry/index.json",
@@ -98,6 +98,24 @@ test("the latest version of a row is the newest version whose range contains the
   assert.deepEqual(pluginRows([], later, new Set())[0].sidecars, [{ name: "@x/new", range: "^0.0.8", version: null }]);
   // An incompatible plugin that is neither installed nor loaded has no version to name sidecars from.
   assert.equal(rows.find((row) => row.id === "sheet").sidecars, null);
+});
+
+test("a row names the plugin dependencies of the registry version that installation selects, and refuses a version without them", () => {
+  const needs = { ...state, index: { ...state.index, plugins: [{ id: "db", package: "plugin-db", name: "DB", description: "DB 설명.", versions: [
+    { version: "2.0.0", engines: { soksak: "*" }, sidecars: {}, plugins: { lone: "^1.0.0", tty: "^0.1.0" } }] }] } };
+  assert.deepEqual(pluginRows(loaded, needs, new Set()).find((row) => row.id === "db").dependencies, ["lone", "tty"]);
+  // The registry index of format 3 gives each version its plugin dependencies (docs/spec/installation.md#registry-index).
+  const earlier = { ...state, index: { ...state.index, plugins: [{ id: "db", package: "plugin-db", name: "DB", description: "DB 설명.", versions: [
+    { version: "2.0.0", engines: { soksak: "*" }, sidecars: {} }] }] } };
+  assert.throws(() => pluginRows(loaded, earlier, new Set()), /registry index: plugin db 2\.0\.0 has no plugins map of its plugin dependencies, it has undefined/);
+});
+
+test("a plugin state whose registry version has no plugins map is the failure of the state, which names the version", async () => {
+  const operations = createPluginOperations({ host: open("index-form"), loaded: () => [], refused: () => new Set(), changed: () => {} });
+  await operations.refresh();
+  const status = operations.status();
+  assert.deepEqual([status.error, status.plugins], ["registry index: plugin db 2.0.0 has no plugins map of its plugin dependencies, it has undefined", []]);
+  wire.finish();
 });
 
 test("a plugin whose every registry version is revoked is not offered, and an installed one keeps its row without an update", () => {
@@ -137,8 +155,8 @@ test("a row names its sidecars from the installed entry, else the registry versi
     core: "0.0.24",
     registry: "file:///registry/index.json",
     index: { plugins: [{ id: "db", package: "plugin-db", name: "DB", description: "DB 설명.", versions: [
-      { version: "1.0.0", engines: { soksak: "*" }, sidecars: { "@x/old": "1.0.0" } },
-      { version: "2.0.0", engines: { soksak: "*" }, sidecars: { "@x/db": "^1.0.0", "@a/b": "1.0.0" } },
+      { version: "1.0.0", engines: { soksak: "*" }, sidecars: { "@x/old": "1.0.0" }, plugins: {} },
+      { version: "2.0.0", engines: { soksak: "*" }, sidecars: { "@x/db": "^1.0.0", "@a/b": "1.0.0" }, plugins: {} },
     ] }], revoked: { plugins: [], sidecars: [], core: [] } },
     installed: {
       format: 2,
