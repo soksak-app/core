@@ -799,3 +799,32 @@ func TestTheHomeLogoIsTwentyTwoPointsHigh(t *testing.T) {
 		t.Fatalf("the home logo is %v high, want 22", logo.Bounds.H)
 	}
 }
+
+// The search field starts below the brand by the column gap plus the brand's bottom margin: the design's .ln-brand has a margin of
+// home-brand-below under the brand, and the launcher column has a gap of space-3 (settings-36 11.html, .ln-brand and .ln-in).
+func TestTheHomeSearchStartsBelowTheBrandByTheGapAndTheBrandMargin(t *testing.T) {
+	f, _, _ := homeOfTwoProjects(t)
+	declared, err := workbench.Declared()
+	if err != nil {
+		t.Fatal(err)
+	}
+	gap, _ := declared.Metric("space-3")
+	below, _ := declared.Metric("home-brand-below")
+	bar := f.box("core.chrome.bar", "")
+	logo, ok := homeLogo(f, bar.Y+bar.H)
+	if !ok {
+		t.Fatalf("the home shows no logo below the title bar %+v", bar)
+	}
+	tagline, ok := f.tester.Find("어디서 시작할까?")
+	if !ok {
+		t.Fatalf("the home shows no line 어디서 시작할까?")
+	}
+	search, ok := f.tester.Find("프로젝트 찾기")
+	if !ok {
+		t.Fatalf("the home shows no search field")
+	}
+	brandBottom := max(logo.Bounds.Y+logo.Bounds.H, tagline.Y+tagline.H)
+	if got, want := search.Y-brandBottom, float32(gap+below); got < want-.5 || got > want+.5 {
+		t.Fatalf("the search starts %v below the brand, want %v (gap %v and brand margin %v)", got, want, gap, below)
+	}
+}

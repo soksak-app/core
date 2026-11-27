@@ -14,7 +14,7 @@ import (
 // drawHomeStart draws the logo and the start line that asks where to start.
 func (s *Shell) drawHomeStart(c *ui.Context) {
 	m := s.metrics
-	ui.Row(c).Gap(m.homeBrandGap).AlignItems(ui.Center).Children(func() {
+	ui.Row(c).Gap(m.homeBrandGap).Margin(0, 0, m.homeBrandBelow, 0).AlignItems(ui.Center).Children(func() {
 		ui.Box(c).Shrink(0).Role(ui.RoleImage).Label("soksak").Children(func() {
 			s.drawLogoAt(c, m.homeBrandMark)
 		})
