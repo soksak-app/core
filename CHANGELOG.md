@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1284-2: The link test to a missing set supplies the notice store that the sidebars require (F1231-1). The check of the environment error is unchanged.
 - F1284-1: The theme swatch gap test expects 6 points, the gap of the design's theme grid and of `theme-grid-gap`; it expected 8 points, a stale value. The code is unchanged.
 - F1250-2-0d: The Go and Rust readers check the props of Button, Badge, Chip, Search and Toggle as the case table states: Button takes the variants primary, secondary, ghost and danger and the sizes md and sm, and needs a command unless disabled; Badge takes tone err; Chip needs a command and a boolean remove; Search needs a command, a text placeholder and a name shortcut; Toggle with a source needs a command.
 - F1250-2-3: The web and mygo workbenches read plugin settings as pages of sections of items, with the value form of each component; the flat form is refused.
