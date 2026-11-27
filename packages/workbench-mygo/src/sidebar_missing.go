@@ -158,6 +158,7 @@ func isMissingOrigin(origin string) bool {
 type ButtonLook struct {
 	Edge, Fill, Ink, Hover, HoverInk              ui.Color
 	Border, Radius, PadY, PadX, Height, Gap, Text float32
+	Weight                                        float32
 }
 
 // paintButton gives the element of a button the look and returns the color of its label, which the pointer over it changes.

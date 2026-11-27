@@ -41,7 +41,7 @@ test("Button has the variants and the sizes of the design and runs its command",
   assert.deepEqual(sides(s, "padding"), ["0px", "var(--set-btn-pad)", "0px", "var(--set-btn-pad)"]);
   assert.equal(s.borderRadius, "var(--set-r)");
   assert.equal(s.fontSize, "var(--set-text)");
-  assert.equal(s.fontWeight, "500");
+  assert.equal(s.fontWeight, "var(--set-btn-weight)");
   assert.equal(s.gap, "var(--set-btn-gap)");
   // The label of a primary button is the text on an accent, acc-fg (docs/spec/settings.md#controls).
   assert.equal(s.color, "var(--acc-fg)");

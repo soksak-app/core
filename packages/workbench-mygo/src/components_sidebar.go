@@ -32,7 +32,7 @@ func drawMissingNote(c *ui.Context, binder *Binder, name, item, buttonItem, labe
 		press := binder.Press(c, name, action.Command, buttonItem, action.Params).Role(ui.RoleButton).Shrink(0)
 		ink := paintButton(press, look.Button)
 		press.Label(action.Label).Children(func() {
-			ui.Text(c, action.Label).NoWrap().FontSize(look.Button.Text).TextColor(ink)
+			ui.Text(c, action.Label).NoWrap().FontSize(look.Button.Text).FontWeight(int(look.Button.Weight)).TextColor(ink)
 		})
 	}
 	if !side {

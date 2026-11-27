@@ -706,7 +706,7 @@
   color: var(--fg);
   font-family: var(--ui-font);
   font-size: var(--set-text);
-  font-weight: 500;
+  font-weight: var(--set-btn-weight);
   white-space: nowrap;
   cursor: pointer;
 }

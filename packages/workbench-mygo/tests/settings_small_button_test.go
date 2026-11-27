@@ -34,7 +34,7 @@ func TestASmallButtonHasTheSmallPaddingAndText(t *testing.T) {
 	}
 	var label float32
 	ui.NewTester(func(c *ui.Context) {
-		label, _ = c.MeasureText(0, ui.Span{Text: button.Label, Font: declared.ChromeValue("ui-font"), Size: float32(size * textSm / textBase)})
+		label, _ = c.MeasureText(0, ui.Span{Text: button.Label, Font: declared.ChromeValue("ui-font"), Size: float32(size * textSm / textBase), Weight: int(declared.ChromeNumber("set-btn-weight", ""))})
 	}, 400, 300).Frame()
 	if math.Abs(float64(button.Bounds.H)-height) > 0.01 {
 		t.Errorf("the small button is %v high, want %v", button.Bounds.H, height)

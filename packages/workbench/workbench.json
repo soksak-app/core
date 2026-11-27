@@ -862,6 +862,7 @@
     "set-btn-pad": "12px",
     "set-btn-sm-pad": "8px",
     "set-btn-gap": "6px",
+    "set-btn-weight": "500",
     "set-toggle-w": "34px",
     "set-toggle-h": "20px",
     "set-knob": "14px",

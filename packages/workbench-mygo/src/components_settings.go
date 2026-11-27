@@ -261,13 +261,13 @@ func (s *Shell) drawButton(c *ui.Context, control *SettingsControl, pane setting
 	}
 	button.Children(func() {
 		if control.Icon == "" {
-			ui.Text(c, control.Label).FontSize(look.Text).TextColor(ink)
+			ui.Text(c, control.Label).FontSize(look.Text).FontWeight(int(look.Weight)).TextColor(ink)
 			return
 		}
 		// The button icon is the icon of the set menu size, drawn before the label with the gap of the button (docs/spec/settings.md#controls).
 		ui.Row(c).AlignItems(ui.Center).Gap(pane.btnGap).Children(func() {
 			ui.Icon(c, s.declaredIcon("0 0 16 16", paint, s.options.Declared.Icons[control.Icon])).Size(pane.menuIcon, pane.menuIcon).Shrink(0).TextColor(ink)
-			ui.Text(c, control.Label).FontSize(look.Text).TextColor(ink)
+			ui.Text(c, control.Label).FontSize(look.Text).FontWeight(int(look.Weight)).TextColor(ink)
 		})
 	})
 }
@@ -902,7 +902,8 @@ func (s *Shell) segmentChoice(c *ui.Context, button ui.Element, label string, on
 // side of its label at set-text-sm (.set-btn--sm).
 func (s *Shell) buttonLook(variant string, primary, small bool, pane settingsPane) ButtonLook {
 	look := ButtonLook{Edge: s.palette.Edge, Fill: s.palette.Card, Ink: s.palette.Fg, Hover: faded(s.palette.Fg, s.chromePercent("inset-mix")),
-		Border: s.palette.BorderWidth, Radius: s.radiusSmall(), PadY: pane.fieldPadY, PadX: pane.buttonPadX, Gap: pane.btnGap, Text: s.textControl()}
+		Border: s.palette.BorderWidth, Radius: s.radiusSmall(), PadY: pane.fieldPadY, PadX: pane.buttonPadX, Gap: pane.btnGap, Text: s.textControl(),
+		Weight: float32(s.options.Declared.ChromeNumber("set-btn-weight", ""))}
 	switch {
 	case primary:
 		look.Edge, look.Fill, look.Hover = s.palette.Rail, s.palette.Rail, ui.Color{}
