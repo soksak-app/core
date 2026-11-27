@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-28
+- F1217-17-8-2: The search of Browse has the placeholder `이름, 기능, 만든 이로 찾기` and finds a catalog plugin by its maker.
 - F1217-17-9-4: The card row of a plugin page before installation shows the badge 공식 after the name when the maker is soksak.
 - F1217-17-9-3: The row 필요 of a plugin page whose dependency is missing shows its warning line in the warn color with the warn icon before its text.
 - F1250-5-1: The folder caption of the project scope and the path of the folder control are the path of the design on web and mygo: the UI mono font at set-text-xs in the muted color (class set-path, settingsPath), and the caption keeps its line breaking.

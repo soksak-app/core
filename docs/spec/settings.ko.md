@@ -304,7 +304,7 @@
 
 페이지 찾아보기의 제목은 `플러그인 찾아보기`, 설명은 `카탈로그 <N>개. 분류를 고르고, 하나를 누르면 설치 전에 자세히 본다.`다. 범위 컨트롤이 없다.
 
-- Search([컨트롤](#컨트롤)), placeholder `이름, 기능으로 찾기`는 `core.settings-tab.browse {query}`를 실행한다. 카탈로그 플러그인의 이름, id, 설명과 맞춘다.
+- Search([컨트롤](#컨트롤)), placeholder `이름, 기능, 만든 이로 찾기`는 `core.settings-tab.browse {query}`를 실행한다. 카탈로그 플러그인의 이름, id, 설명, 만든 이와 맞춘다.
 - 스위치 `설치한 것 숨기기`(기본 끔)는 `core.settings-tab.browse {hideInstalled}`를 실행한다.
 - 개수 줄은 `<N>개`를 보이며, 검색어나 스위치가 목록을 거르면 `<shown> / <N>개`를 보인다.
 

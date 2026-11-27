@@ -255,7 +255,7 @@ export function browsePage() {
   const all = catalogRows().toSorted((a, b) => a.name.localeCompare(b.name));
   const matched = all.filter((row) => (!hide || row.installed === null)
     // default: a row field without text contributes no text to the search.
-    && (query === "" || [row.name, row.id, row.description].some((text) => String(text ?? "").toLowerCase().includes(query))));
+    && (query === "" || [row.name, row.id, row.description, row.maker].some((text) => String(text ?? "").toLowerCase().includes(query))));
   const shown = matched.slice(0, state.browse.shown);
   const items = shown.map((row) => browseRow(row));
   if (shown.length === 0) items.push(caption("맞는 플러그인이 없다."));
@@ -272,7 +272,7 @@ export function browsePage() {
 export function browseHead(all, shown) {
   const hide = state.browse.hideInstalled;
   const query = state.browse.query.trim().toLowerCase();
-  const search = searchField({ placeholder: "이름, 기능으로 찾기", now: state.browse.query, command: "core.settings-tab.browse", params: { hideInstalled: hide }, expose: "core.settings-tab.browse-search" });
+  const search = searchField({ placeholder: "이름, 기능, 만든 이로 찾기", now: state.browse.query, command: "core.settings-tab.browse", params: { hideInstalled: hide }, expose: "core.settings-tab.browse-search" });
   const switchEl = toggle("hideInstalled", hide, {
     expose: "core.settings-tab.browse-hide", command: "core.settings-tab.browse", params: { query: state.browse.query }, valueName: "hideInstalled", label: "설치한 것 숨기기",
   });
