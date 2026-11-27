@@ -184,13 +184,13 @@ Group `사이드바 크기`, description `처음 폭은 최소 폭과 최대 폭
 
 | Label | Control | Range | Default | Description | Scope |
 | --- | --- | --- | --- | --- | --- |
-| `최소 폭` | Slider with unit `pt` | 60–800 | 120 | none | common and project |
-| `최대 폭` | Slider with unit `pt` | 60–800 | 480 | none | common and project |
-| `처음 폭` | Slider with unit `pt` | 60–800 | 190 | `카드 안 사이드바와 저장된 크기가 없는 창 사이드바가 여는 크기.` | common and project |
+| `최소 폭` | Slider with unit `pt` and step `10` | 80–400 | 120 | none | common only |
+| `최대 폭` | Slider with unit `pt` and step `10` | 200–800 | 480 | none | common only |
+| `처음 폭` | Slider with unit `pt` and step `10` | 80–800 | 190 | `카드 안 사이드바와 저장된 크기가 없는 창 사이드바가 여는 크기.` | common only |
 
-The three widths keep the scope of the current contract, common and project, because the stored project settings hold each of them per project ([layout values](#layout-values)).
+The three widths are common only: a project holds no width ([layout values](#layout-values)), so in the project scope their controls are disabled and show the badge `전역 전용`.
 
-The group checks the effective values of the scope, because a project value can differ from the common value:
+The group checks the common values, which are the only values of the widths:
 
 - When the minimum is not less than the maximum, the group shows the line `최소 폭(<값>pt)이 최대 폭(<값>pt)보다 작아야 한다.`
 - When the first width is outside the range from the minimum to the maximum, the group shows the line `처음 폭 <값>pt가 범위 <최소>–<최대>pt 밖이다.` and the button `범위 안으로 맞추기`. The button (element `core.settings-tab.fix`) runs `core.settings.change {key: sidebarWidth, value, scope}` with the value cut to the range. When the minimum is not below the maximum, the group shows `최소 폭(<최소>pt)이 최대 폭(<최대>pt)보다 작아야 한다.` and no button. The line is an error of the tab and shows in the error display, and it is withdrawn when the widths are valid.
@@ -644,11 +644,11 @@ The following values were constants in `plane.js` and `app.css`. They are core s
 
 | Key | Label | Default | Range | Use |
 | --- | --- | --- | --- | --- |
-| `sidebarMinWidth` | 최소 폭 | 120 | 60–800 | Smallest width of an internal card sidebar |
-| `sidebarMaxWidth` | 최대 폭 | 480 | 60–800 | Largest width of an internal card sidebar |
-| `sidebarWidth` | 처음 폭 | 190 | 60–800 | Initial internal card-sidebar size, and size on its axis of a window sidebar without a saved size: the width of a left or right sidebar, the height of a top or bottom sidebar |
+| `sidebarMinWidth` | 최소 폭 | 120 | 80–400 | Smallest width of an internal card sidebar |
+| `sidebarMaxWidth` | 최대 폭 | 480 | 200–800 | Largest width of an internal card sidebar |
+| `sidebarWidth` | 처음 폭 | 190 | 80–800 | Initial internal card-sidebar size, and size on its axis of a window sidebar without a saved size: the width of a left or right sidebar, the height of a top or bottom sidebar |
 
-The three values share one range, 60 to 800 points, and their sliders use that range, so equal values sit at equal slider positions. A change that leaves `sidebarMinWidth` ≤ `sidebarWidth` ≤ `sidebarMaxWidth` false fails with -32602 (invalid params) and changes nothing. A stored card width outside the current range is drawn as stored until the grip changes it.
+Each value has its own range, from the design: the minimum 80 to 400 points, the maximum 200 to 800 points and the first width 80 to 800 points. Their sliders use these ranges with a step of 10 points, and the three values are common only. A change that leaves `sidebarMinWidth` ≤ `sidebarWidth` ≤ `sidebarMaxWidth` false fails with -32602 (invalid params) and changes nothing. A stored card width outside the current range is drawn as stored until the grip changes it.
 
 The layout values that both workbenches read have one source, the chrome metrics of `workbench.json`: the card head `head-h` and foot `foot-h`, the head of which is also the tab strip of the target search, the width `drop-band` and the margin `drop-band-margin` of the bands of the target search ([target search](groups.md#target-search)), and the tab strip thresholds `tab-peek-w`, `tab-min-w` and `tab-grab-w`. A value written in the code of each workbench would be a second copy that drifts from the first. The window sidebar sizes of a new space come from the `workspace.grid` cards of `environment.json`.
 

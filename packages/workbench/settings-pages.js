@@ -82,14 +82,14 @@ function folderControl(key, disabled) {
 
 /** One row of a core setting, drawn with the control of its form. */
 export function settingRow(def) {
-  const { key, label, form, unit = "", description = null, depends = null } = def;
+  const { key, label, form, unit = "", step = 1, description = null, depends = null } = def;
   const parentOff = depends !== null && shownValue(depends) === false;
   const disabled = !editable(key) ? true : parentOff;
   const labels = form === "choice" ? labelsOf(key) : null;
   let control;
   if (form === "choice") control = choice(key, choicesOf(key), shownValue(key), { disabled });
   else if (form === "switch") control = toggle(key, shownValue(key), { disabled });
-  else if (form === "slider") control = slider(key, rangeOf(key), shownValue(key), { unit, disabled });
+  else if (form === "slider") control = slider(key, rangeOf(key), shownValue(key), { unit, step, disabled });
   else if (form === "stepper") control = stepper(key, rangeOf(key), shownValue(key), { unit, disabled });
   else if (form === "folder") control = folderControl(key, disabled);
   else throw new Error(`settings row ${key} has form ${form}, which settingRow does not draw`);

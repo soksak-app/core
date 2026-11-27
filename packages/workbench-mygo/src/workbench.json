@@ -464,15 +464,15 @@
     },
     "layoutRanges": {
       "sidebarMinWidth": [
-        60,
-        800
+        80,
+        400
       ],
       "sidebarMaxWidth": [
-        60,
+        200,
         800
       ],
       "sidebarWidth": [
-        60,
+        80,
         800
       ]
     },
@@ -575,6 +575,9 @@
       "projectOpening",
       "projectsFolder",
       "quietToasts",
+      "sidebarMaxWidth",
+      "sidebarMinWidth",
+      "sidebarWidth",
       "textSize",
       "toastStyle",
       "viewProcess"
@@ -1257,19 +1260,22 @@
               "key": "sidebarMinWidth",
               "label": "최소 폭",
               "form": "slider",
-              "unit": "pt"
+              "unit": "pt",
+              "step": 10
             },
             {
               "key": "sidebarMaxWidth",
               "label": "최대 폭",
               "form": "slider",
-              "unit": "pt"
+              "unit": "pt",
+              "step": 10
             },
             {
               "key": "sidebarWidth",
               "label": "처음 폭",
               "form": "slider",
               "unit": "pt",
+              "step": 10,
               "description": "카드 안 사이드바와 저장된 크기가 없는 창 사이드바가 여는 크기."
             }
           ]

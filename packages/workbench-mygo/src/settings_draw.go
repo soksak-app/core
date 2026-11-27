@@ -767,7 +767,7 @@ func (s *Shell) drawSlider(c *ui.Context, control *SettingsControl, pane setting
 		switch {
 		case slider.Pressed():
 			if slider.Changed() || drag == nil {
-				s.sliderDrag = &sliderDrag{item: control.item(), value: math.Round(value)}
+				s.sliderDrag = &sliderDrag{item: control.item(), value: snapStep(value, control.step)}
 			}
 		case drag != nil:
 			s.sliderDrag = nil
@@ -775,7 +775,7 @@ func (s *Shell) drawSlider(c *ui.Context, control *SettingsControl, pane setting
 				s.runControl(control, drag.value)
 			}
 		case slider.Changed():
-			s.runControl(control, math.Round(value))
+			s.runControl(control, snapStep(value, control.step))
 		}
 		shown := *control.Value
 		if drag := s.sliderDrag; drag != nil && drag.item == control.item() {
@@ -962,4 +962,13 @@ func (s *Shell) badgeColor(tone string) ui.Color {
 		return s.palette.No
 	}
 	return s.palette.Muted
+}
+
+// snapStep returns value at the nearest multiple of step; a step of zero or less takes the nearest integer. The sliders of the
+// settings tab use it on release, so the stored value is a multiple of the step of its row (docs/spec/settings.md#controls).
+func snapStep(value, step float64) float64 {
+	if step <= 0 {
+		return math.Round(value)
+	}
+	return math.Round(value/step) * step
 }

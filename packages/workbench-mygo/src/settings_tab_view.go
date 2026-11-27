@@ -131,6 +131,7 @@ type SettingsControl struct {
 	param      string            // the parameter that takes the value of the control
 	labels     map[string]string // the text of each option
 	lo, hi     float64           // the bounds of a slider
+	step       float64           // the step of a slider: a drag and a change snap to it (docs/spec/settings.md#controls)
 	unit       string
 	theme      *CatalogTheme // the theme of a swatch
 	maxLength  int
@@ -616,9 +617,14 @@ func (s *Shell) toggle(b *settingsBuilder, key string) *SettingsControl {
 }
 
 func (s *Shell) slide(b *settingsBuilder, key string, bounds [2]float64, unit string) *SettingsControl {
+	return s.slideStep(b, key, bounds, unit, 1)
+}
+
+// slideStep is a slider of a setting in steps of step, which a drag and a change snap to (docs/spec/settings.md#controls).
+func (s *Shell) slideStep(b *settingsBuilder, key string, bounds [2]float64, unit string, step float64) *SettingsControl {
 	now := valueText(s.value(key))
 	command, param := s.setting(key)
-	return b.add(SettingsControl{Name: "core.settings-tab.step", Key: text(key), Value: text(now), Command: command, kind: controlSlider, param: param, lo: bounds[0], hi: bounds[1], unit: unit})
+	return b.add(SettingsControl{Name: "core.settings-tab.step", Key: text(key), Value: text(now), Command: command, kind: controlSlider, param: param, lo: bounds[0], hi: bounds[1], step: step, unit: unit})
 }
 
 // stepper is a stepper of a small bounded integer: its element is core.settings-tab.step, and its buttons change the value by one.

@@ -148,17 +148,21 @@ func (s *Shell) buildSidebarRows(b *settingsBuilder) error {
 	}
 	b.group("사이드바", "위에 있는 줄부터 자리를 잡는다. 먼저 놓인 변이 그 변의 전체 길이를 쓰고, 다음 변은 그만큼 빠진다. 끈 변도 자기 순서를 지킨다.", rows...)
 
+	// The size rows slide in steps of sizeStep, as the declaration of the rows states, and are common only (docs/spec/settings.md#pages).
 	widths := s.settings.Catalog.Settings.LayoutRanges
 	sizeRows := []settingsRow{
-		s.row(b, "최소 폭", s.slide(b, "sidebarMinWidth", widths["sidebarMinWidth"], "pt")),
-		s.row(b, "최대 폭", s.slide(b, "sidebarMaxWidth", widths["sidebarMaxWidth"], "pt")),
-		s.row(b, "처음 폭", s.slide(b, "sidebarWidth", widths["sidebarWidth"], "pt")),
+		s.commonOnlyRow(b, "sidebarMinWidth", s.row(b, "최소 폭", s.slideStep(b, "sidebarMinWidth", widths["sidebarMinWidth"], "pt", sizeStep))),
+		s.commonOnlyRow(b, "sidebarMaxWidth", s.row(b, "최대 폭", s.slideStep(b, "sidebarMaxWidth", widths["sidebarMaxWidth"], "pt", sizeStep))),
+		s.commonOnlyRow(b, "sidebarWidth", s.row(b, "처음 폭", s.slideStep(b, "sidebarWidth", widths["sidebarWidth"], "pt", sizeStep))),
 	}
 	sizeRows = append(sizeRows, s.sizeErrorRows(b)...)
 	b.group("사이드바 크기", "사이드바의 폭(pt). 처음 폭은 카드 안 사이드바와 저장 크기가 없는 창 사이드바가 여는 크기(위·아래 사이드바는 높이)이며 최소 폭과 최대 폭 사이여야 한다.",
 		sizeRows...)
 	return nil
 }
+
+// sizeStep is the step of the sidebar size sliders, the step of their rows in the declaration.
+const sizeStep = 10
 
 // sizeErrorWhere is the error place of the sidebar size group (docs/spec/settings.md#pages).
 const sizeErrorWhere = "settings sidebar-size"

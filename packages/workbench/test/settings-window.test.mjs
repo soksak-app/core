@@ -42,8 +42,8 @@ test("the layout values are settings with the former constants as defaults", () 
   assert.equal(defaults.sidebarMaxWidth, 480);
   assert.equal(defaults.sidebarWidth, 190);
   assert.equal(Object.hasOwn(defaults, "railWidth"), false, "the rail starts at sidebarWidth");
-  // The three values share one range, so the same value sits at the same slider position.
-  assert.deepEqual(LAYOUT_RANGES, { sidebarMinWidth: [60, 800], sidebarMaxWidth: [60, 800], sidebarWidth: [60, 800] });
+  // The design gives each size its own range, and the sliders use it (docs/spec/settings.md#layout-values).
+  assert.deepEqual(LAYOUT_RANGES, { sidebarMinWidth: [80, 400], sidebarMaxWidth: [200, 800], sidebarWidth: [80, 800] });
 });
 
 test("a layout value outside its range or order is rejected before anything changes", () => {
