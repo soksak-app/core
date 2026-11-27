@@ -1903,7 +1903,12 @@ fn check_setting_item(
         .as_object()
         .ok_or_else(|| setting_error(where_, &place, "item must be an object"))?;
     let component = item.get("component").and_then(Value::as_str).unwrap_or("");
-    let Some(takes) = setting_component_fields(component) else {
+    let category_select = component == "Select" && item.contains_key("category");
+    let Some(takes) = (if category_select {
+        Some(&["key", "category"][..])
+    } else {
+        setting_component_fields(component)
+    }) else {
         return Err(setting_error(
             where_,
             &place,
@@ -1979,7 +1984,11 @@ fn check_setting_item(
             &format!("component {component} needs a key or a source"),
         ));
     }
-    if SETTING_KEYED_COMPONENTS.contains(&component) && has_key && !item.contains_key("default") {
+    if SETTING_KEYED_COMPONENTS.contains(&component)
+        && has_key
+        && !category_select
+        && !item.contains_key("default")
+    {
         return Err(setting_error(where_, &place, "default is required"));
     }
     check_setting_component(where_, &place, component, item)?;
@@ -2081,6 +2090,9 @@ fn check_setting_component(
                 return Err(at("kind must be text or address"));
             }
             if kind == Some("address") {
+                if item.contains_key("maxLength") {
+                    return Err(at("unknown field maxLength"));
+                }
                 if !is_setting_address(item.get("default").unwrap_or(&Value::Null)) {
                     return Err(at(
                         "address default must be empty or an http or https address",
@@ -2089,14 +2101,9 @@ fn check_setting_component(
                 return Ok(());
             }
             let value = item.get("default").and_then(Value::as_str);
-            if let Some(max) = item.get("maxLength") {
-                let valid = integer_value(Some(max)).is_some_and(|n| {
-                    n >= 1.0 && value.is_some_and(|v| utf16_length(v) as f64 <= n)
-                });
-                if !valid {
-                    return Err(at("string default and maxLength are invalid"));
-                }
-            } else if value.is_none() {
+            let valid = integer_value(item.get("maxLength"))
+                .is_some_and(|n| n >= 1.0 && value.is_some_and(|v| utf16_length(v) as f64 <= n));
+            if !valid {
                 return Err(at("string default and maxLength are invalid"));
             }
         }
