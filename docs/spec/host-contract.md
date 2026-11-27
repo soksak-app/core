@@ -1239,6 +1239,7 @@ Items:
 | `projects.clone.refuses-an-existing-target-and-keeps-it` | An existing target is refused with an error that names it before any clone starts, and its content stays. | all |
 | `projects.clone.failed-clone-leaves-no-target-folder` | A failed clone leaves no target folder, and the refusal names the git failure. | all |
 | `projects.clone.refuses-a-parent-that-is-no-folder` | A target whose parent is not a folder is refused with an error that names the parent before any clone starts, and no target folder is created. | all |
+| `projects.clone.refuses-an-empty-or-dash-address` | An address that is empty without its surrounding spaces, or that starts with `-`, is refused with an error that names the cause before any clone starts, and no target folder is created. | all |
 | `projects.clone.sends-each-output-line-to-the-window-of-the-call` | Each output line of a clone is sent to the window of the call as a project-clone event. | all |
 | `projects.clone.streams-the-progress-lines-of-git` | A clone from a file address streams the progress lines of git to the window of the call, not only its first line. | all |
 | `projects.open.geometry-failure-closes-before-reservation` | If setting geometry of a newly opened project window fails, the host closes that window before adding its project-owner reservation and preserves other project state. | tauriv2 only: Tauri's window geometry operation returns an error result |

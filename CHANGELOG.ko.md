@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1298: host 검사가 표면 그리기, view 테마, clone 테스트의 계약 선언을 받아들이며, 빈 주소와 `-` 주소의 clone 거부가 계약 사례다.
 - F1297: 성능 page-wire case는 버려진 batch의 bytes를 잰 시간에 따라 달라지므로 페이지가 고른 값으로 선언한다.
 - F1296: 거부된 batch는 잃은 event마다 field와 이름의 바이트를 세며, clock 문장도 포함한다.
 - F1217-17-1-3: native 라이브러리는 sp_font_register_data로 글꼴 데이터를 process에 등록한다. 이 함수는 데이터를 복사한 뒤 graphics font를 등록한다.

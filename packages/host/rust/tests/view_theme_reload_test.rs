@@ -11,8 +11,6 @@ mod folder;
 mod main_thread;
 #[path = "support/records.rs"]
 mod records;
-#[path = "support/sidecar_recorder.rs"]
-mod sidecar_recorder;
 // The sidecar key is the only item of this file that these tests use.
 #[allow(dead_code, unused_imports)]
 #[path = "support/platform/platform.rs"]
@@ -110,6 +108,7 @@ fn pump(duration: Duration) {
     CFRunLoop::run_in_mode(unsafe { kCFRunLoopDefaultMode }, duration, false);
 }
 
+// contract: view.theme.first-script
 fn a_view_created_after_a_main_page_reload_applies_the_current_theme() -> Result<(), String> {
     use soksak_host::framework::{Manager, Window};
     use soksak_host::{installed, surfaces, theme, windows};

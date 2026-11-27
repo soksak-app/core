@@ -126,6 +126,7 @@ fn clone_reports_each_output_line_to_the_progress_callback() {
     );
 }
 
+// contract: projects.clone.refuses-an-empty-or-dash-address
 #[test]
 fn an_empty_address_and_a_dash_address_are_refused_before_a_clone() {
     let dir = tempfile::tempdir().unwrap();

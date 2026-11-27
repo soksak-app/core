@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1298: The host audit accepts the contract declarations of the surface drawing, view theme and clone tests, and the clone refusal of an empty or dash address is a contract case.
 - F1297: The performance page-wire case declares the dropped batch bytes as a page value, because they depend on the measured duration.
 - F1296: A refused batch counts the bytes of its lost events as the fields and the name of each event, the clock statement included.
 - F1217-17-1-3: The native library registers font data for the process with sp_font_register_data, which copies the data and registers a graphics font.

@@ -1241,6 +1241,7 @@ fn invalid_json_closes_connection() {
 | `projects.clone.refuses-an-existing-target-and-keeps-it` | 이미 있는 target은 clone을 시작하기 전에 그 이름을 적은 오류로 거부하며, 내용은 그대로 남는다. | all |
 | `projects.clone.failed-clone-leaves-no-target-folder` | 실패한 clone은 target folder를 남기지 않으며, 거부 오류는 git 실패를 적는다. | all |
 | `projects.clone.refuses-a-parent-that-is-no-folder` | parent가 folder가 아닌 target은 clone을 시작하기 전에 그 parent를 적은 오류로 거부하며, target folder를 만들지 않는다. | all |
+| `projects.clone.refuses-an-empty-or-dash-address` | 앞뒤 공백을 뺀 주소가 비어 있거나 `-`로 시작하는 주소는 clone을 시작하기 전에 원인을 적은 오류로 거부하며, target folder를 만들지 않는다. | all |
 | `projects.clone.sends-each-output-line-to-the-window-of-the-call` | clone의 출력 줄마다 project-clone event를 호출한 window에 보낸다. | all |
 | `projects.clone.streams-the-progress-lines-of-git` | 파일 주소의 clone은 git의 진행 줄을 첫 줄만이 아니라 전부 호출한 window에 흘려 보낸다. | all |
 | `projects.open.geometry-failure-closes-before-reservation` | 새 project window의 geometry 설정이 실패하면 host는 owner reservation을 추가하기 전에 그 window를 닫고 다른 project 상태는 유지한다. | tauriv2 only: Tauri window geometry operation은 오류 결과를 반환한다 |

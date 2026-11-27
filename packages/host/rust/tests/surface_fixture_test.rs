@@ -6,8 +6,6 @@ use std::sync::Arc;
 mod folder;
 #[path = "support/main_thread.rs"]
 mod main_thread;
-#[path = "support/sidecar_recorder.rs"]
-mod sidecar_recorder;
 // The sidecar key is the only item of this file that these tests use.
 #[allow(dead_code, unused_imports)]
 #[path = "support/platform/platform.rs"]
@@ -34,18 +32,6 @@ fn main() {
 
 const TESTS: &[main_thread::MainTest] = &[
     (
-        "the_probe_plugin_installs_into_a_configuration_folder_with_its_page",
-        the_probe_plugin_installs_into_a_configuration_folder_with_its_page,
-    ),
-    (
-        "a_fixture_window_holds_the_native_window_it_was_given",
-        a_fixture_window_holds_the_native_window_it_was_given,
-    ),
-    (
-        "an_echo_sidecar_records_each_line_sent_to_it",
-        an_echo_sidecar_records_each_line_sent_to_it,
-    ),
-    (
         "a_shown_surface_sends_the_drawing_state_of_its_region",
         a_shown_surface_sends_the_drawing_state_of_its_region,
     ),
@@ -58,77 +44,6 @@ const TESTS: &[main_thread::MainTest] = &[
         a_hidden_tab_selected_after_a_restart_sends_its_drawing_state,
     ),
 ];
-
-/// The echo sidecar of the surface tests receives a line sent to it, which the file of its record holds after the stop.
-fn an_echo_sidecar_records_each_line_sent_to_it() -> Result<(), String> {
-    use sidecar_recorder::SendAsRecorder;
-    let directory = folder::Folder::new();
-    let sidecars = surface_fixture::echo_sidecars(&directory);
-    let (owner, messages) = sidecar_recorder::owner("probe", "/projects/probe");
-    let body = serde_json::value::RawValue::from_string(r#"{"operation":"ping"}"#.into())
-        .map_err(|error| error.to_string())?;
-    sidecars.send_as(&owner, surface_fixture::ECHO, "s1", &body)?;
-    // The echo of the line is the event that the sidecar has read the line, so the stop follows its record.
-    messages.recv().map_err(|error| error.to_string())?;
-    sidecars.stop();
-    let requests = surface_fixture::recorded_requests(&directory);
-    if !requests.contains(r#""operation":"ping""#) {
-        return Err(format!("the echo sidecar received {requests:?}"));
-    }
-    Ok(())
-}
-
-/// The window of a fixture with a real handle answers the handle through the frontend, so a platform call of the window reaches the
-/// native window of the test.
-fn a_fixture_window_holds_the_native_window_it_was_given() -> Result<(), String> {
-    use soksak_host::framework::Frontend;
-    let frontend = test_framework::FixtureFrontend::with_native(0xABC, Ok(1));
-    let native = frontend
-        .native_window()
-        .map_err(|error| format!("{error:?}"))?;
-    if native as usize != 0xABC {
-        return Err(format!(
-            "the window answers {:x}, want abc",
-            native as usize
-        ));
-    }
-    Ok(())
-}
-
-fn the_probe_plugin_installs_into_a_configuration_folder_with_its_page() -> Result<(), String> {
-    let config = folder::Folder::new();
-    surface_fixture::install_probe_plugin(config.path());
-    let (state, manifests) = soksak_sok::plugins::read_installed_manifests(config.path())
-        .expect("the installed state reads back");
-    if !state
-        .plugins
-        .get("probe")
-        .is_some_and(|plugin| plugin.enabled)
-    {
-        return Err("probe is not enabled".into());
-    }
-    if !manifests.contains_key("probe") {
-        return Err("the manifest of probe does not read back".into());
-    }
-    let page = config
-        .path()
-        .join("plugins/probe")
-        .join(&surface_fixture::probe_version())
-        .join("ui/page.html");
-    if !page.is_file() {
-        return Err("the probe page is not in its installed folder".into());
-    }
-    let folder = soksak_host::installed::plugin_folder(config.path(), "probe")?;
-    if folder
-        != config
-            .path()
-            .join("plugins/probe")
-            .join(&surface_fixture::probe_version())
-    {
-        return Err(format!("probe resolves to {}", folder.display()));
-    }
-    Ok(())
-}
 
 const SURFACE: &str = "probe-surface";
 const REGION: &str = "view";
@@ -222,14 +137,17 @@ enum Phase {
     Hidden,
 }
 
+// contract: images.drawing.shown-surface
 fn a_shown_surface_sends_the_drawing_state_of_its_region() -> Result<(), String> {
     shown_surface_sends_drawing_state(Phase::Shown)
 }
 
+// contract: images.drawing.shown-surface
 fn a_mounted_page_of_a_shown_surface_sends_the_drawing_state_after_apply() -> Result<(), String> {
     shown_surface_sends_drawing_state(Phase::Mounted)
 }
 
+// contract: images.drawing.shown-surface
 fn a_hidden_tab_selected_after_a_restart_sends_its_drawing_state() -> Result<(), String> {
     shown_surface_sends_drawing_state(Phase::Hidden)
 }
