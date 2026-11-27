@@ -110,7 +110,7 @@ func TestAValueOfAnotherFormIsRefusedWithItsReason(t *testing.T) {
 		value any
 		want  string
 	}{
-		{"mode", "dusk", `Invalid setting mode: "dusk" is not one of "dark", "light"`},
+		{"mode", "dusk", `Invalid setting mode: "dusk" is not one of "dark", "light", "system"`},
 		{"dim", "yes", `Invalid setting dim: "yes" is not a boolean`},
 		{"top", "yes", `Invalid setting top: "yes" is not a boolean`},
 		{"sidebarOrder", []any{"left", "left", "top", "bottom"}, `Invalid setting sidebarOrder: ["left","left","top","bottom"] is not an order of "left", "right", "top", "bottom"`},
@@ -157,6 +157,21 @@ func TestAGlobalKeyHasNoProjectValueAndAProjectScopeNeedsAProject(t *testing.T) 
 	}
 	if err := store.Begin(nil, map[string]any{"textSize": 1.0}, "prj-a"); err == nil || !strings.Contains(err.Error(), "textSize is global") {
 		t.Fatalf("a stored global override: %v", err)
+	}
+}
+
+// The mode system is a declared choice, so a theme chosen in it stores the mode system and the scheme follows the appearance.
+func TestChoosingAThemeInTheSystemModeStoresIt(t *testing.T) {
+	var writes []saved
+	store := settingsStore(t, &writes)
+	if err := store.Begin(nil, nil, ""); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.Theme("paper", "system", "common"); err != nil {
+		t.Fatalf("Theme in the mode system: %v", err)
+	}
+	if patch := writes[0].patch; patch["mode"] != "system" {
+		t.Fatalf("patch %v; want mode system", patch)
 	}
 }
 

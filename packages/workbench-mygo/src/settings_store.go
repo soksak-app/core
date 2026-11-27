@@ -171,8 +171,6 @@ func (c *SettingsCatalog) choices(key string) []string {
 			names[i] = theme.Name
 		}
 		return names
-	case "mode":
-		return c.Modes
 	case "font":
 		ids := make([]string, len(c.Fonts))
 		for i, font := range c.Fonts {
@@ -1020,7 +1018,7 @@ func (s *SettingsStore) Theme(name, mode, scope string) error {
 		}
 		mode = scoped
 	}
-	if !slices.Contains(s.Catalog.Modes, mode) {
+	if !slices.Contains(s.Catalog.choices("mode"), mode) {
 		return fmt.Errorf("unknown mode: %s", mode)
 	}
 	theme, err := s.Catalog.Theme(name)
