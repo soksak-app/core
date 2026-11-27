@@ -19,29 +19,8 @@ type PluginMenuItem struct {
 	Title   string `json:"title"`
 }
 
-// declaredItem is an item of a section of a settings page of plugin.json (docs/spec/settings.md#declarations).
-type declaredItem struct {
-	Component   string `json:"component"`
-	Label       string `json:"label"`
-	Description string `json:"description"`
-	Key         string `json:"key"`
-	Values      []struct {
-		Value string `json:"value"`
-	} `json:"values"`
-	Min       float64 `json:"min"`
-	Max       float64 `json:"max"`
-	Kind      string  `json:"kind"`
-	MaxLength int     `json:"maxLength"`
-	Default   any     `json:"default"`
-	Category  string  `json:"category"`
-}
-
-// declaredPages are the settings pages of plugin.json, an array of pages of sections of items.
-type declaredPages []struct {
-	Sections []struct {
-		Items []declaredItem `json:"items"`
-	} `json:"sections"`
-}
+// declaredPages are the settings pages of plugin.json, an array of pages of sections of items (docs/spec/settings.md#declarations).
+type declaredPages []DeclaredPage
 
 // readPages reads the settings of the plugin.json of plugin, an array of pages, and refuses another form, such as the removed flat map
 // of setting names. A plugin without settings has no pages.
@@ -161,11 +140,12 @@ func readLoadedPlugins(installed, environment []byte) ([]LoadedPlugin, []Setting
 		for _, section := range entry.Manifest.Sections {
 			plugin.Sections = append(plugin.Sections, LoadedSection{ID: section.ID, Name: section.Name})
 		}
-		plugins = append(plugins, plugin)
 		pages, err := readPages(entry.ID, entry.Manifest.Settings)
 		if err != nil {
 			return nil, nil, err
 		}
+		plugin.Settings = pages
+		plugins = append(plugins, plugin)
 		for _, definition := range pages.definitions(entry.ID) {
 			if value, ok := declared.Settings[entry.ID][strings.TrimPrefix(definition.Key, entry.ID+".")]; ok {
 				definition.Default = value

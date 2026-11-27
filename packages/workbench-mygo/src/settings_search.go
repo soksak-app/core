@@ -125,16 +125,10 @@ func (s *Shell) buildSearch(b *settingsBuilder, query string, match settingsMatc
 		return err
 	}
 	for _, definition := range match.pluginSettings {
-		control, err := s.declaredControl(b, definition)
+		row, err := s.pluginItemRow(b, definition.Plugin, strings.TrimPrefix(definition.Key, definition.Plugin+"."))
 		if err != nil {
 			return err
 		}
-		row := s.row(b, definition.Label, control)
-		if id, missing := s.settings.Missing(definition.Key); missing {
-			row.controls = append([]*SettingsControl{pluginBadge(b, id+" 필요", "warn")}, row.controls...)
-		}
-		row.key, row.description = definition.Key, definition.Description
-		b.model.declaredRows = append(b.model.declaredRows, row)
 		b.group("플러그인 › "+s.pluginName(definition.Plugin), "", row)
 	}
 	if len(match.installed) > 0 {
