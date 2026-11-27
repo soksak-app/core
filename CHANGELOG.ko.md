@@ -5,6 +5,7 @@
 
 ## 2026-11-28
 - F1290-24-7: sidebar_screen.go에 남은 그리기 두 개를 components_sidebar.go의 컴포넌트 hiddenSection과 sectionHeader로 옮겨, 컴포넌트 검사가 컴포넌트 밖의 그리기를 보고하지 않는다.
+- F1329-3: 기능 연결 F686-3이 base callback 42개의 native callback check를 가리킨다.
 - F1329-2: 기능 연결 F502-18과 F617이 error를 반환하는 signature로 followSettings와 viewSidecarMessage를 가리킨다.
 - F1329-1: 기능 연결 F1231이 F1231-3이 이름을 바꾼 missing plugin 경고의 현재 test를 가리킨다.
 - F1317-3: 검색 행 픽스처 항목 `gamma`가 index 멤버 `maker`, `categories`, `updated`를 가져, 레지스트리 reader가 받아들이고 검색 행 테스트가 통과한다.

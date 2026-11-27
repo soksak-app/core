@@ -5,6 +5,7 @@
 
 ## 2026-11-28
 - F1290-24-7: The two draws left in sidebar_screen.go move into components_sidebar.go as the components hiddenSection and sectionHeader, so the component check finds no drawing outside a component.
+- F1329-3: The feature link F686-3 names the native callback check of 42 base callbacks.
 - F1329-2: The feature links F502-18 and F617 name followSettings and viewSidecarMessage by their signatures that return an error.
 - F1329-1: The feature link F1231 names the current tests of the missing plugin warning, which F1231-3 renamed.
 - F1317-3: The search-rows fixture entry `gamma` carries the index members `maker`, `categories` and `updated`, so the registry reader accepts it and the search rows test passes.
