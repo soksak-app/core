@@ -80,3 +80,28 @@ func TestTheProjectsFolderRowShowsTheCommonOnlyBadgeInTheProjectScope(t *testing
 		t.Fatalf("the project scope shows %d 전역 전용 badges, want one for 열기 방식 and one for 프로젝트 폴더", badges)
 	}
 }
+
+// The three sidebar size rows are common and project settings: in both scopes their controls are enabled, and each row shows its key
+// (docs/spec/settings.md#pages).
+func TestTheSidebarSizeRowsAreEnabledInTheCommonAndTheProjectScope(t *testing.T) {
+	sizes := []string{"sidebarMinWidth", "sidebarMaxWidth", "sidebarWidth"}
+	for _, scope := range []string{"common", "project"} {
+		f := workspaceTab(t)
+		f.run("core.settings-tab.scope", map[string]any{"scope": scope})
+		status := f.modal()
+		for _, key := range sizes {
+			found := false
+			for _, control := range status.Controls {
+				if control.Name == "core.settings-tab.step" && control.Key != nil && *control.Key == key {
+					found = true
+					if control.Disabled {
+						t.Fatalf("%s: the size control %s is disabled, want enabled", scope, key)
+					}
+				}
+			}
+			if !found {
+				t.Fatalf("%s: the size control %s is not on the workspace page", scope, key)
+			}
+		}
+	}
+}
