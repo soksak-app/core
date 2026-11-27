@@ -234,7 +234,7 @@ agent CLI처럼 프로그램이 사람의 login을 필요로 하는 plugin은 `p
 **명령.** 각 버튼은 core 명령을 실행한다. 각 명령은 저장된 값을 base로 plugin key를 바꾸고([plugin data](#plugin-데이터)), 다른 창이 먼저 저장했으면 `runtime.data.change`의 한도까지 다시 읽는다.
 
 - `core.accounts.add {plugin, name, kind}`는 home을 만들고 계정을 저장하며 `{id}`로 답한다.
-- `core.accounts.rename {plugin, id, name}`, home을 지우는 `core.accounts.remove {plugin, id}`, `core.accounts.login {plugin, id}`, `core.accounts.login-cancel {plugin, id}`, `core.accounts.logout {plugin, id}`는 `null`로 답한다.
+- `core.accounts.rename {plugin, id, name}`, `core.accounts.remove {plugin, id}`, 먼저 home에서 `logout` 프로그램을 실행하고 exit 0 뒤에 record와 home을 지운다. 실패한 `logout`은 둘 다 남기고 그 오류를 보인다, `core.accounts.login {plugin, id}`, `core.accounts.login-cancel {plugin, id}`, `core.accounts.logout {plugin, id}`는 `null`로 답한다.
 - 거부: `plugin <plugin> declares no accounts`, `account name must be 1 to 40 characters without a control character`, `account name <name> is already used`, `account kind <kind> is not declared by <plugin>`, `account <id> is not defined`, login이 실행되는 동안의 login, logout, 이름 변경, 삭제에 `the login of account <name> is running`, 취소에 `no login of account <name> is running`.
 - status `core.accounts`는 보이는 page의 plugin에 대한 `{plugin, accounts: [{id, name, kind, login, until, usage, running}]}`, 또는 `accounts`가 있는 plugin의 page가 보이지 않는 동안 `null`이다. `running`은 login이 실행되는 동안 `true`이고, `login`, `until`, `usage`는 첫 `status` 실행 전까지 `null`, `null`, `[]`이다.
 

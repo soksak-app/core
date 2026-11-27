@@ -110,6 +110,15 @@ test("an add takes the least identifier that no record and no home has, and a re
   wire.finish();
 });
 
+test("a remove runs the logout of the account before it removes the record and the home, and a failed logout keeps both", { timeout: 5000 }, async () => {
+  store([{ id: "account-1", name: "업무", kind: "claude" }]);
+  const { wire, accounts } = open("accounts-remove-logout-failed");
+  await assert.rejects(accounts.remove({ plugin: "agents", id: "account-1" }), /^Error: account 업무: account-logout exited with 1: logout refused$/);
+  assert.deepEqual(stored(), [{ id: "account-1", name: "업무", kind: "claude" }], "a failed logout removed the record");
+  assert.deepEqual(accounts.list("agents").map((item) => item.id), ["account-1"]);
+  wire.finish();
+});
+
 test("a login reports running until it ends, a cancel ends it, and a login and a logout read the status after them", { timeout: 5000 }, async () => {
   store([{ id: "account-1", name: "업무", kind: "claude" }]);
   const { wire, accounts } = open("accounts-login");

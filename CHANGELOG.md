@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1301: core.accounts.remove runs the logout program of the account in its home before it removes the record and the home; a failed logout keeps both and shows its error.
 - F1300: The owned-session sentence of the plugin specification states that a surface of any plugin opens a session of a plugin that declares sessions, as the workbench checks.
 - F1290-14: The workbench package files list names only modules that main contains.
 - F1290-14: The web sidebars draw their sections, missing plugin lines and edge buttons through components-sidebar.js.

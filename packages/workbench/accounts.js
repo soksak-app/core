@@ -260,7 +260,10 @@ export function createAccounts({ host, declarations, data, changed, failed }) {
   }
 
   async function remove({ plugin, id }) {
-    refuseRunning(plugin, recordOf(plugin, id));
+    const record = recordOf(plugin, id);
+    refuseRunning(plugin, record);
+    // The logout program runs in the home before the record and the home go; a logout that fails keeps both and throws its reason.
+    await queue(plugin, () => run(plugin, "logout", record));
     await change(plugin, (stored) => {
       if (!stored.some((item) => item.id === id)) throw new Error(`account ${id} is not defined`);
       return stored.filter((item) => item.id !== id);
