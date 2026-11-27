@@ -1461,13 +1461,13 @@ func TestTheLookAndBehaviorPagesDrawEachFormWithItsOneControl(t *testing.T) {
 		forms []struct{ key, name, kind string }
 	}{
 		{"look", []struct{ key, name, kind string }{
-			{"mode", "core.settings-tab.choice", "segment"}, {"gap", "core.settings-tab.step", "slider"}, {"radius", "core.settings-tab.step", "slider"},
+			{"mode", "core.settings-tab.choice", "segment"}, {"gap", "core.settings-tab.set", "slider"}, {"radius", "core.settings-tab.set", "slider"},
 			{"font", "core.settings-tab.choice", "select"}, {"size", "core.settings-tab.step", "stepper"}, {"textSize", "core.settings-tab.choice", "select"},
 			{"focusInd", "core.settings-tab.choice", "segment"}, {"fullRule", "core.settings-tab.choice", "segment"}, {"dim", "core.settings-tab.set", "switch"}}},
 		{"behavior", []struct{ key, name, kind string }{
 			{"language", "core.settings-tab.choice", "select"}, {"cardArrange", "core.settings-tab.choice", "segment"},
 			{"viewProcess", "core.settings-tab.choice", "segment"}, {"memorySaver", "core.settings-tab.set", "switch"},
-			{"memorySaverDelay", "core.settings-tab.step", "slider"}, {"autoDismissProblemToasts", "core.settings-tab.set", "switch"},
+			{"memorySaverDelay", "core.settings-tab.set", "slider"}, {"autoDismissProblemToasts", "core.settings-tab.set", "switch"},
 			{"problemToastDismissSeconds", "core.settings-tab.step", "stepper"}}},
 	}
 	// The first value of a segment, which its button names.
@@ -1670,14 +1670,14 @@ func TestTheDependentRowsAreIndentedAndDisabledWhileTheirParentIsOff(t *testing.
 		}
 	}
 	// The defaults: memorySaver is on and autoDismissProblemToasts is off.
-	if actions("core.settings-tab.step", "memorySaverDelay")&ui.ActionIncrement == 0 {
+	if actions("core.settings-tab.set", "memorySaverDelay")&ui.ActionIncrement == 0 {
 		t.Error("the delay of the memory saver is disabled while memorySaver is on")
 	}
 	if actions("core.settings-tab.step", "problemToastDismissSeconds:up")&ui.ActionPress != 0 {
 		t.Error("the dismissal stepper takes a press while autoDismissProblemToasts is off")
 	}
 	f.click("core.settings-tab.set", "memorySaver")
-	if actions("core.settings-tab.step", "memorySaverDelay")&(ui.ActionIncrement|ui.ActionDecrement) != 0 {
+	if actions("core.settings-tab.set", "memorySaverDelay")&(ui.ActionIncrement|ui.ActionDecrement) != 0 {
 		t.Error("the delay of the memory saver still takes steps while memorySaver is off")
 	}
 	if actions("core.settings-tab.set", "memorySaver")&ui.ActionPress == 0 {
