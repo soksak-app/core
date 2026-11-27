@@ -693,7 +693,8 @@ func (s *Shell) toggle(b *settingsBuilder, key string) *SettingsControl {
 func (s *Shell) slide(b *settingsBuilder, key string, bounds [2]float64, unit string) *SettingsControl {
 	now := valueText(s.value(key))
 	command, param := s.setting(key)
-	return b.add(SettingsControl{Name: "core.settings-tab.step", Key: text(key), Value: text(now), Command: command, kind: controlSlider, param: param, lo: bounds[0], hi: bounds[1], unit: unit})
+	// The range is the element core.settings-tab.set, as exposure.json lists the sliders (docs/spec/settings.md#controls).
+	return b.add(SettingsControl{Name: "core.settings-tab.set", Key: text(key), Value: text(now), Command: command, kind: controlSlider, param: param, lo: bounds[0], hi: bounds[1], unit: unit})
 }
 
 // stepper is a stepper of a small bounded integer: its element is core.settings-tab.step, and its buttons change the value by the step.
