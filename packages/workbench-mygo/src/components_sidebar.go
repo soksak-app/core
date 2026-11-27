@@ -159,6 +159,19 @@ func absentSection(c *ui.Context, binder *Binder, frame SidebarFrame, section Si
 	return ui.Box(binder.Name(c, "core.sidebar.section", sectionItem(frame, section))).Size(0, 0).Role(ui.RoleGroup).Label(section.Name)
 }
 
+// hiddenSection draws a section of a folded sidebar without a place, which the list item names, and its children.
+func hiddenSection(c *ui.Context, binder *Binder, item, name string, children func()) {
+	ui.Box(binder.Name(c, "core.sidebar.section.header", item)).Size(0, 0).Role(ui.RoleListItem).Label(name).Children(children)
+}
+
+// sectionHeader draws the header row of a section: a row of the head height over a rule, which holds children.
+func sectionHeader(c *ui.Context, binder *Binder, item, name string, metrics SidebarMetrics, children func()) {
+	theme := c.Theme()
+	ui.Row(binder.Name(c, "core.sidebar.section.header", item)).Role(ui.RoleListItem).Label(name).Height(metrics.HeadH).FillWidth().
+		Justify(ui.Start).AlignItems(ui.Center).Gap(metrics.SectionHeadGap).PaddingX(metrics.SectionHeadPad).
+		BorderWidth(0, 0, metrics.BorderWidth, 0).BorderColor(theme.Border).Background(faded(theme.Text, metrics.SectionHeadMix)).Children(children)
+}
+
 // sectionTitle draws the name of a section in its header.
 func sectionTitle(c *ui.Context, binder *Binder, item, name string, metrics SidebarMetrics) {
 	ui.Text(binder.Name(c, "core.sidebar.section.name", item), name).Label(name).SingleLine().Ellipsis("…").FontSize(metrics.SectionHeadText).

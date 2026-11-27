@@ -323,7 +323,7 @@ func HideSidebar(c *ui.Context, binder *Binder, frame SidebarFrame, seat seatDra
 					if frame.Layout == "tabs" {
 						return
 					}
-					ui.Box(binder.Name(c, "core.sidebar.section.header", item)).Size(0, 0).Role(ui.RoleListItem).Label(section.Name).Children(func() {
+					hiddenSection(c, binder, item, section.Name, func() {
 						hiddenSectionName(c, binder, item, section.Name)
 					})
 				})
@@ -341,12 +341,8 @@ func HideSidebar(c *ui.Context, binder *Binder, frame SidebarFrame, seat seatDra
 
 // drawSectionHeader draws the caption of a section: its name in a row of the head height, over a rule. A caption is not a control.
 func drawSectionHeader(c *ui.Context, binder *Binder, frame SidebarFrame, section SidebarSection, metrics SidebarMetrics) {
-	theme := c.Theme()
 	item := sectionItem(frame, section)
-	header := ui.Row(binder.Name(c, "core.sidebar.section.header", item)).Role(ui.RoleListItem).Label(section.Name).Height(metrics.HeadH).FillWidth().
-		Justify(ui.Start).AlignItems(ui.Center).Gap(metrics.SectionHeadGap).PaddingX(metrics.SectionHeadPad).
-		BorderWidth(0, 0, metrics.BorderWidth, 0).BorderColor(theme.Border).Background(faded(theme.Text, metrics.SectionHeadMix))
-	header.Children(func() {
+	sectionHeader(c, binder, item, section.Name, metrics, func() {
 		sectionTitle(c, binder, item, section.Name, metrics)
 	})
 }

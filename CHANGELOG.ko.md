@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-28
+- F1290-24-7: sidebar_screen.go에 남은 그리기 두 개를 components_sidebar.go의 컴포넌트 hiddenSection과 sectionHeader로 옮겨, 컴포넌트 검사가 컴포넌트 밖의 그리기를 보고하지 않는다.
 - F1329-1: 기능 연결 F1231이 F1231-3이 이름을 바꾼 missing plugin 경고의 현재 test를 가리킨다.
 - F1317-3: 검색 행 픽스처 항목 `gamma`가 index 멤버 `maker`, `categories`, `updated`를 가져, 레지스트리 reader가 받아들이고 검색 행 테스트가 통과한다.
 - F1311-2: view-calls 페이지-와이어 하네스는 view 문서의 window error 이벤트를 기록하므로, 호스트가 거부한 view 이벤트는 그 텍스트와 함께 보고되며 하네스에서 보고가 더 이상 throw하지 않는다.
