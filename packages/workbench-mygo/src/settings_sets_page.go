@@ -69,8 +69,8 @@ func (s *Shell) setRow(b *settingsBuilder, set StoredSet, links []StoredLink, sc
 		chips = append(chips, b.add(SettingsControl{Key: text("empty:" + set.ID), Label: "섹션 없음", kind: controlCaption}))
 	}
 	lines := [][]*SettingsControl{head, chips}
-	for _, warning := range s.missingLineRows(b, set) {
-		lines = append(lines, warning.controls)
+	for _, note := range s.missingNotes(b, set) {
+		lines = append(lines, []*SettingsControl{note})
 	}
 	// The actions (.set-set__actions): 편집, or 완료 while the set is edited, and 삭제; the confirmation of a removal stands in their place.
 	var actions []*SettingsControl
@@ -207,9 +207,9 @@ func (s *Shell) sectionAdder(b *settingsBuilder, set StoredSet, scope string) *S
 		Disabled: len(options) == 0, Command: settingCommand("core.settings.sets.row", map[string]any{"id": set.ID, "action": "add", "scope": scope}), kind: controlSelect, param: "section", labels: labels, hints: hints})
 }
 
-// missingLineRows returns the set line of each plugin whose sections the set holds and cannot draw: the text of the line of the sidebar
-// and its button, under the element core.sidebar.missing of the plugin (docs/spec/plugins.md#missing-plugins).
-func (s *Shell) missingLineRows(b *settingsBuilder, set StoredSet) []settingsRow {
+// missingNotes returns the missing note of each plugin whose sections the set holds and cannot draw, under the element core.sidebar.missing
+// of the plugin, with the command of its button (docs/spec/plugins.md#missing-plugins).
+func (s *Shell) missingNotes(b *settingsBuilder, set StoredSet) []*SettingsControl {
 	var frame SidebarFrame
 	for _, id := range set.Sections {
 		if !s.sectionLoaded(id) {
@@ -218,13 +218,13 @@ func (s *Shell) missingLineRows(b *settingsBuilder, set StoredSet) []settingsRow
 			frame.Missing = append(frame.Missing, MissingSection{ID: id, Plugin: plugin})
 		}
 	}
-	var rows []settingsRow
+	var notes []*SettingsControl
 	for _, line := range MissingLines(frame, s.missingPluginLine) {
-		controls := []*SettingsControl{b.add(SettingsControl{Name: "core.sidebar.missing", Key: text(line.Plugin), Label: line.Text, kind: controlCaption})}
+		note := SettingsControl{Name: "core.sidebar.missing", Key: text(line.Plugin), Label: missingLabel(line), kind: controlMissing, missing: &line}
 		if line.Action != nil {
-			controls = append(controls, b.button(line.Plugin+":missing", "core.sidebar.missing", line.Action.Label, line.Action.Command, line.Action.Params))
+			note.Command = settingCommand(line.Action.Command, line.Action.Params)
 		}
-		rows = append(rows, settingsRow{controls: controls})
+		notes = append(notes, b.add(note))
 	}
-	return rows
+	return notes
 }
