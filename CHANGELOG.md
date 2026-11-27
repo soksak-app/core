@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1290-14: The workbench package files list names only modules that main contains.
 - F1290-14: The web sidebars draw their sections, missing plugin lines and edge buttons through components-sidebar.js.
 - F1217-17-25-4: go mod tidy in the mygo modules resolves each local module through a replacement of its folder, as go.work maps them.
 - F1217-17-25-3: A revealed settings group stays in view after a window resize until a person scrolls; the mygo fork soksak.19 records the offset of a reveal in ScrollState.
