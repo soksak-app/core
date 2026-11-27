@@ -25,7 +25,9 @@ type settingsPane struct {
 	scopeGap, scopePadY, scopePadX, scopeMark, nameGap, captionGap, lineHeight, tracking float32
 	paneTop, paneX, paneBottom, rowGap, fieldPadY, buttonPadX, fieldPadX, arrowInset     float32
 	// fieldH is the height of an input and a select, and buttonSmH the height of a small button (docs/spec/settings.md#controls).
-	fieldH, buttonSmH                                                               float32
+	fieldH, buttonSmH float32
+	// stepW is the width of a stepper button and numW the width of the number box of a stepper (docs/spec/settings.md#controls).
+	stepW, numW                                                                     float32
 	swatchMinW, gridGap, gridMargin, swatchGap, swatchPad, boxH, boxBorder          float32
 	railW, pairLeft, pairInset, dotInset, dot                                       float32
 	focusOutline, focusOffset                                                       float32
@@ -47,7 +49,7 @@ func (s *Shell) readSettingsPane() settingsPane {
 		segGap: metric("seg-gap"), segPad: metric("seg-pad"), segButtonPadY: metric("seg-button-pad-y"), segButtonPadX: metric("seg-button-pad-x"),
 		scopeGap: metric("space-4"), scopePadY: metric("space-2"), scopePadX: metric("space-1"), scopeMark: metric("scope-tab-mark"),
 		paneTop: metric("set-pane-pad-top"), paneX: metric("set-pane-pad-x"), paneBottom: metric("set-pane-pad-bottom"), rowGap: metric("space-2"),
-		fieldH: metric("field-h"), buttonSmH: metric("button-sm-h"), fieldPadY: metric("field-pad-y"), buttonPadX: metric("space-3"), fieldPadX: metric("space-2"), arrowInset: metric("select-arrow-inset"),
+		fieldH: metric("field-h"), stepW: metric("set-step-w"), numW: metric("set-num"), buttonSmH: metric("button-sm-h"), fieldPadY: metric("field-pad-y"), buttonPadX: metric("space-3"), fieldPadX: metric("space-2"), arrowInset: metric("select-arrow-inset"),
 		swatchMinW: metric("theme-swatch-min-w"), gridGap: metric("theme-grid-gap"), gridMargin: metric("theme-grid-margin"), swatchGap: metric("theme-swatch-gap"),
 		swatchPad: metric("theme-swatch-pad"), boxH: metric("theme-box-h"), boxBorder: metric("theme-box-border"), railW: metric("theme-rail-w"),
 		pairLeft: metric("theme-pair-left"), pairInset: metric("theme-pair-inset"), dotInset: metric("theme-dot-inset"), dot: metric("theme-dot"),
@@ -866,8 +868,9 @@ func (s *Shell) drawSegment(c *ui.Context, control *SettingsControl, pane settin
 	})
 }
 
-// drawStepper draws a stepper, the segment − value unit +: each button runs the setting command with the value one step lower or
-// higher, held within the bounds of the setting (docs/spec/settings.md#controls).
+// drawStepper draws a stepper, the segment − [number unit] +: each button runs the setting command with the value one step lower or
+// higher, and is disabled at the bound it would pass. The number box takes a typed value as typed and runs the command when it submits
+// or loses the focus; the store refuses a value it does not accept (docs/spec/settings.md#controls).
 func (s *Shell) drawStepper(c *ui.Context, control *SettingsControl, pane settingsPane) {
 	value, err := strconv.ParseFloat(*control.Value, 64)
 	if err != nil {
@@ -877,14 +880,42 @@ func (s *Shell) drawStepper(c *ui.Context, control *SettingsControl, pane settin
 	s.binder.Control(c, control.Name, control.Command.Name, control.item())
 	// The box of the stepper is one input of the field height, exposed as core.settings-tab.stepper (docs/spec/settings.md#controls).
 	s.exposedBox(c, "core.settings-tab.stepper", "", control.item()).Row().Shrink(0).Role(ui.RoleGroup).Label(control.Label).Height(pane.fieldH).Gap(pane.segGap).Padding(pane.segPad).AlignItems(ui.Center).Border(s.palette.BorderWidth, s.palette.Edge).Radius(s.radiusSmall()).Background(s.palette.Bg).Children(func() {
-		s.drawStepButton(c, control, "−", "down", math.Max(control.lo, value-1), pane)
-		ui.Text(c, *control.Value+" "+control.unit).NoWrap().FontSize(s.textSmall()).TextColor(s.palette.Fg)
-		s.drawStepButton(c, control, "+", "up", math.Min(control.hi, value+1), pane)
+		s.drawStepButton(c, control, "−", "down", value <= control.lo, math.Max(control.lo, value-1), pane)
+		s.drawStepNumber(c, control, pane)
+		ui.Text(c, control.unit).NoWrap().FontSize(s.textSmall()).TextColor(s.palette.Muted)
+		s.drawStepButton(c, control, "+", "up", value >= control.hi, math.Min(control.hi, value+1), pane)
 	})
 }
 
-// drawStepButton draws one button of a stepper; its item is the setting key and the direction, and it runs the setting command with next.
-func (s *Shell) drawStepButton(c *ui.Context, control *SettingsControl, mark, direction string, next float64, pane settingsPane) {
+// drawStepNumber draws the number box of a stepper: an input of the number width with the unit inside it. A value that the person types
+// is sent as typed, so the store judges it.
+func (s *Shell) drawStepNumber(c *ui.Context, control *SettingsControl, pane settingsPane) {
+	w := &s.settingsTab
+	key := control.item()
+	value, drafted := w.drafts[key]
+	if !drafted {
+		value = *control.Value
+	}
+	// The number box is one input of the number width, exposed as core.settings-tab.stepper with the item of the number box.
+	s.binder.Control(c, "core.settings-tab.stepper", control.Command.Name, control.item()+":value")
+	field := s.plainControls().field(c, s.binder.Bound(ui.TextInputBase(c, &value), "core.settings-tab.stepper")).Label(control.Label).Basis(pane.numW).Width(pane.numW).Height(pane.fieldH).Shrink(0)
+	if field.Changed() {
+		w.drafts[key] = value
+		drafted = true
+	}
+	if drafted && (field.Submitted() || !field.Focused()) {
+		delete(w.drafts, key)
+		if number, err := strconv.ParseFloat(value, 64); err == nil {
+			s.runControl(control, number)
+		} else {
+			s.runControl(control, value)
+		}
+	}
+}
+
+// drawStepButton draws one button of a stepper of the step width; its item is the setting key and the direction, and it runs the setting
+// command with next. A button at its bound is disabled and takes no press.
+func (s *Shell) drawStepButton(c *ui.Context, control *SettingsControl, mark, direction string, atBound bool, next float64, pane settingsPane) {
 	params := make(map[string]any, len(control.Command.Params)+1)
 	for key, param := range control.Command.Params {
 		params[key] = param
@@ -897,7 +928,7 @@ func (s *Shell) drawStepButton(c *ui.Context, control *SettingsControl, mark, di
 	if button.Hovered() {
 		color = s.palette.Fg
 	}
-	button.Padding(pane.segButtonPadY, pane.segButtonPadX).Radius(s.radiusSmall()).AlignItems(ui.Center).Label(mark).Children(func() {
+	button.Disabled(atBound).Width(pane.stepW).Padding(pane.segButtonPadY, 0).Radius(s.radiusSmall()).AlignItems(ui.Center).Justify(ui.Center).Label(mark).Children(func() {
 		ui.Text(c, mark).NoWrap().FontSize(s.textSmall()).TextColor(color)
 	})
 }
