@@ -51,9 +51,9 @@ func (s *Shell) drawHomeSearch(c *ui.Context) {
 // drawHomeButtons draws the primary button core.home.add and the button core.home.open-folder, which open the form in their mode.
 func (s *Shell) drawHomeButtons(c *ui.Context) {
 	ui.Row(c).Gap(s.metrics.space2).Children(func() {
-		s.uiButton(c, s.binder.Press(c, "core.home.add", "core.home.form.open", "", map[string]string{"mode": "create"}), "새 프로젝트", true)
-		s.uiButton(c, s.binder.Press(c, "core.home.open-folder", "core.home.form.open", "", map[string]string{"mode": "open"}), "폴더 열기", false)
-		s.uiButton(c, s.binder.Press(c, "core.home.import", "core.home.form.open", "", map[string]string{"mode": "import"}), "Git 저장소 가져오기", false)
+		s.uiIconButton(c, s.binder.Press(c, "core.home.add", "core.home.form.open", "", map[string]string{"mode": "create"}), s.homeIcon("plus"), "새 프로젝트", true)
+		s.uiIconButton(c, s.binder.Press(c, "core.home.open-folder", "core.home.form.open", "", map[string]string{"mode": "open"}), s.homeIcon("folder"), "폴더 열기", false)
+		s.uiIconButton(c, s.binder.Press(c, "core.home.import", "core.home.form.open", "", map[string]string{"mode": "import"}), s.homeIcon("refresh"), "Git 저장소 가져오기", false)
 	})
 }
 
@@ -286,6 +286,12 @@ func (s *Shell) drawHomeKeys(c *ui.Context) {
 
 // uiButton gives a pressable element the look of .ui-button, and the primary look of the home buttons with primary.
 func (s *Shell) uiButton(c *ui.Context, button ui.Element, label string, primary bool) {
+	s.uiIconButton(c, button, nil, label, primary)
+}
+
+// uiIconButton is uiButton with an icon before the label, when icon is not nil. The icon has the size act-icon, and the label
+// starts after the gap home-acts-gap (settings-36 11.html, .ln-acts .c-btn with its icon).
+func (s *Shell) uiIconButton(c *ui.Context, button ui.Element, icon *ui.SVG, label string, primary bool) {
 	m := s.metrics
 	edge := s.palette.Edge
 	if button.Hovered() || primary {
@@ -297,8 +303,20 @@ func (s *Shell) uiButton(c *ui.Context, button ui.Element, label string, primary
 	}
 	button.Padding(m.fieldPadY, m.space3, m.fieldPadY, m.space3).Border(s.palette.BorderWidth, edge).Radius(s.radiusSmall()).Background(fill).
 		Label(label).Children(func() {
-		ui.Text(c, label).SingleLine().LineHeight(s.metrics.lineHeight).FontSize(s.textControl()).TextColor(s.palette.Fg)
+		if icon == nil {
+			ui.Text(c, label).SingleLine().LineHeight(s.metrics.lineHeight).FontSize(s.textControl()).TextColor(s.palette.Fg)
+			return
+		}
+		ui.Row(c).Gap(m.homeActsGap).AlignItems(ui.Center).Children(func() {
+			ui.Icon(c, icon).Size(m.actIcon, m.actIcon).Shrink(0).TextColor(s.palette.Fg)
+			ui.Text(c, label).SingleLine().LineHeight(s.metrics.lineHeight).FontSize(s.textControl()).TextColor(s.palette.Fg)
+		})
 	})
+}
+
+// homeIcon is the declared icon name of the home, drawn in the stroke of the design (settings-36 11.html, .ico).
+func (s *Shell) homeIcon(name string) *ui.SVG {
+	return s.declaredIcon("0 0 16 16", fmt.Sprintf(`fill="none" stroke="currentColor" stroke-width="%g"`, s.metrics.homeIconStroke), s.options.Declared.Icons[name])
 }
 
 func (s *Shell) drawHomeFrame(c *ui.Context, width, height float32, body, keyLine func()) {

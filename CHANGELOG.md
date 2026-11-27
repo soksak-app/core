@@ -9,6 +9,7 @@
 - F1259-1: The form-component design sheet `docs/spec/cases/form-components-sheet.json` records the thirteen rows of the form-component section with their measured CSS and factory sizes and the design-file line of each measure, under window 1200 by 800, zoom 1, light and dark; `packages/workbench/test/form-components-sheet.test.mjs` checks its shape.
 - F1217-17-9-1: The web plugin rows carry the `maker`, `categories` and `updated` of their registry index entry, and a state whose entry lacks one of them is a failure that names the plugin; the page-wire cases carry the three fields.
 - F1250-4-10: A declared Search lowers to the search field with its command, placeholder and shortcut, and a Search field on another component is refused by name.
+- F1290-23: The three action buttons of the home draw their icon at the declared size act-icon, with the label home-acts-gap after it.
 - F1290-23: The home path row labels the path with its colon, and its padding, gap and text size come from the declared empty-row metrics.
 - F1290-23: The project group caption is inset within the list by the declared group padding, at 11 points weight 650.
 - F1290-33: The icon of an activity is drawn by the component drawActivityIcon of components_activity.go.
