@@ -84,6 +84,8 @@
 - F1217-17-24-2: Number와 Slider 상자가 입력을 그대로 보내고 범위 안으로 옮기지 않는다. 저장소가 잘못된 값을 거부하고 거부 문구가 탭의 오류로 보인다.
 - F1217-17-24: 웹 설정의 Number stepper가 숫자 입력, 안의 단위, 선언된 step을 가진 design 상자가 되며, 범위 경계에서 −와 +가 비활성화된다.
 - F1217-17-11-1: 사이드바 링크 거부 테스트가 사이드바가 요구하는 알림 저장소를 넘긴다(docs/spec/notifications.md#sidebar-notice).
+- F1217-17-11-1: 사이드바 링크 거부 테스트가 사이드바가 요구하는 알림 저장소를 넘긴다(docs/spec/notifications.md#sidebar-notices).
+- F1290-14: mygo 누락 plugin 줄과 sidebar 알림 줄을 컴포넌트 missingLine과 sidebarNoticeLine이 그린다.
 - F1217-17-1-4: 테마 swatch 격자 테스트는 이전 선언의 8 point 간격 대신 디자인 테마 격자의 6 point 간격을 기대한다.
 - F1217-17-1-3: mygo host는 첫 창이 텍스트를 측정하기 전에 번들된 TrueType 글꼴 파일을 platform에 등록한다.
 - F1217-17-11: 설정 메뉴는 로드되고 사용 중이며 설정 또는 계정을 선언한 plugin만 보인다. mygo는 명세대로 재정의 표시, 범위 이름, 에이전트 연동의 전역 전용 배지, 설치됨 메뉴 배지의 제목을 보인다.

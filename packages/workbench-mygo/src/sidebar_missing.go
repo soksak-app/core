@@ -82,7 +82,7 @@ func MissingLines(frame SidebarFrame, plugin func(id string) PluginLine) []Missi
 	}
 	lines := make([]MissingLine, 0, len(pendings))
 	for _, p := range pendings {
-		lines = append(lines, missingLine(p.line.Plugin, p.state, p.line.Count))
+		lines = append(lines, missingWarning(p.line.Plugin, p.state, p.line.Count))
 	}
 	return lines
 }
@@ -96,8 +96,8 @@ func hasMissingLine(state string) bool {
 	return false
 }
 
-// missingLine builds the warning of a plugin with the title, the text and the button of its state (docs/spec/plugins.md#missing-plugins).
-func missingLine(id string, state PluginLine, count int) MissingLine {
+// missingWarning builds the warning of a plugin with the title, the text and the button of its state (docs/spec/plugins.md#missing-plugins).
+func missingWarning(id string, state PluginLine, count int) MissingLine {
 	// The title names the plugin by its name and its id, and shows the id alone when the name is the id, so the id is not repeated.
 	title := id
 	if state.Name != "" && state.Name != id {
@@ -151,27 +151,15 @@ func isMissingOrigin(origin string) bool {
 	return strings.HasPrefix(origin, missingOriginPrefix)
 }
 
-// drawMissingLines draws the warning of each missing plugin of the frame as one line at the top of the sidebar, above its sections, with the
-// action of its state (docs/spec/plugins.md#missing-plugins). Each line has the height of the status line.
+// drawMissingLines draws the warning of each missing plugin of the frame as one line at the top of the sidebar, above its sections
+// (docs/spec/plugins.md#missing-plugins).
 func drawMissingLines(c *ui.Context, binder *Binder, frame SidebarFrame, metrics SidebarMetrics) {
-	theme := c.Theme()
 	for _, line := range frame.MissingLines {
 		// A line without a note is an error state, which the error path shows; the sidebar draws no line for it.
 		if line.Note == "" {
 			continue
 		}
-		label := line.Note
-		ui.Row(binder.Name(c, "core.sidebar.missing", frame.Sidebar+":"+line.Plugin)).FillWidth().Height(metrics.FootH).AlignItems(ui.Center).
-			Gap(metrics.StatusGap).PaddingX(metrics.StatusPad).Role(ui.RoleStatus).Label(label).Children(func() {
-			ui.Text(c, "⚠").SingleLine().FontSize(metrics.StatusText).TextColor(metrics.Warn)
-			ui.Text(c, label).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Grow(1).FontSize(metrics.StatusText).TextColor(metrics.Warn)
-			if line.Action != nil && binder.Declares(line.Action.Command) {
-				action := line.Action
-				binder.Press(c, "core.sidebar.missing", action.Command, frame.Sidebar+":"+line.Plugin, action.Params).Role(ui.RoleButton).Children(func() {
-					ui.Text(c, action.Label).NoWrap().FontSize(metrics.StatusText).TextColor(theme.Text)
-				})
-			}
-		})
+		missingLine(c, binder, frame, line, metrics)
 	}
 }
 
@@ -208,27 +196,6 @@ func (m *missingNotices) reconcile(sidebar, card string, lines []MissingLine) {
 		}
 	}
 	m.errors[sidebar] = errors
-}
-
-// drawSidebarNotice draws the notice of a sidebar in its status line: the title and the text, the first action and the close control, as the
-// card notice line draws them (docs/spec/notifications.md#sidebar-notice).
-func drawSidebarNotice(c *ui.Context, binder *Binder, notice *errorToast, metrics SidebarMetrics) {
-	theme := c.Theme()
-	label := notice.title
-	if notice.text != "" {
-		label += " · " + notice.text
-	}
-	ui.Text(c, "●").SingleLine().FontSize(metrics.StatusText).TextColor(metrics.Warn)
-	ui.Text(c, label).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Grow(1).FontSize(metrics.StatusText).TextColor(metrics.Warn)
-	if len(notice.actions) > 0 && binder.Declares(notice.actions[0].Command) {
-		action := notice.actions[0]
-		binder.Press(c, "core.notices.action", action.Command, notice.id, action.Params).Role(ui.RoleButton).Children(func() {
-			ui.Text(c, action.Label).NoWrap().FontSize(metrics.StatusText).TextColor(theme.Text)
-		})
-	}
-	binder.Press(c, "core.notices.close", "core.notices.close", notice.id, map[string]any{"id": notice.id}).Role(ui.RoleButton).Label("닫기").Children(func() {
-		ui.Text(c, "×").NoWrap().FontSize(metrics.StatusText).TextColor(theme.Text)
-	})
 }
 
 // missingPluginLine returns the state of a plugin for its missing-plugin line: its name and its row state in the plugin status of the
