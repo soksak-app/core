@@ -555,3 +555,113 @@ export function setList({ sets, editingId = null, usedBy, remainingOf, scope = "
   list.append(setNewButton({ scope }));
   return list;
 }
+
+/**
+ * Page head: the back link and the title with its description at the left, and the scope control and the folder caption at the right.
+ * back is a button or null; folder is the path of the project, or null when the page shows no folder (docs/spec/settings.md#page-head).
+ */
+export function pageHead({ back = null, title, description, scope = null, folder = null }) {
+  const head = element("header", "set-head");
+  const text = element("div", "set-head__text");
+  if (back !== null) text.append(back);
+  text.append(element("h2", "set-head__title", title), element("p", "set-caption set-head__desc", description));
+  const side = element("div", "set-head__scope");
+  if (scope !== null) side.append(scope);
+  if (folder !== null) side.append(folderCaption(folder));
+  head.append(text, side);
+  return head;
+}
+
+/** The folder caption: the path breaks after each space, hyphen and path separator, so the whole path stays inside the pane. */
+function folderCaption(path) {
+  const caption = element("p", "set-caption set-folder");
+  caption.dataset.expose = "core.settings-tab.folder";
+  for (const part of path.split(/(?<=[\/\\\- ])/)) {
+    caption.append(part);
+    if (/[\/\\\- ]$/.test(part)) caption.append(document.createElement("wbr"));
+  }
+  return caption;
+}
+
+/** The search field of the menu: the search icon at its start, and each typed text runs core.settings-tab.find {query}. */
+export function menuSearch(value) {
+  const field = element("div", "set-search");
+  field.innerHTML = designIcon("search");
+  const search = element("input", "text-field set-find");
+  search.type = "search";
+  search.placeholder = "설정 찾기";
+  search.value = value;
+  search.dataset.expose = "core.settings-tab.find";
+  search.dataset.live = "";
+  mark(search, "core.settings-tab.find", {}, "query");
+  field.append(search);
+  return field;
+}
+
+/** The menu: its search field and its groups in order (docs/spec/settings.md#menu). */
+export function menu(search, groups) {
+  const nav = element("nav", "set-menu");
+  nav.setAttribute("aria-label", "설정 메뉴");
+  nav.append(search, ...groups);
+  return nav;
+}
+
+/** A menu group: its label in bold small muted text, and its items. */
+export function menuGroup(label, items) {
+  const group = element("div", "set-menu__group");
+  group.append(element("p", "set-menu__label", label), ...items);
+  return group;
+}
+
+/**
+ * A menu item of the nav variant: its declared icon before its label, and the trailing elements after it. selected marks the item that
+ * the tab shows; its press runs command with params.
+ */
+export function navButton({ label, iconName, expose, command, params = {}, key, selected, trailing = [] }) {
+  const item = element("button", "ui-button set-button set-button--nav", label);
+  item.type = "button";
+  item.dataset.expose = expose;
+  item.dataset.key = key;
+  item.dataset.on = String(selected);
+  item.insertAdjacentHTML("afterbegin", designIcon(iconName));
+  mark(item, command, params);
+  item.append(...trailing);
+  return item;
+}
+
+/** The dot that an enabled plugin shows at the end of its menu item. */
+export function menuDot(title) {
+  const dot = element("span", "set-dot");
+  dot.title = title;
+  return dot;
+}
+
+/** The count at the end of a menu item. */
+export function menuCount(text) {
+  return element("span", "set-count", text);
+}
+
+/** The foot: the line of saving and the undo toast when one is shown (docs/spec/settings.md#saving-and-undo). */
+export function foot(saved, toast = null) {
+  const el = element("footer", "set-foot");
+  el.append(element("span", "set-foot__saved", saved));
+  if (toast !== null) el.append(toast);
+  return el;
+}
+
+/** The pane: the page or the search result, which the tab scrolls back to the top when scrollKey changes. */
+export function pane(scrollKey, children) {
+  const el = element("div", "set-pane");
+  el.dataset.expose = "core.settings-tab.pane";
+  el.dataset.scrollKey = scrollKey;
+  el.append(...children);
+  return el;
+}
+
+/** The main column: the page head when the search is not shown, the pane and the foot (docs/spec/settings.md#page-head). */
+export function mainColumn(head, pane, foot) {
+  const main = element("div", "set-main");
+  if (head !== null) main.append(head);
+  main.append(pane, foot);
+  return main;
+}

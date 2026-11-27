@@ -9,11 +9,11 @@
 // The event of the tab is the publication of its state: onSettingsTabFront calls fn(front) when the tab opens, closes or comes to the front,
 // and the status core.settings-tab changes with it.
 import { registry } from "./exposure.js";
-import { designIcon } from "./icons.js";
 import { commandOf, delegate, mark, run } from "./commands.js";
 import { EXPOSURE_ERRORS, ExposureError } from "@soksak/plugin-api";
 import { ALL_ROWS, GROUPS, PAGES, choicesOf } from "./settings-rows.js";
-import { badge, button, editable, element } from "./settings-controls.js";
+import { badge, button, editable } from "./settings-controls.js";
+import { foot, mainColumn, menu, menuCount, menuDot, menuGroup, menuSearch, navButton, pageHead, pane } from "./settings-components.js";
 import { state, setScope, projectSelected, projectTitle, projectFolder, shownValue } from "./settings-state.js";
 import { agentsPage, behaviorPage, diagPage, headScope, lookPage, scopeSegment, setupWarnings, workspacePage } from "./settings-pages.js";
 import { setRow, setsPage } from "./settings-sets.js";
@@ -132,18 +132,17 @@ const pluginKeys = (id) => [...Object.entries(settingDefinitions()).filter(([, d
 
 /** The page head: the back link, the title, the description, the scope control and the folder caption (docs/spec/settings.md#page-head). */
 function headEl() {
-  const head = element("header", "set-head");
-  const text = element("div", "set-head__text");
   let title;
   let description;
   let scope = null;
+  let back = null;
   if (state.page === "plugin") {
     const about = pluginAbout(state.plugin);
     title = about.name;
     description = about.description;
-    text.append(button(state.back === "browse" ? "‹ 찾아보기" : "‹ 설치된 플러그인", {
+    back = button(state.back === "browse" ? "‹ 찾아보기" : "‹ 설치된 플러그인", {
       expose: "core.settings-tab.back", command: "core.settings-tab.back", params: {}, variant: "link",
-    }));
+    });
     if (projectSelected()) scope = scopeSegment(pluginKeys(state.plugin));
   } else if (state.page === "installed") {
     title = "설치된 플러그인";
@@ -158,21 +157,8 @@ function headEl() {
     description = page.description;
     scope = headScope(state.page);
   }
-  text.append(element("h2", "set-head__title", title), element("p", "set-caption set-head__desc", description));
-  const head2 = element("div", "set-head__scope");
-  if (scope !== null) head2.append(scope);
-  if (state.scope === "project" && projectSelected()) {
-    const folder = element("p", "set-caption set-folder");
-    folder.dataset.expose = "core.settings-tab.folder";
-    // The whole path stays inside the pane: the caption breaks after each space, hyphen and path separator (docs/spec/settings.md#page-head).
-    for (const part of projectFolder().split(/(?<=[\/\\\- ])/)) {
-      folder.append(part);
-      if (/[\/\\\- ]$/.test(part)) folder.append(document.createElement("wbr"));
-    }
-    head2.append(folder);
-  }
-  head.append(text, head2);
-  return head;
+  const folder = state.scope === "project" && projectSelected() ? projectFolder() : null;
+  return pageHead({ back, title, description, scope, folder });
 }
 
 /** The content of the pane: the page in front, or the result of the search (docs/spec/settings.md#pages). */
@@ -198,10 +184,10 @@ function paneContent() {
 
 /** The menu item of a core or list page: its icon, its name and its badge or count at the end (docs/spec/settings.md#menu). */
 function navItem(page, label, iconName, badgeEl, selected) {
-  const item = button(label, { expose: "core.settings-tab.nav", command: "core.settings-tab.nav", params: { page }, key: `nav:${page}`, on: selected, variant: "nav" });
-  item.insertAdjacentHTML("afterbegin", designIcon(iconName));
-  if (badgeEl) item.append(badgeEl);
-  return item;
+  return navButton({
+    label, iconName, expose: "core.settings-tab.nav", command: "core.settings-tab.nav", params: { page }, key: `nav:${page}`, selected,
+    trailing: badgeEl ? [badgeEl] : [],
+  });
 }
 
 /** The badge of the menu item of agents: the count of setup parts that are not ok, in warn (docs/spec/settings.md#menu). */
@@ -212,67 +198,33 @@ function agentsBadge() {
 
 /** The menu: the search field, the group Settings, the group plugin, and the plugins that declare settings or accounts (docs/spec/settings.md#menu). */
 function menuEl() {
-  const nav = element("nav", "set-menu");
-  nav.setAttribute("aria-label", "설정 메뉴");
-  // The search field holds the search icon at its start (docs/spec/settings.md#menu).
-  const field = element("div", "set-search");
-  field.innerHTML = designIcon("search");
-  const search = element("input", "text-field set-find");
-  search.type = "search";
-  search.placeholder = "설정 찾기";
-  search.value = state.find;
-  search.dataset.expose = "core.settings-tab.find";
-  search.dataset.live = "";
-  mark(search, "core.settings-tab.find", {}, "query");
-  field.append(search);
-  nav.append(field);
   const searching = state.find !== "";
-  const core = element("div", "set-menu__group");
-  core.append(element("p", "set-menu__label", "설정"));
-  for (const page of PAGES) {
+  const groups = [];
+  groups.push(menuGroup("설정", PAGES.map((page) => {
     const badgeEl = page.id === "agents" ? agentsBadge() : null;
-    core.append(navItem(page.id, page.name, page.icon, badgeEl, !searching && state.page === page.id));
-  }
-  nav.append(core);
-  const plugins = element("div", "set-menu__group");
-  plugins.append(element("p", "set-menu__label", "플러그인"));
+    return navItem(page.id, page.name, page.icon, badgeEl, !searching && state.page === page.id);
+  })));
   const inst = installedBadge();
-  plugins.append(navItem("installed", "설치됨", "settings-installed", inst.tone ? badge(inst.text, inst.tone, { title: inst.title }) : element("span", "set-count", inst.text), !searching && state.page === "installed"));
   const catalog = pluginOperations.status().plugins.length;
-  plugins.append(navItem("browse", "찾아보기", "search", element("span", "set-count", String(catalog)), !searching && state.page === "browse"));
-  nav.append(plugins);
+  groups.push(menuGroup("플러그인", [
+    navItem("installed", "설치됨", "settings-installed", inst.tone ? badge(inst.text, inst.tone, { title: inst.title }) : menuCount(inst.text), !searching && state.page === "installed"),
+    navItem("browse", "찾아보기", "search", menuCount(String(catalog)), !searching && state.page === "browse"),
+  ]));
   const items = pluginMenuItems();
   if (items.length) {
-    const group = element("div", "set-menu__group");
-    group.append(element("p", "set-menu__label", "설정이 있는 플러그인"));
-    for (const row of items) {
-      const item = button(row.name, {
-        expose: "core.settings-tab.plugin-item", command: "core.settings-tab.plugin", params: { plugin: row.id }, key: `plugin:${row.id}`,
-        on: !searching && state.page === "plugin" && state.plugin === row.id, variant: "nav",
-      });
-      // The chevron comes before the name; an enabled plugin shows the dot at the end, a disabled one the badge Off (docs/spec/settings.md#menu).
-      item.insertAdjacentHTML("afterbegin", designIcon("chevron"));
-      if (row.installed.enabled) {
-        const dot = element("span", "set-dot");
-        dot.title = "사용 중";
-        item.append(dot);
-      } else {
-        item.append(badge("꺼짐", "neutral"));
-      }
-      group.append(item);
-    }
-    nav.append(group);
+    // The chevron comes before the name; an enabled plugin shows the dot at the end, a disabled one the badge Off (docs/spec/settings.md#menu).
+    groups.push(menuGroup("설정이 있는 플러그인", items.map((row) => navButton({
+      label: row.name, iconName: "chevron", expose: "core.settings-tab.plugin-item", command: "core.settings-tab.plugin", params: { plugin: row.id },
+      key: `plugin:${row.id}`, selected: !searching && state.page === "plugin" && state.plugin === row.id,
+      trailing: [row.installed.enabled ? menuDot("사용 중") : badge("꺼짐", "neutral")],
+    }))));
   }
-  return nav;
+  return menu(menuSearch(state.find), groups);
 }
 
 /** The foot: the line of saving and the undo toast (docs/spec/settings.md#saving-and-undo). */
 function footEl() {
-  const foot = element("footer", "set-foot");
-  foot.append(element("span", "set-foot__saved", "✓ 바꾼 값은 바로 저장된다"));
-  const toast = undoElement();
-  if (toast !== null) foot.append(toast);
-  return foot;
+  return foot("✓ 바꾼 값은 바로 저장된다", undoElement());
 }
 
 /** The key of the visible content: a change of the page, the scope, the plugin, the edited set or the search starts at the top. */
@@ -280,19 +232,11 @@ const scrollKey = () => JSON.stringify([state.page, state.scope, state.plugin, s
 
 /** The main column: the page head and the pane, or the search result in place of the head and the pane (docs/spec/settings.md#search). */
 function mainEl() {
-  const main = element("div", "set-main");
-  const pane = element("div", "set-pane");
-  pane.dataset.expose = "core.settings-tab.pane";
-  pane.dataset.scrollKey = scrollKey();
+  const key = scrollKey();
   const query = state.find.trim();
-  if (query !== "") {
-    pane.append(...searchPage(query));
-  } else {
-    main.append(headEl());
-    pane.append(...paneContent());
-  }
-  main.append(pane, footEl());
-  return main;
+  if (query !== "") return mainColumn(null, pane(key, searchPage(query)), footEl());
+  const head = headEl();
+  return mainColumn(head, pane(key, paneContent()), footEl());
 }
 
 /** Starts or stops the reads of the pages that show them, and only while the tab is in front (docs/spec/settings.md#pages). */
