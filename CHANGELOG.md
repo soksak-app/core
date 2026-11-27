@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1250-2-4: The layout-probe fixture declares its settings as a page, and its unit tests pass 16 of 16.
 - F1217-17-21: The declared rows of the rows section use the scope `global`, the term of the settings spec and of settingsPages, instead of `common`.
 - F1217-17-28: The mygo settings tests expect the language row as a select box of four values, because the Japanese menu language added the fourth value.
 - F1290-8: The declared Badge and Chip items of the settings tab draw their badges and chips through the chip row component.
