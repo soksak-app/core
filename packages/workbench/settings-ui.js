@@ -16,7 +16,7 @@ import { ALL_ROWS, GROUPS, PAGES, choicesOf } from "./settings-rows.js";
 import { badge, button, editable, element } from "./settings-controls.js";
 import { state, setScope, projectSelected, projectTitle, projectFolder, shownValue } from "./settings-state.js";
 import { agentsPage, behaviorPage, diagPage, headScope, lookPage, scopeSegment, setupWarnings, workspacePage } from "./settings-pages.js";
-import { setRow, setsPage } from "./settings-sets.js";
+import { setRowOf, setsPage } from "./settings-sets.js";
 import { browsePage, installedBadge, installedPage, pluginMenuItems, pluginPage } from "./settings-plugins.js";
 import { searchPage, searchResults } from "./settings-search.js";
 import { tabErrors } from "./settings-errors.js";
@@ -507,7 +507,7 @@ function patchRows(keys, changed) {
     for (const set of changed) {
       const shown = root.querySelector(`.set-set[data-set="${CSS.escape(set.id)}"]`);
       if (shown === null) return false;
-      shown.replaceWith(setRow(set));
+      shown.replaceWith(setRowOf(set));
     }
   }
   const names = new Set(keys.map((key) => {

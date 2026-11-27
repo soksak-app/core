@@ -2,7 +2,7 @@
 // The settings module supplies the content and its state: mount(container) draws the content, front() tells whether the settings tab is in front,
 // and open() tells whether the window has a settings tab. Each is injected so that the chip depends on no module that does not yet export it.
 import { bind } from "./commands.js";
-import { icon } from "./icons.js";
+import { chipClose, chipOpen, closedHintContent } from "./settings-components.js";
 
 /**
  * The value of body[data-screen]: the settings tab is a tab of the work screen, so while it is in front on the project home, the
@@ -20,9 +20,9 @@ export function createSettingsChip(root, container, { mount, front, open, hint =
   if (typeof mount !== "function" || typeof front !== "function" || typeof open !== "function") {
     throw new Error("the settings chip needs the mount, front and open functions of the settings module");
   }
-  root.innerHTML = `<button type="button" class="settings-chip__open" data-expose="core.settings-tab.chip">${icon("settings")}설정</button><button type="button" class="settings-chip__close" data-expose="core.settings-tab.close" aria-label="설정 탭 닫기">×</button>`;
-  const openButton = root.querySelector(".settings-chip__open");
-  const closeButton = root.querySelector(".settings-chip__close");
+  const openButton = chipOpen();
+  const closeButton = chipClose();
+  root.replaceChildren(openButton, closeButton);
   bind(openButton, "core.settings.open", {});
   bind(closeButton, "core.settings.close", {});
   let mounted = false;
@@ -32,8 +32,9 @@ export function createSettingsChip(root, container, { mount, front, open, hint =
   let closed = false;
   if (hint) {
     hint.className = "closed-hint";
-    hint.innerHTML = '<span class="closed-hint__text">설정이 닫혀 있다</span><button type="button" class="closed-hint__open" data-expose="core.settings-tab.reopen">설정 열기</button>';
-    bind(hint.querySelector(".closed-hint__open"), "core.settings.open", {});
+    const hintContent = closedHintContent();
+    hint.replaceChildren(...hintContent);
+    bind(hintContent[1], "core.settings.open", {});
   }
   /** Draws the chip for the current state. The content is mounted once, the first time the settings tab is in front. work tells whether the work screen is in front, where the hint shows. */
   function draw(work = false) {

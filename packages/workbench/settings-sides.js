@@ -3,7 +3,6 @@
 import { SIDE_NAMES } from "./window-sidebars.js";
 import { order, button as componentButton } from "./settings-components.js";
 import { badge, chip, element, select, toggle, editable } from "./settings-controls.js";
-import { icon } from "./icons.js";
 import { isOverridden, projectTitle, state, writeScope, shownValue, projectSelected } from "./settings-state.js";
 import { overridden, scopedValue } from "./settings.js";
 
@@ -66,14 +65,9 @@ function rowMarks(order, side, place, plugin, workspace) {
   return marks;
 }
 
-/**
- * The reset button of the project overrides, which resets the given keys with one core.settings.reset. Its icon is the reset icon of the
- * core icon table, the one that the reset control of a row draws (docs/spec/settings.md#order-rows).
- */
+/** The reset button of the project overrides, which resets the given keys with one core.settings.reset (docs/spec/settings.md#order-rows). */
 function resetButton(label, keys) {
-  const el = componentButton({ label, variant: "ghost", size: "sm", command: "core.settings.reset", params: { keys, scope: "project" }, expose: "core.settings-tab.reset" });
-  el.insertAdjacentHTML("afterbegin", icon("rotate-cw"));
-  return el;
+  return componentButton({ label, variant: "ghost", size: "sm", icon: "reset", command: "core.settings.reset", params: { keys, scope: "project" }, expose: "core.settings-tab.reset" });
 }
 
 /**

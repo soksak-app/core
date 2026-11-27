@@ -20,7 +20,87 @@ const BUTTON_SIZES = ["md", "sm"];
 const TONES = ["ok", "warn", "err", "acc", "neutral"];
 
 /**
- * Button: a variant (primary, secondary, ghost or danger), a size (md 28 or sm 24), an optional declared icon before the label, and an
+ * Toast: the status line of the foot with its text and the button 되돌리기 that runs core.settings-tab.undo (docs/spec/settings.md#toast).
+ */
+export function toast({ text }) {
+  const el = element("div", "set-toast");
+  el.setAttribute("role", "status");
+  el.dataset.expose = "core.settings-tab.toast";
+  el.append(element("span", "set-toast__text", text));
+  el.append(button({ label: "되돌리기", variant: "ghost", size: "sm", command: "core.settings-tab.undo", params: {}, expose: "core.settings-tab.undo" }));
+  return el;
+}
+
+/** The chip button of the settings tab: the gear and the label 설정, which runs core.settings.open (docs/spec/settings.md#opening-and-closing). */
+export function chipOpen() {
+  const el = element("button", "settings-chip__open");
+  el.type = "button";
+  el.dataset.expose = "core.settings-tab.chip";
+  el.insertAdjacentHTML("afterbegin", designIcon("settings"));
+  el.append("설정");
+  return el;
+}
+
+/** The close control of the chip, which runs core.settings.close (docs/spec/settings.md#opening-and-closing). */
+export function chipClose() {
+  const el = element("button", "settings-chip__close", "×");
+  el.type = "button";
+  el.dataset.expose = "core.settings-tab.close";
+  el.setAttribute("aria-label", "설정 탭 닫기");
+  return el;
+}
+
+/**
+ * The content of the hint of a closed settings tab: its text and the button 설정 열기 with the gear icon, which runs core.settings.open
+ * (docs/spec/settings.md#opening-and-closing).
+ */
+export function closedHintContent() {
+  const text = element("span", "closed-hint__text", "설정이 닫혀 있다");
+  const open = button({ label: "설정 열기", variant: "primary", size: "sm", icon: "settings", command: "core.settings.open", expose: "core.settings-tab.reopen" });
+  return [text, open];
+}
+
+/** Caption: one line of muted help text, with the class of the place that shows it (docs/spec/settings.md#search). */
+export function caption(text, className = null) {
+  return element("p", className === null ? "set-caption" : `set-caption ${className}`, text);
+}
+
+/**
+ * The head of a search result: its title, its count line, and the scope segment or the badge that the caller passes
+ * (docs/spec/settings.md#search).
+ */
+export function searchHead({ query, countLine, scope }) {
+  const head = element("div", "set-search__head");
+  head.append(element("h2", "set-search__title", `“${query}” 찾기`), caption(countLine), scope);
+  return head;
+}
+
+/** The list of the installed plugins of a search result (docs/spec/settings.md#search). */
+export function pluginList(rows) {
+  const list = element("div", "set-plugin-list");
+  list.append(...rows);
+  return list;
+}
+
+/**
+ * The card of a search result that names the catalog plugins which are not installed, with the button that opens the browse page on the
+ * query (docs/spec/settings.md#search).
+ */
+export function browseCard({ count, names, query }) {
+  const card = element("div", "set-browse-card");
+  card.append(caption(`찾아보기에 ${count}개 더 있다`), caption(names));
+  card.append(button({ label: "찾아보기에서 보기", variant: "secondary", size: "sm", command: "core.settings-tab.browse", params: { query }, expose: "core.settings-tab.browse-find" }));
+  return card;
+}
+
+/** A row of chips and badges in one line, which the page places as one control (docs/spec/settings.md#controls). */
+export function chipRow(nodes) {
+  const wrap = element("span", "set-chips");
+  wrap.append(...nodes);
+  return wrap;
+}
+
+/** Button: a variant (primary, secondary, ghost or danger), a size (md 28 or sm 24), an optional declared icon before the label, and an
  * icon-only form that keeps its label as its name and title. Its press runs command with params.
  */
 export function button({ label, variant = "secondary", size = "md", icon = null, iconOnly = false, disabled = false, command, params = {},
@@ -243,7 +323,7 @@ const ADDRESS_ERROR = "http:// 또는 https:// 로 시작";
  * error line under the field, keeps the typed text and runs no command (docs/spec/settings.md#dependency-and-validation-rules).
  */
 export function text({ key, now = "", kind = "text", placeholder = null, maxLength = null, mono = kind === "address", label = null, disabled = false,
-  command = "core.settings.change", params = null, scope = "common", valueName = "value", expose = "core.settings-tab.text", error = null }) {
+  command = "core.settings.change", params = null, scope = "common", valueName = "value", expose = "core.settings-tab.text", error = null, validate = null }) {
   if (kind !== "text" && kind !== "address") throw new Error(`text kind ${kind} of ${key} is not text or address`);
   const wrap = element("div", "set-text-w");
   const input = element("input", `set-input${mono ? " set-input--mono" : ""}`);
@@ -269,17 +349,23 @@ export function text({ key, now = "", kind = "text", placeholder = null, maxLeng
     line.append(message);
     showTabError(where, message);
   };
+  // validate(value) gives the message of a value that is shown while it is typed; error is a fixed message of the whole field.
+  const messageOf = (value) => {
+    if (validate !== null) return validate(value);
+    return error ?? (kind === "address" && !isSettingAddress(value) ? ADDRESS_ERROR : null);
+  };
   const check = () => {
-    const message = error ?? (kind === "address" && !isSettingAddress(input.value) ? ADDRESS_ERROR : null);
+    const message = messageOf(input.value);
     show(message);
     return message === null;
   };
   // An invalid value stops its change before the delegated root of the tab, so the stored value stays.
   input.addEventListener("change", (e) => { if (!check()) e.stopPropagation(); });
-  input.addEventListener("input", () => { if (kind === "address") check(); });
+  input.addEventListener("input", () => { if (kind === "address" || validate !== null) check(); });
   wrap.append(input, line);
   if (error !== null) show(error);
   else if (kind === "address" && !isSettingAddress(now)) show(ADDRESS_ERROR);
+  else if (validate !== null) show(validate(now));
   return wrap;
 }
 
@@ -480,7 +566,7 @@ export function setEditor({ set, remaining, scope = "common" }) {
   root.dataset.set = set.id;
   root.append(element("span", "lab", "이름"), text({
     key: `${set.id}.title`, now: set.title, kind: "text", label: "세트 이름", command: "core.settings.sets.update", params: { id: set.id, scope },
-    valueName: "title", scope, expose: "core.settings-tab.set-title", error: set.title.trim() === "" ? "이름이 필요하다." : null,
+    valueName: "title", scope, expose: "core.settings-tab.set-title", validate: (value) => (value.trim() === "" ? "이름이 필요하다." : null),
   }));
   const layout = element("span", "set-segmented");
   layout.setAttribute("role", "group");
@@ -502,7 +588,7 @@ export function setEditor({ set, remaining, scope = "common" }) {
   } else {
     const chips = element("div", "set-chips");
     set.sections.forEach((section, index) => chips.append(chip({
-      text: section.label, key: section.id, missing: section.missing ? `${section.label}(${section.id}) 플러그인 필요` : null,
+      text: section.label, key: section.id, missing: section.missing,
       remove: { command: "core.settings.sets.row", params: { id: set.id, action: "remove", index, scope } },
     })));
     sections.append(chips);
@@ -530,10 +616,10 @@ export function setNewButton({ scope = "common" }) {
  * `탭` or `목록`, the line `· 쓰는 곳: <list>` when a link uses the set, and the section chips with the missing form; then the button
  * 편집, or 완료 while the set is edited, and 삭제, which runs core.settings-tab.confirm {kind: "set", id, answer: "ask"}.
  */
-export function setRow({ set, usedBy, editing = false, scope = "common" }) {
-  const row = element("div", "set-set");
+export function setRow({ set, usedBy, editing = false, confirming = false, warnings = [], scope = "common" }) {
+  const row = element("div", editing ? "set-set set-set--on" : "set-set");
   row.dataset.set = set.id;
-  if (editing) row.classList.add("set-set--on");
+  row.dataset.expose = "core.settings-tab.set-card";
   const body = element("div", "set-set__body");
   const head = element("span", "set-set__head");
   head.append(element("span", "set-set__title", set.title.trim() === "" ? "(이름 없음)" : set.title));
@@ -543,17 +629,33 @@ export function setRow({ set, usedBy, editing = false, scope = "common" }) {
   const chips = element("div", "set-chips");
   if (set.sections.length === 0) chips.append(element("span", "set-caption", "섹션 없음"));
   for (const section of set.sections) {
-    chips.append(chip({ text: section.label, key: section.id, missing: section.missing ? `${section.label}(${section.id}) 플러그인 필요` : null }));
+    chips.append(chip({ text: section.label, key: section.id, missing: section.missing }));
   }
-  body.append(chips);
+  body.append(chips, ...warnings);
   const actions = element("div", "set-set__actions");
-  actions.append(button({
-    label: editing ? "완료" : "편집", variant: editing ? "primary" : "secondary", size: "sm",
-    command: "core.settings-tab.edit", params: { set: editing ? null : set.id }, expose: "core.settings-tab.edit",
-  }));
-  actions.append(button({ label: "삭제", variant: "ghost", size: "sm", command: "core.settings-tab.confirm", params: { kind: "set", id: set.id, answer: "ask" }, expose: "core.settings-tab.delete" }));
+  if (confirming) {
+    actions.append(setConfirm({ set, uses: usedBy }));
+  } else {
+    actions.append(button({
+      label: editing ? "완료" : "편집", variant: editing ? "primary" : "secondary", size: "sm",
+      command: "core.settings-tab.edit", params: { set: editing ? null : set.id }, expose: "core.settings-tab.edit",
+    }));
+    actions.append(button({ label: "삭제", variant: "ghost", size: "sm", command: "core.settings-tab.confirm", params: { kind: "set", id: set.id, answer: "ask" }, expose: "core.settings-tab.delete" }));
+  }
   row.append(body, actions);
   return row;
+}
+
+/**
+ * The confirmation of a removal under the row of a set: its line, and the buttons 취소 (answer no) and 삭제 (answer yes). A set that a link
+ * uses becomes unused when it is removed, so the line says so (docs/spec/settings.md#stored-sets-and-links).
+ */
+export function setConfirm({ set, uses }) {
+  const wrap = element("div", "set-confirm");
+  wrap.append(caption(uses.length > 0 ? "쓰는 곳은 “사용 안 함”이 된다." : "삭제할까?"));
+  wrap.append(button({ label: "취소", variant: "ghost", size: "sm", command: "core.settings-tab.confirm", params: { kind: "set", id: set.id, answer: "no" }, expose: "core.settings-tab.confirm-no" }));
+  wrap.append(button({ label: "삭제", variant: "danger", size: "sm", command: "core.settings-tab.confirm", params: { kind: "set", id: set.id, answer: "yes" }, expose: "core.settings-tab.confirm-yes" }));
+  return wrap;
 }
 
 /**
@@ -561,10 +663,11 @@ export function setRow({ set, usedBy, editing = false, scope = "common" }) {
  * and the button 새 세트 below them. usedBy(id) gives the names of the sides and plugin windows that use the set, and remainingOf(set)
  * gives the registered sections that the set does not contain.
  */
-export function setList({ sets, editingId = null, usedBy, remainingOf, scope = "common" }) {
+export function setList({ sets, editingId = null, confirmingId = null, usedBy, remainingOf, warningsOf = () => [], scope = "common", emptyLine = null }) {
   const list = element("div", "sets");
+  if (sets.length === 0 && emptyLine !== null) list.append(caption(emptyLine));
   for (const set of sets) {
-    list.append(setRow({ set, usedBy: usedBy(set.id), editing: set.id === editingId, scope }));
+    list.append(setRow({ set, usedBy: usedBy(set.id), editing: set.id === editingId, confirming: set.id === confirmingId, warnings: warningsOf(set), scope }));
     if (set.id === editingId) list.append(setEditor({ set, remaining: remainingOf(set), scope }));
   }
   list.append(setNewButton({ scope }));

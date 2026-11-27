@@ -151,6 +151,6 @@ test("the sets page draws the set name as a text field that fills its row", asyn
   await ctx.run("core.settings-tab.edit", { set: "set-1" });
   const title = document.querySelector('[data-expose="core.settings-tab.set-title"]');
   assert.ok(title, "the set name has no field");
-  assert.ok(title.classList.contains("text-field"), "the set name does not fill its row");
+  assert.ok(title.classList.contains("set-input"), "the set name is not the text field of the set");
   assert.equal(title.value, "탐색기");
 });

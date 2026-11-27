@@ -18,10 +18,10 @@ const ctx = await startSettingsTab(null, {
 await openSettingsTab(ctx);
 await ctx.run("core.settings-tab.nav", { page: "sets" });
 await ctx.run("core.settings.sets.create", { scope: "common" });
-const setId = document.querySelector('input[data-set^="title:"]').dataset.set.slice("title:".length);
+const setId = document.querySelector('input[data-set$=".title"]').dataset.set.slice(0, -".title".length);
 await ctx.run("core.settings-tab.edit", { set: setId });
 
-const field = () => document.querySelector(`input[data-set="title:${setId}"]`);
+const field = () => document.querySelector(`input[data-set="${setId}.title"]`);
 const lineShown = () => document.body.textContent.includes("이름이 필요하다.");
 
 test("an empty name shows the line 이름이 필요하다. under the field", () => {

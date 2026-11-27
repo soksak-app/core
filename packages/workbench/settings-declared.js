@@ -42,12 +42,7 @@ function sourceOf(item) {
 registerSource("core.setup", () => setupParts.status());
 
 /** The state badges of a source: each value is {label, tone}. A source that gives null draws no badge. */
-const badges = (item) => {
-  const wrap = document.createElement("span");
-  wrap.className = "set-chips";
-  wrap.append(...(sourceOf(item) ?? []).map(({ label, tone }) => set.badge({ text: label, tone })));
-  return wrap;
-};
+const badges = (item) => set.chipRow((sourceOf(item) ?? []).map(({ label, tone }) => set.badge({ text: label, tone })));
 
 /** The state badge of a setup part (docs/spec/settings.md#status-rows): a part with reason differs shows 다름, one with reason absent 없음. */
 function partBadge(part) {
@@ -100,15 +95,12 @@ const COMPONENTS = {
   Search: (item) => ({ control: set.search({ placeholder: item.placeholder ?? item.label, command: item.command, expose: "core.settings-tab.find" }) }),
   Badge: (item) => ({ control: badges(item) }),
   Chip: (item) => {
-    const wrap = document.createElement("span");
-    wrap.className = "set-chips";
     // default: a Chip without remove has no × on its chips; remove is a boolean, and × runs the item command with the value of the chip.
     const removable = item.remove === true;
     // A Chip with source takes its {value, label} list from the source; a source that gives null draws no chip.
     const options = item.source === undefined ? optionsOf(item) : (sourceOf(item) ?? []).map(({ value, label }) => [value, label]);
-    wrap.append(...options.map(([value, label]) => set.chip({ text: label, key: String(value),
-      remove: removable ? { command: item.command, params: { value } } : null })));
-    return { control: wrap };
+    return { control: set.chipRow(options.map(([value, label]) => set.chip({ text: label, key: String(value),
+      remove: removable ? { command: item.command, params: { value } } : null }))) };
   },
   Order: (item, disabled) => ({
     control: set.order({ key: item.key, now: shownValue(item.key), labels: SIDE_NAMES, disabled, scope: writeScope(), ...declaredOrderRows(item) }), wide: true,

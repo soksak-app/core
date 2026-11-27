@@ -23,7 +23,7 @@ test("the editor of an edited set has the button 완료, and its row shows 완�
   const root = dom.window.document.createElement("div");
   root.append(...setsPage());
   const row = root.querySelector('.set-set[data-set="one"]');
-  const editor = root.querySelector('.set-editor[data-set="one"]');
+  const editor = root.querySelector('.set-edit[data-set="one"]');
   assert.ok(row && editor, "the row and the editor of the set are drawn");
   const rowLabels = [...row.querySelectorAll("button")].map((button) => button.textContent);
   assert.equal(rowLabels.includes("완료"), true, "the row shows 완료 while the set is edited");

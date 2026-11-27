@@ -5,6 +5,8 @@
 
 ## 2026-11-27
 
+- F1290-8: The declared Badge and Chip items of the settings tab draw their badges and chips through the chip row component.
+- F1290-4: The toast, chip, search, sidebar sets and reset of the settings tab draw through components of the component set.
 - F1217-17-24-4: The window snapshot element items carry `disabled`, true while the element takes no action; the web items report it from the DOM disabled state, and the exposure spec defines the member.
 - F1217-17-24-3: The mygo settings stepper moves by the declared step of its row, which is 1 when the row declares none; a declared step below 1 is refused with the row name.
 - F1217-17-24-1: The mygo settings stepper of a bounded integer draws the design: 26-point − and + buttons, a 40-point number input with the unit inside, a typed value sent as typed, and − and + taking no press at the bounds.
