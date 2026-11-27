@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1290: Every visible object of every screen, including one that appears once, is a component of the set, and every screen reuses one component per object.
 - F1295: The Go host theme-record test ends its waits at a deadline and names the records, probe events and host errors it saw, and waits for the first call of the second view.
 - F1277: The checklist records the surface test window and the window-check drawing items with their results.
 - F1290-3: The component check moves to the settings series; main runs no settings component check until its findings are converted.
