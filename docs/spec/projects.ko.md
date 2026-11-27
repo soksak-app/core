@@ -31,7 +31,7 @@
 
    홈을 보이면 첫 줄이 선택된다. ↑와 ↓는 step −1 또는 1로 `core.home.select {step}`을 실행하며, 목록 끝에서 돌아간다. Enter는 `core.home.open`을 실행해 선택한 줄을 연다. 홈은 이 절에 적힌 키 밖의 다른 키를 묶지 않는다.
 5. `/` 또는 `~`로 시작하고 맞는 프로젝트가 없는 검색어는 줄 이 경로를 프로젝트로 연다를 추가한다. 이 줄은 고정폭 글꼴의 경로와 기본 버튼 열기(element `core.home.path`)를 가진다. 버튼은 `core.home.open-path {path}`를 실행하며, 이는 경로를 프로젝트로 연다. Git 주소([프로젝트 폴더](#프로젝트-폴더))이고 맞는 프로젝트가 없는 검색어는 고정폭 글꼴의 주소와 기본 작은 버튼 git 저장소 가져오기(element `core.home.clone`)를 가진 줄을 추가하며, 이 버튼은 `core.home.clone {address}`를 실행한다. 그 밖에 맞는 프로젝트가 없는 검색어는 "“<query>”와 맞는 프로젝트가 없다."를 보인다(element `core.home.no-results`).
-6. 키 안내 줄: ↑↓ 이동, Enter 열기, ⌘⌫ 목록에서 빼기, ⌘, 설정. ⌘⌫ 키는 선택한 줄에 `core.home.confirm {answer: "ask"}`를 실행하고, ⌘, 키는 `core.settings.open`을 실행한다([설정](settings.ko.md)). 이 줄은 홈이 묶은 키만 적는다.
+6. 키 안내 줄: ↑↓ 이동, Enter 열기, ⌘⌫ 목록에서 빼기, ⌘, 설정 · 플러그인. ⌘⌫ 키는 선택한 줄에 `core.home.confirm {answer: "ask"}`를 실행하고, ⌘, 키는 `core.settings.open`을 실행한다([설정](settings.ko.md)). 이 줄은 홈이 묶은 키만 적는다.
 
 프로젝트 홈의 제목줄에는 설정 버튼 하나만 보인다([창 도구](external-sidebars.ko.md#창-도구)). 제목줄 로고는 `core.projects.browse`를 실행한다. 이 명령은 현재 작업을 유지하면서 그 창에 프로젝트 홈을 보여 준다. 작업 화면의 상태 막대에 있는 항목 홈은 `core.home.show`를 실행하며, 같은 방식으로 그 창에 프로젝트 홈을 보여 준다. 프로젝트를 선택하거나 작업으로 돌아오면 작업 화면을 복원한다. 새 창은 항상 프로젝트가 배정되지 않은 창을 만든다. macOS에서는 모든 창을 닫아도 이 동작을 쓸 수 있도록 앱을 유지한다. Command/Ctrl+Shift+N과 macOS Dock 메뉴는 같은 동작을 실행한다. 프로젝트 홈은 프로젝트 작업 화면에서 돌아온 경우에도 항상 공통 설정을 쓴다. 작업 화면으로 돌아가면 그 프로젝트의 덮어쓰기를 다시 적용한다.
 

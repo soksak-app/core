@@ -287,7 +287,7 @@ func (s *Shell) drawHomeRemove(c *ui.Context, project projectRecord) {
 
 // drawHomeKeys draws the key hint line. Only the keys that the home binds are named.
 func (s *Shell) drawHomeKeys(c *ui.Context) {
-	ui.Text(c, "↑↓ 이동, Enter 열기, ⌘⌫ 목록에서 빼기, ⌘, 설정").LineHeight(s.metrics.lineHeight).FontSize(s.textCaption()).TextColor(s.palette.Muted)
+	ui.Text(c, "↑↓ 이동, Enter 열기, ⌘⌫ 목록에서 빼기, ⌘, 설정 · 플러그인").LineHeight(s.metrics.lineHeight).FontSize(s.textCaption()).TextColor(s.palette.Muted)
 }
 
 // uiButton gives a pressable element the look of .ui-button, and the primary look of the home buttons with primary.

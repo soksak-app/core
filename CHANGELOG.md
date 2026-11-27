@@ -5,6 +5,7 @@
 
 ## 2026-11-28
 - F1217-17-7-6: The browse card below the installed plugin rows is a dashed row box with its declared gap, space above, padding and radius.
+- F1290-23-7: The key hint line of the project home ends with 설정 · 플러그인.
 - F1217-17-7-5: The web plugin row shows its meta line as the element .set-plugin-meta, in the mono font of 11 points and the fg3 token, below its name line.
 - F1217-17-7-4: The web plugin row is a two-column grid: the lead holds the letter icon and the head, and the actions take the 260-point column, with the gap and padding of the declared metrics set-plugin-row-gap, set-plugin-row-pad-y and set-plugin-row-pad-x.
 - F1290-23-4: The three action buttons of the home are the declared height home-acts-h.
