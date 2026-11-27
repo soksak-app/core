@@ -1,6 +1,7 @@
 // The project and space tab strips of the first rows: the tabs, their rename field, and the draw that keeps a pressed tab.
 import { keepChildren } from "./keep-children.js";
 import { drawActivity } from "./activity.js";
+import * as parts from "./components-bar.js";
 
 /** The places of the project tabs (settings projectTabs). */
 const PLACES = ["top", "bottom", "left", "right"];
@@ -23,10 +24,8 @@ export function createBarTabs({ projects, projectBar, projectRow, spaceBar, work
    */
   function tab(text, on, { dot, pick, close, rename, expose, closeExpose, activity }) {
     if (rename && renaming?.kind === rename.kind && renaming.id === rename.id) return renameField();
-    const el = document.createElement("button");
-    el.className = "bar-tab";
+    const el = parts.barTab();
     el.dataset.expose = expose;
-    el.type = "button";
     el.dataset.on = String(on);
     el.title = text;
     // The project color is shown as the background of the selected tab. No separate mark is used.
@@ -34,9 +33,7 @@ export function createBarTabs({ projects, projectBar, projectRow, spaceBar, work
       el.dataset.tinted = "true";
       el.style.setProperty("--project-color", dot);
     }
-    const name = document.createElement("span");
-    name.className = "bar-tab__name";
-    name.textContent = text;
+    const name = parts.barTabName(text);
     el.appendChild(name);
     drawActivity(el, name, activity.activity, activity.expose);
     bind(el, pick.command, pick.params);
@@ -45,11 +42,8 @@ export function createBarTabs({ projects, projectBar, projectRow, spaceBar, work
       el.addEventListener("dblclick", () => run("core.rename.begin", rename));
     }
     if (close) {
-      const x = document.createElement("span");
-      x.className = "bar-tab__x";
+      const x = parts.barTabClose();
       x.dataset.expose = closeExpose;
-      x.setAttribute("role", "button");
-      x.textContent = "✕";
       bind(x, close.command, close.params, { stop: true });
       el.appendChild(x);
     }
@@ -61,8 +55,7 @@ export function createBarTabs({ projects, projectBar, projectRow, spaceBar, work
 
   /** Input field in the place of the tab being renamed. Enter confirms, Escape cancels, and losing focus confirms. */
   function renameField() {
-    const input = document.createElement("input");
-    input.className = "bar-tab__root";
+    const input = parts.barRenameField();
     input.dataset.expose = "core.rename.input";
     input.value = renaming.value;
     // The entered value is recorded with core.rename.set. The confirmation uses that value.
@@ -131,11 +124,8 @@ export function createBarTabs({ projects, projectBar, projectRow, spaceBar, work
 
   /** Creates the "+" button. */
   function addTabButton(text, command, expose) {
-    const b = document.createElement("button");
-    b.className = "bar-tab bar-tab--add";
+    const b = parts.barAddButton(text);
     b.dataset.expose = expose;
-    b.type = "button";
-    b.textContent = text;
     bind(b, command);
     return b;
   }
@@ -167,8 +157,7 @@ export function createBarTabs({ projects, projectBar, projectRow, spaceBar, work
       column = null;
     }
     if (sided && !column) {
-      column = document.createElement("div");
-      column.className = `project-column project-column--${place}`;
+      column = parts.projectColumn(place);
       column.dataset.expose = "core.projects.column";
       // The left column stands before the work area and the right column after it, so the column is the outer edge of the window.
       if (place === "left") workarea.prepend(column);
