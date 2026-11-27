@@ -113,6 +113,21 @@ func integerValue(value any) (float64, bool) {
 
 // isText reports whether the value is a non-empty string (isText of the reader).
 // isSideOrder reports whether the value holds the four sides, each once (isSideOrder of the reader).
+// isRowControl reports whether an entry of rowControls is "toggle", or {select: "sidebar-sets", prefix} with a text prefix
+// (docs/spec/settings.md#controls).
+func isRowControl(entry any) bool {
+	if entry == "toggle" {
+		return true
+	}
+	object, isObject := entry.(map[string]any)
+	if !isObject || len(object) != 2 {
+		return false
+	}
+	source, _ := object["select"].(string)
+	_, isText := object["prefix"].(string)
+	return source == "sidebar-sets" && isText
+}
+
 func isSideOrder(value any) bool {
 	list, isList := value.([]any)
 	if !isList || len(list) != 4 {
@@ -1756,7 +1771,7 @@ var settingComponentFields = map[string][]string{
 	"Search":        {"command", "placeholder", "shortcut"},
 	"Badge":         {"source", "tone"},
 	"Chip":          {"values", "source", "command", "remove"},
-	"Order":         {"key", "default"},
+	"Order":         {"key", "default", "rowControls", "note"},
 	"Theme":         {"key", "default"},
 	"Button":        {"command", "variant", "size", "icon", "disabled"},
 	"Status":        {"source", "commands"},
@@ -2191,6 +2206,20 @@ func checkSettingComponent(where, place, component string, item map[string]any) 
 		// An Order default holds the four sides, each once (docs/spec/settings.md#controls).
 		if !isSideOrder(item["default"]) {
 			return at("default must hold the four sides, each once")
+		}
+		if row, has := item["rowControls"]; has {
+			list, isList := row.([]any)
+			if !isList {
+				return at("rowControls must be a list of toggle and select entries")
+			}
+			for _, entry := range list {
+				if !isRowControl(entry) {
+					return at("rowControls entry must be toggle or a select of sidebar-sets with a prefix")
+				}
+			}
+		}
+		if note, has := item["note"]; has && note != "focus" {
+			return at("note must be focus")
 		}
 	case "Theme":
 		if !isText(item["default"]) {

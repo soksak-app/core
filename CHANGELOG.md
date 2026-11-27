@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1217-17-23: The plugin-api, Go and Rust readers check the rowControls and note props of the Order component: rowControls is a list of "toggle" and of select entries with the sidebar-sets source and a text prefix, and note is focus.
 - F1217-17-13: The mygo host draws each sidebar set row as a card, with its actions in a second column.
 
 - F1217-17-23: The sidebar lists of Workspace and of each plugin page draw the declared Order component in one card, in the web host.
