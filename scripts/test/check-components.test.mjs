@@ -37,9 +37,9 @@ test("a component name that no mygo source defines is reported", () => {
   assert.deepEqual(missingComponents(["func other() {}"]).length, MYGO_COMPONENTS.length);
 });
 
-test("the module set reads every workbench module except the component modules, and every mygo source except the test files", () => {
-  assert.deepEqual(webModules(["settings-ui.js", "settings-controls.js", "settings-components.js", "card.js", "notes.css"]), ["settings-ui.js", "card.js"]);
-  assert.deepEqual(mygoSources(["settings_draw.go", "settings_draw_test.go", "card.go"]), ["settings_draw.go", "card.go"]);
+test("the module set reads every workbench module except the component modules, and every mygo source except the test and component files", () => {
+  assert.deepEqual(webModules(["settings-ui.js", "components.js", "settings-controls.js", "settings-components.js", "card.js", "notes.css"]), ["settings-ui.js", "card.js"]);
+  assert.deepEqual(mygoSources(["settings_draw.go", "settings_draw_test.go", "card.go", "components.go", "components_cards.go"]), ["settings_draw.go", "card.go"]);
 });
 
 test("every mygo component is defined by the settings draw source", () => {
