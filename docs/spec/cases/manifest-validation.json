@@ -13327,7 +13327,7 @@
                     "component": "Button",
                     "label": "Add",
                     "command": "probe.add",
-                    "icon": "plus"
+                    "icon": "card-add"
                   }
                 ]
               }
