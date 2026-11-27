@@ -116,10 +116,10 @@ func (s *Shell) buildWorkspace(b *settingsBuilder) error {
 // folderRow is the row of projectsFolder: the path, and the browse button that runs core.settings.choose-folder (docs/spec/settings.md#controls).
 func (s *Shell) folderRow(b *settingsBuilder) settingsRow {
 	const key = "projectsFolder"
-	path := b.add(SettingsControl{Label: valueText(s.value(key)), kind: controlCaption})
 	choose := b.add(SettingsControl{Name: "core.settings-tab.choose-folder", Key: text(key), Label: "찾아보기", kind: controlButton,
 		Command: settingCommand("core.settings.choose-folder", map[string]any{"key": key, "scope": s.controlScope(key)}), Disabled: s.controlScope(key) != "common"})
-	return settingsRow{name: "프로젝트 폴더", controls: []*SettingsControl{path, choose}}
+	path := b.add(SettingsControl{Label: valueText(s.value(key)), kind: controlFolder, browse: choose})
+	return settingsRow{name: "프로젝트 폴더", controls: []*SettingsControl{path}}
 }
 
 // buildSidebarRows builds the group Sidebar and the group Sidebar size of the window sidebars.
