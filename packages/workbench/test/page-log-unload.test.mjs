@@ -7,15 +7,14 @@ import { JSDOM } from "jsdom";
 import { selectPageWire } from "@soksak/runtime";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", { url: "http://soksak.test/index.html" });
-globalThis.window = dom.window;
-globalThis.addEventListener = (...args) => dom.window.addEventListener(...args);
 
 // The turn of the host calls is one macrotask, so the batch that the unload sends has been called once it has passed.
 const turn = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 test("pagehide sends the counts that the closed gate holds in a batch of the page", async () => {
   const wire = selectPageWire("page-log-unload");
-  const { emitEvent } = await import("../page-log.js");
+  const { emitEvent, flushOnUnload } = await import("../page-log.js");
+  flushOnUnload(dom.window);
   // The trace event is refused by the gate of its class while the trace is off, so only its count is held.
   emitEvent("info", "workbench.trace.picker.close", { reason: "dismiss" });
   await turn();

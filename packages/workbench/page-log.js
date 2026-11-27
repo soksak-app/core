@@ -78,10 +78,14 @@ export function flushEvents() {
   return batcher ? batcher.flush() : Promise.resolve();
 }
 
-// A page that unloads sends the events and the counts that its batcher holds, so the counts of the closed gate and of the lost events
-// are not left in a page that is gone (docs/spec/logging.md#writers).
-if (batcher) {
-  addEventListener("pagehide", () => {
+/**
+ * Sends the events and the counts that the batcher holds when the window of the page unloads, so the counts of the closed gate and
+ * of the lost events are not left in a page that is gone (docs/spec/logging.md#writers). The start of the page gives its window;
+ * nothing is registered in a page without a host.
+ */
+export function flushOnUnload(target) {
+  if (!batcher) return;
+  target.addEventListener("pagehide", () => {
     flushEvents().catch((error) => rawConsole.error(error));
   });
 }

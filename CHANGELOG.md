@@ -81,6 +81,7 @@
 - F1217-17-10-10: The back link of a plugin page that Installed opened reads `‹ 설치된 플러그인`, the name of Installed in the design, instead of `‹ 설치됨`.
 - F1318: The chrome-name test reads the metric closure of `missingLook` in `components_settings.go` as a chrome read, as it reads the closure of `settings_draw.go`. The test failed on the series head since the closure was added, and it passes now with every name declared.
 - F1327: A page that unloads by `pagehide` sends the events and the counts that its batcher holds, as the logging specification states.
+- F1327-1: The page log binds its `pagehide` flush on the window that the page start gives, not on a global at import, so modules that import it load in a window without the global.
 - F1324: The label of a settings button has the declared weight `set-btn-weight` (500) in web and mygo, including the sidebar note button.
 - F1323-2: The sidebar missing-plugin note takes the design gap `miss-gap` and the text size `miss-text` in web and mygo, and the metric `sidebar-miss-text` is removed.
 - F1323-1: The Korean specification states the text of the sidebar missing-plugin note, as the English specification does.
