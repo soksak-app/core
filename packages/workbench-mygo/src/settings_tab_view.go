@@ -168,10 +168,8 @@ type settingsRow struct {
 	key         string
 	description string
 	// plugin is the id of the plugin of a row of Installed, which the row is named by (docs/spec/settings.md#plugins).
-	plugin string
-	// aboutLines says that each line of the description is one element core.settings-tab.plugins.about (docs/spec/settings.md#plugin-page).
-	aboutLines bool
-	controls   []*SettingsControl
+	plugin   string
+	controls []*SettingsControl
 	// list says that the controls stand in the flow of a line, one after the other (.set-list).
 	list bool
 	// side says that the row is a row of the sidebar list: number is its number in the order, and name its side name
@@ -203,12 +201,20 @@ type settingsGroup struct {
 	box bool
 }
 
+// pluginHead is the head of the page of a plugin, which draws its name and its description once (docs/spec/settings.md#plugin-page).
+type pluginHead struct {
+	back  *SettingsControl
+	name  string
+	about []string
+}
+
 // settingsModel is the card: its section buttons, its scope buttons, the folder of the project scope and its groups.
 type settingsModel struct {
 	close        *SettingsControl
 	find         *SettingsControl
 	nav, scopes  []*SettingsControl
 	headBadge    *SettingsControl // the Global only badge of a page with no setting that a project can override, in place of the scopes
+	pluginHead   *pluginHead      // the head of the page of a plugin: its back button, its name and its description lines
 	folder       string
 	groups       []settingsGroup
 	declaredRows []settingsRow

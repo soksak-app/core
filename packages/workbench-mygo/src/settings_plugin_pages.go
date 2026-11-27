@@ -527,11 +527,17 @@ func (s *Shell) buildPluginTab(b *settingsBuilder) error {
 		backName = "찾아보기"
 	}
 	back := b.button("plugin-back", "core.settings-tab.back", "‹ "+backName, "core.settings-tab.back", map[string]any{})
-	info := []settingsRow{{controls: []*SettingsControl{back}}}
-	// The description of the manifest, one element per line (docs/spec/settings.md#plugin-page).
-	if unit != nil && unit.Description != "" {
-		info = append(info, settingsRow{description: unit.Description, aboutLines: true})
+	head := &pluginHead{back: back, name: item.Name}
+	// The description of the manifest, one element per line, in the head (docs/spec/settings.md#plugin-page).
+	if unit != nil {
+		for _, line := range strings.Split(unit.Description, "\n") {
+			if line != "" {
+				head.about = append(head.about, line)
+			}
+		}
 	}
+	b.model.pluginHead = head
+	var info []settingsRow
 	if item.Installed == nil {
 		info = append(info, settingsRow{name: "설치", controls: []*SettingsControl{s.pluginAction(b, busy, item.ID, "install", "설치", "core.plugins.install", map[string]any{"plugin": item.ID})}})
 		// An uninstalled plugin has no loaded manifest, so it adds no sections, settings or sidecar choices of its own: the add column shows a dash.
@@ -566,8 +572,12 @@ func (s *Shell) buildPluginTab(b *settingsBuilder) error {
 	if err != nil {
 		return err
 	}
-	info = append(info, contributions...)
-	b.group(item.Name, item.ID, info...)
+	if len(contributions) > 0 {
+		b.group("", "", contributions...)
+	}
+	// The rows 사용, 필요 and 제거 of an installed plugin stand in the box of the design (docs/spec/settings.md#plugin-page).
+	b.group("", "", info...)
+	b.model.groups[len(b.model.groups)-1].box = item.Installed != nil
 	if declared := s.units[item.ID]; unit != nil && declared != nil && declared.Accounts != nil {
 		if w.accountPlugin != item.ID {
 			w.accountPlugin, w.accountName, w.accountKind, w.accountEdit, w.accountEditName = item.ID, "", declared.Accounts.Kinds[0].Value, "", ""
