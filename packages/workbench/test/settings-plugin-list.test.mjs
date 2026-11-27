@@ -52,3 +52,11 @@ test("Installed shows an empty line when no row matches the query", () => {
   assert.deepEqual(shownIds(), []);
   assert.ok(document.body.textContent.includes("맞는 플러그인이 없다."));
 });
+
+test("a browse row shows the package and the latest version as its meta line", async () => {
+  const { browseRow } = await import("../settings-plugins.js");
+  const item = { id: "db", name: "DB", description: "DB 설명.", package: "plugin-db", state: "available", installed: null, latest: "2.0.0", incompatible: false, sidecars: [] };
+  const el = browseRow(item);
+  const meta = el.querySelector(".set-caption:not(:first-of-type)") ?? [...el.querySelectorAll(".set-caption")].at(-1);
+  assert.equal(meta.textContent, "plugin-db · v2.0.0", "the meta line is the package, then the version");
+});

@@ -338,7 +338,7 @@ export function browseRow(item) {
   head.append(name);
   for (const id of missingDependencies(item)) head.append(badge(`${id} 필요`, "warn"));
   if (item.description) head.append(descriptionLine(item.description));
-  head.append(element("p", "set-caption", [item.id, versionText(item)].filter(Boolean).join(" · ")));
+  head.append(element("p", "set-caption", [item.package, versionText(item)].filter(Boolean).join(" · ")));
   const actions = element("div", "set-plugin-row__actions");
   if (item.installed === null) actions.append(action(item.id, "install", "설치", "core.plugins.install", { plugin: item.id }, "primary"));
   else if (item.installed.enabled) actions.append(badge("설치됨", "ok"));
