@@ -1714,21 +1714,49 @@ const SETTING_COMMON_FIELDS: [&str; 5] =
 fn setting_component_fields(component: &str) -> Option<&'static [&'static str]> {
     Some(match component {
         "Toggle" => &["key", "source", "command", "default"],
-        "Segmented" => &["key", "values", "default", "category"],
+        "Segmented" => &["key", "values", "default", "category", "icons"],
         "Select" => &["key", "values", "category", "default"],
-        "Text" => &["key", "kind", "maxLength", "default"],
+        "Text" => &["key", "kind", "maxLength", "default", "placeholder"],
         "Number" => &["key", "min", "max", "step", "unit", "default"],
         "Slider" => &["key", "min", "max", "step", "unit", "default"],
-        "Search" => &["command"],
+        "Search" => &["command", "placeholder", "shortcut"],
         "Badge" => &["source", "tone"],
-        "Chip" => &["values", "source", "command"],
+        "Chip" => &["values", "source", "command", "remove"],
         "Order" => &["key"],
         "Theme" => &["key"],
-        "Button" => &["command", "variant", "disabled"],
-        "Status" => &["source", "commands"],
+        "Button" => &["command", "variant", "size", "icon", "disabled"],
+        "Status" | "PluginHead" | "PluginRow" | "InstalledList" | "BrowseHead" | "BrowseRow"
+        | "SetList" | "SetEditor" => &["source", "commands"],
+        "LookPreview" => &["source"],
         _ => return None,
     })
 }
+
+/// The components that show a status, so each names its source.
+const SETTING_DATA_COMPONENTS: [&str; 10] = [
+    "Status",
+    "Badge",
+    "PluginHead",
+    "PluginRow",
+    "InstalledList",
+    "BrowseHead",
+    "BrowseRow",
+    "LookPreview",
+    "SetList",
+    "SetEditor",
+];
+
+/// The data components that name their rows by commands (docs/spec/settings.md#controls).
+const SETTING_COMMANDS_COMPONENTS: [&str; 8] = [
+    "Status",
+    "PluginHead",
+    "PluginRow",
+    "InstalledList",
+    "BrowseHead",
+    "BrowseRow",
+    "SetList",
+    "SetEditor",
+];
 
 /// The components that store a value under a key, so they need a key or a source and, with a key, a default.
 const SETTING_KEYED_COMPONENTS: [&str; 8] = [
@@ -1963,7 +1991,7 @@ fn check_setting_item(
             return Err(setting_error(where_, &place, "source must be a name"));
         }
     }
-    if matches!(component, "Status" | "Badge") && !has_source {
+    if SETTING_DATA_COMPONENTS.contains(&component) && !has_source {
         return Err(setting_error(
             where_,
             &place,
@@ -1990,6 +2018,37 @@ fn check_setting_item(
         && !item.contains_key("default")
     {
         return Err(setting_error(where_, &place, "default is required"));
+    }
+    if item
+        .get("default")
+        .and_then(Value::as_object)
+        .is_some_and(|theme| theme.contains_key("theme"))
+    {
+        return Err(setting_error(
+            where_,
+            &place,
+            "theme default is core-only: a plugin declares no theme token",
+        ));
+    }
+    if SETTING_COMMANDS_COMPONENTS.contains(&component) {
+        let commands = item.get("commands").and_then(Value::as_array);
+        if !commands.is_some_and(|c| !c.is_empty()) {
+            return Err(setting_error(
+                where_,
+                &place,
+                &format!("component {component} needs commands"),
+            ));
+        }
+        if commands.is_some_and(|c| {
+            c.iter()
+                .any(|name| !name.as_str().is_some_and(|t| !t.is_empty()))
+        }) {
+            return Err(setting_error(
+                where_,
+                &place,
+                "commands must be a list of command names",
+            ));
+        }
     }
     check_setting_component(where_, &place, component, item)?;
     if let Some(dependency) = item.get("dependsOn") {
@@ -2076,6 +2135,17 @@ fn check_setting_component(
                     return Err(at("values must be distinct non-empty strings"));
                 }
             }
+            if let Some(icons) = item.get("icons") {
+                let map = icons
+                    .as_object()
+                    .ok_or_else(|| at("icons must map values to icon names"))?;
+                for (value, icon) in map {
+                    let icon_ok = icon.as_str().is_some_and(|name| !name.is_empty());
+                    if !seen.contains(value) || !icon_ok {
+                        return Err(at("icons must map values to icon names"));
+                    }
+                }
+            }
             let known = item
                 .get("default")
                 .and_then(Value::as_str)
@@ -2085,6 +2155,11 @@ fn check_setting_component(
             }
         }
         "Text" => {
+            if let Some(placeholder) = item.get("placeholder") {
+                if !placeholder.as_str().is_some_and(|text| !text.is_empty()) {
+                    return Err(at("placeholder must be a text"));
+                }
+            }
             let kind = item.get("kind").and_then(Value::as_str);
             if !matches!(kind, Some("text" | "address")) {
                 return Err(at("kind must be text or address"));
@@ -2135,28 +2210,68 @@ fn check_setting_component(
                 }
             }
         }
-        "Search" | "Chip" | "Button" => {
+        "Search" => {
             if is_absent(item, "command") {
-                return Err(at(&format!("component {component} needs a command")));
+                return Err(at("component Search needs a command"));
             }
-            if component == "Chip" {
-                if let Some(values) = item.get("values") {
-                    if !values.as_array().is_some_and(|list| !list.is_empty()) {
-                        return Err(at("component Chip needs values or a source"));
-                    }
+            if let Some(placeholder) = item.get("placeholder") {
+                if !placeholder.as_str().is_some_and(|text| !text.is_empty()) {
+                    return Err(at("placeholder must be a text"));
                 }
             }
-            if component == "Button" {
+            if let Some(shortcut) = item.get("shortcut") {
+                if !shortcut.as_str().is_some_and(|name| !name.is_empty()) {
+                    return Err(at("shortcut must be a name"));
+                }
+            }
+        }
+        "Chip" => {
+            if is_absent(item, "values") && is_absent(item, "source") {
+                return Err(at("component Chip needs values or a source"));
+            }
+            if let Some(values) = item.get("values") {
+                if !values.as_array().is_some_and(|list| !list.is_empty()) {
+                    return Err(at("component Chip needs values or a source"));
+                }
+            }
+            if is_absent(item, "command") {
+                return Err(at("component Chip needs a command"));
+            }
+            if let Some(remove) = item.get("remove") {
+                if !remove.is_boolean() {
+                    return Err(at("remove must be a boolean"));
+                }
+            }
+        }
+        "Button" => {
+            if let Some(disabled) = item.get("disabled") {
+                if !disabled.is_boolean() {
+                    return Err(at("disabled must be a boolean"));
+                }
+            }
+            let disabled = item
+                .get("disabled")
+                .and_then(Value::as_bool)
+                .unwrap_or(false);
+            if !disabled && is_absent(item, "command") {
+                return Err(at("component Button needs a command"));
+            }
+            if let Some(variant) = item.get("variant") {
                 if !matches!(
-                    item.get("variant").and_then(Value::as_str),
-                    Some("sm" | "primary")
+                    variant.as_str(),
+                    Some("primary" | "secondary" | "ghost" | "danger")
                 ) {
-                    return Err(at("variant must be sm or primary"));
+                    return Err(at("variant must be primary, secondary, ghost or danger"));
                 }
-                if let Some(disabled) = item.get("disabled") {
-                    if !disabled.is_boolean() {
-                        return Err(at("disabled must be a boolean"));
-                    }
+            }
+            if let Some(size) = item.get("size") {
+                if !matches!(size.as_str(), Some("md" | "sm")) {
+                    return Err(at("size must be md or sm"));
+                }
+            }
+            if let Some(icon) = item.get("icon") {
+                if !icon.as_str().is_some_and(|name| !name.is_empty()) {
+                    return Err(at("icon must be a name"));
                 }
             }
         }
@@ -2165,12 +2280,6 @@ fn check_setting_component(
                 if !matches!(tone.as_str(), Some("ok" | "warn" | "acc" | "neutral")) {
                     return Err(at("tone must be ok, warn, acc or neutral"));
                 }
-            }
-        }
-        "Status" => {
-            let commands = item.get("commands").and_then(Value::as_array);
-            if !commands.is_some_and(|c| !c.is_empty()) {
-                return Err(at("component Status needs commands"));
             }
         }
         _ => {}

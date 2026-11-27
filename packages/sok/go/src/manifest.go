@@ -1623,20 +1623,34 @@ var settingCommonFields = []string{"component", "label", "description", "depends
 
 // settingComponentFields are the fields that each component takes beyond the common fields (docs/spec/settings.md#controls).
 var settingComponentFields = map[string][]string{
-	"Toggle":    {"key", "source", "command", "default"},
-	"Segmented": {"key", "values", "default", "category"},
-	"Select":    {"key", "values", "category", "default"},
-	"Text":      {"key", "kind", "maxLength", "default"},
-	"Number":    {"key", "min", "max", "step", "unit", "default"},
-	"Slider":    {"key", "min", "max", "step", "unit", "default"},
-	"Search":    {"command"},
-	"Badge":     {"source", "tone"},
-	"Chip":      {"values", "source", "command"},
-	"Order":     {"key"},
-	"Theme":     {"key"},
-	"Button":    {"command", "variant", "disabled"},
-	"Status":    {"source", "commands"},
+	"Toggle":        {"key", "source", "command", "default"},
+	"Segmented":     {"key", "values", "default", "category", "icons"},
+	"Select":        {"key", "values", "category", "default"},
+	"Text":          {"key", "kind", "maxLength", "default", "placeholder"},
+	"Number":        {"key", "min", "max", "step", "unit", "default"},
+	"Slider":        {"key", "min", "max", "step", "unit", "default"},
+	"Search":        {"command", "placeholder", "shortcut"},
+	"Badge":         {"source", "tone"},
+	"Chip":          {"values", "source", "command", "remove"},
+	"Order":         {"key"},
+	"Theme":         {"key"},
+	"Button":        {"command", "variant", "size", "icon", "disabled"},
+	"Status":        {"source", "commands"},
+	"PluginHead":    {"source", "commands"},
+	"PluginRow":     {"source", "commands"},
+	"InstalledList": {"source", "commands"},
+	"BrowseHead":    {"source", "commands"},
+	"BrowseRow":     {"source", "commands"},
+	"LookPreview":   {"source"},
+	"SetList":       {"source", "commands"},
+	"SetEditor":     {"source", "commands"},
 }
+
+// settingDataComponents are the components that show a status, so each names its source.
+var settingDataComponents = []string{"Status", "Badge", "PluginHead", "PluginRow", "InstalledList", "BrowseHead", "BrowseRow", "LookPreview", "SetList", "SetEditor"}
+
+// settingCommandsComponents are the data components that name their rows by commands (docs/spec/settings.md#controls).
+var settingCommandsComponents = []string{"Status", "PluginHead", "PluginRow", "InstalledList", "BrowseHead", "BrowseRow", "SetList", "SetEditor"}
 
 // settingKeyedComponents are the components that store a value under a key, so they need a key or a source and a default.
 var settingKeyedComponents = []string{"Toggle", "Segmented", "Select", "Text", "Number", "Slider", "Order", "Theme"}
@@ -1799,7 +1813,7 @@ func checkSettingItem(where, section string, index int, raw any) error {
 			return settingError(where, place, "source must be a name")
 		}
 	}
-	if (component == "Status" || component == "Badge") && !hasSource {
+	if slices.Contains(settingDataComponents, component) && !hasSource {
 		return settingError(where, place, fmt.Sprintf("component %s needs a source", component))
 	}
 	if component == "Chip" && !hasSource && item["values"] == nil {
@@ -1812,6 +1826,22 @@ func checkSettingItem(where, section string, index int, raw any) error {
 	if slices.Contains(settingKeyedComponents, component) && hasKey && !(component == "Select" && categorySelect) {
 		if _, has := item["default"]; !has {
 			return settingError(where, place, "default is required")
+		}
+	}
+	if d, has := item["default"].(map[string]any); has {
+		if _, isTheme := d["theme"]; isTheme {
+			return settingError(where, place, "theme default is core-only: a plugin declares no theme token")
+		}
+	}
+	if slices.Contains(settingCommandsComponents, component) {
+		commands, isList := item["commands"].([]any)
+		if !isList || len(commands) == 0 {
+			return settingError(where, place, fmt.Sprintf("component %s needs commands", component))
+		}
+		for _, name := range commands {
+			if text, isText := name.(string); !isText || text == "" {
+				return settingError(where, place, "commands must be a list of command names")
+			}
 		}
 	}
 	if err := checkSettingComponent(where, place, component, item); err != nil {
@@ -1877,10 +1907,27 @@ func checkSettingComponent(where, place, component string, item map[string]any) 
 			}
 			seen[name] = true
 		}
+		if icons, has := item["icons"]; has {
+			mapped, isMap := icons.(map[string]any)
+			if !isMap {
+				return at("icons must map values to icon names")
+			}
+			for value, icon := range mapped {
+				name, isName := icon.(string)
+				if !seen[value] || !isName || name == "" {
+					return at("icons must map values to icon names")
+				}
+			}
+		}
 		if name, isText := item["default"].(string); !isText || !seen[name] {
 			return at("default must be one of values")
 		}
 	case "Text":
+		if placeholder, has := item["placeholder"]; has {
+			if text, isText := placeholder.(string); !isText || text == "" {
+				return at("placeholder must be a text")
+			}
+		}
 		kind, isText := item["kind"].(string)
 		if !isText || (kind != "text" && kind != "address") {
 			return at("kind must be text or address")
@@ -1924,25 +1971,61 @@ func checkSettingComponent(where, place, component string, item map[string]any) 
 				return at("integer default and bounds are invalid")
 			}
 		}
-	case "Search", "Chip", "Button":
+	case "Search":
 		if item["command"] == nil {
-			return at(fmt.Sprintf("component %s needs a command", component))
+			return at("component Search needs a command")
 		}
-		if component == "Chip" {
-			if values, has := item["values"]; has {
-				if list, isList := values.([]any); !isList || len(list) == 0 {
-					return at("component Chip needs values or a source")
-				}
+		if placeholder, has := item["placeholder"]; has {
+			if text, isText := placeholder.(string); !isText || text == "" {
+				return at("placeholder must be a text")
 			}
 		}
-		if component == "Button" {
-			if variant, _ := item["variant"].(string); variant != "sm" && variant != "primary" {
-				return at("variant must be sm or primary")
+		if shortcut, has := item["shortcut"]; has {
+			if name, isText := shortcut.(string); !isText || name == "" {
+				return at("shortcut must be a name")
 			}
-			if d, has := item["disabled"]; has {
-				if _, isBool := d.(bool); !isBool {
-					return at("disabled must be a boolean")
-				}
+		}
+	case "Chip":
+		if _, has := item["values"]; !has {
+			if _, has := item["source"]; !has {
+				return at("component Chip needs values or a source")
+			}
+		}
+		if values, has := item["values"]; has {
+			if list, isList := values.([]any); !isList || len(list) == 0 {
+				return at("component Chip needs values or a source")
+			}
+		}
+		if item["command"] == nil {
+			return at("component Chip needs a command")
+		}
+		if remove, has := item["remove"]; has {
+			if _, isBool := remove.(bool); !isBool {
+				return at("remove must be a boolean")
+			}
+		}
+	case "Button":
+		if d, has := item["disabled"]; has {
+			if _, isBool := d.(bool); !isBool {
+				return at("disabled must be a boolean")
+			}
+		}
+		if disabled, _ := item["disabled"].(bool); !disabled && item["command"] == nil {
+			return at("component Button needs a command")
+		}
+		if variant, has := item["variant"]; has {
+			if v, _ := variant.(string); v != "primary" && v != "secondary" && v != "ghost" && v != "danger" {
+				return at("variant must be primary, secondary, ghost or danger")
+			}
+		}
+		if size, has := item["size"]; has {
+			if z, _ := size.(string); z != "md" && z != "sm" {
+				return at("size must be md or sm")
+			}
+		}
+		if icon, has := item["icon"]; has {
+			if name, isText := icon.(string); !isText || name == "" {
+				return at("icon must be a name")
 			}
 		}
 	case "Badge":
@@ -1950,11 +2033,6 @@ func checkSettingComponent(where, place, component string, item map[string]any) 
 			if t, _ := tone.(string); t != "ok" && t != "warn" && t != "acc" && t != "neutral" {
 				return at("tone must be ok, warn, acc or neutral")
 			}
-		}
-	case "Status":
-		commands, ok := item["commands"].([]any)
-		if !ok || len(commands) == 0 {
-			return at("component Status needs commands")
 		}
 	}
 	return nil
