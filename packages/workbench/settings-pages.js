@@ -72,7 +72,7 @@ export function settingRow(def) {
 /** The element of one core row of any form, as the pages and the search draw it (docs/spec/settings.md#pages). */
 export function coreRowFor(def) {
   if (def.form === "theme") return themeRow();
-  if (def.form === "debug") return debugRow();
+  if (def.form === "debug") return debugRow(def);
   if (def.form === "sidebar") return workspaceSideOrder();
   return settingRow(def);
 }
@@ -82,10 +82,10 @@ function rowsOfGroup(page, name) {
   return groupOf(page, name).rows.map((def) => coreRowFor(def));
 }
 
-/** The debug switch: on when the performance trace is on and every log class is at trace (docs/spec/settings.md#pages). */
-function debugRow() {
-  const el = toggle("debug", debugOn(), { command: "core.settings.debug", params: {}, valueName: "on", label: "디버그 기록", expose: "core.settings-tab.debug" });
-  return row({ label: "디버그 기록", control: el, key: "debug" });
+/** The debug switch of the declared row: on when the performance trace is on and every log class is at trace (docs/spec/settings.md#pages). */
+function debugRow(def) {
+  const el = toggle("debug", debugOn(), { command: "core.settings.debug", params: {}, valueName: "on", label: def.label, expose: "core.settings-tab.debug" });
+  return row({ label: def.label, control: el, key: "debug" });
 }
 
 /** The look page: a preview of the cards with the applied values, then the groups (docs/spec/settings.md#pages). */

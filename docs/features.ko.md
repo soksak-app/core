@@ -482,7 +482,7 @@ DOM-write 수정 뒤 cohort에서 Terminal source interval은 Wails/Tauri 174/66
   - [o] F1314-4 — P1, F1314의 일부: mygo의 진단 page 디버그 행은 디자인과 같은 `디버그 기록`이며, 라벨과 group을 선언에서 읽는다. Red: `TestTheDebugRowOfDiagnosticsIsLabeledAsDeclared`가 진단 page에서 `디버그 기록` 행을 찾지 못했다. Green: 이 시험과 패키지의 설정 시험이 통과한다.
   - [o] F1314-5 — P1, F1314의 일부: mygo는 설정 page 제목 아래 설명을 선언(`rows.pages`)에서 그리며, 진단 page는 `문제를 추적할 때만 켠다.`를 보인다. Red: `TestThePageDiagnosticsShowsItsDeclaredDescription`이 진단 page에서 설명을 찾지 못했다. Green: 이 시험과 패키지의 설정 시험이 통과한다.
   - [!] F1314-6 — P1, F1314의 일부: core 선언에는 page가 두 벌 있다. 두 host가 읽는 구역 `rows`와, 시리즈가 page를 옮길 `settingsPages`이며 이를 읽는 코드는 없다. 보류: 두 벌은 F1250-5가 끝날 때까지 남고, 공유하는 값은 같게 유지한다. 원인: F1250-5가 열려 있다. 재개 조건: F1250-5가 `[o]`가 되고, 같은 변경에서 `rows` 벌을 지운다.
-  - [~] F1314-7 — P1, F1314의 일부: web의 진단 debug 행은 mygo처럼 선언된 행의 라벨을 그리며, `packages/workbench/settings-pages.js`의 리터럴 `디버그 기록`은 지운다. Red: 선언 라벨이 다른 debug 행의 `coreRowFor`가 리터럴 라벨을 그린다. 남은 것: 변경 자체이며, 대기하는 조건은 없다.
+  - [o] F1314-7 — P1, F1314의 일부: web의 진단 debug 행은 선언된 행의 라벨을 그리며, `packages/workbench/settings-pages.js`의 리터럴 `디버그 기록`은 지운다. Red: 선언 라벨 `선언 라벨 시험`에서 `the debug row draws the label of the declared row`가 `디버그 기록`을 읽었다. Green: 이 시험과 debug switch 시험이 통과한다.
   - [-] F1314-8 — Closed: 에이전트 연동 page는 선언된 page 설명과 group 설명을 그리며, 두 글은 같다. 디자인도 둘을 그린다(디자인 파일의 agents page desc와 GDESC의 에이전트 연동). 두 host가 디자인과 같으므로 남은 차이는 없다.
 - [~] F1250 — P0: 설정 page는 JSON 선언과 컴포넌트 세트로 조합하며, 페이지 코드를 두지 않는다. 단위: 1 명세, 2 검증기, 3 web 렌더러, 4 mygo 렌더러, 5 core 선언, 6 플러그인 선언. Input: 설정 탭의 선언 brief와 디자인 파일의 규칙 표.
   - [o] F1250-1 — P0, F1250의 일부: 선언 형식, 속성과 한계를 가진 컴포넌트 집합, 페이지 규칙은 `docs/spec/settings.ko.md`에 명시한다. 입력: 명세. 동작: 형식, 컴포넌트, 옛 페이지 규칙마다 새 자리를 명시한다. 기대: `sok-check docs`가 통과한다.

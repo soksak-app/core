@@ -5,6 +5,7 @@
 
 ## 2026-11-28
 - F1217-17-3-5: The selected sidebar tab test reads the ring variables, and the view-events settings case records the declared midnight tokens.
+- F1314-7: The web debug row of the page 진단 takes its label from the declared row, and the literal label is removed from settings-pages.js.
 - F1314-5: mygo draws the description under the title of each settings page from the declaration, so the page 진단 shows `문제를 추적할 때만 켠다.`; the Go map of the descriptions is removed.
 - F1314-4: The debug row of the page 진단 in mygo is labeled `디버그 기록` and reads its label and group from the declaration.
 - F1217-17-9-6: The catalog row of Browse in the mygo host shows the badge of a missing dependency of an installed plugin.

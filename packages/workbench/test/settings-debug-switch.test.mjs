@@ -25,6 +25,13 @@ test("the debug switch runs core.settings.debug and is on only when the trace an
   assert.equal(debugSwitch()?.getAttribute("aria-checked") === "true", false, "the switch is on while one class is not at trace");
 });
 
+// The debug row takes its label from the declared row it is drawn from, and writes no label of its own (docs/spec/settings.md#pages).
+test("the debug row draws the label of the declared row", async () => {
+  const { coreRowFor } = await import("../settings-pages.js");
+  const row = coreRowFor({ form: "debug", key: "debug", label: "선언 라벨 시험" });
+  assert.equal(row.querySelector(".set-row__name")?.textContent, "선언 라벨 시험");
+});
+
 // The stored sidebars of a project that is not selected follow from its own overrides (docs/spec/projects.md#settings).
 test("the sidebars of a project are its own overrides over the common settings", async () => {
   const settings = await import("../settings.js");
