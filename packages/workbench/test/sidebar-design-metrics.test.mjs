@@ -57,7 +57,7 @@ test("the selected sidebar tab takes the design look of the selected segment, an
   assert.match(selected, /background:\s*var\(--chip-on\)/);
   assert.match(selected, /color:\s*var\(--fg\)/);
   assert.match(selected, /font-weight:\s*600/);
-  assert.match(selected, /box-shadow:\s*inset 0 0 0 1px color-mix\(in srgb,\s*var\(--rail\) 50%,\s*transparent\)/);
+  assert.match(selected, /box-shadow:\s*inset 0 0 0 var\(--set-tab-ring-w\) color-mix\(in srgb,\s*var\(--rail\) var\(--set-tab-ring-mix\),\s*transparent\)/);
   assert.match(rule(".set__tab--missing"), /opacity:\s*var\(--sidebar-tab-miss-opacity\)/);
 });
 
