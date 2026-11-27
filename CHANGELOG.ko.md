@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1217-17-10-7: 에이전트 설치 상태의 오류 배지는 warn 톤으로 그려진다.
 - F1217-17-10-8: page-wire case setup-parts-empty-machine이 agent 폴더가 없는 machine의 setupState 응답을 기록한다.
 - F1217-17-10-7: 에이전트 연동 page가 선언 renderer와 SetupStatus, AccountList 컴포넌트로 그려진다.
 - F1217-17-10-6: 리더가 세 명령을 위치로 받는 SetupStatus 컴포넌트를 받아들인다.

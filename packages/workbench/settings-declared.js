@@ -65,7 +65,7 @@ function setupRow(part, { install, change }) {
   const where = `setup:${part.part}:${part.file}`;
   let state;
   if (part.state === "error") {
-    state = statusBadge("오류", "err");
+    state = statusBadge("오류", "warn");
     showTabError(where, part.error);
   } else {
     hideTabError(where);
