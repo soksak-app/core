@@ -393,7 +393,7 @@ host가 없는 browser 애플리케이션에서는 페이지가 불러온 플러
 - 항목의 `scope`가 `"global"`이 아니거나, `key`가 없는 항목에 `scope`가 있는 경우;
 - Folder에 `command`가 없거나, `command`가 이름이 아니거나, `default`가 2048자 이하의 절대 경로 또는 `~/`로 시작하는 경로가 아닌 경우;
 - Search의 `shortcut`이 `shortcuts.json` 항목 중 어느 것도 `command`로 선언하지 않은 경우;
-- AccountList에 `source`가 없거나, 추가, 제거, 로그아웃, 이름 바꾸기 순서의 `commands` 네 개가 아닌 경우;
+- AccountList에 `source`가 없거나, 추가, 이름 바꾸기, 제거, 로그인, 로그인 취소, 로그아웃 순서의 `commands` 여섯 개가 아닌 경우;
 - 핵심 테마 기본값의 토큰을 카탈로그의 모든 테마가 선언하지 않는 경우;
 - Segmented의 `icons` 키가 값 중 하나가 아니거나 값이 `workbench.json` 아이콘 맵의 이름이 아닌 경우; Button의 `icon`이 그 맵의 이름이 아닌 경우; Text의 `placeholder`가 텍스트가 아닌 경우;
 - 데이터 컴포넌트의 `commands`가 없거나, 비어 있거나, 명령 이름이 아닌 이름을 나열하는 경우;
@@ -426,7 +426,7 @@ host가 없는 browser 애플리케이션에서는 페이지가 불러온 플러
 | Order | `key` | 네 방향, 각각 한 번 | 전체 새 목록과 함께 `core.settings.change {key, value, scope}` |
 | Theme | `key` | 카탈로그의 테마. 핵심 기본값 `{ "theme": token }`은 카탈로그의 모든 테마가 선언하는 토큰을 이름 붙인다 | `core.settings.theme {name, scope}` |
 | Folder | `key`, `command` | 절대 경로 또는 `~/`로 시작하는 경로, 2048자 이하. 경로를 보이고 `command`를 실행하는 버튼을 가진다. 명령은 `{key, scope}`로 실행되며 고른 폴더를 `key`에 저장한다(예: `core.settings.choose-folder`) | 항목의 `command` |
-| AccountList | `source`, `commands`(네 개: 추가, 제거, 로그아웃, 이름 바꾸기 순서) | `source`가 이름 붙인 계정. 행마다 계정과 그 동작을 보인다 | 항목의 `commands` 네 개 |
+| AccountList | `source`, `commands`(여섯 개: 추가, 이름 바꾸기, 제거, 로그인, 로그인 취소, 로그아웃 순서) | `source`가 이름 붙인 계정. 행마다 계정과 그 동작을 보인다 | 항목의 `commands` 여섯 개 |
 | Button | `label`, `command`, `variant`(`primary`, `secondary`, `ghost`, `danger` 중 하나. 기본값 `secondary`), `size`(`md` 28 point 또는 `sm` 24 point), `icon`?(`workbench.json` 아이콘 맵의 이름), `disabled`? | `disabled`가 참이 아니면 `command`가 필요하다. 아이콘만 있는 버튼은 `icon`을 가지며 보이는 라벨이 없다. 그 `label`은 제목이다 | 항목의 `command` |
 | Status | `source`, `commands`(필수) | `source` 상태에서 온 행. 각 행은 선언된 명령으로 동작을 이름 붙인다(예: `고치기`, `다시 확인`, `모두 설치`) | 행이 이름 붙인 명령 |
 | PluginHead | `source`, `commands` | 플러그인 페이지 머리: 뒤로 가기 링크, 제목, 설명, `사용` 행. 내용에 맞춰 자란다 | 행이 이름 붙인 명령 |
@@ -470,7 +470,7 @@ host가 없는 browser 애플리케이션에서는 페이지가 불러온 플러
 | BrowseRow | `core.plugins` | `core.plugins.install`, `core.settings-tab.plugin` |
 | PluginRow | `core.plugins` | `core.plugins.update`, `core.plugins.enable`, `core.plugins.disable`, `core.settings-tab.plugin` |
 
-AccountList는 `source`로 계정 상태를 가리키고(플러그인은 자기 계정을 선언하며, 에이전트 연동 페이지는 `core.accounts`를 이름 붙인다), `commands`로 추가, 제거, 로그아웃, 이름 바꾸기의 순서로 네 명령을 나열한다. 계정 목록의 설명은 그 섹션의 설명이다.
+AccountList는 `source`로 계정 상태를 가리키고(플러그인은 자기 계정을 선언하며, 에이전트 연동 페이지는 `core.accounts`를 이름 붙인다), `commands`로 추가, 이름 바꾸기, 제거, 로그인, 로그인 취소, 로그아웃의 순서로 여섯 명령을 나열한다. 계정 목록의 설명은 그 섹션의 설명이다.
 
 ### 의존과 검증 규칙
 

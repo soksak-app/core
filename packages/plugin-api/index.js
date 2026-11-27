@@ -447,8 +447,8 @@ const BADGE_TONES = Object.freeze(["ok", "warn", "acc", "neutral"]);
 const ORDER_SIDES = Object.freeze(["left", "right", "top", "bottom"]);
 const isSideOrder = (value) => Array.isArray(value) && value.length === ORDER_SIDES.length && ORDER_SIDES.every((side) => value.includes(side));
 
-/* The four commands of an AccountList, in the order of the roles add, remove, log out and rename (docs/spec/settings.md#controls). */
-const ACCOUNT_LIST_COMMANDS = 4;
+/* The six commands of an AccountList, in the order of the roles add, rename, remove, login, login-cancel and logout (docs/spec/settings.md#controls). */
+const ACCOUNT_LIST_COMMANDS = 6;
 
 /**
  * Whether a theme declares a token: a shape key, or a color key of both modes. A theme catalog entry is declared by workbench.json
@@ -593,7 +593,7 @@ function checkSettingItem(where, item, core) {
     if (!themed && !isSettingFolder(item.default)) throw new Error(`${where}: default must be an absolute path or a path that starts with ~/`);
   }
   if (item.component === "AccountList" && item.commands.length !== ACCOUNT_LIST_COMMANDS) {
-    throw new Error(`${where}: component AccountList needs the four commands add, remove, log out and rename`);
+    throw new Error(`${where}: component AccountList needs the six commands add, rename, remove, login, login-cancel and logout`);
   }
   if (core !== undefined && item.shortcut !== undefined && !core.shortcuts.includes(item.shortcut)) {
     throw new Error(`${where}: shortcut ${item.shortcut} is not the command of an entry of shortcuts.json`);

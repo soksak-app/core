@@ -393,7 +393,7 @@ An item names its component from the [component set](#controls). An item has `ke
 - an item `scope` other than `"global"`, or an item `scope` with no `key`;
 - a Folder with no `command`, a `command` that is not a name, or a `default` that is not an absolute path or a path that starts with `~/` of at most 2048 characters;
 - a Search `shortcut` that no entry of `shortcuts.json` declares as its `command`;
-- an AccountList without a `source`, or without four `commands` in the order add, remove, log out and rename;
+- an AccountList without a `source`, or without six `commands` in the order add, rename, remove, login, login-cancel and logout;
 - a core theme default whose token is not a shape or color key that every theme of the catalog declares;
 - a Segmented `icons` whose key is not one of its values, or whose value is not a name of the icon map of `workbench.json`; a Button `icon` that is not a name of that map; a Text `placeholder` that is not text;
 - a component of the data set with `commands` that is missing, empty, or lists a name that is not a command name;
@@ -426,7 +426,7 @@ The settings tab draws each item with the component that its declaration names. 
 | Order | `key` | the four sides, each once | `core.settings.change {key, value, scope}` with the whole new list |
 | Theme | `key` | a theme of the catalog; a core default `{ "theme": token }` names a token that every theme of the catalog declares | `core.settings.theme {name, scope}` |
 | Folder | `key`, `command` | an absolute path or a path that starts with `~/`, of at most 2048 characters; shows the path and a button that runs `command` with `{key, scope}`; the command stores the picked folder under `key`, such as `core.settings.choose-folder` | the item `command` |
-| AccountList | `source`, `commands` (four: add, remove, log out and rename, in that order) | the accounts that `source` names; each row shows an account with its actions | the four item `commands` |
+| AccountList | `source`, `commands` (six: add, rename, remove, login, login-cancel and logout, in that order) | the accounts that `source` names; each row shows an account with its actions | the six item `commands` |
 | Button | `label`, `command`, `variant` (`primary`, `secondary`, `ghost` or `danger`; default `secondary`), `size` (`md`, 28 points, or `sm`, 24 points), `icon`? (a name of the icon map of `workbench.json`), `disabled`? | `command` is required unless `disabled` is true; an icon-only button has `icon` and no visible label; its `label` is its title | the item `command` |
 | Status | `source`, `commands` (required) | rows from the status of `source`; each row names its action by a declared command, such as `고치기`, `다시 확인` or `모두 설치` | the commands named by the rows |
 | PluginHead | `source`, `commands` | the plugin page head: the back link, the title, the description, and the `사용` row; grows with its content | the commands named by the rows |
@@ -470,7 +470,7 @@ A special component draws the status of its `source` and runs the commands of it
 | BrowseRow | `core.plugins` | `core.plugins.install`, `core.settings-tab.plugin` |
 | PluginRow | `core.plugins` | `core.plugins.update`, `core.plugins.enable`, `core.plugins.disable`, `core.settings-tab.plugin` |
 
-AccountList takes a `source` that names the status of the accounts (a plugin declares its own accounts; the agent page names `core.accounts`), and `commands` with four commands in the order add, remove, log out and rename. The description of the account list is the description of its section.
+AccountList takes a `source` that names the status of the accounts (a plugin declares its own accounts; the agent page names `core.accounts`), and `commands` with six commands in the order add, rename, remove, login, login-cancel and logout. The description of the account list is the description of its section.
 
 ### Dependency and validation rules
 

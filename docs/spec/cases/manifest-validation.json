@@ -14331,9 +14331,11 @@
                     "source": "accounts",
                     "commands": [
                       "probe.add",
+                      "probe.rename",
                       "probe.remove",
-                      "probe.logout",
-                      "probe.rename"
+                      "probe.login",
+                      "probe.login-cancel",
+                      "probe.logout"
                     ]
                   }
                 ]
@@ -14379,8 +14381,10 @@
                     "source": "accounts",
                     "commands": [
                       "probe.add",
+                      "probe.rename",
                       "probe.remove",
-                      "probe.logout"
+                      "probe.login",
+                      "probe.login-cancel"
                     ]
                   }
                 ]
@@ -14394,7 +14398,7 @@
         "plugin.json",
         "ui/page.html"
       ],
-      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: component AccountList needs the four commands add, remove, log out and rename"
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: component AccountList needs the six commands add, rename, remove, login, login-cancel and logout"
     },
     {
       "id": "settings-props.account-list-source-missing",
