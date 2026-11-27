@@ -442,7 +442,7 @@ Captures use `diagnostics.capture.still` and recordings use `diagnostics.capture
 
 For visual or time-dependent behavior, record the full gesture at the requested rate. Derive tracked, machine-checkable Red/Green evidence from the recording: measure elapsed time or frame gaps for animation, and compare measured coordinates for DOM, native, or WebView composition. Missing frames or incomplete input are failures, not passing measurements. When a required state or measurement is not exposed, add the declared command and test interface that provides it; missing exposure is work to implement, not a reason to stop verification.
 
-Input-method (IME) behavior is verified only through the activation tier (`make test-app-activation`), with the user's approval. The OS input method serves only the key window of the active application. Each run sends the same keys to an AppKit text-view control in the same window, and a result is evidence only when that control produces the expected document.
+Input-method (IME) behavior is verified only through the activation tier (`make test-app-activation`), with approval. The OS input method serves only the key window of the active application. Each run sends the same keys to an AppKit text-view control in the same window, and a result is evidence only when that control produces the expected document.
 
 ## Repeat an intermittent failure
 
@@ -453,6 +453,7 @@ Reproduce and accept an intermittent failure with these tracked targets:
 - The default native suite: `make -C native/darwin repeat-suite COUNT=<n>`.
 - Rust tests of a package: `make repeat-rust PACKAGE=<package> COUNT=<n> [TEST=<name>] [FEATURES=<features>]`.
 - Go tests of a package: `make repeat-go PACKAGE=<path> COUNT=<n> [TEST=<regexp>] [TAGS=<tags>] [PARALLEL=<copies>]`. `PARALLEL` runs that many copies of the repeat at once; the target fails when one copy fails.
+- Go package in one process: `make repeat-go-package PACKAGE=<path> COUNT=<n> [TEST=<regexp>] [TAGS=<tags>]` runs `go test` on the whole package, or on the tests of `TEST`, once per run with the limit `TEST_TIMEOUT`, unlike `repeat-go`, which starts each test in a process of its own. It prints `PASS run i of n` or `FAIL run i of n` for each run and fails when any run fails.
 - Node tests outside window checks: `make repeat-node FILE=<file> NAME=<pattern> COUNT=<n>`.
 - Test order dependence: `make test-rust-alone PACKAGE=<package> [FEATURES=<features>]` runs each test alone.
 
