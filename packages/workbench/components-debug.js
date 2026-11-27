@@ -1,0 +1,130 @@
+// The components of the debug view (F1290-15): each one builds one object of the view. debug-ui.js composes them and sets the
+// state of each one, so the view draws no element of its own.
+import { mark } from "./commands.js";
+import { icon } from "./icons.js";
+
+/** A button of the view that runs the command of its control with the parameters. */
+export function debugButton(key, name, label, command, params) {
+  const el = document.createElement("button");
+  el.className = "ui-button";
+  el.type = "button";
+  el.dataset.key = key;
+  el.dataset.expose = name;
+  mark(el, command, params);
+  el.textContent = label;
+  return el;
+}
+
+/** The row of a file in the list. */
+export function debugRow() {
+  const el = document.createElement("div");
+  el.className = "dbg-row";
+  el.dataset.expose = "core.debug.file";
+  return el;
+}
+
+/** A cell of a file row: its path or its facts. */
+export function debugRowCell(className, text) {
+  const el = document.createElement("span");
+  el.className = className;
+  el.textContent = text;
+  return el;
+}
+
+/** The column of the actions of a file row. */
+export function debugRowActions() {
+  const el = document.createElement("span");
+  el.className = "dbg-row__acts";
+  return el;
+}
+
+/** The empty place of the state action in a file row without a state file. */
+export function debugSpacer() {
+  return document.createElement("span");
+}
+
+/** The selection cell of a timeline row. */
+export function debugPick(selected) {
+  const el = document.createElement("div");
+  el.className = "dbg-card__pick";
+  el.dataset.selected = String(selected);
+  return el;
+}
+
+/** A line of text of the view: a timeline row, a difference or a line of a state tree. */
+export function debugLine(expose) {
+  const el = document.createElement("div");
+  el.className = "dbg-card__line";
+  el.dataset.expose = expose;
+  return el;
+}
+
+/** An option of a select of the view. */
+export function debugOption(value, label) {
+  const el = document.createElement("option");
+  el.value = value;
+  el.textContent = label;
+  return el;
+}
+
+/** A select of the view. */
+export function debugSelect() {
+  return document.createElement("select");
+}
+
+/** A text field of the view. */
+export function debugFilterInput() {
+  const el = document.createElement("input");
+  el.type = "text";
+  el.className = "set-text";
+  return el;
+}
+
+/** The scrim that holds the card of the view. */
+export function debugScrim() {
+  const el = document.createElement("div");
+  el.className = "set-scrim";
+  el.dataset.expose = "core.debug.scrim";
+  return el;
+}
+
+/** The card of the view with its markup; name is its visible title and the name of its window. */
+export function debugCard(name) {
+  const el = document.createElement("div");
+  el.className = "set-card dbg-card";
+  el.id = "debug";
+  el.dataset.nativeModal = "dialog";
+  el.dataset.expose = "core.debug.card";
+  el.setAttribute("role", "dialog");
+  el.setAttribute("aria-modal", "true");
+  el.setAttribute("aria-label", name);
+  el.innerHTML =
+    '<header class="set-card__head">' +
+      `<span class="set-card__title">${name}</span>` +
+      `<button class="act" type="button" data-key="close" data-expose="core.debug.close" data-command="core.debug.close" title="닫는다">${icon("close")}</button>` +
+    '</header>' +
+    '<div class="dbg-card__pane">' +
+      '<p class="set-caption">애플리케이션의 모든 진단 파일이다. 결함을 알릴 때 모두 저장한 파일을 함께 보낸다.</p>' +
+      '<div class="set-actions"></div>' +
+      '<div class="dbg-card__progress" hidden><progress data-expose="core.debug.progress" value="0" max="1"></progress><span class="dbg-card__progress-text"></span></div>' +
+      '<div class="dbg-card__list"></div>' +
+      '<div class="dbg-card__view" hidden>' +
+        '<div class="dbg-card__bar"><span class="dbg-card__path"></span><span class="dbg-card__cut" hidden>앞부분 생략</span></div>' +
+        '<pre class="dbg-card__text" data-expose="core.debug.text"></pre>' +
+        '<img class="dbg-card__image" data-expose="core.debug.image" alt="" hidden>' +
+      '</div>' +
+      '<div class="dbg-card__state" hidden>' +
+        '<div class="dbg-card__bar"><span class="dbg-card__path"></span></div>' +
+        '<div class="dbg-card__choice"><select data-key="state-with" data-expose="core.debug.state.with" aria-label="비교할 상태 파일"></select></div>' +
+        '<div class="dbg-card__rows" data-expose="core.debug.state.differences"></div>' +
+        '<div class="dbg-card__rows" data-expose="core.debug.state.tree"></div>' +
+      '</div>' +
+      '<div class="dbg-card__timeline" hidden>' +
+        '<div class="dbg-card__bar"><span class="dbg-card__cut" data-expose="core.debug.timeline.omitted" hidden></span></div>' +
+        '<div class="dbg-card__filters"></div>' +
+        '<div class="dbg-card__save"><span class="dbg-card__warning" data-expose="core.debug.timeline.warning"></span></div>' +
+        '<div class="dbg-card__rows" data-expose="core.debug.timeline.rows"></div>' +
+      '</div>' +
+    '</div>';
+  return el;
+}

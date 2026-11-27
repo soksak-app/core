@@ -1,7 +1,7 @@
 // Checks that every visible object of every workbench screen is drawn through a component of the component set (F1290,
 // AGENTS.md: every visible object of every screen is an instance of a component; a page declares and composes components).
 //
-// Web: the component modules are packages/workbench/settings-controls.js and packages/workbench/settings-components.js. Every other
+// Web: the component modules are packages/workbench/settings-controls.js, packages/workbench/settings-components.js and packages/workbench/components-debug.js. Every other
 // workbench module that creates an element outside them (element, createElement, innerHTML, insertAdjacentHTML) is a finding.
 // Mygo: the component set is MYGO_COMPONENTS, the draw functions of packages/workbench-mygo/src that draw one control or row. Every
 // other mygo draw source that calls a ui drawing primitive outside them is a finding. b.group and s.sideRows lay out a section and a
@@ -17,7 +17,7 @@ import { fileURLToPath } from "node:url";
 const ROOT = new URL("../", import.meta.url).pathname;
 const WEB_DIR = "packages/workbench";
 // The web component modules of the set.
-export const WEB_COMPONENT_MODULES = Object.freeze(["settings-controls.js", "settings-components.js"]);
+export const WEB_COMPONENT_MODULES = Object.freeze(["settings-controls.js", "settings-components.js", "components-debug.js"]);
 const MYGO_DIR = "packages/workbench-mygo/src";
 
 // The draw functions of mygo that are components of the set (each one draws a control, a label, or a row of a page).
@@ -58,15 +58,19 @@ export function auditWebModule(file, text) {
   return findings;
 }
 
+// A mygo component file is named components_<name>.go: every function in it is a component of the set, so its draw primitives are not findings.
+const MYGO_COMPONENT_FILE = /(^|\/)components_[^/]*\.go$/;
+
 /** The mygo findings of one settings source file: ui drawing primitives outside the components, and the hand-drawn layouts. */
 export function auditMygoFile(file, text) {
   const findings = [];
   let where = "<file>";
+  const componentFile = MYGO_COMPONENT_FILE.test(file);
   text.split("\n").forEach((line, index) => {
     if (/^\S/.test(line)) where = declarationName(line) ?? where;
     if (isComment(line)) return;
     const primitive = MYGO_PRIMITIVE.exec(line);
-    if (primitive && !MYGO_COMPONENTS.includes(where)) {
+    if (primitive && !componentFile && !MYGO_COMPONENTS.includes(where)) {
       findings.push({ file, line: index + 1, where, what: `${primitive[0]} draws an element in ${where} outside a component of the component set` });
     }
     for (const { pattern, what } of HAND_DRAWN) {

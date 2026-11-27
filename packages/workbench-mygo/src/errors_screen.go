@@ -522,8 +522,7 @@ func (s *Shell) drawErrorToasts(c *ui.Context, width float32) {
 	stackHovered := false
 	drawRows := func() {
 		for i, row := range rows {
-			box := ui.Row(c).Size(row.width, row.height).Shrink(0).AlignItems(ui.Start).Gap(m.toastGap).Padding(m.toastPadTop, m.toastPadRight, m.toastPadBottom, m.toastPadX).
-				Background(s.palette.Card).Radius(s.radiusMiddle())
+			box := drawToastBox(c, s, row)
 			// The deck form lifts and shrinks each toast after the first until the pointer is on the stack (#toasts of app.css).
 			if style == "deck" && i > 0 {
 				if s.toastStackHovered {
@@ -536,13 +535,13 @@ func (s *Shell) drawErrorToasts(c *ui.Context, width float32) {
 			s.errors.Hold(row.status.ID, held)
 			stackHovered = stackHovered || held
 			box.Children(func() {
-				ui.Column(c).Width(textWidth).Shrink(0).Gap(m.toastGap).Children(func() {
+				drawToastBody(c, s, textWidth, func() {
 					drawErrorText(c, row.status.Title).Width(textWidth).Shrink(0).LineHeight(font.LineHeight).KeepAll()
 					if row.body != "" && row.form != "line" {
-						ui.Text(c, row.body).Wrap().TextColor(s.palette.Muted).Label(row.body).Width(textWidth).Shrink(0).LineHeight(font.LineHeight).KeepAll()
+						drawToastText(c, s, row.body, textWidth)
 					}
 					if len(row.actions) > 0 && row.form != "line" {
-						ui.Row(c).Gap(m.toastGap).Children(func() { s.drawToastActions(c, row) })
+						drawToastActionRow(c, s, func() { s.drawToastActions(c, row) })
 					}
 				})
 				if row.form == "line" {
@@ -551,7 +550,7 @@ func (s *Shell) drawErrorToasts(c *ui.Context, width float32) {
 				close := s.binder.Press(c, "core.notices.close", "core.notices.close", row.status.ID, map[string]any{"id": row.status.ID})
 				close.Size(closeWidth, closeHeight).Shrink(0).PaddingX(m.toastMorePadX).Center().
 					Label("닫기").Tooltip("닫기").Cursor(ui.CursorPointer).Children(func() {
-					ui.Text(c, "×").SingleLine().LineHeight(font.LineHeight).TextColor(s.palette.Fg)
+					drawToastCloseMark(c, s)
 				})
 			})
 		}
@@ -579,18 +578,18 @@ func (s *Shell) drawErrorToasts(c *ui.Context, width float32) {
 	// The stack keeps the distance of toast-top from the drawn title bar row, which grows with the frame text factor
 	// (docs/spec/notifications.md#notice-center).
 	top := s.chromeHeight() + m.toastTop - m.chromeH
-	popup := ui.Box(c).Absolute().Top(top).Right(m.toastRight).Size(maxWidth, visibleHeight)
+	popup := drawToastPopup(c, s, top, maxWidth, visibleHeight)
 	if rest > 0 {
 		// The count runs core.toasts.list with the opposite of the list state, so a second press hides the list (docs/spec/notifications.md#toasts).
 		more := s.binder.Press(c, "core.toasts.more", "core.toasts.list", "", map[string]any{"open": !s.errors.toastListOpen}).
 			Absolute().Top(top + stackHeight + m.toastGap)
 		more.Children(func() {
-			ui.Text(c, counterText(style, rest)).SingleLine().TextColor(s.palette.Muted)
+			drawToastCount(c, s, counterText(style, rest))
 		})
 	}
 	if stackHeight > visibleHeight {
 		popup.Children(func() {
-			ui.Scroll(c).Fill().Column().AlignItems(ui.End).Gap(m.toastGap).Children(drawRows)
+			drawToastScroll(c, s, drawRows)
 		})
 	} else {
 		popup.PassThrough().Column().AlignItems(ui.End).Gap(m.toastGap).Children(drawRows)
@@ -629,11 +628,6 @@ func counterText(style string, rest int) string {
 func (e *ShownErrors) toastByID(id string) *errorToast {
 	at := slices.IndexFunc(e.toasts, func(toast *errorToast) bool { return !toast.closed && toast.id == id })
 	return e.toasts[at]
-}
-
-// drawErrorText draws the title of a toast, the one element that takes the error color.
-func drawErrorText(c *ui.Context, text string) ui.Element {
-	return ui.Text(c, text).Wrap().TextColor(c.Theme().Danger).Role(ui.RoleStatus).Label(text)
 }
 
 // WithdrawNotice withdraws the shown notice id because its origin no longer holds it: the toast and the status line close, and the entry
