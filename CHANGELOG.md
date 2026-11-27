@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1290: Every visible object is a component of the component set, and the design is the only source of what is visible; the settings work and its check are recorded.
 - F1277-1: The window-check tier checks the drawing of a visible image region against its presented frame.
 - F1277: The surface tests register their window and close it through its destruction event, and judge drawing by the platform occlusion state.
 - F1264-4-1: The document region of the surface composition exposes `boxes`, so a view page can call the box query.
