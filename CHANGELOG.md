@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-28
+- F1311-2: The page-wire harness of view-calls records the window error events of the view document, so a view event that the host refuses is reported with its text, and the report no longer throws in the harness.
 - F1290-24-2: The select of `plain_controls.go` moves to `components_settings.go`, so the component check finds no drawing of it outside a component in `plain_controls.go`; the F1290-24-1 search drawing is closed because F1250-4-11 removed it.
 - F1326: The mygo stepper of a Number component exposes its value field as `core.settings-tab.number-value` with the setting key, the element that the web page and `exposure.json` declare.
 - F1317-6: A window sidebar that shows no set reports a null status, as the spec of window sidebars states, and the spec sentence of that case no longer describes a status line.

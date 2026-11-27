@@ -109,6 +109,8 @@ async function openTabStateStore() {
 }
 
 let wire;
+// The texts of the window error events of the last mounted view document (F1311-2).
+const documentErrors = [];
 let instance = 0;
 // The surfaces of the plugin probe declare what the plugin declares.
 const declarations = probeExposes;
@@ -126,6 +128,11 @@ async function mountView(name, { id = "probe-surface", plugin = "probe", unload 
   const store = unload || project !== undefined || opensStore ? await openTabStateStore() : null;
   const dom = new JSDOM("<main><div id=slot></div></main>", { url: "http://localhost/" });
   globalThis.document = dom.window.document;
+  // The reports of a view page go to the window as error events (surface-modules.js report); the window of this document records them.
+  globalThis.dispatchEvent = dom.window.dispatchEvent.bind(dom.window);
+  globalThis.ErrorEvent = dom.window.ErrorEvent;
+  documentErrors.length = 0;
+  dom.window.addEventListener("error", (event) => documentErrors.push(event.message));
   // The page reads the language of its document, not the locale of the machine that runs the test.
   Object.defineProperty(globalThis, "navigator", { value: dom.window.navigator, configurable: true });
   dom.window.ResizeObserver = class { observe() {} disconnect() {} };
@@ -889,6 +896,19 @@ test("runtime.settings.read returns the settings of the plugin and runtime.setti
   beginSettings({ common: { "probe.home": change.value.home }, projects: [] }, null);
   await drained();
   assert.deepEqual(h.sent(from, ["viewEvent"]), [["viewEvent", { generation: 1, event: "settings", data: change.value, surface: "probe-surface" }]]);
+  beginSettings({ common: {}, projects: [] }, null);
+  await h.close();
+});
+
+test("a view event that the host refuses is reported on the window with its text, and the view keeps its subscription", { timeout: 5000 }, async () => {
+  const h = await mountView("push-refused");
+  await h.call();
+  await h.call();
+  await h.call();
+  const change = playChange("settings");
+  beginSettings({ common: { "probe.home": change.value.home }, projects: [] }, null);
+  await drained();
+  assert.ok(documentErrors.some((text) => text.includes("view event settings: the host refused the view event")), `no window error names the refused push: ${JSON.stringify(documentErrors)}`);
   beginSettings({ common: {}, projects: [] }, null);
   await h.close();
 });
