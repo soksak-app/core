@@ -45,9 +45,142 @@ func (s *Shell) groupNameText(c *ui.Context, name string, size float32) {
 	ui.Text(c, name).SingleLine().Ellipsis("…").LineHeight(m.lineHeight).FontSize(size).TextColor(s.palette.Fg)
 }
 
-// groupActionsRow draws the row of the head tools of a group card that the header shows in place of its folded buttons.
-func (s *Shell) groupActionsRow(c *ui.Context, children func()) {
+// headToolsRow draws the row of the head tools of a group card that the header shows in place of its folded buttons.
+func (s *Shell) headToolsRow(c *ui.Context, children func()) {
 	m := s.metrics
 	ui.Row(c).Gap(m.cardActsGap).Padding(m.cardActsPad).Radius(s.radiusSmall()).Border(s.palette.BorderWidth, s.palette.Edge).Shrink(0).
 		Children(children)
+}
+
+// stageBox draws the stage around the plane: a box of width and stage that reports its presses to observe and holds children.
+func stageBox(c *ui.Context, width, stage float32, observe func(ui.InputEvent), children func()) {
+	ui.Box(c).Size(width, stage).ObserveInput(observe).Children(children)
+}
+
+// blurLayer draws the layer that clears the focus on a press, over the plane: draw paints under its content, drawOver paints over it.
+func blurLayer(c *ui.Context, left, top, width, height float32, observe func(ui.InputEvent), draw, drawOver func(*ui.Painter, ui.Rect), children func()) {
+	ui.Box(c).Absolute().Left(left).Top(top).Size(width, height).ObserveInput(observe).Draw(draw).DrawOver(drawOver).Children(children)
+}
+
+// planeElement draws the element of the plane at inset, the element that the role group and the window snapshot show as core.plane.
+func planeElement(c *ui.Context, inset, width, height float32) {
+	ui.Box(c).Absolute().Left(inset).Top(inset).Size(width, height).Role(ui.RoleGroup).Label("core.plane")
+}
+
+// focusFrame draws the line of the focus of a card at the seam, where the card has no border of its own: a box with the border line of
+// width line in color, over the rectangle of the card.
+func focusFrame(c *ui.Context, left, top, width, height, line float32, color ui.Color) {
+	ui.Box(c).Absolute().Left(left).Top(top).Size(width, height).Border(line, color).PassThrough()
+}
+
+// cardBody draws the body of a card, which holds the slot, the sides and the status line of the card.
+func cardBody(c *ui.Context, width, height float32, children func()) {
+	ui.Box(c).Size(width, height).Children(children)
+}
+
+// cardSlot draws the slot of a card, the place of its active tab, at the given position inside its body.
+func cardSlot(c *ui.Context, left, top, width, height float32, children func()) {
+	ui.Box(c).Absolute().Left(left).Top(top).Size(width, height).Children(children)
+}
+
+// cardStatusColumn draws the status line of a card under its sides, at the given position inside its body.
+func cardStatusColumn(c *ui.Context, left, top, width, height float32, children func()) {
+	ui.Column(c).Absolute().Left(left).Top(top).Size(width, height).Children(children)
+}
+
+// cardHeader draws the header row of the card id, a band of width and height at the top of the card, with its head buttons and tabs.
+func (s *Shell) cardHeader(c *ui.Context, id string, width, height float32, children func()) {
+	m := s.metrics
+	ui.Row(s.binder.Name(c, "core.card.header", id)).Size(width, height).PaddingX(m.cardHeadPad).AlignItems(ui.Center).Gap(m.cardHeadGap).Clip().
+		Role(ui.RoleGroup).Label("core.card.header").BorderWidth(0, 0, s.palette.BorderWidth, 0).BorderColor(s.cardLine()).Children(children)
+}
+
+// growRow draws a row that takes the room that its parent leaves.
+func growRow(c *ui.Context, children func()) {
+	ui.Row(c).Grow(1).Children(children)
+}
+
+// tabRow draws the row of the tabs of a card head, with the gap between the tabs.
+func tabRow(c *ui.Context, gap float32, children func()) {
+	ui.Row(c).FillHeight().AlignItems(ui.Center).Gap(gap).Children(children)
+}
+
+// nameSlot draws the zero-size element of a card part, such as its header or status, that names it in the element tree at no size.
+func (s *Shell) nameSlot(c *ui.Context, name, id string) {
+	ui.Box(s.binder.Name(c, name, id)).Size(0, 0).Role(ui.RoleGroup)
+}
+
+// noticeDotBox draws the box that holds the notice marks of a tab list, at inset from its top and right edges.
+func noticeDotBox(c *ui.Context, inset float32, children func()) {
+	ui.Box(c).Absolute().Top(inset).Right(inset).Children(children)
+}
+
+// iconMark draws the icon of a card head button or a card part in color, at the icon size of the metrics.
+func (s *Shell) iconMark(c *ui.Context, icon *ui.SVG, color ui.Color) {
+	ui.Icon(c, icon).Size(s.metrics.cardIcon, s.metrics.cardIcon).TextColor(color)
+}
+
+// pairRow draws the frame of the group split buttons, which the element tree names by the names of its two buttons (label).
+func (s *Shell) pairRow(c *ui.Context, label string, buttons func()) {
+	m := s.metrics
+	ui.Row(c).Role(ui.RoleGroup).Label(label).Gap(m.cardActsGap).Padding(m.groupFramePad).
+		Radius(m.groupFrameRadius).Border(s.palette.BorderWidth, s.palette.Edge).Shrink(0).Children(buttons)
+}
+
+// tabHolder draws the box that holds a tab, which is the element of the tab in the tree and takes no shrink.
+func tabHolder(c *ui.Context, id string) ui.Element {
+	return ui.Box(c.Key("tab-" + id)).Shrink(0)
+}
+
+// focusRing draws the border of the active tab of the focused card: it stands over the tab, with the radius and the border line of the
+// card focus, and takes no room from the name.
+func focusRing(c *ui.Context, radius, line float32, color ui.Color) {
+	ui.Box(c).Absolute().Left(0).Top(0).Fill().Radius(radius).Border(line, color).PassThrough()
+}
+
+// tabTextRow draws the row of the name of a tab, which starts at start and ends its padding at right.
+func tabTextRow(c *ui.Context, right, start float32, children func()) {
+	ui.Row(c).Padding(0, right, 0, start).Children(children)
+}
+
+// absoluteBox draws a box at left and top of its parent, which stands out of the flow of the parent.
+func absoluteBox(c *ui.Context, left, top float32, children func()) {
+	ui.Box(c).Absolute().Left(left).Top(top).Children(children)
+}
+
+// closeMarkText draws the mark of the close button of a tab in color, one line at the lines height of the close button.
+func (s *Shell) closeMarkText(c *ui.Context, size float32, color ui.Color) {
+	ui.Text(c, tabCloseMark).SingleLine().LineHeight(s.metrics.lineHeightTight).FontSize(size).TextColor(color)
+}
+
+// surfaceStatusRow draws the row of the state of a native surface in the status line of its card.
+func (s *Shell) surfaceStatusRow(c *ui.Context, children func()) {
+	m := s.metrics
+	ui.Row(c).Shrink(1).MinWidth(0).AlignItems(ui.Center).Gap(m.surfaceStatusGap).Margin(0, m.surfaceStatusMargin, 0, 0).Children(children)
+}
+
+// spinnerBox draws the square box of the state of a native surface, size on each side, which draws its mark with draw.
+func spinnerBox(c *ui.Context, size float32, draw func(*ui.Painter, ui.Rect)) {
+	ui.Box(c).Size(size, size).Shrink(0).Draw(draw)
+}
+
+// statusLabel draws the text of the state of a native surface in color, cut with an ellipsis, labelled and titled with its whole text.
+func (s *Shell) statusLabel(c *ui.Context, text string, color ui.Color) {
+	ui.Text(c, text).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).FontSize(s.textCaption()).TextColor(color).Label(text).Tooltip(text)
+}
+
+// captionMuted draws a line of the caption size in the muted color, such as the label of a button.
+func (s *Shell) captionMuted(c *ui.Context, text string) {
+	ui.Text(c, text).SingleLine().FontSize(s.textCaption()).TextColor(s.palette.Muted)
+}
+
+// cardStatusRow draws the status line of the card id at height, which holds the state and the text of its active tab.
+func (s *Shell) cardStatusRow(c *ui.Context, id string, height float32, children func()) {
+	ui.Row(s.binder.Name(c, "core.card.status", id)).FillWidth().Height(height).Clip().PaddingX(s.metrics.chromeGap).AlignItems(ui.Center).BorderWidth(s.palette.BorderWidth, 0, 0, 0).BorderColor(s.cardLine()).
+		Role(ui.RoleStatus).Label("core.card.status").Children(children)
+}
+
+// statusNote draws the text of a card status line in color, cut with an ellipsis at the end of its room.
+func (s *Shell) statusNote(c *ui.Context, text string, color ui.Color) {
+	ui.Text(c, text).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).FontSize(s.textCaption()).TextColor(color)
 }
