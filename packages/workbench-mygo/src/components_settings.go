@@ -639,7 +639,7 @@ func (s *Shell) drawSettingsGroup(c *ui.Context, group settingsGroup, pane setti
 		box.Children(func() {
 			if group.order {
 				// The rows of a side list stand in the design's order list, in the padding of its .c-row.wide.
-				ui.Column(c).FillWidth().Padding(pane.boxRowPadY, pane.boxRowPadX, pane.boxRowPadY, pane.boxRowPadX).Children(func() {
+				ui.Column(c).FillWidth().Padding(pane.rowPadY, pane.rowPadX, pane.rowPadY, pane.rowPadX).Children(func() {
 					s.drawOrderList(c, group, inner)
 				})
 				return
@@ -648,7 +648,7 @@ func (s *Shell) drawSettingsGroup(c *ui.Context, group settingsGroup, pane setti
 				if index > 0 {
 					ui.Box(c).FillWidth().Height(s.palette.BorderWidth).Shrink(0).Background(s.palette.Edge)
 				}
-				ui.Column(c).FillWidth().Padding(pane.boxRowPadY, pane.boxRowPadX, pane.boxRowPadY, pane.boxRowPadX).Children(func() {
+				ui.Column(c).FillWidth().Padding(pane.rowPadY, pane.rowPadX, pane.rowPadY, pane.rowPadX).Children(func() {
 					s.drawSettingsRow(c, row, inner)
 				})
 			}
