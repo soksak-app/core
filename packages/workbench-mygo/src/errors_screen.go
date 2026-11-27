@@ -426,6 +426,13 @@ func (e *ShownErrors) removeToastOrigin(origin errorOrigin) {
 	}
 }
 
+// HideError withdraws the error of where: its toast closes and its entry stays, read, as hideError of shown-errors.js does.
+func (e *ShownErrors) HideError(where string) {
+	origin := errorOrigin{where: where}
+	e.removeToastOrigin(origin)
+	delete(e.occurrences, origin)
+}
+
 // WithdrawTab withdraws the errors that name the closed tab: its operation error, the error of its restored session, the error of
 // its stopped view, and the program and activity errors of the tab (docs/spec/exposure.md#error-presentation). The state that each error
 // describes ended with the tab, and a display shows only the current state.

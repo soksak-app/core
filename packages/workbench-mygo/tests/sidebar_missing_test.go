@@ -15,7 +15,7 @@ func TestTheMissingSectionOfAWindowSidebarShowsItsLine(t *testing.T) {
 	f := newTabShell(t, &storedHost{installed: sidebarsInstalled, environment: []byte(sidebarsEnvironment),
 		projects: []map[string]any{gridProject(oneCard(tab("tab-aaaaaa", "plain")))}})
 	f.open(t)
-	if !f.tester.HasText("gone 플러그인이 없어 섹션 1개를 못 보여 준다.") {
+	if !f.tester.HasText("gone 플러그인이 없어 섹션 1개를 못 보여 준다") {
 		t.Fatalf("the sidebar shows %q", f.tester.Texts())
 	}
 }
@@ -39,7 +39,7 @@ func TestTheMissingLineOfAWindowSidebarStandsAtItsTop(t *testing.T) {
 	}
 	element(t, tt, "core.sidebar.status", "left")
 	element(t, tt, "core.sidebar.missing", "left:gone")
-	if !tt.HasText("gone 플러그인이 없어 섹션 1개를 못 보여 준다.") {
+	if !tt.HasText("gone 플러그인이 없어 섹션 1개를 못 보여 준다") {
 		t.Fatalf("the sidebar shows %q", tt.Texts())
 	}
 }

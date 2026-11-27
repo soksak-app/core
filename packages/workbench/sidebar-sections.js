@@ -9,6 +9,7 @@ import { icon } from "./icons.js";
 import { missingGroups, missingLineNode, missingText, pluginRowsNow } from "./missing-plugins.js";
 import { MISSING_ORIGIN_PREFIX } from "./notices.js";
 import { cardNoticeLine } from "./notice-view.js";
+import { hideError, showError } from "./shown-errors.js";
 import { hasSection, section } from "./registry.js";
 import { hideSectionSurface, showSectionSurface, sectionSurfaceId } from "./section-surfaces.js";
 import { mountSurface } from "./surface-modules.js";
@@ -490,6 +491,8 @@ export function restoreSidebarChoices(saved) {
 const missingOrigin = (sidebar, plugin) => `${MISSING_ORIGIN_PREFIX}${sidebar}:${plugin}`;
 /** The origins that each sidebar shows, so that a warning which no longer applies is withdrawn. */
 const missingOrigins = new Map();
+// The error places of the missing plugins of each sidebar that a refused or requires state shows (reconcileMissing).
+const missingErrors = new Map();
 
 /**
  * Shows a warning notice for each plugin of the set that is missing, with the sidebar as its source, and withdraws the notices of the
@@ -499,9 +502,17 @@ function reconcileMissing(sidebar, context, groups) {
   const store = notificationStore();
   const card = context.window ? null : context.card ?? null; // default: a window sidebar has no card, as docs/spec/notifications.md states: "null for a window sidebar".
   const next = new Set();
+  const errors = new Set();
   for (const group of groups) {
     const line = missingText(group);
     if (line === null) continue;
+    // A refused or a requires plugin is an error: the one error path shows its text, and the warning notice does not stand for it.
+    if (group.state === "refused" || group.state === "requires") {
+      const where = `sidebar ${sidebar} plugin ${group.id}`;
+      errors.add(where);
+      showError(document, where, line.text);
+      continue;
+    }
     const origin = missingOrigin(sidebar, group.id);
     next.add(origin);
     store.show({ kind: "warning", title: line.title, text: line.text, source: { kind: "sidebar", sidebar, card, plugin: group.id },
@@ -510,6 +521,8 @@ function reconcileMissing(sidebar, context, groups) {
   const previous = missingOrigins.get(sidebar);
   if (previous !== undefined) for (const origin of previous) if (!next.has(origin)) store.withdrawOrigin(origin);
   missingOrigins.set(sidebar, next);
+  for (const where of missingErrors.get(sidebar) ?? []) if (!errors.has(where)) hideError(document, where);
+  missingErrors.set(sidebar, errors);
 }
 
 /** Shows the newest notice of the sidebar in its footer, or its text when it has none (docs/spec/notifications.md#sidebar-notice). */

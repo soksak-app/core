@@ -157,7 +157,7 @@ func NewSidebars(options SidebarsOptions) (*Sidebars, error) {
 		return nil, errors.New("the sidebars need the notice store of the missing-plugin warnings")
 	}
 	s := &Sidebars{options: options, metrics: metrics, divider: divider, sections: map[string]section{}, plugins: map[string]bool{},
-		choices: map[string]*SidebarChoice{}, drags: map[string]*SectionDrag{}, missing: &missingNotices{store: options.Notices, shown: map[string]map[string]string{}}}
+		choices: map[string]*SidebarChoice{}, drags: map[string]*SectionDrag{}, missing: &missingNotices{store: options.Notices, shown: map[string]map[string]string{}, errors: map[string]map[string]bool{}}}
 	for _, plugin := range installed {
 		s.plugins[plugin.ID] = true
 		for _, declared := range plugin.Manifest.Sections {

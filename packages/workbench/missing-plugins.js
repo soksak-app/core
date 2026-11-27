@@ -38,12 +38,18 @@ export function missingGroups(sectionIds, pluginRows) {
   return [...groups.values()];
 }
 
+// The state words of the sidebar note: a missing or available plugin is 없어, a disabled plugin is 꺼져 있어 (settings-36 11, missingNote).
+// A refused or a requires plugin is an error and has no note.
+const NOTE_STATE = { absent: "없어", available: "없어", disabled: "꺼져 있어" };
+
 /**
- * The sidebar text of a group's warning: the plugin name and the count of its missing sections in the set, as the design states it
- * (settings-36 11, missingNote). It names the plugin once for each group.
+ * The sidebar text of a group's warning: the plugin name, the state word and the count of its missing sections in the set, as the design
+ * states it. It names the plugin once for each group, and it is null for a state that is an error (refused, requires).
  */
 export function sidebarNote(group) {
-  return `${group.name} 플러그인이 없어 섹션 ${group.sections.length}개를 못 보여 준다`;
+  const word = NOTE_STATE[group.state];
+  if (word === undefined) return null;
+  return `${group.name} 플러그인이 ${word} 섹션 ${group.sections.length}개를 못 보여 준다`;
 }
 
 /**
@@ -71,7 +77,10 @@ export function missingLineNode(document, group, options) {
   const line = missingText(group);
   if (line === null) return null;
   const button = line.button ? { label: line.button.label, command: line.button.command, params: line.button.params } : null;
-  if (options?.sidebar) return parts.missingLine(document, { plugin: group.id, title: "", text: sidebarNote(group), button }, options);
+  if (options?.sidebar) {
+    const note = sidebarNote(group);
+    return note === null ? null : parts.missingLine(document, { plugin: group.id, title: "", text: note, button }, options);
+  }
   return parts.missingLine(document, { plugin: group.id, title: line.title, text: line.text, button }, options);
 }
 

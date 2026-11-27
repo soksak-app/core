@@ -39,8 +39,14 @@ type MissingLine struct {
 	Count  int
 	Title  string
 	Text   string
+	// Note is the sidebar note of the line: the plugin name, the state word and the count, as the design states it (settings-36 11,
+	// missingNote). It is empty for a state that is an error (refused, requires), which the error path shows instead.
+	Note   string
 	Action *MissingAction
 }
+
+// missingWords are the state words of the sidebar note: an absent or available plugin is missing (없어), a disabled plugin is turned off (꺼져 있어).
+var missingWords = map[string]string{"": "없어", "available": "없어", "disabled": "꺼져 있어"}
 
 // MissingLines returns one warning for each plugin of the missing sections of the frame, in the order of their first section, with the number of
 // its sections. plugin returns the state of a plugin id; nil reports every plugin as absent from the catalog and the installed plugins. A plugin
@@ -98,6 +104,9 @@ func missingLine(id string, state PluginLine, count int) MissingLine {
 		title = fmt.Sprintf("%s(%s)", state.Name, id)
 	}
 	line := MissingLine{Plugin: id, Count: count, Title: title}
+	if word, ok := missingWords[state.State]; ok {
+		line.Note = fmt.Sprintf("%s 플러그인이 %s 섹션 %d개를 못 보여 준다", state.Name, word, count)
+	}
 	params := map[string]any{"plugin": id}
 	switch state.State {
 	case "":
@@ -124,6 +133,8 @@ type missingNotices struct {
 	store *ShownErrors
 	// shown holds the notice ids of each sidebar by origin.
 	shown map[string]map[string]string
+	// errors holds the error places of the refused and requires plugins of each sidebar.
+	errors map[string]map[string]bool
 }
 
 // missingOriginPrefix is the prefix of the origin of a missing-plugin warning. Such a warning is a record of the notice center only: its
@@ -145,7 +156,11 @@ func isMissingOrigin(origin string) bool {
 func drawMissingLines(c *ui.Context, binder *Binder, frame SidebarFrame, metrics SidebarMetrics) {
 	theme := c.Theme()
 	for _, line := range frame.MissingLines {
-		label := line.Title + " " + line.Text
+		// A line without a note is an error state, which the error path shows; the sidebar draws no line for it.
+		if line.Note == "" {
+			continue
+		}
+		label := line.Note
 		ui.Row(binder.Name(c, "core.sidebar.missing", frame.Sidebar+":"+line.Plugin)).FillWidth().Height(metrics.FootH).AlignItems(ui.Center).
 			Gap(metrics.StatusGap).PaddingX(metrics.StatusPad).Role(ui.RoleStatus).Label(label).Children(func() {
 			ui.Text(c, "⚠").SingleLine().FontSize(metrics.StatusText).TextColor(metrics.Warn)
@@ -164,7 +179,15 @@ func drawMissingLines(c *ui.Context, binder *Binder, frame SidebarFrame, metrics
 // card of a window sidebar is empty.
 func (m *missingNotices) reconcile(sidebar, card string, lines []MissingLine) {
 	next := make(map[string]string, len(lines))
+	errors := map[string]bool{}
 	for _, line := range lines {
+		// A refused or a requires plugin is an error: the one error path shows its text, and no warning notice stands for it.
+		if line.Note == "" {
+			where := "sidebar " + sidebar + " plugin " + line.Plugin
+			errors[where] = true
+			m.store.Show(where, line.Text, "")
+			continue
+		}
 		origin := missingOrigin(sidebar, line.Plugin)
 		fields := noticeFields{Kind: "warning", Title: line.Title, Text: line.Text}
 		if line.Action != nil {
@@ -179,6 +202,12 @@ func (m *missingNotices) reconcile(sidebar, card string, lines []MissingLine) {
 		}
 	}
 	m.shown[sidebar] = next
+	for where := range m.errors[sidebar] {
+		if !errors[where] {
+			m.store.HideError(where)
+		}
+	}
+	m.errors[sidebar] = errors
 }
 
 // drawSidebarNotice draws the notice of a sidebar in its status line: the title and the text, the first action and the close control, as the
