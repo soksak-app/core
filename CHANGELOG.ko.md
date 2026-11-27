@@ -61,6 +61,7 @@
 - F1217-17-24: 웹 설정의 Number stepper가 숫자 입력, 안의 단위, 선언된 step을 가진 design 상자가 되며, 범위 경계에서 −와 +가 비활성화된다.
 - F1217-17-11-1: 사이드바 링크 거부 테스트가 사이드바가 요구하는 알림 저장소를 넘긴다(docs/spec/notifications.md#sidebar-notices).
 - F1250-4: mygo 설정 탭의 foot은 디자인의 .c-foot이다. toast가 있든 없든 34 point 높이이고, ok icon과 저장 줄, ghost sm 되돌리기 버튼이 있는 26 point의 toast를 보인다. pane은 foot 위의 자리를 채운다. foot은 위 rule을 그리고, web foot처럼 chrome metric set-foot-h, set-toast-h, set-toast-pad-l, set-r을 읽는다.
+- F1250-4: mygo의 선언된 section은 디자인의 group이다. text color의 label과 설명 아래에 모서리가 둥근 테두리 box가 row를 담고, 두 row 사이에 edge 선 하나가 있으며, web 탭의 metric을 쓴다.
 - F1250-4: mygo 설정 탭은 글과 입력칸을 선언의 UI font로 그리고, row label은 web 탭과 디자인처럼 text color의 weight 550 set-text다.
 - F1250-4: mygo 설정 탭의 foot은 디자인의 .c-foot이다. toast가 있든 없든 34 point 높이이고, ok icon과 저장 줄, ghost sm 되돌리기 버튼이 있는 26 point의 toast를 보인다. pane은 foot 위의 자리를 채운다. chrome metric set-foot-h, set-toast-h, set-toast-pad-start, set-toast-pad-end가 길이를 담는다.
 - F1250-4: mygo 플러그인 page는 Order item을 side마다 ↑와 ↓가 있는 row로 그린다. mygo store는 이를 type order로 저장하며, 네 side를 한 번씩 담지 않은 값을 web workbench와 같은 글로 거부한다.

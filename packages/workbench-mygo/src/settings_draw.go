@@ -38,6 +38,10 @@ type settingsPane struct {
 	// footH is the height of the foot of the tab with its rule, and footPadX its side padding; toastH is the height of the undo toast,
 	// toastPadL its start padding, toastPadR its end padding and toastR its radius (.set-foot and .set-toast, docs/spec/settings.md#saving-and-undo).
 	footH, footPadX, toastH, toastPadL, toastPadR, toastR float32
+	// columnGap is the gap between the label and the control of a row. A section of a declared page is the group of the design
+	// (.c-grp): its gap below, the gap and the indent of its label and its description, and the box of its rows with its radius, the
+	// padding of a row and the gap between label and control (docs/spec/settings.md#pages).
+	columnGap, grpGap, grpTitleGap, grpTextGap, grpIndent, boxR, boxRowPadY, boxRowPadX, boxColumnGap float32
 }
 
 func (s *Shell) readSettingsPane() settingsPane {
@@ -63,7 +67,10 @@ func (s *Shell) readSettingsPane() settingsPane {
 		toggleW: metric("set-toggle-w"), toggleH: metric("set-toggle-h"), knobInset: metric("set-knob-inset"), knob: metric("set-knob"),
 		slideGap: metric("slide-gap"), trackH: metric("slide-track-h"), thumb: metric("slide-thumb"), focusOutline: metric("focus-outline"),
 		footH: metric("set-foot-h"), footPadX: metric("space-4"), toastH: metric("set-toast-h"), toastPadL: metric("set-toast-pad-l"), toastPadR: metric("space-1"), toastR: metric("set-r"),
-		nameGap: metric("space-1"), captionGap: metric("set-caption-gap"), lineHeight: metric("line-height"), tracking: s.sectionTracking(),
+		columnGap: metric("space-2"), grpGap: metric("set-grp-gap"), grpTitleGap: metric("set-grp-t-gap"), grpTextGap: metric("set-grp-d-gap"),
+		grpIndent: metric("set-grp-indent"), boxR: metric("set-box-r"), boxRowPadY: metric("set-row-pad-y"), boxRowPadX: metric("set-row-pad-x"),
+		boxColumnGap: metric("set-row-gap"),
+		nameGap:      metric("space-1"), captionGap: metric("set-caption-gap"), lineHeight: metric("line-height"), tracking: s.sectionTracking(),
 		helpSize: metric("set-text-help"), cardPadY: metric("space-2"), cardPadX: metric("space-3"),
 	}
 }
