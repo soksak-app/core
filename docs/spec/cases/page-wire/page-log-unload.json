@@ -1,0 +1,88 @@
+{
+  "name": "page-log-unload",
+  "description": "The page starts its log clock and holds a count of a closed gate, then unloads by pagehide, so the batch of the unload carries the count.",
+  "replay": false,
+  "reason": "The page reads the clock of the host before its first batch, and the test reads the batch that the unload sends; the clock is the only call that must be answered.",
+  "steps": [
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "clock"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "ts_us": 1000000,
+          "mono_ns": 1000000000
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "clock"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "ts_us": 1001000,
+          "mono_ns": 1001000000
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "clock"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "ts_us": 1002000,
+          "mono_ns": 1002000000
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "clock"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "ts_us": 1003000,
+          "mono_ns": 1003000000
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "clock"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "ts_us": 1004000,
+          "mono_ns": 1004000000
+        }
+      }
+    }
+  ]
+}

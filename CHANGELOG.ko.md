@@ -80,6 +80,7 @@
 - F1250-4-13-1: mygo 설정 탭은 플러그인 페이지의 Button을 standard·primary variant는 28점, small은 24점 높이로 그린다. `checkDrawn`은 컴포넌트 세트에 없는 variant나 size, 명령 없이 disabled가 아닌 Button을 plugin, page, item과 값의 이름으로 거부한다. Red: 값 검사와 28점 높이이며, 변경 전 높이는 26.13점이었다.
 - F1217-17-10-10: 설치됨 목록에서 연 플러그인 페이지의 뒤로 링크가 디자인의 목록 이름인 `‹ 설치된 플러그인`을 읽는다. 이전에는 `‹ 설치됨`이었다.
 - F1318: 크롬 이름 테스트가 `components_settings.go`의 `missingLook` `metric` 클로저를 `settings_draw.go`의 클로저처럼 크롬 읽기로 읽는다. 클로저가 추가된 뒤 시리즈 head에서 실패했고, 이제 모든 이름이 선언되어 통과한다.
+- F1327: `pagehide`로 언로드되는 page가 보유한 이벤트와 count를 로그 명세가 정한 대로 보낸다.
 - F1324: 설정 버튼의 라벨이 web과 mygo에서 선언된 굵기 `set-btn-weight`(500)를 가진다. 사이드바 note 버튼도 포함한다.
 - F1323-2: 사이드바 빠진 플러그인 note가 디자인의 간격 `miss-gap`과 글 크기 `miss-text`를 web과 mygo에서 쓰며, 메트릭 `sidebar-miss-text`를 제거한다.
 - F1323-1: 한국어 명세가 영어 명세와 같이 사이드바 빠진 플러그인 note의 글을 적는다.

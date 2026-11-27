@@ -80,6 +80,7 @@
 - F1250-4-13-1: The settings tab of mygo draws the Button of a plugin page with its standard and primary variants at 28 points and small ones at 24 points. `checkDrawn` refuses a variant or size outside the set and a Button without a command that is not disabled, naming the plugin, the page, the item and the value. Red: the value checks and the 28-point height, which measured 26.13 points before the change.
 - F1217-17-10-10: The back link of a plugin page that Installed opened reads `‹ 설치된 플러그인`, the name of Installed in the design, instead of `‹ 설치됨`.
 - F1318: The chrome-name test reads the metric closure of `missingLook` in `components_settings.go` as a chrome read, as it reads the closure of `settings_draw.go`. The test failed on the series head since the closure was added, and it passes now with every name declared.
+- F1327: A page that unloads by `pagehide` sends the events and the counts that its batcher holds, as the logging specification states.
 - F1324: The label of a settings button has the declared weight `set-btn-weight` (500) in web and mygo, including the sidebar note button.
 - F1323-2: The sidebar missing-plugin note takes the design gap `miss-gap` and the text size `miss-text` in web and mygo, and the metric `sidebar-miss-text` is removed.
 - F1323-1: The Korean specification states the text of the sidebar missing-plugin note, as the English specification does.

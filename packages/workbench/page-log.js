@@ -78,6 +78,14 @@ export function flushEvents() {
   return batcher ? batcher.flush() : Promise.resolve();
 }
 
+// A page that unloads sends the events and the counts that its batcher holds, so the counts of the closed gate and of the lost events
+// are not left in a page that is gone (docs/spec/logging.md#writers).
+if (batcher) {
+  addEventListener("pagehide", () => {
+    flushEvents().catch((error) => rawConsole.error(error));
+  });
+}
+
 /**
  * Whether an event of the level is stored: every level is stored in a page with a host and none in a page without one. The policy
  * that selects levels by the class of the event arrives with the log policy of the writers (docs/spec/logging.md#classes-and-policy).
