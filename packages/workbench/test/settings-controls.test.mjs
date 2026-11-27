@@ -28,10 +28,11 @@ const ctx = await startSettingsTab(null, {
   },
 });
 
-/** The controls of the status with the element name and the key. */
+/** The controls of the status with the element name and the key. The box of a Segmented carries the key of its segments, and the control
+ * of the key is its first segment. */
 const controls = async () => (await ctx.status("core.settings-tab")).controls;
 const controlOf = async (key) => {
-  const found = (await controls()).find((item) => item.key === key);
+  const found = (await controls()).find((item) => item.key === key && item.name !== "core.settings-tab.segmented");
   assert.ok(found, `no control for ${key}`);
   return found;
 };
@@ -49,12 +50,12 @@ test("every setting form of the common scope is drawn with its one control", asy
   const font = await controlOf("font");
   assert.equal(font.name, "core.settings-tab.choice");
   assert.equal(font.options.length, settings.FONTS.length, "the font choice has one option per font");
-  const modes = (await controls()).filter((item) => item.key === "mode");
+  const modes = (await controls()).filter((item) => item.key === "mode" && item.name !== "core.settings-tab.segmented");
   assert.deepEqual(modes.map((item) => [item.label, item.on]), [["어두움", true], ["밝음", false]], "the segment shows the applied value");
   assert.deepEqual(settings.CHOICES.fullRule, ["under", "over", "none"]);
   // The card auto-arrange setting has the two declared choices, resize and even, drawn as a segment with one button per choice.
   await ctx.run("core.settings-tab.nav", { page: "behavior" });
-  const arrange = (await controls()).filter((item) => item.key === "cardArrange");
+  const arrange = (await controls()).filter((item) => item.key === "cardArrange" && item.name !== "core.settings-tab.segmented");
   assert.deepEqual(arrange.map((item) => item.name), ["core.settings-tab.choice", "core.settings-tab.choice"]);
   assert.deepEqual(settings.CHOICES.cardArrange, ["resize", "even"]);
 });
@@ -138,7 +139,7 @@ test("a plugin page shows its declared settings with their controls", async () =
   assert.equal((await ctx.status("core.settings-tab")).plugin, "fixture");
   assert.equal((await controlOf("fixture.shape")).name, "core.settings-tab.choice");
   // Three values are a segment with one button per value, in the declared order.
-  assert.deepEqual((await controls()).filter((item) => item.key === "fixture.shape").map((item) => item.label), ["block", "underline", "beam"]);
+  assert.deepEqual((await controls()).filter((item) => item.key === "fixture.shape" && item.name === "core.settings-tab.choice").map((item) => item.label), ["block", "underline", "beam"]);
   // An integer over the range 20 to 400 is a slider, the same as the memory delay.
   assert.equal((await controlOf("fixture.columns")).name, "core.settings-tab.set");
   for (const key of ["fixture.family", "fixture.home"]) {

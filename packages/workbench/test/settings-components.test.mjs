@@ -323,3 +323,27 @@ test("the status of the tab reports Select with its value and its option values"
   assert.ok(found, "the status lists no Select of mode");
   assert.deepEqual([found.name, found.value, found.label, found.options], ["core.settings-tab.choice", "light", "", ["dark", "light", "system"]]);
 });
+
+// Each segment group of the settings tab is the one Segmented: the choice of a setting of two or three values and the layout of the set
+// editor are the box core.settings-tab.segmented of .set-segmented__b segments, each with its own
+// element, and no module draws a second segment box (docs/spec/settings.md#controls).
+test("the choice and the set layout are the Segmented, and no module draws a second segment box", async () => {
+  const controls = await import("../settings-controls.js");
+  const forms = [
+    [controls.choice("focusInd", [["ring", "고리"], ["bar", "막대"]], "ring"), "core.settings-tab.choice"],
+    [sc.setEditor({ set: { id: "s1", title: "세트", layout: "list", sections: [] }, remaining: [] }).querySelector('[role="group"]'), "core.settings-tab.layout"],
+  ];
+  for (const [box, expose] of forms) {
+    assert.ok(box, `no segment box of ${expose}`);
+    assert.equal(box.className, "set-segmented", `the segments of ${expose} stand in ${box.className}, not in the Segmented box`);
+    assert.equal(box.dataset.expose, "core.settings-tab.segmented");
+    const buttons = [...box.children];
+    assert.ok(buttons.length >= 2 && buttons.every((b) => b.className === "set-segmented__b" && b.dataset.expose === expose),
+      `the segments of ${expose} are ${buttons.map((b) => `${b.className}/${b.dataset.expose}`).join(", ")}`);
+  }
+  for (const file of ["settings-controls.js", "components-pages.js", "settings-components.js", "settings-pages.js", "settings-sets.js"]) {
+    const source = readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
+    assert.doesNotMatch(source, /"set-seg[" ]/, `${file} draws a second segment box`);
+    assert.equal(source.match(/element\("span", "set-segmented"\)/g)?.length ?? 0, file === "settings-components.js" ? 1 : 0, `${file} draws the Segmented box by hand`);
+  }
+});

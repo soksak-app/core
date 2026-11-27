@@ -90,8 +90,8 @@ test("a row without a label keeps an empty label cell and its control in the con
 
 test("each form draws its control in the control column of its row", async () => {
   await ctx.run("core.settings-tab.nav", { page: "look" });
-  // A choice of two values is a segment with one button per value, pressed on the applied value.
-  const focus = rowOf("focusInd").querySelector(".set-row__control > .set-seg");
+  // A choice of two values is the Segmented with one segment per value, pressed on the applied value.
+  const focus = rowOf("focusInd").querySelector(".set-row__control > .set-segmented");
   assert.equal(focus.querySelectorAll("button").length, ctx.settings.CHOICES.focusInd.length);
   // A choice of four or more values is a select box with one option per value.
   const font = rowOf("font").querySelector(".set-row__control .select-field select");

@@ -490,12 +490,16 @@ func (s *Shell) drawPluginHead(c *ui.Context, plugin *pluginHead, pane settingsP
 	}
 }
 
-// drawSettingsScopeRow draws the scope tabs of the head, the row that holds one button of each scope under a border.
+// drawSettingsScopeRow draws the scope segment of the head: one Segmented 설정 범위 that holds one segment of each scope
+// (docs/spec/settings.md#page-head).
 func (s *Shell) drawSettingsScopeRow(c *ui.Context, model *settingsModel, pane settingsPane) {
-	ui.Row(c).FillWidth().Gap(pane.scopeGap).Margin(0, 0, pane.scopeGap, 0).BorderWidth(0, 0, s.palette.BorderWidth, 0).BorderColor(s.palette.Edge).Role(ui.RoleGroup).Label("설정 범위").Children(func() {
-		for _, control := range model.scopes {
-			s.drawSettingsScope(c, control, pane)
-		}
+	ui.Row(c).FillWidth().Margin(0, 0, pane.scopeGap, 0).Children(func() {
+		s.segmentBox(c, "scope", "설정 범위", pane).Children(func() {
+			for _, control := range model.scopes {
+				button := s.binder.Press(c, control.Name, control.Command.Name, control.item(), control.Command.Params)
+				s.segmentChoice(c, button, control.Label, control.On != nil && *control.On, pane)
+			}
+		})
 	})
 }
 
@@ -587,25 +591,6 @@ func (s *Shell) drawSettingsBody(c *ui.Context, model *settingsModel, width floa
 				s.drawSettingsGroup(c, group, pane, index == len(model.groups)-1, group.name == w.revealGroup)
 			}
 		})
-	})
-}
-
-// drawSettingsScope draws a scope of the window, the button of .set-scope-tabs of packages/workbench/app.css: the shown scope is
-// underlined in the rail color.
-func (s *Shell) drawSettingsScope(c *ui.Context, control *SettingsControl, pane settingsPane) {
-	on := control.On != nil && *control.On
-	button := s.binder.Press(c, control.Name, control.Command.Name, control.item(), control.Command.Params)
-	button.Padding(pane.scopePadY, pane.scopePadX).Margin(0, 0, -s.palette.BorderWidth, 0).BorderWidth(0, 0, pane.scopeMark, 0).Label(control.Label)
-	color := s.palette.Muted
-	if button.Hovered() {
-		color = s.palette.Fg
-	}
-	mark := ui.Transparent
-	if on {
-		color, mark = s.palette.Fg, s.palette.Rail
-	}
-	button.BorderColor(mark).Children(func() {
-		ui.Text(c, control.Label).FontSize(s.textControl()).TextColor(color)
 	})
 }
 
@@ -850,7 +835,7 @@ func (s *Shell) drawSliderBox(c *ui.Context, control *SettingsControl, shown str
 // button runs the setting command with its value.
 func (s *Shell) drawSegment(c *ui.Context, control *SettingsControl, pane settingsPane) {
 	s.binder.Control(c, control.Name, control.Command.Name, control.item())
-	s.segmentBox(c, pane).Children(func() {
+	s.segmentBox(c, control.item(), control.Label, pane).Children(func() {
 		for _, value := range control.Options {
 			params := make(map[string]any, len(control.Command.Params)+1)
 			for key, param := range control.Command.Params {
@@ -864,23 +849,37 @@ func (s *Shell) drawSegment(c *ui.Context, control *SettingsControl, pane settin
 	})
 }
 
-// segmentBox is the box of the Segmented of the design (.c-seg), which holds its choices side by side.
-func (s *Shell) segmentBox(c *ui.Context, pane settingsPane) ui.Element {
-	return ui.Row(c).Shrink(0).Gap(pane.segGap).Padding(pane.segPad).AlignItems(ui.Center).Border(s.palette.BorderWidth, s.palette.Edge).Radius(s.radiusSmall()).Background(s.palette.Bg)
+// segmentBox is the box of the Segmented of the component set (.set-segmented), exposed as core.settings-tab.segmented with the item of
+// its control: one row of the field height on the page color inside the edge of the set-r corner, which holds its segments side by side
+// set-seg-pad apart and set-seg-pad inside its border (docs/spec/settings.md#controls).
+func (s *Shell) segmentBox(c *ui.Context, item, label string, pane settingsPane) ui.Element {
+	box := s.exposedBox(c, "core.settings-tab.segmented", "", item).Row().Shrink(0).Role(ui.RoleGroup).Height(pane.fieldH).Gap(pane.segPad).Padding(pane.segPad).
+		AlignItems(ui.Stretch).Border(s.palette.BorderWidth, s.palette.Edge).Radius(pane.inputR).Background(s.palette.Bg)
+	if label != "" {
+		box.Label(label)
+	}
+	return box
 }
 
-// segmentChoice draws one choice of a Segmented on its pressed element: the muted label, and the text color with the selected fill while
-// it is the chosen one.
+// segmentChoice draws one segment of a Segmented on its pressed element (.set-segmented__b): the muted label at set-text-sm with
+// set-seg-b-pad on each side in the set-r-in corner, the text color under the pointer, and while it is the chosen one the chip-on fill,
+// the rail ring of set-seg-on-mix inside its edge and the weight 600.
 func (s *Shell) segmentChoice(c *ui.Context, button ui.Element, label string, on bool, pane settingsPane) {
 	color := s.palette.Muted
 	if on {
 		color = s.palette.Fg
-		button.Background(faded(s.palette.Fg, s.metrics.chipSelMix))
+		ring := faded(s.palette.Rail, pane.segOnMix)
+		button.Background(faded(s.palette.Rail, s.metrics.chipOnMix)).DrawOver(func(painter *ui.Painter, box ui.Rect) {
+			painter.Stroke(box, ring, pane.segR, s.palette.BorderWidth)
+		})
 	} else if button.Hovered() {
 		color = s.palette.Fg
 	}
-	button.Padding(pane.segButtonPadY, pane.segButtonPadX).Radius(s.radiusSmall()).AlignItems(ui.Center).Label(label).Children(func() {
-		ui.Text(c, label).NoWrap().FontSize(s.textSmall()).TextColor(color)
+	button.Row().Padding(0, pane.segSide).Gap(pane.segLabelGap).Radius(pane.segR).AlignItems(ui.Center).Label(label).Children(func() {
+		text := ui.Text(c, label).NoWrap().Font(s.settingsFont()).FontSize(s.settingsText("set-text-sm")).TextColor(color)
+		if on {
+			text.FontWeight(600)
+		}
 	})
 }
 
@@ -936,7 +935,9 @@ func (s *Shell) drawToolbar(c *ui.Context, row settingsRow, pane settingsPane) {
 					end++
 				}
 				run := controls[:end]
-				s.segmentBox(c, pane).Children(func() {
+				// The item of a choice is <group>:<value>, and the box takes the group as its item, as the web box takes its key.
+				group, _, _ := strings.Cut(run[0].item(), ":")
+				s.segmentBox(c, group, "", pane).Children(func() {
 					for _, choice := range run {
 						button := s.binder.Press(c, choice.Name, choice.Command.Name, choice.item(), choice.Command.Params)
 						s.segmentChoice(c, button, choice.Label, *choice.On, pane)
@@ -965,8 +966,9 @@ func (s *Shell) drawStepper(c *ui.Context, control *SettingsControl, pane settin
 		return
 	}
 	s.binder.Control(c, control.Name, control.Command.Name, control.item())
-	// The box of the stepper is one input of the field height, exposed as core.settings-tab.stepper (docs/spec/settings.md#controls).
-	s.exposedBox(c, "core.settings-tab.stepper", "", control.item()).Row().Shrink(0).Role(ui.RoleGroup).Label(control.Label).Height(pane.fieldH).Gap(pane.segGap).Padding(pane.segPad).AlignItems(ui.Center).Border(s.palette.BorderWidth, s.palette.Edge).Radius(s.radiusSmall()).Background(s.palette.Bg).Children(func() {
+	// The box of the stepper is one input of the field height, exposed as core.settings-tab.stepper, and its buttons and its number fill it
+	// inside its border with no gap and no padding, as .set-stepper does (docs/spec/settings.md#controls).
+	s.exposedBox(c, "core.settings-tab.stepper", "", control.item()).Row().Shrink(0).Role(ui.RoleGroup).Label(control.Label).Height(pane.fieldH).AlignItems(ui.Stretch).Border(s.palette.BorderWidth, s.palette.Edge).Radius(s.radiusSmall()).Background(s.palette.Bg).Children(func() {
 		down, up := stepperTargets(value, control.step, control.lo, control.hi)
 		s.drawStepButton(c, control, "−", "down", value <= control.lo, down, pane)
 		s.drawStepNumber(c, control, pane)
@@ -1020,7 +1022,7 @@ func (s *Shell) drawStepButton(c *ui.Context, control *SettingsControl, mark, di
 	if button.Hovered() {
 		color = s.palette.Fg
 	}
-	button.Disabled(atBound).Width(pane.stepW).Padding(pane.segButtonPadY, 0).Radius(s.radiusSmall()).AlignItems(ui.Center).Justify(ui.Center).Label(mark).Children(func() {
+	button.Disabled(atBound).Width(pane.stepW).AlignItems(ui.Center).Justify(ui.Center).Label(mark).Children(func() {
 		ui.Text(c, mark).NoWrap().FontSize(s.textSmall()).TextColor(color)
 	})
 }

@@ -56,7 +56,7 @@ Each page item runs `core.settings-tab.nav {page}`. `core.settings-tab.nav` also
 
 The head of a page shows the title, a one-line description and the scope control.
 
-- The scope control is the segment `전역 | <project name> · <n>`. `<n>` is the number of settings of the page that the selected project overrides. The segment runs `core.settings-tab.scope {scope}` with `common` or `project`. The segment shows only while a project is selected and the page has a setting that a project can override. On the project home no project is selected, so the segment is absent there.
+- The scope control is the Segmented ([controls](#controls)) `전역 | <project name> · <n>` with the accessible label `설정 범위`; its box is the element `core.settings-tab.segmented` with the item `scope`, and each segment is the element `core.settings-tab.scope`. `<n>` is the number of settings of the page that the selected project overrides. The segment runs `core.settings-tab.scope {scope}` with `common` or `project`. The segment shows only while a project is selected and the page has a setting that a project can override. On the project home no project is selected, so the segment is absent there.
 - A page that has a setting but no setting a project can override shows the badge `전역 전용` (neutral) in place of the segment.
 - A page without settings shows neither: 설치됨, 찾아보기 and a plugin page before installation.
 - A plugin page shows a back link above its title. The link is `‹ 설치된 플러그인` when the page was opened from 설치됨 or the menu, and `‹ 찾아보기` when it was opened from 찾아보기. The link runs `core.settings-tab.back`, which returns to the page named by the `back` status.
@@ -601,7 +601,7 @@ The button `새 세트` (plus icon) runs `core.settings.sets.create {scope}`, wh
 The editor of a set shows:
 
 - `이름`: a text field that runs `core.settings.sets.update {id, title, scope}`. An empty name shows the line `이름이 필요하다.` under the field. A name of 1 to 40 characters is stored.
-- `배치`: a segment `목록` (`list`) and `탭` (`tabs`), which runs `core.settings.sets.update {id, layout, scope}`. The segments are the element `core.settings-tab.layout` of the set (its item is `layout:<set id>`).
+- `배치`: the Segmented ([controls](#controls)) `목록` (`list`) and `탭` (`tabs`) with the accessible label `배치`, which runs `core.settings.sets.update {id, layout, scope}`. The segments are the element `core.settings-tab.layout` of the set (its item is `layout:<set id>`).
 - `섹션`: one chip per section of the set, in set order, each with the section name and the button × (`<section name> 빼기`);a section of a plugin that is not loaded shows its chip with a dashed border in the muted tone and its name struck through, with the tooltip `<name>(<id>) 플러그인 필요` ([missing plugins](plugins.md#missing-plugins)). When the set has no section, the line `아직 섹션이 없다.` shows. After the chips stands the select `섹션 추가…`, whose options are the registered sections that the set does not contain, each with the plugin id as its hint, grouped by plugin in plugin and declaration order; the select is disabled while the set contains every registered section.
 - The line `바꾼 값은 바로 저장된다. 같은 섹션은 한 세트에 한 번만 들어간다.`
 - The button `완료`.

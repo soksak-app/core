@@ -6542,7 +6542,7 @@
       },
       {
         "name": "core.settings-tab.scope",
-        "description": "The settings scope buttons in order.",
+        "description": "The settings scope segments of the Segmented 설정 범위, in order.",
         "many": true
       },
       {
@@ -6741,7 +6741,7 @@
       },
       {
         "name": "core.settings-tab.layout",
-        "description": "The layout select of the set editor, bound to core.settings.sets.update."
+        "description": "The layout segments of the set editor, the Segmented 배치, bound to core.settings.sets.update."
       },
       {
         "name": "core.settings-tab.link",
@@ -6822,7 +6822,7 @@
       },
       {
         "name": "core.settings-tab.segmented",
-        "description": "The box of a Segmented component, which holds its segments (core.settings-tab.choice).",
+        "description": "The box of a Segmented component, which holds its segments: the choices of a setting (core.settings-tab.choice), the scopes of the page head (core.settings-tab.scope), the layouts of the set editor (core.settings-tab.layout) and the filter of 설치됨 (core.settings-tab.filter).",
         "many": true
       },
       {

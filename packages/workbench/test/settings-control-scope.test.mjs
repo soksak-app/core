@@ -118,3 +118,17 @@ test("the plugin page badges a window row whose link or order the project overri
   assert.deepEqual([...caption.querySelectorAll('[data-expose="core.settings-tab.override"]')].map((el) => el.textContent), ["a 순서"], "the order caption has no badge of its project");
   assert.deepEqual(resets(), [{ keys: ["alpha.win.order"], scope: "project" }], "the order caption resets the order only");
 });
+
+// The scope segment of the page head is the one Segmented: the box core.settings-tab.segmented with one .set-segmented__b segment
+// core.settings-tab.scope per scope, the chosen scope pressed (docs/spec/settings.md#page-head).
+test("the scope segment of the page head is the Segmented", async () => {
+  await openSettingsTab(ctx);
+  await ctx.run("core.settings-tab.nav", { page: "look" });
+  const segments = [...document.querySelectorAll('[data-expose="core.settings-tab.scope"]')];
+  assert.equal(segments.length, 2, "the page head has no scope segment of two scopes");
+  const box = segments[0].parentElement;
+  assert.equal(box.className, "set-segmented", `the scope segments stand in ${box.className}, not in the Segmented box`);
+  assert.equal(box.dataset.expose, "core.settings-tab.segmented");
+  assert.ok(segments.every((b) => b.className === "set-segmented__b"), `the scope segments are ${segments.map((b) => b.className).join(", ")}`);
+  assert.equal(segments.filter((b) => b.getAttribute("aria-pressed") === "true").length, 1, "not exactly one scope is chosen");
+});

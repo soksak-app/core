@@ -3,8 +3,8 @@
 import { debugOn, overridden, THEMES } from "./settings.js";
 import { GROUPS, choicesOf, rangeOf, rowsOf } from "./settings-rows.js";
 import { badge, button, choice, row, scopeMarks, slider, toggle, editable } from "./settings-controls.js";
-import { caption, number, section } from "./settings-components.js";
-import { folderBox, folderPath, previewBox, previewCard, previewLine, scopeBox, setupActions, setupControl, themeGridBox, themeSwatch } from "./components-pages.js";
+import { caption, number, section, segmented } from "./settings-components.js";
+import { folderBox, folderPath, previewBox, previewCard, previewLine, setupActions, setupControl, themeGridBox, themeSwatch } from "./components-pages.js";
 import { workspaceSideOrder } from "./settings-sides.js";
 import { state, shownValue, writeScope, projectSelected, projectTitle, global } from "./settings-state.js";
 import { setupParts } from "./setup-exposure.js";
@@ -238,11 +238,8 @@ export function headScope(page) {
 /** The scope segment global | <project> · <n>; n counts the keys of the page that the selected project overrides. */
 export function scopeSegment(keys) {
   const count = keys.filter((key) => overridden(key)).length;
-  const segments = [];
-  for (const [scope, label] of [["common", "전역"], ["project", `${projectTitle()} · ${count}`]]) {
-    const el = button(label, { expose: "core.settings-tab.scope", command: "core.settings-tab.scope", params: { scope }, on: state.scope === scope, variant: "seg" });
-    el.setAttribute("aria-pressed", String(state.scope === scope));
-    segments.push(el);
-  }
-  return scopeBox(segments);
+  return segmented({
+    key: "scope", options: [["common", "전역"], ["project", `${projectTitle()} · ${count}`]], now: state.scope, command: "core.settings-tab.scope",
+    expose: "core.settings-tab.scope", params: (scope) => ({ scope }), label: "설정 범위",
+  });
 }

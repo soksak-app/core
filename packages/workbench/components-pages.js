@@ -89,11 +89,3 @@ export function setupActions(children) {
   return actions;
 }
 
-/** The scope segment of the page head: the buttons global and the project, in a group with its label (docs/spec/settings.md#page-head). */
-export function scopeBox(children) {
-  const wrap = element("span", "set-seg set-scope");
-  wrap.setAttribute("role", "group");
-  wrap.setAttribute("aria-label", "설정 범위");
-  wrap.append(...children);
-  return wrap;
-}

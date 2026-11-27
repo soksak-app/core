@@ -641,19 +641,10 @@ export function setEditor({ set, remaining, scope = "common" }) {
     key: `${set.id}.title`, now: set.title, kind: "text", label: "세트 이름", command: "core.settings.sets.update", params: { id: set.id, scope },
     valueName: "title", scope, expose: "core.settings-tab.set-title", validate: (value) => (value.trim() === "" ? "이름이 필요하다." : null),
   }));
-  const layout = element("span", "set-segmented");
-  layout.setAttribute("role", "group");
-  layout.dataset.expose = "core.settings-tab.layout";
-  layout.dataset.key = `layout:${set.id}`;
-  for (const [value, label] of [["list", "목록"], ["tabs", "탭"]]) {
-    const el = element("button", "set-segmented__b", label);
-    el.type = "button";
-    el.dataset.on = String(value === set.layout);
-    el.setAttribute("aria-pressed", String(value === set.layout));
-    el.disabled = false;
-    mark(el, "core.settings.sets.update", { id: set.id, layout: value, scope });
-    layout.append(el);
-  }
+  const layout = segmented({
+    key: `layout:${set.id}`, options: [["list", "목록"], ["tabs", "탭"]], now: set.layout, command: "core.settings.sets.update",
+    expose: "core.settings-tab.layout", params: (value) => ({ id: set.id, layout: value, scope }), label: "배치",
+  });
   root.append(element("span", "lab", "배치"), layout);
   const sections = element("div", "set-secs");
   if (set.sections.length === 0) {

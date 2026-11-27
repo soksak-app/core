@@ -27,8 +27,10 @@ type settingsPane struct {
 	// setCardNameGap and setCardLineGap are the gap of the head of a set card and the gap between the lines of its body.
 	setCardNameGap, setCardLineGap float32
 	// toolSearchW and toolMargin are the width of the search and the margin under the toolbar of 설치됨.
-	toolSearchW, toolMargin                                                              float32
-	segGap, segPad, segButtonPadY, segButtonPadX                                         float32
+	toolSearchW, toolMargin float32
+	// segPad, segSide, segLabelGap, segR and segOnMix are the padding and the gap of a Segmented, the padding of a segment at each side of
+	// its label, the gap before its label, its corner and the rail share of the ring of the chosen segment (.set-segmented).
+	segPad, segSide, segLabelGap, segR, segOnMix                                         float32
 	scopeGap, scopePadY, scopePadX, scopeMark, nameGap, captionGap, lineHeight, tracking float32
 	// helpSize is the size of the footer of a card group, cardPadY and cardPadX the padding of its card.
 	helpSize, cardPadY, cardPadX                                                     float32
@@ -90,7 +92,7 @@ func (s *Shell) readSettingsPane() settingsPane {
 		toolSearchW: metric("set-tool-search-w"), toolMargin: metric("space-3"),
 		controlW: metric("set-control-w"), rowH: metric("set-row-h"), setCardPadY: metric("set-card-pad-y"), setCardPadX: metric("set-card-pad-x"), setCardR: metric("set-card-r"), setCardGap: metric("set-card-gap"), gap: metric("set-grp-gap"),
 		indent: metric("space-3"),
-		segGap: metric("seg-gap"), segPad: metric("seg-pad"), segButtonPadY: metric("seg-button-pad-y"), segButtonPadX: metric("seg-button-pad-x"),
+		segPad: metric("set-seg-pad"), segSide: metric("set-seg-b-pad"), segLabelGap: metric("set-seg-b-gap"), segR: metric("set-r-in"), segOnMix: share("set-seg-on-mix"),
 		scopeGap: metric("space-4"), scopePadY: metric("space-2"), scopePadX: metric("space-1"), scopeMark: metric("scope-tab-mark"),
 		paneTop: metric("set-pane-pad-top"), paneX: metric("set-pane-pad-x"), paneBottom: metric("set-pane-pad-bottom"), rowGap: metric("space-2"),
 		fieldH: metric("field-h"), stepW: metric("set-step-w"), numW: metric("set-num"), buttonSmH: metric("button-sm-h"), fieldPadY: metric("field-pad-y"), buttonPadX: metric("space-3"), fieldPadX: metric("space-2"), arrowInset: metric("select-arrow-inset"),

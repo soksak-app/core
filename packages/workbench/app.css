@@ -622,13 +622,6 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
 .select-field select:hover,.text-field:hover{border-color:var(--rail)}
 .select-field select:focus-visible,.text-field:focus-visible{outline:0;border-color:var(--focus)}
 
-/* A setting with two or three values is laid out in one row instead of a list. */
-.set-seg{justify-self:start;display:inline-flex;gap:var(--seg-gap);padding:var(--seg-pad);border:var(--bw) solid var(--edge);
-  border-radius:var(--r-xs);background:var(--bg)}
-.set-seg button{padding:var(--seg-button-pad-y) var(--seg-button-pad-x);border:0;border-radius:var(--r-xs);background:transparent;
-  color:var(--muted);font:inherit;font-size:var(--text-small);cursor:pointer;white-space:nowrap}
-.set-seg button:hover{color:var(--fg)}
-.set-seg button[data-on=true]{background:var(--chip-sel);color:var(--fg)}
 
 /* On/off value. */
 

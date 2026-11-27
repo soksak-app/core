@@ -348,30 +348,9 @@
   text-align: left;
   cursor: pointer;
 }
-.set-seg > .set-button--seg {
-  border: 0;
-  border-radius: var(--r-sm);
-  background: transparent;
-  color: var(--muted);
-}
-.set-seg > .set-button--seg[data-on="true"] {
-  background: var(--chip-on);
-  color: var(--fg);
-}
 
 .set-chip--neutral {
   color: var(--muted);
-}
-
-.set-seg {
-  display: inline-flex;
-  border: var(--bw) solid var(--edge);
-  border-radius: var(--r-sm);
-  overflow: hidden;
-}
-
-.set-seg > .ui-button {
-  border-radius: 0;
 }
 
 .set-button--sm {

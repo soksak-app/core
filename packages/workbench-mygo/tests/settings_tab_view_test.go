@@ -660,21 +660,23 @@ func TestTheDebugViewSetsTheBackgroundOfTheWorkbench(t *testing.T) {
 	}
 }
 
-// The scope tabs and the group names of the settings tab are those of the page: an underlined tab marked in the rail color, and a
-// group name in the text color, the label of a section of the design.
-func TestTheScopeTabsAndGroupsOfTheSettingsTabAreThoseOfThePage(t *testing.T) {
+// The scope segment and the group names of the settings tab are those of the page: the chosen scope is a segment of the Segmented with
+// the chip-on fill over the page color and the other one has the page color, and a group name has the text color, the label of a
+// section of the design (docs/spec/settings.md#page-head).
+func TestTheScopeSegmentAndGroupsOfTheSettingsTabAreThoseOfThePage(t *testing.T) {
 	f := openedShell(t)
 	f.click("core.chrome.settings", "")
 	f.run("core.settings.theme", map[string]any{"name": "midnight", "mode": "dark"})
 	f.settle()
-	rail, card, fg := themeToken(t, "midnight", "dark", "rail"), themeToken(t, "midnight", "dark", "card"), themeToken(t, "midnight", "dark", "fg")
+	bg, fg := themeToken(t, "midnight", "dark", "bg"), themeToken(t, "midnight", "dark", "fg")
 	tab := f.box("core.settings-tab.scope", "pick:scope:common")
-	middle := tab.X + tab.W/2
-	if got := f.pixelOf(middle, tab.Y+tab.H-1); got != rail {
-		t.Fatalf("the mark of the shown scope is %v, want %v", got, rail)
+	other := f.box("core.settings-tab.scope", "pick:scope:project")
+	// The padding of a segment at its start, inside its ring, holds no text.
+	if got := f.pixelOf(other.X+3, other.Y+other.H/2); got != bg {
+		t.Fatalf("the other scope has the fill %v, want the page color %v", got, bg)
 	}
-	if got := f.pixelOf(tab.X+2, tab.Y+2); got != card {
-		t.Fatalf("the shown scope has the fill %v, want the card %v", got, card)
+	if got := f.pixelOf(tab.X+3, tab.Y+tab.H/2); got == bg {
+		t.Fatalf("the chosen scope has the page color %v, not the chip-on fill", got)
 	}
 	near := func(a, b uint8) bool { return int(a)-int(b) < 8 && int(b)-int(a) < 8 }
 	for y := tab.Y + tab.H + 2; y < tab.Y+tab.H+40; y++ {

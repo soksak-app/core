@@ -3,7 +3,7 @@
 // (docs/spec/settings.md#scope-of-a-control).
 import { mark } from "./commands.js";
 import { designIcon, icon } from "./icons.js";
-import { badge as componentBadge, slider as componentSlider, toggle as componentToggle } from "./settings-components.js";
+import { badge as componentBadge, segmented, slider as componentSlider, toggle as componentToggle } from "./settings-components.js";
 import { isOverridden, global, projectSelected, projectTitle, state, writeScope } from "./settings-state.js";
 import { scopedValue } from "./settings.js";
 
@@ -91,19 +91,11 @@ export function row({ label = "", description = null, meta = null, lead = null, 
   return el;
 }
 
-/** The control of a choice: a segment for two or three values (docs/spec/settings.md#controls), a select box for four or more. */
+/** The control of a choice: the Segmented for two or three values (docs/spec/settings.md#controls), a select box for four or more. */
 export function choice(key, options, now, { command = "core.settings.change", scope = writeScope(), disabled = false } = {}) {
   if (!options.some(([value]) => value === now)) throw new Error(`settings choice ${String(now)} of ${key} is not declared`);
   if (options.length >= 4) return select(key, options, now, { command, params: { key, scope }, disabled, expose: "core.settings-tab.choice" });
-  const wrap = element("span", "set-seg");
-  wrap.setAttribute("role", "group");
-  for (const [value, label] of options) {
-    const pressed = value === now;
-    const el = button(label, { expose: "core.settings-tab.choice", command, params: { key, value, scope }, key, on: pressed, disabled, variant: "seg" });
-    el.setAttribute("aria-pressed", String(pressed));
-    wrap.append(el);
-  }
-  return wrap;
+  return segmented({ key, options, now, disabled, command, scope });
 }
 
 /** A select box. Its change runs command with the selected string, which the command converts to the declared type. */
