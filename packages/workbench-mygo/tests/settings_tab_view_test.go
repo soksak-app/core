@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"image"
 	"image/color"
+	"math"
 	"slices"
 	"strconv"
 	"strings"
@@ -896,32 +897,6 @@ func TestThePluginRowsStandOneUnderAnother(t *testing.T) {
 	}
 }
 
-// The search of the settings tab is an input of the page without a look of its own: the control background of its color scheme.
-func TestTheSearchOfTheSettingsHasTheBackgroundOfThePage(t *testing.T) {
-	f := opened(t)
-	f.run("core.settings-tab.nav", map[string]string{"page": "installed"})
-	f.settle()
-	node, ok := exposedNode(f.tester.ElementTree(), "core.settings-tab.search", "")
-	if !ok {
-		t.Fatalf("no search in %q", f.tester.Texts())
-	}
-	want := controlBackground(t)
-	if got := f.pixelOf(node.Bounds.X+node.Bounds.W-6, node.Bounds.Y+node.Bounds.H/2); got != want {
-		t.Fatalf("the search has the background %v, not %v", got, want)
-	}
-}
-
-// plainColor is the opaque declared color of a control without a look of its own (docs/spec/settings.md#layout-values).
-func plainColor(t *testing.T, name string) color.RGBA {
-	t.Helper()
-	declared, err := workbench.Declared()
-	if err != nil {
-		t.Fatal(err)
-	}
-	value := ui.Hex(declared.PlainControl(name))
-	return color.RGBA{value.R, value.G, value.B, 255}
-}
-
 // plainLength is a declared length of a control without a look of its own.
 func plainLength(t *testing.T, name string) float32 {
 	t.Helper()
@@ -936,8 +911,9 @@ func plainLength(t *testing.T, name string) float32 {
 	return float32(value)
 }
 
-// The search of the settings is the input of type search of the page: a pill with a magnifier in front of the text.
-func TestTheSearchOfTheSettingsIsThePillOfThePage(t *testing.T) {
+// The search of the settings is the Search of the design (.set-search-c of packages/workbench/settings.css): the .set-input field,
+// field-h high with the edge border on the background, the search icon at set-search-icon-x and the text from set-search-pad-start.
+func TestTheSearchOfTheSettingsIsTheFieldOfTheDesign(t *testing.T) {
 	f := opened(t)
 	f.run("core.settings-tab.nav", map[string]string{"page": "installed"})
 	f.settle()
@@ -945,33 +921,87 @@ func TestTheSearchOfTheSettingsIsThePillOfThePage(t *testing.T) {
 	if !ok {
 		t.Fatalf("no search in %q", f.tester.Texts())
 	}
-	if want := inputHeight(t); node.Bounds.H != want {
-		t.Fatalf("the search is %v high, not %v", node.Bounds.H, want)
+	box := node.Bounds
+	if want := inputHeight(t); box.H != want {
+		t.Fatalf("the search is %v high, not %v", box.H, want)
 	}
-	// The pill lies inside the field by the inset.
-	inset := plainLength(t, "search-inset")
-	box := ui.Rect{X: node.Bounds.X + inset, Y: node.Bounds.Y + inset, W: node.Bounds.W - 2*inset, H: node.Bounds.H - 2*inset}
-	fill := controlBackground(t)
-	if got := f.pixelOf(box.X+2, box.Y+2); got == fill {
-		t.Fatal("the corner of the search is square")
+	palette := f.palette()
+	opaque := func(c ui.Color) color.RGBA { return color.RGBA{c.R, c.G, c.B, 255} }
+	bw := palette.BorderWidth
+	if got, want := f.pixelOf(box.X+box.W/2, box.Y+bw/2), opaque(palette.Edge); got != want {
+		t.Fatalf("the top border of the search is %v, not the edge %v", got, want)
 	}
-	x, size, text := plainLength(t, "search-icon-x"), plainLength(t, "search-icon-size"), plainLength(t, "search-text-x")
+	fill := opaque(palette.Bg)
+	if got := f.pixelOf(box.X+box.W/2, box.Y+bw+1); got != fill {
+		t.Fatalf("the search is filled with %v, not the background %v", got, fill)
+	}
+	declared, err := workbench.Declared()
+	if err != nil {
+		t.Fatal(err)
+	}
+	length := func(name string) float32 {
+		value, ok := declared.Metric(name)
+		if !ok {
+			t.Fatalf("no metric %s", name)
+		}
+		return float32(value)
+	}
+	x, size, text := length("set-search-icon-x"), length("set-menu-icon"), length("set-search-pad-start")
 	painted := func(from, to float32) bool {
 		for at := box.X + from; at < box.X+to; at += .5 {
-			if f.pixelOf(at, box.Y+box.H/2) != fill {
-				return true
+			for y := box.Y + box.H/2 - 2; y <= box.Y+box.H/2+2; y++ {
+				if f.pixelOf(at, y) != fill {
+					return true
+				}
 			}
 		}
 		return false
 	}
 	if !painted(x, x+size) {
-		t.Fatal("the search has no magnifier")
+		t.Fatal("the search has no search icon at set-search-icon-x")
 	}
-	if painted(x+size, text) {
-		t.Fatal("the text of the search begins before its place")
+	if painted(x+size+.5, text) {
+		t.Fatal("the text of the search begins before set-search-pad-start")
 	}
 	if !painted(text, text+size) {
-		t.Fatal("the search has no placeholder at its place")
+		t.Fatal("the search has no placeholder at set-search-pad-start")
+	}
+}
+
+// A focused search has the focus look of .set-input: the rail border and, outside it, the ring of set-focus-ring in chip-on, the
+// rail at chip-on-mix over what lies behind.
+func TestAFocusedSearchHasTheRailBorderAndTheRing(t *testing.T) {
+	f := opened(t)
+	f.run("core.settings-tab.nav", map[string]string{"page": "installed"})
+	f.settle()
+	node, ok := exposedNode(f.tester.ElementTree(), "core.settings-tab.search", "")
+	if !ok {
+		t.Fatalf("no search in %q", f.tester.Texts())
+	}
+	declared, err := workbench.Declared()
+	if err != nil {
+		t.Fatal(err)
+	}
+	ring, _ := declared.Metric("set-focus-ring")
+	share, ok := declared.Share("chip-on-mix")
+	if !ok {
+		t.Fatal("no share chip-on-mix")
+	}
+	palette := f.palette()
+	x, top := node.Bounds.X+node.Bounds.W/2, node.Bounds.Y
+	outside := top - float32(ring)/2
+	behind := f.pixelOf(x, outside)
+	f.run("core.focus.set", map[string]any{"name": "core.settings-tab.search", "index": 0})
+	f.settle()
+	if got, want := f.pixelOf(x, top+palette.BorderWidth/2), (color.RGBA{palette.Rail.R, palette.Rail.G, palette.Rail.B, 255}); got != want {
+		t.Fatalf("the border of the focused search is %v, not the rail %v", got, want)
+	}
+	blend := func(a, b uint8) float64 { return float64(a)*share + float64(b)*(1-share) }
+	got := f.pixelOf(x, outside)
+	for i, pair := range [][3]float64{{float64(got.R), blend(palette.Rail.R, behind.R)}, {float64(got.G), blend(palette.Rail.G, behind.G)}, {float64(got.B), blend(palette.Rail.B, behind.B)}} {
+		if math.Abs(pair[0]-pair[1]) > 2 {
+			t.Fatalf("the ring outside the focused search is %v, not the rail at %v over %v (channel %d)", got, share, behind, i)
+		}
 	}
 }
 
@@ -988,100 +1018,6 @@ func inputHeight(t *testing.T) float32 {
 		t.Fatal("no field height is declared")
 	}
 	return float32(field)
-}
-
-// The browser rings a focused input outside its box, in the focus color of the system, which follows the accent color.
-func TestAFocusedSearchTakesTheRingOfTheSystem(t *testing.T) {
-	f := opened(t)
-	f.run("core.settings-tab.nav", map[string]string{"page": "installed"})
-	f.settle()
-	node, ok := exposedNode(f.tester.ElementTree(), "core.settings-tab.search", "")
-	if !ok {
-		t.Fatalf("no search in %q", f.tester.Texts())
-	}
-	width, inset := plainLength(t, "ring-w"), plainLength(t, "search-inset")
-	// The top edge of the pill, which is straight: the left of a pill is a curve. The pill lies inside the field by the inset.
-	x, y := node.Bounds.X+node.Bounds.W/2, node.Bounds.Y+inset
-	beside, around := f.pixelOf(x, y-inset/2), f.pixelOf(x, y-inset-width-.5)
-	f.tester.Key(0, ui.KeyTab)
-	f.settle()
-	f.run("core.focus.set", map[string]any{"name": "core.settings-tab.search", "index": 0})
-	f.settle()
-	for _, ring := range []ui.Color{{R: 200, G: 30, B: 90, A: 255}, {R: 40, G: 210, B: 70, A: 255}} {
-		f.tester.SetPreferences(ui.Preferences{DarkFocusRing: ring})
-		f.settle()
-		if got, want := f.pixelOf(x, y-inset-width/2), (color.RGBA{ring.R, ring.G, ring.B, 255}); got != want {
-			t.Fatalf("the ring is %v, not %v", got, want)
-		}
-	}
-	if got := f.pixelOf(x, y-inset/2); got != beside {
-		t.Fatalf("the gap inside the ring is %v, not %v", got, beside)
-	}
-	if got := f.pixelOf(x, y-inset-width-.5); got != around {
-		t.Fatalf("outside the ring lies %v, not %v", got, around)
-	}
-}
-
-// A desktop without a ring of its own leaves a focused input the focus color of the theme.
-func TestAFocusedSearchWithoutARingOfTheSystemTakesTheFocusColor(t *testing.T) {
-	f := opened(t)
-	f.run("core.settings-tab.nav", map[string]string{"page": "installed"})
-	f.settle()
-	node, ok := exposedNode(f.tester.ElementTree(), "core.settings-tab.search", "")
-	if !ok {
-		t.Fatalf("no search in %q", f.tester.Texts())
-	}
-	f.tester.Key(0, ui.KeyTab)
-	f.settle()
-	f.run("core.focus.set", map[string]any{"name": "core.settings-tab.search", "index": 0})
-	f.settle()
-	focus := f.palette().Focus
-	width, inset := plainLength(t, "ring-w"), plainLength(t, "search-inset")
-	if got, want := f.pixelOf(node.Bounds.X+node.Bounds.W/2, node.Bounds.Y-inset-width/2), (color.RGBA{focus.R, focus.G, focus.B, 255}); got != want {
-		t.Fatalf("the ring is %v, not %v", got, want)
-	}
-}
-
-// A search with a text has the cancel of the browser, which empties it and leaves it the focus.
-func TestTheCancelOfTheSearchEmptiesIt(t *testing.T) {
-	f := opened(t)
-	f.run("core.settings-tab.nav", map[string]string{"page": "installed"})
-	f.settle()
-	node, ok := exposedNode(f.tester.ElementTree(), "core.settings-tab.search", "")
-	if !ok {
-		t.Fatalf("no search in %q", f.tester.Texts())
-	}
-	box := node.Bounds
-	end, size := plainLength(t, "search-cancel-end"), plainLength(t, "search-cancel-size")
-	x, y := box.X+box.W-end-size/2, box.Y+box.H/2
-	// The cancel is drawn in its own declared color, whatever the color of the text is.
-	want := plainColor(t, "search-cancel")
-	// The left of the circle, beside the cross.
-	if got := f.pixelOf(x-size/2+1.5, y); got == want {
-		t.Fatal("an empty search has a cancel")
-	}
-	f.run("core.settings-tab.search", map[string]string{"query": "term"})
-	f.settle()
-	// The field moves with the layout of the page, so the cancel is found again after the query.
-	node, ok = exposedNode(f.tester.ElementTree(), "core.settings-tab.search", "")
-	if !ok {
-		t.Fatalf("no search after the query in %q", f.tester.Texts())
-	}
-	box = node.Bounds
-	x, y = box.X+box.W-end-size/2, box.Y+box.H/2
-	if got := f.pixelOf(x-size/2+1.5, y); got != want {
-		t.Fatalf("the cancel is %v, not %v", got, want)
-	}
-	f.tester.ClickAt(box.X+box.W/2, y)
-	f.settle()
-	f.tester.ClickAt(x, y)
-	f.settle()
-	if got := f.pixelOf(x-size/2+1.5, y); got == want {
-		t.Fatal("the cancel stays after its press")
-	}
-	if !f.tester.Focused(node.Label) {
-		t.Fatal("the search lost the focus to its cancel")
-	}
 }
 
 // The search is a control of its row, so it is as wide as the control area of 260 points, whatever the border of the theme is
@@ -1197,77 +1133,6 @@ func TestTabSelectsTheTextOfTheSearchItReaches(t *testing.T) {
 	if got := f.modal().Query; got != "x" {
 		t.Fatalf("the key after Tab made the query %q", got)
 	}
-}
-
-// The browser draws the magnifier and the cancel of a search from the symbols of the system, in the sizes of the page and the colors
-// that it gives them.
-func TestTheSearchDrawsTheSymbolsOfTheSystem(t *testing.T) {
-	f := opened(t)
-	f.run("core.settings-tab.nav", map[string]string{"page": "installed"})
-	f.run("core.settings-tab.search", map[string]string{"query": "term"})
-	f.settle()
-	asked := map[string]float64{}
-	f.tester.SetSystemSymbols(func(name string, pointSize, scale float64) (image.Image, bool) {
-		asked[name] = pointSize
-		return squareSymbols(name, pointSize, scale)
-	})
-	f.settle()
-	if want := float64(plainLength(t, "search-icon-pt")); asked["magnifyingglass"] != want {
-		t.Fatalf("asked for %v, not the magnifier at %v", asked, want)
-	}
-	if want := float64(plainLength(t, "search-cancel-pt")); asked["xmark.circle.fill"] != want {
-		t.Fatalf("asked for %v, not the cancel at %v", asked, want)
-	}
-	node, ok := exposedNode(f.tester.ElementTree(), "core.settings-tab.search", "")
-	if !ok {
-		t.Fatalf("no search in %q", f.tester.Texts())
-	}
-	box := node.Bounds
-	declared, err := workbench.Declared()
-	if err != nil {
-		t.Fatal(err)
-	}
-	opaque := func(name string) color.RGBA {
-		value := ui.Hex(declared.PlainControl(name))
-		return color.RGBA{value.R, value.G, value.B, 255}
-	}
-	size := plainLength(t, "search-icon-size")
-	corner := size/2 - 1
-	x, y := box.X+plainLength(t, "search-icon-x")+size/2, box.Y+box.H/2
-	// The square of the fixture reaches the middle and the corners of the box.
-	for _, at := range [][2]float32{{x, y}, {x - corner, y - corner}} {
-		if got, want := f.pixelOf(at[0], at[1]), opaque("search-icon"); got != want {
-			t.Fatalf("the magnifier at %v is %v, not %v", at, got, want)
-		}
-	}
-	end, cancelSize := plainLength(t, "search-cancel-end"), plainLength(t, "search-cancel-size")
-	cx := box.X + box.W - end - cancelSize/2
-	for _, at := range [][2]float32{{cx, y}, {cx - corner, y - corner}} {
-		// The cancel is drawn in the muted color of the theme.
-		if got, want := f.pixelOf(at[0], at[1]), plainColor(t, "search-cancel"); got != want {
-			t.Fatalf("the cancel at %v is %v, not %v", at, got, want)
-		}
-	}
-	// The cancel still answers its press.
-	f.tester.ClickAt(cx, y)
-	f.settle()
-	if got := f.modal().Query; got != "" {
-		t.Fatalf("after the cancel the query is %q", got)
-	}
-}
-
-// Every system of the host has the symbols of a search, so one without them is an error and no other drawing stands in.
-func TestASearchWithoutItsSymbolsIsAnError(t *testing.T) {
-	f := opened(t)
-	// The defer is set before the provider is installed: installing it draws the settings menu, whose search field asks for the symbol.
-	defer func() {
-		if got := fmt.Sprint(recover()); !strings.Contains(got, "no symbol magnifyingglass") {
-			t.Fatalf("a search without its symbol ended with %q", got)
-		}
-	}()
-	f.tester.SetSystemSymbols(func(string, float64, float64) (image.Image, bool) { return nil, false })
-	f.run("core.settings-tab.nav", map[string]string{"page": "installed"})
-	f.settle()
 }
 
 // controlBackground is the declared background of a control without a look of its own.

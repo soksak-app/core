@@ -216,6 +216,31 @@ test("Search has the icon, the field and the shortcut hint of the design", () =>
   assert.deepEqual([kbd.textContent, style(kbd).height, style(kbd).right], ["⌘F", "var(--set-kbd-h)", "var(--set-kbd-x)"]);
 });
 
+// The Search of the design is an input of type text (.c-search): the design draws no clear control, so the end of the field holds
+// only the hint. Escape empties a field with a text, as it empties a search field of the browser.
+test("Search is a text input without a clear control, and Escape empties it", () => {
+  const find = place(sc.search({ placeholder: "설정 검색", kbd: "⌘F", command: "core.settings-tab.find" }));
+  const input = find.querySelector("input");
+  assert.equal(input.type, "text");
+  const typed = [];
+  input.addEventListener("input", () => typed.push(input.value));
+  input.value = "term";
+  input.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+  assert.deepEqual([input.value, typed], ["", [""]]);
+  input.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+  assert.deepEqual(typed, [""], "Escape on an empty search runs the search again");
+});
+
+test("the searches of 설치됨 and 찾아보기 are the Search of the design", async () => {
+  for (const [page, name] of [["installed", "core.settings-tab.search"], ["browse", "core.settings-tab.browse-search"]]) {
+    await ctx.run("core.settings-tab.nav", { page });
+    const input = document.querySelector(`[data-expose="${name}"]`);
+    assert.ok(input, `the page ${page} has no search ${name}`);
+    assert.equal(input.parentElement.classList.contains("set-search-c"), true, `the search of ${page} is not the Search of the design`);
+    assert.equal(input.type, "text");
+  }
+});
+
 test("Order draws one row per item with ↑ and ↓ that write the whole order", () => {
   const list = place(sc.order({ key: "sidebarOrder", now: ["left", "right", "top", "bottom"], labels: { left: "왼쪽", right: "오른쪽", top: "위", bottom: "아래" } })).querySelector(".set-order");
   // The order is one card, and its rows are the list of the card (docs/spec/settings.md#order-rows).
