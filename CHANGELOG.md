@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-28
+- F1321-1: The real-run account test prints the source member in its status object and names the maker in its manifest, and its row expectations are the kind value and the icon remove control.
 - F1329-6: The mygo workbench folder count test no longer declares the host contract case that the Go host library test declares.
 - F1290-32-1: The component check reports an exported generic element factory of a component module and each call of it outside the component set; a private helper is not checked, because it builds the named components of its own module.
 - F1329-5: The test inventory claims six tests that their items added without listing them in a lane.

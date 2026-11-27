@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	host "github.com/soksak-app/core/packages/host/go/src"
@@ -51,7 +52,7 @@ func (r *realAccountRuns) calls() map[string]workbench.HostCall {
 func writeStatusProgram(t *testing.T) string {
 	t.Helper()
 	path := filepath.Join(t.TempDir(), "status.sh")
-	script := "#!/bin/sh\nif [ -e \"$2/ready\" ]; then\n  printf '%s' '{\"login\":true,\"until\":null,\"usage\":[]}'\nelse\n  echo 'not logged in' >&2\n  exit 1\nfi\n"
+	script := "#!/bin/sh\nif [ -e \"$2/ready\" ]; then\n  printf '%s' '{\"login\":true,\"source\":null,\"until\":null,\"usage\":[]}'\nelse\n  echo 'not logged in' >&2\n  exit 1\nfi\n"
 	if err := os.WriteFile(path, []byte(script), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -68,7 +69,8 @@ func TestAFailedStatusRunShowsItsErrorInTheRowUntilARunReadsTheState(t *testing.
 	}
 	runs := &realAccountRuns{folder: home, program: writeStatusProgram(t)}
 	stored := acme()
-	stored.installed = accountsDocument
+	// The manifest of the status fixture names its maker, which docs/spec/plugins.md requires of every plugin.json.
+	stored.installed = strings.Replace(accountsDocument, `"manifest":{"id":"agents"`, `"manifest":{"maker":"acme","id":"agents"`, 1)
 	stored.extra = runs.calls()
 	stored.pluginData = map[string]map[string]any{"agents": {"accounts": map[string]any{"format": 1, "value": []map[string]any{{"id": "account-1", "name": "업무", "kind": "claude"}}}}}
 	f := newShell(t, stored)
@@ -86,7 +88,7 @@ func TestAFailedStatusRunShowsItsErrorInTheRowUntilARunReadsTheState(t *testing.
 		t.Fatalf("core.accounts after the failed run %+v", status)
 	}
 	rows := f.control("core.settings-tab.account")
-	if len(rows) != 1 || rows[0].Label != "업무 · Claude Code · -"+failure+"이름 변경삭제" {
+	if len(rows) != 1 || rows[0].Label != "업무 claude -"+failure+"이름 변경업무 계정 제거" {
 		t.Fatalf("the row after the failed run %q", accountRowLabels(rows))
 	}
 
@@ -100,7 +102,7 @@ func TestAFailedStatusRunShowsItsErrorInTheRowUntilARunReadsTheState(t *testing.
 		t.Fatalf("core.accounts after the run that read the state %+v", status)
 	}
 	rows = f.control("core.settings-tab.account")
-	if len(rows) != 1 || rows[0].Label != "업무 · Claude Code · 로그인됨로그아웃이름 변경삭제" {
+	if len(rows) != 1 || rows[0].Label != "업무 claude 로그인됨로그아웃이름 변경업무 계정 제거" {
 		t.Fatalf("the row after the run that read the state %q", accountRowLabels(rows))
 	}
 }
