@@ -919,6 +919,7 @@
     "set-step-disabled-opacity": ".35",
     "set-input-disabled-opacity": ".5",
     "set-order-row-h": "32px",
+    "set-order-select-w": "200px",
     "set-order-pad-start": "8px",
     "set-order-pad-end": "4px",
     "set-order-n": "14px",

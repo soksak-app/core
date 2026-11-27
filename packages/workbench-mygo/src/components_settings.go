@@ -634,7 +634,7 @@ func (s *Shell) drawSetCard(c *ui.Context, row settingsRow, pane settingsPane) {
 }
 
 // drawSideRow draws a row of the sidebar list (docs/spec/settings.md#pages) as the web grid of .set-side: the number, the name
-// that fills the row, the badges of the side, then the set select sized to its widest option, the switch and the order buttons, with a
+// that fills the row, the badges of the side, then the set select of set-order-select-w, the switch and the order buttons, with a
 // gap of space-2 between the columns. The list has no 260-point control column.
 func (s *Shell) drawSideRow(c *ui.Context, row settingsRow, pane settingsPane) {
 	ui.Row(c).FillWidth().MinHeight(pane.rowH).Gap(pane.rowGap).AlignItems(ui.Center).Children(func() {
@@ -657,7 +657,7 @@ func (s *Shell) drawSideRow(c *ui.Context, row settingsRow, pane settingsPane) {
 			wrap := ui.Row(c).Disabled(control.Disabled).Shrink(0)
 			wrap.Children(func() {
 				if control.kind == controlSelect {
-					s.drawSelect(c, control, pane, s.sideSelectWidth(c, control, pane))
+					s.drawSelect(c, control, pane, pane.orderSelectW)
 					return
 				}
 				s.drawControl(c, control, pane)

@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { startSettingsTab, openSettingsTab } from "./support/settings-tab-window.mjs";
+import { CHROME } from "../chrome-metrics.js";
 
 const ctx = await startSettingsTab(null, {
   setup: async (settings) => {
@@ -45,8 +46,9 @@ test("each sidebar group of a plugin page holds one card of the four rows", asyn
   }
 });
 
-test("the order select is 200 points wide and the order card has the card border and background of the design", () => {
-  assert.match(ruleOf(".set-order-row .select-field"), /width:200px/);
+test("the order select is set-order-select-w wide and the order card has the card border and background of the design", () => {
+  assert.match(ruleOf(".set-order-row .select-field"), /width:var\(--set-order-select-w\)/);
+  assert.equal(CHROME["set-order-select-w"], "200px");
   assert.match(ruleOf(".set-order"), /border:var\(--bw\)solidvar\(--rule\)/);
   assert.match(ruleOf(".set-order"), /background:var\(--card\)/);
 });

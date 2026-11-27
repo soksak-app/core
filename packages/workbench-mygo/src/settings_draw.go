@@ -38,6 +38,8 @@ type settingsPane struct {
 	// paddings, the inset of its unit and the text sizes of the value and the unit.
 	sliderGap, rangeMinW, rangeH, rangeR, thumb, thumbRing       float32
 	numBoxW, numBoxPadStart, numBoxPadEnd, unitX, textSm, textXs float32
+	// orderSelectW is the width of the set select of an Order row (.set-order-row .select-field).
+	orderSelectW float32
 }
 
 func (s *Shell) readSettingsPane() settingsPane {
@@ -64,8 +66,8 @@ func (s *Shell) readSettingsPane() settingsPane {
 		sliderGap: metric("set-slider-gap"), rangeMinW: metric("set-range-min-w"), rangeH: metric("set-range-h"), rangeR: metric("set-range-r"),
 		thumb: metric("set-range-thumb"), thumbRing: metric("set-range-thumb-ring"), numBoxW: metric("set-num-w"), numBoxPadStart: metric("set-num-box-pad-start"),
 		numBoxPadEnd: metric("set-num-box-pad-end"), unitX: metric("set-unit-x"), textSm: metric("set-text-sm"), textXs: metric("set-text-xs"),
-		focusOutline: metric("focus-outline"),
-		nameGap:      metric("space-1"), captionGap: metric("set-caption-gap"), lineHeight: metric("line-height"), tracking: s.sectionTracking(),
+		focusOutline: metric("focus-outline"), orderSelectW: metric("set-order-select-w"),
+		nameGap: metric("space-1"), captionGap: metric("set-caption-gap"), lineHeight: metric("line-height"), tracking: s.sectionTracking(),
 		helpSize: metric("set-text-help"), cardPadY: metric("space-2"), cardPadX: metric("space-3"),
 	}
 }
@@ -172,17 +174,6 @@ func (w *settingsTab) keepReveal() {
 		return
 	}
 	w.revealDrawn, w.revealLeft = true, cur
-}
-
-// sideSelectWidth is the width of the set select of a side: the width of its widest option with the padding and the arrow, as a native
-// select sizes to its longest option (docs/spec/settings.md#pages).
-func (s *Shell) sideSelectWidth(c *ui.Context, control *SettingsControl, pane settingsPane) float32 {
-	var widest float32
-	for _, id := range control.Options {
-		widest = max(widest, spanWidth(c, ui.Span{Text: control.labels[id], Size: s.textControl(), Font: s.fontFamily()}))
-	}
-	arrow := spanWidth(c, ui.Span{Text: "▾", Size: s.textCaption(), Font: s.fontFamily()})
-	return widest + pane.fieldPadX + pane.arrowInset + arrow + 2*s.palette.BorderWidth
 }
 
 // item is the key of a control among those of its name.

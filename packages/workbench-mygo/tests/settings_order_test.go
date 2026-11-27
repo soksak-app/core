@@ -1,6 +1,10 @@
 package workbench_test
 
-import "testing"
+import (
+	"testing"
+
+	workbench "github.com/soksak-app/core/packages/workbench-mygo/src"
+)
 
 // sideKeysOf returns the keys of the link selects and the side switches of the controls, in order.
 func sideKeysOf(f *shellFixture, name string) []string {
@@ -80,4 +84,28 @@ func orderHas(values []string, want string) bool {
 		}
 	}
 	return false
+}
+
+// The set select of an Order row is set-order-select-w wide, the width of .set-order-row .select-field in packages/workbench/settings.css
+// (docs/spec/settings.md#order-rows).
+func TestTheSetSelectOfAnOrderRowIsTheOrderSelectWidth(t *testing.T) {
+	f := opened(t)
+	f.run("core.settings-tab.nav", map[string]any{"page": "workspace"})
+	declared, err := workbench.Declared()
+	if err != nil {
+		t.Fatal(err)
+	}
+	want, ok := declared.Metric("set-order-select-w")
+	if !ok {
+		t.Fatal("workbench.json declares no metric set-order-select-w")
+	}
+	for _, side := range []string{"left", "right", "top", "bottom"} {
+		node, ok := exposedNode(f.tester.ElementTree(), "core.settings-tab.link", "link:"+side+":")
+		if !ok {
+			t.Fatalf("the workspace order has no set select of %s", side)
+		}
+		if node.Bounds.W != float32(want) {
+			t.Errorf("the set select of %s is %v wide, want set-order-select-w %v", side, node.Bounds.W, want)
+		}
+	}
 }

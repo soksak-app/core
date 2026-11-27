@@ -1317,7 +1317,7 @@
 
 .set-order-row .select-field {
   flex: none;
-  width: 200px;
+  width: var(--set-order-select-w);
 }
 
 .set-order__note {
