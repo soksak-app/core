@@ -1769,6 +1769,9 @@ func checkSettingItem(where, section string, index int, raw any) error {
 	}
 	component, _ := item["component"].(string)
 	takes, known := settingComponentFields[component]
+	if _, categorySelect := item["category"]; component == "Select" && categorySelect {
+		takes = []string{"key", "category"} // default: a category select lists the plugins of its category and takes no default.
+	}
 	if !known {
 		return settingError(where, place, fmt.Sprintf("component %s is not in the component set", jsFieldText(item, "component")))
 	}
@@ -1805,7 +1808,8 @@ func checkSettingItem(where, section string, index int, raw any) error {
 	if slices.Contains(settingKeyedComponents, component) && !hasKey && !hasSource {
 		return settingError(where, place, fmt.Sprintf("component %s needs a key or a source", component))
 	}
-	if slices.Contains(settingKeyedComponents, component) && hasKey {
+	_, categorySelect := item["category"]
+	if slices.Contains(settingKeyedComponents, component) && hasKey && !(component == "Select" && categorySelect) {
 		if _, has := item["default"]; !has {
 			return settingError(where, place, "default is required")
 		}
@@ -1882,18 +1886,18 @@ func checkSettingComponent(where, place, component string, item map[string]any) 
 			return at("kind must be text or address")
 		}
 		if kind == "address" {
+			if _, has := item["maxLength"]; has {
+				return at("unknown field maxLength")
+			}
 			if !isSettingAddress(item["default"]) {
 				return at("address default must be empty or an http or https address")
 			}
 			return nil
 		}
 		value, okDefault := item["default"].(string)
-		if max, has := item["maxLength"]; has {
-			n, isInt := integerValue(max)
-			if !isInt || n < 1 || !okDefault || float64(utf16Length(value)) > n {
-				return at("string default and maxLength are invalid")
-			}
-		} else if !okDefault {
+		max, has := item["maxLength"]
+		n, isInt := integerValue(max)
+		if !has || !isInt || n < 1 || !okDefault || float64(utf16Length(value)) > n {
 			return at("string default and maxLength are invalid")
 		}
 	case "Number", "Slider":
