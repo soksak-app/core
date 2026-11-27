@@ -236,7 +236,7 @@ agent CLI처럼 프로그램이 사람의 login을 필요로 하는 plugin은 `p
 - `core.accounts.add {plugin, name, kind}`는 home을 만들고 계정을 저장하며 `{id}`로 답한다.
 - `core.accounts.rename {plugin, id, name}`, home을 지우는 `core.accounts.remove {plugin, id}`, `core.accounts.login {plugin, id}`, `core.accounts.login-cancel {plugin, id}`, `core.accounts.logout {plugin, id}`는 `null`로 답한다.
 - 거부: `plugin <plugin> declares no accounts`, `account name must be 1 to 40 characters without a control character`, `account name <name> is already used`, `account kind <kind> is not declared by <plugin>`, `account <id> is not defined`, login이 실행되는 동안의 login, logout, 이름 변경, 삭제에 `the login of account <name> is running`, 취소에 `no login of account <name> is running`.
-- status `core.accounts`는 보이는 page의 plugin에 대한 `{plugin, accounts: [{id, name, kind, login, until, usage, running}]}`, 또는 `accounts`가 있는 plugin의 page가 보이지 않는 동안 `null`이다. `running`은 login이 실행되는 동안 `true`이고, `login`, `until`, `usage`는 첫 `status` 실행 전까지 `null`, `null`, `[]`이다.
+- status `core.accounts`는 `{plugins: [{plugin, accounts: [{id, name, kind, login, until, usage, running}]}]}`이다. `accounts`를 선언한 로드된 plugin마다 항목 하나가 있고, plugin id 순서다. 에이전트 연동 page 또는 `accounts`가 있는 plugin의 page가 보이는 동안 이 항목들을 가지며, 그 밖에는 `null`이다. plugin의 계정은 그 plugin의 page 또는 에이전트 연동 page가 나타날 때 읽는다. `running`은 login이 실행되는 동안 `true`이고, `login`, `until`, `usage`는 첫 `status` 실행 전까지 `null`, `null`, `[]`이다.
 
 이유: 행 동작이 있는 계정 목록은 설정 형식이 다루지 않는 유일한 plugin 설정이고, login이 있는 CLI를 실행하는 모든 plugin이 필요로 하므로 core가 한 번 정하고, 각 CLI를 아는 부분은 plugin이 프로그램에 둔다. plugin은 설정 탭에서 코드를 실행하지 않으므로, CLI가 필요한 동작은 선언된 프로그램이다. CLI가 login을 home 경로에 묶을 수 있고 plugin의 기록이 계정을 가리키므로 `id`는 바뀌지 않는다. owner의 열린 실행 수에 한도가 있으므로 plugin의 실행은 차례로 이어진다.
 
