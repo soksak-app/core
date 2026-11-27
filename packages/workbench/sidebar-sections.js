@@ -204,10 +204,8 @@ export function drawSet(container, sidebar, set, context, footer = null) {
   if (typeof space !== "string" || !space) throw new Error(`sidebar ${sidebar} draws sections without the space of its layout`);
   // A fixed sidebar place without a set draws no sections, and core.sidebars reports it with a null set and its rectangle
   // (docs/spec/external-sidebars.md#override-context-and-rail-border). Its container names no element, as it holds none.
-  if (footer !== null) {
-    reconcileMissing(sidebar, context, set === null ? [] : missingGroups(set.sections, pluginRowsNow()));
-    paintStatus(container, footer, sidebar, context.statusText);
-  }
+  if (!context.hidden) reconcileMissing(sidebar, context, set === null ? [] : missingGroups(set.sections, pluginRowsNow()));
+  if (footer !== null) paintStatus(container, footer, sidebar, context.statusText);
   if (set === null) {
     const record = drawn.get(container);
     if (record?.set === null && record.sidebar === sidebar) {

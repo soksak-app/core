@@ -50,13 +50,13 @@ SOKSAK 로고는 모든 화면에서 제목줄의 첫 element `core.chrome.proje
 
 ## 사이드바 머리와 가장자리
 
-그려진 각 창 사이드바의 머리는 사이드바의 맨 위 줄이며, 세트 아래 상태줄로 끝난다(아래 문단이 정의한다). 머리는 왼쪽부터 자기 변이 배치 순서에서 차지하는 위치(`sidebarOrder`에서 1부터 센 변의 번호, element `core.sidebar.head`가 텍스트로 가진다), 보이는 세트의 이름, 그 세트의 배치 배지 `탭` 또는 `목록`, 오른쪽의 × 버튼을 보인다. 세트가 없으면 변 이름(왼쪽, 오른쪽, 위, 아래)을 보이고 배지는 없다. 포인터가 사이드바 위에 있거나 사이드바에 포커스가 있으면 × 버튼이 보인다. 이 버튼은 element `core.sidebar.fold`이며, 변의 적용 값이 나온 범위로 `core.settings.change {key: <side>, value: false, scope}`를 실행한다.
+그려진 각 창 사이드바의 머리는 사이드바의 맨 위 줄이며, 세트 아래에서 끝난다. 머리는 왼쪽부터 자기 변이 배치 순서에서 차지하는 위치(`sidebarOrder`에서 1부터 센 변의 번호, element `core.sidebar.head`가 텍스트로 가진다), 보이는 세트의 이름, 그 세트의 배치 배지 `탭` 또는 `목록`, 오른쪽의 × 버튼을 보인다. 세트가 없으면 변 이름(왼쪽, 오른쪽, 위, 아래)을 보이고 배지는 없다. 포인터가 사이드바 위에 있거나 사이드바에 포커스가 있으면 × 버튼이 보인다. 이 버튼은 element `core.sidebar.fold`이며, 변의 적용 값이 나온 범위로 `core.settings.change {key: <side>, value: false, scope}`를 실행한다.
 
 설정된 선택이 있는 변이 꺼져 있으면, 포인터가 사이드바가 놓일 가장자리 위에 있을 때 `+ <side>` 버튼을 보인다. 변의 이름은 왼쪽, 오른쪽, 위, 아래다. 버튼은 `core.settings.change {key: <side>, value: true, scope}`를 실행한다. 이는 변 스위치의 명령이며, 범위는 그 변의 범위다. Element는 `core.sidebar.edge`이며, 구현이 이 버튼과 함께 선언한다.
 
 머리와 가장자리에는 순서 컨트롤이 없다. 변의 순서는 설정 탭에서만 바꾸며, 배치는 위의 배치 규칙을 따른다.
 
-그려진 각 창 사이드바는 세트 아래에 발 높이의 상태줄로 끝나며, 카드 사이드바 상태줄과 같은 테두리와 글자 크기를 쓴다. 상태줄은 그 sidebar의 닫히지 않은 가장 최근 notice를 카드 상태줄의 형태로 보인다([sidebar notice](notifications.ko.md#sidebar-notice)). notice가 없으면 `<변> 창 사이드바`를 보이고, 사이드바가 플러그인의 세트를 보이면 ` · <플러그인>`을 붙인다. 없는 플러그인의 경고도 그런 notice다([없는 플러그인](plugins.ko.md#없는-플러그인)). 이 줄은 변을 항목으로 가진 element `core.sidebar.status`다. 툴팁은 글 전체를 가지며, 들어가지 않으면 줄임표로 자른다. 세트가 없는 사이드바도 두 번째 글로 상태줄을 그린다.
+그려진 각 창 사이드바는 상태줄이 없다. 그 sidebar의 닫히지 않은 notice는 알림 센터에만 보이며([sidebar notice](notifications.ko.md#sidebar-notice)), 없는 플러그인의 경고는 사이드바 맨 위 줄이다([없는 플러그인](plugins.ko.md#없는-플러그인)).
 
 ## 오버라이드 컨텍스트와 레일 보더
 

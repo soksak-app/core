@@ -47,6 +47,7 @@
 - F1304-4: The web project home draws the commands core.home.add, core.home.open-folder, core.home.import, core.home.clone {address} and core.home.open-path {path} in place of the form commands; the form commands and core.home.choose-folder are removed from the web exposure, shortcuts, page-wire case and tests.
 - F1290-14-4b: The section contract drops `actions`, the fold of a section and the section size: a sidebar has no divider, and the validators refuse a manifest with `actions` and a stored sidebar entry with `folded` or `sizes`.
 - F1290-14-4b: The web and mygo workbenches draw no section fold, size or action, and a stored sidebar entry holds only its tab.
+- F1290-14-4a: A window sidebar draws no status line, and its notices show in the notice center only; the element `core.sidebar.status` is removed.
 - F1259-1: The form-component design sheet `docs/spec/cases/form-components-sheet.json` records the thirteen rows of the form-component section with their measured CSS and factory sizes and the design-file line of each measure, under window 1200 by 800, zoom 1, light and dark; `packages/workbench/test/form-components-sheet.test.mjs` checks its shape.
 - F1217-17-9-1: The web plugin rows carry the `maker`, `categories` and `updated` of their registry index entry, and a state whose entry lacks one of them is a failure that names the plugin; the page-wire cases carry the three fields.
 - F1250-4-10: A declared Search lowers to the search field with its command, placeholder and shortcut, and a Search field on another component is refused by name.

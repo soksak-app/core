@@ -39,7 +39,6 @@ func TestTheMissingLineOfAWindowSidebarStandsAtItsTop(t *testing.T) {
 	if failed != nil {
 		t.Fatal(failed)
 	}
-	element(t, tt, "core.sidebar.status", "left")
 	element(t, tt, "core.sidebar.missing", "left:gone")
 	if !tt.HasText("gone 플러그인이 없어 섹션 1개를 못 보여 준다") {
 		t.Fatalf("the sidebar shows %q", tt.Texts())
@@ -141,5 +140,27 @@ func TestTheMissingLineOfASetCardIsTheMissingNoteOfTheDesign(t *testing.T) {
 	}
 	if !hasPixel(f.shellFixture, note.Bounds, f.palette().Warn) {
 		t.Errorf("no pixel of the note %+v has the warning color %v", note.Bounds, f.palette().Warn)
+	}
+}
+
+// A window sidebar draws no status line: its sidebar holds the head and the set, and the element core.sidebar.status is not declared
+// for it (docs/spec/external-sidebars.md#sidebar-head-and-edge).
+func TestAWindowSidebarHasNoStatusLine(t *testing.T) {
+	f := newSidebars(t, sidebarsEnvironment, sidebarsInstalled)
+	var failed error
+	tt := ui.NewTester(func(c *ui.Context) {
+		f.sidebars.Begin()
+		frame, err := f.sidebars.Frame("left", "spc-1", workbench.FocusedSurface{})
+		if err != nil {
+			failed = err
+			return
+		}
+		f.sidebars.Draw(c, frame, layout.Rect{X: 10, Y: 20, W: 190, H: 480})
+	}, 320, 520)
+	if failed != nil {
+		t.Fatal(failed)
+	}
+	if _, ok := keyed(tt.ElementTree(), "core.sidebar.status", "left"); ok {
+		t.Fatalf("the window sidebar draws a status line; the texts are %q", tt.Texts())
 	}
 }

@@ -292,7 +292,9 @@ func DrawSidebar(c *ui.Context, binder *Binder, frame SidebarFrame, metrics Side
 				drawVerticalList(c, binder, frame, metrics, setWidth, setRoom, body)
 			}
 		})
-		drawSidebarStatus(c, binder, frame, metrics)
+		if !window {
+			drawSidebarStatus(c, binder, frame, metrics)
+		}
 	})
 	for _, place := range SidebarSeats(frame) {
 		if !place.Visible {
@@ -328,7 +330,9 @@ func HideSidebar(c *ui.Context, binder *Binder, frame SidebarFrame, seat seatDra
 			}
 		})
 	}
-	hiddenStatus(c, binder, frame)
+	if frame.Side == "" {
+		hiddenStatus(c, binder, frame)
+	}
 	for _, place := range SidebarSeats(frame) {
 		place.Visible = false
 		seat(c, place)
@@ -453,16 +457,12 @@ func drawSectionTab(c *ui.Context, binder *Binder, frame SidebarFrame, section S
 	})
 }
 
-// statusName is the element name of the status line of the frame: that of a window sidebar or that of a card sidebar.
-func statusName(frame SidebarFrame) string {
-	if frame.Side != "" {
-		return "core.sidebar.status"
-	}
-	return "core.card.sidebar.status"
-}
+// cardStatusName is the element name of the status line of a card sidebar. A window sidebar has no status line
+// (docs/spec/external-sidebars.md#sidebar-head-and-edge).
+const cardStatusName = "core.card.sidebar.status"
 
-// drawSidebarStatus draws the status line at the bottom of a sidebar. It shows the notice of the frame when it has one, and otherwise
-// the status text of the frame (docs/spec/external-sidebars.md#sidebar-head-and-edge).
+// drawSidebarStatus draws the status line at the bottom of a card sidebar. It shows the notice of the frame when it has one, and otherwise
+// the status text of the frame.
 func drawSidebarStatus(c *ui.Context, binder *Binder, frame SidebarFrame, metrics SidebarMetrics) {
 	theme := c.Theme()
 	label := frame.Status

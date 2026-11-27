@@ -47,6 +47,7 @@
 - F1304-4: 웹 프로젝트 홈은 폼 명령 대신 core.home.add, core.home.open-folder, core.home.import, core.home.clone {address}, core.home.open-path {path} 명령을 그린다. 폼 명령과 core.home.choose-folder는 웹 exposure, 단축키, page-wire case와 테스트에서 제거된다.
 - F1290-14-4b: 섹션 계약에서 `actions`, 섹션 접기와 섹션 크기를 뺀다. 사이드바에는 divider가 없고, validator는 `actions`를 가진 manifest와 `folded` 또는 `sizes`를 가진 저장 사이드바 항목을 거부한다.
 - F1290-14-4b: web과 mygo workbench는 section 접기, 크기, action을 그리지 않고, 저장된 sidebar 항목은 tab만 가진다.
+- F1290-14-4a: 창 사이드바는 상태줄을 그리지 않고 notice는 알림 센터에만 보이며, element `core.sidebar.status`를 뺀다.
 - F1259-1: 폼 컴포넌트 디자인 시트 `docs/spec/cases/form-components-sheet.json`은 폼 컴포넌트 section의 13개 행을 실측한 CSS와 팩토리 크기, 각 측정값의 디자인 파일 줄과 함께 담는다. 조건은 창 1200×800, zoom 1, 밝음과 어두움이다. `packages/workbench/test/form-components-sheet.test.mjs`가 형식을 검사한다.
 - F1217-17-9-1: web plugin 행은 registry index 항목의 `maker`, `categories`, `updated`를 가지며, 항목에 이 중 하나가 없는 state는 그 plugin을 밝히는 실패다. page-wire case는 세 field를 가진다.
 - F1250-4-10: 선언된 Search는 명령, placeholder, shortcut을 가진 검색칸으로 낮추고, 다른 컴포넌트의 검색칸 속성은 이름을 밝혀 거부한다.

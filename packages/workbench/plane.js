@@ -19,7 +19,7 @@ import { bindSidebarGrip } from "./sidebar-grip.js";
 import { targetCardInsets } from "./card-insets.js";
 import { CARD_TOOL_MENUS, createCardTools, updateCardTools } from "./card-tools.js";
 import { SIDEBAR_SIDES, deviceGridSize, presentSidebars, effectiveSidebar, resolveSidebarSet, setSidebar, sideName, sizeSidebar, spaceFoldText, toggleSidebar } from "./card-sidebars.js";
-import { arrangeWindowSidebars, SIDE_NAMES, FOLD_ICONS, keepWindowSidebarWidths, railSidebars, restoreWindowSidebars, sizeKey, standingLink, windowOrientation, windowSidebar, windowSidebarCards, windowStatusText } from "./window-sidebars.js";
+import { arrangeWindowSidebars, SIDE_NAMES, FOLD_ICONS, keepWindowSidebarWidths, railSidebars, restoreWindowSidebars, sizeKey, standingLink, windowOrientation, windowSidebar, windowSidebarCards } from "./window-sidebars.js";
 import { environment, pluginUnits, unmetPlugins } from "./environment.js";
 import { checkStoredLayout, recordStoredOrigins } from "./stored-layout.js";
 import { cardNumber, memberId, readGroupTree, targetIds } from "./group-tree.js";
@@ -322,23 +322,20 @@ function updateCard(el, card, rect) {
 
   if (place) {
     const { plugin: kind, side } = windowSidebarCards(pluginUnits(), value("links"), focusedPlugin()).find(item => item.id === place);
-    // A sidebar card does not show a head row. The section starts at the top, and the status line describes the slot.
+    // A sidebar card does not show a head row. The section starts at the top.
     el.dataset.place = place;
     const set = standingSet(place);
     const holder = el.querySelector(".set");
-    // The status line of the window sidebar ends it, and it names the side (docs/spec/external-sidebars.md#sidebar-head-and-edge).
-    const footer = el.querySelector(":scope > .sidebar-status");
-    footer.dataset.side = side;
     if (set) {
       // A plugin override uses the active surface of the focused card.
       const owner = kind === null ? { card: null, surface: null }
         // default: an empty focused card has no active surface (null).
         : { card: focusedId, surface: activeTab(grid.card(focusedId))?.id ?? null };
       // The content of an ordinary sidebar has no card-surface link and no rail.
-      drawSet(holder, card.id, set, { ...owner, space: heldSpace, orientation: windowOrientation(side), window: true, plugin: kind, side, statusText: windowStatusText(side, kind) }, footer);
+      drawSet(holder, card.id, set, { ...owner, space: heldSpace, orientation: windowOrientation(side), window: true, plugin: kind, side });
     } else {
-      // The place shows no set; it draws its status line, and core.sidebars reports it with a null set.
-      drawSet(holder, card.id, null, { card: null, surface: null, space: heldSpace, orientation: windowOrientation(side), window: true, plugin: kind, side, statusText: windowStatusText(side, kind) }, footer);
+      // The place shows no set and draws no sections; core.sidebars reports it with a null set.
+      drawSet(holder, card.id, null, { card: null, surface: null, space: heldSpace, orientation: windowOrientation(side), window: true, plugin: kind, side });
     }
     // The head row shows the position of the side in sidebarOrder counted from 1, the name and the layout badge of its set, and the ×
     // that turns the sidebar off (docs/spec/external-sidebars.md#sidebar-head-and-edge).

@@ -22,7 +22,7 @@ function headIcon(body) {
 export function cardArticle(place) {
   const el = element("article", "card");
   el.dataset.expose = "core.card";
-  if (place) el.append(sidebarHead(), cardSet(), sidebarStatus());
+  if (place) el.append(sidebarHead(), cardSet());
   else el.append(cardHead(), cardSlot(), cardStatus());
   return el;
 }
@@ -37,13 +37,6 @@ export function sidebarHead() {
 /** The section of a card or sidebar: the holder of the set. */
 export function cardSet() {
   return element("div", "set");
-}
-
-/** The status line of a window sidebar card. */
-export function sidebarStatus() {
-  const status = element("footer", "sidebar-status");
-  status.dataset.expose = "core.sidebar.status";
-  return status;
 }
 
 /** The head of a content card. */

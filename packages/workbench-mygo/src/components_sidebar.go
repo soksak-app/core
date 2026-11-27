@@ -148,9 +148,9 @@ func hiddenSectionName(c *ui.Context, binder *Binder, item, name string) {
 	ui.Box(binder.Name(c, "core.sidebar.section.name", item)).Size(0, 0).Role(ui.RoleText).Label(name)
 }
 
-// hiddenStatus draws the status line of a folded sidebar without a place.
+// hiddenStatus draws the status line of a folded card sidebar without a place.
 func hiddenStatus(c *ui.Context, binder *Binder, frame SidebarFrame) {
-	ui.Box(binder.Name(c, statusName(frame), frame.Sidebar)).Size(0, 0).Role(ui.RoleStatus).Label(frame.Status)
+	ui.Box(binder.Name(c, cardStatusName, frame.Sidebar)).Size(0, 0).Role(ui.RoleStatus).Label(frame.Status)
 }
 
 // absentSection is the element of a section that the window holds without a place, as the page holds a section under display:none.
@@ -229,7 +229,7 @@ func setTabLabel(c *ui.Context, name string, color ui.Color, weight int, metrics
 
 // sidebarStatusRow draws the status line of a sidebar with its label, above the border color.
 func sidebarStatusRow(c *ui.Context, binder *Binder, frame SidebarFrame, metrics SidebarMetrics, border ui.Color, label string, children func()) {
-	ui.Row(binder.Name(c, statusName(frame), frame.Sidebar)).FillWidth().Height(metrics.FootH).AlignItems(ui.Center).Gap(metrics.StatusGap).PaddingX(metrics.StatusPad).
+	ui.Row(binder.Name(c, cardStatusName, frame.Sidebar)).FillWidth().Height(metrics.FootH).AlignItems(ui.Center).Gap(metrics.StatusGap).PaddingX(metrics.StatusPad).
 		BorderWidth(metrics.BorderWidth, 0, 0, 0).BorderColor(border).Role(ui.RoleStatus).Label(label).Children(children)
 }
 
