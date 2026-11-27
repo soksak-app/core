@@ -57,3 +57,35 @@ func TestAnInstalledVersionNewerThanThePublishedOneShowsTheDevelopmentBuildBadge
 		t.Fatalf("the badges are %q, want 개발 빌드", badges)
 	}
 }
+
+// A row of Installed shows the badge 필요한 플러그인 없음 for an enabled plugin whose required category no loaded plugin serves, and not
+// the badge 창을 다시 불러오면 적용 (docs/spec/settings.md#plugins).
+func TestAPluginThatRequiresAMissingCategoryShowsTheRequiresBadge(t *testing.T) {
+	f := categoryShell(t, enabledPlugins("boxprobe", "textprobe"), categoryDocument)
+	if err := f.runQuiet("core.settings.open", nil); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.runQuiet("core.settings-tab.nav", map[string]string{"page": "installed"}); err != nil {
+		t.Fatal(err)
+	}
+	badges := labelsOf(f.controlsOf(), "core.settings-tab.badge")
+	if !slices.Contains(badges, "필요한 플러그인 없음") || slices.Contains(badges, "창을 다시 불러오면 적용") {
+		t.Fatalf("the badges of the plugin that requires a missing category are %q", badges)
+	}
+}
+
+// A row of Installed shows the badge 창을 다시 불러오면 적용 for an enabled plugin that the window did not load, which the next window
+// loads (docs/spec/settings.md#plugins).
+func TestAnEnabledPluginThatTheWindowDidNotLoadShowsTheReloadBadge(t *testing.T) {
+	f := categoryShell(t, enabledPlugins("boxprobe", "gamma"), categoryDocument)
+	if err := f.runQuiet("core.settings.open", nil); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.runQuiet("core.settings-tab.nav", map[string]string{"page": "installed"}); err != nil {
+		t.Fatal(err)
+	}
+	badges := labelsOf(f.controlsOf(), "core.settings-tab.badge")
+	if !slices.Contains(badges, "창을 다시 불러오면 적용") || slices.Contains(badges, "필요한 플러그인 없음") {
+		t.Fatalf("the badges of the enabled plugin that the window did not load are %q", badges)
+	}
+}
