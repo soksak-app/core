@@ -13,6 +13,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync/atomic"
 
 	"github.com/soksak-app/core/packages/workbench-mygo/src/layout"
 )
@@ -212,6 +213,9 @@ type SettingsStatus struct {
 type SettingsStore struct {
 	Catalog     *SettingsCatalog
 	Definitions []SettingDefinition
+
+	// systemDark is the dark flag of the system appearance (SetSystemDark), read by the mode system.
+	systemDark atomic.Bool
 
 	defaults, common, overrides map[string]any
 	project                     string
