@@ -278,50 +278,6 @@ func (s *Shell) drawSidebarEdges(c *ui.Context, stage layout.Rect) {
 	}
 }
 
-// drawColumnTab draws a tab of the column. The column is wide enough only for the name, so the close button stands over the name until
-// the pointer or the focus is on the tab.
-func (s *Shell) drawColumnTab(c *ui.Context, tab barTab, width float32) {
-	if s.renaming != nil && s.renaming.renameTarget == tab.rename {
-		s.drawRenameField(c, width, s.frameFont(s.textControl()))
-		return
-	}
-	m := s.metrics
-	chip := ui.Box(c.Key(tab.key)).FillWidth().Height(s.frameLength(m.projectTabH)).Shrink(0).Radius(s.radiusSmall())
-	color, fill := s.barTabColors(tab, chip.Hovered())
-	size := s.frameFont(s.textControl())
-	inset := s.frameLength(m.projectTabXInset)
-	tab.drop(chip)
-	chip.Background(fill).Children(func() {
-		name := tab.pick()
-		s.renameOnDoubleClick(name, tab.rename)
-		// The icon of the activity and the name stand centred together: the name is centred in the room after the icon and its gap, and
-		// the icon stands before the name over that room (docs/spec/activity.md#drawing).
-		pad := s.frameLength(m.projectTabPad)
-		icon, gap := s.activityMark(size)
-		lead := float32(0)
-		if tab.activity != "" {
-			lead = icon + gap
-		}
-		name.Drag(tab.drag).Fill().Padding(0, pad, 0, pad+lead).Center().Label(tab.title).Tooltip(tab.title).Children(func() {
-			ui.Text(c, tab.title).SingleLine().Ellipsis("…").FontSize(size).TextColor(color)
-		})
-		if tab.activity != "" {
-			text := min(spanWidth(c, ui.Span{Text: tab.title, Size: size, Font: s.fontFamily()}), width-2*pad-lead)
-			ui.Box(c).Absolute().Left((width - lead - text) / 2).Top((s.frameLength(m.projectTabH) - icon) / 2).Children(func() {
-				s.drawActivity(c, tab.activityName, tab.id, tab.activity, icon)
-			})
-		}
-		closing := tab.close()
-		closing.Absolute().Top(inset).Right(inset).PaddingX(s.frameLength(m.barXPad)).Label("닫기").Tooltip("닫기")
-		if !chip.Hovered() && !closing.FocusVisible() {
-			closing.Opacity(0)
-		}
-		closing.Children(func() {
-			ui.Text(c, tabCloseMark).SingleLine().FontSize(size).TextColor(color)
-		})
-	})
-}
-
 // BalanceIcon is the icon of the card auto-arrange button for the arrangement that its command runs: layout-grid for even, and
 // columns-3 for resize (docs/spec/settings.md#controls).
 func BalanceIcon(arrange string) string {

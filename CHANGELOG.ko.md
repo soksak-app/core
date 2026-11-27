@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-27
+- F1290-11: 프로젝트 열의 탭은 components_projects.go의 컴포넌트로 그리고, 이름과 명령은 그대로 둔다.
 - F1290-11: 바 탭 칩은 components_tabs.go의 컴포넌트로 그리고, 이름과 명령은 그대로 둔다.
 - F1290-11: 작업 영역은 components_work.go의 컴포넌트로 그리고, 배치와 이름은 그대로 둔다.
 - F1290-11: 공간 행과 공간 탭은 components_spaces.go의 컴포넌트로 그리고, 이름과 명령은 그대로 둔다.

@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-27
+- F1290-11: The column tab of a project is drawn by the component of components_projects.go, and its names and commands are unchanged.
 - F1290-11: The bar tab chip is drawn by the component of components_tabs.go, and its names and commands are unchanged.
 - F1290-11: The work area is drawn by the component of components_work.go, and its layout and names are unchanged.
 - F1290-11: The space row and the space tabs are drawn by the components of components_spaces.go, and their names and commands are unchanged.
