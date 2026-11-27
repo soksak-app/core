@@ -8,8 +8,10 @@ import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 
 const FIXTURE = join(dirname(fileURLToPath(import.meta.url)), "componentsheet", "plugin.json");
-const COMPONENTS = ["Button", "Toggle", "Segmented", "Select", "Text", "Number", "Slider", "Search", "Badge", "Chip", "Order", "Theme", "Status"];
-const ORDER = ["Button", "Button", "Button", "Button", "Button", "Button", "Button", "Toggle", "Segmented", "Select", "Text", "Number", "Slider", "Search", "Badge", "Chip", "Order", "Theme", "Status"];
+// The rows of the design sheet (docs/spec/cases/form-components-sheet.json), one item per row in the same order.
+const SHEET = JSON.parse(readFileSync(new URL("../../../docs/spec/cases/form-components-sheet.json", import.meta.url), "utf8"));
+const COMPONENTS = SHEET.components.map((component) => component.name);
+const ORDER = COMPONENTS;
 
 test("the component sheet installs into a disposable config folder and its page lists each component once, in order", (t) => {
   const config = mkdtempSync(join(tmpdir(), "component-sheet-config-"));
@@ -22,10 +24,7 @@ test("the component sheet installs into a disposable config folder and its page 
   const page = manifest.settings[0];
   assert.equal(page.sections.length, 1, "one section");
   const items = page.sections[0].items;
-  assert.deepEqual(items.map((item) => item.component), ORDER, "the items follow the declaration order");
-  for (const component of COMPONENTS) {
-    assert.ok(items.some((item) => item.component === component), `${component} is listed`);
-  }
+  assert.deepEqual(items.map((item) => item.component), ORDER, "one item per sheet row, in the sheet order");
   const declaredCommands = new Set(manifest.exposes.commands.map((command) => command.name));
   const declaredStatus = new Set(manifest.exposes.status.map((status) => status.name));
   for (const item of items) {

@@ -116,53 +116,12 @@
         {
           "id": "components",
           "label": "폼 컴포넌트",
-          "description": "디자인의 폼 컴포넌트 표와 같은 순서다.",
+          "description": "디자인의 폼 컴포넌트 표와 같은 순서이고, 행마다 항목이 하나다.",
           "items": [
             {
               "component": "Button",
               "label": "모두 설치",
               "variant": "primary",
-              "command": "componentsheet.act"
-            },
-            {
-              "component": "Button",
-              "label": "다시 확인",
-              "variant": "secondary",
-              "icon": "settings-refresh",
-              "command": "componentsheet.act"
-            },
-            {
-              "component": "Button",
-              "label": "취소",
-              "variant": "ghost",
-              "command": "componentsheet.act"
-            },
-            {
-              "component": "Button",
-              "label": "삭제",
-              "variant": "danger",
-              "command": "componentsheet.act"
-            },
-            {
-              "component": "Button",
-              "label": "비활성",
-              "variant": "secondary",
-              "command": "componentsheet.act",
-              "disabled": true
-            },
-            {
-              "component": "Button",
-              "label": "아이콘 버튼",
-              "variant": "secondary",
-              "icon": "settings",
-              "iconOnly": true,
-              "command": "componentsheet.act"
-            },
-            {
-              "component": "Button",
-              "label": "작게",
-              "variant": "secondary",
-              "size": "sm",
               "command": "componentsheet.act"
             },
             {
@@ -203,10 +162,6 @@
                 {
                   "value": "replace",
                   "label": "현재 창 교체"
-                },
-                {
-                  "value": "off",
-                  "label": "사용 안 함"
                 }
               ],
               "default": "window"
