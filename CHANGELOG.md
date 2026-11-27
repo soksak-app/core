@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1283-3: The plain section references of the records name their spec by the docs/ path, so one form of section reference exists.
 - F1222-2-2: The record of the held motion item closes, since its literal verb and Korean labels were committed with F1222-2-1.
 - F1217-17-27: core.settings.reset takes a keys list and refuses an empty, undeclared, common-only or repeated key by name; the single key form is removed.
 - F1283-1: The record references name the headings that the specifications have, and a reference to a removed file names the file without an anchor.
