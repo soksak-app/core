@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1250-4: The toggle of a setting is 34 by 20 points with radius 10, the design size; the focus outline check tolerates anti-aliased pixels.
 - F1217-17-1-4: The theme swatch grid test expects the 6-point gap of the design's theme grid instead of the 8-point gap of an earlier declaration.
 - F1217-17-1-3: The mygo host registers the bundled TrueType font files with the platform at start, before the first window measures text.
 - F1217-17-1-3: The native library registers font data for the process with sp_font_register_data, which copies the data and registers a graphics font.

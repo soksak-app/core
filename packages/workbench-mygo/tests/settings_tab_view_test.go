@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"image"
 	"image/color"
+	"math"
 	"slices"
 	"strconv"
 	"strings"
@@ -809,6 +810,14 @@ func switches(nodes []ui.ElementNode) []ui.ElementNode {
 }
 
 // A switch that the keyboard reached has the outline of the page around it (.set-switch:focus-visible).
+// nearColor tells whether the channels of a pixel are within tolerance of the color. The outline of a switch is drawn anti-aliased on
+// its edges: at the switch height of 20 points the outline pixels are 249 to 253 in the red channel, not exactly the focus color.
+func nearColor(pixel, want color.RGBA, tolerance int) bool {
+	near := func(a, b uint8) bool { return math.Abs(float64(a)-float64(b)) <= float64(tolerance) }
+	return near(pixel.R, want.R) && near(pixel.G, want.G) && near(pixel.B, want.B)
+}
+
+// The focus outline of a switch is the focus color on the edges of the switch, within the offset and the width of the outline (docs/spec/settings.md#controls).
 func TestAFocusedSwitchHasTheOutlineOfThePage(t *testing.T) {
 	f := opened(t)
 	declared, err := workbench.Declared()
@@ -842,7 +851,7 @@ func TestAFocusedSwitchHasTheOutlineOfThePage(t *testing.T) {
 		for _, node := range switches(f.tester.ElementTree()) {
 			y := node.Bounds.Y + node.Bounds.H/2
 			left := f.pixelOf(node.Bounds.X-reach, y)
-			if left == focus && f.pixelOf(node.Bounds.X+node.Bounds.W+reach-1, y) == focus {
+			if nearColor(left, focus, 5) && nearColor(f.pixelOf(node.Bounds.X+node.Bounds.W+reach-1, y), focus, 5) {
 				return
 			}
 			seen = append(seen, left)
