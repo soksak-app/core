@@ -428,7 +428,8 @@ The settings tab draws each item with the component that its declaration names. 
 | Folder | `key`, `command` | an absolute path or a path that starts with `~/`, of at most 2048 characters; shows the path and a button that runs `command` with `{key, scope}`; the command stores the picked folder under `key`, such as `core.settings.choose-folder`; the environment check of plugin-api checks the stored value, and sok reads no stored value | the item `command` |
 | AccountList | `source`, `commands` (six; the position gives the role: 1 add, 2 rename, 3 remove, 4 login, 5 login-cancel, 6 logout) | the accounts that `source` names; each row shows an account with its actions | the six item `commands` |
 | Button | `label`, `command`, `variant` (`primary`, `secondary`, `ghost` or `danger`; default `secondary`), `size` (`md`, 28 points, or `sm`, 24 points), `icon`? (a name of the icon map of `workbench.json`), `disabled`? | `command` is required unless `disabled` is true; an icon-only button has `icon` and no visible label; its `label` is its title | the item `command` |
-| Status | `source`, `commands` (required) | rows from the status of `source`; each row names its action by a declared command, such as `고치기`, `다시 확인` or `모두 설치` | the commands named by the rows |
+| Status | `source`, `commands` (required) | rows from the status of `source`; each row names its action by a declared command, such as `고치기` | the commands named by the rows |
+| SetupStatus | `source`, `commands` (three, by position: check, install, change) | the setup parts of `source`, one row each with its state, file and action (`설치`, `고치기`, `끄기`, `켜기`), with the summary badge and the buttons `다시 확인` and `모두 설치` | the three `commands` |
 | PluginHead | `source`, `commands` | the plugin page head: the back link, the title, the description, and the `사용` row; grows with its content | the commands named by the rows |
 | PluginRow | `source`, `commands` | one plugin row fed by one plugin of the catalog | the commands named by the row |
 | InstalledList | `source`, `commands` | the installed plugins, one `PluginRow` each | the commands named by the rows |
@@ -463,7 +464,7 @@ A special component draws the status of its `source` and runs the commands of it
 | LookPreview | `core.settings` | none |
 | SetList | `core.settings` | `core.settings.sets.create`, `core.settings.sets.delete`, `core.settings.link` |
 | SetEditor | `core.settings` | `core.settings.sets.update`, `core.settings.sets.row` |
-| Status (agent setup) | `core.setup` | `core.setup.check`, `core.setup.install`, `core.setup.change` |
+| SetupStatus (agent setup) | `core.setup` | `core.setup.check`, `core.setup.install`, `core.setup.change` |
 | PluginHead | `core.plugins` | `core.settings-tab.search`, `core.settings-tab.filter`, `core.plugins.update-all`, `core.plugins.show-updates` |
 | InstalledList | `core.plugins` | `core.plugins.update`, `core.plugins.enable`, `core.plugins.disable`, `core.plugins.replace`, `core.settings-tab.plugin` |
 | BrowseHead | `core.plugins` | `core.settings-tab.browse` |

@@ -470,18 +470,19 @@ export function declaredRow(key, def) {
   return [el];
 }
 
+/** The row of one plugin's AccountList, named by the plugin, with the accounts it lists (docs/spec/settings.md#plugin-page). */
+export function accountPluginRow(plugin, listed, commands) {
+  const draft = state.accounts[plugin] ?? { name: "", kind: null, edit: null, editName: "" };
+  const list = accountList({
+    plugin, accounts: listed, kinds: pluginAccounts(plugin).accounts.kinds, commands, params: (account) => ({ plugin, id: account.id }),
+    draft: { name: draft.name, kind: draft.kind }, editing: draft.edit === null ? null : { id: draft.edit, name: draft.editName },
+  });
+  return row({ label: pluginUnits().find((unit) => unit.id === plugin)?.name ?? plugin, control: list, wide: true, key: `account-list:${plugin}` });
+}
+
 /** The group 계정 with one AccountList for each plugin of plugins, each in a row named by the plugin (docs/spec/settings.md#plugin-page). */
 export function accountsGroup(plugins) {
-  const rows = plugins.map((plugin) => {
-    const draft = state.accounts[plugin] ?? { name: "", kind: null, edit: null, editName: "" };
-    const declared = pluginAccounts(plugin).accounts;
-    const list = accountList({
-      plugin, accounts: accounts.list(plugin), kinds: declared.kinds, commands: ACCOUNT_COMMANDS, params: (account) => ({ plugin, id: account.id }),
-      draft: { name: draft.name, kind: draft.kind }, editing: draft.edit === null ? null : { id: draft.edit, name: draft.editName },
-    });
-    return row({ label: pluginUnits().find((unit) => unit.id === plugin)?.name ?? plugin, control: list, wide: true, key: `account-list:${plugin}` });
-  });
-  return group("계정", ACCOUNTS_DESCRIPTION, rows);
+  return group("계정", ACCOUNTS_DESCRIPTION, plugins.map((plugin) => accountPluginRow(plugin, accounts.list(plugin), ACCOUNT_COMMANDS)));
 }
 
 /** The items of the group Plugins with settings: every installed plugin by id, whether or not it declares settings (docs/spec/settings.md#menu). */

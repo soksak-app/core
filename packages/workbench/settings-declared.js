@@ -2,8 +2,14 @@
 // with its boundary label and description, and each item with the component of the component set that the item names
 // (docs/spec/settings.md#controls). The page has no markup of its own: every element comes from a component (settings-components.js).
 import { THEMES } from "./settings.js";
+import declaration from "./workbench.json" with { type: "json" };
 import * as set from "./settings-components.js";
-import { editable, row, scopeMarks } from "./settings-controls.js";
+import { badge as statusBadge, button as actionButton, editable, element, row, scopeMarks } from "./settings-controls.js";
+import { hideTabError, showTabError } from "./settings-errors.js";
+import { setupParts } from "./setup-exposure.js";
+import { missingKinds } from "./setup-parts.js";
+import { accounts } from "./accounts-exposure.js";
+import { accountPluginRow } from "./settings-plugins.js";
 import { group } from "./settings-pages.js";
 import { shownValue, writeScope } from "./settings-state.js";
 
@@ -46,6 +52,43 @@ const badges = (item) => {
 /** The state badge of a setup part (docs/spec/settings.md#status-rows). */
 const PART_BADGES = { ok: { text: "설치됨", tone: "ok", icon: "badge-ok" }, differs: { text: "다름", tone: "warn", icon: "badge-warn" },
   absent: { text: "없음", tone: "warn", icon: "badge-warn" } };
+
+/** The name of a setup part, and the state label of its state (docs/spec/settings.md#agents). */
+const SETUP_NAMES = { path: "명령 경로", skill: "스킬", mcp: "MCP 등록", hook: "훅" };
+const SETUP_STATES = { ok: ["설치됨", "ok"], missing: ["없음", "warn"] };
+
+/** Whether a part differs: the producer reports a missing part whose reason is differs or `<kind> differs` (docs/spec/cli.md#setup-parts). */
+const differs = (part) => part.state === "missing" && part.reason?.endsWith("differs") === true;
+
+/** The row of one setup part: its state, its file, and its action, which runs the install or change command of the item (docs/spec/settings.md#agents). */
+function setupRow(part, { install, change }) {
+  const where = `setup:${part.part}:${part.file}`;
+  let state;
+  if (part.state === "error") {
+    state = statusBadge("오류", "err");
+    showTabError(where, part.error);
+  } else {
+    hideTabError(where);
+    if (part.part === "path" && part.enabled === false) state = statusBadge("사용 안 함", "neutral");
+    else if (differs(part)) state = statusBadge("다름", "warn");
+    else state = statusBadge(...SETUP_STATES[part.state]);
+  }
+  const actions = [];
+  if (part.part === "path" && typeof part.enabled === "boolean") {
+    actions.push(actionButton(part.enabled ? "끄기" : "켜기", {
+      expose: "core.settings-tab.setup-change", command: change, params: { part: "path", enabled: !part.enabled }, key: where, variant: "sm",
+    }));
+  } else if ((part.part === "skill" || part.part === "mcp") && part.state === "missing") {
+    actions.push(actionButton(differs(part) ? "고치기" : "설치", {
+      expose: "core.settings-tab.setup-install", command: install, params: { parts: [part.part] }, key: where, variant: "sm",
+    }));
+  }
+  const control = element("span", "set-setup");
+  control.append(state, element("span", "set-caption", part.file));
+  const el = row({ label: SETUP_NAMES[part.part], control, key: where, extras: actions });
+  el.dataset.expose = "core.settings-tab.setup";
+  return el;
+}
 
 /**
  * The components of the set, each returning the control of the row, whether it takes the whole row, and the labels of its values for the
@@ -100,6 +143,33 @@ const COMPONENTS = {
       wide: true,
     };
   },
+  // The agent setup status: the parts of the machine, one row each, and the summary with the check and install-all buttons. The commands of
+  // the item are check, install and change, by position (docs/spec/settings.md#agents).
+  SetupStatus: (item) => {
+    const [check, install, change] = item.commands;
+    const parts = sourceOf(item);
+    const warn = parts.filter((part) => part.state !== "ok").length;
+    const summary = warn ? statusBadge(`${parts.length}개 중 ${warn}개가 다름`, "warn", { iconName: "badge-warn" }) : statusBadge("모두 설치됨", "ok");
+    const rows = parts.map((part) => setupRow(part, { install, change }));
+    if (rows.length === 0) rows.push(element("p", "set-caption", "이 컴퓨터에서 설정할 에이전트 항목이 없습니다."));
+    const kinds = missingKinds(parts);
+    const actions = element("div", "set-actions");
+    actions.append(
+      summary,
+      actionButton("다시 확인", { expose: "core.settings-tab.setup-check", command: check, params: {}, variant: "sm" }),
+      actionButton("모두 설치", { expose: "core.settings-tab.setup-install-all", command: install, params: { parts: kinds }, disabled: kinds.length === 0, variant: "primary" }),
+    );
+    const control = element("div", "set-setups");
+    control.append(...rows, actions);
+    return { control, wide: true };
+  },
+  // The accounts of every shown plugin that declares them, one AccountList for each plugin (docs/spec/settings.md#agents).
+  AccountList: (item) => {
+    const status = sourceOf(item);
+    const control = element("div", "set-accounts-list");
+    for (const entry of status?.plugins ?? []) control.append(accountPluginRow(entry.plugin, entry.accounts, item.commands));
+    return { control, wide: true };
+  },
 };
 
 /** The row of one item, drawn with its component. A dependent item is indented and disabled while its parent is off. */
@@ -134,3 +204,14 @@ export function declaredPage(page) {
     return group(section.label, section.description ?? null, rows, section.id);
   });
 }
+
+/** The declared page of the id in workbench.json, drawn by declaredPage (docs/spec/settings.md#declarations). */
+export function declaredPageOf(id) {
+  const page = declaration.settingsPages.find((item) => item.id === id);
+  if (!page) throw new Error(`settings page ${id} is not declared`);
+  return declaredPage(page);
+}
+
+// The sources of the declared agents page: the setup parts and the accounts that the page shows (docs/spec/settings.md#agents).
+registerSource("core.setup", () => setupParts.parts());
+registerSource("core.accounts", () => accounts.status());

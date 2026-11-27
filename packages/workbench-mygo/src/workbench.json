@@ -1991,7 +1991,7 @@
           "label": "연동 상태",
           "items": [
             {
-              "component": "Status",
+              "component": "SetupStatus",
               "label": "연동 상태",
               "source": "core.setup",
               "commands": [
