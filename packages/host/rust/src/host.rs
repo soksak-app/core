@@ -55,6 +55,7 @@ pub mod event_log;
 pub mod framework;
 pub use framework::{Framework, Frontend};
 pub mod account_run;
+pub mod appearance;
 pub mod event_record;
 pub mod event_relay;
 pub mod exposure;
@@ -109,6 +110,9 @@ pub mod test_mark;
 pub mod view_lifecycle;
 pub mod window_events;
 pub use surfaces::surface_owner_id;
+#[cfg(test)]
+#[path = "appearance_test.rs"]
+mod appearance_test;
 pub mod motion;
 pub mod role_file;
 pub mod role_state;
@@ -420,6 +424,13 @@ pub fn setup(app: &AppHandle, setup: Setup) -> Result<(), Box<dyn std::error::Er
     memory_pressure::start(
         |report| platform::current()?.on_memory_pressure(report),
         move |name, payload| windows::notify_windows(&pressure, name, payload),
+    )?;
+    // The one application appearance source of the process starts with the host, and each change goes to every window
+    // (docs/spec/hosts.md#application-appearance).
+    let appearance_app = app.clone();
+    appearance::start(
+        |changed| platform::current()?.on_application_appearance(changed),
+        move |name, payload| windows::notify_windows(&appearance_app, name, payload),
     )?;
     let dock = app.clone();
     app.install_dock(move || {
