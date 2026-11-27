@@ -227,7 +227,7 @@ function outdatedRows() {
     el.dataset.expose = "core.settings-tab.plugins.outdated";
     el.dataset.sidecar = item.sidecar;
     // default: docs/spec/settings.md#plugins, a running side that the service did not report shows the label previous version.
-    el.append(element("p", "set-caption", `${item.sidecar}: ${item.running ?? "이전 버전"} → ${declared ? item.installed : "선언 없음"}`));
+    el.append(element("p", "set-caption", `${item.running ?? "이전 버전"} → ${declared ? item.installed : "선언 없음"}`));
     el.append(button(`세션 ${item.sessions}개를 끝내고 ${declared ? "적용" : "종료"}`, {
       expose: "core.settings-tab.plugins.replace", command: "core.plugins.replace", params: { sidecar: item.sidecar }, key: item.sidecar, disabled: busy(), variant: "sm",
     }));

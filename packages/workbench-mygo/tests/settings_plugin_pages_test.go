@@ -218,6 +218,24 @@ func TestAnOutdatedSidecarOffersItsReplacement(t *testing.T) {
 	}
 }
 
+// The outdated row of a sidecar shows its running and its installed version only, as the spec states the row
+// (docs/spec/settings.md#plugins).
+func TestAnOutdatedSidecarRowShowsOnlyItsVersions(t *testing.T) {
+	plugins := &pluginsHost{registry: "file:///registry/index.json", index: registryOf(map[string][]string{})}
+	plugins.plugins = map[string]map[string]any{}
+	plugins.outdated = []any{map[string]any{"sidecar": "hello", "running": "1.0.0", "installed": "2.0.0", "sessions": 2}}
+	f := pluginShell(t, plugins, "")
+	f.run("core.settings.open", nil)
+	f.run("core.settings-tab.nav", map[string]string{"page": "installed"})
+	row, ok := findControl(f.controlsOf(), "core.settings-tab.plugins.outdated", "hello")
+	if !ok {
+		t.Fatalf("no outdated row of hello: %+v", f.controlsOf())
+	}
+	if row.Label != "1.0.0 → 2.0.0" {
+		t.Fatalf("the outdated row says %q", row.Label)
+	}
+}
+
 // The core update row shows the running and the available version, and its button Update runs core.app.update
 // (docs/spec/settings.md#plugins, docs/spec/installation.md#application-update).
 func TestTheInstalledPageShowsTheCoreUpdateRow(t *testing.T) {

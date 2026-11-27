@@ -37,8 +37,8 @@ test("an outdated service shows its versions and its action, and a service of an
   await openSettingsTab(ctx);
   await ctx.run("core.settings-tab.nav", { page: "installed" });
   assert.deepEqual(texts('[data-expose="core.settings-tab.plugins.outdated"] p'), [
-    "@fixture/sidecar-removed: 0.0.5 → 선언 없음",
-    "@fixture/sidecar-service: 0.0.3 → 0.0.7",
+    "0.0.5 → 선언 없음",
+    "0.0.3 → 0.0.7",
   ]);
   const replace = [...document.querySelectorAll('[data-expose="core.settings-tab.plugins.replace"]')];
   assert.deepEqual(replace.map((el) => el.textContent), ["세션 1개를 끝내고 종료", "세션 2개를 끝내고 적용"]);

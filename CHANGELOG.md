@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1217-17-7: The outdated sidecar row of Installed shows the running and the installed version only, as the spec states, in both hosts.
 - F1217-17-7: The installed page record states the progress of its differences 27–31, the maker check, and the footer owner.
 - F1217-17-8: The browse row shows the package of the plugin before its version.
 - F1250-2-0d: The Go and Rust readers check each AccountList command by its position: a command must be one the plugin exposes in exposes.commands, and the refusal names the position and the name.

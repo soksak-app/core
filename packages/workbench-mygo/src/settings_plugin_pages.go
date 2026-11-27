@@ -348,7 +348,7 @@ func (s *Shell) installedTopRows(b *settingsBuilder, entries []pluginEntry, busy
 		if item.Installed != nil {
 			declared, verb = *item.Installed, "적용"
 		}
-		line := fmt.Sprintf("%s: %s → %s", item.Sidecar, running, declared)
+		line := fmt.Sprintf("%s → %s", running, declared)
 		replace := b.add(SettingsControl{Name: "core.settings-tab.plugins.replace", Key: text(item.Sidecar), Label: fmt.Sprintf("세션 %d개를 끝내고 %s", item.Sessions, verb),
 			Command: settingCommand("core.plugins.replace", map[string]any{"sidecar": item.Sidecar}), Disabled: busy, kind: controlButton})
 		rows = append(rows, settingsRow{controls: []*SettingsControl{b.add(SettingsControl{Name: "core.settings-tab.plugins.outdated", Key: text(item.Sidecar), Label: line, kind: controlCaption}), replace}})
