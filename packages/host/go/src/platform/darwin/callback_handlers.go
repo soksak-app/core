@@ -49,5 +49,6 @@ func callbackHandlers() abi.Callbacks {
 		MemoryPressure:            goHost_memory_pressure,
 		DockNewWindow:             goHost_dock_new_window,
 		MouseButtonsChanged:       goHost_mouse_buttons_changed,
+		AppearanceChanged:         goHost_appearance_changed,
 	}
 }

@@ -48,6 +48,7 @@ extern void goHost_document_event(uintptr_t arg0, char * arg1);
 extern void goHost_memory_pressure(char * arg0, unsigned long long arg1);
 extern void goHost_dock_new_window(void);
 extern void goHost_mouse_buttons_changed(uintptr_t arg0, unsigned long long arg1);
+extern void goHost_appearance_changed(_Bool arg0);
 */
 import "C"
 
@@ -196,6 +197,9 @@ func InstallCallbacks(callbacks abi.Callbacks) error {
 	if callbacks.MouseButtonsChanged == nil {
 		return fmt.Errorf("native callback is missing: mouse_buttons_changed")
 	}
+	if callbacks.AppearanceChanged == nil {
+		return fmt.Errorf("native callback is missing: appearance_changed")
+	}
 	var native C.sp_host_callbacks
 	native.native_committed = (*[0]byte)(C.goHost_native_committed)
 	native.native_terminated = (*[0]byte)(C.goHost_native_terminated)
@@ -239,6 +243,7 @@ func InstallCallbacks(callbacks abi.Callbacks) error {
 	native.memory_pressure = (*[0]byte)(C.goHost_memory_pressure)
 	native.dock_new_window = (*[0]byte)(C.goHost_dock_new_window)
 	native.mouse_buttons_changed = (*[0]byte)(C.goHost_mouse_buttons_changed)
+	native.appearance_changed = (*[0]byte)(C.goHost_appearance_changed)
 	if failure := C.sp_host_callbacks_install(&native); failure != nil {
 		return fmt.Errorf("native callback registration: %s", C.GoString(failure))
 	}
@@ -455,4 +460,9 @@ func goHost_dock_new_window() {
 //export goHost_mouse_buttons_changed
 func goHost_mouse_buttons_changed(arg0 C.uintptr_t, arg1 C.ulonglong) {
 	callbackHandlers.MouseButtonsChanged(uintptr(arg0), uint64(arg1))
+}
+
+//export goHost_appearance_changed
+func goHost_appearance_changed(arg0 C.bool) {
+	callbackHandlers.AppearanceChanged(bool(arg0))
 }

@@ -728,6 +728,12 @@ type Platform interface {
 	// It also reports the same mask again. Call it once on the UI thread after the application started.
 	WatchButtons(changed func(mask uint64)) error
 
+	// ApplicationAppearanceDark reads whether the effective appearance of the application is dark. It fails when the application is not started.
+	ApplicationAppearanceDark() (bool, error)
+	// WatchAppearance installs the observer of the effective appearance of the application: changed receives the dark flag after each
+	// change of it. The observer is installed once per process; a second installation fails.
+	WatchAppearance(changed func(dark bool)) error
+
 	// InjectPointer delivers a pointer input of the named pointer at the content area coordinates (x, y) of the window and returns the result.
 	// phase is 0 for move, 1 for press, 2 for drag, 3 for release and 4 for scroll, and button is 0 for left and 1 for right.
 	// Each pointer holds its own open presses (docs/spec/exposure.md#named-pointers).

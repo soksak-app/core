@@ -55,7 +55,8 @@
     X(V, void, document_event, (uintptr_t context, char *value), (context, value)) \
     X(V, void, memory_pressure, (char *level, unsigned long long sequence), (level, sequence)) \
     X(V, void, dock_new_window, (void), ()) \
-    X(V, void, mouse_buttons_changed, (uintptr_t context, unsigned long long mask), (context, mask))
+    X(V, void, mouse_buttons_changed, (uintptr_t context, unsigned long long mask), (context, mask)) \
+    X(V, void, appearance_changed, (bool dark), (dark))
 
 // These callbacks exist only in the diagnostic host build.
 #define SP_HOST_DIAGNOSTIC_CALLBACKS(X) \
