@@ -169,11 +169,6 @@ func (s *Shell) settingsText(name string) float32 {
 // settingsTabInFront tells whether the settings tab is in front. The chrome of the window draws the tab only while this is true.
 func (s *Shell) settingsTabInFront() bool { return s.settingsTab.open }
 
-// settingsHeadHeight is the height of the page head, which stays above the scrolling content.
-func (s *Shell) settingsHeadHeight(pane settingsPane) float32 {
-	return pane.headH
-}
-
 // designIcon is the declared settings icon of name on the 16 viewBox with the stroke of the settings design, the designIcon of
 // packages/workbench/icons.js.
 func (s *Shell) designIcon(name string) *ui.SVG {
