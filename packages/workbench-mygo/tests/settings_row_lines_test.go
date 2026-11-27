@@ -1,0 +1,65 @@
+package workbench_test
+
+import (
+	"testing"
+
+	"github.com/egoist/mygo/ui"
+)
+
+// overlaps says whether two boxes share an area.
+func overlaps(a, b ui.Rect) bool {
+	return a.X < b.X+b.W && b.X < a.X+a.W && a.Y < b.Y+b.H && b.Y < a.Y+a.H
+}
+
+// textLeaf is the drawn text node of text, which fails the test when the page draws none.
+func textLeaf(f *shellFixture, text string) ui.ElementNode {
+	f.t.Helper()
+	node, ok := nodeLabeled(f.tester.ElementTree(), text)
+	if !ok {
+		f.t.Fatalf("no text %q: %q", text, f.tester.Texts())
+	}
+	return node
+}
+
+// The row of the project folder is the row of the web page: its label 프로젝트 폴더 in the label area, and the path and the button 찾아보기
+// in the control column, each in its own place (docs/spec/settings.md#controls).
+func TestTheFolderRowDrawsItsPathBesideItsButton(t *testing.T) {
+	f := settingsMetricsPage(t, "workspace")
+	path, button := textLeaf(f, "~/Projects").Bounds, exposedNodeOf(f, "core.settings-tab.choose-folder", "projectsFolder").Bounds
+	if path.H <= 0 || overlaps(path, button) {
+		t.Errorf("the path %+v and the button %+v of the folder row overlap", path, button)
+	}
+	// The select of the project tab position fills the control column of its row.
+	font := exposedNodeOf(f, "core.settings-tab.choice", "projectTabs").Bounds
+	if path.X < font.X || button.X+button.W > font.X+font.W+0.5 {
+		t.Errorf("the path %+v and the button %+v stand outside the control column %v..%v", path, button, font.X, font.X+font.W)
+	}
+	// The label is the text 프로젝트 폴더 on the line of the path; the group name above the box has the same text.
+	var label ui.ElementNode
+	found := false
+	var walk func(nodes []ui.ElementNode)
+	walk = func(nodes []ui.ElementNode) {
+		for _, node := range nodes {
+			if node.Label == "프로젝트 폴더" && len(node.Children) == 0 && node.Bounds.Y+node.Bounds.H > path.Y && node.Bounds.Y < path.Y+path.H {
+				label, found = node, true
+			}
+			walk(node.Children)
+		}
+	}
+	walk(f.tester.ElementTree())
+	if !found {
+		t.Fatalf("the folder row draws no label 프로젝트 폴더 beside its path %+v", path)
+	}
+	if label.Bounds.X+label.Bounds.W > font.X {
+		t.Errorf("the label %+v of the folder row stands in the control column from %v", label.Bounds, font.X)
+	}
+}
+
+// The name of a set and the line of its layout badge stand one under the other in the set card, without overlap.
+func TestTheNameOfASetStandsAboveItsBadge(t *testing.T) {
+	f := settingsMetricsPage(t, "sets")
+	name, badge := textLeaf(f, "하나").Bounds, textLeaf(f, "목록").Bounds
+	if name.H <= 0 || overlaps(name, badge) {
+		t.Errorf("the name %+v and the badge %+v of the set overlap", name, badge)
+	}
+}

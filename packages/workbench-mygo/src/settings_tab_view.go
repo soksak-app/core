@@ -72,6 +72,8 @@ const (
 	controlStepper
 	controlText
 	controlCaption
+	// controlFolder is the path of a folder setting followed by its button 찾아보기, which is its browse control.
+	controlFolder
 	// controlMark is the mark of the common tab that the project value of its setting applies.
 	controlMark
 	// controlSetup is a row of the agent group, with the name, state, file and optional action of a setup part.
@@ -148,12 +150,13 @@ type SettingsControl struct {
 	searchable bool // a field that runs its command for each change, as the plugin search does
 	// draft is the key of the text of a plugin Search in settingsTab.drafts, empty for the search of the menu (docs/spec/settings.md#declarations).
 	draft    string
-	tone     string      // the tone of a badge: ok, acc, warn, err or neutral (docs/spec/settings.md#controls)
-	setup    *setupRow   // the content of a row of the agent group
-	account  *accountRow // the content of a row of the group Accounts
-	iconOnly bool        // a button that draws its icon and no visible label; its label is its tip and its accessible name
-	mono     bool        // a text field of an address, which draws its text in the mono font
-	kbd      string      // the key text of the shortcut hint of a Search, or empty
+	tone     string           // the tone of a badge: ok, acc, warn, err or neutral (docs/spec/settings.md#controls)
+	setup    *setupRow        // the content of a row of the agent group
+	account  *accountRow      // the content of a row of the group Accounts
+	iconOnly bool             // a button that draws its icon and no visible label; its label is its tip and its accessible name
+	mono     bool             // a text field of an address, which draws its text in the mono font
+	kbd      string           // the key text of the shortcut hint of a Search, or empty
+	browse   *SettingsControl // the button of a folder control, which chooses another folder
 }
 
 // accountRow is the content of a row of the group Accounts: the line of the account, its usage lines and its controls.
