@@ -3,6 +3,8 @@ package workbench_test
 import (
 	"image/color"
 	"math"
+	"slices"
+	"strings"
 	"testing"
 
 	"github.com/egoist/mygo/ui"
@@ -222,5 +224,51 @@ func TestTheRemovalButtonsOfAPluginPageAreDangerAndGhost(t *testing.T) {
 	}
 	if got := edgeOf("core.settings-tab.confirm-no"); !near(got, token("card")) {
 		t.Errorf("the button 취소 has the edge %v; want no edge on the card %v", got, token("card"))
+	}
+}
+
+// The value of a Slider is an editable number box of the input height and set-num-w wide, with the unit inside it; a number typed in
+// the box runs the command of the slider (docs/spec/settings.md#controls).
+func TestTheValueOfASliderIsAnEditableNumberBox(t *testing.T) {
+	f := declaredPluginPage(t, `{"component":"Slider","label":"Gap","key":"gap","default":4,"min":0,"max":10,"step":1,"unit":"px"}`)
+	declared, err := workbench.Declared()
+	if err != nil {
+		t.Fatal(err)
+	}
+	fieldH, _ := declared.Metric("field-h")
+	width, _ := declared.Metric("set-num-w")
+	box := f.box("core.settings-tab.number-value", "acme.gap")
+	if math.Abs(float64(box.H)-fieldH) > 0.5 || math.Abs(float64(box.W)-width) > 0.5 {
+		t.Fatalf("the number box of acme.gap is %vx%v; want %vx%v", box.W, box.H, width, fieldH)
+	}
+	unit, ok := f.tester.Find("px")
+	if !ok || unit.X < box.X || unit.X+unit.W > box.X+box.W {
+		t.Fatalf("the unit px stands at %+v, outside the number box %+v", unit, box)
+	}
+	f.click("core.settings-tab.number-value", "acme.gap")
+	f.tester.Key(ui.Super, ui.KeyA)
+	f.tester.Type("7")
+	f.tester.Key(0, ui.KeyEnter)
+	f.settle()
+	if got := f.settingValues()["acme.gap"]; got != float64(7) {
+		t.Fatalf("typing 7 in the number box stored acme.gap %v; want 7", got)
+	}
+}
+
+// A text in the number box of a Slider that is not a number changes nothing, and the settings store refuses it through the error
+// display path (docs/spec/settings.md#controls).
+func TestANumberBoxRefusesATextThatIsNotANumber(t *testing.T) {
+	f := declaredPluginPage(t, `{"component":"Slider","label":"Gap","key":"gap","default":4,"min":0,"max":10,"step":1,"unit":"px"}`)
+	f.click("core.settings-tab.number-value", "acme.gap")
+	f.tester.Key(ui.Super, ui.KeyA)
+	f.tester.Type("abc")
+	f.tester.Key(0, ui.KeyEnter)
+	// The refusal is an error of the display path, which settle takes as a failure, so the test reads the errors itself.
+	shown := f.shownErrors()
+	if got := f.settingValues()["acme.gap"]; got != float64(4) {
+		t.Fatalf("typing abc in the number box stored acme.gap %v; want 4", got)
+	}
+	if !slices.ContainsFunc(shown, func(text string) bool { return strings.Contains(text, "acme.gap") }) {
+		t.Fatalf("typing abc in the number box showed no error of acme.gap: %q", shown)
 	}
 }
