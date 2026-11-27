@@ -230,6 +230,5 @@ func (s *Shell) noticeMark(c *ui.Context, tab string) {
 	if s.notices.authorization == "denied" {
 		text += "\n" + noticeDenied
 	}
-	ui.Box(c.Key("notice-"+tab)).Role(ui.RoleStatus).Label(text).Size(s.metrics.noticeDot, s.metrics.noticeDot).
-		Radius(s.metrics.noticeDot / 2).Background(s.palette.Focus)
+	noticeTabMark(c, s, tab, text)
 }

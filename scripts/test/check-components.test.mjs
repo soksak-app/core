@@ -68,3 +68,9 @@ test("a mygo component file, named components_<name>.go, draws its objects witho
   assert.deepEqual(auditMygoFile("packages/workbench-mygo/src/components_debug.go", draw), []);
   assert.deepEqual(auditMygoFile("packages/workbench-mygo/src/debug_screen.go", draw).map(({ line }) => line), [2]);
 });
+
+test("the notice center, the notice mark of a tab and the notice view draw every object through a component of the set", () => {
+  const { findings } = auditRepository();
+  const noticeFiles = ["packages/workbench-mygo/src/notice_center_draw.go", "packages/workbench-mygo/src/tab_notifications.go", "packages/workbench/notice-view.js"];
+  assert.deepEqual(findings.filter(({ file }) => noticeFiles.includes(file)).map(({ file, line, what }) => `${file}:${line}: ${what}`), []);
+});

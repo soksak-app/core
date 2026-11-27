@@ -2,7 +2,7 @@
 // or the drawer form, and the bell. The store (notices.js) decides what shows; this module only draws the state it reports and turns each press
 // into a declared command. Elements are bound through the shared binder, so every press runs a declared command (AGENTS.md).
 import { bind, mark } from "./commands.js";
-import { icon } from "./icons.js";
+import { bellFace, el, setIcon } from "./components-notice.js";
 import { onTabReports, onToastChange } from "./tab-reports.js";
 import { value as settingValue } from "./settings.js";
 
@@ -19,13 +19,6 @@ const GROUP_LABEL = { progress: "진행 중", today: "오늘", yesterday: "어�
 const FILTER_LABEL = { all: "전체", problems: "오류·경고", progress: "진행 중" };
 const FILTERS = ["all", "problems", "progress"];
 const TOAST_LIMIT = 3;
-
-const el = (document, tag, className, text) => {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-};
 
 // The element of a declared name, with the command it runs and its parameters.
 function control(document, tag, className, label, name, command, params) {
@@ -51,7 +44,7 @@ function holdWhile(node, store, id) {
 /** The bell of the title bar: the element core.chrome.notices, which runs core.notices.toggle and shows the unread entries (docs/spec/notifications.md#bell). */
 export function createBell(document, store) {
   const button = control(document, "button", "act notice-bell", "알림 센터", "core.chrome.notices", "core.notices.toggle", {});
-  button.innerHTML = `${icon("bell")}<span class="notice-bell__count" hidden></span>`;
+  bellFace(button);
   button.dataset.on = "false";
   const count = button.querySelector(".notice-bell__count");
   button.refresh = () => {
@@ -115,7 +108,7 @@ export function mountNoticeView(document, store) {
     const body = el(document, "div", "toast__body");
     const head = el(document, "div", "toast__head");
     const mark = el(document, "span", "toast__mark");
-    mark.innerHTML = icon(glyphOf(notice.kind));
+    setIcon(mark, glyphOf(notice.kind));
     head.append(mark, el(document, "span", "toast__title"));
     const message = el(document, "div", "toast__text");
     const actions = el(document, "div", "toast__actions");
@@ -124,7 +117,7 @@ export function mountNoticeView(document, store) {
     close.setAttribute("aria-label", "닫기");
     // The key of the close control is the notice id, which a modal answer names (obsoleteClose in host.js checks it).
     close.dataset.key = notice.id;
-    close.innerHTML = icon("close");
+    setIcon(close, "close");
     const bar = el(document, "div", "toast__bar");
     node.append(body, close, bar);
     node.release = holdWhile(node, store, notice.id);
@@ -227,10 +220,10 @@ export function mountNoticeView(document, store) {
     const gear = control(document, "button", "notice-center__settings act", "", "core.notices.settings", "core.settings-tab.nav", { page: "behavior", group: "notices" });
     gear.title = "알림 설정";
     gear.setAttribute("aria-label", "알림 설정");
-    gear.innerHTML = icon("settings");
+    setIcon(gear, "settings");
     head.append(gear);
     head.append(control(document, "button", "notice-center__close", "", "core.notices.toggle", "core.notices.toggle", {}));
-    head.querySelector(".notice-center__close").innerHTML = icon("close");
+    setIcon(head.querySelector(".notice-center__close"), "close");
     const filters = el(document, "div", "notice-center__filters");
     for (const filter of FILTERS) {
       const count = entries.filter((e) => (filter === "all" ? true : filter === "problems" ? e.kind === "warning" || e.kind === "error" : e.kind === "progress")).length;
@@ -271,7 +264,7 @@ export function mountNoticeView(document, store) {
     node.dataset.id = entry.id;
     node.dataset.read = String(entry.read);
     const mark = el(document, "span", "notice-center__mark");
-    mark.innerHTML = icon(glyphOf(entry.kind));
+    setIcon(mark, glyphOf(entry.kind));
     // The ring of a progress entry is the element that the check of the turning ring samples (docs/spec/notifications.md#notice-center).
     if (entry.kind === "progress") mark.dataset.expose = "core.notices.ring";
     const body = el(document, "div", "notice-center__body");
