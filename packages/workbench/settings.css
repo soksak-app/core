@@ -51,27 +51,6 @@
   height: var(--set-menu-icon);
 }
 
-.set-search {
-  position: relative;
-  display: flex;
-  align-items: center;
-  flex: none;
-}
-
-.set-search > svg {
-  position: absolute;
-  left: var(--set-search-icon-x);
-  color: var(--muted);
-  pointer-events: none;
-}
-
-.set-search > .set-find {
-  box-sizing: border-box;
-  height: var(--field-h);
-  padding-left: var(--set-search-pad-start);
-  padding-right: var(--set-search-pad-end);
-}
-
 .set-button--nav {
   display: flex;
   align-items: center;
@@ -399,10 +378,6 @@
 .text-field:focus-visible,
 .ui-button:focus-visible {
   outline: var(--bw) solid var(--focus);
-}
-
-.set-find {
-  width: var(--fill);
 }
 
 .set-step {

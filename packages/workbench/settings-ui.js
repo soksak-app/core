@@ -10,10 +10,11 @@
 // and the status core.settings-tab changes with it.
 import { registry } from "./exposure.js";
 import { designIcon } from "./icons.js";
-import { commandOf, delegate, mark, run } from "./commands.js";
+import { commandOf, delegate, run } from "./commands.js";
 import { EXPOSURE_ERRORS, ExposureError } from "@soksak/plugin-api";
 import { ALL_ROWS, GROUPS, PAGES, choicesOf } from "./settings-rows.js";
 import { badge, button, editable, element } from "./settings-controls.js";
+import { search as searchField } from "./settings-components.js";
 import { state, setScope, projectSelected, projectTitle, projectFolder, shownValue } from "./settings-state.js";
 import { agentsPage, behaviorPage, diagPage, headScope, lookPage, scopeSegment, setupWarnings, workspacePage } from "./settings-pages.js";
 import { setRow, setsPage } from "./settings-sets.js";
@@ -214,18 +215,8 @@ function agentsBadge() {
 function menuEl() {
   const nav = element("nav", "set-menu");
   nav.setAttribute("aria-label", "설정 메뉴");
-  // The search field holds the search icon at its start (docs/spec/settings.md#menu).
-  const field = element("div", "set-search");
-  field.innerHTML = designIcon("search");
-  const search = element("input", "text-field set-find");
-  search.type = "search";
-  search.placeholder = "설정 찾기";
-  search.value = state.find;
-  search.dataset.expose = "core.settings-tab.find";
-  search.dataset.live = "";
-  mark(search, "core.settings-tab.find", {}, "query");
-  field.append(search);
-  nav.append(field);
+  // The search field is the Search of the design, with the search icon at its start (docs/spec/settings.md#menu).
+  nav.append(searchField({ placeholder: "설정 찾기", now: state.find, command: "core.settings-tab.find", expose: "core.settings-tab.find" }));
   const searching = state.find !== "";
   const core = element("div", "set-menu__group");
   core.append(element("p", "set-menu__label", "설정"));

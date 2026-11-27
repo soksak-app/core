@@ -287,7 +287,7 @@ func (s *Shell) drawSettingsHead(c *ui.Context, model *settingsModel, width floa
 func (s *Shell) drawSettingsMenu(c *ui.Context, model *settingsModel, pane settingsPane) {
 	ui.Column(c).Width(pane.menuW).Shrink(0).FillHeight().Justify(ui.Start).Gap(pane.menuGap).Padding(pane.menuPadY, pane.menuPadX).
 		BorderWidth(0, s.palette.BorderWidth, 0, 0).BorderColor(s.palette.Rule).Children(func() {
-		s.drawMenuSearch(c, model.find, pane)
+		s.drawSearchControl(c, model.find)
 		group := ""
 		for _, control := range model.nav {
 			if control.menuGroup != group {
@@ -304,27 +304,6 @@ func (s *Shell) drawMenuLabel(c *ui.Context, label string, pane settingsPane) {
 	m := s.metrics
 	ui.Text(c, label).Bold().FontSize(s.textSmall()).TextColor(s.palette.Muted).
 		Padding(m.space3, pane.menuItemPadStart, m.space1, pane.menuItemPadStart)
-}
-
-// drawMenuSearch draws the search field of the menu, the .set-search of packages/workbench/settings.css: the field height, the search
-// icon inside its start and the text after the icon.
-func (s *Shell) drawMenuSearch(c *ui.Context, control *SettingsControl, pane settingsPane) {
-	value := *control.Value
-	ui.Box(c).FillWidth().Height(pane.fieldH).Shrink(0).Children(func() {
-		s.binder.Control(c, control.Name, control.Command.Name, control.item())
-		field := s.binder.Bound(ui.TextInputBase(c, &value), control.Name).Label(control.item()).Placeholder(control.Label)
-		field.FillWidth().Height(pane.fieldH).Padding(0, pane.searchPadEnd, 0, pane.searchPadStart).Radius(s.radiusSmall()).
-			Border(s.palette.BorderWidth, s.palette.Edge).Background(s.palette.Card).TextColor(s.palette.Fg).PlaceholderColor(s.palette.Muted).
-			FontSize(s.textControl())
-		if field.Changed() {
-			s.runControl(control, value)
-		}
-		if value != "" && field.Shortcut(0, ui.KeyEscape) {
-			s.runControl(control, "")
-		}
-		top := (pane.fieldH - pane.menuIcon) / 2
-		ui.Icon(c, s.designIcon("search")).Absolute().Left(pane.searchIconX).Top(top).Size(pane.menuIcon, pane.menuIcon).TextColor(s.palette.Muted)
-	})
 }
 
 // designIcon is the declared settings icon of name on the 16 viewBox with the stroke of the settings design, the designIcon of
