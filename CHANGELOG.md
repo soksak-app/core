@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1217-17-2-2: The 프로젝트 폴더 row shows the badge 전역 전용 in the project scope, as the settings spec states.
 - F1217-17-2-1: The 열기 방식 row labels tabs 현재 창의 새 탭 and stays disabled in the project scope with the badge 전역 전용, as the settings spec states.
 - F1217-17-8: The browse row shows the package of the plugin before its version.
 - F1250-2-0d: The Go and Rust readers check each AccountList command by its position: a command must be one the plugin exposes in exposes.commands, and the refusal names the position and the name.

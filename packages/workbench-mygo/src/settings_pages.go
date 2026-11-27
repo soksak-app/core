@@ -97,7 +97,7 @@ func (s *Shell) buildWorkspace(b *settingsBuilder) error {
 		return err
 	}
 	b.group("프로젝트", "프로젝트를 여는 방식. 모든 프로젝트에 적용되며, 이미 열린 창은 그대로 둔다.", s.commonOnlyRow(b, "projectOpening", opening))
-	folder := s.folderRow(b)
+	folder := s.commonOnlyRow(b, "projectsFolder", s.folderRow(b))
 	b.group("프로젝트 폴더", "새 프로젝트와 Git 저장소 가져오기가 시작하는 폴더. 모든 프로젝트에 적용된다.", folder)
 	position, err := s.choiceRow(b, "프로젝트 탭 위치", "projectTabs", s.settings.Catalog.Rows.Labels["projectTabs"])
 	if err != nil {

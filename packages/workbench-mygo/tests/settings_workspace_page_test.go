@@ -51,3 +51,32 @@ func TestTheWindowOpeningSegmentUsesTheDeclaredLabels(t *testing.T) {
 		t.Fatalf("the tabs button is labelled %q, want 현재 창의 새 탭", node.Label)
 	}
 }
+
+// The folder row of 프로젝트 폴더 is common only: in the project scope its choose button is disabled and the row shows the badge
+// 전역 전용 (docs/spec/settings.md#pages, docs/spec/settings.md#scope-of-a-control).
+func TestTheProjectsFolderRowShowsTheCommonOnlyBadgeInTheProjectScope(t *testing.T) {
+	f := workspaceTab(t)
+	f.run("core.settings-tab.scope", map[string]any{"scope": "project"})
+	status := f.modal()
+	choose := -1
+	for i, control := range status.Controls {
+		if control.Name == "core.settings-tab.choose-folder" {
+			choose = i
+		}
+	}
+	if choose < 0 {
+		t.Fatal("the project scope shows no 찾아보기 button of 프로젝트 폴더")
+	}
+	if !status.Controls[choose].Disabled {
+		t.Fatal("the 찾아보기 button of 프로젝트 폴더 is enabled in the project scope, want disabled")
+	}
+	badges := 0
+	for _, label := range status.labels("core.settings-tab.badge") {
+		if label == "전역 전용" {
+			badges++
+		}
+	}
+	if badges < 2 {
+		t.Fatalf("the project scope shows %d 전역 전용 badges, want one for 열기 방식 and one for 프로젝트 폴더", badges)
+	}
+}
