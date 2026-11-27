@@ -13,6 +13,7 @@
 - F1290-23: 프로젝트 홈의 검색 칸은 브랜드 아래 18 point에서 시작하며, 브랜드 여백 home-brand-below를 쓴다.
 - F1290-23: 프로젝트 홈은 웹이 선언한 측정값(home-brand-mark, home-brand-text, set-text, home-name-text)을 읽는다. 같은 값을 쓰던 중복 측정값 네 개는 뺐다.
 - F1217-17-7-3: mygo host는 코어 업데이트 행과 오래된 사이드카 행을 플러그인 행으로 그리며 모두 업데이트 수에서 뺀다.
+- F1290-13-1-4: 알림 패널의 아이콘 버튼, 항목 글과 출처는 디자인 토큰 fg2로, 그룹 제목, 메타, 시간은 fg3으로 그린다.
 - F1290-11: 카드 도구 아이콘은 components-bars.js의 컴포넌트가 설정하고, card-tools.js는 마크업을 직접 설정하지 않는다.
 - F1290-30: 플러그인 페이지와 설정 페이지는 요소를 components-plugins.js와 components-pages.js의 컴포넌트로 그리며, 두 모듈은 요소를 만들지 않는다. 설정과 플러그인 웹 테스트는 재정렬한 트리에서 통과하고, 컴포넌트 검사는 settings-plugins.js와 settings-pages.js에서 발견 사항이 없다.
 - F1304-3: 프로젝트 홈 명세는 세 동작을 core.home.add(시스템 저장 대화상자), core.home.open-folder(시스템 폴더 대화상자), core.home.import(검색 칸에 포커스)와 core.home.clone, core.home.open-path 명령으로 적고, 폼 명령을 더 이상 적지 않는다.
