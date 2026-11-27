@@ -17,7 +17,7 @@ function element(tag, className, text = null) {
 
 const BUTTON_VARIANTS = ["primary", "secondary", "ghost", "danger"];
 const BUTTON_SIZES = ["md", "sm"];
-const TONES = ["ok", "warn", "err", "acc", "neutral"];
+const TONES = ["ok", "warn", "acc", "neutral"];
 
 /**
  * Button: a variant (primary, secondary, ghost or danger), a size (md 28 or sm 24), an optional declared icon before the label, and an
@@ -89,7 +89,7 @@ export function segmented({ key, options, now, icons = {}, disabled = false, com
   return box;
 }
 
-/** Badge: a tone (ok, warn, err, acc or neutral) and an optional declared icon before the text. */
+/** Badge: a tone (ok, warn, acc or neutral) and an optional declared icon before the text. */
 export function badge({ text, tone = "neutral", icon = null, title = null, expose = "core.settings-tab.badge", key = null }) {
   if (!TONES.includes(tone)) throw new Error(`badge tone ${tone} is not one of ${TONES.join(", ")}`);
   const el = element("span", "set-badge", text);

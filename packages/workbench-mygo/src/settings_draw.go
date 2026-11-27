@@ -539,7 +539,7 @@ func (s *Shell) drawControl(c *ui.Context, control *SettingsControl, pane settin
 			}
 		})
 	case controlBadge:
-		// A badge of a row: ok and acc take the rail token, warn the focus token, err the no token and neutral the muted token (docs/spec/settings.md#controls).
+		// A badge of a row: ok and acc take the rail token, warn the focus token and neutral the muted token (docs/spec/settings.md#controls).
 		color := s.badgeColor(control.tone)
 		s.exposedBox(c, control.Name, "", control.item()).Shrink(0).Role(ui.RoleGroup).Label(control.Label).Children(func() {
 			if control.Icon == "" {
@@ -951,15 +951,16 @@ func (s *Shell) drawAccountRow(c *ui.Context, control *SettingsControl, pane set
 	})
 }
 
-// badgeColor returns the theme token of a badge tone; an unknown tone is rejected by the caller that builds the badge.
+// badgeColor returns the theme token of a badge tone. A tone outside ok, warn, acc and neutral stops the drawing, because
+// err is not a tone (docs/spec/settings.md#controls) and an unknown tone is a defect of the builder.
 func (s *Shell) badgeColor(tone string) ui.Color {
 	switch tone {
 	case "ok", "acc":
 		return s.palette.Rail
 	case "warn":
 		return s.palette.Focus
-	case "err":
-		return s.palette.No
+	case "neutral":
+		return s.palette.Muted
 	}
-	return s.palette.Muted
+	panic(fmt.Sprintf("badge tone %q is not one of ok, warn, acc, neutral", tone))
 }

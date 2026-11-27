@@ -760,7 +760,7 @@
   white-space: nowrap;
 }
 
-/* Badge tones (docs/spec/settings.md#controls): ok and acc use rail, warn uses focus, err uses no, neutral uses muted. */
+/* Badge tones (docs/spec/settings.md#controls): ok and acc use rail, warn uses focus, neutral uses muted. */
 .set-badge[data-tone="ok"],
 .set-badge[data-tone="acc"] {
   --tone: var(--rail);
@@ -768,10 +768,6 @@
 
 .set-badge[data-tone="warn"] {
   --tone: var(--focus);
-}
-
-.set-badge[data-tone="err"] {
-  --tone: var(--no);
 }
 
 .set-badge[data-tone="neutral"] {

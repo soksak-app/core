@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1217-17-10-8: err 톤의 배지는 거부된다. 웹 컴포넌트 집합과 mygo 배지 그리기는 ok, warn, acc, neutral만 받는다.
 - F1217-17-10-7: 에이전트 설치 상태의 오류 배지는 warn 톤으로 그려진다.
 - F1217-17-10-8: page-wire case setup-parts-empty-machine이 agent 폴더가 없는 machine의 setupState 응답을 기록한다.
 - F1217-17-10-7: 에이전트 연동 page가 선언 renderer와 SetupStatus, AccountList 컴포넌트로 그려진다.

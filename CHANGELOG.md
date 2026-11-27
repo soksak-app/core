@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1217-17-10-8: A badge with the err tone is refused: the web component set and the mygo badge drawer accept only ok, warn, acc and neutral.
 - F1217-17-10-7: A setup part in error shows its error badge with the warn tone, not err.
 - F1217-17-10-8: The page-wire case setup-parts-empty-machine records the setupState reply of a machine without agent folders.
 - F1217-17-10-7: The agents page is drawn by the declared renderer with the SetupStatus and AccountList components.

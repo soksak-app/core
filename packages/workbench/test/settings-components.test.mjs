@@ -255,3 +255,7 @@ test("the status of the tab reports Select with its value and its option values"
   assert.ok(found, "the status lists no Select of mode");
   assert.deepEqual([found.name, found.value, found.label, found.options], ["core.settings-tab.choice", "light", "", ["dark", "light", "system"]]);
 });
+
+test("a badge refuses the err tone, which is not a tone of the component set", () => {
+  assert.throws(() => sc.badge({ text: "x", tone: "err" }), /badge tone err is not one of ok, warn, acc, neutral/);
+});

@@ -135,7 +135,7 @@ type SettingsControl struct {
 	theme      *CatalogTheme // the theme of a swatch
 	maxLength  int
 	searchable bool        // a field that runs its command for each change, as the plugin search does
-	tone       string      // the tone of a badge: ok, acc, warn, err or neutral (docs/spec/settings.md#controls)
+	tone       string      // the tone of a badge: ok, acc, warn or neutral (docs/spec/settings.md#controls)
 	setup      *setupRow   // the content of a row of the agent group
 	account    *accountRow // the content of a row of the group Accounts
 }
