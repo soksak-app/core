@@ -761,9 +761,10 @@ export function pageHead({ back = null, title, description, descriptionExpose = 
   return head;
 }
 
-/** The folder caption: the path breaks after each space, hyphen and path separator, so the whole path stays inside the pane. */
+/** The folder caption, the path of the design (.set-path): the path breaks after each space, hyphen and path separator, so the whole
+ * path stays inside the pane. */
 function folderCaption(path) {
-  const caption = element("p", "set-caption set-folder");
+  const caption = element("p", "set-caption set-folder set-path");
   caption.dataset.expose = "core.settings-tab.folder";
   for (const part of path.split(/(?<=[\/\\\- ])/)) {
     caption.append(part);

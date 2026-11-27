@@ -32,3 +32,26 @@ test("the caption breaks a name wider than the line and is never shortened or cu
   assert.match(own, /overflow-wrap:\s*anywhere/, "a name wider than the line does not break at the end of the line");
   assert.doesNotMatch(own, /white-space|text-overflow|overflow:/, "the caption is shortened, kept on one line or cut off");
 });
+
+// A path of the settings tab is the path of the design (.ln-path, .integ-p): the class set-path, whose rule gives the UI mono font at
+// set-text-xs in the muted color and stands after .set-caption, so the folder caption takes it (docs/spec/settings.md#page-head).
+test("the folder caption and the path of the folder control are the path of the design", async () => {
+  await openSettingsTab(ctx);
+  await ctx.run("core.settings-tab.scope", { scope: "project" });
+  const caption = document.querySelector('[data-expose="core.settings-tab.folder"]');
+  assert.ok(caption.classList.contains("set-path"), `the folder caption is ${caption.className}`);
+  await ctx.run("core.settings-tab.scope", { scope: "common" });
+  await ctx.run("core.settings-tab.nav", { page: "workspace" });
+  const row = document.querySelector('.set-row[data-row="projectsFolder"]');
+  assert.ok(row, "the workspace page has no folder row");
+  const path = row.querySelector(".set-folder > span");
+  assert.ok(path?.classList.contains("set-path"), `the path of the folder control is ${path?.className}`);
+  const css = readFileSync(new URL("../settings.css", import.meta.url), "utf8");
+  const at = (selector) => css.search(new RegExp(`(?:^|\\})\\s*${selector.replace(".", "\\.")}\\s*\\{`, "m"));
+  const own = css.match(/(?:^|\})\s*\.set-path\s*\{([^}]*)\}/m)?.[1];
+  assert.ok(own, "settings.css has no rule .set-path");
+  assert.match(own, /font-family:\s*var\(--ui-mono-font\)/);
+  assert.match(own, /font-size:\s*var\(--set-text-xs\)/);
+  assert.match(own, /color:\s*var\(--muted\)/);
+  assert.ok(at(".set-path") > at(".set-caption"), "the rule .set-path stands before .set-caption, which then sets the size of the caption");
+});

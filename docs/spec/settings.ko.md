@@ -60,7 +60,7 @@
 - 설정이 있지만 프로젝트가 덮어쓸 수 있는 설정이 없는 페이지는 세그먼트 대신 배지 `전역 전용`(neutral)을 보인다.
 - 설정이 없는 페이지는 둘 다 보이지 않는다. 설치됨, 찾아보기, 설치 전의 플러그인 페이지가 그렇다.
 - 플러그인 페이지는 제목 위에 뒤로 가기 링크를 보인다. 링크는 설치됨 또는 메뉴에서 열었으면 `‹ 설치된 플러그인`, 찾아보기에서 열었으면 `‹ 찾아보기`다. 링크는 `core.settings-tab.back`을 실행하며, 이 명령은 `back` 상태가 가리키는 페이지로 돌아간다.
-- 프로젝트 범위에서는 범위 컨트롤 아래의 caption이 프로젝트의 폴더를 보여 준다(요소 `core.settings-tab.folder`). 폴더는 이 범위가 저장하는 프로젝트를 알리는 유일한 표시다. 두 프로젝트의 끝 이름이 같을 수 있으므로, caption은 경로 전체를 pane 폭 안에 보인다. 줄은 공백에서, 하이픈 뒤에서, 경로 구분자(`/` 또는 `\`) 뒤에서 바뀌고, 줄보다 긴 이름은 줄 끝에서 바뀐다. caption은 말줄임으로 줄이지 않고, pane 밖으로 넘치지 않으며, 잘리지 않는다.
+- 프로젝트 범위에서는 범위 컨트롤 아래의 caption이 프로젝트의 폴더를 보여 준다(요소 `core.settings-tab.folder`). 폴더는 이 범위가 저장하는 프로젝트를 알리는 유일한 표시다. 두 프로젝트의 끝 이름이 같을 수 있으므로, caption은 경로 전체를 pane 폭 안에 보인다. 줄은 공백에서, 하이픈 뒤에서, 경로 구분자(`/` 또는 `\`) 뒤에서 바뀌고, 줄보다 긴 이름은 줄 끝에서 바뀐다. caption은 말줄임으로 줄이지 않고, pane 밖으로 넘치지 않으며, 잘리지 않는다. caption은 탭의 경로이며, design의 경로처럼 UI mono 글꼴, `set-text-xs`, muted 색으로 그린다.
 - 값을 바꾸면 내용을 다시 그리고 스크롤 위치를 유지한다. 다른 페이지, 범위, 플러그인 페이지, 편집하는 세트를 보이면 맨 위에서 시작한다. `scroll` 상태가 위치를 보고한다.
 
 ## 행
@@ -443,7 +443,7 @@ host가 없는 browser 애플리케이션에서는 페이지가 불러온 플러
 | Chip | `values` 또는 `source`, `command`, `remove`? | 값마다 칩 하나. `remove`는 불리언이며, 제거할 수 있는 칩은 × 를 위해 칩의 값과 함께 그 `command`를 실행한다 | 항목의 `command` |
 | Order | `key`, `rowControls`?(`"toggle"`과 `{"select": "sidebar-sets", "prefix": "<배치 접두어>"}`의 목록), `note`?(`focus`) | 네 방향, 각각 한 번. `toggle`은 변마다 스위치이며 키는 변 이름이다. `select`는 `<prefix><side>`의 연결 세트이며, 같은 변의 `toggle`이 꺼져 있는 동안 비활성이다. `note` `focus`는 각 창 행에 [플러그인 페이지](#플러그인-페이지)의 포커스 안내를 보인다 | 전체 새 목록과 함께 `core.settings.change {key, value, scope}`; `select`는 `core.settings.link {place, plugin, set, scope}`를 실행 |
 | Theme | `key` | 카탈로그의 테마. 핵심 기본값 `{ "theme": token }`은 카탈로그의 모든 테마가 선언하는 토큰을 이름 붙인다 | `core.settings.theme {name, scope}` |
-| Folder | `key`, `command` | 절대 경로 또는 `~/`로 시작하는 경로, 2048자 이하. 경로를 보이고 `command`를 실행하는 버튼을 가진다. 명령은 `{key, scope}`로 실행되며 고른 폴더를 `key`에 저장한다(예: `core.settings.choose-folder`). 저장된 값은 plugin-api의 환경 검사가 검사하며, sok은 저장된 값을 읽지 않는다 | 항목의 `command` |
+| Folder | `key`, `command` | 절대 경로 또는 `~/`로 시작하는 경로, 2048자 이하. 경로를 UI mono 글꼴, `set-text-xs`, muted 색으로 보이고 `command`를 실행하는 버튼을 가진다. 명령은 `{key, scope}`로 실행되며 고른 폴더를 `key`에 저장한다(예: `core.settings.choose-folder`). 저장된 값은 plugin-api의 환경 검사가 검사하며, sok은 저장된 값을 읽지 않는다 | 항목의 `command` |
 | AccountList | `source`, `commands`(여섯 개, 위치가 역할을 정한다: 1 추가, 2 이름 바꾸기, 3 제거, 4 로그인, 5 로그인 취소, 6 로그아웃) | `source`가 이름 붙인 계정. 행마다 계정과 그 동작을 보인다 | 항목의 `commands` 여섯 개 |
 | Button | `label`, `command`, `variant`(`primary`, `secondary`, `ghost`, `danger` 중 하나. 기본값 `secondary`), `size`(`md` 28 point 또는 `sm` 24 point), `icon`?(`workbench.json` 아이콘 맵의 이름), `iconOnly`?(불리언), `disabled`? | `disabled`가 참이 아니면 `command`가 필요하다. `iconOnly`가 참인 버튼은 정사각형 아이콘 버튼이다. `icon`을 그리고 보이는 라벨이 없으며, `label`은 제목이자 접근 가능한 이름이다 | 항목의 `command` |
 | Status | `source`, `commands`(필수) | `source` 상태에서 온 행. 각 행은 선언된 명령으로 동작을 이름 붙인다(예: `고치기`, `다시 확인`, `모두 설치`) | 행이 이름 붙인 명령 |

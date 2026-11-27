@@ -159,9 +159,9 @@ func (s *Shell) drawControl(c *ui.Context, control *SettingsControl, pane settin
 			ui.Text(c, control.Label).Wrap().FontSize(s.textSmall()).TextColor(s.palette.Muted)
 		})
 	case controlFolder:
-		// .set-folder: the path in the text color, which wraps anywhere, and the button 찾아보기 after it, in the control column.
+		// .set-folder: the path (.set-path), which wraps anywhere, and the button 찾아보기 after it, in the control column.
 		ui.Row(c).Shrink(1).MinWidth(0).AlignItems(ui.Center).Role(ui.RoleGroup).Label(control.Label).Children(func() {
-			ui.Text(c, control.Label).Wrap().Shrink(1).FontSize(s.textControl()).TextColor(s.palette.Fg)
+			s.settingsPath(ui.Text(c, control.Label).Wrap().Shrink(1))
 			s.drawControl(c, control.browse, pane)
 		})
 	case controlSetup:
@@ -503,9 +503,15 @@ func (s *Shell) drawSettingsScopeRow(c *ui.Context, model *settingsModel, pane s
 	})
 }
 
-// drawSettingsFolder draws the folder caption of the project scope under the head.
+// drawSettingsFolder draws the folder caption of the project scope under the head, a path (.set-path) that wraps.
 func (s *Shell) drawSettingsFolder(c *ui.Context, model *settingsModel, pane settingsPane) {
-	ui.Text(s.binder.Name(c, "core.settings-tab.folder", ""), model.folder).LineHeight(s.metrics.lineHeight).TextColor(s.palette.Muted).FontSize(s.textSmall()).Margin(0, 0, pane.captionGap, 0)
+	s.settingsPath(ui.Text(s.binder.Name(c, "core.settings-tab.folder", ""), model.folder).LineHeight(s.metrics.lineHeight).Margin(0, 0, pane.captionGap, 0))
+}
+
+// settingsPath gives a text the look of a path of the design (.ln-path, .integ-p, .set-path): the UI mono font at set-text-xs in the
+// muted color.
+func (s *Shell) settingsPath(text ui.Element) ui.Element {
+	return text.Font(s.settingsMono()).FontSize(s.settingsText("set-text-xs")).TextColor(s.palette.Muted)
 }
 
 // drawSettingsMenu draws the menu at the left of the tab as the menu of the settings design: the search field on top, the group 설정 with

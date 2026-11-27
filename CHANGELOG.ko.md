@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-28
+- F1250-5-1: 프로젝트 범위의 폴더 caption과 폴더 컨트롤의 경로는 web과 mygo에서 design의 경로다. UI mono 글꼴, set-text-xs, muted 색이며(class set-path, settingsPath), caption은 줄바꿈을 유지한다.
 - F1250-4-7-4-1: 설정 탭의 모든 segment 묶음은 web과 mygo에서 하나뿐인 Segmented다. 값이 둘이나 셋인 choice, page head의 범위, set editor의 배치, 설치됨의 거르기는 입력 높이의 상자 core.settings-tab.segmented와 set-seg-pad, set-seg-b-pad의 segment, chip-on 채움과 rail 테두리를 갖는다. mygo stepper는 .set-stepper처럼 gap과 padding이 없다. 두 번째 segment 상자 .set-seg와 metric seg-gap, seg-pad, seg-button-pad-y, seg-button-pad-x는 제거된다.
 - F1217-17-7-8: 찾아보기 카드의 글 요소는 settings.css에 자기 규칙을 가지며, 설치됨 페이지의 클래스 검사가 이를 요구한다.
 - F1217-17-9-2: 설치 전 플러그인 페이지의 끝 줄은 디자인과 같이 설치 후 왼쪽 메뉴에 들어온다고 말한다.
