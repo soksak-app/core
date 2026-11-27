@@ -34,6 +34,7 @@
 - F1250-2-6: The settings specification states the Search shortcut: `shortcut` names the shortcuts.json entry that runs core.settings-tab.find.focus with the params {item}, and the search field shows the entry's key in ⌘ form, or no hint while the key is empty.
 - F1217-17-23-3: The plugin-api, Go and Rust readers check the rowControls and note props of the Order component: rowControls is a list of "toggle" and of select entries with the sidebar-sets source and a text prefix, and note is focus.
 - F1290-9: The project home draws its objects through components of `components.js`, and the component check reports no finding for `home.js`.
+- F1290-19: The placeholder of a tab and the version mismatch page of the plane draw their objects through components of `components-card.js`.
 - F1290-18: The window sidebars and the card sidebars of the plane draw their objects through components of `components-card.js`.
 - F1290-17: The card creation and the card head of the plane draw their objects through components of `components-card.js`.
 - F1290-9: The project home draws its objects through components of `components-home.js`, and the component check reports no finding for `home.js`.

@@ -60,11 +60,7 @@ const NEEDS = ["cards", "card", "insertAt", "moveTo", "standings", "moveBoundary
   const probe = new Soksak(undefined, { width: 100, height: 100 });
   const missing = NEEDS.filter((k) => typeof probe[k] === "undefined");
   if (missing.length) {
-    document.body.innerHTML =
-      '<h1>이 문서와 soksak 이 서로 다른 판이다</h1>' +
-      '<p style="color:#ff7c7c;max-width:70ch">라이브러리에 <code>' + missing.join("</code>, <code>") +
-      '</code> 가 없다. 브라우저가 둘 중 하나만 새로 받아온 상태이고, ' +
-      '강제 새로고침(⇧⌘R)이면 사라진다. 그래도 남으면 라이브러리를 다시 빌드해야 한다.</p>';
+    document.body.replaceChildren(...parts.versionMismatch(missing));
     throw new Error("soksak mismatch: " + missing.join(", "));
   }
 }
@@ -583,11 +579,8 @@ function placeholderReason(id) {
  */
 function pluginPlaceholder(tab, paramsProblem) {
   const reason = paramsProblem ? "params" : placeholderReason(tab.plugin);
-  const el = document.createElement("div");
-  el.dataset.pluginPlaceholder = reason;
-  el.dataset.plugin = tab.plugin;
-  el.style.cssText = `position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:${CHROME["placeholder-gap"]};color:var(--muted)`;
-  const line = document.createElement("p");
+  const el = parts.placeholderFrame(reason, tab.plugin);
+  const line = parts.placeholderLine();
   const text = reason === "params" ? paramsProblem : PLACEHOLDER_LINES[reason](tab.plugin);
   // The reasons unread and params state a failure (the install state could not be read, or the stored params do not match the declaration),
   // so their text shows in the error toast (F217, F1033-3.2) and the card keeps a state label. The other reasons are the designed states of a
@@ -604,11 +597,7 @@ function pluginPlaceholder(tab, paramsProblem) {
   const row = pluginOperations.status().plugins.find((entry) => entry.id === tab.plugin);
   const action = reason === "missing" && row?.latest ? ["install", "설치"] : reason === "disabled" ? ["enable", "사용"] : null;
   if (action) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "ui-button";
-    button.dataset.expose = "core.card.placeholder-action";
-    button.textContent = action[1];
+    const button = parts.placeholderAction(action[1]);
     bind(button, `core.plugins.${action[0]}`, { plugin: tab.plugin });
     el.append(button);
   }
