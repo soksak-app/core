@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1217-17-1-3: The native library registers font data for the process with sp_font_register_data, which copies the data and registers a graphics font.
 - F1293: The Korean checklist lists the F1235 and F1233 items in the position of the English checklist.
 - F1290-3: The component check fails on each visible element that a settings module draws outside the component set, and names its file and line.
 - F1292: The failure table of the diagnostics lists the error record of a failed plugins-folders-changed send.

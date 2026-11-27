@@ -282,6 +282,7 @@ type NativeFunctions struct {
 	SpEventTakeLoss                        func(uint8) SpEventRingLoss
 	SpEventWakeFd                          func() int32
 	SpFactsFree                            func(*byte)
+	SpFontRegisterData                     func(unsafe.Pointer, uint64, *byte, uint64) bool
 	SpMonoNs                               func() uint64
 	SpObserveFlush                         func()
 	SpStallAwaitAwake                      func()
@@ -798,6 +799,9 @@ func (functions NativeFunctions) Validate() error {
 	}
 	if functions.SpFactsFree == nil {
 		return fmt.Errorf("native API function is missing: sp_facts_free")
+	}
+	if functions.SpFontRegisterData == nil {
+		return fmt.Errorf("native API function is missing: sp_font_register_data")
 	}
 	if functions.SpMonoNs == nil {
 		return fmt.Errorf("native API function is missing: sp_mono_ns")
