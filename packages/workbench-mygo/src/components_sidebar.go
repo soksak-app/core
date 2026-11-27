@@ -43,14 +43,15 @@ func drawMissingNote(c *ui.Context, binder *Binder, name, item, buttonItem, labe
 		})
 		return
 	}
-	// The side form is the grid .missing-line--sidebar of the web host: the icon column SideCol wide and the text column, without gaps.
-	ui.Column(binder.Name(c, name, item)).FillWidth().Shrink(0).Margin(0, 0, look.SideMargin, 0).Role(ui.RoleStatus).Label(label).Children(func() {
-		ui.Row(c).FillWidth().AlignItems(ui.Start).Children(func() {
+	// The side form is the grid .missing-line--sidebar of the web host: the icon column SideCol wide and the text column, with the gap Gap
+	// between the columns and between the text row and the button row.
+	ui.Column(binder.Name(c, name, item)).FillWidth().Shrink(0).Gap(look.Gap).Margin(0, 0, look.SideMargin, 0).Role(ui.RoleStatus).Label(label).Children(func() {
+		ui.Row(c).FillWidth().Gap(look.Gap).AlignItems(ui.Start).Children(func() {
 			ui.Box(c).Width(look.SideCol).Shrink(0).Children(icon)
 			ui.Text(c, label).FontSize(look.SideText).LineHeight(look.SideLine).TextColor(look.Warn).MinWidth(0).Grow(1).Basis(0)
 		})
 		if line.Action != nil && binder.Declares(line.Action.Command) {
-			ui.Row(c).FillWidth().Children(func() {
+			ui.Row(c).FillWidth().Gap(look.Gap).Children(func() {
 				ui.Box(c).Width(look.SideCol).Shrink(0)
 				button()
 			})

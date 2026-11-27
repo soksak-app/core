@@ -199,10 +199,10 @@ func missingNoteHeight(c *ui.Context, line MissingLine, look MissingLook, width 
 	// A text element takes the whole points of its line height, as a line box of WebKit does, so the measure takes the same line.
 	lineHeight := float32(math.Floor(float64(look.SideText*look.SideLine)+1e-3)) / look.SideText
 	font := ui.Font{Family: c.Theme().Font, Size: look.SideText, Lang: c.Locale(), LineHeight: lineHeight}
-	_, text := ui.ShapeRichTextWith([]ui.Span{{Text: line.Note}}, font, ui.TextShape{Direction: c.Direction(), Width: max(1, width-look.SideCol)}).Size()
+	_, text := ui.ShapeRichTextWith([]ui.Span{{Text: line.Note}}, font, ui.TextShape{Direction: c.Direction(), Width: max(1, width-look.SideCol-look.Gap)}).Size()
 	height := max(look.Icon, text)
 	if line.Action != nil {
-		height += look.Button.Height
+		height += look.Gap + look.Button.Height
 	}
 	return height
 }

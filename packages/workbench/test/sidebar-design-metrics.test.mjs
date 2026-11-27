@@ -20,7 +20,6 @@ const DESIGN = {
   "sidebar-tab-miss-opacity": ".5",
   "sidebar-miss-col": "16px",
   "sidebar-miss-lh": "1.35",
-  "sidebar-miss-text": "12px",
   "font-sans": "-apple-system, BlinkMacSystemFont, \"Pretendard\", \"Apple SD Gothic Neo\", \"Segoe UI\", \"Noto Sans KR\", system-ui, sans-serif",
 };
 
@@ -66,7 +65,9 @@ test("the sidebar missing note is a grid of the warn icon and the text, with the
   assert.match(note, /display:\s*grid/);
   assert.match(note, /grid-template-columns:\s*var\(--sidebar-miss-col\) minmax\(0,\s*1fr\)/);
   assert.match(note, /line-height:\s*var\(--sidebar-miss-lh\)/);
-  assert.match(note, /font-size:\s*var\(--sidebar-miss-text\)/);
+  assert.match(note, /font-size:\s*var\(--miss-text\)/);
+  // The design .miss-note.sb has no gap of its own, so the gap 6px of .miss-note holds for its grid (docs/spec/plugins.md#missing-plugins).
+  assert.doesNotMatch(note, /\bgap:\s*0/);
   assert.match(note, /font-family:\s*var\(--font-sans\)/);
   assert.match(rule(".missing-line--sidebar > .set-btn"), /grid-column:\s*2/);
 });

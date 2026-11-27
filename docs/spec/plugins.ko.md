@@ -470,7 +470,7 @@ plugin 저장소의 catalog 검사(`sok-check events`)는 `runtime.log.<level>(`
 - 불러오지 못했거나 요구하는 플러그인은 `sidebar <sidebar> plugin <id>` 자리의 오류로 보인다. 글은 `플러그인을 불러오지 못해 섹션 <n>개를 못 보여 준다.`이며, 사이드바는 그 줄을 그리지 않고, 플러그인 상태가 바뀌면 오류를 철회한다([오류 표시](exposure.ko.md#오류)).
 - 사이드바는 그릴 수 있는 섹션만 그린다. 탭 배치에서는 없는 섹션의 탭이 세트 순서의 자리를 지키며, 흐리게 하고 섹션 id에 취소선을 긋는다.
 - 빠진 플러그인의 섹션을 가진 사이드바는 빠진 플러그인마다 경고 줄 하나를 맨 위, 섹션 위에 보이며, 그 플러그인 상태에 맞는 설치 또는 사용 버튼을 가진다. 줄의 글은 플러그인이 없거나 사용 가능(available)할 때 `<name> 플러그인이 없어 섹션 <n>개를 못 보여 준다`이고, 꺼져 있을 때 `<name> 플러그인이 꺼져 있어 섹션 <n>개를 못 보여 준다`이다. 섹션은 그 줄들 아래에서 시작한다.
-- 경고 줄은 사이드바에서나 세트 카드에서나 설정 디자인의 missing note(`.miss-note`)이며 경고 색이다. warn icon, 세트 카드에서는 글 `<title> <text>`이고 사이드바에서는 sidebar note인 글, 상태에 맞는 작은 secondary Button으로 이루어진다. 세트 카드는 이를 감싸는 한 줄로 그리며, 글 크기는 `miss-text`, icon 크기는 `miss-icon`, icon, 글, 버튼 사이 간격은 `miss-gap`이다. 사이드바는 너비 `sidebar-miss-col`의 icon 열을 글 옆에, 버튼을 글 아래에 간격 없이 두고, note 아래 여백 `space-2`를 둔다. 사이드바의 글은 크기 `sidebar-miss-text`, 줄 높이 `sidebar-miss-lh`다.
+- 경고 줄은 사이드바에서나 세트 카드에서나 설정 디자인의 missing note(`.miss-note`)이며 경고 색이다. warn icon, 세트 카드에서는 글 `<title> <text>`이고 사이드바에서는 sidebar note인 글, 상태에 맞는 작은 secondary Button으로 이루어진다. 세트 카드는 이를 감싸는 한 줄로 그리며, 글 크기는 `miss-text`, icon 크기는 `miss-icon`, icon, 글, 버튼 사이 간격은 `miss-gap`이다. 사이드바는 너비 `sidebar-miss-col`의 icon 열을 글 옆에, 버튼을 글 아래에 두고, icon 열과 글 사이, 글과 버튼 사이에 간격 `miss-gap`을 두며, note 아래 여백 `space-2`를 둔다. 사이드바의 글은 크기 `miss-text`, 줄 높이 `sidebar-miss-lh`다.
 - 플러그인이 불러와지면 다른 입력 없이 그 섹션이 그려지고 그 플러그인의 경고 줄이 사라진다.
 
 ## 스테이징 배치

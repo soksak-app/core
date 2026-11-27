@@ -19,7 +19,7 @@ func TestTheButtonOfASidebarNoteStandsUnderItsText(t *testing.T) {
 		t.Fatal(err)
 	}
 	metrics := sidebarMetrics
-	metrics.Missing = workbench.MissingLook{Warn: ui.RGB(240, 163, 58), Text: 11.5, Gap: 6, Icon: 16, SideText: 12, SideLine: 1.35, SideCol: 16, SideMargin: 8, Glyph: glyph,
+	metrics.Missing = workbench.MissingLook{Warn: ui.RGB(240, 163, 58), Text: 11.5, Gap: 6, Icon: 16, SideText: 11.5, SideLine: 1.35, SideCol: 16, SideMargin: 8, Glyph: glyph,
 		Button: workbench.ButtonLook{Border: 1, Radius: 4, PadX: 8, Height: 24, Text: 12}}
 	seatY := func(lines []workbench.MissingLine) (float32, *ui.Tester) {
 		frame := listFrame()
@@ -82,7 +82,7 @@ func missingLookOf(t *testing.T, declared *workbench.Declarations) func() workbe
 		return float32(value)
 	}
 	look := workbench.MissingLook{Warn: ui.RGB(240, 163, 58), Text: metric("miss-text"), Gap: metric("miss-gap"), Icon: metric("miss-icon"),
-		SideText: metric("sidebar-miss-text"), SideLine: metric("sidebar-miss-lh"), SideCol: metric("sidebar-miss-col"), SideMargin: metric("space-2"), Glyph: glyph,
+		SideText: metric("miss-text"), SideLine: metric("sidebar-miss-lh"), SideCol: metric("sidebar-miss-col"), SideMargin: metric("space-2"), Glyph: glyph,
 		Button: workbench.ButtonLook{Border: 1, PadX: metric("space-3"), Height: metric("button-sm-h"), Text: metric("text-control-at-base")}}
 	return func() workbench.MissingLook { return look }
 }

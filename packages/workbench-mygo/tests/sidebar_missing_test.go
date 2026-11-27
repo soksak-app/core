@@ -99,8 +99,9 @@ func TestTheMissingLineOfASidebarIsTheMissingNoteOfTheDesign(t *testing.T) {
 	}
 	margin, column := missingMetric(t, "space-2"), missingMetric(t, "sidebar-miss-col")
 	text := textLeaf(f.shellFixture, "gone 플러그인이 없어 섹션 1개를 못 보여 준다").Bounds
-	if want := note.Bounds.X + column; math.Abs(float64(text.X-want)) > 0.5 {
-		t.Errorf("the text of the note starts at x %v, not after the icon column at %v", text.X, want)
+	gap := missingMetric(t, "miss-gap")
+	if want := note.Bounds.X + column + gap; math.Abs(float64(text.X-want)) > 0.5 {
+		t.Errorf("the text of the note starts at x %v, not after the icon column and the gap at %v", text.X, want)
 	}
 	if want := note.Bounds.Y; math.Abs(float64(text.Y-want)) > 0.5 {
 		t.Errorf("the text of the note starts at y %v, not at the top of the note at %v", text.Y, want)

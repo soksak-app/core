@@ -926,7 +926,7 @@ func (s *Shell) missingLook() MissingLook {
 		return float32(s.options.Declared.ChromeNumber(name, "px"))
 	}
 	return MissingLook{Warn: s.palette.Warn, Text: metric("miss-text"), Gap: metric("miss-gap"), Icon: metric("miss-icon"),
-		SideText: metric("sidebar-miss-text"), SideLine: float32(s.options.Declared.ChromeNumber("sidebar-miss-lh", "")), SideCol: metric("sidebar-miss-col"),
+		SideText: metric("miss-text"), SideLine: float32(s.options.Declared.ChromeNumber("sidebar-miss-lh", "")), SideCol: metric("sidebar-miss-col"),
 		SideMargin: metric("space-2"), Glyph: s.designIcon("badge-warn"), Button: s.buttonLook("secondary", false, true, s.readSettingsPane())}
 }
 

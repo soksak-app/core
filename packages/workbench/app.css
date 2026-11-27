@@ -829,7 +829,7 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
 .missing-line { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--miss-gap); row-gap: var(--miss-gap); font-size: var(--miss-text); color: var(--warn); }
 .missing-line__icon { display: inline-flex; flex: none; width: var(--miss-icon); height: var(--miss-icon); }
 /* The sidebar form of the warning line: the warn icon and the text in a grid, with the button under the text (settings-36 11, .miss-note.sb). */
-.missing-line--sidebar { display: grid; grid-template-columns: var(--sidebar-miss-col) minmax(0, 1fr); align-items: start; gap: 0; padding: 0; margin: 0 0 var(--space-2); font-family: var(--font-sans); font-size: var(--sidebar-miss-text); line-height: var(--sidebar-miss-lh); }
+.missing-line--sidebar { display: grid; grid-template-columns: var(--sidebar-miss-col) minmax(0, 1fr); align-items: start; padding: 0; margin: 0 0 var(--space-2); font-family: var(--font-sans); font-size: var(--miss-text); line-height: var(--sidebar-miss-lh); }
 .missing-line--sidebar .missing-line__icon { grid-column: 1; display: flex; }
 .missing-line--sidebar .missing-line__text { grid-column: 2; overflow: visible; white-space: normal; overflow-wrap: anywhere; }
 .missing-line--sidebar > .set-btn { grid-column: 2; justify-self: start; }
