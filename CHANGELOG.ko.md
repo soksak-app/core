@@ -148,6 +148,7 @@
 - F1290-14: mygo 누락 plugin 줄과 sidebar 알림 줄을 컴포넌트 missingLine과 sidebarNoticeLine이 그린다.
 - F1250-4: mygo 설정 탭의 foot은 디자인의 .c-foot이다. toast가 있든 없든 34 point 높이이고, ok icon과 저장 줄, ghost sm 되돌리기 버튼이 있는 26 point의 toast를 보인다. pane은 foot 위의 자리를 채운다. foot은 위 rule을 그리고, web foot처럼 chrome metric set-foot-h, set-toast-h, set-toast-pad-l, set-r을 읽는다.
 - F1250-4: 테스트가 mygo Slider item의 number box를 확인한다. input 높이와 너비 set-num-w에 단위를 안에 두고, 입력한 숫자는 slider의 command를 실행하며, settings store는 숫자가 아닌 글을 오류 표시 경로로 거부한다.
+- F1250-4-5: mygo 시험이 switch가 F1259-4-1이 그리는 디자인의 Toggle인지 확인한다. set-toggle-w × set-toggle-h이고, 꺼짐은 edge track과 text color knob, 켜짐은 rail track과 accent 위 text color knob이다.
 - F1250-4-4: 모든 mygo 설정 페이지의 모든 group을 선언된 section과 같은 디자인의 section으로 그린다. text color의 label과 설명 아래에 row를 담은 테두리 box가 있고 두 row 사이에 edge 선 하나가 있다. rail color 이름의 평범한 group은 없앴다.
 - F1250-4-3: 모든 mygo 설정 페이지의 head가 내용 높이를 가져서, 스크롤 pane이 그 아래에서 시작하고 모양 같은 페이지의 scope 줄을 더 이상 덮지 않는다.
 - F1250-4: disabled mygo Button item은 누름을 받지 않고 settings의 disabled opacity로 그려지며, disabled인 동안 선언이 허용하는 command 없는 Button은 binder 실패 대신 status에 command 없이 그려진다.
@@ -157,7 +158,6 @@
 - F1250-4: mygo plugin 페이지는 group 안의 두 번째 이름 대신 back 버튼, 이름, 설명 줄을 page head에 한 번 그리고, 설치된 plugin의 row 사용, 필요, 제거는 web 탭처럼 디자인의 box 안에 있다.
 - F1250-4: mygo의 선언된 section은 디자인의 group이다. text color의 label과 설명 아래에 모서리가 둥근 테두리 box가 row를 담고, 두 row 사이에 edge 선 하나가 있으며, web 탭의 metric을 쓴다.
 - F1250-4: mygo 설정 탭은 글과 입력칸을 선언의 UI font로 그리고, row label은 web 탭과 디자인처럼 text color의 weight 550 set-text다.
-- F1250-4: mygo 설정 탭의 foot은 디자인의 .c-foot이다. toast가 있든 없든 34 point 높이이고, ok icon과 저장 줄, ghost sm 되돌리기 버튼이 있는 26 point의 toast를 보인다. pane은 foot 위의 자리를 채운다. chrome metric set-foot-h, set-toast-h, set-toast-pad-start, set-toast-pad-end가 길이를 담는다.
 - F1250-4: mygo 플러그인 page는 Order item을 side마다 ↑와 ↓가 있는 row로 그린다. mygo store는 이를 type order로 저장하며, 네 side를 한 번씩 담지 않은 값을 web workbench와 같은 글로 거부한다.
 - F1250-4: mygo 플러그인 page는 Theme, Chip, Search item을 그린다. catalog의 swatch, 값마다 chip 하나와 제거할 수 있는 chip의 ×, 그리고 입력한 글자마다 command를 실행하고 글자를 유지하는 검색칸이다.
 - F1250-4: mygo 설정 Button은 디자인의 variant를 그린다. secondary는 card 위의 edge, primary는 rail, ghost는 edge 없이 muted 글자, danger는 edge에 섞은 no 색이다. hover는 fill 위에 inset 또는 흐린 no 색을 얹는다.
