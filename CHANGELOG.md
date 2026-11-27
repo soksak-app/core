@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1217-17-1: The mygo focus and rule choices show their values, as the spec states for choices that the page does not label.
 - F1217-17-8: The browse row shows the package of the plugin before its version.
 - F1250-2-0d: The Go and Rust readers check each AccountList command by its position: a command must be one the plugin exposes in exposes.commands, and the refusal names the position and the name.
 - F1250-2-0d: The Go and Rust readers take AccountList with six commands, as the case table states: the count is checked and the message names the six commands.

@@ -78,11 +78,11 @@ func (s *Shell) buildLook(b *settingsBuilder) error {
 		s.row(b, "글자 크기", s.stepper(b, "size", shape["size"], "px")),
 		textSize)
 
-	focus, err := s.choiceRow(b, "포커스 표시", "focusInd", map[string]string{"border": "테두리", "corner": "꺽쇠"})
+	focus, err := s.choiceRow(b, "포커스 표시", "focusInd", nil)
 	if err != nil {
 		return err
 	}
-	rule, err := s.choiceRow(b, "경계선", "fullRule", map[string]string{"under": "가림", "over": "보임", "none": "숨김"})
+	rule, err := s.choiceRow(b, "경계선", "fullRule", nil)
 	if err != nil {
 		return err
 	}
