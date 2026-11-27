@@ -5,10 +5,50 @@
 
 ## 2026-11-27
 
-- F1250-2-0d: Go와 Rust 리더가 Folder 구성 요소, 타입이 있는 values(모두 text 또는 모두 정수, icons 키는 text 형태로 대응), item scope를 case 표대로 검사한다.
-- F1250-2-0d: Go와 Rust 리더가 plugin-api의 설정 규칙을 따른다. category select는 default를 받지 않고, text는 올바른 maxLength가 필요하며, address text는 maxLength를 받지 않는다.
-- F1250-2-0b: plugin.json의 settings 선언은 섹션과 항목의 배열인 페이지 배열이며, Go와 Rust 리더가 검사한다. 평면 형식은 이름을 적어 거부한다.
-- F1250-2-2: background가 설정을 이름 붙이려면 설정 선언의 항목이 그 key를 선언해야 하며, Go와 Rust 리더는 모든 페이지, 섹션, 항목의 key를 모은다.
+- F1217-18-5: mygo의 설정 닫힘 안내가 상태줄 위에 선다.
+- F1217-12-8: 성공과 경고 알림 아이콘이 디자인 파일의 모드별 ok, warn 토큰을 그린다.
+- F1231-3: 플러그인이 빠진 사이드바는 경고를 맨 위, 섹션 위에 설치 또는 켜기 버튼과 함께 한 줄로 한 번 보이며, 경고는 토스트나 상태줄 알림이 아닌 알림 센터의 기록이다.
+- F1217-17-3: 사이드바 세트 행과 목록의 Red를 두 record에 적었다
+- F1217-11-9: 웹 알림 표면의 마감 검사를 추가했고, 최종 검증 배치에서 실행한다.
+- F1273: 메인 page가 reveal 전에 load를 끝낸 window를 예외 없이 reveal한다.
+- F1217-17-10: 공유 검색 사례가 웹과 mygo 호스트에서 플러그인을 분류 이름으로 찾는다.
+- F1266: 폴더 수 event test는 HEAD에서 통과하고, case를 되돌리면 실패한다. 체크리스트 항목을 완료한다.
+- F1271: 설치됨 페이지는 검색어로 이름, id, 설명, 분류를 거르며, F1250-3의 InstalledList가 이를 이어받는다.
+- F1272: Go view probe 테스트가 중첩 view store의 상위 폴더를 만든다.
+- F1270: 복제 이벤트의 Go host 테스트가 다시 빌드된 native library에서 실행되었고, Red와 Green 결과를 기록했다.
+- F1217-17-10: 설정 검색과 설치됨 검색은 플러그인의 분류 이름으로도 플러그인을 찾는다.
+- F1270: 복제 이벤트는 모든 gate를 통과하는 명명된 예외라서 진단 빌드가 기본 정책에서도 저장한다.
+- F1236-6: sidebar 없는 mygo surface 테스트는 테스트 environment의 workspace를 유지하고, 두 테스트는 sidebar plugin을 설치한다.
+- F1268: local monitor 제거마다 `native.observe.removed`를 저장하고, 등록과 짝을 제거 수로 맞춘다.
+- F1217-17-10: 계정 그룹 설명을 workbench.json에 한 번 선언하고 두 워크벤치가 읽는다.
+- F1266: mygo 호스트가 plugin folder 수를 `folders`로 보고하고, `plugins-folders-changed`를 받으면 상태를 다시 읽는다.
+- F1267: host와 시험 source가 folder 규칙을 가진 installation spec의 heading을 인용하도록 바꾼다.
+- F1236-5: mygo snapshot 테스트와 presentation 실패 테스트는 layout fixture가 설치한 sidebar plugin을 기대한다.
+- F1262: 가져오기 폼의 복제가 host.clone.start, host.clone.line, host.clone.end 이벤트를 gated writer로 event log에 기록한다.
+- F1265: 누른 전체 화면 도구 시험은 sidebar set이 없는 fixture를 써서, 없는 plugin의 알림이 그 머리 도구를 가리지 않는다.
+- F1246: 계약 감사가 Rust host의 reload binding 사례 선언을 읽어, tauriv2와 gpuikit이 이 사례를 선언한다.
+- F1264-2: darwin 문서 영역이 선택자에 맞는 요소의 상자와 계산된 스타일을 고정된 script로 측정해 답한다.
+- F1217-17-10: 플러그인 페이지의 계정 그룹이 디자인의 설명을 보이고, 로그인 문장을 뺀다.
+- F1264-1: native surfaces 명세가 상자 조회를 정한다. 문서 영역의 요소 상자와 계산된 스타일을 읽는 요청이다.
+- F1217-9-1-1: Wails와 Tauri 호스트가 선언하도록 host 계약에 plugin 폴더 수 case를 정의한다.
+- F1263: 가져오기 폼의 git clone은 `--progress`로 실행되어, 두 호스트에서 git의 진행 줄이 폼에 도착한다.
+- F1250-1: 선언 컴포넌트가 검토된 속성을 받는다: Badge 톤, Button의 variant와 size, 스테퍼 Number, 편집 가능한 Slider 값, Search의 shortcut, Chip의 remove.
+- F1235: e2e 테스트의 test 이름을 영어로 바꾸고, 기능 연결이 바뀐 이름을 가리키게 했다.
+- F1253: 벤치마크 선행 조건 항목의 남은 단계는 CI benchmark step이다.
+- F1217-17-1-2: 설정 stylesheet의 모양 preview 규칙은 literal 길이와 비율 대신 chrome metric을 읽는다.
+- F1257: packages/workbench의 한글 주석을 영어로 바꿨고, 주석 언어 검사가 아무것도 보고하지 않는다.
+- F1252: 이 항목의 체크리스트 줄은 체크리스트의 최상위 목록에 있다.
+- F1239-3: 프로젝트 홈에서 설정 탭이 앞에 오며, 탭이 앞에 있는 동안 창은 작업 화면을 보고한다.
+- F1249: host 파일 감사가 sok category 테스트 짝을 Rust private test 배치의 허용 차이로 기록한다.
+- F959-4: Tauri 실행은 request 경로를 바꾼 이후 commit 이전의 bundle로 4개 통과했고, F959-4는 최종 검증 배치를 기다린다.
+- F1254: 이 항목의 체크리스트 줄은 체크리스트의 최상위 목록에 있다.
+- F1258-1: F1258 기록이 여섯 test의 환경 전제 조건을 적는다. 설치된 의존성으로 main에서 통과하기 때문이다.
+- F1256: 이 항목의 체크리스트 줄은 체크리스트의 최상위 목록에 있다.
+- F1258: check-preflight가 CI job의 lockfile 거부를 make 대상 check-lockfiles로 실행한다.
+- F1217-9-1: host가 plugin folder 수를 세고 바뀔 때마다 plugins-folders-changed로 알린다.
+- F1250: 체크리스트에 검증기, 읽기 경로와 남은 선언 단위를 기록한다.
+- F1239: F1239-5를 다시 완료로 표시한다. F1239-4는 F1239-7의 일부로, F1239-8은 F1250으로 옮겨 닫는다.
+- F1248: 기능 증거 표가 Rust surface fixture의 sidecar OS key를 platform audit 시험에 연결한다.
 - F1245-3: packages/workbench/host.js의 reduceMotionValue가 기본값의 이유를 적어, fallback 검사의 마지막 위치가 해결되고 검사가 통과한다.
 - F1250-1: 설정 페이지는 고정된 컴포넌트 집합의 JSON 선언으로 정해지며, 플러그인 설정의 평면 형식은 거부된다.
 - F1256: 이 항목의 체크리스트 줄이 두 체크리스트 파일에 다시 있다.

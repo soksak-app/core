@@ -5,10 +5,50 @@
 
 ## 2026-11-27
 
-- F1250-2-0d: The Go and Rust readers check the Folder component, the typed values (all text or all integers, icon keys matched by text form) and the item scope, as the case table states.
-- F1250-2-0d: The Go and Rust readers apply the settings rules of plugin-api: a category select takes no default, a text needs a valid maxLength, and an address text takes no maxLength.
-- F1250-2-0b: The settings declaration of plugin.json is an array of pages of sections of items, checked by the Go and Rust readers; the flat form is refused by name.
-- F1250-2-2: A background names a setting only when an item of the settings declaration declares its key; the Go and Rust readers collect the keys of every page, section and item.
+- F1217-18-5: The closed settings hint of mygo stands above the status line.
+- F1217-12-8: The success and warning notice icons draw the ok and warn tokens of each mode from the design file.
+- F1231-3: A sidebar whose plugin is missing shows its warning once as a line at its top, above its sections; the warning is a notice-center record and no toast or status line notice.
+- F1217-17-3: Record the set row and list Red in both records
+- F1217-11-9: The closure check of the web notification surfaces is added and runs in the final verification batch.
+- F1273: Reveal a window whose main page loaded before the reveal without raising an exception.
+- F1217-17-10: The shared search cases match a plugin by its category name in the web and mygo hosts.
+- F1266: The folder count event test passes on HEAD and fails with its case reverted; the checklist item is complete.
+- F1271: The Installed page filters its rows by the search query over the name, id, description and category, as InstalledList of F1250-3 takes it over.
+- F1272: Create the parent folder of the nested view store in the Go view probe test.
+- F1270: The Go host tests of the clone events ran on the rebuilt native library, and their Red and Green results are recorded.
+- F1217-17-10: The settings search and the Installed search match a plugin by the name of its plugin category.
+- F1270: The clone events are named exceptions of the every-gate list, so a diagnostic build stores them under its default policy.
+- F1236-6: The mygo surface tests without sidebars keep the workspace of the test environment, and two tests install the sidebar plugin.
+- F1268: Store `native.observe.removed` for each local monitor removal, paired with its registration by count.
+- F1217-17-10: The account group description is declared once in workbench.json and read by both workbenches.
+- F1266: The mygo host reports the plugin folder count as `folders` and reads the state again on `plugins-folders-changed`.
+- F1267: The host and test sources cite the folder rules at the heading of the installation spec that holds them.
+- F1236-5: The mygo snapshot and presentation failure tests expect the sidebar plugin that the layout fixture installs.
+- F1262: The clone of the import form writes host.clone.start, host.clone.line and host.clone.end to the event log through the gated writer.
+- F1265: The pressed fullscreen tool test uses a fixture without sidebar sets, so the missing-plugin notice does not cover its head tools.
+- F1246: The contract audit reads the reload binding case declaration of the Rust host, so tauriv2 and gpuikit declare it.
+- F1264-2: The darwin document region measures the elements that match a selector and replies their boxes and computed style, with a fixed script.
+- F1217-17-10: The account group of a plugin page shows the design description, and the login sentence is removed.
+- F1264-1: The native surfaces specification defines the box query, the request that reads the boxes and computed style of the elements of a document region.
+- F1217-9-1-1: The host contract defines the plugin folder count case for the Wails and Tauri hosts, which declare it in their tests.
+- F1263: The git clone of the import form runs with `--progress`, so the progress lines of git reach the form in both hosts.
+- F1250-1: The declaration components take the review props: the Badge tones, the Button variant and size, the stepper Number, the editable Slider value, the Search shortcut and the Chip remove.
+- F1235: The test names of the e2e tests are English, and the feature links name them.
+- F1253: The remaining step of the benchmark precondition item is the CI benchmark step.
+- F1217-17-1-2: The look preview rules of the settings stylesheet read chrome metrics instead of literal lengths and ratios.
+- F1257: The comments of packages/workbench that held Hangul are English, and the comment-language check lists none.
+- F1252: The checklist line of this item is in the top-level list of the checklist.
+- F1239-3: The settings tab comes to the front on the project home, and the window reports the work screen while it is in front.
+- F1249: The host file audit records the sok category test pair as an allowed difference of the Rust private test placement.
+- F959-4: The Tauri run passed on a bundle built before later commits changed the request path; F959-4 waits for the final verification batch.
+- F1254: The checklist line of this item is in the top-level list of the checklist.
+- F1258-1: The F1258 record states the environment that the six tests need, because they pass on main with the installed dependencies.
+- F1256: The checklist line of this item is in the top-level list of the checklist.
+- F1258: check-preflight runs the lockfile rejection of the CI jobs as the make target check-lockfiles.
+- F1217-9-1: The host counts plugin folders and reports each change through plugins-folders-changed.
+- F1250: The checklist records the validator, its read paths and the remaining declaration units.
+- F1239: F1239-5 is marked complete again; F1239-4 is closed as part of F1239-7 and F1239-8 as moved to F1250.
+- F1248: The feature evidence table links the sidecar OS key of the Rust surface fixture to the platform audit test.
 - F1245-3: reduceMotionValue of packages/workbench/host.js states the reason of its default, the last site of the fallback check, which now passes.
 - F1250-1: The settings pages are declared in JSON with a fixed component set; the flat plugin settings form is refused.
 - F1256: The checklist line of this item is present in both checklist files.
