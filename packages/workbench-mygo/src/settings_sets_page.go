@@ -29,8 +29,10 @@ func (s *Shell) buildSets(b *settingsBuilder) error {
 		rows = append(rows, s.setRow(b, set, links, scope))
 		rows = append(rows, s.missingLineRows(b, set)...)
 	}
-	rows = append(rows, settingsRow{controls: []*SettingsControl{b.button("sets:create", "core.settings-tab.create", "새 세트", "core.settings.sets.create",
-		map[string]any{"scope": scope})}})
+	create := b.button("sets:create", "core.settings-tab.create", "새 세트", "core.settings.sets.create", map[string]any{"scope": scope})
+	// The button 새 세트 draws the declared plus icon before its label (docs/spec/settings.md#sidebar-sets).
+	create.Icon = "settings-plus"
+	rows = append(rows, settingsRow{controls: []*SettingsControl{create}})
 	if controls := s.overrideControls(b, "sets", "전역 세트 사용"); controls != nil {
 		rows = append(rows, settingsRow{controls: controls})
 	}
@@ -173,6 +175,8 @@ func (s *Shell) setEditor(b *settingsBuilder, set StoredSet, scope string) {
 // sectionAdder is the select Add section…: its options are the registered sections that the set does not contain, each with its plugin.
 func (s *Shell) sectionAdder(b *settingsBuilder, set StoredSet, scope string) *SettingsControl {
 	labels := map[string]string{}
+	// hints holds the plugin id of each option, which its list shows after the name (docs/spec/settings.md#sidebar-sets).
+	hints := map[string]string{}
 	var groups []OptionGroup
 	var options []string
 	for _, plugin := range s.plugins {
@@ -183,6 +187,7 @@ func (s *Shell) sectionAdder(b *settingsBuilder, set StoredSet, scope string) *S
 			}
 			group.Values = append(group.Values, section.ID)
 			labels[section.ID] = section.Name
+			hints[section.ID] = plugin.ID
 		}
 		if len(group.Values) > 0 {
 			groups = append(groups, group)
@@ -191,7 +196,8 @@ func (s *Shell) sectionAdder(b *settingsBuilder, set StoredSet, scope string) *S
 	}
 	// The select takes no press once the set holds every registered section (docs/spec/settings.md).
 	return b.add(SettingsControl{Name: "core.settings-tab.add", Key: text("add:" + set.ID), Label: "섹션 추가…", Options: options, Groups: groups,
-		Disabled: len(options) == 0, Command: settingCommand("core.settings.sets.row", map[string]any{"id": set.ID, "action": "add", "scope": scope}), kind: controlSelect, param: "section", labels: labels})
+		Disabled: len(options) == 0, Command: settingCommand("core.settings.sets.row", map[string]any{"id": set.ID, "action": "add", "scope": scope}), kind: controlSelect, param: "section", labels: labels,
+		hints: hints})
 }
 
 // missingLineRows returns the set line of each plugin whose sections the set holds and cannot draw: the text of the line of the sidebar
