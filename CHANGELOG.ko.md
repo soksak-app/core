@@ -18,6 +18,7 @@
 - F1314-4: mygo의 진단 page 디버그 행은 `디버그 기록`으로 쓰고, 라벨과 group을 선언에서 읽는다.
 - F1217-17-9-6: mygo 호스트의 찾아보기 카탈로그 행은 설치된 플러그인의 빠진 의존성 배지를 보인다.
 - F1314-3: 알림 센터 설정 `noticeCenterStyle`의 라벨은 디자인과 같은 `알림 센터`다(선언, 명세, 두 host). 이전 라벨은 `알림 센터 모양`이었다.
+- F1316-10: mygo 작업 공간 lane이 F1304-3가 추가한 테스트 `packages/workbench-mygo/src/host_calls_folder_save_test.go`를 포함한다.
 - F1316-9: mygo 작업 공간 lane이 F1305-1가 추가한 테스트 `packages/workbench-mygo/src/accounts_error_test.go`를 포함한다.
 - F1316-8: 기능 연결 F1216이 이름이 바뀐 플러그인 설정 거부 테스트를 가리킨다. 그 테스트는 default, 알 수 없는 category, category 없음을 다루고, 알 수 없는 설정 type은 다루지 않는다.
 - F1316-7: 기능 연결 F721이 설정 행 이름을 현재 파일 `components_settings.go`에서 가리킨다.
