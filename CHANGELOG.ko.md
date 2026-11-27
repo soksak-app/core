@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-27
+- F1250-4-10: 선언된 mygo Search는 선언 renderer가 drawSearchControl로 그리며, 테스트가 plugin manifest의 settings 검사가 command 없는 Search와 다른 컴포넌트의 placeholder나 shortcut을 이름을 밝혀 거부하는지 확인한다.
 - F1250-4-4: 설정 section 사이 간격 테스트는 각 간격을 set-grp-gap과 1e-3 point 안에서 비교한다. 수백 point의 float32 위치가 갖는 정밀도다.
 - F1250-4-8: 프로젝트 범위의 사이드바 너비 테스트는 그 slider를 모든 slider의 element인 core.settings-tab.set으로 부른다.
 - F1310: packages/client/testing/case-player.js가 시작한 케이스 플레이어는 close를 부르지 않고 프로세스가 끝나도 설정 폴더와 주소 폴더를 지운다.

@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-27
+- F1250-4-10: A declared mygo Search is drawn by the declared renderer through drawSearchControl, and tests check that the settings check of the plugin manifest refuses a Search without a command and a placeholder or a shortcut on another component by name.
 - F1250-4-4: The test of the gap between settings sections compares each gap with set-grp-gap within 1e-3 points, the precision of a float32 position of a few hundred points.
 - F1250-4-8: The test of the sidebar widths in project scope names their sliders core.settings-tab.set, the element of every slider.
 - F1310: A case player started by packages/client/testing/case-player.js removes its configuration folder and its address folder when its process exits, not only when close runs.
