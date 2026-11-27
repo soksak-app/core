@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1250-4: The mygo foot toast reads the declared metrics set-toast-pad-l and space-1, as the web toast does, and each workbench.json copy declares set-foot-h and set-toast-h once; the mygo metrics set-toast-pad-start and set-toast-pad-end, which repeated them, are removed.
 - F1250-4-4: Every group of every mygo settings page is drawn as the section of the design that a declared section has: its label in the text color and its description above a bordered box of its rows, with one edge line between two rows; the plain group with a name in the rail color is removed.
 - F1250-4-3: The head of every mygo settings page has the height of its content, so the scrolling pane starts below it and no longer covers the scope row of a page such as 모양.
 - F1250-4: A disabled mygo Button item takes no press and stands at the disabled opacity of the settings, and one that names no command, which the declaration allows while it is disabled, is drawn with no command in its status in place of failing the binder.
