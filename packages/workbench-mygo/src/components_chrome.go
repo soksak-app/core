@@ -205,3 +205,9 @@ func (s *Shell) drawChromeActs(c *ui.Context, browsing bool) {
 func (s *Shell) chromeAct(c *ui.Context, name, command, title, icon string, on bool, params any) {
 	s.drawAct(c, s.binder.Press(c, name, command, "", params), title, icon, on, float32(s.text.Frame()))
 }
+
+// drawWindowRoot draws the root of the window: the column that holds the chrome, the cards and the status bar, with the background
+// and text colour of the palette, and the watched element of the binder.
+func (s *Shell) drawWindowRoot(c *ui.Context, width, height float32) ui.Element {
+	return s.binder.Watched(ui.Column(c).Size(width, height).Background(s.palette.Bg).TextColor(s.palette.Fg).KeepAll().Clip())
+}

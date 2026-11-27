@@ -28,6 +28,7 @@
 - F1310-1: SIGKILL로 끝난 실행이 남긴 break 복사본은 같은 접두사의 다음 복사가 지운다. 실행 중인 프로세스의 복사본은 남기며, 각 복사본은 owner.pid에 프로세스 id를 적는다.
 - F1217-17-23-6: Order 행의 세트 셀렉트는 web host와 mygo host에서 선언한 `set-order-select-w`(200 point) 폭이다. web stylesheet는 literal 200px을 가졌고 mygo 행은 셀렉트를 가장 넓은 항목에 맞췄다.
 - F1290-33: 탭 이름 바꾸기 입력란은 components_rename.go의 컴포넌트 drawRenameInput이 그린다.
+- F1290-33: 창의 루트는 components_chrome.go의 컴포넌트 drawWindowRoot가 그린다.
 - F1290-33: 작업 화면의 닫힌 설정 힌트는 components_settings.go의 컴포넌트 drawClosedHint가 그리고, closed_hint.go는 표시 조건을 담는다.
 - F1304-3: 호스트 call folderSave는 제안 폴더 이름으로 저장 panel을 보이고 사람이 고른 절대 경로 또는 null을 답하며, Go, Rust, mygo 호스트에서 경로 요소가 아닌 이름을 거부한다.
 - F1290-13-1-1: 알림 센터의 모두 읽음 컨트롤은 읽지 않은 알림이 없으면 비활성이며, Button 컴포넌트의 비활성 모습인 선언 chrome metric `button-disabled-opacity`(.45)와 금지 커서로 그린다.

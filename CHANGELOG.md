@@ -28,6 +28,7 @@
 - F1310-1: A break copy left by a run killed with SIGKILL is removed by the next copy of the prefix, which keeps the copy of a running process; each copy records its process id in owner.pid.
 - F1217-17-23-6: The set select of an Order row is the declared `set-order-select-w` (200 points) wide in the web and mygo hosts; the web stylesheet held a literal 200px and the mygo row sized the select to its widest option.
 - F1290-33: The text field of a tab being renamed is drawn by the component drawRenameInput of components_rename.go.
+- F1290-33: The root of the window is drawn by the component drawWindowRoot of components_chrome.go.
 - F1290-33: The closed settings hint of the work screen is drawn by the component drawClosedHint of components_settings.go, and closed_hint.go holds the display condition.
 - F1304-3: The host call folderSave shows the save panel with a suggested folder name and answers the absolute path the person chose, or null, in the Go, Rust and mygo hosts, and refuses a name that is not one path element.
 - F1290-13-1-1: The read-all control of the notice center is disabled while no notice is unread, with the disabled look of the Button component: opacity from the declared chrome metric `button-disabled-opacity` (.45) and the not-allowed cursor.
