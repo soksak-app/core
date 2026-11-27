@@ -425,7 +425,7 @@ The settings tab draws each item with the component that its declaration names. 
 | Search | `command`, `placeholder`?, `shortcut`? (a command name: the `command` of an entry of [shortcuts.json](../../packages/workbench/shortcuts.json) that focuses the field; the core declaration check and the sok install reader refuse a name that no entry declares; the hint shows only when an entry declares it) | one line; runs `command` with the typed text; `command` is required | the item `command` |
 | Badge | `source` | `tone` is one of `ok`, `warn`, `acc` or `neutral`; `err` is not a tone, because the error color belongs to the error display path, which writes each error to the application log | none |
 | Chip | `values` or `source`, `command`, `remove`? | one chip per value; `remove` is a boolean, and a removable chip runs its `command` with the value of the chip for the × | the item `command` |
-| Order | `key` | the four sides, each once | `core.settings.change {key, value, scope}` with the whole new list |
+| Order | `key`, `rowControls`? (a list of `"toggle"` and of `{"select": "sidebar-sets", "prefix": "<place prefix>"}`), `note`? (`focus`) | the four sides, each once; a `toggle` is the switch of each side, key = the side name; a `select` is the link of `<prefix><side>` to a set, disabled while the toggle of the same side is off; `note` `focus` shows the focus note of [the plugin page](#plugin-page) on each window row | `core.settings.change {key, value, scope}` with the whole new list; a `select` runs `core.settings.link {place, plugin, set, scope}` |
 | Theme | `key` | a theme of the catalog; a core default `{ "theme": token }` names a token that every theme of the catalog declares | `core.settings.theme {name, scope}` |
 | Folder | `key`, `command` | an absolute path or a path that starts with `~/`, of at most 2048 characters; shows the path and a button that runs `command` with `{key, scope}`; the command stores the picked folder under `key`, such as `core.settings.choose-folder`; the environment check of plugin-api checks the stored value, and sok reads no stored value | the item `command` |
 | AccountList | `source`, `commands` (six; the position gives the role: 1 add, 2 rename, 3 remove, 4 login, 5 login-cancel, 6 logout) | the accounts that `source` names; each row shows an account with its actions | the six item `commands` |
@@ -513,21 +513,20 @@ The state badge is `설치됨` (ok, state `ok`), `다름` (warn, state `missing`
 
 ### Order rows
 
-The group shows a list of four rows. Each row is one side, and the row order is the placement order stored in `sidebarOrder`. Each row shows, from left to right:
+The Order component draws one ordered list of the four sides in one card. The order is the stored value of `key`, and each row is one side. Each row shows, from left to right:
 
 1. The number of the row (1 to 4).
 2. The side name `왼쪽`, `오른쪽`, `위` or `아래`.
-3. In the project scope, when the project overrides a value of the row, the badge `<project> 값` (acc).
-4. The set select of the side, with the options `사용 안 함` and every set. A set option shows a hint `목록 · <n>` or `탭 · <n>` with the number of sections of the set. The select runs `core.settings.link {place, plugin: null, set, scope}` and is disabled while the side is off. The stored link is kept while the side is off.
-5. The on/off switch of the side, which runs `core.settings.change {key, value, scope}` with `left`, `right`, `top` or `bottom`.
-6. The button ↑ titled `위로`, which moves the row one place up. The first row has it disabled.
-7. The button ↓ titled `아래로`, which moves the row one place down. The last row has it disabled.
+3. In the project scope, when the project overrides the row's value (the switch of the side, the link of its place, or the order), the badge `<project> 값` (acc).
+4. The note `포커스 동안만 보임` when the item has `note` `focus`, the switch of the side is off, the side's place is a window place (`window-` prefix), and the side has a linked set. A plugin page shows it while the plugin is focused.
+5. The row controls, in the order of `rowControls`:
+   - `toggle`: the on/off switch of the side, which runs `core.settings.change {key: <side>, value, scope}`.
+   - `select`: the set select of the place `<prefix><side>`, with the options `사용 안 함` and every set. A set option shows a hint `목록 · <n>` or `탭 · <n>`, where `<n>` is the number of sections of the set. It runs `core.settings.link {place, plugin, set, scope}`, where `plugin` is the plugin of the page, or `null` on the workspace page. It is disabled while the `toggle` of the same side is off; the stored link is kept while the side is off.
+6. The ghost buttons ↑ titled `위로` and ↓ titled `아래로`. ↑ moves the row one place up and is disabled on the first row; ↓ moves it one place down and is disabled on the last row. Each runs `core.settings.change {key, value, scope}` with the whole new order as `value`.
 
-Each button of 6 and 7 runs `core.settings.change {key: sidebarOrder, value, scope}` with the whole new order as `value`.
+The workspace group `사이드바` declares `key` `sidebarOrder`, the row controls `select` with the prefix `` (empty) and `toggle`, and no note. The plugin groups `창 사이드바` and `카드 사이드바` declare the keys `<plugin>.win.order` and `<plugin>.card.order` with the `select` row control of the prefixes `window-` and `card-` (the source `sidebar-sets`); the window group also declares the note `focus`. The workspace group shows the shortcuts in a fixed order that does not follow the rows, under the card: `⌘B 왼쪽 · ⌥⌘B 오른쪽 · ⇧⌘J 위 · ⌘J 아래`.
 
-The text under the list shows the shortcuts in a fixed order that does not follow the rows: `⌘B 왼쪽 · ⌥⌘B 오른쪽 · ⇧⌘J 위 · ⌘J 아래`.
-
-In the project scope, when the project overrides a side switch, a side link of the general sides or `sidebarOrder`, the button `<project> 값 지우기` (reset icon) shows. The button runs `core.settings.reset {key, scope: "project"}` once for each of these keys.
+In the project scope, when the project overrides a side switch, a side link of the general sides or the order, the button `<project> 값 지우기` (reset icon) shows in the group. The button runs `core.settings.reset {key, scope: "project"}` once for each of these keys.
 
 ### Set editor
 

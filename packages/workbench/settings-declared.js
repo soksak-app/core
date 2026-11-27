@@ -5,6 +5,7 @@ import { THEMES } from "./settings.js";
 import * as set from "./settings-components.js";
 import { editable, row, scopeMarks } from "./settings-controls.js";
 import { group } from "./settings-pages.js";
+import { declaredOrderRows } from "./settings-sides.js";
 import { shownValue, writeScope } from "./settings-state.js";
 
 /** The options of a choice item, [value, label] in the declared order. */
@@ -85,7 +86,7 @@ const COMPONENTS = {
     return { control: wrap };
   },
   Order: (item, disabled) => ({
-    control: set.order({ key: item.key, now: shownValue(item.key), labels: SIDE_NAMES, disabled, scope: writeScope() }), wide: true,
+    control: set.order({ key: item.key, now: shownValue(item.key), labels: SIDE_NAMES, disabled, scope: writeScope(), ...declaredOrderRows(item) }), wide: true,
   }),
   Theme: (item, disabled) => ({ control: set.theme({ themes: THEMES, now: shownValue("theme"), mode: shownValue("mode"), disabled, scope: writeScope() }), wide: true }),
   Button: (item) => ({

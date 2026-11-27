@@ -29,7 +29,7 @@ import { pluginAccounts, pluginUnits } from "./environment.js";
 import { restoreScroll, scrollPositions } from "./scroll-keep.js";
 import { coreRowFor, sizeGroup } from "./settings-pages.js";
 import { declaredRow } from "./settings-plugins.js";
-import { sideCard } from "./settings-sides.js";
+import { pluginSideOrder, workspaceSideOrder } from "./settings-sides.js";
 import { SIDE_NAMES } from "./window-sidebars.js";
 import { showTabError } from "./settings-errors.js";
 
@@ -470,14 +470,11 @@ const PLUGIN_ORDER_KEY = /^([^.]+)\.(win|card)\.order$/;
 
 /** The row element that shows key, as the page of the key draws it, or null when no row of a core or plugin page shows the key. */
 function rowsFor(key) {
-  if (SIDE_KEYS.includes(key)) {
-    const orderRow = ALL_ROWS.find((def) => def.form === "sidebar");
-    return [coreRowFor(orderRow)];
-  }
+  if (SIDE_KEYS.includes(key)) return [workspaceSideOrder()];
   const order = PLUGIN_ORDER_KEY.exec(key);
   if (order !== null) {
     const [, plugin, kind] = order;
-    return [sideCard({ order: key, place: (side) => `${kind === "win" ? "window" : "card"}-${side}`, plugin })];
+    return [pluginSideOrder(plugin, kind)];
   }
   const def = ALL_ROWS.find((item) => item.key === key);
   if (def) return [coreRowFor(def)];

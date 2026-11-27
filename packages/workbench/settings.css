@@ -158,7 +158,7 @@
   font-weight: 600;
 }
 
-/* A sidebar group of a plugin page: its title and description, then one card of the rows, with no separator (docs/spec/settings.md#plugin-page). */
+/* A sidebar group of a plugin page or of Workspace: its title and description, then its order card, with no separator (docs/spec/settings.md#order-rows). */
 .set-grp {
   display: flex;
   flex-direction: column;
@@ -168,37 +168,15 @@
 
 .set-grp__title {
   margin: 0;
-  font-size: var(--text-small);
+  font-size: var(--set-text-sm);
   font-weight: 650;
   color: var(--fg);
 }
 
 .set-grp__desc {
   margin: 0;
-  font-size: var(--text-caption);
+  font-size: var(--set-text-help);
   color: var(--muted);
-}
-
-.set-grp__card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  padding: var(--space-2) var(--space-3);
-  border: var(--bw) solid var(--rule);
-  border-radius: var(--r);
-  background: var(--card);
-}
-
-.set-side__label {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-width: 0;
-}
-
-.set-side__note {
-  color: var(--muted);
-  font-size: var(--text-caption);
 }
 
 .set-list {
@@ -441,23 +419,6 @@
 
 .set-find {
   width: var(--fill);
-}
-
-.set-sides {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-}
-
-.set-side {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto auto auto;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.set-side__no {
-  color: var(--muted);
 }
 
 .set-step {
@@ -1243,14 +1204,27 @@
 }
 
 /* .c-order of the settings design. */
+/* The card of an order, which holds its rows (docs/spec/settings.md#order-rows). */
 .set-order {
+  display: flex;
+  flex-direction: column;
   width: var(--fill);
   margin: 0;
   padding: 0;
-  border: var(--bw) solid var(--edge);
-  border-radius: var(--set-r);
-  background: var(--bg);
+  border: var(--bw) solid var(--rule);
+  border-radius: var(--r);
+  background: var(--card);
+}
+
+.set-order__list {
+  margin: 0;
+  padding: 0;
   list-style: none;
+}
+
+.set-order__note {
+  color: var(--muted);
+  font-size: var(--text-caption);
 }
 
 .set-order-row {
@@ -1258,7 +1232,7 @@
   align-items: center;
   gap: var(--space-2);
   box-sizing: border-box;
-  height: var(--set-order-row-h);
+  min-height: var(--set-order-row-h);
   padding-top: 0;
   padding-right: var(--set-order-pad-end);
   padding-bottom: 0;

@@ -40,9 +40,9 @@ test("each sidebar group of a plugin page is one section with its title, its des
   assert.ok(windows && cards, "the page shows the window group and the card group");
   for (const [group, description] of [[windows, WINDOW_DESCRIPTION], [cards, CARD_DESCRIPTION]]) {
     assert.equal(group.querySelector(":scope > .set-grp__desc")?.textContent, description, "the description is the group description line");
-    const card = group.querySelector(":scope > .set-grp__card");
+    const card = group.querySelector(":scope > .set-order");
     assert.ok(card, "the rows sit in one card of the group");
-    assert.equal(card.querySelectorAll(".set-side").length, 4, "the card holds the four rows of the list");
+    assert.equal(card.querySelectorAll(".set-order-row").length, 4, "the card holds the four rows of the list");
     assert.equal(card.querySelector(".set-row"), null, "the card holds no inner title row");
     assert.equal(group.classList.contains("set-group"), false, "the group has no separator after it");
   }
@@ -52,8 +52,8 @@ test("the title and the description are set in the group styles of the design", 
   assert.match(ruleOf(".set-grp__title"), /font-weight:650/);
   assert.match(ruleOf(".set-grp__title"), /color:var\(--fg\)/);
   assert.match(ruleOf(".set-grp__desc"), /color:var\(--muted\)/);
-  assert.match(ruleOf(".set-grp__card"), /border:var\(--bw\)solidvar\(--rule\)/);
-  assert.match(ruleOf(".set-grp__card"), /background:var\(--card\)/);
+  assert.match(ruleOf(".set-order"), /border:var\(--bw\)solidvar\(--rule\)/);
+  assert.match(ruleOf(".set-order"), /background:var\(--card\)/);
   assert.doesNotMatch(ruleOf(".set-grp") ?? "", /border/, "a group draws no separator line");
 });
 
@@ -62,10 +62,26 @@ test("a window side that the workspace hides shows the focus note in its row whi
   await ctx.run("core.settings.change", { key: "right", value: false, scope: "common" });
   await ctx.run("core.settings-tab.plugin", { plugin: "alpha" });
   const windows = groupNamed("창 사이드바");
-  const note = (side) => windows.querySelector(`.set-side[data-side="${side}"] .set-side__note`)?.textContent ?? null;
+  const note = (side) => windows.querySelector(`.set-order-row[data-key$=":${side}"] .set-order__note`)?.textContent ?? null;
   assert.equal(note("right"), "포커스 동안만 보임", "the hidden side with a linked set shows the note");
   assert.equal(note("left"), null, "a side that the workspace shows has no note");
   await ctx.run("core.settings.link", { place: "window-right", plugin: "alpha", set: "off", scope: "common" });
   await ctx.run("core.settings-tab.plugin", { plugin: "alpha" });
-  assert.equal(groupNamed("창 사이드바").querySelector('.set-side[data-side="right"] .set-side__note'), null, "a side the plugin does not link has no note");
+  assert.equal(groupNamed("창 사이드바").querySelector('.set-order-row[data-key$=":right"] .set-order__note'), null, "a side the plugin does not link has no note");
+});
+
+test("the workspace sidebar group draws its order as one card of four rows with the set select and the switch of each side", async () => {
+  await openSettingsTab(ctx);
+  await ctx.run("core.settings-tab.nav", { page: "workspace" });
+  const workspace = groupNamed("사이드바");
+  assert.ok(workspace, "the workspace page shows the sidebar group");
+  const card = workspace.querySelector(":scope > .set-order");
+  assert.ok(card, "the sidebar group holds the order as one card");
+  const rows = [...card.querySelectorAll(".set-order-row")];
+  assert.deepEqual(rows.map((row) => row.querySelector(".set-order__l").textContent), ["왼쪽", "오른쪽", "위", "아래"]);
+  for (const row of rows) {
+    assert.equal(row.querySelectorAll('[data-expose="core.settings-tab.link"]').length, 1, "each row has its set select");
+    assert.equal(row.querySelectorAll('[data-expose="core.settings-tab.side"]').length, 1, "each row has its switch");
+  }
+  assert.equal(workspace.querySelector(":scope > .set-caption")?.textContent, "⌘B 왼쪽 · ⌥⌘B 오른쪽 · ⇧⌘J 위 · ⌘J 아래", "the shortcuts stand under the card");
 });

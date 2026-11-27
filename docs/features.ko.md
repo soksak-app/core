@@ -296,8 +296,9 @@ DOM-write 수정 뒤 cohort에서 Terminal source interval은 Wails/Tauri 174/66
     - [ ] F1217-17-14 — 사이드바 세트 편집기, 빈 이름: 이름 칸 아래의 `이름이 필요하다.` 줄을 두 host 모두 보이지 않는다. 저장소가 빈 이름을 거부하기 때문이다(S:impl, 두 host). 열림: 빈 이름이면 줄을 보이고, 저장의 거부는 그대로 두며, 두 host를 덮는 Red 시험을 둔다.
     - [ ] F1217-17-15 — 사이드바 세트, 버튼 새 세트: 명세는 더하기 아이콘을 정하고 두 host 모두 그리지 않는다(S:impl, 두 host). 열림: 선언된 아이콘의 더하기를 두 host 모두에 그린다.
     - [ ] F1217-17-16 — 사이드바 세트 편집기, select 섹션 추가…: 각 항목은 플러그인 id를 힌트로 보여야 한다(S:impl). web host는 `이름 · plugin id`를 보이고 mygo host는 이름만 보인다. 열림: mygo host에 힌트를 보인다.
-
     - [~] F1217-17-17 — P1, F1217-17 다음: 플러그인 페이지의 사이드바 묶음이 제목과 설명 글자, 줄을 담는 카드, 제목 아래 안쪽 제목 줄 없음, 숨긴 창 변의 포커스 안내, 구분선을 디자인과 같게 한다. 완료: 웹 host(`packages/workbench/test/settings-side-groups.test.mjs`)와 mygo host(`packages/workbench-mygo/tests/settings_side_groups_test.go`)가 차이마다 시험하며 두 host 모두 명세대로 그린다(S:impl). 남음: 디자인의 줄 select는 200 point 폭이고 순서 버튼은 아이콘이지만 두 host는 현재 폭과 글자 버튼을 유지한다(S:impl, 두 host). 카드 아래 디자인의 지우기 캡션(배지 `project1 순서`)은 명세의 배지와 초기화 줄과 다르며, 팀 리드가 정할 때까지 명세대로 둔다(S:decision).
+
+    - [~] F1217-17-23 — P1, F1217-17 다음: 작업 공간과 각 플러그인 페이지의 사이드바 목록이 선언된 Order 컴포넌트, 즉 행 네 개의 카드 하나다. 각 행은 번호, 이름, 표식, 안내, 행 컨트롤(스위치와 세트 셀렉트), 고스트 버튼 ↑와 ↓를 가진다. 웹 host는 카드, 제목과 설명, 안쪽 제목 줄 없음, 포커스 안내, 구분선 없음, 작업 공간 카드를 호출 지점마다 `packages/workbench/test/settings-side-groups.test.mjs`에서 시험한다. 웹 host의 `sideList`는 제거했다. 남음: mygo host가 호출 지점마다 같은 Order 카드를 그린다(S:impl, mygo host). 디자인의 세트 셀렉트 폭은 200 point이지만 두 host는 내용에 맞춘다(S:impl, 두 host). 카드 아래 디자인의 지우기 캡션(배지 `project1 순서`)은 명세의 초기화 줄과 다르며 결정 전까지 명세대로 둔다(S:decision).
   - [o] F1217-12 — P0, F1217-10 다음: mygo host가 같은 알림을 같은 글로 보인다. 모든 하위 항목이 닫혔다.
     - [o] F1217-12-1 — mygo에서 알림 경로가 오류 토스트를 대신한다. 토스트를 보이던 모든 오류는 오류 notice를 만들고, notice는 kind와 title로 합쳐지며, 세 모양의 토스트가 정해진 시간 동안 보이고, `core.toasts`와 `core.notices.close {id}`가 `core.workbench.error`와 `core.error.dismiss`를 대신한다.
     - [o] F1217-12-2 — 모든 화면의 제목줄 종과, 거르기·묶음·지우기·읽음을 가진 팝오버와 서랍의 notice center. 기록은 configuration directory의 `notices.json`에 둔다.
