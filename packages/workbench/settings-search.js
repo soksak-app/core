@@ -8,7 +8,7 @@ import { pluginOperations } from "./installed-plugins.js";
 import { badge, button, element } from "./settings-controls.js";
 import { coreRowFor, group, scopeSegment } from "./settings-pages.js";
 import { projectSelected, commonOnly } from "./settings-state.js";
-import { declaredRow, installedRow } from "./settings-plugins.js";
+import { declaredRow, pluginRow } from "./settings-plugins.js";
 
 /** The matches of the query over the loaded data, computed by the pure matcher (settings-match.js). */
 function matchesOf(query) {
@@ -52,7 +52,7 @@ export function searchPage(query) {
   }
   if (installed.length) {
     const list = element("div", "set-plugin-list");
-    list.append(...installed.map((item) => installedRow(item)));
+    list.append(...installed.map((item) => pluginRow(item)));
     out.push(group("설치된 플러그인", "", [list]));
   }
   if (catalog.length) {

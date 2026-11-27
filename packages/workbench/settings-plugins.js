@@ -3,6 +3,7 @@
 import { appUpdate, pluginOperations } from "./installed-plugins.js";
 import { pluginAccounts, pluginCategories, pluginUnits } from "./environment.js";
 import { settingDefinitions, pluginsOfCategory, missingPluginValue } from "./settings.js";
+import { ACCOUNTS_DESCRIPTION } from "./settings-rows.js";
 import { accounts } from "./accounts-exposure.js";
 import { button, badge, element, iconButton, row, scopeMarks, select, slider, textField, toggle, choice, editable } from "./settings-controls.js";
 import { sideList } from "./settings-sides.js";
@@ -71,11 +72,30 @@ export function useMetaOf(item) {
   return [categories, item.id, version, item.sidecars.length > 0 ? `사이드카 ${sidecarText(item.sidecars)}` : ""].filter(Boolean).join(" · ");
 }
 
+/** The plugin categories of a plugin that the window loads in them, by their names. */
+function categoriesOf(id) {
+  return Object.entries(pluginCategories()).filter(([, plugins]) => plugins.some((plugin) => plugin.id === id)).map(([name]) => name);
+}
+
 /** The meta line of a plugin: its plugin categories, its key and its version (docs/spec/settings.md#plugins). A category is listed when the window loads the plugin in it. */
 function metaOf(row) {
   const version = row.installed ? `v${row.installed.version}` : row.latest ? `v${row.latest}` : "";
-  const category = Object.entries(pluginCategories()).filter(([, plugins]) => plugins.some((plugin) => plugin.id === row.id)).map(([name]) => name).join(", ");
-  return [category, row.id, version].filter(Boolean).join(" · ");
+  return [categoriesOf(row.id).join(", "), row.id, version].filter(Boolean).join(" · ");
+}
+
+/** Whether a row matches the query: its name, id, description or one of its categories contains it, without regard to case (docs/spec/settings.md#plugins). */
+function matchesQuery(row, query) {
+  if (query === "") return true;
+  return [row.name, row.id, row.description, ...categoriesOf(row.id)].some((text) => String(text ?? "").toLowerCase().includes(query));
+}
+
+/** InstalledList: the rows that pass the filter and the query, or one line when none passes (docs/spec/settings.md#plugins). The query is lowercased. */
+export function installedList(rows, filter, query) {
+  const list = element("div", "set-plugin-list");
+  const shownRows = rows.filter(FILTERS[filter]).filter((row) => matchesQuery(row, query));
+  for (const row of shownRows) list.append(pluginRow(row));
+  if (shownRows.length === 0) list.append(element("p", "set-caption", "맞는 플러그인이 없다."));
+  return list;
 }
 
 /** The disabled state of every plugin action while an operation runs (docs/spec/settings.md#plugins). */
@@ -109,18 +129,18 @@ function heldAction(id) {
   });
 }
 
-/** One row of Installed (docs/spec/settings.md#plugins). The search draws the same row. */
-export function installedRow(row) {
-  const el = element("div", "set-plugin-row");
-  el.dataset.plugin = row.id;
-  el.dataset.expose = "core.settings-tab.plugin-row";
-  el.append(letter(row.name));
+/** PluginHead: the name, the badges and the meta line of a plugin row, and the message of its running operation (docs/spec/settings.md#plugins). */
+export function pluginHead(row) {
   const head = element("div", "set-plugin-row__head");
-  const name = element("span", "set-plugin-row__name", row.name);
-  head.append(name, ...badgesOf(row));
+  head.append(element("span", "set-plugin-row__name", row.name), ...badgesOf(row));
   head.append(element("p", "set-caption", metaOf(row)));
   const operation = pluginOperation(row.id);
   if (operation) head.append(element("p", "set-caption", operation));
+  return head;
+}
+
+/** The actions of a plugin row: the dependency installs, the update, the held operation, the switch and the card that opens its page. */
+function pluginActions(row) {
   const actions = element("div", "set-plugin-row__actions");
   for (const id of missingDependencies(row)) actions.append(action(row.id, "install-dependency", `${id} 설치`, "core.plugins.install", { plugin: id }));
   if (hasUpdate(row)) actions.append(action(row.id, "update", "업데이트", "core.plugins.update", { plugin: row.id }));
@@ -128,7 +148,15 @@ export function installedRow(row) {
   if (ending) actions.append(ending);
   if (row.installed) actions.append(enableSwitch(row));
   actions.append(iconButton("chevron-right", `${row.name} 정보와 설정`, { expose: "core.settings-tab.plugin", command: "core.settings-tab.plugin", params: { plugin: row.id }, key: `plugin:${row.id}` }));
-  el.append(head, actions);
+  return actions;
+}
+
+/** PluginRow: one row of Installed (docs/spec/settings.md#plugins), the letter, the head and the actions. */
+export function pluginRow(row) {
+  const el = element("div", "set-plugin-row");
+  el.dataset.plugin = row.id;
+  el.dataset.expose = "core.settings-tab.plugin-row";
+  el.append(letter(row.name), pluginHead(row), pluginActions(row));
   return el;
 }
 
@@ -212,10 +240,7 @@ export function installedPage() {
   const rows = installedRows().toSorted(byRank);
   const counts = Object.fromEntries(Object.keys(FILTERS).map((name) => [name, rows.filter(FILTERS[name]).length]));
   const updates = rows.filter(hasUpdate);
-  const list = element("div", "set-plugin-list");
-  const filtered = rows.filter(FILTERS[state.filter]);
-  for (const row of filtered) list.append(installedRow(row));
-  if (filtered.length === 0) list.append(element("p", "set-caption", "맞는 플러그인이 없다."));
+  const list = installedList(rows, state.filter, state.query.trim().toLowerCase());
   const search = element("input", "text-field");
   search.type = "search";
   search.placeholder = "설치된 플러그인 찾기";
@@ -257,6 +282,21 @@ export function browsePage() {
     // default: a row field without text contributes no text to the search.
     && (query === "" || [row.name, row.id, row.description].some((text) => String(text ?? "").toLowerCase().includes(query))));
   const shown = matched.slice(0, state.browse.shown);
+  const list = element("div", "set-plugin-list");
+  for (const row of shown) list.append(browseRow(row));
+  if (shown.length === 0) list.append(element("p", "set-caption", "맞는 플러그인이 없다."));
+  const parts = [browseHead(all, shown), list];
+  if (matched.length > shown.length) {
+    const next = Math.min(30, matched.length - shown.length);
+    parts.push(button(`${next}개 더 보기`, { expose: "core.settings-tab.browse-more", command: "core.settings-tab.browse", params: { more: true }, variant: "sm" }));
+  }
+  return [group("플러그인 찾아보기", `카탈로그 ${all.length}개. 하나를 누르면 설치 전에 자세히 본다.`, parts)];
+}
+
+/** BrowseHead: the search of the catalog, the switch that hides the installed plugins and the count of the rows that show (docs/spec/settings.md#plugins). */
+export function browseHead(all, shown) {
+  const hide = state.browse.hideInstalled;
+  const query = state.browse.query.trim().toLowerCase();
   const search = element("input", "text-field");
   search.type = "search";
   search.placeholder = "이름, 기능으로 찾기";
@@ -268,15 +308,9 @@ export function browsePage() {
     expose: "core.settings-tab.browse-hide", command: "core.settings-tab.browse", params: { query: state.browse.query }, valueName: "hideInstalled", label: "설치한 것 숨기기",
   });
   const count = element("p", "set-caption", query === "" && !hide ? `${all.length}개` : `${shown.length} / ${all.length}개`);
-  const list = element("div", "set-plugin-list");
-  for (const row of shown) list.append(catalogRow(row));
-  if (shown.length === 0) list.append(element("p", "set-caption", "맞는 플러그인이 없다."));
-  const parts = [row({ label: "", control: search, key: "browse-query" }), row({ label: "설치한 것 숨기기", control: switchEl, key: "browse-hide" }), count, list];
-  if (matched.length > shown.length) {
-    const next = Math.min(30, matched.length - shown.length);
-    parts.push(button(`${next}개 더 보기`, { expose: "core.settings-tab.browse-more", command: "core.settings-tab.browse", params: { more: true }, variant: "sm" }));
-  }
-  return [group("플러그인 찾아보기", `카탈로그 ${all.length}개. 하나를 누르면 설치 전에 자세히 본다.`, parts)];
+  const head = element("div", "set-browse-head");
+  head.append(row({ label: "", control: search, key: "browse-query" }), row({ label: "설치한 것 숨기기", control: switchEl, key: "browse-hide" }), count);
+  return head;
 }
 
 /** The description line of a plugin, a named element of the plugin pages (docs/spec/settings.md#plugin-page). */
@@ -294,8 +328,8 @@ export function versionText(item) {
   return item.installed === null ? "" : `v${item.installed.version}`;
 }
 
-/** One row of Browse (docs/spec/settings.md#plugins). */
-function catalogRow(item) {
+/** BrowseRow: one row of Browse (docs/spec/settings.md#plugins), the letter, the name, the description and the meta line, and the install state. */
+export function browseRow(item) {
   const el = element("div", "set-plugin-row");
   el.dataset.plugin = item.id;
   el.append(letter(item.name));
@@ -304,7 +338,7 @@ function catalogRow(item) {
   head.append(name);
   for (const id of missingDependencies(item)) head.append(badge(`${id} 필요`, "warn"));
   if (item.description) head.append(descriptionLine(item.description));
-  head.append(element("p", "set-caption", [item.id, versionText(item)].filter(Boolean).join(" · ")));
+  head.append(element("p", "set-caption", [item.package, versionText(item)].filter(Boolean).join(" · ")));
   const actions = element("div", "set-plugin-row__actions");
   if (item.installed === null) actions.append(action(item.id, "install", "설치", "core.plugins.install", { plugin: item.id }, "primary"));
   else if (item.installed.enabled) actions.append(badge("설치됨", "ok"));
@@ -445,7 +479,7 @@ function accountsGroup(unit) {
   const add = button("추가", { expose: "core.settings-tab.account-add", command: "core.accounts.add", params: { plugin: unit.id, name: state.account.name, kind: state.account.kind ?? declared.kinds[0].value }, disabled: state.account.name === "", variant: "primary" });
   const fresh = element("div", "set-account set-account--new");
   fresh.append(nameField, kindSelect, add);
-  return group("계정", `${unit.name} 플러그인이 실행하는 CLI의 계정. 로그인은 시스템 브라우저에서 한다.`, [...rows, row({ label: "새 계정", control: fresh, key: "account-new", wide: true })]);
+  return group("계정", ACCOUNTS_DESCRIPTION, [...rows, row({ label: "새 계정", control: fresh, key: "account-new", wide: true })]);
 }
 
 /** The login text of an account (docs/spec/plugins.md#accounts). */

@@ -208,6 +208,8 @@ Host가 시작할 때마다 registry index를 읽은 뒤 한 번, 실행 중인 
 
 Plugin 목록은 창이 불러온 plugin, `installed.json`이 나열한 plugin, 철회되지 않은 version을 registry index가 나열한 plugin을 담으며, id 순서로 정렬한다. Registry index가 철회된 version만 나열한 plugin은 설치되었거나 불러온 경우가 아니면 목록에 없다.
 
+Plugin 목록의 각 행은 `package`를 가진다. 이는 registry entry의 package이며, registry가 나열하지 않으면 `null`이다. 찾아보기 페이지는 이것을 메타 줄에 보인다([설정](settings.ko.md#찾아보기)).
+
 ### Plugin states
 
 Plugin마다 상태가 하나 있다.

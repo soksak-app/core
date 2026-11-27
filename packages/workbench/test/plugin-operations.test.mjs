@@ -61,13 +61,21 @@ test("plugin rows report loaded surface compositions before any tab is open", { 
 
 test("plugin rows join loaded, installed and registry plugins by id with their states", () => {
   assert.deepEqual(pluginRows(loaded, state, new Set()), [
-    { id: "db", name: "DB", description: "DB 설명.", state: "available", composition: null, installed: null, latest: "2.0.0", incompatible: false, sidecars: [] },
-    { id: "fresh", name: "fresh", description: "", state: "reload", composition: null, installed: { version: "0.1.0", enabled: true }, latest: null, incompatible: false, sidecars: [] },
-    { id: "gone", name: "지운 것", description: "지운 플러그인.", state: "reload", composition: null, installed: null, latest: null, incompatible: false, sidecars: [] },
-    { id: "notes", name: "노트", description: "노트 목록.", state: "reload", composition: null, installed: { version: "1.1.0", enabled: true }, latest: null, incompatible: false, sidecars: [] },
-    { id: "off", name: "Off", description: "Off 설명.", state: "disabled", composition: null, installed: { version: "1.0.0", enabled: false }, latest: "1.0.0", incompatible: false, sidecars: [] },
-    { id: "tty", name: "터미널", description: "터미널 표면.", state: "loaded", composition: null, installed: { version: "0.1.0", enabled: true }, latest: "0.10.0", incompatible: false, sidecars: [] },
+    { id: "db", name: "DB", description: "DB 설명.", package: "plugin-db", state: "available", composition: null, installed: null, latest: "2.0.0", incompatible: false, sidecars: [] },
+    { id: "fresh", name: "fresh", description: "", package: null, state: "reload", composition: null, installed: { version: "0.1.0", enabled: true }, latest: null, incompatible: false, sidecars: [] },
+    { id: "gone", name: "지운 것", description: "지운 플러그인.", package: null, state: "reload", composition: null, installed: null, latest: null, incompatible: false, sidecars: [] },
+    { id: "notes", name: "노트", description: "노트 목록.", package: null, state: "reload", composition: null, installed: { version: "1.1.0", enabled: true }, latest: null, incompatible: false, sidecars: [] },
+    { id: "off", name: "Off", description: "Off 설명.", package: "plugin-off", state: "disabled", composition: null, installed: { version: "1.0.0", enabled: false }, latest: "1.0.0", incompatible: false, sidecars: [] },
+    { id: "tty", name: "터미널", description: "터미널 표면.", package: "plugin-tty", state: "loaded", composition: null, installed: { version: "0.1.0", enabled: true }, latest: "0.10.0", incompatible: false, sidecars: [] },
   ]);
+});
+
+// The package of a row is the package of its registry entry, which the browse row shows as its meta (docs/spec/settings.md#찾아보기).
+test("a plugin row carries the package of its registry entry, or null when the registry lists none", () => {
+  const rows = pluginRows(loaded, state, new Set());
+  assert.equal(rows.find((row) => row.id === "db").package, "plugin-db");
+  assert.equal(rows.find((row) => row.id === "tty").package, "plugin-tty");
+  assert.equal(rows.find((row) => row.id === "fresh").package, null);
 });
 
 test("the latest version of a row is the newest version whose range contains the running core, and a plugin without one is incompatible", { timeout: 5000 }, () => {

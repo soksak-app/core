@@ -204,6 +204,8 @@ The settings tab shows the plugins on its 설치됨 and 찾아보기 pages and o
 
 The plugin list holds each plugin that the window loaded, that `installed.json` lists, or that the registry index lists with a version that is not revoked, sorted by id. A plugin that the index lists only with revoked versions is not in the list unless it is installed or loaded.
 
+Each plugin row carries `package`, the package of its registry entry, or `null` when the registry lists none. The browse page shows it in the meta line ([Settings](settings.md#찾아보기)).
+
 ### Plugin states
 
 Each plugin has one state:

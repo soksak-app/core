@@ -5,6 +5,28 @@
 
 ## 2026-11-27
 
+- F1217-17-8: The browse row shows the package of the plugin before its version.
+- F1217-17-10: The shared search cases match a plugin by its category name in the web and mygo hosts.
+- F1266: The folder count event test passes on HEAD and fails with its case reverted; the checklist item is complete.
+- F1271: The Installed page filters its rows by the search query over the name, id, description and category, as InstalledList of F1250-3 takes it over.
+- F1272: Create the parent folder of the nested view store in the Go view probe test.
+- F1270: The Go host tests of the clone events ran on the rebuilt native library, and their Red and Green results are recorded.
+- F1217-17-10: The settings search and the Installed search match a plugin by the name of its plugin category.
+- F1270: The clone events are named exceptions of the every-gate list, so a diagnostic build stores them under its default policy.
+- F1236-6: The mygo surface tests without sidebars keep the workspace of the test environment, and two tests install the sidebar plugin.
+- F1268: Store `native.observe.removed` for each local monitor removal, paired with its registration by count.
+- F1217-17-10: The account group description is declared once in workbench.json and read by both workbenches.
+- F1266: The mygo host reports the plugin folder count as `folders` and reads the state again on `plugins-folders-changed`.
+- F1267: The host and test sources cite the folder rules at the heading of the installation spec that holds them.
+- F1236-5: The mygo snapshot and presentation failure tests expect the sidebar plugin that the layout fixture installs.
+- F1262: The clone of the import form writes host.clone.start, host.clone.line and host.clone.end to the event log through the gated writer.
+- F1265: The pressed fullscreen tool test uses a fixture without sidebar sets, so the missing-plugin notice does not cover its head tools.
+- F1246: The contract audit reads the reload binding case declaration of the Rust host, so tauriv2 and gpuikit declare it.
+- F1264-2: The darwin document region measures the elements that match a selector and replies their boxes and computed style, with a fixed script.
+- F1217-17-10: The account group of a plugin page shows the design description, and the login sentence is removed.
+- F1264-1: The native surfaces specification defines the box query, the request that reads the boxes and computed style of the elements of a document region.
+- F1217-9-1-1: The host contract defines the plugin folder count case for the Wails and Tauri hosts, which declare it in their tests.
+- F1263: The git clone of the import form runs with `--progress`, so the progress lines of git reach the form in both hosts.
 - F1250-1: The declaration components take the review props: the Badge tones, the Button variant and size, the stepper Number, the editable Slider value, the Search shortcut and the Chip remove.
 - F1235: The test names of the e2e tests are English, and the feature links name them.
 - F1253: The remaining step of the benchmark precondition item is the CI benchmark step.
@@ -7104,7 +7126,7 @@
 
 - Completed V5-96-14-4 with an actual TUI process in rebuilt Tauri. Real HID movement enabled `motion:true`; a plain drag changed `selectionReleases` 6→7 with `reported:false`, no session error, and 93 complete capture frames. The reported failure did not reproduce in this current rebuild.
 
-- Started V5-96-14-5 after the user reported that the same TUI drag works on one attempt and fails on another; the repeated real-HID cause remains open.
+- Started V5-96-14-5 because the same TUI drag works on one attempt and fails on another; the repeated real-HID cause remains open.
 
 - Completed V5-96-14-5: the apparent failures came from running HID input while the test window was inactive, not key, and occluded. With active/key/unoccluded state recorded, actual TUI plain drags passed 10/10 on rebuilt Tauri with motion tracking enabled.
 
@@ -7121,10 +7143,10 @@
 - Current Red for V5-96-14-6-2: the active current Tauri TUI region recorded `phase:up`, `reported:true`, `written:true`, and SGR bytes after real HID. The active current Wails TUI region had `motion:true` but remained at `phase:move`, `reported:false`, `written:false`, and `bytes:null` after the same drag; only movement arrived. The endpoint-injection test passes on both hosts and therefore does not cover this Wails native HID path.
 - Corrected the Wails native monitor's reentrant surface notifications for V5-96-14-6-2: `surface-pressed` and `surface-input` are now queued on the main run loop after the AppKit event returns. The rebuilt tracked real-HID `?1003` PTY test passed 5/5 on Wails and 5/5 on Tauri. The direct current-TUI measurement remains open before marking the checklist complete.
 - Completed V5-96-14-6-2: terminal pointer, selection, and mouse-report commands now share one ordered transport chain, preventing `selection update without selection start`. The tracked rebuilt TUI test passed 3/3 on Wails and 3/3 on Tauri with `phase:up`, `reported:true`, `written:true`, PTY bytes, and no session error. The underlying real-HID `?1003` test passed 5/5 on each host.
-- Started V5-96-14-6-3 after the user reported that drag stops working after selecting text, switching cards, returning to TUI, and clicking the TUI input. The Red requires a complete down/drag/up sequence after each focus transition and rejects any stale pointer-capture or mouse-gesture state.
+- Started V5-96-14-6-3 because drag stops working after selecting text, switching cards, returning to TUI, and clicking the TUI input. The Red requires a complete down/drag/up sequence after each focus transition and rejects any stale pointer-capture or mouse-gesture state.
 - Completed V5-96-14-6-3. A lost pointer capture left `selectionPointerId` active, so the next card-focus drag was ignored. The terminal now closes the selection and sends `mouse.up` on `lostpointercapture`; the plugin terminal suite passes 109/109.
 
-- Started V5-96-14-7 after the user reported that keyboard input is incomplete in the Tauri TUI. The earlier completion did not test this current-window behavior.
+- Started V5-96-14-7 because keyboard input is incomplete in the Tauri TUI. The earlier completion did not test this current-window behavior.
 - Completed V5-96-14-7. The current Tauri endpoint was measured with the moved window and terminal region mapped to screen coordinates; `active:true`, `key:true`, `occluded:false`, and terminal focus `true` were recorded. The IME trace recorded ordered native `Backspace` and `x` input, and explicit screen reads observed `› x` followed by prompt restoration. The rebuilt tracked keyboard test passed 4/4, including editing, execution, interruption, and focus retention across browser-tab, resize, modal-close, project-return, and window-switch transitions. The previous failure report used stale coordinates after the window moved and was not valid evidence of a product failure.
 
 - Completed V5-96-14 and V5-96-14-1 after correcting the Red criterion to match the terminal contract: plain drags remain owned by a mouse-reporting TUI and Shift drags select text. Rebuilt Tauri and Wails real-HID checks observed `?1003` SGR motion bytes and a `?1002` Shift selection that copied `SHIFT` without sending drag bytes to the PTY. The tracked `normal-shutdown` target now prepares a terminal session before `host.quit`; rebuilt Tauri removed its endpoint in 64 ms and exited in 32 ms, while Wails removed it in 64 ms and exited in 38 ms. No new Tauri diagnostic report was produced.
@@ -7149,7 +7171,7 @@
 
 - Started V5-96-15 to measure and correct terminal selection highlight contrast across every declared theme palette.
 
-- V5-96-14 started: the user reports that text cannot be selected in a Tauri terminal running TUI. The Red reproduction will measure child mouse tracking, pointer phases, selection status, sidecar operations, and captures.
+- V5-96-14 started: text cannot be selected in a Tauri terminal running TUI. The Red reproduction will measure child mouse tracking, pointer phases, selection status, sidecar operations, and captures.
 
 - V5-96-13 completed: AppKit `deleteBackward:` now maps to terminal `Backspace` and `deleteForward:` to `Delete`, with protocol coverage for encoded bytes and unknown-selector rejection. The focused Rust test, rebuilt Tauri host, and `make native-test` pass.
 
