@@ -124,21 +124,6 @@ func (p PlainControls) search(c *ui.Context, field ui.Element) ui.Element {
 	})
 }
 
-// searchBox is the box of a search, which takes the free width of its row as the input does in its grid column.
-// searchBox is the frame of a search field in a column: it keeps the height of the field, so the items after it stay below the field.
-func (p PlainControls) searchBox(c *ui.Context) ui.Element {
-	return ui.Box(c).FillWidth().Height(p.Height).Shrink(0)
-}
-
-// drawSearchCancel draws the cancel of a search with a text, and reports its press. It takes no focus, as that of the browser.
-func (p PlainControls) drawSearchCancel(c *ui.Context) bool {
-	cancel := ui.Box(c).Absolute().Right(p.SearchInset+p.SearchCancelEnd).Top((p.Height-p.SearchCancelSize)/2).Size(p.SearchCancelSize, p.SearchCancelSize).
-		Role(ui.RoleButton).Label("cancel")
-	symbol := systemSymbol(c, cancelSymbol, p.SearchCancelPt)
-	cancel.Draw(func(painter *ui.Painter, box ui.Rect) { painter.Symbol(symbol, box, p.SearchCancel) })
-	return cancel.Clicked()
-}
-
 // drawSelect draws a select as wide as its longest option, and reports that the value changed.
 func (p PlainControls) drawSelect(c *ui.Context, binder *Binder, name, label string, value *string, options []string) bool {
 	var longest float32
