@@ -481,7 +481,6 @@ func TestAFailureOfTheUpdateAtStartIsShownThroughTheErrorDisplay(t *testing.T) {
 	}
 }
 
-// contract: plugins.folders.count-follows-a-folder-added-or-removed
 // The host announces a change of the plugin folders with plugins-folders-changed; the window reads the plugin state again, so the
 // count that it holds follows the folders.
 func TestTheFolderCountEventReadsThePluginStateAgain(t *testing.T) {
