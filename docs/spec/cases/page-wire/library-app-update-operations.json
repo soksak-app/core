@@ -83,6 +83,9 @@
                 "id": "notes",
                 "name": "Notes",
                 "description": "Notes plugin.",
+                "maker": "example",
+                "categories": [],
+                "updated": "2026-11-01",
                 "versions": [
                   {
                     "version": "1.0.0",
@@ -98,6 +101,9 @@
                 "id": "tty",
                 "name": "Terminal",
                 "description": "Terminal plugin.",
+                "maker": "example",
+                "categories": [],
+                "updated": "2026-11-01",
                 "versions": [
                   {
                     "version": "0.2.0",
