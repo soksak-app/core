@@ -32,9 +32,9 @@ test("the common scope shows the common value with the project chip, and writes 
   await openSettingsTab(ctx);
   await ctx.run("core.settings-tab.nav", { page: "workspace" });
   const top = document.querySelector('[data-expose="core.settings-tab.side"][data-set="top"]');
-  assert.equal(top.checked, false, "the switch shows the common value");
-  // A switch writes the value it is changed to, so its params carry the key and the scope only.
-  assert.deepEqual(JSON.parse(top.dataset.params), { key: "top", scope: "common" });
+  assert.equal(top.getAttribute("aria-checked"), "false", "the switch shows the common value");
+  // A switch writes the other state, so its params carry the key, the scope and the value it changes to.
+  assert.deepEqual(JSON.parse(top.dataset.params), { key: "top", scope: "common", value: true });
   const chip = document.querySelector('[data-expose="core.settings-tab.applied"][data-key="applied:top"]');
   assert.ok(chip, "the project value has no chip");
   assert.match(chip.textContent, /: 켬$/, "the chip does not show the project value");

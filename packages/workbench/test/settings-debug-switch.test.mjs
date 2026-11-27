@@ -12,17 +12,17 @@ test("the debug switch runs core.settings.debug and is on only when the trace an
   const debugSwitch = () => document.querySelector('[data-expose="core.settings-tab.debug"]');
   const off = debugSwitch();
   assert.ok(off, "the 진단 page draws no debug switch");
-  assert.deepEqual([off.tagName, off.type, off.dataset.command], ["INPUT", "checkbox", "core.settings.debug"]);
-  assert.equal(off.checked, false, "the switch is on by default");
+  assert.deepEqual([off.tagName, off.getAttribute("role"), off.dataset.command], ["BUTTON", "switch", "core.settings.debug"]);
+  assert.equal(off.getAttribute("aria-checked") === "true", false, "the switch is on by default");
 
   await ctx.run("core.settings.debug", { on: true });
   await ctx.run("core.settings-tab.nav", { page: "diag" });
-  assert.equal(debugSwitch().checked, true, "the switch is off after the debug state was set");
+  assert.equal(debugSwitch()?.getAttribute("aria-checked") === "true", true, "the switch is off after the debug state was set");
 
   // A policy that names only some classes at trace is not the debug state.
   await ctx.run("core.settings.change", { key: "diagnostics.log", value: { call: "trace" }, scope: "common" });
   await ctx.run("core.settings-tab.nav", { page: "diag" });
-  assert.equal(debugSwitch().checked, false, "the switch is on while one class is not at trace");
+  assert.equal(debugSwitch()?.getAttribute("aria-checked") === "true", false, "the switch is on while one class is not at trace");
 });
 
 // The stored sidebars of a project that is not selected follow from its own overrides (docs/spec/projects.md#settings).

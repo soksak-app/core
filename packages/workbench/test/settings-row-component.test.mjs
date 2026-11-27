@@ -96,8 +96,8 @@ test("each form draws its control in the control column of its row", async () =>
   // A choice of four or more values is a select box with one option per value.
   const font = rowOf("font").querySelector(".set-row__control .select-field select");
   assert.equal(font.options.length, ctx.settings.FONTS.length);
-  // A switch is a checkbox in the control column.
-  assert.equal(rowOf("dim").querySelector(".set-row__control > input.set-switch[type=checkbox]").type, "checkbox");
+  // A switch is the Toggle of the component set in the control column.
+  assert.equal(rowOf("dim").querySelector('.set-row__control > .set-toggle[role="switch"]')?.tagName, "BUTTON");
   // A slider is a range input with the bounds of its key, and an output with the unit.
   const [min, max] = rangeOf("gap");
   const gap = rowOf("gap").querySelector(".set-row__control .set-slide input[type=range]");
@@ -165,11 +165,11 @@ test("a change of a parent switch redraws the row of its dependent setting, whic
 test("a change of the debug switch's diagnostics settings redraws the debug row", async () => {
   await ctx.run("core.settings-tab.nav", { page: "diag" });
   const before = rows();
-  const debug = before.get("debug").querySelector("input.set-switch");
-  const on = debug.checked;
+  const debug = before.get("debug").querySelector(".set-toggle");
+  const on = debug.getAttribute("aria-checked") === "true";
   await ctx.run("core.settings.debug", { on: !on });
-  const shown = rows().get("debug").querySelector("input.set-switch");
-  assert.equal(shown.checked, !on, "the debug switch does not show the diagnostics settings it reads");
+  const shown = rows().get("debug").querySelector(".set-toggle");
+  assert.equal(shown.getAttribute("aria-checked") === "true", !on, "the debug switch does not show the diagnostics settings it reads");
 });
 
 test("a change of a plugin segment redraws its row only", async () => {

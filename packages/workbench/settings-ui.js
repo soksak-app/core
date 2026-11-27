@@ -399,7 +399,8 @@ function controlOf() {
       label: isSelect ? "" : el.textContent.trim(),
       command: command === null ? null : command.name,
       value: "value" in el && (el.tagName !== "BUTTON" || isSelect) && el.type !== "checkbox" ? String(el.value) : null,
-      on: el.type === "checkbox" ? el.checked : el.dataset.on === undefined ? null : el.dataset.on === "true",
+      // A switch reports its state; the Toggle of the component set holds it in aria-checked (docs/spec/settings.md#controls).
+      on: el.getAttribute("role") === "switch" ? el.getAttribute("aria-checked") === "true" : el.dataset.on === undefined ? null : el.dataset.on === "true",
       options: !isSelect ? null : el.tagName === "SELECT" ? [...el.querySelectorAll("option")].map((option) => option.value) : JSON.parse(el.dataset.options),
     };
   };

@@ -3,7 +3,7 @@
 // (docs/spec/settings.md#scope-of-a-control).
 import { mark } from "./commands.js";
 import { icon } from "./icons.js";
-import { badge as componentBadge } from "./settings-components.js";
+import { badge as componentBadge, toggle as componentToggle } from "./settings-components.js";
 import { isOverridden, commonOnly, projectSelected, projectTitle, state, writeScope } from "./settings-state.js";
 import { scopedValue } from "./settings.js";
 
@@ -120,16 +120,9 @@ export function select(key, options, now, { command = "core.settings.change", pa
 
 /** A switch of an on or off value. */
 export function toggle(key, now, { command = "core.settings.change", params = null, scope = writeScope(), valueName = "value", label = null, disabled = false, expose = "core.settings-tab.set" } = {}) {
-  const el = element("input", "set-switch");
-  el.type = "checkbox";
-  el.checked = now === true;
-  el.disabled = disabled;
-  el.dataset.set = key;
-  el.dataset.expose = expose;
-  if (label !== null) el.setAttribute("aria-label", label);
-  // default: a control without command parameters marks its key and scope.
-  mark(el, command, params ?? { key, scope }, valueName);
-  return el;
+  // Every switch of the tab is the Toggle of the component set, the one switch of the design (docs/spec/settings.md#controls).
+  // default: a switch without a label is named by its key.
+  return componentToggle({ key, now: now === true, label: label ?? key, disabled, command, params, scope, valueName, expose });
 }
 
 /** A slider of an integer range. Its command runs once, when the drag ends (docs/spec/settings.md#performance). */

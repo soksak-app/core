@@ -627,13 +627,6 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
 .set-seg button[data-on=true]{background:var(--chip-sel);color:var(--fg)}
 
 /* On/off value. */
-.set-switch{justify-self:start;appearance:none;position:relative;width:var(--switch-w);height:var(--switch-h);flex:0 0 auto;
-  margin:0;border:0;border-radius:var(--switch-h);background:var(--inset);cursor:pointer}
-.set-switch::after{content:"";position:absolute;left:var(--switch-knob-inset);top:var(--switch-knob-inset);width:var(--switch-knob);height:var(--switch-knob);
-  border-radius:var(--circle);background:var(--muted)}
-.set-switch:checked{background:color-mix(in srgb,var(--focus) var(--switch-on-mix),transparent)}
-.set-switch:checked::after{left:var(--switch-knob-on);background:var(--focus)}
-.set-switch:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-offset:var(--switch-focus-offset)}
 
 .set-slide{display:flex;align-items:center;gap:var(--slide-gap)}
 .set-slide input[type=range]{appearance:none;flex:1 1 auto;min-width:0;height:var(--slide-track-h);margin:0;

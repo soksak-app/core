@@ -60,3 +60,18 @@ test("the info card of an installed plugin holds the rows 사용 and 제거 in o
   assert.ok(remove.classList.contains("set-btn--sm"), "the button 제거… is not the small button of the design");
   assert.ok(remove.closest(".set-row__control"), "the button 제거… is not in the control column");
 });
+
+test("every switch of the settings tab is the one Toggle of the component set", async () => {
+  const { infoCard } = await import("../settings-plugins.js");
+  const item = { id: "fixture", name: "Fixture", description: "Fixture card.", state: "loaded", installed: { version: "1.0.0", enabled: true },
+    latest: "1.0.0", incompatible: false, composition: null, sidecars: [] };
+  const use = infoCard(item, null).querySelector('[data-expose="core.settings-tab.plugins.switch"]');
+  assert.ok(use, "the row 사용 has no switch");
+  // The design draws one switch, .c-toggle, in the accent; the plugin switch is that switch, the same as a declared Toggle.
+  assert.deepEqual([use.tagName, use.className, use.getAttribute("role"), use.getAttribute("aria-checked")], ["BUTTON", "set-toggle", "switch", "true"]);
+  for (const page of ["look", "workspace", "behavior", "diag"]) {
+    await ctx.run("core.settings-tab.nav", { page });
+    const old = document.querySelectorAll("#settingsTab .set-switch, #settingsTab input[type=checkbox]");
+    assert.equal(old.length, 0, `the page ${page} draws ${old.length} switches that are not the Toggle of the component set`);
+  }
+});

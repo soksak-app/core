@@ -393,7 +393,7 @@ A declaration has no code: a page that needs a special part names a component of
 
 ## Controls
 
-The settings tab draws each item with the component that its declaration names. The component set is fixed. Every component has one of the props and limits below, and every command runs through the shared binder ([exposure](exposure.md)).
+The settings tab draws each item with the component that its declaration names. The component set is fixed. Every component has one of the props and limits below, and every command runs through the shared binder ([exposure](exposure.md)). Every switch of the tab, on a core page, in a plugin head and in the catalog head, is the Toggle component: a button with the role `switch` whose `aria-checked` holds its state, drawn in the accent.
 
 | Component | Props | Limits | Command |
 | --- | --- | --- | --- |

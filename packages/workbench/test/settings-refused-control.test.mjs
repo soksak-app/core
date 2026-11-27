@@ -14,11 +14,11 @@ test("a refused switch restores the stored value in the control and shows its er
   await openSettingsTab(ctx);
   await ctx.run("core.settings-tab.nav", { page: "behavior" });
   const switchOf = () => ctx.document.querySelector('[data-set="memorySaver"]');
-  assert.equal(switchOf()?.checked, true, "the switch does not show the stored true");
+  assert.equal(switchOf()?.getAttribute("aria-checked") === "true", true, "the switch does not show the stored true");
   switchOf().click();
   await ctx.registry.commandsEnded();
   await new Promise((resolve) => setTimeout(resolve, 0));
-  assert.equal(switchOf()?.checked, true, "the switch shows the value of the refused write");
+  assert.equal(switchOf()?.getAttribute("aria-checked") === "true", true, "the switch shows the value of the refused write");
   assert.equal(ctx.settings.value("memorySaver"), true, "the store kept the value of the refused write");
   const toasts = ctx.document.querySelectorAll(".toast");
   assert.equal(toasts.length, 1, `the shell showed ${toasts.length} error toasts, not one`);
