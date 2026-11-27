@@ -33,7 +33,10 @@ func TestTheWindowSidebarHeadIsAsHighAsACardHeader(t *testing.T) {
 	}
 	set := element(t, tt, "core.sidebar", "left")
 	// Bounds are relative to the box that the sidebar draws in, so the set starts at the height of the head band.
-	if set.Bounds.Y != cardHeader {
-		t.Fatalf("the set of the window sidebar starts %v below its top, want the card header height %v", set.Bounds.Y, cardHeader)
+	// The set sits below the head and below the warning line of gone.section, which the sidebar draws above its sections in the
+	// height of a footer (F1231-3).
+	footer := float32(declared.ChromeNumber("foot-h", "px"))
+	if want := cardHeader + footer; set.Bounds.Y != want {
+		t.Fatalf("the set of the window sidebar starts %v below its top, want the card header height %v and one warning line %v", set.Bounds.Y, cardHeader, footer)
 	}
 }
