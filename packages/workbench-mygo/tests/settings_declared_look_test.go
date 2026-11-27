@@ -325,3 +325,44 @@ func TestADisabledButtonTakesNoPress(t *testing.T) {
 		t.Fatalf("the press of the disabled button 돌아가기 ran core.settings-tab.back: %q", f.tester.Texts())
 	}
 }
+
+// A switch is the Toggle of the design (.set-toggle): set-toggle-w by set-toggle-h, an edge track with a knob in the text color while
+// off, and a rail track with a knob in the text color on the accent while on (docs/spec/settings.md#controls).
+func TestASwitchIsTheToggleOfTheDesign(t *testing.T) {
+	f := declaredPluginPage(t, `{"component":"Toggle","label":"꺼짐","key":"off","default":false},`+
+		`{"component":"Toggle","label":"켜짐","key":"on","default":true}`)
+	declared, err := workbench.Declared()
+	if err != nil {
+		t.Fatal(err)
+	}
+	width, _ := declared.Metric("set-toggle-w")
+	height, _ := declared.Metric("set-toggle-h")
+	knob, _ := declared.Metric("set-knob")
+	inset, _ := declared.Metric("set-knob-inset")
+	palette := f.palette()
+	near := func(a, b color.RGBA) bool {
+		d := func(x, y uint8) bool { return int(x)-int(y) < 3 && int(y)-int(x) < 3 }
+		return d(a.R, b.R) && d(a.G, b.G) && d(a.B, b.B)
+	}
+	for _, want := range []struct {
+		key         string
+		track, knob color.RGBA
+		knobX       float64
+	}{
+		{"acme.off", opaque(palette.Edge), opaque(palette.Fg), inset + knob/2},
+		{"acme.on", opaque(palette.Rail), opaque(palette.AccFg), width - inset - knob/2},
+	} {
+		b := f.box("core.settings-tab.set", want.key)
+		if math.Abs(float64(b.W)-width) > 0.5 || math.Abs(float64(b.H)-height) > 0.5 {
+			t.Errorf("the switch %s is %vx%v; want %vx%v", want.key, b.W, b.H, width, height)
+		}
+		// The track between the knob and the far end, and the middle of the knob.
+		trackX := float32(width - want.knobX)
+		if got := f.pixelOf(b.X+trackX, b.Y+b.H/2); !near(got, want.track) {
+			t.Errorf("the switch %s has the track %v; want %v", want.key, got, want.track)
+		}
+		if got := f.pixelOf(b.X+float32(want.knobX), b.Y+b.H/2); !near(got, want.knob) {
+			t.Errorf("the switch %s has the knob %v; want %v", want.key, got, want.knob)
+		}
+	}
+}
