@@ -56,6 +56,8 @@ type DeclaredItem struct {
 	Icon     string `json:"icon"`
 	IconOnly bool   `json:"iconOnly"`
 	Command  string `json:"command"`
+	// Disabled says that the Button takes no press; a disabled Button may name no command.
+	Disabled bool `json:"disabled"`
 	// Placeholder is the empty text of a Search, and Remove says that the chips of a Chip have the × that runs Command with their value.
 	Placeholder string `json:"placeholder"`
 	Remove      bool   `json:"remove"`
@@ -230,8 +232,13 @@ func (s *Shell) declaredControl(b *settingsBuilder, item DeclaredItem, key strin
 		return b.add(SettingsControl{Name: "core.settings-tab.find", Key: text(item.Command), Value: text(s.settingsTab.drafts[draft]), Label: placeholder,
 			Command: settingCommand(item.Command, nil), kind: controlText, param: "query", searchable: true, draft: draft}), nil
 	case "Button":
-		control := b.add(SettingsControl{Name: "core.settings-tab.button", Label: item.Label, Command: settingCommand(item.Command, nil), kind: controlButton,
-			Icon: item.Icon, Primary: item.Variant == "primary"})
+		// A disabled Button without a command has no command in its status (docs/spec/settings.md#controls).
+		var command *ControlCommand
+		if item.Command != "" {
+			command = settingCommand(item.Command, nil)
+		}
+		control := b.add(SettingsControl{Name: "core.settings-tab.button", Label: item.Label, Command: command, kind: controlButton,
+			Icon: item.Icon, Primary: item.Variant == "primary", Disabled: item.Disabled})
 		control.small, control.variant, control.iconOnly = item.Size == "sm", item.Variant, item.IconOnly
 		return control, nil
 	}
