@@ -120,6 +120,9 @@ The pages follow the menu order. The text in quotation marks is the label shown 
 
 ### 모양
 
+The group `미리보기` (no description) holds the LookPreview of the page: the two sample cards, drawn with the applied theme.
+
+
 The page 모양 has the title `모양` and the description `테마와 모드, 카드의 간격·모서리·글꼴.`
 
 The top of the page is a preview: two sample cards headed `터미널` and `브라우저`, drawn with the applied theme, gap, radius, font and size. The sample text is fixed. A gap of 0 makes the cards share one line.
@@ -193,6 +196,9 @@ The group checks the effective values of the scope, because a project value can 
 - When the first width is outside the range from the minimum to the maximum, the group shows the line `처음 폭 <값>pt가 범위 <최소>–<최대>pt 밖이다.` and the button `범위 안으로 맞추기`. The button (element `core.settings-tab.fix`) runs `core.settings.change {key: sidebarWidth, value, scope}` with the value cut to the range. When the minimum is not below the maximum, the group shows `최소 폭(<최소>pt)이 최대 폭(<최대>pt)보다 작아야 한다.` and no button. The line is an error of the tab and shows in the error display, and it is withdrawn when the widths are valid.
 
 ### 사이드바 세트
+
+The group `세트 목록` (no description) holds the SetList and, for the selected set, the SetEditor.
+
 
 The page 사이드바 세트 has the title `사이드바 세트` and the description `사이드바에 보여 줄 섹션 묶음. 어느 변에 놓을지는 작업 공간과 플러그인에서 고른다.` The scope control shows, because the sets follow the scope rule.
 
@@ -420,7 +426,7 @@ The settings tab draws each item with the component that its declaration names. 
 | Order | `key` | the four sides, each once | `core.settings.change {key, value, scope}` with the whole new list |
 | Theme | `key` | a theme of the catalog; a core default `{ "theme": token }` names a token that every theme of the catalog declares | `core.settings.theme {name, scope}` |
 | Folder | `key`, `command` | an absolute path or a path that starts with `~/`, of at most 2048 characters; shows the path and a button that runs `command` with `{key, scope}`; the command stores the picked folder under `key`, such as `core.settings.choose-folder` | the item `command` |
-| AccountList | `source`, `commands` (four: add, remove, log out and rename, in that order) | the accounts that the plugin declares under `source`; each row shows an account with its actions | the four item `commands` |
+| AccountList | `source`, `commands` (four: add, remove, log out and rename, in that order) | the accounts that `source` names; each row shows an account with its actions | the four item `commands` |
 | Button | `label`, `command`, `variant` (`primary`, `secondary`, `ghost` or `danger`; default `secondary`), `size` (`md`, 28 points, or `sm`, 24 points), `icon`? (a name of the icon map of `workbench.json`), `disabled`? | `command` is required unless `disabled` is true; an icon-only button has `icon` and no visible label; its `label` is its title | the item `command` |
 | Status | `source`, `commands` (required) | rows from the status of `source`; each row names its action by a declared command, such as `고치기`, `다시 확인` or `모두 설치` | the commands named by the rows |
 | PluginHead | `source`, `commands` | the plugin page head: the back link, the title, the description, and the `사용` row; grows with its content | the commands named by the rows |
@@ -464,7 +470,7 @@ A special component draws the status of its `source` and runs the commands of it
 | BrowseRow | `core.plugins` | `core.plugins.install`, `core.settings-tab.plugin` |
 | PluginRow | `core.plugins` | `core.plugins.update`, `core.plugins.enable`, `core.plugins.disable`, `core.settings-tab.plugin` |
 
-AccountList takes a `source` that names the status of the accounts a plugin declares, and `commands` with four commands in the order add, remove, log out and rename. The description of the account list is the description of its section.
+AccountList takes a `source` that names the status of the accounts (a plugin declares its own accounts; the agent page names `core.accounts`), and `commands` with four commands in the order add, remove, log out and rename. The description of the account list is the description of its section.
 
 ### Dependency and validation rules
 
@@ -479,6 +485,8 @@ AccountList takes a `source` that names the status of the accounts a plugin decl
 ### Status rows
 
 The page 에이전트 연동 has the title `에이전트 연동`, the description `에이전트가 이 애플리케이션을 배우고 다루게 하는 항목.` and the badge `전역 전용`.
+
+The group `계정` with the description `에이전트 CLI 계정.` holds the AccountList of the agent accounts.
 
 The page shows the setup parts that let an agent on the machine learn and connect to the application ([agents](cli.md#agents)). The parts belong to the machine and the person, so the page is common only. The page reads the parts through the host call `setupState()`, which reports the user PATH registration and the other setup parts in the environment of the person's login shell. The page reads the parts when it is shown, when the window becomes the key window (`window-active`), after each `setup-changed` event and when `core.setup.check` runs. No timer reads them again.
 

@@ -120,6 +120,9 @@
 
 ### 모양
 
+묶음 `미리보기`(설명 없음)는 페이지의 LookPreview를 가진다: 적용된 테마로 그린 샘플 카드 두 개.
+
+
 페이지 모양의 제목은 `모양`, 설명은 `테마와 모드, 카드의 간격·모서리·글꼴.`이다.
 
 페이지 맨 위에는 미리보기가 있다. 적용된 테마, 통로, 모서리, 폰트, 글자 크기로 그린 샘플 카드 두 장이며, 머리는 `터미널`과 `브라우저`다. 샘플 글은 고정이다. 통로가 0이면 카드가 한 줄을 공유한다.
@@ -193,6 +196,9 @@
 - 처음 폭이 최소 폭과 최대 폭의 범위 밖이면 `처음 폭 <값>pt가 범위 <최소>–<최대>pt 밖이다.` 줄과 버튼 `범위 안으로 맞추기`를 보인다. 버튼(요소 `core.settings-tab.fix`)은 범위 안으로 자른 값으로 `core.settings.change {key: sidebarWidth, value, scope}`를 실행한다. 최소 폭이 최대 폭보다 작지 않으면 그룹은 `최소 폭(<최소>pt)이 최대 폭(<최대>pt)보다 작아야 한다.` 줄을 보이고 버튼은 없다. 이 줄은 탭의 오류이며 오류 표시에 나오고, 폭이 맞으면 사라진다.
 
 ### 사이드바 세트
+
+묶음 `세트 목록`(설명 없음)은 SetList와, 고른 세트의 SetEditor를 가진다.
+
 
 페이지 사이드바 세트의 제목은 `사이드바 세트`, 설명은 `사이드바에 보여 줄 섹션 묶음. 어느 변에 놓을지는 작업 공간과 플러그인에서 고른다.`이다. 세트는 범위 규칙을 따르므로 범위 컨트롤을 보인다.
 
@@ -420,7 +426,7 @@ host가 없는 browser 애플리케이션에서는 페이지가 불러온 플러
 | Order | `key` | 네 방향, 각각 한 번 | 전체 새 목록과 함께 `core.settings.change {key, value, scope}` |
 | Theme | `key` | 카탈로그의 테마. 핵심 기본값 `{ "theme": token }`은 카탈로그의 모든 테마가 선언하는 토큰을 이름 붙인다 | `core.settings.theme {name, scope}` |
 | Folder | `key`, `command` | 절대 경로 또는 `~/`로 시작하는 경로, 2048자 이하. 경로를 보이고 `command`를 실행하는 버튼을 가진다. 명령은 `{key, scope}`로 실행되며 고른 폴더를 `key`에 저장한다(예: `core.settings.choose-folder`) | 항목의 `command` |
-| AccountList | `source`, `commands`(네 개: 추가, 제거, 로그아웃, 이름 바꾸기 순서) | 플러그인이 `source` 아래 선언한 계정. 행마다 계정과 그 동작을 보인다 | 항목의 `commands` 네 개 |
+| AccountList | `source`, `commands`(네 개: 추가, 제거, 로그아웃, 이름 바꾸기 순서) | `source`가 이름 붙인 계정. 행마다 계정과 그 동작을 보인다 | 항목의 `commands` 네 개 |
 | Button | `label`, `command`, `variant`(`primary`, `secondary`, `ghost`, `danger` 중 하나. 기본값 `secondary`), `size`(`md` 28 point 또는 `sm` 24 point), `icon`?(`workbench.json` 아이콘 맵의 이름), `disabled`? | `disabled`가 참이 아니면 `command`가 필요하다. 아이콘만 있는 버튼은 `icon`을 가지며 보이는 라벨이 없다. 그 `label`은 제목이다 | 항목의 `command` |
 | Status | `source`, `commands`(필수) | `source` 상태에서 온 행. 각 행은 선언된 명령으로 동작을 이름 붙인다(예: `고치기`, `다시 확인`, `모두 설치`) | 행이 이름 붙인 명령 |
 | PluginHead | `source`, `commands` | 플러그인 페이지 머리: 뒤로 가기 링크, 제목, 설명, `사용` 행. 내용에 맞춰 자란다 | 행이 이름 붙인 명령 |
@@ -464,7 +470,7 @@ host가 없는 browser 애플리케이션에서는 페이지가 불러온 플러
 | BrowseRow | `core.plugins` | `core.plugins.install`, `core.settings-tab.plugin` |
 | PluginRow | `core.plugins` | `core.plugins.update`, `core.plugins.enable`, `core.plugins.disable`, `core.settings-tab.plugin` |
 
-AccountList는 `source`로 플러그인이 선언한 계정 상태를 가리키고, `commands`로 추가, 제거, 로그아웃, 이름 바꾸기의 순서로 네 명령을 나열한다. 계정 목록의 설명은 그 섹션의 설명이다.
+AccountList는 `source`로 계정 상태를 가리키고(플러그인은 자기 계정을 선언하며, 에이전트 연동 페이지는 `core.accounts`를 이름 붙인다), `commands`로 추가, 제거, 로그아웃, 이름 바꾸기의 순서로 네 명령을 나열한다. 계정 목록의 설명은 그 섹션의 설명이다.
 
 ### 의존과 검증 규칙
 
@@ -479,6 +485,8 @@ AccountList는 `source`로 플러그인이 선언한 계정 상태를 가리키�
 ### 상태 행
 
 페이지 에이전트 연동의 제목은 `에이전트 연동`, 설명은 `에이전트가 이 애플리케이션을 배우고 다루게 하는 항목.`, 배지는 `전역 전용`이다.
+
+묶음 `계정`(설명 `에이전트 CLI 계정.`)은 에이전트 계정의 AccountList를 가진다.
 
 페이지는 컴퓨터의 에이전트가 애플리케이션을 배우고 그것에 연결하게 하는 setup part를 보인다([에이전트](cli.ko.md#에이전트)). 이 part는 프로젝트가 아니라 컴퓨터와 사람의 것이므로 페이지는 전역 전용이다. 페이지는 host call `setupState()`로 part를 읽는다. 이 call은 사람의 login shell 환경에서 사용자 PATH 등록과 다른 setup part를 보고한다. 페이지는 보일 때, 창이 key window가 될 때(`window-active`), 각 `setup-changed` 이벤트 뒤, `core.setup.check`를 실행할 때 part를 읽는다. 타이머는 다시 읽지 않는다.
 
