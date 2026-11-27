@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/egoist/mygo/ui"
@@ -93,6 +94,10 @@ type AppOptions struct {
 	ReduceMotion func(window host.Frontend) *bool
 	// Clock is the time of the tab parts, and nil the time of the system.
 	Clock TabClock
+	// SystemAppearance reads whether the application appearance is dark. WatchAppearance registers changed for each change of the flag.
+	// Both are required: the mode system of the settings follows the flag (docs/spec/settings.md#pages).
+	SystemAppearance func() (bool, error)
+	WatchAppearance  func(changed func(dark bool)) error
 }
 
 // TabClock is the time that the tab parts read: a monotonic time in milliseconds, and a timer that runs in a later step of the main thread.
@@ -106,12 +111,18 @@ type App struct {
 	options AppOptions
 	mu      sync.Mutex
 	shells  map[host.Frontend]*Shell
+	// systemDark is the dark flag of the system appearance, which the shells read (observeAppearance).
+	systemDark     atomic.Bool
+	appearanceOnce sync.Once
 }
 
 // NewApp returns the workbench of the application.
 func NewApp(options AppOptions) (*App, error) {
 	if _, err := Declared(); err != nil {
 		return nil, err
+	}
+	if options.SystemAppearance == nil || options.WatchAppearance == nil {
+		return nil, fmt.Errorf("the application needs SystemAppearance and WatchAppearance: the mode system follows the system appearance")
 	}
 	return &App{options: options, shells: map[host.Frontend]*Shell{}}, nil
 }
@@ -154,6 +165,7 @@ func (a *App) Build(window host.Frontend) func(c *ui.Context) {
 	if err != nil {
 		panic(err) // NewApp read the same embedded declarations.
 	}
+	a.observeAppearance()
 	painted := window.(Painted)
 	shell, err := NewShell(ShellOptions{Now: time.Now, Declared: declared, Calls: NewCalls(a.options.Table(window), a.options.Post),
 		Environment: a.options.Environment, Installed: a.options.Installed(),
@@ -190,10 +202,48 @@ func (a *App) Build(window host.Frontend) func(c *ui.Context) {
 	if err != nil {
 		panic(err) // The environment declaration is staged with the application, and its test holds its form.
 	}
+	// Build runs on the main thread, as applySystemAppearance does, so the flag cannot change between this read and the insertion.
+	shell.SetSystemAppearance(a.systemDark.Load())
 	a.mu.Lock()
 	a.shells[window] = shell
 	a.mu.Unlock()
 	return shell.View
+}
+
+// SystemDark reports the dark flag of the system appearance that the application holds.
+func (a *App) SystemDark() bool { return a.systemDark.Load() }
+
+// observeAppearance reads the system appearance and registers its watch once, before the first window is built. A failed read or
+// watch is reported to the application log; the flag keeps its value until a change arrives, and it starts light (false) when no
+// read succeeded.
+func (a *App) observeAppearance() {
+	a.appearanceOnce.Do(func() {
+		dark, err := a.options.SystemAppearance()
+		if err != nil {
+			a.options.Report(fmt.Sprintf("system appearance: %v", err))
+		} else {
+			a.systemDark.Store(dark)
+		}
+		if err := a.options.WatchAppearance(func(dark bool) {
+			a.options.Post(func() { a.applySystemAppearance(dark) })
+		}); err != nil {
+			a.options.Report(fmt.Sprintf("system appearance watch: %v", err))
+		}
+	})
+}
+
+// applySystemAppearance stores the dark flag and gives it to each shell, which publishes the status core.appearance.
+func (a *App) applySystemAppearance(dark bool) {
+	a.systemDark.Store(dark)
+	a.mu.Lock()
+	shells := make([]*Shell, 0, len(a.shells))
+	for _, shell := range a.shells {
+		shells = append(shells, shell)
+	}
+	a.mu.Unlock()
+	for _, shell := range shells {
+		shell.SetSystemAppearance(dark)
+	}
 }
 
 // After runs run once in a step of the main thread after milliseconds, and returns what cancels it. The cancel runs on the main
