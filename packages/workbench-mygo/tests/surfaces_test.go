@@ -548,6 +548,33 @@ func TestTheThemeOfTheViewsPrecedesTheirPlacement(t *testing.T) {
 	}
 }
 
+// The theme of the views holds every token that the page workbench sends: the error token --fail and the text on an accent --acc-fg,
+// which follows the rail token of the theme (docs/spec/settings.md#controls, settings.js themeTokens).
+func TestTheThemeOfTheViewsCarriesTheFailAndAccentTextTokens(t *testing.T) {
+	_, stored := surfaceShell(t)
+	var theme struct {
+		Tokens map[string]string `json:"tokens"`
+	}
+	if err := json.Unmarshal([]byte(stored.theme), &theme); err != nil {
+		t.Fatalf("setTheme took %q: %v", stored.theme, err)
+	}
+	raw, err := os.ReadFile("../src/workbench.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var declared struct {
+		Themes []struct {
+			Dark map[string]string `json:"dark"`
+		} `json:"themes"`
+	}
+	if err := json.Unmarshal(raw, &declared); err != nil {
+		t.Fatal(err)
+	}
+	if theme.Tokens["--fail"] != declared.Themes[0].Dark["fail"] || theme.Tokens["--acc-fg"] != "#ffffff" {
+		t.Fatalf("the theme of the views carries --fail %q and --acc-fg %q, want %q and #ffffff", theme.Tokens["--fail"], theme.Tokens["--acc-fg"], declared.Themes[0].Dark["fail"])
+	}
+}
+
 // The theme of the views holds the card background of the theme as --card, the same for every surface, so each plugin paints the
 // background of core; a group card changes no token of the surfaces inside it (docs/spec/native-surfaces.md#view-surfaces,
 // docs/spec/groups.md#drawing).

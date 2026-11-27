@@ -132,7 +132,7 @@ test("every chrome metric is a CSS value that a stylesheet or a module of the wo
     assert.ok(!declaredHere.has(`--${name}`), `a stylesheet declares the chrome metric ${name} again`);
   }
   // The other custom properties that the stylesheets read: the theme tokens of the settings, the values of the page and the ones the stylesheets declare.
-  const themeTokens = ["--bg", "--card", "--fg", "--muted", "--edge", "--rule", "--rail", "--focus", "--no", "--fail", "--r", "--half-gap", "--bw", "--font", "--size"];
+  const themeTokens = ["--bg", "--card", "--fg", "--muted", "--edge", "--rule", "--rail", "--acc-fg", "--focus", "--no", "--fail", "--r", "--half-gap", "--bw", "--font", "--size"];
   // --fill-to and --dot are set by the settings components at runtime: the range fill (settings-components.js, the setter of --fill-to)
   // and the preview dot (settings-components.js, the setter of --dot).
   const page = ["--controls-w", "--pl", "--pr", "--pt", "--pb", "--depth", "--text-zoom", "--section-height",
