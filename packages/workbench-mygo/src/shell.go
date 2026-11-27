@@ -132,7 +132,13 @@ type metrics struct {
 	// the paddings, the gap, the height of the line form, the stack offset of the deck form, the bar and the counter padding.
 	toastTop, toastRight, toastWidth, toastGap, toastPadTop, toastPadRight, toastPadBottom, toastPadX, toastLineH, toastDeckLift, toastDeckScale, toastBar, toastMorePadX float32
 	// noticeCenterW, noticeCenterMaxH, noticeEntryPad, noticeGlyph and noticeDotSize are the sizes of the notice center (notice-center-w and the others of workbench.json).
-	noticeCenterW, noticeCenterMaxH, noticeEntryPad, noticeGlyph, noticeDotSize float32
+	noticeCenterW, noticeCenterMaxH, noticeEntryPad, noticeGlyph float32
+	// noticeEntryDot, noticeProgH and noticeProgRadius are the unread dot of an entry and the height and radius of its progress bar
+	// (notice-entry-dot-size, notice-prog-h and notice-prog-radius).
+	noticeEntryDot, noticeProgH, noticeProgRadius float32
+	// The notice panel shadows: the popover (notice-shadow-y, notice-shadow-blur, notice-shadow-alpha) and the drawer (notice-drawer-shadow-*).
+	noticeShadowY, noticeShadowBlur, noticeShadowAlpha                                        float32
+	noticeDrawerShadowX, noticeDrawerShadowY, noticeDrawerShadowBlur, noticeDrawerShadowAlpha float32
 	// noticeRadius, noticeIconBox, noticeSegH, noticeDotTop and noticeDotLeft are the panel radius, the box of an icon button, the height of
 	// the filter segment and the place of the unread dot (notice-radius, notice-icon-box, notice-seg-h, notice-dot-top and notice-dot-left).
 	noticeRadius, noticeIconBox, noticeSegH, noticeDotTop, noticeDotLeft float32
@@ -300,7 +306,16 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("notice-center-max-h", &m.noticeCenterMaxH)
 	read("notice-entry-pad", &m.noticeEntryPad)
 	read("notice-glyph", &m.noticeGlyph)
-	read("notice-dot-size", &m.noticeDotSize)
+	read("notice-entry-dot-size", &m.noticeEntryDot)
+	read("notice-prog-h", &m.noticeProgH)
+	read("notice-prog-radius", &m.noticeProgRadius)
+	read("notice-shadow-y", &m.noticeShadowY)
+	read("notice-shadow-blur", &m.noticeShadowBlur)
+	read("notice-shadow-alpha", &m.noticeShadowAlpha)
+	read("notice-drawer-shadow-x", &m.noticeDrawerShadowX)
+	read("notice-drawer-shadow-y", &m.noticeDrawerShadowY)
+	read("notice-drawer-shadow-blur", &m.noticeDrawerShadowBlur)
+	read("notice-drawer-shadow-alpha", &m.noticeDrawerShadowAlpha)
 	read("notice-line-h", &m.noticeLineH)
 	read("notice-line-gap", &m.noticeLineGap)
 	read("notice-radius", &m.noticeRadius)

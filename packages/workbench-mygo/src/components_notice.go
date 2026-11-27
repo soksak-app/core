@@ -104,19 +104,19 @@ func noticeGlyphIcon(c *ui.Context, s *Shell, kind string, size float32, color u
 // noticeDot draws the unread dot of an entry.
 func noticeDot(c *ui.Context, s *Shell, color ui.Color) {
 	m := s.metrics
-	ui.Box(c).Absolute().Left(m.noticeDotLeft).Top(m.noticeDotTop).Size(m.noticeDotSize, m.noticeDotSize).Radius(m.noticeDotSize / 2).Background(color)
+	ui.Box(c).Absolute().Left(m.noticeDotLeft).Top(m.noticeDotTop).Size(m.noticeEntryDot, m.noticeEntryDot).Radius(m.noticeEntryDot / 2).Background(color)
 }
 
 // noticeProgressBar draws the track of the bar of a progress entry.
 func noticeProgressBar(c *ui.Context, s *Shell) ui.Element {
 	m := s.metrics
-	return ui.Row(c).FillWidth().Height(m.noticeDotSize).Background(s.palette.Edge).Radius(m.noticeDotSize / 2)
+	return ui.Row(c).FillWidth().Height(m.noticeProgH).Background(s.palette.Edge).Radius(m.noticeProgRadius)
 }
 
 // noticeProgressFill draws the done part of the bar of a progress entry.
 func noticeProgressFill(c *ui.Context, s *Shell, fraction float32) {
 	m := s.metrics
-	ui.Box(c).Grow(fraction).Height(m.noticeDotSize).Background(s.palette.Focus).Radius(m.noticeDotSize / 2)
+	ui.Box(c).Grow(fraction).Height(m.noticeProgH).Background(s.palette.Focus).Radius(m.noticeProgRadius)
 }
 
 // noticeProgressRest draws the part of the bar of a progress entry that is not done.

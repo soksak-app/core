@@ -61,9 +61,9 @@ func (s *Shell) drawNoticeCenter(c *ui.Context, width, height float32) {
 	}
 	panel := s.exposedBox(c, "core.notices.panel", "", "").Absolute().Top(top).Background(s.palette.Card).Radius(m.noticeRadius)
 	if s.noticeCenterStyle() == "drawer" {
-		panel.Right(0).Size(m.noticeCenterW, body)
+		panel.Right(0).Size(m.noticeCenterW, body).Shadow(m.noticeDrawerShadowX, m.noticeDrawerShadowY, m.noticeDrawerShadowBlur, 0, ui.RGBA(0, 0, 0, m.noticeDrawerShadowAlpha))
 	} else {
-		panel.Right(m.toastRight).Size(m.noticeCenterW, min(m.noticeCenterMaxH, body))
+		panel.Right(m.toastRight).Size(m.noticeCenterW, min(m.noticeCenterMaxH, body)).Shadow(0, m.noticeShadowY, m.noticeShadowBlur, 0, ui.RGBA(0, 0, 0, m.noticeShadowAlpha))
 	}
 	panel.Role(ui.RoleGroup).Label("알림").Children(func() {
 		noticeScroll(c, s, func() {

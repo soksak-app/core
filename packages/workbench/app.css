@@ -712,8 +712,8 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
 /* The notice center: the popover under the bell, or the drawer at the right of the window below the title bar. */
 .notice-center { position: fixed; top: var(--chrome-row); right: var(--toast-right); z-index: 191; box-sizing: border-box; width: var(--notice-center-w);
   max-height: var(--notice-center-max-h); overflow: auto; display: flex; flex-direction: column; padding: 0;
-  background: var(--card); color: var(--fg); border: var(--bw) solid var(--line2); border-radius: var(--notice-radius); box-shadow: var(--notice-shadow); font-size: var(--text-caption); }
-.notice-center[data-style="drawer"] { top: var(--chrome-row); right: 0; bottom: 0; max-height: none; border-radius: 0; }
+  background: var(--card); color: var(--fg); border: var(--bw) solid var(--line2); border-radius: var(--notice-radius); box-shadow: 0 var(--notice-shadow-y) var(--notice-shadow-blur) rgb(0 0 0 / var(--notice-shadow-alpha)); font-size: var(--text-caption); }
+.notice-center[data-style="drawer"] { top: var(--chrome-row); right: 0; bottom: 0; max-height: none; border-radius: 0; box-shadow: var(--notice-drawer-shadow-x) var(--notice-drawer-shadow-y) var(--notice-drawer-shadow-blur) rgb(0 0 0 / var(--notice-drawer-shadow-alpha)); }
 .notice-center__head { display: flex; align-items: center; gap: var(--toast-gap); padding: var(--notice-head-pad); }
 .notice-center__head strong { flex: 1; font-size: var(--notice-title-size); font-weight: 650; }
 .notice-center__head button, .notice-center__read, .notice-center__settings, .notice-center__close { display: inline-flex; align-items: center; justify-content: center; width: var(--notice-icon-box); height: var(--notice-icon-box); border: 0; border-radius: var(--notice-radius-sm); background: none; color: var(--muted); cursor: pointer; padding: 0; }
@@ -729,7 +729,7 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
 .notice-center__entry { position: relative; display: grid; grid-template-columns: var(--notice-item-grid) minmax(0, 1fr) auto; gap: var(--toast-gap); padding: var(--notice-item-pad); border-top: var(--bw) solid var(--rule); }
 /* The entry that core.notices.show marked as the shown entry (docs/spec/notifications.md#commands-and-statuses). */
 .notice-center__entry[data-shown="true"] { background: var(--bg); }
-.notice-center__entry[data-read="false"]::before { content: ""; position: absolute; left: var(--notice-dot-left); top: var(--notice-dot-top); width: var(--notice-dot-size); height: var(--notice-dot-size); border-radius: var(--circle); background: var(--rail); }
+.notice-center__entry[data-read="false"]::before { content: ""; position: absolute; left: var(--notice-dot-left); top: var(--notice-dot-top); width: var(--notice-entry-dot-size); height: var(--notice-entry-dot-size); border-radius: var(--circle); background: var(--rail); }
 .notice-center__entry[data-read="false"][data-kind="error"]::before { background: var(--no); }
 .notice-center__entry[data-kind="error"] .notice-center__mark { color: var(--no); }
 .notice-center__entry[data-kind="warning"] .notice-center__mark { color: var(--warn); }

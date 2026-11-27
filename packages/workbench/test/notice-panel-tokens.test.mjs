@@ -1,0 +1,27 @@
+// The notice panel casts its declared shadows and draws its unread dot and progress bar from declared tokens
+// (docs/spec/notifications.md, the notice center).
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+
+const css = readFileSync(new URL("../app.css", import.meta.url), "utf8");
+const { chrome } = JSON.parse(readFileSync(new URL("../workbench.json", import.meta.url), "utf8"));
+
+test("the popover of the notice center casts the declared popover shadow", () => {
+  assert.ok(css.includes("box-shadow: 0 var(--notice-shadow-y) var(--notice-shadow-blur) rgb(0 0 0 / var(--notice-shadow-alpha))"));
+  assert.equal(chrome["notice-shadow-y"], "14px");
+  assert.equal(chrome["notice-shadow-blur"], "36px");
+  assert.equal(chrome["notice-shadow-alpha"], ".32");
+});
+
+test("the drawer of the notice center casts the declared drawer shadow", () => {
+  assert.ok(css.includes("box-shadow: var(--notice-drawer-shadow-x) var(--notice-drawer-shadow-y) var(--notice-drawer-shadow-blur) rgb(0 0 0 / var(--notice-drawer-shadow-alpha))"));
+  assert.equal(chrome["notice-drawer-shadow-x"], "-12px");
+  assert.equal(chrome["notice-drawer-shadow-blur"], "32px");
+  assert.equal(chrome["notice-drawer-shadow-alpha"], ".25");
+});
+
+test("the unread dot of an entry takes the declared entry dot size", () => {
+  assert.match(css, /\.notice-center__entry\[data-read="false"\]::before \{[^}]*width: var\(--notice-entry-dot-size\); height: var\(--notice-entry-dot-size\)/);
+  assert.equal(chrome["notice-entry-dot-size"], "5px");
+});
