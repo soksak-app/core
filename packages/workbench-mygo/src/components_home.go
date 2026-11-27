@@ -190,10 +190,12 @@ func (s *Shell) drawHomeRow(c *ui.Context, project projectRecord, selected bool)
 				})
 				ui.Text(c, project.Root).SingleLine().Ellipsis("…").Font(debugMonoFont).Tooltip(project.Root).LineHeight(m.lineHeight).FontSize(s.textSmall()).TextColor(s.palette.Muted)
 			})
-			ui.Text(c, fmt.Sprintf("스페이스 %d", len(project.Spaces))).LineHeight(m.lineHeight).FontSize(s.textCaption()).TextColor(s.palette.Muted)
-			if project.LastOpened > 0 {
-				ui.Text(c, s.homeDay(time.UnixMilli(int64(project.LastOpened)))).LineHeight(m.lineHeight).FontSize(s.textCaption()).TextColor(s.palette.Muted)
-			}
+			ui.Column(c).AlignItems(ui.End).Children(func() {
+				ui.Text(c, fmt.Sprintf("스페이스 %d", len(project.Spaces))).LineHeight(m.lineHeight).FontSize(m.setTextHelp).TextColor(s.palette.Muted)
+				if project.LastOpened > 0 {
+					ui.Text(c, s.homeDay(time.UnixMilli(int64(project.LastOpened)))).LineHeight(m.lineHeight).FontSize(m.setTextHelp).TextColor(s.palette.Muted)
+				}
+			})
 		})
 		if selected || line.Hovered() || project.Pinned {
 			s.drawHomePin(c, project)

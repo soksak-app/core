@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-27
+- F1290-23: 프로젝트 행의 메타는 오른쪽 맞춤 두 줄이며 set-text-help인 11.5 point다.
 - F1290-23: 프로젝트 행의 이름은 열림 표지와 측정값 home-name-gap인 6 point 떨어진다.
 - F1290-23: 프로젝트 홈의 검색 칸은 브랜드 아래 18 point에서 시작하며, 브랜드 여백 home-brand-below를 쓴다.
 - F1290-23: 프로젝트 홈은 웹이 선언한 측정값(home-brand-mark, home-brand-text, set-text, home-name-text)을 읽는다. 같은 값을 쓰던 중복 측정값 네 개는 뺐다.

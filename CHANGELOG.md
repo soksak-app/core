@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-27
+- F1290-23: The meta of a project row is two right-aligned lines at 11.5 points, from set-text-help.
 - F1290-23: The name of a project row is 6 points from its open badge, the declared home-name-gap.
 - F1290-23: The project home search field starts 18 points below the brand, with the brand margin home-brand-below.
 - F1290-23: The project home reads the launcher metrics of the web (home-brand-mark, home-brand-text, set-text, home-name-text) in place of four duplicate keys, with the same values.
