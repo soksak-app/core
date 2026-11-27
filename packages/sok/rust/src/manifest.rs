@@ -1751,12 +1751,13 @@ fn setting_component_fields(component: &str) -> Option<&'static [&'static str]> 
         "Status" | "PluginHead" | "PluginRow" | "InstalledList" | "BrowseHead" | "BrowseRow"
         | "SetList" | "SetEditor" => &["source", "commands"],
         "LookPreview" => &["source"],
+        "AccountList" => &["source", "commands"],
         _ => return None,
     })
 }
 
 /// The components that show a status, so each names its source.
-const SETTING_DATA_COMPONENTS: [&str; 10] = [
+const SETTING_DATA_COMPONENTS: [&str; 11] = [
     "Status",
     "Badge",
     "PluginHead",
@@ -1767,10 +1768,11 @@ const SETTING_DATA_COMPONENTS: [&str; 10] = [
     "LookPreview",
     "SetList",
     "SetEditor",
+    "AccountList",
 ];
 
 /// The data components that name their rows by commands (docs/spec/settings.md#controls).
-const SETTING_COMMANDS_COMPONENTS: [&str; 8] = [
+const SETTING_COMMANDS_COMPONENTS: [&str; 9] = [
     "Status",
     "PluginHead",
     "PluginRow",
@@ -1779,6 +1781,7 @@ const SETTING_COMMANDS_COMPONENTS: [&str; 8] = [
     "BrowseRow",
     "SetList",
     "SetEditor",
+    "AccountList",
 ];
 
 /// The components that store a value under a key, so they need a key or a source and, with a key, a default.
@@ -2079,6 +2082,13 @@ fn check_setting_item(
                 where_,
                 &place,
                 "commands must be a list of command names",
+            ));
+        }
+        if component == "AccountList" && commands.map_or(0, Vec::len) != 4 {
+            return Err(setting_error(
+                where_,
+                &place,
+                "component AccountList needs the four commands add, remove, log out and rename",
             ));
         }
     }

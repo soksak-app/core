@@ -1645,13 +1645,14 @@ var settingComponentFields = map[string][]string{
 	"LookPreview":   {"source"},
 	"SetList":       {"source", "commands"},
 	"SetEditor":     {"source", "commands"},
+	"AccountList":   {"source", "commands"},
 }
 
 // settingDataComponents are the components that show a status, so each names its source.
-var settingDataComponents = []string{"Status", "Badge", "PluginHead", "PluginRow", "InstalledList", "BrowseHead", "BrowseRow", "LookPreview", "SetList", "SetEditor"}
+var settingDataComponents = []string{"Status", "Badge", "PluginHead", "PluginRow", "InstalledList", "BrowseHead", "BrowseRow", "LookPreview", "SetList", "SetEditor", "AccountList"}
 
 // settingCommandsComponents are the data components that name their rows by commands (docs/spec/settings.md#controls).
-var settingCommandsComponents = []string{"Status", "PluginHead", "PluginRow", "InstalledList", "BrowseHead", "BrowseRow", "SetList", "SetEditor"}
+var settingCommandsComponents = []string{"Status", "PluginHead", "PluginRow", "InstalledList", "BrowseHead", "BrowseRow", "SetList", "SetEditor", "AccountList"}
 
 // settingKeyedComponents are the components that store a value under a key, so they need a key or a source and a default.
 var settingKeyedComponents = []string{"Toggle", "Segmented", "Select", "Text", "Number", "Slider", "Order", "Theme", "Folder"}
@@ -1868,6 +1869,9 @@ func checkSettingItem(where, section string, index int, raw any) error {
 			if text, isText := name.(string); !isText || text == "" {
 				return settingError(where, place, "commands must be a list of command names")
 			}
+		}
+		if component == "AccountList" && len(commands) != 4 {
+			return settingError(where, place, "component AccountList needs the four commands add, remove, log out and rename")
 		}
 	}
 	if err := checkSettingComponent(where, place, component, item); err != nil {
