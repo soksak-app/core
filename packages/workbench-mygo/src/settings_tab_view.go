@@ -135,6 +135,7 @@ type SettingsControl struct {
 	title      string            // the title of a button, which shows as its tip while the pointer rests on it (docs/spec/settings.md#pages)
 	param      string            // the parameter that takes the value of the control
 	labels     map[string]string // the text of each option
+	hints      map[string]string // the hint of each option, drawn after its text (docs/spec/settings.md#sidebar-sets)
 	lo, hi     float64           // the bounds of a slider
 	step       float64           // the change of a stepper by one of its buttons
 	unit       string

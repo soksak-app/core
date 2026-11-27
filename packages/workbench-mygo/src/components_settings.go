@@ -329,7 +329,14 @@ func (s *Shell) drawSelect(c *ui.Context, control *SettingsControl, pane setting
 			if item.Highlighted() {
 				item.Background(s.palette.Rule)
 			}
-			item.Children(func() { ui.Text(c, control.labels[id]).FontSize(s.textControl()) })
+			item.Children(func() {
+				ui.Text(c, control.labels[id]).FontSize(s.textControl())
+				if hint, ok := control.hints[id]; ok {
+					// The hint stands at the end of the option, after a gap of the design's .set-opt__hint (docs/spec/settings.md#sidebar-sets).
+					ui.Spacer(c).Grow(1)
+					ui.Text(c, hint).Padding(0, 0, 0, pane.optHintGap).FontSize(s.textCaption()).TextColor(s.palette.Muted)
+				}
+			})
 		}
 		if control.Groups == nil {
 			for _, id := range control.Options {
