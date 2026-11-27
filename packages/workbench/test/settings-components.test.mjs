@@ -83,7 +83,7 @@ test("Segmented holds its segments in one box of the field height", () => {
   assert.deepEqual(buttons.map((b) => [b.textContent, b.dataset.expose, b.getAttribute("aria-pressed")]), [["어두움", "core.settings-tab.choice", "true"], ["밝음", "core.settings-tab.choice", "false"]]);
   assert.deepEqual(sides(style(buttons[0]), "padding"), ["0px", "var(--set-seg-b-pad)", "0px", "var(--set-seg-b-pad)"]);
   assert.equal(style(buttons[0]).fontWeight, "600", "the chosen segment is not bold");
-  assert.throws(() => sc.segmented({ key: "mode", options: [["a", "A"]], now: "a" }), /Segmented takes 2 or 3 values/);
+  assert.throws(() => sc.segmented({ key: "mode", options: [["a", "A"]], now: "a" }), /Segmented takes at least 2 values/);
 });
 
 test("Badge has the height and the tone of the design", () => {
@@ -254,6 +254,25 @@ test("SetList draws each set as the set card of the design", () => {
   const rule = (selector) => sheet.match(new RegExp(`\\n${selector.replace(".", "\\.")} \\{([^}]*)\\}`))?.[1] ?? "";
   assert.match(rule(".set-set"), /border-color: var\(--rule\);/);
   assert.match(rule(".set-set--on"), /border-color: var\(--rail\);/);
+});
+
+// The head of 설치됨 is the toolbar of the design: one wrapping line of the Search set-tool-search-w wide, the filter as the Segmented
+// labelled 거르기, whose choices run core.settings-tab.filter, and the button 모두 업데이트 after the free room (docs/spec/settings.md#plugins).
+test("the head of 설치됨 is the toolbar with the Search and the Segmented filter", async () => {
+  await ctx.run("core.settings-tab.nav", { page: "installed" });
+  const tool = document.querySelector(".set-tool");
+  assert.ok(tool, "the page 설치됨 has no toolbar");
+  const s = style(tool);
+  assert.deepEqual([s.display, s.flexWrap, s.columnGap, s.marginBottom], ["flex", "wrap", "var(--space-2)", "var(--space-3)"]);
+  const search = tool.querySelector(":scope > .set-search-c");
+  assert.equal(style(search).width, "var(--set-tool-search-w)");
+  const filter = tool.querySelector(":scope > .set-segmented");
+  assert.equal(filter?.getAttribute("aria-label"), "거르기");
+  const choices = [...filter.querySelectorAll("button")];
+  assert.deepEqual(choices.map((el) => [el.dataset.expose, el.dataset.command, JSON.parse(el.dataset.params).filter]),
+    ["all", "active", "disabled", "updates", "problems"].map((name) => ["core.settings-tab.filter", "core.settings-tab.filter", name]));
+  assert.equal(choices.filter((el) => el.dataset.on === "true").length, 1);
+  assert.equal([...document.querySelectorAll(".set-row__name")].some((el) => el.textContent === "거르기"), false, "the filter keeps a row 거르기");
 });
 
 test("Order draws one row per item with ↑ and ↓ that write the whole order", () => {
