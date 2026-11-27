@@ -297,6 +297,18 @@ lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-rang
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F1217-17-28",
+    implementation: [
+      { file: "packages/workbench-mygo/src/components_settings.go", symbol: "func (s *Shell) drawSelect(c *ui.Context, control *SettingsControl, pane settingsPane, width float32) {" },
+    ],
+    tests: [
+      { file: "packages/workbench-mygo/tests/settings_tab_view_test.go", id: "TestTheLookAndBehaviorPagesDrawEachFormWithItsOneControl" },
+      { file: "packages/workbench-mygo/tests/settings_tab_view_test.go", id: "TestEveryRowsControlStandsInTheControlArea" },
+    ],
+    expected: "The mygo Language row draws a select box of the four values auto, ko, en and ja as its one control, as the Behavior page of the spec states.",
+    levels: ["unit"],
+  },
+  {
     id: "F1160",
     implementation: [
       { file: "packages/host/go/src/app_update.go", symbol: "func refuseTranslocated(executable string) error {" },
