@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-27
+- F1290-11-1: The bar design look is registered as a checklist item waiting on the conversion of F1290-11.
 - F1290-11: The title tools of the mygo title bar are drawn by the components of components_chrome.go, and their names and commands are unchanged.
 - F1290-11: The status bar is drawn by the bar components of the mygo and web workbenches, and its items keep their exposed names and commands.
 - F1290-23: The project row name is 13 points at weight 600, from the declared metric home-row-name.
