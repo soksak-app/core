@@ -195,6 +195,9 @@ type settingsGroup struct {
 	card bool
 	// footer is the text under the card of a card group, which stays outside the card (docs/spec/settings.md#order-rows).
 	footer string
+	// box says that the group is a section of a declared page, drawn as the group of the design with its rows in one box
+	// (docs/spec/settings.md#pages).
+	box bool
 }
 
 // settingsModel is the card: its section buttons, its scope buttons, the folder of the project scope and its groups.
