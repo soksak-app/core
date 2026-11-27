@@ -14,6 +14,7 @@ type settingsPane struct {
 	// The menu takes the lengths of the menu of the settings design (docs/spec/settings.md#menu).
 	menuW, menuGap, menuPadY, menuPadX, menuItemH, menuItemPadStart float32
 	menuIcon, searchIconX, searchPadStart, searchPadEnd             float32
+	kbdH, kbdLine, kbdX, kbdR, kbdPadX                              float32
 	// btnGap is the gap between the icon and the label of a button, and optHintGap the gap before the hint of an option.
 	btnGap, optHintGap                                                                   float32
 	headH, headGap, headPadStart, headPadEnd                                             float32
@@ -58,6 +59,7 @@ func (s *Shell) readSettingsPane() settingsPane {
 	return settingsPane{
 		menuW: metric("set-menu-w"), menuGap: metric("set-menu-gap"), menuPadY: metric("set-menu-pad-y"), menuPadX: metric("set-menu-pad-x"),
 		menuItemH: metric("set-menu-item-h"), menuItemPadStart: metric("set-menu-item-pad-start"), menuIcon: metric("set-menu-icon"),
+		kbdH: metric("set-kbd-h"), kbdLine: metric("set-kbd-line"), kbdX: metric("set-kbd-x"), kbdR: metric("set-r-in"), kbdPadX: metric("space-1"),
 		btnGap: metric("set-btn-gap"), optHintGap: metric("set-opt-hint-gap"),
 		searchIconX: metric("set-search-icon-x"), searchPadStart: metric("set-search-pad-start"), searchPadEnd: metric("set-search-pad-end"),
 		headH: metric("set-card-head-h"), headGap: metric("set-card-head-gap"), headPadStart: metric("set-card-head-pad-start"), headPadEnd: metric("set-card-head-pad-end"),
