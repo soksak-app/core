@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-28
+- F1320-2: debug 저장 거부 case는 toast 버튼의 `type`을 `class`보다 앞에 기록하며, wire가 overlay update 단계에서 더 이상 멈추지 않는다.
 - F1320-1: debug timeline page-wire case 두 개가 toast 버튼의 `type`을 `class`보다 앞에 기록하며, page가 보내는 순서이고, 두 test가 통과한다.
 - F1311: workbench files 목록은 페이지가 가져오는 component 모듈 네 개를 적고 components-sidebar.js를 한 번만 적어서, staging된 frontend가 그 모듈을 가진다.
 - F1217-17-3-6: page-wire 케이스는 선언된 midnight 색과 페이지의 전체 토큰 집합을 기록한다.

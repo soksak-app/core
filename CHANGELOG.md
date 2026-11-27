@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-28
+- F1320-2: The debug save refusal case records the toast buttons with `type` before `class`, and the wire no longer stops at its overlay update.
 - F1320-1: The two debug timeline page-wire cases record the toast buttons with `type` before `class`, the order the page sends, and both tests pass.
 - F1311: The workbench files list names the four component modules that the pages import and lists components-sidebar.js once, so the staged frontend holds them.
 - F1217-17-3-6: The page-wire cases record the declared midnight colours and the whole token set of the page.
