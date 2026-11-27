@@ -296,6 +296,281 @@ lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-rang
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F1266",
+    implementation: [
+      { file: "packages/workbench-mygo/src/plugin_operations.go", symbol: "Folders  int             `json:\"folders\"`" },
+    ],
+    tests: [
+      { file: "packages/workbench-mygo/src/plugin_folders_test.go", id: "TestThePluginStateReadsTheFolderCount" },
+      { file: "packages/workbench-mygo/tests/plugin_operations_test.go", id: "TestTheFolderCountEventReadsThePluginStateAgain" },
+    ],
+    expected: "The mygo workbench reads the plugin folder count of pluginsState as folders and reads the plugin state again on plugins-folders-changed.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1267",
+    implementation: [
+      { file: "packages/host/go/src/plugins.go", symbol: "(docs/spec/installation.md#plugin-operations-in-the-application)" },
+      { file: "packages/host/rust/src/plugins.rs", symbol: "(docs/spec/installation.md#plugin-operations-in-the-application)" },
+    ],
+    tests: [
+      { file: "scripts/test/checklist.test.mjs", id: "check-docs fails on a section reference of a source, a message or a text whose document or anchor is missing" },
+    ],
+    expected: "The host sources cite the folder rules at docs/spec/installation.md#plugin-operations-in-the-application, a heading that the specification has, so sok-check docs reports no folder citation.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1268",
+    implementation: [
+      { file: "native/darwin/src/observe.h", symbol: "void sp_observe_remove_local_monitor(const char *source, id token);" },
+    ],
+    tests: [
+      { file: "native/darwin/tests/observe_test.m", id: "a removal is one event at the level info after its registration, with its count, and a nil token is one error event" },
+    ],
+    expected: "Each removal of a local event monitor of a document view stores native.observe.removed through sp_observe_remove_local_monitor, so the log pairs it with its registration.",
+    levels: ["native"],
+  },
+  {
+    id: "F1269",
+    implementation: [
+      { file: "packages/workbench-mygo/tests/shell_test.go", symbol: "{\"id\": \"fieldprobe\", \"package\": \"f\", \"version\": \"1.0.0\"" },
+    ],
+    tests: [
+      { file: "packages/workbench-mygo/tests/split_test.go", id: "TestTheToolsOfAHeadFollowWhatTheCardCanDo" },
+    ],
+    expected: "The default host of the mygo tests installs the probe plugin fieldprobe that the test environment names, so the window shows its sections and no notice covers the head tools.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1272",
+    implementation: [
+      { file: "packages/host/go/src/view_reload.go", symbol: "func (s *Surfaces) ReloadView(surface string) error {" },
+    ],
+    tests: [
+      { file: "packages/host/go/src/view_probe_test.go", id: "TestTheEndOfTheViewStoresLetsTheirFolderBeRemoved" },
+    ],
+    expected: "The end of the view stores of a surface lets their folder be removed, with the nested document store created under an existing parent.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1273",
+    implementation: [
+      { file: "native/darwin/src/window_reveal.m", symbol: "bool sp_window_reveal_after_load(void *handle, char **error) {" },
+    ],
+    tests: [
+      { file: "native/darwin/tests/window_reveal_test.m", id: "a window whose page already loaded is prepared without an exception" },
+    ],
+    expected: "sp_window_reveal_after_load prepares and reveals a window whose page finished its load before the reveal, without an exception.",
+    levels: ["native"],
+  },
+  {
+    id: "F1274",
+    implementation: [
+      { file: "packages/window-check/catalog.mjs", symbol: "export const CORE_CATALOG = fileURLToPath(new URL(\"./core-events.json\", import.meta.url));" },
+    ],
+    tests: [
+      { file: "packages/window-check/test/catalog.test.mjs", id: "the core catalog that the package ships is docs/spec/events.json" },
+    ],
+    expected: "The core event catalog of @soksak/window-check holds the events of F1268 and F1270 and equals docs/spec/events.json.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1275",
+    implementation: [
+      { file: "docs/spec/host-contract.md", symbol: "| `diagnostics.motion.sets-the-override-and-publishes-it` |" },
+      { file: "docs/spec/host-contract.md", symbol: "| `plugins.category.case-file-lists-the-categories` |" },
+    ],
+    tests: [
+      { file: "packages/host/go/src/diagnostics_motion_test.go", id: "TestDiagnosticMotionSetsTheOverrideAndPublishesIt" },
+      { file: "scripts/test/test-hosts.test.mjs", id: "every contract case of each host scope has a declaring test in the current sources" },
+    ],
+    expected: "Each behavior of the diagnostics motion, the positional window refusal and the plugin categories has a contract row of scope all, and each Go test and its Rust counterpart declare it.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1277",
+    implementation: [
+      { file: "packages/host/rust/tests/support/platform/darwin/surface_drawing.rs", symbol: "pub fn close_window(window: *mut c_void) -> Result<(), String> {" },
+    ],
+    tests: [
+      { file: "packages/host/rust/tests/surface_fixture_test.rs", id: "a_shown_surface_sends_the_drawing_state_of_its_region" },
+    ],
+    expected: "Each Rust surface test closes its window through its destruction event and judges drawing by the platform occlusion state.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1278",
+    implementation: [
+      { file: "scripts/test-hosts.mjs", symbol: "use \"all\" or \"<host>[, <host>] only: <reason>\"" },
+    ],
+    tests: [
+      { file: "scripts/test/test-hosts.test.mjs", id: "the scope all covers every host, and a list of hosts names each host with its reason" },
+    ],
+    expected: "The scope cell of each contract case is all or <host>[, <host>] only: <reason>, which the contract parser reads; the folder count case has the scope all since F1217-9-1-1 gave it every host.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1279",
+    implementation: [
+      { file: "docs/spec/diagnostics.md", symbol: "`error host plugin folders: <error>`" },
+      { file: "docs/spec/diagnostics.md", symbol: "`error host document boxes: the caller stopped waiting for the reply`" },
+    ],
+    tests: [
+      { file: "scripts/test/check-failure-table.test.mjs", id: "every error record that a host or the native library writes at a literal place is in the failure table of the diagnostics" },
+    ],
+    expected: "The failure table of the diagnostics lists error host plugin folders and error host document boxes with their conditions, in English and Korean.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1280",
+    implementation: [
+      { file: "native/darwin/src/host_callbacks.m", symbol: "const char *sp_host_callbacks_install(" },
+    ],
+    tests: [
+      { file: "native/darwin/tests/host_callbacks_test.m", id: "the native ABI declares 42 base and 7 diagnostic callbacks" },
+    ],
+    expected: "The native test of the host callbacks counts the 42 base callbacks that host_callbacks.h declares, document_boxed included.",
+    levels: ["native"],
+  },
+  {
+    id: "F1281",
+    implementation: [
+      { file: "docs/spec/host-contract.md", symbol: "| `notifications.identifier.window-and-surface` |" },
+      { file: "docs/spec/host-contract.md", symbol: "| `logging.clone-events` |" },
+    ],
+    tests: [
+      { file: "packages/host/go/src/notifications_identifier_test.go", id: "TestTheNotificationIdentifierIsTheWindowAndTheSurface" },
+      { file: "packages/host/go/src/projects_clone_test.go", id: "TestProjectCloneClonesTheAddressIntoTheTarget" },
+      { file: "scripts/test/test-hosts.test.mjs", id: "every contract case of each host scope has a declaring test in the current sources" },
+    ],
+    expected: "The clone, clone event and notification identifier tests declare contract cases that docs/spec/host-contract.md defines.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1285",
+    implementation: [
+      { file: "packages/workbench-mygo/src/errors_screen.go", symbol: "(docs/spec/notifications.md#sidebar-notice)" },
+      { file: "docs/spec/notifications.md", symbol: "## Sidebar notice" },
+    ],
+    tests: [
+      { file: "scripts/test/checklist.test.mjs", id: "check-docs fails on a section reference of a source, a message or a text whose document or anchor is missing" },
+    ],
+    expected: "The English notifications spec names its sidebar notice section Sidebar notice, and every reference to it uses the anchor sidebar-notice.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1288-1",
+    implementation: [
+      { file: "packages/host/rust/src/documents.rs", symbol: "fn log_refusal(&self, call: &ViewLogCall) -> Option<String> {" },
+    ],
+    tests: [
+      { file: "packages/host/rust/src/view_origin_test.rs", id: "a_runtime_log_of_another_generation_is_an_error_naming_both" },
+    ],
+    expected: "ViewChannels::log_refusal has no visibility wider than the type it takes, so the build reports no such warning, and the view origin tests call it.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1288",
+    implementation: [
+      { file: "packages/host/rust/src/documents.rs", symbol: "fn log_refusal(&self, call: &ViewLogCall) -> Option<String> {" },
+    ],
+    tests: [
+      { file: "packages/host/rust/src/view_origin_test.rs", id: "a_runtime_log_of_another_generation_is_an_error_naming_both" },
+    ],
+    expected: "A runtime.log call of a generation that is not the current view is refused in the Rust host, as in the Go host, with an error that names the plugin and generation of the call and of the view.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1292",
+    implementation: [
+      { file: "docs/spec/diagnostics.md", symbol: "`error host plugins-folders-changed: <" },
+    ],
+    tests: [
+      { file: "scripts/test/check-failure-table.test.mjs", id: "every error record that a host or the native library writes at a literal place is in the failure table of the diagnostics" },
+    ],
+    expected: "The failure table of the diagnostics lists the record error host plugins-folders-changed of the Rust host with its placeholder, in English and Korean.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1296",
+    implementation: [
+      { file: "packages/plugin-api/log-batch.js", symbol: "const lostEvents = queued + clockStated;" },
+    ],
+    tests: [
+      { file: "packages/plugin-api/test/log-batch-refused.test.mjs", id: "the bytes of a refused batch are the fields and the name of each lost event, the clock statement included" },
+    ],
+    expected: "The bytes of the lost events of a refused batch are the UTF-8 bytes of the fields and the name of each event, the clock statement included, without the queue overhead.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1297",
+    implementation: [
+      { file: "docs/spec/cases/page-wire/performance-relay-failure.json", symbol: "\"bytes\": \"$lost-bytes\"" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/performance.test.mjs", id: "a failed relay is reported with its event count and a failed switch rejects" },
+    ],
+    expected: "The page-wire case of the performance relay failure binds the bytes of its dropped batch as a page value, so a traced duration of any number of digits passes.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1300",
+    implementation: [
+      { file: "packages/workbench/owned-sessions.js", symbol: "if (!sidecar) throw new Error(`plugin ${id} declares no sessions`);" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/owned-sessions-open.test.mjs", id: "the owned session messages open, resize and end a session through the owner surface" },
+    ],
+    expected: "A surface of any plugin opens an owned session of a plugin that declares sessions, which is the rule that openOwnedSession checks and the plugin specification states.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1301",
+    implementation: [
+      { file: "packages/workbench/accounts.js", symbol: "// The logout program runs in the home before the record and the home go; a logout that fails keeps both and throws its reason." },
+    ],
+    tests: [
+      { file: "packages/workbench/test/accounts.test.mjs", id: "a remove runs the logout of the account before it removes the record and the home, and a failed logout keeps both" },
+    ],
+    expected: "core.accounts.remove runs the logout of the account in its home first; a failed logout keeps the record and the home and shows its error.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1305",
+    implementation: [
+      { file: "packages/workbench/accounts.js", symbol: "entries(statusErrors, plugin).set(id, error.message);" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/settings-accounts-error.test.mjs", id: "a failed status run shows its text as the error of its account row in the inline form, with no toast" },
+      { file: "packages/workbench/test/accounts.test.mjs", id: "showing a page runs status for each account in turn, a failure keeps the state before, and window-active reads again" },
+    ],
+    expected: "An account whose last status run failed shows the text of the failure as the error of its row, the status core.accounts has an error field per account, and a status run that reads the state clears it.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1307",
+    implementation: [
+      { file: "packages/workbench/accounts.js", symbol: "failure = error; // the status is read after every exit, and then the exit status is thrown." },
+    ],
+    tests: [
+      { file: "packages/workbench/test/accounts.test.mjs", id: "a login that exits with another status reads the status after its exit and still shows its failure" },
+    ],
+    expected: "The status of an account runs after every exit of its login program, and the login error is still shown; a cancelled login reads no status.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1308",
+    implementation: [
+      { file: "packages/workbench/accounts.js", symbol: "const SOURCE_MAX = 80;" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/settings-accounts.test.mjs", id: "the plugin page draws a row per account in the order of the names, with the buttons of its login" },
+      { file: "packages/workbench-mygo/src/accounts_source_test.go", id: "TestTheStatusReaderAcceptsASourceOfOneToEightyCharactersOrNull" },
+    ],
+    expected: "The status program of an account prints {login, source, until, usage} with source a text of 1 to 80 characters or null, and the row shows the source after the login text.",
+    levels: ["unit"],
+  },
+  {
     id: "F1245",
     implementation: [
       { file: "packages/sok/rust/src/sok.rs", symbol: "// default: null when the command names none, per docs/spec/events.json sok.status.read" },
