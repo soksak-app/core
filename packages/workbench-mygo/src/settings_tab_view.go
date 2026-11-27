@@ -194,6 +194,8 @@ type settingsGroup struct {
 	card bool
 	// footer is the text under the card of a card group, which stays outside the card (docs/spec/settings.md#order-rows).
 	footer string
+	// order says that the rows of the group are the rows of a side list, which stand in the design's order list (docs/spec/settings.md#order-rows).
+	order bool
 }
 
 // settingsModel is the card: its section buttons, its scope buttons, the folder of the project scope and its groups.
@@ -527,7 +529,7 @@ func (b *settingsBuilder) group(name, text string, rows ...settingsRow) {
 func (b *settingsBuilder) sideGroup(name, text, footer string, rows ...settingsRow) {
 	b.group(name, text, rows...)
 	group := &b.model.groups[len(b.model.groups)-1]
-	group.card, group.footer = true, footer
+	group.card, group.footer, group.order = true, footer, true
 }
 
 func (s *Shell) row(b *settingsBuilder, name string, control *SettingsControl) settingsRow {

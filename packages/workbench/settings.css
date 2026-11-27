@@ -1356,7 +1356,7 @@
   align-items: center;
   gap: var(--space-2);
   box-sizing: border-box;
-  min-height: var(--set-order-row-h);
+  height: var(--set-order-row-h);
   padding-top: 0;
   padding-right: var(--set-order-pad-end);
   padding-bottom: 0;

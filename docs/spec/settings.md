@@ -357,7 +357,7 @@ The group `창 사이드바` has the description `이 플러그인의 탭이 포
 
 The group `카드 사이드바` has the description `카드 안쪽 네 변. 세트를 고른 변만 보이고, 위에 있는 줄부터 자리를 잡는다. 순서는 이 플러그인의 카드에만 적용된다.` It works the same way with `card-<side>` links and the key `<plugin>.card.order`. It is shown for a plugin with a surface.
 
-Both groups draw their titles in the foreground colour at 12 points in weight 650 and their descriptions at 11.5 points. Their rows stand in one card with a border and a background, and a group draws no separator after it. A window row whose side the workspace hides shows the note `포커스 동안만 보임` beside its name while the plugin links a set to that side.
+Both groups draw their titles in the foreground colour at 12 points in weight 650 and their descriptions at 11.5 points. Their rows stand in one card with a border and a background, with the geometry of the Order list below, and a group draws no separator after it. A window row whose side the workspace hides shows the note `포커스 동안만 보임` beside its name while the plugin links a set to that side.
 
 Every plugin has the window selectors and the card selectors that its declaration allows. The plugin declares its own settings, sections and accounts, and the core page names no plugin and no plugin setting.
 
@@ -558,6 +558,8 @@ The state badge is `설치됨` (ok, state `ok`), `다름` (warn, state `missing`
 `core.setup.check` takes no parameters, reads the parts again and answers `{parts}`. `core.setup.install` takes `{parts}`, a non-empty list of `skill` and `mcp` without repetition, runs the host call `setupInstall` and answers its `{parts}`. It fails with -32602 (invalid params) for another list, with the host error when the installation fails or another operation runs, and with "setup operations need a native host" without a host. The command `core.setup.change {part, enabled}` accepts `part: "path"` and a boolean `enabled`. It runs `setupChange` with the same parameters and answers `{parts}` after it saves and applies the preference. A failed read or operation shows through the error display, which writes it to the application log.
 
 ### Order rows
+
+The list is one box with a border of 1 point in `line2`, and its rows follow each other with no gap. Each row is `set-order-row-h` (32) high. The separator of each row after the first is 1 point high at the top of that row, inside its height, because every element uses border-box sizing. So the rows are 32 apart and the list is 4 × 32 + 2 high. The card around the list has the padding `set-row-pad-y` and `set-row-pad-x` (10 and 14) and a border of 1 point, as the design's `.c-card` and `.c-row.wide`.
 
 The Order component draws one ordered list of the four sides in one card. The order is the stored value of `key`, and each row is one side. Each row shows, from left to right:
 

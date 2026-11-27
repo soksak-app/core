@@ -14,7 +14,7 @@ import (
 
 func (s *Shell) drawSettingsRow(c *ui.Context, row settingsRow, pane settingsPane) {
 	if row.side {
-		s.drawSideRow(c, row, pane)
+		s.drawSideRow(c, row, pane, pane.orderRowH)
 		return
 	}
 	if row.card {
@@ -593,13 +593,22 @@ func (s *Shell) drawSettingsGroup(c *ui.Context, group settingsGroup, pane setti
 			}
 			return
 		}
-		card := ui.Column(c).FillWidth().Padding(pane.cardPadY, pane.cardPadX).Gap(pane.rowGap).Background(s.palette.Card).
-			Border(s.palette.BorderWidth, s.palette.Edge).Radius(s.palette.CardRadius()).Role(ui.RoleGroup).Label(group.name + " 카드")
-		card.Children(func() {
-			for _, row := range group.rows {
-				s.drawSettingsRow(c, row, pane)
-			}
-		})
+		if group.order {
+			// The card of a side list is the design's .c-card with the padding of its .c-row.wide, and the list stands in it.
+			card := ui.Column(c).FillWidth().Padding(pane.rowPadY, pane.rowPadX).Background(s.palette.Card).
+				Border(s.palette.BorderWidth, s.palette.Edge).Radius(s.palette.CardRadius()).Role(ui.RoleGroup).Label(group.name + " 카드")
+			card.Children(func() {
+				s.drawOrderList(c, group, pane)
+			})
+		} else {
+			card := ui.Column(c).FillWidth().Padding(pane.cardPadY, pane.cardPadX).Gap(pane.rowGap).Background(s.palette.Card).
+				Border(s.palette.BorderWidth, s.palette.Edge).Radius(s.palette.CardRadius()).Role(ui.RoleGroup).Label(group.name + " 카드")
+			card.Children(func() {
+				for _, row := range group.rows {
+					s.drawSettingsRow(c, row, pane)
+				}
+			})
+		}
 		if group.footer != "" {
 			ui.Text(c, group.footer).Wrap().LineHeight(pane.lineHeight).TextColor(s.palette.Muted).FontSize(pane.helpSize).Margin(pane.captionGap, 0, 0, 0)
 		}
@@ -639,12 +648,31 @@ func (s *Shell) drawSetCard(c *ui.Context, row settingsRow, pane settingsPane) {
 	})
 }
 
+// drawOrderList draws the rows of a side list as the design's .c-order: a list with a 1-point border of line2, whose rows are
+// set-order-row-h high in all, the separator of each row after the first inside its height, so the rows follow each other with no
+// gap (docs/spec/settings.md#order-rows).
+func (s *Shell) drawOrderList(c *ui.Context, group settingsGroup, pane settingsPane) {
+	ui.Column(c).FillWidth().Border(s.palette.BorderWidth, s.palette.Line2).Role(ui.RoleList).Label(group.name + " 순서").Children(func() {
+		for index, row := range group.rows {
+			if index == 0 {
+				s.drawSideRow(c, row, pane, pane.orderRowH)
+				continue
+			}
+			ui.Column(c).FillWidth().Height(pane.orderRowH).Children(func() {
+				ui.Box(c).FillWidth().Height(s.palette.BorderWidth).Background(s.palette.Edge)
+				s.drawSideRow(c, row, pane, pane.orderRowH-s.palette.BorderWidth)
+			})
+		}
+	})
+}
+
 // drawSideRow draws a row of the sidebar list (docs/spec/settings.md#pages) as the web grid of .set-side: the number, the name
 // that fills the row, the badges of the side, then the set select of set-order-select-w, the switch and the order buttons, with a
 // gap of space-2 between the columns. The list has no 260-point control column.
-func (s *Shell) drawSideRow(c *ui.Context, row settingsRow, pane settingsPane) {
-	ui.Row(c).FillWidth().MinHeight(pane.rowH).Gap(pane.rowGap).AlignItems(ui.Center).Children(func() {
-		ui.Text(c, row.number).FontSize(s.textControl()).TextColor(s.palette.Muted)
+func (s *Shell) drawSideRow(c *ui.Context, row settingsRow, pane settingsPane, height float32) {
+	ui.Row(c).FillWidth().Height(height).Padding(0, pane.orderPadEnd, 0, pane.orderPadStart).Gap(pane.rowGap).AlignItems(ui.Center).
+		Role(ui.RoleListItem).Children(func() {
+		ui.Text(c, row.number).Width(pane.orderN).FontSize(s.textControl()).TextColor(s.palette.Muted)
 		ui.Row(c).Grow(1).Basis(0).MinWidth(0).Gap(pane.nameGap).AlignItems(ui.Center).Children(func() {
 			ui.Text(c, row.name).FontSize(s.textControl()).TextColor(s.palette.Fg)
 			if row.note != "" {
