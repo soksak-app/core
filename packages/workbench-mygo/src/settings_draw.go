@@ -42,6 +42,8 @@ type settingsPane struct {
 	// (.c-grp): its gap below, the gap and the indent of its label and its description, and the box of its rows with its radius, the
 	// padding of a row and the gap between label and control (docs/spec/settings.md#pages).
 	columnGap, grpGap, grpTitleGap, grpTextGap, grpIndent, boxR, boxRowPadY, boxRowPadX, boxColumnGap float32
+	// The number box of a slider (.set-num-w, .set-num-box, .set-unit): its width, the paddings of its text and the end of its unit.
+	numBoxW, numPadStart, numPadEnd, unitX float32
 }
 
 func (s *Shell) readSettingsPane() settingsPane {
@@ -69,8 +71,9 @@ func (s *Shell) readSettingsPane() settingsPane {
 		footH: metric("set-foot-h"), footPadX: metric("space-4"), toastH: metric("set-toast-h"), toastPadL: metric("set-toast-pad-l"), toastPadR: metric("space-1"), toastR: metric("set-r"),
 		columnGap: metric("space-2"), grpGap: metric("set-grp-gap"), grpTitleGap: metric("set-grp-t-gap"), grpTextGap: metric("set-grp-d-gap"),
 		grpIndent: metric("set-grp-indent"), boxR: metric("set-box-r"), boxRowPadY: metric("set-row-pad-y"), boxRowPadX: metric("set-row-pad-x"),
-		boxColumnGap: metric("set-row-gap"),
-		nameGap:      metric("space-1"), captionGap: metric("set-caption-gap"), lineHeight: metric("line-height"), tracking: s.sectionTracking(),
+		boxColumnGap: metric("set-row-gap"), numBoxW: metric("set-num-w"), numPadStart: metric("set-num-box-pad-start"), numPadEnd: metric("set-num-box-pad-end"),
+		unitX:   metric("set-unit-x"),
+		nameGap: metric("space-1"), captionGap: metric("set-caption-gap"), lineHeight: metric("line-height"), tracking: s.sectionTracking(),
 		helpSize: metric("set-text-help"), cardPadY: metric("space-2"), cardPadX: metric("space-3"),
 	}
 }

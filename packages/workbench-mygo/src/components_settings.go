@@ -785,7 +785,46 @@ func (s *Shell) drawSlider(c *ui.Context, control *SettingsControl, pane setting
 				plain.ring(p, ui.Rect{X: r.X, Y: r.Y - reach, W: r.W, H: thumb}, thumb/2, ring)
 			}
 		})
+		if control.numberBox {
+			s.drawNumberBox(c, control, shown, pane)
+			return
+		}
 		ui.Text(c, shown+control.unit).Width(s.chLength(c, "slide-value-w", s.textSmall())).TextAlign(ui.End).FontSize(s.textSmall()).TextColor(s.palette.Muted)
+	})
+}
+
+// drawNumberBox draws the value of a slider as an editable number box of the input height with the unit inside it (.set-num-w,
+// .set-num-box, .set-unit). A typed text runs the command of the slider at Return or when the box loses the focus; the settings store
+// refuses a text that is not a number or a number out of the bounds with its error (docs/spec/settings.md#controls).
+func (s *Shell) drawNumberBox(c *ui.Context, control *SettingsControl, shown string, pane settingsPane) {
+	w := &s.settingsTab
+	name, key := "core.settings-tab.number-value", control.item()
+	draft := "number:" + key
+	value, drafted := w.drafts[draft]
+	if !drafted {
+		value = shown
+	}
+	mono := s.options.Declared.ChromeValue("ui-mono-font")
+	plain := s.settingsPlain()
+	ui.Box(c).Width(pane.numBoxW).Height(pane.fieldH).Shrink(0).Children(func() {
+		s.binder.Control(c, name, control.Command.Name, key)
+		field := plain.field(c, s.binder.Bound(ui.TextInputBase(c, &value), name)).Label(key+" 값").Width(pane.numBoxW).Basis(pane.numBoxW).Height(pane.fieldH).
+			Padding(plain.PadY, pane.numPadEnd, plain.PadY, pane.numPadStart).Font(mono).FontSize(s.settingsText("set-text-sm")).TextAlign(ui.End)
+		if field.Changed() {
+			w.drafts[draft] = value
+			drafted = true
+		}
+		if drafted && (field.Submitted() || !field.Focused()) {
+			delete(w.drafts, draft)
+			if number, err := strconv.ParseFloat(strings.TrimSpace(value), 64); err == nil {
+				s.runControl(control, number)
+			} else {
+				s.runControl(control, value)
+			}
+		}
+		ui.Row(c).Absolute().Top(0).Bottom(0).Right(pane.unitX).AlignItems(ui.Center).IgnoreInput(true).Children(func() {
+			ui.Text(c, control.unit).NoWrap().FontSize(s.settingsText("set-text-xs")).TextColor(s.palette.Muted)
+		})
 	})
 }
 
