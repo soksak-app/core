@@ -49,6 +49,13 @@ test("a manifest with a page surface or with sections only is accepted", () => {
   assert.equal(settingDeclarations(address(""))["probe.home"].default, "");
   assert.equal(settingDeclarations(address("https://example.com/start"))["probe.home"].default, "https://example.com/start");
   assert.deepEqual(settingDeclarations(card)["probe.cursor.shape"].values, ["block", "beam"]);
+  // A Chip draws one chip per declared value (docs/spec/settings.md#controls).
+  const chips = { ...card, settings: pageOf({ component: "Chip", label: "칩", values: [{ value: "dom", label: "DOM" }], command: "probe.open" }) };
+  assert.equal(validateManifest(chips).settings[0].sections[0].items[0].values[0].value, "dom");
+  // An Order stores the four sides, each once (docs/spec/settings.md#controls).
+  const order = { ...card, settings: pageOf({ component: "Order", key: "side.order", label: "순서", default: ["top", "left", "right", "bottom"] }) };
+  assert.deepEqual(settingDeclarations(order)["probe.side.order"], { type: "order", default: ["top", "left", "right", "bottom"], values: ["left", "right", "top", "bottom"],
+    label: "순서", description: undefined, plugin: "probe", key: "side.order" });
   const background = { sidecar: "@scope/sidecar-worker", operation: "open" };
   assert.equal(validateManifest({ ...card, surface: { composition: { kind: "view", page: "ui/page.html", regions: [{ name: "page", kind: "document", input: "native" }], overlays: [] } }, background }).background.operation, "open");
   const withSettings = { ...background, settings: { shape: "cursor.shape" } };
@@ -104,6 +111,7 @@ test("a manifest is rejected for each invalid field", () => {
     [{ ...card, settings: pageOf({ component: "Text", key: "font.family", label: "이름", kind: "text", default: "too long", maxLength: 3 }) }, /string default and maxLength/],
     [{ ...card, settings: pageOf({ component: "Text", key: "font.family", label: "글꼴", kind: "text", default: "Mono", maxLength: 0 }) }, /string default and maxLength/],
     [{ ...card, settings: pageOf({ component: "Text", key: "font.family", label: "글꼴", kind: "text", default: "Mono", maxLength: 8, values: [] }) }, /unknown field values/],
+    [{ ...card, settings: pageOf({ component: "Order", key: "win.order", label: "순서", default: ["left", "left", "top", "bottom"] }) }, /default must hold the four sides, each once/],
   ];
   for (const [manifest, message] of cases) assert.throws(() => validateManifest(manifest), message);
 });

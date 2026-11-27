@@ -26,7 +26,7 @@
 
 import { host as bridge } from "@soksak/runtime";
 import { log, surfaces as host } from "./host.js";
-import { checkSidebarReferences, isSettingAddress, validateSidebars } from "@soksak/plugin-api";
+import { checkSidebarReferences, isSettingAddress, settingDeclarations, validateSidebars } from "@soksak/plugin-api";
 import { effectiveSettings } from "./settings-scope.js";
 import { chooseLink, resolveSidebar } from "./sidebar-sets.js";
 import { TEXT_STEPS, notifyTextSize } from "./text-size.js";
@@ -258,6 +258,9 @@ function validateValue(key, value) {
   if (definition.type === "address" && !isSettingAddress(value)) {
     throw new Error(`Invalid setting ${key}: address value must be empty or an http or https address`);
   }
+  if (definition.type === "order" && !(Array.isArray(value) && value.length === definition.values.length && definition.values.every((side) => value.includes(side)))) {
+    throw new Error(`Invalid setting ${key}: order value must hold the four sides, each once`);
+  }
   if (definition.type === "plugin" && !(typeof value === "string" && /^[a-z][a-z0-9-]*$/.test(value))) {
     throw new Error(`Invalid setting ${key}: plugin value must be a plugin id`);
   }
@@ -376,9 +379,9 @@ export function setPluginSettings(manifests, applicationValues = {}, categoryPlu
     // Each plugin has the side orders of its window sidebars, and of its card sidebars when it has a surface (docs/spec/settings.md#plugin-page).
     defaults[`${manifest.id}.win.order`] = [...ORDERS.sidebarOrder];
     if (manifest.surface !== undefined) defaults[`${manifest.id}.card.order`] = [...ORDERS.sidebarOrder];
-    // default: settings is an optional field of plugin.json, and without it the plugin has no settings (docs/spec/plugins.md).
-    for (const [local, definition] of Object.entries(manifest.settings ?? {})) {
-      const key = `${manifest.id}.${local}`;
+    // The stored settings of a plugin are the keyed items of its settings pages (docs/spec/settings.md#declarations); a plugin without
+    // settings declares none.
+    for (const [key, { key: local, ...definition }] of Object.entries(settingDeclarations(manifest))) {
       if (pluginDefinitions.has(key) || Object.hasOwn(defaults, key)) {
         throw new Error(`duplicate setting: ${key}`);
       }

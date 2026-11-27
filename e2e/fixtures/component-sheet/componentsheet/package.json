@@ -1,0 +1,11 @@
+{
+  "name": "@sok-check/componentsheet",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "description": "Window check fixture: one settings page with each form component of the settings declaration once, for the component comparison.",
+  "license": "MIT",
+  "repository": "git+https://github.com/soksak-app/core.git",
+  "engines": { "soksak": "*" },
+  "files": ["plugin.json", "ui"]
+}

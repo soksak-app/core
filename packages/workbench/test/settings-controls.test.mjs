@@ -7,12 +7,7 @@ import { startSettingsTab, openSettingsTab } from "./support/settings-tab-window
 const FIXTURE = {
   id: "fixture", name: "Fixture", description: "Fixture card.", mark: "f", icon: "<path/>",
   surface: { composition: { kind: "view", page: "ui/page.html", regions: [{ name: "page", kind: "document", input: "native" }], overlays: [] } },
-  settings: {
-    shape: { label: "모양", type: "enum", values: ["block", "underline", "beam"], default: "block" },
-    columns: { label: "열", type: "integer", minimum: 20, maximum: 400, default: 80 },
-    family: { label: "글꼴", type: "string", maxLength: 40, default: "Menlo" },
-    home: { label: "홈 주소", type: "address", default: "" },
-  },
+  settings: [{ id: "main", label: "설정", sections: [{ id: "main", label: "설정", items: [{ component: "Segmented", key: "shape", label: "모양", values: [{ value: "block", label: "block" }, { value: "underline", label: "underline" }, { value: "beam", label: "beam" }], default: "block" }, { component: "Slider", key: "columns", label: "열", min: 20, max: 400, step: 1, unit: "", default: 80 }, { component: "Text", key: "family", label: "글꼴", kind: "text", maxLength: 40, default: "Menlo" }, { component: "Text", key: "home", label: "홈 주소", kind: "address", default: "" }] }] }],
 };
 
 const ctx = await startSettingsTab(null, {
@@ -103,13 +98,13 @@ test("the sizes are sliders or steppers and the memory delay is bounded in minut
 test("a plugin page shows its declared settings with their controls", async () => {
   await ctx.run("core.settings-tab.plugin", { plugin: "fixture" });
   assert.equal((await ctx.status("core.settings-tab")).plugin, "fixture");
-  assert.equal((await controlOf("fixture.shape")).name, "core.settings-tab.choice");
+  assert.equal((await controlOf("fixture.shape")).name, "core.settings-tab.segmented");
   // Three values are a segment with one button per value, in the declared order.
-  assert.deepEqual((await controls()).filter((item) => item.key === "fixture.shape").map((item) => item.label), ["block", "underline", "beam"]);
+  assert.deepEqual((await controls()).filter((item) => item.key === "fixture.shape" && item.name === "core.settings-tab.choice").map((item) => item.label), ["block", "underline", "beam"]);
   // An integer over the range 20 to 400 is a slider, the same as the memory delay.
   assert.equal((await controlOf("fixture.columns")).name, "core.settings-tab.set");
   for (const key of ["fixture.family", "fixture.home"]) {
-    assert.ok(document.querySelector(`[data-set="${key}"]`).classList.contains("text-field"), `${key} does not fill its row`);
+    assert.ok(document.querySelector(`[data-set="${key}"]`).closest(".set-text-w"), `${key} does not fill its row`);
   }
 });
 

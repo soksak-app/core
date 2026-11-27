@@ -15,7 +15,7 @@ const ctx = await startSettingsTab(null, {
     }, { plugins: [
       { id: "cli", package: "@fixture/cli", version: "1.0.0", folder: "/installed/plugin", manifest: {
         id: "cli", name: "씨엘아이", description: "명령 도구.", mark: "c", icon: "<path/>", surface: SURFACE, requires: ["terminal"],
-        settings: { shell: { type: "plugin", category: "terminal", label: "셸", description: "셸로 쓸 터미널 플러그인." } },
+        settings: [{ id: "main", label: "설정", sections: [{ id: "main", label: "설정", items: [{ component: "Select", key: "shell", category: "terminal", label: "셸", description: "셸로 쓸 터미널 플러그인." }] }] }],
       } },
       { id: "term", package: "@fixture/term", version: "1.0.0", folder: "/installed/plugin", manifest: {
         id: "term", name: "터미널", description: "터미널 표면.", mark: "t", icon: "<path/>", surface: SURFACE, categories: ["terminal"],
@@ -28,9 +28,10 @@ const ctx = await startSettingsTab(null, {
 test("the plugin page shows a select of the plugins of its category by name, with the one plugin selected", async () => {
   await openSettingsTab(ctx);
   await ctx.run("core.settings-tab.plugin", { plugin: "cli" });
-  const select = document.querySelector('select[data-set="cli.shell"]');
+  const select = document.querySelector('.set-select[data-set="cli.shell"]');
   assert.ok(select, "the plugin setting is not drawn as a select box");
-  assert.deepEqual([...select.options].map((option) => [option.value, option.textContent]), [["term", "터미널"]],
+  select.click();
+  assert.deepEqual([...select.parentElement.querySelectorAll('[role="option"]')].map((option) => [JSON.parse(option.dataset.params).value, option.textContent]), [["term", "터미널"]],
     "the select does not list the plugins of the category by name");
   assert.equal(select.value, "term", "the one plugin of the category is not selected");
 });

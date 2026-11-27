@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { startSettingsTab } from "./support/settings-tab-window.mjs";
 
-await startSettingsTab(null);
+const ctx = await startSettingsTab(null);
 const sheet = await import("../settings-declared.js");
 const { declaredPage } = sheet;
 
@@ -66,11 +66,14 @@ test("a choice component whose values do not hold the shown value refuses the pa
   assert.throws(() => declaredPage(broken), /settings page probe, section look, item 0: .*dark/);
 });
 
-test("a page of every component of the set draws each item with its component", () => {
-  const { registerSource } = sheet;
-  registerSource("probe.badges", () => [{ label: "설치됨", tone: "ok" }, { label: "다름", tone: "warn" }]);
-  registerSource("probe.status", () => [{ id: "mcp", label: "MCP 등록", path: "~/.claude.json", state: "differs" }]);
-  assert.throws(() => registerSource("probe.status", () => []), /settings source probe.status already has a reader/);
+test("a page of every component of the set draws each item with its component", async () => {
+  // The sources are statuses, read through the path of every status reader.
+  const list = { type: "array", items: { type: "object" } };
+  ctx.registry.declare("core", { status: [{ name: "core.probe.badges", description: "Badges.", schema: list },
+    { name: "core.probe.status", description: "Parts.", schema: list }, { name: "core.probe.text", description: "Text.", schema: { type: "string" } }], commands: [], element: [] });
+  ctx.registry.status("core.probe.badges", () => [{ label: "설치됨", tone: "ok" }, { label: "다름", tone: "warn" }], () => () => {});
+  ctx.registry.status("core.probe.status", () => [{ id: "mcp", label: "MCP 등록", path: "~/.claude.json", state: "differs" }], () => () => {});
+  ctx.registry.status("core.probe.text", () => "text", () => () => {});
   const items = [
     { component: "Button", label: "모두 설치", variant: "primary", command: "core.settings.open" },
     { component: "Toggle", key: "dim", label: "흐리게" },
@@ -80,13 +83,17 @@ test("a page of every component of the set draws each item with its component", 
     { component: "Number", key: "size", label: "글자 크기", min: 10, max: 20, unit: "px" },
     { component: "Slider", key: "gap", label: "통로", min: 0, max: 32, step: 1, unit: "px" },
     { component: "Search", label: "설정 검색", command: "core.settings-tab.find" },
-    { component: "Badge", label: "상태", source: "probe.badges" },
+    { component: "Badge", label: "상태", source: "core.probe.badges" },
     { component: "Chip", label: "칩", values: [{ value: "dom", label: "DOM" }], command: "core.settings.open" },
     { component: "Order", key: "sidebarOrder", label: "순서" },
     { component: "Theme", key: "theme", label: "테마" },
-    { component: "Status", label: "연동", source: "probe.status", commands: ["core.setup.check"] },
+    { component: "Status", label: "연동", source: "core.probe.status", commands: ["core.setup.check"] },
   ];
-  const [section] = sheet.declaredPage({ id: "sheet", label: "시트", sections: [{ id: "all", label: "전부", items }] });
+  const declared = { id: "sheet", label: "시트", sections: [{ id: "all", label: "전부", items }] };
+  // The first draw starts to follow the sources, whose values arrive after it; the next draw shows them.
+  sheet.declaredPage(declared);
+  await new Promise((resolve) => window.setTimeout(resolve, 0));
+  const [section] = sheet.declaredPage(declared);
   const rows = [...section.querySelectorAll(":scope > .set-row")];
   assert.deepEqual(rows.map((el) => el.dataset.component), items.map((item) => item.component));
   const part = (index, selector) => rows[index].querySelector(selector);
@@ -105,6 +112,11 @@ test("a page of every component of the set draws each item with its component", 
   assert.ok(part(11, ".set-themes"), "Theme");
   assert.equal(part(12, ".set-status__row .set-badge").textContent, "다름");
   assert.equal(part(12, ".set-status__row button").dataset.command, "core.setup.check");
-  const missing = { id: "sheet", label: "시트", sections: [{ id: "all", label: "전부", items: [{ component: "Badge", label: "상태", source: "probe.none" }] }] };
-  assert.throws(() => sheet.declaredPage(missing), { message: "settings page sheet, section all, item 0: settings source probe.none has no reader" });
+  const unpublished = { id: "sheet", label: "시트", sections: [{ id: "all", label: "전부", items: [{ component: "Badge", label: "상태", source: "probe.none" }] }] };
+  const [empty] = sheet.declaredPage(unpublished);
+  assert.equal(empty.querySelectorAll(".set-badge").length, 0, "a source that no surface publishes draws an entry");
+  const text = { id: "sheet", label: "시트", sections: [{ id: "all", label: "전부", items: [{ component: "Badge", label: "상태", source: "core.probe.text" }] }] };
+  sheet.declaredPage(text);
+  await new Promise((resolve) => window.setTimeout(resolve, 0));
+  assert.throws(() => sheet.declaredPage(text), { message: 'settings page sheet, section all, item 0: settings source core.probe.text is "text", which is not a list' });
 });

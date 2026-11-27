@@ -9,12 +9,7 @@ import { startSettingsTab, openSettingsTab } from "./support/settings-tab-window
 const FIXTURE = {
   id: "fixture", name: "Fixture", description: "Fixture card.", mark: "f", icon: "<path/>",
   surface: { composition: { kind: "view", page: "ui/page.html", regions: [{ name: "page", kind: "document", input: "native" }], overlays: [] } },
-  settings: {
-    shape: { label: "모양", type: "enum", values: ["block", "underline", "beam"], default: "block" },
-    columns: { label: "열", type: "integer", minimum: 20, maximum: 400, default: 80 },
-    family: { label: "글꼴", type: "string", maxLength: 40, default: "Menlo" },
-    home: { label: "홈 주소", type: "address", default: "" },
-  },
+  settings: [{ id: "main", label: "설정", sections: [{ id: "main", label: "설정", items: [{ component: "Segmented", key: "shape", label: "모양", values: [{ value: "block", label: "block" }, { value: "underline", label: "underline" }, { value: "beam", label: "beam" }], default: "block" }, { component: "Slider", key: "columns", label: "열", min: 20, max: 400, step: 1, unit: "", default: 80 }, { component: "Text", key: "family", label: "글꼴", kind: "text", maxLength: 40, default: "Menlo" }, { component: "Text", key: "home", label: "홈 주소", kind: "address", default: "" }] }] }],
 };
 
 const ctx = await startSettingsTab(null, {
@@ -186,5 +181,5 @@ test("a change of a plugin text field redraws its row only", async () => {
   const before = rows();
   await ctx.run("core.settings.change", { key: "fixture.family", value: "Courier", scope: "common" });
   assertOnlyRowsDrawn(before, rows(), ["fixture.family"]);
-  assert.equal(rowOf("fixture.family").querySelector("input.text-field").value, "Courier");
+  assert.equal(rowOf("fixture.family").querySelector("input.set-input").value, "Courier");
 });

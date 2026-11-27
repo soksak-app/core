@@ -35,7 +35,7 @@ registerPlugin({ id: "probe-bare", surface: () => null, menu: null, plugins: [] 
 // The plugin probe-reader lists the package of the plugin other in its dependencies, so its views read and follow the project data of other.
 registerPlugin({ id: "probe-reader", surface: () => null, menu: null, plugins: ["other"] });
 registerPlugin({ id: "fixture-unload", surface: () => null, plugins: [] });
-setPluginSettings([{ id: "probe", settings: { home: { label: "홈 주소", type: "address", default: "https://example.test" } } }]);
+setPluginSettings([{ id: "probe", settings: [{ id: "main", label: "설정", sections: [{ id: "main", label: "설정", items: [{ component: "Text", key: "home", label: "홈 주소", kind: "address", default: "https://example.test" }] }] }] }]);
 globalThis.location = new URL("http://soksak.test/index.html");
 // The first flush of the events of the page reads the clock of the host, which belongs to the start of the page and not to a test.
 const { flushEvents, recordWorkbenchStart } = await import("../page-log.js");

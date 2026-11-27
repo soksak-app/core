@@ -26,12 +26,7 @@ async function start(t) {
 
   const memory = { common: {}, projects: [], refusals: 0 };
   const settings = await import("../settings.js");
-  settings.setPluginSettings([{ id: "fixture", settings: {
-    shape: { label: "모양", type: "enum", values: ["block", "beam"], default: "block" },
-    columns: { label: "열", type: "integer", minimum: 20, maximum: 400, default: 80 },
-    family: { label: "글꼴", type: "string", maxLength: 40, default: "Menlo" },
-    home: { label: "홈 주소", type: "address", default: "" },
-  } }]);
+  settings.setPluginSettings([{ id: "fixture", settings: [{ id: "main", label: "설정", sections: [{ id: "main", label: "설정", items: [{ component: "Segmented", key: "shape", label: "모양", values: [{ value: "block", label: "block" }, { value: "beam", label: "beam" }], default: "block" }, { component: "Slider", key: "columns", label: "열", min: 20, max: 400, step: 1, unit: "", default: 80 }, { component: "Text", key: "family", label: "글꼴", kind: "text", maxLength: 40, default: "Menlo" }, { component: "Text", key: "home", label: "홈 주소", kind: "address", default: "" }] }] }] }]);
   await settings.connectSettings({
     snapshot: async () => structuredClone(memory),
     settings: async (id, values) => {
