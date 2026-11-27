@@ -68,6 +68,8 @@ type SidebarMetrics struct {
 	CardHeadGap, CardHeadPad float32
 	// Warn is the color of a warning in a status line, which the host gives through its options.
 	Warn ui.Color
+	// Missing is the look of the missing note of a missing plugin, which the host gives through its options.
+	Missing MissingLook
 	// FoldButton and FoldIcon are the sizes of the fold control of a status line and of its icon.
 	FoldButton float32
 	FoldIcon   float32
@@ -250,8 +252,8 @@ func DrawSidebar(c *ui.Context, binder *Binder, frame SidebarFrame, metrics Side
 	room := height - bandTop - bandBottom
 	inset := frame.SetInsets
 	setWidth := max(float32(0), width-inset.Left-inset.Right)
-	// The warning lines stand above the set, one row each, and take their room from the set.
-	topRoom := float32(len(frame.MissingLines)) * metrics.FootH
+	// The warning lines stand above the set and take their room from the set.
+	topRoom := missingRoom(c, frame, metrics, width)
 	setRoom := max(float32(0), room-inset.Top-inset.Bottom-topRoom)
 	// The group of the sidebar is its set, as the page names its container when it draws a set, and the set holds no status line. A
 	// sidebar without a set is a group as a whole and has no element.

@@ -68,7 +68,7 @@ test("the sidebar missing note is a grid of the warn icon and the text, with the
   assert.match(note, /line-height:\s*var\(--sidebar-miss-lh\)/);
   assert.match(note, /font-size:\s*var\(--sidebar-miss-text\)/);
   assert.match(note, /font-family:\s*var\(--font-sans\)/);
-  assert.match(rule(".missing-line--sidebar .missing-line__button"), /grid-column:\s*2/);
+  assert.match(rule(".missing-line--sidebar > .set-btn"), /grid-column:\s*2/);
 });
 
 test("the sidebar missing line draws the design warn icon before its text", () => {

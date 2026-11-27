@@ -83,6 +83,8 @@ const (
 	// controlChip is a section chip of a set, and controlBadge a badge of a row (docs/spec/settings.md#pages).
 	controlChip
 	controlBadge
+	// controlMissing is the missing note of a plugin whose sections a set holds and cannot draw.
+	controlMissing
 )
 
 // ControlCommand is the command of a control, without the value that the control adds.
@@ -159,6 +161,8 @@ type SettingsControl struct {
 	browse   *SettingsControl // the button of a folder control, which chooses another folder
 	// strong says that a caption is a name in the text color at weight 600 and the control size, as the name of a set card (.set-set__head).
 	strong bool
+	// missing is the warning of a missing plugin that a controlMissing draws as the missing note (docs/spec/plugins.md#missing-plugins).
+	missing *MissingLine
 }
 
 // accountRow is the content of a row of the group Accounts: the line of the account, its usage lines and its controls.

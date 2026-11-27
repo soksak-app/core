@@ -75,6 +75,8 @@ type SidebarsOptions struct {
 	Plugin func(id string) PluginLine
 	// Warn returns the color of a warning line.
 	Warn func() ui.Color
+	// Missing returns the look of the missing note at the settings of the window; the sidebars need it.
+	Missing func() MissingLook
 	// Notices is the notice store that holds the warning of each missing plugin of a sidebar (docs/spec/notifications.md#sidebar-notice).
 	Notices *ShownErrors
 	// Changed runs after a command changed a choice, so the space stores it and a frame shows it.
@@ -143,6 +145,10 @@ func NewSidebars(options SidebarsOptions) (*Sidebars, error) {
 	// A warning of a missing plugin is a notice, so the sidebars need the store that shows it (docs/spec/notifications.md#sidebar-notice).
 	if options.Notices == nil {
 		return nil, errors.New("the sidebars need the notice store of the missing-plugin warnings")
+	}
+	// The sidebars draw the warning of a missing plugin as the missing note of the settings design (docs/spec/plugins.md#missing-plugins).
+	if options.Missing == nil {
+		return nil, errors.New("the sidebars need the look of the missing note")
 	}
 	s := &Sidebars{options: options, metrics: metrics, divider: divider, sections: map[string]section{}, plugins: map[string]bool{},
 		choices: map[string]*SidebarChoice{}, missing: &missingNotices{store: options.Notices, shown: map[string]map[string]string{}, errors: map[string]map[string]bool{}}}
@@ -520,6 +526,7 @@ func (s *Sidebars) drawnMetrics() SidebarMetrics {
 	if s.options.Warn != nil {
 		metrics.Warn = s.options.Warn()
 	}
+	metrics.Missing = s.options.Missing()
 	return metrics
 }
 
