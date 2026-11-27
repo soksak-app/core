@@ -23,7 +23,11 @@
         "ok": "#4cc38a",
         "warn": "#f0a33a",
         "bg4": "#212331",
-        "line2": "#33364c"
+        "line2": "#33364c",
+        "bg1": "#12141c",
+        "fg2": "#afb1bb",
+        "fg3": "#888a96",
+        "acc-soft": "#7b82ff2b"
       },
       "light": {
         "bg": "#eef0f4",
@@ -39,7 +43,11 @@
         "ok": "#17784c",
         "warn": "#9e5000",
         "bg4": "#ebebf0",
-        "line2": "#c4c6cf"
+        "line2": "#c4c6cf",
+        "bg1": "#fefefe",
+        "fg2": "#494c5a",
+        "fg3": "#636574",
+        "acc-soft": "#4a50d02b"
       }
     },
     {
@@ -65,7 +73,11 @@
         "ok": "#4cc38a",
         "warn": "#f0a33a",
         "bg4": "#22272f",
-        "line2": "#363e4a"
+        "line2": "#363e4a",
+        "bg1": "#13161b",
+        "fg2": "#afb4bb",
+        "fg3": "#888d96",
+        "acc-soft": "#88c0d02b"
       },
       "light": {
         "bg": "#eceff4",
@@ -81,7 +93,11 @@
         "ok": "#17784c",
         "warn": "#9e5000",
         "bg4": "#ebedef",
-        "line2": "#c5c9ce"
+        "line2": "#c5c9ce",
+        "bg1": "#fefefe",
+        "fg2": "#49505a",
+        "fg3": "#636974",
+        "acc-soft": "#2d6b862b"
       }
     },
     {
@@ -107,7 +123,11 @@
         "ok": "#4cc38a",
         "warn": "#f0a33a",
         "bg4": "#113740",
-        "line2": "#1b5665"
+        "line2": "#1b5665",
+        "bg1": "#0a1f24",
+        "fg2": "#afb9bb",
+        "fg3": "#889396",
+        "acc-soft": "#e8742c2b"
       },
       "light": {
         "bg": "#fdf6e3",
@@ -123,7 +143,11 @@
         "ok": "#17784c",
         "warn": "#9e5000",
         "bg4": "#e6f1f4",
-        "line2": "#bad3d9"
+        "line2": "#bad3d9",
+        "bg1": "#fdfefe",
+        "fg2": "#49565a",
+        "fg3": "#637074",
+        "acc-soft": "#ad4d182b"
       }
     },
     {
@@ -149,7 +173,11 @@
         "ok": "#4cc38a",
         "warn": "#f0a33a",
         "bg4": "#213028",
-        "line2": "#344b3e"
+        "line2": "#344b3e",
+        "bg1": "#131b16",
+        "fg2": "#afbbb4",
+        "fg3": "#88968e",
+        "acc-soft": "#d8a6402b"
       },
       "light": {
         "bg": "#eef4f0",
@@ -165,7 +193,11 @@
         "ok": "#17784c",
         "warn": "#9e5000",
         "bg4": "#ebefed",
-        "line2": "#c5cec9"
+        "line2": "#c5cec9",
+        "bg1": "#fefefe",
+        "fg2": "#495a50",
+        "fg3": "#63746a",
+        "acc-soft": "#7f5c0e2b"
       }
     },
     {
@@ -191,7 +223,11 @@
         "ok": "#4cc38a",
         "warn": "#f0a33a",
         "bg4": "#35241d",
-        "line2": "#53382d"
+        "line2": "#53382d",
+        "bg1": "#1e1410",
+        "fg2": "#bbb3af",
+        "fg3": "#968c88",
+        "acc-soft": "#f08c422b"
       },
       "light": {
         "bg": "#faf0ea",
@@ -207,7 +243,11 @@
         "ok": "#17784c",
         "warn": "#9e5000",
         "bg4": "#f1ece9",
-        "line2": "#d1c6c1"
+        "line2": "#d1c6c1",
+        "bg1": "#fefefe",
+        "fg2": "#5a4e49",
+        "fg3": "#746863",
+        "acc-soft": "#a94c162b"
       }
     },
     {
@@ -233,7 +273,11 @@
         "ok": "#4cc38a",
         "warn": "#f0a33a",
         "bg4": "#28282a",
-        "line2": "#3e3f42"
+        "line2": "#3e3f42",
+        "bg1": "#161718",
+        "fg2": "#afb3bb",
+        "fg3": "#888d96",
+        "acc-soft": "#c9ced62b"
       },
       "light": {
         "bg": "#f1f3f5",
@@ -249,7 +293,11 @@
         "ok": "#17784c",
         "warn": "#9e5000",
         "bg4": "#ededee",
-        "line2": "#c9c9ca"
+        "line2": "#c9c9ca",
+        "bg1": "#fefefe",
+        "fg2": "#494f5a",
+        "fg3": "#636874",
+        "acc-soft": "#3b414b2b"
       }
     },
     {
@@ -275,7 +323,11 @@
         "ok": "#4cc38a",
         "warn": "#f0a33a",
         "bg4": "#202a32",
-        "line2": "#32424e"
+        "line2": "#32424e",
+        "bg1": "#12181c",
+        "fg2": "#afb6bb",
+        "fg3": "#889096",
+        "acc-soft": "#7cc0ea2b"
       },
       "light": {
         "bg": "#eef2f5",
@@ -291,7 +343,11 @@
         "ok": "#17784c",
         "warn": "#9e5000",
         "bg4": "#eaeef0",
-        "line2": "#c4cacf"
+        "line2": "#c4cacf",
+        "bg1": "#fefefe",
+        "fg2": "#49535a",
+        "fg3": "#636d74",
+        "acc-soft": "#1f6c992b"
       }
     },
     {
@@ -317,7 +373,11 @@
         "ok": "#4cc38a",
         "warn": "#f0a33a",
         "bg4": "#2d2032",
-        "line2": "#47324e"
+        "line2": "#47324e",
+        "bg1": "#19121c",
+        "fg2": "#b8afbb",
+        "fg3": "#928896",
+        "acc-soft": "#da7bd32b"
       },
       "light": {
         "bg": "#f4eefb",
@@ -333,7 +393,11 @@
         "ok": "#17784c",
         "warn": "#9e5000",
         "bg4": "#efeaf0",
-        "line2": "#ccc4cf"
+        "line2": "#ccc4cf",
+        "bg1": "#fefefe",
+        "fg2": "#56495a",
+        "fg3": "#6f6374",
+        "acc-soft": "#8e3d882b"
       }
     },
     {
@@ -359,7 +423,11 @@
         "ok": "#4cc38a",
         "warn": "#f0a33a",
         "bg4": "#322c20",
-        "line2": "#4e4432"
+        "line2": "#4e4432",
+        "bg1": "#1c1912",
+        "fg2": "#bbb7af",
+        "fg3": "#969188",
+        "acc-soft": "#e4b24f2b"
       },
       "light": {
         "bg": "#f2ede4",
@@ -375,7 +443,11 @@
         "ok": "#17784c",
         "warn": "#9e5000",
         "bg4": "#f0eeea",
-        "line2": "#cfcbc4"
+        "line2": "#cfcbc4",
+        "bg1": "#fefefe",
+        "fg2": "#5a5449",
+        "fg3": "#746e63",
+        "acc-soft": "#7d5a0f2b"
       }
     },
     {
@@ -401,7 +473,11 @@
         "ok": "#4cc38a",
         "warn": "#f0a33a",
         "bg4": "#292929",
-        "line2": "#404040"
+        "line2": "#404040",
+        "bg1": "#171717",
+        "fg2": "#bbafaf",
+        "fg3": "#968888",
+        "acc-soft": "#ededed2b"
       },
       "light": {
         "bg": "#ffffff",
@@ -417,7 +493,11 @@
         "ok": "#17784c",
         "warn": "#9e5000",
         "bg4": "#ededed",
-        "line2": "#c9c9c9"
+        "line2": "#c9c9c9",
+        "bg1": "#fefefe",
+        "fg2": "#5a4949",
+        "fg3": "#746363",
+        "acc-soft": "#1a1a1a2b"
       }
     }
   ],
