@@ -108,6 +108,7 @@
 - F1217-17-11-1: The link refusal test of the sidebars passes the notice store that the sidebars require, as docs/spec/notifications.md#sidebar-notices states.
 - F1290-14: The mygo sidebars draw their section, missing-plugin, side, grip, toggle and edge objects through components named as the web components.
 - F1290-14: The mygo missing-plugin line and the sidebar notice line are drawn by the components missingLine and sidebarNoticeLine.
+- F1250-4: The mygo plugin page draws the Theme, Chip and Search items: the swatches of the catalog, one chip per value with the × of a removable chip, and a search that runs its command with each typed text and keeps the text.
 - F1250-4: A mygo settings Button draws the variant of the design: secondary has the edge on the card, primary the rail, ghost no edge and muted text, and danger the no color mixed into its edge; a hover lays the inset or the faded no color over the fill.
 - F1250-4: The mygo foot of the settings tab shows the saving line `✓ 바꾼 값은 바로 저장된다` with and without the undo toast, under its rule.
 - F1250-4: The mygo page of a plugin draws its settings pages from the declaration: each section is a group with its boundary label, a Select lists the label and the hint of each value, Number is a stepper, and a Button draws its declared icon before its label.
