@@ -2726,6 +2726,105 @@ pub fn validate_manifest(value: &Value) -> Result<(), String> {
     Ok(())
 }
 
+/// The core declarations that a plugin's settings items name: the icon map and the shortcut commands of
+/// packages/workbench. Install checks each name against them, because the core shows no icon and no shortcut for a name it
+/// does not declare (docs/spec/settings.md#declarations).
+const CORE_WORKBENCH: &str = include_str!("../../../workbench/workbench.json");
+const CORE_SHORTCUTS: &str = include_str!("../../../workbench/shortcuts.json");
+
+/// Checks that the icons and the shortcut of the settings items of plugin.json are declared by the core files. It runs after
+/// validate_manifest, so the settings declaration has its shape.
+pub fn validate_core_references(value: &Value) -> Result<(), String> {
+    let manifest = value
+        .as_object()
+        .ok_or_else(|| "plugin.json: expected an object".to_string())?;
+    let Some(pages) = manifest.get("settings") else {
+        return Ok(());
+    };
+    let pages = pages
+        .as_array()
+        .ok_or_else(|| "plugin.json: settings must be an array".to_string())?;
+    let core: Value =
+        serde_json::from_str(CORE_WORKBENCH).map_err(|error| format!("workbench.json: {error}"))?;
+    let icons = core
+        .get("icons")
+        .and_then(Value::as_object)
+        .ok_or_else(|| "workbench.json: icons must be an object".to_string())?;
+    let shortcuts: Value =
+        serde_json::from_str(CORE_SHORTCUTS).map_err(|error| format!("shortcuts.json: {error}"))?;
+    let commands: Vec<&str> = shortcuts
+        .get("shortcuts")
+        .and_then(Value::as_array)
+        .ok_or_else(|| "shortcuts.json: shortcuts must be an array".to_string())?
+        .iter()
+        .filter_map(|entry| entry.get("command").and_then(Value::as_str))
+        .collect();
+    let where_ = format!("plugin {}", js_field_text(manifest, "id"));
+    let icon_error = |place: &str, icon: &str| {
+        setting_error(
+            &where_,
+            place,
+            &format!("icon {icon} is not in the icon map of workbench.json"),
+        )
+    };
+    for page in pages {
+        let page_map = page.as_object().ok_or_else(|| {
+            format!("{where_}: plugin.json settings: each page must be an object")
+        })?;
+        let page_id = js_field_text(page_map, "id");
+        let sections = page
+            .get("sections")
+            .and_then(Value::as_array)
+            .ok_or_else(|| format!("{where_}: plugin.json settings: sections must be an array"))?;
+        for section in sections {
+            let section_map = section.as_object().ok_or_else(|| {
+                format!("{where_}: plugin.json settings: each section must be an object")
+            })?;
+            let section_id = js_field_text(section_map, "id");
+            let items = section
+                .get("items")
+                .and_then(Value::as_array)
+                .ok_or_else(|| format!("{where_}: plugin.json settings: items must be an array"))?;
+            for (index, item) in items.iter().enumerate() {
+                let place = format!("page {page_id}, section {section_id}, item {index}");
+                match item.get("component").and_then(Value::as_str) {
+                    Some("Button") => {
+                        if let Some(icon) = item.get("icon").and_then(Value::as_str) {
+                            if !icons.contains_key(icon) {
+                                return Err(icon_error(&place, icon));
+                            }
+                        }
+                    }
+                    Some("Segmented") => {
+                        if let Some(map) = item.get("icons").and_then(Value::as_object) {
+                            for icon in map.values().filter_map(Value::as_str) {
+                                if !icons.contains_key(icon) {
+                                    return Err(icon_error(&place, icon));
+                                }
+                            }
+                        }
+                    }
+                    Some("Search") => {
+                        if let Some(shortcut) = item.get("shortcut").and_then(Value::as_str) {
+                            if !commands.contains(&shortcut) {
+                                return Err(setting_error(
+                                    &where_,
+                                    &place,
+                                    &format!(
+                                        "shortcut {shortcut} is not the command of an entry of shortcuts.json"
+                                    ),
+                                ));
+                            }
+                        }
+                    }
+                    _ => {}
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 #[path = "manifest_programs_test.rs"]
 mod programs_tests;
