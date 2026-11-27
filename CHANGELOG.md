@@ -7,6 +7,7 @@
 - F1290-14-4b: The section contract drops `actions`, the fold of a section and the section size: a sidebar has no divider, and the validators refuse a manifest with `actions` and a stored sidebar entry with `folded` or `sizes`.
 - F1290-23: The home path row labels the path with its colon, and its padding, gap and text size come from the declared empty-row metrics.
 - F1290-23: The project group caption is inset within the list by the declared group padding, at 11 points weight 650.
+- F1290-33: The icon of an activity is drawn by the component drawActivityIcon of components_activity.go.
 - F1290-33: The closed settings hint of the work screen is drawn by the component drawClosedHint of components_settings.go, and closed_hint.go holds the display condition.
 - F1304-3: The host call folderSave shows the save panel with a suggested folder name and answers the absolute path the person chose, or null, in the Go, Rust and mygo hosts, and refuses a name that is not one path element.
 - F1290-13-1-1: The read-all control of the notice center is disabled while no notice is unread, with the disabled look of the Button component: opacity from the declared chrome metric `button-disabled-opacity` (.45) and the not-allowed cursor.

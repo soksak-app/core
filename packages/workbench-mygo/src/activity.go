@@ -615,10 +615,8 @@ func (s *Shell) activityMark(text float32) (icon, gap float32) {
 // drawActivity draws the icon of activity, size wide, as the element name of item: an image with the declared name of the activity as
 // its label and tooltip, as drawActivity of packages/workbench/activity.js.
 func (s *Shell) drawActivity(c *ui.Context, name, item, activity string, size float32) ui.Element {
-	paint := fmt.Sprintf(`fill="none" stroke="currentColor" stroke-width="%g"`, s.metrics.activityStroke)
 	label := s.options.Declared.ActivityNames[activity]
-	return ui.Icon(s.binder.Name(c, name, item), s.declaredIcon("0 0 16 16", paint, s.options.Declared.Icons["activity-"+activity])).
-		Size(size, size).Shrink(0).TextColor(s.activityColor(activity)).Role(ui.RoleImage).Label(label).Tooltip(label)
+	return s.drawActivityIcon(c, name, item, activity, size, label)
 }
 
 // programError shows the error text of the program value of the tab in the error banner of the window with the source `program <tab>`,
