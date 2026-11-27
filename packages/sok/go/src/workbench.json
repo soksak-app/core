@@ -696,6 +696,7 @@
   "chrome": {
     "set-control-w": "260px",
     "set-menu-w": "204px",
+    "set-edit-label-w": "72px",
     "set-menu-pad-y": "10px",
     "set-menu-pad-x": "8px",
     "set-menu-gap": "1px",
