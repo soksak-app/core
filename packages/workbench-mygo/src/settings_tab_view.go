@@ -157,6 +157,8 @@ type SettingsControl struct {
 	mono     bool             // a text field of an address, which draws its text in the mono font
 	kbd      string           // the key text of the shortcut hint of a Search, or empty
 	browse   *SettingsControl // the button of a folder control, which chooses another folder
+	// strong says that a caption is a name in the text color at weight 600 and the control size, as the name of a set card (.set-set__head).
+	strong bool
 }
 
 // accountRow is the content of a row of the group Accounts: the line of the account, its usage lines and its controls.
@@ -182,9 +184,11 @@ type settingsRow struct {
 	// (docs/spec/settings.md#pages).
 	side   bool
 	number string
-	// card says that the row is a sidebar set drawn as the card of the design's .set-row, with its buttons in a second column
-	// (docs/spec/settings.md#sidebar-sets). current says that the card is the edited set, whose edge takes the focus color.
+	// card says that the row is a sidebar set drawn as the card of the design's .set-row, with the lines of its body in its first
+	// column and its controls, the actions, in a second column (docs/spec/settings.md#sidebar-sets). current says that the card is the
+	// edited set, whose edge takes the rail color.
 	card, current bool
+	lines         [][]*SettingsControl
 	// note is the focus note of a window side row, shown beside its name (docs/spec/settings.md#plugin-page).
 	note string
 	// indent says that the row depends on a parent setting, so it is indented under it, and disabled that its controls take no

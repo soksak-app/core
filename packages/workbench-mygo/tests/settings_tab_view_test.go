@@ -505,16 +505,16 @@ func TestTheSidebarsSectionCreatesEditsAndDeletesSets(t *testing.T) {
 		t.Fatalf("the new set is not edited: %+v", status)
 	}
 	// The add action appends the section that the select Add section… names (docs/spec/settings.md#pages).
-	// The edited set draws its chips in its row and in its editor, so each count is 2 per chip.
+	// The edited set draws its chips in its row and in its editor, and only the chips of the editor have the ×, so each count is 1 per chip.
 	before := len(status.labelsWithKeyPrefix("core.settings-tab.row-act", "remove:set-2:"))
 	f.run("core.settings.sets.row", map[string]any{"id": "set-2", "action": "add", "section": "acme.files"})
 	f.run("core.settings.sets.row", map[string]any{"id": "set-2", "action": "add", "section": "acme.git"})
 	status = f.modal()
-	if got := status.labelsWithKeyPrefix("core.settings-tab.row-act", "remove:set-2:"); len(got) != before+4 {
+	if got := status.labelsWithKeyPrefix("core.settings-tab.row-act", "remove:set-2:"); len(got) != before+2 {
 		t.Fatalf("after two adds the chips of the set show the removal acts %q, before %d", got, before)
 	}
 	f.run("core.settings.sets.row", map[string]any{"id": "set-2", "action": "remove", "index": 0})
-	if got := f.modal().labelsWithKeyPrefix("core.settings-tab.row-act", "remove:set-2:"); len(got) != before+2 {
+	if got := f.modal().labelsWithKeyPrefix("core.settings-tab.row-act", "remove:set-2:"); len(got) != before+1 {
 		t.Fatalf("after a removal the chips of the set show %q, before %d", got, before)
 	}
 	f.click("core.settings-tab.edit", "done:set-2")
