@@ -87,7 +87,9 @@ const COMPONENTS = {
     control: set.slider({ key: item.key, now: shownValue(item.key), min: item.min, max: item.max, step: item.step, unit: item.unit, label: item.label,
       disabled, scope: writeScope() }),
   }),
-  Search: (item) => ({ control: set.search({ placeholder: item.placeholder ?? item.label, command: item.command, expose: "core.settings-tab.find" }) }),
+  // default: a Search without a shortcut shows no hint (docs/spec/settings.md#controls).
+  Search: (item) => ({ control: set.search({ placeholder: item.placeholder ?? item.label, command: item.command, expose: "core.settings-tab.find",
+    kbd: item.shortcut === undefined ? null : set.shortcutText(item.shortcut) }) }),
   Badge: (item) => ({ control: badges(item) }),
   Chip: (item) => {
     const wrap = document.createElement("span");

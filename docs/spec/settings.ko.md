@@ -403,7 +403,7 @@ host가 없는 browser 애플리케이션에서는 페이지가 불러온 플러
 | Text | `key`, `kind`(`text` 또는 `address`), `maxLength`(`text`는 필수, `address`는 없음), `placeholder`? | 한 줄. Enter와 blur에서 값을 저장한다. `address`는 빈 값이거나 최대 2048자의 `http` 또는 `https` 주소다 | `core.settings.change {key, value, scope}` |
 | Number | `key`, `min`, `max`, `step`?, `unit`? | 28 point 상자 하나에 든 스테퍼 `− 값 단위 +`. `min`부터 `max`까지의 정수 | `core.settings.change {key, value, scope}` |
 | Slider | `key`, `min`, `max`, `step`, `unit` | 네 가지 모두 필수. `min`은 `max`보다 작다. 값은 단위를 안에 둔 편집 가능한 숫자 상자이며, 드래그는 놓을 때 명령을 한 번 실행한다. 상자에 입력하면 같은 명령을 실행한다 | `core.settings.change {key, value, scope}` |
-| Search | `command`, `placeholder`?, `shortcut`?(이름이다. 워크벤치 선언 검사가 필드에 초점을 두는 명령을 가진 [shortcuts.json](../../packages/workbench/shortcuts.json)의 키로 해석한다. 선언된 경우에만 힌트를 보인다) | 한 줄. 입력한 글과 함께 `command`를 실행한다. `command`가 필요하다 | 항목의 `command` |
+| Search | `command`, `placeholder`?, `shortcut`?(이름이다. 필드에 초점을 두는 명령을 가진 [shortcuts.json](../../packages/workbench/shortcuts.json) 항목 하나의 `command`다. 필드는 그 항목의 키를 macOS 키 글자로 보인다. 수식 키를 ⌃⌥⇧⌘ 순서로 쓰고 그 뒤에 키를 쓴다(예: `⌘F`). 키가 없거나 둘 이상인 이름은 오류다. 선언된 경우에만 힌트를 보인다) | 한 줄. 입력한 글과 함께 `command`를 실행한다. `command`가 필요하다 | 항목의 `command` |
 | Badge | `source` | `tone`은 `ok`, `warn`, `err`, `acc`, `neutral` 중 하나다. 설정 part의 상태 배지(`설치됨`, `다름`, `없음`)는 검증 규칙에 따라 `err`가 아니다 | 없음 |
 | Chip | `values` 또는 `source`, `command`, `remove`? | 값마다 칩 하나. `remove`는 불리언이며, 제거할 수 있는 칩은 × 를 위해 칩의 값과 함께 그 `command`를 실행한다 | 항목의 `command` |
 | Order | `key` | 네 방향, 각각 한 번 | 전체 새 목록과 함께 `core.settings.change {key, value, scope}` |
