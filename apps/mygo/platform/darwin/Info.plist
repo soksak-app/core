@@ -26,6 +26,7 @@
 	<array>
 		<string>ko</string>
 		<string>en</string>
+		<string>ja</string>
 	</array>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>

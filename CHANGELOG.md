@@ -5,6 +5,8 @@
 
 ## 2026-11-27
 
+- F1217-17-19: 日本語 (`ja`) is a menu language: the menu of every host has the Japanese column, and the app bundles list ja.
+- F1217-17-17: The language of the application menu is a global setting: the declaration gives it `"scope": "global"`, and the 동작 page head shows the badge 전역 전용.
 - F1291: The workbench declaration check passes on the settings series: the set label column reads the metric `set-label-w`, the sets list has no literal percentage width, and the runtime-set tokens `--fill-to` and `--dot` are named in the check's page list.
 - F1217-18-6: A project tab of the top bar is a chip of the declared height and padding, 24 points high with 10 points of side padding.
 - F1250-2-6: The settings specification states the Search shortcut: `shortcut` names the shortcuts.json entry that runs core.settings-tab.find.focus with the params {item}, and the search field shows the entry's key in ⌘ form, or no hint while the key is empty.

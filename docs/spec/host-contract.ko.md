@@ -43,41 +43,41 @@ fn invalid_json_closes_connection() {
 
 메뉴:
 
-| id | ko | en |
-|---|---|---|
-| app | (애플리케이션 이름) | (the application name) |
-| file | 파일 | File |
-| edit | 편집 | Edit |
-| view | 보기 | View |
-| window | 윈도우 | Window |
-| help | 도움말 | Help |
+| id | ko | en | ja |
+|---|---|---|---|
+| app | (애플리케이션 이름) | (the application name) | (アプリケーション名) |
+| file | 파일 | File | ファイル |
+| edit | 편집 | Edit | 編集 |
+| view | 보기 | View | 表示 |
+| window | 윈도우 | Window | ウインドウ |
+| help | 도움말 | Help | ヘルプ |
 
 항목:
 
-| menu | id | source | ko | en | key |
-|---|---|---|---|---|---|
-| app | about | title | 정보 | About | |
-| app | settings | title | 설정… | Settings… | cmd+, |
-| app | services | system | | | |
-| app | hide | title | 가리기 | Hide | cmd+h |
-| app | hide-others | title | 기타 가리기 | Hide Others | opt+cmd+h |
-| app | show-all | title | 모두 보이기 | Show All | |
-| app | quit | title | 종료 | Quit | cmd+q |
-| file | close-window | title | 윈도우 닫기 | Close Window | cmd+w |
-| file | close-all | system | | | |
-| edit | undo | system | | | cmd+z |
-| edit | redo | system | | | shift+cmd+z |
-| edit | cut | title | 잘라내기 | Cut | cmd+x |
-| edit | copy | title | 복사 | Copy | cmd+c |
-| edit | paste | title | 붙여넣기 | Paste | cmd+v |
-| edit | select-all | title | 모두 선택 | Select All | cmd+a |
-| view | text-larger | title | 글자 크게 | Bigger Text | cmd+= |
-| view | text-smaller | title | 글자 작게 | Smaller Text | cmd+- |
-| view | text-default | title | 글자 기본 크기 | Default Text Size | cmd+0 |
-| view | fullscreen | system | | | |
-| window | new-window | title | 새 창 | New Window | shift+cmd+n |
-| window | bring-all-to-front | system | | | |
-| help | debug | title | 디버그 | Debug | |
+| menu | id | source | ko | en | ja | key |
+|---|---|---|---|---|---|---|
+| app | about | title | 정보 | About | 情報 |  |
+| app | settings | title | 설정… | Settings… | 設定… | cmd+, |
+| app | services | system |  |  |  |  |
+| app | hide | title | 가리기 | Hide | 隠す | cmd+h |
+| app | hide-others | title | 기타 가리기 | Hide Others | ほかを隠す | opt+cmd+h |
+| app | show-all | title | 모두 보이기 | Show All | すべてを表示 |  |
+| app | quit | title | 종료 | Quit | 終了 | cmd+q |
+| file | close-window | title | 윈도우 닫기 | Close Window | ウインドウを閉じる | cmd+w |
+| file | close-all | system |  |  |  |  |
+| edit | undo | system |  |  |  | cmd+z |
+| edit | redo | system |  |  |  | shift+cmd+z |
+| edit | cut | title | 잘라내기 | Cut | カット | cmd+x |
+| edit | copy | title | 복사 | Copy | コピー | cmd+c |
+| edit | paste | title | 붙여넣기 | Paste | ペースト | cmd+v |
+| edit | select-all | title | 모두 선택 | Select All | すべてを選択 | cmd+a |
+| view | text-larger | title | 글자 크게 | Bigger Text | 文字を大きく | cmd+= |
+| view | text-smaller | title | 글자 작게 | Smaller Text | 文字を小さく | cmd+- |
+| view | text-default | title | 글자 기본 크기 | Default Text Size | 文字の標準サイズ | cmd+0 |
+| view | fullscreen | system |  |  |  |  |
+| window | new-window | title | 새 창 | New Window | 新規ウインドウ | shift+cmd+n |
+| window | bring-all-to-front | system |  |  |  |  |
+| help | debug | title | 디버그 | Debug | デバッグ |  |
 
 `host.menu`는 `{language, menus}` 를 보고한다 — 활성 메뉴 언어와 구성된 메뉴다. 언어는 호스트 자신의 상태이지 제목에서 추측하는 값이 아니다. 호스트 사이 비교와 위 표 대조는 창 검사 계층에서 확인하고, `scripts/check-hosts-same.mjs`가 두 호스트의 메뉴 빌더가 이 표와 같은 표를 담고 있는지 검사한다.
 

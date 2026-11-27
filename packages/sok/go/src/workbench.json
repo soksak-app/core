@@ -420,6 +420,10 @@
     {
       "id": "en",
       "label": "English"
+    },
+    {
+      "id": "ja",
+      "label": "日本語"
     }
   ],
   "defaultLanguage": "en",
@@ -1824,7 +1828,8 @@
                   "value": "ja",
                   "label": "日本語"
                 }
-              ]
+              ],
+              "scope": "global"
             }
           ]
         },
