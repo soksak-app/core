@@ -103,6 +103,7 @@
 - F1217-17-23: 작업 공간과 플러그인 페이지의 사이드바 목록이 선언된 Order 컴포넌트를 카드 하나로 웹 host에서 그린다.
 - F1217-17-23-1: mygo host가 작업 공간과 플러그인 페이지의 사이드바 목록을 선언된 Order 컴포넌트로 카드 하나에 그리고, 단축키 안내를 카드 아래에 둔다.
 - F1217-17-3-1: 세트 이름 칸이 비어 있는 동안 웹과 mygo 모두 이름이 필요하다. 줄을 보인다.
+- F1289-2-6: Go host가 호출 appearance에 답하고, 애플리케이션 외형의 각 변경을 이벤트 appearance로 알리며, Wails와 mygo가 native 관찰자 하나를 공유한다.
 - F1289-2-3: host가 애플리케이션 외형으로 상태 core.appearance를 내보내고, mygo workbench가 변경을 각 shell에 반영한다.
 - F1289-2-2: mygo workbench가 선언된 모드 선택지 dark, light, system을 제공하고, 모드 system에서 고른 테마를 그 모드로 저장한다.
 - F1289-2-1: mygo workbench가 모드 system을 시스템 외형에서 정한다.

@@ -103,6 +103,7 @@
 - F1217-17-23: The sidebar lists of Workspace and of each plugin page draw the declared Order component in one card, in the web host.
 - F1217-17-23-1: The mygo host draws the sidebar lists of Workspace and of each plugin page as the declared Order component in one card, with the shortcut caption under the card.
 - F1217-17-3-1: The set name field shows the line 이름이 필요하다. while its text is empty, in the web and mygo hosts.
+- F1289-2-6: The Go host answers the call appearance and announces each change of the application appearance as the event appearance, through one native observer shared by Wails and mygo.
 - F1289-2-3: The host publishes the status core.appearance from the application appearance, and the mygo workbench applies each change to its shells.
 - F1289-2-2: The mygo workbench offers the declared mode choices dark, light and system, and a theme chosen in the mode system stores it.
 - F1289-2-1: The mygo workbench resolves the mode system from the system appearance.
