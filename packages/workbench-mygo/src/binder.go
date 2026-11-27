@@ -82,7 +82,7 @@ func (b *Binder) Absent(c *ui.Context, name, command, item string, params any) u
 	if b.focus != nil {
 		b.focus.Hold(name)
 	}
-	return ui.Box(b.next(c, name, command, item, params)).Size(0, 0).Role(ui.RoleButton).OnClick(func() { b.run(command, params) })
+	return b.drawAbsent(c, name, command, item, params)
 }
 
 // Control gives the next widget of c its element name and command, for a widget that takes its input as it is created. It returns
