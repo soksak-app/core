@@ -13,6 +13,7 @@
 - F1290-23: The project home reads the launcher metrics of the web (home-brand-mark, home-brand-text, set-text, home-name-text) in place of four duplicate keys, with the same values.
 - F1217-17-7-3: The mygo host draws the core update row and the outdated sidecar rows as plugin rows; update-all does not count them.
 - F1290-11: The card tool icons are set by the components of components-bars.js, so card-tools.js sets no markup itself.
+- F1290-30: The plugin page and the settings page draw their elements through the components of components-plugins.js and components-pages.js, and their modules create no element; the settings and plugin web tests pass on the rebased tree, and the component check reports no finding in settings-plugins.js and settings-pages.js.
 - F1304-3: The project home specifies its three actions as the commands core.home.add (system save dialog), core.home.open-folder (system folder dialog), and core.home.import (focuses the search field), plus core.home.clone and core.home.open-path, and no longer names the form commands.
 - F1290-13-1-2: The unread dot and the progress bar of a notice entry take their declared sizes, and the notice panel casts its declared popover and drawer shadows in both hosts.
 - F1306: The sidebar note of a missing plugin names its state in the design words, and a refused or requires plugin is an error that the one error path shows.
