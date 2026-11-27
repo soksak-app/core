@@ -155,10 +155,17 @@ func (s *Shell) drawControl(c *ui.Context, control *SettingsControl, pane settin
 		if control.missingTip != "" {
 			chip.BorderColor(s.palette.Muted).BorderStyle(ui.BorderDashed).Tooltip(control.missingTip)
 		}
-		chip.Children(func() {
+		chip.Row().AlignItems(ui.Center).Gap(pane.nameGap).Children(func() {
 			name := ui.Text(c, control.Label).NoWrap().FontSize(s.textCaption()).TextColor(s.palette.Fg)
 			if control.missingTip != "" {
 				name.Strikethrough().TextColor(s.palette.Muted)
+			}
+			// The × of a removable chip runs its command with the value of the chip (docs/spec/settings.md#controls).
+			if remove := control.remove; remove != nil {
+				x := s.binder.Press(c, remove.Name, remove.Command.Name, remove.item(), remove.Command.Params).Label(remove.Label).Tooltip(remove.Label)
+				x.Children(func() {
+					ui.Icon(c, s.designIcon("settings-close")).Size(s.textCaption(), s.textCaption()).TextColor(s.palette.Muted)
+				})
 			}
 		})
 	case controlBadge:
@@ -947,6 +954,7 @@ func (s *Shell) drawSearchControl(c *ui.Context, control *SettingsControl) {
 	set := func(text string) {
 		if control.draft != "" {
 			w.drafts[control.draft] = text
+			s.settingsInputsChanged()
 		}
 		s.runControl(control, text)
 	}

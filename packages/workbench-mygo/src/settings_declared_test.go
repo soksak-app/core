@@ -73,3 +73,14 @@ func TestAPluginPageWithAnUnknownComponentIsRefusedByName(t *testing.T) {
 		t.Fatalf("refusals are %v; want exactly %q", refused, want)
 	}
 }
+
+// A plugin page with a Search item is not refused for a component that mygo does not draw yet.
+func TestAPluginPageWithASearchItemIsNotRefused(t *testing.T) {
+	installed := []byte(`{"plugins":[{"id":"decl","version":"0.0.1","manifest":{"name":"Decl","description":"Decl.","settings":[` +
+		`{"id":"main","label":"Main","description":"Main page.","sections":[{"id":"one","label":"One","items":[` +
+		`{"component":"Search","label":"Find","command":"decl.find","placeholder":"설정 찾기"}]}]}]}}]}`)
+	kept, refused, err := dropUndrawn(installed)
+	if err != nil || len(refused) != 0 || len(kept) == 0 || !strings.Contains(string(kept), `"decl"`) {
+		t.Fatalf("dropUndrawn refused the Search page: kept %s, refused %v, error %v", kept, refused, err)
+	}
+}

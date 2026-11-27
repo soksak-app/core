@@ -114,3 +114,50 @@ func TestEachButtonVariantHasTheEdgeAndTheFillOfTheDesign(t *testing.T) {
 		}
 	}
 }
+
+// A Theme item draws one swatch per theme of the catalog, whose press stores the theme of the application (docs/spec/settings.md#controls).
+func TestADeclaredThemeDrawsTheSwatchesOfTheCatalog(t *testing.T) {
+	f := declaredPluginPage(t, `{"component":"Theme","label":"테마","key":"theme","default":"midnight"}`)
+	f.click("core.settings-tab.theme", "theme:paper")
+	f.settle()
+	if got := f.settingValues()["theme"]; got != "paper" {
+		t.Fatalf("the swatch paper of the plugin page leaves the theme at %v", got)
+	}
+}
+
+// A Chip item draws one chip per value with its label, and a removable chip has the × that runs the item command with the value of
+// the chip (docs/spec/settings.md#controls).
+func TestADeclaredChipDrawsEachValueAndItsRemove(t *testing.T) {
+	f := declaredPluginPage(t, `{"component":"Chip","label":"칩","values":[{"value":"dom","label":"DOM"},{"value":"css","label":"CSS"}],`+
+		`"command":"core.settings.open","remove":true}`)
+	for _, value := range []string{"dom", "css"} {
+		if !f.has("core.settings-tab.value-chip", value) {
+			t.Fatalf("no chip of %s: %q", value, f.tester.Texts())
+		}
+		control, ok := findControl(f.controlsOf(), "core.settings-tab.row-act", value)
+		if !ok || control.Command == nil || control.Command.Name != "core.settings.open" || control.Command.Params["value"] != value {
+			t.Fatalf("the × of the chip %s is %+v; want core.settings.open with the value %s", value, control, value)
+		}
+	}
+	if !slices.Contains(f.tester.Texts(), "DOM") {
+		t.Fatalf("the chip dom does not show its label DOM: %q", f.tester.Texts())
+	}
+}
+
+// A Search item is one line that runs its command with each typed text as query and keeps the text (docs/spec/settings.md#controls).
+func TestADeclaredSearchRunsItsCommandWithTheTypedText(t *testing.T) {
+	f := declaredPluginPage(t, `{"component":"Search","label":"찾기","placeholder":"설치된 플러그인 찾기","command":"core.settings-tab.search"}`)
+	f.click("core.settings-tab.find", "acme/main/0")
+	f.tester.Type("abc")
+	f.settle()
+	control, ok := findControl(f.controlsOf(), "core.settings-tab.find", "acme/main/0")
+	if !ok || control.Command == nil || control.Command.Name != "core.settings-tab.search" {
+		t.Fatalf("the search of the plugin page is %+v; want core.settings-tab.search", control)
+	}
+	if got := f.modal().Query; got != "abc" {
+		t.Fatalf("the typed text ran core.settings-tab.search with %q; want abc", got)
+	}
+	if control.Value == nil || *control.Value != "abc" {
+		t.Fatalf("the search of the plugin page holds %v after the rebuild of the tab; want the typed text abc", control.Value)
+	}
+}
