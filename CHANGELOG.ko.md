@@ -11,6 +11,7 @@
 - F1217-17-9-1: web plugin 행은 registry index 항목의 `maker`, `categories`, `updated`를 가지며, 항목에 이 중 하나가 없는 state는 그 plugin을 밝히는 실패다. page-wire case는 세 field를 가진다.
 - F1250-4-10: 선언된 Search는 명령, placeholder, shortcut을 가진 검색칸으로 낮추고, 다른 컴포넌트의 검색칸 속성은 이름을 밝혀 거부한다.
 - F1290-23: 홈의 세 동작 버튼은 선언된 크기 act-icon의 아이콘을 그리고, 뒤에 home-acts-gap 간격으로 설명이 온다.
+- F1217-17-24-4-1: 창 snapshot 계약 사례가 snapshot이 보고하는 element 항목의 `disabled` 필드를 기대한다.
 - F1290-23: 홈의 경로 행은 콜론이 있는 설명을 보이며, 여백·간격·글자 크기는 선언된 빈 행 측정값에서 온다.
 - F1290-23: 프로젝트 그룹 캡션은 목록 안에서 측정값 그룹 여백만큼 들어가며, 11 point 굵기 650이다.
 - F1290-33: 활동 아이콘은 components_activity.go의 컴포넌트 drawActivityIcon이 그린다.

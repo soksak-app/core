@@ -1193,6 +1193,7 @@
                               "width": 100,
                               "height": 30
                             },
+                            "disabled": false,
                             "command": "demo.save",
                             "params": {
                               "mode": "all"
