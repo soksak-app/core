@@ -15,8 +15,10 @@ import (
 // settingsPane is what the card measures from its metrics.
 type settingsPane struct {
 	// The menu takes the lengths of the menu of the settings design (docs/spec/settings.md#menu).
-	menuW, menuGap, menuPadY, menuPadX, menuItemH, menuItemPadStart                      float32
-	menuIcon, searchIconX, searchPadStart, searchPadEnd                                  float32
+	menuW, menuGap, menuPadY, menuPadX, menuItemH, menuItemPadStart float32
+	menuIcon, searchIconX, searchPadStart, searchPadEnd             float32
+	// btnGap is the gap between the icon and the label of a button.
+	btnGap                                                                               float32
 	headH, headGap, headPadStart, headPadEnd                                             float32
 	shadowY, shadowBlur, shadowAlpha                                                     float32
 	controlW, rowH, gap, indent                                                          float32
@@ -42,6 +44,7 @@ func (s *Shell) readSettingsPane() settingsPane {
 	return settingsPane{
 		menuW: metric("set-menu-w"), menuGap: metric("set-menu-gap"), menuPadY: metric("set-menu-pad-y"), menuPadX: metric("set-menu-pad-x"),
 		menuItemH: metric("set-menu-item-h"), menuItemPadStart: metric("set-menu-item-pad-start"), menuIcon: metric("set-menu-icon"),
+		btnGap:      metric("set-btn-gap"),
 		searchIconX: metric("set-search-icon-x"), searchPadStart: metric("set-search-pad-start"), searchPadEnd: metric("set-search-pad-end"),
 		headH: metric("set-card-head-h"), headGap: metric("set-card-head-gap"), headPadStart: metric("set-card-head-pad-start"), headPadEnd: metric("set-card-head-pad-end"),
 		shadowY: metric("set-card-shadow-y"), shadowBlur: metric("set-card-shadow-blur"), shadowAlpha: metric("set-card-shadow-alpha"),

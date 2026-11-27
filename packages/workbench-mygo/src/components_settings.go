@@ -196,7 +196,11 @@ func (s *Shell) drawButton(c *ui.Context, control *SettingsControl, pane setting
 		edge = s.palette.Rail
 		fill = faded(s.palette.Rail, s.metrics.chipOnMix)
 	}
-	button.Padding(pane.fieldPadY, pane.buttonPadX).Border(s.palette.BorderWidth, edge).Radius(s.radiusSmall()).Background(fill).AlignItems(ui.Center).Label(control.Label)
+	button.Padding(pane.fieldPadY, pane.buttonPadX).Border(s.palette.BorderWidth, edge).Radius(s.radiusSmall()).Background(fill).AlignItems(ui.Center)
+	// A button with an icon holds its label in a row, so its text is the name the frame reads and the name of the button is not set twice.
+	if control.Icon == "" {
+		button.Label(control.Label)
+	}
 	if control.small {
 		button.Height(pane.buttonSmH)
 	}
@@ -205,7 +209,16 @@ func (s *Shell) drawButton(c *ui.Context, control *SettingsControl, pane setting
 		button.Tooltip(control.title)
 	}
 	button.Children(func() {
-		ui.Text(c, control.Label).FontSize(s.textControl()).TextColor(s.palette.Fg)
+		if control.Icon == "" {
+			ui.Text(c, control.Label).FontSize(s.textControl()).TextColor(s.palette.Fg)
+			return
+		}
+		// The button icon is the icon of the set menu size, drawn before the label with the gap of the button (docs/spec/settings.md#controls).
+		paint := `fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"`
+		ui.Row(c).AlignItems(ui.Center).Gap(pane.btnGap).Children(func() {
+			ui.Icon(c, s.declaredIcon("0 0 16 16", paint, s.options.Declared.Icons[control.Icon])).Size(pane.menuIcon, pane.menuIcon).Shrink(0).TextColor(s.palette.Fg)
+			ui.Text(c, control.Label).FontSize(s.textControl()).TextColor(s.palette.Fg)
+		})
 	})
 }
 

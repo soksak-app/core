@@ -29,8 +29,9 @@ func (s *Shell) buildSets(b *settingsBuilder) error {
 		rows = append(rows, s.setRow(b, set, links, scope))
 		rows = append(rows, s.missingLineRows(b, set)...)
 	}
-	rows = append(rows, settingsRow{controls: []*SettingsControl{b.button("sets:create", "core.settings-tab.create", "새 세트", "core.settings.sets.create",
-		map[string]any{"scope": scope})}})
+	create := b.button("sets:create", "core.settings-tab.create", "새 세트", "core.settings.sets.create", map[string]any{"scope": scope})
+	create.Icon = "settings-plus"
+	rows = append(rows, settingsRow{controls: []*SettingsControl{create}})
 	if controls := s.overrideControls(b, "sets", "전역 세트 사용"); controls != nil {
 		rows = append(rows, settingsRow{controls: controls})
 	}
