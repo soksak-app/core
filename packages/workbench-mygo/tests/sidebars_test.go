@@ -143,8 +143,9 @@ func TestALinkToASetThatIsGoneIsRefused(t *testing.T) {
 	}
 	registry := workbench.NewRegistry(declared)
 	environment := `{"sidebars":{"sets":[],"links":[{"place":"left","plugin":null,"set":"set-gone"}]}}`
+	// The sidebars need the notice store of the missing-plugin warnings (docs/spec/notifications.md#sidebar-notices).
 	_, err = workbench.NewSidebars(workbench.SidebarsOptions{Look: func() (float32, float32) { return 1, 10 }, Declared: declared, Registry: registry, Binder: workbench.NewBinder(registry, nil),
-		Environment: []byte(environment), Installed: []byte(`{"plugins":[]}`)})
+		Environment: []byte(environment), Installed: []byte(`{"plugins":[]}`), Notices: workbench.NewShownErrors(func(string) {})})
 	if err == nil || !strings.Contains(err.Error(), "environment.json: a left link requires a known set") {
 		t.Fatalf("the error is %v", err)
 	}

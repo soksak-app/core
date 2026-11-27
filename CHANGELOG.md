@@ -5,6 +5,7 @@
 
 ## 2026-11-27
 
+- F1217-17-11-1: The link refusal test of the sidebars passes the notice store that the sidebars require, as docs/spec/notifications.md#sidebar-notices states.
 - F1217-17-1-4: The theme swatch grid test expects the 6-point gap of the design's theme grid instead of the 8-point gap of an earlier declaration.
 - F1217-17-1-3: The mygo host registers the bundled TrueType font files with the platform at start, before the first window measures text.
 - F1217-17-1-3: The native library registers font data for the process with sp_font_register_data, which copies the data and registers a graphics font.
