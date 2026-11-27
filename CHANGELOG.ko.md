@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-28
+- F1321-3: docs/spec/plugins.ko.md#accounts는 제목이 `<name> 계정 제거`인 아이콘 전용 삭제 컨트롤을 적는다. docs/spec/settings.ko.md#controls와 같다.
 - F1321-1: 실제 실행 계정 test는 status object에 source member를 출력하고 manifest에 maker를 적으며, row 기대값은 kind 값과 아이콘 삭제 컨트롤이다.
 - F1329-7: F1124부터 F1265까지 완료 항목 20개가 code와 test로의 기능 연결을 갖는다.
 - F1329-6: mygo workbench의 폴더 수 test가 Go host library test가 선언하는 host contract case를 더는 선언하지 않는다.
