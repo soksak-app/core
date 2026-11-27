@@ -1,0 +1,62 @@
+// The page of an installed plugin follows the plugin page of the settings design (pluginInfoC, docs/spec/settings.md#plugin-page): the page
+// head holds the back link, the name and the description once; the box below it holds the row 사용 with the meta line and the switch,
+// and the row 제거 with its description and a small danger button. The plugin name and description are not drawn again in the box.
+import assert from "node:assert/strict";
+import test from "node:test";
+import { openSettingsTab, startSettingsTab } from "./support/settings-tab-window.mjs";
+
+const FIXTURE = {
+  id: "fixture", name: "Fixture", description: "Fixture card.", mark: "f", icon: "<path/>",
+  surface: { composition: { kind: "view", page: "ui/page.html", regions: [{ name: "page", kind: "document", input: "native" }], overlays: [] } },
+  settings: [{ id: "main", label: "Main", description: "Sample page.", sections: [{ id: "s", label: "S", items: [
+    { component: "Segmented", label: "모양", key: "shape", values: [{ value: "block", label: "block" }, { value: "underline", label: "underline" }, { value: "beam", label: "beam" }], default: "block" },
+    { component: "Number", label: "열", key: "columns", min: 20, max: 400, default: 80 },
+    { component: "Text", label: "글꼴", key: "family", kind: "text", maxLength: 40, default: "Menlo" },
+    { component: "Text", label: "홈 주소", key: "home", kind: "address", default: "" },
+  ] }] }],
+};
+
+const ctx = await startSettingsTab(null, {
+  setup: async (settings) => {
+    const { installEnvironment } = await import("../environment.js");
+    const surface = FIXTURE.surface;
+    const result = installEnvironment({
+      runtime: "runtime",
+      workspace: { focus: "main", grid: { root: { card: "main", tabs: [{ plugin: "fixture", title: "Fixture" }] } } },
+      sidebars: { sets: [{ id: "set-1", title: "탐색기", sections: [], layout: "list" }], links: [] },
+    }, { plugins: [{ id: "fixture", package: "@fixture/fixture", version: "1.0.0", folder: "/installed/plugin", manifest: { ...FIXTURE, surface } }] });
+    if (result.length > 0) throw new Error(`fixture refused: ${result.join(", ")}`);
+  },
+});
+
+
+await openSettingsTab(ctx);
+
+test("the plugin page draws the name and the description once, in its head", async () => {
+  await ctx.run("core.settings-tab.plugin", { plugin: "fixture" });
+  const tab = document.getElementById("settingsTab");
+  const count = (text) => [...tab.querySelectorAll("*")].filter((el) => el.children.length === 0 && el.textContent === text).length;
+  assert.equal(count("Fixture"), 1, "the plugin name is drawn more than once");
+  assert.equal(count("Fixture card."), 1, "the plugin description is drawn more than once");
+  assert.equal(tab.querySelector('[data-expose="core.settings-tab.plugins.about"]')?.closest(".set-head")?.tagName, "HEADER");
+});
+
+test("the info card of an installed plugin holds the rows 사용 and 제거 in one box", async () => {
+  const { infoCard } = await import("../settings-plugins.js");
+  const item = { id: "fixture", name: "Fixture", description: "Fixture card.", state: "loaded", installed: { version: "1.0.0", enabled: true },
+    latest: "1.0.0", incompatible: false, composition: null, sidecars: [] };
+  const card = infoCard(item, null);
+  const box = card.querySelector(":scope > .set-box");
+  assert.ok(box, "the info rows stand in no box");
+  const rows = [...box.querySelectorAll(":scope > .set-row")];
+  assert.deepEqual(rows.map((el) => el.querySelector(".set-row__name")?.textContent), ["사용", "제거"]);
+  assert.equal(card.textContent.includes("Fixture card."), false, "the card draws the description again");
+  const [, removal] = rows;
+  assert.equal(removal.querySelector(".set-caption")?.textContent, "설정 값은 남겨 두고, 다시 설치하면 이어서 쓴다.");
+  const remove = removal.querySelector('[data-expose="core.settings-tab.delete"]');
+  assert.ok(remove, "the row 제거 has no button");
+  assert.equal(remove.textContent, "제거…");
+  assert.equal(remove.dataset.variant, "danger");
+  assert.ok(remove.classList.contains("set-btn--sm"), "the button 제거… is not the small button of the design");
+  assert.ok(remove.closest(".set-row__control"), "the button 제거… is not in the control column");
+});

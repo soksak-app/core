@@ -162,6 +162,12 @@ export function declaredPage(page, { plugin = null } = {}) {
         throw new Error(`settings page ${page.id}, section ${section.id}, item ${index}: ${error.message}`, { cause: error });
       }
     });
-    return group(section.label, section.description ?? null, rows, section.id);
+    // The rows of a section stand in the box of the design (.c-card) (docs/spec/settings.md#pages).
+    const card = document.createElement("div");
+    card.className = "set-box";
+    card.append(...rows);
+    const el = group(section.label, section.description ?? null, [card], section.id);
+    el.classList.add("set-group--card");
+    return el;
   });
 }

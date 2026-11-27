@@ -158,7 +158,12 @@ function headEl() {
     description = page.description;
     scope = headScope(state.page);
   }
-  text.append(element("h2", "set-head__title", title), element("p", "set-caption set-head__desc", description));
+  const descriptionEl = element("p", "set-caption set-head__desc", description);
+  // The description of a plugin is its description line, drawn once in the head (docs/spec/settings.md#plugin-page).
+  if (state.page === "plugin") descriptionEl.dataset.expose = "core.settings-tab.plugins.about";
+  text.append(element("h2", "set-head__title", title));
+  // default: a plugin page shows the description line only when the plugin has a description (docs/spec/settings.md#plugin-page).
+  if (description) text.append(descriptionEl);
   const head2 = element("div", "set-head__scope");
   if (scope !== null) head2.append(scope);
   if (state.scope === "project" && projectSelected()) {

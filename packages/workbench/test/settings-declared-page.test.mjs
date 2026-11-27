@@ -39,7 +39,7 @@ test("a declared page draws its sections in order with their boundary labels", (
 
 test("each item is a row with the control of its component", () => {
   const [look, work] = declaredPage(page);
-  const rows = [...look.querySelectorAll(":scope > .set-row")];
+  const rows = [...look.querySelectorAll(":scope > .set-box > .set-row")];
   assert.deepEqual(rows.map((el) => el.dataset.row), ["mode", "font", "gap", "size", "theme"]);
   assert.deepEqual(rows.map((el) => el.dataset.component), ["Segmented", "Select", "Slider", "Number", "Theme"]);
   const [mode, font, gap, size, theme] = rows;
@@ -94,7 +94,7 @@ test("a page of every component of the set draws each item with its component", 
   sheet.declaredPage(declared);
   await new Promise((resolve) => window.setTimeout(resolve, 0));
   const [section] = sheet.declaredPage(declared);
-  const rows = [...section.querySelectorAll(":scope > .set-row")];
+  const rows = [...section.querySelectorAll(":scope > .set-box > .set-row")];
   assert.deepEqual(rows.map((el) => el.dataset.component), items.map((item) => item.component));
   const part = (index, selector) => rows[index].querySelector(selector);
   assert.ok(part(0, '.set-btn[data-variant="primary"]'), "Button");
