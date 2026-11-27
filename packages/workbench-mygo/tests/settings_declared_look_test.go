@@ -187,3 +187,40 @@ func TestTheRowsOfAnInstalledPluginStandInTheBox(t *testing.T) {
 		}
 	}
 }
+
+// The removal buttons of a plugin page are small buttons of the design: 제거… and 제거 are danger buttons, and 취소 is a ghost button
+// (docs/spec/settings.md#plugin-page).
+func TestTheRemovalButtonsOfAPluginPageAreDangerAndGhost(t *testing.T) {
+	f := categoryShell(t, enabledPlugins("card"), settingsWithTerminal)
+	f.clickQuiet("core.chrome.settings", "")
+	f.runQuiet("core.settings.theme", map[string]any{"name": "midnight", "mode": "dark"})
+	f.runQuiet("core.settings-tab.nav", map[string]any{"page": "installed"})
+	f.clickQuiet("core.settings-tab.plugin", "plugin:card")
+	token := func(name string) color.RGBA { return themeToken(t, "midnight", "dark", name) }
+	declared, err := workbench.Declared()
+	if err != nil {
+		t.Fatal(err)
+	}
+	share := declared.ChromeNumber("set-danger-edge-mix", "%")
+	edge, no := token("edge"), token("no")
+	mix := func(a, b uint8) uint8 { return uint8(float64(a)*share/100 + float64(b)*(1-share/100) + 0.5) }
+	danger := color.RGBA{mix(no.R, edge.R), mix(no.G, edge.G), mix(no.B, edge.B), 255}
+	near := func(a, b color.RGBA) bool {
+		d := func(x, y uint8) bool { return int(x)-int(y) < 3 && int(y)-int(x) < 3 }
+		return d(a.R, b.R) && d(a.G, b.G) && d(a.B, b.B)
+	}
+	edgeOf := func(name string) color.RGBA {
+		b := f.box(name, "")
+		return f.pixelOf(b.X+b.W/2, b.Y+0.5)
+	}
+	if got := edgeOf("core.settings-tab.delete"); !near(got, danger) {
+		t.Errorf("the button 제거… has the edge %v; want the danger edge %v", got, danger)
+	}
+	f.clickQuiet("core.settings-tab.delete", "")
+	if got := edgeOf("core.settings-tab.confirm-yes"); !near(got, danger) {
+		t.Errorf("the button 제거 has the edge %v; want the danger edge %v", got, danger)
+	}
+	if got := edgeOf("core.settings-tab.confirm-no"); !near(got, token("card")) {
+		t.Errorf("the button 취소 has the edge %v; want no edge on the card %v", got, token("card"))
+	}
+}
