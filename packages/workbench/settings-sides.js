@@ -2,7 +2,7 @@
 // is the declared Order component (docs/spec/settings.md#order-rows); this module gives its rows their marks, controls and note.
 import { SIDE_NAMES } from "./window-sidebars.js";
 import { order, button as componentButton } from "./settings-components.js";
-import { badge, chip, element, select, toggle, editable } from "./settings-controls.js";
+import { badge, chip, select, toggle, editable } from "./settings-controls.js";
 import { isOverridden, projectTitle, state, writeScope, shownValue, projectSelected } from "./settings-state.js";
 import { overridden, scopedValue } from "./settings.js";
 

@@ -14,8 +14,8 @@ export function valueText(value, labels = null, unit = "") {
   return `${value}${unit}`;
 }
 
-/** Creates an element with a class and a text. */
-export function element(tag, className = "", text = null) {
+/** Creates an element with a class and a text. It is private because no other module imports it (F1290-32). */
+function element(tag, className = "", text = null) {
   const el = document.createElement(tag);
   if (className) el.className = className;
   if (text !== null) el.textContent = text;
