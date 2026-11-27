@@ -184,7 +184,7 @@ func TestTheWholeOfAProjectTabIsItsButton(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	high, _ := declared.Metric("space-tab-h")
+	high, _ := declared.Metric("project-chip-h")
 	if !standsIn(closing, box) || box.H != float32(high) {
 		t.Fatalf("the tab %+v of height %v and its close button %+v", box, high, closing)
 	}
