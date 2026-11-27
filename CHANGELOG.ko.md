@@ -72,6 +72,7 @@
 - F1290-14-4b: `actions`를 선언한 section manifest를 거부하며, plugin API, sok Go, sok Rust의 section action reader를 없앤다.
 - F1304-4: 복제의 출력 줄은 홈 상태에 보관되고 어떤 요소도 그리지 않는다. 표시는 보류된다(F1304-4-1).
 - F1304-4: 웹 프로젝트 홈은 폼 명령 대신 core.home.add, core.home.open-folder, core.home.import, core.home.clone {address}, core.home.open-path {path} 명령을 그린다. 폼 명령과 core.home.choose-folder는 웹 exposure, 단축키, page-wire case와 테스트에서 제거된다.
+- F1290-24-3: shell_text.go의 잘린 글자를 components.go의 컴포넌트 drawCutText로 그린다.
 - F1290-14-4b: 섹션 계약에서 `actions`, 섹션 접기와 섹션 크기를 뺀다. 사이드바에는 divider가 없고, validator는 `actions`를 가진 manifest와 `folded` 또는 `sizes`를 가진 저장 사이드바 항목을 거부한다.
 - F1290-14-4b: web과 mygo workbench는 section 접기, 크기, action을 그리지 않고, 저장된 sidebar 항목은 tab만 가진다.
 - F1290-14-4a: 창 사이드바는 상태줄을 그리지 않고 notice는 알림 센터에만 보이며, element `core.sidebar.status`를 뺀다.

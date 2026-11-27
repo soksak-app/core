@@ -168,7 +168,7 @@ DOM-write 수정 뒤 cohort에서 Terminal source interval은 Wails/Tauri 174/66
   - [~] F1290-24 — P0, F1290의 일부: `plain_controls.go`, `shell_text.go`, `closed_hint.go`, `dividers.go`의 설정 컨트롤이 모든 객체를 `components.go`와 `components_settings.go`의 컴포넌트로 그린다. 완료: F1290-24-2와 F1290-24-4. 대기: F1290-24-3, F1290-24-5, F1290-24-6, 각각 독립된 단위다.
     - [-] F1290-24-1 — 종료: F1250-4-11(series 8d1ed6394)이 이 단위가 옮기려던 검색 그리기를 제거했다. head에 그 호출자가 남지 않았다.
     - [o] F1290-24-2 — P0, F1290-24의 일부: `plain_controls.go`의 select(`PlainControls.drawSelect`)를 `components_settings.go`로 옮긴다. Red: head의 `plain_controls.go`에 발견 사항 5개. Green: `plain_controls.go`에 발견 사항이 없다.
-    - [ ] F1290-24-3 — P0, F1290-24의 일부: `shell_text.go`의 잘린 글자(`drawCutText`)를 컴포넌트로 그린다. Red: 발견 사항 3개. Green: 이 파일에 발견 사항이 없다.
+    - [o] F1290-24-3 — P0, F1290-24의 일부: shell_text.go의 잘린 글자(`drawCutText`)를 `components.go`의 컴포넌트로 그린다. Red: 발견 사항 3개(shell_text.go 147행, 148행, 153행). Green: 이 파일에 발견 사항이 없고, 전체는 64개다.
     - [-] F1290-24-4 — 종료: F1290-33이 덮었다(series eb901cd83). 기준 `closed_hint.go`에는 ui 그리기 호출이 없고, 컴포넌트 검사가 이 파일의 발견 사항을 보고하지 않는다.
     - [ ] F1290-24-5 — P0, F1290-24의 일부: `dividers.go`의 구분 그립(`drawDividers`)을 컴포넌트로 그린다. Red: 발견 사항 1개. Green: 이 파일에 발견 사항이 없다.
     - [ ] F1290-24-6 — P0, F1290-24의 일부: `dividers.go`의 stage 가장자리(`drawStageEdge`)를 컴포넌트로 그린다. Red: 발견 사항 1개. Green: 이 파일에 발견 사항이 없다.

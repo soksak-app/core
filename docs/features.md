@@ -167,7 +167,7 @@ The preceding macOS 26.6.2 arm64 optimized diagnostic measurement cohort retains
   - [~] F1290-24 — P0, part of F1290: The settings controls of `plain_controls.go`, `shell_text.go`, `closed_hint.go` and `dividers.go` draw every object through components of `components.go` and `components_settings.go`. Done: F1290-24-2 and F1290-24-4. Waits: F1290-24-3, F1290-24-5 and F1290-24-6, each a unit of its own.
     - [-] F1290-24-1 — Closed: F1250-4-11 (series 8d1ed6394) removed the search drawing that this unit moved; no caller of it remains on the head.
     - [o] F1290-24-2 — P0, part of F1290-24: The select of `plain_controls.go` (`PlainControls.drawSelect`) moves to `components_settings.go`. Red: 5 findings in `plain_controls.go` on the head. Green: `plain_controls.go` has no finding.
-    - [ ] F1290-24-3 — P0, part of F1290-24: The cut text of `shell_text.go` (`drawCutText`) draws through components. Red: 3 findings. Green: no finding in that file.
+    - [o] F1290-24-3 — P0, part of F1290-24: The cut text of `shell_text.go` (`drawCutText`) draws through components in `components.go`. Red: 3 findings (shell_text.go lines 147, 148 and 153). Green: none in that file, and the check reports 64 findings in total.
     - [-] F1290-24-4 — Closed: covered by F1290-33 (series eb901cd83). `closed_hint.go` on the base has no ui drawing call, and the component check reports no finding for it.
     - [ ] F1290-24-5 — P0, part of F1290-24: The divider grip of `dividers.go` (`drawDividers`) draws through components. Red: 1 finding. Green: no finding in that file.
     - [ ] F1290-24-6 — P0, part of F1290-24: The stage edge of `dividers.go` (`drawStageEdge`) draws through components. Red: 1 finding. Green: no finding in that file.

@@ -72,6 +72,7 @@
 - F1290-14-4b: A manifest that declares `actions` on a section is refused, and the section action readers of the plugin API, sok Go and sok Rust are removed.
 - F1304-4: The output lines of a clone are kept in the home state, and no element draws them; the display is held (F1304-4-1).
 - F1304-4: The web project home draws the commands core.home.add, core.home.open-folder, core.home.import, core.home.clone {address} and core.home.open-path {path} in place of the form commands; the form commands and core.home.choose-folder are removed from the web exposure, shortcuts, page-wire case and tests.
+- F1290-24-3: The cut text of shell_text.go draws through the component drawCutText in components.go.
 - F1290-14-4b: The section contract drops `actions`, the fold of a section and the section size: a sidebar has no divider, and the validators refuse a manifest with `actions` and a stored sidebar entry with `folded` or `sizes`.
 - F1290-14-4b: The web and mygo workbenches draw no section fold, size or action, and a stored sidebar entry holds only its tab.
 - F1290-14-4a: A window sidebar draws no status line, and its notices show in the notice center only; the element `core.sidebar.status` is removed.
