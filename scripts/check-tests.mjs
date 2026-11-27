@@ -577,7 +577,7 @@ const FEATURE_LINKS = [
       { file: "packages/sok/rust/src/manifest_categories_test.rs", id: "categories_and_requires_that_are_valid_are_accepted" },
       { file: "packages/sok/rust/src/manifest_categories_test.rs", id: "categories_and_requires_refuse_each_invalid_value_with_its_reason" },
       { file: "packages/sok/rust/src/manifest_categories_test.rs", id: "plugin_setting_accepts_a_category_of_core_with_label_and_description" },
-      { file: "packages/sok/rust/src/manifest_categories_test.rs", id: "plugin_setting_refuses_an_unknown_category_a_default_and_an_unknown_type" },
+      { file: "packages/sok/rust/src/manifest_categories_test.rs", id: "plugin_setting_refuses_a_default_an_unknown_category_and_an_absent_category" },
     ],
     expected: "The Rust sok holds the plugin categories of the case file and validates categories, requires and the setting type plugin with the texts of the shared cases.",
     levels: ["unit"],
