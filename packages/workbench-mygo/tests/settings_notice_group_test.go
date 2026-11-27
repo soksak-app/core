@@ -53,7 +53,7 @@ func TestTheNotificationGroupDrawsItsDeclaredRows(t *testing.T) {
 	for _, text := range []string{
 		"알림은 세 곳에 나온다: 카드 상태줄(그 카드의 알림), 토스트(앱 알림), 알림 센터(전부).",
 		"토스트 모양", "앱 알림과, 보고 있지 않은 카드의 오류·경고가 뜨는 모양. 종 아래에 나타난다.", "카드", "한 줄", "덱",
-		"알림 센터 모양", "제목줄 종을 누르면 여는 모양.", "팝오버", "서랍",
+		"알림 센터", "제목줄 종을 누르면 여는 모양.", "팝오버", "서랍",
 		"조용히", "켜면 오류만 토스트로 띄우고 나머지는 알림 센터에만 쌓는다.",
 		"오류·경고 자동 닫힘", "끄면 오류·경고 토스트는 ×로만 닫힌다. 성공·정보는 4초 뒤 늘 닫힌다.",
 		"닫힐 때까지", "초",
@@ -63,8 +63,19 @@ func TestTheNotificationGroupDrawsItsDeclaredRows(t *testing.T) {
 		}
 	}
 
+	// The label 알림 센터 also names the bell of the title bar, so the row is found by its count: the bell and the row both show it.
+	rows := 0
+	for _, text := range f.tester.Texts() {
+		if text == "알림 센터" {
+			rows++
+		}
+	}
+	if rows < 2 {
+		t.Errorf("the group 알림 draws no row labeled 알림 센터 (it shows the label %d times, the bell included)", rows)
+	}
+
 	previous := float32(-1)
-	for _, label := range []string{"토스트 모양", "알림 센터 모양", "조용히", "오류·경고 자동 닫힘", "닫힐 때까지"} {
+	for _, label := range []string{"토스트 모양", "조용히", "오류·경고 자동 닫힘", "닫힐 때까지"} {
 		rect, ok := f.tester.Find(label)
 		if !ok {
 			t.Fatalf("no label %s in %q", label, f.tester.Texts())

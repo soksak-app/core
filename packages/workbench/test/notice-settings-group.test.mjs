@@ -41,7 +41,7 @@ test("the group draws its rows with their labels, and the delay is indented and 
   assert.ok(group, "the group 알림 is drawn");
   const rows = [...group.querySelectorAll(":scope > .set-box > .set-row")];
   assert.deepEqual(rows.map((row) => row.dataset.row), ["toastStyle", "noticeCenterStyle", "quietToasts", "autoDismissProblemToasts", "problemToastDismissSeconds"]);
-  assert.deepEqual(rows.map((row) => row.querySelector(".set-row__name").textContent), ["토스트 모양", "알림 센터 모양", "조용히", "오류·경고 자동 닫힘", "닫힐 때까지"]);
+  assert.deepEqual(rows.map((row) => row.querySelector(".set-row__name").textContent), ["토스트 모양", "알림 센터", "조용히", "오류·경고 자동 닫힘", "닫힐 때까지"]);
   const delay = rows.at(-1);
   assert.equal(delay.classList.contains("set-row--indent"), true, "the delay row is indented");
   const controls = [...delay.querySelectorAll("input, button")];

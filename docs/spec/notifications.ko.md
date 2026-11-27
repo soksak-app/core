@@ -71,7 +71,7 @@ Toast는 아이콘, title, text, action, 닫기 control을 보인다. 닫기 con
 
 ## 알림 센터
 
-설정 알림 센터 모양(`noticeCenterStyle`)은 `popover`(팝오버)와 `drawer`(서랍) 중 하나를 고른다. 팝오버는 종 아래로 내려온다. 서랍은 제목줄 아래에서 창 아래까지 창의 오른쪽을 채운다. Escape와 닫기 control이 센터를 닫는다. 제목줄 row는 frame text 배율에 따라 높아진다([글자 크기](text-size.md)). 팝오버, 서랍, 토스트는 그려진 row 아래에서 시작하므로, row가 이들을 가리지 않고 이들도 종을 가리지 않는다.
+설정 알림 센터(`noticeCenterStyle`)은 `popover`(팝오버)와 `drawer`(서랍) 중 하나를 고른다. 팝오버는 종 아래로 내려온다. 서랍은 제목줄 아래에서 창 아래까지 창의 오른쪽을 채운다. Escape와 닫기 control이 센터를 닫는다. 제목줄 row는 frame text 배율에 따라 높아진다([글자 크기](text-size.md)). 팝오버, 서랍, 토스트는 그려진 row 아래에서 시작하므로, row가 이들을 가리지 않고 이들도 종을 가리지 않는다.
 
 - 머리에는 `알림`, 모두 읽음 아이콘 버튼(`core.notices.read-all`, 라벨 `모두 읽음으로`, 읽지 않은 항목이 없으면 비활성), 버튼 ⚙(제목줄 ⚙와 같은 크기와 굵기의 설정 icon), 닫기 control(element `core.notices.toggle`, `core.notices.toggle`을 실행)이 있다. ⚙은 `core.settings-tab.nav {page: "behavior", group: "notices"}`를 실행해 동작 페이지의 알림 묶음이 보이는 설정 탭을 연다.
 - 필터 세그먼트는 radio group이며 `전체 <n>`, `오류·경고 <n>`, `진행 중 <n>`을 보이며(`core.notices.filter {filter}`, 값은 `all`, `problems`, `progress`), 오른쪽 끝에 스위치 조용히가 있다(element `core.notices.quiet`, `core.settings.set {patch: {quietToasts}}`를 실행한다).
@@ -90,7 +90,7 @@ Toast는 아이콘, title, text, action, 닫기 control을 보인다. 닫기 con
 | 키 | 라벨 | 컨트롤 | 선택지 또는 범위 | 기본값 |
 | --- | --- | --- | --- | --- |
 | `toastStyle` | `토스트 모양`(설명 `앱 알림과, 보고 있지 않은 카드의 오류·경고가 뜨는 모양. 종 아래에 나타난다.`) | 세그먼트 | `카드`(`card`), `한 줄`(`line`), `덱`(`deck`) | `card` |
-| `noticeCenterStyle` | `알림 센터 모양`(설명 `제목줄 종을 누르면 여는 모양.`) | 세그먼트 | `팝오버`(`popover`), `서랍`(`drawer`) | `popover` |
+| `noticeCenterStyle` | `알림 센터`(설명 `제목줄 종을 누르면 여는 모양.`) | 세그먼트 | `팝오버`(`popover`), `서랍`(`drawer`) | `popover` |
 | `quietToasts` | `조용히`(설명 `켜면 오류만 토스트로 띄우고 나머지는 알림 센터에만 쌓는다.`) | 스위치 | 켬, 끔 | 끔 |
 | `autoDismissProblemToasts` | `오류·경고 자동 닫힘`(설명 `끄면 오류·경고 토스트는 ×로만 닫힌다. 성공·정보는 4초 뒤 늘 닫힌다.`) | 스위치 | 켬, 끔 | 끔 |
 | `problemToastDismissSeconds` | `닫힐 때까지` | 단위 `초`가 붙은 스테퍼 | 1–60 | 5 |

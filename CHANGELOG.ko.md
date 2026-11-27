@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-28
+- F1314-3: 알림 센터 설정 `noticeCenterStyle`의 라벨은 디자인과 같은 `알림 센터`다(선언, 명세, 두 host). 이전 라벨은 `알림 센터 모양`이었다.
 - F1217-17-9-5: 설치됨 플러그인 행의 메타 줄은 만든 이가 soksak이 아니면 그 이름으로 끝난다.
 - F1217-17-8-2: 찾기 페이지의 검색은 placeholder `이름, 기능, 만든 이로 찾기`를 쓰고 카탈로그 플러그인을 만든 이로도 찾는다.
 - F1250-4-7-4-2: 작은 버튼은 web과 mygo에서 선언된 padding set-btn-sm-pad 8px을 양쪽에 두고, mygo는 design의 .c-btn.sm처럼 라벨을 set-text-sm으로 그린다.

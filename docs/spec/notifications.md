@@ -71,7 +71,7 @@ The bell is the last element of the title bar on every screen, the work screen, 
 
 ## Notice center
 
-The setting 알림 센터 모양 (`noticeCenterStyle`) chooses `popover` (팝오버), which drops under the bell, or `drawer` (서랍), which fills the right side of the window from the bottom of the title bar to the bottom of the window. Escape and the close control close it. The title bar row grows with the frame text factor ([text size](text-size.md)), and the popover, the drawer and the toasts start below the drawn row, so the row covers none of them and none of them covers the bell.
+The setting 알림 센터 (`noticeCenterStyle`) chooses `popover` (팝오버), which drops under the bell, or `drawer` (서랍), which fills the right side of the window from the bottom of the title bar to the bottom of the window. Escape and the close control close it. The title bar row grows with the frame text factor ([text size](text-size.md)), and the popover, the drawer and the toasts start below the drawn row, so the row covers none of them and none of them covers the bell.
 
 - The head shows `알림`, the icon button of read all (`core.notices.read-all`, labelled `모두 읽음으로`, disabled when no entry is unread), the button ⚙, the settings icon of the title bar ⚙ at the same size and stroke, which runs `core.settings-tab.nav {page: "behavior", group: "notices"}` and so opens the settings tab at the group 알림 of the page 동작, and the close control, the element `core.notices.toggle`, which runs `core.notices.toggle`.
 - The filter segment is a radio group that shows `전체 <n>`, `오류·경고 <n>` and `진행 중 <n>` (`core.notices.filter {filter}` with `all`, `problems` or `progress`), with the switch 조용히 at its right end (element `core.notices.quiet`, which runs `core.settings.set {patch: {quietToasts}}`).
@@ -90,7 +90,7 @@ The group 알림 of the page 동작 ([settings](settings.md#declarations)) has t
 | Key | Label | Control | Choices or range | Default |
 | --- | --- | --- | --- | --- |
 | `toastStyle` | `토스트 모양` (description `앱 알림과, 보고 있지 않은 카드의 오류·경고가 뜨는 모양. 종 아래에 나타난다.`) | Segment | `카드` (`card`), `한 줄` (`line`), `덱` (`deck`) | `card` |
-| `noticeCenterStyle` | `알림 센터 모양` (description `제목줄 종을 누르면 여는 모양.`) | Segment | `팝오버` (`popover`), `서랍` (`drawer`) | `popover` |
+| `noticeCenterStyle` | `알림 센터` (description `제목줄 종을 누르면 여는 모양.`) | Segment | `팝오버` (`popover`), `서랍` (`drawer`) | `popover` |
 | `quietToasts` | `조용히` (description `켜면 오류만 토스트로 띄우고 나머지는 알림 센터에만 쌓는다.`) | Switch | on, off | off |
 | `autoDismissProblemToasts` | `오류·경고 자동 닫힘` (description `끄면 오류·경고 토스트는 ×로만 닫힌다. 성공·정보는 4초 뒤 늘 닫힌다.`) | Switch | on, off | off |
 | `problemToastDismissSeconds` | `닫힐 때까지` | Stepper with unit `초` | 1–60 | 5 |

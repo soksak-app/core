@@ -1577,7 +1577,7 @@
             },
             {
               "key": "noticeCenterStyle",
-              "label": "알림 센터 모양",
+              "label": "알림 센터",
               "description": "제목줄 종을 누르면 여는 모양.",
               "form": "choice",
               "scope": "global"
