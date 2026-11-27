@@ -46,6 +46,7 @@ test("the sidebar tab strip is a row of chips with the declared metrics, not an 
   assert.match(tab, /var\(--sidebar-tab-pad-x\)/);
   assert.match(tab, /var\(--sidebar-tab-text\)/);
   assert.match(tab, /background:\s*var\(--bg4\)/);
+  assert.match(tab, /color:\s*var\(--fg2\)/);
   assert.match(rule(".set__tab--missing"), /var\(--sidebar-tab-miss-opacity\)/);
 });
 
