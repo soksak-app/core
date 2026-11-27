@@ -18,6 +18,7 @@
 - F1314-4: The debug row of the page 진단 in mygo is labeled `디버그 기록` and reads its label and group from the declaration.
 - F1217-17-9-6: The catalog row of Browse in the mygo host shows the badge of a missing dependency of an installed plugin.
 - F1314-3: The notice-center setting `noticeCenterStyle` is labeled `알림 센터` in the declaration, the spec and both hosts, as in the design; the label was `알림 센터 모양`.
+- F1316-26: F1299의 기능 연결이 mygo 호스트의 글꼴 등록과 그 테스트를 가리킨다.
 - F1316-25: F1271의 기능 연결이 Installed 검색 일치와 그 테스트를 가리킨다.
 - F1316-24: F1217-17-28의 기능 연결이 mygo 선택 상자와 그 테스트를 가리킨다.
 - F1316-23: The host contract lists the Japanese application menu case of F1217-17-19.

@@ -297,6 +297,17 @@ lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-rang
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F1299",
+    implementation: [
+      { file: "packages/host/mygo/src/host.go", symbol: "if err := ui.RegisterFont(data, \"\"); err != nil {" },
+    ],
+    tests: [
+      { file: "packages/host/mygo/tests/font_registration_test.go", id: "TestTheStartupRegistersBothBundledFamiliesWithTheFramework" },
+    ],
+    expected: "The mygo host registers the bundled faces with the framework through ui.RegisterFont at start, before the first measurement.",
+    levels: ["unit"],
+  },
+  {
     id: "F1271",
     implementation: [
       { file: "packages/workbench/settings-plugins.js", symbol: "function matchesQuery(row, query) {" },
