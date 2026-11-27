@@ -136,7 +136,7 @@ func (s *Shell) buildSidebarRows(b *settingsBuilder) error {
 	if err != nil {
 		return err
 	}
-	b.group("사이드바", "위에 있는 줄부터 자리를 잡는다. 먼저 놓인 변이 그 변의 전체 길이를 쓰고, 다음 변은 그만큼 빠진다. 끈 변도 자기 순서를 지킨다.", rows...)
+	b.sideGroup("사이드바", "위에 있는 줄부터 자리를 잡는다. 먼저 놓인 변이 그 변의 전체 길이를 쓰고, 다음 변은 그만큼 빠진다. 끈 변도 자기 순서를 지킨다.", sideShortcuts, rows...)
 
 	widths := s.settings.Catalog.Settings.LayoutRanges
 	sizeRows := []settingsRow{

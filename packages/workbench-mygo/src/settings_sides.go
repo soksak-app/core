@@ -109,9 +109,6 @@ func (s *Shell) sideRows(b *settingsBuilder, list sideList, sets []StoredSet, li
 		row.controls = append(row.controls, up, down)
 		rows = append(rows, row)
 	}
-	if list.switches {
-		rows = append(rows, settingsRow{description: sideShortcuts})
-	}
 	if inProject {
 		var marks []*SettingsControl
 		keys := []string{"links", list.order}
