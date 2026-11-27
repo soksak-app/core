@@ -204,13 +204,13 @@ The page 사이드바 세트 has the title `사이드바 세트` and the descrip
 
 ### 동작
 
-The page 동작 has the title `동작` and the description `언어, 메모리, 알림.` The scope control shows, because `language` can be overridden by a project.
+The page 동작 has the title `동작` and the description `언어, 메모리, 알림.` Every row of the page is common only, so its head shows the badge `전역 전용` in place of the scope control.
 
 Group `언어`, description `애플리케이션 메뉴의 언어. 자동은 시스템 언어를 따르고, 목록에 없으면 영어다.`
 
 | Label | Control | Choices | Default | Scope |
 | --- | --- | --- | --- | --- |
-| `언어` | Segment | `자동 (시스템)` (`auto`), `한국어` (`ko`), `English` (`en`) | `auto` | common and project |
+| `언어` | Select | `자동 (시스템)` (`auto`), `한국어` (`ko`), `English` (`en`), `日本語` (`ja`) | `auto` | common only |
 
 Group `카드`:
 

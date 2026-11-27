@@ -1823,7 +1823,8 @@
                   "value": "ja",
                   "label": "日本語"
                 }
-              ]
+              ],
+              "scope": "global"
             }
           ]
         },
