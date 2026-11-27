@@ -1482,12 +1482,35 @@ func (s *Shell) tellLanguage(locale string) {
 	})
 }
 
-// Scheme is the color scheme of the effective mode.
+// Scheme is the color scheme of the effective mode. The stored mode is one that the settings choose, so a mode without a scheme
+// is a broken settings store, and Scheme stops with the error that names it.
 func (s *SettingsStore) Scheme() string {
-	if s.Value("mode") == "light" {
-		return "light"
+	scheme, err := effectiveScheme(fmt.Sprint(s.Value("mode")), s.systemDark.Load())
+	if err != nil {
+		panic(err)
 	}
-	return "dark"
+	return scheme
+}
+
+// effectiveScheme is the color scheme of mode: dark and light are the schemes themselves, and the mode system takes the system
+// appearance, dark when systemDark is set. Any other mode is an error that names it.
+func effectiveScheme(mode string, systemDark bool) (string, error) {
+	switch mode {
+	case "dark", "light":
+		return mode, nil
+	case "system":
+		if systemDark {
+			return "dark", nil
+		}
+		return "light", nil
+	}
+	return "", fmt.Errorf("unknown mode %q", mode)
+}
+
+// SetSystemDark records the dark flag of the system appearance, which the mode system follows. The host reports the flag at start and
+// after each change of it.
+func (s *SettingsStore) SetSystemDark(dark bool) {
+	s.systemDark.Store(dark)
 }
 
 // Palette is the palette of the effective theme, mode, gap and radius, built by the one palette builder of the declarations.
