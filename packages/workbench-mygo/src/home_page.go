@@ -30,7 +30,7 @@ func (s *Shell) drawHome(c *ui.Context, width, height float32) {
 					if s.home.formMode != "" {
 						s.drawHomeForm(c)
 					}
-					s.drawHomeRows(c)
+					s.drawHomeList(c)
 				})
 			})
 		})
@@ -158,6 +158,15 @@ func (s *Shell) drawFormField(c *ui.Context, name, field string, value *string, 
 		if after != nil {
 			after()
 		}
+	})
+}
+
+// drawHomeList draws the project list of the home as one list named 프로젝트: a bordered card of the column's width, which holds the
+// group rows and the lines that stand in for them (settings-36 11.html, .ln-list).
+func (s *Shell) drawHomeList(c *ui.Context) {
+	m := s.metrics
+	ui.Column(c).FillWidth().Radius(m.homeListR).Border(s.palette.BorderWidth, s.palette.Edge).Background(s.palette.Card).Role(ui.RoleList).Label("프로젝트").Children(func() {
+		s.drawHomeRows(c)
 	})
 }
 

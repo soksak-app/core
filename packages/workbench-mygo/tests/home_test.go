@@ -747,3 +747,33 @@ func TestTheHomeLogoIsNotASecondBrandControl(t *testing.T) {
 		t.Fatalf("the home shows a second brand control %q at %+v below the title bar", brand.Label, brand.Bounds)
 	}
 }
+
+// The project list of the home is one list, as wide as the home column and centred in the window (settings-36 11.html, .ln-list in
+// .ln-in, which is min(660px, 100%) wide). Its role is a list named 프로젝트, as the design's listbox is.
+func TestTheHomeListIsOneListAsWideAsTheColumnAndCentred(t *testing.T) {
+	f, _, _ := homeOfTwoProjects(t)
+	declared, err := workbench.Declared()
+	if err != nil {
+		t.Fatal(err)
+	}
+	homeW, _ := declared.Metric("home-w")
+	const windowW = 1200
+	var list ui.ElementNode
+	found := false
+	var walk func(nodes []ui.ElementNode)
+	walk = func(nodes []ui.ElementNode) {
+		for _, node := range nodes {
+			if node.Role == ui.RoleList && node.Label == "프로젝트" && !found {
+				list, found = node, true
+			}
+			walk(node.Children)
+		}
+	}
+	walk(f.tester.ElementTree())
+	if !found {
+		t.Fatalf("the home has no list named 프로젝트")
+	}
+	if want := (windowW - float32(homeW)) / 2; list.Bounds.X < want-.5 || list.Bounds.X > want+.5 || list.Bounds.W < float32(homeW)-.5 || list.Bounds.W > float32(homeW)+.5 {
+		t.Fatalf("the list is %+v, want %v wide at %v in %v", list.Bounds, homeW, (windowW-float32(homeW))/2, windowW)
+	}
+}

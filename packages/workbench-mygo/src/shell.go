@@ -118,6 +118,9 @@ type metrics struct {
 	// The padding of the project home column: the top, the sides and the bottom (settings-36 11.html, .ln-in).
 	homePadTop, homePadX, homePadBottom float32
 
+	// The radius of the project list of the home (settings-36 11.html, .ln-list).
+	homeListR float32
+
 	// The square, the corner radius, and the saturation and lightness of the hue of a mark (settings-36 11.html, .p-ic and pIcon).
 	markSize, markRadius, markSaturation, markLightness float32
 
@@ -208,6 +211,7 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("home-pad-top", &m.homePadTop)
 	read("home-pad-x", &m.homePadX)
 	read("home-pad-bottom", &m.homePadBottom)
+	read("home-list-r", &m.homeListR)
 	read("mark", &m.markSize)
 	read("mark-r", &m.markRadius)
 	read("act-w", &m.actW)
