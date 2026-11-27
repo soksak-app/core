@@ -35,6 +35,7 @@
 - F1217-17-23-3: The plugin-api, Go and Rust readers check the rowControls and note props of the Order component: rowControls is a list of "toggle" and of select entries with the sidebar-sets source and a text prefix, and note is focus.
 - F1290-9: The project home draws its objects through components of `components.js`, and the component check reports no finding for `home.js`.
 - F1290-22: The project home matches the design launcher in its markup: icons, action labels, listbox and option roles, pin state, row tint and footer keys.
+- F1290-22: The project home matches the design launcher in its markup and sizes: icons, labels, listbox and option roles, pin state, row tint, footer keys, and every size as a metric of workbench.json.
 - F1290-26: The shell modules draw their objects through components of `components-shell.js`, and the check reports no finding for the picker, surface status, activity and dialog seat.
 - F1290-19: The placeholder of a tab and the version mismatch page of the plane draw their objects through components of `components-card.js`.
 - F1290-18: The window sidebars and the card sidebars of the plane draw their objects through components of `components-card.js`.
