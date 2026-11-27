@@ -60,7 +60,7 @@ var declaredComponents = map[string]string{
 
 // declaredPendingComponents are the components of the set that the settings tab of mygo does not draw yet. A plugin page that names one
 // is refused by name (dropUndrawn), and the checklist item F1250-4-13 draws each of them. A name in neither list is not a component.
-var declaredPendingComponents = []string{"Search", "Badge", "Chip", "Order", "Theme", "Folder", "AccountList", "Button", "Status",
+var declaredPendingComponents = []string{"Badge", "Chip", "Order", "Theme", "Folder", "AccountList", "Button", "Status",
 	"PluginHead", "PluginRow", "InstalledList", "BrowseHead", "BrowseRow", "LookPreview", "SetList", "Toast", "ChipOpen", "ChipClose",
 	"ClosedHint", "Caption", "SearchHead", "PluginList", "BrowseCard", "SetConfirm", "SetEditor", "Menu", "MenuItem", "PageHead", "Foot",
 	"MainColumn", "Pane"}
@@ -76,6 +76,8 @@ type declaredItemPlan struct {
 	shortcut    string
 	item        DeclaredItem
 	definition  *SettingDefinition
+	// draft is the key of the text of a Search item of a plugin page, the plugin, the page and the position of the item in the page.
+	draft string
 }
 
 // declaredSectionPlan is a section lowered to its label and its item plans.
@@ -126,9 +128,16 @@ func planPluginPages(plugin string, pages []DeclaredPage) ([][]declaredSectionPl
 		if err != nil {
 			return nil, nil, fmt.Errorf("plugin %s: %w", plugin, err)
 		}
+		position := 0
 		for si := range plan {
 			for i := range plan[si].items {
 				item := &plan[si].items[i]
+				current := position
+				position++
+				if item.item.Component == "Search" {
+					item.draft = fmt.Sprintf("%s/%s/%d", plugin, page.ID, current)
+					continue
+				}
 				if item.key == "" {
 					continue
 				}

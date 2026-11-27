@@ -164,3 +164,35 @@ func TestAPluginPageWithAComponentMygoDoesNotDrawIsRefusedAlone(t *testing.T) {
 		t.Fatalf("refusals are %v; want exactly %q", refused, want)
 	}
 }
+
+// A Search item of a plugin page is planned with its command and placeholder and no setting, and its draft key is the plugin, the page and
+// the position of the item (docs/spec/settings.md#declarations).
+func TestAPluginSearchItemIsPlannedWithItsCommandAndDraftKey(t *testing.T) {
+	pages := []DeclaredPage{{ID: "main", Label: "Main", Sections: []DeclaredSection{{ID: "one", Label: "One", Items: []DeclaredItem{
+		{Component: "Toggle", Label: "A", Key: "flag", Default: false},
+		{Component: "Search", Label: "Find", Command: "decl.find", Placeholder: "설정 찾기"},
+	}}}}}
+	plans, definitions, err := planPluginPages("decl", pages)
+	if err != nil {
+		t.Fatalf("a page with a Search item is refused: %v", err)
+	}
+	if len(definitions) != 1 {
+		t.Fatalf("the settings of the page are %d; want the Toggle alone", len(definitions))
+	}
+	search := plans[0][0].items[1]
+	if search.command != "decl.find" || search.placeholder != "설정 찾기" || search.draft != "decl/main/1" {
+		t.Fatalf("the Search item is planned as command %q, placeholder %q, draft %q; want decl.find, 설정 찾기, decl/main/1",
+			search.command, search.placeholder, search.draft)
+	}
+}
+
+// A plugin page with a Search item is not refused for a component that mygo does not draw yet.
+func TestAPluginPageWithASearchItemIsNotRefused(t *testing.T) {
+	installed := []byte(`{"plugins":[{"id":"decl","version":"0.0.1","manifest":{"name":"Decl","description":"Decl.","settings":[` +
+		`{"id":"main","label":"Main","description":"Main page.","sections":[{"id":"one","label":"One","items":[` +
+		`{"component":"Search","label":"Find","command":"decl.find","placeholder":"설정 찾기"}]}]}]}}]}`)
+	kept, refused, err := dropUndrawn(installed)
+	if err != nil || len(refused) != 0 || len(kept) == 0 || !strings.Contains(string(kept), `"decl"`) {
+		t.Fatalf("dropUndrawn refused the Search page: kept %s, refused %v, error %v", kept, refused, err)
+	}
+}

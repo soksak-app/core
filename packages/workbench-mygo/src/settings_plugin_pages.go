@@ -659,6 +659,10 @@ func (s *Shell) buildPluginSettings(b *settingsBuilder, plugin string) error {
 	for _, page := range pages {
 		for _, section := range page {
 			for _, item := range section.items {
+				if item.draft != "" {
+					rows = append(rows, settingsRow{controls: []*SettingsControl{s.pluginSearch(b, item)}})
+					continue
+				}
 				if item.definition == nil {
 					continue
 				}
@@ -683,6 +687,14 @@ func (s *Shell) buildPluginSettings(b *settingsBuilder, plugin string) error {
 	}
 	b.group("설정", "플러그인이 선언한 설정.", rows...)
 	return nil
+}
+
+// pluginSearch is the search field of a Search item of a plugin page. Its text is the draft of the settings tab, kept in memory under the
+// draft key, and each change runs the command of the item with the text as query (docs/spec/settings.md#declarations).
+func (s *Shell) pluginSearch(b *settingsBuilder, item declaredItemPlan) *SettingsControl {
+	value := s.settingsTab.drafts[item.draft]
+	return b.add(SettingsControl{Name: "core.settings-tab.find", Key: text(item.draft), Value: text(value), Command: settingCommand(item.command, nil),
+		kind: controlText, param: "query", searchable: true, Label: item.placeholder, draft: item.draft})
 }
 
 // buildPluginSides builds the groups Window sidebars and, for a plugin with a surface, Card sidebar: the four-row sidebar list of each, without

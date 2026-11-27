@@ -897,20 +897,31 @@ func (s *Shell) drawTextControl(c *ui.Context, control *SettingsControl) {
 // drawSearchControl draws the search, which runs its command for each change and has the cancel of the browser while it has a text.
 func (s *Shell) drawSearchControl(c *ui.Context, control *SettingsControl) {
 	plain, value := s.plainControls(), *control.Value
+	w := &s.settingsTab
+	if draft, drafted := w.drafts[control.draft]; control.draft != "" && drafted {
+		value = draft
+	}
+	// A plugin Search keeps its text as the draft of the settings tab; the search of the menu keeps it in its own state.
+	set := func(text string) {
+		if control.draft != "" {
+			w.drafts[control.draft] = text
+		}
+		s.runControl(control, text)
+	}
 	plain.searchBox(c).Children(func() {
 		s.binder.Control(c, control.Name, control.Command.Name, control.item())
 		field := plain.search(c, s.binder.Bound(ui.TextInputBase(c, &value), control.Name)).Label(control.item()).Placeholder(control.Label)
 		if field.Changed() {
-			s.runControl(control, value)
+			set(value)
 		}
 		// The browser empties a search on Escape as its cancel does, and the cancel keeps the focus in the field. An empty search leaves
 		// the key to the window.
 		if value != "" {
 			if plain.drawSearchCancel(c) {
 				field.Focus()
-				s.runControl(control, "")
+				set("")
 			} else if field.Shortcut(0, ui.KeyEscape) {
-				s.runControl(control, "")
+				set("")
 			}
 		}
 	})
