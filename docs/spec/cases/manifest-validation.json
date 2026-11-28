@@ -13358,7 +13358,9 @@
                     "label": "Row",
                     "source": "probe.row",
                     "commands": [
-                      "probe.install"
+                      "probe.install",
+                      "probe.open",
+                      "probe.more"
                     ]
                   }
                 ]
@@ -15103,6 +15105,102 @@
         "ui/page.html"
       ],
       "error": "plugin probe: plugin.json settings: page probe, section main, item 0: component AccountList needs the six commands add, rename, remove, login, login-cancel and logout"
+    },
+    {
+      "id": "settings-props.browse-head-commands-count",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "description": "Main section.",
+                "items": [
+                  {
+                    "component": "BrowseHead",
+                    "label": "Catalog head",
+                    "source": "probe.catalog",
+                    "commands": [
+                      "probe.browse",
+                      "probe.search"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": false,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ],
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: component BrowseHead needs the one command browse"
+    },
+    {
+      "id": "settings-props.browse-row-commands-count",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "description": "Main section.",
+                "items": [
+                  {
+                    "component": "BrowseRow",
+                    "label": "Catalog rows",
+                    "source": "probe.catalog",
+                    "commands": [
+                      "probe.install",
+                      "probe.open"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": false,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ],
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: component BrowseRow needs the three commands install, open and more"
     },
     {
       "id": "settings-props.account-list-source-missing",

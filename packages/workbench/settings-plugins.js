@@ -281,8 +281,9 @@ export function installedBadge() {
   return { text: state ? String(state.folders) : null, tone: null, title: null };
 }
 
-/** The page Browse: the search, the switch, the rows of the catalog that are not installed or that match, and the list of 30 rows (docs/spec/settings.md#plugins). */
-export function browsePage() {
+/** The catalog rows of Browse in the chosen order, the rows that the query, the maker and the switch keep, and the rows that show
+ * (docs/spec/settings.md#browse). */
+function browseRows() {
   const query = state.browse.query.trim().toLowerCase();
   const hide = state.browse.hideInstalled;
   const all = catalogRows().toSorted(browseOrder(state.browse.sort));
@@ -291,16 +292,32 @@ export function browsePage() {
     && (maker === "all" || (maker === "official") === (row.maker === "soksak"))
     // default: a row field without text contributes no text to the search.
     && (query === "" || [row.name, row.id, row.package, row.description, row.maker].some((text) => String(text ?? "").toLowerCase().includes(query))));
-  const shown = matched.slice(0, state.browse.shown);
-  const items = shown.map((row) => browseRow(row));
+  return { all, matched, shown: matched.slice(0, state.browse.shown) };
+}
+
+/**
+ * BrowseHead of the page Browse: the search, the segment of the maker, the sort, the switch and the count line. Its one declared
+ * command is the command of the head (docs/spec/settings.md#special-components).
+ */
+export function browseHeadRows([browse]) {
+  const { all, shown } = browseRows();
+  return [browseHead(all, shown, browse)];
+}
+
+/**
+ * BrowseRow of the page Browse: the catalog rows that show, the line when no row matches, and the button of the next rows. Its declared
+ * commands are the install, the plugin page and the next rows, by position (docs/spec/settings.md#special-components).
+ */
+export function browseListRows([install, open, more]) {
+  const { matched, shown } = browseRows();
+  const items = shown.map((row) => browseRow(row, [install, open]));
   if (shown.length === 0) items.push(caption("맞는 플러그인이 없다."));
-  const list = pluginList(items);
-  const parts = [browseHead(all, shown), list];
+  const rows = [pluginList(items)];
   if (matched.length > shown.length) {
     const next = Math.min(30, matched.length - shown.length);
-    parts.push(button(`${next}개 더 보기`, { expose: "core.settings-tab.browse-more", command: "core.settings-tab.browse", params: { more: true }, variant: "sm" }));
+    rows.push(button(`${next}개 더 보기`, { expose: "core.settings-tab.browse-more", command: more, params: { more: true }, variant: "sm" }));
   }
-  return [section({ label: "플러그인 찾아보기", description: `카탈로그 ${all.length}개. 분류를 고르고, 하나를 누르면 설치 전에 자세히 본다.`, rows: parts })];
+  return rows;
 }
 
 /** The local midnight of an update date of the index, which has the form YYYY-MM-DD (docs/spec/installation.md#registry-index). */
@@ -322,20 +339,20 @@ function browseOrder(sort) {
 }
 
 /** BrowseHead: the search of the catalog, the switch that hides the installed plugins and the count of the rows that show (docs/spec/settings.md#plugins). */
-export function browseHead(all, shown) {
+function browseHead(all, shown, command) {
   const hide = state.browse.hideInstalled;
   const query = state.browse.query.trim().toLowerCase();
   const maker = state.browse.maker;
-  const search = searchField({ placeholder: "이름, 기능, 만든 이로 찾기", now: state.browse.query, command: "core.settings-tab.browse", params: { hideInstalled: hide, maker }, expose: "core.settings-tab.browse-search" });
+  const search = searchField({ placeholder: "이름, 기능, 만든 이로 찾기", now: state.browse.query, command, params: { hideInstalled: hide, maker }, expose: "core.settings-tab.browse-search" });
   const makers = segmented({
-    key: "browse-maker", label: "만든 이", now: maker, command: "core.settings-tab.browse", expose: "core.settings-tab.browse-maker",
+    key: "browse-maker", label: "만든 이", now: maker, command, expose: "core.settings-tab.browse-maker",
     options: [["all", "모두"], ["official", "공식"], ["community", "커뮤니티"]], params: (value) => ({ maker: value }),
   });
   const switchEl = toggle("hideInstalled", hide, {
-    expose: "core.settings-tab.browse-hide", command: "core.settings-tab.browse", params: { query: state.browse.query, maker }, valueName: "hideInstalled", label: "설치한 것 숨기기",
+    expose: "core.settings-tab.browse-hide", command, params: { query: state.browse.query, maker }, valueName: "hideInstalled", label: "설치한 것 숨기기",
   });
   const order = select("browse-sort", [["updated", "최근 업데이트 순"], ["name", "이름 순"]], state.browse.sort, {
-    command: "core.settings-tab.browse", params: {}, valueName: "sort", expose: "core.settings-tab.browse-sort",
+    command, params: {}, valueName: "sort", expose: "core.settings-tab.browse-sort",
   });
   const count = caption(query === "" && !hide ? `${all.length}개` : `${shown.length} / ${all.length}개`);
   return plugBrowseHead([row({ label: "", control: search, key: "browse-query" }), row({ label: "", control: makers, key: "browse-maker" }), row({ label: "정렬", control: order, key: "browse-sort" }), row({ label: "설치한 것 숨기기", control: switchEl, key: "browse-hide" }), count]);
@@ -364,15 +381,15 @@ function browseMetaOf(item) {
   return [categories, item.maker ?? "", updated, incompatible].filter(Boolean).join(" · ");
 }
 
-export function browseRow(item) {
-  const name = button(item.name, { expose: "core.settings-tab.browse-row", command: "core.settings-tab.plugin", params: { plugin: item.id }, key: `plugin:${item.id}`, variant: "name" });
+export function browseRow(item, [install, open]) {
+  const name = button(item.name, { expose: "core.settings-tab.browse-row", command: open, params: { plugin: item.id }, key: `plugin:${item.id}`, variant: "name" });
   const head = [name];
   if (item.maker === "soksak") head.push(badge("공식", "neutral"));
   for (const id of (item.needs ?? [])) head.push(badge(`${id} 필요`, "warn"));
   if (item.description) head.push(descriptionLine(item.description));
   head.push(caption(browseMetaOf(item)));
   const actions = [];
-  if (item.installed === null) actions.push(action(item.id, "install", "설치", "core.plugins.install", { plugin: item.id }, "primary", "settings-plus"));
+  if (item.installed === null) actions.push(action(item.id, "install", "설치", install, { plugin: item.id }, "primary", "settings-plus"));
   else if (item.installed.enabled) actions.push(badge("설치됨", "ok"));
   else actions.push(badge("설치됨 · 꺼짐", "neutral"));
   return plugRow({ plugin: item.id, children: [plugLead([letterMark(item), plugHead(head)]), plugActions(actions)] });

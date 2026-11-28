@@ -39,6 +39,7 @@
 - F1290-14-4i: The hide button of a window sidebar head draws the design × on every side in web and mygo, not a chevron.
 - F1250-3-10: The web side lists draw the project reset, and the badge of a plugin order, in the line after the box, after the shortcuts of the workspace list.
 - F1217-18-11-2: The header of a card begins with a 7 point accent dot.
+- F1250-4-13-21: Both hosts draw the page Browse from its declaration, with no group description and the declared commands of BrowseHead and BrowseRow by position; the readers of plugin.json refuse another count of these commands.
 - F1217-18-9-9-1: The closed-hint text and status-bar fg3 tests judge a glyph by presence of its token, not by absence of muted.
 - F1217-18-9-8-1: The notice center filters are drawn as the settings segment choices, so the selected filter no longer fills with the full accent.
 - F1250-3-9: The mygo workspace sidebar group draws the shortcut line of the design under its box, with each key from `shortcuts.json` in a key box.

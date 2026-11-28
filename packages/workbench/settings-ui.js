@@ -17,7 +17,7 @@ import { foot, mainColumn, menu, menuCount, menuDot, menuGroup, navButton, pageH
 import { state, setScope, projectSelected, projectTitle, projectFolder, shownValue } from "./settings-state.js";
 import { behaviorPage, diagPage, headScope, lookPage, scopeSegment, setupWarnings, workspacePage } from "./settings-pages.js";
 import { setRowOf, setsPage } from "./settings-sets.js";
-import { browsePage, installedBadge, pluginMenuItems, pluginPage } from "./settings-plugins.js";
+import { installedBadge, pluginMenuItems, pluginPage } from "./settings-plugins.js";
 import { searchPage, searchResults } from "./settings-search.js";
 import { tabErrors } from "./settings-errors.js";
 import { dismissUndo, onUndoChange, showUndo, undoAction, undoElement, undoState } from "./settings-toast.js";
@@ -165,9 +165,8 @@ function headEl() {
     title = "설치된 플러그인";
     description = "켜고 끄기, 업데이트, 문제 고치기. 하나를 누르면 그 플러그인의 정보와 설정이 한 페이지에 있다. 새로 찾는 일은 ‘찾아보기’ 화면에서 한다.";
   } else if (state.page === "browse") {
-    const count = pluginOperations.status().plugins.length;
     title = "플러그인 찾아보기";
-    description = `카탈로그 ${count}개. 하나를 누르면 설치 전에 자세히 본다.`;
+    description = `카탈로그 ${pluginOperations.status().plugins.length}개. 분류를 고르고, 하나를 누르면 설치 전에 자세히 본다.`;
   } else {
     const page = PAGES.find((item) => item.id === state.page);
     title = page.name;
@@ -188,7 +187,7 @@ function paneContent() {
   if (state.page === "agents") return declaredPageOf("agents");
   if (state.page === "diag") return diagPage();
   if (state.page === "installed") return declaredPageOf("installed");
-  if (state.page === "browse") return browsePage();
+  if (state.page === "browse") return declaredPageOf("browse");
   if (state.page === "plugin") {
     if (pluginAbout(state.plugin) !== null) return pluginPage(state.plugin);
     // A plugin page whose plugin left the state shows the list that holds it, and the refusal is shown through the error display.

@@ -418,16 +418,25 @@ func (s *Shell) heldRows(b *settingsBuilder, busy bool) ([]settingsRow, error) {
 // browseSize is the number of catalog rows that Browse shows at once (docs/spec/settings.md#plugins).
 const browseSize = 30
 
-// buildBrowse builds Browse: the search, the switch core.settings-tab.browse-hide, the count, the rows of the catalog that match, and the button
-// of the next rows (docs/spec/settings.md#plugins).
+// buildBrowse builds Browse from its declaration: the BrowseHead and BrowseRow items of its section (docs/spec/settings.md#special-components).
 func (s *Shell) buildBrowse(b *settingsBuilder) error {
+	page, ok, err := s.settings.Catalog.declaredPage("browse")
+	if err != nil {
+		return err
+	}
+	if !ok {
+		return fmt.Errorf("the workbench declaration has no settings page browse")
+	}
+	return s.declaredPage(b, page, "")
+}
+
+// browseMatches returns the catalog rows of Browse in the chosen order, the rows that the query, the maker and the switch keep, and the
+// rows that show (docs/spec/settings.md#browse).
+func (s *Shell) browseMatches() (catalog, matched, shown []PluginRow) {
 	w := &s.settingsTab
-	status := s.pluginOperations.Status()
-	busy := status.Operation != nil && status.Operation.State == "running"
 	query := strings.ToLower(strings.TrimSpace(w.browse.query))
-	catalog := slices.Clone(s.pluginRowsOf(status))
+	catalog = slices.Clone(s.pluginRowsOf(s.pluginOperations.Status()))
 	sortBrowseCatalog(catalog, w.browse.sort)
-	var matched []PluginRow
 	for _, row := range catalog {
 		if w.browse.hideInstalled && row.Installed != nil {
 			continue
@@ -444,29 +453,47 @@ func (s *Shell) buildBrowse(b *settingsBuilder) error {
 	if limit < browseSize {
 		limit = browseSize
 	}
-	shown := matched
+	shown = matched
 	if len(shown) > limit {
 		shown = shown[:limit]
 	}
-	b.model.shown = len(shown)
+	return catalog, matched, shown
+}
 
+// browseHeadRows are the rows of the BrowseHead item: the search, the segment of the maker, the sort, the switch and the count line. Its
+// one declared command is the command of the head (docs/spec/settings.md#special-components).
+func (s *Shell) browseHeadRows(b *settingsBuilder, commands []string) []settingsRow {
+	w := &s.settingsTab
+	browse := commands[0]
+	catalog, _, shown := s.browseMatches()
 	search := b.add(SettingsControl{Name: "core.settings-tab.browse-search", Key: text("browse-query"), Value: text(w.browse.query),
-		Command: settingCommand("core.settings-tab.browse", nil), kind: controlText, param: "query", searchable: true, Label: "이름, 기능, 만든 이로 찾기"})
+		Command: settingCommand(browse, nil), kind: controlText, param: "query", searchable: true, Label: "이름, 기능, 만든 이로 찾기"})
 	makers := b.add(SettingsControl{Name: "core.settings-tab.browse-maker", Key: text("browse-maker"), Value: text(w.browse.maker), Options: settingsBrowseMakers,
-		Command: settingCommand("core.settings-tab.browse", nil), kind: choiceKind(len(settingsBrowseMakers)), param: "maker",
+		Command: settingCommand(browse, nil), kind: choiceKind(len(settingsBrowseMakers)), param: "maker",
 		labels: map[string]string{"all": "모두", "official": "공식", "community": "커뮤니티"}})
 	order := b.add(SettingsControl{Name: "core.settings-tab.browse-sort", Key: text("browse-sort"), Value: text(w.browse.sort), Options: settingsBrowseSorts,
-		Label: "정렬", Command: settingCommand("core.settings-tab.browse", nil), kind: controlSelect, param: "sort",
+		Label: "정렬", Command: settingCommand(browse, nil), kind: controlSelect, param: "sort",
 		labels: map[string]string{"updated": "최근 업데이트 순", "name": "이름 순"}})
-	hide := hideInstalledSwitch(b, w.browse.hideInstalled)
+	hide := hideInstalledSwitch(b, w.browse.hideInstalled, browse)
 	count := fmt.Sprintf("%d개", len(catalog))
-	if query != "" || w.browse.hideInstalled {
+	if strings.TrimSpace(w.browse.query) != "" || w.browse.hideInstalled {
 		count = fmt.Sprintf("%d / %d개", len(shown), len(catalog))
 	}
-	rows := []settingsRow{{controls: []*SettingsControl{search}}, {controls: []*SettingsControl{makers}}, {controls: []*SettingsControl{order}}, {controls: []*SettingsControl{hide}}, {description: count}}
+	return []settingsRow{{controls: []*SettingsControl{search}}, {controls: []*SettingsControl{makers}}, {controls: []*SettingsControl{order}}, {controls: []*SettingsControl{hide}}, {description: count}}
+}
+
+// browseListRows are the rows of the BrowseRow item: the catalog rows that show, the line when no row matches, and the button of the next
+// rows. Its declared commands are the install, the plugin page and the next rows, by position (docs/spec/settings.md#special-components).
+func (s *Shell) browseListRows(b *settingsBuilder, commands []string) []settingsRow {
+	install, open, more := commands[0], commands[1], commands[2]
+	status := s.pluginOperations.Status()
+	busy := status.Operation != nil && status.Operation.State == "running"
+	_, matched, shown := s.browseMatches()
+	b.model.shown = len(shown)
+	rows := make([]settingsRow, 0, len(shown)+1)
 	for _, row := range shown {
 		b.model.listed = append(b.model.listed, row.ID)
-		rows = append(rows, s.catalogRow(b, row, busy))
+		rows = append(rows, s.catalogRow(b, row, busy, install, open))
 	}
 	if len(shown) == 0 {
 		rows = append(rows, settingsRow{description: "맞는 플러그인이 없다."})
@@ -476,11 +503,10 @@ func (s *Shell) buildBrowse(b *settingsBuilder) error {
 		if next > browseSize {
 			next = browseSize
 		}
-		more := b.button("browse-more", "core.settings-tab.browse-more", fmt.Sprintf("%d개 더 보기", next), "core.settings-tab.browse", map[string]any{"more": true})
-		rows = append(rows, settingsRow{controls: []*SettingsControl{more}})
+		control := b.button("browse-more", "core.settings-tab.browse-more", fmt.Sprintf("%d개 더 보기", next), more, map[string]any{"more": true})
+		rows = append(rows, settingsRow{controls: []*SettingsControl{control}})
 	}
-	b.group("플러그인 찾아보기", fmt.Sprintf("카탈로그 %d개. 하나를 누르면 설치 전에 자세히 본다.", len(catalog)), rows...)
-	return nil
+	return rows
 }
 
 // sortBrowseCatalog orders the catalog rows of Browse: updated puts the newest update date first, with a row without a date last, and
@@ -533,16 +559,16 @@ func catalogQueryMatches(row PluginRow, query string) bool {
 	return false
 }
 
-// hideInstalledSwitch is the switch core.settings-tab.browse-hide of Browse.
-func hideInstalledSwitch(b *settingsBuilder, on bool) *SettingsControl {
+// hideInstalledSwitch is the switch core.settings-tab.browse-hide of Browse, which runs the command of the head.
+func hideInstalledSwitch(b *settingsBuilder, on bool, command string) *SettingsControl {
 	return b.add(SettingsControl{Name: "core.settings-tab.browse-hide", Key: text("hideInstalled"), Label: "설치한 것 숨기기", On: &on,
-		Command: settingCommand("core.settings-tab.browse", nil), kind: controlSwitch, param: "hideInstalled"})
+		Command: settingCommand(command, nil), kind: controlSwitch, param: "hideInstalled"})
 }
 
 // catalogRow is one row of Browse: the name that opens the plugin page, the missing dependencies, the description, the meta line and
 // the install action or the state of the installed plugin (docs/spec/settings.md#plugins).
-func (s *Shell) catalogRow(b *settingsBuilder, row PluginRow, busy bool) settingsRow {
-	name := b.button(row.ID, "core.settings-tab.browse-row", row.Name, "core.settings-tab.plugin", map[string]any{"plugin": row.ID})
+func (s *Shell) catalogRow(b *settingsBuilder, row PluginRow, busy bool, install, open string) settingsRow {
+	name := b.button(row.ID, "core.settings-tab.browse-row", row.Name, open, map[string]any{"plugin": row.ID})
 	controls := []*SettingsControl{name}
 	if row.Maker != nil && *row.Maker == "soksak" {
 		controls = append(controls, pluginBadge(b, "공식", "neutral"))
@@ -552,7 +578,7 @@ func (s *Shell) catalogRow(b *settingsBuilder, row PluginRow, busy bool) setting
 	}
 	switch {
 	case row.Installed == nil:
-		controls = append(controls, s.pluginAction(b, busy, row.ID, "install", "설치", "core.plugins.install", map[string]any{"plugin": row.ID}))
+		controls = append(controls, s.pluginAction(b, busy, row.ID, "install", "설치", install, map[string]any{"plugin": row.ID}))
 	case row.Installed.Enabled:
 		controls = append(controls, pluginBadge(b, "설치됨", "ok"))
 	default:

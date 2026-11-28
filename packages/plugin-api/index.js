@@ -464,6 +464,10 @@ const isSideOrder = (value) => Array.isArray(value) && value.length === ORDER_SI
 const ACCOUNT_LIST_COMMANDS = 6;
 /* The three commands of a SetupStatus, in the order of the roles check, install and change (docs/spec/settings.md#controls). */
 const SETUP_STATUS_COMMANDS = 3;
+/* The one command of a BrowseHead, the role browse (docs/spec/settings.md#special-components). */
+const BROWSE_HEAD_COMMANDS = 1;
+/* The three commands of a BrowseRow, in the order of the roles install, open and more (docs/spec/settings.md#special-components). */
+const BROWSE_ROW_COMMANDS = 3;
 
 /**
  * Whether a theme declares a token: a shape key, or a color key of both modes. A theme catalog entry is declared by workbench.json
@@ -624,6 +628,12 @@ function checkSettingItem(where, item, core, declared) {
   }
   if (item.component === "SetupStatus" && item.commands.length !== SETUP_STATUS_COMMANDS) {
     throw new Error(`${where}: component SetupStatus needs the three commands check, install and change`);
+  }
+  if (item.component === "BrowseHead" && item.commands.length !== BROWSE_HEAD_COMMANDS) {
+    throw new Error(`${where}: component BrowseHead needs the one command browse`);
+  }
+  if (item.component === "BrowseRow" && item.commands.length !== BROWSE_ROW_COMMANDS) {
+    throw new Error(`${where}: component BrowseRow needs the three commands install, open and more`);
   }
   // Each position names a command the plugin exposes (or the core option declares for a core item); the positions carry the roles.
   if (item.component === "AccountList" || item.component === "SetupStatus") {

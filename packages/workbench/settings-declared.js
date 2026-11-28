@@ -13,7 +13,7 @@ import { setupParts } from "./setup-exposure.js";
 import { missingKinds } from "./setup-parts.js";
 import { setupStateBadge } from "./setup-badge.js";
 import { accounts } from "./accounts-exposure.js";
-import { accountPluginRow, installedListRows, pluginHeadRows } from "./settings-plugins.js";
+import { accountPluginRow, browseHeadRows, browseListRows, installedListRows, pluginHeadRows } from "./settings-plugins.js";
 import { declaredOrderRows } from "./settings-sides.js";
 import { SIDE_NAMES } from "./window-sidebars.js";
 import { pluginUnits } from "./environment.js";
@@ -273,6 +273,9 @@ const COMPONENTS = {
   // The head and the list of the page Installed draw their own rows, as the design draws them without a row of the item.
   PluginHead: () => ({ rows: pluginHeadRows() }),
   InstalledList: () => ({ rows: installedListRows() }),
+  // The head and the rows of the page Browse draw their own rows, and run the commands of their items by position.
+  BrowseHead: (item) => ({ rows: browseHeadRows(item.commands) }),
+  BrowseRow: (item) => ({ rows: browseListRows(item.commands) }),
   // The accounts of every shown plugin that declares them, one AccountList for each plugin (docs/spec/settings.md#agents).
   AccountList: (item) => {
     const status = sourceOf(item);

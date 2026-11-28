@@ -2061,6 +2061,20 @@ fn check_setting_item(
                 "component SetupStatus needs the three commands check, install and change",
             ));
         }
+        if component == "BrowseHead" && commands.map_or(0, Vec::len) != 1 {
+            return Err(setting_error(
+                where_,
+                &place,
+                "component BrowseHead needs the one command browse",
+            ));
+        }
+        if component == "BrowseRow" && commands.map_or(0, Vec::len) != 3 {
+            return Err(setting_error(
+                where_,
+                &place,
+                "component BrowseRow needs the three commands install, open and more",
+            ));
+        }
         // Each position names a command the plugin exposes; the position carries the role (docs/spec/settings.md#controls).
         if component == "AccountList" || component == "SetupStatus" {
             for (position, name) in commands.into_iter().flatten().enumerate() {

@@ -2471,7 +2471,8 @@
               "source": "core.plugins",
               "commands": [
                 "core.plugins.install",
-                "core.settings-tab.plugin"
+                "core.settings-tab.plugin",
+                "core.settings-tab.browse"
               ]
             }
           ]

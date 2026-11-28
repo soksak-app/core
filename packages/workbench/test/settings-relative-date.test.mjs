@@ -4,6 +4,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { startSettingsTab, openSettingsTab } from "./support/settings-tab-window.mjs";
 
+// The install and the plugin page commands of the declared BrowseRow item of workbench.json, by position.
+const ROW_COMMANDS = ["core.plugins.install", "core.settings-tab.plugin"];
+
 const ctx = await startSettingsTab(null, {});
 await openSettingsTab(ctx);
 const { browseRow } = await import("../settings-plugins.js");
@@ -19,7 +22,7 @@ function dateDaysAgo(n) {
 }
 
 function metaOf(updated) {
-  return browseRow({ ...entry, updated }).querySelector(".set-caption")?.textContent;
+  return browseRow({ ...entry, updated }, ROW_COMMANDS).querySelector(".set-caption")?.textContent;
 }
 
 test("an update date of today shows 업데이트 오늘", () => {

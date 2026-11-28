@@ -306,7 +306,7 @@ The card is one line of two parts: the title and its text on the left, and the b
 
 ### Browse
 
-The page 찾아보기 has the title `플러그인 찾아보기` and the description `카탈로그 <N>개. 분류를 고르고, 하나를 누르면 설치 전에 자세히 본다.` It has no scope control.
+The page 찾아보기 has the title `플러그인 찾아보기` and the description `카탈로그 <N>개. 분류를 고르고, 하나를 누르면 설치 전에 자세히 본다.` It has no scope control. The page is the declared page `browse` of `workbench.json`; its section `플러그인 찾아보기` has no description, as the design draws no group description on Browse; the page head shows the description with the catalog count `<N>`.
 
 - The Search ([controls](#controls)), placeholder `이름, 기능, 만든 이로 찾기`, runs `core.settings-tab.browse {query}`. It matches the name, the id, the package, the description and the maker of a catalog plugin.
 - The segment with the choices `모두`, `공식` and `커뮤니티` (element `core.settings-tab.browse-maker`) runs `core.settings-tab.browse {maker}` with `all`, `official` or `community`. `official` is a catalog plugin whose maker is `soksak`; `community` is every other one.
@@ -463,8 +463,8 @@ A Stepper button at its bound is disabled and dims at `set-step-disabled-opacity
 | PluginHead | `source`, `commands` | the head of Installed: the update lines of the core and of the outdated sidecars, and the toolbar with the search, the filter with its counts and `모두 업데이트`; it draws its own rows, without a row of the item | the commands named by the rows |
 | PluginRow | `source`, `commands` | one plugin row fed by one plugin of the catalog | the commands named by the row |
 | InstalledList | `source`, `commands` | the installed plugins that the filter and the search keep, one `PluginRow` each, and the card that opens Browse; it draws its own rows, without a row of the item | the commands named by the rows |
-| BrowseHead | `source`, `commands` | the catalog head: the search and the category chips | the commands named by the head |
-| BrowseRow | `source`, `commands` | one row of the catalog | the commands named by the row |
+| BrowseHead | `source`, `commands` | the catalog head: the search, the segment of the maker, the sort, the switch that hides the installed plugins and the count line; it draws its own rows, without a row of the item | one command by position: 1 browse |
+| BrowseRow | `source`, `commands` | the catalog rows that the head keeps, one row each, the line when no row matches and the button of the next rows; it draws its own rows, without a row of the item | three commands by position: 1 install, 2 open (the plugin page), 3 more (the next rows) |
 | LookPreview | `source` | the two sample cards of the 모양 page, drawn with the applied theme | none |
 | SetList | `source`, `commands` | the sets with their layout and their links | the commands named by the rows |
 | Toast | `text` | the status line of the foot: the text and the button 되돌리기 (ghost, `sm`) | `core.settings-tab.undo` |
@@ -516,7 +516,7 @@ The frame of the tab is drawn by components that are not items of a declaration:
 
 ### Special components
 
-A special component draws the status of its `source` and runs the commands of its rows. The page Installed is the declared page `installed` of `workbench.json`, drawn in both hosts from its section and its PluginHead and InstalledList items. Each name below is a status or a command of `exposure.json`, and the core declaration check verifies it:
+A special component draws the status of its `source` and runs the commands of its rows. The page Installed is the declared page `installed` of `workbench.json`, drawn in both hosts from its section and its PluginHead and InstalledList items. The page Browse is the declared page `browse`, drawn in both hosts from its section and its BrowseHead and BrowseRow items, each of which runs the commands of its item. Each name below is a status or a command of `exposure.json`, and the core declaration check verifies it:
 
 | Component | Source | Commands |
 | --- | --- | --- |
@@ -527,10 +527,12 @@ A special component draws the status of its `source` and runs the commands of it
 | PluginHead | `core.plugins` | `core.settings-tab.search`, `core.settings-tab.filter`, `core.plugins.update-all`, `core.plugins.show-updates` |
 | InstalledList | `core.plugins` | `core.plugins.update`, `core.plugins.enable`, `core.plugins.disable`, `core.plugins.replace`, `core.settings-tab.plugin` |
 | BrowseHead | `core.plugins` | `core.settings-tab.browse` |
-| BrowseRow | `core.plugins` | `core.plugins.install`, `core.settings-tab.plugin` |
+| BrowseRow | `core.plugins` | `core.plugins.install`, `core.settings-tab.plugin`, `core.settings-tab.browse` |
 | PluginRow | `core.plugins` | `core.plugins.update`, `core.plugins.enable`, `core.plugins.disable`, `core.settings-tab.plugin` |
 
 AccountList takes a `source` that names the status of the accounts (a plugin declares its own accounts; the agent page names `core.accounts`), and `commands` with six commands. The position gives the role: 1 add, 2 rename, 3 remove, 4 login, 5 login-cancel, 6 logout. Each name is a command that the plugin exposes in `exposes` (a core item names a command of the core option), and another name is refused with its position and name. The description of the account list is the description of its section.
+
+BrowseHead takes one command and BrowseRow three, with the roles of the table of components; another count is refused with `component BrowseHead needs the one command browse` or `component BrowseRow needs the three commands install, open and more`.
 
 The value that a `source` gives is read as follows. A `source` that gives `null` draws the empty state of its component: no rows and no badges, and no error.
 

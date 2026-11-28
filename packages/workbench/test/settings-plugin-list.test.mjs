@@ -4,6 +4,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { startSettingsTab, openSettingsTab } from "./support/settings-tab-window.mjs";
 
+// The install and the plugin page commands of the declared BrowseRow item of workbench.json, by position.
+const ROW_COMMANDS = ["core.plugins.install", "core.settings-tab.plugin"];
+
 const SURFACE = { composition: { kind: "view", page: "ui/page.html", regions: [{ name: "page", kind: "document", input: "native" }], overlays: [] } };
 const manifest = (id, name, description, categories) => ({ id, name, description, maker: "soksak fixtures", mark: name[0], icon: "<path/>", surface: SURFACE, categories, settings: [] });
 
@@ -57,7 +60,7 @@ test("the install button of a browse row that is not installed draws the plus ic
   const { browseRow } = await import("../settings-plugins.js");
   const { designIcon } = await import("../icons.js");
   const item = { id: "db", name: "DB", description: "DB 설명.", package: "plugin-db", state: "available", installed: null, latest: "2.0.0", incompatible: false, sidecars: [] };
-  const install = browseRow(item).querySelector('[data-expose="core.settings-tab.plugins.action"]');
+  const install = browseRow(item, ROW_COMMANDS).querySelector('[data-expose="core.settings-tab.plugins.action"]');
   assert.equal(install.textContent, "설치");
   const template = document.createElement("template");
   template.innerHTML = designIcon("settings-plus");
@@ -67,7 +70,7 @@ test("the install button of a browse row that is not installed draws the plus ic
 test("a browse row shows the category label, the maker and the update date as its meta line", async () => {
   const { browseRow } = await import("../settings-plugins.js");
   const item = { id: "db", name: "DB", description: "DB 설명.", package: "plugin-db", state: "available", installed: null, latest: "2.0.0", incompatible: false, sidecars: [], maker: "soksak", categories: ["terminal"], updated: "2026-03-01" };
-  const el = browseRow(item);
+  const el = browseRow(item, ROW_COMMANDS);
   const meta = el.querySelector(".set-caption:not(:first-of-type)") ?? [...el.querySelectorAll(".set-caption")].at(-1);
   assert.equal(meta.textContent, "터미널 · soksak · 업데이트 3월 1일", "the meta line is the category label, the maker and the update date");
 });

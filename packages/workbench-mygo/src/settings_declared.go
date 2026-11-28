@@ -355,6 +355,10 @@ func (s *Shell) declaredRows(b *settingsBuilder, item DeclaredItem, plugin strin
 		return s.pluginHeadRows(b)
 	case "InstalledList":
 		return s.installedListRows(b)
+	case "BrowseHead":
+		return s.browseHeadRows(b, item.Commands), nil
+	case "BrowseRow":
+		return s.browseListRows(b, item.Commands), nil
 	case "Theme":
 		// Theme stores the theme of the application, so its key is the core key theme on every page.
 		theme := s.themeRow(b)
@@ -566,14 +570,13 @@ func (s *Shell) declaredControl(b *settingsBuilder, item DeclaredItem, key strin
 }
 
 // declaredDrawnComponents are the components of the set that the renderer of this file draws on a plugin page.
-var declaredDrawnComponents = []string{"Toggle", "Segmented", "Select", "Number", "Slider", "Text", "Button", "Theme", "Chip", "Search", "Order", "Badge", "Status", "Folder"}
+var declaredDrawnComponents = []string{"Toggle", "Segmented", "Select", "Number", "Slider", "Text", "Button", "Theme", "Chip", "Search", "Order", "Badge", "Status", "Folder", "BrowseHead", "BrowseRow"}
 
 // declaredPendingComponents are the item components of the set that the settings tab of mygo does not draw yet. A plugin page that names
 // one is refused by name (dropUndrawn), and the checklist item F1250-4-13 draws each of them. A name in neither list is not an item
 // component: the components that only core pages compose, such as Toast, Menu and Pane, are refused as outside the set, as the reader of
 // plugin.json refuses them (docs/spec/settings.md#declarations).
-var declaredPendingComponents = []string{"PluginRow", "BrowseHead", "BrowseRow",
-	"SetList", "SetEditor"}
+var declaredPendingComponents = []string{"PluginRow", "SetList", "SetEditor"}
 
 // pluginSettingDefinitions lowers the keyed items of the settings pages of a plugin to the settings that they declare, in the order of
 // the declaration; the settings store, the unit keys and the environment defaults read this one lowering. The key of a setting is the

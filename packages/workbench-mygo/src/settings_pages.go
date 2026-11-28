@@ -192,6 +192,16 @@ func settingsPageTitle(w *settingsTab) string {
 	return ""
 }
 
+// settingsPageDescription is the description of the page head: on Browse the description of the design with the catalog count, and on
+// another page its declared description, or empty for a page that the declaration does not name (docs/spec/settings.md#page-head).
+func (s *Shell) settingsPageDescription() string {
+	if s.settingsTab.page == "browse" {
+		catalog, _, _ := s.browseMatches()
+		return fmt.Sprintf("카탈로그 %d개. 분류를 고르고, 하나를 누르면 설치 전에 자세히 본다.", len(catalog))
+	}
+	return s.settings.Catalog.Rows.pageDescription(s.settingsTab.page)
+}
+
 // buildInstalled builds Installed from its declaration: the PluginHead and InstalledList items of its section
 // (docs/spec/settings.md#special-components).
 func (s *Shell) buildInstalled(b *settingsBuilder) error {
