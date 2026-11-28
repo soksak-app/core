@@ -5,6 +5,7 @@
 
 ## 2026-11-29
 - F1436: The workbench package declares `page-start.js` in `files`, which `index.html` imports, so staging copies it. `packages/workbench/test/files-list.test.mjs` requires every file that a page loads through relative imports to exist and to be declared.
+- F1437: The parent rows F1208, F1217, F1217-17, F1217-18, F1217-9-3, F1250-3, F1259-5-3, F1290-12, F1298, F1314 and F1334 state their open children by ID; F1314 and F1217-17 are `[!]` with their held children, and F1250-3 is `[o]` with its children done.
 
 ## 2026-11-28
 - F1438: The repository inventory of the checks lists a path in an unmerged index once, so the repeat rule of the test inventory no longer refuses a feature link while a file is in conflict.

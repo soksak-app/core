@@ -5,6 +5,7 @@
 
 ## 2026-11-29
 - F1436: 워크벤치 패키지는 `index.html`이 import하는 `page-start.js`를 `files`에 선언하므로 stage가 이 파일을 복사한다. `packages/workbench/test/files-list.test.mjs`는 페이지가 상대 import로 도달하는 모든 파일이 존재하고 선언되도록 요구한다.
+- F1437: 상위 항목 F1208, F1217, F1217-17, F1217-18, F1217-9-3, F1250-3, F1259-5-3, F1290-12, F1298, F1314, F1334가 열린 하위 항목을 ID로 적는다. F1314와 F1217-17은 보류된 하위 항목을 가져 `[!]`이고, F1250-3은 하위 항목이 끝나 `[o]`다.
 
 ## 2026-11-28
 - F1438: unmerged index의 경로를 저장소 목록이 한 번만 나열하므로, 파일이 충돌 중이어도 test inventory의 반복 규칙이 feature link를 거부하지 않는다.
