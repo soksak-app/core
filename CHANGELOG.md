@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1594: The tests of document_capture_binding_test.go, documents_capture_test.rs declare their host contract cases, which the spec defines with the scope of their host coverage.
 - F1593: The tests of framework_background_test.go, framework_background_test.rs declare their host contract cases, which the spec defines with the scope of their host coverage.
 - F1592: The tests of appearance_test.go, appearance_test.rs declare their host contract cases, which the spec defines with the scope of their host coverage.
 - F1492: The host call refusal check calls the keychain writes `secret_set` and `secret_delete` from a plugin view and expects each host's surface refusal text.

@@ -38,6 +38,7 @@ fn the_still_mode_passes_as_the_json_object_of_its_options() {
     );
 }
 
+// contract: documents.capture.mode-refusal
 #[test]
 fn a_sequence_mode_is_refused_with_the_mode_name() {
     assert_eq!(

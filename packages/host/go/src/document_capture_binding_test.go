@@ -21,6 +21,7 @@ func TestTheCallEntranceOfTheHostBindsDocumentCapture(t *testing.T) {
 
 // TestTheDocumentCaptureWithoutAWindowReturnsAnError calls the document capture of a host with a context that names no window. The
 // surface lookup refuses it with the error of the host call, before any capture starts, and the call does not panic.
+// contract: documents.capture.without-window-is-an-error
 func TestTheDocumentCaptureWithoutAWindowReturnsAnError(t *testing.T) {
 	var host Host
 	_, err := host.DocumentCapture(context.Background(), []byte(`{"surface":"surface","document":"document","options":{"mode":"still"}}`))
