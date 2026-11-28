@@ -59,21 +59,31 @@
     },
     "generated-1": {
       "type": "string",
-      "example": "bff1aa59-d61a-493f-b136-8ed90e47400b",
+      "example": "98491d62-5e3c-48ad-b201-ea14c78cd19b",
       "source": "page"
     },
     "generated-2": {
       "type": "string",
-      "example": "pbff1aa59-d61a-493f-b136-8ed90e47400b.1",
+      "example": "p98491d62-5e3c-48ad-b201-ea14c78cd19b.11",
+      "source": "page"
+    },
+    "root-prj-one": {
+      "type": "string",
+      "example": "/work/one",
+      "source": "page"
+    },
+    "root-prj-refused": {
+      "type": "string",
+      "example": "/work/refused",
       "source": "page"
     }
   },
-  "start": "start-87dcd584",
+  "start": "start-08cf8067",
   "steps": [
     {
       "call": {
         "name": "projectFolder",
-        "payload": "/work/one"
+        "payload": "$root-prj-one"
       }
     },
     {
@@ -89,7 +99,7 @@
         "name": "projectOpen",
         "payload": {
           "id": "prj-one",
-          "root": "/work/one",
+          "root": "$root-prj-one",
           "separate": true,
           "geometry": null
         },
@@ -118,11 +128,10 @@
       "reply": {
         "result": {
           "common": {},
-          "pluginData": {},
           "projects": [
             {
               "id": "prj-one",
-              "root": "/work/one",
+              "root": "$root-prj-one",
               "identity": "1:1",
               "title": "one",
               "color": "#fff",
@@ -146,7 +155,7 @@
             },
             {
               "id": "prj-refused",
-              "root": "/work/refused",
+              "root": "$root-prj-refused",
               "identity": "1:1",
               "title": "one",
               "color": "#fff",
@@ -169,13 +178,14 @@
               "settingsError": "/work/refused/.soksak/settings.json: settings.json: format must be 1"
             }
           ],
-          "open": [],
+          "pluginData": {},
           "geometry": {
             "x": 1,
             "y": 2,
             "width": 300,
             "height": 200
           },
+          "open": [],
           "settingsError": "/work/refused/.soksak/settings.json: settings.json: format must be 1"
         }
       }
@@ -186,7 +196,7 @@
         "payload": {
           "project": {
             "id": "prj-one",
-            "root": "/work/one",
+            "root": "$root-prj-one",
             "title": "one"
           }
         }

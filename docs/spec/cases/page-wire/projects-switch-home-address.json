@@ -59,182 +59,37 @@
     },
     "generated-1": {
       "type": "string",
-      "example": "pcc122164-10bd-4cd0-907c-12c1a809e78a.1",
+      "example": "p98491d62-5e3c-48ad-b201-ea14c78cd19b.17",
       "source": "page"
+    },
+    "root-prj-back": {
+      "type": "string",
+      "example": "/work/back",
+      "source": "page"
+    },
+    "generated-2": {
+      "type": "string",
+      "example": "98491d62-5e3c-48ad-b201-ea14c78cd19b",
+      "source": "page"
+    },
+    "tab-bytes": {
+      "type": "number",
+      "example": 2,
+      "source": "host"
     }
   },
+  "start": "start-c694b59f",
   "steps": [
     {
       "call": {
-        "name": "setTheme",
-        "payload": "$theme-1"
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "snapshot"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "common": {},
-          "pluginData": {},
-          "projects": [
-            {
-              "id": "prj-back",
-              "root": "/work/back",
-              "identity": "1:1",
-              "title": "one",
-              "color": "#fff",
-              "named": 1,
-              "activeSpaceId": "spc-one",
-              "spaces": [
-                {
-                  "id": "spc-one",
-                  "title": "SPACE1",
-                  "layout": {
-                    "state": {
-                      "root": {
-                        "card": "main"
-                      },
-                      "name": "one"
-                    }
-                  }
-                }
-              ],
-              "settings": {}
-            }
-          ],
-          "open": [
-            "prj-back"
-          ]
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "setMenuLanguage",
-        "payload": "en"
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "snapshot"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "common": {},
-          "pluginData": {},
-          "projects": [
-            {
-              "id": "prj-back",
-              "root": "/work/back",
-              "identity": "1:1",
-              "title": "one",
-              "color": "#fff",
-              "named": 1,
-              "activeSpaceId": "spc-one",
-              "spaces": [
-                {
-                  "id": "spc-one",
-                  "title": "SPACE1",
-                  "layout": {
-                    "state": {
-                      "root": {
-                        "card": "main"
-                      },
-                      "name": "one"
-                    }
-                  }
-                }
-              ],
-              "settings": {}
-            }
-          ],
-          "open": [
-            "prj-back"
-          ]
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "tabState"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "notices"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "tabSessions"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": []
-      }
-    },
-    {
-      "call": {
-        "name": "windowReady"
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
         "name": "projectFolder",
-        "payload": "/work/back"
+        "payload": "$root-prj-back"
       }
     },
     {
       "reply": {
         "result": {
-          "root": "/work/back",
+          "root": "/work/a",
           "identity": "1:1"
         }
       }
@@ -244,7 +99,7 @@
         "name": "projectOpen",
         "payload": {
           "id": "prj-back",
-          "root": "/work/back",
+          "root": "$root-prj-back",
           "separate": true,
           "geometry": null
         },
@@ -273,11 +128,10 @@
       "reply": {
         "result": {
           "common": {},
-          "pluginData": {},
           "projects": [
             {
               "id": "prj-back",
-              "root": "/work/back",
+              "root": "$root-prj-back",
               "identity": "1:1",
               "title": "one",
               "color": "#fff",
@@ -300,9 +154,14 @@
               "settings": {}
             }
           ],
-          "open": [
-            "prj-back"
-          ]
+          "pluginData": {},
+          "geometry": {
+            "x": 1,
+            "y": 2,
+            "width": 300,
+            "height": 200
+          },
+          "open": []
         }
       }
     },
@@ -312,7 +171,7 @@
         "payload": {
           "project": {
             "id": "prj-back",
-            "root": "/work/back",
+            "root": "$root-prj-back",
             "title": "one"
           }
         }
@@ -381,7 +240,7 @@
       "reply": {
         "result": {
           "x": 1,
-          "y": 2,
+          "y": "$tab-bytes",
           "width": 300,
           "height": 200
         }
@@ -407,6 +266,33 @@
     {
       "reply": {
         "result": true
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-2",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "call",
+                "level": "info",
+                "count": "<measured>"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
       }
     }
   ]
