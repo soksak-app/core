@@ -212,6 +212,8 @@ function substituteExamples(value, variables) {
 // later snapshot holds the patch. Both are empty until the recording that a test opens, and only a recording reads them.
 let storedWorkspace = null;
 const declaredReplies = new Map();
+// The snapshots that the next snapshot calls of a recording answer, in the order of the calls (declareNextSnapshotReply).
+const declaredSnapshots = [];
 
 function knownReplies() {
   // notificationState, pluginsState and sidecarsOutdated have a fixed reply of the page (the reply of the first case, and the plugin list).
@@ -268,7 +270,10 @@ function knownReplies() {
   const emptySnapshot = { result: { projects: [], common: {}, pluginData: {} } };
   const sourceSnapshot = replies["workspace:snapshot"] ?? emptySnapshot;
   const sourcePatch = replies["workspace:patch"] ?? { result: false };
-  replies["workspace:snapshot"] = () => (storedWorkspace === null ? sourceSnapshot : { result: structuredClone(storedWorkspace) });
+  replies["workspace:snapshot"] = () => {
+    if (declaredSnapshots.length > 0) return { result: declaredSnapshots.shift() };
+    return storedWorkspace === null ? sourceSnapshot : { result: structuredClone(storedWorkspace) };
+  };
   replies["workspace:patch"] = (sent) => {
     if (storedWorkspace === null) return sourcePatch;
     const project = storedWorkspace.projects.find((item) => item.id === sent.payload.id);
@@ -415,6 +420,7 @@ export function openPageWire(name, directory = CASE_DIRECTORY) {
   if (recording) {
     storedWorkspace = null;
     declaredReplies.clear();
+    declaredSnapshots.length = 0;
   }
   listCase("open", caseFile);
   // A recording starts from the case of the name, or from an empty case when the file does not exist yet.
@@ -593,6 +599,10 @@ export function openPageWire(name, directory = CASE_DIRECTORY) {
     /** Seeds the stored workspace of a recording with the snapshot that the test starts the page with. */
     seedWorkspace(workspace) {
       storedWorkspace = snapshotOf(workspace);
+    },
+    /** Declares the stored snapshot that the next snapshot call of a recording answers, such as the snapshot after the host refused a file. */
+    declareNextSnapshotReply(snapshot) {
+      declaredSnapshots.push(structuredClone(snapshot));
     },
     /** Declares the reply of every settings write of a recording, such as the refusal of the store. */
     declareSettingsReply(reply) {

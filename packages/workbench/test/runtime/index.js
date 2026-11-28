@@ -65,6 +65,7 @@ export function selectPageWire(name) {
     on: mine.on,
     seedWorkspace: wire.seedWorkspace,
     declareSettingsReply: wire.declareSettingsReply,
+    declareNextSnapshotReply: wire.declareNextSnapshotReply,
     calls: wire.calls,
     unsubscribed: wire.unsubscribed,
     release: wire.release,

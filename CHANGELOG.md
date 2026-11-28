@@ -33,6 +33,7 @@
 - F1564: The page-wire recorder reads absent map entries through explicit has checks, and each remaining default states its reason; behavior is unchanged.
 - F1565: Workbench error texts print a JSON value through String, the git address check is one regex, and the remaining defaults state their reasons; behavior is unchanged.
 - F1571: The sok Go discarded type-assertion results state the check that refuses the value they yield; behavior is unchanged.
+- F1572: The settings-refused-project-file case records a workspace change with projectFiles and the snapshot that reports the refused settings file, and replays with the JS runtime.
 - F1569: The plugin-api defaults state their reasons, and the settings page scans state that the page check refuses a page without sections; behavior is unchanged.
 - F1558: The Rust host states the reason of each default that `check-fallbacks` reports (the clone event status, the poisoned declarations lock), and the workspace declaration keys use an explicit match, so the Go and Rust host sources have no unreasoned default.
 - F1549: The failure summary of make repeat-go-package goes to the standard error, and the run lines stay on the standard output.

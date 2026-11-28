@@ -170,6 +170,8 @@ test('stored settings of a plugin that is not loaded are kept and not applied', 
 
 test('a settings file of the shown project that the host refuses is reported and the applied settings stay', async () => {
   const wire = selectPageWire('settings-refused-project-file');
+  // The stored project holds the root $root, which the case declares with its example, and the common gap is 8 (the start reads it).
+  wire.seedWorkspace({ settings: { format: 1, gap: 8 }, projects: { format: 4, projects: [{ id: 'prj-a', root: '$root', settings: { gap: 12 } }] } });
   // The page reports the refusal as the error event of the document, which the window of this document receives.
   const reported = [];
   const listener = (event) => reported.push(event.message);
@@ -184,7 +186,9 @@ test('a settings file of the shown project that the host refuses is reported and
     await orderedCallsAnswered();
     await connectSettings(new HostWorkspaceStore(host));
     const error = '/work/a/.soksak/settings.json: settings.json: format must be 1';
-    wire.deliverNotice({ event: "workspace-changed" });
+    // The host refuses the settings file of the project after the change, and its next snapshot reports the refusal.
+    wire.declareNextSnapshotReply({ common: { gap: 8 }, pluginData: {}, projects: [{ id: 'prj-a', root: '$root', settingsError: error }] });
+    wire.deliverNotice({ event: "workspace-changed", workspace: { projectFiles: { '$root': { '.soksak/settings.json': '{"format": 2}' } } } });
     await settled();
     assert.deepEqual(reported, [error], 'the refused project settings file was not reported');
     assert.equal(value('gap'), 12, 'the refused file replaced the applied project settings');
