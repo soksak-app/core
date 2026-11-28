@@ -65,7 +65,7 @@ const BINARY_ID = /^[0-9a-f]{32}$/;
  *                 declaration(): the declared {kind, regions, overlays} of the surface
  *                 place(regions, overlays): places one complete snapshot with the composition revision of the document
  *                 report(text): reports a failure of the composition through the report host call of the surface
- *                 document: {attach, load, zoom, go, post, subscribe, unsubscribe, detach} of the surface; attach goes through the
+ *                 document: {attach, load, zoom, go, capture, post, subscribe, unsubscribe, detach} of the surface; attach goes through the
  *                   region record of the memory saver
  *                 image: {attach, focus, caret, text, detach} of the surface
  */
@@ -136,7 +136,7 @@ function viewShortcuts(shortcuts) {
 export const REGION_HOST_CALLS = new Set([
   "compositionDeclare", "compositionPlace",
   "documentAttach", "documentLoad", "documentZoom", "documentGo", "documentDetach", "documentSubscribe", "documentUnsubscribe",
-  "documentPost", "documentQuery", "documentBoxes", "documentInteractionState",
+  "documentPost", "documentQuery", "documentBoxes", "documentInteractionState", "documentCapture",
   "imageAttach", "imageFocus", "imageCaret", "imageText", "imageDetach",
 ]);
 
@@ -488,6 +488,10 @@ async function run(command, params, { plugin, surface, tab, page, shortcuts, emi
     case "document.go": {
       const fields = regionOf(command, params);
       return composition.document.go(fields.name, fields.action, fields.offset);
+    }
+    case "document.capture": {
+      const fields = regionOf(command, params);
+      return composition.document.capture(fields.name, fields.options);
     }
     case "document.boxes": {
       const fields = regionOf(command, params);

@@ -57,6 +57,7 @@ function port() {
     go: async (name, action, offset) => { calls.push(offset === undefined ? ["go", name, action] : ["go", name, action, offset]); return true; },
     boxes: async (name, selector, properties) => { calls.push(["boxes", name, selector, properties]); return { total: 0, truncated: false, boxes: [] }; },
     detach: async (name) => { calls.push(["detach", name]); },
+    capture: async (name, options) => { calls.push(["capture", name, options]); return { path: "/config/logs/captures/region-1.png" }; },
     onState: (fn) => { receive = fn; return Promise.resolve(() => { stopped = true; }); },
     post: async (name, message) => { calls.push(["post", name, message]); },
     onMessage: (fn) => { port.message = fn; return Promise.resolve(() => {}); },
@@ -218,6 +219,16 @@ test("a history entry is sent as the entry action with its offset", async () => 
   const region = attachRegion(p, f.element, "page", f.window, { report: f.report });
   assert.equal(await region.entry(-2), true);
   assert.deepEqual(p.calls.at(-1), ["go", "page", "entry", -2]);
+});
+
+test("a still capture is sent as the capture action with its mode and resolves with the written path", async () => {
+  const f = fixture();
+  const p = port();
+  p.release();
+  const region = attachRegion(p, f.element, "page", f.window, { report: f.report });
+  assert.deepEqual(await region.capture({ mode: "still" }), { path: "/config/logs/captures/region-1.png" });
+  assert.deepEqual(p.calls.at(-1), ["capture", "page", { mode: "still" }]);
+  await assert.rejects(region.capture({ mode: "video" }), /unknown capture mode video/);
 });
 
 test("visibility: display:none element is hidden", () => {
