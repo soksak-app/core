@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-28
+- F1298-3: wailsv3 diagnostics 실패는 하위 항목 F1298-3-1(main thread step deadline), F1298-3-2(reload 전 view record 대기), F1298-3-3(계약 case)로 닫는다.
 - F1404-1-5: page-wire case `background-session-race-subscription`가 정리의 surfaceFocus null을 기록하고, race 검사는 wire가 끝나기 전에 page log를 flush한다. recorder는 surfaceFocus 응답을 `keyboard-dialog.json`에서 가져온다.
 - F1401: 
 - F1291-2: design이 `.sets`를 전체 폭으로 두듯이, set 목록이 선언된 chrome metric `fill`에서 전체 폭을 읽는다.

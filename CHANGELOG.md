@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-28
+- F1298-3: The wailsv3 diagnostics failure is closed by its children F1298-3-1 (main-thread step deadline), F1298-3-2 (view record wait before a reload) and F1298-3-3 (contract case).
 - F1404-1-5: The page-wire case `background-session-race-subscription` records the cleanup's surfaceFocus null, and the race test flushes the page log before its wire finishes. The recorder takes the surfaceFocus reply from `keyboard-dialog.json`.
 - F1401: 
 - F1291-2: The list of the sets reads its full width from the declared chrome metric `fill`, as the design sets `.sets` to the full width.
