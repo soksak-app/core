@@ -455,7 +455,7 @@ export function beginSettings(snapshot, id) {
   projectRoot = project?.root ?? null;
   common = nextCommon;
   overrides = nextOverrides;
-  apply();
+  settle();
 }
 
 /**
@@ -486,7 +486,8 @@ async function refresh(read = () => store.snapshot()) {
   checkValues(effectiveSettings(defaults, applied(snapshot.common), applied(nextOverrides)));
   // default: without a shown project no project root resolves a setting.
   projectRoot = project?.root ?? null;
-  if (JSON.stringify(common) !== JSON.stringify(snapshot.common) || JSON.stringify(overrides) !== JSON.stringify(nextOverrides)) {
+  // The first refresh of a window always applies the settings, so the host receives the theme and the menu language at start.
+  if (!reported || JSON.stringify(common) !== JSON.stringify(snapshot.common) || JSON.stringify(overrides) !== JSON.stringify(nextOverrides)) {
     common = snapshot.common;
     overrides = nextOverrides;
     apply();
@@ -503,7 +504,9 @@ async function refresh(read = () => store.snapshot()) {
   await setLogPolicy(settings["diagnostics.log"]);
 }
 
-function apply() {
+// The values of the settings from the stored snapshot. The start calls it without the page output, so the first refresh of the window
+// applies the theme after the appearance read (docs/spec/projects.md#shared-appearance).
+function settle() {
   settings = effectiveSettings(defaults, applied(common), applied(overrides));
   missing = new Map();
   for (const [key, definition] of pluginDefinitions) {
@@ -512,6 +515,10 @@ function apply() {
     if (!pluginsOfCategory(definition.category).some((plugin) => plugin.id === id)) missing.set(key, id);
     if (missing.has(key)) delete settings[key];
   }
+}
+
+function apply() {
+  settle();
   install();
   announce();
 }
