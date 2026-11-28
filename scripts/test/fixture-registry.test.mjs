@@ -151,7 +151,7 @@ test("a sidecar fixture of the fixtures is released with npm pack under its plat
   mkdirSync(plugin, { recursive: true });
   writeFileSync(join(plugin, "package.json"), JSON.stringify({ name: "@sok-check/user", version: "0.0.1", description: "User.", license: "MIT",
     repository: "git+https://example.invalid/core.git", engines: { soksak: "*" }, files: ["plugin.json"] }));
-  writeFileSync(join(plugin, "plugin.json"), JSON.stringify({ id: "user", name: "User", dependencies: { "@sok-check/worker": "^0.0.1" } }));
+  writeFileSync(join(plugin, "plugin.json"), JSON.stringify({ id: "user", name: "User", maker: "soksak fixtures", dependencies: { "@sok-check/worker": "^0.0.1" } }));
   mkdirSync(join(root, "probe", "node_modules", "skipped"), { recursive: true });
   writeFileSync(join(root, "probe", "node_modules", "skipped", "plugin.json"), "{}");
   assert.deepEqual(fixtureSources(root), { plugins: [plugin], sidecars: [sidecar] });
@@ -323,12 +323,12 @@ test("a registry build lists a fixture plugin in the versions that a check names
   const pkg = { name: "@sok-check/probe", version: "0.0.40", description: "Probe.", license: "MIT",
     repository: "git+https://example.invalid/core.git", engines: { soksak: "*" }, files: ["plugin.json", "ui"] };
   writeFileSync(join(plugin, "package.json"), JSON.stringify(pkg));
-  writeFileSync(join(plugin, "plugin.json"), JSON.stringify({ id: "probe", name: "Probe" }));
+  writeFileSync(join(plugin, "plugin.json"), JSON.stringify({ id: "probe", name: "Probe", maker: "soksak fixtures" }));
   writeFileSync(join(plugin, "ui", "page.html"), "<p>probe</p>\n");
   const other = join(fixtures, "other");
   mkdirSync(other);
   writeFileSync(join(other, "package.json"), JSON.stringify({ ...pkg, name: "@sok-check/other" }));
-  writeFileSync(join(other, "plugin.json"), JSON.stringify({ id: "other", name: "Other" }));
+  writeFileSync(join(other, "plugin.json"), JSON.stringify({ id: "other", name: "Other", maker: "soksak fixtures" }));
   const out = join(root, "registry");
   const sok = requireSok();
   await buildFixtureRegistry(sok, out, { root: fixtures,
