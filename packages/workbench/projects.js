@@ -678,6 +678,10 @@ async function activateInTurn(id) {
   const project = projects.find((p) => p.id === id);
   if (!project) throw new Error(`Unknown project: ${id}`);
   checkProject(project);
+  // Replace mode opens the project in the window of the shown project, so the modified tabs of the shown project are asked first
+  // (docs/spec/projects.md#settings).
+  const replaced = value("projectOpening") === "replace" && active() && !browsing && activeProjectId !== id ? activeProjectId : null;
+  if (replaced !== null && !await awaited("projects.activate.settleTabs", () => listener.settleTabs())) return;
   // Activating the project drawn on the first screen has no previous project, so the window position is not stored.
   const resumed = begun === id;
   await awaited("projects.activate.keep", () => keep("library replacement"));
@@ -695,6 +699,11 @@ async function activateInTurn(id) {
     if (active()) await showProject(activeProjectId);
     await store.patch(id, { lastOpened: Date.now() });
     return;
+  }
+  // The replaced project leaves this window and stays in the registry with its saved state (docs/spec/projects.md#settings).
+  if (replaced !== null) {
+    await awaited("projects.activate.releaseReplaced", () => windows.releaseProject(replaced, beginOperation("workbench.project.operation", { action: "open", project: id })));
+    owned.delete(replaced);
   }
   await showProject(id, project, result.staged);
   await awaited("projects.activate.patch", () => store.patch(id, { lastOpened: Date.now() }));

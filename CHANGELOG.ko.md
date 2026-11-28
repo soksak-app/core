@@ -6,6 +6,7 @@
 ## 2026-11-28
 - F1290-23-12: mygo 프로젝트 home의 키 줄 label이 디자인처럼 11 point다.
 - F1250-3-3-3: 열기 방식 `replace`는 디자인의 선택지이며, mygo host는 이 방식에서 보이는 프로젝트의 창에 프로젝트를 연다. 창은 그 프로젝트의 수정된 탭을 먼저 묻고, 프로젝트를 놓으며 레지스트리에 남긴다. 선언된 선택지는 디자인 순서의 windows, tabs, replace다.
+- F1250-3-3-4: 열기 방식 `replace`를 web host가 수행한다. 창은 보이는 프로젝트의 수정된 탭을 묻고, 그 프로젝트를 놓으며 레지스트리에 남긴다.
 - F1290-23-11: mygo 프로젝트 home의 검색 칸이 디자인 칸이다: 높이 46 point이며, 검색 아이콘과 단축키 ⌘O가 칸 안에 있다.
 - F1315-4-2: mygo 계정 행은 디자인의 `.acct-row`와 `.c-desc`처럼 식별자를 `set-text`로, CLI를 foreground 3 색의 `set-text-help`로 그리며, 둘 다 mono font다.
 - F1393: tauriv2 host가 계약 case `native-host.folder-save.answers-the-chosen-absolute-path`를 선언한다. 폴더 저장은 고른 절대 경로를 응답하고, 저장 패널을 취소하면 none을 응답한다.

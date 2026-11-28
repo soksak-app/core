@@ -3386,6 +3386,18 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1250-3-3-4",
+    implementation: [
+      { file: "packages/workbench/projects.js", symbol: "const replaced = value(\"projectOpening\") === \"replace\"" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/projects-replace.test.mjs", id: "replacing the shown project asks first, releases the project, and opens the other project in this window" },
+      { file: "packages/workbench/test/projects-replace.test.mjs", id: "a kept modified tab of the shown project keeps the project and opens nothing" },
+    ],
+    expected: "The web host in replace mode asks about the modified tabs of the shown project, releases it, and keeps it in the registry.",
+    levels: ["unit"],
+  },
+  {
     id: "F1250-3-3-3",
     implementation: [
       { file: "packages/workbench-mygo/src/shell_project.go", symbol: "func (s *Shell) replacesShown(id string) bool {" },

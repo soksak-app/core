@@ -1,0 +1,392 @@
+{
+  "name": "projects-replace-kept",
+  "description": "The page starts with its window on one project, and a kept modified tab of that project keeps it: the page sends no host call for the replacement of the project.",
+  "replay": false,
+  "reason": "The steps send the window and project calls of a window (windowState, projectFolder, projectOpen, projectRelease and projectShown), which reach only a window; the Go producer runs only log and workspace without a window (docs/spec/cases/page-wire/README.md#producer-runs). The registry of the host lists both projects, as the stored registry of the test did.",
+  "variables": {
+    "snapshot": {
+      "type": "object",
+      "example": {
+        "common": {
+          "diagnostics.log": {
+            "lifecycle": "info",
+            "call": "info"
+          },
+          "projectOpening": "replace"
+        },
+        "pluginData": {},
+        "projects": [
+          {
+            "id": "prj-one",
+            "root": "/work/one",
+            "identity": "1:1",
+            "title": "one",
+            "color": "#fff",
+            "named": 1,
+            "activeSpaceId": "spc-one",
+            "spaces": [
+              {
+                "id": "spc-one",
+                "title": "SPACE1",
+                "layout": {
+                  "state": {
+                    "root": {
+                      "card": "main"
+                    },
+                    "name": "one"
+                  }
+                }
+              }
+            ],
+            "settings": {}
+          },
+          {
+            "id": "prj-two",
+            "root": "/work/two",
+            "identity": "2:2",
+            "title": "two",
+            "color": "#fff",
+            "named": 1,
+            "activeSpaceId": "spc-two",
+            "spaces": [
+              {
+                "id": "spc-two",
+                "title": "SPACE1",
+                "layout": {
+                  "state": {
+                    "root": {
+                      "card": "main"
+                    },
+                    "name": "two"
+                  }
+                }
+              }
+            ],
+            "settings": {}
+          }
+        ],
+        "open": []
+      }
+    },
+    "cid-open": {
+      "type": "string",
+      "example": "p0b6e1f5c-3d2a-4b7e-9c1d-2f4a6b8c0d1e.3",
+      "source": "page"
+    },
+    "ts-us-open": {
+      "type": "integer",
+      "example": 1791000000000471,
+      "source": "page"
+    },
+    "mono-ns-open": {
+      "type": "integer",
+      "example": 5000000801,
+      "source": "page"
+    },
+    "page-identity": {
+      "type": "string",
+      "example": "0b6e1f5c-3d2a-4b7e-9c1d-2f4a6b8c0d1e",
+      "source": "page"
+    },
+    "opened-at-open": {
+      "type": "integer",
+      "example": 1791000000123,
+      "source": "page"
+    },
+    "cid-close": {
+      "type": "string",
+      "example": "p0b6e1f5c-3d2a-4b7e-9c1d-2f4a6b8c0d1e.8",
+      "source": "page"
+    },
+    "ts-us-close": {
+      "type": "integer",
+      "example": 1791000000000472,
+      "source": "page"
+    },
+    "mono-ns-close": {
+      "type": "integer",
+      "example": 5000000802,
+      "source": "page"
+    },
+    "cid-remove": {
+      "type": "string",
+      "example": "p0b6e1f5c-3d2a-4b7e-9c1d-2f4a6b8c0d1e.3",
+      "source": "page"
+    },
+    "ts-us-remove": {
+      "type": "integer",
+      "example": 1791000000000471,
+      "source": "page"
+    },
+    "mono-ns-remove": {
+      "type": "integer",
+      "example": 5000000801,
+      "source": "page"
+    },
+    "cid": {
+      "type": "string",
+      "example": "p6aff62a5-2ff6-4c61-8ea0-198768db1aaf.5",
+      "source": "page"
+    },
+    "ts-us": {
+      "type": "integer",
+      "example": 1791000000018268,
+      "source": "page"
+    },
+    "mono-ns": {
+      "type": "integer",
+      "example": 5017812352,
+      "source": "page"
+    },
+    "page-identity-2": {
+      "type": "string",
+      "example": "98f12f51-d511-4ab6-a1ed-bda7955915f4",
+      "source": "page"
+    },
+    "cid-2": {
+      "type": "string",
+      "example": "p98f12f51-d511-4ab6-a1ed-bda7955915f4.5",
+      "source": "page"
+    },
+    "opened-at": {
+      "type": "integer",
+      "example": 1794617949963,
+      "source": "page"
+    },
+    "snapshot-empty": {
+      "type": "object",
+      "example": {
+        "common": {
+          "diagnostics.log": {
+            "lifecycle": "info",
+            "call": "info"
+          }
+        },
+        "pluginData": {},
+        "projects": [],
+        "open": []
+      }
+    }
+  },
+  "steps": [
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "snapshot"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": "$snapshot"
+      }
+    },
+    {
+      "call": {
+        "name": "performance",
+        "payload": {
+          "action": "off"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "policy",
+          "classes": {
+            "lifecycle": "info",
+            "input": "error",
+            "call": "info",
+            "io": "error",
+            "frame": "error"
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "snapshot"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": "$snapshot"
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "tabState"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "notices"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "tabSessions"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": []
+      }
+    },
+    {
+      "call": {
+        "name": "windowReady"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "projectFolder",
+        "payload": "/work/one"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "root": "/work/one",
+          "identity": "1:1"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "projectOpen",
+        "payload": {
+          "id": "prj-one",
+          "root": "/work/one",
+          "separate": false,
+          "geometry": null
+        },
+        "cids": [
+          "$cid-open"
+        ]
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "local": true
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": "$ts-us-open",
+              "mono_ns": "$mono-ns-open",
+              "start": "$page-identity",
+              "level": "info",
+              "event": "workbench.project.operation",
+              "fields": {
+                "action": "open",
+                "project": "prj-one"
+              },
+              "cids": [
+                "$cid-open"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "snapshot"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": "$snapshot"
+      }
+    },
+    {
+      "call": {
+        "name": "projectShown",
+        "payload": {
+          "project": {
+            "id": "prj-one",
+            "root": "/work/one",
+            "title": "one"
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "patch",
+          "id": "prj-one",
+          "patch": {
+            "lastOpened": "$opened-at-open"
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": true
+      }
+    }
+  ]
+}
