@@ -30,7 +30,7 @@ export const SESSION = "fixture-session";
 const EDITOR = "fixture-editor";
 export const PLAIN = "fixture-plain";
 const WINDOW = "main";
-const manifest = (id, surface) => ({ id, name: id, description: "검사용 표면.", mark: "f", icon: "<path/>",
+const manifest = (id, surface) => ({ id, name: id, description: "검사용 표면.", maker: "Fixture maker", mark: "f", icon: "<path/>",
   surface: { composition: { kind: "view", page: "ui/index.html" }, ...surface } });
 
 const { installEnvironment } = await import("../../environment.js");

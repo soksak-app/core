@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-28
+- F1217-9-2-4: workbench test-support fixture plugin이 plugin manifest가 요구하는 maker를 적어, group fixture가 load된다.
 - F1321-4: segmented control test는 segment의 box와 choice 항목을 세고, 항목만 core.settings.change를 실행하는지 본다.
 - F1259-3-2-1: 설정 행 테스트는 fixture에 plugin manifest가 요구하는 maker를 주고, 바뀐 text 값을 선언된 Text 컴포넌트가 그리는 input에서 읽는다.
 - F1321-5: mygo test fixture는 설치된 plugin manifest마다 필수 maker를 적어서, 계정, tab, activity test가 plugin을 설치한다.
