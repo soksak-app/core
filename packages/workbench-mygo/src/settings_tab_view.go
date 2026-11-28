@@ -953,8 +953,14 @@ func accountRemove(b *settingsBuilder, account AccountView, params map[string]an
 	return remove
 }
 
-// buildAccounts adds the group Accounts of a plugin that declares accounts: a row per account and the row of core.settings-tab.account-add.
+// buildAccounts adds the group Accounts of a plugin page: the account rows of the plugin and the row of core.settings-tab.account-add.
 func (s *Shell) buildAccounts(b *settingsBuilder, plugin *LoadedPlugin, declared *accountsDeclaration) {
+	b.group("계정", s.settings.Catalog.Rows.Accounts.Description, s.accountRows(b, plugin, declared)...)
+}
+
+// accountRows returns the rows of the group Accounts of a plugin that declares accounts: a row per account and the row of
+// core.settings-tab.account-add. The caller adds them to a group.
+func (s *Shell) accountRows(b *settingsBuilder, plugin *LoadedPlugin, declared *accountsDeclaration) []settingsRow {
 	draft := s.accountDraftOf(plugin.ID)
 	// default: docs/spec/settings.md#plugins, the new account form selects the first declared kind until the person chooses one.
 	newKind := draft.kind
@@ -1041,7 +1047,7 @@ func (s *Shell) buildAccounts(b *settingsBuilder, plugin *LoadedPlugin, declared
 	// The add button takes no press while the name is empty (packages/workbench/settings-account-list.js).
 	add.Disabled = draft.name == ""
 	rows = append(rows, settingsRow{name: "새 계정", controls: []*SettingsControl{name, kind, add}})
-	b.group("계정", s.settings.Catalog.Rows.Accounts.Description, rows...)
+	return rows
 }
 
 // registeredSections are the section ids in the order of the plugins and their declarations.

@@ -299,5 +299,20 @@ func settingsPageTitle(w *settingsTab) string {
 // buildAgents builds Agent integration: the setup parts of the agent.
 func (s *Shell) buildAgents(b *settingsBuilder) error {
 	s.buildSetupStatus(b)
+	s.buildAgentAccounts(b)
 	return nil
+}
+
+// buildAgentAccounts adds the group 계정 of the agent page: one account list for each loaded plugin that declares accounts, each headed
+// by the plugin name (docs/spec/settings.md#plugin-page). The group is left out while no plugin declares accounts.
+func (s *Shell) buildAgentAccounts(b *settingsBuilder) {
+	var rows []settingsRow
+	for _, id := range s.declaringPlugins() {
+		plugin := s.loadedPlugin(id)
+		rows = append(rows, settingsRow{name: plugin.Name})
+		rows = append(rows, s.accountRows(b, plugin, s.units[id].Accounts)...)
+	}
+	if len(rows) > 0 {
+		b.group("계정", s.settings.Catalog.Rows.Accounts.Description, rows...)
+	}
 }
