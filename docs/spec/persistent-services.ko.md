@@ -29,13 +29,14 @@
 소유 세션은 [사이드카 메시지](sidecars.ko.md#메시지)의 page 요청 형식을 쓴다. host는 `{"surface": owner, "root": root, "cids": [id, …], "body": value}`를 plugin의 persistent 사이드카에 보낸다. 여기서 `owner`는 소유 표면이고 `root`는 소유자 창의 프로젝트 root이며, body는 `operation`으로 연산을 고른다. 사이드카는 `{"surface": owner, "cids": [id, …], "body": reply}`로 답하고, `error` 멤버를 가진 응답 body는 실패한 요청을 뜻한다. 메시지는 다음과 같다:
 
 - `{operation: "open", session: {creation}, plugin, size, params}`는 소유 표면이 소유하는 세션을 연다. `creation`은 page가 요청마다 만드는 불투명 식별자이고, `plugin`은 세션을 여는 plugin의 id로 사이드카가 세션과 함께 저장하고 `sessions` 답에 적는다. `size`는 `{width, height, scale}`이다. `width`와 `height`는 세션이 차지하는 카드의 양의 포인트 수이고, `scale`은 창의 양의 backing scale이며, 사이드카가 이 크기를 자기 단위로 바꾼다. `params`는 요청의 `params` 값으로 사이드카가 그대로 받는다. 서비스는 소유자와 `creation`으로 세션을 구분한다. 같은 `creation`의 반복 open은 처음 open의 응답을 돌려주며 자식 프로세스를 시작하지 않는다. 응답 body는 `{session, creation}`이고, `session`은 사이드카가 세션에 배정하고 그 응답이 담는 안정 세션 식별자, `creation`은 요청의 식별자다. host는 사이드카 응답의 `session`을 읽으며 스스로 배정하지 않는다.
+- `{operation: "start", session}`은 같은 소유자의 deferred 세션(`deferred`가 true로 열린 세션)의 프로세스를 시작한다. 응답 본문은 `{session}`이다. deferred로 열리지 않았거나 이미 시작된 세션은 오류로 답한다.
 - `{operation: "resize", session, size}`는 같은 소유자의 세션 크기를 `size`의 형식으로 정한다. 응답 body는 `{session, size}`다.
 - `{operation: "end", session}`은 같은 소유자의 세션을 끝낸다. 응답 body는 `{session, ended: true}`다. 끝낸 사유는 page가 `workbench.session.end`에 기록하며, 서비스는 사유를 받지 않는다.
 - `{operation: "input", session, text}`는 같은 소유자의 세션 프로그램에 문자열 text를 바꾸지 않고 준다. core는 text의 문자에 규칙을 적용하지 않으므로 CR이나 LF도 준 그대로 프로그램에 기록되며, 사이드카의 입력 경로가 이를 자기 입력으로 판단한다. 응답 body는 `{session}`이다.
 - `{operation: "paste", session, text}`는 같은 소유자의 세션 프로그램에 문자열 text를 한 번의 paste로 준다. 프로그램이 bracketed paste mode를 켰으면 사이드카가 이를 bracket한다. 응답 body는 `{session}`이다.
 - `{operation: "read", session}`은 같은 소유자의 세션 화면을 사이드카에 요청한다. 응답 body는 `{from, rows, cursor}`다. `from`은 첫 행의 absolute line number로, `screen.read`의 `from`과 같은 번호 체계를 따른다([화면 메시지](#화면-메시지)). `rows`는 보이는 행의 텍스트 문자열 배열이며 위쪽 행이 먼저다. `cursor`는 `{row, column}`으로, `rows`에서 커서의 0부터 세는 행과 열이다. `{operation: "read", session, from, count}`는 absolute line number `from`부터 retained rows `count`개를 요청하며, 번호와 범위는 `screen.read`의 `from`과 `count`와 같다([화면 메시지](#화면-메시지)). 응답 body는 `{from, count, rows}`이고, retained rows 밖의 범위에는 error로 답하며 행을 보내지 않는다. core는 멤버 `error`가 없으면 이 body를 바꾸지 않고 넘기며, `from`이 없거나 0 이상의 정수가 아닌 화면 응답은 `core.session.read: the sidecar reply from must be an integer of 0 or more`로 거부한다.
 
-`open` 메시지는 `core.session.open`이 `env`를 준 경우에만 `env` 멤버를 가진다. core는 그 멤버를 바꾸지 않고 보내며, 다른 멤버에는 비밀 값이 없다. deferred 세션은 `core.session.open`이 아니라 `core.session.start`에서 `open` 메시지를 보낸다.
+`open` 메시지는 `core.session.open`이 `env`를 준 경우에만 `env` 멤버를, `deferred`가 true인 경우에만 `deferred` 멤버를 가진다. core는 각 멤버를 바꾸지 않고 보내며, 다른 멤버에는 비밀 값이 없다. sidecar는 `env`를 메모리에만 보관하고 어떤 기록에도 쓰지 않는다.
 
 core는 `core.session.submit {session, text}`를 같은 세션에 대한 두 요청으로 구현하며 순서는 다음과 같다. text의 `paste`를 보내고, paste의 응답 뒤에 text `"\r"`(Enter)의 `input`을 보낸다. CR이나 LF가 있는 text는 어떤 요청도 보내기 전에 거부하므로 줄 끝은 Enter뿐이다. 이 규칙은 선언된 submit 명령([명령줄](cli.md#commands))과 같다.
 
