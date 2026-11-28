@@ -235,6 +235,20 @@ test("a still capture settles with the path of the document-capture event that c
   await assert.rejects(region.capture({ mode: "video" }), /unknown capture mode video/);
 });
 
+// contract: documents.capture.sequence-settles-with-frames
+test("a sequence capture sends its options and settles with the frames of its document-capture event", async () => {
+  const f = fixture();
+  const p = port();
+  p.release();
+  const region = attachRegion(p, f.element, "page", f.window, { report: f.report });
+  const options = { mode: "sequence", every: 100, count: 2 };
+  const pending = region.capture(options);
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(p.calls.at(-1), ["capture", "page", options]);
+  p.captured("page", "0123456789abcdef0123456789abcdef", { frames: ["/c/1.png", "/c/2.png"], count: 2, limited: true });
+  assert.deepEqual(await pending, { frames: ["/c/1.png", "/c/2.png"], count: 2, limited: true });
+});
+
 test("a capture event that fails rejects the capture with its text", async () => {
   const f = fixture();
   const p = port();

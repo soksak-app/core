@@ -149,6 +149,8 @@ export function attachRegion(port, element, name, view = element.ownerDocument.d
   // The captures of this region that wait for their document-capture event, by id (docs/spec/native-surfaces.md#region-capture).
   // A settled id stays known, so a second event for it is reported rather than taken for an unknown capture.
   const captures = new Map();
+  // The capture modes of docs/spec/native-surfaces.md#region-capture.
+  const captureModes = new Set(["still", "sequence", "scroll"]);
   const settledCaptures = new Set();
   const unlistenCaptures = Promise.resolve(port.onCaptured((document, id, result) => {
     if (document !== name || detached) return;
@@ -162,6 +164,8 @@ export function attachRegion(port, element, name, view = element.ownerDocument.d
     captures.delete(id);
     settledCaptures.add(id);
     if (result?.error !== undefined) waiting.reject(new Error(result.error));
+    // A sequence result carries its frames, count and limited flag; a still or scroll result carries its path.
+    else if (result?.frames !== undefined) waiting.resolve({ frames: result.frames, count: result.count, limited: result.limited });
     else waiting.resolve({ path: result?.path });
   }));
 
@@ -200,11 +204,12 @@ export function attachRegion(port, element, name, view = element.ownerDocument.d
       return queue(() => port.go(name, action));
     },
     /**
-     * Writes a PNG capture of the region and resolves with {path} (docs/spec/native-surfaces.md#region-capture). Only the still mode
-     * exists; another mode rejects before any host call.
+     * Writes a capture of the region and resolves with the result of its document-capture event: {path} for the still mode, {frames,
+     * count, limited} for the sequence mode, and {path} for the scroll mode (docs/spec/native-surfaces.md#region-capture). Another
+     * mode rejects before any host call.
      */
     capture(options) {
-      if (options === null || typeof options !== "object" || options.mode !== "still") {
+      if (options === null || typeof options !== "object" || !captureModes.has(options.mode)) {
         return Promise.reject(new Error(`unknown capture mode ${options?.mode}`));
       }
       return queue(async () => {
