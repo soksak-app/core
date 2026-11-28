@@ -51,9 +51,9 @@ async function harness() {
   const modules = await import(`../surface-modules.js?view-path-${++instance}`);
   // Plays the next view call of the case and resolves with the reply that the view receives. The calls of these tests run in microtasks,
   // so after the end of the microtask queue the reply has reached the wire.
-  const viewCall = async () => {
+  const viewCall = async (notice) => {
     const before = wire.calls.length;
-    wire.deliverNotice();
+    wire.deliverNotice(notice);
     await drained();
     const reply = wire.calls.slice(before).find(({ name }) => name === "viewReply");
     assert.ok(reply, "the view call was not answered");
