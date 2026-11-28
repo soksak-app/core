@@ -203,6 +203,7 @@
 - F1291: The workbench declaration check passes on the settings series, and the item is complete after its review against the design.
 - F1291-3: The declaration test expects `language` among the global keys, as `workbench.json` declares it.
 - F1410: The settings tests `settings-gap`, `settings-theme-common` and `settings-window` connect the settings store through the page-wire case `settings-connect` (the first connection of a process) or `settings-connect-again` (a later one), which holds the appearance reply that the page reads at the connection.
+- F1410: The settings tests settings-gap, settings-theme-common and settings-window are complete: they connect through the case settings-connect; the pre-fix files fail 4 of 16 tests, and the connected files pass 16 of 16.
 - F1289-2-4-2: The start case settings-start names the menu language of setMenuLanguage by the page variable `language-1`, so a recording does not hold the language of its machine.
 - F1404-1-1-1: The settings test teardown awaits the page log flush before the window closes and before the start case finishes.
 - F1411-2: The Rust registry build tests register their fixture owner with the release server of `support/github_releases.rs` and name `https://github.com/<owner>/<repo>` as the repository of each plugin, as the spec requires, so the install counts they read come from the local server.
