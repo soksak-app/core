@@ -121,7 +121,7 @@ async function prepare(name, { projects: seeded = [PROJECT] } = {}) {
   endNoticesWriter();
   wire = selectPageWire(name);
   // A recording answers the host state from the workspace that the test seeds (the projects that the test starts with).
-  wire.seedWorkspace({ common: {}, pluginData: {}, projects: structuredClone(seeded), open: [] });
+  wire.seedWorkspace({ common: {}, pluginData: {}, projects: structuredClone(seeded), open: [], geometry: { x: 1, y: 2, width: 300, height: 200 } });
   modulesRetained.length = 0;
   retainedFrom = 0;
   Object.assign(plane, { layout: null, gate: Promise.resolve(), rejected: null, drawing: false });
