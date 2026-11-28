@@ -27,7 +27,7 @@ func monoWidth(t *testing.T, text, size string) float32 {
 }
 
 // fieldInk is the width of the drawn text inside a text field: from the first to the last column between its edges that holds a pixel
-// other than the fill at the end of the field. The field lies inside the pane, since columns outside it hold pixels of other elements.
+// other than the fill at the start of the field. The field lies inside the pane, since columns outside it hold pixels of other elements.
 func fieldInk(f *shellFixture, box ui.Rect) float32 {
 	f.t.Helper()
 	pane, ok := exposedNode(f.tester.ElementTree(), "core.settings-tab.pane", "")
@@ -43,7 +43,9 @@ func fieldInk(f *shellFixture, box ui.Rect) float32 {
 		c := img.RGBAAt(int(x*scale), int(y*scale))
 		return [4]uint8{c.R, c.G, c.B, c.A}
 	}
-	fill := pixel(box.X+box.W-3, box.Y+box.H/2)
+	// The fill is read at the start of the field, inside its padding: a text field puts its text at the start and a number at the end,
+	// and both keep their start padding free of text.
+	fill := pixel(box.X+3, box.Y+box.H/2)
 	first, last := float32(-1), float32(-1)
 	for x := box.X + 3; x < box.X+box.W-3; x += 0.5 {
 		for y := box.Y + 4; y < box.Y+box.H-4; y += 0.5 {

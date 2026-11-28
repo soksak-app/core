@@ -1236,10 +1236,11 @@ func (s *Shell) drawStepper(c *ui.Context, control *SettingsControl, pane settin
 	if control.Disabled {
 		box.DimDisabled(false).Opacity(float32(s.options.Declared.ChromeNumber("set-input-disabled-opacity", "")))
 	}
+	focused := false
 	box.Children(func() {
 		down, up := stepperTargets(value, control.step, control.lo, control.hi)
 		s.drawStepButton(c, control, "−", "down", value <= control.lo, down, pane)
-		s.drawStepNumber(c, control, pane)
+		s.drawStepNumber(c, control, pane, &focused)
 		// The unit in the small muted text (.set-unit-in).
 		// .set-unit-in: set-unit-in-pad-start before the unit and space-2 after it, then the rule line before the up step.
 		if control.unit != "" {
@@ -1249,11 +1250,18 @@ func (s *Shell) drawStepper(c *ui.Context, control *SettingsControl, pane settin
 		}
 		s.drawStepButton(c, control, "+", "up", value >= control.hi, up, pane)
 	})
+	// .set-stepper:focus-within: the rail border and the focus ring of chip-on around the box while its number has the focus.
+	if focused {
+		ring, w := faded(s.palette.Rail, s.metrics.chipOnMix), pane.focusRing
+		box.Border(s.palette.BorderWidth, s.palette.Rail).DrawOver(func(painter *ui.Painter, rect ui.Rect) {
+			painter.Stroke(ui.Rect{X: rect.X - w, Y: rect.Y - w, W: rect.W + 2*w, H: rect.H + 2*w}, ring, pane.inputR+w, w)
+		})
+	}
 }
 
 // drawStepNumber draws the number box of a stepper: an input of the number width with the unit inside it. A value that the person types
 // is sent as typed, so the store judges it.
-func (s *Shell) drawStepNumber(c *ui.Context, control *SettingsControl, pane settingsPane) {
+func (s *Shell) drawStepNumber(c *ui.Context, control *SettingsControl, pane settingsPane, focused *bool) {
 	w := &s.settingsTab
 	key := control.item()
 	value, drafted := w.drafts[key]
@@ -1262,8 +1270,14 @@ func (s *Shell) drawStepNumber(c *ui.Context, control *SettingsControl, pane set
 	}
 	// The number box is one input of the number width, exposed as core.settings-tab.number-value with the setting key, as the web page does.
 	s.binder.Control(c, "core.settings-tab.number-value", control.Command.Name, control.item())
-	field := s.settingsPlain().field(c, s.binder.Bound(ui.TextInputBase(c, &value), "core.settings-tab.number-value")).Label(control.Label).Basis(pane.numW).Width(pane.numW).Height(pane.fieldH).Shrink(0).
-		Font(s.settingsMono()).FontSize(s.settingsText("set-text-sm"))
+	// It is .set-num: it fills the box inside its border, has only the rule line at its start, set-num-pad at each side and its text
+	// at the end; the box, not the number, shows the focus (.set-stepper:focus-within).
+	field := s.binder.Bound(ui.TextInputBase(c, &value), "core.settings-tab.number-value").Label(control.Label).Basis(pane.numW).Width(pane.numW).Shrink(0).
+		Padding(0, pane.numPad, 0, pane.numPad).BorderWidth(0, 0, 0, s.palette.BorderWidth).BorderColor(s.palette.Rule).FocusRing(false).
+		TextColor(s.palette.Fg).Font(s.settingsMono()).FontSize(s.settingsText("set-text-sm")).TextAlign(ui.End)
+	if field.Focused() {
+		*focused = true
+	}
 	if field.Changed() {
 		w.drafts[key] = value
 		drafted = true
