@@ -642,6 +642,22 @@ func (s *Shell) registryUpdated(row PluginRow) string {
 	return s.homeDay(*row.updatedDay)
 }
 
+// previewAfter is the line under the box of the page of an uninstalled plugin (docs/spec/settings.md#plugin-page).
+const previewAfter = "설치하면 왼쪽 ‘설정이 있는 플러그인’에 들어오고, 이 페이지에 그 설정이 나타난다."
+
+// previewMeta is the meta line of the card of an uninstalled plugin: its package, or its id, and the selected version when the registry
+// lists one, joined with ` · ` (docs/spec/settings.md#plugin-page).
+func previewMeta(row PluginRow) string {
+	parts := []string{row.ID}
+	if row.Package != nil && *row.Package != "" {
+		parts[0] = *row.Package
+	}
+	if row.Latest != nil {
+		parts = append(parts, "v"+*row.Latest)
+	}
+	return strings.Join(parts, " · ")
+}
+
 // buildPluginTab builds the page of one plugin: the back link, the info card, then the groups Accounts, Settings, Sections, Window sidebars and
 // Card sidebar (docs/spec/settings.md#plugin-page). The info card follows the state of the plugin: an uninstalled plugin offers its
 // installation, and an installed plugin its switch, its update, its missing dependencies and its removal.
@@ -676,8 +692,25 @@ func (s *Shell) buildPluginTab(b *settingsBuilder) error {
 	}
 	b.model.pluginHead = head
 	var info []settingsRow
+	preview := false
 	if item.Installed == nil {
-		info = append(info, settingsRow{name: "설치", controls: []*SettingsControl{s.pluginAction(b, busy, item.ID, "install", "설치", "core.plugins.install", map[string]any{"plugin": item.ID})}})
+		// The card row of the design (pluginPreviewC): the name with the badge 공식 for the soksak maker, the meta line of the package and
+		// the selected version, and the install button, which names the dependencies that install with it.
+		label := "설치"
+		if len(item.Needs) > 0 {
+			names := make([]string, 0, len(item.Needs))
+			for _, id := range item.Needs {
+				names = append(names, nameOfRow(rows, id))
+			}
+			label = strings.Join(names, ", ") + "와 함께 설치"
+		}
+		var badges []*SettingsControl
+		if item.Maker != nil && *item.Maker == "soksak" {
+			badges = append(badges, pluginBadge(b, "공식", "neutral"))
+		}
+		badges = append(badges, s.pluginAction(b, busy, item.ID, "install", label, "core.plugins.install", map[string]any{"plugin": item.ID}))
+		info = append(info, settingsRow{name: item.Name, description: previewMeta(*item), controls: badges})
+		preview = true
 		// An uninstalled plugin has no loaded manifest, so it adds no sections, settings or sidecar choices of its own: the add column shows a dash.
 		info = append(info, settingsRow{name: "분류", description: s.registryCategories(*item)}, settingsRow{name: "만든 이", description: registryMaker(*item)},
 			settingsRow{name: "업데이트", description: s.registryUpdated(*item)})
@@ -721,6 +754,10 @@ func (s *Shell) buildPluginTab(b *settingsBuilder) error {
 	}
 	// The rows enable, requires and remove of an installed plugin stand in the box of the design (docs/spec/settings.md#plugin-page).
 	b.group("", "", info...)
+	if preview {
+		// The line under the box says what installation adds (docs/spec/settings.md#plugin-page).
+		b.model.groups[len(b.model.groups)-1].caption = []*SettingsControl{b.add(SettingsControl{Label: previewAfter, kind: controlCaption})}
+	}
 	if declared := s.units[item.ID]; unit != nil && declared != nil && declared.Accounts != nil {
 		s.buildAccounts(b, unit, declared.Accounts)
 	}

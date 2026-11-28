@@ -983,3 +983,25 @@ func TestAnInstalledVersionThatIsNotXYZFailsTheUpdateCheck(t *testing.T) {
 		t.Fatalf("the update check did not show its error: %+v", f.shownRecords())
 	}
 }
+
+// The page of an uninstalled plugin draws the card row of the design (pluginPreviewC): the name with the badge 공식 for the soksak maker,
+// the meta line of the package and the selected version, and the install button, which names the dependencies that install with it.
+// The line under the box says what installation adds (docs/spec/settings.md#plugin-page).
+func TestThePreviewCardOfAnUninstalledPluginDrawsItsValues(t *testing.T) {
+	f := previewWithDependency(t, "zzz")
+	f.run("core.settings.open", nil)
+	f.run("core.settings-tab.plugin", map[string]any{"plugin": "aaa"})
+	for _, want := range []struct {
+		name, text string
+	}{
+		{"the install button names the dependency that installs with it", "Name of zzz와 함께 설치"},
+		{"the card row shows the name of the plugin", "Name of aaa"},
+		{"the meta line shows the package and the version", "aaa · v1.0.0"},
+		{"the badge 공식 marks the soksak maker", "공식"},
+		{"the line under the box says what installation adds", "설치하면 왼쪽 ‘설정이 있는 플러그인’에 들어오고, 이 페이지에 그 설정이 나타난다."},
+	} {
+		if !f.tester.HasText(want.text) {
+			t.Errorf("%s: the page has no text %q, texts %q", want.name, want.text, f.tester.Texts())
+		}
+	}
+}
