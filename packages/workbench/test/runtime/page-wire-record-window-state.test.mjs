@@ -20,7 +20,7 @@ test("a recording answers windowState with the null reply of the reply table, an
     assert.equal(reply, null);
     const written = JSON.parse(readFileSync(file, "utf8"));
     assert.deepEqual(written.steps, [{ call: { name: "windowState" } }, { reply: { result: null } }]);
-    wire.finish();
+    await wire.finish();
   } finally {
     if (saved === undefined) delete process.env.PAGE_WIRE_RECORD;
     else process.env.PAGE_WIRE_RECORD = saved;

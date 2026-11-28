@@ -61,12 +61,12 @@ test("closing the cases of a test keeps the case that a file opened before the t
     const outer = openPageWire("outer", url);
     const mark = openWireMark();
     const inner = openPageWire("inner", url);
-    closeOpenWires(mark);
+    await closeOpenWires(mark);
     const innerError = await inner.call("probe").then(() => "", (error) => error.message);
     assert.match(innerError, /after its test finished the case/);
     const outerError = await outer.call("probe").then(() => "", (error) => error.message);
     assert.doesNotMatch(outerError, /after its test finished the case/, "the case that the file opened was closed with the test");
-    assert.throws(() => outer.finish());
+    await assert.rejects(outer.finish());
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
