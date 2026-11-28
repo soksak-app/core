@@ -163,6 +163,13 @@ export function openPageWire(name, directory = CASE_DIRECTORY) {
   // Only the recorded case answers the calls that it holds no reply for. Every other case replays against its own steps.
   const wire = createWire(name, kase, recording ? SHAPE : { ...SHAPE, recordReplies: {} });
   const calls = [];
+  // Writes the case file of a recording: the steps that the recording wrote since the start case, with the variables of the recording.
+  const writeRecording = () => {
+    const generated = wire.recordedVariables;
+    const variables = Object.keys(generated).length === 0 ? {} : { variables: { ...(own.variables ?? {}), ...generated } };
+    const written = { name, description: kase.description, replay: true, ...(own.start === undefined ? {} : { start: own.start }), ...variables, steps: wire.recorded.slice(startLength) };
+    writeFileSync(caseFile, `${JSON.stringify(written, null, 2)}\n`);
+  };
   // The listeners of the page, by event.
   const listeners = new Map();
 
@@ -171,12 +178,7 @@ export function openPageWire(name, directory = CASE_DIRECTORY) {
     const sent = wire.onTheWire({ name: callName, payload, cids: options?.cids });
     calls.push(sent);
     const outcome = wire.match(sent);
-    if (recording) {
-      const generated = wire.recordedVariables;
-      const variables = Object.keys(generated).length === 0 ? {} : { variables: { ...(own.variables ?? {}), ...generated } };
-      const written = { name, description: kase.description, replay: true, ...(own.start === undefined ? {} : { start: own.start }), ...variables, steps: wire.recorded.slice(startLength) };
-      writeFileSync(caseFile, `${JSON.stringify(written, null, 2)}\n`);
-    }
+    if (recording) writeRecording();
     if (outcome.error) return Promise.reject(outcome.error);
     const { reply, index } = outcome;
     const settle = (resolve, reject) => ("error" in reply ? reject(new Error(reply.error)) : resolve(wire.substitute(reply.result)));
@@ -235,11 +237,27 @@ export function openPageWire(name, directory = CASE_DIRECTORY) {
       if (!step || !("close" in step)) throw wire.fail(`close found ${step ? JSON.stringify(step) : "no further step"} at step ${wire.cursor}`);
       wire.advance();
     },
-    /** Plays the next step, which must be a notice, by calling each listener of its event with its payload. */
-    deliverNotice() {
+    /**
+     * Delivers a notice to the listeners of its event. A recording writes the notice that the test gives, so it needs the event and
+     * payload. A replay plays the next step, which must be a notice, and checks the notice that the test gives against it.
+     */
+    deliverNotice(notice) {
+      if (recording) {
+        if (notice === undefined) throw wire.fail("deliverNotice records a notice only when the test gives its event and payload");
+        const registered = [...(listeners.get(notice.event) ?? [])];
+        if (registered.length === 0) throw wire.fail(`the page has no listener of the notice ${notice.event}`);
+        wire.recordNotice(notice);
+        writeRecording();
+        for (const listener of registered) listener(structuredClone(notice.payload));
+        return;
+      }
       const step = wire.peek();
       if (!step || !("notice" in step)) throw wire.fail(`deliverNotice found ${step ? JSON.stringify(step) : "no further step"} at step ${wire.cursor}`);
       const { event } = step.notice;
+      if (notice !== undefined) {
+        const found = wire.noticeDiffers(notice);
+        if (found) throw wire.fail(found);
+      }
       const registered = [...(listeners.get(event) ?? [])];
       if (registered.length === 0) throw wire.fail(`step ${wire.cursor}: the page has no listener of the notice ${event}`);
       wire.advance();
