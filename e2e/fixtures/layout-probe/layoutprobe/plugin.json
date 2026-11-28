@@ -179,6 +179,8 @@
         "params": { "type": "object", "properties": { "path": { "type": ["string", "null"] } } }, "result": { "type": "null" } },
       { "name": "layoutprobe.document.color", "description": "Paints the content of the region document in a CSS color.",
         "params": { "type": "object", "properties": { "color": { "type": "string" } } }, "result": { "type": "null" } },
+      { "name": "layoutprobe.document.capture", "description": "Takes a still capture of the region document and answers the path of the file that the document-capture event names.",
+        "params": { "type": "object" }, "result": { "type": "object", "properties": { "path": { "type": "string" } }, "required": ["path"] } },
       { "name": "layoutprobe.open", "description": "Runs core.file.open with the path from the view and answers the opened tab, or the failure message without failing.",
         "params": { "type": "object", "properties": { "path": { "type": "string" } } },
         "result": { "type": "object", "properties": { "tab": { "type": ["string", "null"] }, "error": { "type": ["string", "null"] } } } },
