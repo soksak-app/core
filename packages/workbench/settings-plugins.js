@@ -250,14 +250,19 @@ export function installedPage() {
     rows: [...appRows(), ...outdatedRows(), ...head, list, browse] })];
 }
 
-/** The count of the menu badge of Installed: a problem count (warn), else an update count (acc), else the installed count (plain). */
+/**
+ * The count of the menu badge of Installed: a problem count (warn), else an update count (acc), else the folder count of the plugin state
+ * (plain), which counts the plugin folders of plugins/ (docs/spec/settings.md#menu). Before the state is read there is no folder count, and
+ * the text is null.
+ */
 export function installedBadge() {
   const rows = installedRows();
   const problems = rows.filter(problemOf).length;
   if (problems) return { text: String(problems), tone: "warn", title: `문제 ${problems}` };
   const updates = rows.filter(hasUpdate).length;
   if (updates) return { text: String(updates), tone: "acc", title: `업데이트 ${updates}` };
-  return { text: String(rows.length), tone: null, title: null };
+  const state = pluginOperations.state();
+  return { text: state ? String(state.folders) : null, tone: null, title: null };
 }
 
 /** The page Browse: the search, the switch, the rows of the catalog that are not installed or that match, and the list of 30 rows (docs/spec/settings.md#plugins). */

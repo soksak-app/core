@@ -211,7 +211,7 @@ function menuEl() {
   const inst = installedBadge();
   const catalog = pluginOperations.status().plugins.length;
   groups.push(menuGroup("플러그인", [
-    navItem("installed", "설치됨", "settings-installed", inst.tone ? badge(inst.text, inst.tone, { title: inst.title }) : menuCount(inst.text), !searching && state.page === "installed"),
+    navItem("installed", "설치됨", "settings-installed", inst.tone ? badge(inst.text, inst.tone, { title: inst.title }) : inst.text === null ? null : menuCount(inst.text), !searching && state.page === "installed"),
     navItem("browse", "찾아보기", "search", menuCount(String(catalog)), !searching && state.page === "browse"),
   ]));
   const items = pluginMenuItems();

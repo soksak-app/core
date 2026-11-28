@@ -126,8 +126,10 @@ test("the foot draws the declared ok icon in the ok tone before the line of savi
 test("the plain counts of the menu are the muted description text of the design's .c-desc", async () => {
   await openSettingsTab(ctx);
   // The design draws the count of 찾아보기, and of 설치됨 without problems or updates, as h('span',{class:'c-desc'}): 11.5px in fg3.
+  // This window has no host, so it has no plugin state and the item nav:installed shows no folder count;
+  // settings-menu-count-folders.test.mjs checks that nav:installed draws its folder count as .set-count.
   const counts = ctx.document.querySelectorAll("#settingsTab .set-menu .set-count");
-  assert.equal(counts.length, 2, "the items 설치됨 and 찾아보기 do not show their plain counts");
+  assert.deepEqual([...counts].map((count) => count.closest("[data-key]")?.dataset.key), ["nav:browse"], "the item 찾아보기 does not show its plain count");
   assert.equal(declared(".set-count", "font-size"), "var(--set-text-help)");
   assert.equal(chrome["set-text-help"], "11.5px");
   assert.equal(declared(".set-count", "color"), "var(--muted)");

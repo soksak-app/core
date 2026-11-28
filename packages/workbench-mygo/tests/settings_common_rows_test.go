@@ -110,6 +110,24 @@ func TestTheInstalledMenuBadgeCarriesItsTitle(t *testing.T) {
 	t.Fatal("no Installed menu item")
 }
 
+// Without a problem or an update, the menu item of Installed shows the folder count of the plugin state, which counts the plugin
+// folders of plugins/ and not the installed rows (docs/spec/settings.md#menu).
+func TestTheInstalledMenuCountIsTheFolderCount(t *testing.T) {
+	plugins := &pluginsHost{registry: "file:///registry/index.json", index: registryOf(map[string][]string{"zzz": {"1.0.0"}}), folders: 2,
+		plugins: map[string]map[string]any{"zzz": {"version": "1.0.0", "enabled": true, "sidecars": map[string]string{}}}}
+	f := pluginShell(t, plugins, "")
+	f.run("core.settings.open", nil)
+	for _, control := range f.modal().Controls {
+		if control.Name == "core.settings-tab.nav" && control.Key != nil && *control.Key == "nav:installed" {
+			if control.Badge != "2" || control.Title != "" {
+				t.Fatalf("the Installed count is %q with title %q, want the folder count 2 without a title", control.Badge, control.Title)
+			}
+			return
+		}
+	}
+	t.Fatal("no Installed menu item")
+}
+
 // The page 에이전트 연동 is global: it shows the badge 전역 전용 in place of the scope control, also while a project is selected
 // (docs/spec/settings.md#agents).
 func TestTheAgentsPageShowsTheGlobalBadgeWhileAProjectIsSelected(t *testing.T) {

@@ -403,7 +403,7 @@ func valueText(value any) string {
 }
 
 // menuBadges sets the badge or the count at the end of the menu items: the warn count of the setup parts that are not ok on 에이전트 연동,
-// the warn count of the plugins with a problem, else the acc count of the plugins with an update, else the count of the installed plugins
+// the warn count of the plugins with a problem, else the acc count of the plugins with an update, else the folder count of the plugin state
 // on 설치됨, and the catalog count on 찾아보기 (docs/spec/settings.md#menu).
 func (s *Shell) menuBadges(items []*SettingsControl) error {
 	rows := s.pluginRowsOf(s.pluginOperations.Status())
@@ -432,7 +432,10 @@ func (s *Shell) menuBadges(items []*SettingsControl) error {
 			case counts["updates"] > 0:
 				item.Badge, item.tone, item.Title = strconv.Itoa(counts["updates"]), "acc", "업데이트 "+strconv.Itoa(counts["updates"])
 			default:
-				item.Badge = strconv.Itoa(len(entries))
+				// The plain count is the folder count of the plugin state; before the state is read there is none.
+				if state := s.pluginOperations.State(); state != nil {
+					item.Badge = strconv.Itoa(state.Folders)
+				}
 			}
 		case "nav:browse":
 			item.Badge = strconv.Itoa(len(rows))
