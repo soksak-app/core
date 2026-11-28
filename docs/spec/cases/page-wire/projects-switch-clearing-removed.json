@@ -25,7 +25,7 @@
     },
     "generated-1": {
       "type": "string",
-      "example": "pc6ee2cd1-71c7-45da-bf44-33648f83ee10.1",
+      "example": "p6e9c4ac3-5565-436c-b6ed-489d9fcbfa1b.1",
       "source": "page"
     }
   },
@@ -127,16 +127,49 @@
     },
     {
       "call": {
+        "name": "performance",
+        "payload": {
+          "action": "off"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "policy",
+          "classes": {
+            "lifecycle": "error",
+            "input": "error",
+            "call": "error",
+            "io": "error",
+            "frame": "error"
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
         "name": "setTheme",
         "payload": {
           "scheme": "dark",
           "tokens": {
-            "--bg": "#101117",
-            "--card": "#191b24",
-            "--fg": "#ececf5",
-            "--muted": "#8f92a4",
-            "--edge": "#2b2e3d",
-            "--rule": "#22242f",
+            "--bg": "#0e0f15",
+            "--card": "#171923",
+            "--fg": "#ececef",
+            "--muted": "#888a96",
+            "--edge": "#33364d",
+            "--rule": "#232534",
             "--rail": "#7b82ff",
             "--acc-fg": "#ffffff",
             "--focus": "#ffb36b",
@@ -145,8 +178,10 @@
             "--ok": "#4cc38a",
             "--warn": "#f0a33a",
             "--bg4": "#212331",
-            "--line2": "#33364c",
+            "--line2": "#33364d",
+            "--bg0": "#0b0b0f",
             "--bg1": "#12141c",
+            "--bg2": "#171923",
             "--fg2": "#afb1bb",
             "--fg3": "#888a96",
             "--acc-soft": "#7b82ff2b",

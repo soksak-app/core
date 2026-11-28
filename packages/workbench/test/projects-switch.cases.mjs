@@ -140,9 +140,6 @@ async function start(name, { initialise = true } = {}) {
   return store;
 }
 
-// The first start of the page, with an empty registry.
-await start("projects-switch-prelude");
-wire.finish();
 
 /** The workspace calls of the page of the kind. */
 const workspaceCalls = (kind) => wire.calls.filter(({ name, payload }) => name === "workspace" && payload.kind === kind);
@@ -747,7 +744,7 @@ test("the registry and the settings of a window call the host once for one chang
 
 // The start order of the page: the appearance of the system is read first, then the settings snapshot, then the theme is drawn (F1289-2-4).
 test("the start draws the theme only after the appearance reply and the settings snapshot (F1289-2-4)", async () => {
-  await prepare("projects-start-order");
+  await prepare("projects-start-order-theme");
   const project = { ...structuredClone(PROJECT), id: "prj-back", root: "/work/back" };
   addressWith(`?library=${project.id}`);
   const store = new HostWorkspaceStore(host);
@@ -767,7 +764,7 @@ test("the start draws the theme only after the appearance reply and the settings
 test("the start sends the menu language directly after the theme in the same order on every start (F1289-2-4)", async () => {
   const orders = [];
   for (let run = 0; run < 2; run += 1) {
-    await prepare("projects-start-order");
+    await prepare(`projects-start-order-menu-${run}`);
     const project = { ...structuredClone(PROJECT), id: "prj-back", root: "/work/back" };
     addressWith(`?library=${project.id}`);
     const store = new HostWorkspaceStore(host);
