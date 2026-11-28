@@ -18787,6 +18787,19 @@ const FEATURE_LINKS = [
     expected: "The Rust surface test fixture reads the sidecar OS key from platform/<os>/ and no cfg of the fixture selects it, so the platform audit reports no selector outside platform directories.",
     levels: ["unit"],
   },
+  {
+    id: "F1217-17-10-12",
+    implementation: [
+      { file: "packages/workbench/settings-plugins.js", symbol: "[row.name, row.id, row.package, row.description, row.maker].some(" },
+      { file: "packages/workbench-mygo/src/settings_plugin_pages.go", symbol: "func catalogQueryMatches(row PluginRow, query string) bool {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/settings-browse-maker-search.test.mjs", id: "a query of a package name finds the catalog plugin of that package" },
+      { file: "packages/workbench-mygo/tests/settings_plugin_pages_test.go", id: "TestTheBrowseSearchKeepsThePluginWhosePackageMatches" },
+    ],
+    expected: "The Browse search matches the package name of a catalog plugin on both hosts.",
+    levels: ["unit"],
+  },
 ];
 
 // Generated output is checked for agreement with its source and is not counted as an independent implementation.
