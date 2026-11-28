@@ -58,8 +58,8 @@ func (s *Shell) drawSettingsChip(c *ui.Context) {
 		chip.Label("설정").Children(func() {
 			// The gear is the settings icon of the title bar gear, at its size and stroke.
 			icon := s.frameLength(m.actIcon)
-			ui.Icon(c, s.settingsGearIcon()).Size(icon, icon).TextColor(s.palette.Fg)
-			ui.Text(c, "설정").SingleLine().FontSize(size).TextColor(s.palette.Fg)
+			ui.Icon(c, s.settingsGearIcon()).Size(icon, icon).TextColor(s.settingsChipColor(front))
+			ui.Text(c, "설정").SingleLine().FontSize(size).TextColor(s.settingsChipColor(front))
 		})
 		closing := s.binder.Press(c, "core.settings-tab.close", "core.settings.close", "", nil)
 		closing.Height(s.frameLength(m.spaceTabH)).PaddingX(s.frameLength(m.barXPad)).AlignItems(ui.Center).Label("설정 탭 닫기").Tooltip("설정 탭 닫기")
@@ -107,13 +107,9 @@ func (s *Shell) chromeTextAct(c *ui.Context, name, command, title string) {
 func (s *Shell) drawAct(c *ui.Context, button ui.Element, title, icon string, on bool, scale float32, badges ...func()) {
 	m := s.metrics
 	button.Size(scale*m.actW, scale*m.actH).Shrink(0).Center().Radius(s.radiusSmall()).Label(title).Tooltip(title)
-	color := s.palette.Muted
+	color := s.actColor(on, button.Hovered())
 	if button.Hovered() {
-		color = s.palette.Fg
 		button.Background(faded(s.palette.Fg, m.insetMix))
-	}
-	if on {
-		color = s.palette.Focus
 	}
 	paint := fmt.Sprintf(`fill="none" stroke="currentColor" stroke-width="%g"`, m.actStroke)
 	button.Children(func() {
@@ -209,4 +205,22 @@ func (s *Shell) chromeAct(c *ui.Context, name, command, title, icon string, on b
 // and text colour of the palette, and the watched element of the binder.
 func (s *Shell) drawWindowRoot(c *ui.Context, width, height float32) ui.Element {
 	return s.binder.Watched(ui.Column(c).Size(width, height).Background(s.palette.Bg).TextColor(s.palette.Fg).KeepAll().Clip())
+}
+
+// settingsChipColor is the colour of the icon and the text of the settings chip: fg while its tab is in front, fg2 behind it
+// (settings-36 11.html, .tgroup.on .tchip and .tchip; docs/spec/settings.md#opening-and-closing).
+func (s *Shell) settingsChipColor(front bool) ui.Color {
+	if front {
+		return s.palette.Fg
+	}
+	return s.palette.Fg2
+}
+
+// actColor is the colour of the icon of an icon switch of the title bar: fg2 at rest, and fg when it is hovered or on
+// (settings-36 11.html, .c-btn.ghost and .tb-tg[aria-pressed=true]).
+func (s *Shell) actColor(on, hovered bool) ui.Color {
+	if on || hovered {
+		return s.palette.Fg
+	}
+	return s.palette.Fg2
 }
