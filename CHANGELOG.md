@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-28
+- F1217-9-2-6: Eight workbench test files name the maker of their fixture plugins, which the plugin manifest requires, so their fixtures load.
 - F1334-2: A Search of a plugin page is the element core.settings-tab.item-search keyed by its command, as the spec states.
 - F1334-1: The home shows the clone button for a git address that matches no project, as the spec states.
 - F1334: Registered the mygo parity of the settings and home elements that the shared exposure copy declares (F1334-1 to F1334-5).

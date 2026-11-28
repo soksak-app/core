@@ -21,7 +21,7 @@ const files = {
     settings: { card: { "cursor.shape": "beam" } },
   },
   card: {
-    id: "card", name: "Card", description: "검사용 카드.", mark: "c", icon: "<path/>",
+    id: "card", name: "Card", description: "검사용 카드.", maker: "Fixture maker", mark: "c", icon: "<path/>",
     surface: { composition: { kind: "view", page: "ui/page.html", regions: [{ name: "page", kind: "document", input: "native" }], overlays: [] } }, exposes: { status: [{ name: "card.info", description: "검사용 상태.", schema: { type: "object" } }] },
     sections: [{ id: "card.info", name: "Info", composition: { kind: "view", page: "ui/info.html" }, height: 120 }],
     preview: { ink: "--fixture-ink" }, dependencies: { "@fixture/sidecar-card": "^0.1.0", "@fixture/side": "^0.0.1" },
@@ -29,7 +29,7 @@ const files = {
     settings: [{ id: "main", label: "Main", description: "Sample page.", sections: [{ id: "s", label: "S", items: [{ component: "Segmented", label: "커서 모양", key: "cursor.shape", default: "block", values: [{ value: "block", label: "block" }, { value: "beam", label: "beam" }] }] }] }],
   },
   side: {
-    id: "side", name: "Side", description: "검사용 섹션.",
+    id: "side", name: "Side", description: "검사용 섹션.", maker: "Fixture maker",
     exposes: { status: [{ name: "side.count", description: "검사용 상태.", schema: { type: "object" } }, { name: "side.list", description: "검사용 상태.", schema: { type: "object" } }] },
     sections: [{ id: "side.list", name: "List", composition: { kind: "view", page: "ui/list.html" }, height: "fill" },
       { id: "side.count", name: "Count", composition: { kind: "view", page: "ui/count.html" }, height: 48, unload: { format: 1, maxBytes: 4096 } }],

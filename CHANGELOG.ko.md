@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-28
+- F1217-9-2-6: workbench test 파일 여덟 개가 fixture plugin의 maker를 적어, plugin manifest가 요구하는 대로 fixture가 load된다.
 - F1334-2: plugin page의 Search는 명령을 key로 하는 element core.settings-tab.item-search다(spec대로).
 - F1334-1: 맞는 프로젝트가 없는 git 주소에 홈이 spec대로 clone 버튼을 보인다.
 - F1334: 공유 exposure 사본이 선언한 설정과 홈 element의 mygo 대응을 등록했다(F1334-1부터 F1334-5).

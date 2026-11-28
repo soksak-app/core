@@ -5,10 +5,10 @@ import test from "node:test";
 const files = {
   "/environment.json": { runtime: "runtime", workspace: { focus: "main", grid: { root: { card: "main", tabs: [{ plugin: "fixture", title: "Fixture" }] } } } },
   card: { id: "fixture", name: "Fixture", description: "Fixture card.",
-    mark: "f", icon: "<path/>", surface: { composition: { kind: "view", page: "ui/page.html", regions: [{ name: "page", kind: "document", input: "native" }], overlays: [] } },
+    maker: "Fixture maker", mark: "f", icon: "<path/>", surface: { composition: { kind: "view", page: "ui/page.html", regions: [{ name: "page", kind: "document", input: "native" }], overlays: [] } },
     sidebars: { sets: [{ id: "main", title: "Main", sections: ["sections.tree"], layout: "list" }],
       card: { left: "main", top: "main" }, window: { right: "main" } } },
-  sections: { id: "sections", name: "Sections", description: "Fixture sections.",
+  sections: { id: "sections", name: "Sections", description: "Fixture sections.", maker: "Fixture maker",
     exposes: { status: [{ name: "sections.tree", description: "Fixture status.", schema: { type: "object" } }] },
     sections: [{ id: "sections.tree", name: "Tree", composition: { kind: "view", page: "ui/tree.html" }, height: "fill" }],
     sidebars: { sets: [{ id: "tree", title: "Tree", sections: ["sections.tree"], layout: "tabs" }],

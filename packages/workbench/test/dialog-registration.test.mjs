@@ -14,12 +14,12 @@ const environmentDocument = {
   workspace: { focus: "main", grid: { root: { card: "main", tabs: [{ plugin: "card", title: "c 1" }] } } },
 };
 const card = {
-  id: "card", name: "Card", description: "검사용 카드.", mark: "c", icon: "<path/>",
+  id: "card", name: "Card", description: "검사용 카드.", maker: "Fixture maker", mark: "c", icon: "<path/>",
   surface: { composition: { kind: "view", page: "ui/page.html" } },
   dialogs: { edit: { page: "ui/edit.html" } },
 };
 const side = {
-  id: "side", name: "Side", description: "검사용 섹션.",
+  id: "side", name: "Side", description: "검사용 섹션.", maker: "Fixture maker",
   exposes: { status: [{ name: "side.list", description: "검사용 상태.", schema: { type: "object" } }] },
   sections: [{ id: "side.list", name: "List", composition: { kind: "view", page: "ui/list.html" }, height: "fill" }],
   dialogs: { confirm: { page: "ui/confirm.html" } },
