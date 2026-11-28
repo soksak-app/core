@@ -11,7 +11,8 @@ import { APPS, open } from "@soksak/window-check/app.mjs";
 import { frames } from "@soksak/window-check/frame.mjs";
 import { requireNoLostStills } from "@soksak/window-check/stills.mjs";
 import { pixelAt, readFrame } from "./benchmark/cases/frame-pixels.mjs";
-import { fresh } from "./fixture.mjs";
+import { fresh, startTab } from "./fixture.mjs";
+import { tabElementIndex } from "./input-probe.mjs";
 import { mkdtempSync, realpathSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -23,13 +24,24 @@ const SPACE_TAB_HEIGHT = 22;
 
 // The tokens of the midnight theme (hue 232), by the design's H(l, sat): hsl(232 sat% l%) with the saturation of each token.
 const MIDNIGHT = {
-  dark: { bg1: { h: 232, s: 20, l: 9 }, bg2: { h: 232, s: 20, l: 11.5 }, bg4: { h: 232, s: 20, l: 16 }, acc: "#7b82ff" },
-  light: { bg1: { h: 232, s: 10, l: 99.5 }, bg2: { h: 232, s: 12, l: 97 }, bg4: { h: 232, s: 14, l: 93 }, acc: "#4a50d0" },
+  dark: { bg1: { h: 232, s: 20, l: 9 }, bg2: { h: 232, s: 20, l: 11.5 }, bg4: { h: 232, s: 20, l: 16 }, fg2: { h: 232, s: 8, l: 71 }, acc: "#7b82ff" },
+  light: { bg1: { h: 232, s: 10, l: 99.5 }, bg2: { h: 232, s: 12, l: 97 }, bg4: { h: 232, s: 14, l: 93 }, fg2: { h: 232, s: 10, l: 32 }, acc: "#4a50d0" },
 };
 // The space of the active tab is --acc-soft, the accent at 17 percent over the background of the row.
 const ACCENT_SOFT_ALPHA = 0.17;
 // The colour difference that a rendered pixel may differ from the design value, per channel.
 const COLOUR_TOLERANCE = 4;
+// The name of a card tab is drawn in glyph pixels, so one of them matches --fg2 within this difference per channel.
+const GLYPH_TOLERANCE = 24;
+// The card tab labels of the two fixture probes: the first probe sets "Layout probe" with its declared command layoutprobe.title, and the
+// second probe declares "Layout probe 2" in its view (tab.title, docs/spec/plugins.md:324). Their lengths differ by two characters.
+const LABEL_SHORT = "Layout probe";
+const LABEL_LONG = "Layout probe 2";
+// The text size of the card tab (card-tab-at-base, 11.5 points) and the advance of a monospace character at that size, 0.6 em, which the
+// monospace stack of the design (--mono) gives. The advance measured from the width difference of two labels must match it within 0.6 points.
+const CARD_TAB_SIZE = 11.5;
+const CARD_TAB_ADVANCE = 0.6 * CARD_TAB_SIZE;
+const ADVANCE_TOLERANCE = 0.6;
 
 /** Converts an hsl colour of the design to its rgb channels, with hue in degrees and saturation and lightness in percent. */
 function hslToRgb({ h, s, l }) {
@@ -60,6 +72,9 @@ function assertColour(frame, point, want, message) {
   const off = got.some((value, index) => Math.abs(value - want[index]) > COLOUR_TOLERANCE);
   assert.equal(off, false, `${message}: the pixel is rgb(${got.join(", ")}), the design is rgb(${want.join(", ")})`);
 }
+
+/** Whether the rgb channels of a pixel are within the difference of the expected channels. */
+const closeTo = (pixel, want, difference) => want.every((value, index) => Math.abs(pixel[index] - value) <= difference);
 
 /** A point of a rect at a horizontal offset from its left edge, at the middle height, inside the padding of the element. */
 const inside = (rect, dx = 3) => ({ x: rect.x + dx, y: rect.y + rect.height / 2 });
@@ -94,6 +109,19 @@ for (const app of Object.values(APPS)) {
     const inactiveTab = await s.rect("core.space-tab", project.spaces.findIndex((space) => space.id !== firstSpace));
     assert.equal(activeTab.height, SPACE_TAB_HEIGHT, `${app.name}: the space tab is ${activeTab.height} points high, want ${SPACE_TAB_HEIGHT}`);
 
+    // The card header font: the first probe sets its title to LABEL_SHORT, the second probe tab shows LABEL_LONG in the same card, and the
+    // advance is the width difference of the two tabs over the length difference of their labels.
+    const start = await startTab(s);
+    await s.run("layoutprobe.title", { text: LABEL_SHORT }, start.surface);
+    const focused = (await s.get("core.grid")).cards.find((entry) => entry.focused);
+    const added = await s.run("core.card.add-tab", { card: focused.id, plugin: "layoutprobe2" });
+    const cardGrid = await s.get("core.grid");
+    const short = await s.rect("core.card.tab", tabElementIndex(cardGrid, start.surface));
+    const long = await s.rect("core.card.tab", tabElementIndex(cardGrid, added.tab));
+    const advance = (long.width - short.width) / (LABEL_LONG.length - LABEL_SHORT.length);
+    assert.ok(Math.abs(advance - CARD_TAB_ADVANCE) <= ADVANCE_TOLERANCE, `${app.name}: the card tab advance is ${advance.toFixed(2)} points, want ${CARD_TAB_ADVANCE.toFixed(2)} for a monospace face at ${CARD_TAB_SIZE} points`);
+    assert.ok(short.height >= CARD_TAB_SIZE && short.height <= CARD_HEADER_HEIGHT, `${app.name}: the card tab is ${short.height} points high, between ${CARD_TAB_SIZE} and ${CARD_HEADER_HEIGHT} points`);
+
     for (const mode of ["dark", "light"]) {
       const token = MIDNIGHT[mode];
       await s.run("core.settings.theme", { name: "midnight", mode });
@@ -123,6 +151,15 @@ for (const app of Object.values(APPS)) {
       // The active space tab is --acc-soft over the row, and the inactive one has no fill over the row background --bg1.
       assertColour(frame, inside(activeTab), accentSoft(accent, bg1), `${app.name}: the ${mode} active space tab fill`);
       assertColour(frame, inside(inactiveTab), bg1, `${app.name}: the ${mode} inactive space tab fill`);
+      // The inactive card tab draws its name in --fg2: one glyph pixel of its rect matches that token.
+      const fg2 = hslToRgb(token.fg2);
+      let matched = false;
+      for (let x = Math.floor(short.x); x < short.x + short.width && !matched; x += 1) {
+        for (let y = Math.floor(short.y); y < short.y + short.height && !matched; y += 1) {
+          matched = closeTo(pixelAt(frame, { x, y }).slice(0, 3), fg2, GLYPH_TOLERANCE);
+        }
+      }
+      assert.ok(matched, `${app.name}: the ${mode} card tab name has no pixel of --fg2 rgb(${fg2.join(", ")})`);
     }
     assert.equal(inactiveChip.height, PROJECT_CHIP_HEIGHT, `${app.name}: the inactive project chip is ${inactiveChip.height} points high, want ${PROJECT_CHIP_HEIGHT}`);
     // The project that the check opened leaves the registry as it was.
