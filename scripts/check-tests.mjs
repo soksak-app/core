@@ -697,6 +697,13 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1404-1",
+    expected: "A page-wire call that a recording refuses fails the file that selected the case, even when the test passes, so the refusal is judged.",
+    implementation: [{ file: "packages/plugin-api/wire-case.js", symbol: "refused = true;" }],
+    tests: [{ file: "packages/plugin-api/test/view-host.test.mjs", id: "replays through answerViewCall" }],
+    levels: ["unit"],
+  },
+  {
     id: "F1404-1-2-1-1",
     expected: "A view of the view host stand-in receives settings only when they differ from the values it received last, and the literal menu language of page-wire cases is a page variable.",
     implementation: [{ file: "packages/plugin-api/view-host.js", symbol: "if (sameJson(values, settingValues)) return;" }],
