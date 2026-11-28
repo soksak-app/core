@@ -11,7 +11,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { processRuns } from "@soksak/window-check/process-group.mjs";
 import { releasePlatform } from "../platform/platform.js";
-import { FIXTURES, STEP_TIMEOUT_MS, WRONG_SHA256, buildFixtureRegistry, fixturePluginIds, fixtureRegistry, fixtureSources, main, nextPatch, npmSidecarRelease, pluginEntry,
+import { FIXTURES, STEP_TIMEOUT_MS, pluginManifest, WRONG_SHA256, buildFixtureRegistry, fixturePluginIds, fixtureRegistry, fixtureSources, main, nextPatch, npmSidecarRelease, pluginEntry,
   readIndex, repositoryText, servedIndex, serveRegistry, sidecarEntry, sidecarFileName, withRevoked, withWrongHash } from "../fixture-registry.mjs";
 
 const SHA = "a".repeat(64);
@@ -460,4 +460,17 @@ test("a failed fixture registry build whose folder cannot be removed rejects wit
     assert.match(error.errors[1].code, /^(EACCES|EPERM)$/);
     return true;
   });
+});
+
+test("a fixture plugin that plugins.json names takes the case manifest it names when its folder holds no plugin.json", (t) => {
+  const root = mkdtempSync(join(tmpdir(), "fixture-registry-list-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const manifest = "e2e/fixtures/plain-view/probe/plugin.json";
+  const repoManifest = fileURLToPath(new URL(`../../${manifest}`, import.meta.url));
+  mkdirSync(join(root, "component", "app"), { recursive: true });
+  writeFileSync(join(root, "component", "app", "package.json"), `${JSON.stringify({ name: "@soksak/fixture-case-app", version: "1.0.0" })}\n`);
+  writeFileSync(join(root, "plugins.json"), `${JSON.stringify({ format: 1, plugins: [{ folder: "component/app", manifest }] })}\n`);
+  assert.deepEqual(fixtureSources(root).plugins, [join(root, "component", "app")]);
+  assert.equal(pluginManifest(root, join(root, "component", "app")), repoManifest);
+  assert.deepEqual(fixturePluginIds(root), [JSON.parse(readFileSync(repoManifest, "utf8")).id]);
 });

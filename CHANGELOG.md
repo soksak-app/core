@@ -19,6 +19,7 @@
 - F1457: GPUI adapter는 secret host call `secret_set`, `secret_get`, `secret_delete`를 Tauri host와 같이 응답하고, 그 runtime은 `secretSet`, `secretGet`, `secretDelete`를 이에 연결하므로 `settings.secret.host-calls`가 gpuikit에서 성립한다.
 - F1250-3-19: Core rows dispatch on the declared component, not on a derived form, and the debug row runs the command of its declared Toggle. settings-debug-switch.test.mjs builds its row from the declaration.
 - F1446-2-7: The secret host call mapping and the surface allowlist of the Tauri and gpuikit runtimes are checked by `scripts/test/host-calls-runtime-parity.test.mjs`, which reads the runtime declarations and the Tauri `SURFACE_COMMANDS` constant. The host tests keep their command registration checks and contract markers.
+- F1446-2-9: The fixture registry reads `e2e/fixtures/plugins.json` when it exists, and packs a listed plugin whose manifest is a case of `docs/spec/cases` as its `plugin.json`.
 - F1446-2-8: `check-host-debug` runs the mygo font test with a quoted pattern, and builds the mygo native library before it. F1446-2-4 had left the quote unclosed.
 - F1446-2-6: The page-wire finish scan moves from `packages/workbench/test` to `scripts/test`, where it reads the workbench, plugin-api and scripts test roots from the repository root.
 - F1446-2-5: The windowed page-wire producer of the Wails host moves from `packages/host/wailsv3/tests` to `apps/wailsv3/tests`, and reads the staged frontend of its own application at `../src`. The test is claimed in the Wails application bootstrap lane.

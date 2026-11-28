@@ -13,7 +13,7 @@
 //   node scripts/fixture-registry.mjs --sok <sok executable> --out <registry folder> [--root <fixtures folder>]
 import { parseArgs } from "node:util";
 import { createHash } from "node:crypto";
-import { constants, accessSync, cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { constants, accessSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createServer as createHttpsServer } from "node:https";
 import { tmpdir } from "node:os";
 import { isAbsolute, join, relative, resolve } from "node:path";
@@ -32,6 +32,9 @@ const SKIPPED_FOLDERS = new Set(["node_modules", "target"]);
 const PACK = "fixtures";
 // The folder of a registry that holds the copies of the fixture plugins that `versions` lists.
 const COPIES = "copies";
+// The file of a fixture root that names each fixture plugin folder whose manifest is a case of docs/spec/cases (docs/spec/plugin-processes.md#verification-boundaries).
+const PLUGIN_LIST = "plugins.json";
+const REPOSITORY = fileURLToPath(new URL("../", import.meta.url));
 /** The sha256 that no release has. */
 export const WRONG_SHA256 = "0".repeat(64);
 /** The limit of each command of a registry build: a pack or `sok registry build`. */
@@ -257,6 +260,32 @@ export async function registryBuild(binary, folder, { signal, timeoutMs } = {}) 
 }
 
 /**
+ * The folders of root that plugins.json names, each with its manifest path: the manifest of a folder without plugin.json is a case of
+ * docs/spec/cases. An absent plugins.json names no folder; a listed folder must hold package.json and its manifest must exist.
+ */
+export function listedManifests(root = FIXTURES) {
+  const file = join(resolve(root), PLUGIN_LIST);
+  const manifests = new Map();
+  if (!existsSync(file)) return manifests;
+  const list = read(file);
+  if (list.format !== 1 || !Array.isArray(list.plugins)) throw new Error(`${file}: expected format 1 and a plugins array`);
+  for (const entry of list.plugins) {
+    if (typeof entry.folder !== "string" || typeof entry.manifest !== "string") throw new Error(`${file}: each entry names a folder and a manifest`);
+    const dir = resolve(root, entry.folder);
+    if (!existsSync(join(dir, "package.json"))) throw new Error(`${file}: ${entry.folder} holds no package.json`);
+    const manifest = resolve(REPOSITORY, entry.manifest);
+    if (!existsSync(manifest)) throw new Error(`${file}: ${entry.manifest} does not exist`);
+    manifests.set(dir, manifest);
+  }
+  return manifests;
+}
+
+/** The manifest of the fixture plugin folder dir of root: the one that plugins.json names, else plugin.json of the folder. */
+export function pluginManifest(root, dir) {
+  return listedManifests(root).get(dir) ?? join(dir, "plugin.json");
+}
+
+/**
  * The sources of the fixture registry under root: plugins, every folder that holds plugin.json, and sidecars, every folder under
  * root/sidecars that holds sidecar.json; each sorted. A node_modules folder and a target folder, the build output of a fixture
  * sidecar, are not searched.
@@ -274,12 +303,13 @@ export function fixtureSources(root = FIXTURES) {
     for (const entry of entries) if (entry.isDirectory() && !SKIPPED_FOLDERS.has(entry.name)) visit(join(dir, entry.name));
   };
   visit(resolve(root));
-  return { plugins: plugins.sort(), sidecars: sidecars.sort() };
+  const listed = [...listedManifests(root).keys()];
+  return { plugins: [...new Set([...plugins, ...listed])].sort(), sidecars: sidecars.sort() };
 }
 
 /** The ids of the fixture plugins under root in the order of fixtureSources: the plugins of the pack `fixtures`. */
 export function fixturePluginIds(root = FIXTURES) {
-  return fixtureSources(root).plugins.map((dir) => read(join(dir, "plugin.json")).id);
+  return fixtureSources(root).plugins.map((dir) => read(pluginManifest(root, dir)).id);
 }
 
 /**
@@ -306,8 +336,10 @@ export async function buildFixtureRegistry(binary, out, { root = FIXTURES, signa
     writeJson(join(out, "sidecars", `${sidecarFileName(pkg.name)}.json`), sidecarEntry(pkg, read(join(dir, "sidecar.json")), await npmSidecarRelease(dir, releases, bound)));
   }
   const ids = [];
-  for (const dir of sources.plugins) {
-    const manifest = read(join(dir, "plugin.json"));
+  for (const source of sources.plugins) {
+    const manifestPath = pluginManifest(root, source);
+    const manifest = read(manifestPath);
+    const dir = manifestPath === join(source, "plugin.json") ? source : casedCopy(source, manifest, out);
     const pkg = read(join(dir, "package.json"));
     const listed = versions[manifest.id];
     let entry;
@@ -330,6 +362,15 @@ export async function buildFixtureRegistry(binary, out, { root = FIXTURES, signa
   writeJson(join(out, "packs", `${PACK}.json`), { name: PACK, description: "Every fixture plugin of the core fixtures.", plugins: ids });
   writeJson(join(out, "revoked.json"), { plugins: [], sidecars: [] });
   return registryBuild(binary, out, bound);
+}
+
+/** Copies the fixture plugin folder dir with the case manifest as its plugin.json into out, and returns the copy. */
+function casedCopy(dir, manifest, out) {
+  const copy = join(out, COPIES, `${manifest.id}-case`);
+  rmSync(copy, { recursive: true, force: true });
+  cpSync(dir, copy, { recursive: true, filter: (source) => !SKIPPED_FOLDERS.has(relative(dir, source).split(/[\\/]/)[0]) });
+  writeJson(join(copy, "plugin.json"), manifest);
+  return copy;
 }
 
 const removeFolder = (folder) => rmSync(folder, { recursive: true, force: true });
