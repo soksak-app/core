@@ -44,6 +44,7 @@ extern void goHost_document_stream(uintptr_t arg0, char * arg1);
 extern _Bool goHost_core_root_serve(uintptr_t arg0, char * arg1, char * arg2, void ** arg3, size_t * arg4, char ** arg5);
 extern void goHost_document_queried(uintptr_t arg0, char * arg1);
 extern void goHost_document_boxed(uintptr_t arg0, char * arg1);
+extern void goHost_document_captured(uintptr_t arg0, char * arg1);
 extern void goHost_document_event(uintptr_t arg0, char * arg1);
 extern void goHost_memory_pressure(char * arg0, unsigned long long arg1);
 extern void goHost_dock_new_window(void);
@@ -185,6 +186,9 @@ func InstallCallbacks(callbacks abi.Callbacks) error {
 	if callbacks.DocumentBoxed == nil {
 		return fmt.Errorf("native callback is missing: document_boxed")
 	}
+	if callbacks.DocumentCaptured == nil {
+		return fmt.Errorf("native callback is missing: document_captured")
+	}
 	if callbacks.DocumentEvent == nil {
 		return fmt.Errorf("native callback is missing: document_event")
 	}
@@ -239,6 +243,7 @@ func InstallCallbacks(callbacks abi.Callbacks) error {
 	native.core_root_serve = (*[0]byte)(C.goHost_core_root_serve)
 	native.document_queried = (*[0]byte)(C.goHost_document_queried)
 	native.document_boxed = (*[0]byte)(C.goHost_document_boxed)
+	native.document_captured = (*[0]byte)(C.goHost_document_captured)
 	native.document_event = (*[0]byte)(C.goHost_document_event)
 	native.memory_pressure = (*[0]byte)(C.goHost_memory_pressure)
 	native.dock_new_window = (*[0]byte)(C.goHost_dock_new_window)
@@ -440,6 +445,11 @@ func goHost_document_queried(arg0 C.uintptr_t, arg1 *C.char) {
 //export goHost_document_boxed
 func goHost_document_boxed(arg0 C.uintptr_t, arg1 *C.char) {
 	callbackHandlers.DocumentBoxed(uintptr(arg0), (*byte)(unsafe.Pointer(arg1)))
+}
+
+//export goHost_document_captured
+func goHost_document_captured(arg0 C.uintptr_t, arg1 *C.char) {
+	callbackHandlers.DocumentCaptured(uintptr(arg0), (*byte)(unsafe.Pointer(arg1)))
 }
 
 //export goHost_document_event

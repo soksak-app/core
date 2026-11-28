@@ -9,6 +9,7 @@
     "documentBinaryPut",
     "documentBinaryTake",
     "documentBoxes",
+    "documentCapture",
     "documentCreate",
     "documentQuery",
     "documentSetEvent",
