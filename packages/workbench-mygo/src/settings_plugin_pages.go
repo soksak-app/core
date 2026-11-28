@@ -21,23 +21,10 @@ type pluginEntry struct {
 	missing []string
 }
 
-// missingDependencies returns the dependencies of a loaded plugin that are not installed, sorted by id. The dependencies come from the
-// loaded manifest; a dependency that the state does not list is not reported (docs/spec/settings.md#plugins).
-func (s *Shell) missingDependencies(id string, rows []PluginRow) []string {
-	loaded := s.loadedPlugin(id)
-	if loaded == nil {
-		return nil
-	}
-	var missing []string
-	for dependency := range loaded.Dependencies {
-		for _, row := range rows {
-			if row.ID == dependency && row.Installed == nil {
-				missing = append(missing, dependency)
-			}
-		}
-	}
-	sort.Strings(missing)
-	return missing
+// missingDependencies returns the dependencies that no installed plugin names, in id order: the Needs of the row, which the state
+// publishes for the selected registry version, so an unloaded plugin names them too (docs/spec/settings.md#plugin-page).
+func (s *Shell) missingDependencies(row PluginRow) []string {
+	return row.Needs
 }
 
 // installedEntries returns the rows of Installed sorted as the page shows them: a problem first, then an update, then the rest, each group
@@ -56,7 +43,7 @@ func (s *Shell) installedEntries(rows []PluginRow) ([]pluginEntry, error) {
 		if err != nil {
 			return nil, err
 		}
-		missing := s.missingDependencies(row.ID, rows)
+		missing := s.missingDependencies(row)
 		problem := row.State == "requires" || row.State == "refused" || len(missing) > 0
 		entries = append(entries, pluginEntry{row: row, problem: problem, update: update, development: development, missing: missing})
 	}
@@ -463,7 +450,7 @@ func (s *Shell) buildBrowse(b *settingsBuilder) error {
 	rows := []settingsRow{{controls: []*SettingsControl{search}}, {controls: []*SettingsControl{makers}}, {controls: []*SettingsControl{order}}, {controls: []*SettingsControl{hide}}, {description: count}}
 	for _, row := range shown {
 		b.model.listed = append(b.model.listed, row.ID)
-		rows = append(rows, s.catalogRow(b, row, catalog, busy))
+		rows = append(rows, s.catalogRow(b, row, busy))
 	}
 	if len(shown) == 0 {
 		rows = append(rows, settingsRow{description: "맞는 플러그인이 없다."})
@@ -535,13 +522,13 @@ func hideInstalledSwitch(b *settingsBuilder, on bool) *SettingsControl {
 
 // catalogRow is one row of Browse: the name that opens the plugin page, the missing dependencies, the description, the meta line and
 // the install action or the state of the installed plugin (docs/spec/settings.md#plugins).
-func (s *Shell) catalogRow(b *settingsBuilder, row PluginRow, catalog []PluginRow, busy bool) settingsRow {
+func (s *Shell) catalogRow(b *settingsBuilder, row PluginRow, busy bool) settingsRow {
 	name := b.button(row.ID, "core.settings-tab.browse-row", row.Name, "core.settings-tab.plugin", map[string]any{"plugin": row.ID})
 	controls := []*SettingsControl{name}
 	if row.Maker != nil && *row.Maker == "soksak" {
 		controls = append(controls, pluginBadge(b, "공식", "neutral"))
 	}
-	for _, dependency := range s.missingDependencies(row.ID, catalog) {
+	for _, dependency := range s.missingDependencies(row) {
 		controls = append(controls, pluginBadge(b, dependency+" 필요", "warn"))
 	}
 	switch {
@@ -699,7 +686,7 @@ func (s *Shell) buildPluginTab(b *settingsBuilder) error {
 			use.controls = append(use.controls, s.pluginAction(b, busy, item.ID, "update", *item.Latest+"로 업데이트", "core.plugins.update", map[string]any{"plugin": item.ID}))
 		}
 		info = append(info, use)
-		for _, dependency := range s.missingDependencies(item.ID, rows) {
+		for _, dependency := range s.missingDependencies(*item) {
 			name := nameOfRow(rows, dependency)
 			info = append(info, settingsRow{name: "필요", description: fmt.Sprintf("필요한 %s(%s) 플러그인이 설치되어 있지 않다.", name, dependency),
 				controls: []*SettingsControl{s.pluginAction(b, busy, item.ID, "install-dependency", name+" 설치", "core.plugins.install", map[string]any{"plugin": dependency})}})
