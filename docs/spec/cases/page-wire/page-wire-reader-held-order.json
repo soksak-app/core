@@ -37,16 +37,14 @@
       "call": {
         "name": "log",
         "payload": {
-          "action": "clock"
+          "action": "batch",
+          "events": []
         }
       }
     },
     {
       "reply": {
-        "result": {
-          "ts_us": "$clock-ts-us",
-          "mono_ns": "$clock-mono-ns"
-        },
+        "result": null,
         "held": true
       }
     },
