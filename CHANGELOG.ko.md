@@ -6,6 +6,7 @@
 ## 2026-11-29
 - F1587: Makefile recipe 시험은 rustup을 이름만으로 PATH에서 찾지 않고, rustup이 설치된 CARGO_HOME bin 폴더에서 실행한다.
 - F1584: agent-layout-ready의 readiness 대기 시험은 끝날 때 임시 폴더를 지워서, runner가 남은 항목으로 보고하지 않는다.
+- F1588: 찾아보기 칩은 디자인의 바탕, 강조, 글자색과 mono 개수를 쓰고, 정렬 select는 디자인의 너비 150px를 가진다. 값은 workbench.json의 chrome 토큰이다.
 - F1586: 찾아보기의 개수 줄은 필터가 남기는 카탈로그 행 수를 디자인처럼 전체 개수 앞에 보이며, 두 host에서 같다. mygo 정렬 select는 `installs`를 `설치 많은 순`으로 표시한다.
 - F1582: 공개 page-wire case 메시지와 check-tests 기대 문구는 F1577이 이름을 바꾼 `make create-published-cases`를 가리킨다.
 - F1585: 대화상자 modal의 복사본은 modal이 열려 있는 동안 도착한 toast를 담는다. toast watcher가 entry watcher보다 먼저 다시 그리므로, entry watcher가 뜨는 복사본은 현재 toast를 담는다.
