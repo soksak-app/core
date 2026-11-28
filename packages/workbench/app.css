@@ -187,6 +187,8 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
 .statusbar{display:flex;align-items:center;gap:var(--statusbar-gap);flex:0 0 auto;height:var(--statusbar-h);padding:0 var(--statusbar-pad);border-top:var(--bw) solid var(--line);background:var(--bg2);font-family:var(--ui-mono-font);font-size:var(--statusbar-text);color:var(--fg3)}
 .statusbar[hidden],.statusbar__item[hidden]{display:none}
 .statusbar__spacer{flex:1 1 auto}
+.statusbar button{border:0;background:none;padding:0;color:var(--fg2);cursor:pointer}
+.statusbar button:hover{color:var(--fg);text-decoration:underline}
 
 /* Plane */
 /* The stage pads the plane by the half gap and by the insets that put the plane on the device pixel grid (alignPlane of
