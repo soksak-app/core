@@ -30,6 +30,7 @@
 - F1290-5-1-13: A setup part shows its state badge through one table in both web paths: 오류 and 없음 are tone err, in the agents page and the status rows.
 - F1356: The minimum width of a content card is derived from the declared chrome metrics and the widest theme border (112 points, was 96), so a head at the minimum keeps the grab width of its active tab.
 - F1351: The fold of a card head takes its paddings, gaps, button and tab widths from the declared chrome metrics through `chromeEdges` and the measured rects, so it does not read computed style, which has no lengths in a runtime without layout.
+- F1351-1: The group header fold counts its padding from the declared card-head-pad and the active theme border width, not from computed style.
 - F1354: The group-drop check keeps one drop per hit: its outcomes depend on the drop, so a reduction would need a prediction from the plane code.
 - F1316-39: F1327 has a feature link to the pagehide unload test, so the completed-item audit accepts it.
 - F1290-11-1-3: The status bar text is verified as the declared 11px mono font in fg3 on bg2 in both hosts.

@@ -1623,10 +1623,10 @@ function fitGroupHead(head) {
   // The icon of an activity stands before the name, so the name takes its width and the gap of the header with it.
   const icon = head.querySelector(":scope > .activity");
   const lead = icon ? icon.getBoundingClientRect().width + edges.gap : 0;
-  // The padding of the header includes the theme border width --bw, which the plane does not hold; until the active theme's shape is
-  // read here, this read stays on computed style (docs/spec/groups.md#headers).
-  const style = getComputedStyle(head);
-  foldHead(head, { ...edges, lead: 0, tabWidths: [lead + name], tabGap: 0, paddingLeft: parseFloat(style.paddingLeft), paddingRight: parseFloat(style.paddingRight) });
+  // The padding of the header is card-head-pad plus the theme border width on each side, the rule of .group__head; both are read from the
+  // declared metrics, so the fold reads no computed style (docs/spec/groups.md#headers).
+  const padding = parseFloat(CHROME["card-head-pad"]) + borderWidth();
+  foldHead(head, { ...edges, lead: 0, tabWidths: [lead + name], tabGap: 0, paddingLeft: padding, paddingRight: padding });
 }
 
 /**

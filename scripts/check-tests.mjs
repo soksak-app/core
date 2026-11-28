@@ -18958,6 +18958,17 @@ const FEATURE_LINKS = [
     expected: "A declared Segmented or Select draws its warn line under its control while its value equals warnIf, on both hosts, and the three manifest validators refuse a warnIf that is not a value or a warnIf without warn.",
     levels: ["unit"],
   },
+  {
+    id: "F1351-1",
+    implementation: [
+      { file: "packages/workbench/plane.js", symbol: 'const padding = parseFloat(CHROME["card-head-pad"]) + borderWidth();' },
+    ],
+    tests: [
+      { file: "packages/workbench/test/group-cards.test.mjs", id: "a group header 266 points wide counts the declared padding of its header in the fold" },
+    ],
+    expected: "The group header fold counts card-head-pad and the active theme border width on each side from the declared metrics, and reads no computed style.",
+    levels: ["unit"],
+  },
 ];
 
 // Generated output is checked for agreement with its source and is not counted as an independent implementation.

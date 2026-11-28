@@ -499,3 +499,18 @@ test("the acts of a card leave out the leader button of a level of one member", 
   arrange();
   assert.equal("leader" in plane.cardActs("card-3"), true, "a level of two members shows the leader button");
 });
+
+// The fold of a group header counts the padding of the header, card-head-pad and the theme border width on each side, from the declared
+// metrics (docs/spec/groups.md#headers). At 266 points the header holds its name, the buttons and that padding, so it folds its tabs away
+// and keeps the buttons in one row only with the declared padding; the test runtime reports the padding of computed style as 0.
+test("a group header 266 points wide counts the declared padding of its header in the fold", { timeout: 5000 }, () => {
+  arrange();
+  const head = groupElement("card-4").querySelector(".group__head");
+  const name = head.querySelector(".group__name");
+  name.getBoundingClientRect = () => ({ x: 0, y: 0, width: 40, height: 20 });
+  Object.defineProperty(head, "clientWidth", { value: 266, configurable: true });
+  head.querySelector(".chrome__acts").getBoundingClientRect = () => ({ x: 0, y: 0, width: 200, height: 24, top: 0, left: 0, right: 200, bottom: 24 });
+  plane.settle();
+  assert.equal(head.dataset.fit, "one", "the group header 266 points wide keeps its name where the declared padding leaves no room for it");
+  assert.equal(head.dataset.tools, "menu", "the group header 266 points wide keeps its buttons in one row");
+});
