@@ -248,6 +248,13 @@ test('a project write of each global key fails with the message of the hosts', a
   wire.finish();
 });
 
+// The sidebar sizes are global settings of the declaration, so a project file that holds one is refused (docs/spec/projects.md#persistence).
+test('a project file that holds a sidebar size is refused', async () => {
+  const { beginSettings } = await import('../settings.js?test=sidebar-size-project');
+  assert.throws(() => beginSettings({ common: { sidebarWidth: 240 }, projects: [{ id: 'prj-a', settings: { sidebarWidth: 300 } }] }, 'prj-a'),
+    /project settings: sidebarWidth is global/);
+});
+
 // The memory saver settings are global, memorySaver is a boolean defaulting to true and memorySaverDelay an integer
 // from 5 to 480 minutes defaulting to 120 (docs/spec/settings.md#values).
 test('the memory saver settings are global with their defaults and ranges', async () => {
