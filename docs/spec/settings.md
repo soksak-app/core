@@ -24,7 +24,7 @@ The menu follows the menu of the settings design: it is 204 points wide and star
 
 | Element | Text | Command |
 | --- | --- | --- |
-| Search field | placeholder `설정 찾기` | `core.settings-tab.find {query}` |
+| Search field | placeholder `설정 찾기`, shortcut `core.settings-tab.find.focus` (its key shows as the hint, ⌘F) | `core.settings-tab.find {query}` |
 
 The menu has two groups and one list of plugins.
 

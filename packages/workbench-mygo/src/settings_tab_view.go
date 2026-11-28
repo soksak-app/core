@@ -481,8 +481,13 @@ func (s *Shell) settingsBuild() (*settingsModel, error) {
 		model.nav = append(model.nav, item)
 	}
 	// The search field stands at the top of the menu and runs core.settings-tab.find for each change (docs/spec/settings.md#menu).
+	// The find field shows the key of core.settings-tab.find.focus at its end, as the design draws ⌘F (docs/spec/settings.md#menu).
+	findHint, err := ShortcutText(s.options.Declared.Shortcuts, "core.settings-tab.find.focus")
+	if err != nil {
+		return nil, err
+	}
 	model.find = b.add(SettingsControl{Name: "core.settings-tab.find", Key: text("find"), Value: text(w.find), Command: settingCommand("core.settings-tab.find", nil),
-		kind: controlText, param: "query", searchable: true, Label: "설정 찾기"})
+		kind: controlText, param: "query", searchable: true, Label: "설정 찾기", kbd: findHint})
 	scopes := [][2]string{{"common", "전역"}}
 	if store.Project() != "" {
 		scopes = append(scopes, [2]string{"project", ""})

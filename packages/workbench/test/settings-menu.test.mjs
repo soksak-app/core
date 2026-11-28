@@ -94,3 +94,8 @@ test("the icons of the menu are the declared design icons", () => {
     assert.ok(declaration.icons[name], `the icon ${name} is not declared`);
   }
 });
+
+test("the search field of the menu shows the key of core.settings-tab.find.focus as its hint", () => {
+  const first = menu().firstElementChild;
+  assert.equal(first.querySelector(".set-kbd")?.textContent, "⌘F");
+});

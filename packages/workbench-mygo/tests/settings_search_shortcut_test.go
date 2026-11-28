@@ -38,8 +38,10 @@ func TestADeclaredSearchDrawsTheKeyOfItsShortcut(t *testing.T) {
 	if hint.Bounds.Y < field.Y || hint.Bounds.Y+hint.Bounds.H > field.Y+field.H {
 		t.Errorf("the hint %+v stands outside the field %+v", hint.Bounds, field)
 	}
-	if count := strings.Count(strings.Join(f.tester.Texts(), "\n"), "⌘"); count != 1 {
-		t.Errorf("the page draws %d key texts; only the Search with a shortcut draws one", count)
+	// The menu search field draws the key of core.settings-tab.find.focus too, so the page holds two key texts: that one and the Search
+	// with the shortcut.
+	if count := strings.Count(strings.Join(f.tester.Texts(), "\n"), "⌘"); count != 2 {
+		t.Errorf("the page draws %d key texts; want the menu search key and the Search with a shortcut", count)
 	}
 }
 
@@ -145,5 +147,14 @@ func TestTheMenuSearchIsTheSearchOfTheDesign(t *testing.T) {
 	}
 	if len(asked) > 0 {
 		t.Errorf("the menu search draws the symbols %v of the system", asked)
+	}
+}
+
+// The search field of the settings menu draws the key of core.settings-tab.find.focus as its hint, ⌘F, at its end as the design draws it
+// (docs/spec/settings.md#menu).
+func TestTheSettingsFindFieldDrawsTheKeyOfFindFocus(t *testing.T) {
+	f := opened(t)
+	if _, ok := nodeLabeled(f.tester.ElementTree(), "⌘F"); !ok {
+		t.Fatalf("the settings find field draws no ⌘F: %q", f.tester.Texts())
 	}
 }

@@ -13,7 +13,7 @@ import { commandOf, delegate, mark, run } from "./commands.js";
 import { EXPOSURE_ERRORS, ExposureError } from "@soksak/plugin-api";
 import { ALL_ROWS, GROUPS, PAGES, choicesOf } from "./settings-rows.js";
 import { badge, button, editable } from "./settings-controls.js";
-import { foot, mainColumn, menu, menuCount, menuDot, menuGroup, navButton, pageHead, pane, search as searchField } from "./settings-components.js";
+import { foot, mainColumn, menu, menuCount, menuDot, menuGroup, navButton, pageHead, pane, search as searchField, shortcutText } from "./settings-components.js";
 import { state, setScope, projectSelected, projectTitle, projectFolder, shownValue } from "./settings-state.js";
 import { agentsPage, behaviorPage, diagPage, headScope, lookPage, scopeSegment, setupWarnings, workspacePage } from "./settings-pages.js";
 import { setRowOf, setsPage } from "./settings-sets.js";
@@ -224,7 +224,7 @@ function menuEl() {
     }))));
   }
   // The search field is the Search of the design, with the search icon at its start (docs/spec/settings.md#menu).
-  return menu(searchField({ placeholder: "설정 찾기", now: state.find, command: "core.settings-tab.find", expose: "core.settings-tab.find" }), groups);
+  return menu(searchField({ placeholder: "설정 찾기", now: state.find, kbd: shortcutText("core.settings-tab.find.focus"), command: "core.settings-tab.find", expose: "core.settings-tab.find" }), groups);
 }
 
 /** The foot: the line of saving and the undo toast (docs/spec/settings.md#saving-and-undo). */

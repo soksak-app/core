@@ -24,7 +24,7 @@
 
 | 요소 | 텍스트 | 명령 |
 | --- | --- | --- |
-| 검색칸 | placeholder `설정 찾기` | `core.settings-tab.find {query}` |
+| 검색칸 | placeholder `설정 찾기`, shortcut `core.settings-tab.find.focus`(key가 hint로 보인다, ⌘F) | `core.settings-tab.find {query}` |
 
 메뉴는 두 묶음과 플러그인 목록 하나로 이루어진다.
 
