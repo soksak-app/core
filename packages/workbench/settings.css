@@ -12,7 +12,6 @@
   font-size: var(--set-text);
   /* The design draws the settings in its sans font (body{font:13px/1.5 var(--sans)}) and keeps var(--mono) for code values. */
   font-family: var(--ui-font);
-  font-size: var(--text-control);
 }
 
 /* The menu takes the .c-nav, .c-nav-h, .c-nav-i and .c-search rules of the settings design, on the tokens of the workbench
