@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { JSDOM } from "jsdom";
-import { host, selectPageWire } from "@soksak/runtime";
+import { host, selectPageWire, startPage } from "@soksak/runtime";
 import { drained } from "./support/drained.mjs";
 import { pageMemorySaver } from "./support/memory-saver.mjs";
 
@@ -60,7 +60,6 @@ const reports = await import("../tab-reports.js");
 const { checkStoredLayout } = await import("../stored-layout.js");
 const { orderedCallsAnswered } = await import("../host.js");
 const { HostWorkspaceStore } = await import("../host-store.js");
-const { connectSettings } = await import("../settings.js");
 const { flushEvents } = await import("../page-log.js");
 const { installCoreExposure } = await import("../core-exposure.js");
 
@@ -89,8 +88,7 @@ projects.onSwitch({
 projects.begin(structuredClone({ common: COMMON, projects: [PROJECT], open: [] }));
 await orderedCallsAnswered();
 const store = new HostWorkspaceStore(host);
-await connectSettings(store);
-await projects.initialise(store);
+await startPage(wire, store, projects, {});
 
 test("core.space.close asks about modified tabs before it removes the active space", { timeout: 5000 }, async () => {
   try {
