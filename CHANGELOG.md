@@ -3,6 +3,8 @@
 
 [한국어](CHANGELOG.ko.md)
 
+- F1239-9: A disabled Toggle, Button and Select dim at their own disabled opacity, and the row of a disabled control keeps its full opacity; the Button check reads the row before the scope change, and the web check of the row and wrapper CSS is added.
+
 - F1353: The check-tests feature links of seven completed items name the symbols and tests their fixes changed, and the plugin-setting contract row and its test claims are in place.
 ## 2026-11-28
 - F1250-3-11: A mygo shortcut entry with an empty key answers no key text, so its Search draws no hint.

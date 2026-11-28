@@ -3,6 +3,8 @@
 
 [English](CHANGELOG.md)
 
+- F1239-9: 비활성 Toggle, Button, Select는 자기 비활성 불투명도로 흐려지고, 비활성 컨트롤의 행은 완전한 불투명도를 유지한다. Button 검사는 scope 변경 전에 행을 읽으며, 행과 감싸개 CSS의 web 검사를 추가했다.
+
 - F1353: 완료 항목 일곱 개의 check-tests 기능 링크가 각 fix가 바꾼 symbol과 테스트를 가리키고, plugin 설정 계약 행과 테스트 claim을 추가했다.
 ## 2026-11-28
 - F1250-3-11: 키가 빈 mygo shortcut 항목은 key text가 없어 그 Search가 hint를 그리지 않는다.

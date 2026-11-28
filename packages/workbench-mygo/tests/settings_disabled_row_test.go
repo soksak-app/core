@@ -36,15 +36,16 @@ type point func(box ui.Rect) (x, y float32)
 // (docs/spec/settings.md#scope-of-a-control).
 func assertDisabledAt(t *testing.T, f *shellFixture, name, item string, share float32, inside, row point) {
 	t.Helper()
+	// The enabled pixels are read before the scope changes, so the row is read undimmed.
 	box := f.box(name, item)
 	x, y := inside(box)
 	enabled := f.pixelOf(x, y)
+	bx, by := row(box)
+	base := f.pixelOf(bx, by)
 	f.run("core.settings-tab.scope", map[string]any{"scope": "project"})
 	f.settle()
 	box = f.box(name, item)
 	x, y = inside(box)
-	bx, by := row(box)
-	base := f.pixelOf(bx, by)
 	want := dimmed(base, enabled, share)
 	if got := f.pixelOf(x, y); !near(got, want) {
 		t.Fatalf("the disabled %s %q draws %v, want %v: its enabled color %v at opacity %v over %v", name, item, got, want, enabled, share, base)
