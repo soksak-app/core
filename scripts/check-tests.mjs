@@ -296,6 +296,17 @@ lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-rang
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F1326",
+    implementation: [
+      { file: "packages/workbench-mygo/src/components_settings.go", symbol: "s.binder.Control(c, \"core.settings-tab.number-value\", control.Command.Name, key)" },
+    ],
+    tests: [
+      { file: "packages/workbench-mygo/tests/settings_number_value_test.go", id: "TestTheNumberFieldOfTheLookPageExposesItsValueByTheSettingKey" },
+    ],
+    expected: "The value field of a Number stepper is exposed as core.settings-tab.number-value with its setting key.",
+    levels: ["unit"],
+  },
+  {
     id: "F1313-7",
     implementation: [
       { file: "packages/plugin-api/index.js", symbol: "function checkSettingItem(" },
