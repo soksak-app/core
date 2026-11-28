@@ -572,6 +572,17 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1408",
+    implementation: [
+      { file: "packages/workbench-mygo/src/components_settings.go", symbol: "look.Edge, look.Ink = mixed(s.palette.No, s.palette.Edge, s.chromePercent(\"set-danger-edge-mix\")), s.palette.No" },
+    ],
+    tests: [
+      { file: "packages/workbench-mygo/tests/settings_declared_page_test.go", id: "TestEachButtonVariantHasTheEdgeAndTheFillOfTheDesign" },
+    ],
+    expected: "The danger Button draws the edge mixed from the no color and the edge color by set-danger-edge-mix, and the card fill, in a window tall enough to show every Button of the page.",
+    levels: ["unit"],
+  },
+  {
     id: "F1326",
     implementation: [
       { file: "packages/workbench-mygo/src/components_settings.go", symbol: "s.binder.Control(c, \"core.settings-tab.number-value\", control.Command.Name, key)" },
