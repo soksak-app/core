@@ -678,6 +678,30 @@ fn set_menu_language(app: AppHandle, language: Argument<String>) -> Result<(), S
     menu::set_language(&app, &language)
 }
 
+/// Writes the value of a secret setting of a plugin into the keychain (docs/spec/settings.md#secret-settings). The value is not
+/// written to the application log.
+#[tauri::command]
+fn secret_set(plugin: Argument<String>, key: Argument<String>, value: Argument<String>) -> Result<(), String> {
+    let (Argument(plugin), Argument(key), Argument(value)) = (plugin, key, value);
+    soksak_host::secret::set(&plugin, &key, &value)
+}
+
+/// Returns the value of a secret setting of a plugin. It is served to the main webview only, the workbench page
+/// (docs/spec/host-contract.md#contract-cases, settings.secret.host-calls).
+#[tauri::command]
+fn secret_get(webview: Webview, window: Window, plugin: Argument<String>, key: Argument<String>) -> Result<soksak_host::secret::SecretValue, String> {
+    soksak_host::exposure::authorize_main_caller(webview.label(), window.label(), "secretGet")?;
+    let (Argument(plugin), Argument(key)) = (plugin, key);
+    soksak_host::secret::get(&plugin, &key)
+}
+
+/// Removes a secret setting of a plugin from the keychain. Removing a missing item succeeds.
+#[tauri::command]
+fn secret_delete(plugin: Argument<String>, key: Argument<String>) -> Result<(), String> {
+    let (Argument(plugin), Argument(key)) = (plugin, key);
+    soksak_host::secret::delete(&plugin, &key)
+}
+
 /// Receives the reply of a document to a request that the host sent.
 #[tauri::command]
 fn exposure_reply(webview: Webview, request: Argument<String>) -> Result<(), String> {
@@ -1580,3 +1604,7 @@ mod document_capture_tests;
 #[cfg(test)]
 #[path = "bindings_surface_test.rs"]
 mod surface_test;
+
+#[cfg(test)]
+#[path = "bindings_secret_test.rs"]
+mod secret_test;

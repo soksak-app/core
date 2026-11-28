@@ -35,6 +35,12 @@ pub struct BindingCall {
     running: Option<u64>,
 }
 
+/// Whether an argument of a binding call is kept in the event of the call. The cids are kept apart, and the value of a secret
+/// setting is never kept, so the application log never holds it (docs/spec/settings.md#secret-settings).
+pub(crate) fn kept_argument(name: &str, key: &str) -> bool {
+    key != "cids" && !(name == "secret_set" && key == "value")
+}
+
 impl BindingCall {
     /// Starts the record of the command `name` called with `payload`. Each argument is serialized only up to the bound.
     pub fn begin(name: &str, payload: &InvokeBody) -> BindingCall {
@@ -67,7 +73,7 @@ impl BindingCall {
         let arguments = match payload {
             InvokeBody::Json(serde_json::Value::Object(map)) if stored => map
                 .iter()
-                .filter(|(key, _)| key.as_str() != "cids")
+                .filter(|(key, _)| kept_argument(name, key))
                 .map(|(key, value)| {
                     let (text, truncated) = bounded_json(value, CALL_TEXT_BYTES);
                     (key.clone(), text, truncated)
@@ -200,3 +206,7 @@ impl BindingCall {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "binding_record_test.rs"]
+mod kept_argument_test;

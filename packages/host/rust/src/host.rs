@@ -93,6 +93,7 @@ pub mod responder;
 #[path = "routine/routine.rs"]
 pub mod routine;
 pub mod running_calls;
+pub mod secret;
 pub mod setup;
 pub mod shapes;
 pub mod sidecar_grant;
