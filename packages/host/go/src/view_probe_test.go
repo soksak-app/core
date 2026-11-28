@@ -323,7 +323,9 @@ func newViewProbe(t *testing.T, theme Theme) *viewProbe {
 	probe := &viewProbe{changed: make(chan struct{}, 1)}
 	probe.window = support.TitledWindowWithMainPage(t, runOnMainThread, 500, 400, "main-page.html")
 	var err error
-	runOnMainThread(func() { err = system.SetViewImportMap(testdataText(t, "view-imports.json")) })
+	// The fixture is read before the main-thread step: a testing call inside the step ends the main run loop (main_test.go).
+	imports := testdataText(t, "view-imports.json")
+	runOnMainThread(func() { err = system.SetViewImportMap(imports) })
 	if err != nil {
 		t.Fatalf("set the view import map: %v", err)
 	}

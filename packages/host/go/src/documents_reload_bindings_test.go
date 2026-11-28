@@ -36,8 +36,9 @@ func TestAReloadKeepsEachViewBoundToItsOwnSurface(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	store, channel := viewStoreDirectory(t), testdataText(t, "view-channel.js")
 	runOnMainThread(func() {
-		err := probe.s.attachView(secondSurface, second, viewStoreDirectory(t), folder, "probe", "ui/page.html", testdataText(t, "view-channel.js"), nullOriginStart())
+		err := probe.s.attachView(secondSurface, second, store, folder, "probe", "ui/page.html", channel, nullOriginStart())
 		if err != nil {
 			t.Errorf("attach the second view: %v", err)
 		}
@@ -69,11 +70,12 @@ func TestAReloadKeepsEachViewBoundToItsOwnSurface(t *testing.T) {
 	})
 
 	// The reloaded page creates the view of each surface again.
+	store, channel = viewStoreDirectory(t), testdataText(t, "view-channel.js")
 	runOnMainThread(func() {
-		if err := s.attachView("probe-surface", probe.surface, viewStoreDirectory(t), folder, "probe", "ui/page.html", testdataText(t, "view-channel.js"), nullOriginStart()); err != nil {
+		if err := s.attachView("probe-surface", probe.surface, store, folder, "probe", "ui/page.html", channel, nullOriginStart()); err != nil {
 			t.Errorf("attach the first view after the reload: %v", err)
 		}
-		if err := s.attachView(secondSurface, second, viewStoreDirectory(t), folder, "probe", "ui/page.html", testdataText(t, "view-channel.js"), nullOriginStart()); err != nil {
+		if err := s.attachView(secondSurface, second, store, folder, "probe", "ui/page.html", channel, nullOriginStart()); err != nil {
 			t.Errorf("attach the second view after the reload: %v", err)
 		}
 	})
