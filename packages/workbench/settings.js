@@ -169,12 +169,9 @@ function orderValues(key) {
   return match === null ? null : ORDERS.sidebarOrder;
 }
 
-/** Validates the effective settings: the sidebar sets and links, and whether the initial width of a sidebar inside a card is between the minimum and the maximum. */
+/** Validates the effective settings: the sidebar sets and links. A relation between the widths is stored and drawn with its line (docs/spec/settings.md#layout-values). */
 function checkValues(values) {
   checkSidebars(values);
-  if (!(values.sidebarMinWidth <= values.sidebarWidth && values.sidebarWidth <= values.sidebarMaxWidth)) {
-    throw new Error("Invalid setting: sidebarMinWidth <= sidebarWidth <= sidebarMaxWidth does not hold");
-  }
 }
 
 let settings = structuredClone(defaults);
@@ -342,7 +339,12 @@ function validateValues(values, where) {
   for (const [key, value] of Object.entries(values)) {
     if (keptSetting(key)) continue;
     if (!Object.hasOwn(defaults, key)) throw new Error(`${where}: unknown setting ${key}`);
-    validateValue(key, value);
+    try {
+      validateValue(key, value);
+    } catch (error) {
+      // A stored value names its file in the refusal, so the person finds the value to correct (docs/spec/settings.md#values).
+      throw new Error(`${where}: ${error.message}`, { cause: error });
+    }
   }
 }
 

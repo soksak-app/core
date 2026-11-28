@@ -42,16 +42,37 @@ test("the layout values are settings with the former constants as defaults", () 
   assert.equal(defaults.sidebarMaxWidth, 480);
   assert.equal(defaults.sidebarWidth, 190);
   assert.equal(Object.hasOwn(defaults, "railWidth"), false, "the rail starts at sidebarWidth");
-  // The three values share one range, so the same value sits at the same slider position.
-  assert.deepEqual(LAYOUT_RANGES, { sidebarMinWidth: [60, 800], sidebarMaxWidth: [60, 800], sidebarWidth: [60, 800] });
+  // Each value has the range of its own slider in the declared settings page (docs/spec/settings.md#layout-values).
+  assert.deepEqual(LAYOUT_RANGES, { sidebarMinWidth: [80, 400], sidebarMaxWidth: [200, 800], sidebarWidth: [80, 800] });
 });
 
-test("a layout value outside its range or order is rejected before anything changes", () => {
+test("a layout value outside its own range is rejected before anything changes", () => {
   assert.throws(() => set({ sidebarMinWidth: 8 }, "common", "test"), /sidebarMinWidth/);
+  assert.throws(() => set({ sidebarWidth: 70 }, "common", "test"), /Invalid setting sidebarWidth: 70 is not an integer from 80 to 800/);
   assert.throws(() => set({ railWidth: 190 }, "common", "test"), /Unknown setting: railWidth/);
-  assert.throws(() => set({ sidebarMinWidth: 200 }, "common", "test"), /sidebarMinWidth .*sidebarWidth .*sidebarMaxWidth/);
-  assert.throws(() => set({ sidebarWidth: 500 }, "common", "test"), /sidebarMinWidth .*sidebarWidth .*sidebarMaxWidth/);
   assert.throws(() => set({ sidebarWidth: 1.5 }, "common", "test"), /sidebarWidth/);
+});
+
+test("a relation between valid layout values is accepted, so the group can show its line", async () => {
+  // The change applies the value to the document root and the store, which this test provides (see the menu-language test).
+  const realDocument = globalThis.document;
+  globalThis.document = { documentElement: { dataset: {}, style: { setProperty() {} } } };
+  const memory = { common: {}, projects: [] };
+  try {
+    const { connectSettings, set: change, value } = await import("../settings.js?test=layout-relation");
+    await connectSettings({
+      snapshot: async () => structuredClone(memory),
+      settings: async (id, values) => {
+        assert.equal(id, null, "common settings carry no project id");
+        memory.common = { ...memory.common, ...values };
+      },
+      onChange: () => () => {},
+    });
+    await change({ sidebarMinWidth: 200 }, "common", "test");
+    assert.equal(value("sidebarMinWidth"), 200);
+  } finally {
+    globalThis.document = realDocument;
+  }
 });
 
 test("the menu language follows the setting, the supported system tag, or the default", async () => {

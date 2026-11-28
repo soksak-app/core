@@ -595,15 +595,15 @@
     },
     "layoutRanges": {
       "sidebarMinWidth": [
-        60,
-        800
+        80,
+        400
       ],
       "sidebarMaxWidth": [
-        60,
+        200,
         800
       ],
       "sidebarWidth": [
-        60,
+        80,
         800
       ]
     },

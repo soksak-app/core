@@ -373,7 +373,7 @@ func (s *SettingsStore) Check(common, overrides map[string]any) error {
 				return fmt.Errorf("%s: unknown setting %s", where, key)
 			}
 			if err := s.validate(key, value); err != nil {
-				return err
+				return fmt.Errorf("%s: %w", where, err)
 			}
 		}
 	}
@@ -837,21 +837,6 @@ func (s *SettingsStore) check(values map[string]any) error {
 	return nil
 }
 
-// checkWidths refuses a change that leaves the first width outside the range from the minimum to the maximum. A stored width outside the
-// range loads and is drawn as stored (docs/spec/settings.md#layout-values), so only a change is checked here.
-func checkWidths(values map[string]any) error {
-	// silent: validate checked the type of each value before this check runs.
-	least, _ := values["sidebarMinWidth"].(float64)
-	// silent: validate checked the type of each value before this check runs.
-	width, _ := values["sidebarWidth"].(float64)
-	// silent: validate checked the type of each value before this check runs.
-	most, _ := values["sidebarMaxWidth"].(float64)
-	if !(least <= width && width <= most) {
-		return errors.New("Invalid setting: sidebarMinWidth <= sidebarWidth <= sidebarMaxWidth does not hold")
-	}
-	return nil
-}
-
 // Set changes part of the settings in the scope, which is the project of the window while there is one when it is empty. A
 // nil value removes the key. It is the only path of a change: it checks the patch, applies it and writes it.
 func (s *SettingsStore) Set(patch map[string]any, scope string) error {
@@ -905,9 +890,6 @@ func (s *SettingsStore) Set(patch map[string]any, scope string) error {
 		return err
 	}
 	if err := s.check(s.effective(common, overrides)); err != nil {
-		return err
-	}
-	if err := checkWidths(s.effective(common, overrides)); err != nil {
 		return err
 	}
 	restore := s.restoreOf(project, patch)

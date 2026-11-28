@@ -133,9 +133,10 @@ func TestAValueOfAnotherFormIsRefusedWithItsReason(t *testing.T) {
 	if len(writes) != 0 {
 		t.Fatalf("a refused change was written: %+v", writes)
 	}
-	err := store.Set(map[string]any{"sidebarWidth": 40.0 + 60}, "common")
-	if err == nil || !strings.Contains(err.Error(), "sidebarMinWidth <= sidebarWidth <= sidebarMaxWidth") {
-		t.Fatalf("a width below the minimum: %v", err)
+	// A width outside its own slider range is refused; a relation to the other widths is not (docs/spec/settings.md#layout-values).
+	err := store.Set(map[string]any{"sidebarWidth": 40.0 + 30}, "common")
+	if err == nil || !strings.Contains(err.Error(), "Invalid setting sidebarWidth: 70 is not an integer from 80 to 800") {
+		t.Fatalf("a width of 70 outside its slider range: %v", err)
 	}
 }
 

@@ -11,7 +11,7 @@ const workspace = declaration.settingsPages.find((page) => page.id === "workspac
 const ctx = await startSettingsTab(null, {
   project: "prj-a",
   setup: async () => ({
-    common: { sidebarMinWidth: 120, sidebarMaxWidth: 480, sidebarWidth: 190 },
+    common: { sidebarMinWidth: 120, sidebarMaxWidth: 480, sidebarWidth: 600 },
     projects: [{ id: "prj-a", root: "/work/a", title: "a", spaces: [], settings: {} }],
   }),
 });
@@ -36,8 +36,8 @@ test("the workspace page draws no shortcut line", async () => {
   assert.equal(document.body.textContent.includes("⌘B"), false, "the workspace page draws the shortcut line");
 });
 
-test("the size rules draw no line while the widths are valid", async () => {
+test("a first width outside its minimum and maximum shows the range line and the fix button", async () => {
   await ctx.run("core.settings-tab.nav", { page: "workspace" });
-  assert.equal(document.body.textContent.includes("밖이다."), false, "a range line shows for a valid width");
-  assert.equal(document.body.textContent.includes("범위 안으로 맞추기"), false, "a fix button shows for a valid width");
+  assert.ok(document.body.textContent.includes("처음 폭 600pt가 범위 120–480pt 밖이다."), "no range line");
+  assert.ok(document.body.textContent.includes("범위 안으로 맞추기"), "no fix button");
 });
