@@ -296,6 +296,17 @@ lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-rang
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F1290-12-15",
+    implementation: [
+      { file: "packages/workbench-mygo/src/components_controls.go", symbol: "func (p PlainControls) field(" },
+    ],
+    tests: [
+      { file: "packages/workbench-mygo/src/look_setters_test.go", id: "TestPageFilesSetNoLookOfTheirOwn" },
+    ],
+    expected: "The page file of the plain controls sets no look: the text field is drawn by PlainControls.field, and the check of page files passes for plain_controls.go.",
+    levels: ["unit"],
+  },
+  {
     id: "F1290-12-14",
     implementation: [
       { file: "packages/workbench-mygo/src/components_sidebar.go", symbol: "func (s *Shell) styleSidebarEdgeButton(" },

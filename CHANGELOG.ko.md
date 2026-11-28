@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-28
+- F1290-12-15: 평범한 컨트롤의 글자 칸은 components_controls.go의 PlainControls.field가 그려서 plain_controls.go는 look을 설정하지 않는다.
 - F1358: settings series의 기록과 source 참조가 `make check-docs`를 통과한다: anchor, 문자 그대로의 동사, 종결과 보류 칸, changelog 순서와 쌍, font notice 번역.
 - F1217-17-7-3: mygo plugin row의 메타 줄이 패키지 또는 키, 버전, soksak이 아닌 만든 이를 보인다.
 - F1217-17-7-3: web 설치됨 page의 코어 업데이트 행과 오래된 사이드카 행이 lead, accent badge, 메타 줄, 동작을 가진 플러그인 행이 되었다. 설정 명세와 같다.

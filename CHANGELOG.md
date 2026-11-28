@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-28
+- F1290-12-15: The text field of the plain controls is drawn by PlainControls.field in components_controls.go, so plain_controls.go sets no look.
 - F1358: The records and source references of the settings series pass `make check-docs`: anchors, literal verbs, closure and held fields, changelog order and pairs, and the font notice translation.
 - F1217-17-7-3: The mygo meta line of a plugin row shows the package or key, the version, and the maker when it is not soksak.
 - F1217-17-7-3: The core update row and the outdated sidecar rows of the web Installed page are plugin rows with the lead, the accent badge, the meta line and the actions, as the settings spec states.
