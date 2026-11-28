@@ -152,10 +152,19 @@ func Functions() abi.NativeFunctions {
 		MainSpRegionRaster: func(a0 unsafe.Pointer, a1 *float64) bool {
 			return bool(C.main_sp_region_raster(a0, (*C.double)(unsafe.Pointer(a1))))
 		},
-		MainSpRegionSurfacePlaced:   func(a0 unsafe.Pointer) bool { return bool(C.main_sp_region_surface_placed(a0)) },
-		MainSpRegionText:            func(a0 unsafe.Pointer, a1 *byte) { C.main_sp_region_text(a0, (*C.char)(unsafe.Pointer(a1))) },
-		MainSpRegionWantFrame:       func(a0 unsafe.Pointer) { C.main_sp_region_want_frame(a0) },
-		MainSpScreens:               func() *byte { return (*byte)(unsafe.Pointer(C.main_sp_screens())) },
+		MainSpRegionSurfacePlaced: func(a0 unsafe.Pointer) bool { return bool(C.main_sp_region_surface_placed(a0)) },
+		MainSpRegionText:          func(a0 unsafe.Pointer, a1 *byte) { C.main_sp_region_text(a0, (*C.char)(unsafe.Pointer(a1))) },
+		MainSpRegionWantFrame:     func(a0 unsafe.Pointer) { C.main_sp_region_want_frame(a0) },
+		MainSpScreens:             func() *byte { return (*byte)(unsafe.Pointer(C.main_sp_screens())) },
+		MainSpSecretDelete: func(a0 *byte, a1 *byte) *byte {
+			return (*byte)(unsafe.Pointer(C.main_sp_secret_delete((*C.char)(unsafe.Pointer(a0)), (*C.char)(unsafe.Pointer(a1)))))
+		},
+		MainSpSecretGet: func(a0 *byte, a1 *byte) *byte {
+			return (*byte)(unsafe.Pointer(C.main_sp_secret_get((*C.char)(unsafe.Pointer(a0)), (*C.char)(unsafe.Pointer(a1)))))
+		},
+		MainSpSecretSet: func(a0 *byte, a1 *byte, a2 *uint8, a3 uint64) *byte {
+			return (*byte)(unsafe.Pointer(C.main_sp_secret_set((*C.char)(unsafe.Pointer(a0)), (*C.char)(unsafe.Pointer(a1)), (*C.uchar)(unsafe.Pointer(a2)), C.size_t(a3))))
+		},
 		MainSpSurfaceClose:          func(a0 unsafe.Pointer) { C.main_sp_surface_close(a0) },
 		MainSpSurfaceCreate:         func(a0 uintptr) unsafe.Pointer { return C.main_sp_surface_create(C.uintptr_t(a0)) },
 		MainSpSurfaceFocus:          func(a0 unsafe.Pointer) { C.main_sp_surface_focus(a0) },

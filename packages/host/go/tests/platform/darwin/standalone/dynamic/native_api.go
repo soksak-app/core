@@ -822,6 +822,36 @@ func Functions(library uintptr) (abi.NativeFunctions, error) {
 		purego.RegisterFunc(&functions.MainSpScreens, address)
 	}
 	{
+		address, err := purego.Dlsym(library, "main_sp_secret_delete")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_secret_delete: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_secret_delete: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSpSecretDelete, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_sp_secret_get")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_secret_get: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_secret_get: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSpSecretGet, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_sp_secret_set")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_secret_set: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_secret_set: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSpSecretSet, address)
+	}
+	{
 		address, err := purego.Dlsym(library, "main_sp_surface_close")
 		if err != nil {
 			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_surface_close: %w", err)

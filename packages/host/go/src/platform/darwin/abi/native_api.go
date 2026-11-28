@@ -197,6 +197,9 @@ type NativeFunctions struct {
 	MainSpRegionText                       func(unsafe.Pointer, *byte)
 	MainSpRegionWantFrame                  func(unsafe.Pointer)
 	MainSpScreens                          func() *byte
+	MainSpSecretDelete                     func(*byte, *byte) *byte
+	MainSpSecretGet                        func(*byte, *byte) *byte
+	MainSpSecretSet                        func(*byte, *byte, *uint8, uint64) *byte
 	MainSpSurfaceClose                     func(unsafe.Pointer)
 	MainSpSurfaceCreate                    func(uintptr) unsafe.Pointer
 	MainSpSurfaceFocus                     func(unsafe.Pointer)
@@ -546,6 +549,15 @@ func (functions NativeFunctions) Validate() error {
 	}
 	if functions.MainSpScreens == nil {
 		return fmt.Errorf("native API function is missing: main_sp_screens")
+	}
+	if functions.MainSpSecretDelete == nil {
+		return fmt.Errorf("native API function is missing: main_sp_secret_delete")
+	}
+	if functions.MainSpSecretGet == nil {
+		return fmt.Errorf("native API function is missing: main_sp_secret_get")
+	}
+	if functions.MainSpSecretSet == nil {
+		return fmt.Errorf("native API function is missing: main_sp_secret_set")
 	}
 	if functions.MainSpSurfaceClose == nil {
 		return fmt.Errorf("native API function is missing: main_sp_surface_close")

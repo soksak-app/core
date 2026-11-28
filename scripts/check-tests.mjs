@@ -191,6 +191,7 @@ lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-rang
   lane("Wails application bootstrap", "go", ["apps/wailsv3/src/main.go"], ["e2e/**/*.mjs", "e2e/platform/platform.js", "e2e/fixtures/*/*/plugin.json", "e2e/fixtures/*/*/ui/*.js", "e2e/fixtures/*/*/ui/*.html", "e2e/fixtures/sidecars/*/sidecar.json", "e2e/fixtures/sidecars/*/build.rs", "e2e/fixtures/sidecars/*/src/*.rs"], { testLanguage: "js-ts", testExtensions: FIXTURE_TEST_EXTENSIONS, sharedTests: true }),
   lane("mygo application bootstrap", "go", ["apps/mygo/src/main.go"], ["packages/host/mygo/tests/framework_test.go"], { sharedTests: true }),
 
+  lane("Darwin secret store", "objective-c", ["native/darwin/src/secret.m", "native/darwin/src/host_api_secret.m"], ["packages/host/go/src/platform/darwin/secret_test.go"], { testLanguage: "go", testExtensions: new Set([".go"]) }),
   lane("Darwin clipboard", "objective-c", ["native/darwin/src/clipboard.m"], ["native/darwin/tests/clipboard_test.m"], { sharedTests: true }),
   lane("Darwin link open", "objective-c", ["native/darwin/src/link.m"], ["native/darwin/tests/link_test.m"], { sharedTests: true }),
   lane("Darwin diagnostic reports folder", "objective-c", ["native/darwin/src/diagnostic_reports.m"], ["native/darwin/tests/diagnostic_reports_test.m"], { sharedTests: true }),
@@ -928,6 +929,18 @@ const FEATURE_LINKS = [
       { file: "scripts/test/test-hosts.test.mjs", id: "every contract case of each host scope has a declaring test in the current sources" },
     ],
     expected: "The Rust test of the reload bindings declares surface.view.reload-keeps-bindings on a contract line above its function, so the audit counts it for tauriv2 and gpuikit.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1227-4-2",
+    implementation: [
+      { file: "packages/host/go/src/platform/darwin/secret.go", symbol: "func (implementation) SecretSet" },
+      { file: "native/darwin/src/secret.m", symbol: "sp_secret_set" },
+    ],
+    tests: [
+      { file: "packages/host/go/src/platform/darwin/secret_test.go", id: "TestSecretItemIsWrittenReadOverwrittenAndRemoved" },
+    ],
+    expected: "The Go darwin test writes, reads, overwrites and removes one keychain generic password through the native library under a disposable service, and declares settings.secret.keychain-item above its function.",
     levels: ["unit"],
   },
   {

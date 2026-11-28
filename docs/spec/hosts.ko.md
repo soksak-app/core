@@ -216,7 +216,7 @@ Rust: `src/platform/platform.rs`는 각 운영체제 모듈을 `#[cfg(target_os 
 | Crash report | 운영체제가 현재 사용자의 crash report를 쓰는 폴더([로깅](logging.ko.md)). Windows에서는 구현하지 않음 |
 | 식별 | 디렉터리 식별 |
 | 비공개 파일 | 현재 사용자만 접근할 수 있는 파일과 디렉터리: 경로에서 없는 디렉터리 만들기(macOS에서 mode 0700), 파일을 덧붙이기로 열고 없으면 만들기(mode 0600), 있으면 안 되는 새 파일 만들기(mode 0600), 파일 내용을 바꾸고 없으면 만들기(mode 0600), 영구 service 디렉터리 제한, 진단 build에서 확인을 거치는 비공개 디렉터리. 공용 host 코드는 이런 파일과 디렉터리를 이 연산으로만 만들고 권한 mode를 직접 정하지 않는다. 이미 있는 파일과 디렉터리는 mode를 유지한다. Windows에서는 구현하지 않는다 |
-| 비밀 저장소 | 비밀 설정 값을 macOS 키체인의 generic password로 쓰고, 읽고, 지운다. 항목이 없으면 읽기는 값을 돌려주지 않고, 없는 항목의 삭제는 성공한다. 하위 프로세스를 쓰지 않는다. Windows는 미구현([비밀 설정](settings.ko.md#비밀-설정)) |
+| 비밀 저장소 | 비밀 설정 값을 macOS 키체인의 generic password로 쓰고, 읽고, 지운다. 항목이 없으면 읽기는 값을 돌려주지 않고, 없는 항목의 삭제는 성공한다. macOS 네이티브 라이브러리가 Security.framework를 호출하고, Go 호스트와 mygo 어댑터는 자기 바인딩으로 그 함수를 부른다. cgo 라이브러리는 mygo 애플리케이션의 `CGO_ENABLED=0` 빌드를 깨기 때문이다. 하위 프로세스를 쓰지 않는다. Windows는 미구현([비밀 설정](settings.ko.md#비밀-설정)) |
 | 엔드포인트 | [로컬 엔드포인트](endpoint.ko.md) 전송: macOS는 Unix 소켓, Windows는 미구현 |
 
 녹화 시작은 still 0이 기록된 뒤에만 성공한다. 실패한 still 0, 만들지 못한 still 요청 timer, still 0 대기의 끝은 그 오류로 시작을 실패시키고 녹화를 끝낸다.

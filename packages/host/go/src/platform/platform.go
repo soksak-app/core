@@ -446,6 +446,13 @@ type Platform interface {
 	// LoginShell returns the login shell of the user of this process, as the user database (getpwuid_r) names it
 	// (docs/spec/cli.md#agents-in-the-application).
 	LoginShell() (string, error)
+	// SecretSet writes value as the keychain generic password of service and account, replacing an earlier value
+	// (docs/spec/settings.md#secret-settings). Not implemented on Windows.
+	SecretSet(service, account string, value []byte) error
+	// SecretGet returns the value of the keychain generic password of service and account; found is false when no item exists.
+	SecretGet(service, account string) (value []byte, found bool, err error)
+	// SecretDelete removes the keychain generic password of service and account; a missing item is not an error.
+	SecretDelete(service, account string) error
 	SetMainWebview(window Window) error
 	// RevealAfterLoad keeps the window transparent and makes it opaque when the next display ends after the first load of the main web view finished.
 	// The caller puts the window on the screen after this call (native/darwin/src/window_reveal.h). Call it on the UI thread.

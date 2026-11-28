@@ -99,6 +99,15 @@ func (implementation) ProcessorTime() (time.Duration, error) {
 func (implementation) LoginShell() (string, error) {
 	return "", unsupported("login shell")
 }
+func (implementation) SecretSet(string, string, []byte) error {
+	return unsupported("secret store")
+}
+func (implementation) SecretGet(string, string) ([]byte, bool, error) {
+	return nil, false, unsupported("secret store")
+}
+func (implementation) SecretDelete(string, string) error {
+	return unsupported("secret store")
+}
 func (implementation) ConfigureMainWindow(platform.Window, bool) error {
 	return unsupported("main window configuration")
 }
