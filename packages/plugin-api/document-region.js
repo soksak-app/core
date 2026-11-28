@@ -180,6 +180,16 @@ export function attachRegion(port, element, name, view = element.ownerDocument.d
       if (!DOCUMENT_ACTIONS.includes(action)) return Promise.reject(new Error(`unknown document action ${action}`));
       return queue(() => port.go(name, action));
     },
+    /**
+     * Writes a PNG capture of the region and resolves with {path} (docs/spec/native-surfaces.md#region-capture). Only the still mode
+     * exists; another mode rejects before any host call.
+     */
+    capture(options) {
+      if (options === null || typeof options !== "object" || options.mode !== "still") {
+        return Promise.reject(new Error(`unknown capture mode ${options?.mode}`));
+      }
+      return queue(() => port.capture(name, options));
+    },
     /** Opens the session history entry offset away from the current entry. offset is a non-zero integer. */
     entry(offset) {
       if (!Number.isInteger(offset) || offset === 0) return Promise.reject(new Error(`invalid history offset ${offset}`));
