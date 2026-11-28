@@ -1,11 +1,11 @@
 // The state of the settings tab (docs/spec/settings.md#settings-tab). It lives while the window lives and no file stores it. The pages, the
 // controls and the commands of settings-ui.js read and change it through the functions of this module.
-import { GLOBAL, defaults, overridden, scopedValue, settingProject, settingProjectRoot } from "./settings.js";
+import { CATEGORY_LABELS, GLOBAL, defaults, overridden, scopedValue, settingProject, settingProjectRoot } from "./settings.js";
 import * as projects from "./projects.js";
 
 /** The page of the tab and its scope. The scope is project only while a project is selected (docs/spec/settings.md#page-head). */
-/** The choices of the chips of Browse: 전체 and the ten plugin categories, in the order of the design (docs/spec/settings.md#browse). */
-export const BROWSE_CATEGORIES = ["all", "agent", "terminal", "edit", "web", "git", "lang", "data", "side", "theme", "tool"];
+/** The choices of the chips of Browse: 전체 and the plugin categories in the order of categoryLabels (docs/spec/settings.md#browse). */
+export const BROWSE_CATEGORIES = ["all", ...Object.keys(CATEGORY_LABELS)];
 
 export const state = {
   page: "look",

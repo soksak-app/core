@@ -321,7 +321,7 @@
 
 - Search([컨트롤](#컨트롤)), placeholder `이름, 기능, 만든 이로 찾기`는 `core.settings-tab.browse {query}`를 실행한다. 카탈로그 플러그인의 이름, id, 패키지, 설명, 만든 이와 맞춘다.
 - select `정렬`은 검색 줄에 있다. `installs`(설치 많은 순), `updated`(최근 업데이트 순), `name`(이름 순)을 고르며 `core.settings-tab.browse {sort}`를 실행한다.
-- 분류 칩(요소 `core.settings-tab.browse-category`)은 검색 줄 아래에 있다. `전체`와 `workbench.json`의 `categoryLabels`에 있는 plugin 분류 열 개를 `agent`, `terminal`, `edit`, `web`, `git`, `lang`, `data`, `side`, `theme`, `tool` 순서로 보인다. 각 칩은 검색, 세그먼트, 스위치가 남기는 카탈로그 플러그인 중 그 분류의 개수를 보인다. 그런 플러그인이 없는 칩은 `전체`를 빼고 비활성이다. 고른 분류의 칩이 켜져 있다. 누르면 `core.settings-tab.browse {category}`를 실행하며 값은 `all` 또는 분류 이름이다.
+- 분류 칩(요소 `core.settings-tab.browse-category`)은 검색 줄 아래에 있다. `전체`와 `workbench.json`의 `categoryLabels`에 있는 plugin 분류 열 개를 그 선언이 나열한 순서대로 보인다(`agent`, `terminal`, `edit`, `web`, `git`, `lang`, `data`, `side`, `theme`, `tool`, 디자인의 순서다). 칩 순서의 출처는 이 선언의 순서뿐이다. 각 칩은 검색, 세그먼트, 스위치가 남기는 카탈로그 플러그인 중 그 분류의 개수를 보인다. 그런 플러그인이 없는 칩은 `전체`를 빼고 비활성이다. 고른 분류의 칩이 켜져 있다. 누르면 `core.settings-tab.browse {category}`를 실행하며 값은 `all` 또는 분류 이름이다.
 - 세그먼트 `모두`, `공식`, `커뮤니티`(요소 `core.settings-tab.browse-maker`)는 `core.settings-tab.browse {maker}`를 실행하며 값은 `all`, `official`, `community`다. `official`은 만든 이가 `soksak`인 카탈로그 플러그인이고, `community`는 그 밖의 모든 플러그인이다.
 - 스위치 `설치한 것 숨기기`(기본 끔)는 `core.settings-tab.browse {hideInstalled}`를 실행한다.
 - 개수 줄은 `<N>개`를 보이며, 검색어, 세그먼트, 칩이나 스위치가 목록을 거르면 `<shown> / <N>개`를 보인다.

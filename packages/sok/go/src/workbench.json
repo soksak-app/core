@@ -622,8 +622,8 @@
     }
   ],
   "categoryLabels": {
-    "terminal": "터미널",
     "agent": "에이전트",
+    "terminal": "터미널",
     "edit": "편집·문서",
     "web": "브라우저·웹",
     "git": "git·협업",
