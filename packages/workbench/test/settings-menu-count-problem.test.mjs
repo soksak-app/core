@@ -1,12 +1,12 @@
 // The count of the menu item nav:installed follows the rule of the settings design (settings-36, the installed item of the menu): a warn badge
 // with the problem title when a plugin has a problem, else an acc badge with the update title when a plugin has an update, else the plain count
-// (docs/spec/settings.md#menu). The host calls are answered by the page-wire case library-plugins-list, whose tty has the update 0.2.0
-// and whose lone is available and not installed.
+// (docs/spec/settings.md#menu). The host calls are answered by the page-wire case library-plugins-dependency: the registry version of db names lone,
+// which is available and not installed, so db has a missing dependency.
 import assert from "node:assert/strict";
 import test from "node:test";
 import { selectPageWire } from "@soksak/runtime";
 
-const wire = selectPageWire("library-plugins-list");
+const wire = selectPageWire("library-plugins-dependency");
 const { startSettingsTab, openSettingsTab } = await import("./support/settings-tab-window.mjs");
 // The loaded plugin db requires lone, which the state lists as available and not installed: a missing dependency.
 const ctx = await startSettingsTab(null, {
@@ -19,7 +19,7 @@ const ctx = await startSettingsTab(null, {
       workspace: { focus: "main", grid: { root: { card: "main", tabs: [{ plugin: "db", title: "디비" }] } } },
       sidebars: { sets: [], links: [] },
     }, { plugins: [{ id: "db", package: "@fixture/db", version: "2.0.0", folder: "/installed/plugin", manifest: {
-      id: "db", name: "디비", description: "디비 표면.", maker: "soksak fixtures", mark: "d", icon: "<path/>", surface, dependencies: { lone: "^1.0.0" } } }] });
+      id: "db", name: "디비", description: "디비 표면.", maker: "soksak fixtures", mark: "d", icon: "<path/>", surface } }] });
     if (refused.length > 0) throw new Error(`fixture refused: ${refused.join(", ")}`);
   },
 });

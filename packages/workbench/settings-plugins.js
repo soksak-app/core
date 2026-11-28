@@ -30,15 +30,7 @@ const catalogRows = () => statusRows();
 
 /** Whether a row has a problem: a missing dependency, the state requires, or the state refused (docs/spec/settings.md#plugins). */
 function problemOf(row) {
-  return row.state === "requires" || row.state === "refused" || missingDependencies(row).length > 0;
-}
-
-/** The plugin ids of the dependencies of a loaded plugin that are not installed; the dependency ids are the plugin rows that the state lists. */
-function missingDependencies(row) {
-  const unit = pluginUnits().find((item) => item.id === row.id);
-  if (!unit) return [];
-  const listed = new Map(statusRows().map((item) => [item.id, item]));
-  return Object.keys(unit.dependencies).filter((id) => listed.has(id) && listed.get(id).installed === null && listed.get(id).state === "available");
+  return row.state === "requires" || row.state === "refused" || (row.needs ?? []).length > 0;
 }
 
 /** Whether the installed version is newer than the newest published version (docs/spec/settings.md#plugins). */
@@ -50,7 +42,7 @@ function badgesOf(row) {
   if (row.installed && !row.installed.enabled) out.push(badge("꺼짐", "neutral"));
   if (hasUpdate(row)) out.push(badge(`업데이트 ${row.latest}`, "acc"));
   if (developmentBuild(row)) out.push(badge("개발 빌드", "warn", { title: `설치 ${row.installed.version} > 배포 ${row.latest}` }));
-  for (const id of missingDependencies(row)) out.push(badge(`${id} 필요`, "warn"));
+  for (const id of (row.needs ?? [])) out.push(badge(`${id} 필요`, "warn"));
   if (row.state === "requires") out.push(badge("필요한 플러그인 없음", "warn"));
   if (row.state === "reload") out.push(badge("창을 다시 불러오면 적용", "warn"));
   if (row.state === "refused") out.push(badge("불러오지 못함", "warn"));
@@ -161,7 +153,7 @@ export function pluginHead(row) {
 /** The actions of a plugin row: the dependency installs, the update, the held operation, the switch and the card that opens its page. */
 function pluginActions(row) {
   const actions = [];
-  for (const id of missingDependencies(row)) actions.push(action(row.id, "install-dependency", `${id} 설치`, "core.plugins.install", { plugin: id }));
+  for (const id of (row.needs ?? [])) actions.push(action(row.id, "install-dependency", `${id} 설치`, "core.plugins.install", { plugin: id }));
   if (hasUpdate(row)) actions.push(action(row.id, "update", "업데이트", "core.plugins.update", { plugin: row.id }));
   const ending = heldAction(row.id);
   if (ending) actions.push(ending);
@@ -362,7 +354,7 @@ export function browseRow(item) {
   const name = button(item.name, { expose: "core.settings-tab.browse-row", command: "core.settings-tab.plugin", params: { plugin: item.id }, key: `plugin:${item.id}`, variant: "name" });
   const head = [name];
   if (item.maker === "soksak") head.push(badge("공식", "neutral"));
-  for (const id of missingDependencies(item)) head.push(badge(`${id} 필요`, "warn"));
+  for (const id of (item.needs ?? [])) head.push(badge(`${id} 필요`, "warn"));
   if (item.description) head.push(descriptionLine(item.description));
   head.push(caption(browseMetaOf(item)));
   const actions = [];
@@ -455,7 +447,7 @@ export function infoCard(item, unit) {
   if (ending) controls.push(ending);
   // The rows enable, requires and remove.
   const rows = [...lines, row({ label: "사용", description: useMetaOf(item), key: "enable", extras: controls })];
-  for (const id of missingDependencies(item)) {
+  for (const id of (item.needs ?? [])) {
     const name = nameOfPlugin(id);
     rows.push(row({ label: "필요", description: plugWarn(`필요한 ${name}(${id}) 플러그인이 설치되어 있지 않다.`), control: action(item.id, "install-dependency", `${name} 설치`, "core.plugins.install", { plugin: id }, "primary"), key: "requires" }));
   }
