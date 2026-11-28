@@ -27,9 +27,19 @@ func drawToastActionRow(c *ui.Context, s *Shell, children func()) {
 	ui.Row(c).Gap(s.metrics.toastGap).Children(children)
 }
 
-// drawToastCloseMark draws the close glyph of a toast.
-func drawToastCloseMark(c *ui.Context, s *Shell) {
-	ui.Text(c, "×").SingleLine().LineHeight(s.metrics.lineHeight).TextColor(s.palette.Fg)
+// drawToastCloseMark draws the close mark of a toast that stays: the icon of the ghost close button of the design, in the color of
+// toastCloseColor for the hovered state of its control.
+func drawToastCloseMark(c *ui.Context, s *Shell, hovered bool) {
+	ui.Icon(c, s.designIcon("settings-close")).Size(s.metrics.noticeGlyph, s.metrics.noticeGlyph).Shrink(0).TextColor(s.toastCloseColor(hovered))
+}
+
+// toastCloseColor is the color of the close mark of a toast that stays: fg2 at rest and fg when its control is hovered, as the design's
+// ghost close button draws it (settings-36 11.html, .c-btn.ghost on line 180 and .c-btn.ghost:hover on line 181).
+func (s *Shell) toastCloseColor(hovered bool) ui.Color {
+	if hovered {
+		return s.palette.Fg
+	}
+	return s.palette.Fg2
 }
 
 // drawToastPopup draws the absolute box that holds the toast stack at the top of the window.

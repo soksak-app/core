@@ -573,8 +573,12 @@ func (s *Shell) drawErrorToasts(c *ui.Context, width float32) {
 				}
 				close := s.binder.Press(c, "core.notices.close", "core.notices.close", row.status.ID, map[string]any{"id": row.status.ID})
 				close.Size(closeWidth, closeHeight).Shrink(0).PaddingX(m.toastMorePadX).Center().
-					Label("닫기").Tooltip("닫기").Cursor(ui.CursorPointer).Children(func() {
-					drawToastCloseMark(c, s)
+					Label("닫기").Tooltip("닫기").Cursor(ui.CursorPointer)
+				if close.Hovered() {
+					close.Background(faded(s.palette.Fg, m.insetMix))
+				}
+				close.Children(func() {
+					drawToastCloseMark(c, s, close.Hovered())
 				})
 			})
 		}

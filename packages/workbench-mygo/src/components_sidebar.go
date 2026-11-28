@@ -114,8 +114,17 @@ func (s *Shell) sidebarEdge(c *ui.Context, edge layout.Rect) ui.Element {
 }
 
 // sidebarEdgeButton draws the label of the button of a hidden side's edge.
-func (s *Shell) sidebarEdgeButton(c *ui.Context, label string) {
-	ui.Text(c, label).SingleLine().FontSize(s.frameFont(s.textCaption())).TextColor(s.palette.Fg)
+func (s *Shell) sidebarEdgeButton(c *ui.Context, button ui.Element, label string) {
+	ui.Text(c, label).SingleLine().FontSize(s.frameFont(s.textCaption())).TextColor(s.sidebarEdgeLabelColor(button.Hovered()))
+}
+
+// sidebarEdgeLabelColor is the color of the label of the edge button: fg3 at rest and fg when the button is hovered, as the design's
+// .edge draws it (settings-36 11.html, line 72 and its :hover rule).
+func (s *Shell) sidebarEdgeLabelColor(hovered bool) ui.Color {
+	if hovered {
+		return s.palette.Fg
+	}
+	return s.palette.Fg3
 }
 
 // styleSidebarEdgeButton gives the button of a hidden sidebar edge its look: the border and the corner of a control, the card
