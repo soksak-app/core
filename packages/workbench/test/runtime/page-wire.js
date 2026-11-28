@@ -380,14 +380,21 @@ const withoutWorkspace = (notice) => Object.fromEntries(Object.entries(notice).f
 // The start case of the steps and the variables that a recording names before the mark. Its name is start-<hash>, where hash is the first
 // eight hex digits of the SHA-256 of the canonical JSON of its steps and the variables that they use. Equal starts therefore share one
 // file, and no name depends on the other files of the folder. A start case of other content under the same name is a hash collision.
-// The start case of the steps and the variables that a recording names before the mark. Its name is start-<hash>, where hash is the first
-// eight hex digits of the SHA-256 of the canonical JSON of its steps and the variables that they use. Equal starts therefore share one
-// file, and no name depends on the other files of the folder. A start case of other content under the same name is a hash collision.
-function startCaseOf(directory, steps, variables, pendingStarts) {
+/**
+ * The name of the start case that the recording of the case `caseName` writes for its steps and variables: start-<hash>, where hash is the
+ * first eight hex digits of the SHA-256 of the canonical JSON of the case name, the steps and the variables that the steps use. The case
+ * name is part of the hash, so two tests with equal start content write two start cases.
+ */
+export function startCaseName(caseName, steps, variables) {
   const stepText = JSON.stringify(steps);
   const used = Object.fromEntries(Object.entries(variables).filter(([variable]) => stepText.includes(`"$${variable}"`)));
-  const digest = createHash("sha256").update(canonicalJson({ steps, variables: used })).digest("hex").slice(0, 8);
-  const name = `start-${digest}`;
+  return `start-${createHash("sha256").update(canonicalJson({ case: caseName, steps, variables: used })).digest("hex").slice(0, 8)}`;
+}
+
+function startCaseOf(directory, caseName, steps, variables, pendingStarts) {
+  const stepText = JSON.stringify(steps);
+  const used = Object.fromEntries(Object.entries(variables).filter(([variable]) => stepText.includes(`"$${variable}"`)));
+  const name = startCaseName(caseName, steps, variables);
   const variableMembers = Object.keys(used).length === 0 ? {} : { variables: used };
   const kase = { name, description: "The page start of the tests that compose it, written by PAGE_WIRE_RECORD.", replay: true, steps, ...variableMembers };
   const text = `${JSON.stringify(kase, null, 2)}\n`;
@@ -611,7 +618,7 @@ export function openPageWire(name, directory = CASE_DIRECTORY) {
     if (startSteps !== undefined && isDeepStrictEqual(wire.keptSteps(startSteps, 0), startSteps)) {
       startLength = recorded.length;
     } else {
-      start = startCaseOf(directory, recorded, { ...(own.variables ?? {}), ...wire.recordedVariables, ...SHAPE.hostVariables }, pendingStarts);
+      start = startCaseOf(directory, name, recorded, { ...(own.variables ?? {}), ...wire.recordedVariables, ...SHAPE.hostVariables }, pendingStarts);
       startLength = recorded.length;
       // A case without a start member holds all its steps; the steps after the mark are the ones that follow its start length.
       if (own.start === undefined) oldSteps = (own.steps ?? []).slice(startLength);
@@ -632,11 +639,11 @@ export function openPageWire(name, directory = CASE_DIRECTORY) {
     declareNextSnapshotReply(snapshot) {
       declaredSnapshots.push(structuredClone(snapshot));
     },
+    /** Declares the reply of every settings write of a recording, such as the refusal of the store. */
     /** Declares the reply of each call of a recording whose reply key is `key`, such as `ping` or `workspace:snapshot`. */
     declareReply(key, reply) {
       declareRecordedReply(key, reply);
     },
-    /** Declares the reply of every settings write of a recording, such as the refusal of the store. */
     declareSettingsReply(reply) {
       declaredReplies.set("workspace:settings", structuredClone(reply));
     },
