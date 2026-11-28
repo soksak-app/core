@@ -527,7 +527,7 @@ export function createWire(name, kase, shape) {
         delete recordedReply.held;
         const replyStep = { reply: recordedReply };
         recorded.push({ call: recordedCallStep }, replyStep);
-        recordedReplies.push({ name: sent[identity], reply: replyStep.reply });
+        recordedReplies.push({ name: sent[identity], reply: replyStep.reply, pageStart: shape.pageStartCalls?.includes(sent[identity]) === true });
         // A reply that the test declared with holdNext is held as in a replay, so the page waits for the release as it does in the replay.
         if (holding === replyKey(sent)) {
           replyStep.reply.held = true;
@@ -606,7 +606,8 @@ export function createWire(name, kase, shape) {
         : held.findIndex((entry) => (typeof key === "number" ? entry.index === key : entry.name === key));
       // A recording without a declaration marks the oldest recorded reply of the name as held (the declared replies are held by match).
       if (position < 0 && recording && typeof key !== "number") {
-        const candidate = recordedReplies.slice(holdable).find((entry) => !entry.reply.held && (key === undefined || entry.name === key));
+        // A release without a key holds a call of the test: a reply of the page start (shape.pageStartCalls) is never that call.
+        const candidate = recordedReplies.slice(holdable).find((entry) => !entry.reply.held && (key === undefined ? !entry.pageStart : entry.name === key));
         if (candidate === undefined) throw fail(key === undefined ? "release found no reply to hold" : `release found no recorded reply of ${JSON.stringify(key)}`);
         candidate.reply.held = true;
         holdable = recordedReplies.length;

@@ -39,6 +39,8 @@ export const SHAPE = {
     if (declared?.sequence === undefined) return declared;
     return declared.sequence.length > 0 ? declared.sequence.shift() : undefined;
   },
+  // The calls that the page sends at its start, before a test makes a call: a release without a key never holds their replies.
+  pageStartCalls: ["notificationState"],
   subject: "page",
   identity: "name",
   params: "payload",
@@ -298,7 +300,8 @@ function knownReplies() {
   }
   // The host calls that answer with no result: a call that returns only an error answers null (the host handlers of workspace, bindings and windows).
   // A placement answers the rect of the card, which the window aligns; the page sends the rect of the window, so the answer is that rect.
-  for (const key of ["windowReady", "overlayUpdate", "overlayHide", "compositionDeclare", "debugFollow"]) replies[key] ??= { result: null };
+  // A view reply is the native call that the page sends for a view call; the host gate of the surface calls returns no result for it (documents.go).
+  for (const key of ["windowReady", "overlayUpdate", "overlayHide", "compositionDeclare", "debugFollow", "viewReply"]) replies[key] ??= { result: null };
   // The host stores the session file of a tab and answers the write with null.
   replies["workspace:tabSessionPut"] ??= { result: null };
   replies.overlayPlace ??= (sent) => ({ result: structuredClone(sent.payload.rect) });
@@ -446,6 +449,14 @@ export function openWireMark() {
 export async function closeOpenWires(mark = 0) {
   for (const open of [...openWires.values()]) {
     if (open.opened > mark) await open.close();
+  }
+}
+
+// Finishes the open recordings, in the order of their opening, so that a recording which a file opens outside any test is written. The runtime
+// calls it when a file ends; a case of a replay is left to the test that holds it.
+export async function closeOpenRecordings() {
+  for (const open of [...openWires.values()]) {
+    if (open.recording) await open.close();
   }
 }
 
@@ -640,7 +651,7 @@ export function openPageWire(name, directory = CASE_DIRECTORY) {
     }
   };
   openedCount += 1;
-  openWires.set(name, { opened: openedCount, close: finishWire });
+  openWires.set(name, { opened: openedCount, recording, close: finishWire });
 
   return {
     call,
