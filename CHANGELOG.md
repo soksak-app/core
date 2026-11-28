@@ -5,6 +5,7 @@
 
 ## 2026-11-29
 - F1525: `requires` refuses a catalog-only plugin category, which has no function that another plugin provides; the case file `functions` lists the categories with a function.
+- F1217-18-9: The settings text sites of mygo are all mapped to the design, and every child row of the item is closed (F1217-18-9-6 and F1217-18-9-1 are closed with no change).
 - F1446-2-14: The workbench package declares the folder `docs/spec/cases/page-wire/` in `specFiles`, so the page-wire case layout test reads only declared spec files.
 - F1446-2-13: The fixture registry test writes its temporary fixture package without a scope, so the test names no `@soksak/` package of core.
 - F1446-2-12: The view theme reload test is an integration test of the tauriv2 application (`apps/tauriv2/tests`). It includes the `view-start.js` of the staged frontend and runs through `make test-tauriv2`, so the Rust host tests no longer read the plugin-api package.

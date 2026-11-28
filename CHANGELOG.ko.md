@@ -5,6 +5,7 @@
 
 ## 2026-11-29
 - F1525: `requires`는 기능이 없는 catalog 전용 plugin category를 거부한다. case 파일의 `functions`가 기능을 가진 category를 나열한다.
+- F1217-18-9: mygo settings 글자 지점이 모두 디자인에 대응되고, 항목의 하위 행이 모두 닫혔다(F1217-18-9-6과 F1217-18-9-1은 변경 없이 닫힘).
 - F1446-2-14: workbench package는 `specFiles`에 폴더 `docs/spec/cases/page-wire/`를 선언하므로, page-wire case layout 시험은 선언된 spec 파일만 읽는다.
 - F1446-2-13: fixture registry 시험은 임시 fixture package에 scope 없는 이름을 써서, 이 시험이 core의 `@soksak/` package 이름을 쓰지 않는다.
 - F1446-2-12: view theme reload 시험은 tauriv2 application의 integration test(`apps/tauriv2/tests`)다. staged frontend의 `view-start.js`를 include하며 `make test-tauriv2`로 실행된다. 그래서 Rust host 시험은 더 이상 plugin-api package를 읽지 않는다.
