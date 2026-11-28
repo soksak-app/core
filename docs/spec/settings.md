@@ -210,7 +210,7 @@ The group checks the common values:
 
 ### Sidebar sets
 
-The group of the page has no title and no description, as the design's renderSets draws the rows without a heading. It holds the SetList and, for the selected set, the SetEditor. The declared section label `세트 목록` names the section for the declaration, and the page draws it nowhere.
+The page is drawn from its declaration. Its section has no label, so the group has no title and no description, as the design's renderSets draws the rows without a heading. The SetList item draws the set rows and the button New set, and the SetEditor item draws the editor of the edited set in the same group, with no title of its own.
 
 
 The page 사이드바 세트 has the title `사이드바 세트` and the description `사이드바에 보여 줄 섹션 묶음. 어느 변에 놓을지는 작업 공간과 플러그인에서 고른다.` The scope control shows, because the sets follow the scope rule.

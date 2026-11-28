@@ -9,6 +9,7 @@
 - F1353: 완료 항목 일곱 개의 check-tests 기능 링크가 각 fix가 바꾼 symbol과 테스트를 가리키고, plugin 설정 계약 행과 테스트 claim을 추가했다.
 - F1217-18-9-3: 프로젝트 탭을 누르면 열린 설정 탭이 작업 화면 뒤에 남고, 그때 칩은 비활성 테두리를 보인다. 설정 칩, 구분선, 도구 간격, 막대 오른쪽 여백은 두 host에서 workbench.json의 제목줄 key를 쓴다.
 ## 2026-11-28
+- F1250-4-13-20-1: mygo가 세트 페이지를 선언에서 그린다. SetList와 SetEditor 항목을 쓰며 그룹 제목이 없다.
 - F1250-3-14: web settings tab과 card sidebar가 변 이름을 `window-sidebars.js`의 표 하나에서 읽는다.
 - F1250-4-13-19: 세트 페이지가 두 host에서 그룹 제목을 그리지 않는다. 설계의 renderSets와 같다.
 - F1290-23-8: 웹 프로젝트 home은 디자인 launcher의 값을 그린다. brand 표시는 강조색, 열은 bg1, 구분선은 선 색, 선택된 행은 acc-soft, 안내는 fg2, 열림 배지는 공유 Badge, 선택되지 않은 행의 hover는 bg4다.

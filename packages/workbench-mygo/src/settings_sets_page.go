@@ -9,17 +9,30 @@ import (
 // The page Sidebar sets (docs/spec/settings.md#pages): the set list with the section chips and the confirmation of a removal, and
 // the editor of the edited set. Every change runs a declared command of the sets, and a removal runs core.settings-tab.confirm first.
 
-// buildSets builds the set list and the editor of the edited set.
+// buildSets builds Sets from its declaration: the SetList item with the set rows and the button 새 세트, and the SetEditor item with the
+// editor of the edited set (docs/spec/settings.md#sidebar-sets).
 func (s *Shell) buildSets(b *settingsBuilder) error {
+	page, ok, err := s.settings.Catalog.declaredPage("sets")
+	if err != nil {
+		return err
+	}
+	if !ok {
+		return fmt.Errorf("the workbench declaration has no settings page sets")
+	}
+	return s.declaredPage(b, page, "")
+}
+
+// setListRows are the rows of the SetList item: one row per set, the button 새 세트 and the override row of the scope.
+func (s *Shell) setListRows(b *settingsBuilder) ([]settingsRow, error) {
 	w := &s.settingsTab
 	scope := s.controlScope("sets")
 	sets, err := s.settings.Sets(scope)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	links, err := s.settings.Links(scope)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if !slices.ContainsFunc(sets, func(set StoredSet) bool { return set.ID == w.editing }) {
 		w.editing = ""
@@ -34,14 +47,23 @@ func (s *Shell) buildSets(b *settingsBuilder) error {
 	if controls := s.overrideControls(b, "sets", "전역 세트 사용"); controls != nil {
 		rows = append(rows, settingsRow{controls: controls})
 	}
-	// The page description is drawn once, by the page head, so the group has no text of its own.
-	b.group("", "", rows...)
+	return rows, nil
+}
+
+// setEditorRows are the rows of the SetEditor item: the editor of the edited set, and none while no set is edited.
+func (s *Shell) setEditorRows(b *settingsBuilder) ([]settingsRow, error) {
+	w := &s.settingsTab
+	scope := s.controlScope("sets")
+	sets, err := s.settings.Sets(scope)
+	if err != nil {
+		return nil, err
+	}
 	for _, set := range sets {
 		if set.ID == w.editing {
-			s.setEditor(b, set, scope)
+			return s.setEditorBody(b, set, scope), nil
 		}
 	}
-	return nil
+	return nil, nil
 }
 
 // setRow is the row of one set: its name, its layout, the sides and windows that use it, its section chips and its buttons.
@@ -169,8 +191,8 @@ func (s *Shell) sectionLoaded(id string) bool {
 	return false
 }
 
-// setEditor is the group of the edited set: its name, its layout, its section chips and the select Add section….
-func (s *Shell) setEditor(b *settingsBuilder, set StoredSet, scope string) {
+// setEditorBody are the rows of the edited set: its name, its layout, its section chips, the select Add section… and the line with done.
+func (s *Shell) setEditorBody(b *settingsBuilder, set StoredSet, scope string) []settingsRow {
 	update := map[string]any{"id": set.ID, "scope": scope}
 	title := b.add(SettingsControl{Name: "core.settings-tab.set-title", Key: text("title:" + set.ID), Value: text(set.Title), Command: settingCommand("core.settings.sets.update", update),
 		kind: controlText, param: "title", maxLength: setTitleMax, validate: emptyNameLine})
@@ -186,7 +208,7 @@ func (s *Shell) setEditor(b *settingsBuilder, set StoredSet, scope string) {
 	rows = append(rows, settingsRow{controls: []*SettingsControl{s.sectionAdder(b, set, scope)}})
 	rows = append(rows, settingsRow{description: "바꾼 값은 바로 저장된다. 같은 섹션은 한 세트에 한 번만 들어간다.",
 		controls: []*SettingsControl{b.small("done:"+set.ID, "core.settings-tab.edit", "완료", "core.settings-tab.edit", map[string]any{"set": nil})}})
-	b.group("세트 편집: "+set.Title, "", rows...)
+	return rows
 }
 
 // sectionAdder is the select Add section…: its options are the registered sections that the set does not contain, each with its plugin.

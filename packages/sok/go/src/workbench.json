@@ -2136,7 +2136,7 @@
       "sections": [
         {
           "id": "sets",
-          "label": "세트 목록",
+          "label": "",
           "items": [
             {
               "component": "SetList",

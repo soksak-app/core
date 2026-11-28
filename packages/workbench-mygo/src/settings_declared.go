@@ -347,6 +347,10 @@ func (s *Shell) declaredRows(b *settingsBuilder, item DeclaredItem, plugin strin
 		return s.setupStatusRows(b), nil
 	case "AccountList":
 		return s.accountListRows(b), nil
+	case "SetList":
+		return s.setListRows(b)
+	case "SetEditor":
+		return s.setEditorRows(b)
 	case "PluginHead":
 		return s.pluginHeadRows(b)
 	case "InstalledList":
