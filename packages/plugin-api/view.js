@@ -285,7 +285,13 @@ export function createViewBridge({ handler, report }) {
         on: (id, listener) => listen(`sidecar.message:${id}`, () => calls.request("runtime.sidecar.on", { id, sidecar: name }), (data) => listener(data.body, data.cids ?? [])),
         onFailure: (id, listener) => listen(`sidecar.failure:${id}`, () => calls.request("runtime.sidecar.onFailure", { id, sidecar: name }), (data) => listener(data.reason)),
         // default: cids is optional; without it the send carries no correlation identifiers.
-        send: (id, body, cids = []) => calls.request("runtime.sidecar.send", { id, sidecar: name, body, cids }),
+        // options.grant names a folder setting of the plugin: the request then reads that folder through the grant of the sidecar
+        // (docs/spec/sidecars.md#requests). Without it the request is a project request.
+        send: (id, body, cids = [], options = {}) => {
+          const grant = options.grant;
+          if (grant !== undefined && (typeof grant !== "string" || grant === "")) throw new TypeError("runtime.sidecar(name).send grant must be a non-empty setting key");
+          return calls.request("runtime.sidecar.send", { id, sidecar: name, body, cids, ...(grant === undefined ? {} : { grant }) });
+        },
       };
     },
     // The value of a status of the plugin or of core (docs/spec/native-surfaces.md#view-surfaces, view events). watch(name, listener, {surface})

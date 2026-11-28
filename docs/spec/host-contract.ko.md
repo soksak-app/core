@@ -889,6 +889,7 @@ fn invalid_json_closes_connection() {
 | `sidecars.declaration.rejects-unknown-transport` | 알 수 없는 전송 방식은 `transport <value> is not supported`로 거부된다. 그 sidecar는 선언되지 않고 생성은 성공하며, 그 sidecar에 대한 요청은 `sidecar <name>: <sidecar.json 경로>: <reason>`으로 실패한다. | all |
 | `sidecars.declaration.rejects-processes-other-than-true` | `true`가 아닌 `processes`는 `processes must be true when it is present`로 거부된다. 그 sidecar는 선언되지 않고 생성은 성공하며, 그 sidecar에 대한 요청은 `sidecar <name>: <sidecar.json 경로>: <reason>`으로 실패한다. | all |
 | `sidecars.declaration.rejects-grant-other-than-true` | `true`가 아닌 `grant`(`null` 포함)는 `grant must be true when it is present`로 거부된다. 그 sidecar는 선언되지 않고 생성은 성공한다. | all |
+| `sidecars.view-send.grant-names-a-setting` | 비어 있지 않은 이름이 아닌 `grant`를 가진 view sidecar send는 `viewSidecarSend grant must be a non-empty name`으로 거부된다. 비어 있지 않은 `grant`를 가진 send는 setting key를 싣고, 없는 send는 project 요청이다. | all |
 | `sidecars.declaration.rejects-host-read-operations` | `hostReadOperations`가 있는 `sidecar.json`은 `<path of sidecar.json>: hostReadOperations is removed`로 거부된다. 그 사이드카는 선언되지 않고, 생성은 성공하며, 그 사이드카로 보내는 요청은 사이드카 이름과 그 이유를 밝히며 실패한다. | all |
 | `sidecars.declaration.invalid-sidecar-leaves-others-declared` | 올바른 sidecar 옆의 거부된 sidecar는 생성 때와 이후 선언 때 모두 올바른 sidecar를 선언된 채로 둔다. 올바른 sidecar에 대한 요청은 그 sidecar에 전달되고, 거부된 sidecar에 대한 요청은 `sidecar <name>: <path>: displayName is required`로 실패한다. | all |
 | `sidecars.declaration.persistent-requires-config-directory` | 설정 디렉터리가 없는 지속 전송은 생성을 실패시킨다. | all |

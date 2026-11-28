@@ -186,6 +186,8 @@ type ViewSidecarSendRequest struct {
 	Body       json.RawMessage `json:"body,nullvalue"`
 	Cids       []string        `json:"cids,omitempty"`
 	Answer     bool            `json:"answer,omitempty"`
+	// Grant names the folder setting of a request that reads through a folder grant; nil is a project request.
+	Grant *string `json:"grant,omitempty"`
 }
 
 func viewSidecarSendRequestFrom(raw json.RawMessage) (ViewSidecarSendRequest, error) {
@@ -207,6 +209,9 @@ func viewSidecarSendRequestFrom(raw json.RawMessage) (ViewSidecarSendRequest, er
 	}
 	if req.Source != req.Surface {
 		return ViewSidecarSendRequest{}, fmt.Errorf("surface %s cannot send to sidecar surface %s", req.Source, req.Surface)
+	}
+	if req.Grant != nil && *req.Grant == "" {
+		return ViewSidecarSendRequest{}, fmt.Errorf("%s grant must be a non-empty name", call)
 	}
 	return req, nil
 }

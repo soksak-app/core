@@ -4203,11 +4203,17 @@ pub struct ViewSidecarSendRequest {
     /// True when the caller waits for the reply, as the answer of sidecarSend does.
     #[serde(default)]
     pub answer: bool,
+    /// The folder setting that a request reads through its folder grant; None is a project request.
+    #[serde(default)]
+    pub grant: Option<String>,
 }
 impl ViewSidecarSendRequest {
     fn check(&self) -> Result<(), String> {
         if self.source.is_empty() || self.source != self.surface {
             return Err("view sidecar source must equal its session surface".into());
+        }
+        if self.grant.as_deref() == Some("") {
+            return Err("viewSidecarSend grant must be a non-empty name".into());
         }
         if self.generation == 0 {
             return Err("view sidecar source generation must be positive".into());

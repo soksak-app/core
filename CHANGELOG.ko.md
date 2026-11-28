@@ -6,6 +6,7 @@
 ## 2026-11-28
 - F1389: view의 plugin-facing native 핸들이 `document-capture` 이벤트를 구독하므로, view 영역의 capture가 mygo와 같이 Wails와 Tauri host에서도 마친다.
 - F1368-3-1: host가 capture 옵션을 검사한다. sequence는 0보다 큰 간격과 0보다 큰 count 또는 for가 필요하며, 답은 frames, count, limited로 읽는다. native sequence 분기가 들어오기 전까지 host는 sequence 모드를 계속 거부한다.
+- F1230: page 요청이 folder grant를 지정한다. `runtime.sidecar(name).send(id, body, cids, {grant})`는 setting key를 `grant`로 보내며, Go 및 Rust host는 view sidecar send의 빈 `grant`를 거부한다.
 - F1362-4: Go Frontend port가 SetBackground를 갖고, 각 Go host가 window background test를 통과한다. host parity check가 더 이상 `set_background`를 보고하지 않는다.
 - F1230: Go 및 Rust host는 `sidecar.json`의 `grant`를 읽는다(`true`만 받고, `null`을 포함한 다른 값은 `grant must be true when it is present`로 거부한다). 또한 켜진 `plugin.json`의 `grants`를 읽으며, grant 하나라도 잘못되면 그 plugin의 grant 전체를 거부한다.
 - F1230: `validateSidecar`가 `sidecar.json`의 `grant: true`를 받고, `validateManifest`가 `plugin.json`의 `grants`를 검사한다. 각 항목은 plugin의 dependency sidecar 하나와 전역 folder 설정 하나를 가리키며, 쌍은 한 번만 나온다.

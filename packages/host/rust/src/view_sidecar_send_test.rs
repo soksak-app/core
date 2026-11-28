@@ -96,3 +96,24 @@ fn window_sidecar_send_cannot_implicitly_acquire_a_mounted_view_generation() {
     );
     assert!(read().is_none(), "generic boundary forwarded mounted work");
 }
+
+// contract: sidecars.view-send.grant-names-a-setting
+#[test]
+fn view_sidecar_send_carries_the_grant_name_and_refuses_an_empty_one() {
+    let parse = |raw: &str| {
+        serde_json::from_str::<super::ViewSidecarSendRequest>(raw)
+            .map_err(|error| error.to_string())
+            .and_then(|request| request.check().map(|_| request.grant))
+    };
+    let base = r#"{"source":"probe-surface","generation":1,"sidecar":"fixture-sidecar","surface":"probe-surface","body":{},"cids":[]"#;
+    assert_eq!(parse(&format!("{base}}}")), Ok(None));
+    assert_eq!(
+        parse(&format!(r#"{base},"grant":"assets"}}"#)),
+        Ok(Some("assets".to_string()))
+    );
+    assert_eq!(
+        parse(&format!(r#"{base},"grant":""}}"#)),
+        Err("viewSidecarSend grant must be a non-empty name".to_string())
+    );
+    assert!(parse(&format!(r#"{base},"grant":1}}"#)).is_err());
+}

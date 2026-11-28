@@ -307,6 +307,19 @@ test("runtime.sidecar(name).on passes the identifiers of the requests that a mes
   assert.deepEqual(received, [[{ ack: true }, ["b1.7", "view-a.1"]], [{ event: "state" }, []]]);
 });
 
+// contract: sidecars.view-send.grant-names-a-setting
+test("runtime.sidecar(name).send names a folder grant in its request", async (t) => {
+  const { posted, host } = setup(t);
+  const { runtime } = createViewBridge({ handler: viewHandler((message) => posted.push(message)), report: () => {} });
+  const port = runtime.sidecar("fixture-sidecar");
+  assert.throws(() => port.send("probe-surface", "{}", [], { grant: "" }), TypeError);
+  assert.throws(() => port.send("probe-surface", "{}", [], { grant: 1 }), TypeError);
+  const sent = port.send("probe-surface", '{"operation":"list"}', [], { grant: "assets" });
+  assert.deepEqual(posted.at(-1), { sok: 1, id: lastId(posted), command: "runtime.sidecar.send", params: { id: "probe-surface", sidecar: "fixture-sidecar", body: '{"operation":"list"}', cids: [], grant: "assets" } });
+  host({ sok: 1, id: lastId(posted), result: null });
+  assert.equal(await sent, null);
+});
+
 test("runtime.sidecar(name) sends to the named sidecar and its requests carry the name and the id", async (t) => {
   const { posted, host } = setup(t);
   const { runtime } = createViewBridge({ handler: viewHandler((message) => posted.push(message)), report: () => {} });
