@@ -1,6 +1,6 @@
 {
   "name": "settings-theme-refused-start",
-  "description": "The start of a settings window whose host refuses the theme call: the page shows the refusal on the error display under the place settings theme, and still sends the menu language.",
+  "description": "The start of a settings tab whose host refuses the theme call: the page shows the refusal on the error display under the place settings theme, and still sends the menu language.",
   "replay": false,
   "reason": "The refusal of setTheme comes from the native window, which only the native host with a window produces (docs/operations/examples.md#test-kinds).",
   "variables": {
