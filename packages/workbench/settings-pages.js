@@ -91,12 +91,11 @@ export function lookPage() {
 
 /** The window sidebar rows of Workspace, the set select of the side and the on/off switch (docs/spec/settings.md#pages). */
 /**
- * The size section of the workspace page: its Slider rows and the lines of its rules over the shown values (docs/spec/settings.md#layout-values).
+ * A declared section that has rules: its rows, and the lines of its rules over the shown values (docs/spec/settings.md#controls).
  * A rule shows its line under the group, once; the first violated rule of the declaration decides the line and the fix button.
  */
-export function sizeGroup() {
-  const item = sectionsOf("workspace").find((section) => section.id === "sidebar-size");
-  const rows = item.items.map(declaredRow("workspace", item));
+export function ruledSection(page, item) {
+  const rows = item.items.map(declaredRow(page, item));
   const after = [];
   const where = `settings ${item.id}`;
   const failed = item.rules.map((rule) => ruleError(item, rule)).find((error) => error !== null);
@@ -112,7 +111,7 @@ export function sizeGroup() {
 /** The declared Slider item of a key of a size rule; a rule that names another item is an error. */
 function sizeItem(item, key) {
   const def = item.items.find((candidate) => candidate.key === key && candidate.component === "Slider");
-  if (def === undefined) throw new Error(`size rule names ${key}, which is no Slider item of section ${item.id}`);
+  if (def === undefined) throw new Error(`rule names ${key}, which is no Slider item of section ${item.id}`);
   return def;
 }
 
@@ -139,13 +138,13 @@ function ruleError(item, rule) {
     const fix = rule.fix === true ? { key: rule.key, value: cut } : null;
     return { message: `${def.label} ${value}${def.unit ?? ""}가 범위 ${lo}–${hi}${def.unit ?? ""} 밖이다.`, fix };
   }
-  throw new Error(`size section ${item.id} has the unknown rule ${rule.rule}`);
+  throw new Error(`section ${item.id} has the unknown rule ${rule.rule}`);
 }
 
 /** The workspace page: the project and position groups, the four-row sidebar list, and the sizes (docs/spec/settings.md#pages). */
 export function workspacePage() {
   return sectionsOf("workspace").map((item) => {
-    if (item.id === "sidebar-size") return sizeGroup();
+    if (item.rules !== undefined) return ruledSection("workspace", item);
     // The four-side list draws its own card, and the line of the shortcuts and the reset follows the box (docs/spec/settings.md#order-rows).
     if (item.items.some((def) => def.component === "Order")) return workspaceSideSection(item);
     return section({ id: item.id, label: item.label, description: item.description, rows: item.items.map(declaredRow("workspace", item)) });

@@ -11,7 +11,7 @@
 import { registry } from "./exposure.js";
 import { commandOf, delegate, mark, run } from "./commands.js";
 import { EXPOSURE_ERRORS, ExposureError } from "@soksak/plugin-api";
-import { ALL_ROWS, MENU, PAGES, choicesOf, sectionsOf } from "./settings-rows.js";
+import { ALL_ROWS, MENU, PAGES, choicesOf, ruledSections, sectionsOf } from "./settings-rows.js";
 import { badge, editable } from "./settings-controls.js";
 import { backLink, foot, mainColumn, menu, menuCount, menuDot, menuGroup, navButton, pageHead, pane, search as searchField, shortcutText } from "./settings-components.js";
 import { state, setScope, projectSelected, projectTitle, projectFolder, shownValue, BROWSE_CATEGORIES } from "./settings-state.js";
@@ -27,7 +27,7 @@ import { accounts } from "./accounts-exposure.js";
 import { pluginOperations } from "./installed-plugins.js";
 import { pluginAccounts, pluginUnits } from "./environment.js";
 import { restoreScroll, scrollPositions } from "./scroll-keep.js";
-import { coreRowFor, sizeGroup, workspaceSidebarSection } from "./settings-pages.js";
+import { coreRowFor, ruledSection, workspaceSidebarSection } from "./settings-pages.js";
 import { pluginDependents, pluginKeyRow, showPluginSources, declaredPageOf } from "./settings-declared.js";
 import { pluginSideSection, workspaceSideRow, workspaceSideSection } from "./settings-sides.js";
 import { SIDE_NAMES } from "./window-sidebars.js";
@@ -426,9 +426,6 @@ function toastOf(keys, before, after) {
   return { text, command: "core.settings.change", params: { key, value: before[key].shown, scope: state.scope }, detail };
 }
 
-/** The sidebar sizes: their rows share one group, which also shows the error of the sizes (docs/spec/settings.md#pages). */
-const SIZE_KEYS = ["sidebarMinWidth", "sidebarMaxWidth", "sidebarWidth"];
-
 /** A plugin order key: <plugin>.win.order or <plugin>.card.order. */
 const PLUGIN_ORDER_KEY = /^([^.]+)\.(win|card)\.order$/;
 
@@ -493,14 +490,18 @@ function patchRows(keys, changed) {
   }
   // The focus note of a window side follows the workspace switch of the side, so the card of each plugin order is drawn again for it.
   if (keys.some((key) => SIDE_KEYS.includes(key))) for (const card of root.querySelectorAll('[data-row$=".win.order"]')) names.add(card.dataset.row);
-  let sizeDrawn = false;
+  const ruled = ruledSections();
+  const ruledKeys = ruled.flatMap(({ section }) => section.items.map((def) => def.key));
+  const ruledDrawn = new Set();
   for (const name of names) {
-    if (SIZE_KEYS.includes(name)) {
-      // The sizes share one group, drawn once for all of them.
+    if (ruledKeys.includes(name)) {
+      // The keys of a section with rules share its group, which is drawn once for all of them.
       const group = root.querySelector(`.set-row[data-row="${CSS.escape(name)}"]`)?.closest(".set-group");
-      if (group !== undefined && group !== null && !sizeDrawn) {
-        group.replaceWith(sizeGroup());
-        sizeDrawn = true;
+      if (group !== undefined && group !== null && !ruledDrawn.has(group.dataset.group)) {
+        const found = ruled.find(({ section }) => section.id === group.dataset.group);
+        if (found === undefined) throw new Error(`settings group ${group.dataset.group} is drawn with rules but no declared section has them`);
+        group.replaceWith(ruledSection(found.page, found.section));
+        ruledDrawn.add(found.section.id);
       }
       continue;
     }

@@ -97,6 +97,10 @@ export function sectionsOf(page) {
   return declared.sections;
 }
 
+/** The declared sections that have rules, each with its page id, over every core page (docs/spec/settings.md#controls). */
+export const ruledSections = () => DECLARED_PAGES.flatMap((page) => page.sections.filter((item) => item.rules !== undefined)
+  .map((item) => ({ page: page.id, section: item })));
+
 /** The setting rows of a page in order, over its declared sections. */
 export const rowsOf = (page) => sectionsOf(page).flatMap((section) => section.items.map((item) => rowOfItem(page, section, item)).filter((row) => row !== null));
 

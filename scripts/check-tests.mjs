@@ -958,6 +958,20 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1431",
+    implementation: [
+      { file: "packages/workbench/settings-pages.js", symbol: "export function ruledSection(page, item) {" },
+      { file: "packages/workbench/settings-rows.js", symbol: "export const ruledSections = () =>" },
+      { file: "packages/workbench/settings-ui.js", symbol: "const ruledKeys = ruled.flatMap" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/settings-size-declared.test.mjs", id: "the settings pages declare no sizeGroup, so no page function draws the size group" },
+      { file: "packages/workbench/test/settings-size-declared.test.mjs", id: "a section with a declared inRange rule draws its line and fix button, whatever its id" },
+    ],
+    expected: "The web settings page draws the rules of a declared section from that section's declaration, with the line of the first violated rule and its fix button, and no page code names the section sidebar-size.",
+    levels: ["unit"],
+  },
+  {
     id: "F1326",
     implementation: [
       { file: "packages/workbench-mygo/src/components_settings.go", symbol: "s.binder.Control(c, \"core.settings-tab.number-value\", control.Command.Name, key)" },
