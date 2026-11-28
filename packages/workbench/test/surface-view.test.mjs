@@ -179,6 +179,11 @@ test("a retained view reads the text scale of its stored owner card", { timeout:
 
 test("a view declares its composition only after native call listeners are ready", { timeout: 5000 }, async () => {
   wire = selectPageWire("surface-view-listener-ready");
+  wire.declareReply("listen:view-call", {"held":true});
+  wire.declareReply("listen:view-reply", {"held":true});
+  wire.declareReply("compositionDeclare", {"result":null});
+  wire.declareReply("viewReply", {"result":null});
+  wire.declareReply("log", {"result":null});
   const dom = openDocument();
   const { mountSurface, authorizeSurface, disposeSurface, waitSurfaceCompositionDeclared, viewCallsIdle } = await import("../surface-modules.js?view-listener-ready");
   const pluginId = "fixture-view-listener-ready";
