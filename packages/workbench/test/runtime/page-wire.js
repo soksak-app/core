@@ -255,10 +255,14 @@ export function openPageWire(name, directory = CASE_DIRECTORY) {
   const calls = [];
   // Writes the case file of a recording: the steps that the recording wrote since the start case, with the variables of the recording.
   const writeRecording = () => {
-    const generated = wire.recordedVariables;
-    const variables = Object.keys(generated).length === 0 ? {} : { variables: { ...(own.variables ?? {}), ...generated } };
+    // The steps keep the variables of the case that they reproduce; a generated identifier is declared only when a written step uses it.
+    const steps = wire.keptSteps(own.steps ?? [], startLength);
+    const stepText = JSON.stringify(steps);
+    const generated = Object.fromEntries(Object.entries(wire.recordedVariables).filter(([variable]) => stepText.includes(`"$${variable}"`)));
+    const declared = { ...(own.variables ?? {}), ...generated };
+    const variables = Object.keys(generated).length === 0 ? {} : { variables: declared };
     // The replay flag and the reason of the case stay as they are; the members keep the order of the committed cases.
-    const written = { name, description: kase.description, replay: own.replay, ...(own.reason === undefined ? {} : { reason: own.reason }), ...(own.start === undefined ? {} : { start: own.start }), steps: wire.recorded.slice(startLength), ...variables };
+    const written = { name, description: kase.description, replay: own.replay, ...(own.reason === undefined ? {} : { reason: own.reason }), ...(own.start === undefined ? {} : { start: own.start }), steps, ...variables };
     const text = existsSync(caseFile) ? readFileSync(caseFile, "utf8") : "";
     writeFileSync(caseFile, text === "" ? `${JSON.stringify(written, null, 2)}\n` : rewriteCase(text, written));
   };

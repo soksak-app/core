@@ -21,6 +21,7 @@
 - F1404-1-3-1: case `settings-plugin-preview`와 `settings-menu-count-folders`가 filter 없이 `notificationState`를 그 순서대로 기록하고, browse 검사 `settings-browse-declared`, `settings-browse-maker-search`, `settings-browse-maker-segment`는 page가 plugin state를 먼저 읽는 자기 case `settings-browse-preview`를 선택한다. `settings-browse-declared`는 Select 목록을 위해 jsdom에 `scrollIntoView`를 준다.
 - F1404-1-7: case `library-plugins-installed-needs`와 `library-plugins-list`가 page가 보내는 log clock 호출과 held plugin 오류를 가진 log batch를 recorder로 기록해 가진다.
 - F1385-2-1: project가 확정되지 않은 surface의 요청은 Go와 Rust host에서 `mounted surface <surface> has no committed project`로 거부한다. 폴더 grant 거부 표의 한 문구다.
+- F1404-1-2-1: page-wire 기록은 재생한 case의 선언된 변수를 유지한다. 재생한 step은 변수를 그대로 두고, 바뀐 값만 기록된 값으로 쓰며, 생성된 식별자가 선언될 때만 variables 멤버를 쓴다.
 - F1404-1-3: page-wire case `settings-plugin-preview`, `settings-menu-count-folders`, `overlay-none`가 page가 열릴 때 호출하는 `notificationState`를 filter한다. 설정 browse 검사와 `plane-sidebar-head`가 page가 보내는 호출과 맞는다.
 - F1289-2-7: 상위 행은 F1289-2-7-3이 열려 있는 동안 [~]로 돌아가고, 하위 행을 이름으로 적으며, projects-switch prelude 재기록을 기다리는 F1289-2-7-6을 등록했다.
 - F1227-6-4: mygo 설정 페이지가 `kind` `secret` Text 항목을 가려진 행으로 그린다. 설정과 지우기 버튼과 저장 상태를 두며, 가려진 칸의 Enter와 설정 버튼이 입력한 글로 `core.settings.secret.set`을 실행한다. 가려진 칸은 포커스를 잃을 때 저장하지 않으며, secret 요소 이름을 두 exposure 문서에 선언했다.

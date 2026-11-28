@@ -1,0 +1,40 @@
+// A recording keeps each variable that the recorded case declares: a step that the recording reproduces unchanged keeps its variable,
+// and a recorded value is written as a literal only where the step differs (docs/spec/cases/page-wire/README.md).
+import assert from "node:assert/strict";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+import test from "node:test";
+import { openPageWire } from "./runtime/page-wire.js";
+
+test("a re-record keeps the host variable of a reply that the recording reproduces unchanged", async () => {
+  const directory = mkdtempSync(join(tmpdir(), "page-wire-variables-"));
+  const file = join(directory, "keep-variables-record.json");
+  const initial = {
+    name: "keep-variables-record",
+    description: "A case of the variable recorder test.",
+    replay: true,
+    variables: { authorization: { type: "string", example: "notDetermined" } },
+    steps: [
+      { call: { name: "notificationState", payload: {} } },
+      { reply: { result: { authorization: "$authorization", error: null } } },
+    ],
+  };
+  writeFileSync(file, `${JSON.stringify(initial, null, 2)}\n`);
+  const saved = process.env.PAGE_WIRE_RECORD;
+  process.env.PAGE_WIRE_RECORD = "keep-variables-record";
+  try {
+    const wire = openPageWire("keep-variables-record", pathToFileURL(`${directory}/`));
+    const reply = await wire.call("notificationState", {});
+    assert.equal(reply.authorization, "notDetermined");
+    wire.finish();
+    const written = JSON.parse(readFileSync(file, "utf8"));
+    assert.deepEqual(written.steps, initial.steps);
+    assert.equal(written.variables.authorization.example, "notDetermined");
+  } finally {
+    if (saved === undefined) delete process.env.PAGE_WIRE_RECORD;
+    else process.env.PAGE_WIRE_RECORD = saved;
+    rmSync(directory, { recursive: true, force: true });
+  }
+});

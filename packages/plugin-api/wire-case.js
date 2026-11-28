@@ -307,6 +307,31 @@ export function createWire(name, kase, shape) {
     get recorded() {
       return recorded;
     },
+    /**
+     * The steps that a recording writes from its recorded steps after the first offset. Each value of a recorded step that the case holds
+     * at the same place keeps the variable of the case: a call value keeps it when the reader matches the value with the variable (the
+     * type of the variable), a reply value keeps it when the variable takes the recorded value by its example. Every other value is
+     * written as recorded.
+     */
+    keptSteps(oldSteps, offset) {
+      const declared = (value) => typeof value === "string" && VARIABLE.test(value) && variables[value.slice(1)] !== undefined;
+      const keep = (old, recordedValue, mode) => {
+        if (declared(old)) {
+          const spec = variables[old.slice(1)];
+          if (mode === "call" ? hasType(recordedValue, typesOf(spec)) : isDeepStrictEqual(substitute(old), recordedValue)) return old;
+        }
+        if (Array.isArray(old) && Array.isArray(recordedValue) && old.length === recordedValue.length) return recordedValue.map((item, index) => keep(old[index], item, mode));
+        if (isObject(old) && isObject(recordedValue)) return Object.fromEntries(Object.entries(recordedValue).map(([key, item]) => [key, keep(old[key], item, mode)]));
+        return isDeepStrictEqual(old, recordedValue) ? old : recordedValue;
+      };
+      return recorded.slice(offset).map((step, index) => {
+        const old = oldSteps[index];
+        if (old === undefined) return step;
+        if ("call" in step && "call" in old) return { call: keep(old.call, step.call, "call") };
+        if ("reply" in step && "reply" in old) return { reply: keep(old.reply, step.reply, "reply") };
+        return step;
+      });
+    },
     fail,
     substitute,
     trace,
