@@ -5,6 +5,7 @@
 
 - F1353: 완료 항목 일곱 개의 check-tests 기능 링크가 각 fix가 바꾼 symbol과 테스트를 가리키고, plugin 설정 계약 행과 테스트 claim을 추가했다.
 ## 2026-11-28
+- F1358: check-tests 목록이 테스트 manifest_setup_status_test.go, plugin_dependencies_test.go, settings_choice_entries_test.go를 각 lane에서 claim한다.
 - F1316-40: F1328에 기능 링크를 추가해 완료 항목 검사가 이를 확인한다.
 - F1354: 그룹 드롭 검사는 hit마다 드롭 하나를 유지한다. 결과가 드롭에 의존하므로 줄이려면 plane 코드로 미리 계산해야 한다.
 - F1316-39: F1327에 기능 링크를 추가해 완료 항목 검사가 이를 확인한다.

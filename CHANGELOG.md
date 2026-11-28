@@ -5,6 +5,7 @@
 
 - F1353: The check-tests feature links of seven completed items name the symbols and tests their fixes changed, and the plugin-setting contract row and its test claims are in place.
 ## 2026-11-28
+- F1358: The check-tests inventory claims the tests manifest_setup_status_test.go, plugin_dependencies_test.go and settings_choice_entries_test.go in their lanes.
 - F1316-40: F1328 has a feature link to the segment box test, so the completed-item audit accepts it.
 - F1354: The group-drop check keeps one drop per hit: its outcomes depend on the drop, so a reduction would need a prediction from the plane code.
 - F1316-39: F1327 has a feature link to the pagehide unload test, so the completed-item audit accepts it.
