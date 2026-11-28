@@ -8,6 +8,7 @@
 - F1259-2-1: The component sheet fixture names its repository, so the fixture registry builds.
 - F1290-5-1-13-1: The workbench package files list `setup-badge.js`, so the host frontend staging no longer stops on it.
 - F1371: The mygo settings tab keeps a plugin settings page that names SetList, which it draws, instead of refusing the plugin.
+- F1371: The mygo look page test expects the three modes of the mode segment, with the label of system.
 - F1259-5-2: mygo draws every component measure of the design sheet that its element tree holds: the control corner 6, the Select padding 10, the step glyph 14, the padded unit of a Number, and the label sizes of the Segmented option and the Theme swatch.
 - F1367-5: The divider grab test prepares its layout with the first row of factor 1, so the drawn commit sends no second request.
 - F1367-2: The view-calls cases of the settings and of a refused push record the theme tokens that the page sends from the declared theme.
