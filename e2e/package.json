@@ -10,7 +10,7 @@
     "test-app:activation": "node ./run.mjs --test --test-concurrency=1 --test-global-setup=./setup.mjs 'activation/*.test.mjs'",
     "repeat": "sok-repeat --setup ./setup.mjs",
     "test": "node --test test/",
-    "test-app:window-batch": "node ./run.mjs --test --test-concurrency=1 --test-global-setup=./setup.mjs window-titlebar-start.test.mjs card-components.test.mjs shortcut-rows.test.mjs settings-chip-group.test.mjs",
+    "test-app:window-batch": "node ./run.mjs --test --test-concurrency=1 --test-global-setup=./setup.mjs window-titlebar-start.test.mjs card-components.test.mjs shortcut-rows.test.mjs settings-chip-group.test.mjs settings-chip-padding.test.mjs",
     "test-app:activity-icons": "node ./run.mjs --test --test-concurrency=1 --test-global-setup=./setup.mjs observation/activity-icons.test.mjs",
     "test-app:section-design": "node ./run.mjs --test --test-concurrency=1 --test-global-setup=./setup.mjs observation/section-design.test.mjs",
     "test-app:component-sheet-hosts": "node ./run.mjs --test --test-concurrency=1 --test-global-setup=./setup.mjs component-sheet-hosts.test.mjs",
