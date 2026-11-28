@@ -239,8 +239,8 @@ test("same-slot and moved-slot mounts preserve the entry while authorization is 
 
 test("disposing a mount releases resolved listeners before pending registration settles", { timeout: 5000 }, async () => {
   const wire = selectPageWire("surface-remount-composition-listener-pending-dispose");
-  wire.declareReply("listen:view-process-ended", {"error":"view-process-ended registration failed after dispose","held":true});
-  wire.declareReply("listen:view-reply", {"unsubscribeError":"late listener cleanup failed","held":true});
+  wire.declareReply("listen:view-process-ended#1", {"error":"view-process-ended registration failed after dispose","held":true});
+  wire.declareReply("listen:view-reply#1", {"unsubscribeError":"late listener cleanup failed","held":true});
   const dom = new JSDOM("<main><div id=slot></div></main>", { url: "http://localhost/" });
   globalThis.document = dom.window.document;
   dom.window.ResizeObserver = class { observe() {} disconnect() {} };
@@ -301,7 +301,7 @@ test("disposing a mount releases resolved listeners before pending registration 
 
 test("a rejected view listener registration releases successful listeners and rejects the mount", { timeout: 5000 }, async () => {
   const wire = selectPageWire("surface-remount-composition-listener-refused");
-  wire.declareReply("listen:view-process-ended", {"error":"view-process-ended registration failed"});
+  wire.declareReply("listen:view-process-ended#1", {"error":"view-process-ended registration failed"});
   wire.declareReply("log", {"result":null});
   const dom = new JSDOM("<main><div id=slot></div></main>", { url: "http://localhost/" });
   globalThis.document = dom.window.document;
@@ -346,7 +346,7 @@ test("a rejected view listener registration releases successful listeners and re
 
 test("a listener failure before readiness reports an error and releases the view", { timeout: 5000 }, async () => {
   const wire = selectPageWire("surface-remount-composition-listener-before-ready");
-  wire.declareReply("listen:view-process-ended", {"error":"view-process-ended registration failed before ready"});
+  wire.declareReply("listen:view-process-ended#1", {"error":"view-process-ended registration failed before ready"});
   wire.declareReply("log", {"result":null});
   const dom = new JSDOM("<main><div id=slot></div></main>", { url: "http://localhost/" });
   globalThis.document = dom.window.document;
@@ -435,8 +435,9 @@ test("disposing a surface ends its already-waiting composition declaration", { t
 
 test("a drawn wait records a listener failure before the native view is declared", { timeout: 5000 }, async () => {
   const wire = selectPageWire("surface-remount-composition-drawn-retry");
-  // The first registration rejects before the retry, and the retry registration takes the declaration that the test sets after that rejection.
-  wire.declareReply("listen:view-process-ended", { error: "view-process-ended registration failed before ready" });
+  // Each registration of the event takes the declaration of its occurrence: the retry takes a plain registration.
+  wire.declareReply("listen:view-process-ended#1", { error: "view-process-ended registration failed before ready" });
+  wire.declareReply("listen:view-process-ended#2", {});
   wire.declareReply("compositionDeclare", { result: null });
   wire.declareReply("log", { result: null });
   const dom = new JSDOM("<main><div id=slot></div></main>", { url: "http://localhost/" });
@@ -479,7 +480,6 @@ test("a drawn wait records a listener failure before the native view is declared
     }]);
     await assert.rejects(page.drawn(), new RegExp(`surface ${id} mount attempt 1 failed during mount: ${registrationMessage}`));
 
-    wire.declareReply("listen:view-process-ended", {});
     // The composition declaration of the retry is held until the test releases it.
     wire.holdNext("compositionDeclare");
     authorizeSurface(id);
@@ -552,8 +552,9 @@ test("removing a pre-readiness listener failure from the desired plane clears it
 
 test("a disposed pending listener setup cannot replace a newer attempt", { timeout: 5000 }, async () => {
   const wire = selectPageWire("surface-remount-composition-old-listener");
-  // The first registration is held and rejects after the dispose; the second registration takes the declaration that the test sets after the first mount ends.
-  wire.declareReply("listen:view-process-ended", { error: "old disposed listener failed", held: true });
+  // Each registration of the event takes the declaration of its occurrence: the first is held and rejects after the dispose.
+  wire.declareReply("listen:view-process-ended#1", { error: "old disposed listener failed", held: true });
+  wire.declareReply("listen:view-process-ended#2", { error: "new listener failed before readiness", held: true });
   wire.declareReply("log", { result: null });
   const dom = new JSDOM("<main><div id=slot></div></main>", { url: "http://localhost/" });
   globalThis.document = dom.window.document;
@@ -590,7 +591,6 @@ test("a disposed pending listener setup cannot replace a newer attempt", { timeo
     const oldMount = mountSurface(slot, surface, { onState: (state) => { if (state.phase === "error") resolveErrorState(state); } });
     await disposeSurface(id);
     await oldMount;
-    wire.declareReply("listen:view-process-ended", { error: "new listener failed before readiness", held: true });
     authorizeSurface(id);
     const newMount = mountSurface(slot, surface, { onState: (state) => { if (state.phase === "error") resolveErrorState(state); } });
     const current = mountedSurface(id);
