@@ -193,6 +193,7 @@
 - F1289-2-9-6: 시작 단계가 실패하면 애플리케이션은 원인 `startup-failure`로 끝나며, Go와 Rust host는 source `host`, 실패한 단계, 오류의 텍스트를 기록하고 `startup: <step>: <error>`를 표준 오류와 애플리케이션 로그에 쓴다.
 - F1227-5-3a: window 검사 `e2e/host-call-refusal.test.mjs`는 plugin view에서 host command `secret_get`을 호출하고, Tauri host가 그 text로 거부하며 값을 돌려주지 않는지 확인한다.
 - F1440: `scripts/check-tests.mjs`는 `FEATURE_LINKS` entry가 반복한 key를 entry와 key 이름과 함께 거부하며, key가 반복되던 세 entry를 다시 나눴다.
+- F1451: close-window 테스트의 모듈 블록은 테스트가 쓰는 `start`로 page를 시작하므로, start 케이스의 설정과 store를 연결한다. `projects-close-window-start`를 이름으로 가진 case 파일은 아직 다시 기록하지 않았다.
 - F1250-3-18: core 페이지의 범위는 선언에서 온다. `scope`가 `global`인 페이지는 배지를 보이고, 프로젝트가 덮어쓸 수 있는 키는 선언 항목과 Order·SetList 구성 요소에서 온다.
 - F1442: `layout_plan_test.go`의 plan 테스트는 36 point였던 이전 행 대신 31 point space strip이 주는 plane 693 point를 기대한다.
 - F1444: page-wire 테스트 `page-wire-record-issued-id`는 케이스 파일을 읽기 전에 녹화의 `finish`를, 끝나기 전에 replay의 `finish`를 기다린다.
