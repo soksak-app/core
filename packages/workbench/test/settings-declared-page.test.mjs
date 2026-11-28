@@ -108,3 +108,22 @@ test("a page of every component of the set draws each item with its component", 
   const missing = { id: "sheet", label: "시트", sections: [{ id: "all", label: "전부", items: [{ component: "Badge", label: "상태", source: "probe.none" }] }] };
   assert.throws(() => sheet.declaredPage(missing), { message: "settings page sheet, section all, item 0: settings source probe.none has no reader" });
 });
+
+// A choice whose shown value equals its warnIf draws the warning line of its warn text under the control, and no other value draws it
+// (docs/spec/settings.md#declarations).
+const { shownValue } = await import("../settings-state.js");
+const warnPage = (warnIf) => ({
+  id: "warned", label: "경고", description: "경고 시험.",
+  sections: [{ id: "look", label: "모양", items: [{
+    component: "Segmented", key: "mode", label: "모드", values: [{ value: "dark", label: "어두움" }, { value: "light", label: "밝음" }], warnIf, warn: "모든 member가 확인 없이 명령을 실행한다.",
+  }] }],
+});
+
+test("a choice whose shown value equals warnIf draws its warning line under the control", () => {
+  const shown = shownValue("mode");
+  const other = shown === "dark" ? "light" : "dark";
+  const warned = declaredPage(warnPage(shown))[0].querySelectorAll(".set-help--warn");
+  assert.equal(warned.length, 1, `the shown value ${shown} draws ${warned.length} warning lines`);
+  assert.equal(warned[0].textContent, "모든 member가 확인 없이 명령을 실행한다.");
+  assert.equal(declaredPage(warnPage(other))[0].querySelectorAll(".set-help--warn").length, 0, "another value draws a warning line");
+});

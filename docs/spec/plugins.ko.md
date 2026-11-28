@@ -560,6 +560,8 @@ surface 구성의 image region은 자체 배치를 갖지 않는다. 워크벤�
 
 플러그인은 `plugin.json`의 `settings`에 설정 페이지를 선언한다. `settings`는 [설정 선언](settings.ko.md#선언)의 형식을 가진 페이지의 배열이다. `key`를 가진 항목은 플러그인 설정이다. 워크벤치는 이를 `<플러그인 id>.<키>`로 노출하며, 컴포넌트가 값 형식을 정한다. Toggle은 불리언, Segmented와 Select는 `values` 중 하나, Number와 Slider는 `min`부터 `max`까지의 정수, Text는 최대 `maxLength`자의 문자열이며 `kind`가 `address`이면 주소다. `category`를 가진 Select 항목은 그 범주 플러그인의 id를 갖는다([플러그인 범주](#plugin-categories)). 각 항목은 설정 탭의 행 이름인 1자에서 40자 사이의 `label`을 가지며, 행 아래에 보이는 1자에서 200자 사이의 `description`을 가질 수 있다. `key`나 `source`가 없는 선언, 컴포넌트에 맞지 않는 `default`, 설정 이름의 평면 맵은 매니페스트 검증에서 실패하며, 오류는 `plugin.json`을 이름으로 든다. 설정 탭은 문자열과 주소를 한 줄 텍스트 필드로 보인다.
 
+플러그인은 경고 줄을 보여야 하는 Segmented 또는 Select 항목에 `warnIf`와 `warn`을 선언한다([설정 선언](settings.ko.md#선언)).
+
 애플리케이션은 `environment.json`의 `settings`에 플러그인 id와 내부 설정 이름별 초기값을 제공할 수 있다. 값은 선언된 설정을 가리키고 선언 규칙을 통과해야 한다. 우선순위는 플러그인 기본값, 애플리케이션 값, 저장된 공통값, 저장된 프로젝트 덮어쓰기 순서다. 저장값은 유효 설정이 되기 전에 선언 규칙으로 검증하며 잘못된 저장 데이터는 명시적인 로딩 오류이고 대체하지 않는다.
 
 `node scripts/check-boundaries.mjs`는 소스 파일의 경계 규칙을 검사한다. 코어 패키지는 플러그인, 사이드카, 플러그인 id를 적지 않고, 플러그인과 사이드카는 자기 `package.json`의 dependency에 선언한 이름만 적는다. `apps/`, `e2e/`, 선언 파일(`package.json`, `plugin.json`, `sidecar.json`), `.md` 파일은 검사하지 않는다.

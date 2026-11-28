@@ -216,3 +216,19 @@ func TestADeclaredSearchFieldOnAnotherComponentIsRefused(t *testing.T) {
 		}
 	}
 }
+
+// A choice whose value equals its warnIf draws its warn text under the control, and another value draws no warn text
+// (docs/spec/settings.md#declarations).
+func TestTheDeclaredChoiceDrawsItsWarningLineWhenItsValueIsWarnIf(t *testing.T) {
+	const warn = "모든 member가 확인 없이 명령을 실행한다."
+	item := func(warnIf string) string {
+		return `{"component":"Segmented","label":"모드","key":"warnmode","default":"a","values":[{"value":"a","label":"A"},{"value":"b","label":"B"}],` +
+			`"warnIf":"` + warnIf + `","warn":"` + warn + `"}`
+	}
+	if !slices.Contains(declaredPluginPage(t, item("a")).tester.Texts(), warn) {
+		t.Fatalf("the value a equals warnIf a, and the warning line %q is not drawn", warn)
+	}
+	if slices.Contains(declaredPluginPage(t, item("b")).tester.Texts(), warn) {
+		t.Fatalf("the value a differs from warnIf b, and the warning line %q is drawn", warn)
+	}
+}

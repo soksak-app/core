@@ -87,14 +87,28 @@ func (s *Shell) drawSettingsRow(c *ui.Context, row settingsRow, pane settingsPan
 		// the window.
 		// A disabled row dims nothing itself: each control dims at its own disabled opacity (.set-btn:disabled, .set-toggle:disabled,
 		// .set-input:disabled), and the label of the row stays at full opacity.
-		area := ui.Row(c).Width(pane.controlW).Shrink(0).Gap(pane.rowGap).AlignItems(ui.Center).Justify(ui.End).Disabled(row.disabled).DimDisabled(false)
-		if marked {
-			area.Wrap()
-		}
-		area.Children(func() {
-			for _, control := range row.controls {
-				s.drawControl(c, control, pane)
+		drawControls := func() {
+			area := ui.Row(c).Width(pane.controlW).Shrink(0).Gap(pane.rowGap).AlignItems(ui.Center).Justify(ui.End).Disabled(row.disabled).DimDisabled(false)
+			if marked {
+				area.Wrap()
 			}
+			area.Children(func() {
+				for _, control := range row.controls {
+					s.drawControl(c, control, pane)
+				}
+			})
+		}
+		if row.warn == "" {
+			drawControls()
+			return
+		}
+		// The warning line stands under the controls of the choice, with the warn icon before its text as the design's .set-help--warn.
+		ui.Column(c).Width(pane.controlW).Shrink(0).Gap(pane.rowGap).AlignItems(ui.End).Children(func() {
+			drawControls()
+			ui.Row(c).Gap(pane.rowGap).AlignItems(ui.Center).Children(func() {
+				ui.Icon(c, s.designIcon("badge-warn")).Size(s.textCaption(), s.textCaption()).Shrink(0).TextColor(s.palette.Warn)
+				ui.Text(c, row.warn).FontSize(s.settingsText("set-text-help")).TextColor(s.palette.Warn)
+			})
 		})
 	})
 }

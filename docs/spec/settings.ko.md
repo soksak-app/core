@@ -445,8 +445,8 @@ host가 없는 browser 애플리케이션에서는 페이지가 불러온 플러
 | --- | --- | --- | --- |
 | Section | 선언된 섹션: `id`, `label`, `description`?, `items`, `rules`? | 디자인의 그룹: 제목, `set-grp-d-w`(600) 안에서 줄바꿈하는 설명, 상자 하나에 든 행, 구분선 없음. Order처럼 자기 카드를 그리는 컴포넌트는 상자 안에 든다. 디자인의 sideGridC가 변 목록을 `.c-card`로 감싸는 것과 같다. 단축키 줄이나 고치기 버튼처럼 디자인이 상자 아래에 그리는 부분은 상자 뒤에 온다. 코어 페이지, 플러그인 페이지, 선언된 페이지, 세트 페이지, 찾기 결과에 있는 탭의 모든 섹션은 Section이다. 제목이 없는 섹션은 페이지 머리 아래의 플러그인 정보 상자다. `rules`는 섹션의 Slider 항목에 거는 규칙 목록이다: `{ "rule": "minBelowMax", "min": <key>, "max": <key> }`는 최소가 최대보다 작아야 한다는 줄을, `{ "rule": "inRange", "key": <key>, "min": <key>, "max": <key>, "fix": true }`는 값이 범위 밖이라는 줄을 보이며, `fix`가 true이면 고치기 버튼도 보인다. 각 key는 그 섹션의 Slider 항목을 가리키고, 줄은 상자 뒤에 온다 | 없음 |
 | Toggle | `key` 또는 `source`, `command` | 불리언 값 | `core.settings.change {key, value, scope}`, `source`가 있으면 `command` |
-| Segmented | `key`, `values`, `icons`?(값마다 `workbench.json` 아이콘 맵의 이름을 가진 맵) | 선언 순서의 두 개 또는 세 개 값. 값은 모두 문자열이거나 모두 유한한 수다(숫자 설정은 소수 크기처럼 수 값을 가진다) | `core.settings.change {key, value, scope}` |
-| Select | `key`, `values` 또는 `category` | 두 개 이상 값, 선언 순서대로 값마다 한 옵션. 값은 모두 문자열이거나 모두 유한한 수다; `category` 셀렉트는 `default`, `values`, 범위 속성을 가지지 않으며 그 범주의 로드되고 켜진 플러그인을 이름으로 나열한다([플러그인 범주](plugins.ko.md#plugin-categories)) | `core.settings.change {key, value, scope}` |
+| Segmented | `key`, `values`, `icons`?(값마다 `workbench.json` 아이콘 맵의 이름을 가진 맵), `warnIf`?와 `warn`? | 선언 순서의 두 개 또는 세 개 값. 값은 모두 문자열이거나 모두 유한한 수다(숫자 설정은 소수 크기처럼 수 값을 가진다). `warnIf`는 값 중 하나이고 `warn`은 1–200자이며, 둘은 함께 쓴다 | `core.settings.change {key, value, scope}` |
+| Select | `key`, `values` 또는 `category`, `warnIf`?와 `warn`? | 두 개 이상 값, 선언 순서대로 값마다 한 옵션. 값은 모두 문자열이거나 모두 유한한 수다; `warnIf`와 `warn`은 Segmented의 규칙을 따른다; `category` 셀렉트는 `default`, `values`, 범위 속성을 가지지 않으며 그 범주의 로드되고 켜진 플러그인을 이름으로 나열한다([플러그인 범주](plugins.ko.md#plugin-categories)) | `core.settings.change {key, value, scope}` |
 | Text | `key`, `kind`(`text` 또는 `address`), `maxLength`(`text`는 필수, `address`는 없음), `placeholder`?, `validate`?(입력 중 보이는 메시지를 주는 입력값의 함수) | 한 줄. Enter와 blur에서 값을 저장한다. `validate`가 메시지를 주는 값은 저장하지 않는다. 필드는 입력한 text를 남기고, 메시지를 element `core.settings-tab.text-error`로 보이며, command를 실행하지 않는다. `address`는 빈 값이거나 host가 있고 최대 2048자인 `http` 또는 `https` 주소다. 그 밖의 주소는 같은 방식으로 거부한다 | `core.settings.change {key, value, scope}` |
 | Number | `key`, `min`, `max`, `step`?, `unit`? | 28 point 상자 하나에 든 스테퍼 `− 값 단위 +`. `min`부터 `max`까지의 정수 | `core.settings.change {key, value, scope}` |
 | Slider | `key`, `min`, `max`, `step`, `unit` | 네 가지 모두 필수. `min`은 `max`보다 작다. 값은 단위를 안에 둔 편집 가능한 숫자 상자이며, 드래그는 놓을 때 명령을 한 번 실행한다. 상자에 입력하면 같은 명령을 실행한다 | `core.settings.change {key, value, scope}` |
@@ -477,6 +477,8 @@ host가 없는 browser 애플리케이션에서는 페이지가 불러온 플러
 | BrowseCard | `count`, `names`, `query` | 설치되지 않은 찾아보기 플러그인 개수, 이름, 찾아보기에서 보기 버튼(secondary, `sm`) | `core.settings-tab.browse {query}` |
 | SetConfirm | `set`, `uses` | “쓰는 곳은 “사용 안 함”이 된다.” 또는 삭제할까? 줄, 취소(ghost, `sm`)와 삭제(danger, `sm`) 버튼 | `core.settings-tab.confirm {kind, id, answer}`, `answer`는 `no` 또는 `yes` |
 | SetEditor | `source`, `commands` | 세트 하나의 편집기: 이름, 배치 세그먼트, 섹션 칩 | 행이 이름 붙인 명령 |
+
+`warnIf`를 가진 선택은 값이 `warnIf`와 같은 동안 그 컨트롤 아래에 경고 줄 `warn`을 보인다. 경고 아이콘이 텍스트 앞에 오고, 텍스트는 warn 토큰이며, 디자인의 `.set-help--warn` 줄과 같다. `warnIf`가 없는 선택은 그런 줄을 보이지 않으며, 플러그인은 자기 설정의 `warnIf`와 `warn`을 선언한다([플러그인](plugins.ko.md#설정-선언)).
 
 Number와 Slider 상자의 입력은 입력한 그대로 `core.settings.change`에 보낸다. 저장소는 범위 안의 정수가 아닌 값을 거부하고, 거부 문구를 탭의 오류로 보여 준다. 상자는 값을 범위 안으로 옮기지 않는다.
 

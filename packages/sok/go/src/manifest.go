@@ -1696,8 +1696,8 @@ var settingCommonFields = []string{"component", "label", "description", "depends
 var settingComponentFields = map[string][]string{
 	"Toggle":        {"key", "source", "command", "default"},
 	"Folder":        {"key", "command", "default"},
-	"Segmented":     {"key", "values", "default", "category", "icons"},
-	"Select":        {"key", "values", "category", "default"},
+	"Segmented":     {"key", "values", "default", "category", "icons", "warnIf", "warn"},
+	"Select":        {"key", "values", "category", "default", "warnIf", "warn"},
 	"Text":          {"key", "kind", "maxLength", "default", "placeholder"},
 	"Number":        {"key", "min", "max", "step", "unit", "default"},
 	"Slider":        {"key", "min", "max", "step", "unit", "default"},
@@ -2046,6 +2046,20 @@ func checkSettingComponent(where, place, component string, item map[string]any) 
 		}
 		if kind, form, known := settingValueForm(item["default"]); !known || !seen[kind+":"+form] {
 			return at("default must be one of values")
+		}
+		// A warning line shows when the value equals warnIf; the two props go together (docs/spec/settings.md#declarations).
+		warnIf, hasWarnIf := item["warnIf"]
+		warn, hasWarn := item["warn"]
+		if hasWarnIf || hasWarn {
+			if !hasWarnIf || !hasWarn {
+				return at("warnIf and warn go together")
+			}
+			if kind, form, known := settingValueForm(warnIf); !known || !seen[kind+":"+form] {
+				return at("warnIf must be one of values")
+			}
+			if !settingText(warn, 1, settingDescriptionMax) {
+				return at(fmt.Sprintf("warn must be 1 to %d characters", settingDescriptionMax))
+			}
 		}
 	case "Folder":
 		if item["command"] == nil {

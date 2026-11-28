@@ -109,6 +109,9 @@ type DeclaredItem struct {
 	MaxLength int    `json:"maxLength"`
 	Default   any    `json:"default"`
 	Category  string `json:"category"`
+	// WarnIf is the value of a choice that shows the warning line Warn under its control (docs/spec/settings.md#declarations).
+	WarnIf any    `json:"warnIf"`
+	Warn   string `json:"warn"`
 	// Variant and Size are the form of a Button, Icon the declared icon before its label, IconOnly that the button is the square icon
 	// button without a visible label, and Command the command of its press.
 	Variant  string `json:"variant"`
@@ -389,6 +392,10 @@ func (s *Shell) declaredRows(b *settingsBuilder, item DeclaredItem, plugin strin
 		row.controls = append(row.controls, b.add(SettingsControl{Name: "core.settings-tab.badge", Label: "전역 전용", tone: "neutral", kind: controlBadge}))
 	}
 	row.key, row.description = key, item.Description
+	// The warning line of a choice shows while its value equals warnIf (docs/spec/settings.md#declarations).
+	if item.WarnIf != nil && s.value(key) == item.WarnIf {
+		row.warn = item.Warn
+	}
 	b.model.declaredRows = append(b.model.declaredRows, row)
 	return []settingsRow{row}, nil
 }

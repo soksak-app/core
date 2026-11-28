@@ -835,6 +835,7 @@
 - F1338-2: The guard test settings-side-group-title.test.mjs asserts one title for each side group of a plugin page on the series. Main draws a second title through the title argument of sideList, which the series removed in F1217-17-23.
 - F1330-4-2c: The badge `<id> 필요` of a plugin row reads the status `needs` on both hosts, not the loaded manifest; the page-wire case library-plugins-dependency names lone in the registry version of db.
 - F1330-4-2c: A plugin row whose status gives a null needs list shows no 필요 badge, and a row that lists one id shows exactly its badge; the tests pass on the base.
+- F1330-4-3: A declared Segmented or Select draws its warning line `warn` under its control while its value equals `warnIf`, on both hosts; the three manifest validators check warnIf and warn.
 - F1338: The section component draws the card of a plugin page's side group and the workspace sidebar group inside its box (`.set-box`), as the design's sideGridC does on web; the Section rule and the section frame and side group tests state it. mygo already draws the list inside its box.
 - F1217-17-5: The agent page head shows the badge 전역 전용 in place of the scope control, as the settings specification states.
 

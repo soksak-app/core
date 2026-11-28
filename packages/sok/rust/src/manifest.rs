@@ -1691,8 +1691,8 @@ fn setting_component_fields(component: &str) -> Option<&'static [&'static str]> 
     Some(match component {
         "Toggle" => &["key", "source", "command", "default"],
         "Folder" => &["key", "command", "default"],
-        "Segmented" => &["key", "values", "default", "category", "icons"],
-        "Select" => &["key", "values", "category", "default"],
+        "Segmented" => &["key", "values", "default", "category", "icons", "warnIf", "warn"],
+        "Select" => &["key", "values", "category", "default", "warnIf", "warn"],
         "Text" => &["key", "kind", "maxLength", "default", "placeholder"],
         "Number" => &["key", "min", "max", "step", "unit", "default"],
         "Slider" => &["key", "min", "max", "step", "unit", "default"],
@@ -2195,6 +2195,24 @@ fn check_setting_component(
                 .is_some_and(|(kind, text)| seen.contains(&format!("{kind}:{text}")));
             if !known {
                 return Err(at("default must be one of values"));
+            }
+            // A warning line shows when the value equals warnIf; the two props go together (docs/spec/settings.md#declarations).
+            let has_warn_if = item.get("warnIf").is_some();
+            let has_warn = item.get("warn").is_some();
+            if has_warn_if || has_warn {
+                if !(has_warn_if && has_warn) {
+                    return Err(at("warnIf and warn go together"));
+                }
+                let warn_if_known = item
+                    .get("warnIf")
+                    .and_then(setting_value_form)
+                    .is_some_and(|(kind, text)| seen.contains(&format!("{kind}:{text}")));
+                if !warn_if_known {
+                    return Err(at("warnIf must be one of values"));
+                }
+                if !setting_text(item.get("warn"), 1, SETTING_DESCRIPTION_MAX) {
+                    return Err(at(&format!("warn must be 1 to {SETTING_DESCRIPTION_MAX} characters")));
+                }
             }
         }
         "Folder" => {

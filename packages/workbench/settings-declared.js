@@ -6,6 +6,7 @@ import declaration from "./workbench.json" with { type: "json" };
 import * as set from "./settings-components.js";
 import { badge, button, editable, row, scopeMarks } from "./settings-controls.js";
 import { setupActions, setupControl } from "./components-pages.js";
+import { plugWarn } from "./components-plugins.js";
 import { hideTabError, recordTabError, showTabError } from "./settings-errors.js";
 import { folderControl } from "./settings-pages.js";
 import { setupParts } from "./setup-exposure.js";
@@ -185,15 +186,23 @@ function setupRow(part, { install, change }) {
  * The components of the set, each returning the control of the row, whether it takes the whole row, and the labels of its values for the
  * scope marks. A component of a stored setting (`key`) runs `core.settings.change {key, value, scope}`, or `core.settings.theme` for Theme.
  */
+/** The warning line under a choice whose value equals its warnIf, which names the value that warns (docs/spec/settings.md#declarations). */
+function warnMarks(item) {
+  if (item.warnIf === undefined || item.key === undefined || shownValue(item.key) !== item.warnIf) return [];
+  return [plugWarn(item.warn)];
+}
+
 const COMPONENTS = {
   Toggle: (item, disabled) => ({ control: set.toggle({ key: item.key, now: shownValue(item.key), label: item.label, disabled, scope: writeScope() }) }),
   Segmented: (item, disabled) => ({
     control: set.segmented({ key: item.key, options: optionsOf(item), now: shownValue(item.key), icons: item.icons ?? {}, disabled, scope: writeScope() }),
     labels: labelsOf(item),
+    marks: warnMarks(item),
   }),
   Select: (item, disabled) => (item.category === undefined ? {
     control: set.select({ key: item.key, options: optionsOf(item), now: shownValue(item.key), label: item.label, disabled, scope: writeScope() }),
     labels: labelsOf(item),
+    marks: warnMarks(item),
   } : categorySelect(item, disabled)),
   Text: (item, disabled) => ({
     control: set.text({ key: item.key, now: String(shownValue(item.key)), kind: item.kind ?? "text", placeholder: item.placeholder ?? null,

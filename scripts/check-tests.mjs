@@ -18864,6 +18864,25 @@ const FEATURE_LINKS = [
     expected: "The Browse search matches the package name of a catalog plugin on both hosts.",
     levels: ["unit"],
   },
+  {
+    id: "F1330-4-3",
+    implementation: [
+      { file: "packages/plugin-api/index.js", symbol: "if (item.warnIf !== undefined || item.warn !== undefined) {" },
+      { file: "packages/sok/go/src/manifest.go", symbol: `warnIf, hasWarnIf := item["warnIf"]` },
+      { file: "packages/sok/rust/src/manifest.rs", symbol: 'let has_warn_if = item.get("warnIf").is_some();' },
+      { file: "packages/workbench/settings-declared.js", symbol: "function warnMarks(item) {" },
+      { file: "packages/workbench-mygo/src/components_settings.go", symbol: "ui.Text(c, row.warn)" },
+    ],
+    tests: [
+      { file: "packages/plugin-api/test/manifest-validation.test.mjs", id: "manifest validation ${testCase.id}" },
+      { file: "packages/sok/go/tests/manifest_cases_test.go", id: "TestPluginInstallReplaysTheManifestCases" },
+      { file: "packages/sok/rust/tests/manifest_cases_test.rs", id: "plugin_install_replays_the_manifest_cases" },
+      { file: "packages/workbench/test/settings-declared-page.test.mjs", id: "a choice whose shown value equals warnIf draws its warning line under the control" },
+      { file: "packages/workbench-mygo/tests/settings_declared_page_test.go", id: "TestTheDeclaredChoiceDrawsItsWarningLineWhenItsValueIsWarnIf" },
+    ],
+    expected: "A declared Segmented or Select draws its warn line under its control while its value equals warnIf, on both hosts, and the three manifest validators refuse a warnIf that is not a value or a warnIf without warn.",
+    levels: ["unit"],
+  },
 ];
 
 // Generated output is checked for agreement with its source and is not counted as an independent implementation.

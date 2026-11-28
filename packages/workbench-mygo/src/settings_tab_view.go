@@ -220,6 +220,8 @@ type settingsRow struct {
 	status bool
 	// tool says that the row is the toolbar of the page nav:installed: the search, the filter and the buttons in one wrapping line (docs/spec/settings.md#plugins).
 	tool bool
+	// warn is the warning line under the controls of a choice whose value equals its warnIf (docs/spec/settings.md#declarations).
+	warn string
 	// note is the focus note of a window side row, shown beside its name (docs/spec/settings.md#plugin-page).
 	note string
 	// indent says that the row depends on a parent setting, so it is indented under it, and disabled that its controls take no

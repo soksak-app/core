@@ -432,13 +432,13 @@ const SETTING_DATA = new Set(["Status", "Badge", "PluginHead", "PluginRow", "Ins
   "SetList", "SetEditor", "AccountList", "SetupStatus"]);
 const SETTING_ITEM_FIELDS = ["component", "label", "description", "key", "source", "default", "values", "icons", "min", "max", "step",
   "unit", "dependsOn", "validate", "command", "commands", "kind", "maxLength", "placeholder", "shortcut", "remove", "category",
-  "variant", "size", "icon", "iconOnly", "disabled", "scope", "tone", "rowControls", "note"];
+  "variant", "size", "icon", "iconOnly", "disabled", "scope", "tone", "rowControls", "note", "warnIf", "warn"];
 const SETTING_ID = /^[a-z][a-z0-9-]*$/;
 const BUTTON_VARIANTS = Object.freeze(["primary", "secondary", "ghost", "danger"]);
 const BUTTON_SIZES = Object.freeze(["md", "sm"]);
 /* The components that take each prop (docs/spec/settings.md#controls); a prop of another component is an unknown field. */
 const PROP_COMPONENTS = Object.freeze({
-  values: ["Segmented", "Select", "Chip"], min: ["Number", "Slider"], max: ["Number", "Slider"], step: ["Number", "Slider"], unit: ["Number", "Slider"],
+  values: ["Segmented", "Select", "Chip"], warnIf: ["Segmented", "Select"], warn: ["Segmented", "Select"], min: ["Number", "Slider"], max: ["Number", "Slider"], step: ["Number", "Slider"], unit: ["Number", "Slider"],
   icons: ["Segmented"], kind: ["Text"], maxLength: ["Text"], placeholder: ["Text", "Search"], shortcut: ["Search"], remove: ["Chip"],
   tone: ["Badge"], variant: ["Button"], size: ["Button"], icon: ["Button"], disabled: ["Button"],
   commands: ["Status", "PluginHead", "PluginRow", "InstalledList", "BrowseHead", "BrowseRow", "SetList", "SetEditor", "AccountList", "SetupStatus"],
@@ -556,6 +556,12 @@ function checkSettingItem(where, item, core, declared) {
       throw new Error(`${where}: icons must map values to icon names`);
     }
     if (!themed && !names.includes(item.default)) throw new Error(`${where}: default must be one of values`);
+    // A warning line shows when the value equals warnIf; the two props go together (docs/spec/settings.md#declarations).
+    if (item.warnIf !== undefined || item.warn !== undefined) {
+      if (item.warnIf === undefined || item.warn === undefined) throw new Error(`${where}: warnIf and warn go together`);
+      if (!names.includes(item.warnIf)) throw new Error(`${where}: warnIf must be one of values`);
+      if (!isText(item.warn) || item.warn.length > SETTING_DESCRIPTION_MAX) throw new Error(`${where}: warn must be 1 to ${SETTING_DESCRIPTION_MAX} characters`);
+    }
   }
   if (item.component === "Order" && item.key !== undefined && !themed && !isSideOrder(item.default)) {
     throw new Error(`${where}: default must hold the four sides, each once`);
