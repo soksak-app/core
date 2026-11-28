@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1587: The Makefile recipe tests run rustup from the CARGO_HOME bin folder, where rustup is installed, and not by its bare name on PATH.
 - F1584: The readiness-wait tests of agent-layout-ready remove their temporary folders when they end, so the runner no longer reports them as left.
 - F1586: The count line of Browse shows the catalog rows that the filter keeps over the catalog count, as the design draws it, in both hosts, and the mygo sort select labels `installs` as `설치 많은 순`.
 - F1582: The published page-wire case messages and the check-tests expectation name `make create-published-cases`, the target that F1577 renamed.

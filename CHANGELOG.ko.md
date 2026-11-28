@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1587: Makefile recipe 시험은 rustup을 이름만으로 PATH에서 찾지 않고, rustup이 설치된 CARGO_HOME bin 폴더에서 실행한다.
 - F1584: agent-layout-ready의 readiness 대기 시험은 끝날 때 임시 폴더를 지워서, runner가 남은 항목으로 보고하지 않는다.
 - F1586: 찾아보기의 개수 줄은 필터가 남기는 카탈로그 행 수를 디자인처럼 전체 개수 앞에 보이며, 두 host에서 같다. mygo 정렬 select는 `installs`를 `설치 많은 순`으로 표시한다.
 - F1582: 공개 page-wire case 메시지와 check-tests 기대 문구는 F1577이 이름을 바꾼 `make create-published-cases`를 가리킨다.
