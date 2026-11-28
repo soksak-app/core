@@ -3,6 +3,8 @@ package workbench
 import (
 	"slices"
 	"testing"
+
+	sok "github.com/soksak-app/core/packages/sok/go/src"
 )
 
 // TestBrowseSortsByInstallsThenName checks that the sort installs orders the catalog rows by their installs, the most first, and
@@ -46,5 +48,18 @@ func TestBrowseCategoryMatchesTheChosenCategory(t *testing.T) {
 	}
 	if browseCategoryMatches("git", row) {
 		t.Fatal("a row with category web matches git")
+	}
+}
+
+// TestBrowseRowCarriesTheInstallsOfItsRegistryEntry checks that a catalog row takes the installs of the registry entry that lists its
+// plugin, so that the installs sort orders it (docs/spec/installation.md).
+func TestBrowseRowCarriesTheInstallsOfItsRegistryEntry(t *testing.T) {
+	listed := map[string]sok.RegistryPlugin{"probe": {ID: "probe", Name: "probe", Installs: 42, Updated: "2026-11-01"}}
+	row, err := pluginRow("probe", nil, &PluginsState{Core: "1.0.0"}, listed, false, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if row.installs != 42 {
+		t.Fatalf("the row of probe carries %d installs, want 42", row.installs)
 	}
 }
