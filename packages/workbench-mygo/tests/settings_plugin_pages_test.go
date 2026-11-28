@@ -827,6 +827,7 @@ func browseFixtureWithUpdates(t *testing.T, makers, updated map[string]string, i
 		plugin["maker"] = makers[id]
 		plugin["updated"] = updated[id]
 		plugin["categories"] = []string{"terminal"}
+		plugin["package"] = "@x/" + id
 	}
 	plugins := &pluginsHost{registry: "file:///registry/index.json", index: index}
 	plugins.plugins = map[string]map[string]any{}
@@ -888,5 +889,14 @@ func TestThePageBeforeInstallationShowsTheCategoryMakerAndUpdate(t *testing.T) {
 		if !f.tester.HasText(want) {
 			t.Fatalf("the page before installation has no %q, texts %q", want, f.tester.Texts())
 		}
+	}
+}
+
+// The Use row of an installed plugin reads its package, not its id, after its category and before its version (docs/spec/settings.md#plugin-page).
+func TestTheUseRowMetaReadsThePackageOfThePlugin(t *testing.T) {
+	f := browseFixtureWithUpdates(t, map[string]string{"aaa": "soksak"}, map[string]string{"aaa": "2026-05-01"}, "aaa")
+	f.run("core.settings-tab.plugin", map[string]any{"plugin": "aaa"})
+	if !f.tester.HasText("@x/aaa · 설치 1.0.0 · 최신") {
+		t.Fatalf("the Use row has no package meta line, texts %q", f.tester.Texts())
 	}
 }

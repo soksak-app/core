@@ -860,7 +860,12 @@ func useMeta(s *Shell, row PluginRow) string {
 	if loaded := s.loadedPlugin(row.ID); loaded != nil && len(loaded.Categories) > 0 {
 		parts = append(parts, s.settings.Catalog.CategoryLabel(loaded.Categories[0]))
 	}
-	parts = append(parts, row.ID, "설치 "+row.Installed.Version)
+	// default: a plugin without a registry package shows its id (docs/spec/settings.md#plugin-page).
+	pkg := row.ID
+	if row.Package != nil && *row.Package != "" {
+		pkg = *row.Package
+	}
+	parts = append(parts, pkg, "설치 "+row.Installed.Version)
 	if update, err := hasUpdate(row); err == nil && update {
 		parts[len(parts)-1] += " · 배포 " + *row.Latest
 	} else {

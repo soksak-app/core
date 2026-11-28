@@ -11,6 +11,7 @@
 - F1290-26: The shell modules draw through the component set, and the component check passes on the series head.
 - F1250-4-13-6: mygo refuses a plugin page item of a component that only core pages compose as outside the component set, as the reader of plugin.json does.
 - F1290-11-1-1: The title bar row is 38 points high in both hosts, the design height, from the declared chrome metric `chrome-h`; the surface tests read the declarations of the request that holds the surfaces.
+- F1217-17-9-10: The Use row of an installed plugin shows the package of its registry entry in its meta line on web and mygo.
 - F1217-17-9-9: The page of a plugin before installation shows the category, the maker and the update date of its registry entry on web and mygo.
 - F1332: The web page reads the plugin state again on plugins-folders-changed, so the state that it shows holds the new folder count.
 - F1250-4-13-5: the mygo test of the refusal of an undrawn component names Folder, because Badge is drawn.

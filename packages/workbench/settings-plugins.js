@@ -73,7 +73,8 @@ export function nameOfPlugin(id) {
 export function useMetaOf(item) {
   const categories = Object.entries(pluginCategories()).filter(([, plugins]) => plugins.some((plugin) => plugin.id === item.id)).map(([name]) => categoryLabel(name)).join(", ");
   const version = `설치 ${item.installed.version}${hasUpdate(item) ? ` · 배포 ${item.latest}` : " · 최신"}`;
-  return [categories, item.id, version, item.sidecars.length > 0 ? `사이드카 ${sidecarText(item.sidecars)}` : ""].filter(Boolean).join(" · ");
+  // default: a plugin without a registry package shows its id (docs/spec/settings.md#plugin-page).
+  return [categories, item.package ?? item.id, version, item.sidecars.length > 0 ? `사이드카 ${sidecarText(item.sidecars)}` : ""].filter(Boolean).join(" · ");
 }
 
 /** The label of a plugin category: its value in categoryLabels of workbench.json, or its name when the declaration gives none (docs/spec/settings.md#plugins). */

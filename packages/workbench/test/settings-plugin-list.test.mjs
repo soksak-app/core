@@ -71,3 +71,9 @@ test("a browse row shows the category label, the maker and the update date as it
   const meta = el.querySelector(".set-caption:not(:first-of-type)") ?? [...el.querySelectorAll(".set-caption")].at(-1);
   assert.equal(meta.textContent, "터미널 · soksak · 업데이트 2026-03-01", "the meta line is the category label, the maker and the update date");
 });
+
+test("the Use meta line of an installed plugin reads its package, not its id", async () => {
+  const { useMetaOf } = await import("../settings-plugins.js");
+  const meta = useMetaOf({ id: "aa", package: "@x/aa", installed: { version: "1.0.0", enabled: true }, latest: "1.0.0", sidecars: [] });
+  assert.equal(meta, "@x/aa · 설치 1.0.0 · 최신", `the Use meta line is ${JSON.stringify(meta)}`);
+});
