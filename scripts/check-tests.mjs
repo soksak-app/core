@@ -162,7 +162,7 @@ lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-rang
     "packages/client/testing/**/*.js",
     "packages/client/bench/**/*.mjs",
   ], ["packages/client/test/**/*.mjs"]),
-  lane("mygo workbench layout", "go", ["packages/workbench-mygo/src/**/*.go"], ["packages/workbench-mygo/tests/**/*.go", "packages/workbench-mygo/src/notice_kind_color_test.go", "packages/workbench-mygo/src/plugin_folders_test.go", "packages/workbench-mygo/src/settings_declared_test.go", "packages/workbench-mygo/src/notice_glyph_test.go", "packages/workbench-mygo/src/notice_motion_test.go", "packages/workbench-mygo/src/accounts_error_test.go", "packages/workbench-mygo/src/settings_segment_box_test.go", "packages/workbench-mygo/src/settings_button_weight_test.go", "packages/workbench-mygo/src/accounts_row_design_test.go", "packages/workbench-mygo/src/accounts_form_design_test.go", "packages/workbench-mygo/src/accounts_kind_tip_test.go", "packages/workbench-mygo/src/accounts_source_test.go", "packages/workbench-mygo/src/host_calls_folder_save_test.go", "packages/workbench-mygo/src/metrics_read_test.go", "packages/workbench-mygo/src/notice_panel_metrics_test.go", "packages/workbench-mygo/src/settings_language_label_test.go", "packages/workbench-mygo/src/settings_look_rows_test.go", "packages/workbench-mygo/src/settings_look_shape_test.go", "packages/workbench-mygo/src/settings_look_test.go", "packages/workbench-mygo/src/settings_installed_declared_test.go", "packages/workbench-mygo/src/settings_look_text_size_test.go", "packages/workbench-mygo/src/settings_number_text_test.go", "packages/workbench-mygo/src/settings_step_test.go", "packages/workbench-mygo/src/settings_slider_step_test.go"]),
+  lane("mygo workbench layout", "go", ["packages/workbench-mygo/src/**/*.go"], ["packages/workbench-mygo/tests/**/*.go", "packages/workbench-mygo/src/notice_kind_color_test.go", "packages/workbench-mygo/src/plugin_folders_test.go", "packages/workbench-mygo/src/settings_declared_test.go", "packages/workbench-mygo/src/notice_glyph_test.go", "packages/workbench-mygo/src/notice_motion_test.go", "packages/workbench-mygo/src/accounts_error_test.go", "packages/workbench-mygo/src/settings_needs_unloaded_test.go", "packages/workbench-mygo/src/settings_field_error_test.go", "packages/workbench-mygo/src/home_hint_color_test.go", "packages/workbench-mygo/src/settings_segment_box_test.go", "packages/workbench-mygo/src/settings_button_weight_test.go", "packages/workbench-mygo/src/accounts_row_design_test.go", "packages/workbench-mygo/src/accounts_form_design_test.go", "packages/workbench-mygo/src/accounts_kind_tip_test.go", "packages/workbench-mygo/src/accounts_source_test.go", "packages/workbench-mygo/src/host_calls_folder_save_test.go", "packages/workbench-mygo/src/metrics_read_test.go", "packages/workbench-mygo/src/notice_panel_metrics_test.go", "packages/workbench-mygo/src/settings_language_label_test.go", "packages/workbench-mygo/src/settings_look_rows_test.go", "packages/workbench-mygo/src/settings_look_shape_test.go", "packages/workbench-mygo/src/settings_look_test.go", "packages/workbench-mygo/src/settings_installed_declared_test.go", "packages/workbench-mygo/src/settings_look_text_size_test.go", "packages/workbench-mygo/src/settings_number_text_test.go", "packages/workbench-mygo/src/settings_step_test.go", "packages/workbench-mygo/src/settings_slider_step_test.go"]),
   // The C file is the fault injection library that test/folder-wait-stream-start.test.mjs compiles and loads into its child process.
   lane("window check harness", "js-ts", ["packages/window-check/*.mjs", "packages/window-check/platform/*.mjs", "packages/window-check/platform/*/*.mjs", "packages/window-check/fixtures/*.mjs", "packages/window-check/fixtures/*/*.mjs"], ["packages/window-check/test/**/*.mjs", "packages/window-check/test/platform/darwin/*.c", "packages/window-check/test/fixtures/*.json"], { testExtensions: new Set([".mjs", ".c", ".json"]), sharedTests: true }),
   // The start probe that @soksak/window-check ships for the checks of plugin repositories.
@@ -186,7 +186,7 @@ lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-rang
   lane("Wails framework adapter", "go", ["packages/host/wailsv3/src/**/*.go"], ["packages/host/wailsv3/tests/**/*.go"], { sharedTests: true }),
   lane("mygo framework adapter", "go", ["packages/host/mygo/src/**/*.go"], ["packages/host/mygo/tests/**/*.go", "packages/host/mygo/src/frames_test.go", "packages/host/mygo/src/frontend_test.go", "packages/host/mygo/src/workbench_test.go"], { sharedTests: true }),
   lane("empty mygo window benchmark", "go", ["packages/host/mygo/benchmark/empty_window.go", "packages/host/mygo/benchmark/platform/darwin/main.go"], ["packages/host/mygo/benchmark/empty_window_test.go"], { sharedTests: true }),
-  lane("Wails command line", "go", ["packages/sok/go/src/**/*.go"], ["packages/sok/go/tests/**/*.go", "packages/sok/go/src/manifest_programs_test.go", "packages/sok/go/src/manifest_accounts_test.go", "packages/sok/go/src/diagnostics_test.go", "packages/sok/go/src/dev_test.go", "packages/sok/go/src/wailsv3_test.go", "packages/sok/go/src/mygo_test.go", "packages/sok/go/src/identity_test.go", "packages/sok/go/src/debug_test.go", "packages/sok/go/src/event_log_loss_test.go", "packages/sok/go/src/event_log_idle_test.go"], { sharedTests: true }),
+  lane("Wails command line", "go", ["packages/sok/go/src/**/*.go"], ["packages/sok/go/tests/**/*.go", "packages/sok/go/src/manifest_programs_test.go", "packages/sok/go/src/manifest_values_test.go", "packages/sok/go/src/manifest_accounts_test.go", "packages/sok/go/src/diagnostics_test.go", "packages/sok/go/src/dev_test.go", "packages/sok/go/src/wailsv3_test.go", "packages/sok/go/src/mygo_test.go", "packages/sok/go/src/identity_test.go", "packages/sok/go/src/debug_test.go", "packages/sok/go/src/event_log_loss_test.go", "packages/sok/go/src/event_log_idle_test.go"], { sharedTests: true }),
   lane("Tauri command line", "rust", ["packages/sok/rust/src/**/*.rs"], ["packages/sok/rust/tests/**/*.rs", "packages/sok/rust/src/manifest_programs_test.rs", "packages/sok/rust/src/manifest_accounts_test.rs", "packages/sok/rust/src/manifest_categories_test.rs", "packages/sok/rust/src/event_log_lock_test.rs", "packages/sok/rust/src/event_log_flush_test.rs", "packages/sok/rust/src/debug_test.rs", "packages/sok/rust/src/event_log_loss_test.rs", "packages/sok/rust/src/process_wait_test.rs", "packages/sok/rust/src/platform/*/process_wait_signal_test.rs"]),
   lane("Wails application bootstrap", "go", ["apps/wailsv3/src/main.go"], ["e2e/**/*.mjs", "e2e/platform/platform.js", "e2e/fixtures/*/*/plugin.json", "e2e/fixtures/*/*/ui/*.js", "e2e/fixtures/*/*/ui/*.html", "e2e/fixtures/sidecars/*/sidecar.json", "e2e/fixtures/sidecars/*/build.rs", "e2e/fixtures/sidecars/*/src/*.rs"], { testLanguage: "js-ts", testExtensions: FIXTURE_TEST_EXTENSIONS, sharedTests: true }),
   lane("mygo application bootstrap", "go", ["apps/mygo/src/main.go"], ["packages/host/mygo/tests/framework_test.go"], { sharedTests: true }),
@@ -295,6 +295,96 @@ lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-rang
 // The inventory remains structural, and the behavior is proved by the referenced test.
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
+  {
+    id: "F1313-7",
+    implementation: [
+      { file: "packages/plugin-api/index.js", symbol: "function checkSettingItem(" },
+      { file: "packages/sok/go/src/manifest.go", symbol: "func checkSettingComponent(" },
+      { file: "packages/sok/rust/src/manifest.rs", symbol: "fn check_setting_component(" },
+    ],
+    tests: [
+      { file: "packages/plugin-api/test/validate.test.mjs", id: "a Select takes two or more values and a Segmented takes two or three" },
+      { file: "packages/sok/go/src/manifest_values_test.go", id: "TestSelectTakesTwoOrMoreValuesAndSegmentedTwoOrThree" },
+      { file: "packages/sok/rust/src/manifest_categories_test.rs", id: "plugin_setting_select_takes_two_or_more_values_and_segmented_two_or_three" },
+    ],
+    expected: "A Select setting takes two or more values and a Segmented setting takes two or three, in the plugin API and both command lines.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1320",
+    implementation: [
+      { file: "packages/workbench-mygo/src/components_settings.go", symbol: "func (s *Shell) fieldErrorColor()" },
+      { file: "packages/workbench-mygo/src/components_settings.go", symbol: "func (s *Shell) drawTextControl(" },
+    ],
+    tests: [
+      { file: "packages/workbench-mygo/src/settings_field_error_test.go", id: "TestTheFieldErrorLineAndInvalidBorderDrawTheErrorToken" },
+      { file: "packages/workbench-mygo/tests/settings_error_colour_pixel_test.go", id: "TestTheBlankSetNameHelpErrorIsDrawnInTheErrorToken" },
+      { file: "packages/workbench-mygo/tests/settings_error_colour_pixel_test.go", id: "TestTheInvalidSetNameBorderIsDrawnInTheErrorToken" },
+      { file: "packages/workbench/test/error-display.test.mjs", id: "the error color is used only by the elements of the error display path and the controls that the design draws in it" },
+    ],
+    expected: "A field error of a setting draws its line and an invalid border in the error token, and the error color is used only by the error display path and the design controls.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1340",
+    implementation: [
+      { file: "packages/workbench-mygo/src/components_settings.go", symbol: "func (s *Shell) drawSettingsBody(" },
+    ],
+    tests: [
+      { file: "packages/workbench-mygo/tests/settings_tab_view_test.go", id: "TestAPluginPageKeepsThePositionOfTheWheel" },
+      { file: "packages/workbench-mygo/tests/settings_tab_view_test.go", id: "TestThePositionOfThePaneHoldsUntilAnotherPageShows" },
+    ],
+    expected: "The settings body reveals only the group that the page names, and a plugin page keeps the position of the wheel.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1342",
+    implementation: [
+      { file: "packages/sok/rust/src/manifest_accounts_test.rs", symbol: "fn accounts_manifest(" },
+      { file: "packages/sok/rust/src/manifest_categories_test.rs", symbol: "fn view_with(" },
+      { file: "packages/sok/rust/src/manifest_categories_test.rs", symbol: "fn sections_with(" },
+      { file: "packages/sok/rust/src/manifest_programs_test.rs", symbol: "fn programs_manifest(" },
+    ],
+    tests: [
+      { file: "packages/sok/rust/src/manifest_categories_test.rs", id: "categories_and_requires_refuse_each_invalid_value_with_its_reason" },
+    ],
+    expected: "The probe plugins of the manifest tests carry a maker, so the probes refuse only the field they test.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1344",
+    implementation: [
+      { file: "packages/host/go/src/main_test.go", symbol: "func runOnMainThread(" },
+    ],
+    tests: [
+      { file: "packages/host/go/src/main_thread_failure_test.go", id: "TestMainThreadStepFailureEndsTheRunWithItsReason" },
+    ],
+    expected: "A failed main-thread step ends the process with its reason, and the run does not continue after it.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1345",
+    implementation: [
+      { file: "packages/host/go/src/view_probe_test.go", symbol: "func newViewProbe(" },
+    ],
+    tests: [
+      { file: "packages/host/go/src/documents_reload_bindings_test.go", id: "TestAReloadKeepsEachViewBoundToItsOwnSurface" },
+    ],
+    expected: "The view fixtures are read before the main-thread step, and a reload keeps each view bound to its own surface.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1346",
+    implementation: [
+      { file: "packages/workbench-mygo/src/host_calls.go", symbol: "func (c *Calls) CallInOrder(" },
+      { file: "packages/workbench-mygo/src/host_calls.go", symbol: "func (c *Calls) AfterOrder(" },
+    ],
+    tests: [
+      { file: "packages/workbench-mygo/tests/host_calls_test.go", id: "TestAStepAfterAnOrderRunsAfterTheAnswerOfItsCall" },
+    ],
+    expected: "A step after an ordered call runs after the answer of that call is posted.",
+    levels: ["unit"],
+  },
   {
     id: "F1324",
     implementation: [
