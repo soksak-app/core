@@ -326,7 +326,7 @@
 - 분류 칩(요소 `core.settings-tab.browse-category`)은 검색 줄 아래에 있다. `전체`와 `workbench.json`의 `categoryLabels`에 있는 plugin 분류 열 개를 그 선언이 나열한 순서대로 보인다(`agent`, `terminal`, `edit`, `web`, `git`, `lang`, `data`, `side`, `theme`, `tool`, 디자인의 순서다). 칩 순서의 출처는 이 선언의 순서뿐이다. 각 칩은 검색, 세그먼트, 스위치가 남기는 카탈로그 플러그인 중 그 분류의 개수를 보인다. 그런 플러그인이 없는 칩은 `전체`를 빼고 비활성이다. 고른 분류의 칩이 켜져 있다. 누르면 `core.settings-tab.browse {category}`를 실행하며 값은 `all` 또는 분류 이름이다.
 - 세그먼트 `모두`, `공식`, `커뮤니티`(요소 `core.settings-tab.browse-maker`)는 `core.settings-tab.browse {maker}`를 실행하며 값은 `all`, `official`, `community`다. `official`은 만든 이가 `soksak`인 카탈로그 플러그인이고, `community`는 그 밖의 모든 플러그인이다.
 - 스위치 `설치한 것 숨기기`(기본 끔)는 `core.settings-tab.browse {hideInstalled}`를 실행한다.
-- 개수 줄은 `<N>개`를 보이며, 검색어, 세그먼트, 칩이나 스위치가 목록을 거르면 `<shown> / <N>개`를 보인다.
+- 개수 줄은 `<N>개`를 보이며, 검색어, 세그먼트, 칩이나 스위치가 목록을 거르면 `<matched>개 / <N>`을 보인다. `<matched>`는 필터가 남기는 카탈로그 행 수이고, 첫 페이지의 행 수가 아니다(디자인의 개수).
 
 행 하나가 카탈로그 플러그인 하나다. 행은 이름(버튼, 굵게), 필요한 플러그인이 설치되지 않았으면 배지 `<id> 필요`(warn), 한 줄 설명, 메타 줄 `<package> · v<latest>`를 보인다. 버전을 모르는 부분은 빼며, 설치된 행과 같다. 행의 오른쪽에는 다음이 보인다.
 

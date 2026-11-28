@@ -119,3 +119,55 @@ func TestCategoryOrderIsTheDeclaredOrderOfCategoryLabels(t *testing.T) {
 		t.Fatalf("the declared order is %v, want %v", order, want)
 	}
 }
+
+// TestBrowseCountLineShowsTheRowsThatTheFilterKeeps checks that the count line of Browse, while a filter applies, shows the rows that the
+// filter keeps, not the rows of the first page: 35 rows match the query and the page shows 30, so the line reads 35개 / 35 as the design
+// draws it (docs/spec/settings.md#browse).
+func TestBrowseCountLineShowsTheRowsThatTheFilterKeeps(t *testing.T) {
+	_, s := browseShell(t, 35, func(map[string]any) {})
+	s.settingsTab.browse.query = "p"
+	b := &settingsBuilder{model: &settingsModel{labels: map[string]string{}}, counts: map[string]int{}, descriptions: map[string]string{}}
+	if err := s.buildBrowse(b); err != nil {
+		t.Fatalf("the page Browse is refused: %v", err)
+	}
+	var lines []string
+	for _, group := range b.model.groups {
+		for _, row := range group.rows {
+			if row.description != "" {
+				lines = append(lines, row.description)
+			}
+		}
+	}
+	want := "35개 / 35"
+	for _, line := range lines {
+		if line == want {
+			return
+		}
+	}
+	t.Fatalf("the count line of Browse is %q among %q, want %q", "", lines, want)
+}
+
+// TestBrowseSortLabelsNameEveryChoice checks that the select 정렬 of Browse has a label for each choice, so the default choice installs
+// shows its text 설치 많은 순 as the design draws it (docs/spec/settings.md#browse).
+func TestBrowseSortLabelsNameEveryChoice(t *testing.T) {
+	model := browseModel(t, 3, func(map[string]any) {})
+	var sort *SettingsControl
+	for _, group := range model.groups {
+		for _, row := range group.rows {
+			for _, control := range row.controls {
+				if control.Name == "core.settings-tab.browse-sort" {
+					sort = control
+				}
+			}
+		}
+	}
+	if sort == nil {
+		t.Fatal("Browse draws no control core.settings-tab.browse-sort")
+	}
+	want := map[string]string{"installs": "설치 많은 순", "updated": "최근 업데이트 순", "name": "이름 순"}
+	for choice, label := range want {
+		if got := sort.labels[choice]; got != label {
+			t.Fatalf("the sort choice %s has label %q, want %q", choice, got, label)
+		}
+	}
+}

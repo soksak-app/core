@@ -563,7 +563,7 @@ func browseCategoryCounts(rows []PluginRow, choices []string) map[string]int {
 func (s *Shell) browseHeadRows(b *settingsBuilder, commands []string) []settingsRow {
 	w := &s.settingsTab
 	browse := commands[0]
-	catalog, _, shown := s.browseMatches()
+	catalog, matched, _ := s.browseMatches()
 	search := b.add(SettingsControl{Name: "core.settings-tab.browse-search", Key: text("browse-query"), Value: text(w.browse.query),
 		Command: settingCommand(browse, nil), kind: controlText, param: "query", searchable: true, Label: "이름, 기능, 만든 이로 찾기"})
 	makers := b.add(SettingsControl{Name: "core.settings-tab.browse-maker", Key: text("browse-maker"), Value: text(w.browse.maker), Options: settingsBrowseMakers,
@@ -571,7 +571,7 @@ func (s *Shell) browseHeadRows(b *settingsBuilder, commands []string) []settings
 		labels: map[string]string{"all": "모두", "official": "공식", "community": "커뮤니티"}})
 	order := b.add(SettingsControl{Name: "core.settings-tab.browse-sort", Key: text("browse-sort"), Value: text(w.browse.sort), Options: settingsBrowseSorts,
 		Label: "정렬", Command: settingCommand(browse, nil), kind: controlSelect, param: "sort",
-		labels: map[string]string{"updated": "최근 업데이트 순", "name": "이름 순"}})
+		labels: map[string]string{"installs": "설치 많은 순", "updated": "최근 업데이트 순", "name": "이름 순"}})
 	hide := hideInstalledSwitch(b, w.browse.hideInstalled, browse)
 	_, base := s.browseBase()
 	choices := s.settings.Catalog.BrowseCategories()
@@ -587,7 +587,8 @@ func (s *Shell) browseHeadRows(b *settingsBuilder, commands []string) []settings
 		Command: settingCommand(browse, nil), kind: controlChips, param: "category", labels: labels, counts: counts})
 	count := fmt.Sprintf("%d개", len(catalog))
 	if strings.TrimSpace(w.browse.query) != "" || w.browse.hideInstalled || w.browse.maker != "all" || w.browse.category != "all" {
-		count = fmt.Sprintf("%d / %d개", len(shown), len(catalog))
+		// The count line of the design shows the rows that the filter keeps, not the rows of the first page (docs/spec/settings.md#browse).
+		count = fmt.Sprintf("%d개 / %d", len(matched), len(catalog))
 	}
 	return []settingsRow{{controls: []*SettingsControl{search, order}}, {controls: []*SettingsControl{category}}, {controls: []*SettingsControl{makers}}, {controls: []*SettingsControl{hide}}, {description: count}}
 }

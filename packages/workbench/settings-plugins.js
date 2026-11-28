@@ -325,8 +325,8 @@ function browseRows() {
  * command is the command of the head (docs/spec/settings.md#special-components).
  */
 export function browseHeadRows([browse]) {
-  const { all, shown, counts } = browseRows();
-  return [browseHead(all, shown, counts, browse)];
+  const { all, matched, counts } = browseRows();
+  return [browseHead(all, matched, counts, browse)];
 }
 
 /**
@@ -378,9 +378,15 @@ function installsLabel(count) {
   return `${(count / 1000).toFixed(count >= 10000 ? 0 : 1)}k`;
 }
 
+/** The count line of Browse: the catalog count, or while a filter applies, the rows that the filter keeps over the catalog count, as the
+ * design draws it (docs/spec/settings.md#browse). */
+export function browseCountLine(matched, total, filtered) {
+  return filtered ? `${matched}개 / ${total}` : `${total}개`;
+}
+
 /** BrowseHead: the search and the select Sort, the chips of the categories with their counts, and the segment of the maker, the switch and
  * the count line (docs/spec/settings.md#browse). */
-function browseHead(all, shown, counts, command) {
+function browseHead(all, matched, counts, command) {
   const hide = state.browse.hideInstalled;
   const query = state.browse.query.trim().toLowerCase();
   const maker = state.browse.maker;
@@ -402,7 +408,7 @@ function browseHead(all, shown, counts, command) {
     expose: "core.settings-tab.browse-hide", command, params: { query: state.browse.query, maker, category }, valueName: "hideInstalled", label: "설치한 것 숨기기",
   });
   const filtered = query !== "" || hide || maker !== "all" || category !== "all";
-  const count = caption(filtered ? `${shown.length} / ${all.length}개` : `${all.length}개`);
+  const count = caption(browseCountLine(matched.length, all.length, filtered));
   const top = controlLine([search, order], "set-browse-top");
   const sub = controlLine([makers, switchEl, count], "set-browse-sub");
   return plugBrowseHead([row({ label: "", control: top, key: "browse-top" }), row({ label: "", control: chips, key: "browse-category" }), row({ label: "", control: sub, key: "browse-sub" })]);
