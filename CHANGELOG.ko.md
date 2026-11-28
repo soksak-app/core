@@ -23,7 +23,6 @@
 - F1217-17-9-7: plugin 메타 줄이 `workbench.json`의 `categoryLabels`에서 온 category label을 web과 mygo에서 보인다.
 - F1334-6: Text는 validate 줄이 거부한 값을 저장하지 않는다. 필드는 입력한 text를 남기고 command를 실행하지 않는다. address는 host가 있어야 한다.
 - F1217-17-4-2: 메모리 지연은 디자인의 범위인 5부터 480분까지를 명세와 두 선언에서 받는다.
-- F1217-17-4: 프로젝트 범위에서 동작 페이지가 메모리와 알림 그룹을 유지하고, 전역 전용 행을 mygo에서 비활성으로 그린다. 웹 페이지와 같다.
 - F1250-4-7-2-6: web 세트 카드의 caption은 디자인의 도움말 text, fg3의 set-text-help, weight 400이다.
 - F1337-3, F1337-5: checklist에서 F1217-17-24-5의 catalog signature와 F1294-1의 label metric을 선언된 stepper step과 F1291로 대체되었다고 종료한다.
 - F1250-4-7-2-6: web 세트 카드의 섹션 없음과 삭제 caption은 디자인의 도움말 text, fg3의 set-text-help와 weight 400이다. 쓰는 곳 줄은 이름 줄의 weight를 유지한다.
