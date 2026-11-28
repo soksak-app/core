@@ -103,10 +103,12 @@ func (s *Shell) drawNoticeHead(c *ui.Context) {
 func (s *Shell) drawNoticeFilters(c *ui.Context, counts map[string]int) {
 	// The filters form a radio group, and the switch Quiet stands at the right end of the row (docs/spec/notifications.md#notice-center).
 	noticeFilterRow(c, s, func() {
+		// The filters are the segment choices of the design (.c-seg-b), drawn with the look of the settings segments.
+		pane := s.readSettingsPane()
 		for _, filter := range noticeFilters {
 			label := fmt.Sprintf("%s %d", noticeFilterLabel[filter], counts[filter])
 			button := s.binder.Press(c, "core.notices.filter", "core.notices.filter", filter, map[string]any{"filter": filter}).Role(ui.RoleRadio)
-			s.uiButton(c, button, label, filter == s.errors.noticeFilter)
+			s.segmentChoice(c, button, label, filter == s.errors.noticeFilter, pane)
 		}
 		noticeSpacer(c)
 		// The switch core.notices.quiet runs core.settings.set with the patch of quietToasts.

@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-28
+- F1217-18-9-8-1: 알림 센터 필터를 설정 segment 선택으로 그려서 선택된 필터가 강조색 전체로 채워지지 않는다.
 - F1239-8-6-2-1: 비활성 Stepper 안 step의 불투명도는 settings.css의 literal이 아니라 선언된 토큰 set-step-in-disabled-opacity다.
 - F1217-18-9-8: nav 항목, 꺼진 segment 선택, step 버튼, ghost 버튼, 테마 이름의 기본 상태가 fg2로 그려진다.
 

@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-28
+- F1217-18-9-8-1: The notice center filters are drawn as the settings segment choices, so the selected filter no longer fills with the full accent.
 - F1239-8-6-2-1: The inside-disabled step opacity of the Stepper is the declared token set-step-in-disabled-opacity, not a literal in settings.css.
 - F1217-18-9-8: The default states of the nav item, the off segment choice, the step button, the ghost button and the theme name draw fg2.
 
