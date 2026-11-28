@@ -16,7 +16,10 @@ import (
 func TestViewCallCapturesARegionAndRepliesWithTheHostID(t *testing.T) {
 	const id = "0123456789abcdef0123456789abcdef"
 	stored := &surfaceHost{}
-	stored.calls = map[string]workbench.HostCall{"documentCapture": func(context.Context, json.RawMessage) (any, error) {
+	stored.calls = map[string]workbench.HostCall{"documentCapture": func(_ context.Context, argument json.RawMessage) (any, error) {
+		stored.hostNameMu.Lock()
+		defer stored.hostNameMu.Unlock()
+		stored.hostName = append(stored.hostName, "documentCapture "+string(argument))
 		return map[string]any{"id": id}, nil
 	}}
 	f := surfaceShellOn(t, installedDocument, stored)
