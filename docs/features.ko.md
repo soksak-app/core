@@ -6346,7 +6346,7 @@ macOS의 터미널 키보드 전달을 수정했다(2026-09-20). Tauri의 빈 �
   - [-] F1338-2 — P1, F1338의 하위: Closed: main는 제목을 두 번 그린다. settings-plugins.js가 sideList에 `title`을 넘기고, 그 행 라벨이 행 위의 두 번째 제목이 된다. 시리즈는 order()가 sideList를 대체할 때(F1217-17-23) 그 인자를 없앴다. 가드 settings-side-group-title.test.mjs는 시리즈에서 제목 하나를 단정하고, main 프로브에서는 H3 그룹 제목과 SPAN 행 라벨이 보인다.
 - [o] F1342 — P1: Rust manifest test의 probe plugin은 계약이 요구하는 `maker`를 가진다(docs/spec/plugins.md#pluginjson). Red: `manifest::` test 7개가 `plugin probe: maker is required`로 panic했다. Green: `cargo test --lib manifest::`가 9개를 통과한다.
 - [o] F1343 — P1: workbench 패키지는 `settings-account-list.js`를 `files`에 선언한다. 그래서 exposure 검사가 계정 행의 `data-expose` 이름을 읽는다. Red: 선언이 없으면 `exposure.test.mjs`가 `core.settings-tab.account-login`에서 실패한다. Green: `exposure.test.mjs`가 통과한다.
-- [~] F1330 — P1, F1250의 일부: settings tab의 보이는 모든 상태는 선언된 status 또는 command를 가지고, 스펙이 이름 붙인 디자인 상태는 두 host에 모두 있다. 하위: -1 범주와 찾아보기 선택, -2 런처·빠른 선택·최근·탐색기 빈 상태, -3 설정 검색 요소, -4 빈·오류·경고 상태.
+- [o] F1330 — P1, F1250의 일부: settings tab의 보이는 모든 상태는 선언된 status 또는 command를 가지고, 스펙이 이름 붙인 디자인 상태는 두 host에 모두 있다. 하위: -1 범주와 찾아보기 선택, -2 런처·빠른 선택·최근·탐색기 빈 상태, -3 설정 검색 요소, -4 빈·오류·경고 상태.
   - [-] F1330-1 — 닫음: command `core.settings-tab.nav {page}`가 설정 범주와 찾아보기(look, workspace, sets, behavior, agents, diag, installed, browse, plugin)를 고른다. 두 exposure 사본에 선언되어 있으므로 선언을 더하지 않았다.
   - [-] F1330-2 — 닫음: 스펙은 프로젝트 홈(`core.home.*`, docs/spec/projects.md#project-home)을 채택한다. 디자인이 그 옆에 보이는 VSCode 방식 대안 배치는 계약에 없으므로 빠른 선택, 최근, 탐색기 빈 상태는 선언이 없다.
   - [-] F1330-3 — 닫음: 설정 검색 요소는 `core.settings-tab.find`이며 두 exposure 사본에 선언되어 있다. 선언을 더하지 않았다.
