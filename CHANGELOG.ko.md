@@ -39,6 +39,7 @@
 - F1328-3: `mode`의 mygo Segmented 테스트가 선언된 세 segment dark, light, system을 기대한다.
 - F1360: 언어 case rust-sok-registry가 기대 테스트 수 13을 선언한다. 테스트 파일이 선언한 수와 같다.
 - F1362-4-1: Go Frontend port는 SetBackground를 가지고, mygo와 Wails 창은 배경을 #rrggbb 색으로 정하며 다른 값은 거부한다.
+- F1362-5: gpuikit Frontend는 열린 main web view의 배경을 정하므로 `set_background`가 색을 거부하지 않고 적용한다.
 - F1362-3: mygo host는 host.call `motion`에 창의 reduced motion override로 답한다. wailsv3 host와 같다.
 - F1362-2: gpuikit runtime은 host.call `projectClone`을 받고, dispatch는 `project_clone`으로 저장소 복제에 답한다. tauriv2와 같다.
 - F1362-1: gpuikit runtime은 host.call `motion`을 받고, dispatch는 창의 reduced motion override로 답한다. tauriv2와 같다.

@@ -239,10 +239,18 @@ impl port::Frontend for Frontend {
         self.with_window(move |window| crate::platform::set_title(window, &title))
     }
 
-    // The gpuikit window takes its background when it opens, and no call changes the background of an open webview, so the
-    // answer is an explicit refusal rather than a silent success (docs/spec/host-contract.md#contract-cases).
-    fn set_background(&self, _background: Option<port::Color>) -> port::Result<()> {
-        Err(port::Error::from("set_background is not implemented on gpuikit: the window background is set when the window opens"))
+    fn set_background(&self, background: Option<port::Color>) -> port::Result<()> {
+        let Some(background) = background else {
+            return Ok(());
+        };
+        let view = self
+            .record
+            .raw_webview(&self.record.label)
+            .ok_or_else(|| port::Error::from(format!("webview {} is not open", self.record.label)))?
+            as usize;
+        service::on_main(move || crate::platform::set_webview_background(view as *mut WebView, background))
+            .map_err(port::Error::from)?
+            .map_err(port::Error::from)
     }
 
     fn show(&self) -> port::Result<()> {
@@ -515,5 +523,28 @@ impl Frontend {
 fn self_record_remove(label: &str) {
     if let Some((record, _)) = record_of_webview(label) {
         record.remove_webview(label);
+    }
+}
+
+#[cfg(test)]
+mod background_tests {
+    use super::*;
+    use soksak_host::framework::Frontend as _;
+
+    // contract: page.start.window-background-from-stored-theme
+    #[test]
+    fn a_missing_background_leaves_the_webview_as_it_is() {
+        let frontend = Frontend::new(Arc::new(Record::new("main".into())));
+        assert!(frontend.set_background(None).is_ok());
+    }
+
+    // contract: page.start.window-background-from-stored-theme
+    #[test]
+    fn a_background_without_an_open_webview_names_the_missing_webview() {
+        let frontend = Frontend::new(Arc::new(Record::new("main".into())));
+        let error = frontend
+            .set_background(Some(port::Color(0x10, 0x11, 0x17, 0xff)))
+            .expect_err("a window without an open webview has no background to set");
+        assert_eq!(format!("{error}"), "webview main is not open");
     }
 }
