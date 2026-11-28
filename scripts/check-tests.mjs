@@ -3327,6 +3327,17 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1396",
+    implementation: [
+      { file: "scripts/test-hosts.mjs", symbol: "export function parseContractCases(markdown) {" },
+    ],
+    tests: [
+      { file: "scripts/test/test-hosts.test.mjs", id: "the checked-in English and Korean host contract tables contain unique case ids" },
+    ],
+    expected: "The English and Korean host contract tables parse, and every case has a scope that parseContractCases accepts.",
+    levels: ["unit"],
+  },
+  {
     id: "F1390",
     implementation: [
       { file: "packages/workbench/app.css", symbol: ".sidebar-head{display:flex;align-items:center;gap:var(--sidebar-head-gap)" },
