@@ -738,7 +738,7 @@
 }
 
 .set-btn:hover:not(:disabled) {
-  background: var(--inset);
+  background: var(--bg4);
 }
 
 .set-btn[data-variant="primary"] {
@@ -754,7 +754,7 @@
 }
 
 .set-btn[data-variant="ghost"]:hover:not(:disabled) {
-  background: var(--inset);
+  background: var(--bg4);
   color: var(--fg);
 }
 
@@ -931,7 +931,7 @@
   padding-left: var(--space-2);
   border: var(--bw) solid var(--rule);
   border-radius: var(--set-r-chip);
-  background: var(--inset);
+  background: var(--bg4);
   color: var(--fg);
   font-family: var(--ui-font);
   font-size: var(--set-text-help);
@@ -1260,7 +1260,7 @@
 }
 
 .set-step:hover:not(:disabled) {
-  background: var(--inset);
+  background: var(--bg4);
   color: var(--fg);
 }
 
@@ -1465,7 +1465,7 @@
 }
 
 .set-theme:hover {
-  background: var(--inset);
+  background: var(--bg4);
 }
 
 .set-theme[aria-checked="true"] {

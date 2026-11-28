@@ -213,7 +213,7 @@ func (s *Shell) drawControl(c *ui.Context, control *SettingsControl, pane settin
 		// not loaded has a dashed edge in the muted tone and its name struck through, with the tooltip that names the plugin.
 		// A chip is the .set-chip of the component set: chipH high, the border of the rule color, the chipR corner, and the set-text-help name.
 		chip := s.exposedBox(c, control.Name, "", control.item()).Shrink(0).Height(pane.chipH).Padding(0, pane.fieldPadX).BorderWidth(s.palette.BorderWidth).
-			BorderColor(s.palette.Rule).Radius(pane.chipR).Role(ui.RoleGroup).Label(control.Label)
+			BorderColor(s.palette.Rule).Background(s.palette.Inset).Radius(pane.chipR).Role(ui.RoleGroup).Label(control.Label)
 		if control.missingTip != "" {
 			chip.BorderColor(s.palette.Muted).BorderStyle(ui.BorderDashed).Tooltip(control.missingTip)
 		}
@@ -337,6 +337,9 @@ func (s *Shell) drawSwatch(c *ui.Context, control *SettingsControl, pane setting
 	if on {
 		// The chosen swatch has the chip-on fill of the rail (.set-theme[aria-checked="true"] background chip-on).
 		button.Background(faded(s.palette.Rail, s.metrics.chipOnMix))
+	} else if button.Hovered() {
+		// A hovered swatch takes the inset of the theme (.set-theme:hover background bg4).
+		button.Background(s.palette.Inset)
 	}
 	button.Column().Gap(pane.swatchGap).Padding(pane.swatchPad).Border(s.palette.BorderWidth, frame).Radius(pane.themeSwatchR).Label(control.Label).Children(func() {
 		ui.Box(c).FillWidth().Height(pane.boxH).Background(ui.Hex(colors["bg"])).Border(pane.boxBorder, ui.Hex(colors["edge"])).Radius(pane.themeBoxR).Clip().Children(func() {
@@ -1004,7 +1007,7 @@ func (s *Shell) segmentChoice(c *ui.Context, button ui.Element, label string, on
 // hover lays the inset over the fill, and over danger the faded no color. A small button is button-sm-h high with set-btn-sm-pad at each
 // side of its label at set-text-sm (.set-btn--sm).
 func (s *Shell) buttonLook(variant string, primary, small bool, pane settingsPane) ButtonLook {
-	look := ButtonLook{Edge: s.palette.Edge, Fill: s.palette.Card, Ink: s.palette.Fg, Hover: faded(s.palette.Fg, s.chromePercent("inset-mix")),
+	look := ButtonLook{Edge: s.palette.Edge, Fill: s.palette.Card, Ink: s.palette.Fg, Hover: s.palette.Inset,
 		Border: s.palette.BorderWidth, Radius: s.radiusSmall(), PadY: pane.fieldPadY, PadX: pane.buttonPadX, Gap: pane.btnGap, Text: s.textControl(),
 		Weight: float32(s.options.Declared.ChromeNumber("set-btn-weight", ""))}
 	switch {
