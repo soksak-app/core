@@ -263,7 +263,7 @@
               "offset": 200,
               "event": {
                 "ts_us": 20,
-                "seq": 2,
+                "seq": "$tab-bytes",
                 "level": "debug",
                 "layer": "host",
                 "event": "host.window.created",
@@ -328,6 +328,52 @@
     {
       "reply": {
         "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "logQuery",
+        "payload": {
+          "channel": "other",
+          "level": "loud",
+          "order": "desc",
+          "limit": 500
+        }
+      }
+    },
+    {
+      "reply": {
+        "error": "log query level \"loud\" is not one of error, warn, info, debug, trace"
+      }
+    },
+    {
+      "call": {
+        "name": "overlayPlace",
+        "payload": {
+          "id": "debug",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 1024,
+            "h": 768
+          },
+          "card": {
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "x": 0,
+          "y": 0,
+          "w": 1024,
+          "h": 768
+        }
       }
     },
     {
