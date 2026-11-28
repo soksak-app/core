@@ -5,13 +5,62 @@
   "reason": "The attach creates a document region of a window, which only the native host with a window produces (docs/spec/cases/page-wire/README.md#producer-runs).",
   "variables": {},
   "steps": [
-    { "call": { "name": "documentAttach", "payload": { "document": "page", "interactionState": "BAD", "surface": "tab" } } },
-    { "reply": { "error": "interactionState is not a session history" } },
-    { "call": { "name": "documentAttach", "payload": { "document": "page", "surface": "tab" } } },
-    { "reply": { "result": null } },
-    { "call": { "name": "documentInteractionState", "payload": { "surface": "tab", "document": "page" } } },
-    { "reply": { "result": "S" } },
-    { "call": { "name": "documentAttach", "payload": { "document": "side", "surface": "tab" } } },
-    { "reply": { "error": "region side is gone" } }
+    {
+      "call": {
+        "name": "documentAttach",
+        "payload": {
+          "document": "page",
+          "interactionState": "BAD",
+          "surface": "tab"
+        }
+      }
+    },
+    {
+      "reply": {
+        "error": "interactionState is not a session history"
+      }
+    },
+    {
+      "call": {
+        "name": "documentAttach",
+        "payload": {
+          "document": "page",
+          "surface": "tab"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "documentInteractionState",
+        "payload": {
+          "surface": "tab",
+          "document": "page"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": "S"
+      }
+    },
+    {
+      "call": {
+        "name": "documentAttach",
+        "payload": {
+          "document": "side",
+          "surface": "tab"
+        }
+      }
+    },
+    {
+      "reply": {
+        "error": "region side is gone"
+      }
+    }
   ]
 }

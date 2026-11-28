@@ -4,8 +4,16 @@
   "replay": false,
   "reason": "The host side of the owned session messages lands with the host work of F1062-3; the producer runs this case once the host answers the owned session messages.",
   "variables": {
-    "owned-cid-1": {"type": "string", "example": "8a1f2c3d-4b5e-4f60-8a7b-9c0d1e2f3a4b", "source": "page"},
-    "owned-cid-2": {"type": "string", "example": "8a1f2c3d-4b5e-4f60-8a7b-9c0d1e2f3a4b", "source": "page"},
+    "owned-cid-1": {
+      "type": "string",
+      "example": "8a1f2c3d-4b5e-4f60-8a7b-9c0d1e2f3a4b",
+      "source": "page"
+    },
+    "owned-cid-2": {
+      "type": "string",
+      "example": "8a1f2c3d-4b5e-4f60-8a7b-9c0d1e2f3a4b",
+      "source": "page"
+    },
     "clock-ts-us-1": {
       "type": "integer",
       "example": 1791000000000456
@@ -185,17 +193,28 @@
               "surface": "tab-aaaaa1",
               "root": "/work/project",
               "creation": "c-keep",
-              "size": {"width": 640, "height": 384, "scale": 2},
+              "size": {
+                "width": 640,
+                "height": 384,
+                "scale": 2
+              },
               "plugin": "fixture-session",
               "program": "idle",
-              "params": {"program": "claude", "role": "manager-lead"}
+              "params": {
+                "program": "claude",
+                "role": "manager-lead"
+              }
             },
             {
               "session": "ses-room",
               "surface": "tab-aaaaa3",
               "root": "/work/project",
               "creation": "c-room",
-              "size": {"width": 640, "height": 384, "scale": 2},
+              "size": {
+                "width": 640,
+                "height": 384,
+                "scale": 2
+              },
               "plugin": "fixture-session",
               "program": null,
               "params": null
@@ -205,7 +224,11 @@
               "surface": "tab-zzzzzz",
               "root": "/work/project",
               "creation": "c-gone",
-              "size": {"width": 640, "height": 384, "scale": 2},
+              "size": {
+                "width": 640,
+                "height": 384,
+                "scale": 2
+              },
               "plugin": "fixture-session",
               "program": null,
               "params": null
@@ -215,7 +238,11 @@
               "surface": "tab-aaaaa1",
               "root": "/work/project",
               "creation": "c-orphan",
-              "size": {"width": 640, "height": 384, "scale": 2},
+              "size": {
+                "width": 640,
+                "height": 384,
+                "scale": 2
+              },
               "plugin": "fixture-removed",
               "program": null,
               "params": null
@@ -227,7 +254,11 @@
     {
       "call": {
         "name": "sidecarListen",
-        "payload": {"sidecar": "@scope/fixture-sidecar", "id": "tab-aaaaa1", "on": true}
+        "payload": {
+          "sidecar": "@scope/fixture-sidecar",
+          "id": "tab-aaaaa1",
+          "on": true
+        }
       }
     },
     {
@@ -241,7 +272,9 @@
         "payload": {
           "sidecar": "@scope/fixture-sidecar",
           "surface": "tab-zzzzzz",
-          "cids": ["$owned-cid-1"],
+          "cids": [
+            "$owned-cid-1"
+          ],
           "answer": true,
           "body": {
             "operation": "end",
@@ -261,7 +294,11 @@
     {
       "call": {
         "name": "sidecarListen",
-        "payload": {"sidecar": "@scope/fixture-sidecar", "id": "tab-aaaaa3", "on": true}
+        "payload": {
+          "sidecar": "@scope/fixture-sidecar",
+          "id": "tab-aaaaa3",
+          "on": true
+        }
       }
     },
     {
@@ -275,7 +312,9 @@
         "payload": {
           "sidecar": "@scope/fixture-sidecar",
           "surface": "tab-aaaaa1",
-          "cids": ["$owned-cid-2"],
+          "cids": [
+            "$owned-cid-2"
+          ],
           "answer": true,
           "body": {
             "operation": "end",

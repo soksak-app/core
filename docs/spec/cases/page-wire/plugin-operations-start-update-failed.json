@@ -25,7 +25,8 @@
               "core": []
             }
           },
-          "folders":1,"installed": {
+          "folders": 1,
+          "installed": {
             "format": 3,
             "plugins": {
               "probe": {

@@ -12,9 +12,40 @@
     }
   },
   "steps": [
-    { "listen": { "event": "view-call" } },
-    { "notice": { "event": "view-call", "payload": { "surface": "probe-surface", "plugin": "probe", "generation": 1, "id": 1, "command": "runtime.data.on", "params": null } } },
-    { "call": { "name": "viewReply", "payload": { "id": 1, "result": null, "page": "$page-identity", "generation": 1, "surface": "probe-surface" } } },
-    { "reply": { "result": null } }
+    {
+      "listen": {
+        "event": "view-call"
+      }
+    },
+    {
+      "notice": {
+        "event": "view-call",
+        "payload": {
+          "surface": "probe-surface",
+          "plugin": "probe",
+          "generation": 1,
+          "id": 1,
+          "command": "runtime.data.on",
+          "params": null
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "viewReply",
+        "payload": {
+          "id": 1,
+          "result": null,
+          "page": "$page-identity",
+          "generation": 1,
+          "surface": "probe-surface"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    }
   ]
 }

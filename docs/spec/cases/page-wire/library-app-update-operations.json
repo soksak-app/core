@@ -83,9 +83,10 @@
                 "id": "notes",
                 "name": "Notes",
                 "description": "Notes plugin.",
-                "maker": "example",
+                "maker": "soksak",
                 "categories": [],
-                "updated": "2026-11-01", "installs": 7,
+                "updated": "2026-11-01",
+                "installs": 7,
                 "versions": [
                   {
                     "version": "1.0.0",
@@ -95,18 +96,16 @@
                     "sidecars": {},
                     "plugins": {}
                   }
-                ],
-                "maker": "soksak",
-                "categories": [],
-                "updated": "2026-11-01", "installs": 7
+                ]
               },
               {
                 "id": "tty",
                 "name": "Terminal",
                 "description": "Terminal plugin.",
-                "maker": "example",
+                "maker": "soksak",
                 "categories": [],
-                "updated": "2026-11-01", "installs": 7,
+                "updated": "2026-11-01",
+                "installs": 7,
                 "versions": [
                   {
                     "version": "0.2.0",
@@ -132,17 +131,15 @@
                     "sidecars": {},
                     "plugins": {}
                   }
-                ],
-                "maker": "soksak",
-                "categories": [],
-                "updated": "2026-11-01", "installs": 7
+                ]
               }
             ],
             "revoked": {
               "plugins": []
             }
           },
-          "folders":2,"installed": {
+          "folders": 2,
+          "installed": {
             "plugins": {
               "notes": {
                 "version": "1.0.0",

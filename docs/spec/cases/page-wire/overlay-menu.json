@@ -5,9 +5,53 @@
   "reason": "overlayShow opens a native modal view in the window, and only the native host with a window produces its answer (the native tier of docs/operations/examples.md#test-kinds).",
   "variables": {},
   "steps": [
-    { "call": { "name": "overlayShow", "payload": { "id": "menu", "title": "Menu", "rect": { "x": 10, "y": 10, "w": 100, "h": 60 }, "mode": "menu", "card": { "x": 0, "y": 0, "w": 0, "h": 0 }, "className": "", "html": "<button id=\"item\"></button>", "css": "", "border": "rgb(7, 8, 9)", "radius": 4 } } },
-    { "reply": { "result": { "x": 10, "y": 10, "w": 100, "h": 60 } } },
-    { "call": { "name": "overlayHide", "payload": "menu" } },
-    { "reply": { "result": null } }
+    {
+      "call": {
+        "name": "overlayShow",
+        "payload": {
+          "id": "menu",
+          "title": "Menu",
+          "rect": {
+            "x": 10,
+            "y": 10,
+            "w": 100,
+            "h": 60
+          },
+          "mode": "menu",
+          "card": {
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          "className": "",
+          "html": "<button id=\"item\"></button>",
+          "css": "",
+          "border": "rgb(7, 8, 9)",
+          "radius": 4
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "x": 10,
+          "y": 10,
+          "w": 100,
+          "h": 60
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "overlayHide",
+        "payload": "menu"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    }
   ]
 }

@@ -4,7 +4,23 @@
   "replay": true,
   "variables": {},
   "steps": [
-    { "call": { "name": "workspace", "payload": { "kind": "snapshot" } } },
-    { "reply": { "result": { "common": {}, "pluginData": {}, "projects": [], "open": [] } } }
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "snapshot"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "common": {},
+          "pluginData": {},
+          "projects": [],
+          "open": []
+        }
+      }
+    }
   ]
 }

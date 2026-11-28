@@ -5,11 +5,39 @@
   "reason": "The registration of a listener belongs to a page, which the Go producer does not have (docs/spec/cases/page-wire/README.md#producer-runs).",
   "variables": {},
   "steps": [
-    { "listen": { "event": "view-call" } },
-    { "listen": { "event": "view-process-ended", "error": "view-process-ended registration failed after dispose", "held": true } },
-    { "listen": { "event": "view-reply", "unsubscribeError": "late listener cleanup failed", "held": true } },
-    { "listen": { "event": "view-stopped" } },
-    { "listen": { "event": "view-responsiveness" } },
-    { "listen": { "event": "view-presentation-abandoned" } }
+    {
+      "listen": {
+        "event": "view-call"
+      }
+    },
+    {
+      "listen": {
+        "event": "view-process-ended",
+        "error": "view-process-ended registration failed after dispose",
+        "held": true
+      }
+    },
+    {
+      "listen": {
+        "event": "view-reply",
+        "unsubscribeError": "late listener cleanup failed",
+        "held": true
+      }
+    },
+    {
+      "listen": {
+        "event": "view-stopped"
+      }
+    },
+    {
+      "listen": {
+        "event": "view-responsiveness"
+      }
+    },
+    {
+      "listen": {
+        "event": "view-presentation-abandoned"
+      }
+    }
   ]
 }

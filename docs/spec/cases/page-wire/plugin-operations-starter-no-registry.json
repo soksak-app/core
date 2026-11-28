@@ -4,7 +4,27 @@
   "replay": false,
   "reason": "The starter pack is installed from the registry into the configuration directory by the plugin operations of the host, whose state the Go producer does not build (docs/spec/cases/page-wire/README.md#limits).",
   "steps": [
-    {"call":{"name":"pluginsState"}},
-    {"reply":{"result":{"core":"0.0.24","registry":null,"index":null,"folders":0,"installed":{"format":3,"plugins":{},"sidecars":{}},"firstRun":true,"starter":null}}}
+    {
+      "call": {
+        "name": "pluginsState"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "core": "0.0.24",
+          "registry": null,
+          "index": null,
+          "folders": 0,
+          "installed": {
+            "format": 3,
+            "plugins": {},
+            "sidecars": {}
+          },
+          "firstRun": true,
+          "starter": null
+        }
+      }
+    }
   ]
 }

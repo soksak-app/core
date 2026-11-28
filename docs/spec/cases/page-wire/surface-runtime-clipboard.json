@@ -5,7 +5,16 @@
   "reason": "clipboardWriteText writes the clipboard of the application, which the producer does not run.",
   "variables": {},
   "steps": [
-    { "call": { "name": "clipboardWriteText", "payload": "copied" } },
-    { "reply": { "result": null } }
+    {
+      "call": {
+        "name": "clipboardWriteText",
+        "payload": "copied"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    }
   ]
 }

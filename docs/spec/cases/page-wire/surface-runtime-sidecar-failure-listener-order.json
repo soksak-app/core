@@ -5,15 +5,64 @@
   "reason": "The registration of a listener belongs to a page, which the Go producer does not have (docs/spec/cases/page-wire/README.md#producer-runs).",
   "variables": {},
   "steps": [
-    { "listen": { "event": "page-reload" } },
-    { "listen": { "event": "surface-pressed" } },
-    { "listen": { "event": "menu-command" } },
-    { "listen": { "event": "memory-pressure" } },
-    { "listen": { "event": "document-state" } },
-    { "listen": { "event": "surface-input" } },
-    { "listen": { "event": "overlay-pick" } },
-    { "listen": { "event": "sidecar-failure", "held": true } },
-    { "call": { "name": "sidecarSend", "payload": { "sidecar": "@fixture/ordered-failure", "surface": "first-tab", "body": { "operation": "open" }, "cids": [] } } },
-    { "reply": { "result": null } }
+    {
+      "listen": {
+        "event": "page-reload"
+      }
+    },
+    {
+      "listen": {
+        "event": "surface-pressed"
+      }
+    },
+    {
+      "listen": {
+        "event": "menu-command"
+      }
+    },
+    {
+      "listen": {
+        "event": "memory-pressure"
+      }
+    },
+    {
+      "listen": {
+        "event": "document-state"
+      }
+    },
+    {
+      "listen": {
+        "event": "surface-input"
+      }
+    },
+    {
+      "listen": {
+        "event": "overlay-pick"
+      }
+    },
+    {
+      "listen": {
+        "event": "sidecar-failure",
+        "held": true
+      }
+    },
+    {
+      "call": {
+        "name": "sidecarSend",
+        "payload": {
+          "sidecar": "@fixture/ordered-failure",
+          "surface": "first-tab",
+          "body": {
+            "operation": "open"
+          },
+          "cids": []
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    }
   ]
 }

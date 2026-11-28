@@ -3,7 +3,9 @@
   "description": "The agent page reads the setup parts of a machine without agent folders: setupState answers an empty list of parts.",
   "replay": false,
   "reason": "The reply depends on the agent folders of the machine that runs the case. It was recorded by running sok setup check with a HOME that holds no agent folder.",
-  "filter": ["notificationState"],
+  "filter": [
+    "notificationState"
+  ],
   "variables": {
     "generated-1": {
       "type": "string",

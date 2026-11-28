@@ -4,7 +4,40 @@
   "replay": false,
   "reason": "syncSurfaces places native surfaces in a window, and only the native host with a window produces its answer (the native tier of docs/operations/examples.md#test-kinds).",
   "steps": [
-    { "call": { "name": "syncSurfaces", "payload": { "settled": true, "overlays": [{ "x": 300, "y": 520, "w": 420, "h": 44, "cut": true }], "surfaces": [], "declarations": [] } } },
-    { "reply": { "result": { "placements": [], "chrome": { "controls": { "x": 13, "y": 13, "w": 54, "h": 14 }, "row": 40 } } } }
+    {
+      "call": {
+        "name": "syncSurfaces",
+        "payload": {
+          "settled": true,
+          "overlays": [
+            {
+              "x": 300,
+              "y": 520,
+              "w": 420,
+              "h": 44,
+              "cut": true
+            }
+          ],
+          "surfaces": [],
+          "declarations": []
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "placements": [],
+          "chrome": {
+            "controls": {
+              "x": 13,
+              "y": 13,
+              "w": 54,
+              "h": 14
+            },
+            "row": 40
+          }
+        }
+      }
+    }
   ]
 }

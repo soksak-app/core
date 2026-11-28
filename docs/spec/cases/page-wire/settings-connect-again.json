@@ -5,7 +5,17 @@
   "reason": "The appearance is answered by the native host with a window, and the producers run no page connection of their own (docs/spec/cases/page-wire/README.md#producer-runs).",
   "variables": {},
   "steps": [
-    { "call": { "name": "appearance" } },
-    { "reply": { "result": { "mode": "light" } } }
+    {
+      "call": {
+        "name": "appearance"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "mode": "light"
+        }
+      }
+    }
   ]
 }

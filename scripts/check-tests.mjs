@@ -303,6 +303,13 @@ lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-rang
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F1491",
+    implementation: [{file: "packages/workbench/test/runtime/page-wire.js", symbol: "function writeFileAtomic(file, text) {"}],
+    tests: [{file: "packages/workbench/test/page-wire-case-layout.test.mjs", id: "every committed page-wire case has the canonical layout of the recorder"}],
+    expected: "Every committed page-wire case has the canonical layout of the recorder: JSON with two-space indentation, one member per line and a final newline.",
+    levels: ["unit"],
+  },
+  {
     id: "F1501",
     implementation: [
       { file: "packages/host/wailsv3/src/window_background.go", symbol: "func WindowBackground(" },
@@ -20145,7 +20152,7 @@ const FEATURE_LINKS = [
   },
   {
     id: "F1395",
-    implementation: [{ file: "docs/spec/cases/page-wire/view-events-settings.json", symbol: "\"--bg\":\"#0e0f15\"" }],
+    implementation: [{ file: "docs/spec/cases/page-wire/view-events-settings.json", symbol: "\"--bg\": \"#0e0f15\"" }],
     tests: [{ file: "packages/workbench/test/view-events.test.mjs", id: "a settings subscription is registered once and pushes each change of the settings" }],
     expected: "The view-events settings case records the declared dark theme tokens, and the settings subscription test matches the page's setTheme call with them.",
     levels: ["unit"],

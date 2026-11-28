@@ -5,11 +5,71 @@
   "reason": "overlayShow opens a native modal view and surfaceFocus gives the keyboard of the window to a surface, and only the native host with a window produces their answers (the native tier of docs/operations/examples.md#test-kinds).",
   "variables": {},
   "steps": [
-    { "call": { "name": "overlayShow", "payload": { "id": "menu", "title": "Menu", "rect": { "x": 0, "y": 0, "w": 10, "h": 10 }, "mode": "menu", "card": { "x": 0, "y": 0, "w": 0, "h": 0 }, "className": "", "html": "", "css": "", "border": "rgb(7, 8, 9)", "radius": 4 } } },
-    { "reply": { "result": { "x": 0, "y": 0, "w": 10, "h": 10 }, "held": true } },
-    { "call": { "name": "surfaceFocus", "payload": { "surface": "tab-a", "decided": true } } },
-    { "reply": { "result": null, "held": true } },
-    { "call": { "name": "surfaceFocus", "payload": { "surface": "tab-b" } } },
-    { "reply": { "result": null } }
+    {
+      "call": {
+        "name": "overlayShow",
+        "payload": {
+          "id": "menu",
+          "title": "Menu",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 10,
+            "h": 10
+          },
+          "mode": "menu",
+          "card": {
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          "className": "",
+          "html": "",
+          "css": "",
+          "border": "rgb(7, 8, 9)",
+          "radius": 4
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "x": 0,
+          "y": 0,
+          "w": 10,
+          "h": 10
+        },
+        "held": true
+      }
+    },
+    {
+      "call": {
+        "name": "surfaceFocus",
+        "payload": {
+          "surface": "tab-a",
+          "decided": true
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null,
+        "held": true
+      }
+    },
+    {
+      "call": {
+        "name": "surfaceFocus",
+        "payload": {
+          "surface": "tab-b"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    }
   ]
 }

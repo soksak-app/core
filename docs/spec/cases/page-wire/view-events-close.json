@@ -4,6 +4,10 @@
   "replay": false,
   "reason": "The events of a view reach the page as notices of a window that the native host runs, and the Go producer runs no window (docs/spec/cases/page-wire/README.md#producer-runs).",
   "steps": [
-    {"listen":{"event":"exposure-request"}}
+    {
+      "listen": {
+        "event": "exposure-request"
+      }
+    }
   ]
 }

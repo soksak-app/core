@@ -5,7 +5,25 @@
   "reason": "The reply of the call workspace with the kind snapshot is the state of the registry, which the Go producer builds no project for (docs/spec/cases/page-wire/README.md#limits).",
   "variables": {},
   "steps": [
-    { "call": { "name": "workspace", "payload": { "kind": "snapshot" } } },
-    { "reply": { "result": { "common": { "gap": 8, "cardSidebar": "inset" }, "pluginData": {}, "projects": [] } } }
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "snapshot"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "common": {
+            "gap": 8,
+            "cardSidebar": "inset"
+          },
+          "pluginData": {},
+          "projects": []
+        }
+      }
+    }
   ]
 }

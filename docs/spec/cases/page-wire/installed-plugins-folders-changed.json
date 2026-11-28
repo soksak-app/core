@@ -4,11 +4,57 @@
   "replay": false,
   "reason": "The notice plugins-folders-changed reaches only the listeners of a window, and the Go producer runs no window and refuses a case with a notice (docs/spec/cases/page-wire/README.md#producer-runs).",
   "steps": [
-    { "notice": { "event": "plugins-folders-changed", "payload": { "folders": 1 } } },
-    { "call": { "name": "pluginsState" } },
-    { "reply": { "result": { "registry": null, "index": null, "installed": { "plugins": {}, "sidecars": {} }, "folders": 1 } } },
-    { "notice": { "event": "plugins-folders-changed", "payload": { "folders": 0 } } },
-    { "call": { "name": "pluginsState" } },
-    { "reply": { "result": { "registry": null, "index": null, "installed": { "plugins": {}, "sidecars": {} }, "folders": 0 } } }
+    {
+      "notice": {
+        "event": "plugins-folders-changed",
+        "payload": {
+          "folders": 1
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "pluginsState"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "registry": null,
+          "index": null,
+          "installed": {
+            "plugins": {},
+            "sidecars": {}
+          },
+          "folders": 1
+        }
+      }
+    },
+    {
+      "notice": {
+        "event": "plugins-folders-changed",
+        "payload": {
+          "folders": 0
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "pluginsState"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "registry": null,
+          "index": null,
+          "installed": {
+            "plugins": {},
+            "sidecars": {}
+          },
+          "folders": 0
+        }
+      }
+    }
   ]
 }

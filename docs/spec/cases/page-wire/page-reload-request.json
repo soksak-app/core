@@ -5,7 +5,18 @@
   "reason": "The reload that the call starts ends the page, so the producer, which runs one page per case, plays no call that ends its page; the host side of pageReload is covered by the host tests of the case application.page-reload.requested-by-the-page.",
   "variables": {},
   "steps": [
-    { "call": { "name": "pageReload", "payload": { "cause": "plugins-changed" } } },
-    { "reply": { "result": null } }
+    {
+      "call": {
+        "name": "pageReload",
+        "payload": {
+          "cause": "plugins-changed"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    }
   ]
 }

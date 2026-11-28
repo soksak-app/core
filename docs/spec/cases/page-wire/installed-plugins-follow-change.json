@@ -14,7 +14,8 @@
         "result": {
           "registry": null,
           "index": null,
-          "folders":1,"installed": {
+          "folders": 1,
+          "installed": {
             "plugins": {
               "a": {
                 "version": "0.0.1",
@@ -52,7 +53,8 @@
         "result": {
           "registry": null,
           "index": null,
-          "folders":2,"installed": {
+          "folders": 2,
+          "installed": {
             "plugins": {
               "a": {
                 "version": "0.0.1",

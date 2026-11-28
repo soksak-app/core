@@ -5,7 +5,20 @@
   "reason": "A view answers a forwarded exposure request of the host, which the producer does not forward to a view.",
   "variables": {},
   "steps": [
-    { "call": { "name": "exposureReply", "payload": { "id": 19, "result": "ok", "surface": "gated-view-surface" } } },
-    { "reply": { "result": null } }
+    {
+      "call": {
+        "name": "exposureReply",
+        "payload": {
+          "id": 19,
+          "result": "ok",
+          "surface": "gated-view-surface"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    }
   ]
 }

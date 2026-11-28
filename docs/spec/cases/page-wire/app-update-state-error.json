@@ -4,7 +4,15 @@
   "replay": false,
   "reason": "The appUpdateState call reads the registry index of the application, which the Go producer does not run.",
   "steps": [
-    {"call":{"name":"appUpdateState"}},
-    {"reply":{"error":"registry: unreachable"}}
+    {
+      "call": {
+        "name": "appUpdateState"
+      }
+    },
+    {
+      "reply": {
+        "error": "registry: unreachable"
+      }
+    }
   ]
 }

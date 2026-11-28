@@ -190,7 +190,10 @@
               },
               "plugin": "fixture-session",
               "program": null,
-              "params": {"program": "claude", "role": "manager-lead"}
+              "params": {
+                "program": "claude",
+                "role": "manager-lead"
+              }
             }
           ]
         }

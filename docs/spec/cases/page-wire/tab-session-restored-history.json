@@ -5,9 +5,40 @@
   "reason": "The tab sessions read and write the tab-sessions files of the configuration directory and the document regions read the state of a window; the producer builds neither state (docs/spec/cases/page-wire/README.md#producer-runs).",
   "variables": {},
   "steps": [
-    { "call": { "name": "workspace", "payload": { "kind": "tabSession", "tab": "tab-a" } } },
-    { "reply": { "result": { "format": 1, "regions": { "page": { "session": "AAAA" } } } } },
-    { "call": { "name": "workspace", "payload": { "kind": "tabSession", "tab": "tab-b" } } },
-    { "reply": { "result": null } }
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "tabSession",
+          "tab": "tab-a"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "format": 1,
+          "regions": {
+            "page": {
+              "session": "AAAA"
+            }
+          }
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "tabSession",
+          "tab": "tab-b"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    }
   ]
 }

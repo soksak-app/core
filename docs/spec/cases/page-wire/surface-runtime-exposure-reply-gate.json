@@ -5,7 +5,20 @@
   "reason": "The exposure request reaches the page from the host for a surface that the application mounts, which the producer does not mount.",
   "variables": {},
   "steps": [
-    { "call": { "name": "exposureReply", "payload": { "id": 18, "result": "ok", "surface": "gated-reply-surface" } } },
-    { "reply": { "result": null } }
+    {
+      "call": {
+        "name": "exposureReply",
+        "payload": {
+          "id": 18,
+          "result": "ok",
+          "surface": "gated-reply-surface"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    }
   ]
 }

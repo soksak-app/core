@@ -28,7 +28,12 @@
                 "id": "spc-one",
                 "title": "SPACE1",
                 "layout": {
-                  "state": {"root": {"card": "main"}, "name": "one"}
+                  "state": {
+                    "root": {
+                      "card": "main"
+                    },
+                    "name": "one"
+                  }
                 }
               }
             ],
@@ -407,7 +412,12 @@
                 "id": "spc-one",
                 "title": "SPACE1",
                 "layout": {
-                  "state": {"root": {"card": "main"}, "name": "one"}
+                  "state": {
+                    "root": {
+                      "card": "main"
+                    },
+                    "name": "one"
+                  }
                 }
               }
             ],
@@ -841,7 +851,12 @@
                 "id": "spc-one",
                 "title": "SPACE1",
                 "layout": {
-                  "state": {"root": {"card": "main"}, "name": "one"}
+                  "state": {
+                    "root": {
+                      "card": "main"
+                    },
+                    "name": "one"
+                  }
                 }
               }
             ],

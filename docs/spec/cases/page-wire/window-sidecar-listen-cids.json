@@ -5,11 +5,62 @@
   "reason": "The case delivers sidecar-message notices to the page, and the Go producer runs no window to receive a notice (docs/spec/cases/page-wire/README.md#producer-runs).",
   "variables": {},
   "steps": [
-    { "call": { "name": "sidecarListen", "payload": { "sidecar": "@x/cids", "id": "tab-cids", "on": true } } },
-    { "reply": { "result": null } },
-    { "notice": { "event": "sidecar-message", "payload": { "sidecar": "@x/cids", "surface": "tab-cids", "cids": ["b1.7"], "body": { "ack": true } } } },
-    { "notice": { "event": "sidecar-message", "payload": { "sidecar": "@x/cids", "surface": "tab-cids", "body": { "event": "state" } } } },
-    { "call": { "name": "sidecarListen", "payload": { "sidecar": "@x/cids", "id": "tab-cids", "on": false } } },
-    { "reply": { "result": null } }
+    {
+      "call": {
+        "name": "sidecarListen",
+        "payload": {
+          "sidecar": "@x/cids",
+          "id": "tab-cids",
+          "on": true
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "notice": {
+        "event": "sidecar-message",
+        "payload": {
+          "sidecar": "@x/cids",
+          "surface": "tab-cids",
+          "cids": [
+            "b1.7"
+          ],
+          "body": {
+            "ack": true
+          }
+        }
+      }
+    },
+    {
+      "notice": {
+        "event": "sidecar-message",
+        "payload": {
+          "sidecar": "@x/cids",
+          "surface": "tab-cids",
+          "body": {
+            "event": "state"
+          }
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "sidecarListen",
+        "payload": {
+          "sidecar": "@x/cids",
+          "id": "tab-cids",
+          "on": false
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    }
   ]
 }

@@ -5,9 +5,34 @@
   "reason": "The attach creates a document region of a window, which only the native host with a window produces (docs/spec/cases/page-wire/README.md#producer-runs).",
   "variables": {},
   "steps": [
-    { "call": { "name": "documentAttach", "payload": { "document": "page", "interactionState": "AAAA", "surface": "tab" } } },
-    { "reply": { "result": null } },
-    { "call": { "name": "documentAttach", "payload": { "document": "page", "surface": "tab" } } },
-    { "reply": { "result": null } }
+    {
+      "call": {
+        "name": "documentAttach",
+        "payload": {
+          "document": "page",
+          "interactionState": "AAAA",
+          "surface": "tab"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "documentAttach",
+        "payload": {
+          "document": "page",
+          "surface": "tab"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    }
   ]
 }

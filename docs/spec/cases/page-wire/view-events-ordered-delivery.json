@@ -4,12 +4,71 @@
   "replay": false,
   "reason": "The events of a view reach the page as notices of a window that the native host runs, and the Go producer runs no window (docs/spec/cases/page-wire/README.md#producer-runs).",
   "steps": [
-    {"listen":{"event":"image-event"}},
-    {"notice":{"event":"image-event","payload":{"surface":"probe-surface","name":"probe-image","event":"press"}}},
-    {"notice":{"event":"image-event","payload":{"surface":"probe-surface","name":"probe-image","event":"release"}}},
-    {"call":{"name":"viewEvent","payload":{"generation":1,"event":"image-event","data":{"surface":"probe-surface","name":"probe-image","event":"press"},"surface":"probe-surface"}}},
-    {"reply":{"result":true,"held":true}},
-    {"call":{"name":"viewEvent","payload":{"generation":1,"event":"image-event","data":{"surface":"probe-surface","name":"probe-image","event":"release"},"surface":"probe-surface"}}},
-    {"reply":{"result":true}}
+    {
+      "listen": {
+        "event": "image-event"
+      }
+    },
+    {
+      "notice": {
+        "event": "image-event",
+        "payload": {
+          "surface": "probe-surface",
+          "name": "probe-image",
+          "event": "press"
+        }
+      }
+    },
+    {
+      "notice": {
+        "event": "image-event",
+        "payload": {
+          "surface": "probe-surface",
+          "name": "probe-image",
+          "event": "release"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "viewEvent",
+        "payload": {
+          "generation": 1,
+          "event": "image-event",
+          "data": {
+            "surface": "probe-surface",
+            "name": "probe-image",
+            "event": "press"
+          },
+          "surface": "probe-surface"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": true,
+        "held": true
+      }
+    },
+    {
+      "call": {
+        "name": "viewEvent",
+        "payload": {
+          "generation": 1,
+          "event": "image-event",
+          "data": {
+            "surface": "probe-surface",
+            "name": "probe-image",
+            "event": "release"
+          },
+          "surface": "probe-surface"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": true
+      }
+    }
   ]
 }

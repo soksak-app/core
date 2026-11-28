@@ -5,6 +5,14 @@
   "reason": "The host delivers shell-status to the listeners of a window, and the producer runs without a window (docs/spec/cases/page-wire/README.md#producer-runs).",
   "variables": {},
   "steps": [
-    { "notice": { "event": "shell-status", "payload": { "surface": "event-ready-surface", "state": "ready" } } }
+    {
+      "notice": {
+        "event": "shell-status",
+        "payload": {
+          "surface": "event-ready-surface",
+          "state": "ready"
+        }
+      }
+    }
   ]
 }

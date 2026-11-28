@@ -58,16 +58,86 @@
     }
   },
   "steps": [
-    { "call": { "name": "log", "payload": { "action": "clock" } } },
-    { "reply": { "result": { "ts_us": "$ts-us", "mono_ns": "$mono-ns" } } },
-    { "call": { "name": "log", "payload": { "action": "clock" } } },
-    { "reply": { "result": { "ts_us": "$ts-us", "mono_ns": "$mono-ns" } } },
-    { "call": { "name": "log", "payload": { "action": "clock" } } },
-    { "reply": { "result": { "ts_us": "$ts-us", "mono_ns": "$mono-ns" } } },
-    { "call": { "name": "log", "payload": { "action": "clock" } } },
-    { "reply": { "result": { "ts_us": "$ts-us", "mono_ns": "$mono-ns" } } },
-    { "call": { "name": "log", "payload": { "action": "clock" } } },
-    { "reply": { "result": { "ts_us": "$ts-us", "mono_ns": "$mono-ns" } } },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "clock"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "ts_us": "$ts-us",
+          "mono_ns": "$mono-ns"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "clock"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "ts_us": "$ts-us",
+          "mono_ns": "$mono-ns"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "clock"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "ts_us": "$ts-us",
+          "mono_ns": "$mono-ns"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "clock"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "ts_us": "$ts-us",
+          "mono_ns": "$mono-ns"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "clock"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "ts_us": "$ts-us",
+          "mono_ns": "$mono-ns"
+        }
+      }
+    },
     {
       "call": {
         "name": "log",
@@ -80,7 +150,10 @@
               "start": "$page-identity",
               "level": "info",
               "event": "workbench.log.clock",
-              "fields": { "trip_us": "$trip-us", "resolution_us": "$resolution-us" }
+              "fields": {
+                "trip_us": "$trip-us",
+                "resolution_us": "$resolution-us"
+              }
             },
             {
               "ts_us": "$ts-us-1",
@@ -88,13 +161,21 @@
               "start": "$page-identity",
               "level": "error",
               "event": "workbench.record.error",
-              "fields": { "where": "$where-cut", "text": "$text-cut", "truncated": true }
+              "fields": {
+                "where": "$where-cut",
+                "text": "$text-cut",
+                "truncated": true
+              }
             }
           ]
         }
       }
     },
-    { "reply": { "result": null } },
+    {
+      "reply": {
+        "result": null
+      }
+    },
     {
       "call": {
         "name": "log",
@@ -107,12 +188,19 @@
               "start": "$page-identity",
               "level": "info",
               "event": "workbench.record.info",
-              "fields": { "where": "short", "text": "text" }
+              "fields": {
+                "where": "short",
+                "text": "text"
+              }
             }
           ]
         }
       }
     },
-    { "reply": { "result": null } }
+    {
+      "reply": {
+        "result": null
+      }
+    }
   ]
 }

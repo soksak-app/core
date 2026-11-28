@@ -47,7 +47,10 @@
               "start": "$page-identity",
               "level": "info",
               "event": "plugin.test.big",
-              "fields": { "head": "$head", "truncated": true }
+              "fields": {
+                "head": "$head",
+                "truncated": true
+              }
             },
             {
               "ts_us": "$ts-us-2",
@@ -55,12 +58,18 @@
               "start": "$page-identity",
               "level": "info",
               "event": "plugin.test.small",
-              "fields": { "data": "x" }
+              "fields": {
+                "data": "x"
+              }
             }
           ]
         }
       }
     },
-    { "reply": { "result": null } }
+    {
+      "reply": {
+        "result": null
+      }
+    }
   ]
 }

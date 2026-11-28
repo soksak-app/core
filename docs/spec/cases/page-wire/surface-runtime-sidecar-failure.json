@@ -5,7 +5,25 @@
   "reason": "The sidecar-failure notice comes from a sidecar process that the producer does not start.",
   "variables": {},
   "steps": [
-    { "notice": { "event": "sidecar-failure", "payload": { "sidecar": "@fixture/failing", "surface": "failing-surface", "reason": "message exceeds 67108864 bytes" } } },
-    { "notice": { "event": "sidecar-failure", "payload": { "sidecar": "@fixture/failing", "surface": "failing-surface", "reason": "output closed: exit status 3" } } }
+    {
+      "notice": {
+        "event": "sidecar-failure",
+        "payload": {
+          "sidecar": "@fixture/failing",
+          "surface": "failing-surface",
+          "reason": "message exceeds 67108864 bytes"
+        }
+      }
+    },
+    {
+      "notice": {
+        "event": "sidecar-failure",
+        "payload": {
+          "sidecar": "@fixture/failing",
+          "surface": "failing-surface",
+          "reason": "output closed: exit status 3"
+        }
+      }
+    }
   ]
 }

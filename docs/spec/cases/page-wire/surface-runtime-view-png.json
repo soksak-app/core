@@ -5,9 +5,33 @@
   "reason": "clipboardReadViewPNG and clipboardPersistViewPNG use the clipboard and the binary store of the application, which the producer does not run.",
   "variables": {},
   "steps": [
-    { "call": { "name": "clipboardReadViewPNG", "payload": { "userInitiated": true, "surface": "view-surface" } } },
-    { "reply": { "result": null } },
-    { "call": { "name": "clipboardPersistViewPNG", "payload": { "binary": "0123456789abcdef0123456789abcdef", "surface": "view-surface" } } },
-    { "reply": { "result": null } }
+    {
+      "call": {
+        "name": "clipboardReadViewPNG",
+        "payload": {
+          "userInitiated": true,
+          "surface": "view-surface"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "clipboardPersistViewPNG",
+        "payload": {
+          "binary": "0123456789abcdef0123456789abcdef",
+          "surface": "view-surface"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    }
   ]
 }

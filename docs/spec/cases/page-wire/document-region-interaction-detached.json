@@ -5,9 +5,34 @@
   "reason": "The state read reads a document region of a window, which only the native host with a window produces (docs/spec/cases/page-wire/README.md#producer-runs).",
   "variables": {},
   "steps": [
-    { "call": { "name": "documentInteractionState", "payload": { "surface": "tab", "document": "page" } } },
-    { "reply": { "error": "document \"page\" is not attached", "held": true } },
-    { "call": { "name": "documentInteractionState", "payload": { "surface": "tab", "document": "page" } } },
-    { "reply": { "error": "document page: the read failed" } }
+    {
+      "call": {
+        "name": "documentInteractionState",
+        "payload": {
+          "surface": "tab",
+          "document": "page"
+        }
+      }
+    },
+    {
+      "reply": {
+        "error": "document \"page\" is not attached",
+        "held": true
+      }
+    },
+    {
+      "call": {
+        "name": "documentInteractionState",
+        "payload": {
+          "surface": "tab",
+          "document": "page"
+        }
+      }
+    },
+    {
+      "reply": {
+        "error": "document page: the read failed"
+      }
+    }
   ]
 }
