@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1464: The macOS drawing module and the run-loop helper of the Rust surface tests are declared in `support/platform/platform.rs`, not in each test file, so the operating-system condition stays in the platform directory.
 - F1457: GPUI adapter는 secret host call `secret_set`, `secret_get`, `secret_delete`를 Tauri host와 같이 응답하고, 그 runtime은 `secretSet`, `secretGet`, `secretDelete`를 이에 연결하므로 `settings.secret.host-calls`가 gpuikit에서 성립한다.
 - F1446-2-3: The Go producer and the Rust replayer of the page-wire cases are compared by `scripts/test/page-wire-producer-parity.test.mjs` at repository level, in place of the Go test `TestPageWireProducersAnswerTheSameCalls`, which read the Rust replayer by a relative path.
 - F1289-2-9-2: The windowed matcher keeps two cursors: a flush call of `log` (clock or batch) matches the next flush step, and the other calls match the next other step. The start case plays first. A window child call line holds the one argument of the call as its payload.

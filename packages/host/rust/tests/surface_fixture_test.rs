@@ -19,9 +19,6 @@ mod framework {
 mod menu {
     pub use soksak_host::menu::*;
 }
-#[cfg(target_os = "macos")]
-#[path = "support/platform/darwin/surface_drawing.rs"]
-mod surface_drawing;
 #[path = "support/framework.rs"]
 #[allow(dead_code)]
 mod test_framework;
@@ -120,7 +117,7 @@ fn wait_for_drawing_state(
             ));
         }
         // The presentation and occlusion events of the window are delivered by the run loop of the main thread.
-        surface_drawing::pump_run_loop();
+        platform::surface_drawing::pump_run_loop();
     }
 }
 
@@ -165,7 +162,7 @@ fn shown_surface_sends_drawing_state(phase: Phase) -> Result<(), String> {
     // The view configuration runs the view channel script before its page. The test supplies an empty script, as the Go host test
     // does for the bundled frontend of its start, so the test reads no file of another package.
     soksak_host::documents::set_view_channel("")?;
-    let (native, main) = surface_drawing::create_main_window()?;
+    let (native, main) = platform::surface_drawing::create_main_window()?;
     let (app, framework) = test_framework::application_with_queue();
     let frontend = Arc::new(test_framework::FixtureFrontend::with_main_webview(
         native as usize,
@@ -248,14 +245,15 @@ fn shown_surface_sends_drawing_state(phase: Phase) -> Result<(), String> {
         window.state::<WindowSidecars>().stop();
         checked
     });
-        let closed = surface_drawing::close_window(native);
+        let closed = platform::surface_drawing::close_window(native);
         frontend.destroyed();
         // The window close queues the close of its surfaces and documents on the UI thread; the store ends after that work ran.
-        surface_drawing::drain_ui_queue();
+        platform::surface_drawing::drain_ui_queue();
         (outcome, closed)
     });
     // The document data of the configuration folder is written by the web process until its store ends.
-    let store =
-        surface_drawing::end_document_store(&config.path().join("document-data").to_string_lossy());
+    let store = platform::surface_drawing::end_document_store(
+        &config.path().join("document-data").to_string_lossy(),
+    );
     outcome.and(closed).and(store)
 }
