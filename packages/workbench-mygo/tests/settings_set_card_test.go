@@ -124,8 +124,13 @@ func TestASetCardSpacesItsLinesAsTheDesign(t *testing.T) {
 	if gap, want := badgeBox-(name.X+name.W), metric("set-card-name-gap"); math.Abs(float64(gap-want)) > 0.5 {
 		t.Errorf("the layout badge box starts %v after the name, not set-card-name-gap %v", gap, want)
 	}
+	// The head ends at the lower edge of its boxes: the name box and the badge box of 20 points (.set-n holds the badge as a box).
 	// The chips of the first set of the fixture are the first chips under its head.
-	bottom := max(name.Y+name.H, badge.Y+badge.H)
+	badgeFrame, _, ok := badgeBoxOf(f.tester.ElementTree(), "목록")
+	if !ok {
+		t.Fatal("the set card holds no layout badge box 목록")
+	}
+	bottom := max(name.Y+name.H, badgeFrame.Bounds.Y+badgeFrame.Bounds.H)
 	first := float32(math.Inf(1))
 	for _, chip := range chips {
 		if chip.Bounds.Y > name.Y {
