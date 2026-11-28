@@ -105,7 +105,7 @@ func (s *Shell) drawHomeGitRow(c *ui.Context, address string) {
 	ui.Row(c).Role(ui.RoleGroup).FillWidth().Gap(m.homeEmptyGap).AlignItems(ui.Center).
 		Padding(m.homeEmptyPadY, m.homeEmptyPadX, m.homeEmptyPadY, m.homeEmptyPadX).
 		Radius(s.radiusSmall()).Border(s.palette.BorderWidth, s.palette.Edge).Children(func() {
-		ui.Text(c, address).SingleLine().Ellipsis("…").Font(debugMonoFont).LineHeight(m.lineHeight).FontSize(m.setText).TextColor(s.palette.Fg).FillWidth()
+		ui.Text(c, address).SingleLine().Ellipsis("…").Font(debugMonoFont).LineHeight(m.lineHeight).FontSize(m.setText).TextColor(s.homeHintColor()).FillWidth()
 		s.uiButton(c, s.binder.Press(c, "core.home.clone", "core.home.clone", address, map[string]any{"address": address}), "git 저장소 가져오기", true)
 	})
 }

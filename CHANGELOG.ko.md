@@ -14,6 +14,7 @@
 - F1290-5-4: 모든 테마의 각 키가 맡는 디자인 토큰 값을 가지며, 키 bg0와 bg2를 모든 테마에 선언한다. bg는 bg3, card는 bg2, edge는 line2, rule은 line, muted는 fg3, fg는 fg, rail은 강조색, no는 오류색을 쓴다. app.css의 대체 값과 framework.go의 창 배경은 midnight 값을 쓴다.
 
 - F1290-5-1-12: 설정 탭 글자가 디자인을 따른다. 세트 카드 이름과 select 값은 12.5 point, 행 안내는 fg3의 11.5 point이며, web 탭은 font 크기를 한 번만 선언한다.
+- F1217-18-9-2: mygo 프로젝트 home의 git 주소 행 글은 디자인 launcher의 경로 글처럼 fg2로 그린다.
 - F1316-37: F1324에 기능 링크를 추가해 완료 항목 검사가 이를 확인한다.
 - F1320-4-3: mygo set 이름 필드의 도움말 오류와 잘못된 테두리를 그린 오류 token으로 읽는 pixel 테스트를 추가한다.
 - F1250-4-13-17: 선언하지 않은 이름을 읽던 settings-plugins.js의 쓰이지 않는 plugin 행 함수를 제거했다.

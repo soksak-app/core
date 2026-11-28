@@ -14,6 +14,7 @@
 - F1290-5-4: Each key of every theme takes the design token it plays, and the keys bg0 and bg2 are declared in every theme: bg takes bg3, card bg2, edge line2, rule line, muted fg3, fg fg, rail the accent, no the design error. The fallback values of app.css and the native window background of framework.go take the midnight values.
 
 - F1290-5-1-12: The settings tab text follows the design: the set card name and the select value are 12.5 points, a row caption is 11.5 points in fg3, and the web tab declares its font size once.
+- F1217-18-9-2: The git address row of the mygo project home draws its text in fg2, as the design's launcher path text does.
 - F1316-37: F1324 has a feature link to the declared button weight in web and the mygo label test, so the completed-item audit accepts it.
 - F1320-4-3: The mygo pixel tests of the help error and the invalid field border read the drawn error token of the set name field.
 - F1250-4-13-17: The unused plugin row function of settings-plugins.js, which read undeclared names, is removed.
