@@ -8,6 +8,7 @@
 - F1250-3-11: A mygo shortcut entry with an empty key answers no key text, so its Search draws no hint.
 - F1217-17-9-15: The page of an uninstalled plugin in mygo draws the card row of the design with its install label, meta line and line under the box.
 - F1250-4-7-2-8: The actions of the mygo set card use the variants of the web set card: 완료 is primary while a set is edited, 삭제 is ghost, and the confirmation draws 취소 as ghost and 삭제 as danger.
+- F1250-3-13: The sidebar widths are declared as global settings, and the mygo sidebar test sets `sidebarWidth` in the common scope.
 - F1250-3-12: The plugin manifest reader accepts the `rules` of a settings section and checks each rule against the Slider items of that section.
 - F1316-40: F1328 has a feature link to the segment box test, so the completed-item audit accepts it.
 - F1316-41: The feature link of F937-55 names components.go for the function drawCutText, which that file defines.

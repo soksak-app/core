@@ -88,7 +88,7 @@ func TestASidebarComesBackWithItsWidth(t *testing.T) {
 	before := element(t, f.tester, "core.card", "left").Bounds
 	card := f.tabbedCards()[0]
 	beside := element(t, f.tester, "core.card", card).Bounds
-	f.run("core.settings.set", map[string]any{"patch": map[string]any{"sidebarWidth": before.W + 40}})
+	f.run("core.settings.set", map[string]any{"patch": map[string]any{"sidebarWidth": before.W + 40}, "scope": "common"})
 	f.run("core.settings.set", map[string]any{"patch": map[string]any{"left": false}})
 	f.settle()
 	f.run("core.settings.set", map[string]any{"patch": map[string]any{"left": true}})

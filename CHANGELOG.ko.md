@@ -8,6 +8,7 @@
 - F1250-3-11: 키가 빈 mygo shortcut 항목은 key text가 없어 그 Search가 hint를 그리지 않는다.
 - F1217-17-9-15: mygo의 설치 전 plugin 페이지가 설계의 카드 행, 설치 라벨, 메타 줄, 상자 아래 줄을 그린다.
 - F1250-4-7-2-8: mygo 세트 카드의 행동 button은 web 세트 카드의 variant를 쓴다. 편집 중의 완료는 primary, 삭제는 ghost, 삭제 확인의 취소는 ghost, 확인된 삭제는 danger다.
+- F1250-3-13: 사이드바 폭은 전역 설정으로 선언되고, mygo 사이드바 테스트는 `sidebarWidth`를 공통 범위에서 바꾼다.
 - F1250-3-12: plugin manifest reader는 설정 섹션의 `rules`를 받고, 각 규칙을 그 섹션의 Slider 항목에 대해 검사한다.
 - F1316-40: F1328에 기능 링크를 추가해 완료 항목 검사가 이를 확인한다.
 - F1316-41: F937-55 기능 링크가 drawCutText를 정의하는 components.go를 가리킨다.
