@@ -3459,6 +3459,21 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1250-4-17",
+    implementation: [
+      { file: "packages/workbench/settings-controls.js", symbol: "choice" },
+      { file: "packages/workbench/settings-sides.js", symbol: "linkSelect" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/settings-one-select.test.mjs", id: "no core settings page draws a native select element" },
+      { file: "packages/workbench/test/settings-one-select.test.mjs", id: "a choice of four or more values is the Select of the component set" },
+      { file: "packages/workbench/test/settings-one-select.test.mjs", id: "the set select of a side link is the Select of the component set" },
+      { file: "packages/workbench/test/settings-one-select.test.mjs", id: "the sort of Browse is the Select of the component set" },
+    ],
+    expected: "Every select of the web settings tab is the Select of the component set, and no page draws a native select element.",
+    levels: ["unit"],
+  },
+  {
     id: "F1250-4-15",
     implementation: [
       { file: "packages/workbench/settings-rows.js", symbol: "export function menuGroups(source)" },
