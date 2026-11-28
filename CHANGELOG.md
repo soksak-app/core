@@ -11,6 +11,7 @@
 - F1217-17-24-4: The mygo window snapshot reports disabled for each element item, from the disabled state that the fork reports at v0.7.4-244-g4abb83d-soksak.20.
 - F1217-9-1-2: The menu item of the installed plugins shows the folder count of the plugin state on the web page and in the mygo workbench.
 - F1250-3-1: The diagnostics page takes its menu entry and its sections from `settingsPages` on web and mygo, and `rows.pages` no longer lists it.
+- F1217-7-2: The project import button and the projects folder are verified on the series head and closed.
 - F1316-35: F1319 is a non-capability completion like F1316, so the completed-item audit does not require a feature link for it.
 - F1290-22-7: The keys of the footer hint of the web project home take the fg2 color, as the design launcher does.
 - F1217-9-2-3: The fixture plugin.json files of core and the manifests of the events check test declare the maker soksak fixtures.

@@ -11,6 +11,7 @@
 - F1217-17-24-4: mygo 창 snapshot은 요소 항목마다 disabled를 보고한다. 값은 fork v0.7.4-244-g4abb83d-soksak.20이 보고하는 요소의 disabled 상태다.
 - F1217-9-1-2: web 페이지와 mygo workbench에서 설치된 plugin의 menu item이 plugin 상태의 folder 수를 보인다.
 - F1250-3-1: 진단 페이지는 메뉴 항목과 섹션을 web과 mygo에서 `settingsPages`로 얻으며, `rows.pages`에는 더 이상 없다.
+- F1217-7-2: 프로젝트 가져오기 버튼과 프로젝트 폴더를 series head에서 확인하고 종료한다.
 - F1316-35: F1319는 F1316과 같이 비기능 완료라서, 완료 항목 검사가 기능 링크를 요구하지 않는다.
 - F1290-22-7: 웹 프로젝트 홈 키 안내 줄의 키는 디자인 런처와 같이 fg2 색을 가진다.
 - F1217-9-2-3: core의 fixture plugin.json과 events check test의 manifest가 maker soksak fixtures를 선언한다.
