@@ -270,7 +270,19 @@ function knownReplies() {
   };
   // A settings write has the reply that the test declares (a refusal of the store), else the reply of the source cases.
   const sourceSettings = replies["workspace:settings"];
-  replies["workspace:settings"] = () => declaredReplies.get("workspace:settings") ?? sourceSettings;
+  // A settings write of the common scope stores its patch and removes its keys, then answers null (workspace.go, case settings), so the next
+  // snapshot shows it. A write of a project scope is not stored by a recording. A declared refusal answers instead of the write.
+  replies["workspace:settings"] = (sent) => {
+    const declared = declaredReplies.get("workspace:settings");
+    if (declared !== undefined) return declared;
+    if (sourceSettings !== undefined) return sourceSettings;
+    if (!sent.payload.id) {
+      storedWorkspace ??= { projects: [], common: {}, pluginData: {} };
+      Object.assign(storedWorkspace.common, structuredClone(sent.payload.patch ?? {}));
+      for (const key of sent.payload.remove ?? []) delete storedWorkspace.common[key];
+    }
+    return { result: null };
+  };
   return replies;
 }
 
