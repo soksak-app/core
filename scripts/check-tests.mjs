@@ -55,6 +55,7 @@ const MATRIX = [
     "scripts/check-exposure.mjs",
     "scripts/check-hosts-same.mjs",
   ], ["scripts/test/soksak-scripts.test.mjs", "scripts/test/e2e-host-parity.test.mjs", "scripts/test/main-page-apps.test.mjs", "scripts/test/check-hosts-same.test.mjs", "scripts/test/check-exposure.test.mjs"], { sharedTests: true }),
+  lane("page-wire case recording", "js-ts", ["scripts/record-page-wire-cases.mjs"], ["scripts/test/record-page-wire-cases.test.mjs"]),
   lane("test inventory", "js-ts", ["scripts/check-tests.mjs"], ["scripts/test/check-tests.test.mjs", "scripts/test/check-tests-stand-ins.test.mjs"]),
   lane("platform install", "js-ts", ["scripts/install-platform.mjs"], ["scripts/test/install-platform.test.mjs"]),
   lane("host contract audit", "js-ts", ["scripts/test-hosts.mjs"], ["scripts/test/test-hosts.test.mjs", "scripts/test/view-region-calls.test.mjs", "scripts/test/plugin-host-calls.test.mjs", "scripts/test/fixtures/host-contract-rust/**/*"], { testExtensions: new Set([".mjs", ".rs", ".toml", ".lock"]) }),
@@ -389,6 +390,20 @@ const FEATURE_LINKS = [
       { file: "packages/host/tauriv2/src/document_capture_test.rs", id: "each_capture_gets_a_32_character_lowercase_hexadecimal_id" },
     ],
     expected: "A documentCapture reply of native is a path, a refusal or the frames of a sequence. An empty path, a reply without its fields, or a reply that is not JSON is an invalid reply. The capture id is 32 lowercase hexadecimal characters, and a sequence is validated before the Rust host refuses it.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1426-7",
+    implementation: [
+      { file: "scripts/record-page-wire-cases.mjs", symbol: "export function classify(committed, recorded) {" },
+      { file: "scripts/record-page-wire-cases.mjs", symbol: "delete env.NODE_TEST_CONTEXT;" },
+    ],
+    tests: [
+      { file: "scripts/test/record-page-wire-cases.test.mjs", id: "a batch records each case, classifies the change against HEAD, and writes the TSV report" },
+      { file: "scripts/test/record-page-wire-cases.test.mjs", id: "a case that no test file opens is reported as an error and the batch exits non-zero" },
+      { file: "scripts/test/record-page-wire-cases.test.mjs", id: "a report path inside the repository is refused" },
+    ],
+    expected: "The batch records every page-wire case once, restores a committed case whose record run fails, classifies each changed case against its committed version, and exits non-zero when a case fails.",
     levels: ["unit"],
   },
   {
