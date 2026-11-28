@@ -18,11 +18,15 @@ test("native surface synchronization includes the active app-DOM menu bounds", a
   // A toast stays in the main document while a menu is shown, and the menu decides the pointer there: no toast is cut (F1147).
   document.querySelector(".toast").getBoundingClientRect = () => ({ left: 300, top: 520, width: 420, height: 44 });
   overlay.show(menu, { x: 12.5, y: 24.25, w: 160.5, h: 90.75 }, () => {});
-  await surfaces.place({ surfaces: [], grabs: [], settled: true, drawn: false });
-  const sync = wire.calls.find(({ name }) => name === "syncSurfaces");
-  assert.deepEqual(sync.payload.overlays, [{ x: 12.5, y: 24.25, w: 160.5, h: 90.75, cut: false }]);
-  overlay.hide();
-  await orderedCallsAnswered();
+  // The menu is hidden in finally, so a failed assertion leaves no open menu for the tests that follow in this file.
+  try {
+    await surfaces.place({ surfaces: [], grabs: [], settled: true, drawn: false });
+    const sync = wire.calls.find(({ name }) => name === "syncSurfaces");
+    assert.deepEqual(sync.payload.overlays, [{ x: 12.5, y: 24.25, w: 160.5, h: 90.75, cut: false }]);
+  } finally {
+    overlay.hide();
+    await orderedCallsAnswered();
+  }
   wire.finish();
   dom.window.close();
 });

@@ -6,6 +6,7 @@
 ## 2026-11-28
 - F1410-1-2: The page-wire case `settings-refused-write` is re-recorded on the head with the keptSteps fix (F1416-1), so no variable sits on a call that does not match it.
 - F1289-2-10: The cases `projects-switch-prelude` and `projects-switch-registry-draws` record the appearance read of the settings connection, so the prelude of `projects-switch.test.mjs` and its registry test replay on the head.
+- F1404-1-2-3: The overlay-routing menu test hides its menu in finally, so a failed assertion leaves no open menu for the tests that follow it in the file. The call names of the overlay-routing cases are compared on each call, and the test file refuses each changed name.
 - F1410-1-1: The page-wire case `settings-switch-order` is re-recorded on the head, with the calls that the page makes at start.
 - F1410-1: The page-wire case `plane-frame-text` is re-recorded on the head, with the appearance call that the page makes at start.
 - F1404-1-2-2: The settings subscription test of `view-events` changes the settings through a change of the connected store, which its case `view-events-settings` records from the start of the connection. The 20 cases with titlebar 40 match the tests that play them and are kept.
