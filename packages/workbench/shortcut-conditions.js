@@ -24,6 +24,8 @@ export const shortcutConditions = {
   "The project home search field holds a non-empty query; the command gets an empty query": never,
   "The tab rename field has focus": never,
   "The toast list is open; the command gets open false": never,
+  // The settings picker runs Space in its own keydown listener while its list is open (settings-components.js), so the page never runs the row.
+  "A settings picker is open and has a highlighted option: Space chooses it and runs the command of the option click, which is core.settings.change for a settings value": never,
 };
 
 /**
