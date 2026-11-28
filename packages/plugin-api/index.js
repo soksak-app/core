@@ -453,6 +453,9 @@ const ADDRESS_MAX = 2048;
  */
 export const PLUGIN_CATEGORIES = Object.freeze([...pluginCategoryCases.categories]);
 
+/** The plugin categories that have a function, which requires may name (docs/spec/plugins.md#plugin-categories). */
+const PLUGIN_CATEGORY_FUNCTIONS = Object.freeze([...pluginCategoryCases.functions]);
+
 /** Address setting value: an empty string or an http or https address of at most 2048 characters. */
 export function isSettingAddress(value) {
   return value === "" || (typeof value === "string" && value.length <= ADDRESS_MAX && /^https?:\/\/[^/]/i.test(value));
@@ -1229,6 +1232,7 @@ function checkPluginCategories(where, member, categories, listed = []) {
   const seen = new Set();
   for (const category of categories) {
     if (!PLUGIN_CATEGORIES.includes(category)) throw new Error(`${where}: ${member} category ${category} is not a plugin category of core`);
+    if (member === "requires" && !PLUGIN_CATEGORY_FUNCTIONS.includes(category)) throw new Error(`${where}: ${member} category ${category} is catalog-only: no plugin provides it`);
     if (seen.has(category)) throw new Error(`${where}: ${member} category ${category} repeats`);
     if (listed.includes(category)) throw new Error(`${where}: ${member} category ${category} is in categories`);
     seen.add(category);

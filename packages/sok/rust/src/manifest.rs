@@ -58,12 +58,17 @@ const PLUGIN_CATEGORY_CASES: &str =
     include_str!("../../../../docs/spec/cases/plugin-categories.json");
 
 /// The plugin categories of core (docs/spec/plugins.md#plugin-categories), read from the case file.
-pub static PLUGIN_CATEGORIES: LazyLock<Vec<String>> = LazyLock::new(|| {
+pub static PLUGIN_CATEGORIES: LazyLock<Vec<String>> = LazyLock::new(|| case_list("categories"));
+
+/// The plugin categories that have a function, which requires may name (docs/spec/plugins.md#plugin-categories).
+static PLUGIN_CATEGORY_FUNCTIONS: LazyLock<Vec<String>> = LazyLock::new(|| case_list("functions"));
+
+fn case_list(key: &str) -> Vec<String> {
     let case: Value =
         serde_json::from_str(PLUGIN_CATEGORY_CASES).expect("plugin-categories.json is valid JSON");
-    case["categories"]
+    case[key]
         .as_array()
-        .expect("plugin-categories.json has a categories list")
+        .expect("plugin-categories.json has the list")
         .iter()
         .map(|item| {
             item.as_str()
@@ -71,7 +76,7 @@ pub static PLUGIN_CATEGORIES: LazyLock<Vec<String>> = LazyLock::new(|| {
                 .to_string()
         })
         .collect()
-});
+}
 
 /// The entries of the categories or the requires member of a plugin.json that the installation reads. A member that is absent
 /// holds no entry; a member that is not a list of text is refused, because the reader refused it at install.
@@ -108,6 +113,11 @@ fn check_plugin_categories(
         if !PLUGIN_CATEGORIES.iter().any(|category| category == &name) {
             return Err(format!(
                 "{member} category {name} is not a plugin category of core"
+            ));
+        }
+        if member == "requires" && !PLUGIN_CATEGORY_FUNCTIONS.contains(&name) {
+            return Err(format!(
+                "{member} category {name} is catalog-only: no plugin provides it"
             ));
         }
         if !seen.insert(name.clone()) {

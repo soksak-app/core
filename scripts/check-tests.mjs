@@ -303,10 +303,25 @@ lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-rang
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F1525",
+    implementation: [
+      { file: "packages/plugin-api/index.js", symbol: "const PLUGIN_CATEGORY_FUNCTIONS" },
+      { file: "packages/sok/go/src/manifest.go", symbol: "func checkCategoryList(where, member string, raw any, served []string)" },
+      { file: "packages/sok/rust/src/manifest.rs", symbol: "static PLUGIN_CATEGORY_FUNCTIONS" },
+    ],
+    tests: [
+      { file: "packages/plugin-api/test/manifest-validation.test.mjs", id: "manifest validation" },
+      { file: "packages/sok/go/tests/manifest_cases_test.go", id: "TestPluginInstallReplaysTheManifestCases" },
+      { file: "packages/sok/rust/tests/manifest_cases_test.rs", id: "plugin_install_replays_the_manifest_cases" },
+    ],
+    expected: "requires refuses a plugin category that has no function, with the text of the case requires.refuses-catalog-only-category.",
+    levels: ["unit"],
+  },
+  {
     id: "F1521",
     implementation: [
       { file: "packages/plugin-api/index.js", symbol: "export const PLUGIN_CATEGORIES" },
-      { file: "packages/sok/go/src/manifest.go", symbol: "func loadPluginCategories() []string {" },
+      { file: "packages/sok/go/src/manifest.go", symbol: "func loadPluginCategories() ([]string, []string) {" },
       { file: "packages/sok/rust/src/manifest.rs", symbol: "pub static PLUGIN_CATEGORIES: LazyLock<Vec<String>>" },
     ],
     tests: [

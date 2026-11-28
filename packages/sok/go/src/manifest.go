@@ -61,11 +61,12 @@ var pluginCategoryCases []byte
 
 // pluginCategories are the plugin categories of core (docs/spec/plugins.md#plugin-categories), read from the case file. A copy that does
 // not parse stops the program at start, because every plugin category check would otherwise judge against an empty list.
-var pluginCategories = loadPluginCategories()
+var pluginCategories, pluginCategoryFunctions = loadPluginCategories()
 
-func loadPluginCategories() []string {
+func loadPluginCategories() ([]string, []string) {
 	var table struct {
 		Categories []string `json:"categories"`
+		Functions  []string `json:"functions"`
 	}
 	if err := json.Unmarshal(pluginCategoryCases, &table); err != nil {
 		panic("plugin-categories.json: " + err.Error())
@@ -73,7 +74,7 @@ func loadPluginCategories() []string {
 	if len(table.Categories) == 0 {
 		panic("plugin-categories.json: the case file holds no plugin category")
 	}
-	return table.Categories
+	return table.Categories, table.Functions
 }
 
 // PluginCategories returns the plugin categories of core.
@@ -982,6 +983,9 @@ func checkCategoryList(where, member string, raw any, served []string) ([]string
 		}
 		if slices.Contains(names, name) {
 			return nil, fmt.Errorf("%s: %s category %s repeats", where, member, name)
+		}
+		if member == "requires" && !slices.Contains(pluginCategoryFunctions, name) {
+			return nil, fmt.Errorf("%s: %s category %s is catalog-only: no plugin provides it", where, member, name)
 		}
 		if slices.Contains(served, name) {
 			return nil, fmt.Errorf("%s: %s category %s is in categories", where, member, name)

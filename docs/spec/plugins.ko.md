@@ -286,9 +286,9 @@ plugin category는 여러 plugin이 제공할 수 있는 기능이다. 그래서
 
 - `terminal`: surface가 terminal session에서 program을 실행하는 plugin이며, `core.layout.open`이 `program`, `args`, `role` parameter로 시작한다([agent roles](agent-roles.ko.md)).
 
-디자인은 나머지 아홉 category에 `categoryLabels`의 label만 주고 기능을 적지 않으므로, 이 명세도 기능을 적지 않는다. Core는 이들을 이름으로만 검사한다(`categories`와 `requires`의 목록, 설치 검사, status `core.plugin-categories`).
+나머지 아홉 category는 catalog 전용이다. 디자인은 각 category에 `categoryLabels`의 label만 주고 기능을 적지 않는다. `categories`는 catalog 전용 category를 나열할 수 있으며, 그러면 plugin을 catalog에서 분류한다. `requires`는 catalog 전용 category를 `plugin <id>: requires category <name> is catalog-only: no plugin provides it`으로 거부한다. 요구되는 category는 다른 plugin이 제공하는 기능을 가리켜야 하기 때문이다. 명세가 기능을 적은 category만 기능을 가지며, 그 이름은 case 파일의 `functions`에 함께 추가된다.
 
-category 목록은 case 파일 `docs/spec/cases/plugin-categories.json`의 `categories`이며, core가 쓰는 유일한 목록이다. 각 reader는 이를 사본으로 가진다: `@soksak/plugin-api`는 `contract/plugin-categories.json`으로, Go의 `sok`은 `make copy-sok-json`이 만드는 사본으로, Rust의 `sok`은 원본 파일의 `include_str!`로 읽는다. `workbench.json`의 `categoryLabels`는 이 case 파일의 category를 같은 순서로 정확히 나열하며, Browse의 칩이 그 순서로 보인다([찾아보기](settings.ko.md#찾아보기)).
+category 목록은 case 파일 `docs/spec/cases/plugin-categories.json`의 `categories`이며, core가 쓰는 유일한 목록이다. 그 `functions`는 기능을 가진 category이며 `categories`의 부분집합이다. 각 reader는 이를 사본으로 가진다: `@soksak/plugin-api`는 `contract/plugin-categories.json`으로, Go의 `sok`은 `make copy-sok-json`이 만드는 사본으로, Rust의 `sok`은 원본 파일의 `include_str!`로 읽는다. `workbench.json`의 `categoryLabels`는 이 case 파일의 category를 같은 순서로 정확히 나열하며, Browse의 칩이 그 순서로 보인다([찾아보기](settings.ko.md#찾아보기)).
 
 category의 interface는 고정되며, 바뀌면 다른 이름의 새 category다.
 
