@@ -25,6 +25,18 @@ export const openStore = () => {
 export let windows = null;
 
 /**
+ * Starts the page stores (startPageStores) and marks the end of the page start on the wire, so a recording splits the start from the own
+ * steps of the case. Resolves with the promise of the project initialisation that startPageStores returns.
+ */
+export async function startPage(wire, storage, projects, options) {
+  // The page start imports @soksak/runtime, which is this module: it loads once this module has finished evaluating, so it is imported here.
+  const { startPageStores } = await import("../../page-start.js");
+  const initialising = await startPageStores(storage, projects, options);
+  wire.markStart();
+  return initialising;
+}
+
+/**
  * Makes the page-wire case of the name the host of the workbench until the returned finish is called. The test selects the case before
  * it imports or calls a module that reads host, and finish checks that every step of the case was played. release settles the oldest
  * held reply, and deliverNotice delivers the next notice of the case to the listeners of the page.

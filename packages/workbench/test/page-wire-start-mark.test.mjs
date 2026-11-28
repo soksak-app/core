@@ -1,0 +1,151 @@
+// The mark of the end of the page start (markStart): a replay checks the steps played before the mark against the start member of
+// the case, and a recording splits the start from the own steps of the case (docs/spec/cases/page-wire/README.md).
+import assert from "node:assert/strict";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+import test, { afterEach } from "node:test";
+import { closeOpenWires, openPageWire } from "./runtime/page-wire.js";
+
+// A test that fails before it finishes its case leaves the case open; the next recording refuses to start while a case is open.
+afterEach(() => closeOpenWires());
+
+const NOTIFICATION = { call: { name: "notificationState", payload: {} } };
+const NOTIFICATION_REPLY = { reply: { result: { authorization: "notDetermined", error: null } } };
+const SIDECARS = { call: { name: "sidecarsOutdated", payload: {} } };
+const SIDECARS_REPLY = { reply: { result: [] } };
+const START_STEPS = [NOTIFICATION, NOTIFICATION_REPLY];
+const OWN_STEPS = [SIDECARS, SIDECARS_REPLY];
+
+// Writes a case file of the directory with the members of the case; every case of this file has the replay flag and a description.
+function writeCase(directory, name, members) {
+  const kase = { name, description: "A case of the page start mark test.", replay: true, ...members };
+  writeFileSync(join(directory, `${name}.json`), `${JSON.stringify(kase, null, 2)}\n`);
+}
+
+function readCase(directory, name) {
+  return JSON.parse(readFileSync(join(directory, `${name}.json`), "utf8"));
+}
+
+// Runs the body with PAGE_WIRE_RECORD set to the name (or unset when the name is undefined), and restores the variable afterwards.
+async function withRecord(name, body) {
+  const saved = process.env.PAGE_WIRE_RECORD;
+  if (name === undefined) delete process.env.PAGE_WIRE_RECORD;
+  else process.env.PAGE_WIRE_RECORD = name;
+  try {
+    return await body();
+  } finally {
+    if (saved === undefined) delete process.env.PAGE_WIRE_RECORD;
+    else process.env.PAGE_WIRE_RECORD = saved;
+  }
+}
+
+// Plays the steps of a call list of the wire in order: a call step is sent with its payload, and its reply is the result of the call.
+async function play(wire, steps) {
+  for (const step of steps) {
+    if ("call" in step) await wire.call(step.call.name, step.call.payload);
+  }
+}
+
+test("a replay with a start member and a mark after the start passes", async () => {
+  const directory = mkdtempSync(join(tmpdir(), "page-wire-start-mark-"));
+  try {
+    writeCase(directory, "start-1", { steps: START_STEPS });
+    writeCase(directory, "replay-with-start", { start: "start-1", steps: OWN_STEPS });
+    const wire = openPageWire("replay-with-start", pathToFileURL(`${directory}/`));
+    await play(wire, START_STEPS);
+    wire.markStart();
+    await play(wire, OWN_STEPS);
+    wire.finish();
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test("a replay without a start member refuses the mark", async () => {
+  const directory = mkdtempSync(join(tmpdir(), "page-wire-start-mark-"));
+  try {
+    writeCase(directory, "replay-without-start", { steps: [...START_STEPS, ...OWN_STEPS] });
+    const wire = openPageWire("replay-without-start", pathToFileURL(`${directory}/`));
+    await play(wire, [...START_STEPS, ...OWN_STEPS]);
+    assert.throws(() => wire.markStart(), { message: "replay-without-start: the test starts the page, so the case names its start case in start" });
+    wire.finish();
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test("a mark after the own steps refuses the replay with the steps played", async () => {
+  const directory = mkdtempSync(join(tmpdir(), "page-wire-start-mark-"));
+  try {
+    writeCase(directory, "start-1", { steps: START_STEPS });
+    writeCase(directory, "mark-at-wrong-step", { start: "start-1", steps: OWN_STEPS });
+    const wire = openPageWire("mark-at-wrong-step", pathToFileURL(`${directory}/`));
+    await play(wire, [...START_STEPS, ...OWN_STEPS]);
+    assert.throws(() => wire.markStart(), { message: "mark-at-wrong-step: the start ended after 4 steps, and the start case start-1 holds 2" });
+    wire.finish();
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test("a recording without a start member writes start-1 and the own steps after the mark", async () => {
+  const directory = mkdtempSync(join(tmpdir(), "page-wire-start-mark-"));
+  try {
+    writeCase(directory, "record-without-start", { steps: [] });
+    await withRecord("record-without-start", async () => {
+      const wire = openPageWire("record-without-start", pathToFileURL(`${directory}/`));
+      await play(wire, START_STEPS);
+      wire.markStart();
+      await play(wire, OWN_STEPS);
+      wire.finish();
+    });
+    const start = readCase(directory, "start-1");
+    assert.deepEqual(start.steps, START_STEPS);
+    assert.equal(start.replay, true);
+    assert.equal(start.description, "The page start of the tests that compose it, written by PAGE_WIRE_RECORD.");
+    const written = readCase(directory, "record-without-start");
+    assert.equal(written.start, "start-1");
+    assert.deepEqual(written.steps, [SIDECARS, SIDECARS_REPLY]);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test("a second recording with the same start steps reuses start-1", async () => {
+  const directory = mkdtempSync(join(tmpdir(), "page-wire-start-mark-"));
+  try {
+    writeCase(directory, "record-first", { steps: [] });
+    writeCase(directory, "record-second", { steps: [] });
+    for (const name of ["record-first", "record-second"]) {
+      await withRecord(name, async () => {
+        const wire = openPageWire(name, pathToFileURL(`${directory}/`));
+        await play(wire, START_STEPS);
+        wire.markStart();
+        await play(wire, OWN_STEPS);
+        wire.finish();
+      });
+    }
+    assert.equal(readCase(directory, "record-second").start, "start-1");
+    assert.deepEqual(readdirSync(directory).filter((file) => /^start-\d+\.json$/.test(file)), ["start-1.json"]);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test("markStart called twice throws", async () => {
+  const directory = mkdtempSync(join(tmpdir(), "page-wire-start-mark-"));
+  try {
+    writeCase(directory, "start-1", { steps: START_STEPS });
+    writeCase(directory, "mark-twice", { start: "start-1", steps: OWN_STEPS });
+    const wire = openPageWire("mark-twice", pathToFileURL(`${directory}/`));
+    await play(wire, START_STEPS);
+    wire.markStart();
+    await play(wire, OWN_STEPS);
+    assert.throws(() => wire.markStart(), { message: "mark-twice: markStart is called twice" });
+    wire.finish();
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});

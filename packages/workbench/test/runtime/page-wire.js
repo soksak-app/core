@@ -3,7 +3,8 @@
 // module of the workbench tests selects it (test/runtime/index.js). The check of the case and the matching of the calls are those of
 // @soksak/plugin-api/wire-case, which the view-wire reader shares.
 import { isDeepStrictEqual } from "node:util";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { createWire, readCase } from "@soksak/plugin-api/wire-case";
 import { ISSUED_ID } from "../../ids.js";
 
@@ -217,6 +218,25 @@ function composeStart(own, directory) {
   return { ...own, steps: [...start.steps, ...own.steps], variables: { ...start.variables, ...(own.variables ?? {}) }, filter: own.filter ?? start.filter };
 }
 
+// The start case that the steps recorded before a mark name: the lowest start case of the directory with no start member of its own whose
+// steps are those steps, else a new start case, named one above the highest start number, that holds the steps and the variables they use.
+function startCaseOf(directory, steps, variables) {
+  const numbers = readdirSync(fileURLToPath(directory))
+    .flatMap((file) => (/^start-\d+\.json$/.test(file) ? [Number(file.slice("start-".length, -".json".length))] : []))
+    .sort((a, b) => a - b);
+  for (const number of numbers) {
+    const kase = readCase(directory, `start-${number}`, SHAPE);
+    if (kase.start === undefined && isDeepStrictEqual(kase.steps, steps)) return kase.name;
+  }
+  const name = `start-${(numbers.at(-1) ?? 0) + 1}`;
+  const stepText = JSON.stringify(steps);
+  const used = Object.fromEntries(Object.entries(variables).filter(([variable]) => stepText.includes(`"$${variable}"`)));
+  const variableMembers = Object.keys(used).length === 0 ? {} : { variables: used };
+  const kase = { name, description: "The page start of the tests that compose it, written by PAGE_WIRE_RECORD.", replay: true, steps, ...variableMembers };
+  writeFileSync(new URL(`${name}.json`, directory), `${JSON.stringify(kase, null, 2)}\n`);
+  return name;
+}
+
 // The test that records each case file in this run, as the call site of its opening. A case is the record of one test: a second test that
 // records the same file fails at its opening and writes nothing.
 const recordedBy = new Map();
@@ -259,8 +279,12 @@ export function openPageWire(name, directory = CASE_DIRECTORY) {
     : readCase(directory, name, SHAPE);
   // A case with a start member plays the steps of the start case before its own steps; its variables are the start's and its own.
   const kase = own.start === undefined ? own : composeStart(own, directory);
-  // A recording writes the calls after the steps of the start case, under the start member of the run case.
-  const startLength = own.start === undefined ? 0 : readCase(directory, own.start, SHAPE).steps.length;
+  // A recording writes the calls after the steps of the start case, under the start member of the run case. markStart sets the start member
+  // and the start length of a recording that has no start member, or whose start differs from the steps recorded before the mark.
+  let start = own.start;
+  let startLength = own.start === undefined ? 0 : readCase(directory, own.start, SHAPE).steps.length;
+  // The steps that the recording reproduces with the variables of the case: the own steps, aligned with the steps after the start length.
+  let oldSteps = own.steps ?? [];
   if (recording) {
     const first = recordedBy.get(caseFile.href);
     const here = openedAt();
@@ -279,13 +303,13 @@ export function openPageWire(name, directory = CASE_DIRECTORY) {
   // Writes the case file of a recording: the steps that the recording wrote since the start case, with the variables of the recording.
   const writeRecording = () => {
     // The steps keep the variables of the case that they reproduce; a generated identifier is declared only when a written step uses it.
-    const steps = wire.keptSteps(own.steps ?? [], startLength);
+    const steps = wire.keptSteps(oldSteps, startLength);
     const stepText = JSON.stringify(steps);
     const generated = Object.fromEntries(Object.entries(wire.recordedVariables).filter(([variable]) => stepText.includes(`"$${variable}"`)));
     const declared = { ...(own.variables ?? {}), ...generated };
     const variables = Object.keys(generated).length === 0 ? {} : { variables: declared };
     // The replay flag and the reason of the case stay as they are; the members keep the order of the committed cases.
-    const written = { name, description: kase.description, replay: own.replay, ...(own.reason === undefined ? {} : { reason: own.reason }), ...(own.start === undefined ? {} : { start: own.start }), steps, ...variables };
+    const written = { name, description: kase.description, replay: own.replay, ...(own.reason === undefined ? {} : { reason: own.reason }), ...(start === undefined ? {} : { start }), steps, ...variables };
     const text = existsSync(caseFile) ? readFileSync(caseFile, "utf8") : "";
     writeFileSync(caseFile, text === "" ? `${JSON.stringify(written, null, 2)}\n` : rewriteCase(text, written));
   };
@@ -346,6 +370,31 @@ export function openPageWire(name, directory = CASE_DIRECTORY) {
     if (recording) writeRecording();
     return wire.finish();
   };
+  // The end of the page start, marked once per wire. A replay checks the steps that it played against the start member of the case. A
+  // recording with the start steps as its first steps keeps the start member; any other recording names a start case that holds the steps
+  // recorded before the mark, and writes the steps after the mark under that start member.
+  let marked = false;
+  const markStart = () => {
+    if (marked) throw new Error(`${name}: markStart is called twice`);
+    marked = true;
+    if (!recording) {
+      if (own.start === undefined) throw new Error(`${name}: the test starts the page, so the case names its start case in start`);
+      if (wire.cursor !== startLength) throw new Error(`${name}: the start ended after ${wire.cursor} steps, and the start case ${own.start} holds ${startLength}`);
+      return;
+    }
+    const recorded = wire.recorded.slice();
+    // The steps recorded before the mark match the start case when they reproduce its steps, with its variables kept where they match.
+    const startSteps = start === undefined ? undefined : readCase(directory, start, SHAPE).steps;
+    if (startSteps !== undefined && isDeepStrictEqual(wire.keptSteps(startSteps, 0), startSteps)) {
+      startLength = recorded.length;
+    } else {
+      start = startCaseOf(directory, recorded, { ...(own.variables ?? {}), ...wire.recordedVariables });
+      startLength = recorded.length;
+      // A case without a start member holds all its steps; the steps after the mark are the ones that follow its start length.
+      if (own.start === undefined) oldSteps = (own.steps ?? []).slice(startLength);
+    }
+    writeRecording();
+  };
   openedCount += 1;
   openWires.set(name, { opened: openedCount, close: finishWire });
 
@@ -395,6 +444,7 @@ export function openPageWire(name, directory = CASE_DIRECTORY) {
       wire.advance();
       for (const listener of registered) listener(wire.substitute(step.notice.payload));
     },
+    markStart,
     finish: finishWire,
   };
 }

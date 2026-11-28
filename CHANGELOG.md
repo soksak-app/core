@@ -9,6 +9,7 @@
 - F1429-1: The Rust host names a background send to a surface with an issued view source with the spec text `surface <surface> requires viewSidecarSend with its original source generation`, the text the Go host already uses.
 - F1230-2-1: The build script of the grant probe fixture sidecar sets `GOWORK=off`, so the fixture registry build builds it inside this repository.
 - F1426-1: The page-wire case `view-calls-start-listen` composes `settings-start` and listens to `view-call` among its own steps, so the view replay skips that listen through `WORKBENCH_LISTENS` (F1427) without depending on `view-events-settings` or the batch of F1426.
+- F1426-3: The page-wire case has `markStart()`, which marks the end of the page start on the wire: a replay checks the steps played before the mark against the `start` member, and a recording names or writes the start case of the steps before the mark.
 - F1428: The view wire matches the `runtime.log` calls of a view in their own stream again: the view-wire shape names the writer actions `clock` and `batch`, and `createWire` refuses a shape that names a log stream without its actions.
 - F1427: The view replay of the page-wire cases skips the listen steps of `appearance` and `view-call`, which the workbench page registers for itself, so `view-events-settings` replays through the plugin gate.
 - F1250-3-16-1: The look preview draws the name and the dot of its sample lines as the design spans, in both hosts.

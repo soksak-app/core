@@ -9,6 +9,7 @@
 - F1429-1: Rust host는 issued view source가 있는 surface로 보내는 background send를 spec 문구 `surface <surface> requires viewSidecarSend with its original source generation`로 거부한다. Go host가 이미 쓰는 문구다.
 - F1230-2-1: grant probe fixture sidecar의 build script가 `GOWORK=off`를 설정하므로, fixture registry build가 이 저장소 안에서 이를 build한다.
 - F1426-1: page-wire case `view-calls-start-listen`은 `settings-start`를 구성하고 자신의 step 중 `view-call`을 listen하므로, view 재생은 `view-events-settings`나 F1426의 batch에 의존하지 않고 `WORKBENCH_LISTENS`(F1427)로 그 listen을 건너뛴다.
+- F1426-3: page-wire case에 `markStart()`가 생겨 wire에서 page 시작의 끝을 표시한다. 재생은 표시 전에 재생한 step을 `start` 멤버와 맞추고, 기록은 표시 전 step들의 시작 케이스를 이름으로 정하거나 쓴다.
 - F1428: view wire가 view의 `runtime.log` 호출을 다시 자기 stream에서 맞춘다. view-wire shape는 writer action `clock`과 `batch`를 명시하고, `createWire`는 action 없이 log stream을 명시하는 shape를 거부한다.
 - F1427: page-wire case의 view 재생은 workbench page가 자신을 위해 등록하는 `appearance`와 `view-call`의 listen step을 건너뛰므로, `view-events-settings`가 plugin gate를 거쳐 재생된다.
 - F1250-3-16-1: 두 host의 모양 미리보기가 샘플 줄의 이름과 점을 디자인의 span으로 그린다.
