@@ -223,3 +223,30 @@ func TestTheStatusBarButtonsAreTheFg2Token(t *testing.T) {
 		t.Fatalf("the new window button of the home status line draws no fg2 %v pixel", fg2)
 	}
 }
+
+// TestTheStatusBarButtonDrawsTheFgTokenOnHover: the pointer over the button 홈 of the workspace status bar draws its label in the token fg,
+// as the design's hover of a status bar button does (settings-36 11.html, .sbar button:hover).
+func TestTheStatusBarButtonDrawsTheFgTokenOnHover(t *testing.T) {
+	f := projectWithPlugins(t)
+	f.run("core.settings.theme", map[string]any{"name": "midnight", "mode": "dark"})
+	f.settle()
+	home, ok := statusBarText(f, "홈")
+	if !ok {
+		t.Fatalf("the home button of the status bar is not drawn; texts %q", f.tester.Texts())
+	}
+	f.tester.Move(home.Bounds.X+home.Bounds.W/2, home.Bounds.Y+home.Bounds.H/2)
+	f.settle()
+	home, _ = statusBarText(f, "홈")
+	fg := themeToken(t, "midnight", "dark", "fg")
+	drawnFg := 0
+	for y := home.Bounds.Y; y < home.Bounds.Y+home.Bounds.H; y++ {
+		for x := home.Bounds.X; x < home.Bounds.X+home.Bounds.W; x++ {
+			if closeTo(f.pixelOf(x, y), fg, 2) {
+				drawnFg++
+			}
+		}
+	}
+	if drawnFg == 0 {
+		t.Fatalf("the home button draws no fg %v pixel while the pointer is on it", fg)
+	}
+}
