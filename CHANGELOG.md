@@ -4,6 +4,8 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-28
+
+- F1290-5-1-7: The page title of a settings page is 16 points at weight 650 in mygo, the design size of `set-head-title`; the title was 12 points at weight 400.
 - F1250-4-13-11: mygo writes the form of a value outside the form of a Badge or a Status in the text of the web host, which the specification now states for each data component.
 
 - F1290-5-1-6: The card pane rule and the tokens `set-pane-pad-top`, `set-pane-pad-x` and `set-pane-pad-bottom` are removed; no element drew them.

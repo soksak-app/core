@@ -4,6 +4,8 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-28
+
+- F1290-5-1-7: mygo의 설정 페이지 제목을 디자인의 `set-head-title` 크기인 16 point, weight 650으로 바꾼다. 이전 제목은 12 point, weight 400이었다.
 - F1250-4-13-11: mygo가 Badge나 Status의 형식 밖 값의 형식을 web host의 text로 쓰고, specification이 데이터 컴포넌트마다 그 text를 밝힌다.
 
 - F1290-5-1-6: card 창 rule과 토큰 `set-pane-pad-top`, `set-pane-pad-x`, `set-pane-pad-bottom`을 뺐다. 어떤 element도 이를 그리지 않았다.
