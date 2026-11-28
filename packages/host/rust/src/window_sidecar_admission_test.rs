@@ -224,9 +224,9 @@ fn background_ticket_is_released_after_pre_enqueue_errors() {
         &[],
     );
     assert!(
-        error
-            .as_ref()
-            .is_err_and(|error| error.contains("has no project")),
+        error.as_ref().is_err_and(
+            |error| error.contains("mounted surface probe-surface has no committed project")
+        ),
         "expected actual no-project refusal: {error:?}"
     );
     assert!(read().is_none());

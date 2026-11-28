@@ -2544,7 +2544,9 @@ impl<O: Owner> Sidecars<O> {
             .roots
             .contains_key(surface);
         if !known && current.is_empty() {
-            return Err(format!("sidecar {name}: surface {surface} has no project"));
+            return Err(format!(
+                "mounted surface {surface} has no committed project"
+            ));
         }
         self.send_at_root(owner, name, surface, &current, body, cids)
     }
@@ -2609,7 +2611,9 @@ impl<O: Owner> Sidecars<O> {
             // default: a surface with no recorded directory starts from the current project root of the window.
             .unwrap_or_else(|| authority.root.clone());
         if root.is_empty() {
-            return Err(format!("sidecar {name}: surface {surface} has no project"));
+            return Err(format!(
+                "mounted surface {surface} has no committed project"
+            ));
         }
         self.send_with_authority(
             owner,

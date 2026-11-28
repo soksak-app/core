@@ -97,3 +97,27 @@ func TestRecreatedViewSidecarRootUsesItsNewCommittedMountProject(t *testing.T) {
 	s.shown, s.root = "project-c", "/fixture/project-c"
 	requireMountedSidecarRoot(t, s, service, "/fixture/project-b")
 }
+
+// contract: sidecars.send.page-needs-a-project-root
+func TestSendFromPageRefusesASurfaceWithNoProjectWithTheCommittedProjectText(t *testing.T) {
+	c := &Sidecars{roots: map[string]string{}}
+	err := c.SendFromPage(imageStatusTestOwner{}, "fixture-sidecar", "tab-of-a-closed-project", json.RawMessage(`{"operation":"open"}`), nil)
+	want := "mounted surface tab-of-a-closed-project has no committed project"
+	if err == nil || err.Error() != want {
+		t.Fatalf("error = %v, want %q", err, want)
+	}
+}
+
+// contract: sidecars.view-send.root-is-the-project-of-its-mount
+func TestMountedSidecarLeaseRefusesAViewWithNoCommittedProjectWithTheCommittedProjectText(t *testing.T) {
+	s, _, _ := newLifecycleSurfacesWithStart(t, nullOriginStart())
+	channel, ok := s.documents.view("probe-surface")
+	if !ok {
+		t.Fatal("missing the view of the surface")
+	}
+	_, err := s.mountedSidecarLease(context.Background(), "probe-surface", channel.generation)
+	want := "mounted surface probe-surface has no committed project"
+	if err == nil || err.Error() != want {
+		t.Fatalf("error = %v, want %q", err, want)
+	}
+}

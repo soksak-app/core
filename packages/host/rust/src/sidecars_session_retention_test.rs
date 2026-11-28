@@ -563,7 +563,8 @@ fn a_request_of_a_page_in_a_window_with_no_project_is_refused_during_a_retain() 
                 .send_from_page(window, name, SURFACE, &raw(r#"{"operation":"open"}"#), &[])
                 .unwrap_err();
             assert!(
-                refused.contains("has no project"),
+                refused
+                    .contains("mounted surface tab-of-a-closed-project has no committed project"),
                 "the request of a page: {refused}"
             );
         },

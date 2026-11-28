@@ -767,7 +767,7 @@ func (c *Sidecars) sendFromPageGuarded(ctx context.Context, owner SidecarOwner, 
 	if !known {
 		root = owner.ProjectRoot()
 		if root == "" {
-			return fmt.Errorf("sidecar %s: surface %s has no project", name, surface)
+			return fmt.Errorf("mounted surface %s has no committed project", surface)
 		}
 	}
 	return c.sendAtRootGuarded(ctx, owner, name, surface, root, body, cids, admit)
