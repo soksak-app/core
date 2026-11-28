@@ -582,102 +582,11 @@
       "call": {
         "name": "log",
         "payload": {
-          "action": "clock"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "ts_us": "<measured>",
-          "mono_ns": "<measured>"
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "clock"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "ts_us": "<measured>",
-          "mono_ns": "<measured>"
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "clock"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "ts_us": "<measured>",
-          "mono_ns": "<measured>"
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "clock"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "ts_us": "<measured>",
-          "mono_ns": "<measured>"
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "clock"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "ts_us": "<measured>",
-          "mono_ns": "<measured>"
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
           "action": "batch",
           "events": [
             {
-              "ts_us": "<measured>",
-              "mono_ns": "<measured>",
-              "start": "$generated-2",
-              "level": "info",
-              "event": "workbench.log.clock",
-              "fields": {
-                "trip_us": 0,
-                "resolution_us": 1
-              }
-            },
-            {
-              "ts_us": "<measured>",
-              "mono_ns": "<measured>",
+              "ts_us": 1791000000000456,
+              "mono_ns": 5000000789,
               "start": "$generated-2",
               "level": "error",
               "event": "workbench.record.error",
@@ -687,8 +596,8 @@
               }
             },
             {
-              "ts_us": "<measured>",
-              "mono_ns": "<measured>",
+              "ts_us": 1791000000000456,
+              "mono_ns": 5000000789,
               "start": "$generated-2",
               "level": "error",
               "event": "workbench.record.error",
