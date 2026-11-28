@@ -270,16 +270,24 @@ export function createWire(name, kase, shape) {
     recordedVariables[name] = { type: "object", example: sent[params], source: "page" };
     return { ...call, [params]: `$${name}` };
   };
+  // The replies of the case by reply key, in the order of their calls. A recording answers the n-th call with a key with the n-th reply of
+  // the case for that key, and with shape.recordReplies once the case holds no further reply for it.
   const known = new Map();
   steps.forEach((step, index) => {
     if (!("call" in step) || !steps[index + 1] || !("reply" in steps[index + 1])) return;
     const key = replyKey(step.call);
-    if (!known.has(key)) known.set(key, substitute(steps[index + 1].reply));
+    known.set(key, [...(known.get(key) ?? []), substitute(steps[index + 1].reply)]);
   });
-  for (const [key, reply] of Object.entries(shape.recordReplies ?? {})) {
-    if (!known.has(key)) known.set(key, reply);
-  }
-  const knownReply = (sent) => known.get(replyKey(sent)) ?? known.get(sent[identity]);
+  const answered = new Map();
+  const fallback = shape.recordReplies ?? {};
+  const knownReply = (sent) => {
+    const key = known.has(replyKey(sent)) ? replyKey(sent) : sent[identity];
+    const replies = known.get(key) ?? [];
+    const count = answered.get(key) ?? 0;
+    answered.set(key, count + 1);
+    if (count < replies.length) return replies[count];
+    return fallback[replyKey(sent)] ?? fallback[sent[identity]];
+  };
   // The steps that a recording has written, and whether a recording has refused a call.
   const recorded = [];
   // The recorded replies with their call names, in order: a release of the test marks the oldest of them held (see release).
