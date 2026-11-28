@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { JSDOM } from "jsdom";
-import { host, selectPageWire } from "@soksak/runtime";
+import { host, selectPageWire, startPage } from "@soksak/runtime";
 import exposureFile from "../exposure.json" with { type: "json" };
 
 const wire = selectPageWire("home-folders-remove");
@@ -34,7 +34,6 @@ const { adopt, capture, fresh, settle } = await import("../plane.js");
 const { checkStoredLayout } = await import("../stored-layout.js");
 const projects = await import("../projects.js");
 const { HostWorkspaceStore } = await import("../host-store.js");
-const { connectSettings } = await import("../settings.js");
 
 test("the project home removes the project whose folder is missing and keeps the other", async () => {
   // The listener of the window (index.html) also disposes the surfaces of tabs that a layout no longer holds, shows the presented
@@ -44,8 +43,7 @@ test("the project home removes the project whose folder is missing and keeps the
     retain: async () => {}, presented: async () => {}, empty: async () => {}, settleTabs: async () => true,
   });
   const store = new HostWorkspaceStore(host);
-  await connectSettings(store);
-  await projects.initialise(store);
+  await startPage(wire, store, projects, {});
   const root = document.createElement("div");
   document.body.append(root);
   const home = createHome(root);
