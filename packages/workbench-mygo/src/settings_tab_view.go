@@ -227,7 +227,9 @@ type settingsRow struct {
 // settingsGroup is a group of rows with its name and its one-line text.
 type settingsGroup struct {
 	name, text string
-	rows       []settingsRow
+	// preview says that the group is the preview of the cards of the look page: its name is the label of the section, which is not drawn.
+	preview bool
+	rows    []settingsRow
 	// footer is the text under the box of a sidebar group (docs/spec/settings.md#order-rows).
 	footer string
 	// caption holds the controls of the line under the box of a plugin side list: the badge of the project order and its reset

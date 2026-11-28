@@ -30,9 +30,18 @@ type DeclaredSection struct {
 	Items       []DeclaredItem `json:"items"`
 }
 
-// DeclaredValue is a value of a choice item, with its label and the optional hint that its list shows after the label.
+// declaredText is the text of a declared value: a text as it is, and a number in the form that the declaration writes it.
+func declaredText(value any) string {
+	if number, ok := value.(float64); ok {
+		return strconv.FormatFloat(number, 'f', -1, 64)
+	}
+	return fmt.Sprint(value)
+}
+
+// DeclaredValue is a value of a choice item, with its label and the optional hint that its list shows after the label. A value is a
+// text or a number, as the declaration writes it (the text size steps are numbers).
 type DeclaredValue struct {
-	Value string `json:"value"`
+	Value any    `json:"value"`
 	Label string `json:"label"`
 	Hint  string `json:"hint"`
 }
@@ -84,6 +93,11 @@ type DeclaredItem struct {
 func (s *Shell) declaredPage(b *settingsBuilder, page DeclaredPage, plugin string) error {
 	position := 0
 	for _, section := range page.Sections {
+		if len(section.Items) == 1 && section.Items[0].Component == "LookPreview" {
+			// The preview of the cards is drawn as the box of the cards, without the card of the rows (docs/spec/settings.md#pages).
+			b.model.groups = append(b.model.groups, settingsGroup{name: section.Label, preview: true})
+			continue
+		}
 		rows := make([]settingsRow, 0, len(section.Items))
 		for i, item := range section.Items {
 			item.draft = fmt.Sprintf("%s/%s/%d", plugin, page.ID, position)
@@ -195,7 +209,7 @@ func (s *Shell) chipRow(b *settingsBuilder, item DeclaredItem, plugin string) (s
 	var chips []chip
 	if item.Source == "" {
 		for _, value := range item.Values {
-			chips = append(chips, chip{key: value.Value, label: value.Label, value: value.Value})
+			chips = append(chips, chip{key: declaredText(value.Value), label: value.Label, value: value.Value})
 		}
 	} else {
 		entries, ok, err := s.sourceChips(b, item, plugin)
@@ -239,9 +253,10 @@ func (s *Shell) declaredControl(b *settingsBuilder, item DeclaredItem, key strin
 		options := make([][2]string, len(item.Values))
 		hints := map[string]string{}
 		for i, value := range item.Values {
-			options[i] = [2]string{value.Value, value.Label}
+			text := declaredText(value.Value)
+			options[i] = [2]string{text, value.Label}
 			if value.Hint != "" {
-				hints[value.Value] = value.Hint
+				hints[text] = value.Hint
 			}
 		}
 		control, err := s.choose(b, key, options, valueText(s.value(key)), choiceKind(len(options)))
@@ -319,7 +334,7 @@ var declaredDrawnComponents = []string{"Toggle", "Segmented", "Select", "Number"
 // component: the components that only core pages compose, such as Toast, Menu and Pane, are refused as outside the set, as the reader of
 // plugin.json refuses them (docs/spec/settings.md#declarations).
 var declaredPendingComponents = []string{"SetupStatus", "Folder", "AccountList", "PluginHead", "PluginRow", "InstalledList", "BrowseHead", "BrowseRow",
-	"LookPreview", "SetList", "SetEditor"}
+	"SetList", "SetEditor"}
 
 // pluginSettingDefinitions lowers the keyed items of the settings pages of a plugin to the settings that they declare, in the order of
 // the declaration; the settings store, the unit keys and the environment defaults read this one lowering. The key of a setting is the
@@ -370,7 +385,12 @@ func lowerDeclaredItem(plugin string, item DeclaredItem) (SettingDefinition, err
 	case "Segmented", "Select":
 		definition.Type = "enum"
 		for _, value := range item.Values {
-			definition.Values = append(definition.Values, value.Value)
+			// A plugin setting names its values as text; a number is refused here, as the plugin contract states.
+			text, ok := value.Value.(string)
+			if !ok {
+				return SettingDefinition{}, fmt.Errorf("plugin %s: setting %s: the value %v is not a text", plugin, item.Key, value.Value)
+			}
+			definition.Values = append(definition.Values, text)
 		}
 	case "Order":
 		definition.Type = "order"

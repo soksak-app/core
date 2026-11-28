@@ -2,7 +2,6 @@ package workbench
 
 import (
 	"fmt"
-	"strconv"
 )
 
 // The pages of the settings tab (docs/spec/settings.md#pages). Each builder adds the groups of one page in document order. A builder
@@ -64,48 +63,14 @@ func (s *Shell) themeRow(b *settingsBuilder) settingsRow {
 
 // buildLook builds Look: the theme and its mode, the shape values and the display choices.
 func (s *Shell) buildLook(b *settingsBuilder) error {
-	catalog := s.settings.Catalog
-	theme := s.themeRow(b)
-	mode, err := s.choiceRow(b, "모드", "mode", map[string]string{"dark": "어두움", "light": "밝음"})
+	page, ok, err := s.settings.Catalog.declaredPage("look")
 	if err != nil {
 		return err
 	}
-	b.group("테마", "테마가 색과 형태의 기본값을 정하고, 모드는 그 테마의 밝은 쪽과 어두운 쪽을 고른다.", theme, mode)
-
-	fonts := make(map[string]string, len(catalog.Fonts))
-	for _, font := range catalog.Fonts {
-		fonts[font.ID] = font.Name
+	if !ok {
+		return fmt.Errorf("the workbench declaration has no settings page look")
 	}
-	shape := catalog.Settings.ShapeRanges
-	font, err := s.choiceRow(b, "폰트", "font", fonts)
-	if err != nil {
-		return err
-	}
-	steps := map[string]string{}
-	for _, step := range catalog.Settings.TextSteps {
-		steps[strconv.FormatFloat(step, 'f', -1, 64)] = strconv.FormatFloat(step, 'f', -1, 64)
-	}
-	textSize, err := s.choiceRow(b, "글자 크기 단계", "textSize", steps)
-	if err != nil {
-		return err
-	}
-	b.group("형태", "테마가 준 값에서 시작한다.",
-		s.row(b, "통로", s.slide(b, "gap", shape["gap"], "px")),
-		s.row(b, "모서리", s.slide(b, "radius", shape["radius"], "px")),
-		font,
-		s.row(b, "글자 크기", s.stepper(b, "size", shape["size"], "px", 1)),
-		textSize)
-
-	focus, err := s.choiceRow(b, "포커스 표시", "focusInd", nil)
-	if err != nil {
-		return err
-	}
-	rule, err := s.choiceRow(b, "경계선", "fullRule", nil)
-	if err != nil {
-		return err
-	}
-	b.group("표시", "배치는 그대로 두고 보이는 모습만 바꾼다.", focus, rule, s.row(b, "포커스 밖 흐리게", s.toggle(b, "dim")))
-	return nil
+	return s.declaredPage(b, page, "")
 }
 
 // buildWorkspace builds Workspace: the project opening, the project tab position, the window sidebars and their sizes.

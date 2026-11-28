@@ -20,9 +20,11 @@ func TestTheSettingsPageHeadStandsInsideThePaneWithTheDesignPadding(t *testing.T
 	if !ok {
 		t.Fatal("no content pane of the settings tab")
 	}
-	head, ok := labeledNode(content.Children, "테마")
+	// The look page draws the preview of the cards first, as its declaration orders the sections, so the page starts with the preview box
+	// (docs/spec/settings.md#pages).
+	head, ok := labeledNode(content.Children, "미리보기")
 	if !ok {
-		t.Fatalf("no page head 테마 in %q", f.tester.Texts())
+		t.Fatalf("no preview 미리보기 in %q", f.tester.Texts())
 	}
 	padX, _ := declared.Metric("set-pad-x")
 	padTop, _ := declared.Metric("space-4")

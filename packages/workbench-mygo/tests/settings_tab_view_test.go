@@ -682,14 +682,23 @@ func TestTheScopeSegmentAndGroupsOfTheSettingsTabAreThoseOfThePage(t *testing.T)
 		t.Fatalf("the chosen scope has the page color %v, not the chip-on fill", got)
 	}
 	near := func(a, b uint8) bool { return int(a)-int(b) < 8 && int(b)-int(a) < 8 }
-	for y := tab.Y + tab.H + 2; y < tab.Y+tab.H+40; y++ {
-		for x := tab.X; x < tab.X+60; x++ {
+	// The group name of the first group, 테마, is drawn below the preview of the cards, so its own bounds locate the text.
+	content, ok := exposedNode(f.tester.ElementTree(), "core.settings-tab.pane", "")
+	if !ok {
+		t.Fatal("no content pane of the settings tab")
+	}
+	name, ok := labeledNode(content.Children, "테마")
+	if !ok {
+		t.Fatalf("no group 테마 in %q", f.tester.Texts())
+	}
+	for y := name.Bounds.Y; y < name.Bounds.Y+name.Bounds.H; y++ {
+		for x := name.Bounds.X; x < name.Bounds.X+60; x++ {
 			if got := f.pixelOf(x, y); near(got.R, fg.R) && near(got.G, fg.G) && near(got.B, fg.B) {
 				return
 			}
 		}
 	}
-	t.Fatalf("no group name in the text color %v below the scopes", fg)
+	t.Fatalf("no group name in the text color %v in the group 테마", fg)
 }
 
 // lastLineInk returns the width of the ink on the last line of the element of a text of two lines.

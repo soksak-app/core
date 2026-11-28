@@ -621,10 +621,53 @@ func (s *Shell) drawSettingsBody(c *ui.Context, model *settingsModel, width floa
 // drawSettingsGroup draws a section of a page as the group of the design (.c-grp, .c-grp-t, .c-grp-d): its label in the text color and
 // its description above the box (.c-card) that holds its rows, with one edge line between two rows. Every section of every page has
 // this drawing, and the groups stand set-grp-gap apart, the last one without the gap under it (docs/spec/settings.md#pages).
+// drawPreview draws the cards of the look preview with the applied values, as .set-preview draws them: two cards side by side, each with
+// a head that holds a dot and its name, and a body in the font of the settings (docs/spec/settings.md#pages).
+func (s *Shell) drawPreview(c *ui.Context) {
+	half := s.palette.HalfGap()
+	bw := s.palette.BorderWidth
+	radius := float32(s.settings.Value("radius").(float64))
+	size := float32(s.settings.Value("size").(float64))
+	headH := float32(s.options.Declared.ChromeNumber("set-preview-head-h", "px"))
+	headPad := float32(s.options.Declared.ChromeNumber("set-preview-head-pad", "px"))
+	headGap := float32(s.options.Declared.ChromeNumber("space-2", "px"))
+	dot := float32(s.options.Declared.ChromeNumber("set-preview-dot", "px"))
+	padY := float32(s.options.Declared.ChromeNumber("set-preview-pad-y", "px"))
+	padX := float32(s.options.Declared.ChromeNumber("space-3", "px"))
+	lineHeight, err := strconv.ParseFloat(s.options.Declared.ChromeValue("set-preview-line-height"), 64)
+	if err != nil {
+		panic(fmt.Sprintf("set-preview-line-height is not a number: %v", err))
+	}
+	font, ok := s.settings.Catalog.FontStack(s.settings.Value("font").(string))
+	if !ok {
+		panic("the font of the settings has no stack in the catalog")
+	}
+	card := func(name, body string) {
+		ui.Column(c).Grow(1).MinWidth(0).Border(bw, s.palette.Edge).Radius(radius).Background(s.palette.Card).Clip().Children(func() {
+			ui.Row(c).FillWidth().Height(headH).Gap(headGap).Padding(0, headPad, 0, headPad).Children(func() {
+				ui.Box(c).Size(dot, dot).Radius(dot / 2).Background(s.palette.Rail).AlignSelf(ui.Center)
+				ui.Text(c, name).FontSize(s.textSmall()).TextColor(s.palette.Muted).AlignSelf(ui.Center)
+			})
+			ui.Box(c).FillWidth().Height(bw).Background(s.palette.Edge)
+			ui.Column(c).FillWidth().Padding(padY, padX, padY, padX).Children(func() {
+				ui.Text(c, body).Font(font).FontSize(size).LineHeight(float32(lineHeight)).TextColor(s.palette.Fg)
+			})
+		})
+	}
+	ui.Row(c).FillWidth().Gap(2*half).Padding(2*half, 2*half, 2*half, 2*half).Background(s.palette.Bg).Border(bw, s.palette.Edge).Radius(radius).Children(func() {
+		card("터미널", "~/project $ claude")
+		card("브라우저", "GET /settings   200")
+	})
+}
+
 func (s *Shell) drawSettingsGroup(c *ui.Context, group settingsGroup, pane settingsPane, last, reveal bool) {
 	margin := pane.gap
 	if last {
 		margin = 0
+	}
+	if group.preview {
+		ui.Column(c).FillWidth().Margin(0, 0, margin, 0).Label(group.name).Children(func() { s.drawPreview(c) })
+		return
 	}
 	column := ui.Column(c).FillWidth().Margin(0, 0, margin, 0).Role(ui.RoleGroup).Label(group.name)
 	if reveal {
