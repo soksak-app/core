@@ -17,6 +17,18 @@
         "description": "Calls the host command secret_get from the view page and answers the value, or the text of the refusal of the host.",
         "params": { "type": "object", "properties": { "plugin": { "type": "string" }, "key": { "type": "string" } } },
         "result": { "type": "object" }
+      },
+      {
+        "name": "probehost.secret-set",
+        "description": "Calls the host command secret_set from the view page and answers the text of the refusal of the host.",
+        "params": { "type": "object", "properties": { "plugin": { "type": "string" }, "key": { "type": "string" }, "value": { "type": "string" } } },
+        "result": { "type": "object" }
+      },
+      {
+        "name": "probehost.secret-delete",
+        "description": "Calls the host command secret_delete from the view page and answers the text of the refusal of the host.",
+        "params": { "type": "object", "properties": { "plugin": { "type": "string" }, "key": { "type": "string" } } },
+        "result": { "type": "object" }
       }
     ],
     "element": []
