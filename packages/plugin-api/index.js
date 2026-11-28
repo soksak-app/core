@@ -750,6 +750,22 @@ function checkSettingPage(where, page, core, declared) {
     section.items.forEach((item, index) => checkSettingItem(`${sectionWhere}, item ${index}`, item, core, declared));
     checkSectionRules(sectionWhere, section);
   }
+  checkDependsOn(pageWhere, page);
+}
+
+/**
+ * The dependsOn of each item of a page: the key of a Toggle of the same page, whose off state disables the item
+ * (docs/spec/settings.md#declarations).
+ */
+function checkDependsOn(pageWhere, page) {
+  const toggles = new Set(page.sections.flatMap((section) => section.items.filter((item) => item.component === "Toggle" && item.key !== undefined).map((item) => item.key)));
+  for (const section of page.sections) {
+    section.items.forEach((item, index) => {
+      if (item.dependsOn !== undefined && !(typeof item.dependsOn === "string" && toggles.has(item.dependsOn))) {
+        throw new Error(`${pageWhere}, section ${section.id}, item ${index}: dependsOn must name the key of a Toggle of the page`);
+      }
+    });
+  }
 }
 
 /**

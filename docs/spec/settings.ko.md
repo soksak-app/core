@@ -432,6 +432,7 @@ host가 없는 browser 애플리케이션에서는 페이지가 불러온 플러
 - `source`가 있고 `command`가 없는 Toggle; `disabled`가 참이 아니면서 `command`가 없거나 `variant` 또는 `size`가 값 밖이거나, `iconOnly`가 불리언이 아니거나, `iconOnly`가 참인데 `icon`이 없는 Button; `tone`이 `ok`, `warn`, `acc`, `neutral` 중 하나가 아닌 Badge; `values`도 `source`도 없거나, `command`가 없거나, `remove`가 불리언이 아닌 Chip; `command`가 없거나, `placeholder`가 텍스트가 아니거나, `shortcut`이 이름이 아닌 Search;
 - 그 속성을 받지 않는 컴포넌트의 속성은 알 수 없는 필드로 거부한다: `values`와 `icons`(Segmented, Select, 그리고 `values`의 Chip; `icons`는 Segmented만), `min`, `max`, `step`, `unit`(Number와 Slider), `kind`와 `maxLength`(Text), `placeholder`(Text와 Search), `shortcut`(Search), `remove`(Chip), `tone`(Badge), `variant`, `size`, `icon`, `disabled`(Button), `commands`(명령을 이름으로 가지는 [컨트롤](#컨트롤)의 데이터 컴포넌트);
 - 항목의 `scope`가 `"global"`이 아니거나, `key`가 없는 항목에 `scope`가 있는 경우;
+- 항목의 `dependsOn`이 같은 페이지 Toggle의 `key`가 아닌 경우. `dependsOn must name the key of a Toggle of the page`로 거부한다;
 - Folder에 `command`가 없거나, `command`가 이름이 아니거나, `default`가 2048자 이하의 절대 경로 또는 `~/`로 시작하는 경로가 아닌 경우;
 - Search의 `shortcut`이 `shortcuts.json` 항목 중 어느 것도 `command`로 선언하지 않은 경우;
 - AccountList에 `source`가 없거나, `commands`가 다섯 개가 아니거나, 위치의 이름이 플러그인이 `exposes`로 노출하지 않는 명령인 경우(핵심 항목은 핵심 선언 옵션이 선언하지 않은 명령). 위치와 이름을 밝혀 거부한다;

@@ -1927,6 +1927,37 @@ fn check_setting_page(where_: &str, raw: &Value, declared: &[&str]) -> Result<()
     for section in sections {
         check_setting_section(where_, &place, section, declared)?;
     }
+    check_depends_on(where_, &place, sections)
+}
+
+/// Checks the dependsOn of each item of a checked page: the key of a Toggle of the same page, whose off state disables the item
+/// (docs/spec/settings.md#declarations).
+fn check_depends_on(where_: &str, page: &str, sections: &[Value]) -> Result<(), String> {
+    let items = |section: &Value| section["items"].as_array().cloned().unwrap_or_default();
+    let toggles: Vec<String> = sections
+        .iter()
+        .flat_map(items)
+        .filter(|item| item["component"] == "Toggle")
+        .filter_map(|item| item["key"].as_str().map(str::to_string))
+        .collect();
+    for section in sections {
+        for (index, item) in items(section).iter().enumerate() {
+            let Some(dependency) = item.get("dependsOn") else {
+                continue;
+            };
+            if !dependency
+                .as_str()
+                .is_some_and(|key| toggles.iter().any(|toggle| toggle == key))
+            {
+                let id = section["id"].as_str().unwrap_or_default();
+                return Err(setting_error(
+                    where_,
+                    &format!("{page}, section {id}, item {index}"),
+                    "dependsOn must name the key of a Toggle of the page",
+                ));
+            }
+        }
+    }
     Ok(())
 }
 
@@ -2193,18 +2224,6 @@ fn check_setting_item(
         }
     }
     check_setting_component(where_, &place, component, item)?;
-    if let Some(dependency) = item.get("dependsOn") {
-        let valid = dependency.as_object().is_some_and(|dep| {
-            setting_text(dep.get("key"), 1, usize::MAX) && dep.contains_key("value")
-        });
-        if !valid {
-            return Err(setting_error(
-                where_,
-                &place,
-                "dependsOn must be an object with a key and a value",
-            ));
-        }
-    }
     if let Some(validate) = item.get("validate") {
         let valid = validate.as_object().is_some_and(|v| {
             setting_text(v.get("pattern"), 1, usize::MAX)
@@ -2996,6 +3015,9 @@ mod accounts_tests;
 #[path = "manifest_categories_test.rs"]
 mod categories_tests;
 
+#[cfg(test)]
+#[path = "manifest_depends_on_test.rs"]
+mod depends_on_tests;
 #[cfg(test)]
 #[path = "manifest_section_rules_test.rs"]
 mod section_rules_tests;

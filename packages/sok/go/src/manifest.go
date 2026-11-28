@@ -1877,6 +1877,33 @@ func checkSettingPage(where string, raw any, declared []string) error {
 			return err
 		}
 	}
+	return checkDependsOn(where, place, sections)
+}
+
+// checkDependsOn checks the dependsOn of each item of a checked page: the key of a Toggle of the same page, whose off state disables
+// the item (docs/spec/settings.md#declarations).
+func checkDependsOn(where, page string, sections []any) error {
+	toggles := map[string]bool{}
+	for _, rawSection := range sections {
+		for _, rawItem := range rawSection.(map[string]any)["items"].([]any) {
+			item := rawItem.(map[string]any)
+			if key, ok := item["key"].(string); ok && item["component"] == "Toggle" {
+				toggles[key] = true
+			}
+		}
+	}
+	for _, rawSection := range sections {
+		section := rawSection.(map[string]any)
+		for i, rawItem := range section["items"].([]any) {
+			raw, has := rawItem.(map[string]any)["dependsOn"]
+			if !has {
+				continue
+			}
+			if key, ok := raw.(string); !ok || !toggles[key] {
+				return settingError(where, fmt.Sprintf("%s, section %s, item %d", page, section["id"], i), "dependsOn must name the key of a Toggle of the page")
+			}
+		}
+	}
 	return nil
 }
 
@@ -2031,15 +2058,6 @@ func checkSettingItem(where, section string, index int, raw any, declared []stri
 	}
 	if err := checkSettingComponent(where, place, component, item); err != nil {
 		return err
-	}
-	if raw, has := item["dependsOn"]; has {
-		dep, ok := raw.(map[string]any)
-		if !ok || !settingText(dep["key"], 1, math.MaxInt) {
-			return settingError(where, place, "dependsOn must be an object with a key and a value")
-		}
-		if _, has := dep["value"]; !has {
-			return settingError(where, place, "dependsOn must be an object with a key and a value")
-		}
 	}
 	if raw, has := item["validate"]; has {
 		validate, ok := raw.(map[string]any)

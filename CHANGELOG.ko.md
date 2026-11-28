@@ -9,6 +9,7 @@
 - F1422: 두 가드 테스트가 키로 하는 설정 검색과 memorySaver가 꺼져 있는 동안 비활성인 메모리 지연을 덮는다. 두 테스트 모두 series head에서 통과한다.
 - F1421-1: mygo와 web의 plugin 카테고리 테스트는 `docs/spec/plugins.md`가 쓰듯 `core.plugin-categories`의 core plugin 카테고리 열 개를 기대한다.
 - F1421-2: mygo의 Browse 정렬 테스트는 `docs/spec/settings.md`가 쓰듯 `installs`, `updated`, `name` 선택지를 기대한다.
+- F1403-5: plugin-api, sok Go, sok Rust의 manifest reader는 item `dependsOn`을 같은 페이지 Toggle의 key로만 받고, 다른 것은 `dependsOn must name the key of a Toggle of the page`로 거부한다. sok reader는 더 이상 객체 형식 `{key, value}`를 받지 않는다.
 - F1410-1-2: page-wire case `settings-refused-write`를 keptSteps 수정(F1416-1)이 있는 head에서 다시 기록해, 맞지 않는 호출에 남는 변수가 없다.
 - F1289-2-10: case `projects-switch-prelude`와 `projects-switch-registry-draws`가 설정 연결의 appearance 읽기를 기록하므로, `projects-switch.test.mjs`의 prelude와 registry 검사가 head에서 재생된다.
 - F1404-1-2-3: overlay-routing 메뉴 테스트는 assertion이 실패해도 finally에서 메뉴를 숨겨서, 같은 파일의 뒤 테스트에 열린 메뉴가 남지 않는다. overlay-routing 케이스의 call 이름은 call마다 비교되며, 테스트 파일은 바뀐 이름을 모두 거부한다.
