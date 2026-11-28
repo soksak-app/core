@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-28
+- F1290-22-8: 프로젝트 행의 제거 확인 tint가 `home.css`의 literal 대신 선언된 `home-confirm-mix`(8%)에서 mix 비율을 얻는다.
 - F1296-1: 거부된 log 배치의 page-wire 케이스는 F1296이 세는 대로 잃은 각 event의 fields와 이름 bytes(49와 18)를 기대한다.
 - F1217-17-11-4: mygo의 검색 결과는 프로젝트가 재정의할 수 있는 설정이 없으면 전역 배지를 보인다.
 - F1217-18-8: 프로젝트 home의 단축키 칩 글자가 디자인처럼 fg2 token으로 그려진다.
