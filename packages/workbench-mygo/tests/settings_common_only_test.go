@@ -17,7 +17,7 @@ func workspaceTab(t *testing.T) *shellFixture {
 	return f
 }
 
-// The window opening row is a global setting: in the project scope it stays on the page, disabled, with the badge 전역 전용
+// The window opening row is a global setting: in the project scope it stays on the page, disabled, with the badge Global only
 // (docs/spec/settings.md#scope-of-a-control, docs/spec/settings.md#pages).
 func TestTheWindowOpeningRowIsDisabledInTheProjectScope(t *testing.T) {
 	f := workspaceTab(t)
@@ -40,8 +40,8 @@ func TestTheWindowOpeningRowIsDisabledInTheProjectScope(t *testing.T) {
 	}
 }
 
-// The folder row of 프로젝트 폴더 is global: in the project scope its choose button is disabled and the row shows the badge
-// 전역 전용 (docs/spec/settings.md#pages, docs/spec/settings.md#scope-of-a-control).
+// The folder row of Project folder is global: in the project scope its choose button is disabled and the row shows the badge
+// Global only (docs/spec/settings.md#pages, docs/spec/settings.md#scope-of-a-control).
 func TestTheProjectsFolderRowShowsTheGlobalBadgeInTheProjectScope(t *testing.T) {
 	f := workspaceTab(t)
 	f.run("core.settings-tab.scope", map[string]any{"scope": "project"})
@@ -69,7 +69,7 @@ func TestTheProjectsFolderRowShowsTheGlobalBadgeInTheProjectScope(t *testing.T) 
 	}
 }
 
-// The three sidebar size rows are global: in the project scope their controls are disabled and show the badge 전역 전용
+// The three sidebar size rows are global: in the project scope their controls are disabled and show the badge Global only
 // (docs/spec/settings.md#pages).
 func TestTheSidebarSizeRowsAreGlobal(t *testing.T) {
 	sizes := []string{"sidebarMinWidth", "sidebarMaxWidth", "sidebarWidth"}

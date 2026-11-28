@@ -5,8 +5,8 @@ import (
 	"testing"
 )
 
-// The page head of 설치됨 shows the title 설치된 플러그인, and that of 찾아보기 the title 플러그인 찾아보기, as the web tab and the design
-// draw them; the menu keeps the item names 설치됨 and 찾아보기 (docs/spec/settings.md#installed, docs/spec/settings.md#browse).
+// The page head of Installed shows the title Installed plugins, and that of Browse the title Browse plugins, as the web tab and the design
+// draw them; the menu keeps the item names Installed and Browse (docs/spec/settings.md#installed, docs/spec/settings.md#browse).
 func TestTheHeadsOfThePluginListPagesShowTheirTitles(t *testing.T) {
 	f := openedShell(t)
 	f.click("core.chrome.settings", "")

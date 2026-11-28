@@ -9,7 +9,7 @@ import (
 // folderItem is a Folder item of the plugin page of acme, whose button runs the core folder dialog.
 const folderItem = `{"component":"Folder","label":"작업 폴더","key":"work","default":"~/Work","command":"core.settings.choose-folder"}`
 
-// A Folder of a plugin page shows the stored path of its key in the mono font at the smallest size, and the button 찾아보기 runs its command
+// A Folder of a plugin page shows the stored path of its key in the mono font at the smallest size, and the button Browse runs its command
 // with the stored key and the scope, which stores the chosen folder (docs/spec/settings.md#controls).
 func TestAFolderOfAPluginPageShowsItsPathAndStoresTheChosenFolder(t *testing.T) {
 	f := declaredPluginPage(t, folderItem)

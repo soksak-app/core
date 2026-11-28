@@ -53,7 +53,7 @@ func controlNames(groups []settingsGroup) map[string]bool {
 	return names
 }
 
-// The page Sets is drawn from its declaration: the label of its section and the SetList item, which draws the set rows and the button 새 세트
+// The page Sets is drawn from its declaration: the label of its section and the SetList item, which draws the set rows and the button New set
 // (docs/spec/settings.md#sidebar-sets).
 func TestTheSetsPageIsDrawnFromItsDeclaration(t *testing.T) {
 	section := func(page map[string]any) map[string]any { return page["sections"].([]any)[0].(map[string]any) }
@@ -70,7 +70,7 @@ func TestTheSetsPageIsDrawnFromItsDeclaration(t *testing.T) {
 	}
 }
 
-// The editor of the edited set follows its row, and the button 새 세트 is the last row, as the design's renderSets draws them.
+// The editor of the edited set follows its row, and the button New set is the last row, as the design's renderSets draws them.
 func TestTheEditorFollowsTheRowOfTheEditedSet(t *testing.T) {
 	groups := setsModel(t, func(page map[string]any) {}, "set-1")
 	rows := groups[0].rows

@@ -195,7 +195,7 @@ func TestTheWorkspaceResetCountsAnOverriddenSideSwitch(t *testing.T) {
 }
 
 // The head of a search result shows the scope segment with the project when a result is a setting that a project can override, and
-// the global badge 전역 전용 otherwise (docs/spec/settings.md#search).
+// the global badge Global only otherwise (docs/spec/settings.md#search).
 func TestTheFindOfAGlobalSettingShowsTheGlobalBadge(t *testing.T) {
 	f := openedShell(t)
 	f.click("core.chrome.settings", "")
@@ -223,7 +223,7 @@ func TestTheFindOfAProjectSettingShowsTheProjectScope(t *testing.T) {
 }
 
 // A menu badge with a tone is the Badge of the component set, the element core.settings-tab.badge of badge-h (20) high, as web draws
-// the update count of 설치됨 (docs/spec/settings.md#menu).
+// the update count of Installed (docs/spec/settings.md#menu).
 func TestTheInstalledMenuBadgeIsTheBadgeComponent(t *testing.T) {
 	plugins := &pluginsHost{registry: "file:///registry/index.json", index: registryOf(map[string][]string{"zzz": {"1.0.0", "1.2.0"}}),
 		plugins: map[string]map[string]any{"zzz": {"version": "1.0.0", "enabled": true, "sidecars": map[string]string{}}}}

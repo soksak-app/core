@@ -10,7 +10,7 @@ import (
 // the editor of the edited set. Every change runs a declared command of the sets, and a removal runs core.settings-tab.confirm first.
 
 // buildSets builds Sets from its declaration: the SetList item with the set rows, the editor of the edited set under its row and the
-// button 새 세트 (docs/spec/settings.md#sidebar-sets).
+// button New set (docs/spec/settings.md#sidebar-sets).
 func (s *Shell) buildSets(b *settingsBuilder) error {
 	page, ok, err := s.settings.Catalog.declaredPage("sets")
 	if err != nil {
@@ -22,7 +22,7 @@ func (s *Shell) buildSets(b *settingsBuilder) error {
 	return s.declaredPage(b, page, "")
 }
 
-// setListRows are the rows of the SetList item: one row per set with the editor of the edited set under it, the button 새 세트 and the
+// setListRows are the rows of the SetList item: one row per set with the editor of the edited set under it, the button New set and the
 // override row of the scope.
 func (s *Shell) setListRows(b *settingsBuilder) ([]settingsRow, error) {
 	w := &s.settingsTab

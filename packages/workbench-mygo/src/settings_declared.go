@@ -403,7 +403,7 @@ func (s *Shell) declaredRows(b *settingsBuilder, item DeclaredItem, plugin strin
 	if id, missing := s.settings.Missing(key); missing {
 		row.controls = append([]*SettingsControl{pluginBadge(b, id+" 필요", "warn")}, row.controls...)
 	}
-	// A global setting takes no press in the project scope and shows the badge 전역 전용 (docs/spec/settings.md#scope-of-a-control).
+	// A global setting takes no press in the project scope and shows the badge Global only (docs/spec/settings.md#scope-of-a-control).
 	// The row takes no press in its control area while it is disabled, as a dependent row does.
 	if plugin == "" && s.settingsTab.scope == "project" && isGlobal(s.settings.Catalog.GlobalKeys, key) {
 		row.disabled, control.Disabled = true, true
@@ -459,7 +459,7 @@ func (s *Shell) orderRows(b *settingsBuilder, key string) ([]settingsRow, error)
 // of a removable chip, which runs the item command with the value of the chip (docs/spec/settings.md#controls). A Chip with source takes
 // its values from the status of its source, and draws no chip while the source has no value (docs/spec/settings.md#declarations).
 // secretRow draws a Text item of kind secret: the masked field, the stored state of its key when a read or a command has reached it, and the
-// buttons 설정 and 지우기 (docs/spec/settings.md#secret-settings). Enter in the field and 설정 run the set command with the typed text.
+// buttons Set and Clear (docs/spec/settings.md#secret-settings). Enter in the field and Set run the set command with the typed text.
 func (s *Shell) secretRow(b *settingsBuilder, item DeclaredItem, plugin string) settingsRow {
 	key := plugin + "." + item.Key
 	params := map[string]any{"plugin": plugin, "key": item.Key}

@@ -103,7 +103,7 @@ func TestEverySectionOfTheSettingsTabDrawsTheBoxAndTheLabel(t *testing.T) {
 		// The sets page has no group title, so it has no section label (docs/spec/settings.md#sidebar-sets).
 		{"sets", nil},
 		{"behavior", []string{"언어", "메모리", "알림"}},
-		// The group 계정 has no rows in this fixture, so it draws its label and no box; the box check covers the setup section.
+		// The group Account has no rows in this fixture, so it draws its label and no box; the box check covers the setup section.
 		{"agents", []string{"연동 상태"}},
 		{"diag", []string{"진단"}},
 		{"installed", []string{"설치된 플러그인"}},

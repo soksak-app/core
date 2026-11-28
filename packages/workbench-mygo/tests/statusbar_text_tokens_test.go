@@ -184,7 +184,7 @@ func TestTheStatusBarTextDoesNotFollowTheSizeSetting(t *testing.T) {
 	}
 }
 
-// TestTheStatusBarButtonsAreTheFg2Token: the buttons 홈 of the workspace status bar and + 새 창 of the home status line are buttons of
+// TestTheStatusBarButtonsAreTheFg2Token: the buttons Home of the workspace status bar and + New window of the home status line are buttons of
 // the bar, which the design draws in the token fg2 (settings-36 11.html, .sbar button).
 func TestTheStatusBarButtonsAreTheFg2Token(t *testing.T) {
 	f := projectWithPlugins(t)
@@ -225,7 +225,7 @@ func TestTheStatusBarButtonsAreTheFg2Token(t *testing.T) {
 	}
 }
 
-// TestTheStatusBarButtonDrawsTheFgTokenOnHover: the pointer over the button 홈 of the workspace status bar draws its label in the token fg,
+// TestTheStatusBarButtonDrawsTheFgTokenOnHover: the pointer over the button Home of the workspace status bar draws its label in the token fg,
 // as the design's hover of a status bar button does (settings-36 11.html, .sbar button:hover).
 func TestTheStatusBarButtonDrawsTheFgTokenOnHover(t *testing.T) {
 	f := projectWithPlugins(t)
@@ -264,7 +264,7 @@ func fgPixelsInLastRow(f *shellFixture, node ui.ElementNode, fg color.RGBA) int 
 	return count
 }
 
-// TestTheHoveredStatusBarButtonIsUnderlined: the label of the hovered button 홈 of the workspace status bar has an underline, which the
+// TestTheHoveredStatusBarButtonIsUnderlined: the label of the hovered button Home of the workspace status bar has an underline, which the
 // design draws for .sbar button:hover (settings-36 11.html). The underline is drawn in the last row of the label.
 func TestTheHoveredStatusBarButtonIsUnderlined(t *testing.T) {
 	f := projectWithPlugins(t)

@@ -99,7 +99,7 @@ func TestTheNoticeRowsOfTheBehaviorPageAreDisabledInAProjectScope(t *testing.T) 
 	}
 }
 
-// The page 동작 declares the groups of the design in their order: 언어, 메모리 and 알림. The design lists these three groups for the page
+// The page Behavior declares the groups of the design in their order: Language, Memory and Notifications. The design lists these three groups for the page
 // (settings-36 11.html, the page behavior), and no group card, so the test names those three groups.
 func TestTheBehaviorPageDeclaresTheGroupsOfTheDesign(t *testing.T) {
 	data, err := os.ReadFile("../src/workbench.json")

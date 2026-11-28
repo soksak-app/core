@@ -2,7 +2,7 @@ package workbench
 
 import "testing"
 
-// The button 설치 of a Browse row draws the plus icon settings-plus, as the web row and the design's install button do
+// The button Install of a Browse row draws the plus icon settings-plus, as the web row and the design's install button do
 // (docs/spec/settings.md#browse).
 func TestTheInstallButtonOfABrowseRowDrawsThePlusIcon(t *testing.T) {
 	model := browseModel(t, 1, func(map[string]any) {})

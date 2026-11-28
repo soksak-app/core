@@ -1418,7 +1418,7 @@ func TestTheLookAndBehaviorPagesDrawEachFormWithItsOneControl(t *testing.T) {
 	}
 }
 
-// The page 동작 draws no card arrangement, because the design shows none (docs/spec/settings.md#behavior).
+// The page Behavior draws no card arrangement, because the design shows none (docs/spec/settings.md#behavior).
 func TestBehaviorPageDrawsNoCardArrangement(t *testing.T) {
 	f := opened(t)
 	f.run("core.settings-tab.nav", map[string]any{"page": "behavior"})

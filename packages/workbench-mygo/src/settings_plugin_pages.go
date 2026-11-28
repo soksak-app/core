@@ -691,7 +691,7 @@ func (s *Shell) catalogRow(b *settingsBuilder, row PluginRow, busy bool, install
 	}
 	switch {
 	case row.Installed == nil:
-		// The button 설치 draws the plus icon, as the web row and the design's install button do (docs/spec/settings.md#browse).
+		// The button Install draws the plus icon, as the web row and the design's install button do (docs/spec/settings.md#browse).
 		action := s.pluginAction(b, busy, row.ID, "install", "설치", install, map[string]any{"plugin": row.ID})
 		action.Icon = "settings-plus"
 		controls = append(controls, action)
@@ -753,8 +753,8 @@ func registryMaker(row PluginRow) string {
 	return *row.Maker
 }
 
-// requiredRow is the row 필요 of a plugin before installation: each dependency of the selected version with its name and its badge
-// 있음 when installed or 함께 설치됨 when it installs with the plugin, and 없음 when it has none (docs/spec/settings.md#plugin-page).
+// requiredRow is the row Needs of a plugin before installation: each dependency of the selected version with its name and its badge
+// Present when installed or Installed together when it installs with the plugin, and None when it has none (docs/spec/settings.md#plugin-page).
 func (s *Shell) requiredRow(b *settingsBuilder, item PluginRow, rows []PluginRow) settingsRow {
 	if len(item.Dependencies) == 0 {
 		return settingsRow{name: "필요", description: "없음"}
@@ -784,7 +784,7 @@ func (s *Shell) registryUpdated(row PluginRow) string {
 	return s.homeDay(*row.updatedDay)
 }
 
-// registryInfo are the rows 분류, 만든 이, 설치 수 and 업데이트 of an uninstalled plugin, in the order of the design (settings-36 11.html, pluginPreviewC).
+// registryInfo are the rows Category, Author, Installs and Update of an uninstalled plugin, in the order of the design (settings-36 11.html, pluginPreviewC).
 func (s *Shell) registryInfo(item PluginRow) []settingsRow {
 	return []settingsRow{
 		{name: "분류", description: s.registryCategories(item)},
@@ -859,7 +859,7 @@ func (s *Shell) buildPluginTab(b *settingsBuilder) error {
 	var info []settingsRow
 	preview := false
 	if item.Installed == nil {
-		// The card row of the design (pluginPreviewC): the name with the badge 공식 for the soksak maker, the meta line of the package and
+		// The card row of the design (pluginPreviewC): the name with the badge Official for the soksak maker, the meta line of the package and
 		// the selected version, and the install button, which names the dependencies that install with it.
 		label := "설치"
 		if len(item.Needs) > 0 {

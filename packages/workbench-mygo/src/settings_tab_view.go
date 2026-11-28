@@ -230,7 +230,7 @@ type settingsRow struct {
 	tool bool
 	// warn is the warning line under the controls of a choice whose value equals its warnIf (docs/spec/settings.md#declarations).
 	warn string
-	// help is the error line under the controls of the row 새 계정, the error of its identifier, and helpKey its item of
+	// help is the error line under the controls of the row New account, the error of its identifier, and helpKey its item of
 	// core.settings-tab.text-error (docs/spec/settings.md#controls).
 	help, helpKey string
 	// note is the focus note of a window side row, shown beside its name (docs/spec/settings.md#plugin-page).
@@ -585,7 +585,7 @@ func (s *Shell) setProjectScopeLabel(model *settingsModel) {
 }
 
 // setSearchScope sets the scope head of a search result as the head of a page: the scope segment while a project is selected and a
-// result is a setting that the project can override, and the global badge 전역 전용 otherwise (docs/spec/settings.md#search).
+// result is a setting that the project can override, and the global badge Global only otherwise (docs/spec/settings.md#search).
 func (s *Shell) setSearchScope(b *settingsBuilder, model *settingsModel, keys []string, projectSelected bool) {
 	for _, key := range keys {
 		if !isGlobal(s.settings.Catalog.GlobalKeys, key) && projectSelected {

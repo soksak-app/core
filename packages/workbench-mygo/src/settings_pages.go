@@ -49,7 +49,7 @@ func (s *Shell) buildWorkspace(b *settingsBuilder) error {
 	return s.declaredPage(b, page, "")
 }
 
-// folderControl is the Folder of key: the stored path, and the button 찾아보기 that runs command with the key and the scope, which stores the
+// folderControl is the Folder of key: the stored path, and the button Browse that runs command with the key and the scope, which stores the
 // chosen folder under the key (docs/spec/settings.md#controls).
 func (s *Shell) folderControl(b *settingsBuilder, key, command string, disabled bool) *SettingsControl {
 	choose := b.add(SettingsControl{Name: "core.settings-tab.choose-folder", Key: text(key), Label: "찾아보기", kind: controlButton,

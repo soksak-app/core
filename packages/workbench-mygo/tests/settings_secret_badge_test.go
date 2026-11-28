@@ -27,8 +27,8 @@ func secretBadgePage(t *testing.T, stored bool) *shellFixture {
 	return f
 }
 
-// TestTheStoredStateOfASecretRowIsItsBadge checks that the row of a secret setting shows the badge 설정됨 for a stored value and the badge
-// 설정 안 됨 for a key without one, as the web row does (docs/spec/settings.md#secret-settings).
+// TestTheStoredStateOfASecretRowIsItsBadge checks that the row of a secret setting shows the badge Set for a stored value and the badge
+// Not set for a key without one, as the web row does (docs/spec/settings.md#secret-settings).
 func TestTheStoredStateOfASecretRowIsItsBadge(t *testing.T) {
 	for _, tc := range []struct {
 		stored bool

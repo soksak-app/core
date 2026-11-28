@@ -137,7 +137,7 @@ func (s *Shell) sideRows(b *settingsBuilder, list sideList, sets []StoredSet, li
 	return rows, caption, nil
 }
 
-// orderButtons are the icon buttons settings-up and settings-down of the row at index of the order of key, titled 위로 and 아래로, which run
+// orderButtons are the icon buttons settings-up and settings-down of the row at index of the order of key, titled Up and Down, which run
 // core.settings.change with the whole new order;
 // the ↑ of the first row and the ↓ of the last row are disabled.
 func orderButtons(b *settingsBuilder, key string, order []any, index int, scope string) []*SettingsControl {

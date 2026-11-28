@@ -20,7 +20,7 @@ func textSizesOf(ns []ui.ElementNode, text string) []float32 {
 }
 
 // Each text of the settings tab is drawn at the size that the design settings-36 11.html gives its object, read from the declared
-// set-text metrics at the base size: the label of a button (.c-btn, 12.5 points, 새 세트 and the folder 찾아보기) and of a small button (.c-btn.sm, 12, 편집 and 되돌리기), the number of a
+// set-text metrics at the base size: the label of a button (.c-btn, 12.5 points, New set and the folder Browse) and of a small button (.c-btn.sm, 12, Edit and Revert), the number of a
 // side row (.c-order-n, 11) and its name (.c-order-row, 12.5), the text of the undo toast in the foot (.c-foot, 11.5) and the closed
 // settings hint (.closed-hint, 12).
 func TestTheSettingsTextsHaveTheDesignSizes(t *testing.T) {
@@ -45,7 +45,7 @@ func TestTheSettingsTextsHaveTheDesignSizes(t *testing.T) {
 	sets := settingsMetricsPage(t, "sidebars")
 	judge(sets, []row{{"the small button label", "편집", 0, 12}, {"the button label", "새 세트", 0, 12.5}})
 	workspace := settingsMetricsPage(t, "workspace")
-	// The first 찾아보기 is the menu item of the page 찾아보기; the second is the button of the project folder.
+	// The first Browse is the menu item of the page Browse; the second is the button of the project folder.
 	judge(workspace, []row{{"the button label", "찾아보기", 1, 12.5}, {"the side row number", "1", 0, 11}, {"the side row name", "왼쪽", 0, 12.5}})
 	workspace.run("core.settings.change", map[string]any{"key": "gap", "value": 20, "scope": "common"})
 	workspace.settle()

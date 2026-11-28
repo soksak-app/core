@@ -3,7 +3,7 @@ package workbench
 import "testing"
 
 // The actions of a set card are the buttons of the web set card (settings-components.js setRow and setConfirm, settings-36 11.html
-// .set-act): 편집 is secondary and 완료 is primary while the set is edited, 삭제 is ghost, and the confirmation draws 취소 as ghost and 삭제
+// .set-act): Edit is secondary and Done is primary while the set is edited, Delete is ghost, and the confirmation draws Cancel as ghost and Delete
 // as danger (docs/spec/settings.md#sidebar-sets).
 func TestTheSetCardActionsHaveTheVariantsOfTheWebSetCard(t *testing.T) {
 	type want struct {

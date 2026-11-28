@@ -960,7 +960,7 @@ func previewWithDependency(t *testing.T, dependency string, installed ...string)
 	return pluginShell(t, plugins, "")
 }
 
-// The row 필요 of a plugin before installation names each dependency with its badge: 있음 when it is installed, and 함께 설치됨
+// The row Needs of a plugin before installation names each dependency with its badge: Present when it is installed, and Installed together
 // when it installs with the plugin (docs/spec/settings.md#plugin-page).
 func TestThePageBeforeInstallationNamesEachDependencyWithItsBadge(t *testing.T) {
 	f := previewWithDependency(t, "zzz")
@@ -984,7 +984,7 @@ func TestAnInstalledVersionThatIsNotXYZFailsTheUpdateCheck(t *testing.T) {
 	}
 }
 
-// The page of an uninstalled plugin draws the card row of the design (pluginPreviewC): the name with the badge 공식 for the soksak maker,
+// The page of an uninstalled plugin draws the card row of the design (pluginPreviewC): the name with the badge Official for the soksak maker,
 // the meta line of the package and the selected version, and the install button, which names the dependencies that install with it.
 // The line under the box says what installation adds (docs/spec/settings.md#plugin-page).
 func TestThePreviewCardOfAnUninstalledPluginDrawsItsValues(t *testing.T) {

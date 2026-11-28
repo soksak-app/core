@@ -114,7 +114,7 @@ func TestNavTakesEachDeclaredSectionOfAPageAsItsGroup(t *testing.T) {
 	}
 }
 
-// TestTheBehaviorPageDrawsItsDeclaredRowsAndDisablesADependentRowWhileItsParentIsOff opens the page 동작 with each parent switch off and
+// TestTheBehaviorPageDrawsItsDeclaredRowsAndDisablesADependentRowWhileItsParentIsOff opens the page Behavior with each parent switch off and
 // expects the declared rows in order, the dependent control disabled, and the two choices of viewProcess that the store accepts.
 func TestTheBehaviorPageDrawsItsDeclaredRowsAndDisablesADependentRowWhileItsParentIsOff(t *testing.T) {
 	_, _, items := declaredCorePages(t)

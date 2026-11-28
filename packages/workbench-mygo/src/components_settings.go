@@ -102,7 +102,7 @@ func (s *Shell) drawSettingsRow(c *ui.Context, row settingsRow, pane settingsPan
 			})
 		}
 		if row.help != "" {
-			// The error line of the identifier of the row 새 계정 stands under its controls, with the warn icon before its text in the error
+			// The error line of the identifier of the row New account stands under its controls, with the warn icon before its text in the error
 			// token, as the design's .c-help.err (docs/spec/settings.md#controls).
 			ui.Column(c).Width(pane.controlW).Shrink(0).Gap(pane.rowGap).AlignItems(ui.End).Children(func() {
 				drawControls()
@@ -1648,7 +1648,7 @@ func (s *Shell) drawClosedHint(c *ui.Context) {
 	box := ui.Box(c).Absolute().Right(s.frameLength(m.spacePad)).Bottom(s.frameLength(m.spacePad) + s.statusBarHeight())
 	box.Row().AlignItems(ui.Center).Gap(s.frameLength(m.chromeGap)).Children(func() {
 		ui.Text(c, "설정이 닫혀 있다").SingleLine().FontSize(s.frameFont(s.textControl())).TextColor(s.palette.Fg2)
-		// The open button is the primary button with the gear of the design (UI.button('설정 열기',{variant:'primary', icon:'gear'})).
+		// The open button is the primary button with the gear of the design (UI.button('Open settings',{variant:'primary', icon:'gear'})).
 		open := s.binder.Press(c, "core.settings-tab.reopen", "core.settings.open", "", nil)
 		open.Height(s.frameLength(m.spaceTabH))
 		s.uiIconButton(c, open, s.settingsGearIcon(), "설정 열기", true)

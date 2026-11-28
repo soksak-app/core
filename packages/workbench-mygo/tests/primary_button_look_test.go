@@ -54,7 +54,7 @@ func TestThePrimaryHomeAddButtonFillsWithTheAccent(t *testing.T) {
 	checkPrimaryButton(t, f, "새 프로젝트")
 }
 
-// The confirm state of a row draws the primary button 빼기, which has the same primary look.
+// The confirm state of a row draws the primary button Remove, which has the same primary look.
 func TestThePrimaryConfirmButtonFillsWithTheAccent(t *testing.T) {
 	f, alpha, _ := twoProjects(t)
 	f.run("core.settings.theme", map[string]any{"name": "midnight", "mode": "dark"})
@@ -65,7 +65,7 @@ func TestThePrimaryConfirmButtonFillsWithTheAccent(t *testing.T) {
 }
 
 // The open button of the closed hint is the primary button with the gear of the design, the settings icon of the title bar
-// (settings-36 11.html, UI.button('설정 열기',{variant:'primary', icon:'gear'})).
+// (settings-36 11.html, UI.button('Open settings',{variant:'primary', icon:'gear'})).
 func TestTheClosedHintOpenButtonIsPrimaryWithTheGear(t *testing.T) {
 	f := projectWithPlugins(t)
 	f.run("core.settings.theme", map[string]any{"name": "midnight", "mode": "dark"})
