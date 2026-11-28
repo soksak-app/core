@@ -1790,6 +1790,7 @@
               "component": "Order",
               "label": "사이드바 순서",
               "key": "sidebarOrder",
+              "shortcuts": true,
               "rowControls": [
                 {
                   "select": "sidebar-sets",

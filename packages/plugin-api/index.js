@@ -475,7 +475,7 @@ const SETTING_DATA = new Set(["Status", "Badge", "PluginHead", "PluginRow", "Ins
   "SetList", "AccountList", "SetupStatus"]);
 const SETTING_ITEM_FIELDS = ["component", "label", "description", "key", "source", "default", "values", "icons", "min", "max", "step",
   "unit", "dependsOn", "validate", "command", "commands", "kind", "consumer", "maxLength", "placeholder", "shortcut", "remove", "category",
-  "variant", "size", "icon", "iconOnly", "disabled", "scope", "tone", "rowControls", "note", "warnIf", "warn"];
+  "variant", "size", "icon", "iconOnly", "disabled", "scope", "tone", "rowControls", "note", "shortcuts", "warnIf", "warn"];
 const SETTING_ID = /^[a-z][a-z0-9-]*$/;
 const BUTTON_VARIANTS = Object.freeze(["primary", "secondary", "ghost", "danger"]);
 const BUTTON_SIZES = Object.freeze(["md", "sm"]);
@@ -485,7 +485,7 @@ const PROP_COMPONENTS = Object.freeze({
   icons: ["Segmented"], kind: ["Text"], consumer: ["Text"], maxLength: ["Text"], placeholder: ["Text", "Search"], shortcut: ["Search"], remove: ["Chip"],
   tone: ["Badge"], variant: ["Button"], size: ["Button"], icon: ["Button"], disabled: ["Button"],
   commands: ["Status", "PluginHead", "PluginRow", "InstalledList", "BrowseHead", "BrowseRow", "SetList", "AccountList", "SetupStatus"],
-  rowControls: ["Order"], note: ["Order"],
+  rowControls: ["Order"], note: ["Order"], shortcuts: ["Order"],
 });
 /* The data components that name their commands by commands (docs/spec/settings.md#controls). */
 const COMMANDS_COMPONENTS = PROP_COMPONENTS.commands;
@@ -625,6 +625,12 @@ function checkSettingItem(where, item, core, declared) {
   if (item.component === "Order") {
     if (item.rowControls !== undefined) checkRowControls(where, item.rowControls);
     if (item.note !== undefined && item.note !== "focus") throw new Error(`${where}: note must be focus`);
+    // The shortcuts flag draws the shortcut line and reset line of the workspace sidebar, which names core shortcuts: core declares it
+    // (docs/spec/settings.md#order-rows), and a plugin refuses it as an unknown field.
+    if (item.shortcuts !== undefined) {
+      if (core === undefined) throw new Error(`${where}: unknown field shortcuts`);
+      if (typeof item.shortcuts !== "boolean") throw new Error(`${where}: shortcuts must be true or false`);
+    }
   }
   if (item.component === "Theme" && item.key !== undefined && !themed && !isText(item.default)) {
     throw new Error(`${where}: default must be a theme name`);

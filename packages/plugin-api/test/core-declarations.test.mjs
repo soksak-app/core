@@ -100,3 +100,20 @@ test("a core page takes its head title, which is required with the core option",
 test("a plugin page takes no head title", () => {
   assert.throws(() => validateManifest(titledPage({ title: "Probe title" })), /unknown field title/);
 });
+
+// The shortcuts flag of an Order draws the shortcut line and reset line of the workspace sidebar, so the core option accepts it only as a boolean.
+const sideOrder = (extra) => manifest([{ component: "Order", key: "sidebarOrder", label: "Sidebar order", default: ["left", "right", "top", "bottom"],
+  rowControls: [{ select: "sidebar-sets", prefix: "" }, "toggle"], ...extra }]);
+
+test("the shortcuts flag of an Order is accepted as true or false with the core option", () => {
+  assert.doesNotThrow(() => validateManifest(sideOrder({ shortcuts: true }), { core }));
+  assert.doesNotThrow(() => validateManifest(sideOrder({ shortcuts: false }), { core }));
+});
+
+test("the shortcuts flag of an Order that is not a boolean is refused with the core option", () => {
+  assert.throws(() => validateManifest(sideOrder({ shortcuts: "yes" }), { core }), /shortcuts must be true or false/);
+});
+
+test("without the core option, the shortcuts flag is an unknown field", () => {
+  assert.throws(() => validateManifest(sideOrder({ shortcuts: true })), /unknown field shortcuts/);
+});

@@ -16151,6 +16151,60 @@
       "error": "plugin probe: plugin.json settings: page probe, section main, item 0: rowControls must be a list of toggle and select entries"
     },
     {
+      "id": "settings.order-shortcuts-refused-on-plugin",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "description": "Main section.",
+                "items": [
+                  {
+                    "component": "Order",
+                    "key": "sides",
+                    "label": "Sides",
+                    "default": [
+                      "left",
+                      "right",
+                      "top",
+                      "bottom"
+                    ],
+                    "rowControls": [
+                      "toggle"
+                    ],
+                    "shortcuts": true
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": false,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ],
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: unknown field shortcuts"
+    },
+    {
       "id": "settings-props.order-row-controls-unknown-entry",
       "manifest": {
         "maker": "soksak",
