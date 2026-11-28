@@ -14,13 +14,13 @@ const ctx = await startSettingsTab(null, {
       sidebars: { sets: [], links: [] },
     }, { plugins: [
       { id: "alpha", package: "@fixture/alpha", version: "1.0.0", folder: "/installed/plugin", manifest: {
-        id: "alpha", name: "알파", description: "알파 표면.", mark: "a", icon: "<path/>", surface: SURFACE, categories: ["terminal"],
+        id: "alpha", name: "알파", description: "알파 표면.", maker: "soksak fixtures", mark: "a", icon: "<path/>", surface: SURFACE, categories: ["terminal"],
         // A contribution to an extension point that no installed plugin provides, so its state is provider-missing.
         contributes: { "fixture.language": [{ range: "^1.0.0", module: "ui/language.js", name: "alpha" }] },
       } },
       // A plugin declares a surface, sections or contributions, so the plugin without a surface declares one section.
       { id: "beta", package: "@fixture/beta", version: "1.0.0", folder: "/installed/plugin", manifest: {
-        id: "beta", name: "베타", description: "베타 목록.",
+        id: "beta", name: "베타", maker: "soksak fixtures", description: "베타 목록.",
         // A point that alpha does not declare in its extends, so the contribution of beta is invalid.
         contributes: { "alpha.nothing": [{ range: "^1.0.0", module: "ui/nothing.js", name: "beta" }] },
         sections: [{ id: "beta.list", name: "목록", height: "fill", composition: { kind: "view", page: "ui/list.html" } }],

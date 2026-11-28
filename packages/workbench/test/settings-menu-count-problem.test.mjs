@@ -19,7 +19,7 @@ const ctx = await startSettingsTab(null, {
       workspace: { focus: "main", grid: { root: { card: "main", tabs: [{ plugin: "db", title: "디비" }] } } },
       sidebars: { sets: [], links: [] },
     }, { plugins: [{ id: "db", package: "@fixture/db", version: "2.0.0", folder: "/installed/plugin", manifest: {
-      id: "db", name: "디비", description: "디비 표면.", mark: "d", icon: "<path/>", surface, dependencies: { lone: "^1.0.0" } } }] });
+      id: "db", name: "디비", description: "디비 표면.", maker: "soksak fixtures", mark: "d", icon: "<path/>", surface, dependencies: { lone: "^1.0.0" } } }] });
     if (refused.length > 0) throw new Error(`fixture refused: ${refused.join(", ")}`);
   },
 });

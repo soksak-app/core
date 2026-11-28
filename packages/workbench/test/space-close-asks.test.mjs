@@ -49,7 +49,7 @@ assert.deepEqual(installEnvironment({
   workspace: { focus: "main", grid: { root: { card: "main", tabs: [{ plugin: pluginId, title: "document" }] } } },
   sidebars: { sets: [], links: [] },
 }, { plugins: [{ id: pluginId, package: "@fixture/space-close", version: "0.0.1", folder: "/installed/plugin", manifest: {
-  id: pluginId, name: "Fixture", description: "Fixture surface.", mark: "f", icon: "<path/>",
+  id: pluginId, name: "Fixture", description: "Fixture surface.", maker: "soksak fixtures", mark: "f", icon: "<path/>",
   surface: { composition: { kind: "view", page: "ui/index.html" } },
 } }] }), [], "the fixture environment refused a plugin");
 const { registry } = await import("../exposure.js");

@@ -34,7 +34,7 @@ test("the head of the left window sidebar shows 1 and its × turns the sidebar o
     workspace: { focus: "main", grid: { root: { card: "main", tabs: [{ plugin: pluginId, title: "main" }] } } },
     sidebars: { sets: [{ id: setId, title: "Fixture", layout: "list", sections: [] }], links: [{ place: "left", plugin: null, set: setId }] },
   }, { plugins: [{ id: pluginId, package: "@fixture/sidebar-head", version: "0.0.1", folder: "/installed/plugin", manifest: {
-    id: pluginId, name: "Fixture", description: "검사용 표면.", mark: "f", icon: "<path/>",
+    id: pluginId, name: "Fixture", description: "검사용 표면.", maker: "soksak fixtures", mark: "f", icon: "<path/>",
     surface: { composition: { kind: "view", page: "ui/index.html" } },
   } }] }), [], "the fixture environment refused a plugin");
   const { registry } = await import("../exposure.js");

@@ -11,6 +11,7 @@
 - F1290-5-1: The web settings frame takes the design values of the page head, pane, settings tab, menu item and dot, and the new metrics of `workbench.json` hold them. The mygo settings pane takes the design top and side padding.
 - F1217-9-2-6: Eight workbench test files name the maker of their fixture plugins, which the plugin manifest requires, so their fixtures load.
 - F1217-9-2-1-1: the page-identity test fixtures of plugin-api carry the maker that the install check requires.
+- F1217-9-2-5: The test fixture manifests of packages/workbench/test and packages/plugin-api/test name the maker soksak fixtures, so 62 test files no longer fail with maker is required.
 - F1334-2: A Search of a plugin page is the element core.settings-tab.item-search keyed by its command, as the spec states.
 - F1334-1: The home shows the clone button for a git address that matches no project, as the spec states.
 - F1334: Registered the mygo parity of the settings and home elements that the shared exposure copy declares (F1334-1 to F1334-5).

@@ -48,7 +48,7 @@ test("a draw keeps the pressed card header fold control in the document", { time
     } },
     sidebars: { sets: [{ id: setId, title: "Fixture", layout: "list", sections: [] }], links: [] },
   }, { plugins: [{ id: pluginId, package: "@fixture/side-toggles", version: "0.0.1", folder: "/installed/plugin", manifest: {
-    id: pluginId, name: "Fixture", description: "검사용 표면.", mark: "f", icon: "<path/>",
+    id: pluginId, name: "Fixture", description: "검사용 표면.", maker: "soksak fixtures", mark: "f", icon: "<path/>",
     surface: { composition: { kind: "view", page: "ui/index.html" } },
   } }] }), [], "the fixture environment refused a plugin");
 

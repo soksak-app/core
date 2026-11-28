@@ -5,7 +5,7 @@ import test from "node:test";
 import { startSettingsTab, openSettingsTab } from "./support/settings-tab-window.mjs";
 
 const FIXTURE = {
-  id: "fixture", name: "Fixture", description: "Fixture card.", mark: "f", icon: "<path/>",
+  id: "fixture", name: "Fixture", description: "Fixture card.", maker: "soksak fixtures", mark: "f", icon: "<path/>",
   surface: { composition: { kind: "view", page: "ui/page.html", regions: [{ name: "page", kind: "document", input: "native" }], overlays: [] } },
   settings: [{ id: "main", label: "Main", description: "Sample page.", sections: [{ id: "s", label: "S", items: [
     { component: "Segmented", label: "모양", key: "shape", values: [{ value: "block", label: "block" }, { value: "underline", label: "underline" }, { value: "beam", label: "beam" }], default: "block" },

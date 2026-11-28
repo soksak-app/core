@@ -40,7 +40,7 @@ test("core.sidebars reports a window sidebar that shows no set with its rectangl
   };
 
   // The tab plugin, and the plugin whose window link gives the top side its sidebar.
-  const manifest = (id) => ({ id, name: id, description: "검사용 표면.", mark: "f", icon: "<path/>",
+  const manifest = (id) => ({ id, name: id, description: "검사용 표면.", maker: "soksak fixtures", mark: "f", icon: "<path/>",
     surface: { composition: { kind: "view", page: "ui/index.html" } },
     sections: [{ id: `${id}.tree`, name: "Tree", height: "fill", composition: { kind: "view", page: "ui/tree.html" } }] });
   const { installEnvironment } = await import("../environment.js");

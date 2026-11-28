@@ -29,7 +29,7 @@ Object.defineProperty(document, "adoptedStyleSheets", { value: [] });
 const PLAIN = "fixture-plain";
 const BROWSER = "fixture-browser";
 const WINDOW = "main";
-const manifest = (id, extra) => ({ id, name: id, description: "검사용 표면.", mark: "f", icon: "<path/>",
+const manifest = (id, extra) => ({ id, name: id, description: "검사용 표면.", maker: "soksak fixtures", mark: "f", icon: "<path/>",
   surface: { composition: { kind: "view", page: "ui/index.html" } }, ...extra });
 
 // The browser fixture overrides the right window sidebar with a set of its own section, as a browser plugin shows its tabs there.

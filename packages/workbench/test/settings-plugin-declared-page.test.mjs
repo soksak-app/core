@@ -15,7 +15,7 @@ const ctx = await startSettingsTab(null, {
       sidebars: { sets: [], links: [] },
     }, { plugins: [
       { id: "probe", package: "@fixture/probe", version: "1.0.0", folder: "/installed/plugin", manifest: {
-        id: "probe", name: "시험", description: "선언 시험.", mark: "p", icon: "<path/>", surface: SURFACE, exposes: EXPOSES,
+        id: "probe", name: "시험", description: "선언 시험.", maker: "soksak fixtures", mark: "p", icon: "<path/>", surface: SURFACE, exposes: EXPOSES,
         settings: [{ id: "main", label: "기본", description: "시험 페이지.", sections: [
           { id: "basic", label: "기본 값", description: "켜고 끄는 값.", items: [
             { component: "Toggle", key: "on", label: "켜기", default: false },

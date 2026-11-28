@@ -26,7 +26,7 @@ const ctx = await startSettingsTab(null, {
       sidebars: { sets: [], links: [] },
     }, { plugins: [
       { id: "probe", package: "@fixture/probe", version: "1.0.0", folder: "/installed/plugin", manifest: {
-        id: "probe", name: "시험", description: "데이터 시험.", mark: "p", icon: "<path/>", surface: SURFACE, exposes: EXPOSES,
+        id: "probe", name: "시험", description: "데이터 시험.", maker: "soksak fixtures", mark: "p", icon: "<path/>", surface: SURFACE, exposes: EXPOSES,
         settings: [{ id: "main", label: "기본", description: "시험 페이지.", sections: [{ id: "data", label: "데이터", items: [
           { component: "Badge", label: "상태 배지", source: "probe.badges" },
           { component: "Chip", label: "칩", source: "probe.chips", command: "probe.chip" },

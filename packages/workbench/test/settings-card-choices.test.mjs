@@ -13,7 +13,7 @@ const ctx = await startSettingsTab(null, {
       workspace: { focus: "main", grid: { root: { card: "main", tabs: [{ plugin: "fixture", title: "Fixture" }] } } },
       sidebars: { sets: [], links: [] },
     }, { plugins: [{ id: "fixture", package: "@fixture/fixture", version: "1.0.0", folder: "/installed/plugin", manifest: {
-      id: "fixture", name: "Fixture", description: "Fixture card.", mark: "f", icon: "<path/>", surface: SURFACE,
+      id: "fixture", name: "Fixture", description: "Fixture card.", maker: "soksak fixtures", mark: "f", icon: "<path/>", surface: SURFACE,
     } }] });
     if (refused.length > 0) throw new Error(`fixture refused: ${refused.join(", ")}`);
   },

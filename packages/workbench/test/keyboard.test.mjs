@@ -61,7 +61,7 @@ async function page() {
     } },
     sidebars: { sets: [], links: [] },
   }, { plugins: [{ id: pluginId, package: "@fixture/keyboard", version: "0.0.1", folder: "/installed/plugin", manifest: {
-    id: pluginId, name: "Fixture", description: "fixture", mark: "f", icon: "<path/>",
+    id: pluginId, name: "Fixture", description: "fixture", maker: "soksak fixtures", mark: "f", icon: "<path/>",
     surface: { composition: { kind: "view", page: "ui/index.html" } },
   } }] }), [], "the fixture environment refused a plugin");
   const { registry } = await import("../exposure.js");

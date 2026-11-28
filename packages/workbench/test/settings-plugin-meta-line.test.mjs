@@ -18,7 +18,7 @@ test("the meta line of a plugin row is one line in the mono font, the fg3 token 
 });
 
 const SURFACE = { composition: { kind: "view", page: "ui/page.html", regions: [{ name: "page", kind: "document", input: "native" }], overlays: [] } };
-const manifest = (id, name, description, categories) => ({ id, name, description, mark: name[0], icon: "<path/>", surface: SURFACE, categories });
+const manifest = (id, name, description, categories) => ({ id, name, description, maker: "soksak fixtures", mark: name[0], icon: "<path/>", surface: SURFACE, categories });
 
 const ctx = await startSettingsTab(null, {
   setup: async () => {

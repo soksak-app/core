@@ -32,7 +32,7 @@ test("the surfaces of the window have no seat while the settings tab is in front
     workspace: { focus: "main", grid: { root: { card: "main", tabs: [{ plugin: pluginId, title: "only" }] } } },
     sidebars: { sets: [], links: [] },
   }, { plugins: [{ id: pluginId, package: "@fixture/surfaces-hidden", version: "0.0.1", folder: "/installed/plugin", manifest: {
-    id: pluginId, name: "Fixture", description: "Fixture surface.", mark: "f", icon: "<path/>",
+    id: pluginId, name: "Fixture", description: "Fixture surface.", maker: "soksak fixtures", mark: "f", icon: "<path/>",
     surface: { composition: { kind: "view", page: "ui/index.html" } },
   } }] }), [], "the fixture environment refused a plugin");
   const { registry } = await import("../exposure.js");

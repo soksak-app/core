@@ -17,7 +17,7 @@ const coreOption = {
 };
 
 const probe = {
-  id: "probe", name: "Probe", description: "Core settings declaration.", mark: "c", icon: "<path/>",
+  id: "probe", name: "Probe", description: "Core settings declaration.", maker: "soksak fixtures", mark: "c", icon: "<path/>",
   surface: { composition: { kind: "view", page: "ui/page.html", regions: [{ name: "page", kind: "document", input: "native" }], overlays: [] } },
 };
 

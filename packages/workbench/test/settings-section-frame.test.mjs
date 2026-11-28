@@ -16,7 +16,7 @@ const ctx = await startSettingsTab(null, {
       workspace: { focus: "main", grid: { root: { card: "main", tabs: [{ plugin: "alpha", title: "알파" }] } } },
       sidebars: { sets: [], links: [] },
     }, { plugins: [{ id: "alpha", package: "@fixture/alpha", version: "1.0.0", folder: "/installed/plugin", manifest: {
-      id: "alpha", name: "알파", description: "알파 표면.", mark: "a", icon: "<path/>", surface: SURFACE,
+      id: "alpha", name: "알파", description: "알파 표면.", maker: "soksak fixtures", mark: "a", icon: "<path/>", surface: SURFACE,
       settings: [{ id: "main", label: "기본", description: "알파 설정.", sections: [{ id: "work", label: "동작", description: "움직이는 값.",
         items: [{ component: "Toggle", key: "dim", label: "흐리게", default: false }] }] }],
     } }] });

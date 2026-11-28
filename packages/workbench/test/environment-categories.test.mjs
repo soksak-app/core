@@ -10,7 +10,7 @@ const environmentFile = {
   sidebars: { sets: [], links: [] },
 };
 const plugin = (id, extra = {}) => ({ id, package: `@fixture/${id}`, version: "0.0.1", folder: "/installed/plugin",
-  manifest: { id, name: id, description: `${id} 설명.`, mark: "p", icon: "<path/>", surface, ...extra } });
+  manifest: { id, name: id, description: `${id} 설명.`, maker: "soksak fixtures", mark: "p", icon: "<path/>", surface, ...extra } });
 
 test("a plugin whose required category no loaded plugin serves is not loaded, with its error, and the other plugins start", async () => {
   const { installEnvironment, pluginUnits, pluginCategories, unmetPlugins } = await import("../environment.js?test=requires-unserved");

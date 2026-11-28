@@ -15,7 +15,7 @@ const ctx = await startSettingsTab(null, {
       sidebars: { sets: [], links: [] },
     }, { plugins: [
       { id: "probe", package: "@fixture/probe", version: "1.0.0", folder: "/installed/plugin", manifest: {
-        id: "probe", name: "시험", description: "검색 시험.", mark: "p", icon: "<path/>", surface: SURFACE, exposes: EXPOSES,
+        id: "probe", name: "시험", description: "검색 시험.", maker: "soksak fixtures", mark: "p", icon: "<path/>", surface: SURFACE, exposes: EXPOSES,
         settings: [{ id: "main", label: "기본", description: "시험 페이지.", sections: [{ id: "s", label: "찾기", items: [
           { component: "Search", label: "항목 찾기", placeholder: "항목 찾기", command: "probe.find" },
         ] }] }],

@@ -13,7 +13,7 @@ const ctx = await startSettingsTab(null, {
       runtime: "runtime",
       workspace: { focus: "main", grid: { root: { card: "main", tabs: [{ plugin: "alpha", title: "알파" }] } } },
       sidebars: { sets: [], links: [] },
-    }, { plugins: [{ id: "alpha", package: "@fixture/alpha", version: "1.0.0", folder: "/installed/plugin", manifest: { id: "alpha", name: "알파", description: "알파 표면.", mark: "a", icon: "<path/>", surface } }] });
+    }, { plugins: [{ id: "alpha", package: "@fixture/alpha", version: "1.0.0", folder: "/installed/plugin", manifest: { id: "alpha", name: "알파", description: "알파 표면.", maker: "soksak fixtures", mark: "a", icon: "<path/>", surface } }] });
     if (refused.length > 0) throw new Error(`fixture refused: ${refused.join(", ")}`);
     const snapshot = {
       common: { top: false, mode: "dark", sets: [{ id: "set-1", title: "탐색기", sections: [], layout: "list" }] },

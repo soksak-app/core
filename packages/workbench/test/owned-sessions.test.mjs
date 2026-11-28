@@ -23,7 +23,7 @@ Object.defineProperty(document, "adoptedStyleSheets", { value: [] });
 
 const PLAIN = "fixture-plain";
 const WINDOW = "main";
-const manifest = (id) => ({ id, name: id, description: "검사용 표면.", mark: "f", icon: "<path/>",
+const manifest = (id) => ({ id, name: id, description: "검사용 표면.", maker: "soksak fixtures", mark: "f", icon: "<path/>",
   surface: { composition: { kind: "view", page: "ui/index.html" } } });
 
 const { installEnvironment } = await import("../environment.js");

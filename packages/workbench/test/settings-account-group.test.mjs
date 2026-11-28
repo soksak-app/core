@@ -29,7 +29,7 @@ const ctx = await startSettingsTab(null, {
       sidebars: { sets: [], links: [] },
     }, { plugins: [
       { id: "gamma", package: "@fixture/gamma", version: "1.0.0", folder: "/installed/plugin", manifest: {
-        id: "gamma", name: "감마", description: "감마 계정.", mark: "g", icon: "<path/>", surface: SURFACE, categories: ["terminal"],
+        id: "gamma", name: "감마", description: "감마 계정.", maker: "soksak fixtures", mark: "g", icon: "<path/>", surface: SURFACE, categories: ["terminal"],
         data: { accounts: { schema: { type: "array" }, default: [], scope: "plugin" } },
         programs: {
           "account-status": { program: "bin/status", args: PATTERN },

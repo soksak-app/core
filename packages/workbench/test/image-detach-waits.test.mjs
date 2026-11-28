@@ -60,7 +60,7 @@ test("a held tab is neither mounted nor given a background session until its det
     } },
     sidebars: { sets: [], links: [] },
   }, { plugins: [{ id: owner, package: "@scope/fixture-session", version: "0.0.1", folder: "/installed/plugin", manifest: {
-    id: owner, name: "Session", description: "검사용 세션 표면.", mark: "s", icon: "<path/>",
+    id: owner, name: "Session", description: "검사용 세션 표면.", maker: "soksak fixtures", mark: "s", icon: "<path/>",
     surface: { composition: { kind: "view", page: "ui/page.html" } },
     dependencies: { [sidecar]: "^0.1.0" },
     background: { sidecar, operation: "open" },

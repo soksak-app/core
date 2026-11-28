@@ -55,7 +55,7 @@ test(behaviorName, { timeout: 5000 }, async (t) => {
       ] } } },
     sidebars: { sets: [], links: [] },
   }, { plugins: [{ id: pluginId, package: "@fixture/close-modified", version: "0.0.1", folder: "/installed/plugin", manifest: {
-    id: pluginId, name: "Fixture", description: "Fixture surface.", mark: "f", icon: "<path/>",
+    id: pluginId, name: "Fixture", description: "Fixture surface.", maker: "soksak fixtures", mark: "f", icon: "<path/>",
     surface: { composition: { kind: "view", page: "ui/index.html" }, save: saveName },
     exposes: { commands: [{ name: saveName, description: "Saves the tab.", params: { type: "object", properties: {} }, result: { type: "null" } }] },
   } }] }), [], "the fixture environment refused a plugin");

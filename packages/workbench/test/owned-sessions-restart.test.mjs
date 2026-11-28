@@ -33,7 +33,7 @@ Object.defineProperty(document.getElementById("plane"), "clientHeight", { value:
 Object.defineProperty(document, "adoptedStyleSheets", { value: [] });
 
 const manifest = {
-  id: SESSION, name: SESSION, description: "검사용 표면.", mark: "f", icon: "<path/>",
+  id: SESSION, name: SESSION, description: "검사용 표면.", maker: "soksak fixtures", mark: "f", icon: "<path/>",
   surface: { composition: { kind: "view", page: "ui/index.html", regions: [{ name: "page", kind: "document", input: "native" }], overlays: [] } },
   dependencies: { [SIDECAR]: "1.0.0" },
   sessions: true,
@@ -44,7 +44,7 @@ assert.deepEqual(installEnvironment({
   workspace: { focus: "main", grid: { root: { card: "main", tabs: [{ plugin: SESSION, title: "t" }] } } },
   sidebars: { sets: [], links: [] },
 }, { plugins: [{ id: SESSION, package: "@fixture/session", version: "0.0.1", folder: "/installed/plugin", manifest },
-  { id: ROOM_PLUGIN, package: "@fixture/room", version: "0.0.1", folder: "/installed/plugin", manifest: { id: ROOM_PLUGIN, name: ROOM_PLUGIN, description: "검사용 방.", mark: "r",
+  { id: ROOM_PLUGIN, package: "@fixture/room", version: "0.0.1", folder: "/installed/plugin", manifest: { id: ROOM_PLUGIN, name: ROOM_PLUGIN, description: "검사용 방.", maker: "soksak fixtures", mark: "r",
     icon: "<path/>", surface: manifest.surface } }] }), [], "the fixture environment refused a plugin");
 const { registry } = await import("../exposure.js");
 registry.declare("core", JSON.parse(readFileSync(new URL("../exposure.json", import.meta.url), "utf8")).exposes);

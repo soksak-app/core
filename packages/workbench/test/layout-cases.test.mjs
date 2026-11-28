@@ -20,7 +20,7 @@ function check(run, step, where) {
 
 /** A plugin of the cases: a valid manifest that declares a view surface, or only a section. */
 const manifestOf = ({ id, surface }) => ({
-  id, name: id, description: "검사용.", mark: "P", icon: "<path d='M0 0h1v1H0z'/>",
+  id, name: id, description: "검사용.", maker: "soksak fixtures", mark: "P", icon: "<path d='M0 0h1v1H0z'/>",
   ...(surface ? { surface: { composition: { kind: "view", page: "ui/page.html" } } }
     : { sections: [{ id: `${id}.list`, name: "List", composition: { kind: "view", page: "ui/list.html" }, height: "fill" }] }),
 });

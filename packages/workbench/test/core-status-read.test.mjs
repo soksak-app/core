@@ -27,7 +27,7 @@ Object.defineProperty(document, "adoptedStyleSheets", { value: [] });
 
 const PLUGIN = "fixture";
 const manifest = {
-  id: PLUGIN, name: PLUGIN, description: "검사용 표면.", mark: "f", icon: "<path/>",
+  id: PLUGIN, name: PLUGIN, description: "검사용 표면.", maker: "soksak fixtures", mark: "f", icon: "<path/>",
   surface: { composition: { kind: "view", page: "ui/index.html", regions: [{ name: "page", kind: "document", input: "native" }], overlays: [] } },
 };
 const { installEnvironment } = await import("../environment.js");

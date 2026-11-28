@@ -11,6 +11,7 @@
 - F1290-5-1: 웹 설정 frame의 페이지 머리, 창, 설정 탭, 메뉴 항목, 점이 디자인 값을 쓰고, 새 metric이 `workbench.json`에 그 값을 보관한다. mygo 설정 창은 디자인의 위와 좌우 여백을 쓴다.
 - F1217-9-2-6: workbench test 파일 여덟 개가 fixture plugin의 maker를 적어, plugin manifest가 요구하는 대로 fixture가 load된다.
 - F1217-9-2-1-1: plugin-api의 page identity 테스트 fixture가 설치 검사가 요구하는 maker를 가진다.
+- F1217-9-2-5: packages/workbench/test와 packages/plugin-api/test의 test fixture manifest가 maker soksak fixtures를 적어, 62개 test file이 더 이상 maker is required로 실패하지 않는다.
 - F1334-2: plugin page의 Search는 명령을 key로 하는 element core.settings-tab.item-search다(spec대로).
 - F1334-1: 맞는 프로젝트가 없는 git 주소에 홈이 spec대로 clone 버튼을 보인다.
 - F1334: 공유 exposure 사본이 선언한 설정과 홈 element의 mygo 대응을 등록했다(F1334-1부터 F1334-5).

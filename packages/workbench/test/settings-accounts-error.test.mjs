@@ -24,7 +24,7 @@ const ctx = await startSettingsTab(null, {
       workspace: { focus: "main", grid: { root: { card: "main", tabs: [] } } },
       sidebars: { sets: [], links: [] },
     }, { plugins: [{ id: "agents", package: "@fixture/agents", version: "1.0.0", folder: "/installed/plugin", manifest: {
-      id: "agents", name: "에이전트", description: "에이전트 정의.",
+      id: "agents", name: "에이전트", maker: "soksak fixtures", description: "에이전트 정의.",
       sections: [{ id: "agents.list", name: "목록", height: "fill", composition: { kind: "view", page: "ui/list.html" } }],
       programs: Object.fromEntries(["account-status", "account-login", "account-logout"].map((name) => [name, { program: "plugin:bin/account.mjs", args: PATTERNS }])),
       data: { accounts: { schema: { type: "array" }, default: [], scope: "plugin" } },

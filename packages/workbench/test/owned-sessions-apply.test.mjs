@@ -33,7 +33,7 @@ document.head.appendChild(style);
 Object.defineProperty(document, "adoptedStyleSheets", { value: [] });
 
 const manifest = {
-  id: SESSION, name: SESSION, description: "검사용 표면.", mark: "f", icon: "<path/>",
+  id: SESSION, name: SESSION, description: "검사용 표면.", maker: "soksak fixtures", mark: "f", icon: "<path/>",
   surface: { composition: { kind: "view", page: "ui/index.html", regions: [{ name: "page", kind: "document", input: "native" }], overlays: [] },
     params: { type: "object", properties: { session: { type: "string" } } } },
   dependencies: { [SIDECAR]: "1.0.0" },
