@@ -10,16 +10,21 @@
         "surfaces": []
       },
       "source": "page"
+    },
+    "theme-1": {
+      "type": "object",
+      "example": {
+        "scheme": "dark",
+        "tokens": {}
+      },
+      "source": "page"
     }
   },
   "steps": [
     {
       "call": {
         "name": "setTheme",
-        "payload": {
-          "scheme": "dark",
-          "tokens": {}
-        }
+        "payload": "$theme-1"
       }
     },
     {
