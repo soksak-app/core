@@ -143,3 +143,10 @@ test("a component whose tag is a literal is not a factory, and a private helper 
   ];
   assert.deepEqual(auditGenericFactories(modules), []);
 });
+
+test("the web side list module composes components and creates no element itself (F1250-3-15)", () => {
+  const root = new URL("../../", import.meta.url);
+  const file = "packages/workbench/settings-sides.js";
+  const findings = auditWebModule(file, readFileSync(new URL(file, root), "utf8"));
+  assert.deepEqual(findings.map(({ file: where, line, what }) => `${where}:${line}: ${what}`), []);
+});

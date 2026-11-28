@@ -513,6 +513,7 @@ plugin item의 데이터 컴포넌트는 plugin 페이지가 보이는 동안, p
 | MainColumn | 페이지 머리, 패널과 foot |
 | Pane | 페이지 또는 검색 결과. scroll key가 바뀌면 위로 돌아간다 |
 | KeyLine | 줄바꿈하는 키 줄. 각 키는 key box에 들고 그 뒤에 label이 온다. 작업 공간 사이드바 묶음의 단축키 줄이다([순서 행](#순서-행)) |
+| OrderRow | 찾기 결과의 행 하나로 둔 Order 카드. 키가 바뀌면 다시 그린다([검색](#검색)) |
 
 ### 특별 컴포넌트
 

@@ -513,6 +513,7 @@ The frame of the tab is drawn by components that are not items of a declaration:
 | MainColumn | the page head, the pane and the foot |
 | Pane | the page or the search result; it returns to the top when its scroll key changes |
 | KeyLine | a line of keys that wraps; each key is in a key box and its label follows it; it is the shortcut line of the workspace sidebar group ([order rows](#order-rows)) |
+| OrderRow | an Order card as one row of a search result, drawn again for a change of its key ([search](#search)) |
 
 ### Special components
 

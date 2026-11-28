@@ -1,7 +1,7 @@
 // The side orders of the settings tab: the workspace order of the window sides and the window and card orders of a plugin. Each order
 // is the declared Order component (docs/spec/settings.md#order-rows); this module gives its rows their marks, controls and note.
 import { SIDE_NAMES } from "./window-sidebars.js";
-import { keyLine, order, section, shortcutTextOf, button as componentButton } from "./settings-components.js";
+import { keyLine, order, orderRow, section, shortcutTextOf, button as componentButton } from "./settings-components.js";
 import { badge, chip, select, toggle, editable } from "./settings-controls.js";
 import { isOverridden, projectTitle, state, writeScope, shownValue, projectSelected } from "./settings-state.js";
 import { overridden, scopedValue } from "./settings.js";
@@ -65,12 +65,6 @@ function rowMarks(order, side, place, plugin, workspace) {
   return marks;
 }
 
-function element(tag, className) {
-  const el = document.createElement(tag);
-  el.className = className;
-  return el;
-}
-
 /** The reset button of the project overrides, which resets the given keys with one core.settings.reset (docs/spec/settings.md#order-rows). */
 function resetButton(label, keys) {
   return componentButton({ label, variant: "ghost", size: "sm", icon: "reset", command: "core.settings.reset", params: { keys, scope: "project" }, expose: "core.settings-tab.reset" });
@@ -122,10 +116,7 @@ export function workspaceSideSection({ id, label, description }) {
 
 /** The workspace order card as one row of a search result, drawn again for a change of sidebarOrder (docs/spec/settings.md#search). */
 export function workspaceSideRow() {
-  const block = element("div", "set-order-block");
-  block.dataset.row = "sidebarOrder";
-  block.append(workspaceSideOrder());
-  return block;
+  return orderRow("sidebarOrder", workspaceSideOrder());
 }
 
 /** The window or card order card of a plugin: the set select of each side's place, with the focus note of a window row (docs/spec/settings.md#plugin-page). */

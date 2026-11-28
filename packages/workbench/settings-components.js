@@ -608,6 +608,14 @@ export function order({ key, now, labels, disabled = false, command = "core.sett
   return card;
 }
 
+/** OrderRow: an Order card as one row of a list of rows, such as a search result, which carries key as data-row, so a change of key draws it again. */
+export function orderRow(key, card) {
+  const block = element("div", "set-order-block");
+  block.dataset.row = key;
+  block.append(card);
+  return block;
+}
+
 /**
  * Theme: one swatch per theme in the colors of the shown mode, with its name (docs/spec/settings.md#controls). A swatch runs
  * core.settings.theme with its name.
