@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-28
+- F1227-5-2b: The mygo host test declares the contract case `settings.secret.host-calls` and checks that the host call map serves `secretSet`, `secretGet` and `secretDelete`. The Red run without `secretGet` failed.
 - F1227-5-2b: The Go host and the mygo adapter bind `secretSet`, `secretGet` and `secretDelete` to the keychain store; a plugin id or key that does not match its form is refused before the store is called. The Red tests did not compile before `secret.go` existed.
 - F1394: The Go sok tests declare the contract case `cli.registry.index-fields` for the maker refusal, the copy of the categories and the kept updated date of the registry index.
 - F1396: The scope cells of `documents.capture.sequence-native`, `documents.capture.call-replies-id-then-event` and `settings.secret.keychain-item` name the hosts that their tests imply, and the Korean `settings.secret.host-calls` has the scope `all`, so the host contract table parses.

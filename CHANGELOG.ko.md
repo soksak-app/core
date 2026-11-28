@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-28
+- F1227-5-2b: mygo 호스트 테스트가 계약 case `settings.secret.host-calls`를 선언하고, host call map이 `secretSet`, `secretGet`, `secretDelete`를 제공하는지 확인한다. `secretGet`을 뺀 Red 실행은 실패했다.
 - F1227-5-2b: Go 호스트와 mygo 어댑터가 `secretSet`, `secretGet`, `secretDelete`를 키체인 저장소에 묶는다. 형식에 맞지 않는 plugin id나 key는 저장소를 부르기 전에 거부한다. Red 테스트는 `secret.go`가 없을 때 컴파일되지 않았다.
 - F1394: Go sok 테스트가 계약 case `cli.registry.index-fields`를 선언한다. maker 거부, categories 복사, registry index의 유지되는 updated 날짜를 다룬다.
 - F1396: `documents.capture.sequence-native`, `documents.capture.call-replies-id-then-event`, `settings.secret.keychain-item` 행의 scope 칸이 그 테스트가 뜻하는 host를 적고, 한국어 `settings.secret.host-calls`의 scope는 `all`이어서 host 계약 표가 파싱된다.
