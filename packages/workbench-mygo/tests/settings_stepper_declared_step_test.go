@@ -3,7 +3,7 @@ package workbench_test
 import "testing"
 
 // The plus of a stepper of a declared Number moves its value by the step that the row declares, here 5, not by 1
-// (docs/spec/settings.md#declaration).
+// (docs/spec/settings.md#controls).
 func TestThePlusOfANumberStepperMovesByItsDeclaredStep(t *testing.T) {
 	f := declaredPluginPage(t, `{"component":"Number","label":"개수","key":"count","default":10,"min":0,"max":100,"step":5}`)
 	f.click("core.settings-tab.step", "acme.count:up")
