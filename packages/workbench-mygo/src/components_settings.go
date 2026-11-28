@@ -231,22 +231,7 @@ func (s *Shell) drawControl(c *ui.Context, control *SettingsControl, pane settin
 			}
 		})
 	case controlBadge:
-		// A badge of a row: ok and acc take the rail token, warn the focus token, err the no token and neutral the muted token (docs/spec/settings.md#controls).
-		color := s.badgeColor(control.tone)
-		// The badge is the pill of .set-badge: set-badge-h high, set-badge-pad at each side, and the tone at set-badge-mix of its fill.
-		s.exposedBox(c, control.Name, "", control.item()).Shrink(0).Role(ui.RoleGroup).Label(control.Label).Height(pane.badgeH).
-			Padding(0, pane.badgePadX, 0, pane.badgePadX).Radius(pane.badgeR).Background(faded(color, pane.badgeMix)).Row().AlignItems(ui.Center).Children(func() {
-			if control.Icon == "" {
-				ui.Text(c, control.Label).NoWrap().FontSize(pane.textXs).FontWeight(600).TextColor(color)
-				return
-			}
-			// The badge icon is 16 of the 11 points of the caption, and the gap 4 of them, as the badges of the design (docs/spec/settings.md#controls).
-			paint := `fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"`
-			ui.Row(c).AlignItems(ui.Center).Gap(pane.badgeGap).Children(func() {
-				ui.Icon(c, s.declaredIcon("0 0 16 16", paint, s.options.Declared.Icons[control.Icon])).Size(s.textCaption()*16/11, s.textCaption()*16/11).Shrink(0).TextColor(color)
-				ui.Text(c, control.Label).NoWrap().FontSize(pane.textXs).FontWeight(600).TextColor(color)
-			})
-		})
+		s.drawBadge(c, s.exposedBox(c, control.Name, "", control.item()), control.Label, control.tone, control.Icon, pane)
 	case controlMark:
 		// The mark that the project value applies, the .set-applied of packages/workbench/app.css (docs/spec/settings.md#scope-of-a-control).
 		s.exposedBox(c, control.Name, "", control.item()).Shrink(0).Role(ui.RoleGroup).Label(control.Label).Children(func() {
@@ -1293,13 +1278,13 @@ func (s *Shell) drawSetupRow(c *ui.Context, control *SettingsControl, pane setti
 		ui.Row(c).Width(pane.controlW).Shrink(0).Gap(pane.rowGap).AlignItems(ui.Center).Children(func() {
 			ui.Column(c).Grow(1).Basis(0).Gap(pane.captionGap).Children(func() {
 				// A failed part keeps a state label; the error text shows in the error toast.
+				// The state is the badge of the design: its label and tone come from the part (docs/spec/settings.md#agents).
+				label, tone := row.state, row.tone
 				if row.failed {
-					ui.Text(c, "오류").Wrap().FontSize(s.textControl()).TextColor(s.palette.Muted)
-				} else if row.absent {
-					// The absent state uses the error color of the design (settings-36 11.html, the badge err).
-					ui.Text(c, row.state).Wrap().FontSize(s.textControl()).TextColor(s.palette.No)
-				} else {
-					ui.Text(c, row.state).Wrap().FontSize(s.textControl()).TextColor(s.palette.Fg)
+					label, tone = "오류", "err"
+				}
+				if label != "" {
+					s.drawBadge(c, ui.Box(c), label, tone, "", pane)
 				}
 				ui.Text(c, row.file).Wrap().FontSize(s.textSmall()).TextColor(s.palette.Muted)
 			})
@@ -1457,5 +1442,25 @@ func (s *Shell) drawKeyPair(c *ui.Context, pair keyPair, pane settingsPane) {
 		ui.Text(c, pair.key).NoWrap().Font(s.settingsMono()).FontSize(s.settingsText("set-text-kbd")).LineHeight(pane.lineHeight).
 			Padding(0, pane.kbdPadX, 0, pane.kbdPadX).Radius(pane.kbdR).Border(s.palette.BorderWidth, s.palette.Edge).TextColor(s.palette.Fg2)
 		ui.Text(c, " "+pair.label).NoWrap().LineHeight(pane.lineHeight).FontSize(pane.helpSize).TextColor(s.palette.Fg3)
+	})
+}
+
+// drawBadge draws a badge into the box: the pill of .set-badge with set-badge-h high, set-badge-pad at each side, the tone at set-badge-mix
+// of its fill, and the label, with the icon in front of it when the icon is named (docs/spec/settings.md#controls).
+func (s *Shell) drawBadge(c *ui.Context, box ui.Element, label, tone, icon string, pane settingsPane) {
+	// A badge of a row: ok and acc take the rail token, warn the focus token, err the no token and neutral the muted token (docs/spec/settings.md#controls).
+	color := s.badgeColor(tone)
+	box.Shrink(0).Role(ui.RoleGroup).Label(label).Height(pane.badgeH).
+		Padding(0, pane.badgePadX, 0, pane.badgePadX).Radius(pane.badgeR).Background(faded(color, pane.badgeMix)).Row().AlignItems(ui.Center).Children(func() {
+		if icon == "" {
+			ui.Text(c, label).NoWrap().FontSize(pane.textXs).FontWeight(600).TextColor(color)
+			return
+		}
+		// The badge icon is 16 of the 11 points of the caption, and the gap 4 of them, as the badges of the design (docs/spec/settings.md#controls).
+		paint := `fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"`
+		ui.Row(c).AlignItems(ui.Center).Gap(pane.badgeGap).Children(func() {
+			ui.Icon(c, s.declaredIcon("0 0 16 16", paint, s.options.Declared.Icons[icon])).Size(s.textCaption()*16/11, s.textCaption()*16/11).Shrink(0).TextColor(color)
+			ui.Text(c, label).NoWrap().FontSize(pane.textXs).FontWeight(600).TextColor(color)
+		})
 	})
 }

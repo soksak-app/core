@@ -579,6 +579,16 @@ Each part is one row, in part order (element name `core.settings-tab.setup`). A 
 
 The state badge is `설치됨` (ok, state `ok`), `다름` (warn, state `missing` with reason `differs` or `<kind> differs`) or `없음` (err, state `missing` with reason `absent`). A part in state `error` shows its error text through the error display path ([controls](#controls)), and a part `없음` draws its state in the inline form of the error display path at its row, with no toast, so the application log receives `error: setup:<part>:<file>: <part name> 없음` once. A part that does not apply has no row. When no row exists, the page shows `이 컴퓨터에서 설정할 에이전트 항목이 없습니다.`
 
+The state of a part is drawn as a badge with the label and tone of this table, in the colors of the [controls](#controls). A missing part with another reason draws no badge.
+
+| State | Label | Tone | Meaning |
+| --- | --- | --- | --- |
+| `ok` | `설치됨` | ok | the part is installed and matches its file |
+| `missing` with reason `differs` or `<kind> differs` | `다름` | warn | the part differs from its file; the person repairs it with `고치기` |
+| `missing` with reason `absent` | `없음` | err | the part is not installed; the record of the error display keeps it |
+| `error` | `오류` | err | the part failed; its error text shows through the error display path |
+| path part switched off (`enabled: false`) | `사용 안 함` | neutral | the person switched the part off; no action is needed |
+
 `core.setup.check` takes no parameters, reads the parts again and answers `{parts}`. `core.setup.install` takes `{parts}`, a non-empty list of `skill` and `mcp` without repetition, runs the host call `setupInstall` and answers its `{parts}`. It fails with -32602 (invalid params) for another list, with the host error when the installation fails or another operation runs, and with "setup operations need a native host" without a host. The command `core.setup.change {part, enabled}` accepts `part: "path"` and a boolean `enabled`. It runs `setupChange` with the same parameters and answers `{parts}` after it saves and applies the preference. A failed read or operation shows through the error display, which writes it to the application log.
 
 ### Order rows

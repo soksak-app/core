@@ -30,7 +30,7 @@ func (s *Shell) setupStatusRows(b *settingsBuilder) []settingsRow {
 		}
 		// The label is the text of the row in document order, as the page reports the textContent of its row.
 		control := b.add(SettingsControl{Name: "core.settings-tab.setup", Key: text(key), Label: setupNames[part.Part] + state + part.File,
-			kind: controlSetup, setup: &setupRow{name: setupNames[part.Part], state: state, file: part.File, failed: part.State == "error", absent: absent}})
+			kind: controlSetup, setup: &setupRow{name: setupNames[part.Part], state: state, tone: setupStateTone(part.State, absent, part.Enabled), file: part.File, failed: part.State == "error", absent: absent}})
 		if part.Part == "path" && part.Enabled != nil {
 			label := "켜기"
 			if *part.Enabled {
@@ -70,4 +70,20 @@ func (s *Shell) setupStatusRows(b *settingsBuilder) []settingsRow {
 	actions = append(actions, b.small("setup-check", "core.settings-tab.setup-check", "다시 확인", "core.setup.check", nil))
 	rows = append(rows, settingsRow{controls: actions, list: true})
 	return rows
+}
+
+// setupStateTone returns the tone of the state badge of a part (docs/spec/settings.md#agents): a part that is switched off is neutral, a
+// failure or an absent part is err, a part in state ok is ok, and a part that differs or is missing another way is warn.
+func setupStateTone(state string, absent bool, enabled *bool) string {
+	switch {
+	case enabled != nil && !*enabled:
+		return "neutral"
+	case state == "error" || absent:
+		return "err"
+	case state == "ok":
+		return "ok"
+	case state == "missing":
+		return "warn"
+	}
+	return ""
 }

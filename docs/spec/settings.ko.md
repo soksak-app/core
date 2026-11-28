@@ -579,6 +579,16 @@ part마다 행이 하나이며 part 순서를 따른다(요소 이름 `core.sett
 
 상태 배지는 `설치됨`(ok, 상태 `ok`), `다름`(warn, 상태 `missing`과 사유 `differs` 또는 `<kind> differs`), `없음`(err, 상태 `missing`과 사유 `absent`)이다. 상태가 `error`인 part는 [컨트롤](#컨트롤)의 오류 표시를 거쳐 오류 글을 보인다. `없음`인 part는 행에서 inline 형태로 상태를 그리며 toast는 없고, 기록은 `error: setup:<part>:<file>: <part name> 없음`으로 한 번 남는다. 해당하지 않는 part에는 행이 없다. 행이 하나도 없으면 페이지는 `이 컴퓨터에서 설정할 에이전트 항목이 없습니다.`를 보인다.
 
+part의 상태는 이 표의 라벨과 톤으로 배지를 그리며, 색은 [컨트롤](#컨트롤)을 따른다. 다른 사유의 `missing` part는 배지를 그리지 않는다.
+
+| 상태 | 라벨 | 톤 | 뜻 |
+| --- | --- | --- | --- |
+| `ok` | `설치됨` | ok | part가 설치되어 있고 파일과 맞다 |
+| `missing`이고 사유 `differs` 또는 `<kind> differs` | `다름` | warn | part가 파일과 다르다. 사람이 `고치기`로 고친다 |
+| `missing`이고 사유 `absent` | `없음` | err | part가 설치되어 있지 않다. 오류 표시의 기록에 남는다 |
+| `error` | `오류` | err | part가 실패했다. 오류 글은 오류 표시 경로로 보인다 |
+| 끈 path part (`enabled: false`) | `사용 안 함` | neutral | 사람이 part를 껐다. 할 일이 없다 |
+
 `core.setup.check`는 매개변수 없이 part를 다시 읽고 `{parts}`로 답한다. `core.setup.install`은 `{parts}`를 받는다. `{parts}`는 반복 없는 `skill`과 `mcp`의 비지 않은 목록이며, host call `setupInstall`을 실행하고 그 `{parts}`로 답한다. 다른 목록이면 -32602(invalid params)로 실패한다. 설치가 실패하거나 다른 작업이 실행 중이면 host 오류로, host가 없으면 "setup operations need a native host"로 실패한다. 명령 `core.setup.change {part, enabled}`는 `part: "path"`와 불리언 `enabled`를 받는다. 같은 매개변수로 `setupChange`를 실행하고, preference를 저장해 적용한 뒤 `{parts}`로 답한다. 실패한 읽기나 작업은 오류 표시로 보이며, 오류 표시는 그것을 애플리케이션 log에 쓴다.
 
 ### 순서 행

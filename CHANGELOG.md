@@ -10,6 +10,8 @@
 - F1217-18-9-9-1: The closed-hint text and status-bar fg3 tests judge a glyph by presence of its token, not by absence of muted.
 - F1217-18-9-8-1: The notice center filters are drawn as the settings segment choices, so the selected filter no longer fills with the full accent.
 - F1250-3-9: The mygo workspace sidebar group draws the shortcut line of the design under its box, with each key from `shortcuts.json` in a key box.
+
+- F1290-5-1-12: A setup part shows its state as a badge in the tone of the state table: ok, warn, err or neutral.
 - F1239-8-6-2-1: The inside-disabled step opacity of the Stepper is the declared token set-step-in-disabled-opacity, not a literal in settings.css.
 - F1217-18-9-8: The default states of the nav item, the off segment choice, the step button, the ghost button and the theme name draw fg2.
 

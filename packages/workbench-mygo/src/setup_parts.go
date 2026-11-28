@@ -244,10 +244,10 @@ var (
 // skill or mcp part is not ok and the check button. A part's error goes through the error display path.
 // setupRow is the content of a row of the agent group.
 type setupRow struct {
-	name, state, file string
-	failed            bool
-	absent            bool
-	action            *SettingsControl
+	name, state, tone, file string
+	failed                  bool
+	absent                  bool
+	action                  *SettingsControl
 }
 
 // countSetupWarnings is the number of setup parts that are not ok, the count of the summary of the agent group.
