@@ -14,6 +14,7 @@
 - F1250-6-1: `settingDeclarations`가 설정 이름의 평면 맵을 로드에서 거부하며, 플러그인과 제거된 평면 형식을 이름으로 가리키는 오류를 보인다. 다른 reader와 같으며, 웹 host가 평면 맵을 오류 없이 읽지 않는다.
 - F1337: series에 없던 단위의 행을 완료한다. 각 자식은 완료되었거나 이유와 함께 닫혔다.
 - F1250-4-17: web 설정 탭의 모든 select는 컴포넌트 세트의 Select다. 네 개 이상의 값을 가진 choice, 변 link의 set, 찾아보기의 정렬, 새 계정의 종류는 더 이상 native select 요소를 그리지 않는다.
+- F1385-3: folder grant 계약은 grant된 폴더가 사용자가 전역 설정에 저장한 값이며 기본값을 쓰지 않는다는 점과, 다른 창에 속한 surface의 grant 요청이 실패한다는 점을 적는다.
 - F1385-1: manifest reader는 `sidecar.json`에 `grant: true`를 선언하지 않은 sidecar의 folder grant와, `null` 또는 객체가 아닌 항목을 가진 `grants`를 sidecar 계약의 거부 문구로 거부한다. Go와 Rust host가 같은 문구를 쓴다. grant 테스트는 manifest reader가 확인하는 선언을 적는다.
 - F1227-6-1: 설정 페이지가 열리면 선언된 각 secret 키를 읽어, 상태 `core.settings.secret`이 명령이 건드리지 않은 키의 저장 상태를 web과 mygo에서 가진다.
 - F1227-5-2d: Wails page runtime table가 `secretSet`, `secretGet`, `secretDelete`를 Go binding으로 보낸다. Red 실행은 `unknown host call: secretSet`으로 실패했다.

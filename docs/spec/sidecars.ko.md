@@ -162,6 +162,10 @@ grant 요청은 session이 아니다. 그 `root`는 grant된 폴더이고, 표�
 
 grant 요청은 watch, snapshot, 선택 같은 상태를 갖지 않는다. 그래서 두 요청 사이에 폴더가 사라지면 그다음 요청만 실패한다.
 
+grant된 폴더는 사용자가 전역 설정에 저장한 값이며, 그 grant는 사용자가 명시적으로 고른 것이다. plugin은 설정을 이름 댈 뿐 자기 폴더를 이름 댈 수 없다. grant는 저장된 값만 읽는다. 설정 페이지가 기본값을 보여 주지만 저장하지 않은 설정은 grant를 `folder is not set`으로 거부한다.
+
+grant 요청도 모든 sidecar 요청과 같이 표면이 다른 창에 속하면 실패한다([메시지](#메시지)). 표면의 소유자는 요청을 보내기 전에 검사한다.
+
 ### grant 요청에 대한 sidecar 규칙
 
 `grant: true`인 sidecar는 grant 요청에 읽기 작업으로만 응답한다. 그 밖의 작업, 곧 쓰거나, 만들거나, watch하거나, snapshot을 유지하거나, 선택이나 펼침 상태를 유지하는 작업은 `grant request refuses operation <작업>` 문구로 거부한다. 이 거부는 sidecar의 dispatch가 내며, 요청을 그 문구로 실패시킨다.

@@ -162,6 +162,10 @@ A grant request is not a session. Its `root` is the granted folder, the root of 
 
 A grant request holds no watch, snapshot, selection or other state, so a folder removed between two requests fails the next request only.
 
+The granted folder is the value that the person stored in the global setting, and the grant is the person's explicit choice of it: the plugin names the setting, and it cannot name a folder of its own. The grant reads the stored value only. A setting that stores no value, so that the settings page shows its default without storing it, refuses the grant with `folder is not set`.
+
+A grant request also fails when the surface belongs to another window, as every sidecar request does ([messages](#messages)): the owner of the surface is checked before the request is sent.
+
 ### Sidecar rule for grant requests
 
 A sidecar with `grant: true` replies to a grant request only with read operations. It refuses, with the text `grant request refuses operation <operation>`, every other operation: an operation that writes, creates, watches, keeps a snapshot, or keeps a selection or an expansion. The refusal is raised by the dispatch of the sidecar, and it fails the request with that text.
