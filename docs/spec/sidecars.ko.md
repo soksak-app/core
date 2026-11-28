@@ -187,9 +187,15 @@ grant 요청도 모든 sidecar 요청과 같이 표면이 다른 창에 속하�
 | grant의 sidecar가 `sidecar.json`에 `grant: true`를 선언하지 않았다 | host, manifest를 읽을 때. 전송 때 다시 확인한다 | `sidecar <name>: does not serve folder grant requests` |
 | 설정이 없거나 비어 있다 | host | `plugin <id> grant <키>: folder is not set` |
 | 값이 절대 경로도 `~/`로 시작하는 경로도 아니다(`~user/` 포함) | host | `plugin <id> grant <키>: <값> is not an absolute path` |
+| 값이 문자열이 아니다 | host | `plugin <id> grant <키>: <type> is not an absolute path`. `<type>`은 JSON 타입 이름 `number`, `boolean`, `array`, `object`다 |
+| home 폴더를 알 수 없다. grant 검사는 모든 값에 home 폴더가 필요하다 | host | `plugin <id> grant <키>: the home folder is unknown` |
 | 값이 2048자보다 길다([settings](settings.ko.md)) | host | `plugin <id> grant <키>: folder value is longer than 2048 characters` |
 | 폴더가 없거나 디렉터리가 아니다 | host | `plugin <id> grant <키>: <경로> is not a directory` |
+| 폴더를 없어서가 아닌 이유, 예컨대 권한 오류로 읽을 수 없다 | host | `plugin <id> grant <키>: <경로> cannot be read: <오류 문구>` |
 | 폴더의 실제 경로가 파일 시스템 root 또는 home 폴더이거나, 설정 디렉터리이거나 그 안에 있다(plugin 데이터 폴더는 그 안에 있다). home 폴더 안의 폴더는 grant할 수 있다 | host | `plugin <id> grant <키>: <경로> is not grantable` |
+| 폴더의 실제 경로가 UTF-8이 아니다 | host | `plugin <id> grant <키>: the real path is not UTF-8` |
+| 요청의 surface에 확정된 프로젝트가 없다 | host, grant 요청에 대해 | `mounted surface <surface> has no committed project` |
+| 요청의 surface에 plugin이 없다 | host, grant 요청에 대해 | `mounted surface <surface> has no plugin` |
 | 작업이 쓰거나, 만들거나, watch하거나, 상태를 유지한다 | sidecar, grant 요청에 대해 | `grant request refuses operation <작업>` |
 | `readBytes` 또는 `writeBytes` 요청의 파일이 32 MiB보다 크다 | sidecar | `file is <size> bytes, above the 33554432-byte limit: <path>` |
 | 경로가 `..` 또는 대상이 폴더 밖인 symlink로 폴더를 벗어난다 | sidecar | `path "<path>" leaves the root` |

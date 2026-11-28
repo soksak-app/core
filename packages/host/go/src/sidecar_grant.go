@@ -4,11 +4,14 @@ package host
 // names and refuses the grant with the texts of the refusal table, before the sidecar receives the request.
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"unicode/utf8"
 )
 
@@ -50,11 +53,11 @@ func resolveGrantFolder(configDir, plugin, sidecar, key string) (string, error) 
 	}
 	text, ok := value.(string)
 	if !ok {
-		return "", fmt.Errorf("plugin %s grant %s: %v is not an absolute path", plugin, key, value)
+		return "", fmt.Errorf("plugin %s grant %s: %s is not an absolute path", plugin, key, jsonTypeName(value))
 	}
 	home, err := os.UserHomeDir()
 	if err != nil {
-		return "", err
+		return "", fmt.Errorf("plugin %s grant %s: the home folder is unknown", plugin, key)
 	}
 	var path string
 	switch {
@@ -71,7 +74,13 @@ func resolveGrantFolder(configDir, plugin, sidecar, key string) (string, error) 
 	path = filepath.Clean(path)
 	real, err := filepath.EvalSymlinks(path)
 	if err != nil {
-		return "", fmt.Errorf("plugin %s grant %s: %s is not a directory", plugin, key, path)
+		if errors.Is(err, fs.ErrNotExist) || errors.Is(err, syscall.ENOTDIR) {
+			return "", fmt.Errorf("plugin %s grant %s: %s is not a directory", plugin, key, path)
+		}
+		return "", fmt.Errorf("plugin %s grant %s: %s cannot be read: %v", plugin, key, path, err)
+	}
+	if !utf8.ValidString(real) {
+		return "", fmt.Errorf("plugin %s grant %s: the real path is not UTF-8", plugin, key)
 	}
 	info, err := os.Stat(real)
 	if err != nil {
@@ -88,6 +97,23 @@ func resolveGrantFolder(configDir, plugin, sidecar, key string) (string, error) 
 		return "", fmt.Errorf("plugin %s grant %s: %s is not grantable", plugin, key, path)
 	}
 	return real, nil
+}
+
+// jsonTypeName names the JSON type of a decoded setting value, which a refusal shows in place of the value.
+func jsonTypeName(value any) string {
+	switch value.(type) {
+	case bool:
+		return "boolean"
+	case float64, json.Number:
+		return "number"
+	case []any:
+		return "array"
+	case map[string]any:
+		return "object"
+	case nil:
+		return "null"
+	}
+	return "unknown"
 }
 
 // grantableFolder reports whether the real path of a granted folder is outside the folders that the host keeps: the filesystem

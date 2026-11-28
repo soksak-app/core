@@ -61,7 +61,7 @@ fn resolve_grant_folder_names_the_folder_or_refuses_it() {
     let folder_text = folder.path().display().to_string();
     let missing = folder.path().join("missing").display().to_string();
     let long = format!("\"/{}\"", "a".repeat(2048));
-    let cases: [(&str, &str, &str, &str); 9] = [
+    let cases: [(&str, &str, &str, &str); 11] = [
         (
             "undeclared key",
             &format!("\"{folder_text}\""),
@@ -113,6 +113,18 @@ fn resolve_grant_folder_names_the_folder_or_refuses_it() {
                 home.path().display()
             ),
         ),
+        (
+            "number value",
+            "5",
+            "assets",
+            "plugin tty grant assets: number is not an absolute path",
+        ),
+        (
+            "array value",
+            "[]",
+            "assets",
+            "plugin tty grant assets: array is not an absolute path",
+        ),
         ("folder", &format!("\"{folder_text}\""), "assets", ""),
     ];
     for (name, value, key, want) in cases {
@@ -135,4 +147,26 @@ fn resolve_grant_folder_names_the_folder_or_refuses_it() {
             "plugin tty grant assets: {config_text} is not grantable"
         ))
     );
+}
+
+// contract: sidecars.requests.refuses-grant-folder
+#[test]
+fn resolve_grant_folder_names_a_folder_that_cannot_be_read() {
+    use std::os::unix::fs::PermissionsExt;
+    let config = tempfile::tempdir().unwrap();
+    let parent = tempfile::tempdir().unwrap();
+    std::fs::set_permissions(parent.path(), std::fs::Permissions::from_mode(0o000)).unwrap();
+    let folder = parent.path().join("assets").display().to_string();
+    grant_fixture(config.path(), &format!("\"{folder}\""));
+    let home = tempfile::tempdir().unwrap();
+    let got = resolve_grant_folder(config.path(), home.path(), "tty", SIDECAR, "assets");
+    std::fs::set_permissions(parent.path(), std::fs::Permissions::from_mode(0o755)).unwrap();
+    let want = format!("plugin tty grant assets: {folder} cannot be read: ");
+    match got {
+        Err(error) => assert!(
+            error.starts_with(&want),
+            "error = {error}, want the prefix {want}"
+        ),
+        Ok(real) => panic!("granted {real:?} although the parent folder is unreadable"),
+    }
 }

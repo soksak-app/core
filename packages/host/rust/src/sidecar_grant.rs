@@ -46,7 +46,8 @@ pub fn resolve_grant_folder(
     };
     let serde_json::Value::String(text) = value else {
         return Err(format!(
-            "plugin {plugin} grant {key}: {value} is not an absolute path"
+            "plugin {plugin} grant {key}: {} is not an absolute path",
+            json_type_name(&value)
         ));
     };
     let path = if let Some(rest) = text.strip_prefix("~/") {
@@ -65,16 +66,52 @@ pub fn resolve_grant_folder(
     }
     let path = clean(&path);
     let shown = path.display();
-    let real = std::fs::canonicalize(&path)
-        .ok()
-        .filter(|real| real.is_dir())
-        .ok_or_else(|| format!("plugin {plugin} grant {key}: {shown} is not a directory"))?;
+    let real = match std::fs::canonicalize(&path) {
+        Ok(real) if real.is_dir() => real,
+        Ok(_) => {
+            return Err(format!(
+                "plugin {plugin} grant {key}: {shown} is not a directory"
+            ));
+        }
+        Err(error)
+            if matches!(
+                error.kind(),
+                std::io::ErrorKind::NotFound | std::io::ErrorKind::NotADirectory
+            ) =>
+        {
+            return Err(format!(
+                "plugin {plugin} grant {key}: {shown} is not a directory"
+            ));
+        }
+        Err(error) => {
+            return Err(format!(
+                "plugin {plugin} grant {key}: {shown} cannot be read: {error}"
+            ));
+        }
+    };
+    if real.to_str().is_none() {
+        return Err(format!(
+            "plugin {plugin} grant {key}: the real path is not UTF-8"
+        ));
+    }
     if !grantable(&real, config_dir, home)? {
         return Err(format!(
             "plugin {plugin} grant {key}: {shown} is not grantable"
         ));
     }
     Ok(real)
+}
+
+/// The JSON type name of a setting value, which a refusal shows in place of a value that is not a string.
+fn json_type_name(value: &serde_json::Value) -> &'static str {
+    match value {
+        serde_json::Value::Null => "null",
+        serde_json::Value::Bool(_) => "boolean",
+        serde_json::Value::Number(_) => "number",
+        serde_json::Value::String(_) => "string",
+        serde_json::Value::Array(_) => "array",
+        serde_json::Value::Object(_) => "object",
+    }
 }
 
 /// Whether the real path of a granted folder is outside the folders that the host keeps: the filesystem root, the home folder

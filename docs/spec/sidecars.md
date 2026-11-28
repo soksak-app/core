@@ -187,9 +187,15 @@ A sidecar with `grant: true` replies to a grant request only with the operations
 | the sidecar of the grant does not declare `grant: true` in its `sidecar.json` | host, when the manifest is read; a send checks it again | `sidecar <name>: does not serve folder grant requests` |
 | the setting is unset or empty | host | `plugin <id> grant <key>: folder is not set` |
 | the value is not an absolute path or a path that starts with `~/` (`~user/` included) | host | `plugin <id> grant <key>: <value> is not an absolute path` |
+| the value is not a string | host | `plugin <id> grant <key>: <type> is not an absolute path`, where `<type>` is the JSON type name `number`, `boolean`, `array` or `object` |
+| the home folder is unknown, which the grant check needs for every value | host | `plugin <id> grant <key>: the home folder is unknown` |
 | the value is longer than 2048 characters ([settings](settings.md)) | host | `plugin <id> grant <key>: folder value is longer than 2048 characters` |
 | the folder is missing or is not a directory | host | `plugin <id> grant <key>: <path> is not a directory` |
+| the folder cannot be read for a reason other than its absence, such as a permission error | host | `plugin <id> grant <key>: <path> cannot be read: <error text>` |
 | the real path of the folder is the filesystem root or the home folder, or it is the configuration directory or lies inside it (the plugin data folders lie inside it); a folder inside the home folder is grantable | host | `plugin <id> grant <key>: <path> is not grantable` |
+| the real path of the folder is not valid UTF-8 | host | `plugin <id> grant <key>: the real path is not UTF-8` |
+| the surface of the request has no committed project | host, for a grant request | `mounted surface <surface> has no committed project` |
+| the surface of the request has no plugin | host, for a grant request | `mounted surface <surface> has no plugin` |
 | the operation writes, creates, watches, or keeps state | sidecar, for a grant request | `grant request refuses operation <operation>` |
 | the file of a `readBytes` or `writeBytes` request is larger than 32 MiB | sidecar | `file is <size> bytes, above the 33554432-byte limit: <path>` |
 | a path leaves the folder, through `..` or a symlink whose target lies outside it | sidecar | `path "<path>" leaves the root` |

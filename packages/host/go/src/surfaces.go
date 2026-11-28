@@ -878,10 +878,10 @@ func (s *Surfaces) mountedSidecarLease(ctx context.Context, surface string, expe
 		return nil, errors.New("surface-closed")
 	}
 	if !channel.projectBound {
-		return nil, fmt.Errorf("surface %s mount project is not committed", surface)
+		return nil, fmt.Errorf("mounted surface %s has no committed project", surface)
 	}
 	if channel.projectRoot == "" {
-		return nil, fmt.Errorf("mounted surface %s has no project", surface)
+		return nil, fmt.Errorf("mounted surface %s has no committed project", surface)
 	}
 	return &mountedSidecarLease{ctx: ctx, origins: origins, documents: s.documents, surface: surface, generation: channel.generation, root: channel.projectRoot}, nil
 }
@@ -915,8 +915,11 @@ func (s *Surfaces) sidecarSendContext(ctx context.Context, generation uint64, na
 		return s.sidecars.sendAtRootGuarded(ctx, s, name, surface, lease.root, body, cids, lease.admit)
 	}
 	s.mu.Lock()
-	plugin := s.surfacePlugins[surface]
+	plugin, known := s.surfacePlugins[surface]
 	s.mu.Unlock()
+	if !known || plugin == "" {
+		return fmt.Errorf("mounted surface %s has no plugin", surface)
+	}
 	folder, err := resolveGrantFolder(s.sidecars.configDir, plugin, name, *grant)
 	if err != nil {
 		return err

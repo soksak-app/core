@@ -64,6 +64,8 @@ func TestResolveGrantFolderNamesTheFolderOrRefusesIt(t *testing.T) {
 		{"home folder", `"~/"`, "assets", "plugin tty grant assets: " + home + " is not grantable"},
 		{"configuration folder", "", "assets", ""},
 		{"folder", `"` + folder + `"`, "assets", folder},
+		{"number value", "5", "assets", "plugin tty grant assets: number is not an absolute path"},
+		{"array value", "[]", "assets", "plugin tty grant assets: array is not an absolute path"},
 	}
 	for _, c := range cases {
 		config := t.TempDir()
@@ -88,5 +90,37 @@ func TestResolveGrantFolderNamesTheFolderOrRefusesIt(t *testing.T) {
 		if real, _ := filepath.EvalSymlinks(want); got != real {
 			t.Errorf("%s: folder = %q, want %q", c.name, got, real)
 		}
+	}
+}
+
+// contract: sidecars.requests.refuses-grant-folder
+func TestResolveGrantFolderRefusesAFolderThatCannotBeRead(t *testing.T) {
+	config := t.TempDir()
+	parent := t.TempDir()
+	if err := os.Chmod(parent, 0o000); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := os.Chmod(parent, 0o755); err != nil {
+			t.Error(err)
+		}
+	})
+	folder := filepath.Join(parent, "assets")
+	grantFixture(t, config, "@scope/sidecar-worker", `"`+folder+`"`)
+	_, err := resolveGrantFolder(config, "tty", "@scope/sidecar-worker", "assets")
+	want := "plugin tty grant assets: " + folder + " cannot be read: "
+	if err == nil || !strings.HasPrefix(err.Error(), want) {
+		t.Fatalf("error = %v, want the prefix %q", err, want)
+	}
+}
+
+// contract: sidecars.requests.refuses-grant-folder
+func TestResolveGrantFolderNamesAnUnknownHomeFolder(t *testing.T) {
+	t.Setenv("HOME", "")
+	config := t.TempDir()
+	grantFixture(t, config, "@scope/sidecar-worker", `"~/assets"`)
+	_, err := resolveGrantFolder(config, "tty", "@scope/sidecar-worker", "assets")
+	if want := "plugin tty grant assets: the home folder is unknown"; err == nil || err.Error() != want {
+		t.Fatalf("error = %v, want %q", err, want)
 	}
 }

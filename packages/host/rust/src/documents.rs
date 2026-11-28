@@ -4403,7 +4403,7 @@ pub fn view_sidecar_send<O: crate::sidecars::Owner>(
         owner,
         &request.sidecar,
         &request.surface,
-        &folder.display().to_string(),
+        folder.to_str().ok_or("the real path is not UTF-8")?,
         &request.body,
         cids,
         &authority,
@@ -4416,11 +4416,14 @@ fn view_plugin(
     request: &ViewSidecarSendRequest,
 ) -> Result<String, String> {
     let views = data.documents.views().lock();
-    views
+    let view = views
         .get(&request.source)
         .filter(|view| view.origin.generation == request.generation)
-        .map(|view| view.plugin.clone())
-        .ok_or_else(|| format!("view source {} is retired", request.source))
+        .ok_or_else(|| format!("view source {} is retired", request.source))?;
+    if view.plugin.is_empty() {
+        return Err(format!("mounted surface {} has no plugin", request.source));
+    }
+    Ok(view.plugin.clone())
 }
 
 /// The window send of an answered request: it is admitted like window_sidecar_send, and the returned wait ends with the reply
