@@ -117,3 +117,16 @@ test("the shortcuts flag of an Order that is not a boolean is refused with the c
 test("without the core option, the shortcuts flag is an unknown field", () => {
   assert.throws(() => validateManifest(sideOrder({ shortcuts: true })), /unknown field shortcuts/);
 });
+
+// The validator fills each optional member of a settings item with its declared default, so a renderer reads the member without a fallback.
+test("the validator fills the optional members of a settings item with their declared defaults", () => {
+  const [button] = validateManifest(manifest([{ component: "Button", label: "Run", command: "core.run" }])).settings[0].sections[0].items;
+  assert.deepEqual([button.variant, button.size, button.icon], ["secondary", "md", null]);
+  const [text] = validateManifest(manifest([{ component: "Text", key: "name", label: "Name", kind: "text", maxLength: 8, default: "a" }])).settings[0].sections[0].items;
+  assert.equal(text.placeholder, null);
+  const [number] = validateManifest(manifest([{ component: "Number", key: "gap", label: "Gap", default: 1, min: 0, max: 9 }])).settings[0].sections[0].items;
+  assert.deepEqual([number.step, number.unit], [1, ""]);
+  const declared = manifest([{ component: "Button", label: "Run", command: "core.run" }]);
+  validateManifest(declared);
+  assert.equal("variant" in declared.settings[0].sections[0].items[0], false, "the validator leaves the caller's manifest unchanged");
+});

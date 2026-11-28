@@ -207,7 +207,7 @@ const COMPONENTS = {
     ? { control: controlToggle("debug", debugOn(), { command: item.command, params: {}, valueName: "on", label: item.label, expose: "core.settings-tab.debug" }), rowKey: "debug" }
     : { control: set.toggle({ key: item.key, now: shownValue(item.key), label: item.label, disabled, scope: writeScope() }) }),
   Segmented: (item, disabled) => ({
-    control: set.segmented({ key: item.key, options: optionsOf(item), now: shownValue(item.key), icons: item.icons ?? {}, disabled, scope: writeScope() }),
+    control: set.segmented({ key: item.key, options: optionsOf(item), now: shownValue(item.key), icons: item.icons, disabled, scope: writeScope() }),
     labels: labelsOf(item),
     marks: warnMarks(item),
   }),
@@ -217,11 +217,11 @@ const COMPONENTS = {
     marks: warnMarks(item),
   } : categorySelect(item, disabled)),
   Text: (item, disabled) => (item.kind === "secret" ? { control: secretControl(item, disabled) } : {
-    control: set.text({ key: item.key, now: String(shownValue(item.key)), kind: item.kind ?? "text", placeholder: item.placeholder ?? null,
+    control: set.text({ key: item.key, now: String(shownValue(item.key)), kind: item.kind, placeholder: item.placeholder,
       maxLength: item.maxLength ?? null, label: item.label, disabled, scope: writeScope() }),
   }),
   Number: (item, disabled) => ({
-    control: set.number({ key: item.key, now: shownValue(item.key), min: item.min, max: item.max, step: item.step ?? 1, unit: item.unit ?? "",
+    control: set.number({ key: item.key, now: shownValue(item.key), min: item.min, max: item.max, step: item.step, unit: item.unit,
       label: item.label, disabled, scope: writeScope() }),
   }),
   Slider: (item, disabled) => ({
@@ -255,7 +255,7 @@ const COMPONENTS = {
   Folder: (item, disabled) => ({ control: folderControl(item.key, disabled, item.command) }),
   Theme: () => ({ control: themeGridOf(THEMES, { mode: schemeOf(shownValue("mode")), now: shownValue("theme"), scope: writeScope() }), wide: true }),
   Button: (item) => ({
-    control: set.button({ label: item.label, variant: item.variant ?? "secondary", size: item.size ?? "md", icon: item.icon ?? null,
+    control: set.button({ label: item.label, variant: item.variant, size: item.size, icon: item.icon,
       iconOnly: item.icon !== undefined && item.iconOnly === true, disabled: item.disabled === true, command: item.command }),
   }),
   Status: (item) => {
@@ -338,7 +338,7 @@ function itemRows(item) {
   const draw = COMPONENTS[item.component];
   if (!draw) throw new Error(`component ${item.component} is not in the component set`);
   const stored = item.key !== undefined;
-  const depends = item.dependsOn ?? null;
+  const depends = item.dependsOn;
   const disabled = (stored && !editable(item.key)) || (depends !== null && shownValue(depends) === false);
   // default: a component without marks of its own adds none to the scope marks of its row.
   const drawn = draw(item, disabled);
@@ -350,8 +350,8 @@ function itemRows(item) {
   // default: an item without a key keeps no key on its row and has no scope marks; a component may name the row key of its item.
   const key = drawn.rowKey ?? (stored ? item.key : null);
   const el = row({
-    label: item.label, description: item.description ?? null, control, key, wide, indent: depends !== null,
-    extras: [...(stored ? scopeMarks(item.key, item.label, labels, item.unit ?? "") : []), ...marks],
+    label: item.label, description: item.description, control, key, wide, indent: depends !== null,
+    extras: [...(stored ? scopeMarks(item.key, item.label, labels, item.unit) : []), ...marks],
   });
   el.dataset.component = item.component;
   return [el];

@@ -1462,7 +1462,41 @@ export function validateManifest(manifest, options = {}) {
     throw new Error(`${where}: a plugin requires a surface, sections or contributes`);
   }
   if (manifest.sidebars !== undefined) validatePluginSidebarDefaults(manifest);
-  return manifest;
+  return withSettingDefaults(manifest);
+}
+
+/* The declared default of each optional member of a settings item (docs/spec/settings.md#controls). A member that a component takes has its
+ * default when the declaration omits it, so a renderer reads the member without a fallback. description and dependsOn are taken by every item.
+ * kind and maxLength are required by Text, so the validator refuses their absence and they have no default. */
+const SETTING_ITEM_DEFAULTS = Object.freeze({
+  description: null, dependsOn: null, placeholder: null, icons: {}, step: 1, unit: "", variant: "secondary", size: "md", icon: null, rowControls: [],
+});
+const SETTING_ITEM_DEFAULT_COMPONENTS = Object.freeze({ placeholder: ["Text", "Search"], icons: ["Segmented"], step: ["Number"], unit: ["Number"],
+  variant: ["Button"], size: ["Button"], icon: ["Button"], rowControls: ["Order"] });
+
+// The copy of one settings item with each optional member it lacks set to its declared default (SETTING_ITEM_DEFAULTS).
+function withItemDefaults(item) {
+  if (!isObject(item)) return item;
+  const filled = { ...item };
+  for (const [field, value] of Object.entries(SETTING_ITEM_DEFAULTS)) {
+    if (filled[field] !== undefined) continue;
+    const takes = SETTING_ITEM_DEFAULT_COMPONENTS[field];
+    if (takes !== undefined && !takes.includes(item.component)) continue;
+    filled[field] = structuredClone(value);
+  }
+  return filled;
+}
+
+// The manifest with each settings item filled from SETTING_ITEM_DEFAULTS. The caller's manifest is not changed.
+function withSettingDefaults(manifest) {
+  if (!Array.isArray(manifest.settings)) return manifest;
+  return {
+    ...manifest,
+    settings: manifest.settings.map((page) => ({
+      ...page,
+      sections: page.sections?.map((section) => ({ ...section, items: section.items?.map(withItemDefaults) })),
+    })),
+  };
 }
 
 /**

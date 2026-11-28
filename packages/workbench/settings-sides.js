@@ -156,7 +156,7 @@ export function pluginSideSection(plugin, kind) {
  * a select entry is the link of <prefix><side>. plugin is the plugin of the page, or null on Workspace.
  */
 export function declaredOrderRows(item, plugin = null) {
-  const entries = item.rowControls ?? [];
+  const entries = item.rowControls;
   const hasToggle = entries.includes("toggle");
   const rowControls = (side) => entries.map((entry) => (entry === "toggle"
     ? sideSwitch(side)

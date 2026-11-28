@@ -77,14 +77,14 @@ const FORM_OF_COMPONENT = Object.freeze({
  */
 export function rowOfItem(page, section, item) {
   if (item.component === "Toggle" && item.command === "core.settings.debug") {
-    return { key: item.command, label: item.label, form: "debug", component: item.component, command: item.command, description: item.description ?? null, unit: "", step: 1, depends: null, group: section.label, section: section.id, page };
+    return { key: item.command, label: item.label, form: "debug", component: item.component, command: item.command, description: item.description, unit: "", step: 1, depends: null, group: section.label, section: section.id, page };
   }
   if (item.key === undefined) return null;
   const form = FORM_OF_COMPONENT[item.component];
   if (!form) throw new Error(`workbench.json: settings page ${page} section ${section.id} item ${item.key} has the component ${item.component}, which draws no setting row`);
   return {
-    key: item.key, label: item.label, form, component: item.component, command: undefined, description: item.description ?? null, unit: item.unit ?? "", step: item.step ?? 1,
-    depends: item.dependsOn ?? null, group: section.label, section: section.id, page,
+    key: item.key, label: item.label, form, component: item.component, command: undefined, description: item.description, unit: item.unit, step: item.step,
+    depends: item.dependsOn, group: section.label, section: section.id, page,
   };
 }
 

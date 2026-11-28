@@ -37,8 +37,8 @@ const environment = () => ({
 });
 
 test("a manifest with a page surface or with sections only is accepted", () => {
-  assert.equal(validateManifest(card), card);
-  assert.equal(validateManifest(side), side);
+  assert.equal(validateManifest(card).id, card.id);
+  assert.equal(validateManifest(side).id, side.id);
   assert.equal(validateManifest({ ...side, sections: [{ ...side.sections[0], height: 120 }] }).sections[0].height, 120);
   assert.equal(validateManifest({ ...card, preview: { ink: "--surface-fg" } }).preview.ink, "--surface-fg");
   // The range has the same format as sok: `*`, `>=x.y.z` with only a lower bound, and `>=x.y.z <a.b.c` with an upper bound (docs/spec/installation.md).
@@ -344,7 +344,7 @@ test("a page's import map is read only when the page declares exactly one", () =
 
 test("string settings declare a bounded non-empty default and reject other values", () => {
   const manifest = { ...card, settings: pageOf({ component: "Text", key: "font.family", label: "글꼴", kind: "text", default: "D2Coding", maxLength: 16 }) };
-  assert.equal(validateManifest(manifest), manifest);
+  assert.equal(validateManifest(manifest).name, manifest.name);
   const declared = settingDeclarations(manifest)["probe.font.family"];
   assert.deepEqual([declared.type, declared.default, declared.maxLength], ["string", "D2Coding", 16]);
   const value = environment();
