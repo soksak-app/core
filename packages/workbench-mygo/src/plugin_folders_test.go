@@ -13,7 +13,7 @@ func TestThePluginStateReadsTheFolderCount(t *testing.T) {
 	if err := json.Unmarshal([]byte(`{"core":"1.0.0","folders":2,"installed":{"format":3,"plugins":{},"sidecars":{}}}`), &state); err != nil {
 		t.Fatal(err)
 	}
-	if state.Folders != 2 {
-		t.Fatalf("folders %d, want 2", state.Folders)
+	if state.Folders == nil || *state.Folders != 2 {
+		t.Fatalf("folders %v, want 2", state.Folders)
 	}
 }

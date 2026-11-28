@@ -434,7 +434,7 @@ func (s *Shell) menuBadges(items []*SettingsControl) error {
 			default:
 				// The plain count is the folder count of the plugin state; before the state is read there is none.
 				if state := s.pluginOperations.State(); state != nil {
-					item.Badge = strconv.Itoa(state.Folders)
+					item.Badge = strconv.Itoa(*state.Folders)
 				}
 			}
 		case "nav:browse":

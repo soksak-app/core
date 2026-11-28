@@ -73,7 +73,7 @@
           "core": "0.0.40",
           "registry": null,
           "index": null,
-          "installed": {
+          "folders":0,"installed": {
             "format": 3,
             "plugins": {},
             "sidecars": {}
@@ -107,7 +107,7 @@
           "core": "0.0.40",
           "registry": null,
           "index": null,
-          "installed": {
+          "folders":1,"installed": {
             "format": 3,
             "plugins": {
               "fixture-placeholder-reasons": {
@@ -135,7 +135,7 @@
           "core": "0.0.40",
           "registry": null,
           "index": null,
-          "installed": {
+          "folders":1,"installed": {
             "format": 3,
             "plugins": {
               "fixture-placeholder-reasons": {

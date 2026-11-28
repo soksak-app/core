@@ -65,6 +65,7 @@
       "packs": [],
       "revoked": { "plugins": [], "sidecars": [] }
     },
+    "folders": 1,
     "installed": {
       "format": 1,
       "plugins": { "acme": { "version": "1.0.0", "path": "plugins/acme/1.0.0", "enabled": true, "sidecars": {} } },

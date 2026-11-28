@@ -496,3 +496,10 @@ test("a plugin state whose registry entry has no maker is the failure of the sta
   assert.deepEqual([status.error, status.plugins], ["registry index: plugin db has no maker of the index form, it has undefined", []]);
   wire.finish();
 });
+
+test("a plugin state without the folder count of plugins/ is the failure of the state, which names the value it has", async () => {
+  const operations = createPluginOperations({ host: open("folders-missing"), loaded: () => [], refused: () => new Set(), changed: () => {} });
+  await operations.refresh();
+  assert.deepEqual([operations.status().error, operations.state()], ["plugin state: folders is not a count of plugin folders, it has undefined", null]);
+  wire.finish();
+});

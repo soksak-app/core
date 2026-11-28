@@ -13,7 +13,7 @@
     { "call": { "name": "pluginsRun", "payload": { "action": "install", "plugin": "tty" }, "cids": ["$cid-1"] } },
     { "reply": { "result": null } },
     { "call": { "name": "pluginsState" } },
-    { "reply": { "result": { "installed": { "plugins": {}, "sidecars": {} }, "index": null, "registry": null } } },
+    { "reply": { "result": { "folders":0,"installed": { "plugins": {}, "sidecars": {} }, "index": null, "registry": null } } },
     {
       "call": {
         "name": "log",

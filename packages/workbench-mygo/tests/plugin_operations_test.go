@@ -503,3 +503,18 @@ func TestTheFolderCountEventReadsThePluginStateAgain(t *testing.T) {
 		t.Fatalf("plugins-folders-changed did not read the plugin state; the calls are %v", f.host.calls)
 	}
 }
+
+// A plugin state without the folder count of plugins/ is the failure of the state, which names the value it has, as on the web page
+// (docs/spec/installation.md#plugin-operations-in-the-application).
+func TestAPluginStateWithoutTheFolderCountIsTheFailureOfTheState(t *testing.T) {
+	plugins := &pluginsHost{answer: map[string]any{"core": "1.0.0", "registry": nil, "index": nil, "held": []any{},
+		"installed": map[string]any{"format": 3, "plugins": map[string]any{}, "sidecars": map[string]any{}}}}
+	f := pluginShell(t, plugins, "")
+	status := f.pluginStatus()
+	if status.Error == nil || *status.Error != "plugin state: folders is not a count of plugin folders, it has undefined" {
+		t.Fatalf("the state error is %v, want the refusal of the missing folder count", status.Error)
+	}
+	if status.Core != nil {
+		t.Fatalf("the refused state is kept: core %q", *status.Core)
+	}
+}

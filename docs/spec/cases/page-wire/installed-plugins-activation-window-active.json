@@ -23,7 +23,7 @@
   "steps": [
     { "notice": { "event": "window-active" } },
     { "call": { "name": "pluginsState" } },
-    { "reply": { "result": { "registry": null, "index": null, "installed": { "plugins": {}, "sidecars": {} } } } },
+    { "reply": { "result": { "registry": null, "index": null, "folders":0,"installed": { "plugins": {}, "sidecars": {} } } } },
     { "call": { "name": "appUpdateState" } },
     { "reply": { "result": { "version": "0.0.8", "available": null } } },
     { "call": { "name": "log", "payload": { "action": "clock" } } },
@@ -53,7 +53,7 @@
     { "reply": { "result": null } },
     { "notice": { "event": "window-active" } },
     { "call": { "name": "pluginsState" } },
-    { "reply": { "result": { "registry": null, "index": null, "installed": { "plugins": {}, "sidecars": {} } } } },
+    { "reply": { "result": { "registry": null, "index": null, "folders":0,"installed": { "plugins": {}, "sidecars": {} } } } },
     { "call": { "name": "appUpdateState" } },
     { "reply": { "result": { "version": "0.0.8", "available": null } } },
     { "call": { "name": "log", "payload": {

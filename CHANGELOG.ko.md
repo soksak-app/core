@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-28
+- F1217-9-1-3: web 페이지와 mygo workbench가 folder 수가 없는 plugin 상태를 거부한다.
 - F1290-26: shell module을 component set으로 그리며, component 검사가 series head에서 통과한다.
 - F1250-4-13-6: mygo가 core page만 조합하는 component의 plugin page item을 plugin.json reader처럼 component set 밖으로 거부한다.
 - F1290-11-1-1: 두 host의 제목줄 행이 디자인 높이인 38 point가 된다(선언된 chrome metric `chrome-h`). surface 테스트는 surface를 담은 request의 선언을 읽는다.

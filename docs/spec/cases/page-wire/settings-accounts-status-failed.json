@@ -14,7 +14,7 @@
         "result": {
           "registry": null,
           "index": null,
-          "installed": {
+          "folders":1,"installed": {
             "plugins": {
               "agents": {
                 "version": "1.0.0",

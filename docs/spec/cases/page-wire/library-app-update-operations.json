@@ -136,7 +136,7 @@
               "plugins": []
             }
           },
-          "installed": {
+          "folders":2,"installed": {
             "plugins": {
               "notes": {
                 "version": "1.0.0",

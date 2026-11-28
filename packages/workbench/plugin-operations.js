@@ -203,6 +203,11 @@ export function createPluginOperations({ host, loaded, refused, unmet = () => ne
     try {
       const value = await host.call("pluginsState");
       if (read !== lastRead) return;
+      // A state without the folder count of plugins/ is refused, with the same text as the mygo workbench
+      // (docs/spec/installation.md#plugin-operations-in-the-application).
+      if (!Number.isInteger(value.folders) || value.folders < 0) {
+        throw new Error(`plugin state: folders is not a count of plugin folders, it has ${JSON.stringify(value.folders) ?? "undefined"}`);
+      }
       // A registry entry without its maker, categories or update date, or a version without its plugin dependencies, is refused here, so the
       // failure of the state names it and no drawing reads it.
       if (Array.isArray(value.index?.plugins)) {

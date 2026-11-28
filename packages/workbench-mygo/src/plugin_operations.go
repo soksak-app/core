@@ -27,7 +27,8 @@ type PluginsState struct {
 	Index     *PluginIndex       `json:"index"`
 	Installed sok.InstalledState `json:"installed"`
 	// Folders is the number of plugin folders that the host watches (docs/spec/installation.md#plugin-operations-in-the-application).
-	Folders  int             `json:"folders"`
+	// A state without it is refused, so the pointer is nil only before the check.
+	Folders  *int            `json:"folders"`
 	FirstRun bool            `json:"firstRun"`
 	Starter  *sok.StarterJob `json:"starter"`
 	// StartUpdate lists the failures of the update at start that the host keeps (docs/spec/installation.md#update-at-start).
@@ -277,6 +278,18 @@ func (p *PluginOperations) State() *PluginsState { return p.state }
 // StartFailures returns the failures of the update at start that the last read of the state reported.
 func (p *PluginOperations) StartFailures() []sok.StartFailure { return p.startUpdate }
 
+// checkFolders refuses a plugin state whose folder count is missing or negative, with the same text as the web page
+// (docs/spec/installation.md#plugin-operations-in-the-application).
+func checkFolders(folders *int) error {
+	if folders == nil {
+		return errors.New("plugin state: folders is not a count of plugin folders, it has undefined")
+	}
+	if *folders < 0 {
+		return fmt.Errorf("plugin state: folders is not a count of plugin folders, it has %d", *folders)
+	}
+	return nil
+}
+
 // Failure returns why the state or the index could not be read, and nil when it could.
 func (p *PluginOperations) Failure() *PluginFailure { return p.failure }
 
@@ -289,6 +302,9 @@ func (p *PluginOperations) Refresh(done func()) {
 		if err == nil {
 			var state PluginsState
 			if state, err = decode[PluginsState](value); err == nil {
+				err = checkFolders(state.Folders)
+			}
+			if err == nil {
 				p.state = &state
 				p.startUpdate = state.StartUpdate
 				if state.Index != nil && state.Index.Error != nil {
