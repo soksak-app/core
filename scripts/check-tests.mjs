@@ -300,6 +300,17 @@ lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-rang
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F1398",
+    implementation: [
+      { file: "packages/plugin-api/testing.js", symbol: "window.IntersectionObserver = class {" },
+    ],
+    tests: [
+      { file: "packages/plugin-api/test/testing.test.mjs", id: "an IntersectionObserver of the view reports each target at observe and again on each scroll of the document" },
+    ],
+    expected: "The view window of the testing host observes its targets: a target reports at observe, reports again on each scroll of the document, and stops its reports when unobserved or disconnected.",
+    levels: ["unit"],
+  },
+  {
     id: "F1397",
     implementation: [
       { file: "packages/plugin-api/view-answer.js", symbol: "fields.grant === true" },

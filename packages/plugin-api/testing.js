@@ -327,6 +327,29 @@ export async function openView(name, { cases, host: fixtures, start, declaration
     disconnect() { this.disconnected = true; }
     notify(entries) { this.callback(entries, this); }
   };
+  // jsdom has no IntersectionObserver either. A target reports at observe, and each scroll of the document reports the observed targets
+  // again. isIntersecting is true when the target rectangle of getBoundingClientRect touches or overlaps the view box, which is
+  // innerWidth by innerHeight read at the report (docs/spec/plugins.md#staged-layout).
+  window.IntersectionObserver = class {
+    constructor(callback) {
+      this.callback = callback;
+      this.targets = new Set();
+      this.onScroll = () => this.report([...this.targets]);
+      window.document.addEventListener("scroll", this.onScroll);
+    }
+    observe(target) { this.targets.add(target); this.report([target]); }
+    unobserve(target) { this.targets.delete(target); }
+    disconnect() { this.targets.clear(); window.document.removeEventListener("scroll", this.onScroll); }
+    report(targets) {
+      if (targets.length === 0) return;
+      const entries = targets.map((target) => {
+        const rect = target.getBoundingClientRect();
+        const isIntersecting = rect.right >= 0 && rect.bottom >= 0 && rect.left <= window.innerWidth && rect.top <= window.innerHeight;
+        return { target, isIntersecting };
+      });
+      this.callback(entries, this);
+    }
+  };
   // default: a layout without a scale is a display of one device pixel per CSS pixel.
   Object.defineProperty(window, "devicePixelRatio", { value: layout.scale ?? 1, configurable: true });
   // The scroll extent of the document root: the content that the layout names, or the size of the view.

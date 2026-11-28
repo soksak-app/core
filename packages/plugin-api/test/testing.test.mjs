@@ -70,3 +70,54 @@ test("openView without the folder of its cases rejects with a TypeError that nam
     message: "openView requires the case folder `cases` as a URL or the host fixtures `host`, found undefined",
   });
 });
+
+// The view window observes its targets as the layout places them: a target reports at observe, reports again on each scroll of the
+// document, and a target that is unobserved or of a disconnected observer reports no more.
+test("an IntersectionObserver of the view reports each target at observe and again on each scroll of the document", { timeout: 5000 }, async () => {
+  const rects = new Map();
+  const view = await openView("testing-writer-batches", {
+    cases: CASES, start: START, layout: { width: 400, height: 300, rect: (element) => rects.get(element) },
+  });
+  // The case plays the start of the view and its event batch; the observer checks follow it.
+  view.bridge.runtime.log.info("started", { n: 1 });
+  await view.logged("plugin.probe.started");
+  const { window } = view;
+  const near = window.document.createElement("div");
+  const far = window.document.createElement("div");
+  const edge = window.document.createElement("div");
+  rects.set(near, { left: 10, top: 10, right: 110, bottom: 60 });
+  rects.set(far, { left: 0, top: 400, right: 100, bottom: 450 });
+  rects.set(edge, { left: 400, top: 0, right: 450, bottom: 10 });
+  const reports = [];
+  const observer = new window.IntersectionObserver((entries) => {
+    for (const entry of entries) reports.push({ target: entry.target, isIntersecting: entry.isIntersecting });
+  });
+  observer.observe(near);
+  observer.observe(far);
+  observer.observe(edge);
+  assert.deepEqual(reports, [
+    { target: near, isIntersecting: true },
+    { target: far, isIntersecting: false },
+    { target: edge, isIntersecting: true },
+  ], "a target reports at observe, and a rectangle that touches the view box intersects it");
+
+  reports.length = 0;
+  rects.set(near, { left: 0, top: 310, right: 100, bottom: 360 });
+  window.document.dispatchEvent(new window.Event("scroll"));
+  assert.deepEqual(reports, [
+    { target: near, isIntersecting: false },
+    { target: far, isIntersecting: false },
+    { target: edge, isIntersecting: true },
+  ], "a scroll of the document reports each observed target again");
+
+  reports.length = 0;
+  observer.unobserve(near);
+  window.document.dispatchEvent(new window.Event("scroll"));
+  assert.deepEqual(reports.map((entry) => entry.target), [far, edge], "an unobserved target reports no more");
+
+  reports.length = 0;
+  observer.disconnect();
+  window.document.dispatchEvent(new window.Event("scroll"));
+  assert.deepEqual(reports, [], "a disconnected observer reports no more");
+  await view.close();
+});

@@ -8,6 +8,7 @@
 - F1250-4: The mygo renderer row is closed: each settings page is drawn from its declaration, and each plugin and set component is drawn once (F1250-4-13).
 - F1250-4-13: Each of PluginRow, SetList and SetEditor is drawn once per host and carries its elements, checked by the web test settings-one-drawing.test.mjs and by the two mygo tests of settings_one_drawing_test.go; SetEditor has no element of its own, so its controls are checked.
 - F1250-3-3-2: The settings test of the open-mode row lists its three values, windows, tabs and replace, in design order.
+- F1398: The view window of the plugin-api testing host has an `IntersectionObserver` that reports each target at `observe` and again on each `scroll` of the document, with `isIntersecting` from the target rectangle against the view box.
 - F1250-4-15: The settings menu of both hosts is the declared settingsMenu, with the labels and icons of its pages from settingsPages.
 - F1250-4-16: The mygo page heads of 설치됨 and 찾아보기 show the titles 설치된 플러그인 and 플러그인 찾아보기, as the web tab.
 - F1217-17-8-5: The button 설치 of a Browse row draws the plus icon in the mygo host, as the web row does.
