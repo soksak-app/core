@@ -18,6 +18,7 @@
 - F1316-46: The mygo workbench layout lane claims accounts_row_design_test.go, so the test inventory counts them.
 - F1316-44: The mygo workbench layout lane claims accounts_form_design_test.go, so the test inventory counts them.
 - F1290-5-4: Each key of every theme takes the design token it plays, and the keys bg0 and bg2 are declared in every theme: bg takes bg3, card bg2, edge line2, rule line, muted fg3, fg fg, rail the accent, no the design error. The fallback values of app.css and the native window background of framework.go take the midnight values.
+- F1290-5-5: The stylesheet app.css declares no colour value. The settings set every colour variable from the theme, so a token that the theme does not set is shown as missing and not in an older colour. The window background in framework.go still uses the midnight value.
 
 - F1290-5-1-12: The settings tab text follows the design: the set card name and the select value are 12.5 points, a row caption is 11.5 points in fg3, and the web tab declares its font size once.
 - F1217-18-9-2: The git address row of the mygo project home draws its text in fg2, as the design's launcher path text does.

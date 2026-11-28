@@ -5,7 +5,8 @@
 :root{
   color-scheme:dark;
 
-  /* Colors. Settings read them from the theme and set them. The values here apply when this document is opened alone.
+  /* Colors. Settings read them from the theme and set them on the root element. This stylesheet declares no color value, so a color
+     variable that the theme does not set is unset and is shown as missing, never as an older color.
 
      There are four lines by role, each in a different color. Using one accent color at different intensities
      hides which items form one group.
@@ -13,11 +14,6 @@
        --rule   boundary line that divides the plane, and the divider
        --rail   line that joins a sidebar and a card into one
        --focus  the place that currently receives input                                            */
-  --bg:#0e0f15;--card:#171923;--fg:#ececef;--muted:#888a96;
-  --edge:#33364d;--rule:#232534;--rail:#7b82ff;--focus:#ffb36b;
-  --no:#ff6b6b;
-  --ok:#4cc38a;
-  --warn:#f0a33a;
 
   /* Shape. Independent of the mode. The settings set --r, --half-gap, --bw, --font and --size from the theme (settings.js). --divider, the
      width in which the boundary line of a sidebar inside a card is pressed and dragged and the width that remains of a collapsed sidebar, is a
