@@ -21,12 +21,12 @@
     },
     "generated-1": {
       "type": "string",
-      "example": "p27a0c747-b860-4fff-83a4-9c69c8cc10dc.1",
+      "example": "p666449fb-062b-4aed-b2f3-cd5a831b6080.1",
       "source": "page"
     },
     "generated-2": {
       "type": "string",
-      "example": "spc-vuc3j2",
+      "example": "spc-vrnhgl",
       "source": "page"
     }
   },
@@ -95,6 +95,18 @@
             }
           ],
           "open": []
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "appearance"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "mode": "light"
         }
       }
     },
