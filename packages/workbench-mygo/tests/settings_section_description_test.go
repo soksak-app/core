@@ -6,7 +6,7 @@ import (
 )
 
 // The section component draws the title of a group at 12 points and its description at 11.5 points, two points below the
-// title (docs/spec/settings.md#section). The description of the account group is one line at the 600-point width of
+// title (docs/spec/settings.md#declarations). The description of the account group is one line at the 600-point width of
 // .c-grp-d, so its height is the title height scaled by 11.5 / 12.
 func TestTheSectionDescriptionIsOneLineElevenPointFiveHigh(t *testing.T) {
 	host := &accountsHost{runs: []accountAnswer{{stdout: loggedOut}}}

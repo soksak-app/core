@@ -69,7 +69,7 @@ func TestTheGlobalOnlyRowsOfTheBehaviorPageAreDisabledInAProjectScope(t *testing
 	}
 }
 
-// The memory delay takes whole minutes from 5 to 480 and refuses a value above the range of the declaration (docs/spec/settings.md#settings-keys).
+// The memory delay takes whole minutes from 5 to 480 and refuses a value above the range of the declaration (docs/spec/settings.md#declarations).
 func TestTheMemoryDelayRefusesMinutesOutsideItsRange(t *testing.T) {
 	f := opened(t)
 	if err := f.runQuiet("core.settings.set", map[string]any{"patch": map[string]any{"memorySaverDelay": 480}, "scope": "common"}); err != nil {

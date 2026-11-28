@@ -1,5 +1,7 @@
 # Font notices
 
+[한국어](NOTICE.ko.md)
+
 The settings font list of the workbench uses these fonts. Each is licensed under the SIL Open Font License, Version 1.1; its full text is in the file named below it.
 
 - JetBrains Mono: JetBrains Mono 2.304 (https://github.com/JetBrains/JetBrainsMono, release v2.304), files JetBrainsMono-Regular.woff2 (from fonts/webfonts) and JetBrainsMono-Regular.ttf (from fonts/ttf), license OFL-JetBrainsMono.txt.

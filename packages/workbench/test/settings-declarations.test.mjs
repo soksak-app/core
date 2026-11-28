@@ -32,7 +32,7 @@ test("settingsMenu names every declared page once, in declared order", () => {
   assert.deepEqual(listed, declared);
 });
 
-// A section rule names Slider items of its own section; another rule kind or another name is refused (docs/spec/settings.md#sections).
+// A section rule names Slider items of its own section; another rule kind or another name is refused (docs/spec/settings.md#declarations).
 function sizePage(rules) {
   return {
     id: "workspace", label: "Workspace", description: "Probe page.",

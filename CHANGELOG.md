@@ -3,14 +3,14 @@
 
 [한국어](CHANGELOG.ko.md)
 
+## 2026-11-28
+- F1358: The records and source references of the settings series pass `make check-docs`: anchors, literal verbs, closure and held fields, changelog order and pairs, and the font notice translation.
 - F1217-17-7-3: The mygo meta line of a plugin row shows the package or key, the version, and the maker when it is not soksak.
 - F1217-17-7-3: The core update row and the outdated sidecar rows of the web Installed page are plugin rows with the lead, the accent badge, the meta line and the actions, as the settings spec states.
 - F1330-4-2d: The web plugin-rows test expects the `needs` field of each row, as the plugin status defines it, so it passes on the series head.
 - F1239-9: A disabled Toggle, Button and Select dim at their own disabled opacity, and the row of a disabled control keeps its full opacity; the Button check reads the row before the scope change, and the web check of the row and wrapper CSS is added.
-
 - F1353: The check-tests feature links of seven completed items name the symbols and tests their fixes changed, and the plugin-setting contract row and its test claims are in place.
 - F1217-18-9-3: A press on a project tab keeps an open settings tab behind the work screen, whose chip then shows its inactive border; the settings chip, its separator, the tools gap and the bar's right padding take the title-bar keys of workbench.json in both hosts.
-## 2026-11-28
 - F1290-12-13: The mono text of the mygo debug view is drawn by DebugStyle.mono in components_debug.go, so debug_screen.go sets no look.
 - F1290-12-12: The settings input look is drawn by settingsInput in components_settings.go, so settings_draw.go sets no look.
 - F1290-12-11: The tone tint of a warning or error notice line is drawn by noticeCardLine, so notice_center_draw.go sets no look.
@@ -179,7 +179,7 @@
 - F1333-2: The comments of the web workbench name the visible objects of the settings tab by element, command, key or specification anchor in English.
 - F1250-3-7: The layout-values table of the settings spec names the declared range of each width (minimum 80–400, maximum 200–800, width 80–800).
 - F1217-17-2-6: The three sidebar size rows are common-only settings: the declaration lists them in `settings.global`, and the web host disables them in the project scope.
-- F1217-17-2-7: The mygo host disables a common-only row in the project scope and shows the badge 전역 전용, as the web host does.
+- F1217-17-2-7: The mygo host disables a common-only row in the project scope and shows the badge `전역 전용`, as the web host does.
 - F1217-17-2-8: The workspace page table of the spec states the declared ranges of the sidebar sizes and their common scope.
 - F1217-17-2-9: The mygo sliders move in the declared step of their item, and a drag or a change snaps to it.
 - F1217-17-2-11: The e2e check of the sidebar sizes expects the common-only slider in the project scope, and a project file that holds a sidebar size is refused.
@@ -229,7 +229,7 @@
 - F1290-33: The mygo draw sources outside the component set hold no visible object draw, as `node scripts/check-components.mjs` reports and a search of the sources confirms; the checklist site list is replaced by that verified state.
 - F1337-6-1: A declared Search without a command and a shortcut on another component are refused by name.
 - F1217-17-9-8: The row 필요 of a plugin page names its dependencies in id order, and the settings-plugin-preview test expects that order.
-- F1217-17-9-11: The rows of Browse show the badge 공식 for the maker soksak and the meta line of the category labels, maker and update date on web and mygo.
+- F1217-17-9-11: The rows of Browse show the badge 공식 for the maker `soksak` and the meta line of the category labels, maker and update date on web and mygo.
 - F1316-34: F1318 has a feature link to the chrome-name test of the mygo settings, so the completed-item audit accepts it.
 - F1250-4-13-4: mygo draws a Chip with source from the status that a surface of its plugin sends, and refuses a value outside its form through the error display.
 - F1316-33: F1311 has a feature link to the package file list and the two staging tests, so the completed-item audit accepts it.
@@ -282,7 +282,7 @@
 - F1329: The series head reports none of the 63 check-tests issues of main.
 - F1329-10: F1276, F1283-1 and F1283-3 are listed as corrections without product behavior.
 - F1329-9: The comments of owned-sessions.js state the owned session rule that openOwnedSession checks.
-- F1321-3: docs/spec/plugins.md#accounts names the icon-only remove control titled `<name> 계정 제거`, as docs/spec/settings.md#controls states.
+- F1321-3: `docs/spec/plugins.md#accounts` names the icon-only remove control titled `<name> 계정 제거`, as `docs/spec/settings.md#controls` states.
 - F1290-24-8: The tab strip of a card head draws through the component tabStrip in components_cards.go, so cards.go no longer calls the scroll primitive itself.
 - F1329-8: Twenty-four completed items from F1266 to F1308 have feature links to their code and tests.
 - F1317-6-1: The mygo window sidebar frame has no status, its head keeps the side label, and core.sidebars and core.grid report a null status for it, as the web host does.
@@ -397,15 +397,15 @@
 - F1250-4-12: A Search item of a plugin page draws the search field of the settings tab with its placeholder and runs its command with each change. Its text is the draft of the settings tab, kept in memory under the plugin, the page and the item position, and is not written to a file.
 - F1250-4-13-1: The settings tab of mygo draws the Button of a plugin page with its standard and primary variants at 28 points and small ones at 24 points. `checkDrawn` refuses a variant or size outside the set and a Button without a command that is not disabled, naming the plugin, the page, the item and the value. Red: the value checks and the 28-point height, which measured 26.13 points before the change.
 - F1217-17-10-10: The back link of a plugin page that Installed opened reads `‹ 설치된 플러그인`, the name of Installed in the design, instead of `‹ 설치됨`.
-- F1318: The chrome-name test reads the metric closure of `missingLook` in `components_settings.go` as a chrome read, as it reads the closure of `settings_draw.go`. The test failed on the series head since the closure was added, and it passes now with every name declared.
+- F1318: The chrome-name test reads the `metric` closure of `missingLook` in `components_settings.go` as a chrome read, as it reads the closure of `settings_draw.go`. The test failed on the series head since the closure was added, and it passes now with every name declared.
 - F1327: A page that unloads by `pagehide` sends the events and the counts that its batcher holds, as the logging specification states.
 - F1327-1: The page log binds its `pagehide` flush on the window that the page start gives, not on a global at import, so modules that import it load in a window without the global.
 - F1327-2: The page log flushes its batch on `visibilitychange` as well as on `pagehide`, as the logging specification states.
 - F1324: The label of a settings button has the declared weight `set-btn-weight` (500) in web and mygo, including the sidebar note button.
 - F1323-2: The sidebar missing-plugin note takes the design gap `miss-gap` and the text size `miss-text` in web and mygo, and the metric `sidebar-miss-text` is removed.
 - F1323-1: The Korean specification states the text of the sidebar missing-plugin note, as the English specification does.
-- F1319-1: The web package `files` declaration lists `components-bars.js`, `components-cards.js`, `components-debug.js` and `components-notice.js`, so the package copy reaches the four modules. Red: copy-frontend, files-list, published-imports and exposure failed on the series head.
-- F1250-4-12: The settings tab lowers each keyed item of a plugin page once, through planPluginPages, to the setting that the settings store, the unit keys and the environment defaults read; definitions() is removed. The page draws its controls from that plan. A key that two items declare, and an environment value that no item declares, are refused by name at load. A plugin page with a component that mygo does not draw yet is refused alone with its error.
+- F1319-1: The web package `files` declaration lists `components-bars.js`, `components-cards.js`, `components-debug.js` and `components-notice.js`, so the package copy copies the four modules. Red: copy-frontend, files-list, published-imports and exposure failed on the series head.
+- F1250-4-12: The settings tab lowers each keyed item of a plugin page once, through `planPluginPages`, to the setting that the settings store, the unit keys and the environment defaults read; `definitions()` is removed. The page draws its controls from that plan. A key that two items declare, and an environment value that no item declares, are refused by name at load. A plugin page with a component that mygo does not draw yet is refused alone with its error.
 - F1250-4-14: The side list of the workspace page draws the design's .c-order: rows of set-order-row-h (32) with no gap, a 1-point separator inside each row after the first, a 1-point list border, and the card padded by set-row-pad-y and set-row-pad-x. The web order row has a fixed height, not a minimum height. Red: a row pitch of 44 and a card of 186 on mygo, and a failing web row-height assertion. Green: pitch 32, list 130, card 152 on mygo, and 16 of 16 web component tests.
 - F1317-1: The test of the 언어 row expects the scope `global only` that the spec row states, not `global`.
 - F1317-2: The page-wire case of the Installed page gives each registry entry its maker, categories and update date, so the plugin state reads and the notice of each incompatible plugin is drawn.
@@ -492,7 +492,7 @@
 - F1303-2: The page keydown runs the workbench rows of shortcuts.json whose key has cmd through a condition map keyed by each row's when text, as mygo does. Letter keys match the physical key, and Shift and Option must match exactly; a cmd row without a condition is an error at start.
 - F1303-2-1: The condition map of the web page keys the cmd+Backspace row by its current when text, so the page starts again with the table as merged by F1242.
 - F1303-2-2: The web condition map has an entry for each when text of a workbench row, and no other key, so a renamed row fails the check at once.
-- F1335: The web project home takes a query as a git address only in the forms that docs/spec/projects.md#project-folder names: https://, http://, ssh://, git@, or a .git suffix. A git:// or user@host: query no longer shows a clone row.
+- F1335: The web project home takes a query as a git address only in the forms that `docs/spec/projects.md#project-folder` names: https://, http://, ssh://, git@, or a .git suffix. A git:// or user@host: query no longer shows a clone row.
 - F1304-3: The project home specifies its three actions as the commands core.home.add (system save dialog), core.home.open-folder (system folder dialog), and core.home.import (focuses the search field), plus core.home.clone and core.home.open-path, and no longer names the form commands.
 - F1306: The sidebar note of a missing plugin names its state in the design words, and a refused or requires plugin is an error that the one error path shows.
 - F1290-14-5: The selected sidebar tab of the web and mygo hosts takes the design look of the selected segment: the chip background, the foreground colour, weight 600 and an inset accent ring.
@@ -563,7 +563,7 @@
 - F1290-5: settings-ui.js draws its page head, menu, menu items, foot, main column and pane through components of the set; the component check reports no finding in that file.
 - F1290-8: The declared Badge and Chip items of the settings tab draw their badges and chips through the chip row component.
 - F1290-4: The toast, chip, search, sidebar sets and reset of the settings tab draw through components of the component set.
-- F1217-17-24-4: The window snapshot element items carry `disabled`, true while the element takes no action; the web items report it from the DOM disabled state, and the exposure spec defines the member.
+- F1217-17-24-4: The window snapshot element items carry `disabled`, `true` while the element takes no action; the web items report it from the DOM disabled state, and the exposure spec defines the member.
 - F1217-17-24-3: The mygo settings stepper moves by the declared step of its row, which is 1 when the row declares none; a declared step below 1 is refused with the row name.
 - F1217-17-24-1: The mygo settings stepper of a bounded integer draws the design: 26-point − and + buttons, a 40-point number input with the unit inside, a typed value sent as typed, and − and + taking no press at the bounds.
 - F1217-17-24-2: The Number and Slider boxes send an entry as typed and no longer move it into the range; the store refuses an invalid value and the refusal shows as the tab error.
@@ -613,7 +613,6 @@
 - F1277: The checklist records the surface test window and the window-check drawing items with their results.
 - F1290-3: The component check moves to the settings series; main runs no settings component check until its findings are converted.
 - F1222-2-1: The reduced motion override is delivered to the gpuikit host through its page call and its event, and the record of the held item states its reason and its retry condition in both languages.
-- F1298: The host audit accepts the contract declarations of the surface drawing, view theme and clone tests, and the clone refusal of an empty or dash address is a contract case.
 - F1297: The performance page-wire case declares the dropped batch bytes as a page value, because they depend on the measured duration.
 - F1296: A refused batch counts the bytes of its lost events as the fields and the name of each event, the clock statement included.
 - F1217-17-1-3: The native library registers font data for the process with sp_font_register_data, which copies the data and registers a graphics font.
@@ -635,7 +634,7 @@
 - F1290-15: The debug view and the error toasts draw every object through a component, and the component check finds nothing in their files.
 - F1290-13: The notice center, the notice mark of a tab and the notice view draw every object through a component, and the component check finds nothing in their files.
 - F1290-13-1: The notice center draws the icon read-all control, the radio filter with the quiet switch, the side column of an entry, the empty state and the foot without a trailing period, as the specification states. The mygo panel reads the declared radius, icon box, section paddings and dot placement.
-- F1250-2-5: The web readers take the value forms of the data components: Status reads the parts of core.setup and shows the badge 오류 with tone warn for a part with an error, Chip with source reads its {value, label} list, Chip remove is a boolean that draws the × with the item command, and a source that gives null draws the empty state.
+- F1250-2-5: The web readers take the value forms of the data components: Status reads the parts of core.setup and shows the badge `오류` with tone warn for a part with an error, Chip with `source` reads its {value, label} list, Chip remove is a boolean that draws the × with the item command, and a source that gives null draws the empty state.
 - F1217-17-8: The web host draws the plus icon on the button 설치 of a Browse row.
 - F1231-3-2: The seat test of a section body expects a fill section 214 points high from before the head row and the status row existed; it now derives the height from the declared foot-h. The code is unchanged.
 - F1231-3-1: The window sidebar head and seat tests count the warning line of a missing section above the set.
@@ -694,7 +693,7 @@
 - F1277: The checklist records the surface test window and the window-check drawing items with their results.
 - F1290-3: The component check moves to the settings series; main runs no settings component check until its findings are converted.
 - F1222-2-1: The reduced motion override is delivered to the gpuikit host through its page call and its event, and the record of the held item states its reason and its retry condition in both languages.
-- F1298: The host audit accepts the contract declarations of the surface drawing, view theme and clone tests, and the clone refusal of an empty or dash address is a contract case.
+- F1298: The host audit accepts the contract declarations of the surface drawing, view theme and clone tests, and the clone refusal of an empty or `-` address is a contract case.
 - F1297: The performance page-wire case declares the dropped batch bytes as a page value, because they depend on the measured duration.
 - F1296: A refused batch counts the bytes of its lost events as the fields and the name of each event, the clock statement included.
 - F1293: The Korean checklist lists the F1235 and F1233 items in the position of the English checklist.
@@ -758,7 +757,7 @@
 - F1217-17-10: The account group of a plugin page shows the design description, and the login sentence is removed.
 - F1264-1: The native surfaces specification defines the box query, the request that reads the boxes and computed style of the elements of a document region.
 - F1217-9-1-1: The host contract defines the plugin folder count case for the Wails and Tauri hosts, which declare it in their tests.
-- F1263: The git clone of the import form runs with `--progress`, so the progress lines of git reach the form in both hosts.
+- F1263: The git clone of the import form runs with `--progress`, so the form receives the progress lines of git in both hosts.
 - F1263: The git clone of the import form runs with `--progress`, so the progress lines of git are delivered to the form in both hosts.
 - F1250-1: The declaration components take the review props: the Badge tones, the Button variant and size, the stepper Number, the editable Slider value, the Search shortcut and the Chip remove.
 - F1235: The test names of the e2e tests are English, and the feature links name them.
@@ -866,7 +865,7 @@
 - F1330-4-2c: The mygo tests TestTheRequiredRowNamesTheRequiredPlugin and TestTheBrowseRowShowsTheMissingDependencyBadge name the dependency in the registry version of alpha, not in its manifest, which holds sidecars only.
 - F1338-2: The guard test settings-side-group-title.test.mjs asserts one title for each side group of a plugin page on the series. Main draws a second title through the title argument of sideList, which the series removed in F1217-17-23.
 - F1330-4-2c: The badge `<id> 필요` of a plugin row reads the status `needs` on both hosts, not the loaded manifest; the page-wire case library-plugins-dependency names lone in the registry version of db.
-- F1330-4-2c: A plugin row whose status gives a null needs list shows no 필요 badge, and a row that lists one id shows exactly its badge; the tests pass on the base.
+- F1330-4-2c: A plugin row whose status gives a null needs list shows no `필요` badge, and a row that lists one id shows exactly its badge; the tests pass on the base.
 - F1330-4-3: A declared Segmented or Select draws its warning line `warn` under its control while its value equals `warnIf`, on both hosts; the three manifest validators check warnIf and warn.
 - F1338: The section component draws the card of a plugin page's side group and the workspace sidebar group inside its box (`.set-box`), as the design's sideGridC does on web; the Section rule and the section frame and side group tests state it. mygo already draws the list inside its box.
 - F1217-17-5: The agent page head shows the badge 전역 전용 in place of the scope control, as the settings specification states.

@@ -78,7 +78,7 @@ func storedSetting(common, defaults Record, key string) (string, error) {
 }
 
 // windowStart is the workspace snapshot that a window reads before its creation, the window background of its stored theme and
-// the error of the read or of the background (docs/spec/host-contract.md#page-start).
+// the error of the read or of the background (docs/spec/host-contract.md#contract-cases).
 type windowStart struct {
 	snapshot   any
 	background string

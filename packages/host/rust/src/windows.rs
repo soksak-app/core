@@ -546,7 +546,7 @@ pub struct Windows {
     opening: Mutex<()>,
     windows: Mutex<HashMap<String, Arc<WindowData>>>,
     owners: Mutex<HashMap<String, String>>,
-    /// The workspace snapshot that each window read before its creation, which its first start takes (docs/spec/host-contract.md#page-start).
+    /// The workspace snapshot that each window read before its creation, which its first start takes (docs/spec/host-contract.md#contract-cases).
     first_starts: Mutex<HashMap<String, Result<serde_json::Value, String>>>,
 }
 
@@ -1013,7 +1013,7 @@ fn window_title(display_name: &str) -> String {
 
 /// Reads the workspace snapshot once before a window is created, and resolves the window background of the stored theme from it. A
 /// failed read or resolution creates the window without a background colour and keeps its error for the first start of the window
-/// (docs/spec/host-contract.md#page-start).
+/// (docs/spec/host-contract.md#contract-cases).
 pub(crate) fn read_window_start(
     app: &AppHandle,
 ) -> (Option<Color>, Result<serde_json::Value, String>) {

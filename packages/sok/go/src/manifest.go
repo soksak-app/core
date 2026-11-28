@@ -741,7 +741,7 @@ func ValidateManifest(value any) error {
 	if description, ok := manifest["description"].(string); !ok || description == "" || utf16Length(description) > pluginDescriptionMax {
 		return fmt.Errorf("%s: description must be 1 to %d characters", where, pluginDescriptionMax)
 	}
-	// maker is required: the registry index copies it (docs/spec/plugins.md#plugin-json).
+	// maker is required: the registry index copies it (docs/spec/plugins.md#pluginjson).
 	value, hasMaker := manifest["maker"]
 	if !hasMaker {
 		return fmt.Errorf("%s: maker is required", where)

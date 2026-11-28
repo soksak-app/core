@@ -1,4 +1,4 @@
-//! The window background of the stored theme, which a new window takes before it is created (docs/spec/host-contract.md#page-start).
+//! The window background of the stored theme, which a new window takes before it is created (docs/spec/host-contract.md#contract-cases).
 
 use crate::framework::Color;
 use crate::workspace::WORKBENCH_DECLARATION;

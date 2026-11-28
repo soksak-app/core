@@ -97,7 +97,7 @@ export function createNotices({ settings, view, log, onChange = () => {}, now = 
   const wantsToast = (kind, source) => {
     if (open) return false;
     if (settings("quietToasts") && kind !== "error") return false;
-    // A window sidebar has no focus, and its notice shows on its status line only (docs/spec/notifications.md#sidebar-notices).
+    // A window sidebar has no focus, and its notice shows on its status line only (docs/spec/notifications.md#sidebar-notice).
     if (source.kind === "sidebar") return source.card !== null && source.card !== focusedCard && (kind === "warning" || kind === "error");
     if (source.kind !== "card") return true;
     // A card notice shows as a toast only while its card does not have the focus, and only for a warning or an error.

@@ -1,5 +1,5 @@
 // The page 동작 of the settings declares the groups, the rows and their descriptions that docs/spec/settings.md states, so a
-// description that the spec does not state is not declared (docs/spec/settings.md#동작).
+// description that the spec does not state is not declared (docs/spec/settings.md#behavior).
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";

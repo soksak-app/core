@@ -561,7 +561,7 @@ pub fn setup(app: &AppHandle, setup: Setup) -> Result<(), Box<dyn std::error::Er
         .get_window("main")
         .ok_or("the configuration has no main window")?;
     // The main window takes the background of the stored theme before it is registered, as a project window does
-    // (docs/spec/host-contract.md#page-start).
+    // (docs/spec/host-contract.md#contract-cases).
     let (background, snapshot) = windows::read_window_start(app);
     windows::keep_first_start(app, "main", snapshot);
     main.set_background(background)?;

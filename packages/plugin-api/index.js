@@ -398,7 +398,7 @@ export function sameJson(a, b) {
 /* The maximum length of the plugin description that the settings tab shows. */
 const PLUGIN_DESCRIPTION_MAX = 200;
 
-/** The longest maker of a plugin.json, in characters (docs/spec/plugins.md#plugin-json). */
+/** The longest maker of a plugin.json, in characters (docs/spec/plugins.md#pluginjson). */
 const PLUGIN_MAKER_MAX = 100;
 
 /* The maximum length of the setting name and description that the settings tab shows. */
@@ -686,7 +686,7 @@ function checkSettingPage(where, page, core, declared) {
 }
 
 /**
- * The rules of a section: each rule names Slider items of the same section (docs/spec/settings.md#sections).
+ * The rules of a section: each rule names Slider items of the same section (docs/spec/settings.md#declarations).
  * minBelowMax names the items min and max, and inRange names the item key with min and max and may set fix to true.
  */
 function checkSectionRules(sectionWhere, section) {
@@ -1147,7 +1147,7 @@ export function validateManifest(manifest, options = {}) {
       manifest.description.length > PLUGIN_DESCRIPTION_MAX) {
     throw new Error(`${where}: description must be 1 to ${PLUGIN_DESCRIPTION_MAX} characters`);
   }
-  // maker is required: the registry index copies it (docs/spec/plugins.md#plugin-json).
+  // maker is required: the registry index copies it (docs/spec/plugins.md#pluginjson).
   if (!("maker" in manifest)) throw new Error(`${where}: maker is required`);
   if (typeof manifest.maker !== "string" || [...manifest.maker].length < 1 || [...manifest.maker].length > PLUGIN_MAKER_MAX) {
     throw new Error(`${where}: maker must be 1 to ${PLUGIN_MAKER_MAX} characters`);

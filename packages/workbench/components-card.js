@@ -1,4 +1,4 @@
-// The components of a card of the plane (docs/spec/example-model.md#card). Each object of a card is drawn here once, and plane.js composes
+// The components of a card of the plane (docs/spec/example-model.md#example-model). Each object of a card is drawn here once, and plane.js composes
 // these components. A component carries its element name and runs its declared command through the shared binder (commands.js).
 
 import { mark } from "./commands.js";

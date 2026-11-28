@@ -1,4 +1,4 @@
-// The minimum of a card is per axis (docs/spec/layout.md#options): a split that halves a card below its minimum height is refused,
+// The minimum of a card is per axis (docs/spec/groups.md#minimum-size): a split that halves a card below its minimum height is refused,
 // while a split of the same card along x, which keeps its height, is taken.
 import assert from "node:assert/strict";
 import test from "node:test";

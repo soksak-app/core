@@ -1,6 +1,6 @@
 // The installed list row of a plugin shows the badge `<id> 필요` for each id that its status needs lists, and the case
 // library-plugins-installed-needs has db installed with lone in its registry version, which is available and not installed
-// (docs/spec/settings.md#menu, docs/spec/installation.md#plugins).
+// (docs/spec/settings.md#menu, docs/spec/installation.md#plugin-states).
 import assert from "node:assert/strict";
 import test from "node:test";
 import { selectPageWire } from "@soksak/runtime";

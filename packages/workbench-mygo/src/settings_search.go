@@ -44,7 +44,7 @@ type declaredRow struct {
 	Description string `json:"description"`
 	Unit        string `json:"unit"`
 	Depends     string `json:"depends"`
-	// Step is the declared step of a stepper, a positive integer; nil when the row declares none (docs/spec/settings.md#declaration).
+	// Step is the declared step of a stepper, a positive integer; nil when the row declares none (docs/spec/settings.md#declarations).
 	Step *int `json:"step"`
 }
 

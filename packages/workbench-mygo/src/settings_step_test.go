@@ -6,7 +6,7 @@ import (
 )
 
 // A row moves its stepper by its declared step, and by 1 when it declares none. A declared step that is not a positive integer is refused
-// (docs/spec/settings.md#declaration).
+// (docs/spec/settings.md#declarations).
 func TestDeclaredStepOfARowIsItsStepOrOne(t *testing.T) {
 	var declared, absent, zero declaredRow
 	if err := json.Unmarshal([]byte(`{"key":"k","form":"stepper","step":2}`), &declared); err != nil {

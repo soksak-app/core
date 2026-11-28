@@ -3,14 +3,14 @@
 
 [English](CHANGELOG.md)
 
+## 2026-11-28
+- F1358: settings series의 기록과 source 참조가 `make check-docs`를 통과한다: anchor, 문자 그대로의 동사, 종결과 보류 칸, changelog 순서와 쌍, font notice 번역.
 - F1217-17-7-3: mygo plugin row의 메타 줄이 패키지 또는 키, 버전, soksak이 아닌 만든 이를 보인다.
 - F1217-17-7-3: web 설치됨 page의 코어 업데이트 행과 오래된 사이드카 행이 lead, accent badge, 메타 줄, 동작을 가진 플러그인 행이 되었다. 설정 명세와 같다.
 - F1330-4-2d: web plugin rows 테스트가 명세대로 각 row의 `needs` 필드를 기대하여, series head에서 통과한다.
 - F1239-9: 비활성 Toggle, Button, Select는 자기 비활성 불투명도로 흐려지고, 비활성 컨트롤의 행은 완전한 불투명도를 유지한다. Button 검사는 scope 변경 전에 행을 읽으며, 행과 감싸개 CSS의 web 검사를 추가했다.
-
 - F1353: 완료 항목 일곱 개의 check-tests 기능 링크가 각 fix가 바꾼 symbol과 테스트를 가리키고, plugin 설정 계약 행과 테스트 claim을 추가했다.
 - F1217-18-9-3: 프로젝트 탭을 누르면 열린 설정 탭이 작업 화면 뒤에 남고, 그때 칩은 비활성 테두리를 보인다. 설정 칩, 구분선, 도구 간격, 막대 오른쪽 여백은 두 host에서 workbench.json의 제목줄 key를 쓴다.
-## 2026-11-28
 - F1290-12-13: mygo 디버그 보기의 mono 글자는 components_debug.go의 DebugStyle.mono가 그려서 debug_screen.go는 look을 설정하지 않는다.
 - F1290-12-12: 설정 입력 look은 components_settings.go의 settingsInput이 그려서 settings_draw.go는 look을 설정하지 않는다.
 - F1290-12-11: 경고와 오류 알림 줄의 톤 색은 noticeCardLine이 그려서 notice_center_draw.go는 look을 설정하지 않는다.
@@ -105,7 +105,7 @@
 - F1290-5-1-10: 설정 foot의 저장 안내가 디자인의 `set-text-help` 크기인 11.5 point임을 지키는 guard 테스트를 추가한다. 크기는 이미 디자인과 같았다.
 - F1217-18-6-4: 선택되지 않은 바 탭은 채우기가 없고 이름을 `fg3`로 그린다.
 - F1239-8-6-1: 비활성 Stepper는 상자 전체를 디자인대로 입력 비활성 불투명도(.5)로 흐리게 한다. mygo에서 이전에는 행의 절반으로 흐렸다.
-- F1239-8-6-2: 경계에 닿은 Stepper 버튼은 Stepper가 켜져 있을 때만 set-step-disabled-opacity(.35)로 흐려지며, 비활성 Stepper 안에서는 상자의 .5만 적용된다.
+- F1239-8-6-2: 값이 경계에 있는 Stepper 버튼은 Stepper가 켜져 있을 때만 set-step-disabled-opacity(.35)로 흐려지며, 비활성 Stepper 안에서는 상자의 .5만 적용된다.
 
 - F1344: runOnMainThread step 안의 testing 실패는 영원히 기다리지 않고 그 이유로 테스트 프로세스를 끝낸다.
 - F1316-45: mygo workbench layout lane가 accounts_kind_tip_test.go, accounts_source_test.go을(를) claim해 테스트 목록이 이를 센다.
@@ -282,7 +282,7 @@
 - F1329: 시리즈 head가 main의 check-tests 문제 63개 중 어느 것도 보고하지 않는다.
 - F1329-10: F1276, F1283-1, F1283-3을 product 동작이 없는 수정으로 나열한다.
 - F1329-9: owned-sessions.js의 comment가 openOwnedSession이 검사하는 owned session 규칙을 밝힌다.
-- F1321-3: `docs/spec/plugins.ko.md#accounts`는 제목이 `<name> 계정 제거`인 아이콘 전용 삭제 컨트롤을 적는다. `docs/spec/settings.md#controls`와 같다.
+- F1321-3: `docs/spec/plugins.md#accounts`는 제목이 `<name> 계정 제거`인 아이콘 전용 삭제 컨트롤을 적는다. `docs/spec/settings.md#controls`와 같다.
 - F1290-24-8: 카드 머리의 탭 줄을 components_cards.go의 컴포넌트 tabStrip으로 그려, cards.go가 스크롤 기본 요소를 직접 호출하지 않는다.
 - F1329-8: F1266부터 F1308까지 완료 항목 24개가 code와 test로의 기능 연결을 갖는다.
 - F1317-6-1: mygo 창 사이드바 프레임은 상태가 없고 머리 줄은 변 이름을 유지하며, core.sidebars와 core.grid는 웹 host와 같이 그 창 사이드바의 상태로 null을 보고한다.
@@ -404,7 +404,7 @@
 - F1324: 설정 버튼의 라벨이 web과 mygo에서 선언된 굵기 `set-btn-weight`(500)를 가진다. 사이드바 note 버튼도 포함한다.
 - F1323-2: 사이드바 빠진 플러그인 note가 디자인의 간격 `miss-gap`과 글 크기 `miss-text`를 web과 mygo에서 쓰며, 메트릭 `sidebar-miss-text`를 제거한다.
 - F1323-1: 한국어 명세가 영어 명세와 같이 사이드바 빠진 플러그인 note의 글을 적는다.
-- F1319-1: 웹 패키지의 `files` 선언에 `components-bars.js`, `components-cards.js`, `components-debug.js`, `components-notice.js`를 넣어 패키지 복사가 네 모듈에 닿는다. Red: 시리즈 head에서 copy-frontend, files-list, published-imports, exposure가 실패했다.
+- F1319-1: 웹 패키지의 `files` 선언에 `components-bars.js`, `components-cards.js`, `components-debug.js`, `components-notice.js`를 넣어 패키지 복사가 네 모듈을 복사한다. Red: 시리즈 head에서 copy-frontend, files-list, published-imports, exposure가 실패했다.
 - F1250-4-12: 설정 탭은 플러그인 페이지의 키가 있는 항목을 `planPluginPages`로 한 번 내린다. 설정 저장소, unit의 키, environment 기본값은 그 결과를 읽으며 `definitions()`는 제거된다. 페이지는 그 계획에서 컨트롤을 그린다. 두 항목이 선언한 같은 키와 어떤 항목도 선언하지 않은 environment 값은 적재 때 이름과 함께 거부된다. mygo가 아직 그리지 않는 컴포넌트를 가진 플러그인 페이지는 그 플러그인만 거부된다.
 - F1250-4-14: 작업 공간 페이지의 사이드바 목록이 설계의 .c-order를 그린다. 행은 간격 없이 set-order-row-h(32) 높이이고, 첫 행 뒤 각 행 안에 1 point 구분선이 있으며, 목록에는 1 point 테두리가 있고, 카드는 set-row-pad-y와 set-row-pad-x로 여백을 준다. web의 순서 행은 최소 높이가 아니라 고정 높이다. Red: mygo 행 간격 44와 카드 186, web 행 높이 검사 실패. Green: mygo 간격 32, 목록 130, 카드 152, web 컴포넌트 테스트 16/16 통과.
 - F1317-1: 언어 행의 테스트가 명세 행의 범위 `global only`를 기다리도록 고쳤다(이전에는 `global`).
@@ -445,7 +445,7 @@
 - F1290-14-4b: 섹션 계약에서 `actions`, 섹션 접기와 섹션 크기를 뺀다. 사이드바에는 divider가 없고, validator는 `actions`를 가진 manifest와 `folded` 또는 `sizes`를 가진 저장 사이드바 항목을 거부한다.
 - F1290-14-4b: web과 mygo workbench는 section 접기, 크기, action을 그리지 않고, 저장된 sidebar 항목은 tab만 가진다.
 - F1290-14-4a: 창 사이드바는 상태줄을 그리지 않고 notice는 알림 센터에만 보이며, element `core.sidebar.status`를 뺀다.
-- F1231-2: 없는 플러그인 경고의 맨 위 줄 문구가 창 사이드바의 상태줄 문구를 대체한다.
+- F1231-2: 없는 플러그인 경고의 맨 위 줄 문구가 창 사이드바에서 F1231-1의 상태줄 문구를 대체한다.
 - F1290-13-1-7: 알림 센터의 머리와 거르기 행이 설계의 role을 가진다. 거르기 행은 radio group이고, 조용히 switch는 행의 오른쪽 끝에 선다.
 - F1290-14-4c: 창 사이드바의 머리 단추가 class `sidebar-head__fold`를 쓰고, 창 카드 grid는 상태줄 행이 없다.
 - F1259-1: 폼 컴포넌트 디자인 시트 `docs/spec/cases/form-components-sheet.json`은 폼 컴포넌트 section의 13개 행을 실측한 CSS와 팩토리 크기, 각 측정값의 디자인 파일 줄과 함께 담는다. 조건은 창 1200×800, zoom 1, 밝음과 어두움이다. `packages/workbench/test/form-components-sheet.test.mjs`가 형식을 검사한다.
@@ -603,6 +603,7 @@
 - F1250-4: 설정 토글은 디자인 크기 34 × 20 point, 반지름 10이며, 포커스 윤곽 검사는 안티앨리어싱된 픽셀을 허용한다.
 - F1217-17-1-4: 테마 swatch 격자 테스트는 이전 선언의 8 point 간격 대신 디자인 테마 격자의 6 point 간격을 기대한다.
 - F1217-17-1-3: mygo host는 첫 창이 텍스트를 측정하기 전에 번들된 TrueType 글꼴 파일을 platform에 등록한다.
+- F1299: mygo host는 번들 JetBrains Mono와 D2Coding 파일을 첫 측정 전에 ui.RegisterFont로 framework에 등록하며, native 폰트 등록과 platform 메서드를 제거한다.
 - F1217-17-11: 설정 메뉴는 로드되고 사용 중이며 설정 또는 계정을 선언한 plugin만 보인다. mygo는 명세대로 재정의 표시, 범위 이름, 에이전트 연동의 전역 전용 배지, 설치됨 메뉴 배지의 제목을 보인다.
 - F1217-17-27: core.settings.reset는 keys 목록을 받고, 빈 목록, 선언되지 않은 키, 전역 전용 키, 두 번 적은 키를 이름으로 거부한다. 단일 key 형태는 제거되었다.
 - F1283-1: 기록의 참조는 명세가 가진 제목을 가리키고, 제거된 파일을 가리키는 참조는 anchor 없이 파일만 적는다.
@@ -612,11 +613,9 @@
 - F1277: 체크리스트가 surface test 창 항목과 창 검사 그리기 항목을 결과와 함께 기록한다.
 - F1290-3: 컴포넌트 검사가 설정 시리즈로 옮겨가며, 발견 사항이 전환되기 전까지 main은 설정 컴포넌트 검사를 실행하지 않는다.
 - F1222-2-1: 동작 줄이기 재정의가 gpuikit 호스트에도 페이지 호출과 event로 전달되며, 보류 항목의 기록은 두 언어 모두 원인과 재시도 조건을 적는다.
-- F1298: host 검사가 표면 그리기, view 테마, clone 테스트의 계약 선언을 받아들이며, 빈 주소와 `-` 주소의 clone 거부가 계약 사례다.
 - F1297: 성능 page-wire case는 버려진 batch의 bytes를 잰 시간에 따라 달라지므로 페이지가 고른 값으로 선언한다.
 - F1296: 거부된 batch는 잃은 event마다 field와 이름의 바이트를 세며, clock 문장도 포함한다.
 - F1217-17-1-3: native 라이브러리는 sp_font_register_data로 글꼴 데이터를 process에 등록한다. 이 함수는 데이터를 복사한 뒤 graphics font를 등록한다.
-- F1299: mygo host는 번들 JetBrains Mono와 D2Coding 파일을 첫 측정 전에 ui.RegisterFont로 framework에 등록하며, native 폰트 등록과 platform 메서드를 제거한다.
 - F1217-17-1-3: 글꼴 받기 script가 release와 파일을 올바른 식별자로 선언해서 script가 실행된다.
 - F1217-17-1-3: web host는 글꼴 목록의 JetBrains Mono와 D2Coding face를 번들된 woff2 파일에서 읽는다. 이 파일은 scripts/fetch-fonts.mjs가 고정된 sha256으로 받는다.
 - F1217-17-1: 저장된 core 값 검사는 디자인의 모서리 범위 최댓값인 20을 쓴다.

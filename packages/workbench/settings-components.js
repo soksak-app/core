@@ -60,7 +60,7 @@ export function section({ id = null, label = null, description = null, rows = nu
 }
 
 /**
- * Toast: the status line of the foot with its text and the button core.settings-tab.undo that runs core.settings-tab.undo (docs/spec/settings.md#toast).
+ * Toast: the status line of the foot with its text and the button core.settings-tab.undo that runs core.settings-tab.undo (docs/spec/settings.md#saving-and-undo).
  */
 export function toast({ text }) {
   const el = element("div", "set-toast");
@@ -656,7 +656,7 @@ export function theme({ themes, now, mode, disabled = false, scope = "common" })
 }
 
 /**
- * Status: one row per part with its badge, its title over its path and its action at the end (docs/spec/settings.md#status-rows). A row is
+ * Status: one row per part with its badge, its title over its path and its action at the end (docs/spec/settings.md#status). A row is
  * {key, badge: {text, tone, icon?}, title, path, action?: {label, command, params, expose, variant?}}.
  */
 export function status({ rows, expose = "core.settings-tab.setup" }) {

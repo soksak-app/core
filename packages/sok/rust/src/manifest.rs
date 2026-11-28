@@ -15,7 +15,7 @@ use crate::install::RANGE_SEPARATOR;
 /// SET_TITLE_MAX and the menu title limit).
 const PLUGIN_DESCRIPTION_MAX: usize = 200;
 
-/// The longest maker of a plugin.json (docs/spec/plugins.md#plugin-manifest).
+/// The longest maker of a plugin.json (docs/spec/plugins.md#pluginjson).
 const MAKER_MAX: usize = 100;
 const SETTING_LABEL_MAX: usize = 40;
 const SETTING_DESCRIPTION_MAX: usize = 200;
@@ -2673,7 +2673,7 @@ pub fn validate_manifest(value: &Value) -> Result<(), String> {
             "{where_}: description must be 1 to {PLUGIN_DESCRIPTION_MAX} characters"
         ));
     }
-    // maker is required: the registry index copies it (docs/spec/plugins.md#plugin-json).
+    // maker is required: the registry index copies it (docs/spec/plugins.md#pluginjson).
     let Some(maker) = manifest.get("maker") else {
         return Err(format!("{where_}: maker is required"));
     };
