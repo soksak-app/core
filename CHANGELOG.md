@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-28
+- F1336-9, F1336-13: The checklist closes the toggle size of F1250-4 and the literal metric of F1294-1 as superseded by F1259-4-1 and F1291.
 - F1250-4-7-2-3: The caption and the name of a set card are drawn with the declared line height of their text, so their glyphs stay inside their box.
 - F1337: The checklist records the units that were committed on worktree branches and never landed, with their verdicts (F1337-1 to F1337-6).
 - F1290-22-2: A pinned row of the web project home shows its removal button, as the design launcher does.

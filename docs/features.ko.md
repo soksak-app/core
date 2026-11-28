@@ -526,6 +526,8 @@ DOM-write 수정 뒤 cohort에서 Terminal source interval은 Wails/Tauri 174/66
       - [o] F1336-1 — P1, F1336의 child: `packages/workbench/settings-account-list.js`의 AccountList 컴포넌트가 계정 목록의 계정 행을 그린다. 테스트는 `test/settings-account-list.test.mjs`다. Red: 컴포넌트가 없으면 테스트가 load되지 않는다. Green: 테스트가 통과(8)한다.
       - [o] F1336-2 — P1, F1336의 child: status `core.accounts`는 계정을 선언한 로드된 plugin마다 항목을 가져서 에이전트 연동 page가 모든 plugin의 계정을 나열한다. 테스트는 `test/accounts.test.mjs`다. Red: status가 한 page의 `{plugin, accounts}`를 읽고 테스트는 `{plugins}`를 기대한다. Green: 테스트가 통과한다.
       - [o] F1336-15 — P2, F1250-5-2의 후속: exposure check test는 check가 선언하는 `packages/sok/go/src`의 copy 두 개를 나열한다. F1250-5-2의 변경은 series에 없었고, 이 하위 항목이 test를 추가한다. Red: 수정 전 head에서 test가 실패하고 12개 중 11개가 통과한다. Green: 수정 후 12개가 모두 통과한다.
+      - [-] F1336-9 — 종료: F1259-4-1이 switch-* token을 workbench.json에서 의도적으로 제거했으므로 대체되었다. F1250-4의 toggle 크기를 복구하면 이 token이 되돌아간다.
+      - [-] F1336-13 — 종료: F1291이 edit row의 label 열을 chrome metric `--set-label-w`로 정하였으므로 대체되었다. set 목록에는 width가 없다.
     - [~] F1337 — P1: 워크트리 branch에서 commit되었지만 series에 landing되지 않은 단위의 코드가 series에 없다. 원인: 이 단위들은 워크트리 branch에서 commit되었고 landing되지 않았다. series를 되돌린 merge들은 이들을 포함하지 않으며, series commit 중 이들의 subject를 가진 것이 없다. 남음: F1337-3과 F1337-4(결정과 production 수정이 필요), F1337-5(결정).
       - [-] F1337-1 — 종료: F1259-4-1이 switch-* token을 workbench.json에서 의도적으로 제거했으므로 대체되었다. F1250-4의 toggle 크기를 복구하면 이 token이 되돌아간다.
       - [-] F1337-2 — 종료: F1321-5가 mygo test fixture에 maker를 주어, F1284-3이 닫는 fixture 경고 toast가 더 나타나지 않으므로 대체되었다. `core.notices.close notice-1` 단계가 head에서 요소를 찾지 못한다.
