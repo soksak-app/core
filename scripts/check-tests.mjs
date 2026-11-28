@@ -489,6 +489,13 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1470",
+    expected: "The plugin operation fixtures of the Rust host name a registry repository of the form https://github.com/<owner>/<repo>, with the owner whose release server the test serves, and a manifest with a maker, so that the registry build of each fixture accepts it.",
+    implementation: [{ file: "packages/host/rust/tests/plugins_test.rs", symbol: "fn plugin_registry() -> Registry {" }],
+    tests: [{ file: "packages/host/rust/tests/plugins_test.rs", id: "plugins_state_reports_the_registry_and_the_installation" }],
+    levels: ["unit"],
+  },
+  {
     id: "F1456",
     expected: "The page-wire producers of Go and Rust compose a case with its start member: the start steps play first, the case keeps its own variables and filter where it has them, and a start case with a start member or a case that repeats its start steps is refused with the same text in both producers.",
     implementation: [
