@@ -5,6 +5,7 @@
 
 ## 2026-11-28
 - F1316-33: F1311에 기능 링크를 추가해 완료 항목 검사가 이를 확인한다.
+- F1290-22-4: 웹 프로젝트 홈의 행 빼기 확인 줄은 디자인 런처와 같이 error 색조를 가진다.
 - F1250-4-7-2-6: web 세트 카드의 caption은 디자인의 도움말 text, fg3의 set-text-help, weight 400이다.
 - F1337-3, F1337-5: checklist에서 F1217-17-24-5의 catalog signature와 F1294-1의 label metric을 선언된 stepper step과 F1291로 대체되었다고 종료한다.
 - F1250-4-7-2-6: web 세트 카드의 섹션 없음과 삭제 caption은 디자인의 도움말 text, fg3의 set-text-help와 weight 400이다. 쓰는 곳 줄은 이름 줄의 weight를 유지한다.
