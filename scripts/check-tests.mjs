@@ -2806,6 +2806,13 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1259-5-3-7",
+    implementation: [{ file: "packages/workbench-mygo/src/components_settings.go", symbol: "func (s *Shell) drawSettingsTab" }],
+    tests: [{ file: "packages/workbench-mygo/tests/settings_line_height_test.go", id: "TestTheSettingsTabDrawsItsLinesAtTheChromeLineHeight" }],
+    expected: "The mygo settings tab draws its text at the line height of the chrome.",
+    levels: ["unit"],
+  },
+  {
     id: "F1259-5-3-6",
     implementation: [{ file: "packages/workbench-mygo/src/components_settings.go", symbol: "func (s *Shell) drawStepNumber" }],
     tests: [{ file: "packages/workbench-mygo/tests/settings_stepper_number_test.go", id: "TestTheStepperNumberFillsTheBoxWithOnlyItsStartRule" }],

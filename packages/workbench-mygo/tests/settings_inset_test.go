@@ -36,6 +36,14 @@ func TestTheInsetFillOfTheSettingsIsTheBg4OfTheTheme(t *testing.T) {
 	if !ok {
 		t.Fatalf("no swatch paper: %q", g.tester.Texts())
 	}
+	// The swatch row can end below the pane; the pane scrolls it into view, so the pointer moves over the shown swatch.
+	if pane := g.box("core.settings-tab.pane", ""); swatch.Bounds.Y+swatch.Bounds.H > pane.Y+pane.H {
+		g.tester.Scroll(pane.X+pane.W/2, pane.Y+pane.H/2, 0, swatch.Bounds.Y+swatch.Bounds.H-pane.Y-pane.H)
+		g.settle()
+		if swatch, ok = exposedNode(g.tester.ElementTree(), "core.settings-tab.theme", "theme:paper"); !ok {
+			t.Fatal("no swatch paper after the scroll")
+		}
+	}
 	g.tester.Move(swatch.Bounds.X+swatch.Bounds.W/2, swatch.Bounds.Y+swatch.Bounds.H/2)
 	g.settle()
 	if got := g.pixelOf(swatch.Bounds.X+2, swatch.Bounds.Y+swatch.Bounds.H/2); !near(got, inset) {

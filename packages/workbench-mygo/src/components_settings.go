@@ -470,8 +470,9 @@ func (s *Shell) drawSettingsTab(c *ui.Context, rect ui.Rect) {
 	}
 	pane := s.readSettingsPane()
 	tab := s.exposedBox(c, "core.settings-tab", "", "")
-	// The tab draws its text in the UI font of the declaration, as the settings design draws it in its sans font (docs/spec/settings.md#pages).
-	tab.Absolute().Left(rect.X).Top(rect.Y).Size(rect.W, rect.H).Background(s.palette.Card).Font(s.settingsFont()).Clip().Row().Children(func() {
+	// The tab draws its text in the UI font of the declaration at the line height of the chrome, as the settings design draws it in its
+	// sans font at the line height of its body and the web tab inherits line-height from body (docs/spec/settings.md#pages).
+	tab.Absolute().Left(rect.X).Top(rect.Y).Size(rect.W, rect.H).Background(s.palette.Card).Font(s.settingsFont()).LineHeight(s.metrics.lineHeight).Clip().Row().Children(func() {
 		s.drawSettingsMenu(c, model, pane)
 		// The head takes the height of its content, the foot its own height, and the body the room between them.
 		ui.Column(c).FillWidth().Height(rect.H).Children(func() {
