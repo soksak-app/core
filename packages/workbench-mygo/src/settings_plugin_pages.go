@@ -120,9 +120,9 @@ func pluginSwitch(b *settingsBuilder, row PluginRow, busy bool) *SettingsControl
 		Command: settingCommand(command, map[string]any{"plugin": row.ID}), Disabled: busy, kind: controlSwitch, param: "on"})
 }
 
-// pluginMeta is the meta line of a row: the category of the plugin when it declares one, its id, and the installed version or the latest
-// version of an uninstalled plugin, joined with ` · ` and with the parts that have no value left out (docs/spec/settings.md#plugins).
-// The category comes from the loaded manifest, and an uninstalled plugin has none.
+// pluginMeta is the meta line of a row: the category of the plugin when it declares one, its package or its key, the installed version
+// or the latest version of an uninstalled plugin, and the maker when it is not soksak, joined with ` · ` and with the parts that have no
+// value left out (docs/spec/settings.md#plugins). The category comes from the loaded manifest, and an uninstalled plugin has none.
 func pluginMeta(row PluginRow, category string) string {
 	version := ""
 	switch {
@@ -131,14 +131,26 @@ func pluginMeta(row PluginRow, category string) string {
 	case row.Latest != nil:
 		version = *row.Latest
 	}
+	// A plugin that the registry does not list has no package, so its key is shown.
+	id := row.ID
+	if row.Package != nil {
+		id = *row.Package
+	}
+	maker := ""
+	if row.Maker != nil && *row.Maker != "soksak" {
+		maker = *row.Maker
+	}
 	var parts []string
-	for _, part := range []string{category, row.ID} {
+	for _, part := range []string{category, id} {
 		if part != "" {
 			parts = append(parts, part)
 		}
 	}
 	if version != "" {
 		parts = append(parts, "v"+version)
+	}
+	if maker != "" {
+		parts = append(parts, maker)
 	}
 	return strings.Join(parts, " · ")
 }

@@ -1005,3 +1005,24 @@ func TestThePreviewCardOfAnUninstalledPluginDrawsItsValues(t *testing.T) {
 		}
 	}
 }
+
+// The meta line of an installed row is the category, the package or the key, the version and the maker when it is not soksak
+// (docs/spec/settings.md#plugins).
+func TestAnInstalledPluginRowShowsItsPackageAndItsMaker(t *testing.T) {
+	index := registryOf(map[string][]string{"aaa": {"1.0.0"}})
+	for _, entry := range index["plugins"].([]any) {
+		plugin := entry.(map[string]any)
+		if plugin["id"] == "aaa" {
+			plugin["package"] = "@x/aaa-pkg"
+			plugin["maker"] = "other"
+		}
+	}
+	plugins := &pluginsHost{registry: "file:///registry/index.json", index: index}
+	plugins.plugins = map[string]map[string]any{"aaa": {"version": "1.0.0", "enabled": true, "sidecars": map[string]string{}}}
+	f := pluginShell(t, plugins, "")
+	f.run("core.settings.open", nil)
+	f.run("core.settings-tab.nav", map[string]any{"page": "installed"})
+	if !f.tester.HasText("@x/aaa-pkg · v1.0.0 · other") {
+		t.Fatalf("the installed row shows no meta line with its package and its maker: %q", f.tester.Texts())
+	}
+}

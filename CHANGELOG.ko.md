@@ -3,6 +3,7 @@
 
 [English](CHANGELOG.md)
 
+- F1217-17-7-3: mygo plugin row의 메타 줄이 패키지 또는 키, 버전, soksak이 아닌 만든 이를 보인다.
 - F1217-17-7-3: web 설치됨 page의 코어 업데이트 행과 오래된 사이드카 행이 lead, accent badge, 메타 줄, 동작을 가진 플러그인 행이 되었다. 설정 명세와 같다.
 - F1239-9: 비활성 Toggle, Button, Select는 자기 비활성 불투명도로 흐려지고, 비활성 컨트롤의 행은 완전한 불투명도를 유지한다. Button 검사는 scope 변경 전에 행을 읽으며, 행과 감싸개 CSS의 web 검사를 추가했다.
 
