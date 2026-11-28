@@ -541,7 +541,7 @@ function checkSettingItem(where, item, core, declared) {
     if (!Array.isArray(values)) throw new Error(`${where}: component ${item.component} needs values`);
     const count = values.length;
     if (item.component === "Segmented" && (count < 2 || count > 3)) throw new Error(`${where}: component Segmented takes 2 or 3 values`);
-    if (item.component === "Select" && count < 4) throw new Error(`${where}: component Select takes 4 or more values`);
+    if (item.component === "Select" && count < 2) throw new Error(`${where}: component Select takes 2 or more values`);
     const names = Array.isArray(values) ? values.map((value) => (isObject(value) ? value.value : undefined)) : [];
     // The values have the type of the setting: all text, or all finite numbers for a number setting (docs/spec/settings.md#declarations).
     const allText = names.every((name) => typeof name === "string" && name.length > 0);

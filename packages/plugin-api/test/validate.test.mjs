@@ -393,6 +393,19 @@ test("a setting item requires a label and allows a description", () => {
   assert.throws(() => validateManifest(withSetting({ label: "모양", description: "" })), /description must be 1 to 200/);
 });
 
+test("a Select takes two or more values and a Segmented takes two or three", () => {
+  const values = (count) => Array.from({ length: count }, (_, i) => ({ value: `v${i}`, label: `값 ${i}` }));
+  const withSetting = (component, count) => ({
+    ...card,
+    settings: pageOf({ component, key: "probe.value", label: "값", default: "v0", values: values(count) }),
+  });
+  validateManifest(withSetting("Select", 3));
+  validateManifest(withSetting("Select", 2));
+  assert.throws(() => validateManifest(withSetting("Select", 1)), /component Select takes 2 or more values/);
+  validateManifest(withSetting("Segmented", 3));
+  assert.throws(() => validateManifest(withSetting("Segmented", 4)), /component Segmented takes 2 or 3 values/);
+});
+
 test("a plugin manifest requires a description of 1 to 200 characters", () => {
   const { description, ...without } = card;
   assert.throws(() => validateManifest(without), /plugin probe: description must be 1 to 200 characters/);
