@@ -23,6 +23,24 @@ func groupBody(el ui.Element, look groupBodyStyle) ui.Element {
 	return el.Background(look.fill).Radius(look.radius)
 }
 
+// cardLook is the look of the frame of a content card, the .card of the design: its fill, the width and the color of its border,
+// and its corner radius (docs/spec/example-model.md#example-model).
+type cardLook struct {
+	fill, border        ui.Color
+	borderWidth, radius float32
+}
+
+// cardFrameLook returns the look of a content card whose border has the color border: the card fill, the border width and the
+// corner radius of a card, which are square at the seam (Palette.CardBorder and Palette.CardRadius).
+func cardFrameLook(palette Palette, border ui.Color) cardLook {
+	return cardLook{fill: palette.Card, border: border, borderWidth: palette.CardBorder(), radius: palette.CardRadius()}
+}
+
+// cardFrame applies the look of a content card to its element el: the fill, the border and the radius, clipped to the card.
+func cardFrame(el ui.Element, look cardLook) ui.Element {
+	return el.Background(look.fill).Border(look.borderWidth, look.border).Radius(look.radius).Clip()
+}
+
 // groupFrame draws the frame of the group card id on its drawn rectangle rect: the border and the radius of a card, drawn over the
 // header so the line runs around the whole card and the header keeps its rounded corners (docs/spec/groups.md#drawing).
 func (s *Shell) groupFrame(c *ui.Context, id string, rect layout.Rect, inset float32) {

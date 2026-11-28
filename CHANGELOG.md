@@ -53,6 +53,7 @@
 - F1316-41: The feature link of F937-55 names components.go for the function drawCutText, which that file defines.
 - F1290-5-1-14: The page description under the title of a settings page is fg2 and starts 2 points below the title, in web and mygo.
 - F1290-12-19: The body of a mygo group card is drawn by the component `groupBody` with the body color of its level.
+- F1290-12-18: The content card frame of mygo is drawn by the component `cardFrame` with the look of the design card.
 - F1290-5-1-13: A setup part shows its state badge through one table in both web paths: 오류 and 없음 are tone err, in the agents page and the status rows.
 - F1356: The minimum width of a content card is derived from the declared chrome metrics and the widest theme border (112 points, was 96), so a head at the minimum keeps the grab width of its active tab.
 - F1351: The fold of a card head takes its paddings, gaps, button and tab widths from the declared chrome metrics through `chromeEdges` and the measured rects, so it does not read computed style, which has no lengths in a runtime without layout.

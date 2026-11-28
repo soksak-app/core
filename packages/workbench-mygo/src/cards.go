@@ -197,8 +197,8 @@ func (s *Shell) drawCard(c *ui.Context, id string, data *layout.CardData, rect l
 		line := s.palette.BorderWidth
 		focusFrame(c, float32(rect.X)+inset-line, float32(rect.Y)+inset-line, float32(rect.W)+2*line, float32(rect.H)+2*line, line, s.palette.Focus)
 	}
-	card.FocusRing(false).Role(ui.RoleGroup).Label(id).Absolute().Left(float32(rect.X)+inset).Top(float32(rect.Y)+inset).Size(float32(rect.W), float32(rect.H)).
-		Background(s.palette.Card).Border(s.palette.CardBorder(), border).Radius(s.palette.CardRadius()).Clip().Column().Children(func() {
+	cardFrame(card.FocusRing(false).Role(ui.RoleGroup).Label(id).Absolute().Left(float32(rect.X)+inset).Top(float32(rect.Y)+inset).Size(float32(rect.W), float32(rect.H)),
+		cardFrameLook(s.palette, border)).Column().Children(func() {
 		// The border takes its width from every edge of the card, so the rows stand in what lies inside it.
 		edge := s.palette.CardBorder()
 		inner := max(0, float32(rect.W)-2*edge)
