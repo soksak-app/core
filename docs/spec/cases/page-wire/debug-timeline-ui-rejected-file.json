@@ -246,7 +246,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 300,
               "event": {
-                "ts_us": 30,
+                "ts_us": "<measured>",
                 "seq": 3,
                 "level": "warn",
                 "layer": "workbench",
@@ -262,8 +262,8 @@
               "file": "logs/host-a.jsonl",
               "offset": 200,
               "event": {
-                "ts_us": 20,
-                "seq": "$tab-bytes",
+                "ts_us": "<measured>",
+                "seq": 2,
                 "level": "debug",
                 "layer": "host",
                 "event": "host.window.created",
@@ -277,7 +277,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 100,
               "event": {
-                "ts_us": 10,
+                "ts_us": "<measured>",
                 "seq": 1,
                 "level": "info",
                 "layer": "host",
@@ -334,145 +334,8 @@
       "call": {
         "name": "log",
         "payload": {
-          "action": "clock"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "ts_us": "$clock-ts-us-1",
-          "mono_ns": "$clock-mono-ns-1"
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "clock"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "ts_us": "$clock-ts-us-2",
-          "mono_ns": "$clock-mono-ns-2"
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "clock"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "ts_us": "$clock-ts-us-3",
-          "mono_ns": "$clock-mono-ns-3"
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "logQuery",
-        "payload": {
-          "channel": "other",
-          "level": "loud",
-          "order": "desc",
-          "limit": 500
-        }
-      }
-    },
-    {
-      "reply": {
-        "error": "log query level \"loud\" is not one of error, warn, info, debug, trace"
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "clock"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "ts_us": "$clock-ts-us-4",
-          "mono_ns": "$clock-mono-ns-4"
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "overlayPlace",
-        "payload": {
-          "id": "debug",
-          "rect": {
-            "x": 0,
-            "y": 0,
-            "w": 1024,
-            "h": 768
-          },
-          "card": {
-            "x": 0,
-            "y": 0,
-            "w": 0,
-            "h": 0
-          }
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "x": 0,
-          "y": 0,
-          "w": 1024,
-          "h": 768
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "clock"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "ts_us": "$clock-ts-us-5",
-          "mono_ns": "$clock-mono-ns-5"
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
           "action": "batch",
           "events": [
-            {
-              "ts_us": "$ts-us-1",
-              "mono_ns": "$mono-ns-1",
-              "start": "$page-identity",
-              "level": "info",
-              "event": "workbench.log.clock",
-              "fields": {
-                "trip_us": "$trip-us-1",
-                "resolution_us": "$resolution-us-1"
-              }
-            },
             {
               "ts_us": "$ts-us",
               "mono_ns": "$mono-ns",

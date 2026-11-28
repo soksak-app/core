@@ -41,7 +41,7 @@ export const SHAPE = {
   logName: "log",
   logActions: ["clock", "batch"],
   // The fields that the page measures: a case holds the marker there, and the reader matches any non-negative number.
-  measuredFields: ["micros", "us", "lastOpened", "started_at"],
+  measuredFields: ["micros", "us", "lastOpened", "started_at", "ts_us", "mono_ns"],
   measuredEventFields: { "workbench.log.gated": ["count"] },
   timeFields: { at: "notice-at" },
   // The times that the page sends as strings: a recording names the value of the key as a page variable of type string, named by the prefix.

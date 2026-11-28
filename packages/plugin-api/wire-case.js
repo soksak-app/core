@@ -175,7 +175,13 @@ export function createWire(name, kase, shape) {
   if (!Array.isArray(shape.logActions) || shape.logActions.length === 0) {
     throw new TypeError(`createWire requires the shape member logActions, the actions of the log stream ${shape.logName}, as a non-empty array, found ${inspect(shape.logActions)}`);
   }
-  const inLogStream = (call) => Boolean(call) && call[identity] === shape.logName && shape.logActions.includes(call[params]?.action);
+  // The clock request belongs to the page process, not to a test: no case holds it, so it is answered outside the stream (match).
+  const isClock = (call) => Boolean(call) && call[identity] === shape.logName && call[params]?.action === "clock";
+  // A case that holds a clock request is refused with its name, so a case written before this rule fails in the reader, not in a replay.
+  if (steps.some((step) => "call" in step && isClock(step.call))) {
+    throw new TypeError(`${name}: the case holds a log clock step, which the reader refuses: the clock request belongs to the page process and no case holds it`);
+  }
+  const inLogStream = (call) => Boolean(call) && call[identity] === shape.logName && call[params]?.action !== "clock" && shape.logActions.includes(call[params]?.action);
   const isLogCall = (step) => Boolean(step) && "call" in step && inLogStream(step.call);
   const logCalls = steps.flatMap((step, index) => (isLogCall(step) ? [index] : []));
   // The number of the log steps that the consumer played, and the index of the next step that is not a step of the log stream.
@@ -247,6 +253,13 @@ export function createWire(name, kase, shape) {
     if (call[params] !== undefined) sent[params] = JSON.parse(JSON.stringify(call[params]));
     if (call.cids !== undefined) sent.cids = JSON.parse(JSON.stringify(call.cids));
     return sent;
+  };
+  // The page reports its clock request in its first batch of the process as the event workbench.log.clock. The report belongs to the page
+  // process, so no case holds it: the match and the recording take it out of the batch that they compare or write.
+  const CLOCK_REPORT = "workbench.log.clock";
+  const withoutClockReport = (sent) => {
+    if (sent[identity] !== shape.logName || sent[params]?.action !== "batch" || !Array.isArray(sent[params].events)) return sent;
+    return { ...sent, [params]: { ...sent[params], events: sent[params].events.filter((event) => event?.event !== CLOCK_REPORT) } };
   };
 
   // The environment variable PAGE_WIRE_TRACE=1 (VIEW_WIRE_TRACE=1 for the view) writes each call that the consumer sends, matched or not,
@@ -350,8 +363,6 @@ export function createWire(name, kase, shape) {
     const found = fallback[replyKey(sent)] ?? fallback[sent[identity]];
     const reply = typeof found === "function" ? found(sent) : found;
     if (reply !== undefined) return { call: undefined, reply };
-    // A clock request has no reply in the case: the host answers with its clock readings, which the case holds as measured.
-    if (replyKey(sent) === "log:clock") return { call: undefined, reply: { result: { ts_us: MEASURED, mono_ns: MEASURED } } };
     // A batch of page log events has no reply of the host: its lines go to the surface log.
     return replyKey(sent) === "log:batch" ? { call: undefined, reply: { result: null } } : undefined;
   };
@@ -359,6 +370,7 @@ export function createWire(name, kase, shape) {
   // A recording answers a measured clock with the live readings, so the page runs on the time of the run. A replay answers it with the
   // one fixed reading REPLAY_CLOCK, so every replay of a case sees the same time.
   const liveClock = (reply) => (reply?.result?.ts_us === MEASURED ? { ...reply, result: { ts_us: Date.now() * 1000, mono_ns: Math.round(performance.now() * 1e6) } } : reply);
+  const CLOCK_REPLY = { result: { ts_us: MEASURED, mono_ns: MEASURED } };
   const replayClock = (reply) => (reply?.result?.ts_us === MEASURED ? { ...reply, result: { ...REPLAY_CLOCK } } : reply);
   // The reply that a recording gives for a known entry. The page variables of the entry's call are bound to the values that the page sent
   // when the call matches, so the reply carries the identifiers of the page, and the case keeps its variables (keptSteps). A call that does not
@@ -458,7 +470,10 @@ export function createWire(name, kase, shape) {
      * Matches the call `sent` (in its wire form) with the next step of its stream. Returns {reply, index} with the reply step and the
      * index of the call step, or {error} with the failure that was kept.
      */
-    match(sent) {
+    match(received) {
+      const sent = withoutClockReport(received);
+      // The clock request takes no step: a recording answers it with the live readings and writes nothing, a replay with the fixed reading.
+      if (isClock(sent)) return { reply: recording ? liveClock(CLOCK_REPLY) : replayClock(CLOCK_REPLY), index: -1 };
       const isLog = inLogStream(sent);
       if (recording) {
         const entry = refused ? undefined : knownReply(sent);

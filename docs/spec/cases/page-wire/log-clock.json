@@ -12,22 +12,5 @@
       "example": 5000000789
     }
   },
-  "steps": [
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "clock"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "ts_us": "$ts-us",
-          "mono_ns": "$mono-ns"
-        }
-      }
-    }
-  ]
+  "steps": []
 }
