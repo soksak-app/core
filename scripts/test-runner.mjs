@@ -33,14 +33,21 @@ const seconds = (ms) => (ms / 1000).toFixed(3);
  * the write takes milliseconds.
  */
 export const STACK_LIMIT_MS = 10_000;
+/** The entry of a process folder that the runner creates as the home of the process; the runner removes it with the folder. */
+const HOME_ENTRY = 'home';
+
 /**
  * The environment of a test process beside its temporary folder (docs/operations/examples.md#temporary-folders). The window checks keep
  * their configuration folders `soksak-check-*` across runs in the temporary folder of the runner, so a process gets that folder as
  * `SOKSAK_CONFIG_ROOT` when the runner has none. pnpm turns on the compile cache of node, which writes `node-compile-cache` to the
- * temporary folder; a test process keeps no cache beyond its end, so the cache is off.
+ * temporary folder; a test process keeps no cache beyond its end, so the cache is off. CFFIXED_USER_HOME moves the Caches folder of Core
+ * Foundation, where WebKit keeps the cache of a process without a bundle identifier, so the process gets a home in its folder and the
+ * person's cache folder is not written.
  */
-function temporaryEnv() {
-  return { SOKSAK_CONFIG_ROOT: process.env.SOKSAK_CONFIG_ROOT ?? tmpdir(), NODE_DISABLE_COMPILE_CACHE: '1' };
+function temporaryEnv(folder) {
+  const home = join(folder, HOME_ENTRY);
+  mkdirSync(home, { mode: 0o700 });
+  return { SOKSAK_CONFIG_ROOT: process.env.SOKSAK_CONFIG_ROOT ?? tmpdir(), NODE_DISABLE_COMPILE_CACHE: '1', CFFIXED_USER_HOME: home };
 }
 
 /**
@@ -51,7 +58,7 @@ function temporaryEnv() {
 function endTemporary(folder, result) {
   let left;
   try {
-    left = readdirSync(folder).sort();
+    left = readdirSync(folder).filter((entry) => entry !== HOME_ENTRY).sort();
     rmSync(folder, { recursive: true });
   } catch (error) {
     const removal = `could not remove its temporary folder: ${error.message}`;
@@ -226,7 +233,7 @@ function runOne(item, limitMs, env, outputPath, { stacks, services, processTable
     const started = performance.now();
     const chunks = [];
     const child = spawn(item.command, item.args, {
-      cwd: item.cwd, env: { ...process.env, ...temporaryEnv(), ...env, ...item.env, TMPDIR: `${temporary}/` },
+      cwd: item.cwd, env: { ...process.env, ...temporaryEnv(temporary), ...env, ...item.env, TMPDIR: `${temporary}/` },
       detached: true, stdio: ['ignore', 'pipe', 'pipe'],
     });
     // The limit that ended the group, with the time of the stop and the reason; the leftovers are named when the group is ended.

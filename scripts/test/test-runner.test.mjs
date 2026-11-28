@@ -778,3 +778,31 @@ test("a test process keeps the configuration root of the window checks and write
   assert.notEqual(seen.temporary, tmpdir(), "the process wrote to the temporary folder of the runner");
 });
 
+
+// The home of a native test process (docs/operations/examples.md#temporary-folders): CFFIXED_USER_HOME moves the Caches folder of
+// Core Foundation, where WebKit keeps the cache of a process without a bundle identifier, so each process gets a home in its temporary
+// folder, which the runner removes when the group of the process ended.
+test("a test process gets a home in its temporary folder, and the runner removes it with the folder", async (t) => {
+  const out = mkdtempSync(join(tmpdir(), "runner-home-"));
+  t.after(() => rmSync(out, { recursive: true, force: true }));
+  const script = `const fs = require('node:fs'); const path = require('node:path');
+   const home = process.env.CFFIXED_USER_HOME;
+   fs.writeFileSync(path.join(process.env.OUT, 'seen'), JSON.stringify({ home, temporary: process.env.TMPDIR }));
+   fs.mkdirSync(path.join(home, 'Library', 'Caches', 'probe', 'WebKit'), { recursive: true });`;
+  const { results } = await run([node("home", script, { env: { OUT: out } })], { concurrency: 1 });
+  assert.equal(results.get("home").status, "pass", results.get("home").detail);
+  const seen = JSON.parse(readFileSync(join(out, "seen"), "utf8"));
+  assert.ok(seen.home.startsWith(seen.temporary), `the home ${seen.home} is not in the temporary folder ${seen.temporary}`);
+  assert.equal(existsSync(seen.home), false, `the home ${seen.home} remains after the run`);
+});
+
+test("a test process that passes with its home written fails with no leftover, and the run names nothing", async (t) => {
+  const out = mkdtempSync(join(tmpdir(), "runner-home-"));
+  t.after(() => rmSync(out, { recursive: true, force: true }));
+  const script = `const fs = require('node:fs'); const path = require('node:path');
+   fs.writeFileSync(path.join(process.env.OUT, 'seen'), process.env.CFFIXED_USER_HOME);
+   fs.mkdirSync(path.join(process.env.CFFIXED_USER_HOME, 'Library'), { recursive: true });`;
+  const { results } = await run([node("homewritten", script, { env: { OUT: out } })], { concurrency: 1 });
+  assert.equal(results.get("homewritten").status, "pass", results.get("homewritten").detail);
+  assert.equal(existsSync(readFileSync(join(out, "seen"), "utf8")), false);
+});
