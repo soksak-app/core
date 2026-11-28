@@ -18,9 +18,11 @@ export function unawaitedFinishes(text) {
       const receiver = match[1].split(".").pop();
       if (NOT_PAGE_WIRES.has(receiver)) continue;
       const before = line.slice(0, match.index);
+      // A finish is awaited only when it is the operand of await or return, or the promise argument of rejects on an awaited line:
+      // rejects awaits the promise it is given. A finish inside any other argument list, such as assert.deepEqual, is not awaited.
       if (/\b(await|return)\s*$/.test(before)) continue;
-      if (/=>\s*$/.test(before)) found.push(index + 1);
-      else if (!/\b(await|return)\b/.test(before)) found.push(index + 1);
+      if (/\brejects\(\s*$/.test(before) && /^\s*await\b/.test(line)) continue;
+      found.push(index + 1);
     }
   });
   return found;
@@ -33,6 +35,11 @@ test("a finish that is not awaited is refused", () => {
   assert.deepEqual(unawaitedFinishes("t.after(async () => await wire.finish());\n"), []);
   assert.deepEqual(unawaitedFinishes("t.after(() => wire.finish());\n"), [1]);
   assert.deepEqual(unawaitedFinishes("  imports.finish();\n"), []);
+  assert.deepEqual(unawaitedFinishes("  assert.deepEqual(wire.finish(), []);\n"), [1]);
+  assert.deepEqual(unawaitedFinishes("  await assert.deepEqual(wire.finish(), []);\n"), [1]);
+  assert.deepEqual(unawaitedFinishes("  assert.equal(await wire.finish(), null);\n"), []);
+  assert.deepEqual(unawaitedFinishes("  await assert.rejects(wire.finish());\n"), []);
+  assert.deepEqual(unawaitedFinishes("  assert.rejects(wire.finish());\n"), [1]);
 });
 
 test("every page-wire finish in the workbench tests is awaited or returned", () => {

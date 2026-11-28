@@ -44,20 +44,20 @@ const batch = ({ micros, document = DOCUMENT, operation = OPERATION }) => ({
 });
 const policy = (operation = OPERATION) => ({ name: "log", payload: { action: "policy", classes: { call: "trace" }, cids: [operation] } });
 
-test("the same case passes with two different measured durations", () => {
-  assert.deepEqual(play([batch({ micros: 9081 }), policy()]), []);
-  assert.deepEqual(play([batch({ micros: 7262 }), policy()]), []);
+test("the same case passes with two different measured durations", async () => {
+  assert.deepEqual(await play([batch({ micros: 9081 }), policy()]), []);
+  assert.deepEqual(await play([batch({ micros: 7262 }), policy()]), []);
 });
 
-test("a measured field must be a non-negative number", () => {
-  assert.notDeepEqual(play([batch({ micros: -1 }), policy()]), []);
-  assert.notDeepEqual(play([batch({ micros: "9081" }), policy()]), []);
+test("a measured field must be a non-negative number", async () => {
+  assert.notDeepEqual(await play([batch({ micros: -1 }), policy()]), []);
+  assert.notDeepEqual(await play([batch({ micros: "9081" }), policy()]), []);
 });
 
-test("a generated identifier binds to its first value and stays the same after it", () => {
+test("a generated identifier binds to its first value and stays the same after it", async () => {
   const other = "p1e7c2d4b-3a5f-4b8c-8d2e-6f7a8b9c0d1e.2";
-  assert.deepEqual(play([batch({ micros: 1 }), policy()]), []);
-  assert.notDeepEqual(play([batch({ micros: 1 }), policy(other)]), []);
+  assert.deepEqual(await play([batch({ micros: 1 }), policy()]), []);
+  assert.notDeepEqual(await play([batch({ micros: 1 }), policy(other)]), []);
 });
 
 // A time that the run produces is matched like a measured duration: the case holds the marker, and each run sends its own number.

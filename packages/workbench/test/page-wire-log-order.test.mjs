@@ -34,12 +34,12 @@ async function play(calls) {
   }
 }
 
-test("a batch that leaves before the policy call matches the same case as one that leaves after it", () => {
+test("a batch that leaves before the policy call matches the same case as one that leaves after it", async () => {
   const policy = { name: "log", payload: { action: "policy", classes: { call: "trace" } } };
   const clock = { name: "log", payload: { action: "clock" } };
   const batch = { name: "log", payload: { action: "batch", events: [] } };
   const performance = { name: "performance", payload: { action: "on" } };
   const menu = { name: "setMenuLanguage", payload: "ko" };
-  assert.deepEqual(play([performance, policy, clock, batch, menu]), []);
-  assert.deepEqual(play([performance, clock, batch, policy, menu]), []);
+  assert.deepEqual(await play([performance, policy, clock, batch, menu]), []);
+  assert.deepEqual(await play([performance, clock, batch, policy, menu]), []);
 });
