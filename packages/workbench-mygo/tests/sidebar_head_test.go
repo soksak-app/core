@@ -197,7 +197,7 @@ func TestAHiddenSideWithAChoiceShowsItsEdgeButtonOverItsEdge(t *testing.T) {
 	}
 	f.tester.Move(4, 400)
 	f.settle()
-	if text := element(t, f.tester, "core.sidebar.edge", "left").Text; text != "+ 왼쪽" {
+	if text := element(t, f.tester, "core.sidebar.edge", "left").Text; text != "왼쪽" {
 		t.Fatalf("the edge button of the left side says %q", text)
 	}
 	if f.has("core.sidebar.edge", "right") || f.has("core.sidebar.edge", "top") {

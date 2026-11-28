@@ -51,9 +51,12 @@ export function sidebarEdge(side) {
   return edge;
 }
 
-/** The + <side> button of an edge. Its press runs the side switch, and the binder is set by the module that owns the edge. */
+/** The button of an edge: the plus icon, then the side name. Its press runs the side switch, and the binder is set by the module that owns
+ * the edge. The name of a left or right side is stacked by the writing mode of the button (design: .edge.l and .edge.r). */
 export function sidebarEdgeButton(label) {
-  const button = element("button", "sidebar-edge__button", `+ ${label}`);
+  const button = element("button", "sidebar-edge__button");
+  button.innerHTML = designIcon("plus");
+  button.append(label);
   button.type = "button";
   button.dataset.expose = "core.sidebar.edge";
   return button;

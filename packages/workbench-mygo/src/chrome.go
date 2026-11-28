@@ -164,11 +164,20 @@ func (s *Shell) bottomRowHeight() float32 {
 	return s.frameLength(s.metrics.projectTabH) + 2*s.frameLength(s.metrics.projectColumnPad) + s.palette.BorderWidth
 }
 
-// drawSidebarEdges draws the + <side> button at the edge of each hidden side that has a choice, while the pointer is over that edge
-// (docs/spec/external-sidebars.md#sidebar-head-and-edge). The edges stand over the stage rectangle stage, in window coordinates.
+// drawSidebarEdges draws the button of each hidden side that has a choice at the edge of that side, while the pointer is in the content
+// area of the stage (docs/spec/external-sidebars.md#sidebar-head-and-edge). The edges stand over the stage rectangle stage, in window
+// coordinates.
 func (s *Shell) drawSidebarEdges(c *ui.Context, stage layout.Rect) {
-	thick := float64(s.frameLength(s.metrics.space4))
+	// The edge is a strip of sidebarEdgeW, sidebarEdgeInset from its side and sidebarEdgeOffset of the stage length short at each end.
+	thick := float64(s.frameLength(s.metrics.sidebarEdgeW))
+	inset := float64(s.frameLength(s.metrics.sidebarEdgeInset))
+	offset := float64(s.metrics.sidebarEdgeOffset)
+	alongW, alongH := stage.W*(1-2*offset), stage.H*(1-2*offset)
 	choices := s.sidebars.Sides()
+	// The edge buttons show while the pointer is in the content area of the stage (design: .area:hover .edge). The area is measured
+	// with PassThrough, so it takes no press from the content under it.
+	area := ui.Column(c).Absolute().Left(float32(stage.X)).Top(float32(stage.Y)).Size(float32(stage.W), float32(stage.H)).PassThrough()
+	_, _, inArea := area.PointerPosition()
 	for _, side := range layout.WindowSides {
 		// silent: the settings store checks the type of the value of a side.
 		if on, _ := s.settings.Value(side).(bool); on || !slices.Contains(choices, side) {
@@ -177,25 +186,23 @@ func (s *Shell) drawSidebarEdges(c *ui.Context, stage layout.Rect) {
 		var edge layout.Rect
 		switch side {
 		case "left":
-			edge = layout.Rect{X: stage.X, Y: stage.Y, W: thick, H: stage.H}
+			edge = layout.Rect{X: stage.X + inset, Y: stage.Y + offset*stage.H, W: thick, H: alongH}
 		case "right":
-			edge = layout.Rect{X: stage.X + stage.W - thick, Y: stage.Y, W: thick, H: stage.H}
+			edge = layout.Rect{X: stage.X + stage.W - inset - thick, Y: stage.Y + offset*stage.H, W: thick, H: alongH}
 		case "top":
-			edge = layout.Rect{X: stage.X, Y: stage.Y, W: stage.W, H: thick}
+			edge = layout.Rect{X: stage.X + offset*stage.W, Y: stage.Y + inset, W: alongW, H: thick}
 		default:
-			edge = layout.Rect{X: stage.X, Y: stage.Y + stage.H - thick, W: stage.W, H: thick}
+			edge = layout.Rect{X: stage.X + offset*stage.W, Y: stage.Y + stage.H - inset - thick, W: alongW, H: thick}
 		}
-		box := s.sidebarEdge(c, edge)
-		box.Children(func() {
-			if !box.Hovered() {
-				s.binder.Absent(c, "core.sidebar.edge", "core.settings.change", side, settingChange{Key: side, Value: true, Scope: s.settings.Source(side)})
-				return
-			}
-			button := s.binder.Press(c, "core.sidebar.edge", "core.settings.change", side, settingChange{Key: side, Value: true, Scope: s.settings.Source(side)})
-			s.styleSidebarEdgeButton(button)
-			button.Children(func() {
-				s.sidebarEdgeButton(c, button, "+ "+sideNames[side])
-			})
+		if !inArea {
+			s.binder.Absent(c, "core.sidebar.edge", "core.settings.change", side, settingChange{Key: side, Value: true, Scope: s.settings.Source(side)})
+			continue
+		}
+		button := s.binder.Press(c, "core.sidebar.edge", "core.settings.change", side, settingChange{Key: side, Value: true, Scope: s.settings.Source(side)})
+		button = button.Absolute().Left(float32(edge.X)).Top(float32(edge.Y)).Size(float32(edge.W), float32(edge.H))
+		s.styleSidebarEdgeButton(button)
+		button.Children(func() {
+			s.sidebarEdgeButton(c, button, sideNames[side], side == "left" || side == "right")
 		})
 	}
 }

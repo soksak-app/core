@@ -112,9 +112,12 @@ type metrics struct {
 	statusbarText, barTabRootPad, barTabRootW, barTabRootH, dropMix, dropBorder, dropBand, dropBandMargin, groupFocusFade, tabDraggingOpacity, actStroke, brandGap, brandLogoAtBase, chromeH, chromeRowH, spaceGap, spacePad, chromeGap, statusbarPad, statusbarGap, barGap, barXPad, barXOpacity, barAddText, barAddPad, textControlAtBase, textCaptionAtBase, orderBadgeAtBase, sidebarHeadAtBase, sidebarHeadDescAtBase, sidebarSectionAtBase, chipMix, chipHoverMix, chipOnMix, projectTabMix float32
 	projectChipH, projectChipPad float32
 	spaceStripPad, spaceTabPad   float32
-	barTabAtBase                 float32
-	barTabFont                   string
-	barTabRadius                 float32
+	// sidebarEdgeW is the strip width of a hidden side's edge; sidebarEdgeInset is its gap from the window side; sidebarEdgeOffset is the
+	// share of the window length left out at each end of a left, right, top or bottom edge (design: .edge, settings-36 11.html).
+	sidebarEdgeW, sidebarEdgeInset, sidebarEdgeOffset float32
+	barTabAtBase                                      float32
+	barTabFont                                        string
+	barTabRadius                                      float32
 
 	// The width of the project home column, at most home-w (settings-36 11.html, .ln-in).
 	homeW, homeConfirmMix float32
@@ -234,6 +237,13 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("brand-logo-at-base", &m.brandLogoAtBase)
 	read("chrome-h", &m.chromeH)
 	read("chrome-row-h", &m.chromeRowH)
+	read("sidebar-edge-w", &m.sidebarEdgeW)
+	read("sidebar-edge-inset", &m.sidebarEdgeInset)
+	if offset, ok := declared.Fraction("sidebar-edge-offset"); ok {
+		m.sidebarEdgeOffset = float32(offset)
+	} else {
+		failed = fmt.Errorf("the chrome metric sidebar-edge-offset is not a percentage")
+	}
 	read("statusbar-pad", &m.statusbarPad)
 	read("statusbar-gap", &m.statusbarGap)
 	read("statusbar-text", &m.statusbarText)

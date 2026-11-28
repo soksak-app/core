@@ -15,6 +15,7 @@
 - F1250-3-16-1: 두 host의 모양 미리보기가 샘플 줄의 이름과 점을 디자인의 span으로 그린다.
 - F1250-3-16: 두 host의 모양 미리보기가 디자인의 샘플 줄을 그린다. 웹은 구성 요소 집합, mygo는 `card`에서 그린다.
 - F1217-18-9-17-1: 탭 사이드바에서 선택되지 않은 섹션 탭의 라벨을 디자인 `.sb-tab`과 같이 fg2 토큰으로 그린다.
+- F1217-18-9-16-1: 숨겨진 side의 edge 버튼은 디자인 `.edge`대로 배치된다. 변에서 2pt 떨어지고 양 끝이 30%씩 짧은 22pt 띠이며, plus 아이콘과 변의 이름을 보인다(왼쪽과 오른쪽은 글자를 한 줄에 하나씩 쌓는다). 내용 영역이 가리켜질 때 보이며, 휴지에서 fg3이고 버튼에서 포커스 테두리와 acc-soft 배경이다. 기하는 선언된 `sidebar-edge-w`, `sidebar-edge-inset`, `sidebar-edge-offset`에서 온다.
 - F1217-18-9-17-2: 오류 토스트의 본문 글자를 디자인의 `.c-toast`처럼 fg로 그린다.
 - F1403-6: 전역 키는 `settingsPages`에서 `scope`가 `"global"`인 설정 항목의 key다. `workbench.json` 사본 다섯 개에서 목록 `settings.global`을 지웠고, web workbench, 브라우저 런타임, Go와 Rust host, mygo가 항목에서 키를 얻으며, 각 reader는 목록을 가진 선언을 `workbench.json`을 적어 거부한다. host 거부 case는 `language`와 사이드바 크기 세 개를 다룬다.
 - F1217-18-9-5: 오류 토스트의 닫기 표시는 변경 전 글리프에서 실패하는 픽셀 Red로 시험한다. 휴지에서 fg2 픽셀이 없다.

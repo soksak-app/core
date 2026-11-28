@@ -108,14 +108,27 @@ func (s *Shell) sideToggleIcon(c *ui.Context, side layout.Side, color ui.Color) 
 	ui.Icon(c, s.panelIcon(side)).Size(s.metrics.cardIcon, s.metrics.cardIcon).TextColor(color)
 }
 
-// sidebarEdge draws the edge of a hidden side in its rectangle, which holds the button that opens the side.
-func (s *Shell) sidebarEdge(c *ui.Context, edge layout.Rect) ui.Element {
-	return ui.Column(c).Absolute().Left(float32(edge.X)).Top(float32(edge.Y)).Size(float32(edge.W), float32(edge.H)).Center()
-}
-
-// sidebarEdgeButton draws the label of the button of a hidden side's edge.
-func (s *Shell) sidebarEdgeButton(c *ui.Context, button ui.Element, label string) {
-	ui.Text(c, label).SingleLine().FontSize(s.frameFont(s.textCaption())).TextColor(s.sidebarEdgeLabelColor(button.Hovered()))
+// sidebarEdgeButton draws the plus icon and the side name of the button of a hidden side's edge (design: .edge, settings-36 11.html,
+// line 1311). A left or right edge stacks the characters of the name one per line (vertical-rl); a top or bottom edge reads across.
+func (s *Shell) sidebarEdgeButton(c *ui.Context, button ui.Element, label string, vertical bool) {
+	color := s.sidebarEdgeLabelColor(button.Hovered())
+	icon := func() {
+		ui.Icon(c, s.designIcon("plus")).Size(s.metrics.cardIcon, s.metrics.cardIcon).Shrink(0).TextColor(color)
+	}
+	font := s.frameFont(s.textCaption())
+	if !vertical {
+		ui.Row(c).AlignItems(ui.Center).Gap(s.frameLength(s.metrics.chromeGap)).Children(func() {
+			icon()
+			ui.Text(c, label).SingleLine().FontSize(font).TextColor(color)
+		})
+		return
+	}
+	ui.Column(c).AlignItems(ui.Center).Gap(s.frameLength(s.metrics.chromeGap)).Children(func() {
+		icon()
+		for _, r := range label {
+			ui.Text(c, string(r)).SingleLine().FontSize(font).TextColor(color)
+		}
+	})
 }
 
 // sidebarEdgeLabelColor is the color of the label of the edge button: fg3 at rest and fg when the button is hovered, as the design's
@@ -127,10 +140,15 @@ func (s *Shell) sidebarEdgeLabelColor(hovered bool) ui.Color {
 	return s.palette.Fg3
 }
 
-// styleSidebarEdgeButton gives the button of a hidden sidebar edge its look: the border and the corner of a control, the card
-// background, and the horizontal padding of the chrome gap.
+// styleSidebarEdgeButton gives the button of a hidden sidebar edge its look as the design's .edge draws it (settings-36 11.html, lines
+// 77 to 81): the card background and the line2 border while the content area is hovered, and the focus border with the accent-soft
+// background while the button itself is hovered.
 func (s *Shell) styleSidebarEdgeButton(button ui.Element) {
-	button.Border(s.palette.BorderWidth, s.palette.Edge).Radius(s.radiusSmall()).Background(s.palette.Card).PaddingX(s.frameLength(s.metrics.chromeGap))
+	border, background := s.palette.Line2, s.palette.Card
+	if button.Hovered() {
+		border, background = s.palette.Focus, s.palette.AccSoft
+	}
+	button.Border(s.palette.BorderWidth, border).Radius(s.radiusSmall()).Background(background).Padding(s.frameLength(s.metrics.chromeGap))
 }
 
 // sidebarWhole draws the whole of a sidebar at its size, clipped to it.

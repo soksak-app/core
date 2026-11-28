@@ -15,6 +15,7 @@
 - F1250-3-16-1: The look preview draws the name and the dot of its sample lines as the design spans, in both hosts.
 - F1250-3-16: The look preview draws the sample lines of the design in both hosts, from the component set on web and from `card` on mygo.
 - F1217-18-9-17-1: The label of an unselected section tab of a tabs sidebar is drawn in the token fg2, as the design `.sb-tab` draws it.
+- F1217-18-9-16-1: The edge button of a hidden side is laid out as the design `.edge`: a 22 pt strip 2 pt from its side and 30% short at each end, with the plus icon, then the side name (stacked one character per line for a left or right side). It shows while the content area is hovered, with fg3 at rest and the focus border and accent-soft background on the button. The geometry comes from the declared `sidebar-edge-w`, `sidebar-edge-inset` and `sidebar-edge-offset`.
 - F1217-18-9-17-2: The body text of an error toast is drawn in fg, as the design's `.c-toast` draws its text.
 - F1403-6: The global keys are the keys of the setting items with `scope` `"global"` in `settingsPages`: the list `settings.global` is removed from the five copies of `workbench.json`, the web workbench, the browser runtime, the Go and Rust hosts and mygo derive the keys from the items, and each reader refuses a declaration with the list, naming `workbench.json`. The host refusal cases cover `language` and the three sidebar sizes.
 - F1217-18-9-5: The close mark of an error toast is tested by a pixel Red on the pre-change glyph: no fg2 pixel at rest.

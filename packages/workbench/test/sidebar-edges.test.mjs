@@ -20,7 +20,7 @@ test("each side has an edge button named + <side> that changes the side to shown
   const edges = createSidebarEdges(document.getElementById("edges"), { appliedPatch, links: () => [], value: () => false });
   edges.draw(false);
   const labels = [...document.querySelectorAll(".sidebar-edge")].map((edge) => [edge.dataset.side, edge.querySelector("button").textContent]);
-  assert.deepEqual(labels, [["left", "+ 왼쪽"], ["right", "+ 오른쪽"], ["top", "+ 위"], ["bottom", "+ 아래"]]);
+  assert.deepEqual(labels, [["left", "왼쪽"], ["right", "오른쪽"], ["top", "위"], ["bottom", "아래"]]);
   const button = document.querySelector('.sidebar-edge[data-side="top"] button');
   assert.equal(button.dataset.expose, "core.sidebar.edge");
   assert.equal(button.dataset.command, "core.settings.change");

@@ -1,5 +1,5 @@
 // The edge buttons of the window sides (docs/spec/external-sidebars.md#sidebar-head-and-edge). A side that is hidden and has a choice shows
-// its + <side> button at its edge while the pointer is over the edge. The button runs the side switch with the value true.
+// its button, the plus icon and the side name, at its edge while the pointer is over the content area. The button runs the side switch with the value true.
 import { bind } from "./commands.js";
 import * as parts from "./components-sidebar.js";
 

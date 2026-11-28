@@ -114,6 +114,17 @@ func (d *Declarations) Metric(name string) (float64, bool) {
 	return number, err == nil
 }
 
+// Fraction returns the chrome metric name as a percentage of the box it is laid in, as a fraction: 30% is 0.3. It returns false when the
+// metric does not exist or holds another form.
+func (d *Declarations) Fraction(name string) (float64, bool) {
+	value, ok := d.chrome[name]
+	if !ok || !strings.HasSuffix(value, "%") {
+		return 0, false
+	}
+	number, err := strconv.ParseFloat(strings.TrimSuffix(value, "%"), 64)
+	return number / 100, err == nil
+}
+
 // Box returns the chrome metric name as a CSS box of one to four lengths in points, in the order top, right, bottom and left, and
 // false when the metric does not exist or holds another form.
 func (d *Declarations) Box(name string) ([4]float64, bool) {
