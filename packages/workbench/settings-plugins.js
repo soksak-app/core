@@ -484,29 +484,6 @@ function settingsGroups(unit) {
   return pages.flatMap((page) => declaredPage(page, { plugin: unit.id }));
 }
 
-/** One row of a declared setting, drawn with the control of its form (docs/spec/plugins.md#settings-declarations). */
-export function declaredRow(key, def) {
-  const now = shownValue(key);
-  const disabled = !editable(key);
-  let control;
-  if (def.type === "boolean") control = toggle(key, now, { disabled });
-  else if (def.type === "enum") {
-    const options = def.values.map((value) => [value, String(value)]);
-    control = options.length <= 3 ? choice(key, options, now, { disabled }) : select(key, options, now, { disabled });
-  } else if (def.type === "integer") control = slider(key, [def.minimum, def.maximum], now, { disabled });
-  else if (def.type === "string" || def.type === "address") control = textField(key, { command: "core.settings.change", params: { key, scope: writeScope() }, now: String(now), maxLength: def.maxLength, mono: def.type === "address" });
-  else if (def.type === "plugin") {
-    const options = [...(now === undefined ? [["", "선택"]] : []), ...pluginsOfCategory(def.category).map(({ id, name }) => [id, name])];
-    // default: docs/spec/settings.md#plugins, a plugin setting without a value shows the empty choice labelled Choose.
-    control = select(key, options, now ?? "", { disabled });
-  } else throw new Error(`setting ${key} has an unknown type ${def.type}`);
-  const marks = scopeMarks(key, def.label);
-  if (def.type === "plugin" && missingPluginValue(key) !== undefined) marks.push(badge(`${missingPluginValue(key)} 필요`, "warn"));
-  // default: a setting declaration without a description has none (docs/spec/plugins.md, description is optional).
-  const el = row({ label: def.label, description: def.description ?? null, control, key, extras: marks });
-  return [el];
-}
-
 /** The rows of the group 계정 of one plugin: a row for each account, and the row of the new account (docs/spec/settings.md#plugin-page). */
 function accountRows(plugin, listed, commands) {
   const draft = state.accounts[plugin] ?? { name: "", kind: null, edit: null, editName: "" };

@@ -30,7 +30,6 @@ import { restoreScroll, scrollPositions } from "./scroll-keep.js";
 import { coreRowFor, sizeGroup } from "./settings-pages.js";
 import { pluginDependents, pluginKeyRow, showPluginSources, declaredPageOf } from "./settings-declared.js";
 import { pluginSideOrder, workspaceSideOrder } from "./settings-sides.js";
-import { declaredRow } from "./settings-plugins.js";
 import { SIDE_NAMES } from "./window-sidebars.js";
 import { showTabError } from "./settings-errors.js";
 

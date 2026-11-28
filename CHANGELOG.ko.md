@@ -7,6 +7,7 @@
 - F1316-44: mygo workbench layout lane가 accounts_form_design_test.go을(를) claim해 테스트 목록이 이를 센다.
 - F1316-37: F1324에 기능 링크를 추가해 완료 항목 검사가 이를 확인한다.
 - F1320-4-3: mygo set 이름 필드의 도움말 오류와 잘못된 테두리를 그린 오류 token으로 읽는 pixel 테스트를 추가한다.
+- F1250-4-13-17: 선언하지 않은 이름을 읽던 settings-plugins.js의 쓰이지 않는 plugin 행 함수를 제거했다.
 - F1348: 이후 checklist 줄이 더한 section 참조는 있는 anchor를 가리킨다. 한국어로만 있는 anchor 참조는 English anchor를, `plugins.md#plugin-json`은 `#pluginjson`을 가리키고, 뒤에 한국어 조사가 붙는 참조는 code span이다.
 - F1259-3: test가 web 설정 탭에서 component sheet 픽스처의 page를 그리고, 각 폼 컴포넌트의 행 하나가 디자인 시트 순서대로 있는지 확인한다.
 - F1351: checklist에 workbench의 합성 pointer event 비용을 measurement phase의 측정 항목으로 등록했다.
