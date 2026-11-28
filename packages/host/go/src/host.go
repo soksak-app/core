@@ -7,7 +7,6 @@
 package host
 
 import (
-	"errors"
 	"fmt"
 	"io/fs"
 	"log"
@@ -55,12 +54,11 @@ var system platform.Platform
 
 // Session is one run of the host, which a framework adapter holds around the run of its framework.
 type Session struct {
-	host        *Host
-	config      string
-	frontend    fs.FS
-	quit        *Quit
-	started     chan struct{}
-	unpublished chan error
+	host     *Host
+	config   string
+	frontend fs.FS
+	quit     *Quit
+	started  chan struct{}
 	// stall guards the stop of the watch of the main thread and whether the shutdown began, after which no watch starts.
 	stall struct {
 		sync.Mutex
@@ -81,7 +79,7 @@ func Prepare(adapter Framework, assets fs.FS, options Options) (_ *Session, fail
 	// The start ends here, with the writer attached or, after a failure before the writer exists, without it; a panic that waits
 	// for the writer ends its wait at this end (docs/spec/hosts.md#process-lifecycle).
 	defer NotifyStartEnded()
-	session := &Session{started: make(chan struct{}), unpublished: make(chan error, 1)}
+	session := &Session{started: make(chan struct{})}
 	defer func() {
 		if failure != nil {
 			session.End()
@@ -369,22 +367,19 @@ func (s *Session) Started() []func() {
 			close(s.started)
 			// When the notification center cannot be used, the application does not start (docs/spec/hosts.md).
 			if err := host.startNotifications(); err != nil {
-				s.unpublished <- err
-				StartupFailure("system notifications", err, framework.Quit)
+				StartupFailure("system notifications", err, os.Exit)
 				return
 			}
 			// host.buttons holds the value of the operating system before endpoint.json is written. When the watch is not possible, the application does not
 			// start (docs/spec/exposure.md#host-entries).
 			if err := host.watchButtons(); err != nil {
-				s.unpublished <- err
-				StartupFailure("window buttons", err, framework.Quit)
+				StartupFailure("window buttons", err, os.Exit)
 				return
 			}
 			// A client requests the first window as soon as it reads endpoint.json, so it is written after the window is registered. When it cannot be written,
 			// the application ends and the error is returned.
 			if err := host.endpoint.Publish("main"); err != nil {
-				s.unpublished <- fmt.Errorf("local endpoint: %w", err)
-				StartupFailure("local endpoint", err, framework.Quit)
+				StartupFailure("local endpoint", fmt.Errorf("local endpoint: %w", err), os.Exit)
 			}
 		},
 		func() { setupDockMenu(host) },
@@ -420,16 +415,6 @@ func (s *Session) stopStallWatch() {
 	s.stall.Unlock()
 	if stop != nil {
 		stop()
-	}
-}
-
-// Finish returns err, with which the framework ended, with the failure that kept the application from publishing its endpoint.
-func (s *Session) Finish(err error) error {
-	select {
-	case failure := <-s.unpublished:
-		return errors.Join(err, failure)
-	default:
-		return err
 	}
 }
 

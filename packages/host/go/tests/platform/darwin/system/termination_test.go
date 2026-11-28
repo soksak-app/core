@@ -123,12 +123,6 @@ func quitAfterTheStart(directory string) {
 		os.Exit(2)
 	}
 	session.Started()[0]()
-	select {
-	case <-quit:
-		fmt.Println("the start failed:", session.Finish(nil))
-		return
-	default:
-	}
 	self, err := os.FindProcess(os.Getpid())
 	if err == nil {
 		err = self.Signal(syscall.SIGTERM)

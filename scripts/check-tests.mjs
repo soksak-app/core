@@ -417,6 +417,19 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1289-2-9-7",
+    implementation: [
+      { file: "packages/host/go/src/event_record.go", symbol: "func StartupFailure(" },
+      { file: "packages/host/rust/src/startup.rs", symbol: "pub fn exit_on_failure_with(" },
+    ],
+    tests: [
+      { file: "packages/host/go/tests/termination_test.go", id: "TestAStartupFailureQuitNamesItsStepAndError" },
+      { file: "packages/host/rust/tests/startup_test.rs", id: "a_failed_setup_step_records_its_step_and_error_as_the_cause_of_its_exit" },
+    ],
+    expected: "A failed startup step ends the process with status 1 after its exit request stores the cause startup-failure, and its error text names its step once.",
+    levels: ["unit"],
+  },
+  {
     id: "F1217-18-9-18",
     implementation: [
       { file: "packages/workbench-mygo/src/components_notice.go", symbol: "noticeCloseIcon(c, s, s.toastCloseColor(button.Hovered()))" },

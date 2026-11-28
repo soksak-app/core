@@ -73,7 +73,7 @@ func Run(assets fs.FS, options host.Options) error {
 		return err
 	}
 	running.Store(true)
-	return session.Finish(app.Run())
+	return app.Run()
 }
 
 // LaunchMacOptions returns the macOS options of the application. Launch Services activates an application that it launches

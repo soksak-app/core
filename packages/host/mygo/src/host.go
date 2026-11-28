@@ -67,7 +67,7 @@ func Run(assets fs.FS, options host.Options, workbench Workbench) error {
 	if err := session.BlockAsyncSignals(); err != nil {
 		return err
 	}
-	err = session.Finish(mygo.App.Run())
+	err = mygo.App.Run()
 	if opening != nil {
 		return errors.Join(err, fmt.Errorf("first window: %w", opening))
 	}

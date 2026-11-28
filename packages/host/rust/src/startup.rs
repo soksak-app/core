@@ -7,8 +7,8 @@ use crate::event_record::{QuitSource, startup_failure_source};
 
 type Failure = Box<dyn std::error::Error>;
 
-/// Passes a successful result on. For a failure it writes `step: error` through `write`, stores the cause `startup-failure` through
-/// `record` with the source of the failure, and ends the process through `exit` with the status 1; the exit function of a test
+/// Passes a successful result on. For a failure it writes the error text through `write`, stores the cause `startup-failure` through
+/// `record` with the source of the failure (the step and the error text), and ends the process through `exit` with the status 1; the exit function of a test
 /// returns, so the failure is returned then.
 pub fn exit_on_failure_with(
     step: &str,
@@ -19,14 +19,14 @@ pub fn exit_on_failure_with(
 ) -> Result<(), Failure> {
     if let Err(error) = &result {
         let error = error.to_string();
-        write(&format!("{step}: {error}"));
+        write(&error);
         record(startup_failure_source(step, &error));
         exit(1);
     }
     result
 }
 
-/// The setup result of the host: a failure writes `startup: step: error` to the standard error, stores it in the application log
+/// The setup result of the host: a failure writes `startup: <error>` to the standard error, stores it in the application log
 /// and the cause `startup-failure` in the event log, then ends the process with the status 1.
 pub fn exit_on_failure(step: &str, result: Result<(), Failure>) -> Result<(), Failure> {
     exit_on_failure_with(

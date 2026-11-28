@@ -164,13 +164,20 @@ func StartupFailureSource(step string, err error) QuitSource {
 	return QuitSource{"source": "host", "request": "startup-failure", "step": step, "error": err.Error()}
 }
 
-// StartupFailure ends the application after the startup step failed: the failure is written to the application log as an error
-// record of the startup and to the standard error, and quit runs with the cause startup-failure and its source.
-func StartupFailure(step string, err error, quit func()) {
-	text := step + ": " + err.Error()
-	LogError("startup", text)
-	fmt.Fprintln(os.Stderr, "startup: "+text)
-	QuitWithCause("startup-failure", StartupFailureSource(step, err), quit)
+// StartupFailure ends the process after the startup step `step` failed with `err`. The error text names its step, so the text is
+// written once to the application log and the standard error. The exit request stores the cause startup-failure with the source
+// host, the step and the text of the error, and then exit receives the status 1. The process ends here and not through the quit of
+// the framework, because the termination of the framework on macOS ends the process with its own status before the start returns.
+func StartupFailure(step string, err error, exit func(int)) {
+	LogError("startup", err.Error())
+	fmt.Fprintln(os.Stderr, "startup: "+err.Error())
+	QuitWithCause("startup-failure", StartupFailureSource(step, err), func() {
+		EmitExitRequest(0, 0, func() int { return -1 })
+		if flushErr := FlushRecords(); flushErr != nil {
+			fmt.Fprintf(os.Stderr, "event writer: the record of the startup failure was not stored: %v\n", flushErr)
+		}
+		exit(1)
+	})
 }
 
 // AppleEventQuitSource is a quit Apple event and the process that sent it, 0 when the event names none, with the bundle
