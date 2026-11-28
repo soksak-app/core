@@ -258,7 +258,9 @@ export function createWire(name, kase, shape) {
   // case of the run replays. A recording answers a call only with a known reply: the reply that the case records for the same call
   // name and action, else the reply of shape.recordReplies. A call without a known reply is refused, and every later call is refused
   // too, so a recorded order never continues past a call whose reply is unknown.
-  const recording = (process.env[`${subject.toUpperCase()}_WIRE_RECORD`] ?? "") === name;
+  // The value * records every case that the run opens, which the batch recorder sets; the page recorder reads the same value.
+  const target = process.env[`${subject.toUpperCase()}_WIRE_RECORD`] ?? "";
+  const recording = target === "*" || target === name;
   // The discriminator of a call is its payload action, or its payload kind when the call has no action (workspace calls have a kind).
   const discriminator = (call) => call[params]?.action ?? call[params]?.kind;
   const replyKey = (call) => (discriminator(call) === undefined ? call[identity] : `${call[identity]}:${discriminator(call)}`);

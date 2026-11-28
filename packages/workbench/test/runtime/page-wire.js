@@ -288,11 +288,12 @@ export async function closeOpenWires(mark = 0) {
   }
 }
 
-// The run list (PAGE_WIRE_RECORD_LIST, a path outside the repository): one line per case that a test opens (open <case>) and per case
-// file that a recording writes (write <case>), so the batch recorder attributes each case to the test files that open and write it.
-function listCase(kind, name) {
+// The run list (PAGE_WIRE_RECORD_LIST, a path outside the repository): one line per case file that a test opens (open <path>), that a recording
+// writes (write <path>) or leaves unwritten because its wire recorded no call (skip <path>). The batch recorder attributes each case to the
+// test files that list its path.
+function listCase(kind, caseFile) {
   const list = process.env.PAGE_WIRE_RECORD_LIST;
-  if (list) appendFileSync(list, `${kind} ${name}\n`);
+  if (list) appendFileSync(list, `${kind} ${fileURLToPath(caseFile)}\n`);
 }
 
 export function openPageWire(name, directory = CASE_DIRECTORY) {
@@ -300,11 +301,11 @@ export function openPageWire(name, directory = CASE_DIRECTORY) {
   // case of the run replays, so a test file that opens several cases records one of them without a refusal from the others.
   const target = process.env.PAGE_WIRE_RECORD ?? "";
   const recording = target === "*" || target === name;
-  listCase("open", name);
   if (recording && openWires.size > 0) {
     throw new Error(`the recording of ${JSON.stringify(name)} starts while ${[...openWires.keys()].map((open) => JSON.stringify(open)).join(", ")} ${openWires.size === 1 ? "is" : "are"} not finished: each test that opens a case calls its finish()`);
   }
   const caseFile = new URL(`${name}.json`, directory);
+  listCase("open", caseFile);
   // A recording starts from the case of the name, or from an empty case when the file does not exist yet.
   const own = recording && !existsSync(caseFile)
     ? { name, description: "Recorded page calls, written by PAGE_WIRE_RECORD.", replay: true, steps: [] }
@@ -359,6 +360,7 @@ export function openPageWire(name, directory = CASE_DIRECTORY) {
     const sent = wire.onTheWire({ name: callName, payload, cids: options?.cids });
     calls.push(sent);
     const outcome = wire.match(sent);
+    console.error("PROBE call", callName, outcome.error ? "error: " + outcome.error.message.slice(0,160) : "ok");
     if (outcome.error) return Promise.reject(outcome.error);
     const { reply, index } = outcome;
     const settle = (resolve, reject) => ("error" in reply ? reject(new Error(reply.error)) : resolve(wire.substitute(reply.result)));
@@ -407,13 +409,17 @@ export function openPageWire(name, directory = CASE_DIRECTORY) {
     openWires.delete(name);
     if (recording) computeRecording();
     const result = await wire.finish();
-    if (recording) {
+    // A recording whose wire recorded no call of the case writes neither the case nor its start cases: the test did not drive the case,
+    // so the committed case keeps its steps. The run list names the case as skip, and the batch recorder reports it.
+    if (recording && wire.recorded.length === 0) {
+      listCase("skip", caseFile);
+    } else if (recording) {
       for (const [start, text] of pendingStarts) {
         writeFileAtomic(new URL(`${start}.json`, directory), text);
-        listCase("write", start);
+        listCase("write", new URL(`${start}.json`, directory));
       }
       writeFileAtomic(caseFile, pendingCase);
-      listCase("write", name);
+      listCase("write", caseFile);
     }
     return result;
   };

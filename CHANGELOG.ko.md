@@ -8,6 +8,7 @@
 - 체크리스트 항목 `F1250-3` 폐기: F1437이 하위 항목이 열린 상태에서 `[o]`로 설정했다. 열린 하위 항목 F1250-3-17-1과 F1250-3-19부터 F1250-3-22까지는 새 상위 항목 F1443에 속한다.
 - F1289-2-9-2: 윈도우 producer child는 page의 각 call을 표준 출력에 `call <json>` 줄로 쓰며, 객체는 `name`, `payload`, `cids`와 응답(`result` 또는 `error`)을 담는다. `RecordCallsTo`는 윈도우 child에서만 설정한다.
 - F1426-10: page-wire 기록이 case 파일에 빠진 최상위 member를 추가할 때 `steps` 줄 앞에 넣으므로, 파일의 다른 member는 바이트가 그대로이고 파일은 올바른 JSON으로 남는다.
+- F1426-11: page-wire 일괄 기록기는 test가 호출을 보낸 case만 쓴다. `PAGE_WIRE_RECORD=*`는 reader가 응답하는 모든 case의 호출을 기록하고, 기록된 호출이 없는 기록은 case를 쓰지 않으며 `skip`으로 적고, 실행기는 `not driven`으로 보고한다. 실행 목록은 case 파일을 경로로 이름 짓고 cases 폴더 밖의 경로는 무시하며, 끝나지 못한 일괄 실행은 모든 case를 원래 본문으로 되돌린다. test가 호출을 보내지 않은 기록은 case를 비우지 않으며 커밋된 step을 유지한다.
 - F1426-9: page-wire 일괄 기록기는 각 case를 그 case를 쓰는 test 파일에 귀속시키며, 그 근거는 `PAGE_WIRE_RECORD_LIST` 경로에 기록되는 실행 목록이다. 각 test 파일은 `PAGE_WIRE_RECORD=*`로 한 번씩 실행되고, 어느 파일도 쓰지 않는 case는 `not recorded`로, 두 파일이 쓰는 case는 두 파일을 이름 짓는 `defect` 행으로 보고된다.
 - F1426-8: page-wire 일괄 분류기는 시작 분할 case의 자체 step을 시작 뒤의 커밋된 step과 비교하고, 순서 변경은 flush stream(`log`, `clock`, `batch`) 안에서만 `order`로 분류하며, 어떤 크기의 커밋된 case도 읽는다. `scripts/record-page-wire-cases.mjs --classify-only`는 기록을 실행하지 않고 작업 트리를 HEAD와 비교한다.
 - F1289-2-9-6: 시작 단계가 실패하면 애플리케이션은 원인 `startup-failure`로 끝나며, Go와 Rust host는 source `host`, 실패한 단계, 오류의 텍스트를 기록하고 `startup: <step>: <error>`를 표준 오류와 애플리케이션 로그에 쓴다.

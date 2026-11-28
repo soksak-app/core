@@ -1,5 +1,6 @@
-// The run list (PAGE_WIRE_RECORD_LIST): each case that a test opens is listed as open, and each case file that a recording writes is listed
-// as write. The batch recorder attributes the cases to the test files from this list, without a search of the test sources.
+// The run list (PAGE_WIRE_RECORD_LIST): each case file that a test opens is listed as open <path>, each case file that a recording writes
+// as write <path>, and each case that a recording leaves unwritten because its wire recorded no call as skip <path>. The path is the case
+// file itself, so the batch recorder attributes a case to the test files by its folder, without a search of the test sources.
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -22,38 +23,64 @@ async function withEnv(values, run) {
   }
 }
 
-/** A case folder of one case without steps; the folder is removed by the caller. */
-function caseFolder() {
+// One step pair that the page sends: a call of ping and its reply.
+const PING = [{ call: { name: "ping", payload: {} } }, { reply: { result: "pong" } }];
+
+/** A case folder of one case named probe with the steps; the folder is removed by the caller. */
+function caseFolder(steps = []) {
   const dir = mkdtempSync(join(tmpdir(), "page-wire-list-"));
-  writeFileSync(join(dir, "probe.json"), `${JSON.stringify({ name: "probe", description: "d", replay: true, steps: [] }, null, 2)}\n`);
-  return { dir, url: pathToFileURL(`${dir}/`), list: join(dir, "list.txt") };
+  const file = join(dir, "probe.json");
+  writeFileSync(file, `${JSON.stringify({ name: "probe", description: "d", replay: true, steps }, null, 2)}\n`);
+  return { dir, file, url: pathToFileURL(`${dir}/`), list: join(dir, "list.txt") };
 }
 
-test("a run that records another case lists the case it opens and writes no case file", async () => {
-  const { dir, url, list } = caseFolder();
+test("a run that records another case lists the case file it opens and writes no case file", async () => {
+  const { dir, file, url, list } = caseFolder();
   try {
     await withEnv({ PAGE_WIRE_RECORD: "other", PAGE_WIRE_RECORD_LIST: list }, () => openPageWire("probe", url).finish());
-    assert.equal(readFileSync(list, "utf8"), "open probe\n");
+    assert.equal(readFileSync(list, "utf8"), `open ${file}\n`);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
 });
 
-test("a recording of the case lists its open and the write of its case file", async () => {
-  const { dir, url, list } = caseFolder();
+test("a recording of the case lists its open and the write of its case file, with the calls that the test drives", async () => {
+  const { dir, file, url, list } = caseFolder(PING);
   try {
-    await withEnv({ PAGE_WIRE_RECORD: "probe", PAGE_WIRE_RECORD_LIST: list }, () => openPageWire("probe", url).finish());
-    assert.equal(readFileSync(list, "utf8"), "open probe\nwrite probe\n");
+    await withEnv({ PAGE_WIRE_RECORD: "probe", PAGE_WIRE_RECORD_LIST: list }, async () => {
+      const wire = openPageWire("probe", url);
+      assert.equal(await wire.call("ping", {}), "pong");
+      await wire.finish();
+    });
+    assert.equal(readFileSync(list, "utf8"), `open ${file}\nwrite ${file}\n`);
+    assert.deepEqual(JSON.parse(readFileSync(file, "utf8")).steps, PING);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
 });
 
-test("a recording of every case ('*') lists the write of each case that the test opens", async () => {
-  const { dir, url, list } = caseFolder();
+test("a recording of every case ('*') writes each case that the test opens with the calls that it drives", async () => {
+  const { dir, file, url, list } = caseFolder(PING);
+  try {
+    await withEnv({ PAGE_WIRE_RECORD: "*", PAGE_WIRE_RECORD_LIST: list }, async () => {
+      const wire = openPageWire("probe", url);
+      assert.equal(await wire.call("ping", {}), "pong");
+      await wire.finish();
+    });
+    assert.equal(readFileSync(list, "utf8"), `open ${file}\nwrite ${file}\n`);
+    assert.deepEqual(JSON.parse(readFileSync(file, "utf8")).steps, PING);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("a recording whose test drives no call of the case writes no case file and lists it as skip", async () => {
+  const { dir, file, url, list } = caseFolder(PING);
+  const before = readFileSync(file, "utf8");
   try {
     await withEnv({ PAGE_WIRE_RECORD: "*", PAGE_WIRE_RECORD_LIST: list }, () => openPageWire("probe", url).finish());
-    assert.equal(readFileSync(list, "utf8"), "open probe\nwrite probe\n");
+    assert.equal(readFileSync(list, "utf8"), `open ${file}\nskip ${file}\n`);
+    assert.equal(readFileSync(file, "utf8"), before, "the case keeps the steps that HEAD holds");
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

@@ -1,5 +1,5 @@
-// A recording writes the calls that the page sent in their order, so a step of the case that the page no longer sends is removed, and
-// a test that fails before it finishes its case closes the case (docs/spec/cases/page-wire/README.md#reader-semantics).
+// A recording writes the calls that the page sent in their order. A recording that sent no call writes no case, so the committed steps stay,
+// and a test that fails before it finishes its case closes the case (docs/spec/cases/page-wire/README.md#reader-semantics).
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -31,12 +31,12 @@ const directoryWith = (cases) => {
 
 const STALE = [{ call: { name: "gone" } }, { reply: { result: 1 } }];
 
-test("a recording of a case that the page no longer calls writes no step of the case", async () => {
+test("a recording whose test sends no call of the case writes no case, so the committed steps stay", async () => {
   const { directory, url } = directoryWith({ "stale-case": STALE });
+  const before = readFileSync(join(directory, "stale-case.json"), "utf8");
   try {
     await withRecording("stale-case", () => openPageWire("stale-case", url).finish());
-    const written = JSON.parse(readFileSync(join(directory, "stale-case.json"), "utf8"));
-    assert.deepEqual(written.steps, [], "the recording kept a step that the page no longer sends");
+    assert.equal(readFileSync(join(directory, "stale-case.json"), "utf8"), before, "the recording wrote a case that no call of the test recorded");
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }

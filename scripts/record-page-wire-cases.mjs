@@ -1,6 +1,7 @@
 // Records again every page-wire case of a folder. Each test file of the workbench runs once with PAGE_WIRE_RECORD=* and a run list
 // (PAGE_WIRE_RECORD_LIST), so that every case the file opens is recorded and the file lists each case it opens and each case file it
-// writes (packages/workbench/test/runtime/page-wire.js). The runner attributes the cases to the files from these lists.
+// writes (packages/workbench/test/runtime/page-wire.js). The runner attributes the cases to the files from these lists. A case that a file
+// opens and does not drive is listed as skip, and the report names it as not driven.
 //
 //   node scripts/record-page-wire-cases.mjs --report FILE [--cases DIR] [--tests DIR] [--jobs N]
 //   node scripts/record-page-wire-cases.mjs --classify-only --report FILE [--cases DIR]
@@ -11,7 +12,7 @@
 // committed version (git show HEAD of the case folder). --classify-only classifies the working tree against HEAD and runs no record.
 // The script exits with 1 when a record run fails, a case has an error or is not recorded, and with 2 when the arguments are refused.
 import {execFileSync, spawn} from 'node:child_process';
-import {existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync} from 'node:fs';
+import {existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync} from 'node:fs';
 import {basename, dirname, join, relative, resolve, isAbsolute} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
@@ -224,24 +225,41 @@ function recordFile(file, logsDir, index) {
       clearTimeout(killer);
       writeFileSync(log, Buffer.concat(chunks));
       const exit = timedOut ? 'timeout' : code !== null ? String(code) : `signal ${signal}`;
-      resolvePromise({file, exit, failed: timedOut || code !== 0, log, list, error: null, opened: new Set(), written: new Set()});
+      resolvePromise({file, exit, failed: timedOut || code !== 0, log, list, error: null, opened: new Set(), written: new Set(), skipped: new Set()});
     });
   });
 }
 
-// The cases that a run opened (open <case>) and wrote (write <case>), from its run list. A line of another form is an error.
-function readRunList(list) {
+// The real path of a directory, or null when the directory does not exist.
+function realDirectory(dir) {
+  try {
+    return realpathSync(dir);
+  } catch {
+    return null;
+  }
+}
+
+// The cases that a run opened (open <path>), wrote (write <path>) or left unwritten (skip <path>), from its run list. A line names a case
+// file by its path. A case file of another folder is a case that a test opened in a folder of its own, so it is not a case of this batch
+// and is ignored. A line of another form is an error.
+function readRunList(list, casesDir) {
   const opened = new Set();
   const written = new Set();
-  if (!existsSync(list)) return {opened, written};
+  const skipped = new Set();
+  if (!existsSync(list)) return {opened, written, skipped};
   for (const line of readFileSync(list, 'utf8').split('\n')) {
     if (line === '') continue;
-    const [kind, name] = line.split(' ');
+    const space = line.indexOf(' ');
+    const kind = space < 0 ? line : line.slice(0, space);
+    const path = space < 0 ? '' : line.slice(space + 1);
+    if (!['open', 'write', 'skip'].includes(kind) || !path.endsWith('.json')) throw new Error(`the run list holds a line of an unknown form: ${JSON.stringify(line)}`);
+    if (realDirectory(dirname(path)) !== casesDir) continue;
+    const name = basename(path, '.json');
     if (kind === 'open') opened.add(name);
     else if (kind === 'write') written.add(name);
-    else throw new Error(`the run list holds a line of an unknown form: ${JSON.stringify(line)}`);
+    else skipped.add(name);
   }
-  return {opened, written};
+  return {opened, written, skipped};
 }
 
 // Runs the work of each item with at most the number of jobs at a time, and resolves with the results in the order of the items.
@@ -294,28 +312,15 @@ function classifyWorkingTree(options) {
   if (failed > 0) process.exitCode = 1;
 }
 
-async function main() {
-  const options = parseArguments(process.argv.slice(2));
-  if (insideRepository(options.report) || insideRepository(join(dirname(options.report), `${basename(options.report)}.logs`))) {
-    console.error(`the report ${options.report} is inside the repository; write it outside`);
-    process.exitCode = 2;
-    return;
-  }
-  if (options.classifyOnly) {
-    classifyWorkingTree(options);
-    return;
-  }
-  const logsDir = `${options.report}.logs`;
-  mkdirSync(dirname(options.report), {recursive: true});
-  mkdirSync(logsDir, {recursive: true});
-  const caseFiles = readdirSync(options.cases).filter((file) => file.endsWith('.json')).sort();
-  // The text of every case before the run: a failed run, or a case that two files write, returns the case to it.
-  const before = new Map(caseFiles.map((file) => [basename(file, '.json'), readFileSync(join(options.cases, file), 'utf8')]));
+// Records every test file of the batch and attributes each case of the folder to the files that open, write or skip it. Returns the rows
+// of the report and the number of test files. A failed run returns its cases to their text before the batch.
+async function recordAll(options, before, logsDir) {
+  const casesDir = realpathSync(options.cases);
   const testFiles = walk(options.tests).filter((file) => file.endsWith('.test.mjs')).sort();
   const runs = await pool(testFiles, options.jobs, (file, index) => recordFile(file, logsDir, index));
   for (const run of runs) {
     try {
-      Object.assign(run, readRunList(run.list));
+      Object.assign(run, readRunList(run.list, casesDir));
     } catch (error) {
       run.failed = true;
       run.error = error.message;
@@ -331,12 +336,15 @@ async function main() {
     if (before.has(name)) writeFileSync(path, before.get(name));
     else if (existsSync(path)) rmSync(path);
   };
+  // A run whose list cannot be read may have written any case, so every case of the batch returns to its text before the batch.
+  if (runs.some((run) => run.error !== null)) for (const name of before.keys()) restore(name);
   for (const run of runs) {
     if (run.failed) for (const name of [...run.opened, ...run.written]) restore(name);
   }
 
   const writers = new Map();
   const openers = new Map();
+  const skippers = new Map();
   const add = (map, name, run) => {
     if (!map.has(name)) map.set(name, []);
     map.get(name).push(run);
@@ -344,21 +352,23 @@ async function main() {
   for (const run of runs) {
     for (const name of run.written) add(writers, name, run);
     for (const name of run.opened) add(openers, name, run);
+    for (const name of run.skipped) add(skippers, name, run);
   }
   const result = (cells, failed) => ({row: cells.map(clean), failed});
 
   const rows = [];
   // A run that failed without a case is one row of its own: its file has no case to name.
   for (const run of runs) {
-    if (run.failed && run.opened.size === 0 && run.written.size === 0) {
+    if (run.failed && run.opened.size === 0 && run.written.size === 0 && run.skipped.size === 0) {
       const note = run.error ?? `record run exit ${run.exit}; log ${run.log}`;
       rows.push(result(['-', label(run.file), run.exit, 'record-failed', note], true));
     }
   }
-  const names = [...new Set([...before.keys(), ...writers.keys(), ...openers.keys()])].sort();
+  const names = [...new Set([...before.keys(), ...writers.keys(), ...openers.keys(), ...skippers.keys()])].sort();
   for (const name of names) {
     const writing = writers.get(name) ?? [];
     const opening = openers.get(name) ?? [];
+    const skipping = skippers.get(name) ?? [];
     const failing = opening.filter((run) => run.failed);
     if (failing.length > 0) {
       const first = failing[0];
@@ -369,11 +379,14 @@ async function main() {
       const files = writing.map((run) => label(run.file)).join(' and ');
       rows.push(result([name, label(writing[0].file), writing[0].exit, 'defect', `written by ${files}; the case is restored to its text before the run`], true));
     } else if (writing.length === 0) {
-      if (before.has(name)) {
+      if (!before.has(name)) {
+        rows.push(result([name, '-', '-', 'error', 'a test file opens the case, but the folder holds no such case'], true));
+      } else if (skipping.length > 0) {
+        const files = skipping.map((run) => label(run.file)).join(' and ');
+        rows.push(result([name, label(skipping[0].file), skipping[0].exit, 'not driven', `opened by ${files}; its wire recorded no call, so the case is not written`], true));
+      } else {
         const opened = opening.length > 0 ? `; opened by ${opening.map((run) => label(run.file)).join(' and ')}` : '';
         rows.push(result([name, '-', '-', 'not recorded', `no test file writes the case${opened}`], true));
-      } else {
-        rows.push(result([name, '-', '-', 'error', 'a test file opens the case, but the folder holds no such case'], true));
       }
     } else {
       const run = writing[0];
@@ -398,11 +411,43 @@ async function main() {
       }
     }
   }
+  return {rows, fileCount: testFiles.length};
+}
 
+async function main() {
+  const options = parseArguments(process.argv.slice(2));
+  if (insideRepository(options.report) || insideRepository(join(dirname(options.report), `${basename(options.report)}.logs`))) {
+    console.error(`the report ${options.report} is inside the repository; write it outside`);
+    process.exitCode = 2;
+    return;
+  }
+  if (options.classifyOnly) {
+    classifyWorkingTree(options);
+    return;
+  }
+  const logsDir = `${options.report}.logs`;
+  mkdirSync(dirname(options.report), {recursive: true});
+  mkdirSync(logsDir, {recursive: true});
+  const caseFiles = readdirSync(options.cases).filter((file) => file.endsWith('.json')).sort();
+  // The text of every case before the run: a failed run, or a case that two files write, returns the case to it.
+  const before = new Map(caseFiles.map((file) => [basename(file, '.json'), readFileSync(join(options.cases, file), 'utf8')]));
+  let rows;
+  let fileCount;
+  try {
+    ({rows, fileCount} = await recordAll(options, before, logsDir));
+  } catch (error) {
+    // A batch that cannot finish returns every case to its text before the batch, and its report names the error.
+    for (const file of caseFiles) {
+      const name = basename(file, '.json');
+      if (readFileSync(join(options.cases, file), 'utf8') !== before.get(name)) writeFileSync(join(options.cases, file), before.get(name));
+    }
+    rows = [{row: ['-', '-', '-', 'error', clean(`the batch stopped: ${error.message}`)], failed: true}];
+    fileCount = 0;
+  }
   const tsv = [COLUMNS, ...rows.map((entry) => entry.row)].map((row) => row.join('\t')).join('\n') + '\n';
   writeFileSync(options.report, tsv);
   const failed = rows.filter((entry) => entry.failed).length;
-  console.log(`recorded ${rows.length} rows from ${testFiles.length} test files: ${rows.length - failed} without failure, ${failed} failed; report ${options.report}`);
+  console.log(`recorded ${rows.length} rows from ${fileCount} test files: ${rows.length - failed} without failure, ${failed} failed; report ${options.report}`);
   if (failed > 0) process.exitCode = 1;
 }
 

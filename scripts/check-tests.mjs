@@ -578,7 +578,7 @@ const FEATURE_LINKS = [
     implementation: [
       { file: "scripts/record-page-wire-cases.mjs", symbol: "function recordFile(file, logsDir, index) {" },
       { file: "scripts/record-page-wire-cases.mjs", symbol: "PAGE_WIRE_RECORD: '*', PAGE_WIRE_RECORD_LIST: list}" },
-      { file: "packages/workbench/test/runtime/page-wire.js", symbol: "function listCase(kind, name) {" },
+      { file: "packages/workbench/test/runtime/page-wire.js", symbol: "function listCase(kind, caseFile) {" },
     ],
     tests: [
       { file: "scripts/test/record-page-wire-cases.test.mjs", id: "a batch records each case through the file that writes it, classifies the change against HEAD, and writes the TSV report" },
@@ -586,11 +586,28 @@ const FEATURE_LINKS = [
       { file: "scripts/test/record-page-wire-cases.test.mjs", id: "two test files that write the same case make a defect row that names both files, and the case keeps its committed text" },
       { file: "scripts/test/record-page-wire-cases.test.mjs", id: "a test file that fails restores every case it opened, including the cases it wrote before it failed" },
       { file: "scripts/test/record-page-wire-cases.test.mjs", id: "a start case that a recording creates is reported as new-start-case, and the case that names it is split" },
-      { file: "packages/workbench/test/page-wire-record-list.test.mjs", id: "a run that records another case lists the case it opens and writes no case file" },
-      { file: "packages/workbench/test/page-wire-record-list.test.mjs", id: "a recording of the case lists its open and the write of its case file" },
-      { file: "packages/workbench/test/page-wire-record-list.test.mjs", id: "a recording of every case ('*') lists the write of each case that the test opens" },
+      { file: "packages/workbench/test/page-wire-record-list.test.mjs", id: "a run that records another case lists the case file it opens and writes no case file" },
+      { file: "packages/workbench/test/page-wire-record-list.test.mjs", id: "a recording of the case lists its open and the write of its case file, with the calls that the test drives" },
+      { file: "packages/workbench/test/page-wire-record-list.test.mjs", id: "a recording of every case ('*') writes each case that the test opens with the calls that it drives" },
     ],
     expected: "The batch attributes each page-wire case to the test files that write it from the run list of the recording, runs each test file once, reports a case that no file writes as not recorded, reports a case that two files write as a defect row naming both files, and restores every case of a failed file.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1426-11",
+    implementation: [
+      { file: "packages/plugin-api/wire-case.js", symbol: 'const recording = target === "*" || target === name;' },
+      { file: "packages/workbench/test/runtime/page-wire.js", symbol: 'listCase("skip", caseFile);' },
+      { file: "scripts/record-page-wire-cases.mjs", symbol: "function readRunList(list, casesDir) {" },
+    ],
+    tests: [
+      { file: "scripts/test/record-page-wire-cases.test.mjs", id: "a case that a test file opens but does not drive is not written, and is reported as not driven" },
+      { file: "scripts/test/record-page-wire-cases.test.mjs", id: "a run list line that names a case outside the cases folder is ignored, and the batch still writes its report" },
+      { file: "scripts/test/record-page-wire-cases.test.mjs", id: "a batch whose run list cannot be read returns every case to its text, and still writes its report" },
+      { file: "packages/workbench/test/page-wire-record-list.test.mjs", id: "a recording whose test drives no call of the case writes no case file and lists it as skip" },
+      { file: "packages/workbench/test/page-wire-record-stale.test.mjs", id: "a recording whose test sends no call of the case writes no case, so the committed steps stay" },
+    ],
+    expected: "A recording writes a case only when its test sends a call of the case. A case that a test opens without driving it is listed as skip and reported as not driven, the batch reads the run list by case path and ignores a path outside the cases folder, and a batch that cannot finish returns every case to its text.",
     levels: ["unit"],
   },
   {

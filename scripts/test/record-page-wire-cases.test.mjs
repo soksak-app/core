@@ -33,9 +33,11 @@ const reply = (result) => ({reply: {result}});
 // PAGE_WIRE_RECORD names it or names every case ('*'), lists the write, and fails after the write when PAGE_WIRE_FAIL names it.
 const recordingFile = (specs) => `
 import {appendFileSync, writeFileSync} from 'node:fs';
+import {fileURLToPath} from 'node:url';
 import test from 'node:test';
 const specs = ${JSON.stringify(specs)};
-const mark = (kind, name) => { if (process.env.PAGE_WIRE_RECORD_LIST) appendFileSync(process.env.PAGE_WIRE_RECORD_LIST, kind + ' ' + name + '\\n'); };
+const casePath = (name) => fileURLToPath(new URL('../cases/' + name + '.json', import.meta.url));
+const mark = (kind, name) => { if (process.env.PAGE_WIRE_RECORD_LIST) appendFileSync(process.env.PAGE_WIRE_RECORD_LIST, kind + ' ' + casePath(name) + '\\n'); };
 function selectPageWire(name) { return name; }
 for (const name of Object.keys(specs)) {
   test('opens ' + name, () => {
@@ -43,7 +45,11 @@ for (const name of Object.keys(specs)) {
     mark('open', name);
     const target = process.env.PAGE_WIRE_RECORD ?? '';
     if (target !== '*' && target !== name) return;
-    writeFileSync(new URL('../cases/' + name + '.json', import.meta.url), JSON.stringify({name, description: 'd', replay: true, ...specs[name].members, steps: specs[name].steps}, null, 2) + '\\n');
+    if (specs[name].undriven) {
+      mark('skip', name);
+      return;
+    }
+    writeFileSync(casePath(name), JSON.stringify({name, description: 'd', replay: true, ...specs[name].members, steps: specs[name].steps}, null, 2) + '\\n');
     mark('write', name);
     if (process.env.PAGE_WIRE_FAIL === name) throw new Error('the page answered an unknown call');
   });
@@ -182,6 +188,69 @@ test('a start case that a recording creates is reported as new-start-case, and t
     assert.equal(byCase['start-9'][3], 'new-start-case');
     assert.match(byCase['start-9'][4], /written by start\.test\.mjs/);
     assert.equal(byCase.withstart[3], 'start-split');
+  } finally {
+    rmSync(f.root, {recursive: true, force: true});
+  }
+});
+
+test('a case that a test file opens but does not drive is not written, and is reported as not driven', () => {
+  const same = [step('a', {x: 1}), reply({ok: true})];
+  const f = fixture({
+    undriven: {name: 'undriven', description: 'd', replay: true, steps: same},
+    driven: {name: 'driven', description: 'd', replay: true, steps: same},
+  });
+  writeFileSync(join(f.tests, 'mixed.test.mjs'), recordingFile({
+    undriven: {steps: [], undriven: true},
+    driven: {steps: [step('a', {x: 2}), reply({ok: true})]},
+  }));
+  const report = join(f.root, 'batch.tsv');
+  try {
+    const result = run(['--cases', f.cases, '--tests', f.tests, '--report', report]);
+    assert.equal(result.status, 1, result.stderr);
+    const byCase = Object.fromEntries(rowsOf(report).slice(1).map((row) => [row[0], row]));
+    assert.equal(byCase.undriven[3], 'not driven');
+    assert.equal(byCase.undriven[1], 'mixed.test.mjs');
+    assert.match(byCase.undriven[4], /its wire recorded no call/);
+    assert.deepEqual(JSON.parse(readFileSync(join(f.cases, 'undriven.json'), 'utf8')).steps, same);
+    assert.equal(byCase.driven[3], 'other');
+  } finally {
+    rmSync(f.root, {recursive: true, force: true});
+  }
+});
+
+test('a run list line that names a case outside the cases folder is ignored, and the batch still writes its report', () => {
+  const f = fixture({probe: {name: 'probe', description: 'd', replay: true, steps: [step('a', {x: 1}), reply({ok: true})]}});
+  writeFileSync(join(f.tests, 'probe.test.mjs'), recordingFile({probe: {steps: [step('a', {x: 2}), reply({ok: true})]}}));
+  writeFileSync(join(f.tests, 'elsewhere.test.mjs'), "import {appendFileSync} from 'node:fs';\nimport test from 'node:test';\ntest('opens a case of another folder', () => {\n  if (process.env.PAGE_WIRE_RECORD_LIST) appendFileSync(process.env.PAGE_WIRE_RECORD_LIST, 'open /nonexistent-folder/keep.json\\n');\n});\n");
+  const report = join(f.root, 'batch.tsv');
+  try {
+    const result = run(['--cases', f.cases, '--tests', f.tests, '--report', report]);
+    assert.equal(result.status, 0, result.stderr);
+    const rows = rowsOf(report);
+    assert.equal(rows.length, 2, 'one header and one row for the one case of the folder');
+    assert.equal(rows[1][0], 'probe');
+    assert.equal(rows[1][3], 'other');
+  } finally {
+    rmSync(f.root, {recursive: true, force: true});
+  }
+});
+
+test('a batch whose run list cannot be read returns every case to its text, and still writes its report', () => {
+  const same = [step('a', {x: 1}), reply({ok: true})];
+  const f = fixture({
+    kept: {name: 'kept', description: 'd', replay: true, steps: same},
+    other: {name: 'other', description: 'd', replay: true, steps: same},
+  });
+  writeFileSync(join(f.tests, 'broken.test.mjs'), "import {appendFileSync, writeFileSync} from 'node:fs';\nimport {fileURLToPath} from 'node:url';\nimport test from 'node:test';\ntest('writes a case, then a list line of an unknown form', () => {\n  const list = process.env.PAGE_WIRE_RECORD_LIST;\n  const path = fileURLToPath(new URL('../cases/kept.json', import.meta.url));\n  appendFileSync(list, 'open ' + path + '\\n');\n  writeFileSync(path, JSON.stringify({name: 'kept', description: 'd', replay: true, steps: []}) + '\\n');\n  appendFileSync(list, 'bogus line\\n');\n});\n");
+  const report = join(f.root, 'batch.tsv');
+  try {
+    const result = run(['--cases', f.cases, '--tests', f.tests, '--report', report]);
+    assert.equal(result.status, 1, result.stderr);
+    assert.deepEqual(JSON.parse(readFileSync(join(f.cases, 'kept.json'), 'utf8')).steps, same, 'the case the run wrote is returned to its text');
+    assert.deepEqual(JSON.parse(readFileSync(join(f.cases, 'other.json'), 'utf8')).steps, same);
+    const rows = rowsOf(report);
+    assert.equal(rows[1][3], 'record-failed');
+    assert.match(rows[1][4], /unknown form/);
   } finally {
     rmSync(f.root, {recursive: true, force: true});
   }
