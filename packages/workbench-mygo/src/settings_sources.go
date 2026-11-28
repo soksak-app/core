@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"reflect"
 	"slices"
+	"strconv"
 )
 
 // settingsSource is a status that a data item of the shown plugin page names: its last value and the end of its observation.
@@ -162,4 +163,46 @@ func (s *Shell) statusRows(b *settingsBuilder, item DeclaredItem, plugin string)
 		row.controls = append(row.controls, control)
 	}
 	return row, nil
+}
+
+// chipSource is one entry of the value of the source of a Chip; a member that the entry lacks is nil.
+type chipSource struct {
+	Value any     `json:"value"`
+	Label *string `json:"label"`
+}
+
+// chipEntry is a chip of a Chip with source: its key, the text of its value, its label, and its value as the source sent it.
+type chipEntry struct {
+	key, label string
+	value      any
+}
+
+// sourceChips reads the chips of a Chip with source: each {value, label} with a text or number value and a text label. A value outside
+// the form shows its error through sourceRefused and gives ok false.
+func (s *Shell) sourceChips(b *settingsBuilder, item DeclaredItem, plugin string) ([]chipEntry, bool, error) {
+	const form = "[{value, label}] with a text or number value and a text label"
+	entries, encoded, ok, err := sourceValue[[]chipSource](s, b, plugin, item.Source, "Chip", form)
+	if err != nil || !ok {
+		return nil, false, err
+	}
+	chips := make([]chipEntry, 0, len(entries))
+	for _, entry := range entries {
+		var key string
+		switch value := entry.Value.(type) {
+		case string:
+			key = value
+		case float64:
+			// The key of a number is its shortest text, as the web host names it with String(value).
+			key = strconv.FormatFloat(value, 'f', -1, 64)
+		default:
+			s.sourceRefused(plugin, item.Source, "Chip", form, encoded)
+			return nil, false, nil
+		}
+		if entry.Label == nil {
+			s.sourceRefused(plugin, item.Source, "Chip", form, encoded)
+			return nil, false, nil
+		}
+		chips = append(chips, chipEntry{key: key, label: *entry.Label, value: entry.Value})
+	}
+	return chips, true, nil
 }

@@ -127,7 +127,8 @@ func (s *Shell) declaredRows(b *settingsBuilder, item DeclaredItem, plugin strin
 		// Theme stores the theme of the application, so its key is the core key theme on every page.
 		return []settingsRow{s.themeRow(b)}, nil
 	case "Chip":
-		return []settingsRow{s.chipRow(b, item)}, nil
+		row, err := s.chipRow(b, item, plugin)
+		return []settingsRow{row}, err
 	case "Badge":
 		row, err := s.badgeRow(b, item, plugin)
 		return []settingsRow{row}, err
@@ -175,18 +176,37 @@ func (s *Shell) orderRows(b *settingsBuilder, key string) ([]settingsRow, error)
 }
 
 // chipRow is the row of a Chip item: one chip per value with its label in the flow of a line, and the × of a removable chip, which runs
-// the item command with the value of the chip (docs/spec/settings.md#controls).
-func (s *Shell) chipRow(b *settingsBuilder, item DeclaredItem) settingsRow {
+// the item command with the value of the chip (docs/spec/settings.md#controls). A Chip with source takes its values from the status of
+// its source, and draws no chip while the source has no value (docs/spec/settings.md#declarations).
+func (s *Shell) chipRow(b *settingsBuilder, item DeclaredItem, plugin string) (settingsRow, error) {
 	row := settingsRow{name: item.Label, description: item.Description, list: true}
-	for _, value := range item.Values {
-		chip := b.add(SettingsControl{Name: "core.settings-tab.value-chip", Key: text(value.Value), Label: value.Label, kind: controlChip})
-		if item.Remove {
-			chip.remove = b.add(SettingsControl{Name: "core.settings-tab.row-act", Key: text(value.Value), Label: value.Label + " 빼기",
-				Command: settingCommand(item.Command, map[string]any{"value": value.Value}), kind: controlButton})
-		}
-		row.controls = append(row.controls, chip)
+	type chip struct {
+		key, label string
+		value      any
 	}
-	return row
+	var chips []chip
+	if item.Source == "" {
+		for _, value := range item.Values {
+			chips = append(chips, chip{key: value.Value, label: value.Label, value: value.Value})
+		}
+	} else {
+		entries, ok, err := s.sourceChips(b, item, plugin)
+		if err != nil || !ok {
+			return row, err
+		}
+		for _, entry := range entries {
+			chips = append(chips, chip{key: entry.key, label: entry.label, value: entry.value})
+		}
+	}
+	for _, each := range chips {
+		control := b.add(SettingsControl{Name: "core.settings-tab.value-chip", Key: text(each.key), Label: each.label, kind: controlChip})
+		if item.Remove {
+			control.remove = b.add(SettingsControl{Name: "core.settings-tab.row-act", Key: text(each.key), Label: each.label + " 빼기",
+				Command: settingCommand(item.Command, map[string]any{"value": each.value}), kind: controlButton})
+		}
+		row.controls = append(row.controls, control)
+	}
+	return row, nil
 }
 
 // declaredControl is the control of the component of an item, which stores its value under key.

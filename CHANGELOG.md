@@ -10,6 +10,7 @@
 - F1250-3-1: The debug switch of the diagnostics page declares the command `core.settings.debug` and the source status `core.diagnostics`, which both hosts publish from the rule the switch shows.
 - F1250-5: Verified that every core page is declared in `packages/workbench/workbench.json`.
 - F1316-34: F1318 has a feature link to the chrome-name test of the mygo settings, so the completed-item audit accepts it.
+- F1250-4-13-4: mygo draws a Chip with source from the status that a surface of its plugin sends, and refuses a value outside its form through the error display.
 - F1316-33: F1311 has a feature link to the package file list and the two staging tests, so the completed-item audit accepts it.
 - F1290-22-4: The removal confirmation of a row of the web project home has the error tint, as the design launcher does.
 - F1290-33-1: The notice center filter row draws through the component noticeFilterRow in components_notice.go, so notice_center_draw.go no longer calls the row primitive itself.
