@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-28
+- F1334-1: The home shows the clone button for a git address that matches no project, as the spec states.
 - F1334: Registered the mygo parity of the settings and home elements that the shared exposure copy declares (F1334-1 to F1334-5).
 - F1217-9-2-4: The test-support fixture plugins of the workbench name the maker that the plugin manifest requires, so the group fixtures load.
 - F1321-6-3: The undo toast names a Segmented value by its option label, so a change shows `모드: 밝음 → 어두움` instead of the raw value.

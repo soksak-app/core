@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-28
+- F1334-1: 맞는 프로젝트가 없는 git 주소에 홈이 spec대로 clone 버튼을 보인다.
 - F1334: 공유 exposure 사본이 선언한 설정과 홈 element의 mygo 대응을 등록했다(F1334-1부터 F1334-5).
 - F1217-9-2-4: workbench test-support fixture plugin이 plugin manifest가 요구하는 maker를 적어, group fixture가 load된다.
 - F1321-6-3: 실행 취소 toast는 Segmented 값을 옵션 label로 적어, 변경을 `모드: 밝음 → 어두움`으로 보인다(원래 값이 아니다).

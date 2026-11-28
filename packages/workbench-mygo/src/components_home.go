@@ -81,6 +81,10 @@ func (s *Shell) drawHomeNoRows(c *ui.Context) {
 		return
 	}
 	if !strings.HasPrefix(query, "/") && !strings.HasPrefix(query, "~") {
+		if isGitAddress(query) {
+			s.drawHomeGitRow(c, query)
+			return
+		}
 		ui.Text(s.binder.Name(c, "core.home.no-results", ""), fmt.Sprintf("“%s”와 맞는 프로젝트가 없다.", query)).LineHeight(s.metrics.lineHeight).
 			FontSize(s.textControl()).TextColor(s.palette.Muted)
 		return
@@ -93,6 +97,24 @@ func (s *Shell) drawHomeNoRows(c *ui.Context) {
 		ui.Text(c, query).SingleLine().Ellipsis("…").Font(debugMonoFont).LineHeight(m.lineHeight).FontSize(m.setText).TextColor(s.palette.Muted).FillWidth()
 		s.uiButton(c, s.binder.Press(c, "core.home.path", "core.home.open-path", query, map[string]any{"path": query}), "열기", true)
 	})
+}
+
+// drawHomeGitRow draws the git address that matches no project, in mono, with the button that clones it (docs/spec/projects.md#project-folder).
+func (s *Shell) drawHomeGitRow(c *ui.Context, address string) {
+	m := s.metrics
+	ui.Row(c).Role(ui.RoleGroup).FillWidth().Gap(m.homeEmptyGap).AlignItems(ui.Center).
+		Padding(m.homeEmptyPadY, m.homeEmptyPadX, m.homeEmptyPadY, m.homeEmptyPadX).
+		Radius(s.radiusSmall()).Border(s.palette.BorderWidth, s.palette.Edge).Children(func() {
+		ui.Text(c, address).SingleLine().Ellipsis("…").Font(debugMonoFont).LineHeight(m.lineHeight).FontSize(m.setText).TextColor(s.palette.Fg).FillWidth()
+		s.uiButton(c, s.binder.Press(c, "core.home.clone", "core.home.clone", address, map[string]any{"address": address}), "git 저장소 가져오기", true)
+	})
+}
+
+// isGitAddress tells whether a query is a git address: it starts with https://, http://, ssh:// or git@, or it ends with .git
+// (docs/spec/projects.md#project-folder).
+func isGitAddress(query string) bool {
+	return strings.HasPrefix(query, "https://") || strings.HasPrefix(query, "http://") || strings.HasPrefix(query, "ssh://") ||
+		strings.HasPrefix(query, "git@") || strings.HasSuffix(query, ".git")
 }
 
 // drawHomeRow draws one row: the confirm state of a removal, or the letter square, the name, the badge, the path, the space count, the day, and
