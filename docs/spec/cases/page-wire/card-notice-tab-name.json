@@ -3,127 +3,8 @@
   "description": "The page reads the workspace of two tabs in one card, the active tab and a second tab, so a notice of the second tab names that tab on its card line and core.grid reports the notice of the card.",
   "replay": false,
   "reason": "The case checks how the page delivers a core status whose read answers later; the producer runs the workspace role reads in the role state cases.",
+  "start": "start-6ca38b24",
   "steps": [
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "snapshot"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "common": {},
-          "pluginData": {},
-          "projects": [
-            {
-              "id": "prj-aaaaaa",
-              "title": "project",
-              "root": "/work/project",
-              "identity": "id",
-              "color": "#fff",
-              "named": 2,
-              "activeSpaceId": "spc-aaaaaa",
-              "spaces": [
-                {
-                  "id": "spc-aaaaaa",
-                  "title": "SPACE1",
-                  "layout": {
-                    "focusedId": "main",
-                    "named": 0,
-                    "windowSidebars": {},
-                    "sidebars": {},
-                    "leader": "main",
-                    "lastCard": 1,
-                    "state": {
-                      "root": {
-                        "card": "main",
-                        "data": {
-                          "tabs": [
-                            {
-                              "id": "tab-aaaaa1",
-                              "plugin": "fixture",
-                              "title": "fixture",
-                              "origin": {
-                                "directory": null
-                              },
-                              "role": null
-                            },
-                            {
-                              "id": "tab-aaaaa2",
-                              "plugin": "fixture",
-                              "title": "second",
-                              "origin": {
-                                "directory": null
-                              },
-                              "role": null
-                            }
-                          ],
-                          "activeId": "tab-aaaaa1"
-                        }
-                      }
-                    }
-                  }
-                }
-              ],
-              "settings": {}
-            }
-          ],
-          "open": []
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "tabState"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "notices"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "tabSessions"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": []
-      }
-    },
-    {
-      "call": {
-        "name": "windowReady"
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
     {
       "call": {
         "name": "workspace",
@@ -152,7 +33,7 @@
     },
     {
       "reply": {
-        "result": null
+        "result": "$notices-bytes"
       }
     },
     {
@@ -170,7 +51,7 @@
               "fields": {
                 "class": "input",
                 "level": "debug",
-                "count": 1
+                "count": "<measured>"
               }
             },
             {
@@ -182,7 +63,7 @@
               "fields": {
                 "class": "lifecycle",
                 "level": "info",
-                "count": 1
+                "count": "<measured>"
               }
             }
           ]
@@ -203,13 +84,18 @@
   "variables": {
     "notice-at-1": {
       "type": "string",
-      "example": "2026-11-27T13:28:15.010+09:00",
+      "example": "2026-11-29T08:52:39.859+09:00",
       "source": "page"
     },
     "page-identity": {
       "type": "string",
       "example": "6571a40e-6d32-4c55-9632-3f4f321f53e5",
       "source": "page"
+    },
+    "notices-bytes": {
+      "type": "number",
+      "example": 2,
+      "source": "host"
     }
   }
 }

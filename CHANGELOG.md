@@ -45,6 +45,7 @@
 - F1289-2-4: The page-wire cases that start the settings page record its startup `appearance` query, which the page sends before `setTheme`.
 - F1592: The tests of appearance_test.go, appearance_test.rs declare their host contract cases, which the spec defines with the scope of their host coverage.
 - F1492: The host call refusal check calls the keychain writes `secret_set` and `secret_delete` from a plugin view and expects each host's surface refusal text.
+- F1620: The page-wire cases `card-notice-tab-name` and `core-status-resolved-read` name their start cases again, recorded from their tests. The test of the core status reads declares the two role replies in order, because a recording answers from the declared replies.
 - F1619: The page-wire cases `page-wire-reader-log-order`, `page-wire-reader-held-order` and `library-plugins-list-settings-plugins-state` hold their `log` batch steps again. The clock strip (F1500) removed these batch steps with the clock steps; a batch that the page sends is a call of the case, so only the clock steps stay out.
 - F1590: The pagewire Go tests declare their host contract cases, which the spec defines for the Go hosts.
 - F1334-8: A view request wakes the tests that wait for it when the request is recorded, so a wait with no pending step no longer depends on an unrelated event (`TestAViewRequestWakesTheWaitingTest`).
