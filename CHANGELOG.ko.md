@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-28
+- F1250-4-13-16: web 설정 탭이 mygo처럼 데이터 컴포넌트의 형식 밖 member를 가진 source 항목을 거부하고, 공유 source 거부 case가 데이터 컴포넌트마다 하나씩 둔다.
 - F1217-18-9-4: card 머리의 group 이름이 `fg2`로 그려진다.
 - F1316-48: mygo workbench layout lane가 settings_segment_box_test.go을(를) claim해 테스트 목록이 이를 센다.
 - F1250-4-13-15: mygo가 설정 탭의 숫자를 web host처럼 JavaScript의 text로 쓰고, 두 host가 docs/spec/cases/number-texts.json의 case를 실행한다.

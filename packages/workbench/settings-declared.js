@@ -72,16 +72,18 @@ export function showPluginSources(plugin, changed) {
 }
 
 const isText = (value) => typeof value === "string";
-const isList = (value, row) => Array.isArray(value) && value.every((entry) => entry !== null && typeof entry === "object" && row(entry));
+// An entry with a member that the form does not name is outside the form (docs/spec/settings.md#declarations).
+const isList = (value, members, row) => Array.isArray(value) && value.every((entry) => entry !== null && typeof entry === "object"
+  && Object.keys(entry).every((name) => members.includes(name)) && row(entry));
 
 /** The value form of a plugin status for each data component (docs/spec/settings.md#controls), as the text of its form. */
 const PLUGIN_FORMS = {
   Badge: ["[{label, tone}] with a tone of ok, warn, acc or neutral",
-    (value) => isList(value, (entry) => isText(entry.label) && ["ok", "warn", "acc", "neutral"].includes(entry.tone))],
+    (value) => isList(value, ["label", "tone"], (entry) => isText(entry.label) && ["ok", "warn", "acc", "neutral"].includes(entry.tone))],
   Chip: ["[{value, label}] with a text or number value and a text label",
-    (value) => isList(value, (entry) => (isText(entry.value) || Number.isFinite(entry.value)) && isText(entry.label))],
+    (value) => isList(value, ["value", "label"], (entry) => (isText(entry.value) || Number.isFinite(entry.value)) && isText(entry.label))],
   Status: ["[{id, label, path, state}] of texts with a state of ok, diff, missing or error",
-    (value) => isList(value, (entry) => isText(entry.id) && isText(entry.label) && isText(entry.path) && Object.hasOwn(PLUGIN_STATE_BADGES, entry.state))],
+    (value) => isList(value, ["id", "label", "path", "state"], (entry) => isText(entry.id) && isText(entry.label) && isText(entry.path) && Object.hasOwn(PLUGIN_STATE_BADGES, entry.state))],
 };
 
 /**

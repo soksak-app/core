@@ -105,15 +105,17 @@ test("a status value outside the form writes the value of each case of the share
   assert.ok(cases.length >= 3, `source-refusals.json holds ${cases.length} cases, fewer than three`);
   const sources = { Badge: "probe.badges", Chip: "probe.chips", Status: "probe.rows" };
   await ctx.run("core.settings-tab.plugin", { plugin: "probe" });
+  const shown = [];
   for (const each of cases) {
     const source = sources[each.component];
     assert.ok(source, `no item of the page is a ${each.component}`);
     // The surface sends the parsed value of the case, as the state module of a plugin sends a value.
     await send(source, JSON.parse(each.sent));
     const error = tabErrors().find((entry) => entry.key === `settings-source:${source}`);
-    assert.equal(error?.text, `plugin probe status ${source}: ${each.error}`, each.name);
+    shown.push({ name: each.name, error: error?.text ?? null });
     await send(source, []);
   }
+  assert.deepEqual(shown, cases.map((each) => ({ name: each.name, error: `plugin probe status ${sources[each.component]}: ${each.error}` })));
 });
 
 test("a chip of a number value is keyed by the text of each case of the number texts", async () => {
