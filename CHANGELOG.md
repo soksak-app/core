@@ -5,6 +5,7 @@
 
 ## 2026-11-28
 - F1404-1-5: The page-wire case `background-session-race-subscription` records the cleanup's surfaceFocus null, and the race test flushes the page log before its wire finishes. The recorder takes the surfaceFocus reply from `keyboard-dialog.json`.
+- F1401: 
 - F1291-2: The list of the sets reads its full width from the declared chrome metric `fill`, as the design sets `.sets` to the full width.
 - F1298-3-3: The runtime log test of another generation declares its contract case `view.log.refuses-another-generation`, which the declaration of F1288 provides on the series head.
 - F1404-1-3-2: The case `overlay-none` holds no filter again, and `plane-sidebar-head` selects its own case `plane-sidebar-head`, which records the `notificationState` call of the plane.

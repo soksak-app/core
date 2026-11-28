@@ -680,6 +680,17 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1401-1",
+    implementation: [
+      { file: "packages/workbench/exposure.json", symbol: "\"value\": { \"type\": \"string\", \"secret\": true }" },
+    ],
+    tests: [
+      { file: "packages/workbench-mygo/src/secret_params_test.go", id: "TestTheWatcherOfARunReceivesTheSecretMarkNotTheValue" },
+    ],
+    expected: "The declared core.settings.secret.set command marks its value as a secret parameter, and the watcher of its run receives the secret mark.",
+    levels: ["unit"],
+  },
+  {
     id: "F1346",
     implementation: [
       { file: "packages/workbench-mygo/src/host_calls.go", symbol: "func (c *Calls) CallInOrder(" },

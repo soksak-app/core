@@ -2473,7 +2473,7 @@
           "properties": {
             "plugin": { "type": "string" },
             "key": { "type": "string" },
-            "value": { "type": "string" }
+            "value": { "type": "string", "secret": true }
           },
           "required": ["plugin", "key", "value"]
         },

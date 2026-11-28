@@ -8,14 +8,15 @@ import (
 )
 
 // A secret parameter (docs/spec/exposure.md#command-parameters) reaches its command with its value, and the watcher of the run
-// receives the members with the secret mark in its place.
+// receives the member with the secret mark in its place. The command is the declared core.settings.secret.set, whose value is secret.
 func TestTheWatcherOfARunReceivesTheSecretMarkNotTheValue(t *testing.T) {
-	declared := &Declarations{Commands: map[string]bool{"probe.store": true}, params: map[string]json.RawMessage{
-		"probe.store": json.RawMessage(`{"type":"object","properties":{"token":{"type":"string","secret":true},"label":{"type":"string"}},"required":["token"]}`),
-	}}
+	declared, err := Declared()
+	if err != nil {
+		t.Fatal(err)
+	}
 	registry := NewRegistry(declared)
 	var received string
-	registry.Command("probe.store", func(params json.RawMessage) (any, error) {
+	registry.Command("core.settings.secret.set", func(params json.RawMessage) (any, error) {
 		received = string(params)
 		return nil, nil
 	})
@@ -24,13 +25,13 @@ func TestTheWatcherOfARunReceivesTheSecretMarkNotTheValue(t *testing.T) {
 		observed = append(observed, name+" "+string(params))
 		return func(any, error) {}
 	})
-	if _, err := registry.Run("probe.store", json.RawMessage(`{"token":"SECRET-VALUE","label":"visible"}`)); err != nil {
+	if _, err := registry.Run("core.settings.secret.set", json.RawMessage(`{"plugin":"probe","key":"token","value":"SECRET-VALUE"}`)); err != nil {
 		t.Fatal(err)
 	}
 	if !strings.Contains(received, "SECRET-VALUE") {
 		t.Fatalf("the command received %s, want the value of the secret parameter", received)
 	}
-	want := []string{`probe.store {"label":"visible","token":"<secret>"}`}
+	want := []string{`core.settings.secret.set {"key":"token","plugin":"probe","value":"<secret>"}`}
 	if !slices.Equal(observed, want) {
 		t.Fatalf("the watcher observed %q, want %q", observed, want)
 	}
