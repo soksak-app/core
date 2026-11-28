@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-28
+- F1291-3: The declaration test expects `language` among the global keys, as `workbench.json` declares it.
 - F1404-1-2-1-1: A page-wire recording names the menu language of the `setMenuLanguage` call as a page variable of type string, `language-N`, so the recorded value does not depend on the locale of the test process.
 - F1411-1: The Go registry case of the language manifest declares the tests of `registry_index_fields_test.go` as well as `registry_test.go`, so it expects 14 tests, the number that the package runs.
 - F1289-2-9-2: The windowed producer contract (child process, notice and ack lines, call lines with the host reply) is in the page-wire spec; the child and its Red test are next.
