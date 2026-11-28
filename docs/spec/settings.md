@@ -138,7 +138,7 @@ Group `테마`, description `테마가 색과 형태의 기본값을 정하고, 
 | Label | Control | Choices | Default | Scope |
 | --- | --- | --- | --- | --- |
 | `테마` | Swatches | The ten themes `midnight`, `nord`, `solar`, `forest`, `ember`, `slate`, `mist`, `grape`, `sand` and `paper`; each swatch shows the theme colors and its name | `midnight` | common and project |
-| `모드` | Segment | `어두움` (`dark`), `밝음` (`light`) | `어두움` | common and project |
+| `모드` | Select | `어두움` (`dark`), `밝음` (`light`) | `어두움` | common and project |
 
 The status tokens `ok` and `warn` take the values of the design file `settings-36 11.html`, lines 592 to 594, for each mode: dark `ok` `#4cc38a` and `warn` `#f0a33a`, light `ok` `#17784c` and `warn` `#9e5000`. Every theme declares both tokens for both modes with these values in `workbench.json`. The settings set them on the root with the other colors, and the success and warning notice icons draw them.
 
@@ -173,7 +173,7 @@ Group `프로젝트`, description `프로젝트를 여는 방식. 모든 프로�
 
 | Label | Control | Choices | Default | Scope |
 | --- | --- | --- | --- | --- |
-| `열기 방식` | Segment | `별도 창` (`windows`), `현재 창의 새 탭` (`tabs`) | `별도 창` | global only |
+| `열기 방식` | Select | `별도 창` (`windows`), `현재 창의 새 탭` (`tabs`) | `별도 창` | global only |
 
 Group `프로젝트 폴더`, description `새 프로젝트와 Git 저장소 가져오기가 시작하는 폴더. 모든 프로젝트에 적용된다.`
 
@@ -418,7 +418,7 @@ An item names its component from the [component set](#controls). An item has `ke
 - a core theme default whose token is not a shape or color key that every theme of the catalog declares;
 - a Segmented `icons` whose key is not one of its values, or whose value is not a name of the icon map of `workbench.json`; a Button `icon` that is not a name of that map; a Text `placeholder` that is not text;
 - a component of the data set with `commands` that is missing, empty, or lists a name that is not a command name;
-- a Segmented or a Select without `values`, a Segmented with fewer than 2 or more than 3 values, a Select with fewer than 4 values, values that are not all distinct non-empty strings or all distinct finite numbers, or a `default` that is not one of the values;
+- a Segmented or a Select without `values`, a Segmented with fewer than 2 or more than 3 values, a Select with fewer than 2 values, values that are not all distinct non-empty strings or all distinct finite numbers, or a `default` that is not one of the values;
 - a Toggle `default` that is not a boolean; an Order `default` that does not hold the four sides, each once; an Order `rowControls` that is not a list of `"toggle"` and `{"select": "sidebar-sets", "prefix"}` entries, where the prefix is a text, or a `note` other than `focus`; a Theme `default` that is not a theme name;
 - a Number or Slider whose `min` or `max` is not an integer, whose `min` is not below `max`, or whose `default` is not an integer from `min` to `max`; a Slider also needs an integer `step` and a `unit`;
 - a Text whose `kind` is not `text` or `address`; a Text of kind `text` without an integer `maxLength` of at least 1, or whose `default` is not a non-empty string of at most `maxLength` characters; a Text of kind `address` with a `maxLength`, or whose `default` is not empty or an `http` or `https` address of at most 2048 characters.
@@ -438,7 +438,7 @@ The settings tab draws each item with the component that its declaration names. 
 | Section | a declared section: `id`, `label`, `description`?, `items` | the group of the design: the title, the description, which wraps within `set-grp-d-w` (600), the rows in one box, and no separator line; a component that draws its own card, such as an Order, sits inside the box, as the side list of the design's sideGridC sits in its `.c-card`; a part that the design draws under the box, such as the shortcut line or a fix button, follows the box. Every section of the tab, on a core page, a plugin page, a declared page, the sets page and the search result, is a Section; a section without a title is the plugin information box under the page head | none |
 | Toggle | `key` or `source`, `command` | a boolean value | `core.settings.change {key, value, scope}`, or `command` when `source` is set |
 | Segmented | `key`, `values`, `icons`? (a map from a value to a name of the icon map of `workbench.json`) | two or three values, in the declared order; the values are all text or all finite numbers, the type of the setting (a number setting takes numbers, such as decimal sizes) | `core.settings.change {key, value, scope}` |
-| Select | `key`, `values` or `category` | four or more values, one option per value in the declared order, all text or all finite numbers; a `category` select takes no `default`, `values` or range prop and lists the loaded and enabled plugins of the category by name ([plugin categories](plugins.md#plugin-categories)) | `core.settings.change {key, value, scope}` |
+| Select | `key`, `values` or `category` | two or more values, one option per value in the declared order, all text or all finite numbers; a `category` select takes no `default`, `values` or range prop and lists the loaded and enabled plugins of the category by name ([plugin categories](plugins.md#plugin-categories)) | `core.settings.change {key, value, scope}` |
 | Text | `key`, `kind` (`text` or `address`), `maxLength` (required for `text`, none for `address`), `placeholder`?, `validate`? (a function of the typed value that gives the message shown while typing) | one line; stores its value on Enter and on blur. A value that `validate` gives a message for is not stored: the field keeps the typed text, shows the message as the element `core.settings-tab.text-error` and runs no command. An `address` is empty or an `http` or `https` address with a host and of at most 2048 characters; another address is refused the same way | `core.settings.change {key, value, scope}` |
 | Number | `key`, `min`, `max`, `step`?, `unit`? | a stepper `− value unit +` in one 28-point box; an integer from `min` to `max` | `core.settings.change {key, value, scope}` |
 | Slider | `key`, `min`, `max`, `step`, `unit` | all four required; `min` is below `max`; the value is an editable number box with the unit inside it, and a drag runs the command once at the release; typing in the box runs the same command | `core.settings.change {key, value, scope}` |

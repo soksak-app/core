@@ -138,7 +138,7 @@
 | 라벨 | 컨트롤 | 선택지 | 기본값 | 범위 |
 | --- | --- | --- | --- | --- |
 | `테마` | 견본 | 열 개 테마 `midnight`, `nord`, `solar`, `forest`, `ember`, `slate`, `mist`, `grape`, `sand`, `paper`. 각 견본은 테마 색과 이름을 보인다 | `midnight` | 전역과 프로젝트 |
-| `모드` | 세그먼트 | `어두움`(`dark`), `밝음`(`light`) | `어두움` | 전역과 프로젝트 |
+| `모드` | 셀렉트 | `어두움`(`dark`), `밝음`(`light`) | `어두움` | 전역과 프로젝트 |
 
 상태 토큰 `ok`과 `warn`은 디자인 파일 `settings-36 11.html`의 592행부터 594행까지의 값을 모드별로 가진다: 어두움은 `ok` `#4cc38a`, `warn` `#f0a33a`이고, 밝음은 `ok` `#17784c`, `warn` `#9e5000`이다. 모든 테마는 두 모드의 두 토큰을 이 값으로 `workbench.json`에 선언한다. 설정은 이를 다른 색과 함께 루트에 설정하며, 성공과 경고 알림 아이콘이 이를 그린다.
 
@@ -173,7 +173,7 @@
 
 | 라벨 | 컨트롤 | 선택지 | 기본값 | 범위 |
 | --- | --- | --- | --- | --- |
-| `열기 방식` | 세그먼트 | `별도 창`(`windows`), `현재 창의 새 탭`(`tabs`) | `별도 창` | 전역 전용 |
+| `열기 방식` | 셀렉트 | `별도 창`(`windows`), `현재 창의 새 탭`(`tabs`) | `별도 창` | 전역 전용 |
 
 묶음 `프로젝트 폴더`, 설명 `새 프로젝트와 Git 저장소 가져오기가 시작하는 폴더. 모든 프로젝트에 적용된다.`
 
@@ -418,7 +418,7 @@ host가 없는 browser 애플리케이션에서는 페이지가 불러온 플러
 - 핵심 테마 기본값의 토큰을 카탈로그의 모든 테마가 선언하지 않는 경우;
 - Segmented의 `icons` 키가 값 중 하나가 아니거나 값이 `workbench.json` 아이콘 맵의 이름이 아닌 경우; Button의 `icon`이 그 맵의 이름이 아닌 경우; Text의 `placeholder`가 텍스트가 아닌 경우;
 - 데이터 컴포넌트의 `commands`가 없거나, 비어 있거나, 명령 이름이 아닌 이름을 나열하는 경우;
-- Segmented나 Select에 `values`가 없거나, Segmented의 값이 2개 미만이거나 3개 초과이거나, Select의 값이 4개 미만이거나, 값이 모두 서로 다른 비어 있지 않은 문자열이거나 모두 서로 다른 유한한 수가 아니거나, `default`가 값 중 하나가 아닌 경우;
+- Segmented나 Select에 `values`가 없거나, Segmented의 값이 2개 미만이거나 3개 초과이거나, Select의 값이 2개 미만이거나, 값이 모두 서로 다른 비어 있지 않은 문자열이거나 모두 서로 다른 유한한 수가 아니거나, `default`가 값 중 하나가 아닌 경우;
 - Toggle의 `default`가 불리언이 아닌 경우; Order의 `default`가 네 방향을 각각 한 번씩 담지 않는 경우; Order의 `rowControls`가 `"toggle"`과 `{"select": "sidebar-sets", "prefix"}` 항목의 목록이 아니거나(prefix는 글이어야 한다), `note`가 `focus`가 아닌 경우; Theme의 `default`가 테마 이름이 아닌 경우;
 - Number 또는 Slider의 `min` 또는 `max`가 정수가 아니거나, `min`이 `max`보다 작지 않거나, `default`가 `min`부터 `max`까지의 정수가 아닌 경우. Slider는 정수 `step`과 `unit`도 필요하다;
 - Text의 `kind`가 `text` 또는 `address`가 아닌 경우. `text`인 Text에 1 이상의 정수 `maxLength`가 없거나, `default`가 `maxLength`자 이하의 비어 있지 않은 문자열이 아닌 경우. `address`인 Text에 `maxLength`가 있거나, `default`가 비어 있거나 2048자 이하의 `http` 또는 `https` 주소가 아닌 경우.
@@ -438,7 +438,7 @@ host가 없는 browser 애플리케이션에서는 페이지가 불러온 플러
 | Section | 선언된 섹션: `id`, `label`, `description`?, `items` | 디자인의 그룹: 제목, `set-grp-d-w`(600) 안에서 줄바꿈하는 설명, 상자 하나에 든 행, 구분선 없음. Order처럼 자기 카드를 그리는 컴포넌트는 상자 안에 든다. 디자인의 sideGridC가 변 목록을 `.c-card`로 감싸는 것과 같다. 단축키 줄이나 고치기 버튼처럼 디자인이 상자 아래에 그리는 부분은 상자 뒤에 온다. 코어 페이지, 플러그인 페이지, 선언된 페이지, 세트 페이지, 찾기 결과에 있는 탭의 모든 섹션은 Section이다. 제목이 없는 섹션은 페이지 머리 아래의 플러그인 정보 상자다 | 없음 |
 | Toggle | `key` 또는 `source`, `command` | 불리언 값 | `core.settings.change {key, value, scope}`, `source`가 있으면 `command` |
 | Segmented | `key`, `values`, `icons`?(값마다 `workbench.json` 아이콘 맵의 이름을 가진 맵) | 선언 순서의 두 개 또는 세 개 값. 값은 모두 문자열이거나 모두 유한한 수다(숫자 설정은 소수 크기처럼 수 값을 가진다) | `core.settings.change {key, value, scope}` |
-| Select | `key`, `values` 또는 `category` | 네 개 이상 값, 선언 순서대로 값마다 한 옵션. 값은 모두 문자열이거나 모두 유한한 수다; `category` 셀렉트는 `default`, `values`, 범위 속성을 가지지 않으며 그 범주의 로드되고 켜진 플러그인을 이름으로 나열한다([플러그인 범주](plugins.ko.md#plugin-categories)) | `core.settings.change {key, value, scope}` |
+| Select | `key`, `values` 또는 `category` | 두 개 이상 값, 선언 순서대로 값마다 한 옵션. 값은 모두 문자열이거나 모두 유한한 수다; `category` 셀렉트는 `default`, `values`, 범위 속성을 가지지 않으며 그 범주의 로드되고 켜진 플러그인을 이름으로 나열한다([플러그인 범주](plugins.ko.md#plugin-categories)) | `core.settings.change {key, value, scope}` |
 | Text | `key`, `kind`(`text` 또는 `address`), `maxLength`(`text`는 필수, `address`는 없음), `placeholder`?, `validate`?(입력 중 보이는 메시지를 주는 입력값의 함수) | 한 줄. Enter와 blur에서 값을 저장한다. `validate`가 메시지를 주는 값은 저장하지 않는다. 필드는 입력한 text를 남기고, 메시지를 element `core.settings-tab.text-error`로 보이며, command를 실행하지 않는다. `address`는 빈 값이거나 host가 있고 최대 2048자인 `http` 또는 `https` 주소다. 그 밖의 주소는 같은 방식으로 거부한다 | `core.settings.change {key, value, scope}` |
 | Number | `key`, `min`, `max`, `step`?, `unit`? | 28 point 상자 하나에 든 스테퍼 `− 값 단위 +`. `min`부터 `max`까지의 정수 | `core.settings.change {key, value, scope}` |
 | Slider | `key`, `min`, `max`, `step`, `unit` | 네 가지 모두 필수. `min`은 `max`보다 작다. 값은 단위를 안에 둔 편집 가능한 숫자 상자이며, 드래그는 놓을 때 명령을 한 번 실행한다. 상자에 입력하면 같은 명령을 실행한다 | `core.settings.change {key, value, scope}` |
