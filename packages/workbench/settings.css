@@ -1422,16 +1422,6 @@
   color: var(--fg2);
 }
 
-.set-order-row .select-field {
-  flex: none;
-  width: var(--set-order-select-w);
-}
-
-.set-order__note {
-  color: var(--muted);
-  font-size: var(--text-caption);
-}
-
 .set-order-row {
   display: flex;
   align-items: center;
@@ -1464,6 +1454,63 @@
 
 .set-order__buttons {
   display: flex;
+}
+
+/* .sl and .sl-r of the settings design: the side list of a sidebar group, whose rows stand directly in the card of the section
+   (docs/spec/settings.md#order-rows). Each row control after the set select takes an automatic column, then the buttons. */
+.set-side-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.set-side-row {
+  display: grid;
+  grid-template-columns: var(--set-side-n) var(--set-side-name-w) minmax(0, 1fr) var(--set-order-select-w);
+  grid-auto-flow: column;
+  grid-auto-columns: auto;
+  column-gap: var(--space-2);
+  align-items: center;
+  box-sizing: border-box;
+  min-height: var(--set-side-row-min-h);
+  padding: var(--set-side-pad-y) var(--set-side-pad-end) var(--set-side-pad-y) var(--set-side-pad-start);
+  border-top: var(--bw) solid var(--line);
+}
+
+.set-side-row:first-child {
+  border-top: 0;
+}
+
+.set-side__n {
+  color: var(--fg3);
+  font-family: var(--ui-mono-font);
+  font-size: var(--set-text-xs);
+  font-weight: 600;
+}
+
+.set-side__name {
+  font-size: var(--set-text);
+  font-weight: 600;
+}
+
+.set-side__spare {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.set-side__note {
+  color: var(--muted);
+  font-size: var(--text-caption);
+}
+
+.set-side__buttons {
+  display: flex;
+}
+
+.set-side-row .select-field {
+  width: var(--fill);
 }
 
 /* .c-themes and .c-theme of the settings design. */

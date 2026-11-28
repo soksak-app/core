@@ -2806,6 +2806,13 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1373",
+    implementation: [{ file: "packages/workbench/settings-components.js", symbol: "export function sideList" }, { file: "packages/workbench-mygo/src/components_settings.go", symbol: "func (s *Shell) drawSideList" }],
+    tests: [{ file: "packages/workbench/test/settings-side-groups.test.mjs", id: "a side list row has the grid, height, padding, separator and text of the design's .sl-r" }, { file: "packages/workbench-mygo/tests/side_order_list_test.go", id: "TestTheRowsOfASideListStandInTheCardWithTheSideListGeometry" }],
+    expected: "Every sidebar group draws its rows directly in the card of the section as the design's side list, each row at least 44 high in the grid of the design.",
+    levels: ["unit"],
+  },
+  {
     id: "F1372",
     implementation: [{ file: "packages/workbench-mygo/src/components_settings.go", symbol: "drawPluginHead" }],
     tests: [{ file: "packages/workbench-mygo/tests/settings_declared_look_test.go", id: "draws its name and its description once, in the plugin head" }, { file: "packages/workbench-mygo/tests/settings_declared_look_test.go", id: "The page of an uninstalled plugin draws its name twice" }],
@@ -18094,7 +18101,7 @@ const FEATURE_LINKS = [
       { file: "packages/workbench-mygo/src/components_settings.go", symbol: "func (s *Shell) drawSettingsGroup(c *ui.Context, group settingsGroup, pane settingsPane, last, reveal bool) {" },
     ],
     tests: [
-      { file: "packages/workbench/test/settings-side-groups.test.mjs", id: "each sidebar group of a plugin page holds one card of the four rows" },
+      { file: "packages/workbench/test/settings-side-groups.test.mjs", id: "each sidebar group of a plugin page holds the four rows of the side list directly in its card" },
       { file: "packages/workbench-mygo/tests/settings_side_groups_test.go", id: "TestTheSideGroupRowsSitInOneCard" },
     ],
     expected: "The side groups of a plugin page draw their side list in one card inside the box and their title once on both hosts.",

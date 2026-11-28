@@ -4,7 +4,6 @@ import (
 	"testing"
 
 	"github.com/egoist/mygo/ui"
-	workbench "github.com/soksak-app/core/packages/workbench-mygo/src"
 )
 
 // findRole returns the first node of the role with the label, in document order.
@@ -20,39 +19,58 @@ func findRole(nodes []ui.ElementNode, role ui.Role, label string) (ui.ElementNod
 	return ui.ElementNode{}, false
 }
 
-// The side list of the workspace page is the design's .c-order: rows of set-order-row-h, which follow each other with no gap; the
-// 1-point separator of each row after the first lies inside that height (box-sizing border-box), and the list has a 1-point
-// border. The list stands in the design card with the padding of set-row-pad-y and set-row-pad-x (docs/spec/settings.md#order-rows).
-func TestTheSideListOfTheWorkspaceIsTheDesignOrderList(t *testing.T) {
-	f := settingsSection(t, "workspace")
-	f.tester.SetSize(1200, 3200)
-	f.settle()
-	declared, err := workbench.Declared()
-	if err != nil {
-		t.Fatal(err)
-	}
-	rowH, _ := declared.Metric("set-order-row-h")
-	padY, _ := declared.Metric("set-row-pad-y")
-	padX, _ := declared.Metric("set-row-pad-x")
-	_ = padX
-	first := f.box("core.settings-tab.order", "order:sidebarOrder:1:up")
-	second := f.box("core.settings-tab.order", "order:sidebarOrder:2:up")
-	if pitch := second.Y - first.Y; pitch != float32(rowH) {
-		t.Fatalf("the rows of the side list are %v apart; want the row height %v, the separator inside it", pitch, rowH)
-	}
-	tree := f.tester.ElementTree()
-	list, ok := findRole(tree, ui.RoleList, "사이드바 순서")
+// The rows of a side list stand directly in the card of the section, as the design's .sl in its .c-card: no list box of their own and
+// no padding of the card around them. A row is set-side-row-min-h (44) high, so the rows are 44 apart; the separator of each row after
+// the first lies inside its height, so the controls of the second row sit half a border lower in it than those of the first. Its number
+// starts set-side-pad-start (14) inside the card border, and its side name starts set-side-n (18) plus space-2 (8) after the number
+// (docs/spec/settings.md#order-rows).
+func TestTheRowsOfASideListStandInTheCardWithTheSideListGeometry(t *testing.T) {
+	f := opened(t)
+	f.run("core.settings-tab.nav", map[string]any{"page": "workspace"})
+	group, ok := labelNodeOf(f.tester.ElementTree(), "사이드바")
 	if !ok {
-		t.Fatalf("no side list in the workspace page")
+		t.Fatalf("the workspace page has no group 사이드바, texts %q", f.tester.Texts())
 	}
-	if want := 4*float32(rowH) + 2; list.Bounds.H != want {
-		t.Fatalf("the side list is %v high; want 4 rows of %v and the border, %v", list.Bounds.H, rowH, want)
-	}
-	card, ok := findRole(tree, ui.RoleGroup, "사이드바 카드")
+	card, ok := labelNodeOf(group.Children, "사이드바 카드")
 	if !ok {
-		t.Fatalf("no card of the side list in the workspace page")
+		t.Fatal("the group 사이드바 holds no card of its rows")
 	}
-	if want := list.Bounds.H + 2*float32(padY) + 2; card.Bounds.H != want {
-		t.Fatalf("the card of the side list is %v high; want the list %v with padding %v and the border, %v", card.Bounds.H, list.Bounds.H, padY, want)
+	if _, ok := findRole(card.Children, ui.RoleList, "사이드바 순서"); ok {
+		t.Fatal("the card holds a list box of its own, the .c-order of the design, not the side list .sl")
+	}
+	var selects []ui.Rect
+	for _, side := range []string{"left", "right", "top", "bottom"} {
+		node, ok := exposedNode(card.Children, "core.settings-tab.link", "link:"+side+":")
+		if !ok {
+			t.Fatalf("the card has no set select of %s", side)
+		}
+		selects = append(selects, node.Bounds)
+	}
+	bw := f.palette().BorderWidth
+	for index := 1; index < len(selects); index++ {
+		want := float32(44)
+		if index == 1 {
+			want += bw / 2
+		}
+		if got := selects[index].Y - selects[index-1].Y; got != want {
+			t.Errorf("the select of row %d is %v under the select before it, want %v of set-side-row-min-h (44)", index+1, got, want)
+		}
+	}
+	if want := 4*float32(44) + 2*bw; card.Bounds.H != want {
+		t.Errorf("the card of the side list is %v high, want four rows of 44 and its border, %v", card.Bounds.H, want)
+	}
+	number, ok := textNodeOf(card.Children, "1")
+	if !ok {
+		t.Fatal("the first row draws no number")
+	}
+	if got := number.Bounds.X - card.Bounds.X; got != bw+14 {
+		t.Errorf("the number starts %v inside the card, want the border %v and set-side-pad-start (14)", got, bw)
+	}
+	name, ok := textNodeOf(card.Children, "왼쪽")
+	if !ok {
+		t.Fatal("the first row draws no side name")
+	}
+	if got := name.Bounds.X - number.Bounds.X; got != 18+8 {
+		t.Errorf("the side name starts %v after the number, want set-side-n (18) and space-2 (8)", got)
 	}
 }

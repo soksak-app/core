@@ -1,7 +1,7 @@
 // The side orders of the settings tab: the workspace order of the window sides and the window and card orders of a plugin. Each order
 // is the declared Order component (docs/spec/settings.md#order-rows); this module gives its rows their marks, controls and note.
 import { SIDE_NAMES } from "./window-sidebars.js";
-import { keyLine, order, orderRow, section, shortcutTextOf, button as componentButton } from "./settings-components.js";
+import { keyLine, orderRow, section, sideList, shortcutTextOf, button as componentButton } from "./settings-components.js";
 import { badge, chip, select, toggle, editable } from "./settings-controls.js";
 import { isOverridden, projectTitle, state, writeScope, shownValue, projectSelected } from "./settings-state.js";
 import { overridden, scopedValue } from "./settings.js";
@@ -94,7 +94,7 @@ function focusNote(side, place, plugin) {
 /** The workspace order card of the window sides: the set select and the switch of each side, with no note (docs/spec/settings.md#order-rows). */
 function workspaceSideOrder() {
   const key = "sidebarOrder";
-  return order({
+  return sideList({
     key, now: shownValue(key), labels: SIDE_NAMES, disabled: !editable(key), scope: writeScope(),
     rowMarks: (side) => rowMarks(key, side, side, null, true),
     rowControls: (side) => [linkSelect(side, null, { disabled: shownValue(side) === false }), sideSwitch(side)],
@@ -123,7 +123,7 @@ export function workspaceSideRow() {
 function pluginSideOrder(plugin, kind) {
   const key = `${plugin}.${kind}.order`;
   const prefix = kind === "win" ? "window-" : "card-";
-  return order({
+  return sideList({
     key, now: shownValue(key), labels: SIDE_NAMES, disabled: !editable(key), scope: writeScope(),
     rowMarks: (side) => rowMarks(key, side, `${prefix}${side}`, plugin, false),
     rowControls: (side) => [linkSelect(`${prefix}${side}`, plugin)],

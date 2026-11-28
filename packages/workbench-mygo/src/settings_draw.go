@@ -67,7 +67,7 @@ type settingsPane struct {
 	numBoxW, numBoxPadStart, numBoxPadEnd, unitX, textSm, textXs float32
 	// The Status (.set-status): the badge column, the vertical and the side padding of a row, and the corner of the list.
 	statusBadgeW, statusPadY, statusPadX, statusR float32
-	// orderSelectW is the width of the set select of an Order row (.set-order-row .select-field).
+	// orderSelectW is the width of the set select of a side list row (the fourth column of .set-side-row).
 	orderSelectW float32
 	// accountKindW is the width of the kind select of the new account (.set-account__kind), the token set-account-kind-w.
 	accountKindW float32
@@ -76,6 +76,9 @@ type settingsPane struct {
 	rowPadY, rowPadX, orderRowH float32
 	// orderPadStart and orderPadEnd are the padding of a row, and orderN the width of its number.
 	orderPadStart, orderPadEnd, orderN float32
+	// sideN, sideNameW, sideRowMinH and sidePadY, sidePadEnd, sidePadStart are the columns, the height and the padding of a row of a
+	// side list, the design's .sl-r.
+	sideN, sideNameW, sideRowMinH, sidePadY, sidePadEnd, sidePadStart float32
 	// grpDescW is the widest that the description of a section is (.set-group__desc).
 	grpDescW float32
 	// footH is the height of the foot of the tab with its rule, and footPadX its side padding; toastH is the height of the undo toast,
@@ -133,7 +136,9 @@ func (s *Shell) readSettingsPane() settingsPane {
 		numBoxPadEnd: metric("set-num-box-pad-end"), unitX: metric("set-unit-x"), textSm: metric("set-text-sm"), textXs: metric("set-text-xs"),
 		focusOutline: metric("focus-outline"), orderSelectW: metric("set-order-select-w"), accountKindW: metric("set-account-kind-w"),
 		rowPadY: metric("set-row-pad-y"), rowPadX: metric("set-row-pad-x"), orderRowH: metric("set-order-row-h"),
-		orderPadStart: metric("set-order-pad-start"), orderPadEnd: metric("set-order-pad-end"), orderN: metric("set-order-n"), grpDescW: metric("set-grp-d-w"),
+		orderPadStart: metric("set-order-pad-start"), orderPadEnd: metric("set-order-pad-end"), orderN: metric("set-order-n"),
+		sideN: metric("set-side-n"), sideNameW: metric("set-side-name-w"), sideRowMinH: metric("set-side-row-min-h"), sidePadY: metric("set-side-pad-y"),
+		sidePadEnd: metric("set-side-pad-end"), sidePadStart: metric("set-side-pad-start"), grpDescW: metric("set-grp-d-w"),
 		footH: metric("set-foot-h"), footPadX: metric("space-4"), toastH: metric("set-toast-h"), toastPadL: metric("set-toast-pad-l"), toastPadR: metric("space-1"), toastR: metric("set-r"),
 		columnGap: metric("space-2"), grpTitleGap: metric("set-grp-t-gap"), grpTextGap: metric("set-grp-d-gap"),
 		grpIndent: metric("set-grp-indent"), boxR: metric("set-box-r"),

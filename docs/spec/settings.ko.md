@@ -614,7 +614,9 @@ part의 상태는 이 표의 라벨과 톤으로 배지를 그리며, 색은 [�
 
 ### 순서 행
 
-목록은 행을 gap 없이 이어 담는 1 point 테두리(`line2`) 상자 하나다. 각 행은 `set-order-row-h`(32) 높이이고, 첫 행 뒤 각 행의 구분선 1 point는 그 행 윗변에서 행 높이 안에 그린다. 모든 요소가 border-box 크기이기 때문이다. 그래서 행 간격은 32이고 목록 높이는 4 × 32 + 2다. 목록을 둘러싼 카드는 `set-row-pad-y`와 `set-row-pad-x`(10, 14) 안쪽 여백과 1 point 테두리를 가지며, 디자인의 `.c-card`와 `.c-row.wide`를 따른다.
+`rowControls`가 없는 Order는 디자인의 `.c-order`(UI.order)다. 행을 gap 없이 이어 담는 1 point 테두리(`line2`) 상자 하나다. 각 행은 `set-order-row-h`(32) 높이이고, 첫 행 뒤 각 행의 구분선 1 point는 그 행 윗변에서 행 높이 안에 그린다. 모든 요소가 border-box 크기이기 때문이다. 그래서 행 간격은 32이고 목록 높이는 4 × 32 + 2다.
+
+`rowControls`가 있는 Order는 모든 사이드바 묶음이 그리는 디자인의 side list(`sideList`, `.sl`)다. 행은 자기 상자 없이, 둘레의 카드 안쪽 여백 없이 섹션 카드에 바로 놓인다. 행이 세트 select와 버튼을 담는데 32 point 행은 그것을 담지 못하기 때문이다. 각 행은 `set-side-n`(18), `set-side-name-w`(56), 남은 폭, `set-order-select-w`(200), 그 뒤 행 컨트롤마다 자동 열 하나와 버튼 열 하나로 된 grid이고, gap은 `space-2`(8)다. 행은 최소 `set-side-row-min-h`(44) 높이이고, 안쪽 여백은 위아래 `set-side-pad-y`(6), 오른쪽 `set-side-pad-end`(8), 왼쪽 `set-side-pad-start`(14)다. 첫 행 뒤 각 행의 구분선은 윗변의 1 point `line`이다. 번호는 mono 글꼴 `set-text-xs`(11), 굵기 600, `fg3`이고, 변 이름은 `set-text`(12.5), 굵기 600이다.
 
 Order 컴포넌트는 네 방향의 순서 목록을 카드 하나 안에 그린다. 순서는 `key`에 저장된 값이며, 행 하나가 변 하나다. 각 행은 왼쪽부터 다음을 보인다.
 

@@ -232,9 +232,15 @@ const COMPONENTS = {
     return { control: set.chipRow(options.map(([value, label]) => set.chip({ text: label, key: String(value),
       remove: removable ? { command: item.command, params: { value } } : null }))), wide: true };
   },
-  Order: (item, disabled) => ({
-    control: set.order({ key: item.key, now: shownValue(item.key), labels: SIDE_NAMES, disabled, scope: writeScope(), ...declaredOrderRows(item) }), wide: true,
-  }),
+  // An Order with row controls is the side list of the design, whose rows stand directly in the card of the section and are drawn again
+  // for a change of its key; an Order without them is the .c-order box in a wide row (docs/spec/settings.md#order-rows).
+  Order: (item, disabled) => {
+    const args = { key: item.key, now: shownValue(item.key), labels: SIDE_NAMES, disabled, scope: writeScope() };
+    if (item.rowControls === undefined) return { control: set.order(args), wide: true };
+    const list = set.sideList({ ...args, ...declaredOrderRows(item) });
+    list.dataset.row = item.key;
+    return { rows: [list] };
+  },
   Folder: (item, disabled) => ({ control: folderControl(item.key, disabled, item.command) }),
   Theme: (item, disabled) => ({ control: set.theme({ themes: THEMES, now: shownValue("theme"), mode: shownValue("mode"), disabled, scope: writeScope() }), wide: true }),
   Button: (item) => ({

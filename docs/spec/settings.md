@@ -614,7 +614,9 @@ The state of a part is drawn as a badge with the label and tone of this table, i
 
 ### Order rows
 
-The list is one box with a border of 1 point in `line2`, and its rows follow each other with no gap. Each row is `set-order-row-h` (32) high. The separator of each row after the first is 1 point high at the top of that row, inside its height, because every element uses border-box sizing. So the rows are 32 apart and the list is 4 × 32 + 2 high. The card around the list has the padding `set-row-pad-y` and `set-row-pad-x` (10 and 14) and a border of 1 point, as the design's `.c-card` and `.c-row.wide`.
+An Order without `rowControls` is the design's `.c-order` (UI.order): one box with a border of 1 point in `line2`, whose rows follow each other with no gap. Each row is `set-order-row-h` (32) high. The separator of each row after the first is 1 point high at the top of that row, inside its height, because every element uses border-box sizing. So the rows are 32 apart and the list is 4 × 32 + 2 high.
+
+An Order with `rowControls` is the design's side list (`sideList`, `.sl`), which every sidebar group draws: the rows stand directly in the card of the section, with no box of their own and no padding of the card around them, because a row holds a set select and buttons that a 32-point row cannot hold. Each row is a grid of the columns `set-side-n` (18), `set-side-name-w` (56), the remaining width, `set-order-select-w` (200), then one automatic column per further row control and one for the buttons, with the gap `space-2` (8). A row is at least `set-side-row-min-h` (44) high, with the padding `set-side-pad-y` (6) above and below, `set-side-pad-end` (8) on the right and `set-side-pad-start` (14) on the left. The separator of each row after the first is 1 point at its top in `line`. The number is the mono font at `set-text-xs` (11) in weight 600 and `fg3`; the side name is `set-text` (12.5) in weight 600.
 
 The Order component draws one ordered list of the four sides in one card. The order is the stored value of `key`, and each row is one side. Each row shows, from left to right:
 

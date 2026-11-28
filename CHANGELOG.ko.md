@@ -84,6 +84,7 @@
 - F1290-11-1-3: 상태 줄 글자가 두 host에서 선언된 11px mono 글꼴의 bg2 위 fg3임을 확인했다.
 - F1369: plugin API release는 sidecar, layout, tab host와 exposure port의 page-wire contract case를 게시하며, test가 게시된 각 파일을 원본과 비교한다.
 - F1372: 설치된 plugin 페이지의 mygo 테스트는 operations 상태에서 plugin을 설치됨으로 두며, 설치되지 않은 페이지를 시험하는 테스트를 더한다. 그 페이지는 이름을 제목과 미리보기 첫 줄에 그린다.
+- F1373: 모든 사이드바 묶음은 목록을 디자인의 side list로 그린다. 행은 카드에 바로 놓이고 최소 44 높이이며 디자인의 grid를 따르므로, 세트 select와 버튼이 두 번째 상자의 32 point 행을 더는 채우지 않는다.
 - F1369: plugin API release는 거부된 tab title의 view-wire case를 게시한다.
 - F1290-14-4n: 목록 사이드바의 섹션 머리 글자는 web과 mygo에서 디자인 머리 글자를 그린다: 고정폭 글꼴, 기본 글자 크기 10.5 px, 굵기 600, fg3.
 - F1290-14-4m: 창 사이드바 머리줄은 이름을 고정폭 글꼴, 기본 글자 크기 11 px, 굵기 600, fg2로 그리고, 배치 낱말을 fg3, 11.5 px로 web과 mygo에서 그린다.

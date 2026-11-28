@@ -576,36 +576,68 @@ export function search({ placeholder, now = "", kbd = null, command, params = {}
   return wrap;
 }
 
+/** The buttons ↑ and ↓ of one row of an order: ↑ is disabled on the first row and ↓ on the last; each runs command with the whole new order. */
+function moveButtons({ key, now, index, label, disabled, command, scope }) {
+  const swapped = (from, to) => { const next = [...now]; [next[from], next[to]] = [next[to], next[from]]; return next; };
+  const move = (to, iconName, title) => button({ label: `${label} ${title}`, variant: "ghost", size: "sm", icon: iconName, iconOnly: true,
+    disabled: disabled || to < 0 || to >= now.length, command, params: { key, value: to < 0 || to >= now.length ? now : swapped(index, to), scope },
+    expose: "core.settings-tab.order", key });
+  return [move(index - 1, "settings-up", "위로"), move(index + 1, "settings-down", "아래로")];
+}
+
+/** The label of each item of an order, which refuses an item that labels does not name. */
+function orderLabel(key, labels, item) {
+  if (!Object.hasOwn(labels, item)) throw new Error(`the order ${key} has the item ${item}, which has no label`);
+  return labels[item];
+}
+
 /**
- * Order: one ordered list of the items in one card (docs/spec/settings.md#order-rows). Each row shows its number, its label, the marks,
- * the note, the row controls and the buttons ↑ and ↓; the first row has ↑ disabled, the last row ↓. Each button runs command with the whole
- * new order as value. labels maps an item to its name. rowMarks, rowControls and rowNote take an item and answer its elements, its
- * elements and its note text (or null). The caller places the card and the line after its box, and draws them again for a change of key.
+ * Order: the design's .c-order, one ordered list of the items in one box (docs/spec/settings.md#order-rows). Each row shows its number, its
+ * label and the buttons ↑ and ↓. labels maps an item to its name.
  */
-export function order({ key, now, labels, disabled = false, command = "core.settings.change", scope = "common", rowMarks = () => [],
-  rowControls = () => [], rowNote = () => null }) {
+export function order({ key, now, labels, disabled = false, command = "core.settings.change", scope = "common" }) {
   const card = element("div", "set-order");
   const list = element("ol", "set-order__list");
   list.setAttribute("aria-label", "순서");
   list.dataset.key = key;
-  const swapped = (from, to) => { const next = [...now]; [next[from], next[to]] = [next[to], next[from]]; return next; };
   now.forEach((item, index) => {
-    if (!Object.hasOwn(labels, item)) throw new Error(`the order ${key} has the item ${item}, which has no label`);
+    const label = orderLabel(key, labels, item);
     const row = element("li", "set-order-row");
     row.dataset.key = `${key}:${item}`;
-    const move = (to, iconName, title) => button({ label: `${labels[item]} ${title}`, variant: "ghost", size: "sm", icon: iconName, iconOnly: true,
-      disabled: disabled || to < 0 || to >= now.length, command, params: { key, value: to < 0 || to >= now.length ? now : swapped(index, to), scope },
-      expose: "core.settings-tab.order", key });
     const buttons = element("span", "set-order__buttons");
-    buttons.append(move(index - 1, "settings-up", "위로"), move(index + 1, "settings-down", "아래로"));
-    const note = rowNote(item);
-    row.append(element("span", "set-order__n", String(index + 1)), element("span", "set-order__l", labels[item]), ...rowMarks(item));
-    if (note !== null) row.append(element("span", "set-order__note", note));
-    row.append(...rowControls(item), buttons);
+    buttons.append(...moveButtons({ key, now, index, label, disabled, command, scope }));
+    row.append(element("span", "set-order__n", String(index + 1)), element("span", "set-order__l", label), buttons);
     list.append(row);
   });
   card.append(list);
   return card;
+}
+
+/**
+ * SideList: an Order with row controls, the design's side list (.sl) of a sidebar group, whose rows stand directly in the card of the section
+ * (docs/spec/settings.md#order-rows). Each row shows its number, its side name, the marks and the note, the row controls and the buttons ↑
+ * and ↓. rowMarks, rowControls and rowNote take an item and answer its elements, its elements and its note text (or null). The caller
+ * places the list and the line after its box, and draws them again for a change of key.
+ */
+export function sideList({ key, now, labels, disabled = false, command = "core.settings.change", scope = "common", rowMarks = () => [],
+  rowControls = () => [], rowNote = () => null }) {
+  const list = element("ol", "set-side-list");
+  list.setAttribute("aria-label", "순서");
+  list.dataset.key = key;
+  now.forEach((item, index) => {
+    const label = orderLabel(key, labels, item);
+    const row = element("li", "set-side-row");
+    row.dataset.key = `${key}:${item}`;
+    const spare = element("span", "set-side__spare");
+    spare.append(...rowMarks(item));
+    const note = rowNote(item);
+    if (note !== null) spare.append(element("span", "set-side__note", note));
+    const buttons = element("span", "set-side__buttons");
+    buttons.append(...moveButtons({ key, now, index, label, disabled, command, scope }));
+    row.append(element("span", "set-side__n", String(index + 1)), element("span", "set-side__name", label), spare, ...rowControls(item), buttons);
+    list.append(row);
+  });
+  return list;
 }
 
 /** OrderRow: an Order card as one row of a list of rows, such as a search result, which carries key as data-row, so a change of key draws it again. */

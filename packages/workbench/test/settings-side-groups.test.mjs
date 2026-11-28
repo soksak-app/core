@@ -32,25 +32,35 @@ const ruleOf = (selector) => {
   return match === null ? null : match[1].replace(/\s+/g, "");
 };
 
-test("each sidebar group of a plugin page holds one card of the four rows", async () => {
+test("each sidebar group of a plugin page holds the four rows of the side list directly in its card, with no box of their own", async () => {
   await openSettingsTab(ctx);
   await ctx.run("core.settings-tab.plugin", { plugin: "alpha" });
   const windows = groupNamed("창 사이드바");
   const cards = groupNamed("카드 사이드바");
   assert.ok(windows && cards, "the page shows the window group and the card group");
   for (const group of [windows, cards]) {
-    const card = group.querySelector(":scope > .set-box > .set-order");
-    assert.ok(card, "the rows sit in one card of the group");
-    assert.equal(card.querySelectorAll(".set-order-row").length, 4, "the card holds the four rows of the list");
-    assert.equal(card.querySelector(".set-row"), null, "the card holds no inner title row");
+    const list = group.querySelector(":scope > .set-box > ol.set-side-list");
+    assert.ok(list, "the side list is the child of the card of the group");
+    assert.equal(group.querySelector(".set-order"), null, "the group draws no order box inside the card");
+    const rows = [...list.children];
+    assert.deepEqual(rows.map((row) => row.className), ["set-side-row", "set-side-row", "set-side-row", "set-side-row"]);
+    assert.deepEqual(rows.map((row) => row.querySelector(".set-side__name").textContent), ["왼쪽", "오른쪽", "위", "아래"]);
+    assert.equal(rows[0].querySelector(".set-side__n").textContent, "1");
+    assert.ok(rows[0].querySelector(":scope > .select-field"), "the set select is a cell of the row");
+    assert.equal(rows[0].querySelectorAll(":scope > .set-side__buttons > button").length, 2);
   }
 });
 
-test("the order select is set-order-select-w wide and the order card has the card border and background of the design", () => {
-  assert.match(ruleOf(".set-order-row .select-field"), /width:var\(--set-order-select-w\)/);
-  assert.equal(CHROME["set-order-select-w"], "200px");
-  assert.match(ruleOf(".set-order"), /border:var\(--bw\)solidvar\(--rule\)/);
-  assert.match(ruleOf(".set-order"), /background:var\(--card\)/);
+test("a side list row has the grid, height, padding, separator and text of the design's .sl-r", () => {
+  assert.equal(ruleOf(".set-side-list"), "margin:0;padding:0;list-style:none;");
+  assert.equal(ruleOf(".set-side-row"), "display:grid;grid-template-columns:var(--set-side-n)var(--set-side-name-w)minmax(0,1fr)var(--set-order-select-w);"
+    + "grid-auto-flow:column;grid-auto-columns:auto;column-gap:var(--space-2);align-items:center;box-sizing:border-box;min-height:var(--set-side-row-min-h);"
+    + "padding:var(--set-side-pad-y)var(--set-side-pad-end)var(--set-side-pad-y)var(--set-side-pad-start);border-top:var(--bw)solidvar(--line);");
+  assert.equal(ruleOf(".set-side-row:first-child"), "border-top:0;");
+  assert.equal(ruleOf(".set-side__n"), "color:var(--fg3);font-family:var(--ui-mono-font);font-size:var(--set-text-xs);font-weight:600;");
+  assert.equal(ruleOf(".set-side__name"), "font-size:var(--set-text);font-weight:600;");
+  assert.deepEqual(["set-side-n", "set-side-name-w", "set-side-row-min-h", "set-side-pad-y", "set-side-pad-end", "set-side-pad-start", "set-order-select-w"].map((name) => CHROME[name]),
+    ["18px", "56px", "44px", "6px", "8px", "14px", "200px"]);
 });
 
 test("a window side that the workspace hides shows the focus note in its row while the plugin links it", async () => {
@@ -59,23 +69,23 @@ test("a window side that the workspace hides shows the focus note in its row whi
   await ctx.run("core.settings.change", { key: "right", value: false, scope: "common" });
   await ctx.run("core.settings-tab.plugin", { plugin: "alpha" });
   const windows = groupNamed("창 사이드바");
-  const note = (side) => windows.querySelector(`.set-order-row[data-key$=":${side}"] .set-order__note`)?.textContent ?? null;
+  const note = (side) => windows.querySelector(`.set-side-row[data-key$=":${side}"] .set-side__note`)?.textContent ?? null;
   assert.equal(note("right"), "포커스 동안만 보임", "the hidden side with a linked set shows the note");
   assert.equal(note("left"), null, "a side that the workspace shows has no note");
   await ctx.run("core.settings.link", { place: "window-right", plugin: "alpha", set: "off", scope: "common" });
   await ctx.run("core.settings-tab.plugin", { plugin: "alpha" });
-  assert.equal(groupNamed("창 사이드바").querySelector('.set-order-row[data-key$=":right"] .set-order__note'), null, "a side the plugin does not link has no note");
+  assert.equal(groupNamed("창 사이드바").querySelector('.set-side-row[data-key$=":right"] .set-side__note'), null, "a side the plugin does not link has no note");
 });
 
-test("the workspace sidebar group draws its order as one card of four rows with the set select and the switch of each side", async () => {
+test("the workspace sidebar group draws its side list in its card, four rows with the set select and the switch of each side", async () => {
   await openSettingsTab(ctx);
   await ctx.run("core.settings-tab.nav", { page: "workspace" });
   const workspace = groupNamed("사이드바");
   assert.ok(workspace, "the workspace page shows the sidebar group");
-  const card = workspace.querySelector(":scope > .set-box > .set-order");
-  assert.ok(card, "the sidebar group holds the order as one card");
-  const rows = [...card.querySelectorAll(".set-order-row")];
-  assert.deepEqual(rows.map((row) => row.querySelector(".set-order__l").textContent), ["왼쪽", "오른쪽", "위", "아래"]);
+  const card = workspace.querySelector(":scope > .set-box > .set-side-list");
+  assert.ok(card, "the sidebar group holds the side list in its card");
+  const rows = [...card.querySelectorAll(".set-side-row")];
+  assert.deepEqual(rows.map((row) => row.querySelector(".set-side__name").textContent), ["왼쪽", "오른쪽", "위", "아래"]);
   for (const row of rows) {
     assert.equal(row.querySelectorAll('[data-expose="core.settings-tab.link"]').length, 1, "each row has its set select");
     assert.equal(row.querySelectorAll('[data-expose="core.settings-tab.side"]').length, 1, "each row has its switch");
