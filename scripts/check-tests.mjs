@@ -302,6 +302,17 @@ lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-rang
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F1455",
+    implementation: [
+      { file: "packages/workbench/test/runtime/page-wire.js", symbol: "finish: finishWire," },
+    ],
+    tests: [
+      { file: "packages/workbench/test/runtime/page-wire-record-window-state.test.mjs", id: "a recording answers windowState with the null reply of the reply table, and writes the call with that reply" },
+    ],
+    expected: "A recording writes its case file when it finishes, and the test reads the file after the finish of the recording.",
+    levels: ["unit"],
+  },
+  {
     id: "F1449",
     implementation: [
       { file: "packages/workbench/settings.js", symbol: "host.theme(pageTheme());" },

@@ -18,9 +18,10 @@ test("a recording answers windowState with the null reply of the reply table, an
     const wire = openPageWire("window-state-record", pathToFileURL(`${directory}/`));
     const reply = await wire.call("windowState");
     assert.equal(reply, null);
+    // The recording writes its case file when it finishes (page-wire.js finish), so the file is read after the finish.
+    await wire.finish();
     const written = JSON.parse(readFileSync(file, "utf8"));
     assert.deepEqual(written.steps, [{ call: { name: "windowState" } }, { reply: { result: null } }]);
-    await wire.finish();
   } finally {
     if (saved === undefined) delete process.env.PAGE_WIRE_RECORD;
     else process.env.PAGE_WIRE_RECORD = saved;
