@@ -92,38 +92,21 @@
     },
     "generated-1": {
       "type": "string",
-      "example": "p3f3e3e41-d220-431b-8e87-4fd3bfe471c1.1",
+      "example": "pa4fbf551-0497-41f5-b869-0e732f5f1caf.1",
       "source": "page"
     },
     "generated-2": {
       "type": "string",
-      "example": "3f3e3e41-d220-431b-8e87-4fd3bfe471c1",
+      "example": "a4fbf551-0497-41f5-b869-0e732f5f1caf",
+      "source": "page"
+    },
+    "language-1": {
+      "type": "string",
+      "example": "ko",
       "source": "page"
     }
   },
   "steps": [
-    {
-      "call": {
-        "name": "setTheme",
-        "payload": "$theme-1"
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "setMenuLanguage",
-        "payload": "ko"
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
     {
       "call": {
         "name": "workspace",
@@ -181,10 +164,32 @@
     },
     {
       "call": {
+        "name": "setTheme",
+        "payload": "$theme-1"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
         "name": "performance",
         "payload": {
           "action": "off"
         }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "setMenuLanguage",
+        "payload": "$language-1"
       }
     },
     {

@@ -165,7 +165,7 @@
     },
     "generated-1": {
       "type": "string",
-      "example": "p7cddbd71-8a5c-4afc-a23c-8f0f06433e85.1",
+      "example": "p0dce7851-afe6-4b64-b3f1-c24b57e0f8ef.1",
       "source": "page"
     },
     "theme-3": {
@@ -213,12 +213,27 @@
     },
     "generated-2": {
       "type": "string",
-      "example": "p7cddbd71-8a5c-4afc-a23c-8f0f06433e85.2",
+      "example": "p0dce7851-afe6-4b64-b3f1-c24b57e0f8ef.2",
       "source": "page"
     },
     "generated-3": {
       "type": "string",
-      "example": "7cddbd71-8a5c-4afc-a23c-8f0f06433e85",
+      "example": "0dce7851-afe6-4b64-b3f1-c24b57e0f8ef",
+      "source": "page"
+    },
+    "language-1": {
+      "type": "string",
+      "example": "en",
+      "source": "page"
+    },
+    "language-2": {
+      "type": "string",
+      "example": "en",
+      "source": "page"
+    },
+    "language-3": {
+      "type": "string",
+      "example": "en",
       "source": "page"
     }
   },
@@ -279,7 +294,7 @@
     {
       "call": {
         "name": "setMenuLanguage",
-        "payload": "en"
+        "payload": "$language-1"
       }
     },
     {
@@ -334,7 +349,7 @@
     {
       "call": {
         "name": "setMenuLanguage",
-        "payload": "en"
+        "payload": "$language-2"
       }
     },
     {
@@ -396,7 +411,7 @@
     {
       "call": {
         "name": "setMenuLanguage",
-        "payload": "en"
+        "payload": "$language-3"
       }
     },
     {
