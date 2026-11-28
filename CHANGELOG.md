@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-28
+- F1316-33: F1311 has a feature link to the package file list and the two staging tests, so the completed-item audit accepts it.
 - F1250-4-7-2-6: The captions of a set card on web are the help text of the design, set-text-help in fg3 at weight 400.
 - F1337-3, F1337-5: The checklist closes the catalog signature of F1217-17-24-5 and the label metric of F1294-1 as superseded by the declared stepper step and by F1291.
 - F1336-9, F1336-13: The checklist closes the toggle size of F1250-4 and the literal metric of F1294-1 as superseded by F1259-4-1 and F1291.

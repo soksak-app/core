@@ -296,6 +296,18 @@ lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-rang
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F1311",
+    implementation: [
+      { file: "packages/workbench/package.json", symbol: "components-bars.js" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/copy-frontend.test.mjs", id: "staging holds every file that a staged page reaches, in a release and in a diagnostic build" },
+      { file: "packages/workbench/test/files-list.test.mjs", id: "every file that the start document and the modules of the page import is listed in package.json files" },
+    ],
+    expected: "The package file list of the workbench lists the component modules that the staged pages import, and staging copies them.",
+    levels: ["unit"],
+  },
+  {
     id: "F1266",
     implementation: [
       { file: "packages/workbench-mygo/src/plugin_operations.go", symbol: "Folders  int             `json:\"folders\"`" },
