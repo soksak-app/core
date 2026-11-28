@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-28
+- F1404-1-3: The page-wire cases `settings-plugin-preview` and `settings-menu-count-folders` and the case `overlay-none` filter `notificationState`, which the page calls when it opens. The settings browse tests and `plane-sidebar-head` match the calls the page sends.
 - F1298-3-1: `runOnMainThread` in the Go host test helper fails a step that never runs at its deadline, naming the call site of the step.
 - F1250-3-3-5: The workbench declaration test of the mode choice passes: the web settings read the mode choices dark, light and system from settings.choices.mode.
 - F1289-2-7-4: A page-wire call after its case finished is refused with the case name, a recording refuses to start while an earlier case is open, and the recorded `surface-view-initial-project-context` case is re-recorded.

@@ -3,6 +3,7 @@
   "description": "The page reads a plugin state whose installed tty has no update and no problem, while plugins/ holds two plugin folders, so the folder count differs from the count of the installed rows.",
   "replay": false,
   "reason": "pluginsState and the plugin operations read and change the installed plugins of the configuration directory and its registry, which the Go producer builds no state for (docs/spec/cases/page-wire/README.md#limits).",
+  "filter": ["notificationState"],
   "steps": [
     {
       "call": {

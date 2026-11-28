@@ -91,7 +91,7 @@ DOM-write 수정 뒤 cohort에서 Terminal source interval은 Wails/Tauri 174/66
 - [ ] F1404-1 — P1, F1404의 일부: page-wire가 거부한 호출은 case를 선택한 파일을 검사가 통과해도 실패시키므로, page-log batch의 거부가 판정된다. 대기: 자식 F1404-1-1부터 F1404-1-6까지가 이 검사로 빨개지는 파일을 고치며, 이 항목은 마지막에 land된다.
   - [ ] F1404-1-1 — P1, F1404-1의 일부: 시작 순서의 page-wire case(`home`, `projects-switch`, `settings-installed-needs-row`, `settings-plugins-state`)가 page가 보내는 호출과 맞는다. 담당: sidebar-notice.
   - [ ] F1404-1-2 — P1, F1404-1의 일부: `compositor`와 `view-start-handoff`(titlebar 40 대 38), `overlay-routing`과 `view-events`(호출 이름)의 page-wire case가 page가 보내는 호출과 맞는다. 담당: agents-a76.
-  - [ ] F1404-1-3 — P1, F1404-1의 일부: `settings-browse-declared`, `settings-browse-maker-search`, `settings-browse-maker-segment`, `settings-plugin-preview`, `settings-menu-count-folders`, `plane-sidebar-head`의 page-wire case가 page가 보내는 호출과 맞는다. 담당: f999r.
+  - [o] F1404-1-3 — P1, F1404-1의 일부: `settings-browse-declared`, `settings-browse-maker-search`, `settings-browse-maker-segment`, `settings-plugin-preview`, `settings-menu-count-folders`, `plane-sidebar-head`의 page-wire case가 page가 보내는 호출과 맞는다. 담당: f999r.
   - [ ] F1404-1-4 — P1, F1404-1의 일부: `surface-view`와 `view-calls`의 page-wire case가 page가 보내는 호출과 맞는다. 담당: f999r.
   - [ ] F1404-1-5 — P1, F1404-1의 일부: `background-session-race`와 `card-notice-tab-name`이 거부된 batch 줄 없이 통과한다. 원인은 검사가 끝난 뒤 page가 보내는 batch 또는 null clock 응답이다. 담당: f999r.
   - [ ] F1404-1-6 — P1, F1404-1의 일부: `layout-failure-lines`, `layout-verify-state`, `presentation-failure-lines`, `page-layout-trace`의 "surface presentation failed" 줄은 검사가 확인하는 예상된 실패이거나 실패가 고쳐진다. 담당: f999r.
