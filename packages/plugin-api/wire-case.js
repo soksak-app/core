@@ -483,6 +483,9 @@ export function createWire(name, kase, shape) {
           refused = true;
           return { error: fail(`the ${subject} called ${JSON.stringify(sent)}, which the recording has no known reply for; the recording stops here`) };
         }
+        // The call is written first, so the identifiers that the page sent are named, and the reply that names them is answered with their values.
+        const recordedCallStep = recordedCall(sent);
+        for (const [value, name] of variableOf) if (!bound.has(name)) bound.set(name, value);
         const reply = answerOf(entry, sent);
         // A copy of the reply, so the known reply of the case is not marked; the copy is marked held when the test releases it.
         // A reply of the shape keeps its host variables in the recorded case; a reply of the case keeps the values that it replays.
@@ -491,7 +494,7 @@ export function createWire(name, kase, shape) {
         const recordedReply = structuredClone(entry.call === undefined ? entry.reply : reply);
         delete recordedReply.held;
         const replyStep = { reply: recordedReply };
-        recorded.push({ call: recordedCall(sent) }, replyStep);
+        recorded.push({ call: recordedCallStep }, replyStep);
         recordedReplies.push({ name: sent[identity], reply: replyStep.reply });
         // A reply that the test declared with holdNext is held as in a replay, so the page waits for the release as it does in the replay.
         if (holding === replyKey(sent)) {
