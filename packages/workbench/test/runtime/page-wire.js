@@ -360,7 +360,6 @@ export function openPageWire(name, directory = CASE_DIRECTORY) {
     const sent = wire.onTheWire({ name: callName, payload, cids: options?.cids });
     calls.push(sent);
     const outcome = wire.match(sent);
-    console.error("PROBE call", callName, outcome.error ? "error: " + outcome.error.message.slice(0,160) : "ok");
     if (outcome.error) return Promise.reject(outcome.error);
     const { reply, index } = outcome;
     const settle = (resolve, reject) => ("error" in reply ? reject(new Error(reply.error)) : resolve(wire.substitute(reply.result)));

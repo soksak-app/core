@@ -692,6 +692,17 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1426-11-1",
+    implementation: [
+      { file: "packages/workbench/test/runtime/page-wire.js", symbol: "function listCase(kind, caseFile) {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/page-wire-record-list.test.mjs", id: "a recording of the case lists its open and the write of its case file, with the calls that the test drives" },
+    ],
+    expected: "The page-wire recorder writes nothing to stderr on a call that the reader matches.",
+    levels: ["unit"],
+  },
+  {
     id: "F1426-11",
     implementation: [
       { file: "packages/plugin-api/wire-case.js", symbol: 'const recording = target === "*" || target === name;' },
