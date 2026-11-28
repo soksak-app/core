@@ -65,5 +65,8 @@ fn a_background_not_of_the_form_rrggbb_is_refused_with_the_value() {
         super::parse_hex("#+12345"),
         Err("colour \"#+12345\": invalid digit found in string".to_string())
     );
-    assert_eq!(super::parse_hex("#0a0B0c"), Ok(Color(0x0a, 0x0b, 0x0c, 255)));
+    assert_eq!(
+        super::parse_hex("#0a0B0c"),
+        Ok(Color(0x0a, 0x0b, 0x0c, 255))
+    );
 }
