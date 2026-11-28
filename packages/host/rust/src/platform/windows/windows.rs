@@ -370,6 +370,14 @@ impl Platform for Windows {
     ) -> Result<(), String> {
         unsupported::query_document(document, reply)
     }
+    fn capture_document(
+        &self,
+        document: Handle,
+        path: &str,
+        reply: Box<dyn FnOnce(String) + Send>,
+    ) -> Result<(), String> {
+        unsupported::capture_document(document, path, reply)
+    }
     fn box_document(
         &self,
         document: Handle,

@@ -333,6 +333,14 @@ pub fn query_document(
     missing("document query")
 }
 
+pub fn capture_document(
+    _document: Handle,
+    _path: &str,
+    _reply: Box<dyn FnOnce(String) + Send>,
+) -> Result<(), String> {
+    missing("document capture")
+}
+
 pub fn box_document(
     _document: Handle,
     _selector: &str,

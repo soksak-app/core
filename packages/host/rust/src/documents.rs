@@ -2907,6 +2907,47 @@ pub fn zoom(webview: &Webview, request: Request) -> Result<(), String> {
     })
 }
 
+/// Starts the still capture of a document region (docs/spec/native-surfaces.md#region-capture). The call replies at once with the
+/// capture id, a 32-character lowercase hexadecimal string minted from 16 random bytes; the image is written as a PNG under
+/// `<config-dir>/logs/captures/` on the main thread, and one `document-capture` event to the calling surface carries its path or
+/// its error.
+pub fn capture(window: &Window, webview: &Webview, request: Request) -> Result<String, String> {
+    let platform = platform::current()?;
+    let mut bytes = [0u8; 16];
+    getrandom::fill(&mut bytes).expect("the random source of the system gives no bytes");
+    let id: String = bytes.iter().map(|byte| format!("{byte:02x}")).collect();
+    let directory = window.state::<crate::workspace::Workspace>().directory().join("logs").join("captures").join(&id);
+    std::fs::create_dir_all(&directory).map_err(|error| format!("capture folder {}: {error}", directory.display()))?;
+    let path = directory.join("still.png").to_string_lossy().into_owned();
+    let surface = request.surface.clone();
+    let document = request.document.clone();
+    let event_window = window.clone();
+    let reply_id = id.clone();
+    with_document(webview, &request, move |handle| {
+        platform.capture_document(
+            handle,
+            &path,
+            Box::new(move |reply| {
+                let payload = capture_payload(&surface, &document, &reply_id, &reply);
+                if let Err(error) = emit_window(&event_window, "document-capture", payload) {
+                    log_error("document capture", error);
+                }
+            }),
+        )
+    })?;
+    Ok(id)
+}
+
+/// The payload of the document-capture event: the path of the image, or the error text of the failure.
+fn capture_payload(surface: &str, document: &str, id: &str, reply: &str) -> Value {
+    let parsed: Value = serde_json::from_str(reply).unwrap_or_else(|error| json!({"error": format!("capture reply is not JSON: {error}")}));
+    match parsed.get("path").and_then(Value::as_str) {
+        Some(path) => json!({"surface": surface, "document": document, "id": id, "path": path}),
+        None => json!({"surface": surface, "document": document, "id": id,
+            "error": parsed.get("error").and_then(Value::as_str).unwrap_or("capture reply has neither path nor error")}),
+    }
+}
+
 /// Asks a document region for its media, capture and form state (docs/spec/plugins.md#memory-saver). The reply of native
 /// arrives later on the main thread, and this call waits for it outside the main thread.
 pub fn query(webview: &Webview, request: Request) -> Result<Report, String> {
