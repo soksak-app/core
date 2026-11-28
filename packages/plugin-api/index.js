@@ -818,7 +818,9 @@ function checkSettings(where, settings, core, declared, corePages) {
 function settingItemsByKey(settings) {
   const items = new Map();
   for (const page of Array.isArray(settings) ? settings : []) {
+    // default: a page without sections is refused by checkSettingPage, so this scan reads no section of it.
     for (const section of page.sections ?? []) {
+      // default: a section without items is refused by checkSettingPage, so this scan reads no item of it.
       for (const item of section.items ?? []) {
         if (item.key !== undefined && !items.has(item.key)) items.set(item.key, item);
       }
@@ -895,7 +897,9 @@ export function settingDeclarations(manifest) {
   // A plugin item reads only the statuses of its plugin, so a core-status component is refused at load, as checkSettingItem refuses it
   // (docs/spec/settings.md#declarations).
   for (const page of Array.isArray(manifest.settings) ? manifest.settings : []) {
+    // default: a page without sections is refused by checkSettingPage, so this scan reads no section of it.
     for (const section of page.sections ?? []) {
+      // default: a section without items is refused by checkSettingPage, so this scan reads no item of it.
       (section.items ?? []).forEach((item, index) => {
         if (SETTING_CORE_STATUS.has(item.component)) {
           throw new Error(`plugin ${manifest.id}: plugin.json settings: page ${page.id}, section ${section.id}, item ${index}: component ${item.component} reads a core status and is not allowed on a plugin page`);
