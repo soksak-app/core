@@ -6,6 +6,7 @@
 ## 2026-11-28
 - F1374: The mygo settings tab keeps and draws a plugin settings page that names AccountList, SetupStatus or LookPreview.
 - F1378: The tool row of a card header draws no frame of its own, so the seam under a group head is one line.
+- F1290-14-4o: The window sidebar head is the design `.sb-h` in web and mygo: 20 px high, 6 px of space below it, and 6 px between its items, from the declared metrics `sidebar-head-min-h`, `sidebar-head-margin` and `sidebar-head-gap`. The set starts below that space.
 - F1259-2-2: The synthetic plugins of the fixture registry test declare the maker that the registry build requires.
 - F1259-2-1: The component sheet fixture names its repository, so the fixture registry builds.
 - F1290-5-1-13-1: The workbench package files list `setup-badge.js`, so the host frontend staging no longer stops on it.

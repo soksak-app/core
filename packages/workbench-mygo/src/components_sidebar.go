@@ -260,7 +260,8 @@ func statusText(c *ui.Context, text string, metrics SidebarMetrics, color ui.Col
 
 // setHeader draws the head row of a sidebar, with the border under it in the border color.
 func setHeader(c *ui.Context, metrics SidebarMetrics, border ui.Color, children func()) {
-	ui.Row(c).FillWidth().Height(metrics.HeadH).AlignItems(ui.Center).Gap(metrics.CardHeadGap).PaddingX(metrics.CardHeadPad).
+	// The row holds the head and the space below it, so the set that follows starts where the top band of the window sidebar ends.
+	ui.Row(c).FillWidth().Height(metrics.SidebarHeadH+metrics.SidebarHeadSpace).AlignItems(ui.Center).Gap(metrics.SidebarHeadGap).Padding(0, metrics.CardHeadPad, metrics.SidebarHeadSpace, metrics.CardHeadPad).
 		BorderWidth(0, 0, metrics.BorderWidth, 0).BorderColor(border).Children(children)
 }
 

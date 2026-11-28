@@ -62,8 +62,11 @@ type SidebarMetrics struct {
 	OrderFont        string
 	OrderBg          ui.Color
 	HeadH            float32
-	FootH            float32
-	SectionMinH      float32
+	// SidebarHeadH is the height of the head of a window sidebar, SidebarHeadSpace the space below it and SidebarHeadGap the gap between its
+	// items: the design .sb-h metrics sidebar-head-min-h, sidebar-head-margin and sidebar-head-gap (docs/spec/external-sidebars.md#sidebar-head-and-edge).
+	SidebarHeadH, SidebarHeadSpace, SidebarHeadGap float32
+	FootH                                          float32
+	SectionMinH                                    float32
 	// SectionHeadGap, SectionHeadPad and SectionHeadText are the gap, the side padding and the text size of a section header.
 	SectionHeadGap  float32
 	SectionHeadPad  float32
@@ -257,9 +260,9 @@ func sectionItem(frame SidebarFrame, section SidebarSection) string {
 // sidebarBands returns the height of the band above the set and of the band below it: a window sidebar has its head above the set and its
 // status line below it, and a card sidebar has its status line below it (docs/spec/external-sidebars.md#sidebar-head-and-edge).
 func sidebarBands(frame SidebarFrame, metrics SidebarMetrics) (top, bottom float32) {
-	// The head of a window sidebar is as high as a card header (docs/spec/external-sidebars.md#sidebar-head-and-edge).
+	// The head of a window sidebar is the design .sb-h, and its space below it belongs to the top band (docs/spec/external-sidebars.md#sidebar-head-and-edge).
 	if frame.Side != "" {
-		return metrics.HeadH, metrics.FootH
+		return metrics.SidebarHeadH + metrics.SidebarHeadSpace, metrics.FootH
 	}
 	return 0, metrics.FootH
 }

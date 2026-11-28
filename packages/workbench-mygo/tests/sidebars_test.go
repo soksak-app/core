@@ -215,8 +215,8 @@ func TestDrawingASidebarGivesEverySeatItsPlaceInTheWindow(t *testing.T) {
 		t.Fatal(err)
 	}
 	head, _ := declared.Metric("head-h")
-	// The set starts under the head row of the window sidebar and the missing note of gone.section, and the first section starts below
-	// the head row of its own, which has the height of a card header (docs/spec/plugins.md#missing-plugins).
+	// The set starts under the head row of the window sidebar with its space, and the first section starts below the head row of its own,
+	// which has the height of a card header (docs/spec/plugins.md#missing-plugins).
 	if tree.Box.Y != 20+float64(set.Y)+head {
 		t.Fatalf("the seat of the tree starts at %v", tree.Box.Y)
 	}

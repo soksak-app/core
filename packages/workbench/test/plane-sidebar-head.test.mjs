@@ -124,3 +124,19 @@ test("the section caption draws the design caption size, weight, font and color"
   assert.equal(declared.chrome["sidebar-section-weight"], "600");
   assert.equal(declared.chrome["sidebar-section-font"], "mono-system");
 });
+
+// The head of a window sidebar is the design .sb-h: 20 px high at least, 6 px of space below it, and 6 px between its items
+// (settings-36 11.html). Each value is a declared chrome metric, and the grid row of the sidebar card holds the head and its space.
+test("the window head is the design .sb-h height, space and gap from the declared metrics", () => {
+  const css = readFileSync(new URL("../app.css", import.meta.url), "utf8");
+  const declared = JSON.parse(readFileSync(new URL("../workbench.json", import.meta.url), "utf8"));
+  const head = css.match(/\.sidebar-head\{([^}]*)\}/)?.[1] ?? "";
+  assert.match(head, /min-height:var\(--sidebar-head-min-h\)/, "the head is at least the design 20 px high");
+  assert.match(head, /margin-bottom:var\(--sidebar-head-margin\)/, "the head has the design 6 px of space below it");
+  assert.match(head, /gap:var\(--sidebar-head-gap\)/, "the items of the head are 6 px apart");
+  assert.match(css, /\.card:has\(> \.sidebar-head\)\{grid-template-rows:minmax\(0,calc\(var\(--sidebar-head-min-h\) \+ var\(--sidebar-head-margin\)\)\) minmax\(0,1fr\)\}/,
+    "the grid row of the head holds the head and its space");
+  assert.equal(declared.chrome["sidebar-head-min-h"], "20px");
+  assert.equal(declared.chrome["sidebar-head-margin"], "6px");
+  assert.equal(declared.chrome["sidebar-head-gap"], "6px");
+});

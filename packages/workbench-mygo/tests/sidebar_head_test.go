@@ -305,16 +305,16 @@ func setNameWidth(t *testing.T, f *shellFixture, name string) float32 {
 	return width
 }
 
-// cardHeadGap is the gap between the items of a card head, the chrome metric card-head-gap that the head shares with a card header.
-func cardHeadGap(t *testing.T) float32 {
+// sidebarHeadGap is the gap between the items of the head of a window sidebar, the chrome metric sidebar-head-gap of the design .sb-h.
+func sidebarHeadGap(t *testing.T) float32 {
 	t.Helper()
 	declared, err := workbench.Declared()
 	if err != nil {
 		t.Fatal(err)
 	}
-	gap, ok := declared.Metric("card-head-gap")
+	gap, ok := declared.Metric("sidebar-head-gap")
 	if !ok {
-		t.Fatal("the chrome metric card-head-gap is not declared")
+		t.Fatal("the chrome metric sidebar-head-gap is not declared")
 	}
 	return float32(gap)
 }
@@ -341,7 +341,7 @@ func TestTheLayoutWordFollowsTheSetNameAtTheHeadGap(t *testing.T) {
 	if !ok {
 		t.Fatalf("the head shows no layout word 목록: %q", f.tester.Texts())
 	}
-	want := name.X + setNameWidth(t, f, "탐색기") + cardHeadGap(t)
+	want := name.X + setNameWidth(t, f, "탐색기") + sidebarHeadGap(t)
 	if !designNear(word.X, want) {
 		t.Fatalf("the layout word starts at x %v, want x %v: the word follows the text of the set name at the head gap", word.X, want)
 	}
@@ -359,7 +359,7 @@ func TestTheSpacerLeavesFreeSpaceBeforeTheHideButton(t *testing.T) {
 	if !ok {
 		t.Fatalf("the head shows no layout word 목록: %q", f.tester.Texts())
 	}
-	if free := fold.X - (word.X + word.W); free <= cardHeadGap(t) {
-		t.Fatalf("the hide button starts %v after the layout word, want more than the head gap %v: the spacer adds no free space", free, cardHeadGap(t))
+	if free := fold.X - (word.X + word.W); free <= sidebarHeadGap(t) {
+		t.Fatalf("the hide button starts %v after the layout word, want more than the head gap %v: the spacer adds no free space", free, sidebarHeadGap(t))
 	}
 }

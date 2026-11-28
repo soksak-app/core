@@ -190,6 +190,9 @@ func readSidebarMetrics(declared *Declarations) (SidebarMetrics, error) {
 		*into = float32(value)
 	}
 	read("head-h", &m.HeadH)
+	read("sidebar-head-min-h", &m.SidebarHeadH)
+	read("sidebar-head-margin", &m.SidebarHeadSpace)
+	read("sidebar-head-gap", &m.SidebarHeadGap)
 	read("foot-h", &m.FootH)
 	read("section-min-h", &m.SectionMinH)
 	read("section-head-gap", &m.SectionHeadGap)
