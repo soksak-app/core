@@ -809,7 +809,7 @@ func (s *Shell) drawPreview(c *ui.Context) {
 		panic("the font of the settings has no stack in the catalog")
 	}
 	look := s.previewLook()
-	card := func(name, body string) {
+	card := func(name string, lines ...string) {
 		ui.Column(c).Grow(1).MinWidth(0).Border(bw, look.CardBorder).Radius(radius).Background(look.CardBackground).Clip().Children(func() {
 			ui.Row(c).FillWidth().Height(headH).Gap(headGap).Padding(0, headPad, 0, headPad).Children(func() {
 				ui.Box(c).Size(dot, dot).Radius(dot / 2).Background(s.palette.Rail).AlignSelf(ui.Center)
@@ -817,15 +817,17 @@ func (s *Shell) drawPreview(c *ui.Context) {
 			})
 			ui.Box(c).FillWidth().Height(bw).Background(look.HeadRule)
 			ui.Column(c).FillWidth().Padding(padY, padX, padY, padX).Children(func() {
-				ui.Text(c, body).Font(font).FontSize(size).LineHeight(float32(lineHeight)).TextColor(look.BodyColor)
+				for _, line := range lines {
+					ui.Text(c, line).Font(font).FontSize(size).LineHeight(float32(lineHeight)).TextColor(look.BodyColor)
+				}
 			})
 		})
 	}
 	boxRadius := float32(s.options.Declared.ChromeNumber("set-preview-radius", "px"))
 	boxHeight := float32(s.options.Declared.ChromeNumber("set-preview-height", "px"))
 	ui.Row(c).FillWidth().Height(boxHeight).Gap(2*half).Padding(2*half, 2*half, 2*half, 2*half).Background(look.Background).Border(bw, look.Border).Radius(boxRadius).Children(func() {
-		card("터미널", "~/project $ claude")
-		card("브라우저", "GET /settings   200")
+		card("터미널", "~/project1 $ sok status", "● 3 cards · 2 agents")
+		card("브라우저", "localhost:5173", "200 GET /settings")
 	})
 }
 

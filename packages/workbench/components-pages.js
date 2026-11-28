@@ -63,6 +63,14 @@ export function previewBox(children) {
   return preview;
 }
 
+/** The two sample cards of the look preview with the sample text of the design, as its miniPreview draws them (docs/spec/settings.md#pages). */
+export function lookPreviewBox() {
+  return previewBox([
+    previewCard([previewLine("set-preview__head", "터미널"), previewLine("set-preview__body", "~/project1 $ sok status\n● 3 cards · 2 agents")]),
+    previewCard([previewLine("set-preview__head", "브라우저"), previewLine("set-preview__body", "localhost:5173\n200 GET /settings")]),
+  ]);
+}
+
 /** One card of the look preview (docs/spec/settings.md#pages). */
 export function previewCard(children) {
   const card = element("div", "set-preview__card");

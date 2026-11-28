@@ -772,6 +772,19 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1250-3-16",
+    implementation: [
+      { file: "packages/workbench/components-pages.js", symbol: "export function lookPreviewBox()" },
+      { file: "packages/workbench-mygo/src/components_settings.go", symbol: "card(\"브라우저\", \"localhost:5173\", \"200 GET /settings\")" },
+    ],
+    tests: [
+      { file: "packages/workbench-mygo/tests/settings_look_preview_test.go", id: "TestTheLookPreviewDrawsTheSampleLinesOfTheDesign" },
+      { file: "packages/workbench/test/settings-look-preview-sample.test.mjs", id: "the look preview draws the sample cards of the design" },
+    ],
+    expected: "The look preview draws its two sample cards with the sample lines of the design, in both hosts.",
+    levels: ["unit"],
+  },
+  {
     id: "F1326",
     implementation: [
       { file: "packages/workbench-mygo/src/components_settings.go", symbol: "s.binder.Control(c, \"core.settings-tab.number-value\", control.Command.Name, key)" },

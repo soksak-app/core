@@ -4,7 +4,7 @@ import { debugOn, overridden, THEMES } from "./settings.js";
 import { ALL_ROWS, choicesOf, rangeOf, rowOfItem, rowsOf, sectionsOf } from "./settings-rows.js";
 import { badge, button, choice, row, scopeMarks, slider, toggle, editable } from "./settings-controls.js";
 import { number, section, segmented, select as designSelect } from "./settings-components.js";
-import { folderBox, folderPath, previewBox, previewCard, previewLine, setupActions, setupControl, themeGridBox, themeSwatch } from "./components-pages.js";
+import { folderBox, folderPath, lookPreviewBox, setupActions, setupControl, themeGridBox, themeSwatch } from "./components-pages.js";
 import { workspaceSideRow, workspaceSideSection } from "./settings-sides.js";
 import { state, shownValue, writeScope, projectSelected, projectTitle, global } from "./settings-state.js";
 import { setupParts } from "./setup-exposure.js";
@@ -84,18 +84,9 @@ function debugRow(def) {
 /** The look page: the sections of its declaration in settingsPages, the first of them the preview of the cards (docs/spec/settings.md#pages). */
 export function lookPage() {
   return sectionsOf("look").map((item) => {
-    if (item.items.some((def) => def.component === "LookPreview")) return section({ id: item.id, card: lookPreview() });
+    if (item.items.some((def) => def.component === "LookPreview")) return section({ id: item.id, card: lookPreviewBox() });
     return section({ id: item.id, label: item.label, description: item.description, rows: item.items.map(declaredRow("look", item)) });
   });
-}
-
-/** The preview of the cards with the applied values (docs/spec/settings.md#pages). */
-function lookPreview() {
-  const cards = ["터미널", "브라우저"].map((name) => previewCard([
-    previewLine("set-preview__head", name),
-    previewLine("set-preview__body", name === "터미널" ? "~/project $ claude" : "GET /settings   200"),
-  ]));
-  return previewBox(cards);
 }
 
 /** The window sidebar rows of Workspace, the set select of the side and the on/off switch (docs/spec/settings.md#pages). */

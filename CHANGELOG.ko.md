@@ -7,6 +7,7 @@
 - F1426-1: page-wire case `view-calls-start-listen`은 `settings-start`를 구성하고 자신의 step 중 `view-call`을 listen하므로, view 재생은 `view-events-settings`나 F1426의 batch에 의존하지 않고 `WORKBENCH_LISTENS`(F1427)로 그 listen을 건너뛴다.
 - F1428: view wire가 view의 `runtime.log` 호출을 다시 자기 stream에서 맞춘다. view-wire shape는 writer action `clock`과 `batch`를 명시하고, `createWire`는 action 없이 log stream을 명시하는 shape를 거부한다.
 - F1427: page-wire case의 view 재생은 workbench page가 자신을 위해 등록하는 `appearance`와 `view-call`의 listen step을 건너뛰므로, `view-events-settings`가 plugin gate를 거쳐 재생된다.
+- F1250-3-16: 두 host의 모양 미리보기가 디자인의 샘플 줄을 그린다. 웹은 구성 요소 집합, mygo는 `card`에서 그린다.
 - F1217-18-9-17-1: 탭 사이드바에서 선택되지 않은 섹션 탭의 라벨을 디자인 `.sb-tab`과 같이 fg2 토큰으로 그린다.
 - F1217-18-9-17-2: 오류 토스트의 본문 글자를 디자인의 `.c-toast`처럼 fg로 그린다.
 - F1217-18-9-5: 오류 토스트의 닫기 표시는 변경 전 글리프에서 실패하는 픽셀 Red로 시험한다. 휴지에서 fg2 픽셀이 없다.
