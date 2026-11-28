@@ -40,7 +40,7 @@ func TestTheOpeningRowIsDisabledInProjectScope(t *testing.T) {
 	}
 }
 
-// The section projectFolder draws its description and its row in both scopes; its row is global (docs/spec/settings.md#workspace).
+// The section project-folder draws its description and its row in both scopes; its row is global (docs/spec/settings.md#workspace).
 func TestTheProjectFolderGroupIsDrawnInBothScopes(t *testing.T) {
 	for _, scope := range []string{"common", "project"} {
 		f := openWorkspace(t, scope)

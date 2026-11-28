@@ -1,4 +1,4 @@
-// The workspace page follows the spec: the row projectOpening shows the two values and is global, the section projectFolder is drawn in both
+// The workspace page follows the spec: the row projectOpening shows the two values and is global, the section project-folder is drawn in both
 // scopes, and the three sidebar widths keep the scopes common and project (docs/spec/settings.md#workspace).
 import assert from "node:assert/strict";
 import test from "node:test";

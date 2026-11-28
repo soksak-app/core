@@ -15,7 +15,7 @@ const ctx = await startSettingsTab(null, {
 test("the workspace page declares the folder of the projects as its own section", () => {
   const folder = workspace.sections.find((section) => section.items.some((item) => item.component === "Folder"));
   assert.ok(folder, "no section holds the Folder item");
-  assert.equal(folder.id, "projectFolder");
+  assert.equal(folder.id, "project-folder");
   assert.equal(folder.items.length, 1);
 });
 
