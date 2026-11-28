@@ -33,6 +33,7 @@ export const SHAPE = {
   logActions: ["clock", "batch"],
   // The fields that the page measures: a case holds the marker there, and the reader matches any non-negative number.
   measuredFields: ["micros", "us", "lastOpened", "started_at"],
+  measuredEventFields: { "workbench.log.gated": ["count"] },
   timeFields: { at: "notice-at" },
   // The times that the page sends as strings: a recording names the value of the key as a page variable of type string, named by the prefix.
   // The identifiers that the page issues with issueId (packages/workbench/ids.js): the page chooses them, so a recording names them by a page variable.

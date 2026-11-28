@@ -60,6 +60,40 @@ test("a generated identifier binds to its first value and stays the same after i
   assert.notDeepEqual(await play([batch({ micros: 1 }), policy(other)]), []);
 });
 
+// The count of the events that a window gates is measured: the frames that the window draws in a run decide it.
+const GATED_CASE = {
+  name: "measured-gated-count",
+  replay: true,
+  steps: [
+    { call: { name: "log", payload: { action: "batch", events: [{ event: "workbench.log.gated", level: "info", start: DOCUMENT, fields: { class: "frame", level: "debug", count: "<measured>" } }] } } },
+    { reply: { result: null } },
+  ],
+};
+const gatedBatch = (count) => ({ name: "log", payload: { action: "batch", events: [{ event: "workbench.log.gated", level: "info", start: DOCUMENT, fields: { class: "frame", level: "debug", count } }] } });
+
+/** Plays one gated batch of the page against the gated case and returns the failure that the reader kept, or none. */
+async function playGated(count) {
+  const wire = createWire("measured-gated-count", GATED_CASE, SHAPE);
+  const outcome = wire.match(wire.onTheWire(gatedBatch(count)));
+  if (outcome.error) return [outcome.error.message];
+  try {
+    await wire.finish();
+    return [];
+  } catch (error) {
+    return [error.message];
+  }
+}
+
+test("a gated count of the log is a measured value: the same case passes with two different counts", async () => {
+  assert.deepEqual(await playGated(3), []);
+  assert.deepEqual(await playGated(1), []);
+});
+
+test("a gated count must be a non-negative number", async () => {
+  assert.notDeepEqual(await playGated(-1), []);
+  assert.notDeepEqual(await playGated("3"), []);
+});
+
 // A time that the run produces is matched like a measured duration: the case holds the marker, and each run sends its own number.
 const OPENED_CASE = {
   name: "measured-last-opened",

@@ -127,6 +127,16 @@ function checkCase(kase, name, file, shape) {
 }
 
 /** Reads and checks one case by its name in the directory (a URL). */
+/**
+ * Whether a field of a call is a measured value: a field of `shape.measuredFields` by its name, or a field that `shape.measuredEventFields`
+ * lists for `event`, the name of the event object that holds the field. The count of the events that a window gates depends on the frames
+ * that it draws in a run.
+ */
+function isMeasuredField(shape, event, key) {
+  if (shape.measuredFields?.includes(key)) return true;
+  return event !== undefined && shape.measuredEventFields?.[event]?.includes(key) === true;
+}
+
 export function readCase(directory, name, shape) {
   const file = fileURLToPath(new URL(`${name}.json`, directory));
   let kase;
@@ -193,7 +203,7 @@ export function createWire(name, kase, shape) {
 
   // Returns the first difference between the value that the case expects and the value that the consumer sent, or null. A page variable
   // matches a value of its type and binds it in binding; the bindings of a call that differs are not kept.
-  const difference = (path, expected, sent, binding) => {
+  const difference = (path, expected, sent, binding, event) => {
     if (typeof expected === "string" && VARIABLE.test(expected) && variables[expected.slice(1)]?.source === "page") {
       const variable = expected.slice(1);
       const spec = variables[variable];
@@ -206,21 +216,22 @@ export function createWire(name, kase, shape) {
     if (Array.isArray(expected)) {
       if (!Array.isArray(sent) || sent.length !== expected.length) return `${path}: the case expects ${JSON.stringify(expected)}, the ${subject} sent ${JSON.stringify(sent)}`;
       for (let index = 0; index < expected.length; index += 1) {
-        const found = difference(`${path}[${index}]`, expected[index], sent[index], binding);
+        const found = difference(`${path}[${index}]`, expected[index], sent[index], binding, event);
         if (found) return found;
       }
       return null;
     }
     if (isObject(expected)) {
       if (!isObject(sent)) return `${path}: the case expects ${JSON.stringify(expected)}, the ${subject} sent ${JSON.stringify(sent)}`;
+      const named = typeof expected.event === "string" ? expected.event : event;
       for (const key of new Set([...Object.keys(expected), ...Object.keys(sent)])) {
         if (!Object.hasOwn(sent, key)) return `${path}.${key}: the ${subject} sent no field ${key}`;
         if (!Object.hasOwn(expected, key)) return `${path}.${key}: the ${subject} sent the field ${key}, which the case does not record`;
-        if (expected[key] === MEASURED && shape.measuredFields?.includes(key)) {
+        if (expected[key] === MEASURED && isMeasuredField(shape, named, key)) {
           if (typeof sent[key] === "number" && Number.isFinite(sent[key]) && sent[key] >= 0) continue;
           return `${path}.${key}: the case expects a measured non-negative number, the ${subject} sent ${JSON.stringify(sent[key])}`;
         }
-        const found = difference(`${path}.${key}`, expected[key], sent[key], binding);
+        const found = difference(`${path}.${key}`, expected[key], sent[key], binding, named);
         if (found) return found;
       }
       return null;
@@ -287,7 +298,7 @@ export function createWire(name, kase, shape) {
     if ("notice" in step) collectLiterals(`notice:${step.notice.event}`, step.notice.payload, "");
   }
   const isDeclaredLiteral = (scope, path, value) => declaredLiterals.get(`${scope}\u0000${path}`)?.has(value) === true;
-  const nameGenerated = (value, scope, path) => {
+  const nameGenerated = (value, scope, path, event) => {
     if (typeof value === "string" && !isDeclaredLiteral(scope, path, value) && (GENERATED_ID.test(value) || shape.issuedId?.test(value))) {
       if (!variableOf.has(value)) {
         const name = `generated-${variableOf.size + 1}`;
@@ -296,9 +307,10 @@ export function createWire(name, kase, shape) {
       }
       return `$${variableOf.get(value)}`;
     }
-    if (Array.isArray(value)) return value.map((item) => nameGenerated(item, scope, path));
+    if (Array.isArray(value)) return value.map((item) => nameGenerated(item, scope, path, event));
     if (isObject(value)) {
-      return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, shape.measuredFields?.includes(key) && typeof item === "number" ? MEASURED : shape.timeFields?.[key] !== undefined && typeof item === "string" ? nameTime(key, item) : nameGenerated(item, scope, path === "" ? key : `${path}.${key}`)]));
+      const named = typeof value.event === "string" ? value.event : event;
+      return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, isMeasuredField(shape, named, key) && typeof item === "number" ? MEASURED : shape.timeFields?.[key] !== undefined && typeof item === "string" ? nameTime(key, item) : nameGenerated(item, scope, path === "" ? key : `${path}.${key}`, named)]));
     }
     return value;
   };
