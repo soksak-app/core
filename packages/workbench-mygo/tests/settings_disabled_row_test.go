@@ -58,6 +58,9 @@ var (
 	toggleRow   = func(box ui.Rect) (float32, float32) { return box.X - 6, box.Y + box.H/2 }
 	buttonBody  = func(box ui.Rect) (float32, float32) { return box.X + box.W*0.2, box.Y + box.H/2 }
 	buttonRow   = func(box ui.Rect) (float32, float32) { return box.X + box.W/2, box.Y - 3 }
+	// selectEdge is the left border of a select at its middle: the select of a global row narrows for the badge 전역 전용 in the project
+	// scope while its left edge stays, so the border is the one point of the select that both scopes draw at the same place.
+	selectEdge = func(box ui.Rect) (float32, float32) { return box.X + 0.5, box.Y + box.H/2 }
 )
 
 // A disabled Toggle draws at the disabled opacity of the settings, .set-toggle:disabled.
@@ -75,5 +78,5 @@ func TestADisabledButtonDrawsAtTheDisabledOpacityOfItsRow(t *testing.T) {
 // A disabled Select draws at the disabled opacity of an input, .set-select:disabled (set-input-disabled-opacity 0.5).
 func TestADisabledSelectDrawsAtTheDisabledInputOpacity(t *testing.T) {
 	f := disabledRowShell(t, "behavior")
-	assertDisabledAt(t, f, "core.settings-tab.choice", "language", 0.5, buttonBody, buttonRow)
+	assertDisabledAt(t, f, "core.settings-tab.choice", "language", 0.5, selectEdge, buttonRow)
 }

@@ -7,44 +7,6 @@ import (
 // The pages of the settings tab (docs/spec/settings.md#pages). Each builder adds the groups of one page in document order. A builder
 // fails only when the stored choices or the catalog name no label.
 
-// choiceRow is the row of a select control whose choices are the catalog choices of key, labelled by labels.
-func (s *Shell) choiceRow(b *settingsBuilder, name, key string, labels map[string]string) (settingsRow, error) {
-	options, err := labelled(s.settings.Catalog.choices(key), labels)
-	if err != nil {
-		return settingsRow{}, err
-	}
-	control, err := s.choose(b, key, options, valueText(s.value(key)), choiceKind(len(options)))
-	if err != nil {
-		return settingsRow{}, err
-	}
-	return s.row(b, name, control), nil
-}
-
-// dependentRow is the row of a setting that depends on the boolean parent setting: it is indented under the parent, and disabled
-// while the parent is off (docs/spec/settings.md#dependency-and-validation-rules).
-// globalOnly disables a row of a setting that only the global scope sets, in a project scope, as the web page does: the row stays drawn
-// (docs/spec/settings.md#scope-of-a-control).
-func (s *Shell) globalOnly(row settingsRow) settingsRow {
-	if s.settingsTab.scope != "project" {
-		return row
-	}
-	row.disabled = true
-	for _, item := range row.controls {
-		item.Disabled = true
-	}
-	return row
-}
-
-func (s *Shell) dependentRow(b *settingsBuilder, name string, control *SettingsControl, parent string) settingsRow {
-	on, _ := s.value(parent).(bool) // silent: the settings store checks the type of the value.
-	row := s.row(b, name, control)
-	row.indent, row.disabled = true, !on
-	for _, item := range row.controls {
-		item.Disabled = !on
-	}
-	return row
-}
-
 // themeRow is the row of the Theme component: one swatch per theme of the catalog, whose press runs core.settings.theme with its name
 // (docs/spec/settings.md#controls). The row is the key of the theme, so the search finds it on its page (docs/spec/settings.md#search).
 func (s *Shell) themeRow(b *settingsBuilder) settingsRow {
@@ -93,65 +55,17 @@ func (s *Shell) folderControl(b *settingsBuilder, key, command string, disabled 
 	return b.add(SettingsControl{Label: valueText(s.value(key)), kind: controlFolder, browse: choose})
 }
 
-// buildBehavior builds Behavior: the language, the card arrangement, the memory saver and the error toasts.
+// buildBehavior builds Behavior: the sections of its declaration in settingsPages, the language, the memory and the notifications
+// (docs/spec/settings.md#behavior).
 func (s *Shell) buildBehavior(b *settingsBuilder) error {
-	catalog := s.settings.Catalog
-	languages := map[string]string{}
-	for id, label := range catalog.Rows.Labels["language"] {
-		languages[id] = label
-	}
-	for _, language := range catalog.MenuLanguages {
-		languages[language.ID] = language.Label
-	}
-	language, err := s.choiceRow(b, "언어", "language", languages)
+	page, ok, err := s.settings.Catalog.declaredPage("behavior")
 	if err != nil {
 		return err
 	}
-	b.group("언어", "애플리케이션 메뉴의 언어. 자동은 시스템 언어를 따르고, 목록에 없으면 영어다.", s.globalOnly(language))
-	process, err := s.choiceRow(b, "보기 프로세스", "viewProcess", map[string]string{"plugin": "플러그인마다 하나", "view": "카드마다 하나"})
-	if err != nil {
-		return err
-	}
-	b.group("메모리", "메모리 절약을 켜면 숨긴 지 정한 시간이 지난 탭을 내리고, 다시 보일 때 저장된 상태로 연다.",
-		s.globalOnly(process),
-		s.globalOnly(s.row(b, "메모리 절약", s.toggle(b, "memorySaver"))),
-		s.globalOnly(s.dependentRow(b, "숨긴 뒤 내리기까지", s.slide(b, "memorySaverDelay", catalog.Settings.MemorySaverDelay, "분"), "memorySaver")))
-	return s.buildNotices(b, catalog.Rows)
-}
-
-// buildNotices builds the group Notifications of the behavior page from the rows of the workbench declaration, with their labels, descriptions,
-// units and dependencies, in the declared order (docs/spec/notifications.md#settings).
-func (s *Shell) buildNotices(b *settingsBuilder, rows declaredRows) error {
-	group, ok := rows.groupByID("behavior", "notices")
 	if !ok {
-		return fmt.Errorf("the workbench declaration has no group notices on the page behavior")
+		return fmt.Errorf("the workbench declaration has no settings page behavior")
 	}
-	var built []settingsRow
-	for _, def := range group.Rows {
-		var row settingsRow
-		var err error
-		switch def.Form {
-		case "choice":
-			row, err = s.choiceRow(b, def.Label, def.Key, rows.Labels[def.Key])
-		case "switch":
-			row = s.row(b, def.Label, s.toggle(b, def.Key))
-		case "stepper":
-			step, err := def.stepValue()
-			if err != nil {
-				return err
-			}
-			row = s.dependentRow(b, def.Label, s.stepper(b, def.Key, s.settings.Catalog.Settings.ProblemToastDismissSeconds, def.Unit, step), def.Depends)
-		default:
-			return fmt.Errorf("the notification row %s has the form %q, which the group 알림 does not draw", def.Key, def.Form)
-		}
-		if err != nil {
-			return err
-		}
-		row.description = def.Description
-		built = append(built, s.globalOnly(row))
-	}
-	b.group(group.Name, group.Description, built...)
-	return nil
+	return s.declaredPage(b, page, "")
 }
 
 // buildDiag builds Diagnostics: the debug switch, with the group and the label of the declaration (docs/spec/settings.md#pages).

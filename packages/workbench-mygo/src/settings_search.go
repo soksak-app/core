@@ -8,8 +8,9 @@ import (
 	"strings"
 )
 
-// declaredRows is the rows section of the workbench declaration: the pages in menu order, the labels of the choices and the groups of
-// each page with their rows (docs/spec/settings.md#search). The web host reads the same section (settings-rows.js).
+// declaredRows is the rows section of the workbench declaration: the pages in menu order and the labels of the choices, with the groups of
+// each page and their rows, which resolveSectionRows derives from the sections of settingsPages (docs/spec/settings.md#search). The web
+// host derives the same rows (settings-rows.js).
 type declaredRows struct {
 	// Pages are the core pages in menu order, resolved by resolvePages from settingsMenu, settingsPages and rows.pages.
 	Pages    []declaredRowsPage `json:"pages"`
@@ -17,7 +18,8 @@ type declaredRows struct {
 		Description string `json:"description"`
 	} `json:"accounts"`
 	Labels map[string]map[string]string `json:"labels"`
-	Groups map[string][]declaredGroup   `json:"groups"`
+	// Groups are the sections of each page of settingsPages with their setting rows; no member of the file declares them.
+	Groups map[string][]declaredGroup `json:"-"`
 }
 
 // declaredRowsPage is a core page of the menu: its id, name, description and design icon of the menu item (docs/spec/settings.md#menu).
@@ -28,35 +30,19 @@ type declaredRowsPage struct {
 	Icon        string `json:"icon"`
 }
 
-// declaredGroup is a group of a page with its rows.
+// declaredGroup is a section of a page with its id, its label as the group name, its description and its setting rows.
 type declaredGroup struct {
-	ID          string        `json:"id"`
-	Name        string        `json:"name"`
-	Description string        `json:"description"`
-	Rows        []declaredRow `json:"rows"`
+	ID          string
+	Name        string
+	Description string
+	Rows        []declaredRow
 }
 
-// declaredRow is a row of a group: its setting key, label, form, and optional description, unit and dependency.
+// declaredRow is a setting row of a section: the key of its item, or the command of the debug switch, its label and its description.
 type declaredRow struct {
-	Key         string `json:"key"`
-	Label       string `json:"label"`
-	Form        string `json:"form"`
-	Description string `json:"description"`
-	Unit        string `json:"unit"`
-	Depends     string `json:"depends"`
-	// Step is the declared step of a stepper, a positive integer; nil when the row declares none (docs/spec/settings.md#declarations).
-	Step *int `json:"step"`
-}
-
-// stepValue is the step of the row: its declared step, or 1 when it declares none. A declared step below 1 is refused.
-func (r declaredRow) stepValue() (int, error) {
-	if r.Step == nil {
-		return 1, nil
-	}
-	if *r.Step < 1 {
-		return 0, fmt.Errorf("the row %s has the step %d, not a positive integer", r.Key, *r.Step)
-	}
-	return *r.Step, nil
+	Key         string
+	Label       string
+	Description string
 }
 
 // declaredPageHead is the menu part of a settingsPages entry: its label, description and declared icon. Its sections are not read here.
@@ -134,32 +120,32 @@ func (c *SettingsCatalog) resolvePages() error {
 	return errors.New("settingsMenu declares no group settings")
 }
 
-// resolveSectionRows gives a page that rows.groups does not list the groups of its settingsPages sections: each section is a group, and
-// each item is a row keyed by its command, which the search matches (docs/spec/settings.md#search). The web host reads the same rows
-// in settings-rows.js.
+// resolveSectionRows gives each page of settingsPages the groups of its sections: each section is a group with its id and label, and each
+// item with a key is a row of that key; a Toggle that runs core.settings.debug is the row of its command, which has no key of the values
+// table (docs/spec/settings.md#search). An item with neither, such as a preview or a list, is no setting row. The web host derives the
+// same rows in settings-rows.js.
 func (c *SettingsCatalog) resolveSectionRows() error {
-	if c.Rows.Groups == nil {
-		c.Rows.Groups = map[string][]declaredGroup{}
-	}
+	c.Rows.Groups = map[string][]declaredGroup{}
 	for _, raw := range c.SettingsPages {
 		var page DeclaredPage
 		if err := json.Unmarshal(raw, &page); err != nil {
 			return fmt.Errorf("settingsPages: %w", err)
 		}
-		if _, listed := c.Rows.Groups[page.ID]; listed {
-			continue
-		}
-		var groups []declaredGroup
+		groups := make([]declaredGroup, 0, len(page.Sections))
 		for _, section := range page.Sections {
 			group := declaredGroup{ID: section.ID, Name: section.Label, Description: section.Description}
 			for _, item := range section.Items {
-				group.Rows = append(group.Rows, declaredRow{Key: item.Command, Label: item.Label, Description: item.Description})
+				key := item.Key
+				if key == "" && item.Component == "Toggle" && item.Command == "core.settings.debug" {
+					key = item.Command
+				}
+				if key != "" {
+					group.Rows = append(group.Rows, declaredRow{Key: key, Label: item.Label, Description: item.Description})
+				}
 			}
 			groups = append(groups, group)
 		}
-		if groups != nil {
-			c.Rows.Groups[page.ID] = groups
-		}
+		c.Rows.Groups[page.ID] = groups
 	}
 	return nil
 }

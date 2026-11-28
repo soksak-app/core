@@ -3517,6 +3517,21 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1403-3",
+    implementation: [
+      { file: "packages/workbench-mygo/src/settings_search.go", symbol: "func (c *SettingsCatalog) resolveSectionRows() error {" },
+      { file: "packages/workbench-mygo/src/settings_pages.go", symbol: "func (s *Shell) buildBehavior(b *settingsBuilder) error {" },
+    ],
+    tests: [
+      { file: "packages/workbench-mygo/tests/settings_rows_declared_test.go", id: "TestASearchForTheDrawnLabelOfEachCoreRowMatchesThatRow" },
+      { file: "packages/workbench-mygo/tests/settings_rows_declared_test.go", id: "TestNavTakesEachDeclaredSectionOfAPageAsItsGroup" },
+      { file: "packages/workbench-mygo/tests/settings_rows_declared_test.go", id: "TestTheBehaviorPageDrawsItsDeclaredRowsAndDisablesADependentRowWhileItsParentIsOff" },
+      { file: "packages/workbench-mygo/tests/settings_search_test.go", id: "TestTheSearchResultsListTheSameRowsAsTheWebForEachCase" },
+    ],
+    expected: "The mygo search rows, the page 동작 and the groups of core.settings-tab.nav come from the sections of settingsPages.",
+    levels: ["unit"],
+  },
+  {
     id: "F1314-1-1",
     implementation: [
       { file: "packages/workbench-mygo/src/workbench.json", symbol: "\"behavior\": [" },

@@ -121,6 +121,9 @@ type DeclaredItem struct {
 	Icon     string `json:"icon"`
 	IconOnly bool   `json:"iconOnly"`
 	Command  string `json:"command"`
+	// DependsOn is the key of the switch of the same page whose off state disables the item, which is indented under it
+	// (docs/spec/settings.md#dependency-and-validation-rules).
+	DependsOn string `json:"dependsOn"`
 	// RowControls are the controls of the row of an Order: the switch of each side and the link select.
 	RowControls []DeclaredRowControl `json:"rowControls"`
 	// Disabled says that the Button takes no press; a disabled Button may name no command.
@@ -399,11 +402,28 @@ func (s *Shell) declaredRows(b *settingsBuilder, item DeclaredItem, plugin strin
 		row.controls = append([]*SettingsControl{pluginBadge(b, id+" 필요", "warn")}, row.controls...)
 	}
 	// A global setting takes no press in the project scope and shows the badge 전역 전용 (docs/spec/settings.md#scope-of-a-control).
+	// The row takes no press in its control area while it is disabled, as a dependent row does.
 	if plugin == "" && s.settingsTab.scope == "project" && isGlobal(s.settings.Catalog.Settings.Global, key) {
-		control.Disabled = true
+		row.disabled, control.Disabled = true, true
 		row.controls = append(row.controls, b.add(SettingsControl{Name: "core.settings-tab.badge", Label: "전역 전용", tone: "neutral", kind: controlBadge}))
 	}
 	row.key, row.description = key, item.Description
+	// A dependent item is indented under its parent switch and takes no press while the parent is off; the parent of a plugin item is a
+	// key of the same plugin (docs/spec/settings.md#dependency-and-validation-rules).
+	if item.DependsOn != "" {
+		parent := item.DependsOn
+		if plugin != "" {
+			parent = plugin + "." + parent
+		}
+		on, ok := s.value(parent).(bool)
+		if !ok {
+			return nil, fmt.Errorf("the item %s depends on %s, which holds no switch value: %v", key, parent, s.value(parent))
+		}
+		row.indent = true
+		if !on {
+			row.disabled, control.Disabled = true, true
+		}
+	}
 	// The warning line of a choice shows while its value equals warnIf (docs/spec/settings.md#declarations).
 	if item.WarnIf != nil && s.value(key) == item.WarnIf {
 		row.warn = item.Warn
@@ -486,6 +506,18 @@ func (s *Shell) chipRow(b *settingsBuilder, item DeclaredItem, plugin string) (s
 	return row, nil
 }
 
+// stepValue is the step of a Number or a Slider: its declared step, a positive integer, or 1 when it declares none. A declared step below 1
+// is refused with the component and the key (docs/spec/settings.md#declarations).
+func (item DeclaredItem) stepValue(key string) (int, error) {
+	if item.Step == nil {
+		return 1, nil
+	}
+	if *item.Step < 1 {
+		return 0, fmt.Errorf("the %s %s declares the step %d, which is not a positive integer", item.Component, key, *item.Step)
+	}
+	return *item.Step, nil
+}
+
 // declaredControl is the control of the component of an item, which stores its value under key.
 func (s *Shell) declaredControl(b *settingsBuilder, item DeclaredItem, key string) (*SettingsControl, error) {
 	// A Select of a category lists the loaded plugins of the category by name (docs/spec/plugins.md#plugin-categories).
@@ -505,13 +537,28 @@ func (s *Shell) declaredControl(b *settingsBuilder, item DeclaredItem, key strin
 		if item.Component == "Segmented" && (len(item.Values) < 2 || len(item.Values) > 3) {
 			return nil, fmt.Errorf("Segmented takes 2 or 3 values, and %s has %d", key, len(item.Values))
 		}
-		options := make([][2]string, len(item.Values))
+		options := make([][2]string, 0, len(item.Values))
 		hints := map[string]string{}
-		for i, value := range item.Values {
+		for _, value := range item.Values {
 			text := declaredText(value.Value)
-			options[i] = [2]string{text, value.Label}
+			options = append(options, [2]string{text, value.Label})
 			if value.Hint != "" {
 				hints[text] = value.Hint
+			}
+		}
+		// A core setting offers the choices that the settings store accepts, each with the label of its declared value, as the web
+		// page offers them (docs/spec/settings.md#values); a declared value that the store does not accept is not offered.
+		if !item.inPlugin {
+			if accepted := s.settings.Catalog.choices(key); accepted != nil {
+				offered := make([][2]string, 0, len(accepted))
+				for _, choice := range accepted {
+					index := slices.IndexFunc(options, func(option [2]string) bool { return option[0] == choice })
+					if index < 0 {
+						return nil, fmt.Errorf("the setting %s accepts the choice %s, which its item declares no label for", key, choice)
+					}
+					offered = append(offered, options[index])
+				}
+				options = offered
 			}
 		}
 		// The component fixes the control, whatever the number of its values: a Select is a select box even for three values, and
@@ -527,22 +574,15 @@ func (s *Shell) declaredControl(b *settingsBuilder, item DeclaredItem, key strin
 		control.hints = hints
 		return control, nil
 	case "Number":
-		step := 1
-		if item.Step != nil {
-			if *item.Step < 1 {
-				return nil, fmt.Errorf("the Number %s declares the step %d, which is not a positive integer", key, *item.Step)
-			}
-			step = *item.Step
+		step, err := item.stepValue(key)
+		if err != nil {
+			return nil, err
 		}
 		return s.stepper(b, key, [2]float64{item.Min, item.Max}, item.Unit, step), nil
 	case "Slider":
-		// A Slider moves in the declared step, which is a positive integer; without one it moves by 1.
-		step := 1
-		if item.Step != nil {
-			if *item.Step < 1 {
-				return nil, fmt.Errorf("the Slider %s declares the step %d, which is not a positive integer", key, *item.Step)
-			}
-			step = *item.Step
+		step, err := item.stepValue(key)
+		if err != nil {
+			return nil, err
 		}
 		return s.slideStep(b, key, [2]float64{item.Min, item.Max}, item.Unit, float64(step)), nil
 	case "Folder":

@@ -79,7 +79,7 @@ export function rowOfItem(page, section, item) {
   if (!form) throw new Error(`workbench.json: settings page ${page} section ${section.id} item ${item.key} has the component ${item.component}, which draws no setting row`);
   return {
     key: item.key, label: item.label, form, description: item.description ?? null, unit: item.unit ?? "", step: item.step ?? 1,
-    depends: item.dependsOn?.key ?? null, group: section.label, section: section.id, page,
+    depends: item.dependsOn ?? null, group: section.label, section: section.id, page,
   };
 }
 

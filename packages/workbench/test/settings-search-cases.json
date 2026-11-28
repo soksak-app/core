@@ -21,6 +21,22 @@
       "catalog": 0
     },
     {
+      "query": "사이드바 순서",
+      "settings": [
+        "sidebarOrder"
+      ],
+      "plugins": [],
+      "catalog": 0
+    },
+    {
+      "query": "끌거나",
+      "settings": [
+        "sidebarOrder"
+      ],
+      "plugins": [],
+      "catalog": 0
+    },
+    {
       "query": "MEMORY",
       "settings": [
         "memorySaver",

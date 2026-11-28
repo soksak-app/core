@@ -895,24 +895,6 @@ func (s *Shell) linkChoice(b *settingsBuilder, name, place, plugin string, sets 
 	return s.row(b, name, control), nil
 }
 
-// labelled pairs each value with its label. A nil labels map means the page declares no label, so each value is shown as its own label
-// (docs/spec/settings.md#pages).
-func labelled(values []string, labels map[string]string) ([][2]string, error) {
-	options := make([][2]string, len(values))
-	for i, value := range values {
-		label := value
-		if labels != nil {
-			declared, ok := labels[value]
-			if !ok {
-				return nil, fmt.Errorf("settings choice %s has no label", value)
-			}
-			label = declared
-		}
-		options[i] = [2]string{value, label}
-	}
-	return options, nil
-}
-
 // pluginMenuItems returns the installed plugins by id: each has an item of the menu group, and its own page whether or not it
 // declares settings (docs/spec/settings.md#menu).
 // menuPlugins are the plugins of the group of plugins with settings: the loaded and enabled plugins that declare settings or accounts, by id
