@@ -681,6 +681,17 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1450",
+    implementation: [
+      { file: "packages/workbench/test/runtime/page-wire.js", symbol: "const finishWire = async () => {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/page-wire-record-bytes.test.mjs", id: "a recording keeps every line outside the steps byte for byte and keeps the order of the members" },
+    ],
+    expected: "A recording writes the case when its case finishes, and a test that reads the case file after the finish sees the recorded steps.",
+    levels: ["unit"],
+  },
+  {
     id: "F1426-11",
     implementation: [
       { file: "packages/plugin-api/wire-case.js", symbol: 'const recording = target === "*" || target === name;' },

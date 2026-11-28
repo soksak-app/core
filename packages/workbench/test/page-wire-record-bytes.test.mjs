@@ -29,7 +29,8 @@ test("a recording keeps every line outside the steps byte for byte and keeps the
   process.env.PAGE_WIRE_RECORD = CASE;
   try {
     const wire = openPageWire(CASE, pathToFileURL(`${directory}/`));
-    return wire.call("workspace", { kind: "snapshot" }).then(() => {
+    // A recording writes its case when the case finishes, so the test finishes the case before it reads the file.
+    return wire.call("workspace", { kind: "snapshot" }).then(() => wire.finish()).then(() => {
       const after = readFileSync(file, "utf8");
       const kept = BEFORE.split("\n").filter((line) => !line.startsWith('  "steps"') && line !== "  ]" && !line.startsWith("    "));
       for (const line of kept) assert.ok(after.split("\n").includes(line), `the recording changed the line: ${line}`);
