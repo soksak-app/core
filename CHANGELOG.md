@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-28
+- F1217-17-8-5: The button 설치 of a Browse row draws the plus icon in the mygo host, as the web row does.
 - F1217-17-7-11: The web state badges of Installed have tests: 필요한 플러그인 없음, 창을 다시 불러오면 적용, 불러오지 못함 and 개발 빌드.
 - F1397: The plugin-api test host forwards the grant of a sidecar send: `runtime.sidecar.send` passes its `grant` boolean to `sidecar.send`, which records it, and a grant that is not a boolean is refused. An absent grant is false.
 - F1290-23-12: The labels of the key line of the mygo project home are 11 points, as the design.
