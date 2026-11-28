@@ -235,7 +235,7 @@ func (s *Shell) drawControl(c *ui.Context, control *SettingsControl, pane settin
 		color := s.badgeColor(control.tone)
 		// The badge is the pill of .set-badge: set-badge-h high, set-badge-pad at each side, and the tone at set-badge-mix of its fill.
 		s.exposedBox(c, control.Name, "", control.item()).Shrink(0).Role(ui.RoleGroup).Label(control.Label).Height(pane.badgeH).
-			Padding(0, pane.badgePadX, 0, pane.badgePadX).Radius(pane.badgeR).Background(faded(color, pane.badgeMix)).AlignItems(ui.Center).Children(func() {
+			Padding(0, pane.badgePadX, 0, pane.badgePadX).Radius(pane.badgeR).Background(faded(color, pane.badgeMix)).Row().AlignItems(ui.Center).Children(func() {
 			if control.Icon == "" {
 				ui.Text(c, control.Label).NoWrap().FontSize(pane.textXs).FontWeight(600).TextColor(color)
 				return
@@ -543,9 +543,10 @@ func (s *Shell) drawSettingsTitle(c *ui.Context, pane settingsPane) {
 // (docs/spec/settings.md#plugin-page). Each line is a named element; the item is the line number, so the lines stay apart.
 func (s *Shell) drawPluginHead(c *ui.Context, plugin *pluginHead, pane settingsPane) {
 	ui.Row(c).Children(func() { s.drawControl(c, plugin.back, pane) })
-	ui.Text(c, plugin.name).FontSize(s.textControl()).TextColor(s.palette.Fg)
+	// The name and the lines have no rule of their own in the design (.plug-h-t, .plug-h-d): they inherit the tab size and color.
+	ui.Text(c, plugin.name).FontSize(s.settingsText("set-text")).TextColor(s.palette.Fg)
 	for index, line := range plugin.about {
-		ui.Text(s.binder.Name(c, "core.settings-tab.plugins.about", fmt.Sprint(index)), line).Wrap().FontSize(s.textSmall()).TextColor(s.palette.Muted)
+		ui.Text(s.binder.Name(c, "core.settings-tab.plugins.about", fmt.Sprint(index)), line).Wrap().FontSize(s.settingsText("set-text")).TextColor(s.palette.Fg)
 	}
 }
 
