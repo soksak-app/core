@@ -5,6 +5,7 @@
 
 ## 2026-11-29
 - F1440: `scripts/check-tests.mjs`는 `FEATURE_LINKS` entry가 반복한 key를 entry와 key 이름과 함께 거부하며, key가 반복되던 세 entry를 다시 나눴다.
+- F1250-3-17: core 페이지의 머리는 제목과 설명을 선언에서 가져오며, `<N>`은 카탈로그 개수로 바꾼다. reader는 `title`을 `corePages` 옵션 아래 core 페이지에서만 받는다.
 - F1436: 워크벤치 패키지는 `index.html`이 import하는 `page-start.js`를 `files`에 선언하므로 stage가 이 파일을 복사한다. `packages/workbench/test/files-list.test.mjs`는 페이지가 상대 import로 도달하는 모든 파일이 존재하고 선언되도록 요구한다.
 - F1437: 상위 항목 F1208, F1217, F1217-17, F1217-18, F1217-9-3, F1250-3, F1259-5-3, F1290-12, F1298, F1314, F1334가 열린 하위 항목을 ID로 적는다. F1314와 F1217-17은 보류된 하위 항목을 가져 `[!]`이고, F1250-3은 하위 항목이 끝나 `[o]`다.
 

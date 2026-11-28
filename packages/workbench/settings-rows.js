@@ -97,6 +97,13 @@ export function sectionsOf(page) {
   return declared.sections;
 }
 
+/** The declaration of a core page, with its head title and description (docs/spec/settings.md#page-head). */
+export function pageOf(page) {
+  const declared = DECLARED_PAGES.find((item) => item.id === page);
+  if (!declared) throw new Error(`workbench.json: no declared settings page ${page}`);
+  return declared;
+}
+
 /** The declared sections that have rules, each with its page id, over every core page (docs/spec/settings.md#controls). */
 export const ruledSections = () => DECLARED_PAGES.flatMap((page) => page.sections.filter((item) => item.rules !== undefined)
   .map((item) => ({ page: page.id, section: item })));

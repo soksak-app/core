@@ -728,10 +728,14 @@ function checkSettingItem(where, item, core, declared) {
   }
 }
 
-function checkSettingPage(where, page, core, declared) {
+function checkSettingPage(where, page, core, declared, corePages) {
   const pageWhere = `${where}: plugin.json settings: page ${isObject(page) ? page.id : page}`;
   if (!isObject(page)) throw new Error(`${where}: plugin.json settings: a page must be an object`);
-  only(pageWhere, page, ["id", "label", "description", "icon", "scope", "sections"]);
+  // A core page names its head title; a plugin page draws the name of its plugin as its title, so it takes no title (docs/spec/settings.md#declarations).
+  only(pageWhere, page, corePages ? ["id", "label", "title", "description", "icon", "scope", "sections"] : ["id", "label", "description", "icon", "scope", "sections"]);
+  if (corePages && (typeof page.title !== "string" || page.title.length < 1 || page.title.length > SETTING_LABEL_MAX)) {
+    throw new Error(`${pageWhere}: title must be 1 to ${SETTING_LABEL_MAX} characters`);
+  }
   if (typeof page.id !== "string" || !SETTING_ID.test(page.id)) throw new Error(`${pageWhere}: id must be a lowercase name`);
   if (typeof page.label !== "string" || page.label.length < 1 || page.label.length > SETTING_LABEL_MAX) {
     throw new Error(`${pageWhere}: label must be 1 to ${SETTING_LABEL_MAX} characters`);
@@ -789,14 +793,14 @@ function checkSectionRules(sectionWhere, section) {
   });
 }
 
-function checkSettings(where, settings, core, declared) {
+function checkSettings(where, settings, core, declared, corePages) {
   if (settings === undefined) return;
   if (!Array.isArray(settings)) {
     throw new Error(`${where}: plugin.json settings: ${isObject(settings)
       ? "the flat form is removed; declare settings as an array of pages (docs/spec/settings.md#declarations)"
       : "settings must be an array of pages"}`);
   }
-  for (const page of settings) checkSettingPage(where, page, core, declared);
+  for (const page of settings) checkSettingPage(where, page, core, declared, corePages);
 }
 
 /* The first item of each key of the settings pages, in the order of the declaration. */
@@ -1441,7 +1445,7 @@ export function validateManifest(manifest, options = {}) {
     validateExposes(id, manifest.exposes);
   }
   // A core declaration names the commands of the core option; a plugin names the commands it exposes.
-  checkSettings(`${where}`, manifest.settings, options.core, options.core === undefined ? declaredCommandNames(manifest) : options.core.commands ?? []);
+  checkSettings(`${where}`, manifest.settings, options.core, options.core === undefined ? declaredCommandNames(manifest) : options.core.commands ?? [], options.corePages === true);
   if (manifest.surface === undefined && manifest.sections === undefined && manifest.contributes === undefined) {
     throw new Error(`${where}: a plugin requires a surface, sections or contributes`);
   }

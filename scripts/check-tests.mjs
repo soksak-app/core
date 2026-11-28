@@ -1094,6 +1094,22 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1250-3-17",
+    implementation: [
+      { file: "packages/workbench/settings-ui.js", symbol: "const page = pageOf(state.page);" },
+      { file: "packages/workbench/settings-rows.js", symbol: "export function pageOf(page) {" },
+      { file: "packages/plugin-api/index.js", symbol: "corePages ? [\"id\", \"label\", \"title\"" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/settings-page-head-declared.test.mjs", id: "the head of the browse page takes its title from the declaration" },
+      { file: "packages/workbench/test/settings-page-head-declared.test.mjs", id: "the head of the browse page replaces the count placeholder of its declared description" },
+      { file: "packages/plugin-api/test/core-declarations.test.mjs", id: "a core page takes its head title, which is required with the core option" },
+      { file: "packages/plugin-api/test/core-declarations.test.mjs", id: "a plugin page takes no head title" },
+    ],
+    expected: "The head of a core page shows the declared title and the declared description, with the count placeholder replaced; the reader refuses a title in a plugin page.",
+    levels: ["unit"],
+  },
+  {
     id: "F1431",
     implementation: [
       { file: "packages/workbench/settings-pages.js", symbol: "export function ruledSection(page, item) {" },

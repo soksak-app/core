@@ -189,6 +189,9 @@ const PAGE_KEYS = {
   behavior: () => rowsOf("behavior").map((def) => def.key),
   agents: () => [],
   diag: () => [],
+  // The plugin pages hold no setting of their own; their head has no scope control.
+  installed: () => [],
+  browse: () => [],
 };
 
 /** The pages that have a setting outside rowsOf and that no project can override: the agent page, whose setup parts are common (docs/spec/settings.md#agents). */

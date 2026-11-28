@@ -23,7 +23,7 @@ const probe = {
 
 test("core settingsPages pass the manifest reader with the core option", () => {
   assert.ok(Array.isArray(core.settingsPages) && core.settingsPages.length > 0, "workbench.json holds settingsPages");
-  assert.doesNotThrow(() => validateManifest({ ...probe, settings: core.settingsPages }, { core: coreOption }));
+  assert.doesNotThrow(() => validateManifest({ ...probe, settings: core.settingsPages }, { core: coreOption, corePages: true }));
 });
 
 test("settingsMenu names every declared page once, in declared order", () => {

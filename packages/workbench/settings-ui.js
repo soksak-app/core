@@ -11,7 +11,7 @@
 import { registry } from "./exposure.js";
 import { commandOf, delegate, mark, run } from "./commands.js";
 import { EXPOSURE_ERRORS, ExposureError } from "@soksak/plugin-api";
-import { ALL_ROWS, MENU, PAGES, choicesOf, ruledSections, sectionsOf } from "./settings-rows.js";
+import { ALL_ROWS, MENU, choicesOf, pageOf, ruledSections, sectionsOf } from "./settings-rows.js";
 import { badge, editable } from "./settings-controls.js";
 import { backLink, foot, mainColumn, menu, menuCount, menuDot, menuGroup, navButton, pageHead, pane, search as searchField, shortcutText } from "./settings-components.js";
 import { state, setScope, projectSelected, projectTitle, projectFolder, shownValue, BROWSE_CATEGORIES } from "./settings-state.js";
@@ -158,16 +158,11 @@ function headEl() {
     description = about.description;
     back = backLink({ label: state.back === "browse" ? "찾아보기" : "설치된 플러그인", command: "core.settings-tab.back" });
     if (projectSelected()) scope = scopeSegment(pluginKeys(state.plugin));
-  } else if (state.page === "installed") {
-    title = "설치된 플러그인";
-    description = "켜고 끄기, 업데이트, 문제 고치기. 하나를 누르면 그 플러그인의 정보와 설정이 한 페이지에 있다. 새로 찾는 일은 ‘찾아보기’ 화면에서 한다.";
-  } else if (state.page === "browse") {
-    title = "플러그인 찾아보기";
-    description = `카탈로그 ${pluginOperations.status().plugins.length}개. 분류를 고르고, 하나를 누르면 설치 전에 자세히 본다.`;
   } else {
-    const page = PAGES.find((item) => item.id === state.page);
-    title = page.name;
-    description = page.description;
+    // The title and the description of a core page are its declaration; <N> in a description is the catalog count (docs/spec/settings.md#page-head).
+    const page = pageOf(state.page);
+    title = page.title;
+    description = page.description.replace("<N>", String(pluginOperations.status().plugins.length));
     scope = headScope(state.page);
   }
   const folder = state.scope === "project" && projectSelected() ? projectFolder() : null;

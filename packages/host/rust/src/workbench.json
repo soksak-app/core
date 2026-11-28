@@ -1470,6 +1470,7 @@
   "settingsPages": [
     {
       "id": "look",
+      "title": "모양",
       "label": "모양",
       "description": "테마와 모드, 카드의 간격·모서리·글꼴.",
       "sections": [
@@ -1702,6 +1703,7 @@
     },
     {
       "id": "workspace",
+      "title": "작업 공간",
       "label": "작업 공간",
       "description": "프로젝트 창, 탭 위치, 사이드바 배치와 크기.",
       "sections": [
@@ -1854,6 +1856,7 @@
     },
     {
       "id": "sets",
+      "title": "사이드바 세트",
       "label": "사이드바 세트",
       "description": "사이드바에 보여 줄 섹션 묶음. 어느 변에 놓을지는 작업 공간과 플러그인에서 고른다.",
       "sections": [
@@ -1879,6 +1882,7 @@
     },
     {
       "id": "behavior",
+      "title": "동작",
       "label": "동작",
       "description": "언어, 메모리, 알림.",
       "sections": [
@@ -2040,6 +2044,7 @@
     },
     {
       "id": "agents",
+      "title": "에이전트 연동",
       "label": "에이전트 연동",
       "description": "에이전트가 이 애플리케이션을 배우고 다루게 하는 항목.",
       "scope": "global",
@@ -2083,6 +2088,7 @@
     },
     {
       "id": "diag",
+      "title": "진단",
       "label": "진단",
       "description": "문제를 추적할 때만 켠다.",
       "icon": "settings-diag",
@@ -2107,6 +2113,7 @@
     },
     {
       "id": "installed",
+      "title": "설치된 플러그인",
       "label": "설치됨",
       "icon": "settings-installed",
       "description": "켜고 끄기, 업데이트, 문제 고치기. 하나를 누르면 그 플러그인의 정보와 설정이 한 페이지에 있다. 새로 찾는 일은 ‘찾아보기’ 화면에서 한다.",
@@ -2148,6 +2155,7 @@
     },
     {
       "id": "browse",
+      "title": "플러그인 찾아보기",
       "label": "찾아보기",
       "icon": "search",
       "description": "카탈로그 <N>개. 분류를 고르고, 하나를 누르면 설치 전에 자세히 본다.",

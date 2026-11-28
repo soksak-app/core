@@ -89,3 +89,14 @@ test("an AccountList names by position commands that the core option declares", 
   assert.throws(() => validateManifest(accountList([...coreAccounts, "core.accounts.rename"]), { core: { ...core, commands: [...coreAccounts, "core.accounts.rename"] } }),
     /component AccountList needs the five commands add, remove, login, login-cancel and logout/);
 });
+
+const titledPage = (extra) => ({ ...manifest([]), settings: [{ id: "probe", label: "Probe", description: "Probe settings.", ...extra, sections: [{ id: "main", label: "Main", description: "Main section.", items: [] }] }] });
+
+test("a core page takes its head title, which is required with the core option", () => {
+  assert.doesNotThrow(() => validateManifest(titledPage({ title: "Probe title" }), { core, corePages: true }));
+  assert.throws(() => validateManifest(titledPage({}), { core, corePages: true }), /page probe: title must be 1 to 40 characters/);
+});
+
+test("a plugin page takes no head title", () => {
+  assert.throws(() => validateManifest(titledPage({ title: "Probe title" })), /unknown field title/);
+});
