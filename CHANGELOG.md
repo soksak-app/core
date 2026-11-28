@@ -41,7 +41,7 @@
 - F1250-4-13-11: mygo writes the form of a value outside the form of a Badge or a Status in the text of the web host, which the specification now states for each data component.
 
 - F1290-5-1-6: The card pane rule and the tokens `set-pane-pad-top`, `set-pane-pad-x` and `set-pane-pad-bottom` are removed; no element drew them.
-- F1217-18-9-1: The settings-pane group of the fg2 list is closed: its 26 sites keep fg, as the design draws their hover, on and knob states in fg or leaves their text to the body color. The default states that the design draws in fg2 and the closed-hint text and button are split into F1217-18-9-8 to -10. F1341 records that no mechanism keeps a local kit link across a package-manager install.
+- F1217-18-9-1: The settings-pane group of the fg2 list is closed: its 26 sites keep fg, as the design draws their hover, on and knob states in fg or leaves their text to the body color. The default states that the design draws in fg2 and the closed-hint text and button are split into F1217-18-9-8 to -10. F1349 records that no mechanism keeps a local kit link across a package-manager install.
 - F1250-4-6-1: The mygo mono font test measures each field inside the settings pane and scrolls the pane to the fields below its bottom.
 - F1217-17-9-12-1: A registry entry whose update date is not YYYY-MM-DD refuses the plugin rows, and a test pins the refusal.
 - F1345: A view test with a missing fixture no longer hangs: the fixture is read before the main-thread step, so its failure ends the test.
