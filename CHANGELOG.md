@@ -15,6 +15,7 @@
 - F1314-6: The settings menu reads the icon of each page from settingsPages, and the declaration has no rows.pages copy of the pages.
 - F1556: A main page reload writes host.view.reloaded for each view it reloads, with the surface, the plugin and the last committed URL of the view.
 - Records: F1217-18 closed, F1367-3 and F1367-4 resumed, F1365 made active under F1289-2, F1314-6 and F1295 resumed, and the open children named for F1217-11, F1250, F1259 and F1290-11-1.
+- F1557: The published contract case copies have a declared producer, `make generate-published-cases`, and a stale copy fails with the name of that target.
 - F1553: The fixture registry test serves the download counts of its packed releases from a local stub of SOK_GITHUB_API, and its fixture plugins declare the https repository form.
 - F1426: Closed. The view recorder shape premise is stale: testing.js already reads the view-wire shape that the spec names, and the three named cases are page-wire cases read by view-host.test.mjs. The batch re-record is F1546.
 - F1546: Tracked the batch re-record of the page-wire cases with a start member, which F1426 held.

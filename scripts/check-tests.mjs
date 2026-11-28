@@ -303,6 +303,13 @@ lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-rang
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F1557",
+    implementation: [{file: "Makefile", symbol: "generate-published-cases:"}],
+    tests: [{file: "packages/plugin-api/test/published-cases.test.mjs", id: "the published page-wire cases are the listed case files of docs/spec/cases/page-wire, with the same bytes"}],
+    expected: "A stale published case copy fails with the name of make generate-published-cases, which copies each case file with the same bytes.",
+    levels: ["unit"],
+  },
+  {
     id: "F1526",
     implementation: [
       { file: "packages/plugin-api/index.js", symbol: "is catalog-only: no plugin provides it" },

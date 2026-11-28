@@ -598,6 +598,15 @@ copy-sok-json:
 
 .PHONY: copy-sok-json
 
+# Copies the published contract case files of @soksak/plugin-api from docs/spec/cases with the same bytes: every file of the
+# sidecar and layout folders, and each published page-wire file from its case file. published-cases names this target when a copy differs.
+generate-published-cases:
+	@cp docs/spec/cases/sidecars/* packages/plugin-api/contract/sidecars/
+	@cp docs/spec/cases/layout/* packages/plugin-api/contract/layout/
+	@for file in packages/plugin-api/contract/page-wire/*.json; do cp docs/spec/cases/page-wire/$$(basename $$file) $$file; done
+
+.PHONY: generate-published-cases
+
 # Regenerates the committed event tables from docs/spec/events.json: the copy of the window-check core catalog and the Go, Rust and
 # JavaScript class tables (scripts/generate-event-classes.mjs). Run it after each change of docs/spec/events.json.
 generate-events:
