@@ -87,3 +87,18 @@ test("a recording whose test drives no call of the case writes no case file and 
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("a recording answers the calls of a key with a declared sequence in the order of its replies", async () => {
+  const { dir, url } = caseFolder(PING);
+  try {
+    await withEnv({ PAGE_WIRE_RECORD: "probe" }, async () => {
+      const wire = openPageWire("probe", url);
+      wire.declareReply("ping", [{ result: "first" }, { result: "second" }]);
+      assert.equal(await wire.call("ping", {}), "first");
+      assert.equal(await wire.call("ping", {}), "second");
+      await wire.finish();
+    });
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
