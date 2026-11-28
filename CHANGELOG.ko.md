@@ -13,6 +13,7 @@
 - F1541: document capture는 surface 조회의 window를 쓰며, 두 번째로 읽고 버리던 조회를 없앴다. window가 없는 호출은 여전히 host call 오류를 돌려준다.
 - F1542: schema 속성과 view 호출의 native 거부 조회에서 0값을 쓰는 곳은 그 이유를 바로 위 줄에 적는다.
 - F1543: repeat-go-package는 외부 macOS 최소 버전 링크 플래그를, check-host-debug의 cgo-free mygo 실행은 내부 최소 버전 플래그를 넘긴다.
+- F1549: make repeat-go-package의 실패 요약은 표준 오류로 나가고, run 줄은 표준 출력에 남는다.
 - F1520: 관찰 count 읽기는 observer 등록과 같이 main thread에서 실행되어, host API 검사의 thread 규칙을 만족한다.
 - F1525: `requires`는 기능이 없는 catalog 전용 plugin category를 거부한다. case 파일의 `functions`가 기능을 가진 category를 나열한다.
 - F1217-18-9: mygo settings 글자 지점이 모두 디자인에 대응되고, 항목의 하위 행이 모두 닫혔다(F1217-18-9-6과 F1217-18-9-1은 변경 없이 닫힘).

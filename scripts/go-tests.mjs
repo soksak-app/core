@@ -41,7 +41,7 @@ export function passedTest(output, name) {
  * `-timeout` of the limit to go test; the runner's limit of the process is the limit with a margin of 30 seconds. Resolves with the exit
  * status: 0 when every run passed.
  */
-export async function runGoPackageRuns({ pattern, tags = '', test, count, timeoutMs, cwd = process.cwd(), write }) {
+export async function runGoPackageRuns({ pattern, tags = '', test, count, timeoutMs, cwd = process.cwd(), write, writeError = write }) {
   const tagArgs = tags ? ['-tags', tags] : [];
   const testArgs = test === undefined ? [] : ['-run', test];
   let failed = 0;
@@ -59,7 +59,8 @@ export async function runGoPackageRuns({ pattern, tags = '', test, count, timeou
     }
   }
   if (failed > 0) {
-    write(`FAIL: repeat-go-package: ${failed} of ${count} runs failed; load ${loadavg().map((value) => value.toFixed(2)).join(' ')}`);
+    // The summary of a failed target is an error, so it goes to the standard error, which make shows after the run lines.
+    writeError(`FAIL: repeat-go-package: ${failed} of ${count} runs failed; load ${loadavg().map((value) => value.toFixed(2)).join(' ')}`);
     return 1;
   }
   write(`${pattern}: ${count} of ${count} runs pass`);
@@ -173,7 +174,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     throw new Error(`--timeout must be seconds from 0 up to 600, found ${JSON.stringify(values.timeout)}`);
   }
   if (values['package-run']) {
-    runGoPackageRuns({ pattern: values.package, tags: values.tags, test: values.test, count, timeoutMs, write: (line) => process.stdout.write(`${line}\n`) }).then((code) => { process.exitCode = code; }, (error) => {
+    runGoPackageRuns({ pattern: values.package, tags: values.tags, test: values.test, count, timeoutMs, write: (line) => process.stdout.write(`${line}\n`), writeError: (line) => process.stderr.write(`${line}\n`) }).then((code) => { process.exitCode = code; }, (error) => {
       process.stderr.write(`${error.message}\n`);
       process.exitCode = 1;
     });
