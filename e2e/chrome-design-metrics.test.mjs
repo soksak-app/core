@@ -109,15 +109,24 @@ for (const app of Object.values(APPS)) {
     const inactiveTab = await s.rect("core.space-tab", project.spaces.findIndex((space) => space.id !== firstSpace));
     assert.equal(activeTab.height, SPACE_TAB_HEIGHT, `${app.name}: the space tab is ${activeTab.height} points high, want ${SPACE_TAB_HEIGHT}`);
 
-    // The card header font: the first probe sets its title to LABEL_SHORT, the second probe tab shows LABEL_LONG in the same card, and the
-    // advance is the width difference of the two tabs over the length difference of their labels.
+    // The card header font: the first probe tab takes three labels with its declared command layoutprobe.title, and the second probe tab
+    // shows LABEL_LONG in the same card. "iiii..." and "MMMM..." have the length of LABEL_LONG, so a monospace face gives three equal tab
+    // widths, which checks equal advance across letters. The advance is the width difference of LABEL_LONG and LABEL_SHORT over their
+    // length difference.
     const start = await startTab(s);
-    await s.run("layoutprobe.title", { text: LABEL_SHORT }, start.surface);
     const focused = (await s.get("core.grid")).cards.find((entry) => entry.focused);
     const added = await s.run("core.card.add-tab", { card: focused.id, plugin: "layoutprobe2" });
-    const cardGrid = await s.get("core.grid");
-    const short = await s.rect("core.card.tab", tabElementIndex(cardGrid, start.surface));
-    const long = await s.rect("core.card.tab", tabElementIndex(cardGrid, added.tab));
+    const widthOf = async (text) => {
+      await s.run("layoutprobe.title", { text }, start.surface);
+      await s.presented();
+      return s.rect("core.card.tab", tabElementIndex(await s.get("core.grid"), start.surface));
+    };
+    const narrow = await widthOf("i".repeat(LABEL_LONG.length));
+    const wide = await widthOf("M".repeat(LABEL_LONG.length));
+    const short = await widthOf(LABEL_SHORT);
+    const long = await s.rect("core.card.tab", tabElementIndex(await s.get("core.grid"), added.tab));
+    assert.ok(Math.abs(narrow.width - wide.width) <= 1 && Math.abs(wide.width - long.width) <= 1,
+      `${app.name}: the tab widths of the labels i and M of ${LABEL_LONG.length} characters and of ${LABEL_LONG} are ${narrow.width}, ${wide.width} and ${long.width} points, want equal within 1 point`);
     const advance = (long.width - short.width) / (LABEL_LONG.length - LABEL_SHORT.length);
     assert.ok(Math.abs(advance - CARD_TAB_ADVANCE) <= ADVANCE_TOLERANCE, `${app.name}: the card tab advance is ${advance.toFixed(2)} points, want ${CARD_TAB_ADVANCE.toFixed(2)} for a monospace face at ${CARD_TAB_SIZE} points`);
     assert.ok(short.height >= CARD_TAB_SIZE && short.height <= CARD_HEADER_HEIGHT, `${app.name}: the card tab is ${short.height} points high, between ${CARD_TAB_SIZE} and ${CARD_HEADER_HEIGHT} points`);
