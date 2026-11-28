@@ -111,7 +111,7 @@ type metrics struct {
 	lineHeight, lineHeightTight, projectColumnW, projectColumnGap, projectColumnPad, projectTabH, projectTabPad, projectTabXInset, projectTabAddH,
 	statusbarText, barTabRootPad, barTabRootW, barTabRootH, dropMix, dropBorder, dropBand, dropBandMargin, groupFocusFade, tabDraggingOpacity, actStroke, brandGap, brandLogoAtBase, chromeH, chromeRowH, spaceGap, spacePad, chromeGap, statusbarPad, statusbarGap, barGap, barXPad, barXOpacity, barAddText, barAddPad, textControlAtBase, textCaptionAtBase, orderBadgeAtBase, sidebarHeadAtBase, sidebarHeadDescAtBase, sidebarSectionAtBase, chipMix, chipHoverMix, chipOnMix, projectTabMix float32
 	projectChipH, projectChipPad float32
-	spaceStripPad                float32
+	spaceStripPad, spaceTabPad   float32
 	barTabAtBase                 float32
 	barTabFont                   string
 	barTabRadius                 float32
@@ -239,6 +239,7 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("statusbar-text", &m.statusbarText)
 	read("space-tabs-gap", &m.spaceGap)
 	read("space-tabs-pad-x", &m.spaceStripPad)
+	read("space-tab-pad", &m.spaceTabPad)
 	read("space-3", &m.spacePad)
 	read("space-2", &m.chromeGap)
 	read("bar-tab-gap", &m.barGap)

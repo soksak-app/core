@@ -132,7 +132,7 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
 .tabs--space{flex:0 0 auto;gap:var(--space-tabs-gap);
   padding:var(--tabs-pad) var(--space-tabs-pad-x);
   align-items:center;background:var(--card);border-bottom:var(--bw) solid var(--edge)}
-.tabs--space .bar-tab{height:var(--space-tab-h);padding:0 var(--space-2);border-radius:var(--r-xs) var(--r-xs) 0 0}
+.tabs--space .bar-tab{height:var(--space-tab-h);padding:0 var(--space-tab-pad);border-radius:var(--r-xs) var(--r-xs) 0 0}
 
 .bar-tab{display:flex;align-items:center;gap:var(--bar-tab-gap);height:var(--project-chip-h);padding:0 var(--project-chip-pad);border:0;
   border-radius:var(--bar-tab-radius);background:none;color:var(--fg3);

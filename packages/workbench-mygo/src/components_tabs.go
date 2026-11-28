@@ -11,7 +11,7 @@ func (s *Shell) drawBarTab(c *ui.Context, tab barTab) {
 	}
 	m := s.metrics
 	size := s.frameFont(s.textControl())
-	pad := s.frameLength(m.chromeGap)
+	pad := s.frameLength(m.spaceTabPad)
 	line := lineBox(size, m.lineHeight)
 	high := s.frameLength(m.spaceTabH)
 	if tab.project {
