@@ -230,6 +230,8 @@ function knownReplies() {
     tabDocument = { format: 1, tabs };
     return { result: "$tab-bytes" };
   };
+  // A recording holds no sidecar session, so a retained set closes none (sidecarsRetain replies the count of the sessions that it closed).
+  replies.sidecarsRetain = () => ({ result: { closed: 0 } });
   // notices follow the document of notices.json (format 2): null before the first put, then the document of the puts of this recording. A put
   // replies with the size of the written file, the host variable notices-bytes (workspace.go putNotices).
   let noticesDocument = null;
