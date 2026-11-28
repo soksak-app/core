@@ -19,7 +19,7 @@ A sidecar is a program in its own repository with a `package.json` and a `sideca
 | `events` | Optional path inside the package of the file with the event catalog of the sidecar ([logging](logging.md#catalog)); the release packs the file |
 | `replay` | Optional `{role, executable, inputs}` of a sidecar that produces screens: `role` is the role of its event files (a lowercase word), `executable` is the path inside the sidecar of its replay executable ([replay](replay.md#replay-executable)), and `inputs` maps each kind of replay input (`output`, `write`, `resize`, `selection`, `viewport`, `theme`) to the name of the event that stores it, a name of the layer `sidecar` that starts with `sidecar.` ([replay](replay.md#records)) |
 | `processes` | Optional `true` for a sidecar that starts processes for surfaces ([process identity](#process-identity)); the host sends process queries only to such a sidecar. Absent means that the sidecar starts no process for a surface |
-| `grantOperations` | no | `[ "<operation>", ... ]`: the operations that a [folder grant](#folder-grant) may request of this sidecar. Each reads only, needs no session, and replies within the limits of [folder grant](#folder-grant). Absent means that no grant applies to this sidecar. |
+| `grant` | no | `true`: the sidecar serves [folder grant](#folder-grant) requests, and it judges their operations by its own rule ([folder grant](#folder-grant)). Absent means that the sidecar serves none. |
 
 A plugin declares the sidecars its page uses, each with a version range, as the `dependencies` of its `plugin.json` ([plugins](plugins.md#pluginjson)). Installation extracts each sidecar's release into the configuration directory.
 
@@ -140,13 +140,13 @@ A plugin page reads a folder outside its project through a sidecar only when the
 
 ### Declarations
 
-`plugin.json` declares `grants` ([plugin.json](plugins.md#pluginjson)): `[ {"sidecar": "<package>", "setting": "<key>", "operations": ["<operation>", ...]} ]`.
+`plugin.json` declares `grants` ([plugin.json](plugins.md#pluginjson)): `[ {"sidecar": "<package>", "setting": "<key>"} ]`.
 
-- `sidecar` names one package of the plugin's `dependencies`.
+- `sidecar` names one package of the plugin's `dependencies`, and that sidecar declares `grant: true` in its `sidecar.json`.
 - `setting` names a setting of the plugin of type `folder` in global scope, so that no project scope changes the folder of a granted root ([settings](settings.md)).
-- `operations` is a non-empty list of names from the `grantOperations` of that sidecar. A name outside that list, a setting that is not a global folder setting, a `sidecar` that is not a dependency, or a repeated pair of `sidecar` and `setting` is refused when the manifest is read.
+- A `sidecar` that is not a dependency, a `sidecar` without `grant: true`, a `setting` that is not a global folder setting, or a repeated pair of `sidecar` and `setting` is refused when the manifest is read.
 
-The sidecar declares `grantOperations` in its `sidecar.json` ([declaration](#declaration-and-startup)). Each listed operation reads only, needs no session, and replies within the limit below. The host learns the operations from the declaration and holds no operation name of any sidecar.
+`sidecar.json` declares `grant` ([declaration](#declaration-and-startup)): `true` for a sidecar that serves folder grant requests. Absent means that the sidecar serves none. The host holds no operation name of any sidecar, so the operations of a grant request are judged by the sidecar itself, as stated below.
 
 ### Requests
 
@@ -154,11 +154,17 @@ A page request names one grant by its `setting` key. For that request the host:
 
 1. reads the value of the setting in global scope at that request, so a changed value applies to the next request;
 2. refuses the request when a refusal below applies;
-3. sends `{"surface": id, "root": folder, "body": …}` to the sidecar, where `folder` is the real path of the value and `body` has an operation of the grant.
+3. sends `{"surface": id, "root": folder, "grant": true, "body": …}` to the sidecar, where `folder` is the real path of the value and `body` is the body of the page request.
+
+Only a sidecar that declares `grant: true` receives the `grant` member. Every other sidecar receives the messages of [messages](#messages) unchanged, so protocol version 1 is unchanged for them.
 
 A grant request is not a session. Its `root` is the granted folder, the root of the surface stays the project at its first send ([messages](#messages)), the sidecar must not create or change a session for the request, and the host sends no `closed` message for it. The sidecar resolves every path against the `root` of the request, as it does for a project request.
 
 A grant request holds no watch, snapshot, selection or other state, so a folder removed between two requests fails the next request only.
+
+### Sidecar rule for grant requests
+
+A sidecar with `grant: true` replies to a grant request only with read operations. It refuses, with the text `grant request refuses operation <operation>`, every other operation: an operation that writes, creates, watches, keeps a snapshot, or keeps a selection or an expansion. The refusal is raised by the dispatch of the sidecar, and it fails the request with that text.
 
 ### Refusals
 
@@ -170,20 +176,20 @@ A grant request holds no watch, snapshot, selection or other state, so a folder 
 | the value is longer than 2048 characters ([settings](settings.md)) | host | `plugin <id> grant <key>: folder value is longer than 2048 characters` |
 | the folder is missing or is not a directory | host | `plugin <id> grant <key>: <path> is not a directory` |
 | the real path of the folder is the home folder, the filesystem root, the configuration directory, a plugin data folder, or lies inside one of them | host | `plugin <id> grant <key>: <path> is not grantable` |
-| the operation is not an operation of the grant | host | `plugin <id> grant <key>: operation <operation> is not granted` |
+| the operation writes, creates, watches, or keeps state | sidecar, for a grant request | `grant request refuses operation <operation>` |
 | the operation is `readBytes` and the file is larger than 32 MiB | host, from the file size before the send | `plugin <id> grant <key>: <path> is larger than 32 MiB` |
 | the file of a `readBytes` or `writeBytes` request is larger than 32 MiB | sidecar | `file is <size> bytes, above the 33554432-byte limit: <path>` |
 | a path leaves the folder, through `..` or a symlink whose target lies outside it | sidecar | `path leaves the root` |
 | a folder with more than 10000 direct entries, for every `list` request | sidecar | `list has more than 10000 entries` |
 
-Every refusal fails the request with its text, and the error is shown through the error display path ([logging](logging.md#event)).
+Every refusal fails the request with its text, which is shown through the error display path ([logging](logging.md#event)).
 
 ### Sidecar contract for grant operations
 
 - `list` returns the direct children of the folder, not descendants. A folder with more than 10000 direct entries fails every `list` request, not only a grant request, because the sidecar cannot tell the two apart.
 - A symbolic link is followed only when its target lies inside the `root`. Otherwise `list` reports the link's own information, not its target's.
 - `readBytes` replies with at most 32 MiB of file content, the limit that the sidecar already enforces for `readBytes` and `writeBytes`; its base64 is about 43 MiB, under the line limit of 64 MiB ([messages](#messages)).
-- A grant operation writes nothing.
+- A read operation of a grant request writes nothing.
 
 ### Scope
 
@@ -196,17 +202,17 @@ Two adversarial reviews judged the first proposal. Each objection below was chec
 - Per-request `root` contradicts the root rule (accepted): a grant request is sessionless, and the surface root is unchanged.
 - The refusal cited for a path leaving the root was not in `sidecars.md` (accepted): the refusal is in the sidecar `resolve` and is listed with its raiser.
 - Scope could disagree with the root (accepted): grant settings are global only.
-- The grant member on the wire could break protocol 1 (accepted): the host sends no `grant` member, only the granted `root`.
-- `list` followed symlinks outside the root (accepted): the contract above follows a link only inside the root.
+- The grant member on the wire could break protocol 1 (accepted in part): the member is sent only to a sidecar that declares `grant: true`, so the other sidecars see no change.
+- `list` followed symbolic links outside the root (accepted): the contract above follows a link only inside the root.
 - Removing a folder mid-session (accepted): no state is held, so the next request is refused.
 - Refusals did not name their raisers (accepted): the table above names each raiser.
-- Operations outside the grant were unaddressed (accepted): refused by the host.
+- Operations outside the grant were unaddressed (accepted): the sidecar refuses operations that write, create, watch, or keep state.
+- The operation names were a vocabulary that the host would hardcode (accepted): the host holds no operation name; the sidecar judges its operations.
 - `readBytes` could exceed the 64 MiB line limit (accepted): the sidecar already caps the file at 32 MiB, whose base64 fits the line. The first proposal stated a 16 MiB limit, which no code enforces; this section corrects it.
 - Account folders and the home or root folder could be granted (accepted): the refusal of configuration, data and root folders.
-- `grants` needed a row and a sidecar binding (accepted): each grant names a dependency sidecar.
-- `list` was unbounded (accepted): 10000 entries, direct children.
-- Operation names were a vocabulary the host hardcoded (accepted): the names come from `grantOperations`.
-- Protocol 1 was asserted, not shown (accepted): the wire carries no new member.
+- `grants` needed a row and a sidecar binding (accepted): each grant names a dependency sidecar that declares `grant: true`.
+- `list` was unbounded (accepted): 10000 direct entries, for every `list` request.
+- Protocol 1 was asserted, not shown (accepted): the `grant` member goes only to a grant-declaring sidecar, and the other sidecars see no change.
 - Reviews found no objection to the `..` check, the in-root symlink check, or the per-request existence check of the files sidecar.
 
 ## Page interface

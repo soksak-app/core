@@ -94,7 +94,7 @@ The package holds what every plugin repository needs for those checks, so a plug
 | `accounts` | no | `{ "kinds": [ { "value": "<kind>", "label": "<text>" }, ... ], "programs": { "status": "<program>", "login": "<program>", "logout": "<program>" } }`: the [accounts](#accounts) of the plugin, which the plugin page of the settings tab draws; requires `programs` with the named programs and the data key `accounts` with the scope `plugin` |
 | `categories` | no | `[ "<category>", ... ]`: the [plugin categories](#plugin-categories) of the plugin, each a plugin category of core and listed once; requires `surface` |
 | `requires` | no | `[ "<category>", ... ]`: the [plugin categories](#plugin-categories) that the plugin requires, each a plugin category of core that the plugin does not list in `categories`, listed once; requires `surface` or `sections` |
-| `grants` | no | `[ {"sidecar": "<package>", "setting": "<key>", "operations": ["<operation>", ...]} ]`: the [folder grants](sidecars.md#folder-grant) of the plugin. Each names a sidecar of `dependencies`, a global folder setting, and operations of that sidecar's `grantOperations`. |
+| `grants` | no | `[ {"sidecar": "<package>", "setting": "<key>"} ]`: the [folder grants](sidecars.md#folder-grant) of the plugin. Each names a sidecar of `dependencies` that declares `grant: true`, and a global folder setting. |
 
 A manifest member that this table does not list is an unknown member, and the manifest is refused with it; the removed members `host` and `hostOperations` are refused with `plugin <id>: <member> is removed; a section is a view of the plugin`. Stored data migration is not shipped while the release version is 0.0.x, so no manifest declares a migration member.
 

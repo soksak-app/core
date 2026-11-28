@@ -19,7 +19,7 @@
 | `events` | 선택 필드. sidecar의 event catalog 파일의 패키지 안 경로([logging](logging.ko.md#catalog)). 릴리스는 그 파일을 담는다 |
 | `replay` | 화면을 만드는 sidecar의 선택 필드 `{role, executable, inputs}`. `role`은 event 파일의 role(소문자 낱말), `executable`은 sidecar 안의 재생 실행 파일 경로([replay](replay.ko.md#재생-실행-파일)), `inputs`는 재생 입력의 종류(`output`, `write`, `resize`, `selection`, `viewport`, `theme`)마다 그것을 저장하는 event 이름이며, 이름은 `sidecar.`로 시작하는 계층 `sidecar`의 이름이다([replay](replay.ko.md#기록)) |
 | `processes` | surface를 위해 프로세스를 시작하는 sidecar의 선택 필드 `true`([프로세스 identity](#프로세스-identity)). 호스트는 그런 sidecar에만 process query를 보낸다. 없으면 그 sidecar는 surface를 위한 프로세스를 시작하지 않는다 |
-| `grantOperations` | 아니오 | `[ "<작업>", ... ]`: [폴더 grant](#폴더-grant)가 이 사이드카에 요청할 수 있는 작업. 각 작업은 읽기만 하고 session이 필요 없으며, [폴더 grant](#폴더-grant)의 제한 안에서 응답한다. 없으면 이 사이드카에는 grant가 적용되지 않는다. |
+| `grant` | 아니오 | `true`: 사이드카가 [폴더 grant](#폴더-grant) 요청을 처리하며, 그 작업을 사이드카 자신의 규칙으로 판단한다([폴더 grant](#폴더-grant)). 없으면 처리하지 않는다. |
 
 플러그인은 페이지가 사용하는 사이드카를 version 범위와 함께 `plugin.json`의 `dependencies`로 선언한다([플러그인](plugins.ko.md#pluginjson)). 설치는 각 사이드카의 release를 설정 디렉터리에 푼다.
 
@@ -140,13 +140,13 @@ plugin 페이지는 plugin이 폴더 grant를 선언한 경우에만 sidecar를 
 
 ### 선언
 
-`plugin.json`은 `grants`를 선언한다([plugin.json](plugins.ko.md#pluginjson)): `[ {"sidecar": "<패키지>", "setting": "<키>", "operations": ["<작업>", ...]} ]`.
+`plugin.json`은 `grants`를 선언한다([plugin.json](plugins.ko.md#pluginjson)): `[ {"sidecar": "<패키지>", "setting": "<키>"} ]`.
 
-- `sidecar`는 plugin의 `dependencies`에 있는 패키지 하나를 가리킨다.
+- `sidecar`는 plugin의 `dependencies`에 있는 패키지 하나를 가리키며, 그 sidecar는 `sidecar.json`에 `grant: true`를 선언한다.
 - `setting`은 plugin의 `folder` 형식 설정 하나를 가리키며, 전역 범위여야 한다. 그래야 어떤 project 범위도 grant된 root의 폴더를 바꾸지 못한다([settings](settings.ko.md)).
-- `operations`는 그 sidecar의 `grantOperations`에 있는 이름의 비어 있지 않은 목록이다. 목록에 없는 이름, 전역 folder 설정이 아닌 `setting`, `dependencies`에 없는 `sidecar`, 또는 같은 `sidecar`와 `setting` 쌍의 반복은 manifest를 읽을 때 거부된다.
+- `dependencies`에 없는 `sidecar`, `grant: true`가 없는 `sidecar`, 전역 folder 설정이 아닌 `setting`, 또는 같은 `sidecar`와 `setting` 쌍의 반복은 manifest를 읽을 때 거부된다.
 
-sidecar는 `sidecar.json`에 `grantOperations`를 선언한다([선언과 시작](#선언과-시작)). 나열된 작업은 읽기만 하고, session이 필요 없으며, 아래 제한 안에서 응답한다. host는 선언에서 작업 이름을 얻으며 어떤 sidecar의 작업 이름도 코드에 두지 않는다.
+sidecar는 `sidecar.json`에 `grant`를 선언한다([선언과 시작](#선언과-시작)). `true`이면 폴더 grant 요청을 처리한다는 뜻이며, 없으면 처리하지 않는다. host는 어떤 sidecar의 작업 이름도 알지 않으므로, grant 요청의 작업은 아래 규칙에 따라 sidecar가 판단한다.
 
 ### 요청
 
@@ -154,11 +154,17 @@ sidecar는 `sidecar.json`에 `grantOperations`를 선언한다([선언과 시작
 
 1. 요청 시점에 전역 범위의 설정 값을 읽는다. 그래서 바뀐 값은 다음 요청부터 적용된다.
 2. 아래 거부 중 하나가 해당하면 요청을 거부한다.
-3. `{"surface": id, "root": 폴더, "body": …}`을 sidecar에 보낸다. 여기서 `폴더`는 값의 실제 경로이고, `body`는 grant의 작업을 담는다.
+3. `{"surface": id, "root": 폴더, "grant": true, "body": …}`을 sidecar에 보낸다. 여기서 `폴더`는 값의 실제 경로이고, `body`는 페이지 요청의 본문이다.
 
-grant 요청은 session이 아니다. 그 `root`는 grant된 폴더이고, 표면의 root는 처음 보낼 때의 project로 남는다([메시지](#메시지)). sidecar는 이 요청을 위해 session을 만들거나 바꾸지 않으며, host는 이 요청에 대해 `closed` 메시지를 보내지 않는다. sidecar는 모든 경로를 project 요청과 같이 요청의 `root`에 대해 해석한다.
+`grant: true`를 선언한 sidecar만 `grant` 멤버를 받는다. 다른 sidecar는 [메시지](#메시지)의 메시지를 그대로 받으므로, protocol 버전 1은 그들에게 바뀌지 않는다.
+
+grant 요청은 session이 아니다. 그 `root`는 grant된 폴더이고, 표면의 root는 처음 보낼 때의 project로 남으며([메시지](#메시지)), sidecar는 이 요청을 위해 session을 만들거나 바꾸지 않고, host는 이 요청에 대해 `closed` 메시지를 보내지 않는다. sidecar는 모든 경로를 project 요청과 같이 요청의 `root`에 대해 해석한다.
 
 grant 요청은 watch, snapshot, 선택 같은 상태를 갖지 않는다. 그래서 두 요청 사이에 폴더가 사라지면 그다음 요청만 실패한다.
+
+### grant 요청에 대한 sidecar 규칙
+
+`grant: true`인 sidecar는 grant 요청에 읽기 작업으로만 응답한다. 그 밖의 작업, 곧 쓰거나, 만들거나, watch하거나, snapshot을 유지하거나, 선택이나 펼침 상태를 유지하는 작업은 `grant request refuses operation <작업>` 문구로 거부한다. 이 거부는 sidecar의 dispatch가 내며, 요청을 그 문구로 실패시킨다.
 
 ### 거부
 
@@ -170,20 +176,20 @@ grant 요청은 watch, snapshot, 선택 같은 상태를 갖지 않는다. 그�
 | 값이 2048자보다 길다([settings](settings.ko.md)) | host | `plugin <id> grant <키>: folder value is longer than 2048 characters` |
 | 폴더가 없거나 디렉터리가 아니다 | host | `plugin <id> grant <키>: <경로> is not a directory` |
 | 폴더의 실제 경로가 home 폴더, 파일 시스템 root, 설정 디렉터리, plugin 데이터 폴더이거나 그 안에 있다 | host | `plugin <id> grant <키>: <경로> is not grantable` |
-| 작업이 grant의 작업이 아니다 | host | `plugin <id> grant <키>: operation <작업> is not granted` |
+| 작업이 쓰거나, 만들거나, watch하거나, 상태를 유지한다 | sidecar, grant 요청에 대해 | `grant request refuses operation <작업>` |
 | 작업이 `readBytes`이고 파일이 32 MiB보다 크다 | host, 전송 전 파일 크기로 판단 | `plugin <id> grant <키>: <경로> is larger than 32 MiB` |
 | `readBytes` 또는 `writeBytes` 요청의 파일이 32 MiB보다 크다 | sidecar | `file is <size> bytes, above the 33554432-byte limit: <path>` |
 | 경로가 `..` 또는 대상이 폴더 밖인 symlink로 폴더를 벗어난다 | sidecar | `path leaves the root` |
 | 직계 항목이 10000개를 넘는 폴더, 모든 `list` 요청 | sidecar | `list has more than 10000 entries` |
 
-모든 거부는 그 문구로 요청을 실패시키며, 오류는 오류 표시 경로([logging](logging.ko.md#event))로 표시된다.
+모든 거부는 그 문구로 요청을 실패시키며, 그 문구는 오류 표시 경로([logging](logging.ko.md#event))로 표시된다.
 
 ### grant 작업의 sidecar 계약
 
 - `list`는 폴더의 직계 자식만 돌려주며, 하위 항목은 돌려주지 않는다. 직계 항목이 10000개를 넘는 폴더는 grant 요청만이 아니라 모든 `list` 요청이 실패한다. sidecar는 두 요청을 구별할 수 없기 때문이다.
 - symbolic link는 대상이 `root` 안에 있을 때만 따라간다. 그렇지 않으면 `list`는 대상이 아니라 링크 자신의 정보를 보고한다.
 - `readBytes`는 최대 32 MiB의 파일 내용을 응답한다. 이는 sidecar가 `readBytes`와 `writeBytes`에 이미 강제하는 제한이며, base64는 약 43 MiB로 줄 제한 64 MiB 아래에 머문다([메시지](#메시지)).
-- grant 작업은 아무것도 쓰지 않는다.
+- grant 요청의 읽기 작업은 아무것도 쓰지 않는다.
 
 ### 범위
 
@@ -196,17 +202,17 @@ grant 요청은 watch, snapshot, 선택 같은 상태를 갖지 않는다. 그�
 - 요청마다 `root`를 바꾸는 것은 root 규칙과 충돌한다(수용): grant 요청은 session이 아니고, 표면의 root는 바뀌지 않는다.
 - 경로가 root를 벗어난다는 거부가 `sidecars.md`에 없었다(수용): 그 거부는 sidecar의 `resolve`에 있으며, 발생 위치와 함께 표에 적었다.
 - 범위가 root와 어긋날 수 있다(수용): grant 설정은 전역 범위만 허용한다.
-- grant 멤버가 wire에 실리면 protocol 1이 깨질 수 있다(수용): host는 `grant` 멤버를 보내지 않고 grant된 `root`만 보낸다.
+- grant 멤버가 wire에 실리면 protocol 1이 깨질 수 있다(부분 수용): 멤버는 `grant: true`를 선언한 sidecar에만 보내므로 다른 sidecar는 바뀌지 않는다.
 - `list`가 root 밖의 symlink를 따라갔다(수용): 위 계약은 root 안의 링크만 따라간다.
 - session 중 폴더가 사라지는 경우(수용): 상태를 갖지 않으므로 다음 요청이 거부된다.
 - 거부가 발생 위치를 밝히지 않았다(수용): 위 표가 각 발생 위치를 적는다.
-- grant 밖의 작업이 다뤄지지 않았다(수용): host가 거부한다.
+- grant 밖의 작업이 다뤄지지 않았다(수용): sidecar가 쓰기, 생성, watch, 상태 유지 작업을 거부한다.
+- 작업 이름이 host에 하드코딩될 어휘였다(수용): host는 작업 이름을 알지 않으며, sidecar가 자기 작업을 판단한다.
 - `readBytes`가 64 MiB 줄 제한을 넘을 수 있었다(수용): sidecar가 파일을 이미 32 MiB로 제한하며, 그 base64는 줄에 들어간다. 첫 제안은 어떤 코드도 강제하지 않는 16 MiB를 적었고, 이 절이 그것을 바로잡는다.
 - 계정 폴더와 home 또는 root 폴더를 grant할 수 있었다(수용): 설정, 데이터, root 폴더의 거부를 둔다.
-- `grants`에 행과 sidecar 연결이 필요했다(수용): 각 grant는 dependency sidecar 하나를 가리킨다.
-- `list`가 제한이 없었다(수용): 10000개, 직계 자식만.
-- 작업 이름이 host에 하드코딩된 어휘였다(수용): 이름은 `grantOperations`에서 온다.
-- protocol 1은 주장만 있었고 보이지 않았다(수용): wire에 새 멤버를 싣지 않는다.
+- `grants`에 행과 sidecar 연결이 필요했다(수용): 각 grant는 `grant: true`를 선언한 dependency sidecar 하나를 가리킨다.
+- `list`가 제한이 없었다(수용): 직계 항목 10000개, 모든 `list` 요청.
+- protocol 1은 주장만 있었고 보이지 않았다(수용): `grant` 멤버는 grant를 선언한 sidecar에만 가므로 다른 sidecar는 바뀌지 않는다.
 - files sidecar의 `..` 검사, root 안 symlink 검사, 요청마다의 존재 검사에는 이의가 없었다.
 
 ## 페이지 인터페이스
