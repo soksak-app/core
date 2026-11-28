@@ -309,9 +309,10 @@ func TestTheIconsOfAnActivityStandOnItsHolders(t *testing.T) {
 	// (docs/spec/activity.md#drawing).
 	chrome := declaredChrome(t)
 	iconEm, base := chrome["activity-icon-em"], chrome["text-base"]
-	small, control := 13*chrome["text-small-at-base"]/base, 13*chrome["text-control-at-base"]/base
+	// A tab and a group header draw the name at the card tab size, the card head text of the design (.card-h).
+	cardTab, control := 13*chrome["card-tab-at-base"]/base, 13*chrome["text-control-at-base"]/base
 	for name, item := range map[string]string{"core.activity.tab": surface, "core.activity.group": group, "core.activity.space": spaceID, "core.activity.project": projectID} {
-		text := small
+		text := cardTab
 		if name == "core.activity.space" || name == "core.activity.project" {
 			text = control
 		}

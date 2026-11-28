@@ -213,8 +213,11 @@ func TestASelectBoxASliderAndADebugSwitchChangeTheirSettings(t *testing.T) {
 	// The window is tall enough to show the whole general section, whose sidebar group holds the four sides and their order.
 	f.tester.SetSize(1200, 3200)
 	f.settle()
-	// A choice of two or three values is a segment, and a choice of more is a select box (docs/spec/settings.md#controls).
-	f.click("core.settings-tab.choice", "mode:light")
+	// The mode is a Select of the design (settings-36 11.html, type select), so it opens its options and a press takes one of them.
+	f.click("core.settings-tab.choice", "mode")
+	if err := f.tester.Click("밝음"); err != nil {
+		t.Fatalf("%v; the texts are %q", err, f.tester.Texts())
+	}
 	f.settle()
 	if f.settingValues()["mode"] != "light" {
 		t.Fatalf("mode %v", f.settingValues()["mode"])
@@ -1369,7 +1372,7 @@ func TestTheLookAndBehaviorPagesDrawEachFormWithItsOneControl(t *testing.T) {
 		forms []struct{ key, name, kind string }
 	}{
 		{"look", []struct{ key, name, kind string }{
-			{"mode", "core.settings-tab.choice", "segment"}, {"gap", "core.settings-tab.set", "slider"}, {"radius", "core.settings-tab.set", "slider"},
+			{"mode", "core.settings-tab.choice", "select"}, {"gap", "core.settings-tab.set", "slider"}, {"radius", "core.settings-tab.set", "slider"},
 			{"font", "core.settings-tab.choice", "select"}, {"size", "core.settings-tab.step", "stepper"}, {"textSize", "core.settings-tab.choice", "select"},
 			{"focusInd", "core.settings-tab.choice", "segment"}, {"fullRule", "core.settings-tab.choice", "segment"}, {"dim", "core.settings-tab.set", "switch"}}},
 		{"behavior", []struct{ key, name, kind string }{

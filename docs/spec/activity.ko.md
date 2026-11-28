@@ -69,7 +69,7 @@ project를 가진 창은 그 space들의 activity가 바뀔 때마다 host call 
 
 각 workbench는 activity가 있는 card의 각 tab(`core.activity.tab`), 각 group header(`core.activity.group`), 각 space tab(`core.activity.space`), 각 project tab(`core.activity.project`)의 이름 바로 앞에 그 activity의 icon을 그리고, activity가 없는 곳에는 아무것도 그리지 않는다. content card는 자기 tab들의 activity를 보이며 자기 icon을 그리지 않는다. 각 icon은 위 element 이름의 image로, 그린 icon마다 element 하나가 workbench 순서로 있고, 그 activity의 한국어 이름을 accessible name과 tooltip으로 가지며, command를 실행하지 않고, `core.activity`가 그 activity를 담는다.
 
-icon은 `packages/workbench/workbench.json`의 선언된 icon `activity-attention`, `activity-failed`, `activity-running`, `activity-idle`로, 16 point view box 위에 있으며, chrome 값 `activity-stroke`의 선으로 그린다. icon과 이름 사이 간격은 모든 holder에서 이름 글자 크기의 같은 비율이다: icon의 너비와 높이는 그 크기의 `activity-icon-em`, 간격은 `activity-gap-em`이고, tab과 group header는 small 글자 크기, space tab과 project tab은 control 글자 크기를 쓴다. group header는 icon 옆에서 이름의 시작 padding을 빼서 그 간격만 남긴다. activity의 이름은 같은 파일의 `activities`다. space tab과 project tab은 이름처럼 frame text 배율을 따르고, column의 project tab은 icon과 이름을 함께 가운데에 둔다:
+icon은 `packages/workbench/workbench.json`의 선언된 icon `activity-attention`, `activity-failed`, `activity-running`, `activity-idle`로, 16 point view box 위에 있으며, chrome 값 `activity-stroke`의 선으로 그린다. icon과 이름 사이 간격은 모든 holder에서 이름 글자 크기의 같은 비율이다: icon의 너비와 높이는 그 크기의 `activity-icon-em`, 간격은 `activity-gap-em`이고, tab과 group header는 card tab 글자 크기(`card-tab-at-base`, 디자인 `.card-h`의 카드 헤드 글자), space tab과 project tab은 control 글자 크기를 쓴다. group header는 icon 옆에서 이름의 시작 padding을 빼서 그 간격만 남긴다. activity의 이름은 같은 파일의 `activities`다. space tab과 project tab은 이름처럼 frame text 배율을 따르고, column의 project tab은 icon과 이름을 함께 가운데에 둔다:
 
 | Activity | Icon | 색 | 이름 |
 | --- | --- | --- | --- |

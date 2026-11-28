@@ -9,6 +9,7 @@
 - F1586: 찾아보기의 개수 줄은 필터가 남기는 카탈로그 행 수를 디자인처럼 전체 개수 앞에 보이며, 두 host에서 같다. mygo 정렬 select는 `installs`를 `설치 많은 순`으로 표시한다.
 - F1582: 공개 page-wire case 메시지와 check-tests 기대 문구는 F1577이 이름을 바꾼 `make create-published-cases`를 가리킨다.
 - F1585: 대화상자 modal의 복사본은 modal이 열려 있는 동안 도착한 toast를 담는다. toast watcher가 entry watcher보다 먼저 다시 그리므로, entry watcher가 뜨는 복사본은 현재 toast를 담는다.
+- F1334-8: mygo 테스트는 디자인을 기준으로 판정한다. look의 mode는 `Select`다(디자인이 `type:'select'`로 선언한다). tab과 group header는 이름을 `card-tab-at-base`로 그리고, 카드 헤드 아래 선은 디자인 `.card-h`의 `line` 토큰을 쓴다. `docs/spec/activity.md#drawing`은 tab과 group header icon에 card tab 글자 크기를 적는다.
 - F1577: 공개 page-wire case를 복사하는 make target은 `create-published-cases`이다. 이전 이름 `generate-published-cases`는 명령 이름에 선언되지 않은 verb `generate`를 썼다.
 - F1576: 커밋된 event table을 다시 만드는 make target은 `create-events`이다. 이전 이름 `generate-events`는 명령 이름에 선언되지 않은 verb `generate`를 썼다.
 - F1568: mygo shell은 공유 단축키 표의 Space row를 `never`에 대응시킨다. 이 shell은 settings picker를 그리지 않으므로, 선언된 모든 row로 시작한다.

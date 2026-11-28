@@ -88,19 +88,21 @@ func TestAHiddenTabLeavesTheActiveTabInItsPlace(t *testing.T) {
 	}
 }
 
-// The line above the foot of a card and the line below its head are the edge of the card, and the rule of the plane when the cards share one line.
+// The line above the foot of a card is the edge of the card. The line below its head is the rule of the card head, drawn in the line color
+// (the design .card-h border-bottom uses var(--line)).
 func TestTheLinesOfACardFollowItsSeam(t *testing.T) {
 	f := narrowCard(t, 1, "a")
 	f.settle()
 	line := func(box ui.Rect, y float32) color.RGBA { return f.pixelOf(box.X+box.W/2, y) }
 	// The edge and rule colours are the declared midnight tokens (the theme keys of workbench.json), not literals.
 	edge, rule := themeToken(t, "midnight", "dark", "edge"), themeToken(t, "midnight", "dark", "rule")
+	headRule := themeToken(t, "midnight", "dark", "line")
 	foot, head := f.box("core.card.status", "other"), f.box("core.card.header", "other")
 	if got := line(foot, foot.Y); got != edge {
 		t.Errorf("the line above the foot is %v, want %v", got, edge)
 	}
-	if got := line(head, head.Y+head.H-0.5); got != edge {
-		t.Errorf("the line below the head is %v, want %v", got, edge)
+	if got := line(head, head.Y+head.H-0.5); got != headRule {
+		t.Errorf("the line below the head is %v, want %v", got, headRule)
 	}
 	f.run("core.settings.set", map[string]any{"patch": map[string]any{"gap": 0}})
 	f.settle()

@@ -35,9 +35,12 @@ func TestTheDefaultStatesOfTheSettingsControlsDrawFg2(t *testing.T) {
 	appearance := func(f *shellFixture) {
 		f.runQuiet("core.settings-tab.nav", map[string]any{"page": "appearance"})
 	}
+	behavior := func(f *shellFixture) {
+		f.runQuiet("core.settings-tab.nav", map[string]any{"page": "behavior"})
+	}
 	cases := []stateCase{
 		{"nav item off", installed, "모양"},
-		{"segment choice off", appearance, "밝음"},
+		{"segment choice off", behavior, "카드마다 하나"},
 		{"step button", appearance, "+"},
 		{"theme name off", appearance, "nord"},
 		{"ghost button", func(f *shellFixture) {
