@@ -1,19 +1,21 @@
 // The readiness waits of the agent layout runs (scripts/agent-layout-ready.mjs, F959-4). The tests run real processes and real files.
 import assert from "node:assert/strict";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { readyWindow, waitForEndpoint, waitForReady } from "../agent-layout-ready.mjs";
 
-test("the endpoint wait resolves when the endpoint file is created after the wait starts", async () => {
+test("the endpoint wait resolves when the endpoint file is created after the wait starts", async (t) => {
   const config = mkdtempSync(join(tmpdir(), "ready-endpoint-"));
+  t.after(() => rmSync(config, { recursive: true, force: true }));
   setTimeout(() => writeFileSync(join(config, "endpoint.json"), "{}"), 100);
   await waitForEndpoint(config);
 });
 
-test("the endpoint wait resolves at once when the endpoint file exists already", async () => {
+test("the endpoint wait resolves at once when the endpoint file exists already", async (t) => {
   const config = mkdtempSync(join(tmpdir(), "ready-existing-"));
+  t.after(() => rmSync(config, { recursive: true, force: true }));
   writeFileSync(join(config, "endpoint.json"), "{}");
   await waitForEndpoint(config);
 });
