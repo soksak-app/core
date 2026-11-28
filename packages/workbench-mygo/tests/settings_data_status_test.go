@@ -142,3 +142,38 @@ func TestAStatusRefusesAValueOutsideItsForm(t *testing.T) {
 		t.Fatalf("the value of the form draws no row: %q", r.f.tester.Texts())
 	}
 }
+
+// listLabeled returns the list element with the label.
+func listLabeled(nodes []ui.ElementNode, label string) (ui.ElementNode, bool) {
+	for _, node := range nodes {
+		if node.Role == ui.RoleList && node.Label == label {
+			return node, true
+		}
+		if found, ok := listLabeled(node.Children, label); ok {
+			return found, true
+		}
+	}
+	return ui.ElementNode{}, false
+}
+
+// A Status without rows draws its label and no list: the bordered box of the design holds rows, and an empty box would draw a line that
+// the design does not show (docs/spec/settings.md#declarations).
+func TestAStatusWithoutRowsDrawsNoList(t *testing.T) {
+	r, surface := openStatusPage(t)
+	if list, ok := listLabeled(r.f.tester.ElementTree(), "연결"); ok {
+		t.Fatalf("the Status without a value draws the list %+v", list.Bounds)
+	}
+	r.call(surface, "runtime.native.call", stateChange([]any{}))
+	r.f.settle()
+	if list, ok := listLabeled(r.f.tester.ElementTree(), "연결"); ok {
+		t.Fatalf("the Status with no rows draws the list %+v", list.Bounds)
+	}
+	if !r.f.tester.HasText("연결") {
+		t.Fatalf("the Status draws no label: %q", r.f.tester.Texts())
+	}
+	r.call(surface, "runtime.native.call", map[string]any{"name": "changed", "payload": map[string]any{"name": "textprobe.state", "value": statusRows, "version": 2}})
+	r.f.settle()
+	if _, ok := listLabeled(r.f.tester.ElementTree(), "연결"); !ok {
+		t.Fatal("the Status with rows draws no list")
+	}
+}

@@ -1293,6 +1293,10 @@ func (s *Shell) drawStatusList(c *ui.Context, row settingsRow, pane settingsPane
 		if row.name != "" || row.description != "" {
 			ui.Row(c).FillWidth().Children(func() { s.drawLabelArea(c, row.name, row.description, pane) })
 		}
+		// A Status without rows draws no list: the box of the design holds rows, and an empty box is a line that the design does not show.
+		if len(row.controls) == 0 {
+			return
+		}
 		ui.Column(c).FillWidth().Border(s.palette.BorderWidth, s.palette.Rule).Radius(pane.statusR).Clip().Role(ui.RoleList).Label(row.name).Children(func() {
 			for index, control := range row.controls {
 				if index > 0 {

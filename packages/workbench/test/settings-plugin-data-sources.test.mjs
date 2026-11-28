@@ -63,6 +63,8 @@ test("a plugin data component draws nothing while no surface of the plugin sends
   assert.equal(rowOf("Badge").querySelectorAll(".set-badge").length, 0);
   assert.equal(rowOf("Chip").querySelectorAll('[data-expose="core.settings-tab.chip-item"], .set-chip').length, 0);
   assert.equal(rowOf("Status").querySelectorAll(".set-status__row").length, 0);
+  // A Status without rows draws no list: the bordered box of the design holds rows, and an empty box is a line the design does not show.
+  assert.equal(rowOf("Status").querySelector(".set-status"), null, "a Status without rows draws its empty list box");
 });
 
 test("the values that a surface of the plugin sends draw the badges, the chips and the status rows", async () => {

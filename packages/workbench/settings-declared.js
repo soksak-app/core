@@ -198,7 +198,8 @@ const COMPONENTS = {
     if (item.plugin !== undefined) {
       // A plugin status is a list of {id, label, path, state}; a status that gives null has no rows.
       const rows = (sourceOf(item) ?? []).map((row) => pluginStatusRow(item.source, row, command));
-      return { control: set.status({ rows, expose: "core.settings-tab.status-row" }), wide: true };
+      // A Status without rows draws no list: the bordered box of the design holds rows, and an empty box is a line the design does not show.
+      return { control: rows.length === 0 ? null : set.status({ rows, expose: "core.settings-tab.status-row" }), wide: true };
     }
     // The parts of the value of core.setup; a source that gives null has no parts.
     const parts = sourceOf(item)?.parts ?? [];
