@@ -631,9 +631,16 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1516",
+    expected: "A view of runtime.settings.on receives the settings of its plugin only when they differ from the values it received last, so a change of another plugin's setting pushes no value to the view.",
+    implementation: [{ file: "packages/workbench/settings.js", symbol: "export function onPluginSettingsChange(pluginId, fn) {" }],
+    tests: [{ file: "packages/workbench/test/view-calls.test.mjs", id: "runtime.settings.on pushes nothing when only the setting of another plugin changes" }],
+    levels: ["unit"],
+  },
+  {
     id: "F1506",
     expected: "beginSettings calls the listeners of the settings after its theme install when the effective settings change, so a view of a plugin whose setting changed at a project start receives the settings event, and the view-calls settings cases hold only the calls that the test's change makes.",
-    implementation: [{ file: "packages/workbench/settings.js", symbol: "if (JSON.stringify(settings) !== shownSettings) announce();" }],
+    implementation: [{ file: "packages/workbench/settings.js", symbol: "if (JSON.stringify(pageTheme()) !== shownTheme) install();" }],
     tests: [{ file: "packages/workbench/test/view-calls.test.mjs", id: "runtime.settings.read returns the settings of the plugin and runtime.settings.on subscribes once" }],
     levels: ["unit"],
   },
