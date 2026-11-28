@@ -392,7 +392,7 @@ check-windows-rust: check-cargo
 # Compiles the sources and the tests of the two native hosts and the two native apps for macOS in the configuration of the debug apps.
 # A source behind a diagnostic feature or tag fails here and not in the build of an app. The Go tests link the native test library,
 # so it is built. The core frontend is staged because the apps include it at compile time.
-check-host-debug: check-cargo build-native build-native-tests copy-frontend-wailsv3 copy-frontend-tauriv2 copy-frontend-mygo copy-frontend-gpuikit
+check-host-debug: check-cargo build-native build-native-tests build-native-mygo copy-frontend-wailsv3 copy-frontend-tauriv2 copy-frontend-mygo copy-frontend-gpuikit
 	@echo "START: Rust hosts cargo check --tests --features $(TAURI_DEBUG_FEATURES)"
 	@$(CARGO_ENV) $(CARGO) check --locked --tests -p soksak-sok -p soksak-host -p soksak-host-tauriv2 -p sok-tauriv2 --features $(TAURI_DEBUG_FEATURES)
 	@$(CARGO_ENV) $(CARGO) check --locked --tests -p soksak-sok -p soksak-host-gpuikit -p sok-gpuikit --features gpuikit,$(TAURI_DEBUG_FEATURES)
@@ -405,7 +405,7 @@ check-host-debug: check-cargo build-native build-native-tests copy-frontend-wail
 	@CGO_ENABLED=0 $(call go-env) go vet -C packages/host/mygo -tags "$(WAILS_DEBUG_TAGS)" ./src/...
 	@$(GO_ENV) go vet -C packages/sok/go -tags "$(WAILS_DEBUG_TAGS)" ./src/...
 	@echo "START: mygo application bundled font registration"
-	@CGO_ENABLED=0 $(call go-env) node scripts/go-tests.mjs --package './apps/mygo/tests' --tags 'mygo' --test '^(TestTheStartupRegistersBothBundledFamiliesWithTheFramework|TestRegisterBundledFontsRefusesAFrontendWithoutFonts)$' --count 1
+	@CGO_ENABLED=0 $(call go-env) node scripts/go-tests.mjs --package './apps/mygo/tests' --tags 'mygo' --test '^(TestTheStartupRegistersBothBundledFamiliesWithTheFramework|TestRegisterBundledFontsRefusesAFrontendWithoutFonts)$$' --count 1
 	@echo "PASS: mygo application bundled font registration"
 	@echo "PASS: Go hosts in the debug configuration"
 
