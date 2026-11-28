@@ -1,0 +1,39 @@
+{
+  "name": "settings-connect",
+  "description": "The connect of the settings store: the page reads the appearance of the system and sends the log policy, with no host theme or menu language call.",
+  "replay": true,
+  "steps": [
+    {
+      "call": {
+        "name": "appearance"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "mode": "light"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "policy",
+          "classes": {
+            "lifecycle": "error",
+            "input": "error",
+            "call": "error",
+            "io": "error",
+            "frame": "error"
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    }
+  ]
+}

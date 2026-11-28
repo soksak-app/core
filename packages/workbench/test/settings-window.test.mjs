@@ -3,6 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { changeRow, chooseLink, createSet, deleteSet, resolveSidebar, updateSet } from "../sidebar-sets.js";
 import { matchPlugins } from "../plugin-search.js";
+import { selectPageWire } from "@soksak/runtime";
 import { LAYOUT_RANGES, defaults, set, setPluginSettings, setSidebarDefaults, THEMES } from "../settings.js";
 
 const sets = [
@@ -75,7 +76,7 @@ test("a relation between valid layout values is accepted, so the group can show 
   }
 });
 
-test("the menu language follows the setting, the supported system tag, or the default", async () => {
+test("the menu language follows the setting, the supported system tag, or the default", async (t) => {
   // Applying a set writes the value to the document root and to the store. The test context has no document and no store, so
   // the test provides a minimal root and a memory store. With a query string, only this test uses its own copy of the module,
   // so it does not contaminate the module state of other tests (whether the store is connected).
@@ -84,6 +85,8 @@ test("the menu language follows the setting, the supported system tag, or the de
   const memory = { common: {}, projects: [] };
   try {
     const { MENU_LANGUAGES, connectSettings, menuLanguage, set: change, value } = await import("../settings.js?test=menu-language");
+    const startWire = selectPageWire("settings-connect");
+    t.after(() => startWire.finish());
     await connectSettings({
       snapshot: async () => structuredClone(memory),
       settings: async (id, values) => {

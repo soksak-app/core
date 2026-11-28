@@ -28,7 +28,7 @@ test("changing the desired PATH setup sends the selected value and publishes the
 
 test("the agent page reads the parts when it shows, shows the PATH preference, and runs the setup commands", { timeout: 10000 }, async (t) => {
   const wire = selectPageWire("setup-parts-settings");
-  const ctx = await startSettingsTab(t, { connect: false });
+  const ctx = await startSettingsTab(t, { start: "settings-start",  connect: false });
   const { installSetupExposure } = await import("../setup-exposure.js");
   const shown = [];
   installSetupExposure({ showError: (text) => shown.push(text), changed: () => ctx.core.redrawSettings() });

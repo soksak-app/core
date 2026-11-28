@@ -8,7 +8,7 @@ const SURFACE = { composition: { kind: "view", page: "ui/page.html", regions: [{
 const terminal = (id, name) => ({ id, package: `@fixture/${id}`, version: "1.0.0", folder: "/installed/plugin", manifest: {
   id, name, description: "터미널 표면.", maker: "soksak fixtures", mark: "t", icon: "<path/>", surface: SURFACE, categories: ["terminal"],
 } });
-const ctx = await startSettingsTab(null, {
+const ctx = await startSettingsTab(null, { start: "settings-start", 
   setup: async () => {
     const { installEnvironment } = await import("../environment.js");
     const refused = installEnvironment({

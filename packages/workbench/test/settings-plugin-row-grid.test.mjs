@@ -26,7 +26,7 @@ test("the declared plugin row metrics hold the design values of 16, 10 and 14 po
 const SURFACE = { composition: { kind: "view", page: "ui/page.html", regions: [{ name: "page", kind: "document", input: "native" }], overlays: [] } };
 const manifest = (id, name, description, categories) => ({ id, name, description, maker: "soksak fixtures", mark: name[0], icon: "<path/>", surface: SURFACE, categories });
 
-const ctx = await startSettingsTab(null, {
+const ctx = await startSettingsTab(null, { start: "settings-start", 
   setup: async () => {
     const { installEnvironment } = await import("../environment.js");
     const result = installEnvironment({
