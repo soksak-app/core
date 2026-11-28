@@ -140,6 +140,19 @@ fn invalid_json_closes_connection() {
 | `window.facts.activation-observation-declares-its-schema` | `host.window` 선언은 `activationObservation`에 `registered` `{"type": "boolean"}`과 `count` `{"type": "string", "pattern": "^(0\|[1-9][0-9]*)$"}` property를 준다. | all |
 | `window.facts.display-and-order` | `host.window` 은 `display` 와 `order` 를 네이티브 창 facts 가 주는 대로 알린다: 창의 display index 와, 화면에서 같은 level 창들 사이 창의 자리 `{index, count, otherInFront}` 이며, facts 가 알 수 없으면 각각 `null` 이다. | all |
 | `window.order.raise-and-lower` | 호스트는 `host.window.raise` 와 `host.window.lower` 를 빈 parameter 와 null 결과의 command 로 선언하고, 둘은 platform 을 거쳐 창의 네이티브 창 순서를 바꾼다. | all |
+| `pagewire.workspace.reads-stored-forms` | settings, projects, plugin-data member가 저장 형식인 workspace case를 읽고, settings member는 theme을 유지한다. | wailsv3, mygo only: window-check case를 읽는 것은 Go language host library뿐이다. Rust host는 이 case를 읽지 않는다 |
+| `pagewire.workspace.refuses-another-format` | format이 파일의 형식과 다른 workspace member는 format을 이름으로 든 오류로 거부된다. | wailsv3, mygo only: window-check case를 읽는 것은 Go language host library뿐이다. Rust host는 이 case를 읽지 않는다 |
+| `pagewire.workspace.refuses-unknown-member` | settings, projects, plugin-data가 아닌 workspace member는 거부된다. | wailsv3, mygo only: window-check case를 읽는 것은 Go language host library뿐이다. Rust host는 이 case를 읽지 않는다 |
+| `pagewire.workspace.project-root-is-string-variable` | 선언된 string variable이 없는 project root는 그 variable을 이름으로 든 오류로 거부된다. | wailsv3, mygo only: window-check case를 읽는 것은 Go language host library뿐이다. Rust host는 이 case를 읽지 않는다 |
+| `pagewire.workspace.refuses-both-registries` | projects member와 workspace projects를 함께 든 case는 거부된다. | wailsv3, mygo only: window-check case를 읽는 것은 Go language host library뿐이다. Rust host는 이 case를 읽지 않는다 |
+| `pagewire.workspace.change-holds-stored-form` | settings format이 파일의 저장 형식이 아닌 workspace change는 format을 이름으로 든 오류로 거부된다. | wailsv3, mygo only: window-check case를 읽는 것은 Go language host library뿐이다. Rust host는 이 case를 읽지 않는다 |
+| `pagewire.window.workspace-change-only` | window matcher는 workspace change를 받고, window 실행이 쓰지 않는 textSize change는 거부한다. | wailsv3, mygo only: window-check case를 읽는 것은 Go language host library뿐이다. Rust host는 이 case를 읽지 않는다 |
+| `pagewire.workspace.project-files-hold-text` | root의 project file은 각 file의 저장 text를 가지며, reader는 그 text를 보존한다. | wailsv3, mygo only: window-check case를 읽는 것은 Go language host library뿐이다. Rust host는 이 case를 읽지 않는다 |
+| `pagewire.workspace.project-files-refuse-leaving-path` | root 밖으로 나가는 project file path는 그 path를 이름으로 든 오류로 거부된다. | wailsv3, mygo only: window-check case를 읽는 것은 Go language host library뿐이다. Rust host는 이 case를 읽지 않는다 |
+| `pagewire.workspace.project-files-root-is-variable` | 선언된 string variable이 없는 project files root는 그 variable을 이름으로 든 오류로 거부된다. | wailsv3, mygo only: window-check case를 읽는 것은 Go language host library뿐이다. Rust host는 이 case를 읽지 않는다 |
+| `pagewire.workspace.project-files-hold-text-not-object` | 저장 text가 object인 project file은 projectFiles를 이름으로 든 오류로 거부된다. | wailsv3, mygo only: window-check case를 읽는 것은 Go language host library뿐이다. Rust host는 이 case를 읽지 않는다 |
+| `pagewire.window.listen-step-records-no-call` | window matcher는 listen step을 건너뛰고, 어떤 step도 기록하지 않은 listen call은 거부한다. | wailsv3, mygo only: window-check case를 읽는 것은 Go language host library뿐이다. Rust host는 이 case를 읽지 않는다 |
+| `pagewire.window.filtered-call-passes-over` | window matcher는 filter에 든 call을 건너뛰고, 그 뒤의 기록된 call을 맞춘다. | wailsv3, mygo only: window-check case를 읽는 것은 Go language host library뿐이다. Rust host는 이 case를 읽지 않는다 |
 | `links.open.accepts-web-and-mail-schemes` | 절대 `http`, `https`, `mailto` URL은 열기를 받아들인다. | all |
 | `links.open.rejects-other-schemes` | 다른 스킴의 URL, 해석되지 않는 URL, 8192자보다 긴 URL은 거부한다. | all |
 | `notifications.request.accepts-tab-notices` | 제어 문자 없이 1–256자인 표면과 제목, 1–1024자인 본문의 알림을 받아들이며, 제거에는 표면만 필요하다. | all |

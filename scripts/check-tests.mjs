@@ -21610,6 +21610,29 @@ const FEATURE_LINKS = [
     expected: "The static host contract check lists the declared contract cases of each host from the test sources and starts no cargo and no build.",
     levels: ["unit"],
   },
+  {
+    id: "F1590",
+    implementation: [
+      { file: "packages/host/go/tests/pagewire/window.go", symbol: "func NewWindowMatcher" },
+    ],
+    tests: [
+      { file: "packages/host/go/tests/pagewire/workspace_test.go", id: "TestTheWorkspaceMemberReadsItsStoredForms" },
+      { file: "packages/host/go/tests/pagewire/workspace_test.go", id: "TestTheWorkspaceMemberRefusesAnotherFormat" },
+      { file: "packages/host/go/tests/pagewire/workspace_test.go", id: "TestTheWorkspaceMemberRefusesAnUnknownMember" },
+      { file: "packages/host/go/tests/pagewire/workspace_test.go", id: "TestTheWorkspaceProjectRootMustBeAStringVariable" },
+      { file: "packages/host/go/tests/pagewire/workspace_test.go", id: "TestTheWorkspaceAndTheProjectsMemberRefuseBoth" },
+      { file: "packages/host/go/tests/pagewire/workspace_test.go", id: "TestTheWorkspaceChangeHoldsTheStoredFormOfItsFile" },
+      { file: "packages/host/go/tests/pagewire/workspace_test.go", id: "TestTheWorkspaceProjectFilesHoldTheStoredTextOfEachRoot" },
+      { file: "packages/host/go/tests/pagewire/workspace_test.go", id: "TestTheWorkspaceProjectFilesRefuseAPathThatLeavesTheRoot" },
+      { file: "packages/host/go/tests/pagewire/workspace_test.go", id: "TestTheWorkspaceProjectFilesNameADeclaredStringVariable" },
+      { file: "packages/host/go/tests/pagewire/workspace_test.go", id: "TestTheWorkspaceProjectFilesHoldTextNotAnObject" },
+      { file: "packages/host/go/tests/pagewire/window_matcher_test.go", id: "TestTheWindowMatcherPassesOverAListenStep" },
+      { file: "packages/host/go/tests/pagewire/window_matcher_test.go", id: "TestTheWindowMatcherPassesOverAFilteredCall" },
+      { file: "packages/host/go/tests/pagewire/workspace_test.go", id: "TestTheWindowMatcherAcceptsAWorkspaceChangeAndNoOtherChange" },
+    ],
+    expected: "Each pagewire Go test declares one host contract case, and the static listing reports none of them.",
+    levels: ["unit"],
+  },
 ];
 
 // Generated output is checked for agreement with its source and is not counted as an independent implementation.

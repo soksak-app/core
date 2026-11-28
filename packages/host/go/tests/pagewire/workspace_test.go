@@ -29,6 +29,7 @@ func workspaceCase(workspace string, projects string) string {
 }
 
 // TestTheWorkspaceMemberReadsItsStoredForms reads a workspace whose three documents are in their stored forms.
+// contract: pagewire.workspace.reads-stored-forms
 func TestTheWorkspaceMemberReadsItsStoredForms(t *testing.T) {
 	text := workspaceCase(`{"settings": {"format": 1, "theme": "dark"}, "projects": {"format": 4, "projects": [{"id": "prj-one", "root": "$root", "spaces": [], "settings": {}}]}, "plugin-data": {"format": 1, "plugins": {}}}`, "")
 	kase, err := readCaseText(t, text)
@@ -41,6 +42,7 @@ func TestTheWorkspaceMemberReadsItsStoredForms(t *testing.T) {
 }
 
 // TestTheWorkspaceMemberRefusesAnotherFormat refuses a stored document whose format is not the format of its file.
+// contract: pagewire.workspace.refuses-another-format
 func TestTheWorkspaceMemberRefusesAnotherFormat(t *testing.T) {
 	for name, workspace := range map[string]string{
 		"settings":    `{"settings": {"format": 2}}`,
@@ -55,6 +57,7 @@ func TestTheWorkspaceMemberRefusesAnotherFormat(t *testing.T) {
 }
 
 // TestTheWorkspaceMemberRefusesAnUnknownMember refuses a member other than settings, projects and plugin-data.
+// contract: pagewire.workspace.refuses-unknown-member
 func TestTheWorkspaceMemberRefusesAnUnknownMember(t *testing.T) {
 	_, err := readCaseText(t, workspaceCase(`{"common": {"format": 1}}`, ""))
 	if err == nil {
@@ -63,6 +66,7 @@ func TestTheWorkspaceMemberRefusesAnUnknownMember(t *testing.T) {
 }
 
 // TestTheWorkspaceProjectRootMustBeAStringVariable refuses a project root that names no declared string variable.
+// contract: pagewire.workspace.project-root-is-string-variable
 func TestTheWorkspaceProjectRootMustBeAStringVariable(t *testing.T) {
 	text := workspaceCase(`{"projects": {"format": 4, "projects": [{"id": "prj-one", "root": "$missing"}]}}`, "")
 	if _, err := readCaseText(t, text); err == nil || !strings.Contains(err.Error(), "$missing") {
@@ -71,6 +75,7 @@ func TestTheWorkspaceProjectRootMustBeAStringVariable(t *testing.T) {
 }
 
 // TestTheWorkspaceAndTheProjectsMemberRefuseBoth refuses a case that names the registry twice.
+// contract: pagewire.workspace.refuses-both-registries
 func TestTheWorkspaceAndTheProjectsMemberRefuseBoth(t *testing.T) {
 	text := workspaceCase(`{"projects": {"format": 4, "projects": [{"id": "prj-one", "root": "$root"}]}}`,
 		`[{"id": "prj-one", "root": "$root", "files": {}}]`)
@@ -84,6 +89,7 @@ func workspaceChangeCase(value string) string {
 	return `{"name": "change", "description": "d", "replay": true, "window": true, "steps": [{"change": {"state": "workspace", "value": ` + value + `}}]}`
 }
 
+// contract: pagewire.workspace.change-holds-stored-form
 func TestTheWorkspaceChangeHoldsTheStoredFormOfItsFile(t *testing.T) {
 	_, err := readCaseText(t, workspaceChangeCase(`{"settings": {"format": 2}}`))
 	if err == nil || !strings.Contains(err.Error(), "format") {
@@ -91,6 +97,7 @@ func TestTheWorkspaceChangeHoldsTheStoredFormOfItsFile(t *testing.T) {
 	}
 }
 
+// contract: pagewire.window.workspace-change-only
 func TestTheWindowMatcherAcceptsAWorkspaceChangeAndNoOtherChange(t *testing.T) {
 	kase, err := readCaseText(t, workspaceChangeCase(`{"settings": {"format": 1}}`))
 	if err != nil {
@@ -113,6 +120,7 @@ func projectFilesCase(files string) string {
 	return `{"name": "files", "description": "d", "replay": true, "window": true, "workspace": {"projectFiles": ` + files + `}, "variables": {"root": {"type": "string", "example": "/work/a", "source": "host"}}, "steps": []}`
 }
 
+// contract: pagewire.workspace.project-files-hold-text
 func TestTheWorkspaceProjectFilesHoldTheStoredTextOfEachRoot(t *testing.T) {
 	kase, err := readCaseText(t, projectFilesCase(`{"$root": {".soksak/settings.json": "{\"format\": 2}"}}`))
 	if err != nil {
@@ -123,6 +131,7 @@ func TestTheWorkspaceProjectFilesHoldTheStoredTextOfEachRoot(t *testing.T) {
 	}
 }
 
+// contract: pagewire.workspace.project-files-refuse-leaving-path
 func TestTheWorkspaceProjectFilesRefuseAPathThatLeavesTheRoot(t *testing.T) {
 	_, err := readCaseText(t, projectFilesCase(`{"$root": {"../escape.json": "{}"}}`))
 	if err == nil || !strings.Contains(err.Error(), "../escape.json") {
@@ -130,6 +139,7 @@ func TestTheWorkspaceProjectFilesRefuseAPathThatLeavesTheRoot(t *testing.T) {
 	}
 }
 
+// contract: pagewire.workspace.project-files-root-is-variable
 func TestTheWorkspaceProjectFilesNameADeclaredStringVariable(t *testing.T) {
 	_, err := readCaseText(t, projectFilesCase(`{"$missing": {".soksak/settings.json": "{}"}}`))
 	if err == nil || !strings.Contains(err.Error(), "$missing") {
@@ -137,6 +147,7 @@ func TestTheWorkspaceProjectFilesNameADeclaredStringVariable(t *testing.T) {
 	}
 }
 
+// contract: pagewire.workspace.project-files-hold-text-not-object
 func TestTheWorkspaceProjectFilesHoldTextNotAnObject(t *testing.T) {
 	_, err := readCaseText(t, projectFilesCase(`{"$root": {".soksak/settings.json": {"format": 1}}}`))
 	if err == nil || !strings.Contains(err.Error(), "projectFiles") {

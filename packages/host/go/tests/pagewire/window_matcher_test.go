@@ -184,6 +184,7 @@ func TestTheWindowMatcherRefusesAnErrorThatIsOnlyAVariable(t *testing.T) {
 // contract: page.wire.window-matches-calls-by-identity
 // A listen step records no call: host.on registers through the native listener of the page, so the window passes over the step, and a
 // call named listen is refused because no step records it.
+// contract: pagewire.window.listen-step-records-no-call
 func TestTheWindowMatcherPassesOverAListenStep(t *testing.T) {
 	kase := windowCase([]pagewire.Step{{Listen: &pagewire.Listen{Event: "settings"}}})
 	matcher, err := pagewire.NewWindowMatcher(nil, kase)
@@ -198,6 +199,7 @@ func TestTheWindowMatcherPassesOverAListenStep(t *testing.T) {
 	}
 }
 
+// contract: pagewire.window.filtered-call-passes-over
 func TestTheWindowMatcherPassesOverAFilteredCall(t *testing.T) {
 	kase := windowCase(callStep("appearance", "null", `{"mode":"dark"}`))
 	kase.Filter = []string{"notificationState"}
