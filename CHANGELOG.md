@@ -17,6 +17,7 @@
 - F1250-4-13-7: a Status of a plugin page without rows draws no empty list box in both hosts.
 - F1250-4-13-8: the web settings tab follows the statuses of the data items of a shown plugin page again.
 - F1217-18-7: The project home key hint draws each key as a chip, as the design's footer does.
+- F1290-12-2: The toast bar duration is set by a component, so `notice-view.js` writes no animation (F1290-12-2).
 - F1290-12-1: The project tab tint is drawn by a component, so `bar-tabs.js` writes no look (F1290-12-1).
 - F1290-26: The shell modules draw through the component set, and the component check passes on the series head.
 - F1250-4-13-6: mygo refuses a plugin page item of a component that only core pages compose as outside the component set, as the reader of plugin.json does.

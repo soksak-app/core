@@ -117,6 +117,11 @@ export function noticeToastBar(document) {
   return node;
 }
 
+/** Runs the bar of a toast for its remaining time in milliseconds, from the full bar to none (docs/spec/notifications.md#toasts). */
+export function runToastBar(bar, remaining) {
+  bar.style.animationDuration = `${remaining}ms`;
+}
+
 /** The column of the other toasts under the line form while its list is open. */
 export function noticeToastList(document) {
   const node = document.createElement("div");

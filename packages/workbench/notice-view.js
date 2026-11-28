@@ -2,7 +2,7 @@
 // or the drawer form, and the bell. The store (notices.js) decides what shows; this module only draws the state it reports and turns each press
 // into a declared command. Elements are bound through the shared binder, so every press runs a declared command (AGENTS.md).
 import { bind, mark } from "./commands.js";
-import { bellFace, noticeButton, noticeCenter, noticeCenterActions, noticeCenterBody, noticeCenterEmpty, noticeCenterEmptyMark, noticeCenterEntry, noticeCenterEntryText, noticeCenterEntryTitle, noticeCenterFilters, noticeCenterFoot, noticeCenterFootText, noticeCenterGroup, noticeCenterGroupName, noticeCenterGroups, noticeCenterHead, noticeCenterLabel, noticeCenterMark, noticeCenterMeta, noticeCenterProgress, noticeCenterSide, noticeCenterSource, noticeCenterSpacer, noticeCenterTime, noticeCenterTitle, noticeDot, noticeLine, noticeSeparator, noticeTab, noticeText, noticeTitle, noticeToast, noticeToastActions, noticeToastBar, noticeToastBody, noticeToastHead, noticeToastList, noticeToastMark, noticeToastText, noticeToastTitle, noticeToasts, setIcon } from "./components-notice.js";
+import { bellFace, noticeButton, noticeCenter, noticeCenterActions, noticeCenterBody, noticeCenterEmpty, noticeCenterEmptyMark, noticeCenterEntry, noticeCenterEntryText, noticeCenterEntryTitle, noticeCenterFilters, noticeCenterFoot, noticeCenterFootText, noticeCenterGroup, noticeCenterGroupName, noticeCenterGroups, noticeCenterHead, noticeCenterLabel, noticeCenterMark, noticeCenterMeta, noticeCenterProgress, noticeCenterSide, noticeCenterSource, noticeCenterSpacer, noticeCenterTime, noticeCenterTitle, noticeDot, noticeLine, noticeSeparator, noticeTab, noticeText, noticeTitle, noticeToast, noticeToastActions, noticeToastBar, noticeToastBody, noticeToastHead, noticeToastList, noticeToastMark, noticeToastText, noticeToastTitle, noticeToasts, runToastBar, setIcon } from "./components-notice.js";
 import { onTabReports, onToastChange } from "./tab-reports.js";
 import { value as settingValue } from "./settings.js";
 
@@ -138,7 +138,7 @@ export function mountNoticeView(document, store) {
     // default: a toast bar without a recorded remaining time has none.
     const drawnFor = barRemaining.get(node) ?? null;
     if ((toast.remaining !== null && drawnFor === null) || (toast.remaining !== null && toast.remaining > drawnFor)) {
-      bar.style.animationDuration = `${toast.remaining}ms`;
+      runToastBar(bar, toast.remaining);
     }
     barRemaining.set(node, toast.remaining);
   }
