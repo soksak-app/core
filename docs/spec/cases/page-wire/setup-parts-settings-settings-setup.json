@@ -50,103 +50,12 @@
       "call": {
         "name": "log",
         "payload": {
-          "action": "clock"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "ts_us": "$clock-ts-us",
-          "mono_ns": "$clock-mono-ns"
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "clock"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "ts_us": "$clock-ts-us",
-          "mono_ns": "$clock-mono-ns"
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "clock"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "ts_us": "$clock-ts-us",
-          "mono_ns": "$clock-mono-ns"
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "clock"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "ts_us": "$clock-ts-us",
-          "mono_ns": "$clock-mono-ns"
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "clock"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "ts_us": "$clock-ts-us",
-          "mono_ns": "$clock-mono-ns"
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
           "action": "batch",
           "events": [
             {
-              "ts_us": "$anchor-ts-us",
-              "mono_ns": "$anchor-mono-ns",
-              "start": "$page-identity",
-              "level": "info",
-              "event": "workbench.log.clock",
-              "fields": {
-                "trip_us": "$trip-us",
-                "resolution_us": "$resolution-us"
-              }
-            },
-            {
-              "ts_us": "$ts-us-2",
-              "mono_ns": "$mono-ns-2",
-              "start": "$page-identity",
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-1",
               "level": "error",
               "event": "workbench.record.error",
               "fields": {
@@ -155,9 +64,9 @@
               }
             },
             {
-              "ts_us": "$ts-us-3",
-              "mono_ns": "$mono-ns-3",
-              "start": "$page-identity",
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-1",
               "level": "error",
               "event": "workbench.record.error",
               "fields": {
@@ -166,9 +75,9 @@
               }
             },
             {
-              "ts_us": "$ts-us-4",
-              "mono_ns": "$mono-ns-4",
-              "start": "$page-identity",
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-1",
               "level": "error",
               "event": "workbench.record.error",
               "fields": {
@@ -303,8 +212,8 @@
           "action": "batch",
           "events": [
             {
-              "ts_us": "$ts-us-1",
-              "mono_ns": "$mono-ns-1",
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
               "start": "$page-identity",
               "level": "error",
               "event": "workbench.record.error",
@@ -349,7 +258,7 @@
               "fields": {
                 "class": "call",
                 "level": "debug",
-                "count": 8
+                "count": "<measured>"
               }
             },
             {
@@ -361,7 +270,7 @@
               "fields": {
                 "class": "call",
                 "level": "warn",
-                "count": 4
+                "count": "<measured>"
               }
             }
           ]
@@ -453,7 +362,7 @@
     },
     "generated-1": {
       "type": "string",
-      "example": "f0d9c2cd-e182-454c-853a-10970b48d3b9",
+      "example": "7b27b2cb-1004-4c3b-abc9-0729a900e6e1",
       "source": "page"
     }
   }
