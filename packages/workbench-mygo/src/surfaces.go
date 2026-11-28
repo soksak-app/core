@@ -490,7 +490,7 @@ func (s *Shell) standSurface(c *ui.Context, surface *heldSurface, box layout.Rec
 				s.surfaces.behindDialog = append(s.surfaces.behindDialog, viewBehindDialog{view, key, box, width, height})
 				return
 			}
-			ui.NativeView(c, view, key).Size(width, height).ObserveInput(func(ev ui.InputEvent) {
+			surfaceView(c, view, key, width, height, func(ev ui.InputEvent) {
 				// A press reaches the content here while the host holds the views of a placement out of the pointer.
 				if ev.Kind == ui.InputPointerDown {
 					s.pressSurface(id)
@@ -510,7 +510,7 @@ type viewBehindDialog struct {
 // drawViewsBehindDialog draws the native views that the blurred workbench holds, each over its place.
 func (s *Shell) drawViewsBehindDialog(c *ui.Context) {
 	for _, behind := range s.surfaces.behindDialog {
-		ui.NativeView(c, behind.view, behind.key).Absolute().Left(float32(behind.box.X)).Top(float32(behind.box.Y)).Size(behind.width, behind.height)
+		placedView(c, behind.view, behind.key, float32(behind.box.X), float32(behind.box.Y), behind.width, behind.height)
 	}
 	s.surfaces.behindDialog = s.surfaces.behindDialog[:0]
 }

@@ -143,6 +143,6 @@ func (s *Shell) drawDialogSurface(c *ui.Context, width, height float32) {
 	s.surfaces.drawn[id] = box
 	s.holdSurface(surface)
 	if view, key, ok := s.options.Element(id); ok {
-		dialogView(c, view, key, float32(box.X), float32(box.Y), float32(box.W), float32(box.H))
+		placedView(c, view, key, float32(box.X), float32(box.Y), float32(box.W), float32(box.H))
 	}
 }
