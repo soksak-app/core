@@ -42,10 +42,467 @@ const held = [
   { plugin: "tty", action: "update", version: "0.2.0", error: "plugin tty 0.2.0: sidecar @scope/sidecar-probe 0.1.3 waits for the end of its running service 0.1.2", sidecars: [{ sidecar: "@scope/sidecar-probe", planned: "0.1.3", running: "0.1.2", sessions: 2 }] }, // shared
 ];
 
-/** The reply of pluginsState after the install of db: the index, the installed state and the held operations (shared). */
-export const pluginsStateAfterInstall = {
-  result: { core: CORE, registry: REGISTRY, index, folders: 4, installed, firstRun: false, starter: null, held }, // shared
-};
+/** The replies of pluginsState in the order of the reads of the plugin page: before the install of db ends, and after it (shared). */
+export const pluginsStateSequence = [
+  {
+    "result": {
+      "core": "0.0.24",
+      "registry": "file:///registry/index.json",
+      "index": {
+        "plugins": [
+          {
+            "id": "db",
+            "package": "@x/db",
+            "name": "DB",
+            "description": "데이터베이스 표면.",
+            "license": "MIT",
+            "repository": "https://example.test/db",
+            "maker": "soksak",
+            "categories": [],
+            "updated": "2026-11-01",
+            "installs": 7,
+            "versions": [
+              {
+                "version": "2.0.0",
+                "release": {
+                  "url": "https://example.test/db-2.0.0.tgz",
+                  "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+                },
+                "engines": {
+                  "soksak": "0.0.24"
+                },
+                "sidecars": {
+                  "@x/db": "^1.0.0"
+                },
+                "plugins": {}
+              }
+            ]
+          },
+          {
+            "id": "tty",
+            "package": "@x/tty",
+            "name": "터미널",
+            "description": "명령을 실행하는 표면.",
+            "license": "MIT",
+            "repository": "https://example.test/tty",
+            "maker": "soksak",
+            "categories": [],
+            "updated": "2026-11-01",
+            "installs": 7,
+            "versions": [
+              {
+                "version": "0.1.0",
+                "release": {
+                  "url": "https://example.test/tty-0.1.0.tgz",
+                  "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+                },
+                "engines": {
+                  "soksak": "0.0.24"
+                },
+                "sidecars": {
+                  "@scope/sidecar-probe": "^0.1.0"
+                },
+                "plugins": {}
+              },
+              {
+                "version": "0.2.0",
+                "release": {
+                  "url": "https://example.test/tty-0.2.0.tgz",
+                  "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+                },
+                "engines": {
+                  "soksak": "0.0.24"
+                },
+                "sidecars": {
+                  "@scope/sidecar-probe": "^0.1.0"
+                },
+                "plugins": {}
+              }
+            ]
+          },
+          {
+            "id": "kept",
+            "package": "@x/kept",
+            "name": "kept",
+            "description": "",
+            "license": "MIT",
+            "repository": "https://example.test/kept",
+            "maker": "soksak",
+            "categories": [],
+            "updated": "2026-11-01",
+            "installs": 7,
+            "versions": [
+              {
+                "version": "3.0.0",
+                "release": {
+                  "url": "https://example.test/kept-3.0.0.tgz",
+                  "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+                },
+                "engines": {
+                  "soksak": "0.0.30"
+                },
+                "sidecars": {},
+                "plugins": {}
+              }
+            ]
+          },
+          {
+            "id": "lone",
+            "package": "@x/lone",
+            "name": "lone",
+            "description": "",
+            "license": "MIT",
+            "repository": "https://example.test/lone",
+            "maker": "soksak",
+            "categories": [],
+            "updated": "2026-11-01",
+            "installs": 7,
+            "versions": [
+              {
+                "version": "1.0.0",
+                "release": {
+                  "url": "https://example.test/lone-1.0.0.tgz",
+                  "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+                },
+                "engines": {
+                  "soksak": "0.0.30"
+                },
+                "sidecars": {},
+                "plugins": {}
+              }
+            ]
+          },
+          {
+            "id": "plain",
+            "package": "@x/plain",
+            "name": "plain",
+            "description": "",
+            "license": "MIT",
+            "repository": "https://example.test/plain",
+            "maker": "soksak",
+            "categories": [],
+            "updated": "2026-11-01",
+            "installs": 7,
+            "versions": [
+              {
+                "version": "1.0.0",
+                "release": {
+                  "url": "https://example.test/plain-1.0.0.tgz",
+                  "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+                },
+                "engines": {
+                  "soksak": "0.0.24"
+                },
+                "sidecars": {},
+                "plugins": {}
+              }
+            ]
+          }
+        ],
+        "revoked": {
+          "plugins": []
+        }
+      },
+      "folders": 3,
+      "installed": {
+        "format": 3,
+        "plugins": {
+          "tty": {
+            "version": "0.1.0",
+            "path": "plugins/tty/0.1.0",
+            "enabled": true,
+            "sidecars": {
+              "@scope/sidecar-probe": "^0.1.0"
+            }
+          },
+          "kept": {
+            "version": "2.0.0",
+            "path": "plugins/kept/2.0.0",
+            "enabled": true,
+            "sidecars": {}
+          },
+          "plain": {
+            "version": "1.0.0",
+            "path": "plugins/plain/1.0.0",
+            "enabled": false,
+            "sidecars": {}
+          }
+        },
+        "sidecars": {
+          "@scope/sidecar-probe": {
+            "version": "0.1.2",
+            "path": "sidecars/scope-sidecar-probe/0.1.2/darwin-arm64"
+          }
+        }
+      },
+      "firstRun": false,
+      "starter": null,
+      "held": [
+        {
+          "plugin": "plain",
+          "action": "enable",
+          "version": "1.0.0",
+          "error": "plugin plain 1.0.0: sidecar @x/plain 0.2.0 waits for the end of its running service unknown",
+          "sidecars": [
+            {
+              "sidecar": "@x/plain",
+              "planned": "0.2.0",
+              "running": null,
+              "sessions": null
+            }
+          ]
+        },
+        {
+          "plugin": "tty",
+          "action": "update",
+          "version": "0.2.0",
+          "error": "plugin tty 0.2.0: sidecar @scope/sidecar-probe 0.1.3 waits for the end of its running service 0.1.2",
+          "sidecars": [
+            {
+              "sidecar": "@scope/sidecar-probe",
+              "planned": "0.1.3",
+              "running": "0.1.2",
+              "sessions": 2
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "result": {
+      "core": "0.0.24",
+      "registry": "file:///registry/index.json",
+      "index": {
+        "plugins": [
+          {
+            "id": "db",
+            "package": "@x/db",
+            "name": "DB",
+            "description": "데이터베이스 표면.",
+            "license": "MIT",
+            "repository": "https://example.test/db",
+            "maker": "soksak",
+            "categories": [],
+            "updated": "2026-11-01",
+            "installs": 7,
+            "versions": [
+              {
+                "version": "2.0.0",
+                "release": {
+                  "url": "https://example.test/db-2.0.0.tgz",
+                  "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+                },
+                "engines": {
+                  "soksak": "0.0.24"
+                },
+                "sidecars": {
+                  "@x/db": "^1.0.0"
+                },
+                "plugins": {}
+              }
+            ]
+          },
+          {
+            "id": "tty",
+            "package": "@x/tty",
+            "name": "터미널",
+            "description": "명령을 실행하는 표면.",
+            "license": "MIT",
+            "repository": "https://example.test/tty",
+            "maker": "soksak",
+            "categories": [],
+            "updated": "2026-11-01",
+            "installs": 7,
+            "versions": [
+              {
+                "version": "0.1.0",
+                "release": {
+                  "url": "https://example.test/tty-0.1.0.tgz",
+                  "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+                },
+                "engines": {
+                  "soksak": "0.0.24"
+                },
+                "sidecars": {
+                  "@scope/sidecar-probe": "^0.1.0"
+                },
+                "plugins": {}
+              },
+              {
+                "version": "0.2.0",
+                "release": {
+                  "url": "https://example.test/tty-0.2.0.tgz",
+                  "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+                },
+                "engines": {
+                  "soksak": "0.0.24"
+                },
+                "sidecars": {
+                  "@scope/sidecar-probe": "^0.1.0"
+                },
+                "plugins": {}
+              }
+            ]
+          },
+          {
+            "id": "kept",
+            "package": "@x/kept",
+            "name": "kept",
+            "description": "",
+            "license": "MIT",
+            "repository": "https://example.test/kept",
+            "maker": "soksak",
+            "categories": [],
+            "updated": "2026-11-01",
+            "installs": 7,
+            "versions": [
+              {
+                "version": "3.0.0",
+                "release": {
+                  "url": "https://example.test/kept-3.0.0.tgz",
+                  "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+                },
+                "engines": {
+                  "soksak": "0.0.30"
+                },
+                "sidecars": {},
+                "plugins": {}
+              }
+            ]
+          },
+          {
+            "id": "lone",
+            "package": "@x/lone",
+            "name": "lone",
+            "description": "",
+            "license": "MIT",
+            "repository": "https://example.test/lone",
+            "maker": "soksak",
+            "categories": [],
+            "updated": "2026-11-01",
+            "installs": 7,
+            "versions": [
+              {
+                "version": "1.0.0",
+                "release": {
+                  "url": "https://example.test/lone-1.0.0.tgz",
+                  "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+                },
+                "engines": {
+                  "soksak": "0.0.30"
+                },
+                "sidecars": {},
+                "plugins": {}
+              }
+            ]
+          },
+          {
+            "id": "plain",
+            "package": "@x/plain",
+            "name": "plain",
+            "description": "",
+            "license": "MIT",
+            "repository": "https://example.test/plain",
+            "maker": "soksak",
+            "categories": [],
+            "updated": "2026-11-01",
+            "installs": 7,
+            "versions": [
+              {
+                "version": "1.0.0",
+                "release": {
+                  "url": "https://example.test/plain-1.0.0.tgz",
+                  "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+                },
+                "engines": {
+                  "soksak": "0.0.24"
+                },
+                "sidecars": {},
+                "plugins": {}
+              }
+            ]
+          }
+        ],
+        "revoked": {
+          "plugins": []
+        }
+      },
+      "folders": 4,
+      "installed": {
+        "format": 3,
+        "plugins": {
+          "tty": {
+            "version": "0.1.0",
+            "path": "plugins/tty/0.1.0",
+            "enabled": true,
+            "sidecars": {
+              "@scope/sidecar-probe": "^0.1.0"
+            }
+          },
+          "kept": {
+            "version": "2.0.0",
+            "path": "plugins/kept/2.0.0",
+            "enabled": true,
+            "sidecars": {}
+          },
+          "plain": {
+            "version": "1.0.0",
+            "path": "plugins/plain/1.0.0",
+            "enabled": false,
+            "sidecars": {}
+          },
+          "db": {
+            "version": "2.0.0",
+            "path": "plugins/db/2.0.0",
+            "enabled": true,
+            "sidecars": {
+              "@x/db": "^1.0.0"
+            }
+          }
+        },
+        "sidecars": {
+          "@scope/sidecar-probe": {
+            "version": "0.1.2",
+            "path": "sidecars/scope-sidecar-probe/0.1.2/darwin-arm64"
+          }
+        }
+      },
+      "firstRun": false,
+      "starter": null,
+      "held": [
+        {
+          "plugin": "plain",
+          "action": "enable",
+          "version": "1.0.0",
+          "error": "plugin plain 1.0.0: sidecar @x/plain 0.2.0 waits for the end of its running service unknown",
+          "sidecars": [
+            {
+              "sidecar": "@x/plain",
+              "planned": "0.2.0",
+              "running": null,
+              "sessions": null
+            }
+          ]
+        },
+        {
+          "plugin": "tty",
+          "action": "update",
+          "version": "0.2.0",
+          "error": "plugin tty 0.2.0: sidecar @scope/sidecar-probe 0.1.3 waits for the end of its running service 0.1.2",
+          "sidecars": [
+            {
+              "sidecar": "@scope/sidecar-probe",
+              "planned": "0.1.3",
+              "running": "0.1.2",
+              "sessions": 2
+            }
+          ]
+        }
+      ]
+    }
+  }
+]; // shared
 
 /** The reply of pluginsRun install of db at version 2.0.0, whose sidecar is at 1.0.1. */
 export const installDb = {
