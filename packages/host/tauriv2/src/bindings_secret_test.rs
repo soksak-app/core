@@ -10,4 +10,3 @@ fn the_secret_host_calls_are_registered_commands() {
         );
     }
 }
-

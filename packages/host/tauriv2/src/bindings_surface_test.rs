@@ -37,7 +37,6 @@ fn the_main_and_project_webviews_keep_every_command() {
     assert_eq!(served_to_surface("project-a", "set_theme"), Ok(()));
 }
 
-
 #[test]
 fn a_window_sidecar_send_from_a_view_webview_is_refused_with_the_spec_text() {
     assert_eq!(

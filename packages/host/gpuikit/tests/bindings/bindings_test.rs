@@ -119,4 +119,3 @@ fn secret_get_is_refused_to_a_view_webview_with_the_text_of_the_exposure_check()
             .unwrap_err(),
     );
 }
-
