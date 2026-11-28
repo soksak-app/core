@@ -35,13 +35,14 @@
     "core": "1.0.0",
     "registry": "file:///registry/index.json",
     "index": {
-      "format": 3,
+      "format": 4,
       "plugins": [
         {
           "id": "gamma",
           "maker": "example",
           "categories": [],
           "updated": "2026-11-01",
+          "installs": 12,
           "package": "gamma",
           "name": "Gamma tools",
           "description": "the charts",
