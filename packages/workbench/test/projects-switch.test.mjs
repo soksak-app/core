@@ -364,16 +364,19 @@ test("the start document draws the window's project before the store connects an
 });
 
 test("the start document draws the project synchronously while the host theme reply is pending", { timeout: 5000 }, async () => {
-  await prepare("projects-switch-theme-pending");
   const project = { ...structuredClone(PROJECT), id: "prj-theme-start", root: "/work/theme-start" };
   const snapshot = { common: {}, projects: [structuredClone(project)], open: [] };
+  await prepare("projects-switch-theme-pending", { projects: [structuredClone(project)] });
   addressWith(`?project=${project.id}`);
   plane.events.length = 0;
 
+  // The window draws the start document first (index.html), then the page stores start, and the host theme reply of the stores is held.
   projects.begin(structuredClone(snapshot));
   assert.deepEqual(plane.events, ["load"], "the first DOM layout waited for the host theme reply");
+  const starting = startPageStores(new HostWorkspaceStore(host), projects);
   await drained();
   wire.release();
+  await starting;
   await drained();
   await wire.finish();
 });
