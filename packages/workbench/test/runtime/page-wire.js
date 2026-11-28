@@ -2,7 +2,7 @@
 // of the case, and delivers the notices of the case to the listeners of the page (docs/spec/cases/page-wire/README.md). The runtime
 // module of the workbench tests selects it (test/runtime/index.js). The check of the case and the matching of the calls are those of
 // @soksak/plugin-api/wire-case, which the view-wire reader shares.
-import { existsSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { createWire, readCase } from "@soksak/plugin-api/wire-case";
 
 /** The directory of the page-wire cases. This module lives in packages/workbench/test/runtime, four levels below the repository root. */
@@ -126,6 +126,10 @@ function composeStart(own) {
   return { ...own, steps: [...start.steps, ...own.steps], variables: { ...start.variables, ...(own.variables ?? {}) }, filter: own.filter ?? start.filter };
 }
 
+// The number of steps that a recording of this run has written for each case name. A case file that a run has not written yet holds the
+// steps that a recording must not shorten; to record a shorter case, its file is removed first.
+const recordedSteps = new Map();
+
 export function openPageWire(name) {
   // A recording (PAGE_WIRE_RECORD=<case name>) writes only the case that its command names. Every other case of the run replays,
   // so a test file that opens several cases records one of them without a refusal from the others.
@@ -160,7 +164,13 @@ export function openPageWire(name) {
     if (recording) {
       const generated = wire.recordedVariables;
       const variables = Object.keys(generated).length === 0 ? {} : { variables: { ...(own.variables ?? {}), ...generated } };
-      const written = { name, description: kase.description, replay: true, ...(own.start === undefined ? {} : { start: own.start }), ...variables, steps: wire.recorded.slice(startLength) };
+      const steps = wire.recorded.slice(startLength);
+      // The tests of one file that select this case each write it, so a later test with fewer calls would overwrite the calls of an earlier one.
+      // Before the first write of the run, the case file as it stands holds the earlier steps; a recording never shortens it.
+      const earlier = recordedSteps.get(name) ?? (existsSync(caseFile) ? JSON.parse(readFileSync(caseFile, "utf8")).steps.length : 0);
+      if (steps.length < earlier) throw new Error(`${name}: the recording has ${steps.length} steps, fewer than the ${earlier} that this run already wrote; a case is recorded by one test, or by tests that play its calls in order`);
+      recordedSteps.set(name, steps.length);
+      const written = { name, description: kase.description, replay: true, ...(own.start === undefined ? {} : { start: own.start }), ...variables, steps };
       writeFileSync(caseFile, `${JSON.stringify(written, null, 2)}\n`);
     }
     if (outcome.error) return Promise.reject(outcome.error);
