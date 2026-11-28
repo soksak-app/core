@@ -287,6 +287,8 @@ function knownReplies() {
   // The host calls that answer with no result: a call that returns only an error answers null (the host handlers of workspace, bindings and windows).
   // A placement answers the rect of the card, which the window aligns; the page sends the rect of the window, so the answer is that rect.
   for (const key of ["windowReady", "overlayUpdate", "overlayHide", "compositionDeclare", "debugFollow"]) replies[key] ??= { result: null };
+  // The host stores the session file of a tab and answers the write with null.
+  replies["workspace:tabSessionPut"] ??= { result: null };
   replies.overlayPlace ??= (sent) => ({ result: structuredClone(sent.payload.rect) });
   // The snapshot and the patch of a seeded recording: the seed is the stored workspace, and patch answers true only for a project of it, as
   // workspace.go answers (a patch of an unknown project is false). Without a seed, the reply of the source cases answers.
