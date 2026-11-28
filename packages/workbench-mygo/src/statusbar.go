@@ -39,8 +39,8 @@ func (s *Shell) drawStatusBar(c *ui.Context, width float32) {
 		// The entry Home runs core.home.show, which shows the project home in the window (docs/spec/external-sidebars.md#status-bar).
 		s.statusButton(c, "core.statusbar.home", "core.home.show", "홈", muted)
 		s.statusText(c, "core.statusbar.project", project.Title, s.palette.Fg3)
-		s.statusText(c, "core.statusbar.cards", fmt.Sprintf("카드 %d", len(s.planes.Cards())), muted)
-		s.statusText(c, "core.statusbar.theme", theme+" · "+mode, muted)
+		s.statusText(c, "core.statusbar.cards", fmt.Sprintf("카드 %d", len(s.planes.Cards())), s.palette.Fg3)
+		s.statusText(c, "core.statusbar.theme", theme+" · "+mode, s.palette.Fg3)
 		statusSpacer(c)
 		s.statusText(c, "", "⌘, 설정", muted)
 	})

@@ -25,6 +25,7 @@
 - F1290-5-1-7: The page title of a settings page is 16 points at weight 650 in mygo, the design size of `set-head-title`; the title was 12 points at weight 400.
 - F1250-4-13-12: Each test of the plugin data sources of the settings tab passes alone, because the file opens the settings tab once before its tests.
 - F1217-18-9-7: The status bar draws the project name in the token fg3 and the home back link in the token fg2, as the design draws them. Red: both status bar token tests drew fg.
+- F1217-18-9-11: The status bar draws the card count and the theme text in the token fg3, as the design draws them. Red: the card count drew muted.
 - F1217-18-9-9: The closed-hint text draws the token fg2, as the design's `.closed-hint` does. Red: the closed-hint test drew 23 muted pixels and no fg2 pixel on the unchanged colour.
 - F1217-18-6-2: The name of a bar tab is in the mono font at 11.5 points at the base text size, from the declared `bar-tab-font` and `bar-tab-at-base`.
 - F1217-17-9-12-2: An installed or registry version that is not x.y.z fails the update check, and a test pins the error that shows.

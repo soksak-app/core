@@ -1,6 +1,7 @@
 package workbench_test
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/egoist/mygo/ui"
@@ -79,5 +80,53 @@ func TestTheStatusBarBackLinkIsTheFg2Token(t *testing.T) {
 	}
 	if drawnFg2 == 0 || drawnFg > 0 {
 		t.Fatalf("the back link draws fg2 %v: %d pixels, fg %v: %d pixels; want fg2 only", fg2, drawnFg2, fg, drawnFg)
+	}
+}
+
+// statusBarTextPrefix is the lowest node of the window whose label starts with the prefix, which is the status bar copy of a text.
+func statusBarTextPrefix(f *shellFixture, prefix string) (ui.ElementNode, bool) {
+	var found ui.ElementNode
+	ok := false
+	var walk func(nodes []ui.ElementNode)
+	walk = func(nodes []ui.ElementNode) {
+		for _, node := range nodes {
+			if strings.HasPrefix(node.Label, prefix) && (!ok || node.Bounds.Y > found.Bounds.Y) {
+				found, ok = node, true
+			}
+			walk(node.Children)
+		}
+	}
+	walk(f.tester.ElementTree())
+	return found, ok
+}
+
+// TestTheStatusBarCardCountAndThemeAreTheFg3Token: the card count and the theme text of the workspace status bar are plain texts of the
+// bar, which the design draws in the token fg3 (settings-36 11.html, .sbar).
+func TestTheStatusBarCardCountAndThemeAreTheFg3Token(t *testing.T) {
+	f := projectWithPlugins(t)
+	f.run("core.settings.theme", map[string]any{"name": "midnight", "mode": "dark"})
+	f.settle()
+	fg3 := themeToken(t, "midnight", "dark", "fg3")
+	muted := themeToken(t, "midnight", "dark", "muted")
+	for _, prefix := range []string{"카드 ", "midnight"} {
+		text, ok := statusBarTextPrefix(f, prefix)
+		if !ok {
+			t.Fatalf("the status text %q is not drawn; texts %q", prefix, f.tester.Texts())
+		}
+		drawnFg3, drawnMuted := 0, 0
+		for y := text.Bounds.Y; y < text.Bounds.Y+text.Bounds.H; y++ {
+			for x := text.Bounds.X; x < text.Bounds.X+text.Bounds.W; x++ {
+				pixel := f.pixelOf(x, y)
+				if closeTo(pixel, fg3, 2) {
+					drawnFg3++
+				}
+				if closeTo(pixel, muted, 2) {
+					drawnMuted++
+				}
+			}
+		}
+		if drawnFg3 == 0 || drawnMuted > 0 {
+			t.Fatalf("the status text %q draws fg3 %v: %d pixels, muted %v: %d pixels; want fg3 only", prefix, fg3, drawnFg3, muted, drawnMuted)
+		}
 	}
 }
