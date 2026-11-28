@@ -49,13 +49,14 @@ func (s *Shell) drawHomeRows(c *ui.Context) {
 	selected := s.selectedRow(rows)
 	pinned := rows[0].Pinned
 	for i, row := range rows {
+		titled := (i == 0 && pinned) || (i > 0 && rows[i-1].Pinned && !row.Pinned)
 		if i == 0 && pinned {
 			s.drawHomeGroup(c, "고정")
 		}
 		if i > 0 && rows[i-1].Pinned && !row.Pinned {
 			s.drawHomeGroup(c, "최근")
 		}
-		s.drawHomeRow(c, row, row.ID == selected)
+		s.drawHomeRow(c, row, row.ID == selected, i > 0 && !titled)
 	}
 }
 

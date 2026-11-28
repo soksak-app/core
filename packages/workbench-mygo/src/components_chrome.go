@@ -147,7 +147,18 @@ func (s *Shell) drawLogoAt(c *ui.Context, height float32) {
 	if s.settings.Value("mode") == "light" {
 		mode = "brand-text-light"
 	}
-	text := s.options.Declared.ChromeValue(mode)
+	s.drawLogoIn(c, height, s.options.Declared.ChromeValue(mode))
+}
+
+// drawLogoIn draws the brand logo at height in the color text. The window chrome takes the brand text color of the theme; the project
+// home takes the accent, as the brand mark of the design launcher does (settings-36 11.html, .ln-brand .ico).
+func (s *Shell) drawLogoIn(c *ui.Context, height float32, text string) {
+	box := s.options.Declared.ChromeValue("brand-logo-box")
+	var left, top, wide, high float32
+	if _, err := fmt.Sscanf(box, "%g %g %g %g", &left, &top, &wide, &high); err != nil {
+		s.fail(fmt.Errorf("the chrome value brand-logo-box %q: %w", box, err))
+		return
+	}
 	ui.Image(c, s.declaredIcon(box, "", strings.ReplaceAll(s.options.Declared.Icons["brand-logo"], "currentColor", text))).Size(height*wide/high, height)
 }
 

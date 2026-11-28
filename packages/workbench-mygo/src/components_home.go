@@ -16,7 +16,7 @@ func (s *Shell) drawHomeStart(c *ui.Context) {
 	m := s.metrics
 	ui.Row(c).Gap(m.homeBrandGap).Margin(0, 0, m.homeBrandBelow, 0).AlignItems(ui.Center).Children(func() {
 		ui.Box(c).Shrink(0).Role(ui.RoleImage).Label("soksak").Children(func() {
-			s.drawLogoAt(c, m.homeBrandMark)
+			s.drawLogoIn(c, m.homeBrandMark, hexOf(s.palette.Rail))
 		})
 		ui.Text(c, "SOKSAK").Font(debugMonoFont).Bold().LineHeight(m.lineHeight).FontSize(m.homeBrandText).TextColor(s.palette.Fg)
 		ui.Text(c, "어디서 시작할까?").LineHeight(m.lineHeight).FontSize(m.setText).TextColor(s.palette.Muted)
@@ -61,7 +61,7 @@ func (s *Shell) drawHomeButtons(c *ui.Context) {
 // group rows and the lines that stand in for them (settings-36 11.html, .ln-list).
 func (s *Shell) drawHomeList(c *ui.Context) {
 	m := s.metrics
-	ui.Column(c).FillWidth().Radius(m.homeListR).Border(s.palette.BorderWidth, s.palette.Edge).Background(s.palette.Card).Role(ui.RoleList).Label("프로젝트").Children(func() {
+	ui.Column(c).FillWidth().Radius(m.homeListR).Border(s.palette.BorderWidth, s.palette.Rule).Background(s.palette.Card).Role(ui.RoleList).Label("프로젝트").Children(func() {
 		s.drawHomeRows(c)
 	})
 }
@@ -86,7 +86,7 @@ func (s *Shell) drawHomeNoRows(c *ui.Context) {
 			return
 		}
 		ui.Text(s.binder.Name(c, "core.home.no-results", ""), fmt.Sprintf("“%s”와 맞는 프로젝트가 없다.", query)).LineHeight(s.metrics.lineHeight).
-			FontSize(s.textControl()).TextColor(s.palette.Muted)
+			FontSize(s.textControl()).TextColor(s.homeHintColor())
 		return
 	}
 	m := s.metrics
@@ -94,7 +94,7 @@ func (s *Shell) drawHomeNoRows(c *ui.Context) {
 		Padding(m.homeEmptyPadY, m.homeEmptyPadX, m.homeEmptyPadY, m.homeEmptyPadX).
 		Radius(s.radiusSmall()).Border(s.palette.BorderWidth, s.palette.Edge).Children(func() {
 		ui.Text(c, "이 경로를 프로젝트로 연다:").LineHeight(m.lineHeight).FontSize(m.setText).TextColor(s.homeHintColor())
-		ui.Text(c, query).SingleLine().Ellipsis("…").Font(debugMonoFont).LineHeight(m.lineHeight).FontSize(m.setText).TextColor(s.palette.Muted).FillWidth()
+		ui.Text(c, query).SingleLine().Ellipsis("…").Font(debugMonoFont).LineHeight(m.lineHeight).FontSize(m.setText).TextColor(s.homeHintColor()).FillWidth()
 		s.uiButton(c, s.binder.Press(c, "core.home.path", "core.home.open-path", query, map[string]any{"path": query}), "열기", true)
 	})
 }
@@ -110,6 +110,11 @@ func (s *Shell) drawHomeGitRow(c *ui.Context, address string) {
 	})
 }
 
+// hexOf is the color as a hex string of its red, green and blue channels, the form a declared icon takes for its color.
+func hexOf(color ui.Color) string {
+	return fmt.Sprintf("#%02x%02x%02x", color.R, color.G, color.B)
+}
+
 // isGitAddress tells whether a query is a git address: it starts with https://, http://, ssh:// or git@, or it ends with .git
 // (docs/spec/projects.md#project-folder).
 func isGitAddress(query string) bool {
@@ -119,10 +124,14 @@ func isGitAddress(query string) bool {
 
 // drawHomeRow draws one row: the confirm state of a removal, or the letter square, the name, the badge, the path, the space count, the day, and
 // the pin and remove buttons, which show on hover or selection and stay on a pinned row.
-func (s *Shell) drawHomeRow(c *ui.Context, project projectRecord, selected bool) {
+func (s *Shell) drawHomeRow(c *ui.Context, project projectRecord, selected, separated bool) {
 	m := s.metrics
 	if s.home.confirm == project.ID {
-		ui.Row(c.Key("home-confirm-" + project.ID)).FillWidth().Background(faded(s.palette.No, m.homeConfirmMix)).Gap(m.space2).AlignItems(ui.Center).Padding(m.space3).Children(func() {
+		confirm := ui.Row(c.Key("home-confirm-" + project.ID)).FillWidth().Background(faded(s.palette.No, m.homeConfirmMix)).Gap(m.space2).AlignItems(ui.Center).Padding(m.space3)
+		if separated {
+			confirm.BorderWidth(s.palette.BorderWidth, 0, 0, 0).BorderColor(s.palette.Rule)
+		}
+		confirm.Children(func() {
 			ui.Text(c, project.Title+" — 목록에서 뺄까? 폴더는 그대로 둔다.").SingleLine().Ellipsis("…").LineHeight(m.lineHeight).FontSize(s.textControl()).TextColor(s.palette.Fg).FillWidth()
 			s.uiButton(c, s.binder.Press(c, "core.home.confirm", "core.home.confirm", project.ID, confirmParam{project.ID, "no"}), "취소", false)
 			s.uiButton(c, s.binder.Press(c, "core.home.confirm", "core.home.confirm", project.ID+":yes", confirmParam{project.ID, "yes"}), "빼기", true)
@@ -132,9 +141,16 @@ func (s *Shell) drawHomeRow(c *ui.Context, project projectRecord, selected bool)
 	// The open button and the pin and remove buttons are siblings: a button element keeps no child in the element tree, so a
 	// button nested in the open button would not be found by its element name.
 	// The selected or hovered background belongs to the line, so it covers the action buttons as the row did before.
+	// The row of the design launcher: the selected row takes acc-soft, an unselected row takes bg4 while it is hovered (.ln-row.hi, .ln-row:hover:not(.hi)).
+	// A row after another row has a rule line on its top edge (.ln-row+.ln-row); a row after a group title has none.
 	line := ui.Row(c).Role(ui.RoleGroup).Label(project.Title).FillWidth().Radius(s.radiusSmall()).Padding(m.space2, m.space3).Gap(m.space2).AlignItems(ui.Center)
-	if selected || line.Hovered() {
-		line.Background(s.palette.Card)
+	if separated {
+		line.BorderWidth(s.palette.BorderWidth, 0, 0, 0).BorderColor(s.palette.Rule)
+	}
+	if selected {
+		line.Background(s.palette.AccSoft)
+	} else if line.Hovered() {
+		line.Background(s.palette.Bg4)
 	}
 	line.Children(func() {
 		row := s.binder.Press(c, "core.home.open", "core.home.open", project.ID, projectParam{project.ID})
@@ -145,7 +161,8 @@ func (s *Shell) drawHomeRow(c *ui.Context, project projectRecord, selected bool)
 				ui.Row(c).Gap(m.homeNameGap).AlignItems(ui.Center).Children(func() {
 					ui.Text(c, project.Title).SingleLine().Ellipsis("…").LineHeight(m.lineHeight).FontSize(m.homeNameText).FontWeight(600).TextColor(s.palette.Fg)
 					if s.isOpen(project.ID) {
-						ui.Text(c, "열림").LineHeight(m.lineHeight).FontSize(s.textCaption()).TextColor(s.palette.Rail)
+						// The badge box is keyed by its project, so the tree holds it as the element of the open project.
+						s.drawBadge(c, ui.Box(c.Key("home-open-"+project.ID)), "열림", "acc", "", s.readSettingsPane())
 					}
 				})
 				ui.Text(c, project.Root).SingleLine().Ellipsis("…").Font(debugMonoFont).Tooltip(project.Root).LineHeight(m.lineHeight).FontSize(s.textSmall()).TextColor(s.palette.Muted)
@@ -295,7 +312,7 @@ func (s *Shell) homeIcon(name string) *ui.SVG {
 
 func (s *Shell) drawHomeFrame(c *ui.Context, width, height float32, body, keyLine func()) {
 	m := s.metrics
-	ui.Column(c).Size(width, height).Background(s.palette.Bg).Children(func() {
+	ui.Column(c).Size(width, height).Background(s.palette.Bg1).Children(func() {
 		ui.Scroll(c).FillWidth().Grow(1).Children(func() {
 			ui.Column(c).FillWidth().Padding(m.homePadTop, m.homePadX, m.homePadBottom, m.homePadX).AlignItems(ui.Center).Children(func() {
 				ui.Column(c).FillWidth().MaxWidth(m.homeW).Gap(m.space3).Children(body)

@@ -12,6 +12,7 @@
 - F1250-4-13-20-1: mygo draws the Sets page from its declaration, with the SetList and SetEditor items and no group title.
 - F1357: The notice store ends with the page: its running timers stop, and no expiry after the page ends redraws a toast.
 - F1316-49: The test inventory check reports none of its feature-link issues: five items link their implementation and tests, three are marked as completions without product behavior, and three links name the current symbols.
+- F1290-23-9: The mygo project home draws the design launcher values: the frame on bg1, rule lines, acc-soft for the selected row, bg4 for the hover, fg2 for the notes, the logo in the accent, and the shared acc Badge for the open project.
 - F1250-3-14: The web settings tab and the card sidebars read the side names from the one table of `window-sidebars.js`.
 - F1250-4-13-19: The Sets page draws no group title in either host, as the design's renderSets does.
 - F1290-23-8: The web project home draws the design launcher values: the brand mark in the accent, the column on bg1, the rule lines, the selected row in acc-soft, the notes in fg2, the open badge as the shared Badge, and the hover of an unselected row in bg4.

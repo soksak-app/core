@@ -296,6 +296,21 @@ lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-rang
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F1290-23-9",
+    implementation: [
+      { file: "packages/workbench-mygo/src/components_home.go", symbol: "func (s *Shell) drawHomeRow(" },
+      { file: "packages/workbench-mygo/src/components_chrome.go", symbol: "func (s *Shell) drawLogoIn(" },
+      { file: "packages/workbench-mygo/src/home_page.go", symbol: "func (s *Shell) drawHomeRows(" },
+    ],
+    tests: [
+      { file: "packages/workbench-mygo/tests/home_design_pass_test.go", id: "TestTheProjectHomeDrawsTheLauncherValuesOfTheDesign" },
+      { file: "packages/workbench-mygo/tests/home_design_pass_test.go", id: "TestTheProjectHomeNoteIsFg2" },
+      { file: "packages/workbench-mygo/tests/home_design_pass_test.go", id: "TestTheOpenBadgeOfTheProjectHomeIsTheAccBadge" },
+    ],
+    expected: "The mygo project home draws the launcher values of the design: the frame on bg1, the list border and the row lines in rule, the selected row in acc-soft, the notes in fg2, the logo in the accent, and the open badge as the acc Badge.",
+    levels: ["unit"],
+  },
+  {
     id: "F1328",
     implementation: [
       { file: "packages/workbench-mygo/src/components_settings.go", symbol: "s.exposedBox(c, \"core.settings-tab.segmented\", \"\", item)" },

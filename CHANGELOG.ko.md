@@ -12,6 +12,7 @@
 - F1250-4-13-20-1: mygo가 세트 페이지를 선언에서 그린다. SetList와 SetEditor 항목을 쓰며 그룹 제목이 없다.
 - F1357: 알림 store가 페이지와 함께 끝난다. 실행 중인 timer가 멈추고, 페이지가 끝난 뒤의 만료는 toast를 다시 그리지 않는다.
 - F1316-49: 테스트 목록 검사가 feature-link 문제를 보고하지 않는다. 항목 다섯 개는 구현과 테스트에 link하고, 세 개는 제품 동작 없는 완료로 표시하며, link 세 개는 현재 symbol을 이름 짓는다.
+- F1290-23-9: mygo 프로젝트 home은 디자인 launcher의 값을 그린다. 프레임 bg1, 구분선 선 색, 선택된 행 acc-soft, hover bg4, 안내 fg2, 로고 강조색, 열림 배지는 공유 acc Badge다.
 - F1250-3-14: web settings tab과 card sidebar가 변 이름을 `window-sidebars.js`의 표 하나에서 읽는다.
 - F1250-4-13-19: 세트 페이지가 두 host에서 그룹 제목을 그리지 않는다. 설계의 renderSets와 같다.
 - F1290-23-8: 웹 프로젝트 home은 디자인 launcher의 값을 그린다. brand 표시는 강조색, 열은 bg1, 구분선은 선 색, 선택된 행은 acc-soft, 안내는 fg2, 열림 배지는 공유 Badge, 선택되지 않은 행의 hover는 bg4다.
