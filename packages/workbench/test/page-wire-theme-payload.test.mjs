@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import test from "node:test";
-import { createWire, readCase } from "../../plugin-api/wire-case.js";
+import { createWire, readCase } from "@soksak/plugin-api/wire-case";
 import { SHAPE } from "./runtime/page-wire.js";
 
 const THEME = { scheme: "dark", tokens: { "--bg": "#101117" } };

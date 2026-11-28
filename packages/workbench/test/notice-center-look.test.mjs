@@ -79,24 +79,6 @@ test("with no entry the center shows the empty state, and the foot has the lifet
   assert.equal(foot.includes("남는다."), false, "the rule has no trailing period");
 });
 
-test("the notice panel is 380 points wide in the declaration of the web workbench and in its mygo copy", () => {
-  for (const path of ["../workbench.json", "../../workbench-mygo/src/workbench.json"]) {
-    const declaration = JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8"));
-    assert.equal(declaration.chrome?.["notice-center-w"] ?? declaration.metrics?.["notice-center-w"] ?? findValue(declaration, "notice-center-w"), "380px", path);
-  }
-});
-
-function findValue(node, key) {
-  if (node && typeof node === "object") {
-    if (key in node && typeof node[key] === "string") return node[key];
-    for (const child of Object.values(node)) {
-      const found = findValue(child, key);
-      if (found !== undefined) return found;
-    }
-  }
-  return undefined;
-}
-
 test("read-all is disabled while no notice is unread, and enabled while one is", (t) => {
   const { store, center } = fixture(t);
   store.show({ kind: "info", title: "one" });
@@ -108,11 +90,7 @@ test("read-all is disabled while no notice is unread, and enabled while one is",
   assert.equal(center().querySelector(".notice-center__read").disabled, true, "no unread notice disables read-all");
 });
 
-test("read-all has the disabled look of the Button component, a declared metric of .45 on every host copy", () => {
-  for (const path of ["../workbench.json", "../../host/go/src/workbench.json", "../../host/rust/src/workbench.json", "../../sok/go/src/workbench.json", "../../workbench-mygo/src/workbench.json"]) {
-    const declaration = JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8"));
-    assert.equal(declaration.chrome?.["button-disabled-opacity"], ".45", path);
-  }
+test("read-all has the disabled look of the Button component in app.css", () => {
   const css = readFileSync(new URL("../app.css", import.meta.url), "utf8");
   assert.match(css, /\.notice-center__read:disabled \{ opacity: var\(--button-disabled-opacity\); cursor: not-allowed; \}/);
 });

@@ -3,7 +3,7 @@
 // a call such as `policy` (docs/spec/cases/page-wire/README.md#reader-semantics).
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createWire } from "../../plugin-api/wire-case.js";
+import { createWire } from "@soksak/plugin-api/wire-case";
 import { SHAPE } from "./runtime/page-wire.js";
 
 const hostClock = { ts_us: 1_791_000_000_000_000, mono_ns: 5_000_000_000 };

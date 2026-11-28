@@ -17,6 +17,7 @@
     "./diagnostic-view-frames": "./diagnostic-view-frames.js",
     "./testing": "./testing.js",
     "./wire-case": "./wire-case.js",
+    "./core-exposure.json": "./core-exposure.json",
     "./command-route": "./command-route.js",
     "./view-commands": "./view-commands.js",
     "./view-events": "./view-events.js",

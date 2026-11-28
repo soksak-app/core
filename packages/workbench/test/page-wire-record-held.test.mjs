@@ -1,7 +1,7 @@
 // A reply that the test releases is recorded with "held": true, because the test holds it until its release (docs/spec/cases/page-wire/README.md).
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createWire } from "../../plugin-api/wire-case.js";
+import { createWire } from "@soksak/plugin-api/wire-case";
 import { SHAPE } from "./runtime/page-wire.js";
 
 const CASE = "held-record";

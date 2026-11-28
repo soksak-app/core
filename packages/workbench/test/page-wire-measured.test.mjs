@@ -2,7 +2,7 @@
 // that bind to the first value on replay and must stay the same after it (docs/spec/cases/page-wire/README.md#reader-semantics).
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createWire } from "../../plugin-api/wire-case.js";
+import { createWire } from "@soksak/plugin-api/wire-case";
 import { SHAPE } from "./runtime/page-wire.js";
 
 const OPERATION = "p0d6b3c1a-2f4e-4a7b-9c1d-5e6f7a8b9c0d.1";

@@ -6,28 +6,29 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import test from "node:test";
 
-// Each pair is [published folder of this package, case folder of the specification], both relative to the repository root.
+// Each pair is [published folder of this package, case folder of the specification]. Each folder is a relative path from this test file,
+// written as a literal of the `../` form, so the boundary check reads the case folder of the specification from the source.
 const PUBLISHED = [
-  ["packages/plugin-api/contract/sidecars", "docs/spec/cases/sidecars"],
-  ["packages/plugin-api/contract/layout", "docs/spec/cases/layout"],
+  ["packages/plugin-api/contract/sidecars", "../contract/sidecars/", "docs/spec/cases/sidecars", "../../../docs/spec/cases/sidecars/"],
+  ["packages/plugin-api/contract/layout", "../contract/layout/", "docs/spec/cases/layout", "../../../docs/spec/cases/layout/"],
 ];
 
-function filesOf(folder) {
-  return readdirSync(new URL(`../../../${folder}/`, import.meta.url), { withFileTypes: true })
+function filesOf(folder, label) {
+  return readdirSync(new URL(folder, import.meta.url), { withFileTypes: true })
     .map((entry) => {
-      assert.ok(entry.isFile(), `${folder}/${entry.name} must be a regular file`);
+      assert.ok(entry.isFile(), `${label}/${entry.name} must be a regular file`);
       return entry.name;
     })
     .sort();
 }
 
-for (const [published, source] of PUBLISHED) {
+for (const [published, publishedPath, source, sourcePath] of PUBLISHED) {
   test(`the published ${published} holds the files of ${source} with the same bytes`, () => {
-    const sourceFiles = filesOf(source);
-    assert.deepEqual(filesOf(published), sourceFiles, "the published files differ from the case files of the specification");
+    const sourceFiles = filesOf(sourcePath, source);
+    assert.deepEqual(filesOf(publishedPath, published), sourceFiles, "the published files differ from the case files of the specification");
     for (const name of sourceFiles) {
-      const expected = readFileSync(new URL(`../../../${source}/${name}`, import.meta.url));
-      const actual = readFileSync(new URL(`../../../${published}/${name}`, import.meta.url));
+      const expected = readFileSync(new URL(`${sourcePath}${name}`, import.meta.url));
+      const actual = readFileSync(new URL(`${publishedPath}${name}`, import.meta.url));
       assert.ok(expected.equals(actual), `${published}/${name} differs from ${source}/${name}`);
     }
   });
@@ -50,7 +51,7 @@ const PAGE_WIRE = [
 ];
 
 test("the published page-wire cases are the listed case files of docs/spec/cases/page-wire, with the same bytes", () => {
-  assert.deepEqual(filesOf("packages/plugin-api/contract/page-wire"), PAGE_WIRE.map((name) => `${name}.json`).sort(), "the published page-wire files differ from the list");
+  assert.deepEqual(filesOf("../contract/page-wire/"), PAGE_WIRE.map((name) => `${name}.json`).sort(), "the published page-wire files differ from the list");
   for (const name of PAGE_WIRE) {
     const expected = readFileSync(new URL(`../../../docs/spec/cases/page-wire/${name}.json`, import.meta.url));
     const actual = readFileSync(new URL(`../../../packages/plugin-api/contract/page-wire/${name}.json`, import.meta.url));
@@ -61,7 +62,7 @@ test("the published page-wire cases are the listed case files of docs/spec/cases
 // The view wire case that the tab host stand-in needs for a refused tab title: the view reports a title that the host refuses.
 test("the published view-wire case is the file of docs/spec/cases/view-wire, with the same bytes", () => {
   const name = "layout-probe-fixture-tab-report-refused.json";
-  assert.deepEqual(filesOf("packages/plugin-api/contract/view-wire"), [name], "the published view-wire files differ from the list");
+  assert.deepEqual(filesOf("../contract/view-wire/"), [name], "the published view-wire files differ from the list");
   const expected = readFileSync(new URL(`../../../docs/spec/cases/view-wire/${name}`, import.meta.url));
   const actual = readFileSync(new URL(`../../../packages/plugin-api/contract/view-wire/${name}`, import.meta.url));
   assert.ok(expected.equals(actual), `contract/view-wire/${name} differs from docs/spec/cases/view-wire/${name}`);

@@ -5,6 +5,7 @@
 
 ## 2026-11-29
 - F1217-17-24-5: The mygo settings test `TestThePlusOfANumberStepperMovesByItsDeclaredStep` presses the plus of a declared Number whose step is 5 on a plugin page and checks that the value moves by 5.
+- F1446-2-1: The test sources of `packages/workbench` import the wire cases and the plugin-api declaration by the package name `@soksak/plugin-api`, plugin-api exports `core-exposure.json`, and the host copies of `workbench.json` are compared by `scripts/test/workbench-copies.test.mjs` from the checkout root.
 - F1446-1: The test sources of `packages/workbench`, `packages/plugin-api` and `e2e/fixtures/component-sheet` declare each spec file they read in `specFiles`, and the plugin-api status value test reads `docs/spec/cases/status-values.json` by a literal path, so the boundary check resolves the read.
 - F1250-3-20: The choice keys derive from the declared Segmented and Select rows. The undo toasts of toastStyle and noticeCenterStyle show their labels, which were shown as raw values before. settings-tab.test.mjs covers the labels.
 - F1250-3-22: The global keys derive from the items with scope `global`; `settings.js` reads no `settings.global` list, so a project cannot override `language`. settings-global-keys.test.mjs covers the derivation and the refusal of a `settings.global` list.

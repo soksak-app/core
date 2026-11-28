@@ -3,7 +3,7 @@
 // A recorded reply of one kind never answers a call of another kind.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createWire } from "../../plugin-api/wire-case.js";
+import { createWire } from "@soksak/plugin-api/wire-case";
 import { SHAPE } from "./runtime/page-wire.js";
 
 const CASE = {

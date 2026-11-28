@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { validateManifest } from "../../plugin-api/index.js";
+import { validateManifest } from "@soksak/plugin-api";
 
 // The core settings pages pass the manifest reader with the core option: the theme defaults name tokens of the themes, and the
 // icon names and shortcut commands name core's declarations (docs/spec/settings.md#declarations).
