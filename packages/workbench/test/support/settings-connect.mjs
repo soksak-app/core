@@ -12,4 +12,6 @@ export async function connectSettingsWithAppearance(t, connectSettings, store) {
   connections += 1;
   t.after(async () => await wire.finish());
   await connectSettings(store);
+  // The connection is the start of this test, so its steps are split from the own steps of the case (docs/spec/cases/page-wire/README.md).
+  wire.markStart();
 }
