@@ -139,19 +139,14 @@ func (s *Shell) sideRows(b *settingsBuilder, list sideList, sets []StoredSet, li
 
 // orderButtons are the buttons ↑ and ↓ of the row at index of the order of key, which run core.settings.change with the whole new order;
 // the ↑ of the first row and the ↓ of the last row are disabled.
-// orderButtonH is the height of an order button, 20 points square (.ob-i .c-btn in the settings design).
-const orderButtonH = 20
-
 func orderButtons(b *settingsBuilder, key string, order []any, index int, scope string) []*SettingsControl {
-	up := b.button(fmt.Sprintf("order:%s:%d:up", key, index), "core.settings-tab.order", "↑", "core.settings.change",
+	up := b.small(fmt.Sprintf("order:%s:%d:up", key, index), "core.settings-tab.order", "↑", "core.settings.change",
 		map[string]any{"key": key, "value": swapped(order, index, index-1), "scope": scope})
 	up.title = "위로"
-	up.height = orderButtonH
 	up.Disabled = index == 0
-	down := b.button(fmt.Sprintf("order:%s:%d:down", key, index), "core.settings-tab.order", "↓", "core.settings.change",
+	down := b.small(fmt.Sprintf("order:%s:%d:down", key, index), "core.settings-tab.order", "↓", "core.settings.change",
 		map[string]any{"key": key, "value": swapped(order, index, index+1), "scope": scope})
 	down.title = "아래로"
-	down.height = orderButtonH
 	down.Disabled = index == len(order)-1
 	return []*SettingsControl{up, down}
 }

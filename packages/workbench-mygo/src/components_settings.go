@@ -250,9 +250,6 @@ func (s *Shell) drawButton(c *ui.Context, control *SettingsControl, pane setting
 	if !control.small {
 		look.Height = pane.fieldH
 	}
-	if control.height > 0 {
-		look.Height = control.height
-	}
 	if on {
 		look.Fill = faded(s.palette.Fg, s.metrics.chipSelMix)
 	}

@@ -105,8 +105,6 @@ type OptionGroup struct {
 type SettingsControl struct {
 	// small is the size sm of a button, 24 points high (docs/spec/settings.md#controls).
 	small bool
-	// height is an explicit height in points of a button, such as the order buttons of 20 points (.ob-i .c-btn); zero takes the rule of the button.
-	height float32
 	// pluginItem says that the item is a plugin of the group Plugins with settings (docs/spec/settings.md#menu).
 	pluginItem bool
 	// menuGroup is the label of the group of the menu that holds the item, and menuIcon the declared design icon at its start
