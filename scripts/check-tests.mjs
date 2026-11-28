@@ -296,6 +296,17 @@ lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-rang
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F1323",
+    implementation: [
+      { file: "packages/workbench-mygo/src/components_settings.go", symbol: "Gap: metric(\"miss-gap\")" },
+    ],
+    tests: [
+      { file: "packages/workbench-mygo/tests/sidebar_missing_note_test.go", id: "TestTheButtonOfASidebarNoteStandsUnderItsText" },
+    ],
+    expected: "The sidebar missing note draws its text after the icon column and the gap, and its button under the text, as the design gives.",
+    levels: ["unit"],
+  },
+  {
     id: "F1318",
     implementation: [
       { file: "packages/workbench-mygo/src/components_settings.go", symbol: "func (s *Shell) missingLook() MissingLook {" },
