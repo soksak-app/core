@@ -589,7 +589,7 @@ Order 컴포넌트는 네 방향의 순서 목록을 카드 하나 안에 그린
 5. `rowControls` 순서대로 행 컨트롤:
    - `toggle`: 변의 켬/끔 스위치. `core.settings.change {key: <side>, value, scope}`를 실행한다.
    - `select`: 자리 `<prefix><side>`의 세트 셀렉트이며 폭은 `set-order-select-w`(200)다. 항목은 `사용 안 함`과 모든 세트다. 세트 항목은 힌트 `목록 · <n>` 또는 `탭 · <n>`을 보이며 `<n>`은 세트의 섹션 수다. `core.settings.link {place, plugin, set, scope}`를 실행하며, `plugin`은 페이지의 플러그인이고 작업 공간 페이지에서는 `null`이다. 같은 변의 `toggle`이 꺼져 있으면 비활성이며, 꺼진 동안에도 저장된 연결은 남는다.
-6. 작은 고스트 버튼(`size` sm, 24 point) ↑(제목 `위로`)와 ↓(제목 `아래로`). ↑는 행을 한 칸 위로 옮기며 첫 행에서 비활성이고, ↓는 한 칸 아래로 옮기며 마지막 행에서 비활성이다. 둘 다 `core.settings.change {key, value, scope}`를 실행하며 `value`는 새 순서 전체다.
+6. 작은 고스트 아이콘 버튼(`size` sm, 24 point, 디자인 아이콘 `settings-up`과 `settings-down`), 제목 `위로`와 `아래로`. ↑와 ↓는 방향을 가리킨다. ↑는 행을 한 칸 위로 옮기며 첫 행에서 비활성이고, ↓는 한 칸 아래로 옮기며 마지막 행에서 비활성이다. 둘 다 `core.settings.change {key, value, scope}`를 실행하며 `value`는 새 순서 전체다.
 
 작업 공간 묶음 `사이드바`는 키 `sidebarOrder`, 접두어가 빈 `select`와 `toggle` 행 컨트롤을 선언하며 `note`는 없다. 플러그인 묶음 `창 사이드바`와 `카드 사이드바`는 키 `<plugin>.win.order`와 `<plugin>.card.order`, 소스 `sidebar-sets`의 `select` 행 컨트롤, 접두어 `window-`와 `card-`를 선언하며, `창 사이드바`는 `note` `focus`도 선언한다.
 

@@ -170,6 +170,7 @@
 - F1239-8-7: The Slider value box takes the theme background and edge and the set-r corner of the design input instead of the fixed colors of the plain controls.
 - F1239-8-9: The settings Badge is the pill of the design, 20 points high with the tone at 15 percent of its fill, instead of a bare label.
 - F1239-8-11: The up and down buttons of an order list are small ghost Buttons, 24 points high, as the live settings design draws them; this corrects the 20 points of F1239-8-1.
+- F1239-8-11-1: The up and down buttons of an order list draw the design icons in mygo, as in the web host, instead of the text glyphs.
 - F1239-8-13: A Status row of the settings is guarded at least 36 points high, the row height of the design.
 - F1239-8-3: The Segmented box of the settings takes the theme bg and edge colors in both hosts, as the design's bg3 and line2 map to them.
 - F1239-8-1: The Button of the settings with no fixed height takes the field height of 28 points, as the design draws it; the order buttons of a sidebar list are 20 points high in mygo.
