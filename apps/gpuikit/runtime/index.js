@@ -28,6 +28,7 @@ const COMMAND = {
   accountHomeCreate: "account_home_create",
   accountHomeRemove: "account_home_remove",
   waitPresented: "wait_presented",
+  motion: "motion",
   setTheme: "set_theme",
   setMenuLanguage: "set_menu_language",
   theme: "theme",
@@ -106,6 +107,7 @@ const COMMAND = {
 // The argument names differ per command. The Rust signature determines the names.
 const ARG = {
   workspace: (request) => ({ request }),
+  motion: () => ({}),
   windowNew: () => ({}), folderChoose: () => ({}), projectCreate: (request) => ({ request }),
   projectFolder: (root) => ({ root }), projectOpen: (request) => ({ request }), projectShown: (request) => ({ request }), projectRelease: (id) => ({ id }),
   projectRemoveAsk: (id) => ({ id }), projectRemoveAnswer: (answer) => ({ answer }), projectActivity: (request) => ({ request }),

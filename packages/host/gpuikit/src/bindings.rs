@@ -20,6 +20,7 @@ use soksak_host::images;
 use soksak_host::link;
 use soksak_host::menu;
 use soksak_host::modals::{self, OverlayRequest, PlaceRequest, UpdateRequest};
+use soksak_host::motion;
 use soksak_host::projects::{self, CreateProject};
 use soksak_host::shapes::{self, ShapeRequest};
 use soksak_host::sidecars::WindowSidecars;
@@ -268,6 +269,7 @@ fn dispatch(
                 serde_json::to_value(reply.clock).map_err(|error| error.to_string())?
             }
         }
+        "motion" => motion::payload(motion::get(window)?),
         "window_state" => json!(windows::window_state(window)?),
         "window_ready" => {
             windows::window_ready(window)?;
