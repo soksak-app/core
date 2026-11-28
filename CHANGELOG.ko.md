@@ -4,6 +4,8 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1426: 종료. view 기록기 shape의 전제는 낡았다. testing.js는 이미 spec이 정한 view-wire shape를 읽고, 거론된 세 케이스는 view-host.test.mjs가 읽는 page-wire 케이스다. batch 재기록은 F1546이다.
+- F1546: F1426이 잡고 있던 start 멤버가 있는 page-wire 케이스의 batch 재기록을 추적한다.
 - F1526: category로 plugin을 고르는 설정 항목은 그 category에 기능이 없으면 거부된다. requires와 같은 형식이다.
 - F1540: `make generate-events`가 `docs/spec/events.json`에서 window-check 이벤트 catalog 사본과 이벤트 class 표를 다시 만들고, `make check-windows-build`는 Go sok module의 공유 JSON을 먼저 복사한다.
 - F1404-1-2: titlebar page-wire case와 overlay-routing case가 거부된 호출 없이 재생되고, view case에는 메뉴 언어 literal이 없어서 항목과 상위 F1404-1을 닫는다.
