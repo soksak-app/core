@@ -140,6 +140,7 @@ fn invalid_json_closes_connection() {
 | `window.facts.activation-observation-declares-its-schema` | `host.window` 선언은 `activationObservation`에 `registered` `{"type": "boolean"}`과 `count` `{"type": "string", "pattern": "^(0\|[1-9][0-9]*)$"}` property를 준다. | all |
 | `window.facts.display-and-order` | `host.window` 은 `display` 와 `order` 를 네이티브 창 facts 가 주는 대로 알린다: 창의 display index 와, 화면에서 같은 level 창들 사이 창의 자리 `{index, count, otherInFront}` 이며, facts 가 알 수 없으면 각각 `null` 이다. | all |
 | `window.order.raise-and-lower` | 호스트는 `host.window.raise` 와 `host.window.lower` 를 빈 parameter 와 null 결과의 command 로 선언하고, 둘은 platform 을 거쳐 창의 네이티브 창 순서를 바꾼다. | all |
+| `manifest.setup-status.refused-on-a-plugin-page` | plugin page의 SetupStatus component는 core status로서 거부되며, 오류는 page, section, item을 이름으로 든다. | all |
 | `manifest.section.refuses-an-unknown-rule` | 알려진 rule이 없는 section rule은 page, section, rule 번호를 이름으로 든 `rule must be minBelowMax or inRange` 오류로 거부된다. | all |
 | `manifest.section.takes-min-below-max-and-in-range` | 알려진 key를 가리키는 `minBelowMax`와 `inRange` rule을 가진 section은 받아들여진다. | all |
 | `manifest.secret-text.refuses-what-it-does-not-take` | consumer가 없거나 plugin id가 아니거나 default, 알 수 없는 field, scope가 있는 secret text item은 그 이유를 이름으로 든 오류로 거부된다. | all |

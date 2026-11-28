@@ -27,6 +27,7 @@ fn setup_status_manifest() -> Value {
 
 // A plugin page that holds a SetupStatus is refused as a core status, whatever its commands, because a plugin item reads only its own
 // statuses (docs/spec/settings.md#declarations).
+// contract: manifest.setup-status.refused-on-a-plugin-page
 #[test]
 fn setup_status_on_a_plugin_page_is_refused_as_a_core_status() {
     let error = validate_manifest(&setup_status_manifest()).unwrap_err();

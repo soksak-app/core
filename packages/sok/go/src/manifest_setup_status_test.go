@@ -29,6 +29,7 @@ func setupStatusManifest() map[string]any {
 
 // A plugin page that holds a SetupStatus is refused as a core status, whatever its commands, because a plugin item reads only its own
 // statuses (docs/spec/settings.md#declarations).
+// contract: manifest.setup-status.refused-on-a-plugin-page
 func TestASetupStatusOnAPluginPageIsRefusedAsACoreStatus(t *testing.T) {
 	err := ValidateManifest(setupStatusManifest())
 	if err == nil {
