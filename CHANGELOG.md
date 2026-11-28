@@ -5,6 +5,7 @@
 
 ## 2026-11-29
 - F1485: Selecting a project whose settings change the theme is guarded by settings-project-select-theme.test.mjs; the path sends the theme through install, and the start path was fixed by F1473.
+- F1492: The gpuikit host refuses a view webview's `secret_set` and `secret_delete` with the exposure check text, as it refuses `secret_get`. The Tauri host applies the same check to both commands.
 - F1482: A page-wire refusal that a test passes over is kept by its wire, and the runtime checks the kept failures of every case that a file selected after the file's tests, so the file fails. The control file page-wire-refusal.control.mjs awaits its finish and fails with the check.
 - F1483: The Go host view test covers the refusal of `secretGet`, `secretSet` and `secretDelete` by name, and the host contract states that the Tauri and gpuikit hosts also check the calling webview in `secretGet`.
 - F1488: A recording whose mark follows no recorded call writes neither a start case nor a `start` member, so no empty start case is written.

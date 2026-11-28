@@ -107,6 +107,41 @@ fn secret_delete_is_dispatched_and_decodes_its_arguments() {
 
 // contract: settings.secret.host-calls
 #[test]
+fn secret_set_is_refused_to_a_view_webview_with_the_text_of_the_exposure_check() {
+    // The plugin id is not an identifier, so a call that reached the keychain would fail for that reason, not write an item.
+    assert_eq!(
+        call_from(
+            "soksak://plugin/agents",
+            "secret_set",
+            json!({"plugin": "Not An Id", "key": "assets.path", "value": "v"})
+        )
+        .unwrap_err(),
+        soksak_host::exposure::authorize_main_caller("soksak://plugin/agents", "main", "secretSet")
+            .unwrap_err(),
+    );
+}
+
+// contract: settings.secret.host-calls
+#[test]
+fn secret_delete_is_refused_to_a_view_webview_with_the_text_of_the_exposure_check() {
+    assert_eq!(
+        call_from(
+            "soksak://plugin/agents",
+            "secret_delete",
+            json!({"plugin": "Not An Id", "key": "assets.path"})
+        )
+        .unwrap_err(),
+        soksak_host::exposure::authorize_main_caller(
+            "soksak://plugin/agents",
+            "main",
+            "secretDelete"
+        )
+        .unwrap_err(),
+    );
+}
+
+// contract: settings.secret.host-calls
+#[test]
 fn secret_get_is_refused_to_a_view_webview_with_the_text_of_the_exposure_check() {
     assert_eq!(
         call_from(

@@ -5,6 +5,7 @@
 
 ## 2026-11-29
 - F1485: 설정이 테마를 바꾸는 프로젝트를 고르면 테마를 보내는 경로를 settings-project-select-theme.test.mjs가 고정한다. 이 경로는 install을 거치며, 시작 경로는 F1473에서 고쳤다.
+- F1492: gpuikit host는 view webview의 `secret_set`과 `secret_delete`를 `secret_get`과 같이 exposure 검사 글로 거부한다. Tauri host는 두 명령에 같은 검사를 적용한다.
 - F1482: 테스트가 넘긴 page-wire 거부는 wire가 보관하고, 런타임이 파일이 선택한 모든 케이스의 남은 실패를 파일 테스트 뒤에 검사해서 파일을 실패시킨다. control 파일 page-wire-refusal.control.mjs는 finish를 await하며 검사와 함께 실패한다.
 - F1483: Go host view 테스트가 `secretGet`, `secretSet`, `secretDelete`의 이름 수준 거부를 모두 덮고, host contract가 Tauri와 gpuikit host도 `secretGet`에서 호출한 webview를 검사한다고 적는다.
 - F1488: 기록된 호출 없이 끝난 표시는 시작 케이스와 `start` 멤버를 쓰지 않으므로, step이 없는 시작 케이스가 쓰이지 않는다.

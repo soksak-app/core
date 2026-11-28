@@ -472,6 +472,7 @@ fn dispatch(
             Value::Null
         }
         "secret_set" => {
+            exposure::authorize_main_caller(webview.label(), window.label(), "secretSet")?;
             let plugin: String = argument(method, "plugin", body)?;
             let key: String = argument(method, "key", body)?;
             let value: String = argument(method, "value", body)?;
@@ -486,6 +487,7 @@ fn dispatch(
                 .map_err(|error| error.to_string())?
         }
         "secret_delete" => {
+            exposure::authorize_main_caller(webview.label(), window.label(), "secretDelete")?;
             let plugin: String = argument(method, "plugin", body)?;
             let key: String = argument(method, "key", body)?;
             soksak_host::secret::delete(&plugin, &key)?;
