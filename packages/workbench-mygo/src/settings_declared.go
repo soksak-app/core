@@ -314,12 +314,12 @@ func (s *Shell) declaredControl(b *settingsBuilder, item DeclaredItem, key strin
 // declaredDrawnComponents are the components of the set that the renderer of this file draws on a plugin page.
 var declaredDrawnComponents = []string{"Toggle", "Segmented", "Select", "Number", "Slider", "Text", "Button", "Theme", "Chip", "Search", "Order", "Badge", "Status"}
 
-// declaredPendingComponents are the components of the set that the settings tab of mygo does not draw yet. A plugin page that names one
-// is refused by name (dropUndrawn), and the checklist item F1250-4-13 draws each of them. A name in neither list is not a component.
-var declaredPendingComponents = []string{"SetupStatus", "Folder", "AccountList",
-	"PluginHead", "PluginRow", "InstalledList", "BrowseHead", "BrowseRow", "LookPreview", "SetList", "Toast", "ChipOpen", "ChipClose",
-	"ClosedHint", "Caption", "SearchHead", "PluginList", "BrowseCard", "SetConfirm", "SetEditor", "Menu", "MenuItem", "PageHead", "Foot",
-	"MainColumn", "Pane"}
+// declaredPendingComponents are the item components of the set that the settings tab of mygo does not draw yet. A plugin page that names
+// one is refused by name (dropUndrawn), and the checklist item F1250-4-13 draws each of them. A name in neither list is not an item
+// component: the components that only core pages compose, such as Toast, Menu and Pane, are refused as outside the set, as the reader of
+// plugin.json refuses them (docs/spec/settings.md#declarations).
+var declaredPendingComponents = []string{"SetupStatus", "Folder", "AccountList", "PluginHead", "PluginRow", "InstalledList", "BrowseHead", "BrowseRow",
+	"LookPreview", "SetList", "SetEditor"}
 
 // pluginSettingDefinitions lowers the keyed items of the settings pages of a plugin to the settings that they declare, in the order of
 // the declaration; the settings store, the unit keys and the environment defaults read this one lowering. The key of a setting is the

@@ -175,3 +175,21 @@ func TestADeclaredShortcutOnAToggleIsRefusedByName(t *testing.T) {
 		t.Fatalf("a page with a shortcut on a Toggle stays loaded: %s", kept)
 	}
 }
+
+// A component of the set that only core pages compose, such as the toast or the menu, is not an item of a plugin page, as the reader of
+// plugin.json refuses it, so mygo refuses it as outside the component set and never as a component that it does not draw yet.
+func TestAPluginPageWithACoreOnlyComponentIsRefusedAsOutsideTheSet(t *testing.T) {
+	for _, component := range []string{"Toast", "ChipOpen", "Menu", "PageHead", "Pane"} {
+		installed := []byte(`{"plugins":[{"id":"decl","version":"0.0.1","manifest":{"name":"Decl","description":"Decl.","settings":[` +
+			`{"id":"main","label":"Main","description":"Main page.","sections":[{"id":"one","label":"One","items":[` +
+			`{"component":"` + component + `","label":"D"}]}]}]}}]}`)
+		_, refused, err := dropUndrawn(installed)
+		if err != nil {
+			t.Fatalf("dropUndrawn returned %v", err)
+		}
+		want := "settings: plugin decl page main item 0: component " + component + " is not in the component set"
+		if len(refused) != 1 || refused[0].Error() != want {
+			t.Errorf("refusals are %v; want exactly %q", refused, want)
+		}
+	}
+}
