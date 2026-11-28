@@ -49,6 +49,7 @@ test("a recording of the case lists its open and the write of its case file, wit
   try {
     await withEnv({ PAGE_WIRE_RECORD: "probe", PAGE_WIRE_RECORD_LIST: list }, async () => {
       const wire = openPageWire("probe", url);
+      wire.declareReply("ping", { result: "pong" });
       assert.equal(await wire.call("ping", {}), "pong");
       await wire.finish();
     });
@@ -64,6 +65,7 @@ test("a recording of every case ('*') writes each case that the test opens with 
   try {
     await withEnv({ PAGE_WIRE_RECORD: "*", PAGE_WIRE_RECORD_LIST: list }, async () => {
       const wire = openPageWire("probe", url);
+      wire.declareReply("ping", { result: "pong" });
       assert.equal(await wire.call("ping", {}), "pong");
       await wire.finish();
     });
