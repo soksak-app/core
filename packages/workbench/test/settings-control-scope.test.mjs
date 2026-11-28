@@ -116,8 +116,12 @@ test("the plugin page badges a window row whose link or order the project overri
   await ctx.run("core.settings.change", { key: "alpha.win.order", value: ["top", "left", "right", "bottom"], scope: "project" });
   await ctx.run("core.settings-tab.plugin", { plugin: "alpha" });
   assert.deepEqual([...windows().querySelectorAll(".set-order-row [data-expose=\"core.settings-tab.override\"]")].map((el) => el.textContent), ["a 값", "a 값", "a 값", "a 값"], "the overridden order of the window rows has no value badge");
-  const caption = windows().querySelector(".set-order-caption");
-  assert.deepEqual([...caption.querySelectorAll('[data-expose="core.settings-tab.override"]')].map((el) => el.textContent), ["a 순서"], "the order caption has no badge of its project");
+  // The badge and the reset stand in the line after the box, as the design's .lay-cap under the .c-card (docs/spec/settings.md#order-rows).
+  const caption = windows().querySelector(":scope > .set-box + .set-keys");
+  assert.ok(caption, "the order caption does not follow the box of the window list");
+  assert.deepEqual([...caption.children].map((el) => el.dataset.expose), ["core.settings-tab.override", "core.settings-tab.reset"], "the line after the box is not the badge and the reset");
+  assert.equal(caption.querySelector(".set-badge")?.textContent ?? caption.children[0].textContent, "a 순서", "the order caption has no badge of its project");
+  assert.equal(windows().querySelector(".set-box [data-expose=\"core.settings-tab.override\"]:not(.set-order-row *), .set-box [data-expose=\"core.settings-tab.reset\"]"), null, "a caption part stays inside the box");
   assert.deepEqual(resets(), [{ keys: ["alpha.win.order"], scope: "project" }], "the order caption resets the order only");
 });
 
@@ -133,4 +137,19 @@ test("the scope segment of the page head is the Segmented", async () => {
   assert.equal(box.dataset.expose, "core.settings-tab.segmented");
   assert.ok(segments.every((b) => b.className === "set-segmented__b"), `the scope segments are ${segments.map((b) => b.className).join(", ")}`);
   assert.equal(segments.filter((b) => b.getAttribute("aria-pressed") === "true").length, 1, "not exactly one scope is chosen");
+});
+
+// The reset of the workspace list stands after the four shortcuts, in the one line after the box, and a change of an overridden key draws
+// that line again (docs/spec/settings.md#order-rows).
+test("the workspace reset follows the shortcuts in the line after the box, and a reset draws the line again", async () => {
+  await ctx.run("core.settings-tab.nav", { page: "workspace" });
+  await ctx.run("core.settings-tab.scope", { scope: "project" });
+  const group = () => [...document.querySelectorAll(".set-group")].find((section) => section.querySelector(":scope > .set-group__name")?.textContent === "사이드바");
+  const line = () => group().querySelector(":scope > .set-box + .set-keys");
+  const parts = () => [...line().children].map((el) => el.dataset.expose ?? el.querySelector("kbd")?.textContent);
+  assert.deepEqual(parts(), ["⌘B", "⌥⌘B", "⇧⌘J", "⌘J", "core.settings-tab.reset"], "the line after the box is not the shortcuts and the reset");
+  assert.equal(group().querySelector('.set-box [data-expose="core.settings-tab.reset"]'), null, "the reset stays inside the box");
+  const keys = JSON.parse(line().lastElementChild.dataset.params).keys;
+  await ctx.run("core.settings.reset", { keys, scope: "project" });
+  assert.deepEqual(parts(), ["⌘B", "⌥⌘B", "⇧⌘J", "⌘J"], "the reset of the overrides did not draw the line again");
 });

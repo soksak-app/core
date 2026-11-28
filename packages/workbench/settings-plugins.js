@@ -8,7 +8,7 @@ import { accountsList, button as componentButton, caption, chipRow, letterMark, 
 import { plugAfter, plugBrowseCard, plugBrowseHead, plugBrowseText, plugCaption, plugChip, plugActions, plugHead, plugLab, plugLead, plugMeta, plugWarn, plugName, plugNeed, plugNeeds, plugRemoval, plugRow, plugTool, appUpdateRow, outdatedRow } from "./components-plugins.js";
 import { accounts } from "./accounts-exposure.js";
 import { button, badge, iconButton, row, select, toggle } from "./settings-controls.js";
-import { pluginSideOrder } from "./settings-sides.js";
+import { pluginSideSection } from "./settings-sides.js";
 import { declaredPage } from "./settings-declared.js";
 import { state } from "./settings-state.js";
 import { accountList } from "./settings-account-list.js";
@@ -386,10 +386,8 @@ export function pluginPage(id) {
   // The group of a plugin without sections is not drawn (docs/spec/settings.md#plugin-page).
   if (unit && unit.sections.length > 0) body.push(section({ label: "섹션", description: "이 플러그인이 사이드바에 제공하는 섹션.", rows: [sectionChips(unit)] }));
   // The window selectors come from the loaded manifest; a plugin that is not loaded declares none, so its group does not show.
-  if (unit) body.push(section({ label: "창 사이드바", description: "이 플러그인의 탭이 포커스 카드의 활성 탭인 동안 쓰는 창 사이드바. 세트를 고른 변만 바뀌고, 위에 있는 줄부터 자리를 잡는다.",
-    card: pluginSideOrder(id, "win") }));
-  if (unit?.surface) body.push(section({ label: "카드 사이드바", description: "카드 안쪽 네 변. 세트를 고른 변만 보이고, 위에 있는 줄부터 자리를 잡는다. 순서는 이 플러그인의 카드에만 적용된다.",
-    card: pluginSideOrder(id, "card") }));
+  if (unit) body.push(pluginSideSection(id, "win"));
+  if (unit?.surface) body.push(pluginSideSection(id, "card"));
   return body;
 }
 

@@ -1,7 +1,7 @@
 // The side orders of the settings tab: the workspace order of the window sides and the window and card orders of a plugin. Each order
 // is the declared Order component (docs/spec/settings.md#order-rows); this module gives its rows their marks, controls and note.
 import { SIDE_NAMES } from "./window-sidebars.js";
-import { keyLine, order, shortcutTextOf, button as componentButton } from "./settings-components.js";
+import { keyLine, order, section, shortcutTextOf, button as componentButton } from "./settings-components.js";
 import { badge, chip, select, toggle, editable } from "./settings-controls.js";
 import { isOverridden, projectTitle, state, writeScope, shownValue, projectSelected } from "./settings-state.js";
 import { overridden, scopedValue } from "./settings.js";
@@ -65,13 +65,19 @@ function rowMarks(order, side, place, plugin, workspace) {
   return marks;
 }
 
+function element(tag, className) {
+  const el = document.createElement(tag);
+  el.className = className;
+  return el;
+}
+
 /** The reset button of the project overrides, which resets the given keys with one core.settings.reset (docs/spec/settings.md#order-rows). */
 function resetButton(label, keys) {
   return componentButton({ label, variant: "ghost", size: "sm", icon: "reset", command: "core.settings.reset", params: { keys, scope: "project" }, expose: "core.settings-tab.reset" });
 }
 
 /**
- * The caption under the card of the workspace list: one reset button for every key of the list that the project overrides
+ * The controls of the line after the box of the workspace list: one reset button for every key of the list that the project overrides
  * (docs/spec/settings.md#order-rows).
  */
 function workspaceCaption(keys) {
@@ -79,7 +85,7 @@ function workspaceCaption(keys) {
   return overriddenKeys.length === 0 ? [] : [resetButton(`${projectTitle()} 값 지우기`, overriddenKeys)];
 }
 
-/** The caption under the card of a plugin list: the project badge and the reset of its order (docs/spec/settings.md#order-rows). */
+/** The controls of the line after the box of a plugin list: the project badge and the reset of its order (docs/spec/settings.md#order-rows). */
 function orderCaption(key) {
   if (!(state.scope === "project" && projectSelected() && overridden(key))) return [];
   return [badge(`${projectTitle()} 순서`, "acc", { expose: "core.settings-tab.override", key }), resetButton("지우기", [key])];
@@ -91,29 +97,39 @@ function focusNote(side, place, plugin) {
   return choiceOf(shownValue("links"), place, plugin) === "off" ? null : FOCUS_NOTE;
 }
 
-/** The workspace order of the window sides: the set select and the switch of each side, with no note (docs/spec/settings.md#order-rows). */
-export function workspaceSideOrder() {
+/** The workspace order card of the window sides: the set select and the switch of each side, with no note (docs/spec/settings.md#order-rows). */
+function workspaceSideOrder() {
   const key = "sidebarOrder";
   return order({
     key, now: shownValue(key), labels: SIDE_NAMES, disabled: !editable(key), scope: writeScope(),
     rowMarks: (side) => rowMarks(key, side, side, null, true),
     rowControls: (side) => [linkSelect(side, null, { disabled: shownValue(side) === false }), sideSwitch(side)],
-    caption: workspaceCaption([...["left", "right", "top", "bottom"], "links", key]),
   });
 }
 
 /**
- * The shortcut line under the box of the workspace sidebar group (docs/spec/settings.md#order-rows): the sides in the fixed order left, right,
- * top, bottom, which does not follow the rows, each as its key of core.sidebar.toggle in a key box and its name. A side without a key is
- * left out.
+ * The workspace sidebar section of the declared section { id, label, description }: the order card in the box, then the line after the
+ * box with the shortcuts in the fixed order left, right, top, bottom, which does not follow the rows, and the reset of the project
+ * overrides (docs/spec/settings.md#order-rows). Each shortcut is the key of core.sidebar.toggle for the side; a side without a key is left
+ * out. The section is drawn again for a change of sidebarOrder.
  */
-export function sideShortcuts() {
+export function workspaceSideSection({ id, label, description }) {
+  const key = "sidebarOrder";
   const pairs = ["left", "right", "top", "bottom"].map((side) => [shortcutTextOf("core.sidebar.toggle", "side", side), SIDE_NAMES[side]]);
-  return keyLine(pairs.filter(([key]) => key !== null));
+  const line = keyLine(pairs.filter(([text]) => text !== null), workspaceCaption([...["left", "right", "top", "bottom"], "links", key]));
+  return section({ id, label, description, row: key, card: workspaceSideOrder(), after: [line] });
 }
 
-/** The window or card order of a plugin: the set select of each side's place, with the focus note of a window row (docs/spec/settings.md#plugin-page). */
-export function pluginSideOrder(plugin, kind) {
+/** The workspace order card as one row of a search result, drawn again for a change of sidebarOrder (docs/spec/settings.md#search). */
+export function workspaceSideRow() {
+  const block = element("div", "set-order-block");
+  block.dataset.row = "sidebarOrder";
+  block.append(workspaceSideOrder());
+  return block;
+}
+
+/** The window or card order card of a plugin: the set select of each side's place, with the focus note of a window row (docs/spec/settings.md#plugin-page). */
+function pluginSideOrder(plugin, kind) {
   const key = `${plugin}.${kind}.order`;
   const prefix = kind === "win" ? "window-" : "card-";
   return order({
@@ -121,8 +137,23 @@ export function pluginSideOrder(plugin, kind) {
     rowMarks: (side) => rowMarks(key, side, `${prefix}${side}`, plugin, false),
     rowControls: (side) => [linkSelect(`${prefix}${side}`, plugin)],
     rowNote: (side) => (kind === "win" ? focusNote(side, `${prefix}${side}`, plugin) : null),
-    caption: orderCaption(key),
   });
+}
+
+/** The title and the description of the window and the card sidebar sections of a plugin page (docs/spec/settings.md#plugin-page). */
+const PLUGIN_SIDE_SECTIONS = {
+  win: { label: "창 사이드바", description: "이 플러그인의 탭이 포커스 카드의 활성 탭인 동안 쓰는 창 사이드바. 세트를 고른 변만 바뀌고, 위에 있는 줄부터 자리를 잡는다." },
+  card: { label: "카드 사이드바", description: "카드 안쪽 네 변. 세트를 고른 변만 보이고, 위에 있는 줄부터 자리를 잡는다. 순서는 이 플러그인의 카드에만 적용된다." },
+};
+
+/**
+ * The window or card sidebar section of a plugin page: the order card in the box, and, while the project overrides the order, the line after
+ * the box with the project badge and the reset (docs/spec/settings.md#order-rows). The section is drawn again for a change of its order key.
+ */
+export function pluginSideSection(plugin, kind) {
+  const key = `${plugin}.${kind}.order`;
+  const caption = orderCaption(key);
+  return section({ ...PLUGIN_SIDE_SECTIONS[kind], row: key, card: pluginSideOrder(plugin, kind), after: caption.length === 0 ? [] : [keyLine([], caption)] });
 }
 
 /**

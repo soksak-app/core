@@ -1396,12 +1396,6 @@
   width: var(--fill);
 }
 
-.set-order-caption {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
 /* The shortcut line under the box of the workspace sidebar group: the .lay-cap of the design, whose items wrap. */
 .set-keys {
   display: flex;

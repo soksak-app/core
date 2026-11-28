@@ -69,7 +69,7 @@ test("every section of every page is the Section: a title, a description, one bo
       assert.equal(section.className, "set-group", `${where} has the classes ${section.className}`);
       assert.equal(parts.filter((part) => part === "box" || part === "card").length, 1, `${where} has the parts ${parts.join(", ")}, not one box or card`);
       // A component that draws its own card, such as an Order, sits inside the box of the design's .c-card (sideGridC), so the rows of a side list are in one card.
-      const card = section.querySelector(".set-order-block");
+      const card = section.querySelector(".set-order");
       if (card !== null) assert.equal(card.parentElement, section.querySelector(":scope > .set-box"), `${where} draws its Order card outside the box`);
       const box = parts.findIndex((part) => part === "box" || part === "card");
       assert.deepEqual(parts.slice(0, box).filter((part) => part !== "title" && part !== "desc"), [], `${where} has ${parts.join(", ")} before its box`);

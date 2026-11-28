@@ -610,7 +610,7 @@ Order 컴포넌트는 네 방향의 순서 목록을 카드 하나 안에 그린
 
 작업 공간 묶음은 디자인의 `.lay-cap`처럼 상자 아래에 단축키 줄을 보인다. 줄은 변을 행 순서와 상관없는 고정 순서 `왼쪽`, `오른쪽`, `위`, `아래`로 보인다. 각 항목은 `shortcuts.json`에서 그 변을 받는 `core.sidebar.toggle`의 키를 key box에 넣고, 공백과 변 이름을 붙인 것이다: `⌘B 왼쪽`, `⌥⌘B 오른쪽`, `⇧⌘J 위`, `⌘J 아래`. 키가 빈 변은 빠진다. 줄은 상자 아래 `space-2`(8)에 `set-text-help`(11.5), `fg3`로 그리고, 항목은 행 간격 `set-keys-gap-y`(6)와 열 간격 `set-keys-gap-x`(14)로 줄바꿈한다. key box는 `set-text-kbd`(10.5) mono font, `fg2`이며, `line2` 1 point 테두리, 반지름 `set-r-in`(4), 가로 padding `space-1`(4)를 갖는다.
 
-프로젝트 범위에서 프로젝트가 변 스위치, 전역 변 연결, `sidebarOrder`를 덮어쓰면 버튼 `<project> 값 지우기`(reset 아이콘)를 보인다. 버튼은 덮어쓴 키의 목록을 `keys`로 담은 `core.settings.reset {keys, scope: "project"}`를 한 번 실행한다.
+프로젝트 범위에서 프로젝트가 변 스위치, 전역 변 연결, `sidebarOrder`를 덮어쓰면 단축키 줄의 끝, 단축키 뒤에 버튼 `<project> 값 지우기`(reset 아이콘)를 보인다. 디자인의 `.lay-cap`이 둘을 함께 담기 때문이다. 버튼은 덮어쓴 키의 목록을 `keys`로 담은 `core.settings.reset {keys, scope: "project"}`를 한 번 실행한다. plugin 목록 상자 아래의 줄도 배지 `<project> 순서`와 버튼 `지우기`를 같은 간격과 상자 아래 간격으로 보인다. 목록의 키가 바뀌면 그 목록의 section 전체를 다시 그려, 상자 뒤의 줄이 변경을 따른다.
 
 ### 세트 편집기
 

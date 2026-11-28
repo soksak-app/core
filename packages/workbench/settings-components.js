@@ -38,10 +38,12 @@ export function letterMark({ name, id }) {
  * (.c-card), a component that draws its own card, such as an Order, placed inside that box as sideGridC of the design does, and the parts that the design draws under
  * it, such as a line of shortcuts or a fix button (docs/spec/settings.md#controls). A declared section carries its id as data-group.
  */
-export function section({ id = null, label = null, description = null, rows = null, card = null, after = [] }) {
+export function section({ id = null, label = null, description = null, rows = null, card = null, after = [], row = null }) {
   if ((rows === null) === (card === null)) throw new Error("a Section takes either rows or a card");
   const el = element("section", "set-group");
   if (id !== null) el.dataset.group = id;
+  // A section whose parts all follow one key, such as an Order with the line after its box, is drawn again as a whole for that key.
+  if (row !== null) el.dataset.row = row;
   if (label !== null && label !== "") el.append(element("h3", "set-group__name", label));
   if (description !== null && description !== "") el.append(element("p", "set-group__desc", description));
   if (card !== null) {
@@ -530,14 +532,18 @@ function keyText(name, shortcut) {
   return `${modifiers}${KEY_TEXT[key]}`;
 }
 
-/** KeyLine: a wrapping line of pairs [key text, label], each key in a key box followed by its label (docs/spec/settings.md#order-rows). */
-export function keyLine(pairs) {
+/**
+ * KeyLine: a wrapping line of pairs [key text, label], each key in a key box followed by its label, then the controls, as the design's
+ * .lay-cap (docs/spec/settings.md#order-rows).
+ */
+export function keyLine(pairs, controls = []) {
   const line = element("div", "set-keys");
   for (const [key, label] of pairs) {
     const item = element("span", "");
     item.append(element("kbd", "", key), document.createTextNode(` ${label}`));
     line.append(item);
   }
+  line.append(...controls);
   return line;
 }
 
@@ -574,13 +580,10 @@ export function search({ placeholder, now = "", kbd = null, command, params = {}
  * Order: one ordered list of the items in one card (docs/spec/settings.md#order-rows). Each row shows its number, its label, the marks,
  * the note, the row controls and the buttons ↑ and ↓; the first row has ↑ disabled, the last row ↓. Each button runs command with the whole
  * new order as value. labels maps an item to its name. rowMarks, rowControls and rowNote take an item and answer its elements, its
- * elements and its note text (or null). caption is the elements under the card, such as the reset caption of a scope. The card and its
- * caption sit in one block, which carries the key as data-row, so a change draws the whole order again.
+ * elements and its note text (or null). The caller places the card and the line after its box, and draws them again for a change of key.
  */
 export function order({ key, now, labels, disabled = false, command = "core.settings.change", scope = "common", rowMarks = () => [],
-  rowControls = () => [], rowNote = () => null, caption = [] }) {
-  const block = element("div", "set-order-block");
-  block.dataset.row = key;
+  rowControls = () => [], rowNote = () => null }) {
   const card = element("div", "set-order");
   const list = element("ol", "set-order__list");
   list.setAttribute("aria-label", "순서");
@@ -602,13 +605,7 @@ export function order({ key, now, labels, disabled = false, command = "core.sett
     list.append(row);
   });
   card.append(list);
-  block.append(card);
-  if (caption.length > 0) {
-    const footer = element("div", "set-order-caption");
-    footer.append(...caption);
-    block.append(footer);
-  }
-  return block;
+  return card;
 }
 
 /**

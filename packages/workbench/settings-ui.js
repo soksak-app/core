@@ -27,9 +27,9 @@ import { accounts } from "./accounts-exposure.js";
 import { pluginOperations } from "./installed-plugins.js";
 import { pluginAccounts, pluginUnits } from "./environment.js";
 import { restoreScroll, scrollPositions } from "./scroll-keep.js";
-import { coreRowFor, sizeGroup } from "./settings-pages.js";
+import { coreRowFor, sizeGroup, workspaceSidebarSection } from "./settings-pages.js";
 import { pluginDependents, pluginKeyRow, showPluginSources, declaredPageOf } from "./settings-declared.js";
-import { pluginSideOrder, workspaceSideOrder } from "./settings-sides.js";
+import { pluginSideSection, workspaceSideRow, workspaceSideSection } from "./settings-sides.js";
 import { SIDE_NAMES } from "./window-sidebars.js";
 import { showTabError } from "./settings-errors.js";
 
@@ -419,13 +419,17 @@ const SIZE_KEYS = ["sidebarMinWidth", "sidebarMaxWidth", "sidebarWidth"];
 /** A plugin order key: <plugin>.win.order or <plugin>.card.order. */
 const PLUGIN_ORDER_KEY = /^([^.]+)\.(win|card)\.order$/;
 
-/** The row element that shows key, as the page of the key draws it, or null when no row of a core or plugin page shows the key. */
-function rowsFor(key) {
-  if (SIDE_KEYS.includes(key)) return [workspaceSideOrder()];
+/**
+ * The elements that replace shown, the element that shows key, as the page of the key draws it, or null when no row of a core or plugin
+ * page shows the key. A side list on a page is its whole section, so the line after its box follows the change; in a search result it is
+ * one row.
+ */
+function rowsFor(key, shown) {
+  if (key === "sidebarOrder") return [shown.matches("section") ? workspaceSideSection(workspaceSidebarSection()) : workspaceSideRow()];
   const order = PLUGIN_ORDER_KEY.exec(key);
   if (order !== null) {
     const [, plugin, kind] = order;
-    return [pluginSideOrder(plugin, kind)];
+    return [pluginSideSection(plugin, kind)];
   }
   const def = ALL_ROWS.find((item) => item.key === key);
   if (def) return [coreRowFor(def)];
@@ -488,7 +492,7 @@ function patchRows(keys, changed) {
       continue;
     }
     for (const shown of [...root.querySelectorAll(`[data-row="${CSS.escape(name)}"]`)]) {
-      const next = rowsFor(name);
+      const next = rowsFor(name, shown);
       if (next === null) return false;
       shown.replaceWith(...next);
     }

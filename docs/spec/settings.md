@@ -610,7 +610,7 @@ The workspace group `사이드바` declares `key` `sidebarOrder`, the row contro
 
 The workspace group shows the shortcut line under its box, as the design's `.lay-cap`. The line names the sides in the fixed order `왼쪽`, `오른쪽`, `위`, `아래`, which does not follow the rows. Each item is the key of `core.sidebar.toggle` with that side in `shortcuts.json`, in a key box, then a space and the side name: `⌘B 왼쪽`, `⌥⌘B 오른쪽`, `⇧⌘J 위`, `⌘J 아래`. A side whose key is empty is left out. The line is `space-2` (8) under the box, in `set-text-help` (11.5) and `fg3`, and its items wrap with the row gap `set-keys-gap-y` (6) and the column gap `set-keys-gap-x` (14). The key box is the mono font at `set-text-kbd` (10.5) in `fg2`, with a border of 1 point in `line2`, the radius `set-r-in` (4) and the horizontal padding `space-1` (4).
 
-In the project scope, when the project overrides a side switch, a side link of the general sides or `sidebarOrder`, the button `<project> 값 지우기` (reset icon) shows. The button runs `core.settings.reset {keys, scope: "project"}` once, with the overridden keys of the list as `keys`.
+In the project scope, when the project overrides a side switch, a side link of the general sides or `sidebarOrder`, the button `<project> 값 지우기` (reset icon) shows at the end of the shortcut line, after the shortcuts, as the design's `.lay-cap` holds both. The button runs `core.settings.reset {keys, scope: "project"}` once, with the overridden keys of the list as `keys`. The line under the box of a plugin list, with its badge `<project> 순서` and its button `지우기`, has the same gaps and space under the box. A change of a key of a list draws the whole section of the list again, so the line after the box follows the change.
 
 ### Set editor
 

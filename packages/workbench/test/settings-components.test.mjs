@@ -282,8 +282,8 @@ test("the head of 설치됨 is the toolbar with the Search and the Segmented fil
 });
 
 test("Order draws one row per item with ↑ and ↓ that write the whole order", () => {
-  const list = place(sc.order({ key: "sidebarOrder", now: ["left", "right", "top", "bottom"], labels: { left: "왼쪽", right: "오른쪽", top: "위", bottom: "아래" } })).querySelector(".set-order");
-  // The order is one card, and its rows are the list of the card (docs/spec/settings.md#order-rows).
+  const list = place(sc.order({ key: "sidebarOrder", now: ["left", "right", "top", "bottom"], labels: { left: "왼쪽", right: "오른쪽", top: "위", bottom: "아래" } }));
+  // The order is one card, and its rows are the list of the card; the caller places the card (docs/spec/settings.md#order-rows).
   assert.equal(list.classList.contains("set-order"), true);
   const rows = [...list.querySelectorAll(".set-order-row")];
   assert.deepEqual(rows.map((row) => row.querySelector(".set-order__l").textContent), ["왼쪽", "오른쪽", "위", "아래"]);

@@ -5,7 +5,7 @@ import { DECLARED_PAGES, GROUPS, choicesOf, rangeOf, rowsOf } from "./settings-r
 import { badge, button, choice, row, scopeMarks, slider, toggle, editable } from "./settings-controls.js";
 import { number, section, segmented } from "./settings-components.js";
 import { folderBox, folderPath, previewBox, previewCard, previewLine, setupActions, setupControl, themeGridBox, themeSwatch } from "./components-pages.js";
-import { sideShortcuts, workspaceSideOrder } from "./settings-sides.js";
+import { workspaceSideRow, workspaceSideSection } from "./settings-sides.js";
 import { state, shownValue, writeScope, projectSelected, projectTitle, global } from "./settings-state.js";
 import { setupParts } from "./setup-exposure.js";
 import { hideTabError, showTabError } from "./settings-errors.js";
@@ -76,7 +76,7 @@ export function settingRow(def) {
 export function coreRowFor(def) {
   if (def.form === "theme") return themeRow();
   if (def.form === "debug") return debugRow(def);
-  if (def.form === "sidebar") return workspaceSideOrder();
+  if (def.form === "sidebar") return workspaceSideRow();
   return settingRow(def);
 }
 
@@ -165,8 +165,8 @@ function ruleError(item, rule) {
 export function workspacePage() {
   return declaredSections("workspace").map((item) => {
     if (item.id === "sidebar-size") return sizeGroup();
-    // The four-side list draws its own card, and the shortcut line follows the box (docs/spec/settings.md#order-rows).
-    if (item.items.some((def) => def.component === "Order")) return section({ id: item.id, label: item.label, description: item.description, card: workspaceSideOrder(), after: [sideShortcuts()] });
+    // The four-side list draws its own card, and the line of the shortcuts and the reset follows the box (docs/spec/settings.md#order-rows).
+    if (item.items.some((def) => def.component === "Order")) return workspaceSideSection(item);
     return section({ id: item.id, label: item.label, description: item.description, rows: item.items.map(declaredRow) });
   });
 }
@@ -182,6 +182,13 @@ export function diagPage() {
 }
 
 /** The sections of a declared page in settingsPages. */
+/** The declared section of the workspace page that holds the side list, the Order item (docs/spec/settings.md#order-rows). */
+export function workspaceSidebarSection() {
+  const found = declaredSections("workspace").filter((item) => item.items.some((def) => def.component === "Order"));
+  if (found.length !== 1) throw new Error(`the workspace page declares ${found.length} sections with an Order, not one`);
+  return found[0];
+}
+
 function declaredSections(page) {
   const declared = DECLARED_PAGES.find((item) => item.id === page);
   if (!declared) throw new Error(`no declared page ${page}`);
