@@ -585,6 +585,17 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1410-1-1",
+    implementation: [
+      { file: "packages/workbench/test/runtime/page-wire.js", symbol: "export function openPageWire(" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/settings-switch-order.test.mjs", id: "a switch reaches the drawing before the settings write, and answers after the write" },
+    ],
+    expected: "The page-wire case of the settings-switch-order test holds the calls of the page as it starts now, so the test passes without the recorder.",
+    levels: ["unit"],
+  },
+  {
     id: "F1412",
     implementation: [
       { file: "packages/workbench/performance.js", symbol: "const tracer = createTracer(" },
