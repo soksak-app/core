@@ -116,10 +116,12 @@ const forgetRetained = () => { retainedFrom = wire.calls.length; };
  * Prepares the page of a test over its case: a new instance of the project list, the plane without the layout of an earlier test, and the
  * address of the start document without a project.
  */
-async function prepare(name) {
+async function prepare(name, { projects: seeded = [PROJECT] } = {}) {
   // The notice writer of the earlier page ends first, so its changes do not reach the wire of this test.
   endNoticesWriter();
   wire = selectPageWire(name);
+  // A recording answers the host state from the workspace that the test seeds (the projects that the test starts with).
+  wire.seedWorkspace({ common: {}, pluginData: {}, projects: structuredClone(seeded), open: [] });
   modulesRetained.length = 0;
   retainedFrom = 0;
   Object.assign(plane, { layout: null, gate: Promise.resolve(), rejected: null, drawing: false });

@@ -240,6 +240,17 @@ function knownReplies() {
   };
   // A recording holds no sidecar session, so a retained set closes none (sidecarsRetain replies the count of the sessions that it closed).
   replies.sidecarsRetain = () => ({ result: { closed: 0 } });
+  // The removal of a project is confirmed by the window and its release has no value (the reply of the page's host calls).
+  replies.projectRemoveAsk = () => ({ result: true });
+  replies.projectRelease = () => ({ result: null });
+  // A removal of a project takes it out of the seeded workspace; a removal of an unknown project answers null, as workspace.go does.
+  replies["workspace:remove"] = (sent) => {
+    if (storedWorkspace === null) return { result: true };
+    const index = storedWorkspace.projects.findIndex((item) => item.id === sent.payload.id);
+    if (index < 0) return { result: null };
+    storedWorkspace.projects.splice(index, 1);
+    return { result: true };
+  };
   // notices follow the document of notices.json (format 2): null before the first put, then the document of the puts of this recording. A put
   // replies with the size of the written file, the host variable notices-bytes (workspace.go putNotices).
   let noticesDocument = null;
