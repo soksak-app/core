@@ -378,7 +378,7 @@ func (s *Shell) drawSelect(c *ui.Context, control *SettingsControl, pane setting
 	}
 	// .select-field select:focus-visible: the focus color on the border, without an outline. The select has the width of its column
 	// and no minimum (min-width:0), so the label of a long choice is cut at its end and does not widen it.
-	trigger := selector.Trigger.FocusRing(false).Clip().Row().Height(pane.fieldH).Padding(pane.fieldPadY, pane.arrowInset, pane.fieldPadY, pane.fieldPadX).Radius(s.radiusSmall()).Border(s.palette.BorderWidth, edge).Background(s.palette.Bg).AlignItems(ui.Center).Label(control.Label)
+	trigger := selector.Trigger.ShowChildren().FocusRing(false).Clip().Row().Height(pane.fieldH).Padding(pane.fieldPadY, pane.arrowInset, pane.fieldPadY, pane.fieldPadX).Radius(s.radiusSmall()).Border(s.palette.BorderWidth, edge).Background(s.palette.Bg).AlignItems(ui.Center).Label(control.Label)
 	// A side select has the width of its widest option; the select of a setting fills its column and cuts a long label at its end.
 	if width > 0 {
 		trigger.Width(width).Shrink(0)
@@ -386,7 +386,7 @@ func (s *Shell) drawSelect(c *ui.Context, control *SettingsControl, pane setting
 		trigger.Grow(1).Shrink(1).MinWidth(0)
 	}
 	trigger.Children(func() {
-		ui.Text(c, control.labels[value]).FontSize(s.textControl()).TextColor(s.palette.Fg).NoWrap().Grow(1).Shrink(1).MinWidth(0)
+		ui.Text(s.binder.Name(c, "core.settings-tab.select-value", control.item()), control.labels[value]).FontSize(s.textControl()).TextColor(s.palette.Fg).NoWrap().Grow(1).Shrink(1).MinWidth(0)
 		ui.Text(c, "▾").FontSize(s.textCaption()).TextColor(s.palette.Muted)
 	})
 	selector.Popup(func(panel ui.Element) {
