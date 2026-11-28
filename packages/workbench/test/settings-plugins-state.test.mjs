@@ -4,12 +4,18 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { selectPageWire } from "@soksak/runtime";
+import { appUpdateState, installDb, pluginsStateSequence, sidecarsOutdated } from "./support/plugin-catalog.mjs";
 
 // The case is selected before the settings modules are imported, because the plugin state reads the host when it is imported.
 const wire = selectPageWire("library-plugins-list-settings-plugins-state");
 const { startSettingsTab, openSettingsTab } = await import("./support/settings-tab-window.mjs");
 const ctx = await startSettingsTab(null, { connect: false });
 const { pluginOperations, appUpdate } = await import("../installed-plugins.js");
+// The install, the plugin state and the update state of the plugin page are declared by the catalog module (support/plugin-catalog.mjs).
+wire.declareReply("pluginsRun:install", installDb);
+wire.declareReply("pluginsState", pluginsStateSequence);
+wire.declareReply("appUpdateState", appUpdateState);
+wire.declareReply("sidecarsOutdated", sidecarsOutdated);
 // The reply of the install is held by the case until the test releases it. The page then reads the plugin state,
 // the outdated sidecars and the application update, as the case records them.
 const installing = pluginOperations.run("install", "db");
