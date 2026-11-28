@@ -194,6 +194,8 @@ func (s *Shell) drawControl(c *ui.Context, control *SettingsControl, pane settin
 		s.drawSelect(c, control, pane, width)
 	case controlSegment:
 		s.drawSegment(c, control, pane)
+	case controlChips:
+		s.drawChips(c, control, pane)
 	case controlSlider:
 		s.drawSlider(c, control, pane)
 	case controlStepper:
@@ -1151,6 +1153,54 @@ func (s *Shell) drawSegment(c *ui.Context, control *SettingsControl, pane settin
 			s.segmentChoice(c, s.binder.Press(c, control.Name, control.Command.Name, control.item()+":"+value, params), control.labels[value], value == *control.Value, pane)
 		}
 	})
+}
+
+// drawChips draws the chips of a choice with their counts, the chip row of the web page (.set-cats): one button per value in the declared
+// order, the current value on. Each button runs the setting command with its value, and a value with no plugin is disabled, except all.
+func (s *Shell) drawChips(c *ui.Context, control *SettingsControl, pane settingsPane) {
+	s.binder.Control(c, control.Name, control.Command.Name, control.item())
+	ui.Row(c).Gap(pane.chipGap).Wrap().Children(func() {
+		for _, value := range control.Options {
+			params := make(map[string]any, len(control.Command.Params)+1)
+			for key, param := range control.Command.Params {
+				params[key] = param
+			}
+			if control.param != "" {
+				params[control.param] = value
+			}
+			disabled := value != "all" && control.counts[value] == 0
+			button := s.binder.Press(c, control.Name, control.Command.Name, control.item()+":"+value, params)
+			s.chipButton(c, button, control.labels[value], control.counts[value], value == *control.Value, disabled, pane)
+		}
+	})
+}
+
+// chipButton draws one chip on its pressed element (.set-cat): the label and the count at set-text-sm in a pill of the chip height with
+// the line border, the chip-on fill and the rail ring with the weight 600 while it is the chosen one, the text color under the pointer, and
+// the input disabled opacity while it is disabled.
+func (s *Shell) chipButton(c *ui.Context, button ui.Element, label string, count int, on, disabled bool, pane settingsPane) {
+	color := s.palette.Muted
+	if on {
+		color = s.palette.Fg
+		ring := faded(s.palette.Rail, pane.segOnMix)
+		button.Background(faded(s.palette.Rail, s.metrics.chipOnMix)).DrawOver(func(painter *ui.Painter, box ui.Rect) {
+			painter.Stroke(box, ring, pane.chipH/2, s.palette.BorderWidth)
+		})
+	} else if button.Hovered() && !disabled {
+		color = s.palette.Fg
+	}
+	size := s.settingsText("set-text-sm")
+	button.Row().Height(pane.chipH).Padding(0, pane.fieldPadX).Gap(pane.chipGap).Radius(pane.chipH/2).AlignItems(ui.Center).
+		Border(s.palette.BorderWidth, s.palette.Line2).Label(label).FontSize(size).Children(func() {
+		text := ui.Text(c, label).NoWrap().Font(s.settingsFont()).FontSize(size).TextColor(color)
+		if on {
+			text.FontWeight(600)
+		}
+		ui.Text(c, strconv.Itoa(count)).NoWrap().FontSize(size).TextColor(s.palette.Muted)
+	})
+	if disabled {
+		button.Disabled(true).DimDisabled(false).Opacity(float32(s.options.Declared.ChromeNumber("set-input-disabled-opacity", ""))).Cursor(ui.CursorNotAllowed)
+	}
 }
 
 // segmentBox is the box of the Segmented of the component set (.set-segmented), exposed as core.settings-tab.segmented with the item of

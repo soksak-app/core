@@ -577,19 +577,18 @@ func (s *Shell) browseHeadRows(b *settingsBuilder, commands []string) []settings
 	counts := browseCategoryCounts(base, choices)
 	labels := make(map[string]string, len(choices))
 	for _, choice := range choices {
-		name := "전체"
+		labels[choice] = "전체"
 		if choice != "all" {
-			name = s.settings.Catalog.CategoryLabel(choice)
+			labels[choice] = s.settings.Catalog.CategoryLabel(choice)
 		}
-		labels[choice] = fmt.Sprintf("%s %d", name, counts[choice])
 	}
 	category := b.add(SettingsControl{Name: "core.settings-tab.browse-category", Key: text("browse-category"), Value: text(w.browse.category), Options: choices,
-		Command: settingCommand(browse, nil), kind: controlSegment, param: "category", labels: labels})
+		Command: settingCommand(browse, nil), kind: controlChips, param: "category", labels: labels, counts: counts})
 	count := fmt.Sprintf("%d개", len(catalog))
 	if strings.TrimSpace(w.browse.query) != "" || w.browse.hideInstalled || w.browse.maker != "all" || w.browse.category != "all" {
 		count = fmt.Sprintf("%d / %d개", len(shown), len(catalog))
 	}
-	return []settingsRow{{controls: []*SettingsControl{search}}, {controls: []*SettingsControl{category}}, {controls: []*SettingsControl{makers}}, {controls: []*SettingsControl{order}}, {controls: []*SettingsControl{hide}}, {description: count}}
+	return []settingsRow{{controls: []*SettingsControl{search, order}}, {controls: []*SettingsControl{category}}, {controls: []*SettingsControl{makers}}, {controls: []*SettingsControl{hide}}, {description: count}}
 }
 
 // browseListRows are the rows of the BrowseRow item: the catalog rows that show, the line when no row matches, and the button of the next

@@ -63,6 +63,9 @@ const (
 	controlSelect
 	// controlSegment is a choice of two or three listed values, with one button per value (docs/spec/settings.md#controls).
 	controlSegment
+	// controlChips is the chip row of a choice with its count, the chip component of the web page (.set-cats): a choice with no plugin is
+	// disabled, except all (docs/spec/settings.md#browse).
+	controlChips
 	controlSlider
 	// controlStepper is a small bounded integer with its unit, changed one step at a time by its − and + buttons.
 	controlStepper
@@ -121,7 +124,9 @@ type SettingsControl struct {
 	Value   *string         `json:"value"`
 	Command *ControlCommand `json:"command"`
 	Options []string        `json:"options"`
-	Groups  []OptionGroup   `json:"groups"`
+	// counts holds the count that each option of a controlChips shows.
+	counts map[string]int
+	Groups []OptionGroup `json:"groups"`
 	// Disabled is true while the control takes no press: a dependent setting whose parent is off, a side whose switch is off for its
 	// set select, and the first row's ↑ or the last row's ↓ (docs/spec/settings.md#status).
 	Disabled bool `json:"disabled"`

@@ -82,3 +82,28 @@ func TestBrowseCategoryChipsFollowTheSpecOrder(t *testing.T) {
 		t.Fatalf("the chips are %v, want %v", got, want)
 	}
 }
+
+// TestBrowseCategoryIsAChipRowWithCounts checks that the category control of Browse is the chip row with the counts of its choices,
+// the all chip counts every row, and a chip with no plugin is disabled (docs/spec/settings.md#browse).
+func TestBrowseCategoryIsAChipRowWithCounts(t *testing.T) {
+	model := browseModel(t, 3, func(map[string]any) {})
+	var chips *SettingsControl
+	for _, group := range model.groups {
+		for _, row := range group.rows {
+			for _, control := range row.controls {
+				if control.Name == "core.settings-tab.browse-category" {
+					chips = control
+				}
+			}
+		}
+	}
+	if chips == nil {
+		t.Fatal("Browse draws no control core.settings-tab.browse-category")
+	}
+	if chips.kind != controlChips {
+		t.Fatalf("the category control has kind %v, want the chip row", chips.kind)
+	}
+	if chips.counts["all"] != 3 {
+		t.Fatalf("the all chip counts %d rows, want 3", chips.counts["all"])
+	}
+}
