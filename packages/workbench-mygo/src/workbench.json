@@ -1086,6 +1086,7 @@
     "title-bar-chip-x": "20px",
     "title-bar-chip-x-end": "2px",
     "title-bar-tools-gap": "2px",
+    "title-bar-gap": "10px",
     "title-bar-sep-h": "14px",
     "title-bar-sep-mx": "4px",
     "title-bar-pad-r": "8px",

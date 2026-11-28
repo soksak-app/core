@@ -379,6 +379,20 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1217-18-13",
+    implementation: [{ file: "packages/workbench/app.css", symbol: ".sidebar-head{display:flex;align-items:center;gap:var(--sidebar-head-gap);min-height:var(--sidebar-head-min-h);" }],
+    tests: [{ file: "packages/workbench/test/plane-sidebar-head.test.mjs", id: "the window head is the design .sb-h height, space and gap from the declared metrics" }],
+    expected: "The window sidebar head is the design .sb-h: 20px minimum height, 6px margin and the declared sidebar head gap.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1217-18-17",
+    implementation: [{ file: "packages/workbench/app.css", symbol: "gap:var(--title-bar-gap);padding:0 var(--title-bar-pad-r)" }],
+    tests: [{ file: "packages/workbench/test/chrome-bar-gap.test.mjs", id: "the title bar spaces its items by the declared title-bar-gap of the design, 10px" }],
+    expected: "The title bar spaces its items by the declared title-bar-gap, 10px as the design .tb gap.",
+    levels: ["unit"],
+  },
+  {
     id: "F1314-6",
     implementation: [
       { file: "packages/workbench/settings-rows.js", symbol: "export function menuGroups(source)" },

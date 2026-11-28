@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1217-18-17: 제목 줄 항목 간격을 `space-2`(8px) 대신 선언된 `title-bar-gap`, 디자인 `.tb`의 10px로 둔다. 사이드바 머리 기록은 디자인 `.sb-h`를 따른다(F1217-18-13).
 - F1295: theme record 대기는 reload 기록 시험이 20회 반복에서 모두 통과해 종료된다. reload 진단(F1556)은 CI에 남는다.
 - F1295: reload 진단 host.view.reloaded(F1556)가 들어 있으며, 실패한 실행이 기록을 출력할 때까지 행은 보류된다.
 - F1250-3-21: 핵심 페이지는 declaredPage가 그린다. workspace, behavior, diagnostics renderer를 지웠고, 디버그 스위치는 선언의 명령 Toggle이다. 메모리 절약 간격, 사이드바 폭 간격, 보기 프로세스 선택지는 선언 값을 따른다.
