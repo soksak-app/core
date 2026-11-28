@@ -19,6 +19,7 @@ import (
 	"time"
 
 	host "github.com/soksak-app/core/packages/host/go/src"
+	"github.com/soksak-app/core/packages/host/go/src/platform"
 	adapter "github.com/soksak-app/core/packages/host/wailsv3/src"
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
@@ -108,6 +109,13 @@ func readCommands(input io.Reader) {
 	scanner := bufio.NewScanner(input)
 	for scanner.Scan() {
 		line := scanner.Text()
+		if line == "state" {
+			if err := writeState(); err != nil {
+				fmt.Fprintln(os.Stderr, err)
+				os.Exit(2)
+			}
+			continue
+		}
 		if strings.HasPrefix(line, "notice ") {
 			event, payload, err := parseNoticeLine(line)
 			if err != nil {
@@ -168,6 +176,38 @@ func runCommand(name string, params json.RawMessage) error {
 		return fmt.Errorf("the command %s failed: %w", name, err)
 	}
 	return nil
+}
+
+// writeState writes the activation of the application and the focus of the window of the child as a line `state <json>`. The
+// application is read through the platform interface, and the window through the window of the framework.
+func writeState() error {
+	activePlatform, err := platform.Current()
+	if err != nil {
+		return fmt.Errorf("the platform is not registered: %w", err)
+	}
+	active, err := activePlatform.ApplicationActive()
+	if err != nil {
+		return fmt.Errorf("the activation of the application: %w", err)
+	}
+	// Before Run creates the application, no window exists, and the reading holds only the activation of the application.
+	focused, windows := false, 0
+	if app := application.Get(); app != nil {
+		all := app.Window.GetAll()
+		windows = len(all)
+		if windows > 0 {
+			focusable, ok := all[0].(interface{ IsFocused() bool })
+			if !ok {
+				return fmt.Errorf("the window %s cannot report its focus", all[0].Name())
+			}
+			focused = focusable.IsFocused()
+		}
+	}
+	state, err := json.Marshal(map[string]any{"application_active": active, "window_focused": focused, "windows": windows})
+	if err != nil {
+		return err
+	}
+	_, err = fmt.Fprintf(os.Stdout, "state %s\n", state)
+	return err
 }
 
 // parseNoticeLine decodes a line `notice <json>` of the child into the event of the notice and its payload. The payload is empty when the
@@ -397,5 +437,65 @@ func TestTheWindowedChildDeliversANoticeBeforeItsCommand(t *testing.T) {
 		case <-deadline:
 			t.Fatalf("the child wrote no exposureReply within %v after the notice and the command", windowedFirstCallLimit)
 		}
+	}
+}
+
+// TestTheWindowedChildNeverActivatesItsWindow reads the activation of the application and the focus of the window of the child at each
+// point of the run: before the page reports ready, at the report, and after it. The run takes no focus of the person, so none of the
+// readings is active or focused.
+func TestTheWindowedChildNeverActivatesItsWindow(t *testing.T) {
+	input, lines := startWindowedChild(t)
+	states := 0
+	readState := func(deadline <-chan time.Time) {
+		if _, err := fmt.Fprintln(input, "state"); err != nil {
+			t.Fatal(err)
+		}
+		for {
+			select {
+			case line, ok := <-lines:
+				if !ok {
+					t.Fatal("the child ended before it wrote its state")
+				}
+				text, isState := strings.CutPrefix(line, "state ")
+				if !isState {
+					continue
+				}
+				var state struct {
+					ApplicationActive bool `json:"application_active"`
+					WindowFocused     bool `json:"window_focused"`
+				}
+				if err := json.Unmarshal([]byte(text), &state); err != nil {
+					t.Fatalf("decode the state %q: %v", text, err)
+				}
+				states++
+				if state.ApplicationActive {
+					t.Fatalf("reading %d: the application of the window is active: the run takes the focus of the person", states)
+				}
+				if state.WindowFocused {
+					t.Fatalf("reading %d: the window of the run is focused: the run takes the focus of the person", states)
+				}
+				return
+			case <-deadline:
+				t.Fatalf("the child wrote no state within %v", windowedFirstCallLimit)
+			}
+		}
+	}
+	readState(time.After(windowedFirstCallLimit))
+	deadline := time.After(windowedFirstCallLimit)
+	ready := false
+	for !ready {
+		select {
+		case line, ok := <-lines:
+			if !ok {
+				t.Fatal("the child ended before the page reported ready")
+			}
+			ready = parseCallLine(t, line).Name == "windowReady"
+		case <-deadline:
+			t.Fatalf("the page reported no WindowReady within %v", windowedFirstCallLimit)
+		}
+	}
+	readState(time.After(windowedFirstCallLimit))
+	for range 10 {
+		readState(time.After(windowedFirstCallLimit))
 	}
 }

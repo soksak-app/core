@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1289-2-9-4: windowed child는 application의 활성과 window의 focus를 platform 인터페이스로 보고하며, 테스트가 실행 중 12회 읽는다. 모든 읽기가 비활성이고 focus가 없다. 두 읽기 사이의 flip은 아직 관찰하지 않는다.
 - F1512: mygo workbench의 sidebar edge 그리기를 chrome 파일에서 sidebar component 파일로 옮겼다. 그래서 edge의 모든 element를 component set의 component가 그린다.
 - F1491: 커밋된 page-wire case는 기록기가 쓰는 형식이므로, 기록은 case의 내용만 바꾼다.
 - F1511: release server fixture는 thread를 routine entrance로 시작하고, folder lock을 이유를 밝힌 복구로 열며, 실패한 읽기나 파싱을 응답 전에 표준 오류에 쓴다. 응답 상태는 그대로다.

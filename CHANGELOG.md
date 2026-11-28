@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1289-2-9-4: The windowed child reports the activation of its application and the focus of its window through the platform interface, and the test reads them at 12 points of the run. All readings are inactive and unfocused. A flip between two readings is not observed yet.
 - F1512: The sidebar edge drawing of the mygo workbench moved from the chrome file into the sidebar component file, so every element of the edges is drawn by a component of the component set.
 - F1491: The committed page-wire cases are in the layout that the recorder writes, so a recording changes only the content of its case.
 - F1511: The release server fixture starts its thread through the routine entrance, recovers its folder lock with a stated reason, and writes each failed read or parse to the standard error before it answers. The statuses are unchanged.
