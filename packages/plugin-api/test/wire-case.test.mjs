@@ -214,3 +214,22 @@ test("a recording answers a declared reply with the identifier that the page sen
     else process.env.PAGE_WIRE_RECORD = previous;
   }
 });
+
+// A seeded value that the test gives the reader (seedVariable) is written as its variable in a recording, and the page receives its value.
+test("a recording writes a seeded value as its variable and answers the page with the value", () => {
+  const previous = process.env.PAGE_WIRE_RECORD;
+  process.env.PAGE_WIRE_RECORD = RECORD_CASE.name;
+  try {
+    const wire = createWire(RECORD_CASE.name, RECORD_CASE, { ...PAGE_SHAPE, recordReplies: {}, declaredReply: (key) => (key === "projectOpen" ? { result: { root: "/work/one" } } : undefined) });
+    wire.seedVariable("root-prj-one", { type: "string", example: "/work/one" });
+    const outcome = wire.match(wire.onTheWire({ name: "projectOpen", payload: { root: "/work/one" } }));
+    assert.equal(outcome.error, undefined);
+    assert.deepEqual(outcome.reply, { result: { root: "/work/one" } });
+    assert.deepEqual(wire.recorded.at(-2).call.payload, { root: "$root-prj-one" });
+    assert.deepEqual(wire.recorded.at(-1).reply, { result: { root: "$root-prj-one" } });
+    assert.deepEqual(wire.recordedVariables["root-prj-one"], { type: "string", example: "/work/one", source: "page" });
+  } finally {
+    if (previous === undefined) delete process.env.PAGE_WIRE_RECORD;
+    else process.env.PAGE_WIRE_RECORD = previous;
+  }
+});

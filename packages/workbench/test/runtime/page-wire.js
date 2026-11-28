@@ -601,7 +601,11 @@ export function openPageWire(name, directory = CASE_DIRECTORY) {
     if (marked) throw new Error(`${name}: markStart is called twice`);
     marked = true;
     if (!recording) {
-      if (own.start === undefined) throw new Error(`${name}: the test starts the page, so the case names its start case in start`);
+      // A start case holds the page start as its own steps and names no start case: the start ends after all of them.
+      if (own.start === undefined) {
+        if (wire.cursor !== own.steps.length) throw new Error(`${name}: the start ended after ${wire.cursor} steps, and the case holds ${own.steps.length}`);
+        return;
+      }
       if (wire.cursor !== startLength) throw new Error(`${name}: the start ended after ${wire.cursor} steps, and the start case ${own.start} holds ${startLength}`);
       return;
     }
@@ -634,6 +638,10 @@ export function openPageWire(name, directory = CASE_DIRECTORY) {
     /** Seeds the stored workspace of a recording with the snapshot that the test starts the page with. */
     seedWorkspace(workspace) {
       storedWorkspace = snapshotOf(workspace);
+      // The window state of the seed (the geometry, the open tabs and a refused settings file) is not a stored document: the host reports it beside them.
+      for (const key of ["geometry", "open", "settingsError"]) if (workspace[key] !== undefined) storedWorkspace[key] = structuredClone(workspace[key]);
+      // Each seeded project root is a seeded value: the page receives the root, and a recording writes it as root-<id>.
+      for (const project of storedWorkspace.projects) wire.seedVariable(`root-${project.id}`, { type: "string", example: project.root });
     },
     /** Declares the stored snapshot that the next snapshot call of a recording answers, such as the snapshot after the host refused a file. */
     declareNextSnapshotReply(snapshot) {
