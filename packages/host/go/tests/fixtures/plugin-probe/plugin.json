@@ -1,1 +1,1 @@
-{ "id": "probe", "name": "Probe", "description": "Sample.", "contributes": { "lib.point": [{ "range": "^1.0.0", "module": "ui/b.js" }] } }
+{ "id": "probe", "name": "Probe", "maker": "soksak fixtures", "description": "Sample.", "contributes": { "lib.point": [{ "range": "^1.0.0", "module": "ui/b.js" }] } }

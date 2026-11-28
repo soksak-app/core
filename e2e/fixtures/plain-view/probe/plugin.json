@@ -1,6 +1,7 @@
 {
   "id": "probeplain",
   "name": "Plain view probe",
+  "maker": "soksak fixtures",
   "description": "Benchmark fixture: a view whose document region shows one text line, the floor of a view drag, and a section view with the section-view contract.",
   "events": "events.json",
   "surface": {

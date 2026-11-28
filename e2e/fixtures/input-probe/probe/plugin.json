@@ -1,6 +1,7 @@
 {
   "id": "probeinput",
   "name": "Input probe",
+  "maker": "soksak fixtures",
   "description": "Core input fixture: a view text field and a native document region field report keys, preedit, commits, caret, copy and paste, wheels and pointer gestures, and the Escape the view forwards.",
   "surface": {
     "composition": { "kind": "view", "page": "ui/page.html", "regions": [{ "name": "text", "kind": "document", "input": "native" }], "overlays": [] }

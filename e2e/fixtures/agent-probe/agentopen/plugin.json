@@ -1,6 +1,7 @@
 {
   "id": "agentopen",
   "name": "Agent open probe",
+  "maker": "soksak fixtures",
   "description": "Window check fixture in the place of the address and editing plugins: its tab params take path and address, it opens html files, and the view reports the params of its tab.",
   "surface": {
     "params": { "type": "object", "properties": { "path": { "type": "string" }, "address": { "type": "string" } } },

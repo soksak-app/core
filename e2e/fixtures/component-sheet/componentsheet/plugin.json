@@ -1,6 +1,7 @@
 {
   "id": "componentsheet",
   "name": "Component sheet",
+  "maker": "soksak fixtures",
   "description": "Fixture: one settings page with each form component of the settings declaration once, for the component comparison.",
   "exposes": {
     "status": [

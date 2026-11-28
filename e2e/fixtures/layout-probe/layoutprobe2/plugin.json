@@ -1,6 +1,7 @@
 {
   "id": "layoutprobe2",
   "name": "Layout probe 2",
+  "maker": "soksak fixtures",
   "description": "Window check fixture: a tab view without sidebar defaults that reports its size and text size and exposes a line of text and an empty area.",
   "surface": { "composition": { "kind": "view", "page": "ui/page.html" } },
   "mark": "M",

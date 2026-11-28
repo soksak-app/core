@@ -1,6 +1,7 @@
 {
   "id": "agentprobe",
   "name": "Agent probe",
+  "maker": "soksak fixtures",
   "description": "Window check fixture in the place of a process plugin: its sidecar starts a process of the surface that runs `sok context`, and the view reports what the process wrote.",
   "surface": { "composition": { "kind": "view", "page": "ui/page.html" } },
   "dependencies": { "@sok-check/sidecar-agentprobe": "*" },

@@ -1,6 +1,7 @@
 {
   "id": "probeclose",
   "name": "Save close probe",
+  "maker": "soksak fixtures",
   "description": "Reports modified tab state independently of a successful save reply.",
   "surface": { "save": "probeclose.save", "composition": { "kind": "view", "page": "ui/page.html" } },
   "mark": "C",

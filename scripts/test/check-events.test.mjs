@@ -126,7 +126,7 @@ function installed(t, { sidecar = { displayName: 'soksak://sidecar/alpha', execu
 }
 
 /** A configuration folder with one installed plugin whose manifest declares an event catalog. */
-function installedPlugin(t, { manifest = { id: 'probe', name: 'Probe', description: 'Probe plugin', sections: [], events: 'events.json' }, pluginCatalog = probeCatalog } = {}) {
+function installedPlugin(t, { manifest = { id: 'probe', name: 'Probe', maker: 'soksak fixtures', description: 'Probe plugin', sections: [], events: 'events.json' }, pluginCatalog = probeCatalog } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'events-'));
   t.after(() => rmSync(root, { recursive: true }));
   mkdirSync(join(root, PLUGIN_PATH), { recursive: true });
@@ -152,7 +152,7 @@ test('the audit composes every installed plugin manifest event catalog and its p
 });
 
 test('an installed plugin manifest or event catalog that cannot be read is an error naming its file', (t) => {
-  const invalidManifest = installedPlugin(t, { manifest: { id: 'other', name: 'Probe', description: 'Probe plugin', sections: [], events: 'events.json' } });
+  const invalidManifest = installedPlugin(t, { manifest: { id: 'other', name: 'Probe', maker: 'soksak fixtures', description: 'Probe plugin', sections: [], events: 'events.json' } });
   assert.throws(() => catalogOf(catalog, invalidManifest), /plugin\.json:.*id.*does not match installed plugin probe/);
   const missingCatalog = installedPlugin(t, { pluginCatalog: null });
   assert.throws(() => catalogOf(catalog, missingCatalog), /events\.json: event catalog of plugin probe: ENOENT/);

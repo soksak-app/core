@@ -1,6 +1,7 @@
 {
   "id": "probeprovider",
   "name": "Probe provider",
+  "maker": "soksak fixtures",
   "description": "Window check fixture that declares the extension point items and reports the answer of each contributed item.",
   "surface": {
     "composition": {

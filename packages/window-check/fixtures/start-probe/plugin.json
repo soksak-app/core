@@ -1,6 +1,7 @@
 {
   "id": "startprobe",
   "name": "Start probe",
+  "maker": "soksak fixtures",
   "description": "Window check fixture: the tab that replaces each placeholder tab of the start layout, so the plugin under check starts in no tab of the layout.",
   "surface": { "composition": { "kind": "view", "page": "ui/page.html" } },
   "mark": "S",

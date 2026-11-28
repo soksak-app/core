@@ -1,6 +1,7 @@
 {
   "id": "probeunload",
   "name": "Unload probe",
+  "maker": "soksak fixtures",
   "description": "Window check fixture that declares surface.unload, shows one document region, stores its address as the tab state and reports the region state.",
   "surface": {
     "unload": {
