@@ -3278,6 +3278,17 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1325",
+    implementation: [
+      { file: "packages/workbench-mygo/src/components_settings.go", symbol: "func (s *Shell) drawSettingsGroup(c *ui.Context, group settingsGroup, pane settingsPane, last, reveal bool) {" },
+    ],
+    tests: [
+      { file: "packages/workbench-mygo/tests/plugin_section_description_test.go", id: "TestAPluginPageDrawsTheDescriptionOfEachDeclaredSection" },
+    ],
+    expected: "The plugin page draws the description of each declared section above its box, as the web page does.",
+    levels: ["unit"],
+  },
+  {
     id: "F1378",
     implementation: [
       { file: "packages/workbench-mygo/src/components_cards.go", symbol: "func (s *Shell) headToolsRow(c *ui.Context, children func()) {" },
