@@ -5,6 +5,7 @@
 
 ## 2026-11-28
 - F1291-2: The list of the sets reads its full width from the declared chrome metric `fill`, as the design sets `.sets` to the full width.
+- F1298-3-3: The runtime log test of another generation declares its contract case `view.log.refuses-another-generation`, which the declaration of F1288 provides on the series head.
 - F1404-1-3-2: The case `overlay-none` holds no filter again, and `plane-sidebar-head` selects its own case `plane-sidebar-head`, which records the `notificationState` call of the plane.
 - F1289-2-7-3 and F1289-2-7-6 are closed and moved to the follow-up rows F1289-2-10 and F1289-2-11, which wait for F1289-2-4-2; the parent F1289-2-7 names them.
 - F1227-6-5: The mygo row of a secret setting has a test for its badge: `설정됨` for a stored key and `설정 안 됨` for a key without one.

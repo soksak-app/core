@@ -5,6 +5,7 @@
 
 ## 2026-11-28
 - F1291-2: design이 `.sets`를 전체 폭으로 두듯이, set 목록이 선언된 chrome metric `fill`에서 전체 폭을 읽는다.
+- F1298-3-3: 다른 generation의 runtime log 시험은 계약 case `view.log.refuses-another-generation`을 선언한다. 이 선언은 시리즈 head에 F1288로 들어가 있다.
 - F1404-1-3-2: case `overlay-none`이 다시 filter를 갖지 않고, `plane-sidebar-head`는 plane의 `notificationState` 호출을 기록한 자기 case `plane-sidebar-head`를 선택한다.
 - F1289-2-7-3과 F1289-2-7-6을 닫고 후속 행 F1289-2-10과 F1289-2-11로 옮겼다. 두 행은 F1289-2-4-2를 기다리며, 상위 F1289-2-7이 이들을 이름으로 적는다.
 - F1227-6-5: mygo의 secret 설정 행이 배지를 가진다는 시험을 추가했다: 저장된 키는 `설정됨`, 저장되지 않은 키는 `설정 안 됨`.
