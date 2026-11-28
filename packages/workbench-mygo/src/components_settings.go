@@ -324,7 +324,7 @@ func (s *Shell) drawSwatch(c *ui.Context, control *SettingsControl, pane setting
 	slit, between := pane.themePairGap, ui.Hex(colors["bg"])
 	on := control.On != nil && *control.On
 	button := s.binder.Press(c, control.Name, control.Command.Name, control.item(), control.Command.Params)
-	name, frame := s.palette.Muted, ui.Transparent
+	name, frame := s.palette.Fg2, ui.Transparent
 	if button.Hovered() {
 		name = s.palette.Fg
 	}
@@ -607,7 +607,7 @@ func (s *Shell) drawSettingsNavItem(c *ui.Context, control *SettingsControl, pan
 		Row().Justify(ui.Start).AlignItems(ui.Center).Label(control.Label)
 	// The dot of an enabled plugin is an element of the button, which the element tree reports only when the button asks for its children.
 	button.ShowChildren()
-	color := s.palette.Muted
+	color := s.palette.Fg2
 	if button.Hovered() {
 		color = s.palette.Fg
 		button.Background(faded(s.palette.Fg, m.insetMix))
@@ -993,7 +993,7 @@ func (s *Shell) segmentBox(c *ui.Context, item, label string, pane settingsPane)
 // set-seg-b-pad on each side in the set-r-in corner, the text color under the pointer, and while it is the chosen one the chip-on fill,
 // the rail ring of set-seg-on-mix inside its edge and the weight 600.
 func (s *Shell) segmentChoice(c *ui.Context, button ui.Element, label string, on bool, pane settingsPane) {
-	color := s.palette.Muted
+	color := s.palette.Fg2
 	if on {
 		color = s.palette.Fg
 		ring := faded(s.palette.Rail, pane.segOnMix)
@@ -1023,7 +1023,7 @@ func (s *Shell) buttonLook(variant string, primary, small bool, pane settingsPan
 	case primary:
 		look.Edge, look.Fill, look.Hover = s.palette.Rail, s.palette.Rail, ui.Color{}
 	case variant == "ghost":
-		look.Edge, look.Fill, look.Ink, look.HoverInk = ui.Color{}, ui.Color{}, s.palette.Muted, s.palette.Fg
+		look.Edge, look.Fill, look.Ink, look.HoverInk = ui.Color{}, ui.Color{}, s.palette.Fg2, s.palette.Fg
 	case variant == "danger":
 		look.Edge, look.Ink = mixed(s.palette.No, s.palette.Edge, s.chromePercent("set-danger-edge-mix")), s.palette.No
 		look.Hover = faded(s.palette.No, s.chromePercent("set-danger-hover-mix"))
@@ -1153,7 +1153,7 @@ func (s *Shell) drawStepButton(c *ui.Context, control *SettingsControl, mark, di
 		params[control.param] = next
 	}
 	button := s.binder.Press(c, control.Name, control.Command.Name, control.item()+":"+direction, params)
-	color := s.palette.Muted
+	color := s.palette.Fg2
 	if button.Hovered() {
 		color = s.palette.Fg
 	}
