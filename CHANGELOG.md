@@ -9,6 +9,7 @@
 - F1290-22-4: The removal confirmation of a row of the web project home has the error tint, as the design launcher does.
 - F1290-33-1: The notice center filter row draws through the component noticeFilterRow in components_notice.go, so notice_center_draw.go no longer calls the row primitive itself.
 - F1337-4, F1337-7, F1337-8: The section test checks the account group description, which fits one line. The error tone and the toast metrics are verified on the head and need no change.
+- F1217-17-4: In a project scope the page 동작 keeps its memory and notification groups, and its global-only rows are disabled in mygo, as the web page draws them.
 - F1250-4-7-2-6: The captions of a set card on web are the help text of the design, set-text-help in fg3 at weight 400.
 - F1337-3, F1337-5: The checklist closes the catalog signature of F1217-17-24-5 and the label metric of F1294-1 as superseded by the declared stepper step and by F1291.
 - F1250-4-7-2-6: The empty and confirm captions of a set card on web are the help text of the design, set-text-help in fg3 at weight 400; the usage line keeps the weight of its name line.

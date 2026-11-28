@@ -23,6 +23,19 @@ func (s *Shell) choiceRow(b *settingsBuilder, name, key string, labels map[strin
 
 // dependentRow is the row of a setting that depends on the boolean parent setting: it is indented under the parent, and disabled
 // while the parent is off (docs/spec/settings.md#dependency-and-validation-rules).
+// globalOnly disables a row of a setting that only the global scope sets, in a project scope, as the web page does: the row stays drawn
+// (docs/spec/settings.md#scope-of-a-control).
+func (s *Shell) globalOnly(row settingsRow) settingsRow {
+	if s.settingsTab.scope != "project" {
+		return row
+	}
+	row.disabled = true
+	for _, item := range row.controls {
+		item.Disabled = true
+	}
+	return row
+}
+
 func (s *Shell) dependentRow(b *settingsBuilder, name string, control *SettingsControl, parent string) settingsRow {
 	on, _ := s.value(parent).(bool) // silent: the settings store checks the type of the value.
 	row := s.row(b, name, control)
@@ -205,23 +218,20 @@ func (s *Shell) buildBehavior(b *settingsBuilder) error {
 	if err != nil {
 		return err
 	}
-	b.group("언어", "애플리케이션 메뉴의 언어. 자동은 시스템 언어를 따르고, 목록에 없으면 영어다.", language)
+	b.group("언어", "애플리케이션 메뉴의 언어. 자동은 시스템 언어를 따르고, 목록에 없으면 영어다.", s.globalOnly(language))
 	arrange, err := s.choiceRow(b, "카드 자동 정렬", "cardArrange", map[string]string{"resize": "크기맞춤", "even": "균등"})
 	if err != nil {
 		return err
 	}
 	b.group("카드", "resize는 배치를 지키며 카드 크기를 고르게 나눈다. even은 카드를 같은 격자로 놓는다.", arrange)
-	if s.settingsTab.scope != "common" {
-		return nil
-	}
 	process, err := s.choiceRow(b, "보기 프로세스", "viewProcess", map[string]string{"plugin": "플러그인마다 하나", "view": "카드마다 하나"})
 	if err != nil {
 		return err
 	}
 	b.group("메모리", "메모리 절약을 켜면 숨긴 지 정한 시간이 지난 탭을 내리고, 다시 보일 때 저장된 상태로 연다.",
-		process,
-		s.row(b, "메모리 절약", s.toggle(b, "memorySaver")),
-		s.dependentRow(b, "숨긴 뒤 내리기까지", s.slide(b, "memorySaverDelay", catalog.Settings.MemorySaverDelay, "분"), "memorySaver"))
+		s.globalOnly(process),
+		s.globalOnly(s.row(b, "메모리 절약", s.toggle(b, "memorySaver"))),
+		s.globalOnly(s.dependentRow(b, "숨긴 뒤 내리기까지", s.slide(b, "memorySaverDelay", catalog.Settings.MemorySaverDelay, "분"), "memorySaver")))
 	return s.buildNotices(b, catalog.Rows)
 }
 
@@ -254,7 +264,7 @@ func (s *Shell) buildNotices(b *settingsBuilder, rows declaredRows) error {
 			return err
 		}
 		row.description = def.Description
-		built = append(built, row)
+		built = append(built, s.globalOnly(row))
 	}
 	b.group(group.Name, group.Description, built...)
 	return nil
