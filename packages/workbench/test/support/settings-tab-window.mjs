@@ -1,9 +1,11 @@
 // The window of the settings tab for the tests: the document of index.html, the settings store in memory, and the core commands of
 // core-exposure.js. The tab opens through core.settings.open and is mounted into its container, as the tab strip does in the window.
 import { readFileSync } from "node:fs";
+import { after } from "node:test";
 import { JSDOM } from "jsdom";
 import { pageMemorySaver } from "./memory-saver.mjs";
 import { selectPageWire, startPage } from "@soksak/runtime";
+import { HostWorkspaceStore } from "../../host-store.js";
 
 /**
  * Starts the window. setup(settings) runs before the settings store connects, so a test can declare plugin settings.
@@ -35,14 +37,13 @@ export async function startSettingsTab(t, { setup = () => {}, connect = true, pr
   const startWire = connect ? selectPageWire(wireCase) : null;
   // The teardown awaits the log events of the page before the window closes and before the start case finishes, so a batch that the page
   // sends at its end is matched inside the test (packages/workbench/page-log.js flushEvents).
-  if (t) {
-    t.after(async () => {
-      const { flushEvents } = await import("../../page-log.js");
-      await flushEvents();
-      dom.window.close();
-      if (startWire) await startWire.finish();
-    });
-  }
+  // A window that a module starts for the tests of the file (t null) is finished after the file, so its recording is written.
+  scope.after(async () => {
+    const { flushEvents } = await import("../../page-log.js");
+    await flushEvents();
+    dom.window.close();
+    if (startWire) await startWire.finish();
+  });
   const settings = await import("../../settings.js");
   // setup may return the stored snapshot {common, projects} that the store holds at the start.
   Object.assign(memory, (await setup(settings)) ?? {});
@@ -54,20 +55,11 @@ export async function startSettingsTab(t, { setup = () => {}, connect = true, pr
   // The settings of the project of the window are the snapshot's project overrides over the common values.
   if (project !== null) settings.beginSettings({ common: structuredClone(memory.common), projects: structuredClone(memory.projects) }, project);
   if (connect) {
-    const storage = {
-      snapshot: async () => structuredClone(memory),
-      settings: async (id, values) => {
-        // refuse names the error of the host for every write, so a test runs the refusal of a write (docs/spec/settings.md#performance).
-        if (refuse !== null) throw new Error(refuse);
-        // A project value is kept in the project's settings, and an undefined value removes the stored value.
-        const target = id === null ? memory.common : memory.projects.find((project) => project.id === id).settings;
-        for (const [key, value] of Object.entries(values)) {
-          if (value === undefined) delete target[key];
-          else target[key] = value;
-        }
-      },
-      onChange: () => () => {},
-    };
+    // The store is the one of the native host: its calls go to the page wire, and the case holds their replies. The snapshot that the test
+    // starts with is the seed of a recording, and a refused write is a declared reply of the case (docs/spec/cases/page-wire/README.md).
+    startWire.seedWorkspace({ common: structuredClone(memory.common), pluginData: {}, projects: structuredClone(memory.projects) });
+    if (refuse !== null) startWire.declareSettingsReply({ error: refuse });
+    const storage = new HostWorkspaceStore(startWire);
     await startPage(startWire, storage, await import("../../projects.js"), {});
   }
   const { registry } = await import("../../exposure.js");
