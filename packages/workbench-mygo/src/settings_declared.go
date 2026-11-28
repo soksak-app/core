@@ -63,6 +63,8 @@ type DeclaredItem struct {
 	Remove      bool   `json:"remove"`
 	// Shortcut is the name of the shortcut hint of a Search: the command of one shortcuts.json entry.
 	Shortcut string `json:"shortcut"`
+	// Source is the status that a data component draws, such as the badges of a Badge.
+	Source string `json:"source"`
 	// draft is the key of the text of a Search in the drafts of the tab: the plugin id, the page id and the position of the item among
 	// the items of the page (docs/spec/settings.md#declarations). The page sets it before the item is drawn.
 	draft string
@@ -122,6 +124,9 @@ func (s *Shell) declaredRows(b *settingsBuilder, item DeclaredItem, plugin strin
 		return []settingsRow{s.themeRow(b)}, nil
 	case "Chip":
 		return []settingsRow{s.chipRow(b, item)}, nil
+	case "Badge":
+		row, err := s.badgeRow(b, item, plugin)
+		return []settingsRow{row}, err
 	case "Order":
 		return s.orderRows(b, key)
 	}
@@ -271,11 +276,11 @@ func (s *Shell) declaredControl(b *settingsBuilder, item DeclaredItem, key strin
 }
 
 // declaredDrawnComponents are the components of the set that the renderer of this file draws on a plugin page.
-var declaredDrawnComponents = []string{"Toggle", "Segmented", "Select", "Number", "Slider", "Text", "Button", "Theme", "Chip", "Search", "Order"}
+var declaredDrawnComponents = []string{"Toggle", "Segmented", "Select", "Number", "Slider", "Text", "Button", "Theme", "Chip", "Search", "Order", "Badge"}
 
 // declaredPendingComponents are the components of the set that the settings tab of mygo does not draw yet. A plugin page that names one
 // is refused by name (dropUndrawn), and the checklist item F1250-4-13 draws each of them. A name in neither list is not a component.
-var declaredPendingComponents = []string{"SetupStatus", "Badge", "Folder", "AccountList", "Status",
+var declaredPendingComponents = []string{"SetupStatus", "Folder", "AccountList", "Status",
 	"PluginHead", "PluginRow", "InstalledList", "BrowseHead", "BrowseRow", "LookPreview", "SetList", "Toast", "ChipOpen", "ChipClose",
 	"ClosedHint", "Caption", "SearchHead", "PluginList", "BrowseCard", "SetConfirm", "SetEditor", "Menu", "MenuItem", "PageHead", "Foot",
 	"MainColumn", "Pane"}

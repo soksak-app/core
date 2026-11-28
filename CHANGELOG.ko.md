@@ -94,6 +94,7 @@
 - F1316-2: 기능 연결 F715-2가 설정 선택 `drawSelect`를 현재 파일 `components_settings.go`로 가리킨다.
 - F1316-1: 기능 연결 F715-2가 선택기 행을 현재 파일 `components_picker.go`로 가리킨다.
 - F1217-17-9-5: 설치됨 플러그인 행의 메타 줄은 만든 이가 soksak이 아니면 그 이름으로 끝난다.
+- F1250-4-13-3: mygo가 plugin page의 Badge를 그린다. 페이지가 보이는 동안 source의 status를 따르고, {label, tone}마다 badge 하나를 그리며, 형태 밖의 값은 형태에 맞는 값이 거둘 때까지 error display path로 보인다.
 - F1217-17-8-2: 찾기 페이지의 검색은 placeholder `이름, 기능, 만든 이로 찾기`를 쓰고 카탈로그 플러그인을 만든 이로도 찾는다.
 - F1250-4-7-4-2: 작은 버튼은 web과 mygo에서 선언된 padding set-btn-sm-pad 8px을 양쪽에 두고, mygo는 design의 .c-btn.sm처럼 라벨을 set-text-sm으로 그린다.
 - F1217-17-9-4: 설치 전 플러그인 페이지의 카드 행은 maker가 soksak이면 이름 뒤에 배지 공식을 보인다.

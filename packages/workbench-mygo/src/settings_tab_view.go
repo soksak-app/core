@@ -237,6 +237,7 @@ type settingsModel struct {
 	find         *SettingsControl
 	nav, scopes  []*SettingsControl
 	headBadge    *SettingsControl // the Global only badge of a page with no setting that a project can override, in place of the scopes
+	sources      []string         // the statuses that the data items of the page read, which the tab follows while it shows the page
 	pluginHead   *pluginHead      // the head of the page of a plugin: its back button, its name and its description lines
 	folder       string
 	groups       []settingsGroup
@@ -286,6 +287,8 @@ type settingsTab struct {
 	inputs uint64
 	model  *settingsModel
 	key    settingsKey
+	// sources are the statuses that the data items of the shown page read, with their last values.
+	sources map[string]*settingsSource
 }
 
 // settingsKey is what the settings model reads besides the settings, the plugins and the accounts: a change of any field rebuilds the
@@ -1873,6 +1876,7 @@ func (s *Shell) beginSettings(common map[string]any) error {
 // closeSettings closes the card.
 func (s *Shell) closeSettings() {
 	s.settingsTab.open = false
+	s.observeSources(nil)
 	s.options.Invalidate()
 }
 
