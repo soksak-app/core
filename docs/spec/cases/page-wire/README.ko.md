@@ -55,6 +55,7 @@ step은 여섯 객체 중 하나다.
 workbench 테스트 runtime(`packages/workbench/test/runtime/page-wire.js`이며, `packages/workbench/test/runtime/index.js`의 `selectPageWire`가 선택한다)은 page의 호출에 step 순서대로 답한다. case 형식의 검사와 호출 매칭, 변수, 붙잡힌 항목, case의 끝은 `@soksak/plugin-api/wire-case`이며, view-wire reader(`@soksak/plugin-api/testing`의 `openView`)와 공유한다.
 
 - 자기 stream의 다음 호출이 아닌 호출은 reject되며, 차이가 failure로 남는다. host 메서드 `log`의 action `batch` flush 호출이 한 stream이며 그 안의 순서로 맞춘다. flush는 batcher의 timer가 울릴 때 나가므로 다른 호출 사이에 놓이는 자리는 정해지지 않는다. `policy`를 포함한 그 밖의 호출, notice, listen step은 case의 순서를 따른다. action `clock`의 `log` 요청은 test가 아니라 page 프로세스에 속한다. page는 프로세스당 한 번 보내므로 어떤 case도 그 요청을 가지지 않는다. reader는 기록에서는 실행의 읽기값으로, 재생에서는 고정된 읽기값으로 응답하며 step을 소비하지 않는다. 기록은 그 요청에 step을 쓰지 않으므로, case의 내용이 프로세스에서 어느 test가 먼저 clock을 보냈는지에 따라 달라지지 않는다. page는 그 요청을 프로세스의 첫 batch에 이벤트 `workbench.log.clock`으로도 보고하며, reader는 보내거나 기록하는 모든 batch에서 그 이벤트를 뺀다.
+- start는 그 step이 모두 재생되면 끝난다. 커서는 그 뒤의 log batch 위로 넘어갈 수 있다. batch의 위치가 정해지지 않기 때문이며(`wire.reachesStart`), 그런 batch는 start를 붙잡지 않는다.
 - 자기 stream의 마지막 step 뒤의 호출은 reject되며, failure로 남는다.
 - reader의 `calls` 목록은 page의 모든 호출을 담으므로, 테스트가 기대하는 호출과 비교할 수 있다.
 - listen step이 없는 case는 page의 등록을 기록하지 않는다. 각 `host.on`은 listener를 등록하고 즉시 resolve한다. listen step이 하나 이상 있는 case는 page의 모든 등록을 기록하므로, 각 `host.on`은 다음 step이 답한다. 그 step은 해당 event의 listen step이어야 한다. 다음 step이 아닌 등록은 reject되며, 호출과 마찬가지로 차이가 failure로 남는다. 마지막 step 뒤의 등록도 failure다. 기록은 이런 case의 수락된 등록마다 listen step을 쓰며, 거부된 등록은 기록하지 않는다. 등록은 page에 속하므로 producer는 listen step이 있는 case를 실행하지 않는다.
