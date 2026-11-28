@@ -258,6 +258,7 @@ test("a settings subscription is registered once and pushes each change of the s
     settings: async () => { throw new Error("the test writes no setting"); },
     onChange: (listener) => { storeChanged = listener; return () => {}; },
   });
+  wire.markStart();
   assert.equal(await viewCall(subs, "runtime.settings.on", () => subs.settings(), { event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 1, command: "runtime.settings.on", params: null } }), null);
   // The setting that the case records, applied through a change of the store
   const change = playChange("settings", { value: {"home":""} });

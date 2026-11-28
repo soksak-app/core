@@ -31,6 +31,7 @@ test('a setting write that the host refuses restores the stored value in the sto
   const { connectSettings, set: change, value } = await import('../settings.js?test=refused-write');
   const { orderedCallsAnswered } = await import('../host.js');
   await connectSettings(new HostWorkspaceStore(host));
+  wire.markStart();
   await orderedCallsAnswered();
   assert.equal(value('memorySaver'), true);
   const refused = change({ memorySaver: false }, 'common', 'test');

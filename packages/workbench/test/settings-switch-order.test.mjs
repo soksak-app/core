@@ -21,6 +21,7 @@ test("a switch reaches the drawing before the settings write, and answers after 
   const { orderedCallsAnswered } = await import("../host.js");
   try {
     await connectSettings(new HostWorkspaceStore(host));
+    wire.markStart();
     await orderedCallsAnswered();
     onSettingsChange(() => order.push(`draw left ${value("left")}`));
     let answered = false;
