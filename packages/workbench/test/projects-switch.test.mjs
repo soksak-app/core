@@ -137,6 +137,7 @@ async function start(name, { initialise = true } = {}) {
   await prepare(name);
   const store = new HostWorkspaceStore(host);
   await startPageStores(store, projects);
+  wire.markStart();
   return store;
 }
 
@@ -241,6 +242,7 @@ test("the surfaces of every layout are listed with their project root, and remov
     "removing a project disposes the surface modules of its tabs before it ends their sidecar sessions");
   reported.length = 0;
   await projects.initialise(store);
+  wire.markStart();
   assert.deepEqual(reported, ["project prj-three space spc-one has no layout tree"],
     "the reconciliation of the tab state store reports a layout without a tree and keeps the entries");
   reported.length = 0;
@@ -334,6 +336,7 @@ test("the start document draws the window's project before the store connects an
   const from = wire.calls.length;
   const store = new HostWorkspaceStore(host);
   await startPageStores(store, projects);
+  wire.markStart();
   assert.deepEqual(openedFrom(from), [project.id], "the activation did not open the project's window");
   assert.deepEqual(workspaceCalls("patch").map(({ payload }) => [payload.id, Object.keys(payload.patch)]), [[project.id, ["lastOpened"]]],
     "the activation saved more than the open time");
@@ -372,6 +375,7 @@ test("a project whose settings file the host refused is not opened, and the star
   const from = wire.calls.length;
   const store = new HostWorkspaceStore(host);
   await startPageStores(store, projects);
+  wire.markStart();
   assert.equal(projects.active(), null);
   assert.equal(projects.inHome(), true);
   assert.deepEqual(openedFrom(from), [], "the refused project asked the host for a window");
@@ -396,6 +400,7 @@ test("a project that the start document drew falls back to the project home when
   reported.length = 0;
   const store = new HostWorkspaceStore(host);
   await startPageStores(store, projects);
+  wire.markStart();
   assert.equal(projects.active(), null);
   assert.equal(projects.inHome(), true);
   assert.deepEqual(plane.events, ["empty started", "emptied"]);
@@ -500,6 +505,7 @@ test("a start at the project home address draws no project and returns to the pr
   const from = wire.calls.length;
   const store = new HostWorkspaceStore(host);
   await startPageStores(store, projects);
+  wire.markStart();
   assert.deepEqual(openedFrom(from), [], "the start opened the project before the person returned to it");
   await projects.activate(projects.returnable().id);
   assert.equal(projects.active().id, project.id);
@@ -519,6 +525,7 @@ test("a start at a project home address of a project that no window holds open h
   assert.equal(projects.returnable(), null);
   const store = new HostWorkspaceStore(host);
   await startPageStores(store, projects);
+  wire.markStart();
   assert.equal(projects.returnable(), null);
   await wire.finish();
 });
@@ -630,6 +637,7 @@ test("a reopened project restores inactive-space origins before retained views c
   projects.begin(structuredClone(snapshot));
   const store = new HostWorkspaceStore(host);
   await startPageStores(store, projects);
+  wire.markStart();
   assert.equal(projects.local().some((p) => p.id === project.id), true);
   assert.deepEqual(tabOrigin("tab-retained-origin"), { directory: "/work/retained-source" });
   await wire.finish();
@@ -721,6 +729,7 @@ test("a registry read that waited behind another read finds what the host holds 
   const { HostWorkspaceStore } = await import("../host-store.js");
   const shared = new HostWorkspaceStore(host);
   await startPageStores(shared, projects);
+  wire.markStart();
   // The settings of the window start the read of each change.
   let settings = null;
   shared.onChange((read) => { settings = read(); });

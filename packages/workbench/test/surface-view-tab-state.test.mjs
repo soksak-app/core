@@ -33,6 +33,7 @@ test("a view call of a surface with surface.unload waits for the tab state store
   const unload = { format: 2, maxBytes: 64 };
   // The host holds the reply of the tab state read until the test releases it, so the store is not open while the page is initialising.
   const initialising = projects.initialise(new HostWorkspaceStore(host), (plugin) => (plugin === pluginId ? unload : false));
+  wire.markStart();
   // The initialisation reads the registry and then asks for the tab state; the end of the microtask queue follows both calls.
   await drained();
   assert.deepEqual(wire.calls.map(({ name, payload }) => [name, payload.kind]), [["workspace", "snapshot"], ["workspace", "tabState"]]);
