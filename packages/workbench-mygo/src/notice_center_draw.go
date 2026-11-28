@@ -101,16 +101,20 @@ func (s *Shell) drawNoticeHead(c *ui.Context) {
 
 // drawNoticeFilters draws the filter segment with the count of each filter; the selected filter is marked.
 func (s *Shell) drawNoticeFilters(c *ui.Context, counts map[string]int) {
-	noticeBar(c, s, s.metrics.noticeFilterPad, func() {
+	// The filters form a radio group, and the switch Quiet stands at the right end of the row (docs/spec/notifications.md#notice-center).
+	ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(s.metrics.toastGap).Padding(s.metrics.noticeFilterPad[0], s.metrics.noticeFilterPad[1],
+		s.metrics.noticeFilterPad[2], s.metrics.noticeFilterPad[3]).Role(ui.RoleRadioGroup).Label("거르기").Children(func() {
 		for _, filter := range noticeFilters {
 			label := fmt.Sprintf("%s %d", noticeFilterLabel[filter], counts[filter])
-			button := s.binder.Press(c, "core.notices.filter", "core.notices.filter", filter, map[string]any{"filter": filter})
+			button := s.binder.Press(c, "core.notices.filter", "core.notices.filter", filter, map[string]any{"filter": filter}).Role(ui.RoleRadio)
 			s.uiButton(c, button, label, filter == s.errors.noticeFilter)
 		}
-		// The switch core.notices.quiet runs core.settings.set with the patch of quietToasts (docs/spec/notifications.md#notice-center).
+		noticeSpacer(c)
+		// The switch core.notices.quiet runs core.settings.set with the patch of quietToasts.
 		// silent: the settings store checks that quietToasts is a boolean, as a switch of the declaration.
 		quiet, _ := s.settings.Value("quietToasts").(bool)
-		s.uiButton(c, s.binder.Press(c, "core.notices.quiet", "core.settings.set", "", s.appliedPatch("quietToasts", !quiet)), "조용히", quiet)
+		quietButton := s.binder.Press(c, "core.notices.quiet", "core.settings.set", "", s.appliedPatch("quietToasts", !quiet)).Role(ui.RoleSwitch)
+		s.uiButton(c, quietButton, "조용히", quiet)
 	})
 }
 

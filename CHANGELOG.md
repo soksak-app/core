@@ -165,6 +165,7 @@
 - F1290-14-4b: The web and mygo workbenches draw no section fold, size or action, and a stored sidebar entry holds only its tab.
 - F1290-14-4a: A window sidebar draws no status line, and its notices show in the notice center only; the element `core.sidebar.status` is removed.
 - F1231-2: The top-line wording of the missing-plugin warning replaces the status-line wording of F1231-1 for window sidebars.
+- F1290-13-1-7: The notice center head and filter row take the design roles: the filter row is a radio group, the filters are radios, and the switch Quiet ends the row.
 - F1290-14-4c: The head button of a window sidebar uses the class `sidebar-head__fold`, and the window card grid has no status row.
 - F1259-1: The form-component design sheet `docs/spec/cases/form-components-sheet.json` records the thirteen rows of the form-component section with their measured CSS and factory sizes and the design-file line of each measure, under window 1200 by 800, zoom 1, light and dark; `packages/workbench/test/form-components-sheet.test.mjs` checks its shape.
 - F1217-17-9-1: The web plugin rows carry the `maker`, `categories` and `updated` of their registry index entry, and a state whose entry lacks one of them is a failure that names the plugin; the page-wire cases carry the three fields.

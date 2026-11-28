@@ -1,7 +1,10 @@
 package workbench_test
 
 import (
+	"math"
 	"testing"
+
+	"github.com/egoist/mygo/ui"
 )
 
 // The read-all control of the open center is an icon of the head, so its label is not a text.
@@ -53,5 +56,38 @@ func TestAnEntryHasASideCloseControlLabelledWithItsTitle(t *testing.T) {
 	f.settle()
 	if !f.tester.HasText("Side 지우기") {
 		t.Fatalf("the entry has no close control labelled Side 지우기 in its side column; the texts are %q", f.tester.Texts())
+	}
+}
+
+// The filters of the open center are radios, and the switch Quiet is a switch that stands at the right end of the filter row, aligned
+// with the close control of the head (docs/spec/notifications.md#notice-center).
+func TestTheCenterFiltersAreRadiosAndQuietIsASwitchAtTheRightEnd(t *testing.T) {
+	f := layoutShell(t, oneCard(tab("tab-aaaaaa", "plain")))
+	f.click("core.chrome.notices", "")
+	f.settle()
+	tree := f.elementTree()
+	for _, filter := range []string{"all", "problems", "progress"} {
+		node, ok := keyed(tree, "core.notices.filter", filter)
+		if !ok {
+			t.Fatalf("no filter %s in the center", filter)
+		}
+		if node.Role != ui.RoleRadio {
+			t.Errorf("filter %s has role %v, not a radio", filter, node.Role)
+		}
+	}
+	quiet, ok := keyed(tree, "core.notices.quiet", "")
+	if !ok {
+		t.Fatal("no quiet switch in the center")
+	}
+	if quiet.Role != ui.RoleSwitch {
+		t.Errorf("the quiet control has role %v, not a switch", quiet.Role)
+	}
+	toggle, ok := keyed(tree, "core.notices.toggle", "")
+	if !ok {
+		t.Fatal("no close control in the head")
+	}
+	// The head pads its right edge by 8 points and the filter row by 9 points, so the switch ends 1 point left of the close control.
+	if right, want := quiet.Bounds.X+quiet.Bounds.W, toggle.Bounds.X+toggle.Bounds.W-1; math.Abs(float64(right-want)) > 2 {
+		t.Errorf("the quiet switch ends at x %v, not at the right end of the row at %v", right, want)
 	}
 }
