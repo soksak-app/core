@@ -3401,6 +3401,17 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1399",
+    implementation: [
+      { file: "packages/workbench/settings-rows.js", symbol: "export const ALL_ROWS" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/settings-search-rows.test.mjs", id: "the table is read from the rows section of the workbench declaration" },
+    ],
+    expected: "The search reads 27 core setting rows from the declaration, because the page 동작 has no card arrange row after F1314-1.",
+    levels: ["unit"],
+  },
+  {
     id: "F1314-1-1",
     implementation: [
       { file: "packages/workbench-mygo/src/workbench.json", symbol: "\"behavior\": [" },
