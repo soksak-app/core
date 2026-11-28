@@ -38,6 +38,9 @@ const ctx = await startSettingsTab(null, {
   },
 });
 
+// The settings tab opens once for the file, so each test runs alone as well as after the others.
+await openSettingsTab(ctx);
+
 const rowOf = (component) => document.querySelector(`.set-row[data-component="${component}"]`);
 // The state module of the plugin registers each status at its first value and sends each later value to its subscribers.
 const table = ctx.registry.plugin("probe");
@@ -57,7 +60,6 @@ const send = async (name, value) => {
 };
 
 test("a plugin data component draws nothing while no surface of the plugin sends its status", async () => {
-  await openSettingsTab(ctx);
   await ctx.run("core.settings-tab.plugin", { plugin: "probe" });
   for (const component of ["Badge", "Chip", "Status"]) assert.ok(rowOf(component), `the plugin page has no ${component} row`);
   assert.equal(rowOf("Badge").querySelectorAll(".set-badge").length, 0);
