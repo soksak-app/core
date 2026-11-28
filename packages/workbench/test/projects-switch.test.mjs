@@ -308,9 +308,23 @@ test("opening a project whose folder cannot be read rejects with the host's mess
   await wire.finish();
 });
 
+// A project of one tab in its space, named by the tab of its surface (tab-<name>), as the windows of the tests show it.
+function tabProject(name) {
+  return {
+    id: `prj-${name}`, root: `/work/prj-${name}`, identity: "1:1", title: "one", color: "#fff", named: 1, activeSpaceId: `spc-prj-${name}`,
+    spaces: [{ id: `spc-prj-${name}`, title: "SPACE1", layout: { state: { root: { card: `card-prj-${name}`, data: { tabs: [{ id: `tab-${name}`, plugin: "fixture", role: null }] } } } } }],
+    settings: {},
+  };
+}
+// The project whose second space holds a layout that fails the plane check.
+const SPACE_CHECK = {
+  id: "prj-spaces", root: "/work/spaces", identity: "1:1", title: "one", color: "#fff", named: 1, activeSpaceId: "spc-one",
+  spaces: [{ id: "spc-one", title: "SPACE1", layout: { state: { root: { card: "main" }, name: "one" } } }, { id: "spc-bad", title: "SPACE2", layout: { state: { root: { card: "main" }, name: "bad" } } }],
+  settings: {},
+};
 test("switching to or closing into a space that fails the plane check changes neither the active space nor the plane", async () => {
   // The project that this window owns keeps its space in memory, so the test uses a different project from the earlier tests.
-  await start("projects-switch-space-check");
+  await start("projects-switch-space-check", { projects: [structuredClone(SPACE_CHECK)] });
   await projects.activate("prj-spaces");
   plane.rejected = projects.active().spaces[1].layout;
   plane.events.length = 0;
@@ -414,7 +428,7 @@ test("a project that the start document drew falls back to the project home when
 });
 
 test("a project removed from the registry by another window ends in the window that shows it as closing its tab does", { timeout: 5000 }, async () => {
-  await start("projects-switch-removed-elsewhere");
+  await start("projects-switch-removed-elsewhere", { projects: ["shown", "next", "other"].map(tabProject) });
   reported.length = 0;
   // This window shows two projects as tabs, and prj-shown is active. prj-other is the project of another window.
   await projects.activate("prj-next");
@@ -448,7 +462,7 @@ test("a project removed from the registry by another window ends in the window t
 });
 
 test("an activation received while a removed project is clearing waits for the clear", { timeout: 5000 }, async () => {
-  await start("projects-switch-clearing-removed");
+  await start("projects-switch-clearing-removed", { projects: ["clearing-removed", "clearing-next"].map(tabProject) });
   await projects.activate("prj-clearing-removed");
 
   plane.events.length = 0;
