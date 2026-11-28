@@ -55,6 +55,15 @@ export function drawGroupHead(header, { height, background, line }) {
   header.style.borderBottomColor = line;
 }
 
+/** Sets the share of the focus fade of a group card, or removes it for null (docs/spec/groups.md#focus). */
+export function drawGroupFocus(el, share) {
+  if (share === null) {
+    if (el.style.getPropertyValue("--group-focus") !== "") el.style.removeProperty("--group-focus");
+    return;
+  }
+  if (el.style.getPropertyValue("--group-focus") !== share) el.style.setProperty("--group-focus", share);
+}
+
 /** Creates the button of one head tool of a group header, bound to the command of the tool. */
 export function groupToolButton(tool) {
   const button = document.createElement("button");

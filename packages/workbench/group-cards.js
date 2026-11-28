@@ -2,7 +2,7 @@
 // border and radius on its drawn rectangle filled with the color of its level, and its header, the band of head-h at the top of the frame, with
 // the name of the group and the head buttons of the group in the style of the head of a content card.
 import { framePair } from "./card-tools.js";
-import { drawGroupHead, groupCardElement, groupToolButton, placeGroupCard, setToolIcon } from "./components-cards.js";
+import { drawGroupFocus, drawGroupHead, groupCardElement, groupToolButton, placeGroupCard, setToolIcon } from "./components-cards.js";
 import { CHROME } from "./chrome-metrics.js";
 import { currentGroupLook } from "./settings.js";
 import declaration from "./workbench.json" with { type: "json" };
@@ -91,12 +91,12 @@ const FOCUS_FADE = Number(CHROME["group-focus-fade"]);
 function markHeldFocus(el, d) {
   if (d === null) {
     if (el.dataset.focus !== undefined) delete el.dataset.focus;
-    if (el.style.getPropertyValue("--group-focus") !== "") el.style.removeProperty("--group-focus");
+    drawGroupFocus(el, null);
     return;
   }
   const share = `${100 * FOCUS_FADE ** d}%`;
   if (el.dataset.focus !== String(d)) el.dataset.focus = String(d);
-  if (el.style.getPropertyValue("--group-focus") !== share) el.style.setProperty("--group-focus", share);
+  drawGroupFocus(el, share);
 }
 
 /**
