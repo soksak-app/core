@@ -550,9 +550,10 @@ type PluginGrants struct {
 	Error  string
 }
 
-// InstalledGrants returns the folder grants of the enabled installed plugins that declare grants, in the order of their ids.
+// InstalledGrants returns the folder grants of the enabled installed plugins that declare grants, in the order of their ids. A grant
+// whose sidecar does not declare grant true in its sidecar.json refuses the grants of its plugin when the manifest is read.
 func InstalledGrants(configDir string) ([]PluginGrants, error) {
-	plugins, _, err := enabledPlugins(configDir)
+	plugins, state, err := enabledPlugins(configDir)
 	if err != nil {
 		return nil, err
 	}
@@ -571,11 +572,37 @@ func InstalledGrants(configDir string) ([]PluginGrants, error) {
 			grants = append(grants, PluginGrants{Plugin: plugin.id, Error: err.Error()})
 			continue
 		}
+		if refusal := grantSidecarRefusal(configDir, state, plugin.id, list); refusal != "" {
+			grants = append(grants, PluginGrants{Plugin: plugin.id, Error: refusal})
+			continue
+		}
 		if len(list) > 0 {
 			grants = append(grants, PluginGrants{Plugin: plugin.id, Grants: list})
 		}
 	}
 	return grants, nil
+}
+
+// grantSidecarRefusal returns the refusal of the first grant whose installed sidecar does not declare grant true in its
+// sidecar.json, or "" when every sidecar of the grants serves folder grant requests (docs/spec/sidecars.md#refusals).
+func grantSidecarRefusal(configDir string, state *sok.InstalledState, plugin string, grants []PluginGrant) string {
+	for _, grant := range grants {
+		installed, ok := state.Sidecars[grant.Sidecar]
+		if !ok {
+			return fmt.Sprintf("plugin %s: grant sidecar %s has no installed version", plugin, grant.Sidecar)
+		}
+		data, err := os.ReadFile(filepath.Join(configDir, installed.Path, "sidecar.json"))
+		var declaration struct {
+			Grant json.RawMessage `json:"grant"`
+		}
+		if err != nil || json.Unmarshal(data, &declaration) != nil {
+			return fmt.Sprintf("plugin %s: grant sidecar %s declaration is not readable", plugin, grant.Sidecar)
+		}
+		if string(declaration.Grant) != "true" {
+			return fmt.Sprintf("sidecar %s: does not serve folder grant requests", grant.Sidecar)
+		}
+	}
+	return ""
 }
 
 // errManifestJSON marks a plugin.json that does not parse; the other errors of the grants refuse the grants of one plugin.
@@ -604,7 +631,11 @@ func parsePluginGrants(plugin string, data []byte) ([]PluginGrant, error) {
 	if manifest.Grants == nil {
 		return nil, nil
 	}
-	var items []map[string]json.RawMessage
+	// null is not an array of grants: it is refused, as the plugin API refuses it.
+	var items []json.RawMessage
+	if string(manifest.Grants) == "null" {
+		return nil, fmt.Errorf("plugin %s: grants must be an array", plugin)
+	}
 	if err := json.Unmarshal(manifest.Grants, &items); err != nil {
 		return nil, fmt.Errorf("plugin %s: grants must be an array", plugin)
 	}
@@ -624,7 +655,11 @@ func parsePluginGrants(plugin string, data []byte) ([]PluginGrant, error) {
 	}
 	var grants []PluginGrant
 	seen := map[string]bool{}
-	for _, fields := range items {
+	for _, raw := range items {
+		var fields map[string]json.RawMessage
+		if err := json.Unmarshal(raw, &fields); err != nil || fields == nil {
+			return nil, fmt.Errorf("plugin %s: grant must be an object", plugin)
+		}
 		var keys []string
 		for key := range fields {
 			keys = append(keys, key)

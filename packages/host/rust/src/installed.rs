@@ -479,7 +479,7 @@ pub struct PluginGrants {
 
 /// Returns the folder grants of the enabled installed plugins that declare grants, in the order of their ids.
 pub fn installed_grants(config_dir: &Path) -> Result<Vec<PluginGrants>, String> {
-    let (plugins, _) = enabled_plugins(config_dir)?;
+    let (plugins, state) = enabled_plugins(config_dir)?;
     let mut grants = vec![];
     for plugin in plugins {
         let file = plugin.dir.join("plugin.json");
@@ -488,12 +488,21 @@ pub fn installed_grants(config_dir: &Path) -> Result<Vec<PluginGrants>, String> 
         match parse_plugin_grants(&plugin.id, &text)
             .map_err(|error| format!("{}: {error}", file.display()))?
         {
-            Ok(list) if list.is_empty() => {}
-            Ok(list) => grants.push(PluginGrants {
-                plugin: plugin.id.clone(),
-                grants: list,
-                error: None,
-            }),
+            Ok(list) => {
+                if let Some(error) = grant_sidecar_refusal(config_dir, &state, &plugin.id, &list) {
+                    grants.push(PluginGrants {
+                        plugin: plugin.id.clone(),
+                        grants: vec![],
+                        error: Some(error),
+                    });
+                } else if !list.is_empty() {
+                    grants.push(PluginGrants {
+                        plugin: plugin.id.clone(),
+                        grants: list,
+                        error: None,
+                    });
+                }
+            }
             Err(error) => grants.push(PluginGrants {
                 plugin: plugin.id.clone(),
                 grants: vec![],
@@ -502,6 +511,41 @@ pub fn installed_grants(config_dir: &Path) -> Result<Vec<PluginGrants>, String> 
         }
     }
     Ok(grants)
+}
+
+/// The refusal of the first grant whose installed sidecar does not declare `grant: true` in its sidecar.json, or `None` when every
+/// sidecar of the grants serves folder grant requests (docs/spec/sidecars.md#refusals).
+fn grant_sidecar_refusal(
+    config_dir: &Path,
+    state: &InstalledState,
+    plugin: &str,
+    grants: &[PluginGrant],
+) -> Option<String> {
+    for grant in grants {
+        let Some(sidecar) = state.sidecars.get(&grant.sidecar) else {
+            return Some(format!(
+                "plugin {plugin}: grant sidecar {} has no installed version",
+                grant.sidecar
+            ));
+        };
+        let declaration = config_dir.join(&sidecar.path).join("sidecar.json");
+        let declared = std::fs::read(&declaration)
+            .ok()
+            .and_then(|data| serde_json::from_slice::<serde_json::Value>(&data).ok());
+        let Some(declared) = declared else {
+            return Some(format!(
+                "plugin {plugin}: grant sidecar {} declaration is not readable",
+                grant.sidecar
+            ));
+        };
+        if declared.get("grant") != Some(&serde_json::Value::Bool(true)) {
+            return Some(format!(
+                "sidecar {}: does not serve folder grant requests",
+                grant.sidecar
+            ));
+        }
+    }
+    None
 }
 
 /// Checks the grants of the plugin.json text of plugin the way the plugin API checks them (checkGrants in
@@ -518,7 +562,8 @@ fn parse_plugin_grants(
         dependencies: std::collections::BTreeMap<String, serde_json::Value>,
         #[serde(default)]
         settings: Vec<Page>,
-        #[serde(default)]
+        // A present member is kept as read, so that null is a value that is not an array of grants, while an absent member is None.
+        #[serde(default, deserialize_with = "present_value")]
         grants: Option<serde_json::Value>,
     }
     #[derive(serde::Deserialize)]
@@ -542,7 +587,7 @@ fn parse_plugin_grants(
     }
     let manifest: Manifest = serde_json::from_str(text).map_err(|error| error.to_string())?;
     let items = match manifest.grants {
-        None | Some(serde_json::Value::Null) => return Ok(Ok(vec![])),
+        None => return Ok(Ok(vec![])),
         Some(serde_json::Value::Array(items)) => items,
         Some(_) => return Ok(Err(format!("plugin {plugin}: grants must be an array"))),
     };
@@ -564,7 +609,7 @@ fn parse_plugin_grants(
     let mut seen = std::collections::BTreeSet::new();
     for item in items {
         let serde_json::Value::Object(fields) = item else {
-            return Ok(Err(format!("plugin {plugin}: grants must be an array")));
+            return Ok(Err(format!("plugin {plugin}: grant must be an object")));
         };
         let mut keys: Vec<&String> = fields.keys().collect();
         keys.sort();
@@ -605,6 +650,13 @@ fn parse_plugin_grants(
         grants.push(grant);
     }
     Ok(Ok(grants))
+}
+
+/// Reads a present member as its JSON value, including null.
+fn present_value<'de, D: serde::Deserializer<'de>>(
+    deserializer: D,
+) -> Result<Option<serde_json::Value>, D::Error> {
+    serde::Deserialize::deserialize(deserializer).map(Some)
 }
 
 /// Returns the sidecars that the plugin.json dependencies of an enabled installed plugin specify, together with the

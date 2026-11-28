@@ -13,6 +13,7 @@
 - F1250-6-1: `settingDeclarations` refuses a flat map of setting names at load with the error that names the plugin and the removed flat form, as the other readers do; the web host no longer reads a flat map without an error.
 - F1337: The row of the units that the series lacked is complete: each child is complete or closed with its reason.
 - F1250-4-17: Every select of the web settings tab is the Select of the component set: a choice of four or more values, the set of a side link, the sort of Browse and the kind of a new account no longer draw a native select element.
+- F1385-1: The manifest reader refuses a folder grant whose sidecar does not declare `grant: true` in its `sidecar.json`, and `grants` that is `null` or holds a non-object, with the refusal texts of the sidecar contract; the Go and Rust hosts give the same texts. The grant tests name the declaration the manifest reader checks.
 - F1227-6-1: The settings page reads each declared secret key when it opens, so the status `core.settings.secret` holds the stored state of a key that no command touched, on web and mygo.
 - F1227-5-2d: The Wails page runtime table sends `secretSet`, `secretGet` and `secretDelete` to the Go bindings. The Red run failed with `unknown host call: secretSet`.
 - F1250-4: The mygo renderer row is closed: each settings page is drawn from its declaration, and each plugin and set component is drawn once (F1250-4-13).

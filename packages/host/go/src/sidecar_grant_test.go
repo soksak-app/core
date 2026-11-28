@@ -25,6 +25,8 @@ func grantFixture(t *testing.T, config, sidecar, value string) {
 	} else {
 		files["settings.json"] = `{"format": 1}`
 	}
+	// The grant sidecar declares grant true in its sidecar.json, which the manifest reader checks.
+	files["sidecars/"+strings.ReplaceAll(strings.TrimPrefix(sidecar, "@"), "/", "-")+"/0.1.2/darwin-arm64/sidecar.json"] = `{"executable": "build/worker", "protocol": 1, "displayName": "soksak://sidecar/probe", "grant": true}`
 	for name, content := range files {
 		// The installed folder of a sidecar is sidecars/<name without @ and with / read as -, the version and the platform.
 		path := "sidecars/" + strings.ReplaceAll(strings.TrimPrefix(sidecar, "@"), "/", "-") + "/0.1.2/darwin-arm64"

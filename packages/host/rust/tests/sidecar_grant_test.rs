@@ -33,6 +33,10 @@ fn grant_fixture(config: &Path, value: &str) {
             ),
         ),
         (
+            format!("{path}/sidecar.json"),
+            r#"{"executable": "build/worker", "protocol": 1, "displayName": "soksak://sidecar/probe", "grant": true}"#.to_string(),
+        ),
+        (
             "settings.json".to_string(),
             if value.is_empty() {
                 r#"{"format": 1}"#.to_string()

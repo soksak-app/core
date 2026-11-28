@@ -143,10 +143,10 @@ plugin 페이지는 plugin이 폴더 grant를 선언한 경우에만 sidecar를 
 `plugin.json`은 `grants`를 선언한다([plugin.json](plugins.ko.md#pluginjson)): `[ {"sidecar": "<패키지>", "setting": "<키>"} ]`.
 
 - `sidecar`는 plugin의 `dependencies`에 있는 패키지 하나를 가리키며, 그 sidecar는 `sidecar.json`에 `grant: true`를 선언한다.
-- `setting`은 plugin의 `folder` 형식 설정 하나를 가리키며, 전역 범위여야 한다. 그래야 어떤 project 범위도 grant된 root의 폴더를 바꾸지 못한다([settings](settings.ko.md)).
-- `dependencies`에 없는 `sidecar`, `grant: true`가 없는 `sidecar`, 전역 folder 설정이 아닌 `setting`, 또는 같은 `sidecar`와 `setting` 쌍의 반복은 manifest를 읽을 때 거부된다.
+- `setting`은 컴포넌트가 `Folder`이고 범위가 `global`인 plugin 설정 하나를 가리킨다. 그래야 어떤 project 범위도 grant된 root의 폴더를 바꾸지 못한다([settings](settings.ko.md)).
+- `dependencies`에 없는 `sidecar`, `sidecar.json`이 `grant: true`를 선언하지 않은 `sidecar`, 전역 `Folder` 설정이 아닌 `setting`, 같은 `sidecar`와 `setting` 쌍의 반복, 그리고 객체의 배열이 아닌 `grants`(`null` 포함)는 manifest를 읽을 때 거부된다. 거부는 grant의 것이며, plugin의 다른 요청은 바뀌지 않는다. 각 grant 요청은 거부 문구로 실패한다. 거부 문구는 [거부](#거부) 표에 있다.
 
-sidecar는 `sidecar.json`에 `grant`를 선언한다([선언과 시작](#선언과-시작)). `true`이면 폴더 grant 요청을 처리한다는 뜻이며, 없으면 처리하지 않는다. host는 어떤 sidecar의 작업 이름도 알지 않으므로, grant 요청의 작업은 아래 규칙에 따라 sidecar가 판단한다.
+sidecar는 `sidecar.json`에 `grant`를 선언한다([선언과 시작](#선언과-시작)). `true`이면 폴더 grant 요청을 처리한다는 뜻이며, 없으면 처리하지 않는다. host는 grant가 이름 댄 설치된 sidecar의 `sidecar.json`을 manifest를 읽을 때 읽고, `grant: true`를 선언하지 않으면 그 grant를 거부한다. host는 어떤 sidecar의 작업 이름도 알지 않으므로, grant 요청의 작업은 아래 규칙에 따라 sidecar가 판단한다.
 
 ### 요청
 
@@ -171,7 +171,15 @@ grant 요청은 watch, snapshot, 선택 같은 상태를 갖지 않는다. 그�
 | 거부 | 발생 위치 | 문구 |
 | --- | --- | --- |
 | `grant`의 설정 키가 그 요청이 이름 댄 sidecar에 대해 plugin의 `grants`에 없다 | host, 전송 전 | `plugin <id> grant <키>: not declared` |
-| `grant: true`를 `sidecar.json`에 선언하지 않은 sidecar의 grant | host, 전송 전 | `sidecar <name>: does not serve folder grant requests` |
+| `grants`가 배열이 아니거나 그 항목이 객체가 아니다(`null` 포함) | host, manifest를 읽을 때 | `plugin <id>: grants must be an array`, `plugin <id>: grant must be an object` |
+| grant에 `sidecar`와 `setting` 밖의 필드가 있다 | host, manifest를 읽을 때 | `plugin <id> grant: unknown field <필드>` |
+| grant의 `sidecar` 또는 `setting`이 문자열이 아니다 | host, manifest를 읽을 때 | `plugin <id>: grant sidecar is not a name`, `plugin <id>: grant setting is not a name` |
+| grant의 `sidecar`가 plugin의 dependency가 아니다 | host, manifest를 읽을 때 | `plugin <id>: grant sidecar <name> is not a dependency` |
+| grant의 `setting`이 전역 `Folder` 설정이 아니다 | host, manifest를 읽을 때 | `plugin <id>: grant setting <키> is not a global folder setting` |
+| grant가 `sidecar`와 `setting` 쌍을 반복한다 | host, manifest를 읽을 때 | `plugin <id>: grant <sidecar> <키> is repeated` |
+| grant의 설치된 sidecar에 설치된 version이 없다 | host, manifest를 읽을 때 | `plugin <id>: grant sidecar <name> has no installed version` |
+| grant의 설치된 sidecar의 `sidecar.json`을 읽거나 parse할 수 없다 | host, manifest를 읽을 때 | `plugin <id>: grant sidecar <name> declaration is not readable` |
+| grant의 sidecar가 `sidecar.json`에 `grant: true`를 선언하지 않았다 | host, manifest를 읽을 때. 전송 때 다시 확인한다 | `sidecar <name>: does not serve folder grant requests` |
 | 설정이 없거나 비어 있다 | host | `plugin <id> grant <키>: folder is not set` |
 | 값이 절대 경로도 `~/`로 시작하는 경로도 아니다(`~user/` 포함) | host | `plugin <id> grant <키>: <값> is not an absolute path` |
 | 값이 2048자보다 길다([settings](settings.ko.md)) | host | `plugin <id> grant <키>: folder value is longer than 2048 characters` |

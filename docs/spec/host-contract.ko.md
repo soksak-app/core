@@ -1522,8 +1522,8 @@ fn invalid_json_closes_connection() {
 | `installed.modules.follow-the-installation` | 설치, 제거, `plugin.json` 변경 뒤의 요청은 새 파일로 답한다. 어떤 요청도 앞 요청이 읽은 것을 갖고 있지 않기 때문이다. | all |
 | `installed.shared.serve-extension-point-modules` | `/shared/<plugin id>.<point>/<specifier>.js`는 켜진 설치 plugin의 `plugin.json` `extends.<point>.modules`가 specifier에 대응한, 그 plugin의 기록된 `path` 안의 파일을 제공한다. `.js`로 끝나지 않는 경로, plugin이 선언하지 않은 지점, 지점이 대응하지 않은 specifier, 없는 파일, 빈 부분이나 `.`, `..` 부분이 있는 경로, 꺼졌거나 알 수 없는 plugin은 찾을 수 없고, 읽을 수 없는 `plugin.json`은 그 경로와 함께 실패한다. | all |
 | `installed.sidecars.resolve-installed-folders` | Host의 sidecar는 켜진 설치 plugin의 `plugin.json`이 지정한 것이며, 각각 sidecar 폴더의 기록된 `path`와 거기의 `sidecar.json`을 가진다. 설치 version이 없는 sidecar는 실패하고, 빈 설정에는 sidecar가 없다. | all |
-| `installed.grants.reads-folder-grants` | Host는 켜진 설치 plugin마다 plugin.json의 `grants`를 plugin id 순서로 읽는다. 각 grant는 dependency sidecar 하나와 plugin의 global folder setting 하나를 지정한다. | all |
-| `installed.grants.refuses-invalid-grants` | dependency가 아닌 sidecar, global folder setting이 아닌 setting, 중복된 쌍을 지정한 grant는 그 plugin의 grant 전체를 plugin 이름을 담은 error로 거부하고, 파싱되지 않는 plugin.json은 읽기를 실패시킨다. | all |
+| `installed.grants.reads-folder-grants` | Host는 켜진 설치 plugin마다 plugin.json의 `grants`를 plugin id 순서로 읽는다. 각 grant는 dependency sidecar 하나와 plugin의 global folder setting 하나를 지정하며, host는 그 sidecar의 `sidecar.json`을 읽어 `grant: true`를 확인한다. | all |
+| `installed.grants.refuses-invalid-grants` | dependency가 아닌 sidecar, `sidecar.json`이 `grant: true`를 선언하지 않은 sidecar, global folder setting이 아닌 setting, 중복된 쌍을 지정한 grant는 그 plugin의 grant 전체를 plugin 이름을 담은 error로 거부하며, `null`이거나 객체의 배열이 아닌 `grants`도 같이 거부한다. 파싱되지 않는 plugin.json은 읽기를 실패시킨다. | all |
 | `installed.sidecars.leave-out-plugin-dependencies` | 켜졌든 꺼졌든 설치된 plugin을 지정하는 `plugin.json`의 dependency는 host의 sidecar가 아니다. | all |
 | `installed.sidecars.dependents-of-a-shared-sidecar` | 여러 켜진 plugin이 `dependencies`에 적은 sidecar는 한 번 선언되며, 그 선언은 그런 plugin을 plugin id 순서로 dependent로 나열한다. | all |
 | `log.writer.assigns-seq-and-opens-with-log-open` | host 로그 파일은 `schema`(3), `pid`, `role`, `boot`를 담은 `log.open`으로 시작하며, writer는 모든 줄에 1부터 연속인 `seq`를 부여한다. | all |

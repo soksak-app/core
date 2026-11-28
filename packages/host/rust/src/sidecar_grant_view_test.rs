@@ -35,6 +35,10 @@ fn grant_fixture(config: &std::path::Path, folder: &str) {
             ),
         ),
         (
+            format!("{path}/sidecar.json"),
+            r#"{"executable": "build/worker", "protocol": 1, "displayName": "soksak://sidecar/probe", "grant": true}"#.to_string(),
+        ),
+        (
             "settings.json".to_string(),
             format!(r#"{{"format": 1, "probe.assets": "{folder}"}}"#),
         ),

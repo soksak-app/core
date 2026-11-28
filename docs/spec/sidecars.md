@@ -143,10 +143,10 @@ A plugin page reads a folder outside its project through a sidecar only when the
 `plugin.json` declares `grants` ([plugin.json](plugins.md#pluginjson)): `[ {"sidecar": "<package>", "setting": "<key>"} ]`.
 
 - `sidecar` names one package of the plugin's `dependencies`, and that sidecar declares `grant: true` in its `sidecar.json`.
-- `setting` names a setting of the plugin of type `folder` in global scope, so that no project scope changes the folder of a granted root ([settings](settings.md)).
-- A `sidecar` that is not a dependency, a `sidecar` without `grant: true`, a `setting` that is not a global folder setting, or a repeated pair of `sidecar` and `setting` is refused when the manifest is read.
+- `setting` names a setting of the plugin with the component `Folder` and the scope `global`, so that no project scope changes the folder of a granted root ([settings](settings.md)).
+- A `sidecar` that is not a dependency, a `sidecar` whose `sidecar.json` does not declare `grant: true`, a `setting` that is not a global `Folder` setting, a repeated pair of `sidecar` and `setting`, and a `grants` value that is not an array of objects (`null` included) are refused when the manifest is read. The refusal is the grant's, not the plugin's: each grant request of the plugin fails with the refusal text, and its other requests are unchanged. The refusal texts are in the [refusals](#refusals) table.
 
-`sidecar.json` declares `grant` ([declaration](#declaration-and-startup)): `true` for a sidecar that serves folder grant requests. Absent means that the sidecar serves none. The host holds no operation name of any sidecar, so the operations of a grant request are judged by the sidecar itself, as stated below.
+`sidecar.json` declares `grant` ([declaration](#declaration-and-startup)): `true` for a sidecar that serves folder grant requests. Absent means that the sidecar serves none. The host reads the `sidecar.json` of each installed sidecar that a grant names when the manifest is read, and refuses the grant when it does not declare `grant: true`. The host holds no operation name of any sidecar, so the operations of a grant request are judged by the sidecar itself, as stated below.
 
 ### Requests
 
@@ -171,7 +171,15 @@ A sidecar with `grant: true` replies to a grant request only with read operation
 | Refusal | Raised by | Text |
 | --- | --- | --- |
 | the `grant` setting key is not in `grants` of the plugin for the sidecar that the request names | host, before the send | `plugin <id> grant <key>: not declared` |
-| the sidecar of the grant does not declare `grant: true` in its `sidecar.json` | host, before the send | `sidecar <name>: does not serve folder grant requests` |
+| `grants` is not an array, or one of its items is not an object (`null` included) | host, when the manifest is read | `plugin <id>: grants must be an array`, `plugin <id>: grant must be an object` |
+| a grant has a field other than `sidecar` and `setting` | host, when the manifest is read | `plugin <id> grant: unknown field <field>` |
+| the `sidecar` or the `setting` of a grant is not a string | host, when the manifest is read | `plugin <id>: grant sidecar is not a name`, `plugin <id>: grant setting is not a name` |
+| the `sidecar` of a grant is not a dependency of the plugin | host, when the manifest is read | `plugin <id>: grant sidecar <name> is not a dependency` |
+| the `setting` of a grant is not a global `Folder` setting of the plugin | host, when the manifest is read | `plugin <id>: grant setting <key> is not a global folder setting` |
+| a grant repeats a pair of `sidecar` and `setting` | host, when the manifest is read | `plugin <id>: grant <sidecar> <key> is repeated` |
+| the installed sidecar of a grant has no installed version | host, when the manifest is read | `plugin <id>: grant sidecar <name> has no installed version` |
+| the `sidecar.json` of the installed sidecar of a grant cannot be read or parsed | host, when the manifest is read | `plugin <id>: grant sidecar <name> declaration is not readable` |
+| the sidecar of the grant does not declare `grant: true` in its `sidecar.json` | host, when the manifest is read; a send checks it again | `sidecar <name>: does not serve folder grant requests` |
 | the setting is unset or empty | host | `plugin <id> grant <key>: folder is not set` |
 | the value is not an absolute path or a path that starts with `~/` (`~user/` included) | host | `plugin <id> grant <key>: <value> is not an absolute path` |
 | the value is longer than 2048 characters ([settings](settings.md)) | host | `plugin <id> grant <key>: folder value is longer than 2048 characters` |
