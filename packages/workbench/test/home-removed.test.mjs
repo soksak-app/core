@@ -54,6 +54,7 @@ test("the project home asks the folder of a listed project", async () => {
     settings: async (id, values) => { memory.common = { ...memory.common, ...values }; },
     onChange: () => () => {},
   });
+  wire.markStart();
   projects.onSwitch({
     check: checkStoredLayout, save: capture, load: adopt, update: settle,
     retain: async () => {}, presented: async () => {}, empty: async () => {}, settleTabs: async () => true,
