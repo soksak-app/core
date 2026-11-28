@@ -5,12 +5,12 @@
   "variables": {
     "generated-1": {
       "type": "string",
-      "example": "pd2685e8f-7dc1-4c55-9e83-d10e8e2096bc.1",
+      "example": "p008a00be-a3f3-4216-95cd-acedfb8c178f.1",
       "source": "page"
     },
     "generated-2": {
       "type": "string",
-      "example": "pd2685e8f-7dc1-4c55-9e83-d10e8e2096bc.2",
+      "example": "p008a00be-a3f3-4216-95cd-acedfb8c178f.2",
       "source": "page"
     }
   },
