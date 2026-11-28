@@ -631,6 +631,13 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1523",
+    expected: "Each published page-wire case in packages/plugin-api/contract/page-wire has the same bytes as its source case in docs/spec/cases/page-wire, so the published-cases test passes.",
+    implementation: [{ file: "packages/plugin-api/test/published-cases.test.mjs", symbol: "the published page-wire cases are the listed case files of docs/spec/cases/page-wire, with the same bytes" }],
+    tests: [{ file: "packages/plugin-api/test/published-cases.test.mjs", id: "the published page-wire cases are the listed case files of docs/spec/cases/page-wire, with the same bytes" }],
+    levels: ["unit"],
+  },
+  {
     id: "F1516",
     expected: "A view of runtime.settings.on receives the settings of its plugin only when they differ from the values it received last, so a change of another plugin's setting pushes no value to the view.",
     implementation: [{ file: "packages/workbench/settings.js", symbol: "export function onPluginSettingsChange(pluginId, fn) {" }],
