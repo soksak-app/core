@@ -8,6 +8,11 @@
       "type": "string",
       "example": "/work/one",
       "source": "page"
+    },
+    "tab-bytes": {
+      "type": "number",
+      "example": 2,
+      "source": "host"
     }
   },
   "start": "start-8557b9f2",
@@ -91,62 +96,13 @@
           "pluginData": {},
           "geometry": {
             "x": 1,
-            "y": 2,
+            "y": "$tab-bytes",
             "width": 300,
             "height": 200
           },
           "open": []
         },
         "held": true
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "snapshot"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "common": {},
-          "projects": [
-            {
-              "id": "prj-one",
-              "root": "$root-prj-one",
-              "identity": "1:1",
-              "title": "renamed by the change",
-              "color": "#fff",
-              "named": 1,
-              "activeSpaceId": "spc-one",
-              "spaces": [
-                {
-                  "id": "spc-one",
-                  "title": "SPACE1",
-                  "layout": {
-                    "state": {
-                      "root": {
-                        "card": "main"
-                      },
-                      "name": "one"
-                    }
-                  }
-                }
-              ],
-              "settings": {}
-            }
-          ],
-          "pluginData": {},
-          "geometry": {
-            "x": 1,
-            "y": 2,
-            "width": 300,
-            "height": 200
-          },
-          "open": []
-        }
       }
     }
   ]
