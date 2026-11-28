@@ -5,6 +5,7 @@
 
 ## 2026-11-28
 - F1217-18-9-5: 오류 토스트의 닫기 표시는 변경 전 글리프에서 실패하는 픽셀 Red로 시험한다. 휴지에서 fg2 픽셀이 없다.
+- F1403-7: 설정 선언이 핵심 설정의 선택지를 정한다. 저장소가 받아들이는 값이며 각각 선언된 라벨을 가진다. `language`는 `auto`와 `workbench.json`의 메뉴 언어를 쓴다.
 - F1414-2: page-wire 기록기가 windowState 호출에 `projects-close-window-kept.json`의 reply로 응답하므로, 기록이 그 호출을 지난다.
 - F1422: 두 가드 테스트가 키로 하는 설정 검색과 memorySaver가 꺼져 있는 동안 비활성인 메모리 지연을 덮는다. 두 테스트 모두 series head에서 통과한다.
 - F1421-1: mygo와 web의 plugin 카테고리 테스트는 `docs/spec/plugins.md`가 쓰듯 `core.plugin-categories`의 core plugin 카테고리 열 개를 기대한다.
