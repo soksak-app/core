@@ -348,8 +348,12 @@ export function createWire(name, kase, shape) {
     answered.set(key, count + 1);
     if (count < replies.length) return replies[count];
     const reply = fallback[replyKey(sent)] ?? fallback[sent[identity]];
-    return reply === undefined ? undefined : { call: undefined, reply };
+    if (reply !== undefined) return { call: undefined, reply };
+    // A clock request has no reply in the case: the host answers with its clock readings, which the case holds as measured.
+    return replyKey(sent) === "log:clock" ? { call: undefined, reply: { result: { ts_us: MEASURED, mono_ns: MEASURED } } } : undefined;
   };
+  // The page receives a clock reading of a <measured> reply as the clock of the answer, since the host answers with its clock readings.
+  const clockAnswer = (reply) => (reply?.result?.ts_us === MEASURED ? { ...reply, result: { ts_us: Date.now() * 1000, mono_ns: Math.round(performance.now() * 1e6) } } : reply);
   // The reply that a recording gives for a known entry. The page variables of the entry's call are bound to the values that the page sent
   // when the call matches, so the reply carries the identifiers of the page, and the case keeps its variables (keptSteps). A call that does not
   // match binds nothing and the reply takes the examples.
@@ -450,7 +454,7 @@ export function createWire(name, kase, shape) {
         const replyStep = { reply: structuredClone(reply) };
         recorded.push({ call: recordedCall(sent) }, replyStep);
         recordedReplies.push({ name: sent[identity], reply: replyStep.reply });
-        return { reply, index: -1 };
+        return { reply: clockAnswer(reply), index: -1 };
       }
       const index = isLog ? logCalls[logPlayed] : cursor;
       trace(`step ${index}: ${JSON.stringify(sent)}`);
@@ -466,7 +470,7 @@ export function createWire(name, kase, shape) {
         cursor += 2;
         skipLog();
       }
-      return { reply: steps[index + 1].reply, index };
+      return { reply: clockAnswer(steps[index + 1].reply), index };
     },
     /** Writes a notice that the test delivers while recording: its payload is written with its generated identifiers as page variables. */
     recordNotice(notice) {

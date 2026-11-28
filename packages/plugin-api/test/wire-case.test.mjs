@@ -78,3 +78,39 @@ test("a recording keeps the variables of each call by its call order, not by the
     else process.env.PAGE_WIRE_RECORD = previous;
   }
 });
+
+// The host answers a clock request with its clock readings (packages/host/go/src/event_relay.go viewPageCommand). A recording writes the
+// readings of a clock request that no case holds as <measured> and answers the page with the readings of the time of the answer, and a
+// replay answers a <measured> clock reading of the case the same way.
+const CLOCK_CASE = { name: "clock-measured-fixture", replay: true, steps: [] };
+const CLOCK_REQUEST = { name: "log", payload: { action: "clock" } };
+const withCase = (kase, env, body) => {
+  const previous = process.env.PAGE_WIRE_RECORD;
+  if (env) process.env.PAGE_WIRE_RECORD = kase.name;
+  else delete process.env.PAGE_WIRE_RECORD;
+  try {
+    return body(createWire(kase.name, kase, { ...PAGE_SHAPE, recordReplies: {} }));
+  } finally {
+    if (previous === undefined) delete process.env.PAGE_WIRE_RECORD;
+    else process.env.PAGE_WIRE_RECORD = previous;
+  }
+};
+
+test("a recording answers a clock request with live readings and writes them to the case as measured", () => {
+  const { outcome, recorded } = withCase(CLOCK_CASE, true, (wire) => {
+    const result = wire.match(wire.onTheWire(CLOCK_REQUEST));
+    return { outcome: result, recorded: wire.recorded };
+  });
+  assert.equal(outcome.error, undefined);
+  assert.equal(Number.isInteger(outcome.reply.result.ts_us) && outcome.reply.result.ts_us > 0, true);
+  assert.equal(Number.isInteger(outcome.reply.result.mono_ns) && outcome.reply.result.mono_ns >= 0, true);
+  assert.deepEqual(recorded, [{ call: CLOCK_REQUEST }, { reply: { result: { ts_us: "<measured>", mono_ns: "<measured>" } } }]);
+});
+
+test("a replay answers a measured clock reading of the case with live readings", () => {
+  const kase = { name: "clock-replay-fixture", replay: true, steps: [{ call: CLOCK_REQUEST }, { reply: { result: { ts_us: "<measured>", mono_ns: "<measured>" } } }] };
+  const outcome = withCase(kase, false, (wire) => wire.match(wire.onTheWire(CLOCK_REQUEST)));
+  assert.equal(outcome.error, undefined);
+  assert.equal(typeof outcome.reply.result.ts_us, "number");
+  assert.equal(typeof outcome.reply.result.mono_ns, "number");
+});

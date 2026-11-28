@@ -965,6 +965,18 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1494",
+    implementation: [
+      { file: "packages/plugin-api/wire-case.js", symbol: "const knownReply = (sent) => {" },
+    ],
+    tests: [
+      { file: "packages/plugin-api/test/wire-case.test.mjs", id: "a recording answers a clock request with live readings and writes them to the case as measured" },
+      { file: "packages/plugin-api/test/wire-case.test.mjs", id: "a replay answers a measured clock reading of the case with live readings" },
+    ],
+    expected: "A recording answers a clock request that no case holds with the clock of the answer and writes the readings as measured, and a replay answers a measured clock reading with the clock of the answer.",
+    levels: ["unit"],
+  },
+  {
     id: "F1472",
     implementation: [
       { file: "packages/workbench/test/runtime/page-wire.js", symbol: "export function openPageWire(name, directory = CASE_DIRECTORY) {" },
