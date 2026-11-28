@@ -660,7 +660,7 @@ func (r *Registry) checkRequest(name string, fields map[string]json.RawMessage) 
 // that is not registered is refused by the run, as the page refuses it before its params.
 func (r *Registry) checkParams(name string, params json.RawMessage) error {
 	r.mu.Lock()
-	registered := r.commands[name] != nil || r.later[name] != nil
+	registered := r.commands[name] != nil || r.later[name] != nil || r.laterSurface[name] != nil
 	r.mu.Unlock()
 	if !registered {
 		return nil

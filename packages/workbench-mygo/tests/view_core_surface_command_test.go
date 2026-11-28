@@ -17,7 +17,7 @@ func TestAViewCallOfACoreSurfaceCommandRunsOnTheSurfaceOfTheView(t *testing.T) {
 		ran = on
 		answer(map[string]any{"surface": on}, nil)
 	})
-	reply := viewCall(t, r.f, r.stored, surface, "core.session.end", map[string]any{})
+	reply := viewCall(t, r.f, r.stored, surface, "core.session.end", map[string]any{"session": "s-1"})
 	if reply["error"] != nil || ran != surface {
 		t.Fatalf("the reply is %v and the command ran on %q, want it to run on the surface %q of the view", reply, ran, surface)
 	}
