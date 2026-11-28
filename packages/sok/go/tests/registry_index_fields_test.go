@@ -33,15 +33,16 @@ func registryWithPluginJSON(t *testing.T, plugin string) string {
 	dir := t.TempDir()
 	writeTree(t, dir, map[string]string{
 		"plugins/probe.json": `{"id": "probe", "package": "@scope/plugin-probe", "name": "Probe", "description": "검사용 plugin.",
-			"license": "MIT", "repository": "https://example.invalid/probe", "versions": [{"version": "0.2.0",
+			"license": "MIT", "repository": "https://github.com/soksak-app/probe", "versions": [{"version": "0.2.0",
 			"release": {"url": "file://` + results["plugin"]["release"] + `", "sha256": "` + results["plugin"]["sha256"] + `"},
 			"engines": {"soksak": "^0.0.2"}, "sidecars": {"@scope/sidecar-worker": "^0.1.0"}}]}`,
-		"sidecars/scope-sidecar-worker.json": `{"name": "@scope/sidecar-worker", "repository": "https://example.invalid/worker",
+		"sidecars/scope-sidecar-worker.json": `{"name": "@scope/sidecar-worker", "repository": "https://github.com/soksak-app/worker",
 			"versions": [{"version": "0.1.0", "protocol": 1, "releases": {"` + platform + `":
 			{"url": "file://` + results["sidecar"]["release"] + `", "sha256": "` + results["sidecar"]["sha256"] + `"}}}]}`,
 		"packs/starter.json": `{"name": "starter", "description": "처음 설치하는 plugin.", "plugins": ["probe"]}`,
 		"revoked.json":       `{"plugins": [], "sidecars": []}`,
 	})
+	support.ServeGitHubReleases(t, dir)
 	return dir
 }
 
