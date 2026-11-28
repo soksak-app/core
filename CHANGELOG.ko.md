@@ -29,6 +29,7 @@
 - F1333-2: web workbench의 comment가 settings tab의 보이는 object를 element, command, key, specification anchor로 영어로 가리킨다.
 - F1250-3-4: web 작업 공간의 사이드바와 크기 섹션은 `settingsPages`에서 온다. 섹션 규칙 `minBelowMax`와 `inRange`를 선언하고, 단축키 줄을 없애며, 열기 방식은 Select다.
 - F1250-3-3: web 작업 공간 페이지는 섹션을 `settingsPages`에서 그린다. 프로젝트 폴더는 자기 섹션이다.
+- F1250-4-13-9: 두 host가 선언된 plugin page의 Folder를 그리고, folder 형식 밖의 저장 값을 거부한다.
 - F1316-43: F949와 F955 기능 링크가 F1290-24-5가 옮긴 divider 심볼을 가진 components.go를 가리킨다.
 - F1333-1: mygo workbench의 comment가 settings tab의 보이는 object를 element, command, key, specification anchor로 영어로 가리킨다.
 

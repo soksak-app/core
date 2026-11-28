@@ -43,10 +43,13 @@ function themeRow() {
   return row({ wide: true, control: themeGrid(), key: "theme", extras: marks });
 }
 
-/** The folder control: the path in the text font of the page and the button that chooses another folder (docs/spec/settings.md#controls). */
-function folderControl(key, disabled) {
+/**
+ * The Folder of key: the stored path and the button 찾아보기 that runs command with the key and the scope, which stores the chosen folder
+ * under the key (docs/spec/settings.md#controls).
+ */
+export function folderControl(key, disabled, command = "core.settings.choose-folder") {
   const path = folderPath(String(shownValue(key)));
-  const choose = button("찾아보기", { expose: "core.settings-tab.choose-folder", command: "core.settings.choose-folder", params: { key, scope: writeScope() }, key, disabled });
+  const choose = button("찾아보기", { expose: "core.settings-tab.choose-folder", command, params: { key, scope: writeScope() }, key, disabled });
   return folderBox([path, choose]);
 }
 

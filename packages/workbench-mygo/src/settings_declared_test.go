@@ -35,7 +35,7 @@ func TestAEnvironmentSettingNotDeclaredIsRefusedByName(t *testing.T) {
 func TestAPluginPageWithAComponentMygoDoesNotDrawIsRefusedAlone(t *testing.T) {
 	installed := []byte(`{"plugins":[` +
 		`{"id":"decl","version":"0.0.1","manifest":{"name":"Decl","description":"Decl.","settings":[{"id":"main","label":"Main","description":"Main page.","sections":[{"id":"one","label":"One","items":[` +
-		`{"component":"Toggle","label":"A","key":"flag","default":false},{"component":"Folder","label":"B","key":"dir"}]}]}]}},` +
+		`{"component":"Toggle","label":"A","key":"flag","default":false},{"component":"SetList","label":"B","source":"decl.sets"}]}]}]}},` +
 		`{"id":"ok","version":"0.0.1","manifest":{"name":"Ok","description":"Ok.","settings":[{"id":"main","label":"Main","description":"Main page.","sections":[{"id":"one","label":"One","items":[` +
 		`{"component":"Toggle","label":"A","key":"flag","default":false}]}]}]}}]}`)
 	kept, refused, err := dropUndrawn(installed)
@@ -53,7 +53,7 @@ func TestAPluginPageWithAComponentMygoDoesNotDrawIsRefusedAlone(t *testing.T) {
 	if len(document.Plugins) != 1 || document.Plugins[0].ID != "ok" {
 		t.Fatalf("the plugins that remain are %+v; want only ok", document.Plugins)
 	}
-	want := "settings: plugin decl page main item 1: component Folder is not drawn on mygo"
+	want := "settings: plugin decl page main item 1: component SetList is not drawn on mygo"
 	if len(refused) != 1 || refused[0].Error() != want {
 		t.Fatalf("refusals are %v; want exactly %q", refused, want)
 	}

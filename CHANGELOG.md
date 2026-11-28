@@ -29,6 +29,7 @@
 - F1333-2: The comments of the web workbench name the visible objects of the settings tab by element, command, key or specification anchor in English.
 - F1250-3-4: The web sidebar and size sections of the workspace page come from `settingsPages`; the section rules `minBelowMax` and `inRange` are declared, the shortcut line is removed, and 열기 방식 is a Select.
 - F1250-3-3: The web workspace page draws its sections from `settingsPages`, and the folder of the projects is its own section.
+- F1250-4-13-9: both hosts draw the Folder of a declared plugin page and refuse a stored value outside the folder form.
 - F1316-43: The feature links of F949 and F955 name components.go for the divider symbols that F1290-24-5 moved.
 - F1333-1: The comments of the mygo workbench name the visible objects of the settings tab by element, command, key or specification anchor in English.
 

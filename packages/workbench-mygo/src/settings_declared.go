@@ -280,6 +280,8 @@ func (s *Shell) declaredControl(b *settingsBuilder, item DeclaredItem, key strin
 		return s.stepper(b, key, [2]float64{item.Min, item.Max}, item.Unit, step), nil
 	case "Slider":
 		return s.slide(b, key, [2]float64{item.Min, item.Max}, item.Unit), nil
+	case "Folder":
+		return s.folderControl(b, key, item.Command, false), nil
 	case "Text":
 		if item.Kind == "address" {
 			control := s.textField(b, key, 2048)
@@ -325,13 +327,13 @@ func (s *Shell) declaredControl(b *settingsBuilder, item DeclaredItem, key strin
 }
 
 // declaredDrawnComponents are the components of the set that the renderer of this file draws on a plugin page.
-var declaredDrawnComponents = []string{"Toggle", "Segmented", "Select", "Number", "Slider", "Text", "Button", "Theme", "Chip", "Search", "Order", "Badge", "Status"}
+var declaredDrawnComponents = []string{"Toggle", "Segmented", "Select", "Number", "Slider", "Text", "Button", "Theme", "Chip", "Search", "Order", "Badge", "Status", "Folder"}
 
 // declaredPendingComponents are the item components of the set that the settings tab of mygo does not draw yet. A plugin page that names
 // one is refused by name (dropUndrawn), and the checklist item F1250-4-13 draws each of them. A name in neither list is not an item
 // component: the components that only core pages compose, such as Toast, Menu and Pane, are refused as outside the set, as the reader of
 // plugin.json refuses them (docs/spec/settings.md#declarations).
-var declaredPendingComponents = []string{"SetupStatus", "Folder", "AccountList", "PluginHead", "PluginRow", "InstalledList", "BrowseHead", "BrowseRow",
+var declaredPendingComponents = []string{"SetupStatus", "AccountList", "PluginHead", "PluginRow", "InstalledList", "BrowseHead", "BrowseRow",
 	"SetList", "SetEditor"}
 
 // pluginSettingDefinitions lowers the keyed items of the settings pages of a plugin to the settings that they declare, in the order of
@@ -394,6 +396,8 @@ func lowerDeclaredItem(plugin string, item DeclaredItem) (SettingDefinition, err
 		definition.Type = "order"
 	case "Number", "Slider":
 		definition.Type, definition.Minimum, definition.Maximum = "integer", item.Min, item.Max
+	case "Folder":
+		definition.Type = "folder"
 	case "Text":
 		if item.Kind == "address" {
 			definition.Type = "address"

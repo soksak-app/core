@@ -91,13 +91,18 @@ func (s *Shell) buildWorkspace(b *settingsBuilder) error {
 	return s.buildSidebarRows(b)
 }
 
-// folderRow is the row of projectsFolder: the path, and the browse button that runs core.settings.choose-folder (docs/spec/settings.md#controls).
+// folderRow is the row of projectsFolder, which is global only: its Folder takes no press in the project scope.
 func (s *Shell) folderRow(b *settingsBuilder) settingsRow {
 	const key = "projectsFolder"
+	return settingsRow{name: "프로젝트 폴더", controls: []*SettingsControl{s.folderControl(b, key, "core.settings.choose-folder", s.controlScope(key) != "common")}}
+}
+
+// folderControl is the Folder of key: the stored path, and the button 찾아보기 that runs command with the key and the scope, which stores the
+// chosen folder under the key (docs/spec/settings.md#controls).
+func (s *Shell) folderControl(b *settingsBuilder, key, command string, disabled bool) *SettingsControl {
 	choose := b.add(SettingsControl{Name: "core.settings-tab.choose-folder", Key: text(key), Label: "찾아보기", kind: controlButton,
-		Command: settingCommand("core.settings.choose-folder", map[string]any{"key": key, "scope": s.controlScope(key)}), Disabled: s.controlScope(key) != "common"})
-	path := b.add(SettingsControl{Label: valueText(s.value(key)), kind: controlFolder, browse: choose})
-	return settingsRow{name: "프로젝트 폴더", controls: []*SettingsControl{path}}
+		Command: settingCommand(command, map[string]any{"key": key, "scope": s.controlScope(key)}), Disabled: disabled})
+	return b.add(SettingsControl{Label: valueText(s.value(key)), kind: controlFolder, browse: choose})
 }
 
 // buildSidebarRows builds the group Sidebar and the group Sidebar size of the window sidebars.

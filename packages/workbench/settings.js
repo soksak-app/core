@@ -26,7 +26,7 @@
 
 import { host as bridge } from "@soksak/runtime";
 import { log, surfaces as host } from "./host.js";
-import { checkSidebarReferences, isSettingAddress, settingDeclarations, validateSidebars } from "@soksak/plugin-api";
+import { checkSidebarReferences, isSettingAddress, isSettingFolder, settingDeclarations, validateSidebars } from "@soksak/plugin-api";
 import { effectiveSettings } from "./settings-scope.js";
 import { chooseLink, resolveSidebar } from "./sidebar-sets.js";
 import { TEXT_STEPS, notifyTextSize } from "./text-size.js";
@@ -262,6 +262,9 @@ function validateValue(key, value) {
   }
   if (definition.type === "address" && !isSettingAddress(value)) {
     throw new Error(`Invalid setting ${key}: address value must be empty or an http or https address`);
+  }
+  if (definition.type === "folder" && !isSettingFolder(value)) {
+    throw new Error(`Invalid setting ${key}: folder value must be an absolute path or a path that starts with ~/`);
   }
   if (definition.type === "plugin" && !(typeof value === "string" && /^[a-z][a-z0-9-]*$/.test(value))) {
     throw new Error(`Invalid setting ${key}: plugin value must be a plugin id`);

@@ -7,6 +7,7 @@ import * as set from "./settings-components.js";
 import { badge, button, editable, row, scopeMarks } from "./settings-controls.js";
 import { setupActions, setupControl } from "./components-pages.js";
 import { hideTabError, recordTabError, showTabError } from "./settings-errors.js";
+import { folderControl } from "./settings-pages.js";
 import { setupParts } from "./setup-exposure.js";
 import { missingKinds } from "./setup-parts.js";
 import { accounts } from "./accounts-exposure.js";
@@ -238,6 +239,7 @@ const COMPONENTS = {
   Order: (item, disabled) => ({
     control: set.order({ key: item.key, now: shownValue(item.key), labels: SIDE_NAMES, disabled, scope: writeScope(), ...declaredOrderRows(item) }), wide: true,
   }),
+  Folder: (item, disabled) => ({ control: folderControl(item.key, disabled, item.command) }),
   Theme: (item, disabled) => ({ control: set.theme({ themes: THEMES, now: shownValue("theme"), mode: shownValue("mode"), disabled, scope: writeScope() }), wide: true }),
   Button: (item) => ({
     control: set.button({ label: item.label, variant: item.variant ?? "secondary", size: item.size ?? "md", icon: item.icon ?? null,
