@@ -3,6 +3,7 @@
 
 [한국어](CHANGELOG.ko.md)
 
+- F1217-17-7-3: The core update row and the outdated sidecar rows of the web Installed page are plugin rows with the lead, the accent badge, the meta line and the actions, as the settings spec states.
 - F1239-9: A disabled Toggle, Button and Select dim at their own disabled opacity, and the row of a disabled control keeps its full opacity; the Button check reads the row before the scope change, and the web check of the row and wrapper CSS is added.
 
 - F1353: The check-tests feature links of seven completed items name the symbols and tests their fixes changed, and the plugin-setting contract row and its test claims are in place.

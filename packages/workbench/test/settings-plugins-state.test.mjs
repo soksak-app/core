@@ -36,10 +36,12 @@ test("a held operation shows its error and the action that ends its sessions, an
 test("an outdated service shows its versions and its action, and a service of an undeclared sidecar is ended", async () => {
   await openSettingsTab(ctx);
   await ctx.run("core.settings-tab.nav", { page: "installed" });
-  assert.deepEqual(texts('[data-expose="core.settings-tab.plugins.outdated"] p'), [
-    "@fixture/sidecar-removed: 0.0.5 → 선언 없음",
-    "@fixture/sidecar-service: 0.0.3 → 0.0.7",
+  // Each sidecar row is a plugin row: its meta line names the sidecar and its running version, and its badge the declared version.
+  assert.deepEqual(texts('[data-expose="core.settings-tab.plugins.outdated"] .set-plugin-meta'), [
+    "사이드카 · @fixture/sidecar-removed · v0.0.5",
+    "사이드카 · @fixture/sidecar-service · v0.0.3",
   ]);
+  assert.deepEqual(texts('[data-expose="core.settings-tab.plugins.outdated"] .set-badge'), ["업데이트 선언 없음", "업데이트 0.0.7"]);
   const replace = [...document.querySelectorAll('[data-expose="core.settings-tab.plugins.replace"]')];
   assert.deepEqual(replace.map((el) => el.textContent), ["세션 1개를 끝내고 종료", "세션 2개를 끝내고 적용"]);
   assert.equal(replace[0].dataset.command, "core.plugins.replace");

@@ -209,12 +209,15 @@ function appRows() {
   const busyUpdate = app.operation !== null && (app.operation.state === "staging" || app.operation.state === "applying");
   if (app.operation?.state === "failed") showTabError("core update", app.operation.error);
   else hideTabError("core update");
-  const children = [caption(`core: ${app.version} → ${app.available.version}`)];
+  // The core row is a plugin row with the same parts: the lead, the name with its badge, the meta line and the actions (docs/spec/settings.md#plugins).
+  const head = [plugLab([plugName("core"), badge(`업데이트 ${app.available.version}`, "acc")]), plugMeta(`core · v${app.version}`)];
+  if (busyUpdate) head.push(caption(`${app.available.version} 업데이트 진행 중`));
+  const actions = [];
   if (app.available.release !== null) {
-    children.push(button("릴리스 페이지", { expose: "core.settings-tab.plugins.app-release", command: "core.app.release", params: {}, variant: "ghost" }));
+    actions.push(button("릴리스 페이지", { expose: "core.settings-tab.plugins.app-release", command: "core.app.release", params: {}, variant: "ghost" }));
   }
-  children.push(button("업데이트", { expose: "core.settings-tab.plugins.app-update", command: "core.app.update", params: {}, disabled: busyUpdate || busy(), variant: "sm" }));
-  if (busyUpdate) children.push(caption(`${app.available.version} 업데이트 진행 중`));
+  actions.push(button("업데이트", { expose: "core.settings-tab.plugins.app-update", command: "core.app.update", params: {}, disabled: busyUpdate || busy(), variant: "sm" }));
+  const children = [plugLead([letterMark({ name: "core", id: "core" }), plugHead(head)]), plugActions(actions)];
   const notices = app.incompatible.map((item) => plugCaption(`${item.id} ${item.installed} (${item.range}): ${app.available.version}에 맞는 ${item.compatible ? `최신 버전 ${item.compatible}` : "버전 없음"}`, "core.settings-tab.plugins.incompatible"));
   return [appUpdateRow(children), ...notices];
 }
@@ -225,11 +228,13 @@ function outdatedRows() {
   return pluginOperations.status().outdated.map((item) => {
     const declared = item.installed !== null;
     // default: docs/spec/settings.md#plugins, a running side that the service did not report shows the label previous version.
-    const children = [caption(`${item.sidecar}: ${item.running ?? "이전 버전"} → ${declared ? item.installed : "선언 없음"}`)];
-    children.push(button(`세션 ${item.sessions}개를 끝내고 ${declared ? "적용" : "종료"}`, {
+    // The sidecar row is a plugin row: its name is the sidecar id, since the outdated status names no package (docs/spec/settings.md#plugins).
+    const running = item.running ? `v${item.running}` : "이전 버전";
+    const head = [plugLab([plugName(item.sidecar), badge(`업데이트 ${declared ? item.installed : "선언 없음"}`, "acc")]), plugMeta(`사이드카 · ${item.sidecar} · ${running}`)];
+    const action = button(`세션 ${item.sessions}개를 끝내고 ${declared ? "적용" : "종료"}`, {
       expose: "core.settings-tab.plugins.replace", command: "core.plugins.replace", params: { sidecar: item.sidecar }, key: item.sidecar, disabled: busy(), variant: "sm",
-    }));
-    return outdatedRow({ sidecar: item.sidecar, children });
+    });
+    return outdatedRow({ sidecar: item.sidecar, children: [plugLead([letterMark({ name: item.sidecar, id: item.sidecar }), plugHead(head)]), plugActions([action])] });
   });
 }
 
