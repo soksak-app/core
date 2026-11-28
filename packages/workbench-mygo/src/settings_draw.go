@@ -149,15 +149,18 @@ func (s *Shell) settingsForFrame(c *ui.Context, width, height float32) {
 func (s *Shell) settingsModelNow() (*settingsModel, error) {
 	w := &s.settingsTab
 	key := s.settingsKeyOf(w.locale)
-	if w.model != nil && w.key == key {
-		return w.model, nil
+	if w.model == nil || w.key != key {
+		model, err := s.settingsBuild()
+		if err != nil {
+			return nil, err
+		}
+		w.model, w.key = model, key
 	}
-	model, err := s.settingsBuild()
-	if err != nil {
-		return nil, err
+	// The tab follows the statuses of the shown page only while it is open (docs/spec/settings.md#declarations).
+	if w.open {
+		s.observeSources(w.model.sources)
 	}
-	w.model, w.key = model, key
-	return model, nil
+	return w.model, nil
 }
 
 // settingsKeyOf returns the key of the model of the current state. The plugins are fixed for the life of the window, so len(s.plugins)

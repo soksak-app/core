@@ -1,0 +1,110 @@
+package workbench
+
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"reflect"
+	"slices"
+)
+
+// settingsSource is a status that a data item of the shown plugin page names: its last value and the end of its observation.
+type settingsSource struct {
+	value any
+	stop  func()
+}
+
+// observeSources follows the statuses that the shown model names and ends the observation of every other one, so a status is followed
+// while a page of its items is shown and the settings tab is open (docs/spec/settings.md#declarations). A sent value that differs from
+// the last one rebuilds the model.
+func (s *Shell) observeSources(names []string) {
+	w := &s.settingsTab
+	for name, source := range w.sources {
+		if !slices.Contains(names, name) {
+			source.stop()
+			delete(w.sources, name)
+		}
+	}
+	for _, name := range names {
+		if w.sources[name] != nil {
+			continue
+		}
+		if w.sources == nil {
+			w.sources = map[string]*settingsSource{}
+		}
+		source := &settingsSource{}
+		w.sources[name] = source
+		source.stop = s.registry.Observe(name, nil, false, func(value any) {
+			if reflect.DeepEqual(source.value, value) {
+				return
+			}
+			source.value = value
+			s.settingsInputsChanged()
+		})
+	}
+}
+
+// sourceValue decodes the last value of the status name that a data item of plugin reads in the form of its component, and returns it
+// with its JSON. A status that nothing sent gives ok false. A value outside the form shows its error through sourceRefused and gives ok
+// false, and the next value of the form or no value withdraws that error (docs/spec/settings.md#declarations).
+func sourceValue[T any](s *Shell, b *settingsBuilder, plugin, name, component, form string) (value T, encoded []byte, ok bool, err error) {
+	if !s.registry.isDeclared("status", name) {
+		return value, nil, false, fmt.Errorf("the %s reads %s, which is not a declared status", component, name)
+	}
+	b.model.sources = append(b.model.sources, name)
+	source := s.settingsTab.sources[name]
+	if source == nil || source.value == nil {
+		s.errors.WithdrawFrom(sourceErrorOrigin(name))
+		return value, nil, false, nil
+	}
+	if encoded, err = json.Marshal(source.value); err != nil {
+		return value, nil, false, err
+	}
+	decoder := json.NewDecoder(bytes.NewReader(encoded))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&value); err != nil {
+		s.sourceRefused(plugin, name, component, form, encoded)
+		return value, encoded, false, nil
+	}
+	s.errors.WithdrawFrom(sourceErrorOrigin(name))
+	return value, encoded, true, nil
+}
+
+// sourceErrorOrigin is the source of the shown error of a value of the status name, which a value of the form withdraws.
+func sourceErrorOrigin(name string) string { return "settings source " + name }
+
+// sourceRefused shows the error of a value outside the form of a component through the error display path: the plugin, the status, the
+// component, the form and the value.
+func (s *Shell) sourceRefused(plugin, name, component, form string, encoded []byte) {
+	s.errors.ShowFrom(workbenchErrorPlace, sourceErrorOrigin(name), fmt.Sprintf("plugin %s status %s: the %s reads %s, it has %s", plugin, name, component, form, encoded), "")
+	s.options.Invalidate()
+}
+
+// sourceBadge is one entry of the value of the source of a Badge.
+type sourceBadge struct {
+	Label string `json:"label"`
+	Tone  string `json:"tone"`
+}
+
+// badgeTones are the tones of a Badge; the error color belongs to the error display path (docs/spec/settings.md#controls).
+var badgeTones = []string{"ok", "warn", "acc", "neutral"}
+
+// badgeRow is the row of a Badge item: one badge of each {label, tone} of its source, and no badge while the source has no value.
+func (s *Shell) badgeRow(b *settingsBuilder, item DeclaredItem, plugin string) (settingsRow, error) {
+	row := settingsRow{name: item.Label, description: item.Description}
+	const form = "[{label, tone}]"
+	entries, encoded, ok, err := sourceValue[[]sourceBadge](s, b, plugin, item.Source, "Badge", form)
+	if err != nil || !ok {
+		return row, err
+	}
+	for _, entry := range entries {
+		if entry.Label == "" || !slices.Contains(badgeTones, entry.Tone) {
+			s.sourceRefused(plugin, item.Source, "Badge", form, encoded)
+			return row, nil
+		}
+	}
+	for _, entry := range entries {
+		row.controls = append(row.controls, pluginBadge(b, entry.Label, entry.Tone))
+	}
+	return row, nil
+}
