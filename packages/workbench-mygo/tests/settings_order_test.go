@@ -3,6 +3,8 @@ package workbench_test
 import (
 	"testing"
 
+	"github.com/egoist/mygo/ui"
+
 	workbench "github.com/soksak-app/core/packages/workbench-mygo/src"
 )
 
@@ -17,9 +19,10 @@ func sideKeysOf(f *shellFixture, name string) []string {
 	return keys
 }
 
-// The list of the item sidebarOrder is one Order card: its four rows sit in the card, and no shortcut line is drawn
-// (docs/spec/settings.md#order-rows).
-func TestTheWorkspaceOrderDrawsItsRowsInOneCardWithoutAShortcutLine(t *testing.T) {
+// The list of the item sidebarOrder is one Order card: its four rows sit in the card, and the shortcut line of the design's .lay-cap
+// stands space-2 under the card: each key of core.sidebar.toggle in a key box and its side name, in the fixed order left, right, top,
+// bottom, set-keys-gap-x apart (docs/spec/settings.md#order-rows).
+func TestTheWorkspaceOrderDrawsItsRowsInOneCardWithTheShortcutsBelow(t *testing.T) {
 	f := opened(t)
 	f.run("core.settings-tab.nav", map[string]any{"page": "workspace"})
 	group, ok := labelNodeOf(f.tester.ElementTree(), "사이드바")
@@ -35,9 +38,29 @@ func TestTheWorkspaceOrderDrawsItsRowsInOneCardWithoutAShortcutLine(t *testing.T
 			t.Fatalf("the card of the workspace order does not hold the side %s", side)
 		}
 	}
-	const shortcuts = "⌘B 왼쪽 · ⌥⌘B 오른쪽 · ⇧⌘J 위 · ⌘J 아래"
-	if containsTextOf(card, shortcuts) || containsTextOf(group, shortcuts) {
-		t.Fatal("the shortcut line is drawn, the design does not show it")
+	pairs := [][2]string{{"⌘B", " 왼쪽"}, {"⌥⌘B", " 오른쪽"}, {"⇧⌘J", " 위"}, {"⌘J", " 아래"}}
+	bottom := card.Bounds.Y + card.Bounds.H
+	var previous ui.Rect
+	for index, pair := range pairs {
+		key, ok := textNodeOf(group.Children, pair[0])
+		if !ok || containsTextOf(card, pair[0]) {
+			t.Fatalf("the key %s is not drawn under the card of the workspace order", pair[0])
+		}
+		label, ok := textNodeOf(group.Children, pair[1])
+		if !ok {
+			t.Fatalf("the label %q of the key %s is not drawn", pair[1], pair[0])
+		}
+		if label.Bounds.X != key.Bounds.X+key.Bounds.W {
+			t.Fatalf("the label of %s starts at %v, want right after its key box at %v", pair[0], label.Bounds.X, key.Bounds.X+key.Bounds.W)
+		}
+		if index == 0 {
+			if got := min(key.Bounds.Y, label.Bounds.Y) - bottom; got != 8 {
+				t.Fatalf("the shortcut line is %v under the card, want space-2 (8)", got)
+			}
+		} else if got := key.Bounds.X - (previous.X + previous.W); got != 14 {
+			t.Fatalf("the key %s is %v after the previous pair, want set-keys-gap-x (14)", pair[0], got)
+		}
+		previous = ui.Rect{X: key.Bounds.X, Y: label.Bounds.Y, W: key.Bounds.W + label.Bounds.W, H: label.Bounds.H}
 	}
 }
 

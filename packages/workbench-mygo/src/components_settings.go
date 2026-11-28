@@ -750,13 +750,13 @@ func (s *Shell) drawSettingsGroup(c *ui.Context, group settingsGroup, pane setti
 				})
 			}
 		})
-		// The footer of a sidebar group stays under the box (docs/spec/settings.md#order-rows).
-		if group.footer != "" {
-			ui.Text(c, group.footer).Wrap().LineHeight(pane.lineHeight).TextColor(s.palette.Muted).FontSize(pane.helpSize).Margin(pane.captionGap, 0, 0, 0)
-		}
-		// The caption of a plugin side list holds the badge of the project order and its reset, under the box as the design's lay-cap.
-		if len(group.caption) > 0 {
-			ui.Row(c).Shrink(0).Gap(pane.nameGap).AlignItems(ui.Center).Margin(pane.captionGap, 0, 0, 0).Children(func() {
+		// The line under the box of a side list is the design's .lay-cap: the shortcuts of the workspace group, then the badge of the
+		// project order and its reset, in one wrapping line (docs/spec/settings.md#order-rows).
+		if len(group.keys) > 0 || len(group.caption) > 0 {
+			ui.Row(c).FillWidth().Wrap().GapX(pane.keysGapX).GapY(pane.keysGapY).AlignItems(ui.Center).Margin(pane.keysTop, 0, 0, 0).Children(func() {
+				for _, pair := range group.keys {
+					s.drawKeyPair(c, pair, pane)
+				}
 				for _, control := range group.caption {
 					s.drawControl(c, control, pane)
 				}
@@ -1446,5 +1446,16 @@ func (s *Shell) drawStatusList(c *ui.Context, row settingsRow, pane settingsPane
 				})
 			}
 		})
+	})
+}
+
+// drawKeyPair draws one item of a key line (KeyLine, docs/spec/settings.md#order-rows): the key in the mono font at set-text-kbd in fg2,
+// in a key box with a border of the edge color, the radius set-r-in and the horizontal padding space-1, then a space and the label at
+// set-text-help in fg3, as the design's .lay-cap.
+func (s *Shell) drawKeyPair(c *ui.Context, pair keyPair, pane settingsPane) {
+	ui.Row(c).AlignItems(ui.Center).Children(func() {
+		ui.Text(c, pair.key).NoWrap().Font(s.settingsMono()).FontSize(s.settingsText("set-text-kbd")).LineHeight(pane.lineHeight).
+			Padding(0, pane.kbdPadX, 0, pane.kbdPadX).Radius(pane.kbdR).Border(s.palette.BorderWidth, s.palette.Edge).TextColor(s.palette.Fg2)
+		ui.Text(c, " "+pair.label).NoWrap().LineHeight(pane.lineHeight).FontSize(pane.helpSize).TextColor(s.palette.Fg3)
 	})
 }

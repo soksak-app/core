@@ -1344,9 +1344,6 @@ func TestTheSidebarListIsOneGroupOfFourRowsInTheOrderOfSidebarOrder(t *testing.T
 		if !slices.Equal(rows, want) {
 			t.Fatalf("the rows show %q, want %q", rows, want)
 		}
-		if slices.Contains(texts, sideShortcutCaption) {
-			t.Fatalf("the caption of the shortcuts is drawn in %q, the design does not show it", texts)
-		}
 	}
 	rowsShown([]string{"1", "왼쪽", "2", "오른쪽", "3", "위", "4", "아래"})
 	// A new sidebarOrder moves the rows, their switches and their order buttons with it.
@@ -1361,9 +1358,6 @@ func TestTheSidebarListIsOneGroupOfFourRowsInTheOrderOfSidebarOrder(t *testing.T
 		t.Error("after the new order the first row has an enabled ↑ or a disabled ↓")
 	}
 }
-
-// sideShortcutCaption is the caption of the shortcuts under the sidebar list, which the workspace page no longer draws (docs/spec/settings.md#pages).
-const sideShortcutCaption = "⌘B 왼쪽 · ⌥⌘B 오른쪽 · ⇧⌘J 위 · ⌘J 아래"
 
 // Each setting form has exactly one control of the form (docs/spec/settings.md#controls): a switch, a segment for two or three listed
 // values, a select for more, a slider for a continuous integer and a stepper for a small one. A segment shows one button per value

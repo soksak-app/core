@@ -66,7 +66,30 @@ func ShortcutText(table []Shortcut, name string) (string, error) {
 	if len(keys) > 1 {
 		return "", fmt.Errorf("the shortcut %s has %d keys in shortcuts.json: %s", name, len(keys), strings.Join(keys, ", "))
 	}
-	parts := strings.Split(keys[0], "+")
+	return shortcutKeyTextOf(name, keys[0])
+}
+
+// ShortcutTextOf is the macOS key text of the one entry of table whose command is name and whose params hold param with value, such as
+// ⌘B for core.sidebar.toggle with side left, or "" while its key is empty. No entry or more than one entry is an error that names them.
+func ShortcutTextOf(table []Shortcut, name, param, value string) (string, error) {
+	var keys []string
+	for _, entry := range table {
+		if entry.Command == name && entry.Params[param] == value {
+			keys = append(keys, entry.Key)
+		}
+	}
+	if len(keys) != 1 {
+		return "", fmt.Errorf("the shortcut %s with %s %s has %d entries in shortcuts.json, not one", name, param, value, len(keys))
+	}
+	if keys[0] == "" {
+		return "", nil
+	}
+	return shortcutKeyTextOf(name, keys[0])
+}
+
+// shortcutKeyTextOf is the macOS key text of shortcut, a shortcuts.json key of the shortcut name.
+func shortcutKeyTextOf(name, shortcut string) (string, error) {
+	parts := strings.Split(shortcut, "+")
 	key, modifiers := parts[len(parts)-1], parts[:len(parts)-1]
 	for _, part := range modifiers {
 		if !slices.ContainsFunc(shortcutModifierText, func(pair [2]string) bool { return pair[0] == part }) {

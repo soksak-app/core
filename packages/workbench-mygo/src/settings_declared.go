@@ -176,8 +176,12 @@ func (s *Shell) declaredPage(b *settingsBuilder, page DeclaredPage, plugin strin
 		rows = append(rows, ruleRows...)
 		b.group(section.Label, section.Description, rows...)
 		if sideList {
+			keys, err := s.sideShortcuts()
+			if err != nil {
+				return fmt.Errorf("settings page %s, section %s: %w", page.ID, section.ID, err)
+			}
 			group := &b.model.groups[len(b.model.groups)-1]
-			group.caption, group.order = caption, true
+			group.caption, group.keys, group.order = caption, keys, true
 		}
 	}
 	return nil

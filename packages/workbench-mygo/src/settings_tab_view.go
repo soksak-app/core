@@ -233,8 +233,8 @@ type settingsGroup struct {
 	// preview says that the group is the preview of the cards of the look page: its name is the label of the section, which is not drawn.
 	preview bool
 	rows    []settingsRow
-	// footer is the text under the box of a sidebar group (docs/spec/settings.md#order-rows).
-	footer string
+	// keys are the pairs of the shortcut line under the box of the workspace sidebar group (docs/spec/settings.md#order-rows).
+	keys []keyPair
 	// caption holds the controls of the line under the box of a plugin side list: the badge of the project order and its reset
 	// (docs/spec/settings.md#plugin-page).
 	caption []*SettingsControl
@@ -609,11 +609,30 @@ func (b *settingsBuilder) group(name, text string, rows ...settingsRow) {
 
 // row is a row of one control. A setting that the project overrides adds its reset button in the project tab and its mark in
 // the common tab.
-// sideGroup adds a sidebar group, with the footer text under its box (docs/spec/settings.md#order-rows).
-func (b *settingsBuilder) sideGroup(name, text, footer string, rows ...settingsRow) {
+// sideGroup adds a sidebar group, whose rows stand in the order list (docs/spec/settings.md#order-rows).
+func (b *settingsBuilder) sideGroup(name, text string, rows ...settingsRow) {
 	b.group(name, text, rows...)
-	group := &b.model.groups[len(b.model.groups)-1]
-	group.footer, group.order = footer, true
+	b.model.groups[len(b.model.groups)-1].order = true
+}
+
+// keyPair is one item of a key line: the key text in its key box and the label after it.
+type keyPair struct{ key, label string }
+
+// sideShortcuts are the pairs of the shortcut line of the workspace sidebar group: the key of core.sidebar.toggle for each side in
+// shortcuts.json and the side name, in the fixed order left, right, top, bottom, which does not follow the rows. A side without a key is
+// left out (docs/spec/settings.md#order-rows).
+func (s *Shell) sideShortcuts() ([]keyPair, error) {
+	var pairs []keyPair
+	for _, side := range []string{"left", "right", "top", "bottom"} {
+		key, err := ShortcutTextOf(s.options.Declared.Shortcuts, "core.sidebar.toggle", "side", side)
+		if err != nil {
+			return nil, err
+		}
+		if key != "" {
+			pairs = append(pairs, keyPair{key, sideNames[side]})
+		}
+	}
+	return pairs, nil
 }
 
 func (s *Shell) row(b *settingsBuilder, name string, control *SettingsControl) settingsRow {
