@@ -12,6 +12,7 @@
 - F1217-18-9-8: The default states of the nav item, the off segment choice, the step button, the ghost button and the theme name draw fg2.
 
 - F1290-5-1-12: The badge text stands in the middle of its box, and the name, the plugin page head and its description draw at the tab size of the design.
+- F1217-18-11-1: The card header has the design gap of 8 points and side padding of 10 points.
 - F1217-18-10-4: The group split refusal test derives the drawn height of the card from the declared `head-h`.
 - F1217-18-9-10: The shared primary button fills with the accent in full and draws its label and icon in the accent foreground, and the closed-hint open button is that primary button with the settings gear.
 - F1217-18-10-2: The web name of a group card in its header is drawn in `fg2`.
