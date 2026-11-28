@@ -3,6 +3,8 @@ package host_test
 
 import (
 	"errors"
+	"io"
+	"os"
 	"reflect"
 	"testing"
 
@@ -105,5 +107,29 @@ func TestAStartupFailureQuitNamesItsStepAndError(t *testing.T) {
 	}
 	if errorRecord == nil {
 		t.Fatalf("the application log holds no error record with the text %q", failure.Error())
+	}
+}
+
+// contract: startup.failure.names-step-and-error
+func TestAStartupFailureWritesItsStepAndErrorToStandardError(t *testing.T) {
+	support.UseEventLog(t)
+	failure := errors.New("system notifications: system notifications require the process to run from an application bundle")
+	read, write, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	saved := os.Stderr
+	os.Stderr = write
+	host.StartupFailure("system notifications", failure, func(int) {})
+	os.Stderr = saved
+	if err := write.Close(); err != nil {
+		t.Fatal(err)
+	}
+	out, err := io.ReadAll(read)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := "startup: " + failure.Error() + "\n"; string(out) != want {
+		t.Fatalf("standard error of the startup failure = %q, want %q", out, want)
 	}
 }
