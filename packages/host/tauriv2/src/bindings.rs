@@ -36,7 +36,7 @@ use soksak_host::workspace;
 
 /// The commands that a surface webview may call: the set that the page wire of a surface grants (apps/tauriv2/runtime/index.js,
 /// surfaceWire). A plugin view and a document surface share the label prefix, so both get this set. The check is
-/// `served_to_surface`, and the test `surface_test` keeps this table equal to the wire.
+/// `served_to_surface`, and the test `the_allowlist_equals_the_command_set_of_the_surface_wire` keeps this table equal to the wire.
 pub(crate) const SURFACE_COMMANDS: &[&str] = &[
     "theme",
     "sidecar_send",

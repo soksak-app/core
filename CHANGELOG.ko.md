@@ -8,6 +8,7 @@
 - F1431-1: 규칙이 있는 섹션의 키가 바뀌면 `ruledSection`으로 그 섹션을 다시 그리며, 줄과 고치기 버튼을 보이고 다른 행은 다시 그리지 않는다.
 - F1431: 웹 설정 페이지는 선언 섹션의 `rules`를 `ruledSection`으로 그리며, 섹션 이름 `sidebar-size`를 적던 페이지 함수 `sizeGroup`은 지웠다.
 - F1434: host의 어떤 부분도 요청하지 않은 quit의 `exit-request` record는 source `framework`를 담고, 모든 `exit-request` record는 `windows`와 `ready`를 담는다. Go와 Rust의 record test가 두 값을 고정한다.
+- F1385-6: 폴더 grant와 secret setting 기록은 열린 하위 항목을 남은 일로 적고, Tauri surface 명령 수는 22다.
 - F1432: sok Go의 accounts와 programs manifest fixture가 `maker`를 가지며, Go 테스트와 Rust 테스트가 plugin page의 SetupStatus 거부를 spec 문구 `component SetupStatus reads a core status and is not allowed on a plugin page`로 고정한다.
 - F1429-2: Rust host는 view webview에서 오는 window `sidecarSend`를 `view sidecar sends require their original source generation`로 거부한다. Go host가 쓰는 문구다.
 - F1433: mygo 설정 테스트는 F1313-8이 선언한 mode의 Select를 검증하고, 세그먼트 테스트는 페이지의 두 값 Segmented인 focusInd를 쓴다. 렌더 필드 테스트는 selection과 글리프 색이 동률이라 가장 많은 색 대신 샘플에 selection 색이 있는지 검사한다.
