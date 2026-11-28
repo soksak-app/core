@@ -300,6 +300,29 @@ lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-rang
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F1298-2-1",
+    implementation: [
+      { file: "packages/host/rust/src/documents.rs", symbol: "pub fn capture_result(reply: &str) -> Result<CaptureResult, String> {" },
+      { file: "packages/host/rust/src/documents.rs", symbol: "pub fn capture_id() -> String {" },
+      { file: "packages/host/rust/src/documents.rs", symbol: "let parsed: Reply = serde_json::from_str(reply).map_err(|_| invalid())?;" },
+    ],
+    tests: [
+      { file: "packages/host/tauriv2/src/document_capture_test.rs", id: "a_capture_mode_outside_the_contract_is_refused_before_the_region_is_read" },
+      { file: "packages/host/tauriv2/src/document_capture_test.rs", id: "a_still_or_scroll_capture_needs_no_field" },
+      { file: "packages/host/tauriv2/src/document_capture_test.rs", id: "a_sequence_without_an_interval_is_refused_with_the_interval_error" },
+      { file: "packages/host/tauriv2/src/document_capture_test.rs", id: "a_sequence_without_a_bound_is_refused_with_the_bound_error" },
+      { file: "packages/host/tauriv2/src/document_capture_test.rs", id: "a_valid_sequence_is_refused_by_the_rust_host_with_the_mode_name" },
+      { file: "packages/host/tauriv2/src/document_capture_test.rs", id: "a_frames_reply_with_a_count_is_the_result_of_a_sequence" },
+      { file: "packages/host/tauriv2/src/document_capture_test.rs", id: "a_frames_reply_without_a_count_or_a_count_without_frames_is_an_invalid_reply" },
+      { file: "packages/host/tauriv2/src/document_capture_test.rs", id: "a_path_reply_is_the_path_of_the_png" },
+      { file: "packages/host/tauriv2/src/document_capture_test.rs", id: "an_error_reply_is_the_refusal_with_its_text" },
+      { file: "packages/host/tauriv2/src/document_capture_test.rs", id: "an_empty_path_an_empty_object_and_a_reply_that_is_not_json_are_invalid_replies" },
+      { file: "packages/host/tauriv2/src/document_capture_test.rs", id: "each_capture_gets_a_32_character_lowercase_hexadecimal_id" },
+    ],
+    expected: "A documentCapture reply of native is a path, a refusal or the frames of a sequence. An empty path, a reply without its fields, or a reply that is not JSON is an invalid reply. The capture id is 32 lowercase hexadecimal characters, and a sequence is validated before the Rust host refuses it.",
+    levels: ["unit"],
+  },
+  {
     id: "F1398",
     implementation: [
       { file: "packages/plugin-api/testing.js", symbol: "window.IntersectionObserver = class {" },

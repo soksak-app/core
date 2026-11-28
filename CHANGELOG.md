@@ -44,6 +44,7 @@
 - F1259-5-3: The window check e2e/component-sheet-hosts.test.mjs captures the component sheet in mygo, Wails and Tauri, light and dark, at 1200 by 800, and compares the element sizes across the hosts within 0.5. It runs as make test-app-component-sheet-hosts and has not run yet.
 - F1290-23-10: A row of the mygo project home has the box of the design: the padding 7 8 7 12, a height of at least 48 and unwrapped meta lines.
 - F1227-5-2c: The Go host test checks that each name of `surfaceHostCalls` has a Host binding. The Red run with a name without a binding failed.
+- F1298-2-1: The shared documents module checks a sequence capture option before its refusal, parses a native capture reply into a path, frames or an invalid reply, and mints the capture id in `capture_id`; the tauriv2 host tests these contract cases.
 - F1227-5-2b: The mygo host test declares the contract case `settings.secret.host-calls` and checks that the host call map serves `secretSet`, `secretGet` and `secretDelete`. The Red run without `secretGet` failed.
 - F1227-5-2b: The Go host and the mygo adapter bind `secretSet`, `secretGet` and `secretDelete` to the keychain store; a plugin id or key that does not match its form is refused before the store is called. The Red tests did not compile before `secret.go` existed.
 - F1250-3-3-2: A declared Select of a core page, such as 열기 방식 and 폰트, is the Select of the design on web; F1313-4 to F1313-6 follow the design.

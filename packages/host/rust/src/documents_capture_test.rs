@@ -15,7 +15,12 @@ fn request(options: Option<&str>) -> Request {
         stream: String::new(),
         handle: None,
         interaction_state: None,
-        options: options.map(|mode| CaptureOptions { mode: mode.into() }),
+        options: options.map(|mode| CaptureOptions {
+            mode: mode.into(),
+            every: Some(100),
+            count: Some(2),
+            for_: None,
+        }),
     }
 }
 

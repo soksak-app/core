@@ -75,10 +75,27 @@ pub struct Request {
     pub options: Option<CaptureOptions>,
 }
 
-/// The options argument of documentCapture. Native serves the still and scroll modes, so any other mode is refused.
+/// The options argument of documentCapture. Native serves the still and scroll modes, so a sequence is validated and then refused,
+/// and any other mode is refused.
 #[derive(Clone, Debug, Deserialize)]
 pub struct CaptureOptions {
     pub mode: String,
+    /// The interval of a sequence, above zero.
+    #[serde(default)]
+    pub every: Option<i64>,
+    /// The frame count of a sequence, above zero when `for` is absent.
+    #[serde(default)]
+    pub count: Option<i64>,
+    /// The duration of a sequence, above zero when `count` is absent.
+    #[serde(default, rename = "for")]
+    pub for_: Option<i64>,
+}
+
+/// The reply of native to a capture: the path of the written PNG, or the frames of a sequence.
+#[derive(Clone, Debug, PartialEq)]
+pub enum CaptureResult {
+    Path(String),
+    Frames { frames: Vec<String>, count: u64 },
 }
 
 /// The reply of documentQuery: whether the region plays audible media, whether capture is active and whether a frame holds a
@@ -2916,19 +2933,64 @@ pub fn zoom(webview: &Webview, request: Request) -> Result<(), String> {
     })
 }
 
-/// The capture options of a request as the JSON object that native reads. Native serves the still and scroll modes, so a request
-/// without options or with any other mode is refused before the region is read.
+/// The capture options of a request as the JSON object that native reads. A request without options, or with a mode outside
+/// still, sequence and scroll, is refused before the region is read. A sequence is validated, and then refused because the Rust
+/// hosts do not serve it yet (docs/spec/host-contract.md, documents.capture.sequence-native).
 pub fn capture_options_json(request: &Request) -> Result<String, String> {
-    let mode = match &request.options {
-        Some(options) => options.mode.as_str(),
+    let options = match &request.options {
+        Some(options) => options,
         None => return Err("document capture needs options with a mode".into()),
     };
-    if mode != "still" && mode != "scroll" {
-        return Err(format!(
+    match options.mode.as_str() {
+        "still" | "scroll" => Ok(serde_json::json!({ "mode": options.mode }).to_string()),
+        "sequence" => {
+            if options.every.unwrap_or(0) <= 0 {
+                return Err("sequence capture needs every above zero".into());
+            }
+            if options.count.unwrap_or(0) <= 0 && options.for_.unwrap_or(0) <= 0 {
+                return Err("sequence capture needs count or for above zero".into());
+            }
+            Err("document capture mode sequence is not implemented by the host".into())
+        }
+        mode => Err(format!(
             "document capture mode {mode} is not implemented by the host"
-        ));
+        )),
     }
-    Ok(serde_json::json!({ "mode": mode }).to_string())
+}
+
+/// The reply of native to a capture (docs/spec/host-contract.md, documents.capture.reply and documents.capture.frames-reply).
+/// `{error}` is the refusal with its text. `{path}` is the non-empty path of the PNG. `{frames, count}` is the result of a
+/// sequence. Every other reply, and a reply that is not JSON, is an invalid reply.
+pub fn capture_result(reply: &str) -> Result<CaptureResult, String> {
+    #[derive(Deserialize)]
+    struct Reply {
+        path: Option<String>,
+        error: Option<String>,
+        frames: Option<Vec<String>>,
+        count: Option<u64>,
+    }
+    let invalid = || format!("document capture answered an invalid reply: {reply}");
+    let parsed: Reply = serde_json::from_str(reply).map_err(|_| invalid())?;
+    if let Some(error) = parsed.error {
+        return Err(error);
+    }
+    if let Some(frames) = parsed.frames {
+        return match (parsed.count, parsed.path) {
+            (Some(count), None) => Ok(CaptureResult::Frames { frames, count }),
+            _ => Err(invalid()),
+        };
+    }
+    match (parsed.path, parsed.count) {
+        (Some(path), None) if !path.is_empty() => Ok(CaptureResult::Path(path)),
+        _ => Err(invalid()),
+    }
+}
+
+/// The id of a capture: 16 random bytes as 32 lowercase hexadecimal characters.
+pub fn capture_id() -> String {
+    let mut bytes = [0u8; 16];
+    getrandom::fill(&mut bytes).expect("the random source of the system gives no bytes");
+    bytes.iter().map(|byte| format!("{byte:02x}")).collect()
 }
 
 /// Starts the still capture of a document region (docs/spec/native-surfaces.md#region-capture). The call replies at once with the
@@ -2938,9 +3000,7 @@ pub fn capture_options_json(request: &Request) -> Result<String, String> {
 pub fn capture(window: &Window, webview: &Webview, request: Request) -> Result<String, String> {
     let options = capture_options_json(&request)?;
     let platform = platform::current()?;
-    let mut bytes = [0u8; 16];
-    getrandom::fill(&mut bytes).expect("the random source of the system gives no bytes");
-    let id: String = bytes.iter().map(|byte| format!("{byte:02x}")).collect();
+    let id = capture_id();
     let directory = window
         .state::<crate::workspace::Workspace>()
         .directory()
@@ -2970,14 +3030,16 @@ pub fn capture(window: &Window, webview: &Webview, request: Request) -> Result<S
     Ok(id)
 }
 
-/// The payload of the document-capture event: the path of the image, or the error text of the failure.
+/// The payload of the document-capture event: the path of the image, the frames of a sequence, or the error text of the failure.
 fn capture_payload(surface: &str, document: &str, id: &str, reply: &str) -> Value {
-    let parsed: Value = serde_json::from_str(reply)
-        .unwrap_or_else(|error| json!({"error": format!("capture reply is not JSON: {error}")}));
-    match parsed.get("path").and_then(Value::as_str) {
-        Some(path) => json!({"surface": surface, "document": document, "id": id, "path": path}),
-        None => json!({"surface": surface, "document": document, "id": id,
-            "error": parsed.get("error").and_then(Value::as_str).unwrap_or("capture reply has neither path nor error")}),
+    match capture_result(reply) {
+        Ok(CaptureResult::Path(path)) => {
+            json!({"surface": surface, "document": document, "id": id, "path": path})
+        }
+        Ok(CaptureResult::Frames { frames, count }) => {
+            json!({"surface": surface, "document": document, "id": id, "frames": frames, "count": count})
+        }
+        Err(error) => json!({"surface": surface, "document": document, "id": id, "error": error}),
     }
 }
 

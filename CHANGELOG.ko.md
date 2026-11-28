@@ -44,6 +44,7 @@
 - F1259-5-3: 창 검증 e2e/component-sheet-hosts.test.mjs는 mygo, Wails, Tauri에서 밝음과 어두움, 1200×800의 컴포넌트 시트를 캡처하고, 호스트 사이의 요소 크기를 0.5 이내로 비교한다. make test-app-component-sheet-hosts로 실행하며 아직 실행하지 않았다.
 - F1290-23-10: mygo 프로젝트 home의 행이 디자인의 상자를 가진다: 여백 7 8 7 12, 48 이상의 높이, 줄바꿈 없는 메타 줄.
 - F1227-5-2c: Go 호스트 테스트가 `surfaceHostCalls`의 각 이름이 Host binding을 가지는지 확인한다. binding이 없는 이름을 넣은 Red 실행은 실패했다.
+- F1298-2-1: 공유 documents module은 sequence capture 옵션을 거부 전에 검사하고, native capture 응답을 path, frames 또는 잘못된 응답으로 파싱하며, `capture_id`에서 capture id를 만든다. tauriv2 host가 이 계약 사례를 test한다.
 - F1227-5-2b: mygo 호스트 테스트가 계약 case `settings.secret.host-calls`를 선언하고, host call map이 `secretSet`, `secretGet`, `secretDelete`를 제공하는지 확인한다. `secretGet`을 뺀 Red 실행은 실패했다.
 - F1227-5-2b: Go 호스트와 mygo 어댑터가 `secretSet`, `secretGet`, `secretDelete`를 키체인 저장소에 묶는다. 형식에 맞지 않는 plugin id나 key는 저장소를 부르기 전에 거부한다. Red 테스트는 `secret.go`가 없을 때 컴파일되지 않았다.
 - F1250-3-3-2: 열기 방식과 폰트처럼 core 페이지의 선언된 Select가 웹에서 디자인의 Select다. F1313-4부터 F1313-6은 디자인을 따른다.
