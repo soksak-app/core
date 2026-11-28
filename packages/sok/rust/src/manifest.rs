@@ -2147,8 +2147,8 @@ fn check_setting_component(
             if component == "Segmented" && !(2..=3).contains(&values.len()) {
                 return Err(at("component Segmented takes 2 or 3 values"));
             }
-            if component == "Select" && values.len() < 4 {
-                return Err(at("component Select takes 4 or more values"));
+            if component == "Select" && values.len() < 2 {
+                return Err(at("component Select takes 2 or more values"));
             }
             // The values are all text or all finite numbers. seen holds each value by its kind and value, and forms holds its text
             // form, which an icon key names (docs/spec/settings.md#declarations).

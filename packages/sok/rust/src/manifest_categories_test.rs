@@ -153,3 +153,34 @@ fn plugin_setting_refuses_a_default_an_unknown_category_and_an_absent_category()
         "plugin probe: plugin.json settings: page probe, section main, item 0: component Select needs values"
     );
 }
+
+/// The values of a setting item: count values with the value names value0, value1 and so on.
+fn setting_values(count: usize) -> Value {
+    Value::Array(
+        (0..count)
+            .map(|i| json!({"value": format!("value{i}"), "label": format!("Value {i}")}))
+            .collect(),
+    )
+}
+
+// contract: plugins.setting.select-takes-two-or-more-values
+#[test]
+fn plugin_setting_select_takes_two_or_more_values_and_segmented_two_or_three() {
+    let with = |component: &str, count: usize| {
+        let mut manifest = setting_with(json!({"component": component, "key": "probe.value", "label": "Value",
+            "description": "Choose.", "default": "value0", "values": setting_values(count)}));
+        manifest["maker"] = json!("soksak");
+        manifest
+    };
+    validate_manifest(&with("Select", 3)).unwrap();
+    validate_manifest(&with("Select", 2)).unwrap();
+    assert_eq!(
+        validate_manifest(&with("Select", 1)).unwrap_err(),
+        "plugin probe: plugin.json settings: page probe, section main, item 0: component Select takes 2 or more values"
+    );
+    validate_manifest(&with("Segmented", 3)).unwrap();
+    assert_eq!(
+        validate_manifest(&with("Segmented", 4)).unwrap_err(),
+        "plugin probe: plugin.json settings: page probe, section main, item 0: component Segmented takes 2 or 3 values"
+    );
+}
