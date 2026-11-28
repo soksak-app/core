@@ -137,14 +137,14 @@
     }
   ],
   "variables": {
-    "root-prj-one": {
-      "type": "string",
-      "example": "/work/one",
-      "source": "page"
-    },
     "root-prj-missing": {
       "type": "string",
       "example": "/work/missing",
+      "source": "page"
+    },
+    "root-prj-one": {
+      "type": "string",
+      "example": "/work/one",
       "source": "page"
     },
     "appearance": {

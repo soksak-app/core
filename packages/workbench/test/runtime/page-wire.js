@@ -24,9 +24,13 @@ const CHANGE_MEMBERS = {
   frame: ["view"],
   // The workspace document of the recording: its value replaces the members that it names in the seeded workspace.
   workspace: [],
+  // The window state that the host reports beside the stored files: each member replaces the member of the seeded state.
+  window: [],
 };
 // The stored files of the workspace that a workspace change writes before its notice: each member is the stored form of one file.
 const WORKSPACE_MEMBERS = ["settings", "projects", "plugin-data", "projectFiles"];
+// The window state members that the host reports beside the stored files (geometry, open and settingsError of the seed).
+const WINDOW_MEMBERS = ["geometry", "open", "settingsError"];
 
 export const SHAPE = {
   // The reply that a test declares for a call of a recording, by its reply key (declareRecordedReply); undefined when none is declared.
@@ -71,6 +75,9 @@ export const SHAPE = {
       if (!("value" in change)) fail(`${where} change must have a value`);
       if (change.state === "workspace" && (typeof change.value !== "object" || change.value === null || Array.isArray(change.value) || Object.keys(change.value).some((member) => !WORKSPACE_MEMBERS.includes(member)))) {
         fail(`${where} workspace change must hold the stored files ${WORKSPACE_MEMBERS.join(", ")}`);
+      }
+      if (change.state === "window" && (typeof change.value !== "object" || change.value === null || Array.isArray(change.value) || Object.keys(change.value).some((member) => !WINDOW_MEMBERS.includes(member)))) {
+        fail(`${where} window change must hold the window state ${WINDOW_MEMBERS.join(", ")}`);
       }
       for (const member of CHANGE_MEMBERS[change.state]) {
         if (typeof change[member] !== "string" || change[member] === "") fail(`${where} change ${change.state} must name its ${member}`);
@@ -635,10 +642,10 @@ export function openPageWire(name, directory = CASE_DIRECTORY) {
     on,
     calls,
     /** Seeds the stored workspace of a recording with the snapshot that the test starts the page with. */
-    seedWorkspace(workspace) {
-      storedWorkspace = snapshotOf(workspace);
+    seedWorkspace({ geometry, open, settingsError, ...documents }) {
+      storedWorkspace = snapshotOf(documents);
       // The window state of the seed (the geometry, the open tabs and a refused settings file) is not a stored document: the host reports it beside them.
-      for (const key of ["geometry", "open", "settingsError"]) if (workspace[key] !== undefined) storedWorkspace[key] = structuredClone(workspace[key]);
+      for (const [key, value] of Object.entries({ geometry, open, settingsError })) if (value !== undefined) storedWorkspace[key] = structuredClone(value);
       // Each seeded project root is a seeded value: the page receives the root, and a recording writes it as root-<id>.
       for (const project of storedWorkspace.projects) wire.seedVariable(`root-${project.id}`, { type: "string", example: project.root });
     },
@@ -664,7 +671,7 @@ export function openPageWire(name, directory = CASE_DIRECTORY) {
       if (recording) {
         wire.recordChange(change);
         // A change replaces the members it names in the workspace that the recording answers from, so later reads hold the change.
-        if (storedWorkspace !== null && change.state === "workspace") Object.assign(storedWorkspace, structuredClone(change.value));
+        if (storedWorkspace !== null && (change.state === "workspace" || change.state === "window")) Object.assign(storedWorkspace, structuredClone(change.value));
         return structuredClone(change);
       }
       const step = wire.peek();

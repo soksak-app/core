@@ -8,6 +8,11 @@
       "type": "string",
       "example": "/work/one",
       "source": "page"
+    },
+    "tab-bytes": {
+      "type": "number",
+      "example": 2,
+      "source": "host"
     }
   },
   "start": "start-299c683e",
@@ -58,7 +63,7 @@
           "pluginData": {},
           "geometry": {
             "x": 1,
-            "y": 2,
+            "y": "$tab-bytes",
             "width": 300,
             "height": 200
           },
