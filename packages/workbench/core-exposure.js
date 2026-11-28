@@ -52,7 +52,7 @@ import { audit, onBinding } from "./commands.js";
 import { onTextScope } from "./text-size.js";
 import { onSectionsChange, sectionDrawn, selectSection, sidebarsState } from "./sidebar-sections.js";
 import { noticeTargetOfTab, notificationStore, onTabReports, reportPageNotice, tabError, tabFooter, tabLabel, tabModified } from "./tab-reports.js";
-import { appUpdate, followActivation, followPluginChanges, followSidecarChanges, onPluginOperations, pluginOperations } from "./installed-plugins.js";
+import { appUpdate, followActivation, followFolderChanges, followPluginChanges, followSidecarChanges, onPluginOperations, pluginOperations } from "./installed-plugins.js";
 import { followOutdatedSidecars } from "./sidecar-outdated.js";
 import { pageIdentity } from "./page-identity.js";
 import { PLACEMENT_LAST, placementLast } from "./page-layout.js";
@@ -653,6 +653,7 @@ export async function installCoreExposure({ home, renames, chrome, drawn, memory
   onSectionsChange(coreChanged);
   onPluginOperations(coreChanged);
   followSidecarChanges();
+  followFolderChanges();
   followOutdatedSidecars({ store: notificationStore(), targetOf: noticeTargetOfTab });
   followActivation();
   onTabReports(coreChanged);

@@ -85,6 +85,14 @@ export function followActivation() {
   }
 }
 
+/**
+ * On plugins-folders-changed from the host, reads the plugin state again, so the state holds the new folder count
+ * (docs/spec/installation.md#plugin-operations-in-the-application). The read reports its failure as the error of the state.
+ */
+export function followFolderChanges() {
+  if (host) host.on("plugins-folders-changed", () => pluginOperations.refresh());
+}
+
 /** On sidecars-changed from the host, reads the outdated sidecars again (docs/spec/installation.md). */
 export function followSidecarChanges() {
   if (host) host.on("sidecars-changed", () => pluginOperations.refreshOutdated());

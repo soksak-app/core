@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-28
+- F1332: The web page reads the plugin state again on plugins-folders-changed, so the state that it shows holds the new folder count.
 - F1316-35: F1319 is a non-capability completion like F1316, so the completed-item audit does not require a feature link for it.
 - F1290-22-7: The keys of the footer hint of the web project home take the fg2 color, as the design launcher does.
 - F1217-9-2-3: The fixture plugin.json files of core and the manifests of the events check test declare the maker soksak fixtures.
