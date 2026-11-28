@@ -1,0 +1,47 @@
+package host
+
+import (
+	"bytes"
+	"os"
+	"os/exec"
+	"strings"
+	"testing"
+	"time"
+)
+
+// mainThreadChildEnv selects the child run of TestMainThreadStepFailureEndsTheRunWithItsReason.
+const mainThreadChildEnv = "SOKSAK_MAIN_THREAD_FAILURE_CHILD"
+
+// TestMainThreadStepFailureEndsTheRunWithItsReason runs a testing failure inside a runOnMainThread step in a child process. The
+// child must end with the reason: a step that never returns ends the main run loop, and every later step would wait forever. The
+// parent bounds its wait so that a child that does not end fails this test with the child output, instead of blocking the run.
+// The guard ends the child with its reason and does not print the text of the testing call: the test process ends before the
+// testing package writes its log.
+func TestMainThreadStepFailureEndsTheRunWithItsReason(t *testing.T) {
+	if os.Getenv(mainThreadChildEnv) == "fatal" {
+		runOnMainThread(func() { t.Fatal("failure inside a main-thread step") })
+		t.Error("the step returned after its failure")
+		return
+	}
+	child := exec.Command(os.Args[0], "-test.run=^TestMainThreadStepFailureEndsTheRunWithItsReason$")
+	child.Env = append(os.Environ(), mainThreadChildEnv+"=fatal")
+	var output bytes.Buffer
+	child.Stdout, child.Stderr = &output, &output
+	if err := child.Start(); err != nil {
+		t.Fatal(err)
+	}
+	ended := make(chan error, 1)
+	go func() { ended <- child.Wait() }()
+	select {
+	case err := <-ended:
+		if err == nil {
+			t.Fatalf("the child passed although its step failed: %s", output.String())
+		}
+		if !strings.Contains(output.String(), "ended without returning") {
+			t.Fatalf("the child output lacks the reason of the end: %s", output.String())
+		}
+	case <-time.After(30 * time.Second):
+		_ = child.Process.Kill()
+		t.Fatalf("the child did not end within 30 s after its step failed; output: %s", output.String())
+	}
+}

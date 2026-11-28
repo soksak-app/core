@@ -1,6 +1,7 @@
 package host
 
 import (
+	"fmt"
 	"os"
 	"runtime"
 	"sync"
@@ -34,8 +35,18 @@ func runOnMainThread(task func()) {
 	done := make(chan struct{})
 	mainThread.Lock()
 	mainThread.steps = append(mainThread.steps, func() {
-		defer close(done)
+		returned := false
+		defer func() {
+			// A task that does not return ends the goroutine of the main run loop (testing.T.Fatal, FailNow and SkipNow do so), and
+			// then no step runs again, so each later runOnMainThread would wait forever. The process ends with the reason instead.
+			if !returned {
+				fmt.Fprintln(os.Stderr, "a task of runOnMainThread ended without returning: a testing failure must not run on the main thread")
+				os.Exit(1)
+			}
+			close(done)
+		}()
 		task()
+		returned = true
 	})
 	mainThread.Unlock()
 	mainThread.signal(mainThread.source)

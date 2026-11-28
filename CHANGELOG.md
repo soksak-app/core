@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-28
+- F1344: A testing failure inside a runOnMainThread step ends the test process with its reason instead of waiting forever.
 
 - F1290-5-1-8: The description under the page title of a settings page is 12 points in mygo, the design size of `set-text-sm`; it was 11 points.
 

@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-28
+- F1344: runOnMainThread step 안의 testing 실패는 영원히 기다리지 않고 그 이유로 테스트 프로세스를 끝낸다.
 
 - F1290-5-1-8: mygo의 설정 페이지 제목 아래 설명을 디자인의 `set-text-sm` 크기인 12 point로 바꾼다. 이전 설명은 11 point였다.
 
