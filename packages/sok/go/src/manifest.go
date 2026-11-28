@@ -2005,6 +2005,12 @@ func checkSettingItem(where, section string, index int, raw any, declared []stri
 		if component == "BrowseRow" && len(commands) != 3 {
 			return settingError(where, place, "component BrowseRow needs the three commands install, open and more")
 		}
+		if component == "PluginHead" && len(commands) != 6 {
+			return settingError(where, place, "component PluginHead needs the six commands search, filter, update-all, release, app-update and replace")
+		}
+		if component == "InstalledList" && len(commands) != 6 {
+			return settingError(where, place, "component InstalledList needs the six commands install, update, enable, disable, open and browse")
+		}
 		// Each position names a command the plugin exposes; the position carries the role (docs/spec/settings.md#controls).
 		if component == "AccountList" || component == "SetupStatus" {
 			for position, name := range commands {

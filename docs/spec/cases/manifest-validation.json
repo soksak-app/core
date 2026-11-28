@@ -13127,7 +13127,12 @@
                     "label": "Head",
                     "source": "probe.head",
                     "commands": [
-                      "probe.toggle"
+                      "probe.search",
+                      "probe.filter",
+                      "probe.update-all",
+                      "probe.release",
+                      "probe.app-update",
+                      "probe.replace"
                     ]
                   }
                 ]
@@ -13219,7 +13224,12 @@
                     "label": "Installed",
                     "source": "probe.installed",
                     "commands": [
-                      "probe.toggle"
+                      "probe.install",
+                      "probe.update",
+                      "probe.enable",
+                      "probe.disable",
+                      "probe.open",
+                      "probe.browse"
                     ]
                   }
                 ]
@@ -15203,6 +15213,101 @@
       "error": "plugin probe: plugin.json settings: page probe, section main, item 0: component BrowseRow needs the three commands install, open and more"
     },
     {
+      "id": "settings-props.plugin-head-commands-count",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "description": "Main section.",
+                "items": [
+                  {
+                    "component": "PluginHead",
+                    "label": "Installed head",
+                    "source": "probe.catalog",
+                    "commands": [
+                      "probe.search",
+                      "probe.filter"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": false,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ],
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: component PluginHead needs the six commands search, filter, update-all, release, app-update and replace"
+    },
+    {
+      "id": "settings-props.installed-list-commands-count",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "description": "Main section.",
+                "items": [
+                  {
+                    "component": "InstalledList",
+                    "label": "Installed list",
+                    "source": "probe.catalog",
+                    "commands": [
+                      "probe.install"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": false,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ],
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: component InstalledList needs the six commands install, update, enable, disable, open and browse"
+    },
+    {
       "id": "settings-props.account-list-source-missing",
       "manifest": {
         "maker": "soksak",
@@ -16331,9 +16436,226 @@
       ],
       "error": "plugin probe: plugin.json settings: page probe, section main, item 0: note must be focus"
     },
-    {"id": "settings.warn-if-declared-value", "manifest": {"maker": "soksak", "id": "probe", "name": "Probe", "description": "Sample.", "surface": {"composition": {"kind": "view", "page": "ui/page.html"}}, "mark": "P", "icon": "<svg></svg>", "settings": [{"id": "probe", "label": "Probe", "description": "Probe settings.", "sections": [{"id": "main", "label": "Main", "items": [{"component": "Segmented", "key": "x", "label": "L", "default": "a", "values": [{"value": "a", "label": "A"}, {"value": "b", "label": "B"}], "warnIf": "b", "warn": "All members run commands without confirmation."}]}]}]}, "accepted": true, "packageFiles": ["plugin.json", "ui/page.html"]},
-    {"id": "settings.warn-if-not-a-value", "manifest": {"maker": "soksak", "id": "probe", "name": "Probe", "description": "Sample.", "surface": {"composition": {"kind": "view", "page": "ui/page.html"}}, "mark": "P", "icon": "<svg></svg>", "settings": [{"id": "probe", "label": "Probe", "description": "Probe settings.", "sections": [{"id": "main", "label": "Main", "items": [{"component": "Segmented", "key": "x", "label": "L", "default": "a", "values": [{"value": "a", "label": "A"}, {"value": "b", "label": "B"}], "warnIf": "c", "warn": "Warning."}]}]}]}, "accepted": false, "error": "plugin probe: plugin.json settings: page probe, section main, item 0: warnIf must be one of values", "packageFiles": ["plugin.json", "ui/page.html"]},
-    {"id": "settings.warn-without-warn-if", "manifest": {"maker": "soksak", "id": "probe", "name": "Probe", "description": "Sample.", "surface": {"composition": {"kind": "view", "page": "ui/page.html"}}, "mark": "P", "icon": "<svg></svg>", "settings": [{"id": "probe", "label": "Probe", "description": "Probe settings.", "sections": [{"id": "main", "label": "Main", "items": [{"component": "Segmented", "key": "x", "label": "L", "default": "a", "values": [{"value": "a", "label": "A"}, {"value": "b", "label": "B"}], "warn": "Warning."}]}]}]}, "accepted": false, "error": "plugin probe: plugin.json settings: page probe, section main, item 0: warnIf and warn go together", "packageFiles": ["plugin.json", "ui/page.html"]},
-    {"id": "settings.warn-if-without-warn", "manifest": {"maker": "soksak", "id": "probe", "name": "Probe", "description": "Sample.", "surface": {"composition": {"kind": "view", "page": "ui/page.html"}}, "mark": "P", "icon": "<svg></svg>", "settings": [{"id": "probe", "label": "Probe", "description": "Probe settings.", "sections": [{"id": "main", "label": "Main", "items": [{"component": "Segmented", "key": "x", "label": "L", "default": "a", "values": [{"value": "a", "label": "A"}, {"value": "b", "label": "B"}], "warnIf": "b"}]}]}]}, "accepted": false, "error": "plugin probe: plugin.json settings: page probe, section main, item 0: warnIf and warn go together", "packageFiles": ["plugin.json", "ui/page.html"]}
+    {
+      "id": "settings.warn-if-declared-value",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "items": [
+                  {
+                    "component": "Segmented",
+                    "key": "x",
+                    "label": "L",
+                    "default": "a",
+                    "values": [
+                      {
+                        "value": "a",
+                        "label": "A"
+                      },
+                      {
+                        "value": "b",
+                        "label": "B"
+                      }
+                    ],
+                    "warnIf": "b",
+                    "warn": "All members run commands without confirmation."
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": true,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "settings.warn-if-not-a-value",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "items": [
+                  {
+                    "component": "Segmented",
+                    "key": "x",
+                    "label": "L",
+                    "default": "a",
+                    "values": [
+                      {
+                        "value": "a",
+                        "label": "A"
+                      },
+                      {
+                        "value": "b",
+                        "label": "B"
+                      }
+                    ],
+                    "warnIf": "c",
+                    "warn": "Warning."
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": false,
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: warnIf must be one of values",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "settings.warn-without-warn-if",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "items": [
+                  {
+                    "component": "Segmented",
+                    "key": "x",
+                    "label": "L",
+                    "default": "a",
+                    "values": [
+                      {
+                        "value": "a",
+                        "label": "A"
+                      },
+                      {
+                        "value": "b",
+                        "label": "B"
+                      }
+                    ],
+                    "warn": "Warning."
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": false,
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: warnIf and warn go together",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "settings.warn-if-without-warn",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "items": [
+                  {
+                    "component": "Segmented",
+                    "key": "x",
+                    "label": "L",
+                    "default": "a",
+                    "values": [
+                      {
+                        "value": "a",
+                        "label": "A"
+                      },
+                      {
+                        "value": "b",
+                        "label": "B"
+                      }
+                    ],
+                    "warnIf": "b"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": false,
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: warnIf and warn go together",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    }
   ]
 }

@@ -2421,7 +2421,9 @@
                 "core.settings-tab.search",
                 "core.settings-tab.filter",
                 "core.plugins.update-all",
-                "core.plugins.show-updates"
+                "core.app.release",
+                "core.app.update",
+                "core.plugins.replace"
               ]
             },
             {
@@ -2429,11 +2431,12 @@
               "label": "플러그인 목록",
               "source": "core.plugins",
               "commands": [
+                "core.plugins.install",
                 "core.plugins.update",
                 "core.plugins.enable",
                 "core.plugins.disable",
-                "core.plugins.replace",
-                "core.settings-tab.plugin"
+                "core.settings-tab.plugin",
+                "core.settings-tab.nav"
               ]
             }
           ]

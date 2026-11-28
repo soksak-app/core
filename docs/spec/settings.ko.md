@@ -460,9 +460,9 @@ host가 없는 browser 애플리케이션에서는 페이지가 불러온 플러
 | Button | `label`, `command`, `variant`(`primary`, `secondary`, `ghost`, `danger` 중 하나. 기본값 `secondary`), `size`(`md` 28 point 또는 `sm` 24 point. `sm`은 `set-text-sm` 라벨의 양쪽에 padding `set-btn-sm-pad`를 둔다), `icon`?(`workbench.json` 아이콘 맵의 이름), `iconOnly`?(불리언), `disabled`? | 모든 버튼의 라벨은 굵기 `set-btn-weight`를 가진다. `disabled`가 참이 아니면 `command`가 필요하다. `iconOnly`가 참인 버튼은 정사각형 아이콘 버튼이다. `icon`을 그리고 보이는 라벨이 없으며, `label`은 제목이자 접근 가능한 이름이다 | 항목의 `command` |
 | Status | `source`, `commands`(필수) | `source` 상태에서 온 행. 각 행은 선언된 명령으로 동작을 이름 붙인다(예: `고치기`) | 행이 이름 붙인 명령 |
 | SetupStatus | `source`, `commands`(세 개, 위치 순서: check, install, change) | `source`의 setup part를 행 하나씩 보이며, 각 행은 상태, 파일, 동작(`설치`, `고치기`, `끄기`, `켜기`)을 가진다. 요약 배지와 버튼 `다시 확인`, `모두 설치`를 함께 보인다 | 세 `commands` |
-| PluginHead | `source`, `commands` | 설치됨의 머리: core와 오래된 sidecar의 업데이트 줄, 그리고 검색, 개수가 붙은 거르기, `모두 업데이트`가 있는 도구 줄. item의 행 없이 자기 행을 그린다 | 행이 이름 붙인 명령 |
+| PluginHead | `source`, `commands` | 설치됨의 머리: core와 오래된 sidecar의 업데이트 줄, 그리고 검색, 개수가 붙은 거르기, `모두 업데이트`가 있는 도구 줄. item의 행 없이 자기 행을 그린다 | 위치로 정하는 명령 여섯: 1 search, 2 filter, 3 update-all, 4 release(core의 release page), 5 app-update(core update), 6 replace(오래된 sidecar) |
 | PluginRow | `source`, `commands` | 카탈로그의 플러그인 하나가 채우는 플러그인 행 | 행이 이름 붙인 명령 |
-| InstalledList | `source`, `commands` | 거르기와 검색이 남긴 설치된 플러그인 목록. 플러그인마다 `PluginRow` 하나와 찾아보기를 여는 카드. item의 행 없이 자기 행을 그린다 | 행이 이름 붙인 명령 |
+| InstalledList | `source`, `commands` | 거르기와 검색이 남긴 설치된 플러그인 목록. 플러그인마다 `PluginRow` 하나와 찾아보기를 여는 카드. item의 행 없이 자기 행을 그린다 | 위치로 정하는 명령 여섯: 1 install(없는 dependency), 2 update, 3 enable, 4 disable, 5 open(플러그인 페이지), 6 browse(카드) |
 | BrowseHead | `source`, `commands` | 카탈로그 머리: 검색, 만든 이 segment, 정렬, 설치한 것을 숨기는 switch, 개수 줄. item의 행 없이 자기 행을 그린다 | 위치로 정하는 명령 하나: 1 browse |
 | BrowseRow | `source`, `commands` | 머리가 남긴 카탈로그 행(하나씩), 맞는 행이 없을 때의 줄, 다음 행 버튼. item의 행 없이 자기 행을 그린다 | 위치로 정하는 명령 셋: 1 install, 2 open(플러그인 페이지), 3 more(다음 행) |
 | LookPreview | `source` | 모양 페이지의 샘플 카드 두 개. 적용된 테마로 그린다 | 없음 |
@@ -517,22 +517,22 @@ plugin item의 데이터 컴포넌트는 plugin 페이지가 보이는 동안, p
 
 ### 특별 컴포넌트
 
-특별 컴포넌트는 `source`의 상태를 그리고 행의 명령을 실행한다. 설치됨 페이지는 `workbench.json`의 선언 페이지 `installed`이며, 두 host가 그 section과 PluginHead, InstalledList item으로 그린다. 찾아보기 페이지는 선언 페이지 `browse`이며, 두 host가 그 section과 BrowseHead, BrowseRow item으로 그리고, 각 item은 자기 item의 명령을 실행한다. 아래 각 이름은 `exposure.json`의 상태 또는 명령이며, 핵심 선언 검사가 이를 확인한다:
+특별 컴포넌트는 `source`의 상태를 그리고 행의 명령을 실행한다. 설치됨 페이지는 `workbench.json`의 선언 페이지 `installed`이며, 두 host가 그 section과 PluginHead, InstalledList item으로 그리고, 각 item은 자기 item의 명령을 실행한다. 보류된 작업은 InstalledList item에서 자기 action(install, update, enable)의 명령을 실행하고, 검색의 플러그인 행과 플러그인 페이지의 control도 그 item의 명령을 실행한다. 찾아보기 페이지는 선언 페이지 `browse`이며, 두 host가 그 section과 BrowseHead, BrowseRow item으로 그리고, 각 item은 자기 item의 명령을 실행한다. 아래 각 이름은 `exposure.json`의 상태 또는 명령이며, 핵심 선언 검사가 이를 확인한다:
 
 | 컴포넌트 | 출처 | 명령 |
 | --- | --- | --- |
 | LookPreview | `core.settings` | 없음 |
 | SetList | `core.settings` | `core.settings.sets.create`, `core.settings.sets.delete`, `core.settings.link`, `core.settings.sets.update`, `core.settings.sets.row` |
 | SetupStatus(에이전트 연동) | `core.setup` | `core.setup.check`, `core.setup.install`, `core.setup.change` |
-| PluginHead | `core.plugins` | `core.settings-tab.search`, `core.settings-tab.filter`, `core.plugins.update-all`, `core.plugins.show-updates` |
-| InstalledList | `core.plugins` | `core.plugins.update`, `core.plugins.enable`, `core.plugins.disable`, `core.plugins.replace`, `core.settings-tab.plugin` |
+| PluginHead | `core.plugins` | `core.settings-tab.search`, `core.settings-tab.filter`, `core.plugins.update-all`, `core.app.release`, `core.app.update`, `core.plugins.replace` |
+| InstalledList | `core.plugins` | `core.plugins.install`, `core.plugins.update`, `core.plugins.enable`, `core.plugins.disable`, `core.settings-tab.plugin`, `core.settings-tab.nav` |
 | BrowseHead | `core.plugins` | `core.settings-tab.browse` |
 | BrowseRow | `core.plugins` | `core.plugins.install`, `core.settings-tab.plugin`, `core.settings-tab.browse` |
 | PluginRow | `core.plugins` | `core.plugins.update`, `core.plugins.enable`, `core.plugins.disable`, `core.settings-tab.plugin` |
 
 AccountList는 `source`로 계정 상태를 가리키고(플러그인은 자기 계정을 선언하며, 에이전트 연동 페이지는 `core.accounts`를 이름 붙인다), `commands`로 여섯 명령을 나열하며 위치가 역할을 정한다: 1 추가, 2 이름 바꾸기, 3 제거, 4 로그인, 5 로그인 취소, 6 로그아웃. 각 이름은 플러그인이 `exposes`로 노출한 명령이어야 하며(핵심 항목은 핵심 선언 옵션의 명령), 그렇지 않으면 위치와 이름을 밝혀 거부한다. 계정 목록의 설명은 그 섹션의 설명이다.
 
-BrowseHead는 명령 하나, BrowseRow는 명령 셋을 받으며 역할은 컴포넌트 표를 따른다. 다른 개수는 `component BrowseHead needs the one command browse` 또는 `component BrowseRow needs the three commands install, open and more`로 거부된다.
+BrowseHead는 명령 하나, BrowseRow는 명령 셋, PluginHead와 InstalledList는 각각 명령 여섯을 받으며 역할은 컴포넌트 표를 따른다. 다른 개수는 `component BrowseHead needs the one command browse`, `component BrowseRow needs the three commands install, open and more`, `component PluginHead needs the six commands search, filter, update-all, release, app-update and replace` 또는 `component InstalledList needs the six commands install, update, enable, disable, open and browse`로 거부된다.
 
 `source`가 주는 값은 다음처럼 읽는다. `null`을 주는 `source`는 그 컴포넌트의 빈 상태를 그린다. 행도 배지도 없고 오류도 없다.
 

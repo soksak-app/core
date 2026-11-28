@@ -350,9 +350,9 @@ func (s *Shell) declaredRows(b *settingsBuilder, item DeclaredItem, plugin strin
 	case "SetList":
 		return s.setListRows(b)
 	case "PluginHead":
-		return s.pluginHeadRows(b)
+		return s.pluginHeadRows(b, item.Commands)
 	case "InstalledList":
-		return s.installedListRows(b)
+		return s.installedListRows(b, item.Commands)
 	case "BrowseHead":
 		return s.browseHeadRows(b, item.Commands), nil
 	case "BrowseRow":
@@ -568,7 +568,7 @@ func (s *Shell) declaredControl(b *settingsBuilder, item DeclaredItem, key strin
 }
 
 // declaredDrawnComponents are the components of the set that the renderer of this file draws on a plugin page.
-var declaredDrawnComponents = []string{"Toggle", "Segmented", "Select", "Number", "Slider", "Text", "Button", "Theme", "Chip", "Search", "Order", "Badge", "Status", "Folder", "BrowseHead", "BrowseRow"}
+var declaredDrawnComponents = []string{"Toggle", "Segmented", "Select", "Number", "Slider", "Text", "Button", "Theme", "Chip", "Search", "Order", "Badge", "Status", "Folder", "BrowseHead", "BrowseRow", "PluginHead", "InstalledList"}
 
 // declaredPendingComponents are the item components of the set that the settings tab of mygo does not draw yet. A plugin page that names
 // one is refused by name (dropUndrawn), and the checklist item F1250-4-13 draws each of them. A name in neither list is not an item

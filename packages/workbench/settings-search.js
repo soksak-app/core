@@ -10,7 +10,7 @@ import { browseCard, caption, pluginList, searchHead, section } from "./settings
 import { coreRowFor, scopeSegment } from "./settings-pages.js";
 import { projectSelected, global } from "./settings-state.js";
 import { pluginRow } from "./settings-plugins.js";
-import { pluginKeyRow } from "./settings-declared.js";
+import { declaredItemCommands, pluginKeyRow } from "./settings-declared.js";
 
 /** The matches of the query over the loaded data, computed by the pure matcher (settings-match.js). */
 function matchesOf(query) {
@@ -51,7 +51,7 @@ export function searchPage(query) {
     out.push(section({ label, rows: [caption(label, "set-search__group"), pluginKeyRow(key)] }));
   }
   if (installed.length) {
-    out.push(section({ label: "설치된 플러그인", rows: [pluginList(installed.map((item) => pluginRow(item)))] }));
+    out.push(section({ label: "설치된 플러그인", rows: [pluginList(installed.map((item) => pluginRow(item, declaredItemCommands("installed", "InstalledList"))))] }));
   }
   if (catalog.length) {
     const names = catalog.slice(0, 4).map((item) => item.name).join(", ") + (catalog.length > 4 ? " …" : "");

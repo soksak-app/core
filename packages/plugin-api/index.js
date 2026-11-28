@@ -468,6 +468,12 @@ const SETUP_STATUS_COMMANDS = 3;
 const BROWSE_HEAD_COMMANDS = 1;
 /* The three commands of a BrowseRow, in the order of the roles install, open and more (docs/spec/settings.md#special-components). */
 const BROWSE_ROW_COMMANDS = 3;
+/* The six commands of a PluginHead, in the order of the roles search, filter, update-all, release, app-update and replace
+ * (docs/spec/settings.md#special-components). */
+const PLUGIN_HEAD_COMMANDS = 6;
+/* The six commands of an InstalledList, in the order of the roles install, update, enable, disable, open and browse
+ * (docs/spec/settings.md#special-components). */
+const INSTALLED_LIST_COMMANDS = 6;
 
 /**
  * Whether a theme declares a token: a shape key, or a color key of both modes. A theme catalog entry is declared by workbench.json
@@ -634,6 +640,12 @@ function checkSettingItem(where, item, core, declared) {
   }
   if (item.component === "BrowseRow" && item.commands.length !== BROWSE_ROW_COMMANDS) {
     throw new Error(`${where}: component BrowseRow needs the three commands install, open and more`);
+  }
+  if (item.component === "PluginHead" && item.commands.length !== PLUGIN_HEAD_COMMANDS) {
+    throw new Error(`${where}: component PluginHead needs the six commands search, filter, update-all, release, app-update and replace`);
+  }
+  if (item.component === "InstalledList" && item.commands.length !== INSTALLED_LIST_COMMANDS) {
+    throw new Error(`${where}: component InstalledList needs the six commands install, update, enable, disable, open and browse`);
   }
   // Each position names a command the plugin exposes (or the core option declares for a core item); the positions carry the roles.
   if (item.component === "AccountList" || item.component === "SetupStatus") {

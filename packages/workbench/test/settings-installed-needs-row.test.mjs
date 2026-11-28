@@ -22,11 +22,13 @@ test("the installed list row of db shows the badge lone 필요 from its status n
 
 // A row whose status gives no needs list shows no 필요 badge, and a row that lists one id shows exactly that badge (docs/spec/settings.md#plugins).
 const { pluginRow } = await import("../settings-plugins.js");
+// The commands of the declared InstalledList item of workbench.json, by position: install, update, enable, disable and open.
+const ROW_COMMANDS = ["core.plugins.install", "core.plugins.update", "core.plugins.enable", "core.plugins.disable", "core.settings-tab.plugin"];
 const needsRow = (needs) => ({
   id: "tty", name: "터미널", package: "@x/tty", description: "터미널 표면.", state: "loaded", maker: "soksak", categories: [], updated: "2026-11-01",
   installed: { version: "1.2.0", enabled: true }, latest: "1.2.0", incompatible: false, sidecars: [], dependencies: [], needs,
 });
-const requiredBadges = (row) => [...pluginRow(row).querySelectorAll(".set-badge")].map((el) => el.textContent).filter((text) => text.endsWith(" 필요"));
+const requiredBadges = (row) => [...pluginRow(row, ROW_COMMANDS).querySelectorAll(".set-badge")].map((el) => el.textContent).filter((text) => text.endsWith(" 필요"));
 
 test("a row whose status gives a null needs list shows no 필요 badge", () => {
   assert.deepEqual(requiredBadges(needsRow(null)), [], "a null needs list draws a 필요 badge");

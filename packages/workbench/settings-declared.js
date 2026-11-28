@@ -272,10 +272,10 @@ const COMPONENTS = {
     return { control: set.setupList([...rows, actions]), wide: true };
   },
   // The head and the list of the page Installed draw their own rows, as the design draws them without a row of the item.
-  PluginHead: () => ({ rows: pluginHeadRows() }),
+  PluginHead: (item) => ({ rows: pluginHeadRows(item.commands) }),
   // The sets page: the list with the editor of the edited set under its row, the button New set and the override chip (docs/spec/settings.md#sidebar-sets).
   SetList: () => ({ rows: [setsList()] }),
-  InstalledList: () => ({ rows: installedListRows() }),
+  InstalledList: (item) => ({ rows: installedListRows(item.commands) }),
   // The head and the rows of the page Browse draw their own rows, and run the commands of their items by position.
   BrowseHead: (item) => ({ rows: browseHeadRows(item.commands) }),
   BrowseRow: (item) => ({ rows: browseListRows(item.commands) }),
@@ -374,6 +374,14 @@ export function pluginKeyRow(key) {
 export const pluginDependents = (keys) => pluginItems().filter((item) => item.dependsOn !== undefined && keys.includes(item.dependsOn)).map((item) => item.key);
 
 /** The declared page of the id in workbench.json, drawn by declaredPage (docs/spec/settings.md#declarations). */
+/** The declared commands of the first item of the component on the core page with the id, which a row outside the page runs as well. */
+export function declaredItemCommands(id, component) {
+  const page = declaration.settingsPages.find((item) => item.id === id);
+  const item = page?.sections.flatMap((section) => section.items).find((entry) => entry.component === component);
+  if (!item) throw new Error(`settings page ${id} declares no ${component}`);
+  return item.commands;
+}
+
 export function declaredPageOf(id) {
   const page = declaration.settingsPages.find((item) => item.id === id);
   if (!page) throw new Error(`settings page ${id} is not declared`);

@@ -109,12 +109,54 @@ func (s *Shell) pluginAction(b *settingsBuilder, busy bool, plugin, action, labe
 	return control
 }
 
-// pluginSwitch is the switch core.settings-tab.plugins.switch of a plugin: on runs core.plugins.disable and off runs core.plugins.enable.
-func pluginSwitch(b *settingsBuilder, row PluginRow, busy bool) *SettingsControl {
+// pluginRowCommands are the commands of a plugin row by role, from the declared commands of InstalledList by position: 1 install,
+// 2 update, 3 enable, 4 disable and 5 open (docs/spec/settings.md#special-components).
+type pluginRowCommands struct{ install, update, enable, disable, open string }
+
+// rowCommandsOf takes the row commands from the declared commands of an InstalledList item.
+func rowCommandsOf(commands []string) pluginRowCommands {
+	return pluginRowCommands{install: commands[0], update: commands[1], enable: commands[2], disable: commands[3], open: commands[4]}
+}
+
+// held is the command of the action of a held operation: the row command of the held action.
+func (c pluginRowCommands) held(action string) (string, bool) {
+	switch action {
+	case "install":
+		return c.install, true
+	case "update":
+		return c.update, true
+	case "enable":
+		return c.enable, true
+	}
+	return "", false
+}
+
+// installedRowCommands are the row commands of the declared InstalledList item of the page installed, which a plugin row outside the
+// page runs as well.
+func (s *Shell) installedRowCommands() (pluginRowCommands, error) {
+	page, ok, err := s.settings.Catalog.declaredPage("installed")
+	if err != nil {
+		return pluginRowCommands{}, err
+	}
+	if ok {
+		for _, section := range page.Sections {
+			for _, item := range section.Items {
+				if item.Component == "InstalledList" {
+					return rowCommandsOf(item.Commands), nil
+				}
+			}
+		}
+	}
+	return pluginRowCommands{}, fmt.Errorf("the workbench declaration has no InstalledList on the settings page installed")
+}
+
+// pluginSwitch is the switch core.settings-tab.plugins.switch of a plugin: on runs the disable command and off the enable command of
+// the row.
+func pluginSwitch(b *settingsBuilder, row PluginRow, busy bool, commands pluginRowCommands) *SettingsControl {
 	on := row.Installed.Enabled
-	command := "core.plugins.enable"
+	command := commands.enable
 	if on {
-		command = "core.plugins.disable"
+		command = commands.disable
 	}
 	return b.add(SettingsControl{Name: "core.settings-tab.plugins.switch", Key: text("plugin:" + row.ID), Label: row.Name + " 사용", On: &on,
 		Command: settingCommand(command, map[string]any{"plugin": row.ID}), Disabled: busy, kind: controlSwitch, param: "on"})
@@ -166,7 +208,7 @@ func developmentBuild(row PluginRow) (bool, error) {
 }
 
 // installedRows builds the rows of one installed plugin in Installed and the line of its last operation, when it has one.
-func (s *Shell) installedRows(b *settingsBuilder, entry pluginEntry, status PluginsStatus, busy bool) []settingsRow {
+func (s *Shell) installedRows(b *settingsBuilder, entry pluginEntry, status PluginsStatus, busy bool, commands pluginRowCommands) []settingsRow {
 	row := entry.row
 	var category string
 	if loaded := s.loadedPlugin(row.ID); loaded != nil && len(loaded.Categories) > 0 {
@@ -195,15 +237,15 @@ func (s *Shell) installedRows(b *settingsBuilder, entry pluginEntry, status Plug
 		content.controls = append(content.controls, pluginBadge(b, "불러오지 못함", "warn"))
 	}
 	for _, dependency := range entry.missing {
-		content.controls = append(content.controls, s.pluginAction(b, busy, row.ID, "install-dependency", dependency+" 설치", "core.plugins.install", map[string]any{"plugin": dependency}))
+		content.controls = append(content.controls, s.pluginAction(b, busy, row.ID, "install-dependency", dependency+" 설치", commands.install, map[string]any{"plugin": dependency}))
 	}
 	if entry.update {
-		content.controls = append(content.controls, s.pluginAction(b, busy, row.ID, "update", "업데이트", "core.plugins.update", map[string]any{"plugin": row.ID}))
+		content.controls = append(content.controls, s.pluginAction(b, busy, row.ID, "update", "업데이트", commands.update, map[string]any{"plugin": row.ID}))
 	}
 	if row.Installed != nil {
-		content.controls = append(content.controls, pluginSwitch(b, row, busy))
+		content.controls = append(content.controls, pluginSwitch(b, row, busy, commands))
 	}
-	info := b.button("plugin:"+row.ID, "core.settings-tab.plugin", row.Name+" 정보와 설정", "core.settings-tab.plugin", map[string]any{"plugin": row.ID})
+	info := b.button("plugin:"+row.ID, "core.settings-tab.plugin", row.Name+" 정보와 설정", commands.open, map[string]any{"plugin": row.ID})
 	content.controls = append(content.controls, info)
 	rows := []settingsRow{content}
 	if line := s.pluginOperationLine(row.ID, status.Operation); line != "" {
@@ -222,8 +264,10 @@ func (s *Shell) installedState() (PluginsStatus, bool, []pluginEntry, error) {
 }
 
 // pluginHeadRows are the rows of the PluginHead of Installed: the update lines of the core and of the outdated sidecars, and the toolbar
-// with the search, the filter with its counts and the update of all (docs/spec/settings.md#special-components).
-func (s *Shell) pluginHeadRows(b *settingsBuilder) ([]settingsRow, error) {
+// with the search, the filter with its counts and the update of all. Its declared commands are, by position, 1 search, 2 filter,
+// 3 update-all, 4 release, 5 app-update and 6 replace (docs/spec/settings.md#special-components).
+func (s *Shell) pluginHeadRows(b *settingsBuilder, commands []string) ([]settingsRow, error) {
+	searchCommand, filterCommand := commands[0], commands[1]
 	w := &s.settingsTab
 	_, busy, entries, err := s.installedState()
 	if err != nil {
@@ -237,16 +281,16 @@ func (s *Shell) pluginHeadRows(b *settingsBuilder) ([]settingsRow, error) {
 			}
 		}
 	}
-	rows, all, err := s.installedTopRows(b, entries, busy)
+	rows, all, err := s.installedTopRows(b, entries, busy, commands[2], commands[3], commands[4], commands[5])
 	if err != nil {
 		return nil, err
 	}
-	search := b.add(SettingsControl{Name: "core.settings-tab.search", Key: text("plugin-search"), Value: text(w.query), Command: settingCommand("core.settings-tab.search", nil),
+	search := b.add(SettingsControl{Name: "core.settings-tab.search", Key: text("plugin-search"), Value: text(w.query), Command: settingCommand(searchCommand, nil),
 		kind: controlText, param: "query", searchable: true, Label: "설치된 플러그인 찾기"})
 	var chips []*SettingsControl
 	for _, item := range [][2]string{{"all", "전체"}, {"active", "사용 중"}, {"disabled", "꺼짐"}, {"updates", "업데이트"}, {"problems", "문제"}} {
 		chips = append(chips, b.pressedButton("filter:"+item[0], "core.settings-tab.filter", fmt.Sprintf("%s %d", item[1], counts[item[0]]),
-			"core.settings-tab.filter", map[string]any{"filter": item[0]}, w.filter == item[0]))
+			filterCommand, map[string]any{"filter": item[0]}, w.filter == item[0]))
 	}
 	// The toolbar holds the search, the filter and the button core.settings-tab.plugins.update-all that installedTopRows makes while an update exists.
 	tool := settingsRow{name: "거르기", tool: true, controls: append([]*SettingsControl{search}, chips...)}
@@ -257,8 +301,10 @@ func (s *Shell) pluginHeadRows(b *settingsBuilder) ([]settingsRow, error) {
 }
 
 // installedListRows are the rows of the InstalledList of Installed: the rows that the filter and the search keep, and the card that opens
-// Browse (docs/spec/settings.md#special-components).
-func (s *Shell) installedListRows(b *settingsBuilder) ([]settingsRow, error) {
+// Browse. Its declared commands are, by position, 1 install, 2 update, 3 enable, 4 disable, 5 open and 6 browse
+// (docs/spec/settings.md#special-components).
+func (s *Shell) installedListRows(b *settingsBuilder, commands []string) ([]settingsRow, error) {
+	rowCommands := rowCommandsOf(commands)
 	w := &s.settingsTab
 	status, busy, entries, err := s.installedState()
 	if err != nil {
@@ -278,7 +324,7 @@ func (s *Shell) installedListRows(b *settingsBuilder) ([]settingsRow, error) {
 		shown++
 		row := entry.row
 		b.model.listed = append(b.model.listed, row.ID)
-		rows = append(rows, s.installedRows(b, entry, status, busy)...)
+		rows = append(rows, s.installedRows(b, entry, status, busy, rowCommands)...)
 	}
 	if shown == 0 {
 		rows = append(rows, settingsRow{description: "맞는 플러그인이 없다."})
@@ -292,7 +338,7 @@ func (s *Shell) installedListRows(b *settingsBuilder) ([]settingsRow, error) {
 		}
 	}
 	browse := settingsRow{description: fmt.Sprintf("카탈로그 %d개 중 %d개를 더 설치할 수 있다. 설치 전에 필요한 플러그인을 확인한다.", catalog, missing),
-		controls: []*SettingsControl{b.pressedButton("nav:browse", "core.settings-tab.nav", "찾아보기", "core.settings-tab.nav", map[string]any{"page": "browse"}, false)}}
+		controls: []*SettingsControl{b.pressedButton("nav:browse", "core.settings-tab.nav", "찾아보기", commands[5], map[string]any{"page": "browse"}, false)}}
 	return append(rows, browse), nil
 }
 
@@ -317,7 +363,7 @@ func (s *Shell) pluginOperationLine(id string, operation *PluginOperation) strin
 // installedTopRows builds the lines above the toolbar of Installed, in document order: the core update row with its notices and its
 // operation, the outdated sidecars and the held operations, and it gives the button Update all of the toolbar while an update exists
 // (docs/spec/settings.md#plugins).
-func (s *Shell) installedTopRows(b *settingsBuilder, entries []pluginEntry, busy bool) ([]settingsRow, *SettingsControl, error) {
+func (s *Shell) installedTopRows(b *settingsBuilder, entries []pluginEntry, busy bool, updateAll, release, appUpdate, replace string) ([]settingsRow, *SettingsControl, error) {
 	var rows []settingsRow
 	app := s.appUpdates.Status()
 	if app.Available != nil {
@@ -335,9 +381,9 @@ func (s *Shell) installedTopRows(b *settingsBuilder, entries []pluginEntry, busy
 			row.controls = append(row.controls, b.add(SettingsControl{Name: "core.settings-tab.plugins.incompatible", Key: text(item.ID), Label: notice, kind: controlCaption}))
 		}
 		if app.Available.Release != "" {
-			row.controls = append(row.controls, b.button("core:release", "core.settings-tab.plugins.app-release", "릴리스 페이지", "core.app.release", map[string]any{}))
+			row.controls = append(row.controls, b.button("core:release", "core.settings-tab.plugins.app-release", "릴리스 페이지", release, map[string]any{}))
 		}
-		row.controls = append(row.controls, b.button("core:update", "core.settings-tab.plugins.app-update", "업데이트", "core.app.update", map[string]any{}))
+		row.controls = append(row.controls, b.button("core:update", "core.settings-tab.plugins.app-update", "업데이트", appUpdate, map[string]any{}))
 		rows = append(rows, row)
 	}
 	if app.Operation != nil {
@@ -361,7 +407,7 @@ func (s *Shell) installedTopRows(b *settingsBuilder, entries []pluginEntry, busy
 	}
 	var all *SettingsControl
 	if updates > 0 {
-		all = b.small("update-all", "core.settings-tab.plugins.update-all", fmt.Sprintf("모두 업데이트 (%d)", updates), "core.plugins.update-all", map[string]any{})
+		all = b.small("update-all", "core.settings-tab.plugins.update-all", fmt.Sprintf("모두 업데이트 (%d)", updates), updateAll, map[string]any{})
 		all.Disabled = busy
 	}
 	for _, item := range s.pluginOperations.Status().Outdated {
@@ -382,7 +428,7 @@ func (s *Shell) installedTopRows(b *settingsBuilder, entries []pluginEntry, busy
 			row.controls = append(row.controls, pluginBadge(b, "업데이트 "+declared, "acc"))
 		}
 		replace := b.add(SettingsControl{Name: "core.settings-tab.plugins.replace", Key: text(item.Sidecar), Label: fmt.Sprintf("세션 %d개를 끝내고 %s", item.Sessions, verb),
-			Command: settingCommand("core.plugins.replace", map[string]any{"sidecar": item.Sidecar}), Disabled: busy, kind: controlButton})
+			Command: settingCommand(replace, map[string]any{"sidecar": item.Sidecar}), Disabled: busy, kind: controlButton})
 		row.controls = append(row.controls, replace)
 		rows = append(rows, row)
 	}
@@ -393,16 +439,21 @@ func (s *Shell) installedTopRows(b *settingsBuilder, entries []pluginEntry, busy
 	return append(rows, held...), all, nil
 }
 
-// heldVerbs are the label verb and the command of the action that ends the sessions of a held operation, by the held action.
-var heldVerbs = map[string][2]string{"update": {"업데이트", "core.plugins.update"}, "install": {"설치", "core.plugins.install"}, "enable": {"사용", "core.plugins.enable"}}
+// heldVerbs are the label verbs of the action that ends the sessions of a held operation, by the held action.
+var heldVerbs = map[string]string{"update": "업데이트", "install": "설치", "enable": "사용"}
 
 // heldRows builds the error line and the action of each held operation: the error goes through the error display, and the action ends
 // the sessions with end true. The action is absent while a sessions count is not known (docs/spec/settings.md#plugins).
 func (s *Shell) heldRows(b *settingsBuilder, busy bool) ([]settingsRow, error) {
 	var rows []settingsRow
+	commands, err := s.installedRowCommands()
+	if err != nil {
+		return nil, err
+	}
 	for _, held := range s.pluginOperations.Status().Held {
 		verb, ok := heldVerbs[held.Action]
-		if !ok {
+		command, runs := commands.held(held.Action)
+		if !ok || !runs {
 			return nil, fmt.Errorf("held operation of %s has an unknown action %q", held.Plugin, held.Action)
 		}
 		s.errors.Show("settings plugin "+held.Plugin, held.Error, "")
@@ -416,7 +467,7 @@ func (s *Shell) heldRows(b *settingsBuilder, busy bool) ([]settingsRow, error) {
 		}
 		row := settingsRow{name: held.Plugin}
 		if known {
-			control := b.button(held.Plugin, "core.settings-tab.plugins.end", fmt.Sprintf("세션 %d개를 끝내고 %s", sessions, verb[0]), verb[1],
+			control := b.button(held.Plugin, "core.settings-tab.plugins.end", fmt.Sprintf("세션 %d개를 끝내고 %s", sessions, verb), command,
 				map[string]any{"plugin": held.Plugin, "end": true})
 			control.Disabled = busy
 			b.model.actions = append(b.model.actions, settingsActionStatus{Plugin: held.Plugin, Action: "end", Disabled: busy})
@@ -771,15 +822,20 @@ func (s *Shell) buildPluginTab(b *settingsBuilder) error {
 		if developing {
 			use.controls = append(use.controls, pluginBadge(b, "개발 빌드", "warn"))
 		}
-		use.controls = append(use.controls, pluginSwitch(b, *item, busy))
+		// The page runs the row commands of the declared InstalledList, as its use row holds the actions of the plugin row.
+		commands, err := s.installedRowCommands()
+		if err != nil {
+			return err
+		}
+		use.controls = append(use.controls, pluginSwitch(b, *item, busy, commands))
 		if pluginUpdate {
-			use.controls = append(use.controls, s.pluginAction(b, busy, item.ID, "update", *item.Latest+"로 업데이트", "core.plugins.update", map[string]any{"plugin": item.ID}))
+			use.controls = append(use.controls, s.pluginAction(b, busy, item.ID, "update", *item.Latest+"로 업데이트", commands.update, map[string]any{"plugin": item.ID}))
 		}
 		info = append(info, use)
 		for _, dependency := range s.missingDependencies(*item) {
 			name := nameOfRow(rows, dependency)
 			info = append(info, settingsRow{name: "필요", description: fmt.Sprintf("필요한 %s(%s) 플러그인이 설치되어 있지 않다.", name, dependency),
-				controls: []*SettingsControl{s.pluginAction(b, busy, item.ID, "install-dependency", name+" 설치", "core.plugins.install", map[string]any{"plugin": dependency})}})
+				controls: []*SettingsControl{s.pluginAction(b, busy, item.ID, "install-dependency", name+" 설치", commands.install, map[string]any{"plugin": dependency})}})
 		}
 		info = append(info, s.removalRow(b, item.ID))
 	}

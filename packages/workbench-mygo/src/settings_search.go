@@ -265,10 +265,15 @@ func (s *Shell) buildSearch(b *settingsBuilder, query string, match settingsMatc
 		if err != nil {
 			return err
 		}
+		// The rows of the search are the rows of InstalledList and run its declared commands.
+		commands, err := s.installedRowCommands()
+		if err != nil {
+			return err
+		}
 		var installed []settingsRow
 		for _, entry := range entries {
 			if slices.Contains(match.installed, entry.row.ID) {
-				installed = append(installed, s.installedRows(b, entry, status, busy)...)
+				installed = append(installed, s.installedRows(b, entry, status, busy, commands)...)
 			}
 		}
 		b.group("설치된 플러그인", "", installed...)
