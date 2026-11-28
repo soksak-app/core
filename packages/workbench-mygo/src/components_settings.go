@@ -229,7 +229,12 @@ func (s *Shell) drawControl(c *ui.Context, control *SettingsControl, pane settin
 		// The chip of a section: its name in a box of the card edge (docs/spec/settings.md#pages). A section of a plugin that is
 		// not loaded has a dashed edge in the muted tone and its name struck through, with the tooltip that names the plugin.
 		// A chip is the .set-chip of the component set: chipH high, the border of the rule color, the chipR corner, and the set-text-help name.
-		chip := s.exposedBox(c, control.Name, "", control.item()).Shrink(0).Height(pane.chipH).Padding(0, pane.fieldPadX).BorderWidth(s.palette.BorderWidth).
+		// A removable chip ends set-chip-rm-pad after its × (.set-chip--rm).
+		end := pane.fieldPadX
+		if control.remove != nil {
+			end = pane.chipRmPad
+		}
+		chip := s.exposedBox(c, control.Name, "", control.item()).Shrink(0).Height(pane.chipH).Padding(0, end, 0, pane.fieldPadX).BorderWidth(s.palette.BorderWidth).
 			BorderColor(s.palette.Rule).Background(s.palette.Inset).Radius(pane.chipR).Role(ui.RoleGroup).Label(control.Label)
 		if control.missingTip != "" {
 			chip.BorderColor(s.palette.Muted).BorderStyle(ui.BorderDashed).Tooltip(control.missingTip)
@@ -241,9 +246,17 @@ func (s *Shell) drawControl(c *ui.Context, control *SettingsControl, pane settin
 			}
 			// The × of a removable chip runs its command with the value of the chip (docs/spec/settings.md#controls).
 			if remove := control.remove; remove != nil {
-				x := s.binder.Press(c, remove.Name, remove.Command.Name, remove.item(), remove.Command.Params).Label(remove.Label).Tooltip(remove.Label)
+				// .set-chip__x: a button of set-chip-x square with the set-r-in corner that centers the icon settings-close of
+				// set-menu-icon in the muted color; hovered, it fills with the edge color and the icon takes the foreground.
+				x := s.binder.Press(c, remove.Name, remove.Command.Name, remove.item(), remove.Command.Params).Label(remove.Label).Tooltip(remove.Label).
+					Size(pane.chipX, pane.chipX).Shrink(0).Radius(pane.rIn).Row().Justify(ui.Center).AlignItems(ui.Center)
+				color := s.palette.Muted
+				if x.Hovered() {
+					x.Background(s.palette.Edge)
+					color = s.palette.Fg
+				}
 				x.Children(func() {
-					ui.Icon(c, s.designIcon("settings-close")).Size(s.textCaption(), s.textCaption()).TextColor(s.palette.Muted)
+					ui.Icon(c, s.designIcon("settings-close")).Size(pane.menuIcon, pane.menuIcon).TextColor(color)
 				})
 			}
 		})

@@ -19,6 +19,7 @@
 - F1290-5-1-13-1: The workbench package files list `setup-badge.js`, so the host frontend staging no longer stops on it.
 - F1371: The mygo settings tab keeps a plugin settings page that names SetList, which it draws, instead of refusing the plugin.
 - F1227-2: The sok Go manifest reader accepts a Text item with `kind` `secret` and `consumer` and refuses a secret item with no `consumer`, a `consumer` that is not a plugin id, a `default`, `maxLength` or `scope`. The Red tests failed on `unknown field consumer`.
+- F1259-5-3-8: The × of a removable mygo chip is the design button at the chip end.
 - F1259-5-3-7: The mygo settings tab draws its text at the line height of the chrome.
 - F1259-5-3-6: The number of a mygo stepper fills its box with only its start rule, and the box shows the focus.
 - F1259-5-3-5: A declared Text of mygo shows its placeholder while it is empty.

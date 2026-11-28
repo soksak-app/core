@@ -26,6 +26,8 @@ type settingsPane struct {
 	themePairGap, themeSwatchR, themeBoxR, themeCardR float32
 	// chipH, chipGap and chipR are the height, the gap and the corner of a chip (.set-chip).
 	chipH, chipGap, chipR float32
+	// chipX is the side of the × of a removable chip, chipRmPad the padding after it, and rIn its corner (.set-chip__x, .set-chip--rm).
+	chipX, chipRmPad, rIn float32
 	// badgeH, badgePadX, badgeGap, badgeR and badgeMix are the height, the side padding, the gap, the corner and the fill share of a Badge
 	// (.set-badge).
 	badgeH, badgePadX, badgeGap, badgeR, badgeMix float32
@@ -113,7 +115,7 @@ func (s *Shell) readSettingsPane() settingsPane {
 	return settingsPane{
 		menuW: metric("set-menu-w"), menuGap: metric("set-menu-gap"), menuPadY: metric("set-menu-pad-y"), menuPadX: metric("set-menu-pad-x"),
 		menuItemH: metric("set-menu-item-h"), menuItemPadStart: metric("set-menu-item-pad-start"), menuIcon: metric("set-menu-icon"),
-		inputR: metric("set-r"), inputPadX: metric("set-input-pad"), themePairGap: metric("theme-pair-gap"), themeSwatchR: metric("theme-swatch-r"), themeBoxR: metric("theme-box-r"), themeCardR: metric("theme-card-r"), chipH: metric("set-chip-h"), chipGap: metric("set-chip-gap"), chipR: metric("set-r-chip"), badgeH: metric("set-badge-h"), badgePadX: metric("set-badge-pad"), badgeGap: metric("space-1"), badgeR: metric("set-r-pill"), badgeMix: share("set-badge-mix"), focusRing: metric("set-focus-ring"), hoverEdgeMix: share("set-hover-edge-mix"),
+		inputR: metric("set-r"), inputPadX: metric("set-input-pad"), themePairGap: metric("theme-pair-gap"), themeSwatchR: metric("theme-swatch-r"), themeBoxR: metric("theme-box-r"), themeCardR: metric("theme-card-r"), chipH: metric("set-chip-h"), chipGap: metric("set-chip-gap"), chipR: metric("set-r-chip"), chipX: metric("set-chip-x"), chipRmPad: metric("set-chip-rm-pad"), rIn: metric("set-r-in"), badgeH: metric("set-badge-h"), badgePadX: metric("set-badge-pad"), badgeGap: metric("space-1"), badgeR: metric("set-r-pill"), badgeMix: share("set-badge-mix"), focusRing: metric("set-focus-ring"), hoverEdgeMix: share("set-hover-edge-mix"),
 		kbdH: metric("set-kbd-h"), kbdLine: metric("set-kbd-line"), kbdX: metric("set-kbd-x"), kbdR: metric("set-r-in"), kbdPadX: metric("space-1"),
 		keysGapY: metric("set-keys-gap-y"), keysGapX: metric("set-keys-gap-x"), keysTop: metric("space-2"),
 		btnGap: metric("set-btn-gap"), optHintGap: metric("set-opt-hint-gap"),

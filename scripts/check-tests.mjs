@@ -2806,6 +2806,13 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1259-5-3-8",
+    implementation: [{ file: "packages/workbench-mygo/src/components_settings.go", symbol: "case controlChip:" }],
+    tests: [{ file: "packages/workbench-mygo/tests/settings_chip_remove_test.go", id: "TestTheRemoveButtonOfAChipIsTheDesignSquareAtTheChipEnd" }],
+    expected: "The × of a removable mygo chip is a button of set-chip-x square, and the chip ends set-chip-rm-pad after it.",
+    levels: ["unit"],
+  },
+  {
     id: "F1259-5-3-7",
     implementation: [{ file: "packages/workbench-mygo/src/components_settings.go", symbol: "func (s *Shell) drawSettingsTab" }],
     tests: [{ file: "packages/workbench-mygo/tests/settings_line_height_test.go", id: "TestTheSettingsTabDrawsItsLinesAtTheChromeLineHeight" }],
