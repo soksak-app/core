@@ -5,6 +5,7 @@
 
 ## 2026-11-28
 - F1227-5-2d: The Wails page runtime table sends `secretSet`, `secretGet` and `secretDelete` to the Go bindings. The Red run failed with `unknown host call: secretSet`.
+- F1250-4: The mygo renderer row is closed: each settings page is drawn from its declaration, and each plugin and set component is drawn once (F1250-4-13).
 - F1250-4-13: Each of PluginRow, SetList and SetEditor is drawn once per host and carries its elements, checked by the web test settings-one-drawing.test.mjs and by the two mygo tests of settings_one_drawing_test.go; SetEditor has no element of its own, so its controls are checked.
 - F1250-4-15: The settings menu of both hosts is the declared settingsMenu, with the labels and icons of its pages from settingsPages.
 - F1250-4-16: The mygo page heads of 설치됨 and 찾아보기 show the titles 설치된 플러그인 and 플러그인 찾아보기, as the web tab.
