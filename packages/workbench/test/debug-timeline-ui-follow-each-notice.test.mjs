@@ -11,8 +11,8 @@ test("the timeline asks at each notice without a pause of its own and loses no r
     // answered at once and asks for what grew meanwhile. The timeline module has no timer of its own, and the host bounds the notices
     // by contract (docs/spec/debug.md#following), so each notice is answered by its own query.
     assert.equal("FOLLOW_INTERVAL_MS" in timelineModule, false, "the view keeps an interval of its own");
-    await changed(wire);
-    await changed(wire);
+    await changed(wire, { event: "debug-log-changed", payload: { path: "logs/host-a.jsonl", size: 1 } });
+    await changed(wire, { event: "debug-log-changed", payload: { path: "logs/host-a.jsonl", size: 1 } });
     assert.equal(ui.debugState().timeline.held, 5, "a row that grew was not added");
   } finally {
     await close();

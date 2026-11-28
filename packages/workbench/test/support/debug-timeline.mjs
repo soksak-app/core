@@ -22,8 +22,8 @@ export const shownText = () => notices.textOf("debug");
 export const shownWhere = () => (shownText() === null ? null : "debug");
 export const settled = () => new Promise((resolve) => setImmediate(resolve));
 /** The notice `debug-log-changed` of a file reaches the listener of the page, whose queries end before the next turn. */
-export const changed = async (wire) => {
-  wire.deliverNotice();
+export const changed = async (wire, notice) => {
+  wire.deliverNotice(notice);
   await settled();
 };
 

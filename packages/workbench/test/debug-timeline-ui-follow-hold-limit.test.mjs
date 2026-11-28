@@ -7,7 +7,7 @@ test("the rows beyond the hold limit leave the view from the old end and are cou
   const { ui, wire, close } = await open("debug-timeline-ui-follow-hold-limit");
   try {
     await ui.showDebugTimeline();
-    await changed(wire);
+    await changed(wire, { event: "debug-log-changed", payload: { path: "logs/host-a.jsonl", size: 1 } });
     const status = ui.debugState().timeline;
     assert.equal(status.held, HOLD_LIMIT);
     assert.equal(status.omitted, 3);

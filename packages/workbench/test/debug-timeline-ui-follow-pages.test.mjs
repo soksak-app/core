@@ -7,7 +7,7 @@ test("following pages through the rows that grew until none is left and asks aga
   const { ui, wire, close } = await open("debug-timeline-ui-follow-pages");
   try {
     await ui.showDebugTimeline();
-    await changed(wire);
+    await changed(wire, { event: "debug-log-changed", payload: { path: "logs/host-a.jsonl", size: 1 } });
     const asked = queriesOf(wire).slice(-2);
     assert.deepEqual(asked.map((request) => request.order), ["asc", "asc"]);
     assert.equal(asked[0].after, undefined);
@@ -16,7 +16,7 @@ test("following pages through the rows that grew until none is left and asks aga
     assert.equal(ui.debugState().timeline.held, 3 + PAGE_ROWS + 20);
     assert.equal(ui.debugState().timeline.appended, PAGE_ROWS + 20);
     const calls = queriesOf(wire).length;
-    await changed(wire);
+    await changed(wire, { event: "debug-log-changed", payload: { path: "logs/host-a.jsonl", size: 1 } });
     assert.deepEqual(queriesOf(wire)[calls].since, { "host-a": 10 + PAGE_ROWS + 19 });
     assert.equal(ui.debugState().timeline.held, 3 + PAGE_ROWS + 20, "a read that found nothing changed the rows");
   } finally {

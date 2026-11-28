@@ -6,7 +6,7 @@ test("a query that fails while following stops following and is shown with its f
   const { ui, wire, close } = await open("debug-timeline-ui-follow-fails");
   try {
     await ui.showDebugTimeline();
-    await changed(wire);
+    await changed(wire, { event: "debug-log-changed", payload: { path: "logs/host-a.jsonl", size: 1 } });
     assert.match(ui.debugState().error, /^follow: logs\/host-a\.jsonl:4: not JSON: broken/);
     assert.equal(shownWhere(), "debug");
     assert.equal(ui.debugState().timeline.following, false);

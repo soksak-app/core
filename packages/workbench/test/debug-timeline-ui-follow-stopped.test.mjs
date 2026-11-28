@@ -13,7 +13,7 @@ test("stopping follows no more queries and resuming asks for what grew while sto
     assert.equal(button.dataset.command, "core.debug.timeline.follow");
     assert.deepEqual(JSON.parse(button.dataset.params), { on: true });
     const calls = queriesOf(wire).length;
-    await changed(wire);
+    await changed(wire, { event: "debug-log-changed", payload: { path: "logs/host-a.jsonl", size: 1 } });
     assert.equal(queriesOf(wire).length, calls);
     assert.equal(ui.debugState().timeline.held, 3);
     await ui.followDebugTimeline(true);
