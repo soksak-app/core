@@ -23,9 +23,22 @@ test("a view subscribes to exposure-request and is answered through the gate", {
   assert.deepEqual(received, [request], "the view receives the exposure request");
 });
 
-test("the plugin-facing native handle subscribes only to the region events and exposure-request", { timeout: 5000 }, async () => {
+test("a view subscribes to the document-capture event of its regions through the gate", { timeout: 5000 }, async () => {
+  // docs/spec/native-surfaces.md#region-capture: a capture of a region settles with the document-capture event that the host sends
+  // to the surface, so the view bridge of a web view must subscribe to it through the gate.
+  let deliver = null;
+  const gate = viewCalls.pluginNativeGate({ call: async () => null, on: (name, listener) => { deliver = { name, listener }; return () => {}; } });
+  const received = [];
+  await gate.on("document-capture", (event) => received.push(event));
+  assert.equal(deliver.name, "document-capture", "the gate forwards the subscription to the native handle");
+  const event = { surface: "s1", document: "d1", id: "0123456789abcdef0123456789abcdef", path: "/config/logs/captures/region-1/document.png" };
+  deliver.listener(event);
+  assert.deepEqual(received, [event], "the view receives the document-capture event");
+});
+
+test("the plugin-facing native handle subscribes only to the region events, document-capture and exposure-request", { timeout: 5000 }, async () => {
   assert.equal(typeof viewCalls.pluginNativeGate, "function", "view-answer.js exports pluginNativeGate");
-  assert.deepEqual([...viewCalls.PLUGIN_NATIVE_EVENTS].sort(), [...REGION_EVENTS, "exposure-request"].sort());
+  assert.deepEqual([...viewCalls.PLUGIN_NATIVE_EVENTS].sort(), [...REGION_EVENTS, "document-capture", "exposure-request"].sort());
   const subscribed = [];
   const gate = viewCalls.pluginNativeGate({ call: async () => null, on: (name) => { subscribed.push(name); return () => {}; } });
   for (const name of REGION_EVENTS) gate.on(name, () => {});
