@@ -59,7 +59,12 @@ test("the head and the rows of Browse run the commands that their items declare"
   assert.equal(named("core.settings-tab.browse-search"), "core.settings-tab.search", "the search runs no declared command");
   assert.equal(named("core.settings-tab.browse-maker"), "core.settings-tab.search", "the segment runs no declared command");
   assert.equal(named("core.settings-tab.browse-hide"), "core.settings-tab.search", "the switch runs no declared command");
-  assert.equal(named("core.settings-tab.browse-sort"), "core.settings-tab.search", "the sort runs no declared command");
+  // The Select runs its command from the options of its open list.
+  const sort = pane().querySelector('button.set-select[data-expose="core.settings-tab.browse-sort"]');
+  sort.click();
+  const option = pane().querySelector('.set-opt[data-expose="core.settings-tab.browse-sort"]');
+  assert.equal(commandOf(option)?.name ?? null, "core.settings-tab.search", "the sort runs no declared command");
+  sort.click();
   assert.equal(named("core.settings-tab.browse-row"), "core.settings-tab.nav", "the name runs no declared command");
   const install = [...pane().querySelectorAll('[data-expose="core.settings-tab.plugins.action"]')].find((el) => el.textContent === "설치");
   assert.ok(install, "the catalog fixture has no plugin that is not installed");

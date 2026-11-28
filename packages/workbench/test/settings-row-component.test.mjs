@@ -135,7 +135,7 @@ test("a change of a segment redraws its row only", async () => {
 test("a change of a select box redraws its row only", async () => {
   const next = ctx.settings.FONTS.find((font) => font.id !== valueOf("font")).id;
   await changeAndCompare("look", ["font"], "core.settings.change", { key: "font", value: next, scope: "common" });
-  assert.equal(rowOf("font").querySelector("select").value, next);
+  assert.equal(rowOf("font").querySelector(".set-select").value, next);
 });
 
 test("a change of a switch redraws its row only", async () => {

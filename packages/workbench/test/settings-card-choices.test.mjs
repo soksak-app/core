@@ -26,8 +26,8 @@ test("a card side without a set shows off, with no inherit option", async () => 
     const select = document.querySelector(`[data-set="link:card-${side}:fixture"]`);
     assert.ok(select, `card-${side} control is missing`);
     assert.equal(select.value, "off", `card-${side} displayed an unavailable inherited choice`);
-    assert.equal(select.selectedOptions[0].textContent, "사용 안 함");
-    assert.equal([...select.options].some((option) => option.value === "inherit"), false);
+    assert.equal(select.querySelector(".set-select__v").textContent, "사용 안 함");
+    assert.equal(JSON.parse(select.dataset.options).includes("inherit"), false);
   }
 });
 

@@ -13,7 +13,7 @@ const sortBox = () => document.querySelector('#settingsTab [data-expose="core.se
 test("the select 정렬 of Browse has the choices updated and name, and name by default", () => {
   const box = sortBox();
   assert.ok(box, "Browse has no select 정렬");
-  assert.deepEqual([...box.options].map((option) => option.value), ["updated", "name"], "the choices are not updated and name");
+  assert.deepEqual(JSON.parse(box.dataset.options), ["updated", "name"], "the choices are not updated and name");
   assert.equal(box.value, "name", "the default sort is not name");
 });
 

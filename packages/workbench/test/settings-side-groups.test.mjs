@@ -46,7 +46,7 @@ test("each sidebar group of a plugin page holds the four rows of the side list d
     assert.deepEqual(rows.map((row) => row.className), ["set-side-row", "set-side-row", "set-side-row", "set-side-row"]);
     assert.deepEqual(rows.map((row) => row.querySelector(".set-side__name").textContent), ["왼쪽", "오른쪽", "위", "아래"]);
     assert.equal(rows[0].querySelector(".set-side__n").textContent, "1");
-    assert.ok(rows[0].querySelector(":scope > .select-field"), "the set select is a cell of the row");
+    assert.ok(rows[0].querySelector(":scope > .set-select-w"), "the set select is a cell of the row");
     assert.equal(rows[0].querySelectorAll(":scope > .set-side__buttons > button").length, 2);
   }
 });

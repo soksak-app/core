@@ -1538,7 +1538,7 @@
   display: flex;
 }
 
-.set-side-row .select-field {
+.set-side-row .set-select-w {
   width: var(--fill);
 }
 

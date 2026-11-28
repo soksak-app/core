@@ -1,4 +1,4 @@
-// The language choice is a select of the four declared choices, which names the automatic choice as the system language
+// The language choice is the Select of the four declared choices, which names the automatic choice as the system language
 // (docs/spec/settings.md#behavior: the row language is a Select of the values auto, ko, en and ja).
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -14,10 +14,13 @@ const { choicesOf } = await import("./../settings-rows.js");
 
 test("the language choice draws a select of the four declared choices with their labels", () => {
   const el = choice("language", choicesOf("language"), "auto", { scope: "common" });
-  const control = el.tagName === "SELECT" ? el : el.querySelector("select");
-  assert.ok(control, "the language choice is not a select");
-  assert.deepEqual([...control.options].map((option) => option.textContent), ["자동 (시스템)", "한국어", "English", "日本語"]);
+  document.body.append(el);
+  const control = el.querySelector("button.set-select");
+  assert.ok(control, "the language choice is not the Select of the component set");
   assert.equal(control.value, "auto");
+  control.click();
+  assert.deepEqual([...el.querySelectorAll(".set-opt")].map((option) => option.children[1].textContent), ["자동 (시스템)", "한국어", "English", "日本語"]);
+  el.remove();
 });
 
 test("the automatic choice takes its label from the declared item of the rows labels", () => {

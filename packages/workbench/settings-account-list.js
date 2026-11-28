@@ -4,7 +4,8 @@
 import { plugAccount, plugAccountButtons, plugAccountError, plugAccountHead, plugAccountKind, plugAccountName, plugAccountNew } from "./components-plugins.js";
 import { ACCOUNT_ID, ACCOUNT_ID_FORM, ACCOUNT_ID_USED } from "./accounts.js";
 import { button as componentButton, caption, fieldError } from "./settings-components.js";
-import { badge, button, iconButton, row, select, textField } from "./settings-controls.js";
+import { badge, button, iconButton, row, textField } from "./settings-controls.js";
+import { select } from "./settings-components.js";
 
 const ROLES = ["add", "remove", "login", "loginCancel", "logout"];
 
@@ -62,7 +63,10 @@ export function accountList({ plugin, accounts, kinds, commands, params, draft }
     command: "core.settings-tab.account-id", params: { plugin }, now: draft.id, maxLength: 40, mono: true, placeholder: "새 계정 식별자", valueName: "id",
     expose: "core.settings-tab.account-id",
   });
-  const kindSelect = select(`account-kind:${plugin}`, kinds.map((item) => [item.value, item.label]), kind, { command: "core.settings-tab.account-kind", params: { plugin }, valueName: "kind", expose: "core.settings-tab.account-kind" });
+  const kindSelect = select({
+    key: `account-kind:${plugin}`, options: kinds.map((item) => [item.value, item.label]), now: kind,
+    command: "core.settings-tab.account-kind", params: { plugin }, valueName: "kind", expose: "core.settings-tab.account-kind",
+  });
   // The kind select is 110 px wide through the declared token set-account-kind-w (docs/spec/settings.md#plugin-page).
   kindSelect.classList.add("set-account__kind");
   const error = accountIdError(draft.id, accounts);

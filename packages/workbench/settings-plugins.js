@@ -7,7 +7,7 @@ import { ACCOUNTS_DESCRIPTION } from "./settings-rows.js";
 import { accountsList, button as componentButton, caption, chipRow, letterMark, pluginList, section } from "./settings-components.js";
 import { plugAfter, plugBrowseCard, plugBrowseHead, plugBrowseText, plugCaption, plugChip, plugActions, plugHead, plugLab, plugLead, plugMeta, plugWarn, plugName, plugNeed, plugNeeds, plugRemoval, plugRow, plugTool, appUpdateRow, outdatedRow } from "./components-plugins.js";
 import { accounts } from "./accounts-exposure.js";
-import { button, badge, iconButton, row, select, toggle } from "./settings-controls.js";
+import { button, badge, iconButton, row, toggle } from "./settings-controls.js";
 import { pluginSideSection } from "./settings-sides.js";
 import { declaredItemCommands, declaredPage } from "./settings-declared.js";
 import { state } from "./settings-state.js";
@@ -19,7 +19,7 @@ import { hasUpdate } from "./plugin-operations.js";
 import { contributionsState } from "./contributions.js";
 import { sectionNames } from "./registry.js";
 import { hideTabError, recordTabError, showTabError } from "./settings-errors.js";
-import { search as searchField, segmented } from "./settings-components.js";
+import { search as searchField, segmented, select } from "./settings-components.js";
 import { compareVersions } from "@soksak/plugin-api";
 import { dayLabel } from "./day-label.js";
 
@@ -362,7 +362,8 @@ function browseHead(all, shown, command) {
   const switchEl = toggle("hideInstalled", hide, {
     expose: "core.settings-tab.browse-hide", command, params: { query: state.browse.query, maker }, valueName: "hideInstalled", label: "설치한 것 숨기기",
   });
-  const order = select("browse-sort", [["updated", "최근 업데이트 순"], ["name", "이름 순"]], state.browse.sort, {
+  const order = select({
+    key: "browse-sort", options: [["updated", "최근 업데이트 순"], ["name", "이름 순"]], now: state.browse.sort, label: "정렬",
     command, params: {}, valueName: "sort", expose: "core.settings-tab.browse-sort",
   });
   const count = caption(query === "" && !hide ? `${all.length}개` : `${shown.length} / ${all.length}개`);

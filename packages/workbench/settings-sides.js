@@ -2,7 +2,8 @@
 // is the declared Order component (docs/spec/settings.md#order-rows); this module gives its rows their marks, controls and note.
 import { SIDE_NAMES } from "./window-sidebars.js";
 import { keyLine, orderRow, section, sideList, shortcutTextOf, button as componentButton } from "./settings-components.js";
-import { badge, chip, select, toggle, editable } from "./settings-controls.js";
+import { badge, chip, toggle, editable } from "./settings-controls.js";
+import { select } from "./settings-components.js";
 import { isOverridden, projectTitle, state, writeScope, shownValue, projectSelected } from "./settings-state.js";
 import { overridden, scopedValue } from "./settings.js";
 
@@ -27,7 +28,10 @@ export function linkSelect(place, plugin, { disabled = false } = {}) {
   const sets = shownValue("sets");
   const now = choiceOf(links, place, plugin);
   // default: a link without a plugin has an empty plugin part in its control name.
-  return select(`link:${place}:${plugin ?? ""}`, [["off", "사용 안 함"], ...setOptions(sets)], now, {
+  return select({
+    key: `link:${place}:${plugin ?? ""}`,
+    options: [["off", "사용 안 함"], ...setOptions(sets)],
+    now,
     command: "core.settings.link",
     params: { place, plugin, scope: writeScope() },
     valueName: "set",

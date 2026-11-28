@@ -615,16 +615,11 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
 .dbg-card__warning{font-size:var(--text-small);color:var(--muted)}
 .dbg-row__facts{font-size:var(--text-small);color:var(--muted);font-variant-numeric:tabular-nums}
 
-/* select. The wrapping element draws the arrow, and the select itself does not use the default appearance. */
-.select-field{position:relative;display:block}
-.select-field::after{content:"▾";position:absolute;right:var(--select-arrow-inset);top:var(--center);translate:0 calc(0% - var(--center));
-  font-size:var(--text-caption);color:var(--muted);pointer-events:none}
-.select-field select,.text-field{width:var(--fill);min-width:0;height:var(--field-h);padding:var(--field-pad-y) var(--space-2);
+.text-field{width:var(--fill);min-width:0;height:var(--field-h);padding:var(--field-pad-y) var(--space-2);
   border:var(--bw) solid var(--edge);border-radius:var(--r-xs);
   background:var(--bg);color:var(--fg);font:inherit;font-size:var(--text-control)}
-.select-field select{appearance:none;padding-right:var(--select-arrow-room);cursor:pointer}
-.select-field select:hover,.text-field:hover{border-color:var(--rail)}
-.select-field select:focus-visible,.text-field:focus-visible{outline:0;border-color:var(--focus)}
+.text-field:hover{border-color:var(--rail)}
+.text-field:focus-visible{outline:0;border-color:var(--focus)}
 
 
 /* On/off value. */
