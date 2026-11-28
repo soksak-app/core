@@ -8,6 +8,7 @@
 - F1316-45: The mygo workbench layout lane claims accounts_kind_tip_test.go, accounts_source_test.go, so the test inventory counts them.
 
 - F1290-5-1-9: The text of a settings menu item is 12.5 points, the design size of `set-text`, and its radius is 6 points, `set-r`; they were 12 points and 5 points in mygo.
+- F1217-18-6-3: The project tab of the bar has the corner radius 5 points, from the declared `bar-tab-radius`.
 
 - F1290-5-1-8: The description under the page title of a settings page is 12 points in mygo, the design size of `set-text-sm`; it was 11 points.
 - F1250-4-13-13: mygo writes the value of a source refusal as JSON.stringify writes it, as the web host does, and both hosts run the cases of docs/spec/cases/source-refusals.json.

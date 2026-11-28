@@ -8,6 +8,7 @@
 - F1316-45: mygo workbench layout lane가 accounts_kind_tip_test.go, accounts_source_test.go을(를) claim해 테스트 목록이 이를 센다.
 
 - F1290-5-1-9: mygo의 설정 메뉴 항목 글자를 디자인의 `set-text` 크기인 12.5 point로, 모서리 반지름을 `set-r`인 6 point로 바꾼다. 이전 값은 12 point와 5 point였다.
+- F1217-18-6-3: 바의 프로젝트 탭이 선언된 `bar-tab-radius`에 따라 모서리 반지름 5 point를 가진다.
 
 - F1290-5-1-8: mygo의 설정 페이지 제목 아래 설명을 디자인의 `set-text-sm` 크기인 12 point로 바꾼다. 이전 설명은 11 point였다.
 - F1250-4-13-13: mygo가 source 거부의 값을 web host처럼 JSON.stringify의 text로 쓰고, 두 host가 docs/spec/cases/source-refusals.json의 case를 실행한다.

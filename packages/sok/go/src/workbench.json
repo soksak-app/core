@@ -969,6 +969,7 @@
     "order-badge-weight": "600",
     "order-badge-font": "mono-system",
     "bar-tab-font": "mono-system",
+    "bar-tab-radius": "5px",
     "line-height": "1.45",
     "section-tracking": ".04em",
     "space-1": "4px",
