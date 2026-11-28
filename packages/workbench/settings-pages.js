@@ -67,17 +67,17 @@ export function settingRow(def) {
   return row({ label, description, control, key, indent: depends !== null, extras: scopeMarks(key, label, labels, unit) });
 }
 
-/** The element of one core row of any form, as the pages and the search draw it (docs/spec/settings.md#pages). */
+/** The element of one core row, drawn by the component that its item declares, as the pages and the search draw it (docs/spec/settings.md#pages). */
 export function coreRowFor(def) {
-  if (def.form === "theme") return themeRow();
-  if (def.form === "debug") return debugRow(def);
-  if (def.form === "sidebar") return workspaceSideRow();
+  if (def.component === "Theme") return themeRow();
+  if (def.component === "Order") return workspaceSideRow();
+  if (def.component === "Toggle" && def.command !== undefined) return debugRow(def);
   return settingRow(def);
 }
 
 /** The debug switch of the declared row: on when the performance trace is on and every log class is at trace (docs/spec/settings.md#pages). */
 function debugRow(def) {
-  const el = toggle("debug", debugOn(), { command: "core.settings.debug", params: {}, valueName: "on", label: def.label, expose: "core.settings-tab.debug" });
+  const el = toggle("debug", debugOn(), { command: def.command, params: {}, valueName: "on", label: def.label, expose: "core.settings-tab.debug" });
   return row({ label: def.label, control: el, key: "debug" });
 }
 
