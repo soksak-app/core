@@ -336,7 +336,7 @@ test("a sidecar failure without a handler becomes a page error", async () => {
 test("the first sidecar request waits until the failure listener is installed", async () => {
   // The case holds the registration of the listener of sidecar-failure until the test releases it.
   wire = selectPageWire("surface-runtime-sidecar-failure-listener-order");
-  wire.declareReply("listen:sidecar-failure#1", {"held":true});
+  wire.declareReply("listen:sidecar-failure", {"held":true});
   wire.declareReply("sidecarSend", {"result":null});
   const { windowSidecar } = await import("../host.js?test=failure-listener-order");
   const sent = windowSidecar("@fixture/ordered-failure").send("first-tab", { operation: "open" });
