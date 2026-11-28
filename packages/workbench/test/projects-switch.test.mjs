@@ -215,7 +215,7 @@ test("a flush writes the window geometry only when it changed", async () => {
   await projects.flush();
   assert.deepEqual(geometryPatches(), [{ x: 1, y: 2, width: 300, height: 200 }], "an unchanged geometry was written again");
   // The window is resized, which the test declares as the change of its window state.
-  wire.change({ geometry: { x: 1, y: 2, width: 320, height: 200 } });
+  wire.change({ state: "workspace", value: { geometry: { x: 1, y: 2, width: 320, height: 200 } } });
   await projects.flush();
   assert.equal(geometryPatches().length, 2, "a changed geometry was not written");
   await wire.finish();
@@ -718,14 +718,14 @@ test("a registry read after the write of this window draws nothing, and a read t
     assert.ok(projects.active().spaces.some((item) => item.id === space.id));
 
     // Another window renames the project prj-other.
-    wire.change({ projects: [structuredClone(PROJECT), { ...structuredClone(OTHER), title: "renamed elsewhere" }] });
+    wire.change({ state: "workspace", value: { projects: [structuredClone(PROJECT), { ...structuredClone(OTHER), title: "renamed elsewhere" }] } });
     wire.deliverNotice({ event: "workspace-changed" });
     await projects.idle();
     assert.equal(draws, 2, "the title that another window changed");
     assert.equal(projects.all().find((item) => item.id === "prj-other").title, "renamed elsewhere");
 
     // Another window opens the project prj-other.
-    wire.change({ open: [OTHER.id] });
+    wire.change({ state: "workspace", value: { open: [OTHER.id] } });
     wire.deliverNotice({ event: "workspace-changed" });
     await projects.idle();
     assert.equal(draws, 3, "the project that another window opened");
@@ -766,7 +766,7 @@ test("a registry read that waited behind another read finds what the host holds 
   wire.deliverNotice({ event: "workspace-changed" });
   await settings;
   // Another window adds a project after that read ended, and its change has not arrived yet.
-  wire.change({ projects: [structuredClone(PROJECT), tabProject("later")] });
+  wire.change({ state: "workspace", value: { projects: [structuredClone(PROJECT), tabProject("later")] } });
   wire.release();
   await projects.idle();
   assert.ok(projects.all().some((item) => item.id === "prj-later"), "the second registry read reads at its turn");
