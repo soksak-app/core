@@ -269,12 +269,12 @@ func headNumber(c *ui.Context, binder *Binder, frame SidebarFrame, metrics Sideb
 
 // headTitle draws the title of a sidebar in its head.
 func headTitle(c *ui.Context, name string, metrics SidebarMetrics, color ui.Color) {
-	ui.Text(c, name).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Grow(1).FontSize(metrics.StatusText).TextColor(color)
+	ui.Text(c, name).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Grow(1).FontSize(metrics.HeadText).FontWeight(metrics.HeadWeight).Font(metrics.HeadFont).TextColor(color)
 }
 
 // headBadge draws the badge that tells the kind of the sidebar's content in its head.
 func headBadge(c *ui.Context, badge string, metrics SidebarMetrics, color ui.Color) {
-	ui.Text(c, badge).SingleLine().FontSize(metrics.StatusText).TextColor(color)
+	ui.Text(c, badge).SingleLine().FontSize(metrics.HeadDesc).FontWeight(metrics.HeadWeight).Font(metrics.HeadFont).TextColor(color)
 }
 
 // headFoldIcon draws the icon of the fold control of a sidebar head at its size, in color.

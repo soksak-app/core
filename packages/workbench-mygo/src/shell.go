@@ -109,7 +109,7 @@ type metrics struct {
 	space1, space2, space3, space4,
 	fieldPadY, selectArrowRoom, selectArrowInset,
 	lineHeight, lineHeightTight, projectColumnW, projectColumnGap, projectColumnPad, projectTabH, projectTabPad, projectTabXInset, projectTabAddH,
-	statusbarText, barTabRootPad, barTabRootW, barTabRootH, dropMix, dropBorder, dropBand, dropBandMargin, groupFocusFade, tabDraggingOpacity, actStroke, brandGap, brandLogoAtBase, chromeH, chromeRowH, spaceGap, spacePad, chromeGap, statusbarPad, statusbarGap, barGap, barXPad, barXOpacity, barAddText, barAddPad, textControlAtBase, textCaptionAtBase, orderBadgeAtBase, chipMix, chipHoverMix, chipOnMix, projectTabMix float32
+	statusbarText, barTabRootPad, barTabRootW, barTabRootH, dropMix, dropBorder, dropBand, dropBandMargin, groupFocusFade, tabDraggingOpacity, actStroke, brandGap, brandLogoAtBase, chromeH, chromeRowH, spaceGap, spacePad, chromeGap, statusbarPad, statusbarGap, barGap, barXPad, barXOpacity, barAddText, barAddPad, textControlAtBase, textCaptionAtBase, orderBadgeAtBase, sidebarHeadAtBase, sidebarHeadDescAtBase, chipMix, chipHoverMix, chipOnMix, projectTabMix float32
 	projectChipH, projectChipPad float32
 	barTabAtBase                 float32
 	barTabFont                   string
@@ -242,6 +242,8 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("text-control-at-base", &m.textControlAtBase)
 	read("text-caption-at-base", &m.textCaptionAtBase)
 	read("order-badge-at-base", &m.orderBadgeAtBase)
+	read("sidebar-head-at-base", &m.sidebarHeadAtBase)
+	read("sidebar-head-desc-at-base", &m.sidebarHeadDescAtBase)
 	read("dbg-card-w", &m.debugW)
 	share, ok := declared.HeightMetric("set-card-max-h")
 	if !ok {
@@ -824,6 +826,8 @@ func NewShell(options ShellOptions) (*Shell, error) {
 	s.sidebars, err = NewSidebars(SidebarsOptions{Declared: options.Declared, Registry: s.registry, Binder: s.binder,
 		Look:        func() (float32, float32) { return s.palette.BorderWidth, s.textCaption() },
 		Order:       func() (ui.Color, float32) { return s.palette.AccSoft, s.textOrder() },
+		HeadText:    func() (float32, float32) { return s.textSidebarHead(), s.textSidebarHeadDesc() },
+		HeadColors:  func() (ui.Color, ui.Color) { return s.palette.Fg2, s.palette.Fg3 },
 		Environment: options.Environment, Installed: installed, Changed: s.settle, Seat: s.drawSectionSeat,
 		Progress: s.sectionProgress, Rail: func() ui.Color { return s.palette.Rail }, Warn: func() ui.Color { return s.palette.Focus }, Missing: s.missingLook,
 		Plugin: s.missingPluginLine, Notices: s.errors})

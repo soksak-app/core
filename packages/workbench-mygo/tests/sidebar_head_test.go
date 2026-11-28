@@ -228,3 +228,24 @@ func TestTheHeadOfAWindowSidebarStandsAtItsTopWithTheSetNameAndBadge(t *testing.
 		t.Fatalf("the head shows no list badge 목록: %q", texts)
 	}
 }
+
+// The head text of a window sidebar is the design text: the name is 11 px at the base size in the mono font at weight 600, and the
+// layout word is 11.5 px (settings-36 11.html, .sb-h and .c-desc).
+func TestTheHeadTextDeclaresItsSizeWeightAndFont(t *testing.T) {
+	declared, err := workbench.Declared()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if size, ok := declared.Metric("sidebar-head-at-base"); !ok || size != 11 {
+		t.Fatalf("the chrome metric sidebar-head-at-base is %v (declared %v), want 11", size, ok)
+	}
+	if size, ok := declared.Metric("sidebar-head-desc-at-base"); !ok || size != 11.5 {
+		t.Fatalf("the chrome metric sidebar-head-desc-at-base is %v (declared %v), want 11.5", size, ok)
+	}
+	if weight, ok := declared.Metric("sidebar-head-weight"); !ok || weight != 600 {
+		t.Fatalf("the chrome metric sidebar-head-weight is %v (declared %v), want 600", weight, ok)
+	}
+	if font := declared.ChromeValue("sidebar-head-font"); font != "mono-system" {
+		t.Fatalf("the head font is %q, want the font id mono-system", font)
+	}
+}

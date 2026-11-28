@@ -127,6 +127,15 @@ func (s *Shell) textOrder() float32 {
 	return float32(s.settings.Value("size").(float64)) * s.metrics.orderBadgeAtBase / s.metrics.textBase
 }
 
+// textSidebarHead is the size of the name in the head of a window sidebar, and textSidebarHeadDesc the size of its layout word, at the size setting.
+func (s *Shell) textSidebarHead() float32 {
+	return float32(s.settings.Value("size").(float64)) * s.metrics.sidebarHeadAtBase / s.metrics.textBase
+}
+
+func (s *Shell) textSidebarHeadDesc() float32 {
+	return float32(s.settings.Value("size").(float64)) * s.metrics.sidebarHeadDescAtBase / s.metrics.textBase
+}
+
 // textCaption is the size of a caption at the size setting.
 func (s *Shell) textCaption() float32 {
 	return float32(s.settings.Value("size").(float64)) * s.metrics.textCaptionAtBase / s.metrics.textBase

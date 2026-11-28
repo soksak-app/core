@@ -84,3 +84,25 @@ test("the order badge of the head has the design box, colors and font", () => {
   }
   assert.match(css, /--order-badge-font-size:calc\(var\(--size\) \* var\(--order-badge-at-base\) \/ var\(--text-base\)\)/);
 });
+
+// The head text of a window sidebar is the design text: the name is 11 px at the base size in the mono font at weight 600 in fg2, and the
+// layout word is 11.5 px in fg3 (settings-36 11.html, .sb-h and .c-desc).
+test("the head name and layout word draw the design text sizes, weight and colors", () => {
+  const css = readFileSync(new URL("../app.css", import.meta.url), "utf8");
+  const declared = JSON.parse(readFileSync(new URL("../workbench.json", import.meta.url), "utf8"));
+  const head = css.match(/\.sidebar-head\{([^}]*)\}/)?.[1] ?? "";
+  assert.match(head, /font-family:var\(--sidebar-head-font-stack\)/, "the head reads the mono font of the design");
+  assert.match(head, /font-size:var\(--sidebar-head-font-size\)/, "the head text is 11 px at the base size");
+  assert.match(head, /font-weight:var\(--sidebar-head-weight\)/, "the head text is weight 600");
+  assert.match(head, /color:var\(--fg2\)/, "the head text is fg2");
+  const word = css.match(/\.sidebar-head__layout\{([^}]*)\}/)?.[1] ?? "";
+  assert.match(word, /font-size:var\(--sidebar-head-desc-font-size\)/, "the layout word is 11.5 px at the base size");
+  assert.match(word, /color:var\(--fg3\)/, "the layout word is fg3");
+  assert.doesNotMatch(word, /font-family|font-weight/, "the layout word inherits the mono font and the weight 600 of the head");
+  assert.match(css, /--sidebar-head-font-size:calc\(var\(--size\) \* var\(--sidebar-head-at-base\) \/ var\(--text-base\)\)/);
+  assert.match(css, /--sidebar-head-desc-font-size:calc\(var\(--size\) \* var\(--sidebar-head-desc-at-base\) \/ var\(--text-base\)\)/);
+  assert.equal(declared.chrome["sidebar-head-at-base"], "11");
+  assert.equal(declared.chrome["sidebar-head-desc-at-base"], "11.5");
+  assert.equal(declared.chrome["sidebar-head-weight"], "600");
+  assert.equal(declared.chrome["sidebar-head-font"], "mono-system");
+});

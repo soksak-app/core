@@ -47,11 +47,17 @@ type SidebarMetrics struct {
 	// (docs/spec/external-sidebars.md#sidebar-head-and-edge).
 	OrderMin, OrderPad, OrderRadius, OrderText float32
 	OrderWeight                                int
-	OrderFont                                  string
-	OrderBg                                    ui.Color
-	HeadH                                      float32
-	FootH                                      float32
-	SectionMinH                                float32
+	// HeadText and HeadDesc are the sizes of the name and of the layout word of a head; HeadWeight and HeadFont their weight and font stack;
+	// HeadNameColor and HeadDescColor their colors (docs/spec/external-sidebars.md#sidebar-head-and-edge).
+	HeadText, HeadDesc           float32
+	HeadWeight                   int
+	HeadFont                     string
+	HeadNameColor, HeadDescColor ui.Color
+	OrderFont                    string
+	OrderBg                      ui.Color
+	HeadH                        float32
+	FootH                        float32
+	SectionMinH                  float32
 	// SectionHeadGap, SectionHeadPad and SectionHeadText are the gap, the side padding and the text size of a section header.
 	SectionHeadGap  float32
 	SectionHeadPad  float32
@@ -499,9 +505,9 @@ func drawSidebarHead(c *ui.Context, binder *Binder, frame SidebarFrame, metrics 
 	// The element core.sidebar.head holds only the place as its text, so the name and the badge stand beside it in the band.
 	setHeader(c, metrics, theme.Border, func() {
 		headNumber(c, binder, frame, metrics, theme.Text)
-		headTitle(c, name, metrics, theme.Text)
+		headTitle(c, name, metrics, metrics.HeadNameColor)
 		if badge != "" {
-			headBadge(c, badge, metrics, theme.TextMuted)
+			headBadge(c, badge, metrics, metrics.HeadDescColor)
 		}
 		icon, title := foldIcon(foldPaths[frame.Side], metrics.IconStroke), sideNames[frame.Side]+" 창 사이드바 숨기기"
 		params := settingChange{Key: frame.Side, Value: false, Scope: frame.Scope}

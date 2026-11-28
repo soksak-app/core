@@ -33,6 +33,7 @@
 - F1354: The group-drop check keeps one drop per hit: its outcomes depend on the drop, so a reduction would need a prediction from the plane code.
 - F1316-39: F1327 has a feature link to the pagehide unload test, so the completed-item audit accepts it.
 - F1290-11-1-3: The status bar text is verified as the declared 11px mono font in fg3 on bg2 in both hosts.
+- F1290-14-4m: The window sidebar head draws its name in the mono font at 11 px at the base size, weight 600, in fg2, and its layout word in fg3 at 11.5 px, in web and mygo.
 - F1290-14-4i: The hide button of a window sidebar head draws the design × on every side in web and mygo, not a chevron.
 - F1250-3-10: The web side lists draw the project reset, and the badge of a plugin order, in the line after the box, after the shortcuts of the workspace list.
 - F1217-18-11-2: The header of a card begins with a 7 point accent dot.

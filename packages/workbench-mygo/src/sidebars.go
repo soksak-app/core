@@ -65,10 +65,13 @@ type SidebarsOptions struct {
 	// Look returns the width of a line and the size of a caption at the settings of the window.
 	Look func() (float32, float32)
 	// Order is the background of the order badge of a head and its text size at the size setting.
-	Order    func() (ui.Color, float32)
-	Declared *Declarations
-	Registry *Registry
-	Binder   *Binder
+	Order func() (ui.Color, float32)
+	// HeadText returns the sizes of the name and of the layout word of a window sidebar head; HeadColors their colors (fg2 and fg3).
+	HeadText   func() (float32, float32)
+	HeadColors func() (ui.Color, ui.Color)
+	Declared   *Declarations
+	Registry   *Registry
+	Binder     *Binder
 	// Environment is the text of the environment declaration of the application.
 	Environment []byte
 	// Installed is the document of the installed plugins.
@@ -198,6 +201,19 @@ func readSidebarMetrics(declared *Declarations) (SidebarMetrics, error) {
 		m.OrderWeight = int(weight)
 	} else {
 		failed = fmt.Errorf("the chrome metric order-badge-weight has no number")
+	}
+	if weight, ok := declared.Metric("sidebar-head-weight"); ok {
+		m.HeadWeight = int(weight)
+	} else {
+		failed = fmt.Errorf("the chrome metric sidebar-head-weight has no number")
+	}
+	m.HeadFont = declared.ChromeValue("sidebar-head-font")
+	if catalog, err := ReadSettingsCatalog(); err != nil {
+		failed = err
+	} else if stack, ok := catalog.FontStack(m.HeadFont); !ok {
+		failed = fmt.Errorf("the sidebar head font %s is not in the font catalog", m.HeadFont)
+	} else {
+		m.HeadFont = stack
 	}
 	m.OrderFont = declared.ChromeValue("order-badge-font")
 	if catalog, err := ReadSettingsCatalog(); err != nil {
@@ -537,6 +553,8 @@ func (s *Sidebars) drawnMetrics() SidebarMetrics {
 	metrics := s.metrics
 	metrics.BorderWidth, metrics.StatusText = s.options.Look()
 	metrics.OrderBg, metrics.OrderText = s.options.Order()
+	metrics.HeadText, metrics.HeadDesc = s.options.HeadText()
+	metrics.HeadNameColor, metrics.HeadDescColor = s.options.HeadColors()
 	if s.options.Warn != nil {
 		metrics.Warn = s.options.Warn()
 	}
