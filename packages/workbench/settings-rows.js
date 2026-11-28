@@ -58,8 +58,16 @@ export const GROUPS = declaration.rows.groups;
 /** The rows of a page in order, flattened over its groups. */
 export const rowsOf = (page) => GROUPS[page].flatMap((group) => group.rows.map((row) => ({ ...row, group: group.name, page })));
 
+/**
+ * The rows of a page that rows.groups does not list: the items of its declared sections. An item is matched by its command, because a
+ * switch that runs a command has no key of the values table (docs/spec/settings.md#search).
+ */
+const sectionRowsOf = (page) => DECLARED_PAGES.find((item) => item.id === page).sections.flatMap((section) => section.items.map((item) => ({
+  key: item.command, label: item.label, description: item.description, group: section.label, page,
+})));
+
 /** Every core setting row, which the search reads (docs/spec/settings.md#search). */
-export const ALL_ROWS = PAGES.flatMap((page) => rowsOf(page.id));
+export const ALL_ROWS = PAGES.flatMap((page) => (GROUPS[page.id] ? rowsOf(page.id) : sectionRowsOf(page.id)));
 
 /**
  * The keys of the core rows that match a query, in the order of ALL_ROWS. A row matches when the lower-case query is a substring of its label,

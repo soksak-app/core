@@ -1724,21 +1724,6 @@
             }
           ]
         }
-      ],
-      "diag": [
-        {
-          "id": "diagnostics",
-          "name": "진단",
-          "description": "켜면 성능 트레이스와 모든 로그 종류의 상세 기록이 남는다. 끄면 오류만 기록된다.",
-          "rows": [
-            {
-              "key": "debug",
-              "label": "디버그 기록",
-              "form": "debug",
-              "scope": "global"
-            }
-          ]
-        }
       ]
     }
   },

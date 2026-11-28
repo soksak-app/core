@@ -1,7 +1,7 @@
 // The core pages of the settings tab: Appearance, Workspace, Behavior, Agent integration and Diagnostics (docs/spec/settings.md#pages). Each row is drawn from the
 // declaration of settings-rows.js, and each control runs the declared command of its form (docs/spec/settings.md#controls).
 import { debugOn, overridden, THEMES } from "./settings.js";
-import { DECLARED_PAGES, GROUPS, choicesOf, rangeOf, rowsOf } from "./settings-rows.js";
+import { ALL_ROWS, DECLARED_PAGES, GROUPS, choicesOf, rangeOf, rowsOf } from "./settings-rows.js";
 import { badge, button, choice, row, scopeMarks, slider, toggle, editable } from "./settings-controls.js";
 import { number, section, segmented } from "./settings-components.js";
 import { folderBox, folderPath, previewBox, previewCard, previewLine, setupActions, setupControl, themeGridBox, themeSwatch } from "./components-pages.js";
@@ -232,7 +232,7 @@ const GLOBAL_PAGES = new Set(["agents"]);
  */
 export function headScope(page) {
   const overridable = PAGE_KEYS[page]().filter((key) => !global(key));
-  if (overridable.length === 0) return rowsOf(page).length || GLOBAL_PAGES.has(page) ? badge("전역 전용", "neutral") : null;
+  if (overridable.length === 0) return ALL_ROWS.some((row) => row.page === page) || GLOBAL_PAGES.has(page) ? badge("전역 전용", "neutral") : null;
   return projectSelected() ? scopeSegment(overridable) : null;
 }
 

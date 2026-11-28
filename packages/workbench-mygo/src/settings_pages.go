@@ -176,7 +176,7 @@ func (s *Shell) buildDiag(b *settingsBuilder) error {
 func (s *Shell) debugRow(b *settingsBuilder, item DeclaredItem) settingsRow {
 	on := s.settings.DebugOn()
 	debug := b.add(SettingsControl{Name: "core.settings-tab.debug", Label: item.Label, On: &on, Command: settingCommand("core.settings.debug", nil), kind: controlSwitch, param: "on"})
-	return settingsRow{name: item.Label, controls: []*SettingsControl{debug}}
+	return settingsRow{name: item.Label, key: item.Command, controls: []*SettingsControl{debug}}
 }
 
 // settingsPageTitle is the title of the page in front: the label of the menu, or the name of the plugin of a plugin page.

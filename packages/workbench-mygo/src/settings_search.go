@@ -105,6 +105,36 @@ func (c *SettingsCatalog) resolvePages() error {
 	return nil
 }
 
+// resolveSectionRows gives a page that rows.groups does not list the groups of its settingsPages sections: each section is a group, and
+// each item is a row keyed by its command, which the search matches (docs/spec/settings.md#search). The web host reads the same rows
+// in settings-rows.js.
+func (c *SettingsCatalog) resolveSectionRows() error {
+	if c.Rows.Groups == nil {
+		c.Rows.Groups = map[string][]declaredGroup{}
+	}
+	for _, raw := range c.SettingsPages {
+		var page DeclaredPage
+		if err := json.Unmarshal(raw, &page); err != nil {
+			return fmt.Errorf("settingsPages: %w", err)
+		}
+		if _, listed := c.Rows.Groups[page.ID]; listed {
+			continue
+		}
+		var groups []declaredGroup
+		for _, section := range page.Sections {
+			group := declaredGroup{ID: section.ID, Name: section.Label, Description: section.Description}
+			for _, item := range section.Items {
+				group.Rows = append(group.Rows, declaredRow{Key: item.Command, Label: item.Label, Description: item.Description})
+			}
+			groups = append(groups, group)
+		}
+		if groups != nil {
+			c.Rows.Groups[page.ID] = groups
+		}
+	}
+	return nil
+}
+
 // pageHead returns the menu part of the page of settingsPages with the id, or false when the declaration has none.
 func (c SettingsCatalog) pageHead(id string) (declaredPageHead, bool, error) {
 	for _, raw := range c.SettingsPages {

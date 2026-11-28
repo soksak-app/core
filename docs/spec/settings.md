@@ -100,7 +100,7 @@ Every control of a setting follows one rule, in the tab and in the window chrome
 
 `core.settings-tab.find {query}` searches the settings and the plugins. The query is trimmed of leading and trailing spaces. A match is a case-insensitive substring.
 
-- A setting matches by its label, its description, its group name and its key. The key of a core setting is its name in the [values](#values) table. A plugin setting matches by its label, description, group and plugin name.
+- A setting matches by its label, its description, its group name and its key. The key of a core setting is its name in the [values](#values) table. The diagnostic switch has no key in the values table, so its key in the search is its command, `core.settings.debug`. A plugin setting matches by its label, description, group and plugin name.
 - An installed plugin matches by its name, its id, its description and its category name.
 - A catalog plugin that is not installed matches by its name, its id and its description. It is counted, not listed.
 

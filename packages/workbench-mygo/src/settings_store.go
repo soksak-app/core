@@ -138,6 +138,9 @@ func ReadSettingsCatalog() (*SettingsCatalog, error) {
 	if err := catalog.resolvePages(); err != nil {
 		return nil, fmt.Errorf("workbench.json: %w", err)
 	}
+	if err := catalog.resolveSectionRows(); err != nil {
+		return nil, fmt.Errorf("workbench.json: %w", err)
+	}
 	return &catalog, nil
 }
 
