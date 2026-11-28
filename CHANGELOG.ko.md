@@ -367,6 +367,8 @@
 - F1217-17-3-1: 세트 이름 칸이 비어 있는 동안 웹과 mygo 모두 이름이 필요하다. 줄을 보인다.
 - F1217-17-3-4: 사이드바 세트의 선택된 탭 테두리는 literal 대신 선언 chrome metric set-tab-ring-w와 set-tab-ring-mix로 그린다.
 - F1336-1: 에이전트 연동 page의 AccountList 컴포넌트가 계정 행과 위치별 명령 여섯 개를 그린다.
+- F1336-2: status core.accounts가 보이는 계정 선언 plugin마다 계정을 담는다.
+- F1217-17-10-1: 에이전트 연동 page의 AccountList 컴포넌트가 계정 행과 위치별 명령 여섯 개를 그린다.
 - F1217-17-8: 찾아보기 행이 버전 앞에 plugin의 package를 보인다.
 - F1250-2-0d: Go와 Rust 리더가 AccountList의 command를 위치별로 검사한다. command는 plugin이 exposes.commands에 노출한 이름이어야 하며, 거부 문구는 위치와 이름을 말한다.
 - F1250-2-0d: Go와 Rust 리더가 AccountList의 command를 case 표와 같은 여섯 개로 검사한다. 개수를 검사하고 문구는 여섯 command를 말한다.

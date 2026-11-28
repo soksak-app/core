@@ -247,8 +247,10 @@ function mainEl() {
 function syncReads() {
   const shown = front && state.find.trim() === "";
   setupParts.show(shown && state.page === "agents");
-  const plugin = shown && state.page === "plugin" && pluginAccounts(state.plugin)?.accounts ? state.plugin : null;
-  accounts.show(plugin);
+  // The agents page shows the accounts of every loaded plugin that declares them; a plugin page shows the accounts of its plugin.
+  const declaring = pluginUnits().map((unit) => unit.id).filter((id) => pluginAccounts(id)?.accounts);
+  const plugins = !shown ? [] : state.page === "agents" ? declaring : state.page === "plugin" && declaring.includes(state.plugin) ? [state.plugin] : [];
+  accounts.show(plugins);
   showPluginSources(shown && state.page === "plugin" ? state.plugin : null, drawMain);
 }
 

@@ -67,21 +67,21 @@ test("showing a page runs status for each account in turn, a failure keeps the s
   const { wire, accounts, shown } = open("accounts-status-read");
   accounts.follow();
   assert.equal(accounts.status(), null);
-  accounts.show("agents");
-  assert.deepEqual(accounts.status().accounts.map((item) => [item.name, item.login, item.usage, item.running]),
+  accounts.show(["agents"]);
+  assert.deepEqual(accounts.status().plugins[0].accounts.map((item) => [item.name, item.login, item.usage, item.running]),
     [["개인", null, [], false], ["업무", null, [], false]], "an account before its first status run has a state");
   await settled();
   await settled();
-  assert.deepEqual(accounts.status(), { plugin: "agents", accounts: [
+  assert.deepEqual(accounts.status(), { plugins: [{ plugin: "agents", accounts: [
     { id: "account-2", name: "개인", kind: "codex", login: null, source: null, until: null, usage: [], running: false,
       error: "account 개인: account-status exited with 1: codex: command not found" },
     { id: "account-1", name: "업무", kind: "claude", login: true, source: null, until: "2026-12-01T09:00:00+09:00",
       usage: [{ label: "5시간", used: 42, resets: "2026-11-26T15:00:00+09:00" }], running: false, error: null },
-  ] });
+  ] }] });
   // A failed status run shows no toast: the account row draws the error inline and records it once (docs/spec/plugins.md#accounts).
   assert.deepEqual(shown, [], "a failed status run showed a toast");
   // Drawing the shown page again starts no run.
-  accounts.show("agents");
+  accounts.show(["agents"]);
   await settled();
   assert.equal(wire.calls.length, 3);
 
@@ -96,7 +96,7 @@ test("showing a page runs status for each account in turn, a failure keeps the s
     ["개인", null],
     ["업무", "account 업무: account-status printed no JSON"],
   ]);
-  accounts.show(null);
+  accounts.show([]);
   assert.equal(accounts.status(), null);
   wire.finish();
 });

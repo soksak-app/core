@@ -539,7 +539,7 @@ The value that a `source` gives is read as follows. A `source` that gives `null`
 
 The page 에이전트 연동 has the title `에이전트 연동`, the description `에이전트가 이 애플리케이션을 배우고 다루게 하는 항목.` and the badge `전역 전용`.
 
-The group `계정` with the description `에이전트 CLI 계정.` holds the AccountList of the agent accounts.
+The group `계정` with the description `에이전트 CLI 계정.` holds one AccountList for each loaded plugin that declares [accounts](plugins.md#accounts). Each list is headed by the plugin name, and its source is the entry of the status `core.accounts` for that plugin.
 
 The page shows the setup parts that let an agent on the machine learn and connect to the application ([agents](cli.md#agents)). The parts belong to the machine and the person, so the page is global only. The page reads the parts through the host call `setupState()`, which reports the user PATH registration and the other setup parts in the environment of the person's login shell. The page reads the parts when it is shown, when the window becomes the key window (`window-active`), after each `setup-changed` event and when `core.setup.check` runs. No timer reads them again.
 

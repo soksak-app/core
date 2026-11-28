@@ -539,7 +539,7 @@ AccountList는 `source`로 계정 상태를 가리키고(플러그인은 자기 
 
 페이지 에이전트 연동의 제목은 `에이전트 연동`, 설명은 `에이전트가 이 애플리케이션을 배우고 다루게 하는 항목.`, 배지는 `전역 전용`이다.
 
-묶음 `계정`(설명 `에이전트 CLI 계정.`)은 에이전트 계정의 AccountList를 가진다.
+묶음 `계정`(설명 `에이전트 CLI 계정.`)은 [계정](plugins.ko.md#accounts)을 선언한 로드된 플러그인마다 AccountList 하나를 가진다. 각 목록은 플러그인 이름을 머리로 두며, 그 플러그인의 status `core.accounts` 항목을 source로 쓴다.
 
 페이지는 컴퓨터의 에이전트가 애플리케이션을 배우고 그것에 연결하게 하는 setup part를 보인다([에이전트](cli.ko.md#에이전트)). 이 part는 프로젝트가 아니라 컴퓨터와 사람의 것이므로 페이지는 전역 전용이다. 페이지는 host call `setupState()`로 part를 읽는다. 이 call은 사람의 login shell 환경에서 사용자 PATH 등록과 다른 setup part를 보고한다. 페이지는 보일 때, 창이 key window가 될 때(`window-active`), 각 `setup-changed` 이벤트 뒤, `core.setup.check`를 실행할 때 part를 읽는다. 타이머는 다시 읽지 않는다.
 

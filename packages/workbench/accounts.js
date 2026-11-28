@@ -99,7 +99,8 @@ export function createAccounts({ host, declarations, data, changed, failed }) {
   // The folder accounts/ of the data folder of each plugin, which accountHomes answered; it does not change in a window.
   const folders = new Map();
   let lastRun = 0;
-  let shown = null;
+  // The plugins whose accounts the settings tab shows: each loaded plugin of the agents page, or the one plugin of a plugin page.
+  let shown = [];
   // The listeners of a finished add or rename, each called with (command, plugin).
   const finishedListeners = new Set();
   const finished = (command, plugin) => { for (const fn of [...finishedListeners]) fn(command, plugin); };
@@ -333,30 +334,33 @@ export function createAccounts({ host, declarations, data, changed, failed }) {
     });
   }
 
-  /** Records the plugin whose page the settings tab shows, or null; a page of a plugin with accounts that appears reads them. */
-  function show(plugin) {
-    const appears = plugin !== shown;
-    shown = plugin;
-    if (appears && plugin !== null && declarations(plugin)?.accounts) readStates(plugin);
+  /** Records the plugins whose accounts the settings tab shows; a plugin with accounts that appears reads them. */
+  function show(plugins) {
+    const appeared = plugins.filter((plugin) => !shown.includes(plugin));
+    shown = plugins;
+    for (const plugin of appeared) if (declarations(plugin)?.accounts) readStates(plugin);
   }
 
-  /** Reads the accounts of the shown page again when the window becomes the key window. */
+  /** Reads the accounts of the shown plugins again when the window becomes the key window. */
   function follow() {
     host.on("window-active", () => {
-      if (shown !== null && declarations(shown)?.accounts) readStates(shown);
+      for (const plugin of shown) if (declarations(plugin)?.accounts) readStates(plugin);
     });
   }
 
-  /** The status core.accounts: the accounts of the shown page of a plugin with accounts, or null. */
+  /** The status core.accounts: the accounts of each shown plugin that declares accounts, in the order of the plugin ids, or null while none shows. */
   function status() {
-    if (shown === null || !declarations(shown)?.accounts) return null;
-    try {
-      return { plugin: shown, accounts: list(shown) };
-    } catch (error) {
-      // A record of another form is shown through the error display, and the status holds no account.
-      failed(shown, error.message);
-      return { plugin: shown, accounts: [] };
-    }
+    if (shown.length === 0) return null;
+    const plugins = shown.filter((plugin) => declarations(plugin)?.accounts).toSorted();
+    return { plugins: plugins.map((plugin) => {
+      try {
+        return { plugin, accounts: list(plugin) };
+      } catch (error) {
+        // A record of another form is shown through the error display, and the status holds no account of that plugin.
+        failed(plugin, error.message);
+        return { plugin, accounts: [] };
+      }
+    }) };
   }
 
   /** Registers fn(command, plugin) for each finished add and rename; returns the function that removes it. */
