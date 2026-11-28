@@ -6,6 +6,7 @@
 ## 2026-11-28
 - F1227-5-1: The host contract and the settings specification name the host calls `secretSet`, `secretGet` and `secretDelete` for the keychain store, as the way the set, clear and read commands call it.
 - F1390: The window sidebar head test expects the sidebar head gap of the design, `sidebar-head-gap`, instead of the card header gap, as the head declares since F1290-14-4o.
+- F1391: The 2026-11-27 changelog section is one section in each language, and each entry in it appears once.
 - F1306: A test checks that a refused or requires plugin of a sidebar section is an error of its sidebar place, and that its text is written to the application log; each half fails when its error call is removed.
 - F1230: The host sends a grant request with the granted folder as `root` and `grant: true`, to a sidecar that declares `grant: true`, without recording a session, owner or root for the surface. A page request through a grant resolves its folder through `resolveGrantFolder`, and a refusal fails the request with its text.
 - F1227-4-1: The Rust host stores a secret setting value as one macOS keychain generic password through keyring with apple-native; a read of a missing item returns no value, and a delete of a missing item succeeds.
@@ -783,23 +784,13 @@
 - F1250-5: The 알림 group of the 동작 page has the description of the notifications spec.
 - F1250-5: The core declaration test passes the core commands of exposure.json as the core option, so the AccountList commands are checked against them.
 - F1250-5: The agent accounts list of the core declaration names the six commands add, rename, remove, login, login-cancel and logout, in that order.
-- F1290-3: The component check fails on each visible element that a settings module draws outside the component set, and names its file and line.
 - F1290-14: The workbench package files list names only modules that main contains.
 - F1290-14: The web sidebars draw their sections, missing plugin lines and edge buttons through components-sidebar.js.
 - F1217-17-25-4: go mod tidy in the mygo modules resolves each local module through a replacement of its folder, as go.work maps them.
 - F1217-17-25-3: A revealed settings group stays in view after a window resize until a person scrolls; the mygo fork soksak.19 records the offset of a reveal in ScrollState.
 - F1283-3: The plain section references of the records name their spec by the docs/ path, so one form of section reference exists.
 - F1222-2-2: The record of the held motion item closes, since its literal verb and Korean labels were committed with F1222-2-1.
-- F1217-17-27: core.settings.reset takes a keys list and refuses an empty, undeclared, common-only or repeated key by name; the single key form is removed.
-- F1283-1: The record references name the headings that the specifications have, and a reference to a removed file names the file without an anchor.
-- F1288-1: The Rust host refusal method for runtime.log calls is private, which removes the build warning about its private call type.
-- F1290: Every visible object of every screen, including one that appears once, is a component of the set, and every screen reuses one component per object.
-- F1277: The checklist records the surface test window and the window-check drawing items with their results.
-- F1290-3: The component check moves to the settings series; main runs no settings component check until its findings are converted.
-- F1222-2-1: The reduced motion override is delivered to the gpuikit host through its page call and its event, and the record of the held item states its reason and its retry condition in both languages.
 - F1298: The host audit accepts the contract declarations of the surface drawing, view theme and clone tests, and the clone refusal of an empty or `-` address is a contract case.
-- F1297: The performance page-wire case declares the dropped batch bytes as a page value, because they depend on the measured duration.
-- F1296: A refused batch counts the bytes of its lost events as the fields and the name of each event, the clock statement included.
 - F1293: The Korean checklist lists the F1235 and F1233 items in the position of the English checklist.
 - F1292: The failure table of the diagnostics lists the error record of a failed plugins-folders-changed send.
 - F1290: Every visible object is a component of the component set, and the design is the only source of what is visible; the settings work and its check are recorded.
@@ -814,7 +805,6 @@
 - F1217-17-5: The Korean checklist line states its closure with the `Closed:` label, as the English line does.
 - F1264-4: The plugin API document handle has `boxes(selector, properties)`, which resolves to the reply and rejects with the refusals of the host.
 - F1283-2: The Go comments that name the plugin folder count point at the installation spec heading that exists.
-- F1217-18-6: A project tab of the top bar is a chip of the declared height and padding, 24 points high with 10 points of side padding.
 - F1285: The English notifications spec names its sidebar notice section `Sidebar notice`, so the anchor that the code cites resolves.
 - F1282: The benchmark runner test runs only on darwin, so the linux-node job does not run the darwin native build.
 - F1281: The clone, clone event and notification identifier tests name contract rows that the host contract defines, and the Rust host runs the clone cases and the parent refusal.
@@ -963,9 +953,6 @@
 - F1233-3: Each hidden tab that the workbench leaves without a view is logged with its reason.
 - F1124: The host pins a fork of fsnotify whose kqueue registrations are serialized, and the policy test repeats pass with the pin; the whole-package run has one failure, which is tracked in F1124.
 - F1217-17-5: The mygo agent group shows 없음 for a missing setup part, as the settings specification states, instead of 설치 안 됨.
-
-## 2026-11-27
-
 - F1330-4-2c: The mygo tests TestTheRequiredRowNamesTheRequiredPlugin and TestTheBrowseRowShowsTheMissingDependencyBadge name the dependency in the registry version of alpha, not in its manifest, which holds sidecars only.
 - F1338-2: The guard test settings-side-group-title.test.mjs asserts one title for each side group of a plugin page on the series. Main draws a second title through the title argument of sideList, which the series removed in F1217-17-23.
 - F1330-4-2c: The badge `<id> 필요` of a plugin row reads the status `needs` on both hosts, not the loaded manifest; the page-wire case library-plugins-dependency names lone in the registry version of db.

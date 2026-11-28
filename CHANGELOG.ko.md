@@ -6,6 +6,7 @@
 ## 2026-11-28
 - F1227-5-1: 호스트 계약과 설정 명세가 키체인 저장소의 호스트 호출 `secretSet`, `secretGet`, `secretDelete`를 밝히고, 설정, 지우기, 읽기 명령이 그것으로 저장소를 부른다.
 - F1390: 창 사이드바 head 테스트가 카드 머리글 gap 대신 디자인의 sidebar head gap(`sidebar-head-gap`)을 기대하도록 고쳤다. head는 F1290-14-4o 이후 이 값을 쓴다.
+- F1391: 2026-11-27 변경 기록 section은 언어마다 하나이며, 그 안의 각 항목은 한 번만 나온다.
 - F1306: 불러오지 못했거나 요구하는 플러그인이 사이드바 섹션에 있으면 그 사이드바 자리의 오류가 되고 텍스트가 애플리케이션 로그에 남는다는 테스트를 추가했다. 두 절반은 각자의 오류 호출을 제거하면 실패한다.
 - F1230: host가 grant 요청을 지정된 폴더를 `root`와 `grant: true`로 보낸다. 이는 `grant: true`를 선언한 sidecar에만 가며, surface의 session, owner, root를 기록하지 않는다. grant 요청의 폴더는 `resolveGrantFolder`로 해석하며, 거부되면 그 문구로 요청이 실패한다.
 - F1227-4-1: Rust 호스트는 비밀 설정 값을 keyring과 apple-native로 macOS 키체인 generic password 하나에 저장한다. 없는 항목의 읽기는 값을 돌려주지 않고, 없는 항목의 삭제는 성공한다.
@@ -783,23 +784,13 @@
 - F1250-5: 동작 page의 알림 group이 notifications spec의 설명을 가진다.
 - F1250-5: 코어 선언 테스트가 exposure.json의 코어 command를 core 옵션으로 넘겨, AccountList의 command를 그 목록과 대조한다.
 - F1250-5: 코어 선언의 에이전트 계정 목록이 add, rename, remove, login, login-cancel, logout 여섯 command를 이 순서로 말한다.
-- F1290-3: 컴포넌트 검사가 설정 모듈이 컴포넌트 집합 밖에서 그리는 보이는 요소마다 실패하고 파일과 줄을 적는다.
 - F1290-14: 워크벤치 package 파일 목록이 main에 있는 모듈만 이름으로 든다.
 - F1290-14: 웹 사이드바가 섹션, 누락 플러그인 줄과 가장자리 버튼을 components-sidebar.js의 컴포넌트로 그린다.
 - F1217-17-25-4: mygo 모듈의 go mod tidy가 go.work의 매핑과 같이 로컬 모듈마다 폴더 replace로 해석한다.
 - F1217-17-25-3: 드러낸 설정 그룹은 창 크기를 바꾼 뒤에도 사람이 스크롤할 때까지 보이는 자리에 남는다. mygo 포크 soksak.19는 드러내기의 오프셋을 ScrollState에 기록한다.
 - F1283-3: 기록의 평문 section 참조는 spec을 docs/ 경로로 적어 section 참조 형식이 하나다.
 - F1222-2-2: 보류된 motion 항목의 기록은 literal 동사와 KO 라벨을 F1222-2-1과 함께 이미 커밋해 닫는다.
-- F1217-17-27: core.settings.reset는 keys 목록을 받고, 빈 목록, 선언되지 않은 키, 전역 전용 키, 두 번 적은 키를 이름으로 거부한다. 단일 key 형태는 제거되었다.
-- F1283-1: 기록의 참조는 명세가 가진 제목을 가리키고, 제거된 파일을 가리키는 참조는 anchor 없이 파일만 적는다.
-- F1288-1: Rust host의 runtime.log 호출 거부 메서드를 private으로 바꿔, 비공개 호출 타입에 대한 빌드 경고를 없앴다.
-- F1290: 모든 화면의 보이는 모든 것은 한 번만 나오는 것을 포함해 집합의 컴포넌트이고, 모든 화면이 대상마다 컴포넌트 하나를 재사용한다.
-- F1277: 체크리스트가 surface test 창 항목과 창 검사 그리기 항목을 결과와 함께 기록한다.
-- F1290-3: 컴포넌트 검사가 설정 시리즈로 옮겨가며, 발견 사항이 전환되기 전까지 main은 설정 컴포넌트 검사를 실행하지 않는다.
-- F1222-2-1: 동작 줄이기 재정의가 gpuikit 호스트에도 페이지 호출과 event로 전달되며, 보류 항목의 기록은 두 언어 모두 원인과 재시도 조건을 적는다.
 - F1298: host 검사가 표면 그리기, view 테마, clone 테스트의 계약 선언을 받아들이며, 빈 주소와 `-` 주소의 clone 거부가 계약 사례다.
-- F1297: 성능 page-wire case는 버려진 batch의 bytes를 잰 시간에 따라 달라지므로 페이지가 고른 값으로 선언한다.
-- F1296: 거부된 batch는 잃은 event마다 field와 이름의 바이트를 세며, clock 문장도 포함한다.
 - F1293: 한국어 checklist가 F1235와 F1233 항목을 영어 checklist와 같은 위치에 적는다.
 - F1292: 진단의 failure table이 실패한 plugins-folders-changed 전송의 error record를 적는다.
 - F1290: 보이는 모든 것은 컴포넌트 집합의 컴포넌트이고, 보이는 것의 출처는 디자인 하나다. 설정 작업과 그 검사를 기록했다.
@@ -814,7 +805,6 @@
 - F1217-17-5: 한국어 checklist 줄이 영문 줄과 같이 `Closed:` 표지로 closure를 적는다.
 - F1264-4: plugin API 문서 손잡이가 `boxes(selector, properties)`를 가지며, 답으로 resolve하고 host의 거부 사유로 reject한다.
 - F1283-2: 플러그인 폴더 수를 가리키는 Go 주석은 설치 spec에 있는 제목을 가리킨다.
-- F1217-18-6: 제목줄의 프로젝트 탭이 선언된 24 point 높이와 10 point 가로 여백의 칩이 된다.
 - F1285: 영문 알림 명세의 사이드바 알림 절이 `Sidebar notice` 제목을 쓰며, 코드가 인용하는 anchor가 해석된다.
 - F1282: 벤치마크 러너 테스트는 darwin에서만 실행되어, linux-node 작업은 darwin 네이티브 빌드를 실행하지 않는다.
 - F1281: clone, clone event, notification identifier 테스트가 host 계약에 정의된 행을 가리키며, Rust host가 clone 사례와 parent 거부 사례를 실행한다.
@@ -963,9 +953,6 @@
 - F1233-3: view 없이 남는 hidden tab은 이유와 함께 기록된다.
 - F1124: host는 kqueue 등록을 직렬화한 fsnotify fork를 고정하며, pin을 적용한 policy 테스트 반복은 통과한다. 패키지 전체 실행의 실패 한 건은 F1124에서 추적한다.
 - F1217-17-5: mygo 에이전트 연동 그룹은 설정 명세대로 없는 설정 항목을 설치 안 됨 대신 없음으로 보인다.
-
-## 2026-11-27
-
 - F1330-4-2c: mygo 테스트 TestTheRequiredRowNamesTheRequiredPlugin과 TestTheBrowseRowShowsTheMissingDependencyBadge는 의존성을 alpha의 manifest가 아니라 registry 버전에 적는다. manifest에는 sidecar만 있다.
 - F1338-2: 가드 테스트 settings-side-group-title.test.mjs가 시리즈에서 플러그인 페이지의 사이드 그룹마다 제목을 하나만 단정한다. main은 sideList의 title 인자로 두 번째 제목을 그리며, 시리즈는 F1217-17-23에서 그 인자를 없앴다.
 - F1330-4-2c: 플러그인 행의 배지 `<id> 필요`가 두 host에서 로드된 manifest가 아니라 상태 `needs`를 읽는다. page-wire 케이스 library-plugins-dependency는 db의 레지스트리 버전이 lone을 적는다.
