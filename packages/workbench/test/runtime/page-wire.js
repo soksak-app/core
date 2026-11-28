@@ -249,10 +249,17 @@ function knownReplies() {
       if (!Object.hasOwn(replies, key)) replies[key] = substituteExamples(kase.steps[index + 1].reply, variables);
     });
   }
+  // The host calls that answer with no result: a call that returns only an error answers null (the host handlers of workspace, bindings and windows).
+  // A placement answers the rect of the card, which the window aligns; the page sends the rect of the window, so the answer is that rect.
+  for (const key of ["windowReady", "overlayUpdate", "overlayHide", "compositionDeclare", "debugFollow"]) replies[key] ??= { result: null };
+  replies.overlayPlace ??= (sent) => ({ result: structuredClone(sent.payload.rect) });
   // The snapshot and the patch of a seeded recording: the seed is the stored workspace, and patch answers true only for a project of it, as
   // workspace.go answers (a patch of an unknown project is false). Without a seed, the reply of the source cases answers.
-  const sourceSnapshot = replies["workspace:snapshot"];
-  const sourcePatch = replies["workspace:patch"];
+  // Without a seed the host holds an empty directory: snapshot returns the empty document of workspace.go snapshot, and a patch of any
+  // project is false, since no project is stored.
+  const emptySnapshot = { result: { projects: [], common: {}, pluginData: {} } };
+  const sourceSnapshot = replies["workspace:snapshot"] ?? emptySnapshot;
+  const sourcePatch = replies["workspace:patch"] ?? { result: false };
   replies["workspace:snapshot"] = () => (storedWorkspace === null ? sourceSnapshot : { result: structuredClone(storedWorkspace) });
   replies["workspace:patch"] = (sent) => {
     if (storedWorkspace === null) return sourcePatch;
