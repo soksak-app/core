@@ -3,7 +3,7 @@
 // command through the shared binder (commands.js). The pages and the renderer of declared pages draw only these components.
 import { isSettingAddress } from "@soksak/plugin-api";
 import { CHROME } from "./chrome-metrics.js";
-import { mark } from "./commands.js";
+import { bind, mark } from "./commands.js";
 import { designIcon, icon } from "./icons.js";
 import { hideTabError, showTabError } from "./settings-errors.js";
 import shortcutTable from "./shortcuts.json" with { type: "json" };
@@ -435,11 +435,12 @@ const ADDRESS_ERROR = "http:// 또는 https:// 로 시작";
  */
 export function text({ key, now = "", kind = "text", placeholder = null, maxLength = null, mono = kind === "address", label = null, disabled = false,
   command = "core.settings.change", params = null, scope = "common", valueName = "value", expose = "core.settings-tab.text", error = null, validate = null }) {
-  if (kind !== "text" && kind !== "address") throw new Error(`text kind ${kind} of ${key} is not text or address`);
+  if (kind !== "text" && kind !== "address" && kind !== "secret") throw new Error(`text kind ${kind} of ${key} is not text, address or secret`);
   const wrap = element("div", "set-text-w");
   const input = element("input", `set-input${mono ? " set-input--mono" : ""}`);
-  input.type = "text";
-  input.value = now;
+  // A secret shows no value: its stored state is the status core.settings.secret, and the typed text is only the value of its set command.
+  input.type = kind === "secret" ? "password" : "text";
+  input.value = kind === "secret" ? "" : now;
   input.spellcheck = false;
   input.autocomplete = "off";
   if (placeholder !== null) input.placeholder = placeholder;
@@ -447,8 +448,9 @@ export function text({ key, now = "", kind = "text", placeholder = null, maxLeng
   if (label !== null) input.setAttribute("aria-label", label);
   input.disabled = disabled;
   input.dataset.set = key;
-  input.dataset.expose = expose;
-  mark(input, command, params ?? { key, scope }, valueName);
+  input.dataset.expose = kind === "secret" ? "core.settings-tab.secret" : expose;
+  // A secret stores through its set command only (secretField), so its field is marked with no command of its own.
+  if (kind !== "secret") mark(input, command, params ?? { key, scope }, valueName);
   const line = helpLine(key);
   const where = `settings ${key}`;
   const show = (message) => {
@@ -482,6 +484,32 @@ export function text({ key, now = "", kind = "text", placeholder = null, maxLeng
 
 /** Whether an entry is an integer inside the range: the store refuses any other entry, so the box only follows a valid one. */
 const inRange = (raw, min, max) => raw !== "" && Number.isInteger(Number(raw)) && Number(raw) >= min && Number(raw) <= max;
+
+/**
+ * The secret row of a Text item with kind secret (docs/spec/settings.md#secret-settings): the masked field, the buttons 설정 and 지우기 and the
+ * status core.settings.secret. The field has no command of its own: Enter and 설정 run core.settings.secret.set with the typed text as value,
+ * and 지우기 runs core.settings.secret.clear. The page redraws the row when the state changes, which empties the field.
+ */
+export function secretField({ key, plugin, state, label = null, disabled = false }) {
+  if (state !== null && state !== "set" && state !== "unset") throw new Error(`secret ${plugin}.${key} has the state ${state}, which is not set, unset or none`);
+  const wrap = element("div", "set-secret");
+  const field = text({ key, kind: "secret", label, disabled, expose: "core.settings-tab.secret" });
+  const input = field.querySelector("input");
+  const submit = () => ({ plugin, key, value: input.value });
+  bind(input, "core.settings.secret.set", submit, { event: "keydown", when: (e) => e.key === "Enter" });
+  const set = button({ label: "설정", variant: "primary", size: "sm", disabled, command: "core.settings.secret.set", params: {}, expose: "core.settings-tab.secret-set" });
+  bind(set, "core.settings.secret.set", submit);
+  const clear = button({ label: "지우기", size: "sm", disabled, command: "core.settings.secret.clear", params: { plugin, key }, expose: "core.settings-tab.secret-clear" });
+  wrap.append(field);
+  // A key with no state shows no status (docs/spec/settings.md#secret-settings).
+  if (state !== null) {
+    const status = badge({ text: state === "set" ? "설정됨" : "설정 안 됨", tone: state === "set" ? "ok" : "neutral", expose: "core.settings-tab.secret-state" });
+    status.dataset.status = "core.settings.secret";
+    wrap.append(status);
+  }
+  wrap.append(set, clear);
+  return wrap;
+}
 
 /** Number: the stepper − value unit + of an integer range (docs/spec/settings.md#controls). A step and an entry run command with the value. */
 export function number({ key, now, min, max, step = 1, unit = "", label = "", disabled = false, command = "core.settings.change", scope = "common" }) {

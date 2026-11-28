@@ -49,6 +49,12 @@ export function setScope(next) {
 /** The value a control of key shows in the current scope: the project value when the project scope applies, otherwise the common value. */
 export const shownValue = (key) => scopedValue(key, state.scope);
 
+// The stored state of each declared secret key, as the status core.settings.secret reports it (docs/spec/settings.md#secret-settings).
+// A key that no read or command has reached has no state, so its row shows no status.
+let secretStates = {};
+export function setSecretStates(states) { secretStates = states; }
+export function secretStateOf(key) { return Object.hasOwn(secretStates, key) ? secretStates[key] : null; }
+
 /** Whether the current scope shows a project override of key: the project scope, or the common scope of a project with an override. */
 export const isOverridden = (key) => projectSelected() && overridden(key);
 

@@ -174,7 +174,7 @@ test("Text of an address shows its error line under the field and runs no comman
   assert.equal(input.getAttribute("aria-invalid"), "true");
   assert.deepEqual([style(line).fontSize, style(line).marginTop], ["var(--set-text-help)", "var(--space-1)"]);
   assert.equal(shownValue("home"), before, "an invalid address was stored");
-  assert.throws(() => sc.text({ key: "home", kind: "mail" }), /text kind mail of home is not text or address/);
+  assert.throws(() => sc.text({ key: "home", kind: "mail" }), /text kind mail of home is not text, address or secret/);
 });
 
 test("Number is the stepper of the design with its unit, and an entry moves into the range", () => {
@@ -358,4 +358,27 @@ test("the dot of an enabled plugin is the element core.settings-tab.dot of its i
   assert.equal(chrome["set-dot"], "6px");
   assert.equal(style(dot).width, "var(--set-dot)");
   assert.equal(style(dot).height, "var(--set-dot)");
+});
+
+test("Text of kind secret is a masked field that shows no value", () => {
+  const field = place(sc.text({ key: "tty.token", kind: "secret", now: "stored-value" }));
+  const input = field.querySelector("input");
+  assert.equal(input.type, "password", "the secret field is not masked");
+  assert.equal(input.value, "", "the masked field shows the stored value");
+  assert.equal(input.dataset.expose, "core.settings-tab.secret");
+  assert.equal(input.dataset.command, undefined, "the text of a secret field stores on change, not through its own command");
+});
+
+test("The secret row composes the masked field, the set and clear buttons and the stored state", () => {
+  const row = place(sc.secretField({ key: "tty.token", plugin: "tty", state: "unset" }));
+  const input = row.querySelector('[data-expose="core.settings-tab.secret"]');
+  assert.equal(input.type, "password");
+  assert.equal(input.dataset.command, "core.settings.secret.set", "Enter in the masked field does not run the set command");
+  const buttons = [...row.querySelectorAll("button")];
+  assert.deepEqual(buttons.map((b) => b.textContent.trim()), ["설정", "지우기"]);
+  assert.equal(buttons[0].dataset.command, "core.settings.secret.set");
+  assert.equal(buttons[1].dataset.command, "core.settings.secret.clear");
+  const status = row.querySelector('[data-status="core.settings.secret"]');
+  assert.equal(status.textContent.trim(), "설정 안 됨", "an unset key shows the unset state");
+  assert.equal(place(sc.secretField({ key: "tty.token", plugin: "tty", state: "set" })).querySelector('[data-status="core.settings.secret"]').textContent.trim(), "설정됨");
 });

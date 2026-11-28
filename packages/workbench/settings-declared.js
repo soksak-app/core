@@ -19,7 +19,7 @@ import { declaredOrderRows } from "./settings-sides.js";
 import { SIDE_NAMES } from "./window-sidebars.js";
 import { pluginUnits } from "./environment.js";
 import { registry } from "./exposure.js";
-import { shownValue, writeScope } from "./settings-state.js";
+import { secretStateOf, shownValue, writeScope } from "./settings-state.js";
 
 /** The options of a choice item, [value, label] in the declared order. */
 const optionsOf = (item) => item.values.map(({ value, label }) => [value, label]);
@@ -193,6 +193,12 @@ function warnMarks(item) {
   return [plugWarn(item.warn)];
 }
 
+// A secret key names its plugin before the first dot; the command key is the rest (docs/spec/settings.md#secret-settings).
+function secretControl(item, disabled) {
+  const plugin = item.key.slice(0, item.key.indexOf("."));
+  return set.secretField({ key: item.key.slice(plugin.length + 1), plugin, state: secretStateOf(item.key), label: item.label, disabled });
+}
+
 const COMPONENTS = {
   Toggle: (item, disabled) => ({ control: set.toggle({ key: item.key, now: shownValue(item.key), label: item.label, disabled, scope: writeScope() }) }),
   Segmented: (item, disabled) => ({
@@ -205,7 +211,7 @@ const COMPONENTS = {
     labels: labelsOf(item),
     marks: warnMarks(item),
   } : categorySelect(item, disabled)),
-  Text: (item, disabled) => ({
+  Text: (item, disabled) => (item.kind === "secret" ? { control: secretControl(item, disabled) } : {
     control: set.text({ key: item.key, now: String(shownValue(item.key)), kind: item.kind ?? "text", placeholder: item.placeholder ?? null,
       maxLength: item.maxLength ?? null, label: item.label, disabled, scope: writeScope() }),
   }),

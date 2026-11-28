@@ -127,3 +127,17 @@ test("a choice whose shown value equals warnIf draws its warning line under the 
   assert.equal(warned[0].textContent, "모든 member가 확인 없이 명령을 실행한다.");
   assert.equal(declaredPage(warnPage(other))[0].querySelectorAll(".set-help--warn").length, 0, "another value draws a warning line");
 });
+
+// A Text item of kind secret draws the secret row of its plugin: the masked field, the buttons and the stored state of its key
+// (docs/spec/settings.md#secret-settings). The key of a command is the key without its plugin.
+test("a Text item of kind secret draws the secret row of its plugin", () => {
+  const [section] = sheet.declaredPage({ id: "sheet", label: "시트", sections: [{ id: "keys", label: "키", items: [{ component: "Text", key: "tty.token", kind: "secret", label: "토큰" }] }] });
+  const row = section.querySelector(":scope > .set-box > .set-row");
+  assert.equal(row.dataset.component, "Text");
+  const input = row.querySelector('[data-expose="core.settings-tab.secret"]');
+  assert.equal(input.type, "password", "the secret field is not masked");
+  assert.equal(input.dataset.command, "core.settings.secret.set");
+  const buttons = [...row.querySelectorAll("button")];
+  assert.deepEqual(buttons.map((b) => b.dataset.command), ["core.settings.secret.set", "core.settings.secret.clear"]);
+  assert.deepEqual(JSON.parse(buttons[1].dataset.params), { plugin: "tty", key: "token" });
+});
