@@ -93,7 +93,8 @@ func TestTheLinesOfACardFollowItsSeam(t *testing.T) {
 	f := narrowCard(t, 1, "a")
 	f.settle()
 	line := func(box ui.Rect, y float32) color.RGBA { return f.pixelOf(box.X+box.W/2, y) }
-	edge, rule := color.RGBA{0x2b, 0x2e, 0x3d, 0xff}, color.RGBA{0x22, 0x24, 0x2f, 0xff}
+	// The edge and rule colours are the declared midnight tokens (the theme keys of workbench.json), not literals.
+	edge, rule := themeToken(t, "midnight", "dark", "edge"), themeToken(t, "midnight", "dark", "rule")
 	foot, head := f.box("core.card.status", "other"), f.box("core.card.header", "other")
 	if got := line(foot, foot.Y); got != edge {
 		t.Errorf("the line above the foot is %v, want %v", got, edge)

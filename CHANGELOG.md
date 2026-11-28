@@ -14,6 +14,7 @@
 - F1328-3: The mygo Segmented tests of `mode` expect the three declared segments dark, light and system.
 - F1360: The language case rust-sok-registry expects thirteen tests, the number its test file declares.
 - F1290-12-9: The home page draws its text field through the component drawnTextField, so home_page.go sets no look; a source check covers the page files.
+- F1290-5-4-1: The seam colour test of the card head reads the midnight edge and rule colours from the declared theme.
 - F1330: The settings tab item is closed: its children -1 to -4 are closed in the checklist, and each has its own evidence.
 - F1217-18-11-4: The accent dot of a card header takes its radius from the declared `card-head-dot-radius`.
 - F1217-17-29-2: The preview head takes the card head metrics, and the declaration no longer holds its duplicate keys.

@@ -14,6 +14,7 @@
 - F1328-3: `mode`의 mygo Segmented 테스트가 선언된 세 segment dark, light, system을 기대한다.
 - F1360: 언어 case rust-sok-registry가 기대 테스트 수 13을 선언한다. 테스트 파일이 선언한 수와 같다.
 - F1290-12-9: 홈 페이지는 텍스트 칸을 컴포넌트 drawnTextField로 그려서 home_page.go는 look을 설정하지 않으며, 페이지 파일 소스 검사가 이를 본다.
+- F1290-5-4-1: card 머리 경계 색 시험이 midnight의 edge와 rule 색을 선언된 테마에서 읽는다.
 - F1330: settings tab 항목을 닫는다. 자식 -1부터 -4까지 체크리스트에서 닫혔고, 각자 근거를 가진다.
 - F1217-18-11-4: card 머리의 강조 점 반지름을 선언된 `card-head-dot-radius`에서 읽는다.
 - F1217-17-29-2: 미리보기 머리는 카드 머리의 metric을 쓰고, 선언은 중복 키를 갖지 않는다.
