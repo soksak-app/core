@@ -3,6 +3,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { basename, dirname, extname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { parse } from "acorn";
 import { corePackageNames } from "./check-boundaries.mjs";
 import { checklistCounts } from "./checklist.mjs";
 
@@ -397,6 +398,18 @@ const FEATURE_LINKS = [
       { file: "packages/workbench-mygo/tests/split_test.go", id: "TestTheCardsStartUnderTheTwoRows" },
     ],
     expected: "The space strip is the design height of the space tab row in both hosts: the 22 point tab, 4 points of padding above and below it and the 1 point line under it, from the declared space-tabs-pad-y.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1440",
+    implementation: [
+      { file: "scripts/check-tests.mjs", symbol: "export function auditFeatureLinkKeys(source) {" },
+    ],
+    tests: [
+      { file: "scripts/test/check-tests.test.mjs", id: "feature links reject a key that an entry repeats, which an object literal would drop silently" },
+      { file: "scripts/test/check-tests.test.mjs", id: "feature links on the checked-in source repeat no key of any entry" },
+    ],
+    expected: "The feature links audit refuses a key that a FEATURE_LINKS entry repeats, and names the entry id and the key, so no value is dropped silently.",
     levels: ["unit"],
   },
   {
@@ -4241,6 +4254,9 @@ const FEATURE_LINKS = [
       { file: "packages/workbench-mygo/src/settings_menu_declared_test.go", id: "TestTheSettingsMenuIsTheDeclaredMenu" },
     ],
     expected: "The settings menu of both hosts shows the groups of settingsMenu with their labels and the declared labels and icons of their pages.",
+    levels: ["unit"],
+  },
+  {
     id: "F1250-4-16",
     implementation: [
       { file: "packages/workbench-mygo/src/settings_pages.go", symbol: "settingsPageTitle" },
@@ -10223,6 +10239,9 @@ const FEATURE_LINKS = [
       { file: "packages/host/rust/src/view_origin_test.rs", id: "view_ready_requires_a_document_and_a_positive_time_origin" },
     ],
     expected: "Every document has a UUID page identity, and both hosts require a document and a positive finite time origin in view.ready.",
+    levels: ["unit"],
+  },
+  {
     id: "F239-297",
     implementation: [
       { file: "native/darwin/src/window_facts.m", symbol: "void *sp_window_observe_responder(" },
@@ -13185,6 +13204,9 @@ const FEATURE_LINKS = [
       { file: "packages/host/rust/tests/notifications_test.rs", id: "each_notification_event_and_failure_is_recorded" },
     ],
     expected: "Both hosts store an event for each removal that the end of a window allows, each settings change and each event of the notification center, record the failures of the notification center.",
+    levels: ["unit"],
+  },
+  {
     id: "F145.15",
     implementation: [
       { file: "packages/host/go/src/performance.go", symbol: "func PerformanceProcessAdd" },
@@ -21152,7 +21174,10 @@ export function auditInventory(files, matrix = MATRIX, readSource = (file) => re
     errors.push(`cannot read requirement scope: ${error.message}`);
   }
   const requirementCoverage = auditRequirementCoverage(FEATURE_LINKS, requirementScope);
-  const featureErrors = auditFeatureLinks(FEATURE_LINKS, files, readSource, { requirementScope });
+  const featureErrors = [
+    ...auditFeatureLinks(FEATURE_LINKS, files, readSource, { requirementScope }),
+    ...auditFeatureLinkKeys(readFileSync(fileURLToPath(import.meta.url), "utf8")),
+  ];
   errors.push(...featureErrors);
   const ownershipErrors = auditOwnership(files, readSource);
   errors.push(...ownershipErrors);
@@ -21591,6 +21616,36 @@ export function auditFeatureKeys(features, checklistSource = readFileSync(`${ROO
   return features
     .filter((feature) => !items.has(feature.id))
     .map((feature) => `${feature.id}: feature link key names no item of docs/features.md`);
+}
+
+// A JavaScript object literal keeps the last of its repeated keys without an error, so a merge that repeats a key of a
+// FEATURE_LINKS entry drops the first value silently. The source of FEATURE_LINKS is parsed with acorn, and each entry that
+// repeats a key is reported with the id of the entry and the key.
+export function auditFeatureLinkKeys(source) {
+  const program = parse(source, { ecmaVersion: "latest", sourceType: "module", locations: true });
+  const declaration = program.body.find((node) => node.type === "VariableDeclaration" &&
+    node.declarations.some((declarator) => declarator.id.name === "FEATURE_LINKS"));
+  const declarator = declaration?.declarations.find((item) => item.id.name === "FEATURE_LINKS");
+  if (!declarator || declarator.init?.type !== "ArrayExpression") return ["FEATURE_LINKS is not an array literal in scripts/check-tests.mjs"];
+  const errors = [];
+  for (const entry of declarator.init.elements) {
+    if (entry?.type !== "ObjectExpression") continue;
+    const keys = entry.properties.filter((property) => property.type === "Property");
+    const idNode = keys.find((property) => keyName(property) === "id");
+    const id = idNode?.value.type === "Literal" ? idNode.value.value : `entry at line ${entry.loc.start.line}`;
+    const seen = new Set();
+    for (const property of keys) {
+      const key = keyName(property);
+      if (seen.has(key)) errors.push(`${id}: feature link key "${key}" is repeated at line ${property.loc.start.line}`);
+      seen.add(key);
+    }
+  }
+  return errors;
+}
+
+function keyName(property) {
+  if (property.computed) return null;
+  return property.key.type === "Identifier" ? property.key.name : String(property.key.value);
 }
 
 // Each path under a root is generated output: tauri_build writes apps/tauriv2/gen on every build, and the root is ignored by

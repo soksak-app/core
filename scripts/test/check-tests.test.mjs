@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import test from "node:test";
-import { auditDeclaredContractCases, auditWorkbenchCases, auditCompletedFeatureLinks, auditFeatureKeys, auditGeneratedOutputTracking,auditFixedTemporaryPaths, auditJoinedFailures, auditExecutableLanguageCoverage, auditFailureMatrix, auditFeatureLinks, auditGoFailurePropagation, auditInventory, auditJsFailurePropagation, auditNativeFailurePropagation, auditOwnership, inventorySummary, auditRustFailurePropagation, discoverInventory, packageIndex, repositoryFiles, auditRequirementCoverage, readRequirementScope, requirementSummary } from "../check-tests.mjs";
+import { auditDeclaredContractCases, auditWorkbenchCases, auditCompletedFeatureLinks, auditFeatureKeys, auditFeatureLinkKeys, auditGeneratedOutputTracking,auditFixedTemporaryPaths, auditJoinedFailures, auditExecutableLanguageCoverage, auditFailureMatrix, auditFeatureLinks, auditGoFailurePropagation, auditInventory, auditJsFailurePropagation, auditNativeFailurePropagation, auditOwnership, inventorySummary, auditRustFailurePropagation, discoverInventory, packageIndex, repositoryFiles, auditRequirementCoverage, readRequirementScope, requirementSummary } from "../check-tests.mjs";
 
 const files = repositoryFiles();
 
@@ -295,6 +295,7 @@ test("feature-link audit self-check detects an omitted error and response", { ti
   mkdirSync(directory);
   // Import the real audit module from an isolated copy. Its unchanged dependency
   // remains at its owning path; no implementation is extracted or re-created.
+  symlinkSync(fileURLToPath(new URL("../../node_modules", import.meta.url)), join(root, "node_modules"));
   for (const dependency of ["check-boundaries.mjs", "checklist.mjs"]) {
     symlinkSync(fileURLToPath(new URL(`../${dependency}`, import.meta.url)), join(directory, dependency));
   }
@@ -754,4 +755,28 @@ test("a path in an unmerged index is listed once by the repository inventory", (
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test("feature links reject a key that an entry repeats, which an object literal would drop silently", () => {
+  const repeated = [
+    "const FEATURE_LINKS = [",
+    "  {",
+    '    id: "F1",',
+    '    expected: "first",',
+    '    id: "F2",',
+    "  },",
+    "  {",
+    '    id: "F3",',
+    '    expected: "ok",',
+    "  },",
+    "];",
+  ].join("\n");
+  const errors = auditFeatureLinkKeys(repeated);
+  assert.deepEqual(errors.length, 1);
+  assert.match(errors[0], /^F1: feature link key "id" is repeated at line 5$/);
+  assert.deepEqual(auditFeatureLinkKeys(repeated.replace('    id: "F2",\n', "")), []);
+});
+
+test("feature links on the checked-in source repeat no key of any entry", () => {
+  assert.deepEqual(auditFeatureLinkKeys(readFileSync(fileURLToPath(new URL("../check-tests.mjs", import.meta.url)), "utf8")), []);
 });
