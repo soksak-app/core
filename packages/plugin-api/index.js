@@ -181,6 +181,23 @@ const TOKEN = /^--[a-z][a-z0-9-]*$/;
 const SETTING = /^[a-z][A-Za-z0-9-]*(?:\.[a-z][A-Za-z0-9-]*)*$/;
 
 const isObject = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
+
+/** The text that a record shows in place of a secret value (docs/spec/exposure.md#command-parameters). */
+export const SECRET_MARK = "<secret>";
+
+/**
+ * The parameters as a record of their run shows them: each member whose property of the schema has `secret: true` is SECRET_MARK.
+ * The command itself receives the given parameters; only the records and the observers of the run take this shown form.
+ */
+export function secretParamsShown(schema, params) {
+  if (!isObject(params)) return params;
+  const properties = isObject(schema?.properties) ? schema.properties : {};
+  const secret = Object.keys(params).filter((key) => Object.hasOwn(properties, key) && properties[key]?.secret === true);
+  if (secret.length === 0) return params;
+  const shown = { ...params };
+  for (const key of secret) shown[key] = SECRET_MARK;
+  return shown;
+}
 const isText = (value) => typeof value === "string" && value.length > 0;
 
 const VERSION = /^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/;
@@ -1820,10 +1837,11 @@ const SCHEMA_TYPES = {
   null: (v) => v === null,
 };
 
-/** Validates one schema. The allowed keywords are type, properties, required, items and enum (docs/spec/exposure.md#entry-fields). */
+/** Validates one schema. The allowed keywords are type, properties, required, items, enum and secret (docs/spec/exposure.md#entry-fields). */
 function checkSchema(where, schema) {
   if (!isObject(schema)) throw new Error(`${where}: schema must be an object`);
-  only(where, schema, ["type", "properties", "required", "items", "enum"]);
+  only(where, schema, ["type", "properties", "required", "items", "enum", "secret"]);
+  if (schema.secret !== undefined && typeof schema.secret !== "boolean") throw new Error(`${where}: secret must be a boolean`);
   if (schema.type !== undefined) {
     const types = [].concat(schema.type);
     if (types.length === 0 || types.some((type) => typeof type !== "string" || !Object.hasOwn(SCHEMA_TYPES, type))) {

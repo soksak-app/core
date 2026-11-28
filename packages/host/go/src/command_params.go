@@ -9,6 +9,46 @@ import (
 	sok "github.com/soksak-app/core/packages/sok/go/src"
 )
 
+// SecretMark is the text that a record shows in place of a secret parameter value (docs/spec/exposure.md#command-parameters).
+const SecretMark = "<secret>"
+
+// SecretParamsShown returns the parameters as a record of their run shows them: each member whose property of the schema has
+// `secret: true` is SecretMark, and the other members are unchanged. The command receives raw itself. A schema that cannot be read
+// is shown as null, so no value of it reaches a record; parameters that are not an object carry no member to mark and are unchanged.
+func SecretParamsShown(schema any, raw json.RawMessage) json.RawMessage {
+	text, err := json.Marshal(schema)
+	if err != nil {
+		return json.RawMessage("null")
+	}
+	var declared map[string]any
+	if err := decodeNumbers(text, &declared); err != nil {
+		return json.RawMessage("null")
+	}
+	var params map[string]any
+	if err := decodeNumbers(raw, &params); err != nil || params == nil {
+		return raw
+	}
+	properties, _ := declared["properties"].(map[string]any)
+	marked := false
+	for key := range params {
+		property, _ := properties[key].(map[string]any)
+		if secret, _ := property["secret"].(bool); secret {
+			params[key] = SecretMark
+			marked = true
+		}
+	}
+	if !marked {
+		return raw
+	}
+	var shown bytes.Buffer
+	encoder := json.NewEncoder(&shown)
+	encoder.SetEscapeHTML(false)
+	if err := encoder.Encode(params); err != nil {
+		return json.RawMessage("null")
+	}
+	return json.RawMessage(bytes.TrimSuffix(shown.Bytes(), []byte("\n")))
+}
+
 // CommandParamsRefusal is the refusal of the parameters of the command name by its params schema, or "" when the command may run
 // (docs/spec/exposure.md#command-parameters): the first member in code point order that properties of the schema does not name, then
 // the first member of required that the parameters lack, then parameters that do not match the schema otherwise. The registry of the

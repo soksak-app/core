@@ -13,7 +13,7 @@ import { timed, trace } from "./performance.js";
 import { emitEvent } from "./page-log.js";
 import {
   EXPOSE_KINDS, EXPOSURE_ERRORS, ExposureError, METHOD_KINDS, inertRefusal, surfaceDocumentEntry, declarationKey, declarationMap,
-  exposureEntries, replyPayload, validateExposes, validateExposureFile,
+  exposureEntries, replyPayload, secretParamsShown, validateExposes, validateExposureFile,
 } from "@soksak/plugin-api";
 
 /**
@@ -274,7 +274,9 @@ export function createRegistry({ call = null, report = null } = {}) {
   async function recorded(name, params, run) {
     const started = performance.now();
     const micros = () => Math.round((performance.now() - started) * 1000);
-    const ended = watcher ? watcher(name, params) : null;
+    // The watcher and the records of the run take the parameters with their secret members marked (docs/spec/exposure.md#command-parameters).
+    const declaration = declared.get(declarationKey("command", name))?.declaration;
+    const ended = watcher ? watcher(name, secretParamsShown(declaration?.params, params)) : null;
     commanding++;
     try {
       const result = await run();

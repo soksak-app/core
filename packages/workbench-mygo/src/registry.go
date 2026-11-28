@@ -419,7 +419,8 @@ func (r *Registry) watched(name string, params json.RawMessage) func(value any, 
 	if r.watcher == nil {
 		return func(any, error) {}
 	}
-	return r.watcher(name, params)
+	// The watcher and the records of the run take the parameters with their secret members marked (docs/spec/exposure.md#command-parameters).
+	return r.watcher(name, host.SecretParamsShown(r.declared.params[name], params))
 }
 
 // Follow installs what holds the answer of each command that runs through RunLater or Reply until the window shows what the

@@ -530,6 +530,21 @@ test("the core exposure file declares no command with timeout", () => {
   assert.doesNotThrow(() => validateExposureFile(file));
 });
 
+// A secret parameter (docs/spec/exposure.md#command-parameters) reaches its command, and the watcher of the run receives the mark.
+test("a secret parameter reaches its command and the watcher of the run receives the mark", async () => {
+  const made = createRegistry({});
+  made.declare("probe", { commands: [{ name: "probe.store", description: "Stores.",
+    params: { type: "object", properties: { token: { type: "string", secret: true }, label: { type: "string" } }, required: ["token"] },
+    result: { type: "null" } }] });
+  let received = null;
+  made.plugin("probe").command("probe.store", (params) => { received = params.token; return null; });
+  const observed = [];
+  made.watch((name, params) => { observed.push({ name, params }); return () => {}; });
+  await made.run("probe.store", { token: "SECRET-VALUE", label: "visible" });
+  assert.equal(received, "SECRET-VALUE");
+  assert.deepEqual(observed, [{ name: "probe.store", params: { token: "<secret>", label: "visible" } }]);
+});
+
 test("run executes a core command locally with schema checks", async () => {
   const made = coreRegistry(null);
   made.command("core.fixture.add", ({ n }) => n + 1);

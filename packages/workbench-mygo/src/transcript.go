@@ -6,6 +6,8 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+
+	host "github.com/soksak-app/core/packages/host/go/src"
 )
 
 // The diagnostic transcript and the diagnostic hold of surface replies, which act on the workbench of the window on every host
@@ -36,8 +38,39 @@ func (t *Transcript) Record(name string, argument, value any, failure error) {
 	if !t.recording || failure != nil || unrecordedCalls[name] {
 		return
 	}
+	argument = withSecretMarks(argument, secretPayloadMembers[name])
+	value = withSecretMarks(value, secretAnswerMembers[name])
 	t.waiting = append(t.waiting, fmt.Sprintf("host %s %s -> %s", name, transcriptValue(argument), transcriptValue(value)))
 	t.next()
+}
+
+// The members of host calls that carry a secret value (docs/spec/logging.md, docs/spec/settings.md#secret-settings): the members of
+// the argument of a call and of its answer.
+var (
+	secretPayloadMembers = map[string][]string{"secretSet": {"value"}}
+	secretAnswerMembers  = map[string][]string{"secretGet": {"value"}}
+)
+
+// withSecretMarks returns value with each named member replaced by host.SecretMark when value is an object that has the member.
+// A value that cannot be encoded is replaced by null, so nothing of it is written.
+func withSecretMarks(value any, members []string) any {
+	if len(members) == 0 {
+		return value
+	}
+	text, err := json.Marshal(value)
+	if err != nil {
+		return nil
+	}
+	var object map[string]any
+	if json.Unmarshal(text, &object) != nil || object == nil {
+		return value
+	}
+	for _, member := range members {
+		if _, ok := object[member]; ok {
+			object[member] = host.SecretMark
+		}
+	}
+	return object
 }
 
 // next sends the first waiting line unless a line is being sent.

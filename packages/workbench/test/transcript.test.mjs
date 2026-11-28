@@ -89,3 +89,19 @@ test("the sender passes the whole line of a call to the host call log with the a
   assert.deepEqual(wire.calls, [{ name: "log", payload: { action: "transcript", start: "start-1", line: `host syncSurfaces ${JSON.stringify(payload)} -> null` } }]);
   wire.finish();
 });
+
+// A host call that carries a secret value (docs/spec/settings.md#secret-settings) writes the value as the secret mark, and the lines
+// that the transcript sends are the only record of it.
+test("the transcript writes the value of a secret host call as the secret mark", async () => {
+  const sent = [];
+  const transcript = createTranscript(async (line) => { sent.push(line); });
+  transcript.set(true);
+  transcript.record("secretSet", { plugin: "probe", key: "token", value: "SECRET-VALUE" }, Promise.resolve(null));
+  transcript.record("secretGet", { plugin: "probe", key: "token" }, Promise.resolve({ found: true, value: "SECRET-VALUE" }));
+  await drained();
+  await transcript.idle();
+  assert.deepEqual(sent, [
+    'host secretSet {"plugin":"probe","key":"token","value":"<secret>"} -> null',
+    'host secretGet {"plugin":"probe","key":"token"} -> {"found":true,"value":"<secret>"}',
+  ]);
+});

@@ -1,3 +1,18 @@
+import { SECRET_MARK } from "@soksak/plugin-api";
+
+// The members of host calls that carry a secret value (docs/spec/logging.md, docs/spec/settings.md#secret-settings): the payload
+// members of a call and the members of its answer.
+const SECRET_PAYLOAD_MEMBERS = { secretSet: ["value"] };
+const SECRET_ANSWER_MEMBERS = { secretGet: ["value"] };
+
+/** The value with each named member replaced by SECRET_MARK, when it is an object that has the member. */
+const withSecretMarks = (value, members = []) => {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) return value;
+  const shown = { ...value };
+  for (const member of members) if (Object.hasOwn(shown, member)) shown[member] = SECRET_MARK;
+  return shown;
+};
+
 /**
  * The call recorder. It sends each call and its reply to the application log, one line each.
  *
@@ -30,8 +45,9 @@ export function createTranscript(send, reportError = (error) => console.error("t
      */
     record(name, payload, answered) {
       if (!recording) return;
+      const shownPayload = withSecretMarks(payload, SECRET_PAYLOAD_MEMBERS[name]);
       Promise.resolve(answered).then((answer) => {
-        const line = `host ${name} ${say(payload)} -> ${say(answer)}`;
+        const line = `host ${name} ${say(shownPayload)} -> ${say(withSecretMarks(answer, SECRET_ANSWER_MEMBERS[name]))}`;
         sent = sent.then(() => send(line)).then(undefined, reportError);
       // default: a rejection value may not be an Error, so the value itself is written.
       }, (error) => reportError(new Error(`host ${name} failed before transcript: ${error?.message ?? error}`)));
