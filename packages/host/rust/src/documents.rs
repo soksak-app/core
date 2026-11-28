@@ -1556,10 +1556,27 @@ pub const VIEW_NAME: &str = "";
 /// (docs/spec/plugin-processes.md#operating-system-display-labels).
 pub fn process_label(plugin: &str, region: &str) -> String {
     if region == VIEW_NAME {
-        format!("soksak://plugin/{plugin}")
+        format!("{PLUGIN_LABEL_PREFIX}{plugin}")
     } else {
-        format!("soksak://plugin/{plugin}/{region}")
+        format!("{PLUGIN_LABEL_PREFIX}{plugin}/{region}")
     }
+}
+
+/// The prefix of the display label of a plugin process (`process_label`).
+const PLUGIN_LABEL_PREFIX: &str = "soksak://plugin/";
+
+/// Refuses a window sidecar send whose caller webview is a view, which sends only through `viewSidecarSend`
+/// (docs/spec/sidecars.md). A view webview is labelled `process_label(plugin, VIEW_NAME)`, with no region after the plugin
+/// id, so a document region, labelled with `/<region>`, and the main page and the surface pages stay admitted. Plugin ids
+/// contain no `/`.
+pub fn refuse_view_sidecar_send(caller: &str) -> Result<(), String> {
+    let is_view = caller
+        .strip_prefix(PLUGIN_LABEL_PREFIX)
+        .is_some_and(|plugin| !plugin.is_empty() && !plugin.contains('/'));
+    if is_view {
+        return Err("view sidecar sends require their original source generation".to_string());
+    }
+    Ok(())
 }
 
 /// Creates the view web view of a view surface, with the view configuration (`view` is true), configures it and loads

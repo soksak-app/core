@@ -69,3 +69,27 @@ fn the_allowlist_equals_the_command_set_of_the_surface_wire() {
     allowed.sort();
     assert_eq!(allowed, from_runtime);
 }
+
+#[test]
+fn a_window_sidecar_send_from_a_view_webview_is_refused_with_the_spec_text() {
+    assert_eq!(
+        soksak_host::documents::refuse_view_sidecar_send("soksak://plugin/agents"),
+        Err("view sidecar sends require their original source generation".to_string()),
+    );
+}
+
+#[test]
+fn a_window_sidecar_send_from_the_main_or_a_surface_webview_is_admitted_by_the_refusal() {
+    assert_eq!(
+        soksak_host::documents::refuse_view_sidecar_send("main"),
+        Ok(())
+    );
+    assert_eq!(
+        soksak_host::documents::refuse_view_sidecar_send("surface-main-probe"),
+        Ok(())
+    );
+    assert_eq!(
+        soksak_host::documents::refuse_view_sidecar_send("soksak://plugin/agents/page"),
+        Ok(())
+    );
+}

@@ -5,6 +5,7 @@
 
 ## 2026-11-28
 - F1432: The sok Go accounts and programs manifest fixtures carry `maker`, and a Go test and a Rust test pin the refusal of a SetupStatus on a plugin page with the spec text `component SetupStatus reads a core status and is not allowed on a plugin page`.
+- F1429-2: The Rust hosts refuse a window `sidecarSend` from a view webview with `view sidecar sends require their original source generation`, the text the Go host uses.
 - F1429-3: The spec names the refusal of a `sidecarSend` from a view webview with `view sidecar sends require their original source generation`, and a Go test pins the text.
 - F1429-1: The Rust host names a background send to a surface with an issued view source with the spec text `surface <surface> requires viewSidecarSend with its original source generation`, the text the Go host already uses.
 - F1230-2-1: The build script of the grant probe fixture sidecar sets `GOWORK=off`, so the fixture registry build builds it inside this repository.

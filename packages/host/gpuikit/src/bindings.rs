@@ -374,6 +374,7 @@ fn dispatch(
             let cids: Vec<String> = argument(method, "cids", body)?;
             // An answered send waits for the reply and returns its body (docs/spec/persistent-services.md#owned-session-messages).
             let answer: Option<bool> = argument(method, "answer", body)?;
+            documents::refuse_view_sidecar_send(webview.label())?;
             let data = soksak_host::windows::window_data(window)?;
             data.images.pending_detach_error(&surface)?;
             let sidecars = window.state::<WindowSidecars>();

@@ -668,6 +668,22 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1429",
+    implementation: [
+      { file: "packages/host/go/src/surfaces.go", symbol: "func (s *Surfaces) windowSidecarSend(" },
+      { file: "packages/host/rust/src/documents.rs", symbol: "pub fn refuse_view_sidecar_send(" },
+      { file: "packages/host/tauriv2/src/bindings.rs", symbol: "documents::refuse_view_sidecar_send(webview.label())?;" },
+      { file: "packages/host/gpuikit/src/bindings.rs", symbol: "documents::refuse_view_sidecar_send(webview.label())?;" },
+    ],
+    tests: [
+      { file: "packages/host/go/src/view_sidecar_send_test.go", id: "TestWindowSidecarSendRefusesAViewCallerWithTheSpecText" },
+      { file: "packages/host/tauriv2/src/bindings_surface_test.rs", id: "a_window_sidecar_send_from_a_view_webview_is_refused_with_the_spec_text" },
+      { file: "packages/host/gpuikit/tests/bindings/bindings_test.rs", id: "a_window_sidecar_send_from_a_view_webview_is_refused_through_the_dispatch" },
+    ],
+    expected: "The Go, tauriv2 and gpuikit hosts refuse a window-level sidecar send from a view with the spec text `view sidecar sends require their original source generation`, and send nothing to the sidecar.",
+    levels: ["unit"],
+  },
+  {
     id: "F1429-1",
     implementation: [
       { file: "packages/host/rust/src/source_origins.rs", symbol: "pub(crate) fn background_ticket(" },
@@ -677,6 +693,20 @@ const FEATURE_LINKS = [
       { file: "packages/host/rust/src/window_sidecar_answer_test.rs", id: "a_window_send_to_a_mounted_surface_names_the_view_send" },
     ],
     expected: "The Rust host refuses a background send to a surface whose view source is issued with the spec text `surface <surface> requires viewSidecarSend with its original source generation`, and a held view of the surface is refused by the same check.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1429-2",
+    implementation: [
+      { file: "packages/host/rust/src/documents.rs", symbol: "pub fn refuse_view_sidecar_send(" },
+      { file: "packages/host/tauriv2/src/bindings.rs", symbol: "documents::refuse_view_sidecar_send(webview.label())?;" },
+      { file: "packages/host/gpuikit/src/bindings.rs", symbol: "documents::refuse_view_sidecar_send(webview.label())?;" },
+    ],
+    tests: [
+      { file: "packages/host/tauriv2/src/bindings_surface_test.rs", id: "a_window_sidecar_send_from_a_view_webview_is_refused_with_the_spec_text" },
+      { file: "packages/host/gpuikit/tests/bindings/bindings_test.rs", id: "a_window_sidecar_send_from_a_view_webview_is_refused_through_the_dispatch" },
+    ],
+    expected: "The Rust hosts refuse a window-level sidecar send whose caller webview is a view with the spec text `view sidecar sends require their original source generation` before the send, and admit the main page, a surface page and a document region.",
     levels: ["unit"],
   },
   {

@@ -474,7 +474,7 @@ fn window_controls(window: Window) -> Result<windows::Chrome, String> {
 /// its body (docs/spec/persistent-services.md#owned-session-messages); the call waits, so it is an async command.
 #[tauri::command]
 async fn sidecar_send(
-    window: Window,
+    webview: Webview,
     sidecar: Argument<String>,
     surface: Argument<String>,
     body: Argument<Box<RawValue>>,
@@ -486,6 +486,8 @@ async fn sidecar_send(
     let Argument(body) = body;
     let Argument(cids) = cids;
     let Argument(answer) = answer;
+    documents::refuse_view_sidecar_send(webview.label())?;
+    let window = webview.window();
     blocking(move || {
         let data = soksak_host::windows::window_data(&window)?;
         data.images.pending_detach_error(&surface)?;

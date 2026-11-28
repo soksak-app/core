@@ -8,16 +8,50 @@ use soksak_host::framework::{AppHandle, InvokeBody};
 use super::{Reply, dispatch};
 use crate::frontend::{Frontend, Record};
 
-/// Runs dispatch for method with the arguments args in a window of a record that no AppKit window holds. A method whose
-/// arguments do not decode answers the decoding error before the call reaches the application or the window.
-fn call(method: &str, args: Value) -> Result<Value, String> {
+/// Runs dispatch for method with the arguments args from the webview of label in a window of a record that no AppKit window
+/// holds. A method whose arguments do not decode answers the decoding error before the call reaches the application or the window.
+fn call_from(label: &str, method: &str, args: Value) -> Result<Value, String> {
     let app = AppHandle::new(Arc::new(crate::Framework));
     let frontend: Arc<dyn soksak_host::framework::Frontend> =
         Arc::new(Frontend::new(Arc::new(Record::new("main".to_string()))));
     assert_eq!(frontend.name(), "main");
     let window = app.window_of(Arc::clone(&frontend));
-    let webview = app.webview_of(frontend, "main");
+    let webview = app.webview_of(frontend, label);
     dispatch(&app, &window, &webview, method, &InvokeBody::Json(&args))
+}
+
+/// Runs dispatch for method with the arguments args from the main webview of the window.
+fn call(method: &str, args: Value) -> Result<Value, String> {
+    call_from("main", method, args)
+}
+
+#[test]
+fn a_window_sidecar_send_from_a_view_webview_is_refused_through_the_dispatch() {
+    assert_eq!(
+        call_from(
+            "soksak://plugin/agents",
+            "sidecar_send",
+            json!({"sidecar": "fixture-sidecar", "surface": "probe-surface", "body": {}, "cids": []}),
+        )
+        .unwrap_err(),
+        "view sidecar sends require their original source generation"
+    );
+}
+
+#[test]
+fn a_window_sidecar_send_from_the_main_or_a_surface_webview_is_admitted_by_the_refusal() {
+    assert_eq!(
+        soksak_host::documents::refuse_view_sidecar_send("main"),
+        Ok(())
+    );
+    assert_eq!(
+        soksak_host::documents::refuse_view_sidecar_send("surface-main-probe"),
+        Ok(())
+    );
+    assert_eq!(
+        soksak_host::documents::refuse_view_sidecar_send("soksak://plugin/agents/page"),
+        Ok(())
+    );
 }
 
 // contract: plugins.starter.rejects-invalid-request
