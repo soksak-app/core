@@ -593,11 +593,22 @@ func TestAViewCreatedAfterAReloadRecordsTheAppliedTheme(t *testing.T) {
 	record := startViewRecordWriter(t, config)
 	// The host holds the event writer of its run, which the runtime.log calls of its views write to.
 	probe.s.host.events = record
+	// Each batch that the writer writes signals the test, so the test waits on the write and reads the file only after a write.
+	writes := make(chan struct{}, 1)
+	record.SetOnWrite(func(string, int64) {
+		select {
+		case writes <- struct{}{}:
+		default:
+		}
+	})
 	if err := probe.attach(t, nullOriginStart(), "ui/page.html"); err != nil {
 		t.Fatalf("attach the view before the reload: %v", err)
 	}
 	// The view before the reload has loaded its page when its first call arrives, so the reload ends a loaded view.
 	probe.waitCall(t, "probe.opened")
+	// The page writes its theme record after its first call, as a batch of runtime.log. A reload that ends the page before that batch
+	// arrives drops the record of the view, so the reload waits until the record of the view before the reload is stored.
+	waitForThemeRecords(t, config, writes, 1)
 	reloadSurfaceDocumentsOf(t, probe)
 	if err := probe.attach(t, nullOriginStart(), "ui/page.html"); err != nil {
 		t.Fatalf("attach the view after the reload: %v", err)
@@ -609,14 +620,6 @@ func TestAViewCreatedAfterAReloadRecordsTheAppliedTheme(t *testing.T) {
 		map[string]any{"scheme": "dark", "source": "start", "surface": "probe-surface"},
 		map[string]any{"scheme": "dark", "source": "start", "surface": "probe-surface"},
 	}
-	// Each batch that the writer writes signals the test, so the test waits on the write and reads the file only after a write.
-	writes := make(chan struct{}, 1)
-	record.SetOnWrite(func(string, int64) {
-		select {
-		case writes <- struct{}{}:
-		default:
-		}
-	})
 	// The wait ends at the deadline, so a record that the writer never writes fails the test with the records it did write.
 	deadline := time.After(60 * time.Second)
 	for {
@@ -639,6 +642,29 @@ func TestAViewCreatedAfterAReloadRecordsTheAppliedTheme(t *testing.T) {
 		case <-writes:
 		case <-deadline:
 			t.Fatalf("page.theme.applied records %v, want %v; no write in 60s; probe events %v; host errors %v", stored, want, events, viewRecordErrors(t, config))
+		}
+	}
+}
+
+// waitForThemeRecords waits until the writer stores count page.theme.applied records, and fails at its deadline with the records
+// stored so far. A write of the writer signals writes.
+func waitForThemeRecords(t *testing.T, config string, writes <-chan struct{}, count int) {
+	t.Helper()
+	deadline := time.After(10 * time.Second)
+	for {
+		var stored []any
+		for _, event := range viewRecordEvents(t, config) {
+			if event["event"] == "page.theme.applied" {
+				stored = append(stored, event["fields"])
+			}
+		}
+		if len(stored) >= count {
+			return
+		}
+		select {
+		case <-writes:
+		case <-deadline:
+			t.Fatalf("page.theme.applied records %v, want %d; no write in 10s", stored, count)
 		}
 	}
 }
