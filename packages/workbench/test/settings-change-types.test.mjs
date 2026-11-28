@@ -48,6 +48,7 @@ async function start(t) {
     },
     onChange: () => () => {},
   });
+  startWire.markStart();
   const { registry } = await import("../exposure.js");
   registry.declare("core", JSON.parse(readFileSync(new URL("../exposure.json", import.meta.url), "utf8")).exposes);
   const { installCoreExposure } = await import("../core-exposure.js");

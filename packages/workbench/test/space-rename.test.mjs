@@ -61,6 +61,7 @@ await connectSettings(store);
 recordWorkbenchStart(location, performance.timeOrigin);
 await flushEvents();
 await projects.initialise(store);
+wire.markStart();
 
 test("a space of the active project takes its new title, and an unknown space id is an error that names it", async () => {
   await projects.activate(PROJECT.id);
