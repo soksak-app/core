@@ -2431,7 +2431,7 @@ const FEATURE_LINKS = [
   {
     id: "F1037",
     implementation: [
-      { file: "packages/workbench/settings-pages.js", symbol: "const SETUP_NAMES = {" },
+      { file: "packages/workbench/settings-declared.js", symbol: "const SETUP_NAMES = {" },
       { file: "packages/workbench-mygo/src/setup_parts.go", symbol: "setupNames  = map[string]string{" },
     ],
     tests: [
