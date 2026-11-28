@@ -97,29 +97,29 @@ test("the new account form draws its field in mono, its kind select and the prim
 });
 
 test("the new account name and kind are kept in the state of the tab and refuse an undeclared kind", async () => {
-  await ctx.run("core.settings-tab.account-name", { name: "새 업무" });
-  await ctx.run("core.settings-tab.account-kind", { kind: "codex" });
+  await ctx.run("core.settings-tab.account-name", { plugin: "agents", name: "새 업무" });
+  await ctx.run("core.settings-tab.account-kind", { plugin: "agents", kind: "codex" });
   const add = document.querySelector('[data-expose="core.settings-tab.account-add"]');
   assert.deepEqual(params(add), { plugin: "agents", name: "새 업무", kind: "codex" });
-  await assert.rejects(ctx.run("core.settings-tab.account-kind", { kind: "gemini" }), /account kind gemini is not declared$/);
+  await assert.rejects(ctx.run("core.settings-tab.account-kind", { plugin: "agents", kind: "gemini" }), /account kind gemini is not declared$/);
 });
 
 test("the rename field edits one account and cancel leaves the row with its buttons", async () => {
-  await ctx.run("core.settings-tab.account-edit", { id: "account-1" });
+  await ctx.run("core.settings-tab.account-edit", { plugin: "agents", id: "account-1" });
   const field = document.querySelector('[data-expose="core.settings-tab.account-edit-name"]');
   assert.equal(field.value, "업무");
-  await ctx.run("core.settings-tab.account-edit-name", { name: "회사" });
+  await ctx.run("core.settings-tab.account-edit-name", { plugin: "agents", name: "회사" });
   const save = document.querySelector('[data-expose="core.settings-tab.account-save"]');
   assert.deepEqual([save.dataset.command, params(save)], ["core.accounts.rename", { plugin: "agents", id: "account-1", name: "회사" }]);
   const cancel = document.querySelector('[data-expose="core.settings-tab.account-edit-cancel"]');
-  assert.deepEqual([cancel.dataset.command, params(cancel)], ["core.settings-tab.account-edit", { id: null }]);
+  assert.deepEqual([cancel.dataset.command, params(cancel)], ["core.settings-tab.account-edit", { plugin: "agents", id: null }]);
   assert.equal(document.querySelectorAll('[data-expose="core.settings-tab.account-remove"]').length, 1, "the edited row kept its buttons");
-  await ctx.run("core.settings-tab.account-edit", { id: null });
+  await ctx.run("core.settings-tab.account-edit", { plugin: "agents", id: null });
   assert.equal(document.querySelectorAll('[data-expose="core.settings-tab.account-save"]').length, 0);
 });
 
 test("the account commands are refused outside a page of a plugin with accounts", async () => {
   await ctx.run("core.settings-tab.nav", { page: "look" });
-  await assert.rejects(ctx.run("core.settings-tab.account-name", { name: "a" }), /no page of a plugin with accounts shows/);
+  await assert.rejects(ctx.run("core.settings-tab.account-name", { plugin: "agents", name: "a" }), /no shown page lists the accounts of agents/);
   wire.finish();
 });

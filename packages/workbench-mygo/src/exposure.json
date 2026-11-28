@@ -5649,15 +5649,18 @@
       },
       {
         "name": "core.settings-tab.account-name",
-        "description": "Sets the text of the name field of the row 새 계정 of the shown plugin page with accounts.",
+        "description": "Sets the text of the name field of the row 새 계정 of the plugin with accounts named by plugin.",
         "params": {
           "type": "object",
           "properties": {
+            "plugin": {
+              "type": "string"
+            },
             "name": {
               "type": "string"
             }
           },
-          "required": ["name"]
+          "required": ["plugin", "name"]
         },
         "result": {
           "type": "null"
@@ -5665,15 +5668,18 @@
       },
       {
         "name": "core.settings-tab.account-kind",
-        "description": "Sets the kind of the row 새 계정 of the shown plugin page with accounts to a declared kind.",
+        "description": "Sets the kind of the row 새 계정 of the plugin with accounts named by plugin to a declared kind.",
         "params": {
           "type": "object",
           "properties": {
+            "plugin": {
+              "type": "string"
+            },
             "kind": {
               "type": "string"
             }
           },
-          "required": ["kind"]
+          "required": ["plugin", "kind"]
         },
         "result": {
           "type": "null"
@@ -5681,15 +5687,18 @@
       },
       {
         "name": "core.settings-tab.account-edit",
-        "description": "Shows the name field of an account of the shown plugin page with its name, or ends the edit with null.",
+        "description": "Shows the name field of an account of the plugin named by plugin with its name, or ends the edit of that plugin with null.",
         "params": {
           "type": "object",
           "properties": {
+            "plugin": {
+              "type": "string"
+            },
             "id": {
               "type": ["string", "null"]
             }
           },
-          "required": ["id"]
+          "required": ["plugin", "id"]
         },
         "result": {
           "type": "null"
@@ -5697,15 +5706,18 @@
       },
       {
         "name": "core.settings-tab.account-edit-name",
-        "description": "Sets the text of the name field of the account whose name the shown plugin page edits.",
+        "description": "Sets the text of the name field of the account whose name the plugin named by plugin edits.",
         "params": {
           "type": "object",
           "properties": {
+            "plugin": {
+              "type": "string"
+            },
             "name": {
               "type": "string"
             }
           },
-          "required": ["name"]
+          "required": ["plugin", "name"]
         },
         "result": {
           "type": "null"
@@ -6683,6 +6695,10 @@
       {
         "name": "core.settings-tab.account-kind",
         "description": "The kind select of the row 새 계정, bound to core.settings-tab.account-kind."
+      },
+      {
+        "name": "core.settings-tab.account-state",
+        "description": "The login state badge of an account row, with its text and tone."
       },
       {
         "name": "core.settings-tab.account-add",

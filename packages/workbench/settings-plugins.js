@@ -5,12 +5,16 @@ import { pluginAccounts, pluginCategories, pluginUnits } from "./environment.js"
 import { settingDefinitions } from "./settings.js";
 import { ACCOUNTS_DESCRIPTION } from "./settings-rows.js";
 import { button as componentButton, caption, chipRow, letterMark, pluginList, section } from "./settings-components.js";
-import { plugAccount, plugAccountButtons, plugAccountError, plugAccountHead, plugAccountKind, plugAccountName, plugAccountNew, plugAfter, plugBrowseCard, plugBrowseHead, plugBrowseText, plugCaption, plugChip, plugActions, plugHead, plugLab, plugLead, plugMeta, plugWarn, plugName, plugNeed, plugNeeds, plugRemoval, plugRow, plugTool, appUpdateRow, outdatedRow } from "./components-plugins.js";
+import { plugAfter, plugBrowseCard, plugBrowseHead, plugBrowseText, plugCaption, plugChip, plugActions, plugHead, plugLab, plugLead, plugMeta, plugWarn, plugName, plugNeed, plugNeeds, plugRemoval, plugRow, plugTool, appUpdateRow, outdatedRow } from "./components-plugins.js";
 import { accounts } from "./accounts-exposure.js";
-import { button, badge, iconButton, row, select, textField, toggle } from "./settings-controls.js";
+import { button, badge, iconButton, row, select, toggle } from "./settings-controls.js";
 import { pluginSideOrder } from "./settings-sides.js";
 import { declaredPage } from "./settings-declared.js";
 import { state } from "./settings-state.js";
+import { accountList } from "./settings-account-list.js";
+
+/** The commands of an AccountList by position: add, rename, remove, login, login-cancel, logout (docs/spec/settings.md#plugin-page). */
+const ACCOUNT_COMMANDS = ["core.accounts.add", "core.accounts.rename", "core.accounts.remove", "core.accounts.login", "core.accounts.login-cancel", "core.accounts.logout"];
 import { hasUpdate } from "./plugin-operations.js";
 import { contributionsState } from "./contributions.js";
 import { sectionNames } from "./registry.js";
@@ -340,7 +344,7 @@ export function pluginPage(id) {
   const unit = pluginUnits().find((u) => u.id === id) ?? null;
   const body = [];
   body.push(infoCard(item, unit));
-  if (unit && pluginAccounts(id)?.accounts) body.push(accountsGroup(unit));
+  if (unit && pluginAccounts(id)?.accounts) body.push(...accountsGroup([id]));
   body.push(...settingsGroups(unit));
   // The group of a plugin without sections is not drawn (docs/spec/settings.md#plugin-page).
   if (unit && unit.sections.length > 0) body.push(section({ label: "섹션", description: "이 플러그인이 사이드바에 제공하는 섹션.", rows: [sectionChips(unit)] }));
@@ -446,69 +450,24 @@ function settingsGroups(unit) {
   return pages.flatMap((page) => declaredPage(page, { plugin: unit.id }));
 }
 
-/** The group Accounts of a plugin that declares accounts (docs/spec/plugins.md#accounts). */
-function accountsGroup(unit) {
-  const declared = pluginAccounts(unit.id).accounts;
-  const listed = accounts.list(unit.id);
-  const rows = listed.map((account) => accountRow(unit.id, declared.kinds, account));
-  // default: docs/spec/settings.md#plugins, the new account form selects the first declared kind until the person chooses one.
-  const kindSelect = select("account-kind", declared.kinds.map((item) => [item.value, item.label]), state.account.kind ?? declared.kinds[0].value, {
-    command: "core.settings-tab.account-kind", params: {}, valueName: "kind", expose: "core.settings-tab.account-kind",
+/** The groups 계정 of the plugins that declare accounts, one per plugin, each with its AccountList and the new account row (docs/spec/settings.md#plugin-page). */
+export function accountsGroup(plugins) {
+  return plugins.map((plugin) => {
+    const draft = state.accounts[plugin] ?? { name: "", kind: null, edit: null, editName: "" };
+    const declared = pluginAccounts(plugin).accounts;
+    const listed = accounts.list(plugin);
+    // A failed status run shows its error inline in the row and is recorded once; no toast is shown for it (docs/spec/plugins.md#accounts).
+    for (const account of listed) {
+      const where = `account:${plugin}:${account.id}`;
+      if (account.error !== null) recordTabError(where, account.error);
+      else hideTabError(where);
+    }
+    const { rows, fresh } = accountList({
+      plugin, accounts: listed, kinds: declared.kinds, commands: ACCOUNT_COMMANDS, params: (account) => ({ plugin, id: account.id }),
+      draft: { name: draft.name, kind: draft.kind }, editing: draft.edit === null ? null : { id: draft.edit, name: draft.editName },
+    });
+    return section({ label: "계정", description: ACCOUNTS_DESCRIPTION, rows: [...rows, row({ label: "새 계정", control: fresh, key: "account-new", wide: true })] });
   });
-  const nameField = textField("account-name", { command: "core.settings-tab.account-name", params: {}, now: state.account.name, maxLength: 40, mono: true, valueName: "name", expose: "core.settings-tab.account-name" });
-  // default: docs/spec/settings.md#plugins, the new account form selects the first declared kind until the person chooses one.
-  const add = button("추가", { expose: "core.settings-tab.account-add", command: "core.accounts.add", params: { plugin: unit.id, name: state.account.name, kind: state.account.kind ?? declared.kinds[0].value }, disabled: state.account.name === "", variant: "primary", icon: "settings-plus" });
-  // The kind select is 110 px wide through the declared token set-account-kind-w (docs/spec/settings.md#plugin-page).
-  kindSelect.classList.add("set-account__kind");
-  const fresh = plugAccountNew([nameField, kindSelect, add]);
-  return section({ label: "계정", description: ACCOUNTS_DESCRIPTION, rows: [...rows, row({ label: "새 계정", control: fresh, key: "account-new", wide: true })] });
-}
-
-/** The badge of the login state of an account: its text and its tone (docs/spec/settings.md#plugin-page). */
-function loginBadge(account) {
-  if (account.running) return { text: "로그인 중", tone: "acc" };
-  if (account.login === true) return { text: "로그인됨", tone: "ok" };
-  if (account.login === false) return { text: "로그인 안 됨", tone: "neutral" };
-  return { text: "-", tone: "neutral" };
-}
-
-/** One account row: its name and kind value with the login badge, its captions, its usage and its buttons (docs/spec/settings.md#plugin-page). */
-function accountRow(plugin, kinds, account) {
-  // default: docs/spec/settings.md#plugins, an account whose kind the declaration no longer names shows its kind value.
-  const kind = kinds.find((item) => item.value === account.kind)?.label ?? account.kind;
-  const login = loginBadge(account);
-  const children = [plugAccountHead([plugAccountName(account.name), plugAccountKind(account.kind, kind), badge(login.text, login.tone)])];
-  if (account.login === true && account.until !== null) children.push(caption(`${account.until}까지`));
-  if (account.source !== null) children.push(caption(account.source));
-  // The text of a failed status run is the error of the row until a status run reads the state (docs/spec/plugins.md#accounts).
-  // The error of the row is drawn in its inline form and recorded once; no toast is shown for it (docs/spec/plugins.md#accounts).
-  const where = `account:${plugin}:${account.id}`;
-  if (account.error !== null) {
-    children.push(plugAccountError(account.error));
-    recordTabError(where, account.error);
-  } else hideTabError(where);
-  for (const usage of account.usage) {
-    children.push(caption(usage.resets === null ? `${usage.label} ${usage.used}%` : `${usage.label} ${usage.used}% · ${usage.resets} 초기화`));
-  }
-  const params = { plugin, id: account.id };
-  const buttons = [];
-  if (state.account.edit === account.id) {
-    buttons.push(
-      textField(`account-edit-name:${account.id}`, { command: "core.settings-tab.account-edit-name", params: {}, now: state.account.editName, maxLength: 40, valueName: "name", expose: "core.settings-tab.account-edit-name" }),
-      button("저장", { expose: "core.settings-tab.account-save", command: "core.accounts.rename", params: { ...params, name: state.account.editName }, variant: "primary" }),
-      button("취소", { expose: "core.settings-tab.account-edit-cancel", command: "core.settings-tab.account-edit", params: { id: null }, variant: "ghost" }),
-    );
-  } else {
-    if (account.running) buttons.push(button("취소", { expose: "core.settings-tab.account-login-cancel", command: "core.accounts.login-cancel", params }));
-    else if (account.login === false) buttons.push(componentButton({ label: "로그인", size: "sm", expose: "core.settings-tab.account-login", command: "core.accounts.login", params }));
-    else if (account.login === true) buttons.push(button("로그아웃", { expose: "core.settings-tab.account-logout", command: "core.accounts.logout", params }));
-    buttons.push(
-      button("이름 변경", { expose: "core.settings-tab.account-edit", command: "core.settings-tab.account-edit", params: { id: account.id }, variant: "ghost" }),
-      iconButton("close", `${account.name} 계정 제거`, { expose: "core.settings-tab.account-remove", command: "core.accounts.remove", params }),
-    );
-  }
-  children.push(plugAccountButtons(buttons));
-  return plugAccount({ id: account.id, children });
 }
 
 /** The items of the group Plugins with settings: every installed plugin by id, whether or not it declares settings (docs/spec/settings.md#menu). */
