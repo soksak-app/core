@@ -17,7 +17,7 @@ func workspaceTab(t *testing.T) *shellFixture {
 	return f
 }
 
-// The window opening row is a common-only setting: in the project scope it stays on the page, disabled, with the badge 전역 전용
+// The window opening row is a global setting: in the project scope it stays on the page, disabled, with the badge 전역 전용
 // (docs/spec/settings.md#scope-of-a-control, docs/spec/settings.md#pages).
 func TestTheWindowOpeningRowIsDisabledInTheProjectScope(t *testing.T) {
 	f := workspaceTab(t)
@@ -40,9 +40,9 @@ func TestTheWindowOpeningRowIsDisabledInTheProjectScope(t *testing.T) {
 	}
 }
 
-// The folder row of 프로젝트 폴더 is common only: in the project scope its choose button is disabled and the row shows the badge
+// The folder row of 프로젝트 폴더 is global: in the project scope its choose button is disabled and the row shows the badge
 // 전역 전용 (docs/spec/settings.md#pages, docs/spec/settings.md#scope-of-a-control).
-func TestTheProjectsFolderRowShowsTheCommonOnlyBadgeInTheProjectScope(t *testing.T) {
+func TestTheProjectsFolderRowShowsTheGlobalBadgeInTheProjectScope(t *testing.T) {
 	f := workspaceTab(t)
 	f.run("core.settings-tab.scope", map[string]any{"scope": "project"})
 	status := f.modal()
@@ -69,9 +69,9 @@ func TestTheProjectsFolderRowShowsTheCommonOnlyBadgeInTheProjectScope(t *testing
 	}
 }
 
-// The three sidebar size rows are common only: in the project scope their controls are disabled and show the badge 전역 전용
+// The three sidebar size rows are global: in the project scope their controls are disabled and show the badge 전역 전용
 // (docs/spec/settings.md#pages).
-func TestTheSidebarSizeRowsAreCommonOnly(t *testing.T) {
+func TestTheSidebarSizeRowsAreGlobal(t *testing.T) {
 	sizes := []string{"sidebarMinWidth", "sidebarMaxWidth", "sidebarWidth"}
 	for _, scope := range []string{"common", "project"} {
 		f := workspaceTab(t)

@@ -47,7 +47,7 @@ test("the button 찾아보기 of the folder row is global", async () => {
   await ctx.run("core.settings-tab.scope", { scope: "common" });
 });
 
-test("the three sidebar widths are common only: disabled in project scope", async () => {
+test("the three sidebar widths are global: disabled in project scope", async () => {
   await ctx.run("core.settings-tab.scope", { scope: "project" });
   await ctx.run("core.settings-tab.nav", { page: "workspace" });
   for (const key of ["sidebarMinWidth", "sidebarMaxWidth", "sidebarWidth"]) {

@@ -81,7 +81,7 @@ func TestTheSidebarWidthsAreDisabledInProjectScope(t *testing.T) {
 		for _, control := range f.modal().Controls {
 			if control.Name == "core.settings-tab.set" && control.Key != nil && *control.Key == key {
 				found = true
-				// The widths are common-only settings: the project scope disables them (docs/spec/settings.md#scope-of-a-control).
+				// The widths are global settings: the project scope disables them (docs/spec/settings.md#scope-of-a-control).
 				if !control.Disabled {
 					t.Fatalf("the width %s takes a press in project scope, want disabled", key)
 				}

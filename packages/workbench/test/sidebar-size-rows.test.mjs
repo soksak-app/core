@@ -24,7 +24,7 @@ test("the sidebar size rows have the design ranges", () => {
   });
 });
 
-test("the sidebar size rows are common only", () => {
+test("the sidebar size rows are global", () => {
   for (const key of SIZE_KEYS) {
     assert.ok(GLOBAL.includes(key), `${key} is not in the global settings of the declaration`);
     assert.equal(declaredItem(key)?.scope, "global", `${key} has no global scope in its declared row`);

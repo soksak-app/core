@@ -376,7 +376,7 @@ packages:
 
   '@soksak/kit@https://github.com/soksak-app/kit/releases/download/v0.0.19/soksak-kit-0.0.19.tgz':
     resolution: {integrity: sha512-K9AgE8W8bDBFIITtF+kKWYBCr9yqZGHGnfOPw2il9wFDNOywZjPjjNl4C7XOA79ufXbe+CJw/GYBLTxquN0r0g==, tarball: https://github.com/soksak-app/kit/releases/download/v0.0.19/soksak-kit-0.0.19.tgz}
-    version: 0.0.16
+    version: 0.0.19
     hasBin: true
 
   '@typescript/typescript-aix-ppc64@7.0.2':
