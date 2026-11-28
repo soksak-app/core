@@ -274,6 +274,10 @@ test("the head of 설치됨 is the toolbar with the Search and the Segmented fil
   assert.equal(style(search).width, "var(--set-tool-search-w)");
   const filter = tool.querySelector(":scope > .set-segmented");
   assert.equal(filter?.getAttribute("aria-label"), "거르기");
+  // The free room is the element set-tool__fill after the filter, so the buttons after it end at the end of the line.
+  const fill = tool.querySelector(":scope > .set-tool__fill");
+  assert.ok(fill, "the toolbar has no free room");
+  assert.ok([...tool.children].indexOf(fill) > [...tool.children].indexOf(filter), "the free room does not follow the filter");
   const choices = [...filter.querySelectorAll("button")];
   assert.deepEqual(choices.map((el) => [el.dataset.expose, el.dataset.command, JSON.parse(el.dataset.params).filter]),
     ["all", "active", "disabled", "updates", "problems"].map((name) => ["core.settings-tab.filter", "core.settings-tab.filter", name]));

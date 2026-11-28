@@ -343,6 +343,7 @@
 - F1250-4-13-19: The Sets page draws no group title in either host, as the design's renderSets does.
 - F1290-23-8: The web project home draws the design launcher values: the brand mark in the accent, the column on bg1, the rule lines, the selected row in acc-soft, the notes in fg2, the open badge as the shared Badge, and the hover of an unselected row in bg4.
 - F1217-17-29-1: The preview container is 128 px high with a 10 px radius from the declaration, and 22 px below, the group gap, on web and mygo.
+- F1250-4-7-4: The button of all updates on the page Installed is guarded to stand after the free room of the toolbar on mygo and web.
 - F1250-3-11: A mygo shortcut entry with an empty key answers no key text, so its Search draws no hint.
 - F1217-17-9-15: The page of an uninstalled plugin in mygo draws the card row of the design with its install label, meta line and line under the box.
 - F1250-4-7-2-8: The actions of the mygo set card use the variants of the web set card: 완료 is primary while a set is edited, 삭제 is ghost, and the confirmation draws 취소 as ghost and 삭제 as danger.
