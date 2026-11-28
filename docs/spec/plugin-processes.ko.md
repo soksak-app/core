@@ -12,18 +12,17 @@ Plugin 코드는 workbench 페이지 밖에서 실행된다. 각 plugin view는 
 
 ## 운영체제 표시 이름
 
-Plugin view의 WebContent process는 `soksak://plugin/<plugin id>` 표시 이름을 사용하고, document region의 WebContent process는 `soksak://plugin/<plugin id>/<region>`을 사용한다. `<region>`은 manifest가 그 region에 선언한 이름이다. `app` 선택의 view process는 애플리케이션 표시 이름을 쓴다. 이 이름은 [애플리케이션 메뉴](host-contract.ko.md#애플리케이션-메뉴)의 애플리케이션 이름이다. Host가 이 이름을 만들어 web view의 WebKit process configuration에 설정하며, 분리된 `soksak://<plugin id>` origin을 바꾸거나 접근 권한을 주거나 요청을 라우팅하지 않는다. Plugin 식별자는 view 선언에서 가져온다. 이 private WebKit 설정은 configuration별이므로 이름이 다른 configuration은 WebContent process를 공유하면 안 된다. 한 process에는 표시 이름 하나만 설정할 수 있기 때문이다.
+Plugin view의 WebContent process는 `soksak://plugin/<plugin id>` 표시 이름을 사용하고, document region의 WebContent process는 `soksak://plugin/<plugin id>/<region>`을 사용한다. `<region>`은 manifest가 그 region에 선언한 이름이다. Host가 이 이름을 만들어 web view의 WebKit process configuration에 설정하며, 분리된 `soksak://<plugin id>` origin을 바꾸거나 접근 권한을 주거나 요청을 라우팅하지 않는다. Plugin 식별자는 view 선언에서 가져온다. 이 private WebKit 설정은 configuration별이므로 이름이 다른 configuration은 WebContent process를 공유하면 안 된다. 한 process에는 표시 이름 하나만 설정할 수 있기 때문이다.
 
 ## View 프로세스
 
-설정 `viewProcess`([설정](settings.ko.md#값))는 host가 view를 만들 때 그 view의 WebContent process를 정한다. 기본값 `plugin`이면 한 data store를 쓰는 한 plugin의 view들이 WebContent process 하나를 함께 쓰고, `view`면 view마다 자기 process를 시작하고, `app`이면 host가 `app`으로 만드는 애플리케이션의 모든 view가 plugin과 관계없이 WebContent process 하나를 함께 쓴다. workbench는 각 view의 시작 값에 설정 값을 보내고(`process`, [view 표면](native-surfaces.ko.md#view-표면)), host는 그 값으로 view를 만든다.
+설정 `viewProcess`([설정](settings.ko.md#값))는 host가 view를 만들 때 그 view의 WebContent process를 정한다. 기본값 `plugin`이면 한 data store를 쓰는 한 plugin의 view들이 WebContent process 하나를 함께 쓰고, `view`면 view마다 자기 process를 시작한다. workbench는 각 view의 시작 값에 설정 값을 보내고(`process`, [view 표면](native-surfaces.ko.md#view-표면)), host는 그 값으로 view를 만든다.
 
 - `process`가 `plugin`인 view는 같은 plugin과 data store의 열린 view의 process를 쓴다. `plugin`으로 만든 view가 있으면 그 view의 것을, 없으면 그 plugin의 아무 열린 view의 것을 쓰므로, 설정이 `plugin`으로 바뀐 뒤 만든 view는 이미 열린 view들에 합류한다. 그 plugin의 열린 view가 없으면 process를 시작한다.
 - `process`가 `view`인 view는 자기 process를 시작한다.
-- `process`가 `app`인 view는 애플리케이션의 열린 `app` view의 process를 쓴다. 없으면 시작하고, 이후의 모든 `app` view가 그 process에 합류한다. 각 view는 자기 plugin의 `soksak://<plugin id>` origin, scheme handler와 data store를 그대로 쓰고, WebContent process만 공유한다.
 - 설정을 바꿔도 열린 view는 옮겨지지 않는다. 열린 view는 닫힐 때까지 자기 process를 유지하고, 설정은 그 뒤 host가 만드는 view마다 적용된다. 새 탭이나 section, 메모리 절약이 다시 여는 탭, process가 끝난 뒤 host가 다시 만드는 view, 그리고 애플리케이션을 다음에 시작할 때의 모든 view다.
 - process는 마지막 view가 닫힐 때 끝난다. 함께 쓰는 process가 끝나면 그 안의 모든 view가 끝나고, host는 규칙 5에 따라 그때의 설정으로 각 view를 다시 만든다.
-- 다른 plugin의 view는 `app`일 때만 process를 함께 쓴다. `plugin`과 `view`에서는 함께 쓰지 않는다. process 하나는 표시 이름이 하나이기 때문이다([운영체제 표시 이름](#운영체제-표시-이름)). document region은 설정과 관계없이 언제나 자기 process를 시작한다.
+- 다른 plugin의 view는 process를 함께 쓰지 않는다. process 하나는 표시 이름이 하나이기 때문이다([운영체제 표시 이름](#운영체제-표시-이름)). document region은 언제나 자기 process를 시작한다.
 
 한 plugin의 process 수는 이 규칙에서 나온다.
 

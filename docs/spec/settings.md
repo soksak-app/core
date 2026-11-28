@@ -698,7 +698,7 @@ Each core setting accepts one form. Reading the settings files and every change 
 | `fullRule` | `under`, `over` or `none` |
 | `language` | `auto` or a language of the application menu (`ko`, `en`) |
 | `sidebarMinWidth`, `sidebarMaxWidth`, `sidebarWidth` | [Layout values](#layout-values) |
-| `viewProcess` | `plugin`, `view` or `app`, common scope, default `plugin`: the WebContent process of a view that the host creates afterwards, shared by the views of its plugin, its own, or one process of the whole application with `app` ([view processes](plugin-processes.md#view-processes)) |
+| `viewProcess` | `plugin` or `view`, common scope, default `plugin`: the WebContent process of a view that the host creates afterwards, shared by the views of its plugin or its own ([view processes](plugin-processes.md#view-processes)) |
 | `memorySaver` | A boolean, common scope, default `true`: the [memory saver](plugins.md#memory-saver) unloads hidden tabs |
 | `memorySaverDelay` | An integer from 5 to 480 (minutes), common scope, default 120: the time a tab stays hidden before the memory saver unloads it. Another value is refused with `Invalid setting memorySaverDelay: <value>`, and a change re-arms the scheduler |
 | `autoDismissProblemToasts` | A boolean, common scope, default `false` ([notifications](notifications.md#settings)) |
