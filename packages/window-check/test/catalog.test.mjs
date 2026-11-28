@@ -30,7 +30,7 @@ function configuration(t) {
     plugins: { probe: { version: "1.0.0", path: PLUGIN_PATH, enabled: true } },
     sidecars: { alpha: { version: "1.0.0", path: SIDECAR_PATH } },
   }));
-  writeFileSync(join(root, PLUGIN_PATH, "plugin.json"), JSON.stringify({ id: "probe", name: "Probe", description: "Probe plugin", sections: [], events: "events.json" }));
+  writeFileSync(join(root, PLUGIN_PATH, "plugin.json"), JSON.stringify({ id: "probe", name: "Probe", description: "Probe plugin", maker: "Probe maker", sections: [], events: "events.json" }));
   writeFileSync(join(root, PLUGIN_PATH, "events.json"), JSON.stringify({ schema: 3, layers: ["plugin"],
     events: { "plugin.probe.frame": { layer: "plugin", class: "input", level: "info", fields } } }));
   writeFileSync(join(root, SIDECAR_PATH, "sidecar.json"), JSON.stringify({ displayName: "soksak://sidecar/alpha", executable: "bin/alpha", protocol: 1, events: "events.json" }));
@@ -56,6 +56,6 @@ test("the record catalog of a configuration folder that installed nothing is the
 
 test("an installed plugin whose manifest names another id is an error that names its plugin.json", (t) => {
   const root = configuration(t);
-  writeFileSync(join(root, PLUGIN_PATH, "plugin.json"), JSON.stringify({ id: "other", name: "Probe", description: "Probe plugin", sections: [], events: "events.json" }));
+  writeFileSync(join(root, PLUGIN_PATH, "plugin.json"), JSON.stringify({ id: "other", name: "Probe", description: "Probe plugin", maker: "Probe maker", sections: [], events: "events.json" }));
   assert.throws(() => recordCatalog(root), /plugin\.json: plugin id other does not match installed plugin probe/);
 });

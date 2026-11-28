@@ -302,6 +302,18 @@ lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-rang
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F1445",
+    implementation: [
+      { file: "packages/sok/go/src/manifest.go", symbol: "return fmt.Errorf(\"%s: maker is required\", where)" },
+    ],
+    tests: [
+      { file: "packages/window-check/test/catalog.test.mjs", id: "the record catalog joins the core catalog with the catalogs of the plugins and sidecars installed in a configuration folder" },
+      { file: "packages/window-check/test/catalog.test.mjs", id: "an installed plugin whose manifest names another id is an error that names its plugin.json" },
+    ],
+    expected: "A plugin manifest that the record catalog reads declares its maker, and a manifest without a maker is refused with the text maker is required.",
+    levels: ["unit"],
+  },
+  {
     id: "F1444",
     implementation: [
       { file: "packages/workbench/test/runtime/page-wire.js", symbol: "finish: finishWire," },
