@@ -1,5 +1,7 @@
 // The published contract cases of the plugin API are the cases of the core specification: each published folder holds the same files
-// with the same bytes as its folder in docs/spec/cases, and no other file (docs/spec/cases/sidecars, docs/spec/cases/layout).
+// with the same bytes as its folder in docs/spec/cases, and no other file (docs/spec/cases/sidecars, docs/spec/cases/layout). The page
+// wire cases published under contract/page-wire are the listed files of docs/spec/cases/page-wire: the tab report and notify cases of
+// the view calls, and the exposure registration, forward and disposal cases that a stand-in of the tab host and the exposure port answers.
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import test from "node:test";
@@ -30,3 +32,28 @@ for (const [published, source] of PUBLISHED) {
     }
   });
 }
+
+// The page wire cases that script the tab host calls (title, directory, footer, error and notify) and the exposure port calls (status and
+// element registration, command registration, status watch and unwatch, command run, disposal) of a view.
+const PAGE_WIRE = [
+  "view-calls-tab-reports",
+  "view-calls-tab-notify-keep",
+  "view-calls-tab-notify-keep-refused",
+  "view-calls-registered",
+  "view-calls-registered-command",
+  "view-calls-changed",
+  "surface-view-exposure-register",
+  "surface-view-dispose-registrations",
+  "exposure-registry-no-timeout",
+  "exposure-registry-change-refused",
+  "exposure-registry-observation-ended",
+];
+
+test("the published page-wire cases are the listed case files of docs/spec/cases/page-wire, with the same bytes", () => {
+  assert.deepEqual(filesOf("packages/plugin-api/contract/page-wire"), PAGE_WIRE.map((name) => `${name}.json`).sort(), "the published page-wire files differ from the list");
+  for (const name of PAGE_WIRE) {
+    const expected = readFileSync(new URL(`../../../docs/spec/cases/page-wire/${name}.json`, import.meta.url));
+    const actual = readFileSync(new URL(`../../../packages/plugin-api/contract/page-wire/${name}.json`, import.meta.url));
+    assert.ok(expected.equals(actual), `contract/page-wire/${name}.json differs from docs/spec/cases/page-wire/${name}.json`);
+  }
+});

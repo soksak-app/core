@@ -77,7 +77,7 @@
 - F1354: The group-drop check keeps one drop per hit: its outcomes depend on the drop, so a reduction would need a prediction from the plane code.
 - F1316-39: F1327 has a feature link to the pagehide unload test, so the completed-item audit accepts it.
 - F1290-11-1-3: The status bar text is verified as the declared 11px mono font in fg3 on bg2 in both hosts.
-- F1369: The plugin API release publishes the sidecar and layout contract cases, equal to docs/spec/cases, and a test checks each published file against its source.
+- F1369: The plugin API release publishes the sidecar, layout and page-wire contract cases of the tab host and the exposure port, equal to docs/spec/cases, and a test checks each published file against its source.
 - F1290-14-4n: The section caption of a list sidebar draws the design caption in web and mygo: the mono font at 10.5 px at the base size, weight 600, in fg3.
 - F1290-14-4m: The window sidebar head draws its name in the mono font at 11 px at the base size, weight 600, in fg2, and its layout word in fg3 at 11.5 px, in web and mygo.
 - F1290-14-4i: The hide button of a window sidebar head draws the design × on every side in web and mygo, not a chevron.
