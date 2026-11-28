@@ -194,13 +194,20 @@
   "specFiles": [
     "docs/spec/cases/accent-foreground.json",
     "docs/spec/cases/activity.json",
+    "docs/spec/cases/form-components-sheet.json",
     "docs/spec/cases/group-look.json",
     "docs/spec/cases/layout/",
     "docs/spec/cases/log-contract/query/",
+    "docs/spec/cases/number-texts.json",
+    "docs/spec/cases/page-wire/background-sessions-context.json",
+    "docs/spec/cases/page-wire/setup-parts-read.json",
     "docs/spec/cases/page-wire/view-calls-shortcuts-read.json",
+    "docs/spec/cases/plugin-categories.json",
     "docs/spec/cases/project-data/",
+    "docs/spec/cases/source-refusals.json",
     "docs/spec/events.json",
-    "docs/spec/example-model.md"
+    "docs/spec/example-model.md",
+    "docs/spec/settings.md"
   ],
   "dependencies": {
     "@soksak/plugin-api": "workspace:*",

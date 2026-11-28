@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1446-1: The test sources of `packages/workbench`, `packages/plugin-api` and `e2e/fixtures/component-sheet` declare each spec file they read in `specFiles`, and the plugin-api status value test reads `docs/spec/cases/status-values.json` by a literal path, so the boundary check resolves the read.
 - F1250-3-22: The global keys derive from the items with scope `global`; `settings.js` reads no `settings.global` list, so a project cannot override `language`. settings-global-keys.test.mjs covers the derivation and the refusal of a `settings.global` list.
 - Retired checklist entry `F1250-3`: F1437 set it to `[o]` while its children were open. Its open children F1250-3-17-1 and F1250-3-19 to F1250-3-22 now belong to the new parent F1443.
 - F1289-2-9-2: The windowed producer child writes each call of the page as a line `call <json>` on its standard output, with `name`, `payload`, `cids` and the reply (`result` or `error`), set by `RecordCallsTo` in the windowed child only.
