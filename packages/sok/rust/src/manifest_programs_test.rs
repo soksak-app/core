@@ -6,6 +6,7 @@ use super::validate_manifest;
 fn programs_manifest(pattern: &str) -> Value {
     json!({
         "id": "probe",
+        "maker": "acme",
         "name": "Probe",
         "description": "Sample.",
         "surface": {"composition": {"kind": "view", "page": "ui/page.html"}},

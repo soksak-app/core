@@ -6,6 +6,7 @@ use super::{PLUGIN_CATEGORIES, validate_manifest};
 fn view_with(members: Value) -> Value {
     let mut manifest = json!({
         "id": "probe",
+        "maker": "acme",
         "name": "Probe",
         "description": "Sample.",
         "surface": {"composition": {"kind": "view", "page": "ui/page.html"}},
@@ -22,6 +23,7 @@ fn view_with(members: Value) -> Value {
 fn sections_with(members: Value) -> Value {
     let mut manifest = json!({
         "id": "probe",
+        "maker": "acme",
         "name": "Probe",
         "description": "Sample.",
         "sections": [{"id": "probe.a", "name": "A", "composition": {"kind": "view", "page": "ui/page.html"}, "height": "fill"}]
@@ -99,7 +101,7 @@ fn categories_and_requires_refuse_each_invalid_value_with_its_reason() {
             "plugin probe: requires category terminal is in categories",
         ),
         (
-            json!({"id": "probe", "name": "Probe", "description": "Sample.", "requires": ["terminal"]}),
+            json!({"id": "probe", "maker": "acme", "name": "Probe", "description": "Sample.", "requires": ["terminal"]}),
             "plugin probe: requires require a surface or sections",
         ),
     ];
