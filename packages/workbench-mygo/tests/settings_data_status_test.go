@@ -94,6 +94,21 @@ func TestTheFixButtonOfAStatusRowRunsTheFirstCommandWithItsID(t *testing.T) {
 	}
 	r.call(surface, "runtime.native.call", stateChange(statusRows))
 	r.f.settle()
+	// The fourth row lies below the default window height of 800 points, so the test scrolls the settings pane until its button lies
+	// inside the pane, as a person does (F1312-2).
+	pane, ok := exposedNode(r.f.tester.ElementTree(), "core.settings-tab.pane", "")
+	if !ok {
+		t.Fatal("no pane of the settings tab")
+	}
+	button, _ := exposedNode(r.f.tester.ElementTree(), "core.settings-tab.button", "textprobe.state:c")
+	for i := 0; i < 10 && button.Bounds.Y+button.Bounds.H > pane.Bounds.Y+pane.Bounds.H; i++ {
+		r.f.tester.Scroll(pane.Bounds.X+pane.Bounds.W/2, pane.Bounds.Y+pane.Bounds.H/2, 0, 200)
+		r.f.tester.Frame()
+		button, _ = exposedNode(r.f.tester.ElementTree(), "core.settings-tab.button", "textprobe.state:c")
+	}
+	if button.Bounds.Y+button.Bounds.H > pane.Bounds.Y+pane.Bounds.H {
+		t.Fatalf("the fix button at y %v stays below the pane, which ends at %v", button.Bounds.Y, pane.Bounds.Y+pane.Bounds.H)
+	}
 	r.f.click("core.settings-tab.button", "textprobe.state:c")
 	request := r.request(0)
 	if request["command"] != "textprobe.drop" || !reflect.DeepEqual(request["params"], map[string]any{"id": "c"}) {

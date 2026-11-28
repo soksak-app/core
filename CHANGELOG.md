@@ -6,6 +6,7 @@
 ## 2026-11-29
 - F1568: The mygo shell maps the Space row of the shared shortcut table to `never`, because it draws no settings picker, so the shell starts with every declared row.
 - F1567: The mygo shortcut parser maps the `Tab` and Space keys of the shared shortcut table, which F1548 added, to `ui.KeyTab` and `ui.KeySpace`.
+- F1566: The fix-button test of a Status row scrolls the settings pane until its button lies inside the pane (F1312-2), instead of waiting without a time limit for a request that the click never sent.
 - F1217-18-17: The title bar spaces its items by the declared `title-bar-gap`, 10px as the design `.tb` gap, instead of `space-2` (8px). The sidebar head record follows the design `.sb-h` (F1217-18-13).
 - F1295: The theme record wait closes after 20 passing repeats of its reload record test; the reload diagnostic (F1556) stays in CI.
 - F1295: The reload diagnostic host.view.reloaded (F1556) is in place, and the row is held until a failing run prints its records.
