@@ -3386,6 +3386,18 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1250-3-3-3",
+    implementation: [
+      { file: "packages/workbench-mygo/src/shell_project.go", symbol: "func (s *Shell) replacesShown(id string) bool {" },
+    ],
+    tests: [
+      { file: "packages/workbench-mygo/tests/project_opening_test.go", id: "TestTheReplaceModeOpensAProjectInPlaceOfTheShownProject" },
+      { file: "packages/workbench-mygo/tests/picker_test.go", id: "TestAModifiedTabOfTheShownProjectAsksBeforeItIsReplaced" },
+    ],
+    expected: "The mygo host opens a project in the window of the shown project in replace mode, asks about its modified tabs first, and keeps the replaced project in the registry.",
+    levels: ["unit"],
+  },
+  {
     id: "F1250-3-3-2",
     implementation: [
       { file: "packages/workbench/settings-pages.js", symbol: "else if (form === \"select\") control = designSelect(" },

@@ -711,8 +711,9 @@
         "system"
       ],
       "projectOpening": [
+        "windows",
         "tabs",
-        "windows"
+        "replace"
       ],
       "viewProcess": [
         "plugin",
@@ -1466,7 +1467,8 @@
       },
       "projectOpening": {
         "windows": "별도 창",
-        "tabs": "현재 창의 새 탭"
+        "tabs": "현재 창의 새 탭",
+        "replace": "현재 창 교체"
       },
       "projectTabs": {
         "top": "위",

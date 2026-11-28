@@ -247,3 +247,23 @@ func TestANewSpaceStartsWithTheEmptyCardOfTheGrid(t *testing.T) {
 		t.Fatalf("the new space holds no empty card boxprobe: %s", stored)
 	}
 }
+
+// Replace mode opens a project in the window of the shown project: the shown project leaves the window, stays in the registry, and
+// opens in no other window (docs/spec/projects.md#settings).
+func TestTheReplaceModeOpensAProjectInPlaceOfTheShownProject(t *testing.T) {
+	f := openingShell(t, "replace")
+	f.openFolder("/work/beta")
+	alpha, beta := f.projectOf("/work/alpha"), f.projectOf("/work/beta")
+	if got := f.lastOpen(); got.ID != beta || got.Separate {
+		t.Fatalf("the second open is %+v", got)
+	}
+	if f.host.windows != 0 || f.host.located != beta {
+		t.Fatalf("the replace made %d windows and the window shows %s", f.host.windows, f.host.located)
+	}
+	if _, owned := f.host.owners[alpha]; owned {
+		t.Fatal("the replaced project keeps its window")
+	}
+	if f.host.project(alpha) == nil {
+		t.Fatal("the replaced project left the registry")
+	}
+}

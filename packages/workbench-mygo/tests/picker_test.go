@@ -442,13 +442,18 @@ func TestAPluginWithoutDeclaredParamsRefusesThem(t *testing.T) {
 	}
 }
 
+// notesStored is the stored host of a plugin that saves, with the projects given.
+func notesStored(projects ...map[string]any) *storedHost {
+	return &storedHost{installed: `{"plugins":[{"id":"notes","package":"notes","version":"1.0.0","folder": "/installed/plugin", "manifest":{"maker": "acme", "id":"notes","name":"Notes",
+		"description":"notes","mark":"N","icon":"<path d=\"M1 1h14\"/>","surface":{"composition":{"kind":"view","page":"n.html"},"save":"notes.save"},
+		"exposes":{"commands":[{"name":"notes.save","description":"saves","params":{"type":"object","properties":{}},"result":{"type":"null"}}]}}}]}`,
+		projects: projects}
+}
+
 // modifiedShell is a shown project with the tabs a and b of a plugin that saves. The tab a is modified.
 func modifiedShell(t *testing.T) *tabShell {
 	t.Helper()
-	f := newTabShell(t, &storedHost{installed: `{"plugins":[{"id":"notes","package":"notes","version":"1.0.0","folder": "/installed/plugin", "manifest":{"maker": "acme", "id":"notes","name":"Notes",
-		"description":"notes","mark":"N","icon":"<path d=\"M1 1h14\"/>","surface":{"composition":{"kind":"view","page":"n.html"},"save":"notes.save"},
-		"exposes":{"commands":[{"name":"notes.save","description":"saves","params":{"type":"object","properties":{}},"result":{"type":"null"}}]}}}]}`,
-		projects: []map[string]any{storedProject(tab("tab-aaaaaa", "notes"), tab("tab-bbbbbb", "notes"))}})
+	f := newTabShell(t, notesStored(storedProject(tab("tab-aaaaaa", "notes"), tab("tab-bbbbbb", "notes"))))
 	f.open(t)
 	f.modified("tab-aaaaaa")
 	return f
@@ -1296,5 +1301,29 @@ func TestANarrowHeadKeepsTheFullscreenButtonBesideTheToolMenu(t *testing.T) {
 	f.click("core.card.tools", card)
 	if slices.Contains(f.menu().keys(), "fullscreen") {
 		t.Fatalf("the tool menu holds the fullscreen button: %v", f.menu().keys())
+	}
+}
+
+// Replace mode asks about the modified tab of the shown project before it opens another project, and a kept tab keeps the shown project
+// (docs/spec/projects.md#settings).
+func TestAModifiedTabOfTheShownProjectAsksBeforeItIsReplaced(t *testing.T) {
+	other := storedProject(tab("tab-cccccc", "notes"))
+	other["id"], other["root"], other["identity"], other["title"] = "prj-b", "/b", "identity of /b", "b"
+	stored := notesStored(storedProject(tab("tab-aaaaaa", "notes"), tab("tab-bbbbbb", "notes")), other)
+	stored.common = map[string]any{"projectOpening": "replace"}
+	f := newTabShell(t, stored)
+	f.open(t)
+	f.modified("tab-aaaaaa")
+	opens := len(f.host.opens)
+	answered := false
+	f.shell.Registry().RunLater("core.project.activate", json.RawMessage(`{"id":"prj-b"}`), func(any, error) { answered = true })
+	f.settle()
+	if answered || len(f.host.opens) != opens {
+		t.Fatalf("the replacement ran before the question: answered %v, opens %d", answered, len(f.host.opens))
+	}
+	f.click("core.picker.item", "keep")
+	f.settle()
+	if f.host.called("projectRelease") || len(f.host.opens) != opens {
+		t.Fatalf("the kept tab still replaced the shown project: opens %d, released %v", len(f.host.opens), f.host.called("projectRelease"))
 	}
 }

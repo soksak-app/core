@@ -355,13 +355,59 @@ func (s *Shell) activateThen(id string, done func(err error)) {
 		done(err)
 		return
 	}
-	s.keep()
-	s.saveGeometry(func(err error) {
+	open := func() {
+		s.keep()
+		s.saveGeometry(func(err error) {
+			if err != nil {
+				done(err)
+				return
+			}
+			s.openStored(id, project, done)
+		})
+	}
+	// Replace mode asks about the modified tabs of the shown project first, because opening replaces it (docs/spec/projects.md#settings).
+	if !s.replacesShown(id) {
+		open()
+		return
+	}
+	s.settleModified(closeAnswers, func(settled bool) {
+		if !settled {
+			done(nil)
+			return
+		}
+		open()
+	})
+}
+
+// replacesShown tells whether opening the project id replaces the project that the window shows: replace mode opens the project in
+// the window of the shown project (docs/spec/projects.md#settings).
+func (s *Shell) replacesShown(id string) bool {
+	return s.settings.Value("projectOpening") == "replace" && s.active != "" && !s.browsing && s.active != id
+}
+
+// releaseReplaced releases the shown project when the open of id replaced it: the project keeps its stored state and stays in the
+// registry, and the window forgets its surfaces, as releaseProject of packages/workbench/projects.js does.
+func (s *Shell) releaseReplaced(id string, done func(err error)) {
+	if !s.replacesShown(id) {
+		done(nil)
+		return
+	}
+	shown := s.active
+	s.calls.Call("projectRelease", shown, func(_ any, err error) {
 		if err != nil {
 			done(err)
 			return
 		}
-		s.openStored(id, project, done)
+		var tabs []string
+		for tab, held := range s.surfaces.held {
+			if held.owner == shown {
+				tabs = append(tabs, tab)
+			}
+		}
+		s.forgetSurfaces(tabs)
+		delete(s.windowProjects, shown)
+		s.activity.Sync()
+		done(nil)
 	})
 }
 
@@ -405,7 +451,13 @@ func (s *Shell) openStored(id string, project *projectRecord, done func(err erro
 			}
 			s.patch(id, opening)
 			if opened.Local {
-				s.showThen(id, done)
+				s.releaseReplaced(id, func(err error) {
+					if err != nil {
+						done(err)
+						return
+					}
+					s.showThen(id, done)
+				})
 				return
 			}
 			// Another window holds the project, so this window leaves the project home for the project that it shows.
