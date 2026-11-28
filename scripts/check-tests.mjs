@@ -562,6 +562,18 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1291",
+    implementation: [
+      { file: "packages/workbench/settings.css", symbol: "grid-template-columns: var(--set-label-w) minmax(0, 1fr);" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/workbench-declaration.test.mjs", id: "no stylesheet of the workbench holds a literal length, ratio or duration" },
+      { file: "packages/workbench/test/settings-set-css.test.mjs", id: "the list of the sets takes the full width from the declared metric fill" },
+    ],
+    expected: "The workbench declaration check passes on the settings series: the set label column reads set-label-w, the list of the sets reads the metric fill, and no stylesheet holds a literal length.",
+    levels: ["unit"],
+  },
+  {
     id: "F1412",
     implementation: [
       { file: "packages/workbench/performance.js", symbol: "const tracer = createTracer(" },
