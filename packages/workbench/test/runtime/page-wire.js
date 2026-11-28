@@ -6,7 +6,7 @@ import { isDeepStrictEqual } from "node:util";
 import { appendFileSync, existsSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { createWire, readCase } from "@soksak/plugin-api/wire-case";
-import { ISSUED_ID } from "../../ids.js";
+import { ISSUED_ID } from "@soksak/workbench/ids.js";
 
 /** The directory of the page-wire cases. This module lives in packages/workbench/test/runtime, four levels below the repository root. */
 const CASE_DIRECTORY = new URL("../../../../docs/spec/cases/page-wire/", import.meta.url);
@@ -402,7 +402,7 @@ export function openPageWire(name, directory = CASE_DIRECTORY) {
   // flush runs first, while the page still sends through the wire; the case then finishes and writes its recording. A recording writes
   // its start cases and its case only when wire.finish reports no failure, so a refused recording leaves the files as they were.
   const finishWire = async () => {
-    const { flushEvents } = await import("../../page-log.js");
+    const { flushEvents } = await import("@soksak/workbench/page-log.js");
     await flushEvents();
     finished = true;
     openWires.delete(name);

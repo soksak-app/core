@@ -185,6 +185,9 @@
     "./host-calls.js": "./host-calls.js",
     "./surface-calls.js": "./surface-calls.js",
     "./settings-global.js": "./settings-global.js",
+    "./page-start.js": "./page-start.js",
+    "./ids.js": "./ids.js",
+    "./page-log.js": "./page-log.js",
     "./workbench.json": "./workbench.json",
     "./package.json": "./package.json"
   },

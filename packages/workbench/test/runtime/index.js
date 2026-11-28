@@ -30,7 +30,7 @@ export let windows = null;
  */
 export async function startPage(wire, storage, projects, options) {
   // The page start imports @soksak/runtime, which is this module: it loads once this module has finished evaluating, so it is imported here.
-  const { startPageStores } = await import("../../page-start.js");
+  const { startPageStores } = await import("@soksak/workbench/page-start.js");
   const initialising = await startPageStores(storage, projects, options);
   wire.markStart();
   return initialising;
