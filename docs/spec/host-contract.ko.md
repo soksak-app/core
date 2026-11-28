@@ -1349,6 +1349,7 @@ fn invalid_json_closes_connection() {
 | `cli.registry.carries-unchanged-releases` | `sok registry build --previous <location>`는 이전 index가 같은 `url`, `sha256`과 같은 항목 사실로 나열하는 release를 그 `url`에 요청하지 않고 이월하며, 그 밖의 모든 release를 읽고, 읽은 수와 이월한 수를 `read`와 `carried`로 출력한다. | all |
 | `cli.registry.checks-carried-dependencies` | `sok registry build --previous <location>`는 이월된 plugin version을 이전 index가 기록한 `plugins`와 `sidecars`로 판정한다. 나열된 어느 version도 채우지 않는 의존이나 나열된 plugin도 sidecar도 가리키지 않는 의존은 그 문구와 함께 종료 상태 1이며 `index.json`을 남기지 않는다. | all |
 | `cli.registry.rejects-a-previous-index-without-writing` | `sok registry build --previous <location>`는 이전 index가 없거나 도달할 수 없거나, JSON이 아니거나, `format` 2가 아니거나, `plugins`가 없는 plugin version을 가지면 `<location>`을 밝힌 오류로 종료 상태 1이며 `index.json`을 쓰지 않는다. | all |
+| `cli.registry.index-fields` | `sok registry build`는 각 `plugin.json`에 `maker`를 요구하며, 없으면 `index.json`을 쓰지 않는다. 항목에는 가장 새 `plugin.json`의 `categories`를 복사하고, 이전 index가 나열한 version의 release가 registry 폴더에 없으면 그 index의 `updated` 날짜를 유지하며 오늘 날짜로 다시 정하지 않는다. | all |
 | `app-update.state.selects-the-candidate` | 애플리케이션 업데이트의 후보는 `core`에서 실행 중인 core보다 새롭고 `revoked.core`에 없으며 `<platform>-<host>` 키의 release가 있는 가장 새 버전이다. `core`가 없는 index에는 후보가 없다. | all |
 | `app-update.stage.verifies-and-extracts` | 후보를 준비하면 release를 받고 `sha256`을 확인하고 `<config-dir>/updates/<version>/`을 지운 뒤 그 안에 zip을 풀고, `CFBundleShortVersionString`이 그 버전인 애플리케이션 번들 하나를 담았는지 확인해 번들의 경로를 돌려준다. | all |
 | `app-update.stage.rejects-a-wrong-release` | hash가 다르거나 번들 버전이 후보와 다르거나 읽을 수 없는 release는 단계를 밝힌 메시지로 실패하고 준비한 폴더를 남기지 않는다. | all |
@@ -1378,6 +1379,8 @@ fn invalid_json_closes_connection() {
 | `cli.plugin.installed-refuses-package` | Plugin이 `package`를 담은 `installed.json`을 읽으면 `<file>: plugins/installed.json <id>: unknown field package`로 실패한다. | all |
 | `cli.plugin.update-remove-enable-list` | `sok plugin update`는 설치되지 않은 plugin이면 실패하고, `enabled`를 유지해 가장 새 version을 설치하고, `previous`를 기록하지 않으며, 쓰는 version의 폴더만 남긴다. `disable`과 `enable`은 `enabled`를 정하고, `list`는 `installed.json`을 출력하며, `remove`는 `null`을 출력하고 plugin과 sidecar 폴더를 지우며 되풀이하면 실패한다. | all |
 | `cli.plugin.state-reads-registry-and-installed` | Installer library는 `{registry, index, installed}`를 보고한다. `plugins/registry.json`이 없으면 registry와 index가 `null`이고, 있으면 index URL과 검사한 index이며, 읽지 못한 index는 그 읽기 오류를 `index`로, 잘못된 `installed.json`은 오류를 보고한다. | all |
+| `cli.plugin.state-index-fields` | Installer library 상태는 index의 각 plugin에 `maker`, `categories`, `YYYY-MM-DD` 형식의 `updated` 날짜를 준다. | all |
+| `cli.plugin.state-index-format-error` | Installer library 상태는 다른 형식의 index를 `index` 오류 `<index path>: registry index: format must be 3, found <n>`으로 보고한다. | all |
 | `cli.plugin.state-reads-and-rejects-starter-job` | plugin state는 starter job이 있으면 보고하고, 잘못된 starter-job data는 `starter.json`을 명시하는 오류로 거부한다. | all |
 | `cli.plugin.starter-job-transitions-are-bound-to-snapshot` | 기록된 registry snapshot의 모든 plugin이 설치될 때까지 starter job은 pending으로 남는다. snapshot이 바뀌면 job을 완료하거나 변경할 수 없고, pending 및 completed 상태는 재시작 후에도 유지된다. | all |
 | `cli.plugin.action-runs-the-command` | Installer library는 `install`, `update`, `remove`, `enable`, `disable`을 같은 `sok plugin` 명령의 결과로 실행하고, 다른 action은 `unknown plugin action`으로 거부한다. | all |
