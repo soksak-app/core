@@ -2,7 +2,6 @@ package workbench_test
 
 import (
 	"encoding/json"
-	"reflect"
 	"testing"
 )
 
@@ -19,6 +18,19 @@ type notificationControl struct {
 // notificationControls reads the controls of the shown settings tab by key.
 func notificationControls(f *shellFixture) map[string]*notificationControl {
 	f.t.Helper()
+	controls := map[string]*notificationControl{}
+	list := notificationControlList(f)
+	for i := range list {
+		if key := list[i].Key; key != nil {
+			controls[*key] = &list[i]
+		}
+	}
+	return controls
+}
+
+// notificationControlList reads every control of the shown settings tab in its status order.
+func notificationControlList(f *shellFixture) []notificationControl {
+	f.t.Helper()
 	value, err := f.shell.Registry().Read("core.settings-tab")
 	if err != nil {
 		f.t.Fatal(err)
@@ -33,13 +45,7 @@ func notificationControls(f *shellFixture) map[string]*notificationControl {
 	if err := json.Unmarshal(text, &status); err != nil {
 		f.t.Fatal(err)
 	}
-	controls := map[string]*notificationControl{}
-	for i := range status.Controls {
-		if key := status.Controls[i].Key; key != nil {
-			controls[*key] = &status.Controls[i]
-		}
-	}
-	return controls
+	return status.Controls
 }
 
 // The group Notifications of the behavior page draws the rows of the workbench declaration as the web draws them: each label, description,
@@ -87,17 +93,33 @@ func TestTheNotificationGroupDrawsItsDeclaredRows(t *testing.T) {
 	}
 
 	controls := notificationControls(f)
+	// A Segmented is its box, core.settings-tab.segmented, followed by one choice entry per segment in order (docs/spec/settings.md#controls).
 	choice := func(key string, options []string, value string) {
 		t.Helper()
-		control, ok := controls[key]
-		if !ok {
-			t.Fatalf("the group 알림 has no control for %s", key)
+		var box *notificationControl
+		var entries []notificationControl
+		for _, entry := range notificationControlList(f) {
+			if entry.Key == nil || *entry.Key != key {
+				continue
+			}
+			switch entry.Name {
+			case "core.settings-tab.segmented":
+				box = &entry
+			case "core.settings-tab.choice":
+				entries = append(entries, entry)
+			}
 		}
-		if control.Name != "core.settings-tab.choice" || !reflect.DeepEqual(control.Options, options) {
-			t.Errorf("the control %s is %s with options %v, want a choice with %v", key, control.Name, control.Options, options)
+		if box == nil {
+			t.Fatalf("the group 알림 has no segmented box for %s", key)
 		}
-		if control.Value == nil || *control.Value != value {
-			t.Errorf("the control %s holds %v, want %s", key, control.Value, value)
+		if len(entries) != len(options) {
+			t.Fatalf("the control %s has %d choice entries, want %d", key, len(entries), len(options))
+		}
+		for i, want := range options {
+			entry := entries[i]
+			if entry.Value == nil || *entry.Value != want || entry.On == nil || *entry.On != (want == value) {
+				t.Errorf("the choice entry %d of %s is %v on %v, want %s on %v", i, key, entry.Value, entry.On, want, want == value)
+			}
 		}
 	}
 	choice("toastStyle", []string{"card", "line", "deck"}, "card")
