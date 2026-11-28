@@ -549,6 +549,18 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1404",
+    implementation: [
+      { file: "packages/workbench/page-log.js", symbol: "for (const type of [\"pagehide\", \"visibilitychange\"]) {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/page-log-unload.test.mjs", id: "pagehide sends the counts that the closed gate holds in a batch of the page" },
+      { file: "packages/workbench/test/page-log-visibility.test.mjs", id: "visibilitychange sends the counts that the closed gate holds in a batch of the page" },
+    ],
+    expected: "The page-wire case of the unload test answers the clock calls and the batch that the page sends, so no batch is refused.",
+    levels: ["unit"],
+  },
+  {
     id: "F1327",
     implementation: [
       { file: "packages/workbench/page-log.js", symbol: "for (const type of [\"pagehide\", \"visibilitychange\"]) {" },
