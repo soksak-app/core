@@ -124,6 +124,7 @@
 - F1317-3: The search-rows fixture gives the registry entry gamma its maker, categories and update date, which the index form requires.
 
 ## 2026-11-27
+- F1330: Registered the settings exposure gaps: the category, launcher and search names are closed by existing declarations, and the no-match state is read through the status results.
 - F1312-1: The fix-button test sets the window tall enough to press the fix button of the first width.
 - F1290-33: The drop preview of the work screen is drawn by the component drawDropZone of components_tabs.go.
 - F1290-32: The generic element factory of settings-controls.js is private, and settings-sides.js no longer imports it; the check finds no exported generic factory in that module.
