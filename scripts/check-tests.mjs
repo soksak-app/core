@@ -2806,6 +2806,13 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1259-5-3-12",
+    implementation: [{ file: "packages/workbench/settings.css", symbol: ".set-back {" }],
+    tests: [{ file: "packages/workbench/test/workbench-declaration.test.mjs", id: "every chrome metric is a CSS value that a stylesheet or a module of the workbench reads, and every metric that a stylesheet reads is declared" }],
+    expected: "The web back link reads its accent from the declared rail token.",
+    levels: ["unit"],
+  },
+  {
     id: "F1259-5-3-11",
     implementation: [{ file: "packages/workbench-mygo/src/components_chrome.go", symbol: "func (s *Shell) drawSettingsChip" }, { file: "packages/workbench/settings-components.js", symbol: "export function chipClose" }],
     tests: [{ file: "packages/workbench-mygo/tests/settings_chip_group_test.go", id: "TestTheSettingsChipCloseIsTheDesignSquareRightAfterTheChip" }, { file: "packages/workbench/test/title-bar-chip.test.mjs", id: "the close control of the settings chip is the design square with the close icon, right after the chip" }, { file: "packages/workbench/test/title-bar-chip.test.mjs", id: "the close control of the settings chip draws the close icon and no text" }],

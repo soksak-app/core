@@ -113,7 +113,7 @@
   padding: var(--set-back-pad-y) 0;
   border: 0;
   background: none;
-  color: var(--acc);
+  color: var(--rail);
   font: inherit;
   font-size: var(--set-text-sm);
   cursor: pointer;

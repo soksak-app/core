@@ -78,7 +78,7 @@ test("every switch of the settings tab is the one Toggle of the component set", 
   }
 });
 
-// The back link is the design link .vs-link.bl-back: the icon settings-left and the text, in the accent color at set-text-sm, with
+// The back link is the design link .vs-link.bl-back: the icon settings-left and the text, in the accent color (the declared rail) at set-text-sm, with
 // set-back-pad-y above and below, set-back-gap between the icon and the text and set-back-space below it, and no border or fill
 // (settings-36 11.html; docs/spec/settings.md#plugin-page).
 test("the back link is the design link with the left icon in the accent color", async () => {
@@ -91,7 +91,7 @@ test("the back link is the design link with the left icon in the accent color", 
   const { readFileSync } = await import("node:fs");
   const css = readFileSync(new URL("../settings.css", import.meta.url), "utf8");
   const rule = css.match(/\.set-back \{([^}]*)\}/)?.[1] ?? "";
-  for (const declaration of ["color: var(--acc)", "font-size: var(--set-text-sm)", "padding: var(--set-back-pad-y) 0", "gap: var(--set-back-gap)",
+  for (const declaration of ["color: var(--rail)", "font-size: var(--set-text-sm)", "padding: var(--set-back-pad-y) 0", "gap: var(--set-back-gap)",
     "margin: 0 0 var(--set-back-space)", "border: 0", "background: none"]) {
     assert.ok(rule.includes(declaration), `.set-back declares ${declaration}`);
   }
