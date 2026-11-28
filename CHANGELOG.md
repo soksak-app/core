@@ -4,6 +4,8 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1609: `startOwnedSessions` ends after each owner of a restored session has registered its listener, so a notice of a restored session is delivered to its owner. The test `owned-sessions-program` failed on main, because its first notice was delivered before the listen of its second session was sent; it passes after this change.
+- F1610: The page-wire cases `overlay-element-rect-menu`, `plane-sidebar-head` and `debug-save-ui-refused` are re-recorded. Each lacked calls that the page sends in its replay: the log flush after the last step of the case (`overlay-element-rect-menu`, `plane-sidebar-head`) and an overlay update that precedes the failed-state update (`debug-save-ui-refused`). Each case replays in three runs.
 - F1607: The process-wait and private-file tests of each platform declare the cross-platform cases that state the implemented and the not-implemented behavior.
 - F1606: The tests of install_declarations_test.go, install_declarations_test.rs declare their host contract cases, which the spec defines with the scope of their host coverage.
 - F1605: The tests of embed_copy_test.go declare their host contract cases, which the spec defines with the scope of their host coverage.
@@ -199,9 +201,6 @@
 - F1441: The mygo registry checks the params of a command registered on the surface of its caller, so an unknown member and a missing required member are refused with the texts of the page.
 - F1436: The workbench package declares `page-start.js` in `files`, which `index.html` imports, so staging copies it. `packages/workbench/test/files-list.test.mjs` requires every file that a page loads through relative imports to exist and to be declared.
 - F1437: The parent rows F1208, F1217, F1217-17, F1217-18, F1217-9-3, F1250-3, F1259-5-3, F1290-12, F1298, F1314 and F1334 state their open children by ID; F1314 and F1217-17 are `[!]` with their held children, and F1250-3 is `[o]` with its children done.
-
-## 2026-11-29
-- F1609: `startOwnedSessions` ends after each owner of a restored session has registered its listener, so a notice of a restored session is delivered to its owner. The test `owned-sessions-program` failed on main, because its first notice was delivered before the listen of its second session was sent; it passes after this change.
 
 ## 2026-11-28
 - F1438: The repository inventory of the checks lists a path in an unmerged index once, so the repeat rule of the test inventory no longer refuses a feature link while a file is in conflict.

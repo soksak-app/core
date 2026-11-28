@@ -4,6 +4,8 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1609: `startOwnedSessions`는 복원된 session의 각 owner가 listener를 등록한 뒤 끝나므로, 복원된 session의 notice가 owner에 도달한다. `owned-sessions-program` 검사는 두 번째 session의 listen이 보내지기 전에 첫 notice를 전달해 main에서 실패했고, 이 변경 후 통과한다.
+- F1610: page-wire case `overlay-element-rect-menu`, `plane-sidebar-head`, `debug-save-ui-refused`를 다시 기록한다. 각 case에는 replay에서 page가 보내는 호출이 빠져 있었다: case 마지막 step 뒤의 log flush(`overlay-element-rect-menu`, `plane-sidebar-head`), 실패 상태 update보다 먼저 가는 overlay update(`debug-save-ui-refused`). 각 case는 세 번 실행에서 replay가 통과한다.
 - F1607: 각 플랫폼의 process wait와 private 파일 시험이 구현된 동작과 구현되지 않은 동작을 모두 밝히는 플랫폼 간 사례를 선언한다.
 - F1606: install_declarations_test.go, install_declarations_test.rs의 시험 함수가 host 계약 사례를 선언하며, 사례는 시험이 다루는 host 범위로 spec에 정의된다.
 - F1605: embed_copy_test.go의 시험 함수가 host 계약 사례를 선언하며, 사례는 시험이 다루는 host 범위로 spec에 정의된다.
@@ -199,9 +201,6 @@
 - F1441: mygo registry 는 호출자 표면에 등록된 명령의 매개변수를 검사하므로, 알 수 없는 멤버와 빠진 필수 멤버를 page 와 같은 텍스트로 거부한다.
 - F1436: 워크벤치 패키지는 `index.html`이 import하는 `page-start.js`를 `files`에 선언하므로 stage가 이 파일을 복사한다. `packages/workbench/test/files-list.test.mjs`는 페이지가 상대 import로 도달하는 모든 파일이 존재하고 선언되도록 요구한다.
 - F1437: 상위 항목 F1208, F1217, F1217-17, F1217-18, F1217-9-3, F1250-3, F1259-5-3, F1290-12, F1298, F1314, F1334가 열린 하위 항목을 ID로 적는다. F1314와 F1217-17은 보류된 하위 항목을 가져 `[!]`이고, F1250-3은 하위 항목이 끝나 `[o]`다.
-
-## 2026-11-29
-- F1609: `startOwnedSessions`는 복원된 session의 각 owner가 listener를 등록한 뒤 끝나므로, 복원된 session의 notice가 owner에 도달한다. `owned-sessions-program` 검사는 두 번째 session의 listen이 보내지기 전에 첫 notice를 전달해 main에서 실패했고, 이 변경 후 통과한다.
 
 ## 2026-11-28
 - F1438: unmerged index의 경로를 저장소 목록이 한 번만 나열하므로, 파일이 충돌 중이어도 test inventory의 반복 규칙이 feature link를 거부하지 않는다.
