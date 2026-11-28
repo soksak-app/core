@@ -59,3 +59,17 @@ func TestTheSettingsTextsHaveTheDesignSizes(t *testing.T) {
 		t.Fatalf("the settings texts differ from the design sizes:\n%v", mismatches)
 	}
 }
+
+// The option list of a settings select is .c-pop of the design settings-36 11.html, whose text is 12.5 points: set-text at the base
+// size, the same size as the value in the closed box.
+func TestTheSelectOptionListTextIsTheDesignSetText(t *testing.T) {
+	f := settingsMetricsPage(t, "look")
+	f.click("core.settings-tab.select-value", "font")
+	sizes := textSizesOf(f.tester.ElementTree(), "시스템 고정폭")
+	if len(sizes) < 2 {
+		t.Fatalf("the open font select shows %d texts 시스템 고정폭, want the value and its option; texts %q", len(sizes), f.tester.Texts())
+	}
+	if sizes[1] != 12.5 {
+		t.Fatalf("the option 시스템 고정폭 of the open font select is %v points, want set-text, 12.5", sizes[1])
+	}
+}
