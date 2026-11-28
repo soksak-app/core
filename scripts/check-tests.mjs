@@ -632,6 +632,13 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1511",
+    implementation: [{ file: "packages/sok/rust/src/release_server.rs", symbol: "fn releases_of(" }],
+    tests: [{ file: "packages/sok/rust/tests/plugins_test.rs", id: "plugin_install_extracts_checked_releases_and_records_the_state" }],
+    expected: "The release server fixture reports each failed read, parse or folder read on the standard error before it answers, and starts its thread through the routine entrance.",
+    levels: ["unit"],
+  },
+  {
     id: "F1456",
     expected: "The page-wire producers of Go and Rust compose a case with its start member: the start steps play first, the case keeps its own variables and filter where it has them, and a start case with a start member or a case that repeats its start steps is refused with the same text in both producers.",
     implementation: [

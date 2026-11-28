@@ -9,9 +9,11 @@ use std::io::{BufRead, BufReader, Write};
 use std::net::{TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::{Mutex, OnceLock};
+use std::sync::{Mutex, MutexGuard, OnceLock, PoisonError};
 
 use serde_json::{Value, json};
+
+use crate::routine::spawn_named;
 
 /// The download count that each plugin release file of a fixture registry has.
 pub const FIXTURE_DOWNLOADS: u64 = 7;
@@ -20,13 +22,16 @@ static FOLDERS: Mutex<Vec<(String, PathBuf)>> = Mutex::new(Vec::new());
 static NEXT_OWNER: AtomicUsize = AtomicUsize::new(0);
 static SERVER: OnceLock<()> = OnceLock::new();
 
+/// The registered folders.
+fn folders() -> MutexGuard<'static, Vec<(String, PathBuf)>> {
+    // default: the list only grows by whole entries, so a panic that poisons its lock leaves every entry readable.
+    FOLDERS.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
 /// Registers the registry folder `dir` and returns the owner name that its plugins name as their repository owner.
 pub fn register(dir: &Path) -> String {
     let owner = format!("fixture{}", NEXT_OWNER.fetch_add(1, Ordering::SeqCst));
-    FOLDERS
-        .lock()
-        .expect("folders")
-        .push((owner.clone(), dir.to_path_buf()));
+    folders().push((owner.clone(), dir.to_path_buf()));
     SERVER.get_or_init(start);
     owner
 }
@@ -36,9 +41,12 @@ fn start() {
     let address = listener
         .local_addr()
         .expect("address of the releases server");
-    std::thread::spawn(move || {
-        for stream in listener.incoming().flatten() {
-            handle(stream);
+    spawn_named("release server", move || {
+        for stream in listener.incoming() {
+            match stream {
+                Ok(stream) => handle(stream),
+                Err(error) => eprintln!("release server: the connection was not accepted: {error}"),
+            }
         }
     });
     // SAFETY: the variable is set once, before any registry build of the test binary reads it.
@@ -46,30 +54,49 @@ fn start() {
 }
 
 fn handle(mut stream: TcpStream) {
-    let Ok(clone) = stream.try_clone() else {
-        return;
+    let clone = match stream.try_clone() {
+        Ok(clone) => clone,
+        Err(error) => {
+            eprintln!("release server: the connection was not cloned: {error}");
+            return;
+        }
     };
     let mut reader = BufReader::new(clone);
     let mut line = String::new();
-    if reader.read_line(&mut line).unwrap_or(0) == 0 {
-        return;
+    match reader.read_line(&mut line) {
+        Ok(0) => return,
+        Ok(_) => {}
+        Err(error) => {
+            eprintln!("release server: the request line was not read: {error}");
+            return;
+        }
     }
     loop {
         let mut header = String::new();
-        if reader.read_line(&mut header).unwrap_or(0) == 0 || header == "\r\n" {
-            break;
+        match reader.read_line(&mut header) {
+            Ok(0) => break,
+            Ok(_) if header == "\r\n" => break,
+            Ok(_) => {}
+            Err(error) => {
+                eprintln!("release server: a header was not read: {error}");
+                break;
+            }
         }
     }
     let target = line
         .split_whitespace()
         .nth(1)
+        // default: a request line without a target names no owner, so the lookup answers 404.
         .unwrap_or_default()
         .to_string();
+    // default: a target without a query has no page parameter, so it asks for the first page.
     let (path, query) = target.split_once('?').unwrap_or((&target, ""));
+    // default: a path without an owner segment names no owner, so the lookup answers 404.
     let owner = path.split('/').nth(2).unwrap_or_default();
     let page = query
         .split('&')
         .find_map(|pair| pair.strip_prefix("page="))
+        // default: a request without a page parameter asks for the first page.
         .unwrap_or("1");
     let answer = if page != "1" {
         Some(b"[]".to_vec())
@@ -92,26 +119,53 @@ fn handle(mut stream: TcpStream) {
     }
 }
 
-/// The releases list that holds one release with an asset for each plugin release file of the folder of the owner.
+/// The releases list that holds one release with an asset for each plugin release file of the folder of the owner. An owner with no
+/// registered folder has no list, and a folder whose plugins cannot be read has none either, which the response reports as 404.
 fn releases_of(owner: &str) -> Option<Vec<u8>> {
-    let dir = FOLDERS
-        .lock()
-        .expect("folders")
+    let dir = folders()
         .iter()
         .find(|(name, _)| name == owner)
         .map(|(_, dir)| dir.clone())?;
-    let mut names = BTreeSet::new();
-    for entry in std::fs::read_dir(dir.join("plugins")).ok()? {
-        let text = std::fs::read_to_string(entry.ok()?.path()).ok()?;
-        let plugin: Value = serde_json::from_str(&text).ok()?;
-        for version in plugin["versions"].as_array()? {
-            let url = version["release"]["url"].as_str()?;
-            names.insert(url.rsplit('/').next()?.to_string());
+    let names = match plugin_names(&dir) {
+        Ok(names) => names,
+        Err(error) => {
+            eprintln!("release server: {error}");
+            return None;
         }
-    }
+    };
     let assets: Vec<Value> = names
         .iter()
         .map(|name| json!({"name": name, "download_count": FIXTURE_DOWNLOADS}))
         .collect();
-    serde_json::to_vec(&json!([{ "assets": assets }])).ok()
+    Some(serde_json::to_vec(&json!([{ "assets": assets }])).expect("a JSON value serializes"))
+}
+
+/// The last segment of the release URL of each version of each plugin of the registry folder `dir`.
+fn plugin_names(dir: &Path) -> Result<BTreeSet<String>, String> {
+    let entries = std::fs::read_dir(dir.join("plugins"))
+        .map_err(|error| format!("the plugins of {} were not read: {error}", dir.display()))?;
+    let mut names = BTreeSet::new();
+    for entry in entries {
+        let entry = entry
+            .map_err(|error| format!("an entry of {} was not read: {error}", dir.display()))?;
+        let path = entry.path();
+        let text = std::fs::read_to_string(&path)
+            .map_err(|error| format!("{} was not read: {error}", path.display()))?;
+        let plugin: Value = serde_json::from_str(&text)
+            .map_err(|error| format!("{} is not JSON: {error}", path.display()))?;
+        let versions = plugin["versions"]
+            .as_array()
+            .ok_or_else(|| format!("{} has no versions list", path.display()))?;
+        for version in versions {
+            let url = version["release"]["url"]
+                .as_str()
+                .ok_or_else(|| format!("{} has a version without a release URL", path.display()))?;
+            names.insert(
+                url.rsplit_once('/')
+                    .map_or(url, |(_, name)| name)
+                    .to_string(),
+            );
+        }
+    }
+    Ok(names)
 }

@@ -5,6 +5,7 @@
 
 ## 2026-11-29
 - F1491: The committed page-wire cases are in the layout that the recorder writes, so a recording changes only the content of its case.
+- F1511: The release server fixture starts its thread through the routine entrance, recovers its folder lock with a stated reason, and writes each failed read or parse to the standard error before it answers. The statuses are unchanged.
 - F1493: The windowed child accepts a `notice <json>` line and emits the notice to the page window as an event, so a window case with a notice step no longer ends the child. The page receipt and the listen steps are not yet matched.
 - F1493: The window matcher passes over the listen steps of a window case, since host.on makes no host call, and a call named listen that no step records fails the case. The README gives the reason beside the flush rule.
 - F1501: The Wails window background function and its test live in `src/window_background.go` and `src/window_background_test.go`, and the Wails bound type has tests for the secret and document capture methods. The host specification states the remaining host file differences in rows H122 to H125.
