@@ -19,6 +19,7 @@
 - F1250-4-7-2-8: mygo 세트 카드의 행동 button은 web 세트 카드의 variant를 쓴다. 편집 중의 완료는 primary, 삭제는 ghost, 삭제 확인의 취소는 ghost, 확인된 삭제는 danger다.
 - F1250-3-13: 사이드바 폭은 전역 설정으로 선언되고, mygo 사이드바 테스트는 `sidebarWidth`를 공통 범위에서 바꾼다.
 - F1250-3-12: plugin manifest reader는 설정 섹션의 `rules`를 받고, 각 규칙을 그 섹션의 Slider 항목에 대해 검사한다.
+- F1217-18-11-3: card tab의 이름이 기본 텍스트 크기 기준 11.5 point의 mono 글꼴로 그려진다.
 - F1316-40: F1328에 기능 링크를 추가해 완료 항목 검사가 이를 확인한다.
 - F1316-41: F937-55 기능 링크가 drawCutText를 정의하는 components.go를 가리킨다.
 - F1290-5-1-13: setup part의 상태 배지는 web의 두 경로가 한 표로 그린다. 오류와 없음은 톤 err이며, 에이전트 페이지와 상태 행 모두 같다.

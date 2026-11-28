@@ -524,9 +524,9 @@ func (s *Shell) forgetStrips() {
 	}
 }
 
-// tabText is the size and the font of the text of a tab.
+// tabText is the size and the font of the text of a tab: the mono font at the declared size of card-tab-at-base (settings-36 11.html, .card-h).
 func (s *Shell) tabText() (float32, string) {
-	return s.textSmall(), s.fontFamily()
+	return float32(s.settings.Value("size").(float64)) * s.metrics.cardTabAtBase / s.metrics.textBase, s.metrics.cardTabFont
 }
 
 // radiusMiddle is --r-sm of packages/workbench/app.css, the radius of a card of a dialog.

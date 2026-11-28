@@ -19,6 +19,7 @@
 - F1250-4-7-2-8: The actions of the mygo set card use the variants of the web set card: 완료 is primary while a set is edited, 삭제 is ghost, and the confirmation draws 취소 as ghost and 삭제 as danger.
 - F1250-3-13: The sidebar widths are declared as global settings, and the mygo sidebar test sets `sidebarWidth` in the common scope.
 - F1250-3-12: The plugin manifest reader accepts the `rules` of a settings section and checks each rule against the Slider items of that section.
+- F1217-18-11-3: The name of a card tab is drawn in the mono font at 11.5 points at the base text size.
 - F1316-40: F1328 has a feature link to the segment box test, so the completed-item audit accepts it.
 - F1316-41: The feature link of F937-55 names components.go for the function drawCutText, which that file defines.
 - F1290-5-1-13: A setup part shows its state badge through one table in both web paths: 오류 and 없음 are tone err, in the agents page and the status rows.

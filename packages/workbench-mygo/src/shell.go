@@ -141,6 +141,8 @@ type metrics struct {
 	// previewHeadAtBase is the head text size of the preview cards at the base text size (set-preview-head-text-at-base of the declaration).
 	previewHeadAtBase float32
 	// The card head (.chrome of packages/workbench/app.css).
+	cardTabAtBase                                                                                                                                                                                                                                                                                                                                                                                       float32
+	cardTabFont                                                                                                                                                                                                                                                                                                                                                                                         string
 	cardHeadGap, cardHeadPad, cardHeadDot, cardTabsGap, cardButton, cardIcon, cardActsGap, cardActsPad, cardActHalfOpacity, tabGap, tabPadY, tabPadX, tabXPad, tabXOpacity, iconStroke, groupFramePad, groupFrameRadius, disabledOpacity, buttonDisabledOpacity, noticeDotInset, radiusMiddleRatio, radiusSmallRatio, textSmallAtBase, textBase, chipSelMix, renameSelectionMix, insetMix, tabXHoverMix float32
 	// The toasts of the notice path (#toasts, .toast and .toast__more of packages/workbench/app.css): the top right position, the card width,
 	// the paddings, the gap, the height of the line form, the stack offset of the deck form, the bar and the counter padding.
@@ -328,6 +330,15 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("tab-grab-w", &m.tabGrabW)
 	read("card-head-gap", &m.cardHeadGap)
 	read("card-head-dot", &m.cardHeadDot)
+	read("card-tab-at-base", &m.cardTabAtBase)
+	m.cardTabFont = declared.ChromeValue("card-tab-font")
+	if catalog, err := ReadSettingsCatalog(); err != nil {
+		failed = err
+	} else if stack, ok := catalog.FontStack(m.cardTabFont); !ok {
+		failed = fmt.Errorf("the card tab font %s is not in the font catalog", m.cardTabFont)
+	} else {
+		m.cardTabFont = stack
+	}
 	read("card-head-pad", &m.cardHeadPad)
 	read("card-tabs-gap", &m.cardTabsGap)
 	read("card-button", &m.cardButton)

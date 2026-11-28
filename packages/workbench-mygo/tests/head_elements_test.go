@@ -153,7 +153,7 @@ func TestTheWholeOfACardTabIsItsButton(t *testing.T) {
 	}
 	pad, _ := declared.Metric("tab-pad-y")
 	line, _ := declared.Metric("line-height")
-	small, _ := declared.Metric("text-small-at-base")
+	small, _ := declared.Metric("card-tab-at-base") // the name of a card tab is the card tab size (settings-36 11.html, .card-h)
 	// A line box takes the whole points of its line height (docs/spec/settings.md#layout-values).
 	if want := 2*pad + math.Floor(small*line+1e-3); math.Abs(float64(box.H)-want) > .01 {
 		t.Fatalf("the tab is %v high, the page %v", box.H, want)
@@ -227,14 +227,14 @@ func TestTheInkOfTheNameOfATabIsAsWideAsTheName(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	size, _ := declared.Metric("text-small-at-base")
+	size, _ := declared.Metric("card-tab-at-base")
 	pad, _ := declared.Metric("tab-pad-x")
 	catalog, err := workbench.ReadSettingsCatalog()
 	if err != nil {
 		t.Fatal(err)
 	}
 	f := narrowCard(t, 1, "title")
-	stack := catalog.Stack(status[map[string]any](t, f, "core.settings")["values"].(map[string]any)["font"].(string))
+	stack := catalog.Stack(declared.ChromeValue("card-tab-font"))
 	tab, closing := f.box("core.card.tab", "tab-000000"), f.box("core.card.tab-close", "tab-000000")
 	node, ok := exposedNode(f.tester.ElementTree(), "core.card.tab", "tab-000000")
 	if !ok {
