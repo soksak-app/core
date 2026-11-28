@@ -20,6 +20,7 @@
 - F1290-5-1-10: 설정 foot의 저장 안내가 디자인의 `set-text-help` 크기인 11.5 point임을 지키는 guard 테스트를 추가한다. 크기는 이미 디자인과 같았다.
 - F1217-18-6-4: 선택되지 않은 바 탭은 채우기가 없고 이름을 `fg3`로 그린다.
 - F1239-8-6-1: 비활성 Stepper는 상자 전체를 디자인대로 입력 비활성 불투명도(.5)로 흐리게 한다. mygo에서 이전에는 행의 절반으로 흐렸다.
+- F1239-8-6-2: 경계에 닿은 Stepper 버튼은 Stepper가 켜져 있을 때만 set-step-disabled-opacity(.35)로 흐려지며, 비활성 Stepper 안에서는 상자의 .5만 적용된다.
 
 - F1344: runOnMainThread step 안의 testing 실패는 영원히 기다리지 않고 그 이유로 테스트 프로세스를 끝낸다.
 - F1316-45: mygo workbench layout lane가 accounts_kind_tip_test.go, accounts_source_test.go을(를) claim해 테스트 목록이 이를 센다.

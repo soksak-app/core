@@ -435,6 +435,7 @@ host가 없는 browser 애플리케이션에서는 페이지가 불러온 플러
 
 비활성 컨트롤은 누름을 받지 않으며, 자기 비활성 불투명도로 흐려지고 행의 불투명도로 흐려지지 않는다: Button과 Toggle은 `set-disabled-opacity`(.45), Select는 `set-input-disabled-opacity`(.5). 비활성 컨트롤의 행은 흐려지지 않으므로 그 label은 전체 불투명도를 유지한다.
 비활성 Stepper는 상자 전체를 `set-input-disabled-opacity`(.5)로 흐리게 한다.
+경계에 닿은 Stepper 버튼은 비활성이며 Stepper가 켜져 있는 동안에만 `set-step-disabled-opacity`(.35)로 흐려진다. 비활성 Stepper 안에서는 상자의 .5만 적용된다.
 
 | 컴포넌트 | 속성 | 한계 | 명령 |
 | --- | --- | --- | --- |

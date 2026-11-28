@@ -1122,8 +1122,20 @@ func (s *Shell) drawStepButton(c *ui.Context, control *SettingsControl, mark, di
 	if button.Hovered() {
 		color = s.palette.Fg
 	}
-	button.Disabled(atBound).Width(pane.stepW).AlignItems(ui.Center).Justify(ui.Center).Label(mark).Children(func() {
-		ui.Text(c, mark).NoWrap().FontSize(s.textSmall()).TextColor(color)
+	button.Disabled(atBound)
+	// A button at its bound takes no dimming of its own from its disabled state: inside a disabled stepper only the box's dimming
+	// applies, and an enabled stepper dims the glyph at set-step-disabled-opacity (docs/spec/settings.md#controls).
+	if atBound {
+		button.DimDisabled(false)
+	}
+	button.Width(pane.stepW).AlignItems(ui.Center).Justify(ui.Center).Label(mark).Children(func() {
+		glyph := ui.Text(c, mark).NoWrap().FontSize(s.textSmall()).TextColor(color)
+		if atBound {
+			glyph.DimDisabled(false)
+			if !control.Disabled {
+				glyph.Opacity(float32(s.options.Declared.ChromeNumber("set-step-disabled-opacity", "")))
+			}
+		}
 	})
 }
 

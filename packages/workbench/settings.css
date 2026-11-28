@@ -1270,6 +1270,11 @@
   cursor: not-allowed;
 }
 
+/* A bound step inside a disabled Stepper takes no opacity of its own: the box's dimming is the only one (docs/spec/settings.md#controls). */
+.set-stepper--disabled .set-step:disabled {
+  opacity: 1;
+}
+
 .set-num {
   box-sizing: border-box;
   width: var(--set-num);
