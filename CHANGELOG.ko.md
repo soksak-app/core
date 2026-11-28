@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1576: 커밋된 event table을 다시 만드는 make target은 `create-events`이다. 이전 이름 `generate-events`는 명령 이름에 선언되지 않은 verb `generate`를 썼다.
 - F1568: mygo shell은 공유 단축키 표의 Space row를 `never`에 대응시킨다. 이 shell은 settings picker를 그리지 않으므로, 선언된 모든 row로 시작한다.
 - F1567: mygo 단축키 파서는 F1548이 추가한 공유 단축키 표의 `Tab`과 Space 키를 `ui.KeyTab`과 `ui.KeySpace`로 매핑한다.
 - F1566: Status 행의 고치기 버튼 테스트는 버튼이 pane 안에 들 때까지 settings pane을 스크롤한다(F1312-2). 클릭이 보내지 않은 요청을 시간 제한 없이 기다리지 않는다.

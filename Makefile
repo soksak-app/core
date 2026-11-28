@@ -609,11 +609,11 @@ generate-published-cases:
 
 # Regenerates the committed event tables from docs/spec/events.json: the copy of the window-check core catalog and the Go, Rust and
 # JavaScript class tables (scripts/generate-event-classes.mjs). Run it after each change of docs/spec/events.json.
-generate-events:
+create-events:
 	@cp docs/spec/events.json packages/window-check/core-events.json
 	@node scripts/generate-event-classes.mjs
 
-.PHONY: generate-events
+.PHONY: create-events
 build-wailsv3 build-wailsv3-release build-mygo build-mygo-release check-host-debug test-wailsv3 test-mygo: copy-sok-json
 
 copy-frontend-wailsv3: build

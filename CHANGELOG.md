@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1576: The make target that regenerates the committed event tables is `create-events`. The former name `generate-events` used the verb `generate`, which the command names do not declare.
 - F1568: The mygo shell maps the Space row of the shared shortcut table to `never`, because it draws no settings picker, so the shell starts with every declared row.
 - F1567: The mygo shortcut parser maps the `Tab` and Space keys of the shared shortcut table, which F1548 added, to `ui.KeyTab` and `ui.KeySpace`.
 - F1566: The fix-button test of a Status row scrolls the settings pane until its button lies inside the pane (F1312-2), instead of waiting without a time limit for a request that the click never sent.
