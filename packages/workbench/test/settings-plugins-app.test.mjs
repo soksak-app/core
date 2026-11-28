@@ -5,7 +5,7 @@ import test from "node:test";
 import { selectPageWire } from "@soksak/runtime";
 
 // The case is selected before the settings modules are imported, because the plugin state reads the host when it is imported.
-const wire = selectPageWire("library-app-update-operations");
+const wire = selectPageWire("library-app-update-operations-settings-plugins-app");
 const { startSettingsTab, openSettingsTab } = await import("./support/settings-tab-window.mjs");
 const ctx = await startSettingsTab(null, { connect: false });
 const { pluginOperations, appUpdate } = await import("../installed-plugins.js");

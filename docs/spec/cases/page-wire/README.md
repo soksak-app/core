@@ -9,6 +9,7 @@ A case is one tracked JSON file in this directory. The consumer is the workbench
 ## File
 
 - The file name is `<name>.json`, and the `name` member equals the file name without `.json`.
+- One test selects one case: a case name that two test scopes select fails `make check-page-wire-cases`. A test scope is a `test(` call, and the module scope is the file outside every test; each scope selects its own name, which the file name of the scope keeps unique.
 - The prefix of a file name is the area of the calls (`log-`, `overlay-`, `workspace-`) or the name of the test file that plays the case, without `.test.mjs` (for example `exposure-trace-` for the trace tests of `exposure.test.mjs`).
 
 ## Members

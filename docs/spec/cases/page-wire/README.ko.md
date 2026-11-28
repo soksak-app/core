@@ -9,6 +9,7 @@ case는 이 디렉터리의 추적되는 JSON 파일 하나다. consumer는 work
 ## 파일
 
 - 파일 이름은 `<name>.json`이며, `name` 멤버는 `.json`을 뺀 파일 이름과 같다.
+- 시험 하나가 case 하나를 고른다. 두 시험 범위가 고른 case 이름은 `make check-page-wire-cases`가 실패시킨다. 시험 범위는 `test(` 호출이며, 모듈 범위는 모든 시험 밖의 파일이다. 각 범위는 자기 이름을 고르고, 범위의 파일 이름이 그 이름을 유일하게 한다.
 - 파일 이름 접두사는 호출의 영역(`log-`, `overlay-`, `workspace-`)이거나 case 를 재생하는 시험 파일 이름에서 `.test.mjs` 를 뺀 것이다(예: `exposure.test.mjs` 의 trace 시험은 `exposure-trace-`).
 
 ## 멤버
