@@ -93,6 +93,15 @@ function checkCase(kase, name, file, shape) {
           fail(`${where} ${body[shape.identity]} must hold its payload as a page variable of type object, because the ${shape.subject} chooses it`);
         }
       }
+      // A page variable of a chosen payload belongs to the one call that chooses that payload: its prefix names the call, so another call cannot hold it.
+      const chosenOwners = { ...shape.chosenValues, ...shape.chosenPayloads };
+      for (const variable of variablesIn(body, new Set())) {
+        const prefix = variable.replace(/-\d+$/, "");
+        const owner = Object.keys(chosenOwners).find((name) => chosenOwners[name] === prefix);
+        if (owner !== undefined && owner !== body[shape.identity]) {
+          fail(`${where} ${body[shape.identity]} uses the page variable $${variable}, which belongs to ${owner}`);
+        }
+      }
       for (const variable of variablesIn(body, new Set())) {
         if (Object.hasOwn(variables, variable) && source(variable) !== "page") fail(`${where} call uses the host variable $${variable}: a call holds only values that the ${shape.subject} chooses`);
         used.add(variable);
@@ -328,7 +337,8 @@ export function createWire(name, kase, shape) {
       return recorded.slice(offset).map((step, index) => {
         const old = oldSteps[index];
         if (old === undefined) return step;
-        if ("call" in step && "call" in old) return { call: keep(old.call, step.call, "call") };
+        // A variable of a call is kept only for the same call name: the variable of a chosen payload belongs to its own call.
+        if ("call" in step && "call" in old) return { call: old.call.name === step.call.name ? keep(old.call, step.call, "call") : step.call };
         if ("reply" in step && "reply" in old) return { reply: keep(old.reply, step.reply, "reply") };
         return step;
       });

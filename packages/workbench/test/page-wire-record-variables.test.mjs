@@ -67,3 +67,53 @@ test("a re-record names the menu language that the page chooses as a page variab
     rmSync(directory, { recursive: true, force: true });
   }
 });
+
+test("a re-record does not keep a theme variable of setTheme for a different call that carries an object", async () => {
+  const directory = mkdtempSync(join(tmpdir(), "page-wire-theme-call-"));
+  const file = join(directory, "keep-theme-call-record.json");
+  const initial = {
+    name: "keep-theme-call-record",
+    description: "A case of the theme call recorder test.",
+    replay: true,
+    variables: { "theme-1": { type: "object", example: { scheme: "dark", tokens: {} }, source: "page" } },
+    steps: [
+      { call: { name: "setTheme", payload: "$theme-1" } },
+      { reply: { result: null } },
+    ],
+  };
+  writeFileSync(file, `${JSON.stringify(initial, null, 2)}\n`);
+  const saved = process.env.PAGE_WIRE_RECORD;
+  process.env.PAGE_WIRE_RECORD = "keep-theme-call-record";
+  try {
+    const wire = openPageWire("keep-theme-call-record", pathToFileURL(`${directory}/`));
+    await wire.call("workspace", { kind: "snapshot" });
+    wire.finish();
+    const written = JSON.parse(readFileSync(file, "utf8"));
+    assert.deepEqual(written.steps[0], { call: { name: "workspace", payload: { kind: "snapshot" } } });
+  } finally {
+    if (saved === undefined) delete process.env.PAGE_WIRE_RECORD;
+    else process.env.PAGE_WIRE_RECORD = saved;
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test("the reader refuses a case that holds a theme variable as the payload of a call other than setTheme", () => {
+  const directory = mkdtempSync(join(tmpdir(), "page-wire-theme-reader-"));
+  const file = join(directory, "theme-other-call.json");
+  const kase = {
+    name: "theme-other-call",
+    description: "A case that holds a theme variable on a log call.",
+    replay: true,
+    variables: { "theme-1": { type: "object", example: { scheme: "dark", tokens: {} }, source: "page" } },
+    steps: [
+      { call: { name: "log", payload: "$theme-1" } },
+      { reply: { result: null } },
+    ],
+  };
+  writeFileSync(file, `${JSON.stringify(kase, null, 2)}\n`);
+  try {
+    assert.throws(() => openPageWire("theme-other-call", pathToFileURL(`${directory}/`)), /theme-1.*setTheme/);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
