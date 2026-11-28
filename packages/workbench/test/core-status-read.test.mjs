@@ -53,6 +53,7 @@ projects.begin({ common: {}, open: [], projects: [{ id: "prj-aaaaaa", root: "/wo
 ], activeSpaceId: "spc-aaaaaa", named: 2 }] });
 
 await projects.initialise(new HostWorkspaceStore(host), () => false);
+wire.markStart();
 
 test("an observation of core.tab.role receives the role that each read resolves, not the promise of the read", { timeout: 5000 }, async () => {
   const values = [];
