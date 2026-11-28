@@ -650,6 +650,7 @@ export function openPageWire(name, directory = CASE_DIRECTORY) {
     unsubscribed,
     /** Settles the held reply or held registration that the key names (the oldest one without a key). */
     release: wire.release,
+    holdNext: wire.holdNext,
     /** Plays the next step, which must be a change, and returns a copy of its object for the test to apply to the state of the window. */
     change(change) {
       if (change === undefined) throw wire.fail("change requires the change that the test makes");
