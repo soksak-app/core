@@ -5,6 +5,7 @@
 
 ## 2026-11-28
 - F1366-4: The plugin status lists the loaded plugins before the plugin state is read, and lists none when the state cannot be read.
+- F1367-1: The page-wire cases of the compositor and of the start hand-off record the title bar height 38 that the page sends at factor 1.
 - F1361: The test inventory reports no issue: three Go test files are claimed by their lanes, and three contract cases that the tests cite are declared in the host contract.
 - F1290-5-1-11: The mygo settings buttons, the side row number and name and the undo toast text are drawn at the design sizes of the settings tab; the web foot keeps one font size line.
 - F1250-4-13-22: The PluginHead and InstalledList items of Installed run their declared commands by position in both hosts, the readers of plugin.json refuse another count, and mygo draws both components on a plugin page.
