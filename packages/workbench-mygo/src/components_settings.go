@@ -909,7 +909,7 @@ func (s *Shell) drawSliderBox(c *ui.Context, control *SettingsControl, shown str
 	}
 	ui.Box(c).Shrink(0).Width(pane.numBoxW).Height(pane.fieldH).Children(func() {
 		s.binder.Control(c, "core.settings-tab.number-value", control.Command.Name, key)
-		field := s.settingsPlain().field(c, s.binder.Bound(ui.TextInputBase(c, &value), "core.settings-tab.number-value")).Label(control.Label).
+		field := s.settingsInput(s.settingsPlain().field(c, s.binder.Bound(ui.TextInputBase(c, &value), "core.settings-tab.number-value")), pane).Label(control.Label).
 			Basis(pane.numBoxW).Width(pane.numBoxW).Height(pane.fieldH).Padding(0, pane.numBoxPadEnd, 0, pane.numBoxPadStart).
 			Font(s.settingsMono()).FontSize(pane.textSm).TextAlign(ui.End)
 		if field.Changed() {
@@ -1153,11 +1153,9 @@ func (s *Shell) drawTextControl(c *ui.Context, control *SettingsControl) {
 		// column the field takes the input height as its basis, and a long maximum length does not make it tall.
 		pane := s.readSettingsPane()
 		height := pane.fieldH
-		field := s.settingsPlain().field(c, s.binder.Bound(ui.TextInputBase(c, &value), control.Name)).Label(key).Placeholder(control.Label).FillWidth().Basis(height).Height(height)
-		// The field takes the look of .set-input: the page background and the edge of the theme, set-input-pad at each side, the set-r
-		// corner and the set-text size, not the fixed colors of the plain controls (docs/spec/settings.md#controls).
-		field.Padding(0, pane.inputPadX, 0, pane.inputPadX).Border(s.palette.BorderWidth, s.palette.Edge).Radius(pane.inputR).Background(s.palette.Bg).
-			TextColor(s.palette.Fg).PlaceholderColor(s.palette.Muted).FontSize(s.settingsText("set-text"))
+		field := s.settingsInput(s.settingsPlain().field(c, s.binder.Bound(ui.TextInputBase(c, &value), control.Name)), pane).Label(key).Placeholder(control.Label).FillWidth().Basis(height).Height(height)
+		// The padding and the text size of .set-input: set-input-pad at each side and set-text (docs/spec/settings.md#controls).
+		field.Padding(0, pane.inputPadX, 0, pane.inputPadX).FontSize(s.settingsText("set-text"))
 		if control.mono {
 			// An address field draws its text in the mono font at set-text-sm (.set-input--mono).
 			field.Font(s.settingsMono()).FontSize(s.settingsText("set-text-sm"))

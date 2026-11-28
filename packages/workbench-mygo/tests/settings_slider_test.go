@@ -44,8 +44,9 @@ func TestASliderIsTheSliderOfTheComponentSet(t *testing.T) {
 	if gap := b.X - (r.X + r.W); gap != metric("set-slider-gap") {
 		t.Errorf("the value box stands %v after the range, want set-slider-gap %v", gap, metric("set-slider-gap"))
 	}
-	// The value stands at the end of the box, before its end padding, which holds the unit (text-align right of .set-num-box).
-	valueEnd := b.X + b.W - metric("set-num-box-pad-end")
+	// The value stands at the end of the box, before its end padding, which holds the unit (text-align right of .set-num-box), and before the
+	// border of .c-input that the box holds inside its width.
+	valueEnd := b.X + b.W - f.palette().BorderWidth - metric("set-num-box-pad-end")
 	if got := f.inkEnd(b, valueEnd+1); got < valueEnd-1.5 || got > valueEnd+.5 {
 		t.Errorf("the value in the box ends at %v, want the end padding at %v", got, valueEnd)
 	}

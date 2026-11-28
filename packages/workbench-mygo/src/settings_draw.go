@@ -233,6 +233,13 @@ func (s *Shell) settingsFont() string { return s.options.Declared.ChromeValue("u
 func (s *Shell) settingsMono() string { return s.options.Declared.ChromeValue("ui-mono-font") }
 
 // settingsPlain are the plain controls of the settings tab, which draw their text in the UI font as the fields of the web tab inherit it.
+// settingsInput gives a settings input the look of .set-input: the page background and the edge of the theme, and the set-r corner. The
+// padding and the text size are the caller's, from its own metrics (docs/spec/settings.md#controls).
+func (s *Shell) settingsInput(field ui.Element, pane settingsPane) ui.Element {
+	return field.Border(s.palette.BorderWidth, s.palette.Edge).Radius(pane.inputR).Background(s.palette.Bg).TextColor(s.palette.Fg).
+		PlaceholderColor(s.palette.Muted)
+}
+
 func (s *Shell) settingsPlain() PlainControls {
 	plain := s.plainControls()
 	plain.Font = s.settingsFont()
