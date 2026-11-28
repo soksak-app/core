@@ -6,6 +6,7 @@
 ## 2026-11-28
 - F1316-44: The mygo workbench layout lane claims accounts_form_design_test.go, so the test inventory counts them.
 - F1316-37: F1324 has a feature link to the declared button weight in web and the mygo label test, so the completed-item audit accepts it.
+- F1320-4-3: The mygo pixel tests of the help error and the invalid field border read the drawn error token of the set name field.
 - F1348: The section references that later checklist lines added name existing anchors: a reference to a Korean-only anchor names the English one, `plugins.md#plugin-json` names `#pluginjson`, and a reference followed by a Korean particle is a code span.
 - F1259-3: A test draws the page of the component sheet fixture in the web settings tab and checks one row of each form component in the order of the design sheet.
 - F1351: The checklist registers the cost of a synthetic pointer event in the workbench as a measurement item for the measurement phase.
