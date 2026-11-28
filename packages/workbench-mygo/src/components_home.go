@@ -241,9 +241,20 @@ func (s *Shell) drawHomeRemove(c *ui.Context, project projectRecord) {
 	})
 }
 
-// drawHomeKeys draws the key hint line. Only the keys that the home binds are named.
+// drawHomeKeys draws the key hint line as the footer of the launcher (settings-36 11.html, .ln-foot): each key is a chip, and its
+// label follows it, and the pairs are apart by home-foot-gap. Only the keys that the home binds are named.
 func (s *Shell) drawHomeKeys(c *ui.Context) {
-	ui.Text(c, "↑↓ 이동, Enter 열기, ⌘⌫ 목록에서 빼기, ⌘, 설정 · 플러그인").LineHeight(s.metrics.lineHeight).FontSize(s.textCaption()).TextColor(s.palette.Muted)
+	m := s.metrics
+	pairs := []struct{ key, label string }{{"↑↓", "이동"}, {"Enter", "열기"}, {"⌘⌫", "목록에서 빼기"}, {"⌘,", "설정 · 플러그인"}}
+	ui.Row(c).Gap(m.homeFootGap).Padding(m.homeFootPadY, m.homeFootPadX, m.homeFootPadY, m.homeFootPadX).AlignItems(ui.Center).Children(func() {
+		for _, pair := range pairs {
+			ui.Row(c).Gap(m.homeKbdGap).AlignItems(ui.Center).Children(func() {
+				ui.Text(c, pair.key).Font(s.settingsMono()).FontSize(s.settingsText("set-text-kbd")).LineHeight(m.lineHeight).
+					Padding(0, m.homeKbdPadX, 0, m.homeKbdPadX).Radius(m.homeKbdR).Border(s.palette.BorderWidth, s.palette.Edge).TextColor(s.palette.Fg)
+				ui.Text(c, pair.label).LineHeight(m.lineHeight).FontSize(s.textCaption()).TextColor(s.palette.Muted)
+			})
+		}
+	})
 }
 
 // uiButton gives a pressable element the look of .ui-button, and the primary look of the home buttons with primary.

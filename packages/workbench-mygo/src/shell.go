@@ -123,6 +123,8 @@ type metrics struct {
 	homeBrandGap, homeBrandBelow, homeBrandMark, homeBrandText, homeNameGap, homeNameText, setText, setTextHelp, setTextXs float32
 	homeGroupPadTop, homeGroupPadX, homeGroupPadBottom, homeGroupWeight                                                    float32
 	homeEmptyPadY, homeEmptyPadX, homeEmptyGap, homeActsGap, homeActsH, homeIconStroke                                     float32
+	// The launcher footer: the gap between its key pairs, its padding, and the radius, padding and gap of each key chip (.ln-foot, kbd).
+	homeFootGap, homeFootPadY, homeFootPadX, homeKbdR, homeKbdPadX, homeKbdGap float32
 
 	// The square, the corner radius, and the saturation and lightness of the hue of a mark (settings-36 11.html, .p-ic and pIcon).
 	markSize, markRadius, markSaturation, markLightness float32
@@ -262,6 +264,12 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("home-empty-pad-x", &m.homeEmptyPadX)
 	read("home-empty-gap", &m.homeEmptyGap)
 	read("home-acts-gap", &m.homeActsGap)
+	read("home-foot-gap", &m.homeFootGap)
+	read("home-foot-pad-y", &m.homeFootPadY)
+	read("home-foot-pad-x", &m.homeFootPadX)
+	read("home-kbd-r", &m.homeKbdR)
+	read("home-kbd-pad-x", &m.homeKbdPadX)
+	read("home-kbd-gap", &m.homeKbdGap)
 	read("home-acts-h", &m.homeActsH)
 	read("home-icon-stroke", &m.homeIconStroke)
 	read("mark", &m.markSize)
