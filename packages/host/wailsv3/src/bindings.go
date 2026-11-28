@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"strings"
 	"sync"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
@@ -59,6 +60,15 @@ func (b *Bindings) Call(ctx context.Context, method string, args []json.RawMessa
 	return result, err
 }
 
+// pageMethodName returns the name that the page uses for the method, which is the name of the binding with its first letter in lower
+// case (the runtime maps the page name windowReady to the binding WindowReady). The page-wire cases name calls by the page names.
+func pageMethodName(method string) string {
+	if method == "" {
+		return method
+	}
+	return strings.ToLower(method[:1]) + method[1:]
+}
+
 // recordCall writes the call and its reply as one line when a writer is set. A call that cannot be written to the writer is reported
 // on the standard error, because the reply of the call does not depend on the line.
 func recordCall(method string, args []json.RawMessage, cids []string, result any, callErr error) {
@@ -80,7 +90,7 @@ func recordCall(method string, args []json.RawMessage, cids []string, result any
 	default:
 		payload = args
 	}
-	record := map[string]any{"name": method, "payload": payload, "cids": cids}
+	record := map[string]any{"name": pageMethodName(method), "payload": payload, "cids": cids}
 	if callErr != nil {
 		record["error"] = callErr.Error()
 	} else {
