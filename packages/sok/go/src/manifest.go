@@ -2011,8 +2011,8 @@ func checkSettingComponent(where, place, component string, item map[string]any) 
 		if component == "Segmented" && (len(values) < 2 || len(values) > 3) {
 			return at("component Segmented takes 2 or 3 values")
 		}
-		if component == "Select" && len(values) < 4 {
-			return at("component Select takes 4 or more values")
+		if component == "Select" && len(values) < 2 {
+			return at("component Select takes 2 or more values")
 		}
 		// The values are all text or all finite numbers. seen holds each value by its kind and value, and forms holds its text form,
 		// which an icon key names (docs/spec/settings.md#declarations).
