@@ -58,6 +58,7 @@
 - F1452: `make test-hosts`는 Go sok test를 `copy-sok-json` 뒤에 실행하므로, 새 checkout에서도 module이 워크벤치와 단축키 선언을 embed한다. Red 상태는 copy 단계가 없는 target의 dry run이었다. 운영 문서는 복사를 실행하는 target을 적는다.
 - F1452: Go host는 `SecretSet` 호출을 request의 `value` 없이 기록하며, Rust host와 같다. 이전에는 Go host의 event `host.binding.call` `args`에 secret 값이 들어 있었다. Red: `TestASecretSetCallIsRecordedWithoutItsValue`가 event args에 `hunter2` 값을 보이며 실패했다. 변경 후 `packages/host/go/src/binding_record.go`에서 Green이다(계약 `binding.record.secret-value-is-not-kept`).
 - F1452: 언어 표는 binding record 짝 H122를 적는다. Go test `tests/binding_record_test.go`와 Rust test `src/binding_record_test.rs`는 binding call의 record를 검사하므로, host file 검사가 두 파일을 짝으로 센다.
+- F1452: 언어와 framework 표는 host의 Go 전용 파일을 짝이나 사유와 함께 적는다. capture 옵션(H123), darwin appearance(H124), surface host call test(H125), main thread 실행기 test(H126), windowed page wire producer(H127), 그리고 다른 host가 native로 하지 않는 mygo font 등록(A10)이다.
 - F1446-1: `packages/workbench`, `packages/plugin-api`, `e2e/fixtures/component-sheet`의 test source는 읽는 spec 파일을 각자 `specFiles`에 선언하며, plugin-api의 status value test는 `docs/spec/cases/status-values.json`을 literal 경로로 읽어 경계 검사가 이 읽기를 해석한다.
 - F1250-3-20: 선택 키는 선언된 Segmented와 Select 행에서 도출된다. toastStyle과 noticeCenterStyle의 실행 취소 토스트가 라벨을 표시한다(이전에는 원시 값을 표시했다). settings-tab.test.mjs가 라벨을 검증한다.
 - F1250-3-22: 전역 키는 scope `global` 항목에서 도출되며, `settings.js`는 `settings.global` 목록을 읽지 않아서 프로젝트가 `language`를 덮어쓸 수 없다. settings-global-keys.test.mjs가 도출과 목록 거부를 검증한다.
