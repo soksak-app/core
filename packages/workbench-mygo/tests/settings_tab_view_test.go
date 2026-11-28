@@ -1344,8 +1344,8 @@ func TestTheSidebarListIsOneGroupOfFourRowsInTheOrderOfSidebarOrder(t *testing.T
 		if !slices.Equal(rows, want) {
 			t.Fatalf("the rows show %q, want %q", rows, want)
 		}
-		if index := slices.Index(texts, sideShortcutCaption); index < 0 {
-			t.Fatalf("the caption of the shortcuts is not drawn in %q", texts)
+		if slices.Contains(texts, sideShortcutCaption) {
+			t.Fatalf("the caption of the shortcuts is drawn in %q, the design does not show it", texts)
 		}
 	}
 	rowsShown([]string{"1", "왼쪽", "2", "오른쪽", "3", "위", "4", "아래"})
@@ -1362,7 +1362,7 @@ func TestTheSidebarListIsOneGroupOfFourRowsInTheOrderOfSidebarOrder(t *testing.T
 	}
 }
 
-// sideShortcutCaption is the caption of the shortcuts under the sidebar list (docs/spec/settings.md#pages).
+// sideShortcutCaption is the caption of the shortcuts under the sidebar list, which the workspace page no longer draws (docs/spec/settings.md#pages).
 const sideShortcutCaption = "⌘B 왼쪽 · ⌥⌘B 오른쪽 · ⇧⌘J 위 · ⌘J 아래"
 
 // Each setting form has exactly one control of the form (docs/spec/settings.md#controls): a switch, a segment for two or three listed

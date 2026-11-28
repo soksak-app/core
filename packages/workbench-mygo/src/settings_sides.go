@@ -16,9 +16,6 @@ import (
 // sideFocusNote is the note of a window side that the workspace hides while the plugin links a set to it (docs/spec/settings.md#plugin-page).
 const sideFocusNote = "포커스 동안만 보임"
 
-// sideShortcuts is the caption below the list. Its order is fixed, whatever the placement order of the sides is.
-const sideShortcuts = "⌘B 왼쪽 · ⌥⌘B 오른쪽 · ⇧⌘J 위 · ⌘J 아래"
-
 // sideList says which setting list a sidebar list edits: the workspace list (sidebarOrder, with the switches of the sides) or the list of a
 // plugin (<plugin>.win.order or <plugin>.card.order, without switches), whose links take the place prefix window- or card-.
 type sideList struct {

@@ -1,6 +1,7 @@
 package workbench
 
 import (
+	"encoding/json"
 	"fmt"
 	"regexp"
 	"slices"
@@ -28,6 +29,50 @@ type DeclaredSection struct {
 	Label       string         `json:"label"`
 	Description string         `json:"description"`
 	Items       []DeclaredItem `json:"items"`
+	// Rules are the rules over the Slider items of the section, whose lines show under its box (docs/spec/settings.md#controls).
+	Rules []DeclaredRule `json:"rules"`
+}
+
+// DeclaredRule is one rule of a section. minBelowMax names the Slider items Min and Max, and inRange names the Slider item Key and the
+// range of Min and Max; Fix says that its line has the fix button, which runs core.settings.change with the value cut to the range.
+type DeclaredRule struct {
+	Rule string `json:"rule"`
+	Min  string `json:"min"`
+	Max  string `json:"max"`
+	Key  string `json:"key"`
+	Fix  bool   `json:"fix"`
+}
+
+// DeclaredRowControl is one control of the row of an Order item: the switch of each side (Toggle), or the select of the link of the
+// side to a set of the source Select with the place Prefix (docs/spec/settings.md#order-rows).
+type DeclaredRowControl struct {
+	Toggle bool
+	Select string
+	Prefix string
+}
+
+// UnmarshalJSON reads the row control of a declaration: the text toggle, or an object that names the select source.
+func (c *DeclaredRowControl) UnmarshalJSON(data []byte) error {
+	var name string
+	if err := json.Unmarshal(data, &name); err == nil {
+		if name != "toggle" {
+			return fmt.Errorf("row control %q is not toggle or a select object", name)
+		}
+		c.Toggle = true
+		return nil
+	}
+	var object struct {
+		Select string `json:"select"`
+		Prefix string `json:"prefix"`
+	}
+	if err := json.Unmarshal(data, &object); err != nil {
+		return fmt.Errorf("row control %s is neither toggle nor a select object: %w", data, err)
+	}
+	if object.Select == "" {
+		return fmt.Errorf("row control %s names no select source", data)
+	}
+	c.Select, c.Prefix = object.Select, object.Prefix
+	return nil
 }
 
 // declaredText is the text of a declared value: a text as it is, and a number in the form that the declaration writes it.
@@ -69,6 +114,8 @@ type DeclaredItem struct {
 	Icon     string `json:"icon"`
 	IconOnly bool   `json:"iconOnly"`
 	Command  string `json:"command"`
+	// RowControls are the controls of the row of an Order: the switch of each side and the link select.
+	RowControls []DeclaredRowControl `json:"rowControls"`
 	// Disabled says that the Button takes no press; a disabled Button may name no command.
 	Disabled bool `json:"disabled"`
 	// Placeholder is the empty text of a Search, and Remove says that the chips of a Chip have the × that runs Command with their value.
@@ -99,19 +146,167 @@ func (s *Shell) declaredPage(b *settingsBuilder, page DeclaredPage, plugin strin
 			continue
 		}
 		rows := make([]settingsRow, 0, len(section.Items))
+		var caption []*SettingsControl
+		sideList := false
 		for i, item := range section.Items {
 			item.draft = fmt.Sprintf("%s/%s/%d", plugin, page.ID, position)
 			item.inPlugin = plugin != ""
 			position++
-			itemRows, err := s.declaredRows(b, item, plugin)
+			var itemRows []settingsRow
+			var err error
+			// The Order of a core page with row controls is the window sidebar list: its rows and the caption of its project reset
+			// are drawn by the sidebar rows, as they were before the declaration (docs/spec/settings.md#order-rows).
+			if item.Component == "Order" && plugin == "" && len(item.RowControls) > 0 {
+				itemRows, caption, err = s.declaredSideRows(b, item)
+				sideList = true
+			} else {
+				itemRows, err = s.declaredRows(b, item, plugin)
+			}
 			if err != nil {
 				return fmt.Errorf("settings page %s, section %s, item %d: %w", page.ID, section.ID, i, err)
 			}
 			rows = append(rows, itemRows...)
 		}
+		ruleRows, err := s.sectionRules(b, section)
+		if err != nil {
+			return fmt.Errorf("settings page %s, section %s: %w", page.ID, section.ID, err)
+		}
+		rows = append(rows, ruleRows...)
 		b.group(section.Label, section.Description, rows...)
+		if sideList {
+			group := &b.model.groups[len(b.model.groups)-1]
+			group.caption, group.order = caption, true
+		}
 	}
 	return nil
+}
+
+// declaredSideRows are the rows of the Order of a core page with row controls: the sides in their stored order, with the set select of
+// each side and, when the row controls name a toggle, the switch of each side (docs/spec/settings.md#order-rows).
+func (s *Shell) declaredSideRows(b *settingsBuilder, item DeclaredItem) ([]settingsRow, []*SettingsControl, error) {
+	list := sideList{order: item.Key}
+	for _, control := range item.RowControls {
+		if control.Toggle {
+			list.switches = true
+		}
+		if control.Select != "" {
+			if control.Select != "sidebar-sets" {
+				return nil, nil, fmt.Errorf("order %s selects from %s, which the settings tab does not draw", item.Key, control.Select)
+			}
+			list.prefix = control.Prefix
+		}
+	}
+	sets, err := s.settings.Sets(s.controlScope("links"))
+	if err != nil {
+		return nil, nil, err
+	}
+	links, err := s.settings.Links(s.controlScope("links"))
+	if err != nil {
+		return nil, nil, err
+	}
+	return s.sideRows(b, list, sets, links)
+}
+
+// sectionRules draws the rules of a section: the first failed rule shows its line, and a rule with the fix button adds the button to
+// the rows of the section. A section whose rules hold shows no line (docs/spec/settings.md#controls).
+func (s *Shell) sectionRules(b *settingsBuilder, section DeclaredSection) ([]settingsRow, error) {
+	if len(section.Rules) == 0 {
+		return nil, nil
+	}
+	where := "settings " + section.ID
+	for _, rule := range section.Rules {
+		failure, err := s.ruleFailure(section, rule)
+		if err != nil {
+			return nil, err
+		}
+		if failure == nil {
+			continue
+		}
+		s.errors.Show(where, failure.text, "")
+		if !failure.fix {
+			return nil, nil
+		}
+		fix := b.small("fix", "core.settings-tab.fix", "범위 안으로 맞추기", "core.settings.change",
+			map[string]any{"key": failure.key, "value": failure.value, "scope": inScope(s.settingsTab.scope)})
+		return []settingsRow{{controls: []*SettingsControl{fix}, list: true}}, nil
+	}
+	s.errors.Hide(where)
+	return nil, nil
+}
+
+// ruleFailure is the line of one failed rule: its text, and the fix of its key to the value that the fix button stores.
+type ruleFailure struct {
+	text  string
+	fix   bool
+	key   string
+	value float64
+}
+
+// ruleFailure evaluates one rule over the shown values. It returns nil when the rule holds, and the line of the failure otherwise. A
+// width that is not a number is shown as an error of the section and fails no rule.
+func (s *Shell) ruleFailure(section DeclaredSection, rule DeclaredRule) (*ruleFailure, error) {
+	switch rule.Rule {
+	case "minBelowMax":
+		minItem, err := sliderItem(section, rule.Min)
+		if err != nil {
+			return nil, err
+		}
+		maxItem, err := sliderItem(section, rule.Max)
+		if err != nil {
+			return nil, err
+		}
+		least, ok := s.shownNumber(section, rule.Min)
+		if !ok {
+			return nil, nil
+		}
+		most, ok := s.shownNumber(section, rule.Max)
+		if !ok || least < most {
+			return nil, nil
+		}
+		return &ruleFailure{text: fmt.Sprintf("%s(%s%s)이 %s(%s%s)보다 작아야 한다.", minItem.Label, valueText(least), minItem.Unit,
+			maxItem.Label, valueText(most), maxItem.Unit)}, nil
+	case "inRange":
+		item, err := sliderItem(section, rule.Key)
+		if err != nil {
+			return nil, err
+		}
+		least, ok := s.shownNumber(section, rule.Min)
+		if !ok {
+			return nil, nil
+		}
+		most, ok := s.shownNumber(section, rule.Max)
+		if !ok {
+			return nil, nil
+		}
+		width, ok := s.shownNumber(section, rule.Key)
+		if !ok || least >= most || (width >= least && width <= most) {
+			return nil, nil
+		}
+		cut := min(most, max(least, width))
+		return &ruleFailure{text: fmt.Sprintf("%s %s%s가 범위 %s–%s%s 밖이다.", item.Label, valueText(width), item.Unit,
+			valueText(least), valueText(most), item.Unit), fix: rule.Fix, key: rule.Key, value: cut}, nil
+	}
+	return nil, fmt.Errorf("section %s has the unknown rule %s", section.ID, rule.Rule)
+}
+
+// sliderItem is the Slider item of key in the section; a rule that names another item is an error.
+func sliderItem(section DeclaredSection, key string) (DeclaredItem, error) {
+	for _, item := range section.Items {
+		if item.Key == key && item.Component == "Slider" {
+			return item, nil
+		}
+	}
+	return DeclaredItem{}, fmt.Errorf("section %s has a rule over %s, which is no Slider item of it", section.ID, key)
+}
+
+// shownNumber is the shown number of key; a value that is not a number is shown as an error of the section.
+func (s *Shell) shownNumber(section DeclaredSection, key string) (float64, bool) {
+	value, err := typedSetting[float64](key, s.value(key))
+	if err != nil {
+		s.errors.Show("settings "+section.ID, err.Error(), "")
+		return 0, false
+	}
+	return value, true
 }
 
 // pluginItemRows are the rows of the stored setting local of a plugin, drawn from the first item of its settings pages that declares the key.
@@ -259,15 +454,17 @@ func (s *Shell) declaredControl(b *settingsBuilder, item DeclaredItem, key strin
 				hints[text] = value.Hint
 			}
 		}
-		control, err := s.choose(b, key, options, valueText(s.value(key)), choiceKind(len(options)))
+		// The component fixes the control, whatever the number of its values: a Select is a select box even for three values, and
+		// the choice is drawn once, as the kind passed to choose decides which controls it adds to the tab.
+		kind := controlSegment
+		if item.Component == "Select" {
+			kind = controlSelect
+		}
+		control, err := s.choose(b, key, options, valueText(s.value(key)), kind)
 		if err != nil {
 			return nil, err
 		}
-		// The component fixes the control, whatever the number of its values.
-		control.kind, control.hints = controlSegment, hints
-		if item.Component == "Select" {
-			control.kind = controlSelect
-		}
+		control.hints = hints
 		return control, nil
 	case "Number":
 		step := 1
@@ -281,7 +478,8 @@ func (s *Shell) declaredControl(b *settingsBuilder, item DeclaredItem, key strin
 	case "Slider":
 		return s.slide(b, key, [2]float64{item.Min, item.Max}, item.Unit), nil
 	case "Folder":
-		return s.folderControl(b, key, item.Command, false), nil
+		// The folder is global: its button takes no press in the project scope, as the folder row of the workspace did.
+		return s.folderControl(b, key, item.Command, s.controlScope(key) != "common"), nil
 	case "Text":
 		if item.Kind == "address" {
 			control := s.textField(b, key, 2048)

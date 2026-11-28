@@ -47,6 +47,7 @@
 - F1217-17-11-3: mygo의 작업 공간 공용 되돌리기가 재정의된 사이드 전환도 사이드 link, sidebarOrder와 함께 되돌린다.
 - F1217-17-11-2: mygo의 재정의 되돌리기가 key와 함께 project 범위를 보낸다.
 - F1333-2: web workbench의 comment가 settings tab의 보이는 object를 element, command, key, specification anchor로 영어로 가리킨다.
+- F1250-3-5: mygo 작업 공간 페이지는 선언된 페이지 `workspace`다. 폴더 행, 스위치와 링크 셀렉트가 있는 사이드 목록, 크기 규칙은 settingsPages에서 온다. 단축키 줄을 없애고, 열기 방식은 세 값의 Select다.
 - F1250-3-4: web 작업 공간의 사이드바와 크기 섹션은 `settingsPages`에서 온다. 섹션 규칙 `minBelowMax`와 `inRange`를 선언하고, 단축키 줄을 없애며, 열기 방식은 Select다.
 - F1250-3-3: web 작업 공간 페이지는 섹션을 `settingsPages`에서 그린다. 프로젝트 폴더는 자기 섹션이다.
 - F1250-4-13-9: 두 host가 선언된 plugin page의 Folder를 그리고, folder 형식 밖의 저장 값을 거부한다.

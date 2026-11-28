@@ -173,7 +173,7 @@
 
 | 라벨 | 컨트롤 | 선택지 | 기본값 | 범위 |
 | --- | --- | --- | --- | --- |
-| `열기 방식` | 셀렉트 | `별도 창`(`windows`), `현재 창의 새 탭`(`tabs`) | `별도 창` | 전역 전용 |
+| `열기 방식` | 셀렉트 | `별도 창`(`windows`), `현재 창의 새 탭`(`tabs`), `현재 창 교체`(`replace`) | `별도 창` | 전역 전용 |
 
 묶음 `프로젝트 폴더`, 설명 `새 프로젝트와 Git 저장소 가져오기가 시작하는 폴더. 모든 프로젝트에 적용된다.`
 
@@ -644,7 +644,7 @@ Order 컴포넌트는 네 방향의 순서 목록을 카드 하나 안에 그린
 | 키 | 형식 |
 | --- | --- |
 | `projectsFolder` | 절대 경로, 또는 `~/`로 시작하는 경로. 전역 범위, 기본값 `~/Projects`: 새 프로젝트와 Git 가져오기의 기본 폴더([프로젝트 폴더](projects.ko.md#프로젝트-폴더)). 다른 값은 `Invalid setting projectsFolder: <value>`로 거부된다 |
-| `projectOpening` | `tabs` 또는 `windows`, 전역 범위 |
+| `projectOpening` | `windows`, `tabs` 또는 `replace`, 전역 범위 |
 | `theme` | `midnight`, `nord`, `solar`, `forest`, `ember`, `slate`, `mist`, `grape`, `sand`, `paper` |
 | `mode` | `dark` 또는 `light` |
 | `font` | `mono-system`, `mono-jet`, `mono-d2coding`, `sans-system` |

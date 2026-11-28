@@ -173,7 +173,7 @@ Group `프로젝트`, description `프로젝트를 여는 방식. 모든 프로�
 
 | Label | Control | Choices | Default | Scope |
 | --- | --- | --- | --- | --- |
-| `열기 방식` | Select | `별도 창` (`windows`), `현재 창의 새 탭` (`tabs`) | `별도 창` | global only |
+| `열기 방식` | Select | `별도 창` (`windows`), `현재 창의 새 탭` (`tabs`), `현재 창 교체` (`replace`) | `별도 창` | global only |
 
 Group `프로젝트 폴더`, description `새 프로젝트와 Git 저장소 가져오기가 시작하는 폴더. 모든 프로젝트에 적용된다.`
 
@@ -644,7 +644,7 @@ Each core setting accepts one form. Reading the settings files and every change 
 | Key | Form |
 | --- | --- |
 | `projectsFolder` | An absolute path, or a path that starts with `~/`, common scope, default `~/Projects`: the base folder of new projects and of Git imports ([project folder](projects.md#project-folder)). Another value is refused with `Invalid setting projectsFolder: <value>` |
-| `projectOpening` | `tabs` or `windows`, common scope |
+| `projectOpening` | `windows`, `tabs` or `replace`, common scope |
 | `theme` | `midnight`, `nord`, `solar`, `forest`, `ember`, `slate`, `mist`, `grape`, `sand` or `paper` |
 | `mode` | `dark` or `light` |
 | `font` | `mono-system`, `mono-jet`, `mono-d2coding` or `sans-system` |

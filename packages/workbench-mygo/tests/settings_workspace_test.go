@@ -13,14 +13,18 @@ func openWorkspace(t *testing.T, scope string) *shellFixture {
 	return f
 }
 
-// The row projectOpening is a segment of the two values windows and tabs, as the spec states (docs/spec/settings.md#workspace).
-func TestTheOpeningRowOffersTheTwoSpecifiedValues(t *testing.T) {
+// The row projectOpening is a Select of its three declared values (docs/spec/settings.md#workspace, docs/spec/settings.md#controls).
+func TestTheOpeningRowOffersTheThreeSpecifiedValues(t *testing.T) {
 	f := openWorkspace(t, "common")
-	for _, text := range []string{"별도 창", "현재 창의 새 탭"} {
-		if !hasText(f, text) {
-			t.Fatalf("the row 열기 방식 draws no %q, texts %q", text, f.tester.Texts())
+	for _, control := range f.modal().Controls {
+		if control.Name == "core.settings-tab.choice" && control.Key != nil && *control.Key == "projectOpening" {
+			if len(control.Options) != 3 {
+				t.Fatalf("the row 열기 방식 offers %d values, want the three declared values: %q", len(control.Options), control.Options)
+			}
+			return
 		}
 	}
+	t.Fatal("the row 열기 방식 has no choice control")
 }
 
 // The row projectOpening is global: in project scope it stays drawn and takes no press (docs/spec/settings.md#workspace).

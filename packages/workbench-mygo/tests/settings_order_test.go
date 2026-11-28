@@ -17,9 +17,9 @@ func sideKeysOf(f *shellFixture, name string) []string {
 	return keys
 }
 
-// The list of the item sidebarOrder is one Order card: its four rows sit in the card, and the shortcut line stays under it
+// The list of the item sidebarOrder is one Order card: its four rows sit in the card, and no shortcut line is drawn
 // (docs/spec/settings.md#order-rows).
-func TestTheWorkspaceOrderDrawsItsRowsInOneCardWithTheShortcutsBelow(t *testing.T) {
+func TestTheWorkspaceOrderDrawsItsRowsInOneCardWithoutAShortcutLine(t *testing.T) {
 	f := opened(t)
 	f.run("core.settings-tab.nav", map[string]any{"page": "workspace"})
 	group, ok := labelNodeOf(f.tester.ElementTree(), "사이드바")
@@ -36,11 +36,8 @@ func TestTheWorkspaceOrderDrawsItsRowsInOneCardWithTheShortcutsBelow(t *testing.
 		}
 	}
 	const shortcuts = "⌘B 왼쪽 · ⌥⌘B 오른쪽 · ⇧⌘J 위 · ⌘J 아래"
-	if containsTextOf(card, shortcuts) {
-		t.Fatal("the shortcut line sits inside the card, want it under the card")
-	}
-	if _, ok := textNodeOf(group.Children, shortcuts); !ok {
-		t.Fatal("the shortcut line is not drawn under the card of the workspace order")
+	if containsTextOf(card, shortcuts) || containsTextOf(group, shortcuts) {
+		t.Fatal("the shortcut line is drawn, the design does not show it")
 	}
 }
 

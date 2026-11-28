@@ -73,28 +73,16 @@ func (s *Shell) buildLook(b *settingsBuilder) error {
 	return s.declaredPage(b, page, "")
 }
 
-// buildWorkspace builds Workspace: the project opening, the project tab position, the window sidebars and their sizes.
+// buildWorkspace builds Workspace: the sections of its declaration in settingsPages, the window sidebars and their sizes among them.
 func (s *Shell) buildWorkspace(b *settingsBuilder) error {
-	// The row of projectOpening is global: it is drawn in the project scope too, disabled there (docs/spec/settings.md#workspace).
-	opening, err := s.choiceRow(b, "열기 방식", "projectOpening", s.settings.Catalog.Rows.Labels["projectOpening"])
+	page, ok, err := s.settings.Catalog.declaredPage("workspace")
 	if err != nil {
 		return err
 	}
-	b.group("프로젝트", "프로젝트를 여는 방식. 모든 프로젝트에 적용되며, 이미 열린 창은 그대로 둔다.", opening)
-	folder := s.folderRow(b)
-	b.group("프로젝트 폴더", "새 프로젝트와 Git 저장소 가져오기가 시작하는 폴더. 모든 프로젝트에 적용된다.", folder)
-	position, err := s.choiceRow(b, "프로젝트 탭 위치", "projectTabs", s.settings.Catalog.Rows.Labels["projectTabs"])
-	if err != nil {
-		return err
+	if !ok {
+		return fmt.Errorf("the workbench declaration has no settings page workspace")
 	}
-	b.group("위치", "프로젝트 탭이 놓이는 위치. 바꾸면 카드 배치도 함께 바뀐다.", position)
-	return s.buildSidebarRows(b)
-}
-
-// folderRow is the row of projectsFolder, which is global only: its Folder takes no press in the project scope.
-func (s *Shell) folderRow(b *settingsBuilder) settingsRow {
-	const key = "projectsFolder"
-	return settingsRow{name: "프로젝트 폴더", controls: []*SettingsControl{s.folderControl(b, key, "core.settings.choose-folder", s.controlScope(key) != "common")}}
+	return s.declaredPage(b, page, "")
 }
 
 // folderControl is the Folder of key: the stored path, and the button 찾아보기 that runs command with the key and the scope, which stores the
@@ -103,76 +91,6 @@ func (s *Shell) folderControl(b *settingsBuilder, key, command string, disabled 
 	choose := b.add(SettingsControl{Name: "core.settings-tab.choose-folder", Key: text(key), Label: "찾아보기", kind: controlButton,
 		Command: settingCommand(command, map[string]any{"key": key, "scope": s.controlScope(key)}), Disabled: disabled})
 	return b.add(SettingsControl{Label: valueText(s.value(key)), kind: controlFolder, browse: choose})
-}
-
-// buildSidebarRows builds the group Sidebar and the group Sidebar size of the window sidebars.
-func (s *Shell) buildSidebarRows(b *settingsBuilder) error {
-	// A link control takes the sets of the scope of the links as its options.
-	sets, err := s.settings.Sets(s.controlScope("links"))
-	if err != nil {
-		return err
-	}
-	links, err := s.settings.Links(s.controlScope("links"))
-	if err != nil {
-		return err
-	}
-	// The order sets which sidebar takes the room of the plane first, so the list shows the sides in the order of sidebarOrder
-	// (docs/spec/external-sidebars.md).
-	rows, caption, err := s.sideRows(b, sideList{order: "sidebarOrder", switches: true}, sets, links)
-	if err != nil {
-		return err
-	}
-	b.sideGroup("사이드바", "위에 있는 줄부터 자리를 잡는다. 먼저 놓인 변이 그 변의 전체 길이를 쓰고, 다음 변은 그만큼 빠진다. 끈 변도 자기 순서를 지킨다.", sideShortcuts, rows...)
-	b.model.groups[len(b.model.groups)-1].caption = caption
-
-	widths := s.settings.Catalog.Settings.LayoutRanges
-	sizeRows := []settingsRow{
-		s.row(b, "최소 폭", s.slide(b, "sidebarMinWidth", widths["sidebarMinWidth"], "pt")),
-		s.row(b, "최대 폭", s.slide(b, "sidebarMaxWidth", widths["sidebarMaxWidth"], "pt")),
-		s.row(b, "처음 폭", s.slide(b, "sidebarWidth", widths["sidebarWidth"], "pt")),
-	}
-	sizeRows = append(sizeRows, s.sizeErrorRows(b)...)
-	b.group("사이드바 크기", "사이드바의 폭(pt). 처음 폭은 카드 안 사이드바와 저장 크기가 없는 창 사이드바가 여는 크기(위·아래 사이드바는 높이)이며 최소 폭과 최대 폭 사이여야 한다.",
-		sizeRows...)
-	return nil
-}
-
-// sizeErrorWhere is the error place of the sidebar size group (docs/spec/settings.md#pages).
-const sizeErrorWhere = "settings sidebar-size"
-
-// sizeErrorRows shows the error of the sidebar size group: the minimum must be below the maximum, and the first width must lie between
-// them. A first width outside the range shows its line and the Fit to range button, which runs core.settings.change with the width cut
-// to the range (docs/spec/settings.md#pages). A valid group shows no error.
-func (s *Shell) sizeErrorRows(b *settingsBuilder) []settingsRow {
-	var sizes [3]float64
-	for i, key := range []string{"sidebarMinWidth", "sidebarMaxWidth", "sidebarWidth"} {
-		size, err := typedSetting[float64](key, s.value(key))
-		if err != nil {
-			s.errors.Show(sizeErrorWhere, err.Error(), "")
-			return nil
-		}
-		sizes[i] = size
-	}
-	least, most, width := sizes[0], sizes[1], sizes[2]
-	if least >= most {
-		s.errors.Show(sizeErrorWhere, fmt.Sprintf("최소 폭(%spt)이 최대 폭(%spt)보다 작아야 한다.", valueText(least), valueText(most)), "")
-		return nil
-	}
-	if width >= least && width <= most {
-		s.errors.Hide(sizeErrorWhere)
-		return nil
-	}
-	cut := width
-	if cut < least {
-		cut = least
-	}
-	if cut > most {
-		cut = most
-	}
-	s.errors.Show(sizeErrorWhere, fmt.Sprintf("처음 폭 %spt가 범위 %s–%spt 밖이다.", valueText(width), valueText(least), valueText(most)), "")
-	fix := b.small("fix", "core.settings-tab.fix", "범위 안으로 맞추기", "core.settings.change",
-		map[string]any{"key": "sidebarWidth", "value": cut, "scope": inScope(s.settingsTab.scope)})
-	return []settingsRow{{controls: []*SettingsControl{fix}, list: true}}
 }
 
 // buildBehavior builds Behavior: the language, the card arrangement, the memory saver and the error toasts.
