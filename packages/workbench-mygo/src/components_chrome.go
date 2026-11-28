@@ -103,9 +103,8 @@ func (s *Shell) chromeTextAct(c *ui.Context, name, command, title string) {
 	m := s.metrics
 	button := s.binder.Press(c, name, command, "", nil)
 	button.Height(s.frameLength(m.actH)).Shrink(0).PaddingX(s.frameLength(m.chromeGap)).AlignItems(ui.Center).Radius(s.radiusSmall()).Label(title)
-	color := s.palette.Muted
+	color := s.actColor(false, button.Hovered())
 	if button.Hovered() {
-		color = s.palette.Fg
 		button.Background(faded(s.palette.Fg, m.insetMix))
 	}
 	button.Children(func() {
@@ -238,10 +237,11 @@ func (s *Shell) settingsChipColor(front bool) ui.Color {
 	return s.palette.Fg2
 }
 
-// actColor is the colour of the icon of an icon switch of the title bar: fg2 at rest, and fg when it is hovered or on
-// (settings-36 11.html, .c-btn.ghost and .tb-tg[aria-pressed=true]).
+// actColor is the colour of the icon or text of a switch of the title bar: fg2 at rest, and fg when hovered. The on state does not
+// change the colour: in the design cascade .c-btn.ghost (settings-36 11.html line 180) comes after .tb-tg[aria-pressed=true]
+// (line 87) with the same specificity, so the pressed switch keeps fg2, and only the hover rule (line 181) draws fg.
 func (s *Shell) actColor(on, hovered bool) ui.Color {
-	if on || hovered {
+	if hovered {
 		return s.palette.Fg
 	}
 	return s.palette.Fg2

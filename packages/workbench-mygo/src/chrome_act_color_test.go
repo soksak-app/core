@@ -4,8 +4,9 @@ import (
 	"testing"
 )
 
-// The icon switches of the title bar are fg2 at rest, and fg when hovered or on, as the design's .c-btn.ghost, its hover and
-// .tb-tg[aria-pressed=true] draw them (settings-36 11.html, docs/spec/settings.md#opening-and-closing).
+// The icon switches of the title bar are fg2 at rest and when on, and fg when hovered: the cascade of the design
+// (settings-36 11.html) gives .c-btn.ghost (line 180, fg2) the later place over .tb-tg[aria-pressed=true] (line 87, fg), so the
+// pressed switch resolves to fg2, and only .c-btn.ghost:hover:not(:disabled) (line 181, fg) changes the colour.
 func TestTheChromeIconSwitchColorIsFg2AtRestAndFgWhenHoveredOrOn(t *testing.T) {
 	declared, err := Declared()
 	if err != nil {
@@ -23,7 +24,7 @@ func TestTheChromeIconSwitchColorIsFg2AtRestAndFgWhenHoveredOrOn(t *testing.T) {
 	}{
 		{"at rest", false, false, "fg2"},
 		{"hovered", false, true, "fg"},
-		{"on", true, false, "fg"},
+		{"on", true, false, "fg2"},
 		{"on and hovered", true, true, "fg"},
 	}
 	for _, tc := range cases {

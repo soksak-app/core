@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-28
+- F1217-18-9-3-1: The title-bar icon and text switches draw fg2 at rest and when on, and fg when hovered, as the design cascade of `.c-btn.ghost` gives them over `.tb-tg[aria-pressed=true]`; the text switch `chromeTextAct` takes the same colour function. The notice settings switch passes `on` as false and keeps its colour.
 - F1250-3-3-6: A window reads the store once at start, and the theme call goes out at call time when no ordered call is unanswered. Seven projects-switch tests now pass; two wait on the recorder for page-issued ids.
 - F1289-2-7-3: The bare `deliverNotice()` calls of `projects-switch.test.mjs` pass the event of the notice that they consume, and four of the cases they consume are re-recorded; `projects-switch-registry-draws` keeps its committed case.
 - F1217-18-9-3: The settings chip has the window check `e2e/settings-chip-padding.test.mjs`, which reads the chip height and the close square; the horizontal padding and gap are a reported gap, since the chip has no element for its icon and label.

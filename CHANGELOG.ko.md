@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-28
+- F1217-18-9-3-1: 제목줄 icon switch와 글자 switch는 휴지와 켜짐에서 fg2, 가리킬 때 fg를 그린다. 디자인 cascade에서 `.c-btn.ghost`가 `.tb-tg[aria-pressed=true]`보다 뒤에 있어 그렇게 된다. 글자 switch `chromeTextAct`도 같은 색 함수를 쓴다. 알림 설정 switch는 `on`을 false로 주므로 색이 바뀌지 않는다.
 - F1250-3-3-6: 창이 시작할 때 store를 한 번 읽고, 순서가 걸린 호출이 없으면 테마 호출을 호출 시점에 보낸다. projects-switch 시험 7개가 통과하며, 2개는 page가 발급한 id의 recorder를 기다린다.
 - F1289-2-7-3: `projects-switch.test.mjs`의 event 없는 `deliverNotice()` 호출이 자기가 소비하는 notice의 event를 준다. 그 호출이 소비하는 case 가운데 네 개를 다시 기록했고, `projects-switch-registry-draws`는 committed case를 유지한다.
 - F1217-18-9-3: 설정 칩의 창 검사 `e2e/settings-chip-padding.test.mjs`를 추가했다. 칩 높이와 닫기 정사각형을 읽는다. 가로 여백과 간격은 칩의 아이콘과 글자에 요소가 없어 보고할 공백이다.
