@@ -33,7 +33,7 @@ test("a call of the other stream that deviates from its step fails", async () =>
 
 test("a log call that deviates from the log step fails", async () => {
   const wire = openPageWire("page-wire-reader-log-order");
-  await assert.rejects(wire.call("log", { action: "policy-read" }), /step 2: call\.payload\.action/);
+  await assert.rejects(wire.call("log", { action: "batch" }), /step 2: call\.payload\.action/);
   assert.throws(() => wire.finish(), /step 2/);
 });
 
