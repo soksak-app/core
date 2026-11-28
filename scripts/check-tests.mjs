@@ -303,6 +303,13 @@ lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-rang
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F1518",
+    implementation: [{ file: "packages/host/rust/src/window_background.rs", symbol: "fn parse_hex(" }],
+    tests: [{ file: "packages/host/rust/src/window_background_test.rs", id: "a_background_not_of_the_form_rrggbb_is_refused_with_the_value" }],
+    expected: "A background that is not of the form #rrggbb is refused at the parse, and the error names the value.",
+    levels: ["unit"],
+  },
+  {
     id: "F1510",
     implementation: [
       { file: "apps/gpuikit/runtime/index.js", symbol: "secretSet: (request) =>" },

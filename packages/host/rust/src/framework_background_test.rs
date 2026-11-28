@@ -3,7 +3,6 @@
 
 use crate::framework::{Color, Frontend, Result};
 
-// contract: window.background.port-refuses-non-rrggbb
 #[test]
 fn frontend_port_has_set_background() {
     // The generic function compiles only while Frontend::set_background takes Option<Color> and returns Result<()>.
