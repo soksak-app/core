@@ -4507,7 +4507,7 @@ const FEATURE_LINKS = [
     id: "F734",
     implementation: [
       { file: "e2e/projects.test.mjs", symbol: "await press(child, \"core.settings-tab.choice\", \"mode\", \"light\");" },
-      { file: "e2e/projects.test.mjs", symbol: "assert.equal(projectWidth.disabled, true, \"the project scope enables the common-only sidebarWidth slider\");" },
+      { file: "e2e/projects.test.mjs", symbol: "assert.equal(projectWidth.disabled, true, \"the project scope enables the global sidebarWidth slider\");" },
     ],
     tests: [
       { file: "e2e/projects.test.mjs", id: "project windows persist files, inherit settings, and isolate native state" },

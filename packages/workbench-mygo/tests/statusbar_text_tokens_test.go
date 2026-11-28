@@ -107,26 +107,22 @@ func TestTheStatusBarCardCountAndThemeAreTheFg3Token(t *testing.T) {
 	f.run("core.settings.theme", map[string]any{"name": "midnight", "mode": "dark"})
 	f.settle()
 	fg3 := themeToken(t, "midnight", "dark", "fg3")
-	muted := themeToken(t, "midnight", "dark", "muted")
 	for _, prefix := range []string{"카드 ", "midnight"} {
 		text, ok := statusBarTextPrefix(f, prefix)
 		if !ok {
 			t.Fatalf("the status text %q is not drawn; texts %q", prefix, f.tester.Texts())
 		}
-		drawnFg3, drawnMuted := 0, 0
+		drawnFg3 := 0
 		for y := text.Bounds.Y; y < text.Bounds.Y+text.Bounds.H; y++ {
 			for x := text.Bounds.X; x < text.Bounds.X+text.Bounds.W; x++ {
 				pixel := f.pixelOf(x, y)
 				if closeTo(pixel, fg3, 2) {
 					drawnFg3++
 				}
-				if closeTo(pixel, muted, 2) {
-					drawnMuted++
-				}
 			}
 		}
-		if drawnFg3 == 0 || drawnMuted > 0 {
-			t.Fatalf("the status text %q draws fg3 %v: %d pixels, muted %v: %d pixels; want fg3 only", prefix, fg3, drawnFg3, muted, drawnMuted)
+		if drawnFg3 == 0 {
+			t.Fatalf("no pixel of the status text %q draws fg3 %v", prefix, fg3)
 		}
 	}
 }

@@ -234,14 +234,14 @@ for (const app of Object.values(APPS)) {
     assert.equal(read(join(second.root, ".soksak/settings.json")).mode, "light");
     assert.equal(read(join(config, "settings.json")).mode, "dark");
     const commonWidth = read(join(config, "settings.json")).sidebarWidth;
-    // The sidebar sizes are common only: the project scope disables their sliders and writes no project value.
+    // The sidebar sizes are global: the project scope disables their sliders and writes no project value.
     await press(child, "core.settings-tab.nav", "nav:sets");
     await press(child, "core.settings-tab.nav", "nav:look");
     const projectWidth = await control(child, "core.settings-tab.set", "sidebarWidth", () => true,
       "the project scope shows no sidebarWidth slider");
-    assert.equal(projectWidth.disabled, true, "the project scope enables the common-only sidebarWidth slider");
+    assert.equal(projectWidth.disabled, true, "the project scope enables the global sidebarWidth slider");
     assert.equal(read(join(second.root, ".soksak/settings.json")).sidebarWidth, undefined,
-      "the project scope wrote a common-only sidebarWidth");
+      "the project scope wrote a global sidebarWidth");
     await press(child, "core.settings-tab.nav", "nav:look");
     await child.until("core.settings-tab", (tab) => tab.scope === "project", "Look did not retain the selected project tab");
     await pressScope(child, "common");
