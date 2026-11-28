@@ -1,0 +1,23 @@
+{
+ "description": "The values that core answers for two statuses, in the fixtures of the mygo host tests that name each scenario. A value is the exact text of the status answer, compared with the text that the status returns. The scenario one-card is a window of the default size with one card whose one tab is tab-a of the plugin term; session-open-unshown is a window in which tab-owner has opened the session s-1 of the plugin term and no tab shows it.",
+ "cases": [
+  {
+   "name": "core.grid of one card with one tab",
+   "status": "core.grid",
+   "scenario": "one-card",
+   "value": "{\"fullscreen\":null,\"width\":1186,\"height\":688,\"gap\":12,\"plane\":{\"x\":7,\"y\":81,\"w\":1186,\"h\":688},\"lines\":{\"x\":[0,196,990,1186],\"y\":[0,688]},\"cards\":[{\"fullscreen\":false,\"id\":\"left\",\"x\":0,\"y\":0,\"w\":190,\"h\":688,\"c0\":0,\"c1\":1,\"r0\":0,\"r1\":1,\"fixed\":true,\"width\":190,\"focused\":false,\"pane\":null,\"tabs\":[],\"status\":null,\"notice\":null,\"active\":null,\"acts\":null,\"sidebars\":{},\"parent\":null,\"leader\":false},{\"fullscreen\":false,\"id\":\"main\",\"x\":202,\"y\":0,\"w\":782,\"h\":688,\"c0\":1,\"c1\":2,\"r0\":0,\"r1\":1,\"fixed\":false,\"width\":null,\"focused\":true,\"pane\":0,\"tabs\":[{\"tab\":\"tab-a\",\"plugin\":\"term\",\"title\":\"tab-a\",\"active\":true,\"params\":null,\"label\":null,\"notice\":null,\"footer\":null,\"modified\":false,\"error\":null,\"program\":null}],\"status\":\"\",\"notice\":null,\"active\":\"tab-a\",\"acts\":{\"add\":{\"enabled\":true,\"hidden\":false,\"title\":\"탭 추가\"},\"close\":{\"enabled\":false,\"hidden\":false,\"title\":\"이 자리를 빈틈없이 메울 이웃이 없어 닫을 수 없다\"},\"fit\":\"strip\",\"fullscreen\":{\"enabled\":true,\"hidden\":false,\"title\":\"카드 전체 화면\"},\"group-x\":{\"enabled\":true,\"hidden\":false,\"title\":\"그룹으로 좌우 분할\"},\"group-y\":{\"enabled\":true,\"hidden\":false,\"title\":\"그룹으로 상하 분할\"},\"split-x\":{\"enabled\":true,\"hidden\":false,\"title\":\"좌우로 분할\"},\"split-y\":{\"enabled\":true,\"hidden\":false,\"title\":\"상하로 분할\"},\"tools\":\"bar\"},\"sidebars\":{},\"parent\":null,\"leader\":true},{\"fullscreen\":false,\"id\":\"right\",\"x\":996,\"y\":0,\"w\":190,\"h\":688,\"c0\":2,\"c1\":3,\"r0\":0,\"r1\":1,\"fixed\":true,\"width\":190,\"focused\":false,\"pane\":null,\"tabs\":[],\"status\":null,\"notice\":null,\"active\":null,\"acts\":null,\"sidebars\":{},\"parent\":null,\"leader\":false}],\"groups\":[]}"
+  },
+  {
+   "name": "core.sessions with no session",
+   "status": "core.sessions",
+   "scenario": "one-card",
+   "value": "[]"
+  },
+  {
+   "name": "core.sessions with a session that no tab shows",
+   "status": "core.sessions",
+   "scenario": "session-open-unshown",
+   "value": "[{\"owner\":\"tab-owner\",\"params\":{},\"plugin\":\"term\",\"program\":null,\"session\":\"s-1\",\"shownBy\":null}]"
+  }
+ ]
+}

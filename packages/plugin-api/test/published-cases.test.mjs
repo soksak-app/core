@@ -66,3 +66,12 @@ test("the published view-wire case is the file of docs/spec/cases/view-wire, wit
   const actual = readFileSync(new URL(`../../../packages/plugin-api/contract/view-wire/${name}`, import.meta.url));
   assert.ok(expected.equals(actual), `contract/view-wire/${name} differs from docs/spec/cases/view-wire/${name}`);
 });
+
+// The status value cases of core: the values that core answers for core.grid and core.sessions in its fixtures, so a plugin view fixture
+// feeds the values that core sends.
+test("the published status value cases are the file of docs/spec/cases, with the same bytes", () => {
+  const name = "status-values.json";
+  const expected = readFileSync(new URL(`../../../docs/spec/cases/${name}`, import.meta.url));
+  const actual = readFileSync(new URL(`../contract/${name}`, import.meta.url));
+  assert.ok(expected.equals(actual), `contract/${name} differs from docs/spec/cases/${name}`);
+});

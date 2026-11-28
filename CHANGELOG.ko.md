@@ -84,6 +84,7 @@
 - F1316-39: F1327에 기능 링크를 추가해 완료 항목 검사가 이를 확인한다.
 - F1290-11-1-3: 상태 줄 글자가 두 host에서 선언된 11px mono 글꼴의 bg2 위 fg3임을 확인했다.
 - F1369: plugin API release는 sidecar, layout, tab host와 exposure port의 page-wire contract case를 게시하며, test가 게시된 각 파일을 원본과 비교한다.
+- F1376: plugin API release는 core.grid와 core.sessions의 status 값 case를 게시하며, mygo test가 case마다 명명된 fixture에서 core가 답하는 값과 비교한다.
 - F1372: 설치된 plugin 페이지의 mygo 테스트는 operations 상태에서 plugin을 설치됨으로 두며, 설치되지 않은 페이지를 시험하는 테스트를 더한다. 그 페이지는 이름을 제목과 미리보기 첫 줄에 그린다.
 - F1373: 모든 사이드바 묶음은 목록을 디자인의 side list로 그린다. 행은 카드에 바로 놓이고 최소 44 높이이며 디자인의 grid를 따르므로, 세트 select와 버튼이 두 번째 상자의 32 point 행을 더는 채우지 않는다.
 - F1369: plugin API release는 거부된 tab title의 view-wire case를 게시한다.

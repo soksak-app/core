@@ -2813,6 +2813,13 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1376",
+    implementation: [{ file: "packages/plugin-api/contract/status-values.json", symbol: "core.sessions" }],
+    tests: [{ file: "packages/workbench-mygo/tests/status_value_cases_test.go", id: "The recorded status values are the values that core answers" }],
+    expected: "Each recorded status value is the text that core answers in the fixture named by its case.",
+    levels: ["unit"],
+  },
+  {
     id: "F1372",
     implementation: [{ file: "packages/workbench-mygo/src/components_settings.go", symbol: "drawPluginHead" }],
     tests: [{ file: "packages/workbench-mygo/tests/settings_declared_look_test.go", id: "draws its name and its description once, in the plugin head" }, { file: "packages/workbench-mygo/tests/settings_declared_look_test.go", id: "The page of an uninstalled plugin draws its name twice" }],

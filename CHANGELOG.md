@@ -84,6 +84,7 @@
 - F1316-39: F1327 has a feature link to the pagehide unload test, so the completed-item audit accepts it.
 - F1290-11-1-3: The status bar text is verified as the declared 11px mono font in fg3 on bg2 in both hosts.
 - F1369: The plugin API release publishes the sidecar, layout and page-wire contract cases of the tab host and the exposure port, equal to docs/spec/cases, and a test checks each published file against its source.
+- F1376: The plugin API release publishes the status value cases of core.grid and core.sessions, and a mygo test checks each case against the value that core answers in its named fixture.
 - F1372: The mygo test of the installed plugin page marks the plugin installed in the operations state, and a test covers the uninstalled page, which draws the name in its title and its preview row.
 - F1373: Every sidebar group draws its list as the design's side list: the rows stand directly in the card, at least 44 high, in the grid of the design, so the set select and the buttons no longer fill a 32-point row of a second box.
 - F1369: The plugin API release publishes the view-wire case of the refused tab title.
