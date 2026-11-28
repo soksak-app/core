@@ -699,7 +699,7 @@ Order 컴포넌트는 네 방향의 순서 목록을 카드 하나 안에 그린
 | `fullRule` | `under`, `over`, `none` |
 | `language` | `auto` 또는 애플리케이션 메뉴의 언어(`ko`, `en`) |
 | `sidebarMinWidth`, `sidebarMaxWidth`, `sidebarWidth` | [배치 값](#배치-값) |
-| `viewProcess` | `plugin` 또는 `view`, 전역 범위, 기본값 `plugin`. host가 이후에 만드는 보기의 WebContent 프로세스다. 플러그인의 보기끼리 공유하거나 보기마다 따로 둔다([view 프로세스](plugin-processes.ko.md#view-프로세스)) |
+| `viewProcess` | `plugin`, `view` 또는 `app`, 전역 범위, 기본값 `plugin`. host가 이후에 만드는 보기의 WebContent 프로세스다. 플러그인의 보기끼리 공유하거나, 보기마다 따로 두거나, `app`이면 애플리케이션 전체가 프로세스 하나를 함께 쓴다([view 프로세스](plugin-processes.ko.md#view-프로세스)) |
 | `memorySaver` | 불리언, 전역 범위, 기본값 `true`. [메모리 절약](plugins.ko.md#메모리-절약)이 숨긴 탭을 내린다 |
 | `memorySaverDelay` | 5부터 480까지의 정수(분), 전역 범위, 기본값 120. 탭이 숨겨진 뒤 메모리 절약이 내리기까지의 시간이다. 다른 값은 `Invalid setting memorySaverDelay: <value>`로 거부되며, 변경은 스케줄러를 다시 맞춘다 |
 | `autoDismissProblemToasts` | 불리언, 전역 범위, 기본값 `false`([알림](notifications.ko.md#설정)) |
