@@ -300,6 +300,30 @@ lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-rang
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F1416-1",
+    implementation: [
+      { file: "packages/plugin-api/wire-case.js", symbol: "const chosenOwners = { ...shape.chosenValues, ...shape.chosenPayloads };" },
+      { file: "packages/plugin-api/wire-case.js", symbol: 'return { call: old.call.name === step.call.name ? keep(old.call, step.call, "call") : step.call };' },
+    ],
+    tests: [
+      { file: "packages/workbench/test/page-wire-record-variables.test.mjs", id: "a re-record does not keep a theme variable of setTheme for a different call that carries an object" },
+      { file: "packages/workbench/test/page-wire-record-variables.test.mjs", id: "the reader refuses a case that holds a theme variable as the payload of a call other than setTheme" },
+    ],
+    expected: "A re-record keeps a variable of a call only for the same call name, and the reader refuses a page variable of a chosen payload on a call that does not choose it.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1416",
+    implementation: [
+      { file: "docs/spec/cases/page-wire/settings-system-mode.json", symbol: '"name": "settings-system-mode"' },
+    ],
+    tests: [
+      { file: "packages/workbench/test/settings-system-mode.test.mjs", id: "the system mode shows the appearance that the host reports and follows each published appearance" },
+    ],
+    expected: "The page-wire case settings-system-mode lists the calls that the page sends in their current order, and the test replays it without a step mismatch.",
+    levels: ["unit"],
+  },
+  {
     id: "F1298-2-1",
     implementation: [
       { file: "packages/host/rust/src/documents.rs", symbol: "pub fn capture_result(reply: &str) -> Result<CaptureResult, String> {" },
