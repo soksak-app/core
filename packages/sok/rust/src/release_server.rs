@@ -84,8 +84,12 @@ fn handle(mut stream: TcpStream) {
         "HTTP/1.1 {status}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
         body.len()
     );
-    let _ = stream.write_all(head.as_bytes());
-    let _ = stream.write_all(&body);
+    let written = stream
+        .write_all(head.as_bytes())
+        .and_then(|()| stream.write_all(&body));
+    if let Err(error) = written {
+        eprintln!("release server: the response to {path} was not written: {error}");
+    }
 }
 
 /// The releases list that holds one release with an asset for each plugin release file of the folder of the owner.

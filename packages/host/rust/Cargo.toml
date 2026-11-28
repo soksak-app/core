@@ -161,6 +161,8 @@ windows = { version = "0.62", features = [
 ] }
 
 [dev-dependencies]
+# The plugin tests register their registries with the release server of soksak-sok (src/release_server.rs).
+soksak-sok = { path = "../../sok/rust", features = ["release-server-fixture"] }
 hex = "0.4"
 notify = "8.2"
 

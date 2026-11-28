@@ -4,8 +4,7 @@
 
 #[path = "support/folder.rs"]
 mod folder;
-#[path = "../../../sok/rust/tests/support/github_releases.rs"]
-mod github_releases;
+use soksak_sok::release_server;
 #[path = "support/records.rs"]
 mod records;
 #[path = "support/sidecar_recorder.rs"]
@@ -140,7 +139,7 @@ fn write_held_registry(dir: &Path, socket: &Path, pid_path: &Path, versions: &[&
             "releases": {platform.clone(): {"url": format!("file://{}", path.display()), "sha256": sum}},
         }));
     }
-    let owner = github_releases::register(dir);
+    let owner = release_server::register(dir);
     std::fs::create_dir_all(dir.join("plugins")).unwrap();
     std::fs::create_dir_all(dir.join("sidecars")).unwrap();
     std::fs::write(

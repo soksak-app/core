@@ -7,12 +7,11 @@ use serde_json::{Value, json};
 
 #[path = "support/folder.rs"]
 mod folder;
-#[path = "support/github_releases.rs"]
-mod github_releases;
 #[path = "support/package_release.rs"]
 mod package_release;
 
 use folder::Folder;
+use soksak_sok::release_server;
 
 fn run(args: &[&str]) -> (i32, String, String) {
     let args: Vec<String> = args.iter().map(|arg| arg.to_string()).collect();
@@ -48,7 +47,7 @@ fn write_tree(dir: &Path, files: &[(&str, &str)]) {
 struct Registry {
     dir: Folder,
     _releases: Folder,
-    /// The GitHub owner of the fixture repository of the plugin (github_releases::register).
+    /// The GitHub owner of the fixture repository of the plugin (release_server::register).
     owner: String,
     plugin: (String, String),
     sidecar: (String, String),
@@ -104,7 +103,7 @@ fn registry_tree_with(plugin_json: &str) -> Registry {
         ));
     }
     let dir = Folder::new("registry");
-    let owner = github_releases::register(dir.path());
+    let owner = release_server::register(dir.path());
     let (plugin, sidecar) = (results[0].clone(), results[1].clone());
     let plugin_entry = format!(
         r#"{{"id": "probe", "package": "@scope/plugin-probe", "name": "Probe", "description": "검사용 plugin.",
@@ -154,7 +153,7 @@ fn registry_build_writes_the_installs_of_each_plugin_from_its_releases() {
     assert_eq!(index["format"], json!(4));
     assert_eq!(
         index["plugins"][0]["installs"],
-        json!(github_releases::FIXTURE_DOWNLOADS)
+        json!(release_server::FIXTURE_DOWNLOADS)
     );
 }
 
@@ -349,7 +348,7 @@ fn dependency_tree(plugins: Plugins) -> (Folder, Folder) {
     let platform = soksak_sok::current_platform().expect("platform");
     let releases = Folder::new("registry");
     let dir = Folder::new("registry");
-    let owner = github_releases::register(dir.path());
+    let owner = release_server::register(dir.path());
     for (id, dependencies) in plugins {
         let source = Folder::new("registry");
         let dependencies: serde_json::Map<String, Value> = dependencies

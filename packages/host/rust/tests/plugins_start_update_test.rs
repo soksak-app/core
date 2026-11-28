@@ -3,8 +3,7 @@
 
 #[path = "support/folder.rs"]
 mod folder;
-#[path = "../../../sok/rust/tests/support/github_releases.rs"]
-mod github_releases;
+use soksak_sok::release_server;
 
 use std::path::Path;
 use std::sync::{Arc, Mutex};
@@ -103,7 +102,7 @@ fn write_start_registry(dir: &Path, releases: &[Release]) -> String {
             "sidecars": {},
         }));
     }
-    let owner = github_releases::register(dir);
+    let owner = release_server::register(dir);
     let entry = json!({
         "id": "probe", "package": "plugin-probe", "name": "Probe", "description": "검사용 plugin.",
         "license": "MIT", "repository": format!("https://github.com/{owner}/probe"), "versions": versions,

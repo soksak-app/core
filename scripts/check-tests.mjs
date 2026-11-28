@@ -572,6 +572,13 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1480",
+    expected: "The release server of the Rust tests is the release_server item of soksak-sok, built only by the release-server-fixture feature, which the dev-dependencies of soksak-host and soksak-sok enable, so the host plugin tests serve their registries through the crate and read no path of another package.",
+    implementation: [{ file: "packages/sok/rust/src/release_server.rs", symbol: "pub fn register(dir: &Path) -> String {" }],
+    tests: [{ file: "packages/host/rust/tests/plugins_test.rs", id: "plugins_state_reports_the_registry_and_the_installation" }],
+    levels: ["unit"],
+  },
+  {
     id: "F1456",
     expected: "The page-wire producers of Go and Rust compose a case with its start member: the start steps play first, the case keeps its own variables and filter where it has them, and a start case with a start member or a case that repeats its start steps is refused with the same text in both producers.",
     implementation: [

@@ -2,8 +2,7 @@
 
 #[path = "support/folder.rs"]
 mod folder;
-#[path = "../../../sok/rust/tests/support/github_releases.rs"]
-mod github_releases;
+use soksak_sok::release_server;
 
 use std::ffi::CString;
 use std::io::Write;
@@ -84,7 +83,7 @@ fn pack_fixture(dir: &Path) -> (String, String) {
 fn plugin_registry() -> Registry {
     let (releases, registry) = (folder::Folder::new(), folder::Folder::new());
     let (release, sum) = pack_fixture(releases.path());
-    let owner = github_releases::register(registry.path());
+    let owner = release_server::register(registry.path());
     let entry = json!({
         "id": "probe", "package": "plugin-probe", "name": "Probe", "description": "검사용 plugin.",
         "license": "MIT", "repository": format!("https://github.com/{owner}/probe"),

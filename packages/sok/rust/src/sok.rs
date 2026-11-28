@@ -41,6 +41,8 @@ pub mod plugins;
 mod process;
 pub mod registration;
 mod registry;
+#[cfg(feature = "release-server-fixture")]
+pub mod release_server;
 pub mod replay;
 pub mod replay_inputs;
 pub mod routine;

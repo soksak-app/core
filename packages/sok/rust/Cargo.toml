@@ -11,6 +11,9 @@ gpuikit = []
 diagnostics = []
 # dev selects the .dev identifier, so a debug bundle does not use the data of the installed application.
 dev = []
+# release-server-fixture builds the local GitHub releases server of the registry tests (src/release_server.rs). Only
+# dev-dependencies enable it: the tests of soksak-sok and of soksak-host, so no application or command line build has it.
+release-server-fixture = []
 
 [lib]
 name = "soksak_sok"
@@ -84,6 +87,8 @@ signal-hook = "0.3"
 rustix = { version = "1", features = ["fs"] }
 
 [dev-dependencies]
+# The registry tests use the release server of this crate, which the release-server-fixture feature builds.
+soksak-sok = { path = ".", features = ["release-server-fixture"] }
 # 검사 소유의 TLS server 의 인증서와 server 연결.
 rcgen = "0.14"
 rustls = { version = "0.23", default-features = false, features = ["ring", "std"] }
