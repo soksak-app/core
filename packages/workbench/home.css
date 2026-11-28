@@ -42,6 +42,9 @@ body[data-screen=home] #chromeActs .act[title="우측 사이드바 위치"]{disp
 .home-row__pin[aria-pressed=true],.home-row[data-pinned=true] .home-row__pin{opacity:var(--opaque);color:var(--focus)}
 /* A pinned row shows its removal button too (design: .ln-ra.pinned). */
 .home-row[data-pinned=true] .home-row__remove{opacity:var(--opaque)}
+/* The row buttons are the design's small icon button (.c-btn.sm.icon, 24 points), and their icons stroke 1.6 (.ln-ra svg). */
+.home-row .home-row__pin,.home-row .home-row__remove{width:var(--act-w);height:var(--button-sm-h)}
+.home-row .home-row__pin svg,.home-row .home-row__remove svg{stroke-width:var(--home-icon-stroke)}
 .home-row__confirm{grid-column:1/-1;margin:0;color:var(--fg)}
 .home-row[data-confirm]{grid-template-columns:minmax(0,1fr) auto;background:color-mix(in srgb,var(--no) var(--home-confirm-mix),transparent)}
 .home-row__buttons{display:flex;gap:var(--space-2)}

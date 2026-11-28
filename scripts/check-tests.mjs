@@ -3625,6 +3625,22 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1290-23-14",
+    implementation: [
+      { file: "packages/workbench-mygo/src/components_home.go", symbol: "button.Size(s.metrics.actW, s.metrics.buttonSmH)" },
+      { file: "packages/workbench-mygo/src/shell.go", symbol: "read(\"button-sm-h\", &m.buttonSmH)" },
+      { file: "packages/workbench/home.css", symbol: ".home-row .home-row__pin svg,.home-row .home-row__remove svg{stroke-width:var(--home-icon-stroke)}" },
+    ],
+    tests: [
+      { file: "packages/workbench-mygo/tests/home_row_buttons_test.go", id: "TestTheHomeRowButtonsAreTheDesignSmallIconButton" },
+      { file: "packages/workbench/test/home-row-buttons.test.mjs", id: "the pin button of a row is act-w by button-sm-h, the design's .c-btn.sm.icon" },
+      { file: "packages/workbench/test/home-row-buttons.test.mjs", id: "the remove button of a row is act-w by button-sm-h, the design's .c-btn.sm.icon" },
+      { file: "packages/workbench/test/home-row-buttons.test.mjs", id: "the row button icons stroke with home-icon-stroke of the design (1.6), not the act stroke" },
+    ],
+    expected: "The pin and remove buttons of a project row are 24 points square and their icons stroke 1.6, as the design .c-btn.sm.icon and .ln-ra.",
+    levels: ["unit"],
+  },
+  {
     id: "F1290-23-11",
     implementation: [
       { file: "packages/workbench-mygo/src/components_home.go", symbol: "Padding(0, m.homeSearchPadEnd, 0, m.homeSearchPadStart).Radius(m.homeSearchR).FontSize(m.homeSearchText)" },

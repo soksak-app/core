@@ -254,7 +254,7 @@ func (s *Shell) drawHomePin(c *ui.Context, project projectRecord) {
 	if project.Pinned {
 		name = "pinOn"
 	}
-	button.Size(s.metrics.actW, s.metrics.actH).Center().Radius(s.radiusSmall()).Label(title).Tooltip(title).Children(func() {
+	button.Size(s.metrics.actW, s.metrics.buttonSmH).Center().Radius(s.radiusSmall()).Label(title).Tooltip(title).Children(func() {
 		ui.Icon(c, s.homeIcon(name)).Size(s.metrics.actIcon, s.metrics.actIcon).Shrink(0).TextColor(s.palette.Muted)
 	})
 }
@@ -262,7 +262,7 @@ func (s *Shell) drawHomePin(c *ui.Context, project projectRecord) {
 // drawHomeRemove draws the × button, which runs core.home.confirm with the answer ask and does not remove the project.
 func (s *Shell) drawHomeRemove(c *ui.Context, project projectRecord) {
 	button := s.binder.Press(c, "core.home.remove-ask", "core.home.confirm", project.ID, confirmParam{project.ID, "ask"})
-	button.Size(s.metrics.actW, s.metrics.actH).Center().Radius(s.radiusSmall()).Label("목록에서 빼기").Tooltip("목록에서 빼기").Children(func() {
+	button.Size(s.metrics.actW, s.metrics.buttonSmH).Center().Radius(s.radiusSmall()).Label("목록에서 빼기").Tooltip("목록에서 빼기").Children(func() {
 		ui.Icon(c, s.homeIcon("row-close")).Size(s.metrics.actIcon, s.metrics.actIcon).Shrink(0).TextColor(s.palette.Muted)
 	})
 }
