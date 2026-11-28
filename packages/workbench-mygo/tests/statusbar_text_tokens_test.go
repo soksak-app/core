@@ -1,6 +1,7 @@
 package workbench_test
 
 import (
+	"image/color"
 	"strings"
 	"testing"
 
@@ -248,5 +249,39 @@ func TestTheStatusBarButtonDrawsTheFgTokenOnHover(t *testing.T) {
 	}
 	if drawnFg == 0 {
 		t.Fatalf("the home button draws no fg %v pixel while the pointer is on it", fg)
+	}
+}
+
+// fgPixelsInLastRow counts the pixels of the last row of the element that have the colour fg.
+func fgPixelsInLastRow(f *shellFixture, node ui.ElementNode, fg color.RGBA) int {
+	count := 0
+	y := node.Bounds.Y + node.Bounds.H - 1
+	for x := node.Bounds.X; x < node.Bounds.X+node.Bounds.W; x++ {
+		if closeTo(f.pixelOf(x, y), fg, 2) {
+			count++
+		}
+	}
+	return count
+}
+
+// TestTheHoveredStatusBarButtonIsUnderlined: the label of the hovered button 홈 of the workspace status bar has an underline, which the
+// design draws for .sbar button:hover (settings-36 11.html). The underline is drawn in the last row of the label.
+func TestTheHoveredStatusBarButtonIsUnderlined(t *testing.T) {
+	f := projectWithPlugins(t)
+	f.run("core.settings.theme", map[string]any{"name": "midnight", "mode": "dark"})
+	f.settle()
+	fg := themeToken(t, "midnight", "dark", "fg")
+	home, ok := statusBarText(f, "홈")
+	if !ok {
+		t.Fatalf("the home button of the status bar is not drawn; texts %q", f.tester.Texts())
+	}
+	resting := fgPixelsInLastRow(f, home, fg)
+	f.tester.Move(home.Bounds.X+home.Bounds.W/2, home.Bounds.Y+home.Bounds.H/2)
+	f.settle()
+	home, _ = statusBarText(f, "홈")
+	hovered := fgPixelsInLastRow(f, home, fg)
+	t.Logf("fg pixels in the last row: resting %d, hovered %d", resting, hovered)
+	if hovered <= resting {
+		t.Fatalf("the hovered home button has no underline: %d fg pixels in its last row, resting %d", hovered, resting)
 	}
 }

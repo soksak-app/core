@@ -26,12 +26,17 @@ func (s *Shell) statusText(c *ui.Context, name, text string, color ui.Color) {
 // color color.
 func (s *Shell) statusButton(c *ui.Context, name, command, label string, color ui.Color) {
 	button := s.binder.Press(c, name, command, "", nil).Role(ui.RoleButton).Label(label)
-	// The hover draws the label in the token fg, as the design button of the bar does (settings-36 11.html, .sbar button:hover).
-	if button.Hovered() {
+	// The hover draws the label in the token fg and underlines it, as the design button of the bar does (settings-36 11.html, .sbar
+	// button:hover).
+	hovered := button.Hovered()
+	if hovered {
 		color = s.palette.Fg
 	}
 	button.Children(func() {
-		ui.Text(c, label).SingleLine().Font(s.settingsMono()).FontSize(s.metrics.statusbarText).TextColor(color)
+		text := ui.Text(c, label).SingleLine().Font(s.settingsMono()).FontSize(s.metrics.statusbarText).TextColor(color)
+		if hovered {
+			text = text.Underline()
+		}
 	})
 }
 
