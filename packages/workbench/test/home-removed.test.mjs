@@ -46,6 +46,14 @@ assert.deepEqual(installEnvironment({
 const PROJECT = { id: "prj-a", title: "test", root: "/work/missing", color: "#fff", named: 1, activeSpaceId: "s", spaces: [{ id: "s", title: "SPACE1", layout: fresh() }], settings: {} };
 
 test("the project home asks the folder of a listed project", async () => {
+  // The page connects its settings before the home starts, as the window does: the connection reads the appearance and applies the
+  // theme. The connection runs under this case, so the case holds the appearance read and the setTheme that follows it.
+  const memory = { common: {}, projects: [] };
+  await connectSettings({
+    snapshot: async () => structuredClone(memory),
+    settings: async (id, values) => { memory.common = { ...memory.common, ...values }; },
+    onChange: () => () => {},
+  });
   projects.onSwitch({
     check: checkStoredLayout, save: capture, load: adopt, update: settle,
     retain: async () => {}, presented: async () => {}, empty: async () => {}, settleTabs: async () => true,
