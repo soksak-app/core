@@ -1514,3 +1514,7 @@ mod surface_layout_tests;
 #[cfg(test)]
 #[path = "plugins_starter_test.rs"]
 mod plugins_starter_tests;
+
+#[cfg(test)]
+#[path = "document_capture_test.rs"]
+mod document_capture_tests;
