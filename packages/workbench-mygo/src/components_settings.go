@@ -1095,8 +1095,12 @@ func (s *Shell) drawTextControl(c *ui.Context, control *SettingsControl) {
 			}
 		}
 		if drafted && (field.Submitted() || !field.Focused()) {
-			delete(w.drafts, key)
-			s.runControl(control, value)
+			// A value that the validate line rejects is not stored, as the web Text does: the draft stays with its line and no command runs
+			// (docs/spec/settings.md#controls).
+			if control.validate == nil || control.validate(value) == "" {
+				delete(w.drafts, key)
+				s.runControl(control, value)
+			}
 		}
 	})
 }
