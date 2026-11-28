@@ -863,6 +863,14 @@ pub trait Platform: CoreRootHost + Send + Sync {
         document: Handle,
         reply: Box<dyn FnOnce(String) + Send>,
     ) -> Result<(), String>;
+    /// Writes the still image of the region as a PNG file at path; reply receives the JSON reply of native once, as {path} or {error}.
+    /// Call it on the main thread.
+    fn capture_document(
+        &self,
+        document: Handle,
+        path: &str,
+        reply: Box<dyn FnOnce(String) + Send>,
+    ) -> Result<(), String>;
     /// Measures the elements of the region that match selector with the named CSS properties; reply receives the JSON reply of native
     /// once, as {total, truncated, boxes} or {error}. Call it on the main thread.
     fn box_document(

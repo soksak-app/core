@@ -92,6 +92,12 @@ unsafe extern "C" {
     fn sp_document_appearance(document: *mut c_void, dark: bool);
     fn sp_document_close(document: *mut c_void);
     fn sp_document_query(document: *mut c_void, reply: Event, context: *mut c_void);
+    fn sp_document_capture(
+        document: *mut c_void,
+        path: *const c_char,
+        reply: Event,
+        context: *mut c_void,
+    );
     fn sp_document_boxes(
         document: *mut c_void,
         selector: *const c_char,
@@ -282,6 +288,21 @@ extern "C" fn queried(context: *mut c_void, value: *const c_char) {
 pub fn query(document: Handle, reply: Box<dyn FnOnce(String) + Send>) {
     let receiver = Box::into_raw(Box::new(QueryReceiver(reply)));
     unsafe { sp_document_query(document as *mut c_void, queried, receiver as *mut c_void) };
+}
+
+/// Writes the still image of the region as a PNG file at path; reply receives the JSON reply of native once, as {path} or {error}.
+/// Native reads the path before the call returns, so the C string lives only for the call.
+pub fn capture(
+    document: Handle,
+    path: &str,
+    reply: Box<dyn FnOnce(String) + Send>,
+) -> Result<(), String> {
+    let path = CString::new(path).map_err(|_| "path must not contain a NUL character".to_string())?;
+    let receiver = Box::into_raw(Box::new(QueryReceiver(reply)));
+    unsafe {
+        sp_document_capture(document as *mut c_void, path.as_ptr(), queried, receiver as *mut c_void)
+    };
+    Ok(())
 }
 
 /// Measures the elements of the region that match the selector with the named CSS properties; reply receives the JSON reply of native

@@ -906,6 +906,18 @@ async fn document_query(webview: Webview, request: Argument<documents::Request>)
     .await
 }
 
+/// Starts the still capture of a document region and replies with its capture id (docs/spec/native-surfaces.md#region-capture).
+/// The image arrives later as the document-capture event of the calling surface.
+#[tauri::command]
+async fn document_capture(webview: Webview, request: Argument<documents::Request>) -> Result<String, String> {
+    let Argument(request) = request;
+    blocking(move || {
+        let window = webview.window();
+        documents::capture(&window, &webview, request)
+    })
+    .await
+}
+
 /// Measures the elements of a document region that match a selector (docs/spec/native-surfaces.md#box-query).
 #[tauri::command]
 async fn document_boxes(webview: Webview, request: Argument<documents::BoxRequest>) -> Result<documents::Boxes, String> {

@@ -498,6 +498,14 @@ impl Platform for Darwin {
         document::query(document, reply);
         Ok(())
     }
+    fn capture_document(
+        &self,
+        document: Handle,
+        path: &str,
+        reply: Box<dyn FnOnce(String) + Send>,
+    ) -> Result<(), String> {
+        document::capture(document, path, reply)
+    }
     fn box_document(
         &self,
         document: Handle,
