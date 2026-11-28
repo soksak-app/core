@@ -2,7 +2,7 @@
 // border and radius on its drawn rectangle filled with the color of its level, and its header, the band of head-h at the top of the frame, with
 // the name of the group and the head buttons of the group in the style of the head of a content card.
 import { framePair } from "./card-tools.js";
-import { groupCardElement, groupToolButton, placeGroupCard, setToolIcon } from "./components-cards.js";
+import { drawGroupHead, groupCardElement, groupToolButton, placeGroupCard, setToolIcon } from "./components-cards.js";
 import { CHROME } from "./chrome-metrics.js";
 import { currentGroupLook } from "./settings.js";
 import declaration from "./workbench.json" with { type: "json" };
@@ -132,9 +132,7 @@ export function drawGroupCards(planeEl, tree, rects, { head, fullscreen, focused
     placeGroupCard(el, rect, look.body);
     markHeldFocus(el, tree.focusDistance(id, focused));
     const header = el.querySelector(".group__head");
-    header.style.height = `${head}px`;
-    header.style.backgroundColor = look.head;
-    header.style.borderBottomColor = look.line;
+    drawGroupHead(header, { height: head, background: look.head, line: look.line });
     const name = header.querySelector(".group__name");
     if (name.textContent !== node.name) {
       name.textContent = node.name;

@@ -48,6 +48,13 @@ export function placeGroupCard(el, rect, background) {
   Object.assign(el.style, { left: `${rect.x}px`, top: `${rect.y}px`, width: `${rect.w}px`, height: `${rect.h}px`, background });
 }
 
+/** Draws the header of a group card: its height, its background and the line under it (docs/spec/groups.md#headers). */
+export function drawGroupHead(header, { height, background, line }) {
+  header.style.height = `${height}px`;
+  header.style.backgroundColor = background;
+  header.style.borderBottomColor = line;
+}
+
 /** Creates the button of one head tool of a group header, bound to the command of the tool. */
 export function groupToolButton(tool) {
   const button = document.createElement("button");
