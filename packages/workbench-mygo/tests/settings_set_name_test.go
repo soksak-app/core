@@ -47,3 +47,25 @@ func hasText(f *shellFixture, text string) bool {
 	}
 	return false
 }
+
+// TestAnEmptySetNameDrawsItsLineAsTheTextErrorElement checks that the line under an empty name field is the element
+// core.settings-tab.text-error of the set title, as the web draws it (packages/workbench/settings-components.js helpLine), so that
+// the element is exposed and read by a test.
+func TestAnEmptySetNameDrawsItsLineAsTheTextErrorElement(t *testing.T) {
+	f := opened(t)
+	f.run("core.settings-tab.nav", map[string]any{"page": "sets"})
+	f.click("core.settings-tab.create", "")
+	f.run("core.focus.set", map[string]any{"name": "core.settings-tab.set-title", "index": 0})
+	f.settle()
+	for range 4 {
+		f.tester.Key(0, ui.KeyBackspace)
+		f.settle()
+	}
+	lines := exposedNodesOf(f.tester.ElementTree(), "core.settings-tab.text-error")
+	if len(lines) != 1 {
+		t.Fatalf("the empty name has %d core.settings-tab.text-error elements, want 1; the texts are %q", len(lines), f.tester.Texts())
+	}
+	if !hasText(f, "이름이 필요하다.") {
+		t.Fatalf("the element does not draw the line 이름이 필요하다.; the texts are %q", f.tester.Texts())
+	}
+}

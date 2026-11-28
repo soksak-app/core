@@ -165,7 +165,7 @@ func (s *Shell) sectionLoaded(id string) bool {
 func (s *Shell) setEditor(b *settingsBuilder, set StoredSet, scope string) {
 	update := map[string]any{"id": set.ID, "scope": scope}
 	title := b.add(SettingsControl{Name: "core.settings-tab.set-title", Key: text("title:" + set.ID), Value: text(set.Title), Command: settingCommand("core.settings.sets.update", update),
-		kind: controlText, param: "title", maxLength: setTitleMax, emptyLine: "이름이 필요하다."})
+		kind: controlText, param: "title", maxLength: setTitleMax, validate: emptyNameLine})
 	layout := b.add(SettingsControl{Name: "core.settings-tab.layout", Key: text("layout:" + set.ID), Value: text(set.Layout), Options: []string{"list", "tabs"},
 		Command: settingCommand("core.settings.sets.update", update), kind: choiceKind(2), param: "layout", labels: map[string]string{"list": "목록", "tabs": "탭"}})
 	rows := []settingsRow{{name: "이름", controls: []*SettingsControl{title}}, {name: "배치", controls: []*SettingsControl{layout}}}
@@ -227,4 +227,13 @@ func (s *Shell) missingNotes(b *settingsBuilder, set StoredSet) []*SettingsContr
 		notes = append(notes, b.add(note))
 	}
 	return notes
+}
+
+// emptyNameLine is the line under the name field of a set while its text is blank; the web Text draws the same line
+// (packages/workbench/settings-components.js setTitle).
+func emptyNameLine(value string) string {
+	if strings.TrimSpace(value) == "" {
+		return "이름이 필요하다."
+	}
+	return ""
 }

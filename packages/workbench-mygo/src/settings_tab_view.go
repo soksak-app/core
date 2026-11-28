@@ -138,8 +138,9 @@ type SettingsControl struct {
 	kind controlKind
 	// missingTip is the tooltip of a section chip whose plugin is not loaded (docs/spec/plugins.md#missing-plugins).
 	missingTip string
-	// emptyLine is the line under a text field while its text is empty; empty means no line (docs/spec/settings.md#sidebar-sets).
-	emptyLine  string
+	// validate gives the line under a text field for the value that it shows, as the validate of the web Text does; an empty message
+	// means no line (docs/spec/settings.md#sidebar-sets).
+	validate   func(value string) string
 	title      string            // the title of a button, which shows as its tip while the pointer rests on it (docs/spec/settings.md#pages)
 	param      string            // the parameter that takes the value of the control
 	labels     map[string]string // the text of each option

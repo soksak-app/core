@@ -2,8 +2,10 @@ package workbench
 
 import (
 	"fmt"
+	"regexp"
 	"slices"
 	"strconv"
+	"unicode/utf16"
 )
 
 // The renderer of a declared settings page (docs/spec/settings.md#declarations), the mygo form of packages/workbench/settings-declared.js.
@@ -234,6 +236,7 @@ func (s *Shell) declaredControl(b *settingsBuilder, item DeclaredItem, key strin
 		if item.Kind == "address" {
 			control := s.textField(b, key, 2048)
 			control.mono = true
+			control.validate = addressLine
 			return control, nil
 		}
 		return s.textField(b, key, item.MaxLength), nil
@@ -378,4 +381,17 @@ func checkDrawn(plugin string, page DeclaredPage) error {
 		}
 	}
 	return nil
+}
+
+// addressRule is the address of a setting as the web checks it (packages/plugin-api/index.js isSettingAddress): an empty value, or an
+// http or https address with a host and at most 2048 characters.
+var addressRule = regexp.MustCompile(`(?i)^https?://[^/]`)
+
+// addressLine is the line under an address field for a value: an address that does not match the rule shows the line of the web
+// Text (ADDRESS_ERROR in packages/workbench/settings-components.js).
+func addressLine(value string) string {
+	if value == "" || len(utf16.Encode([]rune(value))) <= 2048 && addressRule.MatchString(value) {
+		return ""
+	}
+	return "http:// 또는 https:// 로 시작"
 }

@@ -1070,8 +1070,10 @@ func (s *Shell) drawTextControl(c *ui.Context, control *SettingsControl) {
 			w.drafts[key] = value
 			drafted = true
 		}
-		if control.emptyLine != "" && strings.TrimSpace(value) == "" {
-			ui.Text(c, control.emptyLine).Wrap().FontSize(s.textSmall()).TextColor(s.palette.Muted)
+		if control.validate != nil {
+			if message := control.validate(value); message != "" {
+				ui.Text(s.binder.Name(c, "core.settings-tab.text-error", key), message).Wrap().FontSize(s.textSmall()).TextColor(s.palette.Muted)
+			}
 		}
 		if drafted && (field.Submitted() || !field.Focused()) {
 			delete(w.drafts, key)

@@ -15,6 +15,8 @@
 - F1217-9-2-6: workbench test 파일 여덟 개가 fixture plugin의 maker를 적어, plugin manifest가 요구하는 대로 fixture가 load된다.
 - F1217-9-2-1-1: plugin-api의 page identity 테스트 fixture가 설치 검사가 요구하는 maker를 가진다.
 - F1217-9-2-5: packages/workbench/test와 packages/plugin-api/test의 test fixture manifest가 maker soksak fixtures를 적어, 62개 test file이 더 이상 maker is required로 실패하지 않는다.
+- F1334-5: mygo Text 필드가 validate 줄을 core.settings-tab.text-error로 그린다. 빈 세트 이름과 http 또는 https 주소가 아닌 주소에 web Text의 메시지를 쓴다.
+- F1250-4-13-2: mygo가 plugin page의 Status component를 행, badge, 고치기 동작과 함께 그린다.
 - F1334-2: plugin page의 Search는 명령을 key로 하는 element core.settings-tab.item-search다(spec대로).
 - F1334-1: 맞는 프로젝트가 없는 git 주소에 홈이 spec대로 clone 버튼을 보인다.
 - F1334: 공유 exposure 사본이 선언한 설정과 홈 element의 mygo 대응을 등록했다(F1334-1부터 F1334-5).
