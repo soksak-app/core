@@ -405,6 +405,26 @@ func (h *Host) DocumentBoxes(ctx context.Context, reqJSON json.RawMessage) (Docu
 	return s.boxDocument(uint64(s.window.ID()), req.DocumentRequest, req.Selector, req.Properties)
 }
 
+// DocumentCapture starts a still capture of a document region and replies with its id; the result arrives as the
+// document-capture event (docs/spec/native-surfaces.md#region-capture).
+func (h *Host) DocumentCapture(ctx context.Context, reqJSON json.RawMessage) (DocumentCaptureReply, error) {
+	req, err := argument[DocumentCaptureRequest]("request", reqJSON)
+	if err != nil {
+		return DocumentCaptureReply{}, err
+	}
+	s, err := h.surface(ctx)
+	if err != nil {
+		return DocumentCaptureReply{}, err
+	}
+	// The window of the call names the surface that answered the call, so the view id is the id of the calling window.
+	win, _ := frontendOf(ctx)
+	id, err := s.captureDocument(uint64(win.ID()), req.DocumentRequest, req.Options)
+	if err != nil {
+		return DocumentCaptureReply{}, err
+	}
+	return DocumentCaptureReply{ID: id}, nil
+}
+
 // DocumentQuery answers the media, capture and form state of a document region (docs/spec/plugins.md#memory-saver).
 func (h *Host) DocumentQuery(ctx context.Context, reqJSON json.RawMessage) (DocumentReport, error) {
 	req, err := argument[DocumentRequest]("request", reqJSON)
@@ -777,6 +797,16 @@ func runNative(s *Surfaces, viewID uint64, call nativeCall) (any, error) {
 			return nil, err
 		}
 		return s.boxDocument(viewID, req.DocumentRequest, req.Selector, req.Properties)
+	case "DocumentCapture":
+		var req DocumentCaptureRequest
+		if err := nativeArgs(call, nativeArg{"request", &req}); err != nil {
+			return nil, err
+		}
+		id, err := s.captureDocument(viewID, req.DocumentRequest, req.Options)
+		if err != nil {
+			return nil, err
+		}
+		return DocumentCaptureReply{ID: id}, nil
 	case "DocumentAttach", "DocumentLoad", "DocumentZoom", "DocumentGo", "DocumentPost", "DocumentDetach", "DocumentSubscribe", "DocumentUnsubscribe":
 		var req DocumentRequest
 		if err := nativeArgs(call, nativeArg{"request", &req}); err != nil {
