@@ -66,6 +66,27 @@ function sessionReply(where, reply, session) {
 
 const PROGRAM_STATES = ["idle", "working", "blocked"];
 
+/**
+ * Checks the env of core.session.open before any request: each item is {name, value} with a name that is a non-empty text without = or NUL,
+ * a value that is a string without NUL, and a name that no earlier item gives. A refusal names the variable and never its value
+ * (docs/spec/plugins.md#owned-sessions).
+ */
+function checkEnv(env) {
+  const names = new Set();
+  env.forEach((item, index) => {
+    const name = item?.name;
+    if (item === null || typeof item !== "object" || Array.isArray(item) || typeof name !== "string" || name === "" || /[=\0]/.test(name)) {
+      throw new Error(`core.session.open env[${index}] name must be a non-empty text without = or NUL`);
+    }
+    const unknown = Object.keys(item).filter((key) => key !== "name" && key !== "value").sort();
+    if (unknown.length > 0) throw new Error(`core.session.open env[${index}] has unknown member ${unknown[0]}`);
+    if (typeof item.value !== "string") throw new Error(`core.session.open env ${name} value must be a string`);
+    if (item.value.includes("\0")) throw new Error(`core.session.open env ${name} value must not contain NUL`);
+    if (names.has(name)) throw new Error(`core.session.open env ${name} is given twice`);
+    names.add(name);
+  });
+}
+
 /** The status core.sessions: each open session with its plugin, owner surface, showing tab (or null) and program state (or null). */
 export const ownedSessionsState = () => [...sessions.values()].map(({ session, plugin: id, owner, shownBy, program, params }) =>
   ({ session, plugin: id, owner, shownBy, program, params }));
@@ -74,25 +95,50 @@ export const ownedSessionsState = () => [...sessions.values()].map(({ session, p
  * core.session.open: the caller surface opens a session of the named plugin with the size and the params. The page names the session with a
  * creation identifier, so the sidecar returns the same session for a repeated request. Resolves with {session}.
  */
-export async function openOwnedSession({ plugin: id, params, size }, surface) {
+export async function openOwnedSession({ plugin: id, params, size, env, deferred }, surface) {
+  if (env !== undefined) checkEnv(env);
   if (!hasPlugin(id)) throw new Error(`plugin ${id} is not loaded`);
   const sidecar = plugin(id).sessions;
   if (!sidecar) throw new Error(`plugin ${id} declares no sessions`);
   if (surface === undefined) throw new Error("core.session.open requires the surface of its caller");
   if (!isSize(size)) throw new Error(SIZE_REFUSAL);
   const creation = crypto.randomUUID();
-  // default: an open without params sends null, the value of an absent parameter set.
-  const reply = await ownerSend(sidecar, surface, { operation: "open", session: { creation }, plugin: id, size: sizeBody(size), params: params ?? null });
+  // default: an open without params sends null, the value of an absent parameter set. env and deferred are sent only when the request gives them.
+  const body = { operation: "open", session: { creation }, plugin: id, size: sizeBody(size), params: params ?? null };
+  if (env !== undefined) body.env = env;
+  if (deferred === true) body.deferred = true;
+  const reply = await ownerSend(sidecar, surface, body);
   const failure = ownedReplyFailure("core.session.open", reply);
   if (failure) throw failure;
   if (typeof reply?.session !== "string" || reply.session === "" || reply.creation !== creation) {
     throw new Error(`core.session.open: the sidecar reply names no session of creation ${creation}`);
   }
   // default: an open without params records null, the value that the sidecar received.
-  sessions.set(reply.session, { session: reply.session, plugin: id, owner: surface, shownBy: null, program: null, params: params ?? null, sidecar, size: sizeBody(size), pending: null });
+  sessions.set(reply.session, { session: reply.session, plugin: id, owner: surface, shownBy: null, program: null, params: params ?? null, sidecar, size: sizeBody(size), pending: null, deferred: deferred === true, started: deferred !== true });
   listenOwner(surface, windowSidecar(sidecar));
   emitEvent("info", "workbench.session.open", { session: reply.session, plugin: id, owner: surface, size: sizeBody(size) });
   return { session: reply.session };
+}
+
+/**
+ * core.session.start: the owner starts the process of a session that it opened deferred, once. A failed start may be asked again.
+ * Resolves with {session}.
+ */
+export async function startOwnedSession({ session }, surface) {
+  const entry = requireSession(session);
+  if (surface === undefined) throw new Error("core.session.start requires the surface of its caller");
+  if (surface !== entry.owner) throw new Error(`surface ${surface} does not own session ${session}`);
+  if (!entry.deferred) throw new Error("session is not deferred");
+  if (entry.started) throw new Error("session already started");
+  // The start is marked before its request, so a second start while this one waits is refused as already started.
+  entry.started = true;
+  try {
+    sessionReply("core.session.start", await ownerSend(entry.sidecar, entry.owner, { operation: "start", session }), session);
+  } catch (error) {
+    entry.started = false;
+    throw error;
+  }
+  return { session };
 }
 
 /**
@@ -428,7 +474,7 @@ export async function reconcileOwnedSessions() {
         if (declared && tabs.has(item.surface)) {
           // A program reports its state only when it changes, so the adopted session takes the state that the sidecar kept.
           const program = item.program === null ? null : { state: item.program };
-          sessions.set(item.session, { session: item.session, plugin: item.plugin, owner: item.surface, shownBy: null, program, params: item.params, sidecar: name, size: sizeBody(item.size), pending: null });
+          sessions.set(item.session, { session: item.session, plugin: item.plugin, owner: item.surface, shownBy: null, program, params: item.params, sidecar: name, size: sizeBody(item.size), pending: null, deferred: false, started: true });
           listenOwner(item.surface, windowSidecar(name));
           continue;
         }

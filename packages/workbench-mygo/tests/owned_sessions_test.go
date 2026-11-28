@@ -223,7 +223,7 @@ func (f *ownedFixture) open(owner, plugin string, params string, size workbench.
 	var session string
 	var got error
 	answered := false
-	f.sessions.Open(owner, plugin, json.RawMessage(params), size, func(id string, err error) {
+	f.sessions.Open(owner, plugin, json.RawMessage(params), size, nil, false, func(id string, err error) {
 		session, got, answered = id, err, true
 	})
 	f.pending.drain(f.t)
@@ -537,7 +537,7 @@ func TestMountedOwnerSendsItsRequestsThroughItsView(t *testing.T) {
 	var session string
 	var got error
 	answered := false
-	f.sessions.Open("owner-tab", "terminal", json.RawMessage(`{}`), cardSize, func(id string, err error) { session, got, answered = id, err, true })
+	f.sessions.Open("owner-tab", "terminal", json.RawMessage(`{}`), cardSize, nil, false, func(id string, err error) { session, got, answered = id, err, true })
 	f.pending.drain(f.t)
 	if !answered || got != nil || session != "s-9" {
 		t.Fatalf("open = %q, %v, answered %v", session, got, answered)
@@ -583,7 +583,7 @@ func TestWindowCloseKeepsTheSessionAndTheReopenedWindowReattachesIt(t *testing.T
 	}
 	var session string
 	answered := false
-	f.sessions.Open("owner-tab", "terminal", json.RawMessage(`{}`), cardSize, func(id string, err error) { session, answered = id, true })
+	f.sessions.Open("owner-tab", "terminal", json.RawMessage(`{}`), cardSize, nil, false, func(id string, err error) { session, answered = id, true })
 	f.pending.drain(t)
 	if !answered || session != "s-7" {
 		t.Fatalf("open = %q, answered %v", session, answered)

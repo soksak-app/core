@@ -142,9 +142,11 @@ func (s *Shell) ownedPorts() OwnedPorts {
 // registerOwnedSessions registers the owned-session commands and the status core.sessions (docs/spec/plugins.md#owned-sessions).
 func (s *Shell) registerOwnedSessions() {
 	type sessionParam struct {
-		Plugin string          `json:"plugin"`
-		Params json.RawMessage `json:"params"`
-		Size   Size            `json:"size"`
+		Plugin   string          `json:"plugin"`
+		Params   json.RawMessage `json:"params"`
+		Size     Size            `json:"size"`
+		Env      json.RawMessage `json:"env"`
+		Deferred bool            `json:"deferred"`
 	}
 	s.registry.CommandLaterOnSurface("core.session.open", func(raw json.RawMessage, surface string, answer func(any, error)) {
 		value, err := params[sessionParam](raw)
@@ -156,12 +158,33 @@ func (s *Shell) registerOwnedSessions() {
 			answer(nil, fmt.Errorf("core.session.open needs the surface of its caller"))
 			return
 		}
-		s.owned.Open(surface, value.Plugin, value.Params, value.Size, func(session string, err error) {
+		s.owned.Open(surface, value.Plugin, value.Params, value.Size, value.Env, value.Deferred, func(session string, err error) {
 			if err != nil {
 				answer(nil, err)
 				return
 			}
 			answer(map[string]string{"session": session}, nil)
+		})
+	})
+	type startParam struct {
+		Session string `json:"session"`
+	}
+	s.registry.CommandLaterOnSurface("core.session.start", func(raw json.RawMessage, surface string, answer func(any, error)) {
+		value, err := params[startParam](raw)
+		if err != nil {
+			answer(nil, fmt.Errorf("core.session.start: %w", err))
+			return
+		}
+		if surface == "" {
+			answer(nil, fmt.Errorf("core.session.start needs the surface of its caller"))
+			return
+		}
+		s.owned.Start(surface, value.Session, func(err error) {
+			if err != nil {
+				answer(nil, err)
+				return
+			}
+			answer(map[string]string{"session": value.Session}, nil)
 		})
 	})
 	type resizeParam struct {

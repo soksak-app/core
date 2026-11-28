@@ -58,3 +58,22 @@ func TestTheTranscriptWritesASecretValueAsTheSecretMark(t *testing.T) {
 		t.Fatalf("the transcript sent %q, want %q", lines, want)
 	}
 }
+
+// The env member of the open body of an owned session is a secret value, so a sidecar request line writes it as the secret mark
+// (docs/spec/persistent-services.md#owned-session-messages).
+func TestTheTranscriptWritesTheEnvOfAnOwnedSessionOpenAsTheSecretMark(t *testing.T) {
+	var lines []string
+	var sent []func()
+	transcript := NewTranscript(func(line string, done func()) {
+		lines = append(lines, line)
+		sent = append(sent, done)
+	})
+	transcript.Set(true)
+	body := map[string]any{"operation": "open", "env": []any{map[string]any{"name": "TOKEN", "value": "SECRET-VALUE"}}}
+	transcript.Record("sidecarSend", map[string]any{"sidecar": "@scope/x", "surface": "tab-owner", "body": body, "cids": []string{"c1"}, "answer": true}, map[string]any{"session": "s-1"}, nil)
+	sent[0]()
+	want := []string{`host sidecarSend {"answer":true,"body":{"env":"<secret>","operation":"open"},"cids":["c1"],"sidecar":"@scope/x","surface":"tab-owner"} -> {"session":"s-1"}`}
+	if !slices.Equal(lines, want) {
+		t.Fatalf("the transcript sent %q, want %q", lines, want)
+	}
+}

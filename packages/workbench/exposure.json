@@ -4453,7 +4453,7 @@
       },
       {
         "name": "core.session.open",
-        "description": "Opens an owned session of plugin with params in a size of the width and height of a card in points and the backing scale of the window, owned by the calling surface, which the sidecar of the plugin opens; the result is {session}. The session opens with its size whatever the occlusion of the window (docs/spec/plugins.md#owned-sessions).",
+        "description": "Opens an owned session of plugin with params in a size of the width and height of a card in points and the backing scale of the window, owned by the calling surface, which the sidecar of the plugin opens; the result is {session}. The session opens with its size whatever the occlusion of the window. env is the secret environment of the session, and deferred holds the session until core.session.start (docs/spec/plugins.md#owned-sessions).",
         "params": {
           "type": "object",
           "properties": {
@@ -4467,9 +4467,25 @@
                 "scale": { "type": "number" }
               },
               "required": ["width", "height", "scale"]
-            }
+            },
+            "env": { "type": "array", "secret": true },
+            "deferred": { "type": "boolean" }
           },
           "required": ["plugin", "size"]
+        },
+        "result": {
+          "type": "object",
+          "properties": { "session": { "type": "string" } },
+          "required": ["session"]
+        }
+      },
+      {
+        "name": "core.session.start",
+        "description": "Starts the process of a session that core.session.open opened deferred. Only the owner starts it, once; the result is {session} (docs/spec/plugins.md#owned-sessions).",
+        "params": {
+          "type": "object",
+          "properties": { "session": { "type": "string" } },
+          "required": ["session"]
         },
         "result": {
           "type": "object",

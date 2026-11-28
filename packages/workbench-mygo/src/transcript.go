@@ -38,23 +38,24 @@ func (t *Transcript) Record(name string, argument, value any, failure error) {
 	if !t.recording || failure != nil || unrecordedCalls[name] {
 		return
 	}
-	argument = withSecretMarks(argument, secretPayloadMembers[name])
-	value = withSecretMarks(value, secretAnswerMembers[name])
+	argument = withSecretMarks(argument, secretPayloadPaths[name])
+	value = withSecretMarks(value, secretAnswerPaths[name])
 	t.waiting = append(t.waiting, fmt.Sprintf("host %s %s -> %s", name, transcriptValue(argument), transcriptValue(value)))
 	t.next()
 }
 
-// The members of host calls that carry a secret value (docs/spec/logging.md, docs/spec/settings.md#secret-settings): the members of
-// the argument of a call and of its answer.
+// The members of host calls that carry a secret value (docs/spec/logging.md, docs/spec/settings.md#secret-settings): each path names a
+// member of the argument of a call or of its answer. The member at the end of a path is replaced, and the others are the objects that
+// hold it. The env member of an owned session open body is a secret value (docs/spec/persistent-services.md#owned-session-messages).
 var (
-	secretPayloadMembers = map[string][]string{"secretSet": {"value"}}
-	secretAnswerMembers  = map[string][]string{"secretGet": {"value"}}
+	secretPayloadPaths = map[string][][]string{"secretSet": {{"value"}}, "sidecarSend": {{"body", "env"}}, "viewSidecarSend": {{"body", "env"}}}
+	secretAnswerPaths  = map[string][][]string{"secretGet": {{"value"}}}
 )
 
-// withSecretMarks returns value with each named member replaced by host.SecretMark when value is an object that has the member.
-// A value that cannot be encoded is replaced by null, so nothing of it is written.
-func withSecretMarks(value any, members []string) any {
-	if len(members) == 0 {
+// withSecretMarks returns value with the member at each path replaced by host.SecretMark, for each object along the path that has the
+// member. A value that cannot be encoded is replaced by null, so nothing of it is written.
+func withSecretMarks(value any, paths [][]string) any {
+	if len(paths) == 0 {
 		return value
 	}
 	text, err := json.Marshal(value)
@@ -65,12 +66,25 @@ func withSecretMarks(value any, members []string) any {
 	if json.Unmarshal(text, &object) != nil || object == nil {
 		return value
 	}
-	for _, member := range members {
-		if _, ok := object[member]; ok {
-			object[member] = host.SecretMark
-		}
+	for _, path := range paths {
+		markSecretPath(object, path)
 	}
 	return object
+}
+
+// markSecretPath replaces the member at path of object with host.SecretMark, when each object along the path has the member.
+func markSecretPath(object map[string]any, path []string) {
+	value, has := object[path[0]]
+	if !has {
+		return
+	}
+	if len(path) == 1 {
+		object[path[0]] = host.SecretMark
+		return
+	}
+	if inner, ok := value.(map[string]any); ok {
+		markSecretPath(inner, path[1:])
+	}
 }
 
 // next sends the first waiting line unless a line is being sent.

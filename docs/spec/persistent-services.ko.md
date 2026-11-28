@@ -36,7 +36,7 @@
 - `{operation: "paste", session, text}`는 같은 소유자의 세션 프로그램에 문자열 text를 한 번의 paste로 준다. 프로그램이 bracketed paste mode를 켰으면 사이드카가 이를 bracket한다. 응답 body는 `{session}`이다.
 - `{operation: "read", session}`은 같은 소유자의 세션 화면을 사이드카에 요청한다. 응답 body는 `{from, rows, cursor}`다. `from`은 첫 행의 absolute line number로, `screen.read`의 `from`과 같은 번호 체계를 따른다([화면 메시지](#화면-메시지)). `rows`는 보이는 행의 텍스트 문자열 배열이며 위쪽 행이 먼저다. `cursor`는 `{row, column}`으로, `rows`에서 커서의 0부터 세는 행과 열이다. `{operation: "read", session, from, count}`는 absolute line number `from`부터 retained rows `count`개를 요청하며, 번호와 범위는 `screen.read`의 `from`과 `count`와 같다([화면 메시지](#화면-메시지)). 응답 body는 `{from, count, rows}`이고, retained rows 밖의 범위에는 error로 답하며 행을 보내지 않는다. core는 멤버 `error`가 없으면 이 body를 바꾸지 않고 넘기며, `from`이 없거나 0 이상의 정수가 아닌 화면 응답은 `core.session.read: the sidecar reply from must be an integer of 0 or more`로 거부한다.
 
-`open` 메시지는 `core.session.open`이 `env`를 준 경우에만 `env` 멤버를, `deferred`가 true인 경우에만 `deferred` 멤버를 가진다. core는 각 멤버를 바꾸지 않고 보내며, 다른 멤버에는 비밀 값이 없다. sidecar는 `env`를 메모리에만 보관하고 어떤 기록에도 쓰지 않는다.
+`open` 메시지는 `core.session.open`이 `env`를 준 경우에만 `env` 멤버를, `deferred`가 true인 경우에만 `deferred` 멤버를 가진다. core는 각 멤버를 바꾸지 않고 보내며, 다른 멤버에는 비밀 값이 없다. 진단 transcript는 `sidecarSend`와 `viewSidecarSend` 줄의 body에 있는 `env` 멤버를 `<secret>`으로 쓴다([로깅](logging.ko.md)). sidecar는 `env`를 메모리에만 보관하고 어떤 기록에도 쓰지 않는다.
 
 core는 `core.session.submit {session, text}`를 같은 세션에 대한 두 요청으로 구현하며 순서는 다음과 같다. text의 `paste`를 보내고, paste의 응답 뒤에 text `"\r"`(Enter)의 `input`을 보낸다. CR이나 LF가 있는 text는 어떤 요청도 보내기 전에 거부하므로 줄 끝은 Enter뿐이다. 이 규칙은 선언된 submit 명령([명령줄](cli.md#commands))과 같다.
 

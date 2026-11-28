@@ -64,3 +64,15 @@ test("core.session.resize and core.session.end refuse a session that is not open
   await assert.rejects(registry.run("core.session.end", { session: "fixture-missing" }),
     /session fixture-missing is not open/);
 });
+
+test("core.session.open refuses an env value that is not a string, naming its variable and not its value", async () => {
+  await assert.rejects(registry.run("core.session.open", { plugin: PLAIN, params: {}, size: { width: 80, height: 24, scale: 2 },
+    env: [{ name: "TOKEN", value: 7 }] }), (error) => {
+    assert.equal(error.message, "core.session.open env TOKEN value must be a string");
+    return true;
+  });
+});
+
+test("core.session.start refuses a session that is not open", async () => {
+  await assert.rejects(registry.run("core.session.start", { session: "fixture-missing" }), /session fixture-missing is not open/);
+});

@@ -84,6 +84,8 @@ type OwnedSession struct {
 	Program string
 	// Params are the decoded parameters of the open request, which the sidecar stores and lists; nil when the open named none.
 	Params any
+	// Deferred is true when the open held the session until its start, and Started is true once the process of the session was asked to start.
+	Deferred, Started bool
 }
 
 // OwnedSessions holds the owned sessions of a window (docs/spec/plugins.md#owned-sessions). A session is open from its open reply until
@@ -111,9 +113,58 @@ func NewOwnedSessions(ports OwnedPorts) *OwnedSessions {
 	return &OwnedSessions{ports: ports, sessions: map[string]*OwnedSession{}, pending: map[string]Size{}, listens: map[string]*ownedListen{}}
 }
 
-// Open opens a session of plugin that owner owns, with the size and the parameters params. It answers with the session
-// identifier that the service allocated (docs/spec/persistent-services.md#owned-session-messages).
-func (o *OwnedSessions) Open(owner, plugin string, params json.RawMessage, size Size, answer func(session string, err error)) {
+// sessionEnv checks the env of core.session.open and returns it as the open message sends it, or nil when the request gives none. A
+// refusal names the variable and never its value (docs/spec/plugins.md#owned-sessions). The checks are those of checkEnv in
+// packages/workbench/owned-sessions.js, in the same order and with the same texts.
+func sessionEnv(raw json.RawMessage) (any, error) {
+	if len(raw) == 0 {
+		return nil, nil
+	}
+	var items []any
+	if err := json.Unmarshal(raw, &items); err != nil || items == nil {
+		return nil, errors.New("core.session.open env must be an array")
+	}
+	names := map[string]bool{}
+	for index, item := range items {
+		object, _ := item.(map[string]any)
+		name, named := object["name"].(string)
+		if !named || name == "" || strings.ContainsAny(name, "=\x00") {
+			return nil, fmt.Errorf("core.session.open env[%d] name must be a non-empty text without = or NUL", index)
+		}
+		var unknown []string
+		for key := range object {
+			if key != "name" && key != "value" {
+				unknown = append(unknown, key)
+			}
+		}
+		if len(unknown) > 0 {
+			sort.Strings(unknown)
+			return nil, fmt.Errorf("core.session.open env[%d] has unknown member %s", index, unknown[0])
+		}
+		value, valued := object["value"].(string)
+		if !valued {
+			return nil, fmt.Errorf("core.session.open env %s value must be a string", name)
+		}
+		if strings.Contains(value, "\x00") {
+			return nil, fmt.Errorf("core.session.open env %s value must not contain NUL", name)
+		}
+		if names[name] {
+			return nil, fmt.Errorf("core.session.open env %s is given twice", name)
+		}
+		names[name] = true
+	}
+	return items, nil
+}
+
+// Open opens a session of plugin that owner owns, with the size, the parameters params, the secret environment env (nil when none) and
+// deferred, which holds the session until Start. It answers with the session identifier that the service allocated
+// (docs/spec/persistent-services.md#owned-session-messages).
+func (o *OwnedSessions) Open(owner, plugin string, params json.RawMessage, size Size, envRaw json.RawMessage, deferred bool, answer func(session string, err error)) {
+	env, err := sessionEnv(envRaw)
+	if err != nil {
+		answer("", err)
+		return
+	}
 	name, declared := o.ports.Sidecar(plugin)
 	if !declared {
 		answer("", fmt.Errorf("plugin %s declares no sessions", plugin))
@@ -138,6 +189,13 @@ func (o *OwnedSessions) Open(owner, plugin string, params json.RawMessage, size 
 	}
 	creation := o.ports.Random()
 	body := map[string]any{"operation": "open", "session": map[string]any{"creation": creation}, "plugin": plugin, "size": size.body(), "params": params}
+	// env and deferred are sent only when the request gives them.
+	if env != nil {
+		body["env"] = env
+	}
+	if deferred {
+		body["deferred"] = true
+	}
 	o.request(o.ports.Port(name), owner, body, func(reply json.RawMessage, err error) {
 		if err != nil {
 			answer("", err)
@@ -155,7 +213,7 @@ func (o *OwnedSessions) Open(owner, plugin string, params json.RawMessage, size 
 			answer("", fmt.Errorf("the open reply of plugin %s names no session of creation %s", plugin, creation))
 			return
 		}
-		o.add(&OwnedSession{Session: answered.Session, Plugin: plugin, Owner: owner, Size: size, Params: decoded})
+		o.add(&OwnedSession{Session: answered.Session, Plugin: plugin, Owner: owner, Size: size, Params: decoded, Deferred: deferred, Started: !deferred})
 		o.ports.Emit("info", "workbench.session.open", map[string]any{"session": answered.Session, "plugin": plugin, "owner": owner, "size": size.body()})
 		o.ports.Changed()
 		answer(answered.Session, nil)
@@ -349,6 +407,32 @@ func (o *OwnedSessions) named(current *OwnedSession, body map[string]any, answer
 		}
 		if err == nil && named.Session != current.Session {
 			err = fmt.Errorf("the sidecar reply names no session %s", current.Session)
+		}
+		answer(err)
+	})
+}
+
+// Start asks the sidecar to start the process of session, which its owner opened deferred. Only the owner may start it, and once: a second
+// start, or a start of a session that was not opened deferred, is refused before any request (docs/spec/plugins.md#owned-sessions).
+func (o *OwnedSessions) Start(caller, session string, answer func(error)) {
+	current, err := o.authorized(caller, session, true)
+	if err != nil {
+		answer(err)
+		return
+	}
+	if !current.Deferred {
+		answer(errors.New("session is not deferred"))
+		return
+	}
+	if current.Started {
+		answer(errors.New("session already started"))
+		return
+	}
+	// The start is marked before its request, so a second start while this one waits is refused as already started.
+	current.Started = true
+	o.named(current, map[string]any{"operation": "start", "session": session}, func(err error) {
+		if err != nil {
+			current.Started = false
 		}
 		answer(err)
 	})

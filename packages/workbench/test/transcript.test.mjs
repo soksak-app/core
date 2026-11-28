@@ -105,3 +105,16 @@ test("the transcript writes the value of a secret host call as the secret mark",
     'host secretGet {"plugin":"probe","key":"token"} -> {"found":true,"value":"<secret>"}',
   ]);
 });
+
+test("the transcript writes the env of an owned session open body as the secret mark", async () => {
+  const sent = [];
+  const transcript = createTranscript(async (line) => { sent.push(line); });
+  transcript.set(true);
+  const body = { operation: "open", env: [{ name: "TOKEN", value: "SECRET-VALUE" }] };
+  transcript.record("sidecarSend", { sidecar: "@scope/x", surface: "tab-owner", body, cids: ["c1"], answer: true }, Promise.resolve({ session: "s-1" }));
+  await drained();
+  await transcript.idle();
+  assert.deepEqual(sent, [
+    'host sidecarSend {"sidecar":"@scope/x","surface":"tab-owner","body":{"operation":"open","env":"<secret>"},"cids":["c1"],"answer":true} -> {"session":"s-1"}',
+  ]);
+});
