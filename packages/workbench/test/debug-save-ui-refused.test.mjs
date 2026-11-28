@@ -12,7 +12,7 @@ test("a save while one writes is refused and shown, and a failure of the write i
     assert.match(ui.debugState().error, /a save of the logs folder is running/);
     // The shown error is written to the application log in a batch, which leaves after the ordered calls of the view.
     await calls();
-    wire.deliverNotice();
+    wire.deliverNotice({ event: "debug-save-done", payload: { saved: "/d/soksak.tar.gz", error: "debug: logs/host-1.jsonl: disk full" } });
     await calls();
     await flushEvents();
     assert.equal(ui.debugState().operation.state, "failed");

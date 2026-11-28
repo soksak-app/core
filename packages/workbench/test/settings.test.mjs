@@ -107,7 +107,7 @@ test('a settings file change propagates the effective performance switch', async
   const { orderedCallsAnswered } = await import('../host.js');
   await connectSettings(new HostWorkspaceStore(host));
   // The trace starts off by default, and a settings file that turns it on propagates the change.
-  wire.deliverNotice();
+  wire.deliverNotice({ event: "workspace-changed" });
   await settled();
   await orderedCallsAnswered();
   assert.deepEqual(performanceActions(wire), ['off', 'on'], 'file changes did not propagate the effective switch');
@@ -167,7 +167,7 @@ test('a settings file of the shown project that the host refuses is reported and
     await orderedCallsAnswered();
     await connectSettings(new HostWorkspaceStore(host));
     const error = '/work/a/.soksak/settings.json: settings.json: format must be 1';
-    wire.deliverNotice();
+    wire.deliverNotice({ event: "workspace-changed" });
     await settled();
     assert.deepEqual(reported, [error], 'the refused project settings file was not reported');
     assert.equal(value('gap'), 12, 'the refused file replaced the applied project settings');
@@ -366,7 +366,7 @@ test('a change of the store is read through the read of that change', async () =
   // The registry of a window listens to the same notice and reads through the same read: the listeners that read while one call runs share it.
   store.onChange((read) => { read(); });
   const before = wire.calls.filter(isSnapshot).length;
-  wire.deliverNotice();
+  wire.deliverNotice({ event: "workspace-changed" });
   await settled();
   await orderedCallsAnswered();
   assert.equal(wire.calls.filter(isSnapshot).length - before, 1, 'the settings read the store once more for the change, besides the shared read of the change');

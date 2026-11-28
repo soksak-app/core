@@ -85,16 +85,16 @@ test("the debug copy shares the foreground toast of the window and forwards its 
   // The copied document can still have the old control until it processes the newer overlay updates.
   previous.click();
   assert.deepEqual(answers, [{ key: previousKey, value: "" }]);
-  wire.deliverNotice();
+  wire.deliverNotice({ event: "overlay-pick", payload: { id: "debug", key: "notice-1", value: "" } });
   assert.equal(dismissals, 0, "the obsolete key did not issue a dismiss command for the newer occurrence");
   assert.equal(errors.newest(), message);
-  assert.throws(() => wire.deliverNotice(), /debug control missing debug key is not in the card/);
+  assert.throws(() => wire.deliverNotice({ event: "overlay-pick", payload: { id: "debug", key: "missing debug key", value: "" } }), /debug control missing debug key is not in the card/);
 
   const button = copied("overlayUpdate", "debug");
   assert.notEqual(button.dataset.key, previousKey);
   button.click();
   assert.deepEqual(answers.at(-1), { key: button.dataset.key, value: "" });
-  wire.deliverNotice();
+  wire.deliverNotice({ event: "overlay-pick", payload: { id: "debug", key: "notice-2", value: "" } });
   await registry.commandsEnded();
   await orderedCallsAnswered();
   assert.equal(dismissals, 1);

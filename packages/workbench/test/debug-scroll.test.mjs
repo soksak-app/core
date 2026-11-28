@@ -10,11 +10,11 @@ test("a negative scroll position of the native modal is kept as reported and a v
   const { ui, wire, close } = await openDebugView("debug-scroll-reports");
   try {
     for (const reported of ["12", "-1", "-3.5", "0"]) {
-      wire.deliverNotice();
+      wire.deliverNotice({ event: "overlay-pick", payload: { id: "debug", key: "scroll", value: reported } });
       assert.equal(ui.debugState().scroll, Number(reported), `the position ${reported} was not kept`);
     }
     for (const invalid of ["abc", "NaN", "Infinity", ""]) {
-      assert.throws(() => wire.deliverNotice(), /debug scroll position is not a number/, invalid);
+      assert.throws(() => wire.deliverNotice({ event: "overlay-pick", payload: { id: "debug", key: "scroll", value: invalid } }), /debug scroll position is not a number/, invalid);
     }
   } finally {
     await close();

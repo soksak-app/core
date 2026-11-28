@@ -55,7 +55,7 @@ const data = () => viewDataOf(project, "probe");
 
 /** The host tells the page that the registry changed; the page reads it and the test waits for the end of the read. */
 async function registryChanged() {
-  wire.deliverNotice();
+  wire.deliverNotice({ event: "workspace-changed" });
   await projects.idle();
 }
 

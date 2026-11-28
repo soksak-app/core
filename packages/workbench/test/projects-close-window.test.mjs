@@ -98,7 +98,7 @@ test("a window close request asks about modified tabs before it saves and closes
   // The answer about the modified tabs waits, so core.window.close states that step (docs/spec/exposure.md).
   let answer;
   held = new Promise((resolve) => { answer = resolve; });
-  wire.deliverNotice();
+  wire.deliverNotice({ event: "project-close-request" });
   await drained();
   assert.deepEqual(projects.closeStatus(), { step: "tabs", commands: [] }, "the close that waits for the answer about the modified tabs states no step");
   answer();
@@ -117,7 +117,7 @@ test("a kept modified tab keeps the window open and unsaved", async () => {
   await start("projects-close-window-kept", { project: PROJECT.id });
   kept = true;
   const from = wire.calls.length;
-  wire.deliverNotice();
+  wire.deliverNotice({ event: "project-close-request" });
   await drained();
   assert.deepEqual(order, ["ask"]);
   assert.equal(asks[0], from);
@@ -172,7 +172,7 @@ test("a removal request for the project shown here asks about modified tabs and 
   asks.length = 0;
   kept = true;
   let from = wire.calls.length;
-  wire.deliverNotice();
+  wire.deliverNotice({ event: "project-remove-request", payload: "prj-one" });
   await drained();
   assert.deepEqual(order, ["ask"]);
   assert.equal(asks[0], from);
@@ -181,7 +181,7 @@ test("a removal request for the project shown here asks about modified tabs and 
   asks.length = 0;
   kept = false;
   from = wire.calls.length;
-  wire.deliverNotice();
+  wire.deliverNotice({ event: "project-remove-request", payload: "prj-one" });
   await drained();
   assert.deepEqual(order, ["ask"]);
   assert.equal(asks[0], from);
@@ -190,7 +190,7 @@ test("a removal request for the project shown here asks about modified tabs and 
   await projects.showHome();
   order.length = 0;
   from = wire.calls.length;
-  wire.deliverNotice();
+  wire.deliverNotice({ event: "project-remove-request", payload: "prj-one" });
   await drained();
   assert.deepEqual(order, []);
   assert.deepEqual(namesFrom(from), ["projectRemoveAnswer"]);
@@ -207,13 +207,13 @@ test("opening a project, removing it, opening a window and closing it are operat
   await projects.newWindow();
   await projects.close(PROJECT.id);
   // Another window adds the project again: the host announces the registry change and the window reads the registry.
-  wire.deliverNotice();
+  wire.deliverNotice({ event: "workspace-changed" });
   await projects.idle();
   await projects.activate(PROJECT.id);
-  wire.deliverNotice();
+  wire.deliverNotice({ event: "project-close-request" });
   await drained();
   kept = true;
-  wire.deliverNotice();
+  wire.deliverNotice({ event: "project-close-request" });
   await drained();
   await flushEvents();
   // The first events of the operations, as the log batches carry them.
@@ -249,7 +249,7 @@ test("the page flushes its event queue after the operation of the close starts a
   order.length = 0;
   asks.length = 0;
   const from = wire.calls.length;
-  wire.deliverNotice();
+  wire.deliverNotice({ event: "project-close-request" });
   await drained();
   assert.deepEqual(order, ["ask"]);
   assert.equal(asks[0], from);
@@ -278,8 +278,8 @@ test("a close request that follows a registry change without the shown project a
   order.length = 0;
   asks.length = 0;
   // The host answers the read of the registry that the change started after the close request arrived.
-  wire.deliverNotice();
-  wire.deliverNotice();
+  wire.deliverNotice({ event: "workspace-changed" });
+  wire.deliverNotice({ event: "project-close-request" });
   await drained();
   assert.deepEqual(order, [], "the close asked about the tabs before the read of the registry ended");
   wire.release();
