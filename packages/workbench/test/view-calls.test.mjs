@@ -907,10 +907,14 @@ test("runtime.settings.read returns the settings of the plugin and runtime.setti
   assert.equal((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 3, command: "runtime.settings.on", params: null } })).result, null);
   // The changed setting that the case records before the push, applied through the settings of the plugin
   const change = playChange("settings");
-  beginSettings({ common: { "probe.home": change.value.home }, projects: [] }, null);
-  await drained();
-  assert.deepEqual(h.sent(from, ["viewEvent"]), [["viewEvent", { generation: 1, event: "settings", data: change.value, surface: "probe-surface" }]]);
-  beginSettings({ common: {}, projects: [] }, null);
+  try {
+    beginSettings({ common: { "probe.home": change.value.home }, projects: [] }, null);
+    await drained();
+    assert.deepEqual(h.sent(from, ["viewEvent"]), [["viewEvent", { generation: 1, event: "settings", data: change.value, surface: "probe-surface" }]]);
+  } finally {
+    // The settings of the module outlive the test, so the common settings return even when an assertion fails.
+    beginSettings({ common: {}, projects: [] }, null);
+  }
   await h.close();
 });
 
@@ -920,10 +924,14 @@ test("a view event that the host refuses is reported on the window with its text
   await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 2, command: "runtime.settings.on", params: null } });
   await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 3, command: "runtime.settings.on", params: null } });
   const change = playChange("settings");
-  beginSettings({ common: { "probe.home": change.value.home }, projects: [] }, null);
-  await drained();
-  assert.ok(documentErrors.some((text) => text.includes("view event settings: the host refused the view event")), `no window error names the refused push: ${JSON.stringify(documentErrors)}`);
-  beginSettings({ common: {}, projects: [] }, null);
+  try {
+    beginSettings({ common: { "probe.home": change.value.home }, projects: [] }, null);
+    await drained();
+    assert.ok(documentErrors.some((text) => text.includes("view event settings: the host refused the view event")), `no window error names the refused push: ${JSON.stringify(documentErrors)}`);
+  } finally {
+    // The settings of the module outlive the test, so the common settings return even when an assertion fails.
+    beginSettings({ common: {}, projects: [] }, null);
+  }
   await h.close();
 });
 
