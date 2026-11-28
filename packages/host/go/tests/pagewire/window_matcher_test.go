@@ -131,20 +131,53 @@ func TestTheWindowMatcherReadinessFollowsThePlayedSteps(t *testing.T) {
 	}
 }
 
+// tempDirError is the error of a call whose text names the config folder of the run, followed by the rest of the text.
+const tempDirError = "$temp-dir/plugins/registry.json does not exist; run sok registry use <index.json>"
+
+// tempDirCase is a case whose call records the error tempDirError.
+func tempDirCase(text string) pagewire.Case {
+	return pagewire.Case{
+		Name:      "temp-dir-case",
+		Variables: map[string]pagewire.VariableSpec{"temp-dir": {Type: json.RawMessage(`"string"`), Source: "host"}},
+		Steps: []pagewire.Step{
+			{Call: &pagewire.Call{Name: "appUpdateState"}},
+			{Reply: &pagewire.Reply{Error: &text}},
+		},
+	}
+}
+
 // contract: page.wire.window-matches-calls-by-identity
-// An error that the case names by a variable matches any text of the type of the variable.
-func TestTheWindowMatcherMatchesAnErrorTextByVariable(t *testing.T) {
-	text := "$text-1"
-	kase := windowCase([]pagewire.Step{
-		{Call: &pagewire.Call{Name: "appUpdateState"}},
-		{Reply: &pagewire.Reply{Error: &text}},
-	})
-	matcher, err := pagewire.NewWindowMatcher(nil, kase)
+// An error text of a case matches the error of the call when the variable inside the text stands for a string and the rest of the text is
+// the same.
+func TestTheWindowMatcherMatchesAnErrorTextAroundItsVariable(t *testing.T) {
+	matcher, err := pagewire.NewWindowMatcher(nil, tempDirCase(tempDirError))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if difference := matcher.Check([]byte(`{"name":"appUpdateState","payload":null,"cids":[],"error":"/any/path does not exist"}`)); difference != "" {
-		t.Fatalf("the error text is refused: %s", difference)
+	line := `{"name":"appUpdateState","payload":null,"cids":[],"error":"/private/var/folders/x/T/run/001/plugins/registry.json does not exist; run sok registry use <index.json>"}`
+	if difference := matcher.Check([]byte(line)); difference != "" {
+		t.Fatalf("the error text with the variable is refused: %s", difference)
+	}
+}
+
+// contract: page.wire.window-matches-calls-by-identity
+// An error text that differs from the text of the case fails, even when the variable part of it matches.
+func TestTheWindowMatcherRefusesAnErrorTextThatDiffers(t *testing.T) {
+	matcher, err := pagewire.NewWindowMatcher(nil, tempDirCase(tempDirError))
+	if err != nil {
+		t.Fatal(err)
+	}
+	line := `{"name":"appUpdateState","payload":null,"cids":[],"error":"/private/var/folders/x/T/run/001/plugins/other.json does not exist; run sok registry use <index.json>"}`
+	if difference := matcher.Check([]byte(line)); difference == "" {
+		t.Fatal("an error text with a different rest is accepted")
+	}
+}
+
+// contract: page.wire.window-matches-calls-by-identity
+// An error text that is only a variable is refused when the matcher is built, because it would match any text.
+func TestTheWindowMatcherRefusesAnErrorThatIsOnlyAVariable(t *testing.T) {
+	if _, err := pagewire.NewWindowMatcher(nil, tempDirCase("$temp-dir")); err == nil {
+		t.Fatal("an error text that is only a variable is accepted")
 	}
 }
 
