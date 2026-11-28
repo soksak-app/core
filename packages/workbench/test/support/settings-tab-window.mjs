@@ -19,6 +19,8 @@ export async function startSettingsTab(t, { setup = () => {}, connect = true, pr
   dom.window.matchMedia = (query) => ({ media: query, matches: true, addEventListener: () => {}, removeEventListener: () => {} });
   globalThis.window = dom.window;
   globalThis.document = dom.window.document;
+  // jsdom has no layout, so it has no scrollIntoView; the scroll of a picker is drawn in a window check, and this stub only lets the picker open.
+  dom.window.Element.prototype.scrollIntoView = function scrollIntoView() {};
   globalThis.location = dom.window.location;
   globalThis.getComputedStyle = dom.window.getComputedStyle.bind(dom.window);
   globalThis.CSS = dom.window.CSS;
