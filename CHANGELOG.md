@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1446-2-3: The Go producer and the Rust replayer of the page-wire cases are compared by `scripts/test/page-wire-producer-parity.test.mjs` at repository level, in place of the Go test `TestPageWireProducersAnswerTheSameCalls`, which read the Rust replayer by a relative path.
 - F1446-2-2: The workbench runtime imports `page-start.js`, `ids.js` and `page-log.js` by the package name `@soksak/workbench`, and workbench exports these three modules.
 - F1217-17-24-5: The mygo settings test `TestThePlusOfANumberStepperMovesByItsDeclaredStep` presses the plus of a declared Number whose step is 5 on a plugin page and checks that the value moves by 5.
 - F1446-2-1: The test sources of `packages/workbench` import the wire cases and the plugin-api declaration by the package name `@soksak/plugin-api`, plugin-api exports `core-exposure.json`, and the host copies of `workbench.json` are compared by `scripts/test/workbench-copies.test.mjs` from the checkout root.
