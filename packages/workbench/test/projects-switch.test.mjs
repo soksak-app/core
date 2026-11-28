@@ -766,6 +766,7 @@ test("a registry read that waited behind another read finds what the host holds 
   wire.deliverNotice({ event: "workspace-changed" });
   await settings;
   // Another window adds a project after that read ended, and its change has not arrived yet.
+  wire.change({ projects: [structuredClone(PROJECT), tabProject("later")] });
   wire.release();
   await projects.idle();
   assert.ok(projects.all().some((item) => item.id === "prj-later"), "the second registry read reads at its turn");
