@@ -10,6 +10,7 @@
 
 - F1290-5-1-9: mygo의 설정 메뉴 항목 글자를 디자인의 `set-text` 크기인 12.5 point로, 모서리 반지름을 `set-r`인 6 point로 바꾼다. 이전 값은 12 point와 5 point였다.
 - F1217-18-6-3: 바의 프로젝트 탭이 선언된 `bar-tab-radius`에 따라 모서리 반지름 5 point를 가진다.
+- F1344-1: main-thread step은 실패를 테스트 goroutine으로 보고해 실패 텍스트가 출력된다. 테스트를 실패시킬 수 있는 helper를 부르던 step 네 개를 고쳤다.
 
 - F1290-5-1-8: mygo의 설정 페이지 제목 아래 설명을 디자인의 `set-text-sm` 크기인 12 point로 바꾼다. 이전 설명은 11 point였다.
 - F1250-4-13-13: mygo가 source 거부의 값을 web host처럼 JSON.stringify의 text로 쓰고, 두 host가 docs/spec/cases/source-refusals.json의 case를 실행한다.

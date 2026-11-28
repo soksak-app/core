@@ -50,9 +50,11 @@ func realDocument(t *testing.T, p *viewProbe, changed func(string)) unsafe.Point
 		t.Fatal(err)
 	}
 	var handle unsafe.Pointer
+	// The store folder is read before the step: a testing call inside the step would end the main run loop.
+	directory := viewStoreDirectory(t)
 	runOnMainThread(func() {
 		handle, err = system.CreateDocument(p.surface, platform.DocumentOptions{
-			Directory: viewStoreDirectory(t), Folder: folder, Plugin: "probe", Label: ProcessLabel("probe", "page"),
+			Directory: directory, Folder: folder, Plugin: "probe", Label: ProcessLabel("probe", "page"),
 		}, changed)
 	})
 	if err != nil {

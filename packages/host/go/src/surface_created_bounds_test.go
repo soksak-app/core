@@ -44,8 +44,10 @@ func TestAPreparationPlacesTheSurfaceThatItCreatesInAWindowWithoutAMainPage(t *t
 			t.Fatal(err)
 		}
 		var document unsafe.Pointer
+		// The store folder is read before the step: a testing call inside the step would end the main run loop.
+		directory := viewStoreDirectory(t)
 		runOnMainThread(func() {
-			document, err = system.CreateDocument(host, platform.DocumentOptions{Directory: viewStoreDirectory(t), Folder: folder, Plugin: "probe",
+			document, err = system.CreateDocument(host, platform.DocumentOptions{Directory: directory, Folder: folder, Plugin: "probe",
 				Label: ProcessLabel("probe", "")}, func(string) {})
 		})
 		if err != nil {

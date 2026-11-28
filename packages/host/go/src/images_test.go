@@ -616,12 +616,14 @@ func newRegionsProbe(t *testing.T) *regionsProbe {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// The store folder is read before the step: a testing call inside the step would end the main run loop.
+	directory := viewStoreDirectory(t)
 	runOnMainThread(func() {
 		probe.image, err = system.CreateImage(probe.surface, "viewer", func(string) {}, nil)
 		if err != nil {
 			return
 		}
-		probe.document, err = system.CreateDocument(probe.surface, platform.DocumentOptions{Directory: viewStoreDirectory(t), Folder: folder, Plugin: "probe",
+		probe.document, err = system.CreateDocument(probe.surface, platform.DocumentOptions{Directory: directory, Folder: folder, Plugin: "probe",
 			Label: ProcessLabel("probe", "page")}, func(string) {})
 	})
 	if err != nil {

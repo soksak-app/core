@@ -360,8 +360,10 @@ func (p *viewProbe) attach(t *testing.T, start ViewStart, page string) error {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// The store folder and the channel script are read before the step: a testing call inside the step would end the main run loop.
+	directory, channel := viewStoreDirectory(t), testdataText(t, "view-channel.js")
 	runOnMainThread(func() {
-		err = p.s.attachView("probe-surface", p.surface, viewStoreDirectory(t), folder, "probe", page, testdataText(t, "view-channel.js"), start)
+		err = p.s.attachView("probe-surface", p.surface, directory, folder, "probe", page, channel, start)
 	})
 	if err != nil {
 		return err

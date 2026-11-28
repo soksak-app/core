@@ -2,6 +2,7 @@ package host
 
 import (
 	"bytes"
+	"errors"
 	"os"
 	"os/exec"
 	"strings"
@@ -39,6 +40,43 @@ func TestMainThreadStepFailureEndsTheRunWithItsReason(t *testing.T) {
 		}
 		if !strings.Contains(output.String(), "ended without returning") {
 			t.Fatalf("the child output lacks the reason of the end: %s", output.String())
+		}
+	case <-time.After(30 * time.Second):
+		_ = child.Process.Kill()
+		t.Fatalf("the child did not end within 30 s after its step failed; output: %s", output.String())
+	}
+}
+
+// stepFailureText is the failure that the text test raises inside a main-thread step.
+const stepFailureText = "failure text of a main-thread step"
+
+// TestMainThreadStepFailureTextReachesTheOutput runs a step that fails in a child process and requires the failure text in the child
+// output. The step returns its error, and the test goroutine fails the test with it, so the text is printed and the run loop keeps running.
+func TestMainThreadStepFailureTextReachesTheOutput(t *testing.T) {
+	if os.Getenv(mainThreadChildEnv) == "error" {
+		var err error
+		runOnMainThread(func() { err = errors.New(stepFailureText) })
+		if err != nil {
+			t.Fatal(err)
+		}
+		return
+	}
+	child := exec.Command(os.Args[0], "-test.run=^TestMainThreadStepFailureTextReachesTheOutput$")
+	child.Env = append(os.Environ(), mainThreadChildEnv+"=error")
+	var output bytes.Buffer
+	child.Stdout, child.Stderr = &output, &output
+	if err := child.Start(); err != nil {
+		t.Fatal(err)
+	}
+	ended := make(chan error, 1)
+	go func() { ended <- child.Wait() }()
+	select {
+	case err := <-ended:
+		if err == nil {
+			t.Fatalf("the child passed although its step failed: %s", output.String())
+		}
+		if !strings.Contains(output.String(), stepFailureText) {
+			t.Fatalf("the child output lacks the failure text of its step: %s", output.String())
 		}
 	case <-time.After(30 * time.Second):
 		_ = child.Process.Kill()
