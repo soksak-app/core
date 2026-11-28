@@ -50,6 +50,7 @@
 - F1291-2: design이 `.sets`를 전체 폭으로 두듯이, set 목록이 선언된 chrome metric `fill`에서 전체 폭을 읽는다.
 - F1298-3-3: 다른 generation의 runtime log 시험은 계약 case `view.log.refuses-another-generation`을 선언한다. 이 선언은 시리즈 head에 F1288로 들어가 있다.
 - F1404-1-3-2: case `overlay-none`이 다시 filter를 갖지 않고, `plane-sidebar-head`는 plane의 `notificationState` 호출을 기록한 자기 case `plane-sidebar-head`를 선택한다.
+- F1419-1: projects-switch.test.mjs의 모든 start가 startStore를 거쳐, index.html처럼 settings와 registry가 저장소 읽기 하나를 공유한다.
 - F1419: projects-switch 테스트의 start는 index.html처럼 공유 startRead 하나를 connectSettings와 projects.initialise에 넘겨 저장소를 한 번 읽는다. prelude와 change-read case는 그 start로 다시 기록했고, change-read 응답은 테스트가 풀 때까지 보류된다(held). start 변경으로 깨진 registry-draws case도 같은 start로 다시 기록했다. F1289-2-11은 change마다 한 번 읽는 것으로 닫았다.
 - F1289-2-4-2-1: page-wire case `home-removed-project`가 프로젝트 home 시작 때 페이지가 보내는 appearance 읽기와 시작 setTheme을 연결된 settings 저장소에 대해 가진다.
 - F1289-2-7-3과 F1289-2-7-6을 닫고 후속 행 F1289-2-10과 F1289-2-11로 옮겼다. 두 행은 F1289-2-4-2를 기다리며, 상위 F1289-2-7이 이들을 이름으로 적는다.

@@ -131,14 +131,21 @@ async function prepare(name) {
   attachPlane(projects);
 }
 
+/**
+ * Connects the settings and the project list of the window to the host store. The one store read of the start is shared by both, as the
+ * page start shares it (index.html, docs/spec/native-host.md#page-start). Every start of this file goes through this function.
+ */
+async function startStore(store, { initialise = true } = {}) {
+  const startRead = store.snapshot();
+  await connectSettings(store, startRead);
+  if (initialise) await projects.initialise(store, undefined, startRead);
+}
+
 /** Starts the page over the case of a test: the settings and the project list connect to the host store. */
 async function start(name, { initialise = true } = {}) {
   await prepare(name);
   const store = new HostWorkspaceStore(host);
-  // The one store read of the start, which the settings and the registry apply (index.html, docs/spec/native-host.md#page-start).
-  const startRead = store.snapshot();
-  await connectSettings(store, startRead);
-  if (initialise) await projects.initialise(store, undefined, startRead);
+  await startStore(store, { initialise });
   return store;
 }
 
@@ -218,8 +225,7 @@ test("the surfaces of every layout are listed with their project root, and remov
   };
   const one = { ...structuredClone(PROJECT), id: "prj-three" };
   one.spaces[0].layout = { state: { root: { card: "one", data: { tabs: [{ id: "tab-one", plugin: "beta", role: null }] } } } };
-  const store = await start("projects-switch-layout-surfaces", { initialise: false });
-  await projects.initialise(store);
+  const store = await start("projects-switch-layout-surfaces");
   assert.deepEqual(projects.layoutSurfaces(), [
     { surface: "tab-one", plugin: "beta", root: "/work/one" },
     { surface: "tab-a", plugin: "fixture", root: "/work/two" },
@@ -325,8 +331,7 @@ test("the start document draws the window's project before the store connects an
   assert.equal(settingProject(), project.id, "the first screen did not apply the project's settings");
   const from = wire.calls.length;
   const store = new HostWorkspaceStore(host);
-  await connectSettings(store);
-  await projects.initialise(store);
+  await startStore(store);
   assert.deepEqual(openedFrom(from), [project.id], "the activation did not open the project's window");
   assert.deepEqual(workspaceCalls("patch").map(({ payload }) => [payload.id, Object.keys(payload.patch)]), [[project.id, ["lastOpened"]]],
     "the activation saved more than the open time");
@@ -364,8 +369,7 @@ test("a project whose settings file the host refused is not opened, and the star
   assert.equal(settingProject(), null, "the settings began with the project whose settings file was refused");
   const from = wire.calls.length;
   const store = new HostWorkspaceStore(host);
-  await connectSettings(store);
-  await projects.initialise(store);
+  await startStore(store);
   assert.equal(projects.active(), null);
   assert.equal(projects.inHome(), true);
   assert.deepEqual(openedFrom(from), [], "the refused project asked the host for a window");
@@ -389,8 +393,7 @@ test("a project that the start document drew falls back to the project home when
   plane.events.length = 0;
   reported.length = 0;
   const store = new HostWorkspaceStore(host);
-  await connectSettings(store);
-  await projects.initialise(store);
+  await startStore(store);
   assert.equal(projects.active(), null);
   assert.equal(projects.inHome(), true);
   assert.deepEqual(plane.events, ["empty started", "emptied"]);
@@ -494,8 +497,7 @@ test("a start at the project home address draws no project and returns to the pr
   assert.equal(projects.returnable().id, project.id, "the project home has no way back to the project of the address");
   const from = wire.calls.length;
   const store = new HostWorkspaceStore(host);
-  await connectSettings(store);
-  await projects.initialise(store);
+  await startStore(store);
   assert.deepEqual(openedFrom(from), [], "the start opened the project before the person returned to it");
   await projects.activate(projects.returnable().id);
   assert.equal(projects.active().id, project.id);
@@ -514,8 +516,7 @@ test("a start at a project home address of a project that no window holds open h
   assert.equal(projects.inHome(), true);
   assert.equal(projects.returnable(), null);
   const store = new HostWorkspaceStore(host);
-  await connectSettings(store);
-  await projects.initialise(store);
+  await startStore(store);
   assert.equal(projects.returnable(), null);
   wire.finish();
 });
@@ -626,8 +627,7 @@ test("a reopened project restores inactive-space origins before retained views c
   addressWith(`?project=${project.id}`);
   projects.begin(structuredClone(snapshot));
   const store = new HostWorkspaceStore(host);
-  await connectSettings(store);
-  await projects.initialise(store);
+  await startStore(store);
   assert.equal(projects.local().some((p) => p.id === project.id), true);
   assert.deepEqual(tabOrigin("tab-retained-origin"), { directory: "/work/retained-source" });
   wire.finish();
@@ -718,8 +718,7 @@ test("a registry read that waited behind another read finds what the host holds 
   await prepare("projects-switch-read-turn");
   const { HostWorkspaceStore } = await import("../host-store.js");
   const shared = new HostWorkspaceStore(host);
-  await projects.initialise(shared);
-  await connectSettings(shared);
+  await startStore(shared);
   // The settings of the window start the read of each change.
   let settings = null;
   shared.onChange((read) => { settings = read(); });
