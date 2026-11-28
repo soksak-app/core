@@ -10,7 +10,6 @@ const WORKBENCH = "../../packages/workbench/workbench.json";
 const COPIES = [
   "../../packages/host/go/src/workbench.json",
   "../../packages/host/rust/src/workbench.json",
-  "../../packages/sok/go/src/workbench.json",
   "../../packages/workbench-mygo/src/workbench.json",
 ];
 

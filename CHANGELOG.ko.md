@@ -19,6 +19,7 @@
 - F1452: host file 구조 검사의 여덟 쌍을 hosts.md에 적었다. 스펙에서 빠졌던 mygo와 gpuikit 쌍을 포함한다.
 - F1452: Go sok 모듈은 copy-sok-json target으로 packages/workbench의 workbench와 shortcut 선언 사본을 모듈의 각 build와 test 전에 받는다. 사본은 git이 무시하므로 추적 파일에 두 번째 사본이 남지 않는다.
 - F1452: host 명세의 언어 표에 계약 하나씩을 가진 Go와 Rust 쌍 열 개(H106부터 H115까지)를 추가해, host file 검사가 이를 짝으로 센다.
+- F1452: 선언 사본 검사와 workbench 사본 test는 더 이상 Go sok 사본을 읽지 않는다. 이 사본은 copy-sok-json이 만들고 git이 무시하며, 모듈의 각 build와 test 전에 다시 만들어지므로 추적 사본이 어긋날 수 없다.
 - F1446-1: `packages/workbench`, `packages/plugin-api`, `e2e/fixtures/component-sheet`의 test source는 읽는 spec 파일을 각자 `specFiles`에 선언하며, plugin-api의 status value test는 `docs/spec/cases/status-values.json`을 literal 경로로 읽어 경계 검사가 이 읽기를 해석한다.
 - F1250-3-20: 선택 키는 선언된 Segmented와 Select 행에서 도출된다. toastStyle과 noticeCenterStyle의 실행 취소 토스트가 라벨을 표시한다(이전에는 원시 값을 표시했다). settings-tab.test.mjs가 라벨을 검증한다.
 - F1250-3-22: 전역 키는 scope `global` 항목에서 도출되며, `settings.js`는 `settings.global` 목록을 읽지 않아서 프로젝트가 `language`를 덮어쓸 수 없다. settings-global-keys.test.mjs가 도출과 목록 거부를 검증한다.

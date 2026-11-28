@@ -598,8 +598,10 @@ func checkSidecarFacts(where string, raw any, dependencies map[string]any) error
 	return nil
 }
 
-// The core declarations that a plugin's settings items name. The copies beside this file are equal to packages/workbench
-// (scripts/check-exposure.mjs), so the install check reads the same icon map and shortcuts as the core.
+// The core declarations that a plugin's settings items name. The copies beside this file are generated from packages/workbench by
+// `make copy-sok-json` (git-ignored), so the install check reads the same icon map and shortcuts as the core. A go build or go test
+// of this module without that copy fails at the embed below with `pattern workbench.json: no matching files found`; run
+// `make copy-sok-json` first, or run the make target that builds or tests the module.
 //
 //go:embed workbench.json
 var coreWorkbench []byte

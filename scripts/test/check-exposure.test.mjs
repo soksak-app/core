@@ -13,8 +13,6 @@ test('each language host library and the mygo workbench hold their copies of the
  assert.deepEqual(DECLARATION_COPIES,[
   {source:'packages/workbench/workbench.json',copy:'packages/host/go/src/workbench.json'},
   {source:'packages/workbench/workbench.json',copy:'packages/host/rust/src/workbench.json'},
-  {source:'packages/workbench/workbench.json',copy:'packages/sok/go/src/workbench.json'},
-  {source:'packages/workbench/shortcuts.json',copy:'packages/sok/go/src/shortcuts.json'},
   {source:'packages/workbench/exposure.json',copy:'packages/workbench-mygo/src/exposure.json'},
   {source:'packages/workbench/shortcuts.json',copy:'packages/workbench-mygo/src/shortcuts.json'},
   {source:'packages/workbench/workbench.json',copy:'packages/workbench-mygo/src/workbench.json'},
