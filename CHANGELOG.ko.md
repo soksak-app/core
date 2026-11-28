@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-28
+- F1321-4: segmented control test는 segment의 box와 choice 항목을 세고, 항목만 core.settings.change를 실행하는지 본다.
 - F1259-3-2-1: 설정 행 테스트는 fixture에 plugin manifest가 요구하는 maker를 주고, 바뀐 text 값을 선언된 Text 컴포넌트가 그리는 input에서 읽는다.
 - F1321-5: mygo test fixture는 설치된 plugin manifest마다 필수 maker를 적어서, 계정, tab, activity test가 plugin을 설치한다.
 - F1290-32-2: 컴포넌트 검사는 ScrollHorizontal과 NativeView를 visible content를 담는 ui 기본 요소로 보아, 컴포넌트 파일 밖의 호출을 발견 사항으로 본다. ButtonBase와 Spacer는 visible 객체를 그리지 않아 제외한다.
