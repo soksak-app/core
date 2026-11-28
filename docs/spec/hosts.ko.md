@@ -400,6 +400,7 @@ host는 `application.Run` 바로 앞에서 framework가 init에서 main thread�
 | H119 | `tests/pagewire/matcher.go`, `tests/pagewire/matcher_test.go`, `tests/pagewire/pagewire.go` | none | windowed producer의 page wire는 Go package `tests/pagewire`이며, 각 call line을 다음 미실행 call step과 맞춘다(`page.wire.matches-each-call-line-with-the-next-step`, wailsv3와 mygo host의 행). Rust host는 `tests/page_wire_test.rs`에서 기록된 case를 실행하며, 맞출 windowed producer가 없다. |
 | H120 | none | `tests/fixtures/plugin-surface/package.json`, `tests/fixtures/plugin-surface/plugin.json`, `tests/fixtures/plugin-surface/ui/page.html` | Rust surface fixture test(`tests/surface_fixture_test.rs`, H114 행)가 읽는 fixture folder의 plugin이다. Go surface test는 자신의 plugin fixture `tests/fixtures/plugin-probe`를 읽으므로, Rust folder의 fixture file에는 Go 짝이 없다. |
 | H121 | none | `tests/support/platform/darwin/surface_drawing.rs`, `tests/support/surface_fixture.rs` | Rust surface fixture test(`tests/surface_fixture_test.rs`, H114 행)의 support module이다. `surface_fixture.rs`는 probe plugin을 설치하고, `surface_drawing.rs`는 darwin platform의 main window를 만들고 닫는다. 두 파일은 test를 담지 않으므로 Go 짝이 없다. Go window support는 `tests/platform/darwin/window.go`이다. |
+| H122 | `tests/binding_record_test.go` | `src/binding_record_test.rs` | 두 test는 binding call의 record를 검사한다. Go test는 `SecretSet` 호출이 `value` 없이 기록되는지(`binding.record.secret-value-is-not-kept`), Rust test는 record가 어떤 인자를 남기는지(`kept_argument`)를 검사한다. Go record는 다른 인자를 같은 방식으로 남긴다. |
 
 ### Framework 표
 
