@@ -482,24 +482,31 @@ func (s *Shell) drawSettingsToast(c *ui.Context, toast *settingsUndo, pane setti
 // caption of the project scope. Each part is one object of the design and has its own component.
 func (s *Shell) drawSettingsHead(c *ui.Context, model *settingsModel, width float32, pane settingsPane) {
 	// The head has the height of its content, so the pane below it covers none of its lines (docs/spec/settings.md#pages).
-	head := ui.Column(c).Width(width).Shrink(0).Padding(pane.paneTop, pane.paneX, pane.headPadB, pane.paneX)
+	// The title block and the side of the scope control are the two parts of the head; the side stands beside the title block, its top at
+	// the top of the title, with the head gap between them, and wraps below it when the width is short (.set-head of the design).
+	head := ui.Row(c).Width(width).Shrink(0).Wrap().Gap(pane.headSideGap).Justify(ui.SpaceBetween).AlignItems(ui.Start).
+		Padding(pane.paneTop, pane.paneX, pane.headPadB, pane.paneX)
 	head.Children(func() {
-		if model.pluginHead != nil {
-			s.drawPluginHead(c, model.pluginHead, pane)
-		} else {
-			s.drawSettingsTitle(c, pane)
-		}
-		if model.headBadge != nil {
-			ui.Row(c).FillWidth().Margin(0, 0, pane.scopeGap, 0).Children(func() {
-				s.drawControl(c, model.headBadge, pane)
-			})
-		}
-		if len(model.scopes) > 0 {
-			s.drawSettingsScopeRow(c, model, pane)
-		}
-		if model.folder != "" {
-			s.drawSettingsFolder(c, model, pane)
-		}
+		ui.Column(c).Shrink(0).Children(func() {
+			if model.pluginHead != nil {
+				s.drawPluginHead(c, model.pluginHead, pane)
+			} else {
+				s.drawSettingsTitle(c, pane)
+			}
+		})
+		ui.Column(c).Shrink(1).MinWidth(0).Children(func() {
+			if model.headBadge != nil {
+				ui.Row(c).FillWidth().Margin(0, 0, pane.scopeGap, 0).Children(func() {
+					s.drawControl(c, model.headBadge, pane)
+				})
+			}
+			if len(model.scopes) > 0 {
+				s.drawSettingsScopeRow(c, model, pane)
+			}
+			if model.folder != "" {
+				s.drawSettingsFolder(c, model, pane)
+			}
+		})
 	})
 }
 

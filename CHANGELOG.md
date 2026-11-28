@@ -7,6 +7,8 @@
 - F1339: The section references of the checklists, the changelogs and the plugin specification name existing anchors, and a reference followed by a Korean particle is a code span, which the document check of the kit requires.
 
 - F1340: The mygo settings pane keeps the position that the wheel gives a plugin page; only a group that `core.settings-tab.nav` names is scrolled into view.
+- F1290-5-1-5: The mygo settings page head holds the title block and the scope control side by side with the head gap of 16 points, and wraps the scope control below the description when the row is short, as the web head does.
+
 - F1290-5-1-4: The mygo settings pane ends 56 points below its last row at the end of the scroll, the declared `set-pane-pad-b`, as the web pane does.
 - F1217-17-27-2: core.settings.reset refuses a call without scope on web and mygo.
 

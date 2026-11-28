@@ -7,6 +7,8 @@
 - F1339: checklist, changelog, plugin specification의 section 참조는 있는 anchor를 가리키고, 뒤에 한국어 조사가 붙는 참조는 code span이다. kit의 문서 검사가 이를 요구한다.
 
 - F1340: mygo 설정 창은 wheel이 plugin 페이지에 준 위치를 유지한다. `core.settings-tab.nav`가 이름 지은 group만 보이게 scroll한다.
+- F1290-5-1-5: mygo 설정 페이지 head는 제목 block과 scope 조절을 head 간격 16 point의 한 행에 둔다. 행이 좁으면 scope 조절을 설명 아래로 줄바꿈한다. web head와 같다.
+
 - F1290-5-1-4: mygo 설정 창은 scroll 끝에서 마지막 행 아래 56 point에서 끝난다. 선언된 `set-pane-pad-b`이며 web 창과 같다.
 - F1217-17-27-2: core.settings.reset가 web과 mygo에서 scope가 없는 호출을 거부한다.
 
