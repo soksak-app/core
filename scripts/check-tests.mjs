@@ -297,6 +297,18 @@ lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-rang
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F1362",
+    implementation: [
+      { file: "packages/host/gpuikit/src/bindings.rs", symbol: "\"document_capture\" => {" },
+      { file: "scripts/check-hosts-same.mjs", symbol: "export function auditHostParity(" },
+    ],
+    tests: [
+      { file: "scripts/test/check-hosts-same.test.mjs", id: "a call name that exists on one host only fails" },
+    ],
+    expected: "The Go and Rust hosts answer the same host.call names: each runtime lists the call that the mygo host answers, and the gpuikit dispatch answers document_capture, so the parity check passes on the series head.",
+    levels: ["unit"],
+  },
+  {
     id: "F1290-12-16",
     implementation: [
       { file: "packages/workbench-mygo/src/host_calls.go", symbol: "func NewCalls(" },
