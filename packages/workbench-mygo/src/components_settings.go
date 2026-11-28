@@ -1317,7 +1317,7 @@ func (s *Shell) drawClosedHint(c *ui.Context) {
 	m := s.metrics
 	box := ui.Box(c).Absolute().Right(s.frameLength(m.spacePad)).Bottom(s.frameLength(m.spacePad) + s.statusBarHeight())
 	box.Row().AlignItems(ui.Center).Gap(s.frameLength(m.chromeGap)).Children(func() {
-		ui.Text(c, "설정이 닫혀 있다").SingleLine().FontSize(s.frameFont(s.textControl())).TextColor(s.palette.Muted)
+		ui.Text(c, "설정이 닫혀 있다").SingleLine().FontSize(s.frameFont(s.textControl())).TextColor(s.palette.Fg2)
 		open := s.binder.Press(c, "core.settings-tab.reopen", "core.settings.open", "", nil)
 		open.Height(s.frameLength(m.spaceTabH)).PaddingX(s.frameLength(m.chromeGap)).AlignItems(ui.Center).Radius(s.radiusSmall()).
 			Border(s.palette.BorderWidth, s.palette.Edge).Label("설정 열기")

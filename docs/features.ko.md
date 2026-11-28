@@ -413,7 +413,7 @@ DOM-write 수정 뒤 cohort에서 Terminal source interval은 Wails/Tauri 174/66
     - [ ] F1217-18-9-6 — 사이드바와 이름 바꾸기, `components_sidebar.go` 줄 118과 `components_rename.go` 줄 10. 디자인: `.sb-h`와 `.sb-it`는 fg2이고 줄 118의 후보다. 이름 바꾸기 입력란은 `.c-input`(fg)에 글자를 그리므로 줄 10을 fg로 유지한다.
     - [ ] F1217-18-9-7 — 상태 막대, `statusbar.go` 줄 41과 75. 디자인: `.sbar button`은 fg2이고 줄 75의 뒤로 가기 링크 후보다. 줄 41의 상태 줄 프로젝트 이름은 대응하는 디자인 class가 없어 디자인 질문이다. `shell.go` 줄 1195와 `shell_debug.go` 줄 1187은 theme과 debug 값을 설정하며 보이는 글자가 아니므로 하위 항목이 없다.
     - [ ] F1217-18-9-8 — fg2 기본 상태: nav 항목(`drawSettingsNavItem`), 꺼진 segment 선택(`segmentChoice`), step 버튼(`drawStepButton`), ghost 버튼(`buttonLook`), 테마 이름(`drawSwatch`)의 기본은 Muted인데, 디자인은 fg2로 그린다(`.c-nav-i`, `.c-seg-b`, `.c-step`, `.c-btn.ghost`, `.c-theme-n`). 기대: 기본 상태는 fg2로 그리고, hover와 on 상태는 디자인대로 fg를 유지한다. `.c-theme-n`의 hover는 디자인 규칙이 없으므로 현재 색을 유지하며, 변경 기록에 그 사실을 적는다.
-    - [ ] F1217-18-9-9 — 닫힌 힌트 글자: `drawClosedHint`가 `설정이 닫혀 있다`를 Muted로 그리는데, 디자인의 `.closed-hint`는 fg2로 그린다. 기대: 글자를 fg2로 그린다.
+    - [o] F1217-18-9-9 — 닫힌 힌트 글자: `drawClosedHint`가 `설정이 닫혀 있다`를 Muted로 그리는데, 디자인의 `.closed-hint`는 fg2로 그린다. 기대: 글자를 fg2로 그린다. 결과: 닫힌 힌트 글자가 디자인의 `.closed-hint`처럼 fg2 token으로 그려진다. Red: 바뀌지 않은 색에서 시험 `TestTheClosedHintTextIsTheFg2Token`은 fg2 픽셀 0개, muted 픽셀 23개를 보았다. Green: 바꾼 뒤 fg2 픽셀 39개, 채널당 2 안의 muted 픽셀 0개다.
     - [ ] F1217-18-9-10 — 닫힌 힌트 열기 버튼: `drawClosedHint`가 `설정 열기`를 얇은 테두리와 fg 글자로 그리는데, 디자인은 `UI.button('설정 열기', {variant:'primary', icon:'gear'})`, 즉 강조색 채움과 강조 전경 token(`.c-btn.primary`)의 primary 버튼으로 그린다. 기대: 열기 버튼은 디자인의 primary 모양이다. 모양은 페이지가 아니라 component set에 선언되므로, 버튼은 component set의 primary 모양을 쓴다.
   주 창의 차이 표(저장소 밖의 주 창 디자인 참조 대비). 크기는 packages/workbench/workbench.json의 선언된 chrome 값이다.
 
