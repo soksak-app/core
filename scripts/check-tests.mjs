@@ -700,6 +700,7 @@ const FEATURE_LINKS = [
     tests: [
       { file: "apps/wailsv3/tests/page_window_test.go", id: "TestTheWindowedChildDeliversANoticeBeforeItsCommand" },
       { file: "apps/wailsv3/tests/window_case_test.go", id: "TestTheWindowCaseRunsItsCommands" },
+      { file: "packages/host/go/tests/pagewire/window_matcher_test.go", id: "TestTheWindowMatcherPassesOverAListenStep" },
     ],
     expected: "The windowed child emits each notice line to the page window and keeps reading the next line.",
     levels: ["application"],

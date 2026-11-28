@@ -47,11 +47,7 @@ func NewWindowMatcher(start *Case, kase Case) (*WindowMatcher, error) {
 		case step.Notice != nil:
 			// A notice is written to the child when its ready (Ready), and the page does not call for it.
 		case step.Listen != nil:
-			entry, err := listenEntry(i, step.Listen)
-			if err != nil {
-				return nil, err
-			}
-			m.entries = append(m.entries, windowEntry{pair: entry})
+			// host.on registers through the native listener of the page and makes no host call, so the window has no call to match.
 		case step.Call != nil:
 			if i+1 >= len(steps) || steps[i+1].Reply == nil {
 				return nil, fmt.Errorf("step %d is a call that is not followed by its reply", i)
@@ -70,19 +66,6 @@ func NewWindowMatcher(start *Case, kase Case) (*WindowMatcher, error) {
 		}
 	}
 	return m, nil
-}
-
-// listenEntry is the call that a listen step records: the registration of the event, named listen with the event as its payload.
-func listenEntry(index int, listen *Listen) (pair, error) {
-	payload, err := json.Marshal(map[string]string{"event": listen.Event})
-	if err != nil {
-		return pair{}, fmt.Errorf("step %d: encode the listen event: %w", index, err)
-	}
-	return pair{
-		index: index,
-		call:  &Call{Name: "listen", Payload: payload},
-		reply: &Reply{Result: json.RawMessage("null"), Error: listen.Error},
-	}, nil
 }
 
 // Check compares one call line with the first unplayed step that has its name and payload, and returns "" on a match. A line that no
