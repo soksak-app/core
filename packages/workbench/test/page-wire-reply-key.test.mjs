@@ -1,4 +1,4 @@
-// A recording answers a call with the reply that the case records for the same call name and discriminator. The discriminator of a
+// A recording answers a call with the reply that the test declares for the same call name and discriminator. The discriminator of a
 // call is its payload action, or its payload kind when it has no action (docs/spec/cases/page-wire/README.md#reader-semantics).
 // A recorded reply of one kind never answers a call of another kind.
 import assert from "node:assert/strict";
@@ -34,8 +34,8 @@ function recordedOutcomeOfSettingsCall() {
   }
 }
 
-test("a recorded settings write is answered with its own held reply, not the reply of another kind", () => {
+test("a recorded settings write is answered with the reply that its test declares for it, not the held reply of the case", () => {
   const outcome = recordedOutcomeOfSettingsCall();
   assert.equal(outcome.error, undefined, "the settings call was refused");
-  assert.equal(outcome.reply.held, true, "the settings call was answered without the held reply of its case");
+  assert.deepEqual(outcome.reply, { result: null }, "the settings call was not answered with the declared reply of its kind");
 });
