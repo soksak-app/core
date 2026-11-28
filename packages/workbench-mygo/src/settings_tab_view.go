@@ -659,7 +659,8 @@ func (s *Shell) choose(b *settingsBuilder, key string, options [][2]string, now 
 		for _, value := range values {
 			box.WriteString(labels[value])
 		}
-		b.add(SettingsControl{Name: "core.settings-tab.segmented", Key: text(key), Label: box.String(), kind: controlSegment})
+		// The labels of the box are the labels the undo toast names a value with (undoValueText reads the first control of the key).
+		b.add(SettingsControl{Name: "core.settings-tab.segmented", Key: text(key), Label: box.String(), kind: controlSegment, labels: labels})
 		// Each segment is one choice entry of the status, with its label, its on state and the command of its setting; the drawn
 		// segments are not status entries (docs/spec/settings.md#controls).
 		for _, value := range values {

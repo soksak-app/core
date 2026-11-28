@@ -5,6 +5,7 @@
 
 ## 2026-11-28
 - F1217-9-2-4: The test-support fixture plugins of the workbench name the maker that the plugin manifest requires, so the group fixtures load.
+- F1321-6-3: The undo toast names a Segmented value by its option label, so a change shows `모드: 밝음 → 어두움` instead of the raw value.
 - F1321-6-2: The notification group test checks the Segmented of the toast style as its box and its ordered choice entries.
 - F1321-6-1: A sidebar set reference stays a select box whatever the number of its options, so the status and the exposure list it again.
 - F1321-4: The segmented control tests count the box and the choice entries of each segment, and the entries run core.settings.change.

@@ -5,6 +5,7 @@
 
 ## 2026-11-28
 - F1217-9-2-4: workbench test-support fixture plugin이 plugin manifest가 요구하는 maker를 적어, group fixture가 load된다.
+- F1321-6-3: 실행 취소 toast는 Segmented 값을 옵션 label로 적어, 변경을 `모드: 밝음 → 어두움`으로 보인다(원래 값이 아니다).
 - F1321-6-2: 알림 group test는 toast 모양의 Segmented를 box와 순서 있는 choice 항목으로 확인한다.
 - F1321-6-1: 사이드바 세트 참조는 옵션 개수와 무관하게 select box로 남아, status와 exposure에 다시 나타난다.
 - F1321-4: segmented control test는 segment의 box와 choice 항목을 세고, 항목만 core.settings.change를 실행하는지 본다.
