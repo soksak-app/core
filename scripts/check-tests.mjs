@@ -2904,6 +2904,20 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1356",
+    implementation: [
+      { file: "packages/workbench/head-fit.js", symbol: "export function minimumCardWidth(metrics, borders) {" },
+      { file: "packages/workbench/plane.js", symbol: "minSize: minimumCardWidth(CHROME, THEME_BORDER_WIDTHS)" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/card-minimum.test.mjs", id: "the minimum card width follows each declared metric in a table" },
+      { file: "packages/workbench/test/card-minimum.test.mjs", id: "the minimum card width takes the widest declared theme border" },
+      { file: "packages/workbench/test/group-cards.test.mjs", id: "a head at the minimum width of a card keeps a part of its tab and folds the fullscreen toggle into its tool menu" },
+    ],
+    expected: "A content card is drawn at least the width at which its head keeps the grab width of the active tab, derived from the declared chrome metrics and the widest theme border.",
+    levels: ["unit"],
+  },
+  {
     id: "F937-18",
     implementation: [
       { file: "packages/workbench/plane.js", symbol: "function fitGroupHead(head) {" },
