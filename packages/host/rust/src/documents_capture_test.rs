@@ -48,10 +48,20 @@ fn the_scroll_mode_passes_as_the_json_object_of_its_options() {
     );
 }
 
+// contract: documents.capture.options-required
 #[test]
 fn a_request_without_options_is_refused() {
     assert_eq!(
         capture_options_json(&request(None)),
+        Err("document capture needs options with a mode".to_string())
+    );
+}
+
+// contract: documents.capture.options-required
+#[test]
+fn a_request_whose_options_have_no_mode_is_refused_like_one_without_options() {
+    assert_eq!(
+        capture_options_json(&request(Some(""))),
         Err("document capture needs options with a mode".to_string())
     );
 }

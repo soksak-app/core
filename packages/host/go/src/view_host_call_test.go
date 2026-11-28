@@ -43,8 +43,8 @@ func TestAViewRefusesAHostCallOtherThanExposureReplyOnTheHostSide(t *testing.T) 
 }
 
 // A plugin view may send the host calls that the runtime grants to surface webviews, so the host forwards each of them to the main
-// page instead of refusing it (docs/spec/host-contract.md#contract-cases, settings.secret.host-calls).
-// contract: settings.secret.host-calls
+// page instead of refusing it (docs/spec/host-contract.md#contract-cases, host-calls.view.forwards-surface-set).
+// contract: host-calls.view.forwards-surface-set
 func TestAViewForwardsEachHostCallOfTheSurfaceSetOnTheHostSide(t *testing.T) {
 	for _, name := range []string{"documentCapture", "imageAttach", "compositionPlace", "sidecarSend", "exposureRegister", "exposureReply", "viewEvent"} {
 		s := viewHostCallSurfaces(t)

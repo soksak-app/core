@@ -159,3 +159,12 @@ func TestDocumentCaptureThroughTheBindingsRepliesAnIDAndSendsTheEvent(t *testing
 		t.Fatalf("the event carries %v, want the refusal of native for a hidden region", data)
 	}
 }
+
+// A capture request without a mode is refused with the text that the Rust host gives it, before the region is read.
+// contract: documents.capture.options-required
+func TestACaptureWithoutAModeIsRefusedWithTheRequirement(t *testing.T) {
+	err := validateCaptureOptions(CaptureOptions{})
+	if err == nil || err.Error() != "document capture needs options with a mode" {
+		t.Fatalf("a capture without a mode answered %v; want the refusal document capture needs options with a mode", err)
+	}
+}

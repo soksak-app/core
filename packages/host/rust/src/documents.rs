@@ -2950,8 +2950,8 @@ pub fn zoom(webview: &Webview, request: Request) -> Result<(), String> {
     })
 }
 
-/// The capture options of a request as the JSON object that native reads. A request without options, or with a mode outside
-/// still, sequence and scroll, is refused before the region is read. A sequence is validated, and then refused because the Rust
+/// The capture options of a request as the JSON object that native reads. A request without options, or whose options have no mode,
+/// or with a mode outside still, sequence and scroll, is refused before the region is read. A sequence is validated, and then refused because the Rust
 /// hosts do not serve it yet (docs/spec/host-contract.md, documents.capture.sequence-native).
 pub fn capture_options_json(request: &Request) -> Result<String, String> {
     let options = match &request.options {
@@ -2959,6 +2959,7 @@ pub fn capture_options_json(request: &Request) -> Result<String, String> {
         None => return Err("document capture needs options with a mode".into()),
     };
     match options.mode.as_str() {
+        "" => Err("document capture needs options with a mode".into()),
         "still" | "scroll" => Ok(serde_json::json!({ "mode": options.mode }).to_string()),
         "sequence" => {
             if options.every.unwrap_or(0) <= 0 {

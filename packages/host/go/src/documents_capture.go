@@ -25,10 +25,12 @@ type CaptureOptions struct {
 	For   int64  `json:"for,omitempty"`
 }
 
-// validateCaptureOptions refuses the options that no capture can take: a mode other than still, sequence or scroll, and a sequence
-// without an interval above zero or without a bound, count or for, above zero.
+// validateCaptureOptions refuses the options that no capture can take: options without a mode, a mode other than still, sequence or
+// scroll, and a sequence without an interval above zero or without a bound, count or for, above zero.
 func validateCaptureOptions(options CaptureOptions) error {
 	switch options.Mode {
+	case "":
+		return errors.New("document capture needs options with a mode")
 	case "still", "scroll":
 		return nil
 	case "sequence":
