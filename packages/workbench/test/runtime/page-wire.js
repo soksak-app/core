@@ -29,6 +29,10 @@ const CHANGE_MEMBERS = {
 const WORKSPACE_MEMBERS = ["settings", "projects", "plugin-data", "projectFiles"];
 
 export const SHAPE = {
+  // The reply that a test declares for a call of a recording, by its reply key (declareRecordedReply); undefined when none is declared.
+  declaredReply(key) {
+    return declaredReplies.get(key);
+  },
   subject: "page",
   identity: "name",
   params: "payload",
@@ -216,6 +220,11 @@ const declaredReplies = new Map();
 // The snapshots that the next snapshot calls of a recording answer, in the order of the calls (declareNextSnapshotReply).
 const declaredSnapshots = [];
 
+/** Declares the reply of each call of a recording whose reply key is `key` (the name, or the name with its discriminator). */
+export function declareRecordedReply(key, reply) {
+  declaredReplies.set(key, structuredClone(reply));
+}
+
 function knownReplies() {
   // notificationState, pluginsState and sidecarsOutdated have a fixed reply of the page (the reply of the first case, and the plugin list).
   const replies = {
@@ -368,6 +377,9 @@ function canonicalJson(value) {
 // The notice that the test gives, without the workspace that its stored change carries.
 const withoutWorkspace = (notice) => Object.fromEntries(Object.entries(notice).filter(([key]) => key !== "workspace"));
 
+// The start case of the steps and the variables that a recording names before the mark. Its name is start-<hash>, where hash is the first
+// eight hex digits of the SHA-256 of the canonical JSON of its steps and the variables that they use. Equal starts therefore share one
+// file, and no name depends on the other files of the folder. A start case of other content under the same name is a hash collision.
 // The start case of the steps and the variables that a recording names before the mark. Its name is start-<hash>, where hash is the first
 // eight hex digits of the SHA-256 of the canonical JSON of its steps and the variables that they use. Equal starts therefore share one
 // file, and no name depends on the other files of the folder. A start case of other content under the same name is a hash collision.
@@ -619,6 +631,10 @@ export function openPageWire(name, directory = CASE_DIRECTORY) {
     /** Declares the stored snapshot that the next snapshot call of a recording answers, such as the snapshot after the host refused a file. */
     declareNextSnapshotReply(snapshot) {
       declaredSnapshots.push(structuredClone(snapshot));
+    },
+    /** Declares the reply of each call of a recording whose reply key is `key`, such as `ping` or `workspace:snapshot`. */
+    declareReply(key, reply) {
+      declareRecordedReply(key, reply);
     },
     /** Declares the reply of every settings write of a recording, such as the refusal of the store. */
     declareSettingsReply(reply) {
