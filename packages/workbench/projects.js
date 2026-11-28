@@ -554,7 +554,8 @@ async function readProjects(readSnapshot = () => store.snapshot()) {
   if (removedProjects) {
     // The tabs of a removed project are in no layout. Whether this window removed the project or only showed it, this window first cleans up the surface modules of those surfaces and ends the sidecar sessions. If a module remains, it reopens the ended session, and when the folder of the removed project does not exist, that opening fails (F44). The host keeps the surface sessions of the remaining modules in retain (docs/spec/persistent-services.md).
     const remaining = layoutSurfaces();
-    await awaited("projects.read.retain", () => listener.retain(new Set(remaining.map((item) => item.surface))));
+    // default: a window whose project list never registered its switch callbacks mounted no surface (onSwitch registers the callbacks that mount them), so it retains none.
+    await awaited("projects.read.retain", () => listener?.retain(new Set(remaining.map((item) => item.surface))));
     await awaited("projects.read.retainSidecarSessions", () => retainSidecarSessions(remaining));
   }
   // The host answers every write of this window with workspace-changed, so a read finds its own write. A read that found
