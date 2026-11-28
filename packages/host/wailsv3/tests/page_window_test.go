@@ -1,0 +1,121 @@
+package adapter_test
+
+// The windowed page-wire producer of the Wails host (docs/spec/cases/page-wire/README.md#producer-runs). The test process starts a child
+// process of this test binary, which runs the application with the workbench page in a window. The child writes each call of the page
+// as a line `call <json>` on its standard output and ends when its standard input ends.
+
+import (
+	"bufio"
+	"fmt"
+	"io"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	host "github.com/soksak-app/core/packages/host/go/src"
+	adapter "github.com/soksak-app/core/packages/host/wailsv3/src"
+)
+
+// windowedChildHelper selects the child process of the windowed producer; its value is unused.
+const windowedChildHelper = "SOKSAK_WAILSV3_WINDOW_HELPER"
+
+// windowedChildFrontend names the directory whose frontend/ folder is the asset root of the child, the directory that
+// apps/wailsv3/src holds after the frontend is staged.
+const windowedChildFrontend = "SOKSAK_WAILSV3_WINDOW_FRONTEND"
+
+// windowedFirstCallLimit bounds the wait for the first call line of the child, so a child that writes no call fails the check.
+const windowedFirstCallLimit = 20 * time.Second
+
+// windowedChildEndLimit bounds the wait for the child to end after its input ended.
+const windowedChildEndLimit = 10 * time.Second
+
+// TestMain runs the child process of the windowed producer when its helper variable is set, and the tests otherwise.
+func TestMain(m *testing.M) {
+	if os.Getenv(windowedChildHelper) != "" {
+		runWindowedChild()
+	}
+	os.Exit(m.Run())
+}
+
+// runWindowedChild runs the application of the host with the workbench page as the main thread does in apps/wailsv3/src/main.go, and
+// ends when its standard input ends.
+func runWindowedChild() {
+	go func() {
+		_, _ = io.Copy(io.Discard, os.Stdin)
+		os.Exit(0)
+	}()
+	options, err := host.ParseArguments(os.Args[1:])
+	if err == nil {
+		err = host.ApplyArguments(options)
+	}
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(2)
+	}
+	frontend := os.Getenv(windowedChildFrontend)
+	host.ExitOnFailure(adapter.Run(os.DirFS(frontend), options))
+}
+
+// TestTheWindowedChildWritesTheFirstCallOfThePage starts the child with a disposable configuration directory whose log policy stores
+// the debug level of every class, and waits for the first call of the page on the standard output of the child.
+func TestTheWindowedChildWritesTheFirstCallOfThePage(t *testing.T) {
+	frontend, err := filepath.Abs("../../../../apps/wailsv3/src")
+	if err != nil {
+		t.Fatal(err)
+	}
+	configDir := t.TempDir()
+	home := t.TempDir()
+	settings := `{"format":1,"diagnostics.log":{"lifecycle":"debug","input":"debug","call":"debug","io":"debug","frame":"debug"}}`
+	if err := os.WriteFile(filepath.Join(configDir, "settings.json"), []byte(settings), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	child := exec.Command(os.Args[0], "--config-dir", configDir)
+	child.Env = append(os.Environ(), windowedChildHelper+"=1", windowedChildFrontend+"="+frontend, "HOME="+home)
+	child.Stderr = os.Stderr
+	input, err := child.StdinPipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	output, err := child.StdoutPipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := child.Start(); err != nil {
+		t.Fatal(err)
+	}
+	// A child that is still running when the check ends is ended here, so no process of the check remains.
+	ended := make(chan error, 1)
+	go func() { ended <- child.Wait() }()
+	t.Cleanup(func() {
+		_ = input.Close()
+		select {
+		case <-ended:
+		case <-time.After(windowedChildEndLimit):
+			_ = child.Process.Kill()
+			<-ended
+			t.Errorf("the child did not end within %v after its input ended", windowedChildEndLimit)
+		}
+	})
+	lines := make(chan string)
+	go func() {
+		defer close(lines)
+		scanner := bufio.NewScanner(output)
+		for scanner.Scan() {
+			lines <- scanner.Text()
+		}
+	}()
+	select {
+	case line, ok := <-lines:
+		if !ok {
+			t.Fatal("the child ended before it wrote a call line")
+		}
+		if !strings.HasPrefix(line, "call ") {
+			t.Fatalf("the first line of the child is %q, want a call line", line)
+		}
+	case <-time.After(windowedFirstCallLimit):
+		t.Fatalf("the child wrote no call line within %v", windowedFirstCallLimit)
+	}
+}
