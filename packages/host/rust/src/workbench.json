@@ -1908,7 +1908,14 @@
                 }
               ],
               "scope": "global"
-            },
+            }
+          ]
+        },
+        {
+          "id": "projectFolder",
+          "label": "프로젝트 폴더",
+          "description": "새 프로젝트와 Git 저장소 가져오기가 시작하는 폴더. 모든 프로젝트에 적용된다.",
+          "items": [
             {
               "component": "Folder",
               "label": "프로젝트 폴더",

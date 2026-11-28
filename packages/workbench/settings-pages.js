@@ -138,12 +138,12 @@ export function sizeGroup() {
 
 /** The workspace page: the project and position groups, the four-row sidebar list, and the sizes (docs/spec/settings.md#pages). */
 export function workspacePage() {
-  return [
-    ...["프로젝트", "프로젝트 폴더", "위치"].map((name) => section({ id: groupOf("workspace", name).id, label: name, description: groupOf("workspace", name).description,
-      rows: rowsOfGroup("workspace", name) })),
-    sidebarGroup(),
-    sizeGroup(),
-  ];
+  // The sidebar and the size sections keep their own drawing, which the rules of the sidebars set (sidebarGroup, sizeGroup).
+  return declaredSections("workspace").map((item) => {
+    if (item.id === "sidebars") return sidebarGroup();
+    if (item.id === "sidebar-size") return sizeGroup();
+    return section({ id: item.id, label: item.label, description: item.description, rows: item.items.map(declaredRow) });
+  });
 }
 
 /** The behavior page: language, cards, memory and notifications (docs/spec/settings.md#pages). */
@@ -164,7 +164,7 @@ function declaredSections(page) {
 }
 
 /** The form of each declared component of a core page (docs/spec/settings.md#controls). */
-const FORM_OF_COMPONENT = Object.freeze({ Segmented: "choice", Select: "choice", Slider: "slider", Number: "stepper", Toggle: "switch" });
+const FORM_OF_COMPONENT = Object.freeze({ Segmented: "choice", Select: "choice", Slider: "slider", Number: "stepper", Toggle: "switch", Folder: "folder" });
 
 /**
  * The row of one declared item. A Toggle that runs core.settings.debug is the debug switch (docs/spec/settings.md#diagnostic-switch);

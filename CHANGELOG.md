@@ -9,6 +9,7 @@
 - F1290-5-1-2: The mygo settings page head ends 14 points below its description, the declared `set-head-pad-b`, as the web frame does.
 - F1217-17-11-2: The titled reset of a project override sends the project scope with its key in mygo.
 - F1333-2: The comments of the web workbench name the visible objects of the settings tab by element, command, key or specification anchor in English.
+- F1250-3-3: The web workspace page draws its sections from `settingsPages`, and the folder of the projects is its own section.
 - F1316-43: The feature links of F949 and F955 name components.go for the divider symbols that F1290-24-5 moved.
 - F1333-1: The comments of the mygo workbench name the visible objects of the settings tab by element, command, key or specification anchor in English.
 
