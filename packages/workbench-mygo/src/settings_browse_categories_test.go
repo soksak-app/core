@@ -19,10 +19,10 @@ func TestBrowseSortsByInstallsThenName(t *testing.T) {
 }
 
 // TestBrowseCategoryChoicesAreAllThenTheCatalogCategories checks that the chips of Browse are all and then the categories of the
-// catalog in key order.
+// catalog in the order of the spec.
 func TestBrowseCategoryChoicesAreAllThenTheCatalogCategories(t *testing.T) {
 	catalog := &SettingsCatalog{CategoryLabels: map[string]string{"web": "브라우저·웹", "agent": "에이전트", "git": "git·협업"}}
-	if got, want := catalog.BrowseCategories(), []string{"all", "agent", "git", "web"}; !slices.Equal(got, want) {
+	if got, want := catalog.BrowseCategories(), []string{"all", "agent", "web", "git"}; !slices.Equal(got, want) {
 		t.Fatalf("category choices %v, want %v", got, want)
 	}
 }
@@ -61,5 +61,24 @@ func TestBrowseRowCarriesTheInstallsOfItsRegistryEntry(t *testing.T) {
 	}
 	if row.installs != 42 {
 		t.Fatalf("the row of probe carries %d installs, want 42", row.installs)
+	}
+}
+
+// TestBrowseStartsSortedByInstalls checks that Browse starts with the installs sort (docs/spec/settings.md#browse).
+func TestBrowseStartsSortedByInstalls(t *testing.T) {
+	if got := newSettingsTab().browse.sort; got != "installs" {
+		t.Fatalf("Browse starts with the sort %q, want installs", got)
+	}
+}
+
+// TestBrowseCategoryChipsFollowTheSpecOrder checks that the chips are all and then the ten categories in the order of the spec.
+func TestBrowseCategoryChipsFollowTheSpecOrder(t *testing.T) {
+	store, err := NewSettingsStore(nil, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"all", "agent", "terminal", "edit", "web", "git", "lang", "data", "side", "theme", "tool"}
+	if got := store.Catalog.BrowseCategories(); !slices.Equal(got, want) {
+		t.Fatalf("the chips are %v, want %v", got, want)
 	}
 }

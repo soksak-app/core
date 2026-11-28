@@ -131,14 +131,28 @@ func (c *SettingsCatalog) CategoryLabel(name string) string {
 	return name
 }
 
-// BrowseCategories are the chips of Browse: all, then the categories of categoryLabels in key order (docs/spec/settings.md#plugins).
+// browseCategoryOrder is the order of the category chips of Browse (docs/spec/settings.md#browse).
+var browseCategoryOrder = []string{"agent", "terminal", "edit", "web", "git", "lang", "data", "side", "theme", "tool"}
+
+// BrowseCategories are the chips of Browse: all, then the categories of categoryLabels in the order of browseCategoryOrder. A category
+// of categoryLabels that the order does not name follows the ordered ones, in key order.
 func (c *SettingsCatalog) BrowseCategories() []string {
-	names := make([]string, 0, len(c.CategoryLabels))
-	for name := range c.CategoryLabels {
-		names = append(names, name)
+	choices := []string{"all"}
+	listed := map[string]bool{}
+	for _, name := range browseCategoryOrder {
+		if _, ok := c.CategoryLabels[name]; ok {
+			choices = append(choices, name)
+		}
+		listed[name] = true
 	}
-	sort.Strings(names)
-	return append([]string{"all"}, names...)
+	var extra []string
+	for name := range c.CategoryLabels {
+		if !listed[name] {
+			extra = append(extra, name)
+		}
+	}
+	sort.Strings(extra)
+	return append(choices, extra...)
 }
 
 // ReadSettingsCatalog reads the embedded workbench.json.

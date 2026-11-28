@@ -341,7 +341,7 @@ func (s *Shell) settingsInputsChanged() {
 func (s *Shell) SettingsModelBuilds() int { return s.settingsTab.builds }
 
 func newSettingsTab() settingsTab {
-	return settingsTab{page: "look", scope: "common", filter: "all", back: "installed", browse: settingsBrowse{limit: settingsBrowseFirst, maker: "all", sort: "name", category: "all"}, drafts: map[string]string{}}
+	return settingsTab{page: "look", scope: "common", filter: "all", back: "installed", browse: settingsBrowse{limit: settingsBrowseFirst, maker: "all", sort: "installs", category: "all"}, drafts: map[string]string{}}
 }
 
 // builder adds the controls of a card in document order.

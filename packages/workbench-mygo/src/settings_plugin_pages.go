@@ -586,7 +586,7 @@ func (s *Shell) browseHeadRows(b *settingsBuilder, commands []string) []settings
 	category := b.add(SettingsControl{Name: "core.settings-tab.browse-category", Key: text("browse-category"), Value: text(w.browse.category), Options: choices,
 		Command: settingCommand(browse, nil), kind: controlSegment, param: "category", labels: labels})
 	count := fmt.Sprintf("%d개", len(catalog))
-	if strings.TrimSpace(w.browse.query) != "" || w.browse.hideInstalled {
+	if strings.TrimSpace(w.browse.query) != "" || w.browse.hideInstalled || w.browse.maker != "all" || w.browse.category != "all" {
 		count = fmt.Sprintf("%d / %d개", len(shown), len(catalog))
 	}
 	return []settingsRow{{controls: []*SettingsControl{search}}, {controls: []*SettingsControl{category}}, {controls: []*SettingsControl{makers}}, {controls: []*SettingsControl{order}}, {controls: []*SettingsControl{hide}}, {description: count}}
