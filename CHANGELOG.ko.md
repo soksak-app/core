@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-28
+- F1291: 워크벤치 선언 검사가 설정 시리즈에서 통과하며, design에 대한 검토 뒤 항목이 완료된다.
 - F1291-3: declaration 검사가 `workbench.json`의 선언대로 global key에 `language`가 있다고 기대한다.
 - F1410: 설정 검사 `settings-gap`, `settings-theme-common`, `settings-window`는 page-wire case `settings-connect`(프로세스의 첫 연결)나 `settings-connect-again`(그 뒤의 연결)으로 설정 저장소를 연결하며, 두 case는 page가 연결에서 읽는 appearance 응답을 가진다.
 - F1404-1-2-1-1: page-wire 기록은 `setMenuLanguage` 호출의 메뉴 언어를 string 타입의 page 변수 `language-N`으로 이름 붙여, 기록된 값이 테스트 프로세스의 locale에 의존하지 않는다.
