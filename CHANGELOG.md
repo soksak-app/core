@@ -373,6 +373,8 @@
 - F1217-17-3-4: The selected tab of a sidebar set draws its ring with the declared chrome metrics set-tab-ring-w and set-tab-ring-mix, not literals.
 - F1336-1: The agents page AccountList component draws the account rows and the six commands by position.
 - F1336-2: The status core.accounts lists the accounts of every shown plugin that declares accounts.
+- F1336-3: The account row shows the login state as a badge and the expiry on its own line.
+- F1217-17-10-2: The status core.accounts lists the accounts of every shown plugin that declares accounts.
 - F1217-17-10-1: The agents page AccountList component draws the account rows and the six commands by position.
 - F1217-17-8: The browse row shows the package of the plugin before its version.
 - F1250-2-0d: The Go and Rust readers check each AccountList command by its position: a command must be one the plugin exposes in exposes.commands, and the refusal names the position and the name.
