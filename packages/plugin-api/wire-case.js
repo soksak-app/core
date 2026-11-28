@@ -484,6 +484,16 @@ export function createWire(name, kase, shape) {
     get cursor() {
       return cursor;
     },
+    /**
+     * Returns true when the steps before index length are played. The cursor may have moved over log steps that follow them, since the place
+     * of a log batch among the calls is not fixed, so those log steps do not count against the length.
+     */
+    reachesStart(length) {
+      if (cursor === length) return true;
+      if (cursor < length || (cursor - length) % 2 !== 0) return false;
+      for (let index = length; index < cursor; index += 2) if (!isLogCall(steps[index])) return false;
+      return true;
+    },
     peek: () => steps[cursor],
     /** Moves the cursor past the step that the consumer played, and past the log steps that follow it. */
     advance() {

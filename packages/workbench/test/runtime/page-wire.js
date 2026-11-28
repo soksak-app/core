@@ -605,7 +605,7 @@ export function openPageWire(name, directory = CASE_DIRECTORY) {
     if (!recording) {
       // A start case holds the page start as its own steps and names no start case: the start ends after all of them.
       if (own.start === undefined) throw new Error(`${name}: the test starts the page, so the case names its start case in start`);
-      if (wire.cursor !== startLength) throw new Error(`${name}: the start ended after ${wire.cursor} steps, and the start case ${own.start} holds ${startLength}`);
+      if (!wire.reachesStart(startLength)) throw new Error(`${name}: the start ended after ${wire.cursor} steps, and the start case ${own.start} holds ${startLength}`);
       return;
     }
     const recorded = wire.recorded.slice();
