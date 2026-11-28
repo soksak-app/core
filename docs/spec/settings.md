@@ -528,6 +528,14 @@ The value that a `source` gives is read as follows. A `source` that gives `null`
 - AccountList: the `accounts` list of the value of `core.accounts`, which is `{plugin, accounts}` or `null`; each account is `{id, name, kind, login, until, usage}`.
 - PluginHead, InstalledList, BrowseRow and PluginRow read the `plugins` list of the value of `core.plugins`; LookPreview, SetList and SetEditor read the value of `core.settings`.
 
+### Style writes
+
+A workbench module outside the component set writes an element style only as its allowance below states. A look (colour, background, border, outline, radius, shadow, font, opacity, animation, transition, filter) is drawn by a component of the set, never by another module. `make check-components` (`scripts/check-components.mjs`) reports each style write that the allowance of its module does not cover, with its file and line, and fails until the write is moved into a component. A read of a style is not a write and is not reported. The component set is the web modules `components*.js`, `settings-controls.js` and `settings-components.js`, and the mygo files `components*.go`; they write styles without an allowance.
+
+- Layout modules `plane.js`, `compositor.js`, `dialog-seat.js`, `device-grid.js` and `sidebar-sections.js` write the geometry that the layout computes at run time from the stored tree: `left`, `top`, `width`, `height`, `zIndex` and `transform` of cards, planes, drop rectangles, pickers and seats, and the layout tokens `--plane*`, `--p*` and `--section-height`. No design value is written.
+- Theme modules `settings.js`, `chrome-metrics.js` and `frame-text.js` copy the values that `workbench.json` declares to the document root: the tokens of the theme and metrics and `colorScheme`.
+- Interaction state: `card.js` writes `cursor` and `userSelect` of the body while a drag runs, and `debug-ui.js` writes `visibility` of a card that a native modal hides. These states describe an input, not a look.
+
 ### Dependency and validation rules
 
 - Every error line of the tab is shown through the error display path, which writes `error: <where>: <text>` to the application log ([exposure](exposure.md)), and is the only red text of the tab. An invalid field shows its error line under the field. The field keeps the value that the person typed, and the stored value does not change.

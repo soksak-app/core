@@ -5,6 +5,7 @@
 //   web: packages/workbench/components*.js, packages/workbench/settings-controls.js, packages/workbench/settings-components.js
 //   mygo: packages/workbench-mygo/src/components*.go
 // Every other web workbench module that creates an element (element, createElement, innerHTML, insertAdjacentHTML) is a finding.
+// Every other web workbench module writes an element style only as its allowance names (docs/spec/settings.md#style-writes).
 // Every other mygo draw source that calls a ui drawing primitive is a finding, so a page lays out its objects only through components.
 // A file that is absent is not a finding.
 //
@@ -33,6 +34,42 @@ const WEB_PRIMITIVE = /(?<![.\w])element\(|\bcreateElement\(|\.innerHTML\s*=|\.i
 // empty space draw nothing visible, and Binder.Press and Binder.PressOn build the ButtonBase of an element that a component styles.
 const MYGO_PRIMITIVE = /\bui\.(Text|Row|Box|Column|Grid|Icon|Scroll|ScrollHorizontal|NativeView|TextInputBase|SwitchBase|SliderBase|SelectBase)\(/;
 
+// A style write draws a look, a size or a position. A module outside the component set writes only what its allowance names
+// (docs/spec/settings.md#style-writes): the layout modules write the geometry of the stored tree, the theme modules copy the declared
+// tokens to the document root, and two modules write an interaction state. An entry is a property name, a token name, a token
+// prefix ending in *, or * for any token of a theme module. Every other write is a finding, so a look is drawn by a component.
+const STYLE_ALLOWANCE = Object.freeze({
+  "plane.js": { props: ["left", "top", "width", "height", "zIndex", "transform"], tokens: ["--plane*", "--p", "--section-height"] },
+  "compositor.js": { props: ["left", "top", "width", "height", "zIndex", "transform"], tokens: [] },
+  "dialog-seat.js": { props: ["top"], tokens: [] },
+  "device-grid.js": { props: [], tokens: ["--plane*"] },
+  "sidebar-sections.js": { props: [], tokens: ["--section-height"] },
+  "settings.js": { props: ["colorScheme"], tokens: ["*"] },
+  "chrome-metrics.js": { props: [], tokens: ["*"] },
+  "frame-text.js": { props: [], tokens: ["--frame-text"] },
+  "card.js": { props: ["cursor", "userSelect"], tokens: [] },
+  "debug-ui.js": { props: ["visibility"], tokens: [] },
+});
+const tokenAllowed = (token, entries) => entries.some((entry) => entry === "*" || entry === token || (entry.endsWith("*") && token.startsWith(entry.slice(0, -1))));
+
+/** The style writes of one line: each property or token that the line assigns, with what it names. A token from a template is its text before ${. */
+function styleWritesOf(line) {
+  const writes = [];
+  for (const match of line.matchAll(/\.style\.([A-Za-z]\w*)\s*=(?!=)/g)) writes.push({ kind: "property", name: match[1] });
+  for (const match of line.matchAll(/\.style\[[^\]]*\]\s*=(?!=)/g)) writes.push({ kind: "property", name: "[dynamic]" });
+  // Object.assign(el.style, { left: ..., background: ... }) assigns each key of its object as a style property.
+  for (const match of line.matchAll(/Object\.assign\(\s*[\w.]*\.style\s*,\s*\{((?:[^{}]|\$\{[^}]*\})*)\}/g)) {
+    for (const key of match[1].matchAll(/([A-Za-z]\w*)\s*:/g)) writes.push({ kind: "property", name: key[1] });
+  }
+  for (const match of line.matchAll(/\.style\.setProperty\(\s*/g)) {
+    const rest = line.slice(match.index + match[0].length);
+    const literal = /^"([^"]*)"/.exec(rest) ?? /^`([^`]*)`/.exec(rest);
+    if (literal) writes.push({ kind: "token", name: literal[1].split("${")[0] || "*" });
+    else writes.push({ kind: "token", name: "*" });
+  }
+  return writes;
+}
+
 const isComment = (line) => /^\s*(\/\/|\/\*|\*)/.test(line);
 
 /** The top-level declaration that a line at column 0 opens: a function, a constant, a class or a method of mygo. */
@@ -52,7 +89,14 @@ export function auditWebModule(file, text) {
   const templates = new Set([...text.matchAll(/(\w+)\s*=\s*[\w.]*createElement\("template"\)/g)].map((match) => match[1]));
   text.split("\n").forEach((line, index) => {
     if (/^\S/.test(line)) where = declarationName(line) ?? where;
-    if (isComment(line) || !WEB_PRIMITIVE.test(line)) return;
+    if (isComment(line)) return;
+    const module = file.split("/").pop();
+    for (const write of styleWritesOf(line)) {
+      const entry = STYLE_ALLOWANCE[module];
+      const allowed = entry && (write.kind === "property" ? entry.props.includes(write.name) : tokenAllowed(write.name, entry.tokens));
+      if (!allowed) findings.push({ file, line: index + 1, where, what: `writes the style ${write.name} in ${where} outside its allowance and outside a component of the component set` });
+    }
+    if (!WEB_PRIMITIVE.test(line)) return;
     if (line.includes('createElement("template")')) return;
     const assigned = /^\s*(\w+)\.innerHTML\s*=/.exec(line);
     if (assigned && templates.has(assigned[1])) return;

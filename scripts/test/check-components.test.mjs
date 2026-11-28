@@ -55,6 +55,38 @@ test("the mygo settings pages draw every object through components, with no ui p
   assert.deepEqual(findings.map(({ file, line, what }) => `${file}:${line}: ${what}`), []);
 });
 
+test("a style write outside the allowance of its module is a finding at its line, and a read of a style is not", () => {
+  const text = ["export function place(el, dot) {", "  el.style.height = \"12px\";", "  el.style.setProperty(\"--project-color\", dot);", "  const high = el.style.getPropertyValue(\"--project-color\");", "  return high;", "}"].join("\n");
+  assert.deepEqual(auditWebModule("packages/workbench/bar-tabs.js", text), [
+    { file: "packages/workbench/bar-tabs.js", line: 2, where: "place", what: "writes the style height in place outside its allowance and outside a component of the component set" },
+    { file: "packages/workbench/bar-tabs.js", line: 3, where: "place", what: "writes the style --project-color in place outside its allowance and outside a component of the component set" },
+  ]);
+});
+
+test("an Object.assign of a style object is a style write of each key, and a key the allowance names is not a finding", () => {
+  const text = "export function frame(el, r, look) {\n  Object.assign(el.style, { left: `${r.x}px`, background: look.body });\n}\n";
+  assert.deepEqual(auditWebModule("packages/workbench/group-cards.js", text).map(({ line, what }) => [line, what]), [
+    [2, "writes the style left in frame outside its allowance and outside a component of the component set"],
+    [2, "writes the style background in frame outside its allowance and outside a component of the component set"],
+  ]);
+  assert.deepEqual(auditWebModule("packages/workbench/compositor.js", "export function seat(el, r) {\n  Object.assign(el.style, { left: `${r.x}px` });\n}\n"), []);
+});
+
+test("the layout modules write the geometry of the stored tree and their layout tokens without a finding", () => {
+  const text = ["export function seat(el, side, rect) {", "  el.style.left = `${rect.x}px`; el.style.width = `${rect.w}px`;", "  el.style.setProperty(`--p${side[0]}`, \"1px\");", "  el.style.setProperty(`--plane-grid-${side}`, \"1px\");", "}"].join("\n");
+  assert.deepEqual(auditWebModule("packages/workbench/plane.js", text), []);
+});
+
+test("a look written by a layout module is a finding, and a theme module may write a token it copies from the declarations", () => {
+  const plane = ["export function mark(el) {", "  el.style.backgroundColor = \"red\";", "  el.style.setProperty(\"--text-zoom\", \"1\");", "}"].join("\n");
+  assert.deepEqual(auditWebModule("packages/workbench/plane.js", plane).map(({ line, what }) => [line, what]), [
+    [2, "writes the style backgroundColor in mark outside its allowance and outside a component of the component set"],
+    [3, "writes the style --text-zoom in mark outside its allowance and outside a component of the component set"],
+  ]);
+  const theme = "export function apply(root, token, value) {\n  root.style.setProperty(token, value);\n}\n";
+  assert.deepEqual(auditWebModule("packages/workbench/settings.js", theme), []);
+});
+
 test("a mygo ScrollHorizontal or NativeView in a draw source is a finding, and a ButtonBase or Spacer draws nothing visible and is not", () => {
   const text = ["func (s *Shell) page(c *ui.Context) {", "\tui.ScrollHorizontal(c).Children(func() {})", "\tui.NativeView(c, 0, 0)", "\tui.ButtonBase(c).OnClick(func() {})", "\tui.Spacer(c).Size(1, 1)", "}"].join("\n");
   assert.deepEqual(auditMygoFile("packages/workbench-mygo/src/cards.go", text).map(({ line, what }) => [line, what.split(" ")[0]]), [

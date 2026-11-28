@@ -528,6 +528,14 @@ AccountList는 `source`로 계정 상태를 가리키고(플러그인은 자기 
 - AccountList: `core.accounts` 값의 `accounts` 목록이며, 그 값은 `{plugin, accounts}` 또는 `null`이다. 계정마다 `{id, name, kind, login, until, usage}`다.
 - PluginHead, InstalledList, BrowseRow, PluginRow는 `core.plugins` 값의 `plugins` 목록을 읽는다. LookPreview, SetList, SetEditor는 `core.settings` 값을 읽는다.
 
+### 스타일 쓰기
+
+컴포넌트 세트 밖의 workbench 모듈은 아래 허용 범위에 있는 element 스타일만 쓴다. 외관(색, 배경, 테두리, 윤곽선, 둥근 모서리, 그림자, 글꼴, 불투명도, 애니메이션, 전환, 필터)은 세트의 컴포넌트만 그리며, 다른 모듈은 쓰지 않는다. `make check-components`(`scripts/check-components.mjs`)는 해당 모듈의 허용 범위에 없는 스타일 쓰기마다 파일과 줄을 보고하며, 쓰기를 컴포넌트로 옮길 때까지 실패한다. 스타일 읽기는 쓰기가 아니므로 보고하지 않는다. 컴포넌트 세트는 web의 `components*.js`, `settings-controls.js`, `settings-components.js`이고 mygo의 `components*.go` 파일이며, 허용 범위 없이 스타일을 쓴다.
+
+- 배치 모듈 `plane.js`, `compositor.js`, `dialog-seat.js`, `device-grid.js`, `sidebar-sections.js`는 저장된 트리에서 실행 중에 계산하는 배치의 기하를 쓴다. 카드, plane, drop 사각형, picker, seat의 `left`, `top`, `width`, `height`, `zIndex`, `transform`과 배치 토큰 `--plane*`, `--p*`, `--section-height`이다. 디자인 값은 쓰지 않는다.
+- 테마 모듈 `settings.js`, `chrome-metrics.js`, `frame-text.js`는 `workbench.json`이 선언한 값을 문서 루트에 옮긴다. 테마와 지표의 토큰, `colorScheme`이다.
+- 상호작용 상태: `card.js`는 드래그 중 body의 `cursor`와 `userSelect`를, `debug-ui.js`는 네이티브 모달이 가리는 카드의 `visibility`를 쓴다. 이 상태는 입력을 나타내며 외관이 아니다.
+
 ### 의존과 검증 규칙
 
 - 탭의 모든 오류 줄은 `error: <where>: <text>`를 애플리케이션 log에 쓰는 표시 경로([exposure](exposure.ko.md))를 거쳐 보이며, 이것이 탭에서 빨간 글을 쓰는 유일한 경우다. 잘못된 칸은 칸 아래에 오류 줄을 보인다. 칸은 사람이 입력한 값을 유지하고, 저장된 값은 바뀌지 않는다.
