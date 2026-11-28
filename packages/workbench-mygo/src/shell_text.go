@@ -132,6 +132,11 @@ func (s *Shell) textSidebarHead() float32 {
 	return float32(s.settings.Value("size").(float64)) * s.metrics.sidebarHeadAtBase / s.metrics.textBase
 }
 
+// textSidebarSection is the size of the caption of a section in a list sidebar at the size setting.
+func (s *Shell) textSidebarSection() float32 {
+	return float32(s.settings.Value("size").(float64)) * s.metrics.sidebarSectionAtBase / s.metrics.textBase
+}
+
 func (s *Shell) textSidebarHeadDesc() float32 {
 	return float32(s.settings.Value("size").(float64)) * s.metrics.sidebarHeadDescAtBase / s.metrics.textBase
 }

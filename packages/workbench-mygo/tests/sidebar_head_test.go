@@ -249,3 +249,21 @@ func TestTheHeadTextDeclaresItsSizeWeightAndFont(t *testing.T) {
 		t.Fatalf("the head font is %q, want the font id mono-system", font)
 	}
 }
+
+// The caption of a section in a list sidebar is the design caption: 10.5 px at the base size in the mono font at weight 600, in fg3
+// (settings-36 11.html, .sb-sec).
+func TestTheSectionCaptionDeclaresItsSizeWeightAndFont(t *testing.T) {
+	declared, err := workbench.Declared()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if size, ok := declared.Metric("sidebar-section-at-base"); !ok || size != 10.5 {
+		t.Fatalf("the chrome metric sidebar-section-at-base is %v (declared %v), want 10.5", size, ok)
+	}
+	if weight, ok := declared.Metric("sidebar-section-weight"); !ok || weight != 600 {
+		t.Fatalf("the chrome metric sidebar-section-weight is %v (declared %v), want 600", weight, ok)
+	}
+	if font := declared.ChromeValue("sidebar-section-font"); font != "mono-system" {
+		t.Fatalf("the section caption font is %q, want the font id mono-system", font)
+	}
+}

@@ -14,7 +14,7 @@ import (
 	workbench "github.com/soksak-app/core/packages/workbench-mygo/src"
 )
 
-var sidebarMetrics = workbench.SidebarMetrics{SectionHeadWeight: 600, SectionHeadFont: "system-ui", SectionHeadLine: 1.45, StatusGap: 6, StatusPad: 8, BorderWidth: 1, StatusText: 10, ChipOnMix: 0.22, HeadH: 28, FootH: 22, SectionMinH: 32, SectionHeadGap: 6, SectionHeadPad: 10, SectionHeadText: 11.5, FoldButton: 18, FoldIcon: 14, IconStroke: 1.3, FoldRadiusRatio: 0.5, FoldHoverMix: 0.1, SectionHeadMix: 0.03, SectionHeadHoverMix: 0.07}
+var sidebarMetrics = workbench.SidebarMetrics{SectionHeadWeight: 600, SectionHeadFont: "system-ui", SectionHeadLine: 1.45, StatusGap: 6, StatusPad: 8, BorderWidth: 1, StatusText: 10, ChipOnMix: 0.22, HeadH: 28, FootH: 22, SectionMinH: 32, SectionHeadGap: 6, SectionHeadPad: 10, SectionHeadText: 11.5, SectionCapText: 10.5, SectionCapWeight: 600, SectionCapFont: "monospace", SectionCapColor: ui.RGB(0x88, 0x8a, 0x96), FoldButton: 18, FoldIcon: 14, IconStroke: 1.3, FoldRadiusRatio: 0.5, FoldHoverMix: 0.1, SectionHeadMix: 0.03, SectionHeadHoverMix: 0.07}
 
 func pixels(v int) *int { return &v }
 

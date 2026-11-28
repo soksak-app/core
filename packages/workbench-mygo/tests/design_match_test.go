@@ -131,7 +131,7 @@ func TestASectionNameHasTheWeightOfThePage(t *testing.T) {
 	name := element(t, f.tester, "core.sidebar.section.name", "left/fieldprobe.tree")
 	var semibold float32
 	ui.NewTester(func(c *ui.Context) {
-		semibold, _ = c.MeasureText(0, ui.Span{Text: name.Label, Size: 11.5, Weight: 600})
+		semibold, _ = c.MeasureText(0, ui.Span{Text: name.Label, Font: sectionFont(t), Size: sidebarMetrics.SectionCapText, Weight: sidebarMetrics.SectionCapWeight})
 	}, 400, 300).Frame()
 	if !designNear(name.Bounds.W, semibold) || name.Bounds.W > semibold+0.5 {
 		t.Fatalf("the name %q is %v wide, want %v", name.Label, name.Bounds.W, semibold)
@@ -139,12 +139,12 @@ func TestASectionNameHasTheWeightOfThePage(t *testing.T) {
 }
 
 // A section name has the line height of the chrome metrics, which every text of the workbench has (docs/spec/settings.md#layout-values),
-// and stands in the middle of its head: 11.5 points × 1.45.
+// and stands in the middle of its head: 10.5 points × 1.45.
 func TestASectionNameHasTheLineHeightOfTheChromeMetrics(t *testing.T) {
 	f := sidebarShell(t)
 	head := f.box("core.sidebar.section.header", "left/fieldprobe.tree")
 	name := f.box("core.sidebar.section.name", "left/fieldprobe.tree")
-	if want := float32(11.5 * 1.45); !designNear(name.H, want) {
+	if want := float32(10.5 * 1.45); !designNear(name.H, want) {
 		t.Fatalf("the name is %v tall at y %v, want %v", name.H, name.Y, want)
 	}
 	if !designNear(designMiddle(name), designMiddle(head)) {

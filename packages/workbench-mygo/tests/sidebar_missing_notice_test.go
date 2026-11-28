@@ -37,7 +37,7 @@ func newSidebarsWithPlugin(t *testing.T, state *string, notices *workbench.Shown
 	}
 	fixture := &sidebarsFixture{registry: workbench.NewRegistry(declared), notices: notices}
 	binder := workbench.NewBinder(fixture.registry, func(command string, err error) { t.Errorf("%s: %v", command, err) })
-	fixture.sidebars, err = workbench.NewSidebars(workbench.SidebarsOptions{Look: func() (float32, float32) { return 1, 10 }, HeadText: func() (float32, float32) { return 11, 11.5 }, HeadColors: func() (ui.Color, ui.Color) { return ui.Color{}, ui.Color{} }, Order: func() (ui.Color, float32) { return ui.Color{}, 10 }, Missing: missingLookOf(t, declared), Declared: declared, Registry: fixture.registry, Binder: binder,
+	fixture.sidebars, err = workbench.NewSidebars(workbench.SidebarsOptions{Look: func() (float32, float32) { return 1, 10 }, HeadText: func() (float32, float32) { return 11, 11.5 }, HeadColors: func() (ui.Color, ui.Color) { return ui.Color{}, ui.Color{} }, SectionCap: func() (float32, ui.Color) { return 10.5, ui.Color{} }, Order: func() (ui.Color, float32) { return ui.Color{}, 10 }, Missing: missingLookOf(t, declared), Declared: declared, Registry: fixture.registry, Binder: binder,
 		Environment: []byte(sidebarsEnvironment), Installed: []byte(sidebarsInstalled), Notices: notices,
 		Plugin:  func(string) workbench.PluginLine { return workbench.PluginLine{Name: "gone", State: *state} },
 		Changed: func() { fixture.changes++ }, Seat: func(_ *ui.Context, seat workbench.SidebarSeat) { fixture.seats = append(fixture.seats, seat) }})

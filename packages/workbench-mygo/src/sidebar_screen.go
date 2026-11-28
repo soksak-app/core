@@ -53,11 +53,17 @@ type SidebarMetrics struct {
 	HeadWeight                   int
 	HeadFont                     string
 	HeadNameColor, HeadDescColor ui.Color
-	OrderFont                    string
-	OrderBg                      ui.Color
-	HeadH                        float32
-	FootH                        float32
-	SectionMinH                  float32
+	// SectionCapText is the size of the caption of a section, SectionCapWeight and SectionCapFont its weight and font stack, and
+	// SectionCapColor its color (docs/spec/external-sidebars.md#sidebar-head-and-edge).
+	SectionCapText   float32
+	SectionCapWeight int
+	SectionCapFont   string
+	SectionCapColor  ui.Color
+	OrderFont        string
+	OrderBg          ui.Color
+	HeadH            float32
+	FootH            float32
+	SectionMinH      float32
 	// SectionHeadGap, SectionHeadPad and SectionHeadText are the gap, the side padding and the text size of a section header.
 	SectionHeadGap  float32
 	SectionHeadPad  float32

@@ -26,6 +26,7 @@
   --order-badge-font-size:calc(var(--size) * var(--order-badge-at-base) / var(--text-base));
   --sidebar-head-font-size:calc(var(--size) * var(--sidebar-head-at-base) / var(--text-base));
   --sidebar-head-desc-font-size:calc(var(--size) * var(--sidebar-head-desc-at-base) / var(--text-base));
+  --sidebar-section-font-size:calc(var(--size) * var(--sidebar-section-at-base) / var(--text-base));
   --bar-tab-font-size:calc(var(--size) * var(--bar-tab-at-base) / var(--text-base));
   --card-tab-font-size:calc(var(--size) * var(--card-tab-at-base) / var(--text-base));
   --letter-spacing:0;
@@ -797,7 +798,8 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
   font:var(--section-head-weight) var(--section-head-text)/var(--line-height) var(--ui-font);letter-spacing:0;text-align:left;cursor:pointer}
 /* The head line is an inner shadow, so the content box of the head is the same in every state and the name does not move. The bottom line is always present,
 */
-.set__head{width:var(--fill);box-shadow:inset 0 calc(0px - var(--bw)) 0 var(--edge);cursor:default}
+/* The caption of a section in a list set is the design caption (.sb-sec): mono, 10.5 px at the base size, weight 600, fg3. */
+.set__head{width:var(--fill);box-shadow:inset 0 calc(0px - var(--bw)) 0 var(--edge);cursor:default;font-family:var(--sidebar-section-font-stack);font-size:var(--sidebar-section-font-size);font-weight:var(--sidebar-section-weight);color:var(--fg3)}
 .set__tab:hover{background:color-mix(in srgb,var(--fg) var(--section-head-hover-mix),var(--card))}
 .set__name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* The tab strip of a tab layout is a row of chips that wraps; each chip keeps the design metrics of the sidebar tabs (settings-36 11,

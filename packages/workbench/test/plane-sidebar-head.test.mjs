@@ -106,3 +106,21 @@ test("the head name and layout word draw the design text sizes, weight and color
   assert.equal(declared.chrome["sidebar-head-weight"], "600");
   assert.equal(declared.chrome["sidebar-head-font"], "mono-system");
 });
+
+// The caption of a section in a list sidebar is the design caption: 10.5 px at the base size in the mono font at weight 600 in fg3
+// (settings-36 11.html, .sb-sec). The caption is the name of the section in the head band, not the tab of a tabbed set.
+test("the section caption draws the design caption size, weight, font and color", () => {
+  const css = readFileSync(new URL("../app.css", import.meta.url), "utf8");
+  const declared = JSON.parse(readFileSync(new URL("../workbench.json", import.meta.url), "utf8"));
+  const settings = readFileSync(new URL("../settings.js", import.meta.url), "utf8");
+  const caption = css.match(/\.set__head\{([^}]*)\}/)?.[1] ?? "";
+  assert.match(caption, /font-family:var\(--sidebar-section-font-stack\)/, "the caption reads the mono font of the design");
+  assert.match(caption, /font-size:var\(--sidebar-section-font-size\)/, "the caption is 10.5 px at the base size");
+  assert.match(caption, /font-weight:var\(--sidebar-section-weight\)/, "the caption is weight 600");
+  assert.match(caption, /color:var\(--fg3\)/, "the caption is fg3");
+  assert.match(css, /--sidebar-section-font-size:calc\(var\(--size\) \* var\(--sidebar-section-at-base\) \/ var\(--text-base\)\)/);
+  assert.match(settings, /"--sidebar-section-font-stack": fontOf\(CHROME\["sidebar-section-font"\]\)\.stack/);
+  assert.equal(declared.chrome["sidebar-section-at-base"], "10.5");
+  assert.equal(declared.chrome["sidebar-section-weight"], "600");
+  assert.equal(declared.chrome["sidebar-section-font"], "mono-system");
+});

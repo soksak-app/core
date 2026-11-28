@@ -69,6 +69,8 @@ type SidebarsOptions struct {
 	// HeadText returns the sizes of the name and of the layout word of a window sidebar head; HeadColors their colors (fg2 and fg3).
 	HeadText   func() (float32, float32)
 	HeadColors func() (ui.Color, ui.Color)
+	// SectionCap returns the size of the caption of a section in a list sidebar and its color (fg3).
+	SectionCap func() (float32, ui.Color)
 	Declared   *Declarations
 	Registry   *Registry
 	Binder     *Binder
@@ -206,6 +208,19 @@ func readSidebarMetrics(declared *Declarations) (SidebarMetrics, error) {
 		m.HeadWeight = int(weight)
 	} else {
 		failed = fmt.Errorf("the chrome metric sidebar-head-weight has no number")
+	}
+	if weight, ok := declared.Metric("sidebar-section-weight"); ok {
+		m.SectionCapWeight = int(weight)
+	} else {
+		failed = fmt.Errorf("the chrome metric sidebar-section-weight has no number")
+	}
+	m.SectionCapFont = declared.ChromeValue("sidebar-section-font")
+	if catalog, err := ReadSettingsCatalog(); err != nil {
+		failed = err
+	} else if stack, ok := catalog.FontStack(m.SectionCapFont); !ok {
+		failed = fmt.Errorf("the section caption font %s is not in the font catalog", m.SectionCapFont)
+	} else {
+		m.SectionCapFont = stack
 	}
 	m.HeadFont = declared.ChromeValue("sidebar-head-font")
 	if catalog, err := ReadSettingsCatalog(); err != nil {
@@ -555,6 +570,7 @@ func (s *Sidebars) drawnMetrics() SidebarMetrics {
 	metrics.OrderBg, metrics.OrderText = s.options.Order()
 	metrics.HeadText, metrics.HeadDesc = s.options.HeadText()
 	metrics.HeadNameColor, metrics.HeadDescColor = s.options.HeadColors()
+	metrics.SectionCapText, metrics.SectionCapColor = s.options.SectionCap()
 	if s.options.Warn != nil {
 		metrics.Warn = s.options.Warn()
 	}
