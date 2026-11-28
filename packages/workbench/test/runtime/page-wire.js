@@ -3,7 +3,7 @@
 // module of the workbench tests selects it (test/runtime/index.js). The check of the case and the matching of the calls are those of
 // @soksak/plugin-api/wire-case, which the view-wire reader shares.
 import { isDeepStrictEqual } from "node:util";
-import { existsSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { createWire, readCase } from "@soksak/plugin-api/wire-case";
 import { ISSUED_ID } from "../../ids.js";
@@ -285,11 +285,19 @@ export async function closeOpenWires(mark = 0) {
   }
 }
 
+// The run list (PAGE_WIRE_RECORD_LIST, a path outside the repository): one line per case that a test opens (open <case>) and per case
+// file that a recording writes (write <case>), so the batch recorder attributes each case to the test files that open and write it.
+function listCase(kind, name) {
+  const list = process.env.PAGE_WIRE_RECORD_LIST;
+  if (list) appendFileSync(list, `${kind} ${name}\n`);
+}
+
 export function openPageWire(name, directory = CASE_DIRECTORY) {
-  // A recording (PAGE_WIRE_RECORD=<case name>) writes only the case that its command names. Every other case of the run replays,
-  // so a test file that opens several cases records one of them without a refusal from the others.
+  // A recording (PAGE_WIRE_RECORD=<case name>, or PAGE_WIRE_RECORD=* for every case that the test opens) writes the case. Every other
+  // case of the run replays, so a test file that opens several cases records one of them without a refusal from the others.
   const target = process.env.PAGE_WIRE_RECORD ?? "";
-  const recording = target === name;
+  const recording = target === "*" || target === name;
+  listCase("open", name);
   if (recording && openWires.size > 0) {
     throw new Error(`the recording of ${JSON.stringify(name)} starts while ${[...openWires.keys()].map((open) => JSON.stringify(open)).join(", ")} ${openWires.size === 1 ? "is" : "are"} not finished: each test that opens a case calls its finish()`);
   }
@@ -397,8 +405,12 @@ export function openPageWire(name, directory = CASE_DIRECTORY) {
     if (recording) computeRecording();
     const result = await wire.finish();
     if (recording) {
-      for (const [start, text] of pendingStarts) writeFileAtomic(new URL(`${start}.json`, directory), text);
+      for (const [start, text] of pendingStarts) {
+        writeFileAtomic(new URL(`${start}.json`, directory), text);
+        listCase("write", start);
+      }
       writeFileAtomic(caseFile, pendingCase);
+      listCase("write", name);
     }
     return result;
   };

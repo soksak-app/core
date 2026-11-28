@@ -10,8 +10,8 @@ import {classify} from '../record-page-wire-cases.mjs';
 
 const SCRIPT = fileURLToPath(new URL('../record-page-wire-cases.mjs', import.meta.url));
 
-// A fixture repository: the committed case folder and the test files that open its cases. The test file of a case writes the case
-// when PAGE_WIRE_RECORD names it, as the recorder does, and fails when PAGE_WIRE_FAIL names it.
+// A fixture repository: the committed case folder and the test files that record its cases. The runner attributes the cases to the
+// files through the list that each run writes, so a test file in the fixture opens its cases through variables, as the workbench helpers do.
 function fixture(committed) {
   const root = mkdtempSync(join(tmpdir(), 'record-page-wire-'));
   const cases = join(root, 'cases');
@@ -29,25 +29,34 @@ function fixture(committed) {
 const step = (name, payload) => ({call: {name, payload}});
 const reply = (result) => ({reply: {result}});
 
-// The record of a case: the test writes the recorded steps to the case file, or fails.
-const recordingTest = (name, steps, members = {}) => `
-import {writeFileSync} from 'node:fs';
+// A test file of the fixture. Each test opens one case: it lists the open in PAGE_WIRE_RECORD_LIST, writes the case when
+// PAGE_WIRE_RECORD names it or names every case ('*'), lists the write, and fails after the write when PAGE_WIRE_FAIL names it.
+const recordingFile = (specs) => `
+import {appendFileSync, writeFileSync} from 'node:fs';
 import test from 'node:test';
+const specs = ${JSON.stringify(specs)};
+const mark = (kind, name) => { if (process.env.PAGE_WIRE_RECORD_LIST) appendFileSync(process.env.PAGE_WIRE_RECORD_LIST, kind + ' ' + name + '\\n'); };
 function selectPageWire(name) { return name; }
-selectPageWire('${name}');
-test('records ${name}', () => {
-  if (process.env.PAGE_WIRE_RECORD !== '${name}') return;
-  const steps = ${JSON.stringify(steps)};
-  writeFileSync(new URL('../cases/${name}.json', import.meta.url), JSON.stringify({name: '${name}', description: 'd', replay: true, ...${JSON.stringify(members)}, steps}, null, 2) + '\\n');
-  if (process.env.PAGE_WIRE_FAIL === '${name}') throw new Error('the page answered an unknown call');
-});
+for (const name of Object.keys(specs)) {
+  test('opens ' + name, () => {
+    selectPageWire(name);
+    mark('open', name);
+    const target = process.env.PAGE_WIRE_RECORD ?? '';
+    if (target !== '*' && target !== name) return;
+    writeFileSync(new URL('../cases/' + name + '.json', import.meta.url), JSON.stringify({name, description: 'd', replay: true, ...specs[name].members, steps: specs[name].steps}, null, 2) + '\\n');
+    mark('write', name);
+    if (process.env.PAGE_WIRE_FAIL === name) throw new Error('the page answered an unknown call');
+  });
+}
 `;
 
 function run(args, env = {}) {
   return spawnSync(process.execPath, [SCRIPT, ...args], {encoding: 'utf8', env: {...process.env, ...env}, stdio: 'pipe'});
 }
 
-test('a batch records each case, classifies the change against HEAD, and writes the TSV report', () => {
+const rowsOf = (report) => readFileSync(report, 'utf8').trim().split('\n').map((line) => line.split('\t'));
+
+test('a batch records each case through the file that writes it, classifies the change against HEAD, and writes the TSV report', () => {
   const same = [step('a', {x: 1}), reply({ok: true})];
   const f = fixture({
     order: {name: 'order', description: 'd', replay: true, steps: [step('a', {x: 1}), reply({ok: true}), step('b', {}), reply({ok: 2})]},
@@ -57,32 +66,38 @@ test('a batch records each case, classifies the change against HEAD, and writes 
     failing: {name: 'failing', description: 'd', replay: true, steps: same},
     'start-1': {name: 'start-1', description: 'd', replay: true, steps: same},
   });
-  // The recorded steps of each case; the order case swaps its two calls, the logged case adds a log call and its reply.
-  writeFileSync(join(f.tests, 'order.test.mjs'), recordingTest('order', [step('b', {}), reply({ok: 2}), step('a', {x: 1}), reply({ok: true})]));
-  writeFileSync(join(f.tests, 'logged.test.mjs'), recordingTest('logged', [step('a', {x: 1}), reply({ok: true}), step('log', {action: 'clock'}), reply({})]));
-  writeFileSync(join(f.tests, 'split.test.mjs'), recordingTest('split', same, {start: 'start-1'}));
-  writeFileSync(join(f.tests, 'start-1.test.mjs'), recordingTest('start-1', same));
-  writeFileSync(join(f.tests, 'other.test.mjs'), recordingTest('other', [step('a', {x: 2}), reply({ok: true})]));
-  writeFileSync(join(f.tests, 'failing.test.mjs'), recordingTest('failing', [step('a', {x: 9})]));
+  writeFileSync(join(f.tests, 'helpers.test.mjs'), recordingFile({
+    order: {steps: [step('b', {}), reply({ok: 2}), step('a', {x: 1}), reply({ok: true})]},
+    logged: {steps: [step('a', {x: 1}), reply({ok: true}), step('log', {action: 'clock'}), reply({})]},
+    'start-1': {steps: same},
+  }));
+  writeFileSync(join(f.tests, 'split.test.mjs'), recordingFile({
+    split: {steps: same, members: {start: 'start-1'}},
+    other: {steps: [step('a', {x: 2}), reply({ok: true})]},
+  }));
+  writeFileSync(join(f.tests, 'failing.test.mjs'), recordingFile({failing: {steps: [step('a', {x: 9})]}}));
   const report = join(f.root, 'report', 'batch.tsv');
   try {
     const result = run(['--cases', f.cases, '--tests', f.tests, '--report', report, '--jobs', '6'], {PAGE_WIRE_FAIL: 'failing'});
     assert.equal(result.status, 1, result.stderr);
-    const rows = readFileSync(report, 'utf8').trim().split('\n').map((line) => line.split('\t'));
+    const rows = rowsOf(report);
     assert.deepEqual(rows[0], ['case', 'file', 'record_exit', 'class', 'note']);
     const byCase = Object.fromEntries(rows.slice(1).map((row) => [row[0], row]));
     // A swap of two calls that are not the flush stream moves a step of the page, so it is not an order change.
     assert.equal(byCase.order[3], 'other');
     assert.match(byCase.order[4], /first moved step 0 \(b\)/);
     assert.equal(byCase.logged[3], 'log-added');
+    assert.equal(byCase['start-1'][3], 'unchanged');
     assert.equal(byCase.split[3], 'start-split');
     assert.equal(byCase.other[3], 'other');
     assert.match(byCase.other[4], /first differing step 0/);
+    assert.equal(byCase.failing[1], 'failing.test.mjs');
     assert.equal(byCase.failing[2], '1');
     assert.equal(byCase.failing[3], 'record-failed');
     // A failed record run restores the committed case: the file holds the steps of HEAD, not the failed run's.
     assert.deepEqual(JSON.parse(readFileSync(join(f.cases, 'failing.json'), 'utf8')).steps, same);
     assert.equal(byCase.order[2], '0');
+    assert.equal(byCase.order[1], 'helpers.test.mjs');
     // Every case of the folder is listed, none is dropped.
     assert.equal(rows.length - 1, 6);
   } finally {
@@ -90,16 +105,83 @@ test('a batch records each case, classifies the change against HEAD, and writes 
   }
 });
 
-test('a case that no test file opens is reported as an error and the batch exits non-zero', () => {
+test('a case that no test file writes is reported as not recorded, and the batch exits non-zero', () => {
   const f = fixture({lonely: {name: 'lonely', description: 'd', replay: true, steps: []}});
+  writeFileSync(join(f.tests, 'none.test.mjs'), "import test from 'node:test';\ntest('opens nothing', () => {});\n");
   const report = join(f.root, 'batch.tsv');
   try {
     const result = run(['--cases', f.cases, '--tests', f.tests, '--report', report]);
     assert.equal(result.status, 1);
-    const [, row] = readFileSync(report, 'utf8').trim().split('\n').map((line) => line.split('\t'));
+    const [, row] = rowsOf(report);
     assert.equal(row[0], 'lonely');
-    assert.equal(row[3], 'error');
-    assert.match(row[4], /no test file opens the case/);
+    assert.equal(row[1], '-');
+    assert.equal(row[3], 'not recorded');
+    assert.match(row[4], /no test file writes the case/);
+  } finally {
+    rmSync(f.root, {recursive: true, force: true});
+  }
+});
+
+test('two test files that write the same case make a defect row that names both files, and the case keeps its committed text', () => {
+  const shared = [step('a', {x: 1}), reply({ok: true})];
+  const f = fixture({shared: {name: 'shared', description: 'd', replay: true, steps: shared}});
+  writeFileSync(join(f.tests, 'x.test.mjs'), recordingFile({shared: {steps: [step('a', {x: 2}), reply({ok: true})]}}));
+  writeFileSync(join(f.tests, 'y.test.mjs'), recordingFile({shared: {steps: [step('a', {x: 3}), reply({ok: true})]}}));
+  const report = join(f.root, 'batch.tsv');
+  try {
+    const result = run(['--cases', f.cases, '--tests', f.tests, '--report', report]);
+    assert.equal(result.status, 1, result.stderr);
+    const [, row] = rowsOf(report);
+    assert.equal(row[0], 'shared');
+    assert.equal(row[3], 'defect');
+    assert.match(row[4], /x\.test\.mjs/);
+    assert.match(row[4], /y\.test\.mjs/);
+    assert.deepEqual(JSON.parse(readFileSync(join(f.cases, 'shared.json'), 'utf8')).steps, shared);
+  } finally {
+    rmSync(f.root, {recursive: true, force: true});
+  }
+});
+
+test('a test file that fails restores every case it opened, including the cases it wrote before it failed', () => {
+  const same = [step('a', {x: 1}), reply({ok: true})];
+  const f = fixture({
+    first: {name: 'first', description: 'd', replay: true, steps: same},
+    bad: {name: 'bad', description: 'd', replay: true, steps: same},
+  });
+  writeFileSync(join(f.tests, 'pair.test.mjs'), recordingFile({
+    first: {steps: [step('a', {x: 2}), reply({ok: true})]},
+    bad: {steps: [step('a', {x: 3}), reply({ok: true})]},
+  }));
+  const report = join(f.root, 'batch.tsv');
+  try {
+    const result = run(['--cases', f.cases, '--tests', f.tests, '--report', report], {PAGE_WIRE_FAIL: 'bad'});
+    assert.equal(result.status, 1);
+    const byCase = Object.fromEntries(rowsOf(report).slice(1).map((row) => [row[0], row]));
+    assert.equal(byCase.first[3], 'record-failed');
+    assert.equal(byCase.bad[3], 'record-failed');
+    assert.equal(byCase.bad[1], 'pair.test.mjs');
+    assert.deepEqual(JSON.parse(readFileSync(join(f.cases, 'first.json'), 'utf8')).steps, same);
+    assert.deepEqual(JSON.parse(readFileSync(join(f.cases, 'bad.json'), 'utf8')).steps, same);
+  } finally {
+    rmSync(f.root, {recursive: true, force: true});
+  }
+});
+
+test('a start case that a recording creates is reported as new-start-case, and the case that names it is split', () => {
+  const [a, b] = [[step('a', {x: 1}), reply({ok: true})], [step('b', {}), reply({ok: 2})]];
+  const f = fixture({withstart: {name: 'withstart', description: 'd', replay: true, steps: [...a, ...b]}});
+  writeFileSync(join(f.tests, 'start.test.mjs'), recordingFile({
+    'start-9': {steps: a},
+    withstart: {steps: [...a, ...b], members: {start: 'start-9'}},
+  }));
+  const report = join(f.root, 'batch.tsv');
+  try {
+    const result = run(['--cases', f.cases, '--tests', f.tests, '--report', report]);
+    assert.equal(result.status, 0, result.stderr);
+    const byCase = Object.fromEntries(rowsOf(report).slice(1).map((row) => [row[0], row]));
+    assert.equal(byCase['start-9'][3], 'new-start-case');
+    assert.match(byCase['start-9'][4], /written by start\.test\.mjs/);
+    assert.equal(byCase.withstart[3], 'start-split');
   } finally {
     rmSync(f.root, {recursive: true, force: true});
   }
@@ -180,7 +262,7 @@ test('classify-only reports the working tree against HEAD and records nothing', 
   try {
     const result = run(['--classify-only', '--cases', f.cases, '--report', report]);
     assert.equal(result.status, 0, result.stderr);
-    const rows = readFileSync(report, 'utf8').trim().split('\n').map((line) => line.split('\t'));
+    const rows = rowsOf(report);
     const byCase = Object.fromEntries(rows.slice(1).map((row) => [row[0], row]));
     assert.equal(byCase.order[3], 'other');
     assert.match(byCase.order[4], /first moved step 0 \(b\)/);
@@ -202,10 +284,7 @@ test('classify-only names a start case that HEAD does not hold by the case that 
   try {
     const result = run(['--classify-only', '--cases', f.cases, '--report', report]);
     assert.equal(result.status, 0, result.stderr);
-    const byCase = Object.fromEntries(readFileSync(report, 'utf8').trim().split('\n').slice(1).map((line) => {
-      const row = line.split('\t');
-      return [row[0], row];
-    }));
+    const byCase = Object.fromEntries(rowsOf(report).slice(1).map((row) => [row[0], row]));
     assert.equal(byCase.withstart[3], 'start-split');
     assert.equal(byCase['start-2'][3], 'new-start-case');
     assert.match(byCase['start-2'][4], /named by withstart/);
@@ -222,7 +301,7 @@ test('classify-only reads a committed case larger than the default output buffer
   try {
     const result = run(['--classify-only', '--cases', f.cases, '--report', report]);
     assert.equal(result.status, 0, result.stderr);
-    const [, row] = readFileSync(report, 'utf8').trim().split('\n').map((line) => line.split('\t'));
+    const [, row] = rowsOf(report);
     assert.equal(row[0], 'big');
     assert.equal(row[3], 'unchanged');
   } finally {

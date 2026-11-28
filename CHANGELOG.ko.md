@@ -5,6 +5,7 @@
 
 ## 2026-11-29
 - F1426-10: page-wire 기록이 case 파일에 빠진 최상위 member를 추가할 때 `steps` 줄 앞에 넣으므로, 파일의 다른 member는 바이트가 그대로이고 파일은 올바른 JSON으로 남는다.
+- F1426-9: page-wire 일괄 기록기는 각 case를 그 case를 쓰는 test 파일에 귀속시키며, 그 근거는 `PAGE_WIRE_RECORD_LIST` 경로에 기록되는 실행 목록이다. 각 test 파일은 `PAGE_WIRE_RECORD=*`로 한 번씩 실행되고, 어느 파일도 쓰지 않는 case는 `not recorded`로, 두 파일이 쓰는 case는 두 파일을 이름 짓는 `defect` 행으로 보고된다.
 - F1426-8: page-wire 일괄 분류기는 시작 분할 case의 자체 step을 시작 뒤의 커밋된 step과 비교하고, 순서 변경은 flush stream(`log`, `clock`, `batch`) 안에서만 `order`로 분류하며, 어떤 크기의 커밋된 case도 읽는다. `scripts/record-page-wire-cases.mjs --classify-only`는 기록을 실행하지 않고 작업 트리를 HEAD와 비교한다.
 - F1289-2-9-6: 시작 단계가 실패하면 애플리케이션은 원인 `startup-failure`로 끝나며, Go와 Rust host는 source `host`, 실패한 단계, 오류의 텍스트를 기록하고 `startup: <step>: <error>`를 표준 오류와 애플리케이션 로그에 쓴다.
 - F1440: `scripts/check-tests.mjs`는 `FEATURE_LINKS` entry가 반복한 key를 entry와 key 이름과 함께 거부하며, key가 반복되던 세 entry를 다시 나눴다.

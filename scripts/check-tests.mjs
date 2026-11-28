@@ -574,14 +574,33 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1426-9",
+    implementation: [
+      { file: "scripts/record-page-wire-cases.mjs", symbol: "function recordFile(file, logsDir, index) {" },
+      { file: "scripts/record-page-wire-cases.mjs", symbol: "PAGE_WIRE_RECORD: '*', PAGE_WIRE_RECORD_LIST: list}" },
+      { file: "packages/workbench/test/runtime/page-wire.js", symbol: "function listCase(kind, name) {" },
+    ],
+    tests: [
+      { file: "scripts/test/record-page-wire-cases.test.mjs", id: "a batch records each case through the file that writes it, classifies the change against HEAD, and writes the TSV report" },
+      { file: "scripts/test/record-page-wire-cases.test.mjs", id: "a case that no test file writes is reported as not recorded, and the batch exits non-zero" },
+      { file: "scripts/test/record-page-wire-cases.test.mjs", id: "two test files that write the same case make a defect row that names both files, and the case keeps its committed text" },
+      { file: "scripts/test/record-page-wire-cases.test.mjs", id: "a test file that fails restores every case it opened, including the cases it wrote before it failed" },
+      { file: "scripts/test/record-page-wire-cases.test.mjs", id: "a start case that a recording creates is reported as new-start-case, and the case that names it is split" },
+      { file: "packages/workbench/test/page-wire-record-list.test.mjs", id: "a run that records another case lists the case it opens and writes no case file" },
+      { file: "packages/workbench/test/page-wire-record-list.test.mjs", id: "a recording of the case lists its open and the write of its case file" },
+      { file: "packages/workbench/test/page-wire-record-list.test.mjs", id: "a recording of every case ('*') lists the write of each case that the test opens" },
+    ],
+    expected: "The batch attributes each page-wire case to the test files that write it from the run list of the recording, runs each test file once, reports a case that no file writes as not recorded, reports a case that two files write as a defect row naming both files, and restores every case of a failed file.",
+    levels: ["unit"],
+  },
+  {
     id: "F1426-7",
     implementation: [
       { file: "scripts/record-page-wire-cases.mjs", symbol: "export function classify(committed, recorded, startSteps = null) {" },
       { file: "scripts/record-page-wire-cases.mjs", symbol: "delete env.NODE_TEST_CONTEXT;" },
     ],
     tests: [
-      { file: "scripts/test/record-page-wire-cases.test.mjs", id: "a batch records each case, classifies the change against HEAD, and writes the TSV report" },
-      { file: "scripts/test/record-page-wire-cases.test.mjs", id: "a case that no test file opens is reported as an error and the batch exits non-zero" },
+      { file: "scripts/test/record-page-wire-cases.test.mjs", id: "a batch records each case through the file that writes it, classifies the change against HEAD, and writes the TSV report" },
       { file: "scripts/test/record-page-wire-cases.test.mjs", id: "a report path inside the repository is refused" },
     ],
     expected: "The batch records every page-wire case once, restores a committed case whose record run fails, classifies each changed case against its committed version, and exits non-zero when a case fails.",
