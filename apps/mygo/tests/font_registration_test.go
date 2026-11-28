@@ -45,7 +45,7 @@ func measureText(t *testing.T, text, family string) float32 {
 func TestTheStartupRegistersBothBundledFamiliesWithTheFramework(t *testing.T) {
 	assets := fstest.MapFS{}
 	for _, name := range []string{"JetBrainsMono-Regular.ttf", "D2Coding-Regular.ttf"} {
-		data, err := os.ReadFile("../../../workbench/fonts/" + name)
+		data, err := os.ReadFile("../src/frontend/fonts/" + name)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -70,5 +70,13 @@ func TestTheStartupRegistersBothBundledFamiliesWithTheFramework(t *testing.T) {
 	}
 	if got := measureA(t, "D2Coding"); got != d2CodingAdvanceOfA {
 		t.Errorf("the advance of A in D2Coding is %v, want %v", got, d2CodingAdvanceOfA)
+	}
+}
+
+// A frontend without frontend/fonts registers no font, so the host refuses it with an error instead of starting with the system fonts.
+func TestRegisterBundledFontsRefusesAFrontendWithoutFonts(t *testing.T) {
+	assets := fstest.MapFS{"frontend/index.html": &fstest.MapFile{Data: []byte("")}}
+	if err := adapter.RegisterBundledFonts(assets); err == nil {
+		t.Fatal("RegisterBundledFonts registered no font from a frontend without frontend/fonts, and reported no error")
 	}
 }

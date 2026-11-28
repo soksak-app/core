@@ -7,6 +7,7 @@
 - F1464: Rust surface test의 macOS 그리기 모듈과 run loop 도우미는 각 test 파일이 아니라 `support/platform/platform.rs`에 선언되어, 운영체제 조건이 platform 디렉터리에 남는다.
 - F1457: The GPUI adapter answers the secret host calls `secret_set`, `secret_get` and `secret_delete` as the Tauri host does, and its runtime maps `secretSet`, `secretGet` and `secretDelete` to them, so `settings.secret.host-calls` holds on gpuikit.
 - F1250-3-19: core 행은 도출된 form이 아니라 선언된 컴포넌트로 분기하며, 디버그 행은 선언된 Toggle의 명령을 실행한다. settings-debug-switch.test.mjs는 선언에서 행을 만든다.
+- F1446-2-4: mygo application의 view build가 bundled font를 stage하고, `RegisterBundledFonts`는 font가 없는 frontend에 오류를 반환한다. font 등록 test는 `apps/mygo/tests`로 옮겨졌고, `check-host-debug`가 `copy-frontend-mygo` 뒤에 실행한다.
 - F1446-2-3: Go producer와 Rust replayer의 page-wire call 비교는 `scripts/test/page-wire-producer-parity.test.mjs`가 저장소 수준에서 수행하며, 이는 상대 경로로 Rust replayer를 읽던 Go test `TestPageWireProducersAnswerTheSameCalls`를 대체한다.
 - F1289-2-9-2: windowed matcher는 두 커서를 쓴다. `log`의 flush 호출(clock 또는 batch)은 다음 flush step과, 그 밖의 호출은 다음 그 밖의 step과 맞춘다. start case가 먼저 재생된다. window child의 call 줄은 호출의 인자 하나를 payload로 담는다.
 - F1446-2-2: workbench runtime은 `page-start.js`, `ids.js`, `page-log.js`를 package 이름 `@soksak/workbench`로 import하며, workbench는 이 module 3개를 export한다.

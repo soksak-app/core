@@ -97,6 +97,10 @@ func RegisterBundledFonts(assets fs.FS) error {
 	if err != nil {
 		return err
 	}
+	// A frontend without a bundled font would start with the system fonts and report nothing, so the start is refused.
+	if len(files) == 0 {
+		return fmt.Errorf("no bundled font: frontend/fonts holds no TrueType file")
+	}
 	for _, file := range files {
 		data, err := fs.ReadFile(assets, file)
 		if err != nil {

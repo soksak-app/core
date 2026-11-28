@@ -158,7 +158,7 @@ lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-rang
   lane("component boundary audit", "js-ts", ["scripts/check-boundaries.mjs"], ["scripts/test/check-boundaries.test.mjs", "scripts/test/soksak-scripts.test.mjs", "scripts/test/fixtures/check-boundaries/**/*"], { sharedTests: true }),
   lane("plugin API", "js-ts", ["packages/plugin-api/*.js"], ["packages/plugin-api/test/**/*.mjs", "packages/plugin-api/test/fixtures/**/*.js", "scripts/test/fixture-compositions.test.mjs", "scripts/test/surface-names.test.mjs"], { testExtensions: new Set([".js", ".mjs"]) }),
   lane("log contract", "js-ts", ["packages/log-contract/*.js"], ["packages/log-contract/test/**/*.mjs"]),
-  lane("workbench", "js-ts", ["packages/workbench/*.js", "packages/workbench/*.mjs"], ["packages/workbench/test/**/*.js", "packages/workbench/test/**/*.mjs", "packages/workbench/test/fixtures/**/*.json"], { sharedTests: true, testExtensions: new Set([".js", ".mjs", ".json"]) }),
+  lane("workbench", "js-ts", ["packages/workbench/*.js", "packages/workbench/*.mjs"], ["packages/workbench/test/**/*.js", "packages/workbench/test/**/*.mjs", "packages/workbench/test/fixtures/**/*.json", "apps/mygo/test/staged-view-fonts.test.mjs"], { sharedTests: true, testExtensions: new Set([".js", ".mjs", ".json"]) }),
   lane("client", "js-ts", [
     "packages/client/*.js",
     "packages/client/platform/**/*.js",
@@ -193,7 +193,7 @@ lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-rang
   lane("Tauri command line", "rust", ["packages/sok/rust/src/**/*.rs"], ["packages/sok/rust/tests/**/*.rs", "packages/sok/rust/src/manifest_programs_test.rs", "packages/sok/rust/src/manifest_accounts_test.rs", "packages/sok/rust/src/manifest_section_rules_test.rs", "packages/sok/rust/src/manifest_depends_on_test.rs", "packages/sok/rust/src/manifest_secret_test.rs", "packages/sok/rust/src/manifest_categories_test.rs", "packages/sok/rust/src/manifest_setup_status_test.rs", "packages/sok/rust/src/event_log_lock_test.rs", "packages/sok/rust/src/event_log_flush_test.rs", "packages/sok/rust/src/debug_test.rs", "packages/sok/rust/src/event_log_loss_test.rs", "packages/sok/rust/src/process_wait_test.rs", "packages/sok/rust/src/platform/*/process_wait_signal_test.rs"]),
   lane("Wails application bootstrap", "go", ["apps/wailsv3/src/main.go"], ["e2e/**/*.mjs", "e2e/platform/platform.js", "e2e/fixtures/*/*/plugin.json", "e2e/fixtures/*/*/ui/*.js", "e2e/fixtures/*/*/ui/*.html", "e2e/fixtures/sidecars/*/sidecar.json", "e2e/fixtures/sidecars/*/build.rs", "e2e/fixtures/sidecars/*/src/*.rs"], { testLanguage: "js-ts", testExtensions: FIXTURE_TEST_EXTENSIONS, sharedTests: true }),
   lane("grant probe sidecar", "go", ["e2e/fixtures/sidecars/grantprobe/main.go"], ["e2e/grant-folder.test.mjs", "e2e/fixtures/sidecars/grantprobe/main.go", "e2e/fixtures/sidecars/grantprobe/resolve_test.go"], { testLanguage: "js-ts", testExtensions: FIXTURE_TEST_EXTENSIONS, sharedTests: true }),
-  lane("mygo application bootstrap", "go", ["apps/mygo/src/main.go"], ["packages/host/mygo/tests/framework_test.go"], { sharedTests: true }),
+  lane("mygo application bootstrap", "go", ["apps/mygo/src/main.go"], ["packages/host/mygo/tests/framework_test.go", "apps/mygo/tests/font_registration_test.go"], { sharedTests: true }),
 
   lane("Darwin secret store", "objective-c", ["native/darwin/src/secret.m", "native/darwin/src/host_api_secret.m"], ["packages/host/go/src/platform/darwin/secret_test.go"], { testLanguage: "go", testExtensions: new Set([".go"]) }),
   lane("Darwin clipboard", "objective-c", ["native/darwin/src/clipboard.m"], ["native/darwin/tests/clipboard_test.m"], { sharedTests: true }),
@@ -2248,7 +2248,8 @@ const FEATURE_LINKS = [
       { file: "packages/host/mygo/src/host.go", symbol: "if err := ui.RegisterFont(data, \"\"); err != nil {" },
     ],
     tests: [
-      { file: "packages/host/mygo/tests/font_registration_test.go", id: "TestTheStartupRegistersBothBundledFamiliesWithTheFramework" },
+      { file: "apps/mygo/tests/font_registration_test.go", id: "TestTheStartupRegistersBothBundledFamiliesWithTheFramework" },
+      { file: "apps/mygo/tests/font_registration_test.go", id: "TestRegisterBundledFontsRefusesAFrontendWithoutFonts" },
     ],
     expected: "The mygo host registers the bundled faces with the framework through ui.RegisterFont at start, before the first measurement.",
     levels: ["unit"],
