@@ -645,6 +645,28 @@ function checkSettingItem(where, item, core, declared) {
   }
 }
 
+// The rules of a section name the items of the section that they compare (docs/spec/settings.md#declarations): minBelowMax names Min and Max,
+// and inRange names Key and the range Min and Max, with fix, a boolean that gives the fix button of its line.
+const SETTING_RULES = {
+  minBelowMax: { fields: ["rule", "min", "max"], names: ["min", "max"] },
+  inRange: { fields: ["rule", "key", "min", "max", "fix"], names: ["key", "min", "max"] },
+};
+
+function checkSettingRules(sectionWhere, rules) {
+  if (!Array.isArray(rules)) throw new Error(`${sectionWhere}: rules must be an array`);
+  rules.forEach((rule, index) => {
+    const ruleWhere = `${sectionWhere}, rule ${index}`;
+    if (!isObject(rule)) throw new Error(`${ruleWhere}: a rule must be an object`);
+    const shape = Object.hasOwn(SETTING_RULES, rule.rule) ? SETTING_RULES[rule.rule] : null;
+    if (shape === null) throw new Error(`${ruleWhere}: rule must be minBelowMax or inRange`);
+    only(ruleWhere, rule, shape.fields);
+    for (const name of shape.names) {
+      if (typeof rule[name] !== "string") throw new Error(`${ruleWhere}: ${name} must be the name of an item`);
+    }
+    if (rule.fix !== undefined && typeof rule.fix !== "boolean") throw new Error(`${ruleWhere}: fix must be a boolean`);
+  });
+}
+
 function checkSettingPage(where, page, core, declared) {
   const pageWhere = `${where}: plugin.json settings: page ${isObject(page) ? page.id : page}`;
   if (!isObject(page)) throw new Error(`${where}: plugin.json settings: a page must be an object`);
@@ -661,9 +683,10 @@ function checkSettingPage(where, page, core, declared) {
   for (const section of page.sections) {
     const sectionWhere = `${pageWhere}, section ${isObject(section) ? section.id : section}`;
     if (!isObject(section)) throw new Error(`${pageWhere}: a section must be an object`);
-    only(sectionWhere, section, ["id", "label", "description", "items"]);
+    only(sectionWhere, section, ["id", "label", "description", "items", "rules"]);
     if (typeof section.id !== "string" || !SETTING_ID.test(section.id)) throw new Error(`${sectionWhere}: id must be a lowercase name`);
     if (!Array.isArray(section.items)) throw new Error(`${sectionWhere}: items must be an array`);
+    if (section.rules !== undefined) checkSettingRules(sectionWhere, section.rules);
     section.items.forEach((item, index) => checkSettingItem(`${sectionWhere}, item ${index}`, item, core, declared));
   }
 }

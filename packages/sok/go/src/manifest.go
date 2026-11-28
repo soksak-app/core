@@ -1690,6 +1690,50 @@ func checkPreview(where string, raw any) error {
 }
 
 // settingCommonFields are the fields that every item may hold (docs/spec/settings.md#declarations).
+// settingRuleShapes are the fields of each rule of a section, and the fields of it that name an item (docs/spec/settings.md#declarations).
+var settingRuleShapes = map[string]struct {
+	fields []string
+	names  []string
+}{
+	"minBelowMax": {fields: []string{"rule", "min", "max"}, names: []string{"min", "max"}},
+	"inRange":     {fields: []string{"rule", "key", "min", "max", "fix"}, names: []string{"key", "min", "max"}},
+}
+
+// checkSettingRules checks the rules of a section: each names minBelowMax or inRange, has the fields of that rule, and names its items
+// by text, with fix a boolean.
+func checkSettingRules(where, place string, raw any) error {
+	rules, ok := raw.([]any)
+	if !ok {
+		return settingError(where, place, "rules must be an array")
+	}
+	for i, rawRule := range rules {
+		rulePlace := fmt.Sprintf("%s, rule %d", place, i)
+		rule, ok := rawRule.(map[string]any)
+		if !ok {
+			return settingError(where, rulePlace, "a rule must be an object")
+		}
+		name, _ := rule["rule"].(string)
+		shape, known := settingRuleShapes[name]
+		if !known {
+			return settingError(where, rulePlace, "rule must be minBelowMax or inRange")
+		}
+		if err := settingUnknown(where, rulePlace, rule, shape.fields...); err != nil {
+			return err
+		}
+		for _, field := range shape.names {
+			if _, ok := rule[field].(string); !ok {
+				return settingError(where, rulePlace, field+" must be the name of an item")
+			}
+		}
+		if fix, has := rule["fix"]; has {
+			if _, ok := fix.(bool); !ok {
+				return settingError(where, rulePlace, "fix must be a boolean")
+			}
+		}
+	}
+	return nil
+}
+
 var settingCommonFields = []string{"component", "label", "description", "dependsOn", "validate", "scope"}
 
 // settingComponentFields are the fields that each component takes beyond the common fields (docs/spec/settings.md#controls).
@@ -1845,7 +1889,7 @@ func checkSettingSection(where, page string, raw any, declared []string) error {
 	if !idPattern.MatchString(id) {
 		return settingError(where, place, "id must be a lowercase name")
 	}
-	if err := settingUnknown(where, place, section, "id", "label", "description", "items"); err != nil {
+	if err := settingUnknown(where, place, section, "id", "label", "description", "items", "rules"); err != nil {
 		return err
 	}
 	if !settingText(section["label"], 1, settingLabelMax) {
@@ -1857,6 +1901,11 @@ func checkSettingSection(where, page string, raw any, declared []string) error {
 	items, ok := section["items"].([]any)
 	if !ok {
 		return settingError(where, place, "items must be an array")
+	}
+	if rawRules, has := section["rules"]; has {
+		if err := checkSettingRules(where, place, rawRules); err != nil {
+			return err
+		}
 	}
 	for i, rawItem := range items {
 		if err := checkSettingItem(where, place, i, rawItem, declared); err != nil {

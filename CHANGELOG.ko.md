@@ -5,6 +5,7 @@
 
 - F1353: 완료 항목 일곱 개의 check-tests 기능 링크가 각 fix가 바꾼 symbol과 테스트를 가리키고, plugin 설정 계약 행과 테스트 claim을 추가했다.
 ## 2026-11-28
+- F1250-3-12: plugin.json reader들이 settings spec의 section rules(minBelowMax, inRange)를 받고, 그 밖의 rule 이름이나 rule field는 이름으로 거부한다.
 - F1250-3-11: 키가 빈 mygo shortcut 항목은 key text가 없어 그 Search가 hint를 그리지 않는다.
 - F1217-17-9-15: mygo의 설치 전 plugin 페이지가 설계의 카드 행, 설치 라벨, 메타 줄, 상자 아래 줄을 그린다.
 - F1250-4-7-2-8: mygo 세트 카드의 행동 button은 web 세트 카드의 variant를 쓴다. 편집 중의 완료는 primary, 삭제는 ghost, 삭제 확인의 취소는 ghost, 확인된 삭제는 danger다.
