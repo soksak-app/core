@@ -20,6 +20,7 @@
 - F1227-5-4: web과 mygo의 core 명령 `core.settings.secret.set`, `.clear`, `.read`와 상태 `core.settings.secret`을 `exposure.json`과 그 사본에 노출한다. `read`는 설정의 소비자에게만 답한다. mygo 선언 reader는 비밀 Text 항목을 소비자와 함께 보존한다. 이전에는 그 항목을 평범한 문자열로 낮추었다.
 - F1227-5-4-1: 상태 `core.settings.secret`은 plugin-api가 받는 스키마 `{"type": "object"}`를 선언한다. 이전 `additionalProperties` 스키마는 시작 시 설정 탭 테스트를 모두 깨뜨렸다. 상태는 registry가 요구하는 subscribe 함수도 갖는다.
 - F1290-23-10: mygo 프로젝트 home의 행이 디자인의 상자를 가진다: 여백 7 8 7 12, 48 이상의 높이, 줄바꿈 없는 메타 줄.
+- F1227-5-2c: Go 호스트 테스트가 `surfaceHostCalls`의 각 이름이 Host binding을 가지는지 확인한다. binding이 없는 이름을 넣은 Red 실행은 실패했다.
 - F1227-5-2b: mygo 호스트 테스트가 계약 case `settings.secret.host-calls`를 선언하고, host call map이 `secretSet`, `secretGet`, `secretDelete`를 제공하는지 확인한다. `secretGet`을 뺀 Red 실행은 실패했다.
 - F1227-5-2b: Go 호스트와 mygo 어댑터가 `secretSet`, `secretGet`, `secretDelete`를 키체인 저장소에 묶는다. 형식에 맞지 않는 plugin id나 key는 저장소를 부르기 전에 거부한다. Red 테스트는 `secret.go`가 없을 때 컴파일되지 않았다.
 - F1250-3-3-2: 열기 방식과 폰트처럼 core 페이지의 선언된 Select가 웹에서 디자인의 Select다. F1313-4부터 F1313-6은 디자인을 따른다.
