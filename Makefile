@@ -803,6 +803,11 @@ test-app-component-sheet-hosts: $(E2E_BUILD)
 test-app-activity-icons: $(E2E_BUILD)
 	@node scripts/test-app.mjs --script test-app:activity-icons
 
+# The window batch: the title bar height of a start (F1290-11-1-2), the card places of every host (F1290-12) and the cmd rows of the
+# shortcut table pressed as keys (F1303-2), run by one window-check script in the same configuration root as the other targets.
+test-app-window-batch: check-docs check-app-tests check-exposure $(E2E_BUILD)
+	@node scripts/test-app.mjs --script test-app:window-batch
+
 test-app-card-sidebar-current:
 	@pnpm -F @soksak/e2e run test-app:card-sidebar-current
 
