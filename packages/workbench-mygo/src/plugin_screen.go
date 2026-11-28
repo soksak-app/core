@@ -40,6 +40,9 @@ type PluginRow struct {
 	Latest       *string          `json:"latest"`
 	Incompatible bool             `json:"incompatible"`
 	Sidecars     []PluginSidecar  `json:"sidecars"`
+	// Dependencies are the plugin ids of the dependencies of the registry version that installation selects, in id order, and nil
+	// without such a version (docs/spec/installation.md#plugin-operations-in-the-application).
+	Dependencies []string `json:"dependencies"`
 }
 
 // PluginOperation is `operation` of `core.plugins`.

@@ -54,7 +54,8 @@ function pluginDependencies(id, version) {
   if (map === null || typeof map !== "object" || Array.isArray(map)) {
     throw new Error(`registry index: plugin ${id} ${version.version} has no plugins map of its plugin dependencies, it has ${JSON.stringify(map) ?? "undefined"}`);
   }
-  return Object.keys(map);
+  // default: the ids are listed in id order, as the mygo host lists them (docs/spec/installation.md#plugin-operations-in-the-application).
+  return Object.keys(map).toSorted();
 }
 
 /**

@@ -132,6 +132,7 @@
 - F1317-3: 검색 행 픽스처의 레지스트리 항목 gamma에 index 형식이 요구하는 maker, categories, 갱신 날짜를 넣었다.
 
 ## 2026-11-27
+- F1330-4-2a: plugins 상태가 선택된 registry version의 dependencies를 id 순서로 publish한다. mygo가 publish하고, web host도 같은 순서로 정렬한다.
 - F1330: settings 노출 공백을 등록했다. 범주, 런처, 검색 요소 이름은 기존 선언으로 닫고, 검색 결과 없음 상태는 status results로 읽는다.
 - F1312-1: 맞추기 버튼 테스트가 버튼을 누를 수 있도록 창을 충분히 키운다.
 - F1290-33: 작업 화면의 놓을 자리 표시는 components_tabs.go의 컴포넌트 drawDropZone이 그린다.
