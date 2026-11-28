@@ -265,6 +265,22 @@
     "clock-mono-ns-5": {
       "type": "integer",
       "example": 5000000789
+    },
+    "theme-1": {
+      "type": "object",
+      "example": {
+        "scheme": "light",
+        "tokens": {}
+      },
+      "source": "page"
+    },
+    "theme-2": {
+      "type": "object",
+      "example": {
+        "scheme": "light",
+        "tokens": {}
+      },
+      "source": "page"
     }
   },
   "steps": [
@@ -284,10 +300,7 @@
     {
       "call": {
         "name": "setTheme",
-        "payload": {
-          "scheme": "light",
-          "tokens": {}
-        }
+        "payload": "$theme-1"
       }
     },
     {
@@ -963,10 +976,7 @@
     {
       "call": {
         "name": "setTheme",
-        "payload": {
-          "scheme": "light",
-          "tokens": {}
-        }
+        "payload": "$theme-2"
       }
     },
     {
