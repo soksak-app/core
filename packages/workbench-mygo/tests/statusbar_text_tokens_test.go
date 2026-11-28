@@ -182,3 +182,44 @@ func TestTheStatusBarTextDoesNotFollowTheSizeSetting(t *testing.T) {
 		t.Fatalf("the status text is %v x %v at the size 13 and %v x %v at the size 18; want the same declared font", before.Bounds.W, before.Bounds.H, after.Bounds.W, after.Bounds.H)
 	}
 }
+
+// TestTheStatusBarButtonsAreTheFg2Token: the buttons 홈 of the workspace status bar and + 새 창 of the home status line are buttons of
+// the bar, which the design draws in the token fg2 (settings-36 11.html, .sbar button).
+func TestTheStatusBarButtonsAreTheFg2Token(t *testing.T) {
+	f := projectWithPlugins(t)
+	f.run("core.settings.theme", map[string]any{"name": "midnight", "mode": "dark"})
+	f.settle()
+	fg2 := themeToken(t, "midnight", "dark", "fg2")
+	home, ok := statusBarText(f, "홈")
+	if !ok {
+		t.Fatalf("the home button of the status bar is not drawn; texts %q", f.tester.Texts())
+	}
+	drawnFg2 := 0
+	for y := home.Bounds.Y; y < home.Bounds.Y+home.Bounds.H; y++ {
+		for x := home.Bounds.X; x < home.Bounds.X+home.Bounds.W; x++ {
+			if closeTo(f.pixelOf(x, y), fg2, 2) {
+				drawnFg2++
+			}
+		}
+	}
+	if drawnFg2 == 0 {
+		t.Fatalf("the home button of the status bar draws no fg2 %v pixel", fg2)
+	}
+	f.run("core.home.show", nil)
+	f.settle()
+	newWindow, ok := f.tester.Find("+ 새 창")
+	if !ok {
+		t.Fatalf("the new window button of the home status line is not drawn; texts %q", f.tester.Texts())
+	}
+	drawnFg2 = 0
+	for y := newWindow.Y; y < newWindow.Y+newWindow.H; y++ {
+		for x := newWindow.X; x < newWindow.X+newWindow.W; x++ {
+			if closeTo(f.pixelOf(x, y), fg2, 2) {
+				drawnFg2++
+			}
+		}
+	}
+	if drawnFg2 == 0 {
+		t.Fatalf("the new window button of the home status line draws no fg2 %v pixel", fg2)
+	}
+}

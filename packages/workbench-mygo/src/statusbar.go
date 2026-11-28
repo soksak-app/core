@@ -37,7 +37,7 @@ func (s *Shell) drawStatusBar(c *ui.Context, width float32) {
 	muted := s.palette.Muted
 	s.statusBar(c, "core.statusbar", width, height, topLine, func() {
 		// The entry Home runs core.home.show, which shows the project home in the window (docs/spec/external-sidebars.md#status-bar).
-		s.statusButton(c, "core.statusbar.home", "core.home.show", "홈", muted)
+		s.statusButton(c, "core.statusbar.home", "core.home.show", "홈", s.palette.Fg2)
 		s.statusText(c, "core.statusbar.project", project.Title, s.palette.Fg3)
 		s.statusText(c, "core.statusbar.cards", fmt.Sprintf("카드 %d", len(s.planes.Cards())), s.palette.Fg3)
 		s.statusText(c, "core.statusbar.theme", theme+" · "+mode, s.palette.Fg3)
@@ -75,6 +75,6 @@ func (s *Shell) drawHomeStatus(c *ui.Context, width, height, topLine float32) {
 			s.statusButton(c, "core.home.status.back", "core.home.back", "← 작업 화면으로", s.palette.Fg2)
 		}
 		statusSpacer(c)
-		s.statusButton(c, "core.home.status.new", "core.window.new", "+ 새 창", muted)
+		s.statusButton(c, "core.home.status.new", "core.window.new", "+ 새 창", s.palette.Fg2)
 	})
 }
