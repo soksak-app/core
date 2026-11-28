@@ -23,6 +23,7 @@
 - F1290-23-12: The labels of the key line of the mygo project home are 11 points, as the design.
 - F1250-3-3-3: The opening mode `replace` of projectOpening is a choice of the design, and the mygo host opens a project in the window of the shown project in that mode: the window asks about the modified tabs of that project, releases it, and keeps it in the registry. The declared choices list windows, tabs and replace in design order.
 - F1250-3-3-4: The web host performs the opening mode `replace` of projectOpening: the window asks about the modified tabs of the shown project, releases it, and keeps it in the registry.
+- F1250-3: Audit of packages/workbench for page code that draws a settings page by hand. None remains: element creation sits in the component modules, and the closed-hint container of settings-chip.js takes only the component content. F1250-3 stays open until F1250-3-3-6 lands.
 - F1290-23-11: The search field of the mygo project home is the design field: 46 points high, with the search icon and the shortcut ⌘O inside it.
 - F1315-4-2: The mygo account row draws its identifier at `set-text` and its CLI at `set-text-help` in the foreground 3 colour, both in the mono font, as the design draws `.acct-row` and `.c-desc`.
 - F1393: The tauriv2 host declares the contract case `native-host.folder-save.answers-the-chosen-absolute-path`: a folder save answers the chosen absolute path, or none when the save panel is cancelled.
