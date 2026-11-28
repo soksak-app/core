@@ -60,6 +60,7 @@ export async function startSettingsTab(t, { setup = () => {}, connect = true, pr
   // The teardown awaits the log events of the page before the window closes and before the start case finishes, so a batch that the page
   // sends at its end is matched inside the test (packages/workbench/page-log.js flushEvents).
   // A window that a module starts for the tests of the file (t null) is finished after the file, so its recording is written.
+  const scope = t ?? { after };
   scope.after(async () => {
     const { flushEvents } = await import("../../page-log.js");
     await flushEvents();
