@@ -167,6 +167,7 @@
 - F1362-7: wailsv3, tauriv2, gpuikit runtime이 host.call documentCapture를 받고, gpuikit dispatch가 document_capture에 응답해서 Go와 Rust host의 host 이름이 같다.
 - F1325: 플러그인 페이지가 선언된 섹션마다 설명을 그리는지 확인하는 테스트를 추가했다. 테스트는 현재 head에서 통과하며, 그룹 설명 그리기를 제거하면 실패한다.
 - F1389: view의 plugin-facing native 핸들이 `document-capture` 이벤트를 구독하므로, view 영역의 capture가 mygo와 같이 Wails와 Tauri host에서도 마친다.
+- F1368-2-1: tauriv2 host가 surface webview의 `document_capture` 호출을 제공하여, view의 region capture가 공유 still capture에 도달한다.
 - F1368-3-1: host는 유효한 sequence capture를 옵션과 함께 native capture 모듈로 넘긴다. native 모듈은 window의 display link에서 한 display frame 이상의 간격으로 frame을 찍고, 각각을 요청 경로 옆에 `<stem>-<n>.png`로 쓰며 `{frames, count}`로 답한다. every가 한 display frame보다 작으면 요청에서 거부하고 읽은 최소값을 밝히며, frame 쓰기가 실패하면 요청은 그 전에 쓴 frame의 경로를 오류에 밝히고 끝난다.
 - F1230: page 요청이 folder grant를 지정한다. `runtime.sidecar(name).send(id, body, cids, {grant})`는 setting key를 `grant`로 보내며, Go 및 Rust host는 view sidecar send의 빈 `grant`를 거부한다.
 - F1362-4: Go Frontend port가 SetBackground를 갖고, 각 Go host가 window background test를 통과한다. host parity check가 더 이상 `set_background`를 보고하지 않는다.

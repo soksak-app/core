@@ -408,6 +408,19 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1368-2-1",
+    implementation: [
+      { file: "packages/host/tauriv2/src/bindings.rs", symbol: "\"document_capture\"," },
+      { file: "apps/tauriv2/runtime/index.js", symbol: "request(\"documentCapture\", \"document_capture\")," },
+    ],
+    tests: [
+      { file: "packages/host/tauriv2/src/bindings_surface_test.rs", id: "a_surface_webview_is_served_the_document_capture_command" },
+      { file: "packages/host/tauriv2/src/bindings_surface_test.rs", id: "the_allowlist_equals_the_command_set_of_the_surface_wire" },
+    ],
+    expected: "A surface webview of the tauriv2 host is served the document_capture command, and its allowlist equals the page wire.",
+    levels: ["unit"],
+  },
+  {
     id: "F1362",
     implementation: [
       { file: "packages/host/gpuikit/src/bindings.rs", symbol: "\"document_capture\" => {" },

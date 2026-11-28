@@ -167,6 +167,7 @@
 - F1362-7: The wailsv3, tauriv2 and gpuikit runtimes accept host.call documentCapture, and the gpuikit dispatch answers document_capture, so the host names of the Go and Rust hosts match.
 - F1325: A test checks that the plugin page draws the description of each declared section; it passes on the current head and fails when the group description draw is removed.
 - F1389: The plugin-facing native handle of a view subscribes to the `document-capture` event, so a view region capture settles in the Wails and Tauri hosts as it does in mygo.
+- F1368-2-1: The tauriv2 host serves the `document_capture` call to surface webviews, so a view's region capture is passed to the shared still capture.
 - F1368-3-1: The host hands a valid sequence capture to the native capture module with its options. The native module takes the frames on the display link of the window, one display frame or more apart, writes each as `<stem>-<n>.png` beside the requested path and replies `{frames, count}`. It refuses an every below one display frame at the request and names the minimum it read; a failed frame write ends the request with the frames written before it named in the error.
 - F1230: The page request names a folder grant: `runtime.sidecar(name).send(id, body, cids, {grant})` sends `grant` with the setting key, and the Go and Rust hosts refuse an empty `grant` in a view sidecar send.
 - F1362-4: The Go Frontend port has SetBackground, and each Go host passes its window background tests; the host parity check no longer reports `set_background`.

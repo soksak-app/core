@@ -47,6 +47,7 @@ pub(crate) const SURFACE_COMMANDS: &[&str] = &[
     "document_zoom",
     "document_go",
     "document_boxes",
+    "document_capture",
     "document_detach",
     "document_subscribe",
     "document_unsubscribe",

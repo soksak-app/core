@@ -17,6 +17,15 @@ fn a_surface_webview_is_refused_a_settings_command() {
 
 // contract: host-calls.surface.allowlist
 #[test]
+fn a_surface_webview_is_served_the_document_capture_command() {
+    assert_eq!(
+        served_to_surface("surface-main-probe", "document_capture"),
+        Ok(()),
+    );
+}
+
+// contract: host-calls.surface.allowlist
+#[test]
 fn a_surface_webview_is_served_each_command_of_its_page_wire() {
     for command in SURFACE_COMMANDS {
         assert_eq!(

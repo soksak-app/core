@@ -325,6 +325,7 @@ function surfaceWire(surface) {
     request("documentZoom", "document_zoom"),
     request("documentGo", "document_go"),
     request("documentBoxes", "document_boxes"),
+    request("documentCapture", "document_capture"),
     request("documentDetach", "document_detach"),
     request("documentSubscribe", "document_subscribe"),
     request("documentUnsubscribe", "document_unsubscribe"),
