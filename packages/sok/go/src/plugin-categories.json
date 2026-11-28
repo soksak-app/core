@@ -1,0 +1,5 @@
+{
+  "description": "The plugin categories of core (docs/spec/plugins.md#plugin-categories), the one authored list of core. @soksak/plugin-api reads its copy in contract/, sok in Go reads the copy that make copy-sok-json makes, and sok in Rust includes this file.",
+  "categories": ["agent", "terminal", "edit", "web", "git", "lang", "data", "side", "theme", "tool"],
+  "functions": ["terminal"]
+}

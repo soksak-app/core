@@ -17,6 +17,3 @@ ds-bundle/
 # Local logs and artifacts of check runs at the repository root.
 /build/
 # Copies of the workbench declarations that the Go sok module embeds (copy-sok-json)
-/packages/sok/go/src/workbench.json
-/packages/sok/go/src/shortcuts.json
-/packages/sok/go/src/plugin-categories.json
