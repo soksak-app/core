@@ -55,6 +55,14 @@ test("the mygo settings pages draw every object through components, with no ui p
   assert.deepEqual(findings.map(({ file, line, what }) => `${file}:${line}: ${what}`), []);
 });
 
+test("a mygo ScrollHorizontal or NativeView in a draw source is a finding, and a ButtonBase or Spacer draws nothing visible and is not", () => {
+  const text = ["func (s *Shell) page(c *ui.Context) {", "\tui.ScrollHorizontal(c).Children(func() {})", "\tui.NativeView(c, 0, 0)", "\tui.ButtonBase(c).OnClick(func() {})", "\tui.Spacer(c).Size(1, 1)", "}"].join("\n");
+  assert.deepEqual(auditMygoFile("packages/workbench-mygo/src/cards.go", text).map(({ line, what }) => [line, what.split(" ")[0]]), [
+    [2, "ui.ScrollHorizontal("],
+    [3, "ui.NativeView("],
+  ]);
+});
+
 test("the web modules read every workbench module except the component modules, and the mygo sources except the test and component files", () => {
   assert.deepEqual(webModules(["settings-ui.js", "components.js", "components-cards.js", "components-home.js", "components.css", "settings-controls.js", "settings-components.js", "card.js", "notes.css"]), ["settings-ui.js", "card.js"]);
 });

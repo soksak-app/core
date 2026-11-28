@@ -28,7 +28,10 @@ export const MYGO_COMPONENT_FILE = /^components.*\.go$/;
 
 // element( is a bare call of the element helper: a method named element on an object (such as core.element) draws nothing.
 const WEB_PRIMITIVE = /(?<![.\w])element\(|\bcreateElement\(|\.innerHTML\s*=|\.insertAdjacentHTML\(/;
-const MYGO_PRIMITIVE = /\bui\.(Text|Row|Box|Column|Grid|Icon|Scroll|TextInputBase|SwitchBase|SliderBase|SelectBase)\(/;
+// The mygo ui primitives that draw visible content: a call outside a component file is a page draw. ScrollHorizontal and NativeView
+// host visible content (a tab strip, a native view). ButtonBase and Spacer are left out on purpose: a button with no look and an
+// empty space draw nothing visible, and Binder.Press and Binder.PressOn build the ButtonBase of an element that a component styles.
+const MYGO_PRIMITIVE = /\bui\.(Text|Row|Box|Column|Grid|Icon|Scroll|ScrollHorizontal|NativeView|TextInputBase|SwitchBase|SliderBase|SelectBase)\(/;
 
 const isComment = (line) => /^\s*(\/\/|\/\*|\*)/.test(line);
 

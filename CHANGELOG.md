@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-28
+- F1290-32-2: The component check names ScrollHorizontal and NativeView as ui primitives that host visible content, so a raw call of either outside a component file is a finding; ButtonBase and Spacer draw nothing visible and stay out.
 - F1290-24-10: The native views of the surfaces draw through the components surfaceView and placedView in components.go, and the dialog view draws through placedView, so the three files no longer call the native view primitive themselves.
 - F1311-3: The replay fixture of the case view-calls-push-refused holds the settings value of view-calls-settings, so its replies carry the home value of the case.
 - F1290-24-9: The native view of the dialog surface draws through the component dialogView in components.go, so dialog_surface.go no longer calls the native view primitive itself.
