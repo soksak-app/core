@@ -1,4 +1,4 @@
-// The edge button of a hidden side that has a choice shows the + <side> button where the window sidebar would stand; its command is the
+// The edge button of a hidden side that has a choice shows the button named by the side where the window sidebar would stand; its command is the
 // side switch with the value true and the scope of the side (docs/spec/external-sidebars.md#sidebar-head-and-edge).
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -16,7 +16,7 @@ const { createSidebarEdges } = await import("../sidebar-edges.js");
 // The applied value of a side and the scope it comes from, as the settings module reports them for the common scope.
 const appliedPatch = (side, value) => ({ patch: { [side]: value }, scope: "common" });
 
-test("each side has an edge button named + <side> that changes the side to shown with its scope", () => {
+test("each side's edge button is named by the side and changes the side to shown with its scope", () => {
   const edges = createSidebarEdges(document.getElementById("edges"), { appliedPatch, links: () => [], value: () => false });
   edges.draw(false);
   const labels = [...document.querySelectorAll(".sidebar-edge")].map((edge) => [edge.dataset.side, edge.querySelector("button").textContent]);
