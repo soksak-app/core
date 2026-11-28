@@ -384,6 +384,8 @@ export function createWire(name, kase, shape) {
   const recordedReplies = [];
   // The index of the first recorded reply that a release may mark: a release and a recorded notice end the replies that a test can hold.
   let holdable = 0;
+  // The reply key (the call name, with its discriminator) whose next recorded reply the test holds, declared by holdNext.
+  let holding;
   let refused = false;
 
   return {
@@ -476,10 +478,21 @@ export function createWire(name, kase, shape) {
         const reply = answerOf(entry, sent);
         // A copy of the reply, so the known reply of the case is not marked; the copy is marked held when the test releases it.
         // A reply of the shape keeps its host variables in the recorded case; a reply of the case keeps the values that it replays.
-        const replyStep = { reply: structuredClone(entry.call === undefined ? entry.reply : reply) };
+        // The held flag of a reply of the case belongs to the case it came from, so a recording drops it and marks only the reply that
+        // the test declared with holdNext. The page gets the same reply without the flag, since a recording never holds a reply.
+        const recordedReply = structuredClone(entry.call === undefined ? entry.reply : reply);
+        delete recordedReply.held;
+        const replyStep = { reply: recordedReply };
         recorded.push({ call: recordedCall(sent) }, replyStep);
         recordedReplies.push({ name: sent[identity], reply: replyStep.reply });
-        return { reply: liveClock(reply), index: -1 };
+        // A reply that the test declared with holdNext is held as in a replay, so the page waits for the release as it does in the replay.
+        if (holding === replyKey(sent)) {
+          replyStep.reply.held = true;
+          holding = undefined;
+          return { reply: liveClock({ ...reply, held: true }), index: -1 };
+        }
+        const { held: _held, ...answered } = reply;
+        return { reply: liveClock(answered), index: -1 };
       }
       const index = isLog ? logCalls[logPlayed] : cursor;
       trace(`step ${index}: ${JSON.stringify(sent)}`);
@@ -534,6 +547,13 @@ export function createWire(name, kase, shape) {
       held.push({ index, name: heldName, settle });
     },
     /**
+     * Declares that the test holds the next reply of the call `key`, a call name or a name with its discriminator (`workspace:snapshot`).
+     * A recording marks that reply held before the test starts the action that makes the call; a replay ignores the declaration.
+     */
+    holdNext(key) {
+      if (recording) holding = key;
+    },
+    /**
      * Settles a held entry. Without `key` it is the oldest; a number is the index of the step of the case (the call step of a reply, the
      * listen step of a registration) that holds it, and a string is the name of the call or of the event, which settles the oldest
      * entry of that name. An entry that the key does not name is a failure.
@@ -541,7 +561,7 @@ export function createWire(name, kase, shape) {
     release(key) {
       const position = key === undefined ? (held.length > 0 ? 0 : -1)
         : held.findIndex((entry) => (typeof key === "number" ? entry.index === key : entry.name === key));
-      // A recording holds nothing: the test that releases a reply holds it, so the oldest recorded reply of the name is recorded as held.
+      // A recording without a declaration marks the oldest recorded reply of the name as held (the declared replies are held by match).
       if (position < 0 && recording && typeof key !== "number") {
         const candidate = recordedReplies.slice(holdable).find((entry) => !entry.reply.held && (key === undefined || entry.name === key));
         if (candidate === undefined) throw fail(key === undefined ? "release found no reply to hold" : `release found no recorded reply of ${JSON.stringify(key)}`);
