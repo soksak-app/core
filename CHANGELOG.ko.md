@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-28
+- F1217-17-22-3: 설정 칩 그룹의 창 검사 `e2e/settings-chip-group.test.mjs`를 추가했다. 칩과 닫기 control이 한 줄인지 읽는다. 그룹 색은 창 검사가 계산된 스타일을 읽지 못해 보고할 공백이다.
 - F1304: 상위 row를 닫는다. 대기 대상 F1304-2는 어떤 row나 branch에도 없고, 하위 row는 모두 [o]다.
 - F1291-1: chrome metric select-arrow-inset과 select-arrow-room을 지운다. Select가 native select 상자를 대신한 뒤 어느 host도 이 값으로 그리지 않는다.
 - F1250-6: 모든 플러그인 저장소가 설정을 선언 형식으로 선언한다. terminal 저장소는 P240으로 확인한다.
