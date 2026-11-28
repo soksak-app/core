@@ -67,6 +67,7 @@
 - F1217-18-9-12: The status bar fills with the token bg2 and draws its top border in the token line, as the design draws them; every theme declares both tokens.
 - F1217-18-9-13: The status bar text is the declared 11px mono status font and no longer follows the control text size setting, as the design draws it.
 - F1217-18-9-14: The web status bar fills with bg2, draws its top border in line and its text in fg3, as the design draws it.
+- F1217-18-9-15: The settings undo toast draws its background in bg4 and its border in line2, as the design draws the toast.
 - F1217-18-9-9: The closed-hint text draws the token fg2, as the design's `.closed-hint` does. Red: the closed-hint test drew 23 muted pixels and no fg2 pixel on the unchanged colour.
 - F1217-18-6-2: The name of a bar tab is in the mono font at 11.5 points at the base text size, from the declared `bar-tab-font` and `bar-tab-at-base`.
 - F1217-17-9-12-2: An installed or registry version that is not x.y.z fails the update check, and a test pins the error that shows.
