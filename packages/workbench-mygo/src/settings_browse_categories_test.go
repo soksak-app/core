@@ -21,7 +21,7 @@ func TestBrowseSortsByInstallsThenName(t *testing.T) {
 // TestBrowseCategoryChoicesAreAllThenTheCatalogCategories checks that the chips of Browse are all and then the categories of the
 // catalog in the order of the spec.
 func TestBrowseCategoryChoicesAreAllThenTheCatalogCategories(t *testing.T) {
-	catalog := &SettingsCatalog{CategoryLabels: map[string]string{"web": "브라우저·웹", "agent": "에이전트", "git": "git·협업"}}
+	catalog := &SettingsCatalog{CategoryLabels: map[string]string{"web": "브라우저·웹", "agent": "에이전트", "git": "git·협업"}, categoryOrder: []string{"agent", "web", "git"}}
 	if got, want := catalog.BrowseCategories(), []string{"all", "agent", "web", "git"}; !slices.Equal(got, want) {
 		t.Fatalf("category choices %v, want %v", got, want)
 	}
@@ -105,5 +105,17 @@ func TestBrowseCategoryIsAChipRowWithCounts(t *testing.T) {
 	}
 	if chips.counts["all"] != 3 {
 		t.Fatalf("the all chip counts %d rows, want 3", chips.counts["all"])
+	}
+}
+
+// TestCategoryOrderIsTheDeclaredOrderOfCategoryLabels checks that the chips follow the key order of categoryLabels in the declaration,
+// which a Go map does not keep, so the order is read from the document (docs/spec/settings.md#browse).
+func TestCategoryOrderIsTheDeclaredOrderOfCategoryLabels(t *testing.T) {
+	order, err := categoryOrderOf([]byte(`{"web":"웹","agent":"에이전트","git":"git"}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := []string{"web", "agent", "git"}; !slices.Equal(order, want) {
+		t.Fatalf("the declared order is %v, want %v", order, want)
 	}
 }

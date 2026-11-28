@@ -11,7 +11,6 @@ import (
 	"reflect"
 	"regexp"
 	"slices"
-	"sort"
 	"strconv"
 	"strings"
 	"sync/atomic"
@@ -77,8 +76,10 @@ type SettingsCatalog struct {
 	MenuLanguages []CatalogLanguage `json:"menuLanguages"`
 	// CategoryLabels maps a plugin category to its label; a category without one shows its name (docs/spec/settings.md#plugins).
 	CategoryLabels map[string]string `json:"categoryLabels"`
-	Default        string            `json:"defaultLanguage"`
-	Rows           declaredRows      `json:"rows"`
+	// categoryOrder is the key order of categoryLabels in the declaration, which the chips of Browse follow.
+	categoryOrder []string
+	Default       string       `json:"defaultLanguage"`
+	Rows          declaredRows `json:"rows"`
 	// SettingsPages holds the entries of settingsPages as raw JSON: a core page declares values that the plugin page type does not
 	// read, so a page is decoded when its caller needs it (declaredPage, settingsMenuHeads).
 	SettingsPages []json.RawMessage `json:"settingsPages"`
@@ -131,28 +132,42 @@ func (c *SettingsCatalog) CategoryLabel(name string) string {
 	return name
 }
 
-// browseCategoryOrder is the order of the category chips of Browse (docs/spec/settings.md#browse).
-var browseCategoryOrder = []string{"agent", "terminal", "edit", "web", "git", "lang", "data", "side", "theme", "tool"}
-
-// BrowseCategories are the chips of Browse: all, then the categories of categoryLabels in the order of browseCategoryOrder. A category
-// of categoryLabels that the order does not name follows the ordered ones, in key order.
+// BrowseCategories are the chips of Browse: all, then the categories of categoryLabels in the key order of the declaration
+// (docs/spec/settings.md#browse).
 func (c *SettingsCatalog) BrowseCategories() []string {
-	choices := []string{"all"}
-	listed := map[string]bool{}
-	for _, name := range browseCategoryOrder {
-		if _, ok := c.CategoryLabels[name]; ok {
-			choices = append(choices, name)
-		}
-		listed[name] = true
+	return append([]string{"all"}, c.categoryOrder...)
+}
+
+// categoryOrderOf returns the keys of a categoryLabels object in the order the document gives them. A Go map does not keep that order.
+func categoryOrderOf(raw json.RawMessage) ([]string, error) {
+	if len(raw) == 0 {
+		return nil, nil
 	}
-	var extra []string
-	for name := range c.CategoryLabels {
-		if !listed[name] {
-			extra = append(extra, name)
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	token, err := dec.Token()
+	if err != nil {
+		return nil, err
+	}
+	if delim, ok := token.(json.Delim); !ok || delim != '{' {
+		return nil, fmt.Errorf("the value is not an object")
+	}
+	var keys []string
+	for dec.More() {
+		token, err := dec.Token()
+		if err != nil {
+			return nil, err
+		}
+		key, ok := token.(string)
+		if !ok {
+			return nil, fmt.Errorf("a key is not a string")
+		}
+		keys = append(keys, key)
+		var value json.RawMessage
+		if err := dec.Decode(&value); err != nil {
+			return nil, err
 		}
 	}
-	sort.Strings(extra)
-	return append(choices, extra...)
+	return keys, nil
 }
 
 // ReadSettingsCatalog reads the embedded workbench.json.
@@ -164,6 +179,17 @@ func ReadSettingsCatalog() (*SettingsCatalog, error) {
 	if len(catalog.Themes) == 0 {
 		return nil, errors.New("workbench.json declares no theme")
 	}
+	var declared struct {
+		CategoryLabels json.RawMessage `json:"categoryLabels"`
+	}
+	if err := json.Unmarshal(workbenchFile, &declared); err != nil {
+		return nil, fmt.Errorf("workbench.json: %w", err)
+	}
+	order, err := categoryOrderOf(declared.CategoryLabels)
+	if err != nil {
+		return nil, fmt.Errorf("workbench.json: categoryLabels: %w", err)
+	}
+	catalog.categoryOrder = order
 	if err := catalog.resolvePages(); err != nil {
 		return nil, fmt.Errorf("workbench.json: %w", err)
 	}
