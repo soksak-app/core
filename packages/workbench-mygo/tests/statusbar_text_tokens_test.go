@@ -166,3 +166,23 @@ func TestTheStatusBarTopBorderIsTheLineToken(t *testing.T) {
 		t.Fatalf("the status bar top border at (%v, %v) is %v; want line %v (edge %v)", x, y, got, line, edge)
 	}
 }
+
+// TestTheStatusBarTextDoesNotFollowTheSizeSetting: the text of the workspace status bar is the declared status font of 11px in the mono
+// font, which does not change with the control text size setting (docs/spec/external-sidebars.md#status-bar).
+func TestTheStatusBarTextDoesNotFollowTheSizeSetting(t *testing.T) {
+	f := projectWithPlugins(t)
+	f.settle()
+	before, ok := statusBarText(f, "alpha")
+	if !ok {
+		t.Fatalf("the project name is not drawn; texts %q", f.tester.Texts())
+	}
+	f.run("core.settings.change", map[string]any{"key": "size", "value": 18.0, "scope": "common"})
+	f.settle()
+	after, ok := statusBarText(f, "alpha")
+	if !ok {
+		t.Fatalf("the project name is not drawn after the size change; texts %q", f.tester.Texts())
+	}
+	if after.Bounds.W != before.Bounds.W || after.Bounds.H != before.Bounds.H {
+		t.Fatalf("the status text is %v x %v at the size 13 and %v x %v at the size 18; want the same declared font", before.Bounds.W, before.Bounds.H, after.Bounds.W, after.Bounds.H)
+	}
+}

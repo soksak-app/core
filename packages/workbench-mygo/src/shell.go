@@ -109,7 +109,7 @@ type metrics struct {
 	space1, space2, space3, space4,
 	fieldPadY, selectArrowRoom, selectArrowInset,
 	lineHeight, lineHeightTight, projectColumnW, projectColumnGap, projectColumnPad, projectTabH, projectTabPad, projectTabXInset, projectTabAddH,
-	barTabRootPad, barTabRootW, barTabRootH, dropMix, dropBorder, dropBand, dropBandMargin, groupFocusFade, tabDraggingOpacity, actStroke, chromeActsGap, brandGap, brandLogoAtBase, chromeH, chromeRowH, spaceGap, spacePad, chromeGap, statusbarPad, statusbarGap, barGap, barXPad, barXOpacity, barAddText, barAddPad, textControlAtBase, textCaptionAtBase, orderBadgeAtBase, chipMix, chipHoverMix, chipOnMix, projectTabMix float32
+	statusbarText, barTabRootPad, barTabRootW, barTabRootH, dropMix, dropBorder, dropBand, dropBandMargin, groupFocusFade, tabDraggingOpacity, actStroke, chromeActsGap, brandGap, brandLogoAtBase, chromeH, chromeRowH, spaceGap, spacePad, chromeGap, statusbarPad, statusbarGap, barGap, barXPad, barXOpacity, barAddText, barAddPad, textControlAtBase, textCaptionAtBase, orderBadgeAtBase, chipMix, chipHoverMix, chipOnMix, projectTabMix float32
 	projectChipH, projectChipPad float32
 	barTabAtBase                 float32
 	barTabFont                   string
@@ -225,6 +225,7 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("chrome-row-h", &m.chromeRowH)
 	read("statusbar-pad", &m.statusbarPad)
 	read("statusbar-gap", &m.statusbarGap)
+	read("statusbar-text", &m.statusbarText)
 	read("space-tabs-gap", &m.spaceGap)
 	read("space-3", &m.spacePad)
 	read("space-2", &m.chromeGap)

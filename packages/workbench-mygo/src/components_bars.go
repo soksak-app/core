@@ -19,14 +19,14 @@ func (s *Shell) statusText(c *ui.Context, name, text string, color ui.Color) {
 	if name != "" {
 		at = s.binder.Name(c, name, "")
 	}
-	ui.Text(at, text).SingleLine().FontSize(s.frameFont(s.textControl())).TextColor(color)
+	ui.Text(at, text).SingleLine().Font(s.settingsMono()).FontSize(s.metrics.statusbarText).TextColor(color)
 }
 
 // statusButton draws a button item of a status bar that presses the command command under the name name, with the label label in the
 // color color.
 func (s *Shell) statusButton(c *ui.Context, name, command, label string, color ui.Color) {
 	s.binder.Press(c, name, command, "", nil).Role(ui.RoleButton).Label(label).Children(func() {
-		ui.Text(c, label).SingleLine().FontSize(s.frameFont(s.textControl())).TextColor(color)
+		ui.Text(c, label).SingleLine().Font(s.settingsMono()).FontSize(s.metrics.statusbarText).TextColor(color)
 	})
 }
 
