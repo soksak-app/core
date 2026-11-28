@@ -32,6 +32,7 @@
 - F1562: validator가 설정 항목의 선택 멤버마다 선언된 기본값을 채운다. 워크벤치 렌더러는 fallback 없이 그 멤버를 읽는다. 호출자의 manifest는 바뀌지 않는다.
 - F1564: page-wire recorder가 없는 map 항목을 명시적 has 검사로 읽고, 남은 기본값마다 사유를 적는다. 동작은 같다.
 - F1565: 워크벤치 오류 문구가 JSON 값을 String으로 출력하고, git 주소 검사는 정규식 하나이며, 남은 기본값은 사유를 적는다. 동작은 같다.
+- F1571: sok Go에서 버려진 타입 단언 결과는 그 값을 거부하는 검사를 적는다. 동작은 같다.
 - F1569: plugin-api 기본값은 사유를 적고, 설정 page 순회는 page 검사가 sections 없는 page를 거부한다는 사유를 적는다. 동작은 같다.
 - F1558: Rust host는 `check-fallbacks`가 보고하는 각 default의 이유를 적는다(clone event status, poisoned declarations lock). workspace 선언 key는 명시적 match를 쓰므로 Go와 Rust host 소스에는 이유 없는 default가 없다.
 - F1549: make repeat-go-package의 실패 요약은 표준 오류로 나가고, run 줄은 표준 출력에 남는다.

@@ -626,6 +626,7 @@ var utcDate = regexp.MustCompile(`^[0-9]{4}-[0-9]{2}-[0-9]{2}$`)
 // checkIndexedPluginFields checks the fields that the registry index holds for each plugin: maker, categories and updated
 // (docs/spec/installation.md#registry-index). Each failure names the index and the plugin.
 func checkIndexedPluginFields(entry map[string]any) error {
+	// silent: the id names the plugin in the messages; the id pattern check of the index reader refuses a missing or invalid id.
 	id, _ := text(entry["id"])
 	where := "registry index: plugin " + id
 	maker, ok := entry["maker"]

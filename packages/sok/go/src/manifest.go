@@ -145,6 +145,7 @@ func isRowControl(entry any) bool {
 	if !isObject || len(object) != 2 {
 		return false
 	}
+	// silent: a select that is not text is not sidebar-sets, so the entry is refused by the return value.
 	source, _ := object["select"].(string)
 	_, isText := object["prefix"].(string)
 	return source == "sidebar-sets" && isText
@@ -705,6 +706,7 @@ func validateCoreReferences(manifest map[string]any) error {
 					}
 					sort.Strings(keys)
 					for _, key := range keys {
+						// silent: an icon that is not text is undeclared, and iconError refuses it.
 						icon, _ := icons[key].(string)
 						if _, declared := workbench.Icons[icon]; !declared {
 							return iconError(place, icon)
@@ -1737,6 +1739,7 @@ func checkSettingRules(where, place string, raw any) error {
 		if !ok {
 			return settingError(where, rulePlace, "a rule must be an object")
 		}
+		// silent: a rule that is not text names no known rule, so the rule check refuses it.
 		name, _ := rule["rule"].(string)
 		shape, known := settingRuleShapes[name]
 		if !known {
@@ -1876,6 +1879,7 @@ func checkSettingPage(where string, raw any, declared []string) error {
 	if !ok {
 		return settingError(where, "", "a page must be an object")
 	}
+	// silent: a page id that is not text fails the id pattern check below and is refused with its page.
 	id, _ := page["id"].(string)
 	place := "page " + id
 	if !idPattern.MatchString(id) {
@@ -1938,6 +1942,7 @@ func checkSettingSection(where, page string, raw any, declared []string) error {
 	if !ok {
 		return settingError(where, page, "a section must be an object")
 	}
+	// silent: a section id that is not text fails the id pattern check below and is refused with its section.
 	id, _ := section["id"].(string)
 	place := page + ", section " + id
 	if !idPattern.MatchString(id) {
@@ -1977,6 +1982,7 @@ func checkSettingItem(where, section string, index int, raw any, declared []stri
 	if !ok {
 		return settingError(where, place, "item must be an object")
 	}
+	// silent: a component that is not text is unknown, so the component check refuses it.
 	component, _ := item["component"].(string)
 	takes, known := settingComponentFields[component]
 	if _, categorySelect := item["category"]; component == "Select" && categorySelect {
@@ -2024,6 +2030,7 @@ func checkSettingItem(where, section string, index int, raw any, declared []stri
 		return settingError(where, place, fmt.Sprintf("component %s needs a key or a source", component))
 	}
 	_, categorySelect := item["category"]
+	// silent: a kind that is not text is refused by the kind check of the text item.
 	secret, _ := item["kind"].(string)
 	if slices.Contains(settingKeyedComponents, component) && hasKey && !(component == "Select" && categorySelect) && !(component == "Text" && secret == "secret") {
 		if _, has := item["default"]; !has {
@@ -2074,6 +2081,7 @@ func checkSettingItem(where, section string, index int, raw any, declared []stri
 		// Each position names a command the plugin exposes; the position carries the role (docs/spec/settings.md#controls).
 		if component == "AccountList" || component == "SetupStatus" {
 			for position, name := range commands {
+				// silent: a command name that is not text is not a declared command, so it is refused.
 				text, _ := name.(string)
 				if !slices.Contains(declared, text) {
 					return settingError(where, place, fmt.Sprintf("component %s command %d %s is not a declared command", component, position+1, text))
@@ -2319,15 +2327,18 @@ func checkSettingComponent(where, place, component string, item map[string]any) 
 				return at("disabled must be a boolean")
 			}
 		}
+		// silent: a disabled value that is not a boolean is refused above.
 		if disabled, _ := item["disabled"].(bool); !disabled && item["command"] == nil {
 			return at("component Button needs a command")
 		}
 		if variant, has := item["variant"]; has {
+			// silent: a variant that is not text is none of the listed values, so it is refused.
 			if v, _ := variant.(string); v != "primary" && v != "secondary" && v != "ghost" && v != "danger" {
 				return at("variant must be primary, secondary, ghost or danger")
 			}
 		}
 		if size, has := item["size"]; has {
+			// silent: a size that is not text is none of the listed values, so it is refused.
 			if z, _ := size.(string); z != "md" && z != "sm" {
 				return at("size must be md or sm")
 			}
@@ -2348,6 +2359,7 @@ func checkSettingComponent(where, place, component string, item map[string]any) 
 		}
 	case "Badge":
 		if tone, has := item["tone"]; has {
+			// silent: a tone that is not text is none of the listed values, so it is refused.
 			if t, _ := tone.(string); t != "ok" && t != "warn" && t != "acc" && t != "neutral" {
 				return at("tone must be ok, warn, acc or neutral")
 			}
