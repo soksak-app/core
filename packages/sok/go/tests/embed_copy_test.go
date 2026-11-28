@@ -10,6 +10,7 @@ import (
 
 // The Go module embeds three declarations as copies that are tracked in packages/sok/go/src, because go:embed reads only files inside
 // the module, so a checkout builds without a copy step. Each copy must hold the bytes of its source (Makefile copy-sok-json).
+// contract: sok.embedded-copies.are-the-sources
 func TestTheEmbeddedCopiesOfTheGoModuleAreTheirSources(t *testing.T) {
 	_, here, _, _ := runtime.Caller(0)
 	root := filepath.Join(filepath.Dir(here), "..", "..", "..", "..")
