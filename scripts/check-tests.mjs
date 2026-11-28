@@ -3435,6 +3435,17 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1217-17-7-11",
+    implementation: [
+      { file: "packages/workbench/settings-plugins.js", symbol: "function badgesOf(row)" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/settings-installed-badges.test.mjs", id: "a plugin row in the state ${state} shows the badge ${text}" },
+    ],
+    expected: "A web plugin row of Installed shows the badge of its state requires, reload or refused, and 개발 빌드 for a newer installed version.",
+    levels: ["unit"],
+  },
+  {
     id: "F1290-23-12",
     implementation: [
       { file: "packages/workbench-mygo/src/components_home.go", symbol: "ui.Text(c, pair.label).LineHeight(m.lineHeight).FontSize(m.setTextXs)" },
