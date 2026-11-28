@@ -11,7 +11,7 @@ import (
 	"github.com/soksak-app/core/packages/workbench-mygo/src/layout"
 )
 
-// The frame of a sidebar (docs/spec/plugins.md#sections): the section headers with their names, folding, the tabs, the
+// The frame of a sidebar (docs/spec/plugins.md#sections): the section headers with their names, the tabs, the
 // heights and the status line. The plugin draws the body of a section in a section surface, whose native view stands on the
 // seat that this frame gives it.
 
@@ -23,12 +23,12 @@ const (
 // foldIcons holds the parsed icon of a fold control by its path and stroke.
 var foldIcons = map[string]*ui.SVG{}
 
-// foldIcon is the chevron of the path d at the icon stroke of the chrome, as the other buttons of a card have it.
+// foldIcon is the glyph of the path d at the icon stroke of the chrome, as the other buttons of a card have it.
 func foldIcon(d string, stroke float32) *ui.SVG {
 	key := fmt.Sprintf("%s %g", d, stroke)
 	icon, ok := foldIcons[key]
 	if !ok {
-		icon = ui.MustParseSVG([]byte(fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="%g" stroke-linecap="round" stroke-linejoin="round"><path d="%s"/></svg>`, stroke, d)))
+		icon = ui.MustParseSVG([]byte(fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="%g" stroke-linecap="round" stroke-linejoin="round"><path d="%s"/></svg>`, stroke, d)))
 		foldIcons[key] = icon
 	}
 	return icon

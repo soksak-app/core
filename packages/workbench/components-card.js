@@ -2,7 +2,7 @@
 // these components. A component carries its element name and runs its declared command through the shared binder (commands.js).
 
 import { mark } from "./commands.js";
-import { icon } from "./icons.js";
+import { designIcon, icon } from "./icons.js";
 import { CHROME } from "./chrome-metrics.js";
 
 /** Creates an element with a class and a text. */
@@ -165,7 +165,7 @@ export function sidebarFold({ side, title, iconName }) {
   fold.dataset.expose = "core.sidebar.fold";
   fold.title = title;
   fold.setAttribute("aria-label", title);
-  fold.innerHTML = icon(iconName);
+  fold.innerHTML = designIcon(iconName);
   return fold;
 }
 

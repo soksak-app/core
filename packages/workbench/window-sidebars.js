@@ -16,8 +16,8 @@ export function windowAxis(side) {
 /** The names of the sides in the status line, the fold control and the chrome switch of a window sidebar. */
 export const SIDE_NAMES = Object.freeze({ left: "왼쪽", right: "오른쪽", top: "위", bottom: "아래" });
 
-/** The fold chevron of the status line of the sidebar of each side, pointing toward the side. */
-export const FOLD_ICONS = Object.freeze({ left: "chevron-left", right: "chevron-right", top: "chevron-up", bottom: "chevron-down" });
+/** The hide button of the head of each side: the design × of the card-close icon, on every side. */
+export const FOLD_ICONS = Object.freeze({ left: "card-close", right: "card-close", top: "card-close", bottom: "card-close" });
 
 /**
  * The switches of the window sidebars in the window chrome, one per side in the fixed order left, right, top, bottom: the side, the icon,
