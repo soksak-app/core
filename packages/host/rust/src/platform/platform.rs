@@ -1284,6 +1284,14 @@ pub trait Platform: CoreRootHost + Send + Sync {
     /// of the checks. Call it on the main thread after on_memory_pressure.
     fn inject_memory_pressure(&self, level: &str) -> Result<(), String>;
 
+    // Application appearance
+
+    /// Returns whether the effective appearance of the application is dark (docs/spec/hosts.md#application-appearance).
+    fn application_appearance_dark(&self) -> Result<bool, String>;
+    /// Starts the one observer of the application appearance, which calls changed on the main thread with the dark flag of each
+    /// change. Call it once on the main thread after the application started.
+    fn watch_appearance(&self, changed: crate::appearance::Changed) -> Result<(), String>;
+
     // Window behavior
 
     /// Makes the window zoom and the animated size change finish within one screen update. Call it before the window is

@@ -40,6 +40,7 @@ func hostCalls(h *host.Host) map[string]HostCall {
 		"projectRemoveAnswer":      send(h.ProjectRemoveAnswer),
 		"projectActivity":          doneOf(h.ProjectActivity),
 		"motion":                   readOf(h.Motion),
+		"appearance":               readOf(h.Appearance),
 		"windowState":              readOf(h.WindowState),
 		"windowReady":              actOf(h.WindowReady),
 		"windowClose":              actOf(h.WindowClose),

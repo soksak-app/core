@@ -758,6 +758,12 @@ impl Platform for Windows {
     fn inject_memory_pressure(&self, level: &str) -> Result<(), String> {
         unsupported::inject_memory_pressure(level)
     }
+    fn application_appearance_dark(&self) -> Result<bool, String> {
+        unsupported::application_appearance_dark()
+    }
+    fn watch_appearance(&self, changed: crate::appearance::Changed) -> Result<(), String> {
+        unsupported::watch_appearance(changed)
+    }
     fn instant_window_resize(&self) -> Result<(), String> {
         unsupported::instant_window_resize()
     }

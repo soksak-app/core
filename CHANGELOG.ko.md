@@ -27,6 +27,7 @@
 - F1227-5-1: 호스트 계약과 설정 명세가 키체인 저장소의 호스트 호출 `secretSet`, `secretGet`, `secretDelete`를 밝히고, 설정, 지우기, 읽기 명령이 그것으로 저장소를 부른다.
 - F1390: 창 사이드바 head 테스트가 카드 머리글 gap 대신 디자인의 sidebar head gap(`sidebar-head-gap`)을 기대하도록 고쳤다. head는 F1290-14-4o 이후 이 값을 쓴다.
 - F1391: 2026-11-27 변경 기록 section은 언어마다 하나이며, 그 안의 각 항목은 한 번만 나온다.
+- F1289-2-5: Rust host가 호출 appearance에 {mode}로 답하고, 프로세스의 native 관찰자 하나로 애플리케이션 외형의 각 변경을 이벤트 appearance로 모든 창에 보낸다. Windows는 `not implemented on windows`로 답한다. Wails, Tauri, gpuikit의 runtime과 mygo의 host 호출이 호출 appearance를 이름 붙인다.
 - F1306: 불러오지 못했거나 요구하는 플러그인이 사이드바 섹션에 있으면 그 사이드바 자리의 오류가 되고 텍스트가 애플리케이션 로그에 남는다는 테스트를 추가했다. 두 절반은 각자의 오류 호출을 제거하면 실패한다.
 - F1230: host가 grant 요청을 지정된 폴더를 `root`와 `grant: true`로 보낸다. 이는 `grant: true`를 선언한 sidecar에만 가며, surface의 session, owner, root를 기록하지 않는다. grant 요청의 폴더는 `resolveGrantFolder`로 해석하며, 거부되면 그 문구로 요청이 실패한다.
 - F1227-4-1: Rust 호스트는 비밀 설정 값을 keyring과 apple-native로 macOS 키체인 generic password 하나에 저장한다. 없는 항목의 읽기는 값을 돌려주지 않고, 없는 항목의 삭제는 성공한다.

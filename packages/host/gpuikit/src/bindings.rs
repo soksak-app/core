@@ -270,6 +270,10 @@ fn dispatch(
             }
         }
         "motion" => motion::payload(motion::get(window)?),
+        "appearance" => json!(soksak_host::exposure::on_main(
+            window,
+            soksak_host::appearance::current
+        )?),
         "window_state" => json!(windows::window_state(window)?),
         "window_ready" => {
             windows::window_ready(window)?;

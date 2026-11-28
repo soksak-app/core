@@ -20,7 +20,7 @@ func TestAppearanceCallAnswersTheSystemMode(t *testing.T) {
 	previous := system
 	system = appearancePlatform{dark: true}
 	t.Cleanup(func() { system = previous })
-	reply, err := (&Host{}).Appearance(context.Background(), nil)
+	reply, err := (&Host{}).Appearance(context.Background())
 	if err != nil {
 		t.Fatal(err)
 	}

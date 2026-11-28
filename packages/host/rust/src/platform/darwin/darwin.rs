@@ -68,6 +68,8 @@ mod layout;
 #[path = "link.rs"]
 mod link;
 
+#[path = "application_appearance.rs"]
+mod application_appearance;
 #[path = "connection_activity.rs"]
 mod connection_activity;
 #[path = "events.rs"]
@@ -936,6 +938,12 @@ impl Platform for Darwin {
     }
     fn inject_memory_pressure(&self, level: &str) -> Result<(), String> {
         memory_pressure::inject(level)
+    }
+    fn application_appearance_dark(&self) -> Result<bool, String> {
+        application_appearance::is_dark()
+    }
+    fn watch_appearance(&self, changed: crate::appearance::Changed) -> Result<(), String> {
+        application_appearance::observe(changed)
     }
     fn instant_window_resize(&self) -> Result<(), String> {
         window::instant_resize();

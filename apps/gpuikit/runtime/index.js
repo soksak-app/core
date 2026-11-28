@@ -29,6 +29,7 @@ const COMMAND = {
   accountHomeRemove: "account_home_remove",
   waitPresented: "wait_presented",
   motion: "motion",
+  appearance: "appearance",
   setTheme: "set_theme",
   setMenuLanguage: "set_menu_language",
   theme: "theme",
@@ -109,6 +110,7 @@ const COMMAND = {
 const ARG = {
   workspace: (request) => ({ request }),
   motion: () => ({}),
+  appearance: () => ({}),
   windowNew: () => ({}), folderChoose: () => ({}), projectCreate: (request) => ({ request }), projectClone: (request) => ({ request }),
   projectFolder: (root) => ({ root }), projectOpen: (request) => ({ request }), projectShown: (request) => ({ request }), projectRelease: (id) => ({ id }),
   projectRemoveAsk: (id) => ({ id }), projectRemoveAnswer: (answer) => ({ answer }), projectActivity: (request) => ({ request }),

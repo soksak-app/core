@@ -6,7 +6,6 @@ package host
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"sync"
 
@@ -52,7 +51,7 @@ func WatchSystemAppearance(changed func(dark bool)) error {
 }
 
 // Appearance answers the mode of the application appearance (docs/spec/hosts.md#application-appearance).
-func (h *Host) Appearance(ctx context.Context, reqJSON json.RawMessage) (AppearanceReply, error) {
+func (h *Host) Appearance(ctx context.Context) (AppearanceReply, error) {
 	dark, err := system.ApplicationAppearanceDark()
 	if err != nil {
 		return AppearanceReply{}, fmt.Errorf("appearance: %w", err)

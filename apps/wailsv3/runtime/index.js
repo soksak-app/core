@@ -64,6 +64,7 @@ const METHOD = {
   setMenuLanguage: "SetMenuLanguage",
   theme: "Theme",
   motion: "Motion",
+  appearance: "Appearance",
   overlayShow: "OverlayShow",
   overlayPlace: "OverlayPlace",
   setShape: "SetShape",

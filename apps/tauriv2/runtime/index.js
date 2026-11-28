@@ -32,6 +32,7 @@ const COMMAND = {
   theme: "theme",
   secretSet: "secret_set", secretGet: "secret_get", secretDelete: "secret_delete",
   motion: "motion",
+  appearance: "appearance",
  
   overlayShow: "overlay_show",
   overlayPlace: "overlay_place",
@@ -135,6 +136,7 @@ const ARG = {
   secretGet: (plugin, key) => ({ plugin, key }),
   secretDelete: (plugin, key) => ({ plugin, key }),
   motion: () => ({}),
+  appearance: () => ({}),
   overlayShow: (v) => ({ request: v }),
   overlayPlace: (v) => ({ request: v }),
   setShape: (v) => ({ request: v }),
