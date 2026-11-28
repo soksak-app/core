@@ -286,6 +286,19 @@ function knownReplies() {
   return replies;
 }
 
+// The snapshot that the host answers for the stored documents of the workspace (workspace.go snapshot): the common settings without their
+// format, the projects of projects.json and the plugin data. The workspace member of a case and a seed hold the stored forms, each with its
+// format (docs/spec/cases/page-wire/README.md#members), and a document of another format is refused.
+function snapshotOf(workspace) {
+  if (workspace === null || typeof workspace !== "object") throw new Error("seedWorkspace requires the stored documents of the workspace");
+  const { settings, projects, "plugin-data": pluginData } = workspace;
+  if (settings !== undefined && settings.format !== 1) throw new Error("seedWorkspace: settings format must be 1");
+  if (projects !== undefined && (projects.format !== 4 || !Array.isArray(projects.projects))) throw new Error("seedWorkspace: projects format must be 4");
+  if (pluginData !== undefined && pluginData.format !== 1) throw new Error("seedWorkspace: plugin-data format must be 1");
+  const { format: _settingsFormat, ...common } = settings ?? {};
+  return structuredClone({ common, projects: projects?.projects ?? [], pluginData: pluginData?.plugins ?? {} });
+}
+
 // The start case of a run case (its start member names a case of the same directory with no start member of its own).
 function composeStart(own, directory) {
   if (typeof own.start !== "string" || own.start === "") throw new Error(`${own.name}: start must name a start case`);
@@ -560,8 +573,8 @@ export function openPageWire(name, directory = CASE_DIRECTORY) {
     on,
     calls,
     /** Seeds the stored workspace of a recording with the snapshot that the test starts the page with. */
-    seedWorkspace(snapshot) {
-      storedWorkspace = structuredClone(snapshot);
+    seedWorkspace(workspace) {
+      storedWorkspace = snapshotOf(workspace);
     },
     /** Declares the reply of every settings write of a recording, such as the refusal of the store. */
     declareSettingsReply(reply) {

@@ -45,7 +45,7 @@ test("a recording answers a workspace patch from the seeded workspace: true for 
   try {
     process.env.PAGE_WIRE_RECORD = SEEDED_CASE;
     const recording = openPageWire(SEEDED_CASE, dir);
-    recording.seedWorkspace({ common: {}, pluginData: {}, projects: [{ id: "prj-one", title: "one", spaces: [], settings: {} }] });
+    recording.seedWorkspace({ settings: { format: 1 }, projects: { format: 4, projects: [{ id: "prj-one", root: "$root", title: "one", spaces: [], settings: {} }] }, "plugin-data": { format: 1, plugins: {} } });
     assert.equal(await recording.call("workspace", { kind: "patch", id: "prj-two", patch: { activeSpaceId: "spc-abcdef" } }), false);
     assert.equal(await recording.call("workspace", { kind: "patch", id: "prj-one", patch: { activeSpaceId: "spc-abcdef" } }), true);
     await recording.finish();
