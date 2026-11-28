@@ -499,6 +499,7 @@
 - F1336-8: The agents page is drawn by the declared renderer with the SetupStatus and AccountList components, and a failed setup part shows the warn badge.
 - F1336-19: The account edit button and its cancel button send the plugin that the declared command requires.
 - F1342: The Rust manifest test fixtures give each probe plugin the maker that the manifest contract requires.
+- F1343: The workbench package declares the account row module, so the exposure check reads its declared names.
 - F1217-17-10-4: The account groups draw each plugin with AccountList, and the account field commands take the plugin.
 - F1217-17-10-3: The account row shows the login state as a badge and the expiry on its own line.
 - F1217-17-10-2: The status core.accounts lists the accounts of every shown plugin that declares accounts.

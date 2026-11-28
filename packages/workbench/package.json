@@ -125,6 +125,7 @@
     "home.js",
     "day-label.js",
     "settings-chip.js",
+    "settings-account-list.js",
     "settings-components.js","settings-controls.js","settings-declared.js",
     "settings-errors.js",
     "settings-match.js",
