@@ -298,6 +298,19 @@ lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-rang
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F1397",
+    implementation: [
+      { file: "packages/plugin-api/view-answer.js", symbol: "fields.grant === true" },
+      { file: "packages/plugin-api/view-host.js", symbol: "send: (id, body, cids, name, grant = false) => {" },
+    ],
+    tests: [
+      { file: "packages/plugin-api/test/view-host.test.mjs", id: "answerViewCall forwards the grant of a sidecar send" },
+      { file: "packages/plugin-api/test/view-host.test.mjs", id: "answerViewCall refuses a grant of a sidecar send that is not a boolean" },
+    ],
+    expected: "A runtime.sidecar.send view call passes its grant boolean to the sidecar send, which records it, and a grant that is not a boolean is refused before the send.",
+    levels: ["unit"],
+  },
+  {
     id: "F1362",
     implementation: [
       { file: "packages/host/gpuikit/src/bindings.rs", symbol: "\"document_capture\" => {" },
