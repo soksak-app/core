@@ -250,7 +250,7 @@ func (s *Shell) drawHomeKeys(c *ui.Context) {
 		for _, pair := range pairs {
 			ui.Row(c).Gap(m.homeKbdGap).AlignItems(ui.Center).Children(func() {
 				ui.Text(c, pair.key).Font(s.settingsMono()).FontSize(s.settingsText("set-text-kbd")).LineHeight(m.lineHeight).
-					Padding(0, m.homeKbdPadX, 0, m.homeKbdPadX).Radius(m.homeKbdR).Border(s.palette.BorderWidth, s.palette.Edge).TextColor(s.palette.Fg)
+					Padding(0, m.homeKbdPadX, 0, m.homeKbdPadX).Radius(m.homeKbdR).Border(s.palette.BorderWidth, s.palette.Edge).TextColor(s.palette.Fg2)
 				ui.Text(c, pair.label).LineHeight(m.lineHeight).FontSize(s.textCaption()).TextColor(s.palette.Muted)
 			})
 		}

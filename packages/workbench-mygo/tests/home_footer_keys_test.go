@@ -35,3 +35,29 @@ func TestTheHomeKeyHintDrawsEachKeyAsAChipBeforeItsLabel(t *testing.T) {
 
 // centre is the vertical middle of a drawn node, so that a chip and its label share one line.
 func centre(node ui.Rect) float32 { return node.Y + node.H/2 }
+
+// The text of a key chip of the project home is the token fg2 of the theme, as the design's footer kbd is (settings-36 11.html,
+// `.ln-foot kbd` with color var(--fg2)), and no pixel of the chip is the token fg.
+func TestTheHomeKeyChipTextIsTheFg2Token(t *testing.T) {
+	f := newShell(t, &storedHost{})
+	f.run("core.settings.theme", map[string]any{"name": "midnight", "mode": "dark"})
+	f.run("core.projects.browse", nil)
+	f.settle()
+	fg2 := themeToken(t, "midnight", "dark", "fg2")
+	fg := themeToken(t, "midnight", "dark", "fg")
+	key, ok := f.tester.Find("↑↓")
+	if !ok {
+		t.Fatal("the key ↑↓ of the hint is not drawn")
+	}
+	drawnFg2, drawnFg := false, false
+	for y := key.Y; y < key.Y+key.H; y++ {
+		for x := key.X; x < key.X+key.W; x++ {
+			pixel := f.pixelOf(x, y)
+			drawnFg2 = drawnFg2 || closeTo(pixel, fg2, 24)
+			drawnFg = drawnFg || closeTo(pixel, fg, 24)
+		}
+	}
+	if !drawnFg2 || drawnFg {
+		t.Fatalf("the key chip draws fg2 %v: %v, fg %v: %v; want fg2 only", fg2, drawnFg2, fg, drawnFg)
+	}
+}

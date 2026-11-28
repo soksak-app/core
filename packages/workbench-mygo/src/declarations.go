@@ -183,6 +183,8 @@ type Palette struct {
 	Bg4, Line2 ui.Color
 	// Fg3 is the text color of the help text of a set card, the token fg3 of the theme (docs/spec/settings.md#theme).
 	Fg3 ui.Color
+	// Fg2 is the text color of the key chips of the project home, the token fg2 of the theme (settings-36 11.html, .ln-foot kbd).
+	Fg2 ui.Color
 	// Ok and Warn are the status tokens of the success and warning notices, read from the mode of the theme (docs/spec/settings.md#theme).
 	Ok, Warn ui.Color
 	// AccFg is the text color on the accent Rail, AccentForeground of Rail (docs/spec/settings.md#controls).
@@ -297,7 +299,7 @@ func (d *Declarations) PaletteOf(theme CatalogTheme, scheme string, radius, gap 
 		return Palette{}, err
 	}
 	palette := Palette{Bg: color("bg"), Card: color("card"), Fg: color("fg"), Muted: color("muted"), Edge: color("edge"), Rule: color("rule"),
-		Bg4: color("bg4"), Line2: color("line2"), Fg3: color("fg3"),
+		Bg4: color("bg4"), Line2: color("line2"), Fg3: color("fg3"), Fg2: color("fg2"),
 		Rail: color("rail"), AccFg: d.AccentForeground(color("rail")), AccSoft: color("acc-soft"), Focus: color("focus"), No: color("no"), Fail: color("fail"), Ok: color("ok"),
 		Warn: color("warn"), Radius: float32(radius), Gap: float32(gap), BorderWidth: float32(border)}
 	if failed != nil {

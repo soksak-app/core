@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-28
+- F1217-18-8: 프로젝트 home의 단축키 칩 글자가 디자인처럼 fg2 token으로 그려진다.
 - F1217-17-11-2: mygo의 재정의 되돌리기가 key와 함께 project 범위를 보낸다.
 - F1333-2: web workbench의 comment가 settings tab의 보이는 object를 element, command, key, specification anchor로 영어로 가리킨다.
 - F1316-43: F949와 F955 기능 링크가 F1290-24-5가 옮긴 divider 심볼을 가진 components.go를 가리킨다.
