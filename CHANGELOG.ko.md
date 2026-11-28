@@ -42,6 +42,7 @@
 - F1414-3: page-wire 기록은 호출의 `started_at` 숫자를 측정 표지로 쓰며, 이 필드를 검증하는 테스트를 추가했다.
 - F1423: page-wire reader의 log 호출 이탈 테스트가 log 스트림의 flush action을 보내서, step 2에 대해 reader를 검증한다.
 - F1426: page-wire reader는 처음 step들이 시작 케이스의 step을 복사한 케이스를 거부하며, 기록은 같은 호출의 같은 경로에 같은 값의 리터럴이 있으면 생성 식별자로 이름 붙이지 않는다.
+- F1426-2: page-wire 테스트가 workspace 호출의 응답을 자기 case에서 받는다. 그 응답을 주던 공유 출처 파일은 더 이상 기록 출처가 아니다.
 - F1291: 워크벤치 선언 검사가 설정 시리즈에서 통과하며, design에 대한 검토 뒤 항목이 완료된다.
 - F1291-3: declaration 검사가 `workbench.json`의 선언대로 global key에 `language`가 있다고 기대한다.
 - F1410: 설정 검사 `settings-gap`, `settings-theme-common`, `settings-window`는 page-wire case `settings-connect`(프로세스의 첫 연결)나 `settings-connect-again`(그 뒤의 연결)으로 설정 저장소를 연결하며, 두 case는 page가 연결에서 읽는 appearance 응답을 가진다.

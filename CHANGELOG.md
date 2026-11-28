@@ -42,6 +42,7 @@
 - F1414-3: A page-wire recording writes the `started_at` number of a call as the measured marker, and a test covers the field.
 - F1423: The page-wire reader test for a deviating log call sends a flush action of the log stream, so the test checks the reader against step 2.
 - F1426: The page-wire reader refuses a case whose first steps copy the steps of its start case, and a recording names a generated identifier only where the case holds no literal of the same value at the same path of the same call.
+- F1426-2: The page-wire theme recording test answers its workspace call from its own case, because the shared source file that answered it is no longer a recording source.
 - F1291: The workbench declaration check passes on the settings series, and the item is complete after its review against the design.
 - F1291-3: The declaration test expects `language` among the global keys, as `workbench.json` declares it.
 - F1410: The settings tests `settings-gap`, `settings-theme-common` and `settings-window` connect the settings store through the page-wire case `settings-connect` (the first connection of a process) or `settings-connect-again` (a later one), which holds the appearance reply that the page reads at the connection.

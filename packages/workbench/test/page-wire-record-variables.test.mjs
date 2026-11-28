@@ -79,6 +79,8 @@ test("a re-record does not keep a theme variable of setTheme for a different cal
     steps: [
       { call: { name: "setTheme", payload: "$theme-1" } },
       { reply: { result: null } },
+      { call: { name: "workspace", payload: { kind: "snapshot" } } },
+      { reply: { result: { common: {}, projects: [], open: [] } } },
     ],
   };
   writeFileSync(file, `${JSON.stringify(initial, null, 2)}\n`);
