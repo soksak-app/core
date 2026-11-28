@@ -105,7 +105,7 @@ func runWindowedChild() {
 // TestTheWindowedChildWritesTheFirstCallOfThePage starts the child with a disposable configuration directory whose log policy stores
 // the debug level of every class, and waits for the first call of the page on the standard output of the child.
 func TestTheWindowedChildWritesTheFirstCallOfThePage(t *testing.T) {
-	frontend, err := filepath.Abs("../../../../apps/wailsv3/src")
+	frontend, err := filepath.Abs("../src")
 	if err != nil {
 		t.Fatal(err)
 	}
