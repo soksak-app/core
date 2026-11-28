@@ -16,9 +16,31 @@ import (
 	"github.com/soksak-app/core/packages/host/go/src/platform"
 )
 
-// CaptureOptions is the options argument of documentCapture. Native serves the still and scroll modes, so any other mode is refused.
+// CaptureOptions is the options argument of documentCapture (docs/spec/native-surfaces.md#region-capture). Every is the interval
+// of a sequence in milliseconds, Count its number of captures and For its duration in milliseconds.
 type CaptureOptions struct {
-	Mode string `json:"mode"`
+	Mode  string `json:"mode"`
+	Every int64  `json:"every,omitempty"`
+	Count int    `json:"count,omitempty"`
+	For   int64  `json:"for,omitempty"`
+}
+
+// validateCaptureOptions refuses the options that no capture can take: a mode other than still, sequence or scroll, and a sequence
+// without an interval above zero or without a bound, count or for, above zero.
+func validateCaptureOptions(options CaptureOptions) error {
+	switch options.Mode {
+	case "still", "scroll":
+		return nil
+	case "sequence":
+		if options.Every <= 0 {
+			return errors.New("sequence capture needs every above zero")
+		}
+		if options.Count <= 0 && options.For <= 0 {
+			return errors.New("sequence capture needs count or for above zero")
+		}
+		return nil
+	}
+	return fmt.Errorf("document capture mode %s is not implemented by the host", options.Mode)
 }
 
 // DocumentCaptureRequest is the argument of documentCapture: the document of the calling surface and the capture options.
@@ -35,8 +57,12 @@ type DocumentCaptureReply struct {
 // captureDocument starts a still or scroll capture of a document region and returns its id before native replies. The reply of native
 // is delivered later as the document-capture event of the surface.
 func (s *Surfaces) captureDocument(viewID uint64, req DocumentRequest, options CaptureOptions) (string, error) {
-	if options.Mode != "still" && options.Mode != "scroll" {
-		return "", fmt.Errorf("document capture mode %s is not implemented by the host", options.Mode)
+	if err := validateCaptureOptions(options); err != nil {
+		return "", err
+	}
+	// The native sequence branch is not in the series yet (F1368-3-1), so the host refuses the sequence mode rather than take a still.
+	if options.Mode == "sequence" {
+		return "", errors.New("document capture mode sequence is not implemented by the host")
 	}
 	id, err := newCaptureID()
 	if err != nil {
@@ -72,32 +98,56 @@ func (s *Surfaces) captureDocument(viewID uint64, req DocumentRequest, options C
 // a path or an error is reported as the error of the event, with its text.
 func (s *Surfaces) documentCaptured(surface, document, id, reply string) {
 	payload := map[string]any{"surface": surface, "document": document, "id": id}
-	if path, err := ParseDocumentCapture(reply); err != nil {
+	result, err := ParseDocumentCaptureResult(reply)
+	switch {
+	case err != nil:
 		payload["error"] = err.Error()
-	} else {
-		payload["path"] = path
+	case result.Frames != nil:
+		payload["frames"], payload["count"], payload["limited"] = result.Frames, result.Count, result.Limited
+	default:
+		payload["path"] = result.Path
 	}
 	// The reply arrives on the thread of the native callback, as the other document events do (documents.go), so it is emitted here.
 	s.emitToSurface(surface, "document-capture", payload)
 }
 
-// ParseDocumentCapture turns the capture reply of native into the path of the PNG. A reply {error} is the refusal of native, and
-// its text is the error; any other reply than {path} with a non-empty path is an invalid reply.
-func ParseDocumentCapture(reply string) (string, error) {
+// DocumentCaptureResult is the settled result of a capture: the path of one PNG (still and scroll), or the frames of a sequence with
+// their count and whether a bound ended the sequence.
+type DocumentCaptureResult struct {
+	Path    string
+	Frames  []string
+	Count   int
+	Limited bool
+}
+
+// ParseDocumentCaptureResult turns the capture reply of native into a result. A reply {error} is the refusal of native, and its text
+// is the error. A reply {path} with a non-empty path is a still or scroll result, and {frames, count, limited} is a sequence result;
+// any other reply is an invalid reply.
+func ParseDocumentCaptureResult(reply string) (DocumentCaptureResult, error) {
+	invalid := fmt.Errorf("document capture answered an invalid reply: %s", reply)
 	var result struct {
-		Path  *string `json:"path"`
-		Error *string `json:"error"`
+		Path    *string  `json:"path"`
+		Error   *string  `json:"error"`
+		Frames  []string `json:"frames"`
+		Count   *int     `json:"count"`
+		Limited *bool    `json:"limited"`
 	}
 	if err := json.Unmarshal([]byte(reply), &result); err != nil {
-		return "", fmt.Errorf("document capture answered an invalid reply: %s", reply)
+		return DocumentCaptureResult{}, invalid
 	}
 	if result.Error != nil {
-		return "", errors.New(*result.Error)
+		return DocumentCaptureResult{}, errors.New(*result.Error)
 	}
-	if result.Path == nil || *result.Path == "" {
-		return "", fmt.Errorf("document capture answered an invalid reply: %s", reply)
+	if result.Frames != nil {
+		if result.Count == nil || result.Limited == nil || result.Path != nil {
+			return DocumentCaptureResult{}, invalid
+		}
+		return DocumentCaptureResult{Frames: result.Frames, Count: *result.Count, Limited: *result.Limited}, nil
 	}
-	return *result.Path, nil
+	if result.Count != nil || result.Limited != nil || result.Path == nil || *result.Path == "" {
+		return DocumentCaptureResult{}, invalid
+	}
+	return DocumentCaptureResult{Path: *result.Path}, nil
 }
 
 // newCaptureID mints the id of a capture: 16 random bytes as 32 lowercase hexadecimal characters.

@@ -7,29 +7,77 @@ import (
 	"testing"
 )
 
-// contract: documents.capture.still-only
-// A capture whose mode is not still is refused before any region is read, so the host starts no native capture for it.
-func TestACaptureModeOtherThanStillIsRefusedBeforeTheRegionIsRead(t *testing.T) {
+// contract: documents.capture.mode-refusal
+// A capture whose mode is neither still, sequence nor scroll is refused before any region is read, so the host starts no native capture.
+func TestAnUnknownCaptureModeIsRefusedBeforeTheRegionIsRead(t *testing.T) {
 	p := documentAttachSurfaces(t)
 	request := DocumentRequest{Surface: "probe-surface", Document: "page"}
-	_, err := p.s.captureDocument(0, request, CaptureOptions{Mode: "sequence"})
-	if err == nil || err.Error() != "document capture mode sequence is not implemented by the host" {
-		t.Fatalf("a sequence capture was not refused by the mode rule: %v", err)
+	_, err := p.s.captureDocument(0, request, CaptureOptions{Mode: "video"})
+	if err == nil || err.Error() != "document capture mode video is not implemented by the host" {
+		t.Fatalf("a video capture was not refused by the mode rule: %v", err)
+	}
+}
+
+// contract: documents.capture.options-validate
+// The options of a sequence capture need an interval above zero and a bound, count or for, above zero; the other modes need no fields.
+func TestTheOptionsOfEachCaptureModeAreValidatedBeforeNativeStarts(t *testing.T) {
+	cases := []struct {
+		name    string
+		options CaptureOptions
+		want    string
+	}{
+		{"still needs no field", CaptureOptions{Mode: "still"}, ""},
+		{"scroll needs no field", CaptureOptions{Mode: "scroll"}, ""},
+		{"sequence with count", CaptureOptions{Mode: "sequence", Every: 100, Count: 2}, ""},
+		{"sequence with for", CaptureOptions{Mode: "sequence", Every: 100, For: 500}, ""},
+		{"sequence without a bound", CaptureOptions{Mode: "sequence", Every: 100}, "sequence capture needs count or for above zero"},
+		{"sequence with a negative count", CaptureOptions{Mode: "sequence", Every: 100, Count: -1}, "sequence capture needs count or for above zero"},
+		{"sequence without an interval", CaptureOptions{Mode: "sequence", Count: 2}, "sequence capture needs every above zero"},
+		{"unknown mode", CaptureOptions{Mode: "video"}, "document capture mode video is not implemented by the host"},
+	}
+	for _, c := range cases {
+		err := validateCaptureOptions(c.options)
+		got := ""
+		if err != nil {
+			got = err.Error()
+		}
+		if got != c.want {
+			t.Errorf("%s: validation answered %q, want %q", c.name, got, c.want)
+		}
+	}
+}
+
+// contract: documents.capture.frames-reply
+// The reply of native for a sequence is {frames, count, limited}, and a path or a refusal is read as before.
+func TestParseDocumentCaptureResultReadsTheFramesOfASequence(t *testing.T) {
+	result, err := ParseDocumentCaptureResult(`{"frames":["/c/1.png","/c/2.png"],"count":2,"limited":true}`)
+	if err != nil || len(result.Frames) != 2 || result.Frames[1] != "/c/2.png" || result.Count != 2 || !result.Limited || result.Path != "" {
+		t.Fatalf("a frames reply gave %+v, %v", result, err)
+	}
+	result, err = ParseDocumentCaptureResult(`{"path":"/c/still.png"}`)
+	if err != nil || result.Path != "/c/still.png" {
+		t.Fatalf("a path reply gave %+v, %v", result, err)
+	}
+	if _, err := ParseDocumentCaptureResult(`{"error":"document region is not shown"}`); err == nil || err.Error() != "document region is not shown" {
+		t.Fatalf("a refusal reply gave %v", err)
+	}
+	if _, err := ParseDocumentCaptureResult(`{"count":2}`); err == nil {
+		t.Fatal("a reply with a count and no frames was accepted")
 	}
 }
 
 // contract: documents.capture.reply
 // The reply of native is {path} for a written PNG and {error} for a refusal, and any other reply is an invalid reply.
 func TestParseDocumentCaptureReadsThePathOrTheRefusal(t *testing.T) {
-	path, err := ParseDocumentCapture(`{"path":"/cfg/logs/captures/region-a-1/still.png"}`)
-	if err != nil || path != "/cfg/logs/captures/region-a-1/still.png" {
-		t.Fatalf("a path reply gave %q, %v", path, err)
+	result, err := ParseDocumentCaptureResult(`{"path":"/cfg/logs/captures/region-a-1/still.png"}`)
+	if err != nil || result.Path != "/cfg/logs/captures/region-a-1/still.png" {
+		t.Fatalf("a path reply gave %+v, %v", result, err)
 	}
-	if _, err := ParseDocumentCapture(`{"error":"document region is not shown"}`); err == nil || err.Error() != "document region is not shown" {
+	if _, err := ParseDocumentCaptureResult(`{"error":"document region is not shown"}`); err == nil || err.Error() != "document region is not shown" {
 		t.Fatalf("a refusal reply gave %v", err)
 	}
 	for _, reply := range []string{`{}`, `not json`, `{"path":"","error":null}`} {
-		if _, err := ParseDocumentCapture(reply); err == nil {
+		if _, err := ParseDocumentCaptureResult(reply); err == nil {
 			t.Fatalf("the invalid reply %s was accepted", reply)
 		}
 	}

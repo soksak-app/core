@@ -245,7 +245,9 @@ fn invalid_json_closes_connection() {
 | `documents.request.zoom-must-be-finite-positive` | 확대 값이 없거나 0 또는 음수인 문서 확대 요청은 거부하고, 유한한 양수는 배율이다. | all |
 | `documents.query.reply-is-the-region-report` | 세 boolean으로 된 native의 질의 답 `{media, capture, form}`은 `documentQuery`의 보고다. 답 `{error}`는 오류 `document <name>: <error>`이고, 다른 값, 빠진 field, JSON이 아닌 글은 오류 `document <name> answered an invalid query reply: <reply>`다. | all |
 | `documents.boxes.reply-is-the-box-report` | native의 상자 답 `{total, truncated, boxes}`은 `documentBoxes`의 답이며 일치 요소는 문서 순서다. 답 `{error}`는 텍스트가 그대로인 오류이고, 그 밖의 값, 빠진 필드 또는 JSON이 아닌 텍스트는 `document boxes answered an invalid reply: <reply>` 오류다. | all |
-| `documents.capture.still-only` | `still`이 아닌 캡처 모드는 영역을 읽기 전에 `document capture mode <mode> is not implemented by the host`로 거부된다. | all |
+| `documents.capture.mode-refusal` | `still`, `sequence`, `scroll`이 아닌 캡처 모드는 영역을 읽기 전에 `document capture mode <mode> is not implemented by the host`로 거부되어, 호스트는 native 캡처를 시작하지 않는다. | all |
+| `documents.capture.options-validate` | 캡처 옵션은 영역을 읽기 전에 검사한다. `sequence`는 0보다 큰 `every`와 0보다 큰 `count` 또는 `for`가 필요하고, `still`과 `scroll` 모드는 필드가 필요 없다. | all |
+| `documents.capture.frames-reply` | native의 답 `{frames, count, limited}`이 sequence의 결과다. count나 limited만 있고 frames가 없거나, frames만 있고 count 또는 limited가 없는 답은 잘못된 답이다. | all |
 | `documents.capture.reply` | native의 캡처 답 `{path}`는 PNG의 경로이고, `{error}`는 텍스트가 있는 거부다. 그 밖의 답, 빈 경로 또는 JSON이 아닌 답은 잘못된 답이다. | all |
 | `documents.capture.id` | 캡처마다 호스트가 만든 32자 소문자 16진수 id를 받으며, 다른 캡처의 id와 다르다. | all |
 | `documents.capture.call-replies-id-then-event` | 바인딩을 거친 `documentCapture` 호출은 즉시 id로 답하고, 그 id를 가진 `document-capture` 이벤트는 `surface`, `document`와 native의 거부 또는 경로를 담는다. | darwin |

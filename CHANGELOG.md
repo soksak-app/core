@@ -5,6 +5,7 @@
 
 ## 2026-11-28
 - F1389: The plugin-facing native handle of a view subscribes to the `document-capture` event, so a view region capture settles in the Wails and Tauri hosts as it does in mygo.
+- F1368-3-1: The host validates the capture options: a sequence needs an interval above zero and a count or for above zero, and its reply is read as frames, count and limited. The host still refuses the sequence mode until the native sequence branch lands.
 - F1362-4: The Go Frontend port has SetBackground, and each Go host passes its window background tests; the host parity check no longer reports `set_background`.
 - F1230: The Go and Rust hosts read `grant` in `sidecar.json` (only `true` is accepted; `null` and other values are refused with `grant must be true when it is present`) and the `grants` of enabled `plugin.json` files, refusing a plugin's grants as a whole when one grant is invalid.
 - F1230: `validateSidecar` accepts `grant: true` in `sidecar.json`, and `validateManifest` checks the `grants` of `plugin.json`: each names a dependency sidecar and a global folder setting of the plugin, once per pair.
