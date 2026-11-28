@@ -4,7 +4,7 @@ import { debugOn, overridden, THEMES } from "./settings.js";
 import { ALL_ROWS, STORED_KEYS, choicesOf, pageOf, rangeOf, rowOfItem, sectionsOf } from "./settings-rows.js";
 import { badge, button, choice, row, scopeMarks, slider, toggle, editable } from "./settings-controls.js";
 import { number, section, segmented, select as designSelect } from "./settings-components.js";
-import { folderBox, folderPath, lookPreviewBox, setupActions, setupControl, themeGridBox, themeSwatch } from "./components-pages.js";
+import { folderBox, folderPath, setupActions, setupControl, themeGridOf } from "./components-pages.js";
 import { workspaceSideRow, workspaceSideSection } from "./settings-sides.js";
 import { state, shownValue, writeScope, projectSelected, projectTitle, global } from "./settings-state.js";
 import { setupParts } from "./setup-exposure.js";
@@ -14,20 +14,9 @@ import { ruleAfter } from "./settings-rules.js";
 /** The labels of a choice setting, by value, for a badge or a chip. */
 const labelsOf = (key) => Object.fromEntries(choicesOf(key));
 
-/** The swatch of one theme: its colors are the colors of that theme, and it runs core.settings.theme (docs/spec/settings.md#pages). */
-function swatch(theme) {
-  const c = theme[shownValue("mode")];
-  const gap = parseFloat(theme.shape.gap);
-  // The swatch is drawn in its own colors, so the difference of two themes shows; a gap of 0 keeps a 1px line between the two cards.
-  const slit = gap === 0 ? 1 : Math.max(2, Math.round(gap / 4));
-  const between = gap === 0 ? c.rule : c.bg;
-  const radius = Math.min(parseFloat(theme.shape.r) / 2, 5);
-  return themeSwatch({ name: theme.name, pressed: theme.name === shownValue("theme"), scope: writeScope(), colors: c, slit, between, radius });
-}
-
 /** The swatch grid of the themes, the control of the component Theme (docs/spec/settings.md#controls). */
 export function themeGrid() {
-  return themeGridBox(THEMES.map((theme) => swatch(theme)));
+  return themeGridOf(THEMES, { mode: shownValue("mode"), now: shownValue("theme"), scope: writeScope() });
 }
 
 /** The theme row: the swatch grid of the themes, with the chip of a project override (docs/spec/settings.md#scope-of-a-control). */
@@ -81,15 +70,6 @@ function debugRow(def) {
   return row({ label: def.label, control: el, key: "debug" });
 }
 
-/** The look page: the sections of its declaration in settingsPages, the first of them the preview of the cards (docs/spec/settings.md#pages). */
-export function lookPage() {
-  return sectionsOf("look").map((item) => {
-    if (item.items.some((def) => def.component === "LookPreview")) return section({ id: item.id, card: lookPreviewBox() });
-    return section({ id: item.id, label: item.label, description: item.description, rows: item.items.map(declaredRow("look", item)) });
-  });
-}
-
-/** The window sidebar rows of Workspace, the set select of the side and the on/off switch (docs/spec/settings.md#pages). */
 /**
  * A declared section that has rules: its rows, and the lines of its rules over the shown values (docs/spec/settings.md#controls).
  * A rule shows its line under the group, once; the first violated rule of the declaration decides the line and the fix button.

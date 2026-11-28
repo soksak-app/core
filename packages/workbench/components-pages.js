@@ -35,6 +35,21 @@ export function themeSwatch({ name, pressed, scope, colors: c, slit, between, ra
   return el;
 }
 
+/**
+ * The swatch grid of the themes in one mode, each swatch in its colors; the press of a swatch runs core.settings.theme with its name
+ * (docs/spec/settings.md#controls). The gap of a theme sets the slit between its two cards, and a gap of 0 keeps a 1px line.
+ */
+export function themeGridOf(themes, { mode, now, scope }) {
+  return themeGridBox(themes.map((theme) => {
+    const c = theme[mode];
+    const gap = parseFloat(theme.shape.gap);
+    const slit = gap === 0 ? 1 : Math.max(2, Math.round(gap / 4));
+    const between = gap === 0 ? c.rule : c.bg;
+    const radius = Math.min(parseFloat(theme.shape.r) / 2, 5);
+    return themeSwatch({ name: theme.name, pressed: theme.name === now, scope, colors: c, slit, between, radius });
+  }));
+}
+
 /** The swatch grid of the themes (docs/spec/settings.md#controls). */
 export function themeGridBox(children) {
   const grid = element("div", "th-grid");

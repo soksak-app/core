@@ -5,7 +5,7 @@ import { THEMES, missingPluginValue, pluginsOfCategory, schemeOf } from "./setti
 import declaration from "./workbench.json" with { type: "json" };
 import * as set from "./settings-components.js";
 import { badge, button, editable, row, scopeMarks } from "./settings-controls.js";
-import { setupActions, setupControl } from "./components-pages.js";
+import { lookPreviewBox, setupActions, setupControl, themeGridOf } from "./components-pages.js";
 import { plugWarn } from "./components-plugins.js";
 import { hideTabError, recordTabError, showTabError } from "./settings-errors.js";
 import { folderControl } from "./settings-pages.js";
@@ -249,7 +249,7 @@ const COMPONENTS = {
     return { rows: [list] };
   },
   Folder: (item, disabled) => ({ control: folderControl(item.key, disabled, item.command) }),
-  Theme: (item, disabled) => ({ control: set.theme({ themes: THEMES, now: shownValue("theme"), mode: schemeOf(shownValue("mode")), disabled, scope: writeScope() }), wide: true }),
+  Theme: () => ({ control: themeGridOf(THEMES, { mode: schemeOf(shownValue("mode")), now: shownValue("theme"), scope: writeScope() }), wide: true }),
   Button: (item) => ({
     control: set.button({ label: item.label, variant: item.variant ?? "secondary", size: item.size ?? "md", icon: item.icon ?? null,
       iconOnly: item.icon !== undefined && item.iconOnly === true, disabled: item.disabled === true, command: item.command }),
@@ -358,6 +358,8 @@ function itemRows(item) {
  * id; a core page has none. */
 export function declaredPage(page, { plugin = null } = {}) {
   return page.sections.map((section) => {
+    if (section.items.some((item) => item.component === "LookPreview")) return set.section({ id: section.id, card: lookPreviewBox() });
+    // A section whose item is a LookPreview is the preview card of the design, which replaces its rows (docs/spec/settings.md#pages).
     const rows = section.items.flatMap((item, index) => {
       try {
         return itemRows(plugin === null ? item : pluginItem(item, plugin));
