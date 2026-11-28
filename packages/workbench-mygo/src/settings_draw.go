@@ -77,6 +77,12 @@ type settingsPane struct {
 	orderSelectW float32
 	// accountKindW is the width of the kind select of the new account (.set-account__kind), the token set-account-kind-w.
 	accountKindW float32
+	// browseSortW is the width of the select 정렬 of Browse, the token set-browse-sort-w of the design.
+	browseSortW float32
+	// chipCountSize is the font size of the count of a category chip, the token set-cat-count-size.
+	chipCountSize float32
+	// chipOnBorderMix is the accent share of the border of an on category chip, the token set-cat-on-border-mix.
+	chipOnBorderMix float32
 	// rowPadY and rowPadX are the padding of a row of a section box and of the card of a side list, the design's .c-row and .c-row.wide, and
 	// orderRowH the height of a row of the side list.
 	rowPadY, rowPadX, orderRowH float32
@@ -140,7 +146,8 @@ func (s *Shell) readSettingsPane() settingsPane {
 		sliderGap: metric("set-slider-gap"), rangeMinW: metric("set-range-min-w"), rangeH: metric("set-range-h"), rangeR: metric("set-range-r"),
 		thumb: metric("set-range-thumb"), thumbRing: metric("set-range-thumb-ring"), numBoxW: metric("set-num-w"), numBoxPadStart: metric("set-num-box-pad-start"),
 		numBoxPadEnd: metric("set-num-box-pad-end"), unitX: metric("set-unit-x"), textSm: metric("set-text-sm"), textXs: metric("set-text-xs"),
-		focusOutline: metric("focus-outline"), orderSelectW: metric("set-order-select-w"), accountKindW: metric("set-account-kind-w"),
+		focusOutline: metric("focus-outline"), orderSelectW: metric("set-order-select-w"), accountKindW: metric("set-account-kind-w"), browseSortW: metric("set-browse-sort-w"),
+		chipCountSize: metric("set-cat-count-size"), chipOnBorderMix: share("set-cat-on-border-mix"),
 		rowPadY: metric("set-row-pad-y"), rowPadX: metric("set-row-pad-x"), orderRowH: metric("set-order-row-h"),
 		orderPadStart: metric("set-order-pad-start"), orderPadEnd: metric("set-order-pad-end"), orderN: metric("set-order-n"),
 		sideN: metric("set-side-n"), sideNameW: metric("set-side-name-w"), sideRowMinH: metric("set-side-row-min-h"), sidePadY: metric("set-side-pad-y"),

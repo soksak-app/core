@@ -191,6 +191,9 @@ func (s *Shell) drawControl(c *ui.Context, control *SettingsControl, pane settin
 		if control.accountKind {
 			width = pane.accountKindW
 		}
+		if control.browseSort {
+			width = pane.browseSortW
+		}
 		s.drawSelect(c, control, pane, width)
 	case controlSegment:
 		s.drawSegment(c, control, pane)
@@ -1206,32 +1209,38 @@ func (s *Shell) drawChips(c *ui.Context, control *SettingsControl, pane settings
 	})
 }
 
-// chipButton draws one chip on its pressed element (.set-cat): the label and the count at set-text-sm in a pill of the chip height with
-// the line border, the chip-on fill and the rail ring with the weight 600 while it is the chosen one, the text color under the pointer, and
-// the input disabled opacity while it is disabled.
+// chipButton draws one chip on its pressed element (.set-cat, settings-36 11.html .bl-cat): the label in fg2 and the count in the mono font
+// of fg3 at set-text-sm in a pill of the chip height on the surface bg, with the line2 border; the chosen one has the accent-soft fill, the
+// accent border at its token share and the weight 600, and a disabled chip stands at its own opacity token.
 func (s *Shell) chipButton(c *ui.Context, button ui.Element, label string, count int, on, disabled bool, pane settingsPane) {
-	color := s.palette.Muted
+	color := s.palette.Fg2
+	border := s.palette.Line2
 	if on {
 		color = s.palette.Fg
-		ring := faded(s.palette.Rail, pane.segOnMix)
-		button.Background(faded(s.palette.Rail, s.metrics.chipOnMix)).DrawOver(func(painter *ui.Painter, box ui.Rect) {
-			painter.Stroke(box, ring, pane.chipH/2, s.palette.BorderWidth)
-		})
-	} else if button.Hovered() && !disabled {
-		color = s.palette.Fg
+		border = faded(s.palette.Rail, pane.chipOnBorderMix)
+		button.Background(s.palette.AccSoft)
+	} else {
+		button.Background(s.palette.Bg)
+		if button.Hovered() && !disabled {
+			color = s.palette.Fg
+		}
+	}
+	if disabled {
+		button.DimDisabled(false).Opacity(float32(s.options.Declared.ChromeNumber("set-cat-disabled-opacity", "")))
 	}
 	size := s.settingsText("set-text-sm")
 	button.Row().Height(pane.chipH).Padding(0, pane.fieldPadX).Gap(pane.chipGap).Radius(pane.chipH/2).AlignItems(ui.Center).
-		Border(s.palette.BorderWidth, s.palette.Line2).Label(label).FontSize(size).Children(func() {
+		Border(s.palette.BorderWidth, border).Label(label).FontSize(size).Children(func() {
 		text := ui.Text(c, label).NoWrap().Font(s.settingsFont()).FontSize(size).TextColor(color)
 		if on {
 			text.FontWeight(600)
 		}
-		ui.Text(c, strconv.Itoa(count)).NoWrap().FontSize(size).TextColor(s.palette.Muted)
+		countColor := s.palette.Fg3
+		if on {
+			countColor = s.palette.Fg2
+		}
+		ui.Text(c, strconv.Itoa(count)).NoWrap().Font(s.settingsMono()).FontSize(pane.chipCountSize).TextColor(countColor)
 	})
-	if disabled {
-		button.Disabled(true).DimDisabled(false).Opacity(float32(s.options.Declared.ChromeNumber("set-input-disabled-opacity", ""))).Cursor(ui.CursorNotAllowed)
-	}
 }
 
 // segmentBox is the box of the Segmented of the component set (.set-segmented), exposed as core.settings-tab.segmented with the item of

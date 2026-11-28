@@ -171,3 +171,22 @@ func TestBrowseSortLabelsNameEveryChoice(t *testing.T) {
 		}
 	}
 }
+
+// TestBrowseSortSelectTakesTheDesignWidth checks that the select 정렬 of Browse is drawn at the fixed width of the design, the token
+// set-browse-sort-w, so its control carries the browse sort width (docs/spec/settings.md#browse).
+func TestBrowseSortSelectTakesTheDesignWidth(t *testing.T) {
+	model := browseModel(t, 3, func(map[string]any) {})
+	for _, group := range model.groups {
+		for _, row := range group.rows {
+			for _, control := range row.controls {
+				if control.Name == "core.settings-tab.browse-sort" {
+					if !control.browseSort {
+						t.Fatal("the select 정렬 of Browse does not take the design width of set-browse-sort-w")
+					}
+					return
+				}
+			}
+		}
+	}
+	t.Fatal("Browse draws no control core.settings-tab.browse-sort")
+}

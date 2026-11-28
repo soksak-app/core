@@ -8,6 +8,7 @@
 - F1589: The static host contract check lists the declared contract cases from the test sources and starts no cargo or build.
 - F1587: The Makefile recipe tests run rustup from the CARGO_HOME bin folder, where rustup is installed, and not by its bare name on PATH.
 - F1584: The readiness-wait tests of agent-layout-ready remove their temporary folders when they end, so the runner no longer reports them as left.
+- F1588: The mygo category chips of Browse draw the design's surface, text color, accent-soft fill, accent border and mono count, and its sort select takes the design width, from the chrome tokens of workbench.json.
 - F1588: The browse chips take the design's surface, accent, text and mono count, and the sort select has its design width of 150px, from chrome tokens of workbench.json.
 - F1586: The count line of Browse shows the catalog rows that the filter keeps over the catalog count, as the design draws it, in both hosts, and the mygo sort select labels `installs` as `설치 많은 순`.
 - F1582: The published page-wire case messages and the check-tests expectation name `make create-published-cases`, the target that F1577 renamed.

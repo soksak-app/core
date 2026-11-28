@@ -571,7 +571,7 @@ func (s *Shell) browseHeadRows(b *settingsBuilder, commands []string) []settings
 		Command: settingCommand(browse, nil), kind: choiceKind(len(settingsBrowseMakers)), param: "maker",
 		labels: map[string]string{"all": "모두", "official": "공식", "community": "커뮤니티"}})
 	order := b.add(SettingsControl{Name: "core.settings-tab.browse-sort", Key: text("browse-sort"), Value: text(w.browse.sort), Options: settingsBrowseSorts,
-		Label: "정렬", Command: settingCommand(browse, nil), kind: controlSelect, param: "sort",
+		Label: "정렬", Command: settingCommand(browse, nil), kind: controlSelect, param: "sort", browseSort: true,
 		labels: map[string]string{"installs": "설치 많은 순", "updated": "최근 업데이트 순", "name": "이름 순"}})
 	hide := hideInstalledSwitch(b, w.browse.hideInstalled, browse)
 	_, base := s.browseBase()
