@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-28
+- F1394: The Go sok tests declare the contract case `cli.registry.index-fields` for the maker refusal, the copy of the categories and the kept updated date of the registry index.
 - F1396: The scope cells of `documents.capture.sequence-native`, `documents.capture.call-replies-id-then-event` and `settings.secret.keychain-item` name the hosts that their tests imply, and the Korean `settings.secret.host-calls` has the scope `all`, so the host contract table parses.
 - F1217-9-3-1: The registry specification is format 4. Each plugin entry holds `installs`, the sum of the download counts that GitHub reports for its listed version files, and a build that cannot read them fails with an error and writes no index.
 - F1290-14: The sidebar rows are complete: every child is complete, and the component check and the web and mygo sidebar tests pass.

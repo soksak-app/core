@@ -3327,6 +3327,19 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1394",
+    implementation: [
+      { file: "packages/sok/go/src/registry.go", symbol: "func BuildRegistry(dir string, previous *Index) (map[string]any, error) {" },
+    ],
+    tests: [
+      { file: "packages/sok/go/tests/registry_index_fields_test.go", id: "TestRegistryBuildRefusesAPluginWithoutAMakerAndWritesNoIndex" },
+      { file: "packages/sok/go/tests/registry_index_fields_test.go", id: "TestRegistryBuildCopiesTheCategoriesOfThePluginJSONIntoTheEntry" },
+      { file: "packages/sok/go/tests/registry_index_fields_test.go", id: "TestRegistryBuildKeepsTheUpdatedDateOfAListedVersionWhoseReleaseIsGone" },
+    ],
+    expected: "The registry index refuses a plugin without a maker, copies the categories of the newest plugin.json into its entry, and keeps the updated date of a listed version whose release is gone.",
+    levels: ["unit"],
+  },
+  {
     id: "F1396",
     implementation: [
       { file: "scripts/test-hosts.mjs", symbol: "export function parseContractCases(markdown) {" },
