@@ -5,7 +5,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { selectPageWire } from "@soksak/runtime";
-import { appUpdateState, installDb, pluginsStateAfterInstall } from "./support/plugin-catalog.mjs";
+import { appUpdateState, installDb, pluginsStateSequence } from "./support/plugin-catalog.mjs";
 
 const wire = selectPageWire("library-plugins-list-settings-menu-count-update");
 const { startSettingsTab, openSettingsTab } = await import("./support/settings-tab-window.mjs");
@@ -14,7 +14,7 @@ const { pluginOperations, appUpdate } = await import("../installed-plugins.js");
 // The install and the update state of the plugin page are declared by the catalog module (support/plugin-catalog.mjs).
 wire.declareReply("pluginsRun:install", installDb);
 wire.declareReply("appUpdateState", appUpdateState);
-wire.declareReply("pluginsState", pluginsStateAfterInstall);
+wire.declareReply("pluginsState", pluginsStateSequence);
 const installing = pluginOperations.run("install", "db");
 wire.release();
 await installing;
