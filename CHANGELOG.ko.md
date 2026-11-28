@@ -5,6 +5,7 @@
 
 ## 2026-11-28
 - F1332: web 페이지가 plugins-folders-changed를 받으면 plugin 상태를 다시 읽어, 보이는 상태가 새 folder 수를 갖는다.
+- F1250-4-13-5: 그리지 않는 component의 거부를 확인하는 mygo test가 Badge 대신 Folder를 가리킨다. Badge는 이제 그려진다.
 - F1316-35: F1319는 F1316과 같이 비기능 완료라서, 완료 항목 검사가 기능 링크를 요구하지 않는다.
 - F1290-22-7: 웹 프로젝트 홈 키 안내 줄의 키는 디자인 런처와 같이 fg2 색을 가진다.
 - F1217-9-2-3: core의 fixture plugin.json과 events check test의 manifest가 maker soksak fixtures를 선언한다.
