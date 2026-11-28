@@ -208,6 +208,16 @@ The group checks the common values:
 - When the minimum is not less than the maximum, the group shows the line `최소 폭(<값>pt)이 최대 폭(<값>pt)보다 작아야 한다.`
 - When the first width is outside the range from the minimum to the maximum, the group shows the line `처음 폭 <값>pt가 범위 <최소>–<최대>pt 밖이다.` and the button `범위 안으로 맞추기`. The button (element `core.settings-tab.fix`) runs `core.settings.change {key: sidebarWidth, value, scope: "common"}` with the value cut to the range. When the minimum is not below the maximum, the group shows `최소 폭(<최소>pt)이 최대 폭(<최대>pt)보다 작아야 한다.` and no button. The line is an error of the tab and shows in the error display, and it is withdrawn when the widths are valid.
 
+### Secret settings
+
+A plugin setting of type `secret` holds a value that is never written to the settings files, the settings page, or the log.
+
+- Declaration: `{ "type": "secret", "consumer": "<plugin id>" }` in the plugin's `settings`. `consumer` names the one plugin that may read the value. A `secret` declaration takes no `default` and no `scope` other than common, and a declaration without `consumer` is refused by the manifest reader with its plugin, page and key.
+- Storage: the value is one generic password of the macOS keychain, with the service `app.soksak.plugin-secret` and the account `<plugin id>/<key>`. The settings files hold no entry for it. A read of a key with no stored value returns no value and is not an error.
+- Settings page: the row draws a masked text field (element `core.settings-tab.secret`) with the buttons `설정` (set, runs `core.settings.secret.set {plugin, key, value}`) and `지우기` (clear, runs `core.settings.secret.clear {plugin, key}`). The field shows the stored state as a status `core.settings.secret` with the value `set` or `unset`, never the value itself. The typed text is sent once and is not kept in the page after the set command returns.
+- Reading: `core.settings.secret.read {plugin, key}` returns the value only when the caller is the plugin named by `consumer`. Any other caller receives the error `secret <plugin>.<key> is read by <consumer> only`. The value is not written to the application log.
+- Errors: a keychain failure is shown through the error display path as `error: secret <plugin>.<key>: <text>`, and the stored state stays as it was. Platforms other than macOS return `not implemented on <os>` from the platform code, and the page shows the set and clear buttons as disabled with that reason.
+
 ### Sidebar sets
 
 The page is drawn from its declaration. Its section has no label, so the group has no title and no description, as the design's renderSets draws the rows without a heading. The SetList item draws one row per set, the editor of the edited set directly under its row, and the button New set last. The SetEditor component draws that editor; the page declares no SetEditor item.

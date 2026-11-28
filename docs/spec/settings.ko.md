@@ -208,6 +208,16 @@
 - 최소 폭이 최대 폭보다 작지 않으면 `최소 폭(<값>pt)이 최대 폭(<값>pt)보다 작아야 한다.` 줄을 보인다.
 - 처음 폭이 최소 폭과 최대 폭의 범위 밖이면 `처음 폭 <값>pt가 범위 <최소>–<최대>pt 밖이다.` 줄과 버튼 `범위 안으로 맞추기`를 보인다. 버튼(요소 `core.settings-tab.fix`)은 범위 안으로 자른 값으로 `core.settings.change {key: sidebarWidth, value, scope: "common"}`를 실행한다. 최소 폭이 최대 폭보다 작지 않으면 그룹은 `최소 폭(<최소>pt)이 최대 폭(<최대>pt)보다 작아야 한다.` 줄을 보이고 버튼은 없다. 이 줄은 탭의 오류이며 오류 표시에 나오고, 폭이 맞으면 사라진다.
 
+### 비밀 설정
+
+`secret` 형식의 플러그인 설정은 값이 설정 파일, 설정 페이지, log 어디에도 나오지 않는다.
+
+- 선언: 플러그인의 `settings`에서 `{ "type": "secret", "consumer": "<plugin id>" }`. `consumer`는 값을 읽을 수 있는 플러그인 하나를 밝힌다. `secret` 선언은 공통 범위 외의 `scope`와 `default`를 받지 않으며, `consumer`가 없으면 manifest reader가 플러그인, 페이지, 키를 밝혀 거부한다.
+- 저장: 값은 macOS 키체인의 일반 암호 항목 하나다. 서비스는 `app.soksak.plugin-secret`, 계정은 `<plugin id>/<key>`다. 설정 파일에는 이 값의 항목이 없다. 저장된 값이 없는 키를 읽으면 값이 없고 오류가 아니다.
+- 설정 페이지: 행은 가려진 텍스트 칸(요소 `core.settings-tab.secret`)과 버튼 `설정`(`core.settings.secret.set {plugin, key, value}` 실행)과 `지우기`(`core.settings.secret.clear {plugin, key}` 실행)를 그린다. 칸은 저장 상태를 상태 `core.settings.secret`로 `set` 또는 `unset`만 보이며, 값 자체는 보이지 않는다. 입력한 글은 set 명령이 돌아온 뒤 페이지에 남지 않는다.
+- 읽기: `core.settings.secret.read {plugin, key}`는 호출한 플러그인이 `consumer`로 밝힌 플러그인일 때만 값을 돌려준다. 다른 호출자는 `secret <plugin>.<key> is read by <consumer> only` 오류를 받는다. 값은 애플리케이션 log에 쓰이지 않는다.
+- 오류: 키체인 실패는 오류 표시 경로로 `error: secret <plugin>.<key>: <text>`로 보이고, 저장 상태는 그대로 남는다. macOS가 아닌 플랫폼은 플랫폼 코드가 `not implemented on <os>`를 돌려주고, 페이지는 설정과 지우기 버튼을 그 이유와 함께 비활성으로 보인다.
+
 ### 사이드바 세트
 
 페이지는 선언에서 그린다. 섹션에는 이름이 없으므로 묶음에는 제목도 설명도 없다. 설계의 renderSets가 제목 없이 줄을 그리기 때문이다. SetList 항목은 세트마다 한 줄, 고른 세트의 편집기를 그 줄 바로 아래에, 마지막에 버튼 새 세트를 그린다. 편집기는 SetEditor 컴포넌트가 그리며, 페이지는 SetEditor 항목을 선언하지 않는다.
