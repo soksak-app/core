@@ -18,7 +18,7 @@
 - F1599: window_background_test.rs의 시험 함수가 host 계약 사례를 선언하며, 사례는 시험이 다루는 host 범위로 spec에 정의된다.
 - F1598: workspace_global_test.go, workspace_global_test.rs의 시험 함수가 host 계약 사례를 선언하며, 사례는 시험이 다루는 host 범위로 spec에 정의된다.
 - F1597: source_origins_test.rs의 시험 함수가 host 계약 사례를 선언하며, 사례는 시험이 다루는 host 범위로 spec에 정의된다.
-- F1596: view_sidecar_send_test.go, bindings_test.rs, bindings_surface_test.rs의 시험 함수가 host 계약 사례를 선언하며, 사례는 시험이 다루는 host 범위로 spec에 정의된다.
+- F1596: view_sidecar_send_test.go의 시험 함수는 mounted view surface 거부 사례를 선언한다. bindings_test.rs와 bindings_surface_test.rs의 시험 함수는 거부 사례와 허용 호출자 사례를 선언한다. 사례는 시험이 다루는 host 범위로 spec에 정의된다.
 - F1595: view_call_record_test.go의 시험 함수가 host 계약 사례를 선언하며, 사례는 시험이 다루는 host 범위로 spec에 정의된다.
 - F1594: document_capture_binding_test.go, documents_capture_test.rs의 시험 함수가 host 계약 사례를 선언하며, 사례는 시험이 다루는 host 범위로 spec에 정의된다.
 - F1593: framework_background_test.go, framework_background_test.rs의 시험 함수가 host 계약 사례를 선언하며, 사례는 시험이 다루는 host 범위로 spec에 정의된다.

@@ -18,7 +18,7 @@
 - F1599: The tests of window_background_test.rs declare their host contract cases, which the spec defines with the scope of their host coverage.
 - F1598: The tests of workspace_global_test.go, workspace_global_test.rs declare their host contract cases, which the spec defines with the scope of their host coverage.
 - F1597: The tests of source_origins_test.rs declare their host contract cases, which the spec defines with the scope of their host coverage.
-- F1596: The tests of view_sidecar_send_test.go, bindings_test.rs, bindings_surface_test.rs declare their host contract cases, which the spec defines with the scope of their host coverage.
+- F1596: The tests of view_sidecar_send_test.go declare the host contract case of the mounted view surface refusal. The tests of bindings_test.rs and bindings_surface_test.rs also declare the admitted-caller case. The spec defines each case with the scope of its host coverage.
 - F1595: The tests of view_call_record_test.go declare their host contract cases, which the spec defines with the scope of their host coverage.
 - F1594: The tests of document_capture_binding_test.go, documents_capture_test.rs declare their host contract cases, which the spec defines with the scope of their host coverage.
 - F1593: The tests of framework_background_test.go, framework_background_test.rs declare their host contract cases, which the spec defines with the scope of their host coverage.
