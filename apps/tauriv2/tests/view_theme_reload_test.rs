@@ -101,7 +101,10 @@ fn a_view_created_after_a_main_page_reload_applies_the_current_theme() -> Result
     // The layout of a view surface reads the configuration directory of the host, which the application arguments name.
     soksak_host::set_arguments_for_tests(config.path());
     // The view configuration runs the view channel script of the application before its page, so the page reads window.sokView.
-    soksak_host::documents::set_view_channel(include_str!("../../../plugin-api/view-start.js"))?;
+    soksak_host::documents::set_view_channel(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/src/frontend/modules/@soksak/plugin-api/view-start.js"
+    )))?;
     let log = records::start_writer(config.path());
     // The application serves the pages of installed plugins through the core root resolver of its configuration folder.
     soksak_host::installed::register_core_root(

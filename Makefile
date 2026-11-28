@@ -751,6 +751,7 @@ test-wailsv3: check-host-callbacks check-host-api build-native build-native-test
 
 test-tauriv2: check-cargo build-native build-native-tests copy-frontend-tauriv2
 	@$(CARGO_ENV) node scripts/test-hosts.mjs --host tauriv2
+	@$(CARGO_ENV) node scripts/rust-tests.mjs --manifest apps/tauriv2/Cargo.toml --package sok-tauriv2 --features host-test --test-target test:view_theme_reload_test
 
 # The contract run of the gpuikit host: the Rust language host library, the Rust sok and the GPUI framework adapter.
 test-gpuikit: check-cargo build-native build-native-tests

@@ -7554,7 +7554,11 @@ dependencies = [
 name = "sok-tauriv2"
 version = "0.0.61"
 dependencies = [
+ "objc2 0.6.4",
+ "serde_json",
+ "soksak-host",
  "soksak-host-tauriv2",
+ "soksak-host-test-support",
  "tauri",
  "tauri-build",
 ]

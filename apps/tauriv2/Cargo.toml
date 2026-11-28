@@ -8,6 +8,8 @@ description = "soksak layout running in Tauri v2"
 [features]
 diagnostics = ["soksak-host-tauriv2/diagnostics"]
 dev = ["soksak-host-tauriv2/dev"]
+# host-test links the native host test library (native/darwin/tests/support) that the window test of this application runs with.
+host-test = ["soksak-host/host-test"]
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
@@ -19,6 +21,21 @@ soksak-host-tauriv2 = { path = "../../packages/host/tauriv2" }
 # compression 기능을 끈다. 프런트엔드를 Wails 처럼 압축 없이 실행 파일에 넣어야 release 검사가 번들 안의
 # 프런트엔드를 읽을 수 있다(scripts/check-release.mjs). 나머지는 tauri 의 기본 기능이다.
 tauri = { version = "2", default-features = false, features = ["wry", "common-controls-v6", "dynamic-acl", "x11", "dbus", "unstable", "custom-protocol"] }
+
+[dev-dependencies]
+serde_json = "1"
+soksak-host = { workspace = true }
+soksak-host-test-support = { workspace = true }
+
+[target.'cfg(target_os = "macos")'.dev-dependencies]
+objc2 = { version = "0.6", features = ["exception"] }
+
+# The view that a main page reload creates applies the theme of the window in a real window with the view channel, so this target runs
+# its test on the main thread of its process; it answers --list and --exact as the harness does.
+[[test]]
+name = "view_theme_reload_test"
+harness = false
+required-features = ["host-test"]
 
 [lints]
 workspace = true
