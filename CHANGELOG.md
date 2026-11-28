@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1426-10: A page-wire recording that adds a missing top-level member to a case file inserts it before `steps` at the line of `steps`, so the other members of the file keep their bytes and the file stays valid JSON.
 - F1440: `scripts/check-tests.mjs` refuses a key that a `FEATURE_LINKS` entry repeats, naming the entry and the key, and the three entries that repeated keys are split again.
 - F1250-3-17: The head of a core page takes its title and its description from the declaration, with `<N>` replaced by the catalog count. The reader accepts `title` in a core page only, under the `corePages` option.
 - F1441: The mygo registry checks the params of a command registered on the surface of its caller, so an unknown member and a missing required member are refused with the texts of the page.

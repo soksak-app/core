@@ -536,6 +536,17 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1426-10",
+    implementation: [
+      { file: "packages/workbench/test/runtime/page-wire.js", symbol: "export function rewriteCase(text, written) {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/page-wire-rewrite-case.test.mjs", id: "rewriting the background-sessions-context case with a new start member inserts it before steps and keeps the other members" },
+    ],
+    expected: "A case file rewritten with a new top-level member parses to the original members plus the new one, and each member that the recording does not write keeps its text.",
+    levels: ["unit"],
+  },
+  {
     id: "F1426-7",
     implementation: [
       { file: "scripts/record-page-wire-cases.mjs", symbol: "export function classify(committed, recorded) {" },

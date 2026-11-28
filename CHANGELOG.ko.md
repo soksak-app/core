@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1426-10: page-wire 기록이 case 파일에 빠진 최상위 member를 추가할 때 `steps` 줄 앞에 넣으므로, 파일의 다른 member는 바이트가 그대로이고 파일은 올바른 JSON으로 남는다.
 - F1440: `scripts/check-tests.mjs`는 `FEATURE_LINKS` entry가 반복한 key를 entry와 key 이름과 함께 거부하며, key가 반복되던 세 entry를 다시 나눴다.
 - F1250-3-17: core 페이지의 머리는 제목과 설명을 선언에서 가져오며, `<N>`은 카탈로그 개수로 바꾼다. reader는 `title`을 `corePages` 옵션 아래 core 페이지에서만 받는다.
 - F1441: mygo registry 는 호출자 표면에 등록된 명령의 매개변수를 검사하므로, 알 수 없는 멤버와 빠진 필수 멤버를 page 와 같은 텍스트로 거부한다.
