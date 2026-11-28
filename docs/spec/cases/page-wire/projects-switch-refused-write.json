@@ -1,8 +1,7 @@
 {
   "name": "projects-switch-refused-write",
-  "description": "Placeholder of refused-write.",
+  "description": "A layout write that a read-only projects folder refuses replies with the refusal, and the next layout writes reach the store.",
   "replay": false,
-  "reason": "The case holds the host calls of a window (windowReady, projectOpen, projectShown, windowState, sidecarsRetain and the notices of the window), which the Go producer does not run; the workspace replies are the state of the registry, which the producer builds no project for (docs/spec/cases/page-wire/README.md#producer-runs).",
   "variables": {
     "cid-1": {
       "type": "string",
@@ -32,17 +31,17 @@
           "--rule": "#22242f",
           "--rail": "#7b82ff",
           "--acc-fg": "#ffffff",
-          "--acc-soft": "#7b82ff2b",
-          "--bg1": "#12141c",
-          "--fg2": "#afb1bb",
-          "--fg3": "#888a96",
           "--focus": "#ffb36b",
           "--no": "#ff6b6b",
           "--fail": "#ff7cd3",
-          "--bg4": "#212331",
-          "--line2": "#33364c",
           "--ok": "#4cc38a",
           "--warn": "#f0a33a",
+          "--bg4": "#212331",
+          "--line2": "#33364c",
+          "--bg1": "#12141c",
+          "--fg2": "#afb1bb",
+          "--fg3": "#888a96",
+          "--acc-soft": "#7b82ff2b",
           "--r": "10px",
           "--half-gap": "6px",
           "--bw": "1px",
@@ -51,6 +50,16 @@
           "--size": "13px"
         }
       },
+      "source": "page"
+    },
+    "generated-1": {
+      "type": "string",
+      "example": "p0e4bc21b-2e5f-4df7-9d03-cd4369e21622.1",
+      "source": "page"
+    },
+    "generated-2": {
+      "type": "string",
+      "example": "p0e4bc21b-2e5f-4df7-9d03-cd4369e21622.2",
       "source": "page"
     }
   },
@@ -248,7 +257,7 @@
           "geometry": null
         },
         "cids": [
-          "$cid-1"
+          "$generated-1"
         ]
       }
     },
@@ -327,7 +336,7 @@
           "kind": "patch",
           "id": "prj-one",
           "patch": {
-            "lastOpened": "$last-opened-1"
+            "lastOpened": "<measured>"
           }
         }
       }
@@ -366,7 +375,7 @@
     },
     {
       "reply": {
-        "error": "write /config/projects.json: no space left on device"
+        "error": "permission denied"
       }
     },
     {
@@ -438,7 +447,7 @@
         "name": "projectRelease",
         "payload": "prj-one",
         "cids": [
-          "$cid-2"
+          "$generated-2"
         ]
       }
     },
@@ -512,5 +521,6 @@
         }
       }
     }
-  ]
+  ],
+  "reason": "the case format has no fault member"
 }

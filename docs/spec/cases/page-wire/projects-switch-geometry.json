@@ -1,8 +1,7 @@
 {
   "name": "projects-switch-geometry",
-  "description": "Placeholder of geometry.",
+  "description": "A flush reads the window geometry and writes it only when it changed; the third read reports the geometry after the window moved.",
   "replay": false,
-  "reason": "The case holds the host calls of a window (windowReady, projectOpen, projectShown, windowState, sidecarsRetain and the notices of the window), which the Go producer does not run; the workspace replies are the state of the registry, which the producer builds no project for (docs/spec/cases/page-wire/README.md#producer-runs).",
   "variables": {
     "cid-1": {
       "type": "string",
@@ -27,17 +26,17 @@
           "--rule": "#22242f",
           "--rail": "#7b82ff",
           "--acc-fg": "#ffffff",
-          "--acc-soft": "#7b82ff2b",
-          "--bg1": "#12141c",
-          "--fg2": "#afb1bb",
-          "--fg3": "#888a96",
           "--focus": "#ffb36b",
           "--no": "#ff6b6b",
           "--fail": "#ff7cd3",
-          "--bg4": "#212331",
-          "--line2": "#33364c",
           "--ok": "#4cc38a",
           "--warn": "#f0a33a",
+          "--bg4": "#212331",
+          "--line2": "#33364c",
+          "--bg1": "#12141c",
+          "--fg2": "#afb1bb",
+          "--fg3": "#888a96",
+          "--acc-soft": "#7b82ff2b",
           "--r": "10px",
           "--half-gap": "6px",
           "--bw": "1px",
@@ -46,6 +45,11 @@
           "--size": "13px"
         }
       },
+      "source": "page"
+    },
+    "generated-1": {
+      "type": "string",
+      "example": "p5f2142a3-0269-4864-89f0-2e0ca0cb44de.1",
       "source": "page"
     }
   },
@@ -299,7 +303,7 @@
           "geometry": null
         },
         "cids": [
-          "$cid-1"
+          "$generated-1"
         ]
       }
     },
@@ -378,7 +382,7 @@
           "kind": "patch",
           "id": "prj-one",
           "patch": {
-            "lastOpened": "$last-opened-1"
+            "lastOpened": "<measured>"
           }
         }
       }
@@ -480,9 +484,9 @@
     {
       "reply": {
         "result": {
-          "x": 5,
+          "x": 1,
           "y": 2,
-          "width": 300,
+          "width": 320,
           "height": 200
         }
       }
@@ -495,9 +499,9 @@
           "id": "prj-one",
           "patch": {
             "geometry": {
-              "x": 5,
+              "x": 1,
               "y": 2,
-              "width": 300,
+              "width": 320,
               "height": 200
             }
           }
@@ -509,5 +513,6 @@
         "result": true
       }
     }
-  ]
+  ],
+  "reason": "the producers run without a window, so no producer can move one"
 }

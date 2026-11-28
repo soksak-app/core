@@ -588,7 +588,7 @@ test("a refused layout write answers its caller, and the next layout write and t
   const named = (name) => ({ state: { ...PROJECT.spaces[0].layout.state, name } });
   const before = written().length;
   plane.layout = named("refused");
-  await assert.rejects(projects.keep(), /no space left on device/);
+  await assert.rejects(projects.keep(), /permission denied/);
   await projects.keep();
   assert.deepEqual(written().slice(before), ["refused", "refused"], "the refused layout was not written again");
   plane.layout = named("later");
