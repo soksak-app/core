@@ -62,6 +62,7 @@ projects.begin({ common: {}, open: [], projects: [{ id: "prj-aaaaaa", root: "/wo
 ], activeSpaceId: "spc-aaaaaa", named: 2 }] });
 
 await projects.initialise(new HostWorkspaceStore(host), () => false);
+wire.markStart();
 // The plane draws a space only when it adopts the layout, as the layout tests do; the tabs are those of the case.
 plane.adopt({ focusedId: "main", named: 0, windowSidebars: {}, sidebars: {}, leader: "main", lastCard: 1, state: { root: { card: "main", data: {
   tabs: [
