@@ -118,7 +118,7 @@ function run(seed) {
     for (const [id, r] of grid.rects()) {
       const was = rects.get(id);
       const changed = !was || ["x", "y", "w", "h"].some((k) => Math.abs(was[k] - r[k]) > KEPT);
-      if (changed && (r.w < file.options.minSize - SAME || r.h < file.options.minSize - SAME)) fail("I2", step, `card ${id} is drawn ${r.w}x${r.h}`);
+      if (changed && (r.w < file.options.minWidth - SAME || r.h < file.options.minHeight - SAME)) fail("I2", step, `card ${id} is drawn ${r.w}x${r.h}`);
     }
     check(state, rects);
     return true;

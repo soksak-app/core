@@ -6,10 +6,10 @@ import test from "node:test";
 import { Soksak } from "soksak";
 import { readGroupTree } from "../group-tree.js";
 
-const OPTIONS = { gap: 12, minSize: 96, head: 28 };
+const OPTIONS = { gap: 12, minWidth: 96, minHeight: 96, head: 28 };
 
 test("the head answers of a group tree hold until the layout changes", { timeout: 5000 }, () => {
-  const grid = new Soksak(undefined, { gap: OPTIONS.gap, minSize: OPTIONS.minSize, width: 1600, height: 1200 });
+  const grid = new Soksak(undefined, { gap: OPTIONS.gap, minWidth: OPTIONS.minWidth, minHeight: OPTIONS.minHeight, width: 1600, height: 1200 });
   const tree = readGroupTree({ state: { root: { card: "card-1" } },
     leader: "card-1", lastCard: 1 }, OPTIONS, grid);
   tree.create("card-1", "right", undefined, false);

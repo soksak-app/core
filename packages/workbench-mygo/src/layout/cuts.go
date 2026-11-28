@@ -1053,11 +1053,11 @@ func (g *Grid) measure(now, before map[string]Rect) (func(n *Node) extent, func(
 			if n.Fixed {
 				return along(extentOfNode(n), axis)
 			}
-			// A card with a px size below minSize needs that size: it is drawn at it while the plane holds the sizes.
+			// A card with a px size below its minimum needs that size: it is drawn at it while the plane holds the sizes.
 			if px != nil {
-				return math.Min(*px, g.min) + heads
+				return math.Min(*px, g.minOn(axis)) + heads
 			}
-			return g.min + heads
+			return g.minOn(axis) + heads
 		}
 		kids := make([]float64, len(n.Kids))
 		for i, kid := range n.Kids {

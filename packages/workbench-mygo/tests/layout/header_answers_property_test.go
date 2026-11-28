@@ -49,7 +49,7 @@ func TestTheKeptHeaderAnswersEqualTheirTrialOperations(t *testing.T) {
 	sides := []layout.Side{"left", "right", "top", "bottom"}
 	for seed := uint64(1); seed <= 100; seed++ {
 		gap, minimum, width, height := 12.0, 96.0, 1400.0, 900.0
-		grid, err := layout.New(nil, layout.Options{Gap: &gap, MinSize: &minimum, Width: &width, Height: &height})
+		grid, err := layout.New(nil, layout.Options{Gap: &gap, MinWidth: &minimum, MinHeight: &minimum, Width: &width, Height: &height})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -114,7 +114,7 @@ func TestTheKeptHeaderAnswersEqualTheirTrialOperations(t *testing.T) {
 				operation = fmt.Sprintf("gap %.0f", px)
 			case 12:
 				px := float64(48 + random.IntN(8)*24)
-				grid.SetMinSize(px)
+				grid.SetMinWidth(px)
 				operation = fmt.Sprintf("minimum %.0f", px)
 			}
 			if operation == "" {

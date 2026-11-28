@@ -138,7 +138,7 @@ let tree = null;
 
 /** The options of the group tree: the gap and the smallest edge of the grid and the head height of a group header. */
 // At the seam a frame and a header of a group card take no gap (docs/spec/groups.md#drawn-rectangles).
-const treeOptions = () => ({ gap: grid.gap, minSize: grid.minSize, head: HEADER, seam: seam() === "line" });
+const treeOptions = () => ({ gap: grid.gap, minWidth: grid.minWidth, minHeight: grid.minHeight, head: HEADER, seam: seam() === "line" });
 
 
 // The name of the window of this page, which its start document carries and the errors of the layout operations name
@@ -1249,7 +1249,7 @@ export function cardSidebars(card, rect) {
   // default: a card with no operated side opens the top or the left first on each axis (empty selection, docs/spec/example-model.md).
   const operated = sidebarOperated.get(card.data) ?? {};
   return presentSidebars(report, rect, { header: HEADER, footer: FOOTER, border: parseFloat(style.getPropertyValue("--bw")),
-    divider: parseFloat(style.getPropertyValue("--divider")), minimum: grid.minSize, sidebarMinimum: sidebarDefaults().min },
+    divider: parseFloat(style.getPropertyValue("--divider")), minimum: { width: grid.minWidth, height: grid.minHeight }, sidebarMinimum: sidebarDefaults().min },
     operated);
 }
 // The side that was last clicked or turned off on each axis of each card. When two sides do not fit together, this side
@@ -1922,7 +1922,7 @@ function build(kept) {
   windowSidebars = restored;
   const half = halfGap();
   // The smallest drawn card keeps the grab width of its active tab in its head (docs/spec/groups.md#minimum-size).
-  grid = new Soksak(kept.state, { gap: half * 2, minSize: minimumCardWidth(CHROME, THEME_BORDER_WIDTHS) });
+  grid = new Soksak(kept.state, { gap: half * 2, minWidth: minimumCardWidth(CHROME, THEME_BORDER_WIDTHS) });
   tree = readGroupTree(kept, treeOptions(), grid);
   focusOn(kept.focusedId);
   view = new SoksakView(plane, grid, {
@@ -2846,7 +2846,7 @@ const planOperations = {
 /** The active space as planArrangement reads it (packages/workbench/layout-plan.js). */
 function planSpace() {
   if (!grid) return { refusal: `window ${nameOfWindow()} shows no space`, plane: null, minimum: null };
-  const minimum = { width: grid.minSize, height: grid.minSize };
+  const minimum = { width: grid.minWidth, height: grid.minHeight };
   const content = contentCards();
   const rects = content.map((card) => ({ card, rect: grid.rect(card.id) }));
   const x0 = Math.min(...rects.map(({ rect }) => rect.x)), y0 = Math.min(...rects.map(({ rect }) => rect.y));
@@ -2873,14 +2873,16 @@ function planSpace() {
     groupOf: (card) => tree.parentOf(card)?.card ?? null,
     // The plan builds on a copy of the plane without the minimum, so it reads the size of every card and judges it by the minimum.
     measure: (shape) => tree.probe(() => {
-      const kept = grid.minSize;
-      grid.minSize = 0;
+      const keptWidth = grid.minWidth, keptHeight = grid.minHeight;
+      grid.minWidth = 0;
+      grid.minHeight = 0;
       try {
         const ids = treeCards(shape).map((_, index) => (index === 0 ? content[0].id : tree.issue()));
         const groupIds = treeGroups(shape).map(() => tree.issue());
         return buildTree(planOperations, shape, ids, groupIds).frames;
       } finally {
-        grid.minSize = kept;
+        grid.minWidth = keptWidth;
+        grid.minHeight = keptHeight;
       }
     }),
   };

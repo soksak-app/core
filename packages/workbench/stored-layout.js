@@ -97,5 +97,5 @@ export function checkStoredLayout(kept) {
     if (id.startsWith("rail-") || id.startsWith("window:")) throw new Error(`obsolete stored sidebar ${id}`);
     if (content.has(id)) throw new Error(`sidebar choice ${id} names card ${id}, an earlier form of ${id}:left`);
   }
-  readGroupTree(kept, { gap: 0, minSize: 0, head: 0 }, new Soksak());
+  readGroupTree(kept, { gap: 0, minWidth: 0, minHeight: 0, head: 0 }, new Soksak());
 }

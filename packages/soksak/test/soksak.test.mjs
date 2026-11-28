@@ -81,8 +81,8 @@ test("a later split snaps to the line another card already made", () => {
   assertTiling(grid, "after snapping to an existing line");
 });
 
-test("splitting is refused when a half would fall under minSize", () => {
-  const grid = make({ minSize: 96, gap: 24 });
+test("splitting is refused when a half would fall under the minimum", () => {
+  const grid = make({ minWidth: 96, minHeight: 96, gap: 24 });
   let splits = 0;
   while (grid.canSplit(grid.cards[0].id, "y") && splits < 100) {
     grid.split(grid.cards[0].id, "y");
@@ -96,15 +96,15 @@ test("splitting is refused when a half would fall under minSize", () => {
 test("splitting is refused when it would take another card below the size it has", () => {
   // The cut adds a line and the line takes a gap, and that gap comes out of the
   // sharing slots — so a cut narrows cards it does not touch. `card-1` declares
-  // more than the plane holds, so `card` is drawn at exactly `minSize`, and the
-  // cut would take it under. `minSize` binds the operation: what the halves of
+  // more than the plane holds, so `card` is drawn at exactly its minimum, and the
+  // cut would take it under. its minimum binds the operation: what the halves of
   // the cut can hold is not the only question.
   const grid = Soksak.from(
     { root: { cut: "x", kids: [{ share: 0.5, node: { card: "card" } }, { share: 0.5, node: { card: "card-1", width: 271 } }] } },
-    { width: 158, height: 158, gap: 18, minSize: 58 },
+    { width: 158, height: 158, gap: 18, minWidth: 58, minHeight: 58 },
   );
   const before = grid.rect("card").w;
-  assert.equal(before, grid.minSize, "the plane draws it at exactly the floor");
+  assert.equal(before, grid.minWidth, "the plane draws it at exactly the floor");
 
   assert.equal(grid.canSplit("card-1", "x"), false, "so no cut may make it narrower");
   assert.throws(() => grid.split("card-1", "x"), { message: "card card-1 would be 32x158, below its minimum 58x58" }, "and the cut is refused");
@@ -118,7 +118,7 @@ test("canSplit is exactly 'two halves plus a corridor fit'", () => {
     for (const card of grid.cards) {
       const rect = grid.rectOf(card);
       const edge = axis === "x" ? rect.w : rect.h;
-      const fits = !card.fixed && edge >= 2 * grid.minSize + grid.gap - 0.01;
+      const fits = !card.fixed && edge >= 2 * grid.minWidth + grid.gap - 0.01;
       assert.equal(grid.canSplit(card.id, axis), fits, `${card.id} ${axis}`);
     }
   }
@@ -303,7 +303,7 @@ test("a line index that is not one returns a number, not undefined", () => {
 });
 
 test("a card drawn with no area returns centre, not a side", () => {
-  const grid = new Soksak(undefined, { width: 1000, height: 200, gap: 24, minSize: 0 });
+  const grid = new Soksak(undefined, { width: 1000, height: 200, gap: 24, minWidth: 0, minHeight: 0 });
   const b = grid.split("card", "x");
   grid.split(b, "x");
   grid.gap = 600;                       // two corridors take the whole width
@@ -314,11 +314,11 @@ test("a card drawn with no area returns centre, not a side", () => {
   assert.deepEqual(grid.zoneAt(r.x, r.y + r.h / 2), { id, zone: "centre" });
 });
 
-test("no change leaves a card with no area, whatever minSize allows", () => {
-  // minSize is zero, so nothing below is too small — except nothing itself. The
+test("no change leaves a card with no area, whatever the minimum allows", () => {
+  // the minimum is zero, so nothing below is too small — except nothing itself. The
   // gap here takes half of the height, and a second cut would leave the cards
   // drawn at no height at all.
-  const grid = new Soksak(undefined, { width: 1200, height: 800, gap: 400, minSize: 0 });
+  const grid = new Soksak(undefined, { width: 1200, height: 800, gap: 400, minWidth: 0, minHeight: 0 });
   grid.split("card", "y");
   assert.equal(grid.rect("card").h, 200, "two cards, each with room");
 
@@ -330,9 +330,9 @@ test("no change leaves a card with no area, whatever minSize allows", () => {
   }
 });
 
-test("an insert that would leave a card with no area is refused where minSize is 0", () => {
-  // With minSize 0 the minimum does not refuse a card drawn at no size, so the area check alone refuses this insert.
-  const grid = new Soksak(undefined, { width: 386, height: 130, gap: 12, minSize: 0 });
+test("an insert that would leave a card with no area is refused where the minimum is 0", () => {
+  // With the minimum 0 the minimum does not refuse a card drawn at no size, so the area check alone refuses this insert.
+  const grid = new Soksak(undefined, { width: 386, height: 130, gap: 12, minWidth: 0, minHeight: 0 });
   const steps = [["split", "card", "x", { id: "n0" }], ["insertAt", "x", 2, { id: "i1", size: 6 }], ["close", "n0"], ["close", "i1"], ["split", "card", "y", { id: "n4" }], ["split", "card", "y", { id: "n5" }], ["split", "card", "x", { id: "n6" }], ["setSize", "n6", "x", 281], ["split", "card", "x", { id: "n8" }], ["split", "n4", "y", { id: "n9" }], ["split", "n4", "x", { id: "n10" }]];
   for (const [method, ...args] of steps) grid[method](...args);
   const before = JSON.stringify(grid.toJSON());

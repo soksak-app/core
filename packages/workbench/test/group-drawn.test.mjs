@@ -14,7 +14,7 @@ const split = (cut, kids) => ({ cut, kids: kids.map(([share, node]) => ({ share,
 
 /** card-6 holds the nested group card-5 of card-1 above card-3, and card-2 beside it; card-4 stands outside on the right. */
 function nested() {
-  const grid = new Soksak(undefined, { gap: GAP, minSize: MIN, width: W, height: H });
+  const grid = new Soksak(undefined, { gap: GAP, minWidth: MIN, minHeight: MIN, width: W, height: H });
   const layout = {
     state: { root: split("x", [
       [2 / 3, box("card-6", "그룹 1", "card-5", "x", [[0.5, box("card-5", "그룹 2", "card-1", "y", [[0.5, "card-1"], [0.5, "card-3"]])], [0.5, "card-2"]])],
@@ -22,7 +22,7 @@ function nested() {
     ]) },
     leader: "card-6", lastCard: 6,
   };
-  return readGroupTree(layout, { gap: GAP, minSize: MIN, head: HEAD }, grid);
+  return readGroupTree(layout, { gap: GAP, minWidth: MIN, minHeight: MIN, head: HEAD }, grid);
 }
 
 const near = (a, b, where) => assert.ok(Math.abs(a - b) < 1e-6, `${where}: ${a} is not ${b}`);
@@ -76,7 +76,7 @@ test("no divider crosses a group header, and a rule inside a group card stays in
  */
 const LINE = 1;
 function seam() {
-  const grid = new Soksak(undefined, { gap: LINE, minSize: MIN, width: W, height: H });
+  const grid = new Soksak(undefined, { gap: LINE, minWidth: MIN, minHeight: MIN, width: W, height: H });
   const layout = {
     state: { root: split("x", [
       [0.75, box("card-7", "그룹 3", "card-6", "x", [
@@ -87,7 +87,7 @@ function seam() {
     ]) },
     leader: "card-7", lastCard: 8,
   };
-  return readGroupTree(layout, { gap: LINE, minSize: MIN, head: HEAD, seam: true }, grid);
+  return readGroupTree(layout, { gap: LINE, minWidth: MIN, minHeight: MIN, head: HEAD, seam: true }, grid);
 }
 
 test("at the seam every line between two boxes and under a header is one line of the border width, however many group cards end on it", () => {
@@ -124,13 +124,13 @@ test("at the seam every line between two boxes and under a header is one line of
  * card-6 but outside card-5.
  */
 function nestedAcross() {
-  const grid = new Soksak(undefined, { gap: GAP, minSize: MIN, width: W, height: H });
+  const grid = new Soksak(undefined, { gap: GAP, minWidth: MIN, minHeight: MIN, width: W, height: H });
   const layout = {
     state: { root: split("x", [[2 / 3, box("card-6", "그룹 1", "card-5", "y", [[0.4, box("card-5", "그룹 2", "card-1", "x", [[0.5, "card-1"], [0.5, "card-2"]])],
       [0.6, "card-3"]])], [1 / 3, "card-4"]]) },
     leader: "card-6", lastCard: 6,
   };
-  return readGroupTree(layout, { gap: GAP, minSize: MIN, head: HEAD }, grid);
+  return readGroupTree(layout, { gap: GAP, minWidth: MIN, minHeight: MIN, head: HEAD }, grid);
 }
 
 test("a rule of one point that runs through a nested group header is cut at that header", () => {
@@ -154,11 +154,11 @@ const GRIP = 24;
 // a header: card-6 holds card-5 of card-1 beside card-3 at its top, so the line between card-1 and card-3 crosses the headers of card-6
 // and card-5 and keeps a stretch of one gap between them (docs/spec/groups.md#drawing).
 test("a divider draws its grip only on a drawn stretch that holds the grip", () => {
-  const grid = new Soksak(undefined, { gap: GAP, minSize: MIN, width: W, height: H });
+  const grid = new Soksak(undefined, { gap: GAP, minWidth: MIN, minHeight: MIN, width: W, height: H });
   const tree = readGroupTree({
     state: { root: box("card-6", "그룹 1", "card-5", "x", [[0.5, box("card-5", "그룹 2", "card-1", "x", [[0.5, "card-1"], [0.5, "card-3"]])], [0.5, "card-2"]]) },
     leader: "card-6", lastCard: 6,
-  }, { gap: GAP, minSize: MIN, head: HEAD }, grid);
+  }, { gap: GAP, minWidth: MIN, minHeight: MIN, head: HEAD }, grid);
   const dividers = tree.drawnDividers(grid.dividers(), GRIP);
   const length = (divider) => (divider.axis === "x" ? divider.h : divider.w);
   for (const divider of dividers) {

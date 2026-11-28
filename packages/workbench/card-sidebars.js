@@ -89,8 +89,8 @@ export function deviceGridSize(size, ratio) {
 // Applies the stored expansion choice to the current card space (docs/spec/example-model.md). It does not change the stored size and choice; it only decides the visible
 // size (shownSize) and the automatic collapse caused by lack of space. prefer is the side operated last on each axis.
 export function presentSidebars(requested, rect, metrics, prefer = {}) {
-  const values=[rect.w,rect.h,metrics.header,metrics.footer,metrics.border,metrics.divider,metrics.minimum,metrics.sidebarMinimum];
-  if(values.some(value=>!Number.isFinite(value)||value<0)||metrics.minimum===0) throw new Error('invalid sidebar presentation geometry');
+  const values=[rect.w,rect.h,metrics.header,metrics.footer,metrics.border,metrics.divider,metrics.minimum.width,metrics.minimum.height,metrics.sidebarMinimum];
+  if(values.some(value=>!Number.isFinite(value)||value<0)||metrics.minimum.width===0||metrics.minimum.height===0) throw new Error('invalid sidebar presentation geometry');
   for(const [side,state] of Object.entries(requested)){
     assertSide(side);
     if(!state||!Number.isFinite(state.size)||state.size<0||typeof state.collapsed!=='boolean') throw new Error('invalid sidebar presentation state');
@@ -102,7 +102,7 @@ export function presentSidebars(requested, rect, metrics, prefer = {}) {
     const chosenFolded=present.filter(side=>requested[side].collapsed);
     const open=present.filter(side=>!requested[side].collapsed);
     const extent=axis==='width'?rect.w-2*metrics.border:rect.h-2*metrics.border-metrics.header-metrics.footer;
-    const room=extent-metrics.minimum-chosenFolded.length*metrics.divider;
+    const room=extent-metrics.minimum[axis]-chosenFolded.length*metrics.divider;
     const shown={};
     const total=open.reduce((sum,side)=>sum+requested[side].size,0);
     if(total<=room){

@@ -21,8 +21,10 @@ export interface Plane {
   height: number;
   /** Gap between two cards, in px. Half of it insets every inner edge. */
   gap: number;
-  /** Minimum card size, in px. */
-  minSize: number;
+  /** Minimum card width, in px. */
+  minWidth: number;
+  /** Minimum card height, in px. */
+  minHeight: number;
   /** The frames of each card by id (R5); a card without an entry has none. */
   frames?: ReadonlyMap<string, Frames>;
   /** The corridor of each axis that the grid laid its tree with; without it, the gap capped at what the plane holds. */
@@ -219,7 +221,7 @@ function demand(plane: Plane, axis: Axis): {
       floor += corridorOf(plane, axis, i, read);
     }
   }
-  if (sharedSpan > 1e-9) floor += plane.minSize;
+  if (sharedSpan > 1e-9) floor += axis === 'x' ? plane.minWidth : plane.minHeight;
   return { asked, taken, sharedSpan, floor };
 }
 

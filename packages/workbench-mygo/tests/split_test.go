@@ -141,7 +141,7 @@ func TestCoreCardSplitRefuses(t *testing.T) {
 		if _, err := f.answer("core.card.split", map[string]string{"card": card, "side": "right", "plugin": "textprobe"}); err != nil {
 			// The refusal names the card that a half would draw below the minimum and the size that it would get; the window sidebars keep
 			// their drawn widths (packages/soksak/docs/layout.md#cuts).
-			if want := regexp.MustCompile(`^card ` + regexp.QuoteMeta(card) + ` cannot split toward right: card \S+ would be \d+x\d+, below its minimum 96x96$`); !want.MatchString(err.Error()) {
+			if want := regexp.MustCompile(`^card ` + regexp.QuoteMeta(card) + ` cannot split toward right: card \S+ would be \d+x\d+, below its minimum 112x96$`); !want.MatchString(err.Error()) {
 				t.Fatalf("the split failed with %v, want %s", err, want)
 			}
 			return
@@ -151,7 +151,7 @@ func TestCoreCardSplitRefuses(t *testing.T) {
 }
 
 // thinRefusal is the refusal of a split of the card thin, which names the card that a half would draw below the minimum and its size.
-var thinRefusal = regexp.MustCompile(`^card thin cannot split toward right: card \S+ would be \d+x\d+, below its minimum 96x96$`)
+var thinRefusal = regexp.MustCompile(`^card thin cannot split toward right: card \S+ would be \d+x\d+, below its minimum 112x96$`)
 
 // A split that the minimum size refuses names no tab, so the number of the next new tab of the layout is the number that it would have had
 // without the refused split, and the stored project does not change.

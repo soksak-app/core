@@ -216,8 +216,10 @@ func gridCall(t *testing.T, g *layout.Grid, s step) (any, bool, error) {
 		switch name {
 		case "gap":
 			return g.Gap(), true, nil
-		case "minSize":
-			return g.MinSize(), true, nil
+		case "minWidth":
+			return g.MinWidth(), true, nil
+		case "minHeight":
+			return g.MinHeight(), true, nil
 		case "grabSize":
 			return g.GrabSize(), true, nil
 		case "snapDistance":
@@ -236,9 +238,9 @@ func gridCall(t *testing.T, g *layout.Grid, s step) (any, bool, error) {
 	case "set":
 		arg(t, s, 0, &name)
 		switch name {
-		case "gap", "minSize", "grabSize", "snapDistance":
+		case "gap", "minWidth", "minHeight", "grabSize", "snapDistance":
 			arg(t, s, 1, &px)
-			map[string]func(float64){"gap": g.SetGap, "minSize": g.SetMinSize, "grabSize": g.SetGrabSize, "snapDistance": g.SetSnapDistance}[name](px)
+			map[string]func(float64){"gap": g.SetGap, "minWidth": g.SetMinWidth, "minHeight": g.SetMinHeight, "grabSize": g.SetGrabSize, "snapDistance": g.SetSnapDistance}[name](px)
 			return nil, false, nil
 		case "snap":
 			var value string

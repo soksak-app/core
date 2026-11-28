@@ -16,7 +16,7 @@ test("dragging a line moves every card referencing it", () => {
   assertTiling(grid, "after a shared drag");
 });
 
-test("a drag stops where a card would fall under minSize", () => {
+test("a drag stops where a card would fall under the minimum", () => {
   const grid = three();
   grid.moveBoundary("x", 1, -5 * W);
   assertTiling(grid, "pushed to the start");
@@ -90,7 +90,7 @@ test("a boundary range is never inverted, so the lines stay in order", () => {
   const railed = () =>
     Soksak.from(
       { root: { cut: "y", kids: [{ share: 0.5, node: { cut: "x", kids: [{ share: 0.12, node: { card: "A" } }, { share: 0.88, node: { card: "B" } }] } }, { share: 0.5, node: { cut: "x", kids: [{ share: 0.23, node: { card: "C" } }, { share: 0.77, node: { card: "D" } }] } }] } },
-      { width: 454, height: 400, gap: 24, minSize: 200 },
+      { width: 454, height: 400, gap: 24, minWidth: 200, minHeight: 200 },
     );
 
   const [min, max] = railed().boundaryRange("x", 1);
@@ -111,7 +111,7 @@ test("a drag never writes a line past its neighbour", () => {
   // The px to span conversion divides by one average slope, and the slots do
   // not all sit on it once a px size is in play, so the answer can land beyond
   // a neighbouring line.
-  const grid = new Soksak(undefined, { width: 1600, height: 1000, gap: 24, minSize: 96 });
+  const grid = new Soksak(undefined, { width: 1600, height: 1000, gap: 24, minWidth: 96, minHeight: 96 });
   grid.split("card", "x", { id: "n1" });
   grid.insertAt("x", 1, { size: 315, id: "n4" });
   grid.centerBoundary("x", 1);
@@ -168,7 +168,7 @@ test("no two rules and no two grab areas share a key", () => {
   // The view keys its elements by these, so a repeated key means two rules
   // fighting over one element and one of them never drawn.
   for (let seed = 0; seed < 40; seed++) {
-    const grid = three({ gap: seed % 30, minSize: seed % 60 });
+    const grid = three({ gap: seed % 30, minWidth: seed, minHeight: seed % 60 });
     fuzz(grid, seed, 30);
     for (const [what, list] of [["rules", grid.rules()], ["dividers", grid.dividers()]]) {
       const keys = list.map((r) => r.key);
@@ -194,7 +194,7 @@ test("a card reaching over coincident lines keeps a full gap either side", () =>
   // it, not the half gap the run charges when it is read as a single slot.
   const grid = new Soksak(
     { root: { cut: "x", kids: [{ share: 0.3, node: { card: "share" } }, { share: 0.15000000000000002, node: { card: "held", width: 100 } }, { share: 0.04999999999999999, node: { card: "over" } }, { share: 0.5, node: { card: "far", width: 100 } }] } },
-    { width: 400, height: 300, gap: 24, minSize: 96 },
+    { width: 400, height: 300, gap: 24, minWidth: 96, minHeight: 96 },
   );
   const held = grid.rect("held");
   const over = grid.rect("over");
@@ -220,7 +220,7 @@ test("split keeps the line array in order, so the state it writes reads back", (
   // The scan that places the new line accepts one EPS past the cut, and this
   // sequence puts the cut that far below the line before it.
   const grid = new Soksak(undefined, {
-    width: 1081, height: 889, gap: 24, minSize: 1, snap: "merge", fillOrder: "h",
+    width: 1081, height: 889, gap: 24, minWidth: 1, minHeight: 1, snap: "merge", fillOrder: "h",
   });
   grid.split("card", "y", { id: "n0" });
   grid.move("n0", "card", "left");
@@ -263,7 +263,7 @@ test("a drag snaps only when snapping is on and the caller allows it", () => {
         { share: 0.5, node: { cut: "x", kids: [{ share: 0.5, node: { card: "narrow" } }, { share: 0.5, node: { card: "wide" } }] } },
         { share: 0.5, node: { cut: "x", kids: [{ share: 0.7, node: { card: "p" } }, { share: 0.3, node: { card: "q" } }] } },
       ] } },
-      { width: 1200, height: 800, gap: 24, minSize: 50, snap, snapDistance: 12 },
+      { width: 1200, height: 800, gap: 24, minWidth: 50, minHeight: 50, snap, snapDistance: 12 },
     );
   const drag = (snap, allowSnap) => {
     const grid = build(snap);
@@ -286,7 +286,7 @@ test("the state a resize writes is one the library accepts", () => {
   // can pass the border it restores by one rounding.
   const grid = new Soksak(
     { root: { cut: "y", kids: [{ share: 0.901174168297456, node: { card: "card", fixed: true } }, { share: 0.098825831702544, node: { cut: "x", kids: [{ share: 0.1922217709179529, node: { card: "card-7" } }, { share: 0.8077782290820471, node: { cut: "y", kids: [{ share: 0.5594059405940595, node: { card: "card-4" } }, { share: 0.4405940594059406, node: { card: "card-3" } }] } }] } }] } },
-    { width: 1231, height: 712, gap: 24, minSize: 0 },
+    { width: 1231, height: 712, gap: 24, minWidth: 0, minHeight: 0 },
   );
   grid.insertAt("x", 0, { size: 158 });
 
@@ -303,7 +303,7 @@ test("a slot stopped at its corridor does not bend a drag", () => {
   const build = () =>
     new Soksak(
       { root: { cut: "y", kids: [{ share: 0.2, node: { card: "a" } }, { share: 0.39999999999999997, node: { card: "b" } }, { share: 0.15000000000000002, node: { card: "c" } }, { share: 0.25, node: { card: "d", height: 250 } }] } },
-      { width: 400, height: 350, gap: 24, minSize: 0 },
+      { width: 400, height: 350, gap: 24, minWidth: 0, minHeight: 0 },
     );
 
   const moved = build();
@@ -319,12 +319,12 @@ test("a slot stopped at its corridor does not bend a drag", () => {
 });
 
 test("a seam beside two kids drawn at their minimum or below holds where it stands", () => {
-  // card-10 is drawn below `minSize` because the plane is too small, and card-12
+  // card-10 is drawn below its minimum because the plane is too small, and card-12
   // declares 85, below it as well. Neither kid of the cut can give room, so the
   // range is the position the seam stands at and a drag moves nothing.
   const state = { root: { cut: "x", kids: [{ share: 0.608, node: { cut: "y", kids: [{ share: 0.25604838709677413, node: { card: "card-1" } }, { share: 0.7439516129032259, node: { card: "card-9" } }] } }, { share: 0.03200000000000003, node: { card: "card-10" } }, { share: 0.14406779661016944, node: { card: "card-12", width: 85 } }, { share: 0.21593220338983055, node: { card: "card-11", width: 180 } }] } };
   for (const ask of [295, 310, 325]) {
-    const grid = new Soksak(state, { width: 590, height: 531, gap: 24, minSize: 96 });
+    const grid = new Soksak(state, { width: 590, height: 531, gap: 24, minWidth: 96, minHeight: 96 });
     const at = grid.boundaryPos("x", 2);
     const was = grid.rects();
     assert.deepEqual(grid.boundaryRange("x", 2), [at, at]);
@@ -334,7 +334,7 @@ test("a seam beside two kids drawn at their minimum or below holds where it stan
 });
 
 test("the range takes in where the boundary stands, so a drag that does not move it moves nothing", () => {
-  const grid = new Soksak(undefined, { width: 1200, height: 600, gap: 24, minSize: 96 });
+  const grid = new Soksak(undefined, { width: 1200, height: 600, gap: 24, minWidth: 96, minHeight: 96 });
   grid.split("card", "x");
   grid.split("card", "x");
   grid.resize(420, 600);                       // too small for three cards at 96
@@ -352,7 +352,7 @@ test("the range takes in where the boundary stands, so a drag that does not move
 test("centring halves the two cards, not the two lines beside them", () => {
   const grid = new Soksak(
     { root: { cut: "x", kids: [{ share: 0.5, node: { cut: "y", kids: [{ share: 0.5, node: { card: "top" } }, { share: 0.5, node: { card: "bottom" } }] } }, { share: 0.5, node: { cut: "y", kids: [{ share: 0.75, node: { card: "r-top" } }, { share: 0.25, node: { card: "r-bottom" } }] } }] } },
-    { width: 800, height: 600, gap: 24, minSize: 40 },
+    { width: 800, height: 600, gap: 24, minWidth: 40, minHeight: 40 },
   );
   grid.centerBoundary("y", 1);
   assert.equal(grid.rect("top").h, grid.rect("bottom").h);
@@ -364,7 +364,7 @@ test("a drag on an axis where nothing flexes leaves the line where it stands", (
   // than fold it onto the line before it.
   const grid = new Soksak(
     { root: { cut: "x", kids: [{ share: 0.3333333333333333, node: { card: "a" } }, { share: 0.3333333333333333, node: { card: "b" } }, { share: 0.33333333333333337, node: { card: "c" } }] } },
-    { width: 100, height: 100, gap: 50, minSize: 1 },
+    { width: 100, height: 100, gap: 50, minWidth: 1, minHeight: 1 },
   );
   const at = grid.boundaryPos("x", 1);
   assert.deepEqual(grid.boundaryRange("x", 1), [at, at], "the boundary cannot move");
@@ -381,7 +381,7 @@ test("centring measures again from where the boundary landed", () => {
   // into a move lands short of it.
   const grid = new Soksak(
     { root: { cut: "x", kids: [{ share: 0.5, node: { card: "a" } }, { share: 0.25, node: { card: "wide", width: 296 } }, { share: 0.02754237288135597, node: { card: "b" } }, { share: 0.22245762711864403, node: { card: "c" } }] } },
-    { width: 472, height: 324, gap: 10, minSize: 3 },
+    { width: 472, height: 324, gap: 10, minWidth: 3, minHeight: 3 },
   );
   grid.centerBoundary("x", 3);
   assert.ok(
@@ -395,7 +395,7 @@ test("a drag never leaves the boundary further from the target than it stood", (
   // corridors, so its cards are drawn with no width, and the lines beside them
   // have no room. A drag toward either end of the range of each line lands no
   // further from where it was asked than where it stood.
-  const grid = new Soksak(undefined, { width: 800, height: 300, gap: 21, minSize: 8 });
+  const grid = new Soksak(undefined, { width: 800, height: 300, gap: 21, minWidth: 8, minHeight: 8 });
   for (const [id, axis, born] of [
     ["card", "x", "c0"],
     ["card", "y", "c1"],
@@ -445,7 +445,7 @@ test("a boundary's range and its move come from its own cut, not from a line of 
     { share: 0.5, node: { box: "g", inner: { cut: "y", kids: [{ share: 0.5, node: { card: "c1" } }, { share: 0.5, node: { card: "c2" } }] } } },
     { share: 0.5, node: { cut: "y", kids: [{ share: 0.5, node: { card: "c3" } }, { share: 0.5, node: { card: "c4" } }] } },
   ] } };
-  const grid = new Soksak(state, { width: 1000, height: 600, gap: 24, minSize: 96 });
+  const grid = new Soksak(state, { width: 1000, height: 600, gap: 24, minWidth: 96, minHeight: 96 });
   grid.setHeads({ g: 44 });
   const line = grid.card("c1").r1;
   const other = { c3: grid.rect("c3"), c4: grid.rect("c4") };
@@ -465,7 +465,7 @@ test("the heads above a card or a box come from its last layout, and an id that 
     { share: 0.5, node: { box: "g", inner: { card: "c1" } } },
     { share: 0.5, node: { card: "c2" } },
   ] } };
-  const grid = new Soksak(state, { width: 1000, height: 600, gap: 24, minSize: 96 });
+  const grid = new Soksak(state, { width: 1000, height: 600, gap: 24, minWidth: 96, minHeight: 96 });
   grid.setHeads({ g: 44 });
   assert.equal(grid.headsAbove("c1"), 44, "the head of the group is drawn inside the top of its card");
   assert.equal(grid.headsAbove("c2"), 0, "a card that no box surrounds has no heads above it");

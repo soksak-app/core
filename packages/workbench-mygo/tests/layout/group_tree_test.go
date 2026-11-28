@@ -15,7 +15,7 @@ import (
 func columnOfRows(t *testing.T) *layout.GroupTree {
 	t.Helper()
 	gap, minimum, width, height := 12.0, 96.0, 1400.0, 900.0
-	grid, err := layout.New(nil, layout.Options{Gap: &gap, MinSize: &minimum, Width: &width, Height: &height})
+	grid, err := layout.New(nil, layout.Options{Gap: &gap, MinWidth: &minimum, MinHeight: &minimum, Width: &width, Height: &height})
 	if err != nil {
 		t.Fatal(err)
 	}

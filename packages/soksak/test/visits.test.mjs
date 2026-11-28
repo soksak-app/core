@@ -18,7 +18,7 @@ const PER_NODE = 64;
 
 /** A grid of 500 cards: 20 rows of 25 columns, each column a cut of its rows. */
 function large() {
-  const grid = new Soksak({ root: { card: "card-1" } }, { width: 25 * 140, height: 20 * 140, gap: 10, minSize: 40 });
+  const grid = new Soksak({ root: { card: "card-1" } }, { width: 25 * 140, height: 20 * 140, gap: 10, minWidth: 40, minHeight: 40 });
   const cards = [];
   for (let i = 1; i <= 500; i++) cards.push({ card: `card-${i}` });
   const columns = [];

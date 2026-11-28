@@ -222,7 +222,7 @@ type invariantFile struct {
 // runSeed runs the operations of one seed and returns the failures of each invariant.
 func runSeed(t *testing.T, file invariantFile, seed uint32) map[string][]failure {
 	random := mulberry32(seed)
-	minSize := 96.0
+	minWidth, minHeight := 96.0, 96.0
 	var options map[string]any
 	raw, err := json.Marshal(file.Options)
 	if err != nil {
@@ -231,8 +231,11 @@ func runSeed(t *testing.T, file invariantFile, seed uint32) map[string][]failure
 	if err := json.Unmarshal(raw, &options); err != nil {
 		t.Fatal(err)
 	}
-	if v, ok := options["minSize"].(float64); ok {
-		minSize = v
+	if v, ok := options["minWidth"].(float64); ok {
+		minWidth = v
+	}
+	if v, ok := options["minHeight"].(float64); ok {
+		minHeight = v
 	}
 	newGrid := func(state layout.State) *layout.Grid {
 		grid, err := layout.New(&state, file.Options)
@@ -287,7 +290,7 @@ func runSeed(t *testing.T, file invariantFile, seed uint32) map[string][]failure
 		for _, id := range order(grid) {
 			r := now[id]
 			before, there := rects[id]
-			if (!there || rectChanged(before, r, keptRect)) && (r.W < minSize-sameSize || r.H < minSize-sameSize) {
+			if (!there || rectChanged(before, r, keptRect)) && (r.W < minWidth-sameSize || r.H < minHeight-sameSize) {
 				fail("I2", step, fmt.Sprintf("card %s is drawn %vx%v", id, r.W, r.H))
 			}
 		}

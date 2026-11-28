@@ -724,7 +724,7 @@ export const BREAKS = [
   },
   {
     id: "insert-fits",
-    what: "an insert that takes a card below minSize is kept rather than undone",
+    what: "an insert that takes a card below the minimum is kept rather than undone",
     file: "dist/soksak.js",
     // Anchored to the insert by its indent: the split undoes itself with the same
     // check one level less deep.
@@ -740,7 +740,7 @@ export const BREAKS = [
   },
   {
     id: "fits-min",
-    what: "the check a change runs reads no card's size, so a change may take one below minSize",
+    what: "the check a change runs reads no card's size, so a change may take one below the minimum",
     file: "dist/soksak.js",
     find: "            if (now < Math.min(this.min, was) - 0.01)\n                return false;",
     to: "            ;",

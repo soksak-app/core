@@ -213,11 +213,11 @@ test("insertAt requires a valid size", () => {
   }
 });
 
-test("insertAt is refused when the card that arrives would take another below minSize", () => {
-  // `minSize` binds the operations. The size is one the plane holds, so the
+test("insertAt is refused when the card that arrives would take another below the minimum", () => {
+  // its minimum binds the operations. The size is one the plane holds, so the
   // check above lets it through, and what refuses it is that the cards that give
   // the span would be drawn under the floor.
-  const grid = new Soksak(undefined, { width: 1200, height: 800, gap: 24, minSize: 96 });
+  const grid = new Soksak(undefined, { width: 1200, height: 800, gap: 24, minWidth: 96, minHeight: 96 });
   assert.ok(grid.split("card", "x"), "two cards sharing the plane");
   const before = [...grid.rects()].map(([id, r]) => [id, r.w]);
 
@@ -228,10 +228,10 @@ test("insertAt is refused when the card that arrives would take another below mi
   // The refusal is the floor, not the operation: a size the cards can give goes in.
   assert.equal(grid.insertAt("x", 1, { id: "rail", size: 300 }), "rail");
   const widths = [...grid.rects().values()].map((r) => r.w);
-  assert.ok(Math.min(...widths) >= grid.minSize - 0.01, `every card keeps the floor: ${widths}`);
+  assert.ok(Math.min(...widths) >= grid.minWidth - 0.01, `every card keeps the floor: ${widths}`);
 
   // 600 goes in too: neither card alone holds the span, so both give it in proportion and each keeps the floor.
-  const wide = new Soksak(undefined, { width: 1200, height: 800, gap: 24, minSize: 96 });
+  const wide = new Soksak(undefined, { width: 1200, height: 800, gap: 24, minWidth: 96, minHeight: 96 });
   assert.ok(wide.split("card", "x"), "two cards sharing the plane");
   assert.equal(wide.insertAt("x", 1, { id: "rail", size: 600 }), "rail");
   const shares = [...wide.rects()].map(([id, r]) => [id, r.w]).filter(([id]) => id !== "rail");
@@ -384,7 +384,7 @@ test("with nothing sharing, px sizes are scaled to cover the plane", () => {
 const crowded = () =>
   new Soksak(
     { root: { cut: "x", kids: [{ share: 0.3, node: { card: "n1" } }, { share: 0.04, node: { card: "n2" } }, { share: 0.2, node: { card: "n3", width: 230 } }, { share: 0.46, node: { card: "card" } }] } },
-    { width: 1600, height: 1000, gap: 24, minSize: 96 },
+    { width: 1600, height: 1000, gap: 24, minWidth: 96, minHeight: 96 },
   );
 
 test("a plane too small for its cards draws each sharing card at its fraction of what the px size leaves", () => {
@@ -397,8 +397,8 @@ test("a plane too small for its cards draws each sharing card at its fraction of
     assert.ok(r.x >= -1e-9 && r.x + r.w <= 453 + 1e-9, `${id} runs past the plane`);
   }
   // The corridors and the px size are costs, and the three sharing cards divide the 151 px that they leave by their
-  // fractions 0.3, 0.04 and 0.46; n2 is drawn below minSize, which a resize does not refuse.
-  near(box.get("n3").w, 230, "the px size is kept while the room holds one minSize besides it");
+  // fractions 0.3, 0.04 and 0.46; n2 is drawn below the minimum, which a resize does not refuse.
+  near(box.get("n3").w, 230, "the px size is kept while the room holds one the minimum besides it");
   const rest = 453 - 230 - 3 * 24;
   for (const [id, share] of [["n1", 0.3], ["n2", 0.04], ["card", 0.46]]) near(box.get(id).w, (rest * share) / 0.8, id);
 });
@@ -431,18 +431,18 @@ test("height is the same rule as width, on the other axis", () => {
 
 test("the options are readable and writable after construction", () => {
   const grid = new Soksak(undefined, { width: 1200, height: 900 });
-  assert.equal(grid.minSize, 96);
+  assert.equal(grid.minWidth, 96);
 
   // Half of 1200 less the corridor is 588, so 700 refuses and 96 does not.
-  grid.minSize = 700;
-  assert.equal(grid.minSize, 700);
+  grid.minWidth = 700; grid.minHeight = 700;
+  assert.equal(grid.minWidth, 700);
   assert.throws(() => grid.split("card", "x"), { message: "card card would be 588x900, below its minimum 700x700" }, "a split that would go under it is refused");
 
   for (const bad of [-1, NaN, Infinity]) {
-    grid.minSize = bad;
-    assert.equal(grid.minSize, 700, `${bad} is ignored`);
+    grid.minWidth = bad; grid.minHeight = bad;
+    assert.equal(grid.minWidth, 700, `${bad} is ignored`);
   }
-  grid.minSize = 96;
+  grid.minWidth = 96; grid.minHeight = 96;
   assert.ok(grid.split("card", "x"), "and lowering it lets the split through");
 });
 
@@ -468,7 +468,7 @@ test("a plane too small keeps the corridor between neighbours", () => {
 
 test("a slot never comes out narrower than the corridor it carries", () => {
   for (const [w, h] of [[453, 469], [300, 300], [200, 900], [120, 120]]) {
-    const grid = new Soksak(undefined, { width: 1400, height: 900, gap: 24, minSize: 96 });
+    const grid = new Soksak(undefined, { width: 1400, height: 900, gap: 24, minWidth: 96, minHeight: 96 });
     grid.split("card", "x", { id: "b" });
     grid.split("b", "x", { id: "c" });
     grid.split("card", "y", { id: "d" });
@@ -487,7 +487,7 @@ test("a drag that does not move the boundary leaves the declared size alone", ()
   // The plane is too small for the 400 the card declares, so it is drawn at 300.
   const grid = new Soksak(
     { root: { cut: "x", kids: [{ share: 0.5, node: { card: "side", width: 400 } }, { share: 0.5, node: { card: "pane" } }] } },
-    { width: 420, height: 600, gap: 24, minSize: 96 },
+    { width: 420, height: 600, gap: 24, minWidth: 96, minHeight: 96 },
   );
   assert.equal(grid.card("side").width, 400, "it declares 400");
   assert.equal(grid.rect("side").w, 300, "and is drawn at 300");
@@ -505,7 +505,7 @@ test("a drag that does not move the boundary leaves the declared size alone", ()
 test("a drag reaches the size it asks for when the plane holds less than it is told", () => {
   const grid = new Soksak(
     { root: { cut: "x", kids: [{ share: 0.5, node: { card: "side", width: 400 } }, { share: 0.5, node: { card: "pane", width: 400 } }] } },
-    { width: 500, height: 600, gap: 24, minSize: 96 },
+    { width: 500, height: 600, gap: 24, minWidth: 96, minHeight: 96 },
   );
   grid.moveBoundary("x", 1, 300, false);
   assert.ok(
@@ -518,7 +518,7 @@ test("a boundary with a declared size on one side of it does not move a plane th
   const build = () =>
     new Soksak(
       { root: { cut: "y", kids: [{ share: 0.3, node: { card: "n1", height: 272 } }, { share: 0.4, node: { card: "n0", height: 327 } }, { share: 0.3, node: { card: "card" } }] } },
-      { width: 1264, height: 541, gap: 5, minSize: 75 },
+      { width: 1264, height: 541, gap: 5, minWidth: 75, minHeight: 75 },
     );
 
   // n0 declares a size and `card` shares, and the plane holds less than the two
@@ -569,7 +569,7 @@ test("a drag between two declared slots moves no third one", () => {
   const build = () =>
     new Soksak(
       { root: { cut: "x", kids: [{ share: 0.3333333333333333, node: { card: "a", width: 200 } }, { share: 0.3333333333333333, node: { card: "b", width: 300 } }, { share: 0.33333333333333337, node: { card: "c", width: 400 } }] } },
-      { width: 1600, height: 800, gap: 24, minSize: 96 },
+      { width: 1600, height: 800, gap: 24, minWidth: 96, minHeight: 96 },
     );
 
   for (const ask of [200, 400, 600]) {
@@ -588,7 +588,7 @@ test("a drag between two declared slots moves no third one", () => {
 test("a card inserted at a boundary of an uneven level is taken from the card before it, and a close shares by ratio", () => {
   const grid = new Soksak(
     { root: { cut: "y", kids: [{ share: 0.8, node: { cut: "x", kids: [{ share: 0.5, node: { card: "a" } }, { share: 0.5, node: { card: "b" } }] } }, { share: 0.19999999999999996, node: { card: "low" } }] } },
-    { width: 800, height: 600, gap: 24, minSize: 96 },
+    { width: 800, height: 600, gap: 24, minWidth: 96, minHeight: 96 },
   );
   // The two fractions of the 576 px after the corridor.
   const [upper, lower] = [0.8 * 576, 0.2 * 576];
@@ -612,7 +612,7 @@ test("a card inserted at a boundary of an uneven level is taken from the card be
 });
 
 test("a card inserted at a boundary of an even level is closed back to the heights it had", () => {
-  const grid = new Soksak(undefined, { width: 800, height: 600, gap: 24, minSize: 96 });
+  const grid = new Soksak(undefined, { width: 800, height: 600, gap: 24, minWidth: 96, minHeight: 96 });
   grid.split("card", "y");
   const was = [...grid.rects()].map(([id, r]) => [id, r.h]);
 
@@ -627,7 +627,7 @@ test("a card inserted at a boundary of an even level is closed back to the heigh
 });
 
 test("an axis where every declared size is zero still covers the plane", () => {
-  const grid = new Soksak(undefined, { width: 800, height: 600, gap: 24, minSize: 96 });
+  const grid = new Soksak(undefined, { width: 800, height: 600, gap: 24, minWidth: 96, minHeight: 96 });
   assert.equal(grid.setSize("card", "y", 0), true, "zero is a size");
   assert.equal(grid.rect("card").h, 600, "the one card still fills the plane");
 });
@@ -638,7 +638,7 @@ test("a drag rewrites no span between the sharing slots it does not meet", () =>
   // sharing slot is drawn its corridor plus a share of the span.
   const grid = new Soksak(
     { root: { cut: "y", kids: [{ share: 0.3471777676167251, node: { card: "card-3", height: 237 } }, { share: 0.09118909719046892, node: { card: "card-2", height: 327 } }, { share: 0.09118909719046897, node: { card: "card" } }, { share: 0.18237819438093783, node: { card: "card-1" } }, { share: 0.2880658436213992, node: { card: "card-4", height: 140 } }] } },
-    { width: 932, height: 486, gap: 24, minSize: 20 },
+    { width: 932, height: 486, gap: 24, minWidth: 20, minHeight: 20 },
   );
   const was = ["card", "card-1"].map((id) => grid.rect(id).h);
 
@@ -656,7 +656,7 @@ test("a drag rewrites no span between the sharing slots it does not meet", () =>
 test("a card inserted at a boundary of an even level and closed again restores every width", () => {
   const grid = new Soksak(
     { root: { cut: "x", kids: [{ share: 0.5, node: { cut: "y", kids: [{ share: 0.5, node: { card: "card-3" } }, { share: 0.5, node: { cut: "x", kids: [{ share: 0.5, node: { card: "card-4" } }, { share: 0.5, node: { card: "card" } }] } }] } }, { share: 0.5, node: { cut: "y", kids: [{ share: 0.5, node: { cut: "x", kids: [{ share: 0.5, node: { card: "card-5" } }, { share: 0.5, node: { card: "card-1" } }] } }, { share: 0.5, node: { card: "card-2" } }] } }] } },
-    { width: 995, height: 920, gap: 24, minSize: 96 },
+    { width: 995, height: 920, gap: 24, minWidth: 96, minHeight: 96 },
   );
   const ids = [...grid.cards].map((c) => c.id);
   const was = ids.map((id) => grid.rect(id).w);
@@ -675,7 +675,7 @@ test("a card inserted at a boundary of an even level and closed again restores e
 });
 
 test("a card wider than either card beside it takes its span from both in proportion", () => {
-  const grid = new Soksak(undefined, { width: 900, height: 600, gap: 24, minSize: 20 });
+  const grid = new Soksak(undefined, { width: 900, height: 600, gap: 24, minWidth: 20, minHeight: 20 });
   grid.split("card", "x");
   const was = [...grid.cards].map((c) => ({ id: c.id, w: grid.rect(c.id).w }));
 
@@ -700,7 +700,7 @@ test("centring reaches the middle on a plane that draws its sizes scaled", () =>
   // every declared size is drawn scaled. The move changes that scale, so where
   // a move lands is not where it was asked for: the middle is measured again
   // after each move until the two cards come out the same size.
-  const grid = new Soksak(undefined, { width: 992, height: 500, gap: 12, minSize: 15 });
+  const grid = new Soksak(undefined, { width: 992, height: 500, gap: 12, minWidth: 15, minHeight: 15 });
   const second = grid.split("card", "x");
   const wide = grid.split(second, "x");
   const narrow = grid.split(second, "x");
@@ -714,24 +714,24 @@ test("centring reaches the middle on a plane that draws its sizes scaled", () =>
 });
 
 test("a cut halves the card on a plane that draws its declared sizes scaled", () => {
-  const grid = new Soksak({ root: { cut: "x", kids: [{ share: 0.55, node: { card: "left" } }, { share: 0.2699999999999999, node: { card: "rail", width: 123 } }, { share: 0.18000000000000005, node: { cut: "y", kids: [{ share: 0.64, node: { card: "top", height: 148 } }, { share: 0.36, node: { card: "bottom" } }] } }] } }, { width: 292, height: 218, gap: 32, minSize: 60 });
+  const grid = new Soksak({ root: { cut: "x", kids: [{ share: 0.55, node: { card: "left" } }, { share: 0.2699999999999999, node: { card: "rail", width: 123 } }, { share: 0.18000000000000005, node: { cut: "y", kids: [{ share: 0.64, node: { card: "top", height: 148 } }, { share: 0.36, node: { card: "bottom" } }] } }] } }, { width: 292, height: 218, gap: 32, minWidth: 60, minHeight: 60 });
   assert.equal(grid.rect("left").h, 218);
-  // A plain split would take the line between `top` and `bottom`, which leaves `minSize` below it; a new line halves the card.
+  // A plain split would take the line between `top` and `bottom`, which leaves its minimum below it; a new line halves the card.
   assert.equal(grid.split("left", "y", { id: "new", newLine: true }), "new");
   assert.equal(grid.rect("left").h, 93);
   assert.equal(grid.rect("new").h, 93);
 });
 
 test("a gap change re-expresses the proportions and never rewrites them", () => {
-  const grid = new Soksak({ root: { cut: "y", kids: [{ share: 0.2, node: { card: "top" } }, { share: 0.2, node: { card: "mid" } }, { share: 0.6, node: { card: "bot", height: 400 } }] } }, { width: 900, height: 634, gap: 0, minSize: 96 });
+  const grid = new Soksak({ root: { cut: "y", kids: [{ share: 0.2, node: { card: "top" } }, { share: 0.2, node: { card: "mid" } }, { share: 0.6, node: { card: "bot", height: 400 } }] } }, { width: 900, height: 634, gap: 0, minWidth: 96, minHeight: 96 });
   grid.moveBoundary("y", 2, grid.boundaryRange("y", 2)[0], false);
   const parked = grid.rect("mid").h;
-  near(parked, 96, "the range ends where mid is minSize");
+  near(parked, 96, "the range ends where mid is the minimum");
   const ys = grid.lines("y");
 
   // the slot carries the corridor, so a wider gap draws a sharing card smaller
   grid.gap = 24;
-  assert.ok(grid.rect("mid").h < grid.minSize);
+  assert.ok(grid.rect("mid").h < grid.minWidth);
 
   // and a theme that moves the gap and moves it back changes nothing
   for (let k = 0; k < 20; k++) { grid.gap = 7; grid.gap = 4; }
@@ -742,7 +742,7 @@ test("a gap change re-expresses the proportions and never rewrites them", () => 
 
 test("a card that declares its size is drawn at it whatever the gap", () => {
   // no second declared size, so the plane holds what the axis declares
-  const grid = new Soksak({ root: { cut: "y", kids: [{ share: 0.2, node: { card: "top" } }, { share: 0.2, node: { card: "mid", height: 96 } }, { share: 0.6, node: { card: "bot" } }] } }, { width: 900, height: 634, gap: 0, minSize: 96 });
+  const grid = new Soksak({ root: { cut: "y", kids: [{ share: 0.2, node: { card: "top" } }, { share: 0.2, node: { card: "mid", height: 96 } }, { share: 0.6, node: { card: "bot" } }] } }, { width: 900, height: 634, gap: 0, minWidth: 96, minHeight: 96 });
   for (const px of [0, 4, 6, 7, 24, 60]) {
     grid.gap = px;
     assert.equal(grid.rect("mid").h, 96, `gap ${px}`);
@@ -751,32 +751,32 @@ test("a card that declares its size is drawn at it whatever the gap", () => {
 
 test("a drag past the limit stops at the limit, not one rounding short of it", () => {
   // A pane and a sidebar. The end of the range is where the pane is drawn at
-  // `minSize`, which is also where the plane exactly holds what the sidebar
+  // its minimum, which is also where the plane exactly holds what the sidebar
   // declares there: the two are the same number, so the last position the range
   // names sits on the equality that the layout of the cut tests. The size that
   // position asks for is measured from a line position that carries one rounding
   // per slot.
   const grid = new Soksak(
     { root: { cut: "x", kids: [{ share: 0.28, node: { card: "pane" } }, { share: 0.72, node: { card: "side", width: 137 } }] } },
-    { width: 800, height: 600, gap: 24, minSize: 96 },
+    { width: 800, height: 600, gap: 24, minWidth: 96, minHeight: 96 },
   );
   const [min] = grid.boundaryRange("x", 1);
-  assert.equal(min, grid.minSize + grid.gap / 2, "the range ends where the pane is minSize");
+  assert.equal(min, grid.minWidth + grid.gap / 2, "the range ends where the pane is the minimum");
 
   assert.equal(grid.moveBoundary("x", 1, 0, false), min, "dragged past it, the boundary stops at it");
-  assert.equal(grid.rect("pane").w, grid.minSize);
+  assert.equal(grid.rect("pane").w, grid.minWidth);
   assert.equal(grid.rect("side").w, 800 - min - grid.gap / 2, "the sidebar took the rest");
   assertTiling(grid, "at the end of the range");
 });
 
-test("a card narrower than minSize takes its width from the card before the boundary on an uneven level", () => {
-  // The rail declares 48 where `minSize` is 96. That number is the host's and no
+test("a card narrower than the minimum takes its width from the card before the boundary on an uneven level", () => {
+  // The rail declares 48 where its minimum is 96. That number is the host's and no
   // settle can raise it: a slot with a px size is drawn what it declares. The
   // level is uneven, so the card before the boundary alone gives the span and
   // the card on the far side of the boundary keeps its width.
   const grid = new Soksak(
     { root: { cut: "x", kids: [{ share: 0.325, node: { card: "left" } }, { share: 0.675, node: { card: "right" } }] } },
-    { width: 1200, height: 800, gap: 24, minSize: 96 },
+    { width: 1200, height: 800, gap: 24, minWidth: 96, minHeight: 96 },
   );
   // The two fractions of the 1176 px after the corridor.
   near(grid.rect("left").w, 382.2, "left");
@@ -799,7 +799,7 @@ test("a boundary beside a card with a px size is shared by every card without on
   const build = () =>
     new Soksak(
       { root: { cut: "x", kids: [{ share: 0.2, node: { card: "side", width: 200 } }, { share: 0.3, node: { card: "a" } }, { share: 0.5, node: { card: "b" } }] } },
-      { width: 1200, height: 800, gap: 24, minSize: 96 },
+      { width: 1200, height: 800, gap: 24, minWidth: 96, minHeight: 96 },
     );
 
   // a and b share the 952 px that the px size and the corridors leave, 0.3 : 0.5.
@@ -844,7 +844,7 @@ test("a card that comes to span the whole axis loses the size it declared", () =
   // is measured as a sharing card over the plane.
   const grid = new Soksak(
     { root: { cut: "x", kids: [{ share: 0.2, node: { card: "side", fixed: true, width: 190 } }, { share: 0.39999999999999997, node: { cut: "y", kids: [{ share: 0.3, node: { card: "head", height: 200 } }, { share: 0.7, node: { card: "body" } }] } }, { share: 0.4, node: { card: "rail", fixed: true, width: 210 } }] } },
-    { width: 900, height: 634, gap: 24, minSize: 96 },
+    { width: 900, height: 634, gap: 24, minWidth: 96, minHeight: 96 },
   );
   assert.equal(grid.rect("head").h, 200, "declared while it holds one slot");
 
@@ -868,7 +868,7 @@ test("a cut across a card is its own cut whatever the cards of another cut decla
   // cards below keep their widths.
   const grid = new Soksak(
     { root: { cut: "y", kids: [{ share: 0.268, node: { card: "rail", height: 268 } }, { share: 0.732, node: { cut: "x", kids: [{ share: 0.5, node: { card: "p", width: 0 } }, { share: 0.5, node: { card: "q", width: 0 } }] } }] } },
-    { width: 1600, height: 1000, gap: 0, minSize: 0 },
+    { width: 1600, height: 1000, gap: 0, minWidth: 0, minHeight: 0 },
   );
   assert.equal(grid.rect("rail").w, 1600, "the rail reaches across");
 
@@ -880,7 +880,7 @@ test("a cut across a card is its own cut whatever the cards of another cut decla
 });
 
 test("a card inserted where every kid of the root holds a px size takes a share from every kid", () => {
-  const grid = new Soksak({ root: { cut: "x", kids: [{ share: 0.4, node: { card: "p", width: 200 } }, { share: 0.6, node: { card: "q", width: 300 } }] } }, { width: 1600, height: 600, gap: 0, minSize: 20 });
+  const grid = new Soksak({ root: { cut: "x", kids: [{ share: 0.4, node: { card: "p", width: 200 } }, { share: 0.6, node: { card: "q", width: 300 } }] } }, { width: 1600, height: 600, gap: 0, minWidth: 20, minHeight: 20 });
   assert.equal(grid.insertAt("x", 2, { id: "n", size: 262 }), "n");
   assert.deepEqual(grid.cards.map((c) => c.id), ["p", "q", "n"]);
 });
@@ -890,7 +890,7 @@ test("a px size is kept when a line of another cut falls inside its card", () =>
     { share: 0.5, node: { cut: "x", kids: [{ share: 0.3, node: { card: "a", width: 200 } }, { share: 0.7, node: { card: "b" } }] } },
     { share: 0.5, node: { cut: "x", kids: [{ share: 0.1, node: { card: "c" } }, { share: 0.9, node: { card: "d" } }] } },
   ] } };
-  const grid = new Soksak(state, { width: 1000, height: 600, gap: 24, minSize: 50 });
+  const grid = new Soksak(state, { width: 1000, height: 600, gap: 24, minWidth: 50, minHeight: 50 });
   assert.equal(grid.card("a").width, 200, "the card reads its px size");
   assert.equal(grid.rect("a").w, 200, "the card is drawn at its px size");
   assert.equal(grid.toJSON().root.kids[0].node.kids[0].node.width, 200, "the stored tree keeps the px size");
@@ -913,7 +913,7 @@ test("two cards of two cuts that stand in one cell keep their own px sizes", () 
     { share: 0.5, node: { cut: "x", kids: [{ share: 0.3, node: { card: "a", width: 200 } }, { share: 0.7, node: { card: "b" } }] } },
     { share: 0.5, node: { cut: "x", kids: [{ share: 0.3, node: { card: "c", width: 260 } }, { share: 0.7, node: { card: "d" } }] } },
   ] } };
-  const grid = new Soksak(state, { width: 1000, height: 600, gap: 24, minSize: 50 });
+  const grid = new Soksak(state, { width: 1000, height: 600, gap: 24, minWidth: 50, minHeight: 50 });
   assert.equal(grid.rect("a").w, 200);
   assert.equal(grid.rect("c").w, 260);
   const stored = grid.toJSON().root.kids.map((kid) => kid.node.kids[0].node.width);
@@ -923,7 +923,7 @@ test("two cards of two cuts that stand in one cell keep their own px sizes", () 
 test("a resize below a declared size draws it at the new scale and keeps the declaration", () => {
   const grid = new Soksak(
     { root: { cut: "x", kids: [{ share: 0.6, node: { card: "side", width: 900 } }, { share: 0.4, node: { card: "main" } }] } },
-    { width: 1600, height: 800, gap: 24, minSize: 96 },
+    { width: 1600, height: 800, gap: 24, minWidth: 96, minHeight: 96 },
   );
   grid.resize(800, 800);
   // A change after the resize writes the cards back into the tree.

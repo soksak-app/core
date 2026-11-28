@@ -33,7 +33,7 @@ export function createProfile(profile, seed = 0) {
   if (profile === "fixed") return new Soksak({ root: { cut: "x", kids: [{ share: 0.18, node: { card: "left", fixed: true, width: 180 } }, { share: 0.18, node: { card: "rail", fixed: true, width: 190 } }, { share: 0.44000000000000006, node: { cut: "y", kids: [{ share: 0.5, node: { card: "upper" } }, { share: 0.5, node: { card: "lower" } }] } }, { share: 0.19999999999999996, node: { card: "right", fixed: true, width: 200 } }] } }, { width: W, height: H });
   if (profile === "constrained") return new Soksak(undefined, {
     width: 200 + Math.floor(next() * 1600), height: 150 + Math.floor(next() * 1000),
-    gap: Math.floor(next() * 40), minSize: Math.floor(next() * 120),
+    gap: Math.floor(next() * 40), minWidth: Math.floor(next() * 120), minHeight: Math.floor(next() * 120),
     snap: next() < 0.8 ? "merge" : "off",
   });
   throw new Error(`unknown layout profile: ${profile}`);
@@ -63,7 +63,7 @@ export function assertInvariants(grid, profile = "constrained") {
     require(r.w >= -1e-6 && r.h >= -1e-6, "rect-size", c.id);
     require(r.x >= -1e-6 && r.y >= -1e-6 && r.x + r.w <= grid.width + 1e-6 && r.y + r.h <= grid.height + 1e-6, "rect-bounds", c.id);
     require([c.c0, c.c1, c.r0, c.r1].every(Number.isInteger) && c.c0 >= 0 && c.r0 >= 0 && c.c0 < c.c1 && c.r0 < c.r1 && c.c1 < grid.lines("x").length && c.r1 < grid.lines("y").length, "card-span", c.id);
-    if (profile === "ordinary") require(Math.min(r.w, r.h) >= grid.minSize - 0.6, "minimum-size", c.id);
+    if (profile === "ordinary") require(Math.min(r.w, r.h) >= grid.minWidth - 0.6, "minimum-size", c.id);
     if (profile === "fixed") require(r.w > 0 && r.h > 0, "positive-area", c.id);
   }
   // Counting owners of every integer cell catches a hole paired with an overlap,
@@ -178,7 +178,7 @@ export function generateOperation(grid, next, step, { profile = "ordinary", meth
 /** A refusal is a null/false return; a successful no-op is counted separately. */
 export function runSequence(grid, { seed = 0, steps = 0, profile = "ordinary", methods, operations, check = assertInvariants, afterOperation } = {}) {
   const next = random(seed);
-  const initial = structuredClone({ state: grid.toJSON(), options: { width: grid.width, height: grid.height, gap: grid.gap, minSize: grid.minSize, snap: grid.snap, snapDistance: grid.snapDistance, grabSize: grid.grabSize } });
+  const initial = structuredClone({ state: grid.toJSON(), options: { width: grid.width, height: grid.height, gap: grid.gap, minWidth: grid.minWidth, minHeight: grid.minWidth, snap: grid.snap, snapDistance: grid.snapDistance, grabSize: grid.grabSize } });
   const counts = () => ({ successful: 0, refused: 0, changed: 0, unchanged: 0 });
   const report = { seed, profile, initial, trace: [], counts: counts(), byMethod: {}, failure: null };
   const inspect = () => check(grid, profile);

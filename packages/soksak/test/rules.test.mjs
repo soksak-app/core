@@ -287,7 +287,7 @@ test("R3 — a split puts its line inside the card being cut, and nowhere else",
   // Searching the whole line array for the insertion point found an index
   // outside the card whenever two lines shared a coordinate, so the card ended
   // up with an inverted span and two cards genuinely overlapped.
-  const grid = new Soksak(undefined, { width: 1200, height: 800, gap: 0, minSize: 0 });
+  const grid = new Soksak(undefined, { width: 1200, height: 800, gap: 0, minWidth: 0, minHeight: 0 });
   grid.splitToward("card", "top");
   grid.split("card-1", "y");
   grid.moveTo("card-1", "y", 2);
@@ -472,7 +472,7 @@ test("R7 — a card whose only filler is fixed stays, and canClose returns false
 
 test("a rect is never inside out, whatever the gap", () => {
   for (const gap of [0, 24, 200, 400, 2000]) {
-    const grid = new Soksak(undefined, { width: 1000, height: 200, minSize: 0 });
+    const grid = new Soksak(undefined, { width: 1000, height: 200, minWidth: 0, minHeight: 0 });
     const b = grid.split("card", "x");
     grid.split(b, "x");
     grid.split("card", "y");
@@ -528,7 +528,7 @@ test("a rule reaches into the corridor of the axis it runs along", () => {
   }
   const grid = new Soksak(
     { root: { cut: "x", kids } },
-    { width: 200, height: 800, gap: 24, minSize: 1 },
+    { width: 200, height: 800, gap: 24, minWidth: 1, minHeight: 1 },
   );
 
   const stretch = grid.rules().find((r) => r.key === "sy:1:1");

@@ -155,7 +155,7 @@ test("exchange puts two nodes in each other's place, each place keeping the size
     { share: 0.4, node: { card: "a", width: 300 } },
     { share: 0.6, node: { box: "g", inner: { cut: "y", kids: [{ share: 0.5, node: { card: "b" } }, { share: 0.5, node: { card: "c", width: 200 } }] } } },
   ] } };
-  const grid = new Soksak(state, { width: 1000, height: 600, gap: 0, minSize: 8 });
+  const grid = new Soksak(state, { width: 1000, height: 600, gap: 0, minWidth: 8, minHeight: 8 });
   grid.exchange("a", "c");
   const root = grid.toJSON().root;
   assert.deepEqual(root.kids.map((kid) => kid.share), [0.4, 0.6], "each place keeps its fraction");

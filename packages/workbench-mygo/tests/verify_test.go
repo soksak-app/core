@@ -24,7 +24,7 @@ func threeCards(t *testing.T) *layout.Grid {
 	if err := json.Unmarshal([]byte(text), &state); err != nil {
 		t.Fatal(err)
 	}
-	grid, err := layout.New(&state, layout.Options{Gap: number64(12), Width: number64(1000), Height: number64(600), MinSize: number64(10)})
+	grid, err := layout.New(&state, layout.Options{Gap: number64(12), Width: number64(1000), Height: number64(600), MinWidth: number64(10), MinHeight: number64(10)})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -221,7 +221,7 @@ func TestVerifyFindsAMisplacedWindowSidebar(t *testing.T) {
 	if err := json.Unmarshal([]byte(text), &state); err != nil {
 		t.Fatal(err)
 	}
-	grid, err := layout.New(&state, layout.Options{Gap: number64(12), Width: number64(1000), Height: number64(600), MinSize: number64(10)})
+	grid, err := layout.New(&state, layout.Options{Gap: number64(12), Width: number64(1000), Height: number64(600), MinWidth: number64(10), MinHeight: number64(10)})
 	if err != nil {
 		t.Fatal(err)
 	}

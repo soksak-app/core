@@ -85,9 +85,9 @@ function call(tree, grid, { call: name, args = {} }, { band, bandMargin, strip }
 
 for (const kase of file.cases) {
   test(`groups: ${kase.name}`, () => {
-    const { gap, minSize, head, width, height } = kase.options;
-    const grid = new Soksak(undefined, { gap, minSize, width, height });
-    const read = () => readGroupTree(structuredClone(kase.layout), { gap, minSize, head }, grid);
+    const { gap, minWidth, minHeight, head, width, height } = kase.options;
+    const grid = new Soksak(undefined, { gap, minWidth, minHeight, width, height });
+    const read = () => readGroupTree(structuredClone(kase.layout), { gap, minWidth, minHeight, head }, grid);
     if (Object.hasOwn(kase, "throws")) {
       assert.throws(read, (error) => error.message === kase.throws, `the read does not throw ${kase.throws}`);
       return;

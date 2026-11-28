@@ -185,7 +185,7 @@ func (g *Grid) kidSizes(n *Node, room float64, unit perAxis) []float64 {
 	if fixedAsked > 0 {
 		if !sharingAny && asked == 0 {
 			fixedScale = math.Max(0, free) / fixedAsked
-		} else if need := math.Max(g.min, costSum); free-fixedAsked < need {
+		} else if need := math.Max(g.minOn(n.Cut), costSum); free-fixedAsked < need {
 			fixedScale = math.Max(0, free-math.Min(need, math.Max(0, free))) / fixedAsked
 		}
 	}
@@ -198,8 +198,8 @@ func (g *Grid) kidSizes(n *Node, room float64, unit perAxis) []float64 {
 		scale = math.Max(0, free) / asked
 	}
 	if asked > 0 && sharingAny {
-		if free-asked < g.min {
-			scale = math.Max(0, free-math.Min(g.min, math.Max(0, free))) / asked
+		if free-asked < g.minOn(n.Cut) {
+			scale = math.Max(0, free-math.Min(g.minOn(n.Cut), math.Max(0, free))) / asked
 		}
 		if free-asked*scale < costSum {
 			scale = math.Max(0, free-costSum) / asked

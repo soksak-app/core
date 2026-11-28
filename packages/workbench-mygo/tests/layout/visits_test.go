@@ -50,7 +50,7 @@ func visitsOn(t *testing.T, columns, rows int) map[string]int {
 	t.Helper()
 	state, nodes := wideTree(columns, rows)
 	gap, minimum, width, height := 1.0, 1.0, 20000.0, 20000.0
-	grid, err := layout.New(nil, layout.Options{Gap: &gap, MinSize: &minimum, Width: &width, Height: &height})
+	grid, err := layout.New(nil, layout.Options{Gap: &gap, MinWidth: &minimum, MinHeight: &minimum, Width: &width, Height: &height})
 	if err != nil {
 		t.Fatal(err)
 	}

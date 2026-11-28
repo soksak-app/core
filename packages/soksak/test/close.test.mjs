@@ -110,12 +110,12 @@ test("the last open card is not closed", () => {
 });
 
 test("a state restored from toJSON closes like the original", () => {
-  const grid = new Soksak(undefined, { width: 1600, height: 1000, gap: 24, minSize: 96 });
+  const grid = new Soksak(undefined, { width: 1600, height: 1000, gap: 24, minWidth: 96, minHeight: 96 });
   grid.splitToward("card", "left", { id: "n2" });
   grid.split("n2", "x", { id: "n3" });
   const widths = (g) => g.cards.map((c) => `${c.id}:${g.rect(c.id).w.toFixed(3)}`).join(" ");
 
-  const copy = Soksak.from(grid.toJSON(), { width: 1600, height: 1000, gap: 24, minSize: 96 });
+  const copy = Soksak.from(grid.toJSON(), { width: 1600, height: 1000, gap: 24, minWidth: 96, minHeight: 96 });
   assert.equal(widths(copy), widths(grid), "the same rects");
 
   grid.close("n3");
@@ -125,7 +125,7 @@ test("a state restored from toJSON closes like the original", () => {
 
 test("a refused move leaves nothing behind", () => {
   const start = () => {
-    const grid = new Soksak(undefined, { width: 600, height: 200, gap: 24, minSize: 96 });
+    const grid = new Soksak(undefined, { width: 600, height: 200, gap: 24, minWidth: 96, minHeight: 96 });
     grid.setSize("card", "x", 155);
     grid.insertAt("x", 1, { size: 181, id: "n3" });
     grid.insertAt("x", 1, { size: 141, id: "n4" });
@@ -133,7 +133,7 @@ test("a refused move leaves nothing behind", () => {
   };
   const plain = start();
   const tried = start();
-  // The halves of the 200 px column above and below `card` would be 88 px, below `minSize`.
+  // The halves of the 200 px column above and below `card` would be 88 px, below its minimum.
   assert.equal(tried.move("n3", "card", "top"), false, "the move is refused");
   assert.deepEqual(tried.toJSON(), plain.toJSON(), "and changes no state");
 
@@ -146,7 +146,7 @@ test("closing a card every slot paid for gives the span back to every slot", () 
   // A card wider than either slot beside it cannot take its span from one of
   // them: every slot is scaled to make room. Closing it inverts that scale, so
   // the plane is drawn as it was before the card arrived.
-  const grid = new Soksak(undefined, { width: 616, height: 500, gap: 2, minSize: 20 });
+  const grid = new Soksak(undefined, { width: 616, height: 500, gap: 2, minWidth: 20, minHeight: 20 });
   const other = grid.split("card", "x");
   const was = [grid.rect("card").w, grid.rect(other).w];
   assert.equal(grid.insertAt("x", 2, { id: "rail", size: 466 }), "rail");
@@ -161,7 +161,7 @@ test("closing a card every slot paid for gives the span back to every slot", () 
 test("a card that arrives takes its width from the kid before the line, and a close shares it among every kid", () => {
   const grid = new Soksak(
     { root: { cut: "x", kids: [{ share: 0.5, node: { card: "card" } }, { share: 0.25, node: { card: "n1" } }, { share: 0.25, node: { card: "n2" } }] } },
-    { width: 800, height: 600, gap: 24, minSize: 96 },
+    { width: 800, height: 600, gap: 24, minWidth: 96, minHeight: 96 },
   );
   const widths = () => grid.cards.map((c) => `${c.id}:${grid.rect(c.id).w.toFixed(3)}`).sort().join(" ");
   assert.equal(widths(), "card:376.000 n1:188.000 n2:188.000");
@@ -186,7 +186,7 @@ test("a rail at the plane's border returns the span every slot gave it", () => {
   // the far one is.
   const make = () => new Soksak(
     { root: { cut: "x", kids: [{ share: 0.3333333333333333, node: { card: "a" } }, { share: 0.3333333333333333, node: { card: "b" } }, { share: 0.33333333333333337, node: { card: "c" } }] } },
-    { width: 451, height: 600, gap: 11, minSize: 51 },
+    { width: 451, height: 600, gap: 11, minWidth: 51, minHeight: 51 },
   );
   const grid = make();
   const widths = (g) => g.cards.map((x) => `${x.id}:${g.rect(x.id).w.toFixed(4)}`).sort().join(" ");
@@ -201,7 +201,7 @@ test("a card that arrives at the border of a nested cut and leaves gives every c
   // back to that kid, a takes it, and b keeps the width it had inside the same cut.
   const grid = new Soksak(
     { root: { cut: "x", kids: [{ share: 0.75, node: { cut: "y", kids: [{ share: 0.5, node: { cut: "x", kids: [{ share: 0.5, node: { card: "a" } }, { share: 0.5, node: { card: "b" } }] } }, { share: 0.5, node: { card: "e" } }] } }, { share: 0.25, node: { cut: "y", kids: [{ share: 0.5, node: { cut: "x", kids: [{ share: 0.5, node: { card: "c" } }, { share: 0.5, node: { card: "d" } }] } }, { share: 0.5, node: { card: "f" } }] } }] } },
-    { width: 907, height: 1073, gap: 7, minSize: 77 },
+    { width: 907, height: 1073, gap: 7, minWidth: 77, minHeight: 77 },
   );
   const widths = () => grid.cards.map((c) => `${c.id}:${grid.rect(c.id).w.toFixed(6)}`).sort().join(" ");
   const was = widths();
@@ -219,7 +219,7 @@ test("a slot standing at zero width takes the corridor it will hold once it is g
   // hold again, not the nothing a slot with no width holds.
   const grid = new Soksak(
     { root: { cut: "x", kids: [{ share: 0.5, node: { card: "card" } }, { share: 0.25, node: { card: "n1" } }, { share: 0.25, node: { card: "n2" } }] } },
-    { width: 800, height: 600, gap: 8, minSize: 60 },
+    { width: 800, height: 600, gap: 8, minWidth: 60, minHeight: 60 },
   );
   const widths = () => grid.cards.map((c) => `${c.id}:${grid.rect(c.id).w.toFixed(6)}`).sort().join(" ");
   const was = widths();
@@ -246,7 +246,7 @@ test("a card that arrives at a border takes a share from every kid in proportion
   // the two keep the ratio 1 to 3.
   const grid = Soksak.from(
     { root: { cut: "x", kids: [{ share: 0.25, node: { card: "a" } }, { share: 0.75, node: { card: "b" } }] } },
-    { width: 600, height: 400, gap: 12, minSize: 60 },
+    { width: 600, height: 400, gap: 12, minWidth: 60, minHeight: 60 },
   );
   const widths = () => grid.cards.map((c) => `${c.id}:${grid.rect(c.id).w.toFixed(6)}`).sort().join(" ");
   const was = widths();
@@ -286,7 +286,7 @@ test("a close after a split gives the span to the other kids of the cut in propo
   // ratio they had when the close began and `bottom` takes its part of the span as well.
   const grid = new Soksak(
     { root: { cut: "x", kids: [{ share: 0.5, node: { cut: "y", kids: [{ share: 0.6, node: { card: "top" } }, { share: 0.4, node: { card: "bottom" } }] } }, { share: 0.5, node: { card: "right" } }] } },
-    { width: 1000, height: 400, gap: 20, minSize: 40 },
+    { width: 1000, height: 400, gap: 20, minWidth: 40, minHeight: 40 },
   );
   const tall = (id) => Number(grid.rect(id).h.toFixed(2));
   const shares = () => grid.toJSON().root.kids[0].node.kids.map((kid) => kid.share);
@@ -328,7 +328,7 @@ test("a close and a move give the space to the other kid of the card's own cut",
 
 test("a close scales the other kids of its cut by one factor", () => {
   // REMOVE: the kids that stay keep their ratios, so neither neighbour alone takes the space.
-  const grid = new Soksak({ root: { cut: "x", kids: [{ share: 0.2, node: { card: "a" } }, { share: 0.3, node: { card: "b" } }, { share: 0.5, node: { card: "c" } }] } }, { width: 1000, height: 600, gap: 0, minSize: 20 });
+  const grid = new Soksak({ root: { cut: "x", kids: [{ share: 0.2, node: { card: "a" } }, { share: 0.3, node: { card: "b" } }, { share: 0.5, node: { card: "c" } }] } }, { width: 1000, height: 600, gap: 0, minWidth: 20, minHeight: 20 });
   assert.equal(grid.close("b"), true);
   const ratio = grid.rect("c").w / grid.rect("a").w;
   assert.ok(Math.abs(ratio - 2.5) < 1e-9, `c is ${ratio} times a, not 2.5`);
@@ -336,7 +336,7 @@ test("a close scales the other kids of its cut by one factor", () => {
 });
 
 test("a close keeps the size of a kid that holds a fixed card", () => {
-  const grid = new Soksak({ root: { cut: "x", kids: [{ share: 0.2, node: { card: "f", fixed: true } }, { share: 0.3, node: { card: "a" } }, { share: 0.2, node: { card: "b" } }, { share: 0.3, node: { card: "c" } }] } }, { width: 1000, height: 600, gap: 0, minSize: 20 });
+  const grid = new Soksak({ root: { cut: "x", kids: [{ share: 0.2, node: { card: "f", fixed: true } }, { share: 0.3, node: { card: "a" } }, { share: 0.2, node: { card: "b" } }, { share: 0.3, node: { card: "c" } }] } }, { width: 1000, height: 600, gap: 0, minWidth: 20, minHeight: 20 });
   assert.equal(grid.close("a"), true);
   assert.ok(Math.abs(grid.rect("f").w - 200) < 1e-6, `f is ${grid.rect("f").w}, not 200`);
   assert.ok(Math.abs(grid.rect("c").w / grid.rect("b").w - 1.5) < 1e-9, "b and c keep their ratio");
@@ -350,7 +350,7 @@ test("a state names no payer", () => {
 });
 
 test("a close gives a share to a sibling cut that holds a fixed card", () => {
-  const grid = new Soksak({ root: { cut: "y", kids: [{ share: 0.5, node: { cut: "x", kids: [{ share: 0.2, node: { card: "f", fixed: true, width: 200 } }, { share: 0.8, node: { card: "a" } }] } }, { share: 0.5, node: { card: "b" } }] } }, { width: 1000, height: 600, gap: 0, minSize: 20 });
+  const grid = new Soksak({ root: { cut: "y", kids: [{ share: 0.5, node: { cut: "x", kids: [{ share: 0.2, node: { card: "f", fixed: true, width: 200 } }, { share: 0.8, node: { card: "a" } }] } }, { share: 0.5, node: { card: "b" } }] } }, { width: 1000, height: 600, gap: 0, minWidth: 20, minHeight: 20 });
   assert.equal(grid.canClose("b"), true);
   assert.equal(grid.close("b"), true);
   assert.equal(grid.rect("a").h, 600);
@@ -362,7 +362,7 @@ test("a withdraw that leaves only fixed cards in its cut is refused, and the fix
     { share: 0.5, node: { cut: "x", kids: [{ share: 0.4, node: { card: "a" } }, { share: 0.3, node: { card: "f1", fixed: true } }, { share: 0.3, node: { card: "f2", fixed: true } }] } },
     { share: 0.5, node: { card: "b" } },
   ] } };
-  const grid = new Soksak(state, { width: 1000, height: 600, gap: 24, minSize: 96 });
+  const grid = new Soksak(state, { width: 1000, height: 600, gap: 24, minWidth: 96, minHeight: 96 });
   const before = JSON.stringify(grid.toJSON());
   assert.throws(() => grid.withdraw("a"), /card a leaves no card of its cut that takes its space/);
   assert.equal(JSON.stringify(grid.toJSON()), before, "a refusal changes nothing");

@@ -52,14 +52,15 @@ func TestGroupCases(t *testing.T) {
 		Cases       []struct {
 			Name    string `json:"name"`
 			Options struct {
-				Gap     float64 `json:"gap"`
-				MinSize float64 `json:"minSize"`
-				Head    float64 `json:"head"`
-				Width   float64 `json:"width"`
-				Height  float64 `json:"height"`
-				Band    float64 `json:"band"`
-				Margin  float64 `json:"bandMargin"`
-				Strip   float64 `json:"strip"`
+				Gap       float64 `json:"gap"`
+				MinWidth  float64 `json:"minWidth"`
+				MinHeight float64 `json:"minHeight"`
+				Head      float64 `json:"head"`
+				Width     float64 `json:"width"`
+				Height    float64 `json:"height"`
+				Band      float64 `json:"band"`
+				Margin    float64 `json:"bandMargin"`
+				Strip     float64 `json:"strip"`
 			} `json:"options"`
 			Layout storedGroups `json:"layout"`
 			Throws *string      `json:"throws"`
@@ -70,7 +71,7 @@ func TestGroupCases(t *testing.T) {
 	for _, kase := range file.Cases {
 		t.Run(kase.Name, func(t *testing.T) {
 			o := kase.Options
-			grid, err := layout.New(nil, layout.Options{Gap: &o.Gap, MinSize: &o.MinSize, Width: &o.Width, Height: &o.Height})
+			grid, err := layout.New(nil, layout.Options{Gap: &o.Gap, MinWidth: &o.MinWidth, MinHeight: &o.MinHeight, Width: &o.Width, Height: &o.Height})
 			if err != nil {
 				t.Fatal(err)
 			}

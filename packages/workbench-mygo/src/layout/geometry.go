@@ -13,12 +13,13 @@ import (
 
 // plane is everything a coordinate depends on. The line slices share their elements with the grid.
 type plane struct {
-	xs, ys  []float64
-	cards   []*Card
-	width   float64
-	height  float64
-	gap     float64
-	minSize float64
+	xs, ys    []float64
+	cards     []*Card
+	width     float64
+	height    float64
+	gap       float64
+	minWidth  float64
+	minHeight float64
 	// frames is the frames of each card by id; a card without an entry has none.
 	frames map[string]Frames
 	// unit is the corridor of each axis that the grid laid its tree with; without it, the gap capped at what the plane holds.
@@ -207,7 +208,11 @@ func demand(p *plane, axis Axis) (asked, taken, sharedSpan, floor float64) {
 		}
 	}
 	if sharedSpan > 1e-9 {
-		floor += p.minSize
+		if axis == "x" {
+			floor += p.minWidth
+		} else {
+			floor += p.minHeight
+		}
 	}
 	return
 }
@@ -351,14 +356,14 @@ func (f *frame) of(axis Axis) *axle {
 // frameRead is a frame with every value of the plane that it was computed from, so that the same values give the same frame
 // without knowing which change of the grid moved them.
 type frameRead struct {
-	held                        bool
-	xs, ys                      []float64
-	width, height, gap, minSize float64
-	unit                        *perAxis
-	atX, atY                    []float64
-	hasAt                       bool
-	spans                       []cardSpan
-	frame                       frame
+	held                                    bool
+	xs, ys                                  []float64
+	width, height, gap, minWidth, minHeight float64
+	unit                                    *perAxis
+	atX, atY                                []float64
+	hasAt                                   bool
+	spans                                   []cardSpan
+	frame                                   frame
 }
 
 // cardSpan is what a coordinate reads of a card. It compares with ==, so a value added here counts. The frame keeps the frames of each
@@ -384,7 +389,7 @@ func cardSpanOf(p *plane, card *Card) cardSpan {
 
 // holds tells whether the frame of r is the frame of p.
 func (r *frameRead) holds(p *plane) bool {
-	if !r.held || r.width != p.width || r.height != p.height || r.gap != p.gap || r.minSize != p.minSize ||
+	if !r.held || r.width != p.width || r.height != p.height || r.gap != p.gap || r.minWidth != p.minWidth || r.minHeight != p.minHeight ||
 		!slices.Equal(r.xs, p.xs) || !slices.Equal(r.ys, p.ys) || len(r.spans) != len(p.cards) {
 		return false
 	}
@@ -407,7 +412,7 @@ func (r *frameRead) take(p *plane, f frame) {
 		spans = append(spans, cardSpanOf(p, card))
 	}
 	*r = frameRead{held: true, xs: append(r.xs[:0], p.xs...), ys: append(r.ys[:0], p.ys...), width: p.width, height: p.height,
-		gap: p.gap, minSize: p.minSize, spans: spans, frame: f, atX: append(r.atX[:0], p.linesAt["x"]...),
+		gap: p.gap, minWidth: p.minWidth, minHeight: p.minHeight, spans: spans, frame: f, atX: append(r.atX[:0], p.linesAt["x"]...),
 		atY: append(r.atY[:0], p.linesAt["y"]...), hasAt: p.linesAt != nil}
 	if p.unit != nil {
 		unit := *p.unit

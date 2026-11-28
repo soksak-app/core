@@ -13,7 +13,7 @@ import { assertTiling, make } from "./helpers.mjs";
 /**
  * Makes the layout of the sequence in which the last card is split toward the right
  * and the bottom in turn: a run of splits toward the right alone outgrows the plane
- * at minSize, since every split halves the card that is split.
+ * at the minimum, since every split halves the card that is split.
  */
 function alternatingSplits(count) {
   const grid = make({ width: 2400, height: 1200 });
@@ -54,11 +54,11 @@ test("the even arrangement places the cards in their current order, row by row",
   });
 });
 
-test("the even arrangement changes nothing when no grid keeps every cell at minSize", () => {
+test("the even arrangement changes nothing when no grid keeps every cell at the minimum", () => {
   // Three cards in one row on a 200 px square: every grid has cells under 96 px.
   const grid = new Soksak(
     { root: { cut: "x", kids: [{ share: 0.3333333333333333, node: { card: "a", fixed: false } }, { share: 0.3333333333333333, node: { card: "b", fixed: false } }, { share: 0.33333333333333337, node: { card: "c", fixed: false } }] } },
-    { width: 200, height: 200, minSize: 96 },
+    { width: 200, height: 200, minWidth: 96, minHeight: 96 },
   );
   const before = JSON.stringify(grid.toJSON());
   assert.equal(grid.arrange("even"), false);
@@ -70,7 +70,7 @@ test("three cards over four give a third and a quarter each, and the rows halve 
   const grid = new Soksak({ root: { cut: "y", kids: [
     { share: 0.3, node: row(["a", "b", "c"], [0.2, 0.5, 0.3]) },
     { share: 0.7, node: row(["d", "e", "f", "g"], [0.1, 0.2, 0.3, 0.4]) },
-  ] } }, { width: 1200, height: 800, gap: 0, minSize: 20 });
+  ] } }, { width: 1200, height: 800, gap: 0, minWidth: 20, minHeight: 20 });
   grid.even();
   const near = (value, expected, what) => assert.ok(Math.abs(value - expected) < 0.01, `${what}: ${value}, not ${expected}`);
   for (const id of ["a", "b", "c"]) near(grid.rect(id).w, 400, `${id} takes a third`);
@@ -80,7 +80,7 @@ test("three cards over four give a third and a quarter each, and the rows halve 
 
 test("a card added beside a run of an even level takes 1/(k+1) of the level", () => {
   // ADD(M, run, side) along the level: the card joins the level, not a cut of the run.
-  const grid = new Soksak({ root: { cut: "x", kids: ["a", "b", "c"].map((card) => ({ share: 1 / 3, node: { card } })) } }, { width: 1200, height: 600, gap: 0, minSize: 20 });
+  const grid = new Soksak({ root: { cut: "x", kids: ["a", "b", "c"].map((card) => ({ share: 1 / 3, node: { card } })) } }, { width: 1200, height: 600, gap: 0, minWidth: 20, minHeight: 20 });
   assert.equal(grid.insert(["a", "b"], "right", { card: "n" }), "n");
   const root = grid.toJSON().root;
   assert.deepEqual(root.kids.map((kid) => kid.node.card), ["a", "b", "n", "c"]);

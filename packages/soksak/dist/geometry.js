@@ -175,7 +175,7 @@ function demand(plane, axis) {
         }
     }
     if (sharedSpan > 1e-9)
-        floor += plane.minSize;
+        floor += axis === 'x' ? plane.minWidth : plane.minHeight;
     return { asked, taken, sharedSpan, floor };
 }
 /**

@@ -237,14 +237,20 @@ type SidebarRequest struct {
 	Collapsed bool    `json:"collapsed"`
 }
 
+// AxisSize is a length on each axis: its width and its height.
+type AxisSize struct {
+	Width  float64 `json:"width"`
+	Height float64 `json:"height"`
+}
+
 // SidebarMetrics are the lengths of a card that bound its sidebars.
 type SidebarMetrics struct {
-	Header         float64 `json:"header"`
-	Footer         float64 `json:"footer"`
-	Border         float64 `json:"border"`
-	Divider        float64 `json:"divider"`
-	Minimum        float64 `json:"minimum"`
-	SidebarMinimum float64 `json:"sidebarMinimum"`
+	Header         float64  `json:"header"`
+	Footer         float64  `json:"footer"`
+	Border         float64  `json:"border"`
+	Divider        float64  `json:"divider"`
+	Minimum        AxisSize `json:"minimum"`
+	SidebarMinimum float64  `json:"sidebarMinimum"`
 }
 
 // PresentedSidebar is a side as the card shows it. Collapsed holds the requested choice or the collapse that the lack of space caused, which
@@ -263,12 +269,12 @@ type PresentedSidebar struct {
 // size and choice; it only decides the visible size and the automatic collapse caused by lack of space. prefer is the side operated last on
 // each axis, keyed width and height.
 func PresentSidebars(requested map[Side]SidebarRequest, rect Rect, metrics SidebarMetrics, prefer map[string]Side) (map[Side]PresentedSidebar, error) {
-	for _, value := range []float64{rect.W, rect.H, metrics.Header, metrics.Footer, metrics.Border, metrics.Divider, metrics.Minimum, metrics.SidebarMinimum} {
+	for _, value := range []float64{rect.W, rect.H, metrics.Header, metrics.Footer, metrics.Border, metrics.Divider, metrics.Minimum.Width, metrics.Minimum.Height, metrics.SidebarMinimum} {
 		if !finite(value) || value < 0 {
 			return nil, errors.New("invalid sidebar presentation geometry")
 		}
 	}
-	if metrics.Minimum == 0 {
+	if metrics.Minimum.Width == 0 || metrics.Minimum.Height == 0 {
 		return nil, errors.New("invalid sidebar presentation geometry")
 	}
 	sides := make([]Side, 0, len(requested))
@@ -309,7 +315,11 @@ func PresentSidebars(requested map[Side]SidebarRequest, rect Rect, metrics Sideb
 		if axis.name == "height" {
 			extent = rect.H - float64(2*metrics.Border) - metrics.Header - metrics.Footer
 		}
-		room := extent - metrics.Minimum - float64(float64(folded)*metrics.Divider)
+		minimum := metrics.Minimum.Width
+		if axis.name == "height" {
+			minimum = metrics.Minimum.Height
+		}
+		room := extent - minimum - float64(float64(folded)*metrics.Divider)
 		shown := fitOpenSides(open, requested, total, room, metrics, prefer[axis.name])
 		for _, side := range axis.sides {
 			state, ok := requested[side]

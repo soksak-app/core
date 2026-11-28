@@ -16,7 +16,7 @@ const near = (actual, expected, note) => assert.ok(Math.abs(actual - expected) <
 test("equal fractions draw equal sizes beside a box, inside its frame", () => {
   const grid = new Soksak(
     { root: { cut: "x", kids: [{ share: 0.5, node: { box: "g", inner: { card: "a" } } }, { share: 0.5, node: { card: "b" } }] } },
-    { width: 1000, height: 600, gap: 24, minSize: 96 },
+    { width: 1000, height: 600, gap: 24, minWidth: 96, minHeight: 96 },
   );
   // The corridor and the frame on both sides of `a` are costs of the cut: 1000 - 24 - 48 leaves 928, 464 each.
   near(grid.rect("a").w, 464, "a inside the frame");
@@ -28,7 +28,7 @@ test("equal fractions draw equal sizes beside a box, inside its frame", () => {
 test("equal fractions draw equal sizes at the border and between two corridors", () => {
   const grid = new Soksak(
     { root: { cut: "x", kids: [{ share: 1 / 3, node: { card: "a" } }, { share: 1 / 3, node: { card: "b" } }, { share: 1 / 3, node: { card: "c" } }] } },
-    { width: 1000, height: 600, gap: 24, minSize: 96 },
+    { width: 1000, height: 600, gap: 24, minWidth: 96, minHeight: 96 },
   );
   for (const [id, w] of Object.entries(widths(grid))) near(w, (1000 - 48) / 3, id);
 });
@@ -36,7 +36,7 @@ test("equal fractions draw equal sizes at the border and between two corridors",
 test("a gap change keeps every fraction, so an ADD and a REMOVE around it restore an even level exactly", () => {
   const grid = new Soksak(
     { root: { cut: "x", kids: [{ share: 0.5, node: { card: "a" } }, { share: 0.5, node: { cut: "y", kids: [{ share: 0.5, node: { card: "b" } }, { share: 0.5, node: { card: "c" } }] } }] } },
-    { width: 1000, height: 600, gap: 24, minSize: 96 },
+    { width: 1000, height: 600, gap: 24, minWidth: 96, minHeight: 96 },
   );
   const state = grid.toJSON();
   const was = widths(grid);
@@ -55,7 +55,7 @@ test("a gap change keeps every fraction, so an ADD and a REMOVE around it restor
 test("a dock and a hide on an even level restore the level exactly", () => {
   const grid = new Soksak(
     { root: { cut: "x", kids: [{ share: 0.5, node: { card: "a" } }, { share: 0.5, node: { card: "b" } }] } },
-    { width: 1000, height: 600, gap: 24, minSize: 96 },
+    { width: 1000, height: 600, gap: 24, minWidth: 96, minHeight: 96 },
   );
   const state = grid.toJSON();
   const was = widths(grid);
@@ -68,7 +68,7 @@ test("a dock and a hide on an even level restore the level exactly", () => {
 test("an ADD and a REMOVE on an even level restore the level exactly", () => {
   const grid = new Soksak(
     { root: { cut: "y", kids: [{ share: 1 / 3, node: { card: "a" } }, { share: 1 / 3, node: { card: "b" } }, { share: 1 / 3, node: { card: "c" } }] } },
-    { width: 900, height: 1000, gap: 24, minSize: 96 },
+    { width: 900, height: 1000, gap: 24, minWidth: 96, minHeight: 96 },
   );
   const state = grid.toJSON();
   const was = [...grid.rects()];
@@ -82,7 +82,7 @@ test("an ADD and a REMOVE on an even level restore the level exactly", () => {
 test("a fixed card without a px size keeps its drawn size when a card arrives beside it", () => {
   const grid = new Soksak(
     { root: { cut: "x", kids: [{ share: 0.28, node: { card: "side", fixed: true } }, { share: 0.72, node: { card: "main" } }] } },
-    { width: 1600, height: 1200, gap: 24, minSize: 96 },
+    { width: 1600, height: 1200, gap: 24, minWidth: 96, minHeight: 96 },
   );
   const side = grid.rect("side").w;
   assert.equal(grid.insertAt("x", 1, { id: "rail", size: 400 }), "rail");
@@ -93,7 +93,7 @@ test("a fixed card without a px size keeps its drawn size when a card arrives be
 test("a kid whose fraction is less than the corridors inside it is drawn those corridors, and the others share the rest", () => {
   const grid = new Soksak(
     { root: { cut: "x", kids: [{ share: 0.01, node: { cut: "y", kids: [{ share: 0.5, node: { cut: "x", kids: [{ share: 0.5, node: { card: "a" } }, { share: 0.5, node: { card: "b" } }] } }, { share: 0.5, node: { card: "c" } }] } }, { share: 0.99, node: { card: "d" } }] } },
-    { width: 1000, height: 600, gap: 24, minSize: 96 },
+    { width: 1000, height: 600, gap: 24, minWidth: 96, minHeight: 96 },
   );
   // The column holds one corridor between `a` and `b`, so it is drawn 24 wide, and `d` stands one corridor beside it.
   assert.deepEqual(grid.rect("c"), { x: 0, y: grid.rect("c").y, w: 24, h: grid.rect("c").h });
@@ -107,7 +107,7 @@ test("at frames none a box takes no frame, so boxes on the two sides of a line s
     { share: 0.5, node: { box: "outer", inner: { box: "inner", inner: { card: "a" } } } },
     { share: 0.5, node: { box: "side", inner: { card: "b" } } },
   ] } };
-  const grid = new Soksak(state, { width: 1000, height: 600, gap: 4, minSize: 96, frames: "none" });
+  const grid = new Soksak(state, { width: 1000, height: 600, gap: 4, minWidth: 96, minHeight: 96, frames: "none" });
   assert.equal(grid.frames, "none");
   // Two boxes end on the left border and on the line, and one box on each side of the line: none of them takes a corridor.
   near(grid.rect("a").x, 0, "a stands at the edge of its boxes");

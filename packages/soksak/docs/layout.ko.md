@@ -73,11 +73,11 @@ throw한다.
 `fixed` 카드는 corridor와 같이 그 level의 비용이고 지분을 가진 kid가 아니다. `fixed`가 아닌
 px 크기의 카드는 지분을 가진 kid다. 그래서 px 크기는 두 class로 나뉜다.
 
-- `fixed` 카드는 판이 그 level의 비용과 지분을 가진 kid의 `minSize` 하나를 담는 동안 px
+- `fixed` 카드는 판이 그 level의 비용과 지분을 가진 kid의 최소 크기 하나를 담는 동안 px
   크기를 유지한다. 그것을 담지 못하는 판만 `fixed` 카드를 한 배율로 줄인다. operation이
   더하거나 빼는 corridor, frame, head는 지분을 가진 kid가 치른다.
 - 판이 지분을 가진 kid의 px 크기를 담지 못하면 그 px 크기는 하나의 배율로 줄어들어
-  서로의 비율이 유지되고 fraction을 받는 kid는 `minSize` 하나의 하한을 지킨다. 하한은
+  서로의 비율이 유지되고 fraction을 받는 kid는 최소 크기 하나의 하한을 지킨다. 하한은
   fraction을 받는 kid 안의 corridor, frame, head를 세지 않으며, 그 비용을 담지 못하는 판만
   px 크기를 더 줄인다.
 
@@ -90,10 +90,10 @@ px 크기의 카드는 지분을 가진 kid다. 그래서 px 크기는 두 class
 갭을 그 범위를 통로를 가진 선과 프레임의 수로 나눈 값으로 제한한 것이고, 그래도 통로와
 프레임을 담지 못하는 cut은 그 축의 통로를 절반씩 없음까지 줄인다. 각 kid는 적어도 그 안의
 통로, px 크기, 프레임, head만큼 그려지고, fraction을 받는 kid는 나머지를 fraction대로
-나누므로, 작은 fraction은 `minSize` 아래로 그려지고 판은 여전히 정확히 덮인다.
+나누므로, 작은 fraction은 최소 크기 아래로 그려지고 판은 여전히 정확히 덮인다.
 
-`minSize` 는 판이 아니라 연산을 구속한다. 자르기, 닫기, 삽입, 끌기는 각각 카드를 그
-아래로 내리는 것을 거절하고, `gap` 과 `minSize` 와 `resize` 는 같은 fraction을 새 눈금으로
+최소 크기 는 판이 아니라 연산을 구속한다. 자르기, 닫기, 삽입, 끌기는 각각 카드를 그
+아래로 내리는 것을 거절하고, `gap` 과 최소 크기 와 `resize` 는 같은 fraction을 새 눈금으로
 다시 표현한다. 그래서 바닥에 서 있는 지분 카드는 통로가 넓어지면 그 아래로 그려진다 —
 갭이 더한 통로의 자기 fraction만큼 — 판에 아직 자리가 있어도 그렇다. 다시
 쓰이는 것은 없다. 통로를 되돌리면 카드는 마지막 자리까지 그대로 그려진다. 통로와 무관하게
@@ -372,14 +372,14 @@ seam 앞의 kid는 옮긴 만큼 크게, seam 뒤의 kid는 작게 그려진다.
 가운데 정렬도 같은 이유로 아무 일도 하지 않는다. 양쪽 모두 선언을 가진 경계는 계속
 움직인다. 그 쌍은 둘이 선언한 크기의 합을 유지하기 때문이다.
 
-`boundaryRange` 는 같은 seam들에서 나온다. seam 옆의 각 kid는 그 안의 카드가 `minSize` 와
+`boundaryRange` 는 같은 seam들에서 나온다. seam 옆의 각 kid는 그 안의 카드가 최소 크기 와
 그 안의 head보다 작게 그려지기 전까지 잃을 수 있는 만큼을 내준다. 카드는 거기까지 잃고,
 box는 inner node가 내주는 만큼, 축을 가로지르는 cut은 가장 적게 내주는 kid만큼 내주며, 축을
 따라 자르는 cut은 그 손실을 fraction을 받는 kid들에 content에 비례해 나눈다. 카드가 아니면서
 px 크기를 가진 node는 재귀 최소 크기([cuts](#cuts))까지 내준다. 범위는 경계의 위치에서 seam
 앞의 kid들이 내주는 가장 적은 양을 뺀 곳부터, seam 뒤의 kid들이 내주는 가장 적은 양을 더한
 곳까지다. 최소 크기 이하로 그려진 kid는 아무것도 내주지 않으므로, 범위는 언제나 경계가 서
-있는 위치를 담는다. `minSize: 0` 이 허용하듯 카드를 면적 없이 남기는 이동은 아무것도 바꾸지
+있는 위치를 담는다. `최소 크기: 0` 이 허용하듯 카드를 면적 없이 남기는 이동은 아무것도 바꾸지
 않는다. `boundaryRange` 는 끌기의 한계를 정할 뿐, 끌기가 어디서 멈출 수 있는지를 나열하지
 않는다.
 
@@ -389,14 +389,14 @@ px 크기를 가진 node는 재귀 최소 크기([cuts](#cuts))까지 내준다.
 모든 kid가 비례해 몫을 내고 비율을 유지한다. 그렇지 않으면 kid i 혼자 span을 내고 다른
 모든 kid는 fraction을 유지한다. 모든 kid가 px 크기를
 가지면 모든 kid가 몫을 낸다. 판의 가장자리에 삽입된 카드는 root 옆에 더해지므로 px
-크기가 없는 모든 kid가 비례해 몫을 낸다. 카드를 `minSize` 아래로 만드는 삽입은
+크기가 없는 모든 kid가 비례해 몫을 낸다. 카드를 최소 크기 아래로 만드는 삽입은
 거부된다. 닫히는 카드는 자기 cut을 떠나고, 그 cut의 다른 kid의 fraction은 한 인수로
 늘어난다. px 크기가 없는 `fixed` 카드는 그 cut의 고정 비용이므로, 옆에 kid가 들어오거나
 나가도 그려진 크기를 유지한다. 그래서 사이드바를 껐다 켜면 root가 고를 때 다른 모든 카드는 갖고 있던 너비를 유지하고,
 고르지 않은 root에서는 자리를 낸 kid가 낸 것보다 적게 돌려받는다. 판이 그 축의 선언을
 담지 못하면 지분을 가진 kid의 px 크기는 한 인수로 축소되어 그려지고, 그 cut에 카드가
 들어오거나 나갈 때 그 인수가 바뀐다. `fixed` 카드는 판이 비용과 지분을 가진 kid의
-`minSize` 하나를 담는 동안 px 크기를 유지한다.
+최소 크기 하나를 담는 동안 px 크기를 유지한다.
 
 px 크기는 호스트가 선언한다. 끌기가 그것을 바꾸고, 자르기는 그것을 두 쪽으로 나눈다.
 닫기는 span을 자기 cut의 다른 kid에 주고, 삽입은 경계 앞의 kid나 모든 kid에서 그것을
@@ -405,7 +405,7 @@ px 크기는 호스트가 선언한다. 끌기가 그것을 바꾸고, 자르기
 ```js
 grid.dividers();                       // 각 경계를 어디서 잡을 수 있는지
 grid.boundaryPos("x", 1);              // px
-grid.boundaryRange("x", 1);            // [min, max] px, 무언가 minSize 에 도달하기 전까지
+grid.boundaryRange("x", 1);            // [min, max] px, 무언가 최소 크기 에 도달하기 전까지
 grid.moveBoundary("x", 1, 260);        // px
 grid.centerBoundary("x", 1);
 ```
@@ -435,9 +435,9 @@ head 변경, resize는 모든 fraction을 유지하므로, 고른 cut에서의 A
 자기 크기를 유지하고 fraction을 받지 않는다. minimum 아래의 결과는 아래와 같이 던지며,
 던지면 아무것도 바뀌지 않는다.
 
-node의 minimum은 재귀적이며 head와 corridor를 고정 비용으로 센다. 카드는 `minSize`와
+node의 minimum은 재귀적이며 head와 corridor를 고정 비용으로 센다. 카드는 최소 크기와
 `y`에서 그 사각형 안에 그려지는 head를 필요로 하고, px 크기를 가진 카드는 그 크기와
-`minSize` 가운데 작은 것을, px 크기를 가진 `fixed` 카드는 그 크기와 전에 가졌던 크기
+최소 크기 가운데 작은 것을, px 크기를 가진 `fixed` 카드는 그 크기와 전에 가졌던 크기
 가운데 작은 것을, 다른 `fixed` 카드는 그려진 크기를, box는 그 inner node가 필요로 하는
 것을, cut은 자기 축에서 kid의 필요와 그 사이 corridor의 합을, 가로 축에서 kid 필요의
 최댓값을 필요로 한다.
@@ -446,7 +446,7 @@ operation 뒤에 사각형이 바뀐 모든 카드와 box를 판정하고, 필�
 box는 그 안의 node가 필요보다 작을 때만 필요보다 작으므로, 이 문구는 자리가 없는
 node를 가리키고, box 안의 content card를 box보다 먼저 가리킨다. 카드는 content의
 크기로 가리킨다. 그 사각형 안에 그려지는 head를 가질 크기와 필요에서 빼므로, 그
-필요는 `minSize`나 px 크기다. box는 그 안의 어떤 node도 필요보다 작지 않을 때 그
+필요는 최소 크기나 px 크기다. box는 그 안의 어떤 node도 필요보다 작지 않을 때 그
 사각형과 필요로 가리킨다.
 
 모든 operation은 건드리는 node 수에 선형이다. tree는 각 id에서 그 node로, 각
@@ -534,11 +534,11 @@ workbench는 모든 layout operation을 [크기 규칙](../../../docs/spec/group
 - 카드 수 `n`은 레이아웃의 카드 수다.
 - `rows * columns`가 `n` 또는 `n + 1`이 되도록 `rows`와 `columns`를 고른다.
   `n + 1`을 고르면 격자를 채우도록 빈 카드 하나를 더한다.
-- 그 후보 중 셀이 양 축에서 `minSize` 이상인 것만 남기고, 셀이 정사각형에 가장
+- 그 후보 중 셀이 양 축에서 최소 크기 이상인 것만 남기고, 셀이 정사각형에 가장
   가까운 것을 고른다. 동률이면 빈 카드가 없는 후보를 고른다.
 - 카드는 읽는 순서대로 채운다. 첫 행을 왼쪽에서 오른쪽으로, 그다음 행을 이어서 채운다.
 - 모든 셀은 같은 그려진 크기다.
-- 어떤 후보도 모든 셀을 `minSize` 이상으로 두지 못하면 `arrange("even")`은 false를
+- 어떤 후보도 모든 셀을 최소 크기 이상으로 두지 못하면 `arrange("even")`은 false를
   반환하고 아무것도 바꾸지 않는다.
 
 격자는 평면 크기에 따라 정해진다. 평면이 넓을수록 열이 많고, 평면이 높을수록 행이 많다.
@@ -592,7 +592,7 @@ grid.move("terminal", "browser", "right");      // 거절되면 false 이고 아
 새 카드에 주므로 `left` 와 `top` 은 두 구간을 맞바꾼다. id 는 맞바꾸지 않는다.
 거부된 split은 throw하고 아무것도 바꾸지 않는다. 모르는 축이나 쪽, layout이 가진 id,
 모르는 카드나 `fixed` 카드, cut의 corridor보다 넓지 않게 그려진 카드(`card <id> would
-be 0x<h>, below its minimum <m>x<m>`, `y`에서는 `<w>x0`. `minSize`가 0이면 `card <id> would be
+be 0x<h>, below its minimum <mw>x<mh>`, `y`에서는 `<w>x0`. 최소 크기가 0이면 `card <id> would be
 <w>x<h> and have no area`), 그리고 node를 최소보다 작게
 그리는 cut이며, 마지막은 그런 가장 깊은 node를 가리킨다.
 
@@ -648,7 +648,8 @@ share를 받지 않는다. fixed 카드를 담은 cut이나 box는 다른 kid처
 | 옵션 | 기본값 | 의미 |
 | --- | --- | --- |
 | `gap` | `24` | 카드 사이의 통로, px. 그 절반이 모든 안쪽 가장자리를 들여쓰고 외곽선의 `pad` 가 된다. |
-| `minSize` | `96` | 카드 변의 최소 길이, px. |
+| `minWidth` | `96` | 카드 너비의 최소 길이, px. |
+| `minHeight` | `96` | 카드 높이의 최소 길이, px. |
 | `grabSize` | `11` | 잡는 영역의 최소 크기, px. `gap` 과 별개이므로 `gap: 0` 에서도 끌 수 있다. |
 | `snap` | `"merge"` | 끌린 경계가 거의 만난 선에 내려앉고, 둘은 그때부터 한 선이다. `"off"` 면 내려앉지 않는다. |
 | `frames` | `"corridor"` | box의 프레임이 왼쪽, 오른쪽, 아래쪽에서 차지하는 것 (R5). `"none"` 이면 아무것도 차지하지 않는다. |
@@ -679,7 +680,7 @@ share를 받지 않는다. fixed 카드를 담은 cut이나 box는 다른 kid처
 | `group(target, side, node, {box, data?, head})` | target 자리에 head를 가진 box를 놓고 그 안에서 target 옆에 node를 더하며, 한 번 판정한다 ([add and remove](#add-and-remove)) |
 | `crossings(card)`, `cardsCrossing(axis, line)` | 카드가 가로지르는 선, 그리고 선을 가로지르는 카드 |
 | `lines(axis)`, `toJSON()`, `Soksak.from(state, options?)`, `checkState(state)`, `replace(state)` | 검사와 상태 |
-| `gap`, `minSize`, `grabSize`, `snapDistance`, `snap`, `frames` | 옵션. 생성 후에도 읽고 쓸 수 있다 |
+| `gap`, `minWidth`, `minHeight`, `grabSize`, `snapDistance`, `snap`, `frames` | 옵션. 생성 후에도 읽고 쓸 수 있다 |
 
 축을 받는 모든 메서드는 `"x"` 나 `"y"` 가 아닌 값을 거절한다. 방향을 받는 모든
 메서드는 `left`, `right`, `top`, `bottom` 이 아닌 값을 거절한다. 거절은 아무것도

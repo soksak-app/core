@@ -8,7 +8,7 @@ import test from "node:test";
 import { Soksak } from "soksak";
 import { readGroupTree } from "../group-tree.js";
 
-const OPTIONS = { gap: 12, minSize: 96, head: 28 };
+const OPTIONS = { gap: 12, minWidth: 96, minHeight: 96, head: 28 };
 const WIDTH = 1600;
 const HEIGHT = 1200;
 const SIDES = ["left", "right", "top", "bottom"];
@@ -44,7 +44,7 @@ function breach(tree, grid) {
   const stored = tree.stored();
   let read;
   try {
-    read = readGroupTree(structuredClone(stored), OPTIONS, new Soksak(undefined, { gap: OPTIONS.gap, minSize: OPTIONS.minSize, width: WIDTH, height: HEIGHT }));
+    read = readGroupTree(structuredClone(stored), OPTIONS, new Soksak(undefined, { gap: OPTIONS.gap, minWidth: OPTIONS.minWidth, minHeight: OPTIONS.minHeight, width: WIDTH, height: HEIGHT }));
   } catch (error) {
     return `the stored layout is refused: ${error.message}`;
   }
@@ -111,7 +111,7 @@ function step(tree, grid, next) {
 for (let seed = 1; seed <= SEEDS; seed++) {
   test(`group form holds after random operations, seed ${seed}`, { timeout: 20000 }, () => {
     const next = random(seed);
-    const grid = new Soksak(undefined, { gap: OPTIONS.gap, minSize: OPTIONS.minSize, width: WIDTH, height: HEIGHT });
+    const grid = new Soksak(undefined, { gap: OPTIONS.gap, minWidth: OPTIONS.minWidth, minHeight: OPTIONS.minHeight, width: WIDTH, height: HEIGHT });
     const tree = readGroupTree({ state: { root: { card: "card-1" } },
       leader: "card-1", lastCard: 1 }, OPTIONS, grid);
     const done = [];

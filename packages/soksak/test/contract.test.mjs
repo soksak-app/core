@@ -94,11 +94,12 @@ test("a size that is no size is refused, and a card spanning two slots takes one
 test("the options refuse a value that is not one, at construction and after", () => {
   for (const bad of [-1, NaN, Infinity]) {
     const grid = new Soksak(undefined, {
-      width: bad, height: bad, gap: bad, minSize: bad,
+      width: bad, height: bad, gap: bad, minWidth: bad, minHeight: bad,
       grabSize: bad, snapDistance: bad,
     });
     assert.equal(grid.gap, 24, `gap fell back from ${bad}`);
-    assert.equal(grid.minSize, 96, `minSize fell back from ${bad}`);
+    assert.equal(grid.minWidth, 96, `minWidth fell back from ${bad}`);
+    assert.equal(grid.minHeight, 96, `minHeight fell back from ${bad}`);
     assert.equal(grid.grabSize, 11, `grabSize fell back from ${bad}`);
     assert.equal(grid.snapDistance, 7, `snapDistance fell back from ${bad}`);
     assert.equal(grid.width, 0, `width fell back from ${bad}`);
@@ -233,23 +234,24 @@ test("outline's radius follows pad, and it reports its corners", () => {
 
 test("the options take every value that is one", () => {
   // Zero is a size, and the defaults are what the layout specification states.
-  const zero = new Soksak(undefined, { width: W, height: H, minSize: 0, gap: 0 });
-  assert.equal(zero.minSize, 0, "a minimum of nothing is a minimum");
+  const zero = new Soksak(undefined, { width: W, height: H, minWidth: 0, minHeight: 0, gap: 0 });
+  assert.equal(zero.minWidth, 0, "a minimum of nothing is a minimum");
+  assert.equal(zero.minHeight, 0, "a minimum of nothing is a minimum");
   assert.equal(zero.gap, 0);
   assert.ok(zero.split("card", "x"), "and nothing is too small to cut");
 
   const plain = new Soksak(undefined, { width: W, height: H });
   assert.deepEqual(
-    [plain.gap, plain.minSize, plain.grabSize, plain.snapDistance, plain.snap],
-    [24, 96, 11, 7, "merge"],
+    [plain.gap, plain.minWidth, plain.minHeight, plain.grabSize, plain.snapDistance, plain.snap],
+    [24, 96, 96, 11, 7, "merge"],
     "the defaults the layout specification states",
   );
   const named = new Soksak(undefined, {
-    width: W, height: H, gap: 8, minSize: 20, grabSize: 3, snapDistance: 2, snap: "off",
+    width: W, height: H, gap: 8, minWidth: 20, minHeight: 20, grabSize: 3, snapDistance: 2, snap: "off",
   });
   assert.deepEqual(
-    [named.gap, named.minSize, named.grabSize, named.snapDistance, named.snap],
-    [8, 20, 3, 2, "off"],
+    [named.gap, named.minWidth, named.minHeight, named.grabSize, named.snapDistance, named.snap],
+    [8, 20, 20, 3, 2, "off"],
     "and a named value is kept",
   );
 });
@@ -286,7 +288,7 @@ test("centring the plane's border changes nothing, and centring a boundary halve
 
   // An interior boundary is centred between the two lines beside it, so the two
   // cards it separates come out the same width.
-  const wide = new Soksak(undefined, { width: 1200, height: 800, gap: 0, minSize: 0 });
+  const wide = new Soksak(undefined, { width: 1200, height: 800, gap: 0, minWidth: 0, minHeight: 0 });
   wide.split("card", "x");
   wide.moveBoundary("x", 1, 900);
   assert.equal(wide.centerBoundary("x", 1), 600, "centred between the borders");
@@ -304,7 +306,7 @@ test("a card cannot be inserted at the size of the plane or more", () => {
       width: 100 + (seed % 1400),
       height: 100 + (seed % 900),
       gap: seed % 40,
-      minSize: seed % 120,
+      minWidth: seed, minHeight: seed % 120,
     });
     const ids = ["card"];
     let r = seed * 7919 + 3;
@@ -343,13 +345,13 @@ test("a card cannot be inserted at the size of the plane or more", () => {
   assert.ok(refused > 1000, `and the sweep reached ${refused} of them`);
 
   // The check refuses only what it names: a plane with the room still takes one.
-  const grid = new Soksak(undefined, { width: 1200, height: 800, gap: 24, minSize: 0 });
+  const grid = new Soksak(undefined, { width: 1200, height: 800, gap: 24, minWidth: 0, minHeight: 0 });
   grid.split("card", "x");
   assert.ok(grid.insertAt("x", 0, { size: 40, id: "narrow" }), "a size the plane holds");
 });
 
 test("replace updates the canonical arrangement without replacing the grid", () => {
-  const grid = new Soksak(undefined, { width: 1200, height: 800, minSize: 0 });
+  const grid = new Soksak(undefined, { width: 1200, height: 800, minWidth: 0, minHeight: 0 });
   const first = grid.card("card");
   const next = grid.split("card", "x", { id: "lower", data: { program: "lower" } });
   assert.equal(next, "lower");

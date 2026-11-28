@@ -80,7 +80,7 @@ func (s *Shell) planSpace() (planSpace, error) {
 	if s.plane == nil || s.opened() == nil || s.browsing {
 		return planSpace{refusal: fmt.Sprintf("window %s shows no space", s.options.Name)}, nil
 	}
-	minimum := &planSize{Width: s.plane.MinSize(), Height: s.plane.MinSize()}
+	minimum := &planSize{Width: s.plane.MinWidth(), Height: s.plane.MinHeight()}
 	type placed struct {
 		card layout.Card
 		rect layout.Rect
@@ -136,9 +136,13 @@ func (s *Shell) planSpace() (planSpace, error) {
 	space.measure = func(tree *planNode) ([]planFrame, error) {
 		var frames []planFrame
 		err := s.planes.Probe(func() error {
-			kept := s.plane.MinSize()
-			s.plane.SetMinSize(0)
-			defer s.plane.SetMinSize(kept)
+			keptWidth, keptHeight := s.plane.MinWidth(), s.plane.MinHeight()
+			s.plane.SetMinWidth(0)
+			s.plane.SetMinHeight(0)
+			defer func() {
+				s.plane.SetMinWidth(keptWidth)
+				s.plane.SetMinHeight(keptHeight)
+			}()
 			return s.planes.Arrange(func(issue func() string) error {
 				leaves := planLeaves(tree)
 				ids := make([]string, len(leaves))

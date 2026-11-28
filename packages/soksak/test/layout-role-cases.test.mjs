@@ -75,7 +75,7 @@ test("varied layout cases cover the declared input classes and operation outcome
   assert.deepEqual(unique("width"), [320, 640, 1730]);
   assert.deepEqual(unique("height"), [180, 900, 1440]);
   assert.deepEqual(unique("gap"), [0, 17, 64]);
-  assert.deepEqual(unique("minSize"), [24, 96, 160]);
+  assert.deepEqual(unique("minWidth"), [24, 96, 160]);
   assert.deepEqual(unique("snap"), ["merge", "off"]);
   assert.deepEqual(unique("snapDistance"), [3, 29]);
   assert.deepEqual(unique("grabSize"), [7, 23]);
@@ -90,8 +90,8 @@ test("varied layout cases cover the declared input classes and operation outcome
 });
 
 test("layout option changes affect geometry and refusal decisions", { timeout: 3000 }, () => {
-  const plain = new Soksak(undefined, { width: 320, height: 180, gap: 0, minSize: 24 });
-  const crowded = new Soksak(undefined, { width: 320, height: 180, gap: 64, minSize: 160 });
+  const plain = new Soksak(undefined, { width: 320, height: 180, gap: 0, minWidth: 24, minHeight: 24 });
+  const crowded = new Soksak(undefined, { width: 320, height: 180, gap: 64, minWidth: 160, minHeight: 160 });
   assert.equal(plain.split("card", "x", { id: "other" }), "other");
   assert.throws(() => crowded.split("card", "x", { id: "other" }), { message: "card card would be 128x180, below its minimum 160x160" });
   const before = plain.rect("card").w;
@@ -99,7 +99,7 @@ test("layout option changes affect geometry and refusal decisions", { timeout: 3
   assert.ok(plain.rect("card").w < before);
   const rows = { root: { cut: "y", kids: [{ share: 0.5, node: { cut: "x", kids: [{ share: 0.5, node: { card: "a" } }, { share: 0.5, node: { card: "b" } }] } }, { share: 0.5, node: { cut: "x", kids: [{ share: 0.75, node: { card: "under" } }, { share: 0.25, node: { card: "right" } }] } }] } };
   for (const [snap, snapDistance, expected] of [["merge", 29, 240], ["merge", 3, 220], ["off", 29, 220]]) {
-    const grid = new Soksak(rows, { width: 320, height: 180, gap: 0, minSize: 24, snap, snapDistance, grabSize: 23 });
+    const grid = new Soksak(rows, { width: 320, height: 180, gap: 0, minWidth: 24, minHeight: 24, snap, snapDistance, grabSize: 23 });
     assert.equal(grid.dividers().find((divider) => divider.axis === "x").w, 23);
     grid.grabSize = 7;
     assert.equal(grid.dividers().find((divider) => divider.axis === "x").w, 7);

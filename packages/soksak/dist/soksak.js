@@ -79,16 +79,31 @@ export class Soksak {
         if (this.list.length)
             this.derive();
     }
-    /** Minimum drawn size of a card on either axis. */
-    get minSize() {
-        return this.min;
+    /** Minimum drawn width of a card, in px. */
+    get minWidth() {
+        return this.minW;
     }
     /** Assigning it clears the values cached against the previous one. */
-    set minSize(px) {
+    set minWidth(px) {
         if (!Number.isFinite(px) || px < 0)
             return;
-        this.min = px;
+        this.minW = px;
         this.splitMemo.clear();
+    }
+    /** Minimum drawn height of a card, in px. */
+    get minHeight() {
+        return this.minH;
+    }
+    /** Assigning it clears the values cached against the previous one. */
+    set minHeight(px) {
+        if (!Number.isFinite(px) || px < 0)
+            return;
+        this.minH = px;
+        this.splitMemo.clear();
+    }
+    /** The minimum drawn size of a card along axis: its width on x, its height on y. */
+    minOn(axis) {
+        return axis === 'x' ? this.minW : this.minH;
     }
     /** Smallest grab area of a boundary, in px. */
     get grabSize() {
@@ -129,7 +144,7 @@ export class Soksak {
         this.snapMode = mode;
     }
     constructor(state, options = {}) {
-        var _a, _b, _c, _d, _e, _f, _g, _h;
+        var _a, _b, _c, _d, _e, _f, _g, _h, _j;
         /** The state: the slicing tree of the plane. */
         this.root = { card: 'card', fixed: false };
         // Derived from the tree by `derive` after every change.
@@ -170,27 +185,29 @@ export class Soksak {
         // default: each layout option is optional and documented with this default in SoksakOptions.
         this.gap = (_a = options.gap) !== null && _a !== void 0 ? _a : 24;
         // default: documented in SoksakOptions.
-        const min = (_b = options.minSize) !== null && _b !== void 0 ? _b : 96;
-        this.min = Number.isFinite(min) && min >= 0 ? min : 96;
+        const minW = (_b = options.minWidth) !== null && _b !== void 0 ? _b : 96;
+        this.minW = Number.isFinite(minW) && minW >= 0 ? minW : 96;
+        const minH = (_c = options.minHeight) !== null && _c !== void 0 ? _c : 96;
+        this.minH = Number.isFinite(minH) && minH >= 0 ? minH : 96;
         // Every option is checked the same way. A number that is not one puts NaN
         // into every rect the plane computes, and the elements then carry a length
         // the CSSOM discards.
         this.grab = 11;
         // default: documented in SoksakOptions.
-        this.grabSize = (_c = options.grabSize) !== null && _c !== void 0 ? _c : 11;
+        this.grabSize = (_d = options.grabSize) !== null && _d !== void 0 ? _d : 11;
         this.snapAt = 7;
         // default: documented in SoksakOptions.
-        this.snapDistance = (_d = options.snapDistance) !== null && _d !== void 0 ? _d : 7;
+        this.snapDistance = (_e = options.snapDistance) !== null && _e !== void 0 ? _e : 7;
         this.snapMode = 'merge';
         // default: documented in SoksakOptions.
-        this.snap = (_e = options.snap) !== null && _e !== void 0 ? _e : 'merge';
+        this.snap = (_f = options.snap) !== null && _f !== void 0 ? _f : 'merge';
         // default: documented in SoksakOptions.
-        this.frameAt = frameMode((_f = options.frames) !== null && _f !== void 0 ? _f : 'corridor');
+        this.frameAt = frameMode((_g = options.frames) !== null && _g !== void 0 ? _g : 'corridor');
         // default: documented in SoksakOptions.
         this.w = 0;
         this.h = 0;
         // default: a plane made before its host has a size starts empty; `resize` sets it.
-        this.resize((_g = options.width) !== null && _g !== void 0 ? _g : 0, (_h = options.height) !== null && _h !== void 0 ? _h : 0);
+        this.resize((_h = options.width) !== null && _h !== void 0 ? _h : 0, (_j = options.height) !== null && _j !== void 0 ? _j : 0);
         if (state) {
             checkState(state);
             this.load(state);
@@ -283,9 +300,9 @@ export class Soksak {
      * other kids by their fractions. A kid gets at least the costs inside it, its
      * own corridors, px sizes, frames and heads, and the others share what is left.
      * A fixed card with a px size is a cost of its level and keeps it while the
-     * room holds the costs and one `minSize` for the kids that share; the px sizes
+     * room holds the costs and one the minimum for the kids that share; the px sizes
      * of the kids that share are scaled by one factor to leave the kids that take a
-     * fraction one `minSize`; when no kid takes a fraction, they divide the room in
+     * fraction one the minimum; when no kid takes a fraction, they divide the room in
      * their proportion. Null when the room does not hold the costs of the kids.
      */
     kidSizes(node, room, unit) {
@@ -303,12 +320,12 @@ export class Soksak {
             return null;
         const sharingAny = held.some((kept) => kept === null);
         const costSum = costs.reduce((a, c) => a + c, 0);
-        // The fixed cards keep their px sizes while the room holds them, the corridors and the costs, and one minSize for the kids that share:
+        // The fixed cards keep their px sizes while the room holds them, the corridors and the costs, and one minimum for the kids that share:
         // a corridor or a cost that an operation adds or removes is paid by the kids that share. Only a room that does not hold them scales
         // the fixed cards, by one factor; a cut of fixed cards alone divides the room in their proportion.
         let fixedScale = 1;
         if (fixedAsked > 0) {
-            const need = Math.max(this.min, costSum);
+            const need = Math.max(this.minOn(node.cut), costSum);
             if (!sharingAny && asked === 0)
                 fixedScale = Math.max(0, free) / fixedAsked;
             else if (free - fixedAsked < need)
@@ -316,14 +333,14 @@ export class Soksak {
         }
         free -= fixedAsked * fixedScale;
         // The px sizes of the kids that share are scaled by one factor, so their proportions survive, to leave the kids that take a fraction
-        // one minSize, which does not count the costs inside them; only a room that does not hold those costs scales them further. Without a
+        // one minimum, which does not count the costs inside them; only a room that does not hold those costs scales them further. Without a
         // kid that takes a fraction, they divide the room in their proportion.
         let scale = 1;
         if (asked > 0 && !sharingAny)
             scale = Math.max(0, free) / asked;
         if (asked > 0 && sharingAny) {
-            if (free - asked < this.min)
-                scale = Math.max(0, free - Math.min(this.min, Math.max(0, free))) / asked;
+            if (free - asked < this.minOn(node.cut))
+                scale = Math.max(0, free - Math.min(this.minOn(node.cut), Math.max(0, free))) / asked;
             if (free - asked * scale < costSum)
                 scale = Math.max(0, free - costSum) / asked;
         }
@@ -790,7 +807,7 @@ export class Soksak {
     }
     get plane() {
         return {
-            xs: this.xs, ys: this.ys, cards: this.list, width: this.w, height: this.h, gap: this.gap, minSize: this.min,
+            xs: this.xs, ys: this.ys, cards: this.list, width: this.w, height: this.h, gap: this.gap, minWidth: this.minW, minHeight: this.minH,
             frames: this.cardFrames, unit: this.w > 0 && this.h > 0 ? this.unit : undefined,
             at: this.moved || !this.linesAt ? undefined : this.linesAt,
         };
@@ -919,7 +936,7 @@ export class Soksak {
         return Number.isInteger(line) && line >= 1 && line <= this.arr(axis).length - 2;
     }
     /**
-     * The px range a boundary may move within while every card keeps `minSize`.
+     * The px range a boundary may move within while every card keeps the minimum.
      *
      * The range extends to the neighbouring lines, each the edge of a card. When the cards on both sides need more than the plane
      * holds, `lo` and `hi` are equal rather than inverted.
@@ -964,9 +981,9 @@ export class Soksak {
             if (isBox(node))
                 return loses(node.inner);
             // A drag sets the size of a card that the person moves, a fixed card or one that declares a px size included, so a card
-            // can lose down to `minSize` and the heads inside it.
+            // can lose down to the minimum and the heads inside it.
             if (isCard(node))
-                return Math.max(0, drawn(node) - this.min - (axis === 'y' ? this.headsAbove(node.card) : 0));
+                return Math.max(0, drawn(node) - this.minOn(axis) - (axis === 'y' ? this.headsAbove(node.card) : 0));
             if (!isCut(node) || this.heldOf(node, axis, this.unit) !== null)
                 return Math.max(0, drawn(node) - need(node, axis));
             if (node.cut !== axis)
@@ -1071,7 +1088,7 @@ export class Soksak {
                 cut.kids[n].share = (Math.max(0, want[n]) / pool) * shared;
         });
         this.changed();
-        // A move that leaves a card with no area changes nothing: the range lets a card reach `minSize`, and a `minSize` of 0 is
+        // A move that leaves a card with no area changes nothing: the range lets a card reach the minimum, and a the minimum of 0 is
         // no area.
         if (!this.hasArea()) {
             this.restore(kept);
@@ -1106,9 +1123,9 @@ export class Soksak {
      * and removes every split and merge (packages/soksak/docs/layout.md#even-arrangement).
      * The grid has `rows * columns` equal to the card count `n` or `n + 1`; one
      * empty card is added when `n + 1` is chosen. Among the grids whose cells are at
-     * least `minSize` on both axes, the one whose cell is closest to square is taken,
+     * least the minimum on both axes, the one whose cell is closest to square is taken,
      * and a tie goes to the grid without an empty card. Returns false, and changes
-     * nothing, when no grid keeps every cell at least `minSize`.
+     * nothing, when no grid keeps every cell at least the minimum.
      */
     arrange(mode) {
         if (mode !== 'even')
@@ -1128,7 +1145,7 @@ export class Soksak {
                     continue;
                 const cellW = cellSize(columns, this.w);
                 const cellH = cellSize(rows, this.h);
-                if (cellW < this.min || cellH < this.min)
+                if (cellW < this.minW || cellH < this.minH)
                     continue;
                 const skew = Math.abs(Math.log(cellW / cellH));
                 const better = !best ||
@@ -1411,10 +1428,10 @@ export class Soksak {
                 }
                 if (node.fixed)
                     return along(extentOf(node), axis);
-                // A card with a px size below `minSize` needs that size: it is drawn at it while the plane holds the sizes.
+                // A card with a px size below the minimum needs that size: it is drawn at it while the plane holds the sizes.
                 if (px !== undefined)
-                    return Math.min(px, this.min) + heads;
-                return this.min + heads;
+                    return Math.min(px, this.minOn(axis)) + heads;
+                return this.minOn(axis) + heads;
             }
             const kids = node.kids.map((kid) => need(kid.node, axis));
             if (node.cut !== axis)
@@ -1430,8 +1447,8 @@ export class Soksak {
      * the depth-first order of the tree, a box after the nodes inside it. The
      * rectangle of a card is its own, that of a box the extent of the cards inside
      * it. The minimum of a node is recursive: a card
-     * needs `minSize` and on y the heads drawn inside its rectangle, a card that
-     * keeps a px size the smaller of that size and `minSize`, a fixed card with a
+     * needs the minimum and on y the heads drawn inside its rectangle, a card that
+     * keeps a px size the smaller of that size and the minimum, a fixed card with a
      * px size the smaller of that size and the size it had, another fixed card the
      * size it is drawn at, a box the minimum of its
      * inner node, a cut along an axis the minimums of its kids and the corridors
@@ -1547,7 +1564,7 @@ export class Soksak {
      * Returns the position to cut a card at.
      *
      * Prefers the unreferenced line nearest the card's centre that leaves both
-     * halves at `minSize`. Otherwise returns a new line at the centre, clamped to
+     * halves at the minimum. Otherwise returns a new line at the centre, clamped to
      * the range where both halves fit. `newLine` takes no existing line.
      */
     cutAt(card, axis, newLine = false) {
@@ -1562,8 +1579,8 @@ export class Soksak {
         const per = own !== null ? own / (a[card[hi]] - a[card[lo]] || 1) : this.sharedExtent(axis);
         const half = halfCorridor(this.plane, axis);
         const mid = (a[card[lo]] + a[card[hi]]) / 2;
-        let lowest = a[card[lo]] + (this.min + cardInset(this.plane, axis, card, 'lo') + half) / per;
-        let highest = a[card[hi]] - (this.min + half + cardInset(this.plane, axis, card, 'hi')) / per;
+        let lowest = a[card[lo]] + (this.minOn(axis) + cardInset(this.plane, axis, card, 'lo') + half) / per;
+        let highest = a[card[hi]] - (this.minOn(axis) + half + cardInset(this.plane, axis, card, 'hi')) / per;
         // Where the halves cannot both have their minimum, the cut is at the centre and the check of the split names the node that it draws
         // below its minimum; a card drawn no wider than the corridor of the cut has no extent for a half.
         if (lowest > highest) {
@@ -1621,7 +1638,7 @@ export class Soksak {
         });
     }
     /**
-     * Whether every card still has the smaller of the size it had and `minSize`.
+     * Whether every card still has the smaller of the size it had and the minimum.
      *
      * A new line adds a gap, taken from the sharing slots, so a split can reduce a
      * card elsewhere on the plane.
@@ -1631,12 +1648,12 @@ export class Soksak {
         if (!this.hasArea(flat))
             return false;
         for (const [id, now] of this.extents(axis)) {
-            // `minSize` applies only to cards present before the change. A new card
+            // the minimum applies only to cards present before the change. A new card
             // has the size it was given, and `cutAt` checks the halves of a cut.
             const was = before.get(id);
             if (was === undefined)
                 continue;
-            if (now < Math.min(this.min, was) - 0.01)
+            if (now < Math.min(this.minOn(axis), was) - 0.01)
                 return false;
         }
         return true;
@@ -1732,11 +1749,11 @@ export class Soksak {
             const w = axis === 'x' ? 0 : r.w;
             const h = axis === 'y' ? 0 : r.h - this.headsAbove(id);
             const size = `${Math.round(w)}x${Math.round(h)}`;
-            // A minSize of zero is no minimum to fall below: the refusal is the area that the half would not have.
-            if (this.min === 0)
+            // A minimum of zero is no minimum to fall below: the refusal is the area that the half would not have.
+            if (this.minOn(axis) === 0)
                 throw new Error(`card ${id} would be ${size} and have no area`);
-            const m = String(Math.round(this.min));
-            throw new Error(`card ${id} would be ${size}, below its minimum ${m}x${m}`);
+            const minimum = `${Math.round(this.minW)}x${Math.round(this.minH)}`;
+            throw new Error(`card ${id} would be ${size}, below its minimum ${minimum}`);
         }
         const undo = this.toJSON();
         const leaf = this.leaves.get(id);
@@ -1931,7 +1948,7 @@ export class Soksak {
      *
      * Returns the new card's id, or null when a card spans the boundary, the line
      * is no seam of the root, the size is invalid, or the result would leave a
-     * card with no area or below the size it had and `minSize`.
+     * card with no area or below the size it had and the minimum.
      */
     insertAt(axis, line, init) {
         if (this.noAxis(axis))

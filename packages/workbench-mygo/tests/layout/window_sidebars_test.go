@@ -70,7 +70,7 @@ func TestASidebarWithoutRoomDocksAtTheLargestFittingSize(t *testing.T) {
 	if top.Height == nil || *top.Height <= 0 || *top.Height >= 190 {
 		t.Fatalf("the top sidebar is not docked at a reduced size: %+v", top)
 	}
-	minimum := grid.MinSize()
+	minimum := grid.MinWidth()
 	for _, id := range []string{"main", "second", "third", "fourth", "fifth"} {
 		rect := grid.Rects()[id]
 		if rect.H < minimum-0.5 || rect.W < minimum-0.5 {

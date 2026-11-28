@@ -529,7 +529,12 @@ func (s *Shell) loadSpace(project *projectRecord) error {
 	if s.plane != nil {
 		width, height = s.plane.Width(), s.plane.Height()
 	}
-	grid, err := layout.New(nil, layout.Options{Gap: &gap, Width: &width, Height: &height})
+	// The smallest drawn card keeps the grab width of its active tab in its head (docs/spec/groups.md#minimum-size).
+	minWidth, err := s.options.Declared.CardMinimumWidth()
+	if err != nil {
+		return fmt.Errorf("space %s: %w", space.ID, err)
+	}
+	grid, err := layout.New(nil, layout.Options{Gap: &gap, MinWidth: &minWidth, Width: &width, Height: &height})
 	if err != nil {
 		return fmt.Errorf("space %s: %w", space.ID, err)
 	}

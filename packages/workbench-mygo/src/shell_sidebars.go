@@ -139,7 +139,7 @@ func (s *Shell) presentCard(id string, data *layout.CardData, rect layout.Rect) 
 	}
 	sizes := s.sidebarSizes()
 	return layout.PresentSidebars(requested, rect, layout.SidebarMetrics{Header: float64(s.metrics.headH), Footer: float64(s.metrics.footH),
-		Border: float64(s.palette.BorderWidth), Divider: s.sidebars.divider, Minimum: s.plane.MinSize(), SidebarMinimum: sizes.Min},
+		Border: float64(s.palette.BorderWidth), Divider: s.sidebars.divider, Minimum: layout.AxisSize{Width: s.plane.MinWidth(), Height: s.plane.MinHeight()}, SidebarMinimum: sizes.Min},
 		s.operated[id])
 }
 

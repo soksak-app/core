@@ -7,7 +7,7 @@ test("a resize re-expresses the proportions and never rewrites them", () => {
   // Both axes declare a size, so a plane that cannot hold either one is the
   // scale at which a rewriting implementation has something to rewrite.
   const state = { root: { cut: "x", kids: [{ share: 0.2, node: { card: "side", fixed: true, width: 190 } }, { share: 0.39999999999999997, node: { cut: "y", kids: [{ share: 0.3, node: { card: "head", height: 200 } }, { share: 0.7, node: { card: "body" } }] } }, { share: 0.4, node: { card: "rail", fixed: true, width: 210 } }] } };
-  const grid = new Soksak(state, { width: 900, height: 634, gap: 24, minSize: 96 });
+  const grid = new Soksak(state, { width: 900, height: 634, gap: 24, minWidth: 96, minHeight: 96 });
   const was = [...grid.rects()];
   const xs = grid.lines("x"), ys = grid.lines("y");
 

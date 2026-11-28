@@ -60,7 +60,7 @@ func TestAnArrivingBoxKeepsTheSharesOfItsInnerNode(t *testing.T) {
 		t.Fatal(err)
 	}
 	gap, minimum, width, height := 24.0, 96.0, 1200.0, 800.0
-	grid, err := layout.New(&state, layout.Options{Gap: &gap, MinSize: &minimum, Width: &width, Height: &height})
+	grid, err := layout.New(&state, layout.Options{Gap: &gap, MinWidth: &minimum, MinHeight: &minimum, Width: &width, Height: &height})
 	if err != nil {
 		t.Fatal(err)
 	}

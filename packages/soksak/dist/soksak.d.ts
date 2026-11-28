@@ -34,8 +34,10 @@ export type FrameMode = 'corridor' | 'none';
 export interface SoksakOptions {
     /** Gap between two cards, in px. Half of it insets every inner edge. Default 24. */
     gap?: number;
-    /** Smallest card edge, in px. Splitting, dragging and resizing all respect it. Default 96. */
-    minSize?: number;
+    /** Smallest card width, in px. Splitting, dragging and resizing all respect it. Default 96. */
+    minWidth?: number;
+    /** Smallest card height, in px. Splitting, dragging and resizing all respect it. Default 96. */
+    minHeight?: number;
     /** Smallest hit area, in px. Independent of `gap` so a zero gap is still draggable. Default 11. */
     grabSize?: number;
     /** How close a dragged boundary must come to a neighbour to snap onto it, in px. Default 7. */
@@ -86,11 +88,18 @@ export declare class Soksak {
     /** Gap between two cards, in px. Clamped to 0; a negative value overlaps cards. */
     get gap(): number;
     set gap(px: number);
-    private min;
-    /** Minimum drawn size of a card on either axis. */
-    get minSize(): number;
+    private minW;
+    private minH;
+    /** Minimum drawn width of a card, in px. */
+    get minWidth(): number;
     /** Assigning it clears the values cached against the previous one. */
-    set minSize(px: number);
+    set minWidth(px: number);
+    /** Minimum drawn height of a card, in px. */
+    get minHeight(): number;
+    /** Assigning it clears the values cached against the previous one. */
+    set minHeight(px: number);
+    /** The minimum drawn size of a card along axis: its width on x, its height on y. */
+    private minOn;
     private grab;
     /** Smallest grab area of a boundary, in px. */
     get grabSize(): number;
@@ -140,9 +149,9 @@ export declare class Soksak {
      * other kids by their fractions. A kid gets at least the costs inside it, its
      * own corridors, px sizes, frames and heads, and the others share what is left.
      * A fixed card with a px size is a cost of its level and keeps it while the
-     * room holds the costs and one `minSize` for the kids that share; the px sizes
+     * room holds the costs and one the minimum for the kids that share; the px sizes
      * of the kids that share are scaled by one factor to leave the kids that take a
-     * fraction one `minSize`; when no kid takes a fraction, they divide the room in
+     * fraction one the minimum; when no kid takes a fraction, they divide the room in
      * their proportion. Null when the room does not hold the costs of the kids.
      */
     private kidSizes;
@@ -286,7 +295,7 @@ export declare class Soksak {
      */
     hasBoundary(axis: Axis, line: number): boolean;
     /**
-     * The px range a boundary may move within while every card keeps `minSize`.
+     * The px range a boundary may move within while every card keeps the minimum.
      *
      * The range extends to the neighbouring lines, each the edge of a card. When the cards on both sides need more than the plane
      * holds, `lo` and `hi` are equal rather than inverted.
@@ -329,9 +338,9 @@ export declare class Soksak {
      * and removes every split and merge (packages/soksak/docs/layout.md#even-arrangement).
      * The grid has `rows * columns` equal to the card count `n` or `n + 1`; one
      * empty card is added when `n + 1` is chosen. Among the grids whose cells are at
-     * least `minSize` on both axes, the one whose cell is closest to square is taken,
+     * least the minimum on both axes, the one whose cell is closest to square is taken,
      * and a tie goes to the grid without an empty card. Returns false, and changes
-     * nothing, when no grid keeps every cell at least `minSize`.
+     * nothing, when no grid keeps every cell at least the minimum.
      */
     arrange(mode: 'even'): boolean;
     /**
@@ -418,8 +427,8 @@ export declare class Soksak {
      * the depth-first order of the tree, a box after the nodes inside it. The
      * rectangle of a card is its own, that of a box the extent of the cards inside
      * it. The minimum of a node is recursive: a card
-     * needs `minSize` and on y the heads drawn inside its rectangle, a card that
-     * keeps a px size the smaller of that size and `minSize`, a fixed card with a
+     * needs the minimum and on y the heads drawn inside its rectangle, a card that
+     * keeps a px size the smaller of that size and the minimum, a fixed card with a
      * px size the smaller of that size and the size it had, another fixed card the
      * size it is drawn at, a box the minimum of its
      * inner node, a cut along an axis the minimums of its kids and the corridors
@@ -437,7 +446,7 @@ export declare class Soksak {
      * Returns the position to cut a card at.
      *
      * Prefers the unreferenced line nearest the card's centre that leaves both
-     * halves at `minSize`. Otherwise returns a new line at the centre, clamped to
+     * halves at the minimum. Otherwise returns a new line at the centre, clamped to
      * the range where both halves fit. `newLine` takes no existing line.
      */
     private cutAt;
@@ -456,7 +465,7 @@ export declare class Soksak {
      */
     private hasArea;
     /**
-     * Whether every card still has the smaller of the size it had and `minSize`.
+     * Whether every card still has the smaller of the size it had and the minimum.
      *
      * A new line adds a gap, taken from the sharing slots, so a split can reduce a
      * card elsewhere on the plane.
@@ -565,7 +574,7 @@ export declare class Soksak {
      *
      * Returns the new card's id, or null when a card spans the boundary, the line
      * is no seam of the root, the size is invalid, or the result would leave a
-     * card with no area or below the size it had and `minSize`.
+     * card with no area or below the size it had and the minimum.
      */
     insertAt(axis: Axis, line: number, init: {
         id?: string;

@@ -97,7 +97,7 @@ test("an open sidebar keeps its whole divider input area inside the sidebar", as
 test('presentation folds an insufficient axis and restores expansion without changing saved choices',()=>{
  const requested=Object.fromEntries(['top','bottom','left','right'].map(side=>[side,{set:'first',size:120,collapsed:false}]));
  const before=structuredClone(requested);
- const metrics={header:32,footer:22,border:1,divider:6,minimum:96,sidebarMinimum:120};
+ const metrics={header:32,footer:22,border:1,divider:6,minimum:{width:96,height:96},sidebarMinimum:120};
  const narrow=model.presentSidebars(requested,{w:984,h:343.5},metrics);
  // The height space of 191.5 cannot hold two 120 sidebars even at the minimum size, so the upper one opens at 120 and only the lower one collapses.
  assert.equal(narrow.top.collapsed,false);
@@ -117,7 +117,7 @@ test('presentation folds an insufficient axis and restores expansion without cha
 
 test('presentation uses the inclusive minimum boundary and rejects invalid geometry',()=>{
  const states={left:{set:'first',size:120,collapsed:false},right:{set:'first',size:120,collapsed:false}};
- const metrics={header:32,footer:22,border:1,divider:6,minimum:96,sidebarMinimum:120};
+ const metrics={header:32,footer:22,border:1,divider:6,minimum:{width:96,height:96},sidebarMinimum:120};
  assert.equal(model.presentSidebars(states,{w:338,h:400},metrics).right.collapsed,false);
  assert.equal(model.presentSidebars(states,{w:337.5,h:400},metrics).left.collapsed,false);
  assert.equal(model.presentSidebars(states,{w:337.5,h:400},metrics).right.collapseReason,'insufficient-width');
@@ -149,7 +149,7 @@ test("a sidebar grip names its side in Korean", () => {
   assert.throws(() => model.sideName("middle"), /unknown sidebar side middle/);
 });
 
-const METRICS = { header: 32, footer: 22, border: 1, divider: 6, minimum: 96, sidebarMinimum: 120 };
+const METRICS = { header: 32, footer: 22, border: 1, divider: 6, minimum: { width: 96, height: 96 }, sidebarMinimum: 120 };
 const open = (size) => ({ set: "first", size, collapsed: false });
 
 test("a side that fits opens although the two sides of its axis do not fit together", () => {

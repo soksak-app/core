@@ -74,30 +74,30 @@
  ]}
 ],
 "present":[
- {"name":"sides that fit keep their sizes","requested":{"left":{"set":"s","size":100,"collapsed":false},"right":{"set":"s","size":100,"collapsed":false}},"rect":{"w":600,"h":400},"metrics":{"header":32,"footer":22,"border":1,"divider":4,"minimum":200,"sidebarMinimum":60},"prefer":{},"returns":{
+ {"name":"sides that fit keep their sizes","requested":{"left":{"set":"s","size":100,"collapsed":false},"right":{"set":"s","size":100,"collapsed":false}},"rect":{"w":600,"h":400},"metrics":{"header":32,"footer":22,"border":1,"divider":4,"minimum":{"width":200,"height":200},"sidebarMinimum":60},"prefer":{},"returns":{
   "left":{"set":"s","size":100,"collapsed":false,"requestedCollapsed":false,"autoCollapsed":false,"collapseReason":null,"shownSize":100},
   "right":{"set":"s","size":100,"collapsed":false,"requestedCollapsed":false,"autoCollapsed":false,"collapseReason":null,"shownSize":100}}},
- {"name":"sides that do not fit scale in proportion while each stays over the minimum","requested":{"left":{"size":300,"collapsed":false},"right":{"size":100,"collapsed":false}},"rect":{"w":402,"h":400},"metrics":{"header":32,"footer":22,"border":1,"divider":4,"minimum":200,"sidebarMinimum":50},"prefer":{},"returns":{
+ {"name":"sides that do not fit scale in proportion while each stays over the minimum","requested":{"left":{"size":300,"collapsed":false},"right":{"size":100,"collapsed":false}},"rect":{"w":402,"h":400},"metrics":{"header":32,"footer":22,"border":1,"divider":4,"minimum":{"width":200,"height":200},"sidebarMinimum":50},"prefer":{},"returns":{
   "left":{"size":300,"collapsed":false,"requestedCollapsed":false,"autoCollapsed":false,"collapseReason":null,"shownSize":150},
   "right":{"size":100,"collapsed":false,"requestedCollapsed":false,"autoCollapsed":false,"collapseReason":null,"shownSize":50}}},
- {"name":"under the minimum only the first side opens","requested":{"left":{"size":300,"collapsed":false},"right":{"size":100,"collapsed":false}},"rect":{"w":322,"h":400},"metrics":{"header":32,"footer":22,"border":1,"divider":4,"minimum":200,"sidebarMinimum":60},"prefer":{},"returns":{
+ {"name":"under the minimum only the first side opens","requested":{"left":{"size":300,"collapsed":false},"right":{"size":100,"collapsed":false}},"rect":{"w":322,"h":400},"metrics":{"header":32,"footer":22,"border":1,"divider":4,"minimum":{"width":200,"height":200},"sidebarMinimum":60},"prefer":{},"returns":{
   "left":{"size":300,"collapsed":false,"requestedCollapsed":false,"autoCollapsed":false,"collapseReason":null,"shownSize":116},
   "right":{"size":100,"collapsed":true,"requestedCollapsed":false,"autoCollapsed":true,"collapseReason":"insufficient-width","shownSize":null}}},
- {"name":"the side operated last opens first","requested":{"left":{"size":300,"collapsed":false},"right":{"size":100,"collapsed":false}},"rect":{"w":322,"h":400},"metrics":{"header":32,"footer":22,"border":1,"divider":4,"minimum":200,"sidebarMinimum":60},"prefer":{"width":"right"},"returns":{
+ {"name":"the side operated last opens first","requested":{"left":{"size":300,"collapsed":false},"right":{"size":100,"collapsed":false}},"rect":{"w":322,"h":400},"metrics":{"header":32,"footer":22,"border":1,"divider":4,"minimum":{"width":200,"height":200},"sidebarMinimum":60},"prefer":{"width":"right"},"returns":{
   "left":{"size":300,"collapsed":true,"requestedCollapsed":false,"autoCollapsed":true,"collapseReason":"insufficient-width","shownSize":null},
   "right":{"size":100,"collapsed":false,"requestedCollapsed":false,"autoCollapsed":false,"collapseReason":null,"shownSize":100}}},
- {"name":"a side that was chosen folded takes a divider of the room","requested":{"left":{"size":100,"collapsed":true},"right":{"size":100,"collapsed":false}},"rect":{"w":306,"h":400},"metrics":{"header":32,"footer":22,"border":1,"divider":4,"minimum":200,"sidebarMinimum":60},"prefer":{},"returns":{
+ {"name":"a side that was chosen folded takes a divider of the room","requested":{"left":{"size":100,"collapsed":true},"right":{"size":100,"collapsed":false}},"rect":{"w":306,"h":400},"metrics":{"header":32,"footer":22,"border":1,"divider":4,"minimum":{"width":200,"height":200},"sidebarMinimum":60},"prefer":{},"returns":{
   "left":{"size":100,"collapsed":true,"requestedCollapsed":true,"autoCollapsed":false,"collapseReason":null,"shownSize":null},
   "right":{"size":100,"collapsed":false,"requestedCollapsed":false,"autoCollapsed":false,"collapseReason":null,"shownSize":100}}},
- {"name":"the height axis counts the head and the foot","requested":{"top":{"size":100,"collapsed":false}},"rect":{"w":600,"h":300},"metrics":{"header":32,"footer":22,"border":1,"divider":4,"minimum":200,"sidebarMinimum":60},"prefer":{},"returns":{
+ {"name":"the height axis counts the head and the foot","requested":{"top":{"size":100,"collapsed":false}},"rect":{"w":600,"h":300},"metrics":{"header":32,"footer":22,"border":1,"divider":4,"minimum":{"width":200,"height":200},"sidebarMinimum":60},"prefer":{},"returns":{
   "top":{"size":100,"collapsed":true,"requestedCollapsed":false,"autoCollapsed":true,"collapseReason":"insufficient-height","shownSize":null}}},
- {"name":"a side with no room closes by itself","requested":{"left":{"size":100,"collapsed":false}},"rect":{"w":250,"h":400},"metrics":{"header":32,"footer":22,"border":1,"divider":4,"minimum":200,"sidebarMinimum":60},"prefer":{},"returns":{
+ {"name":"a side with no room closes by itself","requested":{"left":{"size":100,"collapsed":false}},"rect":{"w":250,"h":400},"metrics":{"header":32,"footer":22,"border":1,"divider":4,"minimum":{"width":200,"height":200},"sidebarMinimum":60},"prefer":{},"returns":{
   "left":{"size":100,"collapsed":true,"requestedCollapsed":false,"autoCollapsed":true,"collapseReason":"insufficient-width","shownSize":null}}},
- {"name":"no side gives no presentation","requested":{},"rect":{"w":600,"h":400},"metrics":{"header":32,"footer":22,"border":1,"divider":4,"minimum":200,"sidebarMinimum":60},"prefer":{},"returns":{}},
- {"name":"a minimum of zero is refused","requested":{},"rect":{"w":600,"h":400},"metrics":{"header":32,"footer":22,"border":1,"divider":4,"minimum":0,"sidebarMinimum":60},"prefer":{},"throws":"invalid sidebar presentation geometry"},
- {"name":"a negative length is refused","requested":{},"rect":{"w":-1,"h":400},"metrics":{"header":32,"footer":22,"border":1,"divider":4,"minimum":200,"sidebarMinimum":60},"prefer":{},"throws":"invalid sidebar presentation geometry"},
- {"name":"a negative size is refused","requested":{"left":{"size":-1,"collapsed":false}},"rect":{"w":600,"h":400},"metrics":{"header":32,"footer":22,"border":1,"divider":4,"minimum":200,"sidebarMinimum":60},"prefer":{},"throws":"invalid sidebar presentation state"},
- {"name":"an unknown side is refused","requested":{"middle":{"size":1,"collapsed":false}},"rect":{"w":600,"h":400},"metrics":{"header":32,"footer":22,"border":1,"divider":4,"minimum":200,"sidebarMinimum":60},"prefer":{},"throws":"unknown sidebar side middle"}
+ {"name":"no side gives no presentation","requested":{},"rect":{"w":600,"h":400},"metrics":{"header":32,"footer":22,"border":1,"divider":4,"minimum":{"width":200,"height":200},"sidebarMinimum":60},"prefer":{},"returns":{}},
+ {"name":"a minimum of zero is refused","requested":{},"rect":{"w":600,"h":400},"metrics":{"header":32,"footer":22,"border":1,"divider":4,"minimum":{"width":0,"height":0},"sidebarMinimum":60},"prefer":{},"throws":"invalid sidebar presentation geometry"},
+ {"name":"a negative length is refused","requested":{},"rect":{"w":-1,"h":400},"metrics":{"header":32,"footer":22,"border":1,"divider":4,"minimum":{"width":200,"height":200},"sidebarMinimum":60},"prefer":{},"throws":"invalid sidebar presentation geometry"},
+ {"name":"a negative size is refused","requested":{"left":{"size":-1,"collapsed":false}},"rect":{"w":600,"h":400},"metrics":{"header":32,"footer":22,"border":1,"divider":4,"minimum":{"width":200,"height":200},"sidebarMinimum":60},"prefer":{},"throws":"invalid sidebar presentation state"},
+ {"name":"an unknown side is refused","requested":{"middle":{"size":1,"collapsed":false}},"rect":{"w":600,"h":400},"metrics":{"header":32,"footer":22,"border":1,"divider":4,"minimum":{"width":200,"height":200},"sidebarMinimum":60},"prefer":{},"throws":"unknown sidebar side middle"}
 ],
 "grid":[
  {"name":"a size on the grid stays","size":120.5,"ratio":2,"returns":120.5},

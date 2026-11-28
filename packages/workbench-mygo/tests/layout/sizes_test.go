@@ -30,7 +30,7 @@ func px(v float64) *float64 { return &v }
 func TestAWithdrawThatLeavesOnlyFixedCardsInItsCutIsRefused(t *testing.T) {
 	grid := sizesGrid(t, `{"root":{"cut":"y","kids":[
 		{"share":0.5,"node":{"cut":"x","kids":[{"share":0.4,"node":{"card":"a"}},{"share":0.3,"node":{"card":"f1","fixed":true}},{"share":0.3,"node":{"card":"f2","fixed":true}}]}},
-		{"share":0.5,"node":{"card":"b"}}]}}`, layout.Options{Width: px(1000), Height: px(600), Gap: px(24), MinSize: px(96)})
+		{"share":0.5,"node":{"card":"b"}}]}}`, layout.Options{Width: px(1000), Height: px(600), Gap: px(24), MinWidth: px(96), MinHeight: px(96)})
 	before := grid.ToJSON()
 	if _, err := grid.Withdraw("a"); err == nil || !strings.Contains(err.Error(), "card a leaves no card of its cut that takes its space") {
 		t.Fatalf("the withdraw of a answered %v", err)
@@ -42,7 +42,7 @@ func TestAWithdrawThatLeavesOnlyFixedCardsInItsCutIsRefused(t *testing.T) {
 
 func TestAResizeBelowADeclaredSizeKeepsTheDeclaration(t *testing.T) {
 	grid := sizesGrid(t, `{"root":{"cut":"x","kids":[{"share":0.6,"node":{"card":"side","width":900}},{"share":0.4,"node":{"card":"main"}}]}}`,
-		layout.Options{Width: px(1600), Height: px(800), Gap: px(24), MinSize: px(96)})
+		layout.Options{Width: px(1600), Height: px(800), Gap: px(24), MinWidth: px(96), MinHeight: px(96)})
 	grid.Resize(800, 800)
 	// A change after the resize writes the cards back into the tree.
 	if !grid.SetData("main", json.RawMessage(`{"n":1}`)) {
@@ -59,7 +59,7 @@ func TestAResizeBelowADeclaredSizeKeepsTheDeclaration(t *testing.T) {
 
 func TestAnInsertThatLeavesACardWithNoAreaIsRefusedWhereMinSizeIsZero(t *testing.T) {
 	// With minSize 0 the minimum does not refuse a card drawn at no size, so the area check alone refuses this insert.
-	grid, err := layout.New(nil, layout.Options{Width: px(386), Height: px(130), Gap: px(12), MinSize: px(0)})
+	grid, err := layout.New(nil, layout.Options{Width: px(386), Height: px(130), Gap: px(12), MinWidth: px(0), MinHeight: px(0)})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -98,7 +98,7 @@ func TestAnInsertThatLeavesACardWithNoAreaIsRefusedWhereMinSizeIsZero(t *testing
 
 func TestAPxSizeIsKeptWhenALineOfAnotherCutFallsInsideItsCard(t *testing.T) {
 	grid := sizesGrid(t, `{"root":{"cut":"x","kids":[{"share":0.25,"node":{"card":"side","width":400}},{"share":0.75,"node":{"cut":"y","kids":[{"share":0.5,"node":{"card":"a"}},{"share":0.5,"node":{"card":"b"}}]}}]}}`,
-		layout.Options{Width: px(1600), Height: px(800), Gap: px(24), MinSize: px(96)})
+		layout.Options{Width: px(1600), Height: px(800), Gap: px(24), MinWidth: px(96), MinHeight: px(96)})
 	if _, err := grid.Split("a", "x", layout.SplitInit{}); err != nil {
 		t.Fatalf("the split of a was refused: %v", err)
 	}

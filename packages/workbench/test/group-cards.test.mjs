@@ -442,7 +442,8 @@ test("a head at the minimum width of a card keeps a part of its tab and folds th
   // The layout draws a card at least the derived minimum (docs/spec/groups.md#minimum-size), so the layout minimum is checked first. JSDOM
   // has no layout engine: the head of the narrowest card is the minimum less both borders at the widest theme border, and its tab is 120 wide.
   const minimum = minimumCardWidth(CHROME, THEME_BORDER_WIDTHS);
-  assert.equal(plane.currentGrid().minSize, minimum, "the layout draws a card at least the width that keeps the grab width of the active tab");
+  assert.equal(plane.currentGrid().minWidth, minimum, "the layout draws a card at least the width that keeps the grab width of the active tab");
+  assert.equal(plane.currentGrid().minHeight, 96, "the layout draws a card at least the height of the declared default");
   Object.defineProperty(chrome, "clientWidth", { value: minimum - 2 * Math.max(...THEME_BORDER_WIDTHS), configurable: true });
   const rect = (width) => () => ({ x: 0, y: 0, width, height: 24, top: 0, left: 0, right: width, bottom: 24 });
   chrome.querySelector(".chrome__acts").getBoundingClientRect = rect(200);

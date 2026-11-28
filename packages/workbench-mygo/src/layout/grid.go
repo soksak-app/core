@@ -17,11 +17,12 @@ import (
 
 const eps = 1e-9
 
-// Options are the layout options. A field that is nil takes its default: gap 24, minSize 96, grabSize 11, snapDistance 7, snap
+// Options are the layout options. A field that is nil takes its default: gap 24, minWidth 96, minHeight 96, grabSize 11, snapDistance 7, snap
 // "merge", width and height 0.
 type Options struct {
 	Gap          *float64 `json:"gap"`
-	MinSize      *float64 `json:"minSize"`
+	MinWidth     *float64 `json:"minWidth"`
+	MinHeight    *float64 `json:"minHeight"`
 	GrabSize     *float64 `json:"grabSize"`
 	SnapDistance *float64 `json:"snapDistance"`
 	Snap         *string  `json:"snap"`
@@ -83,7 +84,8 @@ type Grid struct {
 	probes   int
 	probing  bool
 	gap      float64
-	min      float64
+	minW     float64
+	minH     float64
 	grab     float64
 	snapAt   float64
 	snapMode string
@@ -108,9 +110,12 @@ func New(state *State, options Options) (*Grid, error) {
 	if options.Gap != nil {
 		g.SetGap(*options.Gap)
 	}
-	g.min = 96
-	if options.MinSize != nil && finite(*options.MinSize) && *options.MinSize >= 0 {
-		g.min = *options.MinSize
+	g.minW, g.minH = 96, 96
+	if options.MinWidth != nil && finite(*options.MinWidth) && *options.MinWidth >= 0 {
+		g.minW = *options.MinWidth
+	}
+	if options.MinHeight != nil && finite(*options.MinHeight) && *options.MinHeight >= 0 {
+		g.minH = *options.MinHeight
 	}
 	g.grab = 11
 	if options.GrabSize != nil {
@@ -211,15 +216,36 @@ func (g *Grid) SetFrames(mode string) error {
 	return nil
 }
 
-// MinSize is the minimum drawn size of a card on either axis.
-func (g *Grid) MinSize() float64 { return g.min }
+// MinWidth is the minimum drawn width of a card.
+func (g *Grid) MinWidth() float64 { return g.minW }
 
-// SetMinSize sets the minimum size. A value that is not a finite non-negative number is ignored.
-func (g *Grid) SetMinSize(px float64) {
+// MinHeight is the minimum drawn height of a card.
+func (g *Grid) MinHeight() float64 { return g.minH }
+
+// minOn is the minimum drawn size of a card along axis: its width on x, its height on y.
+func (g *Grid) minOn(axis Axis) float64 {
+	if axis == "x" {
+		return g.minW
+	}
+	return g.minH
+}
+
+// SetMinWidth sets the minimum width. A value that is not a finite non-negative number is ignored.
+func (g *Grid) SetMinWidth(px float64) {
 	if !finite(px) || px < 0 {
 		return
 	}
-	g.min = px
+	g.minW = px
+	clear(g.splitMemo)
+	g.rev++
+}
+
+// SetMinHeight sets the minimum height. A value that is not a finite non-negative number is ignored.
+func (g *Grid) SetMinHeight(px float64) {
+	if !finite(px) || px < 0 {
+		return
+	}
+	g.minH = px
 	clear(g.splitMemo)
 	g.rev++
 }
@@ -408,7 +434,7 @@ func (g *Grid) reload(state State) {
 }
 
 func (g *Grid) plane() *plane {
-	p := &plane{xs: g.xs, ys: g.ys, cards: g.list, width: g.w, height: g.h, gap: g.gap, minSize: g.min, frames: g.cardFrames,
+	p := &plane{xs: g.xs, ys: g.ys, cards: g.list, width: g.w, height: g.h, gap: g.gap, minWidth: g.minW, minHeight: g.minH, frames: g.cardFrames,
 		read: &g.frames}
 	if g.w > 0 && g.h > 0 {
 		unit := g.unit
@@ -597,7 +623,7 @@ func (g *Grid) BoundaryRange(axis Axis, line int) [2]float64 {
 			if axis == "y" {
 				heads = g.above[n.Card]
 			}
-			return math.Max(0, drawn(n)-g.min-heads)
+			return math.Max(0, drawn(n)-g.minOn(axis)-heads)
 		}
 		if _, held := g.heldOf(n, axis, g.unit); held {
 			return math.Max(0, drawn(n)-need(n, axis))
@@ -795,7 +821,7 @@ func (g *Grid) Arrange(mode string) (bool, error) {
 			continue
 		}
 		cellW, cellH := cellSize(c, g.w), cellSize(r, g.h)
-		if cellW < g.min || cellH < g.min {
+		if cellW < g.minW || cellH < g.minH {
 			continue
 		}
 		k := math.Abs(math.Log(cellW / cellH))
@@ -901,8 +927,8 @@ func (g *Grid) cutAt(card *Card, axis Axis, fresh bool) (int, float64, bool) {
 	read := linesRead(p, axis)
 	half := halfCorridor(p, axis, read)
 	mid := (a[card.get(lo)] + a[card.get(hi)]) / 2
-	lowest := a[card.get(lo)] + (g.min+cardInset(p, axis, card, "lo", read)+half)/per
-	highest := a[card.get(hi)] - (g.min+half+cardInset(p, axis, card, "hi", read))/per
+	lowest := a[card.get(lo)] + (g.minOn(axis)+cardInset(p, axis, card, "lo", read)+half)/per
+	highest := a[card.get(hi)] - (g.minOn(axis)+half+cardInset(p, axis, card, "hi", read))/per
 	if lowest > highest {
 		if a[card.get(lo)]+(cardInset(p, axis, card, "lo", read)+half)/per >= mid ||
 			a[card.get(hi)]-(half+cardInset(p, axis, card, "hi", read))/per <= mid {
@@ -983,7 +1009,7 @@ func (g *Grid) stillFits(axis Axis, before map[string]float64, flat map[string]b
 		if !ok {
 			continue
 		}
-		if now < math.Min(g.min, was)-0.01 {
+		if now < math.Min(g.minOn(axis), was)-0.01 {
 			return false
 		}
 	}
@@ -1075,11 +1101,11 @@ func (g *Grid) splitAt(id string, axis Axis, init SplitInit, first bool) (string
 		}
 		size := jsString(jsRound(w)) + "x" + jsString(jsRound(h))
 		// A minSize of zero is no minimum to fall below: the refusal is the area that the half would not have.
-		if g.min == 0 {
+		if g.minOn(axis) == 0 {
 			return "", fmt.Errorf("card %s would be %s and have no area", id, size)
 		}
-		m := jsString(jsRound(g.min))
-		return "", fmt.Errorf("card %s would be %s, below its minimum %sx%s", id, size, m, m)
+		minimum := jsString(jsRound(g.minW)) + "x" + jsString(jsRound(g.minH))
+		return "", fmt.Errorf("card %s would be %s, below its minimum %s", id, size, minimum)
 	}
 	undo := g.ToJSON()
 	leaf := g.leaves[id]

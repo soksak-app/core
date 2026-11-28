@@ -384,7 +384,8 @@ func (t *GroupTree) below(before map[string]Rect) (string, Rect) {
 		return "", Rect{}
 	}
 	after := t.drawn()
-	least := t.grid.MinSize() - 1e-6
+	leastWidth := t.grid.MinWidth() - 1e-6
+	leastHeight := t.grid.MinHeight() - 1e-6
 	for _, id := range t.Cards() {
 		rect, content := after[id]
 		if !content {
@@ -393,7 +394,7 @@ func (t *GroupTree) below(before map[string]Rect) (string, Rect) {
 		if was, had := before[id]; had && was == rect {
 			continue
 		}
-		if rect.W < least || rect.H < least {
+		if rect.W < leastWidth || rect.H < leastHeight {
 			return id, rect
 		}
 	}
@@ -524,9 +525,8 @@ func (t *GroupTree) try(id, op string, change func() error) error {
 	}
 	if card, rect := t.below(before); card != "" {
 		t.restore(kept)
-		minimum := t.grid.MinSize()
 		return fmt.Errorf("card %s cannot %s: card %s would be %s, below its minimum %s", id, op, card, sizeText(rect.W, rect.H),
-			sizeText(minimum, minimum))
+			sizeText(t.grid.MinWidth(), t.grid.MinHeight()))
 	}
 	return nil
 }
@@ -959,7 +959,7 @@ func (t *GroupTree) layoutToken() string {
 	t.tokens++
 	g := t.grid
 	var b strings.Builder
-	fmt.Fprintf(&b, "%v|%v|%v|%v|%v|%v|%v|%v|", g.xs, g.ys, g.w, g.h, g.gap, g.min, t.head, t.seam)
+	fmt.Fprintf(&b, "%v|%v|%v|%v|%v|%v|%v|%v|%v|", g.xs, g.ys, g.w, g.h, g.gap, g.minW, g.minH, t.head, t.seam)
 	size := func(px *float64) string {
 		if px == nil {
 			return "-"
@@ -1300,9 +1300,8 @@ func (t *GroupTree) Balance(arrange bool) error {
 	}
 	if card, rect := t.below(before); card != "" {
 		t.restore(kept)
-		minimum := t.grid.MinSize()
 		return fmt.Errorf("the layout cannot balance: card %s would be %s, below its minimum %s", card, sizeText(rect.W, rect.H),
-			sizeText(minimum, minimum))
+			sizeText(t.grid.MinWidth(), t.grid.MinHeight()))
 	}
 	return nil
 }
@@ -1397,8 +1396,8 @@ func (t *GroupTree) Fullscreen(id string, rect Rect) map[string]Rect {
 		return nil
 	}
 	// The box is laid as the root of a plane of the size of rect with the options, the frames and the heads of the grid.
-	gap, minimum, w, h := t.grid.Gap(), t.grid.MinSize(), rect.W, rect.H
-	plane, err := New(&State{Root: box}, Options{Gap: &gap, MinSize: &minimum, Width: &w, Height: &h})
+	gap, minWidth, minHeight, w, h := t.grid.Gap(), t.grid.MinWidth(), t.grid.MinHeight(), rect.W, rect.H
+	plane, err := New(&State{Root: box}, Options{Gap: &gap, MinWidth: &minWidth, MinHeight: &minHeight, Width: &w, Height: &h})
 	if err != nil {
 		panic("soksak: the box of group " + id + " was refused as a state: " + err.Error())
 	}

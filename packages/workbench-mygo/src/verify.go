@@ -360,8 +360,8 @@ func Verify(in VerifyInput) ([]VerifyRow, error) {
 	// V4: capturing the state and restoring it gives the same state. A space switch goes through this path, so if they differ the
 	// layout changes just by moving between spaces. It rebuilds a copy, so the live plane does not change.
 	state := grid.ToJSON()
-	minSize, width, height := grid.MinSize(), grid.Width(), grid.Height()
-	trip, err := layout.New(&state, layout.Options{Gap: &gap, MinSize: &minSize, Width: &width, Height: &height})
+	minWidth, minHeight, width, height := grid.MinWidth(), grid.MinHeight(), grid.Width(), grid.Height()
+	trip, err := layout.New(&state, layout.Options{Gap: &gap, MinWidth: &minWidth, MinHeight: &minHeight, Width: &width, Height: &height})
 	if err != nil {
 		return nil, fmt.Errorf("verify: the captured state does not restore: %w", err)
 	}

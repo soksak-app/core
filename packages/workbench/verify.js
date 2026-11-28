@@ -171,7 +171,7 @@ export function verify(controls = null) {
   // a pure function, so in a correct library that round trip is always 0 regardless of the state. That promise is
   // measured by test/resizeTrip.test.mjs.
   const trip = new Soksak(grid.toJSON(),
-    { gap: grid.gap, minSize: grid.minSize, width: grid.width, height: grid.height });
+    { gap: grid.gap, minWidth: grid.minWidth, minHeight: grid.minHeight, width: grid.width, height: grid.height });
   // The frame mode and the heads of the group cards are no part of the stored state: the group tree gives them to the plane after each
   // restore, so the copy takes the same ones (docs/spec/groups.md#drawn-rectangles).
   tree.reframe(trip);

@@ -47,8 +47,8 @@ test("a window sidebar whose saved size leaves no room docks at the largest size
   assert.ok(0 < top.height && top.height < 190, `the top sidebar is not docked at a reduced size: ${top.height}`);
   for (const id of ["main", "second", "third", "fourth", "fifth"]) {
     const rect = grid.rect(id);
-    assert.ok(rect.h >= grid.minSize - 0.5, `${id} is drawn at ${rect.h} below the minimum`);
-    assert.ok(rect.w >= grid.minSize - 0.5, `${id} is drawn at ${rect.w} below the minimum`);
+    assert.ok(rect.h >= grid.minHeight - 0.5, `${id} is drawn at ${rect.h} below the minimum`);
+    assert.ok(rect.w >= grid.minWidth - 0.5, `${id} is drawn at ${rect.w} below the minimum`);
   }
   assert.ok(windowSidebarsArranged(grid, ORDER), "the reduced sidebar does not stand at its place");
   // A settle that changes nothing moves nothing and the record follows the size that the plane holds.

@@ -170,7 +170,7 @@ test("a travel keeps every card its area and its drawn size", () => {
   // of the cut keep their fractions and the cut its corridors, so no card gives
   // room to another, the state of a fuzzed case that once left a card no area.
   const state = { root: { cut: "x", kids: [{ share: 0.04997858047175793, node: { card: "rail", fixed: false } }, { share: 0.17328244274809163, node: { card: "left", fixed: true, width: 804.2623836009122 } }, { share: 0.29127711629255637, node: { card: "middle", fixed: false, width: 233 } }, { share: 0.4854618604875941, node: { card: "right", fixed: false } }] } };
-  const grid = new Soksak(state, { width: 1117, height: 340, gap: 7, minSize: 47 });
+  const grid = new Soksak(state, { width: 1117, height: 340, gap: 7, minWidth: 47, minHeight: 47 });
   const widths = () => Object.fromEntries([...grid.rects()].map(([id, r]) => [id, r.w]));
   const before = widths();
 
@@ -197,21 +197,21 @@ test("canInsertAt refuses a line the axis does not have, and insertAt agrees", (
 
 test("a card inserted at a boundary of an even level takes its size from every kid in proportion", () => {
   // ADD(M, kid i, the side toward i + 1): an even level keeps every ratio.
-  const grid = new Soksak({ root: { cut: "x", kids: [{ share: 0.5, node: { card: "a" } }, { share: 0.5, node: { card: "b" } }] } }, { width: 1000, height: 600, gap: 0, minSize: 20 });
+  const grid = new Soksak({ root: { cut: "x", kids: [{ share: 0.5, node: { card: "a" } }, { share: 0.5, node: { card: "b" } }] } }, { width: 1000, height: 600, gap: 0, minWidth: 20, minHeight: 20 });
   assert.equal(grid.insertAt("x", 1, { id: "rail", size: 200 }), "rail");
   assert.deepEqual(["a", "rail", "b"].map((id) => Number(grid.rect(id).w.toFixed(6))), [400, 200, 400]);
 });
 
 test("a card inserted at a boundary of an uneven level takes its size from the kid before the boundary", () => {
   // ADD(M, kid i, the side toward i + 1): an uneven level was sized by the person, so only kid i pays.
-  const grid = new Soksak({ root: { cut: "x", kids: [{ share: 0.3, node: { card: "a" } }, { share: 0.7, node: { card: "b" } }] } }, { width: 1000, height: 600, gap: 0, minSize: 20 });
+  const grid = new Soksak({ root: { cut: "x", kids: [{ share: 0.3, node: { card: "a" } }, { share: 0.7, node: { card: "b" } }] } }, { width: 1000, height: 600, gap: 0, minWidth: 20, minHeight: 20 });
   assert.equal(grid.insertAt("x", 1, { id: "rail", size: 200 }), "rail");
   assert.deepEqual(["a", "rail", "b"].map((id) => Number(grid.rect(id).w.toFixed(6))), [100, 200, 700]);
 });
 
 test("a card inserted at an edge of the plane takes its size from every kid in proportion", () => {
   // ADD(M, root, side): the root level as a whole pays, so its kids keep their ratios.
-  const grid = new Soksak({ root: { cut: "x", kids: [{ share: 0.3, node: { card: "a" } }, { share: 0.7, node: { card: "b" } }] } }, { width: 1000, height: 600, gap: 0, minSize: 20 });
+  const grid = new Soksak({ root: { cut: "x", kids: [{ share: 0.3, node: { card: "a" } }, { share: 0.7, node: { card: "b" } }] } }, { width: 1000, height: 600, gap: 0, minWidth: 20, minHeight: 20 });
   assert.equal(grid.insertAt("x", 0, { id: "rail", size: 200 }), "rail");
   assert.deepEqual(["rail", "a", "b"].map((id) => Number(grid.rect(id).w.toFixed(6))), [200, 240, 560]);
 });

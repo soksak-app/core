@@ -98,7 +98,7 @@ test("a split of a group card too narrow for the new card names the card inside 
   // card-1 is drawn 1176 points high below its header, which is the chrome metric head-h (workbench.json) high.
   const head = Number.parseFloat(JSON.parse(readFileSync(new URL("../workbench.json", import.meta.url), "utf8")).chrome["head-h"]);
   await refuses(run("core.card.split", { card: "card-4", side: "right", plugin: PLAIN }),
-    `card card-4 cannot split toward right: card card-1 would be 52x${1176 - head}, below its minimum 112x112`);
+    `card card-4 cannot split toward right: card card-1 would be 52x${1176 - head}, below its minimum 112x96`);
   assert.deepEqual(await status("core.layout"), before, "the refused split changed the layout");
 });
 
@@ -423,7 +423,7 @@ test("core.group.create refuses the drawn minimum before the request and the plu
   const refusal = await registry.handle({ id: 1, method: "command.run", params: { name: "core.group.create",
     params: { card: "card-2", side: "bottom", plugin: PLAIN } } });
   const minimum = refusal.error?.message ?? "";
-  assert.match(minimum, /^card card-2 cannot hold a group toward bottom: card card-\d+ would be \d+x\d+, below its minimum 112x112$/,
+  assert.match(minimum, /^card card-2 cannot hold a group toward bottom: card card-\d+ would be \d+x\d+, below its minimum 112x96$/,
     `the group of card-2 toward bottom is not refused by the drawn minimum: ${minimum}`);
   await refuses(run("core.group.create", { card: "card-2", side: "bottom", plugin: PLAIN, request: "" }), minimum);
   await refuses(run("core.group.create", { card: "card-2", side: "bottom", plugin: "nope", request: "r-1" }), minimum);

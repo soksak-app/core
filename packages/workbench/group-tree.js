@@ -171,7 +171,7 @@ function clearOfFrames(axis, [a0, a1], part, groups) {
 
 export class GroupTree {
   /**
-   * grid is the grid of the space; options are the gap, the smallest drawn edge of a content card (minSize), the head height of a
+   * grid is the grid of the space; options are the gap, the smallest drawn width and height of a content card (minWidth, minHeight), the head height of a
    * group header (head) and whether the cards share one line at the seam, where a frame and a header take no gap (seam); groups are the group nodes of the root level, leader the leader of the root level or null, last lastCard.
    */
   constructor(grid, options, groups, leader, last) {
@@ -557,23 +557,23 @@ export class GroupTree {
   }
 
   /**
-   * The first content card in workbench order whose drawn rectangle differs from before, or is new, and is drawn below minSize, as
+   * The first content card in workbench order whose drawn rectangle differs from before, or is new, and is drawn below its minimum, as
    * {id, rect}, or null.
    */
   belowMinimum(before) {
-    const { minSize } = this.options;
+    const { minWidth, minHeight } = this.options;
     for (const [id, rect] of this.drawnCards()) {
       const was = before.get(id);
       if (was && ["x", "y", "w", "h"].every((key) => Math.abs(was[key] - rect[key]) < EPSILON)) continue;
-      if (rect.w < minSize - EPSILON || rect.h < minSize - EPSILON) return { id, rect };
+      if (rect.w < minWidth - EPSILON || rect.h < minHeight - EPSILON) return { id, rect };
     }
     return null;
   }
 
   /** The text of a content card drawn below its minimum. */
   minimumText(card) {
-    const { minSize } = this.options;
-    return `card ${card.id} would be ${sizeText(card.rect.w, card.rect.h)}, below its minimum ${sizeText(minSize, minSize)}`;
+    const { minWidth, minHeight } = this.options;
+    return `card ${card.id} would be ${sizeText(card.rect.w, card.rect.h)}, below its minimum ${sizeText(minWidth, minHeight)}`;
   }
 
   /**
@@ -598,7 +598,7 @@ export class GroupTree {
 
   /**
    * Moves the boundary line of axis toward px, as moveBoundary of the grid does across every group, and stops at the last position at
-   * which every content card that the move changes is drawn at least minSize (docs/spec/groups.md#minimum-size). In a space with groups a
+   * which every content card that the move changes is drawn at least its minimum width and height (docs/spec/groups.md#minimum-size). In a space with groups a
    * line that ends on the coordinate of another line merges onto it, as at the end of a drag. Returns where the boundary stands.
    */
   moveBoundary(axis, line, px, allowSnap) {
@@ -715,7 +715,7 @@ export class GroupTree {
    */
   layoutToken() {
     const { grid } = this;
-    return JSON.stringify([grid.toJSON(), grid.width, grid.height, grid.gap, grid.minSize, this.options, this.groups]);
+    return JSON.stringify([grid.toJSON(), grid.width, grid.height, grid.gap, grid.minWidth, grid.minHeight, this.options, this.groups]);
   }
 
   /** Runs change and puts everything back, and returns what change returned or throws what it threw. */

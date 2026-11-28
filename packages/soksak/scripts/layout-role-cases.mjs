@@ -10,7 +10,7 @@ export function makeLayoutCase(seed) {
   const next = random(seed);
   const topology = ["columns", "rows", "mixed"][seed % 3];
   const count = Math.max(topology === "mixed" ? 3 : 2, 2 + seed % 7);
-  const grid = new Soksak(undefined, { width: 4096, height: 3072, gap: 0, minSize: 1 });
+  const grid = new Soksak(undefined, { width: 4096, height: 3072, gap: 0, minWidth: 1, minHeight: 1 });
   for (let index = 1; index < count; index++) {
     const axis = topology === "columns" ? "x" : topology === "rows" ? "y" : index % 2 ? "x" : "y";
     const card = [...grid.cards].sort((a, b) => {
@@ -33,7 +33,7 @@ export function makeLayoutCase(seed) {
     width: [320, 640, 1730][Math.floor(seed / 3) % 3],
     height: [180, 900, 1440][Math.floor(seed / 7)],
     gap: [0, 17, 64][Math.floor(seed / 2) % 3],
-    minSize: [24, 96, 160][seed % 3],
+    minWidth: [24, 96, 160][seed % 3], minHeight: [24, 96, 160][seed % 3],
     snap: seed % 2 ? "off" : "merge", snapDistance: seed % 2 ? 3 : 29,
     grabSize: seed % 2 ? 7 : 23,
   };

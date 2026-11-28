@@ -1,5 +1,5 @@
 // The divider gestures of the plane in a space with groups (docs/spec/groups.md#minimum-size): a drag stops at the last position at
-// which every content card beside its line is drawn at least minSize below the headers, and a centring that would draw a content card
+// which every content card beside its line is drawn at least its minimum height below the headers, and a centring that would draw a content card
 // below its minimum leaves the line where it stands.
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -48,7 +48,7 @@ test("a divider drag in a space with groups stops where the card below the heade
   mouse(document, "mouseup", from - 1000, 0);
   await registry.commandsEnded();
   const drawn = plane.currentTree().rect("card-1");
-  assert.ok(Math.abs(drawn.h - grid.minSize) < 0.5, `card-1 is drawn ${drawn.h} high, not its minimum ${grid.minSize}`);
+  assert.ok(Math.abs(drawn.h - grid.minHeight) < 0.5, `card-1 is drawn ${drawn.h} high, not its minimum ${grid.minHeight}`);
   page.reset();
 });
 
@@ -59,18 +59,18 @@ test("a centring that would draw the card below the header below its minimum lea
   const step = tree.options.head + grid.gap;
   // The plane has room for the two cards of the group at their minimum below the header, the corridor of the line, the frame of the
   // group below card-2 and a little more, so the middle of the line draws card-1 below its minimum.
-  page.size.height += 2 * grid.minSize + step + 2 * grid.gap + 8 - grid.height;
+  page.size.height += 2 * grid.minHeight + step + 2 * grid.gap + 8 - grid.height;
   page.redraw();
-  tree.moveBoundary("y", 1, grid.minSize + step + grid.gap / 2, false);
+  tree.moveBoundary("y", 1, grid.minHeight + step + grid.gap / 2, false);
   page.redraw();
   const stood = grid.boundaryPos("y", 1);
-  assert.ok(Math.abs(tree.rect("card-1").h - grid.minSize) < 0.5 && stood > grid.height / 2, "card-1 starts at its minimum above the middle");
+  assert.ok(Math.abs(tree.rect("card-1").h - grid.minHeight) < 0.5 && stood > grid.height / 2, "card-1 starts at its minimum above the middle");
   for (let press = 0; press < 2; press++) {
     mouse(divider(), "mousedown", stood, 1);
     mouse(document, "mouseup", stood, 0);
   }
   assert.equal(grid.boundaryPos("y", 1), stood, "the centring leaves the line where it stands");
-  assert.ok(tree.rect("card-1").h >= grid.minSize - 0.5, `card-1 is drawn ${tree.rect("card-1").h} high`);
+  assert.ok(tree.rect("card-1").h >= grid.minHeight - 0.5, `card-1 is drawn ${tree.rect("card-1").h} high`);
   page.reset();
 });
 

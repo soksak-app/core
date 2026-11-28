@@ -2973,7 +2973,7 @@ const FEATURE_LINKS = [
     id: "F1356",
     implementation: [
       { file: "packages/workbench/head-fit.js", symbol: "export function minimumCardWidth(metrics, borders) {" },
-      { file: "packages/workbench/plane.js", symbol: "minSize: minimumCardWidth(CHROME, THEME_BORDER_WIDTHS)" },
+      { file: "packages/workbench/plane.js", symbol: "minWidth: minimumCardWidth(CHROME, THEME_BORDER_WIDTHS)" },
     ],
     tests: [
       { file: "packages/workbench/test/card-minimum.test.mjs", id: "the minimum card width follows each declared metric in a table" },
@@ -2981,6 +2981,31 @@ const FEATURE_LINKS = [
       { file: "packages/workbench/test/group-cards.test.mjs", id: "a head at the minimum width of a card keeps a part of its tab and folds the fullscreen toggle into its tool menu" },
     ],
     expected: "A content card is drawn at least the width at which its head keeps the grab width of the active tab, derived from the declared chrome metrics and the widest theme border.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1356-1",
+    implementation: [
+      { file: "packages/workbench-mygo/src/declarations.go", symbol: "func (d *Declarations) CardMinimumWidth() (float64, error) {" },
+      { file: "packages/workbench-mygo/src/shell_project.go", symbol: "minWidth, err := s.options.Declared.CardMinimumWidth()" },
+    ],
+    tests: [
+      { file: "packages/workbench-mygo/tests/layout_plan_test.go", id: "TestAPlanBelowTheMinimumStatesThePlaneAndTheNearestGrid" },
+      { file: "packages/workbench-mygo/tests/layout_plan_test.go", id: "TestAPlanOfACountAnswersTheMostEvenGridAndChangesNothing" },
+    ],
+    expected: "The project shell draws content cards at least the width derived from the declared chrome metrics, and the plan states that minimum.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1356-2",
+    implementation: [
+      { file: "packages/soksak/src/soksak.ts", symbol: "private minOn(axis: Axis): number {" },
+    ],
+    tests: [
+      { file: "packages/soksak/test/axis-minimum.test.mjs", id: "a split is refused by the minimum of its own axis" },
+      { file: "packages/soksak/test/axis-minimum.test.mjs", id: "the minimum of each axis is set separately" },
+    ],
+    expected: "A card is drawn at least its minimum width and its minimum height, each set separately, and a split is refused by the minimum of its own axis.",
     levels: ["unit"],
   },
   {
@@ -3695,7 +3720,7 @@ const FEATURE_LINKS = [
       { file: "packages/workbench/group-cards.js", symbol: "export function drawGroupCards(planeEl, tree, rects, { head, fullscreen, focused, renaming, renameField })" },
       { file: "packages/workbench/plane.js", symbol: "export function drawnCardRects()" },
       { file: "packages/workbench/card-tools.js", symbol: "export function updateCardTools(toolbar, { canClose, canSplitX, canSplitY, canGroupX, canGroupY, leads, leader, fullscreen })" },
-      { file: "packages/workbench/stored-layout.js", symbol: "readGroupTree(kept, { gap: 0, minSize: 0, head: 0 }, new Soksak());" },
+      { file: "packages/workbench/stored-layout.js", symbol: "readGroupTree(kept, { gap: 0, minWidth: 0, minHeight: 0, head: 0 }, new Soksak());" },
       { file: "packages/workbench/plane.js", symbol: "tree = readGroupTree(kept, treeOptions(), grid);" },
       { file: "packages/workbench/plane.js", symbol: "const { leader, lastCard } = tree.stored();" },
       { file: "packages/workbench/plane.js", symbol: "export function createGroup(id, side, kind, params, request)" },
@@ -3985,7 +4010,7 @@ const FEATURE_LINKS = [
     tests: [
       { file: "packages/soksak/test/even.test.mjs", id: "the even arrangement gives every cell the same drawn size" },
       { file: "packages/soksak/test/even.test.mjs", id: "the even arrangement places the cards in their current order, row by row" },
-      { file: "packages/soksak/test/even.test.mjs", id: "the even arrangement changes nothing when no grid keeps every cell at minSize" },
+      { file: "packages/soksak/test/even.test.mjs", id: "the even arrangement changes nothing when no grid keeps every cell at the minimum" },
     ],
     expected: "arrange(\"even\") replaces the arrangement with an equal grid of the current cards, adds one empty card when no grid fits, and changes nothing when no grid keeps every cell at minSize.",
     levels: ["unit"],

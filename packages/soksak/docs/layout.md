@@ -82,12 +82,12 @@ size that is not `fixed` is a kid that shares. So the px sizes fall into two
 classes:
 
 - A `fixed` card keeps its px size while the plane holds the costs of its level
-  and one `minSize` for the kids that share; only a plane that does not hold
+  and one the minimum for the kids that share; only a plane that does not hold
   them scales the `fixed` cards, by one factor. A corridor, frame or head that an
   operation adds or removes is paid by the kids that share.
 - When the plane does not hold the px sizes of the kids that share, those px
   sizes are scaled down by one factor, so their proportions survive and the
-  kids that take a fraction keep a floor of one `minSize`. The floor does not
+  kids that take a fraction keep a floor of one the minimum. The floor does not
   count the corridors, frames and heads inside the kids that take a fraction;
   only a room that does not hold those costs scales the px sizes further.
 
@@ -103,10 +103,10 @@ that hold one, and a cut that still cannot hold its corridors and frames narrows
 the corridor of its axis by halves, down to none. Each kid is drawn at least the
 corridors, px sizes, frames and heads inside it, and the kids that take a
 fraction divide the rest by their fractions, so a small fraction is drawn below
-`minSize` and the plane is still covered exactly.
+the minimum and the plane is still covered exactly.
 
-`minSize` binds the operations, not the plane. Splitting, closing, inserting and
-dragging each refuse to take a card below it; `gap`, `minSize` and `resize`
+the minimum binds the operations, not the plane. Splitting, closing, inserting and
+dragging each refuse to take a card below it; `gap`, the minimum and `resize`
 re-express the same fractions at the new scale instead. So a sharing card
 standing on the floor is drawn below it once the gap grows — by its fraction of
 the corridors that the gap adds — even where the plane still has the room.
@@ -417,7 +417,7 @@ boundary with a declared size on both sides still moves, because the pair keeps
 the size it declares between them.
 
 `boundaryRange` comes from the same seams. Each kid beside a seam can give what
-it can lose before a card inside it is drawn below `minSize` and the heads inside
+it can lose before a card inside it is drawn below the minimum and the heads inside
 it: a card loses down to that, a box gives what its inner node gives, a cut across
 the axis what its kid that can give least gives, and a cut along the axis shares
 the loss among its kids that take a fraction in proportion to their contents. A
@@ -426,7 +426,7 @@ node that keeps a px size and is no card gives down to its recursive minimum
 amount the kids before the seams give and plus the smallest amount the kids
 after them give. A kid drawn at its minimum or below gives nothing, so the range
 always holds the position the boundary stands at. A move that would leave a card
-with no area, as `minSize: 0` allows, changes nothing. `boundaryRange` bounds a
+with no area, as `the minimum: 0` allows, changes nothing. `boundaryRange` bounds a
 drag; it does not list where the drag can stop.
 
 The same rule settles a card that appears or disappears. A card inserted at the
@@ -438,7 +438,7 @@ span, and every other kid keeps its fraction. When every kid holds a px size,
 every kid gives a share.
 A card inserted at an edge of the plane is added beside the root, so every kid
 without a px size gives a share in proportion. An insert that would take a card
-below `minSize` is refused. A closing card leaves its cut, and the fractions of
+below the minimum is refused. A closing card leaves its cut, and the fractions of
 the other kids of the cut scale by one factor. A `fixed` card without a px size
 is a fixed cost of its cut: it keeps the size it is drawn at when a kid arrives
 or leaves beside it. So a sidebar switched off and back on leaves every other
@@ -447,7 +447,7 @@ for it keeps less than it gave.
 Where the plane does not hold what the axis declares, the px sizes of the kids
 that share are drawn scaled by one factor, which changes when a card arrives or
 leaves in their cut; a `fixed` card keeps its px size while the plane holds the
-costs and one `minSize` for the kids that share.
+costs and one the minimum for the kids that share.
 
 A px size is declared by the host. A drag changes one, and a cut divides one
 between the halves; a close gives the span to the other kids of its cut, and an
@@ -456,7 +456,7 @@ insert takes it from the kid before the boundary or from every kid.
 ```js
 grid.dividers();                       // where each boundary can be grabbed
 grid.boundaryPos("x", 1);              // px
-grid.boundaryRange("x", 1);            // [min, max] px, before something hits minSize
+grid.boundaryRange("x", 1);            // [min, max] px, before something hits the minimum
 grid.moveBoundary("x", 1, 260);        // px
 grid.centerBoundary("x", 1);
 ```
@@ -493,8 +493,8 @@ cut, and a `fixed` card, keep their size and take no fraction. A result below a
 minimum throws as below, and a throw changes nothing.
 
 The minimum of a node is recursive, with the heads and the corridors as fixed
-costs: a card needs `minSize` and on `y` the heads drawn inside its rectangle,
-a card with a px size the smaller of that size and `minSize`, a `fixed` card
+costs: a card needs the minimum and on `y` the heads drawn inside its rectangle,
+a card with a px size the smaller of that size and the minimum, a `fixed` card
 with a px size the smaller of that size and the size it had, another `fixed`
 card the size it is drawn at, a box what its inner node needs, a cut on its own
 axis the needs of its kids and the corridors between them and across it the
@@ -505,7 +505,7 @@ its minimum <w>x<h>`: a box is below its need only where a node inside it is,
 so the refusal names the node that has no room, a content card inside a box
 before the box. A card is named at the size of its content: the heads drawn
 inside its rectangle are taken out of the size it would have and of its need,
-so its need is `minSize` or its px size. A box is named when no node inside it
+so its need is the minimum or its px size. A box is named when no node inside it
 is below its need, at its rectangle and its need.
 
 Every operation is linear in the nodes that it touches: the tree keeps a map
@@ -608,13 +608,13 @@ that spans another, and no cut except the grid lines.
 - The number of cards `n` is the number of cards of the layout.
 - It chooses `rows` and `columns` so that `rows * columns` is `n` or `n + 1`.
   When `n + 1` is chosen, one empty card is added so the grid is complete.
-- Among those choices it keeps the ones whose cell is at least `minSize` on both
+- Among those choices it keeps the ones whose cell is at least the minimum on both
   axes, and takes the one whose cell is closest to square. A tie goes to the
   choice with no empty card.
 - The cards fill the grid in reading order: the first row left to right, then the
   next row.
 - Every cell has the same drawn size.
-- When no choice keeps every cell at least `minSize`, `arrange("even")` returns
+- When no choice keeps every cell at least the minimum, `arrange("even")` returns
   false and changes nothing.
 
 The grid is the same for any plane size: a wider plane gets more columns, a taller
@@ -671,7 +671,7 @@ the far half to the new card, so `left` and `top` swap the two spans. Ids are
 not swapped. A refused split throws and changes nothing: an unknown axis or
 side, an id that the layout holds, an unknown or `fixed` card, a card drawn no
 wider than the corridor of the cut (`card <id> would be 0x<h>, below its
-minimum <m>x<m>`, or `<w>x0` on `y`; with a `minSize` of 0, `card <id> would be
+minimum <m>x<m>`, or `<w>x0` on `y`; with a the minimum of 0, `card <id> would be
 <w>x<h> and have no area`), and a cut that draws a node below its
 minimum, which names the deepest such node.
 
@@ -731,7 +731,8 @@ first.
 | Option | Default | Meaning |
 | --- | --- | --- |
 | `gap` | `24` | Corridor between cards, px. Half of it insets every inner edge and is the outline's `pad`. |
-| `minSize` | `96` | Smallest card edge, px. |
+| `minWidth` | `96` | Smallest card width, px. |
+| `minHeight` | `96` | Smallest card height, px. |
 | `grabSize` | `11` | Smallest grab area, px. Apart from `gap`, so `gap: 0` is still draggable. |
 | `snap` | `"merge"` | A dragged boundary snaps onto a line it nearly meets, and the two are then one line. `"off"`: no snap. |
 | `frames` | `"corridor"` | What the frame of a box takes on its left, right and bottom side (R5). `"none"`: nothing. |
@@ -762,7 +763,7 @@ first.
 | `group(target, side, node, {box, data?, head})` | put a box with its head in the place of a target and add the node inside it beside the target, judged once ([add and remove](#add-and-remove)) |
 | `crossings(card)`, `cardsCrossing(axis, line)` | the lines a card crosses, and the cards that cross a line |
 | `lines(axis)`, `toJSON()`, `Soksak.from(state, options?)`, `checkState(state)`, `replace(state)` | inspection and state |
-| `gap`, `minSize`, `grabSize`, `snapDistance`, `snap`, `frames` | the options, readable and writable after construction |
+| `gap`, `minWidth`, `minHeight`, `grabSize`, `snapDistance`, `snap`, `frames` | the options, readable and writable after construction |
 
 Every method taking an axis refuses one that is not `"x"` or `"y"`; every method
 taking a side refuses one that is not `left`, `right`, `top` or `bottom`. A
