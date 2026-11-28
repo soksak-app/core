@@ -88,16 +88,21 @@ function debugRow(def) {
   return row({ label: def.label, control: el, key: "debug" });
 }
 
-/** The look page: a preview of the cards with the applied values, then the groups (docs/spec/settings.md#pages). */
+/** The look page: the sections of its declaration in settingsPages, the first of them the preview of the cards (docs/spec/settings.md#pages). */
 export function lookPage() {
+  return declaredSections("look").map((item) => {
+    if (item.items.some((def) => def.component === "LookPreview")) return section({ id: item.id, card: lookPreview() });
+    return section({ id: item.id, label: item.label, description: item.description, rows: item.items.map(declaredRow) });
+  });
+}
+
+/** The preview of the cards with the applied values (docs/spec/settings.md#pages). */
+function lookPreview() {
   const cards = ["터미널", "브라우저"].map((name) => previewCard([
     previewLine("set-preview__head", name),
     previewLine("set-preview__body", name === "터미널" ? "~/project $ claude" : "GET /settings   200"),
   ]));
-  return [
-    previewBox(cards),
-    ...GROUPS.look.map((item) => section({ id: item.id, label: item.name, description: item.description, rows: rowsOfGroup("look", item.name) })),
-  ];
+  return previewBox(cards);
 }
 
 /** The window sidebar rows of Workspace, the set select of the side and the on/off switch (docs/spec/settings.md#pages). */
@@ -158,10 +163,19 @@ function declaredSections(page) {
   return declared.sections;
 }
 
-/** The row of one declared item: a Toggle that runs core.settings.debug is the debug switch (docs/spec/settings.md#diagnostic-switch). */
+/** The form of each declared component of a core page (docs/spec/settings.md#controls). */
+const FORM_OF_COMPONENT = Object.freeze({ Segmented: "choice", Select: "choice", Slider: "slider", Number: "stepper", Toggle: "switch" });
+
+/**
+ * The row of one declared item. A Toggle that runs core.settings.debug is the debug switch (docs/spec/settings.md#diagnostic-switch);
+ * the other components draw the setting row of their form.
+ */
 function declaredRow(def) {
+  if (def.component === "Theme") return themeRow();
   if (def.component === "Toggle" && def.command === "core.settings.debug") return debugRow(def);
-  throw new Error(`no web row draws the declared component ${def.component} of the command ${def.command ?? "none"}`);
+  const form = FORM_OF_COMPONENT[def.component];
+  if (!form) throw new Error(`no web row draws the declared component ${def.component}`);
+  return settingRow({ key: def.key, label: def.label, form, unit: def.unit ?? "", description: def.description ?? null, step: def.step ?? 1, depends: def.depends ?? null });
 }
 
 /** The name of a setup part, and the state label of its state (docs/spec/settings.md#agents). */
