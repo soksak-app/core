@@ -316,6 +316,9 @@ func (f *Frontend) SetBackdrop(color string) error {
 	return f.window.SetBackgroundColor(color)
 }
 
+// SetBackground sets the window background to the #rrggbb colour, and the mygo window refuses a colour that is not #rrggbb.
+func (f *Frontend) SetBackground(color string) error { return f.window.SetBackgroundColor(color) }
+
 // Show puts the window on the screen once its workbench showed its first screen (FirstScreen). The host shows a window after it holds
 // the window, so the workbench starts its host calls here.
 func (f *Frontend) Show() {

@@ -35,6 +35,7 @@
 - F1290-12-10: The section tab and the fold hover of the mygo sidebar are drawn by the components styleSectionTab and styleFoldHover, so sidebar_screen.go sets no look.
 - F1328-3: The mygo Segmented tests of `mode` expect the three declared segments dark, light and system.
 - F1360: The language case rust-sok-registry expects thirteen tests, the number its test file declares.
+- F1362-4-1: The Go Frontend port has SetBackground, and the mygo and Wails windows set their background to a #rrggbb colour and refuse any other value.
 - F1362-3: The mygo host answers host.call `motion` with the reduced motion override of the window, as the wailsv3 host does.
 - F1362-2: The gpuikit runtime accepts host.call `projectClone`, and its dispatch answers `project_clone` with the clone of a repository, as tauriv2 does.
 - F1362-1: The gpuikit runtime accepts host.call `motion`, and its dispatch answers with the reduced motion override of the window, as tauriv2 does.
