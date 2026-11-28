@@ -3,6 +3,8 @@ package workbench_test
 import (
 	"image/color"
 	"testing"
+
+	workbench "github.com/soksak-app/core/packages/workbench-mygo/src"
 )
 
 // The settings chip and its close control stand in one group while the settings tab is in front: the group has the surface token bg4
@@ -31,5 +33,29 @@ func TestTheSettingsChipGroupHasItsSurfaceAndBorderWhileTheTabIsInFront(t *testi
 	}
 	if !found {
 		t.Fatalf("no border token %v right of the close control %+v", border, closing.Bounds)
+	}
+}
+
+// The close control of the settings chip is the design .tchip-x: a square of title-bar-chip-x that stands right after the chip with no gap
+// and title-bar-chip-x-end before the end of the group, and draws the icon settings-close, not a text glyph (settings-36 11.html).
+func TestTheSettingsChipCloseIsTheDesignSquareRightAfterTheChip(t *testing.T) {
+	f, _, _ := twoProjects(t)
+	f.run("core.settings.open", nil)
+	f.settle()
+	declared, err := workbench.Declared()
+	if err != nil {
+		t.Fatal(err)
+	}
+	side := float32(declared.ChromeNumber("title-bar-chip-x", "px"))
+	chip := element(t, f.tester, "core.settings-tab.chip", "").Bounds
+	closing := element(t, f.tester, "core.settings-tab.close", "")
+	if closing.Bounds.W != side || closing.Bounds.H != side {
+		t.Errorf("the close control is %vx%v, want the square %v", closing.Bounds.W, closing.Bounds.H, side)
+	}
+	if gap := closing.Bounds.X - (chip.X + chip.W); gap != 0 {
+		t.Errorf("the close control stands %v after the chip, want 0", gap)
+	}
+	if drawsLabel(closing.Children, "×") {
+		t.Error("the close control draws the text ×, want the icon settings-close")
 	}
 }

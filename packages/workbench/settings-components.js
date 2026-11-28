@@ -81,9 +81,11 @@ export function chipOpen() {
   return el;
 }
 
-/** The close control of the chip, which runs core.settings.close (docs/spec/settings.md#opening-and-closing). */
+/** The close control of the chip, the design .tchip-x with the icon settings-close, which runs core.settings.close
+ * (docs/spec/settings.md#opening-and-closing). */
 export function chipClose() {
-  const el = element("button", "settings-chip__close", "×");
+  const el = element("button", "settings-chip__close");
+  el.insertAdjacentHTML("afterbegin", designIcon("settings-close"));
   el.type = "button";
   el.dataset.expose = "core.settings-tab.close";
   el.setAttribute("aria-label", "설정 탭 닫기");

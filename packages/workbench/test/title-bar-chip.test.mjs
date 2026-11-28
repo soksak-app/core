@@ -35,6 +35,21 @@ test("the inactive settings chip is the design .tchip: the ink fg2, a transparen
   ]);
 });
 
+// The close control of the chip is the design .tchip-x: a square of title-bar-chip-x with the radius set-r-in in fg3, title-bar-chip-x-end
+// before the end of the group, the icon settings-close, and the chip and the close control stand with no gap between them (.tgroup).
+test("the close control of the settings chip is the design square with the close icon, right after the chip", async () => {
+  assertDeclarations(".settings-chip__close", [
+    "width:var(--title-bar-chip-x)",
+    "height:var(--title-bar-chip-x)",
+    "margin-right:var(--title-bar-chip-x-end)",
+    "border-radius:var(--set-r-in)",
+    "color:var(--fg3)",
+    "padding:0",
+  ]);
+  assertDeclarations(".settings-chip__close:hover", ["background:var(--line2)", "color:var(--fg)"]);
+  assert.match(rule(".settings-chip"), /gap:0/, "the chip and its close control stand with no gap");
+});
+
 test("the separator of the tools is the design .tb-sep: sized by the separator keys and the line2 token", () => {
   assertDeclarations(".chrome-sep", ["height:var(--title-bar-sep-h)", "margin:0 var(--title-bar-sep-mx)", "background:var(--line2)"]);
 });
@@ -58,4 +73,13 @@ test("the settings tab stays open behind the work screen: open and front are sep
   settingsUi.closeSettingsTab();
   assert.equal(settingsUi.settingsTabOpen(), false);
   assert.equal(settingsUi.settingsTabFront(), false);
+});
+
+// The close control draws the icon settings-close of the design .tchip-x and no text glyph. It runs after the test that starts the
+// settings tab, which gives the page its document.
+test("the close control of the settings chip draws the close icon and no text", async () => {
+  const { chipClose } = await import("../settings-components.js");
+  const close = chipClose();
+  assert.equal(close.querySelector("svg path")?.getAttribute("d"), "M4.5 4.5l7 7M11.5 4.5l-7 7", "the close control draws the icon settings-close");
+  assert.equal(close.textContent, "", "the close control draws no text glyph");
 });

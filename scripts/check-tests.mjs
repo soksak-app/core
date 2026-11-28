@@ -2806,6 +2806,13 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1259-5-3-11",
+    implementation: [{ file: "packages/workbench-mygo/src/components_chrome.go", symbol: "func (s *Shell) drawSettingsChip" }, { file: "packages/workbench/settings-components.js", symbol: "export function chipClose" }],
+    tests: [{ file: "packages/workbench-mygo/tests/settings_chip_group_test.go", id: "TestTheSettingsChipCloseIsTheDesignSquareRightAfterTheChip" }, { file: "packages/workbench/test/title-bar-chip.test.mjs", id: "the close control of the settings chip is the design square with the close icon, right after the chip" }, { file: "packages/workbench/test/title-bar-chip.test.mjs", id: "the close control of the settings chip draws the close icon and no text" }],
+    expected: "The close control of the settings chip is the design square with the close icon right after the chip, in web and mygo.",
+    levels: ["unit"],
+  },
+  {
     id: "F1259-5-3-10",
     implementation: [{ file: "packages/workbench-mygo/src/components_settings.go", symbol: "func (s *Shell) drawBackLink" }, { file: "packages/workbench/settings-components.js", symbol: "export function backLink" }],
     tests: [{ file: "packages/workbench-mygo/tests/plugin_page_text_test.go", id: "TestTheBackLinkIsTheDesignLinkInTheAccent" }, { file: "packages/workbench/test/settings-plugin-page-head.test.mjs", id: "the back link is the design link with the left icon in the accent color" }],

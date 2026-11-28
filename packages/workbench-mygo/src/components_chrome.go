@@ -61,20 +61,30 @@ func (s *Shell) drawSettingsChip(c *ui.Context) {
 			ui.Icon(c, s.settingsGearIcon()).Size(icon, icon).TextColor(s.settingsChipColor(front))
 			ui.Text(c, "설정").SingleLine().Font(settingsChipFont(s.settingsMono())).FontSize(size).TextColor(s.settingsChipColor(front))
 		})
+		// The close control is the design .tchip-x: a square of title-bar-chip-x with the radius set-r-in, title-bar-chip-x-end before the
+		// end of the group, and the icon settings-close in fg3; hovered, it fills with line2 and the icon takes fg.
 		closing := s.binder.Press(c, "core.settings-tab.close", "core.settings.close", "", nil)
-		closing.Height(chipH).PaddingX(s.frameLength(m.barXPad)).AlignItems(ui.Center).Label("설정 탭 닫기").Tooltip("설정 탭 닫기")
+		side := s.frameLength(m.titleChipX)
+		closing.Size(side, side).Shrink(0).Justify(ui.Center).AlignItems(ui.Center).Radius(s.frameLength(m.titleChipXRadius)).
+			Margin(0, s.frameLength(m.titleChipXEnd), 0, 0).Label("설정 탭 닫기").Tooltip("설정 탭 닫기")
+		ink := s.palette.Fg3
+		if closing.Hovered() {
+			closing.Background(s.palette.Line2)
+			ink = s.palette.Fg
+		}
 		closing.Children(func() {
-			ui.Text(c, "×").SingleLine().FontSize(size).TextColor(s.palette.Muted)
+			icon := s.frameLength(m.titleChipXIcon)
+			ui.Icon(c, s.designIcon("settings-close")).Size(icon, icon).Shrink(0).TextColor(ink)
 		})
 	}
 	if front {
 		// A box paints its surface and border, which a row does not (the bell draws its count the same way).
 		ui.Box(c).Shrink(0).Height(s.frameLength(m.spaceTabH)).Margin(0, 0, 0, gap).Background(s.palette.Bg4).Border(s.palette.BorderWidth, s.palette.Line2).Radius(s.radiusSmall()).Children(func() {
-			ui.Row(c).Shrink(0).AlignItems(ui.Center).Gap(gap).Children(chips)
+			ui.Row(c).Shrink(0).AlignItems(ui.Center).Children(chips)
 		})
 		return
 	}
-	ui.Row(c).Shrink(0).AlignItems(ui.Center).Gap(gap).Margin(0, 0, 0, gap).Children(chips)
+	ui.Row(c).Shrink(0).AlignItems(ui.Center).Margin(0, 0, 0, gap).Children(chips)
 }
 
 // drawBarAdd draws the button that adds a tab of a bar, which has no chip until the pointer stands on it.

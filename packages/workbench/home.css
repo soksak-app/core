@@ -66,10 +66,12 @@ body[data-screen=home] .chrome-bar__acts{margin-left:auto}
 .sidebar-edge:hover .sidebar-edge__button,.sidebar-edge__button:focus-visible{opacity:var(--opaque);border-color:var(--edge);background:var(--card)}
 .sidebar-edge__button:hover{border-color:var(--rail);background:var(--chip-on)}
 /* The settings tab chip beside the project tabs and the container of the settings content (docs/spec/settings.md#opening-and-closing). */
-.settings-chip{display:flex;align-items:center;gap:var(--space-1);flex:0 0 auto;margin-left:var(--space-1)}
+.settings-chip{display:flex;align-items:center;gap:0;flex:0 0 auto;margin-left:var(--space-1)}
 .settings-chip[hidden],.settings-tab[hidden],.work[hidden]{display:none}
 .settings-chip__open{display:inline-flex;align-items:center;gap:var(--title-bar-chip-gap);border:var(--bw) solid transparent;border-radius:var(--r-xs);background:transparent;color:var(--fg2);font-family:var(--ui-mono-font);font-size:var(--text-control);padding:0 var(--title-bar-chip-pad);height:var(--title-bar-chip-h)}
-.settings-chip__close{border:0;background:transparent;color:var(--muted);font-size:var(--text-control);padding:0 var(--space-1)}
+.settings-chip__close{display:grid;place-items:center;width:var(--title-bar-chip-x);height:var(--title-bar-chip-x);margin-right:var(--title-bar-chip-x-end);border:0;border-radius:var(--set-r-in);background:transparent;color:var(--fg3);padding:0}
+.settings-chip__close:hover{background:var(--line2);color:var(--fg)}
+.settings-chip__close svg{width:var(--set-menu-icon);height:var(--set-menu-icon)}
 /* While the settings tab is in front, the chip and its close control share one frame and the open control has no frame of its own (design: tgroup). */
 .settings-chip[data-on=true]{border:var(--bw) solid var(--line2);border-radius:var(--r-xs);background:var(--bg4)}
 .settings-chip[data-on=true] .settings-chip__open{border-color:transparent;background:transparent;color:var(--fg)}

@@ -10,7 +10,7 @@ The settings tab has one menu, one page at a time and one content pane. While th
 
 - `core.settings.open` opens the settings tab beside the project tabs, or brings the open tab to the front. The tab shows the chip `⚙ 설정` with a close control; its ⚙ is the settings icon of the title bar ⚙ at the same size and stroke. The chrome button (element `core.chrome.settings`), the app menu item 설정… and `cmd+,` run this command.
 - Each project window has one settings tab. The tab stands after the project tabs in every position of `projectTabs`. Its scope is the project of its window. When the window shows the project home, no project is selected and the page head has no scope control ([page head](#page-head)).
-- The close control of the chip (element `core.settings-tab.close`) runs `core.settings.close`. The command closes the tab and brings the work screen of the window to the front.
+- The close control of the chip (element `core.settings-tab.close`) runs `core.settings.close`. The command closes the tab and brings the work screen of the window to the front. The control is the design `.tchip-x`: a square of `title-bar-chip-x` with the radius `set-r-in`, right after the chip with no gap and `title-bar-chip-x-end` before the end of the group, drawing the icon `settings-close` of `set-menu-icon` in `fg3`; while the pointer is over it, it fills with `line2` and the icon takes `fg`.
 - The chip draws its icon and its text in the fg token while the tab is in front, and in the fg2 token while the tab is behind another screen, as the design's `.tgroup.on .tchip` and `.tchip` do (settings-36 11.html).
 - While the settings tab is in front, the surfaces of the window are not drawn and keep their sessions, as a hidden tab keeps them.
 - A press on a project tab while the settings tab is open brings the work screen to the front and keeps the settings tab open behind it. The chip then shows the inactive look of the design `.tchip`: its label and gear in `fg2` and its border transparent. A press on the chip (`core.settings.open`) brings the tab to the front again, and the chip then shows the active look: `fg` ink, the group surface `bg4` and the border `line2`.
@@ -484,7 +484,7 @@ A Stepper button at its bound is disabled and dims at `set-step-disabled-opacity
 | SetList | `source`, `commands` | the sets with their layout and their links, the editor of the set in edit under its row, and the button New set | the commands named by the rows |
 | Toast | `text` | the status line of the foot: the text and the button 되돌리기 (ghost, `sm`) | `core.settings-tab.undo` |
 | ChipOpen | none | the chip beside the project tabs: the gear and the label 설정 | `core.settings.open` |
-| ChipClose | none | the × control of the chip, labelled 설정 탭 닫기 | `core.settings.close` |
+| ChipClose | none | the close control of the chip with the icon settings-close, labelled 설정 탭 닫기 | `core.settings.close` |
 | ClosedHint | none | the text 설정이 닫혀 있다 and the button 설정 열기 (primary, `sm`, with the gear icon) | `core.settings.open` |
 | Caption | `text`, `className`? | one line of muted help text | none |
 | SearchHead | `query`, `countLine`, `scope` | the title “<query>” 찾기, the count line, and the scope segment or the badge | none |

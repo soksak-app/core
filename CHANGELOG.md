@@ -33,6 +33,7 @@
 - F1290-5-1-13-1: The workbench package files list `setup-badge.js`, so the host frontend staging no longer stops on it.
 - F1371: The mygo settings tab keeps a plugin settings page that names SetList, which it draws, instead of refusing the plugin.
 - F1227-2: The sok Go manifest reader accepts a Text item with `kind` `secret` and `consumer` and refuses a secret item with no `consumer`, a `consumer` that is not a plugin id, a `default`, `maxLength` or `scope`. The Red tests failed on `unknown field consumer`.
+- F1259-5-3-11: The close control of the settings chip is the design square with the close icon.
 - F1259-5-3-10: The back link of a plugin page is the design link.
 - F1259-5-3-9: The web page head description draws at the design size and color.
 - F1388: The darwin Go callback table holds the document capture callback.
