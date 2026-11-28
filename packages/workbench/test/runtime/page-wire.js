@@ -233,6 +233,8 @@ function knownReplies() {
   // A recording holds no sidecar session, so a retained set closes none (sidecarsRetain replies the count of the sessions that it closed).
   replies.sidecarsRetain = () => ({ result: { closed: 0 } });
   // The removal of a project is confirmed by the window and its release has no value (the reply of the page's host calls).
+  // The window geometry is the geometry member of the seeded document (null when the test seeds none).
+  replies.windowState = () => ({ result: storedWorkspace === null || storedWorkspace.geometry === undefined ? null : structuredClone(storedWorkspace.geometry) });
   replies.projectRemoveAsk = () => ({ result: true });
   replies.projectRelease = () => ({ result: null });
   // A removal of a project takes it out of the seeded workspace; a removal of an unknown project answers null, as workspace.go does.
