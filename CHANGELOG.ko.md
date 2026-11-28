@@ -5,6 +5,7 @@
 
 ## 2026-11-28
 - F1404-1-3: page-wire case `settings-plugin-preview`, `settings-menu-count-folders`, `overlay-none`가 page가 열릴 때 호출하는 `notificationState`를 filter한다. 설정 browse 검사와 `plane-sidebar-head`가 page가 보내는 호출과 맞는다.
+- F1289-2-7: 상위 행은 F1289-2-7-3이 열려 있는 동안 [~]로 돌아가고, 하위 행을 이름으로 적으며, projects-switch prelude 재기록을 기다리는 F1289-2-7-6을 등록했다.
 - F1298-3-1: Go host 시험 helper `runOnMainThread`는 실행되지 않는 step을 기한에 실패시키고, step의 호출 위치를 적는다.
 - F1250-3-3-5: 모드 선택지의 workbench 선언 시험이 통과한다. web 설정이 settings.choices.mode에서 모드 선택지 dark, light, system을 읽는다.
 - F1289-2-7-4: 끝난 page-wire case에 대한 호출은 case 이름을 밝힌 오류로 거부되고, 열린 앞선 case가 있으면 기록이 시작되지 않으며, `surface-view-initial-project-context` case를 다시 기록했다.
