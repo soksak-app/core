@@ -329,7 +329,7 @@ repeat-go:
 repeat-go-package:
 	@case "$(PACKAGE)" in '') echo "repeat-go-package requires PACKAGE=<go package path> COUNT=<n> [TEST=<regexp>] [TAGS=<tags>]" >&2; exit 2;; esac
 	@case "$(COUNT)" in ''|*[!0-9]*|0) echo "repeat-go-package requires COUNT=<n> with n >= 1" >&2; exit 2;; esac
-	@$(call go-env) node scripts/go-tests.mjs --package-run --package '$(PACKAGE)' --count $(COUNT) --timeout $(TEST_TIMEOUT) $(if $(TAGS),--tags '$(TAGS)') $(if $(TEST),--test '$(TEST)')
+	@$(call go-env) node scripts/go-tests.mjs --package-run --package '$(PACKAGE)' --count $(COUNT) --timeout $(TEST_TIMEOUT) $(if $(TAGS),--tags '$(TAGS)') $(if $(TEST),--test '$(TEST)') --cgo-ldflags='$(GO_LINK)'
 
 # Runs the tests whose name matches the pattern in a Node test file COUNT times in sequence from the repository root.
 # Each repeat is one process of node --test with the limit TEST_TIMEOUT: the runner kills it at the limit and names it when it starts
@@ -405,7 +405,7 @@ check-host-debug: check-cargo build-native build-native-tests build-native-mygo 
 	@CGO_ENABLED=0 $(call go-env) go vet -C packages/host/mygo -tags "$(WAILS_DEBUG_TAGS)" ./src/...
 	@$(GO_ENV) go vet -C packages/sok/go -tags "$(WAILS_DEBUG_TAGS)" ./src/...
 	@echo "START: mygo application bundled font registration"
-	@CGO_ENABLED=0 $(call go-env) node scripts/go-tests.mjs --package './apps/mygo/tests' --tags 'mygo' --test '^(TestTheStartupRegistersBothBundledFamiliesWithTheFramework|TestRegisterBundledFontsRefusesAFrontendWithoutFonts)$$' --count 1
+	@CGO_ENABLED=0 $(call go-env) node scripts/go-tests.mjs --package './apps/mygo/tests' --tags 'mygo' --test '^(TestTheStartupRegistersBothBundledFamiliesWithTheFramework|TestRegisterBundledFontsRefusesAFrontendWithoutFonts)$$' --count 1 --ldflags='$(GO_INTERNAL_LINK)'
 	@echo "PASS: mygo application bundled font registration"
 	@echo "PASS: Go hosts in the debug configuration"
 
