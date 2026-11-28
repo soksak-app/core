@@ -9,6 +9,7 @@
 - F1353: The check-tests feature links of seven completed items name the symbols and tests their fixes changed, and the plugin-setting contract row and its test claims are in place.
 - F1217-18-9-3: A press on a project tab keeps an open settings tab behind the work screen, whose chip then shows its inactive border; the settings chip, its separator, the tools gap and the bar's right padding take the title-bar keys of workbench.json in both hosts.
 ## 2026-11-28
+- F1359: The host contract states the cases cli.plugin.state-index-fields, cli.plugin.state-index-format-error and cli.registry.index-fields that the tests of the sok commands name.
 - F1250-4-13-20-1: mygo draws the Sets page from its declaration, with the SetList and SetEditor items and no group title.
 - F1357: The notice store ends with the page: its running timers stop, and no expiry after the page ends redraws a toast.
 - F1316-49: The test inventory check reports none of its feature-link issues: five items link their implementation and tests, three are marked as completions without product behavior, and three links name the current symbols.

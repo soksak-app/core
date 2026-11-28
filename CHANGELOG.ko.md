@@ -9,6 +9,7 @@
 - F1353: 완료 항목 일곱 개의 check-tests 기능 링크가 각 fix가 바꾼 symbol과 테스트를 가리키고, plugin 설정 계약 행과 테스트 claim을 추가했다.
 - F1217-18-9-3: 프로젝트 탭을 누르면 열린 설정 탭이 작업 화면 뒤에 남고, 그때 칩은 비활성 테두리를 보인다. 설정 칩, 구분선, 도구 간격, 막대 오른쪽 여백은 두 host에서 workbench.json의 제목줄 key를 쓴다.
 ## 2026-11-28
+- F1359: host 계약이 sok 명령 테스트가 가리키는 case cli.plugin.state-index-fields, cli.plugin.state-index-format-error, cli.registry.index-fields를 명시한다.
 - F1250-4-13-20-1: mygo가 세트 페이지를 선언에서 그린다. SetList와 SetEditor 항목을 쓰며 그룹 제목이 없다.
 - F1357: 알림 store가 페이지와 함께 끝난다. 실행 중인 timer가 멈추고, 페이지가 끝난 뒤의 만료는 toast를 다시 그리지 않는다.
 - F1316-49: 테스트 목록 검사가 feature-link 문제를 보고하지 않는다. 항목 다섯 개는 구현과 테스트에 link하고, 세 개는 제품 동작 없는 완료로 표시하며, link 세 개는 현재 symbol을 이름 짓는다.

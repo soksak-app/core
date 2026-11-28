@@ -1379,6 +1379,9 @@ fn invalid_json_closes_connection() {
 | `cli.plugin.update-remove-enable-list` | `sok plugin update`는 설치되지 않은 plugin이면 실패하고, `enabled`를 유지해 가장 새 version을 설치하고, `previous`를 기록하지 않으며, 쓰는 version의 폴더만 남긴다. `disable`과 `enable`은 `enabled`를 정하고, `list`는 `installed.json`을 출력하며, `remove`는 `null`을 출력하고 plugin과 sidecar 폴더를 지우며 되풀이하면 실패한다. | all |
 | `cli.plugin.state-reads-registry-and-installed` | Installer library는 `{registry, index, installed}`를 보고한다. `plugins/registry.json`이 없으면 registry와 index가 `null`이고, 있으면 index URL과 검사한 index이며, 읽지 못한 index는 그 읽기 오류를 `index`로, 잘못된 `installed.json`은 오류를 보고한다. | all |
 | `cli.plugin.state-reads-and-rejects-starter-job` | plugin state는 starter job이 있으면 보고하고, 잘못된 starter-job data는 `starter.json`을 명시하는 오류로 거부한다. | all |
+| `cli.plugin.state-index-fields` | plugin 상태는 index의 각 plugin을 `maker`, `categories`, `updated`(`YYYY-MM-DD` 형식)와 함께 보여 준다. | all |
+| `cli.plugin.state-index-format-error` | plugin 상태는 다른 형식의 index를, index 파일과 찾은 형식을 밝힌 오류로 보고한다. | all |
+| `cli.registry.index-fields` | `registry build`는 각 plugin의 `maker`와 `categories`를 index에 쓰고, `maker`가 없는 plugin을 거부하며 index를 쓰지 않는다. 이전 index가 나열한 version의 `updated` 날짜를 유지한다. | all |
 | `cli.plugin.starter-job-transitions-are-bound-to-snapshot` | 기록된 registry snapshot의 모든 plugin이 설치될 때까지 starter job은 pending으로 남는다. snapshot이 바뀌면 job을 완료하거나 변경할 수 없고, pending 및 completed 상태는 재시작 후에도 유지된다. | all |
 | `cli.plugin.action-runs-the-command` | Installer library는 `install`, `update`, `remove`, `enable`, `disable`을 같은 `sok plugin` 명령의 결과로 실행하고, 다른 action은 `unknown plugin action`으로 거부한다. | all |
 | `cli.plugin.refuses-a-shared-service-folder` | 계획한 상태의 두 persistent 사이드카가 base name이 같은 실행 파일을 지정하면 `sok plugin install`은 `sidecar <later>: executable base name <name> is already the service folder of sidecar <earlier>`로 실패하고 `installed.json`을 바꾸지 않는다. 표준 I/O 사이드카는 base name을 함께 쓸 수 있다. | all |
