@@ -362,13 +362,6 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
-    id: "F1522",
-    implementation: [{file: "packages/plugin-api/contract/page-wire/view-calls-registered.json", symbol: "\"steps\": ["}],
-    tests: [{file: "packages/plugin-api/test/published-cases.test.mjs", id: "the published page-wire cases are the listed case files of docs/spec/cases/page-wire, with the same bytes"}],
-    expected: "Every published page-wire case has the bytes of its docs/spec/cases/page-wire file.",
-    levels: ["unit"],
-  },
-  {
     id: "F1518",
     implementation: [{ file: "packages/host/rust/src/window_background.rs", symbol: "fn parse_hex(" }],
     tests: [{ file: "packages/host/rust/src/window_background_test.rs", id: "a_background_not_of_the_form_rrggbb_is_refused_with_the_value" }],

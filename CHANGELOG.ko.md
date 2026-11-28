@@ -15,7 +15,7 @@
 - F1446-2-14: workbench package는 `specFiles`에 폴더 `docs/spec/cases/page-wire/`를 선언하므로, page-wire case layout 시험은 선언된 spec 파일만 읽는다.
 - F1446-2-13: fixture registry 시험은 임시 fixture package에 scope 없는 이름을 써서, 이 시험이 core의 `@soksak/` package 이름을 쓰지 않는다.
 - F1446-2-12: view theme reload 시험은 tauriv2 application의 integration test(`apps/tauriv2/tests`)다. staged frontend의 `view-start.js`를 include하며 `make test-tauriv2`로 실행된다. 그래서 Rust host 시험은 더 이상 plugin-api package를 읽지 않는다.
-- F1522: 공개 page-wire case 사본이 대응 case 파일과 같은 바이트를 가진다.
+- 체크리스트 항목 `F1522` 폐기: 같은 공개 사본을 맞추는 F1523과 중복이었다.
 - F1520: window의 key 변화는 자신의 관찰 source `activity.window.key`를 가지며, platform은 `ObserveCount`로 각 관찰 count를 읽는다.
 - F1289-2-9-4: windowed child는 시작부터 application의 활성과 window의 key 변화를 센다. 테스트는 실행에 그것이 없음을 검사하며, window의 focus는 세므로 0이라는 count는 detector로 검사된다.
 - F1521: 플러그인 category 목록의 authored source는 case 파일 docs/spec/cases/plugin-categories.json 하나이며, plugin-api는 contract 사본을, Go sok은 copy-sok-json이 만든 사본을, Rust sok은 include_str!로 읽는다.
