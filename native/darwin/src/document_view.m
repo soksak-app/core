@@ -1661,6 +1661,58 @@ static void boxesReplyJSON(id object, sp_document_boxes_reply reply, void *conte
     reply(context, json.UTF8String);
 }
 
+// Replies with the JSON object of result, which the reply callback reads during its call only.
+static void replyCapture(sp_document_capture_reply reply, void *context, NSDictionary *result) {
+    NSData *data = [NSJSONSerialization dataWithJSONObject:result options:0 error:nil];
+    NSString *text = [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding];
+    reply(context, text.UTF8String);
+    [text release];
+}
+
+void sp_document_capture(void *handle, const char *path, sp_document_capture_reply reply, void *context) {
+    NSCAssert(NSThread.isMainThread, @"documents belong to the main thread");
+    SPDocumentView *view = (SPDocumentView *)handle;
+    if (!view || view.closed) {
+        reply(context, "{\"error\":\"the document region is closed\"}");
+        return;
+    }
+    // A region that the page hides is hidden in its native view, so it shows no image to capture.
+    if (view.hidden) {
+        reply(context, "{\"error\":\"document region is not shown\"}");
+        return;
+    }
+    if (view.URL.absoluteString.length == 0) {
+        reply(context, "{\"error\":\"document region has no document\"}");
+        return;
+    }
+    NSString *file = [NSString stringWithUTF8String:path];
+    // The snapshot width is in points, so the image has the region rectangle at the backing scale of its window.
+    WKSnapshotConfiguration *configuration = [[WKSnapshotConfiguration alloc] init];
+    configuration.rect = view.bounds;
+    configuration.snapshotWidth = @(NSWidth(view.bounds));
+    [view takeSnapshotWithConfiguration:configuration completionHandler:^(NSImage *image, NSError *error) {
+        NSDictionary *result = nil;
+        if (error) {
+            result = @{@"error": error.localizedDescription};
+        } else if (!image) {
+            result = @{@"error": @"the web view yields no image"};
+        } else {
+            NSBitmapImageRep *bitmap = [NSBitmapImageRep imageRepWithData:image.TIFFRepresentation];
+            NSData *png = [bitmap representationUsingType:NSBitmapImageFileTypePNG properties:@{}];
+            NSError *writeError = nil;
+            if (!png) {
+                result = @{@"error": @"the image has no PNG representation"};
+            } else if (![png writeToFile:file options:NSDataWritingAtomic error:&writeError]) {
+                result = @{@"error": writeError.localizedDescription};
+            } else {
+                result = @{@"path": file};
+            }
+        }
+        replyCapture(reply, context, result);
+    }];
+    [configuration release];
+}
+
 void sp_document_boxes(void *handle, const char *selector, const char *properties, sp_document_boxes_reply reply, void *context) {
     NSCAssert(NSThread.isMainThread, @"documents belong to the main thread");
     SPDocumentView *view = (SPDocumentView *)handle;

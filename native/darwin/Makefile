@@ -350,6 +350,7 @@ NATIVE_TESTS = observe_test \
   document_page_cache_test \
   document_form_state_test \
   document_boxes_test \
+  document_capture_test \
   document_report_test \
   document_cause_test \
   document_plugin_test \

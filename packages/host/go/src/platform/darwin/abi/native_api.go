@@ -125,6 +125,7 @@ type NativeFunctions struct {
 	DocumentBinaryPut                      func(unsafe.Pointer, unsafe.Pointer, uint64, *byte, *byte) *byte
 	DocumentBinaryTake                     func(unsafe.Pointer, *byte, *unsafe.Pointer, *uint64) *byte
 	DocumentBoxes                          func(unsafe.Pointer, *byte, *byte, uintptr)
+	DocumentCapture                        func(unsafe.Pointer, *byte, uintptr)
 	DocumentCreate                         func(unsafe.Pointer, *byte, *byte, *byte, *byte, *byte, bool, uintptr) unsafe.Pointer
 	DocumentQuery                          func(unsafe.Pointer, uintptr)
 	DocumentSetEvent                       func(unsafe.Pointer, uintptr)
@@ -327,6 +328,9 @@ func (functions NativeFunctions) Validate() error {
 	}
 	if functions.DocumentBoxes == nil {
 		return fmt.Errorf("native API function is missing: documentBoxes")
+	}
+	if functions.DocumentCapture == nil {
+		return fmt.Errorf("native API function is missing: documentCapture")
 	}
 	if functions.DocumentCreate == nil {
 		return fmt.Errorf("native API function is missing: documentCreate")

@@ -74,6 +74,20 @@ void documentBoxes(void *document, const char *selector, const char *properties,
     });
 }
 
+// The reply of sp_document_capture crosses to the worker, which delivers it as the document-captured event of the surface.
+static void documentCapturedBridge(void *context, const char *reply) {
+    hostRunOnWorker(^{ sp_host_callback_document_captured((uintptr_t)context, (char *)reply); });
+}
+
+// The path is copied before the call crosses to the main thread, because the caller may free its string once the call returns.
+void documentCapture(void *document, const char *path, uintptr_t context) {
+    char *pathCopy = strdup(path);
+    hostRunOnMain(^{
+        sp_document_capture(document, pathCopy, documentCapturedBridge, (void *)context);
+        free(pathCopy);
+    });
+}
+
 void *documentCreate(void *surface, const char *store, const char *package, const char *plugin, const char *label, const char *channel, bool sharesProcess, uintptr_t context) {
     return ON_MAIN(void *, sp_document_create(surface, store, package, plugin, label, channel, sharesProcess, documentChangedBridge, (void *)context));
 }

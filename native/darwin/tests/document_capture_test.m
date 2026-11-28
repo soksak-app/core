@@ -1,0 +1,164 @@
+// The still capture of a document region (docs/spec/native-surfaces.md#region-capture). A local site serves a page with a known
+// body. The check requires that sp_document_capture writes a PNG whose pixel size is the region rectangle at the backing scale of
+// its window, and that a region that is not shown and a region with no document each reply with their error text without a file.
+// The check does not activate the application.
+#import <Cocoa/Cocoa.h>
+#import <Network/Network.h>
+#import <WebKit/WebKit.h>
+#import <string.h>
+#import "support/event_wait.h"
+#import "support/temporary_folder.h"
+#import "document_view.h"
+#import "webview_geometry.h"
+#import "window_facts.h"
+
+static int failures = 0;
+
+static void check(BOOL condition, NSString *message) {
+    fprintf(condition ? stdout : stderr, "%s: %s\n", condition ? "PASS" : "FAIL", message.UTF8String);
+    if (!condition) failures++;
+}
+
+// The latest state of the region.
+static NSDictionary *latest;
+
+static void changed(void *context, const char *text) {
+    (void)context;
+    [latest release];
+    latest = [[NSJSONSerialization JSONObjectWithData:[NSData dataWithBytes:text length:strlen(text)] options:0 error:nil] retain];
+}
+
+static NSString *pageFor(NSString *path) {
+    if ([path isEqualToString:@"/rows"]) {
+        return @"<!doctype html><title>Rows</title><style>body{margin:0}.row{position:absolute;left:10px;width:100px;height:20px;"
+            "font-size:13px;color:rgb(1,2,3)}</style>"
+            "<div class=row id=a style='top:10px'></div><div class=row id=b style='top:40px'></div>"
+            "<div class=row id=c style='top:70px'></div>";
+    }
+    if ([path isEqualToString:@"/many"]) {
+        return @"<!doctype html><title>Many</title><body><script>for (let i = 0; i < 501; i++) document.body.appendChild("
+            "document.createElement('i'));document.title = 'Many';</script></body>";
+    }
+    return nil;
+}
+
+// An HTTP server that sends one response per request and closes the connection.
+static nw_listener_t serve(void) {
+    nw_parameters_t parameters = nw_parameters_create_secure_tcp(NW_PARAMETERS_DISABLE_PROTOCOL, NW_PARAMETERS_DEFAULT_CONFIGURATION);
+    nw_parameters_set_local_endpoint(parameters, nw_endpoint_create_host("127.0.0.1", "0"));
+    nw_listener_t server = nw_listener_create(parameters);
+    nw_listener_set_queue(server, dispatch_get_main_queue());
+    nw_listener_set_new_connection_handler(server, ^(nw_connection_t connection) {
+        nw_connection_set_queue(connection, dispatch_get_main_queue());
+        nw_connection_start(connection);
+        nw_connection_receive(connection, 1, 65536, ^(dispatch_data_t content, nw_content_context_t context, bool complete, nw_error_t error) {
+            NSString *request = content ? [[[NSString alloc] initWithData:(NSData *)content encoding:NSUTF8StringEncoding] autorelease] : @"";
+            NSArray<NSString *> *parts = [request componentsSeparatedByString:@" "];
+            NSString *body = parts.count >= 2 ? pageFor(parts[1]) : nil;
+            NSString *status = body ? @"200 OK" : @"404 Not Found";
+            body = body ?: @"missing";
+            NSData *bytes = [body dataUsingEncoding:NSUTF8StringEncoding];
+            NSString *head = [NSString stringWithFormat:@"HTTP/1.1 %@\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: %lu\r\nConnection: close\r\n\r\n",
+                status, (unsigned long)bytes.length];
+            NSMutableData *response = [NSMutableData dataWithData:[head dataUsingEncoding:NSUTF8StringEncoding]];
+            [response appendData:bytes];
+            dispatch_data_t out = dispatch_data_create(response.bytes, response.length, dispatch_get_main_queue(), DISPATCH_DATA_DESTRUCTOR_DEFAULT);
+            nw_connection_send(connection, out, NW_CONNECTION_FINAL_MESSAGE_CONTEXT, true, ^(nw_error_t sent) {
+                nw_connection_cancel(connection);
+            });
+        });
+    });
+    __block BOOL ready = NO;
+    nw_listener_set_state_changed_handler(server, ^(nw_listener_state_t state, nw_error_t error) {
+        if (state == nw_listener_state_ready) ready = YES;
+    });
+    nw_listener_start(server);
+    eventWait(@"the test server starts", ^BOOL { return ready; });
+    return server;
+}
+
+static void replied(void *context, const char *json) {
+    NSDictionary **slot = (NSDictionary **)context;
+    *slot = [[NSJSONSerialization JSONObjectWithData:[NSData dataWithBytes:json length:strlen(json)] options:0 error:nil] retain];
+}
+
+// Captures the region into path and returns the reply, which is an object of the path or of the error.
+static NSDictionary *capture(void *document, NSString *path, NSString *step) {
+    NSDictionary *reply = nil;
+    NSDictionary **slot = &reply;
+    sp_document_capture(document, path.fileSystemRepresentation, replied, slot);
+    eventWait([NSString stringWithFormat:@"the capture of %@ replies", step], ^BOOL { return *slot != nil; });
+    return [reply autorelease];
+}
+
+static void waitForTitle(NSString *title) {
+    eventWait([NSString stringWithFormat:@"the region shows %@", title], ^BOOL {
+        return [latest[@"title"] isEqual:title] && ![latest[@"loading"] boolValue];
+    });
+}
+
+int main(void) { @autoreleasepool {
+    [NSApplication sharedApplication];
+    [NSApp setActivationPolicy:NSApplicationActivationPolicyProhibited];
+    [NSApp finishLaunching];
+    [NSApp setActivationPolicy:NSApplicationActivationPolicyAccessory];
+    nw_listener_t listener = serve();
+    NSString *base = [NSString stringWithFormat:@"http://127.0.0.1:%d/", nw_listener_get_port(listener)];
+
+    NSWindow *window = [[NSWindow alloc] initWithContentRect:NSMakeRect(100, 100, 500, 400)
+        styleMask:NSWindowStyleMaskTitled backing:NSBackingStoreBuffered defer:NO];
+    [window setReleasedWhenClosed:NO];
+    window.contentView = [[[NSView alloc] initWithFrame:NSMakeRect(0, 0, 500, 400)] autorelease];
+    WKWebView *main = [[[WKWebView alloc] initWithFrame:window.contentView.bounds] autorelease];
+    [window.contentView addSubview:main];
+    [window orderBack:nil];
+    void *surface = sp_surface_create(sp_window_set_main_webview(main.window, main));
+    if (!surface) { fprintf(stderr, "FAIL: a logical surface is not created\n"); return 1; }
+    webviewSetFrame(surface, 0, 0, 500, 400);
+    webviewSetSurfaceHidden(surface, false);
+    NSString *temporary = temporaryFolder(@"soksak-document-capture-");
+    const char *store = [temporary stringByAppendingPathComponent:@"store"].fileSystemRepresentation;
+    CGFloat scale = window.backingScaleFactor;
+
+    // A region that has loaded no page refuses the capture and writes no file.
+    void *empty = sp_document_create(surface, store, NULL, NULL, NULL, NULL, false, changed, (void *)2);
+    if (!empty) { fprintf(stderr, "FAIL: the empty region is not created\n"); return 1; }
+    sp_document_place(empty, 0, 0, 0, 0, true);
+    NSString *emptyPath = [temporary stringByAppendingPathComponent:@"empty.png"];
+    NSDictionary *noDocument = capture(empty, emptyPath, @"an empty region");
+    check([noDocument[@"error"] isEqual:@"document region has no document"], [NSString stringWithFormat:
+        @"a region without a document refuses the capture (%@)", noDocument]);
+    check(![[NSFileManager defaultManager] fileExistsAtPath:emptyPath], @"a refused capture writes no file");
+    sp_document_close(empty);
+
+    void *document = sp_document_create(surface, store, NULL, NULL, NULL, NULL, false, changed, (void *)1);
+    if (!document) { fprintf(stderr, "FAIL: the document region is not created\n"); return 1; }
+    sp_document_place(document, 0, 0, 0, 0, true);
+    sp_document_load(document, [base stringByAppendingString:@"rows"].UTF8String);
+    waitForTitle(@"Rows");
+
+    NSString *path = [temporary stringByAppendingPathComponent:@"still.png"];
+    NSDictionary *reply = capture(document, path, @"the rows");
+    check([reply[@"path"] isEqual:path], [NSString stringWithFormat:@"the capture replies with the path it wrote (%@)", reply]);
+    NSBitmapImageRep *image = [NSBitmapImageRep imageRepWithData:[NSData dataWithContentsOfFile:path]];
+    check(image != nil, @"the file is a PNG image");
+    check(image.pixelsWide == (NSInteger)llround(500 * scale) && image.pixelsHigh == (NSInteger)llround(400 * scale),
+        [NSString stringWithFormat:@"the image has the region rectangle at device pixels (%ldx%ld at scale %.1f)",
+            (long)image.pixelsWide, (long)image.pixelsHigh, scale]);
+
+    // A region that is not shown refuses the capture.
+    sp_document_place(document, 0, 0, 0, 0, false);
+    NSString *hiddenPath = [temporary stringByAppendingPathComponent:@"hidden.png"];
+    NSDictionary *hidden = capture(document, hiddenPath, @"a hidden region");
+    check([hidden[@"error"] isEqual:@"document region is not shown"], [NSString stringWithFormat:
+        @"a region that is not shown refuses the capture (%@)", hidden]);
+    check(![[NSFileManager defaultManager] fileExistsAtPath:hiddenPath], @"a refused capture of a hidden region writes no file");
+
+    sp_document_close(document);
+    sp_surface_close(surface);
+    [window close];
+    [window release];
+    nw_listener_cancel(listener);
+    printf("%s\n", failures ? "FAIL: document_capture_test" : "PASS: document_capture_test");
+    return failures ? 1 : 0;
+}}

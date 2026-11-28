@@ -45,6 +45,7 @@ func callbackHandlers() abi.Callbacks {
 		CoreRootServe:             goHost_core_root_serve,
 		DocumentQueried:           goHost_document_queried,
 		DocumentBoxed:             goHost_document_boxed,
+		DocumentCaptured:          goHost_document_captured,
 		DocumentEvent:             goHost_document_event,
 		MemoryPressure:            goHost_memory_pressure,
 		DockNewWindow:             goHost_dock_new_window,

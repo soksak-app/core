@@ -205,6 +205,16 @@ typedef void (*sp_document_boxes_reply)(void *context, const char *json);
 // names. A fixed script of the document world runs the measurement, so the page supplies no code. reply is called once.
 void sp_document_boxes(void *document, const char *selector, const char *properties, sp_document_boxes_reply reply, void *context);
 
+// The reply of sp_document_capture: the JSON object {"path": <file>} of the PNG that was written, or {"error": <text>}. json is
+// released when the call returns. Called once on the main thread, after sp_document_capture returns.
+typedef void (*sp_document_capture_reply)(void *context, const char *json);
+
+// Writes the image of the web view of the region to path as a PNG, through the public takeSnapshotWithConfiguration:completionHandler:
+// of WKWebView. The image has the region rectangle at device pixels: its width is the width of the region in points, and the
+// bitmap has the backing scale of the window. A region that is not shown, a closed region and a region with no document reply
+// with their error text without writing a file. The caller creates the folder of path. reply is called once.
+void sp_document_capture(void *document, const char *path, sp_document_capture_reply reply, void *context);
+
 // Returns the public interactionState of the region (serialized session history) as base64 in a string that the caller
 // releases with free, an empty string when the region has loaded nothing or the web view yields no state, or NULL for a
 // closed region.
