@@ -120,22 +120,3 @@ fn secret_get_is_refused_to_a_view_webview_with_the_text_of_the_exposure_check()
     );
 }
 
-// contract: settings.secret.host-calls
-#[test]
-fn the_gpuikit_runtime_maps_each_secret_host_call_to_its_command() {
-    let source = std::fs::read_to_string(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../../apps/gpuikit/runtime/index.js"
-    ))
-    .expect("runtime file is readable");
-    for (call, command) in [
-        ("secretSet", "secret_set"),
-        ("secretGet", "secret_get"),
-        ("secretDelete", "secret_delete"),
-    ] {
-        assert!(
-            source.contains(&format!("{call}: \"{command}\"")),
-            "{call} is not mapped to {command}"
-        );
-    }
-}

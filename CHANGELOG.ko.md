@@ -15,6 +15,7 @@
 - F1460: windowed child는 표준 입력의 각 `command <json>` 줄을 자기 메인 page에 exposure 요청 `command.run`으로 host relay를 거쳐 실행하며, page의 응답은 `ExposureReply` 호출로 기록된다. child는 page가 `WindowReady`를 보낸 뒤에 실행한다. host는 이것을 `PageCommand`로, wailsv3 adapter는 `RunPageCommand`로 노출한다.
 - F1457: The GPUI adapter answers the secret host calls `secret_set`, `secret_get` and `secret_delete` as the Tauri host does, and its runtime maps `secretSet`, `secretGet` and `secretDelete` to them, so `settings.secret.host-calls` holds on gpuikit.
 - F1250-3-19: core 행은 도출된 form이 아니라 선언된 컴포넌트로 분기하며, 디버그 행은 선언된 Toggle의 명령을 실행한다. settings-debug-switch.test.mjs는 선언에서 행을 만든다.
+- F1446-2-7: secret host call mapping과 Tauri 및 gpuikit runtime의 surface allowlist를 `scripts/test/host-calls-runtime-parity.test.mjs`가 검사한다. 이 test는 runtime 선언과 Tauri의 `SURFACE_COMMANDS` 상수를 읽는다. host test는 명령 등록 검사와 계약 표지를 유지한다.
 - F1446-2-8: `check-host-debug`가 mygo font test를 quote된 pattern으로 실행하고, 그 전에 mygo native library를 빌드한다. F1446-2-4가 quote를 닫지 않은 채 남겼었다.
 - F1446-2-6: page-wire finish scan은 `packages/workbench/test`에서 `scripts/test`로 옮겨지며, 저장소 root에서 workbench, plugin-api와 scripts의 test root를 읽는다.
 - F1446-2-5: Wails host의 windowed page-wire producer는 `packages/host/wailsv3/tests`에서 `apps/wailsv3/tests`로 옮겨지고, 자기 application의 staged frontend를 `../src`에서 읽는다. test는 Wails application bootstrap lane에서 claim된다.
