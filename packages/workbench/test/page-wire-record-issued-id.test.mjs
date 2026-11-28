@@ -34,3 +34,27 @@ test("a recording names a page-issued space id by a page variable, and a replay 
     rmSync(directory, { recursive: true, force: true });
   }
 });
+
+const SEEDED_CASE = "seeded-workspace-patch-record";
+
+test("a recording answers a workspace patch from the seeded workspace: true for its project and false for another", async () => {
+  const directory = mkdtempSync(join(tmpdir(), "page-wire-seeded-patch-"));
+  const file = join(directory, `${SEEDED_CASE}.json`);
+  const dir = pathToFileURL(`${directory}/`);
+  const saved = process.env.PAGE_WIRE_RECORD;
+  try {
+    process.env.PAGE_WIRE_RECORD = SEEDED_CASE;
+    const recording = openPageWire(SEEDED_CASE, dir);
+    recording.seedWorkspace({ common: {}, pluginData: {}, projects: [{ id: "prj-one", title: "one", spaces: [], settings: {} }] });
+    assert.equal(await recording.call("workspace", { kind: "patch", id: "prj-two", patch: { activeSpaceId: "spc-abcdef" } }), false);
+    assert.equal(await recording.call("workspace", { kind: "patch", id: "prj-one", patch: { activeSpaceId: "spc-abcdef" } }), true);
+    await recording.finish();
+    const written = JSON.parse(readFileSync(file, "utf8"));
+    const replies = written.steps.filter((step) => "reply" in step).map((step) => step.reply);
+    assert.deepEqual(replies, [{ result: false }, { result: true }]);
+  } finally {
+    if (saved === undefined) delete process.env.PAGE_WIRE_RECORD;
+    else process.env.PAGE_WIRE_RECORD = saved;
+    rmSync(directory, { recursive: true, force: true });
+  }
+});

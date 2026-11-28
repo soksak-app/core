@@ -48,6 +48,7 @@ export const SHAPE = {
   hostVariables: {
     appearance: { type: "object", example: { mode: "light" }, source: "host" },
     "tab-bytes": { type: "number", example: 2, source: "host" },
+    "notices-bytes": { type: "number", example: 2, source: "host" },
   },
   // The replies that a recording (PAGE_WIRE_RECORD=<case name>) answers with for a call that the recorded case holds no reply for.
   get recordReplies() {
@@ -200,6 +201,12 @@ function substituteExamples(value, variables) {
   return value;
 }
 
+// The workspace that a recording answers from, seeded by the test that starts the page (startSettingsTab), and the replies that the test declares
+// for the calls of the recording. The seed is the first snapshot of the recording; each patch that the recording answers changes it, so a
+// later snapshot holds the patch. Both are empty until the recording that a test opens, and only a recording reads them.
+let storedWorkspace = null;
+const declaredReplies = new Map();
+
 function knownReplies() {
   // notificationState, pluginsState and sidecarsOutdated have a fixed reply of the page (the reply of the first case, and the plugin list).
   const replies = {
@@ -223,6 +230,14 @@ function knownReplies() {
     tabDocument = { format: 1, tabs };
     return { result: "$tab-bytes" };
   };
+  // notices follow the document of notices.json (format 2): null before the first put, then the document of the puts of this recording. A put
+  // replies with the size of the written file, the host variable notices-bytes (workspace.go putNotices).
+  let noticesDocument = null;
+  replies["workspace:notices"] = () => ({ result: structuredClone(noticesDocument) });
+  replies["workspace:noticesPut"] = (sent) => {
+    noticesDocument = { format: 2, notices: structuredClone(sent.payload.notices) };
+    return { result: "$notices-bytes" };
+  };
   for (const file of RECORD_SOURCES) {
     const kase = readCase(CASE_DIRECTORY, file.replace(/\.json$/, ""), SHAPE);
     const variables = kase.variables ?? {};
@@ -234,6 +249,21 @@ function knownReplies() {
       if (!Object.hasOwn(replies, key)) replies[key] = substituteExamples(kase.steps[index + 1].reply, variables);
     });
   }
+  // The snapshot and the patch of a seeded recording: the seed is the stored workspace, and patch answers true only for a project of it, as
+  // workspace.go answers (a patch of an unknown project is false). Without a seed, the reply of the source cases answers.
+  const sourceSnapshot = replies["workspace:snapshot"];
+  const sourcePatch = replies["workspace:patch"];
+  replies["workspace:snapshot"] = () => (storedWorkspace === null ? sourceSnapshot : { result: structuredClone(storedWorkspace) });
+  replies["workspace:patch"] = (sent) => {
+    if (storedWorkspace === null) return sourcePatch;
+    const project = storedWorkspace.projects.find((item) => item.id === sent.payload.id);
+    if (project === undefined) return { result: false };
+    Object.assign(project, structuredClone(sent.payload.patch));
+    return { result: true };
+  };
+  // A settings write has the reply that the test declares (a refusal of the store), else the reply of the source cases.
+  const sourceSettings = replies["workspace:settings"];
+  replies["workspace:settings"] = () => declaredReplies.get("workspace:settings") ?? sourceSettings;
   return replies;
 }
 
@@ -332,6 +362,10 @@ export function openPageWire(name, directory = CASE_DIRECTORY) {
     throw new Error(`the recording of ${JSON.stringify(name)} starts while ${[...openWires.keys()].map((open) => JSON.stringify(open)).join(", ")} ${openWires.size === 1 ? "is" : "are"} not finished: each test that opens a case calls its finish()`);
   }
   const caseFile = new URL(`${name}.json`, directory);
+  if (recording) {
+    storedWorkspace = null;
+    declaredReplies.clear();
+  }
   listCase("open", caseFile);
   // A recording starts from the case of the name, or from an empty case when the file does not exist yet.
   const own = recording && !existsSync(caseFile)
@@ -489,6 +523,14 @@ export function openPageWire(name, directory = CASE_DIRECTORY) {
     call,
     on,
     calls,
+    /** Seeds the stored workspace of a recording with the snapshot that the test starts the page with. */
+    seedWorkspace(snapshot) {
+      storedWorkspace = structuredClone(snapshot);
+    },
+    /** Declares the reply of every settings write of a recording, such as the refusal of the store. */
+    declareSettingsReply(reply) {
+      declaredReplies.set("workspace:settings", structuredClone(reply));
+    },
     unsubscribed,
     /** Settles the held reply or held registration that the key names (the oldest one without a key). */
     release: wire.release,

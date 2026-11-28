@@ -61,6 +61,10 @@ export function selectPageWire(name) {
   host = mine;
   windows = hostWindows(host);
   return {
+    call: mine.call,
+    on: mine.on,
+    seedWorkspace: wire.seedWorkspace,
+    declareSettingsReply: wire.declareSettingsReply,
     calls: wire.calls,
     unsubscribed: wire.unsubscribed,
     release: wire.release,
