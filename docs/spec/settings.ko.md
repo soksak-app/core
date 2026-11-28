@@ -450,7 +450,8 @@ host가 없는 browser 애플리케이션에서는 페이지가 불러온 플러
 | Folder | `key`, `command` | 절대 경로 또는 `~/`로 시작하는 경로, 2048자 이하. 경로를 UI mono 글꼴, `set-text-xs`, muted 색으로 보이고 `command`를 실행하는 버튼을 가진다. 명령은 `{key, scope}`로 실행되며 고른 폴더를 `key`에 저장한다(예: `core.settings.choose-folder`). 저장된 값은 plugin-api의 환경 검사가 검사하며, sok은 저장된 값을 읽지 않는다 | 항목의 `command` |
 | AccountList | `source`, `commands`(여섯 개, 위치가 역할을 정한다: 1 추가, 2 이름 바꾸기, 3 제거, 4 로그인, 5 로그인 취소, 6 로그아웃) | `source`가 이름 붙인 계정. 행마다 계정과 그 동작을 보인다 | 항목의 `commands` 여섯 개 |
 | Button | `label`, `command`, `variant`(`primary`, `secondary`, `ghost`, `danger` 중 하나. 기본값 `secondary`), `size`(`md` 28 point 또는 `sm` 24 point. `sm`은 `set-text-sm` 라벨의 양쪽에 padding `set-btn-sm-pad`를 둔다), `icon`?(`workbench.json` 아이콘 맵의 이름), `iconOnly`?(불리언), `disabled`? | 모든 버튼의 라벨은 굵기 `set-btn-weight`를 가진다. `disabled`가 참이 아니면 `command`가 필요하다. `iconOnly`가 참인 버튼은 정사각형 아이콘 버튼이다. `icon`을 그리고 보이는 라벨이 없으며, `label`은 제목이자 접근 가능한 이름이다 | 항목의 `command` |
-| Status | `source`, `commands`(필수) | `source` 상태에서 온 행. 각 행은 선언된 명령으로 동작을 이름 붙인다(예: `고치기`, `다시 확인`, `모두 설치`) | 행이 이름 붙인 명령 |
+| Status | `source`, `commands`(필수) | `source` 상태에서 온 행. 각 행은 선언된 명령으로 동작을 이름 붙인다(예: `고치기`) | 행이 이름 붙인 명령 |
+| SetupStatus | `source`, `commands`(세 개, 위치 순서: check, install, change) | `source`의 setup part를 행 하나씩 보이며, 각 행은 상태, 파일, 동작(`설치`, `고치기`, `끄기`, `켜기`)을 가진다. 요약 배지와 버튼 `다시 확인`, `모두 설치`를 함께 보인다 | 세 `commands` |
 | PluginHead | `source`, `commands` | 플러그인 페이지 머리: 뒤로 가기 링크, 제목, 설명, `사용` 행. 내용에 맞춰 자란다 | 행이 이름 붙인 명령 |
 | PluginRow | `source`, `commands` | 카탈로그의 플러그인 하나가 채우는 플러그인 행 | 행이 이름 붙인 명령 |
 | InstalledList | `source`, `commands` | 설치된 플러그인 목록. 플러그인마다 `PluginRow` 하나 | 행이 이름 붙인 명령 |
@@ -511,7 +512,7 @@ plugin item의 데이터 컴포넌트는 plugin 페이지가 보이는 동안, p
 | LookPreview | `core.settings` | 없음 |
 | SetList | `core.settings` | `core.settings.sets.create`, `core.settings.sets.delete`, `core.settings.link` |
 | SetEditor | `core.settings` | `core.settings.sets.update`, `core.settings.sets.row` |
-| Status(에이전트 연동) | `core.setup` | `core.setup.check`, `core.setup.install`, `core.setup.change` |
+| SetupStatus(에이전트 연동) | `core.setup` | `core.setup.check`, `core.setup.install`, `core.setup.change` |
 | PluginHead | `core.plugins` | `core.settings-tab.search`, `core.settings-tab.filter`, `core.plugins.update-all`, `core.plugins.show-updates` |
 | InstalledList | `core.plugins` | `core.plugins.update`, `core.plugins.enable`, `core.plugins.disable`, `core.plugins.replace`, `core.settings-tab.plugin` |
 | BrowseHead | `core.plugins` | `core.settings-tab.browse` |

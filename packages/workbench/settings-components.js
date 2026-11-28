@@ -120,6 +120,20 @@ export function pluginList(rows) {
   return list;
 }
 
+/** The list of the SetupStatus: the rows of the setup parts and the actions below them (docs/spec/settings.md#agents). */
+export function setupList(children) {
+  const list = element("div", "set-setups");
+  list.append(...children);
+  return list;
+}
+
+/** The list of the AccountList: the account rows of one plugin, or one row for each plugin of the agent page (docs/spec/settings.md#controls). */
+export function accountsList(rows) {
+  const list = element("div", "set-accounts-list");
+  list.append(...rows);
+  return list;
+}
+
 /**
  * The card of a search result that names the catalog plugins which are not installed, with the button that opens the browse page on the
  * query (docs/spec/settings.md#search).

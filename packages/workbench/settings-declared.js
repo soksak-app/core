@@ -2,15 +2,19 @@
 // with its boundary label and description, and each item with the component of the component set that the item names
 // (docs/spec/settings.md#controls). The page has no markup of its own: every element comes from a component (settings-components.js).
 import { THEMES, missingPluginValue, pluginsOfCategory } from "./settings.js";
+import declaration from "./workbench.json" with { type: "json" };
 import * as set from "./settings-components.js";
-import { editable, row, scopeMarks } from "./settings-controls.js";
-import { SETUP_NAMES } from "./settings-pages.js";
+import { badge, button, editable, row, scopeMarks } from "./settings-controls.js";
+import { setupActions, setupControl } from "./components-pages.js";
+import { hideTabError, recordTabError, showTabError } from "./settings-errors.js";
 import { setupParts } from "./setup-exposure.js";
+import { missingKinds } from "./setup-parts.js";
+import { accounts } from "./accounts-exposure.js";
+import { accountPluginRow } from "./settings-plugins.js";
 import { declaredOrderRows } from "./settings-sides.js";
 import { pluginUnits } from "./environment.js";
 import { registry } from "./exposure.js";
 import { shownValue, writeScope } from "./settings-state.js";
-import { hideTabError, showTabError } from "./settings-errors.js";
 
 /** The options of a choice item, [value, label] in the declared order. */
 const optionsOf = (item) => item.values.map(({ value, label }) => [value, label]);
@@ -145,6 +149,52 @@ function partRow(part, command) {
   };
 }
 
+/** The name of a setup part, and the state label of its state (docs/spec/settings.md#agents). */
+const SETUP_NAMES = { path: "명령 경로", skill: "스킬", mcp: "MCP 등록", hook: "훅" };
+const SETUP_STATES = { ok: ["설치됨", "ok"] };
+
+/** Whether a part differs: the producer reports a missing part whose reason is differs or `<kind> differs` (docs/spec/cli.md#setup-parts). */
+const differs = (part) => part.state === "missing" && part.reason?.endsWith("differs") === true;
+
+/**
+ * Whether a part is missing and shows the error 없음: a missing part that is not a differing file and whose path is not disabled
+ * (docs/spec/settings.md#agents). Its badge has the error tone, and its error goes through the error display path.
+ */
+const isMissingError = (part) => part.state === "missing" && !differs(part) && !(part.part === "path" && part.enabled === false);
+
+/** The row of one setup part: its state, its file, and its action, which runs the install or change command of the item (docs/spec/settings.md#agents). */
+function setupRow(part, { install, change }) {
+  const where = `setup:${part.part}:${part.file}`;
+  let state;
+  if (part.state === "error") {
+    // default: docs/spec/settings.md#agents, a part with an error shows the badge 오류 with the tone warn, never err.
+    state = badge("오류", "warn");
+    showTabError(where, part.error);
+  } else if (isMissingError(part)) {
+    state = badge("없음", "err");
+    recordTabError(where, `${SETUP_NAMES[part.part]} 없음`);
+  } else {
+    hideTabError(where);
+    if (part.part === "path" && part.enabled === false) state = badge("사용 안 함", "neutral");
+    else if (differs(part)) state = badge("다름", "warn");
+    else state = badge(...SETUP_STATES[part.state]);
+  }
+  const actions = [];
+  if (part.part === "path" && typeof part.enabled === "boolean") {
+    actions.push(button(part.enabled ? "끄기" : "켜기", {
+      expose: "core.settings-tab.setup-change", command: change, params: { part: "path", enabled: !part.enabled }, key: where, variant: "sm",
+    }));
+  } else if ((part.part === "skill" || part.part === "mcp") && part.state === "missing") {
+    actions.push(button(differs(part) ? "고치기" : "설치", {
+      expose: "core.settings-tab.setup-install", command: install, params: { parts: [part.part] }, key: where, variant: "sm",
+    }));
+  }
+  const control = setupControl([state, set.caption(part.file)]);
+  const el = row({ label: SETUP_NAMES[part.part], control, key: where, extras: actions });
+  el.dataset.expose = "core.settings-tab.setup";
+  return el;
+}
+
 /**
  * The components of the set, each returning the control of the row, whether it takes the whole row, and the labels of its values for the
  * scope marks. A component of a stored setting (`key`) runs `core.settings.change {key, value, scope}`, or `core.settings.theme` for Theme.
@@ -204,6 +254,30 @@ const COMPONENTS = {
     // The parts of the value of core.setup; a source that gives null has no parts.
     const parts = sourceOf(item)?.parts ?? [];
     return { control: set.status({ rows: parts.map((part) => partRow(part, command)) }), wide: true };
+  },
+  // The agent setup status: the parts of the machine, one row each, and the summary with the check and install-all buttons. The commands of
+  // the item are check, install and change, by position (docs/spec/settings.md#agents).
+  SetupStatus: (item) => {
+    const [check, install, change] = item.commands;
+    // The value of core.setup holds the parts; a source that gives null has no parts.
+    const parts = sourceOf(item)?.parts ?? [];
+    const warn = parts.filter((part) => part.state !== "ok").length;
+    const summary = warn ? badge(`${parts.length}개 중 ${warn}개가 다름`, "warn", { iconName: "badge-warn" }) : badge("모두 설치됨", "ok");
+    const rows = parts.map((part) => setupRow(part, { install, change }));
+    if (rows.length === 0) rows.push(set.caption("이 컴퓨터에서 설정할 에이전트 항목이 없습니다."));
+    const kinds = missingKinds(parts);
+    const actions = setupActions([
+      summary,
+      button("다시 확인", { expose: "core.settings-tab.setup-check", command: check, params: {}, variant: "sm" }),
+      button("모두 설치", { expose: "core.settings-tab.setup-install-all", command: install, params: { parts: kinds }, disabled: kinds.length === 0, variant: "primary" }),
+    ]);
+    return { control: set.setupList([...rows, actions]), wide: true };
+  },
+  // The accounts of every shown plugin that declares them, one AccountList for each plugin (docs/spec/settings.md#agents).
+  AccountList: (item) => {
+    const status = sourceOf(item);
+    const rows = (status?.plugins ?? []).map((entry) => accountPluginRow(entry.plugin, entry.accounts, item.commands));
+    return { control: set.accountsList(rows), wide: true };
   },
 };
 
@@ -284,3 +358,13 @@ export function pluginKeyRow(key) {
 
 /** The keys of the plugin items that depend on one of keys: their rows show the state of that setting, so a change draws them again. */
 export const pluginDependents = (keys) => pluginItems().filter((item) => item.dependsOn !== undefined && keys.includes(item.dependsOn)).map((item) => item.key);
+
+/** The declared page of the id in workbench.json, drawn by declaredPage (docs/spec/settings.md#declarations). */
+export function declaredPageOf(id) {
+  const page = declaration.settingsPages.find((item) => item.id === id);
+  if (!page) throw new Error(`settings page ${id} is not declared`);
+  return declaredPage(page);
+}
+
+// The sources of the declared agents page: the setup parts and the accounts that the page shows (docs/spec/settings.md#agents).
+registerSource("core.accounts", () => accounts.status());

@@ -8,8 +8,8 @@ import { folderBox, folderPath, previewBox, previewCard, previewLine, setupActio
 import { workspaceSideOrder } from "./settings-sides.js";
 import { state, shownValue, writeScope, projectSelected, projectTitle, global } from "./settings-state.js";
 import { setupParts } from "./setup-exposure.js";
-import { missingKinds } from "./setup-parts.js";
-import { hideTabError, recordTabError, showTabError } from "./settings-errors.js";
+import { hideTabError, showTabError } from "./settings-errors.js";
+import { mark } from "./commands.js";
 
 /** The group of a page with the name, which the pages draw in their own places. */
 const groupOf = (page, name) => {
@@ -178,66 +178,8 @@ function declaredRow(def) {
   return settingRow({ key: def.key, label: def.label, form, unit: def.unit ?? "", description: def.description ?? null, step: def.step ?? 1, depends: def.depends ?? null });
 }
 
-/** The name of a setup part, and the state label of its state (docs/spec/settings.md#agents). */
-export const SETUP_NAMES = { path: "명령 경로", skill: "스킬", mcp: "MCP 등록", hook: "훅" };
-const SETUP_STATES = { ok: ["설치됨", "ok"] };
-
-/** Whether a part differs: the producer reports a missing part whose reason is differs or `<kind> differs` (docs/spec/cli.md#setup-parts). */
-const differs = (part) => part.state === "missing" && part.reason?.endsWith("differs") === true;
-
-/**
- * Whether a part is missing and shows the absent error: a missing part that is not a differing file and whose path is not disabled
- * (docs/spec/settings.md#agents). Its badge has the error tone, and its error goes through the error display path.
- */
-const isMissingError = (part) => part.state === "missing" && !differs(part) && !(part.part === "path" && part.enabled === false);
-
 /** The count of setup parts that are not ok, for the menu badge (docs/spec/settings.md#menu). */
 export const setupWarnings = () => setupParts.parts().filter((part) => part.state !== "ok").length;
-
-/** The agent page: the summary, one row for each part that applies, and the buttons (docs/spec/settings.md#agents). */
-export function agentsPage() {
-  const parts = setupParts.parts();
-  const warn = parts.filter((part) => part.state !== "ok").length;
-  const summary = warn ? badge(`${parts.length}개 중 ${warn}개가 다름`, "warn", { iconName: "badge-warn" }) : badge("모두 설치됨", "ok");
-  const rows = parts.map((part) => {
-    const where = `setup:${part.part}:${part.file}`;
-    let state;
-    if (part.state === "error") {
-      state = badge("오류", "err");
-      showTabError(where, part.error);
-    } else if (isMissingError(part)) {
-      state = badge("없음", "err");
-      recordTabError(where, `${SETUP_NAMES[part.part]} 없음`);
-    } else {
-      hideTabError(where);
-      if (part.part === "path" && part.enabled === false) state = badge("사용 안 함", "neutral");
-      else if (differs(part)) state = badge("다름", "warn");
-      else state = badge(...SETUP_STATES[part.state]);
-    }
-    const actions = [];
-    if (part.part === "path" && typeof part.enabled === "boolean") {
-      actions.push(button(part.enabled ? "끄기" : "켜기", {
-        expose: "core.settings-tab.setup-change", command: "core.setup.change", params: { part: "path", enabled: !part.enabled }, key: where, variant: "sm",
-      }));
-    } else if ((part.part === "skill" || part.part === "mcp") && part.state === "missing") {
-      actions.push(button(differs(part) ? "고치기" : "설치", {
-        expose: "core.settings-tab.setup-install", command: "core.setup.install", params: { parts: [part.part] }, key: where, variant: "sm",
-      }));
-    }
-    const control = setupControl([state, caption(part.file)]);
-    const el = row({ label: SETUP_NAMES[part.part], control, key: where, extras: actions });
-    el.dataset.expose = "core.settings-tab.setup";
-    return el;
-  });
-  if (!rows.length) rows.push(caption("이 컴퓨터에서 설정할 에이전트 항목이 없습니다."));
-  const kinds = missingKinds(parts);
-  const actions = setupActions([
-    summary,
-    button("다시 확인", { expose: "core.settings-tab.setup-check", command: "core.setup.check", params: {}, variant: "sm" }),
-    button("모두 설치", { expose: "core.settings-tab.setup-install-all", command: "core.setup.install", params: { parts: kinds }, disabled: kinds.length === 0, variant: "primary" }),
-  ]);
-  return [section({ label: "연동 상태", description: "에이전트가 이 애플리케이션을 배우고 다루게 하는 항목.", rows: [...rows, actions] })];
-}
 
 /** The keys of a page that a project can override: its rows, the sidebar keys of Workspace, and the sets of Sidebar sets (docs/spec/settings.md#scope-of-a-control). */
 const PAGE_KEYS = {

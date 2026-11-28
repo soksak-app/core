@@ -4,7 +4,7 @@ import { appUpdate, pluginOperations } from "./installed-plugins.js";
 import { pluginAccounts, pluginCategories, pluginUnits } from "./environment.js";
 import { CATEGORY_LABELS, settingDefinitions } from "./settings.js";
 import { ACCOUNTS_DESCRIPTION } from "./settings-rows.js";
-import { button as componentButton, caption, chipRow, letterMark, pluginList, section } from "./settings-components.js";
+import { accountsList, button as componentButton, caption, chipRow, letterMark, pluginList, section } from "./settings-components.js";
 import { plugAfter, plugBrowseCard, plugBrowseHead, plugBrowseText, plugCaption, plugChip, plugActions, plugHead, plugLab, plugLead, plugMeta, plugWarn, plugName, plugNeed, plugNeeds, plugRemoval, plugRow, plugTool, appUpdateRow, outdatedRow } from "./components-plugins.js";
 import { accounts } from "./accounts-exposure.js";
 import { button, badge, iconButton, row, select, toggle } from "./settings-controls.js";
@@ -477,24 +477,55 @@ function settingsGroups(unit) {
   return pages.flatMap((page) => declaredPage(page, { plugin: unit.id }));
 }
 
-/** The accounts groups of the plugins that declare accounts, one per plugin, each with its AccountList and the new account row (docs/spec/settings.md#plugin-page). */
-export function accountsGroup(plugins) {
-  return plugins.map((plugin) => {
-    const draft = state.accounts[plugin] ?? { name: "", kind: null, edit: null, editName: "" };
-    const declared = pluginAccounts(plugin).accounts;
-    const listed = accounts.list(plugin);
-    // A failed status run shows its error inline in the row and is recorded once; no toast is shown for it (docs/spec/plugins.md#accounts).
-    for (const account of listed) {
-      const where = `account:${plugin}:${account.id}`;
-      if (account.error !== null) recordTabError(where, account.error);
-      else hideTabError(where);
-    }
-    const { rows, fresh } = accountList({
-      plugin, accounts: listed, kinds: declared.kinds, commands: ACCOUNT_COMMANDS, params: (account) => ({ plugin, id: account.id }),
-      draft: { name: draft.name, kind: draft.kind }, editing: draft.edit === null ? null : { id: draft.edit, name: draft.editName },
-    });
-    return section({ label: "계정", description: ACCOUNTS_DESCRIPTION, rows: [...rows, row({ label: "새 계정", control: fresh, key: "account-new", wide: true })] });
+/** One row of a declared setting, drawn with the control of its form (docs/spec/plugins.md#settings-declarations). */
+export function declaredRow(key, def) {
+  const now = shownValue(key);
+  const disabled = !editable(key);
+  let control;
+  if (def.type === "boolean") control = toggle(key, now, { disabled });
+  else if (def.type === "enum") {
+    const options = def.values.map((value) => [value, String(value)]);
+    control = options.length <= 3 ? choice(key, options, now, { disabled }) : select(key, options, now, { disabled });
+  } else if (def.type === "integer") control = slider(key, [def.minimum, def.maximum], now, { disabled });
+  else if (def.type === "string" || def.type === "address") control = textField(key, { command: "core.settings.change", params: { key, scope: writeScope() }, now: String(now), maxLength: def.maxLength, mono: def.type === "address" });
+  else if (def.type === "plugin") {
+    const options = [...(now === undefined ? [["", "선택"]] : []), ...pluginsOfCategory(def.category).map(({ id, name }) => [id, name])];
+    // default: docs/spec/settings.md#plugins, a plugin setting without a value shows the empty choice labelled Choose.
+    control = select(key, options, now ?? "", { disabled });
+  } else throw new Error(`setting ${key} has an unknown type ${def.type}`);
+  const marks = scopeMarks(key, def.label);
+  if (def.type === "plugin" && missingPluginValue(key) !== undefined) marks.push(badge(`${missingPluginValue(key)} 필요`, "warn"));
+  // default: a setting declaration without a description has none (docs/spec/plugins.md, description is optional).
+  const el = row({ label: def.label, description: def.description ?? null, control, key, extras: marks });
+  return [el];
+}
+
+/** The rows of the group 계정 of one plugin: a row for each account, and the row of the new account (docs/spec/settings.md#plugin-page). */
+function accountRows(plugin, listed, commands) {
+  const draft = state.accounts[plugin] ?? { name: "", kind: null, edit: null, editName: "" };
+  const declared = pluginAccounts(plugin).accounts;
+  // A failed status run shows its error inline in the row and is recorded once; no toast is shown for it (docs/spec/plugins.md#accounts).
+  for (const account of listed) {
+    const where = `account:${plugin}:${account.id}`;
+    if (account.error !== null) recordTabError(where, account.error);
+    else hideTabError(where);
+  }
+  const { rows, fresh } = accountList({
+    plugin, accounts: listed, kinds: declared.kinds, commands, params: (account) => ({ plugin, id: account.id }),
+    draft: { name: draft.name, kind: draft.kind }, editing: draft.edit === null ? null : { id: draft.edit, name: draft.editName },
   });
+  return [...rows, row({ label: "새 계정", control: fresh, key: "account-new", wide: true })];
+}
+
+/** The row of one plugin's AccountList in the agent page, named by the plugin, with the accounts it lists (docs/spec/settings.md#agents). */
+export function accountPluginRow(plugin, listed, commands) {
+  const list = accountsList(accountRows(plugin, listed, commands));
+  return row({ label: pluginUnits().find((unit) => unit.id === plugin)?.name ?? plugin, control: list, wide: true, key: `account-list:${plugin}` });
+}
+
+/** The groups 계정 of the plugin page, one per plugin, each with its AccountList and the new account row (docs/spec/settings.md#plugin-page). */
+export function accountsGroup(plugins) {
+  return plugins.map((plugin) => section({ label: "계정", description: ACCOUNTS_DESCRIPTION, rows: accountRows(plugin, accounts.list(plugin), ACCOUNT_COMMANDS) }));
 }
 
 /** The items of the group Plugins with settings: every installed plugin by id, whether or not it declares settings (docs/spec/settings.md#menu). */
