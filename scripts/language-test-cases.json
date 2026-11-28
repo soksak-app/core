@@ -47,7 +47,7 @@
       "command": "./native/darwin/build/appearance_test",
       "args": [],
       "build": { "command": "make", "args": ["-C", "native/darwin", "build-test", "TEST=appearance_test"], "timeoutMs": 600000 },
-      "expectedTests": 6,
+      "expectedTests": 12,
       "implementationFiles": ["native/darwin/src/appearance.m"],
       "testFiles": ["native/darwin/tests/appearance_test.m"],
       "dependencyFiles": ["native/darwin/Makefile"],
