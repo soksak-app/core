@@ -75,7 +75,7 @@ workbench 테스트 runtime(`packages/workbench/test/runtime/page-wire.js`이며
 - log의 clock 응답(`action`이 `clock`인 `log`, 읽기값 `ts_us`와 `mono_ns`)은 측정 필드다. 기록은 실행의 실제 읽기값으로 응답하고, 두 읽기값 자리에 표식 `<measured>`를 적는다. 재생은 측정된 clock 읽기값에 고정된 읽기값 하나로 응답한다. `ts_us`는 1767225600000000, `mono_ns`는 1000000000이다(2026-01-01T00:00:00Z와 1초). 그래서 case를 재생할 때마다 page가 같은 시각을 본다.
 - 게이트된 log의 개수(`workbench.log.gated`의 `count`)는 측정 필드다. 창이 실행에서 그리는 frame이 그 수를 정하기 때문이다. reader는 그런 필드를 event별로 `measuredEventFields`에 나열하고, case는 그 값을 `<measured>`로 적는다.
 - case가 작성한 held 응답(`"held": true`)은 case가 단언하는 내용의 일부이므로, 기록은 case의 작성된 held step을 그대로 두고 나머지 step만 기록한다.
-- 기록은 page의 각 등록에 대해, case가 listen step 중 같은 위치에 가진 step으로 응답한다. 재생과 같다. `error`가 있는 step은 등록을 reject하고, `"held": true` step은 test가 release할 때까지 등록을 보류하며, 그 밖의 step은 등록을 수락한다. 같은 위치에 같은 event의 listen step이 없는 등록은 수락하고 `held` 없는 listen step으로 쓴다. 기록은 step을 다시 쓰므로, case가 `"held": true`를 작성한 등록만 보류하고 hold를 새로 추가하지 않는다.
+- 기록은 page의 각 등록에 대해, 테스트가 listen key `listen:<event>`(`wire.declareReply`)로 선언한 응답으로 답한다. `{"held": true}`는 test가 release할 때까지 등록을 보류하고, `{"error": "..."}`는 그 텍스트로 등록을 reject한다. 선언이 없는 등록은 수락한다. 기록된 case는 기록의 출력이며 listen에서 읽지 않는다. call도 자기 reply key로 같은 선언 조회를 쓰므로, call과 listen은 같은 규칙을 따른다.
 - 기록된 `setTheme` payload의 theme token은 page가 고른 theme의 token과 같아야 한다. 고른 theme은 마지막으로 기록된 설정 값의 theme이며, `workspace` 설정 쓰기의 `patch.theme` 또는 snapshot 응답의 `result.theme`이다. 그런 값이 기록되지 않았으면 선언된 기본값(`settings.defaults.theme`)이 고른 theme이다. theme의 scheme은 token을 고르는 데 쓰지 않는다.
 - `setTheme` 호출의 payload는 page가 선언된 theme과 설정으로 고르므로, case는 그것을 `object` 형식의 page 변수 `theme-<n>`(호출 순서대로 번호)으로 담는다. reader는 case 파일 이름을 밝히며 literal payload를 거부한다. 기록은 각 payload를 예시 값과 함께 그런 변수로 쓰므로, 선언에 token이 추가되어도 case는 바뀌지 않는다.
 
