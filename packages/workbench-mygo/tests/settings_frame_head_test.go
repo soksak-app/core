@@ -5,8 +5,8 @@ import (
 	"testing"
 )
 
-// The description of a settings page ends 14 points above the pane, the bottom padding of the page head of the design
-// (docs/spec/settings.md#page-head).
+// The description of a settings page ends 14 points and the rule line of the head above the pane: the bottom padding and the
+// border-bottom of the page head of the design, .c-head (docs/spec/settings.md#page-head).
 func TestTheSettingsPageHeadEndsFourteenPointsAboveThePane(t *testing.T) {
 	f := settingsMetricsPage(t, "look")
 	nodes := f.tester.ElementTree()
@@ -19,7 +19,8 @@ func TestTheSettingsPageHeadEndsFourteenPointsAboveThePane(t *testing.T) {
 		t.Fatal("the settings page holds no pane")
 	}
 	gap := float64(pane.Bounds.Y - (description.Bounds.Y + description.Bounds.H))
-	if math.Abs(gap-14) > 0.1 {
-		t.Fatalf("the description ends %.2f points above the pane, want 14", gap)
+	want := 14 + float64(f.palette().BorderWidth)
+	if math.Abs(gap-want) > 0.1 {
+		t.Fatalf("the description ends %.2f points above the pane, want 14 and the rule line, %.2f", gap, want)
 	}
 }

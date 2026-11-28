@@ -61,7 +61,7 @@ The head of a page shows the title, a one-line description and the scope control
 - The scope control is the Segmented ([controls](#controls)) `전역 | <project name> · <n>` with the accessible label `설정 범위`; its box is the element `core.settings-tab.segmented` with the item `scope`, and each segment is the element `core.settings-tab.scope`. `<n>` is the number of settings of the page that the selected project overrides. The segment runs `core.settings-tab.scope {scope}` with `common` or `project`. The segment shows only while a project is selected and the page has a setting that a project can override. On the project home no project is selected, so the segment is absent there.
 - A page that has a setting but no setting a project can override shows the badge `전역 전용` (neutral) in place of the segment.
 - A page without settings shows neither: 설치됨, 찾아보기 and a plugin page before installation.
-- A plugin page shows a back link above its title. The link is `‹ 설치된 플러그인` when the page was opened from 설치됨 or the menu, and `‹ 찾아보기` when it was opened from 찾아보기. The link runs `core.settings-tab.back`, which returns to the page named by the `back` status.
+- A plugin page shows a back link above its title. Its title is the plugin name and its description is the description of the plugin, drawn as the title and the description of every page; the design draws a plugin page with the head of every page (`title=c.name; desc=c.desc`). The link is `‹ 설치된 플러그인` when the page was opened from 설치됨 or the menu, and `‹ 찾아보기` when it was opened from 찾아보기. The link runs `core.settings-tab.back`, which returns to the page named by the `back` status.
 - In the project scope, a caption under the scope control shows the folder of the project (element `core.settings-tab.folder`). The folder is the only mark of the project that the scope stores into. Two projects can end in the same name, so the caption shows the whole path inside the width of the pane. A line breaks at a space, after a hyphen and after a path separator (`/` or `\`), and a name wider than the line breaks at the end of the line. The caption is never shortened with an ellipsis, never runs past the pane and is never cut off. The caption is a path of the tab: the UI mono font at `set-text-xs` in the muted color, as the paths of the design are.
 - A change redraws the content and keeps its scroll position. Showing another page, scope, plugin page or edited set starts at the top. The `scroll` status reports the position.
 
@@ -409,7 +409,7 @@ A settings page is a JSON declaration. Core pages are the `settingsPages` array 
 
 - page: `{ "id", "label", "description", "scope"?, "sections" }`. `scope` is `"global"` when the page belongs to the computer and not to a project; the page then shows the badge `전역 전용`.
 
-The page head grows with its content, with the padding of the design head (16 points above, 24 at the sides, 14 below); it has no fixed height.
+The page head grows with its content, with the padding of the design head (16 points above, 24 at the sides, 14 below); it has no fixed height. It ends with a rule line of the border width in `rule` above the pane, the border-bottom of the design head (`.c-head`).
 - section: `{ "id", "label", "description"?, "items" }`. The section label and its description are the boundary label between groups.
 - item: `{ "component", "label", "description"?, "key" | "source", "default"?, "values"?, "min"?, "max"?, "step"?, "unit"?, "dependsOn"?, "validate"?, "command"?, "commands"?, "scope"? }`.
 

@@ -507,8 +507,9 @@ func (s *Shell) drawSettingsHead(c *ui.Context, model *settingsModel, width floa
 	// The head has the height of its content, so the pane below it covers none of its lines (docs/spec/settings.md#pages).
 	// The title block and the side of the scope control are the two parts of the head; the side stands beside the title block, its top at
 	// the top of the title, with the head gap between them, and wraps below it when the width is short (.set-head of the design).
+	// The head ends with a rule line of the border width above the pane (border-bottom of .set-head).
 	head := ui.Row(c).Width(width).Shrink(0).Wrap().Gap(pane.headSideGap).Justify(ui.SpaceBetween).AlignItems(ui.Start).
-		Padding(pane.paneTop, pane.paneX, pane.headPadB, pane.paneX)
+		Padding(pane.paneTop, pane.paneX, pane.headPadB, pane.paneX).BorderWidth(0, 0, s.palette.BorderWidth, 0).BorderColor(s.palette.Rule)
 	head.Children(func() {
 		ui.Column(c).Shrink(0).Children(func() {
 			if model.pluginHead != nil {
@@ -544,14 +545,17 @@ func (s *Shell) drawSettingsTitle(c *ui.Context, pane settingsPane) {
 	}
 }
 
-// drawPluginHead draws the head of the page of a plugin: its back button, its name and its description lines, once
-// (docs/spec/settings.md#plugin-page). Each line is a named element; the item is the line number, so the lines stay apart.
+// drawPluginHead draws the head of the page of a plugin as the head of every page (pageHead of the web tab): its back button, its name as
+// the title at set-head-title and weight 650, and its description lines as the caption at set-text-sm in fg2, set-head-desc-gap under the
+// title (docs/spec/settings.md#plugin-page). Each line is a named element; the item is the line number, so the lines stay apart.
 func (s *Shell) drawPluginHead(c *ui.Context, plugin *pluginHead, pane settingsPane) {
 	ui.Row(c).Children(func() { s.drawControl(c, plugin.back, pane) })
-	// The name and the lines have no rule of their own in the design (.plug-h-t, .plug-h-d): they inherit the tab size and color.
-	ui.Text(c, plugin.name).FontSize(s.settingsText("set-text")).TextColor(s.palette.Fg)
+	ui.Text(c, plugin.name).FontSize(s.settingsText("set-head-title")).FontWeight(650).TextColor(s.palette.Fg)
 	for index, line := range plugin.about {
-		ui.Text(s.binder.Name(c, "core.settings-tab.plugins.about", fmt.Sprint(index)), line).Wrap().FontSize(s.settingsText("set-text")).TextColor(s.palette.Fg)
+		text := ui.Text(s.binder.Name(c, "core.settings-tab.plugins.about", fmt.Sprint(index)), line).Wrap().FontSize(s.settingsText("set-text-sm")).TextColor(s.palette.Fg2)
+		if index == 0 {
+			text.Margin(pane.headDescGap, 0, 0, 0)
+		}
 	}
 }
 

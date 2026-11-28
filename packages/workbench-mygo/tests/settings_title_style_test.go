@@ -18,3 +18,29 @@ func TestTheSettingsPageTitleHasTheDesignSizeAndWeight(t *testing.T) {
 		t.Fatalf("the page title has weight %d, the design gives 650", title.FontWeight)
 	}
 }
+
+// The head of a plugin page is the head of every page, .set-head of the design: the plugin name is the title at set-head-title (16)
+// and weight 650, its description line is the caption at set-text-sm (12), and the head ends with a rule line of the border width
+// above the pane (docs/spec/settings.md#plugin-page).
+func TestThePluginPageHeadIsThePageHeadOfTheDesign(t *testing.T) {
+	f := declaredInstalledPluginPage(t, `{"component":"Toggle","label":"Wide","key":"wide","default":false}`)
+	title, ok := nodeWithTextAt(f.tester.ElementTree(), "Acme")
+	if !ok {
+		t.Fatal("the plugin head holds no title Acme")
+	}
+	if title.FontSize != 16 || title.FontWeight != 650 {
+		t.Errorf("the plugin title is %v points at weight %d, the design gives 16 at 650", title.FontSize, title.FontWeight)
+	}
+	about, ok := exposedNode(f.tester.ElementTree(), "core.settings-tab.plugins.about", "0")
+	if !ok {
+		t.Fatal("the plugin head holds no description line")
+	}
+	if about.FontSize != 12 {
+		t.Errorf("the description line is %v points, the design gives set-text-sm (12)", about.FontSize)
+	}
+	pane := f.box("core.settings-tab.pane", "")
+	palette := f.palette()
+	if got := f.pixelOf(pane.X+40, pane.Y-palette.BorderWidth/2); !near(got, opaque(palette.Rule)) {
+		t.Errorf("the head ends with %v above the pane, want the rule line %v", got, opaque(palette.Rule))
+	}
+}

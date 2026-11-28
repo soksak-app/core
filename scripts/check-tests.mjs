@@ -2806,6 +2806,13 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1259-5-3-1",
+    implementation: [{ file: "packages/workbench-mygo/src/components_settings.go", symbol: "func (s *Shell) drawPluginHead" }],
+    tests: [{ file: "packages/workbench-mygo/tests/settings_title_style_test.go", id: "TestThePluginPageHeadIsThePageHeadOfTheDesign" }],
+    expected: "mygo draws the plugin page head as the head of every page: the title at set-head-title and weight 650, the caption at set-text-sm, and the rule line under the head.",
+    levels: ["unit"],
+  },
+  {
     id: "F1373",
     implementation: [{ file: "packages/workbench/settings-components.js", symbol: "export function sideList" }, { file: "packages/workbench-mygo/src/components_settings.go", symbol: "func (s *Shell) drawSideList" }],
     tests: [{ file: "packages/workbench/test/settings-side-groups.test.mjs", id: "a side list row has the grid, height, padding, separator and text of the design's .sl-r" }, { file: "packages/workbench-mygo/tests/side_order_list_test.go", id: "TestTheRowsOfASideListStandInTheCardWithTheSideListGeometry" }],
