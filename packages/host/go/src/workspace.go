@@ -72,20 +72,49 @@ var workbenchDeclaration []byte
 // memory saver settings govern is shared by its projects (docs/spec/settings.md#values). The workbench refuses the same keys.
 var global = declaredGlobal()
 
-// declaredGlobal reads the list of the embedded declaration. The host does not start without the list.
+// declaredGlobal reads the global keys of the embedded declaration. The host does not start without them.
 func declaredGlobal() []string {
+	keys, err := globalKeysOf(workbenchDeclaration)
+	if err != nil {
+		panic(err.Error())
+	}
+	return keys
+}
+
+// globalKeysOf returns the keys of the setting items with scope global in the settingsPages of a declaration, in page order
+// (docs/spec/settings.md#values). A declaration with the list settings.global is refused.
+func globalKeysOf(data []byte) ([]string, error) {
 	var declaration struct {
-		Settings struct {
-			Global []string `json:"global"`
-		} `json:"settings"`
+		Settings      map[string]json.RawMessage `json:"settings"`
+		SettingsPages []struct {
+			Sections []struct {
+				Items []struct {
+					Key   string `json:"key"`
+					Scope string `json:"scope"`
+				} `json:"items"`
+			} `json:"sections"`
+		} `json:"settingsPages"`
 	}
-	if err := json.Unmarshal(workbenchDeclaration, &declaration); err != nil {
-		panic(fmt.Sprintf("workbench.json: %v", err))
+	if err := json.Unmarshal(data, &declaration); err != nil {
+		return nil, fmt.Errorf("workbench.json: %w", err)
 	}
-	if len(declaration.Settings.Global) == 0 {
-		panic("workbench.json declares no global key")
+	if _, has := declaration.Settings["global"]; has {
+		return nil, errors.New("workbench.json: settings.global is not read; the global keys are the items with scope global in settingsPages")
 	}
-	return declaration.Settings.Global
+	var keys []string
+	for _, page := range declaration.SettingsPages {
+		for _, section := range page.Sections {
+			for _, item := range section.Items {
+				if item.Scope == "global" {
+					keys = append(keys, item.Key)
+				}
+			}
+		}
+	}
+	if len(keys) == 0 {
+		return nil, errors.New("workbench.json declares no setting item with scope global")
+	}
+	return keys, nil
 }
 
 // declaredChromeMetric reads a chrome metric of the embedded declaration as points, such as "38px". The host does not start without it.

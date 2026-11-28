@@ -39,6 +39,7 @@ import { logPolicyOf } from "./log-gate.js";
 import { CLASSES } from "./event-classes.js";
 import { beginOperation } from "./operations.js";
 import declaration from "./workbench.json" with { type: "json" };
+import { GLOBAL } from "./settings-global.js";
 
 /* The theme catalog, the fonts, the menu languages and the setting definitions are the declaration file workbench.json, which every host
    embeds as it is (docs/spec/settings.md#values). This module reads them from it and holds no copy. */
@@ -318,12 +319,7 @@ function applied(values) {
   return Object.fromEntries(Object.entries(values).filter(([key]) => !keptSetting(key)));
 }
 
-/**
- * The global keys that a project setting cannot override (docs/spec/projects.md#persistence). The host decides the window title bar from the
- * textSize of the common settings before the page starts, so the frame scale is global (docs/spec/native-surfaces.md#title-bar-height).
- * The memory saver settings are global because the memory of the application is shared by its projects (docs/spec/settings.md#values).
- */
-export const GLOBAL = declaration.settings.global;
+export { GLOBAL };
 
 /** It is an error when a project setting holds a global key. */
 function checkGlobal(values) {

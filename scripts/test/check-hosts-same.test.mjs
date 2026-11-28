@@ -340,7 +340,7 @@ test("the global keys of the hosts and the workbench are read from their sources
     wailsv3DeclarationSource: read("packages/host/go/src/workbench.json"),
     workbenchDeclarationSource: read("packages/workbench/workbench.json"),
   });
-  assert.deepEqual(keys.workbench, ["autoDismissProblemToasts", "memorySaver", "memorySaverDelay", "noticeCenterStyle", "problemToastDismissSeconds", "projectOpening", "projectsFolder", "quietToasts", "textSize", "toastStyle", "viewProcess"]);
+  assert.deepEqual(keys.workbench, ["textSize", "projectOpening", "projectsFolder", "sidebarMinWidth", "sidebarMaxWidth", "sidebarWidth", "language", "viewProcess", "memorySaver", "memorySaverDelay", "toastStyle", "noticeCenterStyle", "quietToasts", "autoDismissProblemToasts", "problemToastDismissSeconds"]);
   assert.deepEqual(auditGlobalKeys(keys), []);
 });
 

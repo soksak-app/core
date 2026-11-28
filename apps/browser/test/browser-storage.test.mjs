@@ -76,8 +76,9 @@ test('a project write of each global key fails with the message of the hosts', a
   const store = await WorkspaceStore.open({indexedDB,channel:false});
   try {
     const project = await store.add({id:'p1',root:'/root',identity:'1',title:'p1',settings:{},spaces:[]});
-    assert.ok(declaration.settings.global.length>0);
-    for (const key of declaration.settings.global) {
+    const keys = declaration.settingsPages.flatMap((page)=>page.sections.flatMap((section)=>section.items.filter((item)=>item.scope==='global').map((item)=>item.key)));
+    assert.ok(keys.length>0);
+    for (const key of keys) {
       await assert.rejects(store.settings(project.id,{[key]:1}),{message:`${key} is global`});
     }
     assert.deepEqual((await store.snapshot()).projects[0].settings,{});

@@ -588,7 +588,7 @@ func (s *Shell) setProjectScopeLabel(model *settingsModel) {
 // result is a setting that the project can override, and the global badge 전역 전용 otherwise (docs/spec/settings.md#search).
 func (s *Shell) setSearchScope(b *settingsBuilder, model *settingsModel, keys []string, projectSelected bool) {
 	for _, key := range keys {
-		if !isGlobal(s.settings.Catalog.Settings.Global, key) && projectSelected {
+		if !isGlobal(s.settings.Catalog.GlobalKeys, key) && projectSelected {
 			return
 		}
 	}
@@ -727,7 +727,7 @@ func (s *Shell) choose(b *settingsBuilder, key string, options [][2]string, now 
 	}
 	command, param := s.setting(key)
 	// A global choice takes no press in the project scope (docs/spec/settings.md#scope-of-a-control).
-	disabled := s.settingsTab.scope == "project" && isGlobal(s.settings.Catalog.Settings.Global, key)
+	disabled := s.settingsTab.scope == "project" && isGlobal(s.settings.Catalog.GlobalKeys, key)
 	if kind == controlSegment {
 		// The box of the Segmented is a control of the status with its element name and the key of its setting, and its label is the
 		// texts of its segments in order, as the page reads it (docs/spec/settings.md#controls). The box is not drawn apart from its segments.
@@ -2084,7 +2084,7 @@ func (s *Shell) hasProjectOverride(model *settingsModel) bool {
 	for _, group := range model.groups {
 		for _, row := range group.rows {
 			for _, control := range row.controls {
-				if control.Key != nil && !isGlobal(s.settings.Catalog.Settings.Global, *control.Key) {
+				if control.Key != nil && !isGlobal(s.settings.Catalog.GlobalKeys, *control.Key) {
 					return true
 				}
 			}

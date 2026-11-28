@@ -10,6 +10,7 @@
 - F1250-3-16: 두 host의 모양 미리보기가 디자인의 샘플 줄을 그린다. 웹은 구성 요소 집합, mygo는 `card`에서 그린다.
 - F1217-18-9-17-1: 탭 사이드바에서 선택되지 않은 섹션 탭의 라벨을 디자인 `.sb-tab`과 같이 fg2 토큰으로 그린다.
 - F1217-18-9-17-2: 오류 토스트의 본문 글자를 디자인의 `.c-toast`처럼 fg로 그린다.
+- F1403-6: 전역 키는 `settingsPages`에서 `scope`가 `"global"`인 설정 항목의 key다. `workbench.json` 사본 다섯 개에서 목록 `settings.global`을 지웠고, web workbench, 브라우저 런타임, Go와 Rust host, mygo가 항목에서 키를 얻으며, 각 reader는 목록을 가진 선언을 `workbench.json`을 적어 거부한다. host 거부 case는 `language`와 사이드바 크기 세 개를 다룬다.
 - F1217-18-9-5: 오류 토스트의 닫기 표시는 변경 전 글리프에서 실패하는 픽셀 Red로 시험한다. 휴지에서 fg2 픽셀이 없다.
 - F1403-7: 설정 선언이 핵심 설정의 선택지를 정한다. 저장소가 받아들이는 값이며 각각 선언된 라벨을 가진다. `language`는 `auto`와 `workbench.json`의 메뉴 언어를 쓴다.
 - F1290-11-1-8: 공간 줄은 두 host에서 선언된 `space-tabs-gap`의 디자인 간격 4px로 탭을 띄운다(settings-36 11.html, `.ptabs`).

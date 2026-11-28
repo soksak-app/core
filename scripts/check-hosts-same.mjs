@@ -12,6 +12,7 @@
 import { FRAMEWORK_TABLE, LANGUAGE_TABLE, MYGO_TABLE, allowedDifferenceTables } from './check-host-files.mjs';
 import { readFileSync, readdirSync } from 'node:fs';
 import { tableCells } from './markdown-table.mjs';
+import { globalKeysOf } from '../packages/workbench/settings-global.js';
 import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -201,9 +202,9 @@ export function auditMenuTables(spec, rust, go) {
  */
 export function globalKeys({ tauriv2DeclarationSource, wailsv3DeclarationSource, workbenchDeclarationSource }) {
   return {
-    tauriv2: JSON.parse(tauriv2DeclarationSource).settings.global,
-    wailsv3: JSON.parse(wailsv3DeclarationSource).settings.global,
-    workbench: JSON.parse(workbenchDeclarationSource).settings.global,
+    tauriv2: globalKeysOf(JSON.parse(tauriv2DeclarationSource)),
+    wailsv3: globalKeysOf(JSON.parse(wailsv3DeclarationSource)),
+    workbench: globalKeysOf(JSON.parse(workbenchDeclarationSource)),
   };
 }
 

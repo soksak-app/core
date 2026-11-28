@@ -415,7 +415,7 @@ host가 없는 browser 애플리케이션에서는 페이지가 불러온 플러
 - 항목: `{ "component", "label", "description"?, "key" | "source", "default"?, "values"?, "min"?, "max"?, "step"?, "unit"?, "dependsOn"?, "validate"?, "command"?, "commands"?, "scope"? }`.
 - 핵심 설정의 선택지는 그 설정의 저장소가 받아들이는 값이다([값](#값)). `language`의 선택지는 `auto`와 `workbench.json`의 `menuLanguages`다. 받아들이는 선택지마다 항목의 값과 라벨이 있어야 한다. 라벨이 없는 선택지는 페이지 구성을 실패시키고, 저장소가 받지 않는 선언된 값은 제시되지 않는다.
 
-항목은 [컴포넌트 집합](#컨트롤)에서 컴포넌트를 고른다. 항목은 `key`(저장되는 설정) 또는 `source`(호스트 상태 또는 호스트가 계산하는 값)를 가지며 둘을 함께 갖지 않는다. `scope`가 `"global"`인 항목은 공통 전용이다. 프로젝트 범위에서 그 컨트롤은 비활성이며 `전역 전용` 배지를 보이고, 이는 그 범위의 페이지와 같다. 항목의 `scope`는 `key`가 필요하며, `workbench.json`의 `global` 목록을 대신한다. 그 목록은 선언이 쓰지 않는다. 항목의 `dependsOn`은 같은 페이지의 Toggle의 key이며, 플러그인 페이지에서는 같은 플러그인의 key다. 항목은 그 스위치 아래에 들여 쓰고, 스위치가 꺼진 동안 비활성이다([의존과 검증 규칙](#의존과-검증-규칙)). 데이터 컴포넌트(Status, Badge, Chip)는 `source`가 필요하다. 리더는 다음 각 경우를 파일, 페이지, 섹션, 항목을 담은 오류로 거부한다.
+항목은 [컴포넌트 집합](#컨트롤)에서 컴포넌트를 고른다. 항목은 `key`(저장되는 설정) 또는 `source`(호스트 상태 또는 호스트가 계산하는 값)를 가지며 둘을 함께 갖지 않는다. `scope`가 `"global"`인 항목은 공통 전용이다. 프로젝트 범위에서 그 컨트롤은 비활성이며 `전역 전용` 배지를 보이고, 이는 그 범위의 페이지와 같다. 항목의 `scope`는 `key`가 필요하다. 항목의 `dependsOn`은 같은 페이지의 Toggle의 key이며, 플러그인 페이지에서는 같은 플러그인의 key다. 항목은 그 스위치 아래에 들여 쓰고, 스위치가 꺼진 동안 비활성이다([의존과 검증 규칙](#의존과-검증-규칙)). 데이터 컴포넌트(Status, Badge, Chip)는 `source`가 필요하다. 리더는 다음 각 경우를 파일, 페이지, 섹션, 항목을 담은 오류로 거부한다.
 
 - `settings`가 페이지의 배열이 아닌 경우. 설정 이름에서 선언으로 가는 평면 맵은 거부하며, 오류는 평면 형식이 제거되었다고 말한다;
 - 페이지에 `description`이 없거나, 페이지 또는 섹션에 형식 밖의 필드가 있거나, `id`가 소문자 이름이 아니거나, `label`이 1자 이상 40자 이하가 아니거나, `description`이 1자 이상 200자 이하가 아니거나, `scope`가 `"global"`이 아니거나, 섹션이 없거나, `items`가 배열이 아닌 경우;
@@ -712,7 +712,7 @@ Order 컴포넌트는 네 방향의 순서 목록을 카드 하나 안에 그린
 | `problemToastDismissSeconds` | 1부터 60까지의 정수(초), 전역 범위, 기본값 5([알림](notifications.ko.md#설정)) |
 | `sets`, `links` | [저장되는 세트와 연결](#저장되는-세트와-연결) |
 
-모드, 폰트, 메뉴 언어와 기본 언어, 그리고 이 설정들의 기본값, 범위, 선택지, 스위치는 `packages/workbench/workbench.json`의 설정에 한 번 선언한다. `settings.js`와 `text-size.js`는 그 파일을 JSON 모듈로 가져오며, 이 값들을 정의하지 않는다. 전역 전용 키는 `scope`가 `"global"`인 설정 항목의 `key`다([선언](#선언)). 브라우저 런타임과 각 언어 host 라이브러리는 그 파일의 설정 페이지에서 그 키를 읽는다. 사본이 원본과 다르면 `make check-exposure`가 실패한다. `gap`, `radius`, `font`, `size`의 기본값은 그 파일에서 적용된 테마의 shape 값이다.
+모드, 폰트, 메뉴 언어와 기본 언어, 그리고 이 설정들의 기본값, 범위, 선택지, 스위치는 `packages/workbench/workbench.json`의 설정에 한 번 선언한다. `settings.js`와 `text-size.js`는 그 파일을 JSON 모듈로 가져오며, 이 값들을 정의하지 않는다. 전역 전용 키는 `scope`가 `"global"`인 설정 항목의 `key`다([선언](#선언)). `settings` member가 `global` 목록을 가진 선언은 `workbench.json: settings.global is not read; the global keys are the items with scope global in settingsPages`로 거부한다. 브라우저 런타임, mygo, 각 언어 host 라이브러리는 그 파일의 설정 페이지에서 그 키를 읽는다. 사본이 원본과 다르면 `make check-exposure`가 실패한다. `gap`, `radius`, `font`, `size`의 기본값은 그 파일에서 적용된 테마의 shape 값이다.
 
 번들 UI 폰트 파일은 웹 workbench용 `packages/workbench/fonts/JetBrainsMono-Regular.woff2`와 `D2Coding-Regular.woff2`, mygo host용 `JetBrainsMono-Regular.ttf`와 `D2Coding-Regular.ttf`이다. `scripts/fetch-fonts.mjs`는 각 파일을 고정된 release에서 받아 sha256을 확인하고, 옆에 OFL 라이선스 본문과 `NOTICE.md`를 쓴다. 웹 workbench는 `app.css`의 `@font-face`로 woff2 face를 선언한다. mygo host는 첫 창이 텍스트를 측정하기 전에 스테이징된 `fonts/` 폴더의 모든 TrueType 파일을 각 파일의 family 이름으로 `ui.RegisterFont(data, "")`를 통해 framework에 등록한다. framework는 등록된 family를 시스템의 같은 이름 family보다 먼저, 등록된 데이터의 descriptor로 그린다(`internal/text/coretext_darwin.go`, 등록된 family가 먼저 해석된다). 그래서 설치된 번들 폰트 사본이 번들 face를 대신하지 않는다. mygo ui는 한 family가 처음 측정될 때 정해진 face를 유지하므로, 등록은 모든 측정보다 앞선다. 터미널 폰트는 번들 UI 폰트가 아니며, 이 규칙은 그것을 바꾸지 않는다.
 
@@ -727,7 +727,7 @@ Order 컴포넌트는 네 방향의 순서 목록을 카드 하나 안에 그린
 - 빈 목록 (`core.settings.reset needs at least one key`);
 - `scope`가 없는 호출 (`command core.settings.reset: parameter scope is required`, 필수 parameter가 없을 때 docs/spec/exposure.ko.md가 command parameters에 정한 거부); `project`가 아닌 `scope`는 선언된 enum이 거부한다;
 - 어떤 설정도 선언하지 않은 키 (오류가 키를 이름으로 밝힌다);
-- `settings.global`의 전역 전용 키 (오류가 키를 이름으로 밝힌다);
+- 전역 전용 키, 곧 `scope`가 `"global"`인 항목의 `key` (오류가 키를 이름으로 밝힌다);
 - 목록이 두 번 적은 키 (오류가 키를 이름으로 밝힌다).
 
 프로젝트가 덮어쓰지 않은 키는 바뀌지 않고 지워진다. 명령은 지운 뒤 남는 유효 값을 검사하고, 그중 하나라도 유효하지 않으면 되돌리기를 거부한다.

@@ -124,6 +124,8 @@ type DeclaredItem struct {
 	// DependsOn is the key of the switch of the same page whose off state disables the item, which is indented under it
 	// (docs/spec/settings.md#dependency-and-validation-rules).
 	DependsOn string `json:"dependsOn"`
+	// Scope is "global" for an item whose key a project setting cannot override (docs/spec/settings.md#values).
+	Scope string `json:"scope"`
 	// RowControls are the controls of the row of an Order: the switch of each side and the link select.
 	RowControls []DeclaredRowControl `json:"rowControls"`
 	// Disabled says that the Button takes no press; a disabled Button may name no command.
@@ -403,7 +405,7 @@ func (s *Shell) declaredRows(b *settingsBuilder, item DeclaredItem, plugin strin
 	}
 	// A global setting takes no press in the project scope and shows the badge 전역 전용 (docs/spec/settings.md#scope-of-a-control).
 	// The row takes no press in its control area while it is disabled, as a dependent row does.
-	if plugin == "" && s.settingsTab.scope == "project" && isGlobal(s.settings.Catalog.Settings.Global, key) {
+	if plugin == "" && s.settingsTab.scope == "project" && isGlobal(s.settings.Catalog.GlobalKeys, key) {
 		row.disabled, control.Disabled = true, true
 		row.controls = append(row.controls, b.add(SettingsControl{Name: "core.settings-tab.badge", Label: "전역 전용", tone: "neutral", kind: controlBadge}))
 	}

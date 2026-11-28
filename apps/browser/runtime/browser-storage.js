@@ -1,8 +1,4 @@
-import declaration from "@soksak/workbench/workbench.json" with { type: "json" };
-
-// The common settings that a project setting cannot override, the global keys of workbench.json
-// (docs/spec/projects.md#persistence).
-const GLOBAL = declaration.settings.global;
+import { GLOBAL } from "@soksak/workbench/settings-global.js";
 
 // IndexedDB transactions handle duplicate projects and simultaneous changes from several windows.
 export class WorkspaceStore {

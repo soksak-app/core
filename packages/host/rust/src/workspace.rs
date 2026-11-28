@@ -39,11 +39,36 @@ pub fn prepare_config_directory(
 static GLOBAL: LazyLock<Vec<String>> = LazyLock::new(|| {
     let declaration: Value = serde_json::from_str(WORKBENCH_DECLARATION)
         .expect("the embedded workbench.json parses: make check-exposure holds it to its source");
-    let keys: Vec<String> = serde_json::from_value(declaration["settings"]["global"].clone())
-        .expect("the embedded workbench.json lists the global keys as strings");
-    assert!(!keys.is_empty(), "workbench.json declares no global key");
-    keys
+    global_keys_of(&declaration).unwrap_or_else(|error| panic!("{error}"))
 });
+
+/// The keys of the setting items with scope global in the settingsPages of a declaration, in page order
+/// (docs/spec/settings.md#values). A declaration with the list settings.global is refused.
+fn global_keys_of(declaration: &Value) -> Result<Vec<String>, String> {
+    if declaration["settings"].get("global").is_some() {
+        return Err("workbench.json: settings.global is not read; the global keys are the items with scope global in settingsPages".to_string());
+    }
+    let list = |value: &Value, member: &str| value[member].as_array().cloned().unwrap_or_default();
+    let mut keys = Vec::new();
+    for page in list(declaration, "settingsPages") {
+        for section in list(&page, "sections") {
+            for item in list(&section, "items") {
+                if item["scope"] == "global" {
+                    let key = item["key"].as_str().ok_or_else(|| {
+                        format!(
+                            "workbench.json: a setting item with scope global has no key: {item}"
+                        )
+                    })?;
+                    keys.push(key.to_string());
+                }
+            }
+        }
+    }
+    if keys.is_empty() {
+        return Err("workbench.json declares no setting item with scope global".to_string());
+    }
+    Ok(keys)
+}
 
 /// The copy of `packages/workbench/workbench.json`, which `make check-exposure` holds equal to its source.
 pub(crate) const WORKBENCH_DECLARATION: &str = include_str!("workbench.json");
@@ -1005,6 +1030,10 @@ pub fn handle(app: &AppHandle, mut request: Request) -> Result<Value, String> {
 #[cfg(test)]
 #[path = "workspace_lock_test.rs"]
 mod lock_test;
+
+#[cfg(test)]
+#[path = "workspace_global_test.rs"]
+mod global_test;
 
 #[cfg(test)]
 #[path = "plugin_data_notice_test.rs"]

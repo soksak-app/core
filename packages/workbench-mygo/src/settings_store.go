@@ -78,8 +78,11 @@ type SettingsCatalog struct {
 	CategoryLabels map[string]string `json:"categoryLabels"`
 	// categoryOrder is the key order of categoryLabels in the declaration, which the chips of Browse follow.
 	categoryOrder []string
-	Default       string       `json:"defaultLanguage"`
-	Rows          declaredRows `json:"rows"`
+	// GlobalKeys are the keys of the setting items with scope global in settingsPages, which resolveSectionRows collects; no member of
+	// the file lists them (docs/spec/settings.md#values).
+	GlobalKeys []string     `json:"-"`
+	Default    string       `json:"defaultLanguage"`
+	Rows       declaredRows `json:"rows"`
 	// SettingsPages holds the entries of settingsPages as raw JSON: a core page declares values that the plugin page type does not
 	// read, so a page is decoded when its caller needs it (declaredPage, settingsMenuHeads).
 	SettingsPages []json.RawMessage `json:"settingsPages"`
@@ -99,7 +102,6 @@ type SettingsCatalog struct {
 		Switches                   []string              `json:"switches"`
 		// Orders are the settings whose value is an order of their listed values, each once (docs/spec/settings.md#values).
 		Orders map[string][]string `json:"orders"`
-		Global []string            `json:"global"`
 	} `json:"settings"`
 }
 
@@ -182,12 +184,18 @@ func parseSettingsCatalog(data []byte) (*SettingsCatalog, error) {
 		Rows struct {
 			Groups json.RawMessage `json:"groups"`
 		} `json:"rows"`
+		Settings struct {
+			Global json.RawMessage `json:"global"`
+		} `json:"settings"`
 	}
 	if err := json.Unmarshal(data, &earlier); err != nil {
 		return nil, fmt.Errorf("workbench.json: %w", err)
 	}
 	if earlier.Rows.Groups != nil {
 		return nil, errors.New("workbench.json: rows.groups is not read; the core pages are declared in settingsPages")
+	}
+	if earlier.Settings.Global != nil {
+		return nil, errors.New("workbench.json: settings.global is not read; the global keys are the items with scope global in settingsPages")
 	}
 	var catalog SettingsCatalog
 	if err := json.Unmarshal(data, &catalog); err != nil {
@@ -454,7 +462,7 @@ func (s *SettingsStore) Check(common, overrides map[string]any) error {
 			}
 		}
 	}
-	for _, key := range s.Catalog.Settings.Global {
+	for _, key := range s.Catalog.GlobalKeys {
 		if _, ok := overrides[key]; ok {
 			return fmt.Errorf("project settings: %s is global", key)
 		}
@@ -926,7 +934,7 @@ func (s *SettingsStore) Set(patch map[string]any, scope string) error {
 		if project == "" {
 			return errors.New("No project is selected")
 		}
-		for _, key := range s.Catalog.Settings.Global {
+		for _, key := range s.Catalog.GlobalKeys {
 			if _, ok := patch[key]; ok {
 				return fmt.Errorf("%s is global", key)
 			}

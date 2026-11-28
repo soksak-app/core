@@ -291,9 +291,10 @@ fn move_without_delta_is_refused() {
 }
 
 /// The global keys, each with a value.
-fn global_cases() -> [(&'static str, Value); 11] {
+fn global_cases() -> [(&'static str, Value); 15] {
     [
         ("autoDismissProblemToasts", json!(true)),
+        ("language", json!("ko")),
         ("memorySaver", json!(false)),
         ("memorySaverDelay", json!(30)),
         ("noticeCenterStyle", json!("popover")),
@@ -301,6 +302,9 @@ fn global_cases() -> [(&'static str, Value); 11] {
         ("projectOpening", json!("tabs")),
         ("projectsFolder", json!("~/Work")),
         ("quietToasts", json!(false)),
+        ("sidebarMaxWidth", json!(400)),
+        ("sidebarMinWidth", json!(120)),
+        ("sidebarWidth", json!(240)),
         ("textSize", json!(1.5)),
         ("toastStyle", json!("card")),
         ("viewProcess", json!("view")),
@@ -312,17 +316,30 @@ fn global_cases() -> [(&'static str, Value); 11] {
 fn global_keys_are_the_declared_list() {
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/workbench.json");
     let declaration: Value = serde_json::from_str(&fs::read_to_string(path).unwrap()).unwrap();
-    let declared: Vec<String> =
-        serde_json::from_value(declaration["settings"]["global"].clone()).unwrap();
+    assert!(
+        declaration["settings"].get("global").is_none(),
+        "workbench.json lists settings.global, which the global keys of the items replace"
+    );
+    let declared: Vec<String> = declaration["settingsPages"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .flat_map(|page| page["sections"].as_array().unwrap().iter())
+        .flat_map(|section| section["items"].as_array().unwrap().iter())
+        .filter(|item| item["scope"] == "global")
+        .map(|item| item["key"].as_str().unwrap().to_string())
+        .collect();
     assert!(
         !declared.is_empty(),
-        "workbench.json declares no global key"
+        "workbench.json declares no item with scope global"
     );
     assert_eq!(global_keys(), declared);
     let cases = global_cases().map(|(key, _)| key.to_string());
+    let mut sorted = declared.clone();
+    sorted.sort();
     assert_eq!(
         cases.as_slice(),
-        declared.as_slice(),
+        sorted.as_slice(),
         "the refusal test covers other keys than workbench.json declares"
     );
 }

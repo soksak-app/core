@@ -366,6 +366,7 @@ var globalCases = []struct {
 	file  string
 }{
 	{"autoDismissProblemToasts", true, `true`},
+	{"language", "ko", `"ko"`},
 	{"memorySaver", false, `false`},
 	{"memorySaverDelay", 30, `30`},
 	{"noticeCenterStyle", "popover", `"popover"`},
@@ -373,6 +374,9 @@ var globalCases = []struct {
 	{"projectOpening", "tabs", `"tabs"`},
 	{"projectsFolder", "~/Work", `"~/Work"`},
 	{"quietToasts", false, `false`},
+	{"sidebarMaxWidth", 400, `400`},
+	{"sidebarMinWidth", 120, `120`},
+	{"sidebarWidth", 240, `240`},
 	{"textSize", 1.5, `1.5`},
 	{"toastStyle", "card", `"card"`},
 	{"viewProcess", "view", `"view"`},
@@ -415,25 +419,44 @@ func TestGlobalKeysAreTheDeclaredList(t *testing.T) {
 		t.Fatal(err)
 	}
 	var declaration struct {
-		Settings struct {
-			Global []string `json:"global"`
-		} `json:"settings"`
+		Settings      map[string]any `json:"settings"`
+		SettingsPages []struct {
+			Sections []struct {
+				Items []struct {
+					Key   string `json:"key"`
+					Scope string `json:"scope"`
+				} `json:"items"`
+			} `json:"sections"`
+		} `json:"settingsPages"`
 	}
 	if err := json.Unmarshal(data, &declaration); err != nil {
 		t.Fatal(err)
 	}
-	if len(declaration.Settings.Global) == 0 {
-		t.Fatal("workbench.json declares no global key")
+	if _, has := declaration.Settings["global"]; has {
+		t.Fatal("workbench.json lists settings.global, which the global keys of the items replace")
 	}
-	if got := host.GlobalKeys(); !reflect.DeepEqual(got, declaration.Settings.Global) {
-		t.Errorf("the host refuses %v, workbench.json declares %v", got, declaration.Settings.Global)
+	var declared []string
+	for _, page := range declaration.SettingsPages {
+		for _, section := range page.Sections {
+			for _, item := range section.Items {
+				if item.Scope == "global" {
+					declared = append(declared, item.Key)
+				}
+			}
+		}
+	}
+	if len(declared) == 0 {
+		t.Fatal("workbench.json declares no item with scope global")
+	}
+	if got := host.GlobalKeys(); !reflect.DeepEqual(got, declared) {
+		t.Errorf("the host refuses %v, the items with scope global of workbench.json are %v", got, declared)
 	}
 	cases := make([]string, 0, len(globalCases))
 	for _, c := range globalCases {
 		cases = append(cases, c.key)
 	}
-	if !reflect.DeepEqual(cases, declaration.Settings.Global) {
-		t.Errorf("the refusal test covers %v, workbench.json declares %v", cases, declaration.Settings.Global)
+	if !reflect.DeepEqual(cases, slices.Sorted(slices.Values(declared))) {
+		t.Errorf("the refusal test covers %v, workbench.json declares %v", cases, declared)
 	}
 }
 

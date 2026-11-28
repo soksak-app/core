@@ -778,23 +778,6 @@
         "bottom"
       ]
     },
-    "global": [
-      "autoDismissProblemToasts",
-      "language",
-      "memorySaver",
-      "memorySaverDelay",
-      "noticeCenterStyle",
-      "problemToastDismissSeconds",
-      "projectOpening",
-      "projectsFolder",
-      "quietToasts",
-      "sidebarMaxWidth",
-      "sidebarMinWidth",
-      "sidebarWidth",
-      "textSize",
-      "toastStyle",
-      "viewProcess"
-    ],
     "problemToastDismissSeconds": [
       1,
       60

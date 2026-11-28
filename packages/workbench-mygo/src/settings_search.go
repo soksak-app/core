@@ -126,6 +126,7 @@ func (c *SettingsCatalog) resolvePages() error {
 // same rows in settings-rows.js.
 func (c *SettingsCatalog) resolveSectionRows() error {
 	c.Rows.Groups = map[string][]declaredGroup{}
+	c.GlobalKeys = nil
 	for _, raw := range c.SettingsPages {
 		var page DeclaredPage
 		if err := json.Unmarshal(raw, &page); err != nil {
@@ -135,6 +136,9 @@ func (c *SettingsCatalog) resolveSectionRows() error {
 		for _, section := range page.Sections {
 			group := declaredGroup{ID: section.ID, Name: section.Label, Description: section.Description}
 			for _, item := range section.Items {
+				if item.Scope == "global" {
+					c.GlobalKeys = append(c.GlobalKeys, item.Key)
+				}
 				key := item.Key
 				if key == "" && item.Component == "Toggle" && item.Command == "core.settings.debug" {
 					key = item.Command
@@ -146,6 +150,9 @@ func (c *SettingsCatalog) resolveSectionRows() error {
 			groups = append(groups, group)
 		}
 		c.Rows.Groups[page.ID] = groups
+	}
+	if len(c.GlobalKeys) == 0 {
+		return errors.New("settingsPages declares no setting item with scope global")
 	}
 	return nil
 }

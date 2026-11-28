@@ -133,6 +133,7 @@
     "settings-pages.js",
     "settings-plugins.js",
     "settings-rows.js",
+    "settings-global.js",
     "settings-search.js",
     "settings-secret.js",
     "settings-sets.js",
@@ -182,6 +183,7 @@
     "./host-windows.js": "./host-windows.js",
     "./host-calls.js": "./host-calls.js",
     "./surface-calls.js": "./surface-calls.js",
+    "./settings-global.js": "./settings-global.js",
     "./workbench.json": "./workbench.json",
     "./package.json": "./package.json"
   },
