@@ -95,6 +95,17 @@ func parseJSON(text string) (any, error) {
 	return value, nil
 }
 
+// JSONText is the text that JSON.stringify gives the value that JSON.parse reads from text: the members of an object keep their order,
+// and the text holds no space, no escape other than JSON.stringify writes and the shortest text of each number. Each host that shows a
+// JSON value that a page sent writes it with this one function, so the shown texts of the hosts are equal.
+func JSONText(text string) (string, error) {
+	value, err := parseJSON(text)
+	if err != nil {
+		return "", err
+	}
+	return stringify(value, true), nil
+}
+
 // jsNumber is the text that JSON.stringify gives a number.
 func jsNumber(v float64) string {
 	if v == 0 {

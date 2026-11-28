@@ -1,0 +1,23 @@
+{
+  "description": "The error of a status value outside the form of a data component of a plugin page (docs/spec/settings.md#declarations). Each case names a component, the JSON text that a surface of the plugin sends as the status value, and the end of the shown error, from the component name on: the value is written as JSON.stringify writes the parsed value, with the order of the members as sent, no space, no escape other than JSON.stringify writes, and the shortest number text. The settings tab of the page and the settings tab of the mygo workbench run every case.",
+  "cases": [
+    {
+      "name": "a Badge value writes an escaped text as JSON.stringify does and keeps the order of its members",
+      "component": "Badge",
+      "sent": "[{\"tone\": \"err\", \"label\": \"\\u003c깨짐\\u003e \\\"따옴표\\\" \\/\"}]",
+      "error": "the Badge reads [{label, tone}] with a tone of ok, warn, acc or neutral, it has [{\"tone\":\"err\",\"label\":\"<깨짐> \\\"따옴표\\\" /\"}]"
+    },
+    {
+      "name": "a Chip value writes each number in its shortest text",
+      "component": "Chip",
+      "sent": "[{\"value\": 1.50, \"label\": 7}, {\"value\": 1E21, \"label\": \"큰 수\"}]",
+      "error": "the Chip reads [{value, label}] with a text or number value and a text label, it has [{\"value\":1.5,\"label\":7},{\"value\":1e+21,\"label\":\"큰 수\"}]"
+    },
+    {
+      "name": "a Status value writes no space and no escaped slash",
+      "component": "Status",
+      "sent": "[ { \"id\": \"a\", \"label\": \"첫째\", \"path\": \"\\/one\\/a.json\", \"state\": \"busy\" } ]",
+      "error": "the Status reads [{id, label, path, state}] of texts with a state of ok, diff, missing or error, it has [{\"id\":\"a\",\"label\":\"첫째\",\"path\":\"/one/a.json\",\"state\":\"busy\"}]"
+    }
+  ]
+}

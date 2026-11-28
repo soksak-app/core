@@ -97,3 +97,21 @@ test("a status value outside the form of its component shows its error and no ro
   assert.equal(tabErrors().some((entry) => entry.key === "settings-source:probe.rows"), false, "a valid value keeps the error");
   assert.equal(rowOf("Status").querySelector(".set-status__row .set-badge").textContent.trim(), "없음");
 });
+
+test("a status value outside the form writes the value of each case of the shared source refusals", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { tabErrors } = await import("../settings-errors.js");
+  const { cases } = JSON.parse(readFileSync(new URL("../../../docs/spec/cases/source-refusals.json", import.meta.url), "utf8"));
+  assert.ok(cases.length >= 3, `source-refusals.json holds ${cases.length} cases, fewer than three`);
+  const sources = { Badge: "probe.badges", Chip: "probe.chips", Status: "probe.rows" };
+  await ctx.run("core.settings-tab.plugin", { plugin: "probe" });
+  for (const each of cases) {
+    const source = sources[each.component];
+    assert.ok(source, `no item of the page is a ${each.component}`);
+    // The surface sends the parsed value of the case, as the state module of a plugin sends a value.
+    await send(source, JSON.parse(each.sent));
+    const error = tabErrors().find((entry) => entry.key === `settings-source:${source}`);
+    assert.equal(error?.text, `plugin probe status ${source}: ${each.error}`, each.name);
+    await send(source, []);
+  }
+});

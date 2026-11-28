@@ -7,6 +7,7 @@
 - F1344: A testing failure inside a runOnMainThread step ends the test process with its reason instead of waiting forever.
 
 - F1290-5-1-8: The description under the page title of a settings page is 12 points in mygo, the design size of `set-text-sm`; it was 11 points.
+- F1250-4-13-13: mygo writes the value of a source refusal as JSON.stringify writes it, as the web host does, and both hosts run the cases of docs/spec/cases/source-refusals.json.
 
 - F1290-5-1-7: The page title of a settings page is 16 points at weight 650 in mygo, the design size of `set-head-title`; the title was 12 points at weight 400.
 - F1250-4-13-12: Each test of the plugin data sources of the settings tab passes alone, because the file opens the settings tab once before its tests.

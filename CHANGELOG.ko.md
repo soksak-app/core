@@ -7,6 +7,7 @@
 - F1344: runOnMainThread step 안의 testing 실패는 영원히 기다리지 않고 그 이유로 테스트 프로세스를 끝낸다.
 
 - F1290-5-1-8: mygo의 설정 페이지 제목 아래 설명을 디자인의 `set-text-sm` 크기인 12 point로 바꾼다. 이전 설명은 11 point였다.
+- F1250-4-13-13: mygo가 source 거부의 값을 web host처럼 JSON.stringify의 text로 쓰고, 두 host가 docs/spec/cases/source-refusals.json의 case를 실행한다.
 
 - F1290-5-1-7: mygo의 설정 페이지 제목을 디자인의 `set-head-title` 크기인 16 point, weight 650으로 바꾼다. 이전 제목은 12 point, weight 400이었다.
 - F1250-4-13-12: 설정 탭의 plugin 데이터 source test가 각각 혼자 통과한다. file이 test 전에 설정 탭을 한 번 연다.
