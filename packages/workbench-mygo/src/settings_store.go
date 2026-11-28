@@ -13,6 +13,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"unicode/utf16"
 
 	"github.com/soksak-app/core/packages/workbench-mygo/src/layout"
 )
@@ -739,6 +740,16 @@ func validateLogPolicy(value any) error {
 	return nil
 }
 
+// addressSettingRule is the rule of an address setting as the web rule isSettingAddress states it (packages/plugin-api/index.js): an
+// http or https address with a host.
+var addressSettingRule = regexp.MustCompile(`(?i)^https?://[^/]`)
+
+// isAddressSetting tells whether a value is an address setting: an empty value, or an address of at most 2048 UTF-16 units that the rule
+// accepts.
+func isAddressSetting(text string) bool {
+	return text == "" || len(utf16.Encode([]rune(text))) <= 2048 && addressSettingRule.MatchString(text)
+}
+
 func validateDeclared(definition SettingDefinition, value any) error {
 	key := definition.Key
 	switch definition.Type {
@@ -764,7 +775,7 @@ func validateDeclared(definition SettingDefinition, value any) error {
 		}
 	case "address":
 		text, ok := value.(string)
-		if !ok || text != "" && !strings.HasPrefix(text, "http://") && !strings.HasPrefix(text, "https://") {
+		if !ok || !isAddressSetting(text) {
 			return fmt.Errorf("Invalid setting %s: address value must be empty or an http or https address", key)
 		}
 	case "plugin":
