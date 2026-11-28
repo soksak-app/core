@@ -886,6 +886,7 @@ fn invalid_json_closes_connection() {
 | `sidecars.declaration.rejects-unsupported-protocol` | 지원하지 않는 프로토콜 버전은 `protocol <n> is not supported`로 거부된다. 그 sidecar는 선언되지 않고 생성은 성공하며, 그 sidecar에 대한 요청은 `sidecar <name>: <sidecar.json 경로>: <reason>`으로 실패한다. | all |
 | `sidecars.declaration.rejects-unknown-transport` | 알 수 없는 전송 방식은 `transport <value> is not supported`로 거부된다. 그 sidecar는 선언되지 않고 생성은 성공하며, 그 sidecar에 대한 요청은 `sidecar <name>: <sidecar.json 경로>: <reason>`으로 실패한다. | all |
 | `sidecars.declaration.rejects-processes-other-than-true` | `true`가 아닌 `processes`는 `processes must be true when it is present`로 거부된다. 그 sidecar는 선언되지 않고 생성은 성공하며, 그 sidecar에 대한 요청은 `sidecar <name>: <sidecar.json 경로>: <reason>`으로 실패한다. | all |
+| `sidecars.declaration.rejects-grant-other-than-true` | `true`가 아닌 `grant`(`null` 포함)는 `grant must be true when it is present`로 거부된다. 그 sidecar는 선언되지 않고 생성은 성공한다. | all |
 | `sidecars.declaration.rejects-host-read-operations` | `hostReadOperations`가 있는 `sidecar.json`은 `<path of sidecar.json>: hostReadOperations is removed`로 거부된다. 그 사이드카는 선언되지 않고, 생성은 성공하며, 그 사이드카로 보내는 요청은 사이드카 이름과 그 이유를 밝히며 실패한다. | all |
 | `sidecars.declaration.invalid-sidecar-leaves-others-declared` | 올바른 sidecar 옆의 거부된 sidecar는 생성 때와 이후 선언 때 모두 올바른 sidecar를 선언된 채로 둔다. 올바른 sidecar에 대한 요청은 그 sidecar에 전달되고, 거부된 sidecar에 대한 요청은 `sidecar <name>: <path>: displayName is required`로 실패한다. | all |
 | `sidecars.declaration.persistent-requires-config-directory` | 설정 디렉터리가 없는 지속 전송은 생성을 실패시킨다. | all |
@@ -1511,6 +1512,8 @@ fn invalid_json_closes_connection() {
 | `installed.modules.follow-the-installation` | 설치, 제거, `plugin.json` 변경 뒤의 요청은 새 파일로 답한다. 어떤 요청도 앞 요청이 읽은 것을 갖고 있지 않기 때문이다. | all |
 | `installed.shared.serve-extension-point-modules` | `/shared/<plugin id>.<point>/<specifier>.js`는 켜진 설치 plugin의 `plugin.json` `extends.<point>.modules`가 specifier에 대응한, 그 plugin의 기록된 `path` 안의 파일을 제공한다. `.js`로 끝나지 않는 경로, plugin이 선언하지 않은 지점, 지점이 대응하지 않은 specifier, 없는 파일, 빈 부분이나 `.`, `..` 부분이 있는 경로, 꺼졌거나 알 수 없는 plugin은 찾을 수 없고, 읽을 수 없는 `plugin.json`은 그 경로와 함께 실패한다. | all |
 | `installed.sidecars.resolve-installed-folders` | Host의 sidecar는 켜진 설치 plugin의 `plugin.json`이 지정한 것이며, 각각 sidecar 폴더의 기록된 `path`와 거기의 `sidecar.json`을 가진다. 설치 version이 없는 sidecar는 실패하고, 빈 설정에는 sidecar가 없다. | all |
+| `installed.grants.reads-folder-grants` | Host는 켜진 설치 plugin마다 plugin.json의 `grants`를 plugin id 순서로 읽는다. 각 grant는 dependency sidecar 하나와 plugin의 global folder setting 하나를 지정한다. | all |
+| `installed.grants.refuses-invalid-grants` | dependency가 아닌 sidecar, global folder setting이 아닌 setting, 중복된 쌍을 지정한 grant는 그 plugin의 grant 전체를 plugin 이름을 담은 error로 거부하고, 파싱되지 않는 plugin.json은 읽기를 실패시킨다. | all |
 | `installed.sidecars.leave-out-plugin-dependencies` | 켜졌든 꺼졌든 설치된 plugin을 지정하는 `plugin.json`의 dependency는 host의 sidecar가 아니다. | all |
 | `installed.sidecars.dependents-of-a-shared-sidecar` | 여러 켜진 plugin이 `dependencies`에 적은 sidecar는 한 번 선언되며, 그 선언은 그런 plugin을 plugin id 순서로 dependent로 나열한다. | all |
 | `log.writer.assigns-seq-and-opens-with-log-open` | host 로그 파일은 `schema`(3), `pid`, `role`, `boot`를 담은 `log.open`으로 시작하며, writer는 모든 줄에 1부터 연속인 `seq`를 부여한다. | all |

@@ -535,6 +535,133 @@ func NewInstalledSidecars(configDir string) (*Sidecars, error) {
 	return sidecars, nil
 }
 
+// PluginGrant is one folder grant of a plugin.json: the dependency sidecar that reads the folder, and the global folder setting of
+// the plugin that names it (docs/spec/sidecars.md#folder-grant).
+type PluginGrant struct {
+	Sidecar string
+	Setting string
+}
+
+// PluginGrants are the folder grants of one enabled plugin. A plugin whose grants are refused has Error, and its grant requests
+// fail with it.
+type PluginGrants struct {
+	Plugin string
+	Grants []PluginGrant
+	Error  string
+}
+
+// InstalledGrants returns the folder grants of the enabled installed plugins that declare grants, in the order of their ids.
+func InstalledGrants(configDir string) ([]PluginGrants, error) {
+	plugins, _, err := enabledPlugins(configDir)
+	if err != nil {
+		return nil, err
+	}
+	var grants []PluginGrants
+	for _, plugin := range plugins {
+		file := filepath.Join(plugin.dir, "plugin.json")
+		data, err := os.ReadFile(file)
+		if err != nil {
+			return nil, err
+		}
+		list, err := parsePluginGrants(plugin.id, data)
+		if err != nil {
+			if errors.Is(err, errManifestJSON) {
+				return nil, fmt.Errorf("%s: %w", file, err)
+			}
+			grants = append(grants, PluginGrants{Plugin: plugin.id, Error: err.Error()})
+			continue
+		}
+		if len(list) > 0 {
+			grants = append(grants, PluginGrants{Plugin: plugin.id, Grants: list})
+		}
+	}
+	return grants, nil
+}
+
+// errManifestJSON marks a plugin.json that does not parse; the other errors of the grants refuse the grants of one plugin.
+var errManifestJSON = errors.New("plugin.json does not parse")
+
+// parsePluginGrants checks the grants of the plugin.json of plugin the way the plugin API checks them (checkGrants in
+// packages/plugin-api/index.js): each grant holds the sidecar and setting only, names a dependency, names a global folder setting of
+// the plugin, and appears once per pair.
+func parsePluginGrants(plugin string, data []byte) ([]PluginGrant, error) {
+	var manifest struct {
+		Dependencies map[string]json.RawMessage `json:"dependencies"`
+		Settings     []struct {
+			Sections []struct {
+				Items []struct {
+					Key       string `json:"key"`
+					Component string `json:"component"`
+					Scope     string `json:"scope"`
+				} `json:"items"`
+			} `json:"sections"`
+		} `json:"settings"`
+		Grants json.RawMessage `json:"grants"`
+	}
+	if err := json.Unmarshal(data, &manifest); err != nil {
+		return nil, fmt.Errorf("%w: %v", errManifestJSON, err)
+	}
+	if manifest.Grants == nil {
+		return nil, nil
+	}
+	var items []map[string]json.RawMessage
+	if err := json.Unmarshal(manifest.Grants, &items); err != nil {
+		return nil, fmt.Errorf("plugin %s: grants must be an array", plugin)
+	}
+	// The first item of each key, as the plugin API reads the settings.
+	global := map[string]bool{}
+	for _, page := range manifest.Settings {
+		for _, section := range page.Sections {
+			for _, item := range section.Items {
+				if item.Key == "" {
+					continue
+				}
+				if _, seen := global[item.Key]; !seen {
+					global[item.Key] = item.Component == "Folder" && item.Scope == "global"
+				}
+			}
+		}
+	}
+	var grants []PluginGrant
+	seen := map[string]bool{}
+	for _, fields := range items {
+		var keys []string
+		for key := range fields {
+			keys = append(keys, key)
+		}
+		slices.Sort(keys)
+		for _, key := range keys {
+			if key != "sidecar" && key != "setting" {
+				return nil, fmt.Errorf("plugin %s grant: unknown field %s", plugin, key)
+			}
+		}
+		var grant PluginGrant
+		if raw, ok := fields["sidecar"]; ok {
+			if err := json.Unmarshal(raw, &grant.Sidecar); err != nil {
+				return nil, fmt.Errorf("plugin %s: grant sidecar is not a name", plugin)
+			}
+		}
+		if raw, ok := fields["setting"]; ok {
+			if err := json.Unmarshal(raw, &grant.Setting); err != nil {
+				return nil, fmt.Errorf("plugin %s: grant setting is not a name", plugin)
+			}
+		}
+		if _, ok := manifest.Dependencies[grant.Sidecar]; !ok {
+			return nil, fmt.Errorf("plugin %s: grant sidecar %s is not a dependency", plugin, grant.Sidecar)
+		}
+		if !global[grant.Setting] {
+			return nil, fmt.Errorf("plugin %s: grant setting %s is not a global folder setting", plugin, grant.Setting)
+		}
+		pair := grant.Sidecar + "\n" + grant.Setting
+		if seen[pair] {
+			return nil, fmt.Errorf("plugin %s: grant %s %s is repeated", plugin, grant.Sidecar, grant.Setting)
+		}
+		seen[pair] = true
+		grants = append(grants, grant)
+	}
+	return grants, nil
+}
+
 // InstalledSidecars returns the sidecars that the plugin.json dependencies of the enabled installed plugins specify, together with the folder that the installation recorded.
 // A dependency that names the package of an installed plugin is not a sidecar.
 func InstalledSidecars(configDir string) ([]SidecarDeclaration, error) {

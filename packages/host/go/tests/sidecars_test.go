@@ -432,7 +432,7 @@ func TestDeclaringAddsSidecarsInstalledAfterTheStart(t *testing.T) {
 	sidecars.Stop()
 }
 
-// contract: sidecars.declaration.rejects-executable-escaping-package, sidecars.declaration.rejects-absolute-executable, sidecars.declaration.rejects-unsupported-protocol, sidecars.declaration.rejects-unknown-transport, sidecars.declaration.rejects-host-read-operations, sidecars.declaration.rejects-processes-other-than-true, sidecars.display-name.requires-canonical-component
+// contract: sidecars.declaration.rejects-grant-other-than-true, sidecars.declaration.rejects-executable-escaping-package, sidecars.declaration.rejects-absolute-executable, sidecars.declaration.rejects-unsupported-protocol, sidecars.declaration.rejects-unknown-transport, sidecars.declaration.rejects-host-read-operations, sidecars.declaration.rejects-processes-other-than-true, sidecars.display-name.requires-canonical-component
 func TestInvalidSidecarDeclarationsAreNotDeclared(t *testing.T) {
 	const canonical = "displayName must be soksak://sidecar/ followed by one lowercase identifier"
 	cases := map[string]struct {
@@ -445,6 +445,8 @@ func TestInvalidSidecarDeclarationsAreNotDeclared(t *testing.T) {
 		"unknown transport":       {`{"executable":"echo","displayName":"soksak://sidecar/probe","protocol":1,"transport":"ptyd"}`, "transport ptyd is not supported"},
 		"host read operations":    {`{"executable":"echo","displayName":"soksak://sidecar/probe","protocol":1,"hostReadOperations":["list"]}`, "hostReadOperations is removed"},
 		"processes false":         {`{"executable":"echo","displayName":"soksak://sidecar/probe","protocol":1,"processes":false}`, "processes must be true when it is present"},
+		"grant false":             {`{"executable":"echo","displayName":"soksak://sidecar/probe","protocol":1,"grant":false}`, "grant must be true when it is present"},
+		"grant null":              {`{"executable":"echo","displayName":"soksak://sidecar/probe","protocol":1,"grant":null}`, "grant must be true when it is present"},
 		"missing display name":    {`{"executable":"echo","protocol":1}`, "displayName is required"},
 		"null display name":       {`{"executable":"echo","protocol":1,"displayName":null}`, "displayName is required"},
 		"non-string display name": {`{"executable":"echo","protocol":1,"displayName":1}`, canonical},

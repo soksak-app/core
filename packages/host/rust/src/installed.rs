@@ -461,6 +461,152 @@ pub fn new_installed_sidecars<O: Owner>(config_dir: PathBuf) -> Result<Sidecars<
     Ok(sidecars)
 }
 
+/// One folder grant of a plugin.json: the dependency sidecar that reads the folder, and the global folder setting of the plugin
+/// that names it (docs/spec/sidecars.md#folder-grant).
+#[derive(Debug, PartialEq)]
+pub struct PluginGrant {
+    pub sidecar: String,
+    pub setting: String,
+}
+
+/// The folder grants of one enabled plugin. A plugin whose grants are refused has `error`, and its grant requests fail with it.
+#[derive(Debug, PartialEq)]
+pub struct PluginGrants {
+    pub plugin: String,
+    pub grants: Vec<PluginGrant>,
+    pub error: Option<String>,
+}
+
+/// Returns the folder grants of the enabled installed plugins that declare grants, in the order of their ids.
+pub fn installed_grants(config_dir: &Path) -> Result<Vec<PluginGrants>, String> {
+    let (plugins, _) = enabled_plugins(config_dir)?;
+    let mut grants = vec![];
+    for plugin in plugins {
+        let file = plugin.dir.join("plugin.json");
+        let text = std::fs::read_to_string(&file)
+            .map_err(|error| format!("{}: {error}", file.display()))?;
+        match parse_plugin_grants(&plugin.id, &text)
+            .map_err(|error| format!("{}: {error}", file.display()))?
+        {
+            Ok(list) if list.is_empty() => {}
+            Ok(list) => grants.push(PluginGrants {
+                plugin: plugin.id.clone(),
+                grants: list,
+                error: None,
+            }),
+            Err(error) => grants.push(PluginGrants {
+                plugin: plugin.id.clone(),
+                grants: vec![],
+                error: Some(error),
+            }),
+        }
+    }
+    Ok(grants)
+}
+
+/// Checks the grants of the plugin.json text of plugin the way the plugin API checks them (checkGrants in
+/// packages/plugin-api/index.js). The outer error is a text that does not parse; the inner error refuses the grants of the plugin:
+/// each grant holds the sidecar and setting only, names a dependency, names a global folder setting of the plugin, and appears once
+/// per pair.
+fn parse_plugin_grants(
+    plugin: &str,
+    text: &str,
+) -> Result<Result<Vec<PluginGrant>, String>, String> {
+    #[derive(serde::Deserialize)]
+    struct Manifest {
+        #[serde(default)]
+        dependencies: std::collections::BTreeMap<String, serde_json::Value>,
+        #[serde(default)]
+        settings: Vec<Page>,
+        #[serde(default)]
+        grants: Option<serde_json::Value>,
+    }
+    #[derive(serde::Deserialize)]
+    struct Page {
+        #[serde(default)]
+        sections: Vec<Section>,
+    }
+    #[derive(serde::Deserialize)]
+    struct Section {
+        #[serde(default)]
+        items: Vec<Item>,
+    }
+    #[derive(serde::Deserialize)]
+    struct Item {
+        #[serde(default)]
+        key: String,
+        #[serde(default)]
+        component: String,
+        #[serde(default)]
+        scope: String,
+    }
+    let manifest: Manifest = serde_json::from_str(text).map_err(|error| error.to_string())?;
+    let items = match manifest.grants {
+        None | Some(serde_json::Value::Null) => return Ok(Ok(vec![])),
+        Some(serde_json::Value::Array(items)) => items,
+        Some(_) => return Ok(Err(format!("plugin {plugin}: grants must be an array"))),
+    };
+    // The first item of each key, as the plugin API reads the settings.
+    let mut global = std::collections::BTreeMap::<String, bool>::new();
+    for page in &manifest.settings {
+        for section in &page.sections {
+            for item in &section.items {
+                if item.key.is_empty() {
+                    continue;
+                }
+                global
+                    .entry(item.key.clone())
+                    .or_insert(item.component == "Folder" && item.scope == "global");
+            }
+        }
+    }
+    let mut grants = vec![];
+    let mut seen = std::collections::BTreeSet::new();
+    for item in items {
+        let serde_json::Value::Object(fields) = item else {
+            return Ok(Err(format!("plugin {plugin}: grants must be an array")));
+        };
+        let mut keys: Vec<&String> = fields.keys().collect();
+        keys.sort();
+        for key in keys {
+            if key != "sidecar" && key != "setting" {
+                return Ok(Err(format!("plugin {plugin} grant: unknown field {key}")));
+            }
+        }
+        let name = |field: &str| -> Result<String, String> {
+            match fields.get(field) {
+                None => Ok(String::new()),
+                Some(serde_json::Value::String(value)) => Ok(value.clone()),
+                Some(_) => Err(format!("plugin {plugin}: grant {field} is not a name")),
+            }
+        };
+        let grant = match (name("sidecar"), name("setting")) {
+            (Ok(sidecar), Ok(setting)) => PluginGrant { sidecar, setting },
+            (Err(error), _) | (_, Err(error)) => return Ok(Err(error)),
+        };
+        if !manifest.dependencies.contains_key(&grant.sidecar) {
+            return Ok(Err(format!(
+                "plugin {plugin}: grant sidecar {} is not a dependency",
+                grant.sidecar
+            )));
+        }
+        if !global.get(&grant.setting).copied().unwrap_or(false) {
+            return Ok(Err(format!(
+                "plugin {plugin}: grant setting {} is not a global folder setting",
+                grant.setting
+            )));
+        }
+        if !seen.insert((grant.sidecar.clone(), grant.setting.clone())) {
+            return Ok(Err(format!(
+                "plugin {plugin}: grant {} {} is repeated",
+                grant.sidecar, grant.setting
+            )));
+        }
+        grants.push(grant);
+    }
+    Ok(Ok(grants))
+}
+
 /// Returns the sidecars that the plugin.json dependencies of an enabled installed plugin specify, together with the
 /// folder that the installation recorded.
 /// A dependency that names the package of an installed plugin is not a sidecar.

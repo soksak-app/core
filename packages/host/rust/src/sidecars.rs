@@ -1559,6 +1559,9 @@ struct Declarations {
     /// The sidecars whose sidecar.json declares processes: they start processes for surfaces and answer process queries
     /// (docs/spec/sidecars.md#process-identity).
     processes: HashSet<String>,
+    /// The sidecars whose sidecar.json declares grant true: they serve folder grant requests, which carry the granted folder as
+    /// root and the grant member (docs/spec/sidecars.md#folder-grant).
+    grants: HashSet<String>,
     basenames: HashMap<String, String>,
     /// The plugins that list each declared sidecar in dependencies.
     dependents: HashMap<String, Vec<String>>,
@@ -1645,7 +1648,16 @@ struct CheckedDeclaration {
     display_name: String,
     persistent: bool,
     processes: bool,
+    grant: bool,
     basename: String,
+}
+
+/// Keeps a member that is present, including a null value, as Some (serde reads a null into Option as None).
+fn present_member<'de, D>(deserializer: D) -> Result<Option<serde_json::Value>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    <serde_json::Value as serde::Deserialize>::deserialize(deserializer).map(Some)
 }
 
 /// One surface of the list of what the project layouts hold: the surface, the project root that opened it and the plugin of
@@ -2179,6 +2191,9 @@ impl<O: Owner> Sidecars<O> {
             transport: Option<String>,
             #[serde(default)]
             processes: Option<bool>,
+            // Kept as a value when present, so that a null grant member is refused rather than read as absent.
+            #[serde(default, deserialize_with = "present_member")]
+            grant: Option<serde_json::Value>,
             #[serde(rename = "hostReadOperations", default)]
             host_read_operations: Option<serde_json::Value>,
         }
@@ -2213,6 +2228,14 @@ impl<O: Owner> Sidecars<O> {
         if sidecar.processes == Some(false) {
             return Err(format!("{path}: processes must be true when it is present"));
         }
+        // A sidecar that serves folder grant requests declares grant true (docs/spec/sidecars.md#folder-grant).
+        if sidecar
+            .grant
+            .as_ref()
+            .is_some_and(|value| *value != serde_json::Value::Bool(true))
+        {
+            return Err(format!("{path}: grant must be true when it is present"));
+        }
         let persistent = match sidecar.transport.as_deref() {
             None => false,
             Some("persistent") => true,
@@ -2239,6 +2262,7 @@ impl<O: Owner> Sidecars<O> {
             display_name,
             persistent,
             processes: sidecar.processes.is_some(),
+            grant: sidecar.grant.is_some(),
             basename,
         })
     }
@@ -2267,6 +2291,9 @@ impl<O: Owner> Sidecars<O> {
                     next.persistent.insert(name.clone(), checked.persistent);
                     if checked.processes {
                         next.processes.insert(name.clone());
+                    }
+                    if checked.grant {
+                        next.grants.insert(name.clone());
                     }
                     next.dependents.insert(name, item.dependents.clone());
                 }

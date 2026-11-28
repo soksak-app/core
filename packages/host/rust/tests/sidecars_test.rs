@@ -696,6 +696,24 @@ fn a_declaration_with_processes_false_is_not_declared() {
     );
 }
 
+// contract: sidecars.declaration.rejects-grant-other-than-true
+#[test]
+fn a_declaration_with_grant_other_than_true_is_not_declared() {
+    for value in ["false", "null"] {
+        let config = folder::Folder::new();
+        let error = refusal(
+            &format!(
+                r#"{{"executable":"echo","displayName":"soksak://sidecar/probe","protocol":1,"grant":{value}}}"#
+            ),
+            config.path(),
+        );
+        assert!(
+            error.ends_with("grant must be true when it is present"),
+            "grant {value}: {error}"
+        );
+    }
+}
+
 // contract: sidecars.declaration.rejects-unknown-transport
 #[test]
 fn an_unknown_transport_is_not_declared() {

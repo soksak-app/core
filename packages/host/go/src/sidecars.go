@@ -247,6 +247,9 @@ type Sidecars struct {
 	// processes holds the sidecars whose sidecar.json declares processes: they start processes for surfaces and answer process
 	// queries (docs/spec/sidecars.md#process-identity).
 	processes map[string]bool
+	// grants holds the sidecars whose sidecar.json declares grant true: they serve folder grant requests, which carry the granted
+	// folder as root and the grant member (docs/spec/sidecars.md#folder-grant).
+	grants map[string]bool
 	// persistentSurfaces records, for each layout surface session owned by a persistent service, the persistent sidecars
 	// that the surface sent to, including while a service is disconnected; a connection notice reaches only those surfaces.
 	persistentSurfaces map[string]map[string]bool
@@ -479,6 +482,7 @@ func NewSidecars(declarations []SidecarDeclaration, configDirectory string) (*Si
 		versions:            map[string]string{},
 		persistent:          map[string]bool{},
 		processes:           map[string]bool{},
+		grants:              map[string]bool{},
 		persistentSurfaces:  map[string]map[string]bool{},
 		running:             map[string]*sidecar{},
 		starting:            map[string]chan struct{}{},
@@ -591,6 +595,7 @@ func (c *Sidecars) declare(declarations []SidecarDeclaration) ([]string, error) 
 	versions := map[string]string{}
 	persistent := map[string]bool{}
 	processes := map[string]bool{}
+	grants := map[string]bool{}
 	basenames := map[string]string{}
 	dependents := map[string][]string{}
 	refused := map[string]string{}
@@ -616,6 +621,9 @@ func (c *Sidecars) declare(declarations []SidecarDeclaration) ([]string, error) 
 		if checked.processes {
 			processes[name] = true
 		}
+		if checked.grant {
+			grants[name] = true
+		}
 		declared[name] = checked.program
 		displayNames[name] = checked.displayName
 		versions[name] = item.Version
@@ -627,7 +635,7 @@ func (c *Sidecars) declare(declarations []SidecarDeclaration) ([]string, error) 
 			changed = append(changed, name)
 		}
 	}
-	c.declared, c.displayNames, c.versions, c.persistent, c.processes, c.basenames, c.dependents, c.refused = declared, displayNames, versions, persistent, processes, basenames, dependents, refused
+	c.declared, c.displayNames, c.versions, c.persistent, c.processes, c.grants, c.basenames, c.dependents, c.refused = declared, displayNames, versions, persistent, processes, grants, basenames, dependents, refused
 	return changed, nil
 }
 
@@ -637,6 +645,7 @@ type checkedDeclaration struct {
 	displayName string
 	persistent  bool
 	processes   bool
+	grant       bool
 	basename    string
 }
 
@@ -650,6 +659,8 @@ func (c *Sidecars) checkDeclaration(item SidecarDeclaration, basenames map[strin
 		Protocol    int    `json:"protocol"`
 		Transport   string `json:"transport"`
 		Processes   *bool  `json:"processes"`
+		// Grant is the raw member, so that a present member that is not true, such as null, is refused.
+		Grant json.RawMessage `json:"grant"`
 		// HostReadOperations is decoded only to refuse it: the removed plugin host read it, so a declaration that still carries it
 		// is of an earlier form.
 		HostReadOperations json.RawMessage `json:"hostReadOperations"`
@@ -679,6 +690,10 @@ func (c *Sidecars) checkDeclaration(item SidecarDeclaration, basenames map[strin
 	if sidecar.Processes != nil && !*sidecar.Processes {
 		return checkedDeclaration{}, fmt.Errorf("%s: processes must be true when it is present", file)
 	}
+	// A sidecar that serves folder grant requests declares grant true (docs/spec/sidecars.md#folder-grant).
+	if sidecar.Grant != nil && string(sidecar.Grant) != "true" {
+		return checkedDeclaration{}, fmt.Errorf("%s: grant must be true when it is present", file)
+	}
 	isPersistent := sidecar.Transport == "persistent"
 	base := path.Base(sidecar.Executable)
 	if isPersistent && c.configDir == "" {
@@ -687,7 +702,7 @@ func (c *Sidecars) checkDeclaration(item SidecarDeclaration, basenames map[strin
 	if other, exists := basenames[base]; isPersistent && exists {
 		return checkedDeclaration{}, fmt.Errorf("%s: executable basename %s is already used by %s", file, base, other)
 	}
-	return checkedDeclaration{program: filepath.Join(item.Folder, filepath.FromSlash(sidecar.Executable)), displayName: displayName, persistent: isPersistent, processes: sidecar.Processes != nil, basename: base}, nil
+	return checkedDeclaration{program: filepath.Join(item.Folder, filepath.FromSlash(sidecar.Executable)), displayName: displayName, persistent: isPersistent, processes: sidecar.Processes != nil, grant: sidecar.Grant != nil, basename: base}, nil
 }
 
 // undeclared is the error of a request for the sidecar name that is not declared: the error of its refused declaration,
