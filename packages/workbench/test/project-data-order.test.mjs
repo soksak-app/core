@@ -67,6 +67,7 @@ const store = new HostWorkspaceStore(host);
 await connectSettings(store);
 recordWorkbenchStart(location, performance.timeOrigin);
 await flushEvents();
+wire.markStart();
 
 /** The calls of the page that a host call name selects, from the call at index `from` on. */
 const callsOf = (name, from = 0) => wire.calls.slice(from).filter((call) => call.name === name);

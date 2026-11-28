@@ -53,6 +53,7 @@ test("a frame factor change prepares the row of the next draw and writes the fac
 
   const settings = await import("../settings.js");
   await settings.connectSettings(new HostWorkspaceStore(host));
+  wire.markStart();
   const plane = await import("../plane.js");
   const compositor = await import("../compositor.js");
   const { flushEvents } = await import("../page-log.js");
