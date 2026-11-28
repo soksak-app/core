@@ -4,57 +4,517 @@
   "replay": false,
   "reason": "The reply of the call workspace with the kind snapshot is the state of the registry, which the Go producer builds no project for (docs/spec/cases/page-wire/README.md#limits), and the calls setTheme, setMenuLanguage and performance apply to the window of the native host, which the producer does not run.",
   "variables": {
-    "theme-1": { "type": "object", "example": { "scheme": "dark", "tokens": { "--bg": "#111" } }, "source": "page" },
-    "theme-2": { "type": "object", "example": { "scheme": "dark", "tokens": { "--bg": "#111" } }, "source": "page" },
-    "theme-3": { "type": "object", "example": { "scheme": "dark", "tokens": { "--bg": "#111" } }, "source": "page" },
-    "language": { "type": "string", "example": "ko", "source": "page" },
-    "cid-1": { "type": "string", "example": "p6f1d0c2e-5a7b-4e8f-9c3d-2b1a0f9e8d7c.1", "source": "page" },
-    "cid-2": { "type": "string", "example": "p6f1d0c2e-5a7b-4e8f-9c3d-2b1a0f9e8d7c.2", "source": "page" },
-    "cid-3": { "type": "string", "example": "p6f1d0c2e-5a7b-4e8f-9c3d-2b1a0f9e8d7c.3", "source": "page" }
+    "theme-1": {
+      "type": "object",
+      "example": {
+        "scheme": "dark",
+        "tokens": {
+          "--bg": "#0e0f15",
+          "--card": "#171923",
+          "--fg": "#ececef",
+          "--muted": "#888a96",
+          "--edge": "#33364d",
+          "--rule": "#232534",
+          "--rail": "#7b82ff",
+          "--acc-fg": "#ffffff",
+          "--focus": "#ffb36b",
+          "--no": "#ff6b6b",
+          "--fail": "#ff7cd3",
+          "--ok": "#4cc38a",
+          "--warn": "#f0a33a",
+          "--bg4": "#212331",
+          "--line2": "#33364d",
+          "--bg0": "#0b0b0f",
+          "--bg1": "#12141c",
+          "--bg2": "#171923",
+          "--line": "#232534",
+          "--fg2": "#afb1bb",
+          "--fg3": "#888a96",
+          "--acc-soft": "#7b82ff2b",
+          "--r": "10px",
+          "--half-gap": "6px",
+          "--bw": "1px",
+          "--font": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--font-mono": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--set-preview-font": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--order-badge-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--sidebar-head-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--sidebar-section-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--bar-tab-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--card-tab-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--size": "13px"
+        }
+      },
+      "source": "page"
+    },
+    "theme-2": {
+      "type": "object",
+      "example": {
+        "scheme": "dark",
+        "tokens": {
+          "--bg": "#0e0f15",
+          "--card": "#171923",
+          "--fg": "#ececef",
+          "--muted": "#888a96",
+          "--edge": "#33364d",
+          "--rule": "#232534",
+          "--rail": "#7b82ff",
+          "--acc-fg": "#ffffff",
+          "--focus": "#ffb36b",
+          "--no": "#ff6b6b",
+          "--fail": "#ff7cd3",
+          "--ok": "#4cc38a",
+          "--warn": "#f0a33a",
+          "--bg4": "#212331",
+          "--line2": "#33364d",
+          "--bg0": "#0b0b0f",
+          "--bg1": "#12141c",
+          "--bg2": "#171923",
+          "--line": "#232534",
+          "--fg2": "#afb1bb",
+          "--fg3": "#888a96",
+          "--acc-soft": "#7b82ff2b",
+          "--r": "10px",
+          "--half-gap": "6px",
+          "--bw": "1px",
+          "--font": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--font-mono": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--set-preview-font": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--order-badge-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--sidebar-head-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--sidebar-section-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--bar-tab-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--card-tab-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--size": "13px"
+        }
+      },
+      "source": "page"
+    },
+    "theme-3": {
+      "type": "object",
+      "example": {
+        "scheme": "dark",
+        "tokens": {
+          "--bg": "#0e0f15",
+          "--card": "#171923",
+          "--fg": "#ececef",
+          "--muted": "#888a96",
+          "--edge": "#33364d",
+          "--rule": "#232534",
+          "--rail": "#7b82ff",
+          "--acc-fg": "#ffffff",
+          "--focus": "#ffb36b",
+          "--no": "#ff6b6b",
+          "--fail": "#ff7cd3",
+          "--ok": "#4cc38a",
+          "--warn": "#f0a33a",
+          "--bg4": "#212331",
+          "--line2": "#33364d",
+          "--bg0": "#0b0b0f",
+          "--bg1": "#12141c",
+          "--bg2": "#171923",
+          "--line": "#232534",
+          "--fg2": "#afb1bb",
+          "--fg3": "#888a96",
+          "--acc-soft": "#7b82ff2b",
+          "--r": "10px",
+          "--half-gap": "6px",
+          "--bw": "1px",
+          "--font": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--font-mono": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--set-preview-font": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--order-badge-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--sidebar-head-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--sidebar-section-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--bar-tab-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--card-tab-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--size": "13px"
+        }
+      },
+      "source": "page"
+    },
+    "language": {
+      "type": "string",
+      "example": "ko",
+      "source": "page"
+    },
+    "cid-1": {
+      "type": "string",
+      "example": "p6f1d0c2e-5a7b-4e8f-9c3d-2b1a0f9e8d7c.1",
+      "source": "page"
+    },
+    "cid-2": {
+      "type": "string",
+      "example": "p6f1d0c2e-5a7b-4e8f-9c3d-2b1a0f9e8d7c.2",
+      "source": "page"
+    },
+    "cid-3": {
+      "type": "string",
+      "example": "p6f1d0c2e-5a7b-4e8f-9c3d-2b1a0f9e8d7c.3",
+      "source": "page"
+    },
+    "generated-1": {
+      "type": "string",
+      "example": "pcb8f36d6-b3ea-43a3-8059-ccd5d6564283.1",
+      "source": "page"
+    },
+    "generated-2": {
+      "type": "string",
+      "example": "pcb8f36d6-b3ea-43a3-8059-ccd5d6564283.2",
+      "source": "page"
+    },
+    "generated-3": {
+      "type": "string",
+      "example": "pcb8f36d6-b3ea-43a3-8059-ccd5d6564283.3",
+      "source": "page"
+    }
   },
   "steps": [
-    { "call": { "name": "workspace", "payload": { "kind": "snapshot" } } },
-    { "reply": { "result": { "common": {}, "pluginData": {}, "projects": [] } } },
-    { "call": { "name": "performance", "payload": { "action": "off" } } },
-    { "reply": { "result": null } },
-
-    { "call": { "name": "log", "payload": { "action": "policy", "classes": { "lifecycle": "trace", "input": "trace", "call": "trace", "io": "trace", "frame": "trace" }, "cids": ["$cid-1"] } } },
-    { "reply": { "result": null } },
-    { "call": { "name": "setTheme", "payload": "$theme-1" } },
-    { "reply": { "result": null } },
-    { "call": { "name": "performance", "payload": { "action": "on" } } },
-    { "reply": { "result": null } },
-    { "call": { "name": "setMenuLanguage", "payload": "$language" } },
-    { "reply": { "result": null } },
-    { "call": { "name": "workspace", "payload": { "kind": "settings", "id": null, "patch": { "diagnostics.performance": true, "diagnostics.log": { "lifecycle": "trace", "input": "trace", "call": "trace", "io": "trace", "frame": "trace" } }, "remove": [] }, "cids": ["$cid-1"] } },
-    { "reply": { "result": null } },
-    { "call": { "name": "workspace", "payload": { "kind": "snapshot" } } },
-    { "reply": { "result": { "common": { "diagnostics.performance": true, "diagnostics.log": { "lifecycle": "trace", "input": "trace", "call": "trace", "io": "trace", "frame": "trace" } }, "pluginData": {}, "projects": [] } } },
-
-    { "call": { "name": "log", "payload": { "action": "policy", "classes": { "lifecycle": "error", "input": "error", "call": "error", "io": "error", "frame": "error" }, "cids": ["$cid-2"] } } },
-    { "reply": { "result": null } },
-    { "call": { "name": "setTheme", "payload": "$theme-2" } },
-    { "reply": { "result": null } },
-    { "call": { "name": "performance", "payload": { "action": "off" } } },
-    { "reply": { "result": null } },
-    { "call": { "name": "setMenuLanguage", "payload": "$language" } },
-    { "reply": { "result": null } },
-    { "call": { "name": "workspace", "payload": { "kind": "settings", "id": null, "patch": { "diagnostics.performance": false, "diagnostics.log": {} }, "remove": [] }, "cids": ["$cid-2"] } },
-    { "reply": { "result": null } },
-    { "call": { "name": "workspace", "payload": { "kind": "snapshot" } } },
-    { "reply": { "result": { "common": { "diagnostics.performance": false, "diagnostics.log": {} }, "pluginData": {}, "projects": [] } } },
-
-    { "call": { "name": "log", "payload": { "action": "policy", "classes": { "lifecycle": "error", "input": "error", "call": "trace", "io": "error", "frame": "error" }, "cids": ["$cid-3"] } } },
-    { "reply": { "result": null } },
-    { "call": { "name": "setTheme", "payload": "$theme-3" } },
-    { "reply": { "result": null } },
-    { "call": { "name": "performance", "payload": { "action": "on" } } },
-    { "reply": { "result": null } },
-    { "call": { "name": "setMenuLanguage", "payload": "$language" } },
-    { "reply": { "result": null } },
-    { "call": { "name": "workspace", "payload": { "kind": "settings", "id": null, "patch": { "diagnostics.performance": true, "diagnostics.log": { "call": "trace" } }, "remove": [] }, "cids": ["$cid-3"] } },
-    { "reply": { "result": null } },
-    { "call": { "name": "workspace", "payload": { "kind": "snapshot" } } },
-    { "reply": { "result": { "common": { "diagnostics.performance": true, "diagnostics.log": { "call": "trace" } }, "pluginData": {}, "projects": [] } } }
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "snapshot"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "common": {},
+          "pluginData": {},
+          "projects": []
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "performance",
+        "payload": {
+          "action": "off"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "policy",
+          "classes": {
+            "lifecycle": "trace",
+            "input": "trace",
+            "call": "trace",
+            "io": "trace",
+            "frame": "trace"
+          },
+          "cids": [
+            "$generated-1"
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "setTheme",
+        "payload": "$theme-1"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "performance",
+        "payload": {
+          "action": "on"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "setMenuLanguage",
+        "payload": "ko"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "settings",
+          "id": null,
+          "patch": {
+            "diagnostics.performance": true,
+            "diagnostics.log": {
+              "lifecycle": "trace",
+              "input": "trace",
+              "call": "trace",
+              "io": "trace",
+              "frame": "trace"
+            }
+          },
+          "remove": []
+        },
+        "cids": [
+          "$generated-1"
+        ]
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "snapshot"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "common": {
+            "diagnostics.performance": true,
+            "diagnostics.log": {
+              "lifecycle": "trace",
+              "input": "trace",
+              "call": "trace",
+              "io": "trace",
+              "frame": "trace"
+            }
+          },
+          "pluginData": {},
+          "projects": []
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "policy",
+          "classes": {
+            "lifecycle": "error",
+            "input": "error",
+            "call": "error",
+            "io": "error",
+            "frame": "error"
+          },
+          "cids": [
+            "$generated-2"
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "setTheme",
+        "payload": "$theme-2"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "performance",
+        "payload": {
+          "action": "off"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "setMenuLanguage",
+        "payload": "ko"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "settings",
+          "id": null,
+          "patch": {
+            "diagnostics.performance": false,
+            "diagnostics.log": {}
+          },
+          "remove": []
+        },
+        "cids": [
+          "$generated-2"
+        ]
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "snapshot"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "common": {
+            "diagnostics.performance": false,
+            "diagnostics.log": {}
+          },
+          "pluginData": {},
+          "projects": []
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "policy",
+          "classes": {
+            "lifecycle": "error",
+            "input": "error",
+            "call": "trace",
+            "io": "error",
+            "frame": "error"
+          },
+          "cids": [
+            "$generated-3"
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "setTheme",
+        "payload": "$theme-3"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "performance",
+        "payload": {
+          "action": "on"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "setMenuLanguage",
+        "payload": "ko"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "settings",
+          "id": null,
+          "patch": {
+            "diagnostics.performance": true,
+            "diagnostics.log": {
+              "call": "trace"
+            }
+          },
+          "remove": []
+        },
+        "cids": [
+          "$generated-3"
+        ]
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "snapshot"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "common": {
+            "diagnostics.performance": true,
+            "diagnostics.log": {
+              "call": "trace"
+            }
+          },
+          "pluginData": {},
+          "projects": []
+        }
+      }
+    }
   ]
 }
