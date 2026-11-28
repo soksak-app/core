@@ -976,6 +976,7 @@ test("a window snapshot holds the layout, the plugins, the group of the main doc
   const rows = [...document.querySelectorAll('[data-expose="core.fixture.row"]')];
   const earlier = [button, ...rows].map((element) => [element, Object.getOwnPropertyDescriptor(element, "getBoundingClientRect")]);
   button.getBoundingClientRect = () => ({ left: 4, top: 5, width: 6, height: 7 });
+  button.style.cssText = "font-size: 13px; font-weight: 400";
   for (const row of rows) row.getBoundingClientRect = () => ({ left: 0, top: 0, width: 0, height: 0 });
   try {
     const { result } = await made.handle({ id: 7, method: "exposure.snapshot", params: {} });
@@ -987,7 +988,7 @@ test("a window snapshot holds the layout, the plugins, the group of the main doc
     assert.deepEqual(main.commands.map(({ name, params }) => ({ name, params })),
       [{ name: "core.fixture.add", params: { type: "object", properties: { n: { type: "integer" } } } }]);
     assert.deepEqual(main.element.map(({ name, items }) => [name, items.map(({ rect, ...item }) => item)]), [
-      ["core.fixture.button", [{ index: 0, role: "button", text: "b", disabled: false, inert: false, command: null, params: null }]],
+      ["core.fixture.button", [{ index: 0, role: "button", text: "b", disabled: false, fontSize: 13, fontWeight: 400, radius: [0, 0, 0, 0], inert: false, command: null, params: null }]],
       ["core.fixture.row", []],
     ]);
     assert.deepEqual(rest, [

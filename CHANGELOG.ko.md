@@ -6,6 +6,8 @@
 ## 2026-11-28
 - F1316-43: F949와 F955 기능 링크가 F1290-24-5가 옮긴 divider 심볼을 가진 components.go를 가리킨다.
 - F1333-1: mygo workbench의 comment가 settings tab의 보이는 object를 element, command, key, specification anchor로 영어로 가리킨다.
+
+- F1290-5-1-1: 두 host의 window snapshot item은 `fontSize`, `fontWeight`, `radius` 멤버를 담는다. mygo는 fork tag `v0.7.4-244-g4abb83d-soksak.22`의 element tree에서 읽고, web snapshot은 계산된 style을 읽는다.
 - F1217-9-1-3: web 페이지와 mygo workbench가 folder 수가 없는 plugin 상태를 거부한다.
 - F1250-4-13-7: 두 host에서 행이 없는 plugin page의 Status가 빈 목록 상자를 그리지 않는다.
 - F1250-4-13-8: web 설정 탭이 보이는 plugin page data item의 status를 다시 따른다.

@@ -2148,13 +2148,14 @@ export function exposureEntries(declared, { place = () => null, inert = () => fa
   /**
    * One element of an element entry in a window snapshot: its role and rectangle as element.rect gives them, its text with runs of white
    * space joined into one space and cut to its first 120 Unicode scalar values, so a cut never splits a character, and the command and
-   * the params that it runs, or null. An element that the document does not draw, one with an empty box, of hidden visibility or under
+   * the params that it runs, its font size, font weight and corner radius as the computed style gives them, or null. An element that the document does not draw, one with an empty box, of hidden visibility or under
    * the hidden attribute, has no item and answers null.
    */
   const snapshotItem = (name, element, index, withInert) => {
     const { x, y, width, height, role } = rectOf(element);
     const view = element.ownerDocument.defaultView;
-    if (width <= 0 || height <= 0 || view.getComputedStyle(element).visibility === "hidden" || element.closest("[hidden]") !== null) return null;
+    const style = view.getComputedStyle(element);
+    if (width <= 0 || height <= 0 || style.visibility === "hidden" || element.closest("[hidden]") !== null) return null;
     const paramsText = element.getAttribute("data-params");
     let params = null;
     if (paramsText !== null) {
@@ -2167,6 +2168,8 @@ export function exposureEntries(declared, { place = () => null, inert = () => fa
     return {
       index, role, text: firstScalars(element.textContent.replace(/\s+/g, " "), 120), rect: { x, y, width, height },
       disabled: element.matches(":disabled"),
+      fontSize: parseFloat(style.fontSize), fontWeight: Number(style.fontWeight),
+      radius: ["borderTopLeftRadius", "borderTopRightRadius", "borderBottomRightRadius", "borderBottomLeftRadius"].map((corner) => parseFloat(style[corner])),
       ...(withInert ? { inert: inert(element) } : {}),
       command: element.getAttribute("data-command"), params,
     };

@@ -998,7 +998,7 @@
     },
     {
       "id": "expose.snapshot.answers-the-group-of-the-document",
-      "markup": "<button id='save' data-command='demo.save' data-params='{\"mode\":\"all\"}'>\n  Save\n   file </button><span id='note'></span>",
+      "markup": "<button id='save' data-command='demo.save' data-params='{\"mode\":\"all\"}' style='font-size: 13px; font-weight: 400; border-top-left-radius: 6px; border-top-right-radius: 6px; border-bottom-right-radius: 6px; border-bottom-left-radius: 6px'>\n  Save\n   file </button><span id='note'></span>",
       "rects": {
         "save": {
           "left": 10,
@@ -1194,6 +1194,14 @@
                               "height": 30
                             },
                             "disabled": false,
+                            "fontSize": 13,
+                            "fontWeight": 400,
+                            "radius": [
+                              6,
+                              6,
+                              6,
+                              6
+                            ],
                             "command": "demo.save",
                             "params": {
                               "mode": "all"

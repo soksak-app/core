@@ -689,6 +689,21 @@ test("the snapshot marks an item disabled while its element takes no action", as
   window.close();
 });
 
+// An item tells the font size, the font weight and the corner radius that its element is drawn with, the values that the mygo workbench
+// reads from its element tree (docs/spec/exposure.md#window-snapshot).
+test("the snapshot tells the font size, font weight and corner radius of an item", async () => {
+  const declared = declarationMap({ element: [{ name: "probe.text", description: "Texts.", many: true }] });
+  const { window } = new JSDOM("<div><p id='a' style='font-size: 12.5px; font-weight: 650; border-top-left-radius: 6px; border-top-right-radius: 6px; border-bottom-right-radius: 6px; border-bottom-left-radius: 6px'>a</p></div>");
+  const text = window.document.querySelector("p");
+  text.getBoundingClientRect = () => ({ left: 1, top: 2, width: 3, height: 4, right: 4, bottom: 6 });
+  const entries = exposureEntries(declared, {});
+  entries.element("probe.text", () => [text]);
+  const group = await entries.snapshot();
+  assert.deepEqual(group.element[0].items.map(({ fontSize, fontWeight, radius }) => ({ fontSize, fontWeight, radius })),
+    [{ fontSize: 12.5, fontWeight: 650, radius: [6, 6, 6, 6] }]);
+  window.close();
+});
+
 // The text of an item is cut to its first 120 Unicode scalar values (docs/spec/exposure.md#window-snapshot), so a character outside
 // the Basic Multilingual Plane at the cut is kept whole, and the page and the mygo workbench give the same text.
 test("the snapshot cuts the text of an item to 120 Unicode scalar values without splitting a character", async () => {
