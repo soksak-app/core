@@ -7,7 +7,7 @@ import { JSDOM } from "jsdom";
 import { selectPageWire } from "@soksak/runtime";
 import exposureFile from "../exposure.json" with { type: "json" };
 
-const wire = selectPageWire("overlay-none");
+const wire = selectPageWire("project-home");
 const dom = new JSDOM(readFileSync(new URL("../index.html", import.meta.url), "utf8"), { url: "http://localhost/", pretendToBeVisual: true });
 dom.window.matchMedia = (query) => ({ media: query, matches: true, addEventListener: () => {}, removeEventListener: () => {} });
 globalThis.window = dom.window;
@@ -352,4 +352,11 @@ test("a query is a git address for the forms the spec names and for no other for
     if (root.querySelector("[data-expose='core.home.clone']") !== null) mismatches.push(`${query} is named by no form of the spec and shows a clone row`);
   }
   assert.deepEqual(mismatches, [], mismatches.join("; "));
+});
+
+// The page log of the tests is flushed before the case finishes, so its batches of the log clock are played.
+test("the project home case finishes after its page log is flushed", async () => {
+  const { flushEvents } = await import("../page-log.js");
+  await flushEvents();
+  wire.finish();
 });

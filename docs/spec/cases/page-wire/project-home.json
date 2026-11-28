@@ -1,0 +1,639 @@
+{
+  "name": "project-home",
+  "description": "The project home page at start: its plane sends the notification state, the folder probe and the clear of the surface focus, and the page log batches of its clock.",
+  "replay": false,
+  "reason": "The Go host has no surfaceFocus call, so the producer cannot answer the surface focus step of this case (docs/spec/cases/page-wire/README.md#producer-runs).",
+  "variables": {
+    "generated-1": {
+      "type": "string",
+      "example": "dde0dcd3-bf35-47fe-8ac5-7e0ad6c39ad7",
+      "source": "page"
+    }
+  },
+  "steps": [
+    {
+      "call": {
+        "name": "notificationState"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "authorization": "notDetermined",
+          "error": null
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "projectFolder",
+        "payload": "/work/a"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "root": "/work/a",
+          "identity": "1:1"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "projectFolder",
+        "payload": "/work/b"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "root": "/work/a",
+          "identity": "1:1"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "projectFolder",
+        "payload": "/work/c"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "root": "/work/a",
+          "identity": "1:1"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "projectFolder",
+        "payload": "/work/a"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "root": "/work/a",
+          "identity": "1:1"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "projectFolder",
+        "payload": "/work/b"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "root": "/work/a",
+          "identity": "1:1"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "projectFolder",
+        "payload": "/work/a"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "root": "/work/a",
+          "identity": "1:1"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "projectFolder",
+        "payload": "/work/b"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "root": "/work/a",
+          "identity": "1:1"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "projectFolder",
+        "payload": "/work/a"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "root": "/work/a",
+          "identity": "1:1"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "projectFolder",
+        "payload": "/work/a"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "root": "/work/a",
+          "identity": "1:1"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "projectFolder",
+        "payload": "/work/b"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "root": "/work/a",
+          "identity": "1:1"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "projectFolder",
+        "payload": "/work/a"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "root": "/work/a",
+          "identity": "1:1"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "projectFolder",
+        "payload": "/work/b"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "root": "/work/a",
+          "identity": "1:1"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "projectFolder",
+        "payload": "/work/a"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "root": "/work/a",
+          "identity": "1:1"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "projectFolder",
+        "payload": "/work/b"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "root": "/work/a",
+          "identity": "1:1"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "projectFolder",
+        "payload": "/work/a"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "root": "/work/a",
+          "identity": "1:1"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "surfaceFocus",
+        "payload": {
+          "surface": null
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "projectFolder",
+        "payload": "/work/n"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "root": "/work/a",
+          "identity": "1:1"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "projectFolder",
+        "payload": "/work/a"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "root": "/work/a",
+          "identity": "1:1"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "projectFolder",
+        "payload": "/work/b"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "root": "/work/a",
+          "identity": "1:1"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "projectFolder",
+        "payload": "/work/a"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "root": "/work/a",
+          "identity": "1:1"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "projectFolder",
+        "payload": "/work/b"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "root": "/work/a",
+          "identity": "1:1"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "projectFolder",
+        "payload": "/work/a"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "root": "/work/a",
+          "identity": "1:1"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "clock"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "ts_us": 1791000000000456,
+          "mono_ns": 5000000789
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "clock"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "ts_us": 1791000000000456,
+          "mono_ns": 5000000789
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "clock"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "ts_us": 1791000000000456,
+          "mono_ns": 5000000789
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "clock"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "ts_us": 1791000000000456,
+          "mono_ns": 5000000789
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "clock"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "ts_us": 1791000000000456,
+          "mono_ns": 5000000789
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": 1791000000000456,
+              "mono_ns": 5000000789,
+              "start": "$generated-1",
+              "level": "info",
+              "event": "workbench.log.clock",
+              "fields": {
+                "trip_us": 0,
+                "resolution_us": 1
+              }
+            },
+            {
+              "ts_us": 1791000000000456,
+              "mono_ns": 5000000789,
+              "start": "$generated-1",
+              "level": "error",
+              "event": "workbench.record.error",
+              "fields": {
+                "where": "home",
+                "text": "the folder cannot be created"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "projectFolder",
+        "payload": "/work/a"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "root": "/work/a",
+          "identity": "1:1"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": 1791000000000456,
+              "mono_ns": 5000000789,
+              "start": "$generated-1",
+              "level": "error",
+              "event": "workbench.record.error",
+              "fields": {
+                "where": "home",
+                "text": "Cannot read properties of undefined (reading 'state')"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "projectFolder",
+        "payload": "/work/a"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "root": "/work/a",
+          "identity": "1:1"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "projectFolder",
+        "payload": "/work/a"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "root": "/work/a",
+          "identity": "1:1"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "projectFolder",
+        "payload": "/work/a"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "root": "/work/a",
+          "identity": "1:1"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "projectFolder",
+        "payload": "/work/b"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "root": "/work/a",
+          "identity": "1:1"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "projectFolder",
+        "payload": "/work/a"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "root": "/work/a",
+          "identity": "1:1"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "projectFolder",
+        "payload": "/work/a"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "root": "/work/a",
+          "identity": "1:1"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": 1791000000000456,
+              "mono_ns": 5000000789,
+              "start": "$generated-1",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "lifecycle",
+                "level": "info",
+                "count": 5
+              }
+            },
+            {
+              "ts_us": 1791000000000456,
+              "mono_ns": 5000000789,
+              "start": "$generated-1",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "input",
+                "level": "debug",
+                "count": 6
+              }
+            },
+            {
+              "ts_us": 1791000000000456,
+              "mono_ns": 5000000789,
+              "start": "$generated-1",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "call",
+                "level": "debug",
+                "count": 1
+              }
+            },
+            {
+              "ts_us": 1791000000000456,
+              "mono_ns": 5000000789,
+              "start": "$generated-1",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "call",
+                "level": "warn",
+                "count": 1
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    }
+  ]
+}

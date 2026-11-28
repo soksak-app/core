@@ -1,0 +1,23 @@
+{
+  "name": "folder-probe",
+  "description": "A typed project folder that exists is probed with the projectFolder call, which answers its root and identity.",
+  "replay": false,
+  "reason": "The recorder takes the reply of the projectFolder call from this case, and the replay of the project home case does not select this case.",
+  "variables": {},
+  "steps": [
+    {
+      "call": {
+        "name": "projectFolder",
+        "payload": "/work/a"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "root": "/work/a",
+          "identity": "1:1"
+        }
+      }
+    }
+  ]
+}
