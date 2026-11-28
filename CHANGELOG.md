@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1601: The tests of page_wire_channel_test.go declare their host contract cases, which the spec defines with the scope of their host coverage.
 - F1600: The tests of menu_quit_test.rs declare their host contract cases, which the spec defines with the scope of their host coverage.
 - F1599: The tests of window_background_test.rs declare their host contract cases, which the spec defines with the scope of their host coverage.
 - F1598: The tests of workspace_global_test.go, workspace_global_test.rs declare their host contract cases, which the spec defines with the scope of their host coverage.

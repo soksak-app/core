@@ -42,6 +42,7 @@ func runPageWireChannelHelper() {
 
 // TestPageWireChannelAcknowledgesEachNotice starts the child process, sends one notice and checks its acknowledgement, then ends the
 // child by closing its standard input and checks that it exits.
+// contract: page-wire.notice.is-acknowledged-by-its-channel
 func TestPageWireChannelAcknowledgesEachNotice(t *testing.T) {
 	child := exec.Command(os.Args[0])
 	child.Env = append(os.Environ(), pageWireChannelHelper+"=1")

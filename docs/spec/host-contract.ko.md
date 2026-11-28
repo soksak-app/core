@@ -140,6 +140,7 @@ fn invalid_json_closes_connection() {
 | `window.facts.activation-observation-declares-its-schema` | `host.window` 선언은 `activationObservation`에 `registered` `{"type": "boolean"}`과 `count` `{"type": "string", "pattern": "^(0\|[1-9][0-9]*)$"}` property를 준다. | all |
 | `window.facts.display-and-order` | `host.window` 은 `display` 와 `order` 를 네이티브 창 facts 가 주는 대로 알린다: 창의 display index 와, 화면에서 같은 level 창들 사이 창의 자리 `{index, count, otherInFront}` 이며, facts 가 알 수 없으면 각각 `null` 이다. | all |
 | `window.order.raise-and-lower` | 호스트는 `host.window.raise` 와 `host.window.lower` 를 빈 parameter 와 null 결과의 command 로 선언하고, 둘은 platform 을 거쳐 창의 네이티브 창 순서를 바꾼다. | all |
+| `page-wire.notice.is-acknowledged-by-its-channel` | page wire channel은 notice 줄마다 `ack`와 notice 이름을 담은 줄로 답한다. | mygo only: page wire channel을 child process로 실행하는 시험은 mygo 시험뿐이며, Wails 시험은 다루지 않는다 |
 | `host.menu-quit.without-event-type-names-only-the-menu` | event type이 없는 menu quit은 source `menu`만 보고하고 event type은 보고하지 않는다. | tauriv2, gpuikit only: 이 사례를 읽는 시험은 Rust menu quit source 시험뿐이며, Go 시험은 다루지 않는다 |
 | `page.start.snapshot-without-common-settings-fails-the-background` | common settings가 없는 workspace snapshot은 window 배경을 주지 않는다. | tauriv2, gpuikit only: 이 사례를 읽는 시험은 Rust window background 시험뿐이며, Go 시험은 다루지 않는다 |
 | `sidecars.view-send.background-ticket-names-the-surface` | 발급된 view source의 background ticket은 surface와 viewSidecarSend를 이름으로 든 오류로 거부된다. | tauriv2, gpuikit only: 이 ticket은 Rust ViewSourceOrigins가 발급하며, 이 사례를 다루는 Go 시험은 없다 |
