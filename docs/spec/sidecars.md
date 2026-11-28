@@ -197,6 +197,7 @@ A sidecar with `grant: true` replies to a grant request only with the operations
 | the surface of the request has no committed project | host, for a request from a view | `mounted surface <surface> has no committed project` |
 | the view source of the request is not current: its surface has no view at the generation of the request, because the surface is closed or the generation is retired | host, for a request from a view | `view source <surface> generation <generation> is retired` |
 | the request comes from a view whose source generation is not the generation of the request | host, for a request from a view | `mounted surface <surface> requires viewSidecarSend with its original source generation` |
+| a `sidecarSend` comes from a view webview, which sends only through `viewSidecarSend` | host, for a request from a view | `view sidecar sends require their original source generation` |
 | the `source` of the request is empty | host, for a request from a view | `viewSidecarSend requires a non-empty source` |
 | the `surface` of the request is empty | host, for a request from a view | `viewSidecarSend requires a non-empty surface` |
 | the `sidecar` of the request is empty | host, for a request from a view | `viewSidecarSend requires a non-empty sidecar` |

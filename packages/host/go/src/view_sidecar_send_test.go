@@ -126,3 +126,16 @@ func TestViewSidecarSendRefusalTextsMatchTheSpec(t *testing.T) {
 		}
 	}
 }
+
+// A window-level send from a view is refused with the text that the spec names: views send only through viewSidecarSend.
+func TestWindowSidecarSendRefusesAViewCallerWithTheSpecText(t *testing.T) {
+	s, service, _ := mountedSidecarProject(t)
+	ctx := WithViewSource(context.Background(), "probe-surface", 1)
+	err := s.windowSidecarSend(ctx, service.name, "window-background-session", json.RawMessage(`{}`), nil)
+	if err == nil || err.Error() != "view sidecar sends require their original source generation" {
+		t.Fatalf("window send from a view was not refused with the spec text: %v", err)
+	}
+	if len(service.outbox) != 0 {
+		t.Fatal("refused window send from a view reached the sidecar")
+	}
+}

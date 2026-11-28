@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-28
+- F1429-3: The spec names the refusal of a `sidecarSend` from a view webview with `view sidecar sends require their original source generation`, and a Go test pins the text.
 - F1429-1: The Rust host names a background send to a surface with an issued view source with the spec text `surface <surface> requires viewSidecarSend with its original source generation`, the text the Go host already uses.
 - F1230-2-1: The build script of the grant probe fixture sidecar sets `GOWORK=off`, so the fixture registry build builds it inside this repository.
 - F1426-1: The page-wire case `view-calls-start-listen` composes `settings-start` and listens to `view-call` among its own steps, so the view replay skips that listen through `WORKBENCH_LISTENS` (F1427) without depending on `view-events-settings` or the batch of F1426.

@@ -680,6 +680,17 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1429-3",
+    implementation: [
+      { file: "packages/host/go/src/surfaces.go", symbol: "func (s *Surfaces) windowSidecarSend(" },
+    ],
+    tests: [
+      { file: "packages/host/go/src/view_sidecar_send_test.go", id: "TestWindowSidecarSendRefusesAViewCallerWithTheSpecText" },
+    ],
+    expected: "The Go host refuses a window-level sidecar send from a view with the spec text `view sidecar sends require their original source generation`, and sends nothing to the sidecar.",
+    levels: ["unit"],
+  },
+  {
     id: "F1427",
     implementation: [
       { file: "packages/plugin-api/test/view-host.test.mjs", symbol: "const WORKBENCH_LISTENS = new Set(" },

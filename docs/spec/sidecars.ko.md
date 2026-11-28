@@ -197,6 +197,7 @@ grant 요청도 모든 sidecar 요청과 같이 표면이 다른 창에 속하�
 | 요청의 surface에 확정된 프로젝트가 없다 | host, view의 요청에 대해 | `mounted surface <surface> has no committed project` |
 | 요청의 view source가 현재가 아니다. surface가 요청의 generation에 view를 갖지 않는다. surface가 닫혔거나 generation이 retired다 | host, view의 요청에 대해 | `view source <surface> generation <generation> is retired` |
 | 요청이 요청의 generation이 아닌 source generation을 가진 view에서 왔다 | host, view의 요청에 대해 | `mounted surface <surface> requires viewSidecarSend with its original source generation` |
+| `sidecarSend`가 view webview에서 왔다. view는 `viewSidecarSend`로만 보낸다 | host, view의 요청에 대해 | `view sidecar sends require their original source generation` |
 | 요청의 `source`가 비어 있다 | host, view의 요청에 대해 | `viewSidecarSend requires a non-empty source` |
 | 요청의 `surface`가 비어 있다 | host, view의 요청에 대해 | `viewSidecarSend requires a non-empty surface` |
 | 요청의 `sidecar`가 비어 있다 | host, view의 요청에 대해 | `viewSidecarSend requires a non-empty sidecar` |
