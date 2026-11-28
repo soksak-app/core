@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-28
+- F1404-1-5: The page-wire case `card-notice-tab-name` records the five clock samples and the page batch of the notice, so its page log relay has no refused batch.
 - F1404-1-3: The page-wire cases `settings-plugin-preview` and `settings-menu-count-folders` and the case `overlay-none` filter `notificationState`, which the page calls when it opens. The settings browse tests and `plane-sidebar-head` match the calls the page sends.
 - F1289-2-7: The parent row returns to [~] while F1289-2-7-3 is open, names its children, and registers F1289-2-7-6 as waiting on the prelude re-record of projects-switch.
 - F1227-6-4: The mygo settings page draws a Text item with `kind` `secret` as the masked row, with the Set and Clear buttons and the stored state. Enter in the masked field and the Set button run `core.settings.secret.set` with the typed text. The masked field does not store on blur, and the secret element names are declared in both exposure documents.

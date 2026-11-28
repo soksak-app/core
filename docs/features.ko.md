@@ -93,7 +93,7 @@ DOM-write 수정 뒤 cohort에서 Terminal source interval은 Wails/Tauri 174/66
   - [ ] F1404-1-2 — P1, F1404-1의 일부: `compositor`와 `view-start-handoff`(titlebar 40 대 38), `overlay-routing`과 `view-events`(호출 이름)의 page-wire case가 page가 보내는 호출과 맞는다. 담당: agents-a76.
   - [o] F1404-1-3 — P1, F1404-1의 일부: `settings-browse-declared`, `settings-browse-maker-search`, `settings-browse-maker-segment`, `settings-plugin-preview`, `settings-menu-count-folders`, `plane-sidebar-head`의 page-wire case가 page가 보내는 호출과 맞는다. 담당: f999r.
   - [ ] F1404-1-4 — P1, F1404-1의 일부: `surface-view`와 `view-calls`의 page-wire case가 page가 보내는 호출과 맞는다. 담당: f999r.
-  - [ ] F1404-1-5 — P1, F1404-1의 일부: `background-session-race`와 `card-notice-tab-name`이 거부된 batch 줄 없이 통과한다. 원인은 검사가 끝난 뒤 page가 보내는 batch 또는 null clock 응답이다. 담당: f999r.
+  - [~] F1404-1-5 — P1, F1404-1의 일부: `card-notice-tab-name`은 거부된 batch 줄 없이 통과한다. case가 clock 표본 다섯 개와 notice가 시작하는 page batch를 기록한다. 남은 일: `background-session-race`는 검사가 끝난 뒤 보내지는 batch를 출력하고, 그 plane 정리는 case가 기록하지 않은 `surfaceFocus` 호출을 보낸다. 담당: f999r.
   - [ ] F1404-1-6 — P1, F1404-1의 일부: `layout-failure-lines`, `layout-verify-state`, `presentation-failure-lines`, `page-layout-trace`의 "surface presentation failed" 줄은 검사가 확인하는 예상된 실패이거나 실패가 고쳐진다. 담당: f999r.
 - [o] F1324 — P1: 설정 버튼의 라벨은 web과 mygo에서 디자인의 굵기 500을 가지며, 한 번 `set-btn-weight`로 선언된다. 입력: 설정 버튼, 사이드바 note의 버튼. 동작: web `.set-btn`과 mygo의 각 버튼 라벨(사이드바 note 버튼 포함)이 선언된 메트릭에서 굵기를 읽는다. Red: web 테스트는 literal 굵기를 찾고 선언된 메트릭이 없으며, mygo 테스트는 `set-btn-weight`가 선언되지 않아 panic한다. Green: 둘 다 통과하고, web 설정 테스트는 `var(--set-btn-weight)`를 기대하며, mygo 작은 버튼 테스트는 선언된 굵기로 라벨을 잰다. 기록: docs/spec/settings.md#controls.
 - [o] F1323 — P1: 사이드바의 빠진 플러그인 note가 디자인과 같고, 명세가 그 글을 기록한다.

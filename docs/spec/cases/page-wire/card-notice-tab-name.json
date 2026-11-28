@@ -165,6 +165,123 @@
     },
     {
       "reply": {
+        "result": {
+          "ts_us": 1000000,
+          "mono_ns": 1000000000
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "clock"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "ts_us": 1001000,
+          "mono_ns": 1001000000
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "clock"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "ts_us": 1002000,
+          "mono_ns": 1002000000
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "clock"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "ts_us": 1003000,
+          "mono_ns": 1003000000
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "clock"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "ts_us": 1004000,
+          "mono_ns": 1004000000
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": 1000000,
+              "mono_ns": 1000000000,
+              "start": "$page-identity",
+              "level": "info",
+              "event": "workbench.log.clock",
+              "fields": {
+                "trip_us": 0,
+                "resolution_us": 1
+              }
+            },
+            {
+              "ts_us": 1000000,
+              "mono_ns": 1000000000,
+              "start": "$page-identity",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "input",
+                "level": "debug",
+                "count": 1
+              }
+            },
+            {
+              "ts_us": 1000000,
+              "mono_ns": 1000000000,
+              "start": "$page-identity",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "lifecycle",
+                "level": "info",
+                "count": 1
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
         "result": null
       }
     }
@@ -178,6 +295,11 @@
     "notice-at-1": {
       "type": "string",
       "example": "2026-11-27T13:28:15.010+09:00",
+      "source": "page"
+    },
+    "page-identity": {
+      "type": "string",
+      "example": "6571a40e-6d32-4c55-9632-3f4f321f53e5",
       "source": "page"
     }
   }

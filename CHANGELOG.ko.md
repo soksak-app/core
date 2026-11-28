@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-28
+- F1404-1-5: page-wire case `card-notice-tab-name`이 clock 표본 다섯 개와 notice의 page batch를 기록해, 그 page log relay에 거부된 batch가 없다.
 - F1404-1-3: page-wire case `settings-plugin-preview`, `settings-menu-count-folders`, `overlay-none`가 page가 열릴 때 호출하는 `notificationState`를 filter한다. 설정 browse 검사와 `plane-sidebar-head`가 page가 보내는 호출과 맞는다.
 - F1289-2-7: 상위 행은 F1289-2-7-3이 열려 있는 동안 [~]로 돌아가고, 하위 행을 이름으로 적으며, projects-switch prelude 재기록을 기다리는 F1289-2-7-6을 등록했다.
 - F1227-6-4: mygo 설정 페이지가 `kind` `secret` Text 항목을 가려진 행으로 그린다. 설정과 지우기 버튼과 저장 상태를 두며, 가려진 칸의 Enter와 설정 버튼이 입력한 글로 `core.settings.secret.set`을 실행한다. 가려진 칸은 포커스를 잃을 때 저장하지 않으며, secret 요소 이름을 두 exposure 문서에 선언했다.
