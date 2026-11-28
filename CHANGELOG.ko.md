@@ -22,6 +22,7 @@
 - F1230: page 요청이 folder grant를 지정한다. `runtime.sidecar(name).send(id, body, cids, {grant})`는 setting key를 `grant`로 보내며, Go 및 Rust host는 view sidecar send의 빈 `grant`를 거부한다.
 - F1362-4: Go Frontend port가 SetBackground를 갖고, 각 Go host가 window background test를 통과한다. host parity check가 더 이상 `set_background`를 보고하지 않는다.
 - F1230: Go 및 Rust host는 `sidecar.json`의 `grant`를 읽는다(`true`만 받고, `null`을 포함한 다른 값은 `grant must be true when it is present`로 거부한다). 또한 켜진 `plugin.json`의 `grants`를 읽으며, grant 하나라도 잘못되면 그 plugin의 grant 전체를 거부한다.
+- F1298-1: host contract 행 `documents.capture.call-replies-id-then-event`의 범위를 `darwin` 대신 `mygo, wailsv3, tauriv2 only`로 적는다. audit 문법이 `darwin`을 거부했기 때문이다.
 - F1230: `validateSidecar`가 `sidecar.json`의 `grant: true`를 받고, `validateManifest`가 `plugin.json`의 `grants`를 검사한다. 각 항목은 plugin의 dependency sidecar 하나와 전역 folder 설정 하나를 가리키며, 쌍은 한 번만 나온다.
 - F1230: `docs/spec/sidecars.md`가 폴더 grant에 작업 목록 대신 `sidecar.json`의 `grant` 선언을 준다. host는 `grant` 멤버를 그것을 선언한 sidecar에만 보내며, 그 sidecar는 쓰거나, 만들거나, watch하거나, 상태를 유지하는 모든 작업을 거부한다.
 - F1230: `docs/spec/sidecars.md`가 files sidecar가 강제하는 sidecar 제한을 적는다. `readBytes`는 최대 32 MiB를 응답하며, 직계 항목이 10000개를 넘는 폴더는 모든 `list` 요청이 실패한다. 어떤 코드도 강제하지 않던 이전의 16 MiB 제한은 제거한다.

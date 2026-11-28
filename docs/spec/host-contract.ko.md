@@ -251,7 +251,7 @@ fn invalid_json_closes_connection() {
 | `documents.capture.frames-reply` | native의 답 `{frames, count}`이 sequence의 결과다. count만 있고 frames가 없거나, frames만 있고 count가 없는 답은 잘못된 답이다. | all |
 | `documents.capture.reply` | native의 캡처 답 `{path}`는 PNG의 경로이고, `{error}`는 텍스트가 있는 거부다. 그 밖의 답, 빈 경로 또는 JSON이 아닌 답은 잘못된 답이다. | all |
 | `documents.capture.id` | 캡처마다 호스트가 만든 32자 소문자 16진수 id를 받으며, 다른 캡처의 id와 다르다. | all |
-| `documents.capture.call-replies-id-then-event` | 바인딩을 거친 `documentCapture` 호출은 즉시 id로 답하고, 그 id를 가진 `document-capture` 이벤트는 `surface`, `document`와 native의 거부 또는 경로를 담는다. | darwin |
+| `documents.capture.call-replies-id-then-event` | 바인딩을 거친 `documentCapture` 호출은 즉시 id로 답하고, 그 id를 가진 `document-capture` 이벤트는 `surface`, `document`와 native의 거부 또는 경로를 담는다. | mygo, wailsv3, tauriv2 only: capture binding은 Go와 Rust host에 있고 native capture는 darwin에서만 실행된다 |
 | `documents.request.interaction-state-must-not-be-empty` | `interactionState`가 없는 문서 요청은 아무것도 복원하지 않고, 비어 있지 않은 `interactionState`는 `documentAttach`가 복원하는 상태이며, 빈 값은 `document interactionState must not be empty`로 거부한다. | all |
 | `documents.request.entry-requires-offset` | `entry` 문서 `go` 요청은 0이 아닌 정수 `offset`이 필요하고, `offset`이 있는 다른 동작은 거부한다. | all |
 | `documents.commit.precedes-messages` | 웹뷰가 문서 commit 뒤에 보낸 메시지는 그 commit 처리 뒤에 처리되고, 한 웹뷰의 commit은 순서대로 처리되며, 다른 웹뷰의 메시지는 기다리지 않는다. | wailsv3, mygo only: Go host는 WebKit의 commit과 script message를 메인 스레드에서 record를 쓰고 돌아가는 C callback으로 받고, 메인 스레드의 worker([hosts](hosts.ko.md#wails-host의-main-thread))가 각 record를 그 웹뷰의 고루틴에 넘기며, 그 고루틴은 그 웹뷰의 record를 순서대로 처리하고 다른 웹뷰를 기다리지 않지만, Tauri는 commit에서 표면의 문서 상태를 초기화하지 않는다 |
