@@ -41,6 +41,32 @@ func cardFrame(el ui.Element, look cardLook) ui.Element {
 	return el.Background(look.fill).Border(look.borderWidth, look.border).Radius(look.radius).Clip()
 }
 
+// tabPillStyle is the look of the button of a card tab: its corner radius, and its fill, the faded Fg of the chip selection, when the tab
+// is on. An off tab has no fill.
+type tabPillStyle struct {
+	fill   ui.Color
+	filled bool
+	radius float32
+}
+
+// tabPillLook returns the look of the button of a card tab that is on or off, with the chip selection mix and the radius of a small
+// control.
+func tabPillLook(palette Palette, on bool, chipSelMix, radius float32) tabPillStyle {
+	if !on {
+		return tabPillStyle{radius: radius}
+	}
+	return tabPillStyle{fill: faded(palette.Fg, chipSelMix), filled: true, radius: radius}
+}
+
+// tabPill applies the look of a card tab to its button el: the radius, and the fill when the tab is on.
+func tabPill(el ui.Element, look tabPillStyle) ui.Element {
+	el.Radius(look.radius)
+	if look.filled {
+		el.Background(look.fill)
+	}
+	return el
+}
+
 // groupFrame draws the frame of the group card id on its drawn rectangle rect: the border and the radius of a card, drawn over the
 // header so the line runs around the whole card and the header keeps its rounded corners (docs/spec/groups.md#drawing).
 func (s *Shell) groupFrame(c *ui.Context, id string, rect layout.Rect, inset float32) {

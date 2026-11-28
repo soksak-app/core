@@ -582,10 +582,7 @@ func (s *Shell) drawTab(c *ui.Context, card string, tab layout.Tab, on bool, siz
 		// key still stops here. A control does not hold a control, so the notice and the close button stand over the room it keeps for them.
 		pill := s.binder.Press(c, "core.card.tab", "core.tab.select", tab.ID, tabParam{tab.ID})
 		pill.KeepFocus()
-		pill.AlignItems(ui.Center).Radius(s.radiusSmall()).PaddingY(m.tabPadY).Label(name).Tooltip(name)
-		if on {
-			pill.Background(faded(s.palette.Fg, m.chipSelMix))
-		}
+		tabPill(pill.AlignItems(ui.Center).PaddingY(m.tabPadY).Label(name).Tooltip(name), tabPillLook(s.palette, on, m.chipSelMix, s.radiusSmall()))
 		s.tabContextMenu(pill, tab.ID)
 		pill.HandleInput(s.tabInput(card, tab.ID))
 		s.tabBoxes[tab.ID] = pill.Bounds()
