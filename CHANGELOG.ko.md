@@ -53,6 +53,7 @@
 - F1426-11-1: page-wire 녹화기는 reader와 맞는 호출마다 디버그 줄을 더 이상 출력하지 않는다.
 - F1478: page-wire 테스트 `exposure`, `native-paint-clip`, `plugin-operations`, `surface-runtime`, `tab-session`은 각자 테스트 이름을 딴 자기 케이스를 선택한다. `plugin-operations`의 상태 테스트 케이스는 host call을 보내지 않으므로 step이 없다.
 - F1462: page-wire 테스트 파일은 모듈 케이스를 한 번만 선택한다. 모듈의 케이스를 쓰는 테스트는 다시 선택하지 않으며, `behind-dialog`의 두 번째 overlay-dialog 테스트는 케이스 `overlay-dialog-surface-document`를 가진다.
+- F1486: page-wire 측정값 테스트는 `PAGE_WIRE_RECORD` 설정 여부와 관계없이 케이스의 재생을 판정한다. 모든 케이스에 변수를 설정하는 일괄 실행이 거부 검사를 기록으로 바꾸지 않는다.
 - F1472: page-wire 테스트 `document-regions`와 `window-sidecar-send`는 모듈 import 기록을 첫 테스트 전에 끝내고, `document-regions`의 세션 없는 attach 테스트는 케이스 `document-region-attach-no-sessions`를 가진다. `page-wire-record-stale`의 중첩 케이스 테스트는 기록 없이 실행된다.
 - F1454: page-wire 기록은 시작 케이스를 step과 variables의 hash로 `start-<hash>` 이름 짓는다. 같은 시작은 한 파일을 공유하며 이름은 폴더의 다른 파일에 의존하지 않는다. 일괄 실행은 남는 케이스가 가리키지 않는 시작 케이스를 지운다. F1450의 bytes 테스트는 finish 검사가 요구하므로 finish를 기다린다.
 - F1426-11: page-wire 일괄 기록기는 test가 호출을 보낸 case만 쓴다. `PAGE_WIRE_RECORD=*`는 reader가 응답하는 모든 case의 호출을 기록하고, 기록된 호출이 없는 기록은 case를 쓰지 않으며 `skip`으로 적고, 실행기는 `not driven`으로 보고한다. 실행 목록은 case 파일을 경로로 이름 짓고 cases 폴더 밖의 경로는 무시하며, 끝나지 못한 일괄 실행은 모든 case를 원래 본문으로 되돌린다. test가 호출을 보내지 않은 기록은 case를 비우지 않으며 커밋된 step을 유지한다.

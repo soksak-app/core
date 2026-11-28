@@ -934,6 +934,18 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1486",
+    implementation: [
+      { file: "packages/workbench/test/runtime/page-wire.js", symbol: "export function openPageWire(name, directory = CASE_DIRECTORY) {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/page-wire-measured.test.mjs", id: "a measured field must be a non-negative number" },
+      { file: "packages/workbench/test/page-wire-measured.test.mjs", id: "a generated identifier binds to its first value and stays the same after it" },
+    ],
+    expected: "The measured-field test judges the replay of its case whether or not the batch sets PAGE_WIRE_RECORD.",
+    levels: ["unit"],
+  },
+  {
     id: "F1472",
     implementation: [
       { file: "packages/workbench/test/runtime/page-wire.js", symbol: "export function openPageWire(name, directory = CASE_DIRECTORY) {" },

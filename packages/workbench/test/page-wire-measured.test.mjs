@@ -22,9 +22,23 @@ const CASE = {
   ],
 };
 
+/**
+ * Creates a reader of the case without a recording, so each check judges the replay of the case also when the batch sets PAGE_WIRE_RECORD
+ * for every case of its run.
+ */
+function createReplayWire(name, kase, shape) {
+  const saved = process.env.PAGE_WIRE_RECORD;
+  delete process.env.PAGE_WIRE_RECORD;
+  try {
+    return createWire(name, kase, shape);
+  } finally {
+    if (saved !== undefined) process.env.PAGE_WIRE_RECORD = saved;
+  }
+}
+
 /** Plays the calls of a page in the order given and returns the failures that the reader kept. */
 async function play(calls) {
-  const wire = createWire("measured-fixture", CASE, SHAPE);
+  const wire = createReplayWire("measured-fixture", CASE, SHAPE);
   for (const call of calls) {
     const outcome = wire.match(wire.onTheWire(call));
     if (outcome.error) break;
@@ -73,7 +87,7 @@ const gatedBatch = (count) => ({ name: "log", payload: { action: "batch", events
 
 /** Plays one gated batch of the page against the gated case and returns the failure that the reader kept, or none. */
 async function playGated(count) {
-  const wire = createWire("measured-gated-count", GATED_CASE, SHAPE);
+  const wire = createReplayWire("measured-gated-count", GATED_CASE, SHAPE);
   const outcome = wire.match(wire.onTheWire(gatedBatch(count)));
   if (outcome.error) return [outcome.error.message];
   try {
