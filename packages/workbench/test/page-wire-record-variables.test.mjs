@@ -163,3 +163,20 @@ test("a recording names the time that the page sends in a notice as a page varia
     else process.env.PAGE_WIRE_RECORD = saved;
   }
 });
+
+test("a recording writes the started_at number that the page sends as the measured marker", async () => {
+  const { createWire } = await import("@soksak/plugin-api/wire-case");
+  const { SHAPE } = await import("./runtime/page-wire.js");
+  const kase = { name: "keep-measured-record", description: "A case of the measured field recorder test.", replay: true, steps: [] };
+  const saved = process.env.PAGE_WIRE_RECORD;
+  process.env.PAGE_WIRE_RECORD = "keep-measured-record";
+  try {
+    const wire = createWire("keep-measured-record", kase, { ...SHAPE, recordReplies: { noticesPut: { result: null } } });
+    wire.match({ name: "noticesPut", payload: { notices: [{ id: "n1", started_at: 1791500000000.5 }] } });
+    assert.deepEqual(wire.recorded[0].call.payload, { notices: [{ id: "n1", started_at: "<measured>" }] });
+    assert.equal(Object.hasOwn(wire.recordedVariables, "started_at"), false);
+  } finally {
+    if (saved === undefined) delete process.env.PAGE_WIRE_RECORD;
+    else process.env.PAGE_WIRE_RECORD = saved;
+  }
+});

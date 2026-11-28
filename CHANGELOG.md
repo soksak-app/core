@@ -16,6 +16,7 @@
 - F1416: The page-wire case `settings-system-mode` is re-recorded from the page's calls in the order the page sends them now: `setTheme`, then `performance`, then the log policy.
 - F1385-2-2: The empty-plugin refusal of a grant request is removed as unreachable: the sync check refuses a surface without a plugin before its view exists. F1385-2-3: A source-generation mismatch of a view sidecar request is refused with `mounted surface <surface> requires viewSidecarSend with its original source generation` in the Go host instead of `surface-closed`.
 - F1414: A page-wire recording names the wall-clock times of the page and keeps the variables of a case only for the same call; the window state call is answered with null, and `project-data-order` passes its notice to the recorder.
+- F1414-3: A page-wire recording writes the `started_at` number of a call as the measured marker, and a test covers the field.
 - F1291: The workbench declaration check passes on the settings series, and the item is complete after its review against the design.
 - F1291-3: The declaration test expects `language` among the global keys, as `workbench.json` declares it.
 - F1410: The settings tests `settings-gap`, `settings-theme-common` and `settings-window` connect the settings store through the page-wire case `settings-connect` (the first connection of a process) or `settings-connect-again` (a later one), which holds the appearance reply that the page reads at the connection.
