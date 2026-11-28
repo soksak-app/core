@@ -868,6 +868,11 @@
   cursor: pointer;
 }
 
+/* A disabled option dims at the opacity of a disabled input (.c-seg-b:disabled). */
+.set-segmented__b:disabled {
+  opacity: var(--set-input-disabled-opacity);
+}
+
 .set-segmented__b:hover:not(:disabled) {
   color: var(--fg);
 }
@@ -1379,7 +1384,7 @@
   margin: 0;
   padding: 0;
   border: var(--bw) solid var(--rule);
-  border-radius: var(--r);
+  border-radius: var(--set-r);
   background: var(--card);
 }
 

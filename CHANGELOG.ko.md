@@ -6,6 +6,7 @@
 ## 2026-11-28
 - F1367-5: divider grab test가 factor 1의 첫 행으로 layout을 준비하므로, 그려진 commit이 두 번째 요청을 보내지 않는다.
 - F1367-2: settings와 거부된 push의 view-calls case가 page가 선언된 theme에서 보내는 theme token을 기록한다.
+- F1259-5-1: web stylesheet가 디자인 시트의 모든 컴포넌트 측정값을 선언한다: 비활성 Segmented option은 .5로 흐려지고, Order 목록은 control 반지름 6을 쓴다.
 - F1366-4: 플러그인 status는 상태를 읽기 전에 불러온 plugin을 나열하고, 상태를 읽을 수 없으면 아무 plugin도 나열하지 않는다.
 - F1367-1: compositor와 start hand-off의 page-wire case가 page가 factor 1에서 보내는 title bar 높이 38을 기록한다.
 - F1361: test 목록이 문제를 보고하지 않는다. Go test 파일 세 개가 lane에 속하고, test가 인용하는 계약 case 세 개가 host 계약에 선언된다.

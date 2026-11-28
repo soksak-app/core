@@ -3086,6 +3086,18 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1259-5-1",
+    implementation: [
+      { file: "packages/workbench/settings.css", symbol: ".set-segmented__b:disabled {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/settings-component-sheet-measures.test.mjs", id: "every measure of the design sheet is the value that the web stylesheet declares for its part" },
+      { file: "packages/workbench/test/settings-component-sheet-measures.test.mjs", id: "every measure that the table does not compare is a measure of the sheet" },
+    ],
+    expected: "The web stylesheet declares every component measure of the design sheet of the form components.",
+    levels: ["unit"],
+  },
+  {
     id: "F1359",
     implementation: [
       { file: "packages/workbench/head-fit.js", symbol: "export function headLead(metrics) {" },

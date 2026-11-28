@@ -1,0 +1,249 @@
+// Every measure of the design sheet of the form components (docs/spec/cases/form-components-sheet.json) is the value that the web
+// stylesheet declares for the same part of the same component, at the base size of the default theme (docs/spec/settings.md#controls).
+// The stylesheet is read with the CSS object model of jsdom and each var() is resolved from the chrome metrics and the theme shape of workbench.json, which
+// the page sets as custom properties of the document root (chrome-metrics.js). A measure that the table below does not map, a selector
+// or a property that the stylesheet does not declare, and a var() that nothing declares are findings.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+import { JSDOM } from "jsdom";
+
+const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
+const SHEET = JSON.parse(read("../../../docs/spec/cases/form-components-sheet.json"));
+const DECLARATION = JSON.parse(read("../workbench.json"));
+const VARS = { ...DECLARATION.chrome, ...DECLARATION.themes[0].shape };
+
+// The declarations of each selector of settings.css, the later declaration of a property winning as the cascade does for one selector.
+function rules(css) {
+  const out = new Map();
+  const { document } = new JSDOM("").window;
+  const style = document.createElement("style");
+  style.textContent = css;
+  document.head.append(style);
+  const walk = (list) => {
+    for (const rule of list) {
+      if (rule.cssRules && !rule.selectorText) {
+        walk(rule.cssRules);
+        continue;
+      }
+      if (!rule.selectorText) continue;
+      const selector = rule.selectorText.replace(/\s*,\s*/g, ",").replace(/\s*>\s*/g, ">");
+      const block = out.get(selector) ?? {};
+      for (let i = 0; i < rule.style.length; i += 1) {
+        const property = rule.style[i];
+        block[property] = rule.style.getPropertyValue(property).trim();
+      }
+      out.set(selector, block);
+    }
+  };
+  walk(style.sheet.cssRules);
+  return out;
+}
+const RULES = rules(read("../settings.css"));
+
+// The value with every var() replaced by its declared value, or a finding for a var() that nothing declares.
+function resolve(value, depth = 0) {
+  if (depth > 8) throw new Error(`var() loop in ${value}`);
+  const replaced = value.replace(/var\(--([a-z0-9-]+)\)/g, (_, name) => {
+    if (!(name in VARS)) throw new Error(`var(--${name}) is not declared`);
+    return VARS[name];
+  });
+  return replaced.includes("var(") ? resolve(replaced, depth + 1) : replaced;
+}
+
+// The number of the part of a resolved value: the first length of a shorthand such as `1px solid ...`, or the first argument of a
+// minmax() of a track list.
+function number(value, part = 0) {
+  const lengths = value.match(/-?\d*\.?\d+(?=px|%|\b)/g);
+  if (!lengths || lengths.length <= part) throw new Error(`no number ${part} in ${value}`);
+  return Number(lengths[part]);
+}
+
+// The rendered radius of a box: CSS clamps a radius to half of the shorter side, so a pill radius is half of the height.
+const clamped = (radius, height) => Math.min(radius, height / 2);
+
+// sel: the selector of the part; prop: the property; part: the index of the number in the value; clampBy: the selector whose height
+// clamps the radius; derive: a function of the resolved values of other parts.
+const MAP = {
+  Button: {
+    height: { sel: ".set-btn", prop: "height" },
+    "height.sm": { sel: ".set-btn--sm", prop: "height" },
+    "padding-x": { sel: ".set-btn", prop: "padding-left" },
+    "padding-x.sm": { sel: ".set-btn--sm", prop: "padding-left" },
+    "font-size": { sel: ".set-btn", prop: "font-size" },
+    "font-size.sm": { sel: ".set-btn--sm", prop: "font-size" },
+    radius: { sel: ".set-btn", prop: "border-radius" },
+    "border-width": { sel: ".set-btn", prop: "border" },
+    "icon-width": { sel: ".set-btn--icon", prop: "width" },
+    "icon-width.sm": { sel: ".set-btn--icon.set-btn--sm", prop: "width" },
+    "disabled-opacity": { sel: ".set-btn:disabled,.set-toggle:disabled", prop: "opacity" },
+  },
+  Toggle: {
+    width: { sel: ".set-toggle", prop: "width" },
+    height: { sel: ".set-toggle", prop: "height" },
+    radius: { sel: ".set-toggle", prop: "border-radius", clampBy: ".set-toggle" },
+    "knob-size": { sel: ".set-toggle::after", prop: "width" },
+    "knob-inset": { sel: ".set-toggle::after", prop: "left" },
+    "knob-travel": { derive: (v) => v(".set-toggle", "width") - 2 * v(".set-toggle::after", "left") - v(".set-toggle::after", "width") },
+    "disabled-opacity": { sel: ".set-btn:disabled,.set-toggle:disabled", prop: "opacity" },
+  },
+  Segmented: {
+    height: { sel: ".set-segmented", prop: "height" },
+    padding: { sel: ".set-segmented", prop: "padding-left" },
+    gap: { sel: ".set-segmented", prop: "gap" },
+    radius: { sel: ".set-segmented", prop: "border-radius" },
+    "border-width": { sel: ".set-segmented", prop: "border" },
+    "option-padding-x": { sel: ".set-segmented__b", prop: "padding-left" },
+    "option-radius": { sel: ".set-segmented__b", prop: "border-radius" },
+    "option-font-size": { sel: ".set-segmented__b", prop: "font-size" },
+    "disabled-opacity": { sel: ".set-segmented__b:disabled", prop: "opacity" },
+  },
+  Select: {
+    height: { sel: ".set-select", prop: "height" },
+    "padding-left": { sel: ".set-select", prop: "padding-left" },
+    "padding-right": { sel: ".set-select", prop: "padding-right" },
+    gap: { sel: ".set-select", prop: "gap" },
+    radius: { sel: ".set-select", prop: "border-radius" },
+    "border-width": { sel: ".set-select", prop: "border" },
+    "font-size": { sel: ".set-select", prop: "font-size" },
+    "disabled-opacity": { sel: ".set-input:disabled,.set-select:disabled", prop: "opacity" },
+  },
+  Text: {
+    height: { sel: ".set-input", prop: "height" },
+    "padding-x": { sel: ".set-input", prop: "padding-left" },
+    radius: { sel: ".set-input", prop: "border-radius" },
+    "border-width": { sel: ".set-input", prop: "border" },
+    "font-size": { sel: ".set-input", prop: "font-size" },
+    "font-size.mono": { sel: ".set-input--mono", prop: "font-size" },
+    "disabled-opacity": { sel: ".set-input:disabled,.set-select:disabled", prop: "opacity" },
+  },
+  Number: {
+    height: { sel: ".set-stepper", prop: "height" },
+    "border-width": { sel: ".set-stepper", prop: "border" },
+    radius: { sel: ".set-stepper", prop: "border-radius" },
+    "step-width": { sel: ".set-step", prop: "width" },
+    "step-font-size": { sel: ".set-step", prop: "font-size" },
+    "num-width": { sel: ".set-num", prop: "width" },
+    "num-font-size": { sel: ".set-num", prop: "font-size" },
+    "unit-padding-left": { sel: ".set-unit-in", prop: "padding-left" },
+    "unit-padding-right": { sel: ".set-unit-in", prop: "padding-right" },
+    "unit-font-size": { sel: ".set-unit-in", prop: "font-size" },
+    "step-disabled-opacity": { sel: ".set-step:disabled", prop: "opacity" },
+    "disabled-opacity": { sel: ".set-stepper--disabled", prop: "opacity" },
+  },
+  Slider: {
+    gap: { sel: ".set-slider", prop: "gap" },
+    "track-height": { sel: ".set-range", prop: "height" },
+    "track-radius": { sel: ".set-range", prop: "border-radius" },
+    "track-min-width": { sel: ".set-range", prop: "min-width" },
+    "thumb-size": { sel: ".set-range::-webkit-slider-thumb", prop: "width" },
+    "thumb-border": { sel: ".set-range::-webkit-slider-thumb", prop: "border" },
+    "value-box-width": { sel: ".set-num-w", prop: "width" },
+    "value-box-height": { sel: ".set-input", prop: "height" },
+    "value-box-padding-left": { sel: ".set-num-box", prop: "padding-left" },
+    "value-box-padding-right": { sel: ".set-num-box", prop: "padding-right" },
+    "value-box-font-size": { sel: ".set-num-box", prop: "font-size" },
+    "unit-inset-right": { sel: ".set-unit", prop: "right" },
+    "unit-font-size": { sel: ".set-unit", prop: "font-size" },
+    "disabled-opacity": { sel: ".set-range:disabled", prop: "opacity" },
+  },
+  Search: {
+    "icon-left": { sel: ".set-search-c>svg", prop: "left" },
+    "padding-left": { sel: ".set-search-c>.set-input", prop: "padding-left" },
+    "padding-right": { sel: ".set-search-c>.set-input", prop: "padding-right" },
+    height: { sel: ".set-input", prop: "height" },
+  },
+  Badge: {
+    height: { sel: ".set-badge", prop: "height" },
+    "padding-x": { sel: ".set-badge", prop: "padding-left" },
+    gap: { sel: ".set-badge", prop: "gap" },
+    radius: { sel: ".set-badge", prop: "border-radius", clampBy: ".set-badge" },
+    "font-size": { sel: ".set-badge", prop: "font-size" },
+  },
+  Chip: {
+    height: { sel: ".set-chip", prop: "height" },
+    "padding-x": { sel: ".set-chip", prop: "padding-left" },
+    "padding-right.removable": { sel: ".set-chip--rm", prop: "padding-right" },
+    gap: { sel: ".set-chip", prop: "gap" },
+    radius: { sel: ".set-chip", prop: "border-radius" },
+    "border-width": { sel: ".set-chip", prop: "border" },
+    "font-size": { sel: ".set-chip", prop: "font-size" },
+    "badge-height": { sel: ".set-chip .set-badge", prop: "height" },
+    "badge-font-size": { sel: ".set-chip .set-badge", prop: "font-size" },
+    "remove-button": { sel: ".set-chip__x", prop: "width" },
+    "miss-opacity": { sel: ".set-chip--missing", prop: "opacity" },
+  },
+  Order: {
+    "row-height": { sel: ".set-order-row", prop: "height" },
+    "row-padding-left": { sel: ".set-order-row", prop: "padding-left" },
+    "row-padding-right": { sel: ".set-order-row", prop: "padding-right" },
+    "row-gap": { sel: ".set-order-row", prop: "gap" },
+    "row-font-size": { sel: ".set-order-row", prop: "font-size" },
+    "number-width": { sel: ".set-order__n", prop: "width" },
+    "list-radius": { sel: ".set-order", prop: "border-radius" },
+    "list-border-width": { sel: ".set-order", prop: "border" },
+  },
+  Theme: {
+    "grid-min-column": { sel: ".set-themes", prop: "grid-template-columns" },
+    "grid-gap": { sel: ".set-themes", prop: "gap" },
+    "card-padding": { sel: ".set-theme", prop: "padding" },
+    "card-radius": { sel: ".set-theme", prop: "border-radius" },
+    "preview-height": { sel: ".set-theme__pv", prop: "height" },
+    "preview-radius": { sel: ".set-theme__pv", prop: "border-radius" },
+    "name-font-size": { sel: ".set-theme__n", prop: "font-size" },
+  },
+  Status: {
+    "column-1": { sel: ".set-status__row", prop: "grid-template-columns" },
+    gap: { sel: ".set-status__row", prop: "gap" },
+    "padding-y": { sel: ".set-status__row", prop: "padding-top" },
+    "padding-x": { sel: ".set-status__row", prop: "padding-left" },
+    "list-radius": { sel: ".set-status", prop: "border-radius" },
+    "label-font-size": { sel: ".set-status__l", prop: "font-size" },
+    "path-font-size": { sel: ".set-status__p", prop: "font-size" },
+  },
+};
+
+// Measures that are no part of a component: the widths that the design sheet gives the wrapper of a demonstration row, which the
+// settings tab sets by its control column (docs/spec/settings.md#rows), and the thumb of the Gecko range, which no host draws: the
+// Wails and Tauri hosts draw the page in WebKit.
+const NOT_COMPONENT = new Set([
+  "Select design-width", "Select design-width.disabled", "Text design-width", "Text design-width.disabled", "Slider design-width",
+  "Search design-width", "Order design-width", "Slider thumb-size.moz",
+]);
+
+function declared(sel, prop) {
+  const block = RULES.get(sel);
+  if (!block) throw new Error(`the stylesheet declares no rule ${sel}`);
+  if (!(prop in block)) throw new Error(`${sel} declares no ${prop}`);
+  // A border shorthand holds its width first; its style and its theme color are no measure of the sheet.
+  const value = prop === "border" ? block[prop].split(/\s+/)[0] : block[prop];
+  return number(resolve(value));
+}
+
+test("every measure of the design sheet is the value that the web stylesheet declares for its part", () => {
+  const findings = [];
+  for (const component of SHEET.components) {
+    for (const measure of component.measures) {
+      const name = `${component.name} ${measure.name}`;
+      if (NOT_COMPONENT.has(name)) continue;
+      const entry = MAP[component.name]?.[measure.name];
+      if (!entry) {
+        findings.push(`${name}: no part of the stylesheet is mapped`);
+        continue;
+      }
+      try {
+        let got = entry.derive ? entry.derive(declared) : declared(entry.sel, entry.prop);
+        if (entry.clampBy) got = clamped(got, declared(entry.clampBy, "height"));
+        if (Math.abs(got - measure.value) > 0.5) findings.push(`${name}: ${got}, the design ${measure.value} (${measure.source})`);
+      } catch (error) {
+        findings.push(`${name}: ${error.message}`);
+      }
+    }
+  }
+  assert.deepEqual(findings, []);
+});
+
+test("every measure that the table does not compare is a measure of the sheet", () => {
+  const names = new Set(SHEET.components.flatMap((component) => component.measures.map((measure) => `${component.name} ${measure.name}`)));
+  assert.deepEqual([...NOT_COMPONENT].filter((name) => !names.has(name)), []);
+});
