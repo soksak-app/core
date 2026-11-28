@@ -79,6 +79,11 @@ test("the page head title draws 16 points at weight 650", () => {
   assert.equal(declaration(body, "font-weight"), "650");
 });
 
+test("the page head description draws in fg2, the color of the design head", () => {
+  const body = rule(".set-head__desc");
+  assert.match(body, /color:\s*var\(--fg2\)/);
+});
+
 test("the page head description draws 12 points with a top margin of 2 points", () => {
   const body = rule(".set-head__desc");
   assert.equal(points(declaration(body, "font-size")), 12);

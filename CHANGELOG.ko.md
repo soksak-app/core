@@ -29,6 +29,7 @@
 - F1217-18-11-3: card tab의 이름이 기본 텍스트 크기 기준 11.5 point의 mono 글꼴로 그려진다.
 - F1316-40: F1328에 기능 링크를 추가해 완료 항목 검사가 이를 확인한다.
 - F1316-41: F937-55 기능 링크가 drawCutText를 정의하는 components.go를 가리킨다.
+- F1290-5-1-14: 설정 페이지 제목 아래 설명이 fg2 색으로 제목에서 2 point 아래에서 시작한다(web과 mygo).
 - F1290-5-1-13: setup part의 상태 배지는 web의 두 경로가 한 표로 그린다. 오류와 없음은 톤 err이며, 에이전트 페이지와 상태 행 모두 같다.
 - F1356: 콘텐츠 card의 최소 너비를 선언된 chrome metric과 가장 넓은 theme 테두리에서 유도한다(96포인트에서 112포인트로). 그래서 최소 크기의 머리가 활성 tab의 grab 너비를 남긴다.
 - F1351: card 머리의 fold는 padding, gap, 버튼과 tab 너비를 `chromeEdges`와 측정한 사각형을 통해 선언된 chrome metric에서 읽는다. layout이 없는 런타임에서 길이가 아닌 computed style을 읽지 않는다.
