@@ -303,6 +303,13 @@ lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-rang
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F1585",
+    implementation: [{file: "packages/workbench/tab-reports.js", symbol: "function notify()"}],
+    tests: [{file: "packages/workbench/test/debug-timeline-ui-overlay-toast.test.mjs", id: "an error toast that arrives while the debug view is shown is in the last overlay copy that the page sends"}],
+    expected: "An error toast that arrives while the debug view is shown is in the last overlay copy that the page sends.",
+    levels: ["unit"],
+  },
+  {
     id: "F1557",
     implementation: [{file: "Makefile", symbol: "create-published-cases:"}],
     tests: [{file: "packages/plugin-api/test/published-cases.test.mjs", id: "the published page-wire cases are the listed case files of docs/spec/cases/page-wire, with the same bytes"}],

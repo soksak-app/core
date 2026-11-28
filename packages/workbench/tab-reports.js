@@ -52,12 +52,15 @@ const toastState = () => JSON.stringify([noticeStore.toastStatus().listOpen, not
   return [toast.id, toast.kind, toast.title, toast.count, notice.text, noticeStore.toastActions(toast.id)];
 })]);
 
+// The toast watchers run before the entry watchers: an entry watcher that copies a dialog view (host.js update) reads the toasts the toast
+// watchers have drawn, so a copy taken before the redraw would hold the toasts of the previous change.
 function notify() {
-  for (const listener of listeners) listener();
   const now = toastState();
-  if (now === shownToasts) return;
-  shownToasts = now;
-  for (const listener of toastListeners) listener();
+  if (now !== shownToasts) {
+    shownToasts = now;
+    for (const listener of toastListeners) listener();
+  }
+  for (const listener of listeners) listener();
 }
 
 /**

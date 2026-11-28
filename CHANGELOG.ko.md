@@ -6,6 +6,7 @@
 ## 2026-11-29
 - F1584: agent-layout-ready의 readiness 대기 시험은 끝날 때 임시 폴더를 지워서, runner가 남은 항목으로 보고하지 않는다.
 - F1582: 공개 page-wire case 메시지와 check-tests 기대 문구는 F1577이 이름을 바꾼 `make create-published-cases`를 가리킨다.
+- F1585: 대화상자 modal의 복사본은 modal이 열려 있는 동안 도착한 toast를 담는다. toast watcher가 entry watcher보다 먼저 다시 그리므로, entry watcher가 뜨는 복사본은 현재 toast를 담는다.
 - F1577: 공개 page-wire case를 복사하는 make target은 `create-published-cases`이다. 이전 이름 `generate-published-cases`는 명령 이름에 선언되지 않은 verb `generate`를 썼다.
 - F1576: 커밋된 event table을 다시 만드는 make target은 `create-events`이다. 이전 이름 `generate-events`는 명령 이름에 선언되지 않은 verb `generate`를 썼다.
 - F1568: mygo shell은 공유 단축키 표의 Space row를 `never`에 대응시킨다. 이 shell은 settings picker를 그리지 않으므로, 선언된 모든 row로 시작한다.

@@ -6,6 +6,7 @@
 ## 2026-11-29
 - F1584: The readiness-wait tests of agent-layout-ready remove their temporary folders when they end, so the runner no longer reports them as left.
 - F1582: The published page-wire case messages and the check-tests expectation name `make create-published-cases`, the target that F1577 renamed.
+- F1585: A dialog modal copy holds the toasts that arrived while the modal was shown: the toast watchers redraw before the entry watchers, so the copy that an entry watcher takes holds the current toasts.
 - F1577: The make target that copies the published page-wire cases is `create-published-cases`. The former name `generate-published-cases` used the verb `generate`, which the command names do not declare.
 - F1576: The make target that regenerates the committed event tables is `create-events`. The former name `generate-events` used the verb `generate`, which the command names do not declare.
 - F1568: The mygo shell maps the Space row of the shared shortcut table to `never`, because it draws no settings picker, so the shell starts with every declared row.
