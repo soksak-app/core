@@ -194,6 +194,7 @@
 - F1289-2-9-6: A failed startup step ends the application with the cause `startup-failure`: the Go and Rust hosts record the source `host`, the failed step and the text of its error, and write `startup: <step>: <error>` to the standard error and the application log.
 - F1227-5-3a: The window check `e2e/host-call-refusal.test.mjs` calls the host command `secret_get` from a plugin view and expects the Tauri host to refuse it with its text and to return no value.
 - F1440: `scripts/check-tests.mjs` refuses a key that a `FEATURE_LINKS` entry repeats, naming the entry and the key, and the three entries that repeated keys are split again.
+- F1451: The module block of the close-window tests starts the page through `start`, the helper that the tests use, so the block connects the settings and stores of its start case. The case files that name `projects-close-window-start` are not yet re-recorded.
 - F1250-3-18: The scope of a core page comes from its declaration: a page declared with `scope` `global` shows the badge, and the keys that a project can override are the keys of its declared items and of the Order and SetList components.
 - F1442: The plan tests of `layout_plan_test.go` expect the plane of 693 points that the 31-point space strip gives, in place of the 688 points of the earlier 36-point row.
 - F1444: The page-wire test `page-wire-record-issued-id` awaits the `finish` of its recording before it reads the case file, and of its replay before it ends.
