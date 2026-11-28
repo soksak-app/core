@@ -7,6 +7,7 @@
 - F1315-4-2: The mygo account row draws its identifier at `set-text` and its CLI at `set-text-help` in the foreground 3 colour, both in the mono font, as the design draws `.acct-row` and `.c-desc`.
 - F1393: The tauriv2 host declares the contract case `native-host.folder-save.answers-the-chosen-absolute-path`: a folder save answers the chosen absolute path, or none when the save panel is cancelled.
 - F1227-5-3b: The Rust host binds `secretSet`, `secretGet` and `secretDelete` to the keychain store. A plugin id or key that does not match its form is refused before the keychain is called, `secretGet` is served to the main webview only, and the value of `secretSet` is not kept in the application log.
+- F1290-23-10: A row of the mygo project home has the box of the design: the padding 7 8 7 12, a height of at least 48 and unwrapped meta lines.
 - F1227-5-2b: The mygo host test declares the contract case `settings.secret.host-calls` and checks that the host call map serves `secretSet`, `secretGet` and `secretDelete`. The Red run without `secretGet` failed.
 - F1227-5-2b: The Go host and the mygo adapter bind `secretSet`, `secretGet` and `secretDelete` to the keychain store; a plugin id or key that does not match its form is refused before the store is called. The Red tests did not compile before `secret.go` existed.
 - F1250-3-3-2: A declared Select of a core page, such as 열기 방식 and 폰트, is the Select of the design on web; F1313-4 to F1313-6 follow the design.
@@ -572,7 +573,7 @@
 - F1290-23: The three action buttons of the home draw their icon at the declared size act-icon, with the label home-acts-gap after it.
 - F1217-17-24-4-1: The exposure contract case of the window snapshot expects the `disabled` field of each element item, which the snapshot reports.
 - F1290-23: The home path row labels the path with its colon, and its padding, gap and text size come from the declared empty-row metrics.
-- F1290-23-1: The web project mark takes its size, radius, saturation and lightness from the declared mark metrics and its hue from the id as the custom property --mark-hue; the duplicate metric home-row-mark-r is removed.
+- F1290-23-10: The web project mark takes its size, radius, saturation and lightness from the declared mark metrics and its hue from the id as the custom property --mark-hue; the duplicate metric home-row-mark-r is removed.
 - F1290-23-2: The declaration check reads the runtime custom properties from their sources, and each theme token must be declared by every theme in both modes.
 - F1290-23-3: The monospace custom property --font-mono is set from the declared mono-system stack, and the stylesheets read it without a literal fallback.
 - F1290-23: The project group caption is inset within the list by the declared group padding, at 11 points weight 650.

@@ -143,7 +143,8 @@ func (s *Shell) drawHomeRow(c *ui.Context, project projectRecord, selected, sepa
 	// The selected or hovered background belongs to the line, so it covers the action buttons as the row did before.
 	// The row of the design launcher: the selected row takes acc-soft, an unselected row takes bg4 while it is hovered (.ln-row.hi, .ln-row:hover:not(.hi)).
 	// A row after another row has a rule line on its top edge (.ln-row+.ln-row); a row after a group title has none.
-	line := ui.Row(c).Role(ui.RoleGroup).Label(project.Title).FillWidth().Radius(s.radiusSmall()).Padding(m.space2, m.space3).Gap(m.space2).AlignItems(ui.Center)
+	// The row box is the design's .ln-row: the padding 7 8 7 12, at least 48 points high, the gap 12 between its columns, no corner radius.
+	line := ui.Row(c).Role(ui.RoleGroup).Label(project.Title).FillWidth().MinHeight(m.homeRowMinH).Padding(m.homeRowPadY, m.space2, m.homeRowPadY, m.space3).Gap(m.space3).AlignItems(ui.Center)
 	if separated {
 		line.BorderWidth(s.palette.BorderWidth, 0, 0, 0).BorderColor(s.palette.Rule)
 	}
@@ -154,7 +155,7 @@ func (s *Shell) drawHomeRow(c *ui.Context, project projectRecord, selected, sepa
 	}
 	line.Children(func() {
 		row := s.binder.Press(c, "core.home.open", "core.home.open", project.ID, projectParam{project.ID})
-		row.Grow(1).MinWidth(0).AlignItems(ui.Center).Gap(m.space3).Label(project.Title)
+		row.Grow(1).MinWidth(0).Padding(0).AlignItems(ui.Center).Gap(m.space3).Label(project.Title)
 		row.Children(func() {
 			s.drawMark(c, project.ID, project.Title)
 			ui.Column(c).FillWidth().MinWidth(0).Children(func() {
@@ -167,10 +168,11 @@ func (s *Shell) drawHomeRow(c *ui.Context, project projectRecord, selected, sepa
 				})
 				ui.Text(c, project.Root).SingleLine().Ellipsis("…").Font(debugMonoFont).Tooltip(project.Root).LineHeight(m.lineHeight).FontSize(s.textSmall()).TextColor(s.palette.Muted)
 			})
+			// The meta is two right-aligned lines that do not wrap (.ln-meta, white-space:nowrap).
 			ui.Column(c).AlignItems(ui.End).Children(func() {
-				ui.Text(c, fmt.Sprintf("스페이스 %d", len(project.Spaces))).LineHeight(m.lineHeight).FontSize(m.setTextHelp).TextColor(s.palette.Muted)
+				ui.Text(c, fmt.Sprintf("스페이스 %d", len(project.Spaces))).SingleLine().LineHeight(m.lineHeight).FontSize(m.setTextHelp).TextColor(s.palette.Muted)
 				if project.LastOpened > 0 {
-					ui.Text(c, s.homeDay(time.UnixMilli(int64(project.LastOpened)))).LineHeight(m.lineHeight).FontSize(m.setTextHelp).TextColor(s.palette.Muted)
+					ui.Text(c, s.homeDay(time.UnixMilli(int64(project.LastOpened)))).SingleLine().LineHeight(m.lineHeight).FontSize(m.setTextHelp).TextColor(s.palette.Muted)
 				}
 			})
 		})

@@ -123,6 +123,7 @@ type metrics struct {
 
 	// The radius of the project list of the home (settings-36 11.html, .ln-list).
 	homeListR                                                                                                              float32
+	homeRowPadY, homeRowMinH                                                                                               float32
 	homeBrandGap, homeBrandBelow, homeBrandMark, homeBrandText, homeNameGap, homeNameText, setText, setTextHelp, setTextXs float32
 	homeGroupPadTop, homeGroupPadX, homeGroupPadBottom, homeGroupWeight                                                    float32
 	homeEmptyPadY, homeEmptyPadX, homeEmptyGap, homeActsGap, homeActsH, homeIconStroke                                     float32
@@ -273,6 +274,8 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("home-pad-x", &m.homePadX)
 	read("home-pad-bottom", &m.homePadBottom)
 	read("home-list-r", &m.homeListR)
+	read("home-row-pad-y", &m.homeRowPadY)
+	read("home-row-min-h", &m.homeRowMinH)
 	read("home-brand-gap", &m.homeBrandGap)
 	read("home-brand-below", &m.homeBrandBelow)
 	read("home-brand-mark", &m.homeBrandMark)

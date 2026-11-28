@@ -7,6 +7,7 @@
 - F1315-4-2: mygo 계정 행은 디자인의 `.acct-row`와 `.c-desc`처럼 식별자를 `set-text`로, CLI를 foreground 3 색의 `set-text-help`로 그리며, 둘 다 mono font다.
 - F1393: tauriv2 host가 계약 case `native-host.folder-save.answers-the-chosen-absolute-path`를 선언한다. 폴더 저장은 고른 절대 경로를 응답하고, 저장 패널을 취소하면 none을 응답한다.
 - F1227-5-3b: Rust 호스트는 `secretSet`, `secretGet`, `secretDelete`를 키체인 저장소에 묶는다. plugin id나 key가 형식에 맞지 않으면 키체인을 부르기 전에 거부하고, `secretGet`은 main webview에만 주며, `secretSet`의 값은 application log에 남지 않는다.
+- F1290-23-10: mygo 프로젝트 home의 행이 디자인의 상자를 가진다: 여백 7 8 7 12, 48 이상의 높이, 줄바꿈 없는 메타 줄.
 - F1227-5-2b: mygo 호스트 테스트가 계약 case `settings.secret.host-calls`를 선언하고, host call map이 `secretSet`, `secretGet`, `secretDelete`를 제공하는지 확인한다. `secretGet`을 뺀 Red 실행은 실패했다.
 - F1227-5-2b: Go 호스트와 mygo 어댑터가 `secretSet`, `secretGet`, `secretDelete`를 키체인 저장소에 묶는다. 형식에 맞지 않는 plugin id나 key는 저장소를 부르기 전에 거부한다. Red 테스트는 `secret.go`가 없을 때 컴파일되지 않았다.
 - F1250-3-3-2: 열기 방식과 폰트처럼 core 페이지의 선언된 Select가 웹에서 디자인의 Select다. F1313-4부터 F1313-6은 디자인을 따른다.
@@ -572,7 +573,7 @@
 - F1290-23: 홈의 세 동작 버튼은 선언된 크기 act-icon의 아이콘을 그리고, 뒤에 home-acts-gap 간격으로 설명이 온다.
 - F1217-17-24-4-1: 창 snapshot 계약 사례가 snapshot이 보고하는 element 항목의 `disabled` 필드를 기대한다.
 - F1290-23: 홈의 경로 행은 콜론이 있는 설명을 보이며, 여백·간격·글자 크기는 선언된 빈 행 측정값에서 온다.
-- F1290-23-1: 웹 프로젝트 표지는 크기, 모서리, 채도, 명도를 선언 mark metric에서 받고, 색조는 id에서 나온 custom property --mark-hue로 받는다. 중복 metric home-row-mark-r은 지웠다.
+- F1290-23-10: 웹 프로젝트 표지는 크기, 모서리, 채도, 명도를 선언 mark metric에서 받고, 색조는 id에서 나온 custom property --mark-hue로 받는다. 중복 metric home-row-mark-r은 지웠다.
 - F1290-23-2: 선언 검사는 실행 중 custom property를 출처에서 읽으며, 각 테마 토큰은 모든 테마의 두 모드가 선언해야 한다.
 - F1290-23-3: 고정폭 custom property --font-mono은 선언된 mono-system 스택에서 설정되며, 스타일시트는 literal fallback 없이 읽는다.
 - F1290-23: 프로젝트 그룹 캡션은 목록 안에서 측정값 그룹 여백만큼 들어가며, 11 point 굵기 650이다.

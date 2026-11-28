@@ -3398,6 +3398,17 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1290-23-10",
+    implementation: [
+      { file: "packages/workbench-mygo/src/components_home.go", symbol: "line := ui.Row(c).Role(ui.RoleGroup).Label(project.Title).FillWidth().MinHeight(m.homeRowMinH)" },
+    ],
+    tests: [
+      { file: "packages/workbench-mygo/tests/home_row_box_test.go", id: "TestAHomeRowHasTheDesignBox" },
+    ],
+    expected: "A row of the mygo project home has the padding 7 8 7 12, a height of at least 48 and meta lines that do not wrap, as the design .ln-row.",
+    levels: ["unit"],
+  },
+  {
     id: "F1390",
     implementation: [
       { file: "packages/workbench/app.css", symbol: ".sidebar-head{display:flex;align-items:center;gap:var(--sidebar-head-gap)" },
