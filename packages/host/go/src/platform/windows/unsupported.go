@@ -395,6 +395,10 @@ func (implementation) BoxDocument(unsafe.Pointer, string, string, func(string)) 
 	unreachable("document boxes")
 }
 
+func (implementation) CaptureDocument(unsafe.Pointer, string, func(string)) {
+	unreachable("document capture")
+}
+
 func (implementation) DocumentInteractionState(unsafe.Pointer) (string, bool) {
 	unreachable("document interaction state")
 	return "", false

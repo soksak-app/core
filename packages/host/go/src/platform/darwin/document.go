@@ -293,6 +293,12 @@ func (implementation) BoxDocument(document unsafe.Pointer, selector, properties 
 	native.DocumentBoxes(document, selectorText, propertiesText, uintptr(handles.NewHandle(reply)))
 }
 
+func (implementation) CaptureDocument(document unsafe.Pointer, path string, reply func(value string)) {
+	pathText := native.CString(path)
+	defer native.Free(unsafe.Pointer(pathText))
+	native.DocumentCapture(document, pathText, uintptr(handles.NewHandle(reply)))
+}
+
 func (implementation) DocumentInteractionState(document unsafe.Pointer) (string, bool) {
 	state := native.MainSpDocumentInteractionState(document)
 	if state == nil {

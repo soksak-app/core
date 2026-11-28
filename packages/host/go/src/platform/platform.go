@@ -617,6 +617,8 @@ type Platform interface {
 	// BoxDocument measures the elements of the region that match selector with the named CSS properties; reply receives the JSON reply
 	// of native once, as {total, truncated, boxes} or {error}.
 	BoxDocument(document unsafe.Pointer, selector, properties string, reply func(value string))
+	// CaptureDocument writes a still PNG of the region to path; reply receives the JSON reply of native once, as {path} or {error}.
+	CaptureDocument(document unsafe.Pointer, path string, reply func(value string))
 	// DocumentInteractionState returns the interactionState of the region as base64, empty when the web view yields none; ok
 	// is false for a closed region.
 	DocumentInteractionState(document unsafe.Pointer) (state string, ok bool)
