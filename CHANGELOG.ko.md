@@ -8,6 +8,7 @@
 - F1259-2-1: 컴포넌트 시트 fixture가 repository를 적으므로 fixture registry가 빌드된다.
 - F1290-5-1-13-1: workbench package files가 `setup-badge.js`를 나열하므로 host frontend staging이 더 이상 그 파일에서 멈추지 않는다.
 - F1371: mygo 설정 탭이 자기가 그리는 SetList를 이름 짓는 plugin 설정 page를 거부하지 않고 남긴다.
+- F1227-2: sok Go manifest reader가 `kind` `secret`과 `consumer`를 가진 Text 항목을 받고, `consumer`가 없거나 plugin id가 아니거나 `default`, `maxLength`, `scope`가 있는 secret 항목을 거부한다. Red 테스트는 `unknown field consumer`로 실패했다.
 - F1259-5-2: mygo가 element tree가 담는 디자인 시트의 모든 컴포넌트 측정값을 그린다: control 모서리 6, Select padding 10, step 글리프 14, padding이 있는 Number 단위, Segmented option과 Theme swatch의 label 크기.
 - F1367-5: divider grab test가 factor 1의 첫 행으로 layout을 준비하므로, 그려진 commit이 두 번째 요청을 보내지 않는다.
 - F1367-2: settings와 거부된 push의 view-calls case가 page가 선언된 theme에서 보내는 theme token을 기록한다.

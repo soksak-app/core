@@ -1742,7 +1742,7 @@ var settingComponentFields = map[string][]string{
 	"Folder":        {"key", "command", "default"},
 	"Segmented":     {"key", "values", "default", "category", "icons", "warnIf", "warn"},
 	"Select":        {"key", "values", "category", "default", "warnIf", "warn"},
-	"Text":          {"key", "kind", "maxLength", "default", "placeholder"},
+	"Text":          {"key", "kind", "consumer", "maxLength", "default", "placeholder"},
 	"Number":        {"key", "min", "max", "step", "unit", "default"},
 	"Slider":        {"key", "min", "max", "step", "unit", "default"},
 	"Search":        {"command", "placeholder", "shortcut"},
@@ -1965,7 +1965,8 @@ func checkSettingItem(where, section string, index int, raw any, declared []stri
 		return settingError(where, place, fmt.Sprintf("component %s needs a key or a source", component))
 	}
 	_, categorySelect := item["category"]
-	if slices.Contains(settingKeyedComponents, component) && hasKey && !(component == "Select" && categorySelect) {
+	secret, _ := item["kind"].(string)
+	if slices.Contains(settingKeyedComponents, component) && hasKey && !(component == "Select" && categorySelect) && !(component == "Text" && secret == "secret") {
 		if _, has := item["default"]; !has {
 			return settingError(where, place, "default is required")
 		}
@@ -2139,8 +2140,30 @@ func checkSettingComponent(where, place, component string, item map[string]any) 
 			}
 		}
 		kind, isText := item["kind"].(string)
-		if !isText || (kind != "text" && kind != "address") {
-			return at("kind must be text or address")
+		if !isText || (kind != "text" && kind != "address" && kind != "secret") {
+			return at("kind must be text, address or secret")
+		}
+		if _, has := item["consumer"]; has && kind != "secret" {
+			return at("unknown field consumer")
+		}
+		if kind == "secret" {
+			consumer, isConsumer := item["consumer"].(string)
+			if _, has := item["consumer"]; !has {
+				return at("secret " + jsValueText(item["key"]) + " consumer is required")
+			}
+			if !isConsumer || !idPattern.MatchString(consumer) {
+				return at("secret " + jsValueText(item["key"]) + " consumer must be a plugin id")
+			}
+			if _, has := item["default"]; has {
+				return at("secret " + jsValueText(item["key"]) + " takes no default")
+			}
+			if _, has := item["maxLength"]; has {
+				return at("unknown field maxLength")
+			}
+			if _, has := item["scope"]; has {
+				return at("secret " + jsValueText(item["key"]) + " takes no scope")
+			}
+			return nil
 		}
 		if kind == "address" {
 			if _, has := item["maxLength"]; has {
