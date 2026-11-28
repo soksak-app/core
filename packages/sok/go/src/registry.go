@@ -25,6 +25,8 @@ import (
 	"strings"
 	"time"
 	"unicode/utf8"
+
+	semver "github.com/Masterminds/semver/v3"
 )
 
 // readEntries reads the *.json files of one registry folder in name order, checks each entry and checks that the file
@@ -268,7 +270,11 @@ func checkPluginRelease(index *Index, plugin *RegistryPlugin, version *PluginVer
 		return fmt.Errorf("%s: plugin.json dependencies %s differ from the entry %s", where, quote(sidecars), quote(version.Sidecars))
 	}
 	version.Plugins = plugins
-	if version.Version == newestVersion(plugin).Version {
+	newest, err := newestVersion(plugin)
+	if err != nil {
+		return err
+	}
+	if version.Version == newest.Version {
 		if err := indexedManifestFields(plugin, manifest.(map[string]any), where); err != nil {
 			return err
 		}
@@ -276,17 +282,25 @@ func checkPluginRelease(index *Index, plugin *RegistryPlugin, version *PluginVer
 	return checkPluginDependencies(index, plugin, version)
 }
 
-// newestVersion returns the version of the plugin entry with the highest version number.
-func newestVersion(plugin *RegistryPlugin) *PluginVersion {
-	newest := &plugin.Versions[0]
+// newestVersion returns the version of the plugin entry with the highest version number. A version that is not x.y.z is refused,
+// not skipped, so the newest version is the one that the plugin lists (the Rust registry refuses it the same way).
+func newestVersion(plugin *RegistryPlugin) (*PluginVersion, error) {
+	var newest *PluginVersion
+	var best *semver.Version
 	for i := range plugin.Versions {
-		a, errA := ParseVersion(plugin.Versions[i].Version)
-		b, errB := ParseVersion(newest.Version)
-		if errA == nil && errB == nil && a.GreaterThan(b) {
+		parsed, err := ParseVersion(plugin.Versions[i].Version)
+		if err != nil {
+			return nil, fmt.Errorf("plugin %s version %s is not semver x.y.z: %w", plugin.ID, plugin.Versions[i].Version, err)
+		}
+		if best == nil || parsed.GreaterThan(best) {
+			best = parsed
 			newest = &plugin.Versions[i]
 		}
 	}
-	return newest
+	if newest == nil {
+		return nil, fmt.Errorf("plugin %s has no version", plugin.ID)
+	}
+	return newest, nil
 }
 
 // indexedManifestFields sets maker and categories of the plugin entry from the plugin.json of its newest version. maker is
@@ -476,7 +490,11 @@ func BuildRegistry(dir string, previous *Index) (map[string]any, error) {
 		plugin := &index.Plugins[i]
 		// A newest version that the previous index lists keeps the fields of that index; one that is read takes maker and
 		// categories from its plugin.json (checkPluginRelease) and is dated by this build.
-		if old := previousPlugin(previous, plugin.ID); old != nil && listedPlugin(previous, plugin, newestVersion(plugin)) != nil {
+		newest, err := newestVersion(plugin)
+		if err != nil {
+			return nil, err
+		}
+		if old := previousPlugin(previous, plugin.ID); old != nil && listedPlugin(previous, plugin, newest) != nil {
 			plugin.Maker, plugin.Categories, plugin.Updated = old.Maker, old.Categories, old.Updated
 		} else {
 			plugin.Updated = today

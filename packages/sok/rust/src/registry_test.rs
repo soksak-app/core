@@ -34,12 +34,14 @@ fn plugin(versions: &[&str]) -> RegistryPlugin {
     .unwrap()
 }
 
+// contract: cli.registry.newest-version-is-semver
 #[test]
 fn the_newest_version_is_the_highest_semver_version() {
     let plugin = plugin(&["1.0.0", "1.2.0", "1.1.9"]);
     assert_eq!(newest_version(&plugin).unwrap().version, "1.2.0");
 }
 
+// contract: cli.registry.newest-version-is-semver
 #[test]
 fn a_version_that_is_not_semver_is_refused_with_its_text() {
     let plugin = plugin(&["1.0.0", "v2"]);
