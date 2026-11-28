@@ -296,6 +296,18 @@ lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-rang
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F1290-12-11",
+    implementation: [
+      { file: "packages/workbench-mygo/src/components_notice.go", symbol: "func noticeCardLine(" },
+      { file: "packages/workbench-mygo/src/notice_center_draw.go", symbol: "func (s *Shell) drawCardNotice(" },
+    ],
+    tests: [
+      { file: "packages/workbench-mygo/src/look_setters_test.go", id: "TestPageFilesSetNoLookOfTheirOwn" },
+    ],
+    expected: "The page file of the notice center sets no look: the tone tint of a warning or error line is drawn by noticeCardLine, and the check of page files passes for notice_center_draw.go.",
+    levels: ["unit"],
+  },
+  {
     id: "F1290-12-10",
     implementation: [
       { file: "packages/workbench-mygo/src/components_sidebar.go", symbol: "func styleSectionTab(" },

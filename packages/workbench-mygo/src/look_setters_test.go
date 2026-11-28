@@ -16,6 +16,7 @@ var lookSetter = regexp.MustCompile(`\.(Background|Border|Radius|TextColor|FontS
 var pageLookFiles = []string{
 	"home_page.go",
 	"sidebar_screen.go",
+	"notice_center_draw.go",
 }
 
 func TestPageFilesSetNoLookOfTheirOwn(t *testing.T) {

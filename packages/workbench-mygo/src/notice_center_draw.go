@@ -375,10 +375,7 @@ func (s *Shell) drawCardNotice(c *ui.Context, card string, data *layout.CardData
 	if toast.text != "" {
 		title += " · " + toast.text
 	}
-	line := noticeCardLine(c, s, card, title)
-	if toast.kind == "warning" || toast.kind == "error" {
-		line.Background(faded(color, m.noticeToneMix))
-	}
+	line := noticeCardLine(c, s, card, title, color, toast.kind == "warning" || toast.kind == "error")
 	line.Children(func() {
 		s.noticeIcon(c, toast.kind, m.noticeGlyph, color)
 		noticeCardTitle(c, s, title)

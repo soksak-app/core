@@ -130,11 +130,16 @@ func noticeProgressRest(c *ui.Context, fraction float32) {
 	ui.Box(c).Grow(1 - fraction)
 }
 
-// noticeCardLine draws the status line of a card for its notice, named by the card.
-func noticeCardLine(c *ui.Context, s *Shell, card, title string) ui.Element {
+// noticeCardLine draws the status line of a card for its notice, named by the card. A warning or an error line takes the tint of its
+// tone over the card (noticeToneMix); the other lines have no background.
+func noticeCardLine(c *ui.Context, s *Shell, card, title string, tone ui.Color, toned bool) ui.Element {
 	m := s.metrics
-	return ui.Row(s.binder.Name(c, "core.card.notice", card)).FillWidth().Height(m.noticeLineH).Shrink(0).AlignItems(ui.Center).Gap(m.noticeLineGap).
+	line := ui.Row(s.binder.Name(c, "core.card.notice", card)).FillWidth().Height(m.noticeLineH).Shrink(0).AlignItems(ui.Center).Gap(m.noticeLineGap).
 		PaddingX(m.noticeLineGap).Role(ui.RoleStatus).Label(title)
+	if toned {
+		line.Background(faded(tone, m.noticeToneMix))
+	}
+	return line
 }
 
 // noticeCardTitle draws the title of a card notice in its status line.
