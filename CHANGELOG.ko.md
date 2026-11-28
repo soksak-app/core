@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-28
+- F1230: host가 grant 요청을 지정된 폴더를 `root`와 `grant: true`로 보낸다. 이는 `grant: true`를 선언한 sidecar에만 가며, surface의 session, owner, root를 기록하지 않는다. grant 요청의 폴더는 `resolveGrantFolder`로 해석하며, 거부되면 그 문구로 요청이 실패한다.
 - F1304-4-1: 웹 단축키 context는 프로젝트 홈의 선택된 행을 읽고 폼 key가 없다. 행이 선택되면 cmd+Backspace가 `core.home.confirm`을 실행한다. context 생성은 페이지에서 `shortcut-conditions.js`의 `shortcutContext`로 옮겼다.
 - F1230: host가 grant 요청의 폴더를 해석한다. `resolveGrantFolder`는 공통 설정의 `<plugin>.<key>` 값을 읽고, 선언되지 않은 grant, 설정되지 않은 폴더, 절대 경로 또는 `~/` 경로가 아닌 값, 2048자를 넘는 값, 디렉터리가 아닌 경로, grant할 수 없는 폴더를 거부한다. `docs/spec/sidecars.md`는 sidecar가 이미 강제하는 32 MiB 초과 `readBytes`의 host 거부를 뺐고, grant 선언 행에 sidecar를 적었다.
 - F1362-7: wailsv3, tauriv2, gpuikit runtime이 host.call documentCapture를 받고, gpuikit dispatch가 document_capture에 응답해서 Go와 Rust host의 host 이름이 같다.

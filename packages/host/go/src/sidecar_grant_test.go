@@ -8,17 +8,17 @@ import (
 )
 
 // grantFixture writes a configuration folder with the enabled plugin tty, whose plugin.json grants the folder setting assets to
-// its sidecar, and the common settings file that holds the value of the setting in the plugin-key form tty.assets.
-func grantFixture(t *testing.T, config, value string) {
+// the sidecar, and the common settings file that holds the value of the setting in the plugin-key form tty.assets.
+func grantFixture(t *testing.T, config, sidecar, value string) {
 	t.Helper()
 	files := map[string]string{
-		"plugins/installed.json": `{"format": 3, "plugins": {"tty": {"version": "0.1.0", "path": "plugins/tty/0.1.0", "enabled": true, "sidecars": {"@scope/sidecar-worker": "^0.1.0"}}},
-			"sidecars": {"@scope/sidecar-worker": {"version": "0.1.2", "path": "sidecars/scope-sidecar-worker/0.1.2/darwin-arm64"}}}`,
+		"plugins/installed.json": `{"format": 3, "plugins": {"tty": {"version": "0.1.0", "path": "plugins/tty/0.1.0", "enabled": true, "sidecars": {"@SIDECAR@": "^0.1.0"}}},
+			"sidecars": {"@SIDECAR@": {"version": "0.1.2", "path": "@PATH@"}}}`,
 		"plugins/tty/0.1.0/package.json": `{"name": "@scope/plugin-tty"}`,
-		"plugins/tty/0.1.0/plugin.json": `{"id": "tty", "dependencies": {"@scope/sidecar-worker": "^0.1.0"},
+		"plugins/tty/0.1.0/plugin.json": `{"id": "tty", "dependencies": {"@SIDECAR@": "^0.1.0"},
 			"settings": [{"id": "main", "label": "Main", "description": "Main settings.", "sections": [{"id": "s", "label": "S",
 				"items": [{"component": "Folder", "key": "assets", "label": "Assets", "command": "assets.choose", "default": "~/assets", "scope": "global"}]}]}],
-			"grants": [{"sidecar": "@scope/sidecar-worker", "setting": "assets"}]}`,
+			"grants": [{"sidecar": "@SIDECAR@", "setting": "assets"}]}`,
 	}
 	if value != "" {
 		files["settings.json"] = `{"format": 1, "tty.assets": ` + value + `}`
@@ -26,6 +26,9 @@ func grantFixture(t *testing.T, config, value string) {
 		files["settings.json"] = `{"format": 1}`
 	}
 	for name, content := range files {
+		// The installed folder of a sidecar is sidecars/<name without @ and with / read as -, the version and the platform.
+		path := "sidecars/" + strings.ReplaceAll(strings.TrimPrefix(sidecar, "@"), "/", "-") + "/0.1.2/darwin-arm64"
+		content = strings.ReplaceAll(strings.ReplaceAll(content, "@PATH@", path), "@SIDECAR@", sidecar)
 		file := filepath.Join(config, name)
 		if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
 			t.Fatal(err)
@@ -67,7 +70,7 @@ func TestResolveGrantFolderNamesTheFolderOrRefusesIt(t *testing.T) {
 			value = `"` + config + `"`
 			c.want = "plugin tty grant assets: " + config + " is not grantable"
 		}
-		grantFixture(t, config, value)
+		grantFixture(t, config, "@scope/sidecar-worker", value)
 		got, err := resolveGrantFolder(config, "tty", "@scope/sidecar-worker", c.key)
 		want := c.want
 		if strings.HasPrefix(want, "plugin ") {

@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-28
+- F1230: The host sends a grant request with the granted folder as `root` and `grant: true`, to a sidecar that declares `grant: true`, without recording a session, owner or root for the surface. A page request through a grant resolves its folder through `resolveGrantFolder`, and a refusal fails the request with its text.
 - F1304-4-1: The web shortcut context reads the selected row of the project home and has no form key, so cmd+Backspace runs `core.home.confirm` with a row selected; the context builder moved from the page into `shortcut-conditions.js` as `shortcutContext`.
 - F1230: The host resolves the folder of a grant request: `resolveGrantFolder` reads the value of `<plugin>.<key>` in the common settings and refuses an undeclared grant, an unset folder, a value that is not an absolute or `~/` path, a value longer than 2048 characters, a path that is not a directory, and a folder that is not grantable. `docs/spec/sidecars.md` drops the host refusal of a `readBytes` larger than 32 MiB, which the sidecar already enforces, and names the sidecar in the grant declaration row.
 - F1362-7: The wailsv3, tauriv2 and gpuikit runtimes accept host.call documentCapture, and the gpuikit dispatch answers document_capture, so the host names of the Go and Rust hosts match.

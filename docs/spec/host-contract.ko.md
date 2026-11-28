@@ -892,6 +892,7 @@ fn invalid_json_closes_connection() {
 | `sidecars.view-send.grant-names-a-setting` | 비어 있지 않은 이름이 아닌 `grant`를 가진 view sidecar send는 `viewSidecarSend grant must be a non-empty name`으로 거부된다. 비어 있지 않은 `grant`를 가진 send는 setting key를 싣고, 없는 send는 project 요청이다. | all |
 | `sidecars.requests.resolves-grant-folder` | grant 요청은 공통 설정이 `<plugin>.<key>`로 가진 값의 실제 경로를 보낸다. 이때 grant가 그 sidecar에 대해 선언되어 있고, 값이 2048자 이하의 절대 경로 또는 `~/` 경로이며, 폴더를 grant할 수 있어야 한다([requests](sidecars.ko.md#요청)). | all |
 | `sidecars.requests.refuses-grant-folder` | [requests](sidecars.ko.md#요청)의 거부에 걸린 grant 요청은 그 거부 문구로 실패하며 sidecar에 아무것도 보내지 않는다. | all |
+| `sidecars.requests.sends-grant-root` | grant 요청은 `grant: true`를 선언한 sidecar에 지정된 폴더를 `root`와 `grant: true`로 보낸다. 이때 그 surface의 session을 시작·변경·종료하지 않으며, surface, owner, root를 기록하지 않는다. project 요청은 전과 같이 session을 유지한다. | all |
 | `sidecars.declaration.rejects-host-read-operations` | `hostReadOperations`가 있는 `sidecar.json`은 `<path of sidecar.json>: hostReadOperations is removed`로 거부된다. 그 사이드카는 선언되지 않고, 생성은 성공하며, 그 사이드카로 보내는 요청은 사이드카 이름과 그 이유를 밝히며 실패한다. | all |
 | `sidecars.declaration.invalid-sidecar-leaves-others-declared` | 올바른 sidecar 옆의 거부된 sidecar는 생성 때와 이후 선언 때 모두 올바른 sidecar를 선언된 채로 둔다. 올바른 sidecar에 대한 요청은 그 sidecar에 전달되고, 거부된 sidecar에 대한 요청은 `sidecar <name>: <path>: displayName is required`로 실패한다. | all |
 | `sidecars.declaration.persistent-requires-config-directory` | 설정 디렉터리가 없는 지속 전송은 생성을 실패시킨다. | all |

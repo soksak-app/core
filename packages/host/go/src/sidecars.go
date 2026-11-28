@@ -66,7 +66,9 @@ const sidecarMessageLimit = 64 << 20
 type sidecarRequest struct {
 	Surface string `json:"surface"`
 	Root    string `json:"root"`
-	Closed  bool   `json:"closed,omitempty"`
+	// Grant is true for a request that reads the folder of a folder grant (docs/spec/sidecars.md#requests).
+	Grant  bool `json:"grant,omitempty"`
+	Closed bool `json:"closed,omitempty"`
 	// Cids are the correlation identifiers of the inputs that this request continues (docs/spec/sidecars.md#messages).
 	Cids []string        `json:"cids,omitempty"`
 	Body json.RawMessage `json:"body,omitempty"`
@@ -801,11 +803,18 @@ func (c *Sidecars) sendAtRoot(owner SidecarOwner, name, surface, root string, bo
 	return c.sendAtRootGuarded(context.Background(), owner, name, surface, root, body, cids, nil)
 }
 func (c *Sidecars) sendAtRootGuarded(ctx context.Context, owner SidecarOwner, name, surface, root string, body json.RawMessage, cids []string, admit func() (func(), error)) error {
+	return c.sendRootGuarded(ctx, owner, name, surface, root, false, body, cids, admit)
+}
+
+// sendRootGuarded is sendAtRootGuarded for a request that reads through a folder grant when grant is true: the root is the granted
+// folder, the request carries the grant member, and the request neither starts nor changes the session of the surface
+// (docs/spec/sidecars.md#requests).
+func (c *Sidecars) sendRootGuarded(ctx context.Context, owner SidecarOwner, name, surface, root string, grant bool, body json.RawMessage, cids []string, admit func() (func(), error)) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
 	// The JSON serialization is done outside the mutex.
-	line, err := json.Marshal(sidecarRequest{Surface: surface, Root: root, Cids: cids, Body: body})
+	line, err := json.Marshal(sidecarRequest{Surface: surface, Root: root, Grant: grant, Cids: cids, Body: body})
 	if err != nil {
 		return fmt.Errorf("sidecar %s: %w", name, err)
 	}
@@ -856,11 +865,14 @@ func (c *Sidecars) sendAtRootGuarded(ctx context.Context, owner SidecarOwner, na
 	if c.stopped {
 		return fmt.Errorf("sidecars are stopped")
 	}
-	if existing, known := c.roots[surface]; known && existing != root {
+	if existing, known := c.roots[surface]; !grant && known && existing != root {
 		return fmt.Errorf("sidecar %s: surface %s mounted project differs from its retained session", name, surface)
 	}
 	if _, _, ok := c.declaration(name); !ok {
 		return c.undeclared(name)
+	}
+	if grant && !c.grants[name] {
+		return fmt.Errorf("sidecar %s: does not serve folder grant requests", name)
 	}
 	if other, ok := c.owners[surface]; ok && other != owner {
 		return fmt.Errorf("surface %s belongs to another window", surface)
@@ -888,7 +900,7 @@ func (c *Sidecars) sendAtRootGuarded(ctx context.Context, owner SidecarOwner, na
 	}
 	// processContext released c.mu: another request may have committed a
 	// different root for this same surface while the process started.
-	if existing, known := c.roots[surface]; known && existing != root {
+	if existing, known := c.roots[surface]; !grant && known && existing != root {
 		return fmt.Errorf("sidecar %s: surface %s mounted project differs from its retained session", name, surface)
 	}
 	if admit != nil {
@@ -905,24 +917,27 @@ func (c *Sidecars) sendAtRootGuarded(ctx context.Context, owner SidecarOwner, na
 	select {
 	case process.outbox <- queue(line, c.now()):
 		outdatedChanged = (started || !process.surfaces[surface] || c.owners[surface] == nil) && c.outdated(process)
-		process.surfaces[surface] = true
-		c.owners[surface] = owner
-		// A surface of a window that shows no project has no session to keep: no retain list can name it without a root.
-		if _, ok := c.roots[surface]; !ok && root != "" {
-			c.roots[surface] = root
-		}
+		// A grant request is sessionless: it records no surface, owner, root or persistent surface, so no close message follows it.
+		if !grant {
+			process.surfaces[surface] = true
+			c.owners[surface] = owner
+			// A surface of a window that shows no project has no session to keep: no retain list can name it without a root.
+			if _, ok := c.roots[surface]; !ok && root != "" {
+				c.roots[surface] = root
+			}
 
-		if process.closedSurfaces != nil {
-			delete(process.closedSurfaces, surface)
-		}
-		if process.persistent {
-			if c.persistentSurfaces == nil {
-				c.persistentSurfaces = map[string]map[string]bool{}
+			if process.closedSurfaces != nil {
+				delete(process.closedSurfaces, surface)
 			}
-			if c.persistentSurfaces[surface] == nil {
-				c.persistentSurfaces[surface] = map[string]bool{}
+			if process.persistent {
+				if c.persistentSurfaces == nil {
+					c.persistentSurfaces = map[string]map[string]bool{}
+				}
+				if c.persistentSurfaces[surface] == nil {
+					c.persistentSurfaces[surface] = map[string]bool{}
+				}
+				c.persistentSurfaces[surface][name] = true
 			}
-			c.persistentSurfaces[surface][name] = true
 		}
 		if len(cids) > 0 {
 			for range c.requests.add(name, surface, cids, monotonicNanos()) {

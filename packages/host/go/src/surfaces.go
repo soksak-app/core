@@ -901,7 +901,9 @@ func (lease *mountedSidecarLease) admit() (func(), error) {
 	}
 	return unlock, nil
 }
-func (s *Surfaces) sidecarSendContext(ctx context.Context, generation uint64, name, surface string, body json.RawMessage, cids []string) error {
+
+// A grant names the folder setting that the request reads through (docs/spec/sidecars.md#requests); nil is a project request.
+func (s *Surfaces) sidecarSendContext(ctx context.Context, generation uint64, name, surface string, body json.RawMessage, cids []string, grant *string) error {
 	if err := s.pendingImageDetachError(surface); err != nil {
 		return err
 	}
@@ -909,7 +911,17 @@ func (s *Surfaces) sidecarSendContext(ctx context.Context, generation uint64, na
 	if err != nil {
 		return err
 	}
-	return s.sidecars.sendAtRootGuarded(ctx, s, name, surface, lease.root, body, cids, lease.admit)
+	if grant == nil {
+		return s.sidecars.sendAtRootGuarded(ctx, s, name, surface, lease.root, body, cids, lease.admit)
+	}
+	s.mu.Lock()
+	plugin := s.surfacePlugins[surface]
+	s.mu.Unlock()
+	folder, err := resolveGrantFolder(s.sidecars.configDir, plugin, name, *grant)
+	if err != nil {
+		return err
+	}
+	return s.sidecars.sendRootGuarded(ctx, s, name, surface, folder, true, body, cids, lease.admit)
 }
 
 // sendViewSidecar never borrows a successor for an old source-bound request.
@@ -917,7 +929,7 @@ func (s *Surfaces) sendViewSidecar(ctx context.Context, req ViewSidecarSendReque
 	if origin, ok := viewSourceOf(ctx); req.Source == "" || req.Source != req.Surface || req.Generation == 0 || req.Generation > maxSourceGeneration || (ok && (origin.surface != req.Source || origin.generation != req.Generation)) {
 		return errors.New("surface-closed")
 	}
-	return s.sidecarSendContext(ctx, req.Generation, req.Sidecar, req.Source, req.Body, req.Cids)
+	return s.sidecarSendContext(ctx, req.Generation, req.Sidecar, req.Source, req.Body, req.Cids, req.Grant)
 }
 
 // windowSidecarSend is a separate window/background owner, never a view fallback.
