@@ -3,10 +3,86 @@
   "description": "The page forwards two status reads of one plugin status to the two tab surfaces that name them, and each reply is the value of the named surface.",
   "replay": false,
   "reason": "A forwarded request reaches a surface document that a window of the native host runs, and the Go producer runs no window (docs/spec/cases/page-wire/README.md#producer-runs).",
+  "variables": {
+    "generated-1": {
+      "type": "string",
+      "example": "b804bebe-e1d8-4422-890e-b3077514b683",
+      "source": "page"
+    }
+  },
   "steps": [
-    {"call":{"name":"exposureForward","payload":{"id":1,"surface":"tab-b","method":"status.get","params":{"name":"probe.lines","surface":"tab-b"}}}},
-    {"reply":{"result":{"result":{"screen":"tab-b"}}}},
-    {"call":{"name":"exposureForward","payload":{"id":2,"surface":"tab-a","method":"status.get","params":{"name":"probe.lines","surface":"tab-a"}}}},
-    {"reply":{"result":{"result":{"screen":"tab-a"}}}}
+    {
+      "call": {
+        "name": "exposureForward",
+        "payload": {
+          "id": 1,
+          "surface": "tab-b",
+          "method": "status.get",
+          "params": {
+            "name": "probe.lines",
+            "surface": "tab-b"
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "result": {
+            "screen": "tab-b"
+          }
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "exposureForward",
+        "payload": {
+          "id": 2,
+          "surface": "tab-a",
+          "method": "status.get",
+          "params": {
+            "name": "probe.lines",
+            "surface": "tab-a"
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "result": {
+            "screen": "tab-a"
+          }
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": 1791000000000456,
+              "mono_ns": 5000000789,
+              "start": "$generated-1",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "call",
+                "level": "debug",
+                "count": 2
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    }
   ]
 }

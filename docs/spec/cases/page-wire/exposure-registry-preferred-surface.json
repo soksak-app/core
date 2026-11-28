@@ -3,12 +3,119 @@
   "description": "The page forwards two command requests and an element request to the surfaces that the preference chooses.",
   "replay": false,
   "reason": "A forwarded request reaches a surface document that a window of the native host runs, and the Go producer runs no window (docs/spec/cases/page-wire/README.md#producer-runs).",
+  "variables": {
+    "generated-1": {
+      "type": "string",
+      "example": "c3a2d8a8-a320-48d2-9584-a5a5a5a196fa",
+      "source": "page"
+    }
+  },
   "steps": [
-    {"call":{"name":"exposureForward","payload":{"id":1,"surface":"tab-b","method":"command.run","params":{"name":"probe.send","params":{}}}}},
-    {"reply":{"result":{"result":"tab-b"}}},
-    {"call":{"name":"exposureForward","payload":{"id":2,"surface":"tab-a","method":"command.run","params":{"name":"probe.send","params":{}}}}},
-    {"reply":{"result":{"result":"tab-a"}}},
-    {"call":{"name":"exposureForward","payload":{"id":3,"surface":"tab-a","method":"element.rect","params":{"name":"probe.lines"}}}},
-    {"reply":{"result":{"result":{"x":1,"y":2,"width":3,"height":4}}}}
+    {
+      "call": {
+        "name": "exposureForward",
+        "payload": {
+          "id": 1,
+          "surface": "tab-b",
+          "method": "command.run",
+          "params": {
+            "name": "probe.send",
+            "params": {}
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "result": "tab-b"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "exposureForward",
+        "payload": {
+          "id": 2,
+          "surface": "tab-a",
+          "method": "command.run",
+          "params": {
+            "name": "probe.send",
+            "params": {}
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "result": "tab-a"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "exposureForward",
+        "payload": {
+          "id": 3,
+          "surface": "tab-a",
+          "method": "element.rect",
+          "params": {
+            "name": "probe.lines"
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "result": {
+            "x": 1,
+            "y": 2,
+            "width": 3,
+            "height": 4
+          }
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": 1791000000000456,
+              "mono_ns": 5000000789,
+              "start": "$generated-1",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "call",
+                "level": "warn",
+                "count": 1
+              }
+            },
+            {
+              "ts_us": 1791000000000456,
+              "mono_ns": 5000000789,
+              "start": "$generated-1",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "call",
+                "level": "debug",
+                "count": 2
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    }
   ]
 }

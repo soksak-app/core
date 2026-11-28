@@ -3,6 +3,13 @@
   "description": "The plugin page of the settings tab reads the plugin state of the host when the window starts, then reads the status of each account when the page shows, and draws the rows, the buttons and the row 새 계정 of the group 계정 from them.",
   "replay": false,
   "reason": "The account programs belong to a plugin that the Go producer does not install; the host tests of the account runs hold the replies (packages/host/go/src/account_run_test.go).",
+  "variables": {
+    "generated-1": {
+      "type": "string",
+      "example": "d9fc71f2-d9e4-4221-9e6b-a96bcc4e91a1",
+      "source": "page"
+    }
+  },
   "steps": [
     {
       "call": {
@@ -14,7 +21,8 @@
         "result": {
           "registry": null,
           "index": null,
-          "folders":1,"installed": {
+          "folders": 1,
+          "installed": {
             "plugins": {
               "agents": {
                 "version": "1.0.0",
@@ -169,6 +177,136 @@
             "stderr": false
           }
         }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "clock"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "ts_us": 1791000000000456,
+          "mono_ns": 5000000789
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "clock"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "ts_us": 1791000000000456,
+          "mono_ns": 5000000789
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "clock"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "ts_us": 1791000000000456,
+          "mono_ns": 5000000789
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "clock"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "ts_us": 1791000000000456,
+          "mono_ns": 5000000789
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "clock"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "ts_us": 1791000000000456,
+          "mono_ns": 5000000789
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": 1791000000000456,
+              "mono_ns": 5000000789,
+              "start": "$generated-1",
+              "level": "info",
+              "event": "workbench.log.clock",
+              "fields": {
+                "trip_us": 0,
+                "resolution_us": 1
+              }
+            },
+            {
+              "ts_us": 1791000000000456,
+              "mono_ns": 5000000789,
+              "start": "$generated-1",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "call",
+                "level": "debug",
+                "count": 16
+              }
+            },
+            {
+              "ts_us": 1791000000000456,
+              "mono_ns": 5000000789,
+              "start": "$generated-1",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "call",
+                "level": "warn",
+                "count": 3
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
       }
     }
   ],

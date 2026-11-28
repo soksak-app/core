@@ -2,6 +2,40 @@
   "name": "layout-failure-lines-placement-last",
   "description": "The layouts of the test hold their preparation in the compositor and send no call to the host, so the page sends no call.",
   "replay": true,
-  "variables": {},
-  "steps": []
+  "variables": {
+    "generated-1": {
+      "type": "string",
+      "example": "08d6e019-085f-4dad-b6c5-ce6d051a3132",
+      "source": "page"
+    }
+  },
+  "steps": [
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": 1791000000000456,
+              "mono_ns": 5000000789,
+              "start": "$generated-1",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "frame",
+                "level": "debug",
+                "count": 17
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    }
+  ]
 }

@@ -3,8 +3,74 @@
   "description": "The page forwards a command to the surface that the run names.",
   "replay": false,
   "reason": "A forwarded request reaches a surface document that a window of the native host runs, and the Go producer runs no window (docs/spec/cases/page-wire/README.md#producer-runs).",
+  "variables": {
+    "generated-1": {
+      "type": "string",
+      "example": "5cf689c5-20a5-44e0-ba5c-c1c846d0b8dd",
+      "source": "page"
+    }
+  },
   "steps": [
-    {"call":{"name":"exposureForward","payload":{"id":1,"surface":"tab-a","method":"command.run","params":{"name":"probe.send","params":{},"surface":"tab-a"}}}},
-    {"reply":{"result":{"result":"tab-a"}}}
+    {
+      "call": {
+        "name": "exposureForward",
+        "payload": {
+          "id": 1,
+          "surface": "tab-a",
+          "method": "command.run",
+          "params": {
+            "name": "probe.send",
+            "params": {},
+            "surface": "tab-a"
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "result": "tab-a"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": 1791000000000456,
+              "mono_ns": 5000000789,
+              "start": "$generated-1",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "call",
+                "level": "debug",
+                "count": 1
+              }
+            },
+            {
+              "ts_us": 1791000000000456,
+              "mono_ns": 5000000789,
+              "start": "$generated-1",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "call",
+                "level": "warn",
+                "count": 1
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    }
   ]
 }

@@ -95,17 +95,17 @@
     },
     "generated-1": {
       "type": "string",
-      "example": "p3b11bdc5-93b8-4162-aba4-6ef8bb0aa847.1",
+      "example": "p4bb8b802-ad82-4804-92a1-e6c9c83a8e57.1",
       "source": "page"
     },
     "notice-at-1": {
       "type": "string",
-      "example": "2026-11-28T22:18:21.997+09:00",
+      "example": "2026-11-28T23:42:12.535+09:00",
       "source": "page"
     },
     "generated-2": {
       "type": "string",
-      "example": "3b11bdc5-93b8-4162-aba4-6ef8bb0aa847",
+      "example": "4bb8b802-ad82-4804-92a1-e6c9c83a8e57",
       "source": "page"
     }
   },
@@ -737,6 +737,45 @@
           "root": "/work/here",
           "identity": "id"
         }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": 1791000000000100,
+              "mono_ns": 5000000100,
+              "start": "$generated-2",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "call",
+                "level": "info",
+                "count": 1
+              }
+            },
+            {
+              "ts_us": 1791000000000100,
+              "mono_ns": 5000000100,
+              "start": "$generated-2",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "call",
+                "level": "debug",
+                "count": 1
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
       }
     }
   ]

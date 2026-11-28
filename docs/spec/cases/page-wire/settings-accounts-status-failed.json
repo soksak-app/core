@@ -14,7 +14,8 @@
         "result": {
           "registry": null,
           "index": null,
-          "folders":1,"installed": {
+          "folders": 1,
+          "installed": {
             "plugins": {
               "agents": {
                 "version": "1.0.0",
@@ -287,6 +288,33 @@
       "reply": {
         "result": null
       }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": 1791000000000456,
+              "mono_ns": 5000000789,
+              "start": "$generated-1",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "call",
+                "level": "debug",
+                "count": 2
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
     }
   ],
   "filter": [
@@ -364,6 +392,11 @@
     "mono-ns-4": {
       "type": "integer",
       "example": 5000000804,
+      "source": "page"
+    },
+    "generated-1": {
+      "type": "string",
+      "example": "ed2e810b-dc9f-416f-89ad-26079d70a002",
       "source": "page"
     }
   }

@@ -3,12 +3,101 @@
   "description": "The page forwards a command, a watch and an unwatch that it starts itself, without an origin.",
   "replay": false,
   "reason": "A forwarded request reaches a surface document that a window of the native host runs, and the Go producer runs no window (docs/spec/cases/page-wire/README.md#producer-runs).",
+  "variables": {
+    "generated-1": {
+      "type": "string",
+      "example": "85e60a05-ca80-4e34-bb11-9fc866055897",
+      "source": "page"
+    }
+  },
   "steps": [
-    {"call":{"name":"exposureForward","payload":{"id":1,"surface":"tab-a","method":"command.run","params":{"name":"probe.send","params":{}}}}},
-    {"reply":{"result":{"result":null}}},
-    {"call":{"name":"exposureForward","payload":{"id":2,"surface":"tab-a","method":"status.watch","params":{"name":"probe.lines"}}}},
-    {"reply":{"result":{"result":null}}},
-    {"call":{"name":"exposureForward","payload":{"id":3,"surface":"tab-a","method":"status.unwatch","params":{"name":"probe.lines"}}}},
-    {"reply":{"result":{"result":null}}}
+    {
+      "call": {
+        "name": "exposureForward",
+        "payload": {
+          "id": 1,
+          "surface": "tab-a",
+          "method": "command.run",
+          "params": {
+            "name": "probe.send",
+            "params": {}
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "result": null
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "exposureForward",
+        "payload": {
+          "id": 2,
+          "surface": "tab-a",
+          "method": "status.watch",
+          "params": {
+            "name": "probe.lines"
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "result": null
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "exposureForward",
+        "payload": {
+          "id": 3,
+          "surface": "tab-a",
+          "method": "status.unwatch",
+          "params": {
+            "name": "probe.lines"
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "result": null
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": 1791000000000456,
+              "mono_ns": 5000000789,
+              "start": "$generated-1",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "call",
+                "level": "debug",
+                "count": 1
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    }
   ]
 }

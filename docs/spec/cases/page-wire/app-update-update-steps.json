@@ -3,13 +3,189 @@
   "description": "The page reads the candidate, stages it and applies the staged bundle.",
   "replay": false,
   "reason": "The stage and apply calls stage and apply an application bundle through the native host and its registry, which the Go producer does not run.",
-  "variables": {"op-cid":{"type":"string","example":"p5a0c9e7b-1f2d-4c3e-8b4a-6d7e8f901234.1","source":"page"}},
+  "variables": {
+    "op-cid": {
+      "type": "string",
+      "example": "p5a0c9e7b-1f2d-4c3e-8b4a-6d7e8f901234.1",
+      "source": "page"
+    },
+    "generated-2": {
+      "type": "string",
+      "example": "ae7ce220-65e8-4548-9363-cd77e8baf570",
+      "source": "page"
+    }
+  },
   "steps": [
-    {"call":{"name":"appUpdateState"}},
-    {"reply":{"result":{"version":"0.0.8","available":{"version":"0.0.9","release":{"url":"https://github.com/soksak-app/core/releases/download/v0.0.9/soksak-0.0.9-darwin-arm64-wailsv3.zip","sha256":"0000000000000000000000000000000000000000000000000000000000000000"}}}}},
-    {"call":{"name":"appUpdateStage","payload":{"version":"0.0.9"},"cids":["$op-cid"]}},
-    {"reply":{"result":{"bundle":"/config/updates/0.0.9/soksak.app"}}},
-    {"call":{"name":"appUpdateApply","payload":{"bundle":"/config/updates/0.0.9/soksak.app"},"cids":["$op-cid"]}},
-    {"reply":{"result":null}}
+    {
+      "call": {
+        "name": "appUpdateState"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "version": "0.0.8",
+          "available": {
+            "version": "0.0.9",
+            "release": {
+              "url": "https://github.com/soksak-app/core/releases/download/v0.0.9/soksak-0.0.9-darwin-arm64-wailsv3.zip",
+              "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+            }
+          }
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "appUpdateStage",
+        "payload": {
+          "version": "0.0.9"
+        },
+        "cids": [
+          "$op-cid"
+        ]
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "bundle": "/config/updates/0.0.9/soksak.app"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "appUpdateApply",
+        "payload": {
+          "bundle": "/config/updates/0.0.9/soksak.app"
+        },
+        "cids": [
+          "$op-cid"
+        ]
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "clock"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "ts_us": 1791000000000456,
+          "mono_ns": 5000000789
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "clock"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "ts_us": 1791000000000456,
+          "mono_ns": 5000000789
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "clock"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "ts_us": 1791000000000456,
+          "mono_ns": 5000000789
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "clock"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "ts_us": 1791000000000456,
+          "mono_ns": 5000000789
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "clock"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "ts_us": 1791000000000456,
+          "mono_ns": 5000000789
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": 1791000000000456,
+              "mono_ns": 5000000789,
+              "start": "$generated-2",
+              "level": "info",
+              "event": "workbench.log.clock",
+              "fields": {
+                "trip_us": 0,
+                "resolution_us": 1
+              }
+            },
+            {
+              "ts_us": 1791000000000456,
+              "mono_ns": 5000000789,
+              "start": "$generated-2",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "call",
+                "level": "info",
+                "count": 1
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    }
   ]
 }

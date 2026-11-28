@@ -3,12 +3,109 @@
   "description": "The page forwards commands of a plugin to the calling section surface, a tab surface and a section surface of a second registry.",
   "replay": false,
   "reason": "A forwarded request reaches a surface document that a window of the native host runs, and the Go producer runs no window (docs/spec/cases/page-wire/README.md#producer-runs).",
+  "variables": {
+    "generated-1": {
+      "type": "string",
+      "example": "7eac2fbe-7b70-4d3a-b559-89da3968292a",
+      "source": "page"
+    }
+  },
   "steps": [
-    {"call":{"name":"exposureForward","payload":{"id":1,"surface":"spc-aaaaaa/left/probe.tree","method":"command.run","params":{"name":"probe.send","params":{},"surface":"spc-aaaaaa/left/probe.tree","cids":[]}}}},
-    {"reply":{"result":{"result":"spc-aaaaaa/left/probe.tree"}}},
-    {"call":{"name":"exposureForward","payload":{"id":2,"surface":"tab-a","method":"command.run","params":{"name":"probe.send","params":{},"surface":"tab-a","cids":[]}}}},
-    {"reply":{"result":{"result":"tab-a"}}},
-    {"call":{"name":"exposureForward","payload":{"id":1,"surface":"spc-aaaaaa/left/probe.tree","method":"command.run","params":{"name":"probe.send","params":{},"surface":"spc-aaaaaa/left/probe.tree","cids":[]}}}},
-    {"reply":{"result":{"result":"spc-aaaaaa/left/probe.tree"}}}
+    {
+      "call": {
+        "name": "exposureForward",
+        "payload": {
+          "id": 1,
+          "surface": "spc-aaaaaa/left/probe.tree",
+          "method": "command.run",
+          "params": {
+            "name": "probe.send",
+            "params": {},
+            "surface": "spc-aaaaaa/left/probe.tree",
+            "cids": []
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "result": "spc-aaaaaa/left/probe.tree"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "exposureForward",
+        "payload": {
+          "id": 2,
+          "surface": "tab-a",
+          "method": "command.run",
+          "params": {
+            "name": "probe.send",
+            "params": {},
+            "surface": "tab-a",
+            "cids": []
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "result": "tab-a"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "exposureForward",
+        "payload": {
+          "id": 1,
+          "surface": "spc-aaaaaa/left/probe.tree",
+          "method": "command.run",
+          "params": {
+            "name": "probe.send",
+            "params": {},
+            "surface": "spc-aaaaaa/left/probe.tree",
+            "cids": []
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "result": "spc-aaaaaa/left/probe.tree"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": 1791000000000456,
+              "mono_ns": 5000000789,
+              "start": "$generated-1",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "call",
+                "level": "debug",
+                "count": 3
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    }
   ]
 }

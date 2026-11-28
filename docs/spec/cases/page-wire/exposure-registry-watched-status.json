@@ -3,14 +3,124 @@
   "description": "The page forwards a watch to a surface, sends each newer value of the surface to the host, and forwards the end of the watch.",
   "replay": false,
   "reason": "A forwarded request reaches a surface document that a window of the native host runs, and the Go producer runs no window (docs/spec/cases/page-wire/README.md#producer-runs).",
+  "variables": {
+    "generated-1": {
+      "type": "string",
+      "example": "b5f2d9a1-6aac-436f-8540-843212c3e105",
+      "source": "page"
+    }
+  },
   "steps": [
-    {"call":{"name":"exposureForward","payload":{"id":1,"surface":"tab-a","method":"status.watch","params":{"name":"probe.lines"}}}},
-    {"reply":{"result":{"result":null}}},
-    {"call":{"name":"exposureChanged","payload":{"name":"probe.lines","value":["a"]}}},
-    {"reply":{"result":null}},
-    {"call":{"name":"exposureChanged","payload":{"name":"probe.lines","value":["b"]}}},
-    {"reply":{"result":null}},
-    {"call":{"name":"exposureForward","payload":{"id":2,"surface":"tab-a","method":"status.unwatch","params":{"name":"probe.lines"}}}},
-    {"reply":{"result":{"result":null}}}
+    {
+      "call": {
+        "name": "exposureForward",
+        "payload": {
+          "id": 1,
+          "surface": "tab-a",
+          "method": "status.watch",
+          "params": {
+            "name": "probe.lines"
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "result": null
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "exposureChanged",
+        "payload": {
+          "name": "probe.lines",
+          "value": [
+            "a"
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "exposureChanged",
+        "payload": {
+          "name": "probe.lines",
+          "value": [
+            "b"
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "exposureForward",
+        "payload": {
+          "id": 2,
+          "surface": "tab-a",
+          "method": "status.unwatch",
+          "params": {
+            "name": "probe.lines"
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "result": null
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": 1791000000000456,
+              "mono_ns": 5000000789,
+              "start": "$generated-1",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "call",
+                "level": "debug",
+                "count": 2
+              }
+            },
+            {
+              "ts_us": 1791000000000456,
+              "mono_ns": 5000000789,
+              "start": "$generated-1",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "call",
+                "level": "warn",
+                "count": 2
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    }
   ]
 }

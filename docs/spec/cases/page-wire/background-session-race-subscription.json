@@ -100,12 +100,12 @@
     },
     "generated-1": {
       "type": "string",
-      "example": "tab-uim5y3",
+      "example": "tab-6xjfr3",
       "source": "page"
     },
     "generated-2": {
       "type": "string",
-      "example": "8bfd26ce-75a4-407f-a8f6-8c9e9e2402a2",
+      "example": "a77caa02-44e7-4b2c-94e6-949f73c6db18",
       "source": "page"
     }
   },
@@ -289,6 +289,33 @@
         "name": "surfaceFocus",
         "payload": {
           "surface": null
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": 1791000000000456,
+              "mono_ns": 5000000789,
+              "start": "$generated-2",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "input",
+                "level": "debug",
+                "count": 1
+              }
+            }
+          ]
         }
       }
     },

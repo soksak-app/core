@@ -49,6 +49,11 @@
       "type": "integer",
       "example": 5000000802,
       "source": "page"
+    },
+    "generated-1": {
+      "type": "string",
+      "example": "cf95db35-f5cb-4105-9b99-7be059a14803",
+      "source": "page"
     }
   },
   "steps": [
@@ -352,6 +357,33 @@
               "fields": {
                 "where": "settings account-id:agents",
                 "text": "이미 있는 식별자다."
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": 1791000000000456,
+              "mono_ns": 5000000789,
+              "start": "$generated-1",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "call",
+                "level": "debug",
+                "count": 5
               }
             }
           ]

@@ -3,19 +3,546 @@
   "description": "The page updates the plugins db and tty one after the other, and the update of tty is refused; then the page reads a state without an update.",
   "replay": false,
   "reason": "pluginsState and the plugin operations read and change the installed plugins of the configuration directory and its registry, which the Go producer builds no state for (docs/spec/cases/page-wire/README.md#limits).",
-  "variables": {"op-cid-1":{"type":"string","example":"p5a0c9e7b-1f2d-4c3e-8b4a-6d7e8f901231.1","source":"page"},"op-cid-2":{"type":"string","example":"p5a0c9e7b-1f2d-4c3e-8b4a-6d7e8f901232.1","source":"page"}},
+  "variables": {
+    "op-cid-1": {
+      "type": "string",
+      "example": "p5a0c9e7b-1f2d-4c3e-8b4a-6d7e8f901231.1",
+      "source": "page"
+    },
+    "op-cid-2": {
+      "type": "string",
+      "example": "p5a0c9e7b-1f2d-4c3e-8b4a-6d7e8f901232.1",
+      "source": "page"
+    },
+    "generated-3": {
+      "type": "string",
+      "example": "b7bdf46e-4d8f-4e67-b958-ca22994d6d08",
+      "source": "page"
+    }
+  },
   "steps": [
-    {"call":{"name":"pluginsState"}},
-    {"reply":{"result":{"core":"0.0.24","registry":"file:///registry/index.json","index":{"plugins":[{"id":"tty","package":"plugin-tty","name":"Terminal","description":"Terminal 설명.","maker":"soksak","categories":[],"updated":"2026-11-01", "installs": 7,"versions":[{"version":"0.1.0","engines":{"soksak":"*"},"sidecars":{},"plugins":{}},{"version":"0.10.0","engines":{"soksak":"*"},"sidecars":{},"plugins":{}},{"version":"0.9.0","engines":{"soksak":"*"},"sidecars":{},"plugins":{}}]},{"id":"db","package":"plugin-db","name":"DB","description":"DB 설명.","maker":"soksak","categories":[],"updated":"2026-11-01", "installs": 7,"versions":[{"version":"2.0.0","engines":{"soksak":"*"},"sidecars":{},"plugins":{}}]},{"id":"off","package":"plugin-off","name":"Off","description":"Off 설명.","maker":"soksak","categories":[],"updated":"2026-11-01", "installs": 7,"versions":[{"version":"1.0.0","engines":{"soksak":"*"},"sidecars":{},"plugins":{}}]}],"revoked":{"plugins":[],"sidecars":[],"core":[]}},"folders":2,"installed":{"format":2,"plugins":{"tty":{"version":"0.1.0","enabled":true,"sidecars":{}},"db":{"version":"1.0.0","enabled":true,"sidecars":{}}},"sidecars":{}}}}},
-    {"call":{"name":"pluginsRun","payload":{"action":"update","plugin":"db"},"cids":["$op-cid-1"]}},
-    {"reply":{"result":{"plugin":{"version":"1.0.0","enabled":true,"sidecars":{}},"sidecars":{}}}},
-    {"call":{"name":"pluginsState"}},
-    {"reply":{"result":{"core":"0.0.24","registry":"file:///registry/index.json","index":{"plugins":[{"id":"tty","package":"plugin-tty","name":"Terminal","description":"Terminal 설명.","maker":"soksak","categories":[],"updated":"2026-11-01", "installs": 7,"versions":[{"version":"0.1.0","engines":{"soksak":"*"},"sidecars":{},"plugins":{}},{"version":"0.10.0","engines":{"soksak":"*"},"sidecars":{},"plugins":{}},{"version":"0.9.0","engines":{"soksak":"*"},"sidecars":{},"plugins":{}}]},{"id":"db","package":"plugin-db","name":"DB","description":"DB 설명.","maker":"soksak","categories":[],"updated":"2026-11-01", "installs": 7,"versions":[{"version":"2.0.0","engines":{"soksak":"*"},"sidecars":{},"plugins":{}}]},{"id":"off","package":"plugin-off","name":"Off","description":"Off 설명.","maker":"soksak","categories":[],"updated":"2026-11-01", "installs": 7,"versions":[{"version":"1.0.0","engines":{"soksak":"*"},"sidecars":{},"plugins":{}}]}],"revoked":{"plugins":[],"sidecars":[],"core":[]}},"folders":2,"installed":{"format":2,"plugins":{"tty":{"version":"0.1.0","enabled":true,"sidecars":{}},"db":{"version":"1.0.0","enabled":true,"sidecars":{}}},"sidecars":{}}}}},
-    {"call":{"name":"pluginsRun","payload":{"action":"update","plugin":"tty"},"cids":["$op-cid-2"]}},
-    {"reply":{"error":"plugin tty cannot be updated"}},
-    {"call":{"name":"pluginsState"}},
-    {"reply":{"result":{"core":"0.0.24","registry":"file:///registry/index.json","index":{"plugins":[{"id":"tty","package":"plugin-tty","name":"Terminal","description":"Terminal 설명.","maker":"soksak","categories":[],"updated":"2026-11-01", "installs": 7,"versions":[{"version":"0.1.0","engines":{"soksak":"*"},"sidecars":{},"plugins":{}},{"version":"0.10.0","engines":{"soksak":"*"},"sidecars":{},"plugins":{}},{"version":"0.9.0","engines":{"soksak":"*"},"sidecars":{},"plugins":{}}]},{"id":"db","package":"plugin-db","name":"DB","description":"DB 설명.","maker":"soksak","categories":[],"updated":"2026-11-01", "installs": 7,"versions":[{"version":"2.0.0","engines":{"soksak":"*"},"sidecars":{},"plugins":{}}]},{"id":"off","package":"plugin-off","name":"Off","description":"Off 설명.","maker":"soksak","categories":[],"updated":"2026-11-01", "installs": 7,"versions":[{"version":"1.0.0","engines":{"soksak":"*"},"sidecars":{},"plugins":{}}]}],"revoked":{"plugins":[],"sidecars":[],"core":[]}},"folders":2,"installed":{"format":2,"plugins":{"tty":{"version":"0.1.0","enabled":true,"sidecars":{}},"db":{"version":"1.0.0","enabled":true,"sidecars":{}}},"sidecars":{}}}}},
-    {"call":{"name":"pluginsState"}},
-    {"reply":{"result":{"core":"0.0.24","registry":"file:///registry/index.json","index":{"plugins":[{"id":"tty","package":"plugin-tty","name":"Terminal","description":"Terminal 설명.","maker":"soksak","categories":[],"updated":"2026-11-01", "installs": 7,"versions":[{"version":"0.1.0","engines":{"soksak":"*"},"sidecars":{},"plugins":{}},{"version":"0.10.0","engines":{"soksak":"*"},"sidecars":{},"plugins":{}},{"version":"0.9.0","engines":{"soksak":"*"},"sidecars":{},"plugins":{}}]},{"id":"db","package":"plugin-db","name":"DB","description":"DB 설명.","maker":"soksak","categories":[],"updated":"2026-11-01", "installs": 7,"versions":[{"version":"2.0.0","engines":{"soksak":"*"},"sidecars":{},"plugins":{}}]},{"id":"off","package":"plugin-off","name":"Off","description":"Off 설명.","maker":"soksak","categories":[],"updated":"2026-11-01", "installs": 7,"versions":[{"version":"1.0.0","engines":{"soksak":"*"},"sidecars":{},"plugins":{}}]}],"revoked":{"plugins":[],"sidecars":[],"core":[]}},"folders":1,"installed":{"format":2,"plugins":{"tty":{"version":"0.10.0","enabled":true,"sidecars":{}}},"sidecars":{}}}}}
+    {
+      "call": {
+        "name": "pluginsState"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "core": "0.0.24",
+          "registry": "file:///registry/index.json",
+          "index": {
+            "plugins": [
+              {
+                "id": "tty",
+                "package": "plugin-tty",
+                "name": "Terminal",
+                "description": "Terminal 설명.",
+                "maker": "soksak",
+                "categories": [],
+                "updated": "2026-11-01",
+                "installs": 7,
+                "versions": [
+                  {
+                    "version": "0.1.0",
+                    "engines": {
+                      "soksak": "*"
+                    },
+                    "sidecars": {},
+                    "plugins": {}
+                  },
+                  {
+                    "version": "0.10.0",
+                    "engines": {
+                      "soksak": "*"
+                    },
+                    "sidecars": {},
+                    "plugins": {}
+                  },
+                  {
+                    "version": "0.9.0",
+                    "engines": {
+                      "soksak": "*"
+                    },
+                    "sidecars": {},
+                    "plugins": {}
+                  }
+                ]
+              },
+              {
+                "id": "db",
+                "package": "plugin-db",
+                "name": "DB",
+                "description": "DB 설명.",
+                "maker": "soksak",
+                "categories": [],
+                "updated": "2026-11-01",
+                "installs": 7,
+                "versions": [
+                  {
+                    "version": "2.0.0",
+                    "engines": {
+                      "soksak": "*"
+                    },
+                    "sidecars": {},
+                    "plugins": {}
+                  }
+                ]
+              },
+              {
+                "id": "off",
+                "package": "plugin-off",
+                "name": "Off",
+                "description": "Off 설명.",
+                "maker": "soksak",
+                "categories": [],
+                "updated": "2026-11-01",
+                "installs": 7,
+                "versions": [
+                  {
+                    "version": "1.0.0",
+                    "engines": {
+                      "soksak": "*"
+                    },
+                    "sidecars": {},
+                    "plugins": {}
+                  }
+                ]
+              }
+            ],
+            "revoked": {
+              "plugins": [],
+              "sidecars": [],
+              "core": []
+            }
+          },
+          "folders": 2,
+          "installed": {
+            "format": 2,
+            "plugins": {
+              "tty": {
+                "version": "0.1.0",
+                "enabled": true,
+                "sidecars": {}
+              },
+              "db": {
+                "version": "1.0.0",
+                "enabled": true,
+                "sidecars": {}
+              }
+            },
+            "sidecars": {}
+          }
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "pluginsRun",
+        "payload": {
+          "action": "update",
+          "plugin": "db"
+        },
+        "cids": [
+          "$op-cid-1"
+        ]
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "plugin": {
+            "version": "1.0.0",
+            "enabled": true,
+            "sidecars": {}
+          },
+          "sidecars": {}
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "pluginsState"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "core": "0.0.24",
+          "registry": "file:///registry/index.json",
+          "index": {
+            "plugins": [
+              {
+                "id": "tty",
+                "package": "plugin-tty",
+                "name": "Terminal",
+                "description": "Terminal 설명.",
+                "maker": "soksak",
+                "categories": [],
+                "updated": "2026-11-01",
+                "installs": 7,
+                "versions": [
+                  {
+                    "version": "0.1.0",
+                    "engines": {
+                      "soksak": "*"
+                    },
+                    "sidecars": {},
+                    "plugins": {}
+                  },
+                  {
+                    "version": "0.10.0",
+                    "engines": {
+                      "soksak": "*"
+                    },
+                    "sidecars": {},
+                    "plugins": {}
+                  },
+                  {
+                    "version": "0.9.0",
+                    "engines": {
+                      "soksak": "*"
+                    },
+                    "sidecars": {},
+                    "plugins": {}
+                  }
+                ]
+              },
+              {
+                "id": "db",
+                "package": "plugin-db",
+                "name": "DB",
+                "description": "DB 설명.",
+                "maker": "soksak",
+                "categories": [],
+                "updated": "2026-11-01",
+                "installs": 7,
+                "versions": [
+                  {
+                    "version": "2.0.0",
+                    "engines": {
+                      "soksak": "*"
+                    },
+                    "sidecars": {},
+                    "plugins": {}
+                  }
+                ]
+              },
+              {
+                "id": "off",
+                "package": "plugin-off",
+                "name": "Off",
+                "description": "Off 설명.",
+                "maker": "soksak",
+                "categories": [],
+                "updated": "2026-11-01",
+                "installs": 7,
+                "versions": [
+                  {
+                    "version": "1.0.0",
+                    "engines": {
+                      "soksak": "*"
+                    },
+                    "sidecars": {},
+                    "plugins": {}
+                  }
+                ]
+              }
+            ],
+            "revoked": {
+              "plugins": [],
+              "sidecars": [],
+              "core": []
+            }
+          },
+          "folders": 2,
+          "installed": {
+            "format": 2,
+            "plugins": {
+              "tty": {
+                "version": "0.1.0",
+                "enabled": true,
+                "sidecars": {}
+              },
+              "db": {
+                "version": "1.0.0",
+                "enabled": true,
+                "sidecars": {}
+              }
+            },
+            "sidecars": {}
+          }
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "pluginsRun",
+        "payload": {
+          "action": "update",
+          "plugin": "tty"
+        },
+        "cids": [
+          "$op-cid-2"
+        ]
+      }
+    },
+    {
+      "reply": {
+        "error": "plugin tty cannot be updated"
+      }
+    },
+    {
+      "call": {
+        "name": "pluginsState"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "core": "0.0.24",
+          "registry": "file:///registry/index.json",
+          "index": {
+            "plugins": [
+              {
+                "id": "tty",
+                "package": "plugin-tty",
+                "name": "Terminal",
+                "description": "Terminal 설명.",
+                "maker": "soksak",
+                "categories": [],
+                "updated": "2026-11-01",
+                "installs": 7,
+                "versions": [
+                  {
+                    "version": "0.1.0",
+                    "engines": {
+                      "soksak": "*"
+                    },
+                    "sidecars": {},
+                    "plugins": {}
+                  },
+                  {
+                    "version": "0.10.0",
+                    "engines": {
+                      "soksak": "*"
+                    },
+                    "sidecars": {},
+                    "plugins": {}
+                  },
+                  {
+                    "version": "0.9.0",
+                    "engines": {
+                      "soksak": "*"
+                    },
+                    "sidecars": {},
+                    "plugins": {}
+                  }
+                ]
+              },
+              {
+                "id": "db",
+                "package": "plugin-db",
+                "name": "DB",
+                "description": "DB 설명.",
+                "maker": "soksak",
+                "categories": [],
+                "updated": "2026-11-01",
+                "installs": 7,
+                "versions": [
+                  {
+                    "version": "2.0.0",
+                    "engines": {
+                      "soksak": "*"
+                    },
+                    "sidecars": {},
+                    "plugins": {}
+                  }
+                ]
+              },
+              {
+                "id": "off",
+                "package": "plugin-off",
+                "name": "Off",
+                "description": "Off 설명.",
+                "maker": "soksak",
+                "categories": [],
+                "updated": "2026-11-01",
+                "installs": 7,
+                "versions": [
+                  {
+                    "version": "1.0.0",
+                    "engines": {
+                      "soksak": "*"
+                    },
+                    "sidecars": {},
+                    "plugins": {}
+                  }
+                ]
+              }
+            ],
+            "revoked": {
+              "plugins": [],
+              "sidecars": [],
+              "core": []
+            }
+          },
+          "folders": 2,
+          "installed": {
+            "format": 2,
+            "plugins": {
+              "tty": {
+                "version": "0.1.0",
+                "enabled": true,
+                "sidecars": {}
+              },
+              "db": {
+                "version": "1.0.0",
+                "enabled": true,
+                "sidecars": {}
+              }
+            },
+            "sidecars": {}
+          }
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "pluginsState"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "core": "0.0.24",
+          "registry": "file:///registry/index.json",
+          "index": {
+            "plugins": [
+              {
+                "id": "tty",
+                "package": "plugin-tty",
+                "name": "Terminal",
+                "description": "Terminal 설명.",
+                "maker": "soksak",
+                "categories": [],
+                "updated": "2026-11-01",
+                "installs": 7,
+                "versions": [
+                  {
+                    "version": "0.1.0",
+                    "engines": {
+                      "soksak": "*"
+                    },
+                    "sidecars": {},
+                    "plugins": {}
+                  },
+                  {
+                    "version": "0.10.0",
+                    "engines": {
+                      "soksak": "*"
+                    },
+                    "sidecars": {},
+                    "plugins": {}
+                  },
+                  {
+                    "version": "0.9.0",
+                    "engines": {
+                      "soksak": "*"
+                    },
+                    "sidecars": {},
+                    "plugins": {}
+                  }
+                ]
+              },
+              {
+                "id": "db",
+                "package": "plugin-db",
+                "name": "DB",
+                "description": "DB 설명.",
+                "maker": "soksak",
+                "categories": [],
+                "updated": "2026-11-01",
+                "installs": 7,
+                "versions": [
+                  {
+                    "version": "2.0.0",
+                    "engines": {
+                      "soksak": "*"
+                    },
+                    "sidecars": {},
+                    "plugins": {}
+                  }
+                ]
+              },
+              {
+                "id": "off",
+                "package": "plugin-off",
+                "name": "Off",
+                "description": "Off 설명.",
+                "maker": "soksak",
+                "categories": [],
+                "updated": "2026-11-01",
+                "installs": 7,
+                "versions": [
+                  {
+                    "version": "1.0.0",
+                    "engines": {
+                      "soksak": "*"
+                    },
+                    "sidecars": {},
+                    "plugins": {}
+                  }
+                ]
+              }
+            ],
+            "revoked": {
+              "plugins": [],
+              "sidecars": [],
+              "core": []
+            }
+          },
+          "folders": 1,
+          "installed": {
+            "format": 2,
+            "plugins": {
+              "tty": {
+                "version": "0.10.0",
+                "enabled": true,
+                "sidecars": {}
+              }
+            },
+            "sidecars": {}
+          }
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": 1791000000000456,
+              "mono_ns": 5000000789,
+              "start": "$generated-3",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "call",
+                "level": "info",
+                "count": 2
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    }
   ]
 }

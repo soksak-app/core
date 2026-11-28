@@ -115,6 +115,11 @@
     "clock-mono-ns-5": {
       "type": "integer",
       "example": 5000000789
+    },
+    "generated-1": {
+      "type": "string",
+      "example": "9ba256af-c661-4418-a64d-2bc680f99861",
+      "source": "page"
     }
   },
   "steps": [
@@ -251,6 +256,33 @@
                 "class": "frame",
                 "level": "debug",
                 "count": 3
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": 1791000000000456,
+              "mono_ns": 5000000789,
+              "start": "$generated-1",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "call",
+                "level": "debug",
+                "count": 1
               }
             }
           ]
