@@ -2,6 +2,7 @@ package host
 
 import (
 	"context"
+	"strings"
 	"testing"
 
 	"github.com/soksak-app/core/packages/host/go/src/platform"
@@ -26,6 +27,17 @@ func TestAppearanceCallAnswersTheSystemMode(t *testing.T) {
 	}
 	if reply.Mode != "dark" {
 		t.Fatalf("Appearance mode = %q, want dark", reply.Mode)
+	}
+}
+
+// The call appearance of a host without the platform, such as the host of the page-wire producer without windows, returns an error
+// that names the appearance, and does not dereference the platform.
+func TestAppearanceCallRefusesAHostWithoutThePlatform(t *testing.T) {
+	previous := system
+	system = nil
+	t.Cleanup(func() { system = previous })
+	if _, err := (&Host{}).Appearance(context.Background()); err == nil || !strings.HasPrefix(err.Error(), "appearance:") {
+		t.Fatalf("Appearance without the platform returned %v, want an error that names appearance", err)
 	}
 }
 

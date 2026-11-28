@@ -22,9 +22,16 @@ pub fn reply(dark: bool) -> Reply {
     }
 }
 
-/// Answers the mode of the application appearance. The read is valid on the main thread only, so the caller runs it there.
+/// Answers the mode of the application appearance. The read is valid on the main thread only, so the caller runs it there. A host whose
+/// application has not started refuses the call, as the Go host does, because the read needs the started application.
 pub fn current() -> Result<Reply, String> {
-    Ok(reply(platform::current()?.application_appearance_dark()?))
+    if !crate::framework::started() {
+        return Err("appearance: the application is not started".into());
+    }
+    let dark = platform::current()
+        .and_then(|platform| platform.application_appearance_dark())
+        .map_err(|error| format!("appearance: {error}"))?;
+    Ok(reply(dark))
 }
 
 /// Starts the one observer of the application appearance through watch_appearance, and emits each change as the event

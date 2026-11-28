@@ -2,6 +2,7 @@
   "name": "settings-change-types-start",
   "description": "Recorded page calls, written by PAGE_WIRE_RECORD.",
   "replay": true,
+  "window": true,
   "variables": {
     "generated-1": {
       "type": "string",

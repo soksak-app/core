@@ -45,3 +45,12 @@ fn each_change_is_emitted_once_as_the_event_appearance() {
         vec![("appearance".to_string(), json!({"mode": "light"}))]
     );
 }
+
+// A host whose application has not started has no application appearance to read, so the call is refused with its text.
+#[test]
+fn current_refuses_a_host_whose_application_has_not_started() {
+    assert_eq!(
+        appearance::current(),
+        Err("appearance: the application is not started".to_string())
+    );
+}

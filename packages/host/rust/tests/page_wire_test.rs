@@ -20,6 +20,15 @@ use wire_replay::{CaseWriter, difference, examples};
 /// The folder of the cases, relative to the package of the host library.
 const CASES: &str = "../../../docs/spec/cases/page-wire";
 
+/// A project of the registry: its root names a string variable whose folder the producer creates, and each file is written there.
+#[derive(Deserialize)]
+struct Project {
+    id: String,
+    root: String,
+    #[serde(default)]
+    files: Map<String, Value>,
+}
+
 /// One case file. Its members are the members of the README table; an unknown member is refused.
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -37,6 +46,9 @@ struct Case {
     writer: Option<Writer>,
     #[serde(default)]
     variables: Map<String, Value>,
+    /// The projects of the registry that the producer registers before the steps (docs/spec/cases/page-wire/README.md#members).
+    #[serde(default)]
+    projects: Vec<Project>,
     steps: Vec<Step>,
 }
 
@@ -92,6 +104,14 @@ fn invoke(
     name: &str,
     payload: Option<Value>,
 ) -> Result<Value, String> {
+    // The call appearance takes no payload and answers the mode of the application appearance.
+    if name == "appearance" {
+        if payload.is_some() {
+            return Err("call appearance has a payload, the case records none".into());
+        }
+        return serde_json::to_value(soksak_host::appearance::current()?)
+            .map_err(|error| error.to_string());
+    }
     let Some(payload) = payload else {
         return Err(format!(
             "call {name} has 0 arguments, the case records one payload"
@@ -123,6 +143,54 @@ fn invoke(
             "the case calls {other}, which the producer does not run"
         )),
     }
+}
+
+/// Registers the projects of the case through the workspace request add, with the folder that the producer creates for each root and the
+/// identity that the platform gives the folder. The folders are returned so that they stay until the run ends.
+fn register_projects(case: &Case, workspace: &Workspace) -> Result<Vec<folder::Folder>, String> {
+    let mut folders = Vec::new();
+    for project in &case.projects {
+        let declared = project
+            .root
+            .strip_prefix('$')
+            .and_then(|name| case.variables.get(name))
+            .and_then(|spec| spec.get("type"))
+            .and_then(|ty| ty.as_str());
+        if declared != Some("string") {
+            return Err(format!(
+                "project {}: root {:?} must name a string variable",
+                project.id, project.root
+            ));
+        }
+        let directory = folder::Folder::new();
+        for (file, content) in &project.files {
+            if !Path::new(file)
+                .components()
+                .all(|part| matches!(part, std::path::Component::Normal(_)))
+            {
+                return Err(format!(
+                    "project {}: file {file:?} leaves the root",
+                    project.id
+                ));
+            }
+            let path = directory.path().join(file);
+            let parent = path.parent().unwrap_or(directory.path());
+            fs::create_dir_all(parent).map_err(|error| error.to_string())?;
+            fs::write(&path, content.to_string()).map_err(|error| error.to_string())?;
+        }
+        let root = directory
+            .path()
+            .to_str()
+            .ok_or("project folder is not UTF-8")?;
+        let resolved = soksak_host::projects::folder(root, directory.path())?;
+        let request = json!({
+            "kind": "add",
+            "project": { "id": project.id, "root": resolved.root, "identity": resolved.identity },
+        });
+        workspace.apply(serde_json::from_value(request).map_err(|error| error.to_string())?)?;
+        folders.push(directory);
+    }
+    Ok(folders)
 }
 
 fn run_case(name: &str, file: &Path) -> Result<(), String> {
@@ -184,6 +252,7 @@ fn run_case(name: &str, file: &Path) -> Result<(), String> {
     let writer = CaseWriter::start(case.writer.as_ref().is_some_and(|writer| writer.policy));
     let configuration = folder::Folder::new();
     let workspace = Workspace::new(configuration.path().into());
+    let _project_folders = register_projects(&case, &workspace)?;
     for (index, pair) in case.steps.chunks(2).enumerate() {
         let (Some(call), Some(reply)) = (&pair[0].call, &pair[1].reply) else {
             return Err(format!(
@@ -225,6 +294,19 @@ fn run_case(name: &str, file: &Path) -> Result<(), String> {
 }
 
 /// Runs each page-wire case of the folder with replay true, one after the other: the records of the host are process-wide.
+// The call appearance takes no payload: the producer answers it with the appearance reader, and a host whose application has not started
+// refuses it with the text of the reader.
+#[test]
+fn invoke_answers_the_appearance_call_without_a_payload() {
+    let writer = CaseWriter::start(false);
+    let configuration = folder::Folder::new();
+    let workspace = Workspace::new(configuration.path().into());
+    assert_eq!(
+        invoke(&writer.log, &workspace, "appearance", None),
+        Err("appearance: the application is not started".to_string())
+    );
+}
+
 // contract: page.wire.replays-recorded-cases
 #[test]
 fn every_page_wire_case_with_replay_true_gives_its_recorded_reply() {

@@ -348,6 +348,11 @@ impl<T: Send + Sync + 'static> std::ops::Deref for State<T> {
 /// The framework that the first [`AppHandle`] received.
 static FRAMEWORK: std::sync::OnceLock<Arc<dyn Framework>> = std::sync::OnceLock::new();
 
+/// Reports whether the application has started, which the first [`AppHandle`] marks by receiving the framework.
+pub fn started() -> bool {
+    FRAMEWORK.get().is_some()
+}
+
 /// The application name of the framework (see [`Framework::application_name`]).
 pub fn application_name() -> &'static str {
     FRAMEWORK

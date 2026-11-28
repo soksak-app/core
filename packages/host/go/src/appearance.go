@@ -52,6 +52,10 @@ func WatchSystemAppearance(changed func(dark bool)) error {
 
 // Appearance answers the mode of the application appearance (docs/spec/hosts.md#application-appearance).
 func (h *Host) Appearance(ctx context.Context) (AppearanceReply, error) {
+	// The platform is set by the start of the application; a host without it has no application appearance to read.
+	if system == nil {
+		return AppearanceReply{}, fmt.Errorf("appearance: the application is not started")
+	}
 	dark, err := system.ApplicationAppearanceDark()
 	if err != nil {
 		return AppearanceReply{}, fmt.Errorf("appearance: %w", err)
