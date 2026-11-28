@@ -135,8 +135,8 @@ async function prepare(name, { projects: seeded = [PROJECT] } = {}) {
 }
 
 /** Starts the page over the case of a test: the settings and the project list connect to the host store. */
-async function start(name, { initialise = true } = {}) {
-  await prepare(name);
+async function start(name, { initialise = true, projects: seeded } = {}) {
+  await prepare(name, seeded === undefined ? {} : { projects: seeded });
   const store = new HostWorkspaceStore(host);
   await startPageStores(store, projects);
   wire.markStart();
@@ -214,6 +214,8 @@ test("a flush writes the window geometry only when it changed", async () => {
   await projects.flush();
   await projects.flush();
   assert.deepEqual(geometryPatches(), [{ x: 1, y: 2, width: 300, height: 200 }], "an unchanged geometry was written again");
+  // The window is resized, which the test declares as the change of its window state.
+  wire.change({ geometry: { x: 1, y: 2, width: 320, height: 200 } });
   await projects.flush();
   assert.equal(geometryPatches().length, 2, "a changed geometry was not written");
   await wire.finish();
@@ -672,8 +674,13 @@ test("a project close that waits names each awaited step it started and has not 
   await wire.finish();
 });
 
+// The project of another window, which the test changes through the host.
+const OTHER = {
+  id: "prj-other", root: "/work/other", identity: "2:2", title: "other", color: "#000", named: 2,
+  activeSpaceId: "spc-other", spaces: [{ id: "spc-other", title: "SPACE1", layout: { state: { root: { card: "main" }, name: "other" } } }], settings: {},
+};
 test("a registry read after the write of this window draws nothing, and a read that finds a change draws once", { timeout: 5000 }, async () => {
-  await start("projects-switch-registry-draws");
+  await start("projects-switch-registry-draws", { projects: [structuredClone(PROJECT), structuredClone(OTHER)] });
   await projects.activate(PROJECT.id);
   await projects.flush();
   // The host answers each write with workspace-changed, and the window reads the registry for each of them.
@@ -694,12 +701,14 @@ test("a registry read after the write of this window draws nothing, and a read t
     assert.ok(projects.active().spaces.some((item) => item.id === space.id));
 
     // Another window renames the project prj-other.
+    wire.change({ projects: [structuredClone(PROJECT), { ...structuredClone(OTHER), title: "renamed elsewhere" }] });
     wire.deliverNotice({ event: "workspace-changed" });
     await projects.idle();
     assert.equal(draws, 2, "the title that another window changed");
     assert.equal(projects.all().find((item) => item.id === "prj-other").title, "renamed elsewhere");
 
     // Another window opens the project prj-other.
+    wire.change({ open: [OTHER.id] });
     wire.deliverNotice({ event: "workspace-changed" });
     await projects.idle();
     assert.equal(draws, 3, "the project that another window opened");
