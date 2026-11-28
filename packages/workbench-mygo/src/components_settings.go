@@ -628,7 +628,8 @@ func (s *Shell) drawSettingsBody(c *ui.Context, model *settingsModel, width floa
 		// packages/workbench/app.css does.
 		ui.Column(c).FillWidth().Padding(pane.paneTop, pane.paneX, pane.paneBottom, pane.paneX).Children(func() {
 			for index, group := range model.groups {
-				s.drawSettingsGroup(c, group, pane, index == len(model.groups)-1, group.name == w.revealGroup)
+				// Only a group that core.settings-tab.nav names is revealed; the card of a plugin has no name, which no request names.
+				s.drawSettingsGroup(c, group, pane, index == len(model.groups)-1, w.revealGroup != "" && group.name == w.revealGroup)
 			}
 		})
 	})

@@ -319,6 +319,33 @@ func TestThePositionOfThePaneHoldsUntilAnotherPageShows(t *testing.T) {
 	}
 }
 
+// The first group of a plugin page, the card of the plugin, has no name. With no group to reveal, no group of the page is revealed, so
+// the pane keeps the position that the wheel gives it (docs/spec/settings.md#menu).
+func TestAPluginPageKeepsThePositionOfTheWheel(t *testing.T) {
+	f := startedShell(t, acme())
+	f.runQuiet("core.settings.open", nil)
+	f.runQuiet("core.settings-tab.plugin", map[string]any{"plugin": "acme"})
+	f.settle()
+	pane, ok := exposedNode(f.tester.ElementTree(), "core.settings-tab.pane", "")
+	if !ok {
+		t.Fatal("no pane of the settings tab")
+	}
+	f.tester.Scroll(pane.Bounds.X+pane.Bounds.W/2, pane.Bounds.Y+pane.Bounds.H/2, 0, 200)
+	f.settle()
+	value, err := f.shell.Registry().Read("core.settings-tab")
+	if err != nil {
+		t.Fatal(err)
+	}
+	text, _ := json.Marshal(value)
+	var status struct{ Scroll float64 }
+	if err := json.Unmarshal(text, &status); err != nil {
+		t.Fatal(err)
+	}
+	if status.Scroll != 200 {
+		t.Fatalf("the wheel scrolled the plugin page by 200 and the pane stands at %v", status.Scroll)
+	}
+}
+
 func TestTheProjectScopeShowsTheFolderAndResetsAnOverride(t *testing.T) {
 	f := openedShell(t)
 	f.click("core.chrome.settings", "")

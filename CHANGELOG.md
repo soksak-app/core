@@ -6,6 +6,7 @@
 ## 2026-11-28
 - F1339: The section references of the checklists, the changelogs and the plugin specification name existing anchors, and a reference followed by a Korean particle is a code span, which the document check of the kit requires.
 
+- F1340: The mygo settings pane keeps the position that the wheel gives a plugin page; only a group that `core.settings-tab.nav` names is scrolled into view.
 - F1290-5-1-4: The mygo settings pane ends 56 points below its last row at the end of the scroll, the declared `set-pane-pad-b`, as the web pane does.
 
 - F1290-5-1-3: The enabled-plugin dot of the settings menu is the element `core.settings-tab.dot` at `set-dot`, 6 points, in both hosts.
