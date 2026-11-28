@@ -1,4 +1,4 @@
-// The chips of Browse are 전체 and the ten plugin categories in the order of the design, each with its count; 전체 is on by default,
+// The chips of Browse are All and the ten plugin categories in the order of the design, each with its count; All is on by default,
 // a category without a row is disabled, and the command core.settings-tab.browse {category} refuses a value that is not a choice
 // (docs/spec/settings.md#browse).
 import assert from "node:assert/strict";

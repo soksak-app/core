@@ -303,7 +303,7 @@ function browseRows() {
     && (maker === "all" || (maker === "official") === (row.maker === "soksak"))
     // default: a row field without text contributes no text to the search.
     && (query === "" || [row.name, row.id, row.package, row.description, row.maker].some((text) => String(text ?? "").toLowerCase().includes(query))));
-  // A chip counts the rows of its category among the rows that the other filters keep; 전체 counts all of them.
+  // A chip counts the rows of its category among the rows that the other filters keep; All counts all of them.
   const inCategory = (row, category) => category === "all" || (row.categories ?? []).includes(category);
   const counts = Object.fromEntries(BROWSE_CATEGORIES.map((category) => [category, base.filter((row) => inCategory(row, category)).length]));
   const matched = base.filter((row) => inCategory(row, state.browse.category));
@@ -367,7 +367,7 @@ function installsLabel(count) {
   return `${(count / 1000).toFixed(count >= 10000 ? 0 : 1)}k`;
 }
 
-/** BrowseHead: the search and the select 정렬, the chips of the categories with their counts, and the segment of the maker, the switch and
+/** BrowseHead: the search and the select Sort, the chips of the categories with their counts, and the segment of the maker, the switch and
  * the count line (docs/spec/settings.md#browse). */
 function browseHead(all, shown, counts, command) {
   const hide = state.browse.hideInstalled;
@@ -414,7 +414,7 @@ export function versionText(item) {
 /** The meta line of a row of Browse: the category labels of the registry entry, its maker and its update date; a part without a value is left out
  * (docs/spec/settings.md#browse). */
 function browseMetaOf(item) {
-  // The category labels show only while the chip 전체 is chosen (docs/spec/settings.md#browse).
+  // The category labels show only while the chip All is chosen (docs/spec/settings.md#browse).
   const categories = state.browse.category === "all" ? (item.categories ?? []).map(categoryLabel).join(", ") : "";
   const installs = item.installs === null || item.installs === undefined ? "" : `설치 ${installsLabel(item.installs)}`;
   const updated = item.updated ? `업데이트 ${dayLabel(updateDay(item.updated), Date.now())}` : "";
@@ -558,7 +558,7 @@ function settingsGroups(unit) {
   return pages.flatMap((page) => declaredPage(page, { plugin: unit.id }));
 }
 
-/** The rows of the group 계정 of one plugin: a row for each account, and the row of the new account (docs/spec/settings.md#plugin-page). */
+/** The rows of the group Account of one plugin: a row for each account, and the row of the new account (docs/spec/settings.md#plugin-page). */
 function accountRows(plugin, listed, commands) {
   const draft = state.accounts[plugin] ?? { id: "", kind: null };
   const declared = pluginAccounts(plugin).accounts;
@@ -583,7 +583,7 @@ export function accountPluginRow(plugin, listed, commands) {
   return row({ label: pluginUnits().find((unit) => unit.id === plugin)?.name ?? plugin, control: list, wide: true, key: `account-list:${plugin}` });
 }
 
-/** The groups 계정 of the plugin page, one per plugin, each with its AccountList and the new account row (docs/spec/settings.md#plugin-page). */
+/** The groups Account of the plugin page, one per plugin, each with its AccountList and the new account row (docs/spec/settings.md#plugin-page). */
 export function accountsGroup(plugins) {
   return plugins.map((plugin) => section({ label: "계정", description: ACCOUNTS_DESCRIPTION, rows: accountRows(plugin, accounts.list(plugin), ACCOUNT_COMMANDS) }));
 }

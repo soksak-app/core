@@ -26,7 +26,7 @@ function themeRow() {
 }
 
 /**
- * The Folder of key: the stored path and the button 찾아보기 that runs command with the key and the scope, which stores the chosen folder
+ * The Folder of key: the stored path and the button Browse that runs command with the key and the scope, which stores the chosen folder
  * under the key (docs/spec/settings.md#controls).
  */
 export function folderControl(key, disabled, command = "core.settings.choose-folder") {

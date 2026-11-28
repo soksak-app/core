@@ -4,7 +4,7 @@ import { CATEGORY_LABELS, GLOBAL, defaults, overridden, scopedValue, settingProj
 import * as projects from "./projects.js";
 
 /** The page of the tab and its scope. The scope is project only while a project is selected (docs/spec/settings.md#page-head). */
-/** The choices of the chips of Browse: 전체 and the plugin categories in the order of categoryLabels (docs/spec/settings.md#browse). */
+/** The choices of the chips of Browse: All and the plugin categories in the order of categoryLabels (docs/spec/settings.md#browse). */
 export const BROWSE_CATEGORIES = ["all", ...Object.keys(CATEGORY_LABELS)];
 
 export const state = {

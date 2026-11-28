@@ -1,5 +1,5 @@
 // The update date of a registry entry shows as a relative day counted from the current day, in the forms of the project list:
-// 오늘, 어제, <n>일 전 within the last week, and <M>월 <D>일 for older days (docs/spec/settings.md#browse).
+// Today, Yesterday, <n> days ago within the last week, and <M>/<D> for older days (docs/spec/settings.md#browse).
 import assert from "node:assert/strict";
 import test from "node:test";
 import { startSettingsTab, openSettingsTab } from "./support/settings-tab-window.mjs";

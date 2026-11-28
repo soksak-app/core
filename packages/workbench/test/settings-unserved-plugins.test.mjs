@@ -1,5 +1,5 @@
 // The installed page of the settings tab draws a plugin that the window refused for a missing category through the host plugin state:
-// the row of cue shows the badge 필요한 플러그인 없음 (docs/spec/settings.md#plugins).
+// the row of cue shows the badge No plugin required (docs/spec/settings.md#plugins).
 import assert from "node:assert/strict";
 import test from "node:test";
 import { selectPageWire } from "@soksak/runtime";

@@ -1,5 +1,5 @@
-// The badges of a plugin row of the installed page follow its state: a row in the state reload shows the badge 창을 다시 불러오면 적용,
-// and a row whose installed version is newer than the published one shows the badge 개발 빌드 (docs/spec/settings.md#plugins).
+// The badges of a plugin row of the installed page follow its state: a row in the state reload shows the badge Applies on window reload,
+// and a row whose installed version is newer than the published one shows the badge Development build (docs/spec/settings.md#plugins).
 import assert from "node:assert/strict";
 import test from "node:test";
 import { startSettingsTab } from "./support/settings-tab-window.mjs";

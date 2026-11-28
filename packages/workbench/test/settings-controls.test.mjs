@@ -52,12 +52,12 @@ test("every setting form of the common scope is drawn with its one control", asy
   const font = await controlOf("font");
   assert.equal(font.name, "core.settings-tab.choice");
   assert.equal(font.options.length, settings.FONTS.length, "the font choice has one option per font");
-  // The mode is a select box of its three declared choices, dark, light and 시스템 따름 (docs/spec/settings.md#pages).
+  // The mode is a select box of its three declared choices, dark, light and Follow system (docs/spec/settings.md#pages).
   const mode = await controlOf("mode");
   assert.equal(mode.name, "core.settings-tab.choice", "mode is not drawn by the choice control");
   assert.deepEqual(mode.options, ["dark", "light", "system"], "mode is not a select box of its three values");
   assert.deepEqual(settings.CHOICES.fullRule, ["under", "over", "none"]);
-  // The page 동작 has no card auto-arrange setting, because the design shows none: no control of the page names the key.
+  // The page Behavior has no card auto-arrange setting, because the design shows none: no control of the page names the key.
   await ctx.run("core.settings-tab.nav", { page: "behavior" });
   assert.equal((await controls()).some((item) => item.key === "cardArrange"), false, "the page 동작 draws a cardArrange control");
   assert.equal("cardArrange" in settings.CHOICES, false, "the choices name cardArrange");

@@ -1,4 +1,4 @@
-// The identifier field of the row 새 계정 of the plugin page of the settings tab shows the error of an identifier outside the form and of an
+// The identifier field of the row New account of the plugin page of the settings tab shows the error of an identifier outside the form and of an
 // identifier that an account holds under the field, with the warn icon, through the error display path, which writes the record of each error
 // once (docs/spec/plugins.md#accounts, docs/spec/settings.md#controls). The host calls are answered by the page-wire case settings-accounts-id-error.
 import assert from "node:assert/strict";

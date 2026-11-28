@@ -1674,7 +1674,7 @@
   white-space: nowrap;
 }
 
-/* The lines of Browse: the search with the select 정렬, the category chips, and the segment of the maker with the switch and the count
+/* The lines of Browse: the search with the select Sort, the category chips, and the segment of the maker with the switch and the count
    (docs/spec/settings.md#browse). */
 .set-browse-top {
   display: flex;

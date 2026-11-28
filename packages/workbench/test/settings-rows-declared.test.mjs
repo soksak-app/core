@@ -1,5 +1,5 @@
 // The setting rows of the core pages are the items of the sections of settingsPages, the one declaration of the pages, so the search,
-// the page 동작 and the groups of core.settings-tab.nav name what the pages draw (docs/spec/settings.md#search).
+// the page Behavior and the groups of core.settings-tab.nav name what the pages draw (docs/spec/settings.md#search).
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";

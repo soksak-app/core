@@ -1,5 +1,5 @@
-// A plugin row of Installed shows the badge of its state: 필요한 플러그인 없음 for requires, 창을 다시 불러오면 적용 for reload, 불러오지 못함
-// for refused, and 개발 빌드 for an installed version newer than the newest published one (docs/spec/settings.md#plugins).
+// A plugin row of Installed shows the badge of its state: No plugin required for requires, Applies on window reload for reload, Not loaded
+// for refused, and Development build for an installed version newer than the newest published one (docs/spec/settings.md#plugins).
 import assert from "node:assert/strict";
 import test from "node:test";
 import { startSettingsTab } from "./support/settings-tab-window.mjs";

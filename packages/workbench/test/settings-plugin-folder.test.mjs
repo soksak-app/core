@@ -1,4 +1,4 @@
-// A Folder of a plugin page shows the stored path of its key and the button 찾아보기, which runs the item command with the stored key and
+// A Folder of a plugin page shows the stored path of its key and the button Browse, which runs the item command with the stored key and
 // the scope; the store keeps an absolute path or a path that starts with ~/ (docs/spec/settings.md#controls).
 import assert from "node:assert/strict";
 import test from "node:test";

@@ -27,6 +27,6 @@ test("a query matches the settings, the installed plugins and the catalog of the
 test("the table is read from the sections of settingsPages of the workbench declaration", () => {
   assert.equal(PAGES.length, 6);
   // The group Notifications has five rows, which replace the two problem toast rows of the earlier declaration, and the group Project folder has the folder row.
-  // The page 동작 has no group 카드 and no card arrange row, as the design shows none (F1314-1), so the declaration has 27 rows.
+  // The page Behavior has no group Cards and no card arrange row, as the design shows none (F1314-1), so the declaration has 27 rows.
   assert.equal(ALL_ROWS.length, 27);
 });

@@ -1,4 +1,4 @@
-// The installed list row of a plugin shows the badge `<id> 필요` for each id that its status needs lists, and the case
+// The installed list row of a plugin shows the badge `<id> Needs` for each id that its status needs lists, and the case
 // library-plugins-installed-needs has db installed with lone in its registry version, which is available and not installed
 // (docs/spec/settings.md#menu, docs/spec/installation.md#plugin-states).
 import assert from "node:assert/strict";
@@ -20,7 +20,7 @@ test("the installed list row of db shows the badge lone 필요 from its status n
   assert.deepEqual(badges.filter((text) => text.endsWith(" 필요")), ["lone 필요"]);
 });
 
-// A row whose status gives no needs list shows no 필요 badge, and a row that lists one id shows exactly that badge (docs/spec/settings.md#plugins).
+// A row whose status gives no needs list shows no Needs badge, and a row that lists one id shows exactly that badge (docs/spec/settings.md#plugins).
 const { pluginRow } = await import("../settings-plugins.js");
 // The commands of the declared InstalledList item of workbench.json, by position: install, update, enable, disable and open.
 const ROW_COMMANDS = ["core.plugins.install", "core.plugins.update", "core.plugins.enable", "core.plugins.disable", "core.settings-tab.plugin"];

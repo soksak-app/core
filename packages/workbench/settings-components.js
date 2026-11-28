@@ -288,7 +288,7 @@ const viewOf = (el) => el.ownerDocument.defaultView;
  * (docs/spec/settings.md#controls). ↑ and ↓ move the highlight, Enter chooses, Escape closes and Tab leaves; only a choice runs a command.
  * An option is [value, label] or [value, label, hint]; its press runs command with the value as valueName.
  */
-/** A line of controls that the page places as one control, such as the search and the select 정렬 of Browse (docs/spec/settings.md#browse). */
+/** A line of controls that the page places as one control, such as the search and the select Sort of Browse (docs/spec/settings.md#browse). */
 export function controlLine(nodes, className) {
   const box = element("div", className);
   box.append(...nodes);
@@ -486,9 +486,9 @@ export function text({ key, now = "", kind = "text", placeholder = null, maxLeng
 const inRange = (raw, min, max) => raw !== "" && Number.isInteger(Number(raw)) && Number(raw) >= min && Number(raw) <= max;
 
 /**
- * The secret row of a Text item with kind secret (docs/spec/settings.md#secret-settings): the masked field, the buttons 설정 and 지우기 and the
- * status core.settings.secret. The field has no command of its own: Enter and 설정 run core.settings.secret.set with the typed text as value,
- * and 지우기 runs core.settings.secret.clear. The page redraws the row when the state changes, which empties the field.
+ * The secret row of a Text item with kind secret (docs/spec/settings.md#secret-settings): the masked field, the buttons Set and Clear and the
+ * status core.settings.secret. The field has no command of its own: Enter and Set run core.settings.secret.set with the typed text as value,
+ * and Clear runs core.settings.secret.clear. The page redraws the row when the state changes, which empties the field.
  */
 export function secretField({ key, plugin, state, label = null, disabled = false }) {
   if (state !== null && state !== "set" && state !== "unset") throw new Error(`secret ${plugin}.${key} has the state ${state}, which is not set, unset or none`);

@@ -1,6 +1,6 @@
-// The page 동작 of the settings declares the groups, the rows and their descriptions that docs/spec/settings.md states, so a
+// The page Behavior of the settings declares the groups, the rows and their descriptions that docs/spec/settings.md states, so a
 // description that the spec does not state is not declared (docs/spec/settings.md#behavior). The design shows no group card and no
-// card auto-arrange choice on the page 동작, so the declaration names neither (docs/spec/settings.md#behavior).
+// card auto-arrange choice on the page Behavior, so the declaration names neither (docs/spec/settings.md#behavior).
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";

@@ -1,4 +1,4 @@
-// dayLabel names the day of a time as the project list does: 오늘, 어제, <n>일 전 within the last week, and <M>월 <D>일 for older days
+// dayLabel names the day of a time as the project list does: Today, Yesterday, <n> days ago within the last week, and <M>/<D> for older days
 // (docs/spec/settings.md#browse).
 import assert from "node:assert/strict";
 import test from "node:test";

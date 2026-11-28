@@ -1,5 +1,5 @@
 // The sets page is drawn from its declaration: the SetList item draws the set rows, the editor of the edited set under its row, and the button
-// 새 세트 last, with no group title (docs/spec/settings.md#sidebar-sets).
+// New set last, with no group title (docs/spec/settings.md#sidebar-sets).
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";

@@ -5,9 +5,9 @@
 const TONE_ICON = { ok: "badge-ok", warn: "badge-warn", err: null, neutral: null };
 
 /**
- * The label, tone and icon of the state badge of a setup part: a part in state error shows 오류 with tone err; a path part switched off
- * shows 사용 안 함 with tone neutral; a part in state ok shows 설치됨 with tone ok; a differing part shows 다름 with tone warn; a part with
- * reason absent shows 없음 with tone err. A state outside this table throws, so no row is drawn with a guessed badge.
+ * The label, tone and icon of the state badge of a setup part: a part in state error shows Error with tone err; a path part switched off
+ * shows Off with tone neutral; a part in state ok shows Installed with tone ok; a differing part shows Differs with tone warn; a part with
+ * reason absent shows None with tone err. A state outside this table throws, so no row is drawn with a guessed badge.
  */
 export function setupStateBadge(part) {
   const badge = (text, tone) => ({ text, tone, icon: TONE_ICON[tone] });

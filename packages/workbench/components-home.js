@@ -161,7 +161,7 @@ export function homeRowName({ title, projectId, open }) {
   return name;
 }
 
-/** The badge that shows the project is open: the shared Badge component in the acc tone (design: UI.badge("열림", "acc")). */
+/** The badge that shows the project is open: the shared Badge component in the acc tone (design: UI.badge("Open", "acc")). */
 export function homeRowBadge() {
   return badge("열림", "acc");
 }
