@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-28
+- F1290-5-1-13-1: workbench package files가 `setup-badge.js`를 나열하므로 host frontend staging이 더 이상 그 파일에서 멈추지 않는다.
 - F1259-5-2: mygo가 element tree가 담는 디자인 시트의 모든 컴포넌트 측정값을 그린다: control 모서리 6, Select padding 10, step 글리프 14, padding이 있는 Number 단위, Segmented option과 Theme swatch의 label 크기.
 - F1367-5: divider grab test가 factor 1의 첫 행으로 layout을 준비하므로, 그려진 commit이 두 번째 요청을 보내지 않는다.
 - F1367-2: settings와 거부된 push의 view-calls case가 page가 선언된 theme에서 보내는 theme token을 기록한다.

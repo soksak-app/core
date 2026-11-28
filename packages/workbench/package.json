@@ -114,6 +114,7 @@
     "plugin-apply.js",
     "operations.js",
     "plugin-operations.js",
+    "setup-badge.js",
     "setup-exposure.js",
     "accounts.js",
     "accounts-exposure.js",
