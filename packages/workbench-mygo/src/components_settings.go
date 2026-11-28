@@ -342,7 +342,8 @@ func (s *Shell) drawSwatch(c *ui.Context, control *SettingsControl, pane setting
 		// A hovered swatch takes the inset of the theme (.set-theme:hover background bg4).
 		button.Background(s.palette.Inset)
 	}
-	button.Column().Gap(pane.swatchGap).Padding(pane.swatchPad).Border(s.palette.BorderWidth, frame).Radius(pane.themeSwatchR).Label(control.Label).Children(func() {
+	// The swatch holds the size of its name, because the element tree folds the name into it.
+	button.Column().Gap(pane.swatchGap).Padding(pane.swatchPad).Border(s.palette.BorderWidth, frame).Radius(pane.themeSwatchR).Label(control.Label).FontSize(s.settingsText("set-text-xs")).Children(func() {
 		ui.Box(c).FillWidth().Height(pane.boxH).Background(ui.Hex(colors["bg"])).Border(pane.boxBorder, ui.Hex(colors["edge"])).Radius(pane.themeBoxR).Clip().Children(func() {
 			ui.Box(c).Absolute().Left(0).Top(0).Bottom(0).Width(pane.railW).Background(ui.Hex(colors["rail"]))
 			ui.Row(c).Absolute().Left(pane.pairLeft).Top(pane.pairInset).Right(pane.pairInset).Bottom(pane.pairInset).Gap(slit).Background(between).Children(func() {
@@ -407,7 +408,7 @@ func (s *Shell) drawSelect(c *ui.Context, control *SettingsControl, pane setting
 	}
 	// .select-field select:focus-visible: the focus color on the border, without an outline. The select has the width of its column
 	// and no minimum (min-width:0), so the label of a long choice is cut at its end and does not widen it.
-	trigger := selector.Trigger.ShowChildren().FocusRing(false).Clip().Row().Height(pane.fieldH).Padding(pane.fieldPadY, pane.arrowInset, pane.fieldPadY, pane.fieldPadX).Radius(s.radiusSmall()).Border(s.palette.BorderWidth, edge).Background(s.palette.Bg).AlignItems(ui.Center).Label(control.Label)
+	trigger := selector.Trigger.ShowChildren().FocusRing(false).Clip().Row().Height(pane.fieldH).Padding(pane.fieldPadY, pane.arrowInset, pane.fieldPadY, pane.inputPadX).Radius(pane.inputR).Border(s.palette.BorderWidth, edge).Background(s.palette.Bg).AlignItems(ui.Center).Label(control.Label)
 	// A side select has the width of its widest option; the select of a setting fills its column and cuts a long label at its end.
 	if width > 0 {
 		trigger.Width(width).Shrink(0)
@@ -1055,8 +1056,10 @@ func (s *Shell) segmentChoice(c *ui.Context, button ui.Element, label string, on
 	} else if button.Hovered() {
 		color = s.palette.Fg
 	}
-	button.Row().Padding(0, pane.segSide).Gap(pane.segLabelGap).Radius(pane.segR).AlignItems(ui.Center).Label(label).Children(func() {
-		text := ui.Text(c, label).NoWrap().Font(s.settingsFont()).FontSize(s.settingsText("set-text-sm")).TextColor(color)
+	// The button holds the size of its label, because the element tree folds the label into it.
+	size := s.settingsText("set-text-sm")
+	button.Row().Padding(0, pane.segSide).Gap(pane.segLabelGap).Radius(pane.segR).AlignItems(ui.Center).Label(label).FontSize(size).Children(func() {
+		text := ui.Text(c, label).NoWrap().Font(s.settingsFont()).FontSize(size).TextColor(color)
 		if on {
 			text.FontWeight(600)
 		}
@@ -1069,7 +1072,7 @@ func (s *Shell) segmentChoice(c *ui.Context, button ui.Element, label string, on
 // side of its label at set-text-sm (.set-btn--sm).
 func (s *Shell) buttonLook(variant string, primary, small bool, pane settingsPane) ButtonLook {
 	look := ButtonLook{Edge: s.palette.Edge, Fill: s.palette.Card, Ink: s.palette.Fg, Hover: s.palette.Inset,
-		Border: s.palette.BorderWidth, Radius: s.radiusSmall(), PadY: pane.fieldPadY, PadX: pane.buttonPadX, Gap: pane.btnGap, Text: s.settingsText("set-text"),
+		Border: s.palette.BorderWidth, Radius: pane.inputR, PadY: pane.fieldPadY, PadX: pane.buttonPadX, Gap: pane.btnGap, Text: s.settingsText("set-text"),
 		Weight: float32(s.options.Declared.ChromeNumber("set-btn-weight", ""))}
 	switch {
 	case primary:
@@ -1150,7 +1153,7 @@ func (s *Shell) drawStepper(c *ui.Context, control *SettingsControl, pane settin
 	s.binder.Control(c, control.Name, control.Command.Name, control.item())
 	// The box of the stepper is one input of the field height, exposed as core.settings-tab.stepper, and its buttons and its number fill it
 	// inside its border with no gap and no padding, as .set-stepper does (docs/spec/settings.md#controls).
-	box := s.exposedBox(c, "core.settings-tab.stepper", "", control.item()).Row().Shrink(0).Role(ui.RoleGroup).Label(control.Label).Height(pane.fieldH).AlignItems(ui.Stretch).Border(s.palette.BorderWidth, s.palette.Edge).Radius(s.radiusSmall()).Background(s.palette.Bg)
+	box := s.exposedBox(c, "core.settings-tab.stepper", "", control.item()).Row().Shrink(0).Role(ui.RoleGroup).Label(control.Label).Height(pane.fieldH).AlignItems(ui.Stretch).Border(s.palette.BorderWidth, s.palette.Edge).Radius(pane.inputR).Background(s.palette.Bg)
 	// A disabled stepper dims its box at the disabled opacity of an input, .set-stepper.is-disabled (docs/spec/settings.md#controls).
 	if control.Disabled {
 		box.DimDisabled(false).Opacity(float32(s.options.Declared.ChromeNumber("set-input-disabled-opacity", "")))
@@ -1160,8 +1163,11 @@ func (s *Shell) drawStepper(c *ui.Context, control *SettingsControl, pane settin
 		s.drawStepButton(c, control, "−", "down", value <= control.lo, down, pane)
 		s.drawStepNumber(c, control, pane)
 		// The unit in the small muted text (.set-unit-in).
+		// .set-unit-in: set-unit-in-pad-start before the unit and space-2 after it, then the rule line before the up step.
 		if control.unit != "" {
-			ui.Text(c, control.unit).NoWrap().FontSize(s.settingsText("set-text-xs")).TextColor(s.palette.Muted)
+			ui.Row(c).Shrink(0).AlignItems(ui.Center).Padding(0, pane.unitInPadR, 0, pane.unitInPadL).BorderWidth(0, s.palette.BorderWidth, 0, 0).BorderColor(s.palette.Rule).Children(func() {
+				ui.Text(c, control.unit).NoWrap().FontSize(s.settingsText("set-text-xs")).TextColor(s.palette.Muted)
+			})
 		}
 		s.drawStepButton(c, control, "+", "up", value >= control.hi, up, pane)
 	})
@@ -1215,8 +1221,10 @@ func (s *Shell) drawStepButton(c *ui.Context, control *SettingsControl, mark, di
 	if atBound {
 		button.DimDisabled(false)
 	}
-	button.Width(pane.stepW).AlignItems(ui.Center).Justify(ui.Center).Label(mark).Children(func() {
-		glyph := ui.Text(c, mark).NoWrap().FontSize(s.textSmall()).TextColor(color)
+	// The button holds the size of its glyph (.set-step font-size set-step-text), because the element tree folds the glyph into it.
+	step := s.settingsText("set-step-text")
+	button.Width(pane.stepW).AlignItems(ui.Center).Justify(ui.Center).Label(mark).FontSize(step).Children(func() {
+		glyph := ui.Text(c, mark).NoWrap().FontSize(step).TextColor(color)
 		if atBound {
 			glyph.DimDisabled(false)
 			if !control.Disabled {

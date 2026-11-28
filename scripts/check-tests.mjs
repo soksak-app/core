@@ -3086,6 +3086,18 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1259-5-2",
+    implementation: [
+      { file: "packages/workbench-mygo/src/components_settings.go", symbol: "unitInPadL" },
+    ],
+    tests: [
+      { file: "packages/workbench-mygo/tests/settings_component_sheet_measures_test.go", id: "TestEveryMeasureOfTheDesignSheetThatTheElementTreeHoldsIsTheValueThatMygoDraws" },
+      { file: "packages/workbench-mygo/tests/settings_component_sheet_measures_test.go", id: "TestEveryMeasureOfTheDesignSheetIsReadFromTheMygoSheetOrNamedWithItsReason" },
+    ],
+    expected: "mygo draws every component measure of the design sheet that its element tree holds.",
+    levels: ["unit"],
+  },
+  {
     id: "F1259-5-1",
     implementation: [
       { file: "packages/workbench/settings.css", symbol: ".set-segmented__b:disabled {" },
