@@ -1,6 +1,6 @@
 // The plugin page before installation (docs/spec/settings.md#plugin-page): the card row with the letter icon, the name, the meta line
 // <package or key> · v<latest> and the install button, which names a required plugin that is not installed; the row 필요 with a badge for
-// each dependency; and the line under the box. The host calls are answered by the page-wire case settings-plugin-preview.
+// each dependency, in id order; and the line under the box. The host calls are answered by the page-wire case settings-plugin-preview.
 import assert from "node:assert/strict";
 import test from "node:test";
 import { selectPageWire } from "@soksak/runtime";
@@ -32,7 +32,7 @@ test("the row 필요 names each dependency with 있음 when installed and 함께
   const needs = section().querySelector(':scope > .set-box > .set-row[data-row="requires"]');
   assert.ok(needs, "the page has no row 필요");
   assert.deepEqual([...needs.querySelectorAll(".set-need")].map((el) => [el.firstChild.textContent, el.querySelector(".set-badge")?.textContent,
-    el.querySelector(".set-badge")?.dataset.tone]), [["터미널", "있음", "ok"], ["고스트", "함께 설치됨", "warn"]]);
+    el.querySelector(".set-badge")?.dataset.tone]), [["고스트", "함께 설치됨", "warn"], ["터미널", "있음", "ok"]]);
 });
 
 test("a plugin without dependencies shows 없음 in the row 필요, and the line under the box", async () => {
