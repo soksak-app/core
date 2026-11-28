@@ -7,6 +7,13 @@ import { matchSettings } from "./settings-match.js";
 import { PROBLEM_TOAST_DISMISS_SECONDS, FONTS, LAYOUT_RANGES, MEMORY_SAVER_DELAY, MENU_LANGUAGES, SHAPE_RANGES, CHOICES, THEMES } from "./settings.js";
 import declaration from "./workbench.json" with { type: "json" };
 
+/** Refuses a workbench declaration of an earlier form (docs/spec/settings.md#declarations). */
+export function checkRowsDeclaration(source) {
+  if (source.rows?.groups !== undefined) throw new Error("workbench.json: rows.groups is not read; the core pages are declared in settingsPages");
+}
+
+checkRowsDeclaration(declaration);
+
 /** The declared pages of the settings tab: the label, description, icon and sections of each page (docs/spec/settings.md#menu). */
 export const DECLARED_PAGES = declaration.settingsPages;
 

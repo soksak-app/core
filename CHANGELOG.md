@@ -27,6 +27,7 @@
 - F1385-5: A sidecar request from a view whose surface is closed is refused with `view source <surface> generation <generation> is retired` in the Go host, the text of the Rust host and the spec refusal table.
 - F1409: The behavior page test names the three groups of the design (언어, 메모리, 알림) in place of a card group that the design does not show.
 - F1313-8: The mode of the look page is a Select of its three values in both hosts, as the design draws it; the declaration of the look page names the Select component.
+- F1403-4: `rows.groups` is removed from `workbench.json` and its four copies, and the web and mygo readers refuse a declaration that holds it with `workbench.json: rows.groups is not read; the core pages are declared in settingsPages`.
 - F1290-3-2: The changelogs hold each entry line once under its date; 11 repeated lines are removed in each language.
 - F1400: The mygo account row's source caption is closed by its Red and Green runs of `TestTheSourceOfALoginIsTheElementOfItsRow`, which read the element `core.settings-tab.account-source`.
 - F1334-7: The home and settings tests read the seven declared element names that mygo draws and no test read: `core.home.open-folder`, `core.home.status.projects`, `core.home.status.open`, `core.home.status.plugins`, `core.home.status.new`, `core.settings-tab.plugins.outdated` and `core.settings-tab.account-login`.

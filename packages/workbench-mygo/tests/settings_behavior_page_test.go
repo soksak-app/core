@@ -107,20 +107,24 @@ func TestTheBehaviorPageDeclaresTheGroupsOfTheDesign(t *testing.T) {
 		t.Fatal(err)
 	}
 	var declared struct {
-		Rows struct {
-			Groups struct {
-				Behavior []struct {
-					Name string `json:"name"`
-				} `json:"behavior"`
-			} `json:"groups"`
-		} `json:"rows"`
+		SettingsPages []struct {
+			ID       string `json:"id"`
+			Sections []struct {
+				Label string `json:"label"`
+			} `json:"sections"`
+		} `json:"settingsPages"`
 	}
 	if err := json.Unmarshal(data, &declared); err != nil {
 		t.Fatal(err)
 	}
 	var names []string
-	for _, group := range declared.Rows.Groups.Behavior {
-		names = append(names, group.Name)
+	for _, page := range declared.SettingsPages {
+		if page.ID != "behavior" {
+			continue
+		}
+		for _, section := range page.Sections {
+			names = append(names, section.Label)
+		}
 	}
 	want := []string{"언어", "메모리", "알림"}
 	if !reflect.DeepEqual(names, want) {

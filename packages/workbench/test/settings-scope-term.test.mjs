@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 
 const declaration = JSON.parse(readFileSync(fileURLToPath(new URL("../workbench.json", import.meta.url)), "utf8"));
 
-// Every row of the rows section and every item of the settingsPages section that declares a scope.
+// Every item of the settingsPages section and every page that declares a scope.
 function scopedEntries(value, path = "") {
   const found = [];
   if (Array.isArray(value)) {

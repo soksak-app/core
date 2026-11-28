@@ -172,8 +172,25 @@ func categoryOrderOf(raw json.RawMessage) ([]string, error) {
 
 // ReadSettingsCatalog reads the embedded workbench.json.
 func ReadSettingsCatalog() (*SettingsCatalog, error) {
+	return parseSettingsCatalog(workbenchFile)
+}
+
+// parseSettingsCatalog reads a workbench declaration in its current form. The core pages are declared in settingsPages only, so a
+// declaration whose rows member holds groups, their earlier second declaration, is refused (docs/spec/settings.md#declarations).
+func parseSettingsCatalog(data []byte) (*SettingsCatalog, error) {
+	var earlier struct {
+		Rows struct {
+			Groups json.RawMessage `json:"groups"`
+		} `json:"rows"`
+	}
+	if err := json.Unmarshal(data, &earlier); err != nil {
+		return nil, fmt.Errorf("workbench.json: %w", err)
+	}
+	if earlier.Rows.Groups != nil {
+		return nil, errors.New("workbench.json: rows.groups is not read; the core pages are declared in settingsPages")
+	}
 	var catalog SettingsCatalog
-	if err := json.Unmarshal(workbenchFile, &catalog); err != nil {
+	if err := json.Unmarshal(data, &catalog); err != nil {
 		return nil, fmt.Errorf("workbench.json: %w", err)
 	}
 	if len(catalog.Themes) == 0 {
