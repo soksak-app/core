@@ -804,11 +804,18 @@ export async function installCoreExposure({ home, renames, chrome, drawn, memory
     return () => tabStatusListeners.delete(fn);
   });
   // The secret settings: the host calls run in the workbench page, and the read command answers only the consumer surface (docs/spec/settings.md#secret-settings).
-  const secrets = createSecretSettings({ call: secretCall, definitions: settingDefinitions, surfacePlugin, changed: coreChanged });
+  const secretListeners = new Set();
+  const secrets = createSecretSettings({
+    call: secretCall, definitions: settingDefinitions, surfacePlugin,
+    changed: () => { for (const fn of secretListeners) fn(secrets.status()); coreChanged(); },
+  });
   registry.command("core.settings.secret.set", async (params) => { await secrets.set(params); });
   registry.command("core.settings.secret.clear", async (params) => { await secrets.clear(params); });
   registry.command("core.settings.secret.read", async (params, context) => secrets.read(params, context?.surface));
-  registry.status("core.settings.secret", () => secrets.status());
+  registry.status("core.settings.secret", () => secrets.status(), (fn) => {
+    secretListeners.add(fn);
+    return () => secretListeners.delete(fn);
+  });
   registry.command("core.settings.open", async () => { (await settingsUi()).openSettingsTab(); });
   registry.command("core.settings.close", () => { settingsScreen?.closeSettingsTab(); });
   // The debug view is a dialog, so the settings tab closes before it opens.

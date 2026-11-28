@@ -896,10 +896,7 @@
         "name": "core.settings.secret",
         "description": "The state of each secret setting that a command set, cleared or read: set or unset. A key that no command touched has no state.",
         "schema": {
-          "type": "object",
-          "additionalProperties": {
-            "enum": ["set", "unset"]
-          }
+          "type": "object"
         }
       },
       {
