@@ -94,7 +94,7 @@ test("the agent page reads the parts when it shows, shows the PATH preference, a
   await settled();
   const error = "read /Users/person/.claude/skills/soksak/SKILL.md: permission denied";
   assert.deepEqual(rows(), [["스킬", "오류", "/Users/person/.claude/skills/soksak/SKILL.md"]], "the row of the failed part keeps its state label");
-  assert.equal(document.querySelector('[data-expose="core.settings-tab.setup"] .set-badge').dataset.tone, "warn", "the error badge of a part is tone warn, never err (docs/spec/settings.md#dependency-and-validation-rules)");
+  assert.equal(document.querySelector('[data-expose="core.settings-tab.setup"] .set-badge').dataset.tone, "err", "the error badge of a part is tone err, from the state table of docs/spec/settings.md#agents");
   const toast = document.querySelector(".toast__title");
   assert.equal(toast?.textContent, error, "the error of a part shows in the error toast");
   assert.equal(document.querySelectorAll('[data-expose="core.settings-tab.setup-install"]').length, 0, "설치 is not shown for a skill part in error");

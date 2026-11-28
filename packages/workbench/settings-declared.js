@@ -10,6 +10,7 @@ import { hideTabError, recordTabError, showTabError } from "./settings-errors.js
 import { folderControl } from "./settings-pages.js";
 import { setupParts } from "./setup-exposure.js";
 import { missingKinds } from "./setup-parts.js";
+import { setupStateBadge } from "./setup-badge.js";
 import { accounts } from "./accounts-exposure.js";
 import { accountPluginRow, installedListRows, pluginHeadRows } from "./settings-plugins.js";
 import { declaredOrderRows } from "./settings-sides.js";
@@ -115,15 +116,6 @@ registerSource("core.setup", () => setupParts.status());
 /** The state badges of a source: each value is {label, tone}. A source that gives null draws no badge. */
 const badges = (item) => set.chipRow((sourceOf(item) ?? []).map(({ label, tone }) => set.badge({ text: label, tone })));
 
-/** The state badge of a setup part (docs/spec/settings.md#status-rows): a part with reason differs shows the differs badge, one with reason absent the absent badge. */
-function partBadge(part) {
-  if (part.state === "ok") return { text: "설치됨", tone: "ok", icon: "badge-ok" };
-  if (part.state === "error") return { text: "오류", tone: "warn", icon: "badge-warn" };
-  if (part.state === "missing" && part.reason?.endsWith("differs") === true) return { text: "다름", tone: "warn", icon: "badge-warn" };
-  if (part.state === "missing" && part.reason?.endsWith("absent") === true) return { text: "없음", tone: "warn", icon: "badge-warn" };
-  throw new Error(`setup part ${part.part} has state ${part.state} and reason ${part.reason ?? "none"}`);
-}
-
 /** The state badges of a row of a plugin status, by its state (docs/spec/settings.md#controls). */
 const PLUGIN_STATE_BADGES = {
   ok: { text: "설치됨", tone: "ok", icon: "badge-ok" },
@@ -147,14 +139,13 @@ function partRow(part, command) {
   if (part.state === "error") showTabError(where, part.error);
   else hideTabError(where);
   return {
-    key: where, badge: partBadge(part), title: name, path: part.file,
+    key: where, badge: setupStateBadge(part), title: name, path: part.file,
     action: part.state === "missing" ? { label: "고치기", command, params: { parts: [part.part] }, expose: "core.settings-tab.setup-install" } : undefined,
   };
 }
 
-/** The name of a setup part, and the state label of its state (docs/spec/settings.md#agents). */
+/** The name of a setup part (docs/spec/settings.md#agents). */
 const SETUP_NAMES = { path: "명령 경로", skill: "스킬", mcp: "MCP 등록", hook: "훅" };
-const SETUP_STATES = { ok: ["설치됨", "ok"] };
 
 /** Whether a part differs: the producer reports a missing part whose reason is differs or `<kind> differs` (docs/spec/cli.md#setup-parts). */
 const differs = (part) => part.state === "missing" && part.reason?.endsWith("differs") === true;
@@ -168,20 +159,12 @@ const isMissingError = (part) => part.state === "missing" && !differs(part) && !
 /** The row of one setup part: its state, its file, and its action, which runs the install or change command of the item (docs/spec/settings.md#agents). */
 function setupRow(part, { install, change }) {
   const where = `setup:${part.part}:${part.file}`;
-  let state;
-  if (part.state === "error") {
-    // default: docs/spec/settings.md#agents, a part with an error shows the badge 오류 with the tone warn, never err.
-    state = badge("오류", "warn");
-    showTabError(where, part.error);
-  } else if (isMissingError(part)) {
-    state = badge("없음", "err");
-    recordTabError(where, `${SETUP_NAMES[part.part]} 없음`);
-  } else {
-    hideTabError(where);
-    if (part.part === "path" && part.enabled === false) state = badge("사용 안 함", "neutral");
-    else if (differs(part)) state = badge("다름", "warn");
-    else state = badge(...SETUP_STATES[part.state]);
-  }
+  // The label and the tone come from the one table of setupStateBadge (docs/spec/settings.md#agents).
+  const { text, tone, icon } = setupStateBadge(part);
+  if (part.state === "error") showTabError(where, part.error);
+  else if (isMissingError(part)) recordTabError(where, `${SETUP_NAMES[part.part]} 없음`);
+  else hideTabError(where);
+  const state = badge(text, tone, { iconName: icon });
   const actions = [];
   if (part.part === "path" && typeof part.enabled === "boolean") {
     actions.push(button(part.enabled ? "끄기" : "켜기", {

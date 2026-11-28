@@ -9,6 +9,7 @@
 - F1217-17-9-15: The page of an uninstalled plugin in mygo draws the card row of the design with its install label, meta line and line under the box.
 - F1316-40: F1328 has a feature link to the segment box test, so the completed-item audit accepts it.
 - F1316-41: The feature link of F937-55 names components.go for the function drawCutText, which that file defines.
+- F1290-5-1-13: A setup part shows its state badge through one table in both web paths: 오류 and 없음 are tone err, in the agents page and the status rows.
 - F1354: The group-drop check keeps one drop per hit: its outcomes depend on the drop, so a reduction would need a prediction from the plane code.
 - F1316-39: F1327 has a feature link to the pagehide unload test, so the completed-item audit accepts it.
 - F1290-11-1-3: The status bar text is verified as the declared 11px mono font in fg3 on bg2 in both hosts.
