@@ -99,3 +99,97 @@ export const pluginsStateCore008 = {
     installed: { plugins: { notes: { version: "1.0.0", enabled: true, sidecars: {} }, tty: { version: "0.2.0", enabled: true, sidecars: {} } }, sidecars: {} }, // shared
   },
 };
+
+// shared: the plugin state of the browse page, copied from the shared case settings-browse-preview at 1d0e832fd. Its plugins are scenario
+// values (ghost, pad and others) that no e2e fixture carries; each value is the value of that case.
+/** The reply of pluginsState for the browse page: the catalog index with the plugins that the browse searches find. */
+export const pluginsStateBrowse = {
+  "result": {
+    "core": "0.0.24",
+    "registry": "file:///registry/index.json",
+    "index": {
+      "plugins": [
+        {
+          "id": "ghost",
+          "package": "@x/ghost",
+          "name": "고스트",
+          "description": "고스트 표면.",
+          "maker": "soksak",
+          "categories": [],
+          "updated": "2026-11-01",
+          "installs": 10,
+          "versions": [
+            {
+              "version": "1.0.0",
+              "engines": {
+                "soksak": "*"
+              },
+              "sidecars": {},
+              "plugins": {}
+            }
+          ]
+        },
+        {
+          "id": "pad",
+          "package": "@x/pad",
+          "name": "패드",
+          "description": "패드 표면.",
+          "maker": "soksak",
+          "categories": [],
+          "updated": "2026-11-01",
+          "installs": 20,
+          "versions": [
+            {
+              "version": "1.2.0",
+              "engines": {
+                "soksak": "*"
+              },
+              "sidecars": {},
+              "plugins": {
+                "tty": "^0.1.0",
+                "ghost": "^1.0.0"
+              }
+            }
+          ]
+        },
+        {
+          "id": "tty",
+          "package": "@x/tty",
+          "name": "터미널",
+          "description": "터미널 표면.",
+          "maker": "soksak",
+          "categories": [],
+          "updated": "2026-11-01",
+          "installs": 30,
+          "versions": [
+            {
+              "version": "0.1.0",
+              "engines": {
+                "soksak": "*"
+              },
+              "sidecars": {},
+              "plugins": {}
+            }
+          ]
+        }
+      ],
+      "revoked": {
+        "plugins": [],
+        "sidecars": [],
+        "core": []
+      }
+    },
+    "folders": 1,
+    "installed": {
+      "format": 4,
+      "plugins": {
+        "tty": {
+          "version": "0.1.0",
+          "enabled": true,
+          "sidecars": {}
+        }
+      },
+      "sidecars": {}
+    }
+  }
+};
