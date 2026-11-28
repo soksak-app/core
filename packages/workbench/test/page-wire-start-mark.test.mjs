@@ -26,14 +26,15 @@ function canonicalJson(value) {
   return JSON.stringify(value);
 }
 
-// The name of the start case that a recording writes for the steps: start-<hash>, where hash is the first eight hex digits of the SHA-256
-// of the canonical JSON of the steps and of the variables that the steps use (docs/spec/cases/page-wire/README.md, Reader semantics).
-function startName(steps, variables = {}) {
+// The name of the start case that a recording of the case `caseName` writes for the steps: start-<hash>, where hash is the first eight hex
+// digits of the SHA-256 of the canonical JSON of the case name, the steps and the variables that the steps use
+// (docs/spec/cases/page-wire/README.md, Reader semantics).
+function startName(caseName, steps, variables = {}) {
   const stepText = JSON.stringify(steps);
   const used = Object.fromEntries(Object.entries(variables).filter(([variable]) => stepText.includes(`"$${variable}"`)));
-  return `start-${createHash("sha256").update(canonicalJson({ steps, variables: used })).digest("hex").slice(0, 8)}`;
+  return `start-${createHash("sha256").update(canonicalJson({ case: caseName, steps, variables: used })).digest("hex").slice(0, 8)}`;
 }
-const START_NAME = startName(START_STEPS);
+const START_NAME = startName("record-without-start", START_STEPS);
 
 // Writes a case file of the directory with the members of the case; every case of this file has the replay flag and a description.
 function writeCase(directory, name, members) {
@@ -130,7 +131,8 @@ test("a recording without a start member writes start-<hash> and the own steps a
   }
 });
 
-test("a second recording with the same start steps reuses the start case of its hash", async () => {
+// A start case belongs to the test that records it, so two recordings with the same start steps write one start case each.
+test("two recordings with the same start steps write a start case of each name", async () => {
   const directory = mkdtempSync(join(tmpdir(), "page-wire-start-mark-"));
   try {
     writeCase(directory, "record-first", { steps: [] });
@@ -144,8 +146,10 @@ test("a second recording with the same start steps reuses the start case of its 
         await wire.finish();
       });
     }
-    assert.equal(readCase(directory, "record-second").start, START_NAME);
-    assert.deepEqual(readdirSync(directory).filter((file) => /^start-[0-9a-f]{8}\.json$/.test(file)), [`${START_NAME}.json`]);
+    const names = { first: startName("record-first", START_STEPS), second: startName("record-second", START_STEPS) };
+    assert.equal(readCase(directory, "record-first").start, names.first);
+    assert.equal(readCase(directory, "record-second").start, names.second);
+    assert.deepEqual(readdirSync(directory).filter((file) => /^start-[0-9a-f]{8}\.json$/.test(file)).sort(), [`${names.first}.json`, `${names.second}.json`].sort());
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
