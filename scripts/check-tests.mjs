@@ -621,11 +621,11 @@ const FEATURE_LINKS = [
   {
     id: "F1474",
     implementation: [
-      { file: "packages/workbench/test/runtime/page-wire.js", symbol: "function startCaseOf(directory, steps, variables, pendingStarts) {" },
+      { file: "packages/workbench/test/runtime/page-wire.js", symbol: "function startCaseOf(directory, caseName, steps, variables, pendingStarts) {" },
     ],
     tests: [
       { file: "packages/workbench/test/page-wire-start-mark.test.mjs", id: "a recording without a start member writes start-<hash> and the own steps after the mark" },
-      { file: "packages/workbench/test/page-wire-start-mark.test.mjs", id: "a second recording with the same start steps reuses the start case of its hash" },
+      { file: "packages/workbench/test/page-wire-start-mark.test.mjs", id: "two recordings with the same start steps write a start case of each name" },
     ],
     expected: "A recording names its start case start-<hash>, the first eight hex digits of the SHA-256 of the steps and the variables they use, and a second recording with the same start steps reuses that file.",
     levels: ["unit"],
@@ -1240,7 +1240,6 @@ const FEATURE_LINKS = [
       { file: "packages/plugin-api/wire-case.js", symbol: "pair = queue.shift();" },
     ],
     tests: [
-      { file: "packages/plugin-api/test/wire-case.test.mjs", id: "a recording answers a page variable of a reply with the value the page sent for it, and keeps the variable in the case" },
       { file: "packages/plugin-api/test/wire-case.test.mjs", id: "a recording keeps the variables of each call by its call order, not by the index of the step" },
       { file: "packages/workbench/test/owned-sessions-open.test.mjs", id: "the owned session messages open, resize and end a session through the owner surface" },
       { file: "packages/workbench/test/owned-sessions-apply.test.mjs", id: "a new tab of a layout apply that names a session shows it and sends the size of its card" },
@@ -1383,8 +1382,8 @@ const FEATURE_LINKS = [
       { file: "packages/plugin-api/wire-case.js", symbol: "const knownReply = (sent) => {" },
     ],
     tests: [
-      { file: "packages/plugin-api/test/wire-case.test.mjs", id: "a recording answers a clock request with live readings and writes them to the case as measured" },
-      { file: "packages/plugin-api/test/wire-case.test.mjs", id: "a replay answers a measured clock reading of the case with the one fixed reading" },
+      { file: "packages/plugin-api/test/wire-case.test.mjs", id: "a recording answers a clock request with live readings and writes no step for it" },
+      { file: "packages/plugin-api/test/wire-case.test.mjs", id: "a replay answers the clock request with the one fixed reading" },
     ],
     expected: "A recording answers a clock request that no case holds with the clock of the answer and writes the readings as measured, and a replay answers a measured clock reading with the clock of the answer.",
     levels: ["unit"],
@@ -1428,7 +1427,7 @@ const FEATURE_LINKS = [
       { file: "packages/plugin-api/wire-case.js", symbol: "const replayClock = (reply) =>" },
     ],
     tests: [
-      { file: "packages/plugin-api/test/wire-case.test.mjs", id: "a replay answers a measured clock reading of the case with the one fixed reading" },
+      { file: "packages/plugin-api/test/wire-case.test.mjs", id: "a replay answers the clock request with the one fixed reading" },
     ],
     expected: "A replay answers a measured clock reading with the one fixed reading that the README states.",
     levels: ["unit"],
@@ -1449,13 +1448,13 @@ const FEATURE_LINKS = [
   {
     id: "F1454",
     implementation: [
-      { file: "packages/workbench/test/runtime/page-wire.js", symbol: "function startCaseOf(directory, steps, variables, pendingStarts) {" },
+      { file: "packages/workbench/test/runtime/page-wire.js", symbol: "function startCaseOf(directory, caseName, steps, variables, pendingStarts) {" },
       { file: "packages/workbench/test/runtime/page-wire.js", symbol: "function canonicalJson(value) {" },
       { file: "scripts/record-page-wire-cases.mjs", symbol: "function removeUnreferencedStarts(casesDir, before) {" },
     ],
     tests: [
       { file: "packages/workbench/test/page-wire-start-naming.test.mjs", id: "a recording names its start case start-<hash> with eight hex digits" },
-      { file: "packages/workbench/test/page-wire-start-naming.test.mjs", id: "two cases with equal start steps share one start file" },
+      { file: "packages/workbench/test/page-wire-start-naming.test.mjs", id: "two cases with equal start steps write one start file each" },
       { file: "packages/workbench/test/page-wire-start-naming.test.mjs", id: "two cases with different start steps write two start files" },
       { file: "scripts/test/record-page-wire-cases.test.mjs", id: "a start case that a failed file wrote is removed when no case that is kept names it" },
       { file: "scripts/test/record-page-wire-cases.test.mjs", id: "a start case that a kept case names is kept" },
@@ -18201,7 +18200,7 @@ const FEATURE_LINKS = [
       { file: "packages/host/go/tests/workspace_test.go", id: "TestEarlierStoredFormsAreReportedBySnapshotAndRefusedByWrites" },
       { file: "packages/host/rust/tests/workspace_test.rs", id: "earlier_stored_forms_are_reported_by_snapshot_and_refused_by_writes" },
       { file: "packages/workbench/test/stored-file-errors.test.mjs", id: "a snapshot lists the error of a refused projects.json and of a refused settings.json" },
-      { file: "packages/workbench/test/stored-file-errors.test.mjs", id: "the start document shows the errors of the refused stored files before the page draws" },
+      { file: "packages/workbench/test/stored-file-errors.test.mjs", id: "the start shows the errors of the refused stored files through the window display before the settings connect" },
       { file: "e2e/start-failure.test.mjs", id: "a refused projects.json is shown and logged and the page starts without it" },
     ],
     expected: "A refused projects.json or settings.json is reported in the snapshot, the page shows the error and starts, and a write of the refused file fails without changing it.",
