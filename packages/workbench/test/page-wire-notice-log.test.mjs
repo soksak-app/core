@@ -22,11 +22,11 @@ test("the notice log names the call site and the event and payload of a deliverN
     const wire = openPageWire(CASE, pathToFileURL(`${directory}/`));
     await wire.on(EVENT, () => {});
     wire.deliverNotice();
-    wire.finish();
+    await wire.finish();
     const [entry] = readFileSync(log, "utf8").trim().split("\n").map((line) => JSON.parse(line));
     assert.equal(entry.event, EVENT);
     assert.deepEqual(entry.payload, { count: 2 });
-    assert.match(entry.site, /page-wire-notice-log\.test\.mjs:\d+:\d+/);
+    assert.match(entry.frames[0], /page-wire-notice-log\.test\.mjs:\d+:\d+/);
   } finally {
     for (const [key, value] of [["PAGE_WIRE_NOTICE_LOG", saved.log], ["PAGE_WIRE_RECORD", saved.record]]) {
       if (value === undefined) delete process.env[key];

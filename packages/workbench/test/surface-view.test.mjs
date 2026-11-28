@@ -141,8 +141,8 @@ test("a retained view reads the text scale of its stored owner card", { timeout:
   recordOrigin(surfaceId, null, "test fixture");
   registerPlugin({ id: pluginId, surface: () => null });
   seedViewSource(pluginId, surfaceId);
-  const read = async (id) => {
-    wire.deliverNotice();
+  const read = async (id, notice) => {
+    wire.deliverNotice(notice);
     await viewCallsIdle();
     return replies().at(-1);
   };
@@ -152,16 +152,16 @@ test("a retained view reads the text scale of its stored owner card", { timeout:
       id: surfaceId, surface,
       retainedTextSize,
     });
-    assert.deepEqual(await read(1), { id: 1, result: 1.875, page: pageIdentity, generation: 1, surface: surfaceId },
+    assert.deepEqual(await read(1, { event: "view-call", payload: { surface: "fixture-retained-text-size-tab", plugin: "fixture-retained-text-size", generation: 1, id: 1, command: "runtime.textSize.read", params: null } }), { id: 1, result: 1.875, page: pageIdentity, generation: 1, surface: surfaceId },
       "a cold retained view did not read frame scale multiplied by its stored owner-card scale");
     frameFactor = 2;
     ownerCard.data.textSize = 1.5;
-    assert.deepEqual(await read(2), { id: 2, result: 1.875, page: pageIdentity, generation: 1, surface: surfaceId },
+    assert.deepEqual(await read(2, { event: "view-call", payload: { surface: "fixture-retained-text-size-tab", plugin: "fixture-retained-text-size", generation: 1, id: 2, command: "runtime.textSize.read", params: null } }), { id: 2, result: 1.875, page: pageIdentity, generation: 1, surface: surfaceId },
       "a mounted retained view changed its cached scale while it remained outside the plane");
     liveScale = 3;
-    await read(3);
+    await read(3, { event: "view-call", payload: { surface: "fixture-retained-text-size-tab", plugin: "fixture-retained-text-size", generation: 1, id: 3, command: "runtime.textSize.read", params: null } });
     liveScale = null;
-    await read(4);
+    await read(4, { event: "view-call", payload: { surface: "fixture-retained-text-size-tab", plugin: "fixture-retained-text-size", generation: 1, id: 4, command: "runtime.textSize.read", params: null } });
     assert.deepEqual(replies(), [
       { id: 1, result: 1.875, page: pageIdentity, generation: 1, surface: surfaceId },
       { id: 2, result: 1.875, page: pageIdentity, generation: 1, surface: surfaceId },

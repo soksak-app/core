@@ -258,6 +258,8 @@ function startCaseOf(directory, steps, variables, pendingStarts) {
 const recordedBy = new Map();
 
 // The first stack line of the caller of the page wire, outside the runtime: the test that opened the page.
+// The call stack outside the runtime, innermost first: the call site of a deliverNotice() and each caller of the function that makes it.
+const callerFrames = () => new Error().stack.split("\n").filter((line) => line.trim().startsWith("at ") && !/runtime[\/\\](page-wire|index)\.js/.test(line)).map((line) => line.trim().slice(3));
 const openedAt = () => new Error().stack.split("\n").find((line) => line.trim().startsWith("at ") && !/runtime[\/\\](page-wire|index)\.js/.test(line))?.trim().slice(3) ?? "an unknown caller";
 
 // `directory` is the case directory; the tests of the recorder pass a directory of their own, and every other caller uses the committed cases.
@@ -469,7 +471,7 @@ export function openPageWire(name, directory = CASE_DIRECTORY) {
       wire.advance();
       // Diagnostic of the test sources (docs/spec/cases/page-wire/README.md): PAGE_WIRE_NOTICE_LOG names a file that receives, for each
       // deliverNotice() without an argument, the call site and the event and payload of the notice that the replay plays.
-      if (notice === undefined && process.env.PAGE_WIRE_NOTICE_LOG) appendFileSync(process.env.PAGE_WIRE_NOTICE_LOG, `${JSON.stringify({ site: openedAt(), event, payload: wire.substitute(step.notice.payload) })}\n`);
+      if (notice === undefined && process.env.PAGE_WIRE_NOTICE_LOG) appendFileSync(process.env.PAGE_WIRE_NOTICE_LOG, `${JSON.stringify({ frames: callerFrames(), event, payload: wire.substitute(step.notice.payload) })}\n`);
       for (const listener of registered) listener(wire.substitute(step.notice.payload));
     },
     markStart,

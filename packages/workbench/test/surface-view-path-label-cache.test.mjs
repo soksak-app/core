@@ -51,9 +51,9 @@ async function harness() {
   const modules = await import(`../surface-modules.js?view-path-${++instance}`);
   // Plays the next view call of the case and resolves with the reply that the view receives. The calls of these tests run in microtasks,
   // so after the end of the microtask queue the reply has reached the wire.
-  const viewCall = async () => {
+  const viewCall = async (notice) => {
     const before = wire.calls.length;
-    wire.deliverNotice();
+    wire.deliverNotice(notice);
     await drained();
     const reply = wire.calls.slice(before).find(({ name }) => name === "viewReply");
     assert.ok(reply, "the view call was not answered");
@@ -89,10 +89,10 @@ test("a title report of a declaring view writes the label cache, and a removed t
   const id = "view-label-cache";
   await mountView(h, id, "fixture-unload", UNLOAD);
   // tab.title "Cached"
-  await h.viewCall();
+  await h.viewCall({ event: "view-call", payload: { surface: "view-label-cache", plugin: "fixture-unload", generation: 1, id: 1, command: "tab.title", params: "Cached" } });
   assert.equal(store.label(id), "Cached");
   // tab.title null
-  await h.viewCall();
+  await h.viewCall({ event: "view-call", payload: { surface: "view-label-cache", plugin: "fixture-unload", generation: 1, id: 2, command: "tab.title", params: null } });
   assert.equal(store.label(id), null);
   await h.modules.disposeSurface(id);
   await store.flush();
