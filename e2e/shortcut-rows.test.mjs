@@ -39,3 +39,22 @@ for (const app of Object.values(APPS)) {
       `${app.name}: cmd+Backspace did not ask for the selected row`);
   });
 }
+
+// The shortcut table has no row for cmd+shift+o (packages/workbench/shortcuts.json), so a press of it runs no command. The press is ordered
+// before a press of cmd+o, whose row runs once, so every command that the press ran is in the log between the two offsets.
+for (const app of Object.values(APPS)) {
+  test(`${app.name}: cmd+shift+o runs no shortcut row on the project home`, { timeout: 120000 }, async (t) => {
+    console.info(`START ${app.name}: cmd+shift+o runs no row`);
+    const s = await open(t, app);
+    await fresh(s);
+    await s.run("core.projects.browse");
+    await s.until("core.home", (home) => home.rows.length > 0, "the project home shows no row");
+
+    const from = currentEventOffsets(s.app.configDir);
+    await s.press("o", { modifiers: ["command", "shift"] });
+    await s.press("o", { modifiers: ["command"] });
+    assert.ok(await commandRuns(s, from, "core.home.search.focus") >= 1, `${app.name}: cmd+o did not run core.home.search.focus after cmd+shift+o`);
+    const ran = readEvents(s.app.configDir, from).events.filter((event) => event.event === REGISTRY_COMMAND).map((event) => event.fields?.name);
+    assert.deepEqual(ran, ["core.home.search.focus"], `${app.name}: cmd+shift+o ran a command that the shortcut table does not state`);
+  });
+}
