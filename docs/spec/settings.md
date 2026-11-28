@@ -682,6 +682,7 @@ Plugin settings take the form of their declaration ([plugins](plugins.md)).
 The command refuses the whole list, and writes nothing, with an error that names the refused key or states the refusal:
 
 - an empty list (`core.settings.reset needs at least one key`);
+- a call without `scope` (`command core.settings.reset: parameter scope is required`, the refusal of a missing required parameter that docs/spec/exposure.md defines for command parameters); a `scope` other than `project` is refused by the declared enum;
 - a key that no setting declares (the error names the key);
 - a global key of `settings.global` (the error names the key);
 - a key that the list names twice (the error names the key).

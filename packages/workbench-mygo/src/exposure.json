@@ -2441,7 +2441,7 @@
               "enum": ["project"]
             }
           },
-          "required": ["keys"]
+          "required": ["keys", "scope"]
         },
         "result": {
           "type": "null"

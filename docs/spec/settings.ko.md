@@ -682,6 +682,7 @@ Order 컴포넌트는 네 방향의 순서 목록을 카드 하나 안에 그린
 명령은 목록 전체를 거부하며, 아무것도 쓰지 않고, 거부한 키를 이름으로 밝히거나 거부 이유를 적은 오류를 낸다.
 
 - 빈 목록 (`core.settings.reset needs at least one key`);
+- `scope`가 없는 호출 (`command core.settings.reset: parameter scope is required`, 필수 parameter가 없을 때 docs/spec/exposure.ko.md가 command parameters에 정한 거부); `project`가 아닌 `scope`는 선언된 enum이 거부한다;
 - 어떤 설정도 선언하지 않은 키 (오류가 키를 이름으로 밝힌다);
 - `settings.global`의 전역 전용 키 (오류가 키를 이름으로 밝힌다);
 - 목록이 두 번 적은 키 (오류가 키를 이름으로 밝힌다).

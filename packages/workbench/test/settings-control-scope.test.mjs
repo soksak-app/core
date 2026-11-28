@@ -62,17 +62,19 @@ test("the project scope marks an override with its badge and a reset control, an
   // The badge names the project: "<project> value", here the title "a" of the project.
   assert.ok([...document.querySelectorAll('[data-expose="core.settings-tab.override"]')].some((el) => el.textContent === "a 값"),
     "the overridden mode has no badge of its project");
-  // The declared parameters of core.settings.reset name the keys only, and the reset writes the project scope (settings.js reset).
-  await ctx.run("core.settings.reset", { keys: ["mode"] });
+  // core.settings.reset takes keys and scope and no other form: a call without scope is refused, and the reset with scope project removes the value.
+  await assert.rejects(ctx.run("core.settings.reset", { keys: ["mode"] }), /parameter scope is required/);
+  assert.equal(ctx.settings.sourceScope("mode"), "project", "a refused reset removed the project value");
+  await ctx.run("core.settings.reset", { keys: ["mode"], scope: "project" });
   assert.equal(ctx.settings.sourceScope("mode"), "common", "the reset kept the project value");
 });
 
 // core.settings.reset takes a list of one or more keys. An empty list, an undeclared key, a global key and a repeated key are refused by name, and the refusal writes nothing.
 test("the reset refuses an empty list, an undeclared key, a global key and a repeated key by name", async () => {
-  await assert.rejects(ctx.run("core.settings.reset", { keys: [] }), /at least one key/);
-  await assert.rejects(ctx.run("core.settings.reset", { keys: ["noSuchSetting"] }), /noSuchSetting/);
-  await assert.rejects(ctx.run("core.settings.reset", { keys: ["memorySaver"] }), /memorySaver/);
-  await assert.rejects(ctx.run("core.settings.reset", { keys: ["mode", "mode"] }), /mode/);
+  await assert.rejects(ctx.run("core.settings.reset", { keys: [], scope: "project" }), /at least one key/);
+  await assert.rejects(ctx.run("core.settings.reset", { keys: ["noSuchSetting"], scope: "project" }), /noSuchSetting/);
+  await assert.rejects(ctx.run("core.settings.reset", { keys: ["memorySaver"], scope: "project" }), /memorySaver/);
+  await assert.rejects(ctx.run("core.settings.reset", { keys: ["mode", "mode"], scope: "project" }), /mode/);
   assert.equal(ctx.settings.overridden("top"), true, "a refused reset removed the project value");
 });
 

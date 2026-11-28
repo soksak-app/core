@@ -588,7 +588,7 @@ func TestCoreSettingsOverriddenIsAnArrayAcrossEmptyAndReset(t *testing.T) {
 		Overridden []string `json:"overridden"`
 	}](t, f, "core.settings")
 	for _, key := range initial.Overridden {
-		f.run("core.settings.reset", map[string][]string{"keys": {key}})
+		f.run("core.settings.reset", map[string]any{"keys": []string{key}, "scope": "project"})
 	}
 	if keys := read(); len(keys) != 0 {
 		t.Fatalf("reset settings retained overrides: %v", keys)
@@ -597,7 +597,7 @@ func TestCoreSettingsOverriddenIsAnArrayAcrossEmptyAndReset(t *testing.T) {
 	if keys := read(); !reflect.DeepEqual(keys, []any{"gap"}) {
 		t.Fatalf("the actual project override is %v", keys)
 	}
-	f.run("core.settings.reset", map[string][]string{"keys": {"gap"}})
+	f.run("core.settings.reset", map[string]any{"keys": []string{"gap"}, "scope": "project"})
 	if keys := read(); len(keys) != 0 {
 		t.Fatalf("last reset retained overrides: %v", keys)
 	}
