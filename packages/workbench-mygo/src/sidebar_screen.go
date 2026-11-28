@@ -458,18 +458,8 @@ func drawSectionTab(c *ui.Context, binder *Binder, frame SidebarFrame, section S
 		color = theme.Text
 	}
 	tab := binder.Press(c, "core.sidebar.section.tab", "core.sidebar.section.select", sectionItem(frame, section), sectionParam{frame.Sidebar, section.ID}).
-		Role(ui.RoleTab).Selected(selected).FillHeight().Background(ui.Transparent)
-	weight := int(metrics.SectionHeadWeight)
-	if selected {
-		// The selected tab takes the look of the selected segment of the design: the chip background, weight 600 and an inset ring of the
-		// accent at half of its strength (.c-seg-b.on).
-		tab.Background(faded(frame.Rail, metrics.ChipOnMix)).Border(metrics.BorderWidth, faded(frame.Rail, 0.5))
-		weight = 600
-	}
-	if tab.Hovered() {
-		// The row is a band already, so a tab adds what the band under the pointer has over it.
-		tab.Background(faded(theme.Text, metrics.SectionHeadHoverMix-metrics.SectionHeadMix))
-	}
+		Role(ui.RoleTab).Selected(selected).FillHeight()
+	weight := styleSectionTab(tab, selected, frame, metrics, theme)
 	tab.Children(func() {
 		setTabLabel(c, section.Name, color, weight, metrics)
 	})
@@ -523,11 +513,7 @@ func drawSidebarHead(c *ui.Context, binder *Binder, frame SidebarFrame, metrics 
 		}
 		fold := binder.Press(c, "core.sidebar.fold", "core.settings.change", frame.Side, params).Label(title).Size(metrics.FoldButton, metrics.FoldButton).
 			Radius(float32(math.Round(float64(theme.Radius * metrics.FoldRadiusRatio))))
-		color := theme.TextMuted
-		if fold.Hovered() {
-			color = theme.Text
-			fold.Background(faded(theme.Text, metrics.FoldHoverMix))
-		}
+		color := styleFoldHover(fold, theme, metrics)
 		fold.Children(func() {
 			headFoldIcon(c, icon, metrics, color)
 		})

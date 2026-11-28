@@ -12,6 +12,7 @@
 - F1217-18-9-3: 프로젝트 탭을 누르면 열린 설정 탭이 작업 화면 뒤에 남고, 그때 칩은 비활성 테두리를 보인다. 설정 칩, 구분선, 도구 간격, 막대 오른쪽 여백은 두 host에서 workbench.json의 제목줄 key를 쓴다.
 ## 2026-11-28
 - F1250-3-15: 찾기 결과의 Order 카드가 component OrderRow가 되어, `settings-sides.js`가 element를 만들지 않는다.
+- F1290-12-10: mygo 사이드바의 섹션 탭과 접기 hover는 컴포넌트 styleSectionTab과 styleFoldHover가 그려서 sidebar_screen.go는 look을 설정하지 않는다.
 - F1328-3: `mode`의 mygo Segmented 테스트가 선언된 세 segment dark, light, system을 기대한다.
 - F1360: 언어 case rust-sok-registry가 기대 테스트 수 13을 선언한다. 테스트 파일이 선언한 수와 같다.
 - F1290-12-9: 홈 페이지는 텍스트 칸을 컴포넌트 drawnTextField로 그려서 home_page.go는 look을 설정하지 않으며, 페이지 파일 소스 검사가 이를 본다.

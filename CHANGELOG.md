@@ -12,6 +12,7 @@
 - F1217-18-9-3: A press on a project tab keeps an open settings tab behind the work screen, whose chip then shows its inactive border; the settings chip, its separator, the tools gap and the bar's right padding take the title-bar keys of workbench.json in both hosts.
 ## 2026-11-28
 - F1250-3-15: The Order card of a search result is the component OrderRow, so `settings-sides.js` creates no element.
+- F1290-12-10: The section tab and the fold hover of the mygo sidebar are drawn by the components styleSectionTab and styleFoldHover, so sidebar_screen.go sets no look.
 - F1328-3: The mygo Segmented tests of `mode` expect the three declared segments dark, light and system.
 - F1360: The language case rust-sok-registry expects thirteen tests, the number its test file declares.
 - F1290-12-9: The home page draws its text field through the component drawnTextField, so home_page.go sets no look; a source check covers the page files.

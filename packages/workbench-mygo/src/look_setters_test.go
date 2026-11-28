@@ -15,6 +15,7 @@ var lookSetter = regexp.MustCompile(`\.(Background|Border|Radius|TextColor|FontS
 // a component, so it passes only when the file sets no look of its own.
 var pageLookFiles = []string{
 	"home_page.go",
+	"sidebar_screen.go",
 }
 
 func TestPageFilesSetNoLookOfTheirOwn(t *testing.T) {

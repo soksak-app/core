@@ -281,3 +281,29 @@ func headBadge(c *ui.Context, badge string, metrics SidebarMetrics, color ui.Col
 func headFoldIcon(c *ui.Context, icon *ui.SVG, metrics SidebarMetrics, color ui.Color) {
 	ui.Icon(c, icon).Size(metrics.FoldIcon, metrics.FoldIcon).TextColor(color)
 }
+
+// styleSectionTab gives a section tab its look and returns the weight of its label. A tab has the transparent background of its band.
+// The selected tab takes the look of the selected segment of the design: the chip background, weight 600 and an inset ring of the accent
+// at half of its strength (.c-seg-b.on). A hovered tab adds what the band under the pointer has over it.
+func styleSectionTab(tab ui.Element, selected bool, frame SidebarFrame, metrics SidebarMetrics, theme *ui.Theme) int {
+	tab.Background(ui.Transparent)
+	weight := int(metrics.SectionHeadWeight)
+	if selected {
+		tab.Background(faded(frame.Rail, metrics.ChipOnMix)).Border(metrics.BorderWidth, faded(frame.Rail, 0.5))
+		weight = 600
+	}
+	if tab.Hovered() {
+		tab.Background(faded(theme.Text, metrics.SectionHeadHoverMix-metrics.SectionHeadMix))
+	}
+	return weight
+}
+
+// styleFoldHover gives the fold button of a window sidebar its hover look and returns the color of its icon: the text color while the
+// pointer is over the button, with the hover fill of the fold, and the muted text color otherwise.
+func styleFoldHover(fold ui.Element, theme *ui.Theme, metrics SidebarMetrics) ui.Color {
+	if !fold.Hovered() {
+		return theme.TextMuted
+	}
+	fold.Background(faded(theme.Text, metrics.FoldHoverMix))
+	return theme.Text
+}

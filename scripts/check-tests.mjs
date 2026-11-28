@@ -296,6 +296,19 @@ lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-rang
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F1290-12-10",
+    implementation: [
+      { file: "packages/workbench-mygo/src/components_sidebar.go", symbol: "func styleSectionTab(" },
+      { file: "packages/workbench-mygo/src/components_sidebar.go", symbol: "func styleFoldHover(" },
+      { file: "packages/workbench-mygo/src/sidebar_screen.go", symbol: "func drawSectionTab(" },
+    ],
+    tests: [
+      { file: "packages/workbench-mygo/src/look_setters_test.go", id: "TestPageFilesSetNoLookOfTheirOwn" },
+    ],
+    expected: "The page file of the sidebar sets no look: its section tab and fold hover are drawn by components, and the check of page files passes for sidebar_screen.go.",
+    levels: ["unit"],
+  },
+  {
     id: "F1290-12-9",
     implementation: [
       { file: "packages/workbench-mygo/src/components_home.go", symbol: "func (s *Shell) drawnTextField(" },
