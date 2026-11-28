@@ -302,13 +302,26 @@ lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-rang
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
-    id: "F1463",
+    id: "F1467",
     implementation: [
-      { file: "packages/workbench/test/page-wire-finish-awaited.test.mjs", symbol: "const NOT_PAGE_WIRES = new Set([\"importing\", \"keys\", \"gate\", \"released\"]);" },
+      { file: "packages/workbench/test/page-wire-finish-awaited.test.mjs", symbol: "const BOUND = /([A-Za-z_$][\\w$]*)" },
     ],
     tests: [
       { file: "packages/workbench/test/page-wire-finish-awaited.test.mjs", id: "a finish that is not awaited is refused" },
-      { file: "packages/workbench/test/page-wire-finish-awaited.test.mjs", id: "every page-wire finish in the workbench tests is awaited or returned" },
+      { file: "packages/workbench/test/page-wire-finish-awaited.test.mjs", id: "the receiver is judged by its binding, whatever its name" },
+      { file: "packages/workbench/test/page-wire-finish-awaited.test.mjs", id: "every page-wire finish in the workbench, plugin-api and script tests is awaited or returned" },
+    ],
+    expected: "Every finish of a page wire, whatever the name of its variable, is awaited or returned in the workbench, plugin-api and script tests.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1463",
+    implementation: [
+      { file: "packages/workbench/test/page-wire-finish-awaited.test.mjs", symbol: "const BOUND = /([A-Za-z_$][\\w$]*)" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/page-wire-finish-awaited.test.mjs", id: "a finish that is not awaited is refused" },
+      { file: "packages/workbench/test/page-wire-finish-awaited.test.mjs", id: "every page-wire finish in the workbench, plugin-api and script tests is awaited or returned" },
     ],
     expected: "Every page-wire finish of the workbench tests is awaited or returned, including the finish of a module-level case.",
     levels: ["unit"],

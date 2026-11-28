@@ -55,7 +55,7 @@ test("the host event diagnostics-surface-released ends the hold of its surface",
   const answer = await held;
   assert.equal(answer.error?.message, `the hold of surface "tab-1" ended before it held an exposure reply`);
   await flushEvents();
-  released.finish();
+  await released.finish();
 });
 
 test("the reply gate carries the end of every hold, which the reload of the page calls", async () => {
@@ -71,5 +71,5 @@ test("the reply gate carries the end of every hold, which the reload of the page
   // The observation line of the end is written in the turns after the replies settled.
   await new Promise((resolve) => setImmediate(resolve));
   await flushEvents();
-  gate.finish();
+  await gate.finish();
 });

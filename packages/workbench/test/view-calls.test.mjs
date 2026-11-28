@@ -41,7 +41,7 @@ globalThis.location = new URL("http://soksak.test/index.html");
 const { flushEvents, recordWorkbenchStart } = await import("../page-log.js");
 recordWorkbenchStart({ href: "http://soksak.test/index.html" }, 0);
 await flushEvents();
-importing.finish();
+await importing.finish();
 
 const UNLOAD = { format: 2, maxBytes: 64 };
 
