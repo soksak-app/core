@@ -6,6 +6,7 @@ import (
 	"runtime"
 	"sync"
 	"testing"
+	"time"
 	"unsafe"
 
 	"github.com/ebitengine/purego"
@@ -30,8 +31,12 @@ var mainThread struct {
 	signal, wake, endLoop func(uintptr)
 }
 
+// mainThreadDeadline bounds the wait of runOnMainThread for its step, so a step that never runs fails with its call site.
+var mainThreadDeadline = 30 * time.Second
+
 // runOnMainThread runs task on the main thread and returns when it returned. It is not reentrant: a task does not call it.
 func runOnMainThread(task func()) {
+	_, file, line, _ := runtime.Caller(1)
 	done := make(chan struct{})
 	mainThread.Lock()
 	mainThread.steps = append(mainThread.steps, func() {
@@ -51,7 +56,13 @@ func runOnMainThread(task func()) {
 	mainThread.Unlock()
 	mainThread.signal(mainThread.source)
 	mainThread.wake(mainThread.loop)
-	<-done
+	// A step that the run loop never runs ends the process with its call site, so the test that waits for it fails at once.
+	select {
+	case <-done:
+	case <-time.After(mainThreadDeadline):
+		fmt.Fprintf(os.Stderr, "runOnMainThread: the step at %s:%d did not run within %s: the main run loop does not serve it\n", file, line, mainThreadDeadline)
+		os.Exit(1)
+	}
 }
 
 // runMainThreadSteps runs the queued steps. The run loop calls it on the main thread.
