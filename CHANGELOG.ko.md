@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1314-6: 설정 메뉴는 각 페이지의 icon을 settingsPages에서 읽고, 선언에는 페이지의 rows.pages 사본이 없다.
 - 기록: F1217-18을 닫고, F1367-3과 F1367-4를 재개하고, F1365를 F1289-2 아래 활성 작업으로 두고, F1314-6과 F1295를 재개하고, F1217-11, F1250, F1259, F1290-11-1의 열린 자식을 적었다.
 - F1553: fixture registry 시험은 패킹된 release의 다운로드 수를 SOK_GITHUB_API의 local stub에서 제공하며, fixture plugin은 https repository 형식을 선언한다.
 - F1426: 종료. view 기록기 shape의 전제는 낡았다. testing.js는 이미 spec이 정한 view-wire shape를 읽고, 거론된 세 케이스는 view-host.test.mjs가 읽는 page-wire 케이스다. batch 재기록은 F1546이다.

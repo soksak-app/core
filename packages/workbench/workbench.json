@@ -1400,38 +1400,6 @@
     "accounts": {
       "description": "에이전트 CLI 계정."
     },
-    "pages": [
-      {
-        "id": "look",
-        "name": "모양",
-        "description": "테마와 모드, 카드의 간격·모서리·글꼴.",
-        "icon": "settings-look"
-      },
-      {
-        "id": "workspace",
-        "name": "작업 공간",
-        "description": "프로젝트 창, 탭 위치, 사이드바 배치와 크기.",
-        "icon": "settings-workspace"
-      },
-      {
-        "id": "sets",
-        "name": "사이드바 세트",
-        "description": "사이드바에 보여 줄 섹션 묶음. 어느 변에 놓을지는 작업 공간과 플러그인에서 고른다.",
-        "icon": "settings-sets"
-      },
-      {
-        "id": "behavior",
-        "name": "동작",
-        "description": "언어, 메모리, 알림.",
-        "icon": "settings-behavior"
-      },
-      {
-        "id": "agents",
-        "name": "에이전트 연동",
-        "description": "에이전트가 이 애플리케이션을 배우고 다루게 하는 항목.",
-        "icon": "settings-agents"
-      }
-    ],
     "labels": {
       "language": {
         "auto": "자동 (시스템)"
@@ -1473,6 +1441,7 @@
       "title": "모양",
       "label": "모양",
       "description": "테마와 모드, 카드의 간격·모서리·글꼴.",
+      "icon": "settings-look",
       "sections": [
         {
           "id": "preview",
@@ -1706,6 +1675,7 @@
       "title": "작업 공간",
       "label": "작업 공간",
       "description": "프로젝트 창, 탭 위치, 사이드바 배치와 크기.",
+      "icon": "settings-workspace",
       "sections": [
         {
           "id": "project",
@@ -1860,6 +1830,7 @@
       "title": "사이드바 세트",
       "label": "사이드바 세트",
       "description": "사이드바에 보여 줄 섹션 묶음. 어느 변에 놓을지는 작업 공간과 플러그인에서 고른다.",
+      "icon": "settings-sets",
       "sections": [
         {
           "id": "sets",
@@ -1886,6 +1857,7 @@
       "title": "동작",
       "label": "동작",
       "description": "언어, 메모리, 알림.",
+      "icon": "settings-behavior",
       "sections": [
         {
           "id": "language",
@@ -2048,6 +2020,7 @@
       "title": "에이전트 연동",
       "label": "에이전트 연동",
       "description": "에이전트가 이 애플리케이션을 배우고 다루게 하는 항목.",
+      "icon": "settings-agents",
       "scope": "global",
       "sections": [
         {

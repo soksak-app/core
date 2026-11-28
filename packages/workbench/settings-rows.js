@@ -19,16 +19,14 @@ export const DECLARED_PAGES = declaration.settingsPages;
 
 /**
  * The groups of the settings menu of a declaration, in order: the id and label of each group of settingsMenu, and its pages
- * (docs/spec/settings.md#menu). A page with an icon in settingsPages takes its menu entry from that entry; the other pages take it from
- * rows.pages until they declare an icon. The mygo host resolves the same menu in settings_search.go.
+ * (docs/spec/settings.md#menu). Each page takes its menu entry from its settingsPages entry, which declares the icon. The mygo host
+ * resolves the same menu in settings_search.go.
  */
 export function menuGroups(source) {
   const page = (id) => {
     const declared = source.settingsPages.find((item) => item.id === id);
-    if (declared?.icon) return { id, name: declared.label, description: declared.description, icon: declared.icon };
-    const row = source.rows.pages.find((item) => item.id === id);
-    if (!row) throw new Error(`the settings menu lists the page ${id}, which no declaration draws`);
-    return row;
+    if (!declared?.icon) throw new Error(`the settings menu lists the page ${id}, whose settingsPages entry declares no icon`);
+    return { id, name: declared.label, description: declared.description, icon: declared.icon };
   };
   return source.settingsMenu.map((group) => ({ id: group.id, label: group.label, pages: group.pages.map(page) }));
 }

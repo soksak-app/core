@@ -1,12 +1,11 @@
-// The diagnostics page takes its menu entry and its sections from settingsPages, and rows.pages does not list it (docs/spec/settings.md#menu).
+// The diagnostics page takes its menu entry and its sections from settingsPages (docs/spec/settings.md#menu).
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
 const declaration = JSON.parse(readFileSync(new URL("../workbench.json", import.meta.url), "utf8"));
 
-test("rows.pages does not list the diagnostics page, which settingsPages declares", () => {
-  assert.equal(declaration.rows.pages.some((page) => page.id === "diag"), false);
+test("settingsPages declares the diagnostics page with its icon", () => {
   assert.ok(declaration.settingsPages.some((page) => page.id === "diag" && page.icon === "settings-diag"));
 });
 

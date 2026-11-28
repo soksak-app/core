@@ -18,8 +18,8 @@ test("the settings menu is the declared menu", () => {
   assert.deepEqual([groups[0].pages[0].id, groups[0].pages[0].name, groups[0].pages[0].icon], ["look", "모양", "settings-look"]);
 });
 
-test("a menu page that no declaration draws is refused by name", () => {
+test("a menu page whose settingsPages entry declares no icon is refused by name", () => {
   const edited = structuredClone(declaration);
-  edited.settingsMenu.find((group) => group.id === "plugins").pages.push("nowhere");
-  assert.throws(() => menuGroups(edited), /the settings menu lists the page nowhere, which no declaration draws/);
+  edited.settingsPages.find((page) => page.id === "look").icon = undefined;
+  assert.throws(() => menuGroups(edited), /the settings menu lists the page look, whose settingsPages entry declares no icon/);
 });

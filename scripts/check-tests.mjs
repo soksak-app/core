@@ -339,6 +339,19 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1314-6",
+    implementation: [
+      { file: "packages/workbench/settings-rows.js", symbol: "export function menuGroups(source)" },
+      { file: "packages/workbench-mygo/src/settings_search.go", symbol: "func (c *SettingsCatalog) menuPage(id string)" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/settings-page-copy.test.mjs", id: "the declaration has no rows.pages copy of the settings pages" },
+      { file: "packages/workbench/test/settings-page-copy.test.mjs", id: "every page that the settings menu lists declares its icon in settingsPages" },
+    ],
+    expected: "The settings menu takes each page icon from settingsPages, and the declaration has no rows.pages copy of the pages.",
+    levels: ["unit"],
+  },
+  {
     id: "F1525",
     implementation: [
       { file: "packages/plugin-api/index.js", symbol: "const PLUGIN_CATEGORY_FUNCTIONS" },

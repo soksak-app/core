@@ -12,8 +12,8 @@ import (
 // each page and their rows, which resolveSectionRows derives from the sections of settingsPages (docs/spec/settings.md#search). The web
 // host derives the same rows (settings-rows.js).
 type declaredRows struct {
-	// Pages are the core pages in menu order, resolved by resolvePages from settingsMenu, settingsPages and rows.pages.
-	Pages    []declaredRowsPage `json:"pages"`
+	// Pages are the core pages in menu order, resolved by resolvePages from settingsMenu and settingsPages; no member of the file declares them.
+	Pages    []declaredRowsPage `json:"-"`
 	Accounts struct {
 		Description string `json:"description"`
 	} `json:"accounts"`
@@ -61,22 +61,17 @@ type menuGroup struct {
 	Pages []declaredRowsPage
 }
 
-// menuPage is the menu entry of the page id. A page whose settingsPages entry declares an icon takes its name, description and icon from
-// that entry; any other page takes them from rows.pages (docs/spec/settings.md#menu). The web host resolves the same entry in settings-rows.js.
+// menuPage is the menu entry of the page id. The page takes its name, description and icon from its settingsPages entry, which must declare
+// the icon (docs/spec/settings.md#menu). The web host resolves the same entry in settings-rows.js.
 func (c *SettingsCatalog) menuPage(id string) (declaredRowsPage, error) {
 	head, ok, err := c.pageHead(id)
 	if err != nil {
 		return declaredRowsPage{}, err
 	}
-	if ok && head.Icon != "" {
-		return declaredRowsPage{ID: id, Name: head.Label, Description: head.Description, Icon: head.Icon}, nil
+	if !ok || head.Icon == "" {
+		return declaredRowsPage{}, fmt.Errorf("settingsMenu lists the page %s, whose settingsPages entry declares no icon", id)
 	}
-	for _, page := range c.Rows.Pages {
-		if page.ID == id {
-			return page, nil
-		}
-	}
-	return declaredRowsPage{}, fmt.Errorf("settingsMenu lists the page %s, which neither settingsPages with an icon nor rows.pages declares", id)
+	return declaredRowsPage{ID: id, Name: head.Label, Description: head.Description, Icon: head.Icon}, nil
 }
 
 // menu is the settings menu of the declaration: the groups of settingsMenu in order with their labels, and their pages (docs/spec/settings.md#menu).
@@ -106,7 +101,7 @@ func (c *SettingsCatalog) menuPageOf(id string) (declaredRowsPage, error) {
 	return declaredRowsPage{}, fmt.Errorf("unknown settings page %s", id)
 }
 
-// resolvePages sets the core pages of rows.pages to the pages of the group settings of settingsMenu, in its order.
+// resolvePages sets the core pages to the pages of the group settings of settingsMenu, in its order.
 func (c *SettingsCatalog) resolvePages() error {
 	groups, err := c.menu()
 	if err != nil {

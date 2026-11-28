@@ -89,7 +89,7 @@ test("each page item has the height of the design, its page icon at the start an
 });
 
 test("the icons of the menu are the declared design icons", () => {
-  const menuPages = [...declaration.rows.pages, ...declaration.settingsPages.filter((page) => page.icon)];
+  const menuPages = declaration.settingsPages.filter((page) => page.icon);
   for (const page of menuPages) {
     assert.ok(declaration.icons[page.icon], `the page ${page.id} names no declared icon`);
   }
