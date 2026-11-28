@@ -147,14 +147,15 @@ func TestADeclaredChipDrawsEachValueAndItsRemove(t *testing.T) {
 }
 
 // A Search item is one line that runs its command with each typed text as query and keeps the text (docs/spec/settings.md#controls).
+// A Search of a plugin page is the element core.settings-tab.item-search keyed by its command, not the menu field core.settings-tab.find.
 func TestADeclaredSearchRunsItsCommandWithTheTypedText(t *testing.T) {
 	f := declaredPluginPage(t, `{"component":"Search","label":"찾기","placeholder":"설치된 플러그인 찾기","command":"core.settings-tab.search"}`)
-	f.click("core.settings-tab.find", "acme/main/0")
+	f.click("core.settings-tab.item-search", "core.settings-tab.search")
 	f.tester.Type("abc")
 	f.settle()
-	control, ok := findControl(f.controlsOf(), "core.settings-tab.find", "acme/main/0")
+	control, ok := findControl(f.controlsOf(), "core.settings-tab.item-search", "core.settings-tab.search")
 	if !ok || control.Command == nil || control.Command.Name != "core.settings-tab.search" {
-		t.Fatalf("the search of the plugin page is %+v; want core.settings-tab.search", control)
+		t.Fatalf("the search of the plugin page is %+v; want core.settings-tab.item-search keyed by core.settings-tab.search", control)
 	}
 	if got := f.modal().Query; got != "abc" {
 		t.Fatalf("the typed text ran core.settings-tab.search with %q; want abc", got)

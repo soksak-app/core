@@ -24,7 +24,7 @@ func TestADeclaredSearchDrawsTheKeyOfItsShortcut(t *testing.T) {
 	}
 	height, _ := declared.Metric("set-kbd-h")
 	end, _ := declared.Metric("set-kbd-x")
-	field := f.box("core.settings-tab.find", "acme/main/0")
+	field := f.box("core.settings-tab.item-search", "core.settings-tab.find")
 	hint, ok := nodeLabeled(f.tester.ElementTree(), "⌘O")
 	if !ok {
 		t.Fatalf("the Search with the shortcut core.home.search.focus draws no ⌘O: %q", f.tester.Texts())
@@ -72,7 +72,7 @@ func TestASearchWithTextHasNoClearControlUnderItsHint(t *testing.T) {
 		asked[name] = true
 		return squareSymbols(name, pointSize, scale)
 	})
-	f.click("core.settings-tab.find", "acme/main/0")
+	f.click("core.settings-tab.item-search", "core.settings-tab.search")
 	f.tester.Type(strings.Repeat("W", 60))
 	f.settle()
 	if _, ok := nodeLabeled(f.tester.ElementTree(), "cancel"); ok {
@@ -86,7 +86,7 @@ func TestASearchWithTextHasNoClearControlUnderItsHint(t *testing.T) {
 		t.Fatal(err)
 	}
 	padEnd, _ := declared.Metric("set-search-pad-end")
-	field := f.box("core.settings-tab.find", "acme/main/0")
+	field := f.box("core.settings-tab.item-search", "core.settings-tab.search")
 	hint, ok := nodeLabeled(f.tester.ElementTree(), "⌘O")
 	if !ok {
 		t.Fatalf("the search draws no hint: %q", f.tester.Texts())

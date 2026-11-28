@@ -66,6 +66,9 @@ type DeclaredItem struct {
 	// draft is the key of the text of a Search in the drafts of the tab: the plugin id, the page id and the position of the item among
 	// the items of the page (docs/spec/settings.md#declarations). The page sets it before the item is drawn.
 	draft string
+	// inPlugin tells whether the item belongs to a plugin page: a Search of a plugin page is the element core.settings-tab.item-search
+	// keyed by its command, and the menu field core.settings-tab.find is the core one (docs/spec/settings.md#controls).
+	inPlugin bool
 }
 
 // declaredPage builds the groups of a declared page. The key of an item of a plugin page is local to the plugin and is stored as
@@ -76,6 +79,7 @@ func (s *Shell) declaredPage(b *settingsBuilder, page DeclaredPage, plugin strin
 		rows := make([]settingsRow, 0, len(section.Items))
 		for i, item := range section.Items {
 			item.draft = fmt.Sprintf("%s/%s/%d", plugin, page.ID, position)
+			item.inPlugin = plugin != ""
 			position++
 			itemRows, err := s.declaredRows(b, item, plugin)
 			if err != nil {
@@ -244,7 +248,11 @@ func (s *Shell) declaredControl(b *settingsBuilder, item DeclaredItem, key strin
 				return nil, err
 			}
 		}
-		return b.add(SettingsControl{Name: "core.settings-tab.find", Key: text(draft), Value: text(s.settingsTab.drafts[draft]), Label: placeholder,
+		name, key := "core.settings-tab.find", text(draft)
+		if item.inPlugin {
+			name, key = "core.settings-tab.item-search", text(item.Command)
+		}
+		return b.add(SettingsControl{Name: name, Key: key, Value: text(s.settingsTab.drafts[draft]), Label: placeholder,
 			Command: settingCommand(item.Command, nil), kind: controlText, param: "query", searchable: true, draft: draft, kbd: hint}), nil
 	case "Button":
 		// A disabled Button without a command has no command in its status (docs/spec/settings.md#controls).
