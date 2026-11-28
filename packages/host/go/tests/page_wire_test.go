@@ -133,6 +133,57 @@ func TestPageWire(t *testing.T) {
 	}
 }
 
+// pageWireRustReplayer is the Rust replayer of the page-wire cases, read by the parity check of the producers.
+const pageWireRustReplayer = "../../rust/tests/page_wire_test.rs"
+
+// pageWireCallBranch matches a call name that a producer answers: a Go case label, or a Rust match arm or comparison.
+var pageWireCallBranch = regexp.MustCompile(`case "(\w+)":|"(\w+)" =>|name == "(\w+)"`)
+
+// pageWireCallNames returns the sorted call names that the function starting at signature answers in file. The function ends at the
+// first line that is only a closing brace.
+func pageWireCallNames(t *testing.T, file, signature string) []string {
+	t.Helper()
+	data, err := os.ReadFile(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := string(data)
+	// The signature must start a line, so a mention of it in a call or a comment is not the definition.
+	start := strings.Index(text, "\n"+signature)
+	if start < 0 {
+		t.Fatalf("%s: %s is missing", file, signature)
+	}
+	start++
+	end := strings.Index(text[start:], "\n}\n")
+	if end < 0 {
+		t.Fatalf("%s: %s has no closing brace at the start of a line", file, signature)
+	}
+	names := map[string]bool{}
+	for _, match := range pageWireCallBranch.FindAllStringSubmatch(text[start:start+end], -1) {
+		for _, name := range match[1:] {
+			if name != "" {
+				names[name] = true
+			}
+		}
+	}
+	sorted := make([]string, 0, len(names))
+	for name := range names {
+		sorted = append(sorted, name)
+	}
+	sort.Strings(sorted)
+	return sorted
+}
+
+// TestPageWireProducersAnswerTheSameCalls compares the call names that the Go producer answers in pageWireInvoke with the call names that
+// the Rust replayer answers in its invoke, so a call that one producer answers and the other refuses is a failing check.
+func TestPageWireProducersAnswerTheSameCalls(t *testing.T) {
+	goNames := pageWireCallNames(t, "page_wire_test.go", "func pageWireInvoke(")
+	rustNames := pageWireCallNames(t, pageWireRustReplayer, "fn invoke(")
+	if !slices.Equal(goNames, rustNames) {
+		t.Fatalf("the Go producer answers %v, the Rust replayer answers %v", goNames, rustNames)
+	}
+}
+
 // readPageWireCase decodes a case file and refuses a member that the format does not declare.
 func readPageWireCase(t *testing.T, file string) pageWireCase {
 	t.Helper()

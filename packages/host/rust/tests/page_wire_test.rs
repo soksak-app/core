@@ -104,14 +104,6 @@ fn invoke(
     name: &str,
     payload: Option<Value>,
 ) -> Result<Value, String> {
-    // The call appearance takes no payload and answers the mode of the application appearance.
-    if name == "appearance" {
-        if payload.is_some() {
-            return Err("call appearance has a payload, the case records none".into());
-        }
-        return serde_json::to_value(soksak_host::appearance::current()?)
-            .map_err(|error| error.to_string());
-    }
     let Some(payload) = payload else {
         return Err(format!(
             "call {name} has 0 arguments, the case records one payload"
@@ -294,19 +286,6 @@ fn run_case(name: &str, file: &Path) -> Result<(), String> {
 }
 
 /// Runs each page-wire case of the folder with replay true, one after the other: the records of the host are process-wide.
-// The call appearance takes no payload: the producer answers it with the appearance reader, and a host whose application has not started
-// refuses it with the text of the reader.
-#[test]
-fn invoke_answers_the_appearance_call_without_a_payload() {
-    let writer = CaseWriter::start(false);
-    let configuration = folder::Folder::new();
-    let workspace = Workspace::new(configuration.path().into());
-    assert_eq!(
-        invoke(&writer.log, &workspace, "appearance", None),
-        Err("appearance: the application is not started".to_string())
-    );
-}
-
 // contract: page.wire.replays-recorded-cases
 #[test]
 fn every_page_wire_case_with_replay_true_gives_its_recorded_reply() {
