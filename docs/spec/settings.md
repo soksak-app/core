@@ -332,7 +332,7 @@ Before installation the page shows:
 
 | Label | Value |
 | --- | --- |
-| `필요` | The names of the `dependencies` with the badge `있음` (ok) when installed, `함께 설치됨` (warn) when installed with the plugin, else `없음` |
+| `필요` | The names of the `dependencies` in id order (a Go map keeps no declaration order, so both hosts sort by id), with the badge `있음` (ok) when installed, `함께 설치됨` (warn) when installed with the plugin, else `없음` |
 | `사이드카` | The name and the range of each sidecar, or `없음` |
 | `더하는 것` | `사이드바 섹션 <n> · 설정 <n> · <기여>` from the loaded manifest, or `—` when no manifest is loaded |
 

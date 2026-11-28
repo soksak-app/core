@@ -27,12 +27,13 @@ test("the card row shows the letter icon, the name, the meta line and the instal
   assert.ok(install.querySelector("svg"), "the install button has no plus icon");
 });
 
+// The names follow the id order of the spec (docs/spec/settings.md, the row 필요), since the registry map keeps no declaration order.
 test("the row 필요 names each dependency with 있음 when installed and 함께 설치됨 when it installs with the plugin", async () => {
   await ctx.run("core.settings-tab.plugin", { plugin: "pad" });
   const needs = section().querySelector(':scope > .set-box > .set-row[data-row="requires"]');
   assert.ok(needs, "the page has no row 필요");
   assert.deepEqual([...needs.querySelectorAll(".set-need")].map((el) => [el.firstChild.textContent, el.querySelector(".set-badge")?.textContent,
-    el.querySelector(".set-badge")?.dataset.tone]), [["터미널", "있음", "ok"], ["고스트", "함께 설치됨", "warn"]]);
+    el.querySelector(".set-badge")?.dataset.tone]), [["고스트", "함께 설치됨", "warn"], ["터미널", "있음", "ok"]]);
 });
 
 test("a plugin without dependencies shows 없음 in the row 필요, and the line under the box", async () => {
