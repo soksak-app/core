@@ -260,6 +260,7 @@
 - F1239-8-12: 설정 테마 swatch는 미리보기에 디자인 theme token을 쓰고, 선택된 swatch는 rail 틀과 chip-on 채움을 쓰고, hover된 swatch는 bg4 채움을 쓴다.
 - F1239-8-10: 설정 chip은 디자인대로 높이 24 pt, rule 색 테두리, set-r-chip 모서리, set-text-help 글자, set-chip-gap 간격과 bg4 채움을 쓴다. hover된 보조·고스트 버튼과 web 설정 surface도 전경색 혼합과 app inset 대신 bg4를 쓴다.
 - F1239-8-13: 설정 Status 행은 디자인의 행 높이인 36 pt 이상으로 보호된다.
+- F1239-8: 설정 control과 설정 nav가 설정 design과 맞는다. 컴포넌트는 F1239-8-1부터 -13까지로 확인했고, nav 규칙은 web과 mygo의 menu 테스트로 확인했다.
 - F1239-8-3: 설정 Segmented 상자는 두 host 모두 theme의 bg와 edge 색을 쓴다. 디자인의 bg3와 line2가 이에 대응한다.
 - F1239-8-1: 고정 높이가 없는 설정 Button은 디자인대로 field 높이인 28 pt이며, mygo의 사이드바 목록 순서 Button은 20 pt다.
 - F1217-17-23-8: mygo 플러그인 사이드바 목록은 디자인처럼 카드 아래에 프로젝트 순서 줄을 그리며, 플러그인 페이지의 명세 줄은 디자인을 따른다.

@@ -260,6 +260,7 @@
 - F1239-8-12: The theme swatches of the settings use the design's theme tokens for the preview, the rail frame and the chip-on fill of the chosen swatch, and the bg4 fill of a hovered swatch.
 - F1239-8-10: The settings chip is 24 points high, with the rule-colored border, the set-r-chip corner, the set-text-help name, the set-chip-gap gap and the bg4 fill of the design. A hovered secondary or ghost button and the web settings surfaces take bg4 in place of the foreground mix and the app inset.
 - F1239-8-13: A Status row of the settings is guarded at least 36 points high, the row height of the design.
+- F1239-8: The settings controls and the settings nav match the settings design: the components are verified in F1239-8-1 to -13, and the nav rules are verified by the web and mygo menu tests.
 - F1239-8-3: The Segmented box of the settings takes the theme bg and edge colors in both hosts, as the design's bg3 and line2 map to them.
 - F1239-8-1: The Button of the settings with no fixed height takes the field height of 28 points, as the design draws it; the order buttons of a sidebar list are 20 points high in mygo.
 - F1217-17-23-8: The plugin side lists of mygo draw the project order caption under the card as the design does, and the spec line of the plugin page follows the design.
