@@ -155,12 +155,12 @@ func (s *Shell) drawControl(c *ui.Context, control *SettingsControl, pane settin
 		if control.strong {
 			// The name of a set card (.set-set__title in .set-set__head): the text color at weight 600, which wraps anywhere.
 			box.Shrink(1).MinWidth(0).Role(ui.RoleGroup).Label(control.Label).Children(func() {
-				ui.Text(c, control.Label).Wrap().FontSize(s.textControl()).FontWeight(600).TextColor(s.palette.Fg)
+				ui.Text(c, control.Label).Wrap().LineHeight(pane.lineHeight).FontSize(s.textControl()).FontWeight(600).TextColor(s.palette.Fg)
 			})
 			return
 		}
 		box.Grow(1).MinWidth(0).Role(ui.RoleGroup).Label(control.Label).Children(func() {
-			ui.Text(c, control.Label).Wrap().FontSize(s.textSmall()).TextColor(s.palette.Muted)
+			ui.Text(c, control.Label).Wrap().LineHeight(pane.lineHeight).FontSize(s.textSmall()).TextColor(s.palette.Muted)
 		})
 	case controlFolder:
 		// .set-folder: the path (.set-path), which wraps anywhere, and the button 찾아보기 after it, in the control column.

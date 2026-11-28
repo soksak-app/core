@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-28
+- F1250-4-7-2-3: The caption and the name of a set card are drawn with the declared line height of their text, so their glyphs stay inside their box.
 - F1290-22-2: A pinned row of the web project home shows its removal button, as the design launcher does.
 - F1336-15: The exposure check test lists the two Go copies of the sok package that the check declares.
 - F1290-14-4e: The mygo head position number of a window sidebar is drawn in the text color at weight 600, as the order badge of the design.

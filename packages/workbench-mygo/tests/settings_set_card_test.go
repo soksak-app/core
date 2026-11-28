@@ -125,3 +125,35 @@ func TestASetCardSpacesItsLinesAsTheDesign(t *testing.T) {
 		t.Errorf("the chips start %v under the head, not set-card-line-gap %v", gap, want)
 	}
 }
+
+// TestTheTextOfASetCardIsAsHighAsItsLineHeight checks the box of a set-card text as the line box of its text style: the caption of an
+// empty set at the small text size and the name of a set at the control text size, each as high as the declared line height of its size
+// (docs/spec/settings.md#layout-values).
+func TestTheTextOfASetCardIsAsHighAsItsLineHeight(t *testing.T) {
+	f := opened(t)
+	f.run("core.settings-tab.nav", map[string]any{"page": "sets"})
+	f.click("core.settings-tab.create", "")
+	declared, err := workbench.Declared()
+	if err != nil {
+		t.Fatal(err)
+	}
+	base, _ := declared.Metric("text-base")
+	leading, _ := declared.Metric("line-height")
+	values := status[map[string]any](t, f, "core.settings")["values"].(map[string]any)
+	fontSize := func(name string) float32 {
+		at, _ := declared.Metric(name)
+		return float32(values["size"].(float64) * at / base)
+	}
+	lineOf := func(size float32) float32 { return float32(math.Floor(float64(size)*leading + 1e-3)) }
+	caption, ok := groupLabeled(f.tester.ElementTree(), "섹션 없음")
+	if !ok {
+		t.Fatalf("the empty set shows no caption 섹션 없음; the texts are %q", f.tester.Texts())
+	}
+	if want := lineOf(fontSize("text-small-at-base")); caption.Bounds.H != want {
+		t.Errorf("the caption 섹션 없음 is %v high, its line height at the small text size is %v", caption.Bounds.H, want)
+	}
+	name := exposedNodeOf(f, "core.settings-tab.set-title", "set-title:set-2")
+	if want := lineOf(fontSize("text-control-at-base")); name.Bounds.H != want {
+		t.Errorf("the name of the set is %v high, its line height at the control text size is %v", name.Bounds.H, want)
+	}
+}
