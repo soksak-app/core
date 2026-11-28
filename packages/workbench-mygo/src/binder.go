@@ -97,12 +97,13 @@ func (b *Binder) Control(c *ui.Context, name, command, item string) func(params 
 func (b *Binder) Frame() { clear(b.registry.params) }
 
 // next keys the next element of c with the params of its command, for the window snapshot (docs/spec/exposure.md#window-snapshot),
-// and refuses a name or a command that is not declared.
+// and refuses a name or a command that is not declared. A command is declared by core or by a plugin, whose settings page names its own
+// commands (docs/spec/settings.md#declarations).
 func (b *Binder) next(c *ui.Context, name, command, item string, params any) *ui.Context {
 	if !b.registry.declared.Elements[name] {
 		panic(fmt.Sprintf("element name %s is not declared", name))
 	}
-	if !b.registry.declared.Commands[command] {
+	if !b.registry.isDeclared("command", command) {
 		panic(fmt.Sprintf("command %s is not declared", command))
 	}
 	key := Exposed{Name: name, Command: command, Item: item}
@@ -121,11 +122,17 @@ func (b *Binder) run(command string, params any) {
 		}
 		raw = encoded
 	}
-	b.registry.RunLater(command, raw, func(_ any, err error) {
+	answer := func(_ any, err error) {
 		if err != nil {
 			b.fail(command, err)
 		}
-	})
+	}
+	// A command of a plugin runs on a surface of the plugin that registered it, as a run of the exposure does.
+	if !b.registry.declared.Commands[command] {
+		b.registry.RunOwned(command, raw, nil, ownerOf(command), "", "", answer)
+		return
+	}
+	b.registry.RunLater(command, raw, answer)
 }
 
 func (b *Binder) fail(command string, err error) {

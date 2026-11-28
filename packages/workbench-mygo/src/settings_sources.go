@@ -108,3 +108,58 @@ func (s *Shell) badgeRow(b *settingsBuilder, item DeclaredItem, plugin string) (
 	}
 	return row, nil
 }
+
+// sourceStatus is one row of the value of the source of a Status; a member that the row lacks is nil.
+type sourceStatus struct {
+	ID    *string `json:"id"`
+	Label *string `json:"label"`
+	Path  *string `json:"path"`
+	State *string `json:"state"`
+}
+
+// statusBadges are the badges of the states of a Status row: the label and the tone (docs/spec/settings.md#declarations).
+var statusBadges = map[string][2]string{"ok": {"설치됨", "ok"}, "diff": {"다름", "warn"}, "missing": {"없음", "warn"}, "error": {"오류", "warn"}}
+
+// statusLine is the content of a row of a Status: the badge of its state, its label, its path, and the button 고치기 of a state that is
+// not ok.
+type statusLine struct {
+	badge       *SettingsControl
+	label, path string
+	action      *SettingsControl
+}
+
+// statusRows is the row of a Status item: one line of each {id, label, path, state} of its source, keyed <source>:<id>, and no line while
+// the source has no value. The button 고치기 of a line runs the first of the item commands with the id of the line.
+func (s *Shell) statusRows(b *settingsBuilder, item DeclaredItem, plugin string) (settingsRow, error) {
+	row := settingsRow{name: item.Label, description: item.Description, status: true}
+	if len(item.Commands) == 0 {
+		return row, fmt.Errorf("the Status names no command")
+	}
+	const form = "[{id, label, path, state}] of texts"
+	entries, encoded, ok, err := sourceValue[[]sourceStatus](s, b, plugin, item.Source, "Status", form)
+	if err != nil || !ok {
+		return row, err
+	}
+	for _, entry := range entries {
+		if entry.ID == nil || entry.Label == nil || entry.Path == nil || entry.State == nil {
+			s.sourceRefused(plugin, item.Source, "Status", form, encoded)
+			return row, nil
+		}
+		if _, known := statusBadges[*entry.State]; !known {
+			s.sourceRefused(plugin, item.Source, "Status", form, encoded)
+			return row, nil
+		}
+	}
+	for _, entry := range entries {
+		key := item.Source + ":" + *entry.ID
+		badge := statusBadges[*entry.State]
+		line := &statusLine{label: *entry.Label, path: *entry.Path}
+		control := b.add(SettingsControl{Name: "core.settings-tab.status-row", Key: text(key), Label: *entry.Label, kind: controlStatus, status: line})
+		line.badge = b.add(SettingsControl{Name: "core.settings-tab.badge", Key: text(key), Label: badge[0], tone: badge[1], Icon: "badge-" + badge[1], kind: controlBadge})
+		if *entry.State != "ok" {
+			line.action = b.small(key, "core.settings-tab.button", "고치기", item.Commands[0], map[string]any{"id": *entry.ID})
+		}
+		row.controls = append(row.controls, control)
+	}
+	return row, nil
+}

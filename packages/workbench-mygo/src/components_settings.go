@@ -25,6 +25,10 @@ func (s *Shell) drawSettingsRow(c *ui.Context, row settingsRow, pane settingsPan
 		s.drawToolbar(c, row, pane)
 		return
 	}
+	if row.status {
+		s.drawStatusList(c, row, pane)
+		return
+	}
 	if len(row.controls) > 0 && row.controls[0].kind == controlSwatch {
 		// .th-grid: as many columns of the least width as the pane holds, which share the free width.
 		ui.Grid(c).ColumnTracks(ui.Fr(1).Min(pane.swatchMinW).AutoFill()).FillWidth().Gap(pane.gridGap).Margin(0, 0, pane.gridMargin, 0).Children(func() {
@@ -1266,4 +1270,35 @@ func (p PlainControls) drawSelect(c *ui.Context, binder *Binder, name, label str
 		})
 	})
 	return selector.Trigger.Changed()
+}
+
+// drawStatusList draws a Status as the wide row of the design: its label area over the list (.set-status), a box of the rule border and
+// set-status-r corner whose rows (.set-status__row) stand on the background with a rule line between two rows. A row is the badge in the
+// column set-status-badge-w wide, its label at set-text and weight 550 over its path, which ends with … when it does not fit, and the
+// button 고치기 at its end (docs/spec/settings.md#declarations).
+func (s *Shell) drawStatusList(c *ui.Context, row settingsRow, pane settingsPane) {
+	ui.Column(c).FillWidth().Gap(pane.rowGap).Children(func() {
+		if row.name != "" || row.description != "" {
+			ui.Row(c).FillWidth().Children(func() { s.drawLabelArea(c, row.name, row.description, pane) })
+		}
+		ui.Column(c).FillWidth().Border(s.palette.BorderWidth, s.palette.Rule).Radius(pane.statusR).Clip().Role(ui.RoleList).Label(row.name).Children(func() {
+			for index, control := range row.controls {
+				if index > 0 {
+					ui.Box(c).FillWidth().Height(s.palette.BorderWidth).Shrink(0).Background(s.palette.Rule)
+				}
+				line := control.status
+				s.exposedBox(c, control.Name, "", control.item()).FillWidth().Row().AlignItems(ui.Center).Gap(pane.sliderGap).
+					Padding(pane.statusPadY, pane.statusPadX, pane.statusPadY, pane.statusPadX).Background(s.palette.Bg).Role(ui.RoleGroup).Label(control.Label).Children(func() {
+					ui.Row(c).Width(pane.statusBadgeW).Shrink(0).Children(func() { s.drawControl(c, line.badge, pane) })
+					ui.Column(c).Grow(1).Basis(0).MinWidth(0).Children(func() {
+						ui.Text(c, line.label).SingleLine().Ellipsis("…").MinWidth(0).Font(s.settingsFont()).FontSize(s.settingsText("set-text")).FontWeight(550).TextColor(s.palette.Fg)
+						s.settingsPath(ui.Text(c, line.path).SingleLine().Ellipsis("…").MinWidth(0).Tooltip(line.path))
+					})
+					if line.action != nil {
+						s.drawControl(c, line.action, pane)
+					}
+				})
+			}
+		})
+	})
 }

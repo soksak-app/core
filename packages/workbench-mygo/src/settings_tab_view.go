@@ -83,6 +83,8 @@ const (
 	// controlChip is a section chip of a set, and controlBadge a badge of a row (docs/spec/settings.md#pages).
 	controlChip
 	controlBadge
+	// controlStatus is a row of a Status: the badge of its state, its label over its path, and its action (docs/spec/settings.md#declarations).
+	controlStatus
 	// controlMissing is the missing note of a plugin whose sections a set holds and cannot draw.
 	controlMissing
 )
@@ -158,6 +160,7 @@ type SettingsControl struct {
 	tone     string           // the tone of a badge: ok, acc, warn, err or neutral (docs/spec/settings.md#controls)
 	setup    *setupRow        // the content of a row of the agent group
 	account  *accountRow      // the content of a row of the group Accounts
+	status   *statusLine      // the content of a row of a Status
 	iconOnly bool             // a button that draws its icon and no visible label; its label is its tip and its accessible name
 	mono     bool             // a text field of an address, which draws its text in the mono font
 	kbd      string           // the key text of the shortcut hint of a Search, or empty
@@ -210,6 +213,8 @@ type settingsRow struct {
 	// edited set, whose edge takes the rail color.
 	card, current bool
 	lines         [][]*SettingsControl
+	// status says that the row is a Status, whose controls are its rows in the list of the design's .integ-list under the label.
+	status bool
 	// tool says that the row is the toolbar of 설치됨: the search, the filter and the buttons in one wrapping line (docs/spec/settings.md#plugins).
 	tool bool
 	// note is the focus note of a window side row, shown beside its name (docs/spec/settings.md#plugin-page).
