@@ -5,6 +5,7 @@
 
 - F1353: 완료 항목 일곱 개의 check-tests 기능 링크가 각 fix가 바꾼 symbol과 테스트를 가리키고, plugin 설정 계약 행과 테스트 claim을 추가했다.
 ## 2026-11-28
+- F1250-3-11: 키가 빈 mygo shortcut 항목은 key text가 없어 그 Search가 hint를 그리지 않는다.
 - F1316-40: F1328에 기능 링크를 추가해 완료 항목 검사가 이를 확인한다.
 - F1316-41: F937-55 기능 링크가 drawCutText를 정의하는 components.go를 가리킨다.
 - F1354: 그룹 드롭 검사는 hit마다 드롭 하나를 유지한다. 결과가 드롭에 의존하므로 줄이려면 plane 코드로 미리 계산해야 한다.

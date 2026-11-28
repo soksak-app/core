@@ -5,6 +5,7 @@
 
 - F1353: The check-tests feature links of seven completed items name the symbols and tests their fixes changed, and the plugin-setting contract row and its test claims are in place.
 ## 2026-11-28
+- F1250-3-11: A mygo shortcut entry with an empty key answers no key text, so its Search draws no hint.
 - F1316-40: F1328 has a feature link to the segment box test, so the completed-item audit accepts it.
 - F1316-41: The feature link of F937-55 names components.go for the function drawCutText, which that file defines.
 - F1354: The group-drop check keeps one drop per hit: its outcomes depend on the drop, so a reduction would need a prediction from the plane code.

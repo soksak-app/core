@@ -158,3 +158,20 @@ func TestTheSettingsFindFieldDrawsTheKeyOfFindFocus(t *testing.T) {
 		t.Fatalf("the settings find field draws no ⌘F: %q", f.tester.Texts())
 	}
 }
+
+// The key text of a shortcut entry, as the web settings tab answers it: the macOS key text of its key, and no text for an entry whose key
+// is empty, so its Search draws no hint (docs/spec/settings.md#controls).
+func TestTheKeyTextOfAShortcutIsNoTextForAnEmptyKey(t *testing.T) {
+	for _, entry := range []struct{ key, want string }{{"cmd+f", "⌘F"}, {"shift+cmd+j", "⇧⌘J"}, {"opt+cmd+b", "⌥⌘B"}, {"", ""}} {
+		table := []workbench.Shortcut{{Key: entry.key, Owner: "workbench", Command: "core.settings-tab.find.focus", When: "The settings tab is shown"}}
+		got, err := workbench.ShortcutText(table, "core.settings-tab.find.focus")
+		if err != nil || got != entry.want {
+			t.Errorf("the key %q answers %q and %v, want %q and no error", entry.key, got, err, entry.want)
+		}
+		table[0].Params = map[string]any{"side": "left"}
+		got, err = workbench.ShortcutTextOf(table, "core.settings-tab.find.focus", "side", "left")
+		if err != nil || got != entry.want {
+			t.Errorf("the key %q with side left answers %q and %v, want %q and no error", entry.key, got, err, entry.want)
+		}
+	}
+}

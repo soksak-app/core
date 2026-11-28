@@ -51,8 +51,8 @@ var shortcutModifierText = [][2]string{{"ctrl", "⌃"}, {"opt", "⌥"}, {"shift"
 
 var shortcutKeyText = map[string]string{"Backspace": "⌫", "Enter": "↩", "Escape": "⎋", "Tab": "⇥", "ArrowUp": "↑", "ArrowDown": "↓", "ArrowLeft": "←", "ArrowRight": "→"}
 
-// ShortcutText is the macOS key text, such as ⌘F, of the one key of the entries of table whose command is name; a name with no key or
-// with more than one key is an error that names it (docs/spec/settings.md#controls).
+// ShortcutText is the macOS key text, such as ⌘F, of the one key of the entries of table whose command is name, or "" while that key is
+// empty; a name with no key or with more than one key is an error that names it (docs/spec/settings.md#controls).
 func ShortcutText(table []Shortcut, name string) (string, error) {
 	var keys []string
 	for _, entry := range table {
@@ -81,14 +81,14 @@ func ShortcutTextOf(table []Shortcut, name, param, value string) (string, error)
 	if len(keys) != 1 {
 		return "", fmt.Errorf("the shortcut %s with %s %s has %d entries in shortcuts.json, not one", name, param, value, len(keys))
 	}
-	if keys[0] == "" {
-		return "", nil
-	}
 	return shortcutKeyTextOf(name, keys[0])
 }
 
-// shortcutKeyTextOf is the macOS key text of shortcut, a shortcuts.json key of the shortcut name.
+// shortcutKeyTextOf is the macOS key text of shortcut, a shortcuts.json key of the shortcut name, or "" when shortcut is empty.
 func shortcutKeyTextOf(name, shortcut string) (string, error) {
+	if shortcut == "" {
+		return "", nil
+	}
 	parts := strings.Split(shortcut, "+")
 	key, modifiers := parts[len(parts)-1], parts[:len(parts)-1]
 	for _, part := range modifiers {
