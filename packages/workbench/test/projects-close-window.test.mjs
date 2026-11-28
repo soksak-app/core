@@ -15,7 +15,6 @@ const PROJECT = {
   activeSpaceId: "spc-one", spaces: [{ id: "spc-one", title: "SPACE1", layout: { state: { root: { card: "main" }, name: "one" } } }], settings: {},
 };
 // The stored settings store the operations of the page (the class call) and the start of the document (the class lifecycle).
-const COMMON = { "diagnostics.log": { lifecycle: "info", call: "info" } };
 const POLICY = { lifecycle: "info", input: "error", call: "info", io: "error", frame: "error" };
 
 let wire = selectPageWire("projects-close-window-start");
@@ -52,7 +51,7 @@ projects.onSwitch({
 });
 
 // The start of the page: the first screen is the project home, and the start of the document is the first event that leaves the log.
-projects.begin({ common: structuredClone(COMMON), projects: [], open: [] });
+await start("projects-close-window-start");
 await orderedCallsAnswered();
 logGate.set(POLICY);
 recordWorkbenchStart(location, performance.timeOrigin);
