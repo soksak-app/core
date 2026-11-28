@@ -63,11 +63,24 @@ export function previewBox(children) {
   return preview;
 }
 
-/** The two sample cards of the look preview with the sample text of the design, as its miniPreview draws them (docs/spec/settings.md#pages). */
+/**
+ * The body of a sample card: each part is plain text, or a [tag, text] pair for a span of the design (`b` is the name, `em` the dot).
+ * The body keeps its line breaks (docs/spec/settings.md#pages).
+ */
+function previewBody(parts) {
+  const body = element("div", "set-preview__body");
+  for (const part of parts) {
+    if (typeof part === "string") body.append(part);
+    else body.append(element(part[0], "", part[1]));
+  }
+  return body;
+}
+
+/** The two sample cards of the look preview with the sample text and spans of the design, as its miniPreview draws them (docs/spec/settings.md#pages). */
 export function lookPreviewBox() {
   return previewBox([
-    previewCard([previewLine("set-preview__head", "터미널"), previewLine("set-preview__body", "~/project1 $ sok status\n● 3 cards · 2 agents")]),
-    previewCard([previewLine("set-preview__head", "브라우저"), previewLine("set-preview__body", "localhost:5173\n200 GET /settings")]),
+    previewCard([previewLine("set-preview__head", "터미널"), previewBody([["b", "~/project1"], " $ sok status\n", ["em", "●"], " 3 cards · 2 agents"])]),
+    previewCard([previewLine("set-preview__head", "브라우저"), previewBody(["localhost:5173\n", ["b", "200"], " GET /settings"])]),
   ]);
 }
 

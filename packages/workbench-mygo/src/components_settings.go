@@ -809,7 +809,16 @@ func (s *Shell) drawPreview(c *ui.Context) {
 		panic("the font of the settings has no stack in the catalog")
 	}
 	look := s.previewLook()
-	card := func(name string, lines ...string) {
+	// A span of a sample line: its text, its weight and its color (the design's b, em and the body text of .card-b).
+	type span struct {
+		text   string
+		weight int
+		color  ui.Color
+	}
+	plain := func(text string) span { return span{text, 400, look.BodyColor} }
+	bold := func(text string) span { return span{text, 600, s.palette.Fg} }
+	accent := func(text string) span { return span{text, 400, s.palette.Rail} }
+	card := func(name string, lines ...[]span) {
 		ui.Column(c).Grow(1).MinWidth(0).Border(bw, look.CardBorder).Radius(radius).Background(look.CardBackground).Clip().Children(func() {
 			ui.Row(c).FillWidth().Height(headH).Gap(headGap).Padding(0, headPad, 0, headPad).Children(func() {
 				ui.Box(c).Size(dot, dot).Radius(dot / 2).Background(s.palette.Rail).AlignSelf(ui.Center)
@@ -818,7 +827,11 @@ func (s *Shell) drawPreview(c *ui.Context) {
 			ui.Box(c).FillWidth().Height(bw).Background(look.HeadRule)
 			ui.Column(c).FillWidth().Padding(padY, padX, padY, padX).Children(func() {
 				for _, line := range lines {
-					ui.Text(c, line).Font(font).FontSize(size).LineHeight(float32(lineHeight)).TextColor(look.BodyColor)
+					ui.Row(c).Children(func() {
+						for _, part := range line {
+							ui.Text(c, part.text).Font(font).FontSize(size).LineHeight(float32(lineHeight)).FontWeight(part.weight).TextColor(part.color)
+						}
+					})
 				}
 			})
 		})
@@ -826,8 +839,8 @@ func (s *Shell) drawPreview(c *ui.Context) {
 	boxRadius := float32(s.options.Declared.ChromeNumber("set-preview-radius", "px"))
 	boxHeight := float32(s.options.Declared.ChromeNumber("set-preview-height", "px"))
 	ui.Row(c).FillWidth().Height(boxHeight).Gap(2*half).Padding(2*half, 2*half, 2*half, 2*half).Background(look.Background).Border(bw, look.Border).Radius(boxRadius).Children(func() {
-		card("터미널", "~/project1 $ sok status", "● 3 cards · 2 agents")
-		card("브라우저", "localhost:5173", "200 GET /settings")
+		card("터미널", []span{bold("~/project1"), plain(" $ sok status")}, []span{accent("●"), plain(" 3 cards · 2 agents")})
+		card("브라우저", []span{plain("localhost:5173")}, []span{bold("200"), plain(" GET /settings")})
 	})
 }
 

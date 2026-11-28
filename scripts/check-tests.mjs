@@ -809,13 +809,26 @@ const FEATURE_LINKS = [
     id: "F1250-3-16",
     implementation: [
       { file: "packages/workbench/components-pages.js", symbol: "export function lookPreviewBox()" },
-      { file: "packages/workbench-mygo/src/components_settings.go", symbol: "card(\"브라우저\", \"localhost:5173\", \"200 GET /settings\")" },
+      { file: "packages/workbench-mygo/src/components_settings.go", symbol: "[]span{plain(\"localhost:5173\")}" },
     ],
     tests: [
       { file: "packages/workbench-mygo/tests/settings_look_preview_test.go", id: "TestTheLookPreviewDrawsTheSampleLinesOfTheDesign" },
       { file: "packages/workbench/test/settings-look-preview-sample.test.mjs", id: "the look preview draws the sample cards of the design" },
     ],
     expected: "The look preview draws its two sample cards with the sample lines of the design, in both hosts.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1250-3-16-1",
+    implementation: [
+      { file: "packages/workbench/components-pages.js", symbol: "function previewBody(parts)" },
+      { file: "packages/workbench-mygo/src/components_settings.go", symbol: "bold := func(text string) span" },
+    ],
+    tests: [
+      { file: "packages/workbench-mygo/tests/settings_look_preview_test.go", id: "TestTheLookPreviewDrawsTheNameAndTheDotAsTheDesignSpans" },
+      { file: "packages/workbench/test/settings-look-preview-sample.test.mjs", id: "the look preview draws the sample cards of the design" },
+    ],
+    expected: "The look preview draws the name and the dot of its sample lines as the design's spans, and the rest of each line in the body color.",
     levels: ["unit"],
   },
   {

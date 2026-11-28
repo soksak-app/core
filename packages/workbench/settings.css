@@ -643,8 +643,17 @@
   background: var(--rail);
 }
 
+.set-preview__body b {
+  color: var(--fg);
+  font-weight: 600;
+}
+
+.set-preview__body em {
+  color: var(--rail);
+  font-style: normal;
+}
+
 .set-preview__body {
-  white-space: pre;
   padding: var(--set-preview-pad-y) var(--space-3);
   font-family: var(--font);
   font-size: var(--size);
