@@ -365,11 +365,13 @@ export function createWire(name, kase, shape) {
   // The replies of the case by reply key, in the order of their calls. A recording answers the n-th call with a key with the n-th reply of
   // the case for that key, and with shape.recordReplies once the case holds no further reply for it.
   // Each entry keeps the call of its step, so a recording binds the page variables of the reply to the values that the page sent.
+  // default: a shape without recordReplies gives a replay no fallback replies; only a recording answers from the shape.
   const fallback = shape.recordReplies ?? {};
   // A recording answers from its own state and the known replies of the shape, never from the replies of the case that it writes, so a
   // re-recording takes each reply from the host state of the run (docs/spec/cases/page-wire/README.md).
   const knownReply = (sent) => {
     // A reply that the test declares for the call answers it first (SHAPE.declaredReply).
+    // default: a shape without declaredReply declares no reply, and a call with no reply keyed by its action is answered by the reply keyed by its name.
     const declared = shape.declaredReply?.(replyKey(sent)) ?? shape.declaredReply?.(sent[identity]);
     if (declared !== undefined) return { call: undefined, reply: declared };
     // A reply that depends on the state of the recording is a function of the call, which the recording calls for each call.
