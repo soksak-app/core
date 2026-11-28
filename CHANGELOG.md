@@ -12,6 +12,7 @@
 - F1404-1-1: The project home test selects its own page-wire case `project-home`, recorded through PAGE_WIRE_RECORD, and flushes its page log before its wire finishes; the recorder reads the folder reply from `folder-probe`.
 - F1385-5: A sidecar request from a view whose surface is closed is refused with `view source <surface> generation <generation> is retired` in the Go host, the text of the Rust host and the spec refusal table.
 - F1290-3-2: The changelogs hold each entry line once under its date; 11 repeated lines are removed in each language.
+- F1334-7: The home and settings tests read the seven declared element names that mygo draws and no test read: `core.home.open-folder`, `core.home.status.projects`, `core.home.status.open`, `core.home.status.plugins`, `core.home.status.new`, `core.settings-tab.plugins.outdated` and `core.settings-tab.account-login`.
 - F1298-3: The wailsv3 diagnostics failure is closed by its children F1298-3-1 (main-thread step deadline), F1298-3-2 (view record wait before a reload) and F1298-3-3 (contract case).
 - F1404-1-5: The page-wire case `background-session-race-subscription` records the cleanup's surfaceFocus null, and the race test flushes the page log before its wire finishes. The recorder takes the surfaceFocus reply from `keyboard-dialog.json`.
 - F1401: 
