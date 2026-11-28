@@ -514,6 +514,7 @@
 - F1336-6: The agent page draws one account list for each plugin that declares accounts, each with its own draft.
 - F1336-7: The readers accept the SetupStatus component with its three commands by position.
 - F1336-8: The agents page is drawn by the declared renderer with the SetupStatus and AccountList components, and a failed setup part shows the warn badge.
+- F1336-8-1: The mygo agents page draws its setup and account sections from the declaration, and its section names follow the declaration.
 - F1336-19: The account edit button and its cancel button send the plugin that the declared command requires.
 - F1342: The Rust manifest test fixtures give each probe plugin the maker that the manifest contract requires.
 - F1343: The workbench package declares the account row module, so the exposure check reads its declared names.

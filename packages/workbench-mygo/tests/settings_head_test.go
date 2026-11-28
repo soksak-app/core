@@ -102,7 +102,8 @@ func TestEverySectionOfTheSettingsTabDrawsTheBoxAndTheLabel(t *testing.T) {
 		{"workspace", []string{"프로젝트", "프로젝트 폴더", "위치", "사이드바", "사이드바 크기"}},
 		{"sets", []string{"세트"}},
 		{"behavior", []string{"언어", "카드", "메모리", "알림"}},
-		{"agents", []string{"에이전트 연동"}},
+		// The group 계정 has no rows in this fixture, so it draws its label and no box; the box check covers the setup section.
+		{"agents", []string{"연동 상태"}},
 		{"diag", []string{"진단"}},
 		{"installed", []string{"설치된 플러그인"}},
 		{"browse", []string{"플러그인 찾아보기"}},

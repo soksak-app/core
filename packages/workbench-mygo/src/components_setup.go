@@ -2,9 +2,9 @@ package workbench
 
 import "fmt"
 
-// buildSetupStatus draws the SetupStatus component: the setup parts of the agent group, its summary and its actions
-// (docs/spec/settings.md#agents).
-func (s *Shell) buildSetupStatus(b *settingsBuilder) {
+// setupStatusRows returns the rows of the SetupStatus component: the setup parts of the agent page, its summary and its actions
+// (docs/spec/settings.md#agents). The declared section of the page holds them.
+func (s *Shell) setupStatusRows(b *settingsBuilder) []settingsRow {
 	parts := s.setupOperations.Parts()
 	rows := make([]settingsRow, 0, len(parts)+2)
 	for _, part := range parts {
@@ -69,5 +69,5 @@ func (s *Shell) buildSetupStatus(b *settingsBuilder) {
 	actions := []*SettingsControl{summary, install}
 	actions = append(actions, b.small("setup-check", "core.settings-tab.setup-check", "다시 확인", "core.setup.check", nil))
 	rows = append(rows, settingsRow{controls: actions, list: true})
-	b.group("에이전트 연동", "에이전트가 이 애플리케이션을 배우고 다루게 하는 항목.", rows...)
+	return rows
 }

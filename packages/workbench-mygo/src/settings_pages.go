@@ -192,23 +192,27 @@ func settingsPageTitle(w *settingsTab) string {
 	return ""
 }
 
-// buildAgents builds Agent integration: the setup parts of the agent.
+// buildAgents builds the agents page from its declaration: the SetupStatus and AccountList items of its sections
+// (docs/spec/settings.md#agents).
 func (s *Shell) buildAgents(b *settingsBuilder) error {
-	s.buildSetupStatus(b)
-	s.buildAgentAccounts(b)
-	return nil
+	page, ok, err := s.settings.Catalog.declaredPage("agents")
+	if err != nil {
+		return err
+	}
+	if !ok {
+		return fmt.Errorf("the workbench declaration has no settings page agents")
+	}
+	return s.declaredPage(b, page, "")
 }
 
-// buildAgentAccounts adds the accounts group of the agent page: one account list for each loaded plugin that declares accounts, each headed
-// by the plugin name (docs/spec/settings.md#plugin-page). The group is left out while no plugin declares accounts.
-func (s *Shell) buildAgentAccounts(b *settingsBuilder) {
+// accountListRows returns the rows of the AccountList component of the agents page: for each loaded plugin that declares accounts, a row
+// with its name and the account rows of the plugin (docs/spec/settings.md#agents).
+func (s *Shell) accountListRows(b *settingsBuilder) []settingsRow {
 	var rows []settingsRow
 	for _, id := range s.declaringPlugins() {
 		plugin := s.loadedPlugin(id)
 		rows = append(rows, settingsRow{name: plugin.Name})
 		rows = append(rows, s.accountRows(b, plugin, s.units[id].Accounts)...)
 	}
-	if len(rows) > 0 {
-		b.group("계정", s.settings.Catalog.Rows.Accounts.Description, rows...)
-	}
+	return rows
 }

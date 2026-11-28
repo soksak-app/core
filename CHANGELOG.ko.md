@@ -514,6 +514,7 @@
 - F1336-6: 에이전트 연동 page가 계정을 선언한 plugin마다 계정 목록을 하나씩 그리며, 각 목록은 자기 draft를 가진다.
 - F1336-7: 리더가 세 명령을 위치로 받는 SetupStatus 컴포넌트를 받아들인다.
 - F1336-8: 에이전트 연동 page가 선언 renderer와 SetupStatus, AccountList 컴포넌트로 그려지고, 실패한 setup part는 warn 배지를 보인다.
+- F1336-8-1: mygo 에이전트 연동 page는 setup과 계정 section을 선언으로 그리고, section 이름도 선언을 따른다.
 - F1336-19: 계정 이름 변경 버튼과 취소 버튼이 선언된 명령이 요구하는 plugin을 보낸다.
 - F1342: Rust manifest test의 probe plugin이 manifest 계약이 요구하는 maker를 가진다.
 - F1343: workbench 패키지가 계정 행 모듈을 선언해, exposure 검사가 그 선언된 이름을 읽는다.

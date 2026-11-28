@@ -334,6 +334,10 @@ func (s *Shell) declaredRows(b *settingsBuilder, item DeclaredItem, plugin strin
 		key = plugin + "." + key
 	}
 	switch item.Component {
+	case "SetupStatus":
+		return s.setupStatusRows(b), nil
+	case "AccountList":
+		return s.accountListRows(b), nil
 	case "Theme":
 		// Theme stores the theme of the application, so its key is the core key theme on every page.
 		return []settingsRow{s.themeRow(b)}, nil
@@ -531,7 +535,7 @@ var declaredDrawnComponents = []string{"Toggle", "Segmented", "Select", "Number"
 // one is refused by name (dropUndrawn), and the checklist item F1250-4-13 draws each of them. A name in neither list is not an item
 // component: the components that only core pages compose, such as Toast, Menu and Pane, are refused as outside the set, as the reader of
 // plugin.json refuses them (docs/spec/settings.md#declarations).
-var declaredPendingComponents = []string{"SetupStatus", "AccountList", "PluginHead", "PluginRow", "InstalledList", "BrowseHead", "BrowseRow",
+var declaredPendingComponents = []string{"PluginHead", "PluginRow", "InstalledList", "BrowseHead", "BrowseRow",
 	"SetList", "SetEditor"}
 
 // pluginSettingDefinitions lowers the keyed items of the settings pages of a plugin to the settings that they declare, in the order of
