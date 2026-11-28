@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-28
+- F1290-23-12: The labels of the key line of the mygo project home are 11 points, as the design.
 - F1290-23-11: The search field of the mygo project home is the design field: 46 points high, with the search icon and the shortcut ⌘O inside it.
 - F1315-4-2: The mygo account row draws its identifier at `set-text` and its CLI at `set-text-help` in the foreground 3 colour, both in the mono font, as the design draws `.acct-row` and `.c-desc`.
 - F1393: The tauriv2 host declares the contract case `native-host.folder-save.answers-the-chosen-absolute-path`: a folder save answers the chosen absolute path, or none when the save panel is cancelled.

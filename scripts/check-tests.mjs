@@ -3398,6 +3398,17 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1290-23-12",
+    implementation: [
+      { file: "packages/workbench-mygo/src/components_home.go", symbol: "ui.Text(c, pair.label).LineHeight(m.lineHeight).FontSize(m.setTextXs)" },
+    ],
+    tests: [
+      { file: "packages/workbench-mygo/tests/home_foot_text_test.go", id: "TestTheHomeKeyLabelsHaveTheDesignSize" },
+    ],
+    expected: "The labels of the key line of the mygo project home are 11 points, as the design .ln-foot.",
+    levels: ["unit"],
+  },
+  {
     id: "F1290-23-11",
     implementation: [
       { file: "packages/workbench-mygo/src/components_home.go", symbol: "Padding(0, m.homeSearchPadEnd, 0, m.homeSearchPadStart).Radius(m.homeSearchR).FontSize(m.homeSearchText)" },
