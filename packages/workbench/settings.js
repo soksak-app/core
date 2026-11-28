@@ -448,8 +448,6 @@ export function beginSettings(snapshot, id) {
   checkValues(effectiveSettings(defaults, applied(nextCommon), applied(nextOverrides)));
   // The page theme before the change: connectSettings has sent it for the common settings when the store connected.
   const shownTheme = JSON.stringify(pageTheme());
-  // The effective settings before the change: the listeners of the settings are told when they change (docs/spec/native-surfaces.md#view-surfaces).
-  const shownSettings = JSON.stringify(settings);
   projectId = id;
   // default: without a shown project no project root resolves a setting.
   projectRoot = project?.root ?? null;
@@ -459,7 +457,7 @@ export function beginSettings(snapshot, id) {
   // A project whose settings change the theme sends the new theme to the host through the same install that apply uses
   // (docs/spec/native-surfaces.md#view-surfaces). Without a change the theme that connectSettings sent stays the theme of the host.
   if (JSON.stringify(pageTheme()) !== shownTheme) install();
-  if (JSON.stringify(settings) !== shownSettings) announce();
+  announce();
 }
 
 /**
@@ -791,6 +789,22 @@ export function onSettingsChange(fn) {
 }
 
 const announce = () => { for (const fn of listeners) fn(); };
+
+/**
+ * Registers fn for the changes of the settings of one plugin. fn receives the values of the plugin only when they differ from the values
+ * it received last, so a change of another plugin's setting reaches no view of this plugin (docs/spec/native-surfaces.md#view-surfaces).
+ */
+export function onPluginSettingsChange(pluginId, fn) {
+  if (typeof fn !== "function") throw new TypeError("settings listener must be a function");
+  let last = JSON.stringify(pluginSettings(pluginId));
+  return onSettingsChange(() => {
+    const values = pluginSettings(pluginId);
+    const text = JSON.stringify(values);
+    if (text === last) return;
+    last = text;
+    fn(values);
+  });
+}
 
 /** Returns every set. It is used as the list of choices when a sidebar is edited. */
 export const sets = () => settings.sets;

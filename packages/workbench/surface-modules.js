@@ -13,7 +13,7 @@ import { callReporter } from "./plugin-processes.js";
 import { plugin } from "./registry.js";
 import { pageIdentity } from "./page-identity.js";
 import { pluginDiagnostics } from "./environment.js";
-import { onSettingsChange, pluginSettings, value as settingValue } from "./settings.js";
+import { onPluginSettingsChange, pluginSettings, value as settingValue } from "./settings.js";
 import { onTextSize, surfaceTextSize } from "./text-size.js";
 import { forgetTab, reportDirectory, reportError, reportFooter, reportKeep, reportDone, reportModified, reportNotice, reportPageNotice, reportProgress, reportTitle, originHistory, tabOrigin,
   unloadTab, viewRefusal } from "./tab-reports.js";
@@ -972,8 +972,7 @@ async function mountSurfaceNow(slot, surface, { onState = () => {}, retainedText
             listener(next);
           });
         } },
-        settings: { read: () => pluginSettings(surface.pluginId), on: (listener) =>
-          onSettingsChange(() => listener(pluginSettings(surface.pluginId))) },
+        settings: { read: () => pluginSettings(surface.pluginId), on: (listener) => onPluginSettingsChange(surface.pluginId, listener) },
         // A command that core declares, run for this surface (docs/spec/native-surfaces.md#view-surfaces). A command of a
         // plugin is refused: a plugin connects its own commands through its exposure.
         command: (name, params) => (typeof name === "string" && name.startsWith("core.")
