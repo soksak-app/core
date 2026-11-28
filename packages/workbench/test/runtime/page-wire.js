@@ -443,6 +443,13 @@ export function openPageWire(name, directory = CASE_DIRECTORY) {
       return;
     }
     const recorded = wire.recorded.slice();
+    // A mark that follows no recorded call has no start steps: the case then has no start member, and a start member of the case must name
+    // a start case without steps, since the mark records none of its steps.
+    if (recorded.length === 0) {
+      if (start !== undefined && readCase(directory, start, SHAPE).steps.length > 0) throw new Error(`${name}: the mark follows no recorded call, but the start case ${start} holds steps`);
+      startLength = 0;
+      return;
+    }
     // The steps recorded before the mark match the start case when they reproduce its steps, with its variables kept where they match.
     const startSteps = start === undefined ? undefined : readCase(directory, start, SHAPE).steps;
     if (startSteps !== undefined && isDeepStrictEqual(wire.keptSteps(startSteps, 0), startSteps)) {

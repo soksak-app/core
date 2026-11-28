@@ -313,6 +313,13 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1488",
+    implementation: [{file: "packages/workbench/test/runtime/page-wire.js", symbol: "if (recorded.length === 0) {"}],
+    tests: [{file: "packages/workbench/test/page-wire-start-mark.test.mjs", id: "a recording whose mark follows no call writes no start case and no start member"}],
+    expected: "A recording whose mark follows no call writes neither a start case nor a start member.",
+    levels: ["unit"],
+  },
+  {
     id: "F1469",
     implementation: [
       { file: "packages/workbench/test/surface-view-path-keep.test.mjs", symbol: "let wire = selectPageWire(\"surface-view-path-keep\");" },

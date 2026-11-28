@@ -166,3 +166,20 @@ test("markStart called twice throws", async () => {
     rmSync(directory, { recursive: true, force: true });
   }
 });
+
+test("a recording whose mark follows no call writes no start case and no start member", async () => {
+  const directory = mkdtempSync(join(tmpdir(), "page-wire-start-empty-"));
+  try {
+    writeCase(directory, "no-start-recorded", { steps: OWN_STEPS });
+    await withRecord("no-start-recorded", async () => {
+      const wire = openPageWire("no-start-recorded", pathToFileURL(`${directory}/`));
+      wire.markStart();
+      await play(wire, OWN_STEPS);
+      await wire.finish();
+    });
+    assert.deepEqual(readdirSync(directory).filter((file) => file.startsWith("start-")), [], "the recording wrote a start case with no steps");
+    assert.equal("start" in readCase(directory, "no-start-recorded"), false, "the recording named a start case that the mark did not record");
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
