@@ -9,6 +9,7 @@ A case is one tracked JSON file in this directory. The consumer is the workbench
 ## File
 
 - The file name is `<name>.json`, and the `name` member equals the file name without `.json`.
+- One test selects one case: a case name that two test scopes select fails `make check-page-wire-cases`. A test scope is a `test(` call, and the module scope is the file outside every test; each scope selects its own name, which the file name of the scope keeps unique.
 - The prefix of a file name is the area of the calls (`log-`, `overlay-`, `workspace-`) or the name of the test file that plays the case, without `.test.mjs` (for example `exposure-trace-` for the trace tests of `exposure.test.mjs`).
 
 ## Members
@@ -76,7 +77,6 @@ The workbench test runtime (`packages/workbench/test/runtime/page-wire.js`, sele
 - The clock reply of the log (`log` with `action` `clock`, the readings `ts_us` and `mono_ns`) is measured. A recording answers the clock with the live readings of the run and writes the marker `<measured>` for both readings. A replay answers a measured clock reading with the one fixed reading `ts_us` 1767225600000000 and `mono_ns` 1000000000 (2026-01-01T00:00:00Z and 1 s), so every replay of a case sees the same time.
 - A gated count of the log (`count` of `workbench.log.gated`) is measured: the frames that a window draws in a run decide it. The reader lists such a field per event in `measuredEventFields`, and a case records it with `<measured>`.
 - A held reply (`"held": true`) that a case authors is part of what the case asserts, so a recording keeps the authored hold steps of the case as they are and records only the other steps.
-- A recording answers each registration of the page with the listen step that the case holds at the same position among its listen steps, as a replay does: a step with `error` rejects the registration, a step with `"held": true` keeps it pending until the test releases it, and any other step accepts it. A registration with no listen step of its event at that position is accepted and written as a listen step without `held`. The recording writes each step again, so a recording holds a registration only where the case authors `"held": true`, and it never adds a hold.
 - The theme tokens of a recorded `setTheme` payload must equal the tokens of the theme that the page had selected. The selected theme is the theme of the last recorded settings value, the `patch.theme` of a `workspace` settings write or the `result.theme` of a snapshot reply. When no such value is recorded, the selected theme is the declared default (`settings.defaults.theme`). The scheme of a theme never selects its tokens.
 - The payload of a `setTheme` call is chosen by the page from the declared theme and the settings, so a case holds it as a page variable of type `object`, named `theme-<n>` in the order of the calls (the reader refuses a literal payload that names its case file). A recording writes each payload as such a variable with the payload as its example, so a new token of the declaration changes no case.
 
