@@ -2,7 +2,7 @@
 // of the case, and delivers the notices of the case to the listeners of the page (docs/spec/cases/page-wire/README.md). The runtime
 // module of the workbench tests selects it (test/runtime/index.js). The check of the case and the matching of the calls are those of
 // @soksak/plugin-api/wire-case, which the view-wire reader shares.
-import { existsSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { createWire, readCase } from "@soksak/plugin-api/wire-case";
 
 /** The directory of the page-wire cases. This module lives in packages/workbench/test/runtime, four levels below the repository root. */
@@ -92,6 +92,85 @@ const FILTERED_REPLIES = {
 // keeps the example values of its variables. A call that none of them answers is refused by the recording.
 const RECORD_SOURCES = ["setup-parts-read.json", "window-sidebar-unset-session.json", "settings-debug-switch.json"];
 
+// The end of the string that starts at the quote at index start: the index after its closing quote.
+function stringEnd(text, start) {
+  let index = start + 1;
+  while (text[index] !== "\"") index += text[index] === "\\" ? 2 : 1;
+  return index + 1;
+}
+
+// The end of the JSON value that starts at index start of a case file.
+function valueEnd(text, start) {
+  if (text[start] === "\"") return stringEnd(text, start);
+  if (text[start] !== "{" && text[start] !== "[") {
+    let index = start;
+    while (index < text.length && !",}]\n".includes(text[index])) index += 1;
+    return index;
+  }
+  let depth = 0;
+  for (let index = start; index < text.length; index += 1) {
+    if (text[index] === "\"") index = stringEnd(text, index) - 1;
+    else if (text[index] === "{" || text[index] === "[") depth += 1;
+    else if (text[index] === "}" || text[index] === "]") {
+      depth -= 1;
+      if (depth === 0) return index + 1;
+    }
+  }
+  throw new Error("a case file holds an unclosed value");
+}
+
+// The members of the top-level object of a case file: the key, the line where the member starts, and the span of its value.
+function topLevelMembers(text) {
+  const members = [];
+  let depth = 0;
+  let index = 0;
+  while (index < text.length) {
+    const char = text[index];
+    if (char === "\"") {
+      const end = stringEnd(text, index);
+      if (depth === 1) {
+        let colon = end;
+        while (/\s/.test(text[colon])) colon += 1;
+        if (text[colon] === ":") {
+          let start = colon + 1;
+          while (/\s/.test(text[start])) start += 1;
+          const member = { key: JSON.parse(text.slice(index, end)), lineStart: text.lastIndexOf("\n", index) + 1, start, end: valueEnd(text, start) };
+          members.push(member);
+          index = member.end;
+          continue;
+        }
+      }
+      index = end;
+      continue;
+    }
+    if (char === "{" || char === "[") depth += 1;
+    else if (char === "}" || char === "]") depth -= 1;
+    index += 1;
+  }
+  return members;
+}
+
+// The text of a case file in which each member of the written case holds its new value and each member that the file lacks is inserted
+// before the steps. Every other byte of the file stays as it is, so a recording changes only the members that it writes.
+function rewriteCase(text, written) {
+  const members = topLevelMembers(text);
+  const indentOf = (member) => /^\s*/.exec(text.slice(member.lineStart))[0];
+  const render = (value, indent) => JSON.stringify(value, null, 2).replaceAll("\n", `\n${indent}`);
+  let out = text;
+  for (const member of [...members].reverse()) {
+    if (!Object.hasOwn(written, member.key)) continue;
+    out = out.slice(0, member.start) + render(written[member.key], indentOf(member)) + out.slice(member.end);
+  }
+  const steps = members.find((member) => member.key === "steps");
+  const missing = Object.keys(written).filter((key) => !members.some((member) => member.key === key));
+  if (missing.length === 0) return out;
+  if (steps === undefined) throw new Error("a case file without a steps member cannot take a recording");
+  const indent = indentOf(steps);
+  const inserted = missing.map((key) => `${indent}"${key}": ${render(written[key], indent)},\n`).join("");
+  const at = members.find((member) => member.key === "steps").lineStart;
+  return out.slice(0, at) + inserted + out.slice(at);
+}
+
 function substituteExamples(value, variables) {
   if (typeof value === "string" && /^\$[a-z][a-z0-9-]*$/.test(value)) return structuredClone(variables[value.slice(1)].example);
   if (Array.isArray(value)) return value.map((item) => substituteExamples(item, variables));
@@ -169,7 +248,8 @@ export function openPageWire(name, directory = CASE_DIRECTORY) {
     const variables = Object.keys(generated).length === 0 ? {} : { variables: { ...(own.variables ?? {}), ...generated } };
     // The replay flag and the reason of the case stay as they are; the members keep the order of the committed cases.
     const written = { name, description: kase.description, replay: own.replay, ...(own.reason === undefined ? {} : { reason: own.reason }), ...(own.start === undefined ? {} : { start: own.start }), steps: wire.recorded.slice(startLength), ...variables };
-    writeFileSync(caseFile, `${JSON.stringify(written, null, 2)}\n`);
+    const text = existsSync(caseFile) ? readFileSync(caseFile, "utf8") : "";
+    writeFileSync(caseFile, text === "" ? `${JSON.stringify(written, null, 2)}\n` : rewriteCase(text, written));
   };
   // The listeners of the page, by event.
   const listeners = new Map();
