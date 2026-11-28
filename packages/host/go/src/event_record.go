@@ -198,6 +198,17 @@ func QuitFromSignal(state *Quit, signal, senderPid int, quit func()) {
 	state.Request(quit)
 }
 
+// QuitFromMenu stores the source menu of the quit that the Quit item of the application menu requests, with the type of its
+// event (eventType, -1 without one), and runs quit. The exit request that the quit leads to names the menu as its source.
+func QuitFromMenu(eventType func() int, quit func()) {
+	source := QuitSource{"source": "menu"}
+	if kind := eventType(); kind >= 0 {
+		source["event_type"] = kind
+	}
+	pendingQuit.Store(&source)
+	quit()
+}
+
 // EmitExitRequest stores the record `exit-request` with the source of the quit that the host asked for, and with the windows
 // that the host holds (windows) and the windows whose page reported ready (ready). A quit that no part of the host asked for
 // came from the framework, and eventType reads the type of the current event, -1 without one.

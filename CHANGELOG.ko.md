@@ -9,6 +9,7 @@
 ## 2026-11-28
 - F1438: unmerged index의 경로를 저장소 목록이 한 번만 나열하므로, 파일이 충돌 중이어도 test inventory의 반복 규칙이 feature link를 거부하지 않는다.
 - F1426-7: page-wire case 일괄 재기록은 `scripts/record-page-wire-cases.mjs`다. 각 case의 test를 `PAGE_WIRE_RECORD`로 여섯 개씩 실행하고, 기록이 실패한 커밋된 case를 복원하며, 저장소 밖에 TSV 보고서를 쓴다.
+- F1434-1: 애플리케이션 메뉴의 Quit 항목은 Go host에서 host 항목이며, Rust host와 같이 quit의 source `menu`를 기록한다. spec이 이 일치를 밝힌다.
 - F1435: 선언 원본과 copy는 한 객체 안에서 key를 반복하지 않는다. `check-exposure`는 반복된 key를 파일, 경로, key와 함께 거부하고, `docs/spec/debug.md`는 타임라인 `context`가 number라고 밝힌다.
 - F1431-1: 규칙이 있는 섹션의 키가 바뀌면 `ruledSection`으로 그 섹션을 다시 그리며, 줄과 고치기 버튼을 보이고 다른 행은 다시 그리지 않는다. 그 테스트의 전제 메시지는 유효한 폭이 고치기 버튼을 보이지 않아야 한다고 적는다.
 - F1431: 웹 설정 페이지는 선언 섹션의 `rules`를 `ruledSection`으로 그리며, 섹션 이름 `sidebar-size`를 적던 페이지 함수 `sizeGroup`은 지웠다.

@@ -7,6 +7,7 @@ import (
 	"sync"
 
 	"github.com/soksak-app/core/packages/host/go/src/platform"
+	"github.com/soksak-app/core/packages/host/go/src/routine"
 )
 
 // The contract table of the top-level menus. (id, ko, en, ja). The title of app is the application name, so it is left empty.
@@ -201,6 +202,12 @@ func tableItems(menu, language string) ([]MenuItem, error) {
 		}
 		command, isCommand := menuCommands[row.id]
 		switch {
+		case row.id == "quit":
+			// The Quit item is a host item, not the role of the framework, so the source menu of its quit is measured here
+			// (docs/spec/logging.md#policy). The quit follows the response of the request that runs the item, as the Rust host does.
+			items = append(items, MenuItem{Title: title, Key: row.key, Run: func() {
+				QuitFromMenu(quitEventType, func() { AfterOwnerResponse(func() { routine.Go("quit", framework.Quit) }) })
+			}})
 		case row.id == "new-window":
 			items = append(items, MenuItem{Title: title, Key: row.key, Run: func() { menuWindowNew() }})
 		case row.source == "title" && isCommand:
