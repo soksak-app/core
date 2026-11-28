@@ -631,6 +631,8 @@ export function openPageWire(name, directory = CASE_DIRECTORY) {
       if (change === undefined) throw wire.fail("change requires the change that the test makes");
       if (recording) {
         wire.recordChange(change);
+        // A change replaces the members it names in the workspace that the recording answers from, so later reads hold the change.
+        if (storedWorkspace !== null) Object.assign(storedWorkspace, structuredClone(change));
         return structuredClone(change);
       }
       const step = wire.peek();
