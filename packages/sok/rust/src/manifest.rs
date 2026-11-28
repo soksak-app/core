@@ -2307,6 +2307,16 @@ fn check_setting_component(
                         js_field_text(item, "category")
                     )));
                 }
+                if !category.is_some_and(|name| {
+                    PLUGIN_CATEGORY_FUNCTIONS
+                        .iter()
+                        .any(|function| function == name)
+                }) {
+                    return Err(at(&format!(
+                        "category {} is catalog-only: no plugin provides it",
+                        js_field_text(item, "category")
+                    )));
+                }
                 return Ok(());
             }
             let values = item

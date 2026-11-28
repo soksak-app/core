@@ -2114,6 +2114,9 @@ func checkSettingComponent(where, place, component string, item map[string]any) 
 			if !isPluginCategory(item["category"]) {
 				return at(fmt.Sprintf("category %s is not a plugin category of core", jsFieldText(item, "category")))
 			}
+			if !slices.Contains(pluginCategoryFunctions, jsFieldText(item, "category")) {
+				return at(fmt.Sprintf("category %s is catalog-only: no plugin provides it", jsFieldText(item, "category")))
+			}
 			return nil
 		}
 		values, ok := item["values"].([]any)

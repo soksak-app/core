@@ -303,6 +303,21 @@ lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-rang
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F1526",
+    implementation: [
+      { file: "packages/plugin-api/index.js", symbol: "is catalog-only: no plugin provides it" },
+      { file: "packages/sok/go/src/manifest.go", symbol: "if !slices.Contains(pluginCategoryFunctions, jsFieldText(item, \"category\")) {" },
+      { file: "packages/sok/rust/src/manifest.rs", symbol: "static PLUGIN_CATEGORY_FUNCTIONS" },
+    ],
+    tests: [
+      { file: "packages/plugin-api/test/manifest-validation.test.mjs", id: "manifest validation" },
+      { file: "packages/sok/go/tests/manifest_cases_test.go", id: "TestPluginInstallReplaysTheManifestCases" },
+      { file: "packages/sok/rust/tests/manifest_cases_test.rs", id: "plugin_install_replays_the_manifest_cases" },
+    ],
+    expected: "A settings item that picks a plugin by category is refused when the category has no function, with the text of the case settings.plugin-category-catalog-only.",
+    levels: ["unit"],
+  },
+  {
     id: "F1446",
     expected: "make check-boundaries reports no finding: each test reads the spec files its package declares, and no test reads a path of another core package.",
     implementation: [{ file: "scripts/check-boundaries.mjs", symbol: "const SOKSAK_NAME = " }],

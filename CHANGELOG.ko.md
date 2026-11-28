@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1526: category로 plugin을 고르는 설정 항목은 그 category에 기능이 없으면 거부된다. requires와 같은 형식이다.
 - F1525: `requires`는 기능이 없는 catalog 전용 plugin category를 거부한다. case 파일의 `functions`가 기능을 가진 category를 나열한다.
 - F1217-18-9: mygo settings 글자 지점이 모두 디자인에 대응되고, 항목의 하위 행이 모두 닫혔다(F1217-18-9-6과 F1217-18-9-1은 변경 없이 닫힘).
 - F1446-2-14: workbench package는 `specFiles`에 폴더 `docs/spec/cases/page-wire/`를 선언하므로, page-wire case layout 시험은 선언된 spec 파일만 읽는다.

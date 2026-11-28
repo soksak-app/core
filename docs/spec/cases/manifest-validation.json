@@ -11895,6 +11895,50 @@
       ]
     },
     {
+      "id": "settings.plugin-category-catalog-only",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "items": [
+                  {
+                    "component": "Select",
+                    "key": "shell",
+                    "label": "Shell",
+                    "category": "edit"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": false,
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: category edit is catalog-only: no plugin provides it",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
       "id": "settings.plugin-category-unknown",
       "manifest": {
         "maker": "soksak",

@@ -572,6 +572,7 @@ function checkSettingItem(where, item, core, declared) {
     only(where, item, ["component", "label", "description", "key", "category", "scope", "dependsOn", "validate"]);
     if (item.component !== "Select") throw new Error(`${where}: category needs component Select`);
     if (!PLUGIN_CATEGORIES.includes(item.category)) throw new Error(`${where}: category ${item.category} is not a plugin category of core`);
+    if (!PLUGIN_CATEGORY_FUNCTIONS.includes(item.category)) throw new Error(`${where}: category ${item.category} is catalog-only: no plugin provides it`);
     return;
   }
   // A prop belongs only to the components that take it (docs/spec/settings.md#controls); any other prop is an unknown field.

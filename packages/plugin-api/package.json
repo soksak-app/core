@@ -60,6 +60,7 @@
     "view-answer.js",
     "tab-notice.js",
     "view-host.js",
+    "contract/plugin-categories.json",
     "contract/"
   ],
   "scripts": {
