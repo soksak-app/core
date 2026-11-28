@@ -92,6 +92,7 @@ const METHOD = {
   documentBoxes: "DocumentBoxes",
   documentInteractionState: "DocumentInteractionState",
   documentPost: "DocumentPost",
+  documentCapture: "DocumentCapture",
   pageReload: "PageReload",
   viewEvent: "ViewEvent", viewReload: "ViewReload", viewReply: "ViewReply", viewRequest: "ViewRequest",
   viewSidecarRoute: "ViewSidecarRoute",
