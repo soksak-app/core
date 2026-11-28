@@ -1,7 +1,7 @@
 // The runtime for workbench tests. It has no native host unless a test selects the page-wire case that answers the calls of the page.
 import { hostWindows } from "@soksak/workbench/host-windows.js";
 import { after, afterEach, beforeEach } from "node:test";
-import { closeOpenWires, openPageWire, openWireMark } from "./page-wire.js";
+import { closeOpenRecordings, closeOpenWires, openPageWire, openWireMark } from "./page-wire.js";
 
 // A test closes the cases that it opened and did not finish, so a failed test cannot block the next recording. A case that a file
 // opens outside a test is kept open until the test that holds it finishes it.
@@ -44,7 +44,8 @@ export function pageWireOpen() {
 // Every case that a file selected. A refusal that a test passes over is kept by its wire, so the file fails when the check after the
 // file finds it, even when every test of the file passed.
 const selected = [];
-after(() => {
+after(async () => {
+  await closeOpenRecordings();
   const problems = selected.flatMap((wire) => wire.failed());
   if (problems.length > 0) throw new Error(problems.join("\n"));
 });
