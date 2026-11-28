@@ -268,7 +268,7 @@ func TestTheWindowedChildRunsACommandLine(t *testing.T) {
 			if !ok {
 				t.Fatal("the child ended before the page reported ready")
 			}
-			ready = parseCallLine(t, line).Name == "WindowReady"
+			ready = parseCallLine(t, line).Name == "windowReady"
 		case <-deadline:
 			t.Fatalf("the page reported no WindowReady within %v", windowedFirstCallLimit)
 		}
@@ -284,7 +284,7 @@ func TestTheWindowedChildRunsACommandLine(t *testing.T) {
 				t.Fatal("the child ended before the page replied to the command")
 			}
 			record := parseCallLine(t, line)
-			if record.Name != "ExposureReply" {
+			if record.Name != "exposureReply" {
 				continue
 			}
 			if len(record.Error) > 0 {
