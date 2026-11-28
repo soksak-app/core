@@ -323,6 +323,19 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1400",
+    implementation: [
+      { file: "packages/workbench/settings-account-list.js", symbol: 'source.dataset.expose = "core.settings-tab.account-source";' },
+      { file: "packages/workbench-mygo/src/settings_tab_view.go", symbol: 'content.source = b.add(SettingsControl{Name: "core.settings-tab.account-source", Label: *account.Source, kind: controlCaption})' },
+    ],
+    tests: [
+      { file: "packages/workbench/test/settings-account-list.test.mjs", id: "the source of a login is the element core.settings-tab.account-source of its row" },
+      { file: "packages/workbench-mygo/tests/settings_account_list_test.go", id: "TestTheSourceOfALoginIsTheElementOfItsRow" },
+    ],
+    expected: "A logged-in account with a source draws the source caption as the element core.settings-tab.account-source of its row, with the source text as its label, on the web and the mygo host.",
+    levels: ["unit"],
+  },
+  {
     id: "F1398",
     implementation: [
       { file: "packages/plugin-api/testing.js", symbol: "window.IntersectionObserver = class {" },
