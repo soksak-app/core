@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- Retired checklist entry `F1250-3`: F1437 set it to `[o]` while its children were open. Its open children F1250-3-17-1 and F1250-3-19 to F1250-3-22 now belong to the new parent F1443.
 - F1289-2-9-2: The windowed producer child writes each call of the page as a line `call <json>` on its standard output, with `name`, `payload`, `cids` and the reply (`result` or `error`), set by `RecordCallsTo` in the windowed child only.
 - F1426-10: A page-wire recording that adds a missing top-level member to a case file inserts it before `steps` at the line of `steps`, so the other members of the file keep their bytes and the file stays valid JSON.
 - F1426-9: The page-wire batch attributes each case to the test files that write it, from the run list that a recording writes to the path of `PAGE_WIRE_RECORD_LIST`. Each test file runs once with `PAGE_WIRE_RECORD=*`, a case that no file writes is reported as `not recorded`, and a case that two files write is a `defect` row that names both files.
