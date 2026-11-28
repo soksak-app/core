@@ -4,6 +4,8 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-28
+- F1217-18-9-5: The close mark of an error toast is tested by a pixel Red on the pre-change glyph: no fg2 pixel at rest.
+- F1414-2: The page-wire recorder answers the windowState call with the reply of `projects-close-window-kept.json`, so a recording passes that call.
 - F1422: Two guard tests cover the settings search by key and the memory delay that is disabled while memorySaver is off; both pass on the series head.
 - F1421-1: The mygo and web tests of the plugin categories expect the ten plugin categories of core in `core.plugin-categories`, as `docs/spec/plugins.md` states.
 - F1421-2: The mygo test of the Browse sort expects the choices `installs`, `updated` and `name`, as `docs/spec/settings.md` states.
