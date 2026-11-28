@@ -5,6 +5,7 @@
 
 ## 2026-11-28
 - F1227-5-2: 호스트 계약은 플러그인 page가 host call `exposureReply`만 보낸다고 기록하므로, 비밀 host call은 workbench page에만 제공된다.
+- F1217-7: 본창 행이 완료다. 홈 상태줄이 디자인을 따르고 그 시험이 통과하며, 설정 tab 비교는 F1217-17에서 이어진다.
 - F1227-5-1: 호스트 계약과 설정 명세가 키체인 저장소의 호스트 호출 `secretSet`, `secretGet`, `secretDelete`를 밝히고, 설정, 지우기, 읽기 명령이 그것으로 저장소를 부른다.
 - F1390: 창 사이드바 head 테스트가 카드 머리글 gap 대신 디자인의 sidebar head gap(`sidebar-head-gap`)을 기대하도록 고쳤다. head는 F1290-14-4o 이후 이 값을 쓴다.
 - F1391: 2026-11-27 변경 기록 section은 언어마다 하나이며, 그 안의 각 항목은 한 번만 나온다.
