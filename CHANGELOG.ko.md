@@ -36,7 +36,7 @@
 - F1385-6: 폴더 grant와 secret setting 기록은 열린 하위 항목을 남은 일로 적고, Tauri surface 명령 수는 22다.
 - F1432: sok Go의 accounts와 programs manifest fixture가 `maker`를 가지며, Go 테스트와 Rust 테스트가 plugin page의 SetupStatus 거부를 spec 문구 `component SetupStatus reads a core status and is not allowed on a plugin page`로 고정한다.
 - F1413-1: `core.session.open`이 secret `env`와 `deferred` 플래그를 받고, `core.session.start {session}`이 web page와 mygo에서 deferred 세션을 시작한다. open 메시지는 요청이 준 경우에만 `env`와 `deferred`를 담으며, 잘못된 `env`는 요청 전에 변수 이름을 밝혀 거부되고, 진단 transcript는 sidecar 요청의 `env` 멤버를 `<secret>`으로 쓴다.
-- F1413-2: Go와 Rust host가 sessions 답의 `deferred`와 `started` flag를 읽는다. 복원된 보류 세션은 `start`까지 보류 상태를 유지하고, 시작된 세션은 다시 start를 거부하며, boolean이 아닌 flag는 거부한다. web page 채택은 아직 바뀌지 않았다.
+- F1413-2: 복원된 deferred 세션은 `start`까지 보류 상태를 유지하고, 시작된 세션은 다시 start를 거부한다. Go와 Rust host는 `deferred`와 `started` flag를 읽고, web page는 이를 채택한다. page는 저장된 layout을 읽은 뒤 재시작 reconciliation을 시작한다.
 - F1429-2: Rust host는 view webview에서 오는 window `sidecarSend`를 `view sidecar sends require their original source generation`로 거부한다. Go host가 쓰는 문구다.
 - F1433: mygo 설정 테스트는 F1313-8이 선언한 mode의 Select를 검증하고, 세그먼트 테스트는 페이지의 두 값 Segmented인 focusInd를 쓴다. 렌더 필드 테스트는 selection과 글리프 색이 동률이라 가장 많은 색 대신 샘플에 selection 색이 있는지 검사한다.
 - F1429-3: spec에 view webview의 `sidecarSend` 거부 문구 `view sidecar sends require their original source generation`를 명시했고, Go 테스트가 그 문구를 고정한다.
