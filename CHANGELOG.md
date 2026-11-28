@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-28
+- F1316-47: The mygo workbench layout lane claims settings_button_weight_test.go, so the test inventory counts them.
 - F1316-46: The mygo workbench layout lane claims accounts_row_design_test.go, so the test inventory counts them.
 - F1316-44: The mygo workbench layout lane claims accounts_form_design_test.go, so the test inventory counts them.
 - F1316-37: F1324 has a feature link to the declared button weight in web and the mygo label test, so the completed-item audit accepts it.
