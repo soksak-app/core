@@ -5,6 +5,7 @@
 
 ## 2026-11-28
 - F1290-24-10: The native views of the surfaces draw through the components surfaceView and placedView in components.go, and the dialog view draws through placedView, so the three files no longer call the native view primitive themselves.
+- F1311-3: The replay fixture of the case view-calls-push-refused holds the settings value of view-calls-settings, so its replies carry the home value of the case.
 - F1290-24-9: The native view of the dialog surface draws through the component dialogView in components.go, so dialog_surface.go no longer calls the native view primitive itself.
 - F1329: The series head reports none of the 63 check-tests issues of main.
 - F1329-10: F1276, F1283-1 and F1283-3 are listed as corrections without product behavior.

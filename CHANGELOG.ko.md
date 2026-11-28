@@ -5,6 +5,7 @@
 
 ## 2026-11-28
 - F1290-24-10: 면의 네이티브 뷰를 components.go의 컴포넌트 surfaceView와 placedView로 그리며, 대화상자 뷰는 dialogView 대신 placedView로 그린다.
+- F1311-3: view-calls-push-refused의 재생 fixture가 view-calls-settings와 같은 settings 값을 가져, 응답에 케이스의 home 값이 담긴다.
 - F1290-24-9: 대화상자 면의 네이티브 뷰를 components.go의 컴포넌트 dialogView로 그려, dialog_surface.go가 네이티브 뷰 기본 요소를 직접 호출하지 않는다.
 - F1329: 시리즈 head가 main의 check-tests 문제 63개 중 어느 것도 보고하지 않는다.
 - F1329-10: F1276, F1283-1, F1283-3을 product 동작이 없는 수정으로 나열한다.

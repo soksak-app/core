@@ -148,6 +148,7 @@ const FIXTURES = {
     return { ...base(), state: { read: () => stored, write: (value) => { stored = value; } } };
   },
   "view-calls-settings": () => ({ ...base(), settings: { home: "https://example.test" } }),
+  "view-calls-push-refused": () => ({ ...base(), settings: { home: "https://example.test" } }),
   "view-calls-shortcuts-read": (_releases, kase) => ({
     ...base(),
     shortcuts: [...declaredShortcutRows(kase), { key: "cmd+x", owner: "page", command: "core.none" }],
