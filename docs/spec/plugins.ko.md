@@ -94,6 +94,7 @@ plugin 동작의 창 검사는 그 plugin의 repository에서 실행된다([검�
 | `accounts` | 아니오 | `{ "kinds": [ { "value": "<kind>", "label": "<text>" }, ... ], "programs": { "status": "<program>", "login": "<program>", "logout": "<program>" } }`: 설정 탭의 plugin page가 그리는 plugin의 [계정](#accounts)이다. 이름이 붙은 프로그램을 가진 `programs`와 scope가 `plugin`인 data key `accounts`가 필요하다 |
 | `categories` | 아니오 | `[ "<category>", ... ]`: 플러그인의 [plugin categories](#plugin-categories)이며, 각각 core의 plugin category이고 한 번씩 나열한다. `surface`가 필요하다 |
 | `requires` | 아니오 | `[ "<category>", ... ]`: 플러그인이 요구하는 [plugin categories](#plugin-categories)이며, 각각 core의 plugin category이고 플러그인이 `categories`에 나열하지 않은 것이며 한 번씩 나열한다. `surface` 또는 `sections`가 필요하다 |
+| `grants` | 아니오 | `[ {"sidecar": "<패키지>", "setting": "<키>", "operations": ["<작업>", ...]} ]`: plugin의 [폴더 grant](sidecars.ko.md#폴더-grant). 각 항목은 `dependencies`의 sidecar 하나, 전역 폴더 설정 하나, 그 sidecar의 `grantOperations`에 있는 작업들을 적는다. |
 
 이 표에 없는 manifest member는 알 수 없는 member이며 그 manifest는 거부된다. 제거된 member `host`와 `hostOperations`는 `plugin <id>: <member> is removed; a section is a view of the plugin`으로 거부된다. 0.0.x release version인 동안은 저장 데이터 마이그레이션을 싣지 않으므로 어떤 manifest도 migration member를 선언하지 않는다.
 

@@ -19,6 +19,7 @@
 | `events` | 선택 필드. sidecar의 event catalog 파일의 패키지 안 경로([logging](logging.ko.md#catalog)). 릴리스는 그 파일을 담는다 |
 | `replay` | 화면을 만드는 sidecar의 선택 필드 `{role, executable, inputs}`. `role`은 event 파일의 role(소문자 낱말), `executable`은 sidecar 안의 재생 실행 파일 경로([replay](replay.ko.md#재생-실행-파일)), `inputs`는 재생 입력의 종류(`output`, `write`, `resize`, `selection`, `viewport`, `theme`)마다 그것을 저장하는 event 이름이며, 이름은 `sidecar.`로 시작하는 계층 `sidecar`의 이름이다([replay](replay.ko.md#기록)) |
 | `processes` | surface를 위해 프로세스를 시작하는 sidecar의 선택 필드 `true`([프로세스 identity](#프로세스-identity)). 호스트는 그런 sidecar에만 process query를 보낸다. 없으면 그 sidecar는 surface를 위한 프로세스를 시작하지 않는다 |
+| `grantOperations` | 아니오 | `[ "<작업>", ... ]`: [폴더 grant](#폴더-grant)가 이 사이드카에 요청할 수 있는 작업. 각 작업은 읽기만 하고 session이 필요 없으며, [폴더 grant](#폴더-grant)의 제한 안에서 응답한다. 없으면 이 사이드카에는 grant가 적용되지 않는다. |
 
 플러그인은 페이지가 사용하는 사이드카를 version 범위와 함께 `plugin.json`의 `dependencies`로 선언한다([플러그인](plugins.ko.md#pluginjson)). 설치는 각 사이드카의 release를 설정 디렉터리에 푼다.
 
@@ -44,7 +45,7 @@
 
 | 방향 | 메시지 |
 | --- | --- |
-| 호스트 → 사이드카 | 페이지 요청은 `{"surface": id, "root": 경로, "cids": [id, …], "body": 값}`. `cids`는 요청이 입력을 이어받을 때만 있고 그 입력들의 상관 식별자 목록이다([logging](logging.ko.md#event)). 요청을 기록하는 사이드카는 이를 자기 event에 옮긴다. `root`는 호스트가 그 표면을 처음 보낼 때 소유 창의 프로젝트 디렉터리다. 사이드카는 root와 표면으로 세션을 찾을 수 있으므로, 창의 프로젝트가 바뀐 뒤에도 그 표면의 이후 요청은 이 root를 유지한다 |
+| 호스트 → 사이드카 | 페이지 요청은 `{"surface": id, "root": 경로, "cids": [id, …], "body": 값}`. `cids`는 요청이 입력을 이어받을 때만 있고 그 입력들의 상관 식별자 목록이다([logging](logging.ko.md#event)). 요청을 기록하는 사이드카는 이를 자기 event에 옮긴다. `root`는 호스트가 그 표면을 처음 보낼 때 소유 창의 프로젝트 디렉터리다. 사이드카는 root와 표면으로 세션을 찾을 수 있으므로, 창의 프로젝트가 바뀐 뒤에도 그 표면의 이후 요청은 이 root를 유지한다 폴더 grant가 있는 페이지 요청은 session이 아니다. 그 요청은 grant된 폴더를 `root`로 싣고, 표면의 root는 그대로 둔다([폴더 grant](#폴더-grant)). |
 | 호스트 → 사이드카 | Persistent `retain` reconciliation 밖에서 논리 표면이 모든 프로젝트 레이아웃에서 제거되거나 그 창이 닫히면 표면의 root를 담은 `{"surface": id, "root": 경로, "closed": true}`를 그 표면에 요청을 보낸 사이드카 프로세스에만 보낸다. 받은 적이 없는 사이드카는 알림을 받지 않는다. 프로젝트 레이아웃이 표면을 보유한 채 native view만 제거하면 stdio 세션은 닫지만 영속 서비스 세션은 유지한다 |
 | 사이드카 → 호스트 | `{"surface": id, "cids": [id, …], "body": 값}`. `cids`는 선택이며 메시지가 답하는 요청들의 상관 식별자 목록이다. `error` member를 가진 객체인 body는 실패한 요청을 밝힌다. host는 이런 메시지를 event `host.sidecar.reply`로 저장한다([결과 형식](logging.ko.md#결과-형식)) |
 | 사이드카 → 호스트 | 닫힌 표면의 세션, 프로세스, 감시 같은 자원을 놓은 뒤 `{"surface": id, "closed": true}`, 놓지 못했으면 `{"surface": id, "closed": true, "error": 문장}` |
@@ -132,6 +133,80 @@ sidecar가 surface를 위해 시작하는 프로세스(탭의 session의 shell �
 사이드카는 표준 오류의 한 줄을 글 기록 `<time> <level> <layer> <where>: <text>`([진단](diagnostics.ko.md#형태))로 쓰며 layer는 `sidecar`, `<where>`는 자기 이름이다. 호스트가 표준 입출력으로 시작한 사이드카는 아무 글이나 써도 되고, 호스트가 표준 오류의 각 줄을 읽어 level `info`의 기록으로 쓴다. 호스트는 그 기록의 마지막을 사이드카의 종료 기록보다 먼저 쓰므로, 사이드카의 중지는 그 뒤에 끝난다. 영속 서비스는 호스트로 파이프를 열지 않으므로 형식을 스스로 쓰며, 파일 `logs/<실행 파일 이름>.log`에는 그 형식의 기록만 있다.
 
 호스트는 표준 입출력 sidecar든 지속 서비스(`--service-dir`도 받는다)든 모든 sidecar를 인자 `--log-dir <config-dir>/logs`(event 파일의 폴더)와 함께 시작한다. [event 계약](logging.ko.md#파일)을 따르는 sidecar는 그 폴더에 event 파일 `<role>-<boot>.jsonl`을 쓰고, 인자 없이 시작된 sidecar는 event 파일을 쓰지 않는다. 설정 디렉터리 없이 만든 호스트에는 그 폴더가 없으므로 인자를 넘기지 않는다.
+
+## 폴더 grant
+
+plugin 페이지는 plugin이 폴더 grant를 선언한 경우에만 sidecar를 거쳐 project 밖의 폴더를 읽는다. grant가 없으면 페이지 요청의 `root`는 지금처럼 창의 project다.
+
+### 선언
+
+`plugin.json`은 `grants`를 선언한다([plugin.json](plugins.ko.md#pluginjson)): `[ {"sidecar": "<패키지>", "setting": "<키>", "operations": ["<작업>", ...]} ]`.
+
+- `sidecar`는 plugin의 `dependencies`에 있는 패키지 하나를 가리킨다.
+- `setting`은 plugin의 `folder` 형식 설정 하나를 가리키며, 전역 범위여야 한다. 그래야 어떤 project 범위도 grant된 root의 폴더를 바꾸지 못한다([settings](settings.ko.md)).
+- `operations`는 그 sidecar의 `grantOperations`에 있는 이름의 비어 있지 않은 목록이다. 목록에 없는 이름, 전역 folder 설정이 아닌 `setting`, `dependencies`에 없는 `sidecar`, 또는 같은 `sidecar`와 `setting` 쌍의 반복은 manifest를 읽을 때 거부된다.
+
+sidecar는 `sidecar.json`에 `grantOperations`를 선언한다([선언과 시작](#선언과-시작)). 나열된 작업은 읽기만 하고, session이 필요 없으며, 아래 제한 안에서 응답한다. host는 선언에서 작업 이름을 얻으며 어떤 sidecar의 작업 이름도 코드에 두지 않는다.
+
+### 요청
+
+페이지 요청은 `setting` 키로 grant 하나를 가리킨다. 그 요청에 대해 host는 다음을 한다.
+
+1. 요청 시점에 전역 범위의 설정 값을 읽는다. 그래서 바뀐 값은 다음 요청부터 적용된다.
+2. 아래 거부 중 하나가 해당하면 요청을 거부한다.
+3. `{"surface": id, "root": 폴더, "body": …}`을 sidecar에 보낸다. 여기서 `폴더`는 값의 실제 경로이고, `body`는 grant의 작업을 담는다.
+
+grant 요청은 session이 아니다. 그 `root`는 grant된 폴더이고, 표면의 root는 처음 보낼 때의 project로 남는다([메시지](#메시지)). sidecar는 이 요청을 위해 session을 만들거나 바꾸지 않으며, host는 이 요청에 대해 `closed` 메시지를 보내지 않는다. sidecar는 모든 경로를 project 요청과 같이 요청의 `root`에 대해 해석한다.
+
+grant 요청은 watch, snapshot, 선택 같은 상태를 갖지 않는다. 그래서 두 요청 사이에 폴더가 사라지면 그다음 요청만 실패한다.
+
+### 거부
+
+| 거부 | 발생 위치 | 문구 |
+| --- | --- | --- |
+| `grant`의 설정 키가 plugin의 `grants`에 없다 | host, 전송 전 | `plugin <id> grant <키>: not declared` |
+| 설정이 없거나 비어 있다 | host | `plugin <id> grant <키>: folder is not set` |
+| 값이 절대 경로도 `~/`로 시작하는 경로도 아니다(`~user/` 포함) | host | `plugin <id> grant <키>: <값> is not an absolute path` |
+| 값이 2048자보다 길다([settings](settings.ko.md)) | host | `plugin <id> grant <키>: folder value is longer than 2048 characters` |
+| 폴더가 없거나 디렉터리가 아니다 | host | `plugin <id> grant <키>: <경로> is not a directory` |
+| 폴더의 실제 경로가 home 폴더, 파일 시스템 root, 설정 디렉터리, plugin 데이터 폴더이거나 그 안에 있다 | host | `plugin <id> grant <키>: <경로> is not grantable` |
+| 작업이 grant의 작업이 아니다 | host | `plugin <id> grant <키>: operation <작업> is not granted` |
+| 작업이 `readBytes`이고 파일이 16 MiB보다 크다 | host, 전송 전 파일 크기로 판단 | `plugin <id> grant <키>: <경로> is larger than 16 MiB` |
+| 경로가 `..` 또는 대상이 폴더 밖인 symlink로 폴더를 벗어난다 | sidecar | `path leaves the root` |
+| `list`가 10000개를 넘는 항목을 돌려줄 것이다 | sidecar | `list truncated at 10000 entries` |
+
+모든 거부는 그 문구로 요청을 실패시키며, 오류는 오류 표시 경로([logging](logging.ko.md#event))로 표시된다.
+
+### grant 작업의 sidecar 계약
+
+- `list`는 폴더의 직계 자식만 돌려주며, 하위 항목은 돌려주지 않고, 최대 10000개다. 이를 넘으면 위 거부가 된다.
+- symbolic link는 대상이 `root` 안에 있을 때만 따라간다. 그렇지 않으면 `list`는 대상이 아니라 링크 자신의 정보를 보고한다.
+- `readBytes`는 최대 16 MiB의 파일 내용을 응답하므로, 응답이 줄 제한 64 MiB 아래에 머문다([메시지](#메시지)).
+- grant 작업은 아무것도 쓰지 않는다.
+
+### 범위
+
+이 grant는 사용자가 설정한 폴더 하나의 읽기를 다룬다. project 밖의 쓰기, watch, 위에 없는 작업은 나중의 결정이 필요하다.
+
+### 검토 기록
+
+두 차례의 적대적 검토가 처음 제안을 판단했다. 아래 각 이의는 인용된 파일과 줄을 확인한 뒤 답했다.
+
+- 요청마다 `root`를 바꾸는 것은 root 규칙과 충돌한다(수용): grant 요청은 session이 아니고, 표면의 root는 바뀌지 않는다.
+- 경로가 root를 벗어난다는 거부가 `sidecars.md`에 없었다(수용): 그 거부는 sidecar의 `resolve`에 있으며, 발생 위치와 함께 표에 적었다.
+- 범위가 root와 어긋날 수 있다(수용): grant 설정은 전역 범위만 허용한다.
+- grant 멤버가 wire에 실리면 protocol 1이 깨질 수 있다(수용): host는 `grant` 멤버를 보내지 않고 grant된 `root`만 보낸다.
+- `list`가 root 밖의 symlink를 따라갔다(수용): 위 계약은 root 안의 링크만 따라간다.
+- session 중 폴더가 사라지는 경우(수용): 상태를 갖지 않으므로 다음 요청이 거부된다.
+- 거부가 발생 위치를 밝히지 않았다(수용): 위 표가 각 발생 위치를 적는다.
+- grant 밖의 작업이 다뤄지지 않았다(수용): host가 거부한다.
+- `readBytes`가 64 MiB 줄 제한을 넘을 수 있었다(수용): 16 MiB 제한을 둔다.
+- 계정 폴더와 home 또는 root 폴더를 grant할 수 있었다(수용): 설정, 데이터, root 폴더의 거부를 둔다.
+- `grants`에 행과 sidecar 연결이 필요했다(수용): 각 grant는 dependency sidecar 하나를 가리킨다.
+- `list`가 제한이 없었다(수용): 10000개, 직계 자식만.
+- 작업 이름이 host에 하드코딩된 어휘였다(수용): 이름은 `grantOperations`에서 온다.
+- protocol 1은 주장만 있었고 보이지 않았다(수용): wire에 새 멤버를 싣지 않는다.
+- files sidecar의 `..` 검사, root 안 symlink 검사, 요청마다의 존재 검사에는 이의가 없었다.
 
 ## 페이지 인터페이스
 

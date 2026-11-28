@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-28
+- F1385: `docs/spec/sidecars.md`가 폴더 grant를 정의한다. `plugin.json`의 `grants`는 전역 폴더 설정과 sidecar의 `grantOperations`에 있는 작업을 가리키며, grant 요청은 session이 없고 host가 정해진 사유로 거부하며 최대 16 MiB의 파일 내용을 응답한다.
 - F1382: `#rrggbb` 형식이 아닌 window 배경이 Go host에서도 Rust host와 같은 오류로 window 시작을 실패시킨다.
 - F1379: view가 자기 plugin의 dependencies에 있는 plugin의 선언된 command를 실행하고, 그 plugin의 선언되지 않은 이름은 거부한다.
 - F1359-1: chrome-name 테스트가 선언 reader가 읽는 metric을 선언된 길이에 대해 검사한다.
