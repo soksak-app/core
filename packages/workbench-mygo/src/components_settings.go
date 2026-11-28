@@ -634,19 +634,20 @@ func (s *Shell) drawSettingsNavItem(c *ui.Context, control *SettingsControl, pan
 		}
 		ui.Box(c).Grow(1)
 		if control.dot {
-			// The dot of an enabled plugin uses the accent color, as .set-dot of packages/workbench/settings.css does; it stands at the end.
-			s.exposedBox(c, "core.settings-tab.dot", "", control.item()).Role(ui.RoleImage).Label("사용 중").Size(pane.navDot, pane.navDot).Radius(pane.navDot / 2).Background(s.palette.Rail)
+			// The dot of an enabled plugin is in the ok token, as .c-dot of the design and .set-dot of the web tab; it stands at the end.
+			s.exposedBox(c, "core.settings-tab.dot", "", control.item()).Role(ui.RoleImage).Label("사용 중").Size(pane.navDot, pane.navDot).Radius(pane.navDot / 2).Background(s.palette.Ok)
 		}
-		if control.Badge != "" {
-			// A count is plain text, and a badge has the color of its tone (docs/spec/settings.md#menu).
-			badge := s.palette.Muted
-			if control.tone != "" {
-				badge = s.badgeColor(control.tone)
-			}
-			text := ui.Text(c, control.Badge).NoWrap().FontSize(s.textCaption()).TextColor(badge)
+		switch {
+		case control.Badge != "" && control.tone != "":
+			// A count with a tone is the Badge of the component set, titled with its count (docs/spec/settings.md#menu).
+			box := s.exposedBox(c, "core.settings-tab.badge", "", "")
 			if control.Title != "" {
-				text = text.Tooltip(control.Title)
+				box = box.Tooltip(control.Title)
 			}
+			s.drawBadge(c, box, control.Badge, control.tone, "", pane)
+		case control.Badge != "":
+			// A count without a tone is plain muted text (docs/spec/settings.md#menu).
+			ui.Text(c, control.Badge).NoWrap().FontSize(s.textCaption()).TextColor(s.palette.Muted)
 		}
 	})
 }

@@ -2806,6 +2806,13 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1259-5-3-3",
+    implementation: [{ file: "packages/workbench-mygo/src/components_settings.go", symbol: "func (s *Shell) drawSettingsNavItem" }],
+    tests: [{ file: "packages/workbench-mygo/tests/settings_common_rows_test.go", id: "TestTheInstalledMenuBadgeIsTheBadgeComponent" }, { file: "packages/workbench-mygo/tests/settings_dot_test.go", id: "TestTheEnabledPluginDotIsInTheOkToken" }],
+    expected: "The mygo settings menu draws a toned count as the Badge and the dot of an enabled plugin in the ok token.",
+    levels: ["unit"],
+  },
+  {
     id: "F1259-5-3-2",
     implementation: [{ file: "packages/workbench-mygo/src/components_settings.go", symbol: "func (s *Shell) drawOrderButtons" }],
     tests: [{ file: "packages/workbench-mygo/tests/side_order_list_test.go", id: "TestTheOrderButtonsOfARowStandWithNoGap" }],

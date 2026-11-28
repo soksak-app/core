@@ -221,3 +221,19 @@ func TestTheFindOfAProjectSettingShowsTheProjectScope(t *testing.T) {
 	}
 	t.Fatalf("the search result of a project setting has no scope segment, texts %q", f.tester.Texts())
 }
+
+// A menu badge with a tone is the Badge of the component set, the element core.settings-tab.badge of badge-h (20) high, as web draws
+// the update count of 설치됨 (docs/spec/settings.md#menu).
+func TestTheInstalledMenuBadgeIsTheBadgeComponent(t *testing.T) {
+	plugins := &pluginsHost{registry: "file:///registry/index.json", index: registryOf(map[string][]string{"zzz": {"1.0.0", "1.2.0"}}),
+		plugins: map[string]map[string]any{"zzz": {"version": "1.0.0", "enabled": true, "sidecars": map[string]string{}}}}
+	f := pluginShell(t, plugins, "")
+	f.run("core.settings.open", nil)
+	badge, ok := exposedNode(f.tester.ElementTree(), "core.settings-tab.badge", "")
+	if !ok {
+		t.Fatalf("the menu draws its update count as no Badge, texts %q", f.tester.Texts())
+	}
+	if badge.Bounds.H != 20 {
+		t.Errorf("the menu badge is %v high, want badge-h (20)", badge.Bounds.H)
+	}
+}

@@ -14,6 +14,7 @@
 - F1290-5-1-13-1: The workbench package files list `setup-badge.js`, so the host frontend staging no longer stops on it.
 - F1371: The mygo settings tab keeps a plugin settings page that names SetList, which it draws, instead of refusing the plugin.
 - F1227-2: The sok Go manifest reader accepts a Text item with `kind` `secret` and `consumer` and refuses a secret item with no `consumer`, a `consumer` that is not a plugin id, a `default`, `maxLength` or `scope`. The Red tests failed on `unknown field consumer`.
+- F1259-5-3-3: The mygo settings menu draws a toned count as the Badge and the plugin dot in the ok token.
 - F1259-5-3-2: mygo draws the order buttons of a row with no gap between them, as the design does.
 - F1259-5-3-1: mygo draws the plugin page head as the head of every page, with the title, the caption and the rule line of the design head.
 - F1259-5-2: mygo draws every component measure of the design sheet that its element tree holds: the control corner 6, the Select padding 10, the step glyph 14, the padded unit of a Number, and the label sizes of the Segmented option and the Theme swatch.
