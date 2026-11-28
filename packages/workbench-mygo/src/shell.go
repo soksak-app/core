@@ -109,7 +109,7 @@ type metrics struct {
 	space1, space2, space3, space4,
 	fieldPadY, selectArrowRoom, selectArrowInset,
 	lineHeight, lineHeightTight, projectColumnW, projectColumnGap, projectColumnPad, projectTabH, projectTabPad, projectTabXInset, projectTabAddH,
-	barTabRootPad, barTabRootW, barTabRootH, dropMix, dropBorder, dropBand, dropBandMargin, groupFocusFade, tabDraggingOpacity, actStroke, chromeActsGap, brandGap, brandLogoAtBase, chromeH, chromeRowH, spaceGap, spacePad, chromeGap, barGap, barXPad, barXOpacity, barAddText, barAddPad, textControlAtBase, textCaptionAtBase, orderBadgeAtBase, chipMix, chipHoverMix, chipOnMix, projectTabMix float32
+	barTabRootPad, barTabRootW, barTabRootH, dropMix, dropBorder, dropBand, dropBandMargin, groupFocusFade, tabDraggingOpacity, actStroke, chromeActsGap, brandGap, brandLogoAtBase, chromeH, chromeRowH, spaceGap, spacePad, chromeGap, statusbarPad, statusbarGap, barGap, barXPad, barXOpacity, barAddText, barAddPad, textControlAtBase, textCaptionAtBase, orderBadgeAtBase, chipMix, chipHoverMix, chipOnMix, projectTabMix float32
 	projectChipH, projectChipPad float32
 
 	// The width of the project home column, at most home-w (settings-36 11.html, .ln-in).
@@ -220,6 +220,8 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("brand-logo-at-base", &m.brandLogoAtBase)
 	read("chrome-h", &m.chromeH)
 	read("chrome-row-h", &m.chromeRowH)
+	read("statusbar-pad", &m.statusbarPad)
+	read("statusbar-gap", &m.statusbarGap)
 	read("space-tabs-gap", &m.spaceGap)
 	read("space-3", &m.spacePad)
 	read("space-2", &m.chromeGap)

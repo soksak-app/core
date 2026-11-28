@@ -1035,6 +1035,8 @@
     "home-empty-gap": "10px",
     "foot-h": "22px",
     "statusbar-h": "24px",
+    "statusbar-pad": "10px",
+    "statusbar-gap": "14px",
     "tab-peek-w": "56px",
     "tab-min-w": "48px",
     "tab-grab-w": "32px",

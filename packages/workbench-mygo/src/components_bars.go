@@ -8,7 +8,7 @@ import "github.com/egoist/mygo/ui"
 // and children draw its items.
 func (s *Shell) statusBar(c *ui.Context, label string, width, height, topLine float32, children func()) {
 	m := s.metrics
-	ui.Row(c).Size(width, height).Padding(0, m.spacePad, 0, m.spacePad).AlignItems(ui.Center).Gap(s.frameLength(m.chromeGap)).
+	ui.Row(c).Size(width, height).Padding(0, m.statusbarPad, 0, m.statusbarPad).AlignItems(ui.Center).Gap(m.statusbarGap).
 		Background(s.palette.Card).BorderWidth(topLine, 0, 0, 0).BorderColor(s.palette.Edge).Role(ui.RoleGroup).Label(label).Children(children)
 }
 
