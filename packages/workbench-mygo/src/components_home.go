@@ -26,9 +26,13 @@ func (s *Shell) drawHomeStart(c *ui.Context) {
 // drawHomeSearch draws the search field, which takes the focus when the home is shown. Each change runs core.home.search.
 func (s *Shell) drawHomeSearch(c *ui.Context) {
 	query := s.home.query
-	ui.Row(c).FillWidth().Gap(s.metrics.space2).AlignItems(ui.Center).Children(func() {
+	m := s.metrics
+	// The field is the design's .ln-search input: 46 points high with the padding 0 70 0 40 and the radius 10, the search icon inside at
+	// its start and the shortcut inside at its end (home-search-*).
+	ui.Box(c).FillWidth().Children(func() {
 		run := s.binder.Control(c, "core.home.search", "core.home.search", "")
-		field := s.drawnTextField(s.binder.Bound(ui.TextInputBase(c, &query), "core.home.search")).Grow(1).MinWidth(0).Label("프로젝트 찾기").
+		field := s.drawnTextField(s.binder.Bound(ui.TextInputBase(c, &query), "core.home.search")).FillWidth().MinWidth(0).Height(m.homeSearchH).
+			Padding(0, m.homeSearchPadEnd, 0, m.homeSearchPadStart).Radius(m.homeSearchR).FontSize(m.homeSearchText).Label("프로젝트 찾기").
 			Placeholder("프로젝트 찾기 또는 폴더 경로 붙여넣기").OnTextKey(func(k ui.TextKey) bool {
 			// Cmd+Backspace asks the removal of the selected row in the field too, as the design's launcher input does, and the field
 			// keeps its text (docs/spec/projects.md#project-home). The window shortcut of the row does not run here, because the field edits with it.
@@ -44,7 +48,9 @@ func (s *Shell) drawHomeSearch(c *ui.Context) {
 			run(map[string]string{"query": query})
 		}
 		// The caption is the shortcut of core.home.search.focus (docs/spec/projects.md#project-home).
-		ui.Text(c, "⌘O").LineHeight(s.metrics.lineHeight).FontSize(s.textCaption()).TextColor(s.palette.Muted)
+		ui.Icon(c, s.designIcon("search")).Absolute().Left(m.homeSearchIconX).Top(m.homeSearchIconY).Size(m.space4, m.space4).TextColor(s.palette.Muted)
+		ui.Text(c, "⌘O").Absolute().Right(m.homeSearchKeyEnd).Top(m.homeSearchKeyTop).NoWrap().LineHeight(m.lineHeight).
+			FontSize(s.settingsText("set-text-kbd")).TextColor(s.palette.Muted)
 	})
 }
 

@@ -124,6 +124,8 @@ type metrics struct {
 	// The radius of the project list of the home (settings-36 11.html, .ln-list).
 	homeListR                                                                                                              float32
 	homeRowPadY, homeRowMinH                                                                                               float32
+	homeSearchH, homeSearchPadStart, homeSearchPadEnd, homeSearchR, homeSearchText, homeSearchIconX, homeSearchIconY       float32
+	homeSearchKeyTop, homeSearchKeyEnd                                                                                     float32
 	homeBrandGap, homeBrandBelow, homeBrandMark, homeBrandText, homeNameGap, homeNameText, setText, setTextHelp, setTextXs float32
 	homeGroupPadTop, homeGroupPadX, homeGroupPadBottom, homeGroupWeight                                                    float32
 	homeEmptyPadY, homeEmptyPadX, homeEmptyGap, homeActsGap, homeActsH, homeIconStroke                                     float32
@@ -276,6 +278,15 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("home-list-r", &m.homeListR)
 	read("home-row-pad-y", &m.homeRowPadY)
 	read("home-row-min-h", &m.homeRowMinH)
+	read("home-search-h", &m.homeSearchH)
+	read("home-search-pad-start", &m.homeSearchPadStart)
+	read("home-search-pad-end", &m.homeSearchPadEnd)
+	read("home-search-r", &m.homeSearchR)
+	read("home-search-text", &m.homeSearchText)
+	read("home-search-icon-x", &m.homeSearchIconX)
+	read("home-search-icon-y", &m.homeSearchIconY)
+	read("home-search-key-top", &m.homeSearchKeyTop)
+	read("home-search-key-end", &m.homeSearchKeyEnd)
 	read("home-brand-gap", &m.homeBrandGap)
 	read("home-brand-below", &m.homeBrandBelow)
 	read("home-brand-mark", &m.homeBrandMark)

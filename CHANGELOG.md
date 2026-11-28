@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-28
+- F1290-23-11: The search field of the mygo project home is the design field: 46 points high, with the search icon and the shortcut ⌘O inside it.
 - F1315-4-2: The mygo account row draws its identifier at `set-text` and its CLI at `set-text-help` in the foreground 3 colour, both in the mono font, as the design draws `.acct-row` and `.c-desc`.
 - F1393: The tauriv2 host declares the contract case `native-host.folder-save.answers-the-chosen-absolute-path`: a folder save answers the chosen absolute path, or none when the save panel is cancelled.
 - F1227-5-3b: The Rust host binds `secretSet`, `secretGet` and `secretDelete` to the keychain store. A plugin id or key that does not match its form is refused before the keychain is called, `secretGet` is served to the main webview only, and the value of `secretSet` is not kept in the application log.

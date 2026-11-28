@@ -308,14 +308,6 @@ func TestACardShowsTheDayItsProjectOpened(t *testing.T) {
 	}
 }
 
-func TestTheLinesOfTheHomeHaveTheHeightOfThePage(t *testing.T) {
-	f, _, _ := homeOfTwoProjects(t)
-	// .text-field: a line of text-control at the line height of the page, two paddings of 5 and two borders.
-	if field := f.box("core.home.search", ""); field.H < 28 || field.H > 29.5 {
-		t.Fatalf("the search is %+v", field)
-	}
-}
-
 // A project that another window removed leaves the registry of this window when the store changes, and the window that showed it ends
 // it and shows the project home (docs/spec/projects.md#settings).
 func TestAProjectThatAnotherWindowRemovedLeavesTheWindow(t *testing.T) {

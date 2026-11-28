@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-28
+- F1290-23-11: mygo 프로젝트 home의 검색 칸이 디자인 칸이다: 높이 46 point이며, 검색 아이콘과 단축키 ⌘O가 칸 안에 있다.
 - F1315-4-2: mygo 계정 행은 디자인의 `.acct-row`와 `.c-desc`처럼 식별자를 `set-text`로, CLI를 foreground 3 색의 `set-text-help`로 그리며, 둘 다 mono font다.
 - F1393: tauriv2 host가 계약 case `native-host.folder-save.answers-the-chosen-absolute-path`를 선언한다. 폴더 저장은 고른 절대 경로를 응답하고, 저장 패널을 취소하면 none을 응답한다.
 - F1227-5-3b: Rust 호스트는 `secretSet`, `secretGet`, `secretDelete`를 키체인 저장소에 묶는다. plugin id나 key가 형식에 맞지 않으면 키체인을 부르기 전에 거부하고, `secretGet`은 main webview에만 주며, `secretSet`의 값은 application log에 남지 않는다.

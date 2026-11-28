@@ -3398,6 +3398,17 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1290-23-11",
+    implementation: [
+      { file: "packages/workbench-mygo/src/components_home.go", symbol: "Padding(0, m.homeSearchPadEnd, 0, m.homeSearchPadStart).Radius(m.homeSearchR).FontSize(m.homeSearchText)" },
+    ],
+    tests: [
+      { file: "packages/workbench-mygo/tests/home_search_box_test.go", id: "TestTheHomeSearchFieldHasTheDesignBox" },
+    ],
+    expected: "The search field of the mygo project home is 46 points high with the search icon and the shortcut inside it, as the design .ln-search.",
+    levels: ["unit"],
+  },
+  {
     id: "F1290-23-10",
     implementation: [
       { file: "packages/workbench-mygo/src/components_home.go", symbol: "line := ui.Row(c).Role(ui.RoleGroup).Label(project.Title).FillWidth().MinHeight(m.homeRowMinH)" },
