@@ -40,7 +40,7 @@ host가 고르는 식별자(request의 `id`, exposure request의 `data.id`)는 c
 
 `packages/plugin-api/testing.js`의 `openView`는 view의 호출에 step 순서대로 답한다.
 
-- command `runtime.log`의 호출이 stream 하나를 이루고(page는 다른 호출이 정하지 않는 시점에 이를 쓴다), 그 밖의 모든 호출이 다른 stream을 이룬다. 자기 stream의 다음 호출과 다르거나 stream의 마지막 step 뒤에 오는 호출은 오류로 답하고 실패로 남긴다.
+- command `runtime.log`의 호출이 stream 하나를 이루고(page는 다른 호출이 정하지 않는 시점에 이를 쓴다): page writer의 flush 호출인 action `clock`과 `batch`이며, 이것이 view가 보내는 `runtime.log`의 유일한 action이다. view wire의 reader shape는 이 action들을 명시하며, action 없이 log stream을 명시하는 shape는 거부된다, 그 밖의 모든 호출이 다른 stream을 이룬다. 자기 stream의 다음 호출과 다르거나 stream의 마지막 step 뒤에 오는 호출은 오류로 답하고 실패로 남긴다.
 - 응답은 호출이 호출자에게 돌아간 뒤에 전달된다. handler 반대편의 host가 그렇게 한다.
 - `calls`는 view의 모든 호출을 `{command, params}`로 나열하며, 호출이 `cids`를 실으면 함께 나열한다.
 - `deliverNotice(event, data)`는 다음 step을 실행하며, 그 step은 `event`의 notice여야 한다. `data`를 주면 notice가 그 data를 실어야 한다(JSON 값으로 비교). `run(command, params)`는 다음 step을 실행하며, 그 step은 `params`를 가진 `command`의 request여야 하고, view 응답의 result를 반환한다. `status(name)`, `command(name, params)`, `exposed(method, params)`는 다음 step을 실행하며, 그 step은 그 method의 exposure request여야 한다.

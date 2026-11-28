@@ -220,6 +220,8 @@ const SHAPE = {
   noticeData: "data",
   callLabel: "a command",
   logName: LOG_COMMAND,
+  // The flush calls of the page writer (log-batch.js), the only actions of runtime.log that a view sends.
+  logActions: ["clock", "batch"],
   kinds: ["call", "reply", "notice", "request"],
   header: (kase, fail) => {
     if (typeof kase.plugin !== "string" || kase.plugin === "") fail("plugin must be the non-empty id of the plugin of the view");

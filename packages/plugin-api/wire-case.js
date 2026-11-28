@@ -4,7 +4,7 @@
 // The module needs no DOM: the page-wire reader runs without jsdom.
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { isDeepStrictEqual } from "node:util";
+import { inspect, isDeepStrictEqual } from "node:util";
 
 const VARIABLE = /^\$[a-z][a-z0-9-]*$/;
 // The value of a measured field in a case: the page measures a duration, so the reader matches any non-negative number there.
@@ -159,7 +159,11 @@ export function createWire(name, kase, shape) {
   const held = [];
   // The log stream holds the flush calls of the page (shape.logActions of shape.logName): a flush leaves when the timer of the batcher
   // fires, so its place among the other calls is not fixed. The other calls keep the order of the case.
-  const inLogStream = (call) => Boolean(call) && call[identity] === shape.logName && (shape.logActions ?? []).includes(call[params]?.action);
+  // A shape without the actions would match every log call in the order of the other calls, so it is refused.
+  if (!Array.isArray(shape.logActions) || shape.logActions.length === 0) {
+    throw new TypeError(`createWire requires the shape member logActions, the actions of the log stream ${shape.logName}, as a non-empty array, found ${inspect(shape.logActions)}`);
+  }
+  const inLogStream = (call) => Boolean(call) && call[identity] === shape.logName && shape.logActions.includes(call[params]?.action);
   const isLogCall = (step) => Boolean(step) && "call" in step && inLogStream(step.call);
   const logCalls = steps.flatMap((step, index) => (isLogCall(step) ? [index] : []));
   // The number of the log steps that the consumer played, and the index of the next step that is not a step of the log stream.

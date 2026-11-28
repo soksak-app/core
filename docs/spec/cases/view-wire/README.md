@@ -40,7 +40,7 @@ An identifier that the host chooses (`id` of a request, `data.id` of an exposure
 
 `openView` in `packages/plugin-api/testing.js` answers the calls of the view in the order of the steps:
 
-- The calls of the command `runtime.log` form one stream (the page writes them at instants that no other call determines), and every other call forms the other stream; a call that deviates from the next call of its stream, or that comes after the last step of its stream, is answered with an error and kept as a failure.
+- The calls of the command `runtime.log` form one stream (the page writes them at instants that no other call determines): its actions `clock` and `batch`, the flush calls of the page writer, which are the only actions of `runtime.log` that a view sends. The reader shape of the view wire names these actions; a shape that names a log stream without its actions is refused, and every other call forms the other stream; a call that deviates from the next call of its stream, or that comes after the last step of its stream, is answered with an error and kept as a failure.
 - The reply is delivered after the call returned to its caller, as a host on the other side of the handler does.
 - `calls` lists every call of the view as `{command, params}`, with `cids` when the call carries them.
 - `deliverNotice(event, data)` plays the next step, which must be a notice of `event`; when `data` is given, the notice must carry that data (compared as JSON values). `run(command, params)` plays the next step, which must be a request of `command` with `params`, and returns the result of the reply of the view. `status(name)`, `command(name, params)` and `exposed(method, params)` play the next step, which must be the exposure request of that method.

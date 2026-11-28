@@ -644,6 +644,19 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1428",
+    implementation: [
+      { file: "packages/plugin-api/wire-case.js", symbol: "createWire requires the shape member logActions" },
+      { file: "packages/plugin-api/testing.js", symbol: "logActions: [\"clock\", \"batch\"]" },
+    ],
+    tests: [
+      { file: "packages/plugin-api/test/wire-case.test.mjs", id: "a reader shape that names a log stream without its actions is refused" },
+      { file: "packages/plugin-api/test/testing.test.mjs", id: "a command of the view is run by a request of the host and its reply is the result" },
+    ],
+    expected: "The view wire matches the runtime.log calls of a view in their own stream, and a reader shape without the actions of its log stream is refused.",
+    levels: ["unit"],
+  },
+  {
     id: "F1427",
     implementation: [
       { file: "packages/plugin-api/test/view-host.test.mjs", symbol: "const WORKBENCH_LISTENS = new Set(" },
