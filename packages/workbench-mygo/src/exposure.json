@@ -1118,6 +1118,12 @@
                       "type": "string"
                     }
                   },
+                  "needs": {
+                    "type": ["array", "null"],
+                    "items": {
+                      "type": "string"
+                    }
+                  },
                   "package": {
                     "type": ["string", "null"]
                   },

@@ -43,6 +43,8 @@ type PluginRow struct {
 	// Dependencies are the plugin ids of the dependencies of the registry version that installation selects, in id order, and nil
 	// without such a version (docs/spec/installation.md#plugin-operations-in-the-application).
 	Dependencies []string `json:"dependencies"`
+	// Needs are the dependencies that no installed entry names, in the order of Dependencies, and nil without Dependencies.
+	Needs []string `json:"needs"`
 }
 
 // PluginOperation is `operation` of `core.plugins`.

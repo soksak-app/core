@@ -162,6 +162,7 @@
 - F1317-3: The search-rows fixture gives the registry entry gamma its maker, categories and update date, which the index form requires.
 
 ## 2026-11-27
+- F1330-4-2b: The plugins status publishes `needs` on both hosts: the dependencies that no installed plugin names, in the order of dependencies.
 - F1330-4-2a: The plugins status publishes the plugin ids of the dependencies of the selected registry version in id order on mygo, and the web host sorts them the same way.
 - F1330: Registered the settings exposure gaps: the category, launcher and search names are closed by existing declarations, and the no-match state is read through the status results.
 - F1312-1: The fix-button test sets the window tall enough to press the fix button of the first width.

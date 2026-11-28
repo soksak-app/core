@@ -226,6 +226,12 @@ func pluginRow(id string, unit *LoadedPlugin, state *PluginsState, listed map[st
 			row.Dependencies = append(row.Dependencies, dependency)
 		}
 		slices.Sort(row.Dependencies)
+		row.Needs = make([]string, 0, len(row.Dependencies))
+		for _, dependency := range row.Dependencies {
+			if _, installed := state.Installed.Plugins[dependency]; !installed {
+				row.Needs = append(row.Needs, dependency)
+			}
+		}
 	}
 	if record != nil {
 		row.Installed = &PluginInstalled{Version: record.Version, Enabled: record.Enabled}

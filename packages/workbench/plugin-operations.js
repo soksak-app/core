@@ -104,6 +104,7 @@ export function pluginRows(loaded, state, refused, unmet = new Map()) {
     const latest = selected ? selected.version : null;
     // default: name and description are decided in the order of the loaded manifest, the registry entry, and the plugin id (docs/spec/installation.md).
     const about = unit ?? entry ?? { name: id, description: "" };
+    const dependencies = selected ? pluginDependencies(id, selected) : null;
     return {
       id, name: about.name, description: about.description, state: status,
       // The package of the registry entry; a plugin that the registry does not list has none (docs/spec/settings.md#찾아보기).
@@ -115,7 +116,9 @@ export function pluginRows(loaded, state, refused, unmet = new Map()) {
       // A plugin that exists only in installed.json also has sidecars in that entry.
       sidecars: sidecarsOf(record, selected, unit, state),
       // The plugin dependencies of the version that installation selects, or null without a selected version.
-      dependencies: selected ? pluginDependencies(id, selected) : null,
+      dependencies,
+      // The dependencies that no installed entry names, in the order of dependencies, or null without dependencies.
+      needs: dependencies && dependencies.filter((dependency) => !Object.hasOwn(installed, dependency)),
       // The maker, the categories and the update date of the registry entry; a plugin that the registry does not list has none.
       ...(entry ? listingOf(entry) : { maker: null, categories: null, updated: null }),
     };
