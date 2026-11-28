@@ -14,7 +14,7 @@ import (
 	workbench "github.com/soksak-app/core/packages/workbench-mygo/src"
 )
 
-var sidebarMetrics = workbench.SidebarMetrics{SectionHeadWeight: 600, SectionHeadFont: "system-ui", SectionHeadLine: 1.45, StatusGap: 6, StatusPad: 8, BorderWidth: 1, StatusText: 10, ChipOnMix: 0.22, HeadH: 32, FootH: 22, SectionMinH: 32, SectionHeadGap: 6, SectionHeadPad: 10, SectionHeadText: 11.5, FoldButton: 18, FoldIcon: 14, IconStroke: 1.3, FoldRadiusRatio: 0.5, FoldHoverMix: 0.1, SectionHeadMix: 0.03, SectionHeadHoverMix: 0.07}
+var sidebarMetrics = workbench.SidebarMetrics{SectionHeadWeight: 600, SectionHeadFont: "system-ui", SectionHeadLine: 1.45, StatusGap: 6, StatusPad: 8, BorderWidth: 1, StatusText: 10, ChipOnMix: 0.22, HeadH: 28, FootH: 22, SectionMinH: 32, SectionHeadGap: 6, SectionHeadPad: 10, SectionHeadText: 11.5, FoldButton: 18, FoldIcon: 14, IconStroke: 1.3, FoldRadiusRatio: 0.5, FoldHoverMix: 0.1, SectionHeadMix: 0.03, SectionHeadHoverMix: 0.07}
 
 func pixels(v int) *int { return &v }
 
@@ -45,9 +45,10 @@ func TestTheHeightsOfTheSectionsOfAList(t *testing.T) {
 		want     []float32
 	}{
 		{"an integer height is the height of the open section", []workbench.SidebarSection{{ID: "a", Height: 100}}, 400, []float32{100}},
-		{"fill sections share the height that the others leave", []workbench.SidebarSection{{ID: "a", Height: 100}, {ID: "b", Fill: true}, {ID: "c", Fill: true}}, 400, []float32{100, 102, 102}},
-		{"an integer height gives way and a fill section keeps its minimum", []workbench.SidebarSection{{ID: "a", Height: 300}, {ID: "b", Fill: true}}, 200, []float32{104, 32}},
-		{"an integer section gives way without a fill section", []workbench.SidebarSection{{ID: "a", Height: 100}, {ID: "b", Height: 100}}, 100, []float32{18, 18}},
+		// Each section has a head of 28 points (head-h) and each fill section a body of at least 32 points (section-min-h): fill = (400 - 3 x 28 - 100) / 2 = 108.
+		{"fill sections share the height that the others leave", []workbench.SidebarSection{{ID: "a", Height: 100}, {ID: "b", Fill: true}, {ID: "c", Fill: true}}, 400, []float32{100, 108, 108}},
+		{"an integer height gives way and a fill section keeps its minimum", []workbench.SidebarSection{{ID: "a", Height: 300}, {ID: "b", Fill: true}}, 200, []float32{112, 32}},
+		{"an integer section gives way without a fill section", []workbench.SidebarSection{{ID: "a", Height: 100}, {ID: "b", Height: 100}}, 100, []float32{22, 22}},
 	}
 	for _, test := range cases {
 		t.Run(test.name, func(t *testing.T) {
@@ -254,9 +255,9 @@ func TestTheSeatOfASectionIsItsBody(t *testing.T) {
 		return node
 	}
 	first, second := seat("spc-1/left/fieldprobe.tree").Bounds, seat("spc-1/left/git.log").Bounds
-	// The body of a section starts below the head row of the window sidebar (foot-h) and the 32-point header of the section (head-h).
-	head := headRow(t)
-	if first.Y != head+32 || first.H != 100 || first.W != 240 {
+	// The body of a section starts below the head row of the window sidebar (foot-h) and the header of the section (head-h).
+	head, sectionHead := headRow(t), headRow(t)
+	if first.Y != head+sectionHead || first.H != 100 || first.W != 240 {
 		t.Fatalf("the seat of the first section is %+v", first)
 	}
 	// The fill section ends above the status row at the bottom of the window sidebar (foot-h) of the 400-point frame.
@@ -268,7 +269,9 @@ func TestTheSeatOfASectionIsItsBody(t *testing.T) {
 	if !ok {
 		t.Fatal("the chrome metric foot-h is not declared")
 	}
-	if second.Y != head+164 || second.H != float32(400)-float32(footer)-(head+164) {
+	// The fill section starts below the first section (a head and its 100-point body) and the head of the second section (head-h).
+	secondTop := head + 2*sectionHead + 100
+	if second.Y != secondTop || second.H != float32(400)-float32(footer)-secondTop {
 		t.Fatalf("the seat of the fill section is %+v", second)
 	}
 }

@@ -856,7 +856,7 @@ func TestAPressOnAViewFocusesItsCard(t *testing.T) {
 
 func TestAViewFillsTheCardBetweenItsHeadAndItsFoot(t *testing.T) {
 	f, stored := surfaceShell(t)
-	const head, foot = 32, 22 // The chrome metrics head-h and foot-h.
+	const head, foot = 28, 22 // The chrome metrics head-h and foot-h.
 	for _, card := range f.tabbedCards() {
 		box := f.box("core.card", card)
 		top := f.box("core.card.header", card)
