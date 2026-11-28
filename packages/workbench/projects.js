@@ -308,6 +308,23 @@ async function setPluginData(id, plugin, key, value) {
  * the active space of the project in the address when the plane can open it, or else the project home. The activation of
  * initialise then checks the folder, owns the window and reports its failures.
  */
+/**
+ * Clears the project list of the window, so that the next read starts from the state of a new window. The listener and the change
+ * callback stay: the page registers them when it starts. A test that starts the project list again in the same process calls it first.
+ */
+export function resetProjectList() {
+  projects = [];
+  activeProjectId = null;
+  returnTo = null;
+  browsing = true;
+  openProjects = new Set();
+  owned.clear();
+  savedLayout = "";
+  dataWrites.clear();
+  pluginEntries = {};
+  pluginDataError = null;
+}
+
 export function begin(snapshot) {
   const shown = JSON.stringify([projects, [...openProjects]]);
   // default: the store of the browser example has no other window, so it carries no open.

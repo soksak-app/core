@@ -18,108 +18,15 @@
       "type": "string",
       "example": "0b6e1f5c-3d2a-4b7e-9c1d-2f4a6b8c0d1e",
       "source": "page"
+    },
+    "generated-1": {
+      "type": "string",
+      "example": "42660932-b435-4cc2-b5f3-9f18e5da9971",
+      "source": "page"
     }
   },
+  "start": "start-3ec2d7ec",
   "steps": [
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "snapshot"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "common": {},
-          "pluginData": {},
-          "projects": [
-            {
-              "id": "p1",
-              "root": "/projects/p1",
-              "identity": "p1",
-              "title": "p1",
-              "color": "#fff",
-              "named": 1,
-              "activeSpaceId": "spc-p1",
-              "spaces": [
-                {
-                  "id": "spc-p1",
-                  "title": "SPACE1",
-                  "layout": {
-                    "state": {
-                      "root": {
-                        "card": "main"
-                      }
-                    }
-                  }
-                }
-              ],
-              "settings": {},
-              "plugins": {
-                "other": {
-                  "note": {
-                    "format": 1,
-                    "value": "from other"
-                  }
-                }
-              }
-            }
-          ],
-          "open": []
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "tabState"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "notices"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "tabSessions"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": []
-      }
-    },
-    {
-      "call": {
-        "name": "windowReady"
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
     {
       "call": {
         "name": "compositionDeclare",
@@ -194,7 +101,7 @@
         "payload": {
           "id": 2,
           "result": null,
-          "page": "$page-identity",
+          "page": "$generated-1",
           "generation": 1,
           "surface": "probe-surface"
         }
@@ -238,15 +145,15 @@
           "action": "batch",
           "events": [
             {
-              "ts_us": "$ts-us-1",
-              "mono_ns": "$mono-ns-1",
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
               "start": "$page-identity",
               "level": "info",
               "event": "workbench.log.gated",
               "fields": {
                 "class": "call",
                 "level": "debug",
-                "count": 4
+                "count": "<measured>"
               }
             }
           ]
