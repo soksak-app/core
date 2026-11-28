@@ -126,9 +126,9 @@ func sessionEnv(raw json.RawMessage) (any, error) {
 	}
 	names := map[string]bool{}
 	for index, item := range items {
-		object, _ := item.(map[string]any)
+		object, isObject := item.(map[string]any)
 		name, named := object["name"].(string)
-		if !named || name == "" || strings.ContainsAny(name, "=\x00") {
+		if !isObject || !named || name == "" || strings.ContainsAny(name, "=\x00") {
 			return nil, fmt.Errorf("core.session.open env[%d] name must be a non-empty text without = or NUL", index)
 		}
 		var unknown []string
