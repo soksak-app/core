@@ -1002,6 +1002,8 @@ Items:
 | `sidecars-transport.sessions.refuses-an-invalid-program` | A `sessions` entry whose `program` is not `idle`, `working`, `blocked` or `null` rejects `sidecarSessions` with `invalid message: sessions program is not idle, working, blocked or null`. | all |
 | `sidecars-transport.sessions.refuses-invalid-params` | A `sessions` entry without `params`, or whose `params` is neither an object nor `null`, rejects `sidecarSessions` with `invalid message: sessions params is not an object or null`. | all |
 | `sidecars-transport.sessions.refuses-a-size-that-is-not-an-object` | A `sessions` entry whose `size` is not an object rejects `sidecarSessions` with `invalid message: sessions size is not an object`. | all |
+| `sidecars-transport.sessions.refuses-a-non-boolean-flag` | A `sessions` entry whose `deferred` or `started` is not a boolean rejects `sidecarSessions` with `invalid message: sessions deferred is not a boolean` or `invalid message: sessions started is not a boolean`. | all |
+| `sidecars-transport.sessions.keeps-a-held-session` | A `sessions` entry with `deferred` true and `started` false resolves `sidecarSessions` with those flags unchanged. | all |
 | `sidecars-transport.sessions.empty-without-endpoint` | `sidecarSessions` of a declared persistent sidecar without a service endpoint resolves with no sessions and starts no process. | all |
 | `sidecars-transport.sessions.refuses-empty-sidecar` | `sidecarSessions` with an empty `sidecar` is refused with `sidecarSessions requires a non-empty sidecar`. | all |
 | `sidecars-transport.sessions.refuses-standard-io-sidecar` | A `sessions` request for a sidecar that is not a persistent service is refused with `sidecar <name> is not a persistent service` and sends no line. | all |

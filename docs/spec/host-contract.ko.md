@@ -1004,6 +1004,8 @@ fn invalid_json_closes_connection() {
 | `sidecars-transport.sessions.refuses-an-invalid-program` | `program`이 `idle`, `working`, `blocked`, `null`이 아닌 `sessions` 항목은 `sidecarSessions`를 `invalid message: sessions program is not idle, working, blocked or null`로 거부한다. | all |
 | `sidecars-transport.sessions.refuses-invalid-params` | `params`가 없거나 `params`가 object도 `null`도 아닌 `sessions` 항목은 `sidecarSessions`를 `invalid message: sessions params is not an object or null`로 거부한다. | all |
 | `sidecars-transport.sessions.refuses-a-size-that-is-not-an-object` | `size`가 객체가 아닌 `sessions` 항목은 `sidecarSessions`를 `invalid message: sessions size is not an object`로 거부한다. | all |
+| `sidecars-transport.sessions.refuses-a-non-boolean-flag` | `deferred` 또는 `started`가 boolean이 아닌 `sessions` 항목은 `sidecarSessions`를 `invalid message: sessions deferred is not a boolean` 또는 `invalid message: sessions started is not a boolean`으로 거부한다. | all |
+| `sidecars-transport.sessions.keeps-a-held-session` | `deferred`가 true이고 `started`가 false인 `sessions` 항목은 그 flag를 그대로 담아 `sidecarSessions`를 해결한다. | all |
 | `sidecars-transport.sessions.empty-without-endpoint` | 엔드포인트가 없는 선언된 persistent 사이드카의 `sidecarSessions`는 세션 없이 해결되며 프로세스를 시작하지 않는다. | all |
 | `sidecars-transport.sessions.refuses-empty-sidecar` | 빈 `sidecar`의 `sidecarSessions`는 `sidecarSessions requires a non-empty sidecar`로 거부된다. | all |
 | `sidecars-transport.sessions.refuses-standard-io-sidecar` | persistent service가 아닌 sidecar에 대한 `sessions` 요청은 `sidecar <name> is not a persistent service`로 거부되고 줄을 보내지 않는다. | all |

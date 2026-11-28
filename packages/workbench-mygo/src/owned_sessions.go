@@ -556,6 +556,10 @@ func (o *OwnedSessions) Adopt(live func(surface string) bool, answer func(error)
 				answer(fmt.Errorf("sessions of %s: %w", names[index], err))
 				return
 			}
+			if err := checkRestoredFlags(listed); err != nil {
+				answer(err)
+				return
+			}
 			o.endAbsent(names[index], port, listed, 0, func(err error) {
 				if err != nil {
 					answer(err)
@@ -626,6 +630,23 @@ type ownedEntry struct {
 	Program *string `json:"program"`
 	// Params are the parameters of the open request that the sidecar stored with the session; the host refused an entry without them.
 	Params any `json:"params"`
+	// Deferred and Started are the flags of the entry, which the host refuses unless they are booleans.
+	Deferred any `json:"deferred"`
+	Started  any `json:"started"`
+}
+
+// checkRestoredFlags refuses the first entry whose deferred or started flag is not a boolean, before any entry is adopted or ended, as the
+// sessions answer is checked as a whole (docs/spec/persistent-services.md#owned-sessions).
+func checkRestoredFlags(listed []ownedEntry) error {
+	for _, item := range listed {
+		if _, ok := item.Deferred.(bool); !ok {
+			return errors.New("invalid message: sessions deferred is not a boolean")
+		}
+		if _, ok := item.Started.(bool); !ok {
+			return errors.New("invalid message: sessions started is not a boolean")
+		}
+	}
+	return nil
 }
 
 // endAbsent adopts or ends listed[index:] of the sidecar name in order and answers when all of them are done. An entry whose opening plugin
@@ -643,7 +664,9 @@ func (o *OwnedSessions) endAbsent(name string, port OwnedSidecar, listed []owned
 	if !declared || sidecar != name {
 		reason = "plugin-absent"
 	} else if live(item.Surface) {
-		adopted := &OwnedSession{Session: item.Session, Plugin: item.Plugin, Owner: item.Surface, Size: item.Size, Params: item.Params}
+		// A held session that its open deferred keeps the held state until its start; a started session refuses another start.
+		adopted := &OwnedSession{Session: item.Session, Plugin: item.Plugin, Owner: item.Surface, Size: item.Size, Params: item.Params,
+			Deferred: item.Deferred.(bool), Started: item.Started.(bool)}
 		// A program reports its state only when it changes, so the adopted session takes the state that the sidecar kept.
 		if item.Program != nil {
 			adopted.Program = *item.Program

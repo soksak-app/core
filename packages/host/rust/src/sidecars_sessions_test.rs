@@ -101,7 +101,9 @@ fn session_entry(session: &str, surface: &str, width: f64, height: f64) -> serde
         "size": {"width": width, "height": height, "scale": 2.0},
         "plugin": "terminal",
         "program": "idle",
-        "params": {"program": "claude"}
+        "params": {"program": "claude"},
+        "deferred": false,
+        "started": true
     })
 }
 
@@ -759,4 +761,62 @@ fn service_sessions_refuses_a_size_that_is_not_an_object() {
     sidecars.stop();
     thread.join().unwrap();
     assert_eq!(error, "invalid message: sessions size is not an object");
+}
+
+// contract: sidecars-transport.sessions.keeps-a-held-session
+#[test]
+fn service_sessions_keeps_the_flags_of_a_held_session() {
+    let executable = folder::Folder::new();
+    let config = folder::Folder::new();
+    let listener = service_endpoint(config.path());
+    let (_received, thread) = sessions_service(listener, |request| {
+        let mut entry = session_entry("session-1", "tab-a", 640.0, 384.0);
+        entry["deferred"] = serde_json::json!(true);
+        entry["started"] = serde_json::json!(false);
+        Some(serde_json::json!({
+            "operation": "sessions",
+            "request": request["request"],
+            "ok": true,
+            "sessions": [entry]
+        }))
+    });
+    let sidecars =
+        Sidecars::<SidecarRecorder>::new(&declare(executable.path()), config.path().to_path_buf())
+            .unwrap();
+
+    let sessions = sidecars.service_sessions(ECHO).unwrap();
+    sidecars.stop();
+    thread.join().unwrap();
+    assert_eq!(sessions.len(), 1);
+    assert!(sessions[0].deferred);
+    assert!(!sessions[0].started);
+}
+
+// contract: sidecars-transport.sessions.refuses-a-non-boolean-flag
+#[test]
+fn service_sessions_refuses_an_entry_whose_flag_is_not_a_boolean() {
+    let executable = folder::Folder::new();
+    let config = folder::Folder::new();
+    let listener = service_endpoint(config.path());
+    let (_received, thread) = sessions_service(listener, |request| {
+        let mut entry = session_entry("session-1", "tab-a", 640.0, 384.0);
+        entry.as_object_mut().unwrap().remove("started");
+        Some(serde_json::json!({
+            "operation": "sessions",
+            "request": request["request"],
+            "ok": true,
+            "sessions": [entry]
+        }))
+    });
+    let sidecars =
+        Sidecars::<SidecarRecorder>::new(&declare(executable.path()), config.path().to_path_buf())
+            .unwrap();
+
+    let error = sidecars.service_sessions(ECHO).unwrap_err();
+    sidecars.stop();
+    thread.join().unwrap();
+    assert_eq!(
+        error,
+        "invalid message: sessions started is not a boolean"
+    );
 }

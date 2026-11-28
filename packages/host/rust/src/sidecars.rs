@@ -1816,6 +1816,10 @@ pub struct OwnedSession {
     pub program: Option<String>,
     /// The parameters of the open request that the service stores with the session: an object, or null.
     pub params: Value,
+    /// Whether the open request deferred the session, so that it stays held until its start.
+    pub deferred: bool,
+    /// Whether the process of the session has started.
+    pub started: bool,
 }
 
 /// The size of an owned session: the width and height of its card in points, and the backing scale of the window.
@@ -1828,7 +1832,8 @@ pub struct OwnedSize {
 
 impl OwnedSession {
     /// Reads one entry of a `sessions` answer, and names the first member that is not a non-empty string, an object of
-    /// positive numbers as `size`, a program state or null as `program`, or an object or null as `params`.
+    /// positive numbers as `size`, a program state or null as `program`, an object or null as `params`, or a boolean as
+    /// `deferred` and `started`.
     fn from_value(value: &Value) -> Result<OwnedSession, String> {
         let text = |name: &str| {
             value
@@ -1837,6 +1842,12 @@ impl OwnedSession {
                 .filter(|text| !text.is_empty())
                 .map(str::to_string)
                 .ok_or_else(|| format!("sessions {name} is not a non-empty string"))
+        };
+        let flag = |name: &str| {
+            value
+                .get(name)
+                .and_then(Value::as_bool)
+                .ok_or_else(|| format!("sessions {name} is not a boolean"))
         };
         let size = value
             .get("size")
@@ -1878,6 +1889,8 @@ impl OwnedSession {
                     return Err("sessions params is not an object or null".to_string());
                 }
             },
+            deferred: flag("deferred")?,
+            started: flag("started")?,
         })
     }
 }

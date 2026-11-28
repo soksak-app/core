@@ -429,8 +429,8 @@ func TestRetireEndsTheSessionsOfOwnersThatLeftEveryLayout(t *testing.T) {
 func TestAdoptionKeepsTheSessionsOfRestoredOwnersAndEndsTheOthers(t *testing.T) {
 	f := newOwnedFixture(t)
 	f.host.sessions = []map[string]any{
-		{"session": "s-3", "surface": "kept-tab", "root": "/work", "creation": "c3", "size": map[string]any{"width": 640, "height": 384, "scale": 2}, "plugin": "terminal", "program": nil, "params": map[string]any{"program": "claude", "role": "manager-lead"}},
-		{"session": "s-4", "surface": "gone-tab", "root": "/work", "creation": "c4", "size": map[string]any{"width": 640, "height": 384, "scale": 2}, "plugin": "terminal", "program": nil},
+		{"session": "s-3", "deferred": false, "started": true, "surface": "kept-tab", "root": "/work", "creation": "c3", "size": map[string]any{"width": 640, "height": 384, "scale": 2}, "plugin": "terminal", "program": nil, "params": map[string]any{"program": "claude", "role": "manager-lead"}},
+		{"session": "s-4", "deferred": false, "started": true, "surface": "gone-tab", "root": "/work", "creation": "c4", "size": map[string]any{"width": 640, "height": 384, "scale": 2}, "plugin": "terminal", "program": nil},
 	}
 	var adopted error
 	answered := false
@@ -454,7 +454,7 @@ func TestAdoptionKeepsTheSessionsOfRestoredOwnersAndEndsTheOthers(t *testing.T) 
 func TestAnAdoptedSessionOfAnOwnerWithoutSidecarIsReadThroughItsOpeningPlugin(t *testing.T) {
 	f := newOwnedFixture(t)
 	f.host.sessions = []map[string]any{
-		{"session": "s-5", "surface": "plain-tab", "root": "/work", "creation": "c5", "size": map[string]any{"width": 640, "height": 384, "scale": 2}, "plugin": "terminal", "program": nil},
+		{"session": "s-5", "deferred": false, "started": true, "surface": "plain-tab", "root": "/work", "creation": "c5", "size": map[string]any{"width": 640, "height": 384, "scale": 2}, "plugin": "terminal", "program": nil},
 	}
 	if err := f.run(func(answer func(error)) {
 		f.sessions.Adopt(func(surface string) bool { return surface == "plain-tab" }, answer)
@@ -484,8 +484,8 @@ func TestAnAdoptedSessionOfAnOwnerWithoutSidecarIsReadThroughItsOpeningPlugin(t 
 func TestAnAdoptedSessionKeepsTheProgramStateOfItsEntry(t *testing.T) {
 	f := newOwnedFixture(t)
 	f.host.sessions = []map[string]any{
-		{"session": "s-6", "surface": "tab-a", "root": "/work", "creation": "c6", "size": map[string]any{"width": 640, "height": 384, "scale": 2}, "plugin": "terminal", "program": "idle"},
-		{"session": "s-7", "surface": "tab-a", "root": "/work", "creation": "c7", "size": map[string]any{"width": 640, "height": 384, "scale": 2}, "plugin": "terminal", "program": nil},
+		{"session": "s-6", "deferred": false, "started": true, "surface": "tab-a", "root": "/work", "creation": "c6", "size": map[string]any{"width": 640, "height": 384, "scale": 2}, "plugin": "terminal", "program": "idle"},
+		{"session": "s-7", "deferred": false, "started": true, "surface": "tab-a", "root": "/work", "creation": "c7", "size": map[string]any{"width": 640, "height": 384, "scale": 2}, "plugin": "terminal", "program": nil},
 	}
 	if err := f.run(func(answer func(error)) {
 		f.sessions.Adopt(func(surface string) bool { return surface == "tab-a" }, answer)
@@ -503,8 +503,8 @@ func TestAnAdoptedSessionKeepsTheProgramStateOfItsEntry(t *testing.T) {
 func TestAdoptionEndsASessionWhoseOpeningPluginDeclaresNoSessions(t *testing.T) {
 	f := newOwnedFixture(t)
 	f.host.sessions = []map[string]any{
-		{"session": "s-6", "surface": "owner-tab", "root": "/work", "creation": "c6", "size": map[string]any{"width": 640, "height": 384, "scale": 2}, "plugin": "plain", "program": nil},
-		{"session": "s-7", "surface": "owner-tab", "root": "/work", "creation": "c7", "size": map[string]any{"width": 640, "height": 384, "scale": 2}, "plugin": "removed", "program": nil},
+		{"session": "s-6", "deferred": false, "started": true, "surface": "owner-tab", "root": "/work", "creation": "c6", "size": map[string]any{"width": 640, "height": 384, "scale": 2}, "plugin": "plain", "program": nil},
+		{"session": "s-7", "deferred": false, "started": true, "surface": "owner-tab", "root": "/work", "creation": "c7", "size": map[string]any{"width": 640, "height": 384, "scale": 2}, "plugin": "removed", "program": nil},
 	}
 	if err := f.run(func(answer func(error)) { f.sessions.Adopt(func(string) bool { return true }, answer) }); err != nil {
 		t.Fatalf("adopt = %v", err)
@@ -557,7 +557,7 @@ func TestMountedOwnerSendsItsRequestsThroughItsView(t *testing.T) {
 func TestRestoredTabShowsItsOpenSessionAfterAdoption(t *testing.T) {
 	f := newOwnedFixture(t)
 	f.host.sessions = []map[string]any{
-		{"session": "s-3", "surface": "owner-tab", "root": "/work", "creation": "c3", "size": map[string]any{"width": 640, "height": 384, "scale": 2}, "plugin": "terminal", "program": nil},
+		{"session": "s-3", "deferred": false, "started": true, "surface": "owner-tab", "root": "/work", "creation": "c3", "size": map[string]any{"width": 640, "height": 384, "scale": 2}, "plugin": "terminal", "program": nil},
 	}
 	f.shown = map[string]workbench.ShownTab{"kept-tab": {Session: "s-3", Title: "kept"}, "gone-tab": {Session: "s-missing", Title: "member work-b"}}
 	var adopted error
@@ -592,7 +592,7 @@ func TestWindowCloseKeepsTheSessionAndTheReopenedWindowReattachesIt(t *testing.T
 	// The window closes: its state is dropped without a request, and the service keeps the session.
 	f.sessions = f.newSessions()
 	f.host.sessions = []map[string]any{
-		{"session": "s-7", "surface": "owner-tab", "root": "/work", "creation": "c1", "size": map[string]any{"width": 640, "height": 384, "scale": 2}, "plugin": "terminal", "program": nil},
+		{"session": "s-7", "deferred": false, "started": true, "surface": "owner-tab", "root": "/work", "creation": "c1", "size": map[string]any{"width": 640, "height": 384, "scale": 2}, "plugin": "terminal", "program": nil},
 	}
 	f.shown = map[string]workbench.ShownTab{"kept-tab": {Session: "s-7", Title: "kept"}}
 	var adopted error
