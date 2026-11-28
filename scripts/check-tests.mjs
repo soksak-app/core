@@ -1005,7 +1005,7 @@ const FEATURE_LINKS = [
     ],
     tests: [
       { file: "packages/plugin-api/test/wire-case.test.mjs", id: "a recording answers a clock request with live readings and writes them to the case as measured" },
-      { file: "packages/plugin-api/test/wire-case.test.mjs", id: "a replay answers a measured clock reading of the case with live readings" },
+      { file: "packages/plugin-api/test/wire-case.test.mjs", id: "a replay answers a measured clock reading of the case with the one fixed reading" },
     ],
     expected: "A recording answers a clock request that no case holds with the clock of the answer and writes the readings as measured, and a replay answers a measured clock reading with the clock of the answer.",
     levels: ["unit"],
@@ -1019,6 +1019,17 @@ const FEATURE_LINKS = [
       { file: "packages/plugin-api/test/wire-case.test.mjs", id: "a recording answers a log batch that no case holds with a null result" },
     ],
     expected: "A recording answers a log batch that no case holds with a null result, the answer of the host to a batch.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1498",
+    implementation: [
+      { file: "packages/plugin-api/wire-case.js", symbol: "const replayClock = (reply) =>" },
+    ],
+    tests: [
+      { file: "packages/plugin-api/test/wire-case.test.mjs", id: "a replay answers a measured clock reading of the case with the one fixed reading" },
+    ],
+    expected: "A replay answers a measured clock reading with the one fixed reading that the README states.",
     levels: ["unit"],
   },
   {

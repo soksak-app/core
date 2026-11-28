@@ -9,6 +9,8 @@ import { inspect, isDeepStrictEqual } from "node:util";
 const VARIABLE = /^\$[a-z][a-z0-9-]*$/;
 // The value of a measured field in a case: the page measures a duration, so the reader matches any non-negative number there.
 export const MEASURED = "<measured>";
+/** The clock reading that a replay answers for a measured clock: 2026-01-01T00:00:00Z and 1 s of monotonic time. */
+export const REPLAY_CLOCK = { ts_us: 1767225600000000, mono_ns: 1000000000 };
 // An identifier that the page generates for a run: an operation identifier (`p<uuid>.<sequence>`) or the identity of a document
 // (`<uuid>`). The value differs between runs, so a recording names it by a page variable.
 const GENERATED_ID = /^(p[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.[0-9]+|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/;
@@ -353,11 +355,14 @@ export function createWire(name, kase, shape) {
     if (reply !== undefined) return { call: undefined, reply };
     // A clock request has no reply in the case: the host answers with its clock readings, which the case holds as measured.
     if (replyKey(sent) === "log:clock") return { call: undefined, reply: { result: { ts_us: MEASURED, mono_ns: MEASURED } } };
-    // A batch of page log events has no reply of the host: its lines go to the surface log (packages/host/go/src/event_relay.go).
+    // A batch of page log events has no reply of the host: its lines go to the surface log.
     return replyKey(sent) === "log:batch" ? { call: undefined, reply: { result: null } } : undefined;
   };
   // The page receives a clock reading of a <measured> reply as the clock of the answer, since the host answers with its clock readings.
-  const clockAnswer = (reply) => (reply?.result?.ts_us === MEASURED ? { ...reply, result: { ts_us: Date.now() * 1000, mono_ns: Math.round(performance.now() * 1e6) } } : reply);
+  // A recording answers a measured clock with the live readings, so the page runs on the time of the run. A replay answers it with the
+  // one fixed reading REPLAY_CLOCK, so every replay of a case sees the same time.
+  const liveClock = (reply) => (reply?.result?.ts_us === MEASURED ? { ...reply, result: { ts_us: Date.now() * 1000, mono_ns: Math.round(performance.now() * 1e6) } } : reply);
+  const replayClock = (reply) => (reply?.result?.ts_us === MEASURED ? { ...reply, result: { ...REPLAY_CLOCK } } : reply);
   // The reply that a recording gives for a known entry. The page variables of the entry's call are bound to the values that the page sent
   // when the call matches, so the reply carries the identifiers of the page, and the case keeps its variables (keptSteps). A call that does not
   // match binds nothing and the reply takes the examples.
@@ -459,7 +464,7 @@ export function createWire(name, kase, shape) {
         const replyStep = { reply: structuredClone(entry.call === undefined ? entry.reply : reply) };
         recorded.push({ call: recordedCall(sent) }, replyStep);
         recordedReplies.push({ name: sent[identity], reply: replyStep.reply });
-        return { reply: clockAnswer(reply), index: -1 };
+        return { reply: liveClock(reply), index: -1 };
       }
       const index = isLog ? logCalls[logPlayed] : cursor;
       trace(`step ${index}: ${JSON.stringify(sent)}`);
@@ -475,7 +480,7 @@ export function createWire(name, kase, shape) {
         cursor += 2;
         skipLog();
       }
-      return { reply: clockAnswer(steps[index + 1].reply), index };
+      return { reply: replayClock(steps[index + 1].reply), index };
     },
     /** Writes a notice that the test delivers while recording: its payload is written with its generated identifiers as page variables. */
     recordNotice(notice) {

@@ -107,12 +107,12 @@ test("a recording answers a clock request with live readings and writes them to 
   assert.deepEqual(recorded, [{ call: CLOCK_REQUEST }, { reply: { result: { ts_us: "<measured>", mono_ns: "<measured>" } } }]);
 });
 
-test("a replay answers a measured clock reading of the case with live readings", () => {
+test("a replay answers a measured clock reading of the case with the one fixed reading", () => {
   const kase = { name: "clock-replay-fixture", replay: true, steps: [{ call: CLOCK_REQUEST }, { reply: { result: { ts_us: "<measured>", mono_ns: "<measured>" } } }] };
   const outcome = withCase(kase, false, (wire) => wire.match(wire.onTheWire(CLOCK_REQUEST)));
   assert.equal(outcome.error, undefined);
-  assert.equal(typeof outcome.reply.result.ts_us, "number");
-  assert.equal(typeof outcome.reply.result.mono_ns, "number");
+  assert.deepEqual(outcome.reply, { result: { ts_us: 1767225600000000, mono_ns: 1000000000 } });
+  assert.deepEqual(withCase(kase, false, (wire) => wire.match(wire.onTheWire(CLOCK_REQUEST))).reply, outcome.reply);
 });
 
 // The host answers a batch of page log events with no reply (packages/host/go/src/event_relay.go, the batch lines are written to the
