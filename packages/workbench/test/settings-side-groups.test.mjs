@@ -6,7 +6,7 @@ import test from "node:test";
 import { startSettingsTab, openSettingsTab } from "./support/settings-tab-window.mjs";
 import { CHROME } from "../chrome-metrics.js";
 
-const ctx = await startSettingsTab(null, { start: "settings-start", 
+const ctx = await startSettingsTab(null, { start: "side-groups-start", 
   setup: async (settings) => {
     const { installEnvironment } = await import("../environment.js");
     const surface = { composition: { kind: "view", page: "ui/page.html", regions: [{ name: "page", kind: "document", input: "native" }], overlays: [] } };

@@ -7,7 +7,7 @@ import test from "node:test";
 import { createSettingsChip } from "../settings-chip.js";
 import { startSettingsTab } from "./support/settings-tab-window.mjs";
 
-const ctx = await startSettingsTab(null, { start: "settings-start" });
+const ctx = await startSettingsTab(null, { start: "tab-layout-start" });
 for (const link of document.querySelectorAll('link[rel="stylesheet"]')) {
   const style = document.createElement("style");
   style.textContent = readFileSync(new URL(`../${link.getAttribute("href")}`, import.meta.url), "utf8");
