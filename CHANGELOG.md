@@ -8,6 +8,7 @@
 
 - F1290-5-1-6: The card pane rule and the tokens `set-pane-pad-top`, `set-pane-pad-x` and `set-pane-pad-bottom` are removed; no element drew them.
 - F1217-18-9-1: The settings-pane group of the fg2 list is closed: its 26 sites keep fg, as the design draws their hover, on and knob states in fg or leaves their text to the body color. The default states that the design draws in fg2 and the closed-hint text and button are split into F1217-18-9-8 to -10. F1341 records that no mechanism keeps a local kit link across a package-manager install.
+- F1250-4-6-1: The mygo mono font test measures each field inside the settings pane and scrolls the pane to the fields below its bottom.
 - F1339: The section references of the checklists, the changelogs and the plugin specification name existing anchors, and a reference followed by a Korean particle is a code span, which the document check of the kit requires.
 
 - F1340: The mygo settings pane keeps the position that the wheel gives a plugin page; only a group that `core.settings-tab.nav` names is scrolled into view.

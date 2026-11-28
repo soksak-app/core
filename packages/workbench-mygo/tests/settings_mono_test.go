@@ -27,9 +27,16 @@ func monoWidth(t *testing.T, text, size string) float32 {
 }
 
 // fieldInk is the width of the drawn text inside a text field: from the first to the last column between its edges that holds a pixel
-// other than the fill at the end of the field.
+// other than the fill at the end of the field. The field lies inside the pane, since columns outside it hold pixels of other elements.
 func fieldInk(f *shellFixture, box ui.Rect) float32 {
 	f.t.Helper()
+	pane, ok := exposedNode(f.tester.ElementTree(), "core.settings-tab.pane", "")
+	if !ok {
+		f.t.Fatal("no pane of the settings tab")
+	}
+	if p := pane.Bounds; box.X < p.X || box.Y < p.Y || box.X+box.W > p.X+p.W || box.Y+box.H > p.Y+p.H {
+		f.t.Fatalf("the field at %+v is not inside the pane at %+v", box, p)
+	}
 	img := f.tester.Image()
 	scale := float32(img.Bounds().Dx()) / f.tester.ElementTree()[0].Bounds.W
 	pixel := func(x, y float32) [4]uint8 {
@@ -112,6 +119,14 @@ func TestTheSettingsTabDrawsValuesInTheMonoFont(t *testing.T) {
 			t.Errorf("the theme name %s draws %v wide; in the mono font it is %v", name, ink, want)
 		}
 	}
+	// The last field, the wide address, ends below the bottom of the pane; the pane scrolls by that overflow, which shows every field.
+	pane, ok := exposedNode(f.tester.ElementTree(), "core.settings-tab.pane", "")
+	if !ok {
+		t.Fatal("no pane of the settings tab")
+	}
+	last := f.box("core.settings-tab.text", "acme.wide")
+	f.tester.Scroll(pane.Bounds.X+pane.Bounds.W/2, pane.Bounds.Y+pane.Bounds.H/2, 0, last.Y+last.H-pane.Bounds.Y-pane.Bounds.H)
+	f.settle()
 	one := fieldInk(f, f.box("core.settings-tab.number-value", "acme.count"))
 	eight := fieldInk(f, f.box("core.settings-tab.number-value", "acme.stage"))
 	if math.Abs(float64(one-eight)) > 1.5 {
