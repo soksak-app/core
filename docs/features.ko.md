@@ -6157,7 +6157,7 @@ macOS의 터미널 키보드 전달을 수정했다(2026-09-20). Tauri의 빈 �
   - [ ] F1259-5 — F1259 조건에서 디자인, mygo, Wails, Tauri의 컴포넌트 시트를 비교한다. 모든 크기가 0.5 안에서 같고 모든 캡처를 검사한다.
 - [o] F1338 — P1: 플러그인 페이지의 사이드 그룹은 변 목록을 디자인(sideGridC)의 카드(`.c-card`) 하나 안에 그리고, 두 host 모두에서 제목을 한 번만 그린다. 하위: -1 상자, -2 제목.
   - [o] F1338-1 — P1, F1338의 하위: web 설정의 섹션 컴포넌트는 사이드 그룹의 카드를 상자(`.set-box`) 안에 그린다. sideGridC와 같다. 명세의 Section 규칙, 섹션 프레임 테스트, 사이드 그룹 테스트가 이를 적는다. mygo는 이미 목록을 상자 안에 그린다.
-  - [-] F1338-2 — P1, F1338의 하위: Closed: main는 제목을 두 번 그린다. settings-plugins.js가 sideList에 `title`을 넘기고, 그 행 라벨이 행 위의 두 번째 제목이 된다. 시리즈는 order()가 sideList를 대체할 때(a40751575, #F1217-17-23) 그 인자를 없앴다. 가드 settings-side-group-title.test.mjs는 시리즈에서 제목 하나를 단정하고, main 프로브에서는 H3 그룹 제목과 SPAN 행 라벨이 보인다.
+  - [-] F1338-2 — P1, F1338의 하위: Closed: main는 제목을 두 번 그린다. settings-plugins.js가 sideList에 `title`을 넘기고, 그 행 라벨이 행 위의 두 번째 제목이 된다. 시리즈는 order()가 sideList를 대체할 때(F1217-17-23) 그 인자를 없앴다. 가드 settings-side-group-title.test.mjs는 시리즈에서 제목 하나를 단정하고, main 프로브에서는 H3 그룹 제목과 SPAN 행 라벨이 보인다.
 - [~] F1330 — P1, F1250의 일부: settings tab의 보이는 모든 상태는 선언된 status 또는 command를 가지고, 스펙이 이름 붙인 디자인 상태는 두 host에 모두 있다. 하위: -1 범주와 찾아보기 선택, -2 런처·빠른 선택·최근·탐색기 빈 상태, -3 설정 검색 요소, -4 빈·오류·경고 상태.
   - [-] F1330-1 — 닫음: command `core.settings-tab.nav {page}`가 설정 범주와 찾아보기(look, workspace, sets, behavior, agents, diag, installed, browse, plugin)를 고른다. 두 exposure 사본에 선언되어 있으므로 선언을 더하지 않았다.
   - [-] F1330-2 — 닫음: 스펙은 프로젝트 홈(`core.home.*`, docs/spec/projects.md#project-home)을 채택한다. 디자인이 그 옆에 보이는 VSCode 방식 대안 배치는 계약에 없으므로 빠른 선택, 최근, 탐색기 빈 상태는 선언이 없다.
