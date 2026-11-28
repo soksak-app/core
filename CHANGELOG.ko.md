@@ -5,6 +5,7 @@
 
 ## 2026-11-29
 - F1493: windowed child는 `notice <json>` 줄을 받아 notice를 page window에 event로 보낸다. 그래서 notice step이 있는 window case가 자식을 끝내지 않는다. page의 수신과 listen step은 아직 맞추지 않는다.
+- F1501: Wails window background 함수와 그 테스트는 `src/window_background.go`와 `src/window_background_test.go`에 있고, Wails bound type에 secret과 document capture method 테스트가 있다. 남은 host 파일 차이는 host 명세의 H122에서 H125 행에 적었다.
 - F1484: page-wire 기록은 appearance를 host 변수 appearance로, tabState를 기록 자신의 put에서 얻은 문서로 답하고, tabStatePut은 host 변수 tab-bytes로 답한다. 그래서 기록이 put을 거부하지 않는다.
 - F1497: page-wire 케이스의 오류 텍스트는 설정 폴더를 텍스트 안의 변수로 이름 짓고 나머지 텍스트를 비교한다. 변수만으로 된 텍스트는 window matcher를 만들 때 거부하므로 어떤 오류도 모든 텍스트와 맞지 않는다. window 케이스 window-command-toggle은 `$temp-dir/plugins/registry.json does not exist; run sok registry use <index.json>`을 쓴다.
 - F1368-2-1-1: surface webview의 page wire 명령 수를 명세가 영문과 한국어 모두 22개로 적는다. `SURFACE_COMMANDS`와 runtime wire의 수와 같다.

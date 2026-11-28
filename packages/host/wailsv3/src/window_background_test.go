@@ -1,4 +1,4 @@
-package adapter_test
+package adapter
 
 import (
 	"testing"
@@ -6,13 +6,12 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 
 	host "github.com/soksak-app/core/packages/host/go/src"
-	adapter "github.com/soksak-app/core/packages/host/wailsv3/src"
 )
 
 // A Wails window without a stored background sets no colour, so no colour is substituted for the host's read.
 // contract: page.start.window-background-from-stored-theme
 func TestAWailsWindowWithoutAStoredBackgroundSetsNoColour(t *testing.T) {
-	got, err := adapter.WindowBackground(host.WindowOptions{})
+	got, err := WindowBackground(host.WindowOptions{})
 	if err != nil {
 		t.Fatalf("WindowBackground: %v", err)
 	}
@@ -24,7 +23,7 @@ func TestAWailsWindowWithoutAStoredBackgroundSetsNoColour(t *testing.T) {
 // A Wails window opens with the background that the host read from the stored theme.
 // contract: page.start.window-background-from-stored-theme
 func TestAWailsWindowOpensWithTheStoredBackground(t *testing.T) {
-	got, err := adapter.WindowBackground(host.WindowOptions{Background: "#1a2b3c"})
+	got, err := WindowBackground(host.WindowOptions{Background: "#1a2b3c"})
 	if err != nil {
 		t.Fatalf("WindowBackground: %v", err)
 	}
@@ -36,7 +35,7 @@ func TestAWailsWindowOpensWithTheStoredBackground(t *testing.T) {
 // A stored background that is not #rrggbb is an error, and no colour is substituted for it.
 // contract: page.start.window-background-from-stored-theme
 func TestAWailsWindowRefusesAStoredBackgroundThatIsNotHex(t *testing.T) {
-	if _, err := adapter.WindowBackground(host.WindowOptions{Background: "red"}); err == nil {
+	if _, err := WindowBackground(host.WindowOptions{Background: "red"}); err == nil {
 		t.Fatal("background red was accepted, want an error")
 	}
 }
