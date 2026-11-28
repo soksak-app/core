@@ -114,3 +114,13 @@ test("a replay answers a measured clock reading of the case with live readings",
   assert.equal(typeof outcome.reply.result.ts_us, "number");
   assert.equal(typeof outcome.reply.result.mono_ns, "number");
 });
+
+// The host answers a batch of page log events with no reply (packages/host/go/src/event_relay.go, the batch lines are written to the
+// surface log and the answer carries none), so a recording answers a batch that no case holds with a null result.
+const BATCH_REQUEST = { name: "log", payload: { action: "batch", events: [] } };
+test("a recording answers a log batch that no case holds with a null result", () => {
+  const { outcome, recorded } = withCase(CLOCK_CASE, true, (wire) => ({ outcome: wire.match(wire.onTheWire(BATCH_REQUEST)), recorded: wire.recorded }));
+  assert.equal(outcome.error, undefined);
+  assert.deepEqual(outcome.reply, { result: null });
+  assert.deepEqual(recorded, [{ call: BATCH_REQUEST }, { reply: { result: null } }]);
+});

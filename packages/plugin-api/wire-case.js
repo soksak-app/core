@@ -352,7 +352,9 @@ export function createWire(name, kase, shape) {
     const reply = typeof found === "function" ? found(sent) : found;
     if (reply !== undefined) return { call: undefined, reply };
     // A clock request has no reply in the case: the host answers with its clock readings, which the case holds as measured.
-    return replyKey(sent) === "log:clock" ? { call: undefined, reply: { result: { ts_us: MEASURED, mono_ns: MEASURED } } } : undefined;
+    if (replyKey(sent) === "log:clock") return { call: undefined, reply: { result: { ts_us: MEASURED, mono_ns: MEASURED } } };
+    // A batch of page log events has no reply of the host: its lines go to the surface log (packages/host/go/src/event_relay.go).
+    return replyKey(sent) === "log:batch" ? { call: undefined, reply: { result: null } } : undefined;
   };
   // The page receives a clock reading of a <measured> reply as the clock of the answer, since the host answers with its clock readings.
   const clockAnswer = (reply) => (reply?.result?.ts_us === MEASURED ? { ...reply, result: { ts_us: Date.now() * 1000, mono_ns: Math.round(performance.now() * 1e6) } } : reply);

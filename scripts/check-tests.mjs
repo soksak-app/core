@@ -996,6 +996,17 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1496",
+    implementation: [
+      { file: "packages/plugin-api/wire-case.js", symbol: "const knownReply = (sent) => {" },
+    ],
+    tests: [
+      { file: "packages/plugin-api/test/wire-case.test.mjs", id: "a recording answers a log batch that no case holds with a null result" },
+    ],
+    expected: "A recording answers a log batch that no case holds with a null result, the answer of the host to a batch.",
+    levels: ["unit"],
+  },
+  {
     id: "F1472",
     implementation: [
       { file: "packages/workbench/test/runtime/page-wire.js", symbol: "export function openPageWire(name, directory = CASE_DIRECTORY) {" },
