@@ -549,6 +549,7 @@ AccountList는 `source`로 계정 상태를 가리키고(플러그인은 자기 
 
 - 탭의 모든 오류 줄은 `error: <where>: <text>`를 애플리케이션 log에 쓰는 표시 경로([exposure](exposure.ko.md))를 거쳐 보인다. 잘못된 칸은 칸 아래에 오류 줄을 보인다. 칸은 사람이 입력한 값을 유지하고, 저장된 값은 바뀌지 않는다.
 - 여러 칸에 걸친 규칙은 묶음 아래에 오류 줄을 보이며, 고칠 방법이 있으면 고치기 버튼을 붙인다. [배치 값](#배치-값)의 폭 규칙이 예다.
+- 섹션의 `rules`는 `{rule: "minBelowMax", min, max}`와 `{rule: "inRange", key, min, max, fix?}`의 목록이다. 각 이름은 같은 섹션의 Slider 항목이다. 플러그인 manifest 읽기는 다른 규칙 종류, 다른 필드, 섹션의 Slider 항목이 아닌 이름을 거부하고 섹션과 규칙을 밝힌다.
 - 실패한 세트 섹션, setup 상태의 part 오류 같은 행 오류는 같은 경로로 행이 있는 자리에 오류 줄을 보인다.
 - 상태를 나타내는 배지(`불러오지 못함`, `<id> 필요`)는 톤 warn 또는 neutral을 쓰며, err를 쓰지 않는다. setup part의 배지(`설치됨`, `다름`, `없음`, `오류`, `사용 안 함`)는 상태 표([에이전트](#에이전트))의 라벨과 톤을 쓰며, `없음`과 `오류`는 톤 err이다. 설치되지 않은 setup part는 행에서 오류 표시 경로의 inline 형태로 `<part name> 없음`을 그리며 toast는 없다. 기록은 한 번 쓰인다([에이전트](#에이전트), [오류 표시](exposure.ko.md#오류-표시)).
 - 다른 설정에 딸린 설정은 그 설정 아래에 들여 쓴다. 부모가 꺼지면 비활성이다. `memorySaverDelay`는 `memorySaver`에, `problemToastDismissSeconds`는 `autoDismissProblemToasts`에 딸린다.

@@ -661,11 +661,33 @@ function checkSettingPage(where, page, core, declared) {
   for (const section of page.sections) {
     const sectionWhere = `${pageWhere}, section ${isObject(section) ? section.id : section}`;
     if (!isObject(section)) throw new Error(`${pageWhere}: a section must be an object`);
-    only(sectionWhere, section, ["id", "label", "description", "items"]);
+    only(sectionWhere, section, ["id", "label", "description", "items", "rules"]);
     if (typeof section.id !== "string" || !SETTING_ID.test(section.id)) throw new Error(`${sectionWhere}: id must be a lowercase name`);
     if (!Array.isArray(section.items)) throw new Error(`${sectionWhere}: items must be an array`);
     section.items.forEach((item, index) => checkSettingItem(`${sectionWhere}, item ${index}`, item, core, declared));
+    checkSectionRules(sectionWhere, section);
   }
+}
+
+/**
+ * The rules of a section: each rule names Slider items of the same section (docs/spec/settings.md#sections).
+ * minBelowMax names the items min and max, and inRange names the item key with min and max and may set fix to true.
+ */
+function checkSectionRules(sectionWhere, section) {
+  if (section.rules === undefined) return;
+  if (!Array.isArray(section.rules)) throw new Error(`${sectionWhere}: rules must be an array`);
+  const sliders = new Set(section.items.filter((item) => isObject(item) && item.component === "Slider").map((item) => item.key));
+  section.rules.forEach((rule, index) => {
+    const ruleWhere = `${sectionWhere}, rule ${index}`;
+    if (!isObject(rule)) throw new Error(`${ruleWhere}: a rule must be an object`);
+    const fields = rule.rule === "minBelowMax" ? ["min", "max"] : rule.rule === "inRange" ? ["key", "min", "max"] : null;
+    if (fields === null) throw new Error(`${ruleWhere}: rule must be minBelowMax or inRange`);
+    only(ruleWhere, rule, ["rule", ...fields, ...(rule.rule === "inRange" ? ["fix"] : [])]);
+    for (const field of fields) {
+      if (!sliders.has(rule[field])) throw new Error(`${ruleWhere}: ${field} must name a Slider item of the section`);
+    }
+    if (rule.fix !== undefined && typeof rule.fix !== "boolean") throw new Error(`${ruleWhere}: fix must be a boolean`);
+  });
 }
 
 function checkSettings(where, settings, core, declared) {
