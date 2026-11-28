@@ -78,3 +78,32 @@ func TestTheWorkspaceAndTheProjectsMemberRefuseBoth(t *testing.T) {
 		t.Fatal("the reader accepted a case with both the projects member and the workspace projects")
 	}
 }
+
+// workspaceChangeCase is a case with one change step of the workspace state, whose value is the given text.
+func workspaceChangeCase(value string) string {
+	return `{"name": "change", "description": "d", "replay": true, "window": true, "steps": [{"change": {"state": "workspace", "value": ` + value + `}}]}`
+}
+
+func TestTheWorkspaceChangeHoldsTheStoredFormOfItsFile(t *testing.T) {
+	_, err := readCaseText(t, workspaceChangeCase(`{"settings": {"format": 2}}`))
+	if err == nil || !strings.Contains(err.Error(), "format") {
+		t.Fatalf("the reader accepted a workspace change with settings format 2, or named no format: %v", err)
+	}
+}
+
+func TestTheWindowMatcherAcceptsAWorkspaceChangeAndNoOtherChange(t *testing.T) {
+	kase, err := readCaseText(t, workspaceChangeCase(`{"settings": {"format": 1}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pagewire.NewWindowMatcher(nil, kase); err != nil {
+		t.Fatalf("the window producer refused a workspace change: %v", err)
+	}
+	other, err := readCaseText(t, `{"name": "change", "description": "d", "replay": false, "reason": "r", "steps": [{"change": {"state": "textSize", "value": 1.2}}]}`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pagewire.NewWindowMatcher(nil, other); err == nil {
+		t.Fatal("the window producer accepted a textSize change, which the window run does not write")
+	}
+}

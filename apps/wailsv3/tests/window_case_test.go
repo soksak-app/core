@@ -3,6 +3,7 @@ package adapter_test
 import (
 	"encoding/json"
 	"fmt"
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -101,5 +102,25 @@ func TestTheWindowCaseRunsItsCommands(t *testing.T) {
 		case <-deadline:
 			t.Fatalf("the case did not end within %v: %s", windowedFirstCallLimit, matcher.Finish())
 		}
+	}
+}
+
+// TestTheWindowCaseWritesAWorkspaceChangeBeforeItsNotice reads a case with a workspace change and a notice: the runner writes the stored
+// workspace of the change before the notice line, so the page reads the change when the notice reaches it.
+func TestTheWindowCaseWritesAWorkspaceChangeBeforeItsNotice(t *testing.T) {
+	text := `{"name": "change", "description": "d", "replay": true, "window": true, "steps": [
+	  {"change": {"state": "workspace", "value": {"settings": {"format": 1, "gap": 9}}}},
+	  {"notice": {"event": "workspace-changed"}}]}`
+	file := filepath.Join(t.TempDir(), "case.json")
+	if err := os.WriteFile(file, []byte(text), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	kase, err := pagewire.Read(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	inputs := windowCaseInputs(t, kase)
+	if len(inputs) != 2 || !strings.HasPrefix(inputs[1].line, "notice ") {
+		t.Fatalf("the runner writes %d inputs, want the workspace write and then the notice line", len(inputs))
 	}
 }

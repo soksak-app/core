@@ -1,8 +1,12 @@
 // A reply that the test releases is recorded with "held": true, because the test holds it until its release (docs/spec/cases/page-wire/README.md).
 import assert from "node:assert/strict";
 import test from "node:test";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { createWire } from "@soksak/plugin-api/wire-case";
-import { SHAPE } from "./runtime/page-wire.js";
+import { SHAPE, openPageWire } from "./runtime/page-wire.js";
 
 const CASE = "held-record";
 const SHAPE_WITH_REPLY = { ...SHAPE, recordReplies: { "workspace:snapshot": { result: { common: {}, projects: [] } } } };
@@ -36,5 +40,47 @@ test("a release marks the reply that the test holds, not a reply answered before
   } finally {
     if (saved === undefined) delete process.env.PAGE_WIRE_RECORD;
     else process.env.PAGE_WIRE_RECORD = saved;
+  }
+});
+
+// A notice that names a workspace is written with the change of the stored workspace before the notice (docs/spec/cases/page-wire/README.md).
+const NOTICE_CASE = "notice-change";
+const NOTICE_WORKSPACE = { settings: { format: 1, gap: 9 } };
+const directoryURL = (directory) => pathToFileURL(`${directory}/`);
+
+test("a notice that names a workspace records the stored change before the notice", async () => {
+  const saved = process.env.PAGE_WIRE_RECORD;
+  const directory = mkdtempSync(join(tmpdir(), "page-wire-notice-change-"));
+  process.env.PAGE_WIRE_RECORD = NOTICE_CASE;
+  try {
+    const wire = openPageWire(NOTICE_CASE, directoryURL(directory));
+    await wire.on("workspace-changed", () => {});
+    wire.deliverNotice({ event: "workspace-changed", workspace: NOTICE_WORKSPACE });
+    await wire.finish();
+    const { steps } = JSON.parse(readFileSync(join(directory, `${NOTICE_CASE}.json`), "utf8"));
+    const notice = steps.findIndex((step) => "notice" in step);
+    assert.deepEqual(steps[notice - 1], { change: { state: "workspace", value: NOTICE_WORKSPACE } });
+  } finally {
+    if (saved === undefined) delete process.env.PAGE_WIRE_RECORD;
+    else process.env.PAGE_WIRE_RECORD = saved;
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test("a replay plays the stored change of a notice before the notice", async () => {
+  const directory = mkdtempSync(join(tmpdir(), "page-wire-notice-replay-"));
+  writeFileSync(join(directory, `${NOTICE_CASE}.json`), JSON.stringify({
+    name: NOTICE_CASE,
+    description: "A notice that follows the stored change of the workspace.",
+    replay: true,
+    steps: [{ change: { state: "workspace", value: NOTICE_WORKSPACE } }, { notice: { event: "workspace-changed" } }],
+  }));
+  try {
+    const wire = openPageWire(NOTICE_CASE, directoryURL(directory));
+    await wire.on("workspace-changed", () => {});
+    wire.deliverNotice({ event: "workspace-changed", workspace: NOTICE_WORKSPACE });
+    await wire.finish();
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
   }
 });
