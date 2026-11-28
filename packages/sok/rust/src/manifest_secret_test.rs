@@ -24,12 +24,14 @@ fn secret_item() -> Value {
 }
 
 // A Text item of kind secret with its consumer is accepted (docs/spec/settings.md#secret-settings).
+// contract: manifest.secret-text.with-consumer-is-accepted
 #[test]
 fn secret_text_item_with_consumer_is_accepted() {
     assert!(validate_manifest(&manifest_with_item(secret_item())).is_ok());
 }
 
 // A secret item is refused for each field that the declaration does not take, or for a missing or invalid consumer.
+// contract: manifest.secret-text.refuses-what-it-does-not-take
 #[test]
 fn secret_text_item_refuses_what_it_does_not_take() {
     let cases: [(&str, Value, &str); 5] = [

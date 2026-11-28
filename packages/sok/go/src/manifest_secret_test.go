@@ -19,6 +19,7 @@ func secretItem() map[string]any {
 }
 
 // A Text item of kind secret with its consumer is accepted (docs/spec/settings.md#secret-settings).
+// contract: manifest.secret-text.with-consumer-is-accepted
 func TestSecretTextItemWithConsumerIsAccepted(t *testing.T) {
 	if err := ValidateManifest(secretManifest(secretItem())); err != nil {
 		t.Fatalf("a secret item with its consumer is refused: %v", err)
@@ -26,6 +27,7 @@ func TestSecretTextItemWithConsumerIsAccepted(t *testing.T) {
 }
 
 // A secret item is refused for each field that the declaration does not take, or for a missing or invalid consumer.
+// contract: manifest.secret-text.refuses-what-it-does-not-take
 func TestSecretTextItemRefusesWhatItDoesNotTake(t *testing.T) {
 	cases := map[string]struct {
 		patch func(map[string]any)
