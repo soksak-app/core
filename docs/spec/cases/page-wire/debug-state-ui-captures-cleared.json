@@ -446,6 +446,17 @@
     },
     {
       "call": {
+        "name": "overlayHide",
+        "payload": "debug"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
         "name": "log",
         "payload": {
           "action": "batch",

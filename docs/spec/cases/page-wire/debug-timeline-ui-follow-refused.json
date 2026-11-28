@@ -253,7 +253,7 @@
               "offset": 200,
               "event": {
                 "ts_us": 20,
-                "seq": 2,
+                "seq": "$tab-bytes",
                 "level": "debug",
                 "layer": "host",
                 "event": "host.window.created",
@@ -332,6 +332,17 @@
           "w": 1024,
           "h": 768
         }
+      }
+    },
+    {
+      "call": {
+        "name": "overlayUpdate",
+        "payload": "$update-4"
+      }
+    },
+    {
+      "reply": {
+        "result": null
       }
     },
     {
