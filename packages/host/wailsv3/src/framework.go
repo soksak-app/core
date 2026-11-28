@@ -85,11 +85,17 @@ func (Framework) InstallDock(newWindow func()) error {
 
 // NewWindow creates a window whose content reaches under a hidden title bar.
 func (Framework) NewWindow(options host.WindowOptions) host.Frontend {
+	// The host validated the stored background as #rrggbb before it passes the window options, so a value that fails here is a defect
+	// of the host and stops the window with its value.
+	background, err := WindowBackground(options)
+	if err != nil {
+		panic(fmt.Sprintf("window %s: %v", options.Name, err))
+	}
 	return Frontend{window: application.Get().Window.NewWithOptions(application.WebviewWindowOptions{
 		Name: options.Name, Title: options.Title, Width: WailsPixels(options.Width), Height: WailsPixels(options.Height),
 		Mac: application.MacWindow{TitleBar: application.MacTitleBarHidden},
 		// The window is shown after the first screen is displayed (docs/spec/native-host.md#page-start). When the preparation ends, reveal shows it.
-		URL: options.URL, DevToolsEnabled: true, BackgroundColour: application.NewRGB(16, 17, 23), Hidden: true,
+		URL: options.URL, DevToolsEnabled: true, BackgroundColour: background, Hidden: true,
 	})}
 }
 

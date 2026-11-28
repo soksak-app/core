@@ -147,3 +147,12 @@ func (f Frontend) CallWorkbench(script string) { f.window.ExecJS(script) }
 
 // Frames is nil: WebKit draws the workbench of this host.
 func (f Frontend) Frames() *host.WindowFrames { return nil }
+
+// WindowBackground returns the background of a new window: the colour that the host read from the stored theme, parsed from #rrggbb.
+// A window without a stored background sets no colour, so the zero colour is returned and no colour is substituted for it.
+func WindowBackground(options host.WindowOptions) (application.RGBA, error) {
+	if options.Background == "" {
+		return application.RGBA{}, nil
+	}
+	return backgroundRGBA(options.Background)
+}
