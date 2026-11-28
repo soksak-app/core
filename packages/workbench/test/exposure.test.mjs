@@ -15,7 +15,7 @@ globalThis.document = dom.window.document;
 
 // The trace of the page leaves through the host wire, and the trace module reads the wire when it is imported, so the modules are
 // imported while a case without calls is selected. Each test that traces selects its own case (docs/spec/cases/page-wire/README.md).
-const imports = selectPageWire("exposure-none");
+const imports = selectPageWire("exposure-none-exposure");
 const { createRegistry, installExposure, isSectionSurface, markViewSurface, registry, registerSurfacePort, dispatchSurfaceRequest } = await import("../exposure.js");
 const { setTraceEnabled } = await import("../performance.js");
 const { flushEvents } = await import("../page-log.js");
