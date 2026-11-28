@@ -21,6 +21,7 @@
 - F1595: The tests of view_call_record_test.go declare their host contract cases, which the spec defines with the scope of their host coverage.
 - F1594: The tests of document_capture_binding_test.go, documents_capture_test.rs declare their host contract cases, which the spec defines with the scope of their host coverage.
 - F1593: The tests of framework_background_test.go, framework_background_test.rs declare their host contract cases, which the spec defines with the scope of their host coverage.
+- F1494: The page-wire cases that log through the batcher record the clock requests of the page (`{action: "clock"}`) that anchor its batch clock, and the readings are written as `<measured>`.
 - F1289-2-4: The page-wire cases that start the settings page record its startup `appearance` query, which the page sends before `setTheme`.
 - F1592: The tests of appearance_test.go, appearance_test.rs declare their host contract cases, which the spec defines with the scope of their host coverage.
 - F1492: The host call refusal check calls the keychain writes `secret_set` and `secret_delete` from a plugin view and expects each host's surface refusal text.
