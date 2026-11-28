@@ -73,6 +73,7 @@ const EXACT = new Map([
   ["host.update.start", "lifecycle"],
   ["host.view.call", "call"],
   ["host.view.killed", "lifecycle"],
+  ["host.view.reloaded", "lifecycle"],
   ["host.view.reply", "call"],
   ["host.view.reply.dispatch", "call"],
   ["host.view.sidecar.discard", "call"],

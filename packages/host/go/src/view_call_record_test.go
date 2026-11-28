@@ -721,3 +721,42 @@ func TestARuntimeLogOfAnotherGenerationIsAnErrorNamingBoth(t *testing.T) {
 		t.Fatalf("the error is %q, want it to name both generations: %q", err.Error(), want)
 	}
 }
+
+// A main page reload writes host.view.reloaded for each view that it reloads, so the log names each view that the reload ended
+// (docs/spec/logging.md#catalog). The test waits for the write of the log, with a deadline, before it reads the file.
+func TestAReloadWritesEachReloadedView(t *testing.T) {
+	probe := newViewProbe(t, Theme{})
+	config := probe.s.host.configDir
+	record := startViewRecordWriter(t, config)
+	probe.s.host.events = record
+	writes := make(chan struct{}, 1)
+	record.SetOnWrite(func(string, int64) {
+		select {
+		case writes <- struct{}{}:
+		default:
+		}
+	})
+	if err := probe.attach(t, nullOriginStart(), "ui/page.html"); err != nil {
+		t.Fatalf("attach the view before the reload: %v", err)
+	}
+	reloadSurfaceDocumentsOf(t, probe)
+	want := []map[string]any{{"surface": "probe-surface"}}
+	deadline := time.After(30 * time.Second)
+	for {
+		var reloaded []map[string]any
+		for _, event := range viewRecordEvents(t, config) {
+			if event["event"] == "host.view.reloaded" {
+				fields := event["fields"].(map[string]any)
+				reloaded = append(reloaded, map[string]any{"surface": fields["surface"]})
+			}
+		}
+		if reflect.DeepEqual(reloaded, want) {
+			return
+		}
+		select {
+		case <-writes:
+		case <-deadline:
+			t.Fatalf("host.view.reloaded records %v, want %v", reloaded, want)
+		}
+	}
+}

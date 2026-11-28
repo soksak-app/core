@@ -444,6 +444,12 @@ func (s *Surfaces) reloadSurfaceDocuments() ([]imageDetachTarget, error) {
 		if s.elements.drawn {
 			s.publishElement(id, SurfaceElement{})
 		}
+		// The record names the view that the reload ends, with its plugin and the URL of its committed document; the close clears the URL.
+		fields := map[string]any{"surface": id, "plugin": "", "url": ""}
+		if spec := s.viewRecords().specs[id]; spec != nil {
+			fields["plugin"], fields["url"] = spec.plugin, spec.committedURL
+		}
+		EmitHost(LevelInfo, "host.view.reloaded", fields)
 		s.closeSurfaceDocuments(id, "documents-reloaded")
 		detachments = append(detachments, s.reloadSurfaceImages(id, closeImage)...)
 		ids = append(ids, id)

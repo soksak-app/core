@@ -128,6 +128,7 @@ pub fn class_of(name: &str) -> Option<Class> {
         "host.update.start" => Some(Class::Lifecycle),
         "host.view.call" => Some(Class::Call),
         "host.view.killed" => Some(Class::Lifecycle),
+        "host.view.reloaded" => Some(Class::Lifecycle),
         "host.view.reply" => Some(Class::Call),
         "host.view.reply.dispatch" => Some(Class::Call),
         "host.view.sidecar.discard" => Some(Class::Call),

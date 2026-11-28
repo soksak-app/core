@@ -332,6 +332,13 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1556",
+    expected: "A main page reload writes host.view.reloaded for each view it reloads, with the surface, the plugin and the last committed URL of the view.",
+    implementation: [{ file: "packages/host/go/src/windows.go", symbol: "func (s *Surfaces) reloadSurfaceDocuments(" }],
+    tests: [{ file: "packages/host/go/src/view_call_record_test.go", id: "TestAReloadWritesEachReloadedView" }],
+    levels: ["unit"],
+  },
+  {
     id: "F1446",
     expected: "make check-boundaries reports no finding: each test reads the spec files its package declares, and no test reads a path of another core package.",
     implementation: [{ file: "scripts/check-boundaries.mjs", symbol: "const SOKSAK_NAME = " }],

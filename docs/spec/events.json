@@ -4884,6 +4884,32 @@
       },
       "description": "The host did not post a changed theme to the view of surface, because the view has no ready document; its ready message receives the current theme, so the view loses no theme."
     },
+    "host.view.reloaded": {
+      "layer": "host",
+      "class": "lifecycle",
+      "level": "info",
+      "fields": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "surface": {
+            "type": "string"
+          },
+          "plugin": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "surface",
+          "plugin",
+          "url"
+        ]
+      },
+      "description": "A main page reload ends the view of surface; plugin names the plugin of the view record and is empty when the surface has no view record; url is the document that the view committed last, and is empty when the view committed none. The reloaded page creates the view again."
+    },
     "host.view.killed": {
       "layer": "host",
       "class": "lifecycle",

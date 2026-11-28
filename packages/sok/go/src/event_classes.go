@@ -86,6 +86,7 @@ var eventClasses = map[string]Class{
 	"host.update.start":                      ClassLifecycle,
 	"host.view.call":                         ClassCall,
 	"host.view.killed":                       ClassLifecycle,
+	"host.view.reloaded":                     ClassLifecycle,
 	"host.view.reply":                        ClassCall,
 	"host.view.reply.dispatch":               ClassCall,
 	"host.view.sidecar.discard":              ClassCall,
