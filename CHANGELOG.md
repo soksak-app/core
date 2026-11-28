@@ -613,6 +613,7 @@
 
 ## 2026-11-27
 
+- F1338-2: The guard test settings-side-group-title.test.mjs asserts one title for each side group of a plugin page on the series. Main draws a second title through the title argument of sideList, which the series removed in a40751575.
 - F1338: The section component draws the card of a plugin page's side group and the workspace sidebar group inside its box (`.set-box`), as the design's sideGridC does on web; the Section rule and the section frame and side group tests state it. mygo already draws the list inside its box.
 - F1217-17-5: The agent page head shows the badge 전역 전용 in place of the scope control, as the settings specification states.
 
