@@ -563,6 +563,7 @@ func browseCategoryCounts(rows []PluginRow, choices []string) map[string]int {
 func (s *Shell) browseHeadRows(b *settingsBuilder, commands []string) []settingsRow {
 	w := &s.settingsTab
 	browse := commands[0]
+	// silent: the count line counts the matched rows, so the rows of the first page that browseMatches also returns are not used here.
 	catalog, matched, _ := s.browseMatches()
 	search := b.add(SettingsControl{Name: "core.settings-tab.browse-search", Key: text("browse-query"), Value: text(w.browse.query),
 		Command: settingCommand(browse, nil), kind: controlText, param: "query", searchable: true, Label: "이름, 기능, 만든 이로 찾기"})
