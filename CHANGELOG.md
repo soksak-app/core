@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-28
+- F1290-26: The shell modules draw through the component set, and the component check passes on the series head.
 - F1332: The web page reads the plugin state again on plugins-folders-changed, so the state that it shows holds the new folder count.
 - F1250-4-13-5: the mygo test of the refusal of an undrawn component names Folder, because Badge is drawn.
 - F1290-23-2: The declaration check finds the source of `--font-mono`, which `themeTokens` sets from the declared mono font, so the check passes the stylesheets' custom properties.
