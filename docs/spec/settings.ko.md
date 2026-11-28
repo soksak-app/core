@@ -480,7 +480,7 @@ plugin item의 데이터 컴포넌트는 plugin 페이지가 보이는 동안, p
 
 모든 행의 배치는 디자인 파일의 규칙 표를 따른다. 컨트롤은 28 point, 작은 버튼은 24 point 높이, 행은 최소 36 point 높이이며, 행은 라벨과 설명, 범위 칩, 컨트롤을 260 point 열의 격자로 둔다. 넓은 컨트롤은 행 전체를 차지한다. Status 행은 배지를 78 point 열에 보이고, 제목을 경로 위에, 동작을 끝에 둔다.
 
-전체 행을 쓰는 컴포넌트는 `Theme`, `LookPreview`, `Order`, `Status`, `PluginHead`, `InstalledList`, `BrowseHead`, `BrowseRow`, `SetList`, `SetEditor`다. 나머지 컴포넌트는 260 point 컨트롤 열에 놓이며, 항목에는 `wide` 필드가 없다.
+전체 행을 쓰는 컴포넌트는 디자인이 칩 행을 그리는 것(`.c-row.wide .c-chips`)처럼 `Theme`, `LookPreview`, `Order`, `Status`, `Chip`, `PluginHead`, `InstalledList`, `BrowseHead`, `BrowseRow`, `SetList`, `SetEditor`다. 전체 행은 라벨을 컨트롤 위에 `space-2` 간격으로 보인다. 나머지 컴포넌트는 260 point 컨트롤 열에 놓이며, 항목에는 `wide` 필드가 없다.
 
 세트 편집기도 같은 컨트롤을 쓴다. 이름은 글자 입력, 배치는 세그먼트, 섹션 행은 셀렉트와 ▲ ▼ −다. 버튼(`편집`, `삭제`, `새 세트`, `완료`, `+ 섹션 추가`, `목록`, `찾아보기`, `설치`, `업데이트` 등)은 동작을 실행하며 설정 컨트롤이 아니다. 변 행의 ▲ ▼는 순서의 컨트롤이다. 범위 컨트롤의 칩은 범위를 고르며 설정이 아니다. `sets`, `diagnostics.performance`, `diagnostics.log`처럼 이 표에 컨트롤이 없는 설정은 자기 명령이나 설정 파일로 바꾼다.
 

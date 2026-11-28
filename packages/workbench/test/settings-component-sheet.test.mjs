@@ -1,5 +1,6 @@
 // The web settings tab draws the page of the component sheet fixture from its declaration: one row of each form component, in the order
-// of the design sheet, and no error (docs/spec/settings.md#controls).
+// of the design sheet, the row of a wide component (Theme, Order, Status, Chip) across the whole row, and no error
+// (docs/spec/settings.md#rows).
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
@@ -27,8 +28,8 @@ test("the page of the component sheet draws one row of each form component, in t
   assert.ok(group, `the plugin page draws no section ${section.id}`);
   const rows = [...group.querySelectorAll(".set-row")];
   assert.deepEqual(rows.map((row) => row.dataset.component), sheet.components.map((component) => component.name));
-  for (const [index, row] of rows.entries()) {
-    assert.ok(row.textContent.includes(section.items[index].label), `the ${row.dataset.component} row shows no label ${section.items[index].label}`);
-  }
+  const wide = new Set(["Theme", "Order", "Status", "Chip"]);
+  assert.deepEqual(rows.map((row) => [row.dataset.component, row.querySelector(".set-row__name")?.textContent, row.classList.contains("set-row--wide")]),
+    section.items.map((item) => [item.component, item.label, wide.has(item.component)]));
   assert.deepEqual((await ctx.status("core.settings-tab")).errors, []);
 });

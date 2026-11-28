@@ -12,6 +12,7 @@
 - F1320-4-3: mygo set 이름 필드의 도움말 오류와 잘못된 테두리를 그린 오류 token으로 읽는 pixel 테스트를 추가한다.
 - F1250-4-13-17: 선언하지 않은 이름을 읽던 settings-plugins.js의 쓰이지 않는 plugin 행 함수를 제거했다.
 - F1217-18-10: card 머리가 디자인 높이 28 point가 된다(선언된 `head-h`). `docs/spec/groups.md`는 그 높이를 적는다.
+- F1259-3-5: web Chip 행은 디자인의 칩 행처럼 라벨을 칩 위에 두고 행 전체에 그린다.
 - F1348: 이후 checklist 줄이 더한 section 참조는 있는 anchor를 가리킨다. 한국어로만 있는 anchor 참조는 English anchor를, `plugins.md#plugin-json`은 `#pluginjson`을 가리키고, 뒤에 한국어 조사가 붙는 참조는 code span이다.
 - F1259-3: test가 web 설정 탭에서 component sheet 픽스처의 page를 그리고, 각 폼 컴포넌트의 행 하나가 디자인 시트 순서대로 있는지 확인한다.
 - F1351: checklist에 workbench의 합성 pointer event 비용을 measurement phase의 측정 항목으로 등록했다.

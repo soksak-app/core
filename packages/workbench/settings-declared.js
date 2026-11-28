@@ -233,8 +233,9 @@ const COMPONENTS = {
     const removable = item.remove === true;
     // A Chip with source takes its {value, label} list from the source; a source that gives null draws no chip.
     const options = item.source === undefined ? optionsOf(item) : (sourceOf(item) ?? []).map(({ value, label }) => [value, label]);
+    // The chips take the whole row under the label, as the chips of the design (.c-row.wide .c-chips).
     return { control: set.chipRow(options.map(([value, label]) => set.chip({ text: label, key: String(value),
-      remove: removable ? { command: item.command, params: { value } } : null }))) };
+      remove: removable ? { command: item.command, params: { value } } : null }))), wide: true };
   },
   Order: (item, disabled) => ({
     control: set.order({ key: item.key, now: shownValue(item.key), labels: SIDE_NAMES, disabled, scope: writeScope(), ...declaredOrderRows(item) }), wide: true,
