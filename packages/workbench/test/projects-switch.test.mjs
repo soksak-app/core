@@ -621,7 +621,10 @@ test("a refused layout write answers its caller, and the next layout write and t
   const named = (name) => ({ state: { ...PROJECT.spaces[0].layout.state, name } });
   const before = written().length;
   plane.layout = named("refused");
+  // The refusal is declared for the one write that the host refuses; the declaration is cleared before the next write.
+  wire.declareReply("workspace:patch", { error: "permission denied" });
   await assert.rejects(projects.keep(), /permission denied/);
+  wire.declareReply("workspace:patch", undefined);
   await projects.keep();
   assert.deepEqual(written().slice(before), ["refused", "refused"], "the refused layout was not written again");
   plane.layout = named("later");
