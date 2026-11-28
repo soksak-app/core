@@ -410,9 +410,15 @@ function previewSection(item, lines) {
   // default: a plugin that the registry index does not list is named by its key, and one without a selected version shows no version.
   const meta = [item.package ?? item.id, item.latest === null ? null : `v${item.latest}`].filter(Boolean).join(" · ");
   const required = plugNeeds(needs.length === 0 ? ["없음"] : needs.map((need) => plugNeed(need.name, need.installed ? badge("있음", "ok") : badge("함께 설치됨", "warn"))));
+  // default: a registry entry without a category, maker or update date shows a dash (docs/spec/settings.md#plugin-page).
+  const categories = (item.categories ?? []).map(categoryLabel).join(", ") || "—";
+  const maker = item.maker ? (item.maker === "soksak" ? "soksak (공식)" : item.maker) : "—";
   const after = plugAfter("설치하면 왼쪽 ‘설정이 있는 플러그인’에 들어오고, 이 페이지에 그 설정이 나타난다.");
   return section({ rows: [...lines,
     row({ label: item.name, lead: letterMark(item), meta, control: install, key: "install", badges: item.maker === "soksak" ? [badge("공식", "neutral")] : [] }),
+    row({ label: "분류", description: categories, key: "category" }),
+    row({ label: "만든 이", description: maker, key: "maker" }),
+    row({ label: "업데이트", description: item.updated ?? "—", key: "updated" }),
     row({ label: "필요", control: required, key: "requires" }),
     row({ label: "사이드카", description: sidecarText(item.sidecars), key: "sidecars" }),
     // An uninstalled plugin has no loaded manifest, so the row Contributes is the dash (docs/spec/settings.md#plugin-page).

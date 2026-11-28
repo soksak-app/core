@@ -878,3 +878,15 @@ func TestTheBrowseRowShowsTheOfficialBadgeAndTheCategoryMakerAndUpdate(t *testin
 		t.Fatalf("the meta line of the community plugin without an update date is missing, texts %q", f.tester.Texts())
 	}
 }
+
+// The page of a plugin before installation has the rows 분류, 만든 이 and 업데이트 from the registry entry, with the maker soksak marked
+// 공식 (docs/spec/settings.md#plugin-page).
+func TestThePageBeforeInstallationShowsTheCategoryMakerAndUpdate(t *testing.T) {
+	f := browseFixtureWithUpdates(t, map[string]string{"aaa": "soksak"}, map[string]string{"aaa": "2026-05-01"})
+	f.run("core.settings-tab.plugin", map[string]any{"plugin": "aaa"})
+	for _, want := range []string{"분류", "터미널", "만든 이", "soksak (공식)", "업데이트", "2026-05-01"} {
+		if !f.tester.HasText(want) {
+			t.Fatalf("the page before installation has no %q, texts %q", want, f.tester.Texts())
+		}
+	}
+}

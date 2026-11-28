@@ -332,6 +332,9 @@ Before installation the page shows:
 
 | Label | Value |
 | --- | --- |
+| `분류` | The label of the plugin category of the registry entry, or `—` when the index lists none |
+| `만든 이` | The maker of the registry entry, with ` (공식)` when it is `soksak`, or `—` when the index lists none |
+| `업데이트` | The update date of the registry entry in the form of the index, or `—` when the index lists none |
 | `필요` | The names of the `dependencies`, in id order, with the badge `있음` (ok) when installed, `함께 설치됨` (warn) when installed with the plugin, else `없음` |
 | `사이드카` | The name and the range of each sidecar, or `없음` |
 | `더하는 것` | `사이드바 섹션 <n> · 설정 <n> · <기여>` from the loaded manifest, or `—` when no manifest is loaded |

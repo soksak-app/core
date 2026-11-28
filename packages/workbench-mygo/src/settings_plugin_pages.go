@@ -582,6 +582,37 @@ func (s *Shell) browseMeta(row PluginRow) string {
 	return strings.Join(parts, " · ")
 }
 
+// registryCategories is the category labels of the registry entry of a plugin, or a dash when the index lists none (docs/spec/settings.md#plugin-page).
+func (s *Shell) registryCategories(row PluginRow) string {
+	var labels []string
+	for _, category := range row.Categories {
+		labels = append(labels, s.settings.Catalog.CategoryLabel(category))
+	}
+	if len(labels) == 0 {
+		return "—"
+	}
+	return strings.Join(labels, ", ")
+}
+
+// registryMaker is the maker of the registry entry with 공식 after soksak, or a dash when the index lists none.
+func registryMaker(row PluginRow) string {
+	if row.Maker == nil || *row.Maker == "" {
+		return "—"
+	}
+	if *row.Maker == "soksak" {
+		return "soksak (공식)"
+	}
+	return *row.Maker
+}
+
+// registryUpdated is the update date of the registry entry, or a dash when the index lists none.
+func registryUpdated(row PluginRow) string {
+	if row.Updated == nil || *row.Updated == "" {
+		return "—"
+	}
+	return *row.Updated
+}
+
 // buildPluginTab builds the page of one plugin: the back link, the info card, then the groups Accounts, Settings, Sections, Window sidebars and
 // Card sidebar (docs/spec/settings.md#plugin-page). The info card follows the state of the plugin: an uninstalled plugin offers its
 // installation, and an installed plugin its switch, its update, its missing dependencies and its removal.
@@ -619,6 +650,8 @@ func (s *Shell) buildPluginTab(b *settingsBuilder) error {
 	if item.Installed == nil {
 		info = append(info, settingsRow{name: "설치", controls: []*SettingsControl{s.pluginAction(b, busy, item.ID, "install", "설치", "core.plugins.install", map[string]any{"plugin": item.ID})}})
 		// An uninstalled plugin has no loaded manifest, so it adds no sections, settings or sidecar choices of its own: the add column shows a dash.
+		info = append(info, settingsRow{name: "분류", description: s.registryCategories(*item)}, settingsRow{name: "만든 이", description: registryMaker(*item)},
+			settingsRow{name: "업데이트", description: registryUpdated(*item)})
 		info = append(info, settingsRow{name: "사이드카", description: sidecarText(item.Sidecars)}, settingsRow{name: "더하는 것", description: "—"})
 	} else {
 		use := settingsRow{name: "사용", description: useMeta(s, *item)}
