@@ -835,8 +835,9 @@ func (s *Shell) runViewCall(call viewCallEvent, view *viewState, answer viewAnsw
 	return nil
 }
 
-// runCommandCall runs the command that names a call: a core command, or a command that the view registered. Any other name is
-// refused as runCommandCall of packages/plugin-api/command-route.js refuses it.
+// runCommandCall runs the command that names a call: a core command, a command that the view registered, or a command that a plugin
+// in the dependencies of the plugin declares, under that plugin. Any other name is refused as runCommandCall of
+// packages/plugin-api/command-route.js refuses it.
 func (s *Shell) runCommandCall(call viewCallEvent, answer viewAnswer) error {
 	owner, _, dotted := strings.Cut(call.Command, ".")
 	switch {
@@ -850,6 +851,17 @@ func (s *Shell) runCommandCall(call viewCallEvent, answer viewAnswer) error {
 		return nil
 	case owner == "tab" || owner == "runtime":
 		return fmt.Errorf("view call %s is not served", call.Command)
+	case s.dependsOn(call.Plugin, owner):
+		// A dependency gives the views of the plugin only the commands that it declares (docs/spec/plugins.md#pluginjson).
+		declared, err := s.declaresCommand(owner, call.Command)
+		if err != nil {
+			return err
+		}
+		if !declared {
+			return fmt.Errorf("view call %s is not a declared command", call.Command)
+		}
+		s.registry.RunOwned(call.Command, call.Params, call.Cids, owner, "", call.Surface, answer)
+		return nil
 	}
 	return fmt.Errorf("command %s belongs to %s, not %s", call.Command, owner, call.Plugin)
 }

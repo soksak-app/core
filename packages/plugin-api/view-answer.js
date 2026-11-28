@@ -50,7 +50,8 @@ const BINARY_ID = /^[0-9a-f]{32}$/;
  *                   registered
  *                 holdsSurface(plugin, surface): whether the surface is a surface of the plugin in the window
  *                 dependsOn(plugin, owner): whether the plugin lists the owner, a plugin, in its dependencies, which lets a view of the
- *                   plugin follow the statuses that the owner declares (docs/spec/plugins.md#pluginjson)
+ *                   plugin follow the statuses and run the commands that the owner declares (docs/spec/plugins.md#pluginjson)
+ *                 declared(kind, name): whether the exposure of the window declares the entry, which a command of a dependency needs
  *                 menu: {declared(), frame()} of the surface: whether its plugin declares surface.menu for it, and its applied frame
  *                   {x, y} in the window or null
  *                 data.of(project, plugin): the project data of the plugin for the project, which the data calls read and write
@@ -548,7 +549,10 @@ async function run(command, params, { plugin, surface, tab, page, shortcuts, emi
       throw error;
     }
   };
-  return runCommandCall(command, params, { call: "view call", plugin, runCore: runForwarded, runOwned });
+  return runCommandCall(command, params, {
+    call: "view call", plugin, runCore: runForwarded, runOwned,
+    dependsOn: (owner) => runtime.dependsOn(plugin, owner), declared: (name) => runtime.declared("command", name),
+  });
 }
 
 /**

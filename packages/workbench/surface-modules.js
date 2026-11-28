@@ -585,6 +585,9 @@ function answerViewCalls(surface, scoped, page, context, closing, registrations)
       // the other plugin declares; the environment resolves each package to the id of its plugin (view-answer.js of @soksak/plugin-api,
       // docs/spec/plugins.md#pluginjson).
       dependsOn: (viewPlugin, dependency) => viewPlugin === surface.pluginId && plugin(viewPlugin).plugins.includes(dependency),
+      // Whether the exposure of the window declares the entry: a view runs only the declared commands of a dependency (view-answer.js of
+      // @soksak/plugin-api, docs/spec/native-surfaces.md#view-surfaces).
+      declared: (kind, name) => registry.declared(kind, name),
       // The dialogs of the plugin (docs/spec/plugins.md#dialogs): the view opens a declared dialog over the window, and the dialog view
       // closes itself; the signal of the open call removes the dialog at every end of the call other than its reply.
       dialog: {

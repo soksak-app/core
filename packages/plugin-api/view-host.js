@@ -41,12 +41,14 @@ const KINDS = Object.values(EXPOSE_KINDS);
  *     plugin, surface   the plugin id and the surface id of the view (required)
  *     declarations      the exposure of the plugin, {status, commands, element} as lists of {name}
  *     dependencies      the plugins that the plugin lists in dependencies, by package as plugin.json names them:
- *                       {package: {plugin, status: [{name}], data: {key: {schema, default}}, values: {key: value}}}, with the plugin id that the
- *                       view calls name, the statuses and the project data each declares, and the values of its data for the start project
+ *                       {package: {plugin, status: [{name}], commands: [{name}], data: {key: {schema, default}}, values: {key: value}}}, with
+ *                       the plugin id that the view calls name, the statuses, the commands and the project data each declares, and the values
+ *                       of its data for the start project; a command of a dependency answers through the fixture commands
  *     contributions     the installed plugins {id, package, version, folder, manifest}, from which the contributions of the view resolve
  *     surfaces          [{surface, plugin}]: the surfaces that the window holds
  *     sidecars          the sidecar names that the plugin declares
- *     commands          {name: fn(params, cids)}: the core commands and the commands of the plugin that the view runs
+ *     commands          {name: fn(params, cids)}: the core commands, the commands of the plugin and the commands of its dependencies that the
+ *                       view runs
  *     native            {name: fn(payload)}: the host calls of runtime.native.call
  *     sidecar           {name: fn(body)}: the sends to a declared sidecar
  *     clipboard         {read(type), writeText(text), readPNG(), persistPNG(binary)}
@@ -117,8 +119,11 @@ export function createTestHost(fixtures) {
   const coreDeclared = declarationMap({ status: core.status.map((name) => ({ name })), commands: core.commands.map((name) => ({ name })) });
   // default: a fixture without dependencies lists no plugin in dependencies, so the view follows no status of another plugin.
   const dependencies = dependencyFixtures(fixtures.dependencies ?? {});
-  // default: a dependency fixture without a status list declares no status.
-  const dependencyDeclared = declarationMap({ status: Object.values(dependencies).flatMap((entry) => entry.status ?? []) });
+  // default: a dependency fixture without a status or a command list declares no status or no command.
+  const dependencyDeclared = declarationMap({
+    status: Object.values(dependencies).flatMap((entry) => entry.status ?? []),
+    commands: Object.values(dependencies).flatMap((entry) => entry.commands ?? []),
+  });
   // default: a name is declared when the plugin, core or a dependency of the plugin declares it.
   const declares = (kind, name) => pluginDeclared.has(declarationKey(kind, name)) || coreDeclared.has(declarationKey(kind, name)) || dependencyDeclared.has(declarationKey(kind, name));
   const observed = {
@@ -397,7 +402,9 @@ export function createTestHost(fixtures) {
       return route(`command.${name}`, at("commands", name), [params, cids]);
     },
     runOwned: (name, params, owner, cids, chosen, caller) => {
-      if (owner !== plugin || !pluginDeclared.has(declarationKey("command", name))) throw new Error(`command ${name} is not declared by ${owner}`);
+      // A command of a dependency runs when that dependency declares it, as a view runs it (docs/spec/native-surfaces.md#view-surfaces).
+      const declaredBy = owner === plugin ? pluginDeclared : Object.hasOwn(dependencies, owner) ? dependencyDeclared : null;
+      if (!declaredBy?.has(declarationKey("command", name))) throw new Error(`command ${name} is not declared by ${owner}`);
       // default: a command run without a chosen surface runs for the caller surface, as the host relays it.
       observed.commands.push({ name, params, cids, surface: chosen ?? caller });
       return route(`command.${name}`, at("commands", name), [params, cids]);
@@ -410,6 +417,7 @@ export function createTestHost(fixtures) {
       holdsSurface: (owner, name) => (fixtures.surfaces ?? []).some((entry) => entry.plugin === owner && entry.surface === name),
       // default: a fixture without dependencies lists no plugin of the view in dependencies.
       dependsOn: (viewPlugin, dependency) => viewPlugin === plugin && Object.hasOwn(dependencies, dependency),
+      declared: declares,
       menu: { declared: () => fixtures.menu?.declared === true, frame: () => appliedFrame },
       data: { of: dataOf },
       clipboard: {

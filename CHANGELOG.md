@@ -5,6 +5,7 @@
 
 ## 2026-11-28
 - F1382: A window background that is not of the form `#rrggbb` fails the window start in the Go host with the error that the Rust host gives.
+- F1379: A view runs the declared commands of a plugin in the dependencies of its plugin, and refuses an undeclared name of that plugin.
 - F1359-1: The chrome-name test checks the metrics that the declaration reader reads, against the declared lengths.
 - F1375: The readers of `plugin.json` refuse a SetEditor item, which is not a page item, as outside the component set.
 - F1290-14-4o: `TestTheSidebarElementStartsBelowItsHead` expects the set below the design head band of `sidebar-head-min-h` and `sidebar-head-margin`, not below the card header height; the card-header expectation failed after the head changed to the design height.

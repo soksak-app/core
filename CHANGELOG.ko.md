@@ -5,6 +5,7 @@
 
 ## 2026-11-28
 - F1382: `#rrggbb` 형식이 아닌 window 배경이 Go host에서도 Rust host와 같은 오류로 window 시작을 실패시킨다.
+- F1379: view가 자기 plugin의 dependencies에 있는 plugin의 선언된 command를 실행하고, 그 plugin의 선언되지 않은 이름은 거부한다.
 - F1359-1: chrome-name 테스트가 선언 reader가 읽는 metric을 선언된 길이에 대해 검사한다.
 - F1375: `plugin.json` reader가 페이지 항목이 아닌 SetEditor 항목을 component set 밖으로 거부한다.
 - F1290-14-4o: `TestTheSidebarElementStartsBelowItsHead`는 카드 머리 높이가 아니라 디자인 머리 띠(`sidebar-head-min-h`와 `sidebar-head-margin`) 아래에서 세트가 시작하는지 본다. 머리가 디자인 높이로 바뀐 뒤 카드 머리 기대값이 실패했다.

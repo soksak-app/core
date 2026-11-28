@@ -18221,6 +18221,19 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1379",
+    implementation: [
+      { file: "packages/plugin-api/command-route.js", symbol: "if (dependsOn(owner)) {" },
+      { file: "packages/workbench-mygo/src/view_calls.go", symbol: "case s.dependsOn(call.Plugin, owner):" },
+    ],
+    tests: [
+      { file: "packages/plugin-api/test/view-answer-dependency-commands.test.mjs", id: "a view runs a command that a plugin in its dependencies declares, under the owner of the dependency" },
+      { file: "packages/workbench-mygo/tests/view_dependency_test.go", id: "TestAViewRunsACommandOfADependencyUnderItsOwner" },
+    ],
+    expected: "A view runs the declared commands of a plugin in its dependencies under that plugin, refuses an undeclared name of it, and keeps the refusal of any other owner.",
+    levels: ["unit"],
+  },
+  {
     id: "F1352",
     implementation: [{ file: "package.json", symbol: "https://github.com/soksak-app/kit/releases/download/v0.0.19/soksak-kit-0.0.19.tgz" }],
     tests: [{ file: "scripts/test/checklist.test.mjs", id: "checklist translations with the same identifiers, ordering, nesting, and states pass when their labels differ" }],

@@ -103,6 +103,27 @@ func (s *Shell) dependsOn(plugin, owner string) bool {
 	return unit != nil && slices.Contains(unit.Plugins, owner)
 }
 
+// declaresCommand tells whether the loaded plugin declares the command name in its exposure, with the commands of its diagnostics
+// in a diagnostic build. An entry that is not an object with a name is the error of the plugin.
+func (s *Shell) declaresCommand(plugin, name string) (bool, error) {
+	unit := s.units[plugin]
+	if unit == nil {
+		return false, nil
+	}
+	for _, raw := range unit.Exposes.Commands {
+		var entry struct {
+			Name string `json:"name"`
+		}
+		if err := json.Unmarshal(raw, &entry); err != nil {
+			return false, fmt.Errorf("plugin %s: command entry: %w", plugin, err)
+		}
+		if entry.Name == name {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
 func (s *Shell) surfacePlugin(surface string) string {
 	if held := s.surfaces.held[surface]; held != nil {
 		return held.tab.Plugin
