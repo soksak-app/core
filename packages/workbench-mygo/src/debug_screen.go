@@ -118,11 +118,6 @@ type DebugStyle struct {
 	Close                                                        func(c *ui.Context, button ui.Element, title string)
 }
 
-// mono draws the text of a file or a row, the .dbg-card__text and .dbg-card__rows of packages/workbench/app.css.
-func (st DebugStyle) mono(text ui.Element) ui.Element {
-	return text.Wrap().Selectable().Font(debugMonoFont).FontSize(st.TextSmall).LineHeight(st.LineHeight)
-}
-
 func sizeText(size int64) string {
 	switch {
 	case size < 1024:

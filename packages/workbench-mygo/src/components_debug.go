@@ -234,3 +234,8 @@ func drawDebugFilterField(c *ui.Context, binder *Binder, st DebugStyle, timeline
 		run(map[string]any{member: text})
 	}
 }
+
+// mono draws the text of a file or a row, the .dbg-card__text and .dbg-card__rows of packages/workbench/app.css.
+func (st DebugStyle) mono(text ui.Element) ui.Element {
+	return text.Wrap().Selectable().Font(debugMonoFont).FontSize(st.TextSmall).LineHeight(st.LineHeight)
+}

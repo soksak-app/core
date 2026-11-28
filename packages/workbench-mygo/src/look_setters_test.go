@@ -18,6 +18,7 @@ var pageLookFiles = []string{
 	"sidebar_screen.go",
 	"notice_center_draw.go",
 	"settings_draw.go",
+	"debug_screen.go",
 }
 
 func TestPageFilesSetNoLookOfTheirOwn(t *testing.T) {
