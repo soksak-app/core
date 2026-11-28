@@ -9,6 +9,7 @@ const exposure = JSON.parse(readFileSync(new URL("../exposure.json", import.meta
 const core = JSON.parse(readFileSync(new URL("../workbench.json", import.meta.url), "utf8"));
 
 const ctx = await startSettingsTab(null, {
+  wireCase: "settings-diagnostics-status",
   project: "fixture",
   setup: async () => ({ common: {}, projects: [{ id: "fixture", root: "/fixture", title: "fixture", spaces: [], settings: {} }] }),
 });

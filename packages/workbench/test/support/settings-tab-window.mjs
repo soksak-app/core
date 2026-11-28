@@ -8,10 +8,11 @@ import { selectPageWire } from "@soksak/runtime";
 /**
  * Starts the window. setup(settings) runs before the settings store connects, so a test can declare plugin settings.
  * connect false leaves the settings store unconnected, for a test whose page-wire case answers the first host call itself.
+ * wireCase names the page-wire case of the start, settings-start by default; a run case with the member start of settings-start holds the calls that its test sends after the start.
  * setup may return {common, projects}, the stored snapshot of the window.
  * Returns {registry, core, settings, memory, run, status, control}.
  */
-export async function startSettingsTab(t, { setup = () => {}, connect = true, project = null, refuse = null } = {}) {
+export async function startSettingsTab(t, { setup = () => {}, connect = true, project = null, refuse = null, wireCase = "settings-start" } = {}) {
   // The address names the project of the window, as the window of a project does.
   const url = project === null ? "http://localhost/" : `http://localhost/?project=${encodeURIComponent(project)}`;
   const dom = new JSDOM(readFileSync(new URL("../../index.html", import.meta.url), "utf8"), { url });
@@ -29,7 +30,7 @@ export async function startSettingsTab(t, { setup = () => {}, connect = true, pr
   const memory = { common: {}, projects: [], refusals: 0 };
   // A start with a connected store is a real page start: the page reads the appearance of the system and then applies the theme and the
   // menu language (docs/spec/projects.md#shared-appearance). The host calls of the start are the case settings-start (docs/spec/cases/page-wire/README.md).
-  const startWire = connect ? selectPageWire("settings-start") : null;
+  const startWire = connect ? selectPageWire(wireCase) : null;
   // The teardown awaits the log events of the page before the window closes and before the start case finishes, so a batch that the page
   // sends at its end is matched inside the test (packages/workbench/page-log.js flushEvents).
   if (t) {
