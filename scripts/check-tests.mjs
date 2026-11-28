@@ -655,6 +655,17 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1426-1",
+    implementation: [
+      { file: "packages/plugin-api/test/view-host.test.mjs", symbol: "const WORKBENCH_LISTENS = new Set(" },
+    ],
+    tests: [
+      { file: "packages/plugin-api/test/view-host.test.mjs", id: "the page-wire case ${name} replays through answerViewCall" },
+    ],
+    expected: "A case that composes a start replays its own steps, and the view replay skips the workbench listen of view-call among them, so view-calls-start-listen replays without view-events-settings or the batch of the start.",
+    levels: ["unit"],
+  },
+  {
     id: "F1412",
     implementation: [
       { file: "packages/workbench/performance.js", symbol: "const tracer = createTracer(" },

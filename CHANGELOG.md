@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-28
+- F1426-1: The page-wire case `view-calls-start-listen` composes `settings-start` and listens to `view-call` among its own steps, so the view replay skips that listen through `WORKBENCH_LISTENS` (F1427) without depending on `view-events-settings` or the batch of F1426.
 - F1427: The view replay of the page-wire cases skips the listen steps of `appearance` and `view-call`, which the workbench page registers for itself, so `view-events-settings` replays through the plugin gate.
 - F1217-18-9-17-1: The label of an unselected section tab of a tabs sidebar is drawn in the token fg2, as the design `.sb-tab` draws it.
 - F1217-18-9-17-2: The body text of an error toast is drawn in fg, as the design's `.c-toast` draws its text.
