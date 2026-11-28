@@ -10,6 +10,7 @@ import { createErrorDisplay } from "../shown-errors.js";
 import { beginSettings, onSettingsChange } from "../settings.js";
 import { createPageNotices } from "../tab-reports.js";
 import { createPageClock } from "./runtime/page-clock.js";
+import { connectSettingsWithAppearance } from "./support/settings-connect.mjs";
 
 installExposure(JSON.parse(readFileSync(new URL("../exposure.json", import.meta.url), "utf8")));
 
@@ -40,11 +41,8 @@ function fixture(t) {
   // The store follows the common settings as the page store does (tab-reports.js notificationStore).
   t.after(onSettingsChange(() => store.settingsChanged()));
   display = createErrorDisplay(document, store);
-  const dismissal = (auto, seconds) => {
-    beginSettings({ common: { autoDismissProblemToasts: auto, problemToastDismissSeconds: seconds }, projects: [] }, null);
-  };
   return {
-    document, clock, store, dismissal,
+    document, clock, store,
     show: display.show, clear: display.withdraw, dismiss: display.dismiss, place: display.place, text: display.text,
     open: () => [...document.querySelectorAll("#toasts > .toast")].map((toast) => toast.querySelector(".toast__title").textContent),
     records: () => records,
@@ -90,13 +88,14 @@ test("a dismissed occurrence stays closed on repaint and can reopen after recove
   ]);
 });
 
-test("a toast expires after four seconds across repaint and movement into a dialog", (t) => {
+test("a toast expires after four seconds across repaint and movement into a dialog", async (t) => {
   const display = fixture(t);
+  const dismissal = await connectDismissal(t);
   const { document, clock } = display;
   const dialog = document.createElement("div");
   dialog.setAttribute("role", "dialog");
   document.body.append(dialog);
-  display.dismissal(true, 4);
+  await dismissal(true, 4);
   display.show("failed", "", "layout");
   clock.advance(2000);
   display.show("failed", "", "layout");
@@ -113,10 +112,11 @@ test("a toast expires after four seconds across repaint and movement into a dial
   assert.deepEqual(display.records(), ["workbench: failed"]);
 });
 
-test("a cancelled toast timer leaves a later occurrence of the same text open", (t) => {
+test("a cancelled toast timer leaves a later occurrence of the same text open", async (t) => {
   const display = fixture(t);
+  const dismissal = await connectDismissal(t);
   const { clock } = display;
-  display.dismissal(true, 4);
+  await dismissal(true, 4);
   display.show("failed", "", "layout");
   clock.advance(1000);
   assert.equal(display.dismiss("failed"), true);
@@ -129,8 +129,22 @@ test("a cancelled toast timer leaves a later occurrence of the same text open", 
   assert.deepEqual(display.records(), ["workbench: failed", "workbench: failed"]);
 });
 
-test("toasts default to manual stacking and live settings replace or cancel their deadlines", (t) => {
+// Connects a settings store and returns the change of the two problem toast settings. The change goes through set, so the refresh of the
+// settings applies the values and announces them to the notice store (docs/spec/notifications.md#toasts).
+async function connectDismissal(t) {
+  const memory = { common: {}, projects: [] };
+  const settings = await import("../settings.js");
+  await connectSettingsWithAppearance(t, settings.connectSettings, {
+    snapshot: async () => structuredClone(memory),
+    settings: async (id, values) => { memory.common = { ...memory.common, ...values }; },
+    onChange: () => () => {},
+  });
+  return (autoDismissProblemToasts, problemToastDismissSeconds) => settings.set({ autoDismissProblemToasts, problemToastDismissSeconds }, "common", "test");
+}
+
+test("toasts default to manual stacking and live settings replace or cancel their deadlines", async (t) => {
   const display = fixture(t);
+  const dismissal = await connectDismissal(t);
   const { clock } = display;
   display.show("earlier", "", "layout");
   display.show("later", "", "activity");
@@ -139,9 +153,9 @@ test("toasts default to manual stacking and live settings replace or cancel thei
   assert.equal(display.dismiss("earlier"), true);
   assert.deepEqual(display.open(), ["later"], "one manual close leaves other toasts open");
 
-  display.dismissal(true, 5);
+  await dismissal(true, 5);
   clock.advance(3000);
-  display.dismissal(true, 2);
+  await dismissal(true, 2);
   clock.advance(1999);
   assert.deepEqual(display.open(), ["later"]);
   clock.advance(1);
@@ -150,7 +164,7 @@ test("toasts default to manual stacking and live settings replace or cancel thei
   display.clear("activity");
   display.show("later", "", "activity");
   clock.advance(1000);
-  display.dismissal(false, 2);
+  await dismissal(false, 2);
   clock.advance(10000);
   assert.deepEqual(display.open(), ["later"], "turning the switch off cancels an open toast's deadline");
   display.clear("layout");

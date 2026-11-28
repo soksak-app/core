@@ -302,6 +302,17 @@ lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-rang
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F1458",
+    implementation: [
+      { file: "packages/workbench/notices.js", symbol: "settingsChanged() {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/error-occurrences.test.mjs", id: "toasts default to manual stacking and live settings replace or cancel their deadlines" },
+    ],
+    expected: "A change of the problem toast settings through set reaches the notice store, which replaces the deadline of each open toast.",
+    levels: ["unit"],
+  },
+  {
     id: "F1455",
     implementation: [
       { file: "packages/workbench/test/runtime/page-wire.js", symbol: "finish: finishWire," },

@@ -30,6 +30,7 @@
 - F1442: `layout_plan_test.go`의 plan 테스트는 36 point였던 이전 행 대신 31 point space strip이 주는 plane 693 point를 기대한다.
 - F1444: page-wire 테스트 `page-wire-record-issued-id`는 케이스 파일을 읽기 전에 녹화의 `finish`를, 끝나기 전에 replay의 `finish`를 기다린다.
 - F1449: 뷰 테마 테스트가 `beginSettings` 뒤에 `install`을 호출해 뷰의 테마를 보낸다.
+- F1458: 토스트 발생 테스트가 연결된 store에서 `set`으로 문제 토스트 설정을 바꿔 알림 store가 새 지연 시간을 받는다.
 - F1455: page-wire window-state 기록 테스트는 케이스 파일을 읽기 전에 녹화의 `finish`를 기다린다.
 - F1445: window check catalog 테스트의 probe plugin fixture가 plugin manifest가 요구하는 `maker`를 선언한다.
 - F1250-3-17: core 페이지의 머리는 제목과 설명을 선언에서 가져오며, `<N>`은 카탈로그 개수로 바꾼다. reader는 `title`을 `corePages` 옵션 아래 core 페이지에서만 받는다.
