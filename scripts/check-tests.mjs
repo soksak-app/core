@@ -4153,7 +4153,7 @@ const FEATURE_LINKS = [
   {
     id: "F937-4",
     implementation: [
-      { file: "packages/workbench/settings.js", symbol: "const pageTheme = () => ({ scheme: settings.mode, tokens: themeTokens() });" },
+      { file: "packages/workbench/settings.js", symbol: "const pageTheme = () => ({ scheme: effectiveMode(), tokens: themeTokens() });" },
       { file: "packages/workbench-mygo/src/settings_tab_view.go", symbol: "func (s *SettingsStore) pageTheme() (map[string]any, error) {" },
     ],
     tests: [
@@ -4687,7 +4687,7 @@ const FEATURE_LINKS = [
   {
     id: "F895",
     implementation: [
-      { file: "packages/workbench/settings.js", symbol: "const { projectOpening, viewProcess, projectTabs, focusInd, fullRule, toastStyle, noticeCenterStyle } = declaration.settings.choices;" },
+      { file: "packages/workbench/settings.js", symbol: "const { projectOpening, mode, viewProcess, projectTabs, focusInd, fullRule, toastStyle, noticeCenterStyle } = declaration.settings.choices;" },
     ],
     tests: [
       { file: "packages/workbench/test/settings-controls.test.mjs", id: "every setting form of the common scope is drawn with its one control" },
