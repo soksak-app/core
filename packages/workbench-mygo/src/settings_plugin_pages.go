@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"slices"
 	"sort"
+	"strconv"
 	"strings"
 )
 
@@ -783,6 +784,29 @@ func (s *Shell) registryUpdated(row PluginRow) string {
 	return s.homeDay(*row.updatedDay)
 }
 
+// registryInfo are the rows 분류, 만든 이, 설치 수 and 업데이트 of an uninstalled plugin, in the order of the design (settings-36 11.html, pluginPreviewC).
+func (s *Shell) registryInfo(item PluginRow) []settingsRow {
+	return []settingsRow{
+		{name: "분류", description: s.registryCategories(item)},
+		{name: "만든 이", description: registryMaker(item)},
+		{name: "설치 수", description: installsLabel(item.installs)},
+		{name: "업데이트", description: s.registryUpdated(item)},
+	}
+}
+
+// installsLabel formats an install count as web's installsLabel does: the plain count below 1000, else thousands with one decimal below
+// 10000 and none from 10000 on (docs/spec/settings.md#browse).
+func installsLabel(count int64) string {
+	if count < 1000 {
+		return strconv.FormatInt(count, 10)
+	}
+	digits := 1
+	if count >= 10000 {
+		digits = 0
+	}
+	return strconv.FormatFloat(float64(count)/1000, 'f', digits, 64) + "k"
+}
+
 // previewAfter is the line under the box of the page of an uninstalled plugin (docs/spec/settings.md#plugin-page).
 const previewAfter = "설치하면 왼쪽 ‘설정이 있는 플러그인’에 들어오고, 이 페이지에 그 설정이 나타난다."
 
@@ -853,8 +877,7 @@ func (s *Shell) buildPluginTab(b *settingsBuilder) error {
 		info = append(info, settingsRow{name: item.Name, markID: item.ID, markName: item.Name, description: previewMeta(*item), controls: badges})
 		preview = true
 		// An uninstalled plugin has no loaded manifest, so it adds no sections, settings or sidecar choices of its own: the add column shows a dash.
-		info = append(info, settingsRow{name: "분류", description: s.registryCategories(*item)}, settingsRow{name: "만든 이", description: registryMaker(*item)},
-			settingsRow{name: "업데이트", description: s.registryUpdated(*item)})
+		info = append(info, s.registryInfo(*item)...)
 		info = append(info, s.requiredRow(b, *item, rows), settingsRow{name: "사이드카", description: sidecarText(item.Sidecars)}, settingsRow{name: "더하는 것", description: "—"})
 	} else {
 		meta, err := useMeta(s, *item)

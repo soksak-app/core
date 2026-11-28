@@ -16,6 +16,7 @@
 - F1217-9-3-6-1: web 설치 전 plugin 페이지가 만든 이와 업데이트 사이에 설치 수 행을 보이며, 형식은 찾아보기 행과 같다. 형식은 `docs/spec/settings.md#browse`가 정한다.
 - F1401: 스키마가 `"secret": true`로 표시한 command 매개변수는 실행의 watcher와 진단 transcript에서 `<secret>`으로 보인다. host call `secretSet`과 `secretGet`의 `value` member도 transcript에서 `<secret>`으로 보인다. command는 여전히 값을 받는다. 스키마 검사는 boolean `secret` 키워드를 받는다.
 - F1217-18-9-5: 토스트 닫기 표시는 디자인의 ghost 닫기 버튼이다. `settings-close` 아이콘을 휴지에서 fg2, 가리킬 때 fg로 그리며 버튼의 가리킴 배경을 쓴다. F1217-18-9-16: 숨겨진 side edge 버튼의 글자는 휴지에서 fg3, 가리킬 때 fg다.
+- F1217-9-3-6-2: mygo 설치 전 plugin 페이지가 만든 이와 업데이트 사이에 설치 수 행을 보이며, 개수는 web installsLabel과 같은 형식이다 (`docs/spec/settings.md#browse`).
 - F1230-1: grant probe fixture는 root를 벗어나는 path를 계약 문구 `path "<path>" leaves the root`로 거부하며, window 검사 `e2e/grant-folder.test.mjs`가 그 문구를 확인한다.
 - F1217-18-9-3-2: web 제목줄 side switch가 디자인 `.tb-tg` 색을 쓴다: 휴지와 켜짐에서 fg2, 가리킬 때 fg. 각 side switch에 `tb-tg` class가 있으며, 전역 `.act[data-on=true]`는 focus 색을 유지한다.
 - F1403-2: web 설정 tab은 각 핵심 페이지의 행을 `settingsPages` 섹션에서 읽는다: 검색 행, 페이지 동작, 페이지의 프로젝트 키, 의존, `core.settings-tab.nav`의 묶음. 이제 `사이드바 순서`로 찾으면 사이드바 목록이 나온다.
