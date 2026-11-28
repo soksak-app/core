@@ -5,6 +5,8 @@
 
 ## 2026-11-28
 - F1259-2: The component sheet fixture validates on the series head: its three-value Select follows the rule that a Select takes two or more values (F1313-7).
+
+- F1290-5-1-10: A guard test keeps the saving note of the settings foot at 11.5 points, the design size of `set-text-help`; the size was already the design size.
 - F1344: A testing failure inside a runOnMainThread step ends the test process with its reason instead of waiting forever.
 - F1316-45: The mygo workbench layout lane claims accounts_kind_tip_test.go, accounts_source_test.go, so the test inventory counts them.
 
