@@ -122,6 +122,7 @@
 - F1501: Wails window background 함수와 그 테스트는 `src/window_background.go`와 `src/window_background_test.go`에 있고, Wails bound type에 secret과 document capture method 테스트가 있다. 남은 host 파일 차이는 host 명세의 H122에서 H125 행에 적었다.
 - F1446-2-11: Rust host test support 모듈은 `packages/host/rust/tests/support` 의 crate `soksak-host-test-support` 이고, host test 는 파일을 `#[path]` 로 include 하지 않고 `use` 로 가져온다. 그래서 application test 도 같은 fixture 를 dev-dependency 로 선언할 수 있다. host 계약 scanner 는 crate 의 source 를 host crate 의 test 로 읽고, harness 없는 target 은 support crate 에서 import 한 module 을 자기 source 로 받는다.
 - F1484: page-wire 기록은 appearance를 host 변수 appearance로, tabState를 기록 자신의 put에서 얻은 문서로 답하고, tabStatePut은 host 변수 tab-bytes로 답한다. 그래서 기록이 put을 거부하지 않는다.
+- F1551: 기록은 등록마다 test가 listen key로 declareReply에 선언한 응답으로 답하며, listen에서 기존 case를 읽지 않는다.
 - F1497: page-wire 케이스의 오류 텍스트는 설정 폴더를 텍스트 안의 변수로 이름 짓고 나머지 텍스트를 비교한다. 변수만으로 된 텍스트는 window matcher를 만들 때 거부하므로 어떤 오류도 모든 텍스트와 맞지 않는다. window 케이스 window-command-toggle은 `$temp-dir/plugins/registry.json does not exist; run sok registry use <index.json>`을 쓴다.
 - F1368-2-1-1: surface webview의 page wire 명령 수를 명세가 영문과 한국어 모두 22개로 적는다. `SURFACE_COMMANDS`와 runtime wire의 수와 같다.
 - F1489: 기록은 응답 값이 case의 host 변수 example과 같으면 그 변수로 써서, host 값이 응답에 리터럴로 남지 않는다.

@@ -523,10 +523,6 @@ export function openPageWire(name, directory = CASE_DIRECTORY) {
 
   // A case that records a registration of a listener records every registration of the page.
   const recordsListeners = kase.steps.some((step) => "listen" in step);
-  // A recording holds each registration that the case holds at the same position among its listen steps, so the recording answers with the
-  // timing of a replay: the registration stays pending until the test releases it.
-  const ownListens = own.steps.filter((step) => "listen" in step).map((step) => step.listen);
-  let recordedListens = 0;
 
   // The events whose listener the page removed, in the order of the removals.
   const unsubscribed = [];
@@ -543,7 +539,9 @@ export function openPageWire(name, directory = CASE_DIRECTORY) {
         if (unsubscribeError !== undefined) throw new Error(unsubscribeError);
       };
     };
-    if (!recordsListeners) return Promise.resolve(register());
+    // A recording records the registrations of the page once the test declares a listen key, so a case that is absent is written from them.
+    const declaresListens = recording && [...declaredReplies.keys()].some((key) => key.startsWith("listen:"));
+    if (!recordsListeners && !declaresListens) return Promise.resolve(register());
     // The answer of a registration by its listen step: a refused step rejects with its error, an accepted one registers the listener, and a
     // held step settles when the test releases it (wire.hold).
     const answer = (listen, index) => {
@@ -551,12 +549,14 @@ export function openPageWire(name, directory = CASE_DIRECTORY) {
       if (listen.held) return new Promise((resolve, reject) => wire.hold(index, event, () => settle(resolve, reject)));
       return new Promise(settle);
     };
-    // A recording answers the n-th registration with the n-th listen step of its case, as a replay does, and writes that step again.
-    // A registration that the case does not hold at that position is accepted and written as an accepted registration.
+    // A recording answers a registration with the reply that the test declares for its listen key (listen:<event>, declareReply), as the
+    // recording answers a call with its declared reply. The declared members are held, error and unsubscribeError; a registration with no
+    // declaration is accepted. The case is written from the declaration, and no committed case is read for a listen.
     if (recording) {
-      const known = ownListens[recordedListens];
-      recordedListens += 1;
-      const listen = known !== undefined && known.event === event ? known : { event };
+      const declared = SHAPE.declaredReply(`listen:${event}`) ?? {};
+      const unknown = Object.keys(declared).filter((key) => !["held", "error", "unsubscribeError"].includes(key));
+      if (unknown.length > 0) return Promise.reject(wire.fail(`the listen declaration of ${JSON.stringify(event)} has the members ${unknown.join(", ")}, which a listen step does not hold`));
+      const listen = { event, ...declared };
       wire.recordListen(listen);
       return answer(listen, -1);
     }
