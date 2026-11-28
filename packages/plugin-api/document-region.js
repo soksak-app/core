@@ -152,22 +152,30 @@ export function attachRegion(port, element, name, view = element.ownerDocument.d
   // The capture modes of docs/spec/native-surfaces.md#region-capture.
   const captureModes = new Set(["still", "sequence", "scroll"]);
   const settledCaptures = new Set();
-  const unlistenCaptures = Promise.resolve(port.onCaptured((document, id, result) => {
-    if (document !== name || detached) return;
-    const waiting = captures.get(id);
-    if (!waiting) {
-      report(settledCaptures.has(id)
-        ? `document ${name} capture event for a settled id ${id}`
-        : `document ${name} capture event for an unknown id ${id}`);
-      return;
+  // The view subscribes to document-capture when the region makes its first capture, before that call, so a region that never captures
+  // adds no subscription to its attachment.
+  let unlistenCaptures = null;
+  const listenCaptures = () => {
+    if (unlistenCaptures === null) {
+      unlistenCaptures = Promise.resolve(port.onCaptured((document, id, result) => {
+        if (document !== name || detached) return;
+        const waiting = captures.get(id);
+        if (!waiting) {
+          report(settledCaptures.has(id)
+            ? `document ${name} capture event for a settled id ${id}`
+            : `document ${name} capture event for an unknown id ${id}`);
+          return;
+        }
+        captures.delete(id);
+        settledCaptures.add(id);
+        if (result?.error !== undefined) waiting.reject(new Error(result.error));
+        // A sequence result carries its frames, count and limited flag; a still or scroll result carries its path.
+        else if (result?.frames !== undefined) waiting.resolve({ frames: result.frames, count: result.count, limited: result.limited });
+        else waiting.resolve({ path: result?.path });
+    }));
     }
-    captures.delete(id);
-    settledCaptures.add(id);
-    if (result?.error !== undefined) waiting.reject(new Error(result.error));
-    // A sequence result carries its frames, count and limited flag; a still or scroll result carries its path.
-    else if (result?.frames !== undefined) waiting.resolve({ frames: result.frames, count: result.count, limited: result.limited });
-    else waiting.resolve({ path: result?.path });
-  }));
+    return unlistenCaptures;
+  };
 
   const placeAt = ({ insets, visible }) => queue(() => port.place(name, insets, visible));
   // default: the thrown value may not be an Error, so without message the value itself is written.
@@ -213,6 +221,7 @@ export function attachRegion(port, element, name, view = element.ownerDocument.d
         return Promise.reject(new Error(`unknown capture mode ${options?.mode}`));
       }
       return queue(async () => {
+        await listenCaptures();
         const reply = await port.capture(name, options);
         if (typeof reply?.id !== "string") throw new Error(`document ${name} capture reply has no id: ${JSON.stringify(reply)}`);
         return new Promise((resolve, reject) => captures.set(reply.id, { resolve, reject }));
@@ -286,7 +295,7 @@ export function attachRegion(port, element, name, view = element.ownerDocument.d
       unlisten.then((stop) => stop());
       unlistenMessages.then((stop) => stop());
       unlistenStreams.then((stop) => stop());
-      unlistenCaptures.then((stop) => stop());
+      if (unlistenCaptures !== null) unlistenCaptures.then((stop) => stop());
       return done;
     },
   };
