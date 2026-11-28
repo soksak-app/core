@@ -18101,6 +18101,16 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1371",
+    implementation: [{ file: "packages/workbench-mygo/src/settings_declared.go", symbol: "\"InstalledList\", \"SetList\"}" }],
+    tests: [
+      { file: "packages/workbench-mygo/src/settings_declared_test.go", id: "TestAPluginPageWithASetListIsKept" },
+      { file: "packages/workbench-mygo/src/settings_declared_test.go", id: "TestAPluginPageWithAComponentMygoDoesNotDrawIsRefusedAlone" },
+    ],
+    expected: "The settings tab of mygo keeps a plugin page that names SetList, which it draws, and refuses alone a plugin page that names PluginRow.",
+    levels: ["unit"],
+  },
+  {
     id: "F1352",
     implementation: [{ file: "package.json", symbol: "https://github.com/soksak-app/kit/releases/download/v0.0.19/soksak-kit-0.0.19.tgz" }],
     tests: [{ file: "scripts/test/checklist.test.mjs", id: "checklist translations with the same identifiers, ordering, nesting, and states pass when their labels differ" }],
