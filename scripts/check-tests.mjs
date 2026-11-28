@@ -302,6 +302,18 @@ lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-rang
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F1448",
+    implementation: [
+      { file: "e2e/fixtures/component-sheet/component-sheet.test.mjs", symbol: "const ORDER = COMPONENTS;" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/component-sheet-icons.test.mjs", id: "every icon that the component sheet names is a declared icon of the workbench" },
+      { file: "e2e/fixtures/component-sheet/component-sheet.test.mjs", id: "the component sheet installs into a disposable config folder and its page lists each component once, in order" },
+    ],
+    expected: "The component sheet fixture cleans its temporary folder in a finally block, and every icon that it names is a declared icon of the workbench.",
+    levels: ["unit"],
+  },
+  {
     id: "F1447",
     implementation: [
       { file: "native/darwin/src/observe.m", symbol: "sp_event(SP_CLASS_LIFECYCLE, SP_EVENT_INFO, \"native.observe.removed\", text.UTF8String);" },

@@ -6,6 +6,7 @@
 ## 2026-11-29
 - F1446-1: `packages/workbench`, `packages/plugin-api`, `e2e/fixtures/component-sheet`의 test source는 읽는 spec 파일을 각자 `specFiles`에 선언하며, plugin-api의 status value test는 `docs/spec/cases/status-values.json`을 literal 경로로 읽어 경계 검사가 이 읽기를 해석한다.
 - F1250-3-22: 전역 키는 scope `global` 항목에서 도출되며, `settings.js`는 `settings.global` 목록을 읽지 않아서 프로젝트가 `language`를 덮어쓸 수 없다. settings-global-keys.test.mjs가 도출과 목록 거부를 검증한다.
+- F1448: window 검사의 component sheet fixture는 임시 폴더를 unit test의 `finally`에서 정리하고 core의 source path를 읽지 않는다. icon 검사는 workbench unit test로 옮겨서 `scripts/check-app-tests.mjs`가 통과한다.
 - 체크리스트 항목 `F1250-3` 폐기: F1437이 하위 항목이 열린 상태에서 `[o]`로 설정했다. 열린 하위 항목 F1250-3-17-1과 F1250-3-19부터 F1250-3-22까지는 새 상위 항목 F1443에 속한다.
 - F1289-2-9-7: 시작 단계가 실패하면 프로세스는 exit request가 원인 `startup-failure`를 저장한 뒤 상태 1로 끝난다. macOS의 framework 종료가 상태 0으로 끝내던 Go host는 직접 끝난다. 오류 텍스트는 단계 이름을 한 번만 담는다.
 - F1447: 네이티브 event 목록이 `native.observe.removed`(`source`, `kind`, `mode`, `removals`)를 선언한다. 이 event는 native 입구가 local monitor 제거마다 저장하므로 `make check-events`가 `native/darwin/src/observe.m:262`를 더 이상 보고하지 않는다.

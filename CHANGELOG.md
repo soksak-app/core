@@ -6,6 +6,7 @@
 ## 2026-11-29
 - F1446-1: The test sources of `packages/workbench`, `packages/plugin-api` and `e2e/fixtures/component-sheet` declare each spec file they read in `specFiles`, and the plugin-api status value test reads `docs/spec/cases/status-values.json` by a literal path, so the boundary check resolves the read.
 - F1250-3-22: The global keys derive from the items with scope `global`; `settings.js` reads no `settings.global` list, so a project cannot override `language`. settings-global-keys.test.mjs covers the derivation and the refusal of a `settings.global` list.
+- F1448: The component sheet fixture of the window checks cleans its temporary folder in a `finally` of its unit test and reads no source path of core; the icon check moved to the workbench unit tests, so `scripts/check-app-tests.mjs` passes.
 - Retired checklist entry `F1250-3`: F1437 set it to `[o]` while its children were open. Its open children F1250-3-17-1 and F1250-3-19 to F1250-3-22 now belong to the new parent F1443.
 - F1289-2-9-7: A failed startup step ends the process with status 1, after its exit request stores the cause `startup-failure`; the Go host ends the process itself, because the framework termination on macOS ended it with status 0. The error text names its step once.
 - F1447: The native event catalog declares `native.observe.removed` (`source`, `kind`, `mode`, `removals`), which the native entrance stores for each local monitor removal, so `make check-events` no longer reports `native/darwin/src/observe.m:262`.
