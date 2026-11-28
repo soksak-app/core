@@ -1190,7 +1190,7 @@ const FEATURE_LINKS = [
     id: "F1465",
     implementation: [
       { file: "packages/plugin-api/wire-case.js", symbol: "const answerOf = (entry, sent) => {" },
-      { file: "packages/plugin-api/wire-case.js", symbol: "pair = (pairs.get(replyKey(step.call)) ?? []).shift();" },
+      { file: "packages/plugin-api/wire-case.js", symbol: "pair = queue.shift();" },
     ],
     tests: [
       { file: "packages/plugin-api/test/wire-case.test.mjs", id: "a recording answers a page variable of a reply with the value the page sent for it, and keeps the variable in the case" },

@@ -27,6 +27,7 @@
 - F1559: The two settings cases with a stored workspace change hold the page motion call and its reply; the window replay of them stays held (F1555-1) until the page start sequence is a case start.
 - F1561: The workspace member declares projectFiles, the exact stored text of each project folder file keyed by its root variable; the window run writes each text verbatim under the folder of the root, and the seed refuses an unknown member and a non-text file.
 - F1562: The validator fills each optional member of a settings item with its declared default, so the workbench renderers read those members without a fallback; the caller's manifest is unchanged.
+- F1564: The page-wire recorder reads absent map entries through explicit has checks, and each remaining default states its reason; behavior is unchanged.
 - F1558: The Rust host states the reason of each default that `check-fallbacks` reports (the clone event status, the poisoned declarations lock), and the workspace declaration keys use an explicit match, so the Go and Rust host sources have no unreasoned default.
 - F1549: The failure summary of make repeat-go-package goes to the standard error, and the run lines stay on the standard output.
 - F1544: The failing-run test of make repeat-go-package uses a fixture test that fails by its assertion, so no time limit decides the result.

@@ -261,9 +261,11 @@ export function createWire(name, kase, shape) {
   // name and action, else the reply of shape.recordReplies. A call without a known reply is refused, and every later call is refused
   // too, so a recorded order never continues past a call whose reply is unknown.
   // The value * records every case that the run opens, which the batch recorder sets; the page recorder reads the same value.
+  // default: an unset variable names no case, so no case records and every case replays.
   const target = process.env[`${subject.toUpperCase()}_WIRE_RECORD`] ?? "";
   const recording = target === "*" || target === name;
   // The discriminator of a call is its payload action, or its payload kind when the call has no action (workspace calls have a kind).
+  // default: a call without an action is discriminated by its kind, and a call with neither has no discriminator.
   const discriminator = (call) => call[params]?.action ?? call[params]?.kind;
   const replyKey = (call) => (discriminator(call) === undefined ? call[identity] : `${call[identity]}:${discriminator(call)}`);
   // A recording names each identifier that the page generates by a page variable, and each measured field by the marker, so the case
@@ -324,9 +326,10 @@ export function createWire(name, kase, shape) {
   const recordedCall = (sent) => {
     const call = nameGenerated(sent, sent[identity], "");
     const objectPrefix = shape.chosenPayloads?.[sent[identity]];
+    // default: a call whose payload is not chosen as an object is chosen as a value, and a call of neither is recorded as sent.
     const prefix = objectPrefix ?? shape.chosenValues?.[sent[identity]];
     if (prefix === undefined) return call;
-    const count = (chosenCounts.get(prefix) ?? 0) + 1;
+    const count = chosenCounts.has(prefix) ? chosenCounts.get(prefix) + 1 : 1;
     chosenCounts.set(prefix, count);
     const name = `${prefix}-${count}`;
     recordedVariables[name] = { type: objectPrefix === undefined ? "string" : "object", example: sent[params], source: "page" };
@@ -339,17 +342,20 @@ export function createWire(name, kase, shape) {
   steps.forEach((step, index) => {
     if (!("call" in step) || !steps[index + 1] || !("reply" in steps[index + 1])) return;
     const key = replyKey(step.call);
-    known.set(key, [...(known.get(key) ?? []), { call: step.call, reply: steps[index + 1].reply }]);
+    if (!known.has(key)) known.set(key, []);
+    known.get(key).push({ call: step.call, reply: steps[index + 1].reply });
   });
   const answered = new Map();
+  // default: a shape without recordReplies answers only with the replies that the case holds.
   const fallback = shape.recordReplies ?? {};
   const knownReply = (sent) => {
     const key = known.has(replyKey(sent)) ? replyKey(sent) : sent[identity];
-    const replies = known.get(key) ?? [];
-    const count = answered.get(key) ?? 0;
+    const replies = known.has(key) ? known.get(key) : [];
+    const count = answered.has(key) ? answered.get(key) : 0;
     answered.set(key, count + 1);
     if (count < replies.length) return replies[count];
     // A reply that depends on the state of the recording is a function of the call, which the recording calls for each call.
+    // default: a reply recorded for the call name applies to every action of that call that has no reply of its own.
     const found = fallback[replyKey(sent)] ?? fallback[sent[identity]];
     const reply = typeof found === "function" ? found(sent) : found;
     if (reply !== undefined) return { call: undefined, reply };
@@ -403,6 +409,7 @@ export function createWire(name, kase, shape) {
       // A reply value that equals the example of a host variable of its type is the value that the host chose for the variable, so the step
       // names the variable whatever the step held before. A call holds no host variable.
       const hostVariableOf = (value) => (typeof value === "string" || typeof value === "number")
+        // default: a variable without a source is a host variable.
         ? Object.keys(variables).find((name) => (variables[name].source ?? "host") === "host" && isDeepStrictEqual(variables[name].example, value) && hasType(value, typesOf(variables[name])))
         : undefined;
       const keep = (old, recordedValue, mode) => {
@@ -420,15 +427,18 @@ export function createWire(name, kase, shape) {
       // fix (the flushes of the log batcher), so a recorded call takes the pair of the next case call with its key, not the step at its index.
       const pairs = new Map();
       oldSteps.forEach((step, index) => {
-        if (!("call" in step) || !("reply" in (oldSteps[index + 1] ?? {}))) return;
+        const next = oldSteps[index + 1];
+        if (!("call" in step) || next === undefined || !("reply" in next)) return;
         const key = replyKey(step.call);
-        pairs.set(key, [...(pairs.get(key) ?? []), { call: step.call, reply: oldSteps[index + 1].reply }]);
+        if (!pairs.has(key)) pairs.set(key, []);
+        pairs.get(key).push({ call: step.call, reply: next.reply });
       });
       // The pair of the recorded call whose reply follows it; a recorded call without a pair keeps its values as recorded.
       let pair;
       return recorded.slice(offset).map((step) => {
         if ("call" in step) {
-          pair = (pairs.get(replyKey(step.call)) ?? []).shift();
+          const queue = pairs.has(replyKey(step.call)) ? pairs.get(replyKey(step.call)) : [];
+          pair = queue.shift();
           // A variable of a call is kept only for the same call name: the variable of a chosen payload belongs to its own call.
           return { call: pair !== undefined && pair.call.name === step.call.name ? keep(pair.call, step.call, "call") : step.call };
         }
