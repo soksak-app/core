@@ -419,12 +419,23 @@ func planeToken(g *Grid) string {
 	return fmt.Sprintf("%d|%v|%v|%vx%v", len(g.Cards()), g.Lines("x"), g.Lines("y"), g.Width(), g.Height())
 }
 
-// fittingSize is the largest size that an insertion at the boundary holds with every card above the layout's minimum, found by asking
-// the insertion itself: a refused insertion restores the plane, and an accepted one is undone by putting the recorded state back. It
-// returns 0 when no size holds.
-func fittingSize(g *Grid, axis Axis, line int, wanted float64) float64 {
+// fittingSize is the largest size, no smaller than minimum, that an insertion at the boundary holds with every card above the layout's
+// minimum, found by asking the insertion itself: a refused insertion restores the plane, and an accepted one is undone by putting the
+// recorded state back. It returns 0 when no size from minimum holds: a larger size leaves less room, so a refused minimum refuses every
+// size. The bisection narrows the size to within one point, and the size it returns is one that the insertion accepted.
+func fittingSize(g *Grid, axis Axis, line int, minimum, wanted float64) float64 {
+	if wanted < minimum {
+		return 0
+	}
 	restore := g.ToJSON()
-	low, high := 0.0, wanted
+	probe := minimum
+	if _, ok := g.InsertAt(axis, line, InsertInit{Size: &probe}); !ok {
+		return 0
+	}
+	if err := g.Replace(restore); err != nil {
+		return 0
+	}
+	low, high := minimum, wanted
 	for high-low > 1 {
 		mid := (low + high) / 2
 		size := mid
@@ -537,9 +548,12 @@ func WindowSidebarsArranged(g *Grid, arranged []string) bool {
 // saved size. A sidebar whose only filler is a fixed card while its slots hold another card cannot leave yet (R7 of
 // packages/soksak/docs/layout.md); it leaves after the others. A sidebar without a record starts with initialWidth on its axis. It tells
 // whether the plane changed.
-func ArrangeWindowSidebars(g *Grid, order, sides []string, records map[string]WindowSidebar, initialWidth float64, shown func(side string) bool) (bool, error) {
+func ArrangeWindowSidebars(g *Grid, order, sides []string, records map[string]WindowSidebar, initialWidth, minWidth float64, shown func(side string) bool) (bool, error) {
 	if !finite(initialWidth) || initialWidth <= 0 {
 		return false, errors.New("invalid initial window sidebar width")
+	}
+	if !finite(minWidth) || minWidth <= 0 {
+		return false, errors.New("invalid minimum window sidebar width")
 	}
 	arranged := ArrangedSides(order, sides, shown)
 	for _, side := range arranged {
@@ -601,8 +615,8 @@ func ArrangeWindowSidebars(g *Grid, order, sides []string, records map[string]Wi
 		id, size := side, records[side].Size()
 		if _, ok := g.InsertAt(axis, line, InsertInit{ID: &id, Size: &size}); !ok {
 			// The plane does not hold the saved size with every card above the layout's minimum; the sidebar stands at the largest
-			// size that an insertion holds.
-			size = fittingSize(g, axis, line, size)
+			// size that an insertion holds, and no smaller than minWidth, the declared smallest width of a sidebar.
+			size = fittingSize(g, axis, line, minWidth, size)
 			placed := size > 0
 			if placed {
 				if _, ok := g.InsertAt(axis, line, InsertInit{ID: &id, Size: &size}); !ok {

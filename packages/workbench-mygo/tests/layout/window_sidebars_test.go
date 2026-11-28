@@ -23,7 +23,7 @@ func TestWindowSidebarsPlacedFollowsTheOrder(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if _, err := layout.ArrangeWindowSidebars(grid, order, order, map[string]layout.WindowSidebar{}, 190, func(string) bool { return true }); err != nil {
+		if _, err := layout.ArrangeWindowSidebars(grid, order, order, map[string]layout.WindowSidebar{}, 190, 120, func(string) bool { return true }); err != nil {
 			t.Fatal(err)
 		}
 		return grid
@@ -60,7 +60,7 @@ func TestASidebarWithoutRoomDocksAtTheLargestFittingSize(t *testing.T) {
 		t.Fatal(err)
 	}
 	records := map[string]layout.WindowSidebar{}
-	if _, err := layout.ArrangeWindowSidebars(grid, order, order, records, 190, func(string) bool { return true }); err != nil {
+	if _, err := layout.ArrangeWindowSidebars(grid, order, order, records, 190, 120, func(string) bool { return true }); err != nil {
 		t.Fatalf("the crowded plane refused the arrangement: %v", err)
 	}
 	top, ok := grid.Card("top")
@@ -81,7 +81,7 @@ func TestASidebarWithoutRoomDocksAtTheLargestFittingSize(t *testing.T) {
 		t.Fatal("the reduced sidebar does not stand at its place")
 	}
 	// A settle that changes nothing moves nothing and the record follows the size that the plane holds.
-	if changed, err := layout.ArrangeWindowSidebars(grid, order, order, records, 190, func(string) bool { return true }); err != nil || changed {
+	if changed, err := layout.ArrangeWindowSidebars(grid, order, order, records, 190, 120, func(string) bool { return true }); err != nil || changed {
 		t.Fatalf("a quiet settle docked again: changed %v err %v", changed, err)
 	}
 	if top, _ := grid.Card("top"); records["top"].Height != *top.Height {
@@ -99,7 +99,7 @@ func TestASidebarWithoutRoomDocksAtTheLargestFittingSize(t *testing.T) {
 		t.Fatal(err)
 	}
 	sides := []string{"top"}
-	_, err = layout.ArrangeWindowSidebars(tight, order, sides, map[string]layout.WindowSidebar{}, 190, func(string) bool { return true })
+	_, err = layout.ArrangeWindowSidebars(tight, order, sides, map[string]layout.WindowSidebar{}, 190, 120, func(string) bool { return true })
 	if err == nil || !strings.Contains(err.Error(), "cannot place window sidebars top") {
 		t.Fatalf("the plane that holds no height refused nothing: %v", err)
 	}
@@ -107,7 +107,7 @@ func TestASidebarWithoutRoomDocksAtTheLargestFittingSize(t *testing.T) {
 		t.Fatal("the dock left a sidebar where no size holds")
 	}
 	// The refused arrangement is not attempted again while the plane stands still.
-	if changed, err := layout.ArrangeWindowSidebars(tight, order, sides, map[string]layout.WindowSidebar{}, 190, func(string) bool { return true }); err != nil || changed {
+	if changed, err := layout.ArrangeWindowSidebars(tight, order, sides, map[string]layout.WindowSidebar{}, 190, 120, func(string) bool { return true }); err != nil || changed {
 		t.Fatalf("a quiet settle attempted the refused arrangement: changed %v err %v", changed, err)
 	}
 }
@@ -127,14 +127,14 @@ func TestTheLastWindowSidebarLeavesWhenItsSwitchTurnsOff(t *testing.T) {
 		records := map[string]layout.WindowSidebar{}
 		on := true
 		shown := func(s string) bool { return on && s == side }
-		if changed, err := layout.ArrangeWindowSidebars(grid, order, order, records, 190, shown); err != nil || !changed {
+		if changed, err := layout.ArrangeWindowSidebars(grid, order, order, records, 190, 120, shown); err != nil || !changed {
 			t.Fatalf("%s: the switch on did not dock the sidebar: changed %v err %v", side, changed, err)
 		}
 		if _, ok := grid.Card(side); !ok {
 			t.Fatalf("%s: the sidebar is missing while its switch is on", side)
 		}
 		on = false
-		changed, err := layout.ArrangeWindowSidebars(grid, order, order, records, 190, shown)
+		changed, err := layout.ArrangeWindowSidebars(grid, order, order, records, 190, 120, shown)
 		if err != nil {
 			t.Fatalf("%s: the switch off refused: %v", side, err)
 		}
@@ -164,7 +164,7 @@ func TestAGridHoldsOneSidebarOfASide(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if _, err := layout.ArrangeWindowSidebars(grid, order, order, map[string]layout.WindowSidebar{}, 190, func(string) bool { return true }); err != nil {
+		if _, err := layout.ArrangeWindowSidebars(grid, order, order, map[string]layout.WindowSidebar{}, 190, 120, func(string) bool { return true }); err != nil {
 			t.Fatal(err)
 		}
 		id, size := side, 190.0
@@ -193,7 +193,7 @@ func TestAHiddenWindowSidebarGivesItsRoomInProportion(t *testing.T) {
 	}
 	order := []string{"left", "right", "top", "bottom"}
 	records := map[string]layout.WindowSidebar{"left": layout.SidebarSize("left", 200)}
-	if _, err := layout.ArrangeWindowSidebars(grid, order, order, records, 190, func(string) bool { return false }); err != nil {
+	if _, err := layout.ArrangeWindowSidebars(grid, order, order, records, 190, 120, func(string) bool { return false }); err != nil {
 		t.Fatal(err)
 	}
 	a, _ := grid.Rect("a") // silent: a is a card of the grid.
@@ -227,7 +227,7 @@ func TestADockAndAHideRestoreTheWidthsOfTheCards(t *testing.T) {
 		sides := []string{"left", "right"}
 		records := map[string]layout.WindowSidebar{}
 		shown := true
-		if _, err := layout.ArrangeWindowSidebars(grid, order, sides, records, 190, func(string) bool { return shown }); err != nil {
+		if _, err := layout.ArrangeWindowSidebars(grid, order, sides, records, 190, 120, func(string) bool { return shown }); err != nil {
 			t.Fatal(err)
 		}
 		docked := widths()
@@ -236,7 +236,7 @@ func TestADockAndAHideRestoreTheWidthsOfTheCards(t *testing.T) {
 			t.Fatalf("gap %v: the docked cards are %v wide, whose ratio %v is not the ratio of %v", gap, docked, ratio, before)
 		}
 		shown = false
-		if _, err := layout.ArrangeWindowSidebars(grid, order, sides, records, 190, func(string) bool { return shown }); err != nil {
+		if _, err := layout.ArrangeWindowSidebars(grid, order, sides, records, 190, 120, func(string) bool { return shown }); err != nil {
 			t.Fatal(err)
 		}
 		if after := widths(); math.Abs(after[0]-before[0]) > 1e-6 || math.Abs(after[1]-before[1]) > 1e-6 {

@@ -526,7 +526,7 @@ func TestWindowSidebarCases(t *testing.T) {
 			if err := grid.Replace(kase.State); err != nil {
 				t.Fatal(err)
 			}
-			changed, err := layout.ArrangeWindowSidebars(grid, kase.Order, kase.Sides, kase.Records, kase.Initial, func(side string) bool {
+			changed, err := layout.ArrangeWindowSidebars(grid, kase.Order, kase.Sides, kase.Records, kase.Initial, 120, func(side string) bool {
 				for _, shown := range kase.Shown {
 					if shown == side {
 						return true

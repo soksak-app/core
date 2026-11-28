@@ -53,6 +53,7 @@
 - F1415-1: `docs/spec/groups.md`의 최소 크기 규칙이 group corridor가 같은 몫마다 반복되고 plane 가장자리의 group card가 바깥 corridor를 빼는 것을 명시한다. 레이아웃 테스트 `TestARefusedLayoutOpenChangesNothing`과 `TestTwoGroupCardsBuiltByOneApplyKeepTheirIdentifiersWhenACardMovesIntoTheSecond`는 window 너비를 선언된 최소 너비, gap, sidebar 너비에서 구한다. 두 테스트 모두 공유 window 1200 point에서 실패했고, 구한 너비에서 통과한다.
 - F1415-2: `docs/spec/external-sidebars.md`가 창 plane과 thin window 너비를 각 항의 출처와 함께 명시한다. `thinWindow`는 다섯 gap(stage, 두 window sidebar corridor, 두 kid corridor)을 이름으로 드러낸다. Green: `TestARefusedLayoutOpenChangesNothing`이 1311 point에서 통과하고, 1310 point에서는 실패한다.
 - F1415-3: `stillFits`가 node를 최소 크기와 slack 0.01 point 없이 정확히 비교한다. `TestInsertionRefusesACardBelowItsMinimumWithinTheTolerance`가 그 slack이 받아들이던 삽입을 다룬다.
+- F1415-4: 창 사이드바의 fitting이 `sidebarMinWidth`보다 작은 크기를 거부하므로 사이드바가 sliver로 서지 않는다. 선언된 값에서 thin window 너비는 1431 point다. `TestAFittingSidebarBelowTheMinimumIsRefused`가 거부를 다룬다.
 - F1414-2: page-wire 기록기가 windowState 호출에 `projects-close-window-kept.json`의 reply로 응답하므로, 기록이 그 호출을 지난다.
 - F1422: 두 가드 테스트가 키로 하는 설정 검색과 memorySaver가 꺼져 있는 동안 비활성인 메모리 지연을 덮는다. 두 테스트 모두 series head에서 통과한다.
 - F1421-1: mygo와 web의 plugin 카테고리 테스트는 `docs/spec/plugins.md`가 쓰듯 `core.plugin-categories`의 core plugin 카테고리 열 개를 기대한다.

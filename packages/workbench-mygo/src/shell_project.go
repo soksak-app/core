@@ -646,8 +646,9 @@ func (s *Shell) arrangeWindowSidebars() (bool, error) {
 		return on
 	}
 	width, _ := s.settings.Value("sidebarWidth").(float64) // silent: the settings store checks the type of the value.
+	minimum := s.sidebarSizes().Min
 	// The sides that have a choice hold a sidebar while their switch is on, arranged in the order (docs/spec/external-sidebars.md).
-	changed, err := layout.ArrangeWindowSidebars(s.plane, s.sidebarOrder(), s.sidebars.Sides(), s.windowSidebars, width, shown)
+	changed, err := layout.ArrangeWindowSidebars(s.plane, s.sidebarOrder(), s.sidebars.Sides(), s.windowSidebars, width, minimum, shown)
 	// A focused card that left the plane clears the ring: the workbench chooses no other card for it
 	// (docs/spec/exposure.md#the-keyboard-follows-the-focus-ring).
 	if _, ok := s.findCard(s.focused); !ok && s.focused != "" {

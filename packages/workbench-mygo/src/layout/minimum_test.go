@@ -40,3 +40,13 @@ func TestInsertionRefusesACardBelowItsMinimumWithinTheTolerance(t *testing.T) {
 	}
 }
 
+// A plane of 1196 points holds the left sidebar at 100.9 points only, below the declared smallest sidebar width 120, so the sidebar is
+// refused instead of standing as a sliver. A plane of 1296 points holds it at a width from 120 up to 201.67 points.
+func TestAFittingSidebarBelowTheMinimumIsRefused(t *testing.T) {
+	if size := fittingSize(minimumPlane(t, 1196), "x", 0, 120, 190); size != 0 {
+		t.Fatalf("the fitting size is %v, below the minimum 120, and would stand as a sliver", size)
+	}
+	if size := fittingSize(minimumPlane(t, 1296), "x", 0, 120, 190); size < 120 || size > 201.7 {
+		t.Fatalf("the fitting size is %v, outside 120 to 201.67", size)
+	}
+}
