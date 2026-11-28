@@ -280,7 +280,7 @@ test("core entries answer requests and undeclared or unregistered names fail wit
 });
 
 test("diagnostic methods are answered by their registered handlers", async () => {
-  const made = coreRegistry(open("exposure-none"));
+  const made = coreRegistry(open("exposure-none-diagnostic-methods-are-answered-by-their"));
   made.method("diagnostics.fixture", async ({ root }) => ({ root }));
   assert.throws(() => made.method("diagnostics.fixture", () => null), /already registered/);
   assert.deepEqual(await made.handle({ method: "diagnostics.fixture", params: { root: "/tmp/x" } }), { result: { root: "/tmp/x" } });
@@ -291,7 +291,7 @@ test("diagnostic methods are answered by their registered handlers", async () =>
 });
 
 test("surface registrations are checked against the declarations and the surface's plugin", async () => {
-  const made = coreRegistry(open("exposure-none"));
+  const made = coreRegistry(open("exposure-none-surface-registrations-are-checked-against-the"));
   const plugins = { "tab-a": "probe", "tab-b": "probe", "tab-c": "other" };
   let changes = 0;
   made.configure({ surfacePlugin: (surface) => plugins[surface] ?? null, registrationChanged: () => changes++ });
@@ -677,7 +677,7 @@ test("an observation chooses no surface that a drawing or a place left out, so n
 });
 
 test("a request to an unloaded surface fails with tab <id> is unloaded", async () => {
-  const made = coreRegistry(open("exposure-none"));
+  const made = coreRegistry(open("exposure-none-a-request-to-an-unloaded-surface"));
   made.configure({ surfacePlugin: () => "probe", unloaded: (surface) => surface === "tab-u" });
   made.registered({ surface: "tab-a", kind: "status", name: "probe.lines" });
   const reply = await made.handle({ method: "status.get", params: { name: "probe.lines", surface: "tab-u" } });

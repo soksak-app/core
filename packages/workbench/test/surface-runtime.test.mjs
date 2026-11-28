@@ -229,7 +229,7 @@ test("disposing surface exposure removes its request callback", async () => {
 });
 
 test("a disposed surface ID can be reused and previous disposal cannot remove its new owner", async () => {
-  wire = selectPageWire("surface-runtime-no-host-calls");
+  wire = selectPageWire("surface-runtime-no-host-calls-a-disposed-surface-id-can-be");
   const { surfaceContextRuntime } = await import("../host.js");
   const { registry } = await import("../exposure.js");
   const surface = "reused-port-surface", plugin = "reused-port-plugin";
@@ -253,7 +253,7 @@ test("a disposed surface ID can be reused and previous disposal cannot remove it
 // A view relays its status and element registrations to the registry without a request callback of the surface port, so the
 // disposal of the exposure removes them although the view registered no command.
 test("disposing the exposure of a view removes the registrations it relayed, and a second disposal keeps its new owner", async () => {
-  wire = selectPageWire("surface-runtime-no-host-calls");
+  wire = selectPageWire("surface-runtime-no-host-calls-disposing-the-exposure-of-a-view");
   const { surfaceContextRuntime } = await import("../host.js");
   const { registry } = await import("../exposure.js");
   const surface = "relayed-port-surface", plugin = "relayed-port-plugin";
@@ -277,7 +277,7 @@ test("disposing the exposure of a view removes the registrations it relayed, and
 });
 
 test("a surface sidecar send to another surface is rejected instead of being redirected", async () => {
-  wire = selectPageWire("surface-runtime-no-host-calls");
+  wire = selectPageWire("surface-runtime-no-host-calls-a-surface-sidecar-send-to-another");
   const { surfaceContextRuntime } = await import("../host.js");
   const port = surfaceContextRuntime({ surfaceId: "own-surface", sidecars: ["@fixture/sidecar"] }).sidecar();
   await assert.rejects(port.send("other-surface", { operation: "open" }), /own-surface cannot send to sidecar surface other-surface/);
@@ -286,7 +286,7 @@ test("a surface sidecar send to another surface is rejected instead of being red
 });
 
 test("a surface runtime without a surface id is rejected instead of using another field", async () => {
-  wire = selectPageWire("surface-runtime-no-host-calls");
+  wire = selectPageWire("surface-runtime-no-host-calls-a-surface-runtime-without-a-surface");
   const dom = new JSDOM("<body></body>", { url: "http://localhost/" });
   globalThis.document = dom.window.document;
   const { surfaceContextRuntime } = await import("../host.js");

@@ -10,7 +10,7 @@ import { selectPageWire } from "@soksak/runtime";
 const seatedAt = (placement) => (placement.visible === true ? { ...placement, scale: 2 } : placement);
 
 async function fixture(name) {
-  const wire = selectPageWire("native-paint-clip-none");
+  const wire = selectPageWire(`native-paint-clip-${name}`);
   const dom = new JSDOM('<div id="plane"><div data-card-id="card"><div data-native-surface data-native-surface-id="surface" data-native-plugin="probe" data-native-layer="0"></div></div></div>');
   globalThis.window = dom.window;
   globalThis.document = dom.window.document;

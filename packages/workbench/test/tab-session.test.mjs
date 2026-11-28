@@ -227,7 +227,7 @@ test("the regions of a dialog surface keep no tab session", async () => {
   core.navigated("dialog/card/edit", "page", at(0, "https://a.test/"), 0);
   assert.equal(core.deadline(), null, "a navigation of a dialog region starts no read");
 
-  const wire = selectPageWire("tab-session-import");
+  const wire = selectPageWire("tab-session-import-the-regions-of-a-dialog-surface");
   const { regions, sessions } = start();
   regions.attached("dialog/card/edit", "page");
   assert.equal(await sessions.read("dialog/card/edit"), undefined);

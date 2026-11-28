@@ -811,6 +811,21 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1478",
+    implementation: [
+      { file: "packages/workbench/test/runtime/page-wire.js", symbol: "export function openPageWire(name, directory = CASE_DIRECTORY) {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/exposure.test.mjs", id: "diagnostic methods are answered by their registered handlers" },
+      { file: "packages/workbench/test/native-paint-clip.test.mjs", id: "native preparation does not change the presented background holes" },
+      { file: "packages/workbench/test/plugin-operations.test.mjs", id: "the status lists the loaded plugins before the plugin state is read" },
+      { file: "packages/workbench/test/surface-runtime.test.mjs", id: "disposing surface exposure removes its request callback" },
+      { file: "packages/workbench/test/tab-session.test.mjs", id: "the regions of a dialog surface keep no tab session" },
+    ],
+    expected: "Each page-wire test that selects a case selects a case of its own, and a test that sends no call has a case with no steps.",
+    levels: ["unit"],
+  },
+  {
     id: "F1472",
     implementation: [
       { file: "packages/workbench/test/runtime/page-wire.js", symbol: "export function openPageWire(name, directory = CASE_DIRECTORY) {" },

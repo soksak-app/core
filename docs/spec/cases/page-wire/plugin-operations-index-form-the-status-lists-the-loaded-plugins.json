@@ -1,0 +1,7 @@
+{
+  "name": "plugin-operations-index-form-the-status-lists-the-loaded-plugins",
+  "description": "The page reads a plugin state whose registry index lists a plugin version without the plugins map of its plugin dependencies.",
+  "replay": false,
+  "reason": "pluginsState and the plugin operations read and change the installed plugins of the configuration directory and its registry, which the Go producer builds no state for (docs/spec/cases/page-wire/README.md#limits).",
+  "steps": []
+}
