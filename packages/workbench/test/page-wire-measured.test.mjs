@@ -59,3 +59,21 @@ test("a generated identifier binds to its first value and stays the same after i
   assert.deepEqual(play([batch({ micros: 1 }), policy()]), []);
   assert.notDeepEqual(play([batch({ micros: 1 }), policy(other)]), []);
 });
+
+// A time that the run produces is matched like a measured duration: the case holds the marker, and each run sends its own number.
+const OPENED_CASE = {
+  name: "measured-last-opened",
+  replay: true,
+  steps: [
+    { call: { name: "workspace", payload: { kind: "patch", id: "prj-one", patch: { lastOpened: "<measured>" } } } },
+    { reply: { result: null } },
+  ],
+};
+
+test("a lastOpened time of the run matches the measured marker with any non-negative number", () => {
+  for (const lastOpened of [1732700000000, 1732700999999]) {
+    const wire = createWire("measured-last-opened", OPENED_CASE, SHAPE);
+    wire.match(wire.onTheWire({ name: "workspace", payload: { kind: "patch", id: "prj-one", patch: { lastOpened } } }));
+    wire.finish();
+  }
+});
