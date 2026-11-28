@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-28
+- F1410-1: The page-wire case `plane-frame-text` is re-recorded on the head, with the appearance call that the page makes at start.
 - F1291: The workbench declaration check passes on the settings series, and the item is complete after its review against the design.
 - F1291-3: The declaration test expects `language` among the global keys, as `workbench.json` declares it.
 - F1410: The settings tests `settings-gap`, `settings-theme-common` and `settings-window` connect the settings store through the page-wire case `settings-connect` (the first connection of a process) or `settings-connect-again` (a later one), which holds the appearance reply that the page reads at the connection.

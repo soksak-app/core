@@ -574,6 +574,17 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1410-1",
+    implementation: [
+      { file: "packages/workbench/test/runtime/page-wire.js", symbol: "export function openPageWire(" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/plane-frame-text.test.mjs", id: "a frame factor change prepares the row of the next draw and writes the factor in that draw" },
+    ],
+    expected: "The page-wire case of the plane-frame-text test holds the calls of the page as it starts now, including the appearance call at start, so the test passes without the recorder.",
+    levels: ["unit"],
+  },
+  {
     id: "F1412",
     implementation: [
       { file: "packages/workbench/performance.js", symbol: "const tracer = createTracer(" },
