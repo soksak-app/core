@@ -1184,6 +1184,7 @@
     "tabs-gap": "4px",
     "tabs-pad": "5px",
     "space-tabs-gap": "4px",
+    "space-tabs-pad-x": "8px",
     "space-tab-h": "22px",
     "bar-tab-gap": "6px",
     "sidebar-tabs-mb": "6px",
