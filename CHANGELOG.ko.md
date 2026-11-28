@@ -8,6 +8,7 @@
 
 ## 2026-11-28
 - F1438: unmerged index의 경로를 저장소 목록이 한 번만 나열하므로, 파일이 충돌 중이어도 test inventory의 반복 규칙이 feature link를 거부하지 않는다.
+- F1439: `@soksak/window-check`가 의존하는 `@parcel/watcher` 패치가 consumer에 적용되지 않는다고 기록했다. pnpm은 `patchedDependencies`를 install root에서만 읽기 때문이며, 패치된 패키지를 포함할 fork 저장소에 대한 결정을 기다린다.
 - F1426-7: page-wire case 일괄 재기록은 `scripts/record-page-wire-cases.mjs`다. 각 case의 test를 `PAGE_WIRE_RECORD`로 여섯 개씩 실행하고, 기록이 실패한 커밋된 case를 복원하며, 저장소 밖에 TSV 보고서를 쓴다.
 - F1434-1: 애플리케이션 메뉴의 Quit 항목은 Go host에서 host 항목이며, Rust host와 같이 quit의 source `menu`를 기록한다. spec이 이 일치를 밝힌다.
 - F1435: 선언 원본과 copy는 한 객체 안에서 key를 반복하지 않는다. `check-exposure`는 반복된 key를 파일, 경로, key와 함께 거부하고, `docs/spec/debug.md`는 타임라인 `context`가 number라고 밝힌다.

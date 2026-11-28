@@ -8,6 +8,7 @@
 
 ## 2026-11-28
 - F1438: The repository inventory of the checks lists a path in an unmerged index once, so the repeat rule of the test inventory no longer refuses a feature link while a file is in conflict.
+- F1439: The `@parcel/watcher` patch that `@soksak/window-check` relies on is recorded as not applied to consumers, because pnpm reads `patchedDependencies` from the install root only; the item waits for the decision on the fork repository that includes the patched package.
 - F1426-7: The batch re-record of the page-wire cases is `scripts/record-page-wire-cases.mjs`: it runs each case's test with `PAGE_WIRE_RECORD` in a pool of six, restores a committed case whose record run fails, and writes a TSV report outside the repository.
 - F1434-1: The Quit item of the application menu is a host item in the Go hosts and records the source `menu` of its quit, as the Rust host does, and the spec names this parity.
 - F1435: The declaration sources and copies repeat no key in one object; `check-exposure` refuses a repeated key with its file, path and key, and `docs/spec/debug.md` states that the timeline `context` is a number.
