@@ -5,7 +5,7 @@
   "variables": {
     "generated-1": {
       "type": "string",
-      "example": "5d5967e6-4d60-4606-a94f-090ec2c05834",
+      "example": "45b923fe-1dea-4acf-a1ff-6f79f27fefc5",
       "source": "page"
     }
   },
@@ -85,7 +85,6 @@
             "--bw": "1px",
             "--font": "ui-monospace,SFMono-Regular,Menlo,monospace",
             "--font-mono": "ui-monospace,SFMono-Regular,Menlo,monospace",
-            "--order-badge-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
             "--size": "13px"
           }
         }
@@ -294,7 +293,6 @@
             "--bw": "1px",
             "--font": "ui-monospace,SFMono-Regular,Menlo,monospace",
             "--font-mono": "ui-monospace,SFMono-Regular,Menlo,monospace",
-            "--order-badge-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
             "--size": "13px"
           }
         }
@@ -346,7 +344,6 @@
             "--bw": "1px",
             "--font": "ui-monospace,SFMono-Regular,Menlo,monospace",
             "--font-mono": "ui-monospace,SFMono-Regular,Menlo,monospace",
-            "--order-badge-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
             "--size": "13px"
           }
         }
@@ -398,7 +395,6 @@
             "--bw": "1px",
             "--font": "ui-monospace,SFMono-Regular,Menlo,monospace",
             "--font-mono": "ui-monospace,SFMono-Regular,Menlo,monospace",
-            "--order-badge-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
             "--size": "13px"
           }
         }
