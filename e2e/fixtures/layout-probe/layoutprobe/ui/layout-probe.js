@@ -183,6 +183,11 @@ export async function startLayoutProbe({ bridge, expose, view }) {
     await page.post({ to: TO_DOCUMENT, color });
     return null;
   });
+  // The still capture of the region document settles with the document-capture event of its id, and the command answers its path.
+  await bridge.commands.register("layoutprobe.document.capture", async () => {
+    const { path } = await page.capture({ mode: "still" });
+    return { path };
+  });
   await bridge.commands.register("layoutprobe.open", (params) => openFile(bridge, params));
   // The value of layoutprobe.activity, which core reads as the activity of the tab. The command takes any string, so a check can
   // also give a value that core refuses.
