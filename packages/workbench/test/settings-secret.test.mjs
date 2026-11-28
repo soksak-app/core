@@ -88,3 +88,26 @@ test("a change notifies the status once", async () => {
   await secrets.set({ plugin: "tty", key: "token", value: "s3cret" });
   assert.equal(changes(), 1);
 });
+
+// Opening the settings page reads every declared secret key, so a key that no command touched reports its stored state, and a key whose
+// read fails has no state and is returned to the caller for the error display path (docs/spec/settings.md#secret-settings).
+test("opening the page reads each declared secret key and reports its stored state", async () => {
+  const keychain = new Map([["tty.token", "s3cret"]]);
+  const calls = [];
+  const call = async (name, argument) => {
+    calls.push(`${name} ${argument.key}`);
+    if (argument.key === "broken") throw new Error("keychain is locked");
+    if (name === "secretGet") return { found: keychain.has(`${argument.plugin}.${argument.key}`), value: keychain.get(`${argument.plugin}.${argument.key}`) ?? "" };
+    return null;
+  };
+  const declared = {
+    "tty.token": { type: "secret", consumer: "db", plugin: "tty" },
+    "tty.broken": { type: "secret", consumer: "db", plugin: "tty" },
+    "tty.name": { type: "string", plugin: "tty" },
+  };
+  const secrets = createSecretSettings({ call, definitions: () => declared, surfacePlugin: () => null, changed: () => {} });
+  const failed = await secrets.load();
+  assert.deepEqual(calls.sort(), ["secretGet broken", "secretGet token"]);
+  assert.deepEqual(secrets.status(), { "tty.token": "set" });
+  assert.deepEqual(failed.map((entry) => [entry.key, entry.error.message]), [["tty.broken", "secret tty.broken: keychain is locked"]]);
+});

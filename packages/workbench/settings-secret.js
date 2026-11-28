@@ -50,6 +50,25 @@ export function createSecretSettings({ call, definitions, surfacePlugin, changed
       changed();
       return { value: stored.found ? stored.value : null };
     },
+    // Reads each declared secret key from the keychain, so the status holds the stored state of a key that no command touched
+    // (docs/spec/settings.md#secret-settings). A key whose read fails has no state; its failure is returned for the error display path.
+    async load() {
+      const failed = [];
+      let changedAny = false;
+      for (const [name, definition] of Object.entries(definitions())) {
+        if (definition?.type !== "secret") continue;
+        const key = name.slice(definition.plugin.length + 1);
+        try {
+          const stored = await host(definition.plugin, key, "secretGet", { plugin: definition.plugin, key });
+          states.set(name, stored.found ? "set" : "unset");
+          changedAny = true;
+        } catch (error) {
+          failed.push({ key: name, error });
+        }
+      }
+      if (changedAny) changed();
+      return failed;
+    },
     status() {
       return Object.fromEntries(states);
     },

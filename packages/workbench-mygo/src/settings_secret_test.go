@@ -171,3 +171,15 @@ func statusOf(t *testing.T, s *Shell, key string) string {
 	state := value.(map[string]string)[key]
 	return state
 }
+
+// Opening the settings page reads each declared secret key from the keychain, so a key that no command touched reports its stored
+// state (docs/spec/settings.md#secret-settings).
+func TestOpeningTheSettingsReadsTheStoredStateOfEachSecretKey(t *testing.T) {
+	s := secretShell(t, map[string]string{"tty.token": "s3cret"})
+	s.errors = NewShownErrors(func(string) {})
+	s.options = ShellOptions{Invalidate: func() {}}
+	s.loadSecretStates()
+	if got := statusOf(t, s, "tty.token"); got != "set" {
+		t.Fatalf("status of an untouched key with a stored value is %q; want set", got)
+	}
+}

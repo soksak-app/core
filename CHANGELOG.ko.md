@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-28
+- F1227-6-1: 설정 페이지가 열리면 선언된 각 secret 키를 읽어, 상태 `core.settings.secret`이 명령이 건드리지 않은 키의 저장 상태를 web과 mygo에서 가진다.
 - F1227-5-2d: Wails page runtime table가 `secretSet`, `secretGet`, `secretDelete`를 Go binding으로 보낸다. Red 실행은 `unknown host call: secretSet`으로 실패했다.
 - F1250-4: mygo 렌더러 행을 닫는다. 각 설정 page는 선언에서 그려지고, 각 plugin과 set 컴포넌트는 한 번 그려진다(F1250-4-13).
 - F1250-4-13: PluginRow, SetList, SetEditor가 두 host에서 각각 한 번 그려지고 자기 요소를 가진다. web 테스트 settings-one-drawing.test.mjs와 mygo 테스트 settings_one_drawing_test.go의 두 테스트로 확인하며, SetEditor는 자기 요소가 없어서 그 컨트롤을 확인한다.

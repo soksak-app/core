@@ -222,7 +222,7 @@
 - 호스트 호출: 명령은 `secretSet`, `secretGet`, `secretDelete` 호스트 호출로 키체인을 부른다([호스트 계약](host-contract.ko.md#contract-cases), `settings.secret.host-calls`). 페이지와 명령은 표시를 위해 값을 읽지 않는다.
 - 설정 페이지: 행은 가려진 텍스트 칸(요소 `core.settings-tab.secret`)과 버튼 `설정`(`core.settings.secret.set {plugin, key, value}` 실행)과 `지우기`(`core.settings.secret.clear {plugin, key}` 실행)를 그린다. 칸은 저장 상태를 상태 `core.settings.secret`로 `set` 또는 `unset`만 보이며, 값 자체는 보이지 않는다. 입력한 글은 set 명령이 돌아온 뒤 페이지에 남지 않는다.
 - 읽기: `core.settings.secret.read {plugin, key}`는 호출한 플러그인이 `consumer`로 밝힌 플러그인일 때만 값을 돌려준다. 다른 호출자는 `secret <plugin>.<key> is read by <consumer> only` 오류를 받는다. 값은 애플리케이션 log에 쓰이지 않는다.
-- 상태: `core.settings.secret`은 명령이 설정, 지우기 또는 읽은 각 키에 `set` 또는 `unset`을 보고하고, 아무 명령도 건드리지 않은 키는 상태가 없다. 값은 상태에 들어가지 않는다. 선언되지 않은 키는 키체인을 부르기 전에 `secret <plugin>.<key> is not a declared secret setting`으로 거부되고, 텍스트가 아닌 값은 `secret <plugin>.<key>: the value is not a text`로 거부된다.
+- 상태: `core.settings.secret`은 선언된 각 secret 키에 `set` 또는 `unset`을 보고한다. 설정 페이지가 열리면 workbench는 선언된 모든 secret 키를 호스트 호출 `secretGet`으로 읽으므로, 명령이 건드리지 않은 키도 저장 상태를 가진다. 이후 workbench 명령이 키를 설정, 지우기 또는 읽으면 그 키의 상태가 갱신된다. 읽기가 실패한 키는 상태가 없고, 그 실패는 오류 표시 경로로 보인다. 값은 상태에 들어가지 않는다. 선언되지 않은 키는 키체인을 부르기 전에 `secret <plugin>.<key> is not a declared secret setting`으로 거부되고, 텍스트가 아닌 값은 `secret <plugin>.<key>: the value is not a text`로 거부된다.
 - 오류: 키체인 실패는 오류 표시 경로로 `error: secret <plugin>.<key>: <text>`로 보이고, 저장 상태는 그대로 남는다. macOS가 아닌 플랫폼은 플랫폼 코드가 `not implemented on <os>`를 돌려주고, 페이지는 설정과 지우기 버튼을 그 이유와 함께 비활성으로 보인다.
 
 ### 사이드바 세트

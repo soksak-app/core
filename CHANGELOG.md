@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-28
+- F1227-6-1: The settings page reads each declared secret key when it opens, so the status `core.settings.secret` holds the stored state of a key that no command touched, on web and mygo.
 - F1227-5-2d: The Wails page runtime table sends `secretSet`, `secretGet` and `secretDelete` to the Go bindings. The Red run failed with `unknown host call: secretSet`.
 - F1250-4: The mygo renderer row is closed: each settings page is drawn from its declaration, and each plugin and set component is drawn once (F1250-4-13).
 - F1250-4-13: Each of PluginRow, SetList and SetEditor is drawn once per host and carries its elements, checked by the web test settings-one-drawing.test.mjs and by the two mygo tests of settings_one_drawing_test.go; SetEditor has no element of its own, so its controls are checked.

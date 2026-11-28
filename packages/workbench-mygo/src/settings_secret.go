@@ -4,11 +4,12 @@ import (
 	"encoding/json"
 	"fmt"
 	"maps"
+	"strings"
 )
 
 // The core commands of the secret settings and the status core.settings.secret (docs/spec/settings.md#secret-settings). The keychain
-// holds each value; the status reports "set" or "unset" for each key that a command of the workbench set, cleared or read. A key that no
-// command touched has no state.
+// holds each value; the status reports "set" or "unset" for each declared secret key. The state of each key is read when the settings
+// page opens, so a key that no command touched also has its stored state.
 
 // secretParam is the parameter of the commands of a secret setting. Value is set only by core.settings.secret.set.
 type secretParam struct {
@@ -39,6 +40,7 @@ type secretCall func(name string, argument any, answer func(value any, err error
 
 func (s *Shell) registerSecretCommands(call secretCall) {
 	s.secretStates = map[string]string{}
+	s.secretHostCall = call
 	s.registry.CommandLater("core.settings.secret.set", func(raw json.RawMessage, answer func(any, error)) {
 		p, err := params[secretParam](raw)
 		if err != nil {
@@ -126,4 +128,35 @@ func jsonRoundTrip(value any, target any) error {
 		return err
 	}
 	return json.Unmarshal(raw, target)
+}
+
+// loadSecretStates reads each declared secret key from the keychain when the settings page opens, so the status holds the stored state
+// of a key that no command touched (docs/spec/settings.md#secret-settings). A key whose read fails has no state, and its error shows in
+// the error display of the key.
+func (s *Shell) loadSecretStates() {
+	for _, definition := range s.settings.Definitions {
+		if definition.Type != "secret" {
+			continue
+		}
+		plugin, key := definition.Plugin, strings.TrimPrefix(definition.Key, definition.Plugin+".")
+		place := "secret " + plugin + "." + key
+		s.secretHostCall("secretGet", map[string]string{"plugin": plugin, "key": key}, func(answered any, err error) {
+			if err != nil {
+				s.errors.ShowFrom(workbenchErrorPlace, place, fmt.Sprintf("secret %s.%s: %v", plugin, key, err), "")
+				return
+			}
+			var stored secretValue
+			if err := jsonRoundTrip(answered, &stored); err != nil {
+				s.errors.ShowFrom(workbenchErrorPlace, place, fmt.Sprintf("secret %s.%s: %v", plugin, key, err), "")
+				return
+			}
+			s.errors.HideFrom(workbenchErrorPlace, place)
+			if stored.Found {
+				s.secretStates[plugin+"."+key] = "set"
+			} else {
+				s.secretStates[plugin+"."+key] = "unset"
+			}
+			s.options.Invalidate()
+		})
+	}
 }

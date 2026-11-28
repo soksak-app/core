@@ -816,7 +816,11 @@ export async function installCoreExposure({ home, renames, chrome, drawn, memory
     secretListeners.add(fn);
     return () => secretListeners.delete(fn);
   });
-  registry.command("core.settings.open", async () => { (await settingsUi()).openSettingsTab(); });
+  registry.command("core.settings.open", async () => {
+    (await settingsUi()).openSettingsTab();
+    // The page reads the stored state of each declared secret key when it opens (docs/spec/settings.md#secret-settings).
+    for (const { error } of await secrets.load()) report(`error: ${error.message}`);
+  });
   registry.command("core.settings.close", () => { settingsScreen?.closeSettingsTab(); });
   // The debug view is a dialog, so the settings tab closes before it opens.
   registry.command("core.debug.open", onDebug(async (screen) => { settingsScreen?.closeSettingsTab(); await screen.openDebug(); }));

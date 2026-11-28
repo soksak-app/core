@@ -1793,6 +1793,8 @@ func (s *Shell) registerSettingsTab() {
 		s.closeDebug()
 		s.closePicker()
 		w.open, w.openedOnce, w.front = true, true, true
+		// The page reads the stored state of each declared secret key when it opens (docs/spec/settings.md#secret-settings).
+		s.loadSecretStates()
 		s.options.Invalidate()
 		return nil
 	})

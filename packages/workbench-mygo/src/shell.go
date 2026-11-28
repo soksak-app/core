@@ -552,7 +552,9 @@ type Shell struct {
 	railRead  railRead
 	// secretStates holds "set" or "unset" for each secret setting that a command of the workbench set, cleared or read (settings_secret.go).
 	secretStates map[string]string
-	options      ShellOptions
+	// secretHostCall runs the secret host calls of the registered commands (settings_secret.go).
+	secretHostCall secretCall
+	options        ShellOptions
 	// drawn tells that a frame of this start of the workbench drew the shell.
 	drawn    bool
 	metrics  metrics
