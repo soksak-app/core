@@ -2735,7 +2735,7 @@ const FEATURE_LINKS = [
     implementation: [
       { file: "packages/workbench/group-tree.js", symbol: "drawnDividers(dividers, gripLength) {" },
       { file: "packages/workbench/plane.js", symbol: "updateDivider: (el, divider) => {" },
-      { file: "packages/workbench-mygo/src/dividers.go", symbol: "if float32(length) < m.gripLength {" },
+      { file: "packages/workbench-mygo/src/components.go", symbol: "if float32(length) < m.gripLength {" },
     ],
     tests: [
       { file: "packages/workbench/test/group-drawn.test.mjs", id: "a divider draws its grip only on a drawn stretch that holds the grip" },
@@ -17449,7 +17449,7 @@ const FEATURE_LINKS = [
     implementation: [
       { file: "packages/soksak/src/dom.ts", symbol: "this.options.commit(on, drawn, snapshot.dividers.map((divider) => ({ ...divider, ...onGrid(divider, step) })));" },
       { file: "packages/workbench/host.js", symbol: "...(dialogSurface() === null ? record.grabs.map((grab) => ({ ...toPage(grab), cut: false })) : [])," },
-      { file: "packages/workbench-mygo/src/dividers.go", symbol: "Size(float32(divider.W), float32(divider.H)).Cursor(cursor).Focusable().KeepFocus().FocusRing(false)." },
+      { file: "packages/workbench-mygo/src/components.go", symbol: "Size(float32(divider.W), float32(divider.H)).Cursor(cursor).Focusable().KeepFocus().FocusRing(false)." },
     ],
     tests: [
       { file: "packages/soksak/test/dom.test.mjs", id: "commit reports the grab areas the draw writes, and none in fullscreen" },
