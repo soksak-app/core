@@ -6,6 +6,7 @@
 - F1239-9: A disabled Toggle, Button and Select dim at their own disabled opacity, and the row of a disabled control keeps its full opacity; the Button check reads the row before the scope change, and the web check of the row and wrapper CSS is added.
 
 - F1353: The check-tests feature links of seven completed items name the symbols and tests their fixes changed, and the plugin-setting contract row and its test claims are in place.
+- F1217-18-9-3: A press on a project tab keeps an open settings tab behind the work screen, whose chip then shows its inactive border; the settings chip, its separator, the tools gap and the bar's right padding take the title-bar keys of workbench.json in both hosts.
 ## 2026-11-28
 - F1250-3-14: The web settings tab and the card sidebars read the side names from the one table of `window-sidebars.js`.
 - F1250-4-13-19: The Sets page draws no group title in either host, as the design's renderSets does.

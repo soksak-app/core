@@ -46,23 +46,23 @@ func (s *Shell) drawSettingsChip(c *ui.Context) {
 	front := s.settingsTabInFront()
 	size := s.frameFont(s.textControl())
 	// In front the chip and its close control stand in one group with the surface bg4 and the border line2 (the design group .tgroup.on),
-	// and the chip has no border of its own. Behind the tab the chip keeps the edge border.
+	// and the chip has no border of its own. Behind the tab the chip has a transparent border of the same width, so its size does not change.
 	gap := s.frameLength(m.chromeGap)
+	chipH := s.frameLength(m.titleChipH)
 	chips := func() {
 		open := s.binder.Press(c, "core.settings-tab.chip", "core.settings.open", "", nil)
-		chip := open.Height(s.frameLength(m.spaceTabH)).PaddingX(s.frameLength(m.chromeGap)).AlignItems(ui.Center).Radius(s.radiusSmall()).
-			Gap(s.frameLength(m.chromeGap))
+		chip := open.Height(chipH).PaddingX(s.frameLength(m.titleChipPad)).AlignItems(ui.Center).Radius(s.radiusSmall()).Gap(s.frameLength(m.titleChipGap))
 		if !front {
-			chip = chip.Border(s.palette.BorderWidth, s.palette.Edge)
+			chip = chip.Border(s.palette.BorderWidth, ui.Transparent)
 		}
 		chip.Label("설정").Children(func() {
 			// The gear is the settings icon of the title bar gear, at its size and stroke.
 			icon := s.frameLength(m.actIcon)
 			ui.Icon(c, s.settingsGearIcon()).Size(icon, icon).TextColor(s.settingsChipColor(front))
-			ui.Text(c, "설정").SingleLine().FontSize(size).TextColor(s.settingsChipColor(front))
+			ui.Text(c, "설정").SingleLine().Font(settingsChipFont(s.settingsMono())).FontSize(size).TextColor(s.settingsChipColor(front))
 		})
 		closing := s.binder.Press(c, "core.settings-tab.close", "core.settings.close", "", nil)
-		closing.Height(s.frameLength(m.spaceTabH)).PaddingX(s.frameLength(m.barXPad)).AlignItems(ui.Center).Label("설정 탭 닫기").Tooltip("설정 탭 닫기")
+		closing.Height(chipH).PaddingX(s.frameLength(m.barXPad)).AlignItems(ui.Center).Label("설정 탭 닫기").Tooltip("설정 탭 닫기")
 		closing.Children(func() {
 			ui.Text(c, "×").SingleLine().FontSize(size).TextColor(s.palette.Muted)
 		})
@@ -155,7 +155,7 @@ func (s *Shell) drawLogoAt(c *ui.Context, height float32) {
 // switches. The project home has no layout, so its bar leaves out the project list and the balance.
 func (s *Shell) drawChrome(c *ui.Context, width float32) {
 	browsing := s.browsing || s.opened() == nil
-	ui.Row(s.binder.Name(c, "core.chrome.bar", "")).Size(width, s.chromeHeight()).Padding(0, s.metrics.spacePad, 0, s.metrics.spacePad+s.controlsWidth).AlignItems(ui.Center).Gap(s.metrics.chromeGap).
+	ui.Row(s.binder.Name(c, "core.chrome.bar", "")).Size(width, s.chromeHeight()).Padding(0, s.metrics.titlePadR, 0, s.metrics.spacePad+s.controlsWidth).AlignItems(ui.Center).Gap(s.metrics.chromeGap).
 		Background(s.palette.Card).BorderWidth(0, 0, s.palette.BorderWidth, 0).BorderColor(s.palette.Edge).DragWindow().
 		ObserveInput(s.placeInput(FrameScope())).Role(ui.RoleGroup).Label("core.chrome.bar").Children(func() {
 		s.drawBrand(c)
@@ -168,7 +168,7 @@ func (s *Shell) drawChrome(c *ui.Context, width float32) {
 			}
 		})
 		s.drawSettingsChip(c)
-		ui.Row(c).Shrink(0).AlignItems(ui.Center).Gap(s.frameLength(s.metrics.chromeActsGap)).Children(func() { s.drawChromeActs(c, browsing) })
+		ui.Row(c).Shrink(0).AlignItems(ui.Center).Gap(s.frameLength(s.metrics.titleToolsGap)).Children(func() { s.drawChromeActs(c, browsing) })
 	})
 }
 
@@ -189,7 +189,8 @@ func (s *Shell) drawChromeActs(c *ui.Context, browsing bool) {
 			s.chromeAct(c, "core.chrome."+side, "core.settings.change", sideNames[side]+" 사이드바 보이기", "panel-"+side, on,
 				settingChange{Key: side, Value: !on, Scope: s.settings.Source(side)})
 		}
-		ui.Box(c).Size(s.frameLength(1), s.frameLength(s.metrics.actH)).Shrink(0).Background(s.palette.Edge)
+		// The separator is the design .tb-sep: 1 point wide, titleSepH high, line2, with titleSepMx on both sides.
+		ui.Box(c).Size(s.frameLength(1), s.frameLength(s.metrics.titleSepH)).Margin(0, s.frameLength(s.metrics.titleSepMx), 0, s.frameLength(s.metrics.titleSepMx)).Shrink(0).Background(s.palette.Line2)
 	}
 	s.chromeAct(c, "core.chrome.settings", "core.settings.open", "설정", "settings", false, nil)
 	// The bell is the last element of the title bar, after the tools of the screen (docs/spec/notifications.md#bell).
@@ -223,4 +224,10 @@ func (s *Shell) actColor(on, hovered bool) ui.Color {
 		return s.palette.Fg
 	}
 	return s.palette.Fg2
+}
+
+// settingsChipFont is the font of the settings chip label: the mono face of the design (.tchip font), which the caller passes as the declared
+// ui-mono-font value.
+func settingsChipFont(mono string) string {
+	return mono
 }

@@ -90,7 +90,7 @@ import { pressesFrame, setTextScope } from "./text-size.js";
 import { applyFrameText, chromeRow, drawnFrameText } from "./frame-text.js";
 
 /* Public entries and diagnostic methods of the core. The registry answers requests of the host. */
-import { activityState, coreChanged, followPlugins, installCoreExposure, installErrorExposure, mountSettingsTab, onActivity, onActivityError, onProgramError, onSettingsTabFront, redrawSettings, setVerify, settingsTabFront, syncActivity } from "./core-exposure.js";
+import { activityState, coreChanged, followPlugins, installCoreExposure, installErrorExposure, mountSettingsTab, onActivity, onActivityError, onProgramError, onSettingsTabFront, redrawSettings, setVerify, settingsTabFront, settingsTabOpen, syncActivity } from "./core-exposure.js";
 /* The setup parts of the agents of this machine, which the settings tab shows (docs/spec/settings.md#agents). */
 import { installSetupExposure } from "./setup-exposure.js";
 import { installAccountsExposure } from "./accounts-exposure.js";
@@ -545,7 +545,7 @@ drawBrandLogo(document.querySelector(".brand__logo"));
 // The settings module draws the content and holds the state of the settings tab (docs/spec/settings.md#opening-and-closing). Its tab is
 // open while it is in front: the module keeps no other open state.
 const settingsChip = createSettingsChip(document.getElementById("settingsChip"), document.getElementById("settingsTab"),
-  { mount: mountSettingsTab, front: settingsTabFront, open: settingsTabFront, hint: document.getElementById("closedHint") });
+  { mount: mountSettingsTab, front: settingsTabFront, open: settingsTabOpen, hint: document.getElementById("closedHint") });
 // The tab in front hides the native surfaces of the window, the way a hidden tab hides its surface (plane.js).
 onSettingsTabFront((front) => { setSurfacesHidden(front); drawBars(); });
 bind(document.querySelector(".brand"), "core.projects.browse", {});

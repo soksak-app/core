@@ -428,6 +428,8 @@ const settingsUi = async () => {
 /** Whether the settings tab is in front; false while the tab has not loaded. */
 // default: the settings tab is not in front while its screen has not loaded.
 export const settingsTabFront = () => settingsScreen?.settingsTabFront() ?? false;
+/** Whether the window has its settings tab, in front or behind the work screen; false while the tab has not loaded. */
+export const settingsTabOpen = () => settingsScreen?.settingsTabOpen() ?? false;
 /** Subscribes to the front of the settings tab, which the window uses for its surfaces. */
 export const onSettingsTabFront = (fn) => { tabFrontListeners.add(fn); return () => tabFrontListeners.delete(fn); };
 /** Mounts the content of the settings tab into container; the tab is in front only after it has loaded. */
@@ -826,7 +828,8 @@ export async function installCoreExposure({ home, renames, chrome, drawn, memory
     trace("action", { kind: "project.open", root });
     return projects.open({ root, color, layout: fresh() });
   });
-  registry.command("core.project.activate", async ({ id }) => { await projects.activate(id); });
+  // A press on a project tab brings the work screen to the front; an open settings tab stays open behind it (docs/spec/settings.md#opening-and-closing).
+  registry.command("core.project.activate", async ({ id }) => { settingsScreen?.sendSettingsTabBack(); await projects.activate(id); });
   registry.command("core.project.close", async ({ id }) => {
     need(projects.all().find((p) => p.id === id), id);
     return { closed: await projects.close(id) };

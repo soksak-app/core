@@ -273,6 +273,9 @@ type settingsModel struct {
 // settingsTab is the state of the window of a shell. Its section, scope, search, plugin and edited set outlast a close.
 type settingsTab struct {
 	open bool
+	// front says that the tab stands in front of the work screen. A press on a project tab clears it while the tab stays open behind
+	// (docs/spec/settings.md#opening-and-closing).
+	front bool
 	// openedOnce says that this window has opened its settings tab, so the work screen shows the closed hint after a close.
 	openedOnce  bool
 	page, scope string
@@ -1759,7 +1762,7 @@ func (s *Shell) registerSettingsTab() {
 		}
 		s.closeDebug()
 		s.closePicker()
-		w.open, w.openedOnce = true, true
+		w.open, w.openedOnce, w.front = true, true, true
 		s.options.Invalidate()
 		return nil
 	})
@@ -1774,7 +1777,7 @@ func (s *Shell) registerSettingsTab() {
 		w.chosen = ""
 		w.scroll = ui.ScrollState{}
 		// The page comes to the front, as core.settings.open brings the tab forward (docs/spec/settings.md#opening-and-closing).
-		w.open, w.openedOnce = true, true
+		w.open, w.openedOnce, w.front = true, true, true
 		w.revealGroup = ""
 		if value.Group != "" {
 			// The group is named by its id in the rows declaration; the page scrolls it into view when it draws it.

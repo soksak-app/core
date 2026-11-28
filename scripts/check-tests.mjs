@@ -162,7 +162,7 @@ lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-rang
     "packages/client/testing/**/*.js",
     "packages/client/bench/**/*.mjs",
   ], ["packages/client/test/**/*.mjs"]),
-  lane("mygo workbench layout", "go", ["packages/workbench-mygo/src/**/*.go"], ["packages/workbench-mygo/tests/**/*.go", "packages/workbench-mygo/src/notice_kind_color_test.go", "packages/workbench-mygo/src/sidebar_head_fold_test.go", "packages/workbench-mygo/src/setup_state_tone_test.go", "packages/workbench-mygo/src/plugin_folders_test.go", "packages/workbench-mygo/src/settings_declared_test.go", "packages/workbench-mygo/src/notice_glyph_test.go", "packages/workbench-mygo/src/notice_motion_test.go", "packages/workbench-mygo/src/accounts_error_test.go", "packages/workbench-mygo/src/settings_set_card_actions_test.go", "packages/workbench-mygo/src/chrome_act_color_test.go", "packages/workbench-mygo/src/chrome_settings_chip_color_test.go", "packages/workbench-mygo/src/settings_needs_unloaded_test.go", "packages/workbench-mygo/src/settings_field_error_test.go", "packages/workbench-mygo/src/home_hint_color_test.go", "packages/workbench-mygo/src/settings_segment_box_test.go", "packages/workbench-mygo/src/settings_button_weight_test.go", "packages/workbench-mygo/src/accounts_row_design_test.go", "packages/workbench-mygo/src/accounts_form_design_test.go", "packages/workbench-mygo/src/accounts_kind_tip_test.go", "packages/workbench-mygo/src/accounts_source_test.go", "packages/workbench-mygo/src/host_calls_folder_save_test.go", "packages/workbench-mygo/src/metrics_read_test.go", "packages/workbench-mygo/src/notice_panel_metrics_test.go", "packages/workbench-mygo/src/settings_language_label_test.go", "packages/workbench-mygo/src/settings_look_rows_test.go", "packages/workbench-mygo/src/settings_look_shape_test.go", "packages/workbench-mygo/src/settings_look_test.go", "packages/workbench-mygo/src/settings_installed_declared_test.go", "packages/workbench-mygo/src/settings_look_text_size_test.go", "packages/workbench-mygo/src/settings_number_text_test.go", "packages/workbench-mygo/src/settings_step_test.go", "packages/workbench-mygo/src/preview_look_test.go", "packages/workbench-mygo/src/settings_slider_step_test.go"]),
+  lane("mygo workbench layout", "go", ["packages/workbench-mygo/src/**/*.go"], ["packages/workbench-mygo/tests/**/*.go", "packages/workbench-mygo/src/notice_kind_color_test.go", "packages/workbench-mygo/src/sidebar_head_fold_test.go", "packages/workbench-mygo/src/setup_state_tone_test.go", "packages/workbench-mygo/src/plugin_folders_test.go", "packages/workbench-mygo/src/settings_declared_test.go", "packages/workbench-mygo/src/notice_glyph_test.go", "packages/workbench-mygo/src/notice_motion_test.go", "packages/workbench-mygo/src/accounts_error_test.go", "packages/workbench-mygo/src/settings_set_card_actions_test.go", "packages/workbench-mygo/src/chrome_act_color_test.go", "packages/workbench-mygo/src/chrome_settings_chip_color_test.go", "packages/workbench-mygo/src/settings_needs_unloaded_test.go", "packages/workbench-mygo/src/settings_field_error_test.go", "packages/workbench-mygo/src/home_hint_color_test.go", "packages/workbench-mygo/src/settings_segment_box_test.go", "packages/workbench-mygo/src/settings_button_weight_test.go", "packages/workbench-mygo/src/accounts_row_design_test.go", "packages/workbench-mygo/src/accounts_form_design_test.go", "packages/workbench-mygo/src/accounts_kind_tip_test.go", "packages/workbench-mygo/src/accounts_source_test.go", "packages/workbench-mygo/src/host_calls_folder_save_test.go", "packages/workbench-mygo/src/metrics_read_test.go", "packages/workbench-mygo/src/notice_panel_metrics_test.go", "packages/workbench-mygo/src/settings_language_label_test.go", "packages/workbench-mygo/src/settings_look_rows_test.go", "packages/workbench-mygo/src/settings_look_shape_test.go", "packages/workbench-mygo/src/settings_look_test.go", "packages/workbench-mygo/src/settings_installed_declared_test.go", "packages/workbench-mygo/src/settings_look_text_size_test.go", "packages/workbench-mygo/src/settings_number_text_test.go", "packages/workbench-mygo/src/settings_step_test.go", "packages/workbench-mygo/src/preview_look_test.go", "packages/workbench-mygo/src/settings_slider_step_test.go", "packages/workbench-mygo/src/title_bar_chip_test.go"]),
   // The C file is the fault injection library that test/folder-wait-stream-start.test.mjs compiles and loads into its child process.
   lane("window check harness", "js-ts", ["packages/window-check/*.mjs", "packages/window-check/platform/*.mjs", "packages/window-check/platform/*/*.mjs", "packages/window-check/fixtures/*.mjs", "packages/window-check/fixtures/*/*.mjs"], ["packages/window-check/test/**/*.mjs", "packages/window-check/test/platform/darwin/*.c", "packages/window-check/test/fixtures/*.json"], { testExtensions: new Set([".mjs", ".c", ".json"]), sharedTests: true }),
   // The start probe that @soksak/window-check ships for the checks of plugin repositories.
@@ -304,6 +304,30 @@ const FEATURE_LINKS = [
       { file: "packages/workbench-mygo/src/settings_segment_box_test.go", id: "TestTheSegmentedBoxIsListedAsAControlOfItsSetting" },
     ],
     expected: "Each Segmented setting has one box entry in the mygo status, exposed as core.settings-tab.segmented with its setting key.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1217-18-9-3",
+    implementation: [
+      { file: "packages/workbench-mygo/src/components_chrome.go", symbol: "func (s *Shell) settingsChipColor(" },
+      { file: "packages/workbench-mygo/src/shell_commands.go", symbol: "s.settingsTab.front = false" },
+      { file: "packages/workbench/settings-ui.js", symbol: "export function sendSettingsTabBack(" },
+      { file: "packages/workbench/core-exposure.js", symbol: "settingsScreen?.sendSettingsTabBack()" },
+    ],
+    tests: [
+      { file: "packages/workbench-mygo/tests/title_bar_chip_test.go", id: "TestAProjectTabPressKeepsTheSettingsTabOpenBehindIt" },
+      { file: "packages/workbench-mygo/tests/title_bar_chip_test.go", id: "TestTheSettingsChipHasNoEdgeBorderBehindTheTab" },
+      { file: "packages/workbench-mygo/tests/title_bar_chip_test.go", id: "TestTheSettingsChipIsTheDesignHeight" },
+      { file: "packages/workbench-mygo/tests/title_bar_chip_test.go", id: "TestTheTitleToolsGapIsTheDesignTwo" },
+      { file: "packages/workbench-mygo/tests/title_bar_chip_test.go", id: "TestTheTitleSeparatorIsFourteenPointsHigh" },
+      { file: "packages/workbench-mygo/tests/title_bar_chip_test.go", id: "TestTheTitleBarRightPaddingIsTheDesignEight" },
+      { file: "packages/workbench-mygo/src/title_bar_chip_test.go", id: "TestTheSettingsChipLabelAsksForTheMonoFace" },
+      { file: "packages/workbench/test/title-bar-chip.test.mjs", id: "the inactive settings chip is the design .tchip: the ink fg2, a transparent border and background, and the title-bar chip keys" },
+      { file: "packages/workbench/test/title-bar-chip.test.mjs", id: "the separator of the tools is the design .tb-sep: sized by the separator keys and the line2 token" },
+      { file: "packages/workbench/test/title-bar-chip.test.mjs", id: "the bar ends with the design right padding and the tools are the design tools gap apart" },
+      { file: "packages/workbench/test/title-bar-chip.test.mjs", id: "the settings tab stays open behind the work screen: open and front are separate states" },
+    ],
+    expected: "A press on a project tab keeps an open settings tab behind the work screen, and the settings chip, its separator, the tools gap and the bar right padding take the title-bar keys.",
     levels: ["unit"],
   },
   {

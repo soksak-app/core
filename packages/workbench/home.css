@@ -51,7 +51,7 @@ body[data-screen=home] #chromeActs .act[title="우측 사이드바 위치"]{disp
 .home-no-results{margin:0;padding:var(--home-empty-pad-y) var(--home-empty-pad-x);color:var(--muted);font-size:var(--set-text)}
 .home__hint{display:flex;flex-wrap:wrap;gap:var(--home-foot-gap);margin:0;padding:var(--home-foot-pad-y) var(--home-foot-pad-x);color:var(--muted);font-size:var(--set-text-xs)}
 .home__hint kbd{font-family:var(--ui-mono-font);font-size:var(--set-text-kbd);border:var(--pixel) solid var(--edge);border-radius:var(--home-kbd-r);padding:0 var(--home-kbd-pad-x);margin-right:var(--home-kbd-gap);color:var(--fg2)}
-.chrome-sep{width:var(--pixel);height:var(--space-4);margin:0 var(--space-1);background:var(--edge)}
+.chrome-sep{width:var(--pixel);height:var(--title-bar-sep-h);margin:0 var(--title-bar-sep-mx);background:var(--line2)}
 .sr-only{position:absolute;width:var(--pixel);height:var(--pixel);overflow:hidden;clip-path:inset(var(--clip-all));white-space:nowrap}
 body[data-screen=home] .chrome-bar__acts{margin-left:auto}
 /* The edge of a hidden side with a choice: the + <side> button shows while the pointer is over the edge (docs/spec/external-sidebars.md). */
@@ -69,7 +69,7 @@ body[data-screen=home] .chrome-bar__acts{margin-left:auto}
 /* The settings tab chip beside the project tabs and the container of the settings content (docs/spec/settings.md#opening-and-closing). */
 .settings-chip{display:flex;align-items:center;gap:var(--space-1);flex:0 0 auto;margin-left:var(--space-1)}
 .settings-chip[hidden],.settings-tab[hidden],.work[hidden]{display:none}
-.settings-chip__open{display:inline-flex;align-items:center;gap:var(--space-1);border:var(--bw) solid var(--edge);border-radius:var(--r-xs);background:var(--chip-on);color:var(--fg);font-size:var(--text-small);padding:0 var(--space-2);height:var(--chrome-row-h)}
+.settings-chip__open{display:inline-flex;align-items:center;gap:var(--title-bar-chip-gap);border:var(--bw) solid transparent;border-radius:var(--r-xs);background:transparent;color:var(--fg2);font-family:var(--ui-mono-font);font-size:var(--text-control);padding:0 var(--title-bar-chip-pad);height:var(--title-bar-chip-h)}
 .settings-chip__close{border:0;background:transparent;color:var(--muted);font-size:var(--text-control);padding:0 var(--space-1)}
 /* While the settings tab is in front, the chip and its close control share one frame and the open control has no frame of its own (design: tgroup). */
 .settings-chip[data-on=true]{border:var(--bw) solid var(--line2);border-radius:var(--r-xs);background:var(--bg4)}

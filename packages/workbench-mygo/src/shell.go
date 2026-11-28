@@ -109,7 +109,7 @@ type metrics struct {
 	space1, space2, space3, space4,
 	fieldPadY, selectArrowRoom, selectArrowInset,
 	lineHeight, lineHeightTight, projectColumnW, projectColumnGap, projectColumnPad, projectTabH, projectTabPad, projectTabXInset, projectTabAddH,
-	statusbarText, barTabRootPad, barTabRootW, barTabRootH, dropMix, dropBorder, dropBand, dropBandMargin, groupFocusFade, tabDraggingOpacity, actStroke, chromeActsGap, brandGap, brandLogoAtBase, chromeH, chromeRowH, spaceGap, spacePad, chromeGap, statusbarPad, statusbarGap, barGap, barXPad, barXOpacity, barAddText, barAddPad, textControlAtBase, textCaptionAtBase, orderBadgeAtBase, chipMix, chipHoverMix, chipOnMix, projectTabMix float32
+	statusbarText, barTabRootPad, barTabRootW, barTabRootH, dropMix, dropBorder, dropBand, dropBandMargin, groupFocusFade, tabDraggingOpacity, actStroke, brandGap, brandLogoAtBase, chromeH, chromeRowH, spaceGap, spacePad, chromeGap, statusbarPad, statusbarGap, barGap, barXPad, barXOpacity, barAddText, barAddPad, textControlAtBase, textCaptionAtBase, orderBadgeAtBase, chipMix, chipHoverMix, chipOnMix, projectTabMix float32
 	projectChipH, projectChipPad float32
 	barTabAtBase                 float32
 	barTabFont                   string
@@ -136,6 +136,8 @@ type metrics struct {
 	setTextSm float32
 
 	headH, footH, spaceTabH, actW, actH, actIcon, noticeDot, activityIconEm, activityGapEm, activityStroke, tabsGap, tabsPad, barTabGap, barTabMaxW, tabMaxW, tabPeekW, tabMinW, tabGrabW float32
+	// The title bar keys of the design (title-bar-* of workbench.json): the settings chip, the tools and the separator, and the right padding.
+	titleChipH, titleChipPad, titleChipGap, titleToolsGap, titleSepH, titleSepMx, titlePadR float32
 	// previewHeadAtBase is the head text size of the preview cards at the base text size (set-preview-head-text-at-base of the declaration).
 	previewHeadAtBase float32
 	// The card head (.chrome of packages/workbench/app.css).
@@ -220,7 +222,6 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("group-focus-fade", &m.groupFocusFade)
 	read("tab-dragging-opacity", &m.tabDraggingOpacity)
 	read("act-stroke", &m.actStroke)
-	read("chrome-acts-gap", &m.chromeActsGap)
 	read("brand-gap", &m.brandGap)
 	read("brand-logo-at-base", &m.brandLogoAtBase)
 	read("chrome-h", &m.chromeH)
@@ -310,6 +311,13 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("activity-stroke", &m.activityStroke)
 	read("act-h", &m.actH)
 	read("act-icon", &m.actIcon)
+	read("title-bar-chip-h", &m.titleChipH)
+	read("title-bar-chip-pad", &m.titleChipPad)
+	read("title-bar-chip-gap", &m.titleChipGap)
+	read("title-bar-tools-gap", &m.titleToolsGap)
+	read("title-bar-sep-h", &m.titleSepH)
+	read("title-bar-sep-mx", &m.titleSepMx)
+	read("title-bar-pad-r", &m.titlePadR)
 	read("tabs-gap", &m.tabsGap)
 	read("tabs-pad", &m.tabsPad)
 	read("bar-tab-gap", &m.barTabGap)

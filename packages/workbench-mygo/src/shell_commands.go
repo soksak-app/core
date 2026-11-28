@@ -175,6 +175,8 @@ func (s *Shell) register() {
 	// The activation answers when the project is shown, as activate of packages/workbench/projects.js resolves after showProject; an
 	// activation that is refused shows its error, as core.home.open does.
 	later(s, "core.project.activate", func(value idParam, answer func(any, error)) {
+		// The work screen comes to the front; an open settings tab stays open behind it (docs/spec/settings.md#opening-and-closing).
+		s.settingsTab.front = false
 		s.activateThen(value.ID, func(err error) {
 			s.failed(err)
 			answer(nil, nil)

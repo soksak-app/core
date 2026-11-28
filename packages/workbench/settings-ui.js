@@ -51,6 +51,8 @@ const DEBUG_KEYS = ["diagnostics.performance", "diagnostics.log"];
 let root = null;
 /** Whether the settings tab is in front. */
 let front = false;
+/** Whether the window has its settings tab: the tab stays open while the work screen is in front (docs/spec/settings.md#opening-and-closing). */
+let open = false;
 /** The values of the settings at the last draw, which tell the changed setting and its old value for the undo toast. */
 let snapshot = null;
 /** Whether a change that this tab makes by the undo button runs, so that it shows no toast of its own. */
@@ -65,6 +67,9 @@ let installed = false;
 let publishedFront = false;
 
 export const settingsTabFront = () => front;
+
+/** Whether the window has its settings tab, in front or behind the work screen. */
+export const settingsTabOpen = () => open;
 
 /** Calls fn(front) when the tab opens, closes or comes to the front. It returns the function that removes fn. */
 export function onSettingsTabFront(fn) {
@@ -89,12 +94,22 @@ export function redrawSettingsTab() {
 
 /** Opens the tab, or brings it to the front (docs/spec/settings.md#opening-and-closing). */
 export function openSettingsTab() {
+  open = true;
   front = true;
   draw();
 }
 
 /** Closes the tab. The tab strip brings the work screen to the front (docs/spec/settings.md#opening-and-closing). */
 export function closeSettingsTab() {
+  open = false;
+  front = false;
+  syncReads();
+  publish();
+}
+
+/** Brings the work screen to the front while the settings tab stays open behind it. A press on a project tab does this. */
+export function sendSettingsTabBack() {
+  if (!open || !front) return;
   front = false;
   syncReads();
   publish();
@@ -567,6 +582,7 @@ export function installSettingsTab(sink) {
     state.page = page;
     state.plugin = null;
     state.find = "";
+    open = true;
     front = true;
     draw();
     // A named group is scrolled to the top of the pane; the group keeps its id as data-group (docs/spec/settings.md#rows).

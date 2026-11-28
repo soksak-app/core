@@ -263,7 +263,7 @@ func (s *Shell) settingsText(name string) float32 {
 }
 
 // settingsTabInFront tells whether the settings tab is in front. The chrome of the window draws the tab only while this is true.
-func (s *Shell) settingsTabInFront() bool { return s.settingsTab.open }
+func (s *Shell) settingsTabInFront() bool { return s.settingsTab.open && s.settingsTab.front }
 
 // designIcon is the declared settings icon of name on the 16 viewBox with the stroke of the settings design, the designIcon of
 // packages/workbench/icons.js.
