@@ -346,6 +346,32 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1250-3-21",
+    implementation: [
+      { file: "packages/workbench/settings-declared.js", symbol: "export function declaredPage(page, { plugin = null } = {}) {" },
+      { file: "packages/workbench/settings-ui.js", symbol: "function paneContent() {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/settings-diag-switch.test.mjs", id: "the declared renderer draws the debug switch as the row debug that runs core.settings.debug" },
+      { file: "packages/workbench/test/notice-settings-group.test.mjs", id: "the group Notifications declares its five global rows in order, with the delay depending on its switch" },
+    ],
+    expected: "A core page is drawn by declaredPage from its declaration, and the diagnostics debug switch is the row debug of its Toggle with a command; no hand-written page renderer remains.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1443",
+    implementation: [
+      { file: "packages/workbench/settings-declared.js", symbol: "export function declaredPage(page, { plugin = null } = {}) {" },
+      { file: "packages/workbench/settings-ui.js", symbol: "function paneContent() {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/settings-diag-switch.test.mjs", id: "the declared renderer draws the debug switch as the row debug that runs core.settings.debug" },
+      { file: "packages/workbench/test/notice-settings-group.test.mjs", id: "the group Notifications declares its five global rows in order, with the delay depending on its switch" },
+    ],
+    expected: "The rows, key names, render path and global keys of the core settings pages are drawn from the declarations, and the page code is removed.",
+    levels: ["unit"],
+  },
+  {
     id: "F1314-6",
     implementation: [
       { file: "packages/workbench/settings-rows.js", symbol: "export function menuGroups(source)" },
@@ -5025,7 +5051,7 @@ const FEATURE_LINKS = [
     id: "F1403-2",
     implementation: [
       { file: "packages/workbench/settings-rows.js", symbol: "export function rowOfItem(page, section, item)" },
-      { file: "packages/workbench/settings-pages.js", symbol: "export function behaviorPage()" },
+      { file: "packages/workbench/settings-declared.js", symbol: "export function declaredPage(page, { plugin = null } = {}) {" },
     ],
     tests: [
       { file: "packages/workbench/test/settings-rows-declared.test.mjs", id: "each search row of a core page has the label, the description and the section label that the page declares" },

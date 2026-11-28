@@ -6,7 +6,7 @@ import { test } from "node:test";
 import { JSDOM } from "jsdom";
 import { installExposure } from "../exposure.js";
 import { beginSettings } from "../settings.js";
-import { behaviorPage } from "../settings-pages.js";
+import { declaredPageOf } from "../settings-declared.js";
 import { rangeOf, rowsOf, sectionsOf } from "../settings-rows.js";
 
 installExposure(JSON.parse(readFileSync(new URL("../exposure.json", import.meta.url), "utf8")));
@@ -20,7 +20,7 @@ function drawn(t, values = {}) {
   Object.assign(globalThis, { window: dom.window, document: dom.window.document });
   beginSettings({ common: values, projects: [] }, null);
   const root = dom.window.document.createElement("div");
-  root.append(...behaviorPage());
+  root.append(...declaredPageOf("behavior"));
   return root;
 }
 
@@ -61,13 +61,13 @@ test("the delay is enabled while the switch is on", (t) => {
 
 test("the group Project folder on the page Workspace draws the folder row with its button that chooses the folder", async (t) => {
   // The folder row shows projectsFolder and its Browse button runs core.settings.choose-folder for that key (docs/spec/settings.md#controls).
-  const { workspacePage } = await import("../settings-pages.js");
+  const { declaredPageOf: pageOf } = await import("../settings-declared.js");
   const dom = new JSDOM("<body></body>");
   t.after(() => dom.window.close());
   Object.assign(globalThis, { window: dom.window, document: dom.window.document });
   beginSettings({ common: { projectsFolder: "~/Work" }, projects: [] }, null);
   const root = dom.window.document.createElement("div");
-  root.append(...workspacePage());
+  root.append(...pageOf("workspace"));
   const group = [...root.querySelectorAll("section.set-group")].find((el) => el.querySelector(".set-group__name").textContent === "프로젝트 폴더");
   assert.ok(group, "the group 프로젝트 폴더 is drawn");
   const row = group.querySelector(':scope > .set-box > .set-row[data-row="projectsFolder"]');

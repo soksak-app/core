@@ -15,7 +15,7 @@ import { ALL_ROWS, CHOICE_KEYS, MENU, ORDER_KEYS, SIDE_KEYS, STORED_KEYS, THEME_
 import { badge, editable } from "./settings-controls.js";
 import { backLink, foot, mainColumn, menu, menuCount, menuDot, menuGroup, navButton, pageHead, pane, search as searchField, shortcutText } from "./settings-components.js";
 import { state, setScope, projectSelected, projectTitle, projectFolder, shownValue, BROWSE_CATEGORIES } from "./settings-state.js";
-import { behaviorPage, diagPage, headScope, scopeSegment, setupWarnings, workspacePage } from "./settings-pages.js";
+import { headScope, scopeSegment, setupWarnings } from "./settings-pages.js";
 import { setRowOf } from "./settings-sets.js";
 import { installedBadge, pluginMenuItems, pluginPage } from "./settings-plugins.js";
 import { searchPage, searchResults } from "./settings-search.js";
@@ -169,11 +169,11 @@ function headEl() {
 /** The content of the pane: the page in front, or the result of the search (docs/spec/settings.md#pages). */
 function paneContent() {
   if (state.page === "look") return declaredPageOf("look");
-  if (state.page === "workspace") return workspacePage();
+  if (state.page === "workspace") return declaredPageOf("workspace");
   if (state.page === "sets") return declaredPageOf("sets");
-  if (state.page === "behavior") return behaviorPage();
+  if (state.page === "behavior") return declaredPageOf("behavior");
   if (state.page === "agents") return declaredPageOf("agents");
-  if (state.page === "diag") return diagPage();
+  if (state.page === "diag") return declaredPageOf("diag");
   if (state.page === "installed") return declaredPageOf("installed");
   if (state.page === "browse") return declaredPageOf("browse");
   if (state.page === "plugin") {

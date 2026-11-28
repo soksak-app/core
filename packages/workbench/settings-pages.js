@@ -79,26 +79,6 @@ export function ruledSection(page, item) {
   return section({ id: item.id, label: item.label, description: item.description, rows, after: ruleAfter(item) });
 }
 
-/** The workspace page: the project and position groups, the four-row sidebar list, and the sizes (docs/spec/settings.md#pages). */
-export function workspacePage() {
-  return sectionsOf("workspace").map((item) => {
-    if (item.rules !== undefined) return ruledSection("workspace", item);
-    // The four-side list draws its own card, and the line of the shortcuts and the reset follows the box (docs/spec/settings.md#order-rows).
-    if (item.items.some((def) => def.component === "Order")) return workspaceSideSection(item);
-    return section({ id: item.id, label: item.label, description: item.description, rows: item.items.map(declaredRow("workspace", item)) });
-  });
-}
-
-/** The behavior page: the sections of its declaration in settingsPages, language, memory and notifications (docs/spec/settings.md#behavior). */
-export function behaviorPage() {
-  return sectionsOf("behavior").map((item) => section({ id: item.id, label: item.label, description: item.description, rows: item.items.map(declaredRow("behavior", item)) }));
-}
-
-/** The diagnostics page: the sections of its declaration in settingsPages (docs/spec/settings.md#pages). */
-export function diagPage() {
-  return sectionsOf("diag").map((item) => section({ id: item.id, label: item.label, description: item.description, rows: item.items.map(declaredRow("diag", item)) }));
-}
-
 /** The declared section of the workspace page that holds the side list, the Order item (docs/spec/settings.md#order-rows). */
 export function workspaceSidebarSection() {
   const found = sectionsOf("workspace").filter((item) => item.items.some((def) => def.component === "Order"));

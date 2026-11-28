@@ -1,10 +1,10 @@
 // The renderer of a declared settings page (docs/spec/settings.md#declarations). A page draws its sections in declaration order, each
 // with its boundary label and description, and each item with the component of the component set that the item names
 // (docs/spec/settings.md#controls). The page has no markup of its own: every element comes from a component (settings-components.js).
-import { THEMES, missingPluginValue, pluginsOfCategory, schemeOf } from "./settings.js";
+import { THEMES, debugOn, missingPluginValue, pluginsOfCategory, schemeOf } from "./settings.js";
 import declaration from "./workbench.json" with { type: "json" };
 import * as set from "./settings-components.js";
-import { badge, button, editable, row, scopeMarks } from "./settings-controls.js";
+import { badge, button, editable, row, scopeMarks, toggle as controlToggle } from "./settings-controls.js";
 import { lookPreviewBox, setupActions, setupControl, themeGridOf } from "./components-pages.js";
 import { plugWarn } from "./components-plugins.js";
 import { hideTabError, recordTabError, showTabError } from "./settings-errors.js";
@@ -16,7 +16,7 @@ import { missingKinds } from "./setup-parts.js";
 import { setupStateBadge } from "./setup-badge.js";
 import { accounts } from "./accounts-exposure.js";
 import { accountPluginRow, browseHeadRows, browseListRows, installedListRows, pluginHeadRows } from "./settings-plugins.js";
-import { declaredOrderRows } from "./settings-sides.js";
+import { declaredOrderRows, workspaceSideSection } from "./settings-sides.js";
 import { SIDE_NAMES } from "./window-sidebars.js";
 import { pluginUnits } from "./environment.js";
 import { registry } from "./exposure.js";
@@ -201,7 +201,11 @@ function secretControl(item, disabled) {
 }
 
 const COMPONENTS = {
-  Toggle: (item, disabled) => ({ control: set.toggle({ key: item.key, now: shownValue(item.key), label: item.label, disabled, scope: writeScope() }) }),
+  // A Toggle with a command and no key is the debug switch: it shows the performance trace and runs its declared command, and its row is the key debug
+  // (docs/spec/settings.md#pages).
+  Toggle: (item, disabled) => (item.command !== undefined
+    ? { control: controlToggle("debug", debugOn(), { command: item.command, params: {}, valueName: "on", label: item.label, expose: "core.settings-tab.debug" }), rowKey: "debug" }
+    : { control: set.toggle({ key: item.key, now: shownValue(item.key), label: item.label, disabled, scope: writeScope() }) }),
   Segmented: (item, disabled) => ({
     control: set.segmented({ key: item.key, options: optionsOf(item), now: shownValue(item.key), icons: item.icons ?? {}, disabled, scope: writeScope() }),
     labels: labelsOf(item),
@@ -343,8 +347,8 @@ function itemRows(item) {
     return drawn.rows;
   }
   const { control, wide = false, labels = null, marks = [] } = drawn;
-  // default: an item without a key keeps no key on its row and has no scope marks.
-  const key = stored ? item.key : null;
+  // default: an item without a key keeps no key on its row and has no scope marks; a component may name the row key of its item.
+  const key = drawn.rowKey ?? (stored ? item.key : null);
   const el = row({
     label: item.label, description: item.description ?? null, control, key, wide, indent: depends !== null,
     extras: [...(stored ? scopeMarks(item.key, item.label, labels, item.unit ?? "") : []), ...marks],
@@ -358,6 +362,8 @@ function itemRows(item) {
  * id; a core page has none. */
 export function declaredPage(page, { plugin = null } = {}) {
   return page.sections.map((section) => {
+    // The core sidebar order is the side list of the design with its caption line of shortcuts under the card (docs/spec/settings.md#order-rows).
+    if (plugin === null && section.items.some((item) => item.component === "Order" && item.shortcuts === true)) return workspaceSideSection(section);
     if (section.items.some((item) => item.component === "LookPreview")) return set.section({ id: section.id, card: lookPreviewBox() });
     // A section whose item is a LookPreview is the preview card of the design, which replaces its rows (docs/spec/settings.md#pages).
     const rows = section.items.flatMap((item, index) => {
