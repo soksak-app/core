@@ -193,9 +193,9 @@ Group `사이드바 크기`, description `처음 폭은 최소 폭과 최대 폭
 
 | Label | Control | Range | Default | Description | Scope |
 | --- | --- | --- | --- | --- | --- |
-| `최소 폭` | Slider with unit `pt` | 60–800 | 120 | none | common and project |
-| `최대 폭` | Slider with unit `pt` | 60–800 | 480 | none | common and project |
-| `처음 폭` | Slider with unit `pt` | 60–800 | 190 | `카드 안 사이드바와 저장된 크기가 없는 창 사이드바가 여는 크기.` | common and project |
+| `최소 폭` | Slider with unit `pt` | 80–400 | 120 | none | common |
+| `최대 폭` | Slider with unit `pt` | 200–800 | 480 | none | common |
+| `처음 폭` | Slider with unit `pt` | 80–800 | 190 | `카드 안 사이드바와 저장된 크기가 없는 창 사이드바가 여는 크기.` | common |
 
 The three widths keep the scope of the current contract, common and project, because the stored project settings hold each of them per project ([layout values](#layout-values)).
 

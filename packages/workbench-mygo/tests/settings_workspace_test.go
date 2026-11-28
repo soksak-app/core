@@ -74,15 +74,16 @@ func TestTheProjectFolderButtonIsGlobal(t *testing.T) {
 }
 
 // The three widths keep the scopes common and project, so their sliders take a press in project scope (docs/spec/settings.md#workspace).
-func TestTheSidebarWidthsTakeAPressInProjectScope(t *testing.T) {
+func TestTheSidebarWidthsAreDisabledInProjectScope(t *testing.T) {
 	f := openWorkspace(t, "project")
 	for _, key := range []string{"sidebarMinWidth", "sidebarMaxWidth", "sidebarWidth"} {
 		var found bool
 		for _, control := range f.modal().Controls {
 			if control.Name == "core.settings-tab.set" && control.Key != nil && *control.Key == key {
 				found = true
-				if control.Disabled {
-					t.Fatalf("the width %s takes no press in project scope", key)
+				// The widths are common-only settings: the project scope disables them (docs/spec/settings.md#scope-of-a-control).
+				if !control.Disabled {
+					t.Fatalf("the width %s takes a press in project scope, want disabled", key)
 				}
 			}
 		}

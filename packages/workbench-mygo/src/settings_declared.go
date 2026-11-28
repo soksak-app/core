@@ -373,6 +373,11 @@ func (s *Shell) declaredRows(b *settingsBuilder, item DeclaredItem, plugin strin
 	if id, missing := s.settings.Missing(key); missing {
 		row.controls = append([]*SettingsControl{pluginBadge(b, id+" 필요", "warn")}, row.controls...)
 	}
+	// A common-only setting takes no press in the project scope and shows the badge 전역 전용 (docs/spec/settings.md#scope-of-a-control).
+	if plugin == "" && s.settingsTab.scope == "project" && isGlobal(s.settings.Catalog.Settings.Global, key) {
+		control.Disabled = true
+		row.controls = append(row.controls, b.add(SettingsControl{Name: "core.settings-tab.badge", Label: "전역 전용", tone: "neutral", kind: controlBadge}))
+	}
 	row.key, row.description = key, item.Description
 	b.model.declaredRows = append(b.model.declaredRows, row)
 	return []settingsRow{row}, nil
