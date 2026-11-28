@@ -7,6 +7,11 @@ import { fileURLToPath } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 
 const VARIABLE = /^\$[a-z][a-z0-9-]*$/;
+// The value of a measured field in a case: the page measures a duration, so the reader matches any non-negative number there.
+export const MEASURED = "<measured>";
+// An identifier that the page generates for a run: an operation identifier (`p<uuid>.<sequence>`) or the identity of a document
+// (`<uuid>`). The value differs between runs, so a recording names it by a page variable.
+const GENERATED_ID = /^(p[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.[0-9]+|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/;
 const TYPES = ["string", "number", "integer", "boolean", "object", "array", "null"];
 const SOURCES = ["host", "page"];
 
@@ -118,7 +123,7 @@ export function readCase(directory, name, shape) {
 
 /**
  * The state of the reader of one case: the matching of the calls of the consumer with the steps, the variables, the held replies and the
- * end of the case. `shape` is the shape of the reader (as for readCase) with `logName`, the name of the calls of the log stream.
+ * end of the case. `shape` is the shape of the reader (as for readCase) with `logName` and `logActions`, the name and the actions of the calls of the log stream (its flush calls), and `measuredFields`, the fields of a call that the page measures.
  *
  * The calls of the log stream are matched in their own order among the log steps of the case, and every other call in its order among the
  * other steps; the page writes the log calls at instants that no other call determines. A value of a call that names a page variable
@@ -134,7 +139,10 @@ export function createWire(name, kase, shape) {
   const bound = new Map();
   // The replies and registrations that the case holds until the test releases them, in the order of their calls.
   const held = [];
-  const isLogCall = (step) => Boolean(step) && "call" in step && step.call[identity] === shape.logName;
+  // The log stream holds the flush calls of the page (shape.logActions of shape.logName): a flush leaves when the timer of the batcher
+  // fires, so its place among the other calls is not fixed. The other calls keep the order of the case.
+  const inLogStream = (call) => Boolean(call) && call[identity] === shape.logName && (shape.logActions ?? []).includes(call[params]?.action);
+  const isLogCall = (step) => Boolean(step) && "call" in step && inLogStream(step.call);
   const logCalls = steps.flatMap((step, index) => (isLogCall(step) ? [index] : []));
   // The number of the log steps that the consumer played, and the index of the next step that is not a step of the log stream.
   let logPlayed = 0;
@@ -186,6 +194,10 @@ export function createWire(name, kase, shape) {
       for (const key of new Set([...Object.keys(expected), ...Object.keys(sent)])) {
         if (!Object.hasOwn(sent, key)) return `${path}.${key}: the ${subject} sent no field ${key}`;
         if (!Object.hasOwn(expected, key)) return `${path}.${key}: the ${subject} sent the field ${key}, which the case does not record`;
+        if (expected[key] === MEASURED && shape.measuredFields?.includes(key)) {
+          if (typeof sent[key] === "number" && Number.isFinite(sent[key]) && sent[key] >= 0) continue;
+          return `${path}.${key}: the case expects a measured non-negative number, the ${subject} sent ${JSON.stringify(sent[key])}`;
+        }
         const found = difference(`${path}.${key}`, expected[key], sent[key], binding);
         if (found) return found;
       }
@@ -208,9 +220,59 @@ export function createWire(name, kase, shape) {
   const trace = (text) => {
     if (tracing) process.stderr.write(`${subject}-wire ${name} ${text}\n`);
   };
+  // The environment variable PAGE_WIRE_RECORD=<case name> (VIEW_WIRE_RECORD=<case name> for the view) records the call order of the consumer
+  // into the case file of that name, one call step and one reply step for each call. Only the case of that name records; every other
+  // case of the run replays. A recording answers a call only with a known reply: the reply that the case records for the same call
+  // name and action, else the reply of shape.recordReplies. A call without a known reply is refused, and every later call is refused
+  // too, so a recorded order never continues past a call whose reply is unknown.
+  const recording = (process.env[`${subject.toUpperCase()}_WIRE_RECORD`] ?? "") === name;
+  // The discriminator of a call is its payload action, or its payload kind when the call has no action (workspace calls have a kind).
+  const discriminator = (call) => call[params]?.action ?? call[params]?.kind;
+  const replyKey = (call) => (discriminator(call) === undefined ? call[identity] : `${call[identity]}:${discriminator(call)}`);
+  // A recording names each identifier that the page generates by a page variable, and each measured field by the marker, so the case
+  // holds no value of one run.
+  const recordedVariables = {};
+  const variableOf = new Map();
+  const nameGenerated = (value) => {
+    if (typeof value === "string" && GENERATED_ID.test(value)) {
+      if (!variableOf.has(value)) {
+        const name = `generated-${variableOf.size + 1}`;
+        variableOf.set(value, name);
+        recordedVariables[name] = { type: "string", example: value, source: "page" };
+      }
+      return `$${variableOf.get(value)}`;
+    }
+    if (Array.isArray(value)) return value.map(nameGenerated);
+    if (isObject(value)) {
+      return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, shape.measuredFields?.includes(key) && typeof item === "number" ? MEASURED : nameGenerated(item)]));
+    }
+    return value;
+  };
+  const known = new Map();
+  steps.forEach((step, index) => {
+    if (!("call" in step) || !steps[index + 1] || !("reply" in steps[index + 1])) return;
+    const key = replyKey(step.call);
+    if (!known.has(key)) known.set(key, substitute(steps[index + 1].reply));
+  });
+  for (const [key, reply] of Object.entries(shape.recordReplies ?? {})) {
+    if (!known.has(key)) known.set(key, reply);
+  }
+  const knownReply = (sent) => known.get(replyKey(sent)) ?? known.get(sent[identity]);
+  // The steps that a recording has written, and whether a recording has refused a call.
+  const recorded = [];
+  let refused = false;
 
   return {
     onTheWire,
+    recording,
+    /** The steps that a recording has written, in the order of the calls. */
+    /** The variables that a recording names its generated identifiers with: the page chooses their values, so they are page variables. */
+    get recordedVariables() {
+      return recordedVariables;
+    },
+    get recorded() {
+      return recorded;
+    },
     fail,
     substitute,
     trace,
@@ -229,7 +291,16 @@ export function createWire(name, kase, shape) {
      * index of the call step, or {error} with the failure that was kept.
      */
     match(sent) {
-      const isLog = sent[identity] === shape.logName;
+      const isLog = inLogStream(sent);
+      if (recording) {
+        const reply = refused ? undefined : knownReply(sent);
+        if (reply === undefined) {
+          refused = true;
+          return { error: fail(`the ${subject} called ${JSON.stringify(sent)}, which the recording has no known reply for; the recording stops here`) };
+        }
+        recorded.push({ call: nameGenerated(sent) }, { reply });
+        return { reply, index: -1 };
+      }
       const index = isLog ? logCalls[logPlayed] : cursor;
       trace(`step ${index}: ${JSON.stringify(sent)}`);
       const step = steps[index];
@@ -264,6 +335,11 @@ export function createWire(name, kase, shape) {
     },
     /** Throws when a failure was kept, when a step of the case was not played (of either stream) or when a held reply was not released. */
     finish() {
+      // A recording writes the calls that the page makes after the steps of its start case, so the steps that it does not play are not a failure.
+      if (recording) {
+        if (failures.length > 0) throw new Error(failures.join("\n"));
+        return;
+      }
       const problems = [...failures];
       const left = steps.length - cursor;
       if (left > 0) problems.push(`${name}: ${left} steps of the case were not played, starting with ${JSON.stringify(steps[cursor])}`);

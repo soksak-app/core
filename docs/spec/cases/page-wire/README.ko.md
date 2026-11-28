@@ -23,6 +23,7 @@ case는 이 디렉터리의 추적되는 JSON 파일 하나다. consumer는 work
 | `variables` | 아니요 | host나 page가 고르는 값. 각 변수는 `"<name>": {"type": ..., "example": ..., "source": ...}`이다. |
 | `writer` | 아니요 | case가 실행되는 host의 event writer 상태. `policy`가 `true`이면 writer에 policy 파일(설정 디렉터리의 `log-policy.json`)이 있다. 멤버가 없으면 writer에 policy 파일이 없다. |
 | `steps` | 예 | 순서가 있는 교환. 빈 배열이면 page가 호출을 보내지 않는다. |
+| `start` | 아니오 | 이 디렉터리의 시작 케이스 이름. 그 step들이 이 케이스의 step 앞에 재생되며, 그 variables와 `filter`도 이 케이스에 적용된다. 시작 케이스는 `start` 멤버가 없다. 연결된 설정 탭 테스트는 `settings-start-dark`, `settings-start-light`, `settings-start-stored-common` 중 하나를 시작으로 하는 실행 케이스를 이름으로 가리킨다. |
 
 변수 이름은 소문자, 숫자, 하이픈으로 된 형식이다. `type`은 `string`, `number`, `integer`, `boolean`, `object`, `array`, `null` 중 하나이거나 그 목록이고, `example`은 그 type의 값이다. `source`는 `host`(기본값) 또는 `page`다.
 
@@ -48,7 +49,7 @@ step은 여섯 객체 중 하나다.
 
 workbench 테스트 runtime(`packages/workbench/test/runtime/page-wire.js`이며, `packages/workbench/test/runtime/index.js`의 `selectPageWire`가 선택한다)은 page의 호출에 step 순서대로 답한다. case 형식의 검사와 호출 매칭, 변수, 붙잡힌 항목, case의 끝은 `@soksak/plugin-api/wire-case`이며, view-wire reader(`@soksak/plugin-api/testing`의 `openView`)와 공유한다.
 
-- 자기 stream의 다음 호출이 아닌 호출은 reject되며, 차이가 failure로 남는다. host 메서드 `log`의 호출이 한 stream이고, 그 밖의 모든 호출·notice·listen step이 다른 stream이다. page는 `log` 호출을 다른 호출이 정하지 않는 시점에 보내므로(clock 기준점과 gated 건수 보고는 timer로 실행된다), reader는 `log` 호출을 `log` step들 사이의 순서에서 다음의 실행되지 않은 `log` step과, 그 밖의 호출을 다른 step들 사이의 순서에서 다음의 실행되지 않은 step과 맞춘다. 어느 stream이든 어긋난 호출은 실패한다.
+- 자기 stream의 다음 호출이 아닌 호출은 reject되며, 차이가 failure로 남는다. host 메서드 `log`의 flush 호출(`clock`, `batch`)이 한 stream이며 그 안의 순서로 맞춘다. flush는 batcher의 timer가 울릴 때 나가므로 다른 호출 사이의 자리가 정해지지 않는다. `policy`를 포함한 그 밖의 호출, notice, listen step은 case의 순서를 따른다.
 - 자기 stream의 마지막 step 뒤의 호출은 reject되며, failure로 남는다.
 - reader의 `calls` 목록은 page의 모든 호출을 담으므로, 테스트가 기대하는 호출과 비교할 수 있다.
 - listen step이 없는 case는 page의 등록을 기록하지 않는다. 각 `host.on`은 listener를 등록하고 즉시 resolve한다. listen step이 하나 이상 있는 case는 page의 모든 등록을 기록하므로, 각 `host.on`은 다음 step이 답한다. 그 step은 해당 event의 listen step이어야 한다. 다음 step이 아닌 등록은 reject되며, 호출과 마찬가지로 차이가 failure로 남는다. 마지막 step 뒤의 등록도 failure다. 등록은 page에 속하므로 producer는 listen step이 있는 case를 실행하지 않는다.
@@ -59,6 +60,10 @@ workbench 테스트 runtime(`packages/workbench/test/runtime/page-wire.js`이며
 - `change()`는 다음 step을 실행한다. 그 step은 change여야 하며, 테스트가 window의 상태를 page가 읽는 source에 적용하도록 그 객체를 반환한다. case에 change step이 있는 자리에서 page가 호출하면, 다른 step과 같이 failure다.
 - `close()`는 다음 step을 실행한다. 그 step은 close step이어야 한다. case에 close step이 있는 자리에서 page가 호출하면, 다른 step과 같이 failure다.
 - `finish()`는 남은 failure가 있거나, 실행되지 않은 step(어느 stream이든)이 있거나, 풀리지 않은 응답이 있으면 throw한다. 테스트는 본문 끝에서 이를 호출한다.
+- 기록(`PAGE_WIRE_RECORD=<case 이름>`)은 page가 실행마다 만드는 식별자, 즉 operation 식별자 `p<uuid>.<sequence>`나 document의 식별자 `<uuid>`를 page 변수 `generated-<n>`(예시 값 포함)으로 적어, case가 한 실행의 값을 담지 않게 한다. 기록은 시작 case가 재생하는 step을 쓰지 않으며, 그 `finish()`는 자기가 남긴 failure만 검사한다.
+- 기록(`PAGE_WIRE_RECORD=<case 이름>`)은 그 이름의 case만 쓴다. 실행의 다른 case는 자기 steps로 재생하므로, 여러 case를 여는 test 파일도 그중 하나를 기록할 수 있다. 기록은 호출에 대해 같은 호출 이름과 구분자의 reply를 case가 기록한 것으로만 준다. 구분자는 payload의 `action`이고, action이 없으면 payload의 `kind`이므로, `workspace`의 설정 쓰기는 snapshot의 reply가 아니라 같은 kind의 held reply를 받는다.
+- page 변수 이름이 `generated-<n>`이면 재생에서 식별자의 첫 값에 묶이며, 그 뒤의 모든 호출에서 같은 값이어야 한다. 기록은 page가 실행마다 만드는 식별자를 예시 값과 함께 그런 변수로 적는다. 식별자는 operation이면 `p<uuid>.<sequence>`, document이면 `<uuid>`다.
+- 측정 필드는 page가 기간으로 재는 필드다. 필드는 reader의 `measuredFields`(`micros`와 `us`)가 나열한다. case는 그 필드에 표식 `<measured>`를 담으며, reader는 그 자리에 음이 아닌 유한한 수를 모두 받아들이므로 case가 한 실행의 값을 담지 않는다. 기록은 측정된 수 자리에 표식을 적는다.
 
 ## Producer 실행
 
