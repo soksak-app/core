@@ -21,3 +21,15 @@ test("categoryLabels labels each plugin category of the case file, in the order 
   const cases = JSON.parse(readFileSync(new URL("../../../docs/spec/cases/plugin-categories.json", import.meta.url), "utf8"));
   assert.deepEqual(Object.keys(CATEGORY_LABELS), cases.categories);
 });
+
+// Every copy of workbench.json that a host embeds declares the same categoryLabels as the workbench declaration, so each copy labels the
+// plugin categories of the case file in the same order.
+test("every copy of workbench.json declares the categoryLabels of the case file in the same order", async () => {
+  const { readFileSync } = await import("node:fs");
+  const cases = JSON.parse(readFileSync(new URL("../../../docs/spec/cases/plugin-categories.json", import.meta.url), "utf8"));
+  const copies = ["../workbench.json", "../../host/go/src/workbench.json", "../../host/rust/src/workbench.json", "../../sok/go/src/workbench.json", "../../workbench-mygo/src/workbench.json"];
+  for (const copy of copies) {
+    const declared = JSON.parse(readFileSync(new URL(copy, import.meta.url), "utf8")).categoryLabels;
+    assert.deepEqual(Object.keys(declared), cases.categories, `${copy} declares the categories in another order`);
+  }
+});
