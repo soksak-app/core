@@ -188,13 +188,14 @@ func (s *Shell) drawControl(c *ui.Context, control *SettingsControl, pane settin
 	case controlChip:
 		// The chip of a section: its name in a box of the card edge (docs/spec/settings.md#pages). A section of a plugin that is
 		// not loaded has a dashed edge in the muted tone and its name struck through, with the tooltip that names the plugin.
-		chip := s.exposedBox(c, control.Name, "", control.item()).Shrink(0).Padding(0, pane.fieldPadX).BorderWidth(s.palette.BorderWidth).BorderColor(s.palette.Edge).
-			Radius(s.radiusSmall()).Role(ui.RoleGroup).Label(control.Label)
+		// A chip is the .set-chip of the component set: chipH high, the border of the rule color, the chipR corner, and the set-text-help name.
+		chip := s.exposedBox(c, control.Name, "", control.item()).Shrink(0).Height(pane.chipH).Padding(0, pane.fieldPadX).BorderWidth(s.palette.BorderWidth).
+			BorderColor(s.palette.Rule).Radius(pane.chipR).Role(ui.RoleGroup).Label(control.Label)
 		if control.missingTip != "" {
 			chip.BorderColor(s.palette.Muted).BorderStyle(ui.BorderDashed).Tooltip(control.missingTip)
 		}
-		chip.Row().AlignItems(ui.Center).Gap(pane.nameGap).Children(func() {
-			name := ui.Text(c, control.Label).NoWrap().FontSize(s.textCaption()).TextColor(s.palette.Fg)
+		chip.Row().AlignItems(ui.Center).Gap(pane.chipGap).Children(func() {
+			name := ui.Text(c, control.Label).NoWrap().FontSize(s.settingsText("set-text-help")).TextColor(s.palette.Fg)
 			if control.missingTip != "" {
 				name.Strikethrough().TextColor(s.palette.Muted)
 			}
