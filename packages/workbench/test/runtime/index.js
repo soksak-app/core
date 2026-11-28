@@ -48,7 +48,8 @@ export function pageWireOpen() {
  */
 export function selectPageWire(name) {
   const wire = openPageWire(name);
-  host = { call: wire.call, on: wire.on };
+  const mine = { call: wire.call, on: wire.on };
+  host = mine;
   windows = hostWindows(host);
   return {
     calls: wire.calls,
@@ -61,8 +62,11 @@ export function selectPageWire(name) {
       try {
         await wire.finish();
       } finally {
-        host = null;
-        windows = null;
+        // A finish that ends after another case was selected leaves that case's host in place.
+        if (host === mine) {
+          host = null;
+          windows = null;
+        }
       }
     },
   };

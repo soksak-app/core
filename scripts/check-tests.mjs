@@ -316,6 +316,17 @@ const FEATURE_LINKS = [
     expected: "The GPUI adapter answers secret_set, secret_get and secret_delete, serves secret_get to the main webview only, decodes their arguments as the Tauri host does, and its runtime maps each secret host call to its command.",
     levels: ["unit"],
   },  {
+    id: "F1461",
+    implementation: [
+      { file: "packages/workbench/test/runtime/index.js", symbol: "if (host === mine) {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/view-events.test.mjs", id: "a later view event waits for the earlier event delivery" },
+    ],
+    expected: "A page-wire finish clears the host only while the host is its own, so a case selected after it keeps its host.",
+    levels: ["unit"],
+  },
+  {
     id: "F1459",
     implementation: [
       { file: "packages/workbench/test/runtime/index.js", symbol: "return host !== null;" },
