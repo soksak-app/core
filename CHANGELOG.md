@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-28
+- F1227-5-2: The host contract records that a plugin page sends only the host call `exposureReply`, so the secret host calls are served to the workbench page only.
 - F1227-5-1: The host contract and the settings specification name the host calls `secretSet`, `secretGet` and `secretDelete` for the keychain store, as the way the set, clear and read commands call it.
 - F1390: The window sidebar head test expects the sidebar head gap of the design, `sidebar-head-gap`, instead of the card header gap, as the head declares since F1290-14-4o.
 - F1391: The 2026-11-27 changelog section is one section in each language, and each entry in it appears once.
