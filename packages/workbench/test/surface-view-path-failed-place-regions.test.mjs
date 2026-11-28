@@ -83,7 +83,6 @@ async function mountView(h, id, pluginId = "fixture-plain", unload = false) {
 }
 
 test("a region query of a view waits for a failed place that left the view out and then asks its regions", { timeout: 5000 }, async () => {
-  wire = selectPageWire("surface-view-path-failed-place-regions");
   const h = await harness();
   const id = "view-failed-place-regions";
   await mountView(h, id);

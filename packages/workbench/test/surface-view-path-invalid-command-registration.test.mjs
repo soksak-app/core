@@ -85,7 +85,6 @@ async function mountView(h, id, pluginId = "fixture-plain", unload = false) {
 test("a failed view command registration returns its declaration error", { timeout: 5000 }, async () => {
   const notices96 = [{ event: "view-call", payload: { surface: "view-invalid-command-registration", plugin: "fixture-plain", generation: 1, id: 1, command: "runtime.command.register", params: { name: "fixture-plain.undeclared" } } }, { event: "view-call", payload: { surface: "view-invalid-command-registration", plugin: "fixture-plain", generation: 1, id: 2, command: "runtime.command.register", params: { name: "fixture-plain.undeclared" } } }];
   let next96 = 0;
-  wire = selectPageWire("surface-view-path-invalid-command-registration");
   const h = await harness();
   const id = "view-invalid-command-registration";
   reports.recordOrigin(id, null, "test fixture");

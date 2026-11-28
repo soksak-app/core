@@ -83,7 +83,6 @@ async function mountView(h, id, pluginId = "fixture-plain", unload = false) {
 }
 
 test("a mount of a view waits for a pending dispose of the same tab and creates a new surface", { timeout: 5000 }, async () => {
-  wire = selectPageWire("surface-view-path-remount-pending-dispose");
   const h = await harness();
   const id = "view-remount-pending-dispose";
   await mountView(h, id);

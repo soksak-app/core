@@ -83,7 +83,6 @@ async function mountView(h, id, pluginId = "fixture-plain", unload = false) {
 }
 
 test("a later retained mount waits for the preceding placement release", { timeout: 5000 }, async () => {
-  wire = selectPageWire("surface-view-path-retained-placement-order");
   const h = await harness();
   const { mountSurface, authorizeSurface, disposeSurface, mountedSurface, placeSurfaces } = h.modules;
   const id = "view-retained-placement-order";

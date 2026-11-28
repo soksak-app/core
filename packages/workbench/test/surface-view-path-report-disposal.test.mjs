@@ -94,7 +94,6 @@ test("an unload dispose keeps the tab reports of a view except its error, and a 
   let next103 = 0;
   const notices105 = [{ event: "view-call", payload: { surface: "view-unload-reports", plugin: "fixture-plain", generation: 1, id: 4, command: "tab.error", params: "failed" } }, { event: "view-call", payload: { surface: "view-close-reports", plugin: "fixture-plain", generation: 1, id: 8, command: "tab.error", params: "failed" } }];
   let next105 = 0;
-  wire = selectPageWire("surface-view-path-report-disposal");
   const h = await harness();
   // A failed reply of a view is reported through the window error event, which the test observes as the list of errors.
   const reported = [];

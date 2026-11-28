@@ -83,7 +83,6 @@ async function mountView(h, id, pluginId = "fixture-plain", unload = false) {
 }
 
 test("a title report of a declaring view writes the label cache, and a removed title removes it", { timeout: 5000 }, async () => {
-  wire = selectPageWire("surface-view-path-label-cache");
   const store = await openTabStateStore();
   const h = await harness();
   const id = "view-label-cache";

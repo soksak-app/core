@@ -83,7 +83,6 @@ async function mountView(h, id, pluginId = "fixture-plain", unload = false) {
 }
 
 test("a view mount that a dispose ends before its authorization resolves null and declares no composition", { timeout: 5000 }, async () => {
-  wire = selectPageWire("surface-view-path-dispose-before-authorization");
   const h = await harness();
   const id = "view-dispose-before-authorization";
   reports.recordOrigin(id, null, "test fixture");

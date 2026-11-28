@@ -83,7 +83,6 @@ async function mountView(h, id, pluginId = "fixture-plain", unload = false) {
 }
 
 test("a tab state write that a view sent before its dispose and that runs after it is not answered and stores nothing", { timeout: 5000 }, async (t) => {
-  wire = selectPageWire("surface-view-path-state-disposed");
   const store = await openTabStateStore();
   const h = await harness();
   const id = "view-state-disposed";

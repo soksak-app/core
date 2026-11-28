@@ -83,7 +83,6 @@ async function mountView(h, id, pluginId = "fixture-plain", unload = false) {
 }
 
 test("the composition of a view places nothing while a place that leaves the view out runs", { timeout: 5000 }, async () => {
-  wire = selectPageWire("surface-view-path-place-composition");
   const h = await harness();
   const id = "view-place-a";
   await mountView(h, id);

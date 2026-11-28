@@ -83,7 +83,6 @@ async function mountView(h, id, pluginId = "fixture-plain", unload = false) {
 }
 
 test("a view declares its composition only after the host authorizes its surface", { timeout: 5000 }, async () => {
-  wire = selectPageWire("surface-view-path-authorization");
   const h = await harness();
   const { mountSurface, authorizeSurface, disposeSurface, waitSurfaceCompositionDeclared } = h.modules;
   const id = "view-auth-a";

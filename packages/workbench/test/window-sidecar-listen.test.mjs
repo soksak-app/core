@@ -15,7 +15,6 @@ const turn = () => new Promise((resolve) => setImmediate(resolve));
 const listens = () => wire.calls.filter(({ name }) => name === "sidecarListen").map(({ payload }) => payload);
 
 test("the first listener of a pair registers the page, on resolves after the host applied it, and the last listener removes it", { timeout: 5000 }, async () => {
-  wire = selectPageWire("window-sidecar-listen-register");
   const sidecar = windowSidecar("@x/side");
   // The order of the test's release of the host registration and of the resolution of on.
   const order = [];

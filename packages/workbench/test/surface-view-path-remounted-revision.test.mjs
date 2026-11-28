@@ -85,7 +85,6 @@ async function mountView(h, id, pluginId = "fixture-plain", unload = false) {
 test("a remounted view sends a higher composition revision in the same document", { timeout: 5000 }, async () => {
   const notices98 = [{ event: "view-call", payload: { surface: "view-remounted-revision", plugin: "fixture-plain", generation: 1, id: 1, command: "composition.place", params: { regions: [], overlays: [] } } }, { event: "view-call", payload: { surface: "view-remounted-revision", plugin: "fixture-plain", generation: 2, id: 2, command: "composition.place", params: { regions: [], overlays: [] } } }];
   let next98 = 0;
-  wire = selectPageWire("surface-view-path-remounted-revision");
   const h = await harness();
   const { mountSurface, authorizeSurface, disposeSurface, waitSurfaceCompositionDeclared } = h.modules;
   const id = "view-remounted-revision";

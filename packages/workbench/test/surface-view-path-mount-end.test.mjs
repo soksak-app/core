@@ -87,7 +87,6 @@ test("each view mount reports its end to the mount listeners, with the error of 
   // The gate counts the refused events of every test of this file until a flush reports them. The drain reports the counts of the
   // earlier tests to their own case, so this case counts only the events of its own mounts.
   await flushEvents();
-  wire = selectPageWire("surface-view-path-mount-end");
   const h = await harness();
   const ended = [];
   const off = h.modules.onSurfaceMounted((id, error) => ended.push([id, error?.message ?? null]));

@@ -83,7 +83,6 @@ async function mountView(h, id, pluginId = "fixture-plain", unload = false) {
 }
 
 test("a sidecar send of a view waits for a failed place that leaves the view out, and a place that releases the view sends none", { timeout: 5000 }, async () => {
-  wire = selectPageWire("surface-view-path-place-sidecar");
   const h = await harness();
   const id = "view-place-sidecar";
   reports.recordOrigin(id, null, "test fixture");

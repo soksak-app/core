@@ -83,7 +83,6 @@ async function mountView(h, id, pluginId = "fixture-plain", unload = false) {
 }
 
 test("a view whose plugin does not declare surface.unload has no tab state", { timeout: 5000 }, async () => {
-  wire = selectPageWire("surface-view-path-no-tab-state");
   const h = await harness();
   const id = "view-state-plain";
   await mountView(h, id);

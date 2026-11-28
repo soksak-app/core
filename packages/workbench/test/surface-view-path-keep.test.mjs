@@ -83,7 +83,6 @@ async function mountView(h, id, pluginId = "fixture-plain", unload = false) {
 }
 
 test("keep busy of a view protects its tab until an unload dispose, and keep modified follows the modified report", { timeout: 5000 }, async () => {
-  wire = selectPageWire("surface-view-path-keep");
   const h = await harness();
   const id = "view-keep";
   await mountView(h, id);

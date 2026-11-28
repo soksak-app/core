@@ -875,6 +875,19 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1462",
+    implementation: [
+      { file: "packages/workbench/test/runtime/page-wire.js", symbol: "export function openPageWire(name, directory = CASE_DIRECTORY) {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/behind-dialog.test.mjs", id: "an open dialog holds its own elements and stands over every other element and over a surface document" },
+      { file: "packages/workbench/test/window-sidecar-listen.test.mjs", id: "the first listener of a pair registers the page, on resolves after the host applied it, and the last listener removes it" },
+      { file: "packages/workbench/test/surface-view-path-keep.test.mjs", id: "keep busy of a view protects its tab until an unload dispose, and keep modified follows the modified report" },
+    ],
+    expected: "A test that uses the case of its module uses the module selection, and no test selects that case again while the module recording is open.",
+    levels: ["unit"],
+  },
+  {
     id: "F1472",
     implementation: [
       { file: "packages/workbench/test/runtime/page-wire.js", symbol: "export function openPageWire(name, directory = CASE_DIRECTORY) {" },

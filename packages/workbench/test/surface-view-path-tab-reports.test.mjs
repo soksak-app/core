@@ -83,7 +83,6 @@ async function mountView(h, id, pluginId = "fixture-plain", unload = false) {
 }
 
 test("the tab reports of a view set its title, its modified mark and its error", { timeout: 5000 }, async () => {
-  wire = selectPageWire("surface-view-path-tab-reports");
   const h = await harness();
   const id = "view-report-a";
   await mountView(h, id);

@@ -83,7 +83,6 @@ async function mountView(h, id, pluginId = "fixture-plain", unload = false) {
 }
 
 test("a replacement view registers its command once in its own source generation", { timeout: 5000 }, async () => {
-  wire = selectPageWire("surface-view-path-restarted-command");
   const h = await harness();
   const id = "view-restarted-command";
   const command = "fixture-plain.run";

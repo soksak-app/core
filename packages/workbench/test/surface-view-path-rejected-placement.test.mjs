@@ -83,7 +83,6 @@ async function mountView(h, id, pluginId = "fixture-plain", unload = false) {
 }
 
 test("a rejected placement reports its error and allows the next placement", { timeout: 5000 }, async () => {
-  wire = selectPageWire("surface-view-path-rejected-placement");
   const h = await harness();
   const failure = new Error("fixture placement rejected");
   const rejected = h.modules.placeSurfaces(async () => { throw failure; }, { retain: new Set() });

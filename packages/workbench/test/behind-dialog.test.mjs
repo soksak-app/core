@@ -13,12 +13,11 @@ globalThis.getComputedStyle = dom.window.getComputedStyle.bind(dom.window);
 globalThis.innerWidth = 800;
 globalThis.innerHeight = 600;
 // The host module reads the host wire when it is imported, so a case is selected before the import.
-selectPageWire("overlay-none");
+let wire = selectPageWire("overlay-none");
 const { behindDialog, overlay, orderedCallsAnswered } = await import("../host.js");
 const at = (id) => document.getElementById(id);
 
 test("without a modal no element is behind a dialog", async () => {
-  const wire = selectPageWire("overlay-none");
   assert.deepEqual([behindDialog(at("out")), behindDialog(null)], [false, false]);
   await orderedCallsAnswered();
   await wire.finish();
@@ -45,7 +44,7 @@ test("an open picker makes no element inert", async () => {
 
 // A dialog stands over the document of every surface (docs/spec/exposure.md).
 test("a dialog stands over the document of every surface", async () => {
-  const wire = selectPageWire("overlay-dialog");
+  const wire = selectPageWire("overlay-dialog-surface-document");
   overlay.show(at("settings"), { x: 0, y: 0, w: 800, h: 600 }, () => {});
   assert.deepEqual([behindDialog(null, "tab-a"), behindDialog(null)], [true, true]);
   overlay.hide();
