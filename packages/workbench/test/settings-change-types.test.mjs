@@ -105,7 +105,7 @@ test("core.settings.change gives each setting a value of its declared type", asy
       ["gap", "", "Invalid setting gap: \"\" is not an integer from 0 to 32"],
       ["gap", true, "Invalid setting gap: true is not an integer from 0 to 32"],
       ["gap", null, "Invalid setting gap: null is not an integer from 0 to 32"],
-      ["mode", {}, "Invalid setting mode: {} is not one of \"dark\", \"light\""],
+      ["mode", {}, "Invalid setting mode: {} is not one of \"dark\", \"light\", \"system\""],
       ["top", "maybe", "Invalid setting top: \"maybe\" is not a boolean"],
       ["sidebarOrder", ["left", "left", "top", "bottom"], "Invalid setting sidebarOrder: [\"left\",\"left\",\"top\",\"bottom\"] is not an order of \"left\", \"right\", \"top\", \"bottom\""],
       ["sidebarOrder", ["left", "right", "top"], "Invalid setting sidebarOrder: [\"left\",\"right\",\"top\"] is not an order of \"left\", \"right\", \"top\", \"bottom\""],

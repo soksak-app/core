@@ -462,6 +462,7 @@
 - F1290-11-1: The bar design look is registered as a checklist item waiting on the conversion of F1290-11.
 - F1290-11: The title tools of the mygo title bar are drawn by the components of components_chrome.go, and their names and commands are unchanged.
 - F1290-11: The status bar is drawn by the bar components of the mygo and web workbenches, and its items keep their exposed names and commands.
+- F1289-2-4: The page starts its theme in one order: the appearance reply, the settings snapshot, the performance and log policy, then the host theme and the menu language, sent directly after it. The stored mode system follows the appearance of the system, and the page-wire cases record the calls of that order.
 - F1290-23: The project row name is 13 points at weight 600, from the declared metric home-row-name.
 - F1290-23: The project home brand shows the SOKSAK wordmark beside a 22-point logo and the line 어디서 시작할까? after it, from the declared metrics home-brand-gap, home-brand-logo, home-brand-name and home-brand-tag.
 - F1290-23: The project rows of the home are one list named 프로젝트, as wide as the home column and centred, with the declared radius of 10 points.
