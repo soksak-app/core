@@ -56,7 +56,7 @@ func (s *Shell) drawHomeSearch(c *ui.Context) {
 
 // drawHomeButtons draws the primary button core.home.add, the button core.home.open-folder and the button core.home.import (docs/spec/projects.md#project-home).
 func (s *Shell) drawHomeButtons(c *ui.Context) {
-	ui.Row(c).Gap(s.metrics.space2).Children(func() {
+	ui.Row(c).Gap(s.metrics.homeActsGap).Children(func() {
 		s.uiIconButton(c, s.binder.Press(c, "core.home.add", "core.home.add", "", nil).Height(s.metrics.homeActsH), s.homeIcon("plus"), "새 프로젝트", true)
 		s.uiIconButton(c, s.binder.Press(c, "core.home.open-folder", "core.home.open-folder", "", nil).Height(s.metrics.homeActsH), s.homeIcon("folder"), "폴더 열기", false)
 		s.uiIconButton(c, s.binder.Press(c, "core.home.import", "core.home.import", "", nil).Height(s.metrics.homeActsH), s.homeIcon("refresh"), "git 저장소 가져오기", false)
