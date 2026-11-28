@@ -35,6 +35,12 @@ func noticeColumn(c *ui.Context, s *Shell, children func()) {
 }
 
 // noticeSpacer draws the empty box that takes the free width of a row.
+// noticeFilterRow draws the row of the notice filters: a radio group that stands with the padding of the filters, and holds children.
+func noticeFilterRow(c *ui.Context, s *Shell, children func()) {
+	ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(s.metrics.toastGap).Padding(s.metrics.noticeFilterPad[0], s.metrics.noticeFilterPad[1],
+		s.metrics.noticeFilterPad[2], s.metrics.noticeFilterPad[3]).Role(ui.RoleRadioGroup).Label("거르기").Children(children)
+}
+
 func noticeSpacer(c *ui.Context) {
 	ui.Box(c).Grow(1)
 }

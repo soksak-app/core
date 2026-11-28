@@ -7,6 +7,7 @@
 - F1316-34: F1318 has a feature link to the chrome-name test of the mygo settings, so the completed-item audit accepts it.
 - F1316-33: F1311 has a feature link to the package file list and the two staging tests, so the completed-item audit accepts it.
 - F1290-22-4: The removal confirmation of a row of the web project home has the error tint, as the design launcher does.
+- F1290-33-1: The notice center filter row draws through the component noticeFilterRow in components_notice.go, so notice_center_draw.go no longer calls the row primitive itself.
 - F1250-4-7-2-6: The captions of a set card on web are the help text of the design, set-text-help in fg3 at weight 400.
 - F1337-3, F1337-5: The checklist closes the catalog signature of F1217-17-24-5 and the label metric of F1294-1 as superseded by the declared stepper step and by F1291.
 - F1250-4-7-2-6: The empty and confirm captions of a set card on web are the help text of the design, set-text-help in fg3 at weight 400; the usage line keeps the weight of its name line.

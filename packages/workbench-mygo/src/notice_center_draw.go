@@ -102,8 +102,7 @@ func (s *Shell) drawNoticeHead(c *ui.Context) {
 // drawNoticeFilters draws the filter segment with the count of each filter; the selected filter is marked.
 func (s *Shell) drawNoticeFilters(c *ui.Context, counts map[string]int) {
 	// The filters form a radio group, and the switch Quiet stands at the right end of the row (docs/spec/notifications.md#notice-center).
-	ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(s.metrics.toastGap).Padding(s.metrics.noticeFilterPad[0], s.metrics.noticeFilterPad[1],
-		s.metrics.noticeFilterPad[2], s.metrics.noticeFilterPad[3]).Role(ui.RoleRadioGroup).Label("거르기").Children(func() {
+	noticeFilterRow(c, s, func() {
 		for _, filter := range noticeFilters {
 			label := fmt.Sprintf("%s %d", noticeFilterLabel[filter], counts[filter])
 			button := s.binder.Press(c, "core.notices.filter", "core.notices.filter", filter, map[string]any{"filter": filter}).Role(ui.RoleRadio)
