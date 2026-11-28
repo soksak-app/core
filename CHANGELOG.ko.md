@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1485: 설정이 테마를 바꾸는 프로젝트를 고르면 테마를 보내는 경로를 settings-project-select-theme.test.mjs가 고정한다. 이 경로는 install을 거치며, 시작 경로는 F1473에서 고쳤다.
 - F1482: 테스트가 넘긴 page-wire 거부는 wire가 보관하고, 런타임이 파일이 선택한 모든 케이스의 남은 실패를 파일 테스트 뒤에 검사해서 파일을 실패시킨다. control 파일 page-wire-refusal.control.mjs는 finish를 await하며 검사와 함께 실패한다.
 - F1483: Go host view 테스트가 `secretGet`, `secretSet`, `secretDelete`의 이름 수준 거부를 모두 덮고, host contract가 Tauri와 gpuikit host도 `secretGet`에서 호출한 webview를 검사한다고 적는다.
 - F1474: page-wire start-mark 테스트가 기록의 시작 케이스 이름을 README 규칙의 `start-<hash>`(단계와 쓰인 변수의 SHA-256 앞 여덟 hex 자리)로 계산한다.

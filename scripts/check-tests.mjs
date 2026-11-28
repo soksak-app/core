@@ -364,6 +364,17 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1485",
+    implementation: [
+      { file: "packages/workbench/settings.js", symbol: "export async function selectProject(id) {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/settings-project-select-theme.test.mjs", id: "selecting a project whose settings change the theme sends that theme to the host" },
+    ],
+    expected: "Selecting a project whose settings change the theme sends that theme to the host through the install that apply uses.",
+    levels: ["unit"],
+  },
+  {
     id: "F1482",
     implementation: [
       { file: "packages/workbench/test/runtime/index.js", symbol: "export function selectPageWire(name) {" },
