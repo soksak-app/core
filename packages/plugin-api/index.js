@@ -837,6 +837,13 @@ function checkSettingValue(where, declaration, value) {
 }
 
 export function settingDeclarations(manifest) {
+  // The form of settings is an array of pages; a flat map of setting names is refused with the same error as checkSettings, which names the
+  // removed form (docs/spec/settings.md#declarations).
+  if (manifest.settings !== undefined && !Array.isArray(manifest.settings)) {
+    throw new Error(`plugin ${manifest.id}: plugin.json settings: ${isObject(manifest.settings)
+      ? "the flat form is removed; declare settings as an array of pages (docs/spec/settings.md#declarations)"
+      : "settings must be an array of pages"}`);
+  }
   // A plugin item reads only the statuses of its plugin, so a core-status component is refused at load, as checkSettingItem refuses it
   // (docs/spec/settings.md#declarations).
   for (const page of Array.isArray(manifest.settings) ? manifest.settings : []) {
