@@ -379,6 +379,16 @@ place가 빼는 표면의 영역 종료는 호스트가 맡는다. 두 호스트
 - 영역은 표면과 같이 네이티브 입력에 참여한다. 포인터 입력은 앱을 활성화하지 않고 좌표의 영역에 도달하며, 페이지 초점 변경은 앱의 키보드 초점을 옮기지 않는다. `host.window`는 영역을 `documents`로 나열하며, 각각 자기 web view의 WebContent process(`process`, 그 process가 시작되기 전에는 0)를 가지고, 문서 웹뷰 또는 그 자손이 창의 네이티브 first responder일 때만 `focused`를 참으로 보고한다. `host.hit`은 `{kind: "document", surface, document}`를 보고한다([공개 항목](exposure.ko.md)).
 - 표시 완료 대기에는 영역이 포함되지 않는다. 영역의 콘텐츠는 독립적으로 렌더링된다.
 
+### 영역 캡처
+
+`createSurfaceComposition`이 준 영역의 문서 handle은 `capture(options)`를 가진다. 이 함수는 영역의 web view 그림을 PNG로 `<config-dir>/logs/captures/` 아래에 쓴다. 이 작업은 진단용이 아니어서 release build에서도 실행한다. 폴더는 진단 still capture가 쓰는 폴더와 같으므로([endpoint](endpoint.md)), 요청자는 진단 still과 같이 각 파일을 옮기거나 지운다.
+
+- `capture({mode: "still"})`은 영역 web view의 공개 `takeSnapshotWithConfiguration:completionHandler:`로 영역의 그림을 가져온다. snapshot 너비는 영역의 pt 너비에 영역 window의 display scale을 곱한 값이므로, 그림의 각 pixel이 영역 사각형의 device pixel 하나다. `{path}`, 즉 그림 하나의 파일을 돌려준다.
+- `capture({mode: "sequence", every, count, for})`은 `every` 밀리초 간격으로 still capture를 찍는다. 개수는 최대 `count`장, 시간은 최대 `for` 밀리초이며, `count` 또는 `for`가 필요하고 먼저 도달한 한도에서 끝난다. `{frames, count, limited}`를 돌려주며, `frames`는 촬영 순서의 경로 목록, `count`는 그 개수, `limited`는 요청자가 멈추기 전에 한도가 sequence를 끝냈을 때 true다. host의 최소값보다 작은 `every`는 최소값을 밝히는 오류로 거부한다. 최소값은 host에서 still capture 한 장이 걸리는 시간이며, F1368-3이 측정하고 그 항목의 검증 전에 이 절에 적는다.
+- `capture({mode: "scroll"})`은 영역 문서 전체를 한 장의 PNG로 돌려주며, 문서의 세로 단계마다 viewport를 still capture해 영역 너비로 이어 붙인다. 영역 viewport보다 높지 않은 문서는 still capture 한 장의 경로를 돌려준다. 마지막 단계 뒤에 문서의 스크롤 위치를 복원한다.
+- 보이지 않는 영역의 capture는 `document region is not shown`으로, 문서가 없는 영역의 capture는 `document region has no document`로 거부한다. 다른 surface의 영역 capture는 [문서 영역](#문서-영역)의 소유 규칙으로 거부한다.
+- capture 작업은 darwin 작업이다. Windows와 linux는 `not implemented on <os>`를 돌려준다([host specification](hosts.md)).
+
 ### 문서 스트림
 
 문서 영역의 요소와 요청 데이터는 스트림이다. 요소 트리는 페이지가 `elements` 스트림을 구독하는 동안에만 모으므로, `elements` 구독이 없는 영역은 요소 데이터를 보내지 않는다. 영역의 요청은 attach부터 닫힐 때까지 자기 각 문서의 시작부터 모으므로, 나중에 시작한 구독도 그 전에 문서가 만든 요청을 받는다. 스트림 메시지는 구독을 만든 표면에만 도달한다.
