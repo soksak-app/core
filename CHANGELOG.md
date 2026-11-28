@@ -5,6 +5,8 @@
 
 ## 2026-11-28
 
+- F1290-5-1-4: The mygo settings pane ends 56 points below its last row at the end of the scroll, the declared `set-pane-pad-b`, as the web pane does.
+
 - F1290-5-1-3: The enabled-plugin dot of the settings menu is the element `core.settings-tab.dot` at `set-dot`, 6 points, in both hosts.
 - F1250-4-13-10: mygo draws the action of a plugin notice that names a command of the plugin and runs it on a surface of the plugin.
 - F1290-11-1-3: The status bar pads its ends by 10 points and spaces its items by 14 points on both hosts, from the declared `statusbar-pad` and `statusbar-gap`.
