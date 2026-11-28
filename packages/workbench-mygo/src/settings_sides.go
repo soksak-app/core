@@ -104,10 +104,22 @@ func (s *Shell) sideRows(b *settingsBuilder, list sideList, sets []StoredSet, li
 		rows = append(rows, row)
 	}
 	if inProject {
-		var marks []*SettingsControl
-		keys := []string{"links", list.order}
-		for _, key := range keys {
+		var overridden []string
+		for _, key := range []string{"links", list.order} {
 			if s.settings.Overridden(key) {
+				overridden = append(overridden, key)
+			}
+		}
+		var marks []*SettingsControl
+		if list.switches {
+			// The workspace list resets its overridden keys in one button (docs/spec/settings.md#order-rows).
+			if len(overridden) > 0 {
+				marks = append(marks, b.button("reset:"+strings.Join(overridden, ","), "core.settings-tab.reset", s.opened().Title+" 값 지우기", "core.settings.reset",
+					map[string]any{"keys": overridden, "scope": "project"}))
+			}
+		} else {
+			// A plugin list resets each overridden key in its own button (docs/spec/settings.md#plugin-page).
+			for _, key := range overridden {
 				marks = append(marks, b.button("reset:"+key, "core.settings-tab.reset", s.opened().Title+" 값 지우기", "core.settings.reset",
 					map[string]any{"keys": []string{key}, "scope": "project"}))
 			}
