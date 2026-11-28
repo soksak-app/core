@@ -84,6 +84,15 @@ function checkCase(kase, name, file, shape) {
     if (kind === "call") {
       if (typeof body[shape.identity] !== "string" || body[shape.identity] === "") fail(`${where} call must name ${shape.callLabel}`);
       only([shape.identity, shape.params, "cids"]);
+      // A call whose payload the page chooses holds the payload as a page variable of type object, so no literal value of the page is kept.
+      const chosen = shape.chosenPayloads?.[body[shape.identity]];
+      if (chosen !== undefined) {
+        const payload = body[shape.params];
+        const named = typeof payload === "string" && VARIABLE.test(payload) ? payload.slice(1) : undefined;
+        if (named === undefined || variables[named]?.source !== "page" || variables[named]?.type !== "object") {
+          fail(`${where} ${body[shape.identity]} must hold its payload as a page variable of type object, because the ${shape.subject} chooses it`);
+        }
+      }
       for (const variable of variablesIn(body, new Set())) {
         if (Object.hasOwn(variables, variable) && source(variable) !== "page") fail(`${where} call uses the host variable $${variable}: a call holds only values that the ${shape.subject} chooses`);
         used.add(variable);
@@ -248,6 +257,19 @@ export function createWire(name, kase, shape) {
     }
     return value;
   };
+  // A call whose payload the page chooses is recorded with the payload as a page variable named by the prefix of shape.chosenPayloads and
+  // its number of the case, so the case holds the example of the payload and the reader accepts a payload of the same type.
+  const chosenCounts = new Map();
+  const recordedCall = (sent) => {
+    const call = nameGenerated(sent);
+    const prefix = shape.chosenPayloads?.[sent[identity]];
+    if (prefix === undefined) return call;
+    const count = (chosenCounts.get(prefix) ?? 0) + 1;
+    chosenCounts.set(prefix, count);
+    const name = `${prefix}-${count}`;
+    recordedVariables[name] = { type: "object", example: sent[params], source: "page" };
+    return { ...call, [params]: `$${name}` };
+  };
   const known = new Map();
   steps.forEach((step, index) => {
     if (!("call" in step) || !steps[index + 1] || !("reply" in steps[index + 1])) return;
@@ -298,7 +320,7 @@ export function createWire(name, kase, shape) {
           refused = true;
           return { error: fail(`the ${subject} called ${JSON.stringify(sent)}, which the recording has no known reply for; the recording stops here`) };
         }
-        recorded.push({ call: nameGenerated(sent) }, { reply });
+        recorded.push({ call: recordedCall(sent) }, { reply });
         return { reply, index: -1 };
       }
       const index = isLog ? logCalls[logPlayed] : cursor;

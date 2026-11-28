@@ -43,7 +43,12 @@
                 "id": "spc-one",
                 "title": "SPACE1",
                 "layout": {
-                  "state": {"root": {"card": "main"}, "name": "one"}
+                  "state": {
+                    "root": {
+                      "card": "main"
+                    },
+                    "name": "one"
+                  }
                 }
               }
             ],
@@ -78,7 +83,12 @@
                 "id": "spc-one",
                 "title": "SPACE1",
                 "layout": {
-                  "state": {"root": {"card": "main"}, "name": "one"}
+                  "state": {
+                    "root": {
+                      "card": "main"
+                    },
+                    "name": "one"
+                  }
                 }
               }
             ],
@@ -182,11 +192,55 @@
       "type": "integer",
       "example": 1791000000999,
       "source": "page"
+    },
+    "theme-1": {
+      "type": "object",
+      "example": {
+        "scheme": "dark",
+        "tokens": {
+          "--bg": "#101117",
+          "--card": "#191b24",
+          "--fg": "#ececf5",
+          "--muted": "#8f92a4",
+          "--edge": "#2b2e3d",
+          "--rule": "#22242f",
+          "--rail": "#7b82ff",
+          "--acc-fg": "#ffffff",
+          "--acc-soft": "#7b82ff2b",
+          "--bg1": "#12141c",
+          "--fg2": "#afb1bb",
+          "--fg3": "#888a96",
+          "--focus": "#ffb36b",
+          "--no": "#ff6b6b",
+          "--fail": "#ff7cd3",
+          "--bg4": "#212331",
+          "--line2": "#33364c",
+          "--ok": "#4cc38a",
+          "--warn": "#f0a33a",
+          "--r": "10px",
+          "--half-gap": "6px",
+          "--bw": "1px",
+          "--font": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--font-mono": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--size": "13px"
+        }
+      },
+      "source": "page"
     }
   },
   "steps": [
-    {"call": {"name": "appearance"}},
-    {"reply": {"result": {"mode": "light"}}},
+    {
+      "call": {
+        "name": "appearance"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "mode": "light"
+        }
+      }
+    },
     {
       "call": {
         "name": "workspace",
@@ -200,11 +254,28 @@
         "result": "$snapshot"
       }
     },
-    {"call": {"name": "setTheme", "payload": {"scheme": "dark", "tokens": {"--bg": "#101117", "--card": "#191b24", "--fg": "#ececf5", "--muted": "#8f92a4", "--edge": "#2b2e3d", "--rule": "#22242f", "--rail": "#7b82ff", "--acc-fg": "#ffffff", "--acc-soft": "#7b82ff2b", "--bg1": "#12141c", "--fg2": "#afb1bb", "--fg3": "#888a96", "--focus": "#ffb36b", "--no": "#ff6b6b", "--fail": "#ff7cd3", "--bg4": "#212331", "--line2": "#33364c", "--ok": "#4cc38a", "--warn": "#f0a33a", "--r": "10px", "--half-gap": "6px", "--bw": "1px", "--font": "ui-monospace,SFMono-Regular,Menlo,monospace",
-          "--font-mono": "ui-monospace,SFMono-Regular,Menlo,monospace", "--size": "13px"}}}},
-    {"reply": {"result": null}},
-    {"call": {"name": "setMenuLanguage", "payload": "ko"}},
-    {"reply": {"result": null}},
+    {
+      "call": {
+        "name": "setTheme",
+        "payload": "$theme-1"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "setMenuLanguage",
+        "payload": "ko"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
     {
       "call": {
         "name": "workspace",
