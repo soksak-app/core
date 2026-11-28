@@ -95,6 +95,7 @@ func runWindowedChild() {
 		os.Exit(2)
 	}
 	frontend := os.Getenv(windowedChildFrontend)
+	adapter.RecordCallsTo(os.Stdout)
 	host.ExitOnFailure(adapter.Run(os.DirFS(frontend), options))
 	os.Exit(0)
 }

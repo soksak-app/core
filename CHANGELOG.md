@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1289-2-9-2: The windowed producer child writes each call of the page as a line `call <json>` on its standard output, with `name`, `payload`, `cids` and the reply (`result` or `error`), set by `RecordCallsTo` in the windowed child only.
 - F1426-10: A page-wire recording that adds a missing top-level member to a case file inserts it before `steps` at the line of `steps`, so the other members of the file keep their bytes and the file stays valid JSON.
 - F1426-9: The page-wire batch attributes each case to the test files that write it, from the run list that a recording writes to the path of `PAGE_WIRE_RECORD_LIST`. Each test file runs once with `PAGE_WIRE_RECORD=*`, a case that no file writes is reported as `not recorded`, and a case that two files write is a `defect` row that names both files.
 - F1426-8: The page-wire batch classifier compares the own steps of a start-split case with the committed steps after the start, classes a reorder as `order` only within the flush stream (`log`, `clock`, `batch`), reads a committed case of any size, and `scripts/record-page-wire-cases.mjs --classify-only` classifies the working tree against HEAD without a record run.
