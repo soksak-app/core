@@ -28,6 +28,7 @@
 - F1290-11-1-9: The space strip pads its ends by 8 points horizontally in both hosts, from the declared `space-tabs-pad-x` (settings-36 11.html, `.ptabs`); the vertical padding is not changed.
 - F1290-11-1-10: The space tab pads its sides by 10 points in both hosts, from the declared `space-tab-pad` (settings-36 11.html, `.ptab`).
 - F1290-11-1-11: The space tab is rounded on all four corners with the declared bar tab radius in both hosts (settings-36 11.html, `.ptab`).
+- F1290-11-1-13: The header of a card draws its bottom rule in the line colour of the theme in every seam mode, in both hosts, as the design `.card-h` does (settings-36 11.html).
 - F1290-11-1-12: The selected space tab takes the acc-soft token over the card in both hosts, as the design `.ptab.on` (settings-36 11.html); the bar tab fill test expects that fill.
 - F1415-1: The minimum-size rule of `docs/spec/groups.md` states that group corridors repeat per equal share and that group cards at the plane edges take their outer corridors. The layout tests `TestARefusedLayoutOpenChangesNothing` and `TestTwoGroupCardsBuiltByOneApplyKeepTheirIdentifiersWhenACardMovesIntoTheSecond` derive their window width from the declared minimum width, gap and sidebar width; both failed at the shared window of 1200 points and pass at the derived width.
 - F1414-2: The page-wire recorder answers the windowState call with the reply of `projects-close-window-kept.json`, so a recording passes that call.

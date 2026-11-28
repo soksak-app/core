@@ -152,7 +152,7 @@ func cardStatusColumn(c *ui.Context, left, top, width, height float32, children 
 func (s *Shell) cardHeader(c *ui.Context, id string, width, height float32, children func()) {
 	m := s.metrics
 	ui.Row(s.binder.Name(c, "core.card.header", id)).Size(width, height).PaddingX(m.cardHeadPad).AlignItems(ui.Center).Gap(m.cardHeadGap).Clip().
-		Role(ui.RoleGroup).Label("core.card.header").BorderWidth(0, 0, s.palette.BorderWidth, 0).BorderColor(s.cardLine()).Children(func() {
+		Role(ui.RoleGroup).Label("core.card.header").BorderWidth(0, 0, s.palette.BorderWidth, 0).BorderColor(s.palette.Line).Children(func() {
 		// The dot of the accent stands first in the header, as the design .card-h draws it (docs/spec/groups.md#headers).
 		ui.Box(c).Size(m.cardHeadDot, m.cardHeadDot).Radius(m.cardHeadDot / 2).Background(s.palette.Rail)
 		children()

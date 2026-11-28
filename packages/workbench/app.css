@@ -277,7 +277,7 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
    border of two cards. A card has no border or radius of its own, and only the one line that divides the plane remains.
    The border of the plane closes the outside.
 
-   The lines inside a card have the same color: below the head and above the status line. They look like one kind with the seam.
+   The line above the status line has the color of the seam. The rule under the head has the line color in every seam mode, as the design .card-h does (settings-36 11.html).
 
    Focus paints the seam itself in its own color. The outline is drawn outside the card rect, and that outside
    is the seam. Painting the line of the head or the status line would paint another line 22px or
@@ -287,7 +287,6 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
    the focus line. A wider border would draw a line thicker than the seam around the place where the tab lands. */
 :root[data-seam=line] .stage{--stage-pad:0px;border-radius:0}
 :root[data-seam=line] .card{border-width:0;border-radius:0}
-:root[data-seam=line] .chrome{border-bottom-color:var(--rule)}
 :root[data-seam=line] .status{border-top-color:var(--rule)}
 :root[data-seam=line][data-focus-ind=border] .card[data-focused=true]{
   outline:var(--bw) solid var(--focus)}
@@ -306,7 +305,7 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
 
 /* Card head */
 .chrome{display:flex;align-items:center;gap:var(--card-head-gap);padding:0 var(--card-head-pad);overflow:hidden;
-  border-bottom:var(--bw) solid var(--edge)}
+  border-bottom:var(--bw) solid var(--line)}
 .chrome__dot{flex:none;width:var(--card-head-dot);height:var(--card-head-dot);border-radius:var(--card-head-dot-radius);background:var(--rail)}
 /* The tab list scrolls horizontally when it overflows. Tabs are not removed or shrunk. The header height is
    32px, so a scrollbar would be thicker than the tabs and is not shown. */

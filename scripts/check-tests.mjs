@@ -300,6 +300,21 @@ lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-rang
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F1290-11-1-13",
+    implementation: [
+      { file: "packages/workbench/app.css", symbol: "border-bottom:var(--bw) solid var(--line)}" },
+      { file: "packages/workbench-mygo/src/components_cards.go", symbol: "BorderColor(s.palette.Line).Children(func() {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/card-head-rule.test.mjs", id: "the card header draws its bottom rule in the line colour" },
+      { file: "packages/workbench/test/card-head-rule.test.mjs", id: "no seam mode recolours the header rule" },
+      { file: "packages/workbench-mygo/tests/card_head_rule_test.go", id: "TestTheCardHeaderRuleIsTheLineColour" },
+      { file: "packages/workbench-mygo/tests/card_head_rule_test.go", id: "TestTheCardHeaderRuleIsTheLineColourAtTheSeam" },
+    ],
+    expected: "The header of a card draws its bottom rule in the line colour of the theme in every seam mode, on the web and in mygo.",
+    levels: ["unit"],
+  },
+  {
     id: "F1416-1",
     implementation: [
       { file: "packages/plugin-api/wire-case.js", symbol: "const chosenOwners = { ...shape.chosenValues, ...shape.chosenPayloads };" },
