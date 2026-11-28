@@ -175,8 +175,9 @@ func Audit(tree []ui.ElementNode) []Unbound {
 	return unbound
 }
 
-// Declares reports whether command is a declared command of the exposure; an action of a notice whose command is not declared is not drawn.
-func (b *Binder) Declares(command string) bool { return b.registry.declared.Commands[command] }
+// Declares reports whether command is a command that core or a plugin declares; an action of a notice whose command is not declared is not
+// drawn, and the action of a plugin notice names a command of the plugin (docs/spec/notifications.md#plugin-notices).
+func (b *Binder) Declares(command string) bool { return b.registry.isDeclared("command", command) }
 
 // PressStep is one command that a press runs, with its parameters.
 type PressStep struct {
