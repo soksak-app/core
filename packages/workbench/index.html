@@ -708,11 +708,13 @@ addEventListener("focusout", coreChanged);
 
 try {
   const storage = await openStore();
-  await connectSettings(storage);
+  // The one store read of the start: the settings and the registry apply it (docs/spec/native-host.md#page-start).
+  const startRead = storage.snapshot();
+  await connectSettings(storage, startRead);
   // The source generations of the native view sources are seeded before the layout is placed.
   await startSourceOriginIngress();
   // default: a plugin that is not loaded declares no surface.unload.
-  const initialising = projects.initialise(storage, (plugin) => pluginUnits().find((unit) => unit.id === plugin)?.unload ?? false);
+  const initialising = projects.initialise(storage, (plugin) => pluginUnits().find((unit) => unit.id === plugin)?.unload ?? false, startRead);
   // Tab state is available before initialise activates the requested project and waits for its first presentation.
   // Classify startup tabs here so a drawn placement can wait without blocking the synchronous plane draw or project activation.
   await Promise.race([

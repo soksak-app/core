@@ -19,12 +19,12 @@
       "example": {
         "scheme": "dark",
         "tokens": {
-          "--bg": "#101117",
-          "--card": "#191b24",
-          "--fg": "#ececf5",
-          "--muted": "#8f92a4",
-          "--edge": "#2b2e3d",
-          "--rule": "#22242f",
+          "--bg": "#0e0f15",
+          "--card": "#171923",
+          "--fg": "#ececef",
+          "--muted": "#888a96",
+          "--edge": "#33364d",
+          "--rule": "#232534",
           "--rail": "#7b82ff",
           "--acc-fg": "#ffffff",
           "--focus": "#ffb36b",
@@ -32,24 +32,49 @@
           "--fail": "#ff7cd3",
           "--ok": "#4cc38a",
           "--warn": "#f0a33a",
+          "--bg4": "#212331",
+          "--line2": "#33364d",
+          "--bg0": "#0b0b0f",
+          "--bg1": "#12141c",
+          "--bg2": "#171923",
+          "--line": "#232534",
+          "--fg2": "#afb1bb",
+          "--fg3": "#888a96",
+          "--acc-soft": "#7b82ff2b",
           "--r": "10px",
           "--half-gap": "6px",
           "--bw": "1px",
           "--font": "ui-monospace,SFMono-Regular,Menlo,monospace",
           "--font-mono": "ui-monospace,SFMono-Regular,Menlo,monospace",
-          "--size": "13px",
-          "--bg4": "#212331",
-          "--line2": "#33364c",
-          "--bg1": "#12141c",
-          "--fg2": "#afb1bb",
-          "--fg3": "#888a96",
-          "--acc-soft": "#7b82ff2b"
+          "--set-preview-font": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--order-badge-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--sidebar-head-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--sidebar-section-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--bar-tab-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--card-tab-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--size": "13px"
         }
       },
+      "source": "page"
+    },
+    "generated-1": {
+      "type": "string",
+      "example": "pcc2c8143-9e37-49d9-87e4-b8e593f6f977.1",
       "source": "page"
     }
   },
   "steps": [
+    {
+      "call": {
+        "name": "setTheme",
+        "payload": "$theme-1"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
     {
       "call": {
         "name": "workspace",
@@ -115,17 +140,6 @@
           ],
           "open": []
         }
-      }
-    },
-    {
-      "call": {
-        "name": "setTheme",
-        "payload": "$theme-1"
-      }
-    },
-    {
-      "reply": {
-        "result": null
       }
     },
     {
@@ -269,7 +283,7 @@
           "geometry": null
         },
         "cids": [
-          "$cid-1"
+          "$generated-1"
         ]
       }
     },
@@ -372,7 +386,7 @@
           "kind": "patch",
           "id": "project-retained-origin",
           "patch": {
-            "lastOpened": "$last-opened-1"
+            "lastOpened": "<measured>"
           }
         }
       }

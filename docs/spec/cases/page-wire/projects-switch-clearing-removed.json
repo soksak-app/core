@@ -26,12 +26,12 @@
     },
     "generated-1": {
       "type": "string",
-      "example": "pedc5c36c-44be-4020-83ab-024816606a45.1",
+      "example": "pb8d21e07-a6ee-4274-9798-4c5625788597.1",
       "source": "page"
     },
     "generated-2": {
       "type": "string",
-      "example": "pedc5c36c-44be-4020-83ab-024816606a45.2",
+      "example": "pb8d21e07-a6ee-4274-9798-4c5625788597.2",
       "source": "page"
     }
   },

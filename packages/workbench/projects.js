@@ -368,16 +368,16 @@ async function putPluginKey(plugin, key, entry, base, fallback) {
 }
 
 /** Starts the project list of the window over storage; unloadOf(plugin) returns the surface.unload declaration of a plugin. */
-export async function initialise(storage, unloadOf) {
+export async function initialise(storage, unloadOf, startRead) {
   try {
-    await initialiseWindow(storage, unloadOf);
+    await initialiseWindow(storage, unloadOf, startRead);
   } catch (error) {
     finishInitialProjectContext(error, true);
     throw error;
   }
 }
 
-async function initialiseWindow(storage, unloadOf) {
+async function initialiseWindow(storage, unloadOf, startRead) {
   store = storage;
   configureData({
     sidecar: windowSidecar,
@@ -394,7 +394,8 @@ async function initialiseWindow(storage, unloadOf) {
       },
     },
   });
-  await refresh();
+  // The first read is the one that connectSettings took, so the start reads the store once (docs/spec/native-host.md#page-start).
+  await refresh(startRead === undefined ? undefined : () => startRead.then((snapshot) => structuredClone(snapshot)));
   tabSessions = createTabSessions({ store, failed: writeFailed, stored: writeStored, interaction: (tab) => documentRegions.interaction(tab),
     tabs: () => documentRegions.tabs() });
   documentRegions.useSessions((tab) => tabSessions.read(tab));

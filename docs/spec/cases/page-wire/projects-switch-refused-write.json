@@ -21,12 +21,12 @@
     },
     "generated-1": {
       "type": "string",
-      "example": "p0e4bc21b-2e5f-4df7-9d03-cd4369e21622.1",
+      "example": "p4848e68f-3ce5-4ff0-b6b7-a82c51b2839b.1",
       "source": "page"
     },
     "generated-2": {
       "type": "string",
-      "example": "p0e4bc21b-2e5f-4df7-9d03-cd4369e21622.2",
+      "example": "p4848e68f-3ce5-4ff0-b6b7-a82c51b2839b.2",
       "source": "page"
     }
   },
@@ -269,7 +269,7 @@
           "kind": "patch",
           "id": "prj-one",
           "patch": {
-            "lastOpened": "$last-opened-1"
+            "lastOpened": "<measured>"
           }
         }
       }

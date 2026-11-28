@@ -457,10 +457,14 @@ export function beginSettings(snapshot, id) {
   apply();
 }
 
-export async function connectSettings(storage) {
+/**
+ * Connects the store of the window. startRead is the store read that the start issues before it connects (docs/spec/native-host.md#page-start):
+ * the settings and the registry of the first screen apply that one read, so the start makes one read of the store.
+ */
+export async function connectSettings(storage, startRead = storage.snapshot()) {
   store = storage;
   store.onChange((read) => { if (!changes) return refresh(read).catch((e) => dispatchEvent(new ErrorEvent("error", { message: e.message }))); });
-  await refresh();
+  await refresh(() => startRead.then((snapshot) => structuredClone(snapshot)));
 }
 
 // default: a read that no change of the store gave reads the store itself.

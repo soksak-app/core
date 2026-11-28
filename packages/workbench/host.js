@@ -561,15 +561,28 @@ let turn = Promise.resolve();
 // A payload that is a function is read when the turn reaches the call, and a function that returns undefined sends nothing, so a call
 // sends the state of its source at send time and never an older snapshot of it. Any other payload is sent as it is, and a call without an
 // argument (windowControls) is sent with none.
+let turnWaiting = false;
 const tellInTurn = (name, payload) => {
-  const answered = turn.then(() => {
+  const send = () => {
     if (typeof payload !== "function") return tell(name, payload);
     const body = payload();
     return body === undefined ? undefined : tell(name, body);
-  });
+  };
+  // A call with no earlier ordered call unanswered is sent at once, in the same turn of the page, so that its position
+  // among the direct calls of the page (the store reads) does not depend on the count of microtasks in between.
+  let answered;
+  if (!turnWaiting) {
+    try { answered = Promise.resolve(send()); } catch (why) { answered = Promise.reject(why); }
+  } else {
+    answered = turn.then(send);
+  }
+  turnWaiting = true;
   // The next call is sent even when this one fails. Swallowing the failure here would leave no record anywhere, so
   // it is written to the application log.
-  turn = answered.catch((why) => reportRecord("error", `host ${name} failed: ${why}`));
+  const last = answered.catch((why) => reportRecord("error", `host ${name} failed: ${why}`));
+  turn = last;
+  // The flag clears only when no later call has chained behind this one.
+  last.then(() => { if (turn === last) turnWaiting = false; });
   return answered;
 };
 

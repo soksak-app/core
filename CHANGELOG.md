@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-28
+- F1250-3-3-6: A window reads the store once at start, and the theme call goes out at call time when no ordered call is unanswered. Seven projects-switch tests now pass; two wait on the recorder for page-issued ids.
 - F1289-2-7-3: The bare `deliverNotice()` calls of `projects-switch.test.mjs` pass the event of the notice that they consume, and four of the cases they consume are re-recorded; `projects-switch-registry-draws` keeps its committed case.
 - F1217-18-9-3: The settings chip has the window check `e2e/settings-chip-padding.test.mjs`, which reads the chip height and the close square; the horizontal padding and gap are a reported gap, since the chip has no element for its icon and label.
 - F1289-2-7-2: A recording marks the reply that a key-less `release()` holds, the one after the last release or recorded notice, so `projects-switch-change-read` records its held snapshot reply with `held: true`.

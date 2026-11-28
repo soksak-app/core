@@ -16,7 +16,7 @@
     },
     "generated-1": {
       "type": "string",
-      "example": "p5f2142a3-0269-4864-89f0-2e0ca0cb44de.1",
+      "example": "pfd576293-84c9-4102-a6ee-dd897b362846.1",
       "source": "page"
     }
   },
@@ -315,7 +315,7 @@
           "kind": "patch",
           "id": "prj-one",
           "patch": {
-            "lastOpened": "$last-opened-1"
+            "lastOpened": "<measured>"
           }
         }
       }
