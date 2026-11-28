@@ -148,11 +148,12 @@ func (s *Shell) buildSidebarRows(b *settingsBuilder) error {
 	}
 	// The order sets which sidebar takes the room of the plane first, so the list shows the sides in the order of sidebarOrder
 	// (docs/spec/external-sidebars.md).
-	rows, err := s.sideRows(b, sideList{order: "sidebarOrder", switches: true}, sets, links)
+	rows, caption, err := s.sideRows(b, sideList{order: "sidebarOrder", switches: true}, sets, links)
 	if err != nil {
 		return err
 	}
 	b.sideGroup("사이드바", "위에 있는 줄부터 자리를 잡는다. 먼저 놓인 변이 그 변의 전체 길이를 쓰고, 다음 변은 그만큼 빠진다. 끈 변도 자기 순서를 지킨다.", sideShortcuts, rows...)
+	b.model.groups[len(b.model.groups)-1].caption = caption
 
 	widths := s.settings.Catalog.Settings.LayoutRanges
 	sizeRows := []settingsRow{

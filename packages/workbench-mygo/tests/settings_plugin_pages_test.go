@@ -663,9 +663,28 @@ func TestTheProjectScopeMarksThePluginSidebarListsAndResetsTheirOverrides(t *tes
 	if marks != 4 {
 		t.Fatalf("the window sidebar rows show %d project badges, want 4", marks)
 	}
-	resets := f.modal().keys("core.settings-tab.reset")
-	if !slices.Contains(resets, "reset:acme.win.order") || !slices.Contains(resets, "reset:links") {
-		t.Fatalf("the reset buttons are %q", resets)
+	// The caption under the card holds the badge of the order and the reset of the order alone, as the design's sideGridC draws it
+	// (docs/spec/settings.md#plugin-page).
+	captions, resets := 0, []string{}
+	for _, control := range f.modal().Controls {
+		if control.Name == "core.settings-tab.override" && control.Label == "alpha 순서" {
+			captions++
+		}
+		if control.Name == "core.settings-tab.reset" {
+			resets = append(resets, control.Label)
+			if control.Command != nil {
+				keys, _ := control.Command.Params["keys"].([]any)
+				if len(keys) != 1 || keys[0] != "acme.win.order" {
+					t.Fatalf("the reset of the list names the keys %v, want acme.win.order alone", keys)
+				}
+			}
+		}
+	}
+	if captions != 1 {
+		t.Fatalf("the caption of the list shows %d badges of the order, want 1", captions)
+	}
+	if want := []string{"지우기"}; !slices.Equal(resets, want) {
+		t.Fatalf("the reset buttons are %q, want %q", resets, want)
 	}
 }
 

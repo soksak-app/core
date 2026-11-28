@@ -737,17 +737,19 @@ func (s *Shell) buildPluginSides(b *settingsBuilder, plugin string, surface bool
 	if err != nil {
 		return err
 	}
-	window, err := s.sideRows(b, sideList{order: plugin + ".win.order", prefix: "window-", plugin: plugin}, sets, links)
+	window, windowCaption, err := s.sideRows(b, sideList{order: plugin + ".win.order", prefix: "window-", plugin: plugin}, sets, links)
 	if err != nil {
 		return err
 	}
 	b.sideGroup("창 사이드바", "이 플러그인의 탭이 포커스 카드의 활성 탭인 동안 쓰는 창 사이드바. 세트를 고른 변만 바뀌고, 위에 있는 줄부터 자리를 잡는다.", "", window...)
+	b.model.groups[len(b.model.groups)-1].caption = windowCaption
 	if surface {
-		card, err := s.sideRows(b, sideList{order: plugin + ".card.order", prefix: "card-", plugin: plugin}, sets, links)
+		card, cardCaption, err := s.sideRows(b, sideList{order: plugin + ".card.order", prefix: "card-", plugin: plugin}, sets, links)
 		if err != nil {
 			return err
 		}
 		b.sideGroup("카드 사이드바", "카드 안쪽 네 변. 세트를 고른 변만 보이고, 위에 있는 줄부터 자리를 잡는다. 순서는 이 플러그인의 카드에만 적용된다.", "", card...)
+		b.model.groups[len(b.model.groups)-1].caption = cardCaption
 	}
 	return nil
 }

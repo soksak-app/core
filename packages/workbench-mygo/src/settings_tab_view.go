@@ -230,6 +230,9 @@ type settingsGroup struct {
 	rows       []settingsRow
 	// footer is the text under the box of a sidebar group (docs/spec/settings.md#order-rows).
 	footer string
+	// caption holds the controls of the line under the box of a plugin side list: the badge of the project order and its reset
+	// (docs/spec/settings.md#plugin-page).
+	caption []*SettingsControl
 	// order says that the rows of the group are the rows of a side list, which stand in the design's order list (docs/spec/settings.md#order-rows).
 	order bool
 }

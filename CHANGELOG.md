@@ -58,6 +58,7 @@
 - F1329-8: Twenty-four completed items from F1266 to F1308 have feature links to their code and tests.
 - F1317-6-1: The mygo window sidebar frame has no status, its head keeps the side label, and core.sidebars and core.grid report a null status for it, as the web host does.
 - F1217-17-23-7: The mygo workspace list resets its overridden side links and sidebarOrder in one project reset button, as the Order rows rule states.
+- F1217-17-23-8: The plugin side lists of mygo draw the project order caption under the card as the design does, and the spec line of the plugin page follows the design.
 - F1321-1: The real-run account test prints the source member in its status object and names the maker in its manifest, and its row expectations are the kind value and the icon remove control.
 - F1329-7: Twenty completed items from F1124 to F1265 have feature links to their code and tests.
 - F1329-6: The mygo workbench folder count test no longer declares the host contract case that the Go host library test declares.

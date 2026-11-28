@@ -666,6 +666,14 @@ func (s *Shell) drawSettingsGroup(c *ui.Context, group settingsGroup, pane setti
 		if group.footer != "" {
 			ui.Text(c, group.footer).Wrap().LineHeight(pane.lineHeight).TextColor(s.palette.Muted).FontSize(pane.helpSize).Margin(pane.captionGap, 0, 0, 0)
 		}
+		// The caption of a plugin side list holds the badge of the project order and its reset, under the box as the design's lay-cap.
+		if len(group.caption) > 0 {
+			ui.Row(c).Shrink(0).Gap(pane.nameGap).AlignItems(ui.Center).Margin(pane.captionGap, 0, 0, 0).Children(func() {
+				for _, control := range group.caption {
+					s.drawControl(c, control, pane)
+				}
+			})
+		}
 	})
 }
 

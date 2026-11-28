@@ -58,6 +58,7 @@
 - F1329-8: F1266부터 F1308까지 완료 항목 24개가 code와 test로의 기능 연결을 갖는다.
 - F1317-6-1: mygo 창 사이드바 프레임은 상태가 없고 머리 줄은 변 이름을 유지하며, core.sidebars와 core.grid는 웹 host와 같이 그 창 사이드바의 상태로 null을 보고한다.
 - F1217-17-23-7: mygo 작업 공간 목록은 재정의된 변 연결과 sidebarOrder를 하나의 프로젝트 지우기 버튼으로 지우며, Order 행 규칙과 같다.
+- F1217-17-23-8: mygo 플러그인 사이드바 목록은 디자인처럼 카드 아래에 프로젝트 순서 줄을 그리며, 플러그인 페이지의 명세 줄은 디자인을 따른다.
 - F1321-1: 실제 실행 계정 test는 status object에 source member를 출력하고 manifest에 maker를 적으며, row 기대값은 kind 값과 아이콘 삭제 컨트롤이다.
 - F1329-7: F1124부터 F1265까지 완료 항목 20개가 code와 test로의 기능 연결을 갖는다.
 - F1329-6: mygo workbench의 폴더 수 test가 Go host library test가 선언하는 host contract case를 더는 선언하지 않는다.

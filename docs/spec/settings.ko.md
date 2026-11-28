@@ -356,7 +356,7 @@ manifest가 선언한 설정 페이지는 섹션을 선언 순서로 보인다. 
 
 묶음 `섹션`은 플러그인이 선언한 섹션 이름을 읽기 전용 칩으로 보인다.
 
-묶음 `창 사이드바`의 설명은 `이 플러그인의 탭이 포커스 카드의 활성 탭인 동안 쓰는 창 사이드바. 세트를 고른 변만 바뀌고, 위에 있는 줄부터 자리를 잡는다.`다. 이 묶음은 스위치 없이 작업 공간 페이지의 사이드바 묶음과 같은 행 네 개의 목록을 보인다. 번호, 변 이름, 프로젝트 배지, 세트 셀렉트, ↑와 ↓ 버튼이다. 세트 셀렉트는 `core.settings.link {place: "window-<side>", plugin, set, scope}`를 실행한다. 순서는 `core.settings.change {key: "<plugin>.win.order", value, scope}`를 실행하며 `value`는 새 순서 전체다. 프로젝트 범위의 배지와 지우기 버튼은 작업 공간 페이지의 사이드바 묶음 규칙을 따른다. 프로젝트가 링크나 순서를 덮어쓴 행은 배지 `<project> 값`을 보이고, 버튼 `<project> 값 지우기`는 프로젝트가 덮어쓴 `links`와 `<plugin>.win.order`마다 `core.settings.reset {key, scope: "project"}`를 한 번씩 실행한다. 기본 순서는 `left`, `right`, `top`, `bottom`이다.
+묶음 `창 사이드바`의 설명은 `이 플러그인의 탭이 포커스 카드의 활성 탭인 동안 쓰는 창 사이드바. 세트를 고른 변만 바뀌고, 위에 있는 줄부터 자리를 잡는다.`다. 이 묶음은 스위치 없이 작업 공간 페이지의 사이드바 묶음과 같은 행 네 개의 목록을 보인다. 번호, 변 이름, 프로젝트 배지, 세트 셀렉트, ↑와 ↓ 버튼이다. 세트 셀렉트는 `core.settings.link {place: "window-<side>", plugin, set, scope}`를 실행한다. 순서는 `core.settings.change {key: "<plugin>.win.order", value, scope}`를 실행하며 `value`는 새 순서 전체다. 프로젝트 범위에서 프로젝트가 링크나 순서를 덮어쓴 행은 배지 `<project> 값`을 보인다. 프로젝트가 순서를 덮어썼으면 카드 아래 줄에 배지 `<project> 순서`(acc)와 버튼 `지우기`(reset 아이콘)를 보인다. 버튼은 `core.settings.reset {key: "<plugin>.win.order", scope: "project"}`를 실행하며 프로젝트 순서만 지운다. 디자인(sideGridC)이 이 줄을 카드 아래에 그리며, 링크는 지우지 않는다. 기본 순서는 `left`, `right`, `top`, `bottom`이다.
 
 묶음 `카드 사이드바`의 설명은 `카드 안쪽 네 변. 세트를 고른 변만 보이고, 위에 있는 줄부터 자리를 잡는다. 순서는 이 플러그인의 카드에만 적용된다.`다. `card-<side>` 연결과 키 `<plugin>.card.order`로 같은 방식으로 동작한다. 표면을 가진 플러그인에만 보인다.
 

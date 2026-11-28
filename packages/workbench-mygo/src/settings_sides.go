@@ -29,28 +29,28 @@ type sideList struct {
 // sideRows builds the four rows of a sidebar list, the caption of the workspace list, and the reset buttons of the project overrides.
 // Each row shows its number, its name, the badge of a project override, the set select, the switch of the workspace list, and the order
 // buttons (docs/spec/settings.md#pages, docs/spec/settings.md#plugin-page).
-func (s *Shell) sideRows(b *settingsBuilder, list sideList, sets []StoredSet, links []StoredLink) ([]settingsRow, error) {
+func (s *Shell) sideRows(b *settingsBuilder, list sideList, sets []StoredSet, links []StoredLink) ([]settingsRow, []*SettingsControl, error) {
 	scope := s.controlScope(list.order)
 	order, ok := s.value(list.order).([]any)
 	if !ok {
-		return nil, fmt.Errorf("sidebar order %s is not a list: %v", list.order, s.value(list.order))
+		return nil, nil, fmt.Errorf("sidebar order %s is not a list: %v", list.order, s.value(list.order))
 	}
 	inProject := s.settingsTab.scope == "project" && s.settings.Project() != ""
 	var projectLinks, commonLinks []StoredLink
 	if inProject && s.settings.Overridden("links") {
 		var err error
 		if projectLinks, err = s.settings.Links("project"); err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		if commonLinks, err = s.settings.Links("common"); err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 	}
 	rows := make([]settingsRow, 0, len(order)+2)
 	for index, item := range order {
 		side, ok := item.(string)
 		if !ok {
-			return nil, fmt.Errorf("sidebar order %s has a side that is not text: %v", list.order, item)
+			return nil, nil, fmt.Errorf("sidebar order %s has a side that is not text: %v", list.order, item)
 		}
 		place := list.prefix + side
 		name := sideNames[side]
@@ -59,7 +59,7 @@ func (s *Shell) sideRows(b *settingsBuilder, list sideList, sets []StoredSet, li
 		if !list.switches && strings.HasPrefix(place, "window-") {
 			shown, ok := s.value(side).(bool)
 			if !ok {
-				return nil, fmt.Errorf("sidebar switch %s is not a boolean: %v", side, s.value(side))
+				return nil, nil, fmt.Errorf("sidebar switch %s is not a boolean: %v", side, s.value(side))
 			}
 			if !shown && linked(links, place, list.plugin) != "off" {
 				row.note = sideFocusNote
@@ -69,7 +69,7 @@ func (s *Shell) sideRows(b *settingsBuilder, list sideList, sets []StoredSet, li
 		if list.switches {
 			value, ok := s.value(side).(bool)
 			if !ok {
-				return nil, fmt.Errorf("sidebar switch %s is not a boolean: %v", side, s.value(side))
+				return nil, nil, fmt.Errorf("sidebar switch %s is not a boolean: %v", side, s.value(side))
 			}
 			on = value
 		}
@@ -88,7 +88,7 @@ func (s *Shell) sideRows(b *settingsBuilder, list sideList, sets []StoredSet, li
 		}
 		link, err := s.choose(b, "link:"+place+":"+list.plugin, s.setOptions(sets), linked(links, place, list.plugin), controlSelect)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		// A side that is off keeps its stored link and shows the select disabled (docs/spec/settings.md#pages).
 		link.Name, link.kind, link.Disabled = "core.settings-tab.link", controlSelect, list.switches && !on
@@ -103,36 +103,33 @@ func (s *Shell) sideRows(b *settingsBuilder, list sideList, sets []StoredSet, li
 		row.controls = append(row.controls, orderButtons(b, list.order, order, index, scope)...)
 		rows = append(rows, row)
 	}
-	if inProject {
+	var caption []*SettingsControl
+	if inProject && list.switches {
+		// The workspace list resets its overridden keys in one button (docs/spec/settings.md#order-rows).
 		var overridden []string
 		for _, key := range []string{"links", list.order} {
 			if s.settings.Overridden(key) {
 				overridden = append(overridden, key)
 			}
 		}
-		var marks []*SettingsControl
-		if list.switches {
-			// The workspace list resets its overridden keys in one button (docs/spec/settings.md#order-rows).
-			if len(overridden) > 0 {
-				marks = append(marks, b.button("reset:"+strings.Join(overridden, ","), "core.settings-tab.reset", s.opened().Title+" 값 지우기", "core.settings.reset",
-					map[string]any{"keys": overridden, "scope": "project"}))
-			}
-		} else {
-			// A plugin list resets each overridden key in its own button (docs/spec/settings.md#plugin-page).
-			for _, key := range overridden {
-				marks = append(marks, b.button("reset:"+key, "core.settings-tab.reset", s.opened().Title+" 값 지우기", "core.settings.reset",
-					map[string]any{"keys": []string{key}, "scope": "project"}))
-			}
+		if len(overridden) > 0 {
+			rows = append(rows, settingsRow{controls: []*SettingsControl{b.button("reset:"+strings.Join(overridden, ","), "core.settings-tab.reset",
+				s.opened().Title+" 값 지우기", "core.settings.reset", map[string]any{"keys": overridden, "scope": "project"})}})
 		}
-		if len(marks) > 0 {
-			rows = append(rows, settingsRow{controls: marks})
+	}
+	if inProject && !list.switches && s.settings.Overridden(list.order) {
+		// The line under the card of a plugin list holds the badge of the project order and the reset of the order alone, as the
+		// design's sideGridC draws it (docs/spec/settings.md#plugin-page).
+		caption = []*SettingsControl{
+			b.add(SettingsControl{Name: "core.settings-tab.override", Key: text("override:" + list.order), Label: s.opened().Title + " 순서", kind: controlBadge, tone: "acc"}),
+			b.small("reset:"+list.order, "core.settings-tab.reset", "지우기", "core.settings.reset", map[string]any{"keys": []string{list.order}, "scope": "project"}),
 		}
 	}
 	// The rows are the parts of one list keyed by its order, as sideList of settings-sides.js keys it, so the search finds the list.
 	for i := range rows {
 		rows[i].key = list.order
 	}
-	return rows, nil
+	return rows, caption, nil
 }
 
 // orderButtons are the buttons ↑ and ↓ of the row at index of the order of key, which run core.settings.change with the whole new order;
