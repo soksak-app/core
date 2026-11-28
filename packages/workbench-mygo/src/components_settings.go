@@ -297,20 +297,8 @@ func (s *Shell) drawSwatch(c *ui.Context, control *SettingsControl, pane setting
 	if s.value("mode") == "light" {
 		colors = theme.Light
 	}
-	shape := func(name string) float64 {
-		value, err := strconv.ParseFloat(strings.TrimSuffix(theme.Shape[name], "px"), 64)
-		if err != nil {
-			panic(fmt.Sprintf("the shape value %s of the theme %s is %q, not a number of px", name, theme.Name, theme.Shape[name]))
-		}
-		return value
-	}
-	// The box is small, so the gap is quartered, and a theme without a gap keeps the line that its cards share.
-	gap := shape("gap")
-	slit, between := float32(max(2, math.Round(gap/4))), ui.Hex(colors["bg"])
-	if gap == 0 {
-		slit, between = 1, ui.Hex(colors["rule"])
-	}
-	radius := float32(min(shape("r")/2, 5))
+	// The preview has the geometry of the design's theme tokens, the same for every theme: its cards stand theme-pair-gap apart on the bg.
+	slit, between := pane.themePairGap, ui.Hex(colors["bg"])
 	on := control.On != nil && *control.On
 	button := s.binder.Press(c, control.Name, control.Command.Name, control.item(), control.Command.Params)
 	name, frame := s.palette.Muted, ui.Transparent
@@ -318,13 +306,17 @@ func (s *Shell) drawSwatch(c *ui.Context, control *SettingsControl, pane setting
 		name = s.palette.Fg
 	}
 	if on {
-		name, frame = s.palette.Fg, s.palette.Focus
+		name, frame = s.palette.Fg, s.palette.Rail
 	}
 	card := func(children func()) {
-		ui.Box(c).Grow(1).FillHeight().Background(ui.Hex(colors["card"])).Border(pane.boxBorder, ui.Hex(colors["edge"])).Radius(radius).Children(children)
+		ui.Box(c).Grow(1).FillHeight().Background(ui.Hex(colors["card"])).Border(pane.boxBorder, ui.Hex(colors["edge"])).Radius(pane.themeCardR).Children(children)
 	}
-	button.Column().Gap(pane.swatchGap).Padding(pane.swatchPad).Border(s.palette.BorderWidth, frame).Radius(s.radiusSmall()).Label(control.Label).Children(func() {
-		ui.Box(c).FillWidth().Height(pane.boxH).Background(ui.Hex(colors["bg"])).Border(pane.boxBorder, ui.Hex(colors["edge"])).Radius(s.radiusSmall()).Clip().Children(func() {
+	if on {
+		// The chosen swatch has the chip-on fill of the rail (.set-theme[aria-checked="true"] background chip-on).
+		button.Background(faded(s.palette.Rail, s.metrics.chipOnMix))
+	}
+	button.Column().Gap(pane.swatchGap).Padding(pane.swatchPad).Border(s.palette.BorderWidth, frame).Radius(pane.themeSwatchR).Label(control.Label).Children(func() {
+		ui.Box(c).FillWidth().Height(pane.boxH).Background(ui.Hex(colors["bg"])).Border(pane.boxBorder, ui.Hex(colors["edge"])).Radius(pane.themeBoxR).Clip().Children(func() {
 			ui.Box(c).Absolute().Left(0).Top(0).Bottom(0).Width(pane.railW).Background(ui.Hex(colors["rail"]))
 			ui.Row(c).Absolute().Left(pane.pairLeft).Top(pane.pairInset).Right(pane.pairInset).Bottom(pane.pairInset).Gap(slit).Background(between).Children(func() {
 				card(func() {
