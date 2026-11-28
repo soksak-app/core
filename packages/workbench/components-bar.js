@@ -2,6 +2,12 @@
 // takes the place of a tab, the + button of a strip, and the column of project tabs at a side of the work area (bar-tabs.js). Each
 // object of these strips is drawn here once; the module bar-tabs.js sets the commands, the exposure and the state of each object.
 
+/** Tints a selected project tab with its project color, the background of the tab (app.css .bar-tab[data-tinted=true]). */
+export function tintBarTab(el, color) {
+  el.dataset.tinted = "true";
+  el.style.setProperty("--project-color", color);
+}
+
 /** A tab button of a strip. Its name and close control are appended by the module that owns its state. */
 export function barTab() {
   const el = document.createElement("button");

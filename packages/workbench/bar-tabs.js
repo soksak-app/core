@@ -29,10 +29,7 @@ export function createBarTabs({ projects, projectBar, projectRow, spaceBar, work
     el.dataset.on = String(on);
     el.title = text;
     // The project color is shown as the background of the selected tab. No separate mark is used.
-    if (dot && on) {
-      el.dataset.tinted = "true";
-      el.style.setProperty("--project-color", dot);
-    }
+    if (dot && on) parts.tintBarTab(el, dot);
     const name = parts.barTabName(text);
     el.appendChild(name);
     drawActivity(el, name, activity.activity, activity.expose);

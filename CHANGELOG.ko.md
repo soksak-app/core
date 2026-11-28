@@ -17,6 +17,7 @@
 - F1250-4-13-7: 두 host에서 행이 없는 plugin page의 Status가 빈 목록 상자를 그리지 않는다.
 - F1250-4-13-8: web 설정 탭이 보이는 plugin page data item의 status를 다시 따른다.
 - F1217-18-7: 프로젝트 home의 단축키 줄이 디자인의 footer처럼 각 키를 칩으로 그린다.
+- F1290-12-1: 프로젝트 탭 틴트를 컴포넌트가 그려 `bar-tabs.js`는 외관을 쓰지 않는다 (F1290-12-1).
 - F1290-26: shell module을 component set으로 그리며, component 검사가 series head에서 통과한다.
 - F1250-4-13-6: mygo가 core page만 조합하는 component의 plugin page item을 plugin.json reader처럼 component set 밖으로 거부한다.
 - F1290-11-1-1: 두 host의 제목줄 행이 디자인 높이인 38 point가 된다(선언된 chrome metric `chrome-h`). surface 테스트는 surface를 담은 request의 선언을 읽는다.
