@@ -5,6 +5,7 @@ import { after } from "node:test";
 import { JSDOM } from "jsdom";
 import { pageMemorySaver } from "./memory-saver.mjs";
 import { selectPageWire, startPage } from "@soksak/runtime";
+import { HostWorkspaceStore } from "../../host-store.js";
 
 /**
  * Starts the window. setup(settings) runs before the settings store connects, so a test can declare plugin settings.
@@ -58,20 +59,11 @@ export async function startSettingsTab(t, { setup = () => {}, connect = true, pr
   // The settings of the project of the window are the snapshot's project overrides over the common values.
   if (project !== null) settings.beginSettings({ common: structuredClone(memory.common), projects: structuredClone(memory.projects) }, project);
   if (connect) {
-    const storage = {
-      snapshot: async () => structuredClone(memory),
-      settings: async (id, values) => {
-        // refuse names the error of the host for every write, so a test runs the refusal of a write (docs/spec/settings.md#performance).
-        if (refuse !== null) throw new Error(refuse);
-        // A project value is kept in the project's settings, and an undefined value removes the stored value.
-        const target = id === null ? memory.common : memory.projects.find((project) => project.id === id).settings;
-        for (const [key, value] of Object.entries(values)) {
-          if (value === undefined) delete target[key];
-          else target[key] = value;
-        }
-      },
-      onChange: () => () => {},
-    };
+    // The store is the one of the native host: its calls go to the page wire, and the case holds their replies. The snapshot that the test
+    // starts with is the seed of a recording, and a refused write is a declared reply of the case (docs/spec/cases/page-wire/README.md).
+    startWire.seedWorkspace({ common: structuredClone(memory.common), pluginData: {}, projects: structuredClone(memory.projects) });
+    if (refuse !== null) startWire.declareSettingsReply({ error: refuse });
+    const storage = new HostWorkspaceStore(startWire);
     await startPage(startWire, storage, await import("../../projects.js"), {});
   }
   // The end of the page start is marked on the wire, as startPage marks it, so a recording splits the start calls from the own calls of the
