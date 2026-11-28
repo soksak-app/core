@@ -5,6 +5,7 @@
 
 ## 2026-11-28
 - F1410-1: The page-wire case `plane-frame-text` is re-recorded on the head, with the appearance call that the page makes at start.
+- F1404-1-2-2: The settings subscription test of `view-events` changes the settings through a change of the connected store, which its case `view-events-settings` records from the start of the connection. The 20 cases with titlebar 40 match the tests that play them and are kept.
 - F1291: The workbench declaration check passes on the settings series, and the item is complete after its review against the design.
 - F1291-3: The declaration test expects `language` among the global keys, as `workbench.json` declares it.
 - F1410: The settings tests `settings-gap`, `settings-theme-common` and `settings-window` connect the settings store through the page-wire case `settings-connect` (the first connection of a process) or `settings-connect-again` (a later one), which holds the appearance reply that the page reads at the connection.

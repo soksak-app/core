@@ -26,7 +26,7 @@ const { createViewSubscriptions } = await import("@soksak/plugin-api/view-events
 const { createRegistry } = await import("../exposure.js");
 const { onRunEnd, onRunStart, runActive, setRunActive } = await import("../run-state.js");
 const { notifyTextSize, onTextSize, setSurfaceTextSize, surfaceTextSize } = await import("../text-size.js");
-const { beginSettings, onSettingsChange, pluginSettings, setPluginSettings } = await import("../settings.js");
+const { connectSettings, onSettingsChange, pluginSettings, setPluginSettings } = await import("../settings.js");
 const { compareProjectData, onDataChange } = await import("../plugin-data.js");
 const { logGate } = await import("../log-gate.js");
 const { hideSectionSurface, showSectionSurface } = await import("../section-surfaces.js");
@@ -250,10 +250,18 @@ test("a settings subscription is registered once and pushes each change of the s
   const { subs } = open("settings", () => ({
     settings: (listener) => Promise.resolve(onSettingsChange(() => listener(pluginSettings("probe")))),
   }));
+  // The page connects its store as a page start does; a change of the settings reaches the page as a change of the store, which
+  // beginSettings, the first screen of the start document, does not announce (docs/spec/native-host.md#page-start).
+  let storeChanged = null;
+  await connectSettings({
+    snapshot: async () => ({ common: {}, projects: [] }),
+    settings: async () => { throw new Error("the test writes no setting"); },
+    onChange: (listener) => { storeChanged = listener; return () => {}; },
+  });
   assert.equal(await viewCall(subs, "runtime.settings.on", () => subs.settings()), null);
-  // The setting that the case records, applied through the settings of the plugin
+  // The setting that the case records, applied through a change of the store
   const change = playChange("settings");
-  beginSettings({ common: { "probe.home": change.value.home }, projects: [] }, null);
+  storeChanged(async () => ({ common: { "probe.home": change.value.home }, projects: [] }));
   await drained();
   await subs.idle();
   assert.deepEqual(pushed(), [{ event: "settings", data: change.value }]);
