@@ -19,3 +19,19 @@ test("the installed list row of db shows the badge lone 필요 from its status n
   const badges = [...document.querySelectorAll("#settingsTab .set-badge")].map((el) => el.textContent);
   assert.deepEqual(badges.filter((text) => text.endsWith(" 필요")), ["lone 필요"]);
 });
+
+// A row whose status gives no needs list shows no 필요 badge, and a row that lists one id shows exactly that badge (docs/spec/settings.md#plugins).
+const { pluginRow } = await import("../settings-plugins.js");
+const needsRow = (needs) => ({
+  id: "tty", name: "터미널", package: "@x/tty", description: "터미널 표면.", state: "loaded", maker: "soksak", categories: [], updated: "2026-11-01",
+  installed: { version: "1.2.0", enabled: true }, latest: "1.2.0", incompatible: false, sidecars: [], dependencies: [], needs,
+});
+const requiredBadges = (row) => [...pluginRow(row).querySelectorAll(".set-badge")].map((el) => el.textContent).filter((text) => text.endsWith(" 필요"));
+
+test("a row whose status gives a null needs list shows no 필요 badge", () => {
+  assert.deepEqual(requiredBadges(needsRow(null)), [], "a null needs list draws a 필요 badge");
+});
+
+test("a row that lists one needed id shows exactly the badge of that id", () => {
+  assert.deepEqual(requiredBadges(needsRow(["lone"])), ["lone 필요"]);
+});

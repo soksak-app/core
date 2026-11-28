@@ -813,6 +813,7 @@
 - F1330-4-2c: mygo 테스트 TestTheRequiredRowNamesTheRequiredPlugin과 TestTheBrowseRowShowsTheMissingDependencyBadge는 의존성을 alpha의 manifest가 아니라 registry 버전에 적는다. manifest에는 sidecar만 있다.
 - F1338-2: 가드 테스트 settings-side-group-title.test.mjs가 시리즈에서 플러그인 페이지의 사이드 그룹마다 제목을 하나만 단정한다. main은 sideList의 title 인자로 두 번째 제목을 그리며, 시리즈는 F1217-17-23에서 그 인자를 없앴다.
 - F1330-4-2c: 플러그인 행의 배지 `<id> 필요`가 두 host에서 로드된 manifest가 아니라 상태 `needs`를 읽는다. page-wire 케이스 library-plugins-dependency는 db의 레지스트리 버전이 lone을 적는다.
+- F1330-4-2c: needs가 null인 상태의 플러그인 행에는 `필요` 배지가 없고, id 하나를 나열한 행에는 그 배지만 보인다. 두 테스트는 base에서 통과한다.
 - F1338: web 설정의 섹션 컴포넌트가 플러그인 페이지의 사이드 그룹과 작업 공간 사이드바 그룹의 카드를 상자(`.set-box`) 안에 그린다. 디자인 sideGridC와 같다. 명세의 Section 규칙과 섹션 프레임 및 사이드 그룹 테스트가 이를 적는다. mygo는 이미 목록을 상자 안에 그린다.
 - F1217-17-5: 에이전트 연동 page head는 명세대로 범위 컨트롤 대신 배지 전역 전용을 보인다.
 
