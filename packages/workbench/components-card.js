@@ -19,6 +19,21 @@ function headIcon(body) {
 }
 
 /** The article of a card: a window sidebar card (place) or a content card, with the parts of its kind. */
+/**
+ * Declares the text scale of the content of a card: a scale other than 1 sets the zoom of the card content (app.css .card[data-text-zoom]),
+ * and a scale of 1 declares none, since a zoom declaration with the value 1 raised the cost of a redraw (docs/spec/text-size.md).
+ */
+export function drawCardTextZoom(el, textZoom) {
+  if (textZoom === 1) {
+    if (el.dataset.textZoom !== undefined) delete el.dataset.textZoom;
+    if (el.style.getPropertyValue("--text-zoom") !== "") el.style.removeProperty("--text-zoom");
+  } else {
+    if (el.dataset.textZoom !== "") el.dataset.textZoom = "";
+    const zoom = String(textZoom);
+    if (el.style.getPropertyValue("--text-zoom") !== zoom) el.style.setProperty("--text-zoom", zoom);
+  }
+}
+
 export function cardArticle(place) {
   const el = element("article", "card");
   el.dataset.expose = "core.card";

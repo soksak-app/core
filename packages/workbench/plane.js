@@ -308,14 +308,7 @@ function updateCard(el, card, rect) {
   // The actual text scale of the card content (frame scale × card scale). When the scale is 1, no zoom is declared. Even a zoom
   // declaration with the value 1 raised the cost for WebKit to redraw the surface content and reduced the display during a drag.
   const textZoom = value("textSize") * cardTextSize(card);
-  if (textZoom === 1) {
-    if (el.dataset.textZoom !== undefined) delete el.dataset.textZoom;
-    if (el.style.getPropertyValue("--text-zoom") !== "") el.style.removeProperty("--text-zoom");
-  } else {
-    if (el.dataset.textZoom !== "") el.dataset.textZoom = "";
-    const zoom = String(textZoom);
-    if (el.style.getPropertyValue("--text-zoom") !== zoom) el.style.setProperty("--text-zoom", zoom);
-  }
+  parts.drawCardTextZoom(el, textZoom);
   setData(el, "role", card.fixed ? "fixed" : "pane");
   setData(el, "focused", String(card.id === focusedId));
   const chrome = el.querySelector(".chrome");
