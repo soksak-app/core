@@ -278,7 +278,7 @@
               "offset": 200,
               "event": {
                 "ts_us": 20,
-                "seq": 2,
+                "seq": "$tab-bytes",
                 "level": "debug",
                 "layer": "host",
                 "event": "host.window.created",
@@ -443,7 +443,7 @@
               "offset": 200,
               "event": {
                 "ts_us": 20,
-                "seq": 2,
+                "seq": "$tab-bytes",
                 "level": "debug",
                 "layer": "host",
                 "event": "host.window.created",
@@ -554,6 +554,35 @@
       "call": {
         "name": "overlayUpdate",
         "payload": "$update-7"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "overlayPlace",
+        "payload": "$place-6"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "x": 0,
+          "y": 0,
+          "w": 1024,
+          "h": 768
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "debugFollow",
+        "payload": {
+          "following": false
+        }
       }
     },
     {
