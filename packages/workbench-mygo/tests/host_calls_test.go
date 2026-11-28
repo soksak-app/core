@@ -372,3 +372,23 @@ func TestEndedCallsAnswerNothingAndCallNothing(t *testing.T) {
 		t.Fatalf("the ended calls reached %v and answered %v", reached, answers)
 	}
 }
+
+// A step after an order runs after the answer of the call of that order, however soon the main thread runs the steps that the call
+// posts: here the main thread runs each step at once as it is posted, so a call that freed its order before it posted its answer
+// would run the step first (docs/spec/hosts.md#workbench).
+func TestAStepAfterAnOrderRunsAfterTheAnswerOfItsCall(t *testing.T) {
+	release := newGate()
+	ran := make(chan string, 2)
+	calls := workbench.NewCalls(map[string]workbench.HostCall{
+		"workspace": func(context.Context, json.RawMessage) (any, error) {
+			release.wait()
+			return nil, nil
+		},
+	}, func(task func()) { task() })
+	calls.CallInOrder("notices", "workspace", nil, func(any, error) { ran <- "answer" })
+	calls.AfterOrder("notices", func() { ran <- "after" })
+	release.open()
+	if order := []string{<-ran, <-ran}; order[0] != "answer" {
+		t.Fatalf("the steps ran in the order %q, want the answer of the call first", order)
+	}
+}

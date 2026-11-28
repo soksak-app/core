@@ -256,11 +256,11 @@ func (c *Calls) CallInOrder(order, name string, argument any, answer func(value 
 }
 
 // AfterOrder runs then as a step of the main thread after every call of order that started before it answered, as a page awaits the
-// promise of its pending writes. It makes no call. A call frees its order before it posts its answer, so the entry posts the step
-// that posts then: that step runs after the answer of the previous call.
+// promise of its pending writes. It makes no call. A call posts its answer before it frees its order, so the step of then, posted
+// when the order is free, runs after the answer of the previous call.
 func (c *Calls) AfterOrder(order string, then func()) {
 	begin := func() {
-		c.post(func() { c.post(then) })
+		c.post(then)
 		c.next(order)
 	}
 	c.mu.Lock()
@@ -342,7 +342,8 @@ func (c *Calls) start(ctx context.Context, name string, argument any, cids []str
 		started := now()
 		value, err := c.invoke(ctx, name, argument, cids)
 		ended := now()
-		finished()
+		// The answer is posted before the order is free, so a later call of the order and a step after the order (AfterOrder) post
+		// their steps after it, whenever the main thread runs the steps (docs/spec/hosts.md#workbench).
 		c.post(func() {
 			if c.ended.Load() {
 				return
@@ -355,6 +356,7 @@ func (c *Calls) start(ctx context.Context, name string, argument any, cids []str
 			}
 			answer(value, err)
 		})
+		finished()
 	})
 }
 
