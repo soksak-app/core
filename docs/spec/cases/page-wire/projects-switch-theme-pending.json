@@ -54,12 +54,12 @@
     },
     "generated-1": {
       "type": "string",
-      "example": "p98491d62-5e3c-48ad-b201-ea14c78cd19b.10",
+      "example": "p3f62fd4a-22cb-45a9-8bdb-3366452bac7b.10",
       "source": "page"
     },
     "generated-2": {
       "type": "string",
-      "example": "98491d62-5e3c-48ad-b201-ea14c78cd19b",
+      "example": "3f62fd4a-22cb-45a9-8bdb-3366452bac7b",
       "source": "page"
     },
     "appearance": {
@@ -67,6 +67,11 @@
       "example": {
         "mode": "light"
       },
+      "source": "host"
+    },
+    "tab-bytes": {
+      "type": "number",
+      "example": 2,
       "source": "host"
     }
   },
@@ -112,7 +117,7 @@
           "pluginData": {},
           "geometry": {
             "x": 1,
-            "y": 2,
+            "y": "$tab-bytes",
             "width": 300,
             "height": 200
           },
@@ -247,7 +252,7 @@
           "pluginData": {},
           "geometry": {
             "x": 1,
-            "y": 2,
+            "y": "$tab-bytes",
             "width": 300,
             "height": 200
           },

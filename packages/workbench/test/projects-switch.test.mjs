@@ -220,7 +220,7 @@ test("a flush writes the window geometry only when it changed", async () => {
   await projects.flush();
   assert.deepEqual(geometryPatches(), [{ x: 1, y: 2, width: 300, height: 200 }], "an unchanged geometry was written again");
   // The window is resized, which the test declares as the change of its window state.
-  wire.change({ state: "workspace", value: { geometry: { x: 1, y: 2, width: 320, height: 200 } } });
+  wire.change({ state: "window", value: { geometry: { x: 1, y: 2, width: 320, height: 200 } } });
   await projects.flush();
   assert.equal(geometryPatches().length, 2, "a changed geometry was not written");
   await wire.finish();
@@ -916,7 +916,7 @@ test("a registry read after the write of this window draws nothing, and a read t
     assert.equal(projects.all().find((item) => item.id === "prj-other").title, "renamed elsewhere");
 
     // Another window opens the project prj-other.
-    wire.change({ state: "workspace", value: { open: [OTHER.id] } });
+    wire.change({ state: "window", value: { open: [OTHER.id] } });
     wire.deliverNotice({ event: "workspace-changed" });
     await projects.idle();
     assert.equal(draws, 3, "the project that another window opened");
