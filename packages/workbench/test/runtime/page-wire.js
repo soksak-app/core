@@ -167,7 +167,8 @@ export function openPageWire(name, directory = CASE_DIRECTORY) {
   const writeRecording = () => {
     const generated = wire.recordedVariables;
     const variables = Object.keys(generated).length === 0 ? {} : { variables: { ...(own.variables ?? {}), ...generated } };
-    const written = { name, description: kase.description, replay: true, ...(own.start === undefined ? {} : { start: own.start }), ...variables, steps: wire.recorded.slice(startLength) };
+    // The replay flag and the reason of the case stay as they are; the members keep the order of the committed cases.
+    const written = { name, description: kase.description, replay: own.replay, ...(own.reason === undefined ? {} : { reason: own.reason }), ...(own.start === undefined ? {} : { start: own.start }), steps: wire.recorded.slice(startLength), ...variables };
     writeFileSync(caseFile, `${JSON.stringify(written, null, 2)}\n`);
   };
   // The listeners of the page, by event.
