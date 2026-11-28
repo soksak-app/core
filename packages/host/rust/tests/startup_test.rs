@@ -3,15 +3,19 @@
 //! callback panic, which aborts the process and shows the crash dialog of the system instead of the message.
 
 use soksak_host::startup::exit_on_failure_with;
+use serde_json::json;
 
 // contract: startup.failure.exits-with-its-message
 #[test]
 fn a_failed_setup_step_writes_its_message_and_exits_with_status_one() {
     let mut written = vec![];
     let mut statuses = vec![];
+    let mut records = vec![];
     let result = exit_on_failure_with(
+        "installed plugins",
         Err("installed plugins: plugins/installed.json browser: unknown field package".into()),
         |text| written.push(text.to_string()),
+        |fields| records.push(fields),
         |status| statuses.push(status),
     );
     assert_eq!(
@@ -28,11 +32,46 @@ fn a_failed_setup_step_writes_its_message_and_exits_with_status_one() {
 fn a_setup_step_that_succeeds_writes_nothing_and_does_not_exit() {
     let mut written = vec![];
     let mut statuses = vec![];
+    let mut records = vec![];
     let result = exit_on_failure_with(
+        "system notifications",
         Ok(()),
         |text| written.push(text.to_string()),
+        |fields| records.push(fields),
         |status| statuses.push(status),
     );
     assert!(written.is_empty() && statuses.is_empty());
     assert!(result.is_ok());
+}
+
+// contract: startup.failure.names-step-and-error
+#[test]
+fn a_failed_setup_step_records_its_step_and_error_as_the_cause_of_its_exit() {
+    let mut written = vec![];
+    let mut records = vec![];
+    let mut statuses = vec![];
+    let _ = exit_on_failure_with(
+        "system notifications",
+        Err("system notifications require the process to run from an application bundle".into()),
+        |text| written.push(text.to_string()),
+        |fields| records.push(fields),
+        |status| statuses.push(status),
+    );
+    assert_eq!(
+        written,
+        ["system notifications: system notifications require the process to run from an application bundle"]
+    );
+    assert_eq!(
+        records,
+        [json!({
+            "source": "host",
+            "request": "startup-failure",
+            "step": "system notifications",
+            "error": "system notifications require the process to run from an application bundle",
+        })
+        .as_object()
+        .unwrap()
+        .clone()]
+    );
+    assert_eq!(statuses, [1]);
 }
