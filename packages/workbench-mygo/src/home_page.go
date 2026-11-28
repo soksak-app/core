@@ -109,17 +109,3 @@ func (s *Shell) readStoredTree(stored storedLayout) (*layout.GroupTree, error) {
 	}
 	return layout.ReadTree(stored.State, stored.Groups, stored.Leader, stored.LastCard, s.groupOptions(), grid)
 }
-
-// drawnTextField gives a bare text input the look of .text-field: the border follows the pointer and the focus.
-func (s *Shell) drawnTextField(field ui.Element) ui.Element {
-	m := s.metrics
-	edge := s.palette.Edge
-	switch {
-	case field.Focused():
-		edge = s.palette.Focus
-	case field.Hovered():
-		edge = s.palette.Rail
-	}
-	return field.Padding(m.fieldPadY, m.space2, m.fieldPadY, m.space2).Border(s.palette.BorderWidth, edge).Radius(s.radiusSmall()).
-		Background(s.palette.Bg).TextColor(s.palette.Fg).LineHeight(s.metrics.lineHeight).FontSize(s.textControl())
-}
