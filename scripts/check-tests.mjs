@@ -633,6 +633,19 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1289-2-9-2",
+    implementation: [
+      { file: "packages/host/go/tests/pagewire/window.go", symbol: "func NewWindowMatcher(" },
+      { file: "packages/host/wailsv3/src/bindings.go", symbol: "func pageMethodName(" },
+    ],
+    tests: [
+      { file: "packages/host/go/tests/pagewire/window_matcher_test.go", id: "TestTheWindowMatcherAcceptsCallsInAnyOrder" },
+      { file: "apps/wailsv3/tests/window_case_test.go", id: "TestTheWindowCaseRunsItsCommands" },
+    ],
+    expected: "A window case is matched by identity with the calls of the page, its commands run on the page, and its call steps are all played.",
+    levels: ["application"],
+  },
+  {
     id: "F1460",
     implementation: [
       { file: "packages/host/go/src/exposure.go", symbol: "func PageCommand(" },

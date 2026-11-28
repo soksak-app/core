@@ -8,6 +8,7 @@
 - F1482: 테스트가 넘긴 page-wire 거부는 wire가 보관하고, 런타임이 파일이 선택한 모든 케이스의 남은 실패를 파일 테스트 뒤에 검사해서 파일을 실패시킨다. control 파일 page-wire-refusal.control.mjs는 finish를 await하며 검사와 함께 실패한다.
 - F1483: Go host view 테스트가 `secretGet`, `secretSet`, `secretDelete`의 이름 수준 거부를 모두 덮고, host contract가 Tauri와 gpuikit host도 `secretGet`에서 호출한 webview를 검사한다고 적는다.
 - F1488: 기록된 호출 없이 끝난 표시는 시작 케이스와 `start` 멤버를 쓰지 않으므로, step이 없는 시작 케이스가 쓰이지 않는다.
+- F1289-2-9-2: window case는 page의 호출과 식별자로 맞춘다. 각 호출 줄은 이름과 payload가 같은 첫 미실행 step과 맞고, 맞는 step이 없는 호출이나 끝까지 실행되지 않은 step은 case를 실패시킨다. `log`의 flush 호출은 맞추지 않는다. window case `window-command-toggle`은 command `core.notices.toggle`을 exposure 요청 `command.run`으로 page에서 실행한다. 호출 이름은 page 메서드 이름이다. notice 전달과 listen 등록은 후속 F1493이다.
 - F1474: page-wire start-mark 테스트가 기록의 시작 케이스 이름을 README 규칙의 `start-<hash>`(단계와 쓰인 변수의 SHA-256 앞 여덟 hex 자리)로 계산한다.
 - F1477: 선언된 렌더러가 섹션의 규칙 줄과 고치기 버튼을 그린다. 핵심 섹션 렌더러와 settings-rules.js를 공유한다. settings-declared-rules.test.mjs가 선언된 작업 공간 크기 섹션을 검증한다.
 - F1250-3-17-1: mygo 머리는 core 페이지의 선언된 title과 description을 그리며, <N>은 카탈로그 개수로 바꾼다. settings_browse_declared_test.go가 선언된 제목과 설명을 검증한다.
