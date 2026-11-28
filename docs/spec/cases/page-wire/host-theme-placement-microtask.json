@@ -10,16 +10,29 @@
         "surfaces": []
       },
       "source": "page"
+    },
+    "theme-1": {
+      "type": "object",
+      "example": {
+        "scheme": "first",
+        "tokens": {}
+      },
+      "source": "page"
+    },
+    "theme-2": {
+      "type": "object",
+      "example": {
+        "scheme": "second",
+        "tokens": {}
+      },
+      "source": "page"
     }
   },
   "steps": [
     {
       "call": {
         "name": "setTheme",
-        "payload": {
-          "scheme": "first",
-          "tokens": {}
-        }
+        "payload": "$theme-1"
       }
     },
     {
@@ -60,10 +73,7 @@
     {
       "call": {
         "name": "setTheme",
-        "payload": {
-          "scheme": "second",
-          "tokens": {}
-        }
+        "payload": "$theme-2"
       }
     },
     {

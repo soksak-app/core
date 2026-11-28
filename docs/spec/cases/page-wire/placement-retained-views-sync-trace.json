@@ -28,16 +28,21 @@
       "type": "integer",
       "example": 5026395352,
       "source": "page"
+    },
+    "theme-1": {
+      "type": "object",
+      "example": {
+        "scheme": "dark",
+        "tokens": {}
+      },
+      "source": "page"
     }
   },
   "steps": [
     {
       "call": {
         "name": "setTheme",
-        "payload": {
-          "scheme": "dark",
-          "tokens": {}
-        }
+        "payload": "$theme-1"
       }
     },
     {

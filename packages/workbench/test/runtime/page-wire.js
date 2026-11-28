@@ -30,6 +30,9 @@ export const SHAPE = {
   logActions: ["clock", "batch"],
   // The fields that the page measures: a case holds the marker there, and the reader matches any non-negative number.
   measuredFields: ["micros", "us", "lastOpened"],
+  // The calls whose payload the page chooses from the declared theme and the settings: a case holds the payload as a page variable of type
+  // object, named by the prefix and a number (theme-1 for setTheme), and the reader refuses a literal payload that names its case file.
+  chosenPayloads: { setTheme: "theme" },
   // The replies that a recording (PAGE_WIRE_RECORD=<case name>) answers with for a call that the recorded case holds no reply for.
   get recordReplies() {
     return (process.env.PAGE_WIRE_RECORD ?? "") !== "" ? knownReplies() : {};

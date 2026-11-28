@@ -136,16 +136,21 @@
     "clock-mono-ns-5": {
       "type": "integer",
       "example": 5000000789
+    },
+    "theme-1": {
+      "type": "object",
+      "example": {
+        "scheme": "dark",
+        "tokens": {}
+      },
+      "source": "page"
     }
   },
   "steps": [
     {
       "call": {
         "name": "setTheme",
-        "payload": {
-          "scheme": "dark",
-          "tokens": {}
-        }
+        "payload": "$theme-1"
       }
     },
     {
