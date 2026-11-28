@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-28
+- F1259-3-2-1: 설정 행 테스트는 fixture에 plugin manifest가 요구하는 maker를 주고, 바뀐 text 값을 선언된 Text 컴포넌트가 그리는 input에서 읽는다.
 - F1290-32-2: 컴포넌트 검사는 ScrollHorizontal과 NativeView를 visible content를 담는 ui 기본 요소로 보아, 컴포넌트 파일 밖의 호출을 발견 사항으로 본다. ButtonBase와 Spacer는 visible 객체를 그리지 않아 제외한다.
 - F1290-24-10: 면의 네이티브 뷰를 components.go의 컴포넌트 surfaceView와 placedView로 그리며, 대화상자 뷰는 dialogView 대신 placedView로 그린다.
 - F1311-3: view-calls-push-refused의 재생 fixture가 view-calls-settings와 같은 settings 값을 가져, 응답에 케이스의 home 값이 담긴다.
