@@ -201,6 +201,7 @@ Still은 녹화 창과 그 child window를 window server가 합성한 그대로 
 | 호스트가 plugin 폴더를 감시하거나 감시자를 닫지 못하거나 감시자의 오류를 받지 못할 때 | `error host plugin folders: <error>`, `<error>`는 감시한 폴더를 `watch <dir>: ...`로 적는다 |
 | Rust 호스트가 창에 `plugins-folders-changed` event를 보내지 못한다 | `error host plugins-folders-changed: <error>`, `<error>`는 보내기의 실패다 |
 | 호출자가 기다리기를 멈춰 문서 box 조회의 응답을 전할 수 없을 때 | `error host document boxes: the caller stopped waiting for the reply` |
+| 영역 capture의 document-capture event를 window에 전할 수 없을 때 | `error host document capture: <error>`, 여기서 `<error>`는 전달의 오류다 |
 
 호출자가 받아 오류 표시로 보이는 실패는 그 표시가 기록한다. endpoint 요청은 실패를 client에 답하고, `sok` 명령은 상태와 메시지를 표준 오류로 끝내며, plugin은 host가 문서의 `failure`로 알린 document region의 탐색 실패를 `tab.error`([plugins](plugins.md))로 보이고 그 표시가 `error workbench tab error <tab id>: <text>`를 쓴다.
 

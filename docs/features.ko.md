@@ -3264,7 +3264,7 @@ DOM-write 수정 뒤 cohort에서 Terminal source interval은 Wails/Tauri 174/66
 
 완료 항목과 해당 범위의 증거는 이후 기록에서도 과거 상태로 보존한다.
 
-- [~] F1368 — P1: plugin이 자기 surface의 문서 영역을 still, sequence, scroll capture 이미지로 얻는다. Input: plugins/browser의 P129가 자기 문서 영역의 capture를 필요로 하지만 core 작업이 없다. 진단 capture는 진단 build에서만 window 전체를 기록한다. 기대: [native surfaces](docs/spec/native-surfaces.ko.md#영역-캡처)의 영역 capture가 darwin의 모든 host에서 실행되고, 다른 platform은 `not implemented on <os>`를 돌려준다. 남은 일: F1368-2부터 F1368-4까지.
+- [~] F1368 — P1: plugin이 자기 surface의 문서 영역을 still, sequence, scroll capture 이미지로 얻는다. Input: plugins/browser의 P129가 자기 문서 영역의 capture를 필요로 하지만 core 작업이 없다. 진단 capture는 진단 build에서만 window 전체를 기록한다. 기대: [native surfaces](spec/native-surfaces.ko.md#영역-캡처)의 영역 capture가 darwin의 모든 host에서 실행되고, 다른 platform은 `not implemented on <os>`를 돌려준다. 남은 일: F1368-2부터 F1368-4까지.
   - [o] F1368-1 — P1, F1368의 일부: 영역 capture의 계약은 native surfaces에 en과 ko로 있고, checklist는 세 mode를 밝힌다. Input: plugins/browser의 초안 `docs/spec/capture.md`. Behavior: 명세는 파일을 진단 still이 쓰는 `logs/captures`에 두고, still의 원천으로 공개 WebKit snapshot을 밝힌다. 기대: 명세가 모든 mode, 응답, 오류를 밝히고, sequence의 최소 간격은 F1368-3에 맡긴다.
   - [o] F1368-5 — P1, F1368-1의 후속: 영역 capture는 host call에 `{id}`로 답하고, 각 결과는 `document-capture` event로 온다. host call이 도는 UI thread에서는 main thread의 snapshot을 기다릴 수 없기 때문이다. 검증: native-surfaces 계약과 문서 검사가 통과한다.
   - [~] F1368-2 — P1, F1368의 일부: 남은 일은 각 host(wailsv3, tauriv2, mygo)의 documentCapture와 document-captured 구현이며, JavaScript 층과 darwin native capture는 끝났다. still capture가 darwin의 각 host에서 문서 영역에 대해 실행되며, Red를 먼저 쓴다. Input: 보이는 영역의 `capture({mode: "still"})`. 기대: `logs/captures` 아래 device pixel의 PNG `{path}`. F1368-1이 검증된 뒤 시작한다.
