@@ -496,6 +496,8 @@ function previewSection(item, lines) {
     row({ label: item.name, lead: letterMark(item), meta, control: install, key: "install", badges: item.maker === "soksak" ? [badge("공식", "neutral")] : [] }),
     row({ label: "분류", description: categories, key: "category" }),
     row({ label: "만든 이", description: maker, key: "maker" }),
+    // The listing refuses a registry entry without installs (docs/spec/settings.md#browse), so the count is always present.
+    row({ label: "설치 수", description: installsLabel(item.installs), key: "installs" }),
     row({ label: "업데이트", description: item.updated ? dayLabel(updateDay(item.updated), Date.now()) : "—", key: "updated" }),
     row({ label: "필요", control: required, key: "requires" }),
     row({ label: "사이드카", description: sidecarText(item.sidecars), key: "sidecars" }),

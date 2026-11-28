@@ -7,6 +7,7 @@
 - F1298-3-1: Go host 시험 helper `runOnMainThread`는 실행되지 않는 step을 기한에 실패시키고, step의 호출 위치를 적는다.
 - F1250-3-3-5: 모드 선택지의 workbench 선언 시험이 통과한다. web 설정이 settings.choices.mode에서 모드 선택지 dark, light, system을 읽는다.
 - F1289-2-7-4: 끝난 page-wire case에 대한 호출은 case 이름을 밝힌 오류로 거부되고, 열린 앞선 case가 있으면 기록이 시작되지 않으며, `surface-view-initial-project-context` case를 다시 기록했다.
+- F1217-9-3-6-1: web 설치 전 plugin 페이지가 만든 이와 업데이트 사이에 설치 수 행을 보이며, 형식은 찾아보기 행과 같다. 형식은 `docs/spec/settings.md#browse`가 정한다.
 - F1230-1: grant probe fixture는 root를 벗어나는 path를 계약 문구 `path "<path>" leaves the root`로 거부하며, window 검사 `e2e/grant-folder.test.mjs`가 그 문구를 확인한다.
 - F1217-18-9-3-2: web 제목줄 side switch가 디자인 `.tb-tg` 색을 쓴다: 휴지와 켜짐에서 fg2, 가리킬 때 fg. 각 side switch에 `tb-tg` class가 있으며, 전역 `.act[data-on=true]`는 focus 색을 유지한다.
 - F1403-2: web 설정 tab은 각 핵심 페이지의 행을 `settingsPages` 섹션에서 읽는다: 검색 행, 페이지 동작, 페이지의 프로젝트 키, 의존, `core.settings-tab.nav`의 묶음. 이제 `사이드바 순서`로 찾으면 사이드바 목록이 나온다.
