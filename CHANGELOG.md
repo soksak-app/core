@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-28
+- F1337: The row of the units that the series lacked is complete: each child is complete or closed with its reason.
 - F1250-4-17: Every select of the web settings tab is the Select of the component set: a choice of four or more values, the set of a side link, the sort of Browse and the kind of a new account no longer draw a native select element.
 - F1227-6-1: The settings page reads each declared secret key when it opens, so the status `core.settings.secret` holds the stored state of a key that no command touched, on web and mygo.
 - F1227-5-2d: The Wails page runtime table sends `secretSet`, `secretGet` and `secretDelete` to the Go bindings. The Red run failed with `unknown host call: secretSet`.
