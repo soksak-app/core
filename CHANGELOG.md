@@ -10,6 +10,7 @@
 - F1217-9-3-4-1: The chips of Browse follow the order of `categoryLabels` in the five copies of `workbench.json`, which list `agent` before `terminal` as the design does. The chip list is derived from that declaration, and the spec states it as the only source.
 - F1403-1: The settings specification states that the search rows of the core pages are the items of the sections of `settingsPages`, and that a declaration with `rows.groups` is refused.
 - F1317: The web settings tests that failed on the series head are fixed by cause in F1317-1 to F1317-12, and the page-log tests pass, 15 of 15.
+- F1289-2-9-1: The windowed page-wire producer has a control channel: the test process sends each notice to its child as a line, and the child acknowledges it, in `packages/host/mygo/tests/page_wire_channel_test.go`.
 - F1250-3-3-6: A window reads the store once at start, and the theme call goes out at call time when no ordered call is unanswered. Seven projects-switch tests now pass; two wait on the recorder for page-issued ids.
 - F1250-3-3-6: A window reads the store once at start, and the theme call goes out at call time when no ordered call is unanswered. The 26 projects-switch tests pass with the re-recorded cases.
 - F1289-2-7-5: The recorder names an identifier that the page issues with `issueId` (`packages/workbench/ids.js`) by a page variable, as it names the generated identifiers; a replay with another issued id matches the case. `projects-switch-save-path` and `projects-switch-registry-draws` are re-recorded with it.

@@ -10,6 +10,7 @@
 - F1217-9-3-4-1: 찾아보기 칩은 다섯 사본의 `workbench.json` `categoryLabels` 순서를 따르며, 이 순서는 디자인처럼 `agent`를 `terminal`보다 먼저 둔다. 칩 목록은 이 선언에서 얻고, 명세는 이를 유일한 출처로 밝힌다.
 - F1403-1: 설정 명세가 핵심 페이지의 검색 행은 `settingsPages` 섹션의 item이며, `rows.groups`를 가진 선언은 거부한다고 적는다.
 - F1317: 시리즈 head에서 실패하던 web 설정 시험을 F1317-1부터 F1317-12에서 원인별로 고쳤고, page-log 시험은 15개 중 15개 통과한다.
+- F1289-2-9-1: 창을 가진 page-wire producer에 control channel이 생겼다. 테스트 프로세스가 notice를 줄 단위로 자식에게 보내고 자식이 확인 응답을 한다. `packages/host/mygo/tests/page_wire_channel_test.go`에 있다.
 - F1250-3-3-6: 창이 시작할 때 store를 한 번 읽고, 순서가 걸린 호출이 없으면 테마 호출을 호출 시점에 보낸다. projects-switch 시험 7개가 통과하며, 2개는 page가 발급한 id의 recorder를 기다린다.
 - F1250-3-3-6: 창이 시작할 때 store를 한 번 읽고, 순서가 걸린 호출이 없으면 테마 호출을 호출 시점에 보낸다. 다시 기록한 case로 projects-switch 시험 26개가 모두 통과한다.
 - F1289-2-7-5: 기록기는 page가 `issueId`(`packages/workbench/ids.js`)로 발급하는 식별자를 생성된 식별자와 같은 방식으로 page 변수에 적는다. 다른 발급 id로 하는 재생도 case와 맞는다. `projects-switch-save-path`와 `projects-switch-registry-draws`를 이 방식으로 다시 기록했다.
