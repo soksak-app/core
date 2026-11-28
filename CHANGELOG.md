@@ -33,6 +33,7 @@
 - F1444: The page-wire test `page-wire-record-issued-id` awaits the `finish` of its recording before it reads the case file, and of its replay before it ends.
 - F1449: The view theme test calls `install` after `beginSettings`, which sends the theme of the views.
 - F1458: The toast occurrence test changes the problem toast settings through `set` on a connected store, so the notice store receives the new delay.
+- F1459: The settings connect helper plays on the open page-wire case of the test, and selects `settings-connect` only when no case is open.
 - F1455: The page-wire window-state record test awaits the `finish` of its recording before it reads the case file.
 - F1445: The probe plugin fixtures of the window check catalog test declare the `maker` that the plugin manifest requires.
 - F1250-3-17: The head of a core page takes its title and its description from the declaration, with `<N>` replaced by the catalog count. The reader accepts `title` in a core page only, under the `corePages` option.

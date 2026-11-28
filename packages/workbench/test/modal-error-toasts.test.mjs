@@ -4,6 +4,7 @@ import test from "node:test";
 import { JSDOM } from "jsdom";
 import { selectPageWire } from "@soksak/runtime";
 import { recordsOf } from "./support/records.mjs";
+import { connectSettingsWithAppearance } from "./support/settings-connect.mjs";
 
 test("the debug copy shares the foreground toast of the window and forwards its close once", async (t) => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
@@ -69,7 +70,15 @@ test("the debug copy shares the foreground toast of the window and forwards its 
   const previous = copied("overlayUpdate", "debug");
   const previousKey = previous.dataset.key;
   // The common settings turn on the automatic dismissal, as a settings snapshot of the host does.
-  (await import("../settings.js")).beginSettings({ common: { autoDismissProblemToasts: true, problemToastDismissSeconds: 4 }, projects: [] }, null);
+  // The switch changes through set on the connected store of this test, so the refresh applies it and announces it to the notice store.
+  const settingsModule = await import("../settings.js");
+  const memory = { common: {}, projects: [] };
+  await connectSettingsWithAppearance(t, settingsModule.connectSettings, {
+    snapshot: async () => structuredClone(memory),
+    settings: async (id, values) => { memory.common = { ...memory.common, ...values }; },
+    onChange: () => () => {},
+  });
+  await settingsModule.set({ autoDismissProblemToasts: true, problemToastDismissSeconds: 4 }, "common", "test");
   let dismissals = 0;
   registry.watch((name) => { if (name === "core.notices.close") dismissals++; });
   const answers = [];

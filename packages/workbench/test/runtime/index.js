@@ -36,6 +36,11 @@ export async function startPage(wire, storage, projects, options) {
   return initialising;
 }
 
+/** Whether a page-wire case of the test is the host now, so that a helper of the test plays on it instead of selecting another case. */
+export function pageWireOpen() {
+  return host !== null;
+}
+
 /**
  * Makes the page-wire case of the name the host of the workbench until the returned finish is called. The test selects the case before
  * it imports or calls a module that reads host, and finish checks that every step of the case was played. release settles the oldest

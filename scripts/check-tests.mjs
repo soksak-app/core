@@ -302,6 +302,17 @@ lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-rang
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F1459",
+    implementation: [
+      { file: "packages/workbench/test/runtime/index.js", symbol: "return host !== null;" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/modal-error-toasts.test.mjs", id: "the debug copy shares the foreground toast of the window and forwards its close once" },
+    ],
+    expected: "The settings connect helper plays on the page-wire case that a test has open, and selects settings-connect only when none is open.",
+    levels: ["unit"],
+  },
+  {
     id: "F1458",
     implementation: [
       { file: "packages/workbench/notices.js", symbol: "settingsChanged() {" },
