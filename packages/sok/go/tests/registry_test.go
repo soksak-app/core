@@ -34,15 +34,16 @@ func registryTree(t *testing.T) (dir, pluginSum, sidecarSum string) {
 	dir = t.TempDir()
 	writeTree(t, dir, map[string]string{
 		"plugins/probe.json": `{"id": "probe", "package": "@scope/plugin-probe", "name": "Probe", "description": "검사용 plugin.",
-			"license": "MIT", "repository": "https://example.invalid/probe", "versions": [{"version": "0.2.0",
+			"license": "MIT", "repository": "https://github.com/soksak-app/probe", "versions": [{"version": "0.2.0",
 			"release": {"url": "file://` + results["plugin"]["release"] + `", "sha256": "` + results["plugin"]["sha256"] + `"},
 			"engines": {"soksak": "^0.0.2"}, "sidecars": {"@scope/sidecar-worker": "^0.1.0"}}]}`,
-		"sidecars/scope-sidecar-worker.json": `{"name": "@scope/sidecar-worker", "repository": "https://example.invalid/worker",
+		"sidecars/scope-sidecar-worker.json": `{"name": "@scope/sidecar-worker", "repository": "https://github.com/soksak-app/worker",
 			"versions": [{"version": "0.1.0", "protocol": 1, "releases": {"` + platform + `":
 			{"url": "file://` + results["sidecar"]["release"] + `", "sha256": "` + results["sidecar"]["sha256"] + `"}}}]}`,
 		"packs/starter.json": `{"name": "starter", "description": "처음 설치하는 plugin.", "plugins": ["probe"]}`,
 		"revoked.json":       `{"plugins": [], "sidecars": []}`,
 	})
+	support.ServeGitHubReleases(t, dir)
 	return dir, results["plugin"]["release"] + " " + results["plugin"]["sha256"], results["sidecar"]["release"] + " " + results["sidecar"]["sha256"]
 }
 
@@ -65,7 +66,7 @@ func TestRegistryBuildWritesTheIndexAfterCheckingEveryRelease(t *testing.T) {
 	sidecarRelease, sidecarHash, _ := strings.Cut(sidecar, " ")
 	today := time.Now().UTC().Format("2006-01-02")
 	want := `{
-  "format": 3,
+  "format": 4,
   "plugins": [
     {
       "id": "probe",
@@ -73,10 +74,11 @@ func TestRegistryBuildWritesTheIndexAfterCheckingEveryRelease(t *testing.T) {
       "name": "Probe",
       "description": "검사용 plugin.",
       "license": "MIT",
-      "repository": "https://example.invalid/probe",
+      "repository": "https://github.com/soksak-app/probe",
       "maker": "soksak",
       "categories": [],
       "updated": "` + today + `",
+      "installs": 7,
       "versions": [
         {
           "version": "0.2.0",
@@ -98,7 +100,7 @@ func TestRegistryBuildWritesTheIndexAfterCheckingEveryRelease(t *testing.T) {
   "sidecars": [
     {
       "name": "@scope/sidecar-worker",
-      "repository": "https://example.invalid/worker",
+      "repository": "https://github.com/soksak-app/worker",
       "versions": [
         {
           "version": "0.1.0",
@@ -436,12 +438,13 @@ func TestRegistryBuildCarriesUnchangedReleasesWithTheHashOfThePreviousIndex(t *t
 	sok.DefaultFetcher.Release.Timeout = 2 * time.Second
 
 	dir := t.TempDir()
+	support.ServeGitHubReleases(t, dir)
 	writeTree(t, dir, map[string]string{
 		"plugins/probe.json": `{"id": "probe", "package": "@scope/plugin-probe", "name": "Probe", "description": "검사용 plugin.",
-			"license": "MIT", "repository": "https://example.invalid/probe", "versions": [{"version": "0.2.0",
+			"license": "MIT", "repository": "https://github.com/soksak-app/probe", "versions": [{"version": "0.2.0",
 			"release": {"url": "` + server.URL + `/plugin-0.2.0.tgz", "sha256": "` + plugin["sha256"] + `"},
 			"engines": {"soksak": "^0.0.2"}, "sidecars": {"@scope/sidecar-worker": "^0.1.0"}}]}`,
-		"sidecars/scope-sidecar-worker.json": `{"name": "@scope/sidecar-worker", "repository": "https://example.invalid/worker",
+		"sidecars/scope-sidecar-worker.json": `{"name": "@scope/sidecar-worker", "repository": "https://github.com/soksak-app/worker",
 			"versions": [{"version": "0.1.0", "protocol": 1, "releases": {"` + platform + `":
 			{"url": "` + server.URL + `/sidecar-0.1.0.tgz", "sha256": "` + sidecar["sha256"] + `"}}}]}`,
 		"packs/starter.json": `{"name": "starter", "description": "처음 설치하는 plugin.", "plugins": ["probe"]}`,
@@ -553,5 +556,21 @@ func removeVersion(t *testing.T, path, version string) {
 	}
 	if err := os.WriteFile(path, data, 0o600); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// contract: cli.registry.writes-checked-index
+func TestRegistryBuildWritesTheInstallsOfEachPluginFromItsReleases(t *testing.T) {
+	dir, _, _ := registryTree(t)
+	code, _, stderr := run("registry", "build", dir)
+	if code != 0 {
+		t.Fatalf("code %d stderr %q", code, stderr)
+	}
+	data, err := os.ReadFile(filepath.Join(dir, "index.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(data), `"format": 4`) || !strings.Contains(string(data), `"installs": 7,`) {
+		t.Fatalf("index.json has no format 4 installs of 7: %s", data)
 	}
 }

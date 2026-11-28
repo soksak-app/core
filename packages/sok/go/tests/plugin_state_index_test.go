@@ -59,7 +59,7 @@ func TestPluginsStateHoldsTheFormatErrorOfAnIndexOfAnotherFormat(t *testing.T) {
 		"index.json":            `{"format":2,"plugins":[],"sidecars":[],"packs":[],"revoked":{"plugins":[],"sidecars":[]}}`,
 		"plugins/registry.json": `{"format":1,"index":"file://` + index + `"}`,
 	})
-	if text := stateJSON(t, config); !strings.Contains(text, `"index":{"error":"`+index+`: registry index: format must be 3, found 2"}`) {
+	if text := stateJSON(t, config); !strings.Contains(text, `"index":{"error":"`+index+`: registry index: format must be 4, found 2"}`) {
 		t.Fatalf("state with a format 2 index = %s", text)
 	}
 }

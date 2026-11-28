@@ -52,10 +52,11 @@ func heldRegistry(t *testing.T, versions ...string) string {
 		sidecars = append(sidecars, `{"version": "`+version+`", "protocol": 1, "releases": {"`+platform+`": {"url": "file://`+release["release"]+`", "sha256": "`+release["sha256"]+`"}}}`)
 	}
 	registry := t.TempDir()
+	support.ServeGitHubReleases(t, registry)
 	writeTree(t, registry, map[string]string{
 		"plugins/probe.json": `{"id": "probe", "package": "@scope/plugin-probe", "name": "Probe", "description": "검사용 plugin.",
-			"license": "MIT", "repository": "https://example.invalid/probe", "versions": [` + strings.Join(entries, ",") + `]}`,
-		"sidecars/scope-sidecar-worker.json": `{"name": "` + heldSidecar + `", "repository": "https://example.invalid/worker", "versions": [` + strings.Join(sidecars, ",") + `]}`,
+			"license": "MIT", "repository": "https://github.com/soksak-app/probe", "versions": [` + strings.Join(entries, ",") + `]}`,
+		"sidecars/scope-sidecar-worker.json": `{"name": "` + heldSidecar + `", "repository": "https://github.com/soksak-app/worker", "versions": [` + strings.Join(sidecars, ",") + `]}`,
 		"revoked.json":                       `{"plugins": [], "sidecars": []}`,
 	})
 	runJSON(t, "registry", "build", registry)

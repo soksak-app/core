@@ -15,7 +15,10 @@ import (
 	"io"
 	"io/fs"
 	"maps"
+	"net/http"
+	"net/url"
 	"os"
+	"path"
 	"path/filepath"
 	"slices"
 	"strconv"
@@ -442,11 +445,13 @@ func BuildRegistry(dir string, previous *Index) (map[string]any, error) {
 		for _, raw := range entry.(map[string]any)["versions"].([]any) {
 			raw.(map[string]any)["plugins"] = map[string]any{}
 		}
-		// maker, categories and updated are set below from the plugin.json of the newest version or the previous index; the
-		// placeholders only satisfy the index validation.
+		// maker, categories and updated are set below from the plugin.json of the newest version or the previous index, and
+		// installs is read from the GitHub API after the versions are checked; the placeholders only satisfy the index
+		// validation.
 		entry.(map[string]any)["maker"] = "placeholder"
 		entry.(map[string]any)["categories"] = []any{}
 		entry.(map[string]any)["updated"] = "1970-01-01"
+		entry.(map[string]any)["installs"] = json.Number("0")
 	}
 	root := map[string]any{"format": json.Number(strconv.Itoa(RegistryIndexFormat)), "plugins": plugins, "sidecars": sidecars, "packs": packs, "revoked": revoked}
 	// A registry without core.json lists no core release.
@@ -491,6 +496,14 @@ func BuildRegistry(dir string, previous *Index) (map[string]any, error) {
 				return nil, err
 			}
 		}
+	}
+	for i := range index.Plugins {
+		plugin := &index.Plugins[i]
+		installs, err := readInstalls(plugin)
+		if err != nil {
+			return nil, fmt.Errorf("plugin %s: installs: %w", plugin.ID, err)
+		}
+		plugin.Installs = installs
 	}
 	for i := range index.Sidecars {
 		sidecar := &index.Sidecars[i]
@@ -540,6 +553,103 @@ func BuildRegistry(dir string, previous *Index) (map[string]any, error) {
 		return nil, err
 	}
 	return map[string]any{"index": path, "plugins": len(index.Plugins), "sidecars": len(index.Sidecars), "packs": len(index.Packs), "core": cores, "read": read, "carried": carried}, nil
+}
+
+// githubAPIDefault is the base address of the GitHub API that a registry build reads download counts from. The environment
+// variable SOK_GITHUB_API replaces it: the tests read a local server, and the file of the spec states that its counts are
+// test data.
+const githubAPIDefault = "https://api.github.com"
+
+// maxReleasePages bounds the pages of the releases of one repository that a registry build reads.
+const maxReleasePages = 100
+
+// readInstalls returns the installs of a plugin: the sum of the download counts that GitHub reports for the file that each
+// listed version names by its release url, in the releases of the repository of the plugin (docs/spec/registry.md#build).
+func readInstalls(plugin *RegistryPlugin) (int64, error) {
+	owner, repo, err := githubRepository(plugin.Repository)
+	if err != nil {
+		return 0, err
+	}
+	base, ok := os.LookupEnv("SOK_GITHUB_API")
+	if !ok {
+		base = githubAPIDefault
+	}
+	counts, err := releaseDownloads(base, owner, repo, os.Getenv("GITHUB_TOKEN"))
+	if err != nil {
+		return 0, err
+	}
+	var total int64
+	for _, version := range plugin.Versions {
+		name := path.Base(version.Release.URL)
+		count, ok := counts[name]
+		if !ok {
+			return 0, fmt.Errorf("no release of %s holds %s", plugin.Repository, name)
+		}
+		total += count
+	}
+	return total, nil
+}
+
+// githubRepository returns the owner and the repository of an address of the form https://github.com/<owner>/<repo>.
+func githubRepository(address string) (string, string, error) {
+	parsed, err := url.Parse(address)
+	if err != nil || parsed.Scheme != "https" || parsed.Host != "github.com" {
+		return "", "", fmt.Errorf("repository %s is not https://github.com/<owner>/<repo>", address)
+	}
+	owner, repo, ok := strings.Cut(strings.TrimPrefix(parsed.Path, "/"), "/")
+	if !ok || owner == "" || repo == "" || strings.Contains(repo, "/") {
+		return "", "", fmt.Errorf("repository %s is not https://github.com/<owner>/<repo>", address)
+	}
+	return owner, repo, nil
+}
+
+// releaseDownloads returns the download count of each file that the releases of a repository hold. It reads the releases
+// list of the GitHub API page by page until a page is empty, and fails on any response that is not a list of releases.
+func releaseDownloads(base, owner, repo, token string) (map[string]int64, error) {
+	client := &http.Client{Timeout: 60 * time.Second}
+	counts := map[string]int64{}
+	for page := 1; page <= maxReleasePages; page++ {
+		address := fmt.Sprintf("%s/repos/%s/%s/releases?per_page=100&page=%d", strings.TrimSuffix(base, "/"), owner, repo, page)
+		request, err := http.NewRequest(http.MethodGet, address, nil)
+		if err != nil {
+			return nil, err
+		}
+		request.Header.Set("Accept", "application/vnd.github+json")
+		request.Header.Set("User-Agent", "sok")
+		if token != "" {
+			request.Header.Set("Authorization", "Bearer "+token)
+		}
+		response, err := client.Do(request)
+		if err != nil {
+			return nil, fmt.Errorf("the request failed: %w", err)
+		}
+		body, err := io.ReadAll(response.Body)
+		response.Body.Close()
+		if err != nil {
+			return nil, fmt.Errorf("the response could not be read: %w", err)
+		}
+		if response.StatusCode != http.StatusOK {
+			return nil, fmt.Errorf("GitHub answered %d", response.StatusCode)
+		}
+		var releases []struct {
+			Assets []struct {
+				Name          string `json:"name"`
+				DownloadCount int64  `json:"download_count"`
+			} `json:"assets"`
+		}
+		if err := json.Unmarshal(body, &releases); err != nil {
+			return nil, fmt.Errorf("the releases response is not a JSON list of releases: %w", err)
+		}
+		if len(releases) == 0 {
+			return counts, nil
+		}
+		for _, release := range releases {
+			for _, asset := range release.Assets {
+				counts[asset.Name] += asset.DownloadCount
+			}
+		}
+	}
+	return nil, fmt.Errorf("the releases of %s/%s run past %d pages", owner, repo, maxReleasePages)
 }
 
 // runRegistry runs `sok registry build <directory>`.

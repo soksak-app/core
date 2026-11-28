@@ -181,7 +181,7 @@ func categoryRegistry(t *testing.T, plugins ...categoryPlugin) string {
 		if entries[item.id] == nil {
 			ids = append(ids, item.id)
 			entries[item.id] = entry{"id": item.id, "package": "@scope/plugin-" + item.id, "name": item.id, "description": "검사용 plugin.",
-				"license": "MIT", "repository": "https://example.invalid/" + item.id, "versions": []any{}}
+				"license": "MIT", "repository": "https://github.com/soksak-app/" + item.id, "versions": []any{}}
 		}
 		entries[item.id]["versions"] = append(entries[item.id]["versions"].([]any), entry{"version": item.version,
 			"release": entry{"url": "file://" + result["release"], "sha256": result["sha256"]}, "engines": entry{"soksak": "^0.0.2"},
@@ -192,10 +192,12 @@ func categoryRegistry(t *testing.T, plugins ...categoryPlugin) string {
 		entries[id]["maker"] = "soksak"
 		entries[id]["categories"] = []any{}
 		entries[id]["updated"] = "2026-11-28"
+		entries[id]["installs"] = 7
 		list = append(list, entries[id])
 	}
 	registry := t.TempDir()
-	writeTree(t, registry, map[string]string{"index.json": jsonText(t, entry{"format": 3, "plugins": list, "sidecars": []any{},
+	support.ServeGitHubReleases(t, registry)
+	writeTree(t, registry, map[string]string{"index.json": jsonText(t, entry{"format": 4, "plugins": list, "sidecars": []any{},
 		"packs": []any{}, "revoked": entry{"plugins": []any{}, "sidecars": []any{}}})})
 	return registry
 }

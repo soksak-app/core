@@ -14,6 +14,7 @@
 - F1392: The wailsv3 and tauriv2 hosts declare the contract case `menu.application.japanese-titles` for the Japanese application menu: the top-level titles and the View menu text items.
 - F1394: The Go sok tests declare the contract case `cli.registry.index-fields` for the maker refusal, the copy of the categories and the kept updated date of the registry index.
 - F1396: The scope cells of `documents.capture.sequence-native`, `documents.capture.call-replies-id-then-event` and `settings.secret.keychain-item` name the hosts that their tests imply, and the Korean `settings.secret.host-calls` has the scope `all`, so the host contract table parses.
+- F1217-9-3-2: The Go registry build writes format 4: each plugin entry holds `installs`, the sum of the download counts that GitHub reports for its listed release files, and the reader accepts format 4 only. The GitHub API address is read from `SOK_GITHUB_API`, and the Go tests and the fixture registry set it to a local server.
 - F1217-9-3-1: The registry specification is format 4. Each plugin entry holds `installs`, the sum of the download counts that GitHub reports for its listed version files, and a build that cannot read them fails with an error and writes no index.
 - F1290-14: The sidebar rows are complete: every child is complete, and the component check and the web and mygo sidebar tests pass.
 - F1314-1-1: The mygo settings section test expects the page 동작 without the removed group 카드.

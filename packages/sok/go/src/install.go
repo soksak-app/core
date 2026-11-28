@@ -23,9 +23,10 @@ import (
 // InstallFormat is the format number of the registry record that `registry use` writes.
 const InstallFormat = 1
 
-// RegistryIndexFormat is the format number of the registry index. Format 3 adds maker, categories and updated to each plugin
-// entry, and format 2 records the plugin dependencies of each version in `plugins` (docs/spec/installation.md#registry-index).
-const RegistryIndexFormat = 3
+// RegistryIndexFormat is the format number of the registry index. Format 4 adds installs to each plugin entry, format 3 adds
+// maker, categories and updated to each plugin entry, and format 2 records the plugin dependencies of each version in
+// `plugins` (docs/spec/installation.md#registry-index).
+const RegistryIndexFormat = 4
 
 // Installed is the file that holds the installation state inside the configuration directory.
 const Installed = "plugins/installed.json"
@@ -526,6 +527,7 @@ type RegistryPlugin struct {
 	Maker       string          `json:"maker"`
 	Categories  []string        `json:"categories"`
 	Updated     string          `json:"updated"`
+	Installs    int64           `json:"installs"`
 	Versions    []PluginVersion `json:"versions"`
 }
 
@@ -651,7 +653,20 @@ func checkIndexedPluginFields(entry map[string]any) error {
 	if _, err := time.Parse("2006-01-02", s); err != nil {
 		return fmt.Errorf("%s: updated must be a UTC date of the form YYYY-MM-DD", where)
 	}
+	raw, ok = entry["installs"]
+	if !ok {
+		return fmt.Errorf("%s: installs is required", where)
+	}
+	if n, ok := raw.(json.Number); !ok || !isNonNegativeInteger(n.String()) {
+		return fmt.Errorf("%s: installs must be a non-negative integer", where)
+	}
 	return nil
+}
+
+// isNonNegativeInteger reports whether a JSON number is written as digits only and fits an int64.
+func isNonNegativeInteger(text string) bool {
+	_, err := strconv.ParseInt(text, 10, 64)
+	return err == nil
 }
 
 func validateRegistryPlugin(value any, indexed bool) error {
@@ -662,7 +677,7 @@ func validateRegistryPlugin(value any, indexed bool) error {
 	where := entryWhere("registry plugin", entry, "id")
 	fields := []string{"description", "id", "license", "name", "package", "repository", "versions"}
 	if indexed {
-		fields = append(fields, "categories", "maker", "updated")
+		fields = append(fields, "categories", "installs", "maker", "updated")
 	}
 	if err := only(where, entry, fields...); err != nil {
 		return err

@@ -20,14 +20,14 @@ func release(name string) string {
 
 func pluginJSON() string {
 	return `{"id": "probe", "package": "@scope/plugin-probe", "name": "Probe", "description": "검사용 plugin.", "license": "MIT",
-		"repository": "https://example.invalid/probe", "versions": [
+		"repository": "https://github.com/soksak-app/probe", "versions": [
 		{"version": "0.1.0", "release": ` + release("probe-0.1.0.tgz") + `, "engines": {"soksak": "^0.0.1"}, "sidecars": {"@scope/sidecar-worker": "^0.1.0"}},
 		{"version": "0.2.0", "release": ` + release("probe-0.2.0.tgz") + `, "engines": {"soksak": "^0.0.2"}, "sidecars": {"@scope/sidecar-worker": "^0.1.0"}},
 		{"version": "0.3.0", "release": ` + release("probe-0.3.0.tgz") + `, "engines": {"soksak": "^0.0.2"}, "sidecars": {"@scope/sidecar-worker": "^0.1.0"}}]}`
 }
 
 func sidecarJSON() string {
-	return `{"name": "@scope/sidecar-worker", "repository": "https://example.invalid/worker", "versions": [
+	return `{"name": "@scope/sidecar-worker", "repository": "https://github.com/soksak-app/worker", "versions": [
 		{"version": "0.1.0", "protocol": 1, "releases": {"darwin-arm64": ` + release("a") + `, "darwin-x64": ` + release("b") + `}},
 		{"version": "0.1.1", "protocol": 1, "releases": {"darwin-arm64": ` + release("c") + `}}]}`
 }
@@ -44,11 +44,12 @@ func indexJSON() string {
 	entry.(map[string]any)["maker"] = "soksak"
 	entry.(map[string]any)["categories"] = []any{}
 	entry.(map[string]any)["updated"] = "2026-11-28"
+	entry.(map[string]any)["installs"] = json.Number("7")
 	plugin, err := json.Marshal(entry)
 	if err != nil {
 		panic(err)
 	}
-	return `{"format": 3, "plugins": [` + string(plugin) + `], "sidecars": [` + sidecarJSON() + `],
+	return `{"format": 4, "plugins": [` + string(plugin) + `], "sidecars": [` + sidecarJSON() + `],
 		"packs": [{"name": "starter", "description": "처음 설치하는 plugin.", "plugins": ["probe"]}],
 		"revoked": {"plugins": [{"id": "probe", "version": "0.3.0", "reason": "breaks saved spaces"}], "sidecars": []}}`
 }
@@ -267,6 +268,7 @@ func TestRegistryIndexChecksNamesPacksSidecarRangesAndRevokedVersions(t *testing
 	other.(map[string]any)["maker"] = "soksak"
 	other.(map[string]any)["categories"] = []any{}
 	other.(map[string]any)["updated"] = "2026-11-28"
+	other.(map[string]any)["installs"] = json.Number("7")
 	for _, raw := range at(other, "versions").([]any) {
 		raw.(map[string]any)["plugins"] = map[string]any{}
 	}
@@ -276,7 +278,7 @@ func TestRegistryIndexChecksNamesPacksSidecarRangesAndRevokedVersions(t *testing
 	format := decode(t, indexJSON())
 	format.(map[string]any)["format"] = json.Number("1")
 	_, err = sok.ValidateRegistryIndex(format)
-	rejects(t, err, "registry index: format must be 3, found 1")
+	rejects(t, err, "registry index: format must be 4, found 1")
 }
 
 func versions(selection *sok.Selection) []string {
@@ -596,14 +598,15 @@ func TestGrantedItemsRejectMalformedDeclarationsAndUnknownRequesters(t *testing.
 }
 
 // contract: install.registry.index-cross-checks
-func TestRegistryIndexIsFormat3AndEachPluginCarriesMakerCategoriesAndUpdated(t *testing.T) {
+func TestRegistryIndexIsFormat4AndEachPluginCarriesMakerCategoriesUpdatedAndInstalls(t *testing.T) {
 	valid := func() any {
 		index := decode(t, indexJSON())
-		index.(map[string]any)["format"] = json.Number("3")
+		index.(map[string]any)["format"] = json.Number("4")
 		entry := at(index, "plugins", 0).(map[string]any)
 		entry["maker"] = "soksak"
 		entry["categories"] = []any{}
 		entry["updated"] = "2026-11-28"
+		entry["installs"] = json.Number("7")
 		return index
 	}
 	if _, err := sok.ValidateRegistryIndex(valid()); err != nil {
@@ -612,7 +615,7 @@ func TestRegistryIndexIsFormat3AndEachPluginCarriesMakerCategoriesAndUpdated(t *
 	old := decode(t, indexJSON())
 	old.(map[string]any)["format"] = json.Number("2")
 	_, err := sok.ValidateRegistryIndex(old)
-	rejects(t, err, "registry index: format must be 3, found 2")
+	rejects(t, err, "registry index: format must be 4, found 2")
 	missing := valid()
 	delete(at(missing, "plugins", 0).(map[string]any), "maker")
 	_, err = sok.ValidateRegistryIndex(missing)
@@ -627,6 +630,7 @@ func TestRegistryIndexIsFormat3AndEachPluginCarriesMakerCategoriesAndUpdated(t *
 	rejects(t, err, "registry index: plugin probe: categories category no-such-category is not a plugin category of core")
 	date := valid()
 	at(date, "plugins", 0).(map[string]any)["updated"] = "2026-02-30"
+	at(date, "plugins", 0).(map[string]any)["installs"] = json.Number("7")
 	_, err = sok.ValidateRegistryIndex(date)
 	rejects(t, err, "registry index: plugin probe: updated must be a UTC date of the form YYYY-MM-DD")
 }

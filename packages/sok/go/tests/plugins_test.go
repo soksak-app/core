@@ -90,10 +90,11 @@ func pluginVersionsFor(t *testing.T, core string, versions ...string) string {
 	}
 	sidecar := support.PackRelease(t, sidecarTree(t, "0.1.0"), releases)
 	registry := t.TempDir()
+	support.ServeGitHubReleases(t, registry)
 	writeTree(t, registry, map[string]string{
 		"plugins/probe.json": `{"id": "probe", "package": "@scope/plugin-probe", "name": "Probe", "description": "검사용 plugin.",
-			"license": "MIT", "repository": "https://example.invalid/probe", "versions": [` + strings.Join(entries, ",") + `]}`,
-		"sidecars/scope-sidecar-worker.json": `{"name": "@scope/sidecar-worker", "repository": "https://example.invalid/worker",
+			"license": "MIT", "repository": "https://github.com/soksak-app/probe", "versions": [` + strings.Join(entries, ",") + `]}`,
+		"sidecars/scope-sidecar-worker.json": `{"name": "@scope/sidecar-worker", "repository": "https://github.com/soksak-app/worker",
 			"versions": [{"version": "0.1.0", "protocol": 1, "releases": {"` + platform + `":
 			{"url": "file://` + sidecar["release"] + `", "sha256": "` + sidecar["sha256"] + `"}}}]}`,
 		"revoked.json": `{"plugins": [], "sidecars": []}`,
@@ -707,7 +708,7 @@ func dependencyRegistry(t *testing.T, versions ...dependent) string {
 		if plugins[item.id] == nil {
 			ids = append(ids, item.id)
 			plugins[item.id] = entry{"id": item.id, "package": "@scope/plugin-" + item.id, "name": item.id, "description": "검사용 plugin.",
-				"license": "MIT", "repository": "https://example.invalid/" + item.id, "versions": []any{}}
+				"license": "MIT", "repository": "https://github.com/soksak-app/" + item.id, "versions": []any{}}
 		}
 		plugins[item.id]["versions"] = append(plugins[item.id]["versions"].([]any), entry{"version": item.version,
 			"release": entry{"url": "file://" + result["release"], "sha256": result["sha256"]}, "engines": entry{"soksak": "^0.0.2"}, "sidecars": sidecars})
@@ -720,7 +721,7 @@ func dependencyRegistry(t *testing.T, versions ...dependent) string {
 		pluginDeps[item.id+" "+item.version] = deps
 	}
 	sidecar := support.PackRelease(t, sidecarTree(t, "0.1.0"), releases)
-	worker := entry{"name": "@scope/sidecar-worker", "repository": "https://example.invalid/worker", "versions": []any{entry{"version": "0.1.0",
+	worker := entry{"name": "@scope/sidecar-worker", "repository": "https://github.com/soksak-app/worker", "versions": []any{entry{"version": "0.1.0",
 		"protocol": 1, "releases": entry{platform: entry{"url": "file://" + sidecar["release"], "sha256": sidecar["sha256"]}}}}}
 	revoked := entry{"plugins": []any{}, "sidecars": []any{}}
 	files := map[string]string{"sidecars/scope-sidecar-worker.json": jsonText(t, worker), "revoked.json": jsonText(t, revoked)}
@@ -746,10 +747,12 @@ func dependencyRegistry(t *testing.T, versions ...dependent) string {
 		indexed["maker"] = "soksak"
 		indexed["categories"] = []any{}
 		indexed["updated"] = "2026-11-28"
+		indexed["installs"] = 7
 		list = append(list, indexed)
 	}
-	files["index.json"] = jsonText(t, entry{"format": 3, "plugins": list, "sidecars": []any{worker}, "packs": []any{}, "revoked": revoked})
+	files["index.json"] = jsonText(t, entry{"format": 4, "plugins": list, "sidecars": []any{worker}, "packs": []any{}, "revoked": revoked})
 	registry := t.TempDir()
+	support.ServeGitHubReleases(t, registry)
 	writeTree(t, registry, files)
 	return registry
 }
@@ -1026,8 +1029,8 @@ func mismatchedIndex(t *testing.T) string {
 	result := support.PackRelease(t, dir, releases)
 	index := t.TempDir()
 	writeTree(t, index, map[string]string{
-		"index.json": `{"format": 3, "plugins": [{"id": "probe", "package": "@scope/plugin-probe", "name": "Probe", "description": "검사용 plugin.",
-			"license": "MIT", "repository": "https://example.invalid/probe", "maker": "soksak", "categories": [], "updated": "2026-11-28", "versions": [{"version": "0.2.0",
+		"index.json": `{"format": 4, "plugins": [{"id": "probe", "package": "@scope/plugin-probe", "name": "Probe", "description": "검사용 plugin.",
+			"license": "MIT", "repository": "https://github.com/soksak-app/probe", "maker": "soksak", "categories": [], "updated": "2026-11-28", "installs": 7, "versions": [{"version": "0.2.0",
 			"release": {"url": "file://` + result["release"] + `", "sha256": "` + result["sha256"] + `"},
 			"engines": {"soksak": "^0.0.2"}, "sidecars": {}, "plugins": {}}]}], "sidecars": [], "packs": [],
 			"revoked": {"plugins": [], "sidecars": []}}`,
@@ -1065,8 +1068,8 @@ func schemaOutsideSubsetIndex(t *testing.T) string {
 	t.Helper()
 	index := t.TempDir()
 	writeTree(t, index, map[string]string{
-		"index.json": `{"format": 3, "plugins": [{"id": "probe", "package": "@scope/plugin-probe", "name": "Probe", "description": "검사용 plugin.",
-			"license": "MIT", "repository": "https://example.invalid/probe", "maker": "soksak", "categories": [], "updated": "2026-11-28", "versions": [{"version": "0.2.0",
+		"index.json": `{"format": 4, "plugins": [{"id": "probe", "package": "@scope/plugin-probe", "name": "Probe", "description": "검사용 plugin.",
+			"license": "MIT", "repository": "https://github.com/soksak-app/probe", "maker": "soksak", "categories": [], "updated": "2026-11-28", "installs": 7, "versions": [{"version": "0.2.0",
 			"release": {"url": "file:///nonexistent/probe-0.2.0.tgz", "sha256": "` + strings.Repeat("0", 64) + `"},
 			"engines": {"soksak": "^0.0.2"}, "sidecars": {}, "plugins": {}}]}], "sidecars": [], "packs": [],
 			"revoked": {"plugins": [], "sidecars": []}}`,

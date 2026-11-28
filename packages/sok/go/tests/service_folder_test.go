@@ -22,6 +22,7 @@ func serviceFolderRegistry(t *testing.T, transports map[string]string) string {
 	}
 	releases := t.TempDir()
 	registry := t.TempDir()
+	support.ServeGitHubReleases(t, registry)
 	files := map[string]string{"revoked.json": `{"plugins": [], "sidecars": []}`}
 	for _, id := range []string{"one", "two"} {
 		sidecar := "@scope/sidecar-" + id
@@ -33,7 +34,7 @@ func serviceFolderRegistry(t *testing.T, transports map[string]string) string {
 		})
 		plugin := support.PackRelease(t, dir, releases)
 		files["plugins/"+id+".json"] = `{"id": "` + id + `", "package": "@scope/plugin-` + id + `", "name": "Probe", "description": "검사용 plugin.",
-			"license": "MIT", "repository": "https://example.invalid/` + id + `", "versions": [{"version": "1.0.0",
+			"license": "MIT", "repository": "https://github.com/soksak-app/` + id + `", "versions": [{"version": "1.0.0",
 			"release": {"url": "file://` + plugin["release"] + `", "sha256": "` + plugin["sha256"] + `"}, "engines": {"soksak": "^0.0.2"},
 			"sidecars": {"` + sidecar + `": "^0.1.0"}}]}`
 		transport := ""
@@ -47,7 +48,7 @@ func serviceFolderRegistry(t *testing.T, transports map[string]string) string {
 			"build/worker*": "binary " + id,
 		})
 		release := support.PackRelease(t, dir, releases)
-		files["sidecars/scope-sidecar-"+id+".json"] = `{"name": "` + sidecar + `", "repository": "https://example.invalid/` + id + `", "versions": [{"version": "0.1.0",
+		files["sidecars/scope-sidecar-"+id+".json"] = `{"name": "` + sidecar + `", "repository": "https://github.com/soksak-app/` + id + `", "versions": [{"version": "0.1.0",
 			"protocol": 1, "releases": {"` + platform + `": {"url": "file://` + release["release"] + `", "sha256": "` + release["sha256"] + `"}}}]}`
 	}
 	writeTree(t, registry, files)
