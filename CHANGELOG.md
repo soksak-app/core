@@ -12,6 +12,7 @@
 - F1250-3-9: The mygo workspace sidebar group draws the shortcut line of the design under its box, with each key from `shortcuts.json` in a key box.
 
 - F1290-5-1-12: A setup part shows its state as a badge in the tone of the state table: ok, warn, err or neutral.
+- F1217-17-29: The look preview cards draw the design's card rules on both hosts: bg0 container, bg1 card with line2 border, line head rule, fg2 head and body text, and the head in the mono font of the font setting at 11.5 px at the base size.
 - F1239-8-6-2-1: The inside-disabled step opacity of the Stepper is the declared token set-step-in-disabled-opacity, not a literal in settings.css.
 - F1217-18-9-8: The default states of the nav item, the off segment choice, the step button, the ghost button and the theme name draw fg2.
 

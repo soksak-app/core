@@ -1,0 +1,37 @@
+// The preview cards of the look page take the design's card rules: the head is 28 px high with a 7 px dot in the rail
+// accent, its 11.5 px mono text scales with the text size and is fg2, the head rule and the card border are the line tokens,
+// the card is bg1 and the body is fg2 (settings-36 11.html, .card, .card-h, .card-b; docs/spec/settings.md#look).
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+import { fileURLToPath } from "node:url";
+
+const css = readFileSync(fileURLToPath(new URL("../settings.css", import.meta.url)), "utf8");
+
+/** The declarations of the first rule whose selector is the given text. */
+function declarationsOf(selector) {
+  const start = css.indexOf(`${selector} {`);
+  assert.notEqual(start, -1, `no rule for ${selector}`);
+  return css.slice(start, css.indexOf("}", start));
+}
+
+test("the preview head is the mono text of the card head, 11.5 px at the base size, in fg2", () => {
+  const head = declarationsOf(".set-preview__head");
+  assert.match(head, /font-family:\s*var\(--set-preview-font\)/, "the head font is the mono font of the font setting");
+  assert.match(head, /font-size:\s*calc\(var\(--size\)\s*\*\s*var\(--set-preview-head-text-at-base\)\s*\/\s*var\(--text-base\)\)/, "the head size scales from the text size");
+  assert.match(head, /color:\s*var\(--fg2\)/, "the head text is the fg2 token");
+  assert.match(head, /border-bottom:\s*var\(--bw\) solid var\(--line\)/, "the head rule is the line token");
+});
+
+test("the preview card is bg1 with the line2 border, and the body is fg2", () => {
+  const card = declarationsOf(".set-preview__card");
+  assert.match(card, /background:\s*var\(--bg1\)/, "the card background is bg1");
+  assert.match(card, /border:\s*var\(--bw\) solid var\(--line2\)/, "the card border is the line2 token");
+  assert.match(declarationsOf(".set-preview__body"), /color:\s*var\(--fg2\)/, "the body text is the fg2 token");
+});
+
+test("the preview head dot stays the rail accent at 7 px", () => {
+  const dot = declarationsOf(".set-preview__head::before");
+  assert.match(dot, /background:\s*var\(--rail\)/, "the dot is the rail accent");
+  assert.match(dot, /width:\s*var\(--set-preview-dot\)/, "the dot is the declared dot size");
+});

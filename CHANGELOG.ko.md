@@ -12,6 +12,7 @@
 - F1250-3-9: mygo 작업 공간 사이드바 묶음이 상자 아래에 디자인의 단축키 줄을 그리며, 각 키는 `shortcuts.json`에서 읽어 key box에 넣는다.
 
 - F1290-5-1-12: 설치 part의 상태를 상태 표의 톤을 따르는 배지로 그린다: ok, warn, err 또는 neutral.
+- F1217-17-29: 모양 미리보기 카드가 두 호스트에서 디자인의 카드 규칙을 따른다. 바깥 틀은 bg0, 카드는 bg1과 line2 테두리, 머리 구분선은 line, 머리와 본문 글자는 fg2, 머리 글자는 글꼴 설정의 고정폭 글꼴로 기준 크기 11.5 px이다.
 - F1239-8-6-2-1: 비활성 Stepper 안 step의 불투명도는 settings.css의 literal이 아니라 선언된 토큰 set-step-in-disabled-opacity다.
 - F1217-18-9-8: nav 항목, 꺼진 segment 선택, step 버튼, ghost 버튼, 테마 이름의 기본 상태가 fg2로 그려진다.
 

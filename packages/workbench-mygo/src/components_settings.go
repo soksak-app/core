@@ -653,6 +653,53 @@ func (s *Shell) drawSettingsBody(c *ui.Context, model *settingsModel, width floa
 // this drawing, and the groups stand set-grp-gap apart, the last one without the gap under it (docs/spec/settings.md#pages).
 // drawPreview draws the cards of the look preview with the applied values, as .set-preview draws them: two cards side by side, each with
 // a head that holds a dot and its name, and a body in the font of the settings (docs/spec/settings.md#pages).
+// previewLook is the colors and the head text of the preview cards, as the palette and the size setting give them
+// (docs/spec/settings.md#look).
+type previewLook struct {
+	HeadFont                                                   string
+	HeadSize                                                   float32
+	HeadColor, HeadRule, CardBackground, CardBorder, BodyColor ui.Color
+	Background, Border                                         ui.Color
+}
+
+// previewLookOf returns the preview colors of the palette with the head font stack and the head text size given.
+func previewLookOf(p Palette, headFont string, headSize float32) previewLook {
+	return previewLook{HeadFont: headFont, HeadSize: headSize, HeadColor: p.Fg2, HeadRule: p.Line, CardBackground: p.Bg1,
+		CardBorder: p.Line2, BodyColor: p.Fg2, Background: p.Bg0, Border: p.Line}
+}
+
+// previewLook returns the look of the preview cards of the shell.
+func (s *Shell) previewLook() previewLook {
+	return previewLookOf(s.palette, s.previewHeadFont(), s.previewHeadSize())
+}
+
+// previewHeadFont is the stack of the mono font of the font setting: the setting itself when it is a mono font, else mono-system.
+func (s *Shell) previewHeadFont() string {
+	stack, ok := s.settings.Catalog.FontStack(monoPreviewFont(s.settings.Value("font").(string)))
+	if !ok {
+		panic("the mono font of the preview has no stack in the catalog")
+	}
+	return stack
+}
+
+// previewHeadSize is the head text size of the preview cards, scaled from the size setting.
+func (s *Shell) previewHeadSize() float32 {
+	return headTextSize(float32(s.settings.Value("size").(float64)), s.metrics.previewHeadAtBase, s.metrics.textBase)
+}
+
+// monoPreviewFont returns the font id of the preview head: the font setting when it names a mono font, else mono-system.
+func monoPreviewFont(font string) string {
+	if strings.HasPrefix(font, "mono-") {
+		return font
+	}
+	return "mono-system"
+}
+
+// headTextSize scales the head text size of the preview from its size at the base text size.
+func headTextSize(size, atBase, base float32) float32 {
+	return size * atBase / base
+}
+
 func (s *Shell) drawPreview(c *ui.Context) {
 	half := s.palette.HalfGap()
 	bw := s.palette.BorderWidth
@@ -672,19 +719,20 @@ func (s *Shell) drawPreview(c *ui.Context) {
 	if !ok {
 		panic("the font of the settings has no stack in the catalog")
 	}
+	look := s.previewLook()
 	card := func(name, body string) {
-		ui.Column(c).Grow(1).MinWidth(0).Border(bw, s.palette.Edge).Radius(radius).Background(s.palette.Card).Clip().Children(func() {
+		ui.Column(c).Grow(1).MinWidth(0).Border(bw, look.CardBorder).Radius(radius).Background(look.CardBackground).Clip().Children(func() {
 			ui.Row(c).FillWidth().Height(headH).Gap(headGap).Padding(0, headPad, 0, headPad).Children(func() {
 				ui.Box(c).Size(dot, dot).Radius(dot / 2).Background(s.palette.Rail).AlignSelf(ui.Center)
-				ui.Text(c, name).FontSize(s.textSmall()).TextColor(s.palette.Muted).AlignSelf(ui.Center)
+				ui.Text(c, name).Font(look.HeadFont).FontSize(look.HeadSize).TextColor(look.HeadColor).AlignSelf(ui.Center)
 			})
-			ui.Box(c).FillWidth().Height(bw).Background(s.palette.Edge)
+			ui.Box(c).FillWidth().Height(bw).Background(look.HeadRule)
 			ui.Column(c).FillWidth().Padding(padY, padX, padY, padX).Children(func() {
-				ui.Text(c, body).Font(font).FontSize(size).LineHeight(float32(lineHeight)).TextColor(s.palette.Fg)
+				ui.Text(c, body).Font(font).FontSize(size).LineHeight(float32(lineHeight)).TextColor(look.BodyColor)
 			})
 		})
 	}
-	ui.Row(c).FillWidth().Gap(2*half).Padding(2*half, 2*half, 2*half, 2*half).Background(s.palette.Bg).Border(bw, s.palette.Edge).Radius(radius).Children(func() {
+	ui.Row(c).FillWidth().Gap(2*half).Padding(2*half, 2*half, 2*half, 2*half).Background(look.Background).Border(bw, look.Border).Radius(radius).Children(func() {
 		card("터미널", "~/project $ claude")
 		card("브라우저", "GET /settings   200")
 	})

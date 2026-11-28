@@ -136,6 +136,8 @@ type metrics struct {
 	setTextSm float32
 
 	headH, footH, spaceTabH, actW, actH, actIcon, noticeDot, activityIconEm, activityGapEm, activityStroke, tabsGap, tabsPad, barTabGap, barTabMaxW, tabMaxW, tabPeekW, tabMinW, tabGrabW float32
+	// previewHeadAtBase is the head text size of the preview cards at the base text size (set-preview-head-text-at-base of the declaration).
+	previewHeadAtBase float32
 	// The card head (.chrome of packages/workbench/app.css).
 	cardHeadGap, cardHeadPad, cardTabsGap, cardButton, cardIcon, cardActsGap, cardActsPad, cardActHalfOpacity, tabGap, tabPadY, tabPadX, tabXPad, tabXOpacity, iconStroke, groupFramePad, groupFrameRadius, disabledOpacity, buttonDisabledOpacity, noticeDotInset, radiusMiddleRatio, radiusSmallRatio, textSmallAtBase, textBase, chipSelMix, renameSelectionMix, insetMix, tabXHoverMix float32
 	// The toasts of the notice path (#toasts, .toast and .toast__more of packages/workbench/app.css): the top right position, the card width,
@@ -378,6 +380,7 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("r-xs-ratio", &m.radiusSmallRatio)
 	read("r-sm-ratio", &m.radiusMiddleRatio)
 	read("text-small-at-base", &m.textSmallAtBase)
+	read("set-preview-head-text-at-base", &m.previewHeadAtBase)
 	read("text-base", &m.textBase)
 	mix := func(name string, into *float32) {
 		value, ok := declared.Share(name)
