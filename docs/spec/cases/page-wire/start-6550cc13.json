@@ -1,0 +1,394 @@
+{
+  "name": "start-6550cc13",
+  "description": "The page start of the tests that compose it, written by PAGE_WIRE_RECORD.",
+  "replay": true,
+  "steps": [
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "snapshot"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "common": {},
+          "projects": [
+            {
+              "id": "project-retained-origin",
+              "root": "$root-project-retained-origin",
+              "identity": "1:1",
+              "title": "one",
+              "color": "#fff",
+              "named": 1,
+              "activeSpaceId": "spc-one",
+              "spaces": [
+                {
+                  "id": "spc-one",
+                  "title": "SPACE1",
+                  "layout": {
+                    "state": {
+                      "root": {
+                        "card": "main"
+                      },
+                      "name": "one"
+                    }
+                  }
+                },
+                {
+                  "id": "space-retained-origin",
+                  "title": "Hidden",
+                  "layout": {
+                    "state": {
+                      "root": {
+                        "card": "hidden-card",
+                        "data": {
+                          "activeId": "tab-retained-origin",
+                          "tabs": [
+                            {
+                              "id": "tab-retained-origin",
+                              "plugin": "retained-probe",
+                              "origin": {
+                                "directory": "/work/retained-source"
+                              },
+                              "role": null
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              ],
+              "settings": {}
+            }
+          ],
+          "pluginData": {},
+          "geometry": {
+            "x": 1,
+            "y": 2,
+            "width": 300,
+            "height": 200
+          },
+          "open": []
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "appearance"
+      }
+    },
+    {
+      "reply": {
+        "result": "$appearance"
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "tabState"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "notices"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "tabSessions"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": []
+      }
+    },
+    {
+      "call": {
+        "name": "projectFolder",
+        "payload": "$root-project-retained-origin"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "root": "/work/a",
+          "identity": "1:1"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "projectOpen",
+        "payload": {
+          "id": "project-retained-origin",
+          "root": "$root-project-retained-origin",
+          "separate": true,
+          "geometry": null
+        },
+        "cids": [
+          "$generated-1"
+        ]
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "local": true,
+          "staged": true
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "snapshot"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "common": {},
+          "projects": [
+            {
+              "id": "project-retained-origin",
+              "root": "$root-project-retained-origin",
+              "identity": "1:1",
+              "title": "one",
+              "color": "#fff",
+              "named": 1,
+              "activeSpaceId": "spc-one",
+              "spaces": [
+                {
+                  "id": "spc-one",
+                  "title": "SPACE1",
+                  "layout": {
+                    "state": {
+                      "root": {
+                        "card": "main"
+                      },
+                      "name": "one"
+                    }
+                  }
+                },
+                {
+                  "id": "space-retained-origin",
+                  "title": "Hidden",
+                  "layout": {
+                    "state": {
+                      "root": {
+                        "card": "hidden-card",
+                        "data": {
+                          "activeId": "tab-retained-origin",
+                          "tabs": [
+                            {
+                              "id": "tab-retained-origin",
+                              "plugin": "retained-probe",
+                              "origin": {
+                                "directory": "/work/retained-source"
+                              },
+                              "role": null
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              ],
+              "settings": {}
+            }
+          ],
+          "pluginData": {},
+          "geometry": {
+            "x": 1,
+            "y": 2,
+            "width": 300,
+            "height": 200
+          },
+          "open": []
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "projectShown",
+        "payload": {
+          "project": {
+            "id": "project-retained-origin",
+            "root": "$root-project-retained-origin",
+            "title": "one"
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "patch",
+          "id": "project-retained-origin",
+          "patch": {
+            "lastOpened": "<measured>"
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": true
+      }
+    },
+    {
+      "call": {
+        "name": "windowReady"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "patch",
+          "id": "project-retained-origin",
+          "patch": {
+            "spaces": [
+              {
+                "id": "spc-one",
+                "title": "SPACE1",
+                "layout": {
+                  "state": {
+                    "root": {
+                      "card": "main"
+                    },
+                    "name": "one"
+                  }
+                }
+              },
+              {
+                "id": "space-retained-origin",
+                "title": "Hidden",
+                "layout": {
+                  "state": {
+                    "root": {
+                      "card": "hidden-card",
+                      "data": {
+                        "activeId": "tab-retained-origin",
+                        "tabs": [
+                          {
+                            "id": "tab-retained-origin",
+                            "plugin": "retained-probe",
+                            "origin": {
+                              "directory": "/work/retained-source"
+                            },
+                            "role": null
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            ],
+            "activeSpaceId": "spc-one",
+            "named": 1
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": true
+      }
+    },
+    {
+      "call": {
+        "name": "windowState"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "x": 1,
+          "y": 2,
+          "width": 300,
+          "height": 200
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "patch",
+          "id": "project-retained-origin",
+          "patch": {
+            "geometry": {
+              "x": 1,
+              "y": 2,
+              "width": 300,
+              "height": 200
+            }
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": true
+      }
+    }
+  ],
+  "variables": {
+    "generated-1": {
+      "type": "string",
+      "example": "p3f62fd4a-22cb-45a9-8bdb-3366452bac7b.24",
+      "source": "page"
+    },
+    "root-project-retained-origin": {
+      "type": "string",
+      "example": "/work/one",
+      "source": "page"
+    },
+    "appearance": {
+      "type": "object",
+      "example": {
+        "mode": "light"
+      },
+      "source": "host"
+    }
+  }
+}
