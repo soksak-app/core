@@ -5,6 +5,7 @@ import test from "node:test";
 import { EXPOSURE_ERRORS } from "@soksak/plugin-api";
 import { selectPageWire } from "@soksak/runtime";
 import { startSettingsTab, openSettingsTab } from "./support/settings-tab-window.mjs";
+import { setupChangeReply, setupInstallReply, setupStateSequence } from "./support/plugin-catalog.mjs";
 
 /** Settles the reads and the draws that a command or the showing started. */
 const settled = () => new Promise((resolve) => setImmediate(resolve));
@@ -28,6 +29,10 @@ test("changing the desired PATH setup sends the selected value and publishes the
 
 test("the agent page reads the parts when it shows, shows the PATH preference, and runs the setup commands", { timeout: 10000 }, async (t) => {
   const wire = selectPageWire("setup-parts-settings-settings-setup");
+  // The setup parts are declared by the catalog module (support/plugin-catalog.mjs), in the order of the reads and the commands.
+  wire.declareReply("setupState", setupStateSequence);
+  wire.declareReply("setupInstall", setupInstallReply);
+  wire.declareReply("setupChange", setupChangeReply);
   const ctx = await startSettingsTab(t, { connect: false });
   const { installSetupExposure } = await import("../setup-exposure.js");
   const shown = [];
