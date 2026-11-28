@@ -1138,8 +1138,13 @@ func (s *Shell) drawTextControl(c *ui.Context, control *SettingsControl) {
 		s.binder.Control(c, control.Name, control.Command.Name, key)
 		// The field fills the width of its column at the input height. The basis of a plain field is its width in a row, so in this
 		// column the field takes the input height as its basis, and a long maximum length does not make it tall.
-		height := s.readSettingsPane().fieldH
+		pane := s.readSettingsPane()
+		height := pane.fieldH
 		field := s.settingsPlain().field(c, s.binder.Bound(ui.TextInputBase(c, &value), control.Name)).Label(key).Placeholder(control.Label).FillWidth().Basis(height).Height(height)
+		// The field takes the look of .set-input: the page background and the edge of the theme, set-input-pad at each side, the set-r
+		// corner and the set-text size, not the fixed colors of the plain controls (docs/spec/settings.md#controls).
+		field.Padding(0, pane.inputPadX, 0, pane.inputPadX).Border(s.palette.BorderWidth, s.palette.Edge).Radius(pane.inputR).Background(s.palette.Bg).
+			TextColor(s.palette.Fg).PlaceholderColor(s.palette.Muted).FontSize(s.settingsText("set-text"))
 		if control.mono {
 			// An address field draws its text in the mono font at set-text-sm (.set-input--mono).
 			field.Font(s.settingsMono()).FontSize(s.settingsText("set-text-sm"))
