@@ -258,10 +258,11 @@ func setHeader(c *ui.Context, metrics SidebarMetrics, border ui.Color, children 
 		BorderWidth(0, 0, metrics.BorderWidth, 0).BorderColor(border).Children(children)
 }
 
-// headNumber draws the place of a sidebar in the set of the window, counted from 1, as the status of the head.
+// headNumber draws the place of a sidebar in the set of the window, counted from 1, in weight 600 as the badge of the design
+// (docs/spec/external-sidebars.md#sidebar-head-and-edge).
 func headNumber(c *ui.Context, binder *Binder, frame SidebarFrame, metrics SidebarMetrics, color ui.Color) {
 	ui.Row(binder.Name(c, "core.sidebar.head", frame.Sidebar)).AlignItems(ui.Center).Role(ui.RoleStatus).Label(frame.Status).Children(func() {
-		ui.Text(c, strconv.Itoa(frame.Number)).SingleLine().FontSize(metrics.StatusText).TextColor(color)
+		ui.Text(c, strconv.Itoa(frame.Number)).SingleLine().FontSize(metrics.StatusText).FontWeight(600).TextColor(color)
 	})
 }
 

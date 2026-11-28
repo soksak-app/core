@@ -3,6 +3,7 @@
 package workbench_test
 
 import (
+	"image/color"
 	"slices"
 	"testing"
 
@@ -47,6 +48,27 @@ func TestTheHeadOfAWindowSidebarShowsItsPlacementNumber(t *testing.T) {
 	if text := element(t, f.tester, "core.sidebar.head", "right").Text; text != "1" {
 		t.Fatalf("the head of the right sidebar shows %q, want its place 1", text)
 	}
+}
+
+// The order number of the head is drawn in the text color fg, as the design shows the badge (docs/spec/external-sidebars.md#sidebar-head-and-edge).
+func TestTheHeadNumberIsDrawnInTheTextColor(t *testing.T) {
+	f, _ := surfaceShellOf(t, sidebarsInstalled)
+	f.run("core.settings.theme", map[string]any{"name": "midnight", "mode": "dark"})
+	f.settle()
+	fg := themeToken(t, "midnight", "dark", "fg")
+	box := element(t, f.tester, "core.sidebar.head", "left").Bounds
+	near := func(a, b color.RGBA) bool {
+		d := func(x, y uint8) bool { return int(x)-int(y) < 24 && int(y)-int(x) < 24 }
+		return d(a.R, b.R) && d(a.G, b.G) && d(a.B, b.B)
+	}
+	for y := box.Y; y < box.Y+box.H; y++ {
+		for x := box.X; x < box.X+box.W; x++ {
+			if near(f.pixelOf(x, y), fg) {
+				return
+			}
+		}
+	}
+	t.Fatalf("no pixel of the head number of the left sidebar is the text color %v", fg)
 }
 
 // The × of the head shows while the pointer is over its sidebar, and it turns the sidebar off.

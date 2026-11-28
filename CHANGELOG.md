@@ -6,6 +6,7 @@
 ## 2026-11-28
 - F1290-22-2: A pinned row of the web project home shows its removal button, as the design launcher does.
 - F1336-15: The exposure check test lists the two Go copies of the sok package that the check declares.
+- F1290-14-4e: The mygo head position number of a window sidebar is drawn in the text color at weight 600, as the order badge of the design.
 - F1290-5-1: The web settings frame takes the design values of the page head, pane, settings tab, menu item and dot, and the new metrics of `workbench.json` hold them.
 - F1290-22-1: The web project home draws the hover background of an unselected row, as the design launcher does.
 - F1290-5-1: The web settings frame takes the design values of the page head, pane, settings tab, menu item and dot, and the new metrics of `workbench.json` hold them. The mygo settings pane takes the design top and side padding.

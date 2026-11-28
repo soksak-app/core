@@ -50,7 +50,7 @@ SOKSAK 로고는 모든 화면에서 제목줄의 첫 element `core.chrome.proje
 
 ## 사이드바 머리와 가장자리
 
-그려진 각 창 사이드바의 머리는 사이드바의 맨 위 줄이며, 세트 아래에서 끝난다. 머리는 왼쪽부터 자기 변이 배치 순서에서 차지하는 위치(`sidebarOrder`에서 1부터 센 변의 번호, element `core.sidebar.head`가 텍스트로 가진다), 보이는 세트의 이름, 그 세트의 배치 배지 `탭` 또는 `목록`, 오른쪽의 × 버튼을 보인다. 세트가 없으면 변 이름(왼쪽, 오른쪽, 위, 아래)을 보이고 배지는 없다. 포인터가 사이드바 위에 있거나 사이드바에 포커스가 있으면 × 버튼이 보인다. 이 버튼은 element `core.sidebar.fold`이며, 변의 적용 값이 나온 범위로 `core.settings.change {key: <side>, value: false, scope}`를 실행한다.
+그려진 각 창 사이드바의 머리는 사이드바의 맨 위 줄이며, 세트 아래에서 끝난다. 머리는 왼쪽부터 자기 변이 배치 순서에서 차지하는 위치(`sidebarOrder`에서 1부터 센 변의 번호, element `core.sidebar.head`가 텍스트로 가지며 글자색과 굵기 600으로 그린다), 보이는 세트의 이름, 그 세트의 배치 배지 `탭` 또는 `목록`, 오른쪽의 × 버튼을 보인다. 세트가 없으면 변 이름(왼쪽, 오른쪽, 위, 아래)을 보이고 배지는 없다. 포인터가 사이드바 위에 있거나 사이드바에 포커스가 있으면 × 버튼이 보인다. 이 버튼은 element `core.sidebar.fold`이며, 변의 적용 값이 나온 범위로 `core.settings.change {key: <side>, value: false, scope}`를 실행한다.
 
 설정된 선택이 있는 변이 꺼져 있으면, 포인터가 사이드바가 놓일 가장자리 위에 있을 때 `+ <side>` 버튼을 보인다. 변의 이름은 왼쪽, 오른쪽, 위, 아래다. 버튼은 `core.settings.change {key: <side>, value: true, scope}`를 실행한다. 이는 변 스위치의 명령이며, 범위는 그 변의 범위다. Element는 `core.sidebar.edge`이며, 구현이 이 버튼과 함께 선언한다.
 
