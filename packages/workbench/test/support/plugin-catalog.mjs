@@ -193,3 +193,132 @@ export const pluginsStateBrowse = {
     }
   }
 };
+
+// shared: the setup parts of the settings agent page, copied from the shared case setup-parts-settings at 1d0e832fd. Its paths and parts
+// are scenario values of the setup, which no e2e fixture carries. setupState is read three times in that case, in the order of the calls:
+// the parts before the install, the parts after the change of the path, and the parts after the install ended with an error.
+/** The replies of setupState in the order of the reads: before the install, after the path change, and after the install ended. */
+export const setupStateSequence = [
+  {
+    "result": {
+      "parts": [
+        {
+          "part": "path",
+          "file": "/Users/person/.local/bin/sok",
+          "enabled": true,
+          "state": "missing",
+          "step": "",
+          "reason": "absent"
+        },
+        {
+          "part": "skill",
+          "file": "/Users/person/.claude/skills/soksak/SKILL.md",
+          "state": "missing",
+          "step": "/Applications/soksak.app/Contents/MacOS/sok skill install",
+          "reason": "differs"
+        },
+        {
+          "part": "mcp",
+          "file": "/Users/person/.claude.json",
+          "state": "missing",
+          "step": "/Applications/soksak.app/Contents/MacOS/sok mcp install",
+          "reason": "absent"
+        },
+        {
+          "part": "hook",
+          "file": "/Users/person/.claude/settings.json",
+          "state": "missing",
+          "step": "/Applications/soksak.app/Contents/MacOS/sok setup install hook",
+          "reason": "absent"
+        }
+      ]
+    }
+  },
+  {
+    "result": {
+      "parts": [
+        {
+          "part": "skill",
+          "file": "/Users/person/.claude/skills/soksak/SKILL.md",
+          "state": "error",
+          "step": "/Applications/soksak.app/Contents/MacOS/sok skill install",
+          "error": "read /Users/person/.claude/skills/soksak/SKILL.md: permission denied"
+        }
+      ]
+    }
+  },
+  {
+    "result": {
+      "parts": []
+    }
+  }
+];
+/** The reply of setupInstall of the skill and mcp parts. */
+export const setupInstallReply = {
+  "result": {
+    "parts": [
+      {
+        "part": "path",
+        "file": "/Users/person/.local/bin/sok",
+        "enabled": true,
+        "state": "missing",
+        "step": "",
+        "reason": "absent",
+        "changed": false
+      },
+      {
+        "part": "skill",
+        "file": "/Users/person/.claude/skills/soksak/SKILL.md",
+        "state": "ok",
+        "step": "/Applications/soksak.app/Contents/MacOS/sok skill install",
+        "changed": true
+      },
+      {
+        "part": "mcp",
+        "file": "/Users/person/.claude.json",
+        "state": "ok",
+        "step": "/Applications/soksak.app/Contents/MacOS/sok mcp install",
+        "changed": true
+      },
+      {
+        "part": "hook",
+        "file": "/Users/person/.claude/settings.json",
+        "state": "ok",
+        "step": "/Applications/soksak.app/Contents/MacOS/sok setup install hook",
+        "changed": false
+      }
+    ]
+  }
+};
+/** The reply of setupChange of the path part. */
+export const setupChangeReply = {
+  "result": {
+    "parts": [
+      {
+        "part": "path",
+        "file": "/Users/person/.local/bin/sok",
+        "enabled": false,
+        "state": "ok",
+        "step": ""
+      },
+      {
+        "part": "skill",
+        "file": "/Users/person/.claude/skills/soksak/SKILL.md",
+        "state": "ok",
+        "step": "/Applications/soksak.app/Contents/MacOS/sok skill install"
+      },
+      {
+        "part": "mcp",
+        "file": "/Users/person/.claude.json",
+        "state": "ok",
+        "step": "/Applications/soksak.app/Contents/MacOS/sok mcp install"
+      },
+      {
+        "part": "hook",
+        "file": "/Users/person/.claude/settings.json",
+        "state": "ok",
+        "step": "/Applications/soksak.app/Contents/MacOS/sok setup install hook"
+      }
+    ]
+  }
+};
