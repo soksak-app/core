@@ -93,7 +93,7 @@ func (s *Shell) drawHomeNoRows(c *ui.Context) {
 	ui.Row(s.binder.Name(c, "core.home.path", "")).Role(ui.RoleGroup).FillWidth().Gap(m.homeEmptyGap).AlignItems(ui.Center).
 		Padding(m.homeEmptyPadY, m.homeEmptyPadX, m.homeEmptyPadY, m.homeEmptyPadX).
 		Radius(s.radiusSmall()).Border(s.palette.BorderWidth, s.palette.Edge).Children(func() {
-		ui.Text(c, "이 경로를 프로젝트로 연다:").LineHeight(m.lineHeight).FontSize(m.setText).TextColor(s.palette.Fg)
+		ui.Text(c, "이 경로를 프로젝트로 연다:").LineHeight(m.lineHeight).FontSize(m.setText).TextColor(s.homeHintColor())
 		ui.Text(c, query).SingleLine().Ellipsis("…").Font(debugMonoFont).LineHeight(m.lineHeight).FontSize(m.setText).TextColor(s.palette.Muted).FillWidth()
 		s.uiButton(c, s.binder.Press(c, "core.home.path", "core.home.open-path", query, map[string]any{"path": query}), "열기", true)
 	})
@@ -310,4 +310,9 @@ func (s *Shell) drawHomeKeyLine(c *ui.Context) {
 	ui.Row(c).FillWidth().PaddingX(m.space4).PaddingY(m.space2).Children(func() {
 		s.drawHomeKeys(c)
 	})
+}
+
+// homeHintColor is the colour of the text that asks for the path of the launcher row (settings-36 11.html, .ln-empty).
+func (s *Shell) homeHintColor() ui.Color {
+	return s.palette.Fg2
 }

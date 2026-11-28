@@ -18,6 +18,7 @@
 - F1250-4-6-1: The mygo mono font test measures each field inside the settings pane and scrolls the pane to the fields below its bottom.
 - F1217-17-9-12-1: A registry entry whose update date is not YYYY-MM-DD refuses the plugin rows, and a test pins the refusal.
 - F1345: A view test with a missing fixture no longer hangs: the fixture is read before the main-thread step, so its failure ends the test.
+- F1217-18-9-2: The launcher path hint of mygo draws its text in the fg2 token, as the design's `.ln-empty` does.
 - F1339: The section references of the checklists, the changelogs and the plugin specification name existing anchors, and a reference followed by a Korean particle is a code span, which the document check of the kit requires.
 
 - F1340: The mygo settings pane keeps the position that the wheel gives a plugin page; only a group that `core.settings-tab.nav` names is scrolled into view.

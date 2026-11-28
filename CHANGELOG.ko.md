@@ -18,6 +18,7 @@
 - F1250-4-6-1: mygo mono font test는 각 field를 설정 창 안에서 재고, 창 아래 밖에 있는 field까지 창을 scroll한다.
 - F1217-17-9-12-1: 업데이트 날짜가 YYYY-MM-DD가 아닌 레지스트리 항목은 플러그인 행을 거부하며, 테스트가 그 거부를 고정한다.
 - F1345: 픽스처가 없는 view 테스트가 더 이상 멈추지 않는다. 픽스처는 main 스레드 step 전에 읽으므로 그 실패는 테스트를 끝낸다.
+- F1217-18-9-2: mygo 프로젝트 home의 경로 안내 글은 디자인의 `.ln-empty`처럼 fg2 token으로 그린다.
 - F1339: checklist, changelog, plugin specification의 section 참조는 있는 anchor를 가리키고, 뒤에 한국어 조사가 붙는 참조는 code span이다. kit의 문서 검사가 이를 요구한다.
 
 - F1340: mygo 설정 창은 wheel이 plugin 페이지에 준 위치를 유지한다. `core.settings-tab.nav`가 이름 지은 group만 보이게 scroll한다.
