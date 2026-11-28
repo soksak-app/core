@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import { cargoCommand } from '@soksak/window-check/cargo.mjs';
-import { auditDeclarations, auditHostContract, parseContractCases, GO_RUNS, RUST_RUNS, groupResults, goTestSourceFilesForRun, harnessLessTestFiles, parseDeclarations, runRustRuns, selectRustDeclarations, uncoveredCases, e2eDeclarationErrors } from '../test-hosts.mjs';
+import { auditDeclarations, auditHostContract, parseContractCases, staticCheck, GO_RUNS, RUST_RUNS, groupResults, goTestSourceFilesForRun, harnessLessTestFiles, parseDeclarations, runRustRuns, selectRustDeclarations, uncoveredCases, e2eDeclarationErrors } from '../test-hosts.mjs';
 
 const SPEC = `# Hosts
 
@@ -681,4 +681,22 @@ test('the Rust runs name their hosts: the library and sok runs serve tauriv2 and
   for (const shared of ['soksak-host', 'soksak-sok']) {
     assert.ok(byHost('tauriv2').includes(shared) && byHost('gpuikit').includes(shared), `${shared} serves both Rust hosts`);
   }
+});
+
+test('the static check lists the declared contract cases of every host without building a Rust target', { timeout: 60000 }, async () => {
+  const saved = process.env.CARGO;
+  // A CARGO that is no executable file makes every start of cargo fail, so the check passes only when it starts no cargo.
+  process.env.CARGO = fileURLToPath(new URL('./no-cargo-for-static-check', import.meta.url));
+  let output = '';
+  try {
+    const cases = parseContractCases(readFileSync(fileURLToPath(new URL('../../docs/spec/host-contract.md', import.meta.url)), 'utf8'));
+    await staticCheck(cases, (line) => { output += `${line}\n`; });
+  } finally {
+    if (saved === undefined) delete process.env.CARGO;
+    else process.env.CARGO = saved;
+  }
+  for (const host of ['wailsv3', 'tauriv2', 'mygo', 'gpuikit']) {
+    assert.match(output, new RegExp(`${host}: \\d+ of \\d+ contract cases declared`));
+  }
+  assert.doesNotMatch(output, /DISK after/);
 });

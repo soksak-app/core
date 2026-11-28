@@ -5,6 +5,7 @@
 
 ## 2026-11-29
 - F1334-8: The recorded `core.grid` value of the status value cases follows the design `.ptabs` padding of the space strip (`space-tabs-pad-y`, 4px, #F1290-11-1-14), which moved the plane by 5 px.
+- F1589: The static host contract check lists the declared contract cases from the test sources and starts no cargo or build.
 - F1587: The Makefile recipe tests run rustup from the CARGO_HOME bin folder, where rustup is installed, and not by its bare name on PATH.
 - F1584: The readiness-wait tests of agent-layout-ready remove their temporary folders when they end, so the runner no longer reports them as left.
 - F1588: The browse chips take the design's surface, accent, text and mono count, and the sort select has its design width of 150px, from chrome tokens of workbench.json.

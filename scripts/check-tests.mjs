@@ -21599,6 +21599,17 @@ const FEATURE_LINKS = [
     expected: "The agent page of a machine without agent folders reads an empty list of setup parts, draws no setup row and shows no error.",
     levels: ["unit"],
   },
+  {
+    id: "F1589",
+    implementation: [
+      { file: "scripts/test-hosts.mjs", symbol: "export function staticCheck(cases, write) {" },
+    ],
+    tests: [
+      { file: "scripts/test/test-hosts.test.mjs", id: "the static check lists the declared contract cases of every host without building a Rust target" },
+    ],
+    expected: "The static host contract check lists the declared contract cases of each host from the test sources and starts no cargo and no build.",
+    levels: ["unit"],
+  },
 ];
 
 // Generated output is checked for agreement with its source and is not counted as an independent implementation.

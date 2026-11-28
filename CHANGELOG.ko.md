@@ -5,6 +5,7 @@
 
 ## 2026-11-29
 - F1334-8: 상태 값 case의 기록된 `core.grid` 값은 디자인 `.ptabs`의 space 줄 패딩을 따른다(`space-tabs-pad-y`, 4px, #F1290-11-1-14). 이 변경으로 plane이 5 px 움직였다.
+- F1589: 정적 host 계약 검사는 시험 원본에서 선언된 계약 사례를 나열하며, cargo나 빌드를 시작하지 않는다.
 - F1587: Makefile recipe 시험은 rustup을 이름만으로 PATH에서 찾지 않고, rustup이 설치된 CARGO_HOME bin 폴더에서 실행한다.
 - F1584: agent-layout-ready의 readiness 대기 시험은 끝날 때 임시 폴더를 지워서, runner가 남은 항목으로 보고하지 않는다.
 - F1588: 찾아보기 칩은 디자인의 바탕, 강조, 글자색과 mono 개수를 쓰고, 정렬 select는 디자인의 너비 150px를 가진다. 값은 workbench.json의 chrome 토큰이다.

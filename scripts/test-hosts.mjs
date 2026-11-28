@@ -2,11 +2,11 @@
 //
 // The contract cases are defined by the "Contract cases" table of docs/spec/host-contract.md. The test function of each host declares the case it runs with the line
 // `// contract: <id>[, <id>]` right above it. The dynamic check runs the tests of each host in the default, diagnostics and development
-// configurations and judges from the results whether the declared tests ran and passed. The static check builds and lists the current-target
-// Rust tests without executing test bodies. Neither check uses file names or counts to infer coverage.
+// configurations and judges from the results whether the declared tests ran and passed. The static check lists the declared tests from the
+// sources without building or running anything. Neither check uses file names or counts to infer coverage.
 import { parseArgs } from 'node:util';
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync, readdirSync, realpathSync, statfsSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, realpathSync } from 'node:fs';
 import { isAbsolute, join, posix, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse as parseToml } from 'smol-toml';
@@ -649,31 +649,54 @@ function parseHostSources(name, rustItems = []) {
 }
 
 /** The static check builds and lists selected Rust tests but does not execute test bodies. */
-function checkDeclarations(cases, rustItems, rustFailures = []) {
-  const hosts = HOSTS.map((name) => {
-    const items = RUST_HOSTS.includes(name) ? rustItems.filter((item) => runHosts(item.run).includes(name)) : [];
-    return { name, ...parseHostSources(name, items), items };
-  });
-  for (const name of RUST_HOSTS) hosts.find((host) => host.name === name).errors.push(...rustFailures);
+function checkDeclarations(cases, hosts, write) {
   const { errors, declared } = auditDeclarations(cases, hosts);
   errors.push(...uncoveredCases(cases, declared));
   errors.push(...e2eDeclarationErrors(cases, (path) => existsSync(join(ROOT, path)) ? readFileSync(join(ROOT, path), 'utf8') : null));
   for (const host of hosts) {
     const required = [...cases.values()].filter((contract) => contract.hosts.includes(host.name)).length;
-    process.stdout.write(`${host.name}: ${declared.get(host.name).size} of ${required} contract cases declared; ${host.tests.length} tests\n`);
+    write(`${host.name}: ${declared.get(host.name).size} of ${required} contract cases declared; ${host.tests.length} tests\n`);
   }
   if (errors.length > 0) {
     process.stderr.write(`Host contract declarations failed: ${errors.length} issue(s)\n${errors.map((error) => `- ${error}`).join('\n')}\n`);
     return 1;
   }
-  process.stdout.write(`Host contract declarations passed: ${cases.size} contract cases\n`);
+  write(`Host contract declarations passed: ${cases.size} contract cases\n`);
   return 0;
 }
 
-/** The free space of the volume that holds `path`, in MB. */
-function freeMegabytes(path) {
-  const { bavail, bsize } = statfsSync(path);
-  return Math.floor((bavail * bsize) / 2 ** 20);
+/**
+ * The static check lists the contract cases that the test sources declare. It builds nothing and runs nothing: no cargo and no test
+ * binary starts, and the Go sources are listed by `go list`, which compiles nothing. A Rust test is declared by its source, so a test
+ * behind a cfg of another target is listed too; the dynamic check builds each target and judges whether each declared test ran.
+ */
+export function staticCheck(cases, write) {
+  const rust = staticRustDeclarations();
+  const hosts = HOSTS.map((name) => (RUST_HOSTS.includes(name)
+    ? { name, language: 'rust', tests: rust.tests.filter((test) => test.hosts.includes(name)), errors: rust.errors.filter((error) => error.hosts.includes(name)).map((error) => error.text), items: [] }
+    : { name, ...parseHostSources(name), items: [] }));
+  return checkDeclarations(cases, hosts, write);
+}
+
+/** The Rust test declarations of the sources, each with the hosts that the runs of its crate's package serve. */
+function staticRustDeclarations() {
+  const hostsOfOwner = new Map();
+  const hostsOf = (owner) => {
+    if (!hostsOfOwner.has(owner)) {
+      const { name } = parseToml(readFileSync(join(ROOT, owner, 'Cargo.toml'), 'utf8')).package;
+      hostsOfOwner.set(owner, [...new Set(RUST_RUNS.filter((run) => run.packageName === name).flatMap((run) => run.hosts))]);
+    }
+    return hostsOfOwner.get(owner);
+  };
+  const tests = [];
+  const errors = [];
+  for (const { file, owner, source, harnessLess } of rustSourceDeclarations()) {
+    const hosts = hostsOf(owner);
+    const parsed = parseDeclarations(source, 'rust', file, owner, { harnessLess });
+    tests.push(...parsed.tests.map((test) => ({ ...test, hosts })));
+    errors.push(...parsed.errors.map((text) => ({ text, hosts })));
+  }
+  return { tests, errors };
 }
 
 async function main(argv) {
@@ -687,16 +710,7 @@ async function main(argv) {
   if (values.host !== undefined && values.static) throw new Error('--host cannot be combined with --static');
   // --static checks declarations from the current compiler target. Rust test executables are built and listed, but never run;
   // each is removed once listed, so the seven runs hold one run of executables on the disk at a time.
-  if (values.static) {
-    const write = (line) => process.stdout.write(`${line}\n`);
-    const rustFound = [];
-    for (const run of RUST_RUNS) {
-      rustFound.push(await discoverRust({ ...run, cwd: ROOT, write, timeoutMs: TEST_TIMEOUT_MS, listOnly: true }));
-      write(`DISK after ${run.id}: ${freeMegabytes(ROOT)} MB free`);
-    }
-    const rustItems = rustFound.flatMap((entry) => entry.tests);
-    return checkDeclarations(cases, rustItems, rustFound.flatMap((entry) => entry.failures));
-  }
+  if (values.static) return staticCheck(cases, (line) => process.stdout.write(`${line}\n`));
   const write = (line) => process.stdout.write(`${line}\n`);
   const concurrency = Math.max(2, cpus().length - 2);
   const build = temporaryFolder('host-contract-');
