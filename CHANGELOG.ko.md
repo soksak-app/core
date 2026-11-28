@@ -11,6 +11,7 @@
 - F1353: 완료 항목 일곱 개의 check-tests 기능 링크가 각 fix가 바꾼 symbol과 테스트를 가리키고, plugin 설정 계약 행과 테스트 claim을 추가했다.
 - F1217-18-9-3: 프로젝트 탭을 누르면 열린 설정 탭이 작업 화면 뒤에 남고, 그때 칩은 비활성 테두리를 보인다. 설정 칩, 구분선, 도구 간격, 막대 오른쪽 여백은 두 host에서 workbench.json의 제목줄 key를 쓴다.
 ## 2026-11-28
+- F1290-12-12: 설정 입력 look은 components_settings.go의 settingsInput이 그려서 settings_draw.go는 look을 설정하지 않는다.
 - F1290-12-11: 경고와 오류 알림 줄의 톤 색은 noticeCardLine이 그려서 notice_center_draw.go는 look을 설정하지 않는다.
 - F1250-3-15: 찾기 결과의 Order 카드가 component OrderRow가 되어, `settings-sides.js`가 element를 만들지 않는다.
 - F1290-12-10: mygo 사이드바의 섹션 탭과 접기 hover는 컴포넌트 styleSectionTab과 styleFoldHover가 그려서 sidebar_screen.go는 look을 설정하지 않는다.

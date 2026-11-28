@@ -296,6 +296,17 @@ lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-rang
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F1290-12-12",
+    implementation: [
+      { file: "packages/workbench-mygo/src/components_settings.go", symbol: "func (s *Shell) settingsInput(" },
+    ],
+    tests: [
+      { file: "packages/workbench-mygo/src/look_setters_test.go", id: "TestPageFilesSetNoLookOfTheirOwn" },
+    ],
+    expected: "The page file of the settings tab sets no look: its input is drawn by the component settingsInput, and the check of page files passes for settings_draw.go.",
+    levels: ["unit"],
+  },
+  {
     id: "F1290-12-11",
     implementation: [
       { file: "packages/workbench-mygo/src/components_notice.go", symbol: "func noticeCardLine(" },
