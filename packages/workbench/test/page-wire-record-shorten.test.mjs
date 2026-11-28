@@ -1,37 +1,31 @@
-// A recording never shortens a case that the same run already recorded. The tests of one file that select the same case each write it, so
-// a later test that records fewer calls would overwrite the calls of an earlier one (docs/spec/cases/page-wire/README.md).
+// A case is the record of one test. A recording that a second test of the same run opens for a case file that the run already recorded
+// fails at its opening and writes nothing (docs/spec/cases/page-wire/README.md).
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import test from "node:test";
-import { fileURLToPath } from "node:url";
+import { openPageWire } from "./runtime/page-wire.js";
 
-const CASE = "host-chrome-presentation";
+const CASE = "one-test-record";
 
-// The child is a separate run: the test context of this run is not passed on, so the child runs its own tests.
-const childEnvironment = () => {
-  const { NODE_TEST_CONTEXT, ...rest } = process.env;
-  return rest;
-};
-const file = fileURLToPath(new URL(`../../../docs/spec/cases/page-wire/${CASE}.json`, import.meta.url));
-
-test("a recording of a case selected by several tests of one file keeps every step that the run recorded", () => {
-  const before = readFileSync(file, "utf8");
+test("a second test of one run that records a case the run already recorded fails at its opening and writes nothing", () => {
+  const directory = mkdtempSync(join(tmpdir(), "page-wire-record-"));
+  const file = join(directory, `${CASE}.json`);
+  const before = JSON.stringify({ name: CASE, description: "A case of the recorder test.", replay: true, steps: [] }, null, 2) + "\n";
+  writeFileSync(file, before);
+  const saved = process.env.PAGE_WIRE_RECORD;
+  process.env.PAGE_WIRE_RECORD = CASE;
   try {
-    // The child run records the case from each test that selects it; a refused shortening fails that test, and the run ends with a failure.
-    try {
-      execFileSync(process.execPath, ["--test", "--test-timeout=60000", "test/host-chrome.test.mjs"], {
-        cwd: fileURLToPath(new URL("..", import.meta.url)),
-        env: { ...childEnvironment(), PAGE_WIRE_RECORD: CASE },
-        stdio: "pipe",
-      });
-    } catch {
-      // A failed test of the child run is reported through the refused shortening below.
-    }
-    const after = JSON.parse(readFileSync(file, "utf8"));
-    assert.equal(after.steps.length >= JSON.parse(before).steps.length, true,
-      `${CASE} was shortened from ${JSON.parse(before).steps.length} to ${after.steps.length} steps by one recording run`);
+    const dir = pathToFileURL(`${directory}/`);
+    openPageWire(CASE, dir);
+    assert.throws(() => openPageWire(CASE, dir),
+      (error) => error.message.includes(`${CASE}: `) && error.message.includes("recorded by a second test of this run") && error.message.includes("record of one test"));
+    assert.equal(readFileSync(file, "utf8"), before);
   } finally {
-    writeFileSync(file, before);
+    if (saved === undefined) delete process.env.PAGE_WIRE_RECORD;
+    else process.env.PAGE_WIRE_RECORD = saved;
+    rmSync(directory, { recursive: true, force: true });
   }
 });
