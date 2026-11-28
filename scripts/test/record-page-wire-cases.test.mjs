@@ -197,6 +197,21 @@ test('a start case that a recording creates is reported as new-start-case, and t
   }
 });
 
+test('a case with no steps that a test file opens and does not drive is unchanged, and the run succeeds', () => {
+  const f = fixture({empty: {name: 'empty', description: 'd', replay: true, steps: []}});
+  writeFileSync(join(f.tests, 'quiet.test.mjs'), recordingFile({empty: {steps: [], undriven: true}}));
+  const report = join(f.root, 'batch.tsv');
+  try {
+    const result = run(['--cases', f.cases, '--tests', f.tests, '--report', report]);
+    assert.equal(result.status, 0, result.stderr);
+    const byCase = Object.fromEntries(rowsOf(report).slice(1).map((row) => [row[0], row]));
+    assert.equal(byCase.empty[3], 'unchanged');
+    assert.deepEqual(JSON.parse(readFileSync(join(f.cases, 'empty.json'), 'utf8')).steps, []);
+  } finally {
+    rmSync(f.root, {recursive: true, force: true});
+  }
+});
+
 test('a case that a test file opens but does not drive is not written, and is reported as not driven', () => {
   const same = [step('a', {x: 1}), reply({ok: true})];
   const f = fixture({

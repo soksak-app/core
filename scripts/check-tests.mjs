@@ -935,6 +935,18 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1487",
+    implementation: [
+      { file: "scripts/record-page-wire-cases.mjs", symbol: "function readRunList(list, casesDir) {" },
+    ],
+    tests: [
+      { file: "scripts/test/record-page-wire-cases.test.mjs", id: "a case with no steps that a test file opens and does not drive is unchanged, and the run succeeds" },
+      { file: "scripts/test/record-page-wire-cases.test.mjs", id: "a case that a test file opens but does not drive is not written, and is reported as not driven" },
+    ],
+    expected: "A committed case with no steps that a test opens and does not drive is unchanged, and a committed case with steps that no call drives is reported as not driven.",
+    levels: ["unit"],
+  },
+  {
     id: "F1472",
     implementation: [
       { file: "packages/workbench/test/runtime/page-wire.js", symbol: "export function openPageWire(name, directory = CASE_DIRECTORY) {" },
