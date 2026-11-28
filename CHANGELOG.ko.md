@@ -8,6 +8,7 @@
 
 - F1290-5-1-2: mygo 설정 페이지 head는 설명 아래 14 point에서 끝난다. 선언된 `set-head-pad-b`이며 web frame과 같다.
 - F1333-3: component sheet fixture의 comment가 영어이고, comment 검사가 통과한다.
+- F1217-17-11-3: mygo의 작업 공간 공용 되돌리기가 재정의된 사이드 전환도 사이드 link, sidebarOrder와 함께 되돌린다.
 - F1217-17-11-2: mygo의 재정의 되돌리기가 key와 함께 project 범위를 보낸다.
 - F1333-2: web workbench의 comment가 settings tab의 보이는 object를 element, command, key, specification anchor로 영어로 가리킨다.
 - F1250-3-3: web 작업 공간 페이지는 섹션을 `settingsPages`에서 그린다. 프로젝트 폴더는 자기 섹션이다.

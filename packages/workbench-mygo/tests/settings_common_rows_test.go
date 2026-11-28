@@ -170,3 +170,26 @@ func TestTheTitledResetOfAnOverrideRunsTheProjectScope(t *testing.T) {
 	}
 	t.Fatalf("the project tab has no titled reset")
 }
+
+// The one reset button of the workspace list resets every key of the list that the project overrides: the side switches, the
+// side links and sidebarOrder, as packages/workbench/settings-sides.js does (docs/spec/settings.md#scope-of-a-control).
+func TestTheWorkspaceResetCountsAnOverriddenSideSwitch(t *testing.T) {
+	f := openedShell(t)
+	f.click("core.chrome.settings", "")
+	f.run("core.settings.set", map[string]any{"patch": map[string]any{"top": true}, "scope": "project"})
+	f.run("core.settings-tab.nav", map[string]any{"page": "workspace"})
+	f.run("core.settings-tab.scope", map[string]any{"scope": "project"})
+	for _, control := range f.modal().Controls {
+		if control.Name != "core.settings-tab.reset" || control.Label != "alpha 값 지우기" {
+			continue
+		}
+		keys, _ := control.Command.Params["keys"].([]any)
+		for _, key := range keys {
+			if key == "top" {
+				return
+			}
+		}
+		t.Fatalf("the workspace reset %q has keys %v, want top among them", control.Label, keys)
+	}
+	t.Fatalf("the workspace list has no reset alpha 값 지우기 for an overridden side switch")
+}

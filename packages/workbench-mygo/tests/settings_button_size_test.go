@@ -13,7 +13,7 @@ func TestTheResetButtonOfTheWorkspaceListIsASmallButton(t *testing.T) {
 	f.run("core.settings.set", map[string]any{"patch": map[string]any{"sidebarOrder": []any{"top", "left", "right", "bottom"}}, "scope": "project"})
 	f.tester.SetSize(1200, 3200)
 	f.settle()
-	node, ok := exposedNode(f.tester.ElementTree(), "core.settings-tab.reset", "reset:sidebarOrder")
+	node, ok := exposedNode(f.tester.ElementTree(), "core.settings-tab.reset", "reset:top,sidebarOrder")
 	if !ok {
 		t.Fatalf("no reset button of the sidebar order; the texts are %q", f.tester.Texts())
 	}

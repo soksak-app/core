@@ -389,19 +389,21 @@ func TestTheProjectScopeResetsEachOverriddenSideSetting(t *testing.T) {
 	f.run("core.settings.set", map[string]any{"patch": map[string]any{"sets": common, "links": []any{map[string]any{"place": "left", "plugin": nil, "set": commonSetID}}}, "scope": "project"})
 	f.tester.SetSize(1200, 3200)
 	f.settle()
-	// The workspace list resets its overridden side links and sidebarOrder in one button with both keys (docs/spec/settings.md#order-rows).
-	if got := f.modal().keys("core.settings-tab.reset"); !slices.Equal(got, []string{"reset:top", "reset:links,sidebarOrder"}) {
+	// The workspace list resets its overridden side switches, side links and sidebarOrder in one button with all three kinds of key
+	// (docs/spec/settings.md#scope-of-a-control); the overridden switch top keeps its own reset mark too.
+	if got := f.modal().keys("core.settings-tab.reset"); !slices.Equal(got, []string{"reset:top", "reset:top,links,sidebarOrder"}) {
 		t.Fatalf("the reset marks are %q", got)
 	}
 	// Every reset mark stands inside the window, which is 1200 pt wide, so each one takes a press.
-	for _, key := range []string{"reset:top", "reset:links,sidebarOrder"} {
+	for _, key := range []string{"reset:top", "reset:top,links,sidebarOrder"} {
 		if node, _ := exposedNode(f.tester.ElementTree(), "core.settings-tab.reset", key); node.Bounds.X+node.Bounds.W > 1200 {
 			t.Fatalf("the reset mark %s stands at %+v, past the window", key, node.Bounds)
 		}
 	}
-	f.click("core.settings-tab.reset", "reset:links,sidebarOrder")
-	if got := f.modal().keys("core.settings-tab.reset"); !slices.Equal(got, []string{"reset:top"}) {
-		t.Fatalf("after the reset of the links and sidebarOrder the marks are %q", got)
+	f.click("core.settings-tab.reset", "reset:top,links,sidebarOrder")
+	// The reset covers the overridden switch top too, so no override and no reset mark remains.
+	if got := f.modal().keys("core.settings-tab.reset"); len(got) != 0 {
+		t.Fatalf("after the reset of top, links and sidebarOrder the marks are %q", got)
 	}
 }
 

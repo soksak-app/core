@@ -5,6 +5,8 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+
+	"github.com/soksak-app/core/packages/workbench-mygo/src/layout"
 )
 
 // The sidebar list of Workspace (docs/spec/settings.md#pages): one row per side in the order of sidebarOrder. Each row shows its
@@ -105,9 +107,15 @@ func (s *Shell) sideRows(b *settingsBuilder, list sideList, sets []StoredSet, li
 	}
 	var caption []*SettingsControl
 	if inProject && list.switches {
-		// The workspace list resets its overridden keys in one button (docs/spec/settings.md#order-rows).
+		// The workspace list resets its overridden keys in one button: the side switches, the side links and the order, as
+		// settings-sides.js does (docs/spec/settings.md#order-rows).
 		var overridden []string
-		for _, key := range []string{"links", list.order} {
+		var keys []string
+		for _, side := range layout.SidebarSides {
+			keys = append(keys, string(side))
+		}
+		keys = append(keys, "links", list.order)
+		for _, key := range keys {
 			if s.settings.Overridden(key) {
 				overridden = append(overridden, key)
 			}
