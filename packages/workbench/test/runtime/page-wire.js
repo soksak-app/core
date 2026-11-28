@@ -35,7 +35,9 @@ const WINDOW_MEMBERS = ["geometry", "open", "settingsError"];
 export const SHAPE = {
   // The reply that a test declares for a call of a recording, by its reply key (declareRecordedReply); undefined when none is declared.
   declaredReply(key) {
-    return declaredReplies.get(key);
+    const declared = declaredReplies.get(key);
+    if (declared?.sequence === undefined) return declared;
+    return declared.sequence.length > 0 ? declared.sequence.shift() : undefined;
   },
   subject: "page",
   identity: "name",
@@ -227,9 +229,12 @@ const declaredReplies = new Map();
 // The snapshots that the next snapshot calls of a recording answer, in the order of the calls (declareNextSnapshotReply).
 const declaredSnapshots = [];
 
-/** Declares the reply of each call of a recording whose reply key is `key` (the name, or the name with its discriminator). */
+/**
+ * Declares the reply of each call of a recording whose reply key is `key` (the name, or the name with its discriminator). An array declares
+ * a sequence: the calls with the key take its replies in order, and the calls after its last reply are answered by the host.
+ */
 export function declareRecordedReply(key, reply) {
-  declaredReplies.set(key, structuredClone(reply));
+  declaredReplies.set(key, Array.isArray(reply) ? { sequence: structuredClone(reply) } : structuredClone(reply));
 }
 
 function knownReplies() {
