@@ -19125,6 +19125,18 @@ const FEATURE_LINKS = [
     expected: "The settings tab draws its menu beside its content, and the wide rows of its pages take the whole width of the pane.",
     levels: ["unit"],
   },
+  {
+    id: "F1217-17-10-8",
+    implementation: [
+      { file: "packages/workbench/setup-parts.js", symbol: "export function createSetupParts({ host, changed, failed }) {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/settings-setup-empty-machine.test.mjs", id: "the agent page reads the empty list of setup parts and keeps core.setup empty" },
+      { file: "packages/workbench/test/settings-setup-empty-machine.test.mjs", id: "the agent page draws no setup row and shows no error for an empty list of parts" },
+    ],
+    expected: "The agent page of a machine without agent folders reads an empty list of setup parts, draws no setup row and shows no error.",
+    levels: ["unit"],
+  },
 ];
 
 // Generated output is checked for agreement with its source and is not counted as an independent implementation.

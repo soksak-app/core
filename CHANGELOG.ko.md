@@ -671,6 +671,7 @@
 - F1342: Rust manifest test의 probe plugin이 manifest 계약이 요구하는 maker를 가진다.
 - F1343: workbench 패키지가 계정 행 모듈을 선언해, exposure 검사가 그 선언된 이름을 읽는다.
 - F1217-17-10-8: page-wire case setup-parts-empty-machine이 agent 폴더가 없는 machine의 setupState 응답을 기록한다.
+- F1217-17-10-8: page-wire case setup-parts-empty-machine이 notificationState filter를 선언하고, test가 에이전트 page에서 이를 재생한다.
 - F1217-17-10-7: 에이전트 연동 page가 선언 renderer와 SetupStatus, AccountList 컴포넌트로 그려진다.
 - F1217-17-10-6: 리더가 세 명령을 위치로 받는 SetupStatus 컴포넌트를 받아들인다.
 - F1217-17-10-4: 계정 묶음이 플러그인마다 AccountList로 그려지고, 계정 칸의 명령이 plugin을 받는다.
