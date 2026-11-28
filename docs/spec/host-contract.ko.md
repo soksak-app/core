@@ -140,6 +140,7 @@ fn invalid_json_closes_connection() {
 | `window.facts.activation-observation-declares-its-schema` | `host.window` 선언은 `activationObservation`에 `registered` `{"type": "boolean"}`과 `count` `{"type": "string", "pattern": "^(0\|[1-9][0-9]*)$"}` property를 준다. | all |
 | `window.facts.display-and-order` | `host.window` 은 `display` 와 `order` 를 네이티브 창 facts 가 주는 대로 알린다: 창의 display index 와, 화면에서 같은 level 창들 사이 창의 자리 `{index, count, otherInFront}` 이며, facts 가 알 수 없으면 각각 `null` 이다. | all |
 | `window.order.raise-and-lower` | 호스트는 `host.window.raise` 와 `host.window.lower` 를 빈 parameter 와 null 결과의 command 로 선언하고, 둘은 platform 을 거쳐 창의 네이티브 창 순서를 바꾼다. | all |
+| `host.frontend-port.set-background-takes-a-color` | Frontend port는 배경 색을 받고 오류를 돌려주는 SetBackground 연산을 가진다. | all |
 | `host.appearance.change-reaches-each-listener-once` | appearance 변경은 각 listener에 한 번씩 변경 순서대로 전달되며, 나중에 추가된 listener는 그 뒤의 변경만 듣는다. | all |
 | `host.appearance.refuses-before-the-platform` | appearance 호출은 host에 platform이 없거나 application이 시작되지 않았으면 appearance를 이름으로 든 오류로 거부된다. | all |
 | `host.appearance.reply-names-the-system-mode` | appearance 호출은 시스템이 dark 모드이면 `mode` `dark`로, 아니면 `light`로 답한다. | all |

@@ -140,6 +140,7 @@ Items:
 | `window.facts.activation-observation-declares-its-schema` | The `host.window` declaration gives `activationObservation` the properties `registered` `{"type": "boolean"}` and `count` `{"type": "string", "pattern": "^(0\|[1-9][0-9]*)$"}`. | all |
 | `window.facts.display-and-order` | `host.window` reports `display` and `order` as the native window facts give them: the index of the display of the window and `{index, count, otherInFront}`, its place among the windows of its level on the screen, each `null` when the facts cannot tell. | all |
 | `window.order.raise-and-lower` | The host declares `host.window.raise` and `host.window.lower` as commands with empty parameters and a null result, which order the native window of the window through the platform. | all |
+| `host.frontend-port.set-background-takes-a-color` | The Frontend port has the operation SetBackground, which takes the background color and returns an error. | all |
 | `host.appearance.change-reaches-each-listener-once` | Each appearance change is delivered to each listener once, in the order of the changes, and a listener added later hears only the changes after it. | all |
 | `host.appearance.refuses-before-the-platform` | The appearance call is refused with an error that names appearance when the host has no platform or its application has not started. | all |
 | `host.appearance.reply-names-the-system-mode` | The appearance call replies with `mode` `dark` when the system is in dark mode and with `light` otherwise. | all |
