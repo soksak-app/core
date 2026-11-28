@@ -162,7 +162,7 @@ function topLevelMembers(text) {
 
 // The text of a case file in which each member of the written case holds its new value and each member that the file lacks is inserted
 // before the steps. Every other byte of the file stays as it is, so a recording changes only the members that it writes.
-function rewriteCase(text, written) {
+export function rewriteCase(text, written) {
   const members = topLevelMembers(text);
   const indentOf = (member) => /^\s*/.exec(text.slice(member.lineStart))[0];
   const render = (value, indent) => JSON.stringify(value, null, 2).replaceAll("\n", `\n${indent}`);
