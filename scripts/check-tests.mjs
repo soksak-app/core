@@ -318,6 +318,13 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1551",
+    expected: "A recording answers a listener registration with the reply that the test declares for its listen key, and records the registrations once a listen key is declared, so a held or refused registration is recorded without a committed case.",
+    implementation: [{ file: "packages/workbench/test/runtime/page-wire.js", symbol: "const declaresListens = recording && [...declaredReplies.keys()].some((key) => key.startsWith(\"listen:\"));" }],
+    tests: [{ file: "packages/workbench/test/page-wire-listen-declared.test.mjs", id: "a recorded listen that the test declares held waits for its release, with no case file" }],
+    levels: ["unit"],
+  },
+  {
     id: "F1526",
     implementation: [
       { file: "packages/plugin-api/index.js", symbol: "is catalog-only: no plugin provides it" },
