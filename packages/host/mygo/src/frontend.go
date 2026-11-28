@@ -318,7 +318,7 @@ func (f *Frontend) SetBackdrop(color string) error {
 
 // SetBackground sets the window background to a #rrggbb colour and refuses any other value before the window changes.
 func (f *Frontend) SetBackground(color string) error {
-	if err := checkHexBackground(color); err != nil {
+	if err := host.CheckHexColour(color); err != nil {
 		return err
 	}
 	return f.window.SetBackgroundColor(color)

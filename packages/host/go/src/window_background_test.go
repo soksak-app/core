@@ -52,7 +52,7 @@ func TestASnapshotWithoutCommonSettingsFailsTheWindowBackground(t *testing.T) {
 
 // A background that is not of the form #rrggbb is refused, with the error that the Rust host gives for it: the window takes no colour
 // from it, and the error names the value (host parity, docs/spec/host-contract.md#contract-cases).
-// contract: page.start.window-background-from-stored-theme
+// contract: page.start.window-background-from-stored-theme, window.background.port-refuses-non-rrggbb
 func TestAWindowBackgroundNotOfTheFormRRGGBBIsRefused(t *testing.T) {
 	original := workbenchDeclaration
 	defer func() { workbenchDeclaration = original }()

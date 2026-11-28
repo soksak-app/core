@@ -34,8 +34,8 @@ func (f Frontend) SetBackground(color string) error {
 
 // backgroundRGBA parses a window background of the form #rrggbb into the colour of the Wails window options.
 func backgroundRGBA(color string) (application.RGBA, error) {
-	if len(color) != 7 || color[0] != '#' {
-		return application.RGBA{}, fmt.Errorf("window background %q is not #rrggbb", color)
+	if err := host.CheckHexColour(color); err != nil {
+		return application.RGBA{}, err
 	}
 	value, err := strconv.ParseUint(color[1:], 16, 32)
 	if err != nil {

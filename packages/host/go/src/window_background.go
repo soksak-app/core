@@ -57,7 +57,7 @@ func windowBackground(snapshot any) (string, error) {
 		if !ok || background == "" {
 			return "", fmt.Errorf("workbench.json theme %s declares no bg1 for mode %s", name, mode)
 		}
-		if err := checkHexColour(background); err != nil {
+		if err := CheckHexColour(background); err != nil {
 			return "", err
 		}
 		return background, nil
@@ -65,9 +65,10 @@ func windowBackground(snapshot any) (string, error) {
 	return "", fmt.Errorf("common setting theme %q is not a theme of workbench.json", name)
 }
 
-// checkHexColour refuses a colour that is not of the form #rrggbb. The messages are those of parse_hex in the Rust host, so both hosts
-// name the same value the same way (host parity).
-func checkHexColour(text string) error {
+// CheckHexColour refuses a colour that is not of the form #rrggbb. Every window port calls it before the window changes (the Frontend
+// port of each language host library). The messages are those of parse_hex in the Rust host, so both hosts name the same value the
+// same way (host parity).
+func CheckHexColour(text string) error {
 	digits, ok := strings.CutPrefix(text, "#")
 	if !ok || len(digits) != 6 {
 		return fmt.Errorf("colour %q is not of the form #rrggbb", text)

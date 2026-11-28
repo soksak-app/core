@@ -5,8 +5,10 @@ import (
 	"testing"
 )
 
-// The Go Frontend port has SetBackground with the signature of the Rust Frontend port's set_background, so every window of the
-// Go hosts sets its background as the Rust hosts do (docs/spec/host-contract.md#contract-cases).
+// The Go Frontend port has SetBackground(color string) error, so a window of the Go hosts reports a refused colour through its error
+// result (window.background.port-refuses-non-rrggbb). The Rust Frontend port takes an Option<Color> and returns a Result as well: the
+// Rust hosts parse the colour text before the call, so the parameter types differ while both ports refuse a value with an error.
+// contract: window.background.port-refuses-non-rrggbb
 func TestFrontendPortHasSetBackground(t *testing.T) {
 	method, ok := reflect.TypeOf((*Frontend)(nil)).Elem().MethodByName("SetBackground")
 	if !ok {

@@ -50,7 +50,7 @@ fn a_snapshot_without_common_settings_fails_the_window_background() {
 }
 
 // A background that is not of the form #rrggbb is refused, and the error names the value, as the Go host does (host parity).
-// contract: page.start.window-background-from-stored-theme
+// contract: page.start.window-background-from-stored-theme, window.background.port-refuses-non-rrggbb
 #[test]
 fn a_background_not_of_the_form_rrggbb_is_refused_with_the_value() {
     assert_eq!(
