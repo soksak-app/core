@@ -1,0 +1,1024 @@
+{
+  "name": "settings-row-component-start",
+  "description": "Recorded page calls, written by PAGE_WIRE_RECORD.",
+  "replay": true,
+  "variables": {
+    "generated-1": {
+      "type": "string",
+      "example": "p66f01f5f-889b-4dbd-be0c-5f246874f0ce.7",
+      "source": "page"
+    },
+    "generated-2": {
+      "type": "string",
+      "example": "66f01f5f-889b-4dbd-be0c-5f246874f0ce",
+      "source": "page"
+    },
+    "generated-3": {
+      "type": "string",
+      "example": "p66f01f5f-889b-4dbd-be0c-5f246874f0ce.8",
+      "source": "page"
+    },
+    "generated-4": {
+      "type": "string",
+      "example": "p66f01f5f-889b-4dbd-be0c-5f246874f0ce.9",
+      "source": "page"
+    }
+  },
+  "steps": [
+    {
+      "call": {
+        "name": "appearance"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "mode": "light"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "performance",
+        "payload": {
+          "action": "off"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "policy",
+          "classes": {
+            "lifecycle": "error",
+            "input": "error",
+            "call": "error",
+            "io": "error",
+            "frame": "error"
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "setTheme",
+        "payload": {
+          "scheme": "dark",
+          "tokens": {
+            "--bg": "#101117",
+            "--card": "#191b24",
+            "--fg": "#ececf5",
+            "--muted": "#8f92a4",
+            "--edge": "#2b2e3d",
+            "--rule": "#22242f",
+            "--rail": "#7b82ff",
+            "--acc-fg": "#ffffff",
+            "--focus": "#ffb36b",
+            "--no": "#ff6b6b",
+            "--fail": "#ff7cd3",
+            "--ok": "#4cc38a",
+            "--warn": "#f0a33a",
+            "--bg4": "#212331",
+            "--line2": "#33364c",
+            "--bg1": "#12141c",
+            "--fg2": "#afb1bb",
+            "--fg3": "#888a96",
+            "--acc-soft": "#7b82ff2b",
+            "--r": "10px",
+            "--half-gap": "6px",
+            "--bw": "1px",
+            "--font": "ui-monospace,SFMono-Regular,Menlo,monospace",
+            "--font-mono": "ui-monospace,SFMono-Regular,Menlo,monospace",
+            "--size": "13px"
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "setMenuLanguage",
+        "payload": "ko"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "notificationState"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "authorization": "notDetermined",
+          "error": null
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "pluginsState"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "registry": null,
+          "index": null,
+          "installed": {
+            "plugins": {},
+            "sidecars": {}
+          }
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "sidecarsOutdated"
+      }
+    },
+    {
+      "reply": {
+        "result": []
+      }
+    },
+    {
+      "call": {
+        "name": "setTheme",
+        "payload": {
+          "scheme": "dark",
+          "tokens": {
+            "--bg": "#101117",
+            "--card": "#191b24",
+            "--fg": "#ececf5",
+            "--muted": "#8f92a4",
+            "--edge": "#2b2e3d",
+            "--rule": "#22242f",
+            "--rail": "#7b82ff",
+            "--acc-fg": "#ffffff",
+            "--focus": "#ffb36b",
+            "--no": "#ff6b6b",
+            "--fail": "#ff7cd3",
+            "--ok": "#4cc38a",
+            "--warn": "#f0a33a",
+            "--bg4": "#212331",
+            "--line2": "#33364c",
+            "--bg1": "#12141c",
+            "--fg2": "#afb1bb",
+            "--fg3": "#888a96",
+            "--acc-soft": "#7b82ff2b",
+            "--r": "10px",
+            "--half-gap": "6px",
+            "--bw": "1px",
+            "--font": "ui-monospace,SFMono-Regular,Menlo,monospace",
+            "--font-mono": "ui-monospace,SFMono-Regular,Menlo,monospace",
+            "--size": "13px"
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "setMenuLanguage",
+        "payload": "ko"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "setTheme",
+        "payload": {
+          "scheme": "dark",
+          "tokens": {
+            "--bg": "#101117",
+            "--card": "#191b24",
+            "--fg": "#ececf5",
+            "--muted": "#8f92a4",
+            "--edge": "#2b2e3d",
+            "--rule": "#22242f",
+            "--rail": "#7b82ff",
+            "--acc-fg": "#ffffff",
+            "--focus": "#ffb36b",
+            "--no": "#ff6b6b",
+            "--fail": "#ff7cd3",
+            "--ok": "#4cc38a",
+            "--warn": "#f0a33a",
+            "--bg4": "#212331",
+            "--line2": "#33364c",
+            "--bg1": "#12141c",
+            "--fg2": "#afb1bb",
+            "--fg3": "#888a96",
+            "--acc-soft": "#7b82ff2b",
+            "--r": "10px",
+            "--half-gap": "6px",
+            "--bw": "1px",
+            "--font": "'JetBrains Mono','Fira Code',ui-monospace,monospace",
+            "--font-mono": "ui-monospace,SFMono-Regular,Menlo,monospace",
+            "--size": "13px"
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "setMenuLanguage",
+        "payload": "ko"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "setTheme",
+        "payload": {
+          "scheme": "dark",
+          "tokens": {
+            "--bg": "#101117",
+            "--card": "#191b24",
+            "--fg": "#ececf5",
+            "--muted": "#8f92a4",
+            "--edge": "#2b2e3d",
+            "--rule": "#22242f",
+            "--rail": "#7b82ff",
+            "--acc-fg": "#ffffff",
+            "--focus": "#ffb36b",
+            "--no": "#ff6b6b",
+            "--fail": "#ff7cd3",
+            "--ok": "#4cc38a",
+            "--warn": "#f0a33a",
+            "--bg4": "#212331",
+            "--line2": "#33364c",
+            "--bg1": "#12141c",
+            "--fg2": "#afb1bb",
+            "--fg3": "#888a96",
+            "--acc-soft": "#7b82ff2b",
+            "--r": "10px",
+            "--half-gap": "6px",
+            "--bw": "1px",
+            "--font": "'JetBrains Mono','Fira Code',ui-monospace,monospace",
+            "--font-mono": "ui-monospace,SFMono-Regular,Menlo,monospace",
+            "--size": "13px"
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "setMenuLanguage",
+        "payload": "ko"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "setTheme",
+        "payload": {
+          "scheme": "dark",
+          "tokens": {
+            "--bg": "#101117",
+            "--card": "#191b24",
+            "--fg": "#ececf5",
+            "--muted": "#8f92a4",
+            "--edge": "#2b2e3d",
+            "--rule": "#22242f",
+            "--rail": "#7b82ff",
+            "--acc-fg": "#ffffff",
+            "--focus": "#ffb36b",
+            "--no": "#ff6b6b",
+            "--fail": "#ff7cd3",
+            "--ok": "#4cc38a",
+            "--warn": "#f0a33a",
+            "--bg4": "#212331",
+            "--line2": "#33364c",
+            "--bg1": "#12141c",
+            "--fg2": "#afb1bb",
+            "--fg3": "#888a96",
+            "--acc-soft": "#7b82ff2b",
+            "--r": "10px",
+            "--half-gap": "6.5px",
+            "--bw": "1px",
+            "--font": "'JetBrains Mono','Fira Code',ui-monospace,monospace",
+            "--font-mono": "ui-monospace,SFMono-Regular,Menlo,monospace",
+            "--size": "13px"
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "setMenuLanguage",
+        "payload": "ko"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "setTheme",
+        "payload": {
+          "scheme": "dark",
+          "tokens": {
+            "--bg": "#101117",
+            "--card": "#191b24",
+            "--fg": "#ececf5",
+            "--muted": "#8f92a4",
+            "--edge": "#2b2e3d",
+            "--rule": "#22242f",
+            "--rail": "#7b82ff",
+            "--acc-fg": "#ffffff",
+            "--focus": "#ffb36b",
+            "--no": "#ff6b6b",
+            "--fail": "#ff7cd3",
+            "--ok": "#4cc38a",
+            "--warn": "#f0a33a",
+            "--bg4": "#212331",
+            "--line2": "#33364c",
+            "--bg1": "#12141c",
+            "--fg2": "#afb1bb",
+            "--fg3": "#888a96",
+            "--acc-soft": "#7b82ff2b",
+            "--r": "10px",
+            "--half-gap": "6.5px",
+            "--bw": "1px",
+            "--font": "'JetBrains Mono','Fira Code',ui-monospace,monospace",
+            "--font-mono": "ui-monospace,SFMono-Regular,Menlo,monospace",
+            "--size": "14px"
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "setMenuLanguage",
+        "payload": "ko"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "setTheme",
+        "payload": {
+          "scheme": "dark",
+          "tokens": {
+            "--bg": "#101117",
+            "--card": "#191b24",
+            "--fg": "#ececf5",
+            "--muted": "#8f92a4",
+            "--edge": "#2b2e3d",
+            "--rule": "#22242f",
+            "--rail": "#7b82ff",
+            "--acc-fg": "#ffffff",
+            "--focus": "#ffb36b",
+            "--no": "#ff6b6b",
+            "--fail": "#ff7cd3",
+            "--ok": "#4cc38a",
+            "--warn": "#f0a33a",
+            "--bg4": "#212331",
+            "--line2": "#33364c",
+            "--bg1": "#12141c",
+            "--fg2": "#afb1bb",
+            "--fg3": "#888a96",
+            "--acc-soft": "#7b82ff2b",
+            "--r": "10px",
+            "--half-gap": "6.5px",
+            "--bw": "1px",
+            "--font": "'JetBrains Mono','Fira Code',ui-monospace,monospace",
+            "--font-mono": "ui-monospace,SFMono-Regular,Menlo,monospace",
+            "--size": "14px"
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "setMenuLanguage",
+        "payload": "ko"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "setTheme",
+        "payload": {
+          "scheme": "dark",
+          "tokens": {
+            "--bg": "#101117",
+            "--card": "#191b24",
+            "--fg": "#ececf5",
+            "--muted": "#8f92a4",
+            "--edge": "#2b2e3d",
+            "--rule": "#22242f",
+            "--rail": "#7b82ff",
+            "--acc-fg": "#ffffff",
+            "--focus": "#ffb36b",
+            "--no": "#ff6b6b",
+            "--fail": "#ff7cd3",
+            "--ok": "#4cc38a",
+            "--warn": "#f0a33a",
+            "--bg4": "#212331",
+            "--line2": "#33364c",
+            "--bg1": "#12141c",
+            "--fg2": "#afb1bb",
+            "--fg3": "#888a96",
+            "--acc-soft": "#7b82ff2b",
+            "--r": "10px",
+            "--half-gap": "6.5px",
+            "--bw": "1px",
+            "--font": "'JetBrains Mono','Fira Code',ui-monospace,monospace",
+            "--font-mono": "ui-monospace,SFMono-Regular,Menlo,monospace",
+            "--size": "14px"
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "setMenuLanguage",
+        "payload": "ko"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "policy",
+          "classes": {
+            "lifecycle": "trace",
+            "input": "trace",
+            "call": "trace",
+            "io": "trace",
+            "frame": "trace"
+          },
+          "cids": [
+            "$generated-1"
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "performance",
+        "payload": {
+          "action": "on"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "clock"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "ts_us": 1791000000000456,
+          "mono_ns": 5000000789
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "clock"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "ts_us": 1791000000000456,
+          "mono_ns": 5000000789
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "clock"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "ts_us": 1791000000000456,
+          "mono_ns": 5000000789
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "clock"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "ts_us": 1791000000000456,
+          "mono_ns": 5000000789
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "clock"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "ts_us": 1791000000000456,
+          "mono_ns": 5000000789
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": 1791000000000456,
+              "mono_ns": 5000000789,
+              "start": "$generated-2",
+              "level": "info",
+              "event": "workbench.log.clock",
+              "fields": {
+                "trip_us": 0,
+                "resolution_us": 1
+              }
+            },
+            {
+              "ts_us": 1791000000000456,
+              "mono_ns": 5000000789,
+              "start": "$generated-2",
+              "level": "debug",
+              "event": "workbench.command",
+              "fields": {
+                "name": "core.settings.debug",
+                "micros": "<measured>",
+                "ok": true
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": 1791000000000456,
+              "mono_ns": 5000000789,
+              "start": "$generated-2",
+              "level": "debug",
+              "event": "workbench.trace.command",
+              "fields": {
+                "name": "core.settings-tab.plugin",
+                "us": "<measured>",
+                "ok": true
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "setTheme",
+        "payload": {
+          "scheme": "dark",
+          "tokens": {
+            "--bg": "#101117",
+            "--card": "#191b24",
+            "--fg": "#ececf5",
+            "--muted": "#8f92a4",
+            "--edge": "#2b2e3d",
+            "--rule": "#22242f",
+            "--rail": "#7b82ff",
+            "--acc-fg": "#ffffff",
+            "--focus": "#ffb36b",
+            "--no": "#ff6b6b",
+            "--fail": "#ff7cd3",
+            "--ok": "#4cc38a",
+            "--warn": "#f0a33a",
+            "--bg4": "#212331",
+            "--line2": "#33364c",
+            "--bg1": "#12141c",
+            "--fg2": "#afb1bb",
+            "--fg3": "#888a96",
+            "--acc-soft": "#7b82ff2b",
+            "--r": "10px",
+            "--half-gap": "6.5px",
+            "--bw": "1px",
+            "--font": "'JetBrains Mono','Fira Code',ui-monospace,monospace",
+            "--font-mono": "ui-monospace,SFMono-Regular,Menlo,monospace",
+            "--size": "14px"
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "setMenuLanguage",
+        "payload": "ko"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": 1791000000000456,
+              "mono_ns": 5000000789,
+              "start": "$generated-2",
+              "level": "debug",
+              "event": "workbench.command",
+              "fields": {
+                "name": "core.settings-tab.plugin",
+                "micros": "<measured>",
+                "ok": true
+              }
+            },
+            {
+              "ts_us": 1791000000000456,
+              "mono_ns": 5000000789,
+              "start": "$generated-2",
+              "level": "info",
+              "event": "workbench.settings.change",
+              "fields": {
+                "scope": "common",
+                "actor": "core.settings.change",
+                "keys": "fixture.shape"
+              },
+              "cids": [
+                "$generated-3"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": 1791000000000456,
+              "mono_ns": 5000000789,
+              "start": "$generated-2",
+              "level": "debug",
+              "event": "workbench.trace.command",
+              "fields": {
+                "name": "core.settings.change",
+                "us": "<measured>",
+                "ok": true
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": 1791000000000456,
+              "mono_ns": 5000000789,
+              "start": "$generated-2",
+              "level": "debug",
+              "event": "workbench.command",
+              "fields": {
+                "name": "core.settings.change",
+                "micros": "<measured>",
+                "ok": true
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": 1791000000000456,
+              "mono_ns": 5000000789,
+              "start": "$generated-2",
+              "level": "debug",
+              "event": "workbench.trace.command",
+              "fields": {
+                "name": "core.settings-tab.plugin",
+                "us": "<measured>",
+                "ok": true
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "setTheme",
+        "payload": {
+          "scheme": "dark",
+          "tokens": {
+            "--bg": "#101117",
+            "--card": "#191b24",
+            "--fg": "#ececf5",
+            "--muted": "#8f92a4",
+            "--edge": "#2b2e3d",
+            "--rule": "#22242f",
+            "--rail": "#7b82ff",
+            "--acc-fg": "#ffffff",
+            "--focus": "#ffb36b",
+            "--no": "#ff6b6b",
+            "--fail": "#ff7cd3",
+            "--ok": "#4cc38a",
+            "--warn": "#f0a33a",
+            "--bg4": "#212331",
+            "--line2": "#33364c",
+            "--bg1": "#12141c",
+            "--fg2": "#afb1bb",
+            "--fg3": "#888a96",
+            "--acc-soft": "#7b82ff2b",
+            "--r": "10px",
+            "--half-gap": "6.5px",
+            "--bw": "1px",
+            "--font": "'JetBrains Mono','Fira Code',ui-monospace,monospace",
+            "--font-mono": "ui-monospace,SFMono-Regular,Menlo,monospace",
+            "--size": "14px"
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "setMenuLanguage",
+        "payload": "ko"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": 1791000000000456,
+              "mono_ns": 5000000789,
+              "start": "$generated-2",
+              "level": "debug",
+              "event": "workbench.command",
+              "fields": {
+                "name": "core.settings-tab.plugin",
+                "micros": "<measured>",
+                "ok": true
+              }
+            },
+            {
+              "ts_us": 1791000000000456,
+              "mono_ns": 5000000789,
+              "start": "$generated-2",
+              "level": "info",
+              "event": "workbench.settings.change",
+              "fields": {
+                "scope": "common",
+                "actor": "core.settings.change",
+                "keys": "fixture.family"
+              },
+              "cids": [
+                "$generated-4"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": 1791000000000456,
+              "mono_ns": 5000000789,
+              "start": "$generated-2",
+              "level": "debug",
+              "event": "workbench.trace.command",
+              "fields": {
+                "name": "core.settings.change",
+                "us": "<measured>",
+                "ok": true
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": 1791000000000456,
+              "mono_ns": 5000000789,
+              "start": "$generated-2",
+              "level": "debug",
+              "event": "workbench.command",
+              "fields": {
+                "name": "core.settings.change",
+                "micros": "<measured>",
+                "ok": true
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    }
+  ]
+}

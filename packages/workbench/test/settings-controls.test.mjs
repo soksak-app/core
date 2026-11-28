@@ -16,7 +16,7 @@ const FIXTURE = {
   ] }] }],
 };
 
-const ctx = await startSettingsTab(null, { start: "settings-start", 
+const ctx = await startSettingsTab(null, { start: "settings-controls-start", 
   setup: async (settings) => {
     const { installEnvironment } = await import("../environment.js");
     const surface = FIXTURE.surface;
