@@ -55,7 +55,7 @@ func resolve(root, path string) (string, error) {
 		return "", err
 	}
 	if rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
-		return "", fmt.Errorf("%s is outside %s", path, root)
+		return "", fmt.Errorf("path %q leaves the root", path)
 	}
 	return target, nil
 }

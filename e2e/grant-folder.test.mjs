@@ -4,7 +4,7 @@
 // 1. a request that names the grant lists the granted folder, which lies outside the project of the window, and reports
 //    the root `granted` with the names of its files;
 // 2. a request without the grant reads the project of the window, and a path that leaves that project is refused by the sidecar
-//    with the text `is outside`, which the status keeps.
+//    with the text `leaves the root` (docs/spec/sidecars.md#refusals), which the status keeps.
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -47,7 +47,7 @@ for (const app of Object.values(APPS)) {
     await s.until(LISTING, (value) => value?.root === "project" && Array.isArray(value.names),
       "the request without the grant did not list the project", { surface: tab });
     await s.run(`${PROBE}.list`, { grant: false, path: "../../../../../../../../" }, tab);
-    await s.until(LISTING, (value) => typeof value?.error === "string" && value.error.includes("is outside"),
+    await s.until(LISTING, (value) => typeof value?.error === "string" && value.error.includes("leaves the root"),
       "the request without the grant did not refuse the path that leaves the project", { surface: tab });
   });
 }
