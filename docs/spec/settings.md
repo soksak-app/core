@@ -418,7 +418,7 @@ An item names its component from the [component set](#controls). An item has `ke
 - `settings` is not an array of pages. A flat map of setting names to declarations is refused, and the error states that the flat form is removed;
 - a page has no `description`, or a page or a section has a field outside its form, an `id` that is not a lowercase name, a `label` outside 1 to 40 characters, a `description` outside 1 to 200 characters, a `scope` other than `"global"`, no section, or `items` that is not an array;
 - an item is not an object, or has a field outside the item form;
-- a `component` outside the component set;
+- a `component` outside the component set; SetEditor, which SetList draws under the row of the edited set, is not a page item and is refused the same way;
 - a `label` outside 1 to 40 characters, or a `description` outside 1 to 200 characters;
 - a `key` that is not a setting name (lowercase words separated by dots), or an item with both `key` and `source`;
 - a `source` that is not a non-empty name;

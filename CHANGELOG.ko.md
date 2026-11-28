@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-28
+- F1375: `plugin.json` reader가 페이지 항목이 아닌 SetEditor 항목을 component set 밖으로 거부한다.
 - F1374: mygo 설정 탭이 AccountList, SetupStatus, LookPreview를 이름 짓는 plugin 설정 page를 남기고 그린다.
 - F1378: card 머리의 tool 줄이 자체 테두리를 그리지 않아, group 머리 아래 seam이 한 선이다.
 - F1290-14-4o: web과 mygo의 창 사이드바 머리는 디자인의 `.sb-h`다. 높이 20 px, 아래 여백 6 px, 항목 사이 간격 6 px이며, 선언된 metric `sidebar-head-min-h`, `sidebar-head-margin`, `sidebar-head-gap`을 쓴다. 세트는 그 여백 아래에서 시작한다.

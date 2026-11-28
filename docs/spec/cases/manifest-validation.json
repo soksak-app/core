@@ -13522,7 +13522,7 @@
       ]
     },
     {
-      "id": "settings-props.set-editor-accepts",
+      "id": "settings-props.set-editor-refused",
       "manifest": {
         "maker": "soksak",
         "id": "probe",
@@ -13561,7 +13561,8 @@
           }
         ]
       },
-      "accepted": true,
+      "accepted": false,
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: component SetEditor is not in the component set",
       "packageFiles": [
         "plugin.json",
         "ui/page.html"

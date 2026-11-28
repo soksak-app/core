@@ -18151,6 +18151,21 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1375",
+    implementation: [
+      { file: "packages/plugin-api/index.js", symbol: "\"SetList\", \"AccountList\", \"SetupStatus\"]);" },
+      { file: "packages/sok/go/src/manifest.go", symbol: "\"BrowseRow\", \"SetList\", \"AccountList\", \"SetupStatus\"}" },
+      { file: "packages/sok/rust/src/manifest.rs", symbol: "const SETTING_COMMANDS_COMPONENTS: [&str; 9] = [" },
+    ],
+    tests: [
+      { file: "packages/plugin-api/test/manifest-validation.test.mjs", id: "manifest validation" },
+      { file: "packages/sok/go/tests/manifest_cases_test.go", id: "TestPluginInstallReplaysTheManifestCases" },
+      { file: "packages/sok/rust/tests/manifest_cases_test.rs", id: "plugin_install_replays_the_manifest_cases" },
+    ],
+    expected: "The readers of plugin.json refuse a SetEditor item as outside the component set, as the case settings-props.set-editor-refused states.",
+    levels: ["unit"],
+  },
+  {
     id: "F1352",
     implementation: [{ file: "package.json", symbol: "https://github.com/soksak-app/kit/releases/download/v0.0.19/soksak-kit-0.0.19.tgz" }],
     tests: [{ file: "scripts/test/checklist.test.mjs", id: "checklist translations with the same identifiers, ordering, nesting, and states pass when their labels differ" }],

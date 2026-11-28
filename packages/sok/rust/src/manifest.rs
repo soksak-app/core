@@ -1703,7 +1703,7 @@ fn setting_component_fields(component: &str) -> Option<&'static [&'static str]> 
         "Theme" => &["key", "default"],
         "Button" => &["command", "variant", "size", "icon", "iconOnly", "disabled"],
         "Status" | "PluginHead" | "PluginRow" | "InstalledList" | "BrowseHead" | "BrowseRow"
-        | "SetList" | "SetEditor" => &["source", "commands"],
+        | "SetList" => &["source", "commands"],
         "LookPreview" => &["source"],
         "AccountList" => &["source", "commands"],
         "SetupStatus" => &["source", "commands"],
@@ -1712,7 +1712,7 @@ fn setting_component_fields(component: &str) -> Option<&'static [&'static str]> 
 }
 
 /// The components that show a status, so each names its source.
-const SETTING_DATA_COMPONENTS: [&str; 12] = [
+const SETTING_DATA_COMPONENTS: [&str; 11] = [
     "Status",
     "Badge",
     "PluginHead",
@@ -1722,13 +1722,12 @@ const SETTING_DATA_COMPONENTS: [&str; 12] = [
     "BrowseRow",
     "LookPreview",
     "SetList",
-    "SetEditor",
     "AccountList",
     "SetupStatus",
 ];
 
 /// The data components that name their rows by commands (docs/spec/settings.md#controls).
-const SETTING_COMMANDS_COMPONENTS: [&str; 10] = [
+const SETTING_COMMANDS_COMPONENTS: [&str; 9] = [
     "Status",
     "PluginHead",
     "PluginRow",
@@ -1736,7 +1735,6 @@ const SETTING_COMMANDS_COMPONENTS: [&str; 10] = [
     "BrowseHead",
     "BrowseRow",
     "SetList",
-    "SetEditor",
     "AccountList",
     "SetupStatus",
 ];

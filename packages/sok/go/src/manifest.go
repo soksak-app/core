@@ -1759,16 +1759,15 @@ var settingComponentFields = map[string][]string{
 	"BrowseRow":     {"source", "commands"},
 	"LookPreview":   {"source"},
 	"SetList":       {"source", "commands"},
-	"SetEditor":     {"source", "commands"},
 	"AccountList":   {"source", "commands"},
 	"SetupStatus":   {"source", "commands"},
 }
 
 // settingDataComponents are the components that show a status, so each names its source.
-var settingDataComponents = []string{"Status", "Badge", "PluginHead", "PluginRow", "InstalledList", "BrowseHead", "BrowseRow", "LookPreview", "SetList", "SetEditor", "AccountList", "SetupStatus"}
+var settingDataComponents = []string{"Status", "Badge", "PluginHead", "PluginRow", "InstalledList", "BrowseHead", "BrowseRow", "LookPreview", "SetList", "AccountList", "SetupStatus"}
 
 // settingCommandsComponents are the data components that name their rows by commands (docs/spec/settings.md#controls).
-var settingCommandsComponents = []string{"Status", "PluginHead", "PluginRow", "InstalledList", "BrowseHead", "BrowseRow", "SetList", "SetEditor", "AccountList", "SetupStatus"}
+var settingCommandsComponents = []string{"Status", "PluginHead", "PluginRow", "InstalledList", "BrowseHead", "BrowseRow", "SetList", "AccountList", "SetupStatus"}
 
 // settingKeyedComponents are the components that store a value under a key, so they need a key or a source and a default.
 var settingKeyedComponents = []string{"Toggle", "Segmented", "Select", "Text", "Number", "Slider", "Order", "Theme", "Folder"}

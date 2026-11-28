@@ -424,12 +424,12 @@ export function isSettingFolder(value) {
 
 const SETTING_COMPONENTS = Object.freeze(["Toggle", "Segmented", "Select", "Text", "Number", "Slider", "Search", "Badge", "Chip",
   "Order", "Theme", "Folder", "Button", "Status", "PluginHead", "PluginRow", "InstalledList", "BrowseHead", "BrowseRow", "LookPreview",
-  "SetList", "SetEditor", "AccountList", "SetupStatus"]);
+  "SetList", "AccountList", "SetupStatus"]);
 /* The components that hold a stored setting by key. */
 const SETTING_KEYED = new Set(["Toggle", "Segmented", "Select", "Text", "Number", "Slider", "Order", "Theme", "Folder"]);
 /* The components that show a status, so each names its source. */
 const SETTING_DATA = new Set(["Status", "Badge", "PluginHead", "PluginRow", "InstalledList", "BrowseHead", "BrowseRow", "LookPreview",
-  "SetList", "SetEditor", "AccountList", "SetupStatus"]);
+  "SetList", "AccountList", "SetupStatus"]);
 const SETTING_ITEM_FIELDS = ["component", "label", "description", "key", "source", "default", "values", "icons", "min", "max", "step",
   "unit", "dependsOn", "validate", "command", "commands", "kind", "consumer", "maxLength", "placeholder", "shortcut", "remove", "category",
   "variant", "size", "icon", "iconOnly", "disabled", "scope", "tone", "rowControls", "note", "warnIf", "warn"];
@@ -441,7 +441,7 @@ const PROP_COMPONENTS = Object.freeze({
   values: ["Segmented", "Select", "Chip"], warnIf: ["Segmented", "Select"], warn: ["Segmented", "Select"], min: ["Number", "Slider"], max: ["Number", "Slider"], step: ["Number", "Slider"], unit: ["Number", "Slider"],
   icons: ["Segmented"], kind: ["Text"], consumer: ["Text"], maxLength: ["Text"], placeholder: ["Text", "Search"], shortcut: ["Search"], remove: ["Chip"],
   tone: ["Badge"], variant: ["Button"], size: ["Button"], icon: ["Button"], disabled: ["Button"],
-  commands: ["Status", "PluginHead", "PluginRow", "InstalledList", "BrowseHead", "BrowseRow", "SetList", "SetEditor", "AccountList", "SetupStatus"],
+  commands: ["Status", "PluginHead", "PluginRow", "InstalledList", "BrowseHead", "BrowseRow", "SetList", "AccountList", "SetupStatus"],
   rowControls: ["Order"], note: ["Order"],
 });
 /* The data components that name their commands by commands (docs/spec/settings.md#controls). */
