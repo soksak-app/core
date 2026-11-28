@@ -154,6 +154,7 @@ const FIXTURES = {
     return { ...base(), state: { read: () => stored, write: (value) => { stored = value; } } };
   },
   "view-calls-settings": () => ({ ...base(), settings: { home: "https://example.test" } }),
+  "view-calls-settings-other": () => ({ ...base(), settings: { home: "https://example.test" } }),
   "view-calls-push-refused": () => ({ ...base(), settings: { home: "https://example.test" } }),
   "view-calls-shortcuts-read": (_releases, kase) => ({
     ...base(),

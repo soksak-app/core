@@ -668,6 +668,13 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1404-1-2-1-1",
+    expected: "A view of the view host stand-in receives settings only when they differ from the values it received last, and the literal menu language of page-wire cases is a page variable.",
+    implementation: [{ file: "packages/plugin-api/view-host.js", symbol: "if (sameJson(values, settingValues)) return;" }],
+    tests: [{ file: "packages/plugin-api/test/view-host.test.mjs", id: "replays through answerViewCall" }],
+    levels: ["unit"],
+  },
+  {
     id: "F1523",
     expected: "Each published page-wire case in packages/plugin-api/contract/page-wire has the same bytes as its source case in docs/spec/cases/page-wire, so the published-cases test passes.",
     implementation: [{ file: "packages/plugin-api/test/published-cases.test.mjs", symbol: "the published page-wire cases are the listed case files of docs/spec/cases/page-wire, with the same bytes" }],

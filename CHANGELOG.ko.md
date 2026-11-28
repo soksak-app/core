@@ -209,6 +209,7 @@
 - F1404-1-1-3: 설정 시험 `settings-debug-switch`, `settings-diagnostics-status`, `settings-row-component`은 `startSettingsTab`의 옵션 `wireCase`로 `settings-start`에서 시작하는 자기 run case를 고르고, 기록기는 커밋된 case `performance-disable-wait`에서 `performance` `on`에 답한다.
 - F1404-1-1-2: page-wire `finish`는 async이며 case가 끝나기 전에 page의 로그 flush를 기다린다. 모든 호출자가 await하며, 검사 시험 `page-wire-finish-awaited.test.mjs`가 await하지 않은 finish를 거부한다. 기록기는 `performance-disable-wait` 원본을 더 이상 읽지 않는다. 그 원본은 자기 호출을 가진 case를 통해서만 답했다.
 - F1404-1-2-1-1: page-wire 기록은 `setMenuLanguage` 호출의 메뉴 언어를 string 타입의 page 변수 `language-N`으로 이름 붙여, 기록된 값이 테스트 프로세스의 locale에 의존하지 않는다.
+- F1404-1-2-1-1: page-wire case의 마지막 리터럴 메뉴 언어가 page 변수가 되었다. view-events-settings의 setMenuLanguage 호출은 `$language-1`과 `$language-2`를 가진다. view-host 대역은 마지막으로 받은 값과 다를 때만 설정을 push하여 view-calls-settings-other의 재생을 고쳤다.
 - F1411-1: 언어 manifest의 Go registry 케이스가 `registry_test.go`와 함께 `registry_index_fields_test.go`의 테스트를 선언하여 패키지가 실행하는 14개를 기대한다.
 - F1289-2-9-2: windowed producer 계약(자식 프로세스, notice와 ack 줄, host 응답을 담은 call 줄)을 page-wire 명세에 추가했다. 자식과 그 Red test가 다음이다.
 - F1408: 버튼 변형 테스트는 창을 1200 x 3200 포인트로 잡으므로, 읽는 픽셀이 페이지의 버튼이다. 위험 버튼은 이미 디자인의 테두리를 그린다.

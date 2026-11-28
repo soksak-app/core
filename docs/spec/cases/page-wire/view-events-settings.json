@@ -94,6 +94,16 @@
         }
       },
       "source": "page"
+    },
+    "language-1": {
+      "type": "string",
+      "example": "en",
+      "source": "page"
+    },
+    "language-2": {
+      "type": "string",
+      "example": "en",
+      "source": "page"
     }
   },
   "steps": [
@@ -141,7 +151,7 @@
     {
       "call": {
         "name": "setMenuLanguage",
-        "payload": "en"
+        "payload": "$language-1"
       }
     },
     {
@@ -244,7 +254,7 @@
     {
       "call": {
         "name": "setMenuLanguage",
-        "payload": "en"
+        "payload": "$language-2"
       }
     },
     {

@@ -508,6 +508,8 @@ export function createTestHost(fixtures) {
   // subscriptions registered for it.
   const change = {
     settings(values) {
+      // A listener of the settings receives the values only when they differ from the values it received last (runtime.settings.on).
+      if (sameJson(values, settingValues)) return;
       settingValues = values;
       for (const listener of [...settingListeners]) listener(values);
     },
