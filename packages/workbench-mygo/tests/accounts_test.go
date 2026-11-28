@@ -127,14 +127,20 @@ type accountsStatus struct {
 	} `json:"accounts"`
 }
 
+// accounts returns the entry of the one shown plugin of core.accounts.
 func (f *shellFixture) accounts() *accountsStatus {
 	f.t.Helper()
 	text := f.status("core.accounts")
-	var status *accountsStatus
+	var status struct {
+		Plugins []accountsStatus `json:"plugins"`
+	}
 	if err := json.Unmarshal([]byte(text), &status); err != nil {
 		f.t.Fatal(err)
 	}
-	return status
+	if len(status.Plugins) != 1 {
+		f.t.Fatalf("core.accounts holds %d entries, want one: %s", len(status.Plugins), text)
+	}
+	return &status.Plugins[0]
 }
 
 // accountControl is a control of the settings card as core.settings-tab reports it.
@@ -199,24 +205,24 @@ func TestThePluginPageReadsTheAccountsAndDrawsTheirRows(t *testing.T) {
 		!reflect.DeepEqual(add[0].Command.Params, map[string]any{"plugin": "agents", "name": "", "kind": "claude"}) {
 		t.Fatalf("add %+v", add)
 	}
-	f.run("core.settings-tab.account-name", map[string]any{"name": "새 업무"})
-	f.run("core.settings-tab.account-kind", map[string]any{"kind": "codex"})
+	f.run("core.settings-tab.account-name", map[string]any{"plugin": "agents", "name": "새 업무"})
+	f.run("core.settings-tab.account-kind", map[string]any{"plugin": "agents", "kind": "codex"})
 	if add := f.control("core.settings-tab.account-add"); !reflect.DeepEqual(add[0].Command.Params, map[string]any{"plugin": "agents", "name": "새 업무", "kind": "codex"}) {
 		t.Fatalf("add after the fields %+v", add[0].Command.Params)
 	}
-	if err := f.finish("core.settings-tab.account-kind", map[string]any{"kind": "gemini"}); err == nil || !strings.Contains(err.Error(), "account kind gemini is not declared by agents") {
+	if err := f.finish("core.settings-tab.account-kind", map[string]any{"plugin": "agents", "kind": "gemini"}); err == nil || !strings.Contains(err.Error(), "account kind gemini is not declared by agents") {
 		t.Fatalf("an undeclared kind answered %v", err)
 	}
-	f.run("core.settings-tab.account-edit", map[string]any{"id": "account-1"})
+	f.run("core.settings-tab.account-edit", map[string]any{"plugin": "agents", "id": "account-1"})
 	if field := f.control("core.settings-tab.account-edit-name"); len(field) != 1 || *field[0].Value != "업무" {
 		t.Fatalf("the edit field %+v", field)
 	}
-	f.run("core.settings-tab.account-edit-name", map[string]any{"name": "회사"})
+	f.run("core.settings-tab.account-edit-name", map[string]any{"plugin": "agents", "name": "회사"})
 	if save := f.control("core.settings-tab.account-save"); len(save) != 1 ||
 		!reflect.DeepEqual(save[0].Command.Params, map[string]any{"plugin": "agents", "id": "account-1", "name": "회사"}) {
 		t.Fatalf("save %+v", save)
 	}
-	f.run("core.settings-tab.account-edit", map[string]any{"id": nil})
+	f.run("core.settings-tab.account-edit", map[string]any{"plugin": "agents", "id": nil})
 	if len(f.control("core.settings-tab.account-save")) != 0 {
 		t.Fatal("the edit did not end")
 	}
@@ -234,7 +240,7 @@ func TestThePluginPageReadsTheAccountsAndDrawsTheirRows(t *testing.T) {
 	if f.status("core.accounts") != "null" {
 		t.Fatal("core.accounts of the plugin list")
 	}
-	if err := f.finish("core.settings-tab.account-name", map[string]any{"name": "a"}); err == nil || !strings.Contains(err.Error(), "no page of a plugin with accounts shows") {
+	if err := f.finish("core.settings-tab.account-name", map[string]any{"plugin": "agents", "name": "a"}); err == nil || !strings.Contains(err.Error(), "no page of a plugin with accounts shows") {
 		t.Fatalf("a field command of the list answered %v", err)
 	}
 }

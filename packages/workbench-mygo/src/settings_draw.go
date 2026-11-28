@@ -125,6 +125,33 @@ func (s *Shell) readSettingsPane() settingsPane {
 	}
 }
 
+// shownAccountPlugins returns the plugins whose accounts the settings tab shows: each loaded plugin that declares accounts on the agent
+// page, and the plugin of a plugin page when it declares accounts.
+func (s *Shell) shownAccountPlugins() []string {
+	w := &s.settingsTab
+	if !w.open {
+		return nil
+	}
+	switch {
+	case w.page == "agents":
+		return s.declaringPlugins()
+	case w.page == "plugin" && s.accounts.Declares(w.chosen):
+		return []string{w.chosen}
+	}
+	return nil
+}
+
+// declaringPlugins returns the ids of the loaded plugins that declare accounts, in the order of the loaded plugins.
+func (s *Shell) declaringPlugins() []string {
+	var ids []string
+	for _, plugin := range s.plugins {
+		if s.accounts.Declares(plugin.ID) {
+			ids = append(ids, plugin.ID)
+		}
+	}
+	return ids
+}
+
 // settingsForFrame updates the model of the tab before the window chooses its foreground focus scope. The model is built again only when
 // its key changed (docs/spec/settings.md#performance).
 func (s *Shell) settingsForFrame(c *ui.Context, width, height float32) {
@@ -135,12 +162,8 @@ func (s *Shell) settingsForFrame(c *ui.Context, width, height float32) {
 	// Showing the agent page reads the setup parts (docs/spec/settings.md#agents); the page stands in the common scope while no
 	// project is selected.
 	s.setupOperations.Show(w.open && w.page == "agents" && (w.scope == "common" || s.settings.Project() == ""))
-	// Showing the plugin page reads the accounts of the plugin (docs/spec/plugins.md#accounts).
-	shown := ""
-	if w.open && w.page == "plugin" {
-		shown = w.chosen
-	}
-	s.accounts.Show(shown)
+	// Showing the agent page or a plugin page reads the accounts of the shown plugins (docs/spec/plugins.md#accounts).
+	s.accounts.Show(s.shownAccountPlugins())
 	if !w.open {
 		w.model = nil
 		return
@@ -148,7 +171,7 @@ func (s *Shell) settingsForFrame(c *ui.Context, width, height float32) {
 	if _, err := s.settingsModelNow(); err != nil {
 		s.closeSettings()
 		s.setupOperations.Show(false)
-		s.accounts.Show("")
+		s.accounts.Show(nil)
 		s.fail(err)
 	}
 }
@@ -184,8 +207,7 @@ func (s *Shell) settingsKeyOf(locale string) settingsKey {
 		inputs: w.inputs, setup: s.setupOperations.Generation(), plugins: len(s.plugins), operation: operation,
 		locale: locale, project: s.settings.Project(),
 		page: w.page, scope: w.scope, query: w.query, find: w.find, filter: w.filter, chosen: w.chosen, editing: w.editing, browse: w.browse, confirm: w.confirm,
-		accountPlugin: w.accountPlugin, accountName: w.accountName, accountKind: w.accountKind,
-		accountEdit: w.accountEdit, accountEditName: w.accountEditName,
+		accountDrafts: w.accountDraftsVersion,
 	}
 }
 
