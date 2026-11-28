@@ -21,6 +21,7 @@
 - F1595: view_call_record_test.go의 시험 함수가 host 계약 사례를 선언하며, 사례는 시험이 다루는 host 범위로 spec에 정의된다.
 - F1594: document_capture_binding_test.go, documents_capture_test.rs의 시험 함수가 host 계약 사례를 선언하며, 사례는 시험이 다루는 host 범위로 spec에 정의된다.
 - F1593: framework_background_test.go, framework_background_test.rs의 시험 함수가 host 계약 사례를 선언하며, 사례는 시험이 다루는 host 범위로 spec에 정의된다.
+- F1289-2-4: 설정 page를 시작하는 page-wire case는 page가 `setTheme`보다 먼저 보내는 시작 `appearance` 질의를 기록한다.
 - F1592: appearance_test.go, appearance_test.rs의 시험 함수가 host 계약 사례를 선언하며, 사례는 시험이 다루는 host 범위로 spec에 정의된다.
 - F1492: 호스트 호출 거부 check는 플러그인 view에서 키체인 쓰기 `secret_set`과 `secret_delete`를 부르고, 각 host의 표면 거부 문구를 기대한다.
 - F1590: pagewire Go 시험이 계약 사례를 선언하며, 사례는 Go host 범위로 spec에 정의된다.

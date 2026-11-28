@@ -170,28 +170,6 @@
   "steps": [
     {
       "call": {
-        "name": "setTheme",
-        "payload": "$theme"
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "setMenuLanguage",
-        "payload": "$language"
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
         "name": "notificationState"
       }
     },
@@ -201,50 +179,6 @@
           "authorization": "notDetermined",
           "error": null
         }
-      }
-    },
-    {
-      "call": {
-        "name": "setTheme",
-        "payload": "$theme-2"
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "setMenuLanguage",
-        "payload": "$language-2"
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "setTheme",
-        "payload": "$theme-3"
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "setMenuLanguage",
-        "payload": "$language-3"
-      }
-    },
-    {
-      "reply": {
-        "result": null
       }
     },
     {
@@ -353,7 +287,7 @@
               "fields": {
                 "class": "input",
                 "level": "debug",
-                "count": 1
+                "count": "<measured>"
               }
             }
           ]

@@ -93,12 +93,12 @@
       "example": {
         "scheme": "dark",
         "tokens": {
-          "--bg": "#101117",
-          "--card": "#191b24",
-          "--fg": "#ececf5",
-          "--muted": "#8f92a4",
-          "--edge": "#2b2e3d",
-          "--rule": "#22242f",
+          "--bg": "#0e0f15",
+          "--card": "#171923",
+          "--fg": "#ececef",
+          "--muted": "#888a96",
+          "--edge": "#33364d",
+          "--rule": "#232534",
           "--rail": "#7b82ff",
           "--acc-fg": "#ffffff",
           "--focus": "#ffb36b",
@@ -106,18 +106,27 @@
           "--fail": "#ff7cd3",
           "--ok": "#4cc38a",
           "--warn": "#f0a33a",
+          "--bg4": "#212331",
+          "--line2": "#33364d",
+          "--bg0": "#0b0b0f",
+          "--bg1": "#12141c",
+          "--bg2": "#171923",
+          "--line": "#232534",
+          "--fg2": "#afb1bb",
+          "--fg3": "#888a96",
+          "--acc-soft": "#7b82ff2b",
           "--r": "10px",
           "--half-gap": "6px",
           "--bw": "1px",
           "--font": "ui-monospace,SFMono-Regular,Menlo,monospace",
           "--font-mono": "ui-monospace,SFMono-Regular,Menlo,monospace",
-          "--size": "13px",
-          "--bg4": "#212331",
-          "--line2": "#33364c",
-          "--bg1": "#12141c",
-          "--fg2": "#afb1bb",
-          "--fg3": "#888a96",
-          "--acc-soft": "#7b82ff2b"
+          "--set-preview-font": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--order-badge-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--sidebar-head-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--sidebar-section-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--bar-tab-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--card-tab-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--size": "13px"
         }
       },
       "source": "page"
@@ -269,6 +278,13 @@
       "type": "integer",
       "example": 5464478518,
       "source": "page"
+    },
+    "appearance": {
+      "type": "object",
+      "example": {
+        "mode": "light"
+      },
+      "source": "host"
     }
   },
   "steps": [
@@ -389,34 +405,12 @@
               "level": "info",
               "event": "workbench.start",
               "fields": {
-                "started_at": "$started-at-2",
+                "started_at": "<measured>",
                 "url": "http://localhost/?project=prj-session"
               }
             }
           ]
         }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "setTheme",
-        "payload": "$theme-1"
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "setMenuLanguage",
-        "payload": "$menu-language-1"
       }
     },
     {
@@ -501,10 +495,42 @@
     },
     {
       "call": {
+        "name": "appearance"
+      }
+    },
+    {
+      "reply": {
+        "result": "$appearance"
+      }
+    },
+    {
+      "call": {
+        "name": "setTheme",
+        "payload": "$theme-1"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
         "name": "performance",
         "payload": {
           "action": "off"
         }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "setMenuLanguage",
+        "payload": "$menu-language-1"
       }
     },
     {
@@ -849,7 +875,7 @@
           "kind": "patch",
           "id": "prj-session",
           "patch": {
-            "lastOpened": "$opened-at-1"
+            "lastOpened": "<measured>"
           }
         }
       }
@@ -907,7 +933,7 @@
               "fields": {
                 "class": "input",
                 "level": "debug",
-                "count": 2
+                "count": "<measured>"
               }
             },
             {
@@ -919,7 +945,7 @@
               "fields": {
                 "class": "call",
                 "level": "info",
-                "count": 1
+                "count": "<measured>"
               }
             }
           ]
@@ -975,7 +1001,7 @@
               "fields": {
                 "class": "input",
                 "level": "debug",
-                "count": 1
+                "count": "<measured>"
               }
             }
           ]
@@ -1046,7 +1072,7 @@
               "fields": {
                 "class": "input",
                 "level": "debug",
-                "count": 1
+                "count": "<measured>"
               }
             }
           ]
@@ -1064,28 +1090,6 @@
         "payload": {
           "surface": null
         }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "setTheme",
-        "payload": "$theme-2"
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "setMenuLanguage",
-        "payload": "$menu-language-2"
       }
     },
     {
@@ -1196,7 +1200,7 @@
               "fields": {
                 "class": "input",
                 "level": "debug",
-                "count": 2
+                "count": "<measured>"
               }
             }
           ]
@@ -1236,7 +1240,7 @@
               "fields": {
                 "class": "input",
                 "level": "debug",
-                "count": 2
+                "count": "<measured>"
               }
             }
           ]

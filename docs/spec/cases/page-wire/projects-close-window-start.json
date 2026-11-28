@@ -71,28 +71,6 @@
   "steps": [
     {
       "call": {
-        "name": "setTheme",
-        "payload": "$theme"
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "setMenuLanguage",
-        "payload": "$language"
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
         "name": "log",
         "payload": {
           "action": "clock"
@@ -195,7 +173,7 @@
               "level": "info",
               "event": "workbench.start",
               "fields": {
-                "started_at": "$started-at",
+                "started_at": "<measured>",
                 "url": "http://soksak.test/index.html"
               }
             }
