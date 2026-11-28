@@ -83,10 +83,10 @@ static void replied(void *context, const char *json) {
 }
 
 // Captures the region into path and returns the reply, which is an object of the path or of the error.
-static NSDictionary *capture(void *document, NSString *path, NSString *step) {
+static NSDictionary *capture(void *document, NSString *options, NSString *path, NSString *step) {
     NSDictionary *reply = nil;
     NSDictionary **slot = &reply;
-    sp_document_capture(document, path.fileSystemRepresentation, replied, slot);
+    sp_document_capture(document, options.UTF8String, path.fileSystemRepresentation, replied, slot);
     eventWait([NSString stringWithFormat:@"the capture of %@ replies", step], ^BOOL { return *slot != nil; });
     return [reply autorelease];
 }
@@ -125,7 +125,7 @@ int main(void) { @autoreleasepool {
     if (!empty) { fprintf(stderr, "FAIL: the empty region is not created\n"); return 1; }
     sp_document_place(empty, 0, 0, 0, 0, true);
     NSString *emptyPath = [temporary stringByAppendingPathComponent:@"empty.png"];
-    NSDictionary *noDocument = capture(empty, emptyPath, @"an empty region");
+    NSDictionary *noDocument = capture(empty, @"{\"mode\":\"still\"}", emptyPath, @"an empty region");
     check([noDocument[@"error"] isEqual:@"document region has no document"], [NSString stringWithFormat:
         @"a region without a document refuses the capture (%@)", noDocument]);
     check(![[NSFileManager defaultManager] fileExistsAtPath:emptyPath], @"a refused capture writes no file");
@@ -138,7 +138,7 @@ int main(void) { @autoreleasepool {
     waitForTitle(@"Rows");
 
     NSString *path = [temporary stringByAppendingPathComponent:@"still.png"];
-    NSDictionary *reply = capture(document, path, @"the rows");
+    NSDictionary *reply = capture(document, @"{\"mode\":\"still\"}", path, @"the rows");
     check([reply[@"path"] isEqual:path], [NSString stringWithFormat:@"the capture replies with the path it wrote (%@)", reply]);
     NSBitmapImageRep *image = [NSBitmapImageRep imageRepWithData:[NSData dataWithContentsOfFile:path]];
     check(image != nil, @"the file is a PNG image");
@@ -149,7 +149,7 @@ int main(void) { @autoreleasepool {
     // A region that is not shown refuses the capture.
     sp_document_place(document, 0, 0, 0, 0, false);
     NSString *hiddenPath = [temporary stringByAppendingPathComponent:@"hidden.png"];
-    NSDictionary *hidden = capture(document, hiddenPath, @"a hidden region");
+    NSDictionary *hidden = capture(document, @"{\"mode\":\"still\"}", hiddenPath, @"a hidden region");
     check([hidden[@"error"] isEqual:@"document region is not shown"], [NSString stringWithFormat:
         @"a region that is not shown refuses the capture (%@)", hidden]);
     check(![[NSFileManager defaultManager] fileExistsAtPath:hiddenPath], @"a refused capture of a hidden region writes no file");

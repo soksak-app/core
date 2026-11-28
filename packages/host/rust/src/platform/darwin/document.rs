@@ -94,6 +94,7 @@ unsafe extern "C" {
     fn sp_document_query(document: *mut c_void, reply: Event, context: *mut c_void);
     fn sp_document_capture(
         document: *mut c_void,
+        options: *const c_char,
         path: *const c_char,
         reply: Event,
         context: *mut c_void,
@@ -290,19 +291,24 @@ pub fn query(document: Handle, reply: Box<dyn FnOnce(String) + Send>) {
     unsafe { sp_document_query(document as *mut c_void, queried, receiver as *mut c_void) };
 }
 
-/// Writes the still image of the region as a PNG file at path; reply receives the JSON reply of native once, as {path} or {error}.
-/// Native reads the path before the call returns, so the C string lives only for the call.
+/// Writes the capture of the region as a PNG file at path, with options the JSON object of the capture options; reply receives the
+/// JSON reply of native once, as {path} or {error}. Native reads the options and the path before the call returns, so the C strings
+/// live only for the call.
 pub fn capture(
     document: Handle,
+    options: &str,
     path: &str,
     reply: Box<dyn FnOnce(String) + Send>,
 ) -> Result<(), String> {
+    let options = CString::new(options)
+        .map_err(|_| "options must not contain a NUL character".to_string())?;
     let path =
         CString::new(path).map_err(|_| "path must not contain a NUL character".to_string())?;
     let receiver = Box::into_raw(Box::new(QueryReceiver(reply)));
     unsafe {
         sp_document_capture(
             document as *mut c_void,
+            options.as_ptr(),
             path.as_ptr(),
             queried,
             receiver as *mut c_void,

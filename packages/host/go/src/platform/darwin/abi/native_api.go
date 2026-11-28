@@ -125,7 +125,7 @@ type NativeFunctions struct {
 	DocumentBinaryPut                      func(unsafe.Pointer, unsafe.Pointer, uint64, *byte, *byte) *byte
 	DocumentBinaryTake                     func(unsafe.Pointer, *byte, *unsafe.Pointer, *uint64) *byte
 	DocumentBoxes                          func(unsafe.Pointer, *byte, *byte, uintptr)
-	DocumentCapture                        func(unsafe.Pointer, *byte, uintptr)
+	DocumentCapture                        func(unsafe.Pointer, *byte, *byte, uintptr)
 	DocumentCreate                         func(unsafe.Pointer, *byte, *byte, *byte, *byte, *byte, bool, uintptr) unsafe.Pointer
 	DocumentQuery                          func(unsafe.Pointer, uintptr)
 	DocumentSetEvent                       func(unsafe.Pointer, uintptr)

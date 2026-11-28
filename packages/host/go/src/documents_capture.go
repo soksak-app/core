@@ -53,7 +53,11 @@ func (s *Surfaces) captureDocument(viewID uint64, req DocumentRequest, options C
 		if err := system.PrivateDirectory(directory); err != nil {
 			return err
 		}
-		system.CaptureDocument(handle, filepath.Join(directory, "document.png"), func(value string) {
+		optionsJSON, err := json.Marshal(options)
+		if err != nil {
+			return err
+		}
+		system.CaptureDocument(handle, string(optionsJSON), filepath.Join(directory, "document.png"), func(value string) {
 			s.documentCaptured(surface, document, id, value)
 		})
 		return nil

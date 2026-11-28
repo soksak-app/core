@@ -501,10 +501,11 @@ impl Platform for Darwin {
     fn capture_document(
         &self,
         document: Handle,
+        options: &str,
         path: &str,
         reply: Box<dyn FnOnce(String) + Send>,
     ) -> Result<(), String> {
-        document::capture(document, path, reply)
+        document::capture(document, options, path, reply)
     }
     fn box_document(
         &self,

@@ -395,7 +395,7 @@ func (implementation) BoxDocument(unsafe.Pointer, string, string, func(string)) 
 	unreachable("document boxes")
 }
 
-func (implementation) CaptureDocument(unsafe.Pointer, string, func(string)) {
+func (implementation) CaptureDocument(unsafe.Pointer, string, string, func(string)) {
 	unreachable("document capture")
 }
 

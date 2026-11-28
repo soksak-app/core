@@ -863,11 +863,12 @@ pub trait Platform: CoreRootHost + Send + Sync {
         document: Handle,
         reply: Box<dyn FnOnce(String) + Send>,
     ) -> Result<(), String>;
-    /// Writes the still image of the region as a PNG file at path; reply receives the JSON reply of native once, as {path} or {error}.
-    /// Call it on the main thread.
+    /// Writes the capture of the region as a PNG file at path, with options the JSON object of the capture options; reply receives
+    /// the JSON reply of native once, as {path} or {error}. Call it on the main thread.
     fn capture_document(
         &self,
         document: Handle,
+        options: &str,
         path: &str,
         reply: Box<dyn FnOnce(String) + Send>,
     ) -> Result<(), String>;

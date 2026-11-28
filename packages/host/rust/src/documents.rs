@@ -70,6 +70,15 @@ pub struct Request {
     /// The base64 interactionState that documentAttach restores into the new region before its first load.
     #[serde(default, rename = "interactionState")]
     pub interaction_state: Option<String>,
+    /// The capture options of a documentCapture request.
+    #[serde(default)]
+    pub options: Option<CaptureOptions>,
+}
+
+/// The options argument of documentCapture. Native serves only the still mode, so any other mode is refused.
+#[derive(Clone, Debug, Deserialize)]
+pub struct CaptureOptions {
+    pub mode: String,
 }
 
 /// The reply of documentQuery: whether the region plays audible media, whether capture is active and whether a frame holds a
@@ -2907,11 +2916,27 @@ pub fn zoom(webview: &Webview, request: Request) -> Result<(), String> {
     })
 }
 
+/// The capture options of a request as the JSON object that native reads. Native serves only the still mode, so a request without
+/// options or with any other mode is refused before the region is read.
+pub fn capture_options_json(request: &Request) -> Result<String, String> {
+    let mode = match &request.options {
+        Some(options) => options.mode.as_str(),
+        None => return Err("document capture needs options with a mode".into()),
+    };
+    if mode != "still" {
+        return Err(format!(
+            "document capture mode {mode} is not implemented by the host"
+        ));
+    }
+    Ok(serde_json::json!({ "mode": mode }).to_string())
+}
+
 /// Starts the still capture of a document region (docs/spec/native-surfaces.md#region-capture). The call replies at once with the
 /// capture id, a 32-character lowercase hexadecimal string minted from 16 random bytes; the image is written as a PNG under
 /// `<config-dir>/logs/captures/` on the main thread, and one `document-capture` event to the calling surface carries its path or
 /// its error.
 pub fn capture(window: &Window, webview: &Webview, request: Request) -> Result<String, String> {
+    let options = capture_options_json(&request)?;
     let platform = platform::current()?;
     let mut bytes = [0u8; 16];
     getrandom::fill(&mut bytes).expect("the random source of the system gives no bytes");
@@ -2932,6 +2957,7 @@ pub fn capture(window: &Window, webview: &Webview, request: Request) -> Result<S
     with_document(webview, &request, move |handle| {
         platform.capture_document(
             handle,
+            &options,
             &path,
             Box::new(move |reply| {
                 let payload = capture_payload(&surface, &document, &reply_id, &reply);
@@ -3702,6 +3728,9 @@ mod tests;
 #[cfg(test)]
 #[path = "documents_test.rs"]
 mod creation_test;
+
+#[path = "documents_capture_test.rs"]
+mod capture_test;
 
 #[cfg(test)]
 #[path = "documents_reload_bindings_test.rs"]

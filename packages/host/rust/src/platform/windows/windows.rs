@@ -373,10 +373,11 @@ impl Platform for Windows {
     fn capture_document(
         &self,
         document: Handle,
+        options: &str,
         path: &str,
         reply: Box<dyn FnOnce(String) + Send>,
     ) -> Result<(), String> {
-        unsupported::capture_document(document, path, reply)
+        unsupported::capture_document(document, options, path, reply)
     }
     fn box_document(
         &self,

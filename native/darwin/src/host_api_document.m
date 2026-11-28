@@ -79,11 +79,13 @@ static void documentCapturedBridge(void *context, const char *reply) {
     hostRunOnWorker(^{ sp_host_callback_document_captured((uintptr_t)context, (char *)reply); });
 }
 
-// The path is copied before the call crosses to the main thread, because the caller may free its string once the call returns.
-void documentCapture(void *document, const char *path, uintptr_t context) {
+// The options and the path are copied before the call crosses to the main thread, because the caller may free its strings once the call returns.
+void documentCapture(void *document, const char *options, const char *path, uintptr_t context) {
+    char *optionsCopy = strdup(options);
     char *pathCopy = strdup(path);
     hostRunOnMain(^{
-        sp_document_capture(document, pathCopy, documentCapturedBridge, (void *)context);
+        sp_document_capture(document, optionsCopy, pathCopy, documentCapturedBridge, (void *)context);
+        free(optionsCopy);
         free(pathCopy);
     });
 }

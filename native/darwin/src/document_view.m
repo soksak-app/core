@@ -1669,11 +1669,18 @@ static void replyCapture(sp_document_capture_reply reply, void *context, NSDicti
     [text release];
 }
 
-void sp_document_capture(void *handle, const char *path, sp_document_capture_reply reply, void *context) {
+void sp_document_capture(void *handle, const char *options, const char *path, sp_document_capture_reply reply, void *context) {
     NSCAssert(NSThread.isMainThread, @"documents belong to the main thread");
     SPDocumentView *view = (SPDocumentView *)handle;
     if (!view || view.closed) {
         reply(context, "{\"error\":\"the document region is closed\"}");
+        return;
+    }
+    NSDictionary *parsed = [NSJSONSerialization JSONObjectWithData:[NSData dataWithBytes:options length:strlen(options)] options:0 error:nil];
+    NSString *mode = [parsed isKindOfClass:NSDictionary.class] && [parsed[@"mode"] isKindOfClass:NSString.class] ? parsed[@"mode"] : nil;
+    if (![mode isEqualToString:@"still"]) {
+        NSDictionary *result = @{@"error": [NSString stringWithFormat:@"document capture mode %@ is not implemented by the darwin host", mode ?: @"(none)"]};
+        replyCapture(reply, context, result);
         return;
     }
     // A region that the page hides is hidden in its native view, so it shows no image to capture.

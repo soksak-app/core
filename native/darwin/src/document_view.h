@@ -210,10 +210,12 @@ void sp_document_boxes(void *document, const char *selector, const char *propert
 typedef void (*sp_document_capture_reply)(void *context, const char *json);
 
 // Writes the image of the web view of the region to path as a PNG, through the public takeSnapshotWithConfiguration:completionHandler:
-// of WKWebView. The image has the region rectangle at device pixels: its width is the width of the region in points, and the
-// bitmap has the backing scale of the window. A region that is not shown, a closed region and a region with no document reply
-// with their error text without writing a file. The caller creates the folder of path. reply is called once.
-void sp_document_capture(void *document, const char *path, sp_document_capture_reply reply, void *context);
+// of WKWebView. options is the JSON object of the capture options; its mode is still, the only mode that native serves so far, and
+// any other mode replies with an error and writes no file. The image has the region rectangle at device pixels: its width is the
+// width of the region in points, and the bitmap has the backing scale of the window. A region that is not shown, a closed region
+// and a region with no document reply with their error text without writing a file. The caller creates the folder of path. reply
+// is called once.
+void sp_document_capture(void *document, const char *options, const char *path, sp_document_capture_reply reply, void *context);
 
 // Returns the public interactionState of the region (serialized session history) as base64 in a string that the caller
 // releases with free, an empty string when the region has loaded nothing or the web view yields no state, or NULL for a

@@ -335,6 +335,7 @@ pub fn query_document(
 
 pub fn capture_document(
     _document: Handle,
+    _options: &str,
     _path: &str,
     _reply: Box<dyn FnOnce(String) + Send>,
 ) -> Result<(), String> {
