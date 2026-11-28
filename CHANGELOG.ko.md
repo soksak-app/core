@@ -25,6 +25,7 @@
 - F1290-33: component set 밖의 mygo draw source에는 보이는 object를 그리는 호출이 없다. `node scripts/check-components.mjs`가 보고하고 source 검색이 확인한다. checklist의 site 목록은 이 검증된 상태로 바뀌었다.
 - F1337-6-1: command가 없는 선언된 Search와 다른 component의 shortcut을 이름으로 거부한다.
 - F1217-17-9-8: 플러그인 페이지의 행 필요는 dependencies 이름을 id 순서로 쓰며, settings-plugin-preview test는 그 순서를 기대한다.
+- F1217-17-9-11: 찾아보기 행이 web과 mygo에서 `soksak` 만든 이의 배지 공식과 분류 label, 만든 이, 업데이트 날짜의 메타 줄을 보인다.
 - F1316-34: F1318에 기능 링크를 추가해 완료 항목 검사가 이를 확인한다.
 - F1250-4-13-4: mygo가 source가 있는 Chip을 plugin의 surface가 보내는 status로 그리고, 형식 밖의 값을 error display로 거부한다.
 - F1316-33: F1311에 기능 링크를 추가해 완료 항목 검사가 이를 확인한다.

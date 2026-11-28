@@ -826,6 +826,7 @@ func browseFixtureWithUpdates(t *testing.T, makers, updated map[string]string, i
 		id := plugin["id"].(string)
 		plugin["maker"] = makers[id]
 		plugin["updated"] = updated[id]
+		plugin["categories"] = []string{"terminal"}
 	}
 	plugins := &pluginsHost{registry: "file:///registry/index.json", index: index}
 	plugins.plugins = map[string]map[string]any{}
@@ -854,5 +855,26 @@ func TestTheSortSelectOrdersTheCatalog(t *testing.T) {
 	f.run("core.settings-tab.browse", map[string]string{"sort": "updated"})
 	if want := []string{"mmm", "zzz", "aaa"}; !slices.Equal(f.tabStatus().Listed, want) {
 		t.Fatalf("the updated order lists %v, want %v, newest first", f.tabStatus().Listed, want)
+	}
+}
+
+// The row of Browse shows the badge 공식 for the maker soksak, and the meta line `<category label> · <maker> · 업데이트 <date>` of the
+// registry entry, with a part without a value left out (docs/spec/settings.md#browse).
+func TestTheBrowseRowShowsTheOfficialBadgeAndTheCategoryMakerAndUpdate(t *testing.T) {
+	f := browseFixtureWithUpdates(t, map[string]string{"aaa": "soksak", "bbb": "community"}, map[string]string{"aaa": "2026-05-01"})
+	badged := false
+	for _, control := range f.controlsOf() {
+		if control.Name == "core.settings-tab.badge" && control.Label == "공식" {
+			badged = true
+		}
+	}
+	if !badged {
+		t.Fatalf("the browse row of the soksak plugin has no badge 공식")
+	}
+	if !f.tester.HasText("터미널 · soksak · 업데이트 2026-05-01") {
+		t.Fatalf("the meta line of the soksak plugin is missing, texts %q", f.tester.Texts())
+	}
+	if !f.tester.HasText("터미널 · community") {
+		t.Fatalf("the meta line of the community plugin without an update date is missing, texts %q", f.tester.Texts())
 	}
 }

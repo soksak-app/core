@@ -538,6 +538,9 @@ func hideInstalledSwitch(b *settingsBuilder, on bool) *SettingsControl {
 func (s *Shell) catalogRow(b *settingsBuilder, row PluginRow, catalog []PluginRow, busy bool) settingsRow {
 	name := b.button(row.ID, "core.settings-tab.browse-row", row.Name, "core.settings-tab.plugin", map[string]any{"plugin": row.ID})
 	controls := []*SettingsControl{name}
+	if row.Maker != nil && *row.Maker == "soksak" {
+		controls = append(controls, pluginBadge(b, "공식", "neutral"))
+	}
 	for _, dependency := range s.missingDependencies(row.ID, catalog) {
 		controls = append(controls, pluginBadge(b, dependency+" 필요", "warn"))
 	}
@@ -553,7 +556,30 @@ func (s *Shell) catalogRow(b *settingsBuilder, row PluginRow, catalog []PluginRo
 	if description == "" {
 		description = ""
 	}
-	return settingsRow{description: strings.TrimSpace(description + "\n" + pluginMeta(row, "")), controls: controls}
+	return settingsRow{description: strings.TrimSpace(description + "\n" + s.browseMeta(row)), controls: controls}
+}
+
+// browseMeta is the meta line of a row of Browse: the category labels of the registry entry, its maker and its update date; a part without
+// a value is left out (docs/spec/settings.md#browse).
+func (s *Shell) browseMeta(row PluginRow) string {
+	var parts []string
+	for _, category := range row.Categories {
+		parts = append(parts, s.settings.Catalog.CategoryLabel(category))
+	}
+	if row.Maker != nil && *row.Maker != "" {
+		parts = append(parts, *row.Maker)
+	}
+	if row.Updated != nil && *row.Updated != "" {
+		parts = append(parts, "업데이트 "+*row.Updated)
+	}
+	if row.Incompatible && row.Latest == nil {
+		running := ""
+		if core := s.pluginOperations.Status().Core; core != nil {
+			running = *core
+		}
+		parts = append(parts, "core "+running+"에 맞는 버전 없음")
+	}
+	return strings.Join(parts, " · ")
 }
 
 // buildPluginTab builds the page of one plugin: the back link, the info card, then the groups Accounts, Settings, Sections, Window sidebars and

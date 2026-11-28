@@ -49,7 +49,7 @@ test("an outdated service shows its versions and its action, and a service of an
 test("an incompatible plugin shows that no version fits the running core, and a catalog description line is a named element", async () => {
   await openSettingsTab(ctx);
   await ctx.run("core.settings-tab.nav", { page: "browse" });
-  assert.equal(document.querySelector('[data-plugin="lone"] .set-caption')?.textContent, "@x/lone · core 0.0.24에 맞는 버전 없음");
+  assert.equal(document.querySelector('[data-plugin="lone"] .set-caption')?.textContent, "soksak · 업데이트 2026-11-01 · core 0.0.24에 맞는 버전 없음");
   assert.equal(document.querySelector('[data-plugin="db"] [data-expose="core.settings-tab.plugins.about"]')?.textContent, "데이터베이스 표면.");
 });
 

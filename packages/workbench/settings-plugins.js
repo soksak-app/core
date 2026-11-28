@@ -333,12 +333,22 @@ export function versionText(item) {
 }
 
 /** BrowseRow: one row of Browse (docs/spec/settings.md#plugins), the letter, the name, the description and the meta line, and the install state. */
+/** The meta line of a row of Browse: the category labels of the registry entry, its maker and its update date; a part without a value is left out
+ * (docs/spec/settings.md#browse). */
+function browseMetaOf(item) {
+  const categories = (item.categories ?? []).map(categoryLabel).join(", ");
+  const updated = item.updated ? `업데이트 ${item.updated}` : "";
+  const incompatible = item.incompatible && item.latest === null ? `core ${pluginOperations.status().core}에 맞는 버전 없음` : "";
+  return [categories, item.maker ?? "", updated, incompatible].filter(Boolean).join(" · ");
+}
+
 export function browseRow(item) {
   const name = button(item.name, { expose: "core.settings-tab.browse-row", command: "core.settings-tab.plugin", params: { plugin: item.id }, key: `plugin:${item.id}`, variant: "name" });
   const head = [name];
+  if (item.maker === "soksak") head.push(badge("공식", "neutral"));
   for (const id of missingDependencies(item)) head.push(badge(`${id} 필요`, "warn"));
   if (item.description) head.push(descriptionLine(item.description));
-  head.push(caption([item.package, versionText(item)].filter(Boolean).join(" · ")));
+  head.push(caption(browseMetaOf(item)));
   const actions = [];
   if (item.installed === null) actions.push(action(item.id, "install", "설치", "core.plugins.install", { plugin: item.id }, "primary", "settings-plus"));
   else if (item.installed.enabled) actions.push(badge("설치됨", "ok"));
