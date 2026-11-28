@@ -95,6 +95,15 @@ func goHost_document_boxed(context uintptr, value *byte) {
 	reply(native.GoString(value))
 }
 
+// goHost_document_captured receives the one reply of a capture and releases its receiver. The receiver is the reply function that
+// the caller registered with the handle, and the reply is the JSON of the capture ({"path"} or {"error"}).
+func goHost_document_captured(context uintptr, value *byte) {
+	handle := handles.Handle(uintptr(context))
+	reply := handle.Value().(func(string))
+	handle.Delete()
+	reply(native.GoString(value))
+}
+
 func goHost_document_event(context uintptr, value *byte) {
 	handles.Handle(uintptr(context)).Value().(func(string))(native.GoString(value))
 }
