@@ -156,6 +156,10 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
 .act--text{width:auto;padding:0 var(--space-2);font-size:var(--text-control)}
 .act:hover{color:var(--fg);background:var(--inset)}
 .act[data-on=true]{color:var(--focus)}
+/* The side switches of the title bar are the design .tb-tg of .c-btn.ghost: fg2 at rest and when on, and fg when hovered (settings-36 11.html). */
+.act.tb-tg{color:var(--fg2)}
+.act.tb-tg[data-on=true]{color:var(--fg2)}
+.act.tb-tg:hover{color:var(--fg)}
 /* The gear of the settings tab chip is drawn as the gear of the title bar. */
 .act svg,.settings-chip__open svg{width:var(--act-icon);height:var(--act-icon);fill:none;stroke:currentColor;stroke-width:var(--act-stroke);
   stroke-linecap:round;stroke-linejoin:round}

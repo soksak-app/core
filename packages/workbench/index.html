@@ -552,8 +552,11 @@ onSettingsTabFront((front) => { setSurfacesHidden(front); drawBars(); });
 bind(document.querySelector(".brand"), "core.projects.browse", {});
 // The switch of each side shows or hides its window sidebar, in the order left, right, top, bottom. Its command is core.settings.change with the
 // key, the negated applied value and the scope that the applied value comes from (docs/spec/settings.md#scope-of-a-control).
-const sidebarSwitches = chromeSwitches().map(({ side, icon: name, title, expose }) =>
-  ({ side, button: act(name, title, value(side), "core.settings.change", () => ({ key: side, value: !value(side), scope: appliedPatch(side, !value(side)).scope }), expose) }));
+const sidebarSwitches = chromeSwitches().map(({ side, icon: name, title, expose }) => {
+  const button = act(name, title, value(side), "core.settings.change", () => ({ key: side, value: !value(side), scope: appliedPatch(side, !value(side)).scope }), expose);
+  button.classList.add("tb-tg"); // the design .tb-tg of the side switch: its colours come from app.css
+  return { side, button };
+});
 // The edge of a hidden side that has a choice shows its + <side> button (docs/spec/external-sidebars.md#sidebar-head-and-edge).
 const sideEdges = createSidebarEdges(document.getElementById("sidebarEdges"), { appliedPatch, links: () => value("links"), value });
 const separator = document.createElement("span");
