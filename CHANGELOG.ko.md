@@ -84,6 +84,7 @@
 - F1494: page-wire 기록은 케이스가 갖지 않는 clock 요청에 응답 시점의 clock으로 답하고 읽은 값을 `<measured>`로 쓴다. 재생은 `<measured>` clock 값에 응답 시점의 clock으로 답한다.
 - F1496: page-wire 기록은 케이스가 갖지 않는 log batch에 host의 응답인 null 결과로 답한다.
 - F1498: page-wire 재생은 측정된 clock 읽기값에 README의 고정된 읽기값 하나로 답하고, 기록은 실행의 실제 읽기값으로 답한다.
+- F1505: page-wire 기록은 테스트가 만드는 change, view의 close, listen step을 가진 case의 수락된 listener 등록을 쓰고, 재생은 change를 case와 대조한다.
 - F1472: page-wire 테스트 `document-regions`와 `window-sidecar-send`는 모듈 import 기록을 첫 테스트 전에 끝내고, `document-regions`의 세션 없는 attach 테스트는 케이스 `document-region-attach-no-sessions`를 가진다. `page-wire-record-stale`의 중첩 케이스 테스트는 기록 없이 실행된다.
 - F1454: page-wire 기록은 시작 케이스를 step과 variables의 hash로 `start-<hash>` 이름 짓는다. 같은 시작은 한 파일을 공유하며 이름은 폴더의 다른 파일에 의존하지 않는다. 일괄 실행은 남는 케이스가 가리키지 않는 시작 케이스를 지운다. F1450의 bytes 테스트는 finish 검사가 요구하므로 finish를 기다린다.
 - F1426-11: page-wire 일괄 기록기는 test가 호출을 보낸 case만 쓴다. `PAGE_WIRE_RECORD=*`는 reader가 응답하는 모든 case의 호출을 기록하고, 기록된 호출이 없는 기록은 case를 쓰지 않으며 `skip`으로 적고, 실행기는 `not driven`으로 보고한다. 실행 목록은 case 파일을 경로로 이름 짓고 cases 폴더 밖의 경로는 무시하며, 끝나지 못한 일괄 실행은 모든 case를 원래 본문으로 되돌린다. test가 호출을 보내지 않은 기록은 case를 비우지 않으며 커밋된 step을 유지한다.

@@ -449,6 +449,12 @@ export function openPageWire(name, directory = CASE_DIRECTORY) {
       };
     };
     if (!recordsListeners) return Promise.resolve(register());
+    // A recording writes each registration of a case that holds listen steps. It writes an accepted registration only: a refused one is
+    // declared by the test, and is not recorded.
+    if (recording) {
+      wire.recordListen(event);
+      return Promise.resolve(register());
+    }
     const index = wire.cursor;
     const step = wire.peek();
     if (!step) return Promise.reject(wire.fail(`the page registered a listener of ${JSON.stringify(event)} after the last step of the case`));
@@ -535,14 +541,25 @@ export function openPageWire(name, directory = CASE_DIRECTORY) {
     /** Settles the held reply or held registration that the key names (the oldest one without a key). */
     release: wire.release,
     /** Plays the next step, which must be a change, and returns a copy of its object for the test to apply to the state of the window. */
-    change() {
+    change(change) {
+      if (change === undefined) throw wire.fail("change requires the change that the test makes");
+      if (recording) {
+        wire.recordChange(change);
+        return structuredClone(change);
+      }
       const step = wire.peek();
       if (!step || !("change" in step)) throw wire.fail(`change found ${step ? JSON.stringify(step) : "no further step"} at step ${wire.cursor}`);
+      const found = wire.changeDiffers(change);
+      if (found) throw wire.fail(found);
       wire.advance();
       return structuredClone(step.change);
     },
     /** Plays the next step, which must be a close step, at the point where the test closes the view. The page sends no call for it. */
     close() {
+      if (recording) {
+        wire.recordClose();
+        return;
+      }
       const step = wire.peek();
       if (!step || !("close" in step)) throw wire.fail(`close found ${step ? JSON.stringify(step) : "no further step"} at step ${wire.cursor}`);
       wire.advance();

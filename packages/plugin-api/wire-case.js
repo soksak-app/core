@@ -495,6 +495,28 @@ export function createWire(name, kase, shape) {
       recorded.push({ notice: { event: notice.event, payload: nameGenerated(notice.payload, `notice:${notice.event}`, "") } });
       holdable = recordedReplies.length;
     },
+    /** Writes a change that the test makes while recording: the change is the one the test gives, so the case holds the state it sets. */
+    recordChange(change) {
+      if (!recording) throw fail("recordChange runs only while the case is recorded");
+      recorded.push({ change: structuredClone(change) });
+      holdable = recordedReplies.length;
+    },
+    /** Writes a registration of a listener that the page makes while recording, and that the host accepts. */
+    recordListen(event) {
+      if (!recording) throw fail("recordListen runs only while the case is recorded");
+      recorded.push({ listen: { event } });
+      holdable = recordedReplies.length;
+    },
+    /** Writes the close of the view that the test makes while recording. A close step has no member. */
+    recordClose() {
+      if (!recording) throw fail("recordClose runs only while the case is recorded");
+      recorded.push({ close: {} });
+      holdable = recordedReplies.length;
+    },
+    /** Returns the difference between the change step at the cursor and the change that the test makes, or null. */
+    changeDiffers(change) {
+      return difference(`step ${cursor}: change`, steps[cursor].change, change, new Map());
+    },
     /** Returns the first difference between the notice step at the cursor and the notice that the test delivers, or null. */
     noticeDiffers(notice) {
       return difference(`step ${cursor}: notice`, steps[cursor].notice, notice, new Map());

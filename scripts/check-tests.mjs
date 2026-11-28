@@ -1077,6 +1077,17 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1505",
+    implementation: [
+      { file: "packages/workbench/test/runtime/page-wire.js", symbol: "change(change) {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/view-events.test.mjs", id: "a data subscription is registered once and pushes the key of each change of the project data" },
+    ],
+    expected: "A recording writes the change that the test makes, the close of the view and each accepted listener registration, and a replay checks the change against the case.",
+    levels: ["unit"],
+  },
+  {
     id: "F1498",
     implementation: [
       { file: "packages/plugin-api/wire-case.js", symbol: "const replayClock = (reply) =>" },

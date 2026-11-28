@@ -80,8 +80,8 @@ function open(slug, more = () => ({}), surfaceId = SURFACE) {
 }
 
 /** Plays the next change step of the case, which must name the state of the window that the test sets. */
-const playChange = (state) => {
-  const change = wire.change();
+const playChange = (state, declared) => {
+  const change = wire.change({ state, ...declared });
   assert.equal(change.state, state, "the case records another change of the window");
   return change;
 };
@@ -150,22 +150,22 @@ test("a log levels subscription pushes each change of the stored levels once and
   assert.equal(await viewCall(subs, "runtime.log.levels.on", () => subs.logLevels(), { event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 1, command: "runtime.log.levels.on", params: null } }), null);
   assert.equal(await viewCall(subs, "runtime.log.levels.on", () => subs.logLevels(), { event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 2, command: "runtime.log.levels.on", params: null } }), null, "a second subscription did not reply null");
   // The stored levels that the case records, applied through the log gate of the page: the levels that stay the same push nothing
-  const same = playChange("logLevels");
+  const same = playChange("logLevels", { value: {"lifecycle":"error","input":"error","call":"error","io":"error","frame":"error"} });
   logGate.set(same.value);
   await subs.idle();
   assert.deepEqual(pushed(), [], "the levels that stayed the same pushed an event");
-  const change = playChange("logLevels");
+  const change = playChange("logLevels", { value: {"lifecycle":"error","input":"error","call":"error","io":"error","frame":"debug"} });
   logGate.set(change.value);
   await subs.idle();
   assert.deepEqual(pushed(), [{ event: "log.levels", data: change.value }]);
-  const again = playChange("logLevels");
+  const again = playChange("logLevels", { value: {"lifecycle":"error","input":"error","call":"error","io":"error","frame":"debug"} });
   logGate.set(again.value);
   await subs.idle();
   assert.deepEqual(pushed(), [{ event: "log.levels", data: change.value }], "the same levels a second time pushed an event");
   wire.close();
   await subs.close();
   // The change after the close is a step of the case: the closed view pushes nothing for it
-  const after = playChange("logLevels");
+  const after = playChange("logLevels", { value: {"lifecycle":"error","input":"error","call":"error","io":"error","frame":"error"} });
   logGate.set(after.value);
   await subs.idle();
   assert.deepEqual(pushed().length, 1, "the close ends the subscription");
@@ -202,7 +202,7 @@ test("an event for a view whose surface is left out is canceled without a push, 
   const { subs, canceled } = open("left-out", () => ({ leftOut: () => surfaceLeftOut(SECTION) }), SECTION);
   await subs.native("exposure-request");
   // The section leaves the drawing, as the case records before its first notice
-  const left = playChange("leftOut");
+  const left = playChange("leftOut", { value: true });
   assert.equal(left.value, true);
   hideSectionSurface(SECTION);
   wire.deliverNotice({ event: "exposure-request", payload: { surface: "spc-aaaaaa/left/probe.tree", n: 1 } });
@@ -210,7 +210,7 @@ test("an event for a view whose surface is left out is canceled without a push, 
   assert.deepEqual(pushed(), [], "a left-out view received an event");
   assert.deepEqual(canceled, ["exposure-request"]);
   // The section is drawn again, as the case records before its second notice
-  const drawn = playChange("leftOut");
+  const drawn = playChange("leftOut", { value: false });
   assert.equal(drawn.value, false);
   showSectionSurface(SECTION);
   wire.deliverNotice({ event: "exposure-request", payload: { surface: "spc-aaaaaa/left/probe.tree", n: 2 } });
@@ -236,7 +236,7 @@ test("a text size subscription is registered once and pushes each change of the 
   assert.equal(await viewCall(subs, "runtime.textSize.on", () => subs.textSize(), { event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 1, command: "runtime.textSize.on", params: null } }), null);
   assert.equal(await viewCall(subs, "runtime.textSize.on", () => subs.textSize(), { event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 2, command: "runtime.textSize.on", params: null } }), null, "a second subscription did not reply null");
   // The scale that the case records, applied through the scale of the surface
-  const change = playChange("textSize");
+  const change = playChange("textSize", { value: 1.5 });
   setSurfaceTextSize(() => change.value);
   notifyTextSize();
   await subs.idle();
@@ -260,7 +260,7 @@ test("a settings subscription is registered once and pushes each change of the s
   });
   assert.equal(await viewCall(subs, "runtime.settings.on", () => subs.settings(), { event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 1, command: "runtime.settings.on", params: null } }), null);
   // The setting that the case records, applied through a change of the store
-  const change = playChange("settings");
+  const change = playChange("settings", { value: {"home":""} });
   storeChanged(async () => ({ common: { "probe.home": change.value.home }, projects: [] }));
   await drained();
   await subs.idle();
@@ -276,14 +276,14 @@ test("a data subscription is registered once and pushes the key of each change o
   assert.equal(await viewCall(subs, "runtime.data.on", () => subs.data(), { event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 1, command: "runtime.data.on", params: null } }), null);
   assert.equal(await viewCall(subs, "runtime.data.on", () => subs.data(), { event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 2, command: "runtime.data.on", params: null } }), null, "a second subscription did not reply null");
   // The project data that the case records: the key takes its value, applied through the project data of the start project
-  const change = playChange("data");
+  const change = playChange("data", { key: "marks", value: 2 });
   compareProjectData([{ id: "p1", plugins: { probe: { [change.key]: 1 } } }], [{ id: "p1", plugins: { probe: { [change.key]: change.value } } }]);
   await subs.idle();
   assert.deepEqual(pushed(), [{ event: "data", data: { key: "marks" } }]);
   wire.close();
   await subs.close();
   // The change after the close is a step of the case: the closed view pushes nothing for it
-  const after = playChange("data");
+  const after = playChange("data", { key: "marks", value: 3 });
   compareProjectData([{ id: "p1", plugins: { probe: { [after.key]: 2 } } }], [{ id: "p1", plugins: { probe: { [after.key]: after.value } } }]);
   await subs.idle();
   assert.equal(pushed().length, 1, "the close ends the subscription of the data");
@@ -321,7 +321,7 @@ test("a status watch pushes each value of its name as the status event, and ends
   assert.equal(await viewCall(subs, "runtime.status.watch", () => subs.statusWatch("core.grid"), { event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 1, command: "runtime.status.watch", params: { name: "core.grid" } } }), null);
   assert.equal(await viewCall(subs, "runtime.status.watch", () => subs.statusWatch("core.grid"), { event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 2, command: "runtime.status.watch", params: { name: "core.grid" } } }), null, "a second watch of the same name registers nothing");
   // The value of core.grid that the case records, applied through the grid of the window
-  const change = playChange("status");
+  const change = playChange("status", { name: "core.grid", value: {"tabs":3} });
   assert.equal(change.name, "core.grid");
   grid.value = change.value;
   grid.emit(change.value);
@@ -329,7 +329,7 @@ test("a status watch pushes each value of its name as the status event, and ends
   assert.equal(await viewCall(subs, "runtime.status.unwatch", () => subs.statusUnwatch("core.grid"), { event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 3, command: "runtime.status.unwatch", params: { name: "core.grid" } } }), null);
   assert.equal(grid.emit, null, "the unwatch ends the watch of the name");
   // The value of core.grid after its unwatch: the case records the change, and the page pushes nothing for it
-  const after = playChange("status");
+  const after = playChange("status", { name: "core.grid", value: {"tabs":4} });
   assert.equal(after.name, "core.grid");
   grid.value = after.value;
   assert.equal(await viewCall(subs, "runtime.status.unwatch", () => subs.statusUnwatch("core.grid"), { event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 4, command: "runtime.status.unwatch", params: { name: "core.grid" } } }), null, "an unwatch of a name that is not watched ends nothing");
@@ -345,7 +345,7 @@ test("a status watch pushes each value of its name as the status event, and ends
   assert.equal(grid.emit, null);
   assert.equal(focus.emit, null, "the close ends the status watch that remains");
   // The change of core.focus after the close is a step of the case: the closed view pushes nothing for it
-  const late = playChange("status");
+  const late = playChange("status", { name: "core.focus", value: 2 });
   assert.equal(late.name, "core.focus");
   focus.value = late.value;
   await subs.idle();
@@ -380,11 +380,11 @@ test("a status watch with a surface follows the status on that surface, keyed by
   assert.equal(await viewCall(subs, "runtime.status.watch", () => watch(TAB), { event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 3, command: "runtime.status.watch", params: { name: "probe.lines", surface: "tab-a" } } }), null, "a second watch of the same name and surface registers nothing");
   assert.deepEqual(forwarded("status.watch"), [SECTION_FILES, TAB]);
   // The value that each surface reports, as the case records it: the registry delivers it to the subscription of the view
-  const section = playChange("status");
+  const section = playChange("status", { name: "probe.lines", surface: "spc-aaaaaa/left/files.tree", value: ["section"] });
   assert.equal(section.surface, SECTION_FILES);
   made.changed({ surface: section.surface, name: section.name, value: section.value, version: 1 });
   await subs.idle();
-  const tab = playChange("status");
+  const tab = playChange("status", { name: "probe.lines", surface: "tab-a", value: ["tab"] });
   assert.equal(tab.surface, TAB);
   made.changed({ surface: tab.surface, name: tab.name, value: tab.value, version: 1 });
   await subs.idle();
@@ -438,10 +438,10 @@ test("a status watch holds the values of a run and delivers the newest at its en
   assert.equal(await viewCall(subs, "runtime.status.watch", () => subs.statusWatch("core.grid"), { event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 1, command: "runtime.status.watch", params: { name: "core.grid" } } }), null);
   assert.deepEqual(statuses().map(({ data }) => data.value), [{ w: 1 }], "the first value of a watch was not delivered at once during a run");
   // The values of core.grid that the case records during the run: the second is replaced by the third, and neither is delivered
-  const second = playChange("status");
+  const second = playChange("status", { name: "core.grid", value: {"w":2} });
   grid.value = second.value;
   grid.emit(second.value);
-  const third = playChange("status");
+  const third = playChange("status", { name: "core.grid", value: {"w":3} });
   grid.value = third.value;
   grid.emit(third.value);
   await subs.idle();
@@ -449,27 +449,27 @@ test("a status watch holds the values of a run and delivers the newest at its en
   // The cancel records the replaced value. It is neither a call nor a push, so no replay of the case observes it: only this test asserts it.
   assert.deepEqual(canceled, ["status"], "a value that a newer value replaced has no record");
   // The end of the run delivers the newest value
-  assert.equal(playChange("run").value, false);
+  assert.equal(playChange("run", { value: false }).value, false);
   setRunActive(false);
   await subs.idle();
   assert.deepEqual(statuses().map(({ data }) => data.value), [{ w: 1 }, { w: 3 }], "the newest value was not delivered at the end of the run");
   // A value after the run is delivered at once
-  const fourth = playChange("status");
+  const fourth = playChange("status", { name: "core.grid", value: {"w":4} });
   grid.value = fourth.value;
   grid.emit(fourth.value);
   await subs.idle();
   assert.deepEqual(statuses().at(-1).data.value, { w: 4 }, "a value after the run was not delivered at once");
   // The start of the next run is pushed as the event run-start
-  assert.equal(playChange("run").value, true);
+  assert.equal(playChange("run", { value: true }).value, true);
   setRunActive(true);
   await subs.idle();
   assert.deepEqual(pushed().at(-1), { event: "run-start", data: {} });
   // A value during the run is held; its unwatch ends the watch before the run ends, so the held value is not delivered
-  const held = playChange("status");
+  const held = playChange("status", { name: "core.grid", value: {"w":5} });
   grid.value = held.value;
   grid.emit(held.value);
   assert.equal(await viewCall(subs, "runtime.status.unwatch", () => subs.statusUnwatch("core.grid"), { event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 2, command: "runtime.status.unwatch", params: { name: "core.grid" } } }), null);
-  assert.equal(playChange("run").value, false);
+  assert.equal(playChange("run", { value: false }).value, false);
   setRunActive(false);
   await subs.idle();
   assert.deepEqual(statuses().at(-1).data.value, { w: 4 }, "a held value was delivered after its unwatch");
@@ -482,7 +482,7 @@ test("each start of a run is pushed to the view as the event run-start, and a cl
   setRunActive(false);
   const { subs, failures } = open("run-start", () => ({ run: runOf }));
   // The start of a run that the case records, applied through the run state of the window
-  const change = playChange("run");
+  const change = playChange("run", { value: true });
   assert.equal(change.value, true);
   setRunActive(change.value);
   await subs.idle();
@@ -490,10 +490,10 @@ test("each start of a run is pushed to the view as the event run-start, and a cl
   wire.close();
   await subs.close();
   // The run changes after the close are steps of the case: the closed view receives no run-start for them
-  const ended = playChange("run");
+  const ended = playChange("run", { value: false });
   assert.equal(ended.value, false);
   setRunActive(ended.value);
-  const restarted = playChange("run");
+  const restarted = playChange("run", { value: true });
   assert.equal(restarted.value, true);
   setRunActive(restarted.value);
   await subs.idle();
