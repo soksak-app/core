@@ -2806,6 +2806,13 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1369",
+    implementation: [{ file: "packages/plugin-api/contract/sidecars/fixture.sh", symbol: "record-pid" }],
+    tests: [{ file: "packages/plugin-api/test/published-cases.test.mjs", id: "the published page-wire cases" }],
+    expected: "Each published contract case file of the plugin API has the same bytes as its case file in docs/spec/cases.",
+    levels: ["unit"],
+  },
+  {
     id: "F1022",
     implementation: [{ file: "packages/plugin-api/contract/expose.json", symbol: "\"items\": []" }],
     tests: [{ file: "packages/plugin-api/test/expose-contract.test.mjs", id: "exposure contract publishes the required cases in order" }],

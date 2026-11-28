@@ -57,3 +57,12 @@ test("the published page-wire cases are the listed case files of docs/spec/cases
     assert.ok(expected.equals(actual), `contract/page-wire/${name}.json differs from docs/spec/cases/page-wire/${name}.json`);
   }
 });
+
+// The view wire case that the tab host stand-in needs for a refused tab title: the view reports a title that the host refuses.
+test("the published view-wire case is the file of docs/spec/cases/view-wire, with the same bytes", () => {
+  const name = "layout-probe-fixture-tab-report-refused.json";
+  assert.deepEqual(filesOf("packages/plugin-api/contract/view-wire"), [name], "the published view-wire files differ from the list");
+  const expected = readFileSync(new URL(`../../../docs/spec/cases/view-wire/${name}`, import.meta.url));
+  const actual = readFileSync(new URL(`../../../packages/plugin-api/contract/view-wire/${name}`, import.meta.url));
+  assert.ok(expected.equals(actual), `contract/view-wire/${name} differs from docs/spec/cases/view-wire/${name}`);
+});
