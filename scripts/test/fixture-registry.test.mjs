@@ -12,7 +12,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { processRuns } from "@soksak/window-check/process-group.mjs";
 import { releasePlatform } from "../platform/platform.js";
 import { FIXTURES, STEP_TIMEOUT_MS, listedManifests, pluginManifest, WRONG_SHA256, buildFixtureRegistry, fixturePluginIds, fixtureRegistry, fixtureSources, main, nextPatch, npmSidecarRelease, pluginEntry,
-  readIndex, repositoryText, servedIndex, serveRegistry, sidecarEntry, sidecarFileName, withRevoked, withWrongHash } from "../fixture-registry.mjs";
+  readIndex, repositoryText, servedIndex, serveRegistry, sidecarEntry, sidecarFileName, startGithubStub, withRevoked, withWrongHash } from "../fixture-registry.mjs";
 
 const SHA = "a".repeat(64);
 const MODULE = fileURLToPath(new URL("../fixture-registry.mjs", import.meta.url));
@@ -54,6 +54,17 @@ function registryToServe(t) {
   writeFileSync(join(root, "outside.txt"), "outside");
   return { root, folder };
 }
+
+test("the GitHub stub answers the releases of a repository with the packed files of the registry folder", { timeout: 5000 }, async (t) => {
+  const { folder } = registryToServe(t);
+  const stub = await startGithubStub(folder);
+  t.after(() => stub.close());
+  const first = await fetch(`${stub.address}/repos/soksak-app/core/releases?per_page=100&page=1`);
+  assert.equal(first.status, 200);
+  assert.deepEqual((await first.json()).map((release) => release.assets.map((asset) => asset.name)), [["a b.tgz"]]);
+  const next = await fetch(`${stub.address}/repos/soksak-app/core/releases?per_page=100&page=2`);
+  assert.deepEqual(await next.json(), []);
+});
 
 test("registry entries carry the declarations of package.json and the file URL and hash of each release", { timeout: 1000 }, () => {
   const pkg = {
@@ -169,7 +180,7 @@ test("a sidecar fixture of the fixtures is released with npm pack under its plat
   const plugin = join(root, "probe", "user");
   mkdirSync(plugin, { recursive: true });
   writeFileSync(join(plugin, "package.json"), JSON.stringify({ name: "@sok-check/user", version: "0.0.1", description: "User.", license: "MIT",
-    repository: "git+https://example.invalid/core.git", engines: { soksak: "*" }, files: ["plugin.json"] }));
+    repository: "https://github.com/soksak-app/core", engines: { soksak: "*" }, files: ["plugin.json"] }));
   writeFileSync(join(plugin, "plugin.json"), JSON.stringify({ id: "user", name: "User", maker: "soksak fixtures", dependencies: { "@sok-check/worker": "^0.0.1" } }));
   mkdirSync(join(root, "probe", "node_modules", "skipped"), { recursive: true });
   writeFileSync(join(root, "probe", "node_modules", "skipped", "plugin.json"), "{}");
@@ -340,7 +351,7 @@ test("a registry build lists a fixture plugin in the versions that a check names
   mkdirSync(join(plugin, "ui"), { recursive: true });
   mkdirSync(join(plugin, "node_modules", "skipped"), { recursive: true });
   const pkg = { name: "@sok-check/probe", version: "0.0.40", description: "Probe.", license: "MIT",
-    repository: "git+https://example.invalid/core.git", engines: { soksak: "*" }, files: ["plugin.json", "ui"] };
+    repository: "https://github.com/soksak-app/core", engines: { soksak: "*" }, files: ["plugin.json", "ui"] };
   writeFileSync(join(plugin, "package.json"), JSON.stringify(pkg));
   writeFileSync(join(plugin, "plugin.json"), JSON.stringify({ id: "probe", name: "Probe", maker: "soksak fixtures" }));
   writeFileSync(join(plugin, "ui", "page.html"), "<p>probe</p>\n");

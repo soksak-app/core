@@ -5,6 +5,7 @@
 
 ## 2026-11-29
 - Records: F1217-18 closed, F1367-3 and F1367-4 resumed, F1365 made active under F1289-2, F1314-6 and F1295 resumed, and the open children named for F1217-11, F1250, F1259 and F1290-11-1.
+- F1553: The fixture registry test serves the download counts of its packed releases from a local stub of SOK_GITHUB_API, and its fixture plugins declare the https repository form.
 - F1426: Closed. The view recorder shape premise is stale: testing.js already reads the view-wire shape that the spec names, and the three named cases are page-wire cases read by view-host.test.mjs. The batch re-record is F1546.
 - F1546: Tracked the batch re-record of the page-wire cases with a start member, which F1426 held.
 - F1548: The fixtures of the hosts parity test and the shortcut table test use the current menu and global key formats, and the shortcut table test reads the key column of a menu item.

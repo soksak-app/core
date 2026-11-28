@@ -325,6 +325,13 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1553",
+    expected: "The fixture registry build reads the download counts of its packed releases from the local stub of SOK_GITHUB_API, and its fixture plugins declare the https repository form.",
+    implementation: [{ file: "scripts/fixture-registry.mjs", symbol: "export function startGithubStub(" }],
+    tests: [{ file: "scripts/test/fixture-registry.test.mjs", id: "the GitHub stub answers the releases of a repository with the packed files of the registry folder" }],
+    levels: ["unit"],
+  },
+  {
     id: "F1446",
     expected: "make check-boundaries reports no finding: each test reads the spec files its package declares, and no test reads a path of another core package.",
     implementation: [{ file: "scripts/check-boundaries.mjs", symbol: "const SOKSAK_NAME = " }],

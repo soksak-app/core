@@ -4,7 +4,7 @@
   "private": true,
   "description": "Window check fixture: a sidecar on standard input and output that lists and reads the folder of a page request, which is the project of the window or the folder of a folder grant.",
   "license": "MIT",
-  "repository": "git+https://github.com/soksak-app/core.git",
+  "repository": "https://github.com/soksak-app/core",
   "os": ["darwin"],
   "files": ["sidecar.json", "bin"],
   "scripts": {

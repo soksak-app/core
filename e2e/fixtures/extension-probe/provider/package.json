@@ -5,7 +5,7 @@
   "type": "module",
   "description": "Window check fixture: a plugin that declares the extension point items and reports what its contributions answer.",
   "license": "MIT",
-  "repository": "git+https://github.com/soksak-app/core.git",
+  "repository": "https://github.com/soksak-app/core",
   "engines": { "soksak": "*" },
   "files": ["plugin.json", "ui"]
 }

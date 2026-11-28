@@ -5,7 +5,7 @@
   "type": "module",
   "description": "Window check fixture: a view with a document region, sections, settings and a right sidebar override that reports what core gives its views.",
   "license": "MIT",
-  "repository": "git+https://github.com/soksak-app/core.git",
+  "repository": "https://github.com/soksak-app/core",
   "engines": { "soksak": "*" },
   "files": ["plugin.json", "ui"]
 }

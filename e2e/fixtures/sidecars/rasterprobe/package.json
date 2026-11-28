@@ -4,7 +4,7 @@
   "private": true,
   "description": "Window check fixture: a persistent, versioned sidecar service with sessions that draws solid frames into the image region of its surface.",
   "license": "MIT",
-  "repository": "git+https://github.com/soksak-app/core.git",
+  "repository": "https://github.com/soksak-app/core",
   "os": ["darwin"],
   "files": ["sidecar.json", "events.json", "bin"],
   "scripts": {

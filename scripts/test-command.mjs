@@ -54,7 +54,7 @@ async function untilGroupEnds(pid) {
  */
 export function runCommand(options) {
   validate(options);
-  const { id, command, args, cwd, timeoutMs, signal, kill, onEvent } = options;
+  const { id, command, args, cwd, timeoutMs, signal, kill, onEvent, env } = options;
   const heartbeatMs = options.heartbeatMs ?? 5000;
   const emit = onEvent ?? ((event) => process.stdout.write(`${JSON.stringify(event)}\n`));
   const startedAt = performance.now();
@@ -202,7 +202,7 @@ export function runCommand(options) {
     }
 
     try {
-      child = spawn(command, args, { cwd, shell: false, detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
+      child = spawn(command, args, { cwd, shell: false, detached: true, stdio: ['ignore', 'pipe', 'pipe'], env });
     } catch (error) {
       finish(null, null, error);
       return;
