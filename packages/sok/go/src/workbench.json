@@ -1779,7 +1779,7 @@
               "default": "midnight"
             },
             {
-              "component": "Segmented",
+              "component": "Select",
               "label": "모드",
               "key": "mode",
               "default": "dark",

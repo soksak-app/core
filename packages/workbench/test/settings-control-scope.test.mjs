@@ -41,9 +41,9 @@ test("the common scope shows the common value with the project chip, and writes 
   assert.equal(chip.dataset.command, "core.settings-tab.scope");
   assert.deepEqual(JSON.parse(chip.dataset.params), { scope: "project" });
   await ctx.run("core.settings-tab.nav", { page: "look" });
-  const modes = [...document.querySelectorAll('[data-expose="core.settings-tab.choice"][data-key="mode"]')];
-  assert.equal(modes.find((el) => el.dataset.on === "true")?.textContent, "어두움", "the segment shows the common value");
-  assert.deepEqual(JSON.parse(modes[0].dataset.params).scope, "common");
+  // The mode is a select box of the design, which shows the common value as its label.
+  const mode = document.querySelector('[data-expose="core.settings-tab.choice"][data-set="mode"]');
+  assert.equal(mode.querySelector('[data-expose="core.settings-tab.select-value"]')?.textContent, "어두움", "the select box does not show the common value");
 });
 
 test("a setting without a project value shows and writes the common scope, and the common scope has no reset control", async () => {

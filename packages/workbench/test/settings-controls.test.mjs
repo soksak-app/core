@@ -43,7 +43,8 @@ test("every setting form of the common scope is drawn with its one control", asy
   await openSettingsTab(ctx);
   await ctx.run("core.settings-tab.nav", { page: "look" });
   // A choice of two or three values is a segment, and a choice of four or more values is a select box (docs/spec/settings.md#controls).
-  for (const key of ["mode", "focusInd", "fullRule"]) {
+  // The mode is a select box of its three values as the design draws it, so it is checked on its own below.
+  for (const key of ["focusInd", "fullRule"]) {
     const control = await controlOf(key);
     assert.equal(control.name, "core.settings-tab.choice", `${key} is not drawn by the choice control`);
     assert.equal(control.options, null, `${key} is a select box`);
@@ -51,9 +52,10 @@ test("every setting form of the common scope is drawn with its one control", asy
   const font = await controlOf("font");
   assert.equal(font.name, "core.settings-tab.choice");
   assert.equal(font.options.length, settings.FONTS.length, "the font choice has one option per font");
-  const modes = (await controls()).filter((item) => item.key === "mode" && item.name !== "core.settings-tab.segmented");
-  // The mode has the three declared choices, dark, light and 시스템 따름 (docs/spec/settings.md#pages).
-  assert.deepEqual(modes.map((item) => [item.label, item.on]), [["어두움", true], ["밝음", false], ["시스템 따름", false]], "the segment shows the applied value");
+  // The mode is a select box of its three declared choices, dark, light and 시스템 따름 (docs/spec/settings.md#pages).
+  const mode = await controlOf("mode");
+  assert.equal(mode.name, "core.settings-tab.choice", "mode is not drawn by the choice control");
+  assert.deepEqual(mode.options, ["dark", "light", "system"], "mode is not a select box of its three values");
   assert.deepEqual(settings.CHOICES.fullRule, ["under", "over", "none"]);
   // The page 동작 has no card auto-arrange setting, because the design shows none: no control of the page names the key.
   await ctx.run("core.settings-tab.nav", { page: "behavior" });

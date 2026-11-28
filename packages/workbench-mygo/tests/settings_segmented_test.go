@@ -12,6 +12,8 @@ import (
 // core.settings-tab.segmented of the field height, set-seg-pad inside its border and between its segments, and each segment set-seg-b-pad
 // on each side of its label at set-text-sm, the chosen one in the weight 600, and as high as the box inside its padding
 // (docs/spec/settings.md#controls).
+// The mode of the look page is a Select (settings_mode_select_test.go), so the metrics of a Segmented are checked on focusInd, the two-value
+// Segmented of the same page.
 func TestAChoiceIsTheSegmentedOfTheDesign(t *testing.T) {
 	declared, err := workbench.Declared()
 	if err != nil {
@@ -32,9 +34,9 @@ func TestAChoiceIsTheSegmentedOfTheDesign(t *testing.T) {
 	f.run("core.settings-tab.nav", map[string]any{"page": "look"})
 	f.settle()
 	tree := f.tester.ElementTree()
-	box, ok := exposedNode(tree, "core.settings-tab.segmented", "mode")
+	box, ok := exposedNode(tree, "core.settings-tab.segmented", "focusInd")
 	if !ok {
-		t.Fatalf("the choice mode has no Segmented box core.settings-tab.segmented in %q", f.tester.Texts())
+		t.Fatalf("the choice focusInd has no Segmented box core.settings-tab.segmented in %q", f.tester.Texts())
 	}
 	near := func(what string, got float32, want float64) {
 		t.Helper()
@@ -44,10 +46,10 @@ func TestAChoiceIsTheSegmentedOfTheDesign(t *testing.T) {
 	}
 	near("the height of the Segmented box", box.Bounds.H, fieldH)
 	var previous ui.Rect
-	for index, value := range []struct{ id, label string }{{"dark", "어두움"}, {"light", "밝음"}} {
-		segment, ok := exposedNode(tree, "core.settings-tab.choice", "mode:"+value.id)
+	for index, value := range []struct{ id, label string }{{"border", "border"}, {"corner", "corner"}} {
+		segment, ok := exposedNode(tree, "core.settings-tab.choice", "focusInd:"+value.id)
 		if !ok {
-			t.Fatalf("no segment mode:%s in %q", value.id, f.tester.Texts())
+			t.Fatalf("no segment focusInd:%s in %q", value.id, f.tester.Texts())
 		}
 		near("the height of the segment "+value.id, segment.Bounds.H, fieldH-2*(border+pad))
 		near("the top of the segment "+value.id+" in the box", segment.Bounds.Y-box.Bounds.Y, border+pad)
@@ -57,7 +59,7 @@ func TestAChoiceIsTheSegmentedOfTheDesign(t *testing.T) {
 			near("the gap between the segments", segment.Bounds.X-(previous.X+previous.W), pad)
 		}
 		weight := 400
-		if value.id == f.settingValues()["mode"] {
+		if value.id == f.settingValues()["focusInd"] {
 			weight = 600
 		}
 		var label float32
