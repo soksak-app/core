@@ -382,10 +382,11 @@ func TestTheProjectScopeResetsEachOverriddenSideSetting(t *testing.T) {
 	f.run("core.settings-tab.nav", map[string]any{"page": "workspace"})
 	f.run("core.settings.change", map[string]any{"key": "top", "value": false, "scope": "project"})
 	f.run("core.settings.change", map[string]any{"key": "sidebarOrder", "value": []string{"top", "left", "right", "bottom"}, "scope": "project"})
-	// The project link names a set of the common list. A project list of sets replaces the common list, so a common link that names a
-	// set the project list lacks would be refused on reset (docs/spec/settings.md#stored-sets-and-links).
-	commonSetID := f.settingValues()["sets"].([]any)[0].(map[string]any)["id"].(string)
-	f.run("core.settings.set", map[string]any{"patch": map[string]any{"links": []any{map[string]any{"place": "left", "plugin": nil, "set": commonSetID}}}, "scope": "project"})
+	// The project sets hold every set of the common list, so the common links stay valid when the project links are reset: a project
+	// list of sets replaces the common list, and a link must name a set that its scope holds (docs/spec/settings.md#stored-sets-and-links).
+	common := f.settingValues()["sets"].([]any)
+	commonSetID := common[0].(map[string]any)["id"].(string)
+	f.run("core.settings.set", map[string]any{"patch": map[string]any{"sets": common, "links": []any{map[string]any{"place": "left", "plugin": nil, "set": commonSetID}}}, "scope": "project"})
 	f.tester.SetSize(1200, 3200)
 	f.settle()
 	// The workspace list resets its overridden side links and sidebarOrder in one button with both keys (docs/spec/settings.md#order-rows).
@@ -1873,5 +1874,27 @@ func TestAFirstWidthOutsideTheRangeShowsItsLineAndTheFixButton(t *testing.T) {
 	}](t, f, "core.settings")
 	if values.Values["sidebarWidth"] != float64(300) {
 		t.Fatalf("the fix leaves sidebarWidth at %v, want 300", values.Values["sidebarWidth"])
+	}
+}
+
+// A reset of the project links is refused when the project sets lack the set that a common link names: the check of the store refuses
+// the change, the refusal goes through the error display, and the project link stays (docs/spec/settings.md#stored-sets-and-links).
+func TestAProjectResetOfLinksIsRefusedWhenTheProjectSetsLackACommonLinkSet(t *testing.T) {
+	f := openedShell(t)
+	f.click("core.chrome.settings", "")
+	f.run("core.settings-tab.scope", map[string]any{"scope": "project"})
+	f.run("core.settings-tab.nav", map[string]any{"page": "workspace"})
+	sets := []any{map[string]any{"id": "set-p", "title": "프로젝트", "sections": []any{"acme.files"}, "layout": "list"}}
+	f.run("core.settings.set", map[string]any{"patch": map[string]any{"sets": sets, "links": []any{map[string]any{"place": "left", "plugin": nil, "set": "set-p"}}}, "scope": "project"})
+	f.tester.SetSize(1200, 3200)
+	f.settle()
+	refusal := shownRecord{"workbench", "settings: a left link requires a known set"}
+	f.declared = append(f.declared, refusal)
+	f.click("core.settings-tab.reset", "reset:links")
+	if got := f.shownRecords(); !slices.Equal(got, []shownRecord{refusal}) {
+		t.Fatalf("the refusal shows %v, want %v", got, []shownRecord{refusal})
+	}
+	if got := f.modal().keys("core.settings-tab.reset"); !slices.Equal(got, []string{"reset:links"}) {
+		t.Fatalf("after the refusal the marks are %q, want the project link still overridden", got)
 	}
 }
