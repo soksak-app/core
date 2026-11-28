@@ -505,6 +505,8 @@ func drawSidebarHead(c *ui.Context, binder *Binder, frame SidebarFrame, metrics 
 		if badge != "" {
 			headBadge(c, badge, metrics, metrics.HeadDescColor)
 		}
+		// The spacer takes the free space of the head before the hide button, as the design's .sp does (settings-36 11.html).
+		statusSpacer(c)
 		icon, title := foldIcon(foldPaths[frame.Side], metrics.IconStroke), sideNames[frame.Side]+" 창 사이드바 숨기기"
 		params := settingChange{Key: frame.Side, Value: false, Scope: frame.Scope}
 		if !shown {

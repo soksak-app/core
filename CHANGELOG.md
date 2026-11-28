@@ -68,6 +68,7 @@
 - F1290-14-4n: The section caption of a list sidebar draws the design caption in web and mygo: the mono font at 10.5 px at the base size, weight 600, in fg3.
 - F1290-14-4m: The window sidebar head draws its name in the mono font at 11 px at the base size, weight 600, in fg2, and its layout word in fg3 at 11.5 px, in web and mygo.
 - F1290-14-4i: The hide button of a window sidebar head draws the design × on every side in web and mygo, not a chevron.
+- F1290-14-4j, F1290-14-4k, F1290-14-4l: The mygo window sidebar head draws the set name at its text width, places the layout word after it, and leaves the free space before the hide button through a spacer, as the design does. The web head already matched the design.
 - F1250-3-10: The web side lists draw the project reset, and the badge of a plugin order, in the line after the box, after the shortcuts of the workspace list.
 - F1217-18-11-2: The header of a card begins with a 7 point accent dot.
 - F1250-4-13-21: Both hosts draw the page Browse from its declaration, with no group description and the declared commands of BrowseHead and BrowseRow by position; the readers of plugin.json refuse another count of these commands.

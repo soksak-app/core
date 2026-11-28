@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"testing"
 
+	"github.com/egoist/mygo/ui"
 	workbench "github.com/soksak-app/core/packages/workbench-mygo/src"
 )
 
@@ -265,5 +266,100 @@ func TestTheSectionCaptionDeclaresItsSizeWeightAndFont(t *testing.T) {
 	}
 	if font := declared.ChromeValue("sidebar-section-font"); font != "mono-system" {
 		t.Fatalf("the section caption font is %q, want the font id mono-system", font)
+	}
+}
+
+// setNameWidth is the width of the text of a set name in the head of a window sidebar, measured with the size, weight and font
+// that the head draws it with: the settings size scaled from sidebar-head-at-base, sidebar-head-weight and sidebar-head-font.
+func setNameWidth(t *testing.T, f *shellFixture, name string) float32 {
+	t.Helper()
+	declared, err := workbench.Declared()
+	if err != nil {
+		t.Fatal(err)
+	}
+	atBase, ok := declared.Metric("sidebar-head-at-base")
+	if !ok {
+		t.Fatal("the chrome metric sidebar-head-at-base is not declared")
+	}
+	base, ok := declared.Metric("text-base")
+	if !ok {
+		t.Fatal("the chrome metric text-base is not declared")
+	}
+	weight, ok := declared.Metric("sidebar-head-weight")
+	if !ok {
+		t.Fatal("the chrome metric sidebar-head-weight is not declared")
+	}
+	catalog, err := workbench.ReadSettingsCatalog()
+	if err != nil {
+		t.Fatal(err)
+	}
+	font, ok := catalog.FontStack(declared.ChromeValue("sidebar-head-font"))
+	if !ok {
+		t.Fatal("the sidebar head font is not in the font catalog")
+	}
+	size := status[map[string]any](t, f, "core.settings")["values"].(map[string]any)["size"].(float64)
+	var width float32
+	ui.NewTester(func(c *ui.Context) {
+		width, _ = c.MeasureText(0, ui.Span{Text: name, Font: font, Size: float32(size * atBase / base), Weight: int(weight)})
+	}, 400, 300).Frame()
+	return width
+}
+
+// cardHeadGap is the gap between the items of a card head, the chrome metric card-head-gap that the head shares with a card header.
+func cardHeadGap(t *testing.T) float32 {
+	t.Helper()
+	declared, err := workbench.Declared()
+	if err != nil {
+		t.Fatal(err)
+	}
+	gap, ok := declared.Metric("card-head-gap")
+	if !ok {
+		t.Fatal("the chrome metric card-head-gap is not declared")
+	}
+	return float32(gap)
+}
+
+// The set name of the head is drawn at its text width, so the space after it stays free for the layout word and the spacer
+// (settings-36 11.html, .sb-h: the name is a flex item of its natural width).
+func TestTheSetNameOfTheHeadIsDrawnAtItsTextWidth(t *testing.T) {
+	f, _ := surfaceShellOf(t, sidebarsInstalled)
+	name, ok := f.tester.Find("탐색기")
+	if !ok {
+		t.Fatalf("the head shows no set name 탐색기: %q", f.tester.Texts())
+	}
+	if want := setNameWidth(t, f, "탐색기"); !designNear(name.W, want) {
+		t.Fatalf("the set name is %v wide, want its text width %v: the name takes the space of the layout word and the spacer", name.W, want)
+	}
+}
+
+// The layout word follows the set name at the head gap, as the design places the word after the name and before the spacer
+// (settings-36 11.html, .c-desc).
+func TestTheLayoutWordFollowsTheSetNameAtTheHeadGap(t *testing.T) {
+	f, _ := surfaceShellOf(t, sidebarsInstalled)
+	name, _ := f.tester.Find("탐색기")
+	word, ok := f.tester.Find("목록")
+	if !ok {
+		t.Fatalf("the head shows no layout word 목록: %q", f.tester.Texts())
+	}
+	want := name.X + setNameWidth(t, f, "탐색기") + cardHeadGap(t)
+	if !designNear(word.X, want) {
+		t.Fatalf("the layout word starts at x %v, want x %v: the word follows the text of the set name at the head gap", word.X, want)
+	}
+}
+
+// The hide button stands at the end of the head with the spacer before it, so the space between the layout word and the button
+// is more than the head gap (settings-36 11.html, .sp{flex:1}).
+func TestTheSpacerLeavesFreeSpaceBeforeTheHideButton(t *testing.T) {
+	f, _ := surfaceShellOf(t, sidebarsInstalled)
+	left := f.box("core.card", "left")
+	f.tester.Move(left.X+left.W/2, left.Y+left.H/2)
+	f.settle()
+	fold := f.box("core.sidebar.fold", "left")
+	word, ok := f.tester.Find("목록")
+	if !ok {
+		t.Fatalf("the head shows no layout word 목록: %q", f.tester.Texts())
+	}
+	if free := fold.X - (word.X + word.W); free <= cardHeadGap(t) {
+		t.Fatalf("the hide button starts %v after the layout word, want more than the head gap %v: the spacer adds no free space", free, cardHeadGap(t))
 	}
 }

@@ -273,9 +273,10 @@ func headNumber(c *ui.Context, binder *Binder, frame SidebarFrame, metrics Sideb
 	})
 }
 
-// headTitle draws the title of a sidebar in its head.
+// headTitle draws the title of a sidebar in its head at its text width. It shrinks with an ellipsis only when the head is too narrow,
+// and it does not grow, so the free space of the head stays for the spacer after the layout word.
 func headTitle(c *ui.Context, name string, metrics SidebarMetrics, color ui.Color) {
-	ui.Text(c, name).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Grow(1).FontSize(metrics.HeadText).FontWeight(metrics.HeadWeight).Font(metrics.HeadFont).TextColor(color)
+	ui.Text(c, name).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).FontSize(metrics.HeadText).FontWeight(metrics.HeadWeight).Font(metrics.HeadFont).TextColor(color)
 }
 
 // headBadge draws the badge that tells the kind of the sidebar's content in its head.
