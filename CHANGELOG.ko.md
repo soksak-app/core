@@ -6,6 +6,7 @@
 ## 2026-11-29
 - F1484: page-wire 기록은 appearance를 host 변수 appearance로, tabState를 기록 자신의 put에서 얻은 문서로 답하고, tabStatePut은 host 변수 tab-bytes로 답한다. 그래서 기록이 put을 거부하지 않는다.
 - F1497: page-wire 케이스의 오류 텍스트는 설정 폴더를 텍스트 안의 변수로 이름 짓고 나머지 텍스트를 비교한다. 변수만으로 된 텍스트는 window matcher를 만들 때 거부하므로 어떤 오류도 모든 텍스트와 맞지 않는다. window 케이스 window-command-toggle은 `$temp-dir/plugins/registry.json does not exist; run sok registry use <index.json>`을 쓴다.
+- F1368-2-1-1: surface webview의 page wire 명령 수를 명세가 영문과 한국어 모두 22개로 적는다. `SURFACE_COMMANDS`와 runtime wire의 수와 같다.
 - F1485: 설정이 테마를 바꾸는 프로젝트를 고르면 테마를 보내는 경로를 settings-project-select-theme.test.mjs가 고정한다. 이 경로는 install을 거치며, 시작 경로는 F1473에서 고쳤다.
 - F1492: gpuikit host는 view webview의 `secret_set`과 `secret_delete`를 `secret_get`과 같이 exposure 검사 글로 거부한다. Tauri host는 두 명령에 같은 검사를 적용한다.
 - F1482: 테스트가 넘긴 page-wire 거부는 wire가 보관하고, 런타임이 파일이 선택한 모든 케이스의 남은 실패를 파일 테스트 뒤에 검사해서 파일을 실패시킨다. control 파일 page-wire-refusal.control.mjs는 finish를 await하며 검사와 함께 실패한다.
