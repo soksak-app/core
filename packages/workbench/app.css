@@ -570,7 +570,6 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
 .set-nav[data-on=true]::before{content:"";position:absolute;left:0;top:var(--set-nav-mark-inset);bottom:var(--set-nav-mark-inset);
   width:var(--set-nav-mark-w);border-radius:var(--set-nav-mark-r);background:var(--rail)}
 
-.set-card__pane{flex:1 1 auto;min-width:0;padding:var(--set-pane-pad-top) var(--set-pane-pad-x) var(--set-pane-pad-bottom);overflow:auto}
 .set-scope-tabs{display:flex;gap:var(--space-4);margin-bottom:var(--space-4);border-bottom:var(--bw) solid var(--edge)}
 .set-scope-tabs button{padding:var(--space-2) var(--space-1);margin-bottom:calc(0px - var(--bw));border:0;border-bottom:var(--scope-tab-mark) solid transparent;
   background:transparent;color:var(--muted);font:inherit;font-size:var(--text-control);cursor:pointer}

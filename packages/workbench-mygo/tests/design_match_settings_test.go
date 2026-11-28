@@ -51,7 +51,7 @@ func TestTheFolderCaptionBreaksAfterItsSeparatorsInsideThePane(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// The head stands in the content pane inside its padding set-pane-pad-x at each side.
+	// The head stands in the content pane inside its padding set-pad-x at each side.
 	content, ok := exposedNode(nodes, "core.settings-tab.pane", "")
 	if !ok {
 		t.Fatal("no content pane of the settings tab")
