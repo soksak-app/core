@@ -150,18 +150,48 @@ func countText(nodes []ui.ElementNode, text string) int {
 	return n
 }
 
-// The page of a plugin draws its name and its description once, in the page head above the pane, and its rows enable and remove stand in
-// the box of the design (docs/spec/settings.md#plugin-page).
+// declaredInstalledPluginPage opens the page of acme as an installed plugin: the operations state lists acme as installed, as the host
+// does, so the page takes the installed state and not the card of an uninstalled plugin.
+func declaredInstalledPluginPage(t *testing.T, items string) *shellFixture {
+	t.Helper()
+	stored := acme()
+	stored.installed = strings.Replace(acmeDocument, `"items":[`, `"items":[`+items+`,`, 1)
+	stored.pluginHost().plugins = map[string]map[string]any{"acme": {"version": "1.0.0", "enabled": true, "sidecars": map[string]string{}}}
+	f := startedShell(t, stored)
+	f.runQuiet("core.settings.open", nil)
+	f.runQuiet("core.settings-tab.plugin", map[string]any{"plugin": "acme"})
+	f.settle()
+	return f
+}
+
+// The page of an installed plugin draws its name and its description once, in the plugin head above the pane, and its rows enable and
+// remove stand in the box of the design (docs/spec/settings.md#plugin-page).
 func TestAPluginPageDrawsItsNameAndDescriptionOnceInTheHead(t *testing.T) {
-	f := declaredPluginPage(t, `{"component":"Toggle","label":"WWWWWWWW","key":"wide","default":false}`)
+	f := declaredInstalledPluginPage(t, `{"component":"Toggle","label":"WWWWWWWW","key":"wide","default":false}`)
 	texts := pageTextNodes(f)
 	if countText(texts, "Acme") != 1 || countText(texts, "the files") != 1 {
 		t.Fatalf("the plugin page draws the name Acme %d times and the description %d times; want once each: %q", countText(texts, "Acme"), countText(texts, "the files"), f.tester.Texts())
 	}
 	pane := f.box("core.settings-tab.pane", "")
-	name, _ := f.tester.Find("Acme")
+	// The name of the head is the text node of the page; a Find by label can return another element that carries the same label.
+	var name ui.Rect
+	for _, node := range texts {
+		if node.Label == "Acme" {
+			name = node.Bounds
+		}
+	}
 	if name.Y+name.H > pane.Y {
 		t.Fatalf("the name of the plugin stands at %v, inside the pane that starts at %v; want it in the head", name.Y, pane.Y)
+	}
+}
+
+// The page of an uninstalled plugin draws its name twice: once as the page title above the pane, and once as the first row of the preview
+// card, which the design draws as pluginPreviewC (settings-36 11.html, function pluginPreviewC, first row: the name of the plugin).
+func TestAnUninstalledPluginPageDrawsItsNameInTheTitleAndInThePreviewRow(t *testing.T) {
+	f := declaredPluginPage(t, `{"component":"Toggle","label":"WWWWWWWW","key":"wide","default":false}`)
+	texts := pageTextNodes(f)
+	if countText(texts, "Acme") != 2 || countText(texts, "the files") != 1 {
+		t.Fatalf("the uninstalled page draws the name Acme %d times and the description %d times; want the name twice and the description once: %q", countText(texts, "Acme"), countText(texts, "the files"), f.tester.Texts())
 	}
 }
 

@@ -83,6 +83,7 @@
 - F1316-39: F1327 has a feature link to the pagehide unload test, so the completed-item audit accepts it.
 - F1290-11-1-3: The status bar text is verified as the declared 11px mono font in fg3 on bg2 in both hosts.
 - F1369: The plugin API release publishes the sidecar, layout and page-wire contract cases of the tab host and the exposure port, equal to docs/spec/cases, and a test checks each published file against its source.
+- F1372: The mygo test of the installed plugin page marks the plugin installed in the operations state, and a test covers the uninstalled page, which draws the name in its title and its preview row.
 - F1369: The plugin API release publishes the view-wire case of the refused tab title.
 - F1290-14-4n: The section caption of a list sidebar draws the design caption in web and mygo: the mono font at 10.5 px at the base size, weight 600, in fg3.
 - F1290-14-4m: The window sidebar head draws its name in the mono font at 11 px at the base size, weight 600, in fg2, and its layout word in fg3 at 11.5 px, in web and mygo.

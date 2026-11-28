@@ -2806,6 +2806,13 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1372",
+    implementation: [{ file: "packages/workbench-mygo/src/components_settings.go", symbol: "drawPluginHead" }],
+    tests: [{ file: "packages/workbench-mygo/tests/settings_declared_look_test.go", id: "draws its name and its description once, in the plugin head" }, { file: "packages/workbench-mygo/tests/settings_declared_look_test.go", id: "The page of an uninstalled plugin draws its name twice" }],
+    expected: "The installed plugin page draws its name and description once in the head, and the uninstalled page draws the name in its title and in the first row of its preview card.",
+    levels: ["unit"],
+  },
+  {
     id: "F1369",
     implementation: [{ file: "packages/plugin-api/contract/sidecars/fixture.sh", symbol: "record-pid" }],
     tests: [{ file: "packages/plugin-api/test/published-cases.test.mjs", id: "the published page-wire cases" }],
