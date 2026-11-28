@@ -74,7 +74,7 @@ fn event_log_creates_missing_directory_privately() {
     log.close();
 }
 
-// contract: platform.private.creates-new-owner-only-file
+// contract: platform.private.creates-new-owner-only-file, platform.private.answers-by-its-implementation
 #[test]
 fn a_new_process_lock_file_is_private() {
     let folder = Folder::new("process-lock-private");

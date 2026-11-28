@@ -11,7 +11,7 @@ use support::run;
 
 // The wait has no time limit: it answers when the process the test controls exits, which the test causes by closing the
 // standard input of the process.
-// contract: cli.process-wait.takes-no-time-limit
+// contract: cli.process-wait.takes-no-time-limit, cli.process-wait.platform-answers-by-its-implementation
 #[test]
 fn process_wait_ends_by_the_exit_of_the_process() {
     let mut child = Command::new("/bin/cat")

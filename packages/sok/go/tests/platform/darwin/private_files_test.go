@@ -58,7 +58,7 @@ func TestPrepareLogDirectoryCreatesAndRestrictsDirectory(t *testing.T) {
 	}
 }
 
-// contract: platform.private.creates-new-owner-only-file
+// contract: platform.private.creates-new-owner-only-file, platform.private.answers-by-its-implementation
 func TestCreateLogFileIsNewAndOwnerOnly(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "sok.jsonl")
 	file, err := selectedPlatform(t).CreateLogFile(path)

@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1607: 각 플랫폼의 process wait와 private 파일 시험이 구현된 동작과 구현되지 않은 동작을 모두 밝히는 플랫폼 간 사례를 선언한다.
 - F1606: install_declarations_test.go, install_declarations_test.rs의 시험 함수가 host 계약 사례를 선언하며, 사례는 시험이 다루는 host 범위로 spec에 정의된다.
 - F1605: embed_copy_test.go의 시험 함수가 host 계약 사례를 선언하며, 사례는 시험이 다루는 host 범위로 spec에 정의된다.
 - F1604: manifest_setup_status_test.go, manifest_setup_status_test.rs의 시험 함수가 host 계약 사례를 선언하며, 사례는 시험이 다루는 host 범위로 spec에 정의된다.

@@ -21646,6 +21646,17 @@ const FEATURE_LINKS = [
     expected: "Each pagewire Go test declares one host contract case, and the static listing reports none of them.",
     levels: ["unit"],
   },
+  {
+    id: "F1591",
+    implementation: [
+      { file: "scripts/test-hosts.mjs", symbol: "export function staticCheck(cases, write) {" },
+    ],
+    tests: [
+      { file: "scripts/test/test-hosts.test.mjs", id: "the static check lists the declared contract cases of every host without building a Rust target" },
+    ],
+    expected: "The static host contract listing reports no test function that declares no contract case.",
+    levels: ["unit"],
+  },
 ];
 
 // Generated output is checked for agreement with its source and is not counted as an independent implementation.

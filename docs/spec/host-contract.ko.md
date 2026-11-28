@@ -617,6 +617,7 @@ fn invalid_json_closes_connection() {
 | `platform.private.appends-owner-only-file` | private append 연산은 없는 파일을 mode 0600으로 만들고, 있는 파일에는 덧붙이며, 있는 파일의 mode는 유지한다. | all |
 | `platform.private.creates-new-owner-only-file` | private 새 파일 연산은 없는 파일을 mode 0600으로 만들고, 이미 있는 경로에는 already-exists 오류로 실패한다. | all |
 | `platform.private.writes-owner-only-file` | private write 연산은 없는 파일을 mode 0600으로 만들고, 있는 파일의 내용을 바꾸며, 있는 파일의 mode는 유지한다. | all |
+| `platform.private.answers-by-its-implementation` | 각 플랫폼에서 private 파일 연산은 플랫폼이 구현하면 mode 0700 또는 0600의 폴더나 파일을 만든다. 구현하지 않으면 연산은 텍스트가 `is not implemented on <os>`로 끝나고 경로를 이름으로 든 오류로 실패하며 아무것도 만들지 않는다. | all |
 | `platform.windows.input.pointer-phase-becomes-mouse-event` | pointer 입력은 DevTools 호출 `Input.dispatchMouseEvent`가 된다. move는 `mouseMoved`, press는 버튼과 `buttons`, `clickCount`를 담은 `mousePressed`, drag는 눌린 버튼을 담은 `mouseMoved`, release는 아직 눌린 버튼을 담은 `mouseReleased`, scroll은 delta를 담은 `mouseWheel`이다. | all |
 | `platform.windows.input.pointer-breaking-press-rules-is-not-sent` | 버튼이 눌린 동안의 press, press 없는 drag나 release, click이 없거나 셋보다 많은 press, 모르는 phase와 모르는 버튼은 보내지 않는다. 그 press는 열린 press로, 나머지는 거절로 답한다. | all |
 | `platform.windows.input.only-delivered-pointer-changes-press` | 전달된 press만 그 버튼의 press를 열고 전달된 release만 닫는다. drag는 그대로 둔다. | all |
@@ -1454,6 +1455,7 @@ fn invalid_json_closes_connection() {
 | `cli.process-wait.signal-ends-the-wait` | process가 도는 동안 `sok`이 받은 SIGINT나 SIGTERM은 `sok process wait`를 exit 1로 끝내고 표준 출력을 쓰지 않으며 `process <pid> wait was interrupted by <signal>`을 보고하게 한다. | all |
 | `cli.process-wait.reports-pid-absent` | PID가 이미 없으면 `sok process wait`는 exit 0으로 끝나고 `{pid, ended: true}`를 출력한다. | all |
 | `cli.process-wait.platform-error-is-reported` | 운영체제의 process-wait operation이 실패하면 `sok process wait`는 exit 1로 끝나고 표준 출력을 쓰지 않으며 platform 오류를 보고한다. | all |
+| `cli.process-wait.platform-answers-by-its-implementation` | 각 플랫폼에서 `sok process wait`는 플랫폼이 대기를 구현하면 프로세스 종료로 끝나고 `{pid, ended: true}`를 보고한다. 구현하지 않으면 `sok process wait`는 exit 1로 끝나고 표준 출력을 쓰지 않으며, 텍스트가 `is not implemented on <os>`로 끝나고 플랫폼 이름을 담은 오류를 보고한다. | all |
 | `cli.process-wait.registered-platform-receives-request` | Go `sok`의 등록된 process-wait 구현은 요청한 PID를 받고 command는 그 결과를 직렬화한다. | wailsv3, mygo only: Go CLI는 변경 가능한 platform 등록 API를 제공한다 |
 | `cli.debug.query-golden-lines` | `sok debug query`가 모든 사례에서 `docs/spec/cases/log-contract/query`의 golden page의 글 줄을 debug 화면과 같은 줄로 출력하고, 행이 page 뒤에 더 있으면 표준 오류에 `more: --after <cursor>`를 쓴다. | all |
 | `cli.debug.query-errors` | `sok debug query`는 event 파일이 event 구조를 어기면 파일과 줄 번호를 담은 오류로, `logs/` 폴더가 없으면 폴더를 담은 오류로 실패한다. | all |

@@ -12,6 +12,7 @@ import (
 	_ "github.com/soksak-app/core/packages/sok/go/src/platform/windows"
 )
 
+// contract: platform.private.answers-by-its-implementation
 func TestPrivateFileOperationsFailExplicitlyWithoutCreatingFiles(t *testing.T) {
 	current, err := platform.Current()
 	if err != nil {

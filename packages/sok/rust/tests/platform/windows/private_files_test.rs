@@ -8,6 +8,7 @@ mod folder;
 use folder::Folder;
 use soksak_sok::platform;
 
+// contract: platform.private.answers-by-its-implementation
 #[test]
 fn private_file_operations_report_unsupported_paths() {
     let folder = Folder::new("private-files-unsupported");

@@ -28,7 +28,7 @@ func TestMain(m *testing.M) {
 
 // The wait has no time limit: it answers when the process the test controls exits, which the test causes by closing the
 // standard input of the process.
-// contract: cli.process-wait.takes-no-time-limit
+// contract: cli.process-wait.takes-no-time-limit, cli.process-wait.platform-answers-by-its-implementation
 func TestProcessWaitEndsByTheExitOfTheProcess(t *testing.T) {
 	executable, err := os.Executable()
 	if err != nil {
