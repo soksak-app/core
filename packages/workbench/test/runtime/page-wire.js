@@ -224,11 +224,20 @@ const openedAt = () => new Error().stack.split("\n").find((line) => line.trim().
 // The names of the cases whose wire is open and not finished, in the order of their opening. A recording that starts while another wire is open
 // would take the calls of the page work that the earlier test left running (see the finished calls of openPageWire).
 const openWires = new Map();
+// The number of cases opened so far: a case records its number when it opens, so a test can close the cases that it opened.
+let openedCount = 0;
 
 // Closes every wire that is still open, in the order of their opening. The runtime calls it after each test, so a test that fails before
 // it finishes its case closes the case: the next recording then starts, and a recording writes the steps of the calls that the page sent.
-export function closeOpenWires() {
-  for (const close of [...openWires.values()]) close();
+export function openWireMark() {
+  return openedCount;
+}
+
+// Closes the open cases that were opened after the mark (openWireMark), in the order of their opening. Cases opened before the mark are left open.
+export function closeOpenWires(mark = 0) {
+  for (const open of [...openWires.values()]) {
+    if (open.opened > mark) open.close();
+  }
 }
 
 export function openPageWire(name, directory = CASE_DIRECTORY) {
@@ -333,7 +342,8 @@ export function openPageWire(name, directory = CASE_DIRECTORY) {
     if (recording) writeRecording();
     return wire.finish();
   };
-  openWires.set(name, finishWire);
+  openedCount += 1;
+  openWires.set(name, { opened: openedCount, close: finishWire });
 
   return {
     call,

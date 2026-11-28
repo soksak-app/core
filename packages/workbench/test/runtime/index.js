@@ -1,10 +1,15 @@
 // The runtime for workbench tests. It has no native host unless a test selects the page-wire case that answers the calls of the page.
 import { hostWindows } from "@soksak/workbench/host-windows.js";
-import { afterEach } from "node:test";
-import { closeOpenWires, openPageWire } from "./page-wire.js";
+import { afterEach, beforeEach } from "node:test";
+import { closeOpenWires, openPageWire, openWireMark } from "./page-wire.js";
 
-// A test that fails before it finishes its case closes the case here, so the next test can record or replay its own cases.
-afterEach(() => closeOpenWires());
+// A test closes the cases that it opened and did not finish, so a failed test cannot block the next recording. A case that a file
+// opens outside a test is kept open until the test that holds it finishes it.
+let mark = 0;
+beforeEach(() => {
+  mark = openWireMark();
+});
+afterEach(() => closeOpenWires(mark));
 import { createPageClock } from "./page-clock.js";
 
 export let host = null;

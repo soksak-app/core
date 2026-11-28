@@ -8,7 +8,7 @@ import { pathToFileURL } from "node:url";
 import test from "node:test";
 import * as pageWire from "./runtime/page-wire.js";
 
-const { openPageWire } = pageWire;
+const { closeOpenWires, openPageWire, openWireMark } = pageWire;
 
 const withRecording = (name, body) => {
   const saved = process.env.PAGE_WIRE_RECORD;
@@ -47,9 +47,26 @@ test("a test that leaves its recording open does not block the recording of the 
   try {
     withRecording("recorded", () => {
       openPageWire("left-open", url);
-      pageWire.closeOpenWires();
+      closeOpenWires();
       assert.doesNotThrow(() => openPageWire("recorded", url).finish());
     });
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test("closing the cases of a test keeps the case that a file opened before the test", async () => {
+  const { directory, url } = directoryWith({ outer: [], inner: [] });
+  try {
+    const outer = openPageWire("outer", url);
+    const mark = openWireMark();
+    const inner = openPageWire("inner", url);
+    closeOpenWires(mark);
+    const innerError = await inner.call("probe").then(() => "", (error) => error.message);
+    assert.match(innerError, /after its test finished the case/);
+    const outerError = await outer.call("probe").then(() => "", (error) => error.message);
+    assert.doesNotMatch(outerError, /after its test finished the case/, "the case that the file opened was closed with the test");
+    assert.throws(() => outer.finish());
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
