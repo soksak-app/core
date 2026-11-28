@@ -205,6 +205,7 @@ function pageRuntime(surface, scoped, compositionReady, lifetime) {
       subscribe: (name, stream) => invoke("documentSubscribe", { document: name, stream }),
       unsubscribe: (name, handle) => hostClose("documentUnsubscribe", { document: name, handle }),
       onStream: (listener) => scoped.native.on("document-stream", (event) => listener(event.document, event.handle, event.message)),
+      onCaptured: (listener) => scoped.native.on("document-capture", (event) => listener(event.document, event.id, event)),
       post: (name, message) => invoke("documentPost", { document: name, message }),
       boxes: (name, selector, properties) => invoke("documentBoxes", { document: name, selector, properties }),
       capture: (name, options) => invoke("documentCapture", { document: name, options }),

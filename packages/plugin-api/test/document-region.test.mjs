@@ -57,7 +57,8 @@ function port() {
     go: async (name, action, offset) => { calls.push(offset === undefined ? ["go", name, action] : ["go", name, action, offset]); return true; },
     boxes: async (name, selector, properties) => { calls.push(["boxes", name, selector, properties]); return { total: 0, truncated: false, boxes: [] }; },
     detach: async (name) => { calls.push(["detach", name]); },
-    capture: async (name, options) => { calls.push(["capture", name, options]); return { path: "/config/logs/captures/region-1.png" }; },
+    capture: async (name, options) => { calls.push(["capture", name, options]); return { id: "0123456789abcdef0123456789abcdef" }; },
+    onCaptured: (fn) => { port.captured = fn; return Promise.resolve(() => {}); },
     onState: (fn) => { receive = fn; return Promise.resolve(() => { stopped = true; }); },
     post: async (name, message) => { calls.push(["post", name, message]); },
     onMessage: (fn) => { port.message = fn; return Promise.resolve(() => {}); },
@@ -221,14 +222,43 @@ test("a history entry is sent as the entry action with its offset", async () => 
   assert.deepEqual(p.calls.at(-1), ["go", "page", "entry", -2]);
 });
 
-test("a still capture is sent as the capture action with its mode and resolves with the written path", async () => {
+test("a still capture settles with the path of the document-capture event that carries its id", async () => {
   const f = fixture();
   const p = port();
   p.release();
   const region = attachRegion(p, f.element, "page", f.window, { report: f.report });
-  assert.deepEqual(await region.capture({ mode: "still" }), { path: "/config/logs/captures/region-1.png" });
+  const pending = region.capture({ mode: "still" });
+  await new Promise((resolve) => setImmediate(resolve));
   assert.deepEqual(p.calls.at(-1), ["capture", "page", { mode: "still" }]);
+  p.captured("page", "0123456789abcdef0123456789abcdef", { path: "/config/logs/captures/region-1.png" });
+  assert.deepEqual(await pending, { path: "/config/logs/captures/region-1.png" });
   await assert.rejects(region.capture({ mode: "video" }), /unknown capture mode video/);
+});
+
+test("a capture event that fails rejects the capture with its text", async () => {
+  const f = fixture();
+  const p = port();
+  p.release();
+  const region = attachRegion(p, f.element, "page", f.window, { report: f.report });
+  const pending = region.capture({ mode: "still" });
+  await new Promise((resolve) => setImmediate(resolve));
+  p.captured("page", "0123456789abcdef0123456789abcdef", { error: "document region is not shown" });
+  await assert.rejects(pending, /document region is not shown/);
+});
+
+test("a capture event with an unknown id is reported, and a second event for a settled id is reported too", async () => {
+  const f = fixture();
+  const p = port();
+  p.release();
+  const region = attachRegion(p, f.element, "page", f.window, { report: f.report });
+  const pending = region.capture({ mode: "still" });
+  await new Promise((resolve) => setImmediate(resolve));
+  p.captured("page", "ffffffffffffffffffffffffffffffff", { path: "/x.png" });
+  assert.match(f.reported.at(-1), /document page capture event for an unknown id ffffffffffffffffffffffffffffffff/);
+  p.captured("page", "0123456789abcdef0123456789abcdef", { path: "/config/logs/captures/region-1.png" });
+  p.captured("page", "0123456789abcdef0123456789abcdef", { path: "/config/logs/captures/region-1.png" });
+  assert.match(f.reported.at(-1), /document page capture event for a settled id 0123456789abcdef0123456789abcdef/);
+  assert.deepEqual(await pending, { path: "/config/logs/captures/region-1.png" });
 });
 
 test("visibility: display:none element is hidden", () => {
