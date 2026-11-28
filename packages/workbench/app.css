@@ -13,11 +13,11 @@
        --rule   boundary line that divides the plane, and the divider
        --rail   line that joins a sidebar and a card into one
        --focus  the place that currently receives input                                            */
-  --bg:#101117;--card:#191b24;--fg:#ececf5;--muted:#8f92a4;
-  --edge:#2b2e3d;--rule:#22242f;--rail:#7279ff;--focus:#ffb36b;
-  --no:#ff7c7c;
+  --bg:#0e0f15;--card:#171923;--fg:#ececef;--muted:#888a96;
+  --edge:#33364d;--rule:#232534;--rail:#7b82ff;--focus:#ffb36b;
+  --no:#ff6b6b;
   --ok:#4cc38a;
-  --warn:#ffc27a;
+  --warn:#f0a33a;
 
   /* Shape. Independent of the mode. The settings set --r, --half-gap, --bw, --font and --size from the theme (settings.js). --divider, the
      width in which the boundary line of a sidebar inside a card is pressed and dragged and the width that remains of a collapsed sidebar, is a
