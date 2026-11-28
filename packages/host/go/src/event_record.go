@@ -159,7 +159,7 @@ func HostQuitSource(request string) QuitSource {
 }
 
 // StartupFailureSource is the source of the quit that a failed startup step asked for: the host, the request startup-failure, the name
-// of the step and the text of its error (docs/spec/host-contract.md#startup-failure).
+// of the step and the text of its error (docs/spec/hosts.md#process-lifecycle).
 func StartupFailureSource(step string, err error) QuitSource {
 	return QuitSource{"source": "host", "request": "startup-failure", "step": step, "error": err.Error()}
 }

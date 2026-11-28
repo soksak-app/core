@@ -273,25 +273,30 @@ pub fn run(frontend: Arc<dyn Assets>) {
         platform::register_deep_links(startup_app.clone());
         // A platform that cannot provide this step ends with status 1 before it opens a window.
         report_setup(soksak_host::startup::exit_on_failure(
+            "local endpoint",
             soksak_host::start_endpoint(&startup_app),
         ));
         // The main window of the configuration comes from the framework: the application of GPUI has no
         // configuration that declares it, so the adapter creates it before the setup of the library.
         report_setup(soksak_host::startup::exit_on_failure(
+            "main window",
             framework::create_main_window(&startup_app, cx)
                 .map(|_| ())
                 .map_err(Box::<dyn std::error::Error>::from),
         ));
-        report_setup(soksak_host::startup::exit_on_failure(soksak_host::setup(
-            &startup_app,
-            Setup {
-                frontend,
-                installed_directory,
-                // The Apple event handler of register_deep_links receives the link that launched the application
-                // and every link that arrives while it runs.
-                deep_links: Box::new(|_host| {}),
-            },
-        )));
+        report_setup(soksak_host::startup::exit_on_failure(
+            "setup",
+            soksak_host::setup(
+                &startup_app,
+                Setup {
+                    frontend,
+                    installed_directory,
+                    // The Apple event handler of register_deep_links receives the link that launched the application
+                    // and every link that arrives while it runs.
+                    deep_links: Box::new(|_host| {}),
+                },
+            ),
+        ));
         soksak_host::run_event(&startup_app, RunEvent::Ready);
     });
 }

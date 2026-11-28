@@ -209,7 +209,10 @@ pub fn run(mut context: tauri::Context<tauri::Wry>, _background: &'static str) {
     let endpoint = tauri::plugin::Builder::<tauri::Wry>::new("endpoint")
         .setup(move |tauri_app, _api| {
             framework::bind(tauri_app);
-            soksak_host::startup::exit_on_failure(soksak_host::start_endpoint(&endpoint_app))
+            soksak_host::startup::exit_on_failure(
+                "local endpoint",
+                soksak_host::start_endpoint(&endpoint_app),
+            )
         })
         .build();
     // A platform that cannot provide this step ends with status 1 before it opens a window.
@@ -254,30 +257,35 @@ pub fn run(mut context: tauri::Context<tauri::Wry>, _background: &'static str) {
     builder
         .setup(move |tauri_app| {
             let deep = tauri_app.handle().clone();
-            soksak_host::startup::exit_on_failure(soksak_host::setup(
-                &setup_app,
-                soksak_host::Setup {
-                    frontend: bundled,
-                    installed_directory,
-                    deep_links: Box::new(move |host| {
-                        let opened = host.clone();
-                        deep.deep_link().on_open_url(move |event| {
-                            for url in event.urls() {
-                                soksak_host::deep_link::open(&opened, url.to_string());
-                            }
-                        });
-                        match deep.deep_link().get_current() {
-                            Ok(Some(urls)) => {
-                                for url in urls {
-                                    soksak_host::deep_link::open(host, url.to_string());
+            soksak_host::startup::exit_on_failure(
+                "setup",
+                soksak_host::setup(
+                    &setup_app,
+                    soksak_host::Setup {
+                        frontend: bundled,
+                        installed_directory,
+                        deep_links: Box::new(move |host| {
+                            let opened = host.clone();
+                            deep.deep_link().on_open_url(move |event| {
+                                for url in event.urls() {
+                                    soksak_host::deep_link::open(&opened, url.to_string());
+                                }
+                            });
+                            match deep.deep_link().get_current() {
+                                Ok(Some(urls)) => {
+                                    for url in urls {
+                                        soksak_host::deep_link::open(host, url.to_string());
+                                    }
+                                }
+                                Ok(None) => {}
+                                Err(error) => {
+                                    log_error("deep link", format!("launch URL: {error}"))
                                 }
                             }
-                            Ok(None) => {}
-                            Err(error) => log_error("deep link", format!("launch URL: {error}")),
-                        }
-                    }),
-                },
-            ))
+                        }),
+                    },
+                ),
+            )
         })
         .on_menu_event(move |_tauri_app, event| {
             soksak_host::menu_event(&menu_app, event.id().as_ref())

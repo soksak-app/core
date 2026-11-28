@@ -6,6 +6,7 @@
 ## 2026-11-29
 - F1426-10: A page-wire recording that adds a missing top-level member to a case file inserts it before `steps` at the line of `steps`, so the other members of the file keep their bytes and the file stays valid JSON.
 - F1426-8: The page-wire batch classifier compares the own steps of a start-split case with the committed steps after the start, classes a reorder as `order` only within the flush stream (`log`, `clock`, `batch`), reads a committed case of any size, and `scripts/record-page-wire-cases.mjs --classify-only` classifies the working tree against HEAD without a record run.
+- F1289-2-9-6: A failed startup step ends the application with the cause `startup-failure`: the Go and Rust hosts record the source `host`, the failed step and the text of its error, and write `startup: <step>: <error>` to the standard error and the application log.
 - F1440: `scripts/check-tests.mjs` refuses a key that a `FEATURE_LINKS` entry repeats, naming the entry and the key, and the three entries that repeated keys are split again.
 - F1250-3-18: The scope of a core page comes from its declaration: a page declared with `scope` `global` shows the badge, and the keys that a project can override are the keys of its declared items and of the Order and SetList components.
 - F1442: The plan tests of `layout_plan_test.go` expect the plane of 693 points that the 31-point space strip gives, in place of the 688 points of the earlier 36-point row.

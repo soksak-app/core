@@ -371,6 +371,15 @@ pub fn menu_quit_source(event_type: i32) -> QuitSource {
     source
 }
 
+/// The fields of the cause `startup-failure`: the host ends the process because the step `step` of its startup failed with
+/// the text `error` (docs/spec/hosts.md#process-lifecycle).
+pub fn startup_failure_source(step: &str, error: &str) -> QuitSource {
+    let mut source = host_quit_source("startup-failure");
+    source.insert("step".into(), json!(step));
+    source.insert("error".into(), json!(error));
+    source
+}
+
 /// A quit that the framework asked for when no part of the host asked for it, named by the type of the current event
 /// (NSEventType), -1 without one.
 pub fn framework_quit_source(event_type: i32) -> QuitSource {

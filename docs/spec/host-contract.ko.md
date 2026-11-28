@@ -1054,7 +1054,7 @@ fn invalid_json_closes_connection() {
 | `log.closed.signal-before-quit` | 첫 종료 신호는 quit을 요청하기 전에 원인 `signal`과 번호를 담은 `log.closed`를 저장하므로, quit의 flush가 실행될 때 기록이 로그에 있다. | all |
 | `log.closed.cause-before-quit` | 프로세스 종료 요청은 quit을 실행하기 전에 원인(`quit-command`, `quit-request`, `last-window-closed`, `update`)을 담은 `log.closed`를 저장한다. | all |
 | `log.closed.exit-request-source` | 원인 `exit-request`의 `log.closed`는 quit이 어디서 왔는지 밝히며 `windows`(host가 가진 window 수)와 `ready`(page가 ready를 보고한 window 수)를 담는다: 보낸 process와 그 이름을 담은 `apple-event`, signal과 보낸 process를 담은 `signal`, host의 요청을 담은 `host`, host가 다루는 앱 메뉴의 Quit 항목이 quit을 요청했을 때 event의 type을 담은 `menu`, 또는 framework가 quit을 요청했고 host의 어떤 부분도 요청하지 않았을 때 현재 event의 type(`event_type`)을 담은 `framework`. | all |
-| `log.closed.startup-failure-source` | 시작 단계가 실패하면 host는 원인 `startup-failure`의 `log.closed`를 남기고 애플리케이션을 끝낸다. 그 quit의 exit request는 source `host`, request `startup-failure`, `step`(실패한 단계의 이름), `error`(오류의 텍스트)를 밝히며, 같은 실패는 애플리케이션 로그에 `error: startup: <step>: <text>`로, 표준 오류에 쓰인다. | all |
+| `log.closed.startup-failure-source` | 시작 단계가 실패하면 host는 원인 `startup-failure`로 애플리케이션을 끝낸다. Go host는 그 quit의 exit request에 source `host`, request `startup-failure`, `step`(실패한 단계), `error`(오류의 텍스트)를 밝히고, 종료 없이 프로세스를 끝내는 Rust host는 같은 필드를 원인 `startup-failure`의 `log.closed`에 남긴다. 각 host는 `startup: <step>: <error>`를 표준 오류와 애플리케이션 로그의 시작 error 레코드로 쓴다. | all |
 | `log.closed.fatal-exit-code` | shutdown 없이 프로세스를 끝내는 fatal error는 그 오류 기록 뒤에 종료 코드 1을 담은 원인 `exit`의 `log.closed`를 저장한다. | wailsv3, mygo only: Rust host는 panic 뒤에만 shutdown 없이 프로세스를 끝내며, 그것은 `log.panic.records-an-event`가 다룬다 |
 | `log.closed.passes-every-gate` | writer는 class `lifecycle`을 끈 정책에서도 level `info`, class `lifecycle`의 `log.closed`를 저장한다. | all |
 | `window-close.surfaces.closes-regions-then-surface` | 창을 닫으면 논리 표면마다 id 순서로 그 문서 영역과 그림 영역을 닫은 뒤 표면을 닫고, 그 이름을 창의 문서 영역 목록과 그림 영역 목록에서 지운다. | all |
@@ -1625,6 +1625,7 @@ fn invalid_json_closes_connection() {
 | `log.view-request-accepts-only-declared-clock-and-batch-fields` | view writer는 `clock`에 `{action}`만, `batch`에 `{action, events}`만 허용한다. 알 수 없는 요청 field는 기록 없이 거부한다. | all |
 | `log.view-clock-answers-without-policy-or-event-write` | view clock 요청은 host wall 및 monotonic clock으로 답하고 policy 작업은 허용하지 않으며 event를 쓰지 않는다. | all |
 | `startup.failure.exits-with-its-message` | setup 단계의 실패는 그 메시지를 쓰고, 실패를 event loop에 돌려주지 않고 상태 1로 프로세스를 끝낸다. 돌려주면 프로세스가 abort된다. | all |
+| `startup.failure.names-step-and-error` | 시작 단계의 실패는 원인 `startup-failure`를 source `host`, 실패한 단계, 오류의 텍스트와 함께 기록하고, `startup: <step>: <error>`를 표준 오류에 쓴다. | all |
 | `startup.ends-no-process` | 호스트의 시작은 어떤 프로세스도 끝내지 않는다: 이전 실행의 기록 파일이 나열한 다른 애플리케이션의 WebKit 프로세스는 설정 디렉터리를 준비한 뒤에도 살아 있다. | all |
 | `plugins.starter.rejects-invalid-request` | 등록된 plugins starter command는 `state` 형식이 잘못된 요청을 command argument 오류로 거부한다. | all |
 | `view-source-stream.channel-registers-and-retires` | Tauri main-page command는 현재 view-source event channel을 등록하고 교체 또는 page reload 시 이전 channel을 retire한다. | tauriv2 only: host는 Tauri가 주입하는 `Channel` lifecycle API를 사용한다 |
