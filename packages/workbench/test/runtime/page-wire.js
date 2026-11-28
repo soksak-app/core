@@ -163,22 +163,27 @@ function topLevelMembers(text) {
 // The text of a case file in which each member of the written case holds its new value and each member that the file lacks is inserted
 // before the steps. Every other byte of the file stays as it is, so a recording changes only the members that it writes.
 export function rewriteCase(text, written) {
+  // Every edit keeps the offsets of the original text: the edits apply from the last offset to the first, so an edit never moves
+  // the offset of an edit that is applied after it.
   const members = topLevelMembers(text);
   const indentOf = (member) => /^\s*/.exec(text.slice(member.lineStart))[0];
   const render = (value, indent) => JSON.stringify(value, null, 2).replaceAll("\n", `\n${indent}`);
-  let out = text;
-  for (const member of [...members].reverse()) {
+  const edits = [];
+  for (const member of members) {
     if (!Object.hasOwn(written, member.key)) continue;
-    out = out.slice(0, member.start) + render(written[member.key], indentOf(member)) + out.slice(member.end);
+    edits.push({ from: member.start, to: member.end, text: render(written[member.key], indentOf(member)) });
   }
   const steps = members.find((member) => member.key === "steps");
   const missing = Object.keys(written).filter((key) => !members.some((member) => member.key === key));
-  if (missing.length === 0) return out;
-  if (steps === undefined) throw new Error("a case file without a steps member cannot take a recording");
-  const indent = indentOf(steps);
-  const inserted = missing.map((key) => `${indent}"${key}": ${render(written[key], indent)},\n`).join("");
-  const at = members.find((member) => member.key === "steps").lineStart;
-  return out.slice(0, at) + inserted + out.slice(at);
+  if (missing.length > 0) {
+    if (steps === undefined) throw new Error("a case file without a steps member cannot take a recording");
+    const indent = indentOf(steps);
+    const inserted = missing.map((key) => `${indent}"${key}": ${render(written[key], indent)},\n`).join("");
+    edits.push({ from: steps.lineStart, to: steps.lineStart, text: inserted });
+  }
+  let out = text;
+  for (const edit of edits.sort((a, b) => b.from - a.from)) out = out.slice(0, edit.from) + edit.text + out.slice(edit.to);
+  return out;
 }
 
 function substituteExamples(value, variables) {
