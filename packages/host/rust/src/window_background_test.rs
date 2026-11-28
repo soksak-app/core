@@ -41,6 +41,7 @@ fn the_first_start_takes_the_snapshot_read_before_the_window() {
 }
 
 // A snapshot without common settings fails the window background, because the snapshot always carries them.
+// contract: page.start.snapshot-without-common-settings-fails-the-background
 #[test]
 fn a_snapshot_without_common_settings_fails_the_window_background() {
     assert!(
