@@ -420,6 +420,7 @@ host가 없는 browser 애플리케이션에서는 페이지가 불러온 플러
 - 페이지에 `description`이 없거나, 페이지 또는 섹션에 형식 밖의 필드가 있거나, `id`가 소문자 이름이 아니거나, `label`이 1자 이상 40자 이하가 아니거나, `description`이 1자 이상 200자 이하가 아니거나, `scope`가 `"global"`이 아니거나, 섹션이 없거나, `items`가 배열이 아닌 경우;
 - 항목이 객체가 아니거나 항목 형식 밖의 필드를 가진 경우;
 - `component`가 컴포넌트 집합에 없는 경우. SetList가 편집 중인 세트의 줄 아래에 그리는 SetEditor는 페이지 항목이 아니므로 같은 방식으로 거부한다;
+- 플러그인 항목에서 `source`가 core 상태인 컴포넌트(LookPreview, SetList, SetupStatus, PluginHead, InstalledList, BrowseHead, BrowseRow, PluginRow). 플러그인 항목은 자기 플러그인이 선언한 상태만 읽으므로, 읽기 프로그램은 `component <name> reads a core status and is not allowed on a plugin page`로 거부한다;
 - `label`이 1자 이상 40자 이하가 아니거나 `description`이 1자 이상 200자 이하가 아닌 경우;
 - `key`가 설정 이름(점으로 이어지는 소문자 단어)이 아니거나, `key`와 `source`를 함께 가진 항목인 경우;
 - `source`가 비어 있지 않은 이름이 아닌 경우;

@@ -419,6 +419,7 @@ An item names its component from the [component set](#controls). An item has `ke
 - a page has no `description`, or a page or a section has a field outside its form, an `id` that is not a lowercase name, a `label` outside 1 to 40 characters, a `description` outside 1 to 200 characters, a `scope` other than `"global"`, no section, or `items` that is not an array;
 - an item is not an object, or has a field outside the item form;
 - a `component` outside the component set; SetEditor, which SetList draws under the row of the edited set, is not a page item and is refused the same way;
+- a component whose `source` is a core status (LookPreview, SetList, SetupStatus, PluginHead, InstalledList, BrowseHead, BrowseRow and PluginRow), in a plugin item. A plugin item reads only the statuses that its plugin declares, so the reader refuses it with `component <name> reads a core status and is not allowed on a plugin page`;
 - a `label` outside 1 to 40 characters, or a `description` outside 1 to 200 characters;
 - a `key` that is not a setting name (lowercase words separated by dots), or an item with both `key` and `source`;
 - a `source` that is not a non-empty name;

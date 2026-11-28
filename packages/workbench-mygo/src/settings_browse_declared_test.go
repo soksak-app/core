@@ -137,30 +137,19 @@ func TestTheHeadOfBrowseShowsTheDescriptionWithTheCatalogCount(t *testing.T) {
 	}
 }
 
-// A plugin page with a BrowseHead and a BrowseRow item is kept and drawn: the head and the catalog rows show on the page of the plugin
-// (docs/spec/settings.md#declarations).
-func TestAPluginPageWithBrowseItemsIsDrawn(t *testing.T) {
+// A plugin whose settings page names BrowseHead is refused alone, by name: BrowseHead reads the core statuses of the catalog, which a
+// plugin item cannot declare (docs/spec/settings.md#declarations). The criterion changes to this refusal under F1380.
+func TestAPluginPageWithBrowseItemsIsRefusedByName(t *testing.T) {
 	page := `{"id":"main","label":"Main","description":"Main page.","sections":[{"id":"one","label":"One","items":[` +
 		`{"component":"BrowseHead","label":"Head","source":"core.plugins","commands":["core.settings-tab.browse"]},` +
 		`{"component":"BrowseRow","label":"Rows","source":"core.plugins","commands":["core.plugins.install","core.settings-tab.plugin","core.settings-tab.browse"]}]}]}`
 	installed := []byte(`{"plugins":[{"id":"decl","version":"0.0.1","manifest":{"name":"Decl","description":"Decl.","settings":[` + page + `]}}]}`)
-	kept, refused, err := dropUndrawn(installed)
-	if err != nil || len(refused) != 0 {
-		t.Fatalf("dropUndrawn returned %v and the refusals %v; want the plugin kept", err, refused)
+	_, refused, err := dropUndrawn(installed)
+	if err != nil {
+		t.Fatalf("dropUndrawn returned %v", err)
 	}
-	if !strings.Contains(string(kept), `"decl"`) {
-		t.Fatalf("the plugins that remain are %s; want decl", kept)
-	}
-	_, s := browseShell(t, 3, func(map[string]any) {})
-	var declared DeclaredPage
-	if err := json.Unmarshal([]byte(page), &declared); err != nil {
-		t.Fatal(err)
-	}
-	b := &settingsBuilder{model: &settingsModel{labels: map[string]string{}}, counts: map[string]int{}, descriptions: map[string]string{}}
-	if err := s.declaredPage(b, declared, "decl"); err != nil {
-		t.Fatalf("the plugin page is refused: %v", err)
-	}
-	if commandOfControl(b.model, "core.settings-tab.browse-search") == "" || len(b.model.listed) != 3 {
-		t.Fatalf("the plugin page draws the search %q and the rows %v", commandOfControl(b.model, "core.settings-tab.browse-search"), b.model.listed)
+	want := "settings: plugin decl page main item 0: component BrowseHead reads a core status and is not allowed on a plugin page"
+	if len(refused) != 1 || refused[0].Error() != want {
+		t.Fatalf("refusals are %v; want exactly %q", refused, want)
 	}
 }

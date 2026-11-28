@@ -115,15 +115,19 @@ func TestTheHeadAndTheListOfInstalledRunTheirDeclaredCommands(t *testing.T) {
 	}
 }
 
-// A plugin page with a PluginHead and an InstalledList item is kept and drawn: the toolbar and the card that opens Browse show on the page
-// of the plugin (docs/spec/settings.md#declarations).
-func TestAPluginPageWithInstalledItemsIsDrawn(t *testing.T) {
+// A plugin whose settings page names PluginHead is refused alone, by name: PluginHead reads the core statuses of the plugin list, which a
+// plugin item cannot declare (docs/spec/settings.md#declarations). The criterion changes to this refusal under F1380.
+func TestAPluginPageWithInstalledItemsIsRefusedByName(t *testing.T) {
 	installed := []byte(`{"plugins":[{"id":"decl","version":"0.0.1","manifest":{"name":"Decl","description":"Decl.","settings":[` +
 		`{"id":"main","label":"Main","description":"Main page.","sections":[{"id":"one","label":"One","items":[` +
 		`{"component":"PluginHead","label":"Head","source":"core.plugins","commands":["core.settings-tab.search","core.settings-tab.filter","core.plugins.update-all","core.app.release","core.app.update","core.plugins.replace"]},` +
 		`{"component":"InstalledList","label":"List","source":"core.plugins","commands":["core.plugins.install","core.plugins.update","core.plugins.enable","core.plugins.disable","core.settings-tab.plugin","core.settings-tab.nav"]}]}]}]}}]}`)
 	_, refused, err := dropUndrawn(installed)
-	if err != nil || len(refused) != 0 {
-		t.Fatalf("dropUndrawn returned %v and the refusals %v; want the plugin kept", err, refused)
+	if err != nil {
+		t.Fatalf("dropUndrawn returned %v", err)
+	}
+	want := "settings: plugin decl page main item 0: component PluginHead reads a core status and is not allowed on a plugin page"
+	if len(refused) != 1 || refused[0].Error() != want {
+		t.Fatalf("refusals are %v; want exactly %q", refused, want)
 	}
 }

@@ -30,9 +30,9 @@ func TestAEnvironmentSettingNotDeclaredIsRefusedByName(t *testing.T) {
 	}
 }
 
-// A plugin whose settings page names a component that mygo does not draw yet is refused alone, by name, and the other plugins of the
+// A plugin whose settings page names a core-status component (PluginRow) is refused alone, by name, and the other plugins of the
 // document remain (docs/spec/settings.md#declarations).
-func TestAPluginPageWithAComponentMygoDoesNotDrawIsRefusedAlone(t *testing.T) {
+func TestAPluginPageWithAPluginRowIsRefusedAlone(t *testing.T) {
 	installed := []byte(`{"plugins":[` +
 		`{"id":"decl","version":"0.0.1","manifest":{"name":"Decl","description":"Decl.","settings":[{"id":"main","label":"Main","description":"Main page.","sections":[{"id":"one","label":"One","items":[` +
 		`{"component":"Toggle","label":"A","key":"flag","default":false},{"component":"PluginRow","label":"B","source":"decl.rows"}]}]}]}},` +
@@ -53,18 +53,34 @@ func TestAPluginPageWithAComponentMygoDoesNotDrawIsRefusedAlone(t *testing.T) {
 	if len(document.Plugins) != 1 || document.Plugins[0].ID != "ok" {
 		t.Fatalf("the plugins that remain are %+v; want only ok", document.Plugins)
 	}
-	want := "settings: plugin decl page main item 1: component PluginRow is not drawn on mygo"
+	want := "settings: plugin decl page main item 1: component PluginRow reads a core status and is not allowed on a plugin page"
 	if len(refused) != 1 || refused[0].Error() != want {
 		t.Fatalf("refusals are %v; want exactly %q", refused, want)
 	}
 }
 
-// A plugin whose settings page names SetList is kept, because the settings tab of mygo draws the sets of a SetList item
-// (docs/spec/settings.md#declarations).
-func TestAPluginPageWithASetListIsKept(t *testing.T) {
+// A plugin whose settings page names SetList is refused alone, by name: SetList reads the core statuses of the sets, which a plugin item
+// cannot declare (docs/spec/settings.md#declarations). The criterion of F1371 changes to this refusal under F1380.
+func TestAPluginPageWithASetListIsRefusedByName(t *testing.T) {
 	installed := []byte(`{"plugins":[{"id":"decl","version":"0.0.1","manifest":{"name":"Decl","description":"Decl.","settings":[` +
 		`{"id":"main","label":"Main","description":"Main page.","sections":[{"id":"one","label":"One","items":[` +
 		`{"component":"SetList","label":"B","source":"decl.sets","commands":["decl.create"]}]}]}]}}]}`)
+	_, refused, err := dropUndrawn(installed)
+	if err != nil {
+		t.Fatalf("dropUndrawn returned %v", err)
+	}
+	want := "settings: plugin decl page main item 0: component SetList reads a core status and is not allowed on a plugin page"
+	if len(refused) != 1 || refused[0].Error() != want {
+		t.Fatalf("refusals are %v; want exactly %q", refused, want)
+	}
+}
+
+// A plugin whose settings page names AccountList is kept and its page is drawn, because the reader of plugin.json accepts it on a plugin
+// page and the settings tab of mygo draws it (docs/spec/settings.md#declarations).
+func TestAPluginPageWithAnAccountListIsKept(t *testing.T) {
+	item := `{"component":"AccountList","label":"B","source":"decl.accounts","commands":["decl.a","decl.b","decl.c","decl.d","decl.e","decl.f"]}`
+	page := `{"id":"main","label":"Main","description":"Main page.","sections":[{"id":"one","label":"One","items":[` + item + `]}]}`
+	installed := []byte(`{"plugins":[{"id":"decl","version":"0.0.1","manifest":{"name":"Decl","description":"Decl.","settings":[` + page + `]}}]}`)
 	kept, refused, err := dropUndrawn(installed)
 	if err != nil {
 		t.Fatalf("dropUndrawn returned %v", err)
@@ -75,41 +91,41 @@ func TestAPluginPageWithASetListIsKept(t *testing.T) {
 	if !strings.Contains(string(kept), `"id":"decl"`) {
 		t.Fatalf("the plugins that remain are %s; want decl", kept)
 	}
+	_, shell := browseShell(t, 1, func(map[string]any) {})
+	shell.setupOperations = NewSetupOperations(nil, func() {}, func(error) {})
+	var declared DeclaredPage
+	if err := json.Unmarshal([]byte(page), &declared); err != nil {
+		t.Fatal(err)
+	}
+	b := &settingsBuilder{model: &settingsModel{labels: map[string]string{}}, counts: map[string]int{}, descriptions: map[string]string{}}
+	if err := shell.declaredPage(b, declared, "decl"); err != nil {
+		t.Errorf("the plugin page is refused: %v", err)
+	}
 }
 
-// A plugin whose settings page names AccountList, SetupStatus or LookPreview is kept and its page is drawn, because the reader of
-// plugin.json accepts each of them on a plugin page and the settings tab of mygo draws each of them (docs/spec/settings.md#declarations).
-func TestAPluginPageWithADataComponentOfTheSetIsKept(t *testing.T) {
+// A plugin whose settings page names a component whose source is a core status is refused alone, by name: a plugin item reads only the
+// statuses that its plugin declares (docs/spec/settings.md#declarations). The change replaces the earlier kept case of these components.
+func TestAPluginPageWithACoreStatusComponentIsRefusedByName(t *testing.T) {
 	items := map[string]string{
-		"AccountList": `{"component":"AccountList","label":"B","source":"decl.accounts","commands":["decl.a","decl.b","decl.c","decl.d","decl.e","decl.f"]}`,
-		"SetupStatus": `{"component":"SetupStatus","label":"B","source":"decl.setup","commands":["decl.a","decl.b","decl.c"]}`,
-		"LookPreview": `{"component":"LookPreview","label":"B","source":"core.settings"}`,
+		"LookPreview":   `{"component":"LookPreview","label":"B","source":"core.settings"}`,
+		"SetList":       `{"component":"SetList","label":"B","source":"core.settings","commands":["core.settings.sets.create","core.settings.sets.delete","core.settings.link","core.settings.sets.update","core.settings.sets.row"]}`,
+		"SetupStatus":   `{"component":"SetupStatus","label":"B","source":"core.setup","commands":["core.setup.check","core.setup.install","core.setup.change"]}`,
+		"PluginHead":    `{"component":"PluginHead","label":"B","source":"core.plugins","commands":["core.settings-tab.search","core.settings-tab.filter","core.plugins.update-all","core.app.release","core.app.update","core.plugins.replace"]}`,
+		"InstalledList": `{"component":"InstalledList","label":"B","source":"core.plugins","commands":["core.plugins.install","core.plugins.update","core.plugins.enable","core.plugins.disable","core.settings-tab.plugin","core.settings-tab.nav"]}`,
+		"BrowseHead":    `{"component":"BrowseHead","label":"B","source":"core.plugins","commands":["core.settings-tab.browse"]}`,
+		"BrowseRow":     `{"component":"BrowseRow","label":"B","source":"core.plugins","commands":["core.plugins.install","core.settings-tab.plugin","core.settings-tab.browse"]}`,
+		"PluginRow":     `{"component":"PluginRow","label":"B","source":"core.plugins","commands":["core.plugins.update","core.plugins.enable","core.plugins.disable","core.settings-tab.plugin"]}`,
 	}
-	for _, component := range []string{"AccountList", "SetupStatus", "LookPreview"} {
+	for _, component := range []string{"LookPreview", "SetList", "SetupStatus", "PluginHead", "InstalledList", "BrowseHead", "BrowseRow", "PluginRow"} {
 		page := `{"id":"main","label":"Main","description":"Main page.","sections":[{"id":"one","label":"One","items":[` + items[component] + `]}]}`
 		installed := []byte(`{"plugins":[{"id":"decl","version":"0.0.1","manifest":{"name":"Decl","description":"Decl.","settings":[` + page + `]}}]}`)
-		kept, refused, err := dropUndrawn(installed)
+		_, refused, err := dropUndrawn(installed)
 		if err != nil {
 			t.Fatalf("%s: dropUndrawn returned %v", component, err)
 		}
-		if len(refused) != 0 {
-			t.Errorf("%s: refusals are %v; want none", component, refused)
-			continue
-		}
-		if !strings.Contains(string(kept), `"id":"decl"`) {
-			t.Errorf("%s: the plugins that remain are %s; want decl", component, kept)
-			continue
-		}
-		_, shell := browseShell(t, 1, func(map[string]any) {})
-		// The setup parts of a window without a host read are empty, so the SetupStatus draws its summary and actions only.
-		shell.setupOperations = NewSetupOperations(nil, func() {}, func(error) {})
-		var declared DeclaredPage
-		if err := json.Unmarshal([]byte(page), &declared); err != nil {
-			t.Fatal(err)
-		}
-		b := &settingsBuilder{model: &settingsModel{labels: map[string]string{}}, counts: map[string]int{}, descriptions: map[string]string{}}
-		if err := shell.declaredPage(b, declared, "decl"); err != nil {
-			t.Errorf("%s: the plugin page is refused: %v", component, err)
+		want := "settings: plugin decl page main item 0: component " + component + " reads a core status and is not allowed on a plugin page"
+		if len(refused) != 1 || refused[0].Error() != want {
+			t.Errorf("%s: refusals are %v; want exactly %q", component, refused, want)
 		}
 	}
 }

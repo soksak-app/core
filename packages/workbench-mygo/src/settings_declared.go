@@ -571,14 +571,13 @@ func (s *Shell) declaredControl(b *settingsBuilder, item DeclaredItem, key strin
 	return nil, fmt.Errorf("component %s is not in the component set of the mygo renderer", item.Component)
 }
 
-// declaredDrawnComponents are the components of the set that the renderer of this file draws on a plugin page.
-var declaredDrawnComponents = []string{"Toggle", "Segmented", "Select", "Number", "Slider", "Text", "Button", "Theme", "Chip", "Search", "Order", "Badge", "Status", "Folder", "BrowseHead", "BrowseRow", "PluginHead", "InstalledList", "SetList", "AccountList", "SetupStatus", "LookPreview"}
+// declaredDrawnComponents are the components of the set that the renderer of this file draws on a plugin page: the components whose source
+// is a status that a plugin declares (docs/spec/settings.md#declarations).
+var declaredDrawnComponents = []string{"Toggle", "Segmented", "Select", "Number", "Slider", "Text", "Button", "Theme", "Chip", "Search", "Order", "Badge", "Status", "Folder", "AccountList"}
 
-// declaredPendingComponents are the item components of the set that the settings tab of mygo does not draw yet. A plugin page that names
-// one is refused by name (dropUndrawn), and the checklist item F1250-4-13 draws each of them. A name in neither list is not an item
-// component: the components that only core pages compose, such as Toast, Menu and Pane, are refused as outside the set, as the reader of
-// plugin.json refuses them (docs/spec/settings.md#declarations).
-var declaredPendingComponents = []string{"PluginRow"}
+// declaredCoreStatusComponents are the components whose source is a status of core. A plugin item reads only the statuses that its plugin
+// declares, so a plugin page that names one is refused by name (docs/spec/settings.md#declarations).
+var declaredCoreStatusComponents = []string{"LookPreview", "SetList", "SetupStatus", "PluginHead", "InstalledList", "BrowseHead", "BrowseRow", "PluginRow"}
 
 // pluginSettingDefinitions lowers the keyed items of the settings pages of a plugin to the settings that they declare, in the order of
 // the declaration; the settings store, the unit keys and the environment defaults read this one lowering. The key of a setting is the
@@ -660,8 +659,8 @@ func checkDrawn(plugin string, page DeclaredPage) error {
 	position := 0
 	for _, section := range page.Sections {
 		for _, item := range section.Items {
-			if slices.Contains(declaredPendingComponents, item.Component) {
-				return fmt.Errorf("settings: plugin %s page %s item %d: component %s is not drawn on mygo", plugin, page.ID, position, item.Component)
+			if slices.Contains(declaredCoreStatusComponents, item.Component) {
+				return fmt.Errorf("settings: plugin %s page %s item %d: component %s reads a core status and is not allowed on a plugin page", plugin, page.ID, position, item.Component)
 			}
 			if !slices.Contains(declaredDrawnComponents, item.Component) {
 				return fmt.Errorf("settings: plugin %s page %s item %d: component %s is not in the component set", plugin, page.ID, position, item.Component)

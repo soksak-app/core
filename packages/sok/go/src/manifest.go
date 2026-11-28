@@ -1764,6 +1764,9 @@ var settingComponentFields = map[string][]string{
 }
 
 // settingDataComponents are the components that show a status, so each names its source.
+// settingCoreStatusComponents are the components whose source is a status of core; a plugin page does not hold them.
+var settingCoreStatusComponents = map[string]bool{"LookPreview": true, "SetList": true, "SetupStatus": true, "PluginHead": true, "InstalledList": true, "BrowseHead": true, "BrowseRow": true, "PluginRow": true}
+
 var settingDataComponents = []string{"Status", "Badge", "PluginHead", "PluginRow", "InstalledList", "BrowseHead", "BrowseRow", "LookPreview", "SetList", "AccountList", "SetupStatus"}
 
 // settingCommandsComponents are the data components that name their rows by commands (docs/spec/settings.md#controls).
@@ -1929,6 +1932,11 @@ func checkSettingItem(where, section string, index int, raw any, declared []stri
 	}
 	if !known {
 		return settingError(where, place, fmt.Sprintf("component %s is not in the component set", jsFieldText(item, "component")))
+	}
+	// A plugin item reads only the statuses that its plugin declares, so a component whose source is a core status is refused
+	// (docs/spec/settings.md#declarations).
+	if settingCoreStatusComponents[component] {
+		return settingError(where, place, fmt.Sprintf("component %s reads a core status and is not allowed on a plugin page", component))
 	}
 	if err := settingUnknown(where, place, item, append(append([]string{}, settingCommonFields...), takes...)...); err != nil {
 		return err

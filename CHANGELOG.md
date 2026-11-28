@@ -10,6 +10,7 @@
 - F1379: A view runs the declared commands of a plugin in the dependencies of its plugin, and refuses an undeclared name of that plugin.
 - F1359-1: The chrome-name test checks the metrics that the declaration reader reads, against the declared lengths.
 - F1375: The readers of `plugin.json` refuse a SetEditor item, which is not a page item, as outside the component set.
+- F1380: A plugin settings page that names a core-status component (LookPreview, SetList, SetupStatus, PluginHead, InstalledList, BrowseHead, BrowseRow or PluginRow) is refused at load by every reader and by the web host. The mygo test of F1374 for those components becomes the refusal; AccountList stays kept.
 - F1290-14-4o: `TestTheSidebarElementStartsBelowItsHead` expects the set below the design head band of `sidebar-head-min-h` and `sidebar-head-margin`, not below the card header height; the card-header expectation failed after the head changed to the design height.
 - F1374: The mygo settings tab keeps and draws a plugin settings page that names AccountList, SetupStatus or LookPreview.
 - F1378: The tool row of a card header draws no frame of its own, so the seam under a group head is one line.

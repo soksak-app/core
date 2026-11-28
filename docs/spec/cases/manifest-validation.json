@@ -13141,11 +13141,12 @@
           }
         ]
       },
-      "accepted": true,
+      "accepted": false,
       "packageFiles": [
         "plugin.json",
         "ui/page.html"
-      ]
+      ],
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: component PluginHead reads a core status and is not allowed on a plugin page"
     },
     {
       "id": "settings-props.plugin-row-accepts",
@@ -13187,11 +13188,12 @@
           }
         ]
       },
-      "accepted": true,
+      "accepted": false,
       "packageFiles": [
         "plugin.json",
         "ui/page.html"
-      ]
+      ],
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: component PluginRow reads a core status and is not allowed on a plugin page"
     },
     {
       "id": "settings-props.installed-list-accepts",
@@ -13238,11 +13240,12 @@
           }
         ]
       },
-      "accepted": true,
+      "accepted": false,
       "packageFiles": [
         "plugin.json",
         "ui/page.html"
-      ]
+      ],
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: component InstalledList reads a core status and is not allowed on a plugin page"
     },
     {
       "id": "settings-props.installed-commands-empty",
@@ -13289,7 +13292,7 @@
         "plugin.json",
         "ui/page.html"
       ],
-      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: commands must be a list of command names"
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: component InstalledList reads a core status and is not allowed on a plugin page"
     },
     {
       "id": "settings-props.browse-head-accepts",
@@ -13331,11 +13334,12 @@
           }
         ]
       },
-      "accepted": true,
+      "accepted": false,
       "packageFiles": [
         "plugin.json",
         "ui/page.html"
-      ]
+      ],
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: component BrowseHead reads a core status and is not allowed on a plugin page"
     },
     {
       "id": "settings-props.browse-row-accepts",
@@ -13379,11 +13383,12 @@
           }
         ]
       },
-      "accepted": true,
+      "accepted": false,
       "packageFiles": [
         "plugin.json",
         "ui/page.html"
-      ]
+      ],
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: component BrowseRow reads a core status and is not allowed on a plugin page"
     },
     {
       "id": "settings-props.look-preview-accepts",
@@ -13422,11 +13427,12 @@
           }
         ]
       },
-      "accepted": true,
+      "accepted": false,
       "packageFiles": [
         "plugin.json",
         "ui/page.html"
-      ]
+      ],
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: component LookPreview reads a core status and is not allowed on a plugin page"
     },
     {
       "id": "settings-props.look-commands-refused",
@@ -13473,7 +13479,7 @@
         "plugin.json",
         "ui/page.html"
       ],
-      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: unknown field commands"
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: component LookPreview reads a core status and is not allowed on a plugin page"
     },
     {
       "id": "settings-props.set-list-accepts",
@@ -13515,11 +13521,12 @@
           }
         ]
       },
-      "accepted": true,
+      "accepted": false,
       "packageFiles": [
         "plugin.json",
         "ui/page.html"
-      ]
+      ],
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: component SetList reads a core status and is not allowed on a plugin page"
     },
     {
       "id": "settings-props.set-editor-refused",
@@ -14954,11 +14961,12 @@
           ]
         }
       },
-      "accepted": true,
+      "accepted": false,
       "packageFiles": [
         "plugin.json",
         "ui/page.html"
-      ]
+      ],
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: component SetupStatus reads a core status and is not allowed on a plugin page"
     },
     {
       "id": "settings-props.account-list-undeclared-command",
@@ -15163,7 +15171,7 @@
         "plugin.json",
         "ui/page.html"
       ],
-      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: component BrowseHead needs the one command browse"
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: component BrowseHead reads a core status and is not allowed on a plugin page"
     },
     {
       "id": "settings-props.browse-row-commands-count",
@@ -15211,7 +15219,7 @@
         "plugin.json",
         "ui/page.html"
       ],
-      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: component BrowseRow needs the three commands install, open and more"
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: component BrowseRow reads a core status and is not allowed on a plugin page"
     },
     {
       "id": "settings-props.plugin-head-commands-count",
@@ -15259,7 +15267,7 @@
         "plugin.json",
         "ui/page.html"
       ],
-      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: component PluginHead needs the six commands search, filter, update-all, release, app-update and replace"
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: component PluginHead reads a core status and is not allowed on a plugin page"
     },
     {
       "id": "settings-props.installed-list-commands-count",
@@ -15306,7 +15314,7 @@
         "plugin.json",
         "ui/page.html"
       ],
-      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: component InstalledList needs the six commands install, update, enable, disable, open and browse"
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: component InstalledList reads a core status and is not allowed on a plugin page"
     },
     {
       "id": "settings-props.account-list-source-missing",
@@ -15467,7 +15475,7 @@
         "plugin.json",
         "ui/page.html"
       ],
-      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: component SetupStatus needs the three commands check, install and change"
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: component SetupStatus reads a core status and is not allowed on a plugin page"
     },
     {
       "id": "settings-props.setup-status-command-undeclared",
@@ -15580,7 +15588,7 @@
         "plugin.json",
         "ui/page.html"
       ],
-      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: component SetupStatus command 3 probe.missing is not a declared command"
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: component SetupStatus reads a core status and is not allowed on a plugin page"
     },
     {
       "id": "settings-props.category-placeholder-refused",
@@ -16653,6 +16661,98 @@
       },
       "accepted": false,
       "error": "plugin probe: plugin.json settings: page probe, section main, item 0: warnIf and warn go together",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "settings-decl.core-status-look-preview",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "main",
+            "label": "Main",
+            "description": "Sample page.",
+            "sections": [
+              {
+                "id": "s",
+                "label": "S",
+                "items": [
+                  {
+                    "component": "LookPreview",
+                    "label": "X",
+                    "source": "core.settings"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": false,
+      "error": "plugin probe: plugin.json settings: page main, section s, item 0: component LookPreview reads a core status and is not allowed on a plugin page",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "settings-decl.core-status-plugin-row",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "main",
+            "label": "Main",
+            "description": "Sample page.",
+            "sections": [
+              {
+                "id": "s",
+                "label": "S",
+                "items": [
+                  {
+                    "component": "PluginRow",
+                    "label": "X",
+                    "source": "core.plugins",
+                    "commands": [
+                      "core.plugins.update",
+                      "core.plugins.enable",
+                      "core.plugins.disable",
+                      "core.settings-tab.plugin"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": false,
+      "error": "plugin probe: plugin.json settings: page main, section s, item 0: component PluginRow reads a core status and is not allowed on a plugin page",
       "packageFiles": [
         "plugin.json",
         "ui/page.html"

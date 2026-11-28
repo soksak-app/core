@@ -427,6 +427,9 @@ const SETTING_COMPONENTS = Object.freeze(["Toggle", "Segmented", "Select", "Text
   "SetList", "AccountList", "SetupStatus"]);
 /* The components that hold a stored setting by key. */
 const SETTING_KEYED = new Set(["Toggle", "Segmented", "Select", "Text", "Number", "Slider", "Order", "Theme", "Folder"]);
+/* The components whose source is a status of core. A plugin item reads only the statuses that its plugin declares, so a plugin refuses them
+ * (docs/spec/settings.md#declarations). */
+const SETTING_CORE_STATUS = new Set(["LookPreview", "SetList", "SetupStatus", "PluginHead", "InstalledList", "BrowseHead", "BrowseRow", "PluginRow"]);
 /* The components that show a status, so each names its source. */
 const SETTING_DATA = new Set(["Status", "Badge", "PluginHead", "PluginRow", "InstalledList", "BrowseHead", "BrowseRow", "LookPreview",
   "SetList", "AccountList", "SetupStatus"]);
@@ -492,6 +495,9 @@ function checkSettingItem(where, item, core, declared) {
   only(where, item, SETTING_ITEM_FIELDS);
   if (typeof item.component !== "string" || !SETTING_COMPONENTS.includes(item.component)) {
     throw new Error(`${where}: component ${item.component} is not in the component set`);
+  }
+  if (core === undefined && SETTING_CORE_STATUS.has(item.component)) {
+    throw new Error(`${where}: component ${item.component} reads a core status and is not allowed on a plugin page`);
   }
   if (typeof item.label !== "string" || item.label.length < 1 || item.label.length > SETTING_LABEL_MAX) {
     throw new Error(`${where}: label must be 1 to ${SETTING_LABEL_MAX} characters`);
@@ -808,6 +814,17 @@ function checkSettingValue(where, declaration, value) {
 }
 
 export function settingDeclarations(manifest) {
+  // A plugin item reads only the statuses of its plugin, so a core-status component is refused at load, as checkSettingItem refuses it
+  // (docs/spec/settings.md#declarations).
+  for (const page of Array.isArray(manifest.settings) ? manifest.settings : []) {
+    for (const section of page.sections ?? []) {
+      (section.items ?? []).forEach((item, index) => {
+        if (SETTING_CORE_STATUS.has(item.component)) {
+          throw new Error(`plugin ${manifest.id}: plugin.json settings: page ${page.id}, section ${section.id}, item ${index}: component ${item.component} reads a core status and is not allowed on a plugin page`);
+        }
+      });
+    }
+  }
   // default: settings is an optional field of plugin.json; a plugin without it has no settings.
   return Object.fromEntries(Object.entries(localDeclarations(manifest.settings)).map(([key, declaration]) => [
     `${manifest.id}.${key}`, { ...declaration, plugin: manifest.id, key },

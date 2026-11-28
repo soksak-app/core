@@ -41,3 +41,11 @@ test("the flat form of plugin settings is refused with the file it came from", (
   assert.throws(() => setPluginSettings([{ id: "flat", settings: { x: { label: "L", type: "enum", default: "a", values: ["a"] } } }]),
     { message: "plugin flat: plugin.json settings: the flat form is removed; declare settings as an array of pages (docs/spec/settings.md#declarations)" });
 });
+
+test("a plugin page that names a core-status component is refused at load, by name", () => {
+  for (const component of ["LookPreview", "SetList", "SetupStatus", "PluginHead", "InstalledList", "BrowseHead", "BrowseRow", "PluginRow"]) {
+    assert.throws(() => setPluginSettings([{ id: "core-status", settings: [page("main", [{ component, label: "B", source: "core.settings" }])] }]),
+      { message: `plugin core-status: plugin.json settings: page main, section s, item 0: component ${component} reads a core status and is not allowed on a plugin page` });
+  }
+  assert.doesNotThrow(() => setPluginSettings([{ id: "account", settings: [page("main", [{ component: "AccountList", label: "B", source: "decl.accounts" }])] }]));
+});

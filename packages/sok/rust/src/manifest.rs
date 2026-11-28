@@ -1687,6 +1687,18 @@ const SETTING_COMMON_FIELDS: [&str; 6] = [
 ];
 
 /// The fields that each component takes beyond the common fields (docs/spec/settings.md#controls).
+/// The components whose source is a status of core; a plugin page does not hold them.
+const SETTING_CORE_STATUS_COMPONENTS: [&str; 8] = [
+    "LookPreview",
+    "SetList",
+    "SetupStatus",
+    "PluginHead",
+    "InstalledList",
+    "BrowseHead",
+    "BrowseRow",
+    "PluginRow",
+];
+
 fn setting_component_fields(component: &str) -> Option<&'static [&'static str]> {
     Some(match component {
         "Toggle" => &["key", "source", "command", "default"],
@@ -1988,6 +2000,17 @@ fn check_setting_item(
             ),
         ));
     };
+    // A plugin item reads only the statuses that its plugin declares, so a component whose source is a core status is refused
+    // (docs/spec/settings.md#declarations).
+    if SETTING_CORE_STATUS_COMPONENTS.contains(&component) {
+        return Err(setting_error(
+            where_,
+            &place,
+            &format!(
+                "component {component} reads a core status and is not allowed on a plugin page"
+            ),
+        ));
+    }
     let allowed: Vec<&str> = SETTING_COMMON_FIELDS
         .iter()
         .chain(takes.iter())
