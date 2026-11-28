@@ -280,7 +280,7 @@
               }
             }
           ],
-          "titlebar": 40,
+          "titlebar": 38,
           "declarations": [
             {
               "status": [],
@@ -563,7 +563,7 @@
               "h": 20
             }
           ],
-          "titlebar": 40,
+          "titlebar": 38,
           "declarations": []
         }
       }
@@ -645,7 +645,7 @@
               "fields": {
                 "paths": [
                   "settled: false -> true",
-                  "titlebar: 40 -> 41"
+                  "titlebar: 38 -> 41"
                 ]
               }
             }

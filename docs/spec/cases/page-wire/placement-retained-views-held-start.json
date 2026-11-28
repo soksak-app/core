@@ -72,7 +72,7 @@
               }
             }
           ],
-          "titlebar": 40,
+          "titlebar": 38,
           "declarations": [
             {
               "status": [],
@@ -167,7 +167,7 @@
               "h": 20
             }
           ],
-          "titlebar": 40,
+          "titlebar": 38,
           "declarations": []
         }
       }
@@ -265,7 +265,7 @@
               }
             }
           ],
-          "titlebar": 40,
+          "titlebar": 38,
           "declarations": [
             {
               "status": [],
@@ -360,7 +360,7 @@
               "h": 20
             }
           ],
-          "titlebar": 40,
+          "titlebar": 38,
           "declarations": []
         }
       }
@@ -401,7 +401,7 @@
               }
             }
           ],
-          "titlebar": 40,
+          "titlebar": 38,
           "declarations": [
             {
               "status": [],

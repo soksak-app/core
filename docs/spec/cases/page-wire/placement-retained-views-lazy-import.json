@@ -71,7 +71,7 @@
               }
             }
           ],
-          "titlebar": 40,
+          "titlebar": 38,
           "declarations": [
             {
               "status": [],
@@ -151,7 +151,7 @@
           "settled": true,
           "overlays": [],
           "surfaces": [],
-          "titlebar": 40,
+          "titlebar": 38,
           "declarations": []
         }
       }
