@@ -1,8 +1,9 @@
 // Checks the chrome of the main window of each host against the design (settings-36 11.html, row F1217-18-16 of docs/features.md). The
 // sizes are the rects of the declared elements: the title bar row is 38 points (.tb), a card header is 28 points (.card-h), the top-bar
-// project chip is 24 points (.tchip), and a space tab is 22 points (.ptab). The title bar background is a pixel of a frame that the window
-// delivers, compared with the design token --bg2 of the midnight theme in dark and light mode (themeVars in the design file). The fonts of
-// the design are not read here.
+// project chip is 24 points (.tchip), and a space tab is 22 points (.ptab). The colours are pixels of a frame that the window delivers,
+// at each element's rect, compared with the design tokens of the midnight theme in dark and light mode (themeVars in the design file):
+// the title bar background (--bg2), the active chip (.tchip.on, --bg4), the space tab row (--bg1), the active space tab (.ptab.on,
+// --acc-soft over --bg1) and an inactive space tab (.ptab, no fill). The card header font is not read here.
 import assert from "node:assert/strict";
 import test from "node:test";
 
@@ -17,8 +18,13 @@ const CARD_HEADER_HEIGHT = 28;
 const PROJECT_CHIP_HEIGHT = 24;
 const SPACE_TAB_HEIGHT = 22;
 
-// The --bg2 token of the midnight theme (hue 232): dark is hsl(232 20% 11.5%) and light is hsl(232 12% 97%), by the design's H(l, sat).
-const MIDNIGHT_TITLE_BAR = { dark: { h: 232, s: 20, l: 11.5 }, light: { h: 232, s: 12, l: 97 } };
+// The tokens of the midnight theme (hue 232), by the design's H(l, sat): hsl(232 sat% l%) with the saturation of each token.
+const MIDNIGHT = {
+  dark: { bg1: { h: 232, s: 20, l: 9 }, bg2: { h: 232, s: 20, l: 11.5 }, bg4: { h: 232, s: 20, l: 16 }, acc: "#7b82ff" },
+  light: { bg1: { h: 232, s: 10, l: 99.5 }, bg2: { h: 232, s: 12, l: 97 }, bg4: { h: 232, s: 14, l: 93 }, acc: "#4a50d0" },
+};
+// The space of the active tab is --acc-soft, the accent at 17 percent over the background of the row.
+const ACCENT_SOFT_ALPHA = 0.17;
 // The colour difference that a rendered pixel may differ from the design value, per channel.
 const COLOUR_TOLERANCE = 4;
 
@@ -34,9 +40,30 @@ function hslToRgb({ h, s, l }) {
   return [channel(0), channel(8), channel(4)].map((value) => Math.round(value * 255));
 }
 
+/** Converts a #rrggbb colour of the design to its rgb channels. */
+function hexToRgb(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+/** The rgb channels of the accent at ACCENT_SOFT_ALPHA over the background, which is the design's color-mix of --acc-soft. */
+function accentSoft(accent, background) {
+  return accent.map((value, index) => Math.round(value * ACCENT_SOFT_ALPHA + background[index] * (1 - ACCENT_SOFT_ALPHA)));
+}
+
+/** Fails with a message when the rgb channels of the pixel at point differ from the expected ones by more than the tolerance. */
+function assertColour(frame, point, want, message) {
+  const got = pixelAt(frame, point).slice(0, 3);
+  const off = got.some((value, index) => Math.abs(value - want[index]) > COLOUR_TOLERANCE);
+  assert.equal(off, false, `${message}: the pixel is rgb(${got.join(", ")}), the design is rgb(${want.join(", ")})`);
+}
+
+/** A point of a rect at a horizontal offset from its left edge, at the middle height, inside the padding of the element. */
+const inside = (rect, dx = 3) => ({ x: rect.x + dx, y: rect.y + rect.height / 2 });
+
 for (const app of Object.values(APPS)) {
-  test(`${app.name}: the chrome of the main window has the design sizes and title bar colour`, { timeout: 300000 }, async (t) => {
-    console.info(`START ${app.name}: chrome design sizes and colour`);
+  test(`${app.name}: the chrome of the main window has the design sizes and fills`, { timeout: 300000 }, async (t) => {
+    console.info(`START ${app.name}: chrome design sizes and fills`);
     const s = await open(t, app);
     await fresh(s);
     await s.presented();
@@ -47,10 +74,18 @@ for (const app of Object.values(APPS)) {
     assert.equal(header.height, CARD_HEADER_HEIGHT, `${app.name}: the card header is ${header.height} points high, want ${CARD_HEADER_HEIGHT}`);
     const chip = await s.rect("core.project-tab", 0);
     assert.equal(chip.height, PROJECT_CHIP_HEIGHT, `${app.name}: the top-bar project chip is ${chip.height} points high, want ${PROJECT_CHIP_HEIGHT}`);
-    const tab = await s.rect("core.space-tab", 0);
-    assert.equal(tab.height, SPACE_TAB_HEIGHT, `${app.name}: the space tab is ${tab.height} points high, want ${SPACE_TAB_HEIGHT}`);
+
+    // An inactive space tab is needed for the off state, so the check adds a space and makes the first space the active one again.
+    const firstSpace = (await s.get("core.project")).activeSpaceId;
+    await s.run("core.space.add");
+    await s.run("core.space.activate", { id: firstSpace });
+    const project = await s.get("core.project");
+    const activeTab = await s.rect("core.space-tab", project.spaces.findIndex((space) => space.id === firstSpace));
+    const inactiveTab = await s.rect("core.space-tab", project.spaces.findIndex((space) => space.id !== firstSpace));
+    assert.equal(activeTab.height, SPACE_TAB_HEIGHT, `${app.name}: the space tab is ${activeTab.height} points high, want ${SPACE_TAB_HEIGHT}`);
 
     for (const mode of ["dark", "light"]) {
+      const token = MIDNIGHT[mode];
       await s.run("core.settings.theme", { name: "midnight", mode });
       await s.presented();
       const { refreshRate } = await s.get("host.window");
@@ -64,13 +99,18 @@ for (const app of Object.values(APPS)) {
       const files = frames(stopped.frames);
       assert.ok(files.length >= 1, `${app.name}: the ${mode} recording holds no frame`);
       const frame = readFrame(files[0]);
-      // A point near the bottom edge of the bar, clear of the text and the controls that the bar draws in its middle and at its ends.
-      const point = { x: bar.x + 2, y: bar.y + bar.height - 4 };
-      const [r, g, b] = pixelAt(frame, point);
-      const want = hslToRgb(MIDNIGHT_TITLE_BAR[mode]);
-      const got = [r, g, b];
-      const off = got.some((value, index) => Math.abs(value - want[index]) > COLOUR_TOLERANCE);
-      assert.equal(off, false, `${app.name}: the ${mode} title bar pixel is rgb(${got.join(", ")}), the design --bg2 is rgb(${want.join(", ")})`);
+
+      const bg1 = hslToRgb(token.bg1);
+      const bg2 = hslToRgb(token.bg2);
+      const bg4 = hslToRgb(token.bg4);
+      const accent = hexToRgb(token.acc);
+      // The title bar background, a point in its bottom strip clear of the text and the controls.
+      assertColour(frame, { x: bar.x + 2, y: bar.y + bar.height - 4 }, bg2, `${app.name}: the ${mode} title bar background`);
+      // The active project chip is --bg4, and its padding is clear of the text.
+      assertColour(frame, inside(chip), bg4, `${app.name}: the ${mode} active project chip fill`);
+      // The active space tab is --acc-soft over the row, and the inactive one has no fill over the row background --bg1.
+      assertColour(frame, inside(activeTab), accentSoft(accent, bg1), `${app.name}: the ${mode} active space tab fill`);
+      assertColour(frame, inside(inactiveTab), bg1, `${app.name}: the ${mode} inactive space tab fill`);
     }
   });
 }
