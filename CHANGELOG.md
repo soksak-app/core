@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1582: The published page-wire case messages and the check-tests expectation name `make create-published-cases`, the target that F1577 renamed.
 - F1577: The make target that copies the published page-wire cases is `create-published-cases`. The former name `generate-published-cases` used the verb `generate`, which the command names do not declare.
 - F1576: The make target that regenerates the committed event tables is `create-events`. The former name `generate-events` used the verb `generate`, which the command names do not declare.
 - F1568: The mygo shell maps the Space row of the shared shortcut table to `never`, because it draws no settings picker, so the shell starts with every declared row.

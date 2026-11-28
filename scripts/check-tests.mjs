@@ -306,7 +306,7 @@ const FEATURE_LINKS = [
     id: "F1557",
     implementation: [{file: "Makefile", symbol: "create-published-cases:"}],
     tests: [{file: "packages/plugin-api/test/published-cases.test.mjs", id: "the published page-wire cases are the listed case files of docs/spec/cases/page-wire, with the same bytes"}],
-    expected: "A stale published case copy fails with the name of make generate-published-cases, which copies each case file with the same bytes.",
+    expected: "A stale published case copy fails with the name of make create-published-cases, which copies each case file with the same bytes.",
     levels: ["unit"],
   },
   {

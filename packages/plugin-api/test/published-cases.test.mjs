@@ -25,11 +25,11 @@ function filesOf(folder, label) {
 for (const [published, publishedPath, source, sourcePath] of PUBLISHED) {
   test(`the published ${published} holds the files of ${source} with the same bytes`, () => {
     const sourceFiles = filesOf(sourcePath, source);
-    assert.deepEqual(filesOf(publishedPath, published), sourceFiles, "the published files differ from the case files of the specification; run make generate-published-cases");
+    assert.deepEqual(filesOf(publishedPath, published), sourceFiles, "the published files differ from the case files of the specification; run make create-published-cases");
     for (const name of sourceFiles) {
       const expected = readFileSync(new URL(`${sourcePath}${name}`, import.meta.url));
       const actual = readFileSync(new URL(`${publishedPath}${name}`, import.meta.url));
-      assert.ok(expected.equals(actual), `${published}/${name} differs from ${source}/${name}; run make generate-published-cases`);
+      assert.ok(expected.equals(actual), `${published}/${name} differs from ${source}/${name}; run make create-published-cases`);
     }
   });
 }
@@ -58,11 +58,11 @@ const PAGE_WIRE = [
 ];
 
 test("the published page-wire cases are the listed case files of docs/spec/cases/page-wire, with the same bytes", () => {
-  assert.deepEqual(filesOf("../contract/page-wire/"), PAGE_WIRE.map((name) => `${name}.json`).sort(), "the published page-wire files differ from the list; run make generate-published-cases");
+  assert.deepEqual(filesOf("../contract/page-wire/"), PAGE_WIRE.map((name) => `${name}.json`).sort(), "the published page-wire files differ from the list; run make create-published-cases");
   for (const name of PAGE_WIRE) {
     const expected = readFileSync(new URL(`../../../docs/spec/cases/page-wire/${name}.json`, import.meta.url));
     const actual = readFileSync(new URL(`../../../packages/plugin-api/contract/page-wire/${name}.json`, import.meta.url));
-    assert.ok(expected.equals(actual), `contract/page-wire/${name}.json differs from docs/spec/cases/page-wire/${name}.json; run make generate-published-cases`);
+    assert.ok(expected.equals(actual), `contract/page-wire/${name}.json differs from docs/spec/cases/page-wire/${name}.json; run make create-published-cases`);
   }
 });
 
