@@ -7,6 +7,8 @@
 - F1316-35: F1319는 F1316과 같이 비기능 완료라서, 완료 항목 검사가 기능 링크를 요구하지 않는다.
 - F1290-22-7: 웹 프로젝트 홈 키 안내 줄의 키는 디자인 런처와 같이 fg2 색을 가진다.
 - F1217-9-2-3: core의 fixture plugin.json과 events check test의 manifest가 maker soksak fixtures를 선언한다.
+- F1250-3-1: 진단 페이지의 디버그 스위치는 명령 `core.settings.debug`와 source status `core.diagnostics`를 선언하며, 두 host가 스위치가 보이는 규칙으로 이 status를 발행한다.
+- F1250-5: 모든 핵심 페이지가 `packages/workbench/workbench.json`에 선언됨을 확인했다.
 - F1316-34: F1318에 기능 링크를 추가해 완료 항목 검사가 이를 확인한다.
 - F1316-33: F1311에 기능 링크를 추가해 완료 항목 검사가 이를 확인한다.
 - F1290-22-4: 웹 프로젝트 홈의 행 빼기 확인 줄은 디자인 런처와 같이 error 색조를 가진다.

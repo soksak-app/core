@@ -2298,6 +2298,8 @@
             {
               "component": "Toggle",
               "label": "디버그 기록",
+              "command": "core.settings.debug",
+              "source": "core.diagnostics",
               "key": "diagnostics.performance",
               "default": false,
               "description": "켜면 성능 트레이스와 모든 로그 종류의 상세 기록이 남는다. 끄면 오류만 기록된다."

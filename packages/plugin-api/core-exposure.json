@@ -20,6 +20,7 @@
     "core.drop",
     "core.notifications",
     "core.settings",
+    "core.diagnostics",
     "core.themes",
     "core.contributions",
     "core.app",

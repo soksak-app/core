@@ -7,6 +7,8 @@
 - F1316-35: F1319 is a non-capability completion like F1316, so the completed-item audit does not require a feature link for it.
 - F1290-22-7: The keys of the footer hint of the web project home take the fg2 color, as the design launcher does.
 - F1217-9-2-3: The fixture plugin.json files of core and the manifests of the events check test declare the maker soksak fixtures.
+- F1250-3-1: The debug switch of the diagnostics page declares the command `core.settings.debug` and the source status `core.diagnostics`, which both hosts publish from the rule the switch shows.
+- F1250-5: Verified that every core page is declared in `packages/workbench/workbench.json`.
 - F1316-34: F1318 has a feature link to the chrome-name test of the mygo settings, so the completed-item audit accepts it.
 - F1316-33: F1311 has a feature link to the package file list and the two staging tests, so the completed-item audit accepts it.
 - F1290-22-4: The removal confirmation of a row of the web project home has the error tint, as the design launcher does.

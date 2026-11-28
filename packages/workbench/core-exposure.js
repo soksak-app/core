@@ -32,7 +32,7 @@ import {
 import { emitEvent, eventAdmits } from "./page-log.js";
 import { boundedJson, cutBytes } from "@soksak/plugin-api/bounded-json.js";
 import {
-  appliedPatch, applyTheme, controlValue, defaults, link, onSaved, overridden, reset, saving, scopedValue, set, setDebug, settingProject, THEMES, value,
+  appliedPatch, applyTheme, controlValue, debugOn, defaults, link, onSaved, overridden, reset, saving, scopedValue, set, setDebug, settingProject, THEMES, value,
 } from "./settings.js";
 import { changeRow, createSet, deleteSet, updateSet } from "./sidebar-sets.js";
 import { pluginCategories, pluginUnits } from "./environment.js";
@@ -675,6 +675,8 @@ export async function installCoreExposure({ home, renames, chrome, drawn, memory
     saving: saving(),
   }));
   status("core.themes", () => THEMES);
+  // The source of the debug switch: the switch of the diagnostics page reads the same rule (docs/spec/settings.md#diagnostic-switch).
+  status("core.diagnostics", debugOn);
   status("core.debug", debugState);
   status("core.contributions", contributionsState);
   onContributionsChange(coreChanged);

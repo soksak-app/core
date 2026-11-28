@@ -620,7 +620,7 @@ Order 컴포넌트는 네 방향의 순서 목록을 카드 하나 안에 그린
 
 ### 진단 스위치
 
-묶음 `진단`, 설명 `켜면 성능 트레이스와 모든 로그 종류의 상세 기록이 남는다. 끄면 오류만 기록된다.` 행 `디버그 기록`은 `core.settings.debug {on}`을 실행하는 스위치 하나다. 스위치는 `diagnostics.performance`가 true이고 `diagnostics.log`의 모든 class가 `trace`일 때 켜져 보인다.
+묶음 `진단`, 설명 `켜면 성능 트레이스와 모든 로그 종류의 상세 기록이 남는다. 끄면 오류만 기록된다.` 행 `디버그 기록`은 `core.settings.debug {on}`을 실행하는 스위치 하나다. 스위치는 `core.diagnostics` status를 source로 선언하고, 그 status의 값을 보여 준다. 이 status는 `diagnostics.performance`가 true이고 `diagnostics.log`의 모든 class가 `trace`일 때 true인 boolean이다. 각 host는 두 설정이 바뀔 때마다 이 status를 발행하므로, 스위치는 명령이 실제로 다루는 상태를 보인다.
 
 
 명령 `core.settings.debug {on}`은 두 설정을 함께 켜고 끈다. 켜면 `diagnostics.performance`를 true로, `diagnostics.log`를 모든 class에서 `trace`로 둔다. 끄면 `diagnostics.performance`를 false로, `diagnostics.log`를 `{}`로 둔다. 둘이 모두 꺼져 있는 동안 어떤 계층도 trace의 event나 `error` 아래의 event를 만들거나 저장하지 않는다.

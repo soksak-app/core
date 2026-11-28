@@ -620,7 +620,7 @@ The chips have no reorder control: the order of the sections is the order in whi
 
 ### Diagnostic switch
 
-Group `진단`, description `켜면 성능 트레이스와 모든 로그 종류의 상세 기록이 남는다. 끄면 오류만 기록된다.` It has one row `디버그 기록`, a switch that runs `core.settings.debug {on}`. The switch shows on when `diagnostics.performance` is true and every class of `diagnostics.log` is `trace`.
+Group `진단`, description `켜면 성능 트레이스와 모든 로그 종류의 상세 기록이 남는다. 끄면 오류만 기록된다.` It has one row `디버그 기록`, a switch that runs `core.settings.debug {on}`. The switch is declared with the source status `core.diagnostics` and shows the value of that status. The status is a boolean that is true when `diagnostics.performance` is true and every class of `diagnostics.log` is `trace`. Each host publishes it at each change of either setting, so the switch shows the state that the command acts on.
 
 
 The command `core.settings.debug {on}` turns both settings on and off together: on sets `diagnostics.performance` to true and `diagnostics.log` to `trace` in every class; off sets `diagnostics.performance` to false and `diagnostics.log` to `{}`. While both are off, no layer builds or stores an event of the trace or an event below `error`.

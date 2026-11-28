@@ -923,6 +923,13 @@
         }
       },
       {
+        "name": "core.diagnostics",
+        "description": "Whether the trace of the diagnostics is on: true when diagnostics.performance is true and every class of diagnostics.log is trace, else false (docs/spec/settings.md#diagnostic-switch).",
+        "schema": {
+          "type": "boolean"
+        }
+      },
+      {
         "name": "core.themes",
         "description": "The theme catalog in order: each theme's name, shape values, and the color tokens of its dark and light modes.",
         "schema": {

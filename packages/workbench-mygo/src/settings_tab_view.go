@@ -1487,6 +1487,8 @@ func (s *Shell) settingsChange(actor string, change func() error) error {
 // registerSettings adds the commands and the statuses of the settings.
 func (s *Shell) registerSettings() {
 	s.registry.Status("core.settings", func() any { return s.settings.Status() })
+	// The source of the debug switch: the switch of the page Diagnostics shows the same rule (docs/spec/settings.md#diagnostic-switch).
+	s.registry.Status("core.diagnostics", func() any { return s.settings.DebugOn() })
 	s.registry.Status("core.settings-tab", func() any {
 		status, err := s.settingsStatus()
 		if err != nil {
