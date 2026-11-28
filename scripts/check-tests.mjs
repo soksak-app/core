@@ -296,6 +296,17 @@ lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-rang
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F1324",
+    implementation: [
+      { file: "packages/workbench/settings.css", symbol: "font-weight: var(--set-btn-weight);" },
+    ],
+    tests: [
+      { file: "packages/workbench-mygo/src/settings_button_weight_test.go", id: "TestTheLabelOfASettingsButtonHasTheDeclaredWeight" },
+    ],
+    expected: "The label of a settings button reads its weight from the declared metric set-btn-weight in web.",
+    levels: ["unit"],
+  },
+  {
     id: "F1323",
     implementation: [
       { file: "packages/workbench-mygo/src/components_settings.go", symbol: "Gap: metric(\"miss-gap\")" },
