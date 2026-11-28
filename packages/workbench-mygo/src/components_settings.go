@@ -29,13 +29,8 @@ func (s *Shell) drawSettingsRow(c *ui.Context, row settingsRow, pane settingsPan
 		s.drawStatusList(c, row, pane)
 		return
 	}
-	if len(row.controls) > 0 && row.controls[0].kind == controlSwatch {
-		// .th-grid: as many columns of the least width as the pane holds, which share the free width.
-		ui.Grid(c).ColumnTracks(ui.Fr(1).Min(pane.swatchMinW).AutoFill()).FillWidth().Gap(pane.gridGap).Margin(0, 0, pane.gridMargin, 0).Children(func() {
-			for _, control := range row.controls {
-				s.drawControl(c, control, pane)
-			}
-		})
+	if row.wide {
+		s.drawWideRow(c, row, pane)
 		return
 	}
 	if len(row.controls) > 0 && row.controls[0].kind == controlCaption {
@@ -101,6 +96,34 @@ func (s *Shell) drawSettingsRow(c *ui.Context, row settingsRow, pane settingsPan
 				s.drawControl(c, control, pane)
 			}
 		})
+	})
+}
+
+// drawWideRow draws a row of a wide component (Theme, Order, Chip) as the design's .c-row.wide: the label area over the control,
+// space-2 apart, and the control across the whole row (docs/spec/settings.md#rows).
+func (s *Shell) drawWideRow(c *ui.Context, row settingsRow, pane settingsPane) {
+	ui.Column(c).FillWidth().Gap(pane.rowGap).Disabled(row.disabled).DimDisabled(false).Children(func() {
+		if row.name != "" || row.description != "" {
+			ui.Row(c).FillWidth().Children(func() { s.drawLabelArea(c, row.name, row.description, pane) })
+		}
+		switch {
+		case len(row.sides) > 0:
+			s.drawOrderList(c, row.name, row.sides, pane)
+		case len(row.controls) > 0 && row.controls[0].kind == controlSwatch:
+			// .th-grid: as many columns of the least width as the pane holds, which share the free width.
+			ui.Grid(c).ColumnTracks(ui.Fr(1).Min(pane.swatchMinW).AutoFill()).FillWidth().Gap(pane.gridGap).Margin(0, 0, pane.gridMargin, 0).Children(func() {
+				for _, control := range row.controls {
+					s.drawControl(c, control, pane)
+				}
+			})
+		default:
+			// .c-chips: the controls in the flow of a line, space-1 apart.
+			ui.Row(c).FillWidth().Wrap().Gap(pane.nameGap).AlignItems(ui.Center).Children(func() {
+				for _, control := range row.controls {
+					s.drawControl(c, control, pane)
+				}
+			})
+		}
 	})
 }
 
@@ -710,7 +733,7 @@ func (s *Shell) drawSettingsGroup(c *ui.Context, group settingsGroup, pane setti
 			if group.order {
 				// The rows of a side list stand in the design's order list, in the padding of its .c-row.wide.
 				ui.Column(c).FillWidth().Padding(pane.rowPadY, pane.rowPadX, pane.rowPadY, pane.rowPadX).Children(func() {
-					s.drawOrderList(c, group, inner)
+					s.drawOrderList(c, group.name, group.rows, inner)
 				})
 				return
 			}
@@ -776,9 +799,9 @@ func (s *Shell) drawSetCard(c *ui.Context, row settingsRow, pane settingsPane) {
 // drawOrderList draws the rows of a side list as the design's .c-order: a list with a 1-point border of line2, whose rows are
 // set-order-row-h high in all, the separator of each row after the first inside its height, so the rows follow each other with no
 // gap (docs/spec/settings.md#order-rows).
-func (s *Shell) drawOrderList(c *ui.Context, group settingsGroup, pane settingsPane) {
-	ui.Column(c).FillWidth().Border(s.palette.BorderWidth, s.palette.Line2).Role(ui.RoleList).Label(group.name + " 순서").Children(func() {
-		for index, row := range group.rows {
+func (s *Shell) drawOrderList(c *ui.Context, name string, rows []settingsRow, pane settingsPane) {
+	ui.Column(c).FillWidth().Border(s.palette.BorderWidth, s.palette.Line2).Role(ui.RoleList).Label(name + " 순서").Children(func() {
+		for index, row := range rows {
 			if index == 0 {
 				s.drawSideRow(c, row, pane, pane.orderRowH)
 				continue

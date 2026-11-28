@@ -202,6 +202,10 @@ type settingsRow struct {
 	controls []*SettingsControl
 	// list says that the controls stand in the flow of a line, one after the other (.set-list).
 	list bool
+	// wide says that the row is the row of a wide component, its label over its control across the row (.c-row.wide), and sides
+	// holds the rows of the side list of a wide Order (docs/spec/settings.md#rows).
+	wide  bool
+	sides []settingsRow
 	// side says that the row is a row of the sidebar list: number is its number in the order, and name its side name
 	// (docs/spec/settings.md#pages).
 	side   bool

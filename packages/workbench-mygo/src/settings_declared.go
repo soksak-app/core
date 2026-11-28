@@ -340,7 +340,9 @@ func (s *Shell) declaredRows(b *settingsBuilder, item DeclaredItem, plugin strin
 		return s.accountListRows(b), nil
 	case "Theme":
 		// Theme stores the theme of the application, so its key is the core key theme on every page.
-		return []settingsRow{s.themeRow(b)}, nil
+		theme := s.themeRow(b)
+		theme.name, theme.description = item.Label, item.Description
+		return []settingsRow{theme}, nil
 	case "Chip":
 		row, err := s.chipRow(b, item, plugin)
 		return []settingsRow{row}, err
@@ -351,7 +353,8 @@ func (s *Shell) declaredRows(b *settingsBuilder, item DeclaredItem, plugin strin
 		row, err := s.statusRows(b, item, plugin)
 		return []settingsRow{row}, err
 	case "Order":
-		return s.orderRows(b, key)
+		sides, err := s.orderRows(b, key)
+		return []settingsRow{{name: item.Label, description: item.Description, key: key, wide: true, sides: sides}}, err
 	case "Toggle":
 		// A Toggle that runs core.settings.debug is the debug switch, which shows the trace state rather than a stored setting
 		// (docs/spec/settings.md#diagnostic-switch).
@@ -396,11 +399,11 @@ func (s *Shell) orderRows(b *settingsBuilder, key string) ([]settingsRow, error)
 	return rows, nil
 }
 
-// chipRow is the row of a Chip item: one chip per value with its label in the flow of a line, and the × of a removable chip, which runs
-// the item command with the value of the chip (docs/spec/settings.md#controls). A Chip with source takes its values from the status of
-// its source, and draws no chip while the source has no value (docs/spec/settings.md#declarations).
+// chipRow is the wide row of a Chip item: the label of the item over one chip per value with its label, and the ×
+// of a removable chip, which runs the item command with the value of the chip (docs/spec/settings.md#controls). A Chip with source takes
+// its values from the status of its source, and draws no chip while the source has no value (docs/spec/settings.md#declarations).
 func (s *Shell) chipRow(b *settingsBuilder, item DeclaredItem, plugin string) (settingsRow, error) {
-	row := settingsRow{name: item.Label, description: item.Description, list: true}
+	row := settingsRow{name: item.Label, description: item.Description, wide: true}
 	type chip struct {
 		key, label string
 		value      any

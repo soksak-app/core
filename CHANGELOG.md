@@ -12,6 +12,7 @@
 - F1320-4-3: The mygo pixel tests of the help error and the invalid field border read the drawn error token of the set name field.
 - F1250-4-13-17: The unused plugin row function of settings-plugins.js, which read undeclared names, is removed.
 - F1217-18-10: The header of a card is 28 points high, the design height, from the declared `head-h`; `docs/spec/groups.md` states it.
+- F1259-4: mygo draws the Theme, Order and Chip rows of a settings page as wide rows with their label over the control, and an Order as one side list.
 - F1259-3-5: The web Chip row draws its label over its chips across the whole row, as the design's chip rows.
 - F1348: The section references that later checklist lines added name existing anchors: a reference to a Korean-only anchor names the English one, `plugins.md#plugin-json` names `#pluginjson`, and a reference followed by a Korean particle is a code span.
 - F1259-3: A test draws the page of the component sheet fixture in the web settings tab and checks one row of each form component in the order of the design sheet.

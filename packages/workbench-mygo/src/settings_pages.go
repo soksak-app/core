@@ -49,7 +49,7 @@ func (s *Shell) dependentRow(b *settingsBuilder, name string, control *SettingsC
 // (docs/spec/settings.md#controls). The row is the key of the theme, so the search finds it on its page (docs/spec/settings.md#search).
 func (s *Shell) themeRow(b *settingsBuilder) settingsRow {
 	themeScope := s.controlScope("theme")
-	theme := settingsRow{key: "theme"}
+	theme := settingsRow{key: "theme", wide: true}
 	for i := range s.settings.Catalog.Themes {
 		item := &s.settings.Catalog.Themes[i]
 		swatch := b.pressedButton("theme:"+item.Name, "core.settings-tab.theme", "", "core.settings.theme",
