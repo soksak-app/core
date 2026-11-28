@@ -138,7 +138,7 @@ func (p pair) check(got callLine, variables map[string]VariableSpec) string {
 		}
 	}
 	if reply.Error != nil {
-		if got.Error == nil || *got.Error != *reply.Error {
+		if got.Error == nil || match("error", *reply.Error, *got.Error, variables) != "" {
 			return fmt.Sprintf("step %d: %s returned %s, the case records the error %q", i, call.Name, errorText(got.Error), *reply.Error)
 		}
 		return ""
