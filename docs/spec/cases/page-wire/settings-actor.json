@@ -78,12 +78,12 @@
     },
     "generated-1": {
       "type": "string",
-      "example": "6e665e7a-c3dd-48e2-bf2a-1234a2533e9e",
+      "example": "77b68d8f-bd6f-42b2-8c4e-87c4e6c89b21",
       "source": "page"
     },
     "generated-2": {
       "type": "string",
-      "example": "p6e665e7a-c3dd-48e2-bf2a-1234a2533e9e.1",
+      "example": "p77b68d8f-bd6f-42b2-8c4e-87c4e6c89b21.1",
       "source": "page"
     }
   },
@@ -122,6 +122,26 @@
         "name": "performance",
         "payload": {
           "action": "off"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "policy",
+          "classes": {
+            "lifecycle": "error",
+            "input": "error",
+            "call": "error",
+            "io": "error",
+            "frame": "error"
+          }
         }
       }
     },
