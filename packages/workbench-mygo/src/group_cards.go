@@ -66,9 +66,8 @@ func (s *Shell) drawGroupCard(c *ui.Context, id string, rect layout.Rect, inset 
 	// The frame lets the pointer through to the plane, whose press clears the focus (docs/spec/groups.md#focus).
 	card := s.binder.Press(c, "core.group", "core.card.focus", id, focusParam{})
 	s.anchored("core.group/"+id, card)
-	card.FocusRing(false).Role(ui.RoleGroup).Label(record.Name).Absolute().Left(float32(rect.X)+inset).Top(float32(rect.Y)+inset).
-		Size(float32(rect.W), float32(rect.H)).Background(s.palette.GroupLook(s.planes.Level(id)+1, s.metrics.groupFillFade).Body).
-		Radius(s.palette.CardRadius()).PassThrough()
+	groupBody(card.FocusRing(false).Role(ui.RoleGroup).Label(record.Name).Absolute().Left(float32(rect.X)+inset).Top(float32(rect.Y)+inset).
+		Size(float32(rect.W), float32(rect.H)), groupBodyLook(s.palette, s.planes.Level(id)+1, s.metrics.groupFillFade)).PassThrough()
 	s.groupHeadBox(c, head, inset, func() { s.drawGroupHead(c, id, record.Name, float32(head.W), float32(head.H)) })
 	s.groupFrame(c, id, rect, inset)
 	// At the seam the frame has no border, and its line is the line of the plane around it; the mark of the focus colors that line, as

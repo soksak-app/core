@@ -7,6 +7,22 @@ import (
 	"github.com/soksak-app/core/packages/workbench-mygo/src/layout"
 )
 
+// groupBodyStyle is the look of the body of a group card: its fill and its corner radius, which is the radius of a card.
+type groupBodyStyle struct {
+	fill   ui.Color
+	radius float32
+}
+
+// groupBodyLook returns the look of the body of a group card at its level, the Body color of GroupLook and the card radius.
+func groupBodyLook(palette Palette, level int, fade float64) groupBodyStyle {
+	return groupBodyStyle{fill: palette.GroupLook(level, fade).Body, radius: palette.CardRadius()}
+}
+
+// groupBody applies the look of a group card body to its element el.
+func groupBody(el ui.Element, look groupBodyStyle) ui.Element {
+	return el.Background(look.fill).Radius(look.radius)
+}
+
 // groupFrame draws the frame of the group card id on its drawn rectangle rect: the border and the radius of a card, drawn over the
 // header so the line runs around the whole card and the header keeps its rounded corners (docs/spec/groups.md#drawing).
 func (s *Shell) groupFrame(c *ui.Context, id string, rect layout.Rect, inset float32) {
