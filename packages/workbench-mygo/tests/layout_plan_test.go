@@ -11,6 +11,8 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+
+	workbench "github.com/soksak-app/core/packages/workbench-mygo/src"
 )
 
 // plannedLayout is the answer of core.layout.plan and core.layout.apply.
@@ -469,9 +471,73 @@ func TestAGroupOfFiveCardsPlansAndAppliesAsOneGroupCard(t *testing.T) {
 	}
 }
 
+// movedPlane is the plane that the moved arrangement of TestTwoGroupCardsBuiltByOneApply... needs, from the declarations: six cards of
+// the minimum width share the plane, and nine corridors of the gap lie across it. The corridors are the one between the two groups, and
+// each group, whose frame takes a corridor on its left and right and whose three cards or two cards take corridors between them, is
+// one of two equal shares of the plane, so each of its corridors counts twice (docs/spec/groups.md#minimum-size).
+func movedPlane(t *testing.T) float64 {
+	t.Helper()
+	declared, err := workbench.Declared()
+	if err != nil {
+		t.Fatal(err)
+	}
+	minimum, err := declared.CardMinimumWidth()
+	if err != nil {
+		t.Fatal(err)
+	}
+	palette, err := declared.DefaultPalette()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return 6*minimum + 9*float64(palette.Gap)
+}
+
+// movedGap is the gap of the declarations, the distance between two adjacent cards.
+func movedGap(t *testing.T) float64 {
+	t.Helper()
+	declared, err := workbench.Declared()
+	if err != nil {
+		t.Fatal(err)
+	}
+	palette, err := declared.DefaultPalette()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return float64(palette.Gap)
+}
+
+// movedWindow is the window width at which the moved arrangement fits: the plane of movedPlane, the two window sidebars that the
+// settings declare at sidebarWidth each with a gap at each side, the gap between the plane and the bar, and the two borders of the
+// stage (docs/spec/external-sidebars.md#status-bar).
+func movedWindow(t *testing.T) float64 {
+	t.Helper()
+	return windowOfPlane(t, movedPlane(t))
+}
+
+// windowOfPlane is the window width whose plane is plane points wide: the two window sidebars of the declared sidebarWidth, the gap
+// of the plane to each sidebar and the gap of the plane to the bar of the project column, and the two borders of the stage
+// (docs/spec/external-sidebars.md#status-bar).
+func windowOfPlane(t *testing.T, plane float64) float64 {
+	t.Helper()
+	declared, err := workbench.Declared()
+	if err != nil {
+		t.Fatal(err)
+	}
+	palette, err := declared.DefaultPalette()
+	if err != nil {
+		t.Fatal(err)
+	}
+	catalog, err := workbench.ReadSettingsCatalog()
+	if err != nil {
+		t.Fatal(err)
+	}
+	side := catalog.Settings.Defaults["sidebarWidth"].(float64)
+	return plane + 2*side + 3*float64(palette.Gap) + 2*float64(palette.BorderWidth)
+}
+
 // contract: layout.apply.groups
 func TestTwoGroupCardsBuiltByOneApplyKeepTheirIdentifiersWhenACardMovesIntoTheSecond(t *testing.T) {
-	f := layoutShell(t, oneCard(tab("tab-aaaaaa", "plain")))
+	f := layoutShellOfWidth(t, movedWindow(t), oneCard(tab("tab-aaaaaa", "plain")))
 	pair := func(name string) string {
 		return `{"group":{"name":"` + name + `"},"tree":{"direction":"row","children":[{"tabs":[{"plugin":"notes"}]},{"tabs":[{"plugin":"notes"}]}]}}`
 	}
@@ -508,6 +574,10 @@ func TestTwoGroupCardsBuiltByOneApplyKeepTheirIdentifiersWhenACardMovesIntoTheSe
 	movedPlan := f.mustPlan(moved)
 	if !movedPlan.Feasible || movedPlan.Reason != nil {
 		t.Fatalf("the plan of the moved card is %+v", movedPlan)
+	}
+	// The two group cards of the first apply stand at the left and right edges of the plane, so their outer corridors leave the plane.
+	if movedPlan.Plane.Width != movedPlane(t)-2*movedGap(t) {
+		t.Fatalf("the plane is %v, want the width %v", *movedPlan.Plane, movedPlane(t)-2*movedGap(t))
 	}
 	before := f.described()
 	second, err := f.plan("core.layout.apply", `{"tree":`+string(movedPlan.Tree)+`}`)

@@ -37,7 +37,16 @@ func storedSettings(values, patch map[string]any, remove []string) map[string]an
 }
 
 // storedHost answers the host calls of the shell from memory, as the workspace store of the language host library does.
+// windowWidth is the width of the window of the fixture: width when a test sets it, else the shared window of 1200 points.
+func (s *storedHost) windowWidth() float64 {
+	if s.width == 0 {
+		return 1200
+	}
+	return s.width
+}
+
 type storedHost struct {
+	width          float64                   // The window width in points of a test that needs a wider plane; 0 is the shared window of 1200 points.
 	folderSettings map[string]map[string]any // The settings files of the folders, by root.
 	keepsProjects  bool                      // The answer of projectRemoveAsk is that the project stays.
 	// removalAnswers holds the argument of each projectRemoveAnswer call.
@@ -851,7 +860,7 @@ func startedShellOf(t testing.TB, stored *storedHost, declared *workbench.Declar
 		t.Fatal(err)
 	}
 	f.shell = shell
-	f.tester = ui.NewTester(shell.View, 1200, 800)
+	f.tester = ui.NewTester(shell.View, int(stored.windowWidth()), 800)
 	f.tester.SetSystemSymbols(squareSymbols)
 	shell.Start()
 	return f

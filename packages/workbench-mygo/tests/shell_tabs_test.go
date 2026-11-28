@@ -149,7 +149,7 @@ func newTabShellWithState(t *testing.T, stored *storedHost, refused error) *tabS
 		Elements:  fixtureElements{f.shellFixture},
 		Detaching: func() []string { return nil },
 		Window: func() (workbench.WindowView, error) {
-			return workbench.WindowView{Visible: true, Scale: 2, Width: 1200, Height: 800}, nil
+			return workbench.WindowView{Visible: true, Scale: 2, Width: stored.windowWidth(), Height: 800}, nil
 		},
 		Located:     func(string, string) {},
 		Backdrop:    func(string) error { return nil },
@@ -197,7 +197,7 @@ func newTabShellWithState(t *testing.T, stored *storedHost, refused error) *tabS
 			f.building = nil
 			step()
 		}
-	}, 1200, 800)
+	}, int(stored.windowWidth()), 800)
 	// The search field of the settings menu draws its magnifier, as the shell fixture of the window does.
 	f.tester.SetSystemSymbols(squareSymbols)
 	shell.Start()

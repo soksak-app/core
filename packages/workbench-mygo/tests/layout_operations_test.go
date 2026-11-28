@@ -113,7 +113,13 @@ func gridProject(spaces ...map[string]any) map[string]any {
 // layoutShell is a tab shell with the plugins of the layout cases that shows the project of spaces.
 func layoutShell(t *testing.T, spaces ...map[string]any) *tabShell {
 	t.Helper()
-	f := newTabShell(t, &storedHost{installed: layoutPlugins, projects: []map[string]any{gridProject(spaces...)}})
+	return layoutShellOfWidth(t, 0, spaces...)
+}
+
+// layoutShellOfWidth is layoutShell in a window of width points; 0 is the shared window of 1200 points.
+func layoutShellOfWidth(t *testing.T, width float64, spaces ...map[string]any) *tabShell {
+	t.Helper()
+	f := newTabShell(t, &storedHost{width: width, installed: layoutPlugins, projects: []map[string]any{gridProject(spaces...)}})
 	f.open(t)
 	return f
 }
@@ -576,10 +582,37 @@ func TestConcurrentLayoutOpensAddOneTab(t *testing.T) {
 	}
 }
 
+// thinWindow is the window width at which the card thin of TestARefusedLayoutOpenChangesNothing holds the minimum width: its share of
+// 0.12 of the cut, which holds the left window sidebar at sidebarWidth. The five gaps and the two borders are the measured corridors of
+// that layout, not yet stated in the spec (F1415-2): the window of this width is the least one at which the left sidebar is placed.
+// A half of thin is then below the minimum, so a split beside it is refused.
+func thinWindow(t *testing.T) float64 {
+	t.Helper()
+	declared, err := workbench.Declared()
+	if err != nil {
+		t.Fatal(err)
+	}
+	minimum, err := declared.CardMinimumWidth()
+	if err != nil {
+		t.Fatal(err)
+	}
+	palette, err := declared.DefaultPalette()
+	if err != nil {
+		t.Fatal(err)
+	}
+	catalog, err := workbench.ReadSettingsCatalog()
+	if err != nil {
+		t.Fatal(err)
+	}
+	side := catalog.Settings.Defaults["sidebarWidth"].(float64)
+	const share = 0.12
+	return math.Ceil(minimum/share) + 5*float64(palette.Gap) + side + 2*float64(palette.BorderWidth)
+}
+
 // contract: layout.open.refusal-changes-nothing
 func TestARefusedLayoutOpenChangesNothing(t *testing.T) {
-	// The card thin is narrower than two cards of the minimum size and the gap, so it cannot split across.
-	f := layoutShell(t,
+	// The card thin is the narrowest card that holds the minimum width, so a split beside it draws a half below the minimum.
+	f := layoutShellOfWidth(t, thinWindow(t),
 		treeSpace("spc-aaaaaa", cutNode("x", kidNode(0.44, cardNode("main", tab("tab-bbbbbb", "notes"))), kidNode(0.12, cardNode("thin", tab("tab-aaaaaa", "notes"))), kidNode(0.44, cardNode("rest", tab("tab-cccccc", "notes"))))),
 		treeSpace("spc-bbbbbb", cardNode("far", tab("tab-ffffff", "notes"))))
 	refusals := []struct{ params, want string }{
