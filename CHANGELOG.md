@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-28
+- F1239-8-6-2-1: The inside-disabled step opacity of the Stepper is the declared token set-step-in-disabled-opacity, not a literal in settings.css.
 - F1217-18-9-10: The shared primary button fills with the accent in full and draws its label and icon in the accent foreground, and the closed-hint open button is that primary button with the settings gear.
 - F1217-18-10-2: The web name of a group card in its header is drawn in `fg2`.
 - F1217-18-10-3: The group frame test samples the line below the top corner of the frame, checked against the card radius.

@@ -1271,7 +1271,7 @@
 
 /* A bound step inside a disabled Stepper takes no opacity of its own: the box's dimming is the only one (docs/spec/settings.md#controls). */
 .set-stepper--disabled .set-step:disabled {
-  opacity: 1;
+  opacity: var(--set-step-in-disabled-opacity);
 }
 
 .set-num {

@@ -18,5 +18,5 @@ test("a disabled Stepper dims its box at the disabled input opacity", () => {
 });
 
 test("a bound step inside a disabled Stepper takes no opacity of its own: the box's .5 is the only dimming", () => {
-  assert.match(declarationsOf(".set-stepper--disabled .set-step:disabled"), /opacity:\s*1\s*;/);
+  assert.match(declarationsOf(".set-stepper--disabled .set-step:disabled"), /opacity:\s*var\(--set-step-in-disabled-opacity\)\s*;/);
 });

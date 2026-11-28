@@ -1025,6 +1025,7 @@
     "set-unit-in-pad-start": "3px",
     "set-step-disabled-opacity": ".35",
     "set-input-disabled-opacity": ".5",
+    "set-step-in-disabled-opacity": "1",
     "set-order-row-h": "32px",
     "set-order-select-w": "200px",
     "set-account-kind-w": "110px",
