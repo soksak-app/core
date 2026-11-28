@@ -39,7 +39,7 @@ test("each sidebar group of a plugin page holds one card of the four rows", asyn
   const cards = groupNamed("카드 사이드바");
   assert.ok(windows && cards, "the page shows the window group and the card group");
   for (const group of [windows, cards]) {
-    const card = group.querySelector(":scope > .set-order-block > .set-order");
+    const card = group.querySelector(":scope > .set-box > .set-order-block > .set-order");
     assert.ok(card, "the rows sit in one card of the group");
     assert.equal(card.querySelectorAll(".set-order-row").length, 4, "the card holds the four rows of the list");
     assert.equal(card.querySelector(".set-row"), null, "the card holds no inner title row");
@@ -71,7 +71,7 @@ test("the workspace sidebar group draws its order as one card of four rows with 
   await ctx.run("core.settings-tab.nav", { page: "workspace" });
   const workspace = groupNamed("사이드바");
   assert.ok(workspace, "the workspace page shows the sidebar group");
-  const card = workspace.querySelector(":scope > .set-order-block > .set-order");
+  const card = workspace.querySelector(":scope > .set-box > .set-order-block > .set-order");
   assert.ok(card, "the sidebar group holds the order as one card");
   const rows = [...card.querySelectorAll(".set-order-row")];
   assert.deepEqual(rows.map((row) => row.querySelector(".set-order__l").textContent), ["왼쪽", "오른쪽", "위", "아래"]);

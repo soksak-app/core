@@ -35,7 +35,7 @@ export function letterMark({ name, id }) {
 
 /**
  * Section: the group of the settings design (.c-grp). An optional title (.c-grp-t) and description (.c-grp-d), the rows in one box
- * (.c-card), or a component that draws its own card in place of the box, such as an Order, and the parts that the design draws under
+ * (.c-card), a component that draws its own card, such as an Order, placed inside that box as sideGridC of the design does, and the parts that the design draws under
  * it, such as a line of shortcuts or a fix button (docs/spec/settings.md#controls). A declared section carries its id as data-group.
  */
 export function section({ id = null, label = null, description = null, rows = null, card = null, after = [] }) {
@@ -44,7 +44,11 @@ export function section({ id = null, label = null, description = null, rows = nu
   if (id !== null) el.dataset.group = id;
   if (label !== null && label !== "") el.append(element("h3", "set-group__name", label));
   if (description !== null && description !== "") el.append(element("p", "set-group__desc", description));
-  if (card !== null) el.append(card, ...after);
+  if (card !== null) {
+    const box = element("div", "set-box");
+    box.append(card);
+    el.append(box, ...after);
+  }
   else {
     const box = element("div", "set-box");
     box.append(...rows);
