@@ -5,6 +5,7 @@
 
 - F1353: The check-tests feature links of seven completed items name the symbols and tests their fixes changed, and the plugin-setting contract row and its test claims are in place.
 ## 2026-11-28
+- F1250-3-11: The sidebar widths are declared as global settings, and the mygo sidebar test sets `sidebarWidth` in the common scope.
 - F1250-3-10: The plugin manifest reader accepts the `rules` of a settings section and checks each rule against the Slider items of that section.
 - F1354: The group-drop check keeps one drop per hit: its outcomes depend on the drop, so a reduction would need a prediction from the plane code.
 - F1290-11-1-3: The status bar text is verified as the declared 11px mono font in fg3 on bg2 in both hosts.

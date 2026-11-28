@@ -199,12 +199,12 @@ Group `사이드바 크기`, description `처음 폭은 최소 폭과 최대 폭
 | `최대 폭` | Slider with unit `pt` | 200–800 | 480 | none | common |
 | `처음 폭` | Slider with unit `pt` | 80–800 | 190 | `카드 안 사이드바와 저장된 크기가 없는 창 사이드바가 여는 크기.` | common |
 
-The three widths keep the scope of the current contract, common and project, because the stored project settings hold each of them per project ([layout values](#layout-values)).
+The three widths are common settings, the global scope of the design (G1): a project settings file that holds one of them is refused (`workspace.settings.rejects-project-global-keys`) ([layout values](#layout-values)).
 
-The group checks the effective values of the scope, because a project value can differ from the common value:
+The group checks the common values:
 
 - When the minimum is not less than the maximum, the group shows the line `최소 폭(<값>pt)이 최대 폭(<값>pt)보다 작아야 한다.`
-- When the first width is outside the range from the minimum to the maximum, the group shows the line `처음 폭 <값>pt가 범위 <최소>–<최대>pt 밖이다.` and the button `범위 안으로 맞추기`. The button (element `core.settings-tab.fix`) runs `core.settings.change {key: sidebarWidth, value, scope}` with the value cut to the range. When the minimum is not below the maximum, the group shows `최소 폭(<최소>pt)이 최대 폭(<최대>pt)보다 작아야 한다.` and no button. The line is an error of the tab and shows in the error display, and it is withdrawn when the widths are valid.
+- When the first width is outside the range from the minimum to the maximum, the group shows the line `처음 폭 <값>pt가 범위 <최소>–<최대>pt 밖이다.` and the button `범위 안으로 맞추기`. The button (element `core.settings-tab.fix`) runs `core.settings.change {key: sidebarWidth, value, scope: "common"}` with the value cut to the range. When the minimum is not below the maximum, the group shows `최소 폭(<최소>pt)이 최대 폭(<최대>pt)보다 작아야 한다.` and no button. The line is an error of the tab and shows in the error display, and it is withdrawn when the widths are valid.
 
 ### Sidebar sets
 
