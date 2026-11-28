@@ -1,4 +1,4 @@
-// Checks the settings chip group while the settings tab is in front (docs/spec/settings.md#opening-and-closing): the chip 설정 and its
+// Checks the settings chip group while the settings tab is in front (docs/spec/settings.md#opening-and-closing): the chip Settings and its
 // close control stand in one row of the title bar, the close control directly after the chip. Neither host names the group, so the
 // check reads the two elements core.settings-tab.chip and core.settings-tab.close. The surface bg4 and the border line2 of the group
 // are not read here: the window-check interface has no computed-style reading of a workbench element, so their colours stay with the
