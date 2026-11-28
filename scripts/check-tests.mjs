@@ -15603,6 +15603,20 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1411",
+    implementation: [
+      { file: "packages/sok/rust/src/registry.rs", symbol: "fn release_downloads" },
+      { file: "scripts/language-test-cases.json", symbol: "\"id\": \"go-sok-registry\"" },
+    ],
+    tests: [
+      { file: "packages/sok/rust/tests/registry_test.rs", id: "registry_build_checks_plugin_dependencies" },
+      { file: "packages/sok/rust/tests/registry_test.rs", id: "registry_build_reads_a_union_in_the_plugin_dependencies" },
+      { file: "packages/sok/rust/tests/registry_test.rs", id: "registry_build_judges_a_carried_plugin_version_by_its_recorded_dependencies" },
+    ],
+    expected: "The Rust registry build tests read install counts from the local release server with https://github.com repositories, and the Go registry case expects the 14 tests that its files declare.",
+    levels: ["unit"],
+  },
+  {
     id: "G4.2",
     implementation: [
       { file: "scripts/language-test-adapters.mjs", symbol: "runLanguageCases" },
