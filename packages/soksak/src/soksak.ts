@@ -277,6 +277,7 @@ export class Soksak {
     // default: documented in SoksakOptions.
     const minW = options.minWidth ?? 96;
     this.minW = Number.isFinite(minW) && minW >= 0 ? minW : 96;
+    // default: a card without a minimum height keeps the minimum height of 96 points.
     const minH = options.minHeight ?? 96;
     this.minH = Number.isFinite(minH) && minH >= 0 ? minH : 96;
     // Every option is checked the same way. A number that is not one puts NaN

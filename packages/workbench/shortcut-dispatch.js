@@ -21,6 +21,7 @@ export function shortcutDispatcher(rows, conditions) {
       if (shift !== Boolean(event.shiftKey) || opt !== Boolean(event.altKey)) continue;
       const matches = /^[a-z]$/i.test(key) ? event.code === `Key${key.toUpperCase()}` : event.key === key;
       if (!matches || !condition(context)) continue;
+      // default: a shortcut row without params runs its command without parameters.
       return { command: row.command, params: row.params ?? {} };
     }
     return null;

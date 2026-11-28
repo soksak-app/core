@@ -299,6 +299,7 @@ export function createAccounts({ host, declarations, data, changed, failed }) {
     return records(plugin).map((record) => {
       // default: an account before its first status run has no login state and no usage.
       const { login: now, source, until, usage } = state.get(record.id) ?? { login: null, source: null, until: null, usage: [] };
+      // default: an account without a recorded error has no error.
       return { ...record, login: now, source, until, usage, running: running.has(record.id), error: errors.get(record.id) ?? null };
     });
   }

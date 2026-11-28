@@ -16,5 +16,6 @@ export function setupStateBadge(part) {
   if (part.state === "ok") return badge("설치됨", "ok");
   if (part.state === "missing" && part.reason?.endsWith("differs") === true) return badge("다름", "warn");
   if (part.state === "missing" && part.reason?.endsWith("absent") === true) return badge("없음", "err");
+  // default: a part without a reason is named as none in the error text.
   throw new Error(`setup part ${part.part} has state ${part.state} and reason ${part.reason ?? "none"}`);
 }

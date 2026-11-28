@@ -28,6 +28,7 @@
 - F1561: workspace member가 projectFiles를 선언한다. 각 project 폴더 파일의 정확한 저장 텍스트를 root 변수별로 담으며, window 실행은 각 텍스트를 root 폴더 아래에 그대로 쓰고, seed는 알 수 없는 member와 텍스트가 아닌 파일을 거부한다.
 - F1562: validator가 설정 항목의 선택 멤버마다 선언된 기본값을 채운다. 워크벤치 렌더러는 fallback 없이 그 멤버를 읽는다. 호출자의 manifest는 바뀌지 않는다.
 - F1564: page-wire recorder가 없는 map 항목을 명시적 has 검사로 읽고, 남은 기본값마다 사유를 적는다. 동작은 같다.
+- F1565: 워크벤치 오류 문구가 JSON 값을 String으로 출력하고, git 주소 검사는 정규식 하나이며, 남은 기본값은 사유를 적는다. 동작은 같다.
 - F1558: Rust host는 `check-fallbacks`가 보고하는 각 default의 이유를 적는다(clone event status, poisoned declarations lock). workspace 선언 key는 명시적 match를 쓰므로 Go와 Rust host 소스에는 이유 없는 default가 없다.
 - F1549: make repeat-go-package의 실패 요약은 표준 오류로 나가고, run 줄은 표준 출력에 남는다.
 - F1544: make repeat-go-package의 실패 run 테스트는 assertion으로 실패하는 fixture test를 써서, 시간 제한이 결과를 정하지 않는다.

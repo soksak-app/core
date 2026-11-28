@@ -44,7 +44,7 @@ const LISTING = {
 /** The maker, the categories and the update date of a registry entry; an entry without one of them in its form is refused by name. */
 function listingOf(entry) {
   for (const [field, valid] of Object.entries(LISTING)) {
-    if (!valid(entry[field])) throw new Error(`registry index: plugin ${entry.id} has no ${field} of the index form, it has ${JSON.stringify(entry[field]) ?? "undefined"}`);
+    if (!valid(entry[field])) throw new Error(`registry index: plugin ${entry.id} has no ${field} of the index form, it has ${String(JSON.stringify(entry[field]))}`);
   }
   return { maker: entry.maker, categories: entry.categories, updated: entry.updated, installs: entry.installs };
 }
@@ -53,7 +53,7 @@ function listingOf(entry) {
 function pluginDependencies(id, version) {
   const map = version.plugins;
   if (map === null || typeof map !== "object" || Array.isArray(map)) {
-    throw new Error(`registry index: plugin ${id} ${version.version} has no plugins map of its plugin dependencies, it has ${JSON.stringify(map) ?? "undefined"}`);
+    throw new Error(`registry index: plugin ${id} ${version.version} has no plugins map of its plugin dependencies, it has ${String(JSON.stringify(map))}`);
   }
   // default: the ids are listed in id order, as the mygo host lists them (docs/spec/installation.md#plugin-operations-in-the-application).
   return Object.keys(map).toSorted();
@@ -110,7 +110,7 @@ export function pluginRows(loaded, state, refused, unmet = new Map()) {
     const dependencies = selected ? pluginDependencies(id, selected) : null;
     return {
       id, name: about.name, description: about.description, state: status,
-      // The package of the registry entry; a plugin that the registry does not list has none (docs/spec/settings.md#browse).
+      // default: the package of the registry entry; a plugin that the registry does not list has none (docs/spec/settings.md#browse).
       package: entry?.package ?? null,
       // default: an unloaded plugin or a loaded plugin without a composition declaration exposes null.
       composition: unit?.composition ?? null,
@@ -209,7 +209,7 @@ export function createPluginOperations({ host, loaded, refused, unmet = () => ne
       // A state without the folder count of plugins/ is refused, with the same text as the mygo workbench
       // (docs/spec/installation.md#plugin-operations-in-the-application).
       if (!Number.isInteger(value.folders) || value.folders < 0) {
-        throw new Error(`plugin state: folders is not a count of plugin folders, it has ${JSON.stringify(value.folders) ?? "undefined"}`);
+        throw new Error(`plugin state: folders is not a count of plugin folders, it has ${String(JSON.stringify(value.folders))}`);
       }
       // A registry entry without its maker, categories or update date, or a version without its plugin dependencies, is refused here, so the
       // failure of the state names it and no drawing reads it.

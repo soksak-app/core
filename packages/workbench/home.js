@@ -202,7 +202,7 @@ export function createHome(root) {
   /** Whether the search text is a git address: a URL with a scheme, an scp-like address, or a path that ends with .git. */
   /** A git address starts with https://, http://, ssh:// or git@, or ends with .git (docs/spec/projects.md#project-folder). */
   function isGitAddress(text) {
-    return /^(https?:\/\/|ssh:\/\/|git@)/.test(text) || /\.git$/.test(text);
+    return /^(https?:\/\/|ssh:\/\/|git@)|\.git$/.test(text);
   }
 
   /** The folder of a clone: <destination>/<name>, where the name is the last element of the address without .git (docs/spec/projects.md#project-folder). */
@@ -282,6 +282,7 @@ export function createHome(root) {
         const path = await windows.saveFolder({ suggestedName: NEW_FOLDER_NAME });
         if (path === null) return;
         const cut = path.lastIndexOf('/');
+        // default: a path without a folder part before its last slash is in the root folder.
         const created = await windows.createFolder({ parent: path.slice(0, cut) || '/', name: path.slice(cut + 1) });
         await openProjectAt(created.root);
       });

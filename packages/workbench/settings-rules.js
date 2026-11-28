@@ -39,7 +39,7 @@ function ruleError(item, rule) {
     const lo = shownValue(rule.min);
     const hi = shownValue(rule.max);
     if (lo < hi) return null;
-    return { message: `${min.label}(${lo}${min.unit ?? ""})이 ${max.label}(${hi}${max.unit ?? ""})보다 작아야 한다.`, fix: null };
+    return { message: `${min.label}(${lo}${min.unit})이 ${max.label}(${hi}${max.unit})보다 작아야 한다.`, fix: null };
   }
   if (rule.rule === "inRange") {
     const def = sizeItem(item, rule.key);
@@ -49,7 +49,7 @@ function ruleError(item, rule) {
     if (lo >= hi || (value >= lo && value <= hi)) return null;
     const cut = Math.min(hi, Math.max(lo, value));
     const fix = rule.fix === true ? { key: rule.key, value: cut } : null;
-    return { message: `${def.label} ${value}${def.unit ?? ""}가 범위 ${lo}–${hi}${def.unit ?? ""} 밖이다.`, fix };
+    return { message: `${def.label} ${value}${def.unit}가 범위 ${lo}–${hi}${def.unit} 밖이다.`, fix };
   }
   throw new Error(`section ${item.id} has the unknown rule ${rule.rule}`);
 }

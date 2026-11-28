@@ -431,6 +431,7 @@ const settingsUi = async () => {
 // default: the settings tab is not in front while its screen has not loaded.
 export const settingsTabFront = () => settingsScreen?.settingsTabFront() ?? false;
 /** Whether the window has its settings tab, in front or behind the work screen; false while the tab has not loaded. */
+// default: before the settings screen exists, its tab is not open.
 export const settingsTabOpen = () => settingsScreen?.settingsTabOpen() ?? false;
 /** Subscribes to the front of the settings tab, which the window uses for its surfaces. */
 export const onSettingsTabFront = (fn) => { tabFrontListeners.add(fn); return () => tabFrontListeners.delete(fn); };

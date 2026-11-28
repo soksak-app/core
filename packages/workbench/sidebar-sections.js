@@ -383,7 +383,7 @@ function reconcileMissing(sidebar, context, groups) {
   const previous = missingOrigins.get(sidebar);
   if (previous !== undefined) for (const origin of previous) if (!next.has(origin)) store.withdrawOrigin(origin);
   missingOrigins.set(sidebar, next);
-  for (const where of missingErrors.get(sidebar) ?? []) if (!errors.has(where)) hideError(document, where);
+  if (missingErrors.has(sidebar)) for (const where of missingErrors.get(sidebar)) if (!errors.has(where)) hideError(document, where);
   missingErrors.set(sidebar, errors);
 }
 
