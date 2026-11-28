@@ -584,7 +584,7 @@ func (s *Shell) drawSettingsNavItem(c *ui.Context, control *SettingsControl, pan
 	m := s.metrics
 	on := control.On != nil && *control.On
 	button := s.binder.Press(c, control.Name, control.Command.Name, control.item(), control.Command.Params)
-	button.FillWidth().Height(pane.menuItemH).Shrink(0).Padding(0, m.space2, 0, pane.menuItemPadStart).Gap(m.space2).Radius(s.radiusSmall()).
+	button.FillWidth().Height(pane.menuItemH).Shrink(0).Padding(0, m.space2, 0, pane.menuItemPadStart).Gap(m.space2).Radius(pane.navR).
 		Row().Justify(ui.Start).AlignItems(ui.Center).Label(control.Label)
 	// The dot of an enabled plugin is an element of the button, which the element tree reports only when the button asks for its children.
 	button.ShowChildren()
@@ -599,7 +599,7 @@ func (s *Shell) drawSettingsNavItem(c *ui.Context, control *SettingsControl, pan
 	}
 	button.Children(func() {
 		ui.Icon(c, s.designIcon(control.menuIcon)).Size(pane.menuIcon, pane.menuIcon).Shrink(0).TextColor(color)
-		label := ui.Text(c, control.Label).FontSize(s.textControl()).TextColor(color).NoWrap()
+		label := ui.Text(c, control.Label).FontSize(s.settingsText("set-text")).TextColor(color).NoWrap()
 		if on {
 			label.Bold()
 		}
