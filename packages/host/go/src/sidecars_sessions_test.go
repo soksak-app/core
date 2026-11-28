@@ -86,12 +86,12 @@ func answerSessions(t *testing.T, c *Sidecars, process *sidecar, answer func(req
 func TestSessionsReturnsTheSessionsOfTheService(t *testing.T) {
 	c, process := sessionsFixture(t)
 	sessions, err := answerSessions(t, c, process, func(request string) string {
-		return `{"operation":"sessions","request":"` + request + `","ok":true,"sessions":[{"session":"s1","surface":"tab-a","root":"/work","creation":"c1","size":{"width":640,"height":384,"scale":2},"plugin":"terminal","program":"working","params":{"program":"claude"}},{"session":"s2","surface":"tab-b","root":"/work","creation":"c2","size":{"width":640,"height":384,"scale":2},"plugin":"terminal","program":null,"params":null}]}`
+		return `{"operation":"sessions","request":"` + request + `","ok":true,"sessions":[{"session":"s1","surface":"tab-a","root":"/work","creation":"c1","size":{"width":640,"height":384,"scale":2},"plugin":"terminal","program":"working","params":{"program":"claude"},"deferred":false,"started":true},{"session":"s2","surface":"tab-b","root":"/work","creation":"c2","size":{"width":640,"height":384,"scale":2},"plugin":"terminal","program":null,"params":null,"deferred":true,"started":false}]}`
 	})
 	if err != nil {
 		t.Fatalf("Sessions: %v", err)
 	}
-	if want := `[{"session":"s1","surface":"tab-a","root":"/work","creation":"c1","size":{"width":640,"height":384,"scale":2},"plugin":"terminal","program":"working","params":{"program":"claude"}},{"session":"s2","surface":"tab-b","root":"/work","creation":"c2","size":{"width":640,"height":384,"scale":2},"plugin":"terminal","program":null,"params":null}]`; string(sessions) != want {
+	if want := `[{"session":"s1","surface":"tab-a","root":"/work","creation":"c1","size":{"width":640,"height":384,"scale":2},"plugin":"terminal","program":"working","params":{"program":"claude"},"deferred":false,"started":true},{"session":"s2","surface":"tab-b","root":"/work","creation":"c2","size":{"width":640,"height":384,"scale":2},"plugin":"terminal","program":null,"params":null,"deferred":true,"started":false}]`; string(sessions) != want {
 		t.Fatalf("Sessions = %s, want %s", sessions, want)
 	}
 }
@@ -356,5 +356,46 @@ func TestAnsweredSendEndsWithTheConnectionOfItsService(t *testing.T) {
 	c.failAwaited("fixture-service", errAnswerEnded)
 	if err := receiveAnswer(t, errs); err == nil || err.Error() != "the service connection ended before the answer" {
 		t.Fatalf("awaitSend error = %v", err)
+	}
+}
+
+// contract: sidecars-transport.sessions.refuses-a-non-boolean-flag
+func TestSessionsRefusesAnEntryWhoseFlagIsNotABoolean(t *testing.T) {
+	for _, tc := range []struct {
+		members string
+		want    string
+	}{
+		{`,"deferred":"yes","started":false`, "invalid message: sessions deferred is not a boolean"},
+		{`,"deferred":true,"started":null`, "invalid message: sessions started is not a boolean"},
+		{`,"deferred":true`, "invalid message: sessions started is not a boolean"},
+	} {
+		c, process := sessionsFixture(t)
+		_, err := answerSessions(t, c, process, func(request string) string {
+			return `{"operation":"sessions","request":"` + request + `","ok":true,"sessions":[{"session":"s1","surface":"tab-a","root":"/work","creation":"c1","size":{"width":640,"height":384,"scale":2},"plugin":"terminal","program":"idle","params":null` + tc.members + `}]}`
+		})
+		if err == nil || err.Error() != tc.want {
+			t.Fatalf("Sessions error for %s = %v, want %s", tc.members, err, tc.want)
+		}
+	}
+}
+
+// contract: sidecars-transport.sessions.keeps-a-held-session
+func TestSessionsKeepsTheFlagsOfAHeldSession(t *testing.T) {
+	c, process := sessionsFixture(t)
+	sessions, err := answerSessions(t, c, process, func(request string) string {
+		return `{"operation":"sessions","request":"` + request + `","ok":true,"sessions":[{"session":"s1","surface":"tab-a","root":"/work","creation":"c1","size":{"width":640,"height":384,"scale":2},"plugin":"terminal","program":"idle","params":null,"deferred":true,"started":false}]}`
+	})
+	if err != nil {
+		t.Fatalf("Sessions: %v", err)
+	}
+	var list []struct {
+		Deferred bool `json:"deferred"`
+		Started  bool `json:"started"`
+	}
+	if err := json.Unmarshal(sessions, &list); err != nil {
+		t.Fatalf("Sessions answer: %v", err)
+	}
+	if len(list) != 1 || !list[0].Deferred || list[0].Started {
+		t.Fatalf("Sessions flags = %+v, want deferred true and started false", list)
 	}
 }

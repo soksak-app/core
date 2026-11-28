@@ -3891,6 +3891,12 @@ func validateSessions(sessions json.RawMessage, answered bool) (json.RawMessage,
 		if err := json.Unmarshal(entry["params"], &params); err != nil {
 			return nil, errors.New("invalid message: sessions params is not an object or null")
 		}
+		// A member that is not a JSON boolean is refused; null and a missing member are not booleans (docs/spec/persistent-services.md#owned-sessions).
+		for _, flag := range []string{"deferred", "started"} {
+			if value := strings.TrimSpace(string(entry[flag])); value != "true" && value != "false" {
+				return nil, fmt.Errorf("invalid message: sessions %s is not a boolean", flag)
+			}
+		}
 	}
 	return sessions, nil
 }
