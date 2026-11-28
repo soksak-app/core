@@ -398,6 +398,7 @@ NATIVE_TESTS = observe_test \
   capture_metadata_test \
   capture_display_link_test \
   capture_frame_test \
+  capture_sequence_test \
   dock_menu_test \
   appearance_test \
   notifications_test \
