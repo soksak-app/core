@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { JSDOM } from "jsdom";
-import { host, selectPageWire } from "@soksak/runtime";
+import { host, selectPageWire, startPage } from "@soksak/runtime";
 import { drained } from "./support/drained.mjs";
 
 const stored = [{ id: "prj-alpha", root: "/work/alpha", identity: "alpha", title: "alpha", color: "#fff", named: 1,
@@ -28,7 +28,6 @@ globalThis.ErrorEvent = dom.window.ErrorEvent;
 const projects = await import("../projects.js");
 const { orderedCallsAnswered } = await import("../host.js");
 const { HostWorkspaceStore } = await import("../host-store.js");
-const { connectSettings } = await import("../settings.js");
 const { declareProjectData, onDataChange, viewDataOf } = await import("../plugin-data.js");
 
 projects.onSwitch({
@@ -49,8 +48,7 @@ declareProjectData("probe", { first: { schema: { type: "string" }, default: "" }
 projects.begin({ common: {}, projects: structuredClone(stored), open: [] });
 await orderedCallsAnswered();
 const store = new HostWorkspaceStore(host);
-await connectSettings(store);
-await projects.initialise(store);
+await startPage(wire, store, projects, {});
 const data = () => viewDataOf(project, "probe");
 
 /** The host tells the page that the registry changed; the page reads it and the test waits for the end of the read. */
