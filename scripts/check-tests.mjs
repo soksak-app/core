@@ -359,6 +359,18 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1402",
+    implementation: [
+      { file: "packages/workbench/package.json", symbol: "\"settings-secret.js\"," },
+    ],
+    tests: [
+      { file: "packages/workbench/test/published-imports.test.mjs", id: "every import of a published file is listed in its package files" },
+      { file: "packages/workbench/test/files-list.test.mjs", id: "every file that the start document and the modules of the page import is listed in package.json files" },
+    ],
+    expected: "Every module that core-exposure.js imports is listed in the files of the workbench package.json, so staging stages it.",
+    levels: ["unit"],
+  },
+  {
     id: "F1362",
     implementation: [
       { file: "packages/host/gpuikit/src/bindings.rs", symbol: "\"document_capture\" => {" },
