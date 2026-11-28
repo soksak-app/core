@@ -1890,7 +1890,7 @@
           "description": "프로젝트를 여는 방식. 모든 프로젝트에 적용되며, 이미 열린 창은 그대로 둔다.",
           "items": [
             {
-              "component": "Segmented",
+              "component": "Select",
               "label": "열기 방식",
               "key": "projectOpening",
               "default": "windows",
@@ -1988,6 +1988,10 @@
           "id": "sidebar-size",
           "label": "사이드바 크기",
           "description": "처음 폭은 최소 폭과 최대 폭 사이여야 한다. 위·아래 사이드바에는 높이로 적용된다.",
+          "rules": [
+            { "rule": "minBelowMax", "min": "sidebarMinWidth", "max": "sidebarMaxWidth" },
+            { "rule": "inRange", "key": "sidebarWidth", "min": "sidebarMinWidth", "max": "sidebarMaxWidth", "fix": true }
+          ],
           "items": [
             {
               "component": "Slider",

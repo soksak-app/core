@@ -22,6 +22,7 @@
 - F1217-17-11-3: The workspace reset of mygo resets the overridden side switches with the side links and sidebarOrder.
 - F1217-17-11-2: The titled reset of a project override sends the project scope with its key in mygo.
 - F1333-2: The comments of the web workbench name the visible objects of the settings tab by element, command, key or specification anchor in English.
+- F1250-3-4: The web sidebar and size sections of the workspace page come from `settingsPages`; the section rules `minBelowMax` and `inRange` are declared, the shortcut line is removed, and 열기 방식 is a Select.
 - F1250-3-3: The web workspace page draws its sections from `settingsPages`, and the folder of the projects is its own section.
 - F1316-43: The feature links of F949 and F955 name components.go for the divider symbols that F1290-24-5 moved.
 - F1333-1: The comments of the mygo workbench name the visible objects of the settings tab by element, command, key or specification anchor in English.

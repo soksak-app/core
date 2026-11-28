@@ -3,7 +3,7 @@
 import { debugOn, overridden, THEMES } from "./settings.js";
 import { DECLARED_PAGES, GROUPS, choicesOf, rangeOf, rowsOf } from "./settings-rows.js";
 import { badge, button, choice, row, scopeMarks, slider, toggle, editable } from "./settings-controls.js";
-import { caption, number, section, segmented } from "./settings-components.js";
+import { number, section, segmented } from "./settings-components.js";
 import { folderBox, folderPath, previewBox, previewCard, previewLine, setupActions, setupControl, themeGridBox, themeSwatch } from "./components-pages.js";
 import { workspaceSideOrder } from "./settings-sides.js";
 import { state, shownValue, writeScope, projectSelected, projectTitle, global } from "./settings-state.js";
@@ -106,42 +106,64 @@ function lookPreview() {
 }
 
 /** The window sidebar rows of Workspace, the set select of the side and the on/off switch (docs/spec/settings.md#pages). */
-function sidebarGroup() {
-  // The shortcuts follow a fixed order, not the rows, and stand under the card (docs/spec/settings.md#order-rows).
-  const shortcuts = caption("⌘B 왼쪽 · ⌥⌘B 오른쪽 · ⇧⌘J 위 · ⌘J 아래");
-  const declared = groupOf("workspace", "사이드바");
-  return section({ id: declared.id, label: "사이드바", description: declared.description, card: workspaceSideOrder(), after: [shortcuts] });
+/**
+ * The size section of the workspace page: its Slider rows and the lines of its rules over the shown values (docs/spec/settings.md#layout-values).
+ * A rule shows its line under the group, once; the first violated rule of the declaration decides the line and the fix button.
+ */
+export function sizeGroup() {
+  const item = declaredSections("workspace").find((section) => section.id === "sidebar-size");
+  const rows = item.items.map(declaredRow);
+  const after = [];
+  const where = `settings ${item.id}`;
+  const failed = item.rules.map((rule) => ruleError(item, rule)).find((error) => error !== null);
+  if (failed) {
+    showTabError(where, failed.message);
+    if (failed.fix !== null) after.push(button("범위 안으로 맞추기", {
+      expose: "core.settings-tab.fix", command: "core.settings.change", params: { key: failed.fix.key, value: failed.fix.value, scope: writeScope() }, key: failed.fix.key, variant: "sm",
+    }));
+  } else hideTabError(where);
+  return section({ id: item.id, label: item.label, description: item.description, rows, after });
+}
+
+/** The declared Slider item of a key of a size rule; a rule that names another item is an error. */
+function sizeItem(item, key) {
+  const def = item.items.find((candidate) => candidate.key === key && candidate.component === "Slider");
+  if (def === undefined) throw new Error(`size rule names ${key}, which is no Slider item of section ${item.id}`);
+  return def;
 }
 
 /**
- * The size rules of the sidebar widths in the effective values of the shown scope (docs/spec/settings.md#pages). A failing rule shows its
- * line through the error display and, when a fix exists, the fix button under the group.
+ * The error of one declared rule over the shown values, or null: `minBelowMax` for a minimum that is not below its maximum, `inRange` for a
+ * value outside the range of a non-empty range (docs/spec/settings.md#layout-values).
  */
-export function sizeGroup() {
-  const min = shownValue("sidebarMinWidth");
-  const max = shownValue("sidebarMaxWidth");
-  const width = shownValue("sidebarWidth");
-  const sizes = groupOf("workspace", "사이드바 크기");
-  const rows = sizes.rows.map((def) => settingRow(def));
-  const after = [];
-  const where = "settings sidebar-size";
-  if (min >= max) showTabError(where, `최소 폭(${min}pt)이 최대 폭(${max}pt)보다 작아야 한다.`);
-  else if (width < min || width > max) {
-    const cut = Math.min(max, Math.max(min, width));
-    showTabError(where, `처음 폭 ${width}pt가 범위 ${min}–${max}pt 밖이다.`);
-    after.push(button("범위 안으로 맞추기", {
-      expose: "core.settings-tab.fix", command: "core.settings.change", params: { key: "sidebarWidth", value: cut, scope: writeScope() }, key: "sidebarWidth", variant: "sm",
-    }));
-  } else hideTabError(where);
-  return section({ id: sizes.id, label: sizes.name, description: sizes.description, rows, after });
+function ruleError(item, rule) {
+  if (rule.rule === "minBelowMax") {
+    const min = sizeItem(item, rule.min);
+    const max = sizeItem(item, rule.max);
+    const lo = shownValue(rule.min);
+    const hi = shownValue(rule.max);
+    if (lo < hi) return null;
+    return { message: `${min.label}(${lo}${min.unit ?? ""})이 ${max.label}(${hi}${max.unit ?? ""})보다 작아야 한다.`, fix: null };
+  }
+  if (rule.rule === "inRange") {
+    const def = sizeItem(item, rule.key);
+    const lo = shownValue(rule.min);
+    const hi = shownValue(rule.max);
+    const value = shownValue(rule.key);
+    if (lo >= hi || (value >= lo && value <= hi)) return null;
+    const cut = Math.min(hi, Math.max(lo, value));
+    const fix = rule.fix === true ? { key: rule.key, value: cut } : null;
+    return { message: `${def.label} ${value}${def.unit ?? ""}가 범위 ${lo}–${hi}${def.unit ?? ""} 밖이다.`, fix };
+  }
+  throw new Error(`size section ${item.id} has the unknown rule ${rule.rule}`);
 }
 
 /** The workspace page: the project and position groups, the four-row sidebar list, and the sizes (docs/spec/settings.md#pages). */
 export function workspacePage() {
-  // The sidebar and the size sections keep their own drawing, which the rules of the sidebars set (sidebarGroup, sizeGroup).
   return declaredSections("workspace").map((item) => {
-    if (item.id === "sidebars") return sidebarGroup();
     if (item.id === "sidebar-size") return sizeGroup();
+    // The four-side list draws its own card; the shortcut line is not in the design, so it is not drawn (docs/spec/settings.md#order-rows).
+    if (item.items.some((def) => def.component === "Order")) return section({ id: item.id, label: item.label, description: item.description, card: workspaceSideOrder() });
     return section({ id: item.id, label: item.label, description: item.description, rows: item.items.map(declaredRow) });
   });
 }
