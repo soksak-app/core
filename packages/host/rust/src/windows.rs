@@ -593,6 +593,20 @@ pub fn register_records(registry: &Windows, label: &str, records: Arc<WindowData
         .insert(label.to_string(), records);
 }
 
+/// Returns the number of windows that the registry holds and the number of those whose page reported ready.
+pub(crate) fn window_counts(registry: &Windows) -> (usize, usize) {
+    let windows = registry
+        .windows
+        .lock()
+        // default: a panicking thread poisoned the lock of the registry, which still holds every window record it had.
+        .unwrap_or_else(PoisonError::into_inner);
+    let ready = windows
+        .values()
+        .filter(|data| data.ready.load(Ordering::Relaxed))
+        .count();
+    (windows.len(), ready)
+}
+
 /// Returns the state of the window.
 pub fn window_data(window: &Window) -> Result<Arc<WindowData>, String> {
     window_records_in(&window.state::<Windows>(), window.label())

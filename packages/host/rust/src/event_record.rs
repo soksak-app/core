@@ -360,10 +360,22 @@ pub fn apple_event_quit_source(sender_pid: i32, sender: &str) -> QuitSource {
     source
 }
 
-/// A quit of the menu or a key equivalent, named by the type of its event (NSEventType), -1 without one.
+/// A quit of the Quit item of the application menu that the host handles, named by the type of its event (NSEventType), -1
+/// without one.
 pub fn menu_quit_source(event_type: i32) -> QuitSource {
     let mut source = QuitSource::new();
     source.insert("source".into(), json!("menu"));
+    if event_type >= 0 {
+        source.insert("event_type".into(), json!(event_type));
+    }
+    source
+}
+
+/// A quit that the framework asked for when no part of the host asked for it, named by the type of the current event
+/// (NSEventType), -1 without one.
+pub fn framework_quit_source(event_type: i32) -> QuitSource {
+    let mut source = QuitSource::new();
+    source.insert("source".into(), json!("framework"));
     if event_type >= 0 {
         source.insert("event_type".into(), json!(event_type));
     }
@@ -411,19 +423,20 @@ pub fn quit_from_signal(
     state.request(quit);
 }
 
-/// Stores the record `exit-request` with the source of the quit that the host asked for. A quit that no part of the host
-/// asked for came from the menu or a key equivalent of the framework, and `event_type` reads the type of the current event,
-/// -1 without one.
-pub fn emit_exit_request(event_type: impl FnOnce() -> i32) {
+/// Stores the record `exit-request` with the source of the quit that the host asked for, and with the windows that the host
+/// holds (`windows`) and the windows whose page reported ready (`ready`). A quit that no part of the host asked for came from
+/// the framework, and `event_type` reads the type of the current event, -1 without one.
+pub fn emit_exit_request(windows: usize, ready: usize, event_type: impl FnOnce() -> i32) {
     let pending = PENDING_QUIT
         .lock()
         // default: a lock that a panicking thread poisoned still holds an optional source, which this call takes as a
         // whole; the panic hook records the panic.
         .unwrap_or_else(PoisonError::into_inner)
         .take();
-    // default: no pending source means that no part of the host asked for the quit, so it came from the menu or a key
-    // equivalent of the framework.
-    let source = pending.unwrap_or_else(|| menu_quit_source(event_type()));
+    // default: no pending source means that no part of the host asked for the quit, so it came from the framework.
+    let mut source = pending.unwrap_or_else(|| framework_quit_source(event_type()));
+    source.insert("windows".into(), json!(windows));
+    source.insert("ready".into(), json!(ready));
     emit_closed("exit-request", source);
 }
 

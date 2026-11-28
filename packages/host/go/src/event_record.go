@@ -198,19 +198,23 @@ func QuitFromSignal(state *Quit, signal, senderPid int, quit func()) {
 	state.Request(quit)
 }
 
-// EmitExitRequest stores the record `exit-request` with the source of the quit that the host asked for. A quit that no part
-// of the host asked for came from the menu or a key equivalent of the framework, and eventType reads the type of the current
-// event, -1 without one.
-func EmitExitRequest(eventType func() int) {
-	if source := pendingQuit.Swap(nil); source != nil {
-		EmitClosed("exit-request", *source)
+// EmitExitRequest stores the record `exit-request` with the source of the quit that the host asked for, and with the windows
+// that the host holds (windows) and the windows whose page reported ready (ready). A quit that no part of the host asked for
+// came from the framework, and eventType reads the type of the current event, -1 without one.
+func EmitExitRequest(windows, ready int, eventType func() int) {
+	fields := map[string]any{"windows": windows, "ready": ready}
+	if pending := pendingQuit.Swap(nil); pending != nil {
+		for key, value := range *pending {
+			fields[key] = value
+		}
+		EmitClosed("exit-request", fields)
 		return
 	}
-	source := map[string]any{"source": "menu"}
+	fields["source"] = "framework"
 	if kind := eventType(); kind >= 0 {
-		source["event_type"] = kind
+		fields["event_type"] = kind
 	}
-	EmitClosed("exit-request", source)
+	EmitClosed("exit-request", fields)
 }
 
 // UseHostEventLog makes log the writer of the records of the host and hands it the records of the start buffer in their

@@ -240,7 +240,8 @@ const SOURCE_NAME: &str = "the_exit_request_names_the_source_of_its_quit";
 
 // contract: log.closed.exit-request-source
 // The record of an exit request names where the quit came from: an Apple event with its sender, a quit of the host itself with
-// its request, a signal with the process that sent it, or the menu or a key with the type of the current event.
+// its request, a signal with the process that sent it, or the framework with the type of the current event when no part of
+// the host asked for the quit. Every record carries the windows that the host held and the windows that were ready.
 #[test]
 fn the_exit_request_names_the_source_of_its_quit() {
     if std::env::var_os(SOURCE_CHILD).is_some() {
@@ -274,11 +275,11 @@ fn the_exit_request_names_the_source_of_its_quit() {
     assert_eq!(
         requests,
         vec![
-            r#"{"cause":"exit-request","sender":"com.apple.dt.Xcode","sender_pid":77,"source":"apple-event"}"#.to_string(),
-            r#"{"cause":"exit-request","request":"update","source":"host"}"#.to_string(),
-            format!(r#"{{"cause":"exit-request","sender_pid":{pid},"signal":15,"source":"signal"}}"#),
-            r#"{"cause":"exit-request","event_type":10,"source":"menu"}"#.to_string(),
-            r#"{"cause":"exit-request","source":"menu"}"#.to_string(),
+            r#"{"cause":"exit-request","ready":1,"sender":"com.apple.dt.Xcode","sender_pid":77,"source":"apple-event","windows":2}"#.to_string(),
+            r#"{"cause":"exit-request","ready":1,"request":"update","source":"host","windows":2}"#.to_string(),
+            format!(r#"{{"cause":"exit-request","ready":1,"sender_pid":{pid},"signal":15,"source":"signal","windows":2}}"#),
+            r#"{"cause":"exit-request","event_type":10,"ready":1,"source":"framework","windows":2}"#.to_string(),
+            r#"{"cause":"exit-request","ready":0,"source":"framework","windows":0}"#.to_string(),
         ],
         "output {text:?}"
     );
@@ -299,24 +300,24 @@ fn record_quit_sources() {
     quit_with_cause(
         "quit-request",
         apple_event_quit_source(77, "com.apple.dt.Xcode"),
-        || emit_exit_request(no_menu),
+        || emit_exit_request(2, 1, no_menu),
     );
     quit_with_cause("update", host_quit_source("update"), || {
-        emit_exit_request(no_menu)
+        emit_exit_request(2, 1, no_menu)
     });
     let (quit, quitted) = mpsc::channel();
     termination::on_termination(
         Arc::new(Quit::default()),
         Box::new(move || {
-            emit_exit_request(no_menu);
+            emit_exit_request(2, 1, no_menu);
             let _ = quit.send(());
         }),
     )
     .unwrap();
     raise(SIGTERM).unwrap();
     quitted.recv().unwrap();
-    emit_exit_request(|| 10);
-    emit_exit_request(|| -1);
+    emit_exit_request(2, 1, || 10);
+    emit_exit_request(0, 0, || -1);
     log.flush().unwrap();
     use_host_event_log(None);
 }

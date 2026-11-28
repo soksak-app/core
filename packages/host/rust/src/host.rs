@@ -705,7 +705,8 @@ pub fn run_event(app: &AppHandle, event: RunEvent) {
         RunEvent::Ready => app_events::record_app_event("started"),
         RunEvent::ExitRequested { .. } => {
             app_events::record_app_event("exit_requested");
-            event_record::emit_exit_request(quit_event_type);
+            let (windows, ready) = windows::window_counts(&app.state::<windows::Windows>());
+            event_record::emit_exit_request(windows, ready, quit_event_type);
         }
         RunEvent::Exit => {
             app_events::record_app_event("exit");

@@ -30,7 +30,8 @@ func TestAQuitStoresItsCauseBeforeItRuns(t *testing.T) {
 
 // contract: log.closed.exit-request-source
 // The record of an exit request names where the quit came from: an Apple event with its sender, a signal with its sender, a quit
-// of the host itself with its request, or the menu or a key with the type of the current event.
+// of the host itself with its request, or the framework with the type of the current event when no part of the host asked for
+// the quit. Every record carries the windows that the host held and the windows that were ready.
 func TestTheExitRequestNamesTheSourceOfItsQuit(t *testing.T) {
 	log := support.UseEventLog(t)
 	// A quit that names its source reads no current event: a test fails when it asks for one.
@@ -38,14 +39,14 @@ func TestTheExitRequestNamesTheSourceOfItsQuit(t *testing.T) {
 		t.Error("the exit request read the current event although its quit named a source")
 		return -1
 	}
-	host.QuitWithCause("quit-request", host.AppleEventQuitSource(77, "com.apple.dt.Xcode"), func() { host.EmitExitRequest(noMenu) })
-	host.QuitWithCause("update", host.HostQuitSource("update"), func() { host.EmitExitRequest(noMenu) })
+	host.QuitWithCause("quit-request", host.AppleEventQuitSource(77, "com.apple.dt.Xcode"), func() { host.EmitExitRequest(2, 1, noMenu) })
+	host.QuitWithCause("update", host.HostQuitSource("update"), func() { host.EmitExitRequest(2, 1, noMenu) })
 	var state host.Quit
-	host.QuitFromSignal(&state, 15, 88, func() { host.EmitExitRequest(noMenu) })
-	host.QuitWithCause("quit-request", host.AppleEventQuitSource(0, ""), func() { host.EmitExitRequest(noMenu) })
-	// A quit that no part of the host asked for is the menu or a key equivalent of the framework, named by the current event.
-	host.EmitExitRequest(func() int { return 10 })
-	host.EmitExitRequest(func() int { return -1 })
+	host.QuitFromSignal(&state, 15, 88, func() { host.EmitExitRequest(2, 1, noMenu) })
+	host.QuitWithCause("quit-request", host.AppleEventQuitSource(0, ""), func() { host.EmitExitRequest(2, 1, noMenu) })
+	// A quit that no part of the host asked for came from the framework, named by the current event.
+	host.EmitExitRequest(2, 1, func() int { return 10 })
+	host.EmitExitRequest(0, 0, func() int { return -1 })
 	if err := log.Flush(); err != nil {
 		t.Fatal(err)
 	}
@@ -56,12 +57,12 @@ func TestTheExitRequestNamesTheSourceOfItsQuit(t *testing.T) {
 		}
 	}
 	want := []map[string]any{
-		{"cause": "exit-request", "source": "apple-event", "sender_pid": float64(77), "sender": "com.apple.dt.Xcode"},
-		{"cause": "exit-request", "source": "host", "request": "update"},
-		{"cause": "exit-request", "source": "signal", "signal": float64(15), "sender_pid": float64(88)},
-		{"cause": "exit-request", "source": "apple-event"},
-		{"cause": "exit-request", "source": "menu", "event_type": float64(10)},
-		{"cause": "exit-request", "source": "menu"},
+		{"cause": "exit-request", "source": "apple-event", "sender_pid": float64(77), "sender": "com.apple.dt.Xcode", "windows": float64(2), "ready": float64(1)},
+		{"cause": "exit-request", "source": "host", "request": "update", "windows": float64(2), "ready": float64(1)},
+		{"cause": "exit-request", "source": "signal", "signal": float64(15), "sender_pid": float64(88), "windows": float64(2), "ready": float64(1)},
+		{"cause": "exit-request", "source": "apple-event", "windows": float64(2), "ready": float64(1)},
+		{"cause": "exit-request", "source": "framework", "event_type": float64(10), "windows": float64(2), "ready": float64(1)},
+		{"cause": "exit-request", "source": "framework", "windows": float64(0), "ready": float64(0)},
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("exit requests = %v, want %v", got, want)

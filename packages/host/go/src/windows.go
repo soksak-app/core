@@ -715,7 +715,6 @@ func (h *Host) shouldQuit() bool {
 		return true
 	}
 	RecordAppEvent("exit_requested")
-	EmitExitRequest(quitEventType)
 	h.mu.Lock()
 	windows := make([]*Surfaces, 0, len(h.windows))
 	unready := make([]*Surfaces, 0)
@@ -727,8 +726,10 @@ func (h *Host) shouldQuit() bool {
 			unready = append(unready, s)
 		}
 	}
+	held, ready := len(h.windows), len(windows)
 	quitNow := h.quit.BeginRequest(len(windows))
 	h.mu.Unlock()
+	EmitExitRequest(held, ready, quitEventType)
 	for _, s := range windows {
 		s.Emit("project-close-request")
 	}
