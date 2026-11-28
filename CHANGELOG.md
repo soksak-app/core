@@ -5,6 +5,7 @@
 
 ## 2026-11-29
 - F1482: A page-wire refusal that a test passes over is kept by its wire, and the runtime checks the kept failures of every case that a file selected after the file's tests, so the file fails. The control file page-wire-refusal.control.mjs awaits its finish and fails with the check.
+- F1483: The Go host view test covers the refusal of `secretGet`, `secretSet` and `secretDelete` by name, and the host contract states that the Tauri and gpuikit hosts also check the calling webview in `secretGet`.
 - F1474: The page-wire start-mark tests compute the start case name of a recording as `start-<hash>`, the first eight hex digits of the SHA-256 of its steps and used variables, as the page-wire README states.
 - F1477: The declared renderer draws the rule lines of a section and its fix button, shared with the core section renderer through settings-rules.js. settings-declared-rules.test.mjs covers the declared workspace size section.
 - F1250-3-17-1: The mygo head draws the declared title of a core page and its declared description with <N> replaced by the catalog count, not literal titles. settings_browse_declared_test.go covers the declared title and description.

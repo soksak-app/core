@@ -32,13 +32,16 @@ func viewHostCallSurfaces(t *testing.T) *Surfaces {
 }
 
 // A plugin view may call only exposureReply through runtime.native.call, so the host refuses any other host call of a view on its own
-// side, with the text of the workbench page (docs/spec/host-contract.md#contract-cases, settings.secret.host-calls).
+// side, with the text of the workbench page (docs/spec/host-contract.md#contract-cases, settings.secret.host-calls). Each secret host
+// call is refused this way, so a view reads, writes and removes no secret.
 // contract: settings.secret.host-calls
-func TestAViewRefusesAHostCallOtherThanExposureReplyOnTheHostSide(t *testing.T) {
-	s := viewHostCallSurfaces(t)
-	err := s.ViewMessage("probe-surface", `{"message":{"sok":1,"id":8,"command":"runtime.native.call","params":{"name":"secretSet","payload":{"plugin":"probe","key":"token","value":"x"}}}}`)
-	if err == nil || !strings.Contains(err.Error(), "host call secretSet is not served to plugins") {
-		t.Fatalf("a view call of the host call secretSet answered %v; want the refusal host call secretSet is not served to plugins", err)
+func TestAViewRefusesEachSecretHostCallOnTheHostSide(t *testing.T) {
+	for _, name := range []string{"secretSet", "secretGet", "secretDelete"} {
+		s := viewHostCallSurfaces(t)
+		err := s.ViewMessage("probe-surface", `{"message":{"sok":1,"id":8,"command":"runtime.native.call","params":{"name":"`+name+`","payload":{"plugin":"probe","key":"token","value":"x"}}}}`)
+		if err == nil || !strings.Contains(err.Error(), "host call "+name+" is not served to plugins") {
+			t.Fatalf("a view call of the host call %s answered %v; want the refusal host call %s is not served to plugins", name, err, name)
+		}
 	}
 }
 

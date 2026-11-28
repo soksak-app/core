@@ -302,6 +302,17 @@ lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-rang
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F1483",
+    implementation: [
+      { file: "packages/host/go/src/documents.go", symbol: "var surfaceHostCalls = map[string]bool{" },
+    ],
+    tests: [
+      { file: "packages/host/go/src/view_host_call_test.go", id: "TestAViewRefusesEachSecretHostCallOnTheHostSide" },
+    ],
+    expected: "A view that sends a secret host call (secretSet, secretGet or secretDelete) through runtime.native.call is refused by name on the Go host.",
+    levels: ["unit"],
+  },
+  {
     id: "F1469",
     implementation: [
       { file: "packages/workbench/test/surface-view-path-keep.test.mjs", symbol: "let wire = selectPageWire(\"surface-view-path-keep\");" },
