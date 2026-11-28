@@ -47,11 +47,11 @@ test("the button 찾아보기 of the folder row is global", async () => {
   await ctx.run("core.settings-tab.scope", { scope: "common" });
 });
 
-test("the three sidebar widths take a press in project scope", async () => {
+test("the three sidebar widths are common only: disabled in project scope", async () => {
   await ctx.run("core.settings-tab.scope", { scope: "project" });
   await ctx.run("core.settings-tab.nav", { page: "workspace" });
   for (const key of ["sidebarMinWidth", "sidebarMaxWidth", "sidebarWidth"]) {
-    assert.equal((await controlOf(key)).disabled, false, `the width ${key} takes no press in project scope`);
+    assert.equal((await controlOf(key)).disabled, true, `the width ${key} takes a press in project scope`);
   }
   await ctx.run("core.settings-tab.scope", { scope: "common" });
 });

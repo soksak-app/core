@@ -735,7 +735,7 @@ Order 컴포넌트는 네 방향의 순서 목록을 카드 하나 안에 그린
 | `sidebarMaxWidth` | 최대 폭 | 480 | 200–800 | 카드 내부 사이드바의 가장 큰 폭 |
 | `sidebarWidth` | 처음 폭 | 190 | 80–800 | 카드 내부 사이드바의 처음 크기이며, 저장된 크기가 없는 창 사이드바의 축 방향 크기다. 왼쪽과 오른쪽 사이드바는 폭, 위와 아래 사이드바는 높이다 |
 
-각 값은 자기 범위의 정수이며, 그 범위는 위 표의 자기 슬라이더 범위다(`workbench.json`의 `layoutRanges`). 범위 밖의 저장된 값은 읽을 때 파일과 값을 밝히고 거부한다. 그런 값을 정하는 변경은 -32602(invalid params)로 실패하고 아무것도 바꾸지 않는다. 유효한 값들 사이의 관계는 저장되고 그려진다. 변경으로 `sidebarMinWidth`가 `sidebarWidth`보다 커지거나, `sidebarWidth`가 `sidebarMinWidth`와 `sidebarMaxWidth` 밖이 될 수 있다. 그러면 묶음은 줄을 보이고, 처음 폭이면 고치기 버튼도 보인다([페이지](#페이지)).
+각 값은 자기 범위의 정수이며, 그 범위는 위 표의 자기 슬라이더 범위다(`workbench.json`의 `layoutRanges`). 범위 밖의 저장된 값은 읽을 때 파일과 값을 밝히고 거부한다. 그런 값을 정하는 변경은 -32602(invalid params)로 실패하고 아무것도 바꾸지 않는다. 유효한 값들 사이의 관계는 저장되고 그려진다. 변경으로 `sidebarMinWidth`가 `sidebarWidth`보다 커지거나, `sidebarWidth`가 `sidebarMinWidth`와 `sidebarMaxWidth` 밖이 될 수 있다. 그러면 묶음은 줄을 보이고, 처음 폭이면 고치기 버튼도 보인다([페이지](#페이지)). 세 값은 전역 전용 설정이다. 프로젝트 범위에서는 그 행이 비활성이고 배지 `전역 전용`을 보인다([컨트롤의 범위](#컨트롤의-범위)).
 
 두 워크벤치가 읽는 배치 값은 `workbench.json`의 chrome metric 하나를 출처로 가진다. 카드 머리 `head-h`와 바닥 `foot-h`가 있다. 머리는 대상 검색의 탭 줄이기도 하다. 대상 검색 띠의 폭 `drop-band`와 여백 `drop-band-margin`이 있다([대상 검색](groups.ko.md#target-찾기)). 탭 줄 임계값 `tab-peek-w`, `tab-min-w`, `tab-grab-w`도 있다. 워크벤치 코드마다 값을 쓰면 값이 어긋나는 사본이 생기기 때문이다. 새 공간의 창 사이드바 크기는 `environment.json`의 `workspace.grid` 카드에서 온다. 설정 편집기의 라벨 열은 chrome metric `set-label-w`(72 point, 설정 디자인의 세트 편집기 라벨 열)다. mygo 워크벤치는 세트 편집기를 그리지 않으므로 이 값을 읽는 것은 웹 설정 페이지뿐이다.
 
