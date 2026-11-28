@@ -5,6 +5,7 @@
 
 ## 2026-11-28
 - F1217-18-9-10: 공유 primary 버튼은 강조색을 전부 채우고 글자와 아이콘을 강조 글자색으로 그린다. 닫힌 힌트의 열기 버튼은 기어가 있는 그 primary 버튼이다.
+- F1217-18-10-1: frame text 시험이 첫 줄 높이를 선언된 `chrome-h`인 38 point로 기대한다.
 - F1250-4-13-16: web 설정 탭이 mygo처럼 데이터 컴포넌트의 형식 밖 member를 가진 source 항목을 거부하고, 공유 source 거부 case가 데이터 컴포넌트마다 하나씩 둔다.
 - F1217-18-9-4: card 머리의 group 이름이 `fg2`로 그려진다.
 - F1316-48: mygo workbench layout lane가 settings_segment_box_test.go을(를) claim해 테스트 목록이 이를 센다.

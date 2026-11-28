@@ -36,7 +36,8 @@ test("the first-row height that the page prepares equals the --chrome-row of app
   for (const factor of TEXT_STEPS) {
     assert.equal(chromeRow(factor), cssRow(factor), `factor ${factor}`);
   }
-  assert.deepEqual([1, 1.25, 1.5, 3].map(chromeRow), [40, 45, 54, 108]);
+  // chrome-h is 38px (workbench.json) and chrome-row-h is 36px, so the first row is 38px at factor 1 and 36 x factor above it.
+  assert.deepEqual([1, 1.25, 1.5, 3].map(chromeRow), [38, 45, 54, 108]);
   for (const invalid of [0, -1, Number.NaN, Infinity, "1.5", null]) {
     assert.throws(() => chromeRow(invalid), /frame text factor .* is not a positive finite number/, String(invalid));
   }
