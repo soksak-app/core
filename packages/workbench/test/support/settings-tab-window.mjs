@@ -7,6 +7,20 @@ import { pageMemorySaver } from "./memory-saver.mjs";
 import { selectPageWire, startPage } from "@soksak/runtime";
 import { HostWorkspaceStore } from "../../host-store.js";
 
+/**
+ * The default case of a settings tab start: the case of the test, or, for a start that a module makes with no test context, the case of
+ * the test file that calls it, since the window of a module serves each test of its file.
+ */
+export function settingsStartCase(t) {
+  if (t) return `settings-start-${caseSlug(t.name)}`;
+  // The first frame of the call stack that names a test file is the test file that starts the window.
+  for (const frame of new Error().stack.split("\n")) {
+    const match = frame.match(/([^/\\\s(]+)\.test\.mjs:\d+/);
+    if (match) return `settings-start-${match[1]}`;
+  }
+  throw new Error("a settings tab start with no test context must run in a test file");
+}
+
 /** The file-name part of a test name: lower case words joined by hyphens, at most 80 characters. */
 function caseSlug(name) {
   return name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80).replace(/-+$/, "");
@@ -15,14 +29,14 @@ function caseSlug(name) {
 /**
  * Starts the window. setup(settings) runs before the settings store connects, so a test can declare plugin settings.
  * connect false leaves the settings store unconnected, for a test whose page-wire case answers the first host call itself.
- * wireCase names the page-wire case of the start. By default each test has its own case, settings-start-<test name>, so a test records its own
- * seed in its own start case; a window that no test context starts uses settings-start.
+ * wireCase names the page-wire case of the start. By default a test has its own case, settings-start-<test name>, so a test records its own
+ * seed in its own start case; a window that a module starts with no test context (t null) has the case settings-start-<test file name>.
  * A run case with the member start of its start case holds the calls that its test sends after the start.
  * setup may return {common, projects}, the stored snapshot of the window.
  * Returns {registry, core, settings, memory, run, status, control}.
  */
 export async function startSettingsTab(t, { setup = () => {}, connect = true, project = null, refuse = null, wireCase = null } = {}) {
-  const caseName = wireCase ?? (t ? `settings-start-${caseSlug(t.name)}` : "settings-start");
+  const caseName = wireCase ?? settingsStartCase(t);
   // The address names the project of the window, as the window of a project does.
   const url = project === null ? "http://localhost/" : `http://localhost/?project=${encodeURIComponent(project)}`;
   const dom = new JSDOM(readFileSync(new URL("../../index.html", import.meta.url), "utf8"), { url });
