@@ -5,6 +5,7 @@
 
 ## 2026-11-29
 - F1590: The pagewire Go tests declare their host contract cases, which the spec defines for the Go hosts.
+- F1334-8: A view request wakes the tests that wait for it when the request is recorded, so a wait with no pending step no longer depends on an unrelated event (`TestAViewRequestWakesTheWaitingTest`).
 - F1334-8: The recorded `core.grid` value of the status value cases follows the design `.ptabs` padding of the space strip (`space-tabs-pad-y`, 4px, #F1290-11-1-14), which moved the plane by 5 px.
 - F1589: The static host contract check lists the declared contract cases from the test sources and starts no cargo or build.
 - F1587: The Makefile recipe tests run rustup from the CARGO_HOME bin folder, where rustup is installed, and not by its bare name on PATH.

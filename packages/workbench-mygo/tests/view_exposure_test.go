@@ -77,6 +77,7 @@ func newViewRelayWith(t *testing.T, stored *surfaceHost, document string) *viewR
 			defer r.mu.Unlock()
 			if reply["surface"] == nil {
 				r.answers[reply["id"].(float64)] = reply
+				activity.wake()
 				return nil, nil
 			}
 			open := r.open[uint64(reply["id"].(float64))]
@@ -99,6 +100,8 @@ func newViewRelayWith(t *testing.T, stored *surfaceHost, document string) *viewR
 			r.requests = append(r.requests, request)
 			post := r.post
 			r.mu.Unlock()
+			// The recorded request is a state change that the waits of the test judge, so it wakes them as a change of activity does.
+			activity.wake()
 			return post(request)
 		},
 		"viewEvent": func(_ context.Context, argument json.RawMessage) (any, error) {
