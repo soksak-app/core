@@ -1,5 +1,6 @@
 // Set editing and layout value settings in the settings tab (docs/spec/settings.md).
 import test from "node:test";
+import { connectSettingsWithAppearance } from "./support/settings-connect.mjs";
 import assert from "node:assert/strict";
 import { changeRow, chooseLink, createSet, deleteSet, resolveSidebar, updateSet } from "../sidebar-sets.js";
 import { matchPlugins } from "../plugin-search.js";
@@ -53,14 +54,14 @@ test("a layout value outside its own range is rejected before anything changes",
   assert.throws(() => set({ sidebarWidth: 1.5 }, "common", "test"), /sidebarWidth/);
 });
 
-test("a relation between valid layout values is accepted, so the group can show its line", async () => {
+test("a relation between valid layout values is accepted, so the group can show its line", async (t) => {
   // The change applies the value to the document root and the store, which this test provides (see the menu-language test).
   const realDocument = globalThis.document;
   globalThis.document = { documentElement: { dataset: {}, style: { setProperty() {} } } };
   const memory = { common: {}, projects: [] };
   try {
     const { connectSettings, set: change, value } = await import("../settings.js?test=layout-relation");
-    await connectSettings({
+    await connectSettingsWithAppearance(t, connectSettings, {
       snapshot: async () => structuredClone(memory),
       settings: async (id, values) => {
         assert.equal(id, null, "common settings carry no project id");
@@ -75,7 +76,7 @@ test("a relation between valid layout values is accepted, so the group can show 
   }
 });
 
-test("the menu language follows the setting, the supported system tag, or the default", async () => {
+test("the menu language follows the setting, the supported system tag, or the default", async (t) => {
   // Applying a set writes the value to the document root and to the store. The test context has no document and no store, so
   // the test provides a minimal root and a memory store. With a query string, only this test uses its own copy of the module,
   // so it does not contaminate the module state of other tests (whether the store is connected).
@@ -84,7 +85,7 @@ test("the menu language follows the setting, the supported system tag, or the de
   const memory = { common: {}, projects: [] };
   try {
     const { MENU_LANGUAGES, connectSettings, menuLanguage, set: change, value } = await import("../settings.js?test=menu-language");
-    await connectSettings({
+    await connectSettingsWithAppearance(t, connectSettings, {
       snapshot: async () => structuredClone(memory),
       settings: async (id, values) => {
         assert.equal(id, null, "common settings carry no project id");

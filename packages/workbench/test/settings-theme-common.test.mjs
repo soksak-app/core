@@ -5,10 +5,11 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { JSDOM } from "jsdom";
 import { pageMemorySaver } from "./support/memory-saver.mjs";
+import { connectSettingsWithAppearance } from "./support/settings-connect.mjs";
 
 const THEME_KEYS = ["font", "gap", "mode", "radius", "size", "theme"];
 
-test("core.settings.theme without a scope writes the common scope while a project is selected", { timeout: 5000 }, async () => {
+test("core.settings.theme without a scope writes the common scope while a project is selected", { timeout: 5000 }, async (t) => {
   const markup = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   const dom = new JSDOM(markup, { url: "http://localhost/" });
   dom.window.matchMedia = (query) => ({ media: query, matches: true, addEventListener: () => {}, removeEventListener: () => {} });
@@ -19,7 +20,7 @@ test("core.settings.theme without a scope writes the common scope while a projec
   globalThis.addEventListener = dom.window.addEventListener.bind(dom.window);
   const memory = { common: {}, projects: [{ id: "prj-a", root: "/work/a", settings: {} }] };
   const { beginSettings, connectSettings } = await import("../settings.js");
-  await connectSettings({
+  await connectSettingsWithAppearance(t, connectSettings, {
     snapshot: async () => structuredClone(memory),
     settings: async (id, values) => {
       if (id) Object.assign(memory.projects.find((project) => project.id === id).settings, values);

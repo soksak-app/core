@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { JSDOM } from "jsdom";
+import { connectSettingsWithAppearance } from "./support/settings-connect.mjs";
 
 test("the gap setting is the distance between two adjacent cards", { timeout: 5000 }, async (t) => {
   const dom = new JSDOM(readFileSync(new URL("../index.html", import.meta.url), "utf8"), { url: "http://localhost/", pretendToBeVisual: true });
@@ -40,7 +41,7 @@ test("the gap setting is the distance between two adjacent cards", { timeout: 50
   registry.declare("core", JSON.parse(readFileSync(new URL("../exposure.json", import.meta.url), "utf8")).exposes);
   const memory = { common: {}, projects: [] };
   const settings = await import("../settings.js");
-  await settings.connectSettings({
+  await connectSettingsWithAppearance(t, settings.connectSettings, {
     snapshot: async () => structuredClone(memory),
     settings: async (id, values) => { memory.common = { ...memory.common, ...values }; },
     onChange: () => () => {},

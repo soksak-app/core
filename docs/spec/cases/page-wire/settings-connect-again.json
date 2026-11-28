@@ -1,0 +1,11 @@
+{
+  "name": "settings-connect-again",
+  "description": "A later connection of a settings store in the same process: the page reads the appearance of the system, and the log policy is not written again, because the page keeps the policy it wrote.",
+  "replay": false,
+  "reason": "The appearance is answered by the native host with a window, and the producers run no page connection of their own (docs/spec/cases/page-wire/README.md#producer-runs).",
+  "variables": {},
+  "steps": [
+    { "call": { "name": "appearance" } },
+    { "reply": { "result": { "mode": "light" } } }
+  ]
+}

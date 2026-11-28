@@ -1,0 +1,15 @@
+// Connects a settings store of a test through the page-wire cases of the connection (docs/spec/cases/page-wire/settings-connect.json and
+// settings-connect-again.json). Each case holds the appearance reply that the page reads at the connection. The page writes the log policy
+// once per process (packages/workbench/log-policy.js keeps the policy it wrote), so the first connection of a process plays the case with
+// the policy call and each later one plays the case without it. The case is selected until the test ends.
+import { selectPageWire } from "@soksak/runtime";
+
+let connections = 0;
+
+/** Connects the store with connectSettings while the case answers the calls of the page at the connection. */
+export async function connectSettingsWithAppearance(t, connectSettings, store) {
+  const wire = selectPageWire(connections === 0 ? "settings-connect" : "settings-connect-again");
+  connections += 1;
+  t.after(() => wire.finish());
+  await connectSettings(store);
+}
