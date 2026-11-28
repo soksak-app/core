@@ -104,6 +104,8 @@ function holdSurfaces(...entries) {
 
 /** The tab state store of the memory saver, which projects.initialise opens over the host store; the plugin fixture-unload declares surface.unload. */
 async function openTabStateStore() {
+  // Each test starts the project list of its own case from the state of a new window: an earlier test of this file leaves its projects.
+  projects.resetProjectList();
   await projects.initialise(new HostWorkspaceStore(host), (plugin) => (plugin === "fixture-unload" ? UNLOAD : false));
   wire.markStart();
   return projects.tabStateStore();
@@ -127,11 +129,13 @@ const declarations = probeExposes;
  * plugin declare the tab state; project places the start values of the view with that project, as the placement of the window does,
  * and opens the project store of the window over the case.
  */
-async function mountView(name, { id = "probe-surface", plugin = "probe", unload = false, project, regions = [], store: opensStore = false } = {}) {
+async function mountView(name, { id = "probe-surface", plugin = "probe", unload = false, project, regions = [], store: opensStore = false, workspace } = {}) {
   // The gate counts the refused events of every test of this file until a flush reports them. The drain reports the counts of the
   // earlier tests before this case is selected, so the case counts only its own events.
   await flushEvents();
   wire = selectPageWire(`view-calls-${name}`);
+  // A recording of a test that writes the project data answers the workspace patch from the workspace that the host holds (the case workspace).
+  if (workspace !== undefined) wire.seedWorkspace(structuredClone(workspace));
   const store = unload || project !== undefined || opensStore ? await openTabStateStore() : null;
   const dom = new JSDOM("<main><div id=slot></div></main>", { url: "http://localhost/" });
   globalThis.document = dom.window.document;
@@ -210,6 +214,11 @@ async function mountView(name, { id = "probe-surface", plugin = "probe", unload 
 
 // The project of the start values of a view: the project that the window shows, as the placement of the window names it.
 const START_PROJECT = { id: "p1", root: "/projects/p1" };
+// The stored workspace that the recording of the project data tests seeds: the project p1 of their snapshot reply in the shared case
+// view-calls-data-get-set (1d0e832fd).
+const P1_WORKSPACE = { projects: { format: 4, projects: [{ id: "p1", root: "/projects/p1", identity: "p1", title: "p1", color: "#fff", named: 1, activeSpaceId: "spc-p1", spaces: [{ id: "spc-p1", title: "SPACE1", layout: { state: { root: { card: "main" } } } }], settings: {} }] } };
+// The workspace of the dependency test: the note that the plugin other holds in the project p1 of the window.
+const DEPENDENCY_WORKSPACE = { projects: { format: 4, projects: [{ ...P1_WORKSPACE.projects.projects[0], plugins: { other: { note: { format: 1, value: "from other" } } } }] } };
 /** Plays the next change step of the case with the change that the test makes; the state must be the named one. */
 const playChange = (state, declared) => {
   const change = wire.change({ state, ...declared });
@@ -333,7 +342,7 @@ test("runtime.command.run refuses a surface that the window does not hold for th
 });
 
 test("runtime.data.get and runtime.data.set answer for the start project of the view", async () => {
-  const h = await mountView("data-get-set", { project: START_PROJECT });
+  const h = await mountView("data-get-set", { workspace: P1_WORKSPACE, project: START_PROJECT });
   const from = wire.calls.length;
   // runtime.data.get {key: "note"}, runtime.data.set {key: "note", value: "kept"}, runtime.data.get {key: "note"}
   assert.equal((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 1, command: "runtime.data.get", params: { key: "note" } } })).result, "default");
@@ -345,7 +354,7 @@ test("runtime.data.get and runtime.data.set answer for the start project of the 
 
 // contract: project-data.replace.requires-base
 test("runtime.data.replace answers for the start project of the view and requires its base", async () => {
-  const h = await mountView("data-replace", { project: START_PROJECT });
+  const h = await mountView("data-replace", { workspace: P1_WORKSPACE, project: START_PROJECT });
   const from = wire.calls.length;
   // runtime.data.replace {key: "note", base: "default", value: "kept"}, and the same without base
   assert.equal((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 1, command: "runtime.data.replace", params: { key: "note", base: "default", value: "kept" } } })).result, true);
@@ -357,7 +366,7 @@ test("runtime.data.replace answers for the start project of the view and require
 
 // contract: project-data.dependency.reads-and-follows
 test("runtime.data.get and runtime.data.on read and follow the project data of a dependency for the start project", async () => {
-  const h = await mountView("data-dependency", { project: START_PROJECT, plugin: "probe-reader" });
+  const h = await mountView("data-dependency", { workspace: DEPENDENCY_WORKSPACE, project: START_PROJECT, plugin: "probe-reader" });
   const from = wire.calls.length;
   // runtime.data.get {key: "note", plugin: "other"}, runtime.data.on {plugin: "other"}, and the change of the note of other that the window reads
   assert.equal((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe-reader", generation: 1, id: 1, command: "runtime.data.get", params: { key: "note", plugin: "other" } } })).result, "from other");
@@ -396,7 +405,7 @@ test("runtime.data calls refuse a view whose start values carry no project, and 
 
 // A view without a project subscribes too, since it follows the plugin keys of its plugin (docs/spec/plugins.md#plugin-data).
 test("runtime.data.on subscribes to the changes of the project data of the start project, and a view without a project subscribes to the plugin keys", async () => {
-  const h = await mountView("data-on", { project: START_PROJECT });
+  const h = await mountView("data-on", { workspace: P1_WORKSPACE, project: START_PROJECT });
   await h.mount("probe-surface-none", "probe", null);
   const from = wire.calls.length;
   // runtime.data.on, a write of the key note by the view, and runtime.data.on of a second view whose start values carry no project
