@@ -111,6 +111,7 @@ fn a_lease_of_a_surface_with_no_view_is_refused_with_the_retired_source_text() {
     );
 }
 
+// contract: sidecars.view-send.background-ticket-names-the-surface
 #[test]
 fn a_background_ticket_of_an_issued_view_source_names_the_surface() {
     let origins = super::ViewSourceOrigins::default();

@@ -140,6 +140,7 @@ fn invalid_json_closes_connection() {
 | `window.facts.activation-observation-declares-its-schema` | `host.window` 선언은 `activationObservation`에 `registered` `{"type": "boolean"}`과 `count` `{"type": "string", "pattern": "^(0\|[1-9][0-9]*)$"}` property를 준다. | all |
 | `window.facts.display-and-order` | `host.window` 은 `display` 와 `order` 를 네이티브 창 facts 가 주는 대로 알린다: 창의 display index 와, 화면에서 같은 level 창들 사이 창의 자리 `{index, count, otherInFront}` 이며, facts 가 알 수 없으면 각각 `null` 이다. | all |
 | `window.order.raise-and-lower` | 호스트는 `host.window.raise` 와 `host.window.lower` 를 빈 parameter 와 null 결과의 command 로 선언하고, 둘은 platform 을 거쳐 창의 네이티브 창 순서를 바꾼다. | all |
+| `sidecars.view-send.background-ticket-names-the-surface` | 발급된 view source의 background ticket은 surface와 viewSidecarSend를 이름으로 든 오류로 거부된다. | tauriv2, gpuikit only: 이 ticket은 Rust ViewSourceOrigins가 발급하며, 이 사례를 다루는 Go 시험은 없다 |
 | `sidecars.window-send.main-and-surface-callers-are-admitted` | window sidecar send의 거부 판정은 main webview, surface webview, plugin page 주소의 호출자를 허용한다. | tauriv2, gpuikit only: 이 호출자의 허용은 Rust documents 모듈이 정하며, 이 사례를 다루는 Go 시험은 없다 |
 | `view.reload.records-each-reloaded-view` | reload된 view마다 surface를 담은 `host.view.reloaded` record가 하나씩 기록된다. | wailsv3, mygo only: host.view.reloaded 기록을 읽는 시험은 Go view record 시험뿐이며, Rust 시험은 이 사례를 다루지 않는다 |
 | `documents.capture.without-window-is-an-error` | 창이 없는 document capture 호출은 `host call has no window` 오류로 거부된다. | wailsv3, mygo only: 창 없이 호출하는 시험은 Go host binding의 DocumentCapture뿐이다 |
