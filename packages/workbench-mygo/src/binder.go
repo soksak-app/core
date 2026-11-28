@@ -58,6 +58,16 @@ func (b *Binder) Press(c *ui.Context, name, command, item string, params any) ui
 	}), name)
 }
 
+// PressWith is Press with the parameters that params returns at the press, so a button sends what the page holds at that moment.
+func (b *Binder) PressWith(c *ui.Context, name, command, item string, params func() map[string]any) ui.Element {
+	return b.Bound(ui.ButtonBase(b.next(c, name, command, item, nil)).OnClick(func() {
+		if b.pointer != nil {
+			b.pointer.Click(name)
+		}
+		b.run(command, params())
+	}), name)
+}
+
 // PressOn creates a button without a look that runs the plugin command command with no parameter on surface, and gives it the element
 // name name, as a section action does (docs/spec/plugins.md#sections). A failure goes to the binder.
 func (b *Binder) PressOn(c *ui.Context, name, command, item, surface string) ui.Element {

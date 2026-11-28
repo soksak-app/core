@@ -6775,6 +6775,26 @@
         "many": true
       },
       {
+        "name": "core.settings-tab.secret",
+        "description": "The masked field of a secret setting row, bound to core.settings.secret.set on Enter with the typed text.",
+        "many": true
+      },
+      {
+        "name": "core.settings-tab.secret-set",
+        "description": "The set button of a secret setting row, bound to core.settings.secret.set with the typed text.",
+        "many": true
+      },
+      {
+        "name": "core.settings-tab.secret-clear",
+        "description": "The clear button of a secret setting row, bound to core.settings.secret.clear.",
+        "many": true
+      },
+      {
+        "name": "core.settings-tab.secret-state",
+        "description": "The badge of the stored state of a secret setting row: set or unset, never the value.",
+        "many": true
+      },
+      {
         "name": "core.settings-tab.badge",
         "description": "The badges of the menu items and the rows.",
         "many": true

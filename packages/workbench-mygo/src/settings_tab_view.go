@@ -156,14 +156,18 @@ type SettingsControl struct {
 	searchable bool // a field that runs its command for each change, as the plugin search does
 	// draft is the key of the text of a plugin Search in settingsTab.drafts, empty for the search of the menu (docs/spec/settings.md#declarations).
 	draft    string
-	tone     string           // the tone of a badge: ok, acc, warn, err or neutral (docs/spec/settings.md#controls)
-	setup    *setupRow        // the content of a row of the agent group
-	account  *accountRow      // the content of a row of the group Accounts
-	status   *statusLine      // the content of a row of a Status
-	iconOnly bool             // a button that draws its icon and no visible label; its label is its tip and its accessible name
-	mono     bool             // a text field of an address, which draws its text in the mono font
-	kbd      string           // the key text of the shortcut hint of a Search, or empty
-	browse   *SettingsControl // the button of a folder control, which chooses another folder
+	tone     string      // the tone of a badge: ok, acc, warn, err or neutral (docs/spec/settings.md#controls)
+	setup    *setupRow   // the content of a row of the agent group
+	account  *accountRow // the content of a row of the group Accounts
+	status   *statusLine // the content of a row of a Status
+	iconOnly bool        // a button that draws its icon and no visible label; its label is its tip and its accessible name
+	mono     bool        // a text field of an address, which draws its text in the mono font
+	// masked says that a text field hides what it holds, as the field of a secret setting does (docs/spec/settings.md#secret-settings).
+	masked bool
+	// draftValue says that a button sends the typed text of the field of its item as the value parameter, as the set button of a secret does.
+	draftValue bool
+	kbd        string           // the key text of the shortcut hint of a Search, or empty
+	browse     *SettingsControl // the button of a folder control, which chooses another folder
 	// strong says that a caption is a name in the text color at weight 600 and the control size, as the name of a set card (.set-set__head).
 	strong bool
 	// helpText says that a caption is the help text of a set card, drawn at the help size set-text-help in fg3 (.c-desc of the design).

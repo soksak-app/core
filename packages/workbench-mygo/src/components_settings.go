@@ -284,6 +284,20 @@ func (s *Shell) drawControl(c *ui.Context, control *SettingsControl, pane settin
 	}
 }
 
+// draftParams returns the parameters of a command that sends the typed text of the field of its item as value, and removes the draft from
+// the page, so the typed text is not kept after the command runs (docs/spec/settings.md#secret-settings).
+func (s *Shell) draftParams(control *SettingsControl) map[string]any {
+	w := &s.settingsTab
+	key := control.item()
+	params := make(map[string]any, len(control.Command.Params)+1)
+	for name, value := range control.Command.Params {
+		params[name] = value
+	}
+	params["value"] = w.drafts[key]
+	delete(w.drafts, key)
+	return params
+}
+
 // drawButton draws a button, the .ui-button of packages/workbench/app.css. A button that is on has the fill of a chosen chip.
 func (s *Shell) drawButton(c *ui.Context, control *SettingsControl, pane settingsPane) {
 	on := control.On != nil && *control.On
@@ -292,6 +306,8 @@ func (s *Shell) drawButton(c *ui.Context, control *SettingsControl, pane setting
 	var button ui.Element
 	if control.Command == nil {
 		button = s.exposedBox(c, control.Name, "", control.item()).Row().Role(ui.RoleButton)
+	} else if control.draftValue {
+		button = s.binder.PressWith(c, control.Name, control.Command.Name, control.item(), func() map[string]any { return s.draftParams(control) })
 	} else {
 		button = s.binder.Press(c, control.Name, control.Command.Name, control.item(), control.Command.Params)
 	}
@@ -1453,6 +1469,10 @@ func (s *Shell) drawTextControl(c *ui.Context, control *SettingsControl) {
 			// An address field draws its text in the mono font at set-text-sm (.set-input--mono).
 			field.Font(s.settingsMono()).FontSize(s.settingsText("set-text-sm"))
 		}
+		// A masked field hides what it holds: its text stays in the draft until Enter or its set button runs the command, never on blur.
+		if control.masked {
+			field = field.Password()
+		}
 		if field.Changed() {
 			w.drafts[key] = value
 			drafted = true
@@ -1465,7 +1485,7 @@ func (s *Shell) drawTextControl(c *ui.Context, control *SettingsControl) {
 				ui.Text(s.binder.Name(c, "core.settings-tab.text-error", key), message).Wrap().FontSize(s.textSmall()).TextColor(s.fieldErrorColor())
 			}
 		}
-		if drafted && (field.Submitted() || !field.Focused()) {
+		if drafted && (field.Submitted() || (!control.masked && !field.Focused())) {
 			// A value that the validate line rejects is not stored, as the web Text does: the draft stays with its line and no command runs
 			// (docs/spec/settings.md#controls).
 			if control.validate == nil || control.validate(value) == "" {
