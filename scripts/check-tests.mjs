@@ -3459,6 +3459,17 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1291-1",
+    implementation: [
+      { file: "packages/workbench-mygo/src/shell.go", symbol: "readMetrics" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/workbench-declaration.test.mjs", id: "every chrome metric is a CSS value that a stylesheet or a module of the workbench reads, and every metric that a stylesheet reads is declared" },
+    ],
+    expected: "Every chrome metric of workbench.json is read by a stylesheet or a module of the web workbench.",
+    levels: ["unit"],
+  },
+  {
     id: "F1250-4-17",
     implementation: [
       { file: "packages/workbench/settings-controls.js", symbol: "choice" },

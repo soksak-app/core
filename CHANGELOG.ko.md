@@ -5,6 +5,7 @@
 
 ## 2026-11-28
 - F1304: 상위 row를 닫는다. 대기 대상 F1304-2는 어떤 row나 branch에도 없고, 하위 row는 모두 [o]다.
+- F1291-1: chrome metric select-arrow-inset과 select-arrow-room을 지운다. Select가 native select 상자를 대신한 뒤 어느 host도 이 값으로 그리지 않는다.
 - F1250-6-1: `settingDeclarations`가 설정 이름의 평면 맵을 로드에서 거부하며, 플러그인과 제거된 평면 형식을 이름으로 가리키는 오류를 보인다. 다른 reader와 같으며, 웹 host가 평면 맵을 오류 없이 읽지 않는다.
 - F1337: series에 없던 단위의 행을 완료한다. 각 자식은 완료되었거나 이유와 함께 닫혔다.
 - F1250-4-17: web 설정 탭의 모든 select는 컴포넌트 세트의 Select다. 네 개 이상의 값을 가진 choice, 변 link의 set, 찾아보기의 정렬, 새 계정의 종류는 더 이상 native select 요소를 그리지 않는다.

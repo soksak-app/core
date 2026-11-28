@@ -5,6 +5,7 @@
 
 ## 2026-11-28
 - F1304: The parent row closes: its wait named F1304-2, which no row or branch holds, and its children are [o].
+- F1291-1: The chrome metrics select-arrow-inset and select-arrow-room are removed, since no host draws with them after the Select replaced the native select box.
 - F1250-6-1: `settingDeclarations` refuses a flat map of setting names at load with the error that names the plugin and the removed flat form, as the other readers do; the web host no longer reads a flat map without an error.
 - F1337: The row of the units that the series lacked is complete: each child is complete or closed with its reason.
 - F1250-4-17: Every select of the web settings tab is the Select of the component set: a choice of four or more values, the set of a side link, the sort of Browse and the kind of a new account no longer draw a native select element.

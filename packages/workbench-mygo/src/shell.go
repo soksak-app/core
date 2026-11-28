@@ -107,7 +107,7 @@ func lineBox(size, multiple float32) float32 {
 type metrics struct {
 	// The project column (.project-column of packages/workbench).
 	space1, space2, space3, space4,
-	fieldPadY, selectArrowRoom, selectArrowInset,
+	fieldPadY,
 	lineHeight, lineHeightTight, projectColumnW, projectColumnGap, projectColumnPad, projectTabH, projectTabPad, projectTabXInset, projectTabAddH,
 	statusbarText, barTabRootPad, barTabRootW, barTabRootH, dropMix, dropBorder, dropBand, dropBandMargin, groupFocusFade, tabDraggingOpacity, actStroke, brandGap, brandLogoAtBase, chromeH, chromeRowH, spaceGap, spacePad, chromeGap, statusbarPad, statusbarGap, barGap, barXPad, barXOpacity, barAddText, barAddPad, textControlAtBase, textCaptionAtBase, orderBadgeAtBase, sidebarHeadAtBase, sidebarHeadDescAtBase, sidebarSectionAtBase, chipMix, chipHoverMix, chipOnMix, projectTabMix float32
 	projectChipH, projectChipPad float32
@@ -207,7 +207,7 @@ func readMetrics(declared *Declarations) (metrics, error) {
 		}
 	}
 	for name, into := range map[string]*float32{"space-1": &m.space1, "space-2": &m.space2, "space-3": &m.space3, "space-4": &m.space4,
-		"field-pad-y": &m.fieldPadY, "select-arrow-room": &m.selectArrowRoom, "select-arrow-inset": &m.selectArrowInset} {
+		"field-pad-y": &m.fieldPadY} {
 		read(name, into)
 	}
 	read("line-height", &m.lineHeight)
