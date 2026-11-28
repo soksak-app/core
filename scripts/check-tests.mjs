@@ -657,6 +657,18 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1429-1",
+    implementation: [
+      { file: "packages/host/rust/src/source_origins.rs", symbol: "pub(crate) fn background_ticket(" },
+    ],
+    tests: [
+      { file: "packages/host/rust/src/source_origins_test.rs", id: "a_background_ticket_of_an_issued_view_source_names_the_surface" },
+      { file: "packages/host/rust/src/window_sidecar_answer_test.rs", id: "a_window_send_to_a_mounted_surface_names_the_view_send" },
+    ],
+    expected: "The Rust host refuses a background send to a surface whose view source is issued with the spec text `surface <surface> requires viewSidecarSend with its original source generation`, and a held view of the surface is refused by the same check.",
+    levels: ["unit"],
+  },
+  {
     id: "F1427",
     implementation: [
       { file: "packages/plugin-api/test/view-host.test.mjs", symbol: "const WORKBENCH_LISTENS = new Set(" },

@@ -180,10 +180,9 @@ fn a_window_send_to_a_mounted_surface_names_the_view_send() {
     )
     .err();
     sidecars.stop();
+    // mount issues the view source of the surface as well, and the issued source is checked first (sidecars.md).
     assert_eq!(
         refused.as_deref(),
-        Some(
-            "mounted surface probe-surface requires viewSidecarSend with its original source generation"
-        )
+        Some("surface probe-surface requires viewSidecarSend with its original source generation")
     );
 }

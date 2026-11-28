@@ -110,3 +110,14 @@ fn a_lease_of_a_surface_with_no_view_is_refused_with_the_retired_source_text() {
         "view source not-mounted-surface generation 1 is retired"
     );
 }
+
+#[test]
+fn a_background_ticket_of_an_issued_view_source_names_the_surface() {
+    let origins = super::ViewSourceOrigins::default();
+    origins.issue_view("probe-surface").unwrap();
+    let error = origins.background_ticket("probe-surface").err();
+    assert_eq!(
+        error.as_deref(),
+        Some("surface probe-surface requires viewSidecarSend with its original source generation")
+    );
+}

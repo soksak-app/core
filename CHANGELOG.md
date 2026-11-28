@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-28
+- F1429-1: The Rust host names a background send to a surface with an issued view source with the spec text `surface <surface> requires viewSidecarSend with its original source generation`, the text the Go host already uses.
 - F1426-1: The page-wire case `view-calls-start-listen` composes `settings-start` and listens to `view-call` among its own steps, so the view replay skips that listen through `WORKBENCH_LISTENS` (F1427) without depending on `view-events-settings` or the batch of F1426.
 - F1428: The view wire matches the `runtime.log` calls of a view in their own stream again: the view-wire shape names the writer actions `clock` and `batch`, and `createWire` refuses a shape that names a log stream without its actions.
 - F1427: The view replay of the page-wire cases skips the listen steps of `appearance` and `view-call`, which the workbench page registers for itself, so `view-events-settings` replays through the plugin gate.
