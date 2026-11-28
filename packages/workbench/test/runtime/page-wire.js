@@ -29,7 +29,7 @@ export const SHAPE = {
   logName: "log",
   logActions: ["clock", "batch"],
   // The fields that the page measures: a case holds the marker there, and the reader matches any non-negative number.
-  measuredFields: ["micros", "us"],
+  measuredFields: ["micros", "us", "lastOpened"],
   // The replies that a recording (PAGE_WIRE_RECORD=<case name>) answers with for a call that the recorded case holds no reply for.
   get recordReplies() {
     return (process.env.PAGE_WIRE_RECORD ?? "") !== "" ? knownReplies() : {};

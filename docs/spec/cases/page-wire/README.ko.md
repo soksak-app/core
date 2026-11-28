@@ -63,7 +63,9 @@ workbench 테스트 runtime(`packages/workbench/test/runtime/page-wire.js`이며
 - 기록(`PAGE_WIRE_RECORD=<case 이름>`)은 page가 실행마다 만드는 식별자, 즉 operation 식별자 `p<uuid>.<sequence>`나 document의 식별자 `<uuid>`를 page 변수 `generated-<n>`(예시 값 포함)으로 적어, case가 한 실행의 값을 담지 않게 한다. 기록은 시작 case가 재생하는 step을 쓰지 않으며, 그 `finish()`는 자기가 남긴 failure만 검사한다.
 - 기록(`PAGE_WIRE_RECORD=<case 이름>`)은 그 이름의 case만 쓴다. 실행의 다른 case는 자기 steps로 재생하므로, 여러 case를 여는 test 파일도 그중 하나를 기록할 수 있다. 기록은 호출에 대해 같은 호출 이름과 구분자의 reply를 case가 기록한 것으로만 준다. 구분자는 payload의 `action`이고, action이 없으면 payload의 `kind`이므로, `workspace`의 설정 쓰기는 snapshot의 reply가 아니라 같은 kind의 held reply를 받는다.
 - page 변수 이름이 `generated-<n>`이면 재생에서 식별자의 첫 값에 묶이며, 그 뒤의 모든 호출에서 같은 값이어야 한다. 기록은 page가 실행마다 만드는 식별자를 예시 값과 함께 그런 변수로 적는다. 식별자는 operation이면 `p<uuid>.<sequence>`, document이면 `<uuid>`다.
-- 측정 필드는 page가 기간으로 재는 필드다. 필드는 reader의 `measuredFields`(`micros`와 `us`)가 나열한다. case는 그 필드에 표식 `<measured>`를 담으며, reader는 그 자리에 음이 아닌 유한한 수를 모두 받아들이므로 case가 한 실행의 값을 담지 않는다. 기록은 측정된 수 자리에 표식을 적는다.
+- 측정 필드는 실행이 만드는 값을 담는 필드다. page가 기간으로 재는 값(`micros`, `us`)이나 실행이 쓰는 시각(`lastOpened`, `workspace` patch가 쓰는 마지막 열림 시각)이다. 필드는 reader의 `measuredFields`가 나열한다. case는 그 필드에 표식 `<measured>`를 담으며, reader는 그 자리에 음이 아닌 유한한 수를 모두 받아들이므로 case가 한 실행의 값을 담지 않는다. 기록은 측정된 수 자리에 표식을 적는다.
+- case가 작성한 held 응답(`"held": true`)은 case가 단언하는 내용의 일부이므로, 기록은 case의 작성된 held step을 그대로 두고 나머지 step만 기록한다.
+- 기록된 `setTheme` payload의 theme token은 page가 고른 theme의 token과 같아야 한다. 고른 theme은 마지막으로 기록된 설정 값의 theme이며, `workspace` 설정 쓰기의 `patch.theme` 또는 snapshot 응답의 `result.theme`이다. 그런 값이 기록되지 않았으면 선언된 기본값(`settings.defaults.theme`)이 고른 theme이다. theme의 scheme은 token을 고르는 데 쓰지 않는다.
 
 ## Producer 실행
 
