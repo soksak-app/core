@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1250-3-17-1: The mygo head draws the declared title of a core page and its declared description with <N> replaced by the catalog count, not literal titles. settings_browse_declared_test.go covers the declared title and description.
 - F1464: The macOS drawing module and the run-loop helper of the Rust surface tests are declared in `support/platform/platform.rs`, not in each test file, so the operating-system condition stays in the platform directory.
 - F1457: GPUI adapter는 secret host call `secret_set`, `secret_get`, `secret_delete`를 Tauri host와 같이 응답하고, 그 runtime은 `secretSet`, `secretGet`, `secretDelete`를 이에 연결하므로 `settings.secret.host-calls`가 gpuikit에서 성립한다.
 - F1250-3-19: Core rows dispatch on the declared component, not on a derived form, and the debug row runs the command of its declared Toggle. settings-debug-switch.test.mjs builds its row from the declaration.

@@ -2,6 +2,8 @@ package workbench
 
 import (
 	"fmt"
+	"strconv"
+	"strings"
 )
 
 // The pages of the settings tab (docs/spec/settings.md#pages). Each builder adds the groups of one page in document order. A builder
@@ -95,11 +97,15 @@ func (s *Shell) settingsPageTitle() string {
 	switch w.page {
 	case "plugin":
 		return w.chosen
-	case "installed":
-		// The head titles of the plugin list pages are the titles of the design, which differ from their menu names (docs/spec/settings.md#installed).
-		return "설치된 플러그인"
-	case "browse":
-		return "플러그인 찾아보기"
+	}
+	// The head of a core page shows its declared title, which can differ from its menu name (docs/spec/settings.md#page-head).
+	head, ok, err := s.settings.Catalog.pageHead(w.page)
+	if err != nil {
+		s.errors.Show("settings title", err.Error(), "")
+		return ""
+	}
+	if ok && head.Title != "" {
+		return head.Title
 	}
 	page, err := s.settings.Catalog.menuPageOf(w.page)
 	if err != nil {
@@ -112,11 +118,17 @@ func (s *Shell) settingsPageTitle() string {
 // settingsPageDescription is the description of the page head: on Browse the description of the design with the catalog count, and on
 // another page its declared description, or empty for a page that the declaration does not name (docs/spec/settings.md#page-head).
 func (s *Shell) settingsPageDescription() string {
-	if s.settingsTab.page == "browse" {
-		catalog, _, _ := s.browseMatches()
-		return fmt.Sprintf("카탈로그 %d개. 분류를 고르고, 하나를 누르면 설치 전에 자세히 본다.", len(catalog))
+	head, ok, err := s.settings.Catalog.pageHead(s.settingsTab.page)
+	if err != nil {
+		s.errors.Show("settings description", err.Error(), "")
+		return ""
 	}
-	return s.settings.Catalog.Rows.pageDescription(s.settingsTab.page)
+	if !ok {
+		return ""
+	}
+	// <N> is the catalog count, which the declared description of Browse names (docs/spec/settings.md#page-head).
+	catalog, _, _ := s.browseMatches()
+	return strings.ReplaceAll(head.Description, "<N>", strconv.Itoa(len(catalog)))
 }
 
 // buildInstalled builds Installed from its declaration: the PluginHead and InstalledList items of its section

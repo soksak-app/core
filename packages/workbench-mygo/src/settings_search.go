@@ -45,9 +45,10 @@ type declaredRow struct {
 	Description string
 }
 
-// declaredPageHead is the menu part of a settingsPages entry: its label, description and declared icon. Its sections are not read here.
+// declaredPageHead is the head part of a settingsPages entry: its title, label, description and declared icon. Its sections are not read here.
 type declaredPageHead struct {
 	ID          string `json:"id"`
+	Title       string `json:"title"`
 	Label       string `json:"label"`
 	Description string `json:"description"`
 	Icon        string `json:"icon"`
