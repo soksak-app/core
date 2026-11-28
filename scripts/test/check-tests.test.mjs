@@ -725,3 +725,33 @@ test("a host or sok test of every platform declares only cases of the contract t
 test("a specification without the section of workbench cases fails", () => {
   assert.deepEqual(auditWorkbenchCases("## Contract cases\n", []), ["docs/spec/host-contract.md has no \"Workbench cases\" section"]);
 });
+
+test("a path in an unmerged index is listed once by the repository inventory", () => {
+  const dir = mkdtempSync(join(tmpdir(), "soksak-inventory-conflict-"));
+  try {
+    const git = (...args) => {
+      const result = spawnSync("git", ["-c", "commit.gpgsign=false", ...args], { cwd: dir, encoding: "utf8" });
+      return result;
+    };
+    const run = (...args) => {
+      const result = git(...args);
+      assert.equal(result.status, 0, result.stderr);
+    };
+    run("init", "-q", "-b", "main");
+    run("config", "user.email", "inventory@example.invalid");
+    run("config", "user.name", "inventory");
+    writeFileSync(join(dir, "a.txt"), "base\n");
+    run("add", "a.txt");
+    run("commit", "-q", "-m", "base");
+    run("checkout", "-q", "-b", "side");
+    writeFileSync(join(dir, "a.txt"), "side\n");
+    run("commit", "-q", "-am", "side");
+    run("checkout", "-q", "main");
+    writeFileSync(join(dir, "a.txt"), "main\n");
+    run("commit", "-q", "-am", "main");
+    assert.notEqual(git("merge", "side").status, 0, "the merge must leave a.txt in conflict");
+    assert.deepEqual(repositoryFiles(`${dir}/`).filter((file) => file === "a.txt"), ["a.txt"]);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

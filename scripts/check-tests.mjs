@@ -324,6 +324,31 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1438",
+    implementation: [
+      { file: "scripts/check-tests.mjs", symbol: "function repositoryFiles(root = ROOT) {" },
+    ],
+    tests: [
+      { file: "scripts/test/check-tests.test.mjs", id: "a path in an unmerged index is listed once by the repository inventory" },
+    ],
+    expected: "The repository inventory lists each path once, including a path in an unmerged index.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1385",
+    implementation: [
+      { file: "packages/host/go/src/installed.go", symbol: "plugin %s: grants must be an array" },
+      { file: "packages/host/rust/src/installed.rs", symbol: "grants must be an array" },
+      { file: "docs/spec/sidecars.md", symbol: "## Folder grant" },
+    ],
+    tests: [
+      { file: "packages/host/go/tests/installed_grants_test.go", id: "TestInstalledGrantsRefusesTheGrantsThatAreNotServableOrNotWellFormed" },
+      { file: "packages/host/rust/tests/installed_grants_test.rs", id: "installed_grants_refuses_the_grants_that_are_not_servable_or_not_well_formed" },
+    ],
+    expected: "The manifest readers refuse the grants that a sidecar cannot serve, and the spec states the folder grant contract.",
+    levels: ["unit"],
+  },
+  {
     id: "F1290-11-1-13",
     implementation: [
       { file: "packages/workbench/app.css", symbol: "border-bottom:var(--bw) solid var(--line)}" },
@@ -20969,11 +20994,14 @@ export function auditLanguageCaseCounts(cases, readText) {
   return errors;
 }
 
-function repositoryFiles() {
-  return execFileSync("git", ["ls-files", "--cached", "--others", "--exclude-standard", "-z"], {
-    cwd: ROOT,
+// git ls-files prints a path once per index stage, so a path in an unmerged index (a conflict) is listed three times.
+// Each path is kept once, so the inventory counts each file once.
+function repositoryFiles(root = ROOT) {
+  const listed = execFileSync("git", ["ls-files", "--cached", "--others", "--exclude-standard", "-z"], {
+    cwd: root,
     encoding: "utf8",
-  }).split("\0").filter((file) => file && existsSync(`${ROOT}${file}`));
+  }).split("\0").filter((file) => file && existsSync(`${root}${file}`));
+  return [...new Set(listed)];
 }
 
 // Only the patterns *, **, and ? that declarations use are expanded.
