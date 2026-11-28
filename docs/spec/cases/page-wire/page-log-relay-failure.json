@@ -81,7 +81,7 @@
               "event": "workbench.log.dropped",
               "fields": {
                 "count": 1,
-                "bytes": 113,
+                "bytes": 49,
                 "reason": "the host refused the batch"
               }
             },
