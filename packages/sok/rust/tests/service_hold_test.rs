@@ -14,6 +14,7 @@ mod folder;
 mod package_release;
 
 use folder::Folder;
+use soksak_sok::release_server;
 
 const SIDECAR: &str = "@scope/sidecar-worker";
 
@@ -127,13 +128,14 @@ fn held_registry(versions: &[&str]) -> Registry {
         work.push(sidecar);
     }
     let dir = Folder::new("plugins");
+    let owner = release_server::register(dir.path());
     let plugin_entry = format!(
         r#"{{"id": "probe", "package": "@scope/plugin-probe", "name": "Probe", "description": "검사용 plugin.",
-        "license": "MIT", "repository": "https://example.invalid/probe", "versions": [{}]}}"#,
+        "license": "MIT", "repository": "https://github.com/{owner}/probe", "versions": [{}]}}"#,
         entries.join(",")
     );
     let sidecar_entry = format!(
-        r#"{{"name": "{SIDECAR}", "repository": "https://example.invalid/worker", "versions": [{}]}}"#,
+        r#"{{"name": "{SIDECAR}", "repository": "https://github.com/{owner}/worker", "versions": [{}]}}"#,
         sidecars.join(",")
     );
     write_tree(

@@ -584,6 +584,13 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1499",
+    expected: "The registry fixtures of the sok plugin and service tests register their registry folder with the release server of soksak-sok and name https://github.com/<owner>/<repo> repositories, so the registry build and the installer accept them, and the index format error names format 4.",
+    implementation: [{ file: "packages/sok/rust/tests/plugins_test.rs", symbol: "let owner = release_server::register(dir.path());" }],
+    tests: [{ file: "packages/sok/rust/tests/plugins_test.rs", id: "plugin_install_extracts_checked_releases_and_records_the_state" }],
+    levels: ["unit"],
+  },
+  {
     id: "F1480",
     expected: "The release server of the Rust tests is the release_server item of soksak-sok, built only by the release-server-fixture feature, which the dev-dependencies of soksak-host and soksak-sok enable, so the host plugin tests serve their registries through the crate and read no path of another package.",
     implementation: [{ file: "packages/sok/rust/src/release_server.rs", symbol: "pub fn register(dir: &Path) -> String {" }],

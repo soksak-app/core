@@ -114,6 +114,7 @@
 - F1456: Go와 Rust page-wire producer가 `start` member로 case를 조합한다. start의 steps가 case의 steps보다 먼저 재생되며, 잘못된 start는 page-wire reader의 텍스트로 거부한다. start를 가진 네 case가 이제 재생된다.
 - F1470: Rust host plugin fixture가 `https://github.com/<owner>/<repo>` 형식의 registry repository를 쓰고 sok 테스트 release 서버로 제공되며, 각 manifest에 maker를 준다. 그래서 열여섯 plugin operation 테스트가 실행된다.
 - F1480: Rust 테스트의 release 서버는 `soksak-sok`의 `release_server` 항목이며, dev-dependencies가 켜는 `release-server-fixture` feature로만 빌드된다. 그래서 host plugin 테스트가 다른 패키지의 경로를 더 이상 읽지 않는다.
+- F1499: sok plugin과 service 테스트 fixture는 release 서버가 응답하는 `https://github.com/<owner>/<repo>` repository를 쓰고, index format 오류 테스트는 format 4를 기대한다. 그래서 테스트 열일곱 개가 실행된다.
 - F1429-2: Rust host는 view webview에서 오는 window `sidecarSend`를 `view sidecar sends require their original source generation`로 거부한다. Go host가 쓰는 문구다.
 - F1433: mygo 설정 테스트는 F1313-8이 선언한 mode의 Select를 검증하고, 세그먼트 테스트는 페이지의 두 값 Segmented인 focusInd를 쓴다. 렌더 필드 테스트는 selection과 글리프 색이 동률이라 가장 많은 색 대신 샘플에 selection 색이 있는지 검사한다.
 - F1429-3: spec에 view webview의 `sidecarSend` 거부 문구 `view sidecar sends require their original source generation`를 명시했고, Go 테스트가 그 문구를 고정한다.

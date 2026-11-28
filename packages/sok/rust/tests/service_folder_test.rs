@@ -10,6 +10,7 @@ mod folder;
 mod package_release;
 
 use folder::Folder;
+use soksak_sok::release_server;
 
 fn run(args: &[&str]) -> (i32, String, String) {
     let args: Vec<String> = args.iter().map(|arg| arg.to_string()).collect();
@@ -57,6 +58,7 @@ fn service_folder_registry(persistent: &[&str]) -> Registry {
     let platform = soksak_sok::current_platform().expect("platform");
     let releases = Folder::new("plugins");
     let dir = Folder::new("plugins");
+    let owner = release_server::register(dir.path());
     let mut work = vec![];
     let mut files = vec![(
         "revoked.json".to_string(),
@@ -88,7 +90,7 @@ fn service_folder_registry(persistent: &[&str]) -> Registry {
             format!("plugins/{id}.json"),
             format!(
                 r#"{{"id": "{id}", "package": "@scope/plugin-{id}", "name": "Probe", "description": "검사용 plugin.",
-                "license": "MIT", "repository": "https://example.invalid/{id}", "versions": [{{"version": "1.0.0",
+                "license": "MIT", "repository": "https://github.com/{owner}/{id}", "versions": [{{"version": "1.0.0",
                 "release": {{"url": "file://{}", "sha256": "{}"}}, "engines": {{"soksak": "^0.0.2"}},
                 "sidecars": {{"{sidecar}": "^0.1.0"}}}}]}}"#,
                 packed["release"].as_str().unwrap(),
@@ -123,7 +125,7 @@ fn service_folder_registry(persistent: &[&str]) -> Registry {
         files.push((
             format!("sidecars/scope-sidecar-{id}.json"),
             format!(
-                r#"{{"name": "{sidecar}", "repository": "https://example.invalid/{id}", "versions": [{{"version": "0.1.0",
+                r#"{{"name": "{sidecar}", "repository": "https://github.com/{owner}/{id}", "versions": [{{"version": "0.1.0",
                 "protocol": 1, "releases": {{"{platform}": {{"url": "file://{}", "sha256": "{}"}}}}}}]}}"#,
                 released["release"].as_str().unwrap(),
                 released["sha256"].as_str().unwrap()

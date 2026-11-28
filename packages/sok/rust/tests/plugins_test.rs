@@ -13,6 +13,7 @@ mod folder;
 mod package_release;
 
 use folder::Folder;
+use soksak_sok::release_server;
 
 fn run(args: &[&str]) -> (i32, String, String) {
     let args: Vec<String> = args.iter().map(|arg| arg.to_string()).collect();
@@ -125,13 +126,14 @@ fn plugin_versions_for(core: &str, versions: &[&str]) -> Registry {
     );
     let released = package_release::pack(sidecar.path(), releases.path());
     let dir = Folder::new("plugins");
+    let owner = release_server::register(dir.path());
     let plugin_entry = format!(
         r#"{{"id": "probe", "package": "@scope/plugin-probe", "name": "Probe", "description": "검사용 plugin.",
-        "license": "MIT", "repository": "https://example.invalid/probe", "versions": [{}]}}"#,
+        "license": "MIT", "repository": "https://github.com/{owner}/probe", "versions": [{}]}}"#,
         entries.join(",")
     );
     let sidecar_entry = format!(
-        r#"{{"name": "@scope/sidecar-worker", "repository": "https://example.invalid/worker",
+        r#"{{"name": "@scope/sidecar-worker", "repository": "https://github.com/{owner}/worker",
         "versions": [{{"version": "0.1.0", "protocol": 1, "releases": {{"{platform}":
         {{"url": "file://{}", "sha256": "{}"}}}}}}]}}"#,
         released["release"].as_str().unwrap(),
@@ -1069,6 +1071,8 @@ fn category_plugin(
 /// that start with @scope/sidecar-.
 fn dependency_registry(versions: &[Dependent]) -> Registry {
     let platform = soksak_sok::current_platform().expect("platform");
+    let registry = Folder::new("plugins");
+    let owner = release_server::register(registry.path());
     let releases = Folder::new("plugins");
     let mut work = vec![];
     let mut plugins: BTreeMap<&str, Value> = BTreeMap::new();
@@ -1108,7 +1112,7 @@ fn dependency_registry(versions: &[Dependent]) -> Registry {
         let entry = plugins.entry(item.id).or_insert_with(|| {
             json!({"id": item.id, "package": format!("@scope/plugin-{}", item.id), "name": item.id,
                 "description": "검사용 plugin.", "license": "MIT",
-                "repository": format!("https://example.invalid/{}", item.id), "versions": []})
+                "repository": format!("https://github.com/{owner}/{}", item.id), "versions": []})
         });
         entry["versions"].as_array_mut().unwrap().push(json!({"version": item.version,
             "release": {"url": format!("file://{}", result["release"].as_str().unwrap()), "sha256": result["sha256"]},
@@ -1131,7 +1135,7 @@ fn dependency_registry(versions: &[Dependent]) -> Registry {
         ],
     );
     let released = package_release::pack(sidecar.path(), releases.path());
-    let worker = json!({"name": "@scope/sidecar-worker", "repository": "https://example.invalid/worker",
+    let worker = json!({"name": "@scope/sidecar-worker", "repository": format!("https://github.com/{owner}/worker"),
         "versions": [{"version": "0.1.0", "protocol": 1, "releases": {platform.as_str():
         {"url": format!("file://{}", released["release"].as_str().unwrap()), "sha256": released["sha256"]}}}]});
     let revoked = json!({"plugins": [], "sidecars": []});
@@ -1179,11 +1183,13 @@ fn dependency_registry(versions: &[Dependent]) -> Registry {
         .iter()
         .map(|(name, content)| (name.as_str(), content.as_str()))
         .collect();
-    let dir = Folder::new("plugins");
-    write_tree(dir.path(), &files);
+    write_tree(registry.path(), &files);
     work.push(releases);
     work.push(sidecar);
-    Registry { dir, _work: work }
+    Registry {
+        dir: registry,
+        _work: work,
+    }
 }
 
 /// Makes the configuration directory use the index.json of the registry folder.
@@ -1531,8 +1537,9 @@ fn mismatched_index() -> Registry {
     );
     let result = package_release::pack(dir.path(), releases.path());
     let index = Folder::new("plugins");
+    let owner = release_server::register(index.path());
     let plugin = json!({"id": "probe", "package": "@scope/plugin-probe", "name": "Probe",
-        "description": "검사용 plugin.", "license": "MIT", "repository": "https://example.invalid/probe", "maker": "soksak", "categories": [], "updated": "2026-11-28", "installs": 7,
+        "description": "검사용 plugin.", "license": "MIT", "repository": format!("https://github.com/{owner}/probe"), "maker": "soksak", "categories": [], "updated": "2026-11-28", "installs": 7,
         "versions": [{"version": "0.2.0",
             "release": {"url": format!("file://{}", result["release"].as_str().unwrap()), "sha256": result["sha256"]},
             "engines": {"soksak": "^0.0.2"}, "sidecars": {}, "plugins": {}}]});
@@ -1593,8 +1600,9 @@ fn read_installed_refuses_a_plugin_whose_plugin_id_differs() {
 /// is not read: the test extracts its folder first, so installation reads its plugin.json.
 fn schema_outside_subset_index() -> Registry {
     let dir = Folder::new("plugins");
+    let owner = release_server::register(dir.path());
     let plugin = json!({"id": "probe", "package": "@scope/plugin-probe", "name": "Probe",
-        "description": "검사용 plugin.", "license": "MIT", "repository": "https://example.invalid/probe", "maker": "soksak", "categories": [], "updated": "2026-11-28", "installs": 7,
+        "description": "검사용 plugin.", "license": "MIT", "repository": format!("https://github.com/{owner}/probe"), "maker": "soksak", "categories": [], "updated": "2026-11-28", "installs": 7,
         "versions": [{"version": "0.2.0",
             "release": {"url": "file:///nonexistent/probe-0.2.0.tgz", "sha256": "0".repeat(64)},
             "engines": {"soksak": "^0.0.2"}, "sidecars": {}, "plugins": {}}]});
@@ -1927,7 +1935,7 @@ fn plugins_state_holds_the_format_error_of_an_index_of_another_format() {
     assert_eq!(
         state["index"]["error"],
         format!(
-            "{}: registry index: format must be 3, found 2",
+            "{}: registry index: format must be 4, found 2",
             index.display()
         )
     );
