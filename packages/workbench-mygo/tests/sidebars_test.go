@@ -210,14 +210,9 @@ func TestDrawingASidebarGivesEverySeatItsPlaceInTheWindow(t *testing.T) {
 	if tree.SurfaceID != "spc-1/left/fieldprobe.tree" || !tree.Visible || tree.Box.X != 10 || tree.Box.W != 190 {
 		t.Fatalf("the seat of the tree is %+v", tree)
 	}
-	declared, err := workbench.Declared()
-	if err != nil {
-		t.Fatal(err)
-	}
-	head, _ := declared.Metric("head-h")
-	// The set starts under the head row of the window sidebar with its space, and the first section starts below the head row of its own,
-	// which has the height of a card header (docs/spec/plugins.md#missing-plugins).
-	if tree.Box.Y != 20+float64(set.Y)+head {
+	// The set starts under the head row of the window sidebar with its space, and the first section starts below its caption, the design
+	// text line .sb-sec (docs/spec/plugins.md#sections).
+	if tree.Box.Y != 20+float64(set.Y)+float64(sectionCaption(t)) {
 		t.Fatalf("the seat of the tree starts at %v", tree.Box.Y)
 	}
 }

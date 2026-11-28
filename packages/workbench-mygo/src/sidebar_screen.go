@@ -55,13 +55,16 @@ type SidebarMetrics struct {
 	HeadNameColor, HeadDescColor ui.Color
 	// SectionCapText is the size of the caption of a section, SectionCapWeight and SectionCapFont its weight and font stack, and
 	// SectionCapColor its color (docs/spec/external-sidebars.md#sidebar-head-and-edge).
-	SectionCapText   float32
-	SectionCapWeight int
-	SectionCapFont   string
-	SectionCapColor  ui.Color
-	OrderFont        string
-	OrderBg          ui.Color
-	HeadH            float32
+	SectionCapText float32
+	// SectionCapTop and SectionCapBottom are the margins of the caption above and below its line, and SectionCapLine the line
+	// height of its text as a share of its size (the design .sb-sec: margin 6px 0 2px in the body line height 1.5).
+	SectionCapTop, SectionCapBottom, SectionCapLine float32
+	SectionCapWeight                                int
+	SectionCapFont                                  string
+	SectionCapColor                                 ui.Color
+	OrderFont                                       string
+	OrderBg                                         ui.Color
+	HeadH                                           float32
 	// SidebarHeadH is the height of the head of a window sidebar, SidebarHeadSpace the space below it and SidebarHeadGap the gap between its
 	// items: the design .sb-h metrics sidebar-head-min-h, sidebar-head-margin and sidebar-head-gap (docs/spec/external-sidebars.md#sidebar-head-and-edge).
 	SidebarHeadH, SidebarHeadSpace, SidebarHeadGap float32
@@ -193,6 +196,11 @@ func seatOf(frame SidebarFrame, section SidebarSection) SidebarSeat {
 	}
 }
 
+// SectionCapH is the height of the caption of a section in a list set: one line of its text between its margins.
+func (m SidebarMetrics) SectionCapH() float32 {
+	return m.SectionCapTop + m.SectionCapText*m.SectionCapLine + m.SectionCapBottom
+}
+
 func (s SidebarSection) fills() bool { return s.Fill }
 
 func (s SidebarSection) points() float32 { return float32(s.Height) }
@@ -202,17 +210,18 @@ func (s SidebarSection) points() float32 { return float32(s.Height) }
 // height, and a section with a height gives way when the set is shorter, because a view is a native view that no overflow
 // clips (docs/spec/plugins.md#sections).
 func SectionHeights(sections []SidebarSection, metrics SidebarMetrics, room float32) []float32 {
+	caption := metrics.SectionCapH()
 	fixed, shrinking, fills := float32(0), float32(0), 0
 	for _, section := range sections {
 		switch {
 		case section.fills():
 			fills++
 		default:
-			fixed += metrics.HeadH + section.points()
-			shrinking += metrics.HeadH + section.points()
+			fixed += caption + section.points()
+			shrinking += caption + section.points()
 		}
 	}
-	least := metrics.HeadH + metrics.SectionMinH
+	least := caption + metrics.SectionMinH
 	share := least
 	if fills > 0 {
 		share = max(least, (room-fixed)/float32(fills))
@@ -229,9 +238,9 @@ func SectionHeights(sections []SidebarSection, metrics SidebarMetrics, room floa
 	for i, section := range sections {
 		switch {
 		case section.fills():
-			heights[i] = share - metrics.HeadH
+			heights[i] = share - caption
 		default:
-			heights[i] = max(0, (metrics.HeadH+section.points())*scale-metrics.HeadH)
+			heights[i] = max(0, (caption+section.points())*scale-caption)
 		}
 	}
 	return heights
@@ -364,7 +373,7 @@ func HideSidebar(c *ui.Context, binder *Binder, frame SidebarFrame, seat seatDra
 	}
 }
 
-// drawSectionHeader draws the caption of a section: its name in a row of the head height, over a rule. A caption is not a control.
+// drawSectionHeader draws the caption of a section: its name as the design text line .sb-sec. A caption is not a control.
 func drawSectionHeader(c *ui.Context, binder *Binder, frame SidebarFrame, section SidebarSection, metrics SidebarMetrics) {
 	item := sectionItem(frame, section)
 	sectionHeader(c, binder, item, section.Name, metrics, func() {
@@ -387,9 +396,9 @@ func drawVerticalList(c *ui.Context, binder *Binder, frame SidebarFrame, metrics
 			for i, section := range frame.Sections {
 				sectionColumn(c, binder, frame, section, func() {
 					drawSectionHeader(c, binder, frame, section, metrics)
-					drawSeat(c, frame, section, layout.Rect{Y: float64(y + metrics.HeadH), W: float64(width), H: float64(heights[i])}, seat)
+					drawSeat(c, frame, section, layout.Rect{Y: float64(y + metrics.SectionCapH()), W: float64(width), H: float64(heights[i])}, seat)
 				})
-				y += metrics.HeadH + heights[i]
+				y += metrics.SectionCapH() + heights[i]
 			}
 		})
 	})
@@ -405,7 +414,7 @@ func drawHorizontalList(c *ui.Context, binder *Binder, frame SidebarFrame, metri
 		for _, section := range frame.Sections {
 			sectionColumnWide(c, binder, frame, section, share, func() {
 				drawSectionHeader(c, binder, frame, section, metrics)
-				drawSeat(c, frame, section, layout.Rect{X: float64(x), Y: float64(metrics.HeadH), W: float64(share), H: float64(room - metrics.HeadH)}, seat)
+				drawSeat(c, frame, section, layout.Rect{X: float64(x), Y: float64(metrics.SectionCapH()), W: float64(share), H: float64(room - metrics.SectionCapH())}, seat)
 			})
 			x += share
 		}

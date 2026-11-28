@@ -139,17 +139,17 @@ func TestASectionNameHasTheWeightOfThePage(t *testing.T) {
 	}
 }
 
-// A section name has the line height of the chrome metrics, which every text of the workbench has (docs/spec/settings.md#layout-values),
-// and stands in the middle of its head: 10.5 points × 1.45.
-func TestASectionNameHasTheLineHeightOfTheChromeMetrics(t *testing.T) {
+// A section name is the one line of the design caption .sb-sec: 10.5 points at the line height 1.5 of the design body, below the
+// caption margin of 6 points (settings-36 11.html).
+func TestASectionNameIsTheOneLineOfTheDesignCaption(t *testing.T) {
 	f := sidebarShell(t)
 	head := f.box("core.sidebar.section.header", "left/fieldprobe.tree")
 	name := f.box("core.sidebar.section.name", "left/fieldprobe.tree")
-	if want := float32(10.5 * 1.45); !designNear(name.H, want) {
+	if want := float32(10.5 * 1.5); !designNear(name.H, want) {
 		t.Fatalf("the name is %v tall at y %v, want %v", name.H, name.Y, want)
 	}
-	if !designNear(designMiddle(name), designMiddle(head)) {
-		t.Fatalf("the middle of the name is at %v and the middle of its head at %v", designMiddle(name), designMiddle(head))
+	if !designNear(name.Y-head.Y, 6) {
+		t.Fatalf("the name starts %v below the top of its caption, want the margin 6", name.Y-head.Y)
 	}
 }
 

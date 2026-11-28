@@ -148,3 +148,21 @@ test("the window head draws no border line, as the design .sb-h", () => {
   const head = css.match(/\.sidebar-head\{([^}]*)\}/)?.[1] ?? "";
   assert.doesNotMatch(head, /border/, "the head has no border");
 });
+
+// The caption of a section in a list set is the design text line .sb-sec (settings-36 11.html): margin 6px 0 2px, one line at the line
+// height 1.5 of the design body, no background and no rule; the head height and the band belong to the tabs of a tabbed set only.
+test("the section caption is the design text line without a band or a rule", () => {
+  const css = readFileSync(new URL("../app.css", import.meta.url), "utf8");
+  const declared = JSON.parse(readFileSync(new URL("../workbench.json", import.meta.url), "utf8"));
+  const caption = css.match(/\.set__head\{([^}]*)\}/)?.[1] ?? "";
+  assert.match(caption, /height:auto/, "the caption is as high as its line and margins, not the head height");
+  assert.match(caption, /padding:var\(--sidebar-section-mt\) var\(--section-head-pad\) var\(--sidebar-section-mb\)/, "the caption keeps the design margins 6 and 2");
+  assert.match(caption, /line-height:var\(--sidebar-section-line\)/, "the caption line is 1.5 of its size");
+  assert.match(caption, /background:none/, "the caption draws no band");
+  assert.match(caption, /box-shadow:none/, "the caption draws no rule");
+  assert.match(css, /min-height:calc\(var\(--sidebar-section-mt\) \+ var\(--sidebar-section-font-size\) \* var\(--sidebar-section-line\) \+ var\(--sidebar-section-mb\) \+ var\(--section-min-h\)\)/,
+    "a fill section keeps its caption and the minimum height");
+  assert.equal(declared.chrome["sidebar-section-mt"], "6px");
+  assert.equal(declared.chrome["sidebar-section-mb"], "2px");
+  assert.equal(declared.chrome["sidebar-section-line"], "1.5");
+});

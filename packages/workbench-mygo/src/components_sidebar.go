@@ -170,18 +170,18 @@ func hiddenSection(c *ui.Context, binder *Binder, item, name string, children fu
 	ui.Box(binder.Name(c, "core.sidebar.section.header", item)).Size(0, 0).Role(ui.RoleListItem).Label(name).Children(children)
 }
 
-// sectionHeader draws the header row of a section: a row of the head height over a rule, which holds children.
+// sectionHeader draws the caption row of a section, the design text line .sb-sec: its margins around one line, with no band and
+// no rule, which holds children.
 func sectionHeader(c *ui.Context, binder *Binder, item, name string, metrics SidebarMetrics, children func()) {
-	theme := c.Theme()
-	ui.Row(binder.Name(c, "core.sidebar.section.header", item)).Role(ui.RoleListItem).Label(name).Height(metrics.HeadH).FillWidth().
-		Justify(ui.Start).AlignItems(ui.Center).Gap(metrics.SectionHeadGap).PaddingX(metrics.SectionHeadPad).
-		BorderWidth(0, 0, metrics.BorderWidth, 0).BorderColor(theme.Border).Background(faded(theme.Text, metrics.SectionHeadMix)).Children(children)
+	ui.Row(binder.Name(c, "core.sidebar.section.header", item)).Role(ui.RoleListItem).Label(name).Height(metrics.SectionCapH()).FillWidth().
+		Justify(ui.Start).AlignItems(ui.Center).Gap(metrics.SectionHeadGap).
+		Padding(metrics.SectionCapTop, metrics.SectionHeadPad, metrics.SectionCapBottom, metrics.SectionHeadPad).Children(children)
 }
 
 // sectionTitle draws the name of a section in its header.
 func sectionTitle(c *ui.Context, binder *Binder, item, name string, metrics SidebarMetrics) {
 	ui.Text(binder.Name(c, "core.sidebar.section.name", item), name).Label(name).SingleLine().Ellipsis("…").FontSize(metrics.SectionCapText).
-		LineHeight(metrics.SectionHeadLine).Font(metrics.SectionCapFont).FontWeight(metrics.SectionCapWeight).TextColor(metrics.SectionCapColor)
+		LineHeight(metrics.SectionCapLine).Font(metrics.SectionCapFont).FontWeight(metrics.SectionCapWeight).TextColor(metrics.SectionCapColor)
 }
 
 // seatBox draws the box of the body of a section, which is the seat of its section surface, in box.

@@ -363,3 +363,22 @@ func TestTheSpacerLeavesFreeSpaceBeforeTheHideButton(t *testing.T) {
 		t.Fatalf("the hide button starts %v after the layout word, want more than the head gap %v: the spacer adds no free space", free, sidebarHeadGap(t))
 	}
 }
+
+// sectionCaption is the height of the caption of a section of a list set at the base size: the design .sb-sec margins
+// sidebar-section-mt and sidebar-section-mb around one line of sidebar-section-at-base at sidebar-section-line.
+func sectionCaption(t *testing.T) float32 {
+	t.Helper()
+	declared, err := workbench.Declared()
+	if err != nil {
+		t.Fatal(err)
+	}
+	line, err := strconv.ParseFloat(declared.ChromeValue("sidebar-section-line"), 64)
+	if err != nil {
+		t.Fatalf("the chrome metric sidebar-section-line is no number: %v", err)
+	}
+	size, err := strconv.ParseFloat(declared.ChromeValue("sidebar-section-at-base"), 64)
+	if err != nil {
+		t.Fatalf("the chrome metric sidebar-section-at-base is no number: %v", err)
+	}
+	return float32(declared.ChromeNumber("sidebar-section-mt", "px") + size*line + declared.ChromeNumber("sidebar-section-mb", "px"))
+}

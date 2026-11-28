@@ -46,6 +46,7 @@
 - F1290-5-1-13-1: The workbench package files list `setup-badge.js`, so the host frontend staging no longer stops on it.
 - F1371: The mygo settings tab keeps a plugin settings page that names SetList, which it draws, instead of refusing the plugin.
 - F1227-2: The sok Go manifest reader accepts a Text item with `kind` `secret` and `consumer` and refuses a secret item with no `consumer`, a `consumer` that is not a plugin id, a `default`, `maxLength` or `scope`. The Red tests failed on `unknown field consumer`.
+- F1290-14-4p: The section caption of a sidebar is the design text line, with no band and no rule, in both hosts.
 - F1290-5-1-11-1: A mygo test holds the settings select option list at set-text, 12.5 points.
 - F1259-5-3-12: The web back link reads its accent from the declared rail token.
 - F1259-5-3-11: The close control of the settings chip is the design square with the close icon.

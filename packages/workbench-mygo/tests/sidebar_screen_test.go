@@ -14,7 +14,7 @@ import (
 	workbench "github.com/soksak-app/core/packages/workbench-mygo/src"
 )
 
-var sidebarMetrics = workbench.SidebarMetrics{SectionHeadWeight: 600, SectionHeadFont: "system-ui", SectionHeadLine: 1.45, StatusGap: 6, StatusPad: 8, BorderWidth: 1, StatusText: 10, ChipOnMix: 0.22, HeadH: 28, SidebarHeadH: 20, SidebarHeadSpace: 6, SidebarHeadGap: 6, FootH: 22, SectionMinH: 32, SectionHeadGap: 6, SectionHeadPad: 10, SectionHeadText: 11.5, SectionCapText: 10.5, SectionCapWeight: 600, SectionCapFont: "monospace", SectionCapColor: ui.RGB(0x88, 0x8a, 0x96), FoldButton: 18, FoldIcon: 14, IconStroke: 1.3, FoldRadiusRatio: 0.5, FoldHoverMix: 0.1, SectionHeadMix: 0.03, SectionHeadHoverMix: 0.07}
+var sidebarMetrics = workbench.SidebarMetrics{SectionHeadWeight: 600, SectionHeadFont: "system-ui", SectionHeadLine: 1.45, StatusGap: 6, StatusPad: 8, BorderWidth: 1, StatusText: 10, ChipOnMix: 0.22, HeadH: 28, SidebarHeadH: 20, SidebarHeadSpace: 6, SidebarHeadGap: 6, FootH: 22, SectionMinH: 32, SectionHeadGap: 6, SectionHeadPad: 10, SectionHeadText: 11.5, SectionCapText: 10.5, SectionCapTop: 6, SectionCapBottom: 2, SectionCapLine: 1.5, SectionCapWeight: 600, SectionCapFont: "monospace", SectionCapColor: ui.RGB(0x88, 0x8a, 0x96), FoldButton: 18, FoldIcon: 14, IconStroke: 1.3, FoldRadiusRatio: 0.5, FoldHoverMix: 0.1, SectionHeadMix: 0.03, SectionHeadHoverMix: 0.07}
 
 func pixels(v int) *int { return &v }
 
@@ -45,10 +45,11 @@ func TestTheHeightsOfTheSectionsOfAList(t *testing.T) {
 		want     []float32
 	}{
 		{"an integer height is the height of the open section", []workbench.SidebarSection{{ID: "a", Height: 100}}, 400, []float32{100}},
-		// Each section has a head of 28 points (head-h) and each fill section a body of at least 32 points (section-min-h): fill = (400 - 3 x 28 - 100) / 2 = 108.
-		{"fill sections share the height that the others leave", []workbench.SidebarSection{{ID: "a", Height: 100}, {ID: "b", Fill: true}, {ID: "c", Fill: true}}, 400, []float32{100, 108, 108}},
-		{"an integer height gives way and a fill section keeps its minimum", []workbench.SidebarSection{{ID: "a", Height: 300}, {ID: "b", Fill: true}}, 200, []float32{112, 32}},
-		{"an integer section gives way without a fill section", []workbench.SidebarSection{{ID: "a", Height: 100}, {ID: "b", Height: 100}}, 100, []float32{22, 22}},
+		// Each section has a caption of 6 + 10.5 x 1.5 + 2 = 23.75 points (.sb-sec: its margins and one line of its text) and each fill
+		// section a body of at least 32 points (section-min-h): fill = (400 - 3 x 23.75 - 100) / 2 = 114.375.
+		{"fill sections share the height that the others leave", []workbench.SidebarSection{{ID: "a", Height: 100}, {ID: "b", Fill: true}, {ID: "c", Fill: true}}, 400, []float32{100, 114.375, 114.375}},
+		{"an integer height gives way and a fill section keeps its minimum", []workbench.SidebarSection{{ID: "a", Height: 300}, {ID: "b", Fill: true}}, 200, []float32{120.5, 32}},
+		{"an integer section gives way without a fill section", []workbench.SidebarSection{{ID: "a", Height: 100}, {ID: "b", Height: 100}}, 100, []float32{26.25, 26.25}},
 	}
 	for _, test := range cases {
 		t.Run(test.name, func(t *testing.T) {
@@ -255,8 +256,8 @@ func TestTheSeatOfASectionIsItsBody(t *testing.T) {
 		return node
 	}
 	first, second := seat("spc-1/left/fieldprobe.tree").Bounds, seat("spc-1/left/git.log").Bounds
-	// The body of a section starts below the head band of the window sidebar (sidebar-head-min-h and sidebar-head-margin) and the header of the section (head-h).
-	head, sectionHead := sidebarHeadBand(t), headRow(t)
+	// The body of a section starts below the head band of the window sidebar (sidebar-head-min-h and sidebar-head-margin) and the caption of the section (.sb-sec).
+	head, sectionHead := sidebarHeadBand(t), sectionCaption(t)
 	if first.Y != head+sectionHead || first.H != 100 || first.W != 240 {
 		t.Fatalf("the seat of the first section is %+v", first)
 	}
@@ -269,7 +270,7 @@ func TestTheSeatOfASectionIsItsBody(t *testing.T) {
 	if !ok {
 		t.Fatal("the chrome metric foot-h is not declared")
 	}
-	// The fill section starts below the first section (a head and its 100-point body) and the head of the second section (head-h).
+	// The fill section starts below the first section (a caption and its 100-point body) and the caption of the second section.
 	secondTop := head + 2*sectionHead + 100
 	if second.Y != secondTop || second.H != float32(400)-float32(footer)-secondTop {
 		t.Fatalf("the seat of the fill section is %+v", second)
@@ -363,9 +364,33 @@ func near(a, b color.RGBA) bool {
 	return !off(a.R, b.R) && !off(a.G, b.G) && !off(a.B, b.B)
 }
 
-// The head of a section and the tab row of a set are a band of the text color over the card, and a pointer over them strengthens it.
-func TestASectionHeadIsABandOverTheCard(t *testing.T) {
-	for name, layout := range map[string]string{"core.sidebar.section.header": "list", "core.sidebar.tabs": "tabs"} {
+// The caption of a section in a list set is the design text line .sb-sec (settings-36 11.html): no band and no rule, so the card shows
+// through it, and it is the margin of 6 points, one line of its 10.5-point text at the line height 1.5 and the margin of 2 points high.
+func TestTheSectionCaptionIsATextLineWithoutABand(t *testing.T) {
+	var calls []call
+	frame := listFrame()
+	binder := recorder(t, &calls, sidebarCommands...)
+	tt := ui.NewTester(func(c *ui.Context) {
+		ui.Box(c).Size(240, 400).Background(ui.RGB(0xff, 0xff, 0xff)).Children(func() {
+			workbench.DrawSidebar(c, binder, frame, sidebarMetrics, 240, 400, func(*ui.Context, workbench.SidebarSeat) {})
+		})
+	}, 240, 400)
+	box := element(t, tt, "core.sidebar.section.header", "left/fieldprobe.tree").Bounds
+	if box.H != 23.75 {
+		t.Errorf("the caption is %v points high, want 6 + 10.5 x 1.5 + 2 = 23.75", box.H)
+	}
+	scale := float32(tt.Image().Bounds().Dx()) / 240
+	body := color.RGBA{0xff, 0xff, 0xff, 255}
+	for _, y := range []float32{box.Y + 2, box.Y + box.H - 0.5} {
+		if got := tt.Image().RGBAAt(int((box.X+box.W-4)*scale), int(y*scale)); !near(got, body) {
+			t.Errorf("the caption draws %v at y %v, want the card %v (no band and no rule)", got, y, body)
+		}
+	}
+}
+
+// The tab row of a set is a band of the text color over the card.
+func TestASectionTabRowIsABandOverTheCard(t *testing.T) {
+	for name, layout := range map[string]string{"core.sidebar.tabs": "tabs"} {
 		t.Run(layout, func(t *testing.T) {
 			var calls []call
 			var text ui.Color

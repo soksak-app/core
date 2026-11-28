@@ -2842,6 +2842,16 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1290-14-4p",
+    implementation: [{ file: "packages/workbench-mygo/src/components_sidebar.go", symbol: "func sectionHeader" }, { file: "packages/workbench/app.css", symbol: ".set__head{" }],
+    tests: [
+      { file: "packages/workbench-mygo/tests/sidebar_screen_test.go", id: "TestTheSectionCaptionIsATextLineWithoutABand" },
+      { file: "packages/workbench/test/plane-sidebar-head.test.mjs", id: "the section caption is the design text line without a band or a rule" },
+    ],
+    expected: "The section caption of a sidebar is the design text line, with no band and no rule, in both hosts.",
+    levels: ["unit"],
+  },
+  {
     id: "F1259-5-3-12",
     implementation: [{ file: "packages/workbench/settings.css", symbol: ".set-back {" }],
     tests: [{ file: "packages/workbench/test/workbench-declaration.test.mjs", id: "every chrome metric is a CSS value that a stylesheet or a module of the workbench reads, and every metric that a stylesheet reads is declared" }],
@@ -17331,7 +17341,7 @@ const FEATURE_LINKS = [
   },
   {
     id: "F408",
-    implementation: [{ file: "packages/workbench/app.css", symbol: "min-height:calc(var(--head-h) + var(--section-min-h))" }],
+    implementation: [{ file: "packages/workbench/app.css", symbol: "min-height:calc(var(--sidebar-section-mt) + var(--sidebar-section-font-size) * var(--sidebar-section-line) + var(--sidebar-section-mb) + var(--section-min-h))" }],
     tests: [{ file: "packages/workbench/test/card-sidebars.test.mjs", id: "a section with an integer height gives way when the sidebar is short, and a fill section keeps its head and minimum height" }],
     expected: "A section with an integer height gives way when the sidebar is shorter.",
     levels: ["unit"],
