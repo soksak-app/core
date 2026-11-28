@@ -409,9 +409,9 @@ func (s *Shell) drawSelect(c *ui.Context, control *SettingsControl, pane setting
 	if selector.Trigger.Focused() {
 		edge = s.palette.Focus
 	}
-	// .select-field select:focus-visible: the focus color on the border, without an outline. The select has the width of its column
+	// .set-select:focus-visible: the focus color on the border, without an outline. The select has the width of its column
 	// and no minimum (min-width:0), so the label of a long choice is cut at its end and does not widen it.
-	trigger := selector.Trigger.ShowChildren().FocusRing(false).Clip().Row().Height(pane.fieldH).Padding(pane.fieldPadY, pane.arrowInset, pane.fieldPadY, pane.inputPadX).Radius(pane.inputR).Border(s.palette.BorderWidth, edge).Background(s.palette.Bg).AlignItems(ui.Center).Label(control.Label)
+	trigger := selector.Trigger.ShowChildren().FocusRing(false).Clip().Row().Height(pane.fieldH).Padding(0, s.metrics.space2, 0, pane.inputPadX).Gap(s.metrics.space2).Radius(pane.inputR).Border(s.palette.BorderWidth, edge).Background(s.palette.Bg).AlignItems(ui.Center).Label(control.Label)
 	// A side select has the width of its widest option; the select of a setting fills its column and cuts a long label at its end.
 	if width > 0 {
 		trigger.Width(width).Shrink(0)
@@ -424,7 +424,8 @@ func (s *Shell) drawSelect(c *ui.Context, control *SettingsControl, pane setting
 	}
 	trigger.Children(func() {
 		ui.Text(s.binder.Name(c, "core.settings-tab.select-value", control.item()), control.labels[value]).FontSize(s.settingsText("set-text")).TextColor(s.palette.Fg).NoWrap().Grow(1).Shrink(1).MinWidth(0)
-		ui.Text(c, "▾").FontSize(s.textCaption()).TextColor(s.palette.Muted)
+		// The chevron is the icon settings-down of set-menu-icon in the muted color, as .set-select svg and .c-select of the design.
+		ui.Icon(c, s.designIcon("settings-down")).Size(pane.menuIcon, pane.menuIcon).Shrink(0).TextColor(s.palette.Muted)
 	})
 	selector.Popup(func(panel ui.Element) {
 		panel.Padding(pane.nameGap).Background(s.palette.Card).Border(s.palette.BorderWidth, s.palette.Edge).Radius(s.radiusSmall())

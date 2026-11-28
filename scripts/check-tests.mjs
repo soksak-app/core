@@ -2806,6 +2806,13 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1259-5-3-4",
+    implementation: [{ file: "packages/workbench-mygo/src/components_settings.go", symbol: "func (s *Shell) drawSelect" }],
+    tests: [{ file: "packages/workbench-mygo/tests/settings_select_value_test.go", id: "TestTheSelectBoxHoldsItsValueAndTheChevronIconWithTheDesignInsets" }],
+    expected: "The mygo select box holds its value and the chevron icon with the insets of the design select.",
+    levels: ["unit"],
+  },
+  {
     id: "F1259-5-3-3",
     implementation: [{ file: "packages/workbench-mygo/src/components_settings.go", symbol: "func (s *Shell) drawSettingsNavItem" }],
     tests: [{ file: "packages/workbench-mygo/tests/settings_common_rows_test.go", id: "TestTheInstalledMenuBadgeIsTheBadgeComponent" }, { file: "packages/workbench-mygo/tests/settings_dot_test.go", id: "TestTheEnabledPluginDotIsInTheOkToken" }],

@@ -14,6 +14,7 @@
 - F1290-5-1-13-1: workbench package files가 `setup-badge.js`를 나열하므로 host frontend staging이 더 이상 그 파일에서 멈추지 않는다.
 - F1371: mygo 설정 탭이 자기가 그리는 SetList를 이름 짓는 plugin 설정 page를 거부하지 않고 남긴다.
 - F1227-2: sok Go manifest reader가 `kind` `secret`과 `consumer`를 가진 Text 항목을 받고, `consumer`가 없거나 plugin id가 아니거나 `default`, `maxLength`, `scope`가 있는 secret 항목을 거부한다. Red 테스트는 `unknown field consumer`로 실패했다.
+- F1259-5-3-4: mygo select 상자는 디자인 select의 여백으로 chevron 아이콘을 그린다.
 - F1259-5-3-3: mygo 설정 메뉴는 tone이 있는 개수를 Badge로, plugin 점을 ok 토큰으로 그린다.
 - F1259-5-3-2: mygo는 행의 순서 버튼을 디자인처럼 간격 없이 그린다.
 - F1259-5-3-1: mygo는 plugin 페이지 머리를 모든 페이지의 머리로 그리며, 디자인 머리의 제목, 설명, rule 선을 쓴다.
