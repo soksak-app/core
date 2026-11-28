@@ -1,4 +1,4 @@
-package adapter_test
+package pagewire
 
 // The call lines of the windowed page-wire producer (docs/spec/cases/page-wire/README.md#producer-runs). The child process writes each
 // page call that it replays as one line `call <json>` on its standard output, in the order of the calls. The object holds the name of
@@ -20,8 +20,6 @@ const pageWireCallsHelper = "SOKSAK_PAGE_WIRE_CALLS"
 
 // pageWireCallLimit bounds the wait for the call lines of the child, so a child that writes none fails the check.
 const pageWireCallLimit = 10 * time.Second
-
-func init() { helpers[pageWireCallsHelper] = runPageWireCallsHelper }
 
 // runPageWireCallsHelper is the child process of the call check. It writes the two calls of the check as call lines.
 func runPageWireCallsHelper() {
@@ -125,4 +123,13 @@ func TestPageWireCallsReachTheParentInOrder(t *testing.T) {
 	if err := child.Wait(); err != nil {
 		t.Fatalf("the child ended with %v", err)
 	}
+}
+
+// TestMain runs the child process of the call check: the test binary started with pageWireCallsHelper set writes its call lines.
+func TestMain(m *testing.M) {
+	if os.Getenv(pageWireCallsHelper) == "1" {
+		runPageWireCallsHelper()
+		os.Exit(0)
+	}
+	os.Exit(m.Run())
 }
