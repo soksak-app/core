@@ -27,7 +27,7 @@ func TestTheLookPageRowsFollowTheSpec(t *testing.T) {
 		t.Fatalf("display rows = %v", display)
 	}
 	mode, _ := lookControl(groups, "mode")
-	if mode.kind != controlSegment || !slices.Equal(mode.Options, []string{"dark", "light"}) || mode.labels["dark"] != "어두움" || mode.labels["light"] != "밝음" {
+	if mode.kind != controlSegment || !slices.Equal(mode.Options, []string{"dark", "light", "system"}) || mode.labels["dark"] != "어두움" || mode.labels["light"] != "밝음" || mode.labels["system"] != "시스템 따름" {
 		t.Fatalf("mode kind=%v options=%v labels=%v", mode.kind, mode.Options, mode.labels)
 	}
 	font, _ := lookControl(groups, "font")
