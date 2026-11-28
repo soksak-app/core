@@ -5,6 +5,7 @@
 
 ## 2026-11-28
 - F1290-5-1: The web settings frame takes the design values of the page head, pane, settings tab, menu item and dot, and the new metrics of `workbench.json` hold them.
+- F1290-22-1: The web project home draws the hover background of an unselected row, as the design launcher does.
 - F1217-9-2-6: Eight workbench test files name the maker of their fixture plugins, which the plugin manifest requires, so their fixtures load.
 - F1217-9-2-1-1: the page-identity test fixtures of plugin-api carry the maker that the install check requires.
 - F1334-2: A Search of a plugin page is the element core.settings-tab.item-search keyed by its command, as the spec states.

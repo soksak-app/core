@@ -28,6 +28,8 @@ body[data-screen=home] #chromeActs .act[title="우측 사이드바 위치"]{disp
 .home-row{min-height:var(--home-row-min-h);display:grid;grid-template-columns:var(--mark) minmax(0,1fr) auto auto;align-items:center;gap:var(--space-3);padding:var(--home-row-pad-y) var(--space-2) var(--home-row-pad-y) var(--space-3);border-top:var(--bw) solid var(--edge)}
 .home-row:first-child{border-top:0}
 .home-row[data-selected=true]{background:var(--chip-on)}
+/* The hover background of an unselected row (design: .ln-row:hover:not(.hi)); the chip hover token carries it. */
+.home-row:not([data-selected=true]):hover{background:var(--chip-hover)}
 .home-row:not([data-confirm]){cursor:pointer}
 .home-row__main{min-width:0}
 .home-row__name{display:inline-flex;align-items:center;gap:var(--home-name-gap);max-width:var(--fill);padding:0;border:0;background:transparent;color:var(--fg);font-size:var(--home-name-text);font-weight:600}
