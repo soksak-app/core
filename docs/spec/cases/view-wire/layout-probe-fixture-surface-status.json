@@ -71,6 +71,8 @@
     {"reply":{"result":null}},
     {"call":{"command":"runtime.command.register","params":{"name":"layoutprobe.document.color"}}},
     {"reply":{"result":null}},
+    {"call":{"command":"runtime.command.register","params":{"name":"layoutprobe.document.capture"}}},
+    {"reply":{"result":null}},
     {"call":{"command":"runtime.command.register","params":{"name":"layoutprobe.open"}}},
     {"reply":{"result":null}},
     {"call":{"command":"runtime.command.register","params":{"name":"layoutprobe.activity"}}},
