@@ -2,7 +2,7 @@
 // of the case, and delivers the notices of the case to the listeners of the page (docs/spec/cases/page-wire/README.md). The runtime
 // module of the workbench tests selects it (test/runtime/index.js). The check of the case and the matching of the calls are those of
 // @soksak/plugin-api/wire-case, which the view-wire reader shares.
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, writeFileSync } from "node:fs";
 import { createWire, readCase } from "@soksak/plugin-api/wire-case";
 
 /** The directory of the page-wire cases. This module lives in packages/workbench/test/runtime, four levels below the repository root. */
@@ -119,31 +119,41 @@ function knownReplies() {
 }
 
 // The start case of a run case (its start member names a case of the same directory with no start member of its own).
-function composeStart(own) {
+function composeStart(own, directory) {
   if (typeof own.start !== "string" || own.start === "") throw new Error(`${own.name}: start must name a start case`);
-  const start = readCase(CASE_DIRECTORY, own.start, SHAPE);
+  const start = readCase(directory, own.start, SHAPE);
   if (start.start !== undefined) throw new Error(`${own.name}: the start case ${own.start} names a start case of its own`);
   return { ...own, steps: [...start.steps, ...own.steps], variables: { ...start.variables, ...(own.variables ?? {}) }, filter: own.filter ?? start.filter };
 }
 
-// The number of steps that a recording of this run has written for each case name. A case file that a run has not written yet holds the
-// steps that a recording must not shorten; to record a shorter case, its file is removed first.
-const recordedSteps = new Map();
+// The test that records each case file in this run, as the call site of its opening. A case is the record of one test: a second test that
+// records the same file fails at its opening and writes nothing.
+const recordedBy = new Map();
 
-export function openPageWire(name) {
+// The first stack line of the caller of the page wire, outside the runtime: the test that opened the page.
+const openedAt = () => new Error().stack.split("\n").find((line) => line.trim().startsWith("at ") && !/runtime[\/\\](page-wire|index)\.js/.test(line))?.trim().slice(3) ?? "an unknown caller";
+
+// `directory` is the case directory; the tests of the recorder pass a directory of their own, and every other caller uses the committed cases.
+export function openPageWire(name, directory = CASE_DIRECTORY) {
   // A recording (PAGE_WIRE_RECORD=<case name>) writes only the case that its command names. Every other case of the run replays,
   // so a test file that opens several cases records one of them without a refusal from the others.
   const target = process.env.PAGE_WIRE_RECORD ?? "";
   const recording = target === name;
-  const caseFile = new URL(`${name}.json`, CASE_DIRECTORY);
+  const caseFile = new URL(`${name}.json`, directory);
   // A recording starts from the case of the name, or from an empty case when the file does not exist yet.
   const own = recording && !existsSync(caseFile)
     ? { name, description: "Recorded page calls, written by PAGE_WIRE_RECORD.", replay: true, steps: [] }
-    : readCase(CASE_DIRECTORY, name, SHAPE);
+    : readCase(directory, name, SHAPE);
   // A case with a start member plays the steps of the start case before its own steps; its variables are the start's and its own.
-  const kase = own.start === undefined ? own : composeStart(own);
+  const kase = own.start === undefined ? own : composeStart(own, directory);
   // A recording writes the calls after the steps of the start case, under the start member of the run case.
-  const startLength = own.start === undefined ? 0 : readCase(CASE_DIRECTORY, own.start, SHAPE).steps.length;
+  const startLength = own.start === undefined ? 0 : readCase(directory, own.start, SHAPE).steps.length;
+  if (recording) {
+    const first = recordedBy.get(caseFile.href);
+    const here = openedAt();
+    if (first !== undefined) throw new Error(`${name}: ${caseFile.pathname} is recorded by a second test of this run; the first recorded it at ${first}, the second at ${here}. A case is the record of one test.`);
+    recordedBy.set(caseFile.href, here);
+  }
   if (kase.filter !== undefined && !Array.isArray(kase.filter)) throw new Error(`${name}: filter must be a list of call names`);
   for (const callName of kase.filter ?? []) {
     if (!Object.hasOwn(FILTERED_REPLIES, callName)) throw new Error(`${name}: filter names ${callName}, which the reader does not answer`);
@@ -164,13 +174,7 @@ export function openPageWire(name) {
     if (recording) {
       const generated = wire.recordedVariables;
       const variables = Object.keys(generated).length === 0 ? {} : { variables: { ...(own.variables ?? {}), ...generated } };
-      const steps = wire.recorded.slice(startLength);
-      // The tests of one file that select this case each write it, so a later test with fewer calls would overwrite the calls of an earlier one.
-      // Before the first write of the run, the case file as it stands holds the earlier steps; a recording never shortens it.
-      const earlier = recordedSteps.get(name) ?? (existsSync(caseFile) ? JSON.parse(readFileSync(caseFile, "utf8")).steps.length : 0);
-      if (steps.length < earlier) throw new Error(`${name}: the recording has ${steps.length} steps, fewer than the ${earlier} that this run already wrote; a case is recorded by one test, or by tests that play its calls in order`);
-      recordedSteps.set(name, steps.length);
-      const written = { name, description: kase.description, replay: true, ...(own.start === undefined ? {} : { start: own.start }), ...variables, steps };
+      const written = { name, description: kase.description, replay: true, ...(own.start === undefined ? {} : { start: own.start }), ...variables, steps: wire.recorded.slice(startLength) };
       writeFileSync(caseFile, `${JSON.stringify(written, null, 2)}\n`);
     }
     if (outcome.error) return Promise.reject(outcome.error);
