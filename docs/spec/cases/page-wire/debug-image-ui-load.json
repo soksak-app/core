@@ -54,6 +54,17 @@
     },
     {
       "call": {
+        "name": "overlayUpdate",
+        "payload": "$update"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
         "name": "debugRecord",
         "payload": {
           "workbench": "$statuses"
@@ -81,17 +92,6 @@
             "modified": 1
           }
         ]
-      }
-    },
-    {
-      "call": {
-        "name": "overlayUpdate",
-        "payload": "$update"
-      }
-    },
-    {
-      "reply": {
-        "result": null
       }
     },
     {

@@ -38,6 +38,11 @@
       "type": "object",
       "example": {},
       "source": "page"
+    },
+    "tab-bytes": {
+      "type": "number",
+      "example": 2,
+      "source": "host"
     }
   },
   "steps": [
@@ -55,6 +60,17 @@
           "w": 1024,
           "h": 768
         }
+      }
+    },
+    {
+      "call": {
+        "name": "overlayUpdate",
+        "payload": "$update"
+      }
+    },
+    {
+      "reply": {
+        "result": null
       }
     },
     {
@@ -80,17 +96,6 @@
     {
       "reply": {
         "result": []
-      }
-    },
-    {
-      "call": {
-        "name": "overlayUpdate",
-        "payload": "$update"
-      }
-    },
-    {
-      "reply": {
-        "result": null
       }
     },
     {
@@ -172,7 +177,7 @@
               "offset": 200,
               "event": {
                 "ts_us": 20,
-                "seq": 2,
+                "seq": "$tab-bytes",
                 "level": "debug",
                 "layer": "host",
                 "event": "host.window.created",
@@ -215,19 +220,6 @@
     },
     {
       "call": {
-        "name": "debugFollow",
-        "payload": {
-          "following": true
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
         "name": "overlayUpdate",
         "payload": "$update-3"
       }
@@ -238,12 +230,16 @@
       }
     },
     {
-      "notice": {
-        "event": "debug-log-changed",
+      "call": {
+        "name": "debugFollow",
         "payload": {
-          "path": "logs/host-a.stderr",
-          "size": 1
+          "following": true
         }
+      }
+    },
+    {
+      "reply": {
+        "result": null
       }
     },
     {
@@ -266,6 +262,15 @@
       "notice": {
         "event": "debug-log-changed",
         "payload": {
+          "path": "logs/host-a.stderr",
+          "size": 1
+        }
+      }
+    },
+    {
+      "notice": {
+        "event": "debug-log-changed",
+        "payload": {
           "path": "logs/state-20261009T010203Z.json",
           "size": 1
         }
@@ -273,10 +278,8 @@
     },
     {
       "call": {
-        "name": "debugFollow",
-        "payload": {
-          "following": false
-        }
+        "name": "overlayHide",
+        "payload": "debug"
       }
     },
     {
@@ -286,8 +289,10 @@
     },
     {
       "call": {
-        "name": "overlayHide",
-        "payload": "debug"
+        "name": "debugFollow",
+        "payload": {
+          "following": false
+        }
       }
     },
     {

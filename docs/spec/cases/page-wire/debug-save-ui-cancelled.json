@@ -64,6 +64,17 @@
     },
     {
       "call": {
+        "name": "overlayUpdate",
+        "payload": "$update-1"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
         "name": "debugRecord",
         "payload": {
           "workbench": "$statuses"
@@ -85,17 +96,6 @@
     {
       "reply": {
         "result": []
-      }
-    },
-    {
-      "call": {
-        "name": "overlayUpdate",
-        "payload": "$update-1"
-      }
-    },
-    {
-      "reply": {
-        "result": null
       }
     },
     {
@@ -132,6 +132,17 @@
     },
     {
       "call": {
+        "name": "overlayUpdate",
+        "payload": "$update-3"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
         "name": "debugSaveAll"
       }
     },
@@ -141,17 +152,6 @@
           "saved": null,
           "total": 0
         }
-      }
-    },
-    {
-      "call": {
-        "name": "overlayUpdate",
-        "payload": "$update-3"
-      }
-    },
-    {
-      "reply": {
-        "result": null
       }
     },
     {

@@ -123,6 +123,11 @@
     "clock-mono-ns-5": {
       "type": "integer",
       "example": 5000000789
+    },
+    "tab-bytes": {
+      "type": "number",
+      "example": 2,
+      "source": "host"
     }
   },
   "steps": [
@@ -140,6 +145,17 @@
           "w": 1024,
           "h": 768
         }
+      }
+    },
+    {
+      "call": {
+        "name": "overlayUpdate",
+        "payload": "$update"
+      }
+    },
+    {
+      "reply": {
+        "result": null
       }
     },
     {
@@ -165,17 +181,6 @@
     {
       "reply": {
         "result": []
-      }
-    },
-    {
-      "call": {
-        "name": "overlayUpdate",
-        "payload": "$update"
-      }
-    },
-    {
-      "reply": {
-        "result": null
       }
     },
     {
@@ -248,7 +253,7 @@
               "offset": 200,
               "event": {
                 "ts_us": 20,
-                "seq": 2,
+                "seq": "$tab-bytes",
                 "level": "debug",
                 "layer": "host",
                 "event": "host.window.created",
@@ -291,19 +296,6 @@
     },
     {
       "call": {
-        "name": "debugFollow",
-        "payload": {
-          "following": true
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
         "name": "overlayUpdate",
         "payload": "$update-3"
       }
@@ -315,18 +307,15 @@
     },
     {
       "call": {
-        "name": "logQuery",
+        "name": "debugFollow",
         "payload": {
-          "channel": "other",
-          "level": "loud",
-          "order": "desc",
-          "limit": 500
+          "following": true
         }
       }
     },
     {
       "reply": {
-        "error": "log query level \"loud\" is not one of error, warn, info, debug, trace"
+        "result": null
       }
     },
     {
@@ -347,6 +336,22 @@
     },
     {
       "call": {
+        "name": "logQuery",
+        "payload": {
+          "channel": "other",
+          "level": "loud",
+          "order": "desc",
+          "limit": 500
+        }
+      }
+    },
+    {
+      "reply": {
+        "error": "log query level \"loud\" is not one of error, warn, info, debug, trace"
+      }
+    },
+    {
+      "call": {
         "name": "log",
         "payload": {
           "action": "clock"
@@ -359,6 +364,17 @@
           "ts_us": "$clock-ts-us-1",
           "mono_ns": "$clock-mono-ns-1"
         }
+      }
+    },
+    {
+      "call": {
+        "name": "overlayUpdate",
+        "payload": "$update-4"
+      }
+    },
+    {
+      "reply": {
+        "result": null
       }
     },
     {
@@ -427,6 +443,35 @@
     },
     {
       "call": {
+        "name": "overlayPlace",
+        "payload": "$place-toast-1"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "x": 0,
+          "y": 0,
+          "w": 1024,
+          "h": 768
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "debugFollow",
+        "payload": {
+          "following": false
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
         "name": "log",
         "payload": {
           "action": "batch",
@@ -460,46 +505,6 @@
     {
       "reply": {
         "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "overlayUpdate",
-        "payload": "$update-4"
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "debugFollow",
-        "payload": {
-          "following": false
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "overlayPlace",
-        "payload": "$place-toast-1"
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "x": 0,
-          "y": 0,
-          "w": 1024,
-          "h": 768
-        }
       }
     },
     {
