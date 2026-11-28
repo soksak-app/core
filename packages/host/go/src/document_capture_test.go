@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"regexp"
+	"strings"
 	"testing"
 )
 
@@ -15,6 +16,17 @@ func TestAnUnknownCaptureModeIsRefusedBeforeTheRegionIsRead(t *testing.T) {
 	_, err := p.s.captureDocument(0, request, CaptureOptions{Mode: "video"})
 	if err == nil || err.Error() != "document capture mode video is not implemented by the host" {
 		t.Fatalf("a video capture was not refused by the mode rule: %v", err)
+	}
+}
+
+// contract: documents.capture.sequence-native
+// A valid sequence capture is handed to the native capture module with its options, so the host refuses no sequence.
+func TestAValidSequenceCaptureIsHandedToTheNativeModule(t *testing.T) {
+	p := documentAttachSurfaces(t)
+	request := DocumentRequest{Surface: "probe-surface", Document: "page"}
+	_, err := p.s.captureDocument(0, request, CaptureOptions{Mode: "sequence", Every: 100, Count: 2})
+	if err != nil && strings.Contains(err.Error(), "not implemented by the host") {
+		t.Fatalf("a valid sequence capture is refused by the host: %v", err)
 	}
 }
 

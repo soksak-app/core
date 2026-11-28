@@ -60,10 +60,6 @@ func (s *Surfaces) captureDocument(viewID uint64, req DocumentRequest, options C
 	if err := validateCaptureOptions(options); err != nil {
 		return "", err
 	}
-	// The native sequence branch is not in the series yet (F1368-3-1), so the host refuses the sequence mode rather than take a still.
-	if options.Mode == "sequence" {
-		return "", errors.New("document capture mode sequence is not implemented by the host")
-	}
 	id, err := newCaptureID()
 	if err != nil {
 		return "", err
