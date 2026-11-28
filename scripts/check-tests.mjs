@@ -3506,6 +3506,18 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1317",
+    implementation: [
+      { file: "packages/workbench/page-log.js", symbol: 'for (const type of ["pagehide", "visibilitychange"]) {' },
+    ],
+    tests: [
+      { file: "packages/workbench/test/page-log-unload.test.mjs", id: "pagehide sends the counts that the closed gate holds in a batch of the page" },
+      { file: "packages/workbench/test/page-log-unload.test.mjs", id: "visibilitychange sends the counts that the closed gate holds in a batch of the page" },
+    ],
+    expected: "The page-log tests that remained of the web settings test group pass on the series head.",
+    levels: ["unit"],
+  },
+  {
     id: "F1291-1",
     implementation: [
       { file: "packages/workbench-mygo/src/shell.go", symbol: "readMetrics" },
