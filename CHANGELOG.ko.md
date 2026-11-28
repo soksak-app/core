@@ -9,6 +9,7 @@
 - F1290-5-1-6: card 창 rule과 토큰 `set-pane-pad-top`, `set-pane-pad-x`, `set-pane-pad-bottom`을 뺐다. 어떤 element도 이를 그리지 않았다.
 - F1217-18-9-1: fg2 목록의 설정 pane 묶음을 닫았다. 26개 site는 fg를 유지한다. 디자인이 hover, on, knob 상태를 fg로 그리거나 글자를 body 색에 맡기기 때문이다. 디자인이 fg2로 그리는 기본 상태와 닫힌 힌트의 글자와 버튼은 F1217-18-9-8부터 -10으로 나눴다. F1341은 package manager 설치 뒤에도 지역 kit link를 유지하는 방법이 문서에 없음을 기록한다.
 - F1250-4-6-1: mygo mono font test는 각 field를 설정 창 안에서 재고, 창 아래 밖에 있는 field까지 창을 scroll한다.
+- F1217-17-9-12-1: 업데이트 날짜가 YYYY-MM-DD가 아닌 레지스트리 항목은 플러그인 행을 거부하며, 테스트가 그 거부를 고정한다.
 - F1339: checklist, changelog, plugin specification의 section 참조는 있는 anchor를 가리키고, 뒤에 한국어 조사가 붙는 참조는 code span이다. kit의 문서 검사가 이를 요구한다.
 
 - F1340: mygo 설정 창은 wheel이 plugin 페이지에 준 위치를 유지한다. `core.settings-tab.nav`가 이름 지은 group만 보이게 scroll한다.

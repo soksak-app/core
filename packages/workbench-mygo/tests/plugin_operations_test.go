@@ -518,3 +518,18 @@ func TestAPluginStateWithoutTheFolderCountIsTheFailureOfTheState(t *testing.T) {
 		t.Fatalf("the refused state is kept: core %q", *status.Core)
 	}
 }
+
+// A registry entry whose update date is not a day of the form YYYY-MM-DD refuses the plugin rows with an error that names the plugin,
+// the date and the form, so no row shows a date that the registry did not state as a day (docs/spec/settings.md#plugins).
+func TestPluginRowsRefuseAnUpdateDateThatIsNotADay(t *testing.T) {
+	state := &workbench.PluginsState{Core: "1.0.0"}
+	if err := json.Unmarshal([]byte(`{"core":"1.0.0","installed":{"plugins":{},"sidecars":{}},"index":{"plugins":[
+		{"id":"new","name":"New","description":"","updated":"2026-13-45","versions":[{"version":"3.0.0","engines":{"soksak":"^1.0.0"},"sidecars":{}}]}
+	],"revoked":{"plugins":[],"sidecars":[]}}}`), state); err != nil {
+		t.Fatal(err)
+	}
+	_, err := workbench.PluginRows(nil, state, nil)
+	if want := `registry entry new has the update date "2026-13-45", which is not YYYY-MM-DD`; err == nil || !strings.Contains(err.Error(), want) {
+		t.Fatalf("the rows of a malformed update date returned %v, want an error containing %q", err, want)
+	}
+}
