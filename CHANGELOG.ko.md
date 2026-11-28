@@ -14,6 +14,7 @@
 - F1227-6-5: mygo의 secret 설정 행이 배지를 가진다는 시험을 추가했다: 저장된 키는 `설정됨`, 저장되지 않은 키는 `설정 안 됨`.
 - F1289-2-4-1: page-wire case `surface-view-view-process`를 surface-view 파일 전체에서 기록해, view-process 검사가 case를 읽고 통과한다.
 - F1406: 에이전트 역할 명세가 terminal session `open` 요청의 `env` 멤버, 프로그램 환경에서의 자리, 거부 문장을 영문과 국문으로 밝힌다.
+- F1217-9-3-4-2: core가 디자인의 열 개 category를 plugin category로 정의하며, 디자인 순서다. `@soksak/plugin-api`, sok Go, sok Rust가 case 파일의 목록을 가지며, `categoryLabels`가 같은 순서로 각 category를 label한다.
 - F1404-1-5: page-wire case `card-notice-tab-name`이 clock 표본 다섯 개와 notice의 page batch를 기록해, 그 page log relay에 거부된 batch가 없다.
 - F1404-1-3-1: case `settings-plugin-preview`와 `settings-menu-count-folders`가 filter 없이 `notificationState`를 그 순서대로 기록하고, browse 검사 `settings-browse-declared`, `settings-browse-maker-search`, `settings-browse-maker-segment`는 page가 plugin state를 먼저 읽는 자기 case `settings-browse-preview`를 선택한다. `settings-browse-declared`는 Select 목록을 위해 jsdom에 `scrollIntoView`를 준다.
 - F1404-1-7: case `library-plugins-installed-needs`와 `library-plugins-list`가 page가 보내는 log clock 호출과 held plugin 오류를 가진 log batch를 recorder로 기록해 가진다.

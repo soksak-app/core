@@ -52,7 +52,9 @@ const TOP_LEVEL_KEYS: [&str; 24] = [
 ];
 
 /// The plugin categories of core (docs/spec/plugins.md#plugin-categories); docs/spec/cases/plugin-categories.json holds the same list.
-pub const PLUGIN_CATEGORIES: [&str; 1] = ["terminal"];
+pub const PLUGIN_CATEGORIES: [&str; 10] = [
+    "agent", "terminal", "edit", "web", "git", "lang", "data", "side", "theme", "tool",
+];
 
 /// The entries of the categories or the requires member of a plugin.json that the installation reads. A member that is absent
 /// holds no entry; a member that is not a list of text is refused, because the reader refused it at install.

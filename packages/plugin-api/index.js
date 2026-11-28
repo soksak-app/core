@@ -450,7 +450,7 @@ const ADDRESS_MAX = 2048;
  * The plugin categories of core (docs/spec/plugins.md#plugin-categories). The test plugin-categories.test.mjs compares this list
  * with docs/spec/cases/plugin-categories.json, which the validators of sok in Go and Rust are tested against.
  */
-export const PLUGIN_CATEGORIES = Object.freeze(["terminal"]);
+export const PLUGIN_CATEGORIES = Object.freeze(["agent", "terminal", "edit", "web", "git", "lang", "data", "side", "theme", "tool"]);
 
 /** Address setting value: an empty string or an http or https address of at most 2048 characters. */
 export function isSettingAddress(value) {

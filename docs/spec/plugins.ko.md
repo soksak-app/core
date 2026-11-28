@@ -284,9 +284,18 @@ plugin은 다른 plugin이 선언한 확장 지점으로 그 plugin을 확장한
 
 plugin category는 여러 plugin이 제공할 수 있는 기능이다. 그래서 그 기능이 필요한 plugin은 같은 category의 어떤 plugin과도 함께 동작한다. `dependencies`는 한 package와 그 version을 적으므로 여러 plugin 중 하나를 요구할 수 없고, 그래서 plugin category는 `dependencies`와 따로 선언한다. Core가 plugin category를 정의하며, category 이름은 plugin id가 아니다:
 
+- `agent`: agent를 제공하는 plugin이다.
 - `terminal`: surface가 terminal session에서 program을 실행하는 plugin이며, `core.layout.open`이 `program`, `args`, `role` parameter로 시작한다([agent roles](agent-roles.ko.md)).
+- `edit`: 문서의 편집이나 작성을 제공하는 plugin이다.
+- `web`: web 탐색을 제공하는 plugin이다.
+- `git`: git과 협업을 제공하는 plugin이다.
+- `lang`: 언어 지원을 제공하는 plugin이다.
+- `data`: data를 제공하는 plugin이다.
+- `side`: 사이드바와 탐색을 제공하는 plugin이다.
+- `theme`: 테마를 제공하는 plugin이다.
+- `tool`: 도구를 제공하는 plugin이다.
 
-category의 interface는 고정되며, 바뀌면 다른 이름의 새 category다. category 목록은 case 파일 `docs/spec/cases/plugin-categories.json`이며, `@soksak/plugin-api`와 Go, Rust의 `sok` validator가 이 파일에 대해 시험한다.
+category의 interface는 고정되며, 바뀌면 다른 이름의 새 category다. category 목록은 case 파일 `docs/spec/cases/plugin-categories.json`이며, `@soksak/plugin-api`와 Go, Rust의 `sok` validator가 이 파일에 대해 디자인 순서로 시험한다. category의 label은 `workbench.json`의 `categoryLabels`이며 같은 순서이고, Browse의 칩이 이를 보인다([찾아보기](settings.ko.md#찾아보기)).
 
 - `categories`와 `requires`는 각각 core의 plugin category를 한 번씩 나열하며, plugin은 `categories`에 나열한 category를 `requires`로 요구하지 않는다. validator는 다른 값을 `plugin <id>: <member> <reason>`으로 거부하며, `<reason>`은 `must be a list of plugin categories`, `category <name> is not a plugin category of core`, `category <name> repeats`이거나, `requires`이면 `category <name> is in categories`다.
 - `sok plugin install`, `sok plugin enable`, `sok plugin update`는 작업 뒤에 설치되고 켜진 plugin과 작업이 설치하는 plugin 중에서 그 category를 제공하는 다른 plugin이 없는 category를 요구하는 plugin을 `plugin <id> requires a <category> plugin, and no installed and enabled plugin is one`으로 거부한다. `sok plugin disable`, `sok plugin remove`, `sok plugin update`는 켜진 plugin이 요구하는 category의 켜진 plugin을 남기지 않는 작업을 `plugin <id> is the last <category> plugin, which <requirer> requires`로 거부하며, requirer는 id 순서로 나열한다. installer는 사용자를 대신해 category의 plugin을 고르지 않는다.

@@ -14,6 +14,7 @@
 - F1227-6-5: The mygo row of a secret setting has a test for its badge: `설정됨` for a stored key and `설정 안 됨` for a key without one.
 - F1289-2-4-1: The page-wire case `surface-view-view-process` is recorded from the whole surface-view file, so the view-process test reads its case and passes.
 - F1406: The agent roles spec states the `env` member of the terminal session `open` request, its placement in the program environment, and its refusal texts, in English and Korean.
+- F1217-9-3-4-2: Core defines the ten design categories as plugin categories, in the order of the design. `@soksak/plugin-api`, sok Go and sok Rust hold the list of the case file, and `categoryLabels` labels each of them in the same order.
 - F1404-1-5: The page-wire case `card-notice-tab-name` records the five clock samples and the page batch of the notice, so its page log relay has no refused batch.
 - F1404-1-3-1: The cases `settings-plugin-preview` and `settings-menu-count-folders` record `notificationState` in its order with no filter, and the browse tests `settings-browse-declared`, `settings-browse-maker-search` and `settings-browse-maker-segment` select their own case `settings-browse-preview`, whose page reads the plugin state first. `settings-browse-declared` gives jsdom a `scrollIntoView` for the Select list.
 - F1404-1-7: The cases `library-plugins-installed-needs` and `library-plugins-list` hold the log clock calls and the log batch with the held plugin errors that the page sends, recorded through the recorder.

@@ -14,3 +14,10 @@ test("the label of a category is its declared label, and a category without one 
   assert.equal(categoryLabel("terminal"), "터미널");
   assert.equal(categoryLabel("unlabelled-category"), "unlabelled-category");
 });
+
+// The labels of categoryLabels are the labels of the plugin categories of core, the list of the case file in the same order.
+test("categoryLabels labels each plugin category of the case file, in the order of the case file", async () => {
+  const { readFileSync } = await import("node:fs");
+  const cases = JSON.parse(readFileSync(new URL("../../../docs/spec/cases/plugin-categories.json", import.meta.url), "utf8"));
+  assert.deepEqual(Object.keys(CATEGORY_LABELS), cases.categories);
+});

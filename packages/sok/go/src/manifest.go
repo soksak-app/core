@@ -55,7 +55,7 @@ var topLevelKeys = []string{"id", "name", "description", "maker", "mark", "icon"
 
 // pluginCategories are the plugin categories of core (docs/spec/plugins.md#plugin-categories). docs/spec/cases/plugin-categories.json
 // holds the same list, and a test compares the two.
-var pluginCategories = []string{"terminal"}
+var pluginCategories = []string{"agent", "terminal", "edit", "web", "git", "lang", "data", "side", "theme", "tool"}
 
 // PluginCategories returns the plugin categories of core.
 func PluginCategories() []string {

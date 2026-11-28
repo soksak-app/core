@@ -254,9 +254,18 @@ A plugin extends another plugin through an extension point that the other plugin
 
 A plugin category is a function that several plugins can serve, so a plugin that needs the function works with any plugin of the category. `dependencies` names one package with its versions and cannot require one of several plugins, so a plugin category is declared apart from it. Core defines the plugin categories, and a category name is not a plugin id:
 
+- `agent`: a plugin that offers an agent.
 - `terminal`: a plugin whose surface runs a program in a terminal session, which `core.layout.open` starts with the parameters `program`, `args` and `role` ([agent roles](agent-roles.md)).
+- `edit`: a plugin that offers the editing or writing of documents.
+- `web`: a plugin that offers web browsing.
+- `git`: a plugin that offers git and collaboration.
+- `lang`: a plugin that offers language support.
+- `data`: a plugin that offers data.
+- `side`: a plugin that offers the sidebar and navigation.
+- `theme`: a plugin that offers a theme.
+- `tool`: a plugin that offers a tool.
 
-The interface of a category is fixed; a change of it is a new category with another name. The list of the categories is the case file `docs/spec/cases/plugin-categories.json`, which the validators of `@soksak/plugin-api` and `sok` in Go and Rust are tested against.
+The interface of a category is fixed; a change of it is a new category with another name. The list of the categories is the case file `docs/spec/cases/plugin-categories.json`, which the validators of `@soksak/plugin-api` and `sok` in Go and Rust are tested against, in the order of the design. The labels of the categories are the `categoryLabels` of `workbench.json`, in the same order, and the chips of Browse show them ([browse](settings.md#browse)).
 
 - `categories` and `requires` each list plugin categories of core, each once, and a plugin does not require a category that it lists in `categories`. The validators refuse another value with `plugin <id>: <member> <reason>`, where `<reason>` is `must be a list of plugin categories`, `category <name> is not a plugin category of core`, `category <name> repeats` or, for `requires`, `category <name> is in categories`.
 - `sok plugin install`, `sok plugin enable` and `sok plugin update` refuse a plugin that requires a category that no other plugin serves after the operation, among the installed and enabled plugins and the plugins that the operation installs, with `plugin <id> requires a <category> plugin, and no installed and enabled plugin is one`. `sok plugin disable`, `sok plugin remove` and `sok plugin update` refuse to leave no enabled plugin of a category that an enabled plugin requires with `plugin <id> is the last <category> plugin, which <requirer> requires`, naming the requirers in the order of their ids. The installer never chooses a plugin of a category for the person.
