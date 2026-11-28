@@ -59,216 +59,17 @@
     },
     "generated-1": {
       "type": "string",
-      "example": "p3ce5c312-8701-4723-bc4f-8eaffc8cffc4.1",
+      "example": "bff1aa59-d61a-493f-b136-8ed90e47400b",
+      "source": "page"
+    },
+    "generated-2": {
+      "type": "string",
+      "example": "pbff1aa59-d61a-493f-b136-8ed90e47400b.1",
       "source": "page"
     }
   },
+  "start": "start-87dcd584",
   "steps": [
-    {
-      "call": {
-        "name": "setTheme",
-        "payload": "$theme-1"
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "snapshot"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "common": {},
-          "pluginData": {},
-          "projects": [
-            {
-              "id": "prj-one",
-              "root": "/work/one",
-              "identity": "1:1",
-              "title": "one",
-              "color": "#fff",
-              "named": 1,
-              "activeSpaceId": "spc-one",
-              "spaces": [
-                {
-                  "id": "spc-one",
-                  "title": "SPACE1",
-                  "layout": {
-                    "state": {
-                      "root": {
-                        "card": "main"
-                      },
-                      "name": "one"
-                    }
-                  }
-                }
-              ],
-              "settings": {}
-            },
-            {
-              "id": "prj-refused",
-              "root": "/work/refused",
-              "identity": "1:1",
-              "title": "one",
-              "color": "#fff",
-              "named": 1,
-              "activeSpaceId": "spc-one",
-              "spaces": [
-                {
-                  "id": "spc-one",
-                  "title": "SPACE1",
-                  "layout": {
-                    "state": {
-                      "root": {
-                        "card": "main"
-                      },
-                      "name": "one"
-                    }
-                  }
-                }
-              ],
-              "settingsError": "/work/refused/.soksak/settings.json: settings.json: format must be 1"
-            }
-          ],
-          "open": []
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "setMenuLanguage",
-        "payload": "en"
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "snapshot"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "common": {},
-          "pluginData": {},
-          "projects": [
-            {
-              "id": "prj-one",
-              "root": "/work/one",
-              "identity": "1:1",
-              "title": "one",
-              "color": "#fff",
-              "named": 1,
-              "activeSpaceId": "spc-one",
-              "spaces": [
-                {
-                  "id": "spc-one",
-                  "title": "SPACE1",
-                  "layout": {
-                    "state": {
-                      "root": {
-                        "card": "main"
-                      },
-                      "name": "one"
-                    }
-                  }
-                }
-              ],
-              "settings": {}
-            },
-            {
-              "id": "prj-refused",
-              "root": "/work/refused",
-              "identity": "1:1",
-              "title": "one",
-              "color": "#fff",
-              "named": 1,
-              "activeSpaceId": "spc-one",
-              "spaces": [
-                {
-                  "id": "spc-one",
-                  "title": "SPACE1",
-                  "layout": {
-                    "state": {
-                      "root": {
-                        "card": "main"
-                      },
-                      "name": "one"
-                    }
-                  }
-                }
-              ],
-              "settingsError": "/work/refused/.soksak/settings.json: settings.json: format must be 1"
-            }
-          ],
-          "open": []
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "tabState"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "notices"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "tabSessions"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": []
-      }
-    },
-    {
-      "call": {
-        "name": "windowReady"
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
     {
       "call": {
         "name": "projectFolder",
@@ -278,7 +79,7 @@
     {
       "reply": {
         "result": {
-          "root": "/work/one",
+          "root": "/work/a",
           "identity": "1:1"
         }
       }
@@ -293,7 +94,7 @@
           "geometry": null
         },
         "cids": [
-          "$generated-1"
+          "$generated-2"
         ]
       }
     },
@@ -368,7 +169,14 @@
               "settingsError": "/work/refused/.soksak/settings.json: settings.json: format must be 1"
             }
           ],
-          "open": []
+          "open": [],
+          "geometry": {
+            "x": 1,
+            "y": 2,
+            "width": 300,
+            "height": 200
+          },
+          "settingsError": "/work/refused/.soksak/settings.json: settings.json: format must be 1"
         }
       }
     },
@@ -441,6 +249,60 @@
     {
       "call": {
         "name": "windowState"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "x": 1,
+          "y": 2,
+          "width": 300,
+          "height": 200
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "patch",
+          "id": "prj-one",
+          "patch": {
+            "geometry": {
+              "x": 1,
+              "y": 2,
+              "width": 300,
+              "height": 200
+            }
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": true
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-1",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "call",
+                "level": "info",
+                "count": "<measured>"
+              }
+            }
+          ]
+        }
       }
     },
     {
