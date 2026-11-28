@@ -32,6 +32,7 @@
 - F1452: Select와 Segmented 값 개수 Rust sok test는 manifest_categories_test.rs에서 Go 짝 파일과 짝이 되는 manifest_values_test.rs로 옮겼고, Go registry test 목록은 옮겨 간 테스트를 가진 registry_test.go를 가리킨다. 규칙을 검사하는 Rust test는 하나만 남아 중복이 없다.
 - F1452: mode가 없는 capture 요청을 Go와 Rust host가 같은 `document capture needs options with a mode`로 거부한다. Go host는 다른 문구를 냈다. 계약 행 documents.capture.options-required, host-calls.surface.names-have-bindings, host-calls.view.forwards-surface-set을 추가했고, Go view와 surface test의 마커가 이 행을 가리키도록 고쳤다.
 - F1452: Rust capture test의 still과 scroll test는 documents.capture.options-validate 마커를 가지며, 언어 표가 Go와 Rust capture test를 짝으로 묶는다(H116).
+- F1452: Rust language host에 Go capture binding test(H117)와 Go quit menu test(H118)의 짝을 추가했다. capture event는 호출의 surface, document, id를 담고, capture id는 32자 소문자 16진수이며, menu Quit는 quit 전에 menu source를 기록한다.
 - F1446-1: `packages/workbench`, `packages/plugin-api`, `e2e/fixtures/component-sheet`의 test source는 읽는 spec 파일을 각자 `specFiles`에 선언하며, plugin-api의 status value test는 `docs/spec/cases/status-values.json`을 literal 경로로 읽어 경계 검사가 이 읽기를 해석한다.
 - F1250-3-20: 선택 키는 선언된 Segmented와 Select 행에서 도출된다. toastStyle과 noticeCenterStyle의 실행 취소 토스트가 라벨을 표시한다(이전에는 원시 값을 표시했다). settings-tab.test.mjs가 라벨을 검증한다.
 - F1250-3-22: 전역 키는 scope `global` 항목에서 도출되며, `settings.js`는 `settings.global` 목록을 읽지 않아서 프로젝트가 `language`를 덮어쓸 수 없다. settings-global-keys.test.mjs가 도출과 목록 거부를 검증한다.

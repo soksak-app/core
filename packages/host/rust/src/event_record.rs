@@ -559,3 +559,7 @@ pub fn flush_records() -> Result<(), String> {
         None => Ok(()),
     }
 }
+
+#[cfg(test)]
+#[path = "menu_quit_test.rs"]
+mod menu_quit_tests;

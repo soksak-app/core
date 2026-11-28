@@ -394,6 +394,8 @@ host는 `application.Run` 바로 앞에서 framework가 init에서 main thread�
 | H114 | `src/image_detach_test.go` | `tests/surface_fixture_test.rs` | 두 test는 image drawing의 shown surface를 검사한다(`images.drawing.shown-surface`). Go test는 `src`의 unit test이고, Rust test는 `tests`의 integration test다. |
 | H115 | `src/view_theme_test.go` | `tests/view_theme_reload_test.rs` | 두 test는 reload 뒤에 만든 view가 현재 theme을 받음을 검사한다(`view.theme.first-script`). Go test는 `src`의 unit test이고, Rust test는 `tests`의 integration test다. |
 | H116 | `src/document_capture_test.go` | `src/documents_capture_test.rs` | 두 test는 document region의 capture 옵션을 검사한다(`documents.capture.options-validate`, `documents.capture.options-required`). Rust 파일은 옵션을 검증한 뒤 `sequence` mode를 거부한다. Rust host가 아직 sequence를 제공하지 않기 때문이며(`documents.capture.sequence-native`, hosts 열은 wailsv3와 mygo만 적는다), 이 거부 역시 그 계약의 허용 차이다. |
+| H117 | `src/document_capture_binding_test.go` | `src/documents_capture_test.rs` | 두 test는 host의 documentCapture 호출을 검사한다(`documents.capture.call-replies-id-then-event`). Go test는 binding을, Rust test는 event가 호출의 surface, document, id를 담는지 검사한다. Rust binding과 호출 진입점은 framework adapter에 있으므로, Rust library는 응답과 event 계약을 가진다. |
+| H118 | `src/menu_quit_test.go` | `src/menu_quit_test.rs` | 두 test는 application menu의 Quit item이 quit 전에 menu source를 기록하는 host item임을 검사한다(`menu.application.quit-is-a-host-item`). Go test는 framework를 통해 item을 실행하고, Rust test는 기록된 menu quit source를 검사한다. |
 
 ### Framework 표
 
