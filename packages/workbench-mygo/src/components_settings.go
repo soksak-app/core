@@ -1120,6 +1120,11 @@ func (s *Shell) drawStepButton(c *ui.Context, control *SettingsControl, mark, di
 	})
 }
 
+// fieldErrorColor is the error token: the help error of a field and the border of an invalid field, which the design draws with --err.
+func (s *Shell) fieldErrorColor() ui.Color {
+	return s.palette.No
+}
+
 // drawTextControl draws a one-line field. A setting takes its text when the field submits or loses the focus, as the change
 // of an input does, and the search takes each change.
 func (s *Shell) drawTextControl(c *ui.Context, control *SettingsControl) {
@@ -1153,9 +1158,12 @@ func (s *Shell) drawTextControl(c *ui.Context, control *SettingsControl) {
 			w.drafts[key] = value
 			drafted = true
 		}
+		// An invalid value draws the field with the error border and its line in the error token, as .set-input--invalid and
+		// .set-help--err of the design do (docs/spec/settings.md#controls).
 		if control.validate != nil {
 			if message := control.validate(value); message != "" {
-				ui.Text(s.binder.Name(c, "core.settings-tab.text-error", key), message).Wrap().FontSize(s.textSmall()).TextColor(s.palette.Muted)
+				field.Border(s.settingsPlain().EdgeW, s.fieldErrorColor())
+				ui.Text(s.binder.Name(c, "core.settings-tab.text-error", key), message).Wrap().FontSize(s.textSmall()).TextColor(s.fieldErrorColor())
 			}
 		}
 		if drafted && (field.Submitted() || !field.Focused()) {

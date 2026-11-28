@@ -16,6 +16,7 @@
 - F1217-17-9-14: mygo shows the dependencies of a plugin before installation with their badges.
 - F1217-17-9-13: The meta line of the Use row ends with the contributions of the plugin on web and mygo.
 - F1217-17-9-12: The update date of a registry entry shows as a relative day on web and mygo.
+- F1320-4-2: The mygo help error of a field and the border of an invalid field draw the error token, as the design does.
 - F1320-4-1: The web error-display test allows the error color on the controls that the design draws in it (danger button, err badge, invalid input, help error, remove-confirm row).
 - F1320-3: Decision: the design's `--err` is the error color of the danger button, invalid input, help error, Badge `err` and bell count; AGENTS.md and the settings specification no longer restrict it to the display path.
 - F1296-1: The page-wire cases of the refused log batch expect the bytes of the fields and the name of each lost event (49 and 18), as F1296 counts them.
