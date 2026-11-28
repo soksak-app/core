@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1295: The reload diagnostic host.view.reloaded (F1556) is in place, and the row is held until a failing run prints its records.
 - F1250-3-21: The core pages are drawn by declaredPage. The workspace, behavior and diagnostics renderers are removed, and the debug switch is a Toggle with a command in the declaration. The memory saver step, the sidebar width step and the view process options follow the declaration.
 - F1548: The settings picker has a Space row and a Tab row in the shortcut table, and a letter row of the table counts as handled when the generic dispatch matches it.
 - F1314-6: The settings menu reads the icon of each page from settingsPages, and the declaration has no rows.pages copy of the pages.
