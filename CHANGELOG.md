@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-28
+- F1339: The section references of the checklists, the changelogs and the plugin specification name existing anchors, and a reference followed by a Korean particle is a code span, which the document check of the kit requires.
 
 - F1290-5-1-4: The mygo settings pane ends 56 points below its last row at the end of the scroll, the declared `set-pane-pad-b`, as the web pane does.
 
@@ -398,7 +399,6 @@
 - F1217-17-24-2: The Number and Slider boxes send an entry as typed and no longer move it into the range; the store refuses an invalid value and the refusal shows as the tab error.
 - F1217-17-24: The web settings stepper of a Number setting is the design box with a number input, the unit inside and the declared step; − and + are disabled at the range bounds.
 - F1217-17-11-1: The link refusal test of the sidebars passes the notice store that the sidebars require, as docs/spec/notifications.md#sidebar-notice states.
-- F1217-17-11-1: The link refusal test of the sidebars passes the notice store that the sidebars require, as docs/spec/notifications.md#sidebar-notices states.
 - F1290-14: The mygo sidebars draw their section, missing-plugin, side, grip, toggle and edge objects through components named as the web components.
 - F1290-14: The mygo missing-plugin line and the sidebar notice line are drawn by the components missingLine and sidebarNoticeLine.
 - F1250-4: The mygo foot of the settings tab is the .c-foot of the design: 34 points high with and without the toast, with the ok icon and the saving line, and a toast of 26 points with the ghost sm undo button; the pane fills the room above the foot. The foot draws its top rule and reads the chrome metrics set-foot-h, set-toast-h, set-toast-pad-l and set-r, as the web foot does.

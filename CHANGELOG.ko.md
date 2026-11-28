@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-28
+- F1339: checklist, changelog, plugin specification의 section 참조는 있는 anchor를 가리키고, 뒤에 한국어 조사가 붙는 참조는 code span이다. kit의 문서 검사가 이를 요구한다.
 
 - F1290-5-1-4: mygo 설정 창은 scroll 끝에서 마지막 행 아래 56 point에서 끝난다. 선언된 `set-pane-pad-b`이며 web 창과 같다.
 
@@ -123,7 +124,7 @@
 - F1329: 시리즈 head가 main의 check-tests 문제 63개 중 어느 것도 보고하지 않는다.
 - F1329-10: F1276, F1283-1, F1283-3을 product 동작이 없는 수정으로 나열한다.
 - F1329-9: owned-sessions.js의 comment가 openOwnedSession이 검사하는 owned session 규칙을 밝힌다.
-- F1321-3: docs/spec/plugins.ko.md#accounts는 제목이 `<name> 계정 제거`인 아이콘 전용 삭제 컨트롤을 적는다. docs/spec/settings.ko.md#controls와 같다.
+- F1321-3: `docs/spec/plugins.ko.md#accounts`는 제목이 `<name> 계정 제거`인 아이콘 전용 삭제 컨트롤을 적는다. `docs/spec/settings.md#controls`와 같다.
 - F1290-24-8: 카드 머리의 탭 줄을 components_cards.go의 컴포넌트 tabStrip으로 그려, cards.go가 스크롤 기본 요소를 직접 호출하지 않는다.
 - F1329-8: F1266부터 F1308까지 완료 항목 24개가 code와 test로의 기능 연결을 갖는다.
 - F1317-6-1: mygo 창 사이드바 프레임은 상태가 없고 머리 줄은 변 이름을 유지하며, core.sidebars와 core.grid는 웹 host와 같이 그 창 사이드바의 상태로 null을 보고한다.
@@ -321,7 +322,7 @@
 - F1303-2: 페이지 keydown은 shortcuts.json에서 key에 cmd가 있는 workbench 행을 행의 when 문구를 키로 하는 조건 맵으로 실행한다. mygo와 같은 방식이다. 문자 키는 물리 키와 맞추고, Shift와 Option은 정확히 맞춘다. 조건이 없는 cmd 행은 시작할 때 오류다.
 - F1303-2-1: 웹 페이지의 조건 맵은 cmd+Backspace 행을 현재 when 문구로 키로 삼는다. F1242가 표에 맞춘 뒤 페이지가 다시 시작한다.
 - F1303-2-2: 웹 조건 맵은 workbench 행의 when 문구마다 항목을 가지며 다른 키는 없다. 이름이 바뀐 행은 페이지가 아니라 검사에서 실패한다.
-- F1335: 웹 프로젝트 홈은 질의를 docs/spec/projects.md#project-folder가 정한 형식에서만 git 주소로 받는다: https://, http://, ssh://, git@ 또는 .git 접미사. git:// 나 user@host: 질의는 더 이상 복제 행을 보이지 않는다.
+- F1335: 웹 프로젝트 홈은 질의를 `docs/spec/projects.md#project-folder`가 정한 형식에서만 git 주소로 받는다: https://, http://, ssh://, git@ 또는 .git 접미사. git:// 나 user@host: 질의는 더 이상 복제 행을 보이지 않는다.
 - F1304-3: 프로젝트 홈 명세는 세 동작을 core.home.add(시스템 저장 대화상자), core.home.open-folder(시스템 폴더 대화상자), core.home.import(검색 칸에 포커스)와 core.home.clone, core.home.open-path 명령으로 적고, 폼 명령을 더 이상 적지 않는다.
 - F1306: 없는 플러그인의 사이드바 글이 상태를 디자인 말로 쓰고, 불러오지 못했거나 요구하는 플러그인은 한 오류 경로가 보이는 오류가 된다.
 - F1290-14-5: 웹과 mygo host의 선택된 사이드바 탭이 디자인 선택 세그먼트의 모양을 가진다: 칩 배경, 글자색, 굵기 600과 안쪽 강조 테두리.
@@ -398,7 +399,6 @@
 - F1217-17-24-2: Number와 Slider 상자가 입력을 그대로 보내고 범위 안으로 옮기지 않는다. 저장소가 잘못된 값을 거부하고 거부 문구가 탭의 오류로 보인다.
 - F1217-17-24: 웹 설정의 Number stepper가 숫자 입력, 안의 단위, 선언된 step을 가진 design 상자가 되며, 범위 경계에서 −와 +가 비활성화된다.
 - F1217-17-11-1: 사이드바 링크 거부 테스트가 사이드바가 요구하는 알림 저장소를 넘긴다(docs/spec/notifications.md#sidebar-notice).
-- F1217-17-11-1: 사이드바 링크 거부 테스트가 사이드바가 요구하는 알림 저장소를 넘긴다(docs/spec/notifications.md#sidebar-notices).
 - F1290-14: mygo sidebar의 section, 누락 plugin, 측면, grip, 토글, edge 객체를 web 컴포넌트와 같은 이름의 컴포넌트가 그린다.
 - F1290-14: mygo 누락 plugin 줄과 sidebar 알림 줄을 컴포넌트 missingLine과 sidebarNoticeLine이 그린다.
 - F1250-4: mygo 설정 탭의 foot은 디자인의 .c-foot이다. toast가 있든 없든 34 point 높이이고, ok icon과 저장 줄, ghost sm 되돌리기 버튼이 있는 26 point의 toast를 보인다. pane은 foot 위의 자리를 채운다. foot은 위 rule을 그리고, web foot처럼 chrome metric set-foot-h, set-toast-h, set-toast-pad-l, set-r을 읽는다.
