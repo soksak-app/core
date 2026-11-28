@@ -353,6 +353,17 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1482",
+    implementation: [
+      { file: "packages/workbench/test/runtime/index.js", symbol: "export function selectPageWire(name) {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/runtime/page-wire-refusal.control.mjs", id: "a refusal that the test passes over is reported by the file" },
+    ],
+    expected: "A page-wire refusal that a test passes over fails the file that selected its case, through the check after the file's tests.",
+    levels: ["unit"],
+  },
+  {
     id: "F1474",
     implementation: [
       { file: "packages/workbench/test/runtime/page-wire.js", symbol: "function startCaseOf(directory, steps, variables, pendingStarts) {" },
