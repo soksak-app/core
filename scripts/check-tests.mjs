@@ -610,6 +610,17 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1409",
+    implementation: [
+      { file: "packages/workbench-mygo/src/workbench.json", symbol: "\"name\": \"알림\"," },
+    ],
+    tests: [
+      { file: "packages/workbench-mygo/tests/settings_behavior_page_test.go", id: "TestTheBehaviorPageDeclaresTheGroupsOfTheDesign" },
+    ],
+    expected: "The page behavior declares the groups 언어, 메모리 and 알림 in that order, as the design gives them.",
+    levels: ["unit"],
+  },
+  {
     id: "F1326",
     implementation: [
       { file: "packages/workbench-mygo/src/components_settings.go", symbol: "s.binder.Control(c, \"core.settings-tab.number-value\", control.Command.Name, key)" },
