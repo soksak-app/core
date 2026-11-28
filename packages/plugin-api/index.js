@@ -424,12 +424,12 @@ export function isSettingFolder(value) {
 
 const SETTING_COMPONENTS = Object.freeze(["Toggle", "Segmented", "Select", "Text", "Number", "Slider", "Search", "Badge", "Chip",
   "Order", "Theme", "Folder", "Button", "Status", "PluginHead", "PluginRow", "InstalledList", "BrowseHead", "BrowseRow", "LookPreview",
-  "SetList", "SetEditor", "AccountList"]);
+  "SetList", "SetEditor", "AccountList", "SetupStatus"]);
 /* The components that hold a stored setting by key. */
 const SETTING_KEYED = new Set(["Toggle", "Segmented", "Select", "Text", "Number", "Slider", "Order", "Theme", "Folder"]);
 /* The components that show a status, so each names its source. */
 const SETTING_DATA = new Set(["Status", "Badge", "PluginHead", "PluginRow", "InstalledList", "BrowseHead", "BrowseRow", "LookPreview",
-  "SetList", "SetEditor", "AccountList"]);
+  "SetList", "SetEditor", "AccountList", "SetupStatus"]);
 const SETTING_ITEM_FIELDS = ["component", "label", "description", "key", "source", "default", "values", "icons", "min", "max", "step",
   "unit", "dependsOn", "validate", "command", "commands", "kind", "maxLength", "placeholder", "shortcut", "remove", "category",
   "variant", "size", "icon", "iconOnly", "disabled", "scope", "tone", "rowControls", "note"];
@@ -441,7 +441,7 @@ const PROP_COMPONENTS = Object.freeze({
   values: ["Segmented", "Select", "Chip"], min: ["Number", "Slider"], max: ["Number", "Slider"], step: ["Number", "Slider"], unit: ["Number", "Slider"],
   icons: ["Segmented"], kind: ["Text"], maxLength: ["Text"], placeholder: ["Text", "Search"], shortcut: ["Search"], remove: ["Chip"],
   tone: ["Badge"], variant: ["Button"], size: ["Button"], icon: ["Button"], disabled: ["Button"],
-  commands: ["Status", "PluginHead", "PluginRow", "InstalledList", "BrowseHead", "BrowseRow", "SetList", "SetEditor", "AccountList"],
+  commands: ["Status", "PluginHead", "PluginRow", "InstalledList", "BrowseHead", "BrowseRow", "SetList", "SetEditor", "AccountList", "SetupStatus"],
   rowControls: ["Order"], note: ["Order"],
 });
 /* The data components that name their commands by commands (docs/spec/settings.md#controls). */
@@ -462,6 +462,8 @@ const isSideOrder = (value) => Array.isArray(value) && value.length === ORDER_SI
 
 /* The six commands of an AccountList, in the order of the roles add, rename, remove, login, login-cancel and logout (docs/spec/settings.md#controls). */
 const ACCOUNT_LIST_COMMANDS = 6;
+/* The three commands of a SetupStatus, in the order of the roles check, install and change (docs/spec/settings.md#controls). */
+const SETUP_STATUS_COMMANDS = 3;
 
 /**
  * Whether a theme declares a token: a shape key, or a color key of both modes. A theme catalog entry is declared by workbench.json
@@ -614,10 +616,13 @@ function checkSettingItem(where, item, core, declared) {
   if (item.component === "AccountList" && item.commands.length !== ACCOUNT_LIST_COMMANDS) {
     throw new Error(`${where}: component AccountList needs the six commands add, rename, remove, login, login-cancel and logout`);
   }
+  if (item.component === "SetupStatus" && item.commands.length !== SETUP_STATUS_COMMANDS) {
+    throw new Error(`${where}: component SetupStatus needs the three commands check, install and change`);
+  }
   // Each position names a command the plugin exposes (or the core option declares for a core item); the positions carry the roles.
-  if (item.component === "AccountList") {
+  if (item.component === "AccountList" || item.component === "SetupStatus") {
     item.commands.forEach((name, index) => {
-      if (!declared.includes(name)) throw new Error(`${where}: component AccountList command ${index + 1} ${name} is not a declared command`);
+      if (!declared.includes(name)) throw new Error(`${where}: component ${item.component} command ${index + 1} ${name} is not a declared command`);
     });
   }
   if (core !== undefined && item.shortcut !== undefined && !core.shortcuts.includes(item.shortcut)) {

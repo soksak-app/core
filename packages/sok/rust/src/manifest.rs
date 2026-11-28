@@ -1706,12 +1706,13 @@ fn setting_component_fields(component: &str) -> Option<&'static [&'static str]> 
         | "SetList" | "SetEditor" => &["source", "commands"],
         "LookPreview" => &["source"],
         "AccountList" => &["source", "commands"],
+        "SetupStatus" => &["source", "commands"],
         _ => return None,
     })
 }
 
 /// The components that show a status, so each names its source.
-const SETTING_DATA_COMPONENTS: [&str; 11] = [
+const SETTING_DATA_COMPONENTS: [&str; 12] = [
     "Status",
     "Badge",
     "PluginHead",
@@ -1723,10 +1724,11 @@ const SETTING_DATA_COMPONENTS: [&str; 11] = [
     "SetList",
     "SetEditor",
     "AccountList",
+    "SetupStatus",
 ];
 
 /// The data components that name their rows by commands (docs/spec/settings.md#controls).
-const SETTING_COMMANDS_COMPONENTS: [&str; 9] = [
+const SETTING_COMMANDS_COMPONENTS: [&str; 10] = [
     "Status",
     "PluginHead",
     "PluginRow",
@@ -1736,6 +1738,7 @@ const SETTING_COMMANDS_COMPONENTS: [&str; 9] = [
     "SetList",
     "SetEditor",
     "AccountList",
+    "SetupStatus",
 ];
 
 /// The components that store a value under a key, so they need a key or a source and, with a key, a default.
@@ -2051,8 +2054,15 @@ fn check_setting_item(
                 "component AccountList needs the six commands add, rename, remove, login, login-cancel and logout",
             ));
         }
+        if component == "SetupStatus" && commands.map_or(0, Vec::len) != 3 {
+            return Err(setting_error(
+                where_,
+                &place,
+                "component SetupStatus needs the three commands check, install and change",
+            ));
+        }
         // Each position names a command the plugin exposes; the position carries the role (docs/spec/settings.md#controls).
-        if component == "AccountList" {
+        if component == "AccountList" || component == "SetupStatus" {
             for (position, name) in commands.into_iter().flatten().enumerate() {
                 let text = name.as_str().unwrap_or("");
                 if !declared.contains(&text) {
@@ -2060,7 +2070,7 @@ fn check_setting_item(
                         where_,
                         &place,
                         &format!(
-                            "component AccountList command {} {text} is not a declared command",
+                            "component {component} command {} {text} is not a declared command",
                             position + 1
                         ),
                     ));
