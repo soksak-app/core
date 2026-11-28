@@ -5,6 +5,7 @@
 
 ## 2026-11-28
 - F1315-4-2: mygo 계정 행은 디자인의 `.acct-row`와 `.c-desc`처럼 식별자를 `set-text`로, CLI를 foreground 3 색의 `set-text-help`로 그리며, 둘 다 mono font다.
+- F1393: tauriv2 host가 계약 case `native-host.folder-save.answers-the-chosen-absolute-path`를 선언한다. 폴더 저장은 고른 절대 경로를 응답하고, 저장 패널을 취소하면 none을 응답한다.
 - F1227-5-2b: mygo 호스트 테스트가 계약 case `settings.secret.host-calls`를 선언하고, host call map이 `secretSet`, `secretGet`, `secretDelete`를 제공하는지 확인한다. `secretGet`을 뺀 Red 실행은 실패했다.
 - F1227-5-2b: Go 호스트와 mygo 어댑터가 `secretSet`, `secretGet`, `secretDelete`를 키체인 저장소에 묶는다. 형식에 맞지 않는 plugin id나 key는 저장소를 부르기 전에 거부한다. Red 테스트는 `secret.go`가 없을 때 컴파일되지 않았다.
 - F1250-3-3-2: 열기 방식과 폰트처럼 core 페이지의 선언된 Select가 웹에서 디자인의 Select다. F1313-4부터 F1313-6은 디자인을 따른다.

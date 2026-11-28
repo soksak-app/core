@@ -3340,6 +3340,17 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1393",
+    implementation: [
+      { file: "packages/host/rust/src/file_place.rs", symbol: "pub fn folder_save(window: &Window, request: FolderSaveRequest) -> Result<Option<String>, String> {" },
+    ],
+    tests: [
+      { file: "packages/host/rust/tests/file_place_test.rs", id: "a_folder_save_answers_the_path_the_panel_chose_or_none" },
+    ],
+    expected: "A folder save returns the absolute path that the save panel chose, returns none when the panel is cancelled, and shows one save panel named by the suggested name for each call.",
+    levels: ["unit"],
+  },
+  {
     id: "F1394",
     implementation: [
       { file: "packages/sok/go/src/registry.go", symbol: "func BuildRegistry(dir string, previous *Index) (map[string]any, error) {" },

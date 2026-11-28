@@ -4,9 +4,24 @@
 #[path = "support/folder.rs"]
 mod folder;
 
-use std::path::Path;
+// The test framework of the library names the framework and the menu of the host through these paths.
+mod framework {
+    pub use soksak_host::framework::*;
+}
+mod menu {
+    pub use soksak_host::menu::*;
+}
+#[path = "support/framework.rs"]
+#[allow(dead_code)]
+mod test_framework;
 
-use soksak_host::file_place::{check_folder_save_name, check_name, relative};
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+
+use soksak_host::file_place::{
+    FolderSaveRequest, check_folder_save_name, check_name, folder_save, relative,
+};
+use soksak_host::framework::Manager;
 
 // contract: files.place.answers-the-path-inside-the-project
 #[test]
@@ -83,4 +98,33 @@ fn a_folder_save_name_that_is_not_a_path_element_is_refused() {
         );
     }
     assert_eq!(check_folder_save_name("new-project"), Ok(()));
+}
+
+// contract: native-host.folder-save.answers-the-chosen-absolute-path
+#[test]
+fn a_folder_save_answers_the_path_the_panel_chose_or_none() {
+    let (app, framework) = test_framework::application_with_queue();
+    // The application adds the dialog state at its start, and the save panel reads it.
+    app.manage(soksak_host::dialog::Dialogs::new(|_, _| {}));
+    let window = app.window_of(Arc::new(test_framework::FixtureFrontend::named("main")));
+    let request = || FolderSaveRequest {
+        suggested_name: "new-project".to_string(),
+    };
+    framework.answer_save(Some(PathBuf::from("/person/new-project")));
+    assert_eq!(
+        folder_save(&window, request()),
+        Ok(Some("/person/new-project".to_string())),
+        "the chosen path"
+    );
+    framework.answer_save(None);
+    assert_eq!(
+        folder_save(&window, request()),
+        Ok(None),
+        "a cancelled panel"
+    );
+    assert_eq!(
+        framework.saves(),
+        ["new-project", "new-project"],
+        "one save panel named new-project for each call"
+    );
 }

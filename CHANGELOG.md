@@ -5,6 +5,7 @@
 
 ## 2026-11-28
 - F1315-4-2: The mygo account row draws its identifier at `set-text` and its CLI at `set-text-help` in the foreground 3 colour, both in the mono font, as the design draws `.acct-row` and `.c-desc`.
+- F1393: The tauriv2 host declares the contract case `native-host.folder-save.answers-the-chosen-absolute-path`: a folder save answers the chosen absolute path, or none when the save panel is cancelled.
 - F1227-5-2b: The mygo host test declares the contract case `settings.secret.host-calls` and checks that the host call map serves `secretSet`, `secretGet` and `secretDelete`. The Red run without `secretGet` failed.
 - F1227-5-2b: The Go host and the mygo adapter bind `secretSet`, `secretGet` and `secretDelete` to the keychain store; a plugin id or key that does not match its form is refused before the store is called. The Red tests did not compile before `secret.go` existed.
 - F1250-3-3-2: A declared Select of a core page, such as 열기 방식 and 폰트, is the Select of the design on web; F1313-4 to F1313-6 follow the design.

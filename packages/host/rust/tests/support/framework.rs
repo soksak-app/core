@@ -27,6 +27,9 @@ pub struct Fixture {
     main: Mutex<Option<(std::thread::ThreadId, Sender<Task>)>>,
     callback_guard: Mutex<Option<Arc<Mutex<()>>>>,
     windows: Mutex<Vec<Arc<dyn Frontend>>>,
+    // save_answer is the path that the save panel answers; saves records the suggested name of each panel that was shown.
+    save_answer: Mutex<Option<PathBuf>>,
+    saves: Mutex<Vec<String>>,
 }
 
 impl Fixture {
@@ -34,6 +37,22 @@ impl Fixture {
         *self.callback_guard.lock().unwrap() = Some(guard);
     }
     /// Lists frontend among the windows of the framework.
+    /// Sets the path that the next save panels answer, or None when the person cancels them.
+    pub fn answer_save(&self, chosen: Option<PathBuf>) {
+        *self
+            .save_answer
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner) = chosen;
+    }
+
+    /// The suggested names of the save panels shown so far, in order.
+    pub fn saves(&self) -> Vec<String> {
+        self.saves
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
+    }
+
     pub fn add_window(&self, frontend: Arc<dyn Frontend>) {
         self.windows
             .lock()
@@ -119,10 +138,18 @@ impl Framework for Fixture {
     fn save_file(
         &self,
         _window: &Window,
-        _name: &str,
+        name: &str,
         _directory: Option<&Path>,
     ) -> Result<Option<PathBuf>> {
-        Ok(None)
+        self.saves
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .push(name.to_string());
+        Ok(self
+            .save_answer
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone())
     }
 
     fn set_menu(&self, _menus: Vec<crate::menu::Menu>) -> Result<()> {
