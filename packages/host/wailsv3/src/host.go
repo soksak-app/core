@@ -3,8 +3,12 @@
 package adapter
 
 import (
+	"context"
+	"encoding/json"
+	"errors"
 	"io/fs"
 	"log/slog"
+	"sync/atomic"
 	"unsafe"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
@@ -21,6 +25,20 @@ import (
 // page records state the requests that matter; the framework keeps its warnings and errors.
 const FrameworkLogLevel = slog.LevelWarn
 
+// runningHost is the host of the application that Run runs, or nil while no application runs.
+var runningHost atomic.Pointer[host.Host]
+
+// RunPageCommand runs the declared command name with params on the main page of the window named window, and returns the reply of the
+// page. The request is the external command request of the host, so the page runs the command through its command runtime. It fails
+// when no application runs.
+func RunPageCommand(ctx context.Context, window, name string, params json.RawMessage) (json.RawMessage, error) {
+	h := runningHost.Load()
+	if h == nil {
+		return nil, errors.New("run command " + name + ": no application runs")
+	}
+	return host.PageCommand(ctx, h, window, name, params)
+}
+
 // Run runs the application that uses frontend/ in assets as its asset root.
 func Run(assets fs.FS, options host.Options) error {
 	session, err := host.Prepare(Framework{}, assets, options)
@@ -28,6 +46,8 @@ func Run(assets fs.FS, options host.Options) error {
 		return err
 	}
 	defer session.End()
+	runningHost.Store(session.Host())
+	defer runningHost.Store(nil)
 	bindings, err := NewBindings(session.Host())
 	if err != nil {
 		return err

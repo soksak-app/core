@@ -929,6 +929,18 @@ func (b hostBackend) PageRequest(ctx context.Context, window, method string, par
 	return b.h.ask(ctx, s, method, params)
 }
 
+// PageCommand runs the declared command name with params on the main page of window of h and returns the reply of the page. It sends
+// the request command.run of the exposure, the path that an external command request takes (docs/spec/exposure.md#methods), without
+// an endpoint connection: ctx ends the request. The page refuses a command that it does not declare with its error. It is a function,
+// not a method of Host, because the call entrance of Host takes only the methods whose parameters it can decode.
+func PageCommand(ctx context.Context, h *Host, window, name string, params json.RawMessage) (json.RawMessage, error) {
+	request, err := json.Marshal(map[string]any{"name": name, "params": params})
+	if err != nil {
+		return nil, fmt.Errorf("encode command %s: %w", name, err)
+	}
+	return hostBackend{h: h}.PageRequest(ctx, window, "command.run", request)
+}
+
 func (b hostBackend) HostStatus(window, name string) (any, error) {
 	s, err := b.window(window)
 	if err != nil {
