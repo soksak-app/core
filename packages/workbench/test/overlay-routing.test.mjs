@@ -50,7 +50,9 @@ test("native surface synchronization includes the grab areas of the dividers of 
     return surfaces.place(record);
   });
   const grabs = [{ x: 584, y: 0, w: 11, h: 600 }];
-  const prepared = compositor.publishAhead(new Map(), new Map(), 40, grabs);
+  // The preparation carries the first row of the draw at factor 1, which the drawn commit measures again, so the draw sends no second request.
+  const { chromeRow } = await import("../frame-text.js");
+  const prepared = compositor.publishAhead(new Map(), new Map(), chromeRow(1), grabs);
   assert.deepEqual(records[0].grabs, grabs, "the preparation carries the grab areas of the layout that it prepares");
   await prepared;
   // The draw places the divider at its grab area.

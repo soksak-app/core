@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-28
+- F1367-5: divider grab test가 factor 1의 첫 행으로 layout을 준비하므로, 그려진 commit이 두 번째 요청을 보내지 않는다.
 - F1367-2: settings와 거부된 push의 view-calls case가 page가 선언된 theme에서 보내는 theme token을 기록한다.
 - F1366-4: 플러그인 status는 상태를 읽기 전에 불러온 plugin을 나열하고, 상태를 읽을 수 없으면 아무 plugin도 나열하지 않는다.
 - F1367-1: compositor와 start hand-off의 page-wire case가 page가 factor 1에서 보내는 title bar 높이 38을 기록한다.
