@@ -54,9 +54,9 @@ async function harness() {
   const modules = await import(`../surface-modules.js?view-path-${++instance}`);
   // Plays the next view call of the case and resolves with the reply that the view receives. The calls of these tests run in microtasks,
   // so after the end of the microtask queue the reply has reached the wire.
-  const viewCall = async () => {
+  const viewCall = async (notice) => {
     const before = wire.calls.length;
-    wire.deliverNotice();
+    wire.deliverNotice(notice);
     await drained();
     const reply = wire.calls.slice(before).find(({ name }) => name === "viewReply");
     assert.ok(reply, "the view call was not answered");
@@ -86,6 +86,14 @@ async function mountView(h, id, pluginId = "fixture-plain", unload = false) {
 }
 
 test("an unload dispose keeps the tab reports of a view except its error, and a close forgets them", { timeout: 5000 }, async (t) => {
+  const notices99 = [{ event: "view-call", payload: { surface: "view-unload-reports", plugin: "fixture-plain", generation: 1, id: 1, command: "tab.title", params: "Doc" } }, { event: "view-call", payload: { surface: "view-close-reports", plugin: "fixture-plain", generation: 1, id: 5, command: "tab.title", params: "Doc" } }];
+  let next99 = 0;
+  const notices101 = [{ event: "view-call", payload: { surface: "view-unload-reports", plugin: "fixture-plain", generation: 1, id: 2, command: "tab.footer", params: "foot" } }, { event: "view-call", payload: { surface: "view-close-reports", plugin: "fixture-plain", generation: 1, id: 6, command: "tab.footer", params: "foot" } }];
+  let next101 = 0;
+  const notices103 = [{ event: "view-call", payload: { surface: "view-unload-reports", plugin: "fixture-plain", generation: 1, id: 3, command: "tab.notify", params: { kind: "info", title: "done" } } }, { event: "view-call", payload: { surface: "view-close-reports", plugin: "fixture-plain", generation: 1, id: 7, command: "tab.notify", params: { kind: "info", title: "closed" } } }];
+  let next103 = 0;
+  const notices105 = [{ event: "view-call", payload: { surface: "view-unload-reports", plugin: "fixture-plain", generation: 1, id: 4, command: "tab.error", params: "failed" } }, { event: "view-call", payload: { surface: "view-close-reports", plugin: "fixture-plain", generation: 1, id: 8, command: "tab.error", params: "failed" } }];
+  let next105 = 0;
   wire = selectPageWire("surface-view-path-report-disposal");
   const h = await harness();
   // A failed reply of a view is reported through the window error event, which the test observes as the list of errors.
@@ -96,13 +104,13 @@ test("an unload dispose keeps the tab reports of a view except its error, and a 
   for (const [id, mode] of [["view-unload-reports", "unload"], ["view-close-reports", undefined]]) {
     await mountView(h, id);
     // tab.title "Doc"
-    await h.viewCall();
+    await h.viewCall(notices99[next99++]);
     // tab.footer "foot"
-    await h.viewCall();
+    await h.viewCall(notices101[next101++]);
     // tab.notify {kind: "info", title: "done"}, or "closed" in the second view, whose title differs so the notice is not merged
-    await h.viewCall();
+    await h.viewCall(notices103[next103++]);
     // tab.error "failed"
-    await h.viewCall();
+    await h.viewCall(notices105[next105++]);
     await h.modules.disposeSurface(id, mode === undefined ? undefined : { mode });
   }
   assert.deepEqual([reports.tabLabel("view-unload-reports"), reports.tabFooter("view-unload-reports"),

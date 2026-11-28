@@ -51,9 +51,9 @@ async function harness() {
   const modules = await import(`../surface-modules.js?view-path-${++instance}`);
   // Plays the next view call of the case and resolves with the reply that the view receives. The calls of these tests run in microtasks,
   // so after the end of the microtask queue the reply has reached the wire.
-  const viewCall = async () => {
+  const viewCall = async (notice) => {
     const before = wire.calls.length;
-    wire.deliverNotice();
+    wire.deliverNotice(notice);
     await drained();
     const reply = wire.calls.slice(before).find(({ name }) => name === "viewReply");
     assert.ok(reply, "the view call was not answered");
@@ -83,6 +83,8 @@ async function mountView(h, id, pluginId = "fixture-plain", unload = false) {
 }
 
 test("a failed view command registration returns its declaration error", { timeout: 5000 }, async () => {
+  const notices96 = [{ event: "view-call", payload: { surface: "view-invalid-command-registration", plugin: "fixture-plain", generation: 1, id: 1, command: "runtime.command.register", params: { name: "fixture-plain.undeclared" } } }, { event: "view-call", payload: { surface: "view-invalid-command-registration", plugin: "fixture-plain", generation: 1, id: 2, command: "runtime.command.register", params: { name: "fixture-plain.undeclared" } } }];
+  let next96 = 0;
   wire = selectPageWire("surface-view-path-invalid-command-registration");
   const h = await harness();
   const id = "view-invalid-command-registration";
@@ -93,7 +95,7 @@ test("a failed view command registration returns its declaration error", { timeo
   try {
     for (let attempt = 0; attempt < 2; attempt++) {
       // runtime.command.register {name: "fixture-plain.undeclared"}
-      const reply = await h.viewCall();
+      const reply = await h.viewCall(notices96[next96++]);
       assert.match(reply.error?.message ?? "registration incorrectly succeeded", /not declared/);
     }
   } finally {

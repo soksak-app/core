@@ -51,9 +51,9 @@ async function harness() {
   const modules = await import(`../surface-modules.js?view-path-${++instance}`);
   // Plays the next view call of the case and resolves with the reply that the view receives. The calls of these tests run in microtasks,
   // so after the end of the microtask queue the reply has reached the wire.
-  const viewCall = async () => {
+  const viewCall = async (notice) => {
     const before = wire.calls.length;
-    wire.deliverNotice();
+    wire.deliverNotice(notice);
     await drained();
     const reply = wire.calls.slice(before).find(({ name }) => name === "viewReply");
     assert.ok(reply, "the view call was not answered");
@@ -83,6 +83,8 @@ async function mountView(h, id, pluginId = "fixture-plain", unload = false) {
 }
 
 test("a remounted view sends a higher composition revision in the same document", { timeout: 5000 }, async () => {
+  const notices98 = [{ event: "view-call", payload: { surface: "view-remounted-revision", plugin: "fixture-plain", generation: 1, id: 1, command: "composition.place", params: { regions: [], overlays: [] } } }, { event: "view-call", payload: { surface: "view-remounted-revision", plugin: "fixture-plain", generation: 2, id: 2, command: "composition.place", params: { regions: [], overlays: [] } } }];
+  let next98 = 0;
   wire = selectPageWire("surface-view-path-remounted-revision");
   const h = await harness();
   const { mountSurface, authorizeSurface, disposeSurface, waitSurfaceCompositionDeclared } = h.modules;
@@ -95,7 +97,7 @@ test("a remounted view sends a higher composition revision in the same document"
       await mountSurface(h.slot, viewOf(id, "fixture-plain", false));
       await waitSurfaceCompositionDeclared(id);
       // composition.place {regions: [], overlays: []} of the generation
-      const reply = await h.viewCall();
+      const reply = await h.viewCall(notices98[next98++]);
       assert.equal(reply.error, undefined, "the placement of the current view was refused");
       assert.equal(reply.generation, generation, "the placement reply belongs to another view generation");
       await disposeSurface(id);
