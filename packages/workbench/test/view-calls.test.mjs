@@ -4,7 +4,7 @@
 // call reaches the host as the call viewReply, which the test reads.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import test from "node:test";
+import test, { afterEach } from "node:test";
 import { JSDOM } from "jsdom";
 import { host, selectPageWire } from "@soksak/runtime";
 import { viewStopState } from "@soksak/plugin-api/view-answer";
@@ -109,6 +109,12 @@ async function openTabStateStore() {
 }
 
 let wire;
+// The view of the running test. A test that fails before it closes its view leaves the view open, and the view then receives the changes of
+// the next test: the view is closed after each test.
+let openView = null;
+afterEach(async () => {
+  if (openView !== null) await openView.close();
+});
 // The texts of the window error events of the last mounted view document (F1311-2).
 const documentErrors = [];
 let instance = 0;
@@ -182,7 +188,10 @@ async function mountView(name, { id = "probe-surface", plugin = "probe", unload 
     mounted.splice(mounted.indexOf(surfaceId), 1);
     await mount(surfaceId, surfacePlugin, project);
   };
-  return { call, deliver, after, sent, mount, restart, id, modules, store, close: async () => {
+  const view = { call, deliver, after, sent, mount, restart, id, modules, store, close: async () => {
+    if (view.closed) return;
+    view.closed = true;
+    openView = null;
     for (const surfaceId of mounted) {
       await modules.disposeSurface(surfaceId);
       owners.delete(surfaceId);
@@ -194,13 +203,15 @@ async function mountView(name, { id = "probe-surface", plugin = "probe", unload 
     dom.window.close();
     await wire.finish();
   } };
+  openView = view;
+  return view;
 }
 
 // The project of the start values of a view: the project that the window shows, as the placement of the window names it.
 const START_PROJECT = { id: "p1", root: "/projects/p1" };
-/** Plays the next change step of the case, which names the state of the window that the test sets; the state must be the named one. */
-const playChange = (state) => {
-  const change = wire.change();
+/** Plays the next change step of the case with the change that the test makes; the state must be the named one. */
+const playChange = (state, declared) => {
+  const change = wire.change({ state, ...declared });
   assert.equal(change.state, state, "the case records another change of the window");
   return change;
 };
@@ -351,7 +362,7 @@ test("runtime.data.get and runtime.data.on read and follow the project data of a
   assert.equal((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe-reader", generation: 1, id: 1, command: "runtime.data.get", params: { key: "note", plugin: "other" } } })).result, "from other");
   assert.equal((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe-reader", generation: 1, id: 2, command: "runtime.data.on", params: { plugin: "other" } } })).result, null);
   assert.equal(h.sent(from, ["viewEvent"]).length, 0);
-  const change = playChange("data");
+  const change = playChange("data", { plugin: "other", key: "note", value: "moved" });
   assert.equal(change.plugin, "other", "the change names the dependency");
   compareProjectData([{ id: "p1", plugins: { other: { note: { format: 1, value: "from other" } } } }],
     [{ id: "p1", plugins: { other: { note: { format: 1, value: change.value } } } }]);
@@ -869,7 +880,7 @@ test("runtime.textSize.read returns the scale of the surface and runtime.textSiz
     assert.equal((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 3, command: "runtime.textSize.on", params: null } })).result, null);
     assert.deepEqual(h.sent(from, ["viewEvent"]), []);
     // The change of the scale that the case records before the push, applied through the scale of the surface
-    const change = playChange("textSize");
+    const change = playChange("textSize", { value: 2 });
     setSurfaceTextSize(() => change.value);
     notifyTextSize();
     await drained();
@@ -888,7 +899,7 @@ test("runtime.log.levels.on subscribes the view to the changes of the stored lev
   try {
     // runtime.log.levels.on, and a change of the policy of the page gate
     assert.equal((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 1, command: "runtime.log.levels.on", params: null } })).result, null);
-    const change = playChange("logLevels");
+    const change = playChange("logLevels", { value: {"lifecycle":"info","input":"error","call":"error","io":"error","frame":"error"} });
     logGate.set(change.value);
     await drained();
     assert.deepEqual(h.sent(from, ["viewEvent"]), [["viewEvent", { generation: 1, event: "log.levels", data: change.value, surface: "probe-surface" }]]);
@@ -906,7 +917,7 @@ test("runtime.settings.read returns the settings of the plugin and runtime.setti
   assert.equal((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 2, command: "runtime.settings.on", params: null } })).result, null);
   assert.equal((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 3, command: "runtime.settings.on", params: null } })).result, null);
   // The changed setting that the case records before the push, applied through the settings of the plugin
-  const change = playChange("settings");
+  const change = playChange("settings", { value: {"home":"https://changed.test"} });
   try {
     beginSettings({ common: { "probe.home": change.value.home }, projects: [] }, null);
     await drained();
@@ -923,7 +934,7 @@ test("a view event that the host refuses is reported on the window with its text
   await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 1, command: "runtime.settings.read", params: null } });
   await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 2, command: "runtime.settings.on", params: null } });
   await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 3, command: "runtime.settings.on", params: null } });
-  const change = playChange("settings");
+  const change = playChange("settings", { value: {"home":"https://changed.test"} });
   try {
     beginSettings({ common: { "probe.home": change.value.home }, projects: [] }, null);
     await drained();
@@ -1007,7 +1018,7 @@ test("runtime.status.watch subscribes a core status or a status of the plugin an
   assert.equal((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 1, command: "runtime.status.watch", params: { name: "core.grid" } } })).result, null);
   assert.equal((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 2, command: "runtime.status.watch", params: { name: "probe.count" } } })).result, null);
   // The change of core.grid that the case records before its push, applied through the grid of the window
-  const change = playChange("status");
+  const change = playChange("status", { name: "core.grid", value: "a" });
   assert.equal(change.name, "core.grid");
   setGrid(change.value);
   await drained();
@@ -1290,10 +1301,10 @@ test("surface.menu runs core.surface.menu at the window point of a right click i
     // The applied frame of probe-surface ends and is applied again, as the case records between the calls; the frames are the table
     // that the registry reads for the frame of a surface.
     const applyFrame = ({ view, value }) => { if (value === null) frames.delete(view); else frames.set(view, value); };
-    applyFrame(playChange("frame"));
+    applyFrame(playChange("frame", { view: "probe-surface", value: null }));
     // surface.menu of the view probe-surface after its frame ended
     assert.equal((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 3, command: "surface.menu", params: { x: 1, y: 1 } } })).error.message, "view call surface.menu surface probe-surface has no applied frame");
-    applyFrame(playChange("frame"));
+    applyFrame(playChange("frame", { view: "probe-surface", value: {"x":0,"y":0,"w":400,"h":300} }));
     // surface.menu of the view probe-surface with x as text and y as infinity
     assert.equal((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 4, command: "surface.menu", params: { x: "1", y: "Infinity" } } })).error.message, "view call surface.menu requires x and y as finite numbers");
     assert.equal(ran.core.length, before + 1);
