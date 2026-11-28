@@ -2,7 +2,7 @@
   "name": "projects-switch-layout-surfaces",
   "description": "A removal of a project lists the surfaces of the remaining layouts, and the registry after the remove no longer lists the project.",
   "replay": false,
-  "reason": "sidecarsRetain needs a window context in Go and does not exist in Rust",
+  "reason": "sidecarsRetain needs the window of the call and its WindowSidecars state; the Go and Rust producers run without a window, and both hosts have sidecarsRetain",
   "variables": {
     "cid-1": {
       "type": "string",
