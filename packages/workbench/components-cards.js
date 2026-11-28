@@ -43,6 +43,11 @@ export function groupCardElement(id) {
   return el;
 }
 
+/** Places the element of a group card on its drawn rectangle rect, with the body color of its look (docs/spec/groups.md#drawing). */
+export function placeGroupCard(el, rect, background) {
+  Object.assign(el.style, { left: `${rect.x}px`, top: `${rect.y}px`, width: `${rect.w}px`, height: `${rect.h}px`, background });
+}
+
 /** Creates the button of one head tool of a group header, bound to the command of the tool. */
 export function groupToolButton(tool) {
   const button = document.createElement("button");
