@@ -303,6 +303,13 @@ lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-rang
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F1446",
+    expected: "make check-boundaries reports no finding: each test reads the spec files its package declares, and no test reads a path of another core package.",
+    implementation: [{ file: "scripts/check-boundaries.mjs", symbol: "const SOKSAK_NAME = " }],
+    tests: [{ file: "scripts/test/check-boundaries.test.mjs", id: "boundary names distinguish declared window checks from core tests without permitting implementation reads" }],
+    levels: ["unit"],
+  },
+  {
     id: "F1525",
     implementation: [
       { file: "packages/plugin-api/index.js", symbol: "const PLUGIN_CATEGORY_FUNCTIONS" },
