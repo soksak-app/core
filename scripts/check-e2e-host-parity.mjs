@@ -25,11 +25,13 @@ function selections(text) {
   for (const match of text.matchAll(COLLECTION)) {
     const line = text.slice(0, match.index).split("\n").length;
     const whole = match[1] === "values" || match[0] === "MAIN_PAGE_APPS";
+    const next = /^\s*(?:\.\s*(\w+)|(\[))/.exec(text.slice(match.index + match[0].length));
+    // A count of the applications, such as Object.keys(APPS).length, names no application and selects none.
+    if (next?.[1] === "length") continue;
     if (match[1] !== undefined && !whole) {
       found.push(`${line}: ${match[0].replace(/\s+/g, "")}`);
       continue;
     }
-    const next = /^\s*(?:\.\s*(\w+)|(\[))/.exec(text.slice(match.index + match[0].length));
     const expression = match[1] === "values" ? "Object.values(APPS)" : match[0];
     if (next?.[2]) found.push(`${line}: ${expression}[`);
     else if (next?.[1] && !(whole && EVERY.has(next[1]))) found.push(`${line}: ${expression}.${next[1]}`);

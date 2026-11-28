@@ -26,6 +26,13 @@ test("a window check that iterates Object.values(APPS) or MAIN_PAGE_APPS passes"
   assert.deepEqual(audit("const names = Object.values(APPS).map((app) => app.name);\nfor (const app of MAIN_PAGE_APPS) {}\n"), []);
 });
 
+// A count of the applications names no application, so a window check that compares the number of its readings with the number of
+// the applications selects no host and passes.
+test("a window check that counts the applications selects none and passes", () => {
+  assert.deepEqual(audit("const count = Object.keys(APPS).length;\nfor (const app of Object.values(APPS)) test(app.name, () => {});\n"), []);
+  assert.deepEqual(audit("assert.equal(readings.size, Object.values(APPS).length);\nfor (const app of MAIN_PAGE_APPS) {}\n"), []);
+});
+
 test("a window check that iterates another set of applications is an error", () => {
   assert.deepEqual(audit("for (const app of [APPS.wailsv3]) test(app.name, () => {});\n"),
     ["probe.test.mjs:2: window check selects APPS.wailsv3; it iterates Object.values(APPS) or MAIN_PAGE_APPS"]);
