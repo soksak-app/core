@@ -39,6 +39,7 @@
 - F1380: 코어 상태를 원천으로 하는 component(LookPreview, SetList, SetupStatus, PluginHead, InstalledList, BrowseHead, BrowseRow, PluginRow)를 이름 짓는 plugin 설정 page는 모든 reader와 web host에서 적재 때 거부된다. mygo test가 F1374의 유지 case를 이 component들에 대해 거부로 바꾸며, AccountList는 계속 유지된다.
 - F1317-10: 적재에서 거부된 저장된 plugin 설정 값은 명세대로 파일을 붙여 `settings.json: Invalid setting <key>: <value>`로 보고되며 mygo와 같다. web test가 그 형식을 기대한다.
 - F1317-11: 플러그인 페이지의 뒤로 링크가 선언되지 않은 `--acc` 대신 명세대로 각 테마의 강조색 토큰 `--rail`을 쓴다.
+- F1317-12: group 테스트가 accent dot을 머리 lead에 센 선언 metric의 카드 최소 너비 127포인트를 기대한다. 이전의 112가 아니다.
 - F1290-14-4o: `TestTheSidebarElementStartsBelowItsHead`는 카드 머리 높이가 아니라 디자인 머리 띠(`sidebar-head-min-h`와 `sidebar-head-margin`) 아래에서 세트가 시작하는지 본다. 머리가 디자인 높이로 바뀐 뒤 카드 머리 기대값이 실패했다.
 - F1374: mygo 설정 탭이 AccountList, SetupStatus, LookPreview를 이름 짓는 plugin 설정 page를 남기고 그린다.
 - F1378: card 머리의 tool 줄이 자체 테두리를 그리지 않아, group 머리 아래 seam이 한 선이다.
