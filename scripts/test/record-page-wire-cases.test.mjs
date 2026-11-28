@@ -51,6 +51,10 @@ for (const name of Object.keys(specs)) {
     }
     writeFileSync(casePath(name), JSON.stringify({name, description: 'd', replay: true, ...specs[name].members, steps: specs[name].steps}, null, 2) + '\\n');
     mark('write', name);
+    if (specs[name].startFile) {
+      writeFileSync(casePath(specs[name].startFile.name), JSON.stringify({name: specs[name].startFile.name, description: 'd', replay: true, steps: specs[name].startFile.steps}, null, 2) + '\\n');
+      mark('write', specs[name].startFile.name);
+    }
     if (process.env.PAGE_WIRE_FAIL === name) throw new Error('the page answered an unknown call');
   });
 }
@@ -251,6 +255,70 @@ test('a batch whose run list cannot be read returns every case to its text, and 
     const rows = rowsOf(report);
     assert.equal(rows[1][3], 'record-failed');
     assert.match(rows[1][4], /unknown form/);
+  } finally {
+    rmSync(f.root, {recursive: true, force: true});
+  }
+});
+
+test('a start case that a failed file wrote is removed when no case that is kept names it', () => {
+  const same = [step('a', {x: 1}), reply({ok: true})];
+  const f = fixture({dup: {name: 'dup', description: 'd', replay: true, steps: same}});
+  const startOf = (letter) => ({name: `start-${letter.repeat(8)}`, steps: [step('s', {letter})]});
+  writeFileSync(join(f.tests, 'first.test.mjs'), recordingFile({dup: {steps: [step('a', {x: 2}), reply({ok: true})], members: {start: 'start-aaaaaaaa'}, startFile: startOf('a')}}));
+  writeFileSync(join(f.tests, 'second.test.mjs'), recordingFile({dup: {steps: [step('a', {x: 3}), reply({ok: true})], members: {start: 'start-bbbbbbbb'}, startFile: startOf('b')}}));
+  const report = join(f.root, 'batch.tsv');
+  try {
+    const result = run(['--cases', f.cases, '--tests', f.tests, '--report', report]);
+    assert.equal(result.status, 1, result.stderr);
+    assert.equal(rowsOf(report).slice(1).find((row) => row[0] === 'dup')[3], 'defect');
+    assert.equal(existsSync(join(f.cases, 'start-aaaaaaaa.json')), false, 'the start case of the first file is removed');
+    assert.equal(existsSync(join(f.cases, 'start-bbbbbbbb.json')), false, 'the start case of the second file is removed');
+    assert.deepEqual(JSON.parse(readFileSync(join(f.cases, 'dup.json'), 'utf8')).steps, same);
+  } finally {
+    rmSync(f.root, {recursive: true, force: true});
+  }
+});
+
+test('a start case that a kept case names is kept', () => {
+  const f = fixture({kept: {name: 'kept', description: 'd', replay: true, steps: [step('a', {x: 1}), reply({ok: true})]}});
+  writeFileSync(join(f.tests, 'kept.test.mjs'), recordingFile({kept: {steps: [step('a', {x: 1}), reply({ok: true})], members: {start: 'start-cccccccc'}, startFile: {name: 'start-cccccccc', steps: [step('s', {})]}}}));
+  const report = join(f.root, 'batch.tsv');
+  try {
+    const result = run(['--cases', f.cases, '--tests', f.tests, '--report', report]);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(existsSync(join(f.cases, 'start-cccccccc.json')), true);
+  } finally {
+    rmSync(f.root, {recursive: true, force: true});
+  }
+});
+
+test('a run whose list cannot be read removes the start case that it wrote', () => {
+  const f = fixture({probe: {name: 'probe', description: 'd', replay: true, steps: []}});
+  writeFileSync(join(f.tests, 'broken.test.mjs'), "import {appendFileSync, writeFileSync} from 'node:fs';\nimport {fileURLToPath} from 'node:url';\nimport test from 'node:test';\ntest('writes a start case, then a list line of an unknown form', () => {\n  writeFileSync(fileURLToPath(new URL('../cases/start-dddddddd.json', import.meta.url)), JSON.stringify({name: 'start-dddddddd', description: 'd', replay: true, steps: []}) + '\\n');\n  appendFileSync(process.env.PAGE_WIRE_RECORD_LIST, 'bogus line\\n');\n});\n");
+  const report = join(f.root, 'batch.tsv');
+  try {
+    const result = run(['--cases', f.cases, '--tests', f.tests, '--report', report]);
+    assert.equal(result.status, 1, result.stderr);
+    assert.equal(existsSync(join(f.cases, 'start-dddddddd.json')), false);
+  } finally {
+    rmSync(f.root, {recursive: true, force: true});
+  }
+});
+
+test('a batch that stops after its runs removes the files it created and writes its report with the error', () => {
+  const same = [step('a', {x: 1}), reply({ok: true})];
+  const f = fixture({kept: {name: 'kept', description: 'd', replay: true, steps: same}});
+  writeFileSync(join(f.tests, 'maker.test.mjs'), "import {writeFileSync} from 'node:fs';\nimport {fileURLToPath} from 'node:url';\nimport test from 'node:test';\ntest('creates a case file that is not JSON', () => {\n  writeFileSync(fileURLToPath(new URL('../cases/made.json', import.meta.url)), '{ not json');\n});\n");
+  const report = join(f.root, 'batch.tsv');
+  try {
+    const result = run(['--cases', f.cases, '--tests', f.tests, '--report', report]);
+    assert.equal(result.status, 1, result.stderr);
+    assert.equal(existsSync(join(f.cases, 'made.json')), false, 'the file the batch created is removed');
+    assert.deepEqual(JSON.parse(readFileSync(join(f.cases, 'kept.json'), 'utf8')).steps, same);
+    const rows = rowsOf(report);
+    assert.equal(rows.length, 2);
+    assert.equal(rows[1][3], 'error');
+    assert.match(rows[1][4], /the batch stopped/);
   } finally {
     rmSync(f.root, {recursive: true, force: true});
   }

@@ -312,6 +312,22 @@ function classifyWorkingTree(options) {
   if (failed > 0) process.exitCode = 1;
 }
 
+// Removes each start case that the batch created and that no case of the folder names. A recording writes its start case with its case, so
+// a case that is returned to its text, or a run that fails, leaves its start case behind unless a case that stays names it.
+function removeUnreferencedStarts(casesDir, before) {
+  const files = readdirSync(casesDir).filter((file) => file.endsWith('.json'));
+  const named = new Set();
+  for (const file of files) {
+    const start = JSON.parse(readFileSync(join(casesDir, file), 'utf8')).start;
+    if (start !== undefined) named.add(`${start}.json`);
+  }
+  for (const file of files) {
+    const name = basename(file, '.json');
+    if (before.has(name) || !name.startsWith('start-') || named.has(file)) continue;
+    rmSync(join(casesDir, file));
+  }
+}
+
 // Records every test file of the batch and attributes each case of the folder to the files that open, write or skip it. Returns the rows
 // of the report and the number of test files. A failed run returns its cases to their text before the batch.
 async function recordAll(options, before, logsDir) {
@@ -356,6 +372,10 @@ async function recordAll(options, before, logsDir) {
   }
   const result = (cells, failed) => ({row: cells.map(clean), failed});
 
+  // A case that two files write returns to its text before the batch, whichever file wrote it last.
+  for (const [name, writing] of writers) if (writing.length > 1) restore(name);
+  removeUnreferencedStarts(options.cases, before);
+
   const rows = [];
   // A run that failed without a case is one row of its own: its file has no case to name.
   for (const run of runs) {
@@ -366,6 +386,8 @@ async function recordAll(options, before, logsDir) {
   }
   const names = [...new Set([...before.keys(), ...writers.keys(), ...openers.keys(), ...skippers.keys()])].sort();
   for (const name of names) {
+    // A start case that the cleanup removed is no case of the folder: the run that wrote it has its own row.
+    if (!before.has(name) && !existsSync(join(options.cases, `${name}.json`))) continue;
     const writing = writers.get(name) ?? [];
     const opening = openers.get(name) ?? [];
     const skipping = skippers.get(name) ?? [];
@@ -440,6 +462,10 @@ async function main() {
     for (const file of caseFiles) {
       const name = basename(file, '.json');
       if (readFileSync(join(options.cases, file), 'utf8') !== before.get(name)) writeFileSync(join(options.cases, file), before.get(name));
+    }
+    // The cases and the start cases that the batch created are removed: the folder keeps only the cases it held before.
+    for (const file of readdirSync(options.cases)) {
+      if (file.endsWith('.json') && !before.has(basename(file, '.json'))) rmSync(join(options.cases, file));
     }
     rows = [{row: ['-', '-', '-', 'error', clean(`the batch stopped: ${error.message}`)], failed: true}];
     fileCount = 0;

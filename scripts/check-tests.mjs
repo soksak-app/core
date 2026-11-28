@@ -703,6 +703,25 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1454",
+    implementation: [
+      { file: "packages/workbench/test/runtime/page-wire.js", symbol: "function startCaseOf(directory, steps, variables, pendingStarts) {" },
+      { file: "packages/workbench/test/runtime/page-wire.js", symbol: "function canonicalJson(value) {" },
+      { file: "scripts/record-page-wire-cases.mjs", symbol: "function removeUnreferencedStarts(casesDir, before) {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/page-wire-start-naming.test.mjs", id: "a recording names its start case start-<hash> with eight hex digits" },
+      { file: "packages/workbench/test/page-wire-start-naming.test.mjs", id: "two cases with equal start steps share one start file" },
+      { file: "packages/workbench/test/page-wire-start-naming.test.mjs", id: "two cases with different start steps write two start files" },
+      { file: "scripts/test/record-page-wire-cases.test.mjs", id: "a start case that a failed file wrote is removed when no case that is kept names it" },
+      { file: "scripts/test/record-page-wire-cases.test.mjs", id: "a start case that a kept case names is kept" },
+      { file: "scripts/test/record-page-wire-cases.test.mjs", id: "a run whose list cannot be read removes the start case that it wrote" },
+      { file: "scripts/test/record-page-wire-cases.test.mjs", id: "a batch that stops after its runs removes the files it created and writes its report with the error" },
+    ],
+    expected: "A recording names each start case by the hash of its steps and variables, equal starts share one file, and a batch leaves no start case that no kept case names.",
+    levels: ["unit"],
+  },
+  {
     id: "F1426-11-1",
     implementation: [
       { file: "packages/workbench/test/runtime/page-wire.js", symbol: "function listCase(kind, caseFile) {" },

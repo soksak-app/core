@@ -3,7 +3,8 @@
 // module of the workbench tests selects it (test/runtime/index.js). The check of the case and the matching of the calls are those of
 // @soksak/plugin-api/wire-case, which the view-wire reader shares.
 import { isDeepStrictEqual } from "node:util";
-import { appendFileSync, existsSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { appendFileSync, existsSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { createWire, readCase } from "@soksak/plugin-api/wire-case";
 import { ISSUED_ID } from "@soksak/workbench/ids.js";
@@ -240,22 +241,29 @@ function writeFileAtomic(file, text) {
   }
 }
 
-// The start case that the steps recorded before a mark name: the lowest start case of the directory with no start member of its own whose
-// steps are those steps, else a new start case, named one above the highest start number, that holds the steps and the variables they use.
+// The JSON text of a value with the keys of each object in sorted order, so equal values have equal text.
+function canonicalJson(value) {
+  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(",")}]`;
+  if (value !== null && typeof value === "object") return `{${Object.keys(value).sort().map((key) => `${JSON.stringify(key)}:${canonicalJson(value[key])}`).join(",")}}`;
+  return JSON.stringify(value);
+}
+
+// The start case of the steps and the variables that a recording names before the mark. Its name is start-<hash>, where hash is the first
+// eight hex digits of the SHA-256 of the canonical JSON of its steps and the variables that they use. Equal starts therefore share one
+// file, and no name depends on the other files of the folder. A start case of other content under the same name is a hash collision.
 function startCaseOf(directory, steps, variables, pendingStarts) {
-  const numbers = readdirSync(fileURLToPath(directory))
-    .flatMap((file) => (/^start-\d+\.json$/.test(file) ? [Number(file.slice("start-".length, -".json".length))] : []))
-    .sort((a, b) => a - b);
-  for (const number of numbers) {
-    const kase = readCase(directory, `start-${number}`, SHAPE);
-    if (kase.start === undefined && isDeepStrictEqual(kase.steps, steps)) return kase.name;
-  }
-  const name = `start-${(numbers.at(-1) ?? 0) + 1}`;
   const stepText = JSON.stringify(steps);
   const used = Object.fromEntries(Object.entries(variables).filter(([variable]) => stepText.includes(`"$${variable}"`)));
+  const digest = createHash("sha256").update(canonicalJson({ steps, variables: used })).digest("hex").slice(0, 8);
+  const name = `start-${digest}`;
   const variableMembers = Object.keys(used).length === 0 ? {} : { variables: used };
   const kase = { name, description: "The page start of the tests that compose it, written by PAGE_WIRE_RECORD.", replay: true, steps, ...variableMembers };
-  pendingStarts.set(name, `${JSON.stringify(kase, null, 2)}\n`);
+  const text = `${JSON.stringify(kase, null, 2)}\n`;
+  const collision = `${name}: a start case of other content holds the name, which is the hash of its steps and variables; the hash collides`;
+  if (pendingStarts.has(name) && pendingStarts.get(name) !== text) throw new Error(collision);
+  const file = new URL(`${name}.json`, directory);
+  if (existsSync(file) && readFileSync(file, "utf8") !== text) throw new Error(collision);
+  pendingStarts.set(name, text);
   return name;
 }
 
