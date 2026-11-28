@@ -341,8 +341,8 @@ test("switching to or closing into a space that fails the plane check changes ne
 });
 
 test("the start document draws the window's project before the store connects and the activation resumes it", async () => {
-  await prepare("projects-switch-start-document");
   const project = { ...structuredClone(PROJECT), id: "prj-begin", root: "/work/begin" };
+  await prepare("projects-switch-start-document", { projects: [project] });
   const snapshot = { common: {}, projects: [structuredClone(project)], open: [] };
   addressWith(`?project=${project.id}`);
   plane.events.length = 0;
