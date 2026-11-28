@@ -242,7 +242,7 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
 .group__head{display:flex;align-items:center;gap:var(--card-head-gap);padding:0 calc(var(--card-head-pad) + var(--bw));overflow:hidden;
   border-bottom:var(--bw) solid}
 .group__name{flex:1 1 auto;min-width:0;padding-left:var(--tab-pad-x);padding-right:var(--tab-pad-x);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--text-small);
-  color:var(--fg);cursor:grab;user-select:none}
+  color:var(--fg2);cursor:grab;user-select:none}
 /* The fit of a group header measures the name at the width of its text (docs/spec/groups.md#headers). */
 .group__head[data-measure] .group__name{flex:0 0 auto}
 
