@@ -21,3 +21,16 @@ func TestAWindowWithoutAStoredBackgroundSetsNoColour(t *testing.T) {
 		t.Fatalf("background %q for a window without a stored background, want none", got)
 	}
 }
+
+// SetBackground accepts only a colour of the form #rrggbb, so the mygo window and the Wails window take the same values.
+// contract: page.start.window-background-from-stored-theme
+func TestSetBackgroundRefusesAColourThatIsNotHex(t *testing.T) {
+	for _, color := range []string{"red", "rgb(1,2,3)", "#fff", "#gg0000", "light-dark(#000000,#ffffff)"} {
+		if err := checkHexBackground(color); err == nil {
+			t.Errorf("background %q was accepted, want a refusal", color)
+		}
+	}
+	if err := checkHexBackground("#1a2b3c"); err != nil {
+		t.Fatalf("background #1a2b3c was refused: %v", err)
+	}
+}
