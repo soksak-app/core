@@ -73,6 +73,8 @@ export async function startSettingsTab(t, { start, setup = () => {}, connect = t
   }
   // The settings of the project of the window are the snapshot's project overrides over the common values.
   if (project !== null) settings.beginSettings({ common: structuredClone(memory.common), projects: structuredClone(memory.projects) }, project);
+  const { registry } = await import("../../exposure.js");
+  registry.declare("core", JSON.parse(readFileSync(new URL("../../exposure.json", import.meta.url), "utf8")).exposes);
   if (connect) {
     await settings.connectSettings({
       snapshot: async () => structuredClone(memory),
@@ -89,8 +91,6 @@ export async function startSettingsTab(t, { start, setup = () => {}, connect = t
       onChange: () => () => {},
     });
   }
-  const { registry } = await import("../../exposure.js");
-  registry.declare("core", JSON.parse(readFileSync(new URL("../../exposure.json", import.meta.url), "utf8")).exposes);
   const core = await import("../../core-exposure.js");
   await core.installCoreExposure({
     memorySaver: await pageMemorySaver(),

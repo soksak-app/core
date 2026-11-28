@@ -32,6 +32,7 @@ import { chooseLink, resolveSidebar } from "./sidebar-sets.js";
 import { TEXT_STEPS, notifyTextSize } from "./text-size.js";
 import { reportTraceAtStart, setTraceEnabled } from "./performance.js";
 import { setLogPolicy } from "./log-policy.js";
+import { showError } from "./shown-errors.js";
 import { groupLook } from "./group-look.js";
 import { accentForeground } from "./accent-foreground.js";
 import { CHROME } from "./chrome-metrics.js";
@@ -749,11 +750,19 @@ export function install() {
   // sent separately.
   // The host calls wait until connectSettings has the appearance reply, so the theme is sent once, after the settings snapshot (F1289-2-4).
   if (hostReady) {
-    host.theme(pageTheme());
+    showRefusal("settings theme", "setTheme", host.theme(pageTheme()));
     // The language of the application menu. The host recreates the menu only when the effective language changes.
-    host.menuLanguage(menuLanguage());
+    showRefusal("settings menu language", "setMenuLanguage", host.menuLanguage(menuLanguage()));
     hostSent = true;
   }
+}
+
+/**
+ * Shows the refusal of a host call that install sends without waiting for its answer, under the place where, on the one error display path
+ * (docs/spec/exposure.md#error-presentation). The text names the call and the host error, as the host records a failed call.
+ */
+function showRefusal(where, call, answered) {
+  Promise.resolve(answered).catch((why) => showError(document, where, `host ${call} failed: ${why}`));
 }
 
 /**
