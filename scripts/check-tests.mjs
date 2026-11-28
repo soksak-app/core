@@ -17646,9 +17646,16 @@ const FEATURE_LINKS = [
   },
   {
     id: "F1015",
-    implementation: [{ file: "package.json", symbol: "https://github.com/soksak-app/kit/releases/download/v0.0.16/soksak-kit-0.0.16.tgz" }],
+    implementation: [{ file: "package.json", symbol: "https://github.com/soksak-app/kit/releases/download/v0.0.19/soksak-kit-0.0.19.tgz" }],
     tests: [{ file: "scripts/test/checklist.test.mjs", id: "checklist translations with the same identifiers, ordering, nesting, and states pass when their labels differ" }],
-    expected: "Core pins the kit 0.0.16, and the checklist checks of core pass on the pinned kit.",
+    expected: "Core pins the kit 0.0.19, and the checklist checks of core pass on the pinned kit.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1352",
+    implementation: [{ file: "package.json", symbol: "https://github.com/soksak-app/kit/releases/download/v0.0.19/soksak-kit-0.0.19.tgz" }],
+    tests: [{ file: "scripts/test/checklist.test.mjs", id: "checklist translations with the same identifiers, ordering, nesting, and states pass when their labels differ" }],
+    expected: "Core pins the kit 0.0.19, and the checklist checks of core pass on the pinned kit.",
     levels: ["unit"],
   },
   {

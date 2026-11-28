@@ -31,6 +31,7 @@
 - F1217-18-6-3: 바의 프로젝트 탭이 선언된 `bar-tab-radius`에 따라 모서리 반지름 5 point를 가진다.
 - F1344-1: main-thread step은 실패를 테스트 goroutine으로 보고해 실패 텍스트가 출력된다. 테스트를 실패시킬 수 있는 helper를 부르던 step 네 개를 고쳤다.
 - F1290-22-9: mygo의 제거 확인 행이 선언된 home-confirm-mix(8%)의 오류 tint를 그리며, 웹 행과 같다.
+- F1352: core는 kit release 0.0.19를 `package.json`, `pnpm-lock.yaml`과 검사 참조에 pin하며, 그 release tarball의 integrity를 적는다.
 
 - F1290-5-1-8: mygo의 설정 페이지 제목 아래 설명을 디자인의 `set-text-sm` 크기인 12 point로 바꾼다. 이전 설명은 11 point였다.
 - F1250-4-13-13: mygo가 source 거부의 값을 web host처럼 JSON.stringify의 text로 쓰고, 두 host가 docs/spec/cases/source-refusals.json의 case를 실행한다.
