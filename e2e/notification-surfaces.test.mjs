@@ -44,14 +44,18 @@ for (const app of Object.values(APPS)) {
 
     for (const form of CENTER_FORMS) {
       await s.run("core.settings.set", { patch: { noticeCenterStyle: form }, scope: "common" });
+      // The notice of the center stays in the list after the toast closed, so the center lists a notice of this form.
+      const centerId = await s.run("core.notices.add", { plugin: START_PLUGIN, kind: "warning", title: `center form ${form} check` });
       const wasOpen = (await s.get("core.notices")).open;
       if (!wasOpen) await s.run("core.notices.toggle");
       await s.until("core.notices", (value) => value.open === true, `the ${form} notice center did not open`);
       const panel = await s.rect("core.notices.panel", 0);
+      assert.ok((await s.get("core.notices")).entries.some((entry) => entry.id === centerId), `the ${form} notice center does not list the notice ${centerId}`);
       assert.ok(panel.width > 0 && panel.height > 0, `the ${form} notice center has no drawn size: ${JSON.stringify(panel)}`);
       await still(s, t, `${app.name} notice center ${form}`);
       await s.run("core.notices.toggle");
       await s.until("core.notices", (value) => value.open === false, `the ${form} notice center did not close`);
+      await s.run("core.notices.close", { id: centerId });
     }
   });
 }
