@@ -63,6 +63,7 @@
 - F1461: The page-wire finish clears the host only while the host belongs to its own case, so a case selected after an unawaited finish keeps its host.
 - F1463: The page-wire finish check refuses an unawaited `imports.finish()`, and the five test files that left it unawaited await it.
 - F1467: The page-wire finish check follows the binding of a receiver to `openPageWire`, `selectPageWire` or `startPage` instead of its name, so it refuses the unawaited finishes of `view-calls.test.mjs` and `observe-surface-release.test.mjs`, which now await them.
+- F1469: The view path tests and the window sidecar listen test each play one page-wire case, so a recording of their case no longer starts while another case is open.
 - F1455: The page-wire window-state record test awaits the `finish` of its recording before it reads the case file.
 - F1445: The probe plugin fixtures of the window check catalog test declare the `maker` that the plugin manifest requires.
 - F1250-3-17: The head of a core page takes its title and its description from the declaration, with `<N>` replaced by the catalog count. The reader accepts `title` in a core page only, under the `corePages` option.

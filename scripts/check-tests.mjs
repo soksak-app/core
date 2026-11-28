@@ -302,6 +302,19 @@ lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-rang
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F1469",
+    implementation: [
+      { file: "packages/workbench/test/surface-view-path-keep.test.mjs", symbol: "let wire = selectPageWire(\"surface-view-path-keep\");" },
+      { file: "packages/workbench/test/window-sidecar-listen.test.mjs", symbol: "let wire = selectPageWire(\"window-sidecar-listen-register\");" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/surface-view-path-keep.test.mjs", id: "keep busy of a view protects its tab until an unload dispose, and keep modified follows the modified report" },
+      { file: "packages/workbench/test/window-sidecar-listen.test.mjs", id: "the first listener of a pair registers the page, on resolves after the host applied it, and the last listener removes it" },
+    ],
+    expected: "Each test of the view path tests and the window sidecar listen test plays one page-wire case, so no recording starts while another case is open.",
+    levels: ["unit"],
+  },
+  {
     id: "F1471",
     implementation: [
       { file: "packages/sok/rust/src/registry.rs", symbol: "let parsed = semver::Version::parse(&version.version)" },
