@@ -16,7 +16,7 @@ import { badge, button, editable } from "./settings-controls.js";
 import { foot, mainColumn, menu, menuCount, menuDot, menuGroup, navButton, pageHead, pane, search as searchField, shortcutText } from "./settings-components.js";
 import { state, setScope, projectSelected, projectTitle, projectFolder, shownValue } from "./settings-state.js";
 import { behaviorPage, diagPage, headScope, lookPage, scopeSegment, setupWarnings, workspacePage } from "./settings-pages.js";
-import { setRowOf, setsPage } from "./settings-sets.js";
+import { setRowOf } from "./settings-sets.js";
 import { installedBadge, pluginMenuItems, pluginPage } from "./settings-plugins.js";
 import { searchPage, searchResults } from "./settings-search.js";
 import { tabErrors } from "./settings-errors.js";
@@ -182,7 +182,7 @@ function headEl() {
 function paneContent() {
   if (state.page === "look") return lookPage();
   if (state.page === "workspace") return workspacePage();
-  if (state.page === "sets") return setsPage();
+  if (state.page === "sets") return declaredPageOf("sets");
   if (state.page === "behavior") return behaviorPage();
   if (state.page === "agents") return declaredPageOf("agents");
   if (state.page === "diag") return diagPage();

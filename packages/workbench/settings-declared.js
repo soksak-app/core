@@ -9,6 +9,7 @@ import { setupActions, setupControl } from "./components-pages.js";
 import { plugWarn } from "./components-plugins.js";
 import { hideTabError, recordTabError, showTabError } from "./settings-errors.js";
 import { folderControl } from "./settings-pages.js";
+import { setsList } from "./settings-sets.js";
 import { setupParts } from "./setup-exposure.js";
 import { missingKinds } from "./setup-parts.js";
 import { setupStateBadge } from "./setup-badge.js";
@@ -272,6 +273,8 @@ const COMPONENTS = {
   },
   // The head and the list of the page Installed draw their own rows, as the design draws them without a row of the item.
   PluginHead: () => ({ rows: pluginHeadRows() }),
+  // The sets page: the list with the editor of the edited set under its row, the button New set and the override chip (docs/spec/settings.md#sidebar-sets).
+  SetList: () => ({ rows: [setsList()] }),
   InstalledList: () => ({ rows: installedListRows() }),
   // The head and the rows of the page Browse draw their own rows, and run the commands of their items by position.
   BrowseHead: (item) => ({ rows: browseHeadRows(item.commands) }),

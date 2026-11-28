@@ -5,7 +5,7 @@ import { pluginUnits } from "./environment.js";
 import { missingGroups, missingLineNode, pluginRowsNow } from "./missing-plugins.js";
 import { hasSection, section, sectionNames } from "./registry.js";
 import { chip } from "./settings-controls.js";
-import { section as groupSection, setList, setRow } from "./settings-components.js";
+import { setList, setRow } from "./settings-components.js";
 import { state, shownValue, writeScope, isOverridden, projectTitle } from "./settings-state.js";
 
 /** The names of the places that use a set: the sides and the plugin windows, in link order (docs/spec/settings.md#stored-sets-and-links). */
@@ -73,20 +73,22 @@ export function setRowOf(set) {
   });
 }
 
-/** The page Sidebar sets: the list of the sets, the button New set, and the editor of the set in edit (docs/spec/settings.md#stored-sets-and-links). */
-export function setsPage() {
+/**
+ * SetList of the page Sidebar sets: the list of the sets, the editor of the set in edit under its row, the button New set, and the override
+ * chip of the sets (docs/spec/settings.md#sidebar-sets). The page draws it as the SetList item of its declaration.
+ */
+export function setsList() {
   const sets = shownValue("sets");
   if (state.editing !== null && !sets.some((set) => set.id === state.editing)) state.editing = null;
   const views = sets.map(viewOf);
   const confirming = state.confirm !== null && state.confirm.kind === "set" ? state.confirm.id : null;
-  const parts = [setList({
+  const list = setList({
     sets: views, editingId: state.editing, confirmingId: confirming, usedBy: usesOf,
     remainingOf, warningsOf, scope: writeScope(),
     emptyLine: "세트가 없다. 새 세트를 만들어 사이드바에 보여 줄 섹션을 고른다.",
-  })];
+  });
   if (state.scope === "common" && isOverridden("sets")) {
-    parts.push(chip(`${projectTitle()}: 세트 ${sets.length}개`, "warn", { expose: "core.settings-tab.applied", command: "core.settings-tab.scope", params: { scope: "project" }, key: "applied:sets" }));
+    list.append(chip(`${projectTitle()}: 세트 ${sets.length}개`, "warn", { expose: "core.settings-tab.applied", command: "core.settings-tab.scope", params: { scope: "project" }, key: "applied:sets" }));
   }
-  // The page description is drawn once, by the page head; the group carries no second copy of it.
-  return [groupSection({ rows: parts })];
+  return list;
 }

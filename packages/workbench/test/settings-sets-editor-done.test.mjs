@@ -7,7 +7,7 @@ import { JSDOM } from "jsdom";
 import { installExposure } from "../exposure.js";
 import { beginSettings, setPluginSettings, setSidebarDefaults } from "../settings.js";
 import { state } from "../settings-state.js";
-import { setsPage } from "../settings-sets.js";
+import { declaredPageOf } from "../settings-declared.js";
 
 installExposure(JSON.parse(readFileSync(new URL("../exposure.json", import.meta.url), "utf8")));
 
@@ -21,7 +21,7 @@ test("the editor of an edited set has the button 완료, and its row shows 완�
   beginSettings({ common: { sets: [set], links: [] }, projects: [] }, null);
   state.editing = "one";
   const root = dom.window.document.createElement("div");
-  root.append(...setsPage());
+  root.append(...declaredPageOf("sets"));
   const row = root.querySelector('.set-set[data-set="one"]');
   const editor = root.querySelector('.set-edit[data-set="one"]');
   assert.ok(row && editor, "the row and the editor of the set are drawn");

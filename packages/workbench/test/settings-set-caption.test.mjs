@@ -7,7 +7,7 @@ import { test } from "node:test";
 import { JSDOM } from "jsdom";
 import { installExposure } from "../exposure.js";
 import { beginSettings, setPluginSettings, setSidebarDefaults } from "../settings.js";
-import { setsPage } from "../settings-sets.js";
+import { declaredPageOf } from "../settings-declared.js";
 
 installExposure(JSON.parse(readFileSync(new URL("../exposure.json", import.meta.url), "utf8")));
 const css = readFileSync(new URL("../settings.css", import.meta.url), "utf8");
@@ -22,7 +22,7 @@ test("the empty caption of a set card is the help caption of the design", (t) =>
   setSidebarDefaults({ sets, links: [] });
   beginSettings({ common: { sets, links: [] }, projects: [] }, null);
   const root = dom.window.document.createElement("div");
-  root.append(...setsPage());
+  root.append(...declaredPageOf("sets"));
   const caption = [...root.querySelectorAll(".set-set .set-caption")].find((el) => el.textContent === "섹션 없음");
   assert.ok(caption, "the empty set shows no caption 섹션 없음");
   assert.ok(caption.classList.contains("set-caption--help"), `the caption has the classes ${caption.className}, not the help caption`);

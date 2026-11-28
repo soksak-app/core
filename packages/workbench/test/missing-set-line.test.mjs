@@ -6,7 +6,7 @@ import { test } from "node:test";
 import { JSDOM } from "jsdom";
 import { installExposure } from "../exposure.js";
 import { beginSettings, setPluginSettings, setSidebarDefaults } from "../settings.js";
-import { setsPage } from "../settings-sets.js";
+import { declaredPageOf } from "../settings-declared.js";
 
 installExposure(JSON.parse(readFileSync(new URL("../exposure.json", import.meta.url), "utf8")));
 
@@ -19,7 +19,7 @@ test("a set line with a section of a plugin that is not loaded shows the warning
   setSidebarDefaults({ sets: [set], links: [] });
   beginSettings({ common: { sets: [set], links: [] }, projects: [] }, null);
   const root = dom.window.document.createElement("div");
-  root.append(...setsPage());
+  root.append(...declaredPageOf("sets"));
   const row = root.querySelector('.set-set[data-set="mixed"]');
   assert.ok(row, "the set row is drawn");
   const lines = [...row.querySelectorAll('[data-expose="core.sidebar.missing"]')];

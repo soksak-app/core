@@ -7,7 +7,7 @@ import { test } from "node:test";
 import { JSDOM } from "jsdom";
 import { installExposure } from "../exposure.js";
 import { beginSettings, setPluginSettings, setSidebarDefaults } from "../settings.js";
-import { setsPage } from "../settings-sets.js";
+import { declaredPageOf } from "../settings-declared.js";
 
 installExposure(JSON.parse(readFileSync(new URL("../exposure.json", import.meta.url), "utf8")));
 
@@ -25,7 +25,7 @@ test("each set row has one body with its head, chips and notes, and its actions 
   setSidebarDefaults({ sets, links: [] });
   beginSettings({ common: { sets, links: [] }, projects: [] }, null);
   const root = dom.window.document.createElement("div");
-  root.append(...setsPage());
+  root.append(...declaredPageOf("sets"));
   const rows = [...root.querySelectorAll(".set-set")];
   assert.equal(rows.length, 2, "one row per set");
   for (const row of rows) {
