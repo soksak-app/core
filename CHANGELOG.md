@@ -396,6 +396,7 @@
 - F1217-9-2: The registry index format 3 carries maker, categories and updated for each plugin; the Go and Rust sok readers refuse other formats and entries without the fields, and `registry build` fills them from plugin.json (maker required).
 - F1317-3: The search-rows fixture gives the registry entry gamma its maker, categories and update date, which the index form requires.
 - F1250-3-1: The settings search matches the debug switch by its command `core.settings.debug` on both hosts, from the declared sections of the diagnostics page, and the `rows.groups` declaration no longer lists the diagnostics page.
+- F1250-3-12-1: The Go and Rust plugin manifest readers accept the `rules` of a settings section, as the JS reader does, and refuse another rule kind or a name that is not a Slider item of the section.
 
 ## 2026-11-27
 - F1330-4-2b: The plugins status publishes `needs` on both hosts: the dependencies that no installed plugin names, in the order of dependencies.

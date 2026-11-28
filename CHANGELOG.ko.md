@@ -396,6 +396,7 @@
 - F1217-9-2: registry index 형식 3이 plugin마다 maker, categories, updated를 가지며, Go와 Rust sok reader는 다른 형식과 이 필드가 없는 항목을 거부하고, `registry build`는 plugin.json에서 이를 채운다(maker는 필수).
 - F1317-3: 검색 행 픽스처의 레지스트리 항목 gamma에 index 형식이 요구하는 maker, categories, 갱신 날짜를 넣었다.
 - F1250-3-1: 두 host의 설정 검색이 디버그 switch를 명령 `core.settings.debug`로 맞춘다. 키는 진단 페이지의 선언된 섹션에서 얻고, `rows.groups` 선언은 진단 페이지를 더 이상 나열하지 않는다.
+- F1250-3-12-1: Go와 Rust plugin manifest reader가 JS reader와 같이 설정 섹션의 `rules`를 받고, 다른 규칙 종류나 섹션의 Slider 항목이 아닌 이름을 거부한다.
 
 ## 2026-11-27
 - F1330-4-2b: plugins 상태가 두 host에서 `needs`를 publish한다. 설치된 plugin이 이름 짓지 않은 dependencies를 dependencies의 순서로 나열한다.
