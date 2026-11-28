@@ -11,6 +11,7 @@
 - F1412: 설정 검사 `settings-menu`, `settings-nav-group`, `settings-tab-layout`, `title-bar-chip`이 시작 case를 선택한 뒤에 page module을 import하므로, page가 host와 함께 load되고 그 시작이 `settings-start`와 맞는다.
 - F1404-1-1: project home 테스트가 PAGE_WIRE_RECORD로 기록한 자기 page-wire case `project-home`을 고르고, wire를 끝내기 전에 page log를 flush한다. recorder는 폴더 응답을 `folder-probe`에서 읽는다.
 - F1385-5: 닫힌 surface의 view 요청은 Go host에서 Rust host와 명세 거부 표의 `view source <surface> generation <generation> is retired`로 거부한다.
+- F1409: 동작 페이지 테스트는 디자인이 보이지 않는 카드 그룹 대신 디자인의 세 그룹(언어, 메모리, 알림)을 확인한다.
 - F1290-3-2: changelog가 각 항목 줄을 자기 날짜 아래 한 번만 가진다. 언어마다 반복된 줄 11개를 지웠다.
 - F1400: mygo 계정 행의 source 캡션은 `TestTheSourceOfALoginIsTheElementOfItsRow`의 Red와 Green 실행으로 닫는다. 이 test는 element `core.settings-tab.account-source`를 읽는다.
 - F1334-7: 홈과 설정 test가 mygo가 그리지만 어떤 test도 읽지 않던 선언된 element 이름 일곱 개를 읽는다: `core.home.open-folder`, `core.home.status.projects`, `core.home.status.open`, `core.home.status.plugins`, `core.home.status.new`, `core.settings-tab.plugins.outdated`, `core.settings-tab.account-login`.

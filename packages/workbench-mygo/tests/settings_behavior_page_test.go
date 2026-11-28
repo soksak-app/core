@@ -3,6 +3,7 @@ package workbench_test
 import (
 	"encoding/json"
 	"os"
+	"reflect"
 	"testing"
 )
 
@@ -98,8 +99,9 @@ func TestTheNoticeRowsOfTheBehaviorPageAreDisabledInAProjectScope(t *testing.T) 
 	}
 }
 
-// The page 동작 declares a group description only where docs/spec/settings.md states one, so the group 카드 has none.
-func TestTheCardGroupOfTheBehaviorPageHasNoDescription(t *testing.T) {
+// The page 동작 declares the groups of the design in their order: 언어, 메모리 and 알림. The design lists these three groups for the page
+// (settings-36 11.html, the page behavior), and no group card, so the test names those three groups.
+func TestTheBehaviorPageDeclaresTheGroupsOfTheDesign(t *testing.T) {
 	data, err := os.ReadFile("../src/workbench.json")
 	if err != nil {
 		t.Fatal(err)
@@ -108,8 +110,7 @@ func TestTheCardGroupOfTheBehaviorPageHasNoDescription(t *testing.T) {
 		Rows struct {
 			Groups struct {
 				Behavior []struct {
-					ID          string  `json:"id"`
-					Description *string `json:"description"`
+					Name string `json:"name"`
 				} `json:"behavior"`
 			} `json:"groups"`
 		} `json:"rows"`
@@ -117,17 +118,12 @@ func TestTheCardGroupOfTheBehaviorPageHasNoDescription(t *testing.T) {
 	if err := json.Unmarshal(data, &declared); err != nil {
 		t.Fatal(err)
 	}
-	found := false
+	var names []string
 	for _, group := range declared.Rows.Groups.Behavior {
-		if group.ID != "card" {
-			continue
-		}
-		found = true
-		if group.Description != nil {
-			t.Fatalf("the group card of the page behavior declares the description %q, which the spec does not state", *group.Description)
-		}
+		names = append(names, group.Name)
 	}
-	if !found {
-		t.Fatal("the page behavior declares no group card")
+	want := []string{"언어", "메모리", "알림"}
+	if !reflect.DeepEqual(names, want) {
+		t.Fatalf("the page behavior declares the groups %q; the design gives %q", names, want)
 	}
 }
