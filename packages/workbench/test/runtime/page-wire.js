@@ -2,6 +2,7 @@
 // of the case, and delivers the notices of the case to the listeners of the page (docs/spec/cases/page-wire/README.md). The runtime
 // module of the workbench tests selects it (test/runtime/index.js). The check of the case and the matching of the calls are those of
 // @soksak/plugin-api/wire-case, which the view-wire reader shares.
+import { isDeepStrictEqual } from "node:util";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { createWire, readCase } from "@soksak/plugin-api/wire-case";
 import { ISSUED_ID } from "../../ids.js";
@@ -191,6 +192,7 @@ function knownReplies() {
     notificationState: { result: { authorization: "notDetermined", error: null } },
     pluginsState: { result: { registry: null, index: null, installed: { plugins: {}, sidecars: {} } } },
     sidecarsOutdated: { result: [] },
+    // The host returns a null window state only when the window is maximized, fullscreen or minimized.
     windowState: { result: null },
   };
   for (const file of RECORD_SOURCES) {
@@ -210,6 +212,8 @@ function composeStart(own, directory) {
   if (typeof own.start !== "string" || own.start === "") throw new Error(`${own.name}: start must name a start case`);
   const start = readCase(directory, own.start, SHAPE);
   if (start.start !== undefined) throw new Error(`${own.name}: the start case ${own.start} names a start case of its own`);
+  // A case holds no start steps of its own: its first steps must not repeat the steps of the start case.
+  if (start.steps.length > 0 && isDeepStrictEqual(own.steps.slice(0, start.steps.length), start.steps)) throw new Error(`${own.name}: the case copies the steps of its start case ${own.start}, which the start member plays`);
   return { ...own, steps: [...start.steps, ...own.steps], variables: { ...start.variables, ...(own.variables ?? {}) }, filter: own.filter ?? start.filter };
 }
 

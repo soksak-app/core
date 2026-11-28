@@ -63,6 +63,8 @@ workbench 테스트 runtime(`packages/workbench/test/runtime/page-wire.js`이며
 - `close()`는 다음 step을 실행한다. 그 step은 close step이어야 한다. case에 close step이 있는 자리에서 page가 호출하면, 다른 step과 같이 failure다.
 - `finish()`는 남은 failure가 있거나, 실행되지 않은 step(어느 stream이든)이 있거나, 풀리지 않은 응답이 있으면 throw한다. 테스트는 본문 끝에서 이를 호출한다.
 - 기록(`PAGE_WIRE_RECORD=<case 이름>`)은 page가 실행마다 만드는 식별자, 즉 operation 식별자 `p<uuid>.<sequence>`나 document의 식별자 `<uuid>`를 page 변수 `generated-<n>`(예시 값 포함)으로 적어, case가 한 실행의 값을 담지 않게 한다. 기록은 시작 case가 재생하는 step을 쓰지 않으며, 그 `finish()`는 자기가 남긴 failure만 검사한다.
+- page를 시작하는 케이스는 `start` 멤버로 시작 케이스를 이름 짓고, 그 시작 step을 자체로 가지지 않는다. reader는 처음 step들이 시작 케이스의 step들을 복사한 케이스를 거부하며, 기록도 같은 복사를 거부한다. 그래서 시작의 변경은 시작 케이스 하나를 거쳐 모든 케이스에 적용된다.
+- 기록은 생성 식별자를 page 변수로 이름 붙일 때, 케이스가 같은 호출(또는 notice)의 같은 경로에 같은 값의 리터럴을 가지지 않은 곳에만 붙인다. 그 경로의 리터럴은 고정 데이터이므로 기록은 그대로 두고 변수를 만들지 않는다. 경로는 호출 안에서 값의 키 경로(`payload.id`, `payload.cids` 등)다.
 - 기록(`PAGE_WIRE_RECORD=<case 이름>`)은 그 이름의 case만 쓴다. 실행의 다른 case는 자기 steps로 재생하므로, 여러 case를 여는 test 파일도 그중 하나를 기록할 수 있다. 기록은 호출에 대해 같은 호출 이름과 구분자의 reply를 case가 기록한 것으로만 준다. 같은 이름과 구분자의 n번째 호출은 case가 그 호출에 기록한 n번째 reply를 받으며, case에 그 뒤의 reply가 없으면 `shape.recordReplies`가 답한다. 기록은 case의 `replay` 값과 `reason`을 그대로 둔다. 구분자는 payload의 `action`이고, action이 없으면 payload의 `kind`이므로, `workspace`의 설정 쓰기는 snapshot의 reply가 아니라 같은 kind의 held reply를 받는다.
 - 기록은 case가 끝날 때 step을 쓰므로, page가 더 이상 보내지 않는 호출의 step은 남지 않는다. 끝내지 못하고 실패한 test가 연 case는 test 뒤에 runtime이 닫으므로, 다음 기록이 거부되지 않는다. test 밖에서 file이 연 case는 그 case를 끝내는 test가 끝낼 때까지 열려 있다.
 - page 변수 이름이 `generated-<n>`이면 재생에서 식별자의 첫 값에 묶이며, 그 뒤의 모든 호출에서 같은 값이어야 한다. 기록은 page가 실행마다 만드는 식별자를 예시 값과 함께 그런 변수로 적는다. 식별자는 operation이면 `p<uuid>.<sequence>`, document이면 `<uuid>`다.

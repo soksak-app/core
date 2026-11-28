@@ -180,3 +180,57 @@ test("a recording writes the started_at number that the page sends as the measur
     else process.env.PAGE_WIRE_RECORD = saved;
   }
 });
+
+test("a recording keeps the literal that the case declares at the path of a call, and names only the generated identifier", async () => {
+  const { createWire } = await import("@soksak/plugin-api/wire-case");
+  const { SHAPE } = await import("./runtime/page-wire.js");
+  const kase = {
+    name: "keep-literal-record",
+    description: "A case of the literal recorder test.",
+    replay: true,
+    steps: [
+      { call: { name: "projectOpen", payload: { id: "prj-spaces", cids: ["$generated-1"] } } },
+      { reply: { result: null } },
+    ],
+    variables: { "generated-1": { type: "string", example: "p00000000-0000-0000-0000-000000000000.1", source: "page" } },
+  };
+  const saved = process.env.PAGE_WIRE_RECORD;
+  process.env.PAGE_WIRE_RECORD = "keep-literal-record";
+  try {
+    const wire = createWire("keep-literal-record", kase, { ...SHAPE, recordReplies: { projectOpen: { result: null } } });
+    const cid = "p11111111-2222-3333-4444-555555555555.1";
+    wire.match({ name: "projectOpen", payload: { id: "prj-spaces", cids: [cid] } });
+    assert.deepEqual(wire.recorded[0].call.payload, { id: "prj-spaces", cids: ["$generated-1"] });
+    assert.deepEqual(wire.recordedVariables, { "generated-1": { type: "string", example: cid, source: "page" } });
+  } finally {
+    if (saved === undefined) delete process.env.PAGE_WIRE_RECORD;
+    else process.env.PAGE_WIRE_RECORD = saved;
+  }
+});
+
+test("a recording keeps the literal that the case declares at the path of a call, and names only the generated identifier", async () => {
+  const { createWire } = await import("@soksak/plugin-api/wire-case");
+  const { SHAPE } = await import("./runtime/page-wire.js");
+  const kase = {
+    name: "keep-literal-record",
+    description: "A case of the literal recorder test.",
+    replay: true,
+    steps: [
+      { call: { name: "projectOpen", payload: { id: "prj-spaces", cids: ["$generated-1"] } } },
+      { reply: { result: null } },
+    ],
+    variables: { "generated-1": { type: "string", example: "p00000000-0000-0000-0000-000000000000.1", source: "page" } },
+  };
+  const saved = process.env.PAGE_WIRE_RECORD;
+  process.env.PAGE_WIRE_RECORD = "keep-literal-record";
+  try {
+    const wire = createWire("keep-literal-record", kase, { ...SHAPE, recordReplies: { projectOpen: { result: null } } });
+    const cid = "p11111111-2222-3333-4444-555555555555.1";
+    wire.match({ name: "projectOpen", payload: { id: "prj-spaces", cids: [cid] } });
+    assert.deepEqual(wire.recorded[0].call.payload, { id: "prj-spaces", cids: ["$generated-1"] });
+    assert.deepEqual(wire.recordedVariables, { "generated-1": { type: "string", example: cid, source: "page" } });
+  } finally {
+    if (saved === undefined) delete process.env.PAGE_WIRE_RECORD;
+    else process.env.PAGE_WIRE_RECORD = saved;
+  }
+});

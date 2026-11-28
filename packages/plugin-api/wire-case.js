@@ -263,8 +263,28 @@ export function createWire(name, kase, shape) {
     }
     return `$${timeOf.get(value)}`;
   };
-  const nameGenerated = (value) => {
-    if (typeof value === "string" && (GENERATED_ID.test(value) || shape.issuedId?.test(value))) {
+  // The literals that the case declares, by the scope of its step (the call name, or notice:<event>) and the key path of the value in its
+  // payload. A value that the case holds as a literal at its path is fixture data, so a recording keeps it and names no variable for it.
+  const declaredLiterals = new Map();
+  const collectLiterals = (scope, value, path) => {
+    if (typeof value === "string") {
+      if (value.startsWith("$")) return;
+      const key = `${scope}\u0000${path}`;
+      if (!declaredLiterals.has(key)) declaredLiterals.set(key, new Set());
+      declaredLiterals.get(key).add(value);
+    } else if (Array.isArray(value)) {
+      for (const item of value) collectLiterals(scope, item, path);
+    } else if (isObject(value)) {
+      for (const [key, item] of Object.entries(value)) collectLiterals(scope, item, path === "" ? key : `${path}.${key}`);
+    }
+  };
+  for (const step of steps) {
+    if ("call" in step) collectLiterals(step.call[identity], step.call, "");
+    if ("notice" in step) collectLiterals(`notice:${step.notice.event}`, step.notice.payload, "");
+  }
+  const isDeclaredLiteral = (scope, path, value) => declaredLiterals.get(`${scope}\u0000${path}`)?.has(value) === true;
+  const nameGenerated = (value, scope, path) => {
+    if (typeof value === "string" && !isDeclaredLiteral(scope, path, value) && (GENERATED_ID.test(value) || shape.issuedId?.test(value))) {
       if (!variableOf.has(value)) {
         const name = `generated-${variableOf.size + 1}`;
         variableOf.set(value, name);
@@ -272,9 +292,9 @@ export function createWire(name, kase, shape) {
       }
       return `$${variableOf.get(value)}`;
     }
-    if (Array.isArray(value)) return value.map(nameGenerated);
+    if (Array.isArray(value)) return value.map((item) => nameGenerated(item, scope, path));
     if (isObject(value)) {
-      return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, shape.measuredFields?.includes(key) && typeof item === "number" ? MEASURED : shape.timeFields?.[key] !== undefined && typeof item === "string" ? nameTime(key, item) : nameGenerated(item)]));
+      return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, shape.measuredFields?.includes(key) && typeof item === "number" ? MEASURED : shape.timeFields?.[key] !== undefined && typeof item === "string" ? nameTime(key, item) : nameGenerated(item, scope, path === "" ? key : `${path}.${key}`)]));
     }
     return value;
   };
@@ -282,7 +302,7 @@ export function createWire(name, kase, shape) {
   // its number of the case, so the case holds the example of the payload and the reader accepts a payload of the same type.
   const chosenCounts = new Map();
   const recordedCall = (sent) => {
-    const call = nameGenerated(sent);
+    const call = nameGenerated(sent, sent[identity], "");
     const objectPrefix = shape.chosenPayloads?.[sent[identity]];
     const prefix = objectPrefix ?? shape.chosenValues?.[sent[identity]];
     if (prefix === undefined) return call;
@@ -405,7 +425,7 @@ export function createWire(name, kase, shape) {
     /** Writes a notice that the test delivers while recording: its payload is written with its generated identifiers as page variables. */
     recordNotice(notice) {
       if (!recording) throw fail("recordNotice runs only while the case is recorded");
-      recorded.push({ notice: { event: notice.event, payload: nameGenerated(notice.payload) } });
+      recorded.push({ notice: { event: notice.event, payload: nameGenerated(notice.payload, `notice:${notice.event}`, "") } });
       holdable = recordedReplies.length;
     },
     /** Returns the first difference between the notice step at the cursor and the notice that the test delivers, or null. */
