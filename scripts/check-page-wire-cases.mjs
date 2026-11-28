@@ -5,7 +5,8 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const root = fileURLToPath(new URL("..", import.meta.url));
+// The first argument names the repository to check; the default is this repository.
+const root = process.argv[2] ?? fileURLToPath(new URL("..", import.meta.url));
 const files = [];
 const walk = (directory) => {
   for (const entry of readdirSync(directory)) {
