@@ -6,6 +6,7 @@
 ## 2026-11-28
 - F1396: The scope cells of `documents.capture.sequence-native`, `documents.capture.call-replies-id-then-event` and `settings.secret.keychain-item` name the hosts that their tests imply, and the Korean `settings.secret.host-calls` has the scope `all`, so the host contract table parses.
 - F1217-9-3-1: The registry specification is format 4. Each plugin entry holds `installs`, the sum of the download counts that GitHub reports for its listed version files, and a build that cannot read them fails with an error and writes no index.
+- F1290-14: The sidebar rows are complete: every child is complete, and the component check and the web and mygo sidebar tests pass.
 - F1314-1-1: The mygo settings section test expects the page 동작 without the removed group 카드.
 - F1227-5-2: The host contract records that a plugin page sends only the host call `exposureReply`, so the secret host calls are served to the workbench page only.
 - F1217-7: The main window row is complete. Its home status line follows the design and its tests pass, and the settings tab comparison continues in F1217-17.
