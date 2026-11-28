@@ -698,7 +698,7 @@ test("a change of the store is read through the read of that change", { timeout:
   const snapshots = () => workspaceCalls("snapshot").length;
   const before = snapshots();
   // The host answers the read of the change after both readers of the window started it: the registry takes the answer of that read.
-  wire.deliverNotice();
+  wire.deliverNotice({ event: "workspace-changed" });
   await drained();
   wire.release();
   await projects.idle();

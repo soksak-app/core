@@ -21,3 +21,20 @@ test("a recorded reply that the test releases is recorded with held true", () =>
     else process.env.PAGE_WIRE_RECORD = saved;
   }
 });
+
+test("a release marks the reply that the test holds, not a reply answered before the notice", () => {
+  const saved = process.env.PAGE_WIRE_RECORD;
+  process.env.PAGE_WIRE_RECORD = CASE;
+  try {
+    const wire = createWire(CASE, { name: CASE, description: "A recording of a reply held after a notice.", replay: true, steps: [] }, SHAPE_WITH_REPLY);
+    assert.equal(wire.match(wire.onTheWire({ name: "workspace", payload: { kind: "snapshot" } })).error, undefined);
+    wire.recordNotice({ event: "workspace-changed" });
+    assert.equal(wire.match(wire.onTheWire({ name: "workspace", payload: { kind: "snapshot" } })).error, undefined);
+    wire.release();
+    const replies = wire.recorded.filter((step) => "reply" in step).map((step) => step.reply.held ?? false);
+    assert.deepEqual(replies, [false, true], "the held reply is the one after the notice");
+  } finally {
+    if (saved === undefined) delete process.env.PAGE_WIRE_RECORD;
+    else process.env.PAGE_WIRE_RECORD = saved;
+  }
+});

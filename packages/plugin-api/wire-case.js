@@ -290,8 +290,10 @@ export function createWire(name, kase, shape) {
   };
   // The steps that a recording has written, and whether a recording has refused a call.
   const recorded = [];
-  // The recorded replies with their call names, in order: a release of the test marks the oldest of them held (see release).
+  // The recorded replies with their call names, in order: a release of the test marks the oldest of those after holdable held (see release).
   const recordedReplies = [];
+  // The index of the first recorded reply that a release may mark: a release and a recorded notice end the replies that a test can hold.
+  let holdable = 0;
   let refused = false;
 
   return {
@@ -356,6 +358,7 @@ export function createWire(name, kase, shape) {
     recordNotice(notice) {
       if (!recording) throw fail("recordNotice runs only while the case is recorded");
       recorded.push({ notice: { event: notice.event, payload: nameGenerated(notice.payload) } });
+      holdable = recordedReplies.length;
     },
     /** Returns the first difference between the notice step at the cursor and the notice that the test delivers, or null. */
     noticeDiffers(notice) {
@@ -375,9 +378,10 @@ export function createWire(name, kase, shape) {
         : held.findIndex((entry) => (typeof key === "number" ? entry.index === key : entry.name === key));
       // A recording holds nothing: the test that releases a reply holds it, so the oldest recorded reply of the name is recorded as held.
       if (position < 0 && recording && typeof key !== "number") {
-        const candidate = recordedReplies.find((entry) => !entry.reply.held && (key === undefined || entry.name === key));
+        const candidate = recordedReplies.slice(holdable).find((entry) => !entry.reply.held && (key === undefined || entry.name === key));
         if (candidate === undefined) throw fail(key === undefined ? "release found no reply to hold" : `release found no recorded reply of ${JSON.stringify(key)}`);
         candidate.reply.held = true;
+        holdable = recordedReplies.length;
         return;
       }
       if (position < 0) throw fail(key === undefined ? "release found no held reply" : `release found no held reply of ${typeof key === "number" ? `step ${key}` : JSON.stringify(key)}`);

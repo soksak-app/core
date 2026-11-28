@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-28
+- F1289-2-7-2: A recording marks the reply that a key-less `release()` holds, the one after the last release or recorded notice, so `projects-switch-change-read` records its held snapshot reply with `held: true`.
 - F1217-17-22-3: The settings chip group has the window check `e2e/settings-chip-group.test.mjs`, which reads the chip and its close control in one row; the group colours are a reported gap, since no window check reads computed style.
 - F1290-23-13: The path of each mygo project home row is its own element beside the open button, at 11 points in fg3, as the design `.ln-path`; the open button holds only the name, so the element tree measures the path.
 - F1304: The parent row closes: its wait named F1304-2, which no row or branch holds, and its children are [o].
