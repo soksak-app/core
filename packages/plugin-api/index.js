@@ -250,6 +250,29 @@ function checkSidecarFacts(where, sidecars, dependencies) {
   }
 }
 
+/* checkGrants checks the folder grants of plugin.json: each names a dependency and a global folder setting of the plugin, once per pair. The
+   sidecar's declaration of grant true is checked by the host that reads the sidecar.json (docs/spec/sidecars.md#folder-grant). */
+function checkGrants(where, grants, manifest) {
+  if (grants === undefined) return;
+  if (!Array.isArray(grants)) throw new Error(`${where}: grants must be an array`);
+  const items = settingItemsByKey(manifest.settings);
+  const seen = new Set();
+  for (const grant of grants) {
+    if (!isObject(grant)) throw new Error(`${where}: grant must be an object`);
+    only(`${where} grant`, grant, ["sidecar", "setting"]);
+    if (typeof grant.sidecar !== "string" || !Object.hasOwn(manifest.dependencies ?? {}, grant.sidecar)) {
+      throw new Error(`${where}: grant sidecar ${grant.sidecar} is not a dependency`);
+    }
+    const item = items.get(grant.setting);
+    if (item === undefined || item.component !== "Folder" || item.scope !== "global") {
+      throw new Error(`${where}: grant setting ${grant.setting} is not a global folder setting`);
+    }
+    const pair = `${grant.sidecar}\n${grant.setting}`;
+    if (seen.has(pair)) throw new Error(`${where}: grant ${grant.sidecar} ${grant.setting} is repeated`);
+    seen.add(pair);
+  }
+}
+
 /** Checks that dependencies give each sidecar or plugin a version range and returns their names. */
 function checkDependencies(where, dependencies) {
   if (!isObject(dependencies)) throw new Error(`${where}: dependencies must map sidecars and plugins to version ranges`);
@@ -1174,7 +1197,7 @@ export function validateManifest(manifest, options = {}) {
   // The settings view is removed: a plugin declares its settings, which the settings tab draws (docs/spec/settings.md#controls).
   if (manifest.settingsView !== undefined) throw new Error(`plugin ${manifest.id}: settingsView is removed; a plugin declares its settings`);
   only("plugin.json", manifest, ["id", "name", "description", "maker", "mark", "icon", "surface", "sections", "preview", "dependencies", "background", "programs", "exposes", "settings",
-    "data", "sidebars", "dialogs", "extends", "contributes", "events", "sessions", "accounts", "categories", "requires"]);
+    "data", "sidebars", "dialogs", "extends", "contributes", "events", "sessions", "accounts", "categories", "requires", "grants"]);
   validateEventsPath("plugin.json", manifest.events);
   const { id } = manifest;
   if (typeof id !== "string" || !ID.test(id)) throw new Error(`plugin.json: invalid id ${id}`);
@@ -1230,6 +1253,7 @@ export function validateManifest(manifest, options = {}) {
     if (manifest.surface === undefined && manifest.sections === undefined) throw new Error(`${where}: requires require a surface or sections`);
     checkPluginCategories(where, "requires", manifest.requires, manifest.categories);
   }
+  checkGrants(where, manifest.grants, manifest);
   if (manifest.dialogs !== undefined) {
     if (manifest.surface === undefined && manifest.sections === undefined) throw new Error(`${where}: dialogs requires a surface or sections`);
     checkDialogs(where, manifest.dialogs, manifestSidecars(manifest));
@@ -1419,9 +1443,11 @@ export function validateSidecar(sidecar) {
   if (!isObject(sidecar)) throw new Error("sidecar.json: expected an object");
   // The host read operations are removed with the plugin host that read them (docs/spec/sidecars.md#messages).
   if (sidecar.hostReadOperations !== undefined) throw new Error("sidecar.json: hostReadOperations is removed");
-  only("sidecar.json", sidecar, ["executable", "displayName", "protocol", "helpers", "transport", "events", "replay", "message", "processes"]);
+  only("sidecar.json", sidecar, ["executable", "displayName", "protocol", "helpers", "transport", "events", "replay", "message", "processes", "grant"]);
   // A sidecar that starts processes for surfaces answers process queries (docs/spec/sidecars.md#process-identity).
   if (sidecar.processes !== undefined && sidecar.processes !== true) throw new Error("sidecar.json: processes must be true when it is present");
+  // A sidecar that serves folder grant requests declares grant true (docs/spec/sidecars.md#folder-grant).
+  if (sidecar.grant !== undefined && sidecar.grant !== true) throw new Error("sidecar.json: grant must be true when it is present");
   if (typeof sidecar.displayName !== "string" || !/^soksak:\/\/sidecar\/[a-z][a-z0-9-]*$/.test(sidecar.displayName)) {
     throw new Error("sidecar.json: displayName must be soksak://sidecar/ followed by one lowercase identifier");
   }

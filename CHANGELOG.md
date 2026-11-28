@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-28
+- F1230: `validateSidecar` accepts `grant: true` in `sidecar.json`, and `validateManifest` checks the `grants` of `plugin.json`: each names a dependency sidecar and a global folder setting of the plugin, once per pair.
 - F1230: `docs/spec/sidecars.md` gives the folder grant a `grant` declaration in `sidecar.json` in place of an operation list. The host sends the granted folder with a `grant` member only to a sidecar that declares it, and that sidecar refuses every operation that writes, creates, watches or keeps state.
 - F1230: `docs/spec/sidecars.md` states the sidecar limits that the files sidecar enforces: `readBytes` replies at most 32 MiB, and a folder with more than 10000 direct entries fails every `list` request. The earlier 16 MiB limit that no code enforced is removed.
 - F1290-14-4o: The sidebar screen test declares the window head metrics `sidebar-head-min-h`, `sidebar-head-margin` and `sidebar-head-gap` that the seat band reads, and the window head checks and the section body offset use `sidebarHeadBand`, so a section body stands on the point its seat names.
