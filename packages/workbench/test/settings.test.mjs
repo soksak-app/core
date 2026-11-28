@@ -34,6 +34,18 @@ async function writeOtherPolicy() {
   await wire.finish();
 }
 
+/** Starts the reduced motion watch of the page with the host of the case, so the motion call of the page is the step of the case. */
+function watchReduceMotionWithHost(watchReduceMotion) {
+  const prior = globalThis.window;
+  globalThis.window = dom.window;
+  dom.window.matchMedia = (query) => ({ media: query, matches: false, addEventListener: () => {}, removeEventListener: () => {} });
+  try {
+    watchReduceMotion(dom.window.document.documentElement, host);
+  } finally {
+    globalThis.window = prior;
+  }
+}
+
 /** Ends after the host calls that the page started in one turn were answered, as the notice of the host reaches the listeners in a turn of its own. */
 const settled = () => new Promise((resolve) => setImmediate(resolve));
 const isSettingsWrite = ({ name, payload }) => name === 'workspace' && payload.kind === 'settings';
@@ -104,7 +116,9 @@ test('a settings file change propagates the effective performance switch', async
   await writeOtherPolicy();
   const wire = selectPageWire('settings-external-performance');
   const { connectSettings } = await import('../settings.js?test=external-performance');
-  const { orderedCallsAnswered } = await import('../host.js');
+  const { orderedCallsAnswered, watchReduceMotion } = await import('../host.js');
+  // The page follows the reduced motion of the host at its start, through the motion call of the page.
+  watchReduceMotionWithHost(watchReduceMotion);
   await connectSettings(new HostWorkspaceStore(host));
   // The trace starts off by default, and a settings file that turns it on propagates the change: the stored settings hold the switch on
   // before the notice, and the notice carries the stored change of the workspace.
@@ -362,7 +376,9 @@ test('a change of the store is read through the read of that change', async () =
   await writeOtherPolicy();
   const wire = selectPageWire('settings-change-read');
   const { connectSettings, value } = await import('../settings.js?test=change-read');
-  const { orderedCallsAnswered } = await import('../host.js');
+  const { orderedCallsAnswered, watchReduceMotion } = await import('../host.js');
+  // The page follows the reduced motion of the host at its start, through the motion call of the page.
+  watchReduceMotionWithHost(watchReduceMotion);
   const store = new HostWorkspaceStore(host);
   await connectSettings(store);
   await orderedCallsAnswered();

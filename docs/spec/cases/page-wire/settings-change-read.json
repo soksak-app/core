@@ -2,7 +2,7 @@
   "name": "settings-change-read",
   "description": "The page writes the default log policy, which differs from the policy that the page wrote last; when the host notifies a change of the settings files, the listeners of the page that read the snapshot share one call of it: the page reads the snapshot once for the change, applies the changed value, and sends the theme and the menu language.",
   "replay": false,
-  "reason": "The window run stops at the call `motion`, which the page makes when it starts (packages/workbench/host.js, `motionHost.call`) and which the workbench test of this case does not make, so the case has no step for it. The case is replayed on the window when the contract names that call (docs/spec/cases/page-wire/README.md#producer-runs).",
+  "reason": "The window run calls the page start sequence of the real window (notificationState, motion, pluginsState, sidecarsOutdated, appUpdateState, pluginsUseRegistry, appearance and the workspace reads), and the workbench test of this case does not make those calls, so the case has no step for them.",
   "window": true,
   "filter": [
     "notificationState"
@@ -113,6 +113,18 @@
     }
   },
   "steps": [
+    {
+      "call": {
+        "name": "motion"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "reduce": null
+        }
+      }
+    },
     {
       "call": {
         "name": "workspace",

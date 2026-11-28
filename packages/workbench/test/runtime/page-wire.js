@@ -239,6 +239,8 @@ function knownReplies() {
   // notices follow the document of notices.json (format 2): null before the first put, then the document of the puts of this recording. A put
   // replies with the size of the written file, the host variable notices-bytes (workspace.go putNotices).
   let noticesDocument = null;
+  // The host answers the motion call of the page with the override of the window, which is null when the window has none.
+  replies.motion = () => ({ result: { reduce: null } });
   replies["workspace:notices"] = () => ({ result: structuredClone(noticesDocument) });
   replies["workspace:noticesPut"] = (sent) => {
     noticesDocument = { format: 2, notices: structuredClone(sent.payload.notices) };
