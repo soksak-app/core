@@ -13,7 +13,7 @@ globalThis.document = dom.window.document;
 const imports = selectPageWire("exposure-none");
 const { createRegistry } = await import("../exposure.js");
 const { createActivity, tabProgram } = await import("../activity.js");
-imports.finish();
+await imports.finish();
 
 const PROGRAM = {
   name: "probe.program",

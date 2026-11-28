@@ -32,7 +32,7 @@ const { logGate } = await import("../log-gate.js");
 const { hideSectionSurface, showSectionSurface } = await import("../section-surfaces.js");
 const { surfaceLeftOut } = await import("../surface-modules.js");
 const { pluginNativeGate } = await import("@soksak/plugin-api/view-answer");
-imports.finish();
+await imports.finish();
 
 const GENERATION = 1;
 const SURFACE = "probe-surface";

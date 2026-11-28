@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import test from "node:test";
 
 // The receivers of finish that are not page wires: a view wire keeps its synchronous finish.
-const NOT_PAGE_WIRES = new Set(["imports", "importing", "keys", "gate", "released"]);
+const NOT_PAGE_WIRES = new Set(["importing", "keys", "gate", "released"]);
 const FINISH = /([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*)\s*\.finish\(\)/g;
 
 // The lines of a source text that call the finish of a page wire without awaiting or returning its promise.
@@ -34,7 +34,8 @@ test("a finish that is not awaited is refused", () => {
   assert.deepEqual(unawaitedFinishes("  return wire.finish();\n"), []);
   assert.deepEqual(unawaitedFinishes("t.after(async () => await wire.finish());\n"), []);
   assert.deepEqual(unawaitedFinishes("t.after(() => wire.finish());\n"), [1]);
-  assert.deepEqual(unawaitedFinishes("  imports.finish();\n"), []);
+  assert.deepEqual(unawaitedFinishes("  imports.finish();\n"), [1]);
+  assert.deepEqual(unawaitedFinishes("  await imports.finish();\n"), []);
   assert.deepEqual(unawaitedFinishes("  assert.deepEqual(wire.finish(), []);\n"), [1]);
   assert.deepEqual(unawaitedFinishes("  await assert.deepEqual(wire.finish(), []);\n"), [1]);
   assert.deepEqual(unawaitedFinishes("  assert.equal(await wire.finish(), null);\n"), []);

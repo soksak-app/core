@@ -12,7 +12,7 @@ globalThis.document = dom.window.document;
 const imports = selectPageWire("exposure-none");
 const { createRegistry } = await import("../exposure.js");
 const { createActivity } = await import("../activity.js");
-imports.finish();
+await imports.finish();
 
 const PROGRAM = { name: "probe.program", description: "The program state of the probe.", schema: { type: ["object", "null"] } };
 const windowOf = (tabs) => [{ id: "p1", spaces: [{ id: "s1", layout: { state: { root: { card: "card-1", data: { tabs } } } } }] }];

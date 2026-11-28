@@ -20,7 +20,7 @@ const { createRegistry, installExposure, isSectionSurface, markViewSurface, regi
 const { setTraceEnabled } = await import("../performance.js");
 const { flushEvents } = await import("../page-log.js");
 const { logGate } = await import("../log-gate.js");
-imports.finish();
+await imports.finish();
 
 /** The fields of each trace event of the name that the page sent in its log batches, in the order of the batches. */
 const tracedEvents = (wire, event) => wire.calls

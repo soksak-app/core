@@ -14,7 +14,7 @@ globalThis.document = dom.window.document;
 const imports = selectPageWire("exposure-none");
 const { createRegistry } = await import("../exposure.js");
 const { createActivity } = await import("../activity.js");
-imports.finish();
+await imports.finish();
 
 const STATE = { name: "probe.state", description: "The activity of the probe.", schema: { type: ["string", "null"] }, activity: true };
 

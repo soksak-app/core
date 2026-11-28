@@ -37,6 +37,7 @@
 - F1458: 토스트 발생 테스트가 연결된 store에서 `set`으로 문제 토스트 설정을 바꿔 알림 store가 새 지연 시간을 받는다.
 - F1459: 설정 연결 helper는 테스트에 열린 page-wire 케이스에서 재생하고, 열린 케이스가 없을 때만 `settings-connect`를 고른다.
 - F1461: page-wire finish는 host가 자신의 케이스에 속할 때만 지워, await되지 않은 finish 뒤에 선택된 케이스가 host를 유지한다.
+- F1463: page-wire finish 검사가 기대지 않은 `imports.finish()`를 거부하고, 이를 기대지 않았던 다섯 테스트 파일이 기다린다.
 - F1455: page-wire window-state 기록 테스트는 케이스 파일을 읽기 전에 녹화의 `finish`를 기다린다.
 - F1445: window check catalog 테스트의 probe plugin fixture가 plugin manifest가 요구하는 `maker`를 선언한다.
 - F1250-3-17: core 페이지의 머리는 제목과 설명을 선언에서 가져오며, `<N>`은 카탈로그 개수로 바꾼다. reader는 `title`을 `corePages` 옵션 아래 core 페이지에서만 받는다.
