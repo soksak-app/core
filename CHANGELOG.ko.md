@@ -7,6 +7,7 @@
 - F1306: 불러오지 못했거나 요구하는 플러그인이 사이드바 섹션에 있으면 그 사이드바 자리의 오류가 되고 텍스트가 애플리케이션 로그에 남는다는 테스트를 추가했다. 두 절반은 각자의 오류 호출을 제거하면 실패한다.
 - F1230: host가 grant 요청을 지정된 폴더를 `root`와 `grant: true`로 보낸다. 이는 `grant: true`를 선언한 sidecar에만 가며, surface의 session, owner, root를 기록하지 않는다. grant 요청의 폴더는 `resolveGrantFolder`로 해석하며, 거부되면 그 문구로 요청이 실패한다.
 - F1227-4-1: Rust 호스트는 비밀 설정 값을 keyring과 apple-native로 macOS 키체인 generic password 하나에 저장한다. 없는 항목의 읽기는 값을 돌려주지 않고, 없는 항목의 삭제는 성공한다.
+- F1289-2-6: Go host가 호출 appearance에 답하고, 애플리케이션 외형의 각 변경을 이벤트 appearance로 알리며, Wails와 mygo가 native 관찰자 하나를 공유한다.
 - F1304-4-1: 웹 단축키 context는 프로젝트 홈의 선택된 행을 읽고 폼 key가 없다. 행이 선택되면 cmd+Backspace가 `core.home.confirm`을 실행한다. context 생성은 페이지에서 `shortcut-conditions.js`의 `shortcutContext`로 옮겼다.
 - F1230: host가 grant 요청의 폴더를 해석한다. `resolveGrantFolder`는 공통 설정의 `<plugin>.<key>` 값을 읽고, 선언되지 않은 grant, 설정되지 않은 폴더, 절대 경로 또는 `~/` 경로가 아닌 값, 2048자를 넘는 값, 디렉터리가 아닌 경로, grant할 수 없는 폴더를 거부한다. `docs/spec/sidecars.md`는 sidecar가 이미 강제하는 32 MiB 초과 `readBytes`의 host 거부를 뺐고, grant 선언 행에 sidecar를 적었다.
 - F1362-7: wailsv3, tauriv2, gpuikit runtime이 host.call documentCapture를 받고, gpuikit dispatch가 document_capture에 응답해서 Go와 Rust host의 host 이름이 같다.
@@ -760,7 +761,6 @@
 - F1217-17-10-2: status core.accounts가 보이는 계정 선언 plugin마다 계정을 담는다.
 - F1217-17-10-1: 에이전트 연동 page의 AccountList 컴포넌트가 계정 행과 위치별 명령 여섯 개를 그린다.
 - F1217-17-4: 동작 page의 카드 group은 명세가 설명을 두지 않으므로 설명이 없다.
-- F1289-2-6: Go host가 호출 appearance에 답하고, 애플리케이션 외형의 각 변경을 이벤트 appearance로 알리며, Wails와 mygo가 native 관찰자 하나를 공유한다.
 - F1289-2-8: page-wire case projects-switch-geometry, projects-switch-refused-write, projects-switch-layout-surfaces는 제거, 거부된 쓰기, 창 이동의 응답을 담으며, 창이 있는 producer와 fault member가 생기기 전까지 이유와 함께 `replay: false`다. refused-write 테스트는 디스크가 찬 경우의 문구 대신 읽기 전용 폴더가 내는 `permission denied` 문구를 기대한다.
 - F1289-2-3: host가 애플리케이션 외형으로 상태 core.appearance를 내보내고, mygo workbench가 변경을 각 shell에 반영한다.
 - F1289-2-2: mygo workbench가 선언된 모드 선택지 dark, light, system을 제공하고, 모드 system에서 고른 테마를 그 모드로 저장한다.

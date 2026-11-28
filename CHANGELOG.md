@@ -7,6 +7,7 @@
 - F1306: A test checks that a refused or requires plugin of a sidebar section is an error of its sidebar place, and that its text is written to the application log; each half fails when its error call is removed.
 - F1230: The host sends a grant request with the granted folder as `root` and `grant: true`, to a sidecar that declares `grant: true`, without recording a session, owner or root for the surface. A page request through a grant resolves its folder through `resolveGrantFolder`, and a refusal fails the request with its text.
 - F1227-4-1: The Rust host stores a secret setting value as one macOS keychain generic password through keyring with apple-native; a read of a missing item returns no value, and a delete of a missing item succeeds.
+- F1289-2-6: The Go host answers the call appearance and announces each change of the application appearance as the event appearance, through one native observer shared by Wails and mygo.
 - F1304-4-1: The web shortcut context reads the selected row of the project home and has no form key, so cmd+Backspace runs `core.home.confirm` with a row selected; the context builder moved from the page into `shortcut-conditions.js` as `shortcutContext`.
 - F1230: The host resolves the folder of a grant request: `resolveGrantFolder` reads the value of `<plugin>.<key>` in the common settings and refuses an undeclared grant, an unset folder, a value that is not an absolute or `~/` path, a value longer than 2048 characters, a path that is not a directory, and a folder that is not grantable. `docs/spec/sidecars.md` drops the host refusal of a `readBytes` larger than 32 MiB, which the sidecar already enforces, and names the sidecar in the grant declaration row.
 - F1362-7: The wailsv3, tauriv2 and gpuikit runtimes accept host.call documentCapture, and the gpuikit dispatch answers document_capture, so the host names of the Go and Rust hosts match.
@@ -760,7 +761,6 @@
 - F1217-17-10-2: The status core.accounts lists the accounts of every shown plugin that declares accounts.
 - F1217-17-10-1: The agents page AccountList component draws the account rows and the six commands by position.
 - F1217-17-4: The card group of the page 동작 has no description, because the spec states none for it.
-- F1289-2-6: The Go host answers the call appearance and announces each change of the application appearance as the event appearance, through one native observer shared by Wails and mygo.
 - F1289-2-8: The page-wire cases projects-switch-geometry, projects-switch-refused-write and projects-switch-layout-surfaces hold the replies that the removal, the refused write and the moved window give, and are `replay: false` with their reasons until a windowed producer and a fault member exist. The refused-write test expects the text `permission denied` that a read-only folder gives, in place of the text of a disk that is full.
 - F1289-2-3: The host publishes the status core.appearance from the application appearance, and the mygo workbench applies each change to its shells.
 - F1289-2-2: The mygo workbench offers the declared mode choices dark, light and system, and a theme chosen in the mode system stores it.
