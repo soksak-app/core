@@ -13,8 +13,8 @@ import { declaredItemCommands, declaredPage } from "./settings-declared.js";
 import { state } from "./settings-state.js";
 import { accountList } from "./settings-account-list.js";
 
-/** The commands of an AccountList by position: add, rename, remove, login, login-cancel, logout (docs/spec/settings.md#plugin-page). */
-const ACCOUNT_COMMANDS = ["core.accounts.add", "core.accounts.rename", "core.accounts.remove", "core.accounts.login", "core.accounts.login-cancel", "core.accounts.logout"];
+/** The commands of an AccountList by position: add, remove, login, login-cancel, logout (docs/spec/settings.md#plugin-page). */
+const ACCOUNT_COMMANDS = ["core.accounts.add", "core.accounts.remove", "core.accounts.login", "core.accounts.login-cancel", "core.accounts.logout"];
 import { hasUpdate } from "./plugin-operations.js";
 import { contributionsState } from "./contributions.js";
 import { sectionNames } from "./registry.js";
@@ -528,7 +528,7 @@ function settingsGroups(unit) {
 
 /** The rows of the group 계정 of one plugin: a row for each account, and the row of the new account (docs/spec/settings.md#plugin-page). */
 function accountRows(plugin, listed, commands) {
-  const draft = state.accounts[plugin] ?? { name: "", kind: null, edit: null, editName: "" };
+  const draft = state.accounts[plugin] ?? { id: "", kind: null };
   const declared = pluginAccounts(plugin).accounts;
   // A failed status run shows its error inline in the row and is recorded once; no toast is shown for it (docs/spec/plugins.md#accounts).
   for (const account of listed) {
@@ -536,11 +536,13 @@ function accountRows(plugin, listed, commands) {
     if (account.error !== null) recordTabError(where, account.error);
     else hideTabError(where);
   }
-  const { rows, fresh } = accountList({
-    plugin, accounts: listed, kinds: declared.kinds, commands, params: (account) => ({ plugin, id: account.id }),
-    draft: { name: draft.name, kind: draft.kind }, editing: draft.edit === null ? null : { id: draft.edit, name: draft.editName },
+  const { rows, fresh, error, help } = accountList({
+    plugin, accounts: listed, kinds: declared.kinds, commands, params: (account) => ({ plugin, id: account.id }), draft: { id: draft.id, kind: draft.kind },
   });
-  return [...rows, row({ label: "새 계정", control: fresh, key: "account-new", wide: true })];
+  // The error of the identifier goes through the error display path, which records it once when it appears (docs/spec/settings.md#controls).
+  if (error !== null) showTabError(`settings account-id:${plugin}`, error);
+  else hideTabError(`settings account-id:${plugin}`);
+  return [...rows, row({ label: "새 계정", control: fresh, extras: [help], key: "account-new", wide: true })];
 }
 
 /** The row of one plugin's AccountList in the agent page, named by the plugin, with the accounts it lists (docs/spec/settings.md#agents). */

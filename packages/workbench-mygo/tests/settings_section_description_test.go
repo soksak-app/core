@@ -10,7 +10,7 @@ import (
 // .c-grp-d, so its height is the title height scaled by 11.5 / 12.
 func TestTheSectionDescriptionIsOneLineElevenPointFiveHigh(t *testing.T) {
 	host := &accountsHost{runs: []accountAnswer{{stdout: loggedOut}}}
-	f := accountsShell(t, host, []map[string]any{{"id": "account-1", "name": "업무", "kind": "claude"}})
+	f := accountsShell(t, host, []map[string]any{{"id": "work", "kind": "claude"}})
 	f.click("core.chrome.settings", "")
 	f.run("core.settings-tab.nav", map[string]any{"page": "installed"})
 	f.shell.Registry().RunLater("core.settings-tab.plugin", json.RawMessage(`{"plugin":"agents"}`), func(any, error) {})

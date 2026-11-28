@@ -70,7 +70,7 @@ test("a core keyed item takes a theme default in place of its value, whatever th
 });
 
 const accountList = (commands) => manifest([{ component: "AccountList", label: "Accounts", source: "accounts", commands }]);
-const coreAccounts = ["core.accounts.add", "core.accounts.rename", "core.accounts.remove", "core.accounts.login", "core.accounts.login-cancel", "core.accounts.logout"];
+const coreAccounts = ["core.accounts.add", "core.accounts.remove", "core.accounts.login", "core.accounts.login-cancel", "core.accounts.logout"];
 
 const setupStatus = (commands) => manifest([{ component: "SetupStatus", label: "Setup", source: "core.setup", commands }]);
 const coreSetup = ["core.setup.check", "core.setup.install", "core.setup.change"];
@@ -84,6 +84,8 @@ test("a SetupStatus names by position its check, install and change commands, wh
 
 test("an AccountList names by position commands that the core option declares", () => {
   assert.doesNotThrow(() => validateManifest(accountList(coreAccounts), { core: { ...core, commands: coreAccounts } }));
-  assert.throws(() => validateManifest(accountList(coreAccounts), { core: { ...core, commands: coreAccounts.slice(0, 4) } }),
-    /command 5 core\.accounts\.login-cancel is not a declared command/);
+  assert.throws(() => validateManifest(accountList(coreAccounts), { core: { ...core, commands: coreAccounts.slice(0, 3) } }),
+    /command 4 core\.accounts\.login-cancel is not a declared command/);
+  assert.throws(() => validateManifest(accountList([...coreAccounts, "core.accounts.rename"]), { core: { ...core, commands: [...coreAccounts, "core.accounts.rename"] } }),
+    /component AccountList needs the five commands add, remove, login, login-cancel and logout/);
 });

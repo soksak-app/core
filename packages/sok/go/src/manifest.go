@@ -2001,8 +2001,8 @@ func checkSettingItem(where, section string, index int, raw any, declared []stri
 				return settingError(where, place, "commands must be a list of command names")
 			}
 		}
-		if component == "AccountList" && len(commands) != 6 {
-			return settingError(where, place, "component AccountList needs the six commands add, rename, remove, login, login-cancel and logout")
+		if component == "AccountList" && len(commands) != 5 {
+			return settingError(where, place, "component AccountList needs the five commands add, remove, login, login-cancel and logout")
 		}
 		if component == "SetupStatus" && len(commands) != 3 {
 			return settingError(where, place, "component SetupStatus needs the three commands check, install and change")

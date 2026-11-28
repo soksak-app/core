@@ -14772,7 +14772,6 @@
                     "source": "accounts",
                     "commands": [
                       "probe.add",
-                      "probe.rename",
                       "probe.remove",
                       "probe.login",
                       "probe.login-cancel",
@@ -14788,16 +14787,6 @@
           "commands": [
             {
               "name": "probe.add",
-              "description": "Runs.",
-              "params": {
-                "type": "object"
-              },
-              "result": {
-                "type": "null"
-              }
-            },
-            {
-              "name": "probe.rename",
               "description": "Runs.",
               "params": {
                 "type": "object"
@@ -15000,7 +14989,6 @@
                     "source": "accounts",
                     "commands": [
                       "probe.add",
-                      "probe.rename",
                       "probe.remove",
                       "probe.login",
                       "probe.login-cancel",
@@ -15016,16 +15004,6 @@
           "commands": [
             {
               "name": "probe.add",
-              "description": "Runs.",
-              "params": {
-                "type": "object"
-              },
-              "result": {
-                "type": "null"
-              }
-            },
-            {
-              "name": "probe.rename",
               "description": "Runs.",
               "params": {
                 "type": "object"
@@ -15072,7 +15050,7 @@
         "plugin.json",
         "ui/page.html"
       ],
-      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: component AccountList command 5 probe.login-cancel is not a declared command"
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: component AccountList command 4 probe.login-cancel is not a declared command"
     },
     {
       "id": "settings-props.account-list-commands-count",
@@ -15106,7 +15084,6 @@
                     "source": "accounts",
                     "commands": [
                       "probe.add",
-                      "probe.rename",
                       "probe.remove",
                       "probe.login",
                       "probe.login-cancel"
@@ -15123,7 +15100,7 @@
         "plugin.json",
         "ui/page.html"
       ],
-      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: component AccountList needs the six commands add, rename, remove, login, login-cancel and logout"
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: component AccountList needs the five commands add, remove, login, login-cancel and logout"
     },
     {
       "id": "settings-props.browse-head-commands-count",
@@ -15348,8 +15325,7 @@
                     "commands": [
                       "probe.add",
                       "probe.remove",
-                      "probe.logout",
-                      "probe.rename"
+                      "probe.logout"
                     ]
                   }
                 ]

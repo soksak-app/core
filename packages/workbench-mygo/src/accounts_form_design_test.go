@@ -17,7 +17,7 @@ func TestTheNewAccountFormDrawsItsFieldInMonoAndItsButtonAsPrimaryWithPlus(t *te
 		t.Fatalf("the group Accounts has no control %s", name)
 		return nil
 	}
-	if field := find("core.settings-tab.account-name"); !field.mono {
+	if field := find("core.settings-tab.account-id"); !field.mono {
 		t.Fatalf("the identifier field is not in the mono font")
 	}
 	if add := find("core.settings-tab.account-add"); !add.Primary || add.Icon != "settings-plus" {

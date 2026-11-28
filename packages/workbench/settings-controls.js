@@ -138,10 +138,11 @@ export function slider(key, [min, max], now, { label, unit = "", step = 1, comma
 }
 
 /** A one-line text field that stores its value on Enter and on blur (docs/spec/settings.md#controls). */
-export function textField(key, { command, params = {}, now = "", maxLength = 40, mono = false, expose = "core.settings-tab.text", valueName = "value" }) {
+export function textField(key, { command, params = {}, now = "", maxLength = 40, mono = false, placeholder = null, expose = "core.settings-tab.text", valueName = "value" }) {
   const el = element("input", `text-field${mono ? " text-field--mono" : ""}`);
   el.type = "text";
   el.value = now;
+  if (placeholder !== null) el.placeholder = placeholder;
   el.maxLength = maxLength;
   el.dataset.set = key;
   el.dataset.expose = expose;

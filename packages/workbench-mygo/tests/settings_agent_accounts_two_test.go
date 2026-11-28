@@ -36,8 +36,8 @@ func twoAccountsShell(t *testing.T, host *accountsHost, records map[string][]map
 func TestTheAgentPageKeepsOneDraftForEachAccountList(t *testing.T) {
 	host := &accountsHost{runs: []accountAnswer{{stdout: loggedOut}, {stdout: loggedOut}}}
 	f := twoAccountsShell(t, host, map[string][]map[string]any{
-		"agents": {{"id": "account-1", "name": "업무", "kind": "claude"}},
-		"tools":  {{"id": "account-2", "name": "도구계정", "kind": "codex"}},
+		"agents": {{"id": "work", "kind": "claude"}},
+		"tools":  {{"id": "tools-1", "kind": "codex"}},
 	})
 	f.click("core.chrome.settings", "")
 	f.run("core.settings-tab.nav", map[string]any{"page": "agents"})
@@ -48,8 +48,8 @@ func TestTheAgentPageKeepsOneDraftForEachAccountList(t *testing.T) {
 		rows = append(rows, row.Label)
 	}
 	wantRows := []string{
-		"업무 claude 로그인 안 됨로그인이름 변경업무 계정 제거",
-		"도구계정 codex 로그인 안 됨로그인이름 변경도구계정 계정 제거",
+		"work claude 로그인 안 됨로그인work 계정 제거",
+		"tools-1 codex 로그인 안 됨로그인tools-1 계정 제거",
 	}
 	if !reflect.DeepEqual(rows, wantRows) {
 		t.Fatalf("the agent page rows are %q, want %q", rows, wantRows)
@@ -64,24 +64,24 @@ func TestTheAgentPageKeepsOneDraftForEachAccountList(t *testing.T) {
 		t.Fatalf("the list heads are drawn %v; the texts are %q", heads, f.tester.Texts())
 	}
 
-	f.run("core.settings-tab.account-name", map[string]any{"plugin": "agents", "name": "새 업무"})
-	f.run("core.settings-tab.account-name", map[string]any{"plugin": "tools", "name": "다른"})
+	f.run("core.settings-tab.account-id", map[string]any{"plugin": "agents", "id": "new_1"})
+	f.run("core.settings-tab.account-id", map[string]any{"plugin": "tools", "id": "other"})
 	f.run("core.settings-tab.account-kind", map[string]any{"plugin": "agents", "kind": "codex"})
 
-	var names []string
-	for _, field := range f.control("core.settings-tab.account-name") {
-		names = append(names, *field.Value)
+	var ids []string
+	for _, field := range f.control("core.settings-tab.account-id") {
+		ids = append(ids, *field.Value)
 	}
-	if want := []string{"새 업무", "다른"}; !reflect.DeepEqual(names, want) {
-		t.Fatalf("the new account names are %q, want %q", names, want)
+	if want := []string{"new_1", "other"}; !reflect.DeepEqual(ids, want) {
+		t.Fatalf("the new account identifiers are %q, want %q", ids, want)
 	}
 	var adds []map[string]any
 	for _, add := range f.control("core.settings-tab.account-add") {
 		adds = append(adds, add.Command.Params)
 	}
 	wantAdds := []map[string]any{
-		{"plugin": "agents", "name": "새 업무", "kind": "codex"},
-		{"plugin": "tools", "name": "다른", "kind": "claude"},
+		{"plugin": "agents", "id": "new_1", "kind": "codex"},
+		{"plugin": "tools", "id": "other", "kind": "claude"},
 	}
 	if !reflect.DeepEqual(adds, wantAdds) {
 		t.Fatalf("the add commands are %v, want %v", adds, wantAdds)

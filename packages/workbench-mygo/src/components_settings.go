@@ -101,6 +101,18 @@ func (s *Shell) drawSettingsRow(c *ui.Context, row settingsRow, pane settingsPan
 				}
 			})
 		}
+		if row.help != "" {
+			// The error line of the identifier of the row 새 계정 stands under its controls, with the warn icon before its text in the error
+			// token, as the design's .c-help.err (docs/spec/settings.md#controls).
+			ui.Column(c).Width(pane.controlW).Shrink(0).Gap(pane.rowGap).AlignItems(ui.End).Children(func() {
+				drawControls()
+				ui.Row(s.binder.Name(c, "core.settings-tab.text-error", row.helpKey)).Gap(pane.rowGap).AlignItems(ui.Center).Role(ui.RoleStatus).Label(row.help).Children(func() {
+					ui.Icon(c, s.designIcon("badge-warn")).Size(s.textCaption(), s.textCaption()).Shrink(0).TextColor(s.fieldErrorColor())
+					ui.Text(c, row.help).FontSize(s.settingsText("set-text-help")).TextColor(s.fieldErrorColor())
+				})
+			})
+			return
+		}
 		if row.warn == "" {
 			drawControls()
 			return
@@ -1500,7 +1512,7 @@ func (s *Shell) drawAccountRow(c *ui.Context, control *SettingsControl, pane set
 	row := control.account
 	s.exposedBox(c, control.Name, "", control.item()).FillWidth().Column().Gap(pane.rowGap).Role(ui.RoleGroup).Label(control.Label).Children(func() {
 		ui.Row(c).FillWidth().Wrap().Gap(pane.nameGap).AlignItems(ui.Center).Children(func() {
-			ui.Text(c, row.name).Font(s.settingsMono()).FontSize(s.textControl()).TextColor(s.palette.Fg)
+			ui.Text(c, row.id).Font(s.settingsMono()).FontSize(s.textControl()).TextColor(s.palette.Fg)
 			ui.Text(c, row.kind).Font(s.settingsMono()).FontSize(s.textSmall()).TextColor(s.palette.Muted).Tooltip(accountKindTip(row))
 			s.drawControl(c, row.login, pane)
 		})

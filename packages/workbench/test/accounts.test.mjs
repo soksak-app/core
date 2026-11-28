@@ -63,20 +63,20 @@ function open(name) {
 }
 
 test("showing a page runs status for each account in turn, a failure keeps the state before, and window-active reads again", { timeout: 5000 }, async () => {
-  store([{ id: "account-1", name: "업무", kind: "claude" }, { id: "account-2", name: "개인", kind: "codex" }]);
+  store([{ id: "work", kind: "claude" }, { id: "personal", kind: "codex" }]);
   const { wire, accounts, shown } = open("accounts-status-read");
   accounts.follow();
   assert.equal(accounts.status(), null);
   accounts.show(["agents"]);
-  assert.deepEqual(accounts.status().plugins[0].accounts.map((item) => [item.name, item.login, item.usage, item.running]),
-    [["개인", null, [], false], ["업무", null, [], false]], "an account before its first status run has a state");
+  assert.deepEqual(accounts.status().plugins[0].accounts.map((item) => [item.id, item.login, item.usage, item.running]),
+    [["work", null, [], false], ["personal", null, [], false]], "the accounts are not in the order in which they were added");
   await settled();
   await settled();
   assert.deepEqual(accounts.status(), { plugins: [{ plugin: "agents", accounts: [
-    { id: "account-2", name: "개인", kind: "codex", login: null, source: null, until: null, usage: [], running: false,
-      error: "account 개인: account-status exited with 1: codex: command not found" },
-    { id: "account-1", name: "업무", kind: "claude", login: true, source: null, until: "2026-12-01T09:00:00+09:00",
+    { id: "work", kind: "claude", login: true, source: null, until: "2026-12-01T09:00:00+09:00",
       usage: [{ label: "5시간", used: 42, resets: "2026-11-26T15:00:00+09:00" }], running: false, error: null },
+    { id: "personal", kind: "codex", login: null, source: null, until: null, usage: [], running: false,
+      error: "account personal: account-status exited with 1: codex: command not found" },
   ] }] });
   // A failed status run shows no toast: the account row draws the error inline and records it once (docs/spec/plugins.md#accounts).
   assert.deepEqual(shown, [], "a failed status run showed a toast");
@@ -89,74 +89,75 @@ test("showing a page runs status for each account in turn, a failure keeps the s
   await settled();
   await settled();
   assert.deepEqual(shown, [], "a failed status run showed a toast");
-  assert.deepEqual(accounts.list("agents").map((item) => [item.name, item.login]), [["개인", false], ["업무", true]],
+  assert.deepEqual(accounts.list("agents").map((item) => [item.id, item.login]), [["work", true], ["personal", false]],
     "a failed run replaced the state of its account");
   // The text of a failed run is the error of its account until a status run reads its state: the first account reads at the notice, so its error is cleared.
-  assert.deepEqual(accounts.list("agents").map((item) => [item.name, item.error]), [
-    ["개인", null],
-    ["업무", "account 업무: account-status printed no JSON"],
+  assert.deepEqual(accounts.list("agents").map((item) => [item.id, item.error]), [
+    ["work", "account work: account-status printed no JSON"],
+    ["personal", null],
   ]);
   accounts.show([]);
   assert.equal(accounts.status(), null);
   wire.finish();
 });
 
-test("an add takes the least identifier that no record and no home has, and a remove removes the record and the home", { timeout: 5000 }, async () => {
+test("an add refuses an identifier that a home holds, appends an entered identifier, and a remove removes the record and the home", { timeout: 5000 }, async () => {
   store([]);
   const { wire, accounts } = open("accounts-add-remove");
   const finished = [];
   accounts.onFinished((command, plugin) => finished.push([command, plugin]));
-  assert.deepEqual(await accounts.add({ plugin: "agents", name: "업무", kind: "claude" }), { id: "account-2" });
-  assert.deepEqual(stored(), [{ id: "account-2", name: "업무", kind: "claude" }]);
+  await assert.rejects(accounts.add({ plugin: "agents", id: "work", kind: "claude" }), new Error("이미 있는 식별자다."));
+  assert.deepEqual(stored(), [], "a refused add stored a record");
+  assert.deepEqual(await accounts.add({ plugin: "agents", id: "personal", kind: "claude" }), { id: "personal" });
+  assert.deepEqual(stored(), [{ id: "personal", kind: "claude" }]);
   assert.deepEqual(finished, [["core.accounts.add", "agents"]]);
   await settled();
   assert.equal(accounts.list("agents")[0].login, false);
-  assert.equal(await accounts.remove({ plugin: "agents", id: "account-2" }), null);
+  assert.equal(await accounts.remove({ plugin: "agents", id: "personal" }), null);
   assert.deepEqual(stored(), []);
   assert.deepEqual(accounts.list("agents"), []);
   wire.finish();
 });
 
 test("a remove runs the logout of the account before it removes the record and the home, and a failed logout keeps both", { timeout: 5000 }, async () => {
-  store([{ id: "account-1", name: "업무", kind: "claude" }]);
+  store([{ id: "work", kind: "claude" }]);
   const { wire, accounts } = open("accounts-remove-logout-failed");
-  await assert.rejects(accounts.remove({ plugin: "agents", id: "account-1" }), /^Error: account 업무: account-logout exited with 1: logout refused$/);
-  assert.deepEqual(stored(), [{ id: "account-1", name: "업무", kind: "claude" }], "a failed logout removed the record");
-  assert.deepEqual(accounts.list("agents").map((item) => item.id), ["account-1"]);
+  await assert.rejects(accounts.remove({ plugin: "agents", id: "work" }), /^Error: account work: account-logout exited with 1: logout refused$/);
+  assert.deepEqual(stored(), [{ id: "work", kind: "claude" }], "a failed logout removed the record");
+  assert.deepEqual(accounts.list("agents").map((item) => item.id), ["work"]);
   wire.finish();
 });
 
 test("a login reports running until it ends, a cancel ends it, and a login and a logout read the status after them", { timeout: 5000 }, async () => {
-  store([{ id: "account-1", name: "업무", kind: "claude" }]);
+  store([{ id: "work", kind: "claude" }]);
   const { wire, accounts } = open("accounts-login");
-  const first = accounts.login({ plugin: "agents", id: "account-1" });
+  const first = accounts.login({ plugin: "agents", id: "work" });
   await settled();
   assert.equal(accounts.list("agents")[0].running, true);
   for (const refused of [
-    () => accounts.login({ plugin: "agents", id: "account-1" }),
-    () => accounts.logout({ plugin: "agents", id: "account-1" }),
-    () => accounts.rename({ plugin: "agents", id: "account-1", name: "다른" }),
-    () => accounts.remove({ plugin: "agents", id: "account-1" }),
-  ]) await assert.rejects(refused(), /^Error: the login of account 업무 is running$/);
-  assert.equal(await accounts.loginCancel({ plugin: "agents", id: "account-1" }), null);
+    () => accounts.login({ plugin: "agents", id: "work" }),
+    () => accounts.logout({ plugin: "agents", id: "work" }),
+    () => accounts.remove({ plugin: "agents", id: "work" }),
+  ]) await assert.rejects(refused(), /^Error: the login of account work is running$/);
+  assert.equal(await accounts.loginCancel({ plugin: "agents", id: "work" }), null);
   wire.release("accountRun");
   assert.equal(await first, null);
   assert.equal(accounts.list("agents")[0].running, false);
 
-  assert.equal(await accounts.login({ plugin: "agents", id: "account-1" }), null);
+  assert.equal(await accounts.login({ plugin: "agents", id: "work" }), null);
   await settled();
   assert.equal(accounts.list("agents")[0].login, true);
   assert.equal(accounts.list("agents")[0].source, "환경 인증", "the source of the login was not read");
-  assert.equal(await accounts.logout({ plugin: "agents", id: "account-1" }), null);
+  assert.equal(await accounts.logout({ plugin: "agents", id: "work" }), null);
   await settled();
   assert.equal(accounts.list("agents")[0].login, false);
   wire.finish();
 });
 
 test("a login that exits with another status reads the status after its exit and still shows its failure", { timeout: 5000 }, async () => {
-  store([{ id: "account-1", name: "업무", kind: "claude" }]);
+  store([{ id: "work", kind: "claude" }]);
   const { wire, accounts } = open("accounts-login-failed");
-  await assert.rejects(accounts.login({ plugin: "agents", id: "account-1" }), /^Error: account 업무: account-login exited with 1: login refused$/);
+  await assert.rejects(accounts.login({ plugin: "agents", id: "work" }), /^Error: account work: account-login exited with 1: login refused$/);
   await settled();
   assert.equal(accounts.list("agents")[0].running, false);
   assert.equal(accounts.list("agents")[0].login, true, "the status after the exit was not read");
@@ -164,29 +165,30 @@ test("a login that exits with another status reads the status after its exit and
 });
 
 test("the commands refuse what the contract refuses before any host call", { timeout: 5000 }, async () => {
-  store([{ id: "account-1", name: "업무", kind: "claude" }]);
+  store([{ id: "work", kind: "claude" }]);
   const { wire, accounts } = open("accounts-refused");
   const refusals = [
-    [() => accounts.add({ plugin: "notes", name: "a", kind: "claude" }), "plugin notes declares no accounts"],
-    [() => accounts.add({ plugin: "other", name: "a", kind: "claude" }), "plugin other declares no accounts"],
-    [() => accounts.add({ plugin: "agents", name: "", kind: "claude" }), "account name must be 1 to 40 characters without a control character"],
-    [() => accounts.add({ plugin: "agents", name: "가".repeat(41), kind: "claude" }), "account name must be 1 to 40 characters without a control character"],
-    [() => accounts.add({ plugin: "agents", name: "a\nb", kind: "claude" }), "account name must be 1 to 40 characters without a control character"],
-    [() => accounts.add({ plugin: "agents", name: "업무", kind: "claude" }), "account name 업무 is already used"],
-    [() => accounts.add({ plugin: "agents", name: "a", kind: "gemini" }), "account kind gemini is not declared by agents"],
-    [() => accounts.rename({ plugin: "agents", id: "account-9", name: "a" }), "account account-9 is not defined"],
-    [() => accounts.remove({ plugin: "agents", id: "account-9" }), "account account-9 is not defined"],
-    [() => accounts.loginCancel({ plugin: "agents", id: "account-1" }), "no login of account 업무 is running"],
+    [() => accounts.add({ plugin: "notes", id: "a", kind: "claude" }), "plugin notes declares no accounts"],
+    [() => accounts.add({ plugin: "other", id: "a", kind: "claude" }), "plugin other declares no accounts"],
+    [() => accounts.add({ plugin: "agents", id: "", kind: "claude" }), "소문자, 숫자, _ - 만 쓸 수 있다."],
+    [() => accounts.add({ plugin: "agents", id: "a".repeat(41), kind: "claude" }), "소문자, 숫자, _ - 만 쓸 수 있다."],
+    [() => accounts.add({ plugin: "agents", id: "Work", kind: "claude" }), "소문자, 숫자, _ - 만 쓸 수 있다."],
+    [() => accounts.add({ plugin: "agents", id: "업무", kind: "claude" }), "소문자, 숫자, _ - 만 쓸 수 있다."],
+    [() => accounts.add({ plugin: "agents", id: "a b", kind: "claude" }), "소문자, 숫자, _ - 만 쓸 수 있다."],
+    [() => accounts.add({ plugin: "agents", id: "work", kind: "claude" }), "이미 있는 식별자다."],
+    [() => accounts.add({ plugin: "agents", id: "a", kind: "gemini" }), "account kind gemini is not declared by agents"],
+    [() => accounts.remove({ plugin: "agents", id: "other" }), "account other is not defined"],
+    [() => accounts.loginCancel({ plugin: "agents", id: "work" }), "no login of account work is running"],
   ];
   for (const [call, text] of refusals) await assert.rejects(call(), new Error(text));
 
   for (const [records, reason] of [
-    [[{ id: "account-1", name: "a" }], "record 0 must be {id, name, kind}"],
-    [[{ id: "Account", name: "a", kind: "claude" }], "record 0 id \"Account\" is not an account identifier"],
-    [[{ id: "account-1", name: "", kind: "claude" }], "record 0 name must be 1 to 40 characters without a control character"],
-    [[{ id: "account-1", name: "a", kind: "gemini" }], "record 0 kind \"gemini\" is not declared"],
-    [[{ id: "account-1", name: "a", kind: "claude" }, { id: "account-1", name: "b", kind: "claude" }], "id account-1 repeats"],
-    [[{ id: "account-1", name: "a", kind: "claude" }, { id: "account-2", name: "a", kind: "codex" }], "name a repeats"],
+    [[{ id: "work" }], "record 0 must be {id, kind}"],
+    [[{ id: "work", name: "업무", kind: "claude" }], "record 0 must be {id, kind}"],
+    [[{ id: "Work", kind: "claude" }], "record 0 id \"Work\" is not an account identifier"],
+    [[{ id: "a".repeat(41), kind: "claude" }], `record 0 id "${"a".repeat(41)}" is not an account identifier`],
+    [[{ id: "work", kind: "gemini" }], "record 0 kind \"gemini\" is not declared"],
+    [[{ id: "work", kind: "claude" }, { id: "work", kind: "codex" }], "id work repeats"],
   ]) {
     store(records);
     assert.throws(() => accounts.list("agents"), new Error(`plugin agents data accounts: ${reason}`));

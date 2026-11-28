@@ -7,14 +7,14 @@ import (
 )
 
 // The AccountList of the agents page draws each account as its identifier and CLI line, a badge with its login state, the expiry
-// as its own line, the usage lines and the buttons, and the new account row disables core.settings-tab.account-add while its name is empty
+// as its own line, the usage lines and the buttons, and the new account row disables core.settings-tab.account-add while its identifier is empty
 // (docs/spec/settings.md#plugin-page).
 func TestTheAccountListDrawsTheBadgeAndTheExpiryLineOfEachAccount(t *testing.T) {
 	host := &accountsHost{runs: []accountAnswer{{stdout: loggedIn}, {stdout: loggedOut}, {stdout: loggedOut}}}
 	f := accountsShell(t, host, []map[string]any{
-		{"id": "account-1", "name": "업무", "kind": "claude"},
-		{"id": "account-2", "name": "개인", "kind": "codex"},
-		{"id": "account-3", "name": "외부", "kind": "claude"},
+		{"id": "work", "kind": "claude"},
+		{"id": "personal", "kind": "codex"},
+		{"id": "external", "kind": "claude"},
 	})
 	f.click("core.chrome.settings", "")
 	f.run("core.settings-tab.nav", map[string]any{"page": "installed"})
@@ -31,22 +31,22 @@ func TestTheAccountListDrawsTheBadgeAndTheExpiryLineOfEachAccount(t *testing.T) 
 		}
 	}
 	wantRows := []string{
-		"개인 codex 로그인 안 됨로그인이름 변경개인 계정 제거",
-		"업무 claude 로그인됨2026-12-01T09:00:00+09:00까지5시간 42% · 2026-11-26T15:00:00+09:00 초기화로그아웃이름 변경업무 계정 제거",
-		"외부 claude 로그인 안 됨로그인이름 변경외부 계정 제거",
+		"work claude 로그인됨2026-12-01T09:00:00+09:00까지5시간 42% · 2026-11-26T15:00:00+09:00 초기화로그아웃work 계정 제거",
+		"personal codex 로그인 안 됨로그인personal 계정 제거",
+		"external claude 로그인 안 됨로그인external 계정 제거",
 	}
 	if !reflect.DeepEqual(rows, wantRows) {
 		t.Fatalf("the rows are %q, want %q", rows, wantRows)
 	}
-	if wantBadges := []string{"로그인 안 됨", "로그인됨", "로그인 안 됨"}; !reflect.DeepEqual(badges, wantBadges) {
+	if wantBadges := []string{"로그인됨", "로그인 안 됨", "로그인 안 됨"}; !reflect.DeepEqual(badges, wantBadges) {
 		t.Fatalf("the badges are %q, want %q", badges, wantBadges)
 	}
 	if add := f.control("core.settings-tab.account-add"); len(add) != 1 || !addDisabled(f) {
-		t.Fatalf("the add button with an empty name is not disabled: %+v", add)
+		t.Fatalf("the add button with an empty identifier is not disabled: %+v", add)
 	}
-	f.run("core.settings-tab.account-name", map[string]any{"plugin": "agents", "name": "새 업무"})
+	f.run("core.settings-tab.account-id", map[string]any{"plugin": "agents", "id": "new_1"})
 	if addDisabled(f) {
-		t.Fatal("the add button stays disabled after a name is typed")
+		t.Fatal("the add button stays disabled after a valid identifier is typed")
 	}
 }
 

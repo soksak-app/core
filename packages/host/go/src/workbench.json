@@ -2352,7 +2352,6 @@
               "source": "core.accounts",
               "commands": [
                 "core.accounts.add",
-                "core.accounts.rename",
                 "core.accounts.remove",
                 "core.accounts.login",
                 "core.accounts.login-cancel",

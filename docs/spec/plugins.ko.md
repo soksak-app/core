@@ -208,10 +208,9 @@ agent CLI처럼 프로그램이 사람의 login을 필요로 하는 plugin은 `p
 - plugin은 data key `accounts`를 `"scope": "plugin"`과 기본값 `[]`로 선언한다([plugin data](#plugin-데이터)). workbench는 그 기록을 아래 형식으로 검사한다.
 - `@soksak/plugin-api`의 validator와 Go, Rust의 `sok`은 다른 형식을 `plugin <id>: accounts <reason>`로 거부한다. `<reason>`은 `must be {kinds, programs}`, `kinds must be a non-empty list of {value, label}`, `kind <value> is not of the form [a-z][a-z0-9-]*`, `kind <value> repeats`, `kind <value> label must be 1 to 40 characters`, `programs must be {status, login, logout}`, `program <name> is not declared`, `program <name> must take two pattern arguments`, `requires the data key accounts with the scope plugin and the default []` 중 하나다.
 
-**기록.** plugin key `accounts`의 값은 다른 member가 없는 `{id, name, kind}`의 배열이다.
+**기록.** plugin key `accounts`의 값은 다른 member가 없는 `{id, kind}`의 배열이며, 계정이 추가된 순서다.
 
-- `id`는 `account-<n>` 형식이며, `n`은 어떤 기록도 갖지 않고 plugin data folder의 `accounts/`에 folder도 없는 가장 작은 양수다. 또는 저장된 계정이 이미 가진 `^[a-z][a-z0-9-]{0,39}$` 형식의 식별자다. `id`는 바뀌지 않으므로, plugin의 기록은 계정을 `id`로 가리키고 이름 변경은 그 기록과 home을 유지한다.
-- `name`은 제어 문자가 없는 1~40자이고 기록 사이에서 유일하다. 사람이 보고 바꾸는 식별자다.
+- `id`는 계정을 추가할 때 사람이 입력하는 식별자다. `^[a-z0-9_-]{1,40}$` 형식이고, 어떤 기록도, plugin data folder의 `accounts/`의 어떤 folder도 갖지 않은 것이다. 기록이 없는 folder는 지운 계정의 login을 가지고 있을 수 있기 때문이다. `id`는 행이 보이는 계정의 이름이고 바뀌지 않으므로, plugin의 기록은 계정을 `id`로 가리키고 home은 경로를 유지한다.
 - `kind`는 선언된 종류다.
 
 다른 형식의 기록은 error display를 통해 `plugin <id> data accounts: <reason>`로 page를 실패시킨다. 계정의 home은 plugin data folder의 folder `accounts/<id>`다. workbench는 계정을 저장하기 전에 mode 0700으로 그것을 만들고, 계정과 함께 지운다. CLI가 home에 login을 두며, core는 token을 갖지 않는다.
@@ -222,24 +221,24 @@ agent CLI처럼 프로그램이 사람의 login을 필요로 하는 plugin은 `p
 - `login`은 home에서 CLI의 login을 실행하며, CLI는 system 기본 browser를 연다. 0으로 끝나면 login이 끝난 것이다. 취소가 실행을 취소한다.
 - `logout`은 home의 login을 끝내고 0으로 끝난다.
 
-다른 종료 상태, 잘린 출력, 다른 형식의 출력은 `status` 실행이 상태를 읽을 때까지 계정 행의 error다. 행은 그 text를 오류 표시 경로의 inline 형태로 그리며 toast는 없고, 애플리케이션 log는 나타날 때 `error: account:<plugin>:<id>: account <name>: <program> <reason>`을 한 번 기록한다. workbench는 plugin page가 보일 때, 추가, login, logout, 이름 변경 뒤, 그리고 창이 key window가 될 때 각 계정의 `status`를 실행하며, 한 plugin에서 한 번에 하나씩 실행한다. login은 프로그램의 exit(exit 0 또는 다른 status)으로 끝나며, 그 뒤 계정의 `status`를 실행한다. 취소된 login은 exit가 없어 status를 읽지 않는다. terminal에서 애플리케이션 밖에서 바뀐 login은 event를 보내지 않으므로, key window가 되는 창이 다시 읽는다. timer는 읽지 않는다.
+다른 종료 상태, 잘린 출력, 다른 형식의 출력은 `status` 실행이 상태를 읽을 때까지 계정 행의 error다. 행은 그 text를 오류 표시 경로의 inline 형태로 그리며 toast는 없고, 애플리케이션 log는 나타날 때 `error: account:<plugin>:<id>: account <id>: <program> <reason>`을 한 번 기록한다. workbench는 plugin page가 보일 때, 추가, login, logout 뒤, 그리고 창이 key window가 될 때 각 계정의 `status`를 실행하며, 한 plugin에서 한 번에 하나씩 실행한다. login은 프로그램의 exit(exit 0 또는 다른 status)으로 끝나며, 그 뒤 계정의 `status`를 실행한다. 취소된 login은 exit가 없어 status를 읽지 않는다. terminal에서 애플리케이션 밖에서 바뀐 login은 event를 보내지 않으므로, key window가 되는 창이 다시 읽는다. timer는 읽지 않는다.
 
 **Plugin page.** plugin page는 머리 아래, 그룹 설정 위에 그룹 계정을 계정 목록의 [control](settings.ko.md#컨트롤)로 보인다.
 
-- `name` 순서로 계정마다 행 하나: 이름, 종류 값(종류의 label은 툴팁), login, 그리고 `usage` 항목마다 줄 하나. login은 `until`이 `null`이 아니면 `· <until>까지`가 붙은 `로그인됨`, 그 뒤 `source`가 `null`이 아니면 `· <source>`가 붙는다, `로그인 안 됨`, login이 실행되는 동안 `로그인 중`, 또는 `null`의 `-`다. usage 줄은 `<label> <used>%`이고, `resets`가 `null`이 아니면 `· <resets> 초기화`가 붙는다. 마지막 `status` 실행이 실패한 행은 그 실패의 text를 label 아래 error 줄로 보인다.
-- 행의 버튼: login `false`의 로그인, login이 실행되는 동안의 취소, login `true`의 로그아웃, 이름 변경, 그리고 제목이 `<name> 계정 제거`인 아이콘 전용 ghost 닫기 버튼이다. 이 버튼은 글 `삭제`를 대신해 계정을 지운다(docs/spec/settings.md#controls). 이름 변경은 이름을 text field에 저장, 취소 버튼과 함께 보인다.
-- 행 새 계정: 이름 field, label로 보이는 종류 select, 버튼 추가.
-- field의 글자는 설정 탭이 가진다. 이름 field는 `core.settings-tab.account-name {name}`을, select는 처음 선언된 종류에서 시작하는 `core.settings-tab.account-kind {kind}`를 실행하고, 추가는 그 값으로 `core.accounts.add`를 실행한다. 이름 변경은 `core.settings-tab.account-edit {id}`를, 그 field는 `core.settings-tab.account-edit-name {name}`을 실행하며, 저장은 그 글자로 `core.accounts.rename`을, 취소는 `core.settings-tab.account-edit {id: null}`을 실행한다. 끝난 추가는 이름을 비우고, 끝난 이름 변경은 편집을 끝내며, 다른 page는 둘 다 비운다. 창은 card의 사본을 native view에 그리고, 사본의 field는 글자가 바뀔 때, 곧 Enter나 focus를 잃을 때 글자를 보내므로 글자는 다음 버튼을 누르기 전에 온다.
+- 기록 순서로 계정마다 행 하나: monospace의 식별자, 종류 값(종류의 label은 툴팁), login, 그리고 `usage` 항목마다 줄 하나. login은 `until`이 `null`이 아니면 `· <until>까지`가 붙은 `로그인됨`, 그 뒤 `source`가 `null`이 아니면 `· <source>`가 붙는다, `로그인 안 됨`, login이 실행되는 동안 `로그인 중`, 또는 `null`의 `-`다. usage 줄은 `<label> <used>%`이고, `resets`가 `null`이 아니면 `· <resets> 초기화`가 붙는다. 마지막 `status` 실행이 실패한 행은 그 실패의 text를 label 아래 error 줄로 보인다.
+- 행의 버튼: login `false`의 로그인, login이 실행되는 동안의 취소, login `true`의 로그아웃, 그리고 제목이 `<id> 계정 제거`인 아이콘 전용 ghost 닫기 버튼이다. 이 버튼은 글 `삭제`를 대신해 계정을 지운다(docs/spec/settings.md#controls). 계정에는 이름 바꾸기가 없다. 식별자가 그 이름이다.
+- 행 새 계정: 식별자 field, label로 보이는 종류 select, 버튼 추가. 추가는 식별자가 비었거나 `id` 형식이 아닌 동안 비활성이다. 형식 밖의 식별자는 field 아래에 `소문자, 숫자, _ - 만 쓸 수 있다.` 줄을, 기록이 가진 식별자는 `이미 있는 식별자다.` 줄을 warn icon과 함께 오류 표시 경로로 보인다.
+- field의 글자는 설정 탭이 가진다. 식별자 field는 `core.settings-tab.account-id {id}`를, select는 처음 선언된 종류에서 시작하는 `core.settings-tab.account-kind {kind}`를 실행하고, 추가는 그 값으로 `core.accounts.add`를 실행한다. 끝난 추가는 식별자를 비우고, 다른 page도 그것을 비운다. 창은 card의 사본을 native view에 그리고, 사본의 field는 글자가 바뀔 때, 곧 Enter나 focus를 잃을 때 글자를 보내므로 글자는 다음 버튼을 누르기 전에 온다.
 - 누른 버튼의 명령이 실패하면 place `settings <plugin>`의 error display에 그 error가 보인다.
 
 **명령.** 각 버튼은 core 명령을 실행한다. 각 명령은 저장된 값을 base로 plugin key를 바꾸고([plugin data](#plugin-데이터)), 다른 창이 먼저 저장했으면 `runtime.data.change`의 한도까지 다시 읽는다.
 
-- `core.accounts.add {plugin, name, kind}`는 home을 만들고 계정을 저장하며 `{id}`로 답한다.
-- `core.accounts.rename {plugin, id, name}`, `core.accounts.remove {plugin, id}`, 먼저 home에서 `logout` 프로그램을 실행하고 exit 0 뒤에 record와 home을 지운다. 실패한 `logout`은 둘 다 남기고 그 오류를 보인다, `core.accounts.login {plugin, id}`, `core.accounts.login-cancel {plugin, id}`, `core.accounts.logout {plugin, id}`는 `null`로 답한다.
-- 거부: `plugin <plugin> declares no accounts`, `account name must be 1 to 40 characters without a control character`, `account name <name> is already used`, `account kind <kind> is not declared by <plugin>`, `account <id> is not defined`, login이 실행되는 동안의 login, logout, 이름 변경, 삭제에 `the login of account <name> is running`, 취소에 `no login of account <name> is running`.
-- status `core.accounts`는 `{plugins: [{plugin, accounts: [{id, name, kind, login, source, until, usage, running, error}]}]}`이다. `accounts`를 선언한 로드된 plugin마다 항목 하나가 있고, plugin id 순서다. 에이전트 연동 page 또는 `accounts`가 있는 plugin의 page가 보이는 동안 이 항목들을 가지며, 그 밖에는 `null`이다. plugin의 계정은 그 plugin의 page 또는 에이전트 연동 page가 나타날 때 읽는다. `running`은 login이 실행되는 동안 `true`이고, `login`, `source`, `until`, `usage`는 첫 `status` 실행 전까지 `null`, `null`, `null`, `[]`이다. `error`는 계정의 마지막 `status` 실행이 실패한 text, 또는 상태를 읽은 실행 뒤 `null`이다.
+- `core.accounts.add {plugin, id, kind}`는 home을 만들고 계정을 기록 끝에 더하며 `{id}`로 답한다.
+- `core.accounts.remove {plugin, id}`, 먼저 home에서 `logout` 프로그램을 실행하고 exit 0 뒤에 record와 home을 지운다. 실패한 `logout`은 둘 다 남기고 그 오류를 보인다, `core.accounts.login {plugin, id}`, `core.accounts.login-cancel {plugin, id}`, `core.accounts.logout {plugin, id}`는 `null`로 답한다.
+- 거부: `plugin <plugin> declares no accounts`, `^[a-z0-9_-]{1,40}$` 형식 밖의 `id`에 `소문자, 숫자, _ - 만 쓸 수 있다.`, 기록이나 `accounts/`의 folder가 가진 `id`에 `이미 있는 식별자다.`, `account kind <kind> is not declared by <plugin>`, `account <id> is not defined`, login이 실행되는 동안의 login, logout, 삭제에 `the login of account <id> is running`, 취소에 `no login of account <id> is running`.
+- status `core.accounts`는 `{plugins: [{plugin, accounts: [{id, kind, login, source, until, usage, running, error}]}]}`이다. `accounts`를 선언한 로드된 plugin마다 항목 하나가 있고, plugin id 순서다. 에이전트 연동 page 또는 `accounts`가 있는 plugin의 page가 보이는 동안 이 항목들을 가지며, 그 밖에는 `null`이다. plugin의 계정은 그 plugin의 page 또는 에이전트 연동 page가 나타날 때 읽는다. `running`은 login이 실행되는 동안 `true`이고, `login`, `source`, `until`, `usage`는 첫 `status` 실행 전까지 `null`, `null`, `null`, `[]`이다. `error`는 계정의 마지막 `status` 실행이 실패한 text, 또는 상태를 읽은 실행 뒤 `null`이다.
 
-이유: 행 동작이 있는 계정 목록은 설정 형식이 다루지 않는 유일한 plugin 설정이고, login이 있는 CLI를 실행하는 모든 plugin이 필요로 하므로 core가 한 번 정하고, 각 CLI를 아는 부분은 plugin이 프로그램에 둔다. plugin은 설정 탭에서 코드를 실행하지 않으므로, CLI가 필요한 동작은 선언된 프로그램이다. CLI가 login을 home 경로에 묶을 수 있고 plugin의 기록이 계정을 가리키므로 `id`는 바뀌지 않는다. owner의 열린 실행 수에 한도가 있으므로 plugin의 실행은 차례로 이어진다.
+이유: 행 동작이 있는 계정 목록은 설정 형식이 다루지 않는 유일한 plugin 설정이고, login이 있는 CLI를 실행하는 모든 plugin이 필요로 하므로 core가 한 번 정하고, 각 CLI를 아는 부분은 plugin이 프로그램에 둔다. plugin은 설정 탭에서 코드를 실행하지 않으므로, CLI가 필요한 동작은 선언된 프로그램이다. CLI가 login을 home 경로에 묶을 수 있고 plugin의 기록이 계정을 가리키므로 `id`는 바뀌지 않고 계정의 이름이 되며, design은 따로 이름을 두지 않고 사람이 입력한 식별자를 보인다. owner의 열린 실행 수에 한도가 있으므로 plugin의 실행은 차례로 이어진다.
 
 ## 프로젝트 데이터
 per-key 형식은 코어가 소유한 file 안의 값마다 형태를 정하며, 다른 형태의 값은 변환되지 않고 거부된다([저장 데이터 형식](installation.ko.md#저장-데이터-형식)).

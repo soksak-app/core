@@ -177,10 +177,10 @@ type SettingsControl struct {
 	missing *MissingLine
 }
 
-// accountRow is the content of a row of the group Accounts: the name and the kind value of the account, its login badge, its
+// accountRow is the content of a row of the group Accounts: the identifier and the kind value of the account, its login badge, its
 // captions, its usage lines and its controls (docs/spec/settings.md#plugin-page).
 type accountRow struct {
-	name string
+	id string
 	// kind is the kind value of the account, in the mono font; kindLabel is its label, which is its tooltip.
 	kind      string
 	kindLabel string
@@ -224,6 +224,9 @@ type settingsRow struct {
 	tool bool
 	// warn is the warning line under the controls of a choice whose value equals its warnIf (docs/spec/settings.md#declarations).
 	warn string
+	// help is the error line under the controls of the row 새 계정, the error of its identifier, and helpKey its item of
+	// core.settings-tab.text-error (docs/spec/settings.md#controls).
+	help, helpKey string
 	// note is the focus note of a window side row, shown beside its name (docs/spec/settings.md#plugin-page).
 	note string
 	// indent says that the row depends on a parent setting, so it is indented under it, and disabled that its controls take no
@@ -981,15 +984,23 @@ func accountBadge(account AccountView) *SettingsControl {
 	return &SettingsControl{Name: "core.settings-tab.account-state", Label: text, tone: tone, kind: controlBadge}
 }
 
-// accountField is a text field of the group Accounts that runs command with its text as name.
-func accountField(b *settingsBuilder, key, command, plugin, now string) *SettingsControl {
-	return b.add(SettingsControl{Name: "core.settings-tab." + key, Key: text(key), Value: text(now), Command: settingCommand(command, map[string]any{"plugin": plugin}), kind: controlText, param: "name", maxLength: 40})
+// accountIDLine is the error of the identifier of the new account row, or "" for an empty identifier and an identifier that no account
+// holds, as accountIdError of packages/workbench/settings-account-list.js gives it.
+func accountIDLine(id string, accounts []AccountView) string {
+	switch {
+	case id == "":
+		return ""
+	case !accountID.MatchString(id):
+		return accountIDForm
+	case slices.ContainsFunc(accounts, func(account AccountView) bool { return account.ID == id }):
+		return accountIDUsed
+	}
+	return ""
 }
 
-// accountDraft is the draft of the group Accounts of one plugin: the name and the kind of its new account, and the account in edit with the
-// text of its field.
+// accountDraft is the draft of the group Accounts of one plugin: the identifier and the kind of its new account.
 type accountDraft struct {
-	name, kind, edit, editName string
+	id, kind string
 }
 
 // accountDraftOf returns the draft of plugin, which is empty until one of its fields changes.
@@ -1018,7 +1029,7 @@ func (s *Shell) changeAccountDraft(plugin string, change func(draft *accountDraf
 // accountRemove is the close control of an account row: an icon-only ghost button whose label is its accessible name, which names the account
 // (docs/spec/settings.md#plugin-page).
 func accountRemove(b *settingsBuilder, account AccountView, params map[string]any) *SettingsControl {
-	remove := b.button("account-remove:"+account.ID, "core.settings-tab.account-remove", account.Name+" 계정 제거", "core.accounts.remove", params)
+	remove := b.button("account-remove:"+account.ID, "core.settings-tab.account-remove", account.ID+" 계정 제거", "core.accounts.remove", params)
 	remove.iconOnly, remove.Icon, remove.variant = true, "settings-close", "ghost"
 	return remove
 }
@@ -1051,7 +1062,7 @@ func (s *Shell) accountRows(b *settingsBuilder, plugin *LoadedPlugin, declared *
 				kind = item.Label
 			}
 		}
-		content := &accountRow{name: account.Name, kind: account.Kind, kindLabel: kind, login: b.add(*accountBadge(account))}
+		content := &accountRow{id: account.ID, kind: account.Kind, kindLabel: kind, login: b.add(*accountBadge(account))}
 		if account.Login != nil && *account.Login && account.Until != nil {
 			content.detail = append(content.detail, *account.Until+"까지")
 		}
@@ -1071,28 +1082,19 @@ func (s *Shell) accountRows(b *settingsBuilder, plugin *LoadedPlugin, declared *
 		// The row stands before its controls in document order, as the element of the page holds them.
 		row := b.add(SettingsControl{Name: "core.settings-tab.account", kind: controlAccount, account: content})
 		params := map[string]any{"plugin": plugin.ID, "id": account.ID}
-		if draft.edit == account.ID {
-			content.controls = append(content.controls,
-				accountField(b, "account-edit-name", "core.settings-tab.account-edit-name", plugin.ID, draft.editName),
-				b.button("account-save:"+account.ID, "core.settings-tab.account-save", "저장", "core.accounts.rename", map[string]any{"plugin": plugin.ID, "id": account.ID, "name": draft.editName}),
-				b.button("account-edit-cancel:"+account.ID, "core.settings-tab.account-edit-cancel", "취소", "core.settings-tab.account-edit", map[string]any{"plugin": plugin.ID, "id": nil}))
-		} else {
-			switch {
-			case account.Running:
-				content.controls = append(content.controls, b.button("account-login-cancel:"+account.ID, "core.settings-tab.account-login-cancel", "취소", "core.accounts.login-cancel", params))
-			case account.Login != nil && !*account.Login:
-				login := b.button("account-login:"+account.ID, "core.settings-tab.account-login", "로그인", "core.accounts.login", params)
-				login.small = true
-				content.controls = append(content.controls, login)
-			case account.Login != nil && *account.Login:
-				content.controls = append(content.controls, b.button("account-logout:"+account.ID, "core.settings-tab.account-logout", "로그아웃", "core.accounts.logout", params))
-			}
-			content.controls = append(content.controls,
-				b.button("account-edit:"+account.ID, "core.settings-tab.account-edit", "이름 변경", "core.settings-tab.account-edit", map[string]any{"plugin": plugin.ID, "id": account.ID}),
-				accountRemove(b, account, params))
+		switch {
+		case account.Running:
+			content.controls = append(content.controls, b.button("account-login-cancel:"+account.ID, "core.settings-tab.account-login-cancel", "취소", "core.accounts.login-cancel", params))
+		case account.Login != nil && !*account.Login:
+			login := b.button("account-login:"+account.ID, "core.settings-tab.account-login", "로그인", "core.accounts.login", params)
+			login.small = true
+			content.controls = append(content.controls, login)
+		case account.Login != nil && *account.Login:
+			content.controls = append(content.controls, b.button("account-logout:"+account.ID, "core.settings-tab.account-logout", "로그아웃", "core.accounts.logout", params))
 		}
+		content.controls = append(content.controls, accountRemove(b, account, params))
 		// The label is the text of the row in document order, as the page reports the textContent of its row.
-		row.Label = content.name + " " + content.kind + " " + content.login.Label + strings.Join(content.detail, "") + content.error + strings.Join(content.usage, "")
+		row.Label = content.id + " " + content.kind + " " + content.login.Label + strings.Join(content.detail, "") + content.error + strings.Join(content.usage, "")
 		for _, control := range content.controls {
 			if control.kind == controlButton {
 				row.Label += control.Label
@@ -1108,15 +1110,24 @@ func (s *Shell) accountRows(b *settingsBuilder, plugin *LoadedPlugin, declared *
 	}
 	// The identifier is in the mono font, the kind select has the declared width, and core.settings-tab.account-add is the primary button with the plus icon
 	// (docs/spec/settings.md#plugin-page).
-	name := accountField(b, "account-name", "core.settings-tab.account-name", plugin.ID, draft.name)
-	name.mono = true
+	// The field runs core.settings-tab.account-id with every text, so the draft holds what the person typed; its label is its placeholder.
+	field := b.add(SettingsControl{Name: "core.settings-tab.account-id", Key: text("account-id"), Label: "새 계정 식별자", Value: text(draft.id),
+		Command: settingCommand("core.settings-tab.account-id", map[string]any{"plugin": plugin.ID}), kind: controlText, param: "id", maxLength: 40, mono: true})
 	kind := b.add(SettingsControl{Name: "core.settings-tab.account-kind", Key: text("account-kind"), Value: text(newKind), Command: settingCommand("core.settings-tab.account-kind", map[string]any{"plugin": plugin.ID}),
 		Options: values, kind: controlSelect, param: "kind", labels: labels, accountKind: true})
-	add := b.button("account-add", "core.settings-tab.account-add", "추가", "core.accounts.add", map[string]any{"plugin": plugin.ID, "name": draft.name, "kind": newKind})
+	add := b.button("account-add", "core.settings-tab.account-add", "추가", "core.accounts.add", map[string]any{"plugin": plugin.ID, "id": draft.id, "kind": newKind})
 	add.Primary, add.Icon = true, "settings-plus"
-	// The add button takes no press while the name is empty (packages/workbench/settings-account-list.js).
-	add.Disabled = draft.name == ""
-	rows = append(rows, settingsRow{name: "새 계정", controls: []*SettingsControl{name, kind, add}})
+	// The add button takes no press while the identifier is empty or has an error (packages/workbench/settings-account-list.js).
+	line := accountIDLine(draft.id, accounts)
+	add.Disabled = draft.id == "" || line != ""
+	// The error of the identifier goes through the error display path, which records it once when it appears (docs/spec/settings.md#controls).
+	where := "settings account-id:" + plugin.ID
+	if line != "" {
+		s.errors.Record(where, line)
+	} else {
+		s.errors.ClearRecord(where)
+	}
+	rows = append(rows, settingsRow{name: "새 계정", controls: []*SettingsControl{field, kind, add}, help: line, helpKey: "account-id:" + plugin.ID})
 	return rows
 }
 
@@ -1896,15 +1907,15 @@ func (s *Shell) registerSettingsTab() {
 		w.editing = *value.Set
 		return nil
 	})
-	windowAct(s, "core.settings-tab.account-name", func(value windowParam) error {
+	windowAct(s, "core.settings-tab.account-id", func(value windowParam) error {
 		plugin, err := s.accountPlugin(value)
 		if err != nil {
 			return err
 		}
-		if value.Name == nil {
-			return errors.New("name must be a string")
+		if value.ID == nil {
+			return errors.New("id must be a string")
 		}
-		s.changeAccountDraft(plugin, func(draft *accountDraft) { draft.name = *value.Name })
+		s.changeAccountDraft(plugin, func(draft *accountDraft) { draft.id = *value.ID })
 		return nil
 	})
 	windowAct(s, "core.settings-tab.account-kind", func(value windowParam) error {
@@ -1922,40 +1933,6 @@ func (s *Shell) registerSettingsTab() {
 		s.changeAccountDraft(plugin, func(draft *accountDraft) { draft.kind = *value.Kind })
 		return nil
 	})
-	windowAct(s, "core.settings-tab.account-edit", func(value windowParam) error {
-		plugin, err := s.accountPlugin(value)
-		if err != nil {
-			return err
-		}
-		if value.ID == nil {
-			s.changeAccountDraft(plugin, func(draft *accountDraft) { draft.edit, draft.editName = "", "" })
-			return nil
-		}
-		accounts, err := s.accounts.List(plugin)
-		if err != nil {
-			return err
-		}
-		index := slices.IndexFunc(accounts, func(account AccountView) bool { return account.ID == *value.ID })
-		if index < 0 {
-			return fmt.Errorf("account %s is not defined", *value.ID)
-		}
-		s.changeAccountDraft(plugin, func(draft *accountDraft) { draft.edit, draft.editName = *value.ID, accounts[index].Name })
-		return nil
-	})
-	windowAct(s, "core.settings-tab.account-edit-name", func(value windowParam) error {
-		plugin, err := s.accountPlugin(value)
-		if err != nil {
-			return err
-		}
-		if s.accountDraftOf(plugin).edit == "" {
-			return errors.New("no account name is edited")
-		}
-		if value.Name == nil {
-			return errors.New("name must be a string")
-		}
-		s.changeAccountDraft(plugin, func(draft *accountDraft) { draft.editName = *value.Name })
-		return nil
-	})
 }
 
 // accountPlugin returns the plugin that a field command of the group Accounts names. Its accounts must show in the settings tab.
@@ -1966,16 +1943,10 @@ func (s *Shell) accountPlugin(value windowParam) (string, error) {
 	return *value.Plugin, nil
 }
 
-// accountFinished clears the name of the row of core.settings-tab.account-add after a finished add and ends the edit after a finished rename,
-// in the draft of the plugin (docs/spec/plugins.md#accounts).
-func (s *Shell) accountFinished(command, plugin string) {
-	s.changeAccountDraft(plugin, func(draft *accountDraft) {
-		if command == "core.accounts.add" {
-			draft.name = ""
-		} else {
-			draft.edit, draft.editName = "", ""
-		}
-	})
+// accountFinished clears the identifier of the row of core.settings-tab.account-add after a finished add, in the draft of the plugin
+// (docs/spec/plugins.md#accounts).
+func (s *Shell) accountFinished(plugin string) {
+	s.changeAccountDraft(plugin, func(draft *accountDraft) { draft.id = "" })
 	s.options.Invalidate()
 }
 

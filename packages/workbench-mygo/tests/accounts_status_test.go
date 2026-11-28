@@ -9,7 +9,7 @@ import (
 // (docs/spec/plugins.md#accounts).
 func TestTheAccountsStatusHoldsOneEntryForTheShownPlugin(t *testing.T) {
 	host := &accountsHost{runs: []accountAnswer{{stdout: loggedIn}}}
-	f := accountsShell(t, host, []map[string]any{{"id": "account-1", "name": "업무", "kind": "claude"}})
+	f := accountsShell(t, host, []map[string]any{{"id": "work", "kind": "claude"}})
 	f.click("core.chrome.settings", "")
 	f.run("core.settings-tab.nav", map[string]any{"page": "installed"})
 	f.shell.Registry().RunLater("core.settings-tab.plugin", json.RawMessage(`{"plugin":"agents"}`), func(any, error) {})
@@ -19,7 +19,7 @@ func TestTheAccountsStatusHoldsOneEntryForTheShownPlugin(t *testing.T) {
 		Plugins []struct {
 			Plugin   string `json:"plugin"`
 			Accounts []struct {
-				Name  string `json:"name"`
+				ID    string `json:"id"`
 				Login *bool  `json:"login"`
 			} `json:"accounts"`
 		} `json:"plugins"`
@@ -28,7 +28,7 @@ func TestTheAccountsStatusHoldsOneEntryForTheShownPlugin(t *testing.T) {
 		t.Fatalf("core.accounts is %s: %v", f.status("core.accounts"), err)
 	}
 	if len(status.Plugins) != 1 || status.Plugins[0].Plugin != "agents" || len(status.Plugins[0].Accounts) != 1 ||
-		status.Plugins[0].Accounts[0].Name != "업무" || status.Plugins[0].Accounts[0].Login == nil || !*status.Plugins[0].Accounts[0].Login {
-		t.Fatalf("core.accounts is %s, want one entry for agents with the account 업무", f.status("core.accounts"))
+		status.Plugins[0].Accounts[0].ID != "work" || status.Plugins[0].Accounts[0].Login == nil || !*status.Plugins[0].Accounts[0].Login {
+		t.Fatalf("core.accounts is %s, want one entry for agents with the account work", f.status("core.accounts"))
 	}
 }

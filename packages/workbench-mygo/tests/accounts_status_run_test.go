@@ -23,7 +23,7 @@ type realAccountRuns struct {
 func (r *realAccountRuns) calls() map[string]workbench.HostCall {
 	return map[string]workbench.HostCall{
 		"accountHomes": func(context.Context, json.RawMessage) (any, error) {
-			return map[string]any{"folder": r.folder, "names": []string{"account-1"}}, nil
+			return map[string]any{"folder": r.folder, "names": []string{"work"}}, nil
 		},
 		"accountRun": func(_ context.Context, argument json.RawMessage) (any, error) {
 			var request struct {
@@ -64,7 +64,7 @@ func writeStatusProgram(t *testing.T) string {
 // status run reads the state, and the error is removed (docs/spec/plugins.md#accounts).
 func TestAFailedStatusRunShowsItsErrorInTheRowUntilARunReadsTheState(t *testing.T) {
 	home := t.TempDir()
-	if err := os.Mkdir(filepath.Join(home, "account-1"), 0o755); err != nil {
+	if err := os.Mkdir(filepath.Join(home, "work"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	runs := &realAccountRuns{folder: home, program: writeStatusProgram(t)}
@@ -72,9 +72,9 @@ func TestAFailedStatusRunShowsItsErrorInTheRowUntilARunReadsTheState(t *testing.
 	// The manifest of the status fixture names its maker, which docs/spec/plugins.md requires of every plugin.json.
 	stored.installed = strings.Replace(accountsDocument, `"manifest":{"maker": "acme", "id":"agents"`, `"manifest":{"maker":"acme","id":"agents"`, 1)
 	stored.extra = runs.calls()
-	stored.pluginData = map[string]map[string]any{"agents": {"accounts": map[string]any{"format": 1, "value": []map[string]any{{"id": "account-1", "name": "업무", "kind": "claude"}}}}}
+	stored.pluginData = map[string]map[string]any{"agents": {"accounts": map[string]any{"format": 1, "value": []map[string]any{{"id": "work", "kind": "claude"}}}}}
 	f := newShell(t, stored)
-	const failure = "account 업무: account-status exited with 1: not logged in"
+	const failure = "account work: account-status exited with 1: not logged in"
 
 	f.click("core.chrome.settings", "")
 	f.run("core.settings-tab.nav", map[string]any{"page": "installed"})
@@ -88,11 +88,11 @@ func TestAFailedStatusRunShowsItsErrorInTheRowUntilARunReadsTheState(t *testing.
 		t.Fatalf("core.accounts after the failed run %+v", status)
 	}
 	rows := f.control("core.settings-tab.account")
-	if len(rows) != 1 || rows[0].Label != "업무 claude -"+failure+"이름 변경업무 계정 제거" {
+	if len(rows) != 1 || rows[0].Label != "work claude -"+failure+"work 계정 제거" {
 		t.Fatalf("the row after the failed run %q", accountRowLabels(rows))
 	}
 
-	if err := os.WriteFile(filepath.Join(home, "account-1", "ready"), nil, 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(home, "work", "ready"), nil, 0o644); err != nil {
 		t.Fatal(err)
 	}
 	f.shell.Event("window-active", nil)
@@ -102,7 +102,7 @@ func TestAFailedStatusRunShowsItsErrorInTheRowUntilARunReadsTheState(t *testing.
 		t.Fatalf("core.accounts after the run that read the state %+v", status)
 	}
 	rows = f.control("core.settings-tab.account")
-	if len(rows) != 1 || rows[0].Label != "업무 claude 로그인됨로그아웃이름 변경업무 계정 제거" {
+	if len(rows) != 1 || rows[0].Label != "work claude 로그인됨로그아웃work 계정 제거" {
 		t.Fatalf("the row after the run that read the state %q", accountRowLabels(rows))
 	}
 }

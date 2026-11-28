@@ -367,7 +367,7 @@
 
 정보 카드 아래에는 다음 순서로 묶음이 있다: `계정`, 선언된 설정 페이지의 섹션(또는 `설정`), `섹션`, `창 사이드바`, `카드 사이드바`. 묶음은 제목과 설명을 보인다. `계정`은 `에이전트 CLI 계정.`, `설정`은 `플러그인이 선언한 설정.`, `섹션`은 `이 플러그인이 사이드바에 제공하는 섹션.`이다. 묶음 `설정`은 플러그인이 설정 페이지를 선언하지 않았을 때만 보이며, `이 플러그인에는 설정이 없다.`를 보인다. 다른 묶음은 비어 있으면 보이지 않는다.
 
-묶음 `계정`은 [계정](plugins.ko.md#accounts)을 선언한 플러그인에만 있다. 계정 목록은 계정마다 행 하나를 가진다. 행의 요소는 `core.settings-tab.account`이고 `id`를 가진다. 행은 계정 이름을 monospace로, 종류 값(`claude` 또는 `codex`, monospace, 툴팁은 종류 글)을, 로그인 상태를 배지로 보인다(login이 실행되는 동안 `로그인 중`은 tone acc, `로그인됨`은 tone ok이고 `until`이 있으면 `<until>까지` 설명을 함께 보인다. `로그인 안 됨`은 tone neutral이고 작은 버튼 `로그인`을 함께 보인다). 사용량 줄도 보인다. 버튼 `취소`, `로그아웃`, `이름 변경`은 로그인 상태를 따르고, 제목이 `<name> 계정 제거`인 아이콘 전용 ghost 닫기 버튼이 글 `삭제`를 대신해 계정을 지운다. 요소는 각각 `core.settings-tab.account-login`, `account-login-cancel`, `account-logout`, `account-edit`, `account-remove`다. 이름을 바꾸는 행은 칸과 버튼 `core.settings-tab.account-edit-name`, `account-save`, `account-edit-cancel`을 보인다. 마지막 행 `새 계정`은 placeholder `새 계정 식별자`의 칸(`core.settings-tab.account-name`), CLI 종류 셀렉트(`core.settings-tab.account-kind`), 버튼 `추가`(`core.settings-tab.account-add`)를 가진다. 칸이 비면 `추가`는 비활성이다. 칸은 monospace이고, 셀렉트는 토큰 `set-account-kind-w`로 110px 너비이며, 버튼은 plus 아이콘을 가진 primary 버튼이다. 거부된 식별자는 칸 아래에 `소문자, 숫자, _ - 만 쓸 수 있다.` 또는 `이미 있는 식별자다.` 줄을 보인다. 묶음의 명령은 `core.accounts.add`, `core.accounts.rename`, `core.accounts.remove`, `core.accounts.login`, `core.accounts.login-cancel`, `core.accounts.logout`이며 각각 `{plugin, ...}`을 받는다. 페이지의 스크롤 영역은 요소 `core.settings-tab.pane`이다. 새 계정 행의 종류 선택은 사람이 다른 종류를 고르기 전까지 선언의 첫 종류를 고른다. 선언이 더 이상 이름 붙이지 않는 종류의 계정은 그 종류 값을 종류 글로 보인다.
+묶음 `계정`은 [계정](plugins.ko.md#accounts)을 선언한 플러그인에만 있다. 계정 목록은 계정마다 행 하나를 가진다. 행의 요소는 `core.settings-tab.account`이고 `id`를 가진다. 행은 계정 식별자를 monospace로, 종류 값(`claude` 또는 `codex`, monospace, 툴팁은 종류 글)을, 로그인 상태를 배지로 보인다(login이 실행되는 동안 `로그인 중`은 tone acc, `로그인됨`은 tone ok이고 `until`이 있으면 `<until>까지` 설명을 함께 보인다. `로그인 안 됨`은 tone neutral이고 작은 버튼 `로그인`을 함께 보인다). 사용량 줄도 보인다. 버튼 `취소`, `로그아웃`은 로그인 상태를 따르고, 제목이 `<id> 계정 제거`인 아이콘 전용 ghost 닫기 버튼이 글 `삭제`를 대신해 계정을 지운다. 요소는 각각 `core.settings-tab.account-login`, `account-login-cancel`, `account-logout`, `account-remove`다. 계정에는 이름 바꾸기가 없다. 마지막 행 `새 계정`은 placeholder `새 계정 식별자`의 칸(`core.settings-tab.account-id`), CLI 종류 셀렉트(`core.settings-tab.account-kind`), 버튼 `추가`(`core.settings-tab.account-add`)를 가진다. 칸이 비었거나 `^[a-z0-9_-]{1,40}$` 형식 밖의 식별자를 가지면 `추가`는 비활성이다. 칸은 monospace이고, 셀렉트는 토큰 `set-account-kind-w`로 110px 너비이며, 버튼은 plus 아이콘을 가진 primary 버튼이다. 거부된 식별자는 칸 아래에 `소문자, 숫자, _ - 만 쓸 수 있다.` 또는 `이미 있는 식별자다.` 줄을 보인다. 묶음의 명령은 `core.accounts.add`, `core.accounts.remove`, `core.accounts.login`, `core.accounts.login-cancel`, `core.accounts.logout`이며 각각 `{plugin, ...}`을 받는다. 페이지의 스크롤 영역은 요소 `core.settings-tab.pane`이다. 새 계정 행의 종류 선택은 사람이 다른 종류를 고르기 전까지 선언의 첫 종류를 고른다. 선언이 더 이상 이름 붙이지 않는 종류의 계정은 그 종류 값을 종류 글로 보인다.
 
 manifest가 선언한 설정 페이지는 섹션을 선언 순서로 보인다. 각 섹션은 label과 description을 가진 Section이고, 각 item은 [선언된 페이지](#선언)가 그리듯 item이 이름 지은 컴포넌트로 그린다. key가 있는 item은 값을 `<plugin>.<key>`에 저장하고, `dependsOn`은 같은 plugin의 key를 가리킨다. 선언된 페이지의 label과 description은 plugin 페이지에 보이지 않는다. 검색 결과와 바뀐 key의 다시 그리기도 같은 item으로 plugin 행을 그린다.
 
@@ -429,7 +429,7 @@ host가 없는 browser 애플리케이션에서는 페이지가 불러온 플러
 - 항목의 `scope`가 `"global"`이 아니거나, `key`가 없는 항목에 `scope`가 있는 경우;
 - Folder에 `command`가 없거나, `command`가 이름이 아니거나, `default`가 2048자 이하의 절대 경로 또는 `~/`로 시작하는 경로가 아닌 경우;
 - Search의 `shortcut`이 `shortcuts.json` 항목 중 어느 것도 `command`로 선언하지 않은 경우;
-- AccountList에 `source`가 없거나, `commands`가 여섯 개가 아니거나, 위치의 이름이 플러그인이 `exposes`로 노출하지 않는 명령인 경우(핵심 항목은 핵심 선언 옵션이 선언하지 않은 명령). 위치와 이름을 밝혀 거부한다;
+- AccountList에 `source`가 없거나, `commands`가 다섯 개가 아니거나, 위치의 이름이 플러그인이 `exposes`로 노출하지 않는 명령인 경우(핵심 항목은 핵심 선언 옵션이 선언하지 않은 명령). 위치와 이름을 밝혀 거부한다;
 - 핵심 테마 기본값의 토큰을 카탈로그의 모든 테마가 선언하지 않는 경우;
 - Segmented의 `icons` 키가 값 중 하나가 아니거나 값이 `workbench.json` 아이콘 맵의 이름이 아닌 경우; Button의 `icon`이 그 맵의 이름이 아닌 경우; Text의 `placeholder`가 텍스트가 아닌 경우;
 - 데이터 컴포넌트의 `commands`가 없거나, 비어 있거나, 명령 이름이 아닌 이름을 나열하는 경우;
@@ -467,7 +467,7 @@ host가 없는 browser 애플리케이션에서는 페이지가 불러온 플러
 | Order | `key`, `rowControls`?(`"toggle"`과 `{"select": "sidebar-sets", "prefix": "<배치 접두어>"}`의 목록), `note`?(`focus`) | 네 방향, 각각 한 번. `toggle`은 변마다 스위치이며 키는 변 이름이다. `select`는 `<prefix><side>`의 연결 세트이며, 같은 변의 `toggle`이 꺼져 있는 동안 비활성이다. `note` `focus`는 각 창 행에 [플러그인 페이지](#플러그인-페이지)의 포커스 안내를 보인다 | 전체 새 목록과 함께 `core.settings.change {key, value, scope}`; `select`는 `core.settings.link {place, plugin, set, scope}`를 실행 |
 | Theme | `key` | 카탈로그의 테마. 핵심 기본값 `{ "theme": token }`은 카탈로그의 모든 테마가 선언하는 토큰을 이름 붙인다 | `core.settings.theme {name, scope}` |
 | Folder | `key`, `command` | 절대 경로 또는 `~/`로 시작하는 경로, 2048자 이하. 경로를 UI mono 글꼴, `set-text-xs`, muted 색으로 보이고 `command`를 실행하는 버튼을 가진다. 명령은 `{key, scope}`로 실행되며 고른 폴더를 `key`에 저장한다(예: `core.settings.choose-folder`). 저장된 값은 plugin-api의 환경 검사가 검사하며, sok은 저장된 값을 읽지 않는다 | 항목의 `command` |
-| AccountList | `source`, `commands`(여섯 개, 위치가 역할을 정한다: 1 추가, 2 이름 바꾸기, 3 제거, 4 로그인, 5 로그인 취소, 6 로그아웃) | `source`가 이름 붙인 계정. 행마다 계정과 그 동작을 보인다 | 항목의 `commands` 여섯 개 |
+| AccountList | `source`, `commands`(다섯 개, 위치가 역할을 정한다: 1 추가, 2 제거, 3 로그인, 4 로그인 취소, 5 로그아웃) | `source`가 이름 붙인 계정. 행마다 계정과 그 동작을 보인다 | 항목의 `commands` 다섯 개 |
 | Button | `label`, `command`, `variant`(`primary`, `secondary`, `ghost`, `danger` 중 하나. 기본값 `secondary`), `size`(`md` 28 point 또는 `sm` 24 point. `sm`은 `set-text-sm` 라벨의 양쪽에 padding `set-btn-sm-pad`를 둔다), `icon`?(`workbench.json` 아이콘 맵의 이름), `iconOnly`?(불리언), `disabled`? | 모든 버튼의 라벨은 굵기 `set-btn-weight`를 가진다. `disabled`가 참이 아니면 `command`가 필요하다. `iconOnly`가 참인 버튼은 정사각형 아이콘 버튼이다. `icon`을 그리고 보이는 라벨이 없으며, `label`은 제목이자 접근 가능한 이름이다 | 항목의 `command` |
 | Status | `source`, `commands`(필수) | `source` 상태에서 온 행. 각 행은 선언된 명령으로 동작을 이름 붙인다(예: `고치기`) | 행이 이름 붙인 명령 |
 | SetupStatus | `source`, `commands`(세 개, 위치 순서: check, install, change) | `source`의 setup part를 행 하나씩 보이며, 각 행은 상태, 파일, 동작(`설치`, `고치기`, `끄기`, `켜기`)을 가진다. 요약 배지와 버튼 `다시 확인`, `모두 설치`를 함께 보인다 | 세 `commands` |
@@ -541,7 +541,7 @@ plugin item의 데이터 컴포넌트는 plugin 페이지가 보이는 동안, p
 | BrowseRow | `core.plugins` | `core.plugins.install`, `core.settings-tab.plugin`, `core.settings-tab.browse` |
 | PluginRow | `core.plugins` | `core.plugins.update`, `core.plugins.enable`, `core.plugins.disable`, `core.settings-tab.plugin` |
 
-AccountList는 `source`로 계정 상태를 가리키고(플러그인은 자기 계정을 선언하며, 에이전트 연동 페이지는 `core.accounts`를 이름 붙인다), `commands`로 여섯 명령을 나열하며 위치가 역할을 정한다: 1 추가, 2 이름 바꾸기, 3 제거, 4 로그인, 5 로그인 취소, 6 로그아웃. 각 이름은 플러그인이 `exposes`로 노출한 명령이어야 하며(핵심 항목은 핵심 선언 옵션의 명령), 그렇지 않으면 위치와 이름을 밝혀 거부한다. 계정 목록의 설명은 그 섹션의 설명이다.
+AccountList는 `source`로 계정 상태를 가리키고(플러그인은 자기 계정을 선언하며, 에이전트 연동 페이지는 `core.accounts`를 이름 붙인다), `commands`로 다섯 명령을 나열하며 위치가 역할을 정한다: 1 추가, 2 제거, 3 로그인, 4 로그인 취소, 5 로그아웃. 각 이름은 플러그인이 `exposes`로 노출한 명령이어야 하며(핵심 항목은 핵심 선언 옵션의 명령), 그렇지 않으면 위치와 이름을 밝혀 거부한다. 계정 목록의 설명은 그 섹션의 설명이다.
 
 BrowseHead는 명령 하나, BrowseRow는 명령 셋, PluginHead와 InstalledList는 각각 명령 여섯을 받으며 역할은 컴포넌트 표를 따른다. 다른 개수는 `component BrowseHead needs the one command browse`, `component BrowseRow needs the three commands install, open and more`, `component PluginHead needs the six commands search, filter, update-all, release, app-update and replace` 또는 `component InstalledList needs the six commands install, update, enable, disable, open and browse`로 거부된다.
 
@@ -550,7 +550,7 @@ BrowseHead는 명령 하나, BrowseRow는 명령 셋, PluginHead와 InstalledLis
 - Badge: `{label, tone}`의 목록이며 항목마다 배지 하나다. `tone`은 `ok`, `warn`, `acc`, `neutral`이다.
 - `source`를 가진 Chip: `{value, label}`의 목록이며, Segmented와 Select의 `values`와 같은 형태다. 항목마다 칩 하나다.
 - Status: `core.setup` 값의 `parts` 목록이다. 각 part는 `{part, file, state, reason?, error?}`이며, `state`는 `ok`, `missing`, `error`이고, `reason`은 `absent`, `differs`, `codex absent`, `codex differs`다. `differs` 사유의 `missing` part는 `다름`을, `absent` 사유의 `missing` part는 `없음`을 보이며, `error`인 part는 배지 `오류`(톤 warn)와 함께 그 `error` 문구를 오류 표시 경로로 보인다.
-- AccountList: `core.accounts` 값의 `accounts` 목록이며, 그 값은 `{plugin, accounts}` 또는 `null`이다. 계정마다 `{id, name, kind, login, until, usage}`다.
+- AccountList: `core.accounts` 값의 `accounts` 목록이며, 그 값은 `{plugin, accounts}` 또는 `null`이다. 계정마다 `{id, kind, login, until, usage}`다.
 - PluginHead, InstalledList, BrowseRow, PluginRow는 `core.plugins` 값의 `plugins` 목록을 읽는다. LookPreview, SetList는 `core.settings` 값을 읽는다.
 
 ### 스타일 쓰기

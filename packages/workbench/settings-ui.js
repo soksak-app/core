@@ -684,10 +684,10 @@ export function installSettingsTab(sink) {
       reverting = false;
     }
   });
-  registry.command("core.settings-tab.account-name", ({ plugin, name }) => {
+  registry.command("core.settings-tab.account-id", ({ plugin, id }) => {
     accountPlugin(plugin);
-    if (typeof name !== "string") throw invalid("name must be a string");
-    setDraft(plugin, { name });
+    if (typeof id !== "string") throw invalid("id must be a string");
+    setDraft(plugin, { id });
     draw();
   });
   registry.command("core.settings-tab.account-kind", ({ plugin, kind }) => {
@@ -696,27 +696,10 @@ export function installSettingsTab(sink) {
     setDraft(plugin, { kind });
     draw();
   });
-  registry.command("core.settings-tab.account-edit", ({ plugin, id }) => {
-    accountPlugin(plugin);
-    if (id === null) setDraft(plugin, { edit: null, editName: "" });
-    else {
-      const account = accounts.list(plugin).find((item) => item.id === id);
-      if (!account) throw invalid(`account ${id} is not defined`);
-      setDraft(plugin, { edit: id, editName: account.name });
-    }
-    draw();
-  });
-  registry.command("core.settings-tab.account-edit-name", ({ plugin, name }) => {
-    accountPlugin(plugin);
-    if (draftOf(plugin).edit === null) throw invalid(`no account name of ${plugin} is edited`);
-    if (typeof name !== "string") throw invalid("name must be a string");
-    setDraft(plugin, { editName: name });
-    draw();
-  });
-  // A finished add clears the name of the new account row, and a finished rename ends the edit (docs/spec/settings.md#plugin-page).
+  // A finished add clears the identifier of the new account row (docs/spec/settings.md#plugin-page).
   accounts.onFinished((command, plugin) => {
     if (!accountPlugins().includes(plugin)) return;
-    setDraft(plugin, command === "core.accounts.add" ? { name: "" } : { edit: null, editName: "" });
+    setDraft(plugin, { id: "" });
     draw();
   });
   onSettingsChange(settingsChanged);
@@ -725,7 +708,7 @@ export function installSettingsTab(sink) {
 
 /** The fields of the accounts group of one plugin, or the empty fields (docs/spec/settings.md#plugin-page). */
 function draftOf(plugin) {
-  return state.accounts[plugin] ?? { name: "", kind: null, edit: null, editName: "" };
+  return state.accounts[plugin] ?? { id: "", kind: null };
 }
 
 /** Keeps the fields of the accounts group of one plugin in the state of the tab. */

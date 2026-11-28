@@ -388,6 +388,15 @@ function helpLine(key) {
   return line;
 }
 
+/** The error line of a field whose message the page computes: the warn icon before the message, or an empty line (docs/spec/settings.md#controls). */
+export function fieldError(key, message) {
+  const line = helpLine(key);
+  if (message === null) return line;
+  line.insertAdjacentHTML("afterbegin", designIcon("badge-warn"));
+  line.append(message);
+  return line;
+}
+
 const ADDRESS_ERROR = "http:// 또는 https:// 로 시작";
 
 /**

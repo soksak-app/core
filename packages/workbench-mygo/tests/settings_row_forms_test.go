@@ -48,7 +48,7 @@ func TestTheSideSelectsHaveOneWidth(t *testing.T) {
 // The buttons of an account are 4 points apart, the gap of .set-account__buttons (space-1) (docs/spec/settings.md#plugins).
 func TestTheAccountButtonsAreFourPointsApart(t *testing.T) {
 	host := &accountsHost{runs: []accountAnswer{{stdout: loggedIn}, {code: 1, stderr: "codex: command not found\n"}, {stdout: "not json"}, {stdout: loggedOut}}}
-	f := accountsShell(t, host, []map[string]any{{"id": "account-1", "name": "업무", "kind": "claude"}, {"id": "account-2", "name": "개인", "kind": "codex"}})
+	f := accountsShell(t, host, []map[string]any{{"id": "work", "kind": "claude"}, {"id": "personal", "kind": "codex"}})
 	f.click("core.chrome.settings", "")
 	f.run("core.settings-tab.nav", map[string]any{"page": "installed"})
 	f.shell.Registry().RunLater("core.settings-tab.plugin", json.RawMessage(`{"plugin":"agents"}`), func(any, error) {})
@@ -56,10 +56,10 @@ func TestTheAccountButtonsAreFourPointsApart(t *testing.T) {
 	f.settle()
 	f.tester.SetSize(1200, 3200)
 	f.settle()
-	logout := exposedNodeOf(f, "core.settings-tab.account-logout", "account-logout:account-1").Bounds
-	edit := exposedNodeOf(f, "core.settings-tab.account-edit", "account-edit:account-1").Bounds
-	if got := edit.X - (logout.X + logout.W); math.Abs(float64(got-4)) > 0.5 {
-		t.Fatalf("the button 이름 변경 starts %v points after 로그아웃, want 4", got)
+	logout := exposedNodeOf(f, "core.settings-tab.account-logout", "account-logout:work").Bounds
+	remove := exposedNodeOf(f, "core.settings-tab.account-remove", "account-remove:work").Bounds
+	if got := remove.X - (logout.X + logout.W); math.Abs(float64(got-4)) > 0.5 {
+		t.Fatalf("the close button starts %v points after 로그아웃, want 4", got)
 	}
 }
 

@@ -34,7 +34,6 @@ export function installAccountsExposure({ showError, changed }) {
     return () => listeners.delete(send);
   });
   registry.command("core.accounts.add", (params) => accounts.add(params));
-  registry.command("core.accounts.rename", (params) => accounts.rename(params));
   registry.command("core.accounts.remove", (params) => accounts.remove(params));
   registry.command("core.accounts.login", (params) => accounts.login(params));
   registry.command("core.accounts.login-cancel", (params) => accounts.loginCancel(params));

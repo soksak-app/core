@@ -3,9 +3,12 @@
 // accountRunCancel, and the homes through accountHomes, accountHomeCreate and accountHomeRemove. The settings tab draws the group
 // Accounts from this state, and the core.accounts commands and status read and change it.
 
-/** The form of the identifier of an account. */
-const ACCOUNT_ID = /^[a-z][a-z0-9-]{0,39}$/;
-/** The most characters of a name of an account and of a label of a usage line. */
+/** The form of the identifier of an account, which the person enters when the account is added. */
+export const ACCOUNT_ID = /^[a-z0-9_-]{1,40}$/;
+/** The refusal of an identifier outside the form and of an identifier that an account or a home holds (docs/spec/settings.md#controls). */
+export const ACCOUNT_ID_FORM = "소문자, 숫자, _ - 만 쓸 수 있다.";
+export const ACCOUNT_ID_USED = "이미 있는 식별자다.";
+/** The most characters of a label of a usage line. */
 const TEXT_MAX = 40;
 const SOURCE_MAX = 80; // docs/spec/plugins.md#accounts: the source of a login is 1 to 80 characters.
 /** The reads of the stored accounts before a change gives up, as runtime.data.change does (docs/spec/plugins.md#plugin-data). */
@@ -14,42 +17,29 @@ const CHANGE_READS = 64;
 const INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/;
 
 const characters = (text) => [...text].length;
-// A control character is a character of the Unicode category Cc.
-const hasControl = (text) => /\p{Cc}/u.test(text);
 const isText = (text, max) => typeof text === "string" && characters(text) >= 1 && characters(text) <= max;
 const isInstant = (text) => typeof text === "string" && INSTANT.test(text) && Number.isFinite(Date.parse(text));
 const isObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
-// The names compare by their code points, so every workbench shows the same order.
-const byName = (a, b) => {
-  const one = [...a.name].map((c) => c.codePointAt(0));
-  const other = [...b.name].map((c) => c.codePointAt(0));
-  for (let i = 0; i < Math.min(one.length, other.length); i += 1) if (one[i] !== other[i]) return one[i] - other[i];
-  return one.length - other.length;
-};
 const hasMembers = (value, members) => isObject(value) && Object.keys(value).sort().join() === [...members].sort().join();
 
-/** Refuses a name that is not 1 to 40 characters without a control character. */
-function checkName(name) {
-  if (!isText(name, TEXT_MAX) || hasControl(name)) throw new Error("account name must be 1 to 40 characters without a control character");
+/** Refuses an identifier outside the form of an account identifier. */
+function checkId(id) {
+  if (typeof id !== "string" || !ACCOUNT_ID.test(id)) throw new Error(ACCOUNT_ID_FORM);
 }
 
 /**
- * The reason why the stored records are not the current form, or null: an array of {id, name, kind} with an identifier, a name and a
- * declared kind, and no identifier and no name twice.
+ * The reason why the stored records are not the current form, or null: an array of {id, kind} with an identifier and a declared kind,
+ * and no identifier twice.
  */
 function recordsReason(records, kinds) {
-  if (!Array.isArray(records)) return "must be an array of {id, name, kind}";
+  if (!Array.isArray(records)) return "must be an array of {id, kind}";
   const ids = new Set();
-  const names = new Set();
   for (const [index, record] of records.entries()) {
-    if (!hasMembers(record, ["id", "name", "kind"])) return `record ${index} must be {id, name, kind}`;
+    if (!hasMembers(record, ["id", "kind"])) return `record ${index} must be {id, kind}`;
     if (typeof record.id !== "string" || !ACCOUNT_ID.test(record.id)) return `record ${index} id ${JSON.stringify(record.id)} is not an account identifier`;
-    if (!isText(record.name, TEXT_MAX) || hasControl(record.name)) return `record ${index} name must be 1 to 40 characters without a control character`;
     if (!kinds.some((kind) => kind.value === record.kind)) return `record ${index} kind ${JSON.stringify(record.kind)} is not declared`;
     if (ids.has(record.id)) return `id ${record.id} repeats`;
-    if (names.has(record.name)) return `name ${record.name} repeats`;
     ids.add(record.id);
-    names.add(record.name);
   }
   return null;
 }
@@ -101,7 +91,7 @@ export function createAccounts({ host, declarations, data, changed, failed }) {
   let lastRun = 0;
   // The plugins whose accounts the settings tab shows: each loaded plugin of the agents page, or the one plugin of a plugin page.
   let shown = [];
-  // The listeners of a finished add or rename, each called with (command, plugin).
+  // The listeners of a finished add, each called with (command, plugin).
   const finishedListeners = new Set();
   const finished = (command, plugin) => { for (const fn of [...finishedListeners]) fn(command, plugin); };
 
@@ -133,7 +123,7 @@ export function createAccounts({ host, declarations, data, changed, failed }) {
   }
 
   function refuseRunning(plugin, record) {
-    if (entries(logins, plugin).has(record.id)) throw new Error(`the login of account ${record.name} is running`);
+    if (entries(logins, plugin).has(record.id)) throw new Error(`the login of account ${record.id} is running`);
   }
 
   /**
@@ -162,7 +152,7 @@ export function createAccounts({ host, declarations, data, changed, failed }) {
     const reply = await host.call("accountRun", { plugin, programs, run: id, name: accounts.programs[role], args: [record.kind, `${folder}/${record.id}`] });
     if (reply === null) return null;
     const reason = exitReason(reply);
-    if (reason !== null) throw new Error(`account ${record.name}: ${accounts.programs[role]} ${reason}`);
+    if (reason !== null) throw new Error(`account ${record.id}: ${accounts.programs[role]} ${reason}`);
     return reply;
   }
 
@@ -195,10 +185,10 @@ export function createAccounts({ host, declarations, data, changed, failed }) {
         try {
           value = JSON.parse(reply.stdout);
         } catch {
-          throw new Error(`account ${record.name}: ${declared(plugin).accounts.programs.status} printed no JSON`);
+          throw new Error(`account ${record.id}: ${declared(plugin).accounts.programs.status} printed no JSON`);
         }
         const reason = statusReason(value);
-        if (reason !== null) throw new Error(`account ${record.name}: ${declared(plugin).accounts.programs.status} ${reason}`);
+        if (reason !== null) throw new Error(`account ${record.id}: ${declared(plugin).accounts.programs.status} ${reason}`);
         entries(states, plugin).set(id, value);
         entries(statusErrors, plugin).delete(id);
         changed();
@@ -222,25 +212,19 @@ export function createAccounts({ host, declarations, data, changed, failed }) {
     return Promise.all(stored.map((record) => readState(plugin, record.id)));
   }
 
-  /** The least account-<n> that no record and no home of plugin has. */
-  function freeId(stored, names) {
-    const used = new Set([...stored.map((record) => record.id), ...names]);
-    for (let n = 1; ; n += 1) if (!used.has(`account-${n}`)) return `account-${n}`;
-  }
-
-  async function add({ plugin, name, kind }) {
+  async function add({ plugin, id, kind }) {
     const { accounts } = declared(plugin);
-    checkName(name);
+    checkId(id);
     if (!accounts.kinds.some((item) => item.value === kind)) throw new Error(`account kind ${kind} is not declared by ${plugin}`);
-    if (records(plugin).some((record) => record.name === name)) throw new Error(`account name ${name} is already used`);
+    if (records(plugin).some((record) => record.id === id)) throw new Error(ACCOUNT_ID_USED);
+    // A folder that no record holds may keep the login of a removed account, so its identifier is used too.
     const { names } = await homes(plugin);
-    const id = freeId(records(plugin), names);
+    if (names.includes(id)) throw new Error(ACCOUNT_ID_USED);
     await host.call("accountHomeCreate", { plugin, id });
     try {
       await change(plugin, (stored) => {
-        if (stored.some((record) => record.name === name)) throw new Error(`account name ${name} is already used`);
-        if (stored.some((record) => record.id === id)) throw new Error(`account ${id} is already defined`);
-        return [...stored, { id, name, kind }];
+        if (stored.some((record) => record.id === id)) throw new Error(ACCOUNT_ID_USED);
+        return [...stored, { id, kind }];
       });
     } catch (error) {
       // The home of an identifier that no record holds belongs to no account; a home that a record of another window holds stays.
@@ -250,21 +234,6 @@ export function createAccounts({ host, declarations, data, changed, failed }) {
     finished("core.accounts.add", plugin);
     readState(plugin, id);
     return { id };
-  }
-
-  async function rename({ plugin, id, name }) {
-    checkName(name);
-    refuseRunning(plugin, recordOf(plugin, id));
-    await change(plugin, (stored) => {
-      const record = stored.find((item) => item.id === id);
-      if (!record) throw new Error(`account ${id} is not defined`);
-      if (stored.some((item) => item.id !== id && item.name === name)) throw new Error(`account name ${name} is already used`);
-      record.name = name;
-      return stored;
-    });
-    finished("core.accounts.rename", plugin);
-    readState(plugin, id);
-    return null;
   }
 
   async function remove({ plugin, id }) {
@@ -309,7 +278,7 @@ export function createAccounts({ host, declarations, data, changed, failed }) {
   async function loginCancel({ plugin, id }) {
     const record = recordOf(plugin, id);
     const runId = entries(logins, plugin).get(id);
-    if (runId === undefined) throw new Error(`no login of account ${record.name} is running`);
+    if (runId === undefined) throw new Error(`no login of account ${record.id} is running`);
     await host.call("accountRunCancel", { plugin, run: runId });
     return null;
   }
@@ -322,12 +291,12 @@ export function createAccounts({ host, declarations, data, changed, failed }) {
     return null;
   }
 
-  /** The accounts of plugin in the order of their names, with the state of their last status run and whether their login runs. */
+  /** The accounts of plugin in the order in which they were added, with the state of their last status run and whether their login runs. */
   function list(plugin) {
     const state = entries(states, plugin);
     const running = entries(logins, plugin);
     const errors = entries(statusErrors, plugin);
-    return records(plugin).toSorted(byName).map((record) => {
+    return records(plugin).map((record) => {
       // default: an account before its first status run has no login state and no usage.
       const { login: now, source, until, usage } = state.get(record.id) ?? { login: null, source: null, until: null, usage: [] };
       return { ...record, login: now, source, until, usage, running: running.has(record.id), error: errors.get(record.id) ?? null };
@@ -363,11 +332,11 @@ export function createAccounts({ host, declarations, data, changed, failed }) {
     }) };
   }
 
-  /** Registers fn(command, plugin) for each finished add and rename; returns the function that removes it. */
+  /** Registers fn(command, plugin) for each finished add; returns the function that removes it. */
   function onFinished(fn) {
     finishedListeners.add(fn);
     return () => { finishedListeners.delete(fn); };
   }
 
-  return { add, rename, remove, login, loginCancel, logout, list, show, follow, status, records, onFinished };
+  return { add, remove, login, loginCancel, logout, list, show, follow, status, records, onFinished };
 }

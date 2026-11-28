@@ -901,7 +901,7 @@ const FEATURE_LINKS = [
       { file: "packages/workbench/accounts.js", symbol: "const SOURCE_MAX = 80;" },
     ],
     tests: [
-      { file: "packages/workbench/test/settings-accounts.test.mjs", id: "the plugin page draws a row per account in the order of the names, with the buttons of its login" },
+      { file: "packages/workbench/test/settings-accounts.test.mjs", id: "the plugin page draws a row per account in the order of the records, with its identifier and the buttons of its login" },
       { file: "packages/workbench-mygo/src/accounts_source_test.go", id: "TestTheStatusReaderAcceptsASourceOfOneToEightyCharactersOrNull" },
     ],
     expected: "The status program of an account prints {login, source, until, usage} with source a text of 1 to 80 characters or null, and the row shows the source after the login text.",
@@ -1532,8 +1532,8 @@ const FEATURE_LINKS = [
       { file: "packages/host/rust/src/account_run.rs", symbol: "pub fn homes(config: &Path, plugin: &str) -> Result<Value, String> {" },
     ],
     tests: [
-      { file: "packages/workbench/test/accounts.test.mjs", id: "an add takes the least identifier that no record and no home has, and a remove removes the record and the home" },
-      { file: "packages/workbench/test/settings-accounts.test.mjs", id: "the plugin page draws a row per account in the order of the names, with the buttons of its login" },
+      { file: "packages/workbench/test/accounts.test.mjs", id: "an add refuses an identifier that a home holds, appends an entered identifier, and a remove removes the record and the home" },
+      { file: "packages/workbench/test/settings-accounts.test.mjs", id: "the plugin page draws a row per account in the order of the records, with its identifier and the buttons of its login" },
       { file: "packages/workbench-mygo/tests/accounts_test.go", id: "TestAnAccountIsAddedLoggedInCancelledLoggedOutAndRemoved" },
       { file: "packages/host/go/src/account_run_test.go", id: "TestAnAccountRunStartsInThePluginDataFolder" },
       { file: "packages/host/rust/src/account_run_test.rs", id: "an_account_run_starts_in_the_plugin_data_folder" },
@@ -1565,10 +1565,10 @@ const FEATURE_LINKS = [
     ],
     tests: [
       { file: "packages/workbench/test/accounts.test.mjs", id: "showing a page runs status for each account in turn, a failure keeps the state before, and window-active reads again" },
-      { file: "packages/workbench/test/accounts.test.mjs", id: "an add takes the least identifier that no record and no home has, and a remove removes the record and the home" },
+      { file: "packages/workbench/test/accounts.test.mjs", id: "an add refuses an identifier that a home holds, appends an entered identifier, and a remove removes the record and the home" },
       { file: "packages/workbench/test/accounts.test.mjs", id: "a login reports running until it ends, a cancel ends it, and a login and a logout read the status after them" },
       { file: "packages/workbench/test/accounts.test.mjs", id: "the commands refuse what the contract refuses before any host call" },
-      { file: "packages/workbench/test/settings-accounts.test.mjs", id: "the plugin page draws a row per account in the order of the names, with the buttons of its login" },
+      { file: "packages/workbench/test/settings-accounts.test.mjs", id: "the plugin page draws a row per account in the order of the records, with its identifier and the buttons of its login" },
     ],
     expected: "The web workbench draws the group 계정 of a plugin page from the stored records and the status runs, serves the core.accounts commands and status, and keeps the fields of the group in the settings tab.",
     levels: ["unit"],
@@ -19501,6 +19501,23 @@ const FEATURE_LINKS = [
       { file: "packages/workbench/test/group-cards.test.mjs", id: "a group header 266 points wide counts the declared padding of its header in the fold" },
     ],
     expected: "The group header fold counts card-head-pad and the active theme border width on each side from the declared metrics, and reads no computed style.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1315",
+    implementation: [
+      { file: "packages/workbench/accounts.js", symbol: "export const ACCOUNT_ID = /^[a-z0-9_-]{1,40}$/;" },
+      { file: "packages/workbench/settings-account-list.js", symbol: "export function accountIdError(id, accounts) {" },
+      { file: "packages/workbench-mygo/src/accounts.go", symbol: "func accountIDError(id string) error {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/accounts.test.mjs", id: "the commands refuse what the contract refuses before any host call" },
+      { file: "packages/workbench/test/settings-accounts-id-error.test.mjs", id: "an identifier outside the form or held by an account shows its error with the warn icon, keeps the typed text and disables 추가" },
+      { file: "packages/workbench/test/settings-account-list.test.mjs", id: "an identifier outside the form or held by an account disables 추가 and gives its error line with the warn icon" },
+      { file: "packages/workbench-mygo/tests/accounts_test.go", id: "TestTheNewAccountIdentifierShowsTheErrorOfAnIdentifierOutsideTheFormOrHeldByAnAccount" },
+      { file: "packages/workbench-mygo/tests/accounts_test.go", id: "TestTheAccountCommandsRefuseWhatTheContractRefuses" },
+    ],
+    expected: "The settings account page matches the design: an account is the identifier that the person enters, with no rename, and an identifier outside the form or held by an account shows its error with the warn icon and disables 추가, on both hosts.",
     levels: ["unit"],
   },
   {

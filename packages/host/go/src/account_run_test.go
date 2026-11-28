@@ -170,7 +170,16 @@ func TestAccountHomesAreListedCreatedAndRemoved(t *testing.T) {
 // contract: account.home.refuses-an-identifier
 func TestAnAccountHomeRefusesAnIdentifierAndAPlugin(t *testing.T) {
 	config := t.TempDir()
-	for _, id := range []string{"", "Account", "../x", "a/b", "a2345678901234567890123456789012345678901"} {
+	accepted := t.TempDir()
+	for _, id := range []string{"work", "9", "_", "-", "work_2-b", "a234567890123456789012345678901234567890"} {
+		if err := AccountHomeCreate(accepted, "plugin-x", id); err != nil {
+			t.Fatalf("id %q answered %v", id, err)
+		}
+		if err := AccountHomeRemove(accepted, "plugin-x", id); err != nil {
+			t.Fatalf("remove of id %q answered %v", id, err)
+		}
+	}
+	for _, id := range []string{"", "Account", "../x", "a/b", "a.b", "a b", "a2345678901234567890123456789012345678901"} {
 		if err := AccountHomeCreate(config, "plugin-x", id); err == nil || err.Error() != "account home "+id+" is not an account identifier" {
 			t.Fatalf("id %q answered %v", id, err)
 		}

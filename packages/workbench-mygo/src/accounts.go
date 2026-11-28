@@ -9,7 +9,6 @@ import (
 	"sort"
 	"strings"
 	"time"
-	"unicode"
 	"unicode/utf8"
 )
 
@@ -18,7 +17,7 @@ import (
 // reports, the runs of the account programs through the host commands accountRun and accountRunCancel, and the homes through
 // accountHomes, accountHomeCreate and accountHomeRemove.
 
-// accountTextMax is the most characters of a name of an account and of a label of a usage line.
+// accountTextMax is the most characters of a label of a usage line.
 const accountTextMax = 40
 
 // accountChangeReads is the reads of the stored accounts before a change gives up, as runtime.data.change does
@@ -26,7 +25,8 @@ const accountTextMax = 40
 const accountChangeReads = 64
 
 var (
-	accountID      = regexp.MustCompile(`^[a-z][a-z0-9-]{0,39}$`)
+	// accountID is the form of the identifier of an account, which the person enters when the account is added.
+	accountID      = regexp.MustCompile(`^[a-z0-9_-]{1,40}$`)
 	accountInstant = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$`)
 )
 
@@ -46,10 +46,15 @@ type accountsDeclaration struct {
 	} `json:"programs"`
 }
 
+// The refusal of an identifier outside the form and of an identifier that an account or a home holds (docs/spec/settings.md#controls).
+const (
+	accountIDForm = "소문자, 숫자, _ - 만 쓸 수 있다."
+	accountIDUsed = "이미 있는 식별자다."
+)
+
 // accountRecord is a stored account.
 type accountRecord struct {
 	ID   string `json:"id"`
-	Name string `json:"name"`
 	Kind string `json:"kind"`
 }
 
@@ -72,7 +77,6 @@ type accountState struct {
 // AccountView is an account of the core.accounts status.
 type AccountView struct {
 	ID      string         `json:"id"`
-	Name    string         `json:"name"`
 	Kind    string         `json:"kind"`
 	Login   *bool          `json:"login"`
 	Source  *string        `json:"source"`
@@ -144,10 +148,10 @@ func NewAccounts(shell *Shell) *Accounts {
 		queues: map[string]*accountQueue{}, folders: map[string]string{}, statusErrors: map[string]map[string]string{}}
 }
 
-func accountName(name string) error {
-	count := utf8.RuneCountInString(name)
-	if count < 1 || count > accountTextMax || strings.IndexFunc(name, unicode.IsControl) >= 0 {
-		return errors.New("account name must be 1 to 40 characters without a control character")
+// accountIDError is the error of an identifier outside the form of an account identifier, or nil.
+func accountIDError(id string) error {
+	if !accountID.MatchString(id) {
+		return errors.New(accountIDForm)
 	}
 	return nil
 }
@@ -209,13 +213,13 @@ func (a *Accounts) Declares(plugin string) bool {
 func recordsReason(value any, kinds []accountKind) string {
 	list, ok := value.([]any)
 	if !ok {
-		return "must be an array of {id, name, kind}"
+		return "must be an array of {id, kind}"
 	}
-	ids, names := map[string]bool{}, map[string]bool{}
+	ids := map[string]bool{}
 	for index, item := range list {
-		record, ok := members(item, "id", "name", "kind")
+		record, ok := members(item, "id", "kind")
 		if !ok {
-			return fmt.Sprintf("record %d must be {id, name, kind}", index)
+			return fmt.Sprintf("record %d must be {id, kind}", index)
 		}
 		id, isID := record["id"].(string)
 		if !isID || !accountID.MatchString(id) {
@@ -224,10 +228,6 @@ func recordsReason(value any, kinds []accountKind) string {
 				return fmt.Sprintf("record %d id is not an account identifier", index)
 			}
 			return fmt.Sprintf("record %d id %s is not an account identifier", index, encoded)
-		}
-		name, isName := record["name"].(string)
-		if !isName || accountName(name) != nil {
-			return fmt.Sprintf("record %d name must be 1 to 40 characters without a control character", index)
 		}
 		kind, isKind := record["kind"].(string)
 		if !isKind || !slices.ContainsFunc(kinds, func(declared accountKind) bool { return declared.Value == kind }) {
@@ -240,10 +240,7 @@ func recordsReason(value any, kinds []accountKind) string {
 		if ids[id] {
 			return fmt.Sprintf("id %s repeats", id)
 		}
-		if names[name] {
-			return fmt.Sprintf("name %s repeats", name)
-		}
-		ids[id], names[name] = true, true
+		ids[id] = true
 	}
 	return ""
 }
@@ -287,7 +284,7 @@ func (a *Accounts) record(plugin, id string) (accountRecord, error) {
 
 func (a *Accounts) refuseRunning(plugin string, record accountRecord) error {
 	if _, running := a.logins[plugin][record.ID]; running {
-		return fmt.Errorf("the login of account %s is running", record.Name)
+		return fmt.Errorf("the login of account %s is running", record.ID)
 	}
 	return nil
 }
@@ -415,7 +412,7 @@ func (a *Accounts) run(plugin, role string, record accountRecord, started func(r
 				return
 			}
 			if reason := exitReason(reply); reason != "" {
-				answer(nil, fmt.Errorf("account %s: %s %s", record.Name, name, reason))
+				answer(nil, fmt.Errorf("account %s: %s %s", record.ID, name, reason))
 				return
 			}
 			answer(&reply, nil)
@@ -527,7 +524,7 @@ func (a *Accounts) readState(plugin, id string) {
 			}
 			state, reason := statusReason(reply.Stdout)
 			if reason != "" {
-				a.statusFailed(plugin, id, fmt.Errorf("account %s: %s %s", record.Name, unit.Accounts.Programs.Status, reason))
+				a.statusFailed(plugin, id, fmt.Errorf("account %s: %s %s", record.ID, unit.Accounts.Programs.Status, reason))
 				return
 			}
 			if a.states[plugin] == nil {
@@ -568,27 +565,11 @@ func (a *Accounts) statusFailed(plugin, id string, err error) {
 	a.fail(plugin, err)
 }
 
-// freeAccountID is the least account-<n> that no record and no home has.
-func freeAccountID(records []accountRecord, names []string) string {
-	used := map[string]bool{}
-	for _, record := range records {
-		used[record.ID] = true
-	}
-	for _, name := range names {
-		used[name] = true
-	}
-	for n := 1; ; n++ {
-		if id := fmt.Sprintf("account-%d", n); !used[id] {
-			return id
-		}
-	}
-}
-
-// Add creates the home of a new account and stores it, and answers its identifier.
-func (a *Accounts) Add(plugin, name, kind string, answer func(id string, err error)) {
+// Add creates the home of the account id that the person entered and appends it to the records, and answers its identifier.
+func (a *Accounts) Add(plugin, id, kind string, answer func(id string, err error)) {
 	unit, err := a.declared(plugin)
 	if err == nil {
-		err = accountName(name)
+		err = accountIDError(id)
 	}
 	if err == nil && !slices.ContainsFunc(unit.Accounts.Kinds, func(declared accountKind) bool { return declared.Value == kind }) {
 		err = fmt.Errorf("account kind %s is not declared by %s", kind, plugin)
@@ -597,8 +578,8 @@ func (a *Accounts) Add(plugin, name, kind string, answer func(id string, err err
 	if err == nil {
 		records, err = a.Records(plugin)
 	}
-	if err == nil && slices.ContainsFunc(records, func(record accountRecord) bool { return record.Name == name }) {
-		err = fmt.Errorf("account name %s is already used", name)
+	if err == nil && slices.ContainsFunc(records, func(record accountRecord) bool { return record.ID == id }) {
+		err = errors.New(accountIDUsed)
 	}
 	if err != nil {
 		answer("", err)
@@ -609,23 +590,24 @@ func (a *Accounts) Add(plugin, name, kind string, answer func(id string, err err
 			answer("", err)
 			return
 		}
-		id := freeAccountID(records, names)
+		// A folder that no record holds may keep the login of a removed account, so its identifier is used too.
+		if slices.Contains(names, id) {
+			answer("", errors.New(accountIDUsed))
+			return
+		}
 		a.shell.calls.Call("accountHomeCreate", map[string]any{"plugin": plugin, "id": id}, func(_ any, err error) {
 			if err != nil {
 				answer("", err)
 				return
 			}
 			a.change(plugin, func(stored []accountRecord) ([]accountRecord, error) {
-				if slices.ContainsFunc(stored, func(record accountRecord) bool { return record.Name == name }) {
-					return nil, fmt.Errorf("account name %s is already used", name)
-				}
 				if slices.ContainsFunc(stored, func(record accountRecord) bool { return record.ID == id }) {
-					return nil, fmt.Errorf("account %s is already defined", id)
+					return nil, errors.New(accountIDUsed)
 				}
-				return append(stored, accountRecord{ID: id, Name: name, Kind: kind}), nil
+				return append(stored, accountRecord{ID: id, Kind: kind}), nil
 			}, func(err error) {
 				if err == nil {
-					a.shell.accountFinished("core.accounts.add", plugin)
+					a.shell.accountFinished(plugin)
 					a.readState(plugin, id)
 					answer(id, nil)
 					return
@@ -640,39 +622,6 @@ func (a *Accounts) Add(plugin, name, kind string, answer func(id string, err err
 				})
 			})
 		})
-	})
-}
-
-// Rename changes the name of an account and keeps its identifier and home.
-func (a *Accounts) Rename(plugin, id, name string, answer func(error)) {
-	err := accountName(name)
-	var record accountRecord
-	if err == nil {
-		record, err = a.record(plugin, id)
-	}
-	if err == nil {
-		err = a.refuseRunning(plugin, record)
-	}
-	if err != nil {
-		answer(err)
-		return
-	}
-	a.change(plugin, func(stored []accountRecord) ([]accountRecord, error) {
-		index := slices.IndexFunc(stored, func(item accountRecord) bool { return item.ID == id })
-		if index < 0 {
-			return nil, fmt.Errorf("account %s is not defined", id)
-		}
-		if slices.ContainsFunc(stored, func(item accountRecord) bool { return item.ID != id && item.Name == name }) {
-			return nil, fmt.Errorf("account name %s is already used", name)
-		}
-		stored[index].Name = name
-		return stored, nil
-	}, func(err error) {
-		if err == nil {
-			a.shell.accountFinished("core.accounts.rename", plugin)
-			a.readState(plugin, id)
-		}
-		answer(err)
 	})
 }
 
@@ -740,7 +689,7 @@ func (a *Accounts) LoginCancel(plugin, id string, answer func(error)) {
 	}
 	run, running := a.logins[plugin][id]
 	if !running {
-		answer(fmt.Errorf("no login of account %s is running", record.Name))
+		answer(fmt.Errorf("no login of account %s is running", record.ID))
 		return
 	}
 	a.shell.calls.Call("accountRunCancel", map[string]any{"plugin": plugin, "run": run}, func(_ any, err error) { answer(err) })
@@ -767,25 +716,13 @@ func (a *Accounts) Logout(plugin, id string, answer func(error)) {
 	})
 }
 
-// compareNames orders two names by their code points, as packages/workbench/accounts.js does.
-func compareNames(one, other string) int {
-	a, b := []rune(one), []rune(other)
-	for i := 0; i < len(a) && i < len(b); i++ {
-		if a[i] != b[i] {
-			return int(a[i]) - int(b[i])
-		}
-	}
-	return len(a) - len(b)
-}
-
-// List returns the accounts of plugin in the order of their names, with the state of their last status run and whether their login
+// List returns the accounts of plugin in the order in which they were added, with the state of their last status run and whether their login
 // runs.
 func (a *Accounts) List(plugin string) ([]AccountView, error) {
 	records, err := a.Records(plugin)
 	if err != nil {
 		return nil, err
 	}
-	sort.SliceStable(records, func(i, j int) bool { return compareNames(records[i].Name, records[j].Name) < 0 })
 	views := make([]AccountView, len(records))
 	for i, record := range records {
 		state, ok := a.states[plugin][record.ID]
@@ -797,7 +734,7 @@ func (a *Accounts) List(plugin string) ([]AccountView, error) {
 		if text, ok := a.statusErrors[plugin][record.ID]; ok {
 			failure = &text
 		}
-		views[i] = AccountView{ID: record.ID, Name: record.Name, Kind: record.Kind, Login: state.Login, Source: state.Source, Until: state.Until, Usage: state.Usage, Running: running, Error: failure}
+		views[i] = AccountView{ID: record.ID, Kind: record.Kind, Login: state.Login, Source: state.Source, Until: state.Until, Usage: state.Usage, Running: running, Error: failure}
 	}
 	return views, nil
 }
@@ -856,7 +793,6 @@ func (a *Accounts) Status() any {
 type accountParams struct {
 	Plugin string `json:"plugin"`
 	ID     string `json:"id"`
-	Name   string `json:"name"`
 	Kind   string `json:"kind"`
 }
 
@@ -870,7 +806,7 @@ func (s *Shell) registerAccounts() {
 		return &accountError{plugin: plugin, err: err}
 	}
 	later(s, "core.accounts.add", func(value accountParams, answer func(any, error)) {
-		s.accounts.Add(value.Plugin, value.Name, value.Kind, func(id string, err error) {
+		s.accounts.Add(value.Plugin, value.ID, value.Kind, func(id string, err error) {
 			if err != nil {
 				answer(nil, wrap(value.Plugin, err))
 				return
@@ -881,9 +817,6 @@ func (s *Shell) registerAccounts() {
 	done := func(plugin string, answer func(any, error)) func(error) {
 		return func(err error) { answer(nil, wrap(plugin, err)) }
 	}
-	later(s, "core.accounts.rename", func(value accountParams, answer func(any, error)) {
-		s.accounts.Rename(value.Plugin, value.ID, value.Name, done(value.Plugin, answer))
-	})
 	later(s, "core.accounts.remove", func(value accountParams, answer func(any, error)) {
 		s.accounts.Remove(value.Plugin, value.ID, done(value.Plugin, answer))
 	})

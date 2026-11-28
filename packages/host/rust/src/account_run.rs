@@ -25,10 +25,9 @@ pub struct HomeCall {
     pub id: String,
 }
 
-/// Whether the text has the form `[a-z][a-z0-9-]*` and at most max bytes.
-fn identifier(text: &str, max: usize) -> bool {
-    text.len() <= max
-        && text.as_bytes().first().is_some_and(u8::is_ascii_lowercase)
+/// Whether the text has the form `[a-z][a-z0-9-]*`.
+fn identifier(text: &str) -> bool {
+    text.as_bytes().first().is_some_and(u8::is_ascii_lowercase)
         && text
             .bytes()
             .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
@@ -36,7 +35,7 @@ fn identifier(text: &str, max: usize) -> bool {
 
 /// The folder accounts/ of the data folder of plugin, which this does not create.
 fn homes_of(config: &Path, plugin: &str) -> Result<PathBuf, String> {
-    if !identifier(plugin, usize::MAX) {
+    if !identifier(plugin) {
         return Err(format!(
             "account home: plugin {plugin} is not a plugin identifier"
         ));
@@ -53,10 +52,18 @@ fn homes_of(config: &Path, plugin: &str) -> Result<PathBuf, String> {
         .join(ACCOUNT_HOMES))
 }
 
+/// Whether the text is an account identifier, which the person enters: 1 to 40 of `[a-z0-9_-]` (docs/spec/plugins.md#accounts).
+fn account_identifier(text: &str) -> bool {
+    (1..=40).contains(&text.len())
+        && text
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_' || b == b'-')
+}
+
 /// The home of the account id of plugin.
 fn home_of(config: &Path, plugin: &str, id: &str) -> Result<PathBuf, String> {
     let homes = homes_of(config, plugin)?;
-    if !identifier(id, 40) {
+    if !account_identifier(id) {
         return Err(format!("account home {id} is not an account identifier"));
     }
     Ok(homes.join(id))

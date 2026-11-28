@@ -1376,7 +1376,7 @@
       },
       {
         "name": "core.accounts",
-        "description": "The accounts of the plugin whose page the settings tab shows, in the order of their names, with the login, the end of the login and the usage lines that the status program of each account printed last, null, null and [] before its first run, and running while its login runs; null while no page of a plugin with accounts shows (docs/spec/plugins.md#accounts).",
+        "description": "The accounts of the plugin whose page the settings tab shows, in the order in which they were added, with the login, the end of the login and the usage lines that the status program of each account printed last, null, null and [] before its first run, and running while its login runs; null while no page of a plugin with accounts shows (docs/spec/plugins.md#accounts).",
         "schema": {
           "type": ["object", "null"],
           "properties": {
@@ -1389,9 +1389,6 @@
                 "type": "object",
                 "properties": {
                   "id": {
-                    "type": "string"
-                  },
-                  "name": {
                     "type": "string"
                   },
                   "kind": {
@@ -1425,7 +1422,7 @@
                     "type": "boolean"
                   }
                 },
-                "required": ["id", "name", "kind", "login", "until", "usage", "running"]
+                "required": ["id", "kind", "login", "until", "usage", "running"]
               }
             }
           },
@@ -2674,21 +2671,21 @@
       },
       {
         "name": "core.accounts.add",
-        "description": "Creates the home of a new account of a plugin with the least free identifier account-<n>, stores the account {id, name, kind} in the plugin key accounts and answers {id}; it refuses a plugin without accounts, a name that is not 1 to 40 characters without a control character, a used name and an undeclared kind.",
+        "description": "Creates the home of a new account of a plugin with the identifier id, appends the account {id, kind} to the plugin key accounts and answers {id}; it refuses a plugin without accounts, an identifier outside the form ^[a-z0-9_-]{1,40}$, an identifier that an account holds and an undeclared kind.",
         "params": {
           "type": "object",
           "properties": {
             "plugin": {
               "type": "string"
             },
-            "name": {
+            "id": {
               "type": "string"
             },
             "kind": {
               "type": "string"
             }
           },
-          "required": ["plugin", "name", "kind"]
+          "required": ["plugin", "id", "kind"]
         },
         "result": {
           "type": "object",
@@ -2698,28 +2695,6 @@
             }
           },
           "required": ["id"]
-        }
-      },
-      {
-        "name": "core.accounts.rename",
-        "description": "Changes the name of an account of a plugin and keeps its identifier and its home; it refuses an undefined account, an invalid or used name and an account whose login runs.",
-        "params": {
-          "type": "object",
-          "properties": {
-            "plugin": {
-              "type": "string"
-            },
-            "id": {
-              "type": "string"
-            },
-            "name": {
-              "type": "string"
-            }
-          },
-          "required": ["plugin", "id", "name"]
-        },
-        "result": {
-          "type": "null"
         }
       },
       {
@@ -5661,19 +5636,19 @@
         }
       },
       {
-        "name": "core.settings-tab.account-name",
-        "description": "Sets the text of the name field of the row 새 계정 of the plugin with accounts named by plugin.",
+        "name": "core.settings-tab.account-id",
+        "description": "Sets the text of the identifier field of the row 새 계정 of the plugin with accounts named by plugin.",
         "params": {
           "type": "object",
           "properties": {
             "plugin": {
               "type": "string"
             },
-            "name": {
+            "id": {
               "type": "string"
             }
           },
-          "required": ["plugin", "name"]
+          "required": ["plugin", "id"]
         },
         "result": {
           "type": "null"
@@ -5693,44 +5668,6 @@
             }
           },
           "required": ["plugin", "kind"]
-        },
-        "result": {
-          "type": "null"
-        }
-      },
-      {
-        "name": "core.settings-tab.account-edit",
-        "description": "Shows the name field of an account of the plugin named by plugin with its name, or ends the edit of that plugin with null.",
-        "params": {
-          "type": "object",
-          "properties": {
-            "plugin": {
-              "type": "string"
-            },
-            "id": {
-              "type": ["string", "null"]
-            }
-          },
-          "required": ["plugin", "id"]
-        },
-        "result": {
-          "type": "null"
-        }
-      },
-      {
-        "name": "core.settings-tab.account-edit-name",
-        "description": "Sets the text of the name field of the account whose name the plugin named by plugin edits.",
-        "params": {
-          "type": "object",
-          "properties": {
-            "plugin": {
-              "type": "string"
-            },
-            "name": {
-              "type": "string"
-            }
-          },
-          "required": ["plugin", "name"]
         },
         "result": {
           "type": "null"
@@ -6661,7 +6598,7 @@
       },
       {
         "name": "core.settings-tab.account",
-        "description": "The rows of the accounts of the shown plugin page in the order of their names, each with the identifier of its account in data-account.",
+        "description": "The rows of the accounts of the shown plugin page in the order in which they were added, each with the identifier of its account in data-account.",
         "many": true
       },
       {
@@ -6680,30 +6617,13 @@
         "many": true
       },
       {
-        "name": "core.settings-tab.account-edit",
-        "description": "The 이름 변경 buttons of the accounts, bound to core.settings-tab.account-edit.",
-        "many": true
-      },
-      {
         "name": "core.settings-tab.account-remove",
         "description": "The 삭제 buttons of the accounts, bound to core.accounts.remove.",
         "many": true
       },
       {
-        "name": "core.settings-tab.account-edit-name",
-        "description": "The name field of the account whose name is edited, bound to core.settings-tab.account-edit-name."
-      },
-      {
-        "name": "core.settings-tab.account-save",
-        "description": "The 저장 button of the account whose name is edited, bound to core.accounts.rename."
-      },
-      {
-        "name": "core.settings-tab.account-edit-cancel",
-        "description": "The 취소 button of the account whose name is edited, bound to core.settings-tab.account-edit with null."
-      },
-      {
-        "name": "core.settings-tab.account-name",
-        "description": "The name field of the row 새 계정, bound to core.settings-tab.account-name."
+        "name": "core.settings-tab.account-id",
+        "description": "The identifier field of the row 새 계정, bound to core.settings-tab.account-id."
       },
       {
         "name": "core.settings-tab.account-kind",

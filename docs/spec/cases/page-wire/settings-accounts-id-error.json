@@ -1,0 +1,367 @@
+{
+  "name": "settings-accounts-id-error",
+  "description": "The plugin page of a plugin with accounts shows the error of an identifier outside the form and of an identifier that an account holds under the identifier field of the row 새 계정, and the error display path records each error once.",
+  "replay": false,
+  "reason": "The account programs belong to a plugin that the Go producer does not install; the host tests of the account runs hold the replies (packages/host/go/src/account_run_test.go).",
+  "filter": [
+    "notificationState"
+  ],
+  "variables": {
+    "clock-ts-us": {
+      "type": "integer",
+      "example": 1791000000000456
+    },
+    "clock-mono-ns": {
+      "type": "integer",
+      "example": 5000000789
+    },
+    "page-identity": {
+      "type": "string",
+      "example": "0b6e1f5c-3d2a-4b7e-9c1d-2f4a6b8c0d1e",
+      "source": "page"
+    },
+    "anchor-ts-us": {
+      "type": "integer",
+      "example": 1791000000000456,
+      "source": "page"
+    },
+    "anchor-mono-ns": {
+      "type": "integer",
+      "example": 5000000789,
+      "source": "page"
+    },
+    "trip-us": {
+      "type": "integer",
+      "example": 412,
+      "source": "page"
+    },
+    "resolution-us": {
+      "type": "integer",
+      "example": 1,
+      "source": "page"
+    },
+    "ts-us-2": {
+      "type": "integer",
+      "example": 1791000000000462,
+      "source": "page"
+    },
+    "mono-ns-2": {
+      "type": "integer",
+      "example": 5000000802,
+      "source": "page"
+    }
+  },
+  "steps": [
+    {
+      "call": {
+        "name": "pluginsState"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "registry": null,
+          "index": null,
+          "folders": 1,
+          "installed": {
+            "plugins": {
+              "agents": {
+                "version": "1.0.0",
+                "enabled": true,
+                "sidecars": {}
+              }
+            },
+            "sidecars": {}
+          },
+          "core": "0.0.8"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "accountHomes",
+        "payload": {
+          "plugin": "agents"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "folder": "/Users/person/Library/Application Support/soksak/plugin-data/agents/accounts",
+          "names": [
+            "work",
+            "personal"
+          ]
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "accountRun",
+        "payload": {
+          "plugin": "agents",
+          "programs": {
+            "account-status": {
+              "program": "plugin:bin/account.mjs",
+              "args": [
+                {
+                  "pattern": "[a-z]+"
+                },
+                {
+                  "pattern": "/.+"
+                }
+              ]
+            },
+            "account-login": {
+              "program": "plugin:bin/account.mjs",
+              "args": [
+                {
+                  "pattern": "[a-z]+"
+                },
+                {
+                  "pattern": "/.+"
+                }
+              ]
+            },
+            "account-logout": {
+              "program": "plugin:bin/account.mjs",
+              "args": [
+                {
+                  "pattern": "[a-z]+"
+                },
+                {
+                  "pattern": "/.+"
+                }
+              ]
+            }
+          },
+          "run": 1,
+          "name": "account-status",
+          "args": [
+            "claude",
+            "/Users/person/Library/Application Support/soksak/plugin-data/agents/accounts/work"
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "code": 0,
+          "stdout": "{\"login\":true,\"source\":\"환경 인증\",\"until\":\"2026-12-01T09:00:00+09:00\",\"usage\":[{\"label\":\"5시간\",\"used\":42,\"resets\":\"2026-11-26T15:00:00+09:00\"}]}\n",
+          "stderr": "",
+          "truncated": {
+            "stdout": false,
+            "stderr": false
+          }
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "accountRun",
+        "payload": {
+          "plugin": "agents",
+          "programs": {
+            "account-status": {
+              "program": "plugin:bin/account.mjs",
+              "args": [
+                {
+                  "pattern": "[a-z]+"
+                },
+                {
+                  "pattern": "/.+"
+                }
+              ]
+            },
+            "account-login": {
+              "program": "plugin:bin/account.mjs",
+              "args": [
+                {
+                  "pattern": "[a-z]+"
+                },
+                {
+                  "pattern": "/.+"
+                }
+              ]
+            },
+            "account-logout": {
+              "program": "plugin:bin/account.mjs",
+              "args": [
+                {
+                  "pattern": "[a-z]+"
+                },
+                {
+                  "pattern": "/.+"
+                }
+              ]
+            }
+          },
+          "run": 2,
+          "name": "account-status",
+          "args": [
+            "codex",
+            "/Users/person/Library/Application Support/soksak/plugin-data/agents/accounts/personal"
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "code": 0,
+          "stdout": "{\"login\":false,\"source\":null,\"until\":null,\"usage\":[]}\n",
+          "stderr": "",
+          "truncated": {
+            "stdout": false,
+            "stderr": false
+          }
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "clock"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "ts_us": "$clock-ts-us",
+          "mono_ns": "$clock-mono-ns"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "clock"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "ts_us": "$clock-ts-us",
+          "mono_ns": "$clock-mono-ns"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "clock"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "ts_us": "$clock-ts-us",
+          "mono_ns": "$clock-mono-ns"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "clock"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "ts_us": "$clock-ts-us",
+          "mono_ns": "$clock-mono-ns"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "clock"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "ts_us": "$clock-ts-us",
+          "mono_ns": "$clock-mono-ns"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": "$anchor-ts-us",
+              "mono_ns": "$anchor-mono-ns",
+              "start": "$page-identity",
+              "level": "info",
+              "event": "workbench.log.clock",
+              "fields": {
+                "trip_us": "$trip-us",
+                "resolution_us": "$resolution-us"
+              }
+            },
+            {
+              "ts_us": "$ts-us-2",
+              "mono_ns": "$mono-ns-2",
+              "start": "$page-identity",
+              "level": "error",
+              "event": "workbench.record.error",
+              "fields": {
+                "where": "settings account-id:agents",
+                "text": "소문자, 숫자, _ - 만 쓸 수 있다."
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": "$ts-us-2",
+              "mono_ns": "$mono-ns-2",
+              "start": "$page-identity",
+              "level": "error",
+              "event": "workbench.record.error",
+              "fields": {
+                "where": "settings account-id:agents",
+                "text": "이미 있는 식별자다."
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    }
+  ]
+}

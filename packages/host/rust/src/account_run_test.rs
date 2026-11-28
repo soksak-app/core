@@ -246,11 +246,25 @@ fn account_homes_are_listed_created_and_removed() {
 #[test]
 fn an_account_home_refuses_an_identifier_and_a_plugin() {
     let config = folder::Folder::new();
+    let accepted = folder::Folder::new();
+    for id in [
+        "work",
+        "9",
+        "_",
+        "-",
+        "work_2-b",
+        "a234567890123456789012345678901234567890",
+    ] {
+        create(accepted.path(), "plugin-x", id).unwrap();
+        remove(accepted.path(), "plugin-x", id).unwrap();
+    }
     for id in [
         "",
         "Account",
         "../x",
         "a/b",
+        "a.b",
+        "a b",
         "a2345678901234567890123456789012345678901",
     ] {
         let want = format!("account home {id} is not an account identifier");

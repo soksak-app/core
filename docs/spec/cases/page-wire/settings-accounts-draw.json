@@ -41,8 +41,8 @@
         "result": {
           "folder": "/Users/person/Library/Application Support/soksak/plugin-data/agents/accounts",
           "names": [
-            "account-1",
-            "account-2"
+            "work",
+            "personal"
           ]
         }
       }
@@ -91,7 +91,7 @@
           "name": "account-status",
           "args": [
             "claude",
-            "/Users/person/Library/Application Support/soksak/plugin-data/agents/accounts/account-1"
+            "/Users/person/Library/Application Support/soksak/plugin-data/agents/accounts/work"
           ]
         }
       }
@@ -153,7 +153,7 @@
           "name": "account-status",
           "args": [
             "codex",
-            "/Users/person/Library/Application Support/soksak/plugin-data/agents/accounts/account-2"
+            "/Users/person/Library/Application Support/soksak/plugin-data/agents/accounts/personal"
           ]
         }
       }

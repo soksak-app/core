@@ -486,8 +486,8 @@ function checkRowControls(where, rowControls) {
 const ORDER_SIDES = Object.freeze(["left", "right", "top", "bottom"]);
 const isSideOrder = (value) => Array.isArray(value) && value.length === ORDER_SIDES.length && ORDER_SIDES.every((side) => value.includes(side));
 
-/* The six commands of an AccountList, in the order of the roles add, rename, remove, login, login-cancel and logout (docs/spec/settings.md#controls). */
-const ACCOUNT_LIST_COMMANDS = 6;
+/* The five commands of an AccountList, in the order of the roles add, remove, login, login-cancel and logout (docs/spec/settings.md#controls). */
+const ACCOUNT_LIST_COMMANDS = 5;
 /* The three commands of a SetupStatus, in the order of the roles check, install and change (docs/spec/settings.md#controls). */
 const SETUP_STATUS_COMMANDS = 3;
 /* The one command of a BrowseHead, the role browse (docs/spec/settings.md#special-components). */
@@ -659,7 +659,7 @@ function checkSettingItem(where, item, core, declared) {
     if (!themed && !isSettingFolder(item.default)) throw new Error(`${where}: default must be an absolute path or a path that starts with ~/`);
   }
   if (item.component === "AccountList" && item.commands.length !== ACCOUNT_LIST_COMMANDS) {
-    throw new Error(`${where}: component AccountList needs the six commands add, rename, remove, login, login-cancel and logout`);
+    throw new Error(`${where}: component AccountList needs the five commands add, remove, login, login-cancel and logout`);
   }
   if (item.component === "SetupStatus" && item.commands.length !== SETUP_STATUS_COMMANDS) {
     throw new Error(`${where}: component SetupStatus needs the three commands check, install and change`);

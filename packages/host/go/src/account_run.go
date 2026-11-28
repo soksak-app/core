@@ -19,8 +19,8 @@ import (
 )
 
 var (
-	// accountIdentifier is the form of the identifier of an account home.
-	accountIdentifier = regexp.MustCompile(`^[a-z][a-z0-9-]{0,39}$`)
+	// accountIdentifier is the form of the identifier of an account home, which the person enters (docs/spec/plugins.md#accounts).
+	accountIdentifier = regexp.MustCompile(`^[a-z0-9_-]{1,40}$`)
 	// accountPluginIdentifier is the form of a plugin identifier, so the folder of a plugin never leaves the data folders.
 	accountPluginIdentifier = regexp.MustCompile(`^[a-z][a-z0-9-]*$`)
 )

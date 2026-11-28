@@ -118,12 +118,12 @@ func accountsShell(t *testing.T, host *accountsHost, records []map[string]any) *
 type accountsStatus struct {
 	Plugin   string `json:"plugin"`
 	Accounts []struct {
-		ID, Name, Kind string
-		Login          *bool
-		Until          *string
-		Usage          []map[string]any
-		Running        bool
-		Error          *string
+		ID, Kind string
+		Login    *bool
+		Until    *string
+		Usage    []map[string]any
+		Running  bool
+		Error    *string
 	} `json:"accounts"`
 }
 
@@ -145,9 +145,10 @@ func (f *shellFixture) accounts() *accountsStatus {
 
 // accountControl is a control of the settings card as core.settings-tab reports it.
 type accountControl struct {
-	Label   string
-	Value   *string
-	Command *struct {
+	Label    string
+	Value    *string
+	Disabled bool
+	Command  *struct {
 		Name   string
 		Params map[string]any
 	}
@@ -157,7 +158,7 @@ func (f *shellFixture) control(name string) []accountControl {
 	var found []accountControl
 	for _, control := range f.modal().Controls {
 		if control.Name == name {
-			item := accountControl{Label: control.Label, Value: control.Value}
+			item := accountControl{Label: control.Label, Value: control.Value, Disabled: control.Disabled}
 			if control.Command != nil {
 				item.Command = &struct {
 					Name   string
@@ -172,87 +173,129 @@ func (f *shellFixture) control(name string) []accountControl {
 
 func TestThePluginPageReadsTheAccountsAndDrawsTheirRows(t *testing.T) {
 	host := &accountsHost{runs: []accountAnswer{{stdout: loggedIn}, {code: 1, stderr: "codex: command not found\n"}, {stdout: "not json"}, {stdout: loggedOut}}}
-	f := accountsShell(t, host, []map[string]any{{"id": "account-1", "name": "업무", "kind": "claude"}, {"id": "account-2", "name": "개인", "kind": "codex"}})
+	f := accountsShell(t, host, []map[string]any{{"id": "work", "kind": "claude"}, {"id": "personal", "kind": "codex"}})
 	if f.status("core.accounts") != "null" {
 		t.Fatalf("core.accounts before a page shows: %s", f.status("core.accounts"))
 	}
 	f.click("core.chrome.settings", "")
 	f.run("core.settings-tab.nav", map[string]any{"page": "installed"})
 	f.shell.Registry().RunLater("core.settings-tab.plugin", json.RawMessage(`{"plugin":"agents"}`), func(any, error) {})
-	if records := f.shownRecords(); len(records) != 1 || records[0] != (shownRecord{"settings agents", "account 개인: account-status exited with 1: codex: command not found"}) {
+	if records := f.shownRecords(); len(records) != 1 || records[0] != (shownRecord{"settings agents", "account personal: account-status exited with 1: codex: command not found"}) {
 		t.Fatalf("the failed status run shows %+v", records)
 	}
 	f.settle()
 	if len(host.sent) != 2 || host.sent[0]["name"] != "account-status" ||
-		!reflect.DeepEqual(host.sent[0]["args"], []any{"claude", accountsFolder + "/account-1"}) || host.sent[0]["run"] != float64(1) {
+		!reflect.DeepEqual(host.sent[0]["args"], []any{"claude", accountsFolder + "/work"}) || host.sent[0]["run"] != float64(1) {
 		t.Fatalf("the page sent %v", host.sent)
 	}
+	// The accounts stand in the order of their records, which is the order in which they were added.
 	status := f.accounts()
-	if status.Plugin != "agents" || len(status.Accounts) != 2 || status.Accounts[0].Name != "개인" || status.Accounts[0].Login != nil ||
-		status.Accounts[1].Name != "업무" || status.Accounts[1].Login == nil || !*status.Accounts[1].Login {
+	if status.Plugin != "agents" || len(status.Accounts) != 2 || status.Accounts[0].ID != "work" || status.Accounts[0].Login == nil || !*status.Accounts[0].Login ||
+		status.Accounts[1].ID != "personal" || status.Accounts[1].Login != nil {
 		t.Fatalf("core.accounts %+v", status)
 	}
 	rows := f.control("core.settings-tab.account")
-	if len(rows) != 2 || rows[1].Label != "업무 claude 로그인됨2026-12-01T09:00:00+09:00까지5시간 42% · 2026-11-26T15:00:00+09:00 초기화로그아웃이름 변경업무 계정 제거" ||
-		rows[0].Label != "개인 codex -account 개인: account-status exited with 1: codex: command not found이름 변경개인 계정 제거" {
+	if len(rows) != 2 || rows[0].Label != "work claude 로그인됨2026-12-01T09:00:00+09:00까지5시간 42% · 2026-11-26T15:00:00+09:00 초기화로그아웃work 계정 제거" ||
+		rows[1].Label != "personal codex -account personal: account-status exited with 1: codex: command not foundpersonal 계정 제거" {
 		t.Fatalf("rows %q", []string{rows[0].Label, rows[1].Label})
 	}
+	// An account has no rename: its identifier is its name.
+	for _, name := range []string{"core.settings-tab.account-edit", "core.settings-tab.account-edit-name", "core.settings-tab.account-save", "core.settings-tab.account-edit-cancel", "core.settings-tab.account-name"} {
+		if len(f.control(name)) != 0 {
+			t.Fatalf("the page draws %s", name)
+		}
+	}
+	if err := f.finish("core.settings-tab.account-edit", map[string]any{"plugin": "agents", "id": "work"}); err == nil {
+		t.Fatal("core.settings-tab.account-edit ran")
+	}
 	if logout := f.control("core.settings-tab.account-logout"); len(logout) != 1 ||
-		!reflect.DeepEqual(logout[0].Command.Params, map[string]any{"plugin": "agents", "id": "account-1"}) {
+		!reflect.DeepEqual(logout[0].Command.Params, map[string]any{"plugin": "agents", "id": "work"}) {
 		t.Fatalf("logout %+v", logout)
 	}
 	if add := f.control("core.settings-tab.account-add"); len(add) != 1 ||
-		!reflect.DeepEqual(add[0].Command.Params, map[string]any{"plugin": "agents", "name": "", "kind": "claude"}) {
+		!reflect.DeepEqual(add[0].Command.Params, map[string]any{"plugin": "agents", "id": "", "kind": "claude"}) {
 		t.Fatalf("add %+v", add)
 	}
-	f.run("core.settings-tab.account-name", map[string]any{"plugin": "agents", "name": "새 업무"})
+	if field := f.control("core.settings-tab.account-id"); len(field) != 1 || field[0].Label != "새 계정 식별자" {
+		t.Fatalf("the identifier field %+v", field)
+	}
+	f.run("core.settings-tab.account-id", map[string]any{"plugin": "agents", "id": "new_1"})
 	f.run("core.settings-tab.account-kind", map[string]any{"plugin": "agents", "kind": "codex"})
-	if add := f.control("core.settings-tab.account-add"); !reflect.DeepEqual(add[0].Command.Params, map[string]any{"plugin": "agents", "name": "새 업무", "kind": "codex"}) {
+	if add := f.control("core.settings-tab.account-add"); !reflect.DeepEqual(add[0].Command.Params, map[string]any{"plugin": "agents", "id": "new_1", "kind": "codex"}) {
 		t.Fatalf("add after the fields %+v", add[0].Command.Params)
 	}
 	if err := f.finish("core.settings-tab.account-kind", map[string]any{"plugin": "agents", "kind": "gemini"}); err == nil || !strings.Contains(err.Error(), "account kind gemini is not declared by agents") {
 		t.Fatalf("an undeclared kind answered %v", err)
 	}
-	f.run("core.settings-tab.account-edit", map[string]any{"plugin": "agents", "id": "account-1"})
-	if field := f.control("core.settings-tab.account-edit-name"); len(field) != 1 || *field[0].Value != "업무" {
-		t.Fatalf("the edit field %+v", field)
-	}
-	f.run("core.settings-tab.account-edit-name", map[string]any{"plugin": "agents", "name": "회사"})
-	if save := f.control("core.settings-tab.account-save"); len(save) != 1 ||
-		!reflect.DeepEqual(save[0].Command.Params, map[string]any{"plugin": "agents", "id": "account-1", "name": "회사"}) {
-		t.Fatalf("save %+v", save)
-	}
-	f.run("core.settings-tab.account-edit", map[string]any{"plugin": "agents", "id": nil})
-	if len(f.control("core.settings-tab.account-save")) != 0 {
-		t.Fatal("the edit did not end")
-	}
+	f.run("core.settings-tab.account-id", map[string]any{"plugin": "agents", "id": ""})
 	f.audit()
 
 	f.shell.Event("window-active", nil)
-	if records := f.shownRecords(); len(records) != 1 || records[0] != (shownRecord{"settings agents", "account 업무: account-status printed no JSON"}) {
+	if records := f.shownRecords(); len(records) != 1 || records[0] != (shownRecord{"settings agents", "account work: account-status printed no JSON"}) {
 		t.Fatalf("the second failed status run shows %+v", records)
 	}
 	f.settle()
-	if status := f.accounts(); status.Accounts[0].Login == nil || *status.Accounts[0].Login || !*status.Accounts[1].Login {
+	if status := f.accounts(); !*status.Accounts[0].Login || status.Accounts[1].Login == nil || *status.Accounts[1].Login {
 		t.Fatalf("core.accounts after window-active %+v", status)
 	}
 	f.run("core.settings-tab.plugin", map[string]any{"plugin": nil})
 	if f.status("core.accounts") != "null" {
 		t.Fatal("core.accounts of the plugin list")
 	}
-	if err := f.finish("core.settings-tab.account-name", map[string]any{"plugin": "agents", "name": "a"}); err == nil || !strings.Contains(err.Error(), "no page of a plugin with accounts shows") {
+	if err := f.finish("core.settings-tab.account-id", map[string]any{"plugin": "agents", "id": "a"}); err == nil || !strings.Contains(err.Error(), "no page of a plugin with accounts shows") {
 		t.Fatalf("a field command of the list answered %v", err)
 	}
 }
 
+func TestTheNewAccountIdentifierShowsTheErrorOfAnIdentifierOutsideTheFormOrHeldByAnAccount(t *testing.T) {
+	host := &accountsHost{runs: []accountAnswer{{stdout: loggedOut}}}
+	f := accountsShell(t, host, []map[string]any{{"id": "work", "kind": "claude"}})
+	f.click("core.chrome.settings", "")
+	f.run("core.settings-tab.nav", map[string]any{"page": "installed"})
+	f.run("core.settings-tab.plugin", map[string]any{"plugin": "agents"})
+	f.settle()
+	var records []shownRecord
+	for _, entered := range []struct{ id, text string }{{"Bad", "소문자, 숫자, _ - 만 쓸 수 있다."}, {"a b", "소문자, 숫자, _ - 만 쓸 수 있다."}, {"work", "이미 있는 식별자다."}, {"new_1", ""}, {"", ""}} {
+		// The error line is recorded through the error display, so the run is read with its records.
+		var ran error
+		f.shell.Registry().RunLater("core.settings-tab.account-id", json.RawMessage(`{"plugin":"agents","id":"`+entered.id+`"}`), func(_ any, err error) { ran = err })
+		records = append(records, f.shownRecords()...)
+		if ran != nil {
+			t.Fatalf("core.settings-tab.account-id %q answered %v", entered.id, ran)
+		}
+		add := f.control("core.settings-tab.account-add")
+		if len(add) != 1 || add[0].Command.Params["id"] != entered.id || add[0].Disabled != (entered.id == "" || entered.text != "") {
+			t.Fatalf("add for %q: %+v", entered.id, add)
+		}
+		line, shown := exposedNode(f.tester.ElementTree(), "core.settings-tab.text-error", "account-id:agents")
+		if entered.text == "" {
+			if shown {
+				t.Fatalf("the identifier %q shows the error line %+v", entered.id, line)
+			}
+			continue
+		}
+		if !shown || !strings.Contains(line.Label, entered.text) {
+			t.Fatalf("the identifier %q shows the error line %+v, want %s", entered.id, line, entered.text)
+		}
+	}
+	if !slices.Contains(records, shownRecord{"settings account-id:agents", "소문자, 숫자, _ - 만 쓸 수 있다."}) ||
+		!slices.Contains(records, shownRecord{"settings account-id:agents", "이미 있는 식별자다."}) {
+		t.Fatalf("the error display recorded %+v", records)
+	}
+}
+
 func TestAnAccountIsAddedLoggedInCancelledLoggedOutAndRemoved(t *testing.T) {
-	host := &accountsHost{names: []string{"account-1"}, cancel: make(chan struct{}),
+	host := &accountsHost{names: []string{"work"}, cancel: make(chan struct{}),
 		runs: []accountAnswer{{stdout: loggedOut}, {stdout: loggedOut}, {held: true}, {}, {stdout: loggedIn}, {}, {stdout: loggedOut}}}
 	f := accountsShell(t, host, []map[string]any{})
-	if answer := f.answerText("core.accounts.add", map[string]any{"plugin": "agents", "name": "업무", "kind": "claude"}); answer != `{"id":"account-2"}` {
+	// A folder of accounts/ that no record holds may keep the login of a removed account, so its identifier is used.
+	if err := f.finish("core.accounts.add", map[string]any{"plugin": "agents", "id": "work", "kind": "claude"}); err == nil || err.Error() != "이미 있는 식별자다." {
+		t.Fatalf("an add of the identifier of a home answered %v", err)
+	}
+	if answer := f.answerText("core.accounts.add", map[string]any{"plugin": "agents", "id": "personal", "kind": "claude"}); answer != `{"id":"personal"}` {
 		t.Fatalf("add answered %s", answer)
 	}
-	if !slices.Equal(host.homes, []string{`{"id":"account-2","plugin":"agents"}`}) {
+	if !slices.Equal(host.homes, []string{`{"id":"personal","plugin":"agents"}`}) {
 		t.Fatalf("homes %q", host.homes)
 	}
 	stored := f.host.pluginData["agents"]["accounts"]
@@ -264,7 +307,7 @@ func TestAnAccountIsAddedLoggedInCancelledLoggedOutAndRemoved(t *testing.T) {
 	if err := json.Unmarshal(encoded, &got); err != nil {
 		t.Fatal(err)
 	}
-	want := map[string]any{"format": float64(1), "value": []any{map[string]any{"id": "account-2", "name": "업무", "kind": "claude"}}}
+	want := map[string]any{"format": float64(1), "value": []any{map[string]any{"id": "personal", "kind": "claude"}}}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("stored %s", encoded)
 	}
@@ -276,11 +319,11 @@ func TestAnAccountIsAddedLoggedInCancelledLoggedOutAndRemoved(t *testing.T) {
 	// The login holds its run until its cancel, so the steps below run without settling the pending calls.
 	var login error
 	answered := false
-	f.shell.Registry().RunLater("core.accounts.login", json.RawMessage(`{"plugin":"agents","id":"account-2"}`), func(_ any, err error) { answered, login = true, err })
+	f.shell.Registry().RunLater("core.accounts.login", json.RawMessage(`{"plugin":"agents","id":"personal"}`), func(_ any, err error) { answered, login = true, err })
 	for _, name := range []string{"core.accounts.login", "core.accounts.logout", "core.accounts.remove"} {
 		var refused error
-		f.shell.Registry().RunLater(name, json.RawMessage(`{"plugin":"agents","id":"account-2"}`), func(_ any, err error) { refused = err })
-		if refused == nil || refused.Error() != "the login of account 업무 is running" {
+		f.shell.Registry().RunLater(name, json.RawMessage(`{"plugin":"agents","id":"personal"}`), func(_ any, err error) { refused = err })
+		if refused == nil || refused.Error() != "the login of account personal is running" {
 			t.Fatalf("%s while the login runs answered %v", name, refused)
 		}
 	}
@@ -293,10 +336,10 @@ func TestAnAccountIsAddedLoggedInCancelledLoggedOutAndRemoved(t *testing.T) {
 		t.Fatal("the running login has no 취소 button")
 	}
 	if cancel := f.control("core.settings-tab.account-login-cancel"); len(cancel) != 1 ||
-		!reflect.DeepEqual(cancel[0].Command.Params, map[string]any{"plugin": "agents", "id": "account-2"}) {
+		!reflect.DeepEqual(cancel[0].Command.Params, map[string]any{"plugin": "agents", "id": "personal"}) {
 		t.Fatalf("cancel %+v", cancel)
 	}
-	f.shell.Registry().RunLater("core.accounts.login-cancel", json.RawMessage(`{"plugin":"agents","id":"account-2"}`), func(any, error) {})
+	f.shell.Registry().RunLater("core.accounts.login-cancel", json.RawMessage(`{"plugin":"agents","id":"personal"}`), func(any, error) {})
 	f.settle()
 	if !answered || login != nil {
 		t.Fatalf("the cancelled login answered %v, %v", answered, login)
@@ -305,18 +348,18 @@ func TestAnAccountIsAddedLoggedInCancelledLoggedOutAndRemoved(t *testing.T) {
 	if !slices.Equal(host.cancelled, []string{`{"plugin":"agents","run":3}`}) {
 		t.Fatalf("cancelled %q", host.cancelled)
 	}
-	f.run("core.accounts.login", map[string]any{"plugin": "agents", "id": "account-2"})
+	f.run("core.accounts.login", map[string]any{"plugin": "agents", "id": "personal"})
 	f.settle()
 	if status := f.accounts(); status.Accounts[0].Login == nil || !*status.Accounts[0].Login {
 		t.Fatalf("the finished login read no status: %+v", status)
 	}
-	f.run("core.accounts.logout", map[string]any{"plugin": "agents", "id": "account-2"})
+	f.run("core.accounts.logout", map[string]any{"plugin": "agents", "id": "personal"})
 	f.settle()
 	if status := f.accounts(); status.Accounts[0].Login == nil || *status.Accounts[0].Login {
 		t.Fatalf("the logout read no status: %+v", status)
 	}
-	f.run("core.accounts.remove", map[string]any{"plugin": "agents", "id": "account-2"})
-	if !slices.Equal(host.removed, []string{`{"id":"account-2","plugin":"agents"}`}) {
+	f.run("core.accounts.remove", map[string]any{"plugin": "agents", "id": "personal"})
+	if !slices.Equal(host.removed, []string{`{"id":"personal","plugin":"agents"}`}) {
 		t.Fatalf("removed %q", host.removed)
 	}
 	if len(host.runs) != 0 {
@@ -326,41 +369,45 @@ func TestAnAccountIsAddedLoggedInCancelledLoggedOutAndRemoved(t *testing.T) {
 
 func TestTheAccountCommandsRefuseWhatTheContractRefuses(t *testing.T) {
 	host := &accountsHost{}
-	f := accountsShell(t, host, []map[string]any{{"id": "account-1", "name": "업무", "kind": "claude"}})
+	f := accountsShell(t, host, []map[string]any{{"id": "work", "kind": "claude"}})
 	for _, refusal := range []struct {
 		name   string
 		params map[string]any
 		text   string
 	}{
-		{"core.accounts.add", map[string]any{"plugin": "acme", "name": "a", "kind": "claude"}, "plugin acme declares no accounts"},
-		{"core.accounts.add", map[string]any{"plugin": "agents", "name": "", "kind": "claude"}, "account name must be 1 to 40 characters without a control character"},
-		{"core.accounts.add", map[string]any{"plugin": "agents", "name": strings.Repeat("가", 41), "kind": "claude"}, "account name must be 1 to 40 characters without a control character"},
-		{"core.accounts.add", map[string]any{"plugin": "agents", "name": "a\nb", "kind": "claude"}, "account name must be 1 to 40 characters without a control character"},
-		{"core.accounts.add", map[string]any{"plugin": "agents", "name": "업무", "kind": "claude"}, "account name 업무 is already used"},
-		{"core.accounts.add", map[string]any{"plugin": "agents", "name": "a", "kind": "gemini"}, "account kind gemini is not declared by agents"},
-		{"core.accounts.rename", map[string]any{"plugin": "agents", "id": "account-9", "name": "a"}, "account account-9 is not defined"},
-		{"core.accounts.remove", map[string]any{"plugin": "agents", "id": "account-9"}, "account account-9 is not defined"},
-		{"core.accounts.login-cancel", map[string]any{"plugin": "agents", "id": "account-1"}, "no login of account 업무 is running"},
+		{"core.accounts.add", map[string]any{"plugin": "acme", "id": "a", "kind": "claude"}, "plugin acme declares no accounts"},
+		{"core.accounts.add", map[string]any{"plugin": "agents", "id": "", "kind": "claude"}, "소문자, 숫자, _ - 만 쓸 수 있다."},
+		{"core.accounts.add", map[string]any{"plugin": "agents", "id": strings.Repeat("a", 41), "kind": "claude"}, "소문자, 숫자, _ - 만 쓸 수 있다."},
+		{"core.accounts.add", map[string]any{"plugin": "agents", "id": "Work", "kind": "claude"}, "소문자, 숫자, _ - 만 쓸 수 있다."},
+		{"core.accounts.add", map[string]any{"plugin": "agents", "id": "업무", "kind": "claude"}, "소문자, 숫자, _ - 만 쓸 수 있다."},
+		{"core.accounts.add", map[string]any{"plugin": "agents", "id": "a b", "kind": "claude"}, "소문자, 숫자, _ - 만 쓸 수 있다."},
+		{"core.accounts.add", map[string]any{"plugin": "agents", "id": "work", "kind": "claude"}, "이미 있는 식별자다."},
+		{"core.accounts.add", map[string]any{"plugin": "agents", "id": "a", "kind": "gemini"}, "account kind gemini is not declared by agents"},
+		{"core.accounts.remove", map[string]any{"plugin": "agents", "id": "other"}, "account other is not defined"},
+		{"core.accounts.login-cancel", map[string]any{"plugin": "agents", "id": "work"}, "no login of account work is running"},
 	} {
 		if err := f.finish(refusal.name, refusal.params); err == nil || err.Error() != refusal.text {
 			t.Errorf("%s %v answered %v, want %s", refusal.name, refusal.params, err, refusal.text)
 		}
 	}
+	if err := f.finish("core.accounts.rename", map[string]any{"plugin": "agents", "id": "work", "name": "x"}); err == nil {
+		t.Error("core.accounts.rename ran")
+	}
 	for _, records := range []struct {
 		value  any
 		reason string
 	}{
-		{[]any{map[string]any{"id": "account-1", "name": "a"}}, "record 0 must be {id, name, kind}"},
-		{[]any{map[string]any{"id": "Account", "name": "a", "kind": "claude"}}, `record 0 id "Account" is not an account identifier`},
-		{[]any{map[string]any{"id": "account-1", "name": "", "kind": "claude"}}, "record 0 name must be 1 to 40 characters without a control character"},
-		{[]any{map[string]any{"id": "account-1", "name": "a", "kind": "gemini"}}, `record 0 kind "gemini" is not declared`},
-		{[]any{map[string]any{"id": "account-1", "name": "a", "kind": "claude"}, map[string]any{"id": "account-1", "name": "b", "kind": "claude"}}, "id account-1 repeats"},
-		{[]any{map[string]any{"id": "account-1", "name": "a", "kind": "claude"}, map[string]any{"id": "account-2", "name": "a", "kind": "codex"}}, "name a repeats"},
+		{[]any{map[string]any{"id": "work"}}, "record 0 must be {id, kind}"},
+		{[]any{map[string]any{"id": "work", "name": "업무", "kind": "claude"}}, "record 0 must be {id, kind}"},
+		{[]any{map[string]any{"id": "Work", "kind": "claude"}}, `record 0 id "Work" is not an account identifier`},
+		{[]any{map[string]any{"id": strings.Repeat("a", 41), "kind": "claude"}}, `record 0 id "` + strings.Repeat("a", 41) + `" is not an account identifier`},
+		{[]any{map[string]any{"id": "work", "kind": "gemini"}}, `record 0 kind "gemini" is not declared`},
+		{[]any{map[string]any{"id": "work", "kind": "claude"}, map[string]any{"id": "work", "kind": "codex"}}, "id work repeats"},
 	} {
 		f.host.pluginData["agents"]["accounts"] = map[string]any{"format": 1, "value": records.value}
 		f.shell.Event("workspace-changed", nil)
 		f.settle()
-		if err := f.finish("core.accounts.rename", map[string]any{"plugin": "agents", "id": "account-1", "name": "x"}); err == nil || err.Error() != "plugin agents data accounts: "+records.reason {
+		if err := f.finish("core.accounts.remove", map[string]any{"plugin": "agents", "id": "work"}); err == nil || err.Error() != "plugin agents data accounts: "+records.reason {
 			t.Errorf("records %v answered %v", records.value, err)
 		}
 	}

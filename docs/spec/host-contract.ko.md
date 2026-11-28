@@ -1703,7 +1703,7 @@ fn invalid_json_closes_connection() {
 | `account.run.window-close-ends-the-run` | 창의 끝은 열린 account run을 각각 결과 `window-closed`로 끝내고, surface의 끝은 어느 것도 끝내지 않는다. | all |
 | `account.home.lists-the-folders` | `accountHomes`는 plugin data folder의 `accounts/` 절대 경로와 그 안 folder 이름을 byte 순서로 답하며, `accounts/`가 없으면 이름이 없다. | all |
 | `account.home.creates-a-private-folder` | `accountHomeCreate`는 `accounts/<id>`를 mode 0700으로 만들고, `accountHomeRemove`는 그것을 내용과 함께 지우며 없으면 아무것도 바꾸지 않는다. | all |
-| `account.home.refuses-an-identifier` | `id`가 `^[a-z][a-z0-9-]{0,39}$`에 맞지 않는 account home은 `account home <id> is not an account identifier`로, plugin 식별자가 아닌 `plugin`은 `account home: plugin <plugin> is not a plugin identifier`로 거부된다. | all |
+| `account.home.refuses-an-identifier` | `id`가 `^[a-z0-9_-]{1,40}$`에 맞는 account home은 만들어지고 지워지며, 맞지 않는 account home은 `account home <id> is not an account identifier`로, plugin 식별자가 아닌 `plugin`은 `account home: plugin <plugin> is not a plugin identifier`로 거부된다. | all |
 | `sidecars.environment.start-records-the-sok-folder` | 설치된 sidecar의 sidecar channel의 시작은 level `info`의 event `host.sidecar.path` 하나를 기록하고, 그 `folder`는 host 실행 파일의 폴더이며 `sok`은 그 폴더의 `sok`이다. | all |
 | `diagnostics.motion.sets-the-override-and-publishes-it` | `reduce`가 true인 `diagnostics.motion`은 창의 동작 줄이기 재정의를 true로 정하고, 마지막 이벤트로 `reduce`가 true인 `motion` 이벤트를 창에 게시하며, `reduce`가 null이면 재정의를 플랫폼 값으로 되돌린다. | all |
 | `diagnostics.motion.refuses-other-values` | `diagnostics.motion`은 불리언도 null도 아닌 `reduce`와 `reduce`가 없는 요청을 `reduce must be a boolean or null` 오류로 거부하고, 재정의를 바꾸지 않는다. | all |

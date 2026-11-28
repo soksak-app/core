@@ -16,7 +16,7 @@ const ctx = await startSettingsTab(null, {
     const { installEnvironment } = await import("../environment.js");
     const { configureData } = await import("../plugin-data.js");
     const entries = { agents: { accounts: { format: 1, value: [
-      { id: "account-1", name: "업무", kind: "claude" }, { id: "account-2", name: "개인", kind: "codex" },
+      { id: "work", kind: "claude" }, { id: "personal", kind: "codex" },
     ] } } };
     configureData({ data: { get: () => ({}), set: async () => {}, plugin: { get: (plugin) => entries[plugin] ?? {}, put: async () => true } } });
     const refused = installEnvironment({
@@ -48,11 +48,11 @@ test("a failed status run shows its text as the error of its account row in the 
   await ctx.run("core.settings-tab.plugin", { plugin: "agents" });
   await settled();
   await settled();
-  const text = "account 개인: account-status exited with 1: codex: command not found";
+  const text = "account personal: account-status exited with 1: codex: command not found";
   const rows = [...document.querySelectorAll('[data-expose="core.settings-tab.account"]')];
-  assert.deepEqual(rows.map((row) => row.dataset.account), ["account-2", "account-1"]);
-  assert.equal(rows[0].querySelector(".set-help--err")?.textContent, text, "the row of the failed account shows no error");
-  assert.equal(rows[1].querySelector(".set-help--err"), null, "the row of the account that read its state shows an error");
+  assert.deepEqual(rows.map((row) => row.dataset.account), ["work", "personal"]);
+  assert.equal(rows[1].querySelector(".set-help--err")?.textContent, text, "the row of the failed account shows no error");
+  assert.equal(rows[0].querySelector(".set-help--err"), null, "the row of the account that read its state shows an error");
   assert.deepEqual(shown, [], "the row draws the error in the inline form, and no toast is shown for it");
   wire.finish();
 });

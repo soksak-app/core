@@ -5,8 +5,8 @@
   "reason": "The account programs belong to a plugin that the Go producer does not install; the workbench test accounts.test.mjs replays this case.",
   "steps": [
     {"call":{"name":"accountHomes","payload":{"plugin":"agents"}}},
-    {"reply":{"result":{"folder":"/Users/person/Library/Application Support/soksak/plugin-data/agents/accounts","names":["account-1"]}}},
-    {"call":{"name":"accountRun","payload":{"plugin":"agents","programs":{"account-status":{"program":"plugin:bin/account.mjs","args":[{"pattern":"[a-z]+"},{"pattern":"/.+"}]},"account-login":{"program":"plugin:bin/account.mjs","args":[{"pattern":"[a-z]+"},{"pattern":"/.+"}]},"account-logout":{"program":"plugin:bin/account.mjs","args":[{"pattern":"[a-z]+"},{"pattern":"/.+"}]}},"run":1,"name":"account-logout","args":["claude","/Users/person/Library/Application Support/soksak/plugin-data/agents/accounts/account-1"]}}},
+    {"reply":{"result":{"folder":"/Users/person/Library/Application Support/soksak/plugin-data/agents/accounts","names":["work"]}}},
+    {"call":{"name":"accountRun","payload":{"plugin":"agents","programs":{"account-status":{"program":"plugin:bin/account.mjs","args":[{"pattern":"[a-z]+"},{"pattern":"/.+"}]},"account-login":{"program":"plugin:bin/account.mjs","args":[{"pattern":"[a-z]+"},{"pattern":"/.+"}]},"account-logout":{"program":"plugin:bin/account.mjs","args":[{"pattern":"[a-z]+"},{"pattern":"/.+"}]}},"run":1,"name":"account-logout","args":["claude","/Users/person/Library/Application Support/soksak/plugin-data/agents/accounts/work"]}}},
     {"reply":{"result":{"code":1,"stdout":"","stderr":"logout refused\n","truncated":{"stdout":false,"stderr":false}}}}
   ]
 }
