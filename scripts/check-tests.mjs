@@ -644,6 +644,17 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1230-2-1",
+    implementation: [
+      { file: "e2e/fixtures/sidecars/grantprobe/package.json", symbol: "\"build\": \"GOWORK=off go build -o bin/sok-grantprobe .\"" },
+    ],
+    tests: [
+      { file: "scripts/test/fixture-registry.test.mjs", id: "the build script of each Go fixture sidecar outside go.work builds the executable that its sidecar.json declares" },
+    ],
+    expected: "The build script of a Go fixture sidecar outside go.work builds its declared executable inside this repository.",
+    levels: ["unit"],
+  },
+  {
     id: "F1428",
     implementation: [
       { file: "packages/plugin-api/wire-case.js", symbol: "createWire requires the shape member logActions" },

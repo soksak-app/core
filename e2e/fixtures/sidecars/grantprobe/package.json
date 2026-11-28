@@ -8,6 +8,6 @@
   "os": ["darwin"],
   "files": ["sidecar.json", "bin"],
   "scripts": {
-    "build": "go build -o bin/sok-grantprobe ."
+    "build": "GOWORK=off go build -o bin/sok-grantprobe ."
   }
 }

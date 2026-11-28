@@ -86,6 +86,20 @@ test("the sources of the fixture registry are exactly the plugin folders and sid
   assert.deepEqual(fixtureSources(), { plugins, sidecars: folders("sidecars/**/sidecar.json") });
 });
 
+// A fixture sidecar that is a Go module outside go.work is built by its own build script, which make build-fixture-registry runs in the
+// folder of the sidecar; inside this repository the go command then reads go.work and refuses a module that the workspace does not list.
+test("the build script of each Go fixture sidecar outside go.work builds the executable that its sidecar.json declares", { timeout: 300000 }, () => {
+  const goWork = readFileSync(join(FIXTURES, "..", "..", "go.work"), "utf8");
+  const goSidecars = fixtureSources().sidecars.filter((dir) => existsSync(join(dir, "go.mod")) && !goWork.includes(`./${relative(join(FIXTURES, "..", ".."), dir)}`));
+  assert.ok(goSidecars.length > 0, "e2e/fixtures/sidecars holds no Go module");
+  for (const dir of goSidecars) {
+    const run = spawnSync("pnpm", ["--dir", dir, "run", "build"], { encoding: "utf8" });
+    assert.equal(run.status, 0, `${relative(FIXTURES, dir)}: the build script failed: ${run.stderr.trim()}`);
+    const { executable } = JSON.parse(readFileSync(join(dir, "sidecar.json"), "utf8"));
+    assert.ok(existsSync(join(dir, executable)), `${relative(FIXTURES, dir)}: the build made no ${executable}`);
+  }
+});
+
 test("the package.json of each fixture plugin has the description of 1 to 200 characters that a registry entry requires", { timeout: 5000 }, () => {
   // docs/spec/installation.md#registry-index: the registry entry takes its description from package.json, and sok registry build
   // rejects one outside 1 to 200 Unicode code points.
