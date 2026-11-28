@@ -170,14 +170,13 @@ grant 요청은 watch, snapshot, 선택 같은 상태를 갖지 않는다. 그�
 
 | 거부 | 발생 위치 | 문구 |
 | --- | --- | --- |
-| `grant`의 설정 키가 plugin의 `grants`에 없다 | host, 전송 전 | `plugin <id> grant <키>: not declared` |
+| `grant`의 설정 키가 그 요청이 이름 댄 sidecar에 대해 plugin의 `grants`에 없다 | host, 전송 전 | `plugin <id> grant <키>: not declared` |
 | 설정이 없거나 비어 있다 | host | `plugin <id> grant <키>: folder is not set` |
 | 값이 절대 경로도 `~/`로 시작하는 경로도 아니다(`~user/` 포함) | host | `plugin <id> grant <키>: <값> is not an absolute path` |
 | 값이 2048자보다 길다([settings](settings.ko.md)) | host | `plugin <id> grant <키>: folder value is longer than 2048 characters` |
 | 폴더가 없거나 디렉터리가 아니다 | host | `plugin <id> grant <키>: <경로> is not a directory` |
-| 폴더의 실제 경로가 home 폴더, 파일 시스템 root, 설정 디렉터리, plugin 데이터 폴더이거나 그 안에 있다 | host | `plugin <id> grant <키>: <경로> is not grantable` |
+| 폴더의 실제 경로가 파일 시스템 root 또는 home 폴더이거나, 설정 디렉터리이거나 그 안에 있다(plugin 데이터 폴더는 그 안에 있다). home 폴더 안의 폴더는 grant할 수 있다 | host | `plugin <id> grant <키>: <경로> is not grantable` |
 | 작업이 쓰거나, 만들거나, watch하거나, 상태를 유지한다 | sidecar, grant 요청에 대해 | `grant request refuses operation <작업>` |
-| 작업이 `readBytes`이고 파일이 32 MiB보다 크다 | host, 전송 전 파일 크기로 판단 | `plugin <id> grant <키>: <경로> is larger than 32 MiB` |
 | `readBytes` 또는 `writeBytes` 요청의 파일이 32 MiB보다 크다 | sidecar | `file is <size> bytes, above the 33554432-byte limit: <path>` |
 | 경로가 `..` 또는 대상이 폴더 밖인 symlink로 폴더를 벗어난다 | sidecar | `path leaves the root` |
 | 직계 항목이 10000개를 넘는 폴더, 모든 `list` 요청 | sidecar | `list has more than 10000 entries` |

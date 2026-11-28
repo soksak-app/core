@@ -1,0 +1,109 @@
+package host
+
+// The folder of a folder grant request (docs/spec/sidecars.md#requests): the host names the folder of the setting that the request
+// names and refuses the grant with the texts of the refusal table, before the sidecar receives the request.
+
+import (
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+	"unicode/utf8"
+)
+
+// maxGrantValueLength is the longest folder value of a setting in characters (docs/spec/settings.md).
+const maxGrantValueLength = 2048
+
+// resolveGrantFolder returns the real path of the folder that the grant of plugin names for sidecar with the setting key. The
+// value of the setting is stored as <plugin>.<key> in the common settings of configDir. A grant that is not declared, a folder that
+// is not set, is not an absolute path, is longer than the limit, is not a directory, or is not grantable is refused.
+func resolveGrantFolder(configDir, plugin, sidecar, key string) (string, error) {
+	grants, err := InstalledGrants(configDir)
+	if err != nil {
+		return "", err
+	}
+	declared := false
+	for _, entry := range grants {
+		if entry.Plugin != plugin {
+			continue
+		}
+		if entry.Error != "" {
+			return "", errors.New(entry.Error)
+		}
+		for _, grant := range entry.Grants {
+			if grant.Sidecar == sidecar && grant.Setting == key {
+				declared = true
+			}
+		}
+	}
+	if !declared {
+		return "", fmt.Errorf("plugin %s grant %s: not declared", plugin, key)
+	}
+	settings, err := commonSettings(filepath.Join(configDir, "settings.json"))
+	if err != nil {
+		return "", err
+	}
+	value, has := settings[plugin+"."+key]
+	if !has || value == nil || value == "" {
+		return "", fmt.Errorf("plugin %s grant %s: folder is not set", plugin, key)
+	}
+	text, ok := value.(string)
+	if !ok {
+		return "", fmt.Errorf("plugin %s grant %s: %v is not an absolute path", plugin, key, value)
+	}
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return "", err
+	}
+	var path string
+	switch {
+	case strings.HasPrefix(text, "~/"):
+		path = filepath.Join(home, text[2:])
+	case filepath.IsAbs(text):
+		path = text
+	default:
+		return "", fmt.Errorf("plugin %s grant %s: %s is not an absolute path", plugin, key, text)
+	}
+	if utf8.RuneCountInString(text) > maxGrantValueLength {
+		return "", fmt.Errorf("plugin %s grant %s: folder value is longer than %d characters", plugin, key, maxGrantValueLength)
+	}
+	path = filepath.Clean(path)
+	real, err := filepath.EvalSymlinks(path)
+	if err != nil {
+		return "", fmt.Errorf("plugin %s grant %s: %s is not a directory", plugin, key, path)
+	}
+	info, err := os.Stat(real)
+	if err != nil {
+		return "", err
+	}
+	if !info.IsDir() {
+		return "", fmt.Errorf("plugin %s grant %s: %s is not a directory", plugin, key, path)
+	}
+	grantable, err := grantableFolder(real, configDir, home)
+	if err != nil {
+		return "", err
+	}
+	if !grantable {
+		return "", fmt.Errorf("plugin %s grant %s: %s is not grantable", plugin, key, path)
+	}
+	return real, nil
+}
+
+// grantableFolder reports whether the real path of a granted folder is outside the folders that the host keeps: the filesystem
+// root, the home folder itself, and the configuration folder with the plugin data folders inside it. A folder inside the home
+// folder is grantable, as the default value of a folder setting is a folder of the home folder.
+func grantableFolder(real, configDir, home string) (bool, error) {
+	realHome, err := filepath.EvalSymlinks(home)
+	if err != nil {
+		return false, err
+	}
+	realConfig, err := filepath.EvalSymlinks(configDir)
+	if err != nil {
+		return false, err
+	}
+	if real == string(filepath.Separator) || real == realHome {
+		return false, nil
+	}
+	return real != realConfig && !strings.HasPrefix(real, realConfig+string(filepath.Separator)), nil
+}

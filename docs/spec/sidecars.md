@@ -170,14 +170,13 @@ A sidecar with `grant: true` replies to a grant request only with read operation
 
 | Refusal | Raised by | Text |
 | --- | --- | --- |
-| the `grant` setting key is not in `grants` of the plugin | host, before the send | `plugin <id> grant <key>: not declared` |
+| the `grant` setting key is not in `grants` of the plugin for the sidecar that the request names | host, before the send | `plugin <id> grant <key>: not declared` |
 | the setting is unset or empty | host | `plugin <id> grant <key>: folder is not set` |
 | the value is not an absolute path or a path that starts with `~/` (`~user/` included) | host | `plugin <id> grant <key>: <value> is not an absolute path` |
 | the value is longer than 2048 characters ([settings](settings.md)) | host | `plugin <id> grant <key>: folder value is longer than 2048 characters` |
 | the folder is missing or is not a directory | host | `plugin <id> grant <key>: <path> is not a directory` |
-| the real path of the folder is the home folder, the filesystem root, the configuration directory, a plugin data folder, or lies inside one of them | host | `plugin <id> grant <key>: <path> is not grantable` |
+| the real path of the folder is the filesystem root or the home folder, or it is the configuration directory or lies inside it (the plugin data folders lie inside it); a folder inside the home folder is grantable | host | `plugin <id> grant <key>: <path> is not grantable` |
 | the operation writes, creates, watches, or keeps state | sidecar, for a grant request | `grant request refuses operation <operation>` |
-| the operation is `readBytes` and the file is larger than 32 MiB | host, from the file size before the send | `plugin <id> grant <key>: <path> is larger than 32 MiB` |
 | the file of a `readBytes` or `writeBytes` request is larger than 32 MiB | sidecar | `file is <size> bytes, above the 33554432-byte limit: <path>` |
 | a path leaves the folder, through `..` or a symlink whose target lies outside it | sidecar | `path leaves the root` |
 | a folder with more than 10000 direct entries, for every `list` request | sidecar | `list has more than 10000 entries` |
