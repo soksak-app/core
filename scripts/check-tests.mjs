@@ -296,6 +296,17 @@ lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-rang
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F1327",
+    implementation: [
+      { file: "packages/workbench/page-log.js", symbol: "for (const type of [\"pagehide\", \"visibilitychange\"]) {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/page-log-unload.test.mjs", id: "pagehide sends the counts that the closed gate holds in a batch of the page" },
+    ],
+    expected: "A page that unloads by pagehide sends the batch that holds the events and counts of its gate.",
+    levels: ["unit"],
+  },
+  {
     id: "F1326",
     implementation: [
       { file: "packages/workbench-mygo/src/components_settings.go", symbol: "s.binder.Control(c, \"core.settings-tab.number-value\", control.Command.Name, key)" },
