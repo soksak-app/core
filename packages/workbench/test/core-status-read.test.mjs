@@ -53,6 +53,12 @@ projects.begin({ common: {}, open: [], projects: [{ id: "prj-aaaaaa", root: "/wo
 ], activeSpaceId: "spc-aaaaaa", named: 2 }] });
 
 await projects.initialise(new HostWorkspaceStore(host), () => false);
+// The role of the tab is read twice: before the change it has no role, and after the change it has role a. The recording answers the reads
+// with these replies in this order.
+wire.declareReply("workspace:role", [
+  { result: { role: null, generation: null, state: null, seq: 0, fingerprint: null, path: null } },
+  { result: { role: "a", generation: 1, state: "pending", seq: 1, fingerprint: "0123456789abcdef", path: "/config/agents/tab-aaaaa1/role.md" } },
+]);
 wire.markStart();
 
 test("an observation of core.tab.role receives the role that each read resolves, not the promise of the read", { timeout: 5000 }, async () => {
