@@ -5,6 +5,7 @@
 
 ## 2026-11-29
 - F1474: The page-wire start-mark tests compute the start case name of a recording as `start-<hash>`, the first eight hex digits of the SHA-256 of its steps and used variables, as the page-wire README states.
+- F1477: The declared renderer draws the rule lines of a section and its fix button, shared with the core section renderer through settings-rules.js. settings-declared-rules.test.mjs covers the declared workspace size section.
 - F1250-3-17-1: The mygo head draws the declared title of a core page and its declared description with <N> replaced by the catalog count, not literal titles. settings_browse_declared_test.go covers the declared title and description.
 - F1473: A project that a start opens sends its own theme to the host: `beginSettings` installs the theme that the project settings change, through the install that `apply` uses, so the host holds the project theme before its first view. start-theme-order.test.mjs plays the project start case `settings-project-theme-start`.
 - F1471: The event source check passes: the clone output goroutine starts through `routine.Go`, each default in the Rust host and sok sites states its `default:` or `silent:` reason, and `newest_version` refuses a version that is not semver instead of skipping it.
