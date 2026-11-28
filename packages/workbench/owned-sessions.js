@@ -301,13 +301,14 @@ export function bindShown(session, tab, card = null) {
 
 /**
  * Listens to the messages of an owner surface while it has an open session, so that its session.ended reaches surfaceMessage
- * (docs/spec/persistent-services.md#owned-sessions). The listener is registered once for each owner.
+ * (docs/spec/persistent-services.md#owned-sessions). The listener is registered once for each owner. The returned promise ends when the
+ * listener is registered or its failure is reported, so a caller that awaits it knows the owner receives its messages.
  */
 function listenOwner(owner, port) {
   if (listens.has(owner)) return;
   const entry = { stop: null, dropped: false };
   listens.set(owner, entry);
-  port.on(owner, (body) => {
+  return port.on(owner, (body) => {
     if (listens.get(owner) === entry) surfaceMessage(owner, body);
   }).then((stop) => {
     entry.stop = stop;
@@ -463,6 +464,7 @@ export async function reconcileOwnedSessions() {
   const tabs = restoredTabs();
   const names = [...new Set(plugins().filter((p) => p.sessions).map((p) => p.sessions))];
   const read = new Set();
+  const listening = [];
   for (const name of names) {
     try {
       const listed = await sidecarSessions(name);
@@ -475,7 +477,7 @@ export async function reconcileOwnedSessions() {
           // A program reports its state only when it changes, so the adopted session takes the state that the sidecar kept.
           const program = item.program === null ? null : { state: item.program };
           sessions.set(item.session, { session: item.session, plugin: item.plugin, owner: item.surface, shownBy: null, program, params: item.params, sidecar: name, size: sizeBody(item.size), pending: null, deferred: item.deferred, started: item.started });
-          listenOwner(item.surface, windowSidecar(name));
+          listening.push(listenOwner(item.surface, windowSidecar(name)));
           continue;
         }
         const reason = declared ? "owner-absent" : "plugin-absent";
@@ -489,6 +491,8 @@ export async function reconcileOwnedSessions() {
       report(`owned sessions of sidecar ${name}: ${error?.message ?? error}`);
     }
   }
+  // The restored tabs are shown once every owner they name listens, so the messages of a session reach its owner from the first notice.
+  await Promise.all(listening);
   showRestored(read);
 }
 

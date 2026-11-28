@@ -200,6 +200,9 @@
 - F1436: The workbench package declares `page-start.js` in `files`, which `index.html` imports, so staging copies it. `packages/workbench/test/files-list.test.mjs` requires every file that a page loads through relative imports to exist and to be declared.
 - F1437: The parent rows F1208, F1217, F1217-17, F1217-18, F1217-9-3, F1250-3, F1259-5-3, F1290-12, F1298, F1314 and F1334 state their open children by ID; F1314 and F1217-17 are `[!]` with their held children, and F1250-3 is `[o]` with its children done.
 
+## 2026-11-29
+- F1609: `startOwnedSessions` ends after each owner of a restored session has registered its listener, so a notice of a restored session is delivered to its owner. The test `owned-sessions-program` failed on main, because its first notice was delivered before the listen of its second session was sent; it passes after this change.
+
 ## 2026-11-28
 - F1438: The repository inventory of the checks lists a path in an unmerged index once, so the repeat rule of the test inventory no longer refuses a feature link while a file is in conflict.
 - F1439: The `@parcel/watcher` patch that `@soksak/window-check` relies on is recorded as not applied to consumers, because pnpm reads `patchedDependencies` from the install root only; the item waits for the decision on the fork repository that includes the patched package.
