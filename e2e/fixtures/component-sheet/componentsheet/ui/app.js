@@ -17,9 +17,9 @@ const expose = createExpose({
 // default: a static status value has no change to observe, so its subscription has nothing to release.
 const fixed = (value) => [() => value, () => () => {}];
 
-// The state badges of the design: 설치됨 ok, 다름 warn, 없음 neutral and 전역 따름 neutral, 재정의 acc. The design draws 없음 in the
-// error tone, which the Badge does not have: the tones are ok, warn, acc and neutral, and the error color belongs to the one error display
-// path (AGENTS.md). So 없음 takes neutral: the one declared difference from the design.
+// The state badges of the design, in the order of the list below: installed ok, differs warn, absent neutral, override acc and
+// follows global neutral. The design draws the absent badge in the error tone, which the Badge does not have: the tones are ok, warn, acc and neutral, and the error color belongs to the one error display
+// path (AGENTS.md). So the absent badge takes neutral: the one declared difference from the design.
 const [badges, subscribeBadges] = fixed([
   { label: "설치됨", tone: "ok" },
   { label: "다름", tone: "warn" },
@@ -29,7 +29,7 @@ const [badges, subscribeBadges] = fixed([
 ]);
 await expose.status("componentsheet.badges", badges, subscribeBadges);
 
-// The integration rows of the design: MCP 등록 and 훅 · Claude, both 다름.
+// The integration rows of the design, mcp and hook1, both in the state diff.
 const [rows, subscribeRows] = fixed([
   { id: "mcp", label: "MCP 등록", path: "~/.claude.json", state: "diff" },
   { id: "hook1", label: "훅 · Claude", path: "~/.claude/settings.json", state: "diff" },

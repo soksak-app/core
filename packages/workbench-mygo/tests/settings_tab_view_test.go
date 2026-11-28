@@ -682,7 +682,7 @@ func TestTheScopeSegmentAndGroupsOfTheSettingsTabAreThoseOfThePage(t *testing.T)
 		t.Fatalf("the chosen scope has the page color %v, not the chip-on fill", got)
 	}
 	near := func(a, b uint8) bool { return int(a)-int(b) < 8 && int(b)-int(a) < 8 }
-	// The group name of the first group, 테마, is drawn below the preview of the cards, so its own bounds locate the text.
+	// The group name of the first group, theme, is drawn below the preview of the cards, so its own bounds locate the text.
 	content, ok := exposedNode(f.tester.ElementTree(), "core.settings-tab.pane", "")
 	if !ok {
 		t.Fatal("no content pane of the settings tab")
