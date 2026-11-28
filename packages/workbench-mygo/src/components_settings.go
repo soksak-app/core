@@ -277,6 +277,8 @@ func (s *Shell) drawButton(c *ui.Context, control *SettingsControl, pane setting
 		look.Fill = faded(s.palette.Fg, s.metrics.chipSelMix)
 	}
 	ink := paintButton(button, look)
+	// The button holds the text size of its label, so the label that the element tree folds into the button reports the size it is drawn at.
+	button.FontSize(look.Text).FontWeight(int(look.Weight))
 	// A button with an icon holds its label in a row, so its text is the name the frame reads and the name of the button is not set twice.
 	if control.Icon == "" {
 		button.Label(control.Label)
@@ -489,7 +491,7 @@ func (s *Shell) drawSettingsToast(c *ui.Context, toast *settingsUndo, pane setti
 	row := ui.Row(s.binder.Name(c, "core.settings-tab.toast", "")).Role(ui.RoleStatus).Label(text).Shrink(1).MinWidth(0).Height(pane.toastH).
 		Padding(0, pane.toastPadR, 0, pane.toastPadL).Border(s.palette.BorderWidth, s.palette.Line2).Radius(pane.toastR).Background(s.palette.Bg4)
 	row.AlignItems(ui.Center).Gap(pane.rowGap).Children(func() {
-		ui.Text(c, text).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).FontSize(s.textControl()).TextColor(s.palette.Fg)
+		ui.Text(c, text).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).FontSize(s.settingsText("set-text-help")).TextColor(s.palette.Fg)
 		s.drawButton(c, &SettingsControl{Name: "core.settings-tab.undo", Label: "되돌리기", Command: settingCommand("core.settings-tab.undo", nil),
 			kind: controlButton, small: true, variant: "ghost"}, pane)
 	})
@@ -873,9 +875,9 @@ func (s *Shell) drawOrderList(c *ui.Context, name string, rows []settingsRow, pa
 func (s *Shell) drawSideRow(c *ui.Context, row settingsRow, pane settingsPane, height float32) {
 	ui.Row(c).FillWidth().Height(height).Padding(0, pane.orderPadEnd, 0, pane.orderPadStart).Gap(pane.rowGap).AlignItems(ui.Center).
 		Role(ui.RoleListItem).Children(func() {
-		ui.Text(c, row.number).Width(pane.orderN).FontSize(s.textControl()).TextColor(s.palette.Muted)
+		ui.Text(c, row.number).Width(pane.orderN).Font(s.settingsMono()).FontSize(s.settingsText("set-text-xs")).TextColor(s.palette.Muted)
 		ui.Row(c).Grow(1).Basis(0).MinWidth(0).Gap(pane.nameGap).AlignItems(ui.Center).Children(func() {
-			ui.Text(c, row.name).FontSize(s.textControl()).TextColor(s.palette.Fg)
+			ui.Text(c, row.name).FontSize(s.settingsText("set-text")).TextColor(s.palette.Fg)
 			if row.note != "" {
 				ui.Text(c, row.note).NoWrap().FontSize(s.textCaption()).TextColor(s.palette.Muted)
 			}
@@ -1067,7 +1069,7 @@ func (s *Shell) segmentChoice(c *ui.Context, button ui.Element, label string, on
 // side of its label at set-text-sm (.set-btn--sm).
 func (s *Shell) buttonLook(variant string, primary, small bool, pane settingsPane) ButtonLook {
 	look := ButtonLook{Edge: s.palette.Edge, Fill: s.palette.Card, Ink: s.palette.Fg, Hover: s.palette.Inset,
-		Border: s.palette.BorderWidth, Radius: s.radiusSmall(), PadY: pane.fieldPadY, PadX: pane.buttonPadX, Gap: pane.btnGap, Text: s.textControl(),
+		Border: s.palette.BorderWidth, Radius: s.radiusSmall(), PadY: pane.fieldPadY, PadX: pane.buttonPadX, Gap: pane.btnGap, Text: s.settingsText("set-text"),
 		Weight: float32(s.options.Declared.ChromeNumber("set-btn-weight", ""))}
 	switch {
 	case primary:

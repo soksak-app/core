@@ -3075,6 +3075,17 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1290-5-1-11",
+    implementation: [
+      { file: "packages/workbench-mygo/src/components_settings.go", symbol: "button.FontSize(look.Text).FontWeight(int(look.Weight))" },
+    ],
+    tests: [
+      { file: "packages/workbench-mygo/tests/settings_button_text_size_test.go", id: "TestTheSettingsTextsHaveTheDesignSizes" },
+    ],
+    expected: "The texts of the mygo settings tab are drawn at the sizes that the design gives their objects.",
+    levels: ["unit"],
+  },
+  {
     id: "F1359",
     implementation: [
       { file: "packages/workbench/head-fit.js", symbol: "export function headLead(metrics) {" },
@@ -5143,7 +5154,7 @@ const FEATURE_LINKS = [
   {
     id: "F721",
     implementation: [
-      { file: "packages/workbench-mygo/src/components_settings.go", symbol: "ui.Text(c, row.name).FontSize(s.textControl()).TextColor(s.palette.Fg)" },
+      { file: "packages/workbench-mygo/src/components_settings.go", symbol: "ui.Text(c, row.name).FontSize(s.settingsText(\"set-text\")).TextColor(s.palette.Fg)" },
     ],
     tests: [
       { file: "packages/workbench-mygo/tests/design_match_test.go", id: "TestTheButtonsOfAnOrderRowStandAfterTheNameOfItsValueAtTheBodySize" },

@@ -5,6 +5,7 @@
 
 ## 2026-11-28
 - F1361: test 목록이 문제를 보고하지 않는다. Go test 파일 세 개가 lane에 속하고, test가 인용하는 계약 case 세 개가 host 계약에 선언된다.
+- F1290-5-1-11: mygo settings 버튼, side row 번호와 이름, undo toast text가 settings tab의 디자인 크기로 그려진다. web foot은 font size 줄 하나만 둔다.
 - F1250-4-13-22: 설치됨의 PluginHead와 InstalledList item이 두 host에서 선언된 명령을 위치대로 실행하고, plugin.json reader는 다른 개수를 거부하며, mygo는 두 컴포넌트를 플러그인 페이지에서 그린다.
 - F1290-12-16: look 검사는 look을 설정하지 않는 Go context 호출 context.Background()를 건너뛰어서 host_calls.go가 검사를 통과한다.
 - F1290-12-17: 누락된 사이드바 알림의 버튼은 components_sidebar.go의 paintButton이 그려서 sidebar_missing.go는 look을 설정하지 않는다.

@@ -638,7 +638,6 @@
   border-top: var(--bw) solid var(--rule);
   color: var(--muted);
   font-size: var(--set-text-help);
-  font-size: var(--set-text-help);
 }
 
 .set-foot__line {
