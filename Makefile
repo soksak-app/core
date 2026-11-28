@@ -329,14 +329,7 @@ repeat-go:
 repeat-go-package:
 	@case "$(PACKAGE)" in '') echo "repeat-go-package requires PACKAGE=<go package path> COUNT=<n> [TEST=<regexp>] [TAGS=<tags>]" >&2; exit 2;; esac
 	@case "$(COUNT)" in ''|*[!0-9]*|0) echo "repeat-go-package requires COUNT=<n> with n >= 1" >&2; exit 2;; esac
-	@failed=0; run=1; while [ $$run -le $(COUNT) ]; do \
-	  if $(call go-env) go test -count=1 -timeout $(TEST_TIMEOUT)s $(if $(TAGS),-tags '$(TAGS)') $(if $(TEST),-run '$(TEST)') '$(PACKAGE)'; then \
-	    echo "PASS run $$run of $(COUNT)"; \
-	  else \
-	    echo "FAIL run $$run of $(COUNT)"; failed=$$((failed + 1)); \
-	  fi; run=$$((run + 1)); done; \
-	[ $$failed -eq 0 ] || { echo "FAIL: repeat-go-package: $$failed of $(COUNT) runs failed; load $$(uptime)" >&2; exit 1; }
-	@echo "$(PACKAGE): $(COUNT) of $(COUNT) runs pass"
+	@$(call go-env) node scripts/go-tests.mjs --package-run --package '$(PACKAGE)' --count $(COUNT) --timeout $(TEST_TIMEOUT) $(if $(TAGS),--tags '$(TAGS)') $(if $(TEST),--test '$(TEST)')
 
 # Runs the tests whose name matches the pattern in a Node test file COUNT times in sequence from the repository root.
 # Each repeat is one process of node --test with the limit TEST_TIMEOUT: the runner kills it at the limit and names it when it starts

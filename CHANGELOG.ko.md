@@ -69,6 +69,7 @@
 - F1360: 언어 case rust-sok-registry가 기대 테스트 수 13을 선언한다. 테스트 파일이 선언한 수와 같다.
 - F1362-4-2: Wails 창은 host가 저장된 테마에서 읽은 배경을 쓰며, 고정 색은 제거되었다.
 - F1362-4-1: Go Frontend port는 SetBackground를 가지고, mygo와 Wails 창은 배경을 #rrggbb 색으로 정하며 다른 값은 거부한다.
+- F1384-1: `make repeat-go-package`는 Go test process를 test runner로 실행하므로, runner의 home 폴더와 남은 항목 검사를 받는다.
 - F1384: native test process마다 임시 폴더 안에 home 폴더를 `CFFIXED_USER_HOME`으로 받으며, runner가 이를 지운다. 이로써 test process의 WebKit cache가 사용자의 cache 폴더에 쓰이지 않는다.
 - F1381: 시리즈 head의 Rust 소스는 rustfmt 형식이며, 변경된 파일에서 형식 검사가 통과한다.
 - F1362-6: gpuikit main 창은 고정 색 없이 만들어지고, setup이 보이기 전에 저장된 테마 색을 적용한다.

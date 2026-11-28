@@ -121,6 +121,11 @@ test('the Go test runner runs the check of each package once after its tests, an
   assert.doesNotMatch(chosen.stdout, /^(PASS|FAIL) check /m, chosen.stdout);
 });
 
+test('make repeat-go-package gives its test process the home folder of the runner, which the runner removes', (t) => {
+  const { stdout, stderr, status } = make(t, ['repeat-go-package', `PACKAGE=${fixturePackage('cachehome')}`, 'COUNT=1']);
+  assert.equal(status, 0, stdout + stderr);
+});
+
 test('make repeat-go fails a run in which no test matched', (t) => {
   const { stdout, stderr, status } = make(t, ['repeat-go', `PACKAGE=${fixturePackage('run')}`, 'COUNT=1', 'TEST=TestMissing']);
   assert.notEqual(status, 0, stdout + stderr);

@@ -35,6 +35,37 @@ export function passedTest(output, name) {
   return output.split('\n').some((line) => line.startsWith(`--- PASS: ${name} `));
 }
 
+/**
+ * Runs `go test` of the packages of `pattern` `count` times (`{pattern, tags?, test?, count, timeoutMs, cwd?, write}`), each run as one
+ * process of the test runner, so the process gets the home folder of the runner and the check of its leftovers. Each run passes
+ * `-timeout` of the limit to go test; the runner's limit of the process is the limit with a margin of 30 seconds. Resolves with the exit
+ * status: 0 when every run passed.
+ */
+export async function runGoPackageRuns({ pattern, tags = '', test, count, timeoutMs, cwd = process.cwd(), write }) {
+  const tagArgs = tags ? ['-tags', tags] : [];
+  const testArgs = test === undefined ? [] : ['-run', test];
+  let failed = 0;
+  for (let run = 1; run <= count; run += 1) {
+    const name = `${pattern} run ${run}`;
+    const command = ['go', 'test', '-count=1', '-timeout', `${timeoutMs / 1000}s`, ...tagArgs, ...testArgs, pattern];
+    const { results } = await runTests({ tests: [{ name, command: command[0], args: command.slice(1), cwd, timeoutMs: timeoutMs + 30_000 }], concurrency: 1, write });
+    const result = results.get(name);
+    if (result.status === 'pass') {
+      write(`PASS run ${run} of ${count}`);
+    } else {
+      write(result.output);
+      write(`FAIL run ${run} of ${count}`);
+      failed += 1;
+    }
+  }
+  if (failed > 0) {
+    write(`FAIL: repeat-go-package: ${failed} of ${count} runs failed; load ${loadavg().map((value) => value.toFixed(2)).join(' ')}`);
+    return 1;
+  }
+  write(`${pattern}: ${count} of ${count} runs pass`);
+  return 0;
+}
+
 function go(args, options = {}) {
   return execFileSync('go', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'], ...options });
 }
@@ -131,6 +162,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       ldflags: { type: 'string' },
       'cgo-ldflags': { type: 'string' },
       'native-packages': { type: 'string' },
+      'package-run': { type: 'boolean', default: false },
     },
   });
   if (values.package === undefined) throw new Error('--package is required');
@@ -140,7 +172,12 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (!Number.isFinite(timeoutMs) || timeoutMs <= 0 || timeoutMs > 600_000) {
     throw new Error(`--timeout must be seconds from 0 up to 600, found ${JSON.stringify(values.timeout)}`);
   }
-  runGoTests({
+  if (values['package-run']) {
+    runGoPackageRuns({ pattern: values.package, tags: values.tags, test: values.test, count, timeoutMs, write: (line) => process.stdout.write(`${line}\n`) }).then((code) => { process.exitCode = code; }, (error) => {
+      process.stderr.write(`${error.message}\n`);
+      process.exitCode = 1;
+    });
+  } else runGoTests({
     pattern: values.package, tags: values.tags, test: values.test, count, timeoutMs, ldflags: values.ldflags, cgoLdflags: values['cgo-ldflags'],
     native: values['native-packages'] === undefined ? undefined : readNativePackages(resolve(values['native-packages'])),
     write: (line) => process.stdout.write(`${line}\n`),
