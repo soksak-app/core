@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1512: The sidebar edge drawing of the mygo workbench moved from the chrome file into the sidebar component file, so every element of the edges is drawn by a component of the component set.
 - F1491: The committed page-wire cases are in the layout that the recorder writes, so a recording changes only the content of its case.
 - F1511: The release server fixture starts its thread through the routine entrance, recovers its folder lock with a stated reason, and writes each failed read or parse to the standard error before it answers. The statuses are unchanged.
 - F1493: The windowed child accepts a `notice <json>` line and emits the notice to the page window as an event, so a window case with a notice step no longer ends the child. The page receipt and the listen steps are not yet matched.

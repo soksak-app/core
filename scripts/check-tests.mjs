@@ -632,6 +632,13 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1512",
+    implementation: [{ file: "packages/workbench-mygo/src/components_sidebar.go", symbol: "func (s *Shell) drawSidebarEdges(" }],
+    tests: [{ file: "packages/workbench-mygo/src/text_close_colors_test.go", id: "TestTheSidebarEdgeLabelIsFg3AtRestAndFgWhenHovered" }],
+    expected: "The sidebar edges of the mygo workbench are drawn by the sidebar component file, which owns the sidebar edge button.",
+    levels: ["unit"],
+  },
+  {
     id: "F1511",
     implementation: [{ file: "packages/sok/rust/src/release_server.rs", symbol: "fn releases_of(" }],
     tests: [{ file: "packages/sok/rust/tests/plugins_test.rs", id: "plugin_install_extracts_checked_releases_and_records_the_state" }],

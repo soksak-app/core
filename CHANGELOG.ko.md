@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1512: mygo workbench의 sidebar edge 그리기를 chrome 파일에서 sidebar component 파일로 옮겼다. 그래서 edge의 모든 element를 component set의 component가 그린다.
 - F1491: 커밋된 page-wire case는 기록기가 쓰는 형식이므로, 기록은 case의 내용만 바꾼다.
 - F1511: release server fixture는 thread를 routine entrance로 시작하고, folder lock을 이유를 밝힌 복구로 열며, 실패한 읽기나 파싱을 응답 전에 표준 오류에 쓴다. 응답 상태는 그대로다.
 - F1493: windowed child는 `notice <json>` 줄을 받아 notice를 page window에 event로 보낸다. 그래서 notice step이 있는 window case가 자식을 끝내지 않는다. page의 수신과 listen step은 아직 맞추지 않는다.

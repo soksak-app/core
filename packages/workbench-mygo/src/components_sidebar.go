@@ -4,6 +4,7 @@
 package workbench
 
 import (
+	"slices"
 	"strconv"
 
 	"github.com/egoist/mygo/ui"
@@ -360,4 +361,47 @@ func paintButton(button ui.Element, look ButtonLook) ui.Color {
 		button.Height(look.Height)
 	}
 	return ink
+}
+
+// drawSidebarEdges draws the button of each hidden side that has a choice at the edge of that side, while the pointer is in the content
+// area of the stage (docs/spec/external-sidebars.md#sidebar-head-and-edge). The edges stand over the stage rectangle stage, in window
+// coordinates.
+func (s *Shell) drawSidebarEdges(c *ui.Context, stage layout.Rect) {
+	// The edge is a strip of sidebarEdgeW, sidebarEdgeInset from its side and sidebarEdgeOffset of the stage length short at each end.
+	thick := float64(s.frameLength(s.metrics.sidebarEdgeW))
+	inset := float64(s.frameLength(s.metrics.sidebarEdgeInset))
+	offset := float64(s.metrics.sidebarEdgeOffset)
+	alongW, alongH := stage.W*(1-2*offset), stage.H*(1-2*offset)
+	choices := s.sidebars.Sides()
+	// The edge buttons show while the pointer is in the content area of the stage (design: .area:hover .edge). The area is measured
+	// with PassThrough, so it takes no press from the content under it.
+	area := ui.Column(c).Absolute().Left(float32(stage.X)).Top(float32(stage.Y)).Size(float32(stage.W), float32(stage.H)).PassThrough()
+	_, _, inArea := area.PointerPosition()
+	for _, side := range layout.WindowSides {
+		// silent: the settings store checks the type of the value of a side.
+		if on, _ := s.settings.Value(side).(bool); on || !slices.Contains(choices, side) {
+			continue
+		}
+		var edge layout.Rect
+		switch side {
+		case "left":
+			edge = layout.Rect{X: stage.X + inset, Y: stage.Y + offset*stage.H, W: thick, H: alongH}
+		case "right":
+			edge = layout.Rect{X: stage.X + stage.W - inset - thick, Y: stage.Y + offset*stage.H, W: thick, H: alongH}
+		case "top":
+			edge = layout.Rect{X: stage.X + offset*stage.W, Y: stage.Y + inset, W: alongW, H: thick}
+		default:
+			edge = layout.Rect{X: stage.X + offset*stage.W, Y: stage.Y + stage.H - inset - thick, W: alongW, H: thick}
+		}
+		if !inArea {
+			s.binder.Absent(c, "core.sidebar.edge", "core.settings.change", side, settingChange{Key: side, Value: true, Scope: s.settings.Source(side)})
+			continue
+		}
+		button := s.binder.Press(c, "core.sidebar.edge", "core.settings.change", side, settingChange{Key: side, Value: true, Scope: s.settings.Source(side)})
+		button = button.Absolute().Left(float32(edge.X)).Top(float32(edge.Y)).Size(float32(edge.W), float32(edge.H))
+		s.styleSidebarEdgeButton(button)
+		button.Children(func() {
+			s.sidebarEdgeButton(c, button, sideNames[side], side == "left" || side == "right")
+		})
+	}
 }
