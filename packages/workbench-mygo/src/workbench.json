@@ -623,7 +623,7 @@
     },
     "memorySaverDelay": [
       5,
-      720
+      480
     ],
     "choices": {
       "projectOpening": [

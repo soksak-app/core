@@ -249,7 +249,7 @@ test('a project write of each global key fails with the message of the hosts', a
 });
 
 // The memory saver settings are global, memorySaver is a boolean defaulting to true and memorySaverDelay an integer
-// from 5 to 720 minutes defaulting to 120 (docs/spec/settings.md#values).
+// from 5 to 480 minutes defaulting to 120 (docs/spec/settings.md#values).
 test('the memory saver settings are global with their defaults and ranges', async () => {
   const wire = selectPageWire('settings-memory-saver');
   const { beginSettings, set: change, value } = await import('../settings.js?test=memory-saver');

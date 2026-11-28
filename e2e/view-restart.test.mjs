@@ -46,7 +46,7 @@ async function stopRecording(s, recording) {
 for (const app of Object.values(APPS)) {
   test(`${app.name}: a view restores state, stops after four failures and reopens after unload`, { timeout: 120000 }, async (t) => {
     const s = await open(t, app);
-    await fresh(s, { settings: { memorySaver: true, memorySaverDelay: 720 } });
+    await fresh(s, { settings: { memorySaver: true, memorySaverDelay: 480 } });
     const server = createServer((_request, response) => {
       response.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
       response.end("<!doctype html><title>restart-state</title><p>Stored view restart state</p>");

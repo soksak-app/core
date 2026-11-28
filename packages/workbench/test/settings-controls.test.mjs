@@ -95,7 +95,7 @@ test("the sizes are sliders or steppers and the memory delay is bounded in minut
   await ctx.run("core.settings-tab.nav", { page: "behavior" });
   const delay = document.querySelector('[data-set="memorySaverDelay"]');
   assert.ok(delay, "the memory delay has no control");
-  assert.deepEqual([delay.type, delay.min, delay.max], ["range", "5", "720"]);
+  assert.deepEqual([delay.type, delay.min, delay.max], ["range", "5", "480"]);
   assert.equal((await controlOf("memorySaverDelay")).name, "core.settings-tab.set");
   // The stepper is one exposed box, core.settings-tab.stepper; its buttons keep core.settings-tab.step (docs/spec/settings.md#controls).
   assert.equal((await controlOf("problemToastDismissSeconds")).name, "core.settings-tab.stepper");

@@ -17,7 +17,7 @@ const memoryTab = (memory, tab) => memory.tabs.find((entry) => entry.tab === tab
 for (const app of Object.values(APPS)) {
   test(`${app.name}: a cold hidden unloadable view follows the memory-saver setting`, { timeout: 120000 }, async (t) => {
     const s = await open(t, app);
-    await fresh(s, { settings: { memorySaver: true, memorySaverDelay: 720 } });
+    await fresh(s, { settings: { memorySaver: true, memorySaverDelay: 480 } });
     await keepCommonSettings(s);
 
     const temporary = realpathSync(mkdtempSync(join(tmpdir(), "soksak-cold-hidden-view-")));
@@ -43,7 +43,7 @@ for (const app of Object.values(APPS)) {
     );
 
     await s.run("core.settings.set", {
-      patch: { memorySaver: true, memorySaverDelay: 720, projectOpening: "windows" }, scope: "common",
+      patch: { memorySaver: true, memorySaverDelay: 480, projectOpening: "windows" }, scope: "common",
     });
     await s.until("core.settings", (settings) => settings.values.memorySaver === true
       && settings.values.projectOpening === "windows" && !settings.saving,

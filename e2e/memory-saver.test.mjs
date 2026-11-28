@@ -57,9 +57,9 @@ const regionsOf = (objects, tab) => documentsOf(objects, tab).filter((entry) => 
 for (const app of Object.values(APPS)) {
   test(`${app.name}: the memory saver unloads hidden tabs on the command and under pressure and restores them`, { timeout: 300000 }, async (t) => {
     const s = await open(t, app);
-    // The delay of 720 minutes keeps the delay deadline out of the check, so every unload comes from the command or the pressure.
+    // The delay of 480 minutes keeps the delay deadline out of the check, so every unload comes from the command or the pressure.
     // The check reads the workbench.tab events, lifecycle events at the level info.
-    await step(t, s, "prepare the fixture", () => fresh(s, { settings: { memorySaver: true, memorySaverDelay: 720 },
+    await step(t, s, "prepare the fixture", () => fresh(s, { settings: { memorySaver: true, memorySaverDelay: 480 },
       log: { lifecycle: "info" }, reads: ["workbench.tab.restored", "workbench.tab.unloaded", "workbench.tab.unload.skipped"] }));
     const pages = await serve(s);
     assert.ok((await s.get("core.plugins")).plugins.find((row) => row.id === "probeunload")?.installed,

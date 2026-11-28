@@ -233,7 +233,7 @@ Group `메모리`, description `메모리 절약을 켜면 숨긴 지 정한 시
 | --- | --- | --- | --- | --- |
 | `보기 프로세스` (description `새로 여는 보기부터 적용된다.`) | Segment | `플러그인마다 하나` (`plugin`), `카드마다 하나` (`view`) | `plugin` | none |
 | `메모리 절약` | Switch | on, off | on | none |
-| `숨긴 뒤 내리기까지` | Slider with unit `분` | 5–720 | 120 | Indented. Disabled while `메모리 절약` is off |
+| `숨긴 뒤 내리기까지` | Slider with unit `분` | 5–480 | 120 | Indented. Disabled while `메모리 절약` is off |
 
 Group `알림` (`id` `notices`) follows [notifications](notifications.md#settings). Its keys are `toastStyle`, `noticeCenterStyle`, `quietToasts`, `autoDismissProblemToasts` and `problemToastDismissSeconds`, and every row of the group is global only.
 
@@ -652,7 +652,7 @@ Each core setting accepts one form. Reading the settings files and every change 
 | `sidebarMinWidth`, `sidebarMaxWidth`, `sidebarWidth` | [Layout values](#layout-values) |
 | `viewProcess` | `plugin` or `view`, common scope, default `plugin`: the WebContent process of a view that the host creates afterwards, shared by the views of its plugin or its own ([view processes](plugin-processes.md#view-processes)) |
 | `memorySaver` | A boolean, common scope, default `true`: the [memory saver](plugins.md#memory-saver) unloads hidden tabs |
-| `memorySaverDelay` | An integer from 5 to 720 (minutes), common scope, default 120: the time a tab stays hidden before the memory saver unloads it. Another value is refused with `Invalid setting memorySaverDelay: <value>`, and a change re-arms the scheduler |
+| `memorySaverDelay` | An integer from 5 to 480 (minutes), common scope, default 120: the time a tab stays hidden before the memory saver unloads it. Another value is refused with `Invalid setting memorySaverDelay: <value>`, and a change re-arms the scheduler |
 | `autoDismissProblemToasts` | A boolean, common scope, default `false` ([notifications](notifications.md#settings)) |
 | `problemToastDismissSeconds` | An integer from 1 to 60 (seconds), common scope, default 5 ([notifications](notifications.md#settings)) |
 | `sets`, `links` | [Stored sets and links](#stored-sets-and-links) |

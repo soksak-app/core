@@ -65,14 +65,14 @@ func TestTheGlobalOnlyRowsOfTheBehaviorPageAreDisabledInAProjectScope(t *testing
 	}
 }
 
-// The memory delay takes whole minutes from 5 to 720 and refuses a value above the range of the declaration (docs/spec/settings.md#settings-keys).
+// The memory delay takes whole minutes from 5 to 480 and refuses a value above the range of the declaration (docs/spec/settings.md#settings-keys).
 func TestTheMemoryDelayRefusesMinutesOutsideItsRange(t *testing.T) {
 	f := opened(t)
-	if err := f.runQuiet("core.settings.set", map[string]any{"patch": map[string]any{"memorySaverDelay": 720}, "scope": "common"}); err != nil {
-		t.Fatalf("720 minutes is refused: %v", err)
+	if err := f.runQuiet("core.settings.set", map[string]any{"patch": map[string]any{"memorySaverDelay": 480}, "scope": "common"}); err != nil {
+		t.Fatalf("480 minutes is refused: %v", err)
 	}
-	if err := f.runQuiet("core.settings.set", map[string]any{"patch": map[string]any{"memorySaverDelay": 721}, "scope": "common"}); err == nil {
-		t.Fatal("721 minutes is accepted; the range of the declaration ends at 720")
+	if err := f.runQuiet("core.settings.set", map[string]any{"patch": map[string]any{"memorySaverDelay": 481}, "scope": "common"}); err == nil {
+		t.Fatal("481 minutes is accepted; the range of the declaration ends at 480")
 	}
 }
 
