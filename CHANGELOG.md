@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-28
+- F1316-46: The mygo workbench layout lane claims accounts_row_design_test.go, so the test inventory counts them.
 - F1316-44: The mygo workbench layout lane claims accounts_form_design_test.go, so the test inventory counts them.
 - F1316-37: F1324 has a feature link to the declared button weight in web and the mygo label test, so the completed-item audit accepts it.
 - F1320-4-3: The mygo pixel tests of the help error and the invalid field border read the drawn error token of the set name field.

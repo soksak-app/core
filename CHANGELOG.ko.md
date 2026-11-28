@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-28
+- F1316-46: mygo workbench layout lane가 accounts_row_design_test.go을(를) claim해 테스트 목록이 이를 센다.
 - F1316-44: mygo workbench layout lane가 accounts_form_design_test.go을(를) claim해 테스트 목록이 이를 센다.
 - F1316-37: F1324에 기능 링크를 추가해 완료 항목 검사가 이를 확인한다.
 - F1320-4-3: mygo set 이름 필드의 도움말 오류와 잘못된 테두리를 그린 오류 token으로 읽는 pixel 테스트를 추가한다.
