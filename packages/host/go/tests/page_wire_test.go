@@ -6,115 +6,24 @@ package host_test
 // case. A call of the page is named as the page names it; the runtime maps the name to the Go method (apps/wailsv3/runtime/index.js).
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
-	"reflect"
 	"regexp"
 	"slices"
 	"sort"
-	"strconv"
 	"strings"
 	"testing"
 
 	host "github.com/soksak-app/core/packages/host/go/src"
+	"github.com/soksak-app/core/packages/host/go/tests/pagewire"
 	"github.com/soksak-app/core/packages/host/go/tests/support"
 )
 
 // pageWireDirectory is the folder of the cases, relative to the folder of this package (packages/host/go/tests).
 const pageWireDirectory = "../../../../docs/spec/cases/page-wire"
-
-var pageWireVariable = regexp.MustCompile(`^\$[a-z][a-z0-9-]*$`)
-
-// pageWireCase is one case file. Its members are the members of the README table; an unknown member is refused.
-type pageWireCase struct {
-	Name        string                          `json:"name"`
-	Description string                          `json:"description"`
-	Replay      *bool                           `json:"replay"`
-	Reason      string                          `json:"reason"`
-	Window      *bool                           `json:"window"`
-	Filter      []string                        `json:"filter"`
-	Writer      *pageWireWriter                 `json:"writer"`
-	Variables   map[string]pageWireVariableSpec `json:"variables"`
-	Projects    []pageWireProject               `json:"projects"`
-	Steps       []pageWireStep                  `json:"steps"`
-}
-
-// pageWireProject is a project of the registry that the producer registers before the steps. Root names a string variable whose value the
-// producer chooses: the producer creates a folder for it. Files maps a path relative to the root to the JSON object written there.
-type pageWireProject struct {
-	ID    string                     `json:"id"`
-	Root  string                     `json:"root"`
-	Files map[string]json.RawMessage `json:"files"`
-}
-
-// pageWireWriter is the state of the event writer of the host that the case runs against. Without the member, the writer has no policy file.
-type pageWireWriter struct {
-	Policy bool `json:"policy"`
-}
-
-// pageWireVariableSpec is a value that the host or the page chooses. Type is one type name or a list of them. The producer accepts any
-// value of the type in a reply, and it sends Example in place of a page variable of a call; Source is "host" (the default) or "page".
-type pageWireVariableSpec struct {
-	Type    json.RawMessage `json:"type"`
-	Example json.RawMessage `json:"example"`
-	Source  string          `json:"source"`
-}
-
-// types returns the type names of the variable.
-func (spec pageWireVariableSpec) types() []string {
-	var many []string
-	if err := json.Unmarshal(spec.Type, &many); err == nil {
-		return many
-	}
-	var one string
-	if err := json.Unmarshal(spec.Type, &one); err == nil {
-		return []string{one}
-	}
-	return nil
-}
-
-// pageWireStep is one call step, one reply step, one notice step, one listen step, one change step or one close step.
-type pageWireStep struct {
-	Call   *pageWireCall   `json:"call"`
-	Reply  *pageWireReply  `json:"reply"`
-	Notice *pageWireNotice `json:"notice"`
-	Listen *pageWireListen `json:"listen"`
-	Change json.RawMessage `json:"change"`
-	Close  json.RawMessage `json:"close"`
-}
-
-// pageWireListen is the registration of a listener that the page makes for an event of the host. Error is the text that the registration
-// rejects with, and it is absent when the registration succeeds. Held is the reader's: the reader settles a held registration when the test releases it.
-type pageWireListen struct {
-	Event            string  `json:"event"`
-	Error            *string `json:"error"`
-	Held             bool    `json:"held"`
-	UnsubscribeError *string `json:"unsubscribeError"`
-}
-
-// pageWireNotice is a notice that the host sends to the listeners of the page.
-type pageWireNotice struct {
-	Event   string          `json:"event"`
-	Payload json.RawMessage `json:"payload"`
-}
-
-type pageWireCall struct {
-	Name    string          `json:"name"`
-	Payload json.RawMessage `json:"payload"`
-	Cids    []string        `json:"cids"`
-}
-
-// pageWireReply holds either the result, which is null when the host answers nothing, or the error text. Held is the reader's: the reader
-// settles a held reply when the test releases it, and the producer compares the reply as any other.
-type pageWireReply struct {
-	Result json.RawMessage `json:"result"`
-	Error  *string         `json:"error"`
-	Held   bool            `json:"held"`
-}
 
 // TestPageWire runs each page-wire case of the folder with replay true, one subtest per case.
 // contract: page.wire.replays-recorded-cases
@@ -184,22 +93,6 @@ func TestPageWireProducersAnswerTheSameCalls(t *testing.T) {
 	}
 }
 
-// readPageWireCase decodes a case file and refuses a member that the format does not declare.
-func readPageWireCase(t *testing.T, file string) pageWireCase {
-	t.Helper()
-	data, err := os.ReadFile(file)
-	if err != nil {
-		t.Fatal(err)
-	}
-	decoder := json.NewDecoder(bytes.NewReader(data))
-	decoder.DisallowUnknownFields()
-	var kase pageWireCase
-	if err := decoder.Decode(&kase); err != nil {
-		t.Fatalf("%s: %v", file, err)
-	}
-	return kase
-}
-
 func runPageWireCase(t *testing.T, name, file string) {
 	kase := readPageWireCase(t, file)
 	if kase.Name != name {
@@ -260,7 +153,7 @@ func runPageWireCase(t *testing.T, name, file string) {
 		}
 		var args []json.RawMessage
 		if call.Payload != nil {
-			payload, err := pageWireExamples(call.Payload, kase.Variables)
+			payload, err := pagewire.Examples(call.Payload, kase.Variables)
 			if err != nil {
 				t.Fatalf("step %d: %v", i, err)
 			}
@@ -276,7 +169,7 @@ func runPageWireCase(t *testing.T, name, file string) {
 		if err != nil {
 			t.Fatalf("step %d: %s returned the error %v, the case records the result %s", i, call.Name, err, reply.Result)
 		}
-		if difference := pageWireDifference(reply.Result, result, kase.Variables); difference != "" {
+		if difference := pagewire.Difference(reply.Result, result, kase.Variables); difference != "" {
 			t.Fatalf("step %d: %s: %s", i, call.Name, difference)
 		}
 	}
@@ -285,12 +178,22 @@ func runPageWireCase(t *testing.T, name, file string) {
 // registerPageWireProjects registers the projects of the case in the registry of the host before its steps. Each project is added through
 // the workspace request add, with the folder that the producer creates for its root and the identity that the platform gives the folder
 // (docs/spec/cases/page-wire/README.md#members).
-func registerPageWireProjects(t *testing.T, hostWithoutWindows *host.Host, kase pageWireCase) {
+// readPageWireCase reads a case file and fails the test when the file does not decode.
+func readPageWireCase(t *testing.T, file string) pagewire.Case {
+	t.Helper()
+	kase, err := pagewire.Read(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return kase
+}
+
+func registerPageWireProjects(t *testing.T, hostWithoutWindows *host.Host, kase pagewire.Case) {
 	t.Helper()
 	for _, project := range kase.Projects {
 		name, isVariable := strings.CutPrefix(project.Root, "$")
 		spec, declared := kase.Variables[name]
-		if !isVariable || !declared || !slices.Contains(spec.types(), "string") {
+		if !isVariable || !declared || !slices.Contains(spec.Types(), "string") {
 			t.Fatalf("project %s: root %q must name a string variable", project.ID, project.Root)
 		}
 		directory := t.TempDir()
@@ -382,171 +285,4 @@ func pageWireLogReply(reply host.LogReply) any {
 		return reply.Clock
 	}
 	return nil
-}
-
-// pageWireDifference returns the first difference between the reply of the case and the reply of the host, or "" when they match.
-// A string of the form $name in the case stands for any value of the declared type of that variable.
-func pageWireDifference(expected json.RawMessage, actual any, variables map[string]pageWireVariableSpec) string {
-	encoded, err := json.Marshal(actual)
-	if err != nil {
-		return fmt.Sprintf("the reply cannot be serialized: %v", err)
-	}
-	got, err := decodeWithNumbers(encoded)
-	if err != nil {
-		return fmt.Sprintf("the reply is not JSON: %v", err)
-	}
-	var want any
-	if len(expected) > 0 {
-		if want, err = decodeWithNumbers(expected); err != nil {
-			return fmt.Sprintf("the case reply is not JSON: %v", err)
-		}
-	}
-	return pageWireMatch("reply", want, got, variables)
-}
-
-// decodeWithNumbers decodes JSON and keeps each number as its text, so an integer of the reply compares exactly.
-func decodeWithNumbers(data []byte) (any, error) {
-	decoder := json.NewDecoder(bytes.NewReader(data))
-	decoder.UseNumber()
-	var value any
-	err := decoder.Decode(&value)
-	return value, err
-}
-
-func pageWireMatch(path string, want, got any, variables map[string]pageWireVariableSpec) string {
-	if text, ok := want.(string); ok && pageWireVariable.MatchString(text) {
-		spec, declared := variables[text[1:]]
-		if !declared {
-			return fmt.Sprintf("%s: the variable %s is not declared", path, text)
-		}
-		if !slices.ContainsFunc(spec.types(), func(typ string) bool { return pageWireHasType(got, typ) }) {
-			return fmt.Sprintf("%s is %v, the variable %s has the type %s", path, got, text, string(spec.Type))
-		}
-		return ""
-	}
-	switch expected := want.(type) {
-	case map[string]any:
-		actual, ok := got.(map[string]any)
-		if !ok {
-			return fmt.Sprintf("%s: the case records an object, the reply is %v", path, got)
-		}
-		keys := map[string]bool{}
-		for key := range expected {
-			keys[key] = true
-		}
-		for key := range actual {
-			keys[key] = true
-		}
-		names := make([]string, 0, len(keys))
-		for key := range keys {
-			names = append(names, key)
-		}
-		sort.Strings(names)
-		for _, key := range names {
-			expectedValue, held := expected[key]
-			if !held {
-				return fmt.Sprintf("%s: the reply has the field %s, which the case does not record", path, key)
-			}
-			value, present := actual[key]
-			if !present {
-				return fmt.Sprintf("%s: the reply lacks the field %s", path, key)
-			}
-			if difference := pageWireMatch(path+"."+key, expectedValue, value, variables); difference != "" {
-				return difference
-			}
-		}
-		return ""
-	case []any:
-		actual, ok := got.([]any)
-		if !ok || len(actual) != len(expected) {
-			return fmt.Sprintf("%s: the case records %d items, the reply is %v", path, len(expected), got)
-		}
-		for i := range expected {
-			if difference := pageWireMatch(fmt.Sprintf("%s[%d]", path, i), expected[i], actual[i], variables); difference != "" {
-				return difference
-			}
-		}
-		return ""
-	}
-	if !reflect.DeepEqual(want, got) {
-		return fmt.Sprintf("%s is %v, the case records %v", path, got, want)
-	}
-	return ""
-}
-
-// pageWireExamples returns the payload of a call with each page variable replaced by its example: the page chooses those values, and the
-// producer sends the example as the value the page chose.
-func pageWireExamples(payload json.RawMessage, variables map[string]pageWireVariableSpec) (json.RawMessage, error) {
-	value, err := decodeWithNumbers(payload)
-	if err != nil {
-		return nil, fmt.Errorf("the payload is not JSON: %v", err)
-	}
-	var replace func(any) (any, error)
-	replace = func(value any) (any, error) {
-		switch v := value.(type) {
-		case string:
-			if !pageWireVariable.MatchString(v) {
-				return v, nil
-			}
-			spec, declared := variables[v[1:]]
-			if !declared || spec.Source != "page" {
-				return nil, fmt.Errorf("the call uses %s, which is not a declared page variable", v)
-			}
-			return json.RawMessage(spec.Example), nil
-		case map[string]any:
-			for key, item := range v {
-				replaced, err := replace(item)
-				if err != nil {
-					return nil, err
-				}
-				v[key] = replaced
-			}
-		case []any:
-			for i, item := range v {
-				replaced, err := replace(item)
-				if err != nil {
-					return nil, err
-				}
-				v[i] = replaced
-			}
-		}
-		return value, nil
-	}
-	replaced, err := replace(value)
-	if err != nil {
-		return nil, err
-	}
-	return json.Marshal(replaced)
-}
-
-// pageWireHasType reports whether value is a JSON value of the type of a variable: integer, number, string, boolean, object, array or
-// null.
-func pageWireHasType(value any, typ string) bool {
-	switch typ {
-	case "object":
-		_, ok := value.(map[string]any)
-		return ok
-	case "array":
-		_, ok := value.([]any)
-		return ok
-	case "null":
-		return value == nil
-	case "integer":
-		number, ok := value.(json.Number)
-		if !ok {
-			return false
-		}
-		_, err := strconv.ParseInt(number.String(), 10, 64)
-		return err == nil
-	case "number":
-		_, ok := value.(json.Number)
-		return ok
-	case "string":
-		_, ok := value.(string)
-		return ok
-	case "boolean":
-		_, ok := value.(bool)
-		return ok
-	}
-	return false
 }

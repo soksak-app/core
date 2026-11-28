@@ -34,7 +34,7 @@ func TestTheMatcherAcceptsTheLineOfTheNextCall(t *testing.T) {
 }
 
 // contract: page.wire.matches-each-call-line-with-the-next-step
-// The matcher fails at the first difference and names the step and the field that differ.
+// The matcher fails at the first difference and names the call step, numbered as the producer numbers the steps of a case, and the field that differs.
 func TestTheMatcherFailsAtTheFirstDifference(t *testing.T) {
 	cases := map[string]struct {
 		reply *pagewire.Reply
@@ -43,8 +43,8 @@ func TestTheMatcherFailsAtTheFirstDifference(t *testing.T) {
 	}{
 		"name":    {&pagewire.Reply{Result: json.RawMessage(`null`)}, `{"name":"log","payload":{"kind":"snapshot"},"cids":["c-1"],"result":null}`, "step 0"},
 		"payload": {&pagewire.Reply{Result: json.RawMessage(`null`)}, `{"name":"workspace","payload":{"kind":"tabState"},"cids":["c-1"],"result":null}`, "step 0"},
-		"result":  {&pagewire.Reply{Result: json.RawMessage(`{"kind":"snapshot"}`)}, `{"name":"workspace","payload":{"kind":"snapshot"},"cids":["c-1"],"result":{"kind":"other"}}`, "step 1"},
-		"error":   {&pagewire.Reply{Error: stringPointer("boom")}, `{"name":"workspace","payload":{"kind":"snapshot"},"cids":["c-1"],"result":null}`, "step 1"},
+		"result":  {&pagewire.Reply{Result: json.RawMessage(`{"kind":"snapshot"}`)}, `{"name":"workspace","payload":{"kind":"snapshot"},"cids":["c-1"],"result":{"kind":"other"}}`, "step 0"},
+		"error":   {&pagewire.Reply{Error: stringPointer("boom")}, `{"name":"workspace","payload":{"kind":"snapshot"},"cids":["c-1"],"result":null}`, "step 0"},
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
