@@ -2,6 +2,7 @@
 // composes these components. A component carries its element name and runs its declared command through the shared binder (commands.js).
 import { mark } from "./commands.js";
 import { homeIcon } from "./icons.js";
+import { badge } from "./settings-components.js";
 
 /** Creates an element with a class and a text. */
 function element(tag, className = "", text = null) {
@@ -160,9 +161,9 @@ export function homeRowName({ title, projectId, open }) {
   return name;
 }
 
-/** The badge that shows the project is open. */
+/** The badge that shows the project is open: the shared Badge component in the acc tone (design: UI.badge("열림", "acc")). */
 export function homeRowBadge() {
-  return element("span", "home-row__badge", "열림");
+  return badge("열림", "acc");
 }
 
 /** The path line of a row, with the full path as its title. */

@@ -3,7 +3,7 @@
 #home[hidden],body[data-screen=workspace] #home,body[data-screen=home] #workarea,
 body[data-screen=home] #projectBar,body[data-screen=home] #chromeActs .act[title="좌측 사이드바 위치"],
 body[data-screen=home] #chromeActs .act[title="우측 사이드바 위치"]{display:none}
-#home{display:grid;grid-template-columns:minmax(0,1fr);flex:1;min-height:0;overflow:auto;background:var(--bg);font-size:var(--text-control)}
+#home{display:grid;grid-template-columns:minmax(0,1fr);flex:1;min-height:0;overflow:auto;background:var(--bg1);font-size:var(--text-control)}
 #home button{cursor:pointer}
 #home button:disabled{cursor:wait}
 #home [hidden]{display:none}
@@ -11,7 +11,7 @@ body[data-screen=home] #chromeActs .act[title="우측 사이드바 위치"]{disp
 /* The launcher column: centred, at most 660 points wide, with a 12 point gap between its parts. */
 .home__panel{display:flex;flex-direction:column;gap:var(--space-3);width:min(var(--home-w),var(--fill));min-width:0}
 .home__brand{display:flex;align-items:center;gap:var(--home-brand-gap);margin-bottom:var(--home-brand-below);color:var(--fg)}
-.home__logo{display:grid;color:var(--focus)}
+.home__logo{display:grid;color:var(--rail)}
 .home__logo svg{width:var(--home-brand-mark);height:var(--home-brand-mark)}
 .home__name{font-family:var(--ui-mono-font);font-size:var(--home-brand-text);font-weight:700;letter-spacing:var(--letter-spacing)}
 .home__question{color:var(--muted);font-size:var(--set-text)}
@@ -22,18 +22,17 @@ body[data-screen=home] #chromeActs .act[title="우측 사이드바 위치"]{disp
 .home__search-key{position:absolute;top:var(--home-search-key-top);right:var(--home-search-key-end);color:var(--muted);font-size:var(--set-text-kbd)}
 .home__actions{display:flex;gap:var(--home-acts-gap);flex-wrap:wrap}
 .home__actions .ui-button{height:var(--home-acts-h)}
-.home__list{display:flex;flex-direction:column;border:var(--bw) solid var(--edge);border-radius:var(--home-list-r);background:var(--card);overflow:hidden}
+.home__list{display:flex;flex-direction:column;border:var(--bw) solid var(--rule);border-radius:var(--home-list-r);background:var(--card);overflow:hidden}
 .home-group__title{margin:0;padding:var(--home-group-pad-top) var(--home-group-pad-x) var(--home-group-pad-bottom);color:var(--muted);font-size:var(--set-text-xs);font-weight:var(--home-group-weight)}
 /* A project row: letter square, name and path, the space count and the day, and the buttons that show on hover or selection. */
-.home-row{min-height:var(--home-row-min-h);display:grid;grid-template-columns:var(--mark) minmax(0,1fr) auto auto;align-items:center;gap:var(--space-3);padding:var(--home-row-pad-y) var(--space-2) var(--home-row-pad-y) var(--space-3);border-top:var(--bw) solid var(--edge)}
+.home-row{min-height:var(--home-row-min-h);display:grid;grid-template-columns:var(--mark) minmax(0,1fr) auto auto;align-items:center;gap:var(--space-3);padding:var(--home-row-pad-y) var(--space-2) var(--home-row-pad-y) var(--space-3);border-top:var(--bw) solid var(--rule)}
 .home-row:first-child{border-top:0}
-.home-row[data-selected=true]{background:var(--chip-on)}
-/* The hover background of an unselected row (design: .ln-row:hover:not(.hi)); the chip hover token carries it. */
-.home-row:not([data-selected=true]):hover{background:var(--chip-hover)}
+.home-row[data-selected=true]{background:var(--acc-soft)}
+/* The hover background of an unselected row is bg4 (design: .ln-row:hover:not(.hi)). */
+.home-row:not([data-selected=true]):hover{background:var(--bg4)}
 .home-row:not([data-confirm]){cursor:pointer}
 .home-row__main{min-width:0}
 .home-row__name{display:inline-flex;align-items:center;gap:var(--home-name-gap);max-width:var(--fill);padding:0;border:0;background:transparent;color:var(--fg);font-size:var(--home-name-text);font-weight:600}
-.home-row__badge{color:var(--rail);font-size:var(--text-caption);font-weight:400}
 .home-row__path{margin:0;overflow:hidden;color:var(--muted);font-family:var(--ui-mono-font);font-size:var(--set-text-xs);white-space:nowrap;text-overflow:ellipsis}
 .home-row__missing{margin:0;color:var(--muted);font-size:var(--text-caption)}
 .home-row__meta{margin:0;color:var(--muted);font-size:var(--set-text-help);text-align:right;white-space:nowrap}
@@ -46,9 +45,9 @@ body[data-screen=home] #chromeActs .act[title="우측 사이드바 위치"]{disp
 .home-row__confirm{grid-column:1/-1;margin:0;color:var(--fg)}
 .home-row[data-confirm]{grid-template-columns:minmax(0,1fr) auto;background:color-mix(in srgb,var(--no) var(--home-confirm-mix),transparent)}
 .home-row__buttons{display:flex;gap:var(--space-2)}
-.home-path{display:flex;align-items:center;flex-wrap:wrap;gap:var(--home-empty-gap);padding:var(--home-empty-pad-y) var(--home-empty-pad-x);color:var(--muted);font-size:var(--set-text)}
+.home-path{display:flex;align-items:center;flex-wrap:wrap;gap:var(--home-empty-gap);padding:var(--home-empty-pad-y) var(--home-empty-pad-x);color:var(--fg2);font-size:var(--set-text)}
 .home-path__value{color:var(--fg);overflow-wrap:anywhere}
-.home-no-results{margin:0;padding:var(--home-empty-pad-y) var(--home-empty-pad-x);color:var(--muted);font-size:var(--set-text)}
+.home-no-results{margin:0;padding:var(--home-empty-pad-y) var(--home-empty-pad-x);color:var(--fg2);font-size:var(--set-text)}
 .home__hint{display:flex;flex-wrap:wrap;gap:var(--home-foot-gap);margin:0;padding:var(--home-foot-pad-y) var(--home-foot-pad-x);color:var(--muted);font-size:var(--set-text-xs)}
 .home__hint kbd{font-family:var(--ui-mono-font);font-size:var(--set-text-kbd);border:var(--pixel) solid var(--edge);border-radius:var(--home-kbd-r);padding:0 var(--home-kbd-pad-x);margin-right:var(--home-kbd-gap);color:var(--fg2)}
 .chrome-sep{width:var(--pixel);height:var(--title-bar-sep-h);margin:0 var(--title-bar-sep-mx);background:var(--line2)}
