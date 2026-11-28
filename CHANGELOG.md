@@ -5,6 +5,7 @@
 
 ## 2026-11-28
 - F1435: The declaration sources and copies repeat no key in one object; `check-exposure` refuses a repeated key with its file, path and key, and `docs/spec/debug.md` states that the timeline `context` is a number.
+- F1431-1: A change of a ruled section key draws the section again through `ruledSection`, with its line and fix button, and no other row is drawn again.
 - F1431: The web settings page draws the rules of a declared section from the section's own `rules` through `ruledSection`, and the page function `sizeGroup` that named the section `sidebar-size` is removed.
 - F1432: The sok Go accounts and programs manifest fixtures carry `maker`, and a Go test and a Rust test pin the refusal of a SetupStatus on a plugin page with the spec text `component SetupStatus reads a core status and is not allowed on a plugin page`.
 - F1429-2: The Rust hosts refuse a window `sidecarSend` from a view webview with `view sidecar sends require their original source generation`, the text the Go host uses.

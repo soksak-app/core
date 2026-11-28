@@ -967,6 +967,7 @@ const FEATURE_LINKS = [
     tests: [
       { file: "packages/workbench/test/settings-size-declared.test.mjs", id: "the settings pages declare no sizeGroup, so no page function draws the size group" },
       { file: "packages/workbench/test/settings-size-declared.test.mjs", id: "a section with a declared inRange rule draws its line and fix button, whatever its id" },
+      { file: "packages/workbench/test/settings-size-declared.test.mjs", id: "a change of a ruled key draws its section again with the line and the fix button, and no other row" },
     ],
     expected: "The web settings page draws the rules of a declared section from that section's declaration, with the line of the first violated rule and its fix button, and no page code names the section sidebar-size.",
     levels: ["unit"],

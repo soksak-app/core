@@ -5,6 +5,7 @@
 
 ## 2026-11-28
 - F1435: 선언 원본과 copy는 한 객체 안에서 key를 반복하지 않는다. `check-exposure`는 반복된 key를 파일, 경로, key와 함께 거부하고, `docs/spec/debug.md`는 타임라인 `context`가 number라고 밝힌다.
+- F1431-1: 규칙이 있는 섹션의 키가 바뀌면 `ruledSection`으로 그 섹션을 다시 그리며, 줄과 고치기 버튼을 보이고 다른 행은 다시 그리지 않는다.
 - F1431: 웹 설정 페이지는 선언 섹션의 `rules`를 `ruledSection`으로 그리며, 섹션 이름 `sidebar-size`를 적던 페이지 함수 `sizeGroup`은 지웠다.
 - F1432: sok Go의 accounts와 programs manifest fixture가 `maker`를 가지며, Go 테스트와 Rust 테스트가 plugin page의 SetupStatus 거부를 spec 문구 `component SetupStatus reads a core status and is not allowed on a plugin page`로 고정한다.
 - F1429-2: Rust host는 view webview에서 오는 window `sidecarSend`를 `view sidecar sends require their original source generation`로 거부한다. Go host가 쓰는 문구다.

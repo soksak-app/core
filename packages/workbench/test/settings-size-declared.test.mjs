@@ -40,3 +40,20 @@ test("the workspace size section draws its rows from the declared items of sideb
   const keys = [...group.querySelectorAll("[data-row]")].map((row) => row.dataset.row);
   assert.deepEqual(keys, ["sidebarMinWidth", "sidebarMaxWidth", "sidebarWidth"]);
 });
+
+test("a change of a ruled key draws its section again with the line and the fix button, and no other row", async () => {
+  await openSettingsTab(ctx);
+  await ctx.run("core.settings-tab.nav", { page: "workspace" });
+  // The first width is valid first, so the next change must draw the violated rule.
+  await ctx.run("core.settings.change", { key: "sidebarWidth", value: 300, scope: "common" });
+  const before = document.querySelector('[data-group="sidebar-size"]');
+  const kept = document.querySelector('[data-row="projectTabs"]');
+  assert.ok(before !== null && kept !== null, "the workspace page shows the size group and the row projectTabs");
+  assert.ok(!before.textContent.includes("범위 안으로 맞추기"), "a valid first width shows the fix button");
+  await ctx.run("core.settings.change", { key: "sidebarWidth", value: 700, scope: "common" });
+  const after = document.querySelector('[data-group="sidebar-size"]');
+  assert.notEqual(after, before, "the size group was not drawn again");
+  assert.equal(document.querySelector('[data-row="projectTabs"]'), kept, "a row of another key was drawn again");
+  assert.ok(after.textContent.includes("범위 안으로 맞추기"), "the redrawn size group has no fix button");
+  assert.ok(document.body.textContent.includes("처음 폭 700pt가 범위 120–480pt 밖이다."), "the redrawn size group has no range line");
+});
