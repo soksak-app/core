@@ -1664,6 +1664,7 @@
           "id": "theme",
           "label": "테마",
           "description": "테마가 색과 형태의 기본값을 정하고, 모드는 그 테마의 밝은 쪽과 어두운 쪽을 고른다.",
+          "description": "테마가 색과 형태의 기본값을 정하고, 모드는 그 테마의 밝은 쪽과 어두운 쪽을 고른다.",
           "items": [
             {
               "component": "Theme",
@@ -1696,6 +1697,7 @@
         {
           "id": "shape",
           "label": "형태",
+          "description": "테마가 준 값에서 시작한다.",
           "description": "테마가 준 값에서 시작한다.",
           "items": [
             {
@@ -1828,6 +1830,7 @@
         {
           "id": "display",
           "label": "표시",
+          "description": "배치는 그대로 두고 보이는 모습만 바꾼다.",
           "items": [
             {
               "component": "Segmented",

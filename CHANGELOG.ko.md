@@ -24,6 +24,8 @@
 - F1250-3-1: 진단 페이지는 메뉴 항목과 섹션을 web과 mygo에서 `settingsPages`로 얻으며, `rows.pages`에는 더 이상 없다.
 - F1217-7-2: 프로젝트 가져오기 버튼과 프로젝트 폴더를 series head에서 확인하고 종료한다.
 - F1316-36: F1323에 기능 링크를 추가해 완료 항목 검사가 이를 확인한다.
+- F1250-3-2: web 모양 페이지는 섹션을 `settingsPages`에서 그린다. 미리보기가 첫 섹션이며, 선언된 컴포넌트는 설정 행의 form으로 바뀐다.
+- F1250-3-1: 진단 페이지는 메뉴 항목과 섹션을 web과 mygo에서 `settingsPages`로 얻으며, `rows.pages`에는 더 이상 없다.
 - F1316-35: F1319는 F1316과 같이 비기능 완료라서, 완료 항목 검사가 기능 링크를 요구하지 않는다.
 - F1290-22-7: 웹 프로젝트 홈 키 안내 줄의 키는 디자인 런처와 같이 fg2 색을 가진다.
 - F1217-9-2-3: core의 fixture plugin.json과 events check test의 manifest가 maker soksak fixtures를 선언한다.
