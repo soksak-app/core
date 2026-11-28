@@ -1,4 +1,6 @@
 // Manages the per-side assignment and the layout inside a card. The derived set and the layout state are independent.
+import { SIDE_NAMES } from "./window-sidebars.js";
+
 export const SIDEBAR_SIDES = ["top", "bottom", "left", "right"];
 function assertSide(side) {
   if (!SIDEBAR_SIDES.includes(side)) throw new Error(`unknown sidebar side ${String(side)}`);
@@ -127,8 +129,6 @@ export function presentSidebars(requested, rect, metrics, prefer = {}) {
   }
   return result;
 }
-
-const SIDE_NAMES = { top: "위", bottom: "아래", left: "왼쪽", right: "오른쪽" };
 
 /** The Korean names of the card sidebar sides. */
 export function sideName(side) {

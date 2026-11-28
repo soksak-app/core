@@ -7,6 +7,7 @@
 
 - F1353: The check-tests feature links of seven completed items name the symbols and tests their fixes changed, and the plugin-setting contract row and its test claims are in place.
 ## 2026-11-28
+- F1250-3-14: The web settings tab and the card sidebars read the side names from the one table of `window-sidebars.js`.
 - F1250-3-11: A mygo shortcut entry with an empty key answers no key text, so its Search draws no hint.
 - F1217-17-9-15: The page of an uninstalled plugin in mygo draws the card row of the design with its install label, meta line and line under the box.
 - F1250-4-7-2-8: The actions of the mygo set card use the variants of the web set card: 완료 is primary while a set is edited, 삭제 is ghost, and the confirmation draws 취소 as ghost and 삭제 as danger.

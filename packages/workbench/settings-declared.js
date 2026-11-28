@@ -14,6 +14,7 @@ import { setupStateBadge } from "./setup-badge.js";
 import { accounts } from "./accounts-exposure.js";
 import { accountPluginRow, installedListRows, pluginHeadRows } from "./settings-plugins.js";
 import { declaredOrderRows } from "./settings-sides.js";
+import { SIDE_NAMES } from "./window-sidebars.js";
 import { pluginUnits } from "./environment.js";
 import { registry } from "./exposure.js";
 import { shownValue, writeScope } from "./settings-state.js";
@@ -25,7 +26,6 @@ const optionsOf = (item) => item.values.map(({ value, label }) => [value, label]
 const labelsOf = (item) => Object.fromEntries(optionsOf(item));
 
 /** The names of the sides of an Order item (docs/spec/settings.md#dependency-and-validation-rules). */
-const SIDE_NAMES = { left: "왼쪽", right: "오른쪽", top: "위", bottom: "아래" };
 
 /**
  * The sources of the data components: a table from a source name to the function that reads its current value. A host status or a

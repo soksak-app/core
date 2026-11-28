@@ -242,3 +242,16 @@ test("a section with an integer height gives way when the sidebar is short, and 
     dom.window.close();
   }
 });
+
+// The side names are one table, SIDE_NAMES of window-sidebars.js: the card sidebar names and the settings tab read it, and no other module
+// keeps a copy (docs/spec/settings.md#order-rows).
+test("the side names come from the one table of window-sidebars.js", async () => {
+  const { readFileSync, readdirSync } = await import("node:fs");
+  const folder = new URL("../", import.meta.url);
+  const copies = readdirSync(folder).filter((name) => name.endsWith(".js") && name !== "window-sidebars.js")
+    .filter((name) => /\b(?:const|let|var)\s+SIDE_NAMES\s*=/.test(readFileSync(new URL(name, folder), "utf8")));
+  assert.deepEqual(copies, [], "a module keeps its own copy of the side names");
+  const { SIDE_NAMES } = await import("../window-sidebars.js");
+  const { sideName } = await import("../card-sidebars.js");
+  assert.deepEqual(["left", "right", "top", "bottom"].map(sideName), ["left", "right", "top", "bottom"].map((side) => SIDE_NAMES[side]));
+});
