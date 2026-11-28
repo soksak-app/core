@@ -15,7 +15,7 @@ use crate::manifest::PLUGIN_CATEGORIES;
 pub const INSTALL_FORMAT: u64 = 1;
 
 /// The format number of the registry index. Format 2 records the plugin dependencies of each version in `plugins`.
-pub const REGISTRY_INDEX_FORMAT: u64 = 3;
+pub const REGISTRY_INDEX_FORMAT: u64 = 4;
 
 /// The format number of the installation state file. Format 2 records the installation folder as a path relative to the configuration folder.
 pub const INSTALLED_FORMAT: u64 = 3;
@@ -491,6 +491,8 @@ pub struct RegistryPlugin {
     pub maker: String,
     pub categories: Vec<String>,
     pub updated: String,
+    /// The sum of the download counts of the release files that the versions list (docs/spec/registry.md#build).
+    pub installs: u64,
     pub versions: Vec<PluginVersion>,
 }
 
@@ -631,6 +633,12 @@ fn check_indexed_plugin_fields(entry: &Map<String, Value>) -> Result<(), String>
             "{at}: updated must be a UTC date of the form YYYY-MM-DD"
         ));
     }
+    let installs = entry
+        .get("installs")
+        .ok_or_else(|| format!("{at}: installs is required"))?;
+    if installs.as_u64().is_none() {
+        return Err(format!("{at}: installs must be a non-negative integer"));
+    }
     Ok(())
 }
 
@@ -674,7 +682,7 @@ fn check_registry_plugin(value: &Value, indexed: bool) -> Result<(), String> {
         "versions",
     ];
     if indexed {
-        fields.extend(["categories", "maker", "updated"]);
+        fields.extend(["categories", "maker", "updated", "installs"]);
     }
     only(&at, entry, &fields)?;
     check_description(&at, entry.get("description"))?;

@@ -36,7 +36,8 @@ fn index() -> Value {
     entry["maker"] = json!("soksak");
     entry["categories"] = json!([]);
     entry["updated"] = json!("2026-11-28");
-    json!({"format": 3, "plugins": [entry], "sidecars": [sidecar()],
+    entry["installs"] = json!(7);
+    json!({"format": 4, "plugins": [entry], "sidecars": [sidecar()],
         "packs": [{"name": "starter", "description": "처음 설치하는 plugin.", "plugins": ["probe"]}],
         "revoked": {"plugins": [{"id": "probe", "version": "0.3.0", "reason": "breaks saved spaces"}], "sidecars": []}})
 }
@@ -398,6 +399,7 @@ fn registry_index_checks_names_packs_sidecar_ranges_and_revoked_versions() {
     other["maker"] = json!("soksak");
     other["categories"] = json!([]);
     other["updated"] = json!("2026-11-28");
+    other["installs"] = json!(7);
     for version in other["versions"].as_array_mut().unwrap() {
         version["plugins"] = json!({});
     }
@@ -410,7 +412,7 @@ fn registry_index_checks_names_packs_sidecar_ranges_and_revoked_versions() {
     format["format"] = json!(1);
     rejects(
         install::validate_registry_index(&format),
-        "registry index: format must be 3",
+        "registry index: format must be 4",
     );
 }
 
@@ -872,18 +874,19 @@ fn granted_items_reject_malformed_declarations_and_unknown_requesters() {
 
 // contract: install.registry.index-cross-checks
 #[test]
-fn registry_index_is_format_3_and_each_plugin_carries_maker_categories_and_updated() {
+fn registry_index_is_format_4_and_each_plugin_carries_maker_categories_and_updated() {
     let mut valid = index();
-    valid["format"] = json!(3);
+    valid["format"] = json!(4);
     valid["plugins"][0]["maker"] = json!("soksak");
     valid["plugins"][0]["categories"] = json!([]);
     valid["plugins"][0]["updated"] = json!("2026-11-28");
-    install::validate_registry_index(&valid).expect("a format 3 index with its fields");
+    valid["plugins"][0]["installs"] = json!(7);
+    install::validate_registry_index(&valid).expect("a format 4 index with its fields");
     let mut format_2 = valid.clone();
     format_2["format"] = json!(2);
     rejects(
         install::validate_registry_index(&format_2).map(|_| ()),
-        "registry index: format must be 3, found 2",
+        "registry index: format must be 4, found 2",
     );
     let mut missing = valid.clone();
     missing["plugins"][0]
@@ -908,6 +911,7 @@ fn registry_index_is_format_3_and_each_plugin_carries_maker_categories_and_updat
     );
     let mut date = valid.clone();
     date["plugins"][0]["updated"] = json!("2026-02-30");
+    date["plugins"][0]["installs"] = json!(7);
     rejects(
         install::validate_registry_index(&date).map(|_| ()),
         "registry index: plugin probe: updated must be a UTC date of the form YYYY-MM-DD",

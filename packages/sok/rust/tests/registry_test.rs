@@ -7,6 +7,8 @@ use serde_json::{Value, json};
 
 #[path = "support/folder.rs"]
 mod folder;
+#[path = "support/github_releases.rs"]
+mod github_releases;
 #[path = "support/package_release.rs"]
 mod package_release;
 
@@ -46,6 +48,8 @@ fn write_tree(dir: &Path, files: &[(&str, &str)]) {
 struct Registry {
     dir: Folder,
     _releases: Folder,
+    /// The GitHub owner of the fixture repository of the plugin (github_releases::register).
+    owner: String,
     plugin: (String, String),
     sidecar: (String, String),
 }
@@ -100,10 +104,11 @@ fn registry_tree_with(plugin_json: &str) -> Registry {
         ));
     }
     let dir = Folder::new("registry");
+    let owner = github_releases::register(dir.path());
     let (plugin, sidecar) = (results[0].clone(), results[1].clone());
     let plugin_entry = format!(
         r#"{{"id": "probe", "package": "@scope/plugin-probe", "name": "Probe", "description": "검사용 plugin.",
-        "license": "MIT", "repository": "https://example.invalid/probe", "versions": [{{"version": "0.2.0",
+        "license": "MIT", "repository": "https://github.com/{owner}/probe", "versions": [{{"version": "0.2.0",
         "release": {{"url": "file://{}", "sha256": "{}"}},
         "engines": {{"soksak": "^0.0.2"}}, "sidecars": {{"@scope/sidecar-worker": "^0.1.0"}}}}]}}"#,
         plugin.0, plugin.1
@@ -129,9 +134,28 @@ fn registry_tree_with(plugin_json: &str) -> Registry {
     Registry {
         dir,
         _releases: releases,
+        owner,
         plugin,
         sidecar,
     }
+}
+
+// contract: cli.registry.writes-checked-index
+#[test]
+fn registry_build_writes_the_installs_of_each_plugin_from_its_releases() {
+    let registry = registry_tree();
+    let path = registry.dir.path().to_str().expect("path").to_string();
+    let (code, _, stderr) = run(&["registry", "build", &path]);
+    assert_eq!(code, 0, "{stderr}");
+    let index: Value = serde_json::from_str(
+        &std::fs::read_to_string(registry.dir.path().join("index.json")).expect("index"),
+    )
+    .expect("index json");
+    assert_eq!(index["format"], json!(4));
+    assert_eq!(
+        index["plugins"][0]["installs"],
+        json!(github_releases::FIXTURE_DOWNLOADS)
+    );
 }
 
 // contract: cli.registry.writes-checked-index
@@ -151,7 +175,7 @@ fn registry_build_writes_the_index_after_checking_every_release() {
     );
     let want = format!(
         r#"{{
-  "format": 3,
+  "format": 4,
   "plugins": [
     {{
       "id": "probe",
@@ -159,10 +183,11 @@ fn registry_build_writes_the_index_after_checking_every_release() {
       "name": "Probe",
       "description": "검사용 plugin.",
       "license": "MIT",
-      "repository": "https://example.invalid/probe",
+      "repository": "https://github.com/{owner}/probe",
       "maker": "soksak",
       "categories": [],
       "updated": "{updated}",
+      "installs": 7,
       "versions": [
         {{
           "version": "0.2.0",
@@ -218,6 +243,7 @@ fn registry_build_writes_the_index_after_checking_every_release() {
         registry.plugin.1,
         registry.sidecar.0,
         registry.sidecar.1,
+        owner = registry.owner,
         platform = platform,
         updated = utc_today()
     );

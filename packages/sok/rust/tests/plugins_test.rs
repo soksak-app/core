@@ -1168,10 +1168,11 @@ fn dependency_registry(versions: &[Dependent]) -> Registry {
             entry["maker"] = json!("soksak");
             entry["categories"] = json!([]);
             entry["updated"] = json!("2026-11-28");
+            entry["installs"] = json!(7);
             entry
         })
         .collect();
-    let index = json!({"format": 3, "plugins": indexed, "sidecars": [worker],
+    let index = json!({"format": 4, "plugins": indexed, "sidecars": [worker],
         "packs": [], "revoked": revoked});
     files.push(("index.json".to_string(), index.to_string()));
     let files: Vec<(&str, &str)> = files
@@ -1531,11 +1532,11 @@ fn mismatched_index() -> Registry {
     let result = package_release::pack(dir.path(), releases.path());
     let index = Folder::new("plugins");
     let plugin = json!({"id": "probe", "package": "@scope/plugin-probe", "name": "Probe",
-        "description": "검사용 plugin.", "license": "MIT", "repository": "https://example.invalid/probe", "maker": "soksak", "categories": [], "updated": "2026-11-28",
+        "description": "검사용 plugin.", "license": "MIT", "repository": "https://example.invalid/probe", "maker": "soksak", "categories": [], "updated": "2026-11-28", "installs": 7,
         "versions": [{"version": "0.2.0",
             "release": {"url": format!("file://{}", result["release"].as_str().unwrap()), "sha256": result["sha256"]},
             "engines": {"soksak": "^0.0.2"}, "sidecars": {}, "plugins": {}}]});
-    let index_json = json!({"format": 3, "plugins": [plugin], "sidecars": [], "packs": [],
+    let index_json = json!({"format": 4, "plugins": [plugin], "sidecars": [], "packs": [],
         "revoked": {"plugins": [], "sidecars": []}});
     write_tree(index.path(), &[("index.json", &index_json.to_string())]);
     Registry {
@@ -1593,11 +1594,11 @@ fn read_installed_refuses_a_plugin_whose_plugin_id_differs() {
 fn schema_outside_subset_index() -> Registry {
     let dir = Folder::new("plugins");
     let plugin = json!({"id": "probe", "package": "@scope/plugin-probe", "name": "Probe",
-        "description": "검사용 plugin.", "license": "MIT", "repository": "https://example.invalid/probe", "maker": "soksak", "categories": [], "updated": "2026-11-28",
+        "description": "검사용 plugin.", "license": "MIT", "repository": "https://example.invalid/probe", "maker": "soksak", "categories": [], "updated": "2026-11-28", "installs": 7,
         "versions": [{"version": "0.2.0",
             "release": {"url": "file:///nonexistent/probe-0.2.0.tgz", "sha256": "0".repeat(64)},
             "engines": {"soksak": "^0.0.2"}, "sidecars": {}, "plugins": {}}]});
-    let index_json = json!({"format": 3, "plugins": [plugin], "sidecars": [], "packs": [],
+    let index_json = json!({"format": 4, "plugins": [plugin], "sidecars": [], "packs": [],
         "revoked": {"plugins": [], "sidecars": []}});
     write_tree(dir.path(), &[("index.json", &index_json.to_string())]);
     Registry { dir, _work: vec![] }

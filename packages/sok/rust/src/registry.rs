@@ -4,6 +4,7 @@ use std::collections::BTreeMap;
 use std::io::{Read, Write};
 use std::path::Path;
 
+use serde::Deserialize;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 
@@ -453,6 +454,112 @@ fn carried_core(
         == Some(release)
 }
 
+/// The GitHub API base that a registry build reads download counts from when SOK_GITHUB_API is not set.
+const GITHUB_API_DEFAULT: &str = "https://api.github.com";
+
+/// The most pages of the releases of one repository that a registry build reads.
+const MAX_RELEASE_PAGES: u32 = 100;
+
+#[derive(Deserialize)]
+struct ReleaseFile {
+    #[serde(default)]
+    name: String,
+    #[serde(default)]
+    download_count: u64,
+}
+
+#[derive(Deserialize)]
+struct ReleaseListed {
+    #[serde(default)]
+    assets: Vec<ReleaseFile>,
+}
+
+/// Returns the installs of a plugin: the sum of the download counts that GitHub reports for the file that each listed version
+/// names by its release url, in the releases of the repository of the plugin (docs/spec/registry.md#build).
+fn read_installs(plugin: &install::RegistryPlugin) -> Result<u64, String> {
+    let (owner, repo) = github_repository(&plugin.repository)?;
+    let base = std::env::var("SOK_GITHUB_API").unwrap_or_else(|_| GITHUB_API_DEFAULT.to_string());
+    let token = std::env::var("GITHUB_TOKEN")
+        .ok()
+        .filter(|token| !token.is_empty());
+    let counts = release_downloads(&base, &owner, &repo, token.as_deref())?;
+    let mut total: u64 = 0;
+    for version in &plugin.versions {
+        let name = version.release.url.rsplit('/').next().unwrap_or_default();
+        let count = counts
+            .get(name)
+            .ok_or_else(|| format!("no release of {} holds {name}", plugin.repository))?;
+        total += count;
+    }
+    Ok(total)
+}
+
+/// Returns the owner and the repository of an address of the form https://github.com/<owner>/<repo>.
+fn github_repository(address: &str) -> Result<(String, String), String> {
+    let invalid = || format!("repository {address} is not https://github.com/<owner>/<repo>");
+    let rest = address
+        .strip_prefix("https://github.com/")
+        .ok_or_else(invalid)?;
+    let (owner, repo) = rest.split_once('/').ok_or_else(invalid)?;
+    if owner.is_empty() || repo.is_empty() || repo.contains('/') {
+        return Err(invalid());
+    }
+    Ok((owner.to_string(), repo.to_string()))
+}
+
+/// Returns the download count of each file that the releases of a repository hold. It reads the releases list of the GitHub
+/// API page by page until a page is empty, and fails on any response that is not a list of releases.
+fn release_downloads(
+    base: &str,
+    owner: &str,
+    repo: &str,
+    token: Option<&str>,
+) -> Result<BTreeMap<String, u64>, String> {
+    let agent: ureq::Agent = ureq::Agent::config_builder()
+        .http_status_as_error(false)
+        .build()
+        .into();
+    let mut counts = BTreeMap::new();
+    for page in 1..=MAX_RELEASE_PAGES {
+        let address = format!(
+            "{}/repos/{owner}/{repo}/releases?per_page=100&page={page}",
+            base.trim_end_matches('/')
+        );
+        let mut request = agent
+            .get(&address)
+            .header("Accept", "application/vnd.github+json")
+            .header("User-Agent", "sok");
+        if let Some(token) = token {
+            request = request.header("Authorization", format!("Bearer {token}"));
+        }
+        let mut response = request
+            .call()
+            .map_err(|err| format!("the request failed: {err}"))?;
+        let status = response.status().as_u16();
+        if status != 200 {
+            return Err(format!("GitHub answered {status}"));
+        }
+        let body = response
+            .body_mut()
+            .read_to_string()
+            .map_err(|err| format!("the response could not be read: {err}"))?;
+        let releases: Vec<ReleaseListed> = serde_json::from_str(&body).map_err(|err| {
+            format!("the releases response is not a JSON list of releases: {err}")
+        })?;
+        if releases.is_empty() {
+            return Ok(counts);
+        }
+        for release in releases {
+            for asset in release.assets {
+                *counts.entry(asset.name).or_insert(0) += asset.download_count;
+            }
+        }
+    }
+    Err(format!(
+        "the releases of {owner}/{repo} run past {MAX_RELEASE_PAGES} pages"
+    ))
+}
+
 /// Checks the registry folder, writes index.json, and returns its path, the number of entries, and the numbers of releases read
 /// and carried. A None previous index is a first build that reads every release (docs/spec/registry.md#build).
 pub fn build_registry(dir: &Path, previous: Option<&Index>) -> Result<Value, String> {
@@ -489,6 +596,8 @@ pub fn build_registry(dir: &Path, previous: Option<&Index>) -> Result<Value, Str
         entry["maker"] = json!("placeholder");
         entry["categories"] = json!([]);
         entry["updated"] = json!("1970-01-01");
+        // installs is set below from the releases of the repository; the placeholder only satisfies the index validation.
+        entry["installs"] = json!(0);
     }
     let mut root = json!({"format": install::REGISTRY_INDEX_FORMAT, "plugins": plugins, "sidecars": sidecars, "packs": packs, "revoked": revoked});
     // A registry without core.json lists no core release.
@@ -502,6 +611,11 @@ pub fn build_registry(dir: &Path, previous: Option<&Index>) -> Result<Value, Str
     index.packs.sort_by(|a, b| a.name.cmp(&b.name));
     let (mut read, mut carried) = (0, 0);
     let today = utc_today()?;
+    for i in 0..index.plugins.len() {
+        let installs = read_installs(&index.plugins[i])
+            .map_err(|cause| format!("plugin {}: installs: {cause}", index.plugins[i].id))?;
+        index.plugins[i].installs = installs;
+    }
     for i in 0..index.plugins.len() {
         // A newest version that the previous index lists keeps the fields of that index; one that is read takes maker and
         // categories from its plugin.json (check_plugin_release) and is dated by this build.

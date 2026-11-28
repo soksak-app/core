@@ -34,6 +34,7 @@
 - F1392: wailsv3와 tauriv2 host가 일본어 애플리케이션 메뉴의 계약 case `menu.application.japanese-titles`를 선언한다. 최상위 메뉴 제목과 표시 메뉴의 텍스트 항목을 다룬다.
 - F1394: Go sok 테스트가 계약 case `cli.registry.index-fields`를 선언한다. maker 거부, categories 복사, registry index의 유지되는 updated 날짜를 다룬다.
 - F1396: `documents.capture.sequence-native`, `documents.capture.call-replies-id-then-event`, `settings.secret.keychain-item` 행의 scope 칸이 그 테스트가 뜻하는 host를 적고, 한국어 `settings.secret.host-calls`의 scope는 `all`이어서 host 계약 표가 파싱된다.
+- F1217-9-3-3: Rust registry build가 형식 4를 쓰며 `installs`를 `SOK_GITHUB_API`에서 읽어 채운다. Go 읽기 코드와 같은 문구로 거부한다. 형식 3 index를 담던 sok과 host 시험 fixture는 형식 4다.
 - F1217-9-3-2: Go registry build가 형식 4를 쓴다. 각 plugin 항목은 `installs`를 가지며, 나열된 release 파일에 GitHub가 보고하는 다운로드 수의 합이다. 읽기 코드는 형식 4만 받는다. GitHub API 주소는 `SOK_GITHUB_API`에서 읽으며, Go 시험과 fixture registry가 이를 로컬 서버로 설정한다.
 - F1217-9-3-1: registry 명세는 형식 4다. 각 plugin 항목은 `installs`를 가지며, 나열된 version 파일에 GitHub가 보고하는 다운로드 수의 합이다. 이를 읽지 못한 build는 오류로 실패하고 index를 쓰지 않는다.
 - F1290-14: 사이드바 행이 완료다. 모든 자식이 완료이고, 컴포넌트 검사와 웹, mygo 사이드바 시험이 통과한다.
