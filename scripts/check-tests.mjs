@@ -709,13 +709,29 @@ const FEATURE_LINKS = [
     id: "F1416-1",
     implementation: [
       { file: "packages/plugin-api/wire-case.js", symbol: "const chosenOwners = { ...shape.chosenValues, ...shape.chosenPayloads };" },
-      { file: "packages/plugin-api/wire-case.js", symbol: 'return { call: old.call.name === step.call.name ? keep(old.call, step.call, "call") : step.call };' },
+      { file: "packages/plugin-api/wire-case.js", symbol: 'return { call: pair !== undefined && pair.call.name === step.call.name ? keep(pair.call, step.call, "call") : step.call };' },
     ],
     tests: [
       { file: "packages/workbench/test/page-wire-record-variables.test.mjs", id: "a re-record does not keep a theme variable of setTheme for a different call that carries an object" },
       { file: "packages/workbench/test/page-wire-record-variables.test.mjs", id: "the reader refuses a case that holds a theme variable as the payload of a call other than setTheme" },
     ],
     expected: "A re-record keeps a variable of a call only for the same call name, and the reader refuses a page variable of a chosen payload on a call that does not choose it.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1465",
+    implementation: [
+      { file: "packages/plugin-api/wire-case.js", symbol: "const answerOf = (entry, sent) => {" },
+      { file: "packages/plugin-api/wire-case.js", symbol: "pair = (pairs.get(replyKey(step.call)) ?? []).shift();" },
+    ],
+    tests: [
+      { file: "packages/plugin-api/test/wire-case.test.mjs", id: "a recording answers a page variable of a reply with the value the page sent for it, and keeps the variable in the case" },
+      { file: "packages/plugin-api/test/wire-case.test.mjs", id: "a recording keeps the variables of each call by its call order, not by the index of the step" },
+      { file: "packages/workbench/test/owned-sessions-open.test.mjs", id: "the owned session messages open, resize and end a session through the owner surface" },
+      { file: "packages/workbench/test/owned-sessions-apply.test.mjs", id: "a new tab of a layout apply that names a session shows it and sends the size of its card" },
+      { file: "packages/workbench/test/owned-sessions-frame.test.mjs", id: "a shown session takes the card size at once, and a card frame sends a resize only when the size changed and none is pending" },
+    ],
+    expected: "A page-wire recording answers a reply with a page variable by the value that the page sent for the variable of the matching case call, and keeps each recorded call and reply with the case call of the same reply key, so the owned-session cases record and replay.",
     levels: ["unit"],
   },
   {

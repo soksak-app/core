@@ -332,11 +332,12 @@ export function createWire(name, kase, shape) {
   };
   // The replies of the case by reply key, in the order of their calls. A recording answers the n-th call with a key with the n-th reply of
   // the case for that key, and with shape.recordReplies once the case holds no further reply for it.
+  // Each entry keeps the call of its step, so a recording binds the page variables of the reply to the values that the page sent.
   const known = new Map();
   steps.forEach((step, index) => {
     if (!("call" in step) || !steps[index + 1] || !("reply" in steps[index + 1])) return;
     const key = replyKey(step.call);
-    known.set(key, [...(known.get(key) ?? []), substitute(steps[index + 1].reply)]);
+    known.set(key, [...(known.get(key) ?? []), { call: step.call, reply: steps[index + 1].reply }]);
   });
   const answered = new Map();
   const fallback = shape.recordReplies ?? {};
@@ -346,7 +347,18 @@ export function createWire(name, kase, shape) {
     const count = answered.get(key) ?? 0;
     answered.set(key, count + 1);
     if (count < replies.length) return replies[count];
-    return fallback[replyKey(sent)] ?? fallback[sent[identity]];
+    const reply = fallback[replyKey(sent)] ?? fallback[sent[identity]];
+    return reply === undefined ? undefined : { call: undefined, reply };
+  };
+  // The reply that a recording gives for a known entry. The page variables of the entry's call are bound to the values that the page sent
+  // when the call matches, so the reply carries the identifiers of the page, and the case keeps its variables (keptSteps). A call that does not
+  // match binds nothing and the reply takes the examples.
+  const answerOf = (entry, sent) => {
+    if (entry.call !== undefined) {
+      const binding = new Map();
+      if (difference("call", onTheWire(entry.call), sent, binding) === null) for (const [variable, value] of binding) bound.set(variable, value);
+    }
+    return substitute(entry.reply);
   };
   // The steps that a recording has written, and whether a recording has refused a call.
   const recorded = [];
@@ -384,12 +396,27 @@ export function createWire(name, kase, shape) {
         if (isObject(old) && isObject(recordedValue)) return Object.fromEntries(Object.entries(recordedValue).map(([key, item]) => [key, keep(old[key], item, mode)]));
         return isDeepStrictEqual(old, recordedValue) ? old : recordedValue;
       };
-      return recorded.slice(offset).map((step, index) => {
-        const old = oldSteps[index];
-        if (old === undefined) return step;
-        // A variable of a call is kept only for the same call name: the variable of a chosen payload belongs to its own call.
-        if ("call" in step && "call" in old) return { call: old.call.name === step.call.name ? keep(old.call, step.call, "call") : step.call };
-        if ("reply" in step && "reply" in old) return { reply: keep(old.reply, step.reply, "reply") };
+      // The call and reply pairs of the case by reply key, in the order of the case. The page sends its calls in an order that the case does not
+      // fix (the flushes of the log batcher), so a recorded call takes the pair of the next case call with its key, not the step at its index.
+      const pairs = new Map();
+      oldSteps.forEach((step, index) => {
+        if (!("call" in step) || !("reply" in (oldSteps[index + 1] ?? {}))) return;
+        const key = replyKey(step.call);
+        pairs.set(key, [...(pairs.get(key) ?? []), { call: step.call, reply: oldSteps[index + 1].reply }]);
+      });
+      // The pair of the recorded call whose reply follows it; a recorded call without a pair keeps its values as recorded.
+      let pair;
+      return recorded.slice(offset).map((step) => {
+        if ("call" in step) {
+          pair = (pairs.get(replyKey(step.call)) ?? []).shift();
+          // A variable of a call is kept only for the same call name: the variable of a chosen payload belongs to its own call.
+          return { call: pair !== undefined && pair.call.name === step.call.name ? keep(pair.call, step.call, "call") : step.call };
+        }
+        if ("reply" in step && pair !== undefined) {
+          const kept = { reply: keep(pair.reply, step.reply, "reply") };
+          pair = undefined;
+          return kept;
+        }
         return step;
       });
     },
@@ -413,11 +440,12 @@ export function createWire(name, kase, shape) {
     match(sent) {
       const isLog = inLogStream(sent);
       if (recording) {
-        const reply = refused ? undefined : knownReply(sent);
-        if (reply === undefined) {
+        const entry = refused ? undefined : knownReply(sent);
+        if (entry === undefined) {
           refused = true;
           return { error: fail(`the ${subject} called ${JSON.stringify(sent)}, which the recording has no known reply for; the recording stops here`) };
         }
+        const reply = answerOf(entry, sent);
         // A copy of the reply, so the known reply of the case is not marked; the copy is marked held when the test releases it.
         const replyStep = { reply: structuredClone(reply) };
         recorded.push({ call: recordedCall(sent) }, replyStep);

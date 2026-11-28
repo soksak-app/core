@@ -14,3 +14,67 @@ test("a reader shape that names a log stream without its actions is refused", ()
     message: "createWire requires the shape member logActions, the actions of the log stream runtime.log, as a non-empty array, found undefined",
   });
 });
+
+// A recording answers a call with the reply of the case that holds the page variable of the reply: the reply carries the value that the
+// page sent for that variable, so the page accepts its own identifier (docs/spec/cases/page-wire/README.md#reader-semantics).
+const RECORD_CASE = {
+  name: "record-page-variable-fixture",
+  replay: true,
+  variables: { "creation-1": { type: "string", example: "6f1c2a7e-0b1d-4c55-9a3e-2d7f8b9c0e11", source: "page" } },
+  steps: [
+    { call: { name: "sidecarSend", payload: { body: { session: { creation: "$creation-1" } } } } },
+    { reply: { result: { session: "ses-1", creation: "$creation-1" } } },
+  ],
+};
+const PAGE_SHAPE = { subject: "page", identity: "name", params: "payload", noticeData: "payload", callLabel: "a host call", logName: "log", logActions: ["clock", "batch"], kinds: ["call", "reply", "notice"] };
+
+test("a recording answers a page variable of a reply with the value the page sent for it, and keeps the variable in the case", () => {
+  const sentCreation = "19f613d4-5d61-42bf-86f1-1d17d5c3fbf3";
+  const previous = process.env.PAGE_WIRE_RECORD;
+  process.env.PAGE_WIRE_RECORD = RECORD_CASE.name;
+  try {
+    const wire = createWire(RECORD_CASE.name, RECORD_CASE, { ...PAGE_SHAPE, recordReplies: {} });
+    const sent = wire.onTheWire({ name: "sidecarSend", payload: { body: { session: { creation: sentCreation } } } });
+    const outcome = wire.match(sent);
+    assert.equal(outcome.error, undefined);
+    assert.deepEqual(outcome.reply, { result: { session: "ses-1", creation: sentCreation } });
+    assert.deepEqual(wire.keptSteps(RECORD_CASE.steps, 0), RECORD_CASE.steps);
+  } finally {
+    if (previous === undefined) delete process.env.PAGE_WIRE_RECORD;
+    else process.env.PAGE_WIRE_RECORD = previous;
+  }
+});
+
+// A recording keeps the variables of each call of the case by its own order: a call that the page sends at another time than the case holds it
+// (a log flush of the batcher, for example) keeps the variables of its own call, not those of the step at the same index.
+test("a recording keeps the variables of each call by its call order, not by the index of the step", () => {
+  const sentCreation = "19f613d4-5d61-42bf-86f1-1d17d5c3fbf3";
+  const kase = {
+    name: "record-order-fixture",
+    replay: true,
+    variables: { "creation-1": { type: "string", example: "6f1c2a7e-0b1d-4c55-9a3e-2d7f8b9c0e11", source: "page" } },
+    steps: [
+      { call: { name: "log", payload: { action: "clock" } } },
+      { reply: { result: { ts: 1 } } },
+      { call: { name: "sidecarSend", payload: { body: { session: { creation: "$creation-1" } } } } },
+      { reply: { result: { session: "ses-1", creation: "$creation-1" } } },
+    ],
+  };
+  const previous = process.env.PAGE_WIRE_RECORD;
+  process.env.PAGE_WIRE_RECORD = kase.name;
+  try {
+    const wire = createWire(kase.name, kase, { ...PAGE_SHAPE, recordReplies: {} });
+    // The page sends the open of its session before the clock flush, so the recorded order differs from the case at index 1.
+    wire.match(wire.onTheWire({ name: "sidecarSend", payload: { body: { session: { creation: sentCreation } } } }));
+    wire.match(wire.onTheWire({ name: "log", payload: { action: "clock" } }));
+    assert.deepEqual(wire.keptSteps(kase.steps, 0), [
+      { call: { name: "sidecarSend", payload: { body: { session: { creation: "$creation-1" } } } } },
+      { reply: { result: { session: "ses-1", creation: "$creation-1" } } },
+      { call: { name: "log", payload: { action: "clock" } } },
+      { reply: { result: { ts: 1 } } },
+    ]);
+  } finally {
+    if (previous === undefined) delete process.env.PAGE_WIRE_RECORD;
+    else process.env.PAGE_WIRE_RECORD = previous;
+  }
+});

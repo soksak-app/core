@@ -106,6 +106,57 @@
   "steps": [
     {
       "call": {
+        "name": "sidecarSend",
+        "payload": {
+          "sidecar": "@scope/fixture-sidecar",
+          "surface": "tab-aaaaa1",
+          "body": {
+            "operation": "open",
+            "session": {
+              "creation": "$creation-1"
+            },
+            "plugin": "fixture-session",
+            "size": {
+              "width": 640,
+              "height": 384,
+              "scale": 2
+            },
+            "params": {
+              "name": "agent"
+            }
+          },
+          "cids": [
+            "$owned-cid-1"
+          ],
+          "answer": true
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "session": "ses-1",
+          "creation": "$creation-1"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "sidecarListen",
+        "payload": {
+          "sidecar": "@scope/fixture-sidecar",
+          "id": "tab-aaaaa1",
+          "on": true
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
         "name": "log",
         "payload": {
           "action": "clock"
@@ -154,6 +205,40 @@
     },
     {
       "call": {
+        "name": "sidecarSend",
+        "payload": {
+          "sidecar": "@scope/fixture-sidecar",
+          "surface": "tab-aaaaa1",
+          "body": {
+            "operation": "resize",
+            "session": "ses-1",
+            "size": {
+              "width": 794,
+              "height": 1200,
+              "scale": 1
+            }
+          },
+          "cids": [
+            "$owned-cid-2"
+          ],
+          "answer": true
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "session": "ses-1",
+          "size": {
+            "width": 794,
+            "height": 1200,
+            "scale": 1
+          }
+        }
+      }
+    },
+    {
+      "call": {
         "name": "log",
         "payload": {
           "action": "clock"
@@ -182,70 +267,6 @@
           "ts_us": "$clock-ts-us-5",
           "mono_ns": "$clock-mono-ns-5"
         }
-      }
-    },
-    {
-      "call": {
-        "name": "sidecarSessions",
-        "payload": {
-          "sidecar": "@scope/fixture-sidecar"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "sessions": []
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "sidecarSend",
-        "payload": {
-          "sidecar": "@scope/fixture-sidecar",
-          "surface": "tab-aaaaa1",
-          "cids": ["$owned-cid-1"],
-          "answer": true,
-          "body": {
-            "operation": "open",
-            "session": {
-              "creation": "$creation-1"
-            },
-            "plugin": "fixture-session",
-            "size": {
-              "width": 640,
-              "height": 384,
-              "scale": 2
-            },
-            "params": {
-              "name": "agent"
-            }
-          }
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "session": "ses-1",
-          "creation": "$creation-1"
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "sidecarListen",
-        "payload": {
-          "sidecar": "@scope/fixture-sidecar",
-          "id": "tab-aaaaa1",
-          "on": true
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
       }
     },
     {
@@ -297,44 +318,14 @@
         "payload": {
           "sidecar": "@scope/fixture-sidecar",
           "surface": "tab-aaaaa1",
-          "cids": ["$owned-cid-2"],
-          "answer": true,
-          "body": {
-            "operation": "resize",
-            "session": "ses-1",
-            "size": {
-              "width": 794,
-              "height": 1200,
-              "scale": 1
-            }
-          }
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "session": "ses-1",
-          "size": {
-            "width": 794,
-            "height": 1200,
-            "scale": 1
-          }
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "sidecarSend",
-        "payload": {
-          "sidecar": "@scope/fixture-sidecar",
-          "surface": "tab-aaaaa1",
-          "cids": ["$owned-cid-3"],
-          "answer": true,
           "body": {
             "operation": "end",
             "session": "ses-1"
-          }
+          },
+          "cids": [
+            "$owned-cid-3"
+          ],
+          "answer": true
         }
       }
     },
@@ -387,7 +378,7 @@
               "fields": {
                 "class": "input",
                 "level": "debug",
-                "count": 2
+                "count": "<measured>"
               }
             }
           ]
