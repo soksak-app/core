@@ -1,7 +1,7 @@
 // The core pages of the settings tab: Appearance, Workspace, Behavior, Agent integration and Diagnostics (docs/spec/settings.md#pages). Each row is drawn from the
 // declaration of settings-rows.js, and each control runs the declared command of its form (docs/spec/settings.md#controls).
 import { debugOn, overridden, THEMES } from "./settings.js";
-import { ALL_ROWS, DECLARED_PAGES, GROUPS, choicesOf, rangeOf, rowsOf } from "./settings-rows.js";
+import { ALL_ROWS, choicesOf, rangeOf, rowOfItem, rowsOf, sectionsOf } from "./settings-rows.js";
 import { badge, button, choice, row, scopeMarks, slider, toggle, editable } from "./settings-controls.js";
 import { number, section, segmented, select as designSelect } from "./settings-components.js";
 import { folderBox, folderPath, previewBox, previewCard, previewLine, setupActions, setupControl, themeGridBox, themeSwatch } from "./components-pages.js";
@@ -10,13 +10,6 @@ import { state, shownValue, writeScope, projectSelected, projectTitle, global } 
 import { setupParts } from "./setup-exposure.js";
 import { hideTabError, showTabError } from "./settings-errors.js";
 import { mark } from "./commands.js";
-
-/** The group of a page with the name, which the pages draw in their own places. */
-const groupOf = (page, name) => {
-  const found = GROUPS[page].find((item) => item.name === name);
-  if (!found) throw new Error(`settings group ${name} is not declared in ${page}`);
-  return found;
-};
 
 /** The labels of a choice setting, by value, for a badge or a chip. */
 const labelsOf = (key) => Object.fromEntries(choicesOf(key));
@@ -82,11 +75,6 @@ export function coreRowFor(def) {
   return settingRow(def);
 }
 
-/** The rows of a group of a core page, in their order. */
-function rowsOfGroup(page, name) {
-  return groupOf(page, name).rows.map((def) => coreRowFor(def));
-}
-
 /** The debug switch of the declared row: on when the performance trace is on and every log class is at trace (docs/spec/settings.md#pages). */
 function debugRow(def) {
   const el = toggle("debug", debugOn(), { command: "core.settings.debug", params: {}, valueName: "on", label: def.label, expose: "core.settings-tab.debug" });
@@ -95,9 +83,9 @@ function debugRow(def) {
 
 /** The look page: the sections of its declaration in settingsPages, the first of them the preview of the cards (docs/spec/settings.md#pages). */
 export function lookPage() {
-  return declaredSections("look").map((item) => {
+  return sectionsOf("look").map((item) => {
     if (item.items.some((def) => def.component === "LookPreview")) return section({ id: item.id, card: lookPreview() });
-    return section({ id: item.id, label: item.label, description: item.description, rows: item.items.map(declaredRow) });
+    return section({ id: item.id, label: item.label, description: item.description, rows: item.items.map(declaredRow("look", item)) });
   });
 }
 
@@ -116,8 +104,8 @@ function lookPreview() {
  * A rule shows its line under the group, once; the first violated rule of the declaration decides the line and the fix button.
  */
 export function sizeGroup() {
-  const item = declaredSections("workspace").find((section) => section.id === "sidebar-size");
-  const rows = item.items.map(declaredRow);
+  const item = sectionsOf("workspace").find((section) => section.id === "sidebar-size");
+  const rows = item.items.map(declaredRow("workspace", item));
   const after = [];
   const where = `settings ${item.id}`;
   const failed = item.rules.map((rule) => ruleError(item, rule)).find((error) => error !== null);
@@ -165,52 +153,40 @@ function ruleError(item, rule) {
 
 /** The workspace page: the project and position groups, the four-row sidebar list, and the sizes (docs/spec/settings.md#pages). */
 export function workspacePage() {
-  return declaredSections("workspace").map((item) => {
+  return sectionsOf("workspace").map((item) => {
     if (item.id === "sidebar-size") return sizeGroup();
     // The four-side list draws its own card, and the line of the shortcuts and the reset follows the box (docs/spec/settings.md#order-rows).
     if (item.items.some((def) => def.component === "Order")) return workspaceSideSection(item);
-    return section({ id: item.id, label: item.label, description: item.description, rows: item.items.map(declaredRow) });
+    return section({ id: item.id, label: item.label, description: item.description, rows: item.items.map(declaredRow("workspace", item)) });
   });
 }
 
-/** The behavior page: language, cards, memory and notifications (docs/spec/settings.md#pages). */
+/** The behavior page: the sections of its declaration in settingsPages, language, memory and notifications (docs/spec/settings.md#behavior). */
 export function behaviorPage() {
-  return GROUPS.behavior.map((item) => section({ id: item.id, label: item.name, description: item.description, rows: rowsOfGroup("behavior", item.name) }));
+  return sectionsOf("behavior").map((item) => section({ id: item.id, label: item.label, description: item.description, rows: item.items.map(declaredRow("behavior", item)) }));
 }
 
 /** The diagnostics page: the sections of its declaration in settingsPages (docs/spec/settings.md#pages). */
 export function diagPage() {
-  return declaredSections("diag").map((item) => section({ id: item.id, label: item.label, description: item.description, rows: item.items.map(declaredRow) }));
+  return sectionsOf("diag").map((item) => section({ id: item.id, label: item.label, description: item.description, rows: item.items.map(declaredRow("diag", item)) }));
 }
 
-/** The sections of a declared page in settingsPages. */
 /** The declared section of the workspace page that holds the side list, the Order item (docs/spec/settings.md#order-rows). */
 export function workspaceSidebarSection() {
-  const found = declaredSections("workspace").filter((item) => item.items.some((def) => def.component === "Order"));
+  const found = sectionsOf("workspace").filter((item) => item.items.some((def) => def.component === "Order"));
   if (found.length !== 1) throw new Error(`the workspace page declares ${found.length} sections with an Order, not one`);
   return found[0];
 }
 
-function declaredSections(page) {
-  const declared = DECLARED_PAGES.find((item) => item.id === page);
-  if (!declared) throw new Error(`no declared page ${page}`);
-  return declared.sections;
-}
-
-/** The form of each declared component of a core page (docs/spec/settings.md#controls). */
-const FORM_OF_COMPONENT = Object.freeze({ Segmented: "choice", Select: "select", Slider: "slider", Number: "stepper", Toggle: "switch", Folder: "folder" });
-
 /**
- * The row of one declared item. A Toggle that runs core.settings.debug is the debug switch (docs/spec/settings.md#diagnostic-switch);
- * the other components draw the setting row of their form.
+ * The row element of each declared item of a section of a core page: the row of the item's setting, drawn with the control of its form
+ * (docs/spec/settings.md#controls).
  */
-function declaredRow(def) {
-  if (def.component === "Theme") return themeRow();
-  if (def.component === "Toggle" && def.command === "core.settings.debug") return debugRow(def);
-  const form = FORM_OF_COMPONENT[def.component];
-  if (!form) throw new Error(`no web row draws the declared component ${def.component}`);
-  return settingRow({ key: def.key, label: def.label, form, unit: def.unit ?? "", description: def.description ?? null, step: def.step ?? 1, depends: def.depends ?? null });
-}
+const declaredRow = (page, declared) => (item) => {
+  const def = rowOfItem(page, declared, item);
+  if (def === null) throw new Error(`workbench.json: settings page ${page} section ${declared.id} has the item ${item.component}, which no web row draws`);
+  return coreRowFor(def);
+};
 
 /** The count of setup parts that are not ok, for the menu badge (docs/spec/settings.md#menu). */
 export const setupWarnings = () => setupParts.parts().filter((part) => part.state !== "ok").length;

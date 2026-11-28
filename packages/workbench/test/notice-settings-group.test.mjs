@@ -7,11 +7,12 @@ import { JSDOM } from "jsdom";
 import { installExposure } from "../exposure.js";
 import { beginSettings } from "../settings.js";
 import { behaviorPage } from "../settings-pages.js";
-import { GROUPS, rangeOf } from "../settings-rows.js";
+import { rangeOf, rowsOf, sectionsOf } from "../settings-rows.js";
 
 installExposure(JSON.parse(readFileSync(new URL("../exposure.json", import.meta.url), "utf8")));
 
-const notices = () => GROUPS.behavior.find((group) => group.name === "알림");
+// The group is the declared section notices of the page behavior in settingsPages (docs/spec/settings.md#behavior).
+const notices = () => sectionsOf("behavior").find((section) => section.id === "notices");
 
 function drawn(t, values = {}) {
   const dom = new JSDOM("<body></body>");
@@ -24,9 +25,11 @@ function drawn(t, values = {}) {
 }
 
 test("the group Notifications declares its five global rows in order, with the delay depending on its switch", () => {
-  const rows = notices().rows;
+  assert.equal(notices().label, "알림");
+  const items = notices().items;
+  const rows = rowsOf("behavior").filter((row) => row.section === "notices");
   assert.deepEqual(rows.map((row) => row.key), ["toastStyle", "noticeCenterStyle", "quietToasts", "autoDismissProblemToasts", "problemToastDismissSeconds"]);
-  for (const row of rows) assert.equal(row.scope, "global", `${row.key} is global only`);
+  for (const item of items) assert.equal(item.scope, "global", `${item.key} is global only`);
   assert.equal(rows.at(-1).depends, "autoDismissProblemToasts");
   assert.deepEqual(rows.map((row) => row.form), ["choice", "choice", "switch", "switch", "stepper"]);
 });

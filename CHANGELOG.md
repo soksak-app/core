@@ -6,6 +6,7 @@
 ## 2026-11-28
 - F1230-1: The grant probe fixture refuses a path that leaves the root with `path "<path>" leaves the root`, the contract text, and the window check `e2e/grant-folder.test.mjs` asserts it.
 - F1217-18-9-3-2: The side switches of the title bar in web take the design `.tb-tg` colours: fg2 at rest and when on, and fg when hovered. The class `tb-tg` is on each side switch; the global `.act[data-on=true]` keeps the focus colour.
+- F1403-2: The web settings tab reads the rows of each core page from the sections of `settingsPages`: the search rows, the page 동작, the project keys of a page, the dependencies and the groups of `core.settings-tab.nav`. A search for `사이드바 순서` now finds the side list.
 - F1217-18-9-3-1: The title-bar icon and text switches draw fg2 at rest and when on, and fg when hovered, as the design cascade of `.c-btn.ghost` gives them over `.tb-tg[aria-pressed=true]`; the text switch `chromeTextAct` takes the same colour function. The notice settings switch passes `on` as false and keeps its colour.
 - F1217-9-3-4-1: The chips of Browse follow the order of `categoryLabels` in the five copies of `workbench.json`, which list `agent` before `terminal` as the design does. The chip list is derived from that declaration, and the spec states it as the only source.
 - F1403-1: The settings specification states that the search rows of the core pages are the items of the sections of `settingsPages`, and that a declaration with `rows.groups` is refused.

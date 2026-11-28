@@ -3453,9 +3453,25 @@ const FEATURE_LINKS = [
       { file: "packages/workbench/settings-rows.js", symbol: "export const ALL_ROWS" },
     ],
     tests: [
-      { file: "packages/workbench/test/settings-search-rows.test.mjs", id: "the table is read from the rows section of the workbench declaration" },
+      { file: "packages/workbench/test/settings-search-rows.test.mjs", id: "the table is read from the sections of settingsPages of the workbench declaration" },
     ],
     expected: "The search reads 27 core setting rows from the declaration, because the page 동작 has no card arrange row after F1314-1.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1403-2",
+    implementation: [
+      { file: "packages/workbench/settings-rows.js", symbol: "export function rowOfItem(page, section, item)" },
+      { file: "packages/workbench/settings-pages.js", symbol: "export function behaviorPage()" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/settings-rows-declared.test.mjs", id: "each search row of a core page has the label, the description and the section label that the page declares" },
+      { file: "packages/workbench/test/settings-rows-declared.test.mjs", id: "a search for the drawn label or description of each core row matches that row" },
+      { file: "packages/workbench/test/settings-rows-declared.test.mjs", id: "the search result of the drawn label 사이드바 순서 shows the workspace row of the side list" },
+      { file: "packages/workbench/test/settings-rows-declared.test.mjs", id: "the page 동작 draws one group per declared section, and a dependent row is disabled while its parent is off" },
+      { file: "packages/workbench/test/settings-rows-declared.test.mjs", id: "core.settings-tab.nav takes each declared section id of a page as its group and scrolls that group" },
+    ],
+    expected: "The web search rows, the page 동작 and the groups of core.settings-tab.nav come from the sections of settingsPages.",
     levels: ["unit"],
   },
   {

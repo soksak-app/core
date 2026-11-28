@@ -6,6 +6,7 @@
 ## 2026-11-28
 - F1230-1: grant probe fixture는 root를 벗어나는 path를 계약 문구 `path "<path>" leaves the root`로 거부하며, window 검사 `e2e/grant-folder.test.mjs`가 그 문구를 확인한다.
 - F1217-18-9-3-2: web 제목줄 side switch가 디자인 `.tb-tg` 색을 쓴다: 휴지와 켜짐에서 fg2, 가리킬 때 fg. 각 side switch에 `tb-tg` class가 있으며, 전역 `.act[data-on=true]`는 focus 색을 유지한다.
+- F1403-2: web 설정 tab은 각 핵심 페이지의 행을 `settingsPages` 섹션에서 읽는다: 검색 행, 페이지 동작, 페이지의 프로젝트 키, 의존, `core.settings-tab.nav`의 묶음. 이제 `사이드바 순서`로 찾으면 사이드바 목록이 나온다.
 - F1217-18-9-3-1: 제목줄 icon switch와 글자 switch는 휴지와 켜짐에서 fg2, 가리킬 때 fg를 그린다. 디자인 cascade에서 `.c-btn.ghost`가 `.tb-tg[aria-pressed=true]`보다 뒤에 있어 그렇게 된다. 글자 switch `chromeTextAct`도 같은 색 함수를 쓴다. 알림 설정 switch는 `on`을 false로 주므로 색이 바뀌지 않는다.
 - F1217-9-3-4-1: 찾아보기 칩은 다섯 사본의 `workbench.json` `categoryLabels` 순서를 따르며, 이 순서는 디자인처럼 `agent`를 `terminal`보다 먼저 둔다. 칩 목록은 이 선언에서 얻고, 명세는 이를 유일한 출처로 밝힌다.
 - F1403-1: 설정 명세가 핵심 페이지의 검색 행은 `settingsPages` 섹션의 item이며, `rows.groups`를 가진 선언은 거부한다고 적는다.

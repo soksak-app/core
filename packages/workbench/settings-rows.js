@@ -1,6 +1,7 @@
 import { matchSettings } from "./settings-match.js";
-// The core setting rows of the settings tab (docs/spec/settings.md#pages). Each page lists its groups, and each group lists its rows in the
-// order the page draws them. The search reads the same rows (docs/spec/settings.md#search), so a label, a description or a key is written once.
+// The core setting rows of the settings tab (docs/spec/settings.md#pages). The rows of a page are the items of the sections of its declaration
+// in settingsPages, in the order the page draws them. The search reads the same rows (docs/spec/settings.md#search), so a label, a description
+// or a key is written once.
 // A row names its form, and the form picks its control (docs/spec/settings.md#controls). The forms `sidebar`, `sets`, `theme`, `setup` and
 // `debug` are drawn by their own pages (settings-pages.js, settings-sets.js).
 import { PROBLEM_TOAST_DISMISS_SECONDS, FONTS, LAYOUT_RANGES, MEMORY_SAVER_DELAY, MENU_LANGUAGES, SHAPE_RANGES, CHOICES, THEMES } from "./settings.js";
@@ -59,25 +60,41 @@ export function rangeOf(key) {
   return bounds;
 }
 
-/**
- * The groups of the pages, read from the rows section of the workbench declaration. A row is {key, label, form, description?, scope?, depends?}:
- * scope is `global` for a global setting (the default is `both`), and depends names the parent whose off state disables the row.
- */
-export const GROUPS = declaration.rows.groups;
-
-/** The rows of a page in order, flattened over its groups. */
-export const rowsOf = (page) => GROUPS[page].flatMap((group) => group.rows.map((row) => ({ ...row, group: group.name, page })));
+/** The form of each declared component of a core page that draws a setting row (docs/spec/settings.md#controls). */
+const FORM_OF_COMPONENT = Object.freeze({
+  Segmented: "choice", Select: "select", Slider: "slider", Number: "stepper", Toggle: "switch", Folder: "folder", Theme: "theme", Order: "sidebar",
+});
 
 /**
- * The rows of a page that rows.groups does not list: the items of its declared sections. An item is matched by its command, because a
- * switch that runs a command has no key of the values table (docs/spec/settings.md#search).
+ * The setting row of one declared item of a section: {key, label, form, description, unit, step, depends, group, section, page}. A Toggle that
+ * runs core.settings.debug is the debug switch, whose key is its command (docs/spec/settings.md#search); an item of another component with
+ * neither a key nor a command, such as a preview or a list, is no setting row and gives null.
  */
-const sectionRowsOf = (page) => DECLARED_PAGES.find((item) => item.id === page).sections.flatMap((section) => section.items.map((item) => ({
-  key: item.command, label: item.label, description: item.description, group: section.label, page,
-})));
+export function rowOfItem(page, section, item) {
+  if (item.component === "Toggle" && item.command === "core.settings.debug") {
+    return { key: item.command, label: item.label, form: "debug", description: item.description ?? null, unit: "", step: 1, depends: null, group: section.label, section: section.id, page };
+  }
+  if (item.key === undefined) return null;
+  const form = FORM_OF_COMPONENT[item.component];
+  if (!form) throw new Error(`workbench.json: settings page ${page} section ${section.id} item ${item.key} has the component ${item.component}, which draws no setting row`);
+  return {
+    key: item.key, label: item.label, form, description: item.description ?? null, unit: item.unit ?? "", step: item.step ?? 1,
+    depends: item.dependsOn?.key ?? null, group: section.label, section: section.id, page,
+  };
+}
+
+/** The declared sections of a core page (docs/spec/settings.md#declarations). */
+export function sectionsOf(page) {
+  const declared = DECLARED_PAGES.find((item) => item.id === page);
+  if (!declared) throw new Error(`workbench.json: no declared settings page ${page}`);
+  return declared.sections;
+}
+
+/** The setting rows of a page in order, over its declared sections. */
+export const rowsOf = (page) => sectionsOf(page).flatMap((section) => section.items.map((item) => rowOfItem(page, section, item)).filter((row) => row !== null));
 
 /** Every core setting row, which the search reads (docs/spec/settings.md#search). */
-export const ALL_ROWS = PAGES.flatMap((page) => (GROUPS[page.id] ? rowsOf(page.id) : sectionRowsOf(page.id)));
+export const ALL_ROWS = PAGES.flatMap((page) => rowsOf(page.id));
 
 /**
  * The keys of the core rows that match a query, in the order of ALL_ROWS. A row matches when the lower-case query is a substring of its label,

@@ -11,7 +11,7 @@
 import { registry } from "./exposure.js";
 import { commandOf, delegate, mark, run } from "./commands.js";
 import { EXPOSURE_ERRORS, ExposureError } from "@soksak/plugin-api";
-import { ALL_ROWS, GROUPS, MENU, PAGES, choicesOf } from "./settings-rows.js";
+import { ALL_ROWS, MENU, PAGES, choicesOf, sectionsOf } from "./settings-rows.js";
 import { badge, editable } from "./settings-controls.js";
 import { backLink, foot, mainColumn, menu, menuCount, menuDot, menuGroup, navButton, pageHead, pane, search as searchField, shortcutText } from "./settings-components.js";
 import { state, setScope, projectSelected, projectTitle, projectFolder, shownValue, BROWSE_CATEGORIES } from "./settings-state.js";
@@ -333,7 +333,7 @@ function missingSettings() { return missingPluginKeys(); }
 function disabledOf(el, key) {
   const row = key === null ? undefined : ALL_ROWS.find((item) => item.key === key);
   if (row === undefined) return el.disabled === true;
-  const parentOff = row.depends !== undefined && shownValue(row.depends) === false;
+  const parentOff = row.depends !== null && shownValue(row.depends) === false;
   return parentOff || !editable(key);
 }
 
@@ -484,7 +484,7 @@ function patchRows(keys, changed) {
   }));
   if (keys.includes("mode")) names.add("mode");
   // A row whose setting depends on a changed setting shows that setting's state (disabled while the parent is off), so it is drawn again too.
-  for (const def of ALL_ROWS) if (def.depends !== undefined && keys.includes(def.depends)) names.add(def.key);
+  for (const def of ALL_ROWS) if (def.depends !== null && keys.includes(def.depends)) names.add(def.key);
   for (const key of pluginDependents(keys)) names.add(key);
   if (keys.includes("links") || keys.includes("sets")) {
     for (const row of root.querySelectorAll("[data-row]")) {
@@ -576,8 +576,8 @@ export function installSettingsTab(sink) {
   registry.command("core.settings-tab.nav", ({ page, group }) => {
     // The page is a page of the declared menu (docs/spec/settings.md#menu).
     oneOf("page", page, MENU.flatMap((item) => item.pages.map((entry) => entry.id)));
-    // default: a page without groups has no group, so a named group is refused.
-    if (group !== undefined && !(GROUPS[page] ?? []).some((item) => item.id === group)) throw invalid(`unknown group "${group}" of page "${page}"`);
+    // A group is the id of a declared section of the page (docs/spec/settings.md#rows).
+    if (group !== undefined && !sectionsOf(page).some((item) => item.id === group)) throw invalid(`unknown group "${group}" of page "${page}"`);
     state.page = page;
     state.plugin = null;
     state.find = "";
