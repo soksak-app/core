@@ -7086,7 +7086,7 @@ const FEATURE_LINKS = [
   },
   {
     id: "F705",
-    implementation: [{ file: "Makefile", symbol: "check-host-debug: check-cargo build-native build-native-tests copy-frontend-wailsv3" }],
+    implementation: [{ file: "Makefile", symbol: "check-host-debug: check-cargo build-native build-native-tests build-native-mygo copy-frontend-wailsv3" }],
     tests: [{ file: "scripts/test/host-debug-check.test.mjs", id: "the debug check builds the native test library that the compiled tests link" }],
     expected: "The debug check builds the native test library before it compiles the Go tests that link it, so it passes on a checkout that has built nothing.",
     levels: ["unit"],
