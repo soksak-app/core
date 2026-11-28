@@ -1,6 +1,7 @@
 package workbench_test
 
 import (
+	"encoding/json"
 	"testing"
 
 	"github.com/egoist/mygo/ui"
@@ -132,5 +133,80 @@ func TestTheSizeNumberBoxSendsTheTypedValueOnSubmit(t *testing.T) {
 	f.settle()
 	if got := sizeValueOf(f); got != "16" {
 		t.Fatalf("the text size is %s after a typed 16 and Enter, not 16", got)
+	}
+}
+
+// The items of the window snapshot tell the disabled state of an element: at the upper bound the plus of the text size is disabled and the
+// minus, which stands to its left, is not (docs/spec/exposure.md#window-snapshot).
+func TestWindowSnapshotItemsTellTheDisabledPlusOfTheTextSize(t *testing.T) {
+	f := settingsMetricsPage(t, "look")
+	for range 200 {
+		if exposedNodeOf(f, "core.settings-tab.step", "size:up").Disabled {
+			break
+		}
+		f.click("core.settings-tab.step", "size:up")
+		f.settle()
+	}
+	var answer any
+	var answerErr error
+	answered := false
+	f.shell.Registry().Reply("exposure.snapshot", json.RawMessage(`{"window": "main"}`), nil, func(result any, err error) {
+		answer, answerErr, answered = result, err, true
+	})
+	f.settle()
+	if !answered || answerErr != nil {
+		t.Fatalf("the snapshot answered %v, error %v", answer, answerErr)
+	}
+	snapshot, err := json.Marshal(answer)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var result struct {
+		Groups []struct {
+			Element []struct {
+				Name  string `json:"name"`
+				Items []struct {
+					Disabled *bool          `json:"disabled"`
+					Command  any            `json:"command"`
+					Params   map[string]any `json:"params"`
+					Rect     struct {
+						X float64 `json:"x"`
+					} `json:"rect"`
+				} `json:"items"`
+			} `json:"element"`
+		} `json:"groups"`
+	}
+	if err := json.Unmarshal(snapshot, &result); err != nil {
+		t.Fatal(err)
+	}
+	var buttons []struct {
+		Disabled *bool
+		X        float64
+	}
+	for _, row := range result.Groups[0].Element {
+		if row.Name != "core.settings-tab.step" {
+			continue
+		}
+		for _, item := range row.Items {
+			if item.Command == "core.settings.change" && item.Params["key"] == "size" {
+				buttons = append(buttons, struct {
+					Disabled *bool
+					X        float64
+				}{item.Disabled, item.Rect.X})
+			}
+		}
+	}
+	if len(buttons) != 2 {
+		t.Fatalf("the snapshot holds %d buttons of the text size, want the minus and the plus", len(buttons))
+	}
+	minus, plus := buttons[0], buttons[1]
+	if plus.X < minus.X {
+		minus, plus = plus, minus
+	}
+	if minus.Disabled == nil || plus.Disabled == nil {
+		t.Fatal("a button of the text size in the snapshot carries no disabled")
+	}
+	if *minus.Disabled || !*plus.Disabled {
+		t.Fatalf("the snapshot marks the minus disabled %v and the plus disabled %v, want false and true", *minus.Disabled, *plus.Disabled)
 	}
 }
