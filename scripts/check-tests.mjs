@@ -549,6 +549,20 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1412",
+    implementation: [
+      { file: "packages/workbench/performance.js", symbol: "const tracer = createTracer(" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/settings-menu.test.mjs", id: "the menu has the width and the padding of the design and starts at the top of the tab" },
+      { file: "packages/workbench/test/settings-nav-group.test.mjs", id: "core.settings-tab.nav scrolls the group with the named id to the top of the pane" },
+      { file: "packages/workbench/test/settings-tab-layout.test.mjs", id: "the settings tab places the menu and the content in two columns" },
+      { file: "packages/workbench/test/title-bar-chip.test.mjs", id: "the settings tab stays open behind the work screen: open and front are separate states" },
+    ],
+    expected: "The settings tests import the page modules after they select the start case, so the modules that read the host when they load start with the host and the start sends the calls of settings-start.",
+    levels: ["unit"],
+  },
+  {
     id: "F1404",
     implementation: [
       { file: "packages/workbench/page-log.js", symbol: "for (const type of [\"pagehide\", \"visibilitychange\"]) {" },
