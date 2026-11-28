@@ -32,7 +32,7 @@ import {
 import { emitEvent, eventAdmits } from "./page-log.js";
 import { boundedJson, cutBytes } from "@soksak/plugin-api/bounded-json.js";
 import {
-  appliedPatch, applyTheme, controlValue, defaults, link, onSaved, overridden, reset, saving, scopedValue, set, setDebug, settingProject, THEMES, value,
+  appliedPatch, applyTheme, controlValue, defaults, link, onSaved, overridden, reset, saving, scopedValue, set, setDebug, settingProject, systemAppearanceState, THEMES, value,
 } from "./settings.js";
 import { changeRow, createSet, deleteSet, updateSet } from "./sidebar-sets.js";
 import { pluginCategories, pluginUnits } from "./environment.js";
@@ -616,6 +616,7 @@ export async function installCoreExposure({ home, renames, chrome, drawn, memory
   // surface of its request, and a change of the stored workspace refreshes every open watch (exposure.js).
   status("core.tab.role", (surface) => projects.roleOf(surface), { surface: true });
   status("core.window.close", () => projects.closeStatus());
+  status("core.appearance", () => systemAppearanceState());
   status("core.window.workbench", () => ({
     start: pageIdentity,
     startedAt: performance.timeOrigin,

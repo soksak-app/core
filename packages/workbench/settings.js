@@ -123,12 +123,12 @@ export const SHAPE_RANGES = declaration.settings.shapeRanges;
 
 /* The core settings that take one choice. The select control of the settings tab shows the choices in this order (docs/spec/settings.md#values).
    workbench.json states the fixed lists; the theme, mode, font, text size and language choices are the catalogs above. */
-const { projectOpening, viewProcess, projectTabs, focusInd, fullRule, cardArrange, toastStyle, noticeCenterStyle } = declaration.settings.choices;
+const { projectOpening, mode, viewProcess, projectTabs, focusInd, fullRule, cardArrange, toastStyle, noticeCenterStyle } = declaration.settings.choices;
 export const CHOICES = {
   projectOpening,
   viewProcess,
   theme: THEMES.map((theme) => theme.name),
-  mode: MODES,
+  mode,
   font: FONTS.map((font) => font.id),
   textSize: TEXT_STEPS,
   projectTabs,
@@ -446,6 +446,9 @@ export function beginSettings(snapshot, id) {
   if (project) validateValues(nextOverrides, projectSettingsFile(project));
   checkGlobal(nextOverrides);
   checkValues(effectiveSettings(defaults, applied(nextCommon), applied(nextOverrides)));
+  // The page start sets the settings before connectSettings, so the host calls wait for the appearance reply (F1289-2-4).
+  hostReady = false;
+  hostSent = false;
   projectId = id;
   // default: without a shown project no project root resolves a setting.
   projectRoot = project?.root ?? null;
@@ -456,8 +459,14 @@ export function beginSettings(snapshot, id) {
 
 export async function connectSettings(storage) {
   store = storage;
+  hostReady = false;
+  hostSent = false;
+  await connectAppearance();
+  hostReady = true;
   store.onChange((read) => { if (!changes) return refresh(read).catch((e) => dispatchEvent(new ErrorEvent("error", { message: e.message }))); });
   await refresh();
+  // refresh applies only a changed snapshot, so the first host theme is sent here when no earlier apply sent it, after the snapshot (F1289-2-4).
+  if (!hostSent) apply();
 }
 
 // default: a read that no change of the store gave reads the store itself.
@@ -552,7 +561,7 @@ function themeOf(name) {
 /** The current token values. A surface and a modal receive the same values. */
 function themeTokens() {
   const theme = themeOf(settings.theme);
-  const c = theme[settings.mode];
+  const c = theme[effectiveMode()];
   return {
     "--bg": c.bg, "--card": c.card, "--fg": c.fg, "--muted": c.muted,
     "--edge": c.edge, "--rule": c.rule, "--rail": c.rail, "--acc-fg": accentForeground(c.rail), "--focus": c.focus,
@@ -583,7 +592,7 @@ export const seam = () => (settings.gap === 0 ? "line" : "gap");
 
 /* A page that the application serves is a separate document and does not inherit the style sheet of this document.
    It receives the token values that are sent and sets them on its own root. */
-const pageTheme = () => ({ scheme: settings.mode, tokens: themeTokens() });
+const pageTheme = () => ({ scheme: effectiveMode(), tokens: themeTokens() });
 
 /**
  * Applies the theme and the mode.
@@ -592,7 +601,7 @@ const pageTheme = () => ({ scheme: settings.mode, tokens: themeTokens() });
  * are kept.
  */
 export function applyTheme(name, next, scope, actor) {
-  if (!MODES.includes(next)) throw new Error(`unknown mode: ${next}`);
+  if (!CHOICES.mode.includes(next)) throw new Error(`unknown mode: ${next}`);
   const theme = themeOf(name);
   // Choosing a theme also sets the four shape values.
   return set({
@@ -680,12 +689,48 @@ export function onSaved(fn) {
   savedListener = fn;
 }
 
+/* The appearance of the system that the host reports (core.appearance, docs/spec/exposure.md#workbench-statuses). The page reads it once
+   when the settings connect, and then applies each value that the host publishes on the appearance event; it holds no media query. */
+let systemAppearance = null;
+// Set when connectSettings has the appearance reply; before it, install() draws the page without sending the host theme or menu language (F1289-2-4).
+let hostReady = false;
+// Set when install() has sent the host theme of the page, so connectSettings sends it once after the snapshot when no earlier send did.
+let hostSent = false;
+const APPEARANCE_EVENT = "appearance";
+
+/** The mode of a reported appearance, which the host sends as {mode}. A value of another form is refused with its cause. */
+function appearanceMode(value) {
+  if (value?.mode !== "dark" && value?.mode !== "light") throw new Error(`the system appearance is not dark or light: ${JSON.stringify(value)}`);
+  return value.mode;
+}
+
+/** The appearance that the host reports, for the status core.appearance. */
+export function systemAppearanceState() {
+  if (systemAppearance === null) throw new Error("the system appearance is read before the settings connect");
+  return { mode: systemAppearance };
+}
+
+/** The mode that the page shows: the stored mode, or the reported appearance when the stored mode is system. */
+export function effectiveMode() {
+  if (settings.mode !== "system") return settings.mode;
+  return systemAppearanceState().mode;
+}
+
+/** Reads the appearance of the system and follows each published value while the stored mode is system. */
+async function connectAppearance() {
+  systemAppearance = appearanceMode(await bridge.call(APPEARANCE_EVENT));
+  await bridge.on(APPEARANCE_EVENT, (value) => {
+    systemAppearance = appearanceMode(value);
+    if (settings.mode === "system") apply();
+  });
+}
+
 /** Sets the values on the document root. It is called once at start and then on every change. */
 export function install() {
   const root = document.documentElement;
-  root.style.colorScheme = settings.mode;
+  root.style.colorScheme = effectiveMode();
   // It is read when the style sheet chooses a different color per mode (the letters of the logo).
-  root.dataset.mode = settings.mode;
+  root.dataset.mode = effectiveMode();
   // The two values that the style sheet reads. Only the display changes, so the plane is not recreated.
   root.dataset.focusInd = settings.focusInd;
   root.dataset.fullRule = settings.fullRule;
@@ -696,9 +741,13 @@ export function install() {
   installTokens(root);
   // A page that the host serves does not inherit the style sheet of this document, so the values are
   // sent separately.
-  host.theme(pageTheme());
-  // The language of the application menu. The host recreates the menu only when the effective language changes.
-  host.menuLanguage(menuLanguage());
+  // The host calls wait until connectSettings has the appearance reply, so the theme is sent once, after the settings snapshot (F1289-2-4).
+  if (hostReady) {
+    host.theme(pageTheme());
+    // The language of the application menu. The host recreates the menu only when the effective language changes.
+    host.menuLanguage(menuLanguage());
+    hostSent = true;
+  }
 }
 
 /**
@@ -754,9 +803,9 @@ export const themeName = () => settings.theme;
 const GROUP_FILL_FADE = Number(CHROME["group-fill-fade"]);
 
 /** The colors of a group card whose members stand on level in the current theme, mode and gap (groupLook of group-look.js). */
-export const currentGroupLook = (level) => groupLook(themeOf(settings.theme)[settings.mode], level,
+export const currentGroupLook = (level) => groupLook(themeOf(settings.theme)[effectiveMode()], level,
   { seam: settings.gap === 0, fade: GROUP_FILL_FADE });
-export const modeName = () => settings.mode;
+export const modeName = () => effectiveMode();
 
 /**
  * Half the distance (px) between two adjacent cards: half the gap setting. The plane sets its gap to twice this value, and the
