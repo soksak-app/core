@@ -71,6 +71,7 @@ export function selectPageWire(name) {
     unsubscribed: wire.unsubscribed,
     markStart: wire.markStart,
     release: wire.release,
+    holdNext: wire.holdNext,
     change: wire.change,
     close: wire.close,
     deliverNotice: wire.deliverNotice,
