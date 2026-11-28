@@ -49,7 +49,7 @@ test("a change of a ruled key draws its section again with the line and the fix 
   const before = document.querySelector('[data-group="sidebar-size"]');
   const kept = document.querySelector('[data-row="projectTabs"]');
   assert.ok(before !== null && kept !== null, "the workspace page shows the size group and the row projectTabs");
-  assert.ok(!before.textContent.includes("범위 안으로 맞추기"), "a valid first width shows the fix button");
+  assert.ok(!before.textContent.includes("범위 안으로 맞추기"), "a valid first width must show no fix button");
   await ctx.run("core.settings.change", { key: "sidebarWidth", value: 700, scope: "common" });
   const after = document.querySelector('[data-group="sidebar-size"]');
   assert.notEqual(after, before, "the size group was not drawn again");

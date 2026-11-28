@@ -6,7 +6,7 @@
 ## 2026-11-28
 - F1426-7: The batch re-record of the page-wire cases is `scripts/record-page-wire-cases.mjs`: it runs each case's test with `PAGE_WIRE_RECORD` in a pool of six, restores a committed case whose record run fails, and writes a TSV report outside the repository.
 - F1435: The declaration sources and copies repeat no key in one object; `check-exposure` refuses a repeated key with its file, path and key, and `docs/spec/debug.md` states that the timeline `context` is a number.
-- F1431-1: A change of a ruled section key draws the section again through `ruledSection`, with its line and fix button, and no other row is drawn again.
+- F1431-1: A change of a ruled section key draws the section again through `ruledSection`, with its line and fix button, and no other row is drawn again. The precondition message of that test states that a valid width must show no fix button.
 - F1431: The web settings page draws the rules of a declared section from the section's own `rules` through `ruledSection`, and the page function `sizeGroup` that named the section `sidebar-size` is removed.
 - F1434: The `exit-request` record names the source `framework` for a quit that the framework asked for and no part of the host did, and every `exit-request` record carries `windows` and `ready`. The Go and Rust tests of the record pin both.
 - F1385-6: The records of the folder grant and of the secret settings state the open child rows as their remaining work, and the Tauri surface command count is 22.
