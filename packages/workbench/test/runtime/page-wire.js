@@ -2,6 +2,7 @@
 // of the case, and delivers the notices of the case to the listeners of the page (docs/spec/cases/page-wire/README.md). The runtime
 // module of the workbench tests selects it (test/runtime/index.js). The check of the case and the matching of the calls are those of
 // @soksak/plugin-api/wire-case, which the view-wire reader shares.
+import { existsSync, writeFileSync } from "node:fs";
 import { createWire, readCase } from "@soksak/plugin-api/wire-case";
 
 /** The directory of the page-wire cases. This module lives in packages/workbench/test/runtime, four levels below the repository root. */
@@ -19,13 +20,20 @@ const CHANGE_MEMBERS = {
   frame: ["view"],
 };
 
-const SHAPE = {
+export const SHAPE = {
   subject: "page",
   identity: "name",
   params: "payload",
   noticeData: "payload",
   callLabel: "a host call",
   logName: "log",
+  logActions: ["clock", "batch"],
+  // The fields that the page measures: a case holds the marker there, and the reader matches any non-negative number.
+  measuredFields: ["micros", "us"],
+  // The replies that a recording (PAGE_WIRE_RECORD=<case name>) answers with for a call that the recorded case holds no reply for.
+  get recordReplies() {
+    return (process.env.PAGE_WIRE_RECORD ?? "") !== "" ? knownReplies() : {};
+  },
   kinds: ["call", "reply", "notice", "listen", "change", "close"],
   header: () => {},
   others: {
@@ -70,22 +78,73 @@ const SHAPE = {
 // The replies of the host calls that a case may filter (the member filter of the case, docs/spec/cases/page-wire/README.md). The reply of
 // notificationState is the one recorded by docs/spec/cases/page-wire/plane-placeholder-error.json (steps 2 and 3), and the reply of
 // setTheme is the one recorded by docs/spec/cases/page-wire/background-sessions-context.json (steps 14 and 15), and the reply of
-// setMenuLanguage is the one recorded by docs/spec/cases/page-wire/home-folders-once.json (steps 4 and 5).
+// setMenuLanguage is the one recorded by docs/spec/cases/page-wire/home-folders-remove.json.
 const FILTERED_REPLIES = {
   notificationState: { authorization: "notDetermined", error: null },
   setTheme: null,
   setMenuLanguage: null,
 };
 
+// The cases whose replies a recording may use. Each reply is taken from the first step pair of its call name (or name and action) and
+// keeps the example values of its variables. A call that none of them answers is refused by the recording.
+const RECORD_SOURCES = ["settings-start.json", "setup-parts-read.json", "window-sidebar-unset-session.json", "settings-debug-switch.json"];
+
+function substituteExamples(value, variables) {
+  if (typeof value === "string" && /^\$[a-z][a-z0-9-]*$/.test(value)) return structuredClone(variables[value.slice(1)].example);
+  if (Array.isArray(value)) return value.map((item) => substituteExamples(item, variables));
+  if (value !== null && typeof value === "object") return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, substituteExamples(item, variables)]));
+  return value;
+}
+
+function knownReplies() {
+  // notificationState, pluginsState and sidecarsOutdated have a fixed reply of the page (the reply of the first case, and the plugin list).
+  const replies = {
+    notificationState: { result: { authorization: "notDetermined", error: null } },
+    pluginsState: { result: { registry: null, index: null, installed: { plugins: {}, sidecars: {} } } },
+    sidecarsOutdated: { result: [] },
+  };
+  for (const file of RECORD_SOURCES) {
+    const kase = readCase(CASE_DIRECTORY, file.replace(/\.json$/, ""), SHAPE);
+    const variables = kase.variables ?? {};
+    kase.steps.forEach((step, index) => {
+      if (!("call" in step) || !("reply" in (kase.steps[index + 1] ?? {}))) return;
+      const key = step.call[SHAPE.params]?.action === undefined ? step.call.name : `${step.call.name}:${step.call[SHAPE.params].action}`;
+      if (!Object.hasOwn(replies, key)) replies[key] = substituteExamples(kase.steps[index + 1].reply, variables);
+    });
+  }
+  return replies;
+}
+
+// The start case of a run case (its start member names a case of the same directory with no start member of its own).
+function composeStart(own) {
+  if (typeof own.start !== "string" || own.start === "") throw new Error(`${own.name}: start must name a start case`);
+  const start = readCase(CASE_DIRECTORY, own.start, SHAPE);
+  if (start.start !== undefined) throw new Error(`${own.name}: the start case ${own.start} names a start case of its own`);
+  return { ...own, steps: [...start.steps, ...own.steps], variables: { ...start.variables, ...(own.variables ?? {}) }, filter: own.filter ?? start.filter };
+}
+
 export function openPageWire(name) {
-  const kase = readCase(CASE_DIRECTORY, name, SHAPE);
+  // A recording (PAGE_WIRE_RECORD=<case name>) writes only the case that its command names. Every other case of the run replays,
+  // so a test file that opens several cases records one of them without a refusal from the others.
+  const target = process.env.PAGE_WIRE_RECORD ?? "";
+  const recording = target === name;
+  const caseFile = new URL(`${name}.json`, CASE_DIRECTORY);
+  // A recording starts from the case of the name, or from an empty case when the file does not exist yet.
+  const own = recording && !existsSync(caseFile)
+    ? { name, description: "Recorded page calls, written by PAGE_WIRE_RECORD.", replay: true, steps: [] }
+    : readCase(CASE_DIRECTORY, name, SHAPE);
+  // A case with a start member plays the steps of the start case before its own steps; its variables are the start's and its own.
+  const kase = own.start === undefined ? own : composeStart(own);
+  // A recording writes the calls after the steps of the start case, under the start member of the run case.
+  const startLength = own.start === undefined ? 0 : readCase(CASE_DIRECTORY, own.start, SHAPE).steps.length;
   if (kase.filter !== undefined && !Array.isArray(kase.filter)) throw new Error(`${name}: filter must be a list of call names`);
   for (const callName of kase.filter ?? []) {
     if (!Object.hasOwn(FILTERED_REPLIES, callName)) throw new Error(`${name}: filter names ${callName}, which the reader does not answer`);
   }
   // A filtered call is answered with its reply and is neither matched with a step nor counted in calls.
   const filtered = new Set(kase.filter ?? []);
-  const wire = createWire(name, kase, SHAPE);
+  // Only the recorded case answers the calls that it holds no reply for. Every other case replays against its own steps.
+  const wire = createWire(name, kase, recording ? SHAPE : { ...SHAPE, recordReplies: {} });
   const calls = [];
   // The listeners of the page, by event.
   const listeners = new Map();
@@ -95,6 +154,12 @@ export function openPageWire(name) {
     const sent = wire.onTheWire({ name: callName, payload, cids: options?.cids });
     calls.push(sent);
     const outcome = wire.match(sent);
+    if (recording) {
+      const generated = wire.recordedVariables;
+      const variables = Object.keys(generated).length === 0 ? {} : { variables: { ...(own.variables ?? {}), ...generated } };
+      const written = { name, description: kase.description, replay: true, ...(own.start === undefined ? {} : { start: own.start }), ...variables, steps: wire.recorded.slice(startLength) };
+      writeFileSync(caseFile, `${JSON.stringify(written, null, 2)}\n`);
+    }
     if (outcome.error) return Promise.reject(outcome.error);
     const { reply, index } = outcome;
     const settle = (resolve, reject) => ("error" in reply ? reject(new Error(reply.error)) : resolve(wire.substitute(reply.result)));
