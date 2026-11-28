@@ -21,7 +21,7 @@ use soksak_host::link;
 use soksak_host::menu;
 use soksak_host::modals::{self, OverlayRequest, PlaceRequest, UpdateRequest};
 use soksak_host::motion;
-use soksak_host::projects::{self, CreateProject};
+use soksak_host::projects::{self, CloneProject, CreateProject};
 use soksak_host::shapes::{self, ShapeRequest};
 use soksak_host::sidecars::WindowSidecars;
 use soksak_host::surfaces::{self, CancelRequest, FocusRequest, PresentRequest, SyncRequest};
@@ -295,6 +295,10 @@ fn dispatch(
         "project_create" => {
             let request: CreateProject = argument(method, "request", body)?;
             json!(projects::project_create(app, request)?)
+        }
+        "project_clone" => {
+            let request: CloneProject = argument(method, "request", body)?;
+            json!(projects::project_clone(app, window, request)?)
         }
         "sync_surfaces" => {
             let request: SyncRequest = argument(method, "request", body)?;
