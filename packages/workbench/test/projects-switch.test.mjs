@@ -125,8 +125,7 @@ async function prepare(name, { projects: seeded = [PROJECT], settingsError } = {
   wire = selectPageWire(name);
   // A recording answers the host state from the workspace that the test seeds (the projects that the test starts with).
   // A refused settings.json is reported by the host as settingsError of the snapshot, next to the projects that the start reads.
-  wire.seedWorkspace({ common: {}, pluginData: {}, projects: structuredClone(seeded), open: [], geometry: { x: 1, y: 2, width: 300, height: 200 },
-    ...(settingsError === undefined ? {} : { settingsError }) });
+  wire.seedWorkspace({ settings: { format: 1 }, projects: { format: 4, projects: structuredClone(seeded) }, "plugin-data": { format: 1, plugins: {} } });
   modulesRetained.length = 0;
   retainedFrom = 0;
   Object.assign(plane, { layout: null, gate: Promise.resolve(), rejected: null, drawing: false });
@@ -758,13 +757,17 @@ test("a change of the store is read through the read of that change", { timeout:
   await start("projects-switch-change-read");
   const snapshots = () => workspaceCalls("snapshot").length;
   const before = snapshots();
-  // The host answers the read of the change after both readers of the window started it: the registry takes the answer of that read.
+  // The host answers the read of the change with the renamed project: the test declares that reply for the snapshot of the recording.
+  wire.declareReply("workspace:snapshot", { result: { common: {}, pluginData: {}, projects: [{ ...structuredClone(PROJECT), title: "renamed by the change" }], open: [] } });
+  // The read is held until both readers of the window started it, so they share it (host-store.js onChange).
+  wire.holdNext("workspace:snapshot");
   wire.deliverNotice({ event: "workspace-changed" });
   await drained();
   wire.release();
   await projects.idle();
   assert.equal(snapshots() - before, 1, "the read of the change is the only registry read");
   assert.equal(projects.all()[0].title, "renamed by the change", "the registry did not take the answer of the read of the change");
+  wire.declareReply("workspace:snapshot", undefined);
   await wire.finish();
 });
 

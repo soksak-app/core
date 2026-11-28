@@ -611,6 +611,10 @@ export function openPageWire(name, directory = CASE_DIRECTORY) {
     /** Seeds the stored workspace of a recording with the snapshot that the test starts the page with. */
     seedWorkspace(workspace) {
       storedWorkspace = snapshotOf(workspace);
+      // Each project root is a host value that the test chooses: a recording writes it as the variable root-<id> with the root as example.
+      for (const project of workspace.projects?.projects ?? []) {
+        if (typeof project.root === "string" && !project.root.startsWith("$")) wire.seedValue(`root-${project.id}`, project.root);
+      }
     },
     /** Declares the reply of every settings write of a recording, such as the refusal of the store. */
     /** Declares the reply of each call of a recording whose reply key is `key`, such as `ping` or `workspace:snapshot`. */

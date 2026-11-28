@@ -283,6 +283,15 @@ export function createWire(name, kase, shape) {
   // holds no value of one run.
   const recordedVariables = {};
   const variableOf = new Map();
+  // The host values that the test seeds, by value: a recording names each of them with its variable, so the case holds the variable and not
+  // the value that this run chose (seedValue).
+  const seededNames = new Map();
+  const nameSeeded = (value) => {
+    if (typeof value === "string") return seededNames.has(value) ? `$${seededNames.get(value)}` : value;
+    if (Array.isArray(value)) return value.map(nameSeeded);
+    if (isObject(value)) return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, nameSeeded(item)]));
+    return value;
+  };
   // A time that the page sends, named by the prefix of shape.timeFields for its key: the case holds its example as a page variable of type string.
   const timeOf = new Map();
   const nameTime = (key, value) => {
@@ -316,6 +325,7 @@ export function createWire(name, kase, shape) {
   }
   const isDeclaredLiteral = (scope, path, value) => declaredLiterals.get(`${scope}\u0000${path}`)?.has(value) === true;
   const nameGenerated = (value, scope, path, event) => {
+    if (typeof value === "string" && seededNames.has(value) && !isDeclaredLiteral(scope, path, value)) return `$${seededNames.get(value)}`;
     if (typeof value === "string" && !isDeclaredLiteral(scope, path, value) && (GENERATED_ID.test(value) || shape.issuedId?.test(value))) {
       if (!variableOf.has(value)) {
         const name = `generated-${variableOf.size + 1}`;
@@ -395,6 +405,12 @@ export function createWire(name, kase, shape) {
     /** The variables that a recording names its generated identifiers with: the page chooses their values, so they are page variables. */
     get recordedVariables() {
       return recordedVariables;
+    },
+    /** Names a value that the test seeds for the host, such as a project root, with the variable `name`, whose example is the value. */
+    seedValue(name, value) {
+      if (typeof value !== "string" || value === "" || value.startsWith("$")) throw new TypeError(`seedValue ${name}: the value must be a plain string`);
+      seededNames.set(value, name);
+      recordedVariables[name] = { type: "string", example: value, source: "host" };
     },
     get recorded() {
       return recorded;
@@ -480,7 +496,7 @@ export function createWire(name, kase, shape) {
         // A reply of the shape keeps its host variables in the recorded case; a reply of the case keeps the values that it replays.
         // The held flag of a reply of the case belongs to the case it came from, so a recording drops it and marks only the reply that
         // the test declared with holdNext. The page gets the same reply without the flag, since a recording never holds a reply.
-        const recordedReply = structuredClone(entry.call === undefined ? entry.reply : reply);
+        const recordedReply = nameSeeded(structuredClone(entry.call === undefined ? entry.reply : reply));
         delete recordedReply.held;
         const replyStep = { reply: recordedReply };
         recorded.push({ call: recordedCall(sent) }, replyStep);
