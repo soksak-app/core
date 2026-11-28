@@ -1201,6 +1201,7 @@
     "card-head-gap": "8px",
     "card-head-pad": "10px",
     "card-head-dot": "7px",
+    "card-head-dot-radius": "50%",
     "card-tab-at-base": "11.5",
     "card-tab-font": "mono-system",
     "card-tabs-gap": "3px",
