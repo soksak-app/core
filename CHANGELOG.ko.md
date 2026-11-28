@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- 기록: F1217-18을 닫고, F1367-3과 F1367-4를 재개하고, F1365를 F1289-2 아래 활성 작업으로 두고, F1314-6과 F1295를 재개하고, F1217-11, F1250, F1259, F1290-11-1의 열린 자식을 적었다.
 - F1426: 종료. view 기록기 shape의 전제는 낡았다. testing.js는 이미 spec이 정한 view-wire shape를 읽고, 거론된 세 케이스는 view-host.test.mjs가 읽는 page-wire 케이스다. batch 재기록은 F1546이다.
 - F1546: F1426이 잡고 있던 start 멤버가 있는 page-wire 케이스의 batch 재기록을 추적한다.
 - F1548: hosts parity 시험과 shortcut table 시험의 fixture가 현재의 menu와 global key 형식을 쓰며, shortcut table 시험은 menu item의 key 열을 읽는다.
