@@ -4,7 +4,6 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-28
-- F1414-2: page-wire 기록기가 windowState 호출에 `projects-close-window-kept.json`의 reply로 응답하므로, 기록이 그 호출을 지난다.
 - F1422: 두 가드 테스트가 키로 하는 설정 검색과 memorySaver가 꺼져 있는 동안 비활성인 메모리 지연을 덮는다. 두 테스트 모두 series head에서 통과한다.
 - F1410-1-2: page-wire case `settings-refused-write`를 keptSteps 수정(F1416-1)이 있는 head에서 다시 기록해, 맞지 않는 호출에 남는 변수가 없다.
 - F1289-2-10: case `projects-switch-prelude`와 `projects-switch-registry-draws`가 설정 연결의 appearance 읽기를 기록하므로, `projects-switch.test.mjs`의 prelude와 registry 검사가 head에서 재생된다.

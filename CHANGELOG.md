@@ -4,7 +4,6 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-28
-- F1414-2: The page-wire recorder answers the windowState call with the reply of `projects-close-window-kept.json`, so a recording passes that call.
 - F1422: Two guard tests cover the settings search by key and the memory delay that is disabled while memorySaver is off; both pass on the series head.
 - F1410-1-2: The page-wire case `settings-refused-write` is re-recorded on the head with the keptSteps fix (F1416-1), so no variable sits on a call that does not match it.
 - F1289-2-10: The cases `projects-switch-prelude` and `projects-switch-registry-draws` record the appearance read of the settings connection, so the prelude of `projects-switch.test.mjs` and its registry test replay on the head.
