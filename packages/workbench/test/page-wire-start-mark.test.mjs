@@ -1,6 +1,7 @@
 // The mark of the end of the page start (markStart): a replay checks the steps played before the mark against the start member of
 // the case, and a recording splits the start from the own steps of the case (docs/spec/cases/page-wire/README.md).
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -17,6 +18,22 @@ const SIDECARS = { call: { name: "sidecarsOutdated", payload: {} } };
 const SIDECARS_REPLY = { reply: { result: [] } };
 const START_STEPS = [NOTIFICATION, NOTIFICATION_REPLY];
 const OWN_STEPS = [SIDECARS, SIDECARS_REPLY];
+
+// The JSON text of a value with the keys of each object in sorted order, as docs/spec/cases/page-wire/README.md states it for the hash.
+function canonicalJson(value) {
+  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(",")}]`;
+  if (value !== null && typeof value === "object") return `{${Object.keys(value).sort().map((key) => `${JSON.stringify(key)}:${canonicalJson(value[key])}`).join(",")}}`;
+  return JSON.stringify(value);
+}
+
+// The name of the start case that a recording writes for the steps: start-<hash>, where hash is the first eight hex digits of the SHA-256
+// of the canonical JSON of the steps and of the variables that the steps use (docs/spec/cases/page-wire/README.md, Reader semantics).
+function startName(steps, variables = {}) {
+  const stepText = JSON.stringify(steps);
+  const used = Object.fromEntries(Object.entries(variables).filter(([variable]) => stepText.includes(`"$${variable}"`)));
+  return `start-${createHash("sha256").update(canonicalJson({ steps, variables: used })).digest("hex").slice(0, 8)}`;
+}
+const START_NAME = startName(START_STEPS);
 
 // Writes a case file of the directory with the members of the case; every case of this file has the replay flag and a description.
 function writeCase(directory, name, members) {
@@ -90,7 +107,7 @@ test("a mark after the own steps refuses the replay with the steps played", asyn
   }
 });
 
-test("a recording without a start member writes start-1 and the own steps after the mark", async () => {
+test("a recording without a start member writes start-<hash> and the own steps after the mark", async () => {
   const directory = mkdtempSync(join(tmpdir(), "page-wire-start-mark-"));
   try {
     writeCase(directory, "record-without-start", { steps: [] });
@@ -101,19 +118,19 @@ test("a recording without a start member writes start-1 and the own steps after 
       await play(wire, OWN_STEPS);
       await wire.finish();
     });
-    const start = readCase(directory, "start-1");
+    const start = readCase(directory, START_NAME);
     assert.deepEqual(start.steps, START_STEPS);
     assert.equal(start.replay, true);
     assert.equal(start.description, "The page start of the tests that compose it, written by PAGE_WIRE_RECORD.");
     const written = readCase(directory, "record-without-start");
-    assert.equal(written.start, "start-1");
+    assert.equal(written.start, START_NAME);
     assert.deepEqual(written.steps, [SIDECARS, SIDECARS_REPLY]);
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
 });
 
-test("a second recording with the same start steps reuses start-1", async () => {
+test("a second recording with the same start steps reuses the start case of its hash", async () => {
   const directory = mkdtempSync(join(tmpdir(), "page-wire-start-mark-"));
   try {
     writeCase(directory, "record-first", { steps: [] });
@@ -127,8 +144,8 @@ test("a second recording with the same start steps reuses start-1", async () => 
         await wire.finish();
       });
     }
-    assert.equal(readCase(directory, "record-second").start, "start-1");
-    assert.deepEqual(readdirSync(directory).filter((file) => /^start-\d+\.json$/.test(file)), ["start-1.json"]);
+    assert.equal(readCase(directory, "record-second").start, START_NAME);
+    assert.deepEqual(readdirSync(directory).filter((file) => /^start-[0-9a-f]{8}\.json$/.test(file)), [`${START_NAME}.json`]);
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }

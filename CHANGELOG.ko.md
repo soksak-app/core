@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1474: page-wire start-mark 테스트가 기록의 시작 케이스 이름을 README 규칙의 `start-<hash>`(단계와 쓰인 변수의 SHA-256 앞 여덟 hex 자리)로 계산한다.
 - F1250-3-17-1: mygo 머리는 core 페이지의 선언된 title과 description을 그리며, <N>은 카탈로그 개수로 바꾼다. settings_browse_declared_test.go가 선언된 제목과 설명을 검증한다.
 - F1473: 시작이 여는 프로젝트는 자기 테마를 호스트에 보낸다. `beginSettings`는 프로젝트 설정이 바꾼 테마를 `apply`가 쓰는 install로 적용하므로, 첫 뷰 전에 호스트가 프로젝트 테마를 가진다. start-theme-order.test.mjs가 프로젝트 시작 케이스 `settings-project-theme-start`를 재생한다.
 - F1471: 이벤트 source 검사가 통과한다. clone 출력 goroutine은 `routine.Go`로 시작하고, Rust host와 sok의 각 기본값 자리는 `default:` 또는 `silent:` 이유를 가지며, `newest_version`은 semver가 아닌 version을 건너뛰지 않고 거부한다.

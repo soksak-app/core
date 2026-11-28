@@ -340,6 +340,18 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1474",
+    implementation: [
+      { file: "packages/workbench/test/runtime/page-wire.js", symbol: "function startCaseOf(directory, steps, variables, pendingStarts) {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/page-wire-start-mark.test.mjs", id: "a recording without a start member writes start-<hash> and the own steps after the mark" },
+      { file: "packages/workbench/test/page-wire-start-mark.test.mjs", id: "a second recording with the same start steps reuses the start case of its hash" },
+    ],
+    expected: "A recording names its start case start-<hash>, the first eight hex digits of the SHA-256 of the steps and the variables they use, and a second recording with the same start steps reuses that file.",
+    levels: ["unit"],
+  },
+  {
     id: "F1473",
     implementation: [
       { file: "packages/workbench/settings.js", symbol: "export function beginSettings(snapshot, id) {" },
