@@ -742,7 +742,7 @@ check-rust-format: check-cargo
 # Runs the tests of the hosts in the default configuration and the diagnostic configuration and checks from the results that the host contract cases
 # (docs/spec/host-contract.md) run at the same level.
 # Host contract tests build their fixture plugins and sidecars under test-owned temporary directories.
-test-hosts: check-cargo build-native-mygo build-native-tests copy-frontend-wailsv3 copy-frontend-tauriv2 copy-frontend-mygo
+test-hosts: check-cargo build-native-mygo build-native-tests copy-frontend-wailsv3 copy-frontend-tauriv2 copy-frontend-mygo copy-sok-json
 	@$(call go-env) $(CARGO_ENV) node scripts/test-hosts.mjs --go-ldflags="$(GO_INTERNAL_LINK)" --cgo-ldflags="$(GO_LINK)"
 
 # Per-language CI checks use the same selected host contract without discovering or building the other host.

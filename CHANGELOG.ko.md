@@ -53,6 +53,7 @@
 - F1452: Tauri runtime은 page의 request 객체(request의 plugin, key, value)로 secret host call을 보낸다. Wails runtime과 같다. 이전에는 request를 plugin으로 보냈다. appearance, motion, project clone의 Wails와 gpuikit 짝은 apps/tauriv2와 apps/wailsv3 test이다(A7부터 A9).
 - F1452: Go registry build는 x.y.z가 아닌 plugin version을 Rust registry와 같은 문구로 거부한다. 이전에는 최신 version을 고를 때 그 version을 조용히 건너뛰었다(cli.registry.newest-version-is-semver, 짝 C21).
 - F1452: 페어링 규칙은 surface fixture test의 Rust fixture와 support file을 Go 짝 없는 support로 적는다(H120, H121). test를 담지 않으며, Go surface test는 자신의 plugin fixture를 읽기 때문이다.
+- F1452: `make test-hosts`는 Go sok test를 `copy-sok-json` 뒤에 실행하므로, 새 checkout에서도 module이 워크벤치와 단축키 선언을 embed한다. Red 상태는 copy 단계가 없는 target의 dry run이었다. 운영 문서는 복사를 실행하는 target을 적는다.
 - F1446-1: `packages/workbench`, `packages/plugin-api`, `e2e/fixtures/component-sheet`의 test source는 읽는 spec 파일을 각자 `specFiles`에 선언하며, plugin-api의 status value test는 `docs/spec/cases/status-values.json`을 literal 경로로 읽어 경계 검사가 이 읽기를 해석한다.
 - F1250-3-20: 선택 키는 선언된 Segmented와 Select 행에서 도출된다. toastStyle과 noticeCenterStyle의 실행 취소 토스트가 라벨을 표시한다(이전에는 원시 값을 표시했다). settings-tab.test.mjs가 라벨을 검증한다.
 - F1250-3-22: 전역 키는 scope `global` 항목에서 도출되며, `settings.js`는 `settings.global` 목록을 읽지 않아서 프로젝트가 `language`를 덮어쓸 수 없다. settings-global-keys.test.mjs가 도출과 목록 거부를 검증한다.

@@ -26,6 +26,8 @@ Bundle을 build하기 전에 현재 작업 디렉터리가 의도한 검증 chec
 
 `make build-fixture-registry`는 `e2e/fixtures`의 fixture plugin과 fixture sidecar로 `target/fixture-registry`에 fixture registry를 만든다([검증 경계](../spec/plugin-processes.ko.md#검증-경계)). Core의 어떤 build, 검사, gate도 plugin이나 sidecar 저장소를 build, pack, 설치하지 않으며, 게시된 plugin의 registry index를 읽지 않는다. `sok registry use target/fixture-registry/index.json --config-dir DIR`와 `sok plugin install <id> --config-dir DIR`가 fixture registry에서 설치한다([command line](../spec/cli.ko.md#plugin-설치)). Debug와 release build의 애플리케이션은 자기 `environment.json`이 선언한 HTTPS registry를 첫 실행의 기본값으로 유지한다.
 
+Go `sok` module은 `packages/workbench/workbench.json`과 `shortcuts.json`을 embed하며, `go:embed`는 module 안의 파일만 읽는다. `make copy-sok-json`은 두 파일을 `packages/sok/go/src/`로 복사하며, module을 build하거나 test하는 make target이 먼저 이를 실행한다: `build-wailsv3`, `build-wailsv3-release`, `build-mygo`, `build-mygo-release`, `check-host-debug`, `test-wailsv3`, `test-mygo`, `test-hosts`. 복사본은 git이 무시하며 실행마다 다시 만든다. `make copy-sok-json`을 실행하기 전에 module에서 `go build` 또는 `go test`를 직접 실행하면 embed에서 `pattern workbench.json: no matching files found`로 실패한다.
+
 브라우저 애플리케이션은 `make run-browser`로 실행하고 `http://localhost:8749/index.html`을 연다. 모든 패키지 테스트는 `pnpm test`로 실행한다.
 
 빌드 대상은 `native/darwin`과 워크벤치를 빌드한 뒤 각 애플리케이션에서 `sok-copy-frontend src/frontend`를 실행한다. 이 도구는 워크벤치, 배치 라이브러리, 플러그인 API, 애플리케이션의 `runtime/` 디렉터리를 생성된 `apps/<app>/src/frontend/`에 배치한다. Bundle에는 플러그인도 사이드카도 없다. 호스트가 설정 디렉터리에 설치된 플러그인을 제공한다([설치](../spec/installation.ko.md#설치된-plugin-제공)). 디버그 대상은 `--diagnostics`를 더해 페이지 진단 모듈(`diagnostics.js`)을 배치하고, 릴리스 대상은 빈 모듈을 배치한다. 두 실행 파일 모두 빌드 시 프런트엔드를 포함한다. 실행 중인 프로세스에는 새 프런트엔드가 적용되지 않으므로 빌드 후 해당 앱을 다시 실행한다.
