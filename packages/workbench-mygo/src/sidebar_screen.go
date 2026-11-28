@@ -502,7 +502,7 @@ func drawSidebarHead(c *ui.Context, binder *Binder, frame SidebarFrame, metrics 
 		}
 	}
 	// The element core.sidebar.head holds only the place as its text, so the name and the badge stand beside it in the band.
-	setHeader(c, metrics, theme.Border, func() {
+	setHeader(c, metrics, func() {
 		headNumber(c, binder, frame, metrics, theme.Text)
 		headTitle(c, name, metrics, metrics.HeadNameColor)
 		if badge != "" {

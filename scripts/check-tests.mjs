@@ -2806,6 +2806,13 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1383",
+    implementation: [{ file: "packages/workbench-mygo/src/components_sidebar.go", symbol: "func setHeader" }, { file: "packages/workbench/app.css", symbol: ".sidebar-head{" }],
+    tests: [{ file: "packages/workbench-mygo/tests/sidebar_head_height_test.go", id: "TestTheWindowSidebarHeadDrawsNoLineBelowIt" }, { file: "packages/workbench/test/plane-sidebar-head.test.mjs", id: "the window head draws no border line, as the design .sb-h" }],
+    expected: "The head of a window sidebar draws no line below it in web and mygo.",
+    levels: ["unit"],
+  },
+  {
     id: "F1259-5-3-8",
     implementation: [{ file: "packages/workbench-mygo/src/components_settings.go", symbol: "case controlChip:" }],
     tests: [{ file: "packages/workbench-mygo/tests/settings_chip_remove_test.go", id: "TestTheRemoveButtonOfAChipIsTheDesignSquareAtTheChipEnd" }],

@@ -258,11 +258,12 @@ func statusText(c *ui.Context, text string, metrics SidebarMetrics, color ui.Col
 	ui.Text(c, text).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Grow(1).FontSize(metrics.StatusText).TextColor(color)
 }
 
-// setHeader draws the head row of a sidebar, with the border under it in the border color.
-func setHeader(c *ui.Context, metrics SidebarMetrics, border ui.Color, children func()) {
-	// The row holds the head and the space below it, so the set that follows starts where the top band of the window sidebar ends.
+// setHeader draws the head row of a window sidebar, the design .sb-h, and the space below it.
+func setHeader(c *ui.Context, metrics SidebarMetrics, children func()) {
+	// The row holds the head and the space below it, so the set that follows starts where the top band of the window sidebar ends. It
+	// draws no line below it, as the design .sb-h has no border.
 	ui.Row(c).FillWidth().Height(metrics.SidebarHeadH+metrics.SidebarHeadSpace).AlignItems(ui.Center).Gap(metrics.SidebarHeadGap).Padding(0, metrics.CardHeadPad, metrics.SidebarHeadSpace, metrics.CardHeadPad).
-		BorderWidth(0, 0, metrics.BorderWidth, 0).BorderColor(border).Children(children)
+		Children(children)
 }
 
 // headNumber draws the place of a sidebar in the set of the window, counted from 1, as the order badge of the design: the text in color

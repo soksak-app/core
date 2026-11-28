@@ -785,7 +785,7 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
 .sidebar-head__fold{opacity:0}
 .card:hover > .sidebar-head > .sidebar-head__fold,.card:focus-within > .sidebar-head > .sidebar-head__fold,.sidebar-head__fold:focus-visible{opacity:var(--opaque)}
 /* The head row of a window sidebar: the position of its side, the name and the layout badge of its set, and the × at the right. */
-.sidebar-head{display:flex;align-items:center;gap:var(--sidebar-head-gap);min-height:var(--sidebar-head-min-h);margin-bottom:var(--sidebar-head-margin);padding:0 var(--card-head-pad);border-bottom:var(--bw) solid var(--edge);font-family:var(--sidebar-head-font-stack);font-size:var(--sidebar-head-font-size);font-weight:var(--sidebar-head-weight);color:var(--fg2);white-space:nowrap;overflow:hidden}
+.sidebar-head{display:flex;align-items:center;gap:var(--sidebar-head-gap);min-height:var(--sidebar-head-min-h);margin-bottom:var(--sidebar-head-margin);padding:0 var(--card-head-pad);font-family:var(--sidebar-head-font-stack);font-size:var(--sidebar-head-font-size);font-weight:var(--sidebar-head-weight);color:var(--fg2);white-space:nowrap;overflow:hidden}
 .sidebar-head__order{display:inline-grid;place-items:center;box-sizing:border-box;min-width:var(--order-badge-min);height:var(--order-badge-min);padding:0 var(--order-badge-pad);border-radius:var(--order-badge-radius);background:var(--acc-soft);color:var(--fg);font-family:var(--order-badge-font-stack);font-size:var(--order-badge-font-size);font-weight:var(--order-badge-weight);flex:none}
 .sidebar-head__spacer{flex:1 1 auto}
 .sidebar-head__layout{font-size:var(--sidebar-head-desc-font-size);color:var(--fg3)}

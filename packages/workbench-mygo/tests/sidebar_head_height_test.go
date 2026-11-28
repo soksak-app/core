@@ -76,3 +76,39 @@ func TestTheWindowSidebarHeadItemsAreTheDesignGapApart(t *testing.T) {
 		t.Fatalf("the order badge and the set name of the head are %v apart, want the design gap %v", got, gap)
 	}
 }
+
+// The head of a window sidebar draws no line below it: the design .sb-h has no border, and the space below the head separates it from
+// the set (settings-36 11.html; docs/spec/external-sidebars.md#sidebar-head-and-edge).
+func TestTheWindowSidebarHeadDrawsNoLineBelowIt(t *testing.T) {
+	declared, err := workbench.Declared()
+	if err != nil {
+		t.Fatal(err)
+	}
+	band := float32(declared.ChromeNumber("sidebar-head-min-h", "px") + declared.ChromeNumber("sidebar-head-margin", "px"))
+	f := newSidebars(t, sidebarsEnvironment, sidebarsInstalled)
+	var failed error
+	tt := ui.NewTester(func(c *ui.Context) {
+		f.sidebars.Begin()
+		frame, err := f.sidebars.Frame("left", "spc-1", workbench.FocusedSurface{})
+		if err != nil {
+			failed = err
+			return
+		}
+		f.sidebars.Draw(c, frame, layout.Rect{X: 10, Y: 20, W: 190, H: 480})
+	}, 320, 520)
+	if failed != nil {
+		t.Fatal(failed)
+	}
+	image := tt.Image()
+	scale := float32(image.Bounds().Dx()) / 320
+	pixel := func(x, y float32) [4]uint8 {
+		c := image.RGBAAt(int(x*scale), int(y*scale))
+		return [4]uint8{c.R, c.G, c.B, c.A}
+	}
+	// The tester draws the sidebar at the top of its box. The last pixel row of the band and a row of the space above it show the same
+	// background where the head holds no text.
+	x := float32(150)
+	if last, space := pixel(x, band-0.5), pixel(x, band-3); last != space {
+		t.Fatalf("the last row of the head band is %v and its space above is %v; the head draws a line below it", last, space)
+	}
+}

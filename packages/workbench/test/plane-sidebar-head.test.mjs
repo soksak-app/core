@@ -140,3 +140,11 @@ test("the window head is the design .sb-h height, space and gap from the declare
   assert.equal(declared.chrome["sidebar-head-margin"], "6px");
   assert.equal(declared.chrome["sidebar-head-gap"], "6px");
 });
+
+// The head of a window sidebar draws no line below it: the design .sb-h has no border, and the space below it separates it from the
+// set (settings-36 11.html; docs/spec/external-sidebars.md#sidebar-head-and-edge).
+test("the window head draws no border line, as the design .sb-h", () => {
+  const css = readFileSync(new URL("../app.css", import.meta.url), "utf8");
+  const head = css.match(/\.sidebar-head\{([^}]*)\}/)?.[1] ?? "";
+  assert.doesNotMatch(head, /border/, "the head has no border");
+});
