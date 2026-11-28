@@ -34,6 +34,42 @@ use soksak_host::theme::{self, Theme};
 use soksak_host::windows::{self, Geometry, OpenProject, ProjectShown};
 use soksak_host::workspace;
 
+/// The commands that a surface webview may call: the set that the page wire of a surface grants (apps/tauriv2/runtime/index.js,
+/// surfaceWire). A plugin view and a document surface share the label prefix, so both get this set. The check is
+/// `served_to_surface`, and the test `surface_test` keeps this table equal to the wire.
+pub(crate) const SURFACE_COMMANDS: &[&str] = &[
+    "theme",
+    "sidecar_send",
+    "exposure_register",
+    "exposure_reply",
+    "document_attach",
+    "document_load",
+    "document_zoom",
+    "document_go",
+    "document_boxes",
+    "document_detach",
+    "document_subscribe",
+    "document_unsubscribe",
+    "image_attach",
+    "image_focus",
+    "image_caret",
+    "image_text",
+    "image_detach",
+    "composition_place",
+    "overlay_content",
+    "overlay_ready",
+    "overlay_pick",
+];
+
+/// Decides whether the webview of the label may call the command before the command runs. A webview of a surface, whose label
+/// starts with `surface-`, is served only the commands of SURFACE_COMMANDS; any other webview keeps every command.
+pub(crate) fn served_to_surface(label: &str, command: &str) -> Result<(), String> {
+    if !label.starts_with("surface-") || SURFACE_COMMANDS.contains(&command) {
+        return Ok(());
+    }
+    Err(format!("host call {command} is not served to plugins"))
+}
+
 /// Defines the commands that the page calls and generates their registration. Every command takes a [`BindingCall`] as its
 /// first argument and finishes it with its result, so each call is the event `host.binding.call`
 /// (docs/spec/logging.md#entrances). The registration `handler` lists the commands defined here and no other, so a command
@@ -41,9 +77,19 @@ use soksak_host::workspace;
 /// sends by name.
 macro_rules! bindings {
     (@commands [$($registered:ident,)*]) => {
-        /// Returns the handler that registers every command.
+        /// Returns the handler that registers every command. A call from a surface webview is decided by `served_to_surface`
+        /// before the command runs, and a refused call is rejected with its text.
         pub(crate) fn handler() -> impl Fn(Invoke) -> bool + Send + Sync + 'static {
-            tauri::generate_handler![$($registered),*]
+            let dispatch: Box<dyn Fn(Invoke) -> bool + Send + Sync> = Box::new(tauri::generate_handler![$($registered),*]);
+            move |invoke: Invoke| {
+                match served_to_surface(invoke.message.webview_ref().label(), invoke.message.command()) {
+                    Ok(()) => dispatch(invoke),
+                    Err(error) => {
+                        invoke.resolver.reject(error);
+                        true
+                    }
+                }
+            }
         }
 
         /// Returns the names of the commands of the table, as the snake case names of their functions. The checks of the table use it.
@@ -1530,3 +1576,7 @@ mod plugins_starter_tests;
 #[cfg(test)]
 #[path = "document_capture_test.rs"]
 mod document_capture_tests;
+
+#[cfg(test)]
+#[path = "bindings_surface_test.rs"]
+mod surface_test;

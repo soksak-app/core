@@ -13,6 +13,7 @@
 - F1290-14: The sidebar rows are complete: every child is complete, and the component check and the web and mygo sidebar tests pass.
 - F1314-1-1: The mygo settings section test expects the page 동작 without the removed group 카드.
 - F1227-5-2a: The Go host refuses a view's `runtime.native.call` of any name outside `surfaceHostCalls` (the document, image and composition regions, sidecar send, exposure register and reply, and the view bridge), with the text `host call <name> is not served to plugins` and the error code -32000 to the view. The Red test answered nil before the change, and the forwarding test saw `documentCapture` refused by the check of one name.
+- F1227-5-3a: The Tauri host refuses a host call from a surface webview (label `surface-`) that is outside the 21 commands of its page wire, with `host call <name> is not served to plugins`, before the command runs. The allowlist equals the wire, which a test reads from the runtime.
 - F1227-5-2: The host contract records that a plugin page sends only the host call `exposureReply`, so the secret host calls are served to the workbench page only.
 - F1217-7: The main window row is complete. Its home status line follows the design and its tests pass, and the settings tab comparison continues in F1217-17.
 - F1227-5-1: The host contract and the settings specification name the host calls `secretSet`, `secretGet` and `secretDelete` for the keychain store, as the way the set, clear and read commands call it.
