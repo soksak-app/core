@@ -218,6 +218,16 @@
       "type": "integer",
       "example": 5000000789,
       "source": "page"
+    },
+    "tab-bytes": {
+      "type": "number",
+      "example": 2,
+      "source": "host"
+    },
+    "generated-1": {
+      "type": "string",
+      "example": "1ca608d8-4a6b-4563-8e3a-09c1b3d03610",
+      "source": "page"
     }
   },
   "steps": [
@@ -264,34 +274,11 @@
     {
       "reply": {
         "result": {
-          "x": 2,
-          "y": 2,
+          "x": "$tab-bytes",
+          "y": "$tab-bytes",
           "w": 1,
           "h": 1
         }
-      }
-    },
-    {
-      "call": {
-        "name": "exposureForward",
-        "payload": {
-          "id": 1,
-          "surface": "tab-cccccc",
-          "method": "command.run",
-          "params": {
-            "name": "fixture-close-modified.save",
-            "params": {},
-            "surface": "tab-cccccc"
-          }
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "result": null
-        },
-        "held": true
       }
     },
     {
@@ -335,8 +322,8 @@
     {
       "reply": {
         "result": {
-          "x": 2,
-          "y": 2,
+          "x": "$tab-bytes",
+          "y": "$tab-bytes",
           "w": 1,
           "h": 1
         }
@@ -355,6 +342,29 @@
     },
     {
       "call": {
+        "name": "exposureForward",
+        "payload": {
+          "id": 1,
+          "surface": "tab-cccccc",
+          "method": "command.run",
+          "params": {
+            "name": "fixture-close-modified.save",
+            "params": {},
+            "surface": "tab-cccccc"
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "result": null
+        },
+        "held": true
+      }
+    },
+    {
+      "call": {
         "name": "log",
         "payload": {
           "action": "batch",
@@ -368,7 +378,7 @@
               "fields": {
                 "class": "input",
                 "level": "debug",
-                "count": 6
+                "count": "<measured>"
               }
             }
           ]
@@ -395,7 +405,7 @@
               "fields": {
                 "class": "call",
                 "level": "debug",
-                "count": 1
+                "count": "<measured>"
               }
             },
             {
@@ -448,11 +458,22 @@
     {
       "reply": {
         "result": {
-          "x": 2,
-          "y": 2,
+          "x": "$tab-bytes",
+          "y": "$tab-bytes",
           "w": 1,
           "h": 1
         }
+      }
+    },
+    {
+      "call": {
+        "name": "overlayHide",
+        "payload": "picker"
+      }
+    },
+    {
+      "reply": {
+        "result": null
       }
     },
     {
@@ -483,8 +504,24 @@
     },
     {
       "call": {
-        "name": "overlayHide",
-        "payload": "picker"
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": "$ts-us-5",
+              "mono_ns": "$mono-ns-5",
+              "start": "$page-identity",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "input",
+                "level": "debug",
+                "count": "<measured>"
+              }
+            }
+          ]
+        }
       }
     },
     {
@@ -499,15 +536,14 @@
           "action": "batch",
           "events": [
             {
-              "ts_us": "$ts-us-5",
-              "mono_ns": "$mono-ns-5",
+              "ts_us": "$ts-us-6",
+              "mono_ns": "$mono-ns-6",
               "start": "$page-identity",
-              "level": "info",
-              "event": "workbench.log.gated",
+              "level": "error",
+              "event": "workbench.record.error",
               "fields": {
-                "class": "input",
-                "level": "debug",
-                "count": 3
+                "where": "tab error tab-eeeeee",
+                "text": "저장하지 못했습니다 · fixture-close-modified.save: write refused"
               }
             }
           ]
@@ -549,8 +585,8 @@
     {
       "reply": {
         "result": {
-          "x": 2,
-          "y": 2,
+          "x": "$tab-bytes",
+          "y": "$tab-bytes",
           "w": 1,
           "h": 1
         }
@@ -558,23 +594,8 @@
     },
     {
       "call": {
-        "name": "log",
-        "payload": {
-          "action": "batch",
-          "events": [
-            {
-              "ts_us": "$ts-us-6",
-              "mono_ns": "$mono-ns-6",
-              "start": "$page-identity",
-              "level": "error",
-              "event": "workbench.record.error",
-              "fields": {
-                "where": "tab error tab-eeeeee",
-                "text": "저장하지 못했습니다 · fixture-close-modified.save: write refused"
-              }
-            }
-          ]
-        }
+        "name": "overlayHide",
+        "payload": "picker"
       }
     },
     {
@@ -610,17 +631,6 @@
     },
     {
       "call": {
-        "name": "overlayHide",
-        "payload": "picker"
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
         "name": "log",
         "payload": {
           "action": "batch",
@@ -634,7 +644,7 @@
               "fields": {
                 "class": "call",
                 "level": "warn",
-                "count": 1
+                "count": "<measured>"
               }
             },
             {
@@ -646,7 +656,7 @@
               "fields": {
                 "class": "input",
                 "level": "debug",
-                "count": 3
+                "count": "<measured>"
               }
             }
           ]
@@ -673,7 +683,7 @@
               "fields": {
                 "class": "call",
                 "level": "warn",
-                "count": 1
+                "count": "<measured>"
               }
             },
             {
@@ -726,34 +736,11 @@
     {
       "reply": {
         "result": {
-          "x": 2,
-          "y": 2,
+          "x": "$tab-bytes",
+          "y": "$tab-bytes",
           "w": 1,
           "h": 1
         }
-      }
-    },
-    {
-      "call": {
-        "name": "exposureForward",
-        "payload": {
-          "id": 4,
-          "surface": "tab-gggggg",
-          "method": "command.run",
-          "params": {
-            "name": "fixture-close-modified.save",
-            "params": {},
-            "surface": "tab-gggggg"
-          }
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "result": null
-        },
-        "held": true
       }
     },
     {
@@ -782,7 +769,7 @@
               "fields": {
                 "class": "input",
                 "level": "debug",
-                "count": 2
+                "count": "<measured>"
               }
             }
           ]
@@ -824,8 +811,8 @@
     {
       "reply": {
         "result": {
-          "x": 2,
-          "y": 2,
+          "x": "$tab-bytes",
+          "y": "$tab-bytes",
           "w": 1,
           "h": 1
         }
@@ -833,9 +820,20 @@
     },
     {
       "call": {
+        "name": "overlayHide",
+        "payload": "picker"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
         "name": "exposureForward",
         "payload": {
-          "id": 5,
+          "id": 4,
           "surface": "tab-iiiiii",
           "method": "command.run",
           "params": {
@@ -856,43 +854,20 @@
     },
     {
       "call": {
-        "name": "overlayHide",
-        "payload": "picker"
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
         "name": "log",
         "payload": {
           "action": "batch",
           "events": [
             {
-              "ts_us": "$ts-us-12",
-              "mono_ns": "$mono-ns-12",
-              "start": "$page-identity",
-              "level": "info",
-              "event": "workbench.log.gated",
-              "fields": {
-                "class": "call",
-                "level": "debug",
-                "count": 1
-              }
-            },
-            {
-              "ts_us": "$ts-us-13",
-              "mono_ns": "$mono-ns-13",
-              "start": "$page-identity",
+              "ts_us": 1791000000000456,
+              "mono_ns": 5000000789,
+              "start": "$generated-1",
               "level": "info",
               "event": "workbench.log.gated",
               "fields": {
                 "class": "input",
                 "level": "debug",
-                "count": 3
+                "count": "<measured>"
               }
             }
           ]
@@ -902,29 +877,6 @@
     {
       "reply": {
         "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "exposureForward",
-        "payload": {
-          "id": 6,
-          "surface": "tab-mmmmmm",
-          "method": "command.run",
-          "params": {
-            "name": "fixture-close-modified.save",
-            "params": {},
-            "surface": "tab-mmmmmm"
-          }
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "result": null
-        },
-        "held": true
       }
     },
     {
@@ -957,8 +909,8 @@
     {
       "reply": {
         "result": {
-          "x": 2,
-          "y": 2,
+          "x": "$tab-bytes",
+          "y": "$tab-bytes",
           "w": 1,
           "h": 1
         }
@@ -977,6 +929,29 @@
     },
     {
       "call": {
+        "name": "exposureForward",
+        "payload": {
+          "id": 5,
+          "surface": "tab-mmmmmm",
+          "method": "command.run",
+          "params": {
+            "name": "fixture-close-modified.save",
+            "params": {},
+            "surface": "tab-mmmmmm"
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "result": null
+        },
+        "held": true
+      }
+    },
+    {
+      "call": {
         "name": "log",
         "payload": {
           "action": "batch",
@@ -990,7 +965,7 @@
               "fields": {
                 "class": "call",
                 "level": "debug",
-                "count": 1
+                "count": "<measured>"
               }
             },
             {
@@ -1002,7 +977,7 @@
               "fields": {
                 "class": "input",
                 "level": "debug",
-                "count": 4
+                "count": "<measured>"
               }
             }
           ]
@@ -1042,29 +1017,6 @@
     },
     {
       "call": {
-        "name": "exposureForward",
-        "payload": {
-          "id": 7,
-          "surface": "tab-oooooo",
-          "method": "command.run",
-          "params": {
-            "name": "fixture-close-modified.save",
-            "params": {},
-            "surface": "tab-oooooo"
-          }
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "result": null
-        },
-        "held": true
-      }
-    },
-    {
-      "call": {
         "name": "overlayShow",
         "payload": {
           "id": "picker",
@@ -1093,8 +1045,8 @@
     {
       "reply": {
         "result": {
-          "x": 2,
-          "y": 2,
+          "x": "$tab-bytes",
+          "y": "$tab-bytes",
           "w": 1,
           "h": 1
         }
@@ -1113,6 +1065,29 @@
     },
     {
       "call": {
+        "name": "exposureForward",
+        "payload": {
+          "id": 6,
+          "surface": "tab-oooooo",
+          "method": "command.run",
+          "params": {
+            "name": "fixture-close-modified.save",
+            "params": {},
+            "surface": "tab-oooooo"
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "result": null
+        },
+        "held": true
+      }
+    },
+    {
+      "call": {
         "name": "log",
         "payload": {
           "action": "batch",
@@ -1126,7 +1101,7 @@
               "fields": {
                 "class": "call",
                 "level": "debug",
-                "count": 1
+                "count": "<measured>"
               }
             },
             {
@@ -1138,7 +1113,7 @@
               "fields": {
                 "class": "input",
                 "level": "debug",
-                "count": 3
+                "count": "<measured>"
               }
             }
           ]
@@ -1165,7 +1140,7 @@
               "fields": {
                 "class": "call",
                 "level": "debug",
-                "count": 1
+                "count": "<measured>"
               }
             }
           ]

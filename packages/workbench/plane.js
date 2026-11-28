@@ -992,10 +992,12 @@ function closePicker(reason) {
   pickerEl.hidden = true;
   document.removeEventListener("pointerdown", onPickerOutside, true);
   document.removeEventListener("keydown", onPickerKey, true);
-  if (native) overlay.hide(pickerEl);
-  else standIn(false);
+  // The answer of the hide of a native picker, which the caller waits for before its item runs.
+  const hidden = native ? overlay.hide(pickerEl) : undefined;
+  if (!native) standIn(false);
   // default: only a question that waits for its answer has dismiss; another layer closes without a notice.
   dismiss?.();
+  return hidden;
 }
 
 /** Follow-up of the + button. It adds only a tab and does not change the layout. */
@@ -3050,8 +3052,10 @@ export function pickItem(index) {
   if (key === undefined) throw new Error(`the menu has no item ${index}`);
   const { pick } = picker;
   picker.dismiss = null;
-  closePicker("pick");
-  pick(key);
+  // The item runs after the picker is hidden: the host receives the hide before the command of the item, in every run.
+  const hidden = closePicker("pick");
+  if (hidden) hidden.then(() => pick(key), () => pick(key));
+  else pick(key);
 }
 
 export { closePicker };
