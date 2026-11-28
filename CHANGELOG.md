@@ -16,6 +16,7 @@
 - F1290-5-1-9: The text of a settings menu item is 12.5 points, the design size of `set-text`, and its radius is 6 points, `set-r`; they were 12 points and 5 points in mygo.
 - F1217-18-6-3: The project tab of the bar has the corner radius 5 points, from the declared `bar-tab-radius`.
 - F1344-1: A main-thread step reports its failure through the test goroutine, so the failure text is printed; four steps no longer call a helper that can fail the test.
+- F1290-22-9: The mygo removal confirmation row draws the error tint at the declared home-confirm-mix (8%), as the web row does.
 
 - F1290-5-1-8: The description under the page title of a settings page is 12 points in mygo, the design size of `set-text-sm`; it was 11 points.
 - F1250-4-13-13: mygo writes the value of a source refusal as JSON.stringify writes it, as the web host does, and both hosts run the cases of docs/spec/cases/source-refusals.json.

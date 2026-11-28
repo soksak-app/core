@@ -122,7 +122,7 @@ func isGitAddress(query string) bool {
 func (s *Shell) drawHomeRow(c *ui.Context, project projectRecord, selected bool) {
 	m := s.metrics
 	if s.home.confirm == project.ID {
-		ui.Row(c.Key("home-confirm-" + project.ID)).FillWidth().Gap(m.space2).AlignItems(ui.Center).Padding(m.space3).Children(func() {
+		ui.Row(c.Key("home-confirm-" + project.ID)).FillWidth().Background(faded(s.palette.No, m.homeConfirmMix)).Gap(m.space2).AlignItems(ui.Center).Padding(m.space3).Children(func() {
 			ui.Text(c, project.Title+" — 목록에서 뺄까? 폴더는 그대로 둔다.").SingleLine().Ellipsis("…").LineHeight(m.lineHeight).FontSize(s.textControl()).TextColor(s.palette.Fg).FillWidth()
 			s.uiButton(c, s.binder.Press(c, "core.home.confirm", "core.home.confirm", project.ID, confirmParam{project.ID, "no"}), "취소", false)
 			s.uiButton(c, s.binder.Press(c, "core.home.confirm", "core.home.confirm", project.ID+":yes", confirmParam{project.ID, "yes"}), "빼기", true)

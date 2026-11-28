@@ -116,7 +116,7 @@ type metrics struct {
 	barTabRadius                 float32
 
 	// The width of the project home column, at most home-w (settings-36 11.html, .ln-in).
-	homeW float32
+	homeW, homeConfirmMix float32
 
 	// The padding of the project home column: the top, the sides and the bottom (settings-36 11.html, .ln-in).
 	homePadTop, homePadX, homePadBottom float32
@@ -393,6 +393,7 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	mix("mark-saturation", &m.markSaturation)
 	mix("mark-lightness", &m.markLightness)
 	mix("chip-on-mix", &m.chipOnMix)
+	mix("home-confirm-mix", &m.homeConfirmMix)
 	mix("project-tab-mix", &m.projectTabMix)
 	mix("inset-mix", &m.insetMix)
 	mix("notice-tone-mix", &m.noticeToneMix)

@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"slices"
 	"strings"
 	"testing"
@@ -802,5 +803,45 @@ func TestTheHomeSearchStartsBelowTheBrandByTheGapAndTheBrandMargin(t *testing.T)
 	brandBottom := max(logo.Bounds.Y+logo.Bounds.H, tagline.Y+tagline.H)
 	if got, want := search.Y-brandBottom, float32(gap+below); got < want-.5 || got > want+.5 {
 		t.Fatalf("the search starts %v below the brand, want %v (gap %v and brand margin %v)", got, want, gap, below)
+	}
+}
+
+// The removal confirmation row draws the error tint of the web row: the error color at the mix weight home-confirm-mix (8%) over the card
+// surface that the row sits on, as home.css does (docs/spec/projects.md#project-home).
+func TestTheRemovalConfirmationRowDrawsTheErrorTint(t *testing.T) {
+	f, alpha, _ := twoProjects(t)
+	f.run("core.projects.browse", nil)
+	f.run("core.home.confirm", map[string]string{"project": alpha, "answer": "ask"})
+	tree := f.tester.ElementTree()
+	cancel, ok := exposedNode(tree, "core.home.confirm", alpha)
+	if !ok {
+		t.Fatalf("no element core.home.confirm %q", alpha)
+	}
+	row, ok := parentOf(tree, cancel.ID)
+	if !ok {
+		t.Fatalf("the cancel button of %s has no confirmation row", alpha)
+	}
+	palette := f.palette()
+	const share = 0.08
+	blend := func(base, tint uint8) float64 {
+		return float64(base)*(1-share) + float64(tint)*share
+	}
+	expected := [3]float64{
+		blend(palette.Card.R, palette.No.R),
+		blend(palette.Card.G, palette.No.G),
+		blend(palette.Card.B, palette.No.B),
+	}
+	// The tint covers part of the row, so the test looks for a pixel of the row with the tinted color.
+	tinted := 0
+	for y := row.Bounds.Y; y < row.Bounds.Y+row.Bounds.H; y++ {
+		for x := row.Bounds.X; x < row.Bounds.X+row.Bounds.W; x++ {
+			p := f.pixelOf(x, y)
+			if math.Abs(float64(p.R)-expected[0]) <= 2 && math.Abs(float64(p.G)-expected[1]) <= 2 && math.Abs(float64(p.B)-expected[2]) <= 2 {
+				tinted++
+			}
+		}
+	}
+	if tinted == 0 {
+		t.Fatalf("no pixel of the confirmation row %v has the error color at 8%% over the card %v, want about %.1f %.1f %.1f", row.Bounds, palette.Card, expected[0], expected[1], expected[2])
 	}
 }
