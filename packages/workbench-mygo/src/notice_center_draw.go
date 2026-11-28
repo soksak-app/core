@@ -85,6 +85,7 @@ func (s *Shell) drawNoticeHead(c *ui.Context) {
 		noticeSpacer(c)
 		// The read-all control is an icon of the head, named by its label.
 		// read-all is disabled while no notice is unread, as the design states (disabled:!unread).
+		// silent: the read-all control enables on the unread count alone; the problem flag is read by the bell and the notice status.
 		unread, _ := s.errors.UnreadNotices()
 		readAll := s.binder.Press(c, "core.notices.read-all", "core.notices.read-all", "", nil)
 		noticeHeadButton(c, s, readAll, "모두 읽음으로", unread == 0, func() {
