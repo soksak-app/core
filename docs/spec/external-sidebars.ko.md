@@ -24,6 +24,22 @@ Workbench는 사이드바를 순서의 역순으로 배치한다. 각 사이드�
 
 저장된 크기가 없는 사이드바는 자기 축에서 설정 `sidebarWidth`의 크기로 시작한다. 새 스페이스의 사이드바는 `environment.json` `workspace.grid`에 있는 자기 카드의 `width`(왼쪽과 오른쪽) 또는 `height`(위와 아래)를 쓴다.
 
+## 창 plane
+
+창의 plane은 창에서 stage와 프로젝트 column을 뺀 영역이다. Stage는 plane의 각 변에 `StagePad + BorderWidth`를 차지하며, `StagePad`는 `Gap`의 절반이다(`packages/workbench-mygo/src/declarations.go:300-305`). 테두리는 `BorderWidth`다(`alignPlane`, `packages/workbench-mygo/src/cards.go:141-156`). 왼쪽이나 오른쪽의 프로젝트 column(`packages/workbench-mygo/src/chrome.go:140-148`)과 아래의 프로젝트 행(`packages/workbench-mygo/src/chrome.go:157-163`)은 stage 전에 창에서 빠진다(`packages/workbench-mygo/src/components_work.go:14-22`). 저장된 크기가 없는 창 사이드바는 `sidebarWidth`의 plane 카드다(`packages/workbench-mygo/src/layout/sidebars.go:540-555`). 한 줄의 두 카드는 `Gap`의 corridor로 떨어진다(`packages/workbench-mygo/src/layout/grid.go:167-168`, `packages/workbench-mygo/src/layout/lay.go:177`).
+
+왼쪽과 오른쪽 창 사이드바 사이의 내용 카드 한 줄에서 창은 다음과 같다.
+
+    window = content + 2 × sidebarWidth + 3 × Gap + 2 × BorderWidth
+
+`3 × Gap`은 stage(전체 `Gap` 하나, 각 변에 절반)와 각 창 사이드바와 내용 사이의 corridor 하나다.
+
+세 kid를 가진 cut의 폭이 `C`일 때 몫 `s`의 카드는 `s × (C − 2 × Gap)`로 그린다. kid 사이의 corridor 두 개를 먼저 뺀다(`packages/workbench-mygo/src/layout/lay.go:177`). 최소 폭 `M`을 지키는 조건은 `s × (C − 2 × Gap) ≥ M`이다. Thin 창은 cut의 가장 얇은 카드가 `M`을 지키면서 왼쪽 창 사이드바를 놓을 수 있는 가장 작은 창이다. 그 폭은 다음과 같다.
+
+    window = ceil(M / s) + 5 × Gap + sidebarWidth + 2 × BorderWidth
+
+다섯 gap은 stage(하나), 두 창 사이드바의 corridor(둘), cut의 세 kid 사이 corridor(둘)다. 선언된 값으로 예를 들면 `M = 127`, `s = 0.12`, `Gap = 12`, `sidebarWidth = 190`, `BorderWidth = 1`일 때 `ceil(127 / 0.12) = 1059`이고 `1059 + 60 + 190 + 2 = 1311`이다. 1310 point 창은 왼쪽 창 사이드바를 거부하고, 1311 point 창은 놓는다.
+
 ## 창 도구
 
 창의 제목줄 행은 창 앞에 있는 화면에 적용되는 도구만 보인다. 화면은 작업 화면, 설정 탭([설정](settings.ko.md)), 프로젝트 홈([프로젝트 홈](projects.ko.md#프로젝트-홈))이다.

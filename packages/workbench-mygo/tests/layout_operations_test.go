@@ -582,10 +582,10 @@ func TestConcurrentLayoutOpensAddOneTab(t *testing.T) {
 	}
 }
 
-// thinWindow is the window width at which the card thin of TestARefusedLayoutOpenChangesNothing holds the minimum width: its share of
-// 0.12 of the cut, which holds the left window sidebar at sidebarWidth. The five gaps and the two borders are the measured corridors of
-// that layout, not yet stated in the spec (F1415-2): the window of this width is the least one at which the left sidebar is placed.
-// A half of thin is then below the minimum, so a split beside it is refused.
+// thinWindow is the least window width at which the card thin of TestARefusedLayoutOpenChangesNothing holds the minimum width beside
+// the left window sidebar, the window plane of docs/spec/external-sidebars.md#window-plane: thin takes the share of 0.12 of the cut,
+// the cut has the corridors of its kids, and the five gaps are the stage, the corridors of the two window sidebars and the corridors of
+// the three kids. The right window sidebar stands at sidebarWidth; the left one keeps only its corridor at this width.
 func thinWindow(t *testing.T) float64 {
 	t.Helper()
 	declared, err := workbench.Declared()
@@ -606,7 +606,8 @@ func thinWindow(t *testing.T) float64 {
 	}
 	side := catalog.Settings.Defaults["sidebarWidth"].(float64)
 	const share = 0.12
-	return math.Ceil(minimum/share) + 5*float64(palette.Gap) + side + 2*float64(palette.BorderWidth)
+	const gaps = 5 // the stage, two window sidebar corridors and two kid corridors (docs/spec/external-sidebars.md#window-plane)
+	return math.Ceil(minimum/share) + gaps*float64(palette.Gap) + side + 2*float64(palette.BorderWidth)
 }
 
 // contract: layout.open.refusal-changes-nothing

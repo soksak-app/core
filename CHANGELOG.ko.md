@@ -39,6 +39,7 @@
 - F1290-11-1-17: 공간 줄 명세(projects.md, projects.ko.md)는 디자인 줄을 적는다: 22 point 탭, 위아래 4 point padding, 1 point 선(합 31 point), 양 끝 8 point padding(settings-36 11.html, .ptabs).
 - F1290-11-1-12: 선택된 공간 탭은 두 host에서 디자인 `.ptab.on`처럼 acc-soft 토큰을 카드 위에 얹는다(settings-36 11.html). 바 탭 채움 테스트가 그 채움을 기대한다.
 - F1415-1: `docs/spec/groups.md`의 최소 크기 규칙이 group corridor가 같은 몫마다 반복되고 plane 가장자리의 group card가 바깥 corridor를 빼는 것을 명시한다. 레이아웃 테스트 `TestARefusedLayoutOpenChangesNothing`과 `TestTwoGroupCardsBuiltByOneApplyKeepTheirIdentifiersWhenACardMovesIntoTheSecond`는 window 너비를 선언된 최소 너비, gap, sidebar 너비에서 구한다. 두 테스트 모두 공유 window 1200 point에서 실패했고, 구한 너비에서 통과한다.
+- F1415-2: `docs/spec/external-sidebars.md`가 창 plane과 thin window 너비를 각 항의 출처와 함께 명시한다. `thinWindow`는 다섯 gap(stage, 두 window sidebar corridor, 두 kid corridor)을 이름으로 드러낸다. Green: `TestARefusedLayoutOpenChangesNothing`이 1311 point에서 통과하고, 1310 point에서는 실패한다.
 - F1414-2: page-wire 기록기가 windowState 호출에 `projects-close-window-kept.json`의 reply로 응답하므로, 기록이 그 호출을 지난다.
 - F1422: 두 가드 테스트가 키로 하는 설정 검색과 memorySaver가 꺼져 있는 동안 비활성인 메모리 지연을 덮는다. 두 테스트 모두 series head에서 통과한다.
 - F1421-1: mygo와 web의 plugin 카테고리 테스트는 `docs/spec/plugins.md`가 쓰듯 `core.plugin-categories`의 core plugin 카테고리 열 개를 기대한다.

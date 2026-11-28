@@ -24,6 +24,22 @@ Save sizes in `windowSidebars`, keyed by side: `left` and `right` hold `{width}`
 
 A sidebar without a saved size starts at the size of the setting `sidebarWidth` on its axis. The sidebars of a new space take the `width` (left and right) or `height` (top and bottom) of their cards in `environment.json` `workspace.grid`.
 
+## Window plane
+
+The plane of a window is the window less its stage and its project columns. The stage is `StagePad + BorderWidth` on each side of the plane, where `StagePad` is half the `Gap` (`packages/workbench-mygo/src/declarations.go:300-305`) and the border is `BorderWidth` (`alignPlane`, `packages/workbench-mygo/src/cards.go:141-156`). Each project column on the left or right (`packages/workbench-mygo/src/chrome.go:140-148`) and the project row at the bottom (`packages/workbench-mygo/src/chrome.go:157-163`) is subtracted from the window before the stage (`packages/workbench-mygo/src/components_work.go:14-22`). A window sidebar is a card of the plane at `sidebarWidth` when it has no saved size (`packages/workbench-mygo/src/layout/sidebars.go:540-555`). Two cards on one line are separated by a corridor of `Gap` (`packages/workbench-mygo/src/layout/grid.go:167-168`, `packages/workbench-mygo/src/layout/lay.go:177`).
+
+For a row of content cards between a left and a right window sidebar, the window is
+
+    window = content + 2 × sidebarWidth + 3 × Gap + 2 × BorderWidth
+
+The `3 × Gap` is the stage (one `Gap` in total, half on each side) and one corridor between each window sidebar and the content.
+
+A card of share `s` in a cut of width `C` with three kids is drawn `s × (C − 2 × Gap)`, because the two corridors between the kids come first (`packages/workbench-mygo/src/layout/lay.go:177`). It holds the minimum width `M` when `s × (C − 2 × Gap) ≥ M`. The thin window is the least window at which the left window sidebar can still be placed beside a cut whose thinnest card holds `M`. Its width is
+
+    window = ceil(M / s) + 5 × Gap + sidebarWidth + 2 × BorderWidth
+
+where the five gaps are the stage (one), the corridors of the two window sidebars (two) and the corridors between the three kids of the cut (two). Worked example, with the declared values `M = 127`, `s = 0.12`, `Gap = 12`, `sidebarWidth = 190` and `BorderWidth = 1`: `ceil(127 / 0.12) = 1059`, and `1059 + 60 + 190 + 2 = 1311`. A window of 1310 points refuses the left window sidebar, and a window of 1311 points places it.
+
 ## Window tools
 
 The title bar row of a window shows only the tools that apply to the screen in front of the window. The screens are the work screen, the settings tab ([settings](settings.md)) and the project home ([project home](projects.md#project-home)):

@@ -346,6 +346,19 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1415",
+    implementation: [
+      { file: "packages/workbench-mygo/src/cards.go", symbol: "func (s *Shell) stageInset() float32 { return s.palette.StagePad() + s.palette.BorderWidth }" },
+      { file: "packages/workbench-mygo/src/layout/lay.go", symbol: "free := room - float64(count-1)*unit.of(axis) - heldCost" },
+    ],
+    tests: [
+      { file: "packages/workbench-mygo/tests/layout_operations_test.go", id: "TestARefusedLayoutOpenChangesNothing" },
+      { file: "packages/workbench-mygo/tests/layout_plan_test.go", id: "TestTwoGroupCardsBuiltByOneApplyKeepTheirIdentifiersWhenACardMovesIntoTheSecond" },
+    ],
+    expected: "The plane of a window is the window less its stage and its project columns. The thin window is the least width at which the left window sidebar can be placed beside a card of share 0.12 that holds the minimum width, which is ceil(minimum / share) + 5 gaps + sidebar width + 2 borders.",
+    levels: ["unit"],
+  },
+  {
     id: "F1416-1",
     implementation: [
       { file: "packages/plugin-api/wire-case.js", symbol: "const chosenOwners = { ...shape.chosenValues, ...shape.chosenPayloads };" },
