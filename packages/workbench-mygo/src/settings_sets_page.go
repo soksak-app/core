@@ -35,7 +35,7 @@ func (s *Shell) buildSets(b *settingsBuilder) error {
 		rows = append(rows, settingsRow{controls: controls})
 	}
 	// The page description is drawn once, by the page head, so the group has no text of its own.
-	b.group("세트", "", rows...)
+	b.group("", "", rows...)
 	for _, set := range sets {
 		if set.ID == w.editing {
 			s.setEditor(b, set, scope)

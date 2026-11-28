@@ -100,7 +100,8 @@ func TestEverySectionOfTheSettingsTabDrawsTheBoxAndTheLabel(t *testing.T) {
 	}{
 		{"look", []string{"테마", "형태", "표시"}},
 		{"workspace", []string{"프로젝트", "프로젝트 폴더", "위치", "사이드바", "사이드바 크기"}},
-		{"sets", []string{"세트"}},
+		// The sets page has no group title, so it has no section label (docs/spec/settings.md#sidebar-sets).
+		{"sets", nil},
 		{"behavior", []string{"언어", "카드", "메모리", "알림"}},
 		// The group 계정 has no rows in this fixture, so it draws its label and no box; the box check covers the setup section.
 		{"agents", []string{"연동 상태"}},

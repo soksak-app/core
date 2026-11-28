@@ -88,5 +88,5 @@ export function setsPage() {
     parts.push(chip(`${projectTitle()}: 세트 ${sets.length}개`, "warn", { expose: "core.settings-tab.applied", command: "core.settings-tab.scope", params: { scope: "project" }, key: "applied:sets" }));
   }
   // The page description is drawn once, by the page head; the group carries no second copy of it.
-  return [groupSection({ label: "세트", rows: parts })];
+  return [groupSection({ rows: parts })];
 }
