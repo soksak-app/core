@@ -159,8 +159,8 @@ export function readCase(directory, name, shape) {
  */
 export function createWire(name, kase, shape) {
   const { steps } = kase;
-  // default: a case without variables uses no variable.
-  const variables = kase.variables ?? {};
+  // default: a case without variables uses no variable. The host variables of the shape are the values that the host chooses (appearance, tab-bytes).
+  const variables = { ...(shape.hostVariables ?? {}), ...(kase.variables ?? {}) };
   const { subject, identity, params } = shape;
   const failures = [];
   // The values that the consumer chose for the page variables, by name.
@@ -347,7 +347,9 @@ export function createWire(name, kase, shape) {
     const count = answered.get(key) ?? 0;
     answered.set(key, count + 1);
     if (count < replies.length) return replies[count];
-    const reply = fallback[replyKey(sent)] ?? fallback[sent[identity]];
+    // A reply that depends on the state of the recording is a function of the call, which the recording calls for each call.
+    const found = fallback[replyKey(sent)] ?? fallback[sent[identity]];
+    const reply = typeof found === "function" ? found(sent) : found;
     if (reply !== undefined) return { call: undefined, reply };
     // A clock request has no reply in the case: the host answers with its clock readings, which the case holds as measured.
     return replyKey(sent) === "log:clock" ? { call: undefined, reply: { result: { ts_us: MEASURED, mono_ns: MEASURED } } } : undefined;
@@ -451,7 +453,8 @@ export function createWire(name, kase, shape) {
         }
         const reply = answerOf(entry, sent);
         // A copy of the reply, so the known reply of the case is not marked; the copy is marked held when the test releases it.
-        const replyStep = { reply: structuredClone(reply) };
+        // A reply of the shape keeps its host variables in the recorded case; a reply of the case keeps the values that it replays.
+        const replyStep = { reply: structuredClone(entry.call === undefined ? entry.reply : reply) };
         recorded.push({ call: recordedCall(sent) }, replyStep);
         recordedReplies.push({ name: sent[identity], reply: replyStep.reply });
         return { reply: clockAnswer(reply), index: -1 };

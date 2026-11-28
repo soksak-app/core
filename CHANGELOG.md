@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1484: A page-wire recording answers appearance with the host variable appearance and tabState from the puts of its own recording, and a tabStatePut with the host variable tab-bytes, so the recorder no longer refuses a put.
 - F1485: Selecting a project whose settings change the theme is guarded by settings-project-select-theme.test.mjs; the path sends the theme through install, and the start path was fixed by F1473.
 - F1492: The gpuikit host refuses a view webview's `secret_set` and `secret_delete` with the exposure check text, as it refuses `secret_get`. The Tauri host applies the same check to both commands.
 - F1482: A page-wire refusal that a test passes over is kept by its wire, and the runtime checks the kept failures of every case that a file selected after the file's tests, so the file fails. The control file page-wire-refusal.control.mjs awaits its finish and fails with the check.

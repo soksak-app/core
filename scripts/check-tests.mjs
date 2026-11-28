@@ -359,6 +359,17 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1484",
+    implementation: [
+      { file: "packages/workbench/test/runtime/page-wire.js", symbol: "function knownReplies() {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/page-wire-known-replies.test.mjs", id: "a recording names appearance by its host variable and answers tabState from the puts it wrote" },
+    ],
+    expected: "A page-wire recording names appearance by its host variable and answers tabState from the puts of its own recording, and names a tabStatePut reply by the host variable tab-bytes.",
+    levels: ["unit"],
+  },
+  {
     id: "F1485",
     implementation: [
       { file: "packages/workbench/settings.js", symbol: "export async function selectProject(id) {" },

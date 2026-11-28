@@ -44,6 +44,11 @@ export const SHAPE = {
   chosenPayloads: { setTheme: "theme" },
   // The values that the page chooses from the settings: a recording names the value of the call as a page variable of type string, named by the prefix.
   chosenValues: { setMenuLanguage: "language" },
+  // The values that the host chooses: a case names each by its variable, and a recording declares the variables that its steps use.
+  hostVariables: {
+    appearance: { type: "object", example: { mode: "light" }, source: "host" },
+    "tab-bytes": { type: "number", example: 2, source: "host" },
+  },
   // The replies that a recording (PAGE_WIRE_RECORD=<case name>) answers with for a call that the recorded case holds no reply for.
   get recordReplies() {
     return (process.env.PAGE_WIRE_RECORD ?? "") !== "" ? knownReplies() : {};
@@ -204,6 +209,20 @@ function knownReplies() {
     // The host returns a null window state only when the window is maximized, fullscreen or minimized.
     windowState: { result: null },
   };
+  // appearance is the reply of the host variable appearance, whose example is the mode that the host reports.
+  replies.appearance = { result: "$appearance" };
+  // tabState follows the document of tab-state.json: null before the first put, then the document of the puts of this recording. A put
+  // changes one entry (a null entry removes it) and replies with the size of the written file, the host variable tab-bytes.
+  let tabDocument = null;
+  replies["workspace:tabState"] = () => ({ result: structuredClone(tabDocument) });
+  replies["workspace:tabStatePut"] = (sent) => {
+    const { tab, entry } = sent.payload;
+    const tabs = { ...(tabDocument?.tabs ?? {}) };
+    if (entry === undefined || entry === null) delete tabs[tab];
+    else tabs[tab] = entry;
+    tabDocument = { format: 1, tabs };
+    return { result: "$tab-bytes" };
+  };
   for (const file of RECORD_SOURCES) {
     const kase = readCase(CASE_DIRECTORY, file.replace(/\.json$/, ""), SHAPE);
     const variables = kase.variables ?? {};
@@ -350,8 +369,10 @@ export function openPageWire(name, directory = CASE_DIRECTORY) {
     const steps = wire.keptSteps(oldSteps, startLength);
     const stepText = JSON.stringify(steps);
     const generated = Object.fromEntries(Object.entries(wire.recordedVariables).filter(([variable]) => stepText.includes(`"$${variable}"`)));
-    const declared = { ...(own.variables ?? {}), ...generated };
-    const variables = Object.keys(generated).length === 0 ? {} : { variables: declared };
+    // The host variables that the steps use are declared with the shape's example, so the case names the value that the host chooses.
+    const hosted = Object.fromEntries(Object.entries(SHAPE.hostVariables).filter(([variable]) => stepText.includes(`"$${variable}"`)));
+    const used = { ...generated, ...hosted };
+    const variables = Object.keys(used).length === 0 ? {} : { variables: { ...(own.variables ?? {}), ...used } };
     // The replay flag and the reason of the case stay as they are; the members keep the order of the committed cases.
     const written = { name, description: kase.description, replay: own.replay, ...(own.reason === undefined ? {} : { reason: own.reason }), ...(start === undefined ? {} : { start }), steps, ...variables };
     const text = existsSync(caseFile) ? readFileSync(caseFile, "utf8") : "";
@@ -455,7 +476,7 @@ export function openPageWire(name, directory = CASE_DIRECTORY) {
     if (startSteps !== undefined && isDeepStrictEqual(wire.keptSteps(startSteps, 0), startSteps)) {
       startLength = recorded.length;
     } else {
-      start = startCaseOf(directory, recorded, { ...(own.variables ?? {}), ...wire.recordedVariables }, pendingStarts);
+      start = startCaseOf(directory, recorded, { ...(own.variables ?? {}), ...wire.recordedVariables, ...SHAPE.hostVariables }, pendingStarts);
       startLength = recorded.length;
       // A case without a start member holds all its steps; the steps after the mark are the ones that follow its start length.
       if (own.start === undefined) oldSteps = (own.steps ?? []).slice(startLength);
