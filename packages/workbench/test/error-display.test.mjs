@@ -1,6 +1,7 @@
-// An error that the user sees appears only through one display path (shown-errors.js), and the error color is used only for the data-error element that
-// this path attaches and the notice elements of the notification path (the bell, toasts, status line and center; docs/spec/notifications.md#decisions)
-// (AGENTS.md). This test looks for places in the stylesheet and the sources that violate that rule.
+// An error that the user sees appears only through one display path (shown-errors.js). The error color (the red token `--no`, which the design
+// names `--err`) is used by the data-error element that this path attaches, by the notice elements of the notification path (the bell, toasts,
+// status line and center; docs/spec/notifications.md#decisions), and by the controls that the design draws in red (docs/spec/settings.md#controls).
+// This test looks for places in the stylesheets that use the error color outside those elements (AGENTS.md).
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import test from "node:test";
@@ -9,11 +10,22 @@ import { JSDOM } from "jsdom";
 const here = new URL("../", import.meta.url);
 const files = (extension) => readdirSync(here).filter((name) => name.endsWith(extension));
 // The error color in a place that is not an error. The hover of the tab close button only emphasizes the action of closing and shows no error.
-const NOT_ERRORS = new Set([".tab__x:hover"]);
+// The controls that the design draws in the error color: the danger button and its hover, the error badge, an invalid input and its focus,
+// the help error of a field, and the row that confirms a removal (design lines 90, 182, 196, 203, 256 and 452).
+const NOT_ERRORS = new Set([
+  ".tab__x:hover",
+  '.set-btn[data-variant="danger"]',
+  '.set-btn[data-variant="danger"]:hover:not(:disabled)',
+  '.set-badge[data-tone="err"]',
+  ".set-input--invalid",
+  ".set-input--invalid:focus",
+  ".set-help--err",
+  ".home-row[data-confirm]",
+]);
 // The notice elements of the notification path, which may use the error color: the bell, the toasts, the status line and the center.
 const NOTICE_PATH = /#toasts|\.toast|\.notice-/;
 
-test("the error color is used only by the elements of the error display path", () => {
+test("the error color is used only by the elements of the error display path and the controls that the design draws in it", () => {
   const offending = [];
   for (const name of files(".css")) {
     const text = readFileSync(new URL(name, here), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
@@ -24,7 +36,7 @@ test("the error color is used only by the elements of the error display path", (
       offending.push(`${name}: ${selector}`);
     }
   }
-  assert.deepEqual(offending, [], "these rules color an error outside the error display path");
+  assert.deepEqual(offending, [], "these rules color an error outside the error display path and the design controls");
 });
 
 test("only the error display path marks an element as an error", () => {
