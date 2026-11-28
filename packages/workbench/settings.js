@@ -124,12 +124,12 @@ export const SHAPE_RANGES = declaration.settings.shapeRanges;
 
 /* The core settings that take one choice. The select control of the settings tab shows the choices in this order (docs/spec/settings.md#values).
    workbench.json states the fixed lists; the theme, mode, font, text size and language choices are the catalogs above. */
-const { projectOpening, viewProcess, projectTabs, focusInd, fullRule, cardArrange, toastStyle, noticeCenterStyle } = declaration.settings.choices;
+const { mode, projectOpening, viewProcess, projectTabs, focusInd, fullRule, cardArrange, toastStyle, noticeCenterStyle } = declaration.settings.choices;
 export const CHOICES = {
   projectOpening,
   viewProcess,
   theme: THEMES.map((theme) => theme.name),
-  mode: MODES,
+  mode,
   font: FONTS.map((font) => font.id),
   textSize: TEXT_STEPS,
   projectTabs,
@@ -555,10 +555,27 @@ function themeOf(name) {
   return found;
 }
 
+const DARK_SCHEME = "(prefers-color-scheme: dark)";
+
+/** The color scheme of a mode: dark and light are their own schemes, and system takes the dark or light scheme of the system
+ * (docs/spec/settings.md#controls). */
+export function effectiveMode(mode = settings.mode) {
+  if (mode !== "system") return mode;
+  return matchMedia(DARK_SCHEME).matches ? "dark" : "light";
+}
+
+// The appearance of the system is watched while the mode is system, so the page follows its change; the watch is set up once.
+let appearanceWatched = false;
+function watchAppearance() {
+  if (appearanceWatched || settings.mode !== "system") return;
+  appearanceWatched = true;
+  matchMedia(DARK_SCHEME).addEventListener("change", () => { if (settings.mode === "system") apply(); });
+}
+
 /** The current token values. A surface and a modal receive the same values. */
 function themeTokens() {
   const theme = themeOf(settings.theme);
-  const c = theme[settings.mode];
+  const c = theme[effectiveMode()];
   return {
     "--bg": c.bg, "--card": c.card, "--fg": c.fg, "--muted": c.muted,
     "--edge": c.edge, "--rule": c.rule, "--rail": c.rail, "--acc-fg": accentForeground(c.rail), "--focus": c.focus,
@@ -589,7 +606,7 @@ export const seam = () => (settings.gap === 0 ? "line" : "gap");
 
 /* A page that the application serves is a separate document and does not inherit the style sheet of this document.
    It receives the token values that are sent and sets them on its own root. */
-const pageTheme = () => ({ scheme: settings.mode, tokens: themeTokens() });
+const pageTheme = () => ({ scheme: effectiveMode(), tokens: themeTokens() });
 
 /**
  * Applies the theme and the mode.
@@ -598,7 +615,7 @@ const pageTheme = () => ({ scheme: settings.mode, tokens: themeTokens() });
  * are kept.
  */
 export function applyTheme(name, next, scope, actor) {
-  if (!MODES.includes(next)) throw new Error(`unknown mode: ${next}`);
+  if (!CHOICES.mode.includes(next)) throw new Error(`unknown mode: ${next}`);
   const theme = themeOf(name);
   // Choosing a theme also sets the four shape values.
   return set({
@@ -689,9 +706,10 @@ export function onSaved(fn) {
 /** Sets the values on the document root. It is called once at start and then on every change. */
 export function install() {
   const root = document.documentElement;
-  root.style.colorScheme = settings.mode;
+  watchAppearance();
+  root.style.colorScheme = effectiveMode();
   // It is read when the style sheet chooses a different color per mode (the letters of the logo).
-  root.dataset.mode = settings.mode;
+  root.dataset.mode = effectiveMode();
   // The two values that the style sheet reads. Only the display changes, so the plane is not recreated.
   root.dataset.focusInd = settings.focusInd;
   root.dataset.fullRule = settings.fullRule;
@@ -760,7 +778,7 @@ export const themeName = () => settings.theme;
 const GROUP_FILL_FADE = Number(CHROME["group-fill-fade"]);
 
 /** The colors of a group card whose members stand on level in the current theme, mode and gap (groupLook of group-look.js). */
-export const currentGroupLook = (level) => groupLook(themeOf(settings.theme)[settings.mode], level,
+export const currentGroupLook = (level) => groupLook(themeOf(settings.theme)[effectiveMode()], level,
   { seam: settings.gap === 0, fade: GROUP_FILL_FADE });
 export const modeName = () => settings.mode;
 
