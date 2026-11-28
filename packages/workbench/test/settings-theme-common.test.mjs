@@ -1,3 +1,4 @@
+import { selectPageWire } from "@soksak/runtime";
 // core.settings.theme writes the theme and its shape values to the common scope when the request names no scope, also while a
 // project is selected, as core.settings.theme of exposure.json declares; a request with scope project writes them to the project.
 import assert from "node:assert/strict";
@@ -8,7 +9,7 @@ import { pageMemorySaver } from "./support/memory-saver.mjs";
 
 const THEME_KEYS = ["font", "gap", "mode", "radius", "size", "theme"];
 
-test("core.settings.theme without a scope writes the common scope while a project is selected", { timeout: 5000 }, async () => {
+test("core.settings.theme without a scope writes the common scope while a project is selected", { timeout: 5000 }, async (t) => {
   const markup = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   const dom = new JSDOM(markup, { url: "http://localhost/" });
   dom.window.matchMedia = (query) => ({ media: query, matches: true, addEventListener: () => {}, removeEventListener: () => {} });
@@ -19,6 +20,8 @@ test("core.settings.theme without a scope writes the common scope while a projec
   globalThis.addEventListener = dom.window.addEventListener.bind(dom.window);
   const memory = { common: {}, projects: [{ id: "prj-a", root: "/work/a", settings: {} }] };
   const { beginSettings, connectSettings } = await import("../settings.js");
+  const startWire = selectPageWire("settings-connect");
+  t.after(() => startWire.finish());
   await connectSettings({
     snapshot: async () => structuredClone(memory),
     settings: async (id, values) => {

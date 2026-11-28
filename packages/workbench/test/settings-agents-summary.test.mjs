@@ -9,7 +9,7 @@ const settled = () => new Promise((resolve) => setImmediate(resolve));
 
 test("the summary of the agent group is a warn badge with the warning icon", { timeout: 10000 }, async (t) => {
   selectPageWire("setup-parts-settings");
-  const ctx = await startSettingsTab(t, { connect: false });
+  const ctx = await startSettingsTab(t, { start: "settings-start",  connect: false });
   const { installSetupExposure } = await import("../setup-exposure.js");
   installSetupExposure({ showError: () => {}, changed: () => ctx.core.redrawSettings() });
   await openSettingsTab(ctx);

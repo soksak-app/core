@@ -8,7 +8,7 @@ import { startSettingsTab, openSettingsTab } from "./support/settings-tab-window
 selectPageWire("settings-plugin-preview");
 const { pluginOperations } = await import("../installed-plugins.js");
 await pluginOperations.refresh();
-const ctx = await startSettingsTab(null, { connect: false });
+const ctx = await startSettingsTab(null, { start: "settings-start",  connect: false });
 await openSettingsTab(ctx);
 await ctx.run("core.settings-tab.nav", { page: "browse" });
 

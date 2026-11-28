@@ -17,7 +17,7 @@ test("the title of the browse card is bold and takes the declared 12.5-point tex
 const SURFACE = { composition: { kind: "view", page: "ui/page.html", regions: [{ name: "page", kind: "document", input: "native" }], overlays: [] } };
 const manifest = (id, name, description, categories) => ({ id, name, description, maker: "soksak fixtures", mark: name[0], icon: "<path/>", surface: SURFACE, categories });
 
-const ctx = await startSettingsTab(null, {
+const ctx = await startSettingsTab(null, { start: "settings-start", 
   setup: async () => {
     const { installEnvironment } = await import("../environment.js");
     const result = installEnvironment({

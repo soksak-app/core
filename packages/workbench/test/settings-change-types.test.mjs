@@ -1,3 +1,4 @@
+import { selectPageWire } from "@soksak/runtime";
 // core.settings.change takes a value of the declared type of its setting, or the string of a control, which it converts to that type
 // (Values in docs/spec/settings.md). The type comes from the declaration of the setting, so a value of another type is refused by the
 // check of the setting instead of being turned into a string.
@@ -32,6 +33,8 @@ async function start(t) {
     { component: "Text", label: "글꼴", key: "family", kind: "text", maxLength: 40, default: "Menlo" },
     { component: "Text", label: "홈 주소", key: "home", kind: "address", default: "" },
   ] }] }] }]);
+  const startWire = selectPageWire("settings-connect-logged");
+  t.after(() => startWire.finish());
   await settings.connectSettings({
     snapshot: async () => structuredClone(memory),
     settings: async (id, values) => {

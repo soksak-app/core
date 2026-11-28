@@ -98,6 +98,33 @@
           "error": null
         }
       }
+    },
+    {
+      "call": {
+        "name": "pluginsState"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "registry": null,
+          "index": null,
+          "installed": {
+            "plugins": {},
+            "sidecars": {}
+          }
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "sidecarsOutdated"
+      }
+    },
+    {
+      "reply": {
+        "result": []
+      }
     }
   ]
 }

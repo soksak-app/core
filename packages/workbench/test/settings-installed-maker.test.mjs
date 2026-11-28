@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { startSettingsTab } from "./support/settings-tab-window.mjs";
 
-await startSettingsTab(null, { connect: false });
+await startSettingsTab(null, { start: "settings-start",  connect: false });
 const { pluginRow } = await import("../settings-plugins.js");
 
 const row = (maker) => ({

@@ -17,7 +17,7 @@ const EXPOSES = {
   element: [],
   commands: [command("probe.chip"), command("probe.fix")],
 };
-const ctx = await startSettingsTab(null, {
+const ctx = await startSettingsTab(null, { start: "settings-start", 
   setup: async () => {
     const { installEnvironment } = await import("../environment.js");
     const refused = installEnvironment({
