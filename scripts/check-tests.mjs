@@ -3168,6 +3168,18 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1378",
+    implementation: [
+      { file: "packages/workbench-mygo/src/components_cards.go", symbol: "func (s *Shell) headToolsRow(c *ui.Context, children func()) {" },
+    ],
+    tests: [
+      { file: "packages/workbench-mygo/tests/group_seam_test.go", id: "TestEverySeamLineIsOneLineHoweverManyGroupCardsEndOnIt" },
+      { file: "packages/workbench-mygo/tests/group_seam_test.go", id: "TestTheInnermostMarkOwnsASeamLine" },
+    ],
+    expected: "The tool row of a card header draws no frame of its own, so the seam under a group head is one line of the border width.",
+    levels: ["unit"],
+  },
+  {
     id: "F1356-2",
     implementation: [
       { file: "packages/soksak/src/soksak.ts", symbol: "private minOn(axis: Axis): number {" },

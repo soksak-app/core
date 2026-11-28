@@ -108,7 +108,7 @@ func (s *Shell) groupNameText(c *ui.Context, name string, size float32) {
 // headToolsRow draws the row of the head tools of a group card that the header shows in place of its folded buttons.
 func (s *Shell) headToolsRow(c *ui.Context, children func()) {
 	m := s.metrics
-	ui.Row(c).Gap(m.cardActsGap).Padding(m.cardActsPad).Radius(s.radiusSmall()).Border(s.palette.BorderWidth, s.palette.Edge).Shrink(0).
+	ui.Row(c).Gap(m.cardActsGap).Padding(m.cardActsPad).Radius(s.radiusSmall()).Shrink(0).
 		Children(children)
 }
 

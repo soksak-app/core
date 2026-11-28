@@ -5,6 +5,7 @@
 
 ## 2026-11-28
 - F1374: mygo 설정 탭이 AccountList, SetupStatus, LookPreview를 이름 짓는 plugin 설정 page를 남기고 그린다.
+- F1378: card 머리의 tool 줄이 자체 테두리를 그리지 않아, group 머리 아래 seam이 한 선이다.
 - F1259-2-2: fixture registry test의 합성 plugin이 registry 빌드가 요구하는 maker를 선언한다.
 - F1259-2-1: 컴포넌트 시트 fixture가 repository를 적으므로 fixture registry가 빌드된다.
 - F1290-5-1-13-1: workbench package files가 `setup-badge.js`를 나열하므로 host frontend staging이 더 이상 그 파일에서 멈추지 않는다.
