@@ -13,4 +13,6 @@ const expose = createExpose({
   report: (text) => bridge.runtime.error("layoutprobe2 exposure", text),
   onRequest: (answer) => bridge.runtime.native.on("exposure-request", answer),
 }, () => window.sokSurface.declarations);
+// The tab shows this title in place of its name (docs/spec/plugins.md:324), so the label of the tab is declared here.
+await bridge.calls.request("tab.title", "Layout probe 2");
 await startSecondProbe({ bridge, expose, view: window });
