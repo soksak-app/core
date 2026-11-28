@@ -31,8 +31,10 @@ const MIDNIGHT = {
 const ACCENT_SOFT_ALPHA = 0.17;
 // The colour difference that a rendered pixel may differ from the design value, per channel.
 const COLOUR_TOLERANCE = 4;
-// The name of a card tab is drawn in glyph pixels, so one of them matches --fg2 within this difference per channel.
+// The name of a card tab is drawn in glyph pixels. A pixel matches --fg2 within this difference per channel, and the name needs at least
+// GLYPH_MIN_PIXELS matching pixels, so one stray or anti-aliased pixel cannot pass the check.
 const GLYPH_TOLERANCE = 24;
+const GLYPH_MIN_PIXELS = 3;
 // The card tab labels of the two fixture probes: the first probe sets "Layout probe" with its declared command layoutprobe.title, and the
 // second probe declares "Layout probe 2" in its view (tab.title, docs/spec/plugins.md:324). Their lengths differ by two characters.
 const LABEL_SHORT = "Layout probe";
@@ -160,15 +162,15 @@ for (const app of Object.values(APPS)) {
       // The active space tab is --acc-soft over the row, and the inactive one has no fill over the row background --bg1.
       assertColour(frame, inside(activeTab), accentSoft(accent, bg1), `${app.name}: the ${mode} active space tab fill`);
       assertColour(frame, inside(inactiveTab), bg1, `${app.name}: the ${mode} inactive space tab fill`);
-      // The inactive card tab draws its name in --fg2: one glyph pixel of its rect matches that token.
+      // The inactive card tab draws its name in --fg2: at least GLYPH_MIN_PIXELS pixels of its rect match that token.
       const fg2 = hslToRgb(token.fg2);
-      let matched = false;
-      for (let x = Math.floor(short.x); x < short.x + short.width && !matched; x += 1) {
-        for (let y = Math.floor(short.y); y < short.y + short.height && !matched; y += 1) {
-          matched = closeTo(pixelAt(frame, { x, y }).slice(0, 3), fg2, GLYPH_TOLERANCE);
+      let matches = 0;
+      for (let x = Math.floor(short.x); x < short.x + short.width; x += 1) {
+        for (let y = Math.floor(short.y); y < short.y + short.height; y += 1) {
+          if (closeTo(pixelAt(frame, { x, y }).slice(0, 3), fg2, GLYPH_TOLERANCE)) matches += 1;
         }
       }
-      assert.ok(matched, `${app.name}: the ${mode} card tab name has no pixel of --fg2 rgb(${fg2.join(", ")})`);
+      assert.ok(matches >= GLYPH_MIN_PIXELS, `${app.name}: the ${mode} card tab name has ${matches} pixels of --fg2 rgb(${fg2.join(", ")}), want at least ${GLYPH_MIN_PIXELS}`);
     }
     assert.equal(inactiveChip.height, PROJECT_CHIP_HEIGHT, `${app.name}: the inactive project chip is ${inactiveChip.height} points high, want ${PROJECT_CHIP_HEIGHT}`);
     // The project that the check opened leaves the registry as it was.
