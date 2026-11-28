@@ -100,6 +100,7 @@
 - F1368-4: The darwin host takes the scroll capture of a document region: one PNG of the whole document, stitched from the viewport of each scroll step, with the scroll position restored; the host calls and the plugin-api accept the scroll mode, and a capture of a region waits for the capture that runs on it.
 - F1382: A window background that is not of the form `#rrggbb` fails the window start in the Go host with the error that the Rust host gives.
 - F1379: A view runs the declared commands of a plugin in the dependencies of its plugin, and refuses an undeclared name of that plugin.
+- F1217-17-7-9: The web host tests of the installed plugin rows (badges, and the refused plugin as a row) pass with their fixtures updated to the declared commands, the manifest maker and the folder count of the state; product code is unchanged.
 - F1359-1: The chrome-name test checks the metrics that the declaration reader reads, against the declared lengths.
 - F1375: The readers of `plugin.json` refuse a SetEditor item, which is not a page item, as outside the component set.
 - F1380: A plugin settings page that names a core-status component (LookPreview, SetList, SetupStatus, PluginHead, InstalledList, BrowseHead, BrowseRow or PluginRow) is refused at load by every reader and by the web host. The mygo test of F1374 for those components becomes the refusal; AccountList stays kept.

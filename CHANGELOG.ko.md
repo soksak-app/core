@@ -100,6 +100,7 @@
 - F1368-4: darwin host가 document 영역의 scroll capture를 실행한다. 문서 전체의 PNG 한 장을 scroll 단계마다의 viewport에서 이어 붙이고 스크롤 위치를 복원하며, host 호출과 plugin-api가 scroll 모드를 받고, 영역의 capture는 그 영역에서 실행 중인 capture를 기다린다.
 - F1382: `#rrggbb` 형식이 아닌 window 배경이 Go host에서도 Rust host와 같은 오류로 window 시작을 실패시킨다.
 - F1379: view가 자기 plugin의 dependencies에 있는 plugin의 선언된 command를 실행하고, 그 plugin의 선언되지 않은 이름은 거부한다.
+- F1217-17-7-9: 설치됨 플러그인 행의 web host 테스트(배지와 거부된 plugin을 행으로 보이는 것)는 선언된 명령, manifest의 만든 이, 상태의 폴더 수에 맞춘 fixture로 통과한다. 제품 코드는 바뀌지 않았다.
 - F1359-1: chrome-name 테스트가 선언 reader가 읽는 metric을 선언된 길이에 대해 검사한다.
 - F1375: `plugin.json` reader가 페이지 항목이 아닌 SetEditor 항목을 component set 밖으로 거부한다.
 - F1380: 코어 상태를 원천으로 하는 component(LookPreview, SetList, SetupStatus, PluginHead, InstalledList, BrowseHead, BrowseRow, PluginRow)를 이름 짓는 plugin 설정 page는 모든 reader와 web host에서 적재 때 거부된다. mygo test가 F1374의 유지 case를 이 component들에 대해 거부로 바꾸며, AccountList는 계속 유지된다.

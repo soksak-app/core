@@ -1,0 +1,114 @@
+{
+  "name": "settings-unserved-plugins",
+  "description": "The page reads the plugin state, the outdated persistent services and the application update state while cue, an enabled plugin that requires the category terminal which no installed plugin serves, is installed; the state lists cue with its installed version and no registry entry.",
+  "replay": false,
+  "reason": "The producer runs only the calls log and workspace (docs/spec/cases/page-wire/README.md#producer-runs), and this case holds the calls pluginsState, sidecarsOutdated and appUpdateState.",
+  "steps": [
+    {
+      "call": {
+        "name": "notificationState"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "authorization": "notDetermined",
+          "error": null
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "pluginsState"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "core": "1.0.0",
+          "registry": "file:///registry/index.json",
+          "index": {
+            "plugins": [],
+            "revoked": {
+              "plugins": []
+            }
+          },
+          "installed": {
+            "format": 3,
+            "plugins": {
+              "cue": {
+                "version": "1.0.0",
+                "path": "plugins/cue/1.0.0",
+                "enabled": true,
+                "sidecars": {}
+              }
+            },
+            "sidecars": {}
+          },
+          "firstRun": false,
+          "starter": null,
+          "held": [],
+          "folders": 1
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "sidecarsOutdated"
+      }
+    },
+    {
+      "reply": {
+        "result": []
+      }
+    },
+    {
+      "call": {
+        "name": "appUpdateState"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "version": "1.0.0",
+          "available": null
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "pluginsState"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "core": "1.0.0",
+          "registry": "file:///registry/index.json",
+          "index": {
+            "plugins": [],
+            "revoked": {
+              "plugins": []
+            }
+          },
+          "installed": {
+            "format": 3,
+            "plugins": {
+              "cue": {
+                "version": "1.0.0",
+                "path": "plugins/cue/1.0.0",
+                "enabled": true,
+                "sidecars": {}
+              }
+            },
+            "sidecars": {}
+          },
+          "firstRun": false,
+          "starter": null,
+          "held": [],
+          "folders": 1
+        }
+      }
+    }
+  ]
+}
