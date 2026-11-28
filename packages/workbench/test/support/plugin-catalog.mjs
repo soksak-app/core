@@ -1,14 +1,15 @@
 // The replies of the plugin page that the page-wire tests of the plugin page declare with wire.declareReply. Each value names its source in
-// a comment: "fixture" is a field of a manifest under e2e/fixtures (memory-saver/unload-probe/plugin.json and save-close/probe/plugin.json,
-// whose maker is "soksak fixtures"), and "shared" is a value of the shared case library-plugins-list at 1d0e832fd. No fixture plugin is
-// named db, tty, kept, lone or plain, so the scenario identities, their versions and their sidecars keep the shared case values. The
-// plugin index and the installed state are not declared: a recording reads them from its own host state.
+// a comment: "shared" is a value of the shared case library-plugins-list at 1d0e832fd. The maker is "soksak" in the shared case, which the
+// tests assert on the menu text; the manifests under e2e/fixtures name "soksak fixtures", and a change of the maker would change the text
+// that the tests assert, so the shared value stays. No fixture plugin is named db, tty, kept, lone or plain, so the scenario identities,
+// their versions and their sidecars keep the shared case values. The plugin index and the installed state are declared by pluginsState,
+// and the install and the update state by pluginsRun and appUpdateState.
 
 // shared: the core version of the plugin page, which the update state reports as current.
 const CORE = "0.0.24";
 
 // shared: the index of the plugin page, the five scenario plugins of library-plugins-list. maker is the fixture maker.
-const MAKER = "soksak fixtures"; // fixture
+const MAKER = "soksak"; // shared
 const REGISTRY = "file:///registry/index.json"; // shared
 function entry(id, package_, name, description, repository, versions) {
   return { id, package: package_, name, description, license: "MIT", repository, maker: MAKER, categories: [], updated: "2026-11-01", installs: 7, versions }; // license, updated, installs, categories: shared
@@ -56,3 +57,45 @@ export const installDb = {
 
 /** The reply of appUpdateState: the core version is current and no update is available. */
 export const appUpdateState = { result: { version: CORE, available: null } }; // shared
+
+// shared: the outdated persistent services of the plugin page. No e2e fixture carries these sidecar names; the shared case has them.
+/** The reply of sidecarsOutdated: one removed service that runs with one session, and one outdated service with two sessions. */
+export const sidecarsOutdated = {
+  result: [
+    { sidecar: "@fixture/sidecar-removed", running: "0.0.5", installed: null, sessions: 1, surfaces: ["surface-1"] }, // shared
+    { sidecar: "@fixture/sidecar-service", running: "0.0.3", installed: "0.0.7", sessions: 2, surfaces: ["surface-2", "surface-3"] }, // shared
+  ],
+};
+
+// shared: the first update state of the core 0.0.8, which offers the release 0.0.9 from the release page of the shared case
+// library-app-update-operations. The release page of the app update case is a test scenario value; no e2e fixture carries it.
+/** The reply of appUpdateState for the core 0.0.8 with the release 0.0.9 available. */
+export const appUpdateAvailable = {
+  result: {
+    version: "0.0.8", // shared
+    available: { version: "0.0.9", release: { url: "https://github.com/soksak-app/core/releases/download/v0.0.9/soksak-0.0.9.tar.gz" } }, // shared
+  },
+};
+
+// shared: the plugin state of the core 0.0.8 of the shared case library-app-update-operations. Its plugins notes and tty are scenario values
+// that no e2e fixture carries; the versions 0.3.0 of tty requires the core 0.0.9, which makes its notice of an incompatible plugin.
+/** The reply of pluginsState for the core 0.0.8: the notes and tty plugins, one of them with a version that needs the core 0.0.9. */
+export const pluginsStateCore008 = {
+  result: {
+    core: "0.0.8", // shared
+    registry: REGISTRY, // shared
+    index: {
+      plugins: [
+        { id: "notes", name: "Notes", description: "Notes plugin.", maker: MAKER, categories: [], updated: "2026-11-01", installs: 7, versions: [{ version: "1.0.0", engines: { soksak: "0.0.8" }, sidecars: {}, plugins: {} }] }, // shared
+        { id: "tty", name: "Terminal", description: "Terminal plugin.", maker: MAKER, categories: [], updated: "2026-11-01", installs: 7, versions: [
+          { version: "0.2.0", engines: { soksak: "0.0.8" }, sidecars: {}, plugins: {} }, // shared
+          { version: "0.3.0", engines: { soksak: "0.0.9" }, sidecars: {}, plugins: {} }, // shared
+          { version: "0.4.0", engines: { soksak: "0.0.8" }, sidecars: {}, plugins: {} }, // shared
+        ] },
+      ],
+      revoked: { plugins: [] }, // shared
+    },
+    folders: 2, // shared
+    installed: { plugins: { notes: { version: "1.0.0", enabled: true, sidecars: {} }, tty: { version: "0.2.0", enabled: true, sidecars: {} } }, sidecars: {} }, // shared
+  },
+};
