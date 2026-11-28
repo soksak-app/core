@@ -5,6 +5,7 @@
 
 ## 2026-11-29
 - F1446-1: The test sources of `packages/workbench`, `packages/plugin-api` and `e2e/fixtures/component-sheet` declare each spec file they read in `specFiles`, and the plugin-api status value test reads `docs/spec/cases/status-values.json` by a literal path, so the boundary check resolves the read.
+- F1250-3-20: The choice keys derive from the declared Segmented and Select rows. The undo toasts of toastStyle and noticeCenterStyle show their labels, which were shown as raw values before. settings-tab.test.mjs covers the labels.
 - F1250-3-22: The global keys derive from the items with scope `global`; `settings.js` reads no `settings.global` list, so a project cannot override `language`. settings-global-keys.test.mjs covers the derivation and the refusal of a `settings.global` list.
 - F1448: The component sheet fixture of the window checks cleans its temporary folder in a `finally` of its unit test and reads no source path of core; the icon check moved to the workbench unit tests, so `scripts/check-app-tests.mjs` passes.
 - Retired checklist entry `F1250-3`: F1437 set it to `[o]` while its children were open. Its open children F1250-3-17-1 and F1250-3-19 to F1250-3-22 now belong to the new parent F1443.

@@ -114,6 +114,9 @@ export const rowsOf = (page) => sectionsOf(page).flatMap((section) => section.it
 /** Every core setting row, which the search reads (docs/spec/settings.md#search). */
 export const ALL_ROWS = PAGES.flatMap((page) => rowsOf(page.id));
 
+/** The keys of the core rows whose value is a choice, Segmented or Select, so a toast names the label of each value (docs/spec/settings.md#saving-and-undo). */
+export const CHOICE_KEYS = ALL_ROWS.filter((row) => row.form === "choice" || row.form === "select").map((row) => row.key);
+
 /**
  * The keys of the core rows that match a query, in the order of ALL_ROWS. A row matches when the lower-case query is a substring of its label,
  * description, group name or key (docs/spec/settings.md#search). The Go host matches the same rows with the same rule (settings_search.go).

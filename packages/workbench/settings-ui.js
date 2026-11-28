@@ -11,7 +11,7 @@
 import { registry } from "./exposure.js";
 import { commandOf, delegate, mark, run } from "./commands.js";
 import { EXPOSURE_ERRORS, ExposureError } from "@soksak/plugin-api";
-import { ALL_ROWS, MENU, choicesOf, pageOf, ruledSections, sectionsOf } from "./settings-rows.js";
+import { ALL_ROWS, CHOICE_KEYS, MENU, choicesOf, pageOf, ruledSections, sectionsOf } from "./settings-rows.js";
 import { badge, editable } from "./settings-controls.js";
 import { backLink, foot, mainColumn, menu, menuCount, menuDot, menuGroup, navButton, pageHead, pane, search as searchField, shortcutText } from "./settings-components.js";
 import { state, setScope, projectSelected, projectTitle, projectFolder, shownValue, BROWSE_CATEGORIES } from "./settings-state.js";
@@ -392,7 +392,6 @@ function textOf(key, value) {
   if (choices && Object.hasOwn(choices, value)) return choices[value];
   return String(value);
 }
-const CHOICE_KEYS = ["projectOpening", "projectTabs", "mode", "language", "viewProcess", "font", "textSize", "focusInd", "fullRule"];
 
 /**
  * The toast of a change, or null when the change shows none (docs/spec/settings.md#saving-and-undo). A change of one setting shows

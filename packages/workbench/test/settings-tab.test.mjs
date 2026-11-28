@@ -108,6 +108,18 @@ test("a value change redraws only the row of the changed key, and the undo toast
   assert.equal((await statusOf("core.settings-tab")).undo, null, "pressing the undo button removes the toast");
 });
 
+test("the undo toast of a choice shows the labels of its values, also for toast style and notice center style", async () => {
+  const { undoText } = await import("../settings-toast.js");
+  await run("core.settings.open");
+  await run("core.settings-tab.nav", { page: "behavior" });
+  await run("core.settings.change", { key: "toastStyle", value: "line", scope: "common" });
+  assert.equal(undoText(), "토스트 모양: 카드 → 한 줄", "the toast names the labels of the card and line values");
+  await run("core.settings-tab.undo");
+  await run("core.settings.change", { key: "noticeCenterStyle", value: "drawer", scope: "common" });
+  assert.equal(undoText(), "알림 센터: 팝오버 → 서랍", "the toast names the labels of the popover and drawer values");
+  await run("core.settings-tab.undo");
+});
+
 test("a set name of spaces only is refused with the text of the settings tab", async () => {
   await assert.rejects(run("core.settings.sets.update", { id: "set-1", title: "   " }), /이름이 필요하다\./);
 });
