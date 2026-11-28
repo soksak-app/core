@@ -5,6 +5,7 @@
 
 ## 2026-11-29
 - F1526: A settings item that picks a plugin by category is refused when the category has no function, as requires is.
+- F1540: `make generate-events` regenerates the window-check event catalog copy and the event class tables from `docs/spec/events.json`, and `make check-windows-build` copies the shared JSON of the Go sok module first.
 - F1525: `requires` refuses a catalog-only plugin category, which has no function that another plugin provides; the case file `functions` lists the categories with a function.
 - F1217-18-9: The settings text sites of mygo are all mapped to the design, and every child row of the item is closed (F1217-18-9-6 and F1217-18-9-1 are closed with no change).
 - F1446-2-14: The workbench package declares the folder `docs/spec/cases/page-wire/` in `specFiles`, so the page-wire case layout test reads only declared spec files.

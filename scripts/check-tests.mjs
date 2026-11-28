@@ -318,6 +318,13 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1540",
+    expected: "The committed event tables and the window-check catalog copy equal what docs/spec/events.json gives, and make check-windows-build copies the shared JSON of the Go sok module first.",
+    implementation: [{ file: "scripts/generate-event-classes.mjs", symbol: "export function generatedTables" }],
+    tests: [{ file: "scripts/test/event-classes.test.mjs", id: "the committed class tables equal what the catalog gives" }],
+    levels: ["unit"],
+  },
+  {
     id: "F1446",
     expected: "make check-boundaries reports no finding: each test reads the spec files its package declares, and no test reads a path of another core package.",
     implementation: [{ file: "scripts/check-boundaries.mjs", symbol: "const SOKSAK_NAME = " }],

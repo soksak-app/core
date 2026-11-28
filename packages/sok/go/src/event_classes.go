@@ -124,6 +124,7 @@ var eventClasses = map[string]Class{
 	"native.observe.delivered":               ClassInput,
 	"native.observe.failed":                  ClassLifecycle,
 	"native.observe.registered":              ClassLifecycle,
+	"native.observe.removed":                 ClassLifecycle,
 	"native.process.exit_wait_ended":         ClassLifecycle,
 	"native.surface.hidden":                  ClassInput,
 	"native.surface.key_kept":                ClassInput,

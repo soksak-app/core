@@ -356,7 +356,7 @@ check-platform-files:
 # verifies them by compilation. Host tests run only on macOS (docs/spec/host-contract.md), so they are not compiled: go build
 # compiles the packages without their test files, which go vet would compile.
 WINDOWS_GOARCH      = arm64
-check-windows-build:
+check-windows-build: copy-sok-json
 	@echo "START: Go host library go build GOOS=windows GOARCH=$(WINDOWS_GOARCH)"
 	@cd packages/host/go && GOOS=windows GOARCH=$(WINDOWS_GOARCH) go build ./src/...
 	@echo "PASS: Go host library for windows/$(WINDOWS_GOARCH)"
@@ -597,6 +597,14 @@ copy-sok-json:
 	@cp packages/workbench/workbench.json packages/workbench/shortcuts.json docs/spec/cases/plugin-categories.json packages/sok/go/src/
 
 .PHONY: copy-sok-json
+
+# Regenerates the committed event tables from docs/spec/events.json: the copy of the window-check core catalog and the Go, Rust and
+# JavaScript class tables (scripts/generate-event-classes.mjs). Run it after each change of docs/spec/events.json.
+generate-events:
+	@cp docs/spec/events.json packages/window-check/core-events.json
+	@node scripts/generate-event-classes.mjs
+
+.PHONY: generate-events
 build-wailsv3 build-wailsv3-release build-mygo build-mygo-release check-host-debug test-wailsv3 test-mygo: copy-sok-json
 
 copy-frontend-wailsv3: build
