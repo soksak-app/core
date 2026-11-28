@@ -219,6 +219,7 @@
 
 - 선언: 플러그인의 `settings`에서 `kind`가 `secret`이고 `consumer`가 plugin id인 Text 항목이다. 선언은 `{ "type": "secret", "consumer": "<plugin id>" }`로 읽힌다. `consumer`는 값을 읽을 수 있는 플러그인 하나를 밝힌다. `secret` 항목은 `default`, `maxLength`, `scope` 필드를 받지 않으며, 값은 프로젝트 값이 되지 않는다. `consumer`가 없거나 plugin id가 아니면 manifest reader가 플러그인, 페이지, 키를 밝혀 거부한다.
 - 저장: 값은 macOS 키체인의 일반 암호 항목 하나다. 서비스는 `app.soksak.plugin-secret`, 계정은 `<plugin id>/<key>`다. 설정 파일에는 이 값의 항목이 없다. 저장된 값이 없는 키를 읽으면 값이 없고 오류가 아니다.
+- 호스트 호출: 명령은 `secretSet`, `secretGet`, `secretDelete` 호스트 호출로 키체인을 부른다([호스트 계약](host-contract.ko.md#contract-cases), `settings.secret.host-calls`). 페이지와 명령은 표시를 위해 값을 읽지 않는다.
 - 설정 페이지: 행은 가려진 텍스트 칸(요소 `core.settings-tab.secret`)과 버튼 `설정`(`core.settings.secret.set {plugin, key, value}` 실행)과 `지우기`(`core.settings.secret.clear {plugin, key}` 실행)를 그린다. 칸은 저장 상태를 상태 `core.settings.secret`로 `set` 또는 `unset`만 보이며, 값 자체는 보이지 않는다. 입력한 글은 set 명령이 돌아온 뒤 페이지에 남지 않는다.
 - 읽기: `core.settings.secret.read {plugin, key}`는 호출한 플러그인이 `consumer`로 밝힌 플러그인일 때만 값을 돌려준다. 다른 호출자는 `secret <plugin>.<key> is read by <consumer> only` 오류를 받는다. 값은 애플리케이션 log에 쓰이지 않는다.
 - 오류: 키체인 실패는 오류 표시 경로로 `error: secret <plugin>.<key>: <text>`로 보이고, 저장 상태는 그대로 남는다. macOS가 아닌 플랫폼은 플랫폼 코드가 `not implemented on <os>`를 돌려주고, 페이지는 설정과 지우기 버튼을 그 이유와 함께 비활성으로 보인다.

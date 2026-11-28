@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-28
+- F1227-5-1: 호스트 계약과 설정 명세가 키체인 저장소의 호스트 호출 `secretSet`, `secretGet`, `secretDelete`를 밝히고, 설정, 지우기, 읽기 명령이 그것으로 저장소를 부른다.
 - F1306: 불러오지 못했거나 요구하는 플러그인이 사이드바 섹션에 있으면 그 사이드바 자리의 오류가 되고 텍스트가 애플리케이션 로그에 남는다는 테스트를 추가했다. 두 절반은 각자의 오류 호출을 제거하면 실패한다.
 - F1230: host가 grant 요청을 지정된 폴더를 `root`와 `grant: true`로 보낸다. 이는 `grant: true`를 선언한 sidecar에만 가며, surface의 session, owner, root를 기록하지 않는다. grant 요청의 폴더는 `resolveGrantFolder`로 해석하며, 거부되면 그 문구로 요청이 실패한다.
 - F1227-4-1: Rust 호스트는 비밀 설정 값을 keyring과 apple-native로 macOS 키체인 generic password 하나에 저장한다. 없는 항목의 읽기는 값을 돌려주지 않고, 없는 항목의 삭제는 성공한다.
