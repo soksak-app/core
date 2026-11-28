@@ -6,6 +6,7 @@ import { startSettingsTab, openSettingsTab } from "./support/settings-tab-window
 
 const SURFACE = { composition: { kind: "view", page: "ui/page.html", regions: [{ name: "page", kind: "document", input: "native" }], overlays: [] } };
 const ctx = await startSettingsTab(null, {
+  wireCase: "settings-use-contributions",
   setup: async () => {
     const { installEnvironment } = await import("../environment.js");
     const refused = installEnvironment({

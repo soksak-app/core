@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { startSettingsTab } from "./support/settings-tab-window.mjs";
 
-await startSettingsTab(null);
+await startSettingsTab(null, { wireCase: "settings-source-values" });
 const { declaredPage, registerSource } = await import("../settings-declared.js");
 const { tabErrors, hideTabError } = await import("../settings-errors.js");
 

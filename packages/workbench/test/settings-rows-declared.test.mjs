@@ -12,6 +12,7 @@ const items = declaration.settingsPages.filter((page) => menuPages.includes(page
   section.items.filter((item) => item.key !== undefined || item.command !== undefined).map((item) => ({ page: page.id, section, item }))));
 
 const ctx = await startSettingsTab(null, {
+  wireCase: "settings-rows-declared",
   project: "fixture",
   setup: async () => ({ common: {}, projects: [{ id: "fixture", root: "/fixture", title: "fixture", spaces: [], settings: {} }] }),
 });

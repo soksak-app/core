@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { startSettingsTab, openSettingsTab } from "./support/settings-tab-window.mjs";
 
-const ctx = await startSettingsTab(null);
+const ctx = await startSettingsTab(null, { wireCase: "settings-find-focus" });
 await openSettingsTab(ctx);
 
 test("the find focus command focuses the settings search field while the settings tab is shown", async () => {

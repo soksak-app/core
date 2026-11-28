@@ -9,6 +9,7 @@ import { startSettingsTab, openSettingsTab } from "./support/settings-tab-window
 const manifest = JSON.parse(readFileSync(new URL("../../../docs/spec/cases/component-sheet/plugin.json", import.meta.url), "utf8"));
 const sheet = JSON.parse(readFileSync(new URL("../../../docs/spec/cases/form-components-sheet.json", import.meta.url), "utf8"));
 const ctx = await startSettingsTab(null, {
+  wireCase: "settings-component-sheet",
   setup: async () => {
     const { installEnvironment } = await import("../environment.js");
     const refused = installEnvironment({

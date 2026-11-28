@@ -5,6 +5,7 @@ import test from "node:test";
 import { startSettingsTab, openSettingsTab } from "./support/settings-tab-window.mjs";
 
 const ctx = await startSettingsTab(null, {
+  wireCase: "settings-disabled",
   project: "prj-a",
   setup: async () => ({ common: { memorySaver: true, autoDismissProblemToasts: true }, projects: [{ id: "prj-a", root: "/work/a", title: "a", spaces: [], settings: {} }] }),
 });

@@ -5,7 +5,7 @@ import test from "node:test";
 import { JSDOM } from "jsdom";
 import { openSettingsTab, startSettingsTab } from "./support/settings-tab-window.mjs";
 
-const ctx = await startSettingsTab(null);
+const ctx = await startSettingsTab(null, { wireCase: "settings-nav-group" });
 // The page modules are imported after startSettingsTab selects the case settings-start: a module that reads the host when it loads,
 // such as performance.js, would otherwise load without the host (test/runtime/index.js).
 const { mountNoticeView } = await import("../notice-view.js");

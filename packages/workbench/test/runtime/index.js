@@ -72,6 +72,7 @@ export function selectPageWire(name) {
     change: wire.change,
     close: wire.close,
     deliverNotice: wire.deliverNotice,
+    markStart: wire.markStart,
     async finish() {
       try {
         await wire.finish();

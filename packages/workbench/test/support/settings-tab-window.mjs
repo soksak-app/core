@@ -1,6 +1,7 @@
 // The window of the settings tab for the tests: the document of index.html, the settings store in memory, and the core commands of
 // core-exposure.js. The tab opens through core.settings.open and is mounted into its container, as the tab strip does in the window.
 import { readFileSync } from "node:fs";
+import { after } from "node:test";
 import { JSDOM } from "jsdom";
 import { pageMemorySaver } from "./memory-saver.mjs";
 import { selectPageWire } from "@soksak/runtime";
@@ -35,14 +36,17 @@ export async function startSettingsTab(t, { setup = () => {}, connect = true, pr
   const startWire = connect ? selectPageWire(wireCase) : null;
   // The teardown awaits the log events of the page before the window closes and before the start case finishes, so a batch that the page
   // sends at its end is matched inside the test (packages/workbench/page-log.js flushEvents).
-  if (t) {
-    t.after(async () => {
-      const { flushEvents } = await import("../../page-log.js");
-      await flushEvents();
-      dom.window.close();
-      if (startWire) await startWire.finish();
-    });
-  }
+  // A start outside a test (t is null) finishes at the end of the file: node:test runs the file-level after hook once every test ran.
+  const finishTab = async () => {
+    // The page sends its start calls when the tests have finished their last await, so the case ends after one turn of the event loop.
+    await new Promise((resolve) => setImmediate(resolve));
+    const { flushEvents } = await import("../../page-log.js");
+    await flushEvents();
+    dom.window.close();
+    if (startWire) await startWire.finish();
+  };
+  if (t) t.after(finishTab);
+  else after(finishTab);
   const settings = await import("../../settings.js");
   // setup may return the stored snapshot {common, projects} that the store holds at the start.
   Object.assign(memory, (await setup(settings)) ?? {});
@@ -69,6 +73,9 @@ export async function startSettingsTab(t, { setup = () => {}, connect = true, pr
       onChange: () => () => {},
     });
   }
+  // The end of the page start is marked on the wire, as startPage marks it, so a recording splits the start calls from the own calls of the
+  // case. The start case itself has no own calls and is not marked.
+  if (startWire && wireCase !== "settings-start") startWire.markStart();
   const { registry } = await import("../../exposure.js");
   registry.declare("core", JSON.parse(readFileSync(new URL("../../exposure.json", import.meta.url), "utf8")).exposes);
   const core = await import("../../core-exposure.js");

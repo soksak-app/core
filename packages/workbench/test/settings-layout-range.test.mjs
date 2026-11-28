@@ -7,6 +7,7 @@ import { startSettingsTab } from "./support/settings-tab-window.mjs";
 test("a stored width outside the range of its own slider is refused at load", async () => {
   await assert.rejects(
     startSettingsTab(null, {
+  wireCase: "settings-layout-range",
       project: "prj-a",
       setup: async () => ({ common: { sidebarWidth: 70 }, projects: [{ id: "prj-a", root: "/work/a", title: "a", spaces: [], settings: {} }] }),
     }),

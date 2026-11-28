@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { startSettingsTab } from "./support/settings-tab-window.mjs";
 
-const ctx = await startSettingsTab(null);
+const ctx = await startSettingsTab(null, { wireCase: "settings-tab-layout" });
 // The page modules are imported after startSettingsTab selects the case settings-start: a module that reads the host when it loads,
 // such as performance.js, would otherwise load without the host (test/runtime/index.js).
 const { createSettingsChip } = await import("../settings-chip.js");

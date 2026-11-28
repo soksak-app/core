@@ -1,0 +1,7 @@
+{
+  "name": "settings-layout-range",
+  "description": "The settings tab refuses a stored sidebar width outside its slider range at load, before the page sends any call.",
+  "replay": false,
+  "reason": "The refusal is the settings load of the page, which sends no host call; the Go producer runs no page (docs/spec/cases/page-wire/README.md#producer-runs).",
+  "steps": []
+}

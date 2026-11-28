@@ -9,6 +9,7 @@ const terminal = (id, name) => ({ id, package: `@fixture/${id}`, version: "1.0.0
   id, name, description: "터미널 표면.", maker: "soksak fixtures", mark: "t", icon: "<path/>", surface: SURFACE, categories: ["terminal"],
 } });
 const ctx = await startSettingsTab(null, {
+  wireCase: "settings-plugin-select-empty",
   setup: async () => {
     const { installEnvironment } = await import("../environment.js");
     const refused = installEnvironment({

@@ -6,7 +6,7 @@ import test from "node:test";
 import { startSettingsTab, openSettingsTab } from "./support/settings-tab-window.mjs";
 import declaration from "../workbench.json" with { type: "json" };
 
-const ctx = await startSettingsTab(null);
+const ctx = await startSettingsTab(null, { wireCase: "settings-installed-declared" });
 await openSettingsTab(ctx);
 
 const installed = declaration.settingsPages.find((page) => page.id === "installed");

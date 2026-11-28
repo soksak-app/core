@@ -21,6 +21,7 @@ configureData({
 });
 
 const ctx = await startSettingsTab(null, {
+  wireCase: "settings-account-group",
   setup: async () => {
     const { installEnvironment } = await import("../environment.js");
     const refused = installEnvironment({

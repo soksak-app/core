@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { startSettingsTab, openSettingsTab } from "./support/settings-tab-window.mjs";
 
-const ctx = await startSettingsTab(null, {});
+const ctx = await startSettingsTab(null, { wireCase: "settings-scroll" });
 
 test("the scroll status reports the scroll position of the shown pane and follows a change of the position", async () => {
   await openSettingsTab(ctx);

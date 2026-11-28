@@ -9,6 +9,7 @@ const declaration = JSON.parse(readFileSync(new URL("../workbench.json", import.
 const workspace = declaration.settingsPages.find((page) => page.id === "workspace");
 
 const ctx = await startSettingsTab(null, {
+  wireCase: "settings-workspace-rules",
   project: "prj-a",
   setup: async () => ({
     common: { sidebarMinWidth: 120, sidebarMaxWidth: 480, sidebarWidth: 600 },

@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { startSettingsTab, openSettingsTab } from "./support/settings-tab-window.mjs";
 
-const ctx = await startSettingsTab(null, {});
+const ctx = await startSettingsTab(null, { wireCase: "settings-browse-categories" });
 await openSettingsTab(ctx);
 await ctx.run("core.settings-tab.nav", { page: "browse" });
 

@@ -5,6 +5,7 @@ import test from "node:test";
 import { startSettingsTab, openSettingsTab } from "./support/settings-tab-window.mjs";
 
 const ctx = await startSettingsTab(null, {
+  wireCase: "settings-size-declared",
   project: "prj-a",
   setup: async () => ({
     common: { sidebarMinWidth: 120, sidebarMaxWidth: 480, sidebarWidth: 600 },

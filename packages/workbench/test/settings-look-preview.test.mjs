@@ -16,6 +16,7 @@ function declarationsOf(selector) {
 }
 
 const ctx = await startSettingsTab(null, {
+  wireCase: "settings-look-preview",
   project: null,
   setup: async () => ({ common: {}, projects: [] }),
 });

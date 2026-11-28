@@ -6,6 +6,7 @@ import { startSettingsTab, openSettingsTab } from "./support/settings-tab-window
 
 const SURFACE = { composition: { kind: "view", page: "ui/page.html", regions: [{ name: "page", kind: "document", input: "native" }], overlays: [] } };
 const ctx = await startSettingsTab(null, {
+  wireCase: "settings-side-group-title",
   setup: async () => {
     const { installEnvironment } = await import("../environment.js");
     const refused = installEnvironment({ runtime: "runtime", workspace: { focus: "main", grid: { root: { card: "main", tabs: [{ plugin: "alpha", title: "알파" }] } } }, sidebars: { sets: [], links: [] } },

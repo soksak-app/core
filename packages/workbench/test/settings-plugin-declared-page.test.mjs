@@ -7,6 +7,7 @@ import { startSettingsTab, openSettingsTab } from "./support/settings-tab-window
 const SURFACE = { composition: { kind: "view", page: "ui/page.html", regions: [{ name: "page", kind: "document", input: "native" }], overlays: [] } };
 const EXPOSES = { status: [], element: [], commands: [{ name: "probe.act", description: "Does nothing.", params: { type: "object", properties: {} }, result: { type: "object" } }] };
 const ctx = await startSettingsTab(null, {
+  wireCase: "settings-plugin-declared-page",
   setup: async () => {
     const { installEnvironment } = await import("../environment.js");
     const refused = installEnvironment({

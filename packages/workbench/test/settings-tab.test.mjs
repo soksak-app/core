@@ -2,7 +2,7 @@
 // the search, the sets and the sidebar orders of a plugin. The window starts from index.html and the core commands run through the registry.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import test from "node:test";
+import test, { after } from "node:test";
 import { JSDOM } from "jsdom";
 import { pageMemorySaver } from "./support/memory-saver.mjs";
 import { selectPageWire } from "@soksak/runtime";
@@ -19,7 +19,7 @@ globalThis.PointerEvent = dom.window.PointerEvent;
 globalThis.MouseEvent = dom.window.MouseEvent;
 
 // The start of the window is the page-wire case settings-start (docs/spec/cases/page-wire/README.md), selected before the settings module is imported.
-const startWire = selectPageWire("settings-start");
+const startWire = selectPageWire("settings-tab");
 const memory = { common: {}, projects: [], refusals: 0 };
 const settings = await import("../settings.js");
 settings.setPluginSettings([{ id: "demo", surface: {} }]);
@@ -28,6 +28,9 @@ await settings.connectSettings({
   settings: async (id, values) => { memory.common = { ...memory.common, ...values }; },
   onChange: () => () => {},
 });
+// The page start ends here, as startPage marks it: the case names its start case, and the file finishes the case at its end.
+startWire.markStart();
+after(() => startWire.finish());
 const { registry } = await import("../exposure.js");
 registry.declare("core", JSON.parse(readFileSync(new URL("../exposure.json", import.meta.url), "utf8")).exposes);
 const { installCoreExposure } = await import("../core-exposure.js");

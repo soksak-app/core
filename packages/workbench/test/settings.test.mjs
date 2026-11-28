@@ -28,8 +28,8 @@ await start.finish();
  * Writes a log policy that no other test leaves, the frame class off, so the default policy that the next settings start writes differs
  * from the policy that the page wrote last, as the cases of the tests that expect that write state; each such test then runs alone.
  */
-async function writeOtherPolicy() {
-  const wire = selectPageWire('settings-policy-frame-off');
+async function writeOtherPolicy(caseName) {
+  const wire = selectPageWire(caseName);
   await setLogPolicy({ frame: 'off' });
   await wire.finish();
 }
@@ -113,7 +113,7 @@ test('the log policy is a declared object of levels for the classes, applied whe
 });
 
 test('a settings file change propagates the effective performance switch', async () => {
-  await writeOtherPolicy();
+  await writeOtherPolicy('settings-policy-frame-off');
   const wire = selectPageWire('settings-external-performance');
   const { connectSettings } = await import('../settings.js?test=external-performance');
   const { orderedCallsAnswered, watchReduceMotion } = await import('../host.js');
@@ -350,7 +350,7 @@ test('a change of the settings names its actor and its keys, and its identifiers
 });
 
 test('the debug switch sets the trace and every class to trace, and off restores the defaults', async () => {
-  const wire = selectPageWire('settings-debug-switch');
+  const wire = selectPageWire('settings-debug-switch-policy');
   const { connectSettings, set: change, setDebug, debugOn, value } = await import('../settings.js?test=debug-switch');
   const { orderedCallsAnswered } = await import('../host.js');
   await connectSettings(new HostWorkspaceStore(host));
@@ -377,7 +377,7 @@ test('the debug switch sets the trace and every class to trace, and off restores
 });
 
 test('a change of the store is read through the read of that change', async () => {
-  await writeOtherPolicy();
+  await writeOtherPolicy('settings-policy-frame-off-change-read');
   const wire = selectPageWire('settings-change-read');
   const { connectSettings, value } = await import('../settings.js?test=change-read');
   const { orderedCallsAnswered, watchReduceMotion } = await import('../host.js');

@@ -7,7 +7,7 @@ import test from "node:test";
 import { startSettingsTab } from "./support/settings-tab-window.mjs";
 
 const declaration = JSON.parse(readFileSync(new URL("../workbench.json", import.meta.url), "utf8"));
-const ctx = await startSettingsTab(null);
+const ctx = await startSettingsTab(null, { wireCase: "settings-menu" });
 // The page modules are imported after startSettingsTab selects the case settings-start: a module that reads the host when it loads,
 // such as performance.js, would otherwise load without the host (test/runtime/index.js).
 const { createSettingsChip } = await import("../settings-chip.js");

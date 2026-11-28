@@ -7,7 +7,7 @@ import { startSettingsTab, openSettingsTab } from "./support/settings-tab-window
 // The install and the plugin page commands of the declared BrowseRow item of workbench.json, by position.
 const ROW_COMMANDS = ["core.plugins.install", "core.settings-tab.plugin"];
 
-const ctx = await startSettingsTab(null, {});
+const ctx = await startSettingsTab(null, { wireCase: "settings-browse-meta" });
 await openSettingsTab(ctx);
 const { browseRow } = await import("../settings-plugins.js");
 

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { startSettingsTab, openSettingsTab } from "./support/settings-tab-window.mjs";
 
-const ctx = await startSettingsTab(null, {});
+const ctx = await startSettingsTab(null, { wireCase: "settings-preview-rows" });
 await openSettingsTab(ctx);
 const { infoCard } = await import("../settings-plugins.js");
 

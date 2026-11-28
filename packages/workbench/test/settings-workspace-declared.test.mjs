@@ -8,6 +8,7 @@ const declaration = JSON.parse(readFileSync(new URL("../workbench.json", import.
 const workspace = declaration.settingsPages.find((page) => page.id === "workspace");
 
 const ctx = await startSettingsTab(null, {
+  wireCase: "settings-workspace-declared",
   project: "fixture",
   setup: async () => ({ common: {}, projects: [{ id: "fixture", root: "/fixture", title: "fixture", spaces: [], settings: {} }] }),
 });

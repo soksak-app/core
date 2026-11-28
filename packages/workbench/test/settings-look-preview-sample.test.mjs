@@ -12,6 +12,7 @@ const settled = () => new Promise((resolve) => setImmediate(resolve));
 test("the look preview draws the sample cards of the design", { timeout: 10000 }, async (t) => {
   const css = readFileSync(fileURLToPath(new URL("../settings.css", import.meta.url)), "utf8");
   const ctx = await startSettingsTab(t, {
+    wireCase: "settings-look-preview-sample",
     project: "fixture",
     setup: async () => ({ common: {}, projects: [{ id: "fixture", root: "/fixture", title: "fixture", spaces: [], settings: {} }] }),
   });

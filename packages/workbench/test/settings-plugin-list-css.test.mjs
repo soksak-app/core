@@ -9,6 +9,7 @@ const SURFACE = { composition: { kind: "view", page: "ui/page.html", regions: [{
 const manifest = (id, name, description, categories) => ({ id, name, description, maker: "soksak fixtures", mark: name[0], icon: "<path/>", surface: SURFACE, categories, settings: [] });
 
 const ctx = await startSettingsTab(null, {
+  wireCase: "settings-plugin-list-css",
   setup: async () => {
     const { installEnvironment } = await import("../environment.js");
     const result = installEnvironment({

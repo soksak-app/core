@@ -17,6 +17,7 @@ const FIXTURE = {
 };
 
 const ctx = await startSettingsTab(null, {
+  wireCase: "settings-plugin-page-head",
   setup: async (settings) => {
     const { installEnvironment } = await import("../environment.js");
     const surface = FIXTURE.surface;

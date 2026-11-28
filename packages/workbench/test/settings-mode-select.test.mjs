@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { openSettingsTab, startSettingsTab } from "./support/settings-tab-window.mjs";
 
-const ctx = await startSettingsTab(null);
+const ctx = await startSettingsTab(null, { wireCase: "settings-mode-select" });
 await openSettingsTab(ctx);
 const { declaredPage } = await import("../settings-declared.js");
 const declaration = JSON.parse(readFileSync(new URL("../workbench.json", import.meta.url), "utf8"));

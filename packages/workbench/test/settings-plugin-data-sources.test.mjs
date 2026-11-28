@@ -18,6 +18,7 @@ const EXPOSES = {
   commands: [command("probe.chip"), command("probe.fix")],
 };
 const ctx = await startSettingsTab(null, {
+  wireCase: "settings-plugin-data-sources",
   setup: async () => {
     const { installEnvironment } = await import("../environment.js");
     const refused = installEnvironment({

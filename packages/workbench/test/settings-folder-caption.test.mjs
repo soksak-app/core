@@ -8,6 +8,7 @@ import { startSettingsTab, openSettingsTab } from "./support/settings-tab-window
 
 const ROOT = "/Users/someone/work-tree/a b/name\\with/" + "abcdefgh".repeat(14);
 const ctx = await startSettingsTab(null, {
+  wireCase: "settings-folder-caption",
   project: "fixture",
   setup: async () => ({ common: {}, projects: [{ id: "fixture", root: ROOT, title: "fixture", spaces: [], settings: {} }] }),
 });

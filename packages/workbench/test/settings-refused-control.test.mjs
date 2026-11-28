@@ -6,6 +6,7 @@ import { openSettingsTab, startSettingsTab } from "./support/settings-tab-window
 
 const REFUSAL = "the configuration directory is read-only";
 const ctx = await startSettingsTab(null, {
+  wireCase: "settings-refused-control",
   refuse: REFUSAL,
   setup: () => ({ common: { memorySaver: true }, projects: [] }),
 });

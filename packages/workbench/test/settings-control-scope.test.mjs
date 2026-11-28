@@ -5,6 +5,7 @@ import test from "node:test";
 import { startSettingsTab, openSettingsTab } from "./support/settings-tab-window.mjs";
 
 const ctx = await startSettingsTab(null, {
+  wireCase: "settings-control-scope",
   project: "prj-a",
   setup: async (settings) => {
     const { installEnvironment } = await import("../environment.js");
