@@ -302,6 +302,19 @@ lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-rang
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F1441",
+    implementation: [
+      { file: "packages/workbench-mygo/src/registry.go", symbol: "registered := r.commands[name] != nil || r.later[name] != nil || r.laterSurface[name] != nil" },
+    ],
+    tests: [
+      { file: "packages/workbench-mygo/tests/surface_params_test.go", id: "TestASurfaceCommandRefusesAnUnknownMemberWithTheTextOfThePage" },
+      { file: "packages/workbench-mygo/tests/surface_params_test.go", id: "TestASurfaceCommandRefusesAMissingRequiredMemberWithTheTextOfThePage" },
+      { file: "packages/workbench-mygo/tests/view_core_surface_command_test.go", id: "TestAViewCallOfACoreSurfaceCommandRunsOnTheSurfaceOfTheView" },
+    ],
+    expected: "A command registered on the surface of its caller refuses an unknown member and a missing required member with the texts of the page, in mygo.",
+    levels: ["unit"],
+  },
+  {
     id: "F1415-3",
     implementation: [
       { file: "packages/workbench-mygo/src/layout/grid.go", symbol: "if now < math.Min(g.minOn(axis), was) {" },

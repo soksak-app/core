@@ -6,6 +6,7 @@
 ## 2026-11-29
 - F1440: `scripts/check-tests.mjs` refuses a key that a `FEATURE_LINKS` entry repeats, naming the entry and the key, and the three entries that repeated keys are split again.
 - F1250-3-17: The head of a core page takes its title and its description from the declaration, with `<N>` replaced by the catalog count. The reader accepts `title` in a core page only, under the `corePages` option.
+- F1441: The mygo registry checks the params of a command registered on the surface of its caller, so an unknown member and a missing required member are refused with the texts of the page.
 - F1436: The workbench package declares `page-start.js` in `files`, which `index.html` imports, so staging copies it. `packages/workbench/test/files-list.test.mjs` requires every file that a page loads through relative imports to exist and to be declared.
 - F1437: The parent rows F1208, F1217, F1217-17, F1217-18, F1217-9-3, F1250-3, F1259-5-3, F1290-12, F1298, F1314 and F1334 state their open children by ID; F1314 and F1217-17 are `[!]` with their held children, and F1250-3 is `[o]` with its children done.
 
