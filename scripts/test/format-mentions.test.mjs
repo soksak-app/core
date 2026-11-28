@@ -9,6 +9,7 @@ const ROOT = new URL("../..", import.meta.url).pathname;
 
 const installedFormat = Number(/const InstalledFormat = (\d+)/.exec(readFileSync(join(ROOT, "packages/sok/go/src/install.go"), "utf8"))[1]);
 const projectsFormat = Number(/\tprojectsFormat = (\d+)/.exec(readFileSync(join(ROOT, "packages/host/go/src/workspace.go"), "utf8"))[1]);
+const registryFormat = Number(/const RegistryIndexFormat = (\d+)/.exec(readFileSync(join(ROOT, "packages/sok/go/src/install.go"), "utf8"))[1]);
 const installedFormatRust = Number(/pub const INSTALLED_FORMAT: u64 = (\d+)/.exec(readFileSync(join(ROOT, "packages/sok/rust/src/install.rs"), "utf8"))[1]);
 
 test("both command lines require the same installed format number", () => {
@@ -48,10 +49,9 @@ test("the stored fixtures of the tests name the current form or the released for
   for (const file of files) {
     const text = readFileSync(join(ROOT, file), "utf8");
     for (const [, line, number] of text.matchAll(/^(.*"format":\s*(\d+).*)$/gm)) {
-      // The registry index file legitimately holds format 1; the refused forms 1 and 2, the current form and the above-chain
-      // form 9 are the forms the tests may store.
-      if (line.includes("index.json") || line.includes("registry")) continue;
-      const allowed = new Set([1, 2, installedFormat - 1, installedFormat, 9]);
+      // The refused forms 1 and 2, the current form of the installed state, the form one below it, the current form of the registry
+      // index (RegistryIndexFormat) and the above-chain form 9 are the forms the tests may store.
+      const allowed = new Set([1, 2, installedFormat - 1, installedFormat, registryFormat, 9]);
       if (!allowed.has(Number(number))) findings.push(`${file}: format ${number}`);
     }
   }
