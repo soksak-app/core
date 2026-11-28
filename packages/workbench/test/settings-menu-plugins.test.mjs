@@ -1,4 +1,4 @@
-// The menu group 설정이 있는 플러그인 lists the loaded and enabled plugins that declare settings or accounts, and no other plugin
+// The menu group of plugins with settings lists the loaded and enabled plugins that declare settings or accounts, and no other plugin
 // (docs/spec/settings.md#menu). The host calls are answered by the page-wire case library-plugins-list, as the plugin state test uses it.
 import assert from "node:assert/strict";
 import test from "node:test";

@@ -1,4 +1,4 @@
-// A row of Browse shows the badge 공식 when the maker is soksak, and the meta line `<category labels> · <maker> · 업데이트 <date>` of the
+// A row of Browse shows the official badge when the maker is soksak, and the meta line of category labels, maker and update date of the
 // registry entry, with each part without a value left out (docs/spec/settings.md#browse).
 import assert from "node:assert/strict";
 import test from "node:test";

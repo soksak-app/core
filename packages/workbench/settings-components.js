@@ -1,5 +1,5 @@
 // The component set of the settings tab (docs/spec/settings.md#controls). Each component is built once from the markup and the CSS of the
-// settings design (settings-36, section 폼 컴포넌트) on the tokens of workbench.json; it carries its element name and runs its declared
+// settings design (settings-36, its form component section) on the tokens of workbench.json; it carries its element name and runs its declared
 // command through the shared binder (commands.js). The pages and the renderer of declared pages draw only these components.
 import { isSettingAddress } from "@soksak/plugin-api";
 import { CHROME } from "./chrome-metrics.js";
@@ -58,7 +58,7 @@ export function section({ id = null, label = null, description = null, rows = nu
 }
 
 /**
- * Toast: the status line of the foot with its text and the button 되돌리기 that runs core.settings-tab.undo (docs/spec/settings.md#toast).
+ * Toast: the status line of the foot with its text and the button core.settings-tab.undo that runs core.settings-tab.undo (docs/spec/settings.md#toast).
  */
 export function toast({ text }) {
   const el = element("div", "set-toast");
@@ -69,7 +69,7 @@ export function toast({ text }) {
   return el;
 }
 
-/** The chip button of the settings tab: the gear and the label 설정, which runs core.settings.open (docs/spec/settings.md#opening-and-closing). */
+/** The chip button of the settings tab: the gear and the settings label, which runs core.settings.open (docs/spec/settings.md#opening-and-closing). */
 export function chipOpen() {
   const el = element("button", "settings-chip__open");
   el.type = "button";
@@ -89,7 +89,7 @@ export function chipClose() {
 }
 
 /**
- * The content of the hint of a closed settings tab: its text and the button 설정 열기 with the gear icon, which runs core.settings.open
+ * The content of the hint of a closed settings tab: its text and the open settings button with the gear icon, which runs core.settings.open
  * (docs/spec/settings.md#opening-and-closing).
  */
 export function closedHintContent() {
@@ -186,7 +186,7 @@ export function toggle({ key, now, label, disabled = false, command = "core.sett
 export function segmented({ key, options, now, icons = {}, disabled = false, command = "core.settings.change", scope = "common",
   params = (value) => ({ key, value, scope }), expose = "core.settings-tab.choice", label = null }) {
   // A declared Segmented has two or three values, which the declaration check holds; another segment of the page, such as the
-  // filter of 설치됨, has more.
+  // filter core.settings-tab.filter of the page installed, has more.
   if (options.length < 2) throw new Error(`Segmented takes at least 2 values, and ${key} has ${options.length}`);
   if (!options.some(([value]) => value === now)) throw new Error(`settings choice ${String(now)} of ${key} is not declared`);
   const box = element("span", "set-segmented");
@@ -636,8 +636,8 @@ export function status({ rows, expose = "core.settings-tab.setup" }) {
 
 /**
  * SetEditor: the editor of a sidebar set (docs/spec/settings.md#set-editor). It holds the name field, whose empty value shows the line
- * `이름이 필요하다.` under the field; the layout segment 목록 and 탭; the chips of the sections, each with its remove button and, for a
- * plugin that is not loaded, the missing form; the select 섹션 추가…, whose options show the plugin id as their hint; and the button 완료.
+ * core.settings-tab.text-error under the field; the layout segment core.settings-tab.layout with list and tabs; the chips of the sections, each with its remove button and, for a
+ * plugin that is not loaded, the missing form; the section select, whose options show the plugin id as their hint; and the done button core.settings-tab.edit.
  * Each change runs core.settings.sets.update or core.settings.sets.row with the set id and the scope.
  */
 export function setEditor({ set, remaining, scope = "common" }) {
@@ -676,15 +676,15 @@ export function setEditor({ set, remaining, scope = "common" }) {
   return root;
 }
 
-/** The button 새 세트 with the plus icon of the design: it runs core.settings.sets.create with the scope and opens the editor of the set. */
+/** The button core.settings-tab.create with the plus icon of the design: it runs core.settings.sets.create with the scope and opens the editor of the set. */
 export function setNewButton({ scope = "common" }) {
   return button({ label: "새 세트", icon: "settings-plus", command: "core.settings.sets.create", params: { scope }, expose: "core.settings-tab.create" });
 }
 
 /**
- * SetList: one row per sidebar set (docs/spec/settings.md#sidebar-sets). The row shows the name, or `(이름 없음)`, the layout badge
- * `탭` or `목록`, the line `· 쓰는 곳: <list>` when a link uses the set, and the section chips with the missing form; then the button
- * 편집, or 완료 while the set is edited, and 삭제, which runs core.settings-tab.confirm {kind: "set", id, answer: "ask"}.
+ * SetList: one row per sidebar set (docs/spec/settings.md#sidebar-sets). The row shows the name, or the unnamed text, the layout badge
+ * of tabs or list, the used-by line when a link uses the set, and the section chips with the missing form; then the button
+ * core.settings-tab.edit, which reads done while the set is edited, and core.settings-tab.delete, which runs core.settings-tab.confirm {kind: "set", id, answer: "ask"}.
  */
 export function setRow({ set, usedBy, editing = false, confirming = false, warnings = [], scope = "common" }) {
   const row = element("div", editing ? "set-set set-set--on" : "set-set");
@@ -717,7 +717,7 @@ export function setRow({ set, usedBy, editing = false, confirming = false, warni
 }
 
 /**
- * The confirmation of a removal under the row of a set: its line, and the buttons 취소 (answer no) and 삭제 (answer yes). A set that a link
+ * The confirmation of a removal under the row of a set: its line, and the buttons core.settings-tab.confirm-no (answer no) and core.settings-tab.confirm-yes (answer yes). A set that a link
  * uses becomes unused when it is removed, so the line says so (docs/spec/settings.md#stored-sets-and-links).
  */
 export function setConfirm({ set, uses }) {
@@ -730,7 +730,7 @@ export function setConfirm({ set, uses }) {
 
 /**
  * SetList: the sidebar sets page of the settings tab, one set row per set in the declared order, the editor under the row that is edited,
- * and the button 새 세트 below them. usedBy(id) gives the names of the sides and plugin windows that use the set, and remainingOf(set)
+ * and the button core.settings-tab.create below them. usedBy(id) gives the names of the sides and plugin windows that use the set, and remainingOf(set)
  * gives the registered sections that the set does not contain.
  */
 export function setList({ sets, editingId = null, confirmingId = null, usedBy, remainingOf, warningsOf = () => [], scope = "common", emptyLine = null }) {

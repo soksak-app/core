@@ -1,5 +1,5 @@
 // The set components of the sidebar sets page (docs/spec/settings.md#set-editor): the editor shows the empty-name line under its name
-// field, the button 새 세트 draws the plus icon, and each section option of 섹션 추가… shows the plugin id as its hint.
+// field, the button core.settings-tab.create draws the plus icon, and each option of the section select shows the plugin id as its hint.
 import assert from "node:assert/strict";
 import test from "node:test";
 import { JSDOM } from "jsdom";

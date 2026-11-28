@@ -707,12 +707,12 @@ export function installSettingsTab(sink) {
   onUndoChange(() => { if (root !== null) drawFoot(); publish(); });
 }
 
-/** The fields of the group 계정 of one plugin, or the empty fields (docs/spec/settings.md#plugin-page). */
+/** The fields of the accounts group of one plugin, or the empty fields (docs/spec/settings.md#plugin-page). */
 function draftOf(plugin) {
   return state.accounts[plugin] ?? { name: "", kind: null, edit: null, editName: "" };
 }
 
-/** Keeps the fields of the group 계정 of one plugin in the state of the tab. */
+/** Keeps the fields of the accounts group of one plugin in the state of the tab. */
 function setDraft(plugin, fields) {
   state.accounts = { ...state.accounts, [plugin]: { ...draftOf(plugin), ...fields } };
 }

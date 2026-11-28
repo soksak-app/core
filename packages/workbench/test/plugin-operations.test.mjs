@@ -72,7 +72,7 @@ test("plugin rows join loaded, installed and registry plugins by id with their s
   ]);
 });
 
-// The package of a row is the package of its registry entry, which the browse row shows as its meta (docs/spec/settings.md#찾아보기).
+// The package of a row is the package of its registry entry, which the browse row shows as its meta (docs/spec/settings.md#browse).
 test("a plugin row carries the package of its registry entry, or null when the registry lists none", () => {
   const rows = pluginRows(loaded, state, new Set());
   assert.equal(rows.find((row) => row.id === "db").package, "plugin-db");

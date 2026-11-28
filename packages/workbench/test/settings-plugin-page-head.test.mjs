@@ -1,6 +1,6 @@
 // The page of an installed plugin follows the plugin page of the settings design (pluginInfoC, docs/spec/settings.md#plugin-page): the page
-// head holds the back link, the name and the description once; the box below it holds the row 사용 with the meta line and the switch,
-// and the row 제거 with its description and a small danger button. The plugin name and description are not drawn again in the box.
+// head holds the back link, the name and the description once; the box below it holds the row enable with the meta line and the switch,
+// and the row remove with its description and a small danger button. The plugin name and description are not drawn again in the box.
 import assert from "node:assert/strict";
 import test from "node:test";
 import { openSettingsTab, startSettingsTab } from "./support/settings-tab-window.mjs";

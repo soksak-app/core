@@ -1,5 +1,5 @@
-// The count of the menu item 설치됨 follows the rule of the settings design (settings-36, the item 설치됨 of the menu): a warn badge
-// 문제 <n> when a plugin has a problem, else an acc badge 업데이트 <n> when a plugin has an update, else the plain count
+// The count of the menu item nav:installed follows the rule of the settings design (settings-36, the installed item of the menu): a warn badge
+// with the problem title when a plugin has a problem, else an acc badge with the update title when a plugin has an update, else the plain count
 // (docs/spec/settings.md#menu). The host calls are answered by the page-wire case library-plugins-list, whose tty has the update 0.2.0
 // and whose lone is available and not installed.
 import assert from "node:assert/strict";

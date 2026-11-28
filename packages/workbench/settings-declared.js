@@ -108,7 +108,7 @@ registerSource("core.setup", () => setupParts.status());
 /** The state badges of a source: each value is {label, tone}. A source that gives null draws no badge. */
 const badges = (item) => set.chipRow((sourceOf(item) ?? []).map(({ label, tone }) => set.badge({ text: label, tone })));
 
-/** The state badge of a setup part (docs/spec/settings.md#status-rows): a part with reason differs shows 다름, one with reason absent 없음. */
+/** The state badge of a setup part (docs/spec/settings.md#status-rows): a part with reason differs shows the differs badge, one with reason absent the absent badge. */
 function partBadge(part) {
   if (part.state === "ok") return { text: "설치됨", tone: "ok", icon: "badge-ok" };
   if (part.state === "error") return { text: "오류", tone: "warn", icon: "badge-warn" };
@@ -125,7 +125,7 @@ const PLUGIN_STATE_BADGES = {
   error: { text: "오류", tone: "warn", icon: "badge-warn" },
 };
 
-/** The row of a plugin status: its label, its path, its state badge, and the action 고치기 with its id while the state is not ok. */
+/** The row of a plugin status: its label, its path, its state badge, and the item command button with its id while the state is not ok. */
 function pluginStatusRow(source, row, command) {
   const badge = PLUGIN_STATE_BADGES[row.state];
   const key = `${source}:${row.id}`;
@@ -208,13 +208,13 @@ const COMPONENTS = {
 };
 
 /**
- * A category select: the loaded and enabled plugins of the category by name, and the empty choice 선택 while the setting has no value. A
- * value that names no plugin of the category shows the badge `<value> 필요` (docs/spec/settings.md#plugins).
+ * A category select: the loaded and enabled plugins of the category by name, and the empty choice while the setting has no value. A
+ * value that names no plugin of the category shows the badge that names the value as required (docs/spec/settings.md#plugins).
  */
 function categorySelect(item, disabled) {
   const now = shownValue(item.key);
   const plugins = pluginsOfCategory(item.category).map(({ id, name }) => [id, name]);
-  // default: docs/spec/settings.md#plugins, a plugin setting without a value shows the empty choice labelled 선택.
+  // default: docs/spec/settings.md#plugins, a plugin setting without a value shows the empty choice.
   const options = now === undefined ? [["", "선택"], ...plugins] : plugins;
   const missing = missingPluginValue(item.key);
   return {

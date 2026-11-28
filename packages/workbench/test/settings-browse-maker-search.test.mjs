@@ -1,5 +1,5 @@
 // The search of Browse finds a catalog plugin by its maker, and its placeholder names the maker
-// (docs/spec/settings.md#browse). The catalog entry 패드 has the maker soksak and no soksak in its name, id or description.
+// (docs/spec/settings.md#browse). The catalog entry pad has the maker soksak and no soksak in its name, id or description.
 import assert from "node:assert/strict";
 import test from "node:test";
 import { selectPageWire } from "@soksak/runtime";

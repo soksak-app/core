@@ -1,5 +1,5 @@
-// The segment 만든 이 of Browse filters the catalog by maker: 모두 shows every plugin, 공식 the plugins whose maker is soksak and
-// 커뮤니티 the others (docs/spec/settings.md#plugins). The catalog of the fixture holds only soksak plugins, so 커뮤니티 shows the empty line.
+// The segment core.settings-tab.browse-maker of Browse filters the catalog by maker: all shows every plugin, official the plugins whose maker is soksak and
+// community the others (docs/spec/settings.md#plugins). The catalog of the fixture holds only soksak plugins, so community shows the empty line.
 import assert from "node:assert/strict";
 import test from "node:test";
 import { selectPageWire } from "@soksak/runtime";

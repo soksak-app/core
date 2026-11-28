@@ -91,7 +91,7 @@ test("showing a page runs status for each account in turn, a failure keeps the s
   assert.deepEqual(shown, [], "a failed status run showed a toast");
   assert.deepEqual(accounts.list("agents").map((item) => [item.name, item.login]), [["개인", false], ["업무", true]],
     "a failed run replaced the state of its account");
-  // The text of a failed run is the error of its account until a status run reads its state: 개인 reads at the notice, so its error is cleared.
+  // The text of a failed run is the error of its account until a status run reads its state: the first account reads at the notice, so its error is cleared.
   assert.deepEqual(accounts.list("agents").map((item) => [item.name, item.error]), [
     ["개인", null],
     ["업무", "account 업무: account-status printed no JSON"],

@@ -1,4 +1,4 @@
-// A category select of a plugin page whose setting has no value, because two plugins serve the category, shows the empty choice 선택
+// A category select of a plugin page whose setting has no value, because two plugins serve the category, shows the empty choice
 // before the plugins of the category (docs/spec/settings.md#plugins).
 import assert from "node:assert/strict";
 import test from "node:test";

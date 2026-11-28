@@ -262,8 +262,8 @@ test("SetList draws each set as the set card of the design", () => {
   assert.match(rule(".set-set--on"), /border-color: var\(--rail\);/);
 });
 
-// The head of 설치됨 is the toolbar of the design: one wrapping line of the Search set-tool-search-w wide, the filter as the Segmented
-// labelled 거르기, whose choices run core.settings-tab.filter, and the button 모두 업데이트 after the free room (docs/spec/settings.md#plugins).
+// The head of the page installed is the toolbar of the design: one wrapping line of the Search set-tool-search-w wide, the filter as the Segmented
+// core.settings-tab.filter, whose choices run core.settings-tab.filter, and the button core.settings-tab.plugins.update-all after the free room (docs/spec/settings.md#plugins).
 test("the head of 설치됨 is the toolbar with the Search and the Segmented filter", async () => {
   await ctx.run("core.settings-tab.nav", { page: "installed" });
   const tool = document.querySelector(".set-tool");

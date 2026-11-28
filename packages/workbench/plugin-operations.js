@@ -107,7 +107,7 @@ export function pluginRows(loaded, state, refused, unmet = new Map()) {
     const dependencies = selected ? pluginDependencies(id, selected) : null;
     return {
       id, name: about.name, description: about.description, state: status,
-      // The package of the registry entry; a plugin that the registry does not list has none (docs/spec/settings.md#찾아보기).
+      // The package of the registry entry; a plugin that the registry does not list has none (docs/spec/settings.md#browse).
       package: entry?.package ?? null,
       // default: an unloaded plugin or a loaded plugin without a composition declaration exposes null.
       composition: unit?.composition ?? null,

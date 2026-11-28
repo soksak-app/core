@@ -397,7 +397,7 @@ function contributionLines(id) {
 
 /**
  * The plugin page before installation (pluginPreviewC of the settings design): the card row with the letter icon, the name, the meta line and
- * the install button, which names the required plugins that install with it; the rows 필요, 사이드카 and 더하는 것; and the line under the box
+ * the install button, which names the required plugins that install with it; the rows requires, sidecars and contributes; and the line under the box
  * (docs/spec/settings.md#plugin-page).
  */
 function previewSection(item, lines) {
@@ -438,7 +438,7 @@ export function infoCard(item, unit) {
   if (hasUpdate(item)) controls.push(action(item.id, "update", `${item.latest} 로 업데이트`, "core.plugins.update", { plugin: item.id }));
   const ending = heldAction(item.id);
   if (ending) controls.push(ending);
-  // The rows 사용, 필요 and 제거.
+  // The rows enable, requires and remove.
   const rows = [...lines, row({ label: "사용", description: useMetaOf(item), key: "enable", extras: controls })];
   for (const id of missingDependencies(item)) {
     const name = nameOfPlugin(id);
@@ -448,7 +448,7 @@ export function infoCard(item, unit) {
   return section({ rows });
 }
 
-/** The removal control of the row 제거: the button 제거…, and after it the buttons 취소 and 제거, all small (docs/spec/settings.md#plugin-page). */
+/** The removal control of the row remove: the remove button, and after it the cancel and confirm buttons, all small (docs/spec/settings.md#plugin-page). */
 function removal(item) {
   const asked = state.confirm !== null && state.confirm.kind === "plugin" && state.confirm.id === item.id;
   const params = (answer) => ({ kind: "plugin", id: item.id, answer });
@@ -468,7 +468,7 @@ function sectionChips(unit) {
 
 /**
  * The sections of the settings pages that the plugin declares, drawn by the renderer of declared pages; a plugin that declares no page, or
- * that is not loaded, shows the group 설정 with its empty line (docs/spec/settings.md#plugin-page).
+ * that is not loaded, shows the settings group with its empty line (docs/spec/settings.md#plugin-page).
  */
 function settingsGroups(unit) {
   // default: a plugin that is not loaded has no unit and so no declared page.
@@ -477,7 +477,7 @@ function settingsGroups(unit) {
   return pages.flatMap((page) => declaredPage(page, { plugin: unit.id }));
 }
 
-/** The groups 계정 of the plugins that declare accounts, one per plugin, each with its AccountList and the new account row (docs/spec/settings.md#plugin-page). */
+/** The accounts groups of the plugins that declare accounts, one per plugin, each with its AccountList and the new account row (docs/spec/settings.md#plugin-page). */
 export function accountsGroup(plugins) {
   return plugins.map((plugin) => {
     const draft = state.accounts[plugin] ?? { name: "", kind: null, edit: null, editName: "" };
@@ -502,7 +502,7 @@ export function pluginMenuItems() {
   return menuItemsOf(statusRows()).filter(menuPlugin);
 }
 
-/** A plugin of the group 설정이 있는 플러그인: loaded and enabled, and it declares a setting or an account (docs/spec/settings.md#menu). */
+/** A plugin of the group of plugins with settings: loaded and enabled, and it declares a setting or an account (docs/spec/settings.md#menu). */
 function menuPlugin(row) {
   if (!row.installed.enabled || !pluginUnits().some((unit) => unit.id === row.id)) return false;
   return Object.values(settingDefinitions()).some((def) => def.plugin === row.id) || Boolean(pluginAccounts(row.id)?.accounts);

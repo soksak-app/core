@@ -1,4 +1,4 @@
-// A setup part that is missing shows the badge 없음 with the error tone and goes through the one error display path, which writes its
+// A setup part that is missing shows the absent badge with the error tone and goes through the one error display path, which writes its
 // record to the application log (docs/spec/settings.md#agents, docs/spec/exposure.md#error-presentation). A differing part is not an error.
 import assert from "node:assert/strict";
 import test from "node:test";

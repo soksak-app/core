@@ -327,7 +327,7 @@
 }
 
 /* The list of the sets and the editor under the edited row (settings-36 page 3, .sets and .set-edit): the label column of the editor
-   is the design's 72 units wide, and the sections stack beside the label of 섹션. */
+   is the design's 72 units wide, and the sections stack beside the label of the sections field. */
 .sets {
   display: flex;
   flex-direction: column;
@@ -532,7 +532,7 @@
   white-space: nowrap;
 }
 
-/* The dependencies of the row 필요 (.pl-v): each name with its badge. */
+/* The dependencies of the row requires (.pl-v): each name with its badge. */
 .set-needs {
   display: flex;
   flex-wrap: wrap;
@@ -702,7 +702,7 @@
   font-size: var(--set-text-xs);
 }
 
-/* The component set (settings-components.js). Each rule is the rule of the settings design (settings-36, section 폼 컴포넌트) on the
+/* The component set (settings-components.js). Each rule is the rule of the settings design (settings-36, its form component section) on the
    tokens of workbench.json: .c-btn, .c-toggle, .c-seg, .c-badge and .c-chip (docs/spec/settings.md#controls). The design colors map to
    the theme: bg2 card, bg3 bg, bg4 inset, line rule, line2 edge, fg2 and fg3 muted, acc rail, acc-soft chip-on, err no. */
 .set-btn {
@@ -1295,8 +1295,8 @@
   font-size: var(--set-text-xs);
 }
 
-/* The toolbar of the page 설치됨 (settings-36): the Search set-tool-search-w wide, the filter and the free room before the button
-   모두 업데이트, in one line that wraps. */
+/* The toolbar of the page installed (settings-36): the Search set-tool-search-w wide, the filter and the free room before the button
+   core.settings-tab.plugins.update-all, in one line that wraps. */
 .set-tool {
   display: flex;
   flex-wrap: wrap;

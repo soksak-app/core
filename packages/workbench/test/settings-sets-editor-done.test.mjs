@@ -1,4 +1,4 @@
-// The editor of an edited set ends with the button 완료, and the row of that set shows 완료 in place of 편집
+// The editor of an edited set ends with the done button core.settings-tab.edit, and the row of that set shows the done label in place of the edit label
 // (docs/spec/settings.md#stored-sets-and-links).
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";

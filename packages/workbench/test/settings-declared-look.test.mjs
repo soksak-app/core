@@ -87,7 +87,7 @@ test("a row label has the weight and size of the design's row label", () => {
 });
 
 test("a Button item with iconOnly draws the square icon button of the design with its label as title and accessible name", () => {
-  // UI.button('', {icon: 'gear', title: '아이콘 버튼'}) of the design draws .c-btn.icon{width:var(--ctl-h);padding:0}.
+  // The icon-only button of the design, UI.button with an icon and a title, draws .c-btn.icon{width:var(--ctl-h);padding:0}.
   const [iconSection] = declaredPage({ id: "icons", label: "아이콘", description: "아이콘 버튼.", sections: [{ id: "b", label: "버튼",
     items: [{ component: "Button", label: "아이콘 버튼", icon: "settings", iconOnly: true, command: "core.settings.open" }] }] });
   tab.replaceChildren(iconSection);
@@ -125,7 +125,7 @@ test("the foot draws the declared ok icon in the ok tone before the line of savi
 
 test("the plain counts of the menu are the muted description text of the design's .c-desc", async () => {
   await openSettingsTab(ctx);
-  // The design draws the count of 찾아보기, and of 설치됨 without problems or updates, as h('span',{class:'c-desc'}): 11.5px in fg3.
+  // The design draws the count of nav:browse, and of nav:installed without problems or updates, as h('span',{class:'c-desc'}): 11.5px in fg3.
   // This window has no host, so it has no plugin state and the item nav:installed shows no folder count;
   // settings-menu-count-folders.test.mjs checks that nav:installed draws its folder count as .set-count.
   const counts = ctx.document.querySelectorAll("#settingsTab .set-menu .set-count");
@@ -146,7 +146,7 @@ test("the foot and its undo toast have the box of the design's .c-foot and .c-to
   const toast = [["height", "var(--set-toast-h)"], ["box-sizing", "border-box"], ["column-gap", "var(--space-2)"], ["padding-top", "0px"],
     ["padding-right", "var(--space-1)"], ["padding-bottom", "0px"], ["padding-left", "var(--set-toast-pad-l)"], ["border-radius", "var(--set-r)"]];
   assert.deepEqual(toast.map(([property]) => [property, declared(".set-toast", property)]), toast);
-  // The undo button is UI.button('되돌리기',{size:'sm',variant:'ghost'}): the component Button.
+  // The undo button is UI.button of size sm and variant ghost in the design: the component Button.
   await openSettingsTab(ctx);
   await ctx.run("core.settings.change", { key: "dim", value: !ctx.settings.value("dim"), scope: "common" });
   await ctx.run("core.settings-tab.nav", { page: "look" });

@@ -1,5 +1,5 @@
-// The sidebar missing-plugin note states the plugin state in the design words: an absent or available plugin is missing (없어), a disabled
-// plugin is turned off (꺼져 있어). A refused or a requires plugin is an error, which the one error path shows with its error text, and the
+// The sidebar missing-plugin note states the plugin state in the design words: an absent or available plugin is missing, a disabled
+// plugin is turned off. A refused or a requires plugin is an error, which the one error path shows with its error text, and the
 // sidebar draws no note for it (docs/spec/plugins.md#missing-plugins, docs/spec/exposure.md#error-presentation).
 import assert from "node:assert/strict";
 import { test } from "node:test";

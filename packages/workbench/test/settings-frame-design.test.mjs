@@ -1,4 +1,4 @@
-// Checks the rules of the frame components of the settings tab against the values of the settings design (settings-36, mode 6 · 본창 탭).
+// Checks the rules of the frame components of the settings tab against the values of the settings design (settings-36, mode 6, the tab of the main window).
 // A rule value is resolved through its custom properties down to the chrome metrics of workbench.json at the default size of 13 points.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";

@@ -1,5 +1,5 @@
 // The language choice is a select of the four declared choices, which names the automatic choice as the system language
-// (docs/spec/settings.md, 동작: the row 언어 is a Select of 자동 (시스템), 한국어, English and 日本語).
+// (docs/spec/settings.md#behavior: the row language is a Select of the values auto, ko, en and ja).
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readFileSync } from "node:fs";

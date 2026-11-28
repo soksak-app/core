@@ -1,4 +1,4 @@
-// The select 정렬 of Browse has the choices 최근 업데이트 순 (updated) and 이름 순 (name), defaults to name, and the command
+// The select core.settings-tab.browse-sort of Browse has the choices updated and name, defaults to name, and the command
 // core.settings-tab.browse {sort} sets it and refuses another value (docs/spec/settings.md#plugins).
 import assert from "node:assert/strict";
 import test from "node:test";

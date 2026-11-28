@@ -186,7 +186,7 @@ const SETUP_STATES = { ok: ["설치됨", "ok"] };
 const differs = (part) => part.state === "missing" && part.reason?.endsWith("differs") === true;
 
 /**
- * Whether a part is missing and shows the error 없음: a missing part that is not a differing file and whose path is not disabled
+ * Whether a part is missing and shows the absent error: a missing part that is not a differing file and whose path is not disabled
  * (docs/spec/settings.md#agents). Its badge has the error tone, and its error goes through the error display path.
  */
 const isMissingError = (part) => part.state === "missing" && !differs(part) && !(part.part === "path" && part.enabled === false);

@@ -1,4 +1,4 @@
-// The name field of a set editor shows the line 이름이 필요하다. under the field while its text is empty, and the store keeps the
+// The name field of a set editor shows the line core.settings-tab.text-error under the field while its text is empty, and the store keeps the
 // previous name when the empty text is committed (docs/spec/settings.md#sidebar-sets).
 import assert from "node:assert/strict";
 import test from "node:test";

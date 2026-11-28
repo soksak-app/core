@@ -88,7 +88,7 @@ export function homeButton(label, { tone = null, icon = null, expose, command = 
   return button;
 }
 
-/** A group title of the list: 고정 (pinned) or 최근 (recent). */
+/** A group title of the list: the pinned group or the recent group. */
 export function homeGroupTitle(text) {
   return element("p", "home-group__title", text);
 }
@@ -152,7 +152,7 @@ export function homeRowMain(children) {
   return main;
 }
 
-/** The name button of a row: opens the project by its command. The 열림 badge shows when the project is open. */
+/** The name button of a row: opens the project by its command. The open badge shows when the project is open. */
 export function homeRowName({ title, projectId, open }) {
   const name = homeButton(title, { expose: "core.home.open", command: "core.home.open", params: { project: projectId } });
   name.className = "home-row__name";

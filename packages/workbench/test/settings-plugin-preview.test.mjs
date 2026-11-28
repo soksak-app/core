@@ -1,5 +1,5 @@
 // The plugin page before installation (docs/spec/settings.md#plugin-page): the card row with the letter icon, the name, the meta line
-// <package or key> · v<latest> and the install button, which names a required plugin that is not installed; the row 필요 with a badge for
+// <package or key> · v<latest> and the install button, which names a required plugin that is not installed; the row requires with a badge for
 // each dependency, in id order; and the line under the box. The host calls are answered by the page-wire case settings-plugin-preview.
 import assert from "node:assert/strict";
 import test from "node:test";

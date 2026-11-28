@@ -38,7 +38,7 @@ export function missingGroups(sectionIds, pluginRows) {
   return [...groups.values()];
 }
 
-// The state words of the sidebar note: a missing or available plugin is 없어, a disabled plugin is 꺼져 있어 (settings-36 11, missingNote).
+// The state words of the sidebar note: a missing or available plugin is missing, a disabled plugin is turned off (settings-36 11, missingNote; docs/spec/plugins.md#missing-plugins).
 // A refused or a requires plugin is an error and has no note.
 const NOTE_STATE = { absent: "없어", available: "없어", disabled: "꺼져 있어" };
 

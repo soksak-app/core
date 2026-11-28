@@ -1,5 +1,5 @@
 // The new-account form of the group Accounts matches the design: the kind select 110 px wide,
-// and the primary button 추가 with the plus icon (docs/spec/settings.md#plugin-page). The rules are read from settings.css and the token
+// and the primary button core.settings-tab.account-add with the plus icon (docs/spec/settings.md#plugin-page). The rules are read from settings.css and the token
 // from workbench.json.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";

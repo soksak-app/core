@@ -1,4 +1,4 @@
-// The plugin page before installation has the rows 분류, 만든 이 and 업데이트 from the registry entry, before 필요, 사이드카 and 더하는 것
+// The plugin page before installation has the rows categories, maker and update date from the registry entry, before requires, sidecars and contributes
 // (docs/spec/settings.md#plugin-page).
 import assert from "node:assert/strict";
 import test from "node:test";
