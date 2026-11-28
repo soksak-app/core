@@ -1,0 +1,66 @@
+package workbench_test
+
+import "testing"
+
+// The page 동작 shows its groups in every scope: a row that only the global scope sets is drawn disabled in a project scope, not
+// left out (docs/spec/settings.md#pages and docs/spec/settings.md#scope-of-a-control).
+func TestTheBehaviorPageKeepsItsMemoryAndNoticeGroupsInAProjectScope(t *testing.T) {
+	project := storedProject(tab("tab-aaaaaa", "other"))
+	f := newTabShell(t, &storedHost{projects: []map[string]any{project}})
+	f.open(t)
+	f.click("core.chrome.settings", "")
+	f.shellFixture.run("core.settings-tab.nav", map[string]any{"page": "behavior"})
+	f.shellFixture.run("core.settings-tab.scope", map[string]any{"scope": "project"})
+	texts := f.tester.Texts()
+	for _, want := range []string{"메모리", "메모리 절약", "알림"} {
+		if !listHas(texts, want) {
+			t.Fatalf("the project scope of the page 동작 draws no %q; the texts are %q", want, texts)
+		}
+	}
+}
+
+// The row 보기 프로세스 draws its description, which the declaration gives as 새로 여는 보기부터 적용된다. (docs/spec/settings.md#pages).
+func TestTheBehaviorPageDrawsTheDescriptionOfTheViewProcessRow(t *testing.T) {
+	f := opened(t)
+	f.run("core.settings-tab.nav", map[string]any{"page": "behavior"})
+	f.settle()
+	if !f.tester.HasText("새로 여는 보기부터 적용된다.") {
+		t.Fatalf("the row 보기 프로세스 draws no description; the texts are %q", f.tester.Texts())
+	}
+}
+
+func listHas(values []string, want string) bool {
+	for _, value := range values {
+		if value == want {
+			return true
+		}
+	}
+	return false
+}
+
+// The rows of the page 동작 that only the global scope sets are disabled in a project scope, as the page of the web draws them
+// (docs/spec/settings.md#scope-of-a-control).
+func TestTheGlobalOnlyRowsOfTheBehaviorPageAreDisabledInAProjectScope(t *testing.T) {
+	project := storedProject(tab("tab-aaaaaa", "other"))
+	f := newTabShell(t, &storedHost{projects: []map[string]any{project}})
+	f.open(t)
+	f.click("core.chrome.settings", "")
+	f.shellFixture.run("core.settings-tab.nav", map[string]any{"page": "behavior"})
+	f.shellFixture.run("core.settings-tab.scope", map[string]any{"scope": "project"})
+	nodes := f.tester.ElementTree()
+	language, ok := exposedNode(nodes, "core.settings-tab.choice", "language")
+	if !ok {
+		t.Fatal("no choice of language on the page 동작 in a project scope")
+	}
+	if !language.Disabled {
+		t.Fatal("the global-only row 언어 is enabled in a project scope")
+	}
+	// The segments of 보기 프로세스 are labeled with their values, and the segment of each value takes no press in a project scope.
+	segment, ok := labeledNode(nodes, "플러그인마다 하나")
+	if !ok {
+		t.Fatalf("no segment 플러그인마다 하나 in %q", f.tester.Texts())
+	}
+	if !segment.Disabled {
+		t.Fatal("the global-only row 보기 프로세스 is enabled in a project scope")
+	}
+}

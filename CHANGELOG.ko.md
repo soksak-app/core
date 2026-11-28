@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-28
+- F1217-17-4: 프로젝트 범위에서 동작 페이지가 메모리와 알림 그룹을 유지하고, 전역 전용 행을 mygo에서 비활성으로 그린다. 웹 페이지와 같다.
 - F1250-4-7-2-6: web 세트 카드의 caption은 디자인의 도움말 text, fg3의 set-text-help, weight 400이다.
 - F1337-3, F1337-5: checklist에서 F1217-17-24-5의 catalog signature와 F1294-1의 label metric을 선언된 stepper step과 F1291로 대체되었다고 종료한다.
 - F1336-9, F1336-13: checklist에서 F1250-4의 toggle 크기와 F1294-1의 literal metric을 F1259-4-1과 F1291로 대체되었다고 종료한다.
