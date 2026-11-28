@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-28
+- F1410-1-2: page-wire case `settings-refused-write`를 keptSteps 수정(F1416-1)이 있는 head에서 다시 기록해, 맞지 않는 호출에 남는 변수가 없다.
 - F1410-1-1: page-wire case `settings-switch-order`를 head에서 다시 기록했다. page가 시작할 때 보내는 호출을 담는다.
 - F1410-1: page-wire case `plane-frame-text`를 head에서 다시 기록했다. page가 시작할 때 보내는 appearance 호출을 담는다.
 - F1404-1-2-2: `view-events`의 설정 구독 검사가 연결된 store의 변경으로 설정을 바꾸며, case `view-events-settings`가 연결의 시작부터 이를 기록한다. titlebar 40을 가진 case 20개는 그것을 재생하는 검사와 맞으므로 그대로 둔다.

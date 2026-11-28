@@ -620,6 +620,17 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1410-1-2",
+    implementation: [
+      { file: "packages/workbench/test/runtime/page-wire.js", symbol: "export function openPageWire(" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/settings-refused-write.test.mjs", id: "a setting write that the host refuses restores the stored value in the store" },
+    ],
+    expected: "The page-wire case of the settings-refused-write test holds each variable on a call that it matches, so the test passes without the recorder.",
+    levels: ["unit"],
+  },
+  {
     id: "F1412",
     implementation: [
       { file: "packages/workbench/performance.js", symbol: "const tracer = createTracer(" },
