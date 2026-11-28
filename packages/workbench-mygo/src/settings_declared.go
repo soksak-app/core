@@ -319,8 +319,6 @@ func (s *Shell) declaredControl(b *settingsBuilder, item DeclaredItem, key strin
 		control := b.add(SettingsControl{Name: "core.settings-tab.button", Label: item.Label, Command: command, kind: controlButton,
 			Icon: item.Icon, Primary: item.Variant == "primary", Disabled: item.Disabled})
 		control.small, control.variant, control.iconOnly = item.Size == "sm", item.Variant, item.IconOnly
-		// A Button of a plugin page is the control of the set, as high as a field unless it is small (docs/spec/settings.md#controls).
-		control.fixed = true
 		return control, nil
 	}
 	return nil, fmt.Errorf("component %s is not in the component set of the mygo renderer", item.Component)

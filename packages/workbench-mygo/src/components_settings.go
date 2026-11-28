@@ -242,8 +242,12 @@ func (s *Shell) drawButton(c *ui.Context, control *SettingsControl, pane setting
 		button.Disabled(true).Opacity(float32(s.options.Declared.ChromeNumber("set-disabled-opacity", ""))).Cursor(ui.CursorNotAllowed)
 	}
 	look := s.buttonLook(control.variant, control.Primary, control.small, pane)
-	if control.fixed && !control.small {
+	// A Button is as high as a field unless it is small, and an explicit height of its own wins (.c-btn with height ctl-h).
+	if !control.small {
 		look.Height = pane.fieldH
+	}
+	if control.height > 0 {
+		look.Height = control.height
 	}
 	if on {
 		look.Fill = faded(s.palette.Fg, s.metrics.chipSelMix)
