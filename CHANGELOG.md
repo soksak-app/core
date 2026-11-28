@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-28
+- F1374: The mygo settings tab keeps and draws a plugin settings page that names AccountList, SetupStatus or LookPreview.
 - F1259-2-2: The synthetic plugins of the fixture registry test declare the maker that the registry build requires.
 - F1259-2-1: The component sheet fixture names its repository, so the fixture registry builds.
 - F1290-5-1-13-1: The workbench package files list `setup-badge.js`, so the host frontend staging no longer stops on it.

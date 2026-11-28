@@ -18123,12 +18123,19 @@ const FEATURE_LINKS = [
   },
   {
     id: "F1371",
-    implementation: [{ file: "packages/workbench-mygo/src/settings_declared.go", symbol: "\"InstalledList\", \"SetList\"}" }],
+    implementation: [{ file: "packages/workbench-mygo/src/settings_declared.go", symbol: "\"InstalledList\", \"SetList\"," }],
     tests: [
       { file: "packages/workbench-mygo/src/settings_declared_test.go", id: "TestAPluginPageWithASetListIsKept" },
       { file: "packages/workbench-mygo/src/settings_declared_test.go", id: "TestAPluginPageWithAComponentMygoDoesNotDrawIsRefusedAlone" },
     ],
     expected: "The settings tab of mygo keeps a plugin page that names SetList, which it draws, and refuses alone a plugin page that names PluginRow.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1374",
+    implementation: [{ file: "packages/workbench-mygo/src/settings_declared.go", symbol: "\"SetList\", \"AccountList\", \"SetupStatus\", \"LookPreview\"}" }],
+    tests: [{ file: "packages/workbench-mygo/src/settings_declared_test.go", id: "TestAPluginPageWithADataComponentOfTheSetIsKept" }],
+    expected: "The settings tab of mygo keeps and draws a plugin page that names AccountList, SetupStatus or LookPreview.",
     levels: ["unit"],
   },
   {
