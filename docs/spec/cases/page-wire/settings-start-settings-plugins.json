@@ -1,0 +1,131 @@
+{
+  "name": "settings-start-settings-plugins",
+  "description": "Recorded page calls, written by PAGE_WIRE_RECORD.",
+  "replay": true,
+  "start": "start-f2a4df19",
+  "steps": [
+    {
+      "call": {
+        "name": "notificationState"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "authorization": "notDetermined",
+          "error": null
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "noticesPut",
+          "notices": [
+            {
+              "id": "notice-1",
+              "kind": "error",
+              "title": "alpha.nothing 기여 1: alpha 1.0.0 declares no extension point nothing",
+              "text": "",
+              "source": {
+                "kind": "core"
+              },
+              "actions": [],
+              "at": "$notice-at-1",
+              "count": 1,
+              "read": false
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": "$notices-bytes"
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-1",
+              "level": "error",
+              "event": "workbench.record.error",
+              "fields": {
+                "where": "plugin beta contribution alpha.nothing 1",
+                "text": "alpha.nothing 기여 1: alpha 1.0.0 declares no extension point nothing"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-1",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "call",
+                "level": "debug",
+                "count": "<measured>"
+              }
+            },
+            {
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-1",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "call",
+                "level": "warn",
+                "count": "<measured>"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    }
+  ],
+  "variables": {
+    "notice-at-1": {
+      "type": "string",
+      "example": "2026-11-29T08:40:40.817+09:00",
+      "source": "page"
+    },
+    "generated-1": {
+      "type": "string",
+      "example": "92f88323-bcca-44d8-903f-a13c5f3c918b",
+      "source": "page"
+    },
+    "notices-bytes": {
+      "type": "number",
+      "example": 2,
+      "source": "host"
+    }
+  }
+}
