@@ -75,6 +75,8 @@ core는 `args`를 `program`에 그대로 넘기며 인자를 더하지 않는다
 
 sidecar 프로토콜 변경: terminal session의 `open` 요청은 `directory` 옆에 `program`(텍스트)과 `args`(텍스트 배열) 멤버를 더한다. `program`이 있으면 sidecar는 shell 없이 `program`을 `args`를 인자 벡터로 하여 시작한다. bare name인 `program`은 session 환경의 PATH로 찾고, 구분자를 담은 상대 경로는 session의 `directory`에서 찾는다. 찾지 못한 `program`은 reason이 `program not found: <program>`인 `openFailed` 답으로 시작이 실패한다. program session에는 shell integration이 없어 OSC 133 mark를 보내지 않으며 shell 상태도 없다. `program`이 없으면 sidecar는 이전과 같이 shell을 시작한다. sidecar는 다음 문장으로 `open` 요청을 거부하며 아무것도 시작하지 않는다: 빈 `program`은 `open program must be a non-empty text`, 텍스트 배열이 아닌 `args`는 `open args must be an array of texts`, `program` 없이 온 `args`는 `open args require program`, `program`과 `shell`을 함께 설정한 요청은 `open program and shell are both set`. terminal page는 조립한 `program`과 `args`를 보내며 launch의 다른 인자는 보내지 않는다. 각 terminal sidecar가 이 변경을 구현하며, 그 후속 항목은 [features](../features.ko.md)에 추적한다.
 
+terminal session의 `open` 요청은 `env`도 가질 수 있다. `env`는 텍스트 멤버 `name`과 `value`를 가진 객체의 배열이며, `program`과 함께일 때만 쓴다. 프로그램은 각 쌍을 sidecar 환경 다음, 표면 변수 앞에서 자기 환경으로 받으며, 다른 세션은 받지 않는다. sidecar는 `program` 없는 `env`를 `open env require program`으로 거부한다. 객체 배열이 아닌 값은 `open env must be an array of {name, value} objects`로, 텍스트 멤버가 없는 항목은 `open env[<index>] must be an object with the text members name and value`로, 비었거나 `=` 또는 NUL을 담은 이름은 `open env[<index>].name must be a non-empty text without '=' or NUL`로, NUL을 담은 값은 `open env[<index>].value must not contain NUL`로 거부한다. 각 거부는 index와 멤버를 밝히고 값은 밝히지 않으며, 세션을 시작하지 않는다.
+
 ## Stable identity
 
 안정 identity는 tab의 launch가 전달하는 텍스트다. 영어로 쓰며 다음 형식이다. `<role file>`은 tab의 role 파일 절대 경로다.
