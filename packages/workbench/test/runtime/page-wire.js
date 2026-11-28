@@ -505,6 +505,8 @@ export function openPageWire(name, directory = CASE_DIRECTORY) {
   };
   // The listeners of the page, by event.
   const listeners = new Map();
+  // The registrations of each event in the recording, counted in their order from 1: a declaration names the registration it answers.
+  const occurrences = new Map();
 
   // Set by finish: a call after it belongs to page work that outlived its test, which the next test would otherwise record or answer.
   let finished = false;
@@ -549,11 +551,13 @@ export function openPageWire(name, directory = CASE_DIRECTORY) {
       if (listen.held) return new Promise((resolve, reject) => wire.hold(index, event, () => settle(resolve, reject)));
       return new Promise(settle);
     };
-    // A recording answers a registration with the reply that the test declares for its listen key (listen:<event>, declareReply), as the
+    // A recording answers a registration with the reply that the test declares for its listen key (listen:<event>#<n>, declareReply, n counts the registrations of the event from 1), as the
     // recording answers a call with its declared reply. The declared members are held, error and unsubscribeError; a registration with no
     // declaration is accepted. The case is written from the declaration, and no committed case is read for a listen.
     if (recording) {
-      const declared = SHAPE.declaredReply(`listen:${event}`) ?? {};
+      const occurrence = (occurrences.get(event) ?? 0) + 1;
+      occurrences.set(event, occurrence);
+      const declared = SHAPE.declaredReply(`listen:${event}#${occurrence}`) ?? {};
       const unknown = Object.keys(declared).filter((key) => !["held", "error", "unsubscribeError"].includes(key));
       if (unknown.length > 0) return Promise.reject(wire.fail(`the listen declaration of ${JSON.stringify(event)} has the members ${unknown.join(", ")}, which a listen step does not hold`));
       const listen = { event, ...declared };
