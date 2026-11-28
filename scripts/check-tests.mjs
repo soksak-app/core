@@ -302,6 +302,20 @@ lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-rang
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F1457",
+    implementation: [
+      { file: "packages/host/gpuikit/src/bindings.rs", symbol: "\"secret_get\" => {" },
+      { file: "apps/gpuikit/runtime/index.js", symbol: "secretSet: \"secret_set\", secretGet: \"secret_get\", secretDelete: \"secret_delete\"," },
+    ],
+    tests: [
+      { file: "packages/host/gpuikit/tests/bindings/bindings_test.rs", id: "secret_set_is_dispatched_and_decodes_its_arguments" },
+      { file: "packages/host/gpuikit/tests/bindings/bindings_test.rs", id: "secret_delete_is_dispatched_and_decodes_its_arguments" },
+      { file: "packages/host/gpuikit/tests/bindings/bindings_test.rs", id: "secret_get_is_refused_to_a_view_webview_with_the_text_of_the_exposure_check" },
+      { file: "packages/host/gpuikit/tests/bindings/bindings_test.rs", id: "the_gpuikit_runtime_maps_each_secret_host_call_to_its_command" },
+    ],
+    expected: "The GPUI adapter answers secret_set, secret_get and secret_delete, serves secret_get to the main webview only, decodes their arguments as the Tauri host does, and its runtime maps each secret host call to its command.",
+    levels: ["unit"],
+  },  {
     id: "F1459",
     implementation: [
       { file: "packages/workbench/test/runtime/index.js", symbol: "return host !== null;" },

@@ -86,3 +86,56 @@ fn a_reply_without_a_value_carries_null() {
     assert_eq!(message, json!({"epoch": "e", "id": 7, "result": null}));
     assert!(message.as_object().unwrap().contains_key("result"));
 }
+
+// contract: settings.secret.host-calls
+#[test]
+fn secret_set_is_dispatched_and_decodes_its_arguments() {
+    let error = call(
+        "secret_set",
+        json!({"plugin": 3, "key": "assets.path", "value": "v"}),
+    )
+    .unwrap_err();
+    assert!(error.starts_with("argument plugin "), "{error}");
+}
+
+// contract: settings.secret.host-calls
+#[test]
+fn secret_delete_is_dispatched_and_decodes_its_arguments() {
+    let error = call("secret_delete", json!({"plugin": "tty", "key": 3})).unwrap_err();
+    assert!(error.starts_with("argument key "), "{error}");
+}
+
+// contract: settings.secret.host-calls
+#[test]
+fn secret_get_is_refused_to_a_view_webview_with_the_text_of_the_exposure_check() {
+    assert_eq!(
+        call_from(
+            "soksak://plugin/agents",
+            "secret_get",
+            json!({"plugin": "tty", "key": "assets.path"})
+        )
+        .unwrap_err(),
+        soksak_host::exposure::authorize_main_caller("soksak://plugin/agents", "main", "secretGet")
+            .unwrap_err(),
+    );
+}
+
+// contract: settings.secret.host-calls
+#[test]
+fn the_gpuikit_runtime_maps_each_secret_host_call_to_its_command() {
+    let source = std::fs::read_to_string(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../../apps/gpuikit/runtime/index.js"
+    ))
+    .expect("runtime file is readable");
+    for (call, command) in [
+        ("secretSet", "secret_set"),
+        ("secretGet", "secret_get"),
+        ("secretDelete", "secret_delete"),
+    ] {
+        assert!(
+            source.contains(&format!("{call}: \"{command}\"")),
+            "{call} is not mapped to {command}"
+        );
+    }
+}

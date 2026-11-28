@@ -32,6 +32,7 @@ const COMMAND = {
   appearance: "appearance",
   setTheme: "set_theme",
   setMenuLanguage: "set_menu_language",
+  secretSet: "secret_set", secretGet: "secret_get", secretDelete: "secret_delete",
   theme: "theme",
 
   overlayShow: "overlay_show",
@@ -134,6 +135,9 @@ const ARG = {
     return { language: v };
   },
   theme: () => ({}),
+  secretSet: (plugin, key, value) => ({ plugin, key, value }),
+  secretGet: (plugin, key) => ({ plugin, key }),
+  secretDelete: (plugin, key) => ({ plugin, key }),
   overlayShow: (v) => ({ request: v }),
   overlayPlace: (v) => ({ request: v }),
   setShape: (v) => ({ request: v }),

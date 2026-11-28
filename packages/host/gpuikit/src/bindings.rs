@@ -471,6 +471,26 @@ fn dispatch(
             menu::set_language(app, &language)?;
             Value::Null
         }
+        "secret_set" => {
+            let plugin: String = argument(method, "plugin", body)?;
+            let key: String = argument(method, "key", body)?;
+            let value: String = argument(method, "value", body)?;
+            soksak_host::secret::set(&plugin, &key, &value)?;
+            Value::Null
+        }
+        "secret_get" => {
+            exposure::authorize_main_caller(webview.label(), window.label(), "secretGet")?;
+            let plugin: String = argument(method, "plugin", body)?;
+            let key: String = argument(method, "key", body)?;
+            serde_json::to_value(soksak_host::secret::get(&plugin, &key)?)
+                .map_err(|error| error.to_string())?
+        }
+        "secret_delete" => {
+            let plugin: String = argument(method, "plugin", body)?;
+            let key: String = argument(method, "key", body)?;
+            soksak_host::secret::delete(&plugin, &key)?;
+            Value::Null
+        }
         "exposure_reply" => {
             let request: String = argument(method, "request", body)?;
             exposure::reply(webview, request)?;
