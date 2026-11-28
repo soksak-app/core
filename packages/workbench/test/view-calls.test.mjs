@@ -35,7 +35,7 @@ registerPlugin({ id: "probe-bare", surface: () => null, menu: null, plugins: [] 
 // The plugin probe-reader lists the package of the plugin other in its dependencies, so its views read and follow the project data of other.
 registerPlugin({ id: "probe-reader", surface: () => null, menu: null, plugins: ["other"] });
 registerPlugin({ id: "fixture-unload", surface: () => null, plugins: [] });
-setPluginSettings([{ id: "probe", settings: [{ id: "main", label: "Main", description: "Sample page.", sections: [{ id: "s", label: "S", items: [{ component: "Text", label: "홈 주소", key: "home", kind: "address", default: "https://example.test" }] }] }] }]);
+setPluginSettings([{ id: "probe", settings: [{ id: "main", label: "Main", description: "Sample page.", sections: [{ id: "s", label: "S", items: [{ component: "Text", label: "홈 주소", key: "home", kind: "address", default: "https://example.test" }] }] }] }, { id: "other", settings: [{ id: "main", label: "Main", description: "Sample page.", sections: [{ id: "s", label: "S", items: [{ component: "Text", label: "X", key: "x", kind: "text", maxLength: 40, default: "a" }] }] }] }]);
 globalThis.location = new URL("http://soksak.test/index.html");
 // The first flush of the events of the page reads the clock of the host, which belongs to the start of the page and not to a test.
 const { flushEvents, recordWorkbenchStart } = await import("../page-log.js");
@@ -907,6 +907,24 @@ test("runtime.log.levels.on subscribes the view to the changes of the stored lev
     logGate.set(kept);
   }
   await h.close();
+});
+
+test("runtime.settings.on pushes nothing when only the setting of another plugin changes", async () => {
+  const h = await mountView("settings-other");
+  await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 1, command: "runtime.settings.read", params: null } });
+  await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 2, command: "runtime.settings.on", params: null } });
+  await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 3, command: "runtime.settings.on", params: null } });
+  const from = wire.calls.length;
+  // The window changes the setting x of other and keeps the home of probe, so the view receives no value that it has not read.
+  const change = playChange("settings", { value: {"home":"https://example.test"} });
+  try {
+    beginSettings({ common: { "probe.home": change.value.home, "other.x": "changed" }, projects: [] }, null);
+    await drained();
+    assert.deepEqual(h.sent(from, ["viewEvent"]), []);
+  } finally {
+    beginSettings({ common: {}, projects: [] }, null);
+    await h.close();
+  }
 });
 
 test("runtime.settings.read returns the settings of the plugin and runtime.settings.on subscribes once", async () => {
