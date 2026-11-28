@@ -2841,7 +2841,7 @@ const FEATURE_LINKS = [
   {
     id: "F937-55",
     implementation: [
-      { file: "packages/workbench-mygo/src/shell_text.go", symbol: "func drawCutText(" },
+      { file: "packages/workbench-mygo/src/components.go", symbol: "func drawCutText(" },
       { file: "packages/workbench/app.css", symbol: ".tab__name{overflow:hidden;text-overflow:ellipsis;" },
     ],
     tests: [
