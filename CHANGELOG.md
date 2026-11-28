@@ -5,6 +5,7 @@
 
 ## 2026-11-28
 - F1348: The section references that later checklist lines added name existing anchors: a reference to a Korean-only anchor names the English one, `plugins.md#plugin-json` names `#pluginjson`, and a reference followed by a Korean particle is a code span.
+- F1259-3: A test draws the page of the component sheet fixture in the web settings tab and checks one row of each form component in the order of the design sheet.
 - F1259-2: The component sheet fixture validates on the series head: its three-value Select follows the rule that a Select takes two or more values (F1313-7).
 
 - F1290-5-1-10: A guard test keeps the saving note of the settings foot at 11.5 points, the design size of `set-text-help`; the size was already the design size.
