@@ -313,14 +313,26 @@ const FEATURE_LINKS = [
   {
     id: "F1397",
     implementation: [
-      { file: "packages/plugin-api/view-answer.js", symbol: "fields.grant === true" },
-      { file: "packages/plugin-api/view-host.js", symbol: "send: (id, body, cids, name, grant = false) => {" },
+      { file: "packages/plugin-api/view-answer.js", symbol: "return runtime.sidecar.send(fields.id, fields.body, fields.cids, fields.sidecar, fields.grant);" },
+      { file: "packages/plugin-api/view-host.js", symbol: "send: (id, body, cids, name, grant) => {" },
     ],
     tests: [
       { file: "packages/plugin-api/test/view-host.test.mjs", id: "answerViewCall forwards the grant of a sidecar send" },
-      { file: "packages/plugin-api/test/view-host.test.mjs", id: "answerViewCall refuses a grant of a sidecar send that is not a boolean" },
     ],
-    expected: "A runtime.sidecar.send view call passes its grant boolean to the sidecar send, which records it, and a grant that is not a boolean is refused before the send.",
+    expected: "A runtime.sidecar.send view call passes its grant to the sidecar send, which records it.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1397-1",
+    implementation: [
+      { file: "packages/plugin-api/view-answer.js", symbol: "return runtime.sidecar.send(fields.id, fields.body, fields.cids, fields.sidecar, fields.grant);" },
+      { file: "packages/plugin-api/view-host.js", symbol: "send: (id, body, cids, name, grant) => {" },
+    ],
+    tests: [
+      { file: "packages/plugin-api/test/view-host.test.mjs", id: "answerViewCall records a sidecar send without a grant as a send without a grant" },
+      { file: "packages/plugin-api/test/view-host.test.mjs", id: "answerViewCall refuses a grant of a sidecar send that is not a non-empty setting key" },
+    ],
+    expected: "A runtime.sidecar.send view call forwards its grant, a non-empty setting key, to the sidecar send, which records it; an absent grant is recorded as no grant, and any other grant is refused before the send.",
     levels: ["unit"],
   },
   {

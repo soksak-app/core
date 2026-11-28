@@ -25,6 +25,8 @@
 - F1217-17-7-11: 설치됨의 웹 상태 badge에 시험이 생긴다: 필요한 플러그인 없음, 창을 다시 불러오면 적용, 불러오지 못함, 개발 빌드.
 - F1397: plugin-api 테스트 host가 sidecar send의 grant를 넘긴다. `runtime.sidecar.send`는 `grant` boolean을 `sidecar.send`에 넘기고 `sidecar.send`는 이를 기록하며, boolean이 아닌 grant는 거부한다. grant가 없으면 false다.
 - F1289-2-8: page-wire case `projects-switch-layout-surfaces`는 `window: true`를 선언하고 `replay: true`를 유지한다. window가 없는 producer는 이 case를 건너뛰고 이유로 `window`를 적으며, Go와 Rust producer가 그렇게 한다.
+- F1397: plugin-api 테스트 host가 sidecar send의 grant를 넘긴다. `runtime.sidecar.send`는 grant를 `sidecar.send`에 넘기고 `sidecar.send`는 이를 기록한다.
+- F1397-1: sidecar send의 grant는 setting key다. `runtime.sidecar.send`는 비어 있지 않은 `grant` 문자열을 setting key로 넘기고, grant가 없으면 grant가 없는 것이며, 그 밖의 값은 `view call runtime.sidecar.send grant must be a non-empty setting key`로 거부한다.
 - F1290-23-12: mygo 프로젝트 home의 키 줄 label이 디자인처럼 11 point다.
 - F1250-3-3-3: 열기 방식 `replace`는 디자인의 선택지이며, mygo host는 이 방식에서 보이는 프로젝트의 창에 프로젝트를 연다. 창은 그 프로젝트의 수정된 탭을 먼저 묻고, 프로젝트를 놓으며 레지스트리에 남긴다. 선언된 선택지는 디자인 순서의 windows, tabs, replace다.
 - F1250-3-3-4: 열기 방식 `replace`를 web host가 수행한다. 창은 보이는 프로젝트의 수정된 탭을 묻고, 그 프로젝트를 놓으며 레지스트리에 남긴다.

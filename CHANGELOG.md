@@ -25,6 +25,8 @@
 - F1217-17-7-11: The web state badges of Installed have tests: 필요한 플러그인 없음, 창을 다시 불러오면 적용, 불러오지 못함 and 개발 빌드.
 - F1397: The plugin-api test host forwards the grant of a sidecar send: `runtime.sidecar.send` passes its `grant` boolean to `sidecar.send`, which records it, and a grant that is not a boolean is refused. An absent grant is false.
 - F1289-2-8: The page-wire case `projects-switch-layout-surfaces` declares `window: true` and keeps `replay: true`: a producer without windows skips it and names `window` as its reason, and the Go and Rust producers skip it.
+- F1397: The plugin-api test host forwards the grant of a sidecar send: `runtime.sidecar.send` passes its grant to `sidecar.send`, which records it.
+- F1397-1: The grant of a sidecar send is a setting key: `runtime.sidecar.send` forwards a non-empty `grant` string as the setting key, an absent grant is no grant, and any other value is refused with `view call runtime.sidecar.send grant must be a non-empty setting key`.
 - F1290-23-12: The labels of the key line of the mygo project home are 11 points, as the design.
 - F1250-3-3-3: The opening mode `replace` of projectOpening is a choice of the design, and the mygo host opens a project in the window of the shown project in that mode: the window asks about the modified tabs of that project, releases it, and keeps it in the registry. The declared choices list windows, tabs and replace in design order.
 - F1250-3-3-4: The web host performs the opening mode `replace` of projectOpening: the window asks about the modified tabs of the shown project, releases it, and keeps it in the registry.

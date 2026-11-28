@@ -230,7 +230,7 @@ const CHECKS = {
   "view-events-push-refused": (observed) => assert.deepEqual(observed.errors, ["view event exposure-request: probe-surface has no ready document"]),
   // The second send has no sidecar name and is refused before the send, so the only send is the first one.
   "view-calls-sidecar-send": (observed) => assert.deepEqual(observed.sidecar, [
-    { sidecar: "fixture-sidecar", id: "probe-surface", body: { n: 1 }, cids: ["c1"], grant: false },
+    { sidecar: "fixture-sidecar", id: "probe-surface", body: { n: 1 }, cids: ["c1"] },
   ]),
 };
 
@@ -386,22 +386,34 @@ test("a change of a run state that does not change the run pushes nothing", asyn
   assert.throws(() => host.change.run("yes"), { message: "change.run requires true or false" });
 });
 
-// The grant of a sidecar send reaches the sidecar as a boolean: true when the view call carries it, and false when it carries none.
+// The grant of a sidecar send is the non-empty setting key of the folder grant (docs/spec/native-surfaces.md#view-surfaces). The view
+// answer forwards the key as it was sent, an absent grant is no grant, and a value that is not a non-empty string is refused.
 test("answerViewCall forwards the grant of a sidecar send", async () => {
   const host = createTestHost({ ...base(), sidecar: { "fixture-sidecar": () => null } });
   await answerViewCall({
-    id: 1, command: "runtime.sidecar.send", params: { id: "probe-surface", sidecar: "fixture-sidecar", body: 1, cids: [], grant: true },
+    id: 1, command: "runtime.sidecar.send", params: { id: "probe-surface", sidecar: "fixture-sidecar", body: 1, cids: [], grant: "projectAssets" },
   }, host.options);
   await host.settled();
-  assert.deepEqual(host.observed.sidecar, [{ sidecar: "fixture-sidecar", id: "probe-surface", body: 1, cids: [], grant: true }]);
+  assert.deepEqual(host.observed.sidecar, [{ sidecar: "fixture-sidecar", id: "probe-surface", body: 1, cids: [], grant: "projectAssets" }]);
 });
 
-test("answerViewCall refuses a grant of a sidecar send that is not a boolean", async () => {
+test("answerViewCall records a sidecar send without a grant as a send without a grant", async () => {
   const host = createTestHost({ ...base(), sidecar: { "fixture-sidecar": () => null } });
-  await assert.rejects(answerViewCall({
-    id: 1, command: "runtime.sidecar.send", params: { id: "probe-surface", sidecar: "fixture-sidecar", body: 1, cids: [], grant: "yes" },
-  }, host.options), { message: "view call runtime.sidecar.send grant must be a boolean" });
-  assert.deepEqual(host.observed.sidecar, []);
+  await answerViewCall({
+    id: 1, command: "runtime.sidecar.send", params: { id: "probe-surface", sidecar: "fixture-sidecar", body: 1, cids: [] },
+  }, host.options);
+  await host.settled();
+  assert.deepEqual(host.observed.sidecar, [{ sidecar: "fixture-sidecar", id: "probe-surface", body: 1, cids: [] }]);
+});
+
+test("answerViewCall refuses a grant of a sidecar send that is not a non-empty setting key", async () => {
+  for (const grant of [true, "", 1]) {
+    const host = createTestHost({ ...base(), sidecar: { "fixture-sidecar": () => null } });
+    await assert.rejects(answerViewCall({
+      id: 1, command: "runtime.sidecar.send", params: { id: "probe-surface", sidecar: "fixture-sidecar", body: 1, cids: [], grant },
+    }, host.options), { message: "view call runtime.sidecar.send grant must be a non-empty setting key" }, `grant ${JSON.stringify(grant)}`);
+    assert.deepEqual(host.observed.sidecar, [], `grant ${JSON.stringify(grant)} sends nothing`);
+  }
 });
 
 test("settled resolves after the pending fixture promise resolves", async () => {
