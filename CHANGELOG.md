@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-28
+- F1217-18-9-10: The shared primary button fills with the accent in full and draws its label and icon in the accent foreground, and the closed-hint open button is that primary button with the settings gear.
 - F1250-4-13-16: The web settings tab refuses a source entry with a member outside the form of its data component, as mygo does, and the shared source refusal cases hold one for each data component.
 - F1217-18-9-4: The name of a group card in its header is drawn in `fg2`.
 - F1316-48: The mygo workbench layout lane claims settings_segment_box_test.go, so the test inventory counts them.

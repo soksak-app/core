@@ -1352,13 +1352,18 @@ func (s *Shell) drawClosedHint(c *ui.Context) {
 	box := ui.Box(c).Absolute().Right(s.frameLength(m.spacePad)).Bottom(s.frameLength(m.spacePad) + s.statusBarHeight())
 	box.Row().AlignItems(ui.Center).Gap(s.frameLength(m.chromeGap)).Children(func() {
 		ui.Text(c, "설정이 닫혀 있다").SingleLine().FontSize(s.frameFont(s.textControl())).TextColor(s.palette.Fg2)
+		// The open button is the primary button with the gear of the design (UI.button('설정 열기',{variant:'primary', icon:'gear'})).
 		open := s.binder.Press(c, "core.settings-tab.reopen", "core.settings.open", "", nil)
-		open.Height(s.frameLength(m.spaceTabH)).PaddingX(s.frameLength(m.chromeGap)).AlignItems(ui.Center).Radius(s.radiusSmall()).
-			Border(s.palette.BorderWidth, s.palette.Edge).Label("설정 열기")
-		open.Children(func() {
-			ui.Text(c, "설정 열기").SingleLine().FontSize(s.frameFont(s.textControl())).TextColor(s.palette.Fg)
-		})
+		open.Height(s.frameLength(m.spaceTabH))
+		s.uiIconButton(c, open, s.settingsGearIcon(), "설정 열기", true)
 	})
+}
+
+// settingsGearIcon is the gear of the settings icon, the declared settings icon in the stroke of the title bar gear
+// (docs/spec/settings.md#opening-and-closing).
+func (s *Shell) settingsGearIcon() *ui.SVG {
+	paint := fmt.Sprintf(`fill="none" stroke="currentColor" stroke-width="%g"`, s.metrics.actStroke)
+	return s.declaredIcon("0 0 24 24", paint, s.options.Declared.Icons["settings"])
 }
 
 // drawSelect draws a select as wide as its longest option, and reports that the value changed.

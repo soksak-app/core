@@ -58,8 +58,7 @@ func (s *Shell) drawSettingsChip(c *ui.Context) {
 		chip.Label("설정").Children(func() {
 			// The gear is the settings icon of the title bar gear, at its size and stroke.
 			icon := s.frameLength(m.actIcon)
-			paint := fmt.Sprintf(`fill="none" stroke="currentColor" stroke-width="%g"`, m.actStroke)
-			ui.Icon(c, s.declaredIcon("0 0 24 24", paint, s.options.Declared.Icons["settings"])).Size(icon, icon).TextColor(s.palette.Fg)
+			ui.Icon(c, s.settingsGearIcon()).Size(icon, icon).TextColor(s.palette.Fg)
 			ui.Text(c, "설정").SingleLine().FontSize(size).TextColor(s.palette.Fg)
 		})
 		closing := s.binder.Press(c, "core.settings-tab.close", "core.settings.close", "", nil)

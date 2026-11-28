@@ -270,19 +270,20 @@ func (s *Shell) uiIconButton(c *ui.Context, button ui.Element, icon *ui.SVG, lab
 	if button.Hovered() || primary {
 		edge = s.palette.Rail
 	}
-	fill := s.palette.Bg
+	fill, ink := s.palette.Bg, s.palette.Fg
 	if primary {
-		fill = faded(s.palette.Rail, m.chipOnMix)
+		// The primary look of .c-btn.primary: the accent in full, and the text on the accent (acc-fg).
+		fill, ink = s.palette.Rail, s.palette.AccFg
 	}
 	button.Padding(m.fieldPadY, m.space3, m.fieldPadY, m.space3).Border(s.palette.BorderWidth, edge).Radius(s.radiusSmall()).Background(fill).
 		Label(label).Children(func() {
 		if icon == nil {
-			ui.Text(c, label).SingleLine().LineHeight(s.metrics.lineHeight).FontSize(s.textControl()).TextColor(s.palette.Fg)
+			ui.Text(c, label).SingleLine().LineHeight(s.metrics.lineHeight).FontSize(s.textControl()).TextColor(ink)
 			return
 		}
 		ui.Row(c).Gap(m.homeActsGap).AlignItems(ui.Center).Children(func() {
-			ui.Icon(c, icon).Size(m.actIcon, m.actIcon).Shrink(0).TextColor(s.palette.Fg)
-			ui.Text(c, label).SingleLine().LineHeight(s.metrics.lineHeight).FontSize(s.textControl()).TextColor(s.palette.Fg)
+			ui.Icon(c, icon).Size(m.actIcon, m.actIcon).Shrink(0).TextColor(ink)
+			ui.Text(c, label).SingleLine().LineHeight(s.metrics.lineHeight).FontSize(s.textControl()).TextColor(ink)
 		})
 	})
 }
