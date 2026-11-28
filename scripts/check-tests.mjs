@@ -19541,6 +19541,7 @@ const FEATURE_LINKS = [
       { file: "packages/workbench/test/settings-account-list.test.mjs", id: "an identifier outside the form or held by an account disables 추가 and gives its error line with the warn icon" },
       { file: "packages/workbench-mygo/tests/accounts_test.go", id: "TestTheNewAccountIdentifierShowsTheErrorOfAnIdentifierOutsideTheFormOrHeldByAnAccount" },
       { file: "packages/workbench-mygo/tests/accounts_test.go", id: "TestTheAccountCommandsRefuseWhatTheContractRefuses" },
+      { file: "packages/workbench-mygo/tests/settings_agent_accounts_test.go", id: "TestTheAccountRowDrawsItsIdentifierAtSetTextAndItsCLIAsADescription" },
     ],
     expected: "The settings account page matches the design: an account is the identifier that the person enters, with no rename, and an identifier outside the form or held by an account shows its error with the warn icon and disables 추가, on both hosts.",
     levels: ["unit"],

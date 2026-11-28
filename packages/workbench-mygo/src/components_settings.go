@@ -1512,8 +1512,10 @@ func (s *Shell) drawAccountRow(c *ui.Context, control *SettingsControl, pane set
 	row := control.account
 	s.exposedBox(c, control.Name, "", control.item()).FillWidth().Column().Gap(pane.rowGap).Role(ui.RoleGroup).Label(control.Label).Children(func() {
 		ui.Row(c).FillWidth().Wrap().Gap(pane.nameGap).AlignItems(ui.Center).Children(func() {
-			ui.Text(c, row.id).Font(s.settingsMono()).FontSize(s.textControl()).TextColor(s.palette.Fg)
-			ui.Text(c, row.kind).Font(s.settingsMono()).FontSize(s.textSmall()).TextColor(s.palette.Muted).Tooltip(accountKindTip(row))
+			// The identifier is the .acct-row text of the design: set-text in the mono font and the text color.
+			ui.Text(c, row.id).Font(s.settingsMono()).FontSize(s.settingsText("set-text")).TextColor(s.palette.Fg)
+			// The CLI is the .c-desc of the design in the mono font: set-text-help in the foreground 3 color.
+			ui.Text(c, row.kind).Font(s.settingsMono()).FontSize(s.settingsText("set-text-help")).TextColor(s.palette.Fg3).Tooltip(accountKindTip(row))
 			s.drawControl(c, row.login, pane)
 		})
 		for _, line := range row.detail {

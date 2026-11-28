@@ -37,3 +37,19 @@ func TestTheAgentPageDrawsTheAccountListOfThePluginThatDeclaresAccounts(t *testi
 		t.Fatalf("the agent page draws the plugin head %d times; the texts are %q", heads, f.tester.Texts())
 	}
 }
+
+// The account row draws its identifier at set-text (12.5 points, the .acct-row of the design) and its CLI at set-text-help (11.5 points,
+// the .c-desc of the design), both in the mono font (docs/spec/settings.md#plugin-page).
+func TestTheAccountRowDrawsItsIdentifierAtSetTextAndItsCLIAsADescription(t *testing.T) {
+	host := &accountsHost{runs: []accountAnswer{{stdout: loggedIn}}}
+	f := accountsShell(t, host, []map[string]any{{"id": "work", "kind": "claude"}})
+	f.click("core.chrome.settings", "")
+	f.run("core.settings-tab.nav", map[string]any{"page": "agents"})
+	f.settle()
+	if sizes := textSizesOf(f.tester.ElementTree(), "work"); len(sizes) != 1 || sizes[0] != 12.5 {
+		t.Errorf("the identifier work of the account row is drawn at %v points, want once at set-text, 12.5", sizes)
+	}
+	if sizes := textSizesOf(f.tester.ElementTree(), "claude"); len(sizes) != 1 || sizes[0] != 11.5 {
+		t.Errorf("the CLI claude of the account row is drawn at %v points, want once at set-text-help, 11.5", sizes)
+	}
+}
