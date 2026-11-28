@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-28
+- F1404-1-3-2: The case `overlay-none` holds no filter again, and `plane-sidebar-head` selects its own case `plane-sidebar-head`, which records the `notificationState` call of the plane.
 - F1404-1-5: The page-wire case `card-notice-tab-name` records the five clock samples and the page batch of the notice, so its page log relay has no refused batch.
 - F1404-1-3-1: The cases `settings-plugin-preview` and `settings-menu-count-folders` record `notificationState` in its order with no filter, and the browse tests `settings-browse-declared`, `settings-browse-maker-search` and `settings-browse-maker-segment` select their own case `settings-browse-preview`, whose page reads the plugin state first. `settings-browse-declared` gives jsdom a `scrollIntoView` for the Select list.
 - F1404-1-7: The cases `library-plugins-installed-needs` and `library-plugins-list` hold the log clock calls and the log batch with the held plugin errors that the page sends, recorded through the recorder.

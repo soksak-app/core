@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-28
+- F1404-1-3-2: case `overlay-none`이 다시 filter를 갖지 않고, `plane-sidebar-head`는 plane의 `notificationState` 호출을 기록한 자기 case `plane-sidebar-head`를 선택한다.
 - F1404-1-5: page-wire case `card-notice-tab-name`이 clock 표본 다섯 개와 notice의 page batch를 기록해, 그 page log relay에 거부된 batch가 없다.
 - F1404-1-3-1: case `settings-plugin-preview`와 `settings-menu-count-folders`가 filter 없이 `notificationState`를 그 순서대로 기록하고, browse 검사 `settings-browse-declared`, `settings-browse-maker-search`, `settings-browse-maker-segment`는 page가 plugin state를 먼저 읽는 자기 case `settings-browse-preview`를 선택한다. `settings-browse-declared`는 Select 목록을 위해 jsdom에 `scrollIntoView`를 준다.
 - F1404-1-7: case `library-plugins-installed-needs`와 `library-plugins-list`가 page가 보내는 log clock 호출과 held plugin 오류를 가진 log batch를 recorder로 기록해 가진다.

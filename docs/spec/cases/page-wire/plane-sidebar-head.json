@@ -1,0 +1,22 @@
+{
+  "name": "plane-sidebar-head",
+  "description": "The plane starts with the sidebar head of the environment and reads the notification state of the host when it loads.",
+  "replay": false,
+  "reason": "The producer runs only the calls log and workspace (docs/spec/cases/page-wire/README.md#producer-runs), and this case holds the call notificationState.",
+  "variables": {},
+  "steps": [
+    {
+      "call": {
+        "name": "notificationState"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "authorization": "notDetermined",
+          "error": null
+        }
+      }
+    }
+  ]
+}
