@@ -651,7 +651,8 @@ func (s *Shell) controlScope(key string) string {
 }
 
 func (b *settingsBuilder) resetButton(key, label string) *SettingsControl {
-	return b.small("reset:"+key, "core.settings-tab.reset", label, "core.settings.reset", map[string]any{"keys": []string{key}})
+	// A reset names the project scope, the only scope that holds an override (docs/spec/settings.md#reset-of-project-values).
+	return b.small("reset:"+key, "core.settings-tab.reset", label, "core.settings.reset", map[string]any{"keys": []string{key}, "scope": "project"})
 }
 
 // setting is the command of a control of the setting key: core.settings.change, or core.settings.link for a link key of the

@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-28
+- F1217-17-11-2: The titled reset of a project override sends the project scope with its key in mygo.
 - F1316-43: The feature links of F949 and F955 name components.go for the divider symbols that F1290-24-5 moved.
 - F1333-1: The comments of the mygo workbench name the visible objects of the settings tab by element, command, key or specification anchor in English.
 

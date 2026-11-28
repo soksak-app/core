@@ -147,3 +147,26 @@ func TestTheAgentsPageShowsTheGlobalBadgeWhileAProjectIsSelected(t *testing.T) {
 		t.Fatal("the agents page shows no badge 전역 전용")
 	}
 }
+
+// The titled reset of an override runs core.settings.reset with its key and the project scope, the form of the command that
+// docs/spec/settings.md#scope-of-a-control states as {keys, scope}.
+func TestTheTitledResetOfAnOverrideRunsTheProjectScope(t *testing.T) {
+	f := openedShell(t)
+	f.click("core.chrome.settings", "")
+	f.run("core.settings.set", map[string]any{"patch": map[string]any{"top": true}, "scope": "project"})
+	f.run("core.settings-tab.nav", map[string]any{"page": "workspace"})
+	f.run("core.settings-tab.scope", map[string]any{"scope": "project"})
+	for _, control := range f.modal().Controls {
+		if control.Name != "core.settings-tab.reset" || !strings.HasSuffix(control.Label, " 전역 값으로 되돌리기") {
+			continue
+		}
+		if control.Command == nil {
+			t.Fatalf("the titled reset %q has no command", control.Label)
+		}
+		if got := control.Command.Params["scope"]; got != "project" {
+			t.Fatalf("the titled reset %q runs %s with scope %v, want project", control.Label, control.Command.Name, got)
+		}
+		return
+	}
+	t.Fatalf("the project tab has no titled reset")
+}
