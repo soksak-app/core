@@ -336,7 +336,7 @@ DOM-write 수정 뒤 cohort에서 Terminal source interval은 Wails/Tauri 174/66
   - [-] F1239-8 — Closed: component set은 F1250 unit 3(web renderer)의 component set으로 옮겼다. nav 부분은 F1239-7이 했다.
     - [~] F1239-8-1 — P1, F1239-8의 일부: Button component는 web과 mygo에서 한 번 만들며, 설정 디자인 reference의 크기를 쓰고, 이를 쓰는 모든 설정은 이를 통해 그린다. 완료: mygo의 목록 재설정과 행 재설정 버튼은 작은 Button(24 px)이며 디자인의 sm과 웹 host와 같다. Red: TestTheResetButtonOfTheWorkspaceListIsASmallButton이 27.2 pt를 찾았다(기대 24). Green: 그 테스트와 Button, Reset, Override 테스트가 통과한다. 남은 것: 일반 Button이 mygo에서 27.2 pt로 재지며 field-h 28px과 다르다. 원인은 아직 추적하지 않았다.
     - [ ] F1239-8-2 — P1, F1239-8의 일부: Toggle component는 web과 mygo에서 한 번 만들며, 설정 디자인 reference의 크기를 쓰고, 이를 쓰는 모든 설정은 이를 통해 그린다.
-    - [ ] F1239-8-3 — P1, F1239-8의 일부: Segmented component는 web과 mygo에서 한 번 만들며, 설정 디자인 reference의 크기를 쓰고, 이를 쓰는 모든 설정은 이를 통해 그린다.
+    - [~] F1239-8-3 — P1, F1239-8의 일부: Segmented component는 web과 mygo에서 한 번 만들며, 설정 디자인 reference의 크기를 쓰고, 이를 쓰는 모든 설정은 이를 통해 그린다. 확인: mygo 설정 범위 Segmented의 상자는 28 pt이며 field-h와 같다(TestTheScopeSegmentedIsTheFieldHeight, 첫 실행에서 통과한 보호 테스트다. 크기 차이가 없어 Red는 없다). 세그먼트의 글자 크기, 굵기, 간격, 모서리는 선언 토큰과 같다. 남은 것: 디자인의 상자 색 bg3과 line2가 두 host의 bg와 edge와 같은지 settings.css의 색 대응표로 확인한다.
     - [ ] F1239-8-4 — P1, F1239-8의 일부: Select component는 web과 mygo에서 한 번 만들며, 설정 디자인 reference의 크기를 쓰고, 이를 쓰는 모든 설정은 이를 통해 그린다.
     - [ ] F1239-8-5 — P1, F1239-8의 일부: Text component는 web과 mygo에서 한 번 만들며, 설정 디자인 reference의 크기를 쓰고, 이를 쓰는 모든 설정은 이를 통해 그린다.
     - [ ] F1239-8-6 — P1, F1239-8의 일부: Number component는 web과 mygo에서 한 번 만들며, 설정 디자인 reference의 크기를 쓰고, 이를 쓰는 모든 설정은 이를 통해 그린다.
