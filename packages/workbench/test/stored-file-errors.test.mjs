@@ -17,10 +17,13 @@ test("a snapshot lists the error of a refused projects.json and of a refused set
     ["p: bad", "s: settings.json: format must be 1"]);
 });
 
-test("the start document shows the errors of the refused stored files before the page draws", { timeout: 1000 }, () => {
-  assert.match(html, /for \(const text of storedFileErrors\(start\.workspace\)\) showError\(text\);/);
-  assert.ok(html.indexOf("installExposure(exposureFile);") < html.indexOf("storedFileErrors(start.workspace)"),
-    "the start document displays errors before the toast command is declared");
+test("the start shows the errors of the refused stored files through the window display before the settings connect", { timeout: 1000 }, () => {
+  const pageStart = readFileSync(new URL("../page-start.js", import.meta.url), "utf8");
+  assert.match(pageStart, /await startRead\.then\(\(snapshot\) => \{ for \(const text of storedFileErrors\(snapshot\)\) showError\(text\); \}\);/);
+  assert.ok(pageStart.indexOf("storedFileErrors(snapshot)") < pageStart.indexOf("await connectSettings(storage, startRead)"),
+    "the start connects the settings before it shows the errors of the refused files");
+  assert.match(html, /startPageStores\(storage, projects, \{ showError,/);
+  assert.ok(!html.includes("storedFileErrors(start.workspace)"), "the start document still shows the errors itself");
 });
 
 test("the actual start document shows and exposes a dismissible failed workspace toast before the project home starts", async (t) => {
