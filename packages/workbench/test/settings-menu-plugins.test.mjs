@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { selectPageWire } from "@soksak/runtime";
-import { appUpdateState, installDb } from "./support/plugin-catalog.mjs";
+import { appUpdateState, installDb, pluginsStateSequence, sidecarsOutdated } from "./support/plugin-catalog.mjs";
 
 // The case is selected before the settings modules are imported, because the plugin state reads the host when it is imported.
 const wire = selectPageWire("library-plugins-list-settings-menu-plugins");
@@ -13,6 +13,8 @@ const { pluginOperations, appUpdate } = await import("../installed-plugins.js");
 // The install and the update state of the plugin page are declared by the catalog module (support/plugin-catalog.mjs).
 wire.declareReply("pluginsRun:install", installDb);
 wire.declareReply("appUpdateState", appUpdateState);
+wire.declareReply("pluginsState", pluginsStateSequence);
+wire.declareReply("sidecarsOutdated", sidecarsOutdated);
 const installing = pluginOperations.run("install", "db");
 wire.release();
 await installing;
