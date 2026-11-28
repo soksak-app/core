@@ -68,6 +68,7 @@ export function selectPageWire(name) {
     declareNextSnapshotReply: wire.declareNextSnapshotReply,
     calls: wire.calls,
     unsubscribed: wire.unsubscribed,
+    markStart: wire.markStart,
     release: wire.release,
     change: wire.change,
     close: wire.close,
