@@ -22,3 +22,10 @@ test("a query of a maker finds the catalog plugin of that maker", async () => {
   const page = document.querySelector('#settingsTab [data-expose="core.settings-tab.pane"]')?.textContent ?? "";
   assert.match(page, /패드/, "the query soksak does not find the plugin 패드 whose maker is soksak");
 });
+
+test("a query of a package name finds the catalog plugin of that package", async () => {
+  await ctx.run("core.settings-tab.browse", { query: "@x/ghost", hideInstalled: false });
+  const page = document.querySelector('#settingsTab [data-expose="core.settings-tab.pane"]')?.textContent ?? "";
+  assert.match(page, /고스트/, "the query @x/ghost, the package of 고스트, does not find 고스트");
+  assert.doesNotMatch(page, /패드/, "the query @x/ghost finds 패드, whose package is @x/pad");
+});

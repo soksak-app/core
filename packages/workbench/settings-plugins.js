@@ -285,7 +285,7 @@ export function browsePage() {
   const matched = all.filter((row) => (!hide || row.installed === null)
     && (maker === "all" || (maker === "official") === (row.maker === "soksak"))
     // default: a row field without text contributes no text to the search.
-    && (query === "" || [row.name, row.id, row.description, row.maker].some((text) => String(text ?? "").toLowerCase().includes(query))));
+    && (query === "" || [row.name, row.id, row.package, row.description, row.maker].some((text) => String(text ?? "").toLowerCase().includes(query))));
   const shown = matched.slice(0, state.browse.shown);
   const items = shown.map((row) => browseRow(row));
   if (shown.length === 0) items.push(caption("맞는 플러그인이 없다."));

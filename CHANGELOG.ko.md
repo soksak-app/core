@@ -165,6 +165,7 @@
 - F1250-4-13-5: 그리지 않는 component의 거부를 확인하는 mygo test가 Badge 대신 Folder를 가리킨다. Badge는 이제 그려진다.
 - F1290-23-2: 선언 검사가 `--font-mono`의 출처를 찾는다. `themeTokens`가 선언된 고정폭 글꼴에서 설정하므로, 검사가 stylesheet의 custom property를 통과시킨다.
 - F1217-17-10-11: 설정 찾기 칸이 core.settings-tab.find.focus의 key인 ⌘F를 두 host에서 hint로 보인다.
+- F1217-17-10-12: 찾아보기 검색이 두 host에서 카탈로그 플러그인의 패키지 이름도 맞춘다.
 - F1217-17-24-4: mygo 창 snapshot은 요소 항목마다 disabled를 보고한다. 값은 fork v0.7.4-244-g4abb83d-soksak.20이 보고하는 요소의 disabled 상태다.
 - F1217-9-1-2: web 페이지와 mygo workbench에서 설치된 plugin의 menu item이 plugin 상태의 folder 수를 보인다.
 - F1250-3-1: 진단 페이지는 메뉴 항목과 섹션을 web과 mygo에서 `settingsPages`로 얻으며, `rows.pages`에는 더 이상 없다.

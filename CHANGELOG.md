@@ -165,6 +165,7 @@
 - F1250-4-13-5: the mygo test of the refusal of an undrawn component names Folder, because Badge is drawn.
 - F1290-23-2: The declaration check finds the source of `--font-mono`, which `themeTokens` sets from the declared mono font, so the check passes the stylesheets' custom properties.
 - F1217-17-10-11: The settings find field shows ⌘F, the key of core.settings-tab.find.focus, as its hint on both hosts.
+- F1217-17-10-12: The Browse search matches the package name of a catalog plugin on both hosts.
 - F1217-17-24-4: The mygo window snapshot reports disabled for each element item, from the disabled state that the fork reports at v0.7.4-244-g4abb83d-soksak.20.
 - F1217-9-1-2: The menu item of the installed plugins shows the folder count of the plugin state on the web page and in the mygo workbench.
 - F1250-3-1: The diagnostics page takes its menu entry and its sections from `settingsPages` on web and mygo, and `rows.pages` no longer lists it.

@@ -319,6 +319,15 @@ func TestTheBrowseSearchKeepsTheMatchingPlugins(t *testing.T) {
 	}
 }
 
+// The search core.settings-tab.browse-search also keeps the catalog plugin whose package name contains the text (docs/spec/settings.md#browse).
+func TestTheBrowseSearchKeepsThePluginWhosePackageMatches(t *testing.T) {
+	f := browseFixtureWithUpdates(t, map[string]string{"zzz": "soksak", "aaa": "community", "mmm": "community"}, map[string]string{}, "zzz")
+	f.run("core.settings-tab.browse", map[string]string{"query": "@x/mmm"})
+	if want := []string{"mmm"}; !slices.Equal(f.tabStatus().Listed, want) {
+		t.Fatalf("the search for the package @x/mmm lists %v, want %v", f.tabStatus().Listed, want)
+	}
+}
+
 // The page shows 30 rows at once and the button of the next rows adds the rows that are left (docs/spec/settings.md#plugins).
 func TestTheBrowsePageShowsThirtyRowsAndMoreOfThem(t *testing.T) {
 	var catalog []string

@@ -306,7 +306,7 @@ The card is one line of two parts: the title and its text on the left, and the b
 
 The page 찾아보기 has the title `플러그인 찾아보기` and the description `카탈로그 <N>개. 분류를 고르고, 하나를 누르면 설치 전에 자세히 본다.` It has no scope control.
 
-- The Search ([controls](#controls)), placeholder `이름, 기능, 만든 이로 찾기`, runs `core.settings-tab.browse {query}`. It matches the name, the id, the description and the maker of a catalog plugin.
+- The Search ([controls](#controls)), placeholder `이름, 기능, 만든 이로 찾기`, runs `core.settings-tab.browse {query}`. It matches the name, the id, the package, the description and the maker of a catalog plugin.
 - The segment with the choices `모두`, `공식` and `커뮤니티` (element `core.settings-tab.browse-maker`) runs `core.settings-tab.browse {maker}` with `all`, `official` or `community`. `official` is a catalog plugin whose maker is `soksak`; `community` is every other one.
 - The switch `설치한 것 숨기기` (off by default) runs `core.settings-tab.browse {hideInstalled}`.
 - The count line shows `<N>개` and, while a query or the switch filters the list, `<shown> / <N>개`.

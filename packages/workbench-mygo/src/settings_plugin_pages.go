@@ -516,9 +516,12 @@ func browseMakerMatches(choice string, row PluginRow) bool {
 	}
 }
 
-// catalogQueryMatches reports whether a catalog row matches the lower-cased search text: its name, its id, its description or its maker.
+// catalogQueryMatches reports whether a catalog row matches the lower-cased search text: its name, its id, its package, its description or its maker.
 func catalogQueryMatches(row PluginRow, query string) bool {
 	texts := []string{row.Name, row.ID, row.Description}
+	if row.Package != nil {
+		texts = append(texts, *row.Package)
+	}
 	if row.Maker != nil {
 		texts = append(texts, *row.Maker)
 	}
