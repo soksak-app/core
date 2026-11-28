@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1493: The windowed child accepts a `notice <json>` line and emits the notice to the page window as an event, so a window case with a notice step no longer ends the child. The page receipt and the listen steps are not yet matched.
 - F1484: A page-wire recording answers appearance with the host variable appearance and tabState from the puts of its own recording, and a tabStatePut with the host variable tab-bytes, so the recorder no longer refuses a put.
 - F1497: The page-wire error text of a case names the config folder as a variable inside the text, and the rest of the text is compared. A text that is only a variable is refused when the window matcher is built, so no error matches any text; the window case window-command-toggle names `$temp-dir/plugins/registry.json does not exist; run sok registry use <index.json>`.
 - F1368-2-1-1: The specification counts the page-wire commands of a surface webview as 22, the number of `SURFACE_COMMANDS` and of the runtime wire, in English and Korean.

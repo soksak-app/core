@@ -665,6 +665,19 @@ const FEATURE_LINKS = [
     levels: ["application"],
   },
   {
+    id: "F1493",
+    implementation: [
+      { file: "apps/wailsv3/tests/page_window_test.go", symbol: "func parseNoticeLine(" },
+      { file: "apps/wailsv3/tests/page_window_test.go", symbol: "func runNotice(" },
+    ],
+    tests: [
+      { file: "apps/wailsv3/tests/page_window_test.go", id: "TestTheWindowedChildDeliversANoticeBeforeItsCommand" },
+      { file: "apps/wailsv3/tests/window_case_test.go", id: "TestTheWindowCaseRunsItsCommands" },
+    ],
+    expected: "The windowed child emits each notice line to the page window and keeps reading the next line.",
+    levels: ["application"],
+  },
+  {
     id: "F1497",
     implementation: [
       { file: "packages/host/go/tests/pagewire/matcher.go", symbol: "func errorDifference(" },

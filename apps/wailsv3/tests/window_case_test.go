@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -13,6 +14,45 @@ import (
 
 // windowCaseQuietLimit is the time after the last step of a window case in which a call that the case does not record still fails it.
 const windowCaseQuietLimit = time.Second
+
+// windowCaseInput is one line that the runner writes to the child, and the index of the step before which it is written.
+type windowCaseInput struct {
+	before int
+	line   string
+}
+
+// windowCaseInputs returns the notice steps and the commands of the case as lines of the child, in the order of their steps. A notice
+// is written at its step index and a command at its Before index; the lines of equal index keep the order of the case.
+func windowCaseInputs(t *testing.T, kase pagewire.Case) []windowCaseInput {
+	var inputs []windowCaseInput
+	for i, step := range kase.Steps {
+		if step.Notice == nil {
+			continue
+		}
+		notice := map[string]any{"event": step.Notice.Event}
+		if len(step.Notice.Payload) > 0 {
+			notice["payload"] = step.Notice.Payload
+		}
+		line, err := json.Marshal(notice)
+		if err != nil {
+			t.Fatal(err)
+		}
+		inputs = append(inputs, windowCaseInput{before: i, line: "notice " + string(line)})
+	}
+	for _, command := range kase.Commands {
+		params := command.Params
+		if len(params) == 0 {
+			params = json.RawMessage("{}")
+		}
+		line, err := json.Marshal(map[string]any{"name": command.Name, "params": params})
+		if err != nil {
+			t.Fatal(err)
+		}
+		inputs = append(inputs, windowCaseInput{before: command.Before, line: "command " + string(line)})
+	}
+	slices.SortStableFunc(inputs, func(a, b windowCaseInput) int { return a.before - b.before })
+	return inputs
+}
 
 // TestTheWindowCaseRunsItsCommands replays the window case window-command-toggle of the page-wire cases on the windowed child. Each call
 // line of the page is matched with the case by identity (docs/spec/cases/page-wire/README.md#producer-runs), and each command of the case
@@ -27,18 +67,10 @@ func TestTheWindowCaseRunsItsCommands(t *testing.T) {
 		t.Fatal(err)
 	}
 	input, lines := startWindowedChild(t)
-	pending := append([]pagewire.Command(nil), kase.Commands...)
+	pending := windowCaseInputs(t, kase)
 	sendCommands := func() {
-		for len(pending) > 0 && matcher.Ready(pending[0].Before) {
-			params := pending[0].Params
-			if len(params) == 0 {
-				params = json.RawMessage("{}")
-			}
-			line, err := json.Marshal(map[string]any{"name": pending[0].Name, "params": params})
-			if err != nil {
-				t.Fatal(err)
-			}
-			if _, err := fmt.Fprintf(input, "command %s\n", line); err != nil {
+		for len(pending) > 0 && matcher.Ready(pending[0].before) {
+			if _, err := fmt.Fprintf(input, "%s\n", pending[0].line); err != nil {
 				t.Fatal(err)
 			}
 			pending = pending[1:]

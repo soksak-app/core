@@ -107,7 +107,19 @@ func runWindowedChild() {
 func readCommands(input io.Reader) {
 	scanner := bufio.NewScanner(input)
 	for scanner.Scan() {
-		name, params, err := parseCommandLine(scanner.Text())
+		line := scanner.Text()
+		if strings.HasPrefix(line, "notice ") {
+			event, payload, err := parseNoticeLine(line)
+			if err != nil {
+				fmt.Fprintln(os.Stderr, err)
+				os.Exit(2)
+			}
+			if err := runNotice(event, payload); err != nil {
+				fmt.Fprintln(os.Stderr, err)
+			}
+			continue
+		}
+		name, params, err := parseCommandLine(line)
 		if err != nil {
 			fmt.Fprintln(os.Stderr, err)
 			os.Exit(2)
@@ -154,6 +166,55 @@ func runCommand(name string, params json.RawMessage) error {
 	}
 	if _, err := adapter.RunPageCommand(context.Background(), windows[0].Name(), name, params); err != nil {
 		return fmt.Errorf("the command %s failed: %w", name, err)
+	}
+	return nil
+}
+
+// parseNoticeLine decodes a line `notice <json>` of the child into the event of the notice and its payload. The payload is empty when the
+// line has no payload field, and the notice then has no argument.
+func parseNoticeLine(line string) (string, json.RawMessage, error) {
+	rest, ok := strings.CutPrefix(line, "notice ")
+	if !ok {
+		return "", nil, fmt.Errorf("the line of the child is %q, want a notice line", line)
+	}
+	var notice struct {
+		Event   string          `json:"event"`
+		Payload json.RawMessage `json:"payload"`
+	}
+	if err := json.Unmarshal([]byte(rest), &notice); err != nil {
+		return "", nil, fmt.Errorf("decode the notice line %q: %w", line, err)
+	}
+	if notice.Event == "" {
+		return "", nil, fmt.Errorf("the notice line %q has no event", line)
+	}
+	return notice.Event, notice.Payload, nil
+}
+
+// runNotice emits the notice to the listeners of the page of the first window: the page receives it as an event, with the payload as its
+// single argument when the notice has a payload. A notice that a listener cancels is an error.
+func runNotice(event string, payload json.RawMessage) error {
+	windows := application.Get().Window.GetAll()
+	if len(windows) == 0 {
+		return fmt.Errorf("the notice %s has no window to reach", event)
+	}
+	emitter, ok := windows[0].(interface {
+		EmitEvent(name string, data ...any) bool
+	})
+	if !ok {
+		return fmt.Errorf("the window %s cannot emit the notice %s", windows[0].Name(), event)
+	}
+	var cancelled bool
+	if len(payload) == 0 {
+		cancelled = emitter.EmitEvent(event)
+	} else {
+		var value any
+		if err := json.Unmarshal(payload, &value); err != nil {
+			return fmt.Errorf("decode the payload of the notice %s: %w", event, err)
+		}
+		cancelled = emitter.EmitEvent(event, value)
+	}
+	if cancelled {
+		return fmt.Errorf("the notice %s was cancelled", event)
 	}
 	return nil
 }
