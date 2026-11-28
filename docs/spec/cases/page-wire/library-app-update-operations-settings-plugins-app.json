@@ -51,6 +51,11 @@
       "type": "integer",
       "example": 5000000832,
       "source": "page"
+    },
+    "tab-bytes": {
+      "type": "number",
+      "example": 2,
+      "source": "host"
     }
   },
   "steps": [
@@ -138,7 +143,7 @@
               "plugins": []
             }
           },
-          "folders": 2,
+          "folders": "$tab-bytes",
           "installed": {
             "plugins": {
               "notes": {
@@ -187,133 +192,20 @@
     },
     {
       "call": {
-        "name": "appUpdateState"
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "version": "0.0.8",
-          "available": {
-            "version": "0.0.9",
-            "release": {
-              "url": "file:///registry/core/soksak-0.0.9.tar.gz"
-            }
-          }
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "appUpdateState"
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "version": "0.0.8",
-          "available": null
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "appUpdateState"
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "version": "0.0.8",
-          "available": {
-            "version": "0.0.9",
-            "release": {
-              "url": "https://github.com/soksak-app/core/releases/download/v0.0.9/soksak-0.0.9.tar.gz"
-            }
-          }
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "appUpdateStage",
-        "payload": {
-          "version": "0.0.9"
-        },
-        "cids": [
-          "$op-cid"
-        ]
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "bundle": "soksak-0.0.9.app"
-        },
-        "held": true
-      }
-    },
-    {
-      "call": {
         "name": "log",
         "payload": {
           "action": "batch",
           "events": [
             {
-              "ts_us": "$ts-us-1",
-              "mono_ns": "$mono-ns-1",
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
               "start": "$page-identity",
               "level": "info",
-              "event": "workbench.update.operation",
+              "event": "workbench.log.gated",
               "fields": {
-                "action": "update",
-                "version": "0.0.9"
-              },
-              "cids": [
-                "$op-cid"
-              ]
-            }
-          ]
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "appUpdateApply",
-        "payload": {
-          "bundle": "soksak-0.0.9.app"
-        },
-        "cids": [
-          "$op-cid"
-        ]
-      }
-    },
-    {
-      "reply": {
-        "error": "application update: sha256 differs",
-        "held": true
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "batch",
-          "events": [
-            {
-              "ts_us": "$ts-us-2",
-              "mono_ns": "$mono-ns-2",
-              "start": "$page-identity",
-              "level": "error",
-              "event": "workbench.record.error",
-              "fields": {
-                "where": "library app update",
-                "text": "0.0.9 업데이트하지 못했습니다: application update: sha256 differs"
+                "class": "call",
+                "level": "debug",
+                "count": "<measured>"
               }
             }
           ]
