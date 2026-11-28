@@ -644,6 +644,17 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1427",
+    implementation: [
+      { file: "packages/plugin-api/test/view-host.test.mjs", symbol: "const WORKBENCH_LISTENS = new Set(" },
+    ],
+    tests: [
+      { file: "packages/plugin-api/test/view-host.test.mjs", id: "the page-wire case ${name} replays through answerViewCall" },
+    ],
+    expected: "The view replay skips the listen steps that the workbench page registers for itself, appearance and view-call, so a case that records the settings start replays through the plugin gate.",
+    levels: ["unit"],
+  },
+  {
     id: "F1412",
     implementation: [
       { file: "packages/workbench/performance.js", symbol: "const tracer = createTracer(" },

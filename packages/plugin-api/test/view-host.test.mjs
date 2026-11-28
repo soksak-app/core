@@ -4,7 +4,8 @@
 // case drive the host: a view-call notice starts answerViewCall of the view that it names, a cancel notice cancels it, a listen step
 // registers the subscription of the page, a change step sets a state of the window through the change methods of the host, and any other
 // notice is delivered to the subscriptions as a host event. The host calls that the page makes for the workbench (workspace, exposureForward,
-// the log, the window) are not compared.
+// the log, the window) are not compared, and neither are the listen steps of the events that the workbench page registers for itself
+// (WORKBENCH_LISTENS).
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import test from "node:test";
@@ -12,6 +13,11 @@ import { answerViewCall } from "../view-answer.js";
 import { createTestHost } from "../view-host.js";
 
 const CASES = new URL("../../../docs/spec/cases/page-wire/", import.meta.url);
+
+// The events that the workbench page registers with host.on for itself, not for a view: appearance, the settings read of the system
+// appearance (packages/workbench/settings.js, core.appearance), and view-call, the route of the view calls (packages/workbench/surface-modules.js).
+// A view subscribes only to the events of PLUGIN_NATIVE_EVENTS and to sidecar-failure, so these listen steps are not played to the view.
+const WORKBENCH_LISTENS = new Set(["appearance", "view-call"]);
 
 const START_PROJECT = { id: "p1", root: "/projects/p1" };
 // The shortcut rows of the workbench that the view reads. The page-wire case declares them as the reply of its read (the rows of the
@@ -303,6 +309,7 @@ async function replay(name) {
     } else if ("listen" in step) {
       const { event } = step.listen;
       const { options } = first;
+      if (WORKBENCH_LISTENS.has(event)) continue;
       if (event === "sidecar-failure") await options.runtime.subscribe.sidecarFailure(options.surface);
       else await options.runtime.subscribe.native(event);
     } else if ("close" in step) {

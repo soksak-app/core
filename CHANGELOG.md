@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-28
+- F1427: The view replay of the page-wire cases skips the listen steps of `appearance` and `view-call`, which the workbench page registers for itself, so `view-events-settings` replays through the plugin gate.
 - F1217-18-9-17-2: The body text of an error toast is drawn in fg, as the design's `.c-toast` draws its text.
 - F1217-18-9-5: The close mark of an error toast is tested by a pixel Red on the pre-change glyph: no fg2 pixel at rest.
 - F1403-7: The settings declarations state the choices of a core setting: the values its store accepts, with a declared label for each; `language` takes `auto` and the menu languages of `workbench.json`.
