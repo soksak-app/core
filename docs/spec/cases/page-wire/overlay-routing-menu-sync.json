@@ -7,11 +7,83 @@
     "menu-rect": { "type": "object", "example": { "x": 12.5, "y": 24.5, "w": 160.5, "h": 90.5 } }
   },
   "steps": [
-    { "call": { "name": "overlayShow", "payload": { "id": "menu", "title": "Menu", "rect": { "x": 12.5, "y": 24.25, "w": 160.5, "h": 90.75 }, "mode": "menu", "card": { "x": 0, "y": 0, "w": 160.5, "h": 90.75 }, "className": "", "html": "", "css": "", "border": "rgb(7, 8, 9)", "radius": 4 } } },
-    { "reply": { "result": "$menu-rect" } },
-    { "call": { "name": "syncSurfaces", "payload": { "settled": true, "overlays": [{ "x": 12.5, "y": 24.25, "w": 160.5, "h": 90.75, "cut": false }], "surfaces": [], "declarations": [] } } },
-    { "reply": { "result": { "placements": [], "chrome": { "controls": { "x": 13, "y": 13, "w": 54, "h": 14 }, "row": 40 } } } },
-    { "call": { "name": "overlayHide", "payload": "menu" } },
-    { "reply": { "result": null } }
+    {
+      "call": {
+        "name": "overlayShow",
+        "payload": {
+          "id": "menu",
+          "title": "Menu",
+          "rect": {
+            "x": 12.5,
+            "y": 24.25,
+            "w": 160.5,
+            "h": 90.75
+          },
+          "mode": "menu",
+          "card": {
+            "x": 0,
+            "y": 0,
+            "w": 160.5,
+            "h": 90.75
+          },
+          "className": "",
+          "html": "",
+          "css": "",
+          "border": "rgb(7, 8, 9)",
+          "radius": 4
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": "$menu-rect"
+      }
+    },
+    {
+      "call": {
+        "name": "syncSurfaces",
+        "payload": {
+          "settled": true,
+          "overlays": [
+            {
+              "x": 12.5,
+              "y": 24.25,
+              "w": 160.5,
+              "h": 90.75,
+              "cut": false
+            }
+          ],
+          "surfaces": [],
+          "declarations": []
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "placements": [],
+          "chrome": {
+            "controls": {
+              "x": 13,
+              "y": 13,
+              "w": 54,
+              "h": 14
+            },
+            "row": 40
+          }
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "overlayHide",
+        "payload": "menu"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    }
   ]
 }

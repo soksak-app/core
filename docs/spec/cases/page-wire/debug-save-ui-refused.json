@@ -130,31 +130,6 @@
     },
     {
       "call": {
-        "name": "debugRecord",
-        "payload": {
-          "workbench": []
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "path": "logs/state-1.json"
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "debugFiles"
-      }
-    },
-    {
-      "reply": {
-        "result": []
-      }
-    },
-    {
-      "call": {
         "name": "overlayUpdate",
         "payload": {
           "id": "debug",
@@ -180,32 +155,27 @@
     },
     {
       "call": {
-        "name": "overlayPlace",
+        "name": "debugRecord",
         "payload": {
-          "id": "debug",
-          "rect": {
-            "x": 0,
-            "y": 0,
-            "w": 1024,
-            "h": 768
-          },
-          "card": {
-            "x": 0,
-            "y": 0,
-            "w": 0,
-            "h": 0
-          }
+          "workbench": []
         }
       }
     },
     {
       "reply": {
         "result": {
-          "x": 0,
-          "y": 0,
-          "w": 1024,
-          "h": 768
+          "path": "logs/state-1.json"
         }
+      }
+    },
+    {
+      "call": {
+        "name": "debugFiles"
+      }
+    },
+    {
+      "reply": {
+        "result": []
       }
     },
     {
@@ -240,14 +210,31 @@
     },
     {
       "call": {
-        "name": "debugSaveAll"
+        "name": "overlayPlace",
+        "payload": {
+          "id": "debug",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 1024,
+            "h": 768
+          },
+          "card": {
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          }
+        }
       }
     },
     {
       "reply": {
         "result": {
-          "saved": "/d/soksak.tar.gz",
-          "total": 3000
+          "x": 0,
+          "y": 0,
+          "w": 1024,
+          "h": 768
         }
       }
     },
@@ -278,33 +265,14 @@
     },
     {
       "call": {
-        "name": "log",
-        "payload": {
-          "action": "clock"
-        }
+        "name": "debugSaveAll"
       }
     },
     {
       "reply": {
         "result": {
-          "ts_us": "$clock-ts-us-1",
-          "mono_ns": "$clock-mono-ns-1"
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "clock"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "ts_us": "$clock-ts-us-2",
-          "mono_ns": "$clock-mono-ns-2"
+          "saved": "/d/soksak.tar.gz",
+          "total": 3000
         }
       }
     },
@@ -349,40 +317,40 @@
     {
       "reply": {
         "result": {
+          "ts_us": "$clock-ts-us-2",
+          "mono_ns": "$clock-mono-ns-2"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "clock"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "ts_us": 1791000000000456,
+          "mono_ns": 5000000789
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "clock"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
           "ts_us": "$clock-ts-us-3",
           "mono_ns": "$clock-mono-ns-3"
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "clock"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "ts_us": "$clock-ts-us-4",
-          "mono_ns": "$clock-mono-ns-4"
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "clock"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "ts_us": "$clock-ts-us-5",
-          "mono_ns": "$clock-mono-ns-5"
         }
       }
     },
@@ -409,6 +377,38 @@
     {
       "reply": {
         "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "clock"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "ts_us": "$clock-ts-us-5",
+          "mono_ns": "$clock-mono-ns-5"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "clock"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "ts_us": 1791000000000456,
+          "mono_ns": 5000000789
+        }
       }
     },
     {

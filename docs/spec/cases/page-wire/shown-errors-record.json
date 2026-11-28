@@ -18,16 +18,86 @@
     "mono-ns-3": { "type": "integer", "example": 5000000803, "source": "page" }
   },
   "steps": [
-    { "call": { "name": "log", "payload": { "action": "clock" } } },
-    { "reply": { "result": { "ts_us": "$clock-ts-us", "mono_ns": "$clock-mono-ns" } } },
-    { "call": { "name": "log", "payload": { "action": "clock" } } },
-    { "reply": { "result": { "ts_us": "$clock-ts-us", "mono_ns": "$clock-mono-ns" } } },
-    { "call": { "name": "log", "payload": { "action": "clock" } } },
-    { "reply": { "result": { "ts_us": "$clock-ts-us", "mono_ns": "$clock-mono-ns" } } },
-    { "call": { "name": "log", "payload": { "action": "clock" } } },
-    { "reply": { "result": { "ts_us": "$clock-ts-us", "mono_ns": "$clock-mono-ns" } } },
-    { "call": { "name": "log", "payload": { "action": "clock" } } },
-    { "reply": { "result": { "ts_us": "$clock-ts-us", "mono_ns": "$clock-mono-ns" } } },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "clock"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "ts_us": "$clock-ts-us",
+          "mono_ns": "$clock-mono-ns"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "clock"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "ts_us": "$clock-ts-us",
+          "mono_ns": "$clock-mono-ns"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "clock"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "ts_us": "$clock-ts-us",
+          "mono_ns": "$clock-mono-ns"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "clock"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "ts_us": "$clock-ts-us",
+          "mono_ns": "$clock-mono-ns"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "clock"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "ts_us": "$clock-ts-us",
+          "mono_ns": "$clock-mono-ns"
+        }
+      }
+    },
     {
       "call": {
         "name": "log",
@@ -40,7 +110,10 @@
               "start": "$page-identity",
               "level": "info",
               "event": "workbench.log.clock",
-              "fields": { "trip_us": "$trip-us", "resolution_us": "$resolution-us" }
+              "fields": {
+                "trip_us": "$trip-us",
+                "resolution_us": "$resolution-us"
+              }
             },
             {
               "ts_us": "$ts-us-1",
@@ -48,7 +121,10 @@
               "start": "$page-identity",
               "level": "error",
               "event": "workbench.record.error",
-              "fields": { "where": "home", "text": "folder is missing" }
+              "fields": {
+                "where": "home",
+                "text": "folder is missing"
+              }
             },
             {
               "ts_us": "$ts-us-2",
@@ -56,7 +132,10 @@
               "start": "$page-identity",
               "level": "error",
               "event": "workbench.record.error",
-              "fields": { "where": "home", "text": "registry failed" }
+              "fields": {
+                "where": "home",
+                "text": "registry failed"
+              }
             },
             {
               "ts_us": "$ts-us-3",
@@ -64,12 +143,19 @@
               "start": "$page-identity",
               "level": "error",
               "event": "workbench.record.error",
-              "fields": { "where": "home", "text": "registry failed" }
+              "fields": {
+                "where": "home",
+                "text": "registry failed"
+              }
             }
           ]
         }
       }
     },
-    { "reply": { "result": null } }
+    {
+      "reply": {
+        "result": null
+      }
+    }
   ]
 }

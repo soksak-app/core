@@ -8,19 +8,72 @@
     "language": { "type": "string", "example": "en", "source": "page" }
   },
   "steps": [
-    { "call": { "name": "setTheme", "payload": "$theme" } },
-    { "reply": { "result": null } },
-    { "call": { "name": "setMenuLanguage", "payload": "$language" } },
-    { "reply": { "result": null } },
-    { "call": { "name": "workspace", "payload": { "kind": "snapshot" } } },
-    { "reply": { "result": { "common": {}, "pluginData": {}, "projects": [], "open": [] } } },
-    { "call": { "name": "workspace", "payload": { "kind": "tabState" } } },
-    { "reply": { "result": null } },
-    {"call":{"name":"workspace","payload":{"kind":"notices"}}},
-    {"reply":{"result":null}},
-    { "call": { "name": "workspace", "payload": { "kind": "tabSessions" } } },
-    { "reply": { "result": [] } },
-    { "call": { "name": "windowReady" } },
-    { "reply": { "result": null } }
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "snapshot"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "common": {},
+          "pluginData": {},
+          "projects": [],
+          "open": []
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "tabState"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "notices"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "tabSessions"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": []
+      }
+    },
+    {
+      "call": {
+        "name": "windowReady"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    }
   ]
 }

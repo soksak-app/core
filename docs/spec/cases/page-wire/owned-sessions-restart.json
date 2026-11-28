@@ -4,8 +4,16 @@
   "replay": false,
   "reason": "The host side of the owned session messages lands with the host work of F1062-3; the producer runs this case once the host answers the owned session messages.",
   "variables": {
-    "owned-cid-1": {"type": "string", "example": "8a1f2c3d-4b5e-4f60-8a7b-9c0d1e2f3a4b", "source": "page"},
-    "owned-cid-2": {"type": "string", "example": "8a1f2c3d-4b5e-4f60-8a7b-9c0d1e2f3a4b", "source": "page"},
+    "owned-cid-1": {
+      "type": "string",
+      "example": "8a1f2c3d-4b5e-4f60-8a7b-9c0d1e2f3a4b",
+      "source": "page"
+    },
+    "owned-cid-2": {
+      "type": "string",
+      "example": "8a1f2c3d-4b5e-4f60-8a7b-9c0d1e2f3a4b",
+      "source": "page"
+    },
     "clock-ts-us-1": {
       "type": "integer",
       "example": 1791000000000456
@@ -80,6 +88,16 @@
       "type": "integer",
       "example": 1,
       "source": "page"
+    },
+    "generated-1": {
+      "type": "string",
+      "example": "e3477036-4e26-47b7-94e1-aad75b500f9a",
+      "source": "page"
+    },
+    "generated-2": {
+      "type": "string",
+      "example": "236e3b44-6564-46bb-9f6c-9c5ac1334a65",
+      "source": "page"
     }
   },
   "filter": [
@@ -90,66 +108,132 @@
   "steps": [
     {
       "call": {
-        "name": "log",
+        "name": "sidecarSessions",
         "payload": {
-          "action": "clock"
+          "sidecar": "@scope/fixture-sidecar"
         }
       }
     },
     {
       "reply": {
         "result": {
-          "ts_us": "$clock-ts-us-1",
-          "mono_ns": "$clock-mono-ns-1"
+          "sessions": [
+            {
+              "session": "ses-keep",
+              "surface": "tab-aaaaa1",
+              "root": "/work/project",
+              "creation": "c-keep",
+              "size": {
+                "width": 640,
+                "height": 384,
+                "scale": 2
+              },
+              "plugin": "fixture-session",
+              "program": "idle",
+              "params": {
+                "program": "claude",
+                "role": "manager-lead"
+              }
+            },
+            {
+              "session": "ses-room",
+              "surface": "tab-aaaaa3",
+              "root": "/work/project",
+              "creation": "c-room",
+              "size": {
+                "width": 640,
+                "height": 384,
+                "scale": 2
+              },
+              "plugin": "fixture-session",
+              "program": null,
+              "params": null
+            },
+            {
+              "session": "ses-gone",
+              "surface": "tab-zzzzzz",
+              "root": "/work/project",
+              "creation": "c-gone",
+              "size": {
+                "width": 640,
+                "height": 384,
+                "scale": 2
+              },
+              "plugin": "fixture-session",
+              "program": null,
+              "params": null
+            },
+            {
+              "session": "ses-orphan",
+              "surface": "tab-aaaaa1",
+              "root": "/work/project",
+              "creation": "c-orphan",
+              "size": {
+                "width": 640,
+                "height": 384,
+                "scale": 2
+              },
+              "plugin": "fixture-removed",
+              "program": null,
+              "params": null
+            }
+          ]
         }
       }
     },
     {
       "call": {
-        "name": "log",
+        "name": "sidecarListen",
         "payload": {
-          "action": "clock"
+          "sidecar": "@scope/fixture-sidecar",
+          "id": "tab-aaaaa1",
+          "on": true
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "sidecarSend",
+        "payload": {
+          "sidecar": "@scope/fixture-sidecar",
+          "surface": "tab-zzzzzz",
+          "body": {
+            "operation": "end",
+            "session": "ses-gone"
+          },
+          "cids": [
+            "$generated-1"
+          ],
+          "answer": true
         }
       }
     },
     {
       "reply": {
         "result": {
-          "ts_us": "$clock-ts-us-2",
-          "mono_ns": "$clock-mono-ns-2"
+          "session": "ses-gone",
+          "ended": true
         }
       }
     },
     {
       "call": {
-        "name": "log",
+        "name": "sidecarListen",
         "payload": {
-          "action": "clock"
+          "sidecar": "@scope/fixture-sidecar",
+          "id": "tab-aaaaa3",
+          "on": true
         }
       }
     },
     {
       "reply": {
-        "result": {
-          "ts_us": "$clock-ts-us-3",
-          "mono_ns": "$clock-mono-ns-3"
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "clock"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "ts_us": "$clock-ts-us-4",
-          "mono_ns": "$clock-mono-ns-4"
-        }
+        "result": null
       }
     },
     {
@@ -170,103 +254,18 @@
     },
     {
       "call": {
-        "name": "sidecarSessions",
+        "name": "log",
         "payload": {
-          "sidecar": "@scope/fixture-sidecar"
+          "action": "clock"
         }
       }
     },
     {
       "reply": {
         "result": {
-          "sessions": [
-            {
-              "session": "ses-keep",
-              "surface": "tab-aaaaa1",
-              "root": "/work/project",
-              "creation": "c-keep",
-              "size": {"width": 640, "height": 384, "scale": 2},
-              "plugin": "fixture-session",
-              "program": "idle",
-              "params": {"program": "claude", "role": "manager-lead"}
-            },
-            {
-              "session": "ses-room",
-              "surface": "tab-aaaaa3",
-              "root": "/work/project",
-              "creation": "c-room",
-              "size": {"width": 640, "height": 384, "scale": 2},
-              "plugin": "fixture-session",
-              "program": null,
-              "params": null
-            },
-            {
-              "session": "ses-gone",
-              "surface": "tab-zzzzzz",
-              "root": "/work/project",
-              "creation": "c-gone",
-              "size": {"width": 640, "height": 384, "scale": 2},
-              "plugin": "fixture-session",
-              "program": null,
-              "params": null
-            },
-            {
-              "session": "ses-orphan",
-              "surface": "tab-aaaaa1",
-              "root": "/work/project",
-              "creation": "c-orphan",
-              "size": {"width": 640, "height": 384, "scale": 2},
-              "plugin": "fixture-removed",
-              "program": null,
-              "params": null
-            }
-          ]
+          "ts_us": 1791000000000456,
+          "mono_ns": 5000000789
         }
-      }
-    },
-    {
-      "call": {
-        "name": "sidecarListen",
-        "payload": {"sidecar": "@scope/fixture-sidecar", "id": "tab-aaaaa1", "on": true}
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "sidecarSend",
-        "payload": {
-          "sidecar": "@scope/fixture-sidecar",
-          "surface": "tab-zzzzzz",
-          "cids": ["$owned-cid-1"],
-          "answer": true,
-          "body": {
-            "operation": "end",
-            "session": "ses-gone"
-          }
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "session": "ses-gone",
-          "ended": true
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "sidecarListen",
-        "payload": {"sidecar": "@scope/fixture-sidecar", "id": "tab-aaaaa3", "on": true}
-      }
-    },
-    {
-      "reply": {
-        "result": null
       }
     },
     {
@@ -275,12 +274,14 @@
         "payload": {
           "sidecar": "@scope/fixture-sidecar",
           "surface": "tab-aaaaa1",
-          "cids": ["$owned-cid-2"],
-          "answer": true,
           "body": {
             "operation": "end",
             "session": "ses-orphan"
-          }
+          },
+          "cids": [
+            "$generated-2"
+          ],
+          "answer": true
         }
       }
     },
@@ -289,6 +290,54 @@
         "result": {
           "session": "ses-orphan",
           "ended": true
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "clock"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "ts_us": 1791000000000456,
+          "mono_ns": 5000000789
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "clock"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "ts_us": 1791000000000456,
+          "mono_ns": 5000000789
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "clock"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "ts_us": 1791000000000456,
+          "mono_ns": 5000000789
         }
       }
     },

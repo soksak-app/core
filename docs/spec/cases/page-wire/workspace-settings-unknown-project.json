@@ -4,7 +4,28 @@
   "replay": true,
   "variables": {},
   "steps": [
-    { "call": { "name": "workspace", "payload": { "kind": "settings", "id": "prj", "patch": { "gap": 8 }, "remove": ["radius"] }, "cids": ["p1.9"] } },
-    { "reply": { "error": "unknown project: prj" } }
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "settings",
+          "id": "prj",
+          "patch": {
+            "gap": 8
+          },
+          "remove": [
+            "radius"
+          ]
+        },
+        "cids": [
+          "p1.9"
+        ]
+      }
+    },
+    {
+      "reply": {
+        "error": "unknown project: prj"
+      }
+    }
   ]
 }

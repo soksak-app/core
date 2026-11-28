@@ -10,20 +10,60 @@
     "micros-1": { "type": "integer", "example": 19, "source": "page" }
   },
   "steps": [
-    { "notice": { "event": "exposure-request", "payload": { "id": 41, "surface": "fixture-held", "method": "command.run", "params": { "name": "core.fixture.held", "params": {} } } } },
+    {
+      "notice": {
+        "event": "exposure-request",
+        "payload": {
+          "id": 41,
+          "surface": "fixture-held",
+          "method": "command.run",
+          "params": {
+            "name": "core.fixture.held",
+            "params": {}
+          }
+        }
+      }
+    },
     {
       "call": {
         "name": "log",
         "payload": {
           "action": "batch",
           "events": [
-            { "ts_us": "$ts-us-1", "mono_ns": "$mono-ns-1", "start": "$page-identity", "level": "debug", "event": "workbench.command", "fields": { "name": "core.fixture.held", "micros": "$micros-1", "ok": true } }
+            {
+              "ts_us": "$ts-us-1",
+              "mono_ns": "$mono-ns-1",
+              "start": "$page-identity",
+              "level": "debug",
+              "event": "workbench.command",
+              "fields": {
+                "name": "core.fixture.held",
+                "micros": "<measured>",
+                "ok": true
+              }
+            }
           ]
         }
       }
     },
-    { "reply": { "result": null } },
-    { "call": { "name": "exposureReply", "payload": { "id": 41, "result": "held" } } },
-    { "reply": { "result": null } }
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "exposureReply",
+        "payload": {
+          "id": 41,
+          "result": "held"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    }
   ]
 }

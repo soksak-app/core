@@ -5,9 +5,48 @@
   "writer": { "policy": true },
   "variables": {},
   "steps": [
-    { "call": { "name": "log", "payload": { "action": "policy", "classes": { "lifecycle": "error", "input": "error", "call": "debug", "io": "error", "frame": "error" }, "cids": ["p1.2"] } } },
-    { "reply": { "result": null } },
-    { "call": { "name": "log", "payload": { "action": "policy", "classes": { "lifecycle": "error", "input": "error", "call": "trace", "io": "error", "frame": "error" } } } },
-    { "reply": { "result": null } }
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "policy",
+          "classes": {
+            "lifecycle": "error",
+            "input": "error",
+            "call": "debug",
+            "io": "error",
+            "frame": "error"
+          },
+          "cids": [
+            "p1.2"
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "policy",
+          "classes": {
+            "lifecycle": "error",
+            "input": "error",
+            "call": "trace",
+            "io": "error",
+            "frame": "error"
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    }
   ]
 }

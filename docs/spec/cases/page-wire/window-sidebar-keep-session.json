@@ -8,7 +8,33 @@
       "type": "object",
       "example": {
         "scheme": "dark",
-        "tokens": {"--bg":"#101117","--card":"#191b24","--fg":"#ececf5","--muted":"#8f92a4","--edge":"#2b2e3d","--rule":"#22242f","--rail":"#7b82ff","--acc-fg":"#ffffff","--focus":"#ffb36b","--no":"#ff6b6b","--fail":"#ff7cd3","--ok":"#4cc38a","--warn":"#f0a33a","--r":"10px","--half-gap":"6px","--bw":"1px","--font":"ui-monospace,SFMono-Regular,Menlo,monospace","--font-mono":"ui-monospace,SFMono-Regular,Menlo,monospace","--size":"13px","--bg4":"#212331","--line2":"#33364c","--bg1":"#12141c","--fg2":"#afb1bb","--fg3":"#888a96","--acc-soft":"#7b82ff2b"}
+        "tokens": {
+          "--bg": "#101117",
+          "--card": "#191b24",
+          "--fg": "#ececf5",
+          "--muted": "#8f92a4",
+          "--edge": "#2b2e3d",
+          "--rule": "#22242f",
+          "--rail": "#7b82ff",
+          "--acc-fg": "#ffffff",
+          "--focus": "#ffb36b",
+          "--no": "#ff6b6b",
+          "--fail": "#ff7cd3",
+          "--ok": "#4cc38a",
+          "--warn": "#f0a33a",
+          "--r": "10px",
+          "--half-gap": "6px",
+          "--bw": "1px",
+          "--font": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--font-mono": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--size": "13px",
+          "--bg4": "#212331",
+          "--line2": "#33364c",
+          "--bg1": "#12141c",
+          "--fg2": "#afb1bb",
+          "--fg3": "#888a96",
+          "--acc-soft": "#7b82ff2b"
+        }
       },
       "source": "page"
     },
@@ -21,7 +47,33 @@
       "type": "object",
       "example": {
         "scheme": "dark",
-        "tokens": {"--bg":"#101117","--card":"#191b24","--fg":"#ececf5","--muted":"#8f92a4","--edge":"#2b2e3d","--rule":"#22242f","--rail":"#7b82ff","--acc-fg":"#ffffff","--focus":"#ffb36b","--no":"#ff6b6b","--fail":"#ff7cd3","--ok":"#4cc38a","--warn":"#f0a33a","--r":"10px","--half-gap":"6px","--bw":"1px","--font":"ui-monospace,SFMono-Regular,Menlo,monospace","--font-mono":"ui-monospace,SFMono-Regular,Menlo,monospace","--size":"13px","--bg4":"#212331","--line2":"#33364c","--bg1":"#12141c","--fg2":"#afb1bb","--fg3":"#888a96","--acc-soft":"#7b82ff2b"}
+        "tokens": {
+          "--bg": "#101117",
+          "--card": "#191b24",
+          "--fg": "#ececf5",
+          "--muted": "#8f92a4",
+          "--edge": "#2b2e3d",
+          "--rule": "#22242f",
+          "--rail": "#7b82ff",
+          "--acc-fg": "#ffffff",
+          "--focus": "#ffb36b",
+          "--no": "#ff6b6b",
+          "--fail": "#ff7cd3",
+          "--ok": "#4cc38a",
+          "--warn": "#f0a33a",
+          "--r": "10px",
+          "--half-gap": "6px",
+          "--bw": "1px",
+          "--font": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--font-mono": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--size": "13px",
+          "--bg4": "#212331",
+          "--line2": "#33364c",
+          "--bg1": "#12141c",
+          "--fg2": "#afb1bb",
+          "--fg3": "#888a96",
+          "--acc-soft": "#7b82ff2b"
+        }
       },
       "source": "page"
     },
@@ -34,7 +86,33 @@
       "type": "object",
       "example": {
         "scheme": "dark",
-        "tokens": {"--bg":"#101117","--card":"#191b24","--fg":"#ececf5","--muted":"#8f92a4","--edge":"#2b2e3d","--rule":"#22242f","--rail":"#7b82ff","--acc-fg":"#ffffff","--focus":"#ffb36b","--no":"#ff6b6b","--fail":"#ff7cd3","--ok":"#4cc38a","--warn":"#f0a33a","--r":"10px","--half-gap":"6px","--bw":"1px","--font":"ui-monospace,SFMono-Regular,Menlo,monospace","--font-mono":"ui-monospace,SFMono-Regular,Menlo,monospace","--size":"13px","--bg4":"#212331","--line2":"#33364c","--bg1":"#12141c","--fg2":"#afb1bb","--fg3":"#888a96","--acc-soft":"#7b82ff2b"}
+        "tokens": {
+          "--bg": "#101117",
+          "--card": "#191b24",
+          "--fg": "#ececf5",
+          "--muted": "#8f92a4",
+          "--edge": "#2b2e3d",
+          "--rule": "#22242f",
+          "--rail": "#7b82ff",
+          "--acc-fg": "#ffffff",
+          "--focus": "#ffb36b",
+          "--no": "#ff6b6b",
+          "--fail": "#ff7cd3",
+          "--ok": "#4cc38a",
+          "--warn": "#f0a33a",
+          "--r": "10px",
+          "--half-gap": "6px",
+          "--bw": "1px",
+          "--font": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--font-mono": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--size": "13px",
+          "--bg4": "#212331",
+          "--line2": "#33364c",
+          "--bg1": "#12141c",
+          "--fg2": "#afb1bb",
+          "--fg3": "#888a96",
+          "--acc-soft": "#7b82ff2b"
+        }
       },
       "source": "page"
     },
@@ -87,31 +165,14 @@
       "type": "integer",
       "example": 4999777310,
       "source": "page"
+    },
+    "generated-1": {
+      "type": "string",
+      "example": "41011b5c-91ab-41f5-9f76-78759deb65f9",
+      "source": "page"
     }
   },
   "steps": [
-    {
-      "call": {
-        "name": "setTheme",
-        "payload": "$theme"
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "setMenuLanguage",
-        "payload": "$language"
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
     {
       "call": {
         "name": "notificationState"
@@ -127,50 +188,6 @@
     },
     {
       "call": {
-        "name": "setTheme",
-        "payload": "$theme-2"
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "setMenuLanguage",
-        "payload": "$language-2"
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "setTheme",
-        "payload": "$theme-3"
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "setMenuLanguage",
-        "payload": "$language-3"
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
         "name": "log",
         "payload": {
           "action": "clock"
@@ -180,8 +197,8 @@
     {
       "reply": {
         "result": {
-          "ts_us": "$clock-ts-us",
-          "mono_ns": "$clock-mono-ns"
+          "ts_us": 1791000000000456,
+          "mono_ns": 5000000789
         }
       }
     },
@@ -196,8 +213,8 @@
     {
       "reply": {
         "result": {
-          "ts_us": "$clock-ts-us",
-          "mono_ns": "$clock-mono-ns"
+          "ts_us": 1791000000000456,
+          "mono_ns": 5000000789
         }
       }
     },
@@ -212,8 +229,8 @@
     {
       "reply": {
         "result": {
-          "ts_us": "$clock-ts-us",
-          "mono_ns": "$clock-mono-ns"
+          "ts_us": 1791000000000456,
+          "mono_ns": 5000000789
         }
       }
     },
@@ -228,8 +245,8 @@
     {
       "reply": {
         "result": {
-          "ts_us": "$clock-ts-us",
-          "mono_ns": "$clock-mono-ns"
+          "ts_us": 1791000000000456,
+          "mono_ns": 5000000789
         }
       }
     },
@@ -244,8 +261,8 @@
     {
       "reply": {
         "result": {
-          "ts_us": "$clock-ts-us",
-          "mono_ns": "$clock-mono-ns"
+          "ts_us": 1791000000000456,
+          "mono_ns": 5000000789
         }
       }
     },
@@ -256,26 +273,26 @@
           "action": "batch",
           "events": [
             {
-              "ts_us": "$ts-us",
-              "mono_ns": "$mono-ns",
-              "start": "$page-identity",
+              "ts_us": 1791000000000456,
+              "mono_ns": 5000000789,
+              "start": "$generated-1",
               "level": "info",
               "event": "workbench.log.clock",
               "fields": {
-                "trip_us": "$trip-us",
-                "resolution_us": "$resolution-us"
+                "trip_us": 0,
+                "resolution_us": 1
               }
             },
             {
-              "ts_us": "$ts-us-2",
-              "mono_ns": "$mono-ns-2",
-              "start": "$page-identity",
+              "ts_us": 1791000000000456,
+              "mono_ns": 5000000789,
+              "start": "$generated-1",
               "level": "info",
               "event": "workbench.log.gated",
               "fields": {
                 "class": "input",
                 "level": "debug",
-                "count": 1
+                "count": "<measured>"
               }
             }
           ]

@@ -5,7 +5,25 @@
   "writer": { "policy": true },
   "variables": {},
   "steps": [
-    { "call": { "name": "log", "payload": { "action": "policy", "classes": { "lifecycle": "error", "input": "error", "call": "info", "io": "off", "frame": "error" } } } },
-    { "reply": { "result": null } }
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "policy",
+          "classes": {
+            "lifecycle": "error",
+            "input": "error",
+            "call": "info",
+            "io": "off",
+            "frame": "error"
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    }
   ]
 }

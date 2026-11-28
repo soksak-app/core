@@ -8,7 +8,42 @@
     "border": { "type": "string", "example": "rgb(0, 0, 0)", "source": "page" }
   },
   "steps": [
-    { "call": { "name": "overlayShow", "payload": { "id": "settings", "title": "설정", "rect": { "x": 0, "y": 0, "w": 800, "h": 600 }, "mode": "dialog", "card": { "x": 0, "y": 0, "w": 0, "h": 0 }, "className": "", "html": "x", "css": "$css", "border": "$border", "radius": 0 } } },
-    { "reply": { "result": { "x": 0, "y": 0, "w": 800, "h": 600 } } }
+    {
+      "call": {
+        "name": "overlayShow",
+        "payload": {
+          "id": "settings",
+          "title": "설정",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 800,
+            "h": 600
+          },
+          "mode": "dialog",
+          "card": {
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          "className": "",
+          "html": "x",
+          "css": "$css",
+          "border": "$border",
+          "radius": 0
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "x": 0,
+          "y": 0,
+          "w": 800,
+          "h": 600
+        }
+      }
+    }
   ]
 }

@@ -339,7 +339,7 @@
               "event": "workbench.command",
               "fields": {
                 "name": "core.card.split",
-                "micros": "$micros-1",
+                "micros": "<measured>",
                 "ok": true
               }
             }
@@ -366,7 +366,7 @@
               "event": "workbench.command",
               "fields": {
                 "name": "core.card.focus",
-                "micros": "$micros-2",
+                "micros": "<measured>",
                 "ok": true
               }
             }
@@ -393,7 +393,7 @@
               "event": "workbench.command",
               "fields": {
                 "name": "core.group.rename",
-                "micros": "$micros-3",
+                "micros": "<measured>",
                 "ok": false,
                 "error": "-32000: card card-1 is not a group"
               }
@@ -436,7 +436,7 @@
               "event": "workbench.command",
               "fields": {
                 "name": "core.group.rename",
-                "micros": "$micros-4",
+                "micros": "<measured>",
                 "ok": true
               }
             }
@@ -478,7 +478,7 @@
               "event": "workbench.command",
               "fields": {
                 "name": "core.fixture.rename-later",
-                "micros": "$micros-5",
+                "micros": "<measured>",
                 "ok": true
               }
             }
@@ -506,7 +506,7 @@
               "fields": {
                 "class": "input",
                 "level": "debug",
-                "count": 3
+                "count": "<measured>"
               }
             }
           ]

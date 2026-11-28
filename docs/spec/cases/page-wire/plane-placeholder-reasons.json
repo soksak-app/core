@@ -73,7 +73,8 @@
           "core": "0.0.40",
           "registry": null,
           "index": null,
-          "folders":0,"installed": {
+          "folders": 0,
+          "installed": {
             "format": 3,
             "plugins": {},
             "sidecars": {}
@@ -107,7 +108,8 @@
           "core": "0.0.40",
           "registry": null,
           "index": null,
-          "folders":1,"installed": {
+          "folders": 1,
+          "installed": {
             "format": 3,
             "plugins": {
               "fixture-placeholder-reasons": {
@@ -135,7 +137,8 @@
           "core": "0.0.40",
           "registry": null,
           "index": null,
-          "folders":1,"installed": {
+          "folders": 1,
+          "installed": {
             "format": 3,
             "plugins": {
               "fixture-placeholder-reasons": {
@@ -258,7 +261,7 @@
               "fields": {
                 "class": "input",
                 "level": "debug",
-                "count": 1
+                "count": "<measured>"
               }
             }
           ]

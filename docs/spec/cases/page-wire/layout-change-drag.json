@@ -254,7 +254,7 @@
               "event": "workbench.command",
               "fields": {
                 "name": "core.boundary.move",
-                "micros": "$micros",
+                "micros": "<measured>",
                 "ok": true
               }
             }
@@ -282,7 +282,7 @@
               "fields": {
                 "class": "input",
                 "level": "debug",
-                "count": 1
+                "count": "<measured>"
               }
             }
           ]

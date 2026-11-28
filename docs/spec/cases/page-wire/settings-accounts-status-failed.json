@@ -304,7 +304,7 @@
               "fields": {
                 "class": "call",
                 "level": "debug",
-                "count": 2
+                "count": "<measured>"
               }
             }
           ]
@@ -396,7 +396,7 @@
     },
     "generated-1": {
       "type": "string",
-      "example": "ed2e810b-dc9f-416f-89ad-26079d70a002",
+      "example": "a78f2892-60fa-46cb-9e45-4dd27aa67b66",
       "source": "page"
     }
   }

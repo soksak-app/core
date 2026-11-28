@@ -7,15 +7,142 @@
     "ticket": { "type": "integer", "example": 1, "source": "host" }
   },
   "steps": [
-    { "call": { "name": "syncSurfaces", "payload": { "settled": true, "overlays": [], "surfaces": [ { "id": "tab-a", "dim": false, "plugin": "probe", "composition": { "kind": "dom" }, "visible": true, "x": 0, "y": 0, "w": 3, "h": 4 }, { "id": "tab-b", "dim": false, "plugin": "probe", "composition": { "kind": "dom" }, "visible": true, "x": 0, "y": 0, "w": 3, "h": 4 } ], "titlebar": 40, "declarations": [] } } },
-    { "reply": { "result": { "ticket": "$ticket", "placements": [], "chrome": { "controls": { "x": 13, "y": 13, "w": 54, "h": 14 }, "row": 40 } } } },
-    { "call": { "name": "clearShape", "payload": "shape" } },
-    { "reply": { "result": null, "held": true } },
-    { "call": { "name": "syncSurfaces", "payload": { "settled": true, "overlays": [], "surfaces": [ { "id": "tab-a", "dim": false, "plugin": "probe", "composition": { "kind": "dom" }, "visible": true, "x": 0, "y": 0, "w": 3, "h": 4 } ], "titlebar": 40, "declarations": [] } } },
-    { "reply": { "result": { "ticket": "$ticket", "placements": [], "chrome": { "controls": { "x": 13, "y": 13, "w": 54, "h": 14 }, "row": 40 } } } },
-    { "call": { "name": "surfaceFocus", "payload": { "surface": "tab-a" } } },
-    { "reply": { "result": null } },
-    { "call": { "name": "surfaceFocus", "payload": { "surface": null } } },
-    { "reply": { "result": null } }
+    {
+      "call": {
+        "name": "syncSurfaces",
+        "payload": {
+          "settled": true,
+          "overlays": [],
+          "surfaces": [
+            {
+              "id": "tab-a",
+              "dim": false,
+              "plugin": "probe",
+              "composition": {
+                "kind": "dom"
+              },
+              "visible": true,
+              "x": 0,
+              "y": 0,
+              "w": 3,
+              "h": 4
+            },
+            {
+              "id": "tab-b",
+              "dim": false,
+              "plugin": "probe",
+              "composition": {
+                "kind": "dom"
+              },
+              "visible": true,
+              "x": 0,
+              "y": 0,
+              "w": 3,
+              "h": 4
+            }
+          ],
+          "titlebar": 40,
+          "declarations": []
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "ticket": "$ticket",
+          "placements": [],
+          "chrome": {
+            "controls": {
+              "x": 13,
+              "y": 13,
+              "w": 54,
+              "h": 14
+            },
+            "row": 40
+          }
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "clearShape",
+        "payload": "shape"
+      }
+    },
+    {
+      "reply": {
+        "result": null,
+        "held": true
+      }
+    },
+    {
+      "call": {
+        "name": "syncSurfaces",
+        "payload": {
+          "settled": true,
+          "overlays": [],
+          "surfaces": [
+            {
+              "id": "tab-a",
+              "dim": false,
+              "plugin": "probe",
+              "composition": {
+                "kind": "dom"
+              },
+              "visible": true,
+              "x": 0,
+              "y": 0,
+              "w": 3,
+              "h": 4
+            }
+          ],
+          "titlebar": 40,
+          "declarations": []
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "ticket": "$ticket",
+          "placements": [],
+          "chrome": {
+            "controls": {
+              "x": 13,
+              "y": 13,
+              "w": 54,
+              "h": 14
+            },
+            "row": 40
+          }
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "surfaceFocus",
+        "payload": {
+          "surface": "tab-a"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "surfaceFocus",
+        "payload": {
+          "surface": null
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    }
   ]
 }

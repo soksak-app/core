@@ -236,14 +236,14 @@
         "payload": {
           "sidecar": "@scope/fixture-sidecar",
           "surface": "tab-aaaaa1",
-          "cids": [
-            "$owned-cid-1"
-          ],
-          "answer": true,
           "body": {
             "operation": "start",
             "session": "ses-held"
-          }
+          },
+          "cids": [
+            "$owned-cid-1"
+          ],
+          "answer": true
         }
       }
     },

@@ -185,22 +185,6 @@
     },
     {
       "call": {
-        "name": "log",
-        "payload": {
-          "action": "clock"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "ts_us": "$clock-ts-us-1",
-          "mono_ns": "$clock-mono-ns-1"
-        }
-      }
-    },
-    {
-      "call": {
         "name": "overlayHide",
         "payload": "picker"
       }
@@ -221,8 +205,8 @@
     {
       "reply": {
         "result": {
-          "ts_us": "$clock-ts-us-2",
-          "mono_ns": "$clock-mono-ns-2"
+          "ts_us": 1791000000000456,
+          "mono_ns": 5000000789
         }
       }
     },
@@ -237,9 +221,22 @@
     {
       "reply": {
         "result": {
-          "ts_us": "$clock-ts-us-3",
-          "mono_ns": "$clock-mono-ns-3"
+          "ts_us": "$clock-ts-us-2",
+          "mono_ns": "$clock-mono-ns-2"
         }
+      }
+    },
+    {
+      "call": {
+        "name": "surfaceFocus",
+        "payload": {
+          "surface": null
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
       }
     },
     {
@@ -276,15 +273,18 @@
     },
     {
       "call": {
-        "name": "surfaceFocus",
+        "name": "log",
         "payload": {
-          "surface": null
+          "action": "clock"
         }
       }
     },
     {
       "reply": {
-        "result": null
+        "result": {
+          "ts_us": 1791000000000456,
+          "mono_ns": 5000000789
+        }
       }
     },
     {
@@ -338,7 +338,7 @@
               "fields": {
                 "class": "input",
                 "level": "debug",
-                "count": 3
+                "count": "<measured>"
               }
             }
           ]

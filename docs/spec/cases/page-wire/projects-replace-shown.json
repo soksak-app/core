@@ -230,84 +230,25 @@
       "type": "integer",
       "example": 5090000900,
       "source": "page"
+    },
+    "generated-2": {
+      "type": "string",
+      "example": "29e41001-9d39-4c0c-b190-b5a176407315",
+      "source": "page"
+    },
+    "generated-3": {
+      "type": "string",
+      "example": "p29e41001-9d39-4c0c-b190-b5a176407315.3",
+      "source": "page"
+    },
+    "generated-4": {
+      "type": "string",
+      "example": "p29e41001-9d39-4c0c-b190-b5a176407315.4",
+      "source": "page"
     }
   },
+  "start": "start-68aa5870",
   "steps": [
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "snapshot"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": "$snapshot"
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "snapshot"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": "$snapshot"
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "tabState"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "notices"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "tabSessions"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": []
-      }
-    },
-    {
-      "call": {
-        "name": "windowReady"
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
     {
       "call": {
         "name": "workspace",
@@ -451,7 +392,7 @@
           "kind": "patch",
           "id": "prj-one",
           "patch": {
-            "lastOpened": "$opened-at-open"
+            "lastOpened": "<measured>"
           }
         }
       }
@@ -508,26 +449,11 @@
     },
     {
       "call": {
-        "name": "log",
-        "payload": {
-          "action": "batch",
-          "events": [
-            {
-              "ts_us": "$ts-us-3",
-              "mono_ns": "$mono-ns-3",
-              "start": "$page-identity-3",
-              "level": "info",
-              "event": "workbench.project.operation",
-              "fields": {
-                "action": "open",
-                "project": "prj-two"
-              },
-              "cids": [
-                "$cid-3"
-              ]
-            }
-          ]
-        }
+        "name": "projectRelease",
+        "payload": "prj-one",
+        "cids": [
+          "$generated-4"
+        ]
       }
     },
     {
@@ -537,11 +463,26 @@
     },
     {
       "call": {
-        "name": "projectRelease",
-        "payload": "prj-one",
-        "cids": [
-          "$cid-4"
-        ]
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": 1791000000000456,
+              "mono_ns": 5000000789,
+              "start": "$generated-2",
+              "level": "info",
+              "event": "workbench.project.operation",
+              "fields": {
+                "action": "open",
+                "project": "prj-two"
+              },
+              "cids": [
+                "$generated-3"
+              ]
+            }
+          ]
+        }
       }
     },
     {
@@ -560,6 +501,35 @@
     {
       "reply": {
         "result": "$snapshot"
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": 1791000000000456,
+              "mono_ns": 5000000789,
+              "start": "$generated-2",
+              "level": "info",
+              "event": "workbench.project.operation",
+              "fields": {
+                "action": "open",
+                "project": "prj-two"
+              },
+              "cids": [
+                "$generated-4"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
       }
     },
     {
@@ -586,7 +556,7 @@
           "kind": "patch",
           "id": "prj-two",
           "patch": {
-            "lastOpened": "$opened-at-3"
+            "lastOpened": "<measured>"
           }
         }
       }
@@ -594,35 +564,6 @@
     {
       "reply": {
         "result": true
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "batch",
-          "events": [
-            {
-              "ts_us": "$ts-us-4",
-              "mono_ns": "$mono-ns-4",
-              "start": "$page-identity-3",
-              "level": "info",
-              "event": "workbench.project.operation",
-              "fields": {
-                "action": "open",
-                "project": "prj-two"
-              },
-              "cids": [
-                "$cid-4"
-              ]
-            }
-          ]
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
       }
     }
   ]

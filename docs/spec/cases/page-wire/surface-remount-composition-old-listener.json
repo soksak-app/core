@@ -78,73 +78,14 @@
       "type": "integer",
       "example": 5197652601,
       "source": "page"
+    },
+    "generated-1": {
+      "type": "string",
+      "example": "56dc004d-927f-48ed-8b7a-ee74a8e535cb",
+      "source": "page"
     }
   },
   "steps": [
-    {
-      "listen": {
-        "event": "view-call"
-      }
-    },
-    {
-      "listen": {
-        "event": "view-process-ended",
-        "error": "old disposed listener failed",
-        "held": true
-      }
-    },
-    {
-      "listen": {
-        "event": "view-reply"
-      }
-    },
-    {
-      "listen": {
-        "event": "view-stopped"
-      }
-    },
-    {
-      "listen": {
-        "event": "view-responsiveness"
-      }
-    },
-    {
-      "listen": {
-        "event": "view-presentation-abandoned"
-      }
-    },
-    {
-      "listen": {
-        "event": "view-call"
-      }
-    },
-    {
-      "listen": {
-        "event": "view-process-ended",
-        "error": "new listener failed before readiness",
-        "held": true
-      }
-    },
-    {
-      "listen": {
-        "event": "view-reply"
-      }
-    },
-    {
-      "listen": {
-        "event": "view-stopped"
-      }
-    },
-    {
-      "listen": {
-        "event": "view-responsiveness"
-      }
-    },
-    {
-      "listen": {
-        "event": "view-presentation-abandoned"
-      }
-    },
     {
       "call": {
         "name": "log",
@@ -152,9 +93,9 @@
           "action": "batch",
           "events": [
             {
-              "ts_us": "$ts-us-3",
-              "mono_ns": "$mono-ns-3",
-              "start": "$page-identity",
+              "ts_us": 1791000000000456,
+              "mono_ns": 5000000789,
+              "start": "$generated-1",
               "level": "error",
               "event": "workbench.surface.mount.failed",
               "fields": {

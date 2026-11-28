@@ -138,12 +138,12 @@
     },
     "generated-1": {
       "type": "string",
-      "example": "p85ce9f1f-9f23-4992-808e-931d7d46ae7a.1",
+      "example": "pb8df2d78-71b7-46cf-8609-e4a957b2dd6b.1",
       "source": "page"
     },
     "generated-2": {
       "type": "string",
-      "example": "p85ce9f1f-9f23-4992-808e-931d7d46ae7a.2",
+      "example": "pb8df2d78-71b7-46cf-8609-e4a957b2dd6b.2",
       "source": "page"
     },
     "theme-4": {
@@ -191,129 +191,12 @@
     },
     "generated-3": {
       "type": "string",
-      "example": "85ce9f1f-9f23-4992-808e-931d7d46ae7a",
+      "example": "b8df2d78-71b7-46cf-8609-e4a957b2dd6b",
       "source": "page"
     }
   },
+  "start": "start-aca7646a",
   "steps": [
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "snapshot"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "common": {},
-          "pluginData": {},
-          "projects": [
-            {
-              "id": "prj-aaaaaa",
-              "title": "project",
-              "root": "/work/project",
-              "identity": "id",
-              "color": "#fff",
-              "named": 2,
-              "activeSpaceId": "spc-aaaaaa",
-              "spaces": [
-                {
-                  "id": "spc-aaaaaa",
-                  "title": "SPACE1",
-                  "layout": {
-                    "focusedId": "main",
-                    "named": 0,
-                    "windowSidebars": {},
-                    "sidebars": {},
-                    "leader": "main",
-                    "lastCard": 1,
-                    "state": {
-                      "root": {
-                        "card": "main",
-                        "data": {
-                          "tabs": [
-                            {
-                              "id": "tab-aaaaa1",
-                              "plugin": "fixture",
-                              "title": "fixture",
-                              "origin": {
-                                "directory": null
-                              },
-                              "role": null
-                            }
-                          ],
-                          "activeId": "tab-aaaaa1"
-                        }
-                      }
-                    }
-                  }
-                }
-              ],
-              "settings": {}
-            }
-          ],
-          "open": []
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "appearance"
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "mode": "light"
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "setTheme",
-        "payload": "$theme-1"
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "performance",
-        "payload": {
-          "action": "off"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "policy",
-          "classes": {
-            "lifecycle": "error",
-            "input": "error",
-            "call": "error",
-            "io": "error",
-            "frame": "error"
-          }
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
     {
       "call": {
         "name": "setTheme",
@@ -639,7 +522,7 @@
               "fields": {
                 "class": "call",
                 "level": "info",
-                "count": 2
+                "count": "<measured>"
               }
             }
           ]

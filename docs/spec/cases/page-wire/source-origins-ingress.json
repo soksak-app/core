@@ -5,10 +5,47 @@
   "reason": "The case delivers the lifecycle notices of the host, and the Go producer runs no window and refuses a notice (docs/spec/cases/page-wire/README.md#producer-runs).",
   "variables": {},
   "steps": [
-    { "notice": { "event": "view-source-registered", "payload": { "plugin": "probe", "surface": "probe-view", "generation": 5 } } },
-    { "call": { "name": "viewSourceOrigins" } },
-    { "reply": { "result": { "floor": 4, "views": {} } } },
-    { "notice": { "event": "view-source-ended", "payload": { "plugin": "probe", "surface": "probe-view", "generation": 5 } } },
-    { "notice": { "event": "view-source-registered", "payload": { "plugin": "probe", "generation": 6 } } }
+    {
+      "notice": {
+        "event": "view-source-registered",
+        "payload": {
+          "plugin": "probe",
+          "surface": "probe-view",
+          "generation": 5
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "viewSourceOrigins"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "floor": 4,
+          "views": {}
+        }
+      }
+    },
+    {
+      "notice": {
+        "event": "view-source-ended",
+        "payload": {
+          "plugin": "probe",
+          "surface": "probe-view",
+          "generation": 5
+        }
+      }
+    },
+    {
+      "notice": {
+        "event": "view-source-registered",
+        "payload": {
+          "plugin": "probe",
+          "generation": 6
+        }
+      }
+    }
   ]
 }

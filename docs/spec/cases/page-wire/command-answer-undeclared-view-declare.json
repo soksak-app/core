@@ -9,11 +9,18 @@
         "name": "compositionDeclare",
         "payload": {
           "plugin": "fixture-command-declared",
-          "composition": { "kind": "view", "page": "ui/page.html" },
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          },
           "surface": "fixture-command-declared"
         }
       }
     },
-    { "reply": { "result": null } }
+    {
+      "reply": {
+        "result": null
+      }
+    }
   ]
 }

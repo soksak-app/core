@@ -658,6 +658,16 @@
       "type": "integer",
       "example": 5441609581,
       "source": "page"
+    },
+    "generated-39": {
+      "type": "string",
+      "example": "d4bebef6-0c6e-4a2f-8fe2-90d10c70b823",
+      "source": "page"
+    },
+    "generated-74": {
+      "type": "string",
+      "example": "tab-zu6o36",
+      "source": "page"
     }
   },
   "steps": [
@@ -1497,7 +1507,7 @@
               "fields": {
                 "class": "input",
                 "level": "debug",
-                "count": 110
+                "count": "<measured>"
               }
             },
             {
@@ -1509,7 +1519,7 @@
               "fields": {
                 "class": "call",
                 "level": "debug",
-                "count": 2
+                "count": "<measured>"
               }
             }
           ]
@@ -2169,7 +2179,7 @@
               "fields": {
                 "class": "input",
                 "level": "debug",
-                "count": 92
+                "count": "<measured>"
               }
             },
             {
@@ -2181,7 +2191,7 @@
               "fields": {
                 "class": "call",
                 "level": "debug",
-                "count": 6
+                "count": "<measured>"
               }
             },
             {
@@ -2428,7 +2438,7 @@
               "fields": {
                 "class": "input",
                 "level": "debug",
-                "count": 13
+                "count": "<measured>"
               }
             },
             {
@@ -2468,26 +2478,9 @@
     },
     {
       "call": {
-        "name": "log",
+        "name": "surfaceFocus",
         "payload": {
-          "action": "batch",
-          "events": [
-            {
-              "ts_us": "$ts-us-15",
-              "mono_ns": "$mono-ns-15",
-              "start": "$page-identity",
-              "level": "debug",
-              "event": "workbench.keyboard.follow",
-              "fields": {
-                "cause": "modal",
-                "target": "$tab-id-73",
-                "sent": "$tab-id-73",
-                "owed": true,
-                "decided": false,
-                "decision": "send"
-              }
-            }
-          ]
+          "surface": "$generated-74"
         }
       }
     },
@@ -2498,9 +2491,26 @@
     },
     {
       "call": {
-        "name": "surfaceFocus",
+        "name": "log",
         "payload": {
-          "surface": "$tab-id-73"
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": 1791000000000456,
+              "mono_ns": 5000000789,
+              "start": "$generated-39",
+              "level": "debug",
+              "event": "workbench.keyboard.follow",
+              "fields": {
+                "cause": "modal",
+                "target": "$generated-74",
+                "sent": "$generated-74",
+                "owed": true,
+                "decided": false,
+                "decision": "send"
+              }
+            }
+          ]
         }
       }
     },
@@ -2847,7 +2857,7 @@
               "fields": {
                 "class": "input",
                 "level": "debug",
-                "count": 48
+                "count": "<measured>"
               }
             }
           ]
