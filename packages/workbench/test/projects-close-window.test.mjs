@@ -7,7 +7,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { JSDOM } from "jsdom";
-import { host, selectPageWire } from "@soksak/runtime";
+import { host, selectPageWire, startPage } from "@soksak/runtime";
 import { drained } from "./support/drained.mjs";
 
 const PROJECT = {
@@ -34,7 +34,7 @@ dom.window.addEventListener("error", (event) => reported.push(event.message));
 const projects = await import("../projects.js");
 const { orderedCallsAnswered } = await import("../host.js");
 const { HostWorkspaceStore } = await import("../host-store.js");
-const { connectSettings, set } = await import("../settings.js");
+const { set } = await import("../settings.js");
 const { logGate } = await import("../log-gate.js");
 const { flushEvents, recordWorkbenchStart } = await import("../page-log.js");
 
@@ -70,8 +70,7 @@ async function start(name, { project = null } = {}) {
   order.length = 0;
   asks.length = 0;
   const store = new HostWorkspaceStore(host);
-  await connectSettings(store);
-  await projects.initialise(store);
+  await startPage(wire, store, projects, {});
 }
 
 /** The names of the host calls of the page from the call at index `from` on. */
