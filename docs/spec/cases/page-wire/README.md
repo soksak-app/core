@@ -23,6 +23,7 @@ A case is one tracked JSON file in this directory. The consumer is the workbench
 | `filter` | no | A list of call names that the reader answers without matching them with a step and without counting them in `calls`. The names are `notificationState` (answered with `{"authorization": "notDetermined", "error": null}`), `setTheme` (answered with `null`) and `setMenuLanguage` (answered with `null`). The reader refuses any other name. |
 | `variables` | no | The values that the host or the page chooses. Each variable is `"<name>": {"type": ..., "example": ..., "source": ...}`. |
 | `writer` | no | The state of the event writer of the host that the case runs against. `policy` is `true` when the writer has a policy file (`log-policy.json` of the configuration directory). Without the member, the writer has no policy file. |
+| `projects` | no | The projects of the registry that the producer registers before the steps, in the order of the array. Each project is `{"id": ..., "root": "$<name>", "files": {...}}`. `id` is the project identifier. `root` names a variable of type `string` whose value the producer chooses: the producer creates a folder for it. `files` maps a path relative to the root, which must not leave the root, to a JSON object that the producer writes there as the file. The producer registers each project through the workspace `add` request with the real root and identity of the folder. A reply text that contains a root is a `string` variable and is accepted by its type. Without the member, the registry is empty. |
 | `steps` | yes | The ordered exchanges. An empty array means that the page sends no call. |
 | `start` | no | The name of a start case of this directory. Its steps play before the steps of this case, and its variables and `filter` apply to this case too. A start case has no `start` member. The connected settings tests name a run case whose start is `settings-start-dark`, `settings-start-light` or `settings-start-stored-common`. |
 
@@ -75,4 +76,4 @@ Each package that hosts a page-wire producer runs the cases with `replay: true` 
 
 ## Limits
 
-- A case states the state that the host reads, not how that state is built. A reply that depends on a project in the registry (for example a settings change of a project) needs a case that the producer can build that state for; the format does not name it yet.
+- A case states the state that the host reads, not how that state is built. The projects of the registry are built from the `projects` member; any other registry state is not named by the format yet.

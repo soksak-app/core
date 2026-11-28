@@ -39,7 +39,16 @@ type pageWireCase struct {
 	Filter      []string                        `json:"filter"`
 	Writer      *pageWireWriter                 `json:"writer"`
 	Variables   map[string]pageWireVariableSpec `json:"variables"`
+	Projects    []pageWireProject               `json:"projects"`
 	Steps       []pageWireStep                  `json:"steps"`
+}
+
+// pageWireProject is a project of the registry that the producer registers before the steps. Root names a string variable whose value the
+// producer chooses: the producer creates a folder for it. Files maps a path relative to the root to the JSON object written there.
+type pageWireProject struct {
+	ID    string                     `json:"id"`
+	Root  string                     `json:"root"`
+	Files map[string]json.RawMessage `json:"files"`
 }
 
 // pageWireWriter is the state of the event writer of the host that the case runs against. Without the member, the writer has no policy file.
@@ -188,6 +197,7 @@ func runPageWireCase(t *testing.T, name, file string) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	registerPageWireProjects(t, hostWithoutWindows, kase)
 	bindings, err := host.NewBindings(hostWithoutWindows, "Bindings")
 	if err != nil {
 		t.Fatal(err)
@@ -217,6 +227,47 @@ func runPageWireCase(t *testing.T, name, file string) {
 		}
 		if difference := pageWireDifference(reply.Result, result, kase.Variables); difference != "" {
 			t.Fatalf("step %d: %s: %s", i, call.Name, difference)
+		}
+	}
+}
+
+// registerPageWireProjects registers the projects of the case in the registry of the host before its steps. Each project is added through
+// the workspace request add, with the folder that the producer creates for its root and the identity that the platform gives the folder
+// (docs/spec/cases/page-wire/README.md#members).
+func registerPageWireProjects(t *testing.T, hostWithoutWindows *host.Host, kase pageWireCase) {
+	t.Helper()
+	for _, project := range kase.Projects {
+		name, isVariable := strings.CutPrefix(project.Root, "$")
+		spec, declared := kase.Variables[name]
+		if !isVariable || !declared || !slices.Contains(spec.types(), "string") {
+			t.Fatalf("project %s: root %q must name a string variable", project.ID, project.Root)
+		}
+		directory := t.TempDir()
+		for file, content := range project.Files {
+			if !filepath.IsLocal(filepath.FromSlash(file)) {
+				t.Fatalf("project %s: file %q leaves the root", project.ID, file)
+			}
+			path := filepath.Join(directory, filepath.FromSlash(file))
+			if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
+				t.Fatal(err)
+			}
+		}
+		folder, err := host.ResolveProjectFolder(directory)
+		if err != nil {
+			t.Fatal(err)
+		}
+		request, err := json.Marshal(map[string]any{
+			"kind":    "add",
+			"project": map[string]string{"id": project.ID, "root": folder.Root, "identity": folder.Identity},
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := hostWithoutWindows.Workspace(json.RawMessage(request)); err != nil {
+			t.Fatalf("project %s: %v", project.ID, err)
 		}
 	}
 }

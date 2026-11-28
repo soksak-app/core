@@ -1,0 +1,28 @@
+{
+  "name": "registry-snapshot-projects",
+  "description": "The workspace snapshot lists the two projects that the producer registers: prj-a reports its project settings, and prj-b reports that its settings file has another format than 1.",
+  "replay": true,
+  "variables": {
+    "root-a": { "type": "string", "example": "/example/root-a", "source": "host" },
+    "root-b": { "type": "string", "example": "/example/root-b", "source": "host" },
+    "identity-a": { "type": "string", "example": "1:1", "source": "host" },
+    "identity-b": { "type": "string", "example": "1:2", "source": "host" },
+    "settings-error-b": { "type": "string", "example": "/example/root-b/.soksak/settings.json: settings.json: format must be 1", "source": "host" }
+  },
+  "projects": [
+    { "id": "prj-a", "root": "$root-a", "files": { ".soksak/settings.json": { "format": 1, "gap": 12 } } },
+    { "id": "prj-b", "root": "$root-b", "files": { ".soksak/settings.json": { "format": 2, "gap": 8 } } }
+  ],
+  "steps": [
+    { "call": { "name": "workspace", "payload": { "kind": "snapshot" } } },
+    { "reply": { "result": {
+      "common": {},
+      "pluginData": {},
+      "projects": [
+        { "id": "prj-a", "root": "$root-a", "identity": "$identity-a", "settings": { "gap": 12 } },
+        { "id": "prj-b", "root": "$root-b", "identity": "$identity-b", "settingsError": "$settings-error-b" }
+      ],
+      "open": []
+    } } }
+  ]
+}

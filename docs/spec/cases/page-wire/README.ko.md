@@ -23,6 +23,7 @@ case는 이 디렉터리의 추적되는 JSON 파일 하나다. consumer는 work
 | `filter` | 아니오 | reader가 step과 맞추지 않고 `calls`에도 세지 않은 채 응답하는 call 이름의 목록. 이름은 `notificationState`(`{"authorization": "notDetermined", "error": null}`로 응답), `setTheme`(`null`로 응답), `setMenuLanguage`(`null`로 응답)이다. reader는 다른 이름을 거부한다. |
 | `variables` | 아니요 | host나 page가 고르는 값. 각 변수는 `"<name>": {"type": ..., "example": ..., "source": ...}`이다. |
 | `writer` | 아니요 | case가 실행되는 host의 event writer 상태. `policy`가 `true`이면 writer에 policy 파일(설정 디렉터리의 `log-policy.json`)이 있다. 멤버가 없으면 writer에 policy 파일이 없다. |
+| `projects` | 아니요 | producer가 step 전에 registry에 등록하는 project를 배열 순서대로 말한다. 각 project는 `{"id": ..., "root": "$<name>", "files": {...}}`이다. `id`는 project 식별자이다. `root`는 producer가 고르는 값을 담는 `string` 타입 변수이며, producer가 그 값의 폴더를 만든다. `files`는 root를 벗어나지 않는 root 기준 상대 경로에서 JSON 객체를 파일로 쓴다. producer는 실제 root와 identity로 workspace `add` 요청을 통해 각 project를 등록한다. root를 포함한 응답 텍스트는 `string` 변수이며 타입으로만 검사한다. 멤버가 없으면 registry는 비어 있다. |
 | `steps` | 예 | 순서가 있는 교환. 빈 배열이면 page가 호출을 보내지 않는다. |
 | `start` | 아니오 | 이 디렉터리의 시작 케이스 이름. 그 step들이 이 케이스의 step 앞에 재생되며, 그 variables와 `filter`도 이 케이스에 적용된다. 시작 케이스는 `start` 멤버가 없다. 연결된 설정 탭 테스트는 `settings-start-dark`, `settings-start-light`, `settings-start-stored-common` 중 하나를 시작으로 하는 실행 케이스를 이름으로 가리킨다. |
 
@@ -75,4 +76,4 @@ page-wire producer를 가진 각 패키지는 `replay: true`인 case를 실제 h
 
 ## 한계
 
-- case는 host가 읽는 상태를 말하며, 그 상태를 만드는 방법은 말하지 않는다. registry의 project에 의존하는 응답(예: project의 설정 변경)은 producer가 그 상태를 만들 수 있는 case가 필요하며, 형식은 아직 이를 이름으로 정하지 않는다.
+- case는 host가 읽는 상태를 말하며, 그 상태를 만드는 방법은 말하지 않는다. registry의 project는 `projects` 멤버로 만들며, 다른 registry 상태는 형식이 아직 이름으로 정하지 않는다.

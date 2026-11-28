@@ -15,6 +15,7 @@
 - F1403-1: 설정 명세가 핵심 페이지의 검색 행은 `settingsPages` 섹션의 item이며, `rows.groups`를 가진 선언은 거부한다고 적는다.
 - F1317: 시리즈 head에서 실패하던 web 설정 시험을 F1317-1부터 F1317-12에서 원인별로 고쳤고, page-log 시험은 15개 중 15개 통과한다.
 - F1289-2-9-1: 창을 가진 page-wire producer에 control channel이 생겼다. 테스트 프로세스가 notice를 줄 단위로 자식에게 보내고 자식이 확인 응답을 한다. `packages/host/mygo/tests/page_wire_channel_test.go`에 있다.
+- F1289-2-9-3: Go page-wire producer가 step 전에 case의 project를 registry에 등록한다. case는 각 project의 root를 `string` 변수로, 파일을 `files`로 선언하고, producer가 폴더를 만들어 workspace add 요청으로 등록한다. case `registry-snapshot-projects`가 프로젝트 두 개의 snapshot을 기록한다(`docs/spec/cases/page-wire/README.md#members`).
 - F1368-2: wailsv3와 mygo의 call 입구가 documentCapture의 공유 still capture에 도달한다. test는 binding table과 mygo host-call table을 JSON이 아닌 request로 실행하며, 각 binding을 제거하면 실패한다.
 - F1227-6-3: web 설정 페이지가 `kind` `secret` Text 항목을 가려진 행으로 그린다. 설정과 지우기 버튼과 저장 상태를 두며, 칸에서 Enter를 누르면 `core.settings.secret.set`을 실행한다. `text()`는 kind `secret`을 받으며, 거부 메시지는 세 kind를 적는다.
 - F1290-23-14: 프로젝트 행의 고정 버튼과 빼기 버튼은 디자인의 `.c-btn.sm.icon`처럼 24 points 정사각형이며 16 points 아이콘이 stroke 1.6이다. mygo 버튼은 높이를 `button-sm-h`에서 읽고, 웹 행 버튼은 크기와 stroke를 선언된 metric에서 읽는다.
