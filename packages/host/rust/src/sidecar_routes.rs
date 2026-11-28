@@ -150,7 +150,7 @@ impl ViewSidecarRouteRequest {
         const CALL: &str = "viewSidecarRoute";
         non_empty(&self.surface, CALL, "surface")?;
         if self.generation == 0 {
-            return Err(format!("{CALL} has no source generation"));
+            return Err(format!("{CALL} source generation must be positive"));
         }
         crate::source_origins::validate_view_source_generation_limit(self.generation, CALL)?;
         non_empty(&self.sidecar, CALL, "sidecar")?;

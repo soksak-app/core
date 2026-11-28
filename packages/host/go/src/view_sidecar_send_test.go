@@ -113,6 +113,7 @@ func TestViewSidecarSendRefusalTextsMatchTheSpec(t *testing.T) {
 		{`{"source":"","generation":1,"sidecar":"fixture-sidecar","surface":"","body":{},"cids":[]}`, "viewSidecarSend requires a non-empty source"},
 		{`{"source":"probe-surface","generation":1,"sidecar":"fixture-sidecar","surface":"","body":{},"cids":[]}`, "viewSidecarSend requires a non-empty surface"},
 		{`{"source":"probe-surface","generation":1,"sidecar":"","surface":"probe-surface","body":{},"cids":[]}`, "viewSidecarSend requires a non-empty sidecar"},
+		{`{"source":"probe-surface","sidecar":"fixture-sidecar","surface":"probe-surface","body":{},"cids":[]}`, "argument request.generation is missing"},
 		{`{"source":"probe-surface","generation":0,"sidecar":"fixture-sidecar","surface":"probe-surface","body":{},"cids":[]}`, "viewSidecarSend source generation must be positive"},
 		{`{"source":"probe-surface","generation":9007199254740992,"sidecar":"fixture-sidecar","surface":"probe-surface","body":{},"cids":[]}`, "viewSidecarSend source generation exceeds the JavaScript safe integer limit"},
 		{`{` + base + `,"grant":""}`, "viewSidecarSend grant must be a non-empty name"},

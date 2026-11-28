@@ -123,11 +123,13 @@ fn view_sidecar_send_carries_the_grant_name_and_refuses_an_empty_one() {
 #[test]
 fn view_sidecar_send_refusal_texts_match_the_spec() {
     let refusal = |raw: &str| {
-        serde_json::from_str::<super::ViewSidecarSendRequest>(raw)
-            .map_err(|error| error.to_string())
-            .and_then(|request| request.check())
-            .err()
-            .unwrap_or_else(|| panic!("accepted: {raw}"))
+        crate::arguments::decode::<super::ViewSidecarSendRequest>(
+            "request",
+            &serde_json::from_str::<serde_json::Value>(raw).unwrap(),
+        )
+        .and_then(|request| request.check())
+        .err()
+        .unwrap_or_else(|| panic!("accepted: {raw}"))
     };
     let cases = [
         (
@@ -141,6 +143,10 @@ fn view_sidecar_send_refusal_texts_match_the_spec() {
         (
             r#"{"source":"probe-surface","generation":1,"sidecar":"","surface":"probe-surface","body":{},"cids":[]}"#,
             "viewSidecarSend requires a non-empty sidecar",
+        ),
+        (
+            r#"{"source":"probe-surface","sidecar":"fixture-sidecar","surface":"probe-surface","body":{},"cids":[]}"#,
+            "argument request.generation is missing",
         ),
         (
             r#"{"source":"probe-surface","generation":0,"sidecar":"fixture-sidecar","surface":"probe-surface","body":{},"cids":[]}"#,

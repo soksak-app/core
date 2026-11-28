@@ -858,6 +858,23 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1424",
+    implementation: [
+      { file: "packages/host/go/src/sidecar_routes.go", symbol: "fmt.Errorf(\"%s source generation must be positive\", call)" },
+      { file: "packages/host/go/src/documents.go", symbol: "fmt.Errorf(\"%s source generation must be positive\", where)" },
+      { file: "packages/host/rust/src/sidecar_routes.rs", symbol: "format!(\"{CALL} source generation must be positive\")" },
+      { file: "packages/host/rust/src/documents.rs", symbol: "\"view reply source generation must be positive\".to_string()" },
+    ],
+    tests: [
+      { file: "packages/host/go/src/sidecar_routes_test.go", id: "TestARouteCallOutsideItsFormIsRefusedWithTheFieldItLacks" },
+      { file: "packages/host/go/src/documents_test.go", id: "TestViewMessagesRefuseGenerationZeroWithTheSourceGenerationText" },
+      { file: "packages/host/rust/src/sidecar_routes_test.rs", id: "a_route_call_outside_its_form_is_refused_with_the_field_it_lacks" },
+      { file: "packages/host/rust/src/sidecar_routes_test.rs", id: "view_messages_refuse_generation_zero_with_the_source_generation_text" },
+    ],
+    expected: "Every host call and view message refuses a zero generation with the spec text, and a missing required field with the argument text, in both hosts.",
+    levels: ["unit"],
+  },
+  {
     id: "F1346",
     implementation: [
       { file: "packages/workbench-mygo/src/host_calls.go", symbol: "func (c *Calls) CallInOrder(" },

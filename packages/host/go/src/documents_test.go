@@ -127,3 +127,18 @@ func TestAFailedDocumentAttachTakesBackItsNameAndItsRequestLog(t *testing.T) {
 		t.Fatalf("the failed attach kept its request log: %v", err)
 	}
 }
+
+// Each view message refuses a generation of 0 with the source generation text of the spec.
+// contract: host.generation-and-missing-field-texts
+func TestViewMessagesRefuseGenerationZeroWithTheSourceGenerationText(t *testing.T) {
+	cases := map[string]string{
+		"view request": "view request source generation must be positive",
+		"view event":   "view event source generation must be positive",
+		"view reply":   "view reply source generation must be positive",
+	}
+	for where, want := range cases {
+		if err := validateViewGeneration(where, 0); err == nil || err.Error() != want {
+			t.Errorf("%s generation 0 = %v, want %q", where, err, want)
+		}
+	}
+}

@@ -52,7 +52,7 @@ fn a_route_call_outside_its_form_is_refused_with_the_field_it_lacks() {
         route(
             json!({"surface": "tab-a", "generation": 0, "sidecar": "probe", "id": "tab-a", "on": true})
         ),
-        Err("viewSidecarRoute has no source generation".to_string())
+        Err("viewSidecarRoute source generation must be positive".to_string())
     );
     assert_eq!(
         route(
@@ -146,4 +146,54 @@ fn the_view_message_names_the_identifiers_of_the_requests_that_it_answers() {
         text,
         r#"{"sok":1,"event":"sidecar.message","data":{"id":"tab-1","cids":["b1.7","view-a.1"],"body":{"ack":true}}}"#
     );
+}
+
+// Each view message refuses a generation of 0 with the source generation text of the spec; the Go host gives the same texts.
+// contract: host.generation-and-missing-field-texts
+#[test]
+fn view_messages_refuse_generation_zero_with_the_source_generation_text() {
+    use crate::documents::{ViewEventRequest, ViewReply, ViewRequest};
+    let request = ViewRequest {
+        surface: "tab-a".into(),
+        generation: 0,
+        id: 1,
+        command: "probe".into(),
+        params: None,
+        cids: Vec::new(),
+    };
+    let event = ViewEventRequest {
+        surface: "tab-a".into(),
+        generation: 0,
+        event: "probe".into(),
+        data: None,
+    };
+    let reply = ViewReply {
+        page: "main".into(),
+        surface: "tab-a".into(),
+        generation: 0,
+        id: 1,
+        result: Some(json!(1)),
+        error: None,
+    };
+    let mut failures = Vec::new();
+    let checks = [
+        (
+            crate::documents::view_request_message(&request),
+            "view request source generation must be positive",
+        ),
+        (
+            crate::documents::view_event_message(&event),
+            "view event source generation must be positive",
+        ),
+        (
+            crate::documents::view_reply_message(&reply),
+            "view reply source generation must be positive",
+        ),
+    ];
+    for (got, want) in checks {
+        if got != Err(want.to_string()) {
+            failures.push(format!("{got:?}, want {want:?}"));
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
 }

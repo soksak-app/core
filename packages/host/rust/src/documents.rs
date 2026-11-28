@@ -3642,7 +3642,7 @@ impl<'de> Deserialize<'de> for ViewRequest {
 /// refused (docs/spec/logging.md#correlation-identifier).
 pub fn view_request_message(request: &ViewRequest) -> Result<Value, String> {
     if request.generation == 0 {
-        return Err("view request has no source generation".to_string());
+        return Err("view request source generation must be positive".to_string());
     }
     crate::source_origins::validate_view_source_generation_limit(
         request.generation,
@@ -3705,7 +3705,7 @@ pub fn theme_message(theme: &Value) -> Value {
 /// Returns the host message of an event push: {"sok", "event", "data"}. An empty name and an absent data are errors.
 pub fn view_event_message(event: &ViewEventRequest) -> Result<Value, String> {
     if event.generation == 0 {
-        return Err("view event has no source generation".to_string());
+        return Err("view event source generation must be positive".to_string());
     }
     crate::source_origins::validate_view_source_generation_limit(event.generation, "view event")?;
     if event.event.is_empty() {
@@ -3723,7 +3723,7 @@ pub fn view_reply_message(reply: &ViewReply) -> Result<Value, String> {
         return Err("view reply names no page".to_string());
     }
     if reply.generation == 0 {
-        return Err("view reply has no source generation".to_string());
+        return Err("view reply source generation must be positive".to_string());
     }
     crate::source_origins::validate_view_source_generation_limit(reply.generation, "view reply")?;
     match (&reply.result, &reply.error) {

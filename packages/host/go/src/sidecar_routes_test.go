@@ -35,7 +35,7 @@ func TestARouteCallOutsideItsFormIsRefusedWithTheFieldItLacks(t *testing.T) {
 	routeCases := map[string]string{
 		`{"surface":"tab-a","generation":3,"sidecar":"probe","id":"tab-a","on":false}`:               "",
 		`{"surface":"","generation":3,"sidecar":"probe","id":"tab-a","on":true}`:                     "viewSidecarRoute requires a non-empty surface",
-		`{"surface":"tab-a","generation":0,"sidecar":"probe","id":"tab-a","on":true}`:                "viewSidecarRoute has no source generation",
+		`{"surface":"tab-a","generation":0,"sidecar":"probe","id":"tab-a","on":true}`:                "viewSidecarRoute source generation must be positive",
 		`{"surface":"tab-a","generation":9007199254740992,"sidecar":"probe","id":"tab-a","on":true}`: "viewSidecarRoute source generation exceeds the JavaScript safe integer limit",
 		`{"surface":"tab-a","generation":3,"sidecar":"probe","id":"","on":true}`:                     "viewSidecarRoute requires a non-empty id",
 		`{"surface":"tab-a","generation":3,"sidecar":"probe","id":"tab-a"}`:                          "argument request.on is missing",

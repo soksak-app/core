@@ -164,7 +164,7 @@ func viewSidecarRouteRequestFrom(raw json.RawMessage) (ViewSidecarRouteRequest, 
 		return ViewSidecarRouteRequest{}, err
 	}
 	if req.Generation == 0 {
-		return ViewSidecarRouteRequest{}, fmt.Errorf("%s has no source generation", call)
+		return ViewSidecarRouteRequest{}, fmt.Errorf("%s source generation must be positive", call)
 	}
 	if req.Generation > maxSourceGeneration {
 		return ViewSidecarRouteRequest{}, fmt.Errorf("%s source generation exceeds the JavaScript safe integer limit", call)

@@ -2678,7 +2678,7 @@ func (s *Surfaces) pushViewRequest(req ViewRequestRequest) (any, error) {
 
 func validateViewGeneration(where string, generation uint64) error {
 	if generation == 0 {
-		return fmt.Errorf("%s has no source generation", where)
+		return fmt.Errorf("%s source generation must be positive", where)
 	}
 	if generation > maxSourceGeneration {
 		return fmt.Errorf("%s source generation exceeds the JavaScript safe integer limit", where)
