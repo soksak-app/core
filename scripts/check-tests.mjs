@@ -301,6 +301,25 @@ lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-rang
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F1413-1",
+    implementation: [
+      { file: "packages/workbench/owned-sessions.js", symbol: "export async function startOwnedSession({ session }, surface) {" },
+      { file: "packages/workbench-mygo/src/owned_sessions.go", symbol: "func (o *OwnedSessions) Start(caller, session string, answer func(error)) {" },
+      { file: "packages/workbench-mygo/src/transcript.go", symbol: "func markSecretPath(object map[string]any, path []string) {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/owned-sessions.test.mjs", id: "core.session.open refuses an env value that is not a string, naming its variable and not its value" },
+      { file: "packages/workbench/test/owned-sessions.test.mjs", id: "core.session.start refuses a session that is not open" },
+      { file: "packages/workbench/test/transcript.test.mjs", id: "the transcript writes the env of an owned session open body as the secret mark" },
+      { file: "packages/workbench-mygo/tests/owned_session_start_test.go", id: "TestOpenSendsEnvAndDeferredInTheOpenMessage" },
+      { file: "packages/workbench-mygo/tests/owned_session_start_test.go", id: "TestStartSendsTheStartMessageOfADeferredSession" },
+      { file: "packages/workbench-mygo/tests/owned_session_start_test.go", id: "TestStartTwiceIsRefusedAfterTheFirstStart" },
+      { file: "packages/workbench-mygo/src/secret_params_test.go", id: "TestTheTranscriptWritesTheEnvOfAnOwnedSessionOpenAsTheSecretMark" },
+    ],
+    expected: "core.session.open sends env and deferred in its open message only when given, refuses a malformed env before any request, core.session.start starts a deferred session once for its owner, and the transcript writes the env of a sidecar request as the secret mark, in the web page and in mygo.",
+    levels: ["unit"],
+  },
+  {
     id: "F1436",
     implementation: [
       { file: "packages/workbench/package.json", symbol: "\"page-start.js\"," },
@@ -1170,10 +1189,10 @@ const FEATURE_LINKS = [
     implementation: [
       { file: "packages/plugin-api/index.js", symbol: "export function secretParamsShown(schema, params) {" },
       { file: "packages/workbench/exposure.js", symbol: "const ended = watcher ? watcher(name, secretParamsShown(declaration?.params, params)) : null;" },
-      { file: "packages/workbench/transcript.js", symbol: "const shownPayload = withSecretMarks(payload, SECRET_PAYLOAD_MEMBERS[name]);" },
+      { file: "packages/workbench/transcript.js", symbol: "const shownPayload = withSecretMarks(payload, SECRET_PAYLOAD_PATHS[name]);" },
       { file: "packages/host/go/src/command_params.go", symbol: "func SecretParamsShown(schema any, raw json.RawMessage) json.RawMessage {" },
       { file: "packages/workbench-mygo/src/registry.go", symbol: "return r.watcher(name, host.SecretParamsShown(r.declared.params[name], params))" },
-      { file: "packages/workbench-mygo/src/transcript.go", symbol: "func withSecretMarks(value any, members []string) any {" },
+      { file: "packages/workbench-mygo/src/transcript.go", symbol: "func withSecretMarks(value any, paths [][]string) any {" },
     ],
     tests: [
       { file: "packages/workbench/test/exposure.test.mjs", id: "a secret parameter reaches its command and the watcher of the run receives the mark" },
@@ -4786,7 +4805,7 @@ const FEATURE_LINKS = [
   {
     id: "F1131",
     implementation: [
-      { file: "packages/workbench/owned-sessions.js", symbol: "export async function openOwnedSession({ plugin: id, params, size }, surface) {" },
+      { file: "packages/workbench/owned-sessions.js", symbol: "export async function openOwnedSession({ plugin: id, params, size, env, deferred }, surface) {" },
       { file: "packages/workbench-mygo/src/owned_sessions.go", symbol: "func (o *OwnedSessions) Status() []map[string]any {" },
     ],
     tests: [
