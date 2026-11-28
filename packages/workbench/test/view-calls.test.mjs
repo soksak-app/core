@@ -505,8 +505,8 @@ test("a subscription call of the view runs its page subscription and replies nul
   for (let n = 0; n < 3; n += 1) assert.equal((await h.call()).result, null);
   assert.deepEqual(h.sent(from, ["viewSidecarRoute"]), [["viewSidecarRoute", { generation: 1, sidecar: "fixture-sidecar", id: "probe", on: true, surface: "probe-surface" }]]);
   // The host event document-state of the surface and the failure of its sidecar reach the view as events.
-  wire.deliverNotice();
-  wire.deliverNotice();
+  wire.deliverNotice({ event: "document-state", payload: { surface: "probe-surface", name: "doc", url: "https://example.test/" } });
+  wire.deliverNotice({ event: "sidecar-failure", payload: { sidecar: "fixture-sidecar", surface: "probe-surface", reason: "the sidecar ended" } });
   await drained();
   assert.deepEqual(h.sent(from, ["viewEvent"]), [
     ["viewEvent", { generation: 1, event: "document-state", data: { surface: "probe-surface", name: "doc", url: "https://example.test/" }, surface: "probe-surface" }],

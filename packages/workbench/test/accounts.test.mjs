@@ -85,7 +85,7 @@ test("showing a page runs status for each account in turn, a failure keeps the s
   await settled();
   assert.equal(wire.calls.length, 3);
 
-  wire.deliverNotice();
+  wire.deliverNotice({ event: "window-active" });
   await settled();
   await settled();
   assert.deepEqual(shown, [], "a failed status run showed a toast");

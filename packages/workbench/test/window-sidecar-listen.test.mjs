@@ -30,8 +30,8 @@ test("the first listener of a pair registers the page, on resolves after the hos
   assert.deepEqual(order, ["applied", "resolved"], "on resolved before the host applied the registration");
   const offSecond = await sidecar.on("tab-a", (body) => received.push(["second", body]));
   assert.equal(listens().length, 1, "a second listener of the pair registers nothing");
-  wire.deliverNotice();
-  wire.deliverNotice();
+  wire.deliverNotice({ event: "sidecar-message", payload: { sidecar: "@x/side", surface: "tab-a", body: { n: 1 } } });
+  wire.deliverNotice({ event: "sidecar-message", payload: { sidecar: "@x/side", surface: "tab-b", body: { n: 2 } } });
   assert.deepEqual(received, [["first", { n: 1 }], ["second", { n: 1 }]]);
   offFirst();
   // The removal of the last listener is the next sidecarListen call. The list shows that no call removed the pair after offFirst.
@@ -60,8 +60,8 @@ test("a listener receives the identifiers of the requests that a message answers
   const sidecar = windowSidecar("@x/cids");
   const received = [];
   const off = await sidecar.on("tab-cids", (body, cids) => received.push([body, cids]));
-  wire.deliverNotice();
-  wire.deliverNotice();
+  wire.deliverNotice({ event: "sidecar-message", payload: { sidecar: "@x/cids", surface: "tab-cids", cids: ["b1.7"], body: { ack: true } } });
+  wire.deliverNotice({ event: "sidecar-message", payload: { sidecar: "@x/cids", surface: "tab-cids", body: { event: "state" } } });
   assert.deepEqual(received, [[{ ack: true }, ["b1.7"]], [{ event: "state" }, []]]);
   off();
   await turn();

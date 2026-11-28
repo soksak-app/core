@@ -485,6 +485,9 @@ export function openPageWire(name, directory = CASE_DIRECTORY) {
       const registered = [...(listeners.get(event) ?? [])];
       if (registered.length === 0) throw wire.fail(`step ${wire.cursor}: the page has no listener of the notice ${event}`);
       wire.advance();
+      // Diagnostic of the test sources (docs/spec/cases/page-wire/README.md): PAGE_WIRE_NOTICE_LOG names a file that receives, for each
+      // deliverNotice() without an argument, the call site and the event and payload of the notice that the replay plays.
+      if (notice === undefined && process.env.PAGE_WIRE_NOTICE_LOG) appendFileSync(process.env.PAGE_WIRE_NOTICE_LOG, `${JSON.stringify({ site: openedAt(), event, payload: wire.substitute(step.notice.payload) })}\n`);
       for (const listener of registered) listener(wire.substitute(step.notice.payload));
     },
     markStart,

@@ -94,7 +94,7 @@ test("a sidecar send of a view waits for a failed place that leaves the view out
   let callsAtPlaceEnd;
   await assert.rejects(h.modules.placeSurfaces(async () => {
     // The first view call of the case is runtime.sidecar.send of the body {op: "input"}, which the place holds.
-    wire.deliverNotice();
+    wire.deliverNotice({ event: "view-call", payload: { surface: "view-place-sidecar", plugin: "fixture-plain", generation: 1, id: 1, command: "runtime.sidecar.send", params: { id: "view-place-sidecar", sidecar: "fixture-sidecar", body: { op: "input" }, cids: [] } } });
     // The calls that reached the host when the place ends: a send that left during the place is listed before it.
     callsAtPlaceEnd = names();
     throw new Error("host.place refused the layout");
@@ -109,7 +109,7 @@ test("a sidecar send of a view waits for a failed place that leaves the view out
   // The place ends the sidecar sessions of the view that it leaves out, so a send held by that place is not sent after it.
   assert.equal(await h.modules.placeSurfaces(async () => {
     // The second view call of the case is runtime.sidecar.send of the body {op: "end"}.
-    wire.deliverNotice();
+    wire.deliverNotice({ event: "view-call", payload: { surface: "view-place-sidecar", plugin: "fixture-plain", generation: 1, id: 2, command: "runtime.sidecar.send", params: { id: "view-place-sidecar", sidecar: "fixture-sidecar", body: { op: "end" }, cids: [] } } });
     return "placed";
   }, { retain: new Set() }), "placed");
   // The held send ends cancelled, without a reply, when the place releases the view: viewCallsIdle waits for that end.

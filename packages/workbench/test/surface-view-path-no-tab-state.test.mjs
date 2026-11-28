@@ -53,7 +53,7 @@ async function harness() {
   // so after the end of the microtask queue the reply has reached the wire.
   const viewCall = async () => {
     const before = wire.calls.length;
-    wire.deliverNotice();
+    wire.deliverNotice({ event: "view-call", payload: { surface: "view-state-plain", plugin: "fixture-plain", generation: 1, id: 1, command: "tab.state.read" } });
     await drained();
     const reply = wire.calls.slice(before).find(({ name }) => name === "viewReply");
     assert.ok(reply, "the view call was not answered");

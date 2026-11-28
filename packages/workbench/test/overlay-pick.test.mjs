@@ -12,7 +12,7 @@ test("a reply of a modal that the page does not show is recorded as workbench.ov
   logGate.set({ lifecycle: "error", input: "info", call: "error", io: "error", frame: "error" });
   const { flushEvents } = await import("../page-log.js");
   await import("../host.js");
-  wire.deliverNotice();
+  wire.deliverNotice({ event: "overlay-pick", payload: { id: "debug", key: "save-all", value: "" } });
   await flushEvents();
   const recorded = wire.calls
     .filter(({ name, payload }) => name === "log" && payload.action === "batch")

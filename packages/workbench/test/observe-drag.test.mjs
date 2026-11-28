@@ -80,8 +80,8 @@ test("the page drag presses at the point that diagnostics.drag.boundary answers"
   inputs.length = 0;
   const drag = registry.handle({ id: 4, method: "diagnostics.drag", params: { axis: "x", line, dx: 20, dy: 0, ms: 16, times: 1 } });
   // One leg out and one leg back, each ended by a host tick that is marked last.
-  wire.deliverNotice();
-  wire.deliverNotice();
+  wire.deliverNotice({ event: "diagnostics-tick", payload: { fraction: 1, last: true } });
+  wire.deliverNotice({ event: "diagnostics-tick", payload: { fraction: 1, last: true } });
   const { result } = await drag;
   assert.deepEqual(result.from, from);
   assert.equal(result.steps, 2, "each leg ends at the step that the host marks last");
@@ -93,7 +93,7 @@ test("the page drag presses at the point that diagnostics.drag.boundary answers"
 test("a host tick that reports a step it could not pace rejects the page drag", async () => {
   inputs.length = 0;
   const drag = registry.handle({ id: 5, method: "diagnostics.drag", params: { axis: "x", line, dx: 20, dy: 0, ms: 16, times: 1 } });
-  wire.deliverNotice();
+  wire.deliverNotice({ event: "diagnostics-tick", payload: { error: "the window is on no display with a refresh rate" } });
   // The drag ends only by its rejection, so the rejection is the event that the check waits for.
   const { error } = await drag;
   assert.equal(error?.message, "the window is on no display with a refresh rate");

@@ -39,9 +39,9 @@ test("a failed file drop is reported with its reason and every drop is logged", 
     });
     // The host delivers each drop as the notice files-dropped. dropFiles logs and reports each of these drops before its first await,
     // because each one throws before the command is run.
-    wire.deliverNotice();
-    wire.deliverNotice();
-    wire.deliverNotice();
+    wire.deliverNotice({ event: "files-dropped", payload: "not json" });
+    wire.deliverNotice({ event: "files-dropped", payload: "{\"urls\":[],\"x\":1,\"y\":2}" });
+    wire.deliverNotice({ event: "files-dropped", payload: "{\"urls\":[\"file:///a.txt\"],\"x\":5,\"y\":6}" });
     await flushEvents();
     const records = wire.calls
       .filter((call) => call.name === "log" && call.payload.action === "batch")

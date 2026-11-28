@@ -53,7 +53,7 @@ async function harness() {
   // so after the end of the microtask queue the reply has reached the wire.
   const viewCall = async () => {
     const before = wire.calls.length;
-    wire.deliverNotice();
+    wire.deliverNotice({ event: "view-call", payload: { surface: "view-state-disposed", plugin: "fixture-unload", generation: 1, id: 1, command: "tab.state.write", params: { page: 1 } } });
     await drained();
     const reply = wire.calls.slice(before).find(({ name }) => name === "viewReply");
     assert.ok(reply, "the view call was not answered");
@@ -96,7 +96,7 @@ test("a tab state write that a view sent before its dispose and that runs after 
   await h.viewCall();
   // The write of a declaring view waits for the tab state store, so it runs after the dispose that starts at once. The call is the
   // second notice of the case, with the id 2.
-  wire.deliverNotice();
+  wire.deliverNotice({ event: "view-call", payload: { surface: "view-state-disposed", plugin: "fixture-unload", generation: 1, id: 2, command: "tab.state.write", params: { page: 9 } } });
   await h.modules.disposeSurface(id, { mode: "unload" });
   await h.modules.viewCallsIdle();
   assert.deepEqual(wire.calls.filter(({ name, payload }) => name === "viewReply" && payload.id === 2), [],

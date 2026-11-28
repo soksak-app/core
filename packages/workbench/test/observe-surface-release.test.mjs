@@ -51,7 +51,7 @@ test("the host event diagnostics-surface-released ends the hold of its surface",
   assert.deepEqual(await registry.handle({ id: 1, method: "diagnostics.surface.hold", params: { surface: "tab-1" } }), { result: null });
   const held = registry.handle({ id: 2, method: "diagnostics.surface.held", params: { surface: "tab-1" } });
   // The notice reaches the listener that the page registered for diagnostics-surface-released; the case fails when there is none.
-  released.deliverNotice();
+  released.deliverNotice({ event: "diagnostics-surface-released", payload: { surface: "tab-1" } });
   const answer = await held;
   assert.equal(answer.error?.message, `the hold of surface "tab-1" ended before it held an exposure reply`);
   await flushEvents();

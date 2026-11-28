@@ -77,11 +77,11 @@ test("a queued view call from a retired source generation does not reach the rep
     // The source generation 2 is the current one, so the call of generation 1 is the retired one.
     seedViewSource(pluginId, surfaceId, 2);
     await mountSurface(document.querySelector("#slot"), surface);
-    wire.deliverNotice();
+    wire.deliverNotice({ event: "view-call", payload: { surface: "fixture-generation-surface", plugin: "fixture-generation-plugin", generation: 1, id: 1, command: "runtime.settings.read", params: null } });
     await viewCallsIdle();
     assert.deepEqual(replies(), [], "the old view call reached the replacement command layer");
 
-    wire.deliverNotice();
+    wire.deliverNotice({ event: "view-call", payload: { surface: "fixture-generation-surface", plugin: "fixture-generation-plugin", generation: 2, id: 2, command: "runtime.settings.read", params: null } });
     await viewCallsIdle();
     assert.deepEqual(replies(), [{ id: 2, result: {}, page: pageIdentity, generation: 2, surface: surfaceId }], "the current view call did not reply with its source identity");
     await disposeSurface(surfaceId);
@@ -106,16 +106,16 @@ test("a view mount waits for its actual source registration before serving the f
     await mountSurface(document.querySelector("#slot"), surface);
     await waitSurfaceCompositionDeclared(surfaceId);
     assert.equal(wire.calls.some(({ name }) => name === "viewRequest"), false, "mount invented a view command generation");
-    wire.deliverNotice();
+    wire.deliverNotice({ event: "view-call", payload: { surface: "fixture-view-delayed-origin-surface", plugin: "fixture-view-delayed-origin", generation: 1, id: 1, command: "runtime.settings.read", params: null } });
     await viewCallsIdle();
     assert.deepEqual(replies(), [], "an unregistered generation was served");
     assert.equal(registerSourceOrigin(pluginId, surfaceId, 1), true, "the native source registration was not accepted");
     assert.equal(endSourceOrigin(pluginId, surfaceId, 1), true, "the source end did not retire its exact generation");
-    wire.deliverNotice();
+    wire.deliverNotice({ event: "view-process-ended", payload: { surface: "fixture-view-delayed-origin-surface", generation: 1 } });
 
     assert.equal(registerSourceOrigin(pluginId, surfaceId, 2), true, "the replacement source registration was not accepted");
-    wire.deliverNotice();
-    wire.deliverNotice();
+    wire.deliverNotice({ event: "view-process-ended", payload: { surface: "fixture-view-delayed-origin-surface", generation: 1 } });
+    wire.deliverNotice({ event: "view-call", payload: { surface: "fixture-view-delayed-origin-surface", plugin: "fixture-view-delayed-origin", generation: 2, id: 2, command: "runtime.settings.read", params: null } });
     await viewCallsIdle();
     assert.deepEqual(replies(), [{ id: 2, result: {}, page: pageIdentity, generation: 2, surface: surfaceId }], "the first current call was not served after actual registration");
     await disposeSurface(surfaceId);
@@ -205,8 +205,8 @@ test("a view declares its composition only after native call listeners are ready
     await waitSurfaceCompositionDeclared(surfaceId);
     assert.equal(callsNamed("compositionDeclare").length, 1);
     // The view-call listener was ready when composition was declared: both calls of the view reach it.
-    wire.deliverNotice();
-    wire.deliverNotice();
+    wire.deliverNotice({ event: "view-call", payload: { surface: "fixture-view-listener-ready-surface", plugin: "fixture-view-listener-ready", generation: 1, id: 1, command: "runtime.textSize.read", params: null } });
+    wire.deliverNotice({ event: "view-call", payload: { surface: "fixture-view-listener-ready-surface", plugin: "fixture-view-listener-ready", generation: 1, id: 2, command: "runtime.native.on", params: { name: "exposure-request" } } });
     await viewCallsIdle();
     assert.deepEqual(replies(), [
       { id: 1, result: 1, page: pageIdentity, generation: 1, surface: surfaceId },
@@ -347,7 +347,7 @@ test("a view call writes receipt and reply records with its source generation", 
     authorizeSurface(surfaceId);
     seedViewSource(pluginId, surfaceId);
     await mountSurface(document.querySelector("#slot"), surface, { onState: () => {} });
-    wire.deliverNotice();
+    wire.deliverNotice({ event: "view-call", payload: { surface: "fixture-records-view-surface", plugin: "fixture-records-view", generation: 1, id: 7, command: "runtime.settings.read", params: null } });
     // The reply is sent after the call has settled, and the emitted reply record follows the send: viewCallsIdle waits for both.
     await viewCallsIdle();
     await flushEvents();
@@ -379,7 +379,7 @@ test("a view subscription to the text size resolves with a result", { timeout: 5
     authorizeSurface(surfaceId);
     seedViewSource(pluginId, surfaceId);
     await mountSurface(document.querySelector("#slot"), surface, { onState: () => {} });
-    wire.deliverNotice();
+    wire.deliverNotice({ event: "view-call", payload: { surface: "fixture-text-size-view-surface", plugin: "fixture-text-size-view", generation: 1, id: 8, command: "runtime.textSize.on", params: null } });
     await viewCallsIdle();
     await flushEvents();
     assert.deepEqual(loggedEvents().filter(({ event }) => event === "workbench.view.reply"), [{ level: "debug", event: "workbench.view.reply",
@@ -414,7 +414,7 @@ test("a view watch of a core status delivers the value and the changes of the co
     authorizeSurface(surfaceId);
     seedViewSource(pluginId, surfaceId);
     await mountSurface(document.querySelector("#slot"), surface, { onState: () => {} });
-    wire.deliverNotice();
+    wire.deliverNotice({ event: "view-call", payload: { surface: "fixture-core-status-view-surface", plugin: "fixture-core-status-view", generation: 1, id: 9, command: "runtime.status.watch", params: { name: "core.fixture-grid" } } });
     await viewCallsIdle();
     await drained();
     grid = { cards: ["a", "b"] };
@@ -447,7 +447,7 @@ test("a view that stopped its restarts shows its reason as the error state of it
     seedViewSource(pluginId, surfaceId);
     await mountSurface(document.querySelector("#slot"), surface, { onState: (state) => states.push(state) });
     await waitSurfaceCompositionDeclared(surfaceId);
-    wire.deliverNotice();
+    wire.deliverNotice({ event: "view-stopped", payload: { surface: "fixture-stopped-view-surface", plugin: "fixture-stopped-view", reason: "the view failed 4 times within 300 seconds and is created again when its tab is reopened" } });
     const stopped = states.at(-1);
     assert.equal(stopped.phase, "error");
     assert.equal(stopped.error.message, reason);
@@ -484,15 +484,15 @@ test("a view responsiveness notice is the state of its surface until the surface
     seedViewSource(pluginId, surfaceId);
     await mountSurface(document.querySelector("#slot"), surface, { onState: () => {} });
     await waitSurfaceCompositionDeclared(surfaceId);
-    wire.deliverNotice();
+    wire.deliverNotice({ event: "view-responsiveness", payload: { surface: "fixture-responsive-view-surface", plugin: "fixture-responsive-view", generation: 1, responsive: false } });
     assert.deepEqual(ofSurface(), [{ plugin: pluginId, surface: surfaceId, responsive: false }]);
-    wire.deliverNotice();
+    wire.deliverNotice({ event: "view-responsiveness", payload: { surface: "fixture-responsive-view-surface", plugin: "fixture-responsive-view", generation: 1, responsive: true } });
     assert.deepEqual(ofSurface(), [{ plugin: pluginId, surface: surfaceId, responsive: true }]);
     assert.equal(registerSourceOrigin(pluginId, surfaceId, 2), true, "the replacement source did not advance its generation");
-    wire.deliverNotice();
+    wire.deliverNotice({ event: "view-responsiveness", payload: { surface: "fixture-responsive-view-surface", plugin: "fixture-responsive-view", generation: 1, responsive: false } });
     assert.deepEqual(ofSurface(), [{ plugin: pluginId, surface: surfaceId, responsive: true }],
       "a delayed responsiveness notice of the retired view changed the replacement state");
-    wire.deliverNotice();
+    wire.deliverNotice({ event: "view-responsiveness", payload: { surface: "fixture-responsive-view-surface", plugin: "fixture-responsive-view", generation: 2, responsive: false } });
     assert.deepEqual(ofSurface(), [{ plugin: pluginId, surface: surfaceId, responsive: false }],
       "the current generation responsiveness notice was not applied");
     await flushEvents();
@@ -617,7 +617,7 @@ test("a view registers its exposure through the page and its port consumes forwa
     authorizeSurface(surfaceId);
     seedViewSource(pluginId, surfaceId);
     await mountSurface(document.querySelector("#slot"), surface);
-    wire.deliverNotice();
+    wire.deliverNotice({ event: "view-call", payload: { surface: "fixture-exp-surface", plugin: "fixture-exp", generation: 1, id: 1, command: "runtime.native.call", params: { name: "registered", payload: { kind: "status", name: "fixture-exp.lines" } } } });
     await drained();
     assert.deepEqual(registry.registrants("status", `${pluginId}.lines`), [surfaceId], "the registration did not reach the registry");
     assert.deepEqual(callsNamed("exposureRegister"), [{
@@ -660,25 +660,25 @@ test("a view process end removes its status registrations and preserves replacem
     authorizeSurface(surfaceId);
     seedViewSource(pluginId, surfaceId, 1);
     await mountSurface(document.querySelector("#slot"), surface);
-    wire.deliverNotice();
+    wire.deliverNotice({ event: "view-call", payload: { surface: "fixture-view-exposure-generation-surface", plugin: "fixture-view-exposure-generation", generation: 1, id: 1, command: "runtime.native.call", params: { name: "registered", payload: { kind: "status", name: "fixture-view-exposure-generation.lines" } } } });
     await viewCallsIdle();
     await untilRegistration(registry, statusId, surfaceId, true);
 
     assert.equal(endSourceOrigin(pluginId, surfaceId, 1), true, "the current source generation did not end");
     assert.deepEqual(registry.registrants("status", statusId), [], "the ended view registration remained available before process-end cleanup");
     assert.deepEqual(registrationObservations.at(-1), { registrants: [], generation: undefined }, "observers saw an ended generation with a live registration");
-    wire.deliverNotice();
+    wire.deliverNotice({ event: "view-process-ended", payload: { surface: "fixture-view-exposure-generation-surface", generation: 1 } });
     await viewCallsIdle();
     await untilRegistration(registry, statusId, surfaceId, false);
     assert.equal(sourceOrigin(pluginId, surfaceId), undefined, "the ended generation remains current");
 
     assert.equal(registerSourceOrigin(pluginId, surfaceId, 2), true, "the replacement source generation did not register");
-    wire.deliverNotice();
+    wire.deliverNotice({ event: "view-call", payload: { surface: "fixture-view-exposure-generation-surface", plugin: "fixture-view-exposure-generation", generation: 2, id: 2, command: "runtime.native.call", params: { name: "registered", payload: { kind: "status", name: "fixture-view-exposure-generation.lines" } } } });
     await viewCallsIdle();
     await untilRegistration(registry, statusId, surfaceId, true);
 
     assert.equal(endSourceOrigin(pluginId, surfaceId, 1), false, "a delayed old end retired the replacement generation");
-    wire.deliverNotice();
+    wire.deliverNotice({ event: "view-process-ended", payload: { surface: "fixture-view-exposure-generation-surface", generation: 1 } });
     assert.deepEqual(registry.registrants("status", statusId), [surfaceId], "a delayed old end removed the replacement registration");
     assert.equal(callsNamed("exposureRegister").length, 2, "both view generations must register the status with the host");
     await disposeSurface(surfaceId);
@@ -708,7 +708,7 @@ test("the dispose of a view removes its registrations before the same surface is
     authorizeSurface(surfaceId);
     seedViewSource(pluginId, surfaceId, 1);
     await mountSurface(document.querySelector("#slot"), surface);
-    wire.deliverNotice();
+    wire.deliverNotice({ event: "view-call", payload: { surface: "fixture-view-exposure-dispose-surface", plugin: "fixture-view-exposure-dispose", generation: 1, id: 1, command: "runtime.native.call", params: { name: "registered", payload: { kind: "status", name: "fixture-view-exposure-dispose.lines" } } } });
     await viewCallsIdle();
     await untilRegistration(registry, statusId, surfaceId, true);
 
@@ -720,7 +720,7 @@ test("the dispose of a view removes its registrations before the same surface is
 
     authorizeSurface(surfaceId);
     await mountSurface(document.querySelector("#slot"), surface);
-    wire.deliverNotice();
+    wire.deliverNotice({ event: "view-call", payload: { surface: "fixture-view-exposure-dispose-surface", plugin: "fixture-view-exposure-dispose", generation: 1, id: 2, command: "runtime.native.call", params: { name: "registered", payload: { kind: "status", name: "fixture-view-exposure-dispose.lines" } } } });
     await viewCallsIdle();
     await untilRegistration(registry, statusId, surfaceId, true);
     assert.deepEqual(registry.registrants("status", statusId), [surfaceId], "the next mount did not register again");
@@ -749,7 +749,7 @@ test("a view watch of a status that the exposure does not declare is refused wit
     authorizeSurface(surfaceId);
     seedViewSource(pluginId, surfaceId);
     await mountSurface(document.querySelector("#slot"), surface);
-    wire.deliverNotice();
+    wire.deliverNotice({ event: "view-call", payload: { surface: "fixture-status-surface", plugin: "fixture-status", generation: 1, id: 3, command: "runtime.status.watch", params: { name: "fixture-status.missing" } } });
     await viewCallsIdle();
     assert.deepEqual(callsNamed("viewReply"), [{
       name: "viewReply",
@@ -779,12 +779,12 @@ test("a view sends only to a sidecar its surface declares and a send to another 
     authorizeSurface(surfaceId);
     seedViewSource(pluginId, surfaceId);
     await mountSurface(document.querySelector("#slot"), surface);
-    wire.deliverNotice();
+    wire.deliverNotice({ event: "view-call", payload: { surface: "fixture-view-sidecar-surface", plugin: "fixture-view-sidecar", generation: 1, id: 1, command: "runtime.sidecar.send", params: { id: "fixture-view-sidecar-surface", sidecar: "other-sidecar", body: { n: 1 }, cids: [] } } });
     await viewCallsIdle();
     assert.deepEqual(replies().at(-1), { id: 1, error: { code: -32000, message: `surface ${surfaceId} cannot send to sidecar other-sidecar` }, page: pageIdentity, generation: 1, surface: surfaceId },
       "a send to an undeclared sidecar was not refused with its reason");
     assert.deepEqual(sent(), [], "a send to an undeclared sidecar reached a sidecar");
-    wire.deliverNotice();
+    wire.deliverNotice({ event: "view-call", payload: { surface: "fixture-view-sidecar-surface", plugin: "fixture-view-sidecar", generation: 1, id: 2, command: "runtime.sidecar.send", params: { id: "fixture-view-sidecar-surface", sidecar: "fixture-sidecar", body: { n: 2 }, cids: [] } } });
     await viewCallsIdle();
     assert.deepEqual(replies().at(-1), { id: 2, result: null, page: pageIdentity, generation: 1, surface: surfaceId }, "a send to the declared sidecar was refused");
     assert.deepEqual(sent(), [{ source: surfaceId, generation: 1, sidecar: "fixture-sidecar", surface: surfaceId, body: { n: 2 }, cids: [] }]);
@@ -814,10 +814,10 @@ test("the region calls of a view run the page operations of its surface", { time
     authorizeSurface(surfaceId);
     seedViewSource(pluginId, surfaceId);
     await mountSurface(document.querySelector("#slot"), surface);
-    wire.deliverNotice();
-    wire.deliverNotice();
+    wire.deliverNotice({ event: "view-call", payload: { surface: "fixture-region-surface", plugin: "fixture-region", generation: 1, id: 1, command: "composition.declaration", params: null } });
+    wire.deliverNotice({ event: "view-call", payload: { surface: "fixture-region-surface", plugin: "fixture-region", generation: 1, id: 2, command: "document.attach", params: { name: "doc", surface: "other" } } });
     await viewCallsIdle();
-    wire.deliverNotice();
+    wire.deliverNotice({ event: "view-call", payload: { surface: "fixture-region-surface", plugin: "fixture-region", generation: 1, id: 3, command: "composition.place", params: { regions: [{ name: "doc", left: 1, top: 2, right: 3, bottom: 4, visible: true }], overlays: [] } } });
     await viewCallsIdle();
     assert.deepEqual(replies(), [
       { id: 1, result: { kind: "view", regions: composition.regions, overlays: [] }, page: pageIdentity, generation: 1, surface: surfaceId },
@@ -857,10 +857,10 @@ test("a view process end forgets the regions that its surface attached", { timeo
     authorizeSurface(surfaceId);
     seedViewSource(pluginId, surfaceId);
     await mountSurface(document.querySelector("#slot"), surface);
-    wire.deliverNotice();
+    wire.deliverNotice({ event: "view-call", payload: { surface: "fixture-region-process-end", plugin: "fixture-region-end", generation: 1, id: 1, command: "document.attach", params: { name: "doc" } } });
     await viewCallsIdle();
     assert.deepEqual(documentRegions.tabs(), [surfaceId], "the attached region is recorded before the process end");
-    wire.deliverNotice();
+    wire.deliverNotice({ event: "view-process-ended", payload: { surface: "fixture-region-process-end", generation: 1 } });
     assert.deepEqual(documentRegions.tabs(), [], "the process end forgets the regions of the surface");
     await disposeSurface(surfaceId);
     await end();
@@ -958,7 +958,7 @@ test("a view mount, its core registration and its command registration share one
     await waitSurfaceCompositionDeclared(surfaceId);
     assert.equal(await dispatchSurfaceRequest({ surface: surfaceId, id: 1, method: "status.get", params: { name: "core.surface.document" } }),
       true, "the core entry of the view surface is not served by its page");
-    wire.deliverNotice();
+    wire.deliverNotice({ event: "view-call", payload: { surface: "fixture-one-port-view-surface", plugin: "fixture-one-port-view", generation: 1, id: 2, command: "runtime.command.register", params: { name: "fixture-one-port-view.run" } } });
     await viewCallsIdle();
     assert.ok(registry.namesOf(surfaceId).includes(`command ${command}`), `the view command is not registered: ${JSON.stringify(registry.namesOf(surfaceId))}`);
     await disposeSurface(surfaceId);
@@ -993,14 +993,14 @@ test("a forwarded run of a command that the view registered runs on the page por
     await waitSurfaceCompositionDeclared(surfaceId);
     assert.equal(await dispatchSurfaceRequest({ surface: surfaceId, id: 1, method: "status.get", params: { name: "core.surface.document" } }),
       true, "the core entry of the view surface is not served by its page");
-    wire.deliverNotice();
+    wire.deliverNotice({ event: "view-call", payload: { surface: "fixture-page-command-view-surface", plugin: "fixture-page-command-view", generation: 1, id: 2, command: "runtime.command.register", params: { name: "fixture-page-command-view.run" } } });
     await viewCallsIdle();
     assert.ok(registry.namesOf(surfaceId).includes(`command ${command}`), `the view command is not registered: ${JSON.stringify(registry.namesOf(surfaceId))}`);
-    wire.deliverNotice();
+    wire.deliverNotice({ event: "view-call", payload: { surface: "fixture-page-command-view-surface", plugin: "fixture-page-command-view", generation: 1, id: 3, command: "runtime.native.on", params: { name: "exposure-request" } } });
     await viewCallsIdle();
     const before = wire.calls.length;
     const run = { surface: surfaceId, id: 4, method: "command.run", params: { name: command, params: {} } };
-    wire.deliverNotice();
+    wire.deliverNotice({ event: "exposure-request", payload: { surface: "fixture-page-command-view-surface", id: 4, method: "command.run", params: { name: "fixture-page-command-view.run", params: {} } } });
     assert.equal(await dispatchSurfaceRequest(run), true);
     await drained();
     const after = () => wire.calls.slice(before);
@@ -1009,7 +1009,7 @@ test("a forwarded run of a command that the view registered runs on the page por
     assert.deepEqual(after().filter(({ name, payload }) => name === "viewEvent" && payload.event === "exposure-request"), [],
       "the command run that the page answers was pushed to the view as an exposure request");
     const status = { surface: surfaceId, id: 5, method: "status.get", params: { name: "core.surface.document" } };
-    wire.deliverNotice();
+    wire.deliverNotice({ event: "exposure-request", payload: { surface: "fixture-page-command-view-surface", id: 5, method: "status.get", params: { name: "core.surface.document" } } });
     assert.equal(await dispatchSurfaceRequest(status), true);
     await drained();
     assert.deepEqual(after().filter(({ name, payload }) => name === "viewEvent" && payload.event === "exposure-request").map(({ payload }) => payload.data.id), [5],
@@ -1035,7 +1035,7 @@ test("a validated native view call uses only the private sidecar bridge with its
     authorizeSurface(surfaceId);
     seedViewSource(pluginId, surfaceId, 41);
     await mountSurface(document.querySelector("#slot"), surface, { onState: () => {} });
-    wire.deliverNotice();
+    wire.deliverNotice({ event: "view-call", payload: { surface: "fixture-typed-sidecar-source", plugin: "fixture-typed-sidecar", generation: 41, id: 1, command: "runtime.sidecar.send", params: { id: "fixture-typed-sidecar-source", sidecar: "@fixture/sidecar", body: { generation: 999 }, cids: ["op-1"] } } });
     await viewCallsIdle();
     assert.deepEqual(callsNamed("viewSidecarSend").map(({ payload }) => payload),
       [{ source: surfaceId, generation: 41, sidecar, surface: surfaceId, body: { generation: 999 }, cids: ["op-1"] }]);
@@ -1104,19 +1104,19 @@ test("a view process end cancels its pending work across restart and accepts new
     authorizeSurface(surfaceId);
     seedViewSource(pluginId, surfaceId);
     await mountSurface(document.querySelector("#slot"), surface);
-    wire.deliverNotice();
+    wire.deliverNotice({ event: "view-call", payload: { surface: "fixture-view-process-generation-surface", plugin: "fixture-view-process-generation", generation: 1, id: 10, command: "runtime.sidecar.on", params: { id: "probe", sidecar: "fixture-sidecar" } } });
     await viewCallsIdle();
     assert.ok(replies().some(({ id }) => id === 10));
     // The reply of the host to the send of the old document is held by the case until the test releases it.
-    wire.deliverNotice();
+    wire.deliverNotice({ event: "view-call", payload: { surface: "fixture-view-process-generation-surface", plugin: "fixture-view-process-generation", generation: 1, id: 11, command: "runtime.sidecar.send", params: { id: "fixture-view-process-generation-surface", sidecar: "fixture-sidecar", body: { id: "old" } } } });
     await drained();
     assert.equal(callsNamed("viewSidecarSend").length, 1, "the send of the old document did not start");
     assert.equal(endSourceOrigin(pluginId, surfaceId, 1), true, "the old source was not retired before its process-ended event");
-    wire.deliverNotice();
+    wire.deliverNotice({ event: "view-process-ended", payload: { surface: "fixture-view-process-generation-surface", generation: 1 } });
     assert.equal(registerSourceOrigin(pluginId, surfaceId, 2), true, "the replacement source generation did not register after the old process ended");
 
     // A restarted document sends a new subscription before the old call settles.
-    wire.deliverNotice();
+    wire.deliverNotice({ event: "view-call", payload: { surface: "fixture-view-process-generation-surface", plugin: "fixture-view-process-generation", generation: 2, id: 12, command: "runtime.sidecar.on", params: { id: "probe", sidecar: "fixture-sidecar" } } });
     await drained();
     assert.ok(replies().some(({ id }) => id === 12));
     wire.release();
@@ -1176,7 +1176,7 @@ test("a view surface mounted again after its dispose registers its port while th
     await mountSurface(document.querySelector("#slot"), surface);
     await waitSurfaceCompositionDeclared(surfaceId);
     // The replacement composition waited for its own listener: its view-call listener answers.
-    wire.deliverNotice();
+    wire.deliverNotice({ event: "view-call", payload: { surface: "fixture-view-remount-surface", plugin: "fixture-view-remount", generation: 1, id: 1, command: "runtime.textSize.read", params: null } });
     await viewCallsIdle();
     assert.equal(replies().length, 1, "the replacement composition did not wait for its own listener");
     // The late registration of the disposed mount settles and is removed at once.
@@ -1185,7 +1185,7 @@ test("a view surface mounted again after its dispose registers its port while th
     assert.equal(wire.unsubscribed.filter((event) => event === "view-call").length, 1,
       "the late listener of the disposed mount stayed active");
     // The late listener of the disposed mount did not remove the replacement listener: one listener answers the call.
-    wire.deliverNotice();
+    wire.deliverNotice({ event: "view-call", payload: { surface: "fixture-view-remount-surface", plugin: "fixture-view-remount", generation: 1, id: 2, command: "runtime.textSize.read", params: null } });
     await viewCallsIdle();
     assert.equal(replies().length, 2, "the late listener of the disposed mount removed the replacement listener");
     await disposeSurface(surfaceId);
@@ -1224,7 +1224,7 @@ test("a view reply the host refuses is reported through the page error path", { 
     authorizeSurface(surfaceId);
     seedViewSource(pluginId, surfaceId);
     await mountSurface(document.querySelector("#slot"), surface);
-    wire.deliverNotice();
+    wire.deliverNotice({ event: "view-call", payload: { surface: "fixture-reply-surface", plugin: "fixture-reply", generation: 1, id: 3, command: "runtime.native.call", params: { name: "registered", payload: { kind: "status", name: "fixture-reply.none" } } } });
     await viewCallsIdle();
     assert.ok(errors.reported.includes(`view call 3 reply: ${surfaceId} has no ready document`),
       `the refused reply was not reported: ${JSON.stringify(errors.reported)}`);
@@ -1251,10 +1251,10 @@ test("closing a view cancels a pending call reply and removes its sidecar route"
     authorizeSurface(surfaceId);
     seedViewSource(pluginId, surfaceId);
     await mountSurface(document.querySelector("#slot"), surface);
-    wire.deliverNotice();
+    wire.deliverNotice({ event: "view-call", payload: { surface: "fixture-close-pending-surface", plugin: "fixture-close-pending-view", generation: 1, id: 10, command: "runtime.sidecar.on", params: { id: "probe", sidecar: "fixture-sidecar" } } });
     await viewCallsIdle();
     // The reply of the host to the send is held by the case until the test releases it.
-    wire.deliverNotice();
+    wire.deliverNotice({ event: "view-call", payload: { surface: "fixture-close-pending-surface", plugin: "fixture-close-pending-view", generation: 1, id: 11, command: "runtime.sidecar.send", params: { id: "fixture-close-pending-surface", sidecar: "fixture-sidecar", body: { n: 2 } } } });
     await drained();
     assert.equal(callsNamed("viewSidecarSend").length, 1, "the send did not start");
     await disposeSurface(surfaceId);

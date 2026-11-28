@@ -117,9 +117,9 @@ test("the owned session messages open, resize and end a session through the owne
   }
   assert.deepEqual(await readOwnedSession({ session: "ses-1", from: 120, count: 2 }, OWNER), { from: 120, count: 2, rows: ["$ ls", "README.md"] });
   // The sidecar reports the program state of the session to its owner; the status shows each state in turn.
-  wire.deliverNotice();
+  wire.deliverNotice({ event: "sidecar-message", payload: { sidecar: "@scope/fixture-sidecar", surface: "tab-aaaaa1", body: { event: "session.program", session: "ses-1", state: "working" } } });
   assert.deepEqual(ownedSessionsState()[0].program, { state: "working" });
-  wire.deliverNotice();
+  wire.deliverNotice({ event: "sidecar-message", payload: { sidecar: "@scope/fixture-sidecar", surface: "tab-aaaaa1", body: { event: "session.program", session: "ses-1", state: "idle" } } });
   assert.deepEqual(ownedSessionsState()[0].program, { state: "idle" });
   await endOwnedSession({ session: "ses-1" }, OWNER);
   assert.deepEqual(ownedSessionsState(), []);

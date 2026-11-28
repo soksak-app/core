@@ -31,7 +31,7 @@ test("surface event subscription resolves only after the native listener is inst
 
   const off = await runtime.native.on("shell-status", (event) => received.push(event.state));
   // The host delivers the event to the listener that the subscription installed before it resolved.
-  wire.deliverNotice();
+  wire.deliverNotice({ event: "shell-status", payload: { surface: "event-ready-surface", state: "ready" } });
   assert.deepEqual(received, ["ready"]);
   assert.equal(typeof off, "function");
   off();
@@ -306,11 +306,11 @@ test("a surface sidecar failure reaches the surface's failure handler and no pag
     const off = await port.onFailure("failing-surface", (reason) => reasons.push(reason));
     assert.equal(typeof off, "function");
     await assert.rejects(port.onFailure("other-surface", () => {}), /failing-surface cannot observe sidecar surface other-surface/);
-    wire.deliverNotice();
+    wire.deliverNotice({ event: "sidecar-failure", payload: { sidecar: "@fixture/failing", surface: "failing-surface", reason: "message exceeds 67108864 bytes" } });
     assert.deepEqual(reasons, ["message exceeds 67108864 bytes"]);
     assert.deepEqual(errors.messages, []);
     off();
-    wire.deliverNotice();
+    wire.deliverNotice({ event: "sidecar-failure", payload: { sidecar: "@fixture/failing", surface: "failing-surface", reason: "output closed: exit status 3" } });
     assert.deepEqual(reasons, ["message exceeds 67108864 bytes"], "a removed handler is not called");
     assert.deepEqual(errors.messages, ["sidecar @fixture/failing failed for surface failing-surface: output closed: exit status 3"]);
     await wire.finish();
@@ -325,7 +325,7 @@ test("a sidecar failure without a handler becomes a page error", async () => {
   try {
     const { windowSidecar } = await import("../host.js?failure-unhandled");
     await windowSidecar("@fixture/background").send("background-tab", { operation: "open" });
-    wire.deliverNotice();
+    wire.deliverNotice({ event: "sidecar-failure", payload: { sidecar: "@fixture/background", surface: "background-tab", reason: "invalid message: body is missing" } });
     assert.deepEqual(errors.messages, ["sidecar @fixture/background failed for surface background-tab: invalid message: body is missing"]);
     await wire.finish();
   } finally {
