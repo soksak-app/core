@@ -3,11 +3,73 @@
   "description": "The flush of the quit reads the interactionState of the region of a tab and the host refuses the write of its session with the error disk full.",
   "replay": false,
   "reason": "The tab sessions read and write the tab-sessions files of the configuration directory and the document regions read the state of a window; the producer builds neither state (docs/spec/cases/page-wire/README.md#producer-runs).",
-  "variables": {},
+  "variables": {
+    "generated-1": {
+      "type": "string",
+      "example": "f674430a-7fce-41ce-9a3e-aaca9acafdb4",
+      "source": "page"
+    }
+  },
   "steps": [
-    { "call": { "name": "documentInteractionState", "payload": { "surface": "tab-a", "document": "page" } } },
-    { "reply": { "result": "AAAA" } },
-    { "call": { "name": "workspace", "payload": { "kind": "tabSessionPut", "tab": "tab-a", "regions": { "page": { "session": "AAAA" } } } } },
-    { "reply": { "error": "disk full" } }
+    {
+      "call": {
+        "name": "documentInteractionState",
+        "payload": {
+          "surface": "tab-a",
+          "document": "page"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": "AAAA"
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "tabSessionPut",
+          "tab": "tab-a",
+          "regions": {
+            "page": {
+              "session": "AAAA"
+            }
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "error": "disk full"
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": 1791000000000456,
+              "mono_ns": 5000000789,
+              "start": "$generated-1",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "lifecycle",
+                "level": "debug",
+                "count": 1
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    }
   ]
 }

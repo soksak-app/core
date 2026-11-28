@@ -4,24 +4,270 @@
   "replay": false,
   "reason": "The tab sessions read and write the tab-sessions files of the configuration directory and the document regions read the state of a window; the producer builds neither state (docs/spec/cases/page-wire/README.md#producer-runs).",
   "variables": {
-    "bytes": { "type": "integer", "example": 52 }
+    "bytes": {
+      "type": "integer",
+      "example": 52
+    },
+    "generated-1": {
+      "type": "string",
+      "example": "1ace353c-0d10-4fa0-b07e-aae6fa4d1848",
+      "source": "page"
+    }
   },
   "steps": [
-    { "call": { "name": "documentInteractionState", "payload": { "surface": "tab-a", "document": "page" } } },
-    { "reply": { "result": "AAAA" } },
-    { "call": { "name": "documentInteractionState", "payload": { "surface": "tab-a", "document": "side" } } },
-    { "reply": { "result": "" } },
-    { "call": { "name": "workspace", "payload": { "kind": "tabSessionPut", "tab": "tab-a", "regions": { "page": { "session": "AAAA" } } } } },
-    { "reply": { "result": "$bytes" } },
-    { "call": { "name": "workspace", "payload": { "kind": "tabSession", "tab": "tab-a" } } },
-    { "reply": { "result": { "format": 1, "regions": { "page": { "session": "AAAA" } } } } },
-    { "call": { "name": "workspace", "payload": { "kind": "tabSession", "tab": "tab-b" } } },
-    { "reply": { "result": null } },
-    { "call": { "name": "documentInteractionState", "payload": { "surface": "tab-a", "document": "page" } } },
-    { "reply": { "result": "BBBB" } },
-    { "call": { "name": "workspace", "payload": { "kind": "tabSessionPut", "tab": "tab-a", "regions": { "page": { "session": "BBBB" } } } } },
-    { "reply": { "result": "$bytes" } },
-    { "call": { "name": "workspace", "payload": { "kind": "tabSession", "tab": "tab-a" } } },
-    { "reply": { "result": { "format": 1, "regions": { "page": { "session": "BBBB" } } } } }
+    {
+      "call": {
+        "name": "documentInteractionState",
+        "payload": {
+          "surface": "tab-a",
+          "document": "page"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": "AAAA"
+      }
+    },
+    {
+      "call": {
+        "name": "documentInteractionState",
+        "payload": {
+          "surface": "tab-a",
+          "document": "side"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": ""
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "tabSessionPut",
+          "tab": "tab-a",
+          "regions": {
+            "page": {
+              "session": "AAAA"
+            }
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": "$bytes"
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "tabSession",
+          "tab": "tab-a"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "format": 1,
+          "regions": {
+            "page": {
+              "session": "AAAA"
+            }
+          }
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "tabSession",
+          "tab": "tab-b"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "documentInteractionState",
+        "payload": {
+          "surface": "tab-a",
+          "document": "page"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": "BBBB"
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "tabSessionPut",
+          "tab": "tab-a",
+          "regions": {
+            "page": {
+              "session": "BBBB"
+            }
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": "$bytes"
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "tabSession",
+          "tab": "tab-a"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "format": 1,
+          "regions": {
+            "page": {
+              "session": "BBBB"
+            }
+          }
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "clock"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "ts_us": 1791000000000456,
+          "mono_ns": 5000000789
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "clock"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "ts_us": 1791000000000456,
+          "mono_ns": 5000000789
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "clock"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "ts_us": 1791000000000456,
+          "mono_ns": 5000000789
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "clock"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "ts_us": 1791000000000456,
+          "mono_ns": 5000000789
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "clock"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "ts_us": 1791000000000456,
+          "mono_ns": 5000000789
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": 1791000000000456,
+              "mono_ns": 5000000789,
+              "start": "$generated-1",
+              "level": "info",
+              "event": "workbench.log.clock",
+              "fields": {
+                "trip_us": 0,
+                "resolution_us": 1
+              }
+            },
+            {
+              "ts_us": 1791000000000456,
+              "mono_ns": 5000000789,
+              "start": "$generated-1",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "lifecycle",
+                "level": "debug",
+                "count": 4
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    }
   ]
 }

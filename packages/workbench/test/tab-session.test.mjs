@@ -4,12 +4,14 @@ import { host, selectPageWire } from "@soksak/runtime";
 
 // The host calls of the tab sessions (documentInteractionState, workspace tabSession, tabSessionPut, tabSessions) and the log batches
 // of the page are answered by the page-wire case of each test (docs/spec/cases/page-wire/README.md). A case is selected before the
-// modules are imported, because the page reads the host when it imports them.
-selectPageWire("tab-session-import");
+// modules are imported, because the page reads the host when it imports them. The import sends no call, so its case is finished here
+// and each test then selects and finishes its own case.
+const importing = selectPageWire("tab-session-import");
 const { createDocumentRegions } = await import("../document-regions.js");
 const { HostWorkspaceStore } = await import("../host-store.js");
 const { createTabSessions, decodedBytes, SESSION_LIMIT, tabSessionCore } = await import("../tab-session.js");
 const { flushEvents } = await import("../page-log.js");
+await importing.finish();
 
 // One start of the page: the document regions and the tab sessions over the host store.
 function start(failures = [], stored = []) {

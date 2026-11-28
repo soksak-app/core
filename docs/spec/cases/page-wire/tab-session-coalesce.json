@@ -4,24 +4,175 @@
   "replay": false,
   "reason": "The tab sessions read and write the tab-sessions files of the configuration directory and the document regions read the state of a window; the producer builds neither state (docs/spec/cases/page-wire/README.md#producer-runs).",
   "variables": {
-    "bytes": { "type": "integer", "example": 52 }
+    "bytes": {
+      "type": "integer",
+      "example": 52
+    },
+    "generated-1": {
+      "type": "string",
+      "example": "0a467df6-509a-4b5e-8e88-c191a04d9b97",
+      "source": "page"
+    }
   },
   "steps": [
-    { "call": { "name": "documentInteractionState", "payload": { "surface": "tab-a", "document": "page" } } },
-    { "reply": { "result": "S-tab-a" } },
-    { "call": { "name": "documentInteractionState", "payload": { "surface": "tab-b", "document": "page" } } },
-    { "reply": { "result": "S-tab-b" } },
-    { "call": { "name": "workspace", "payload": { "kind": "tabSessionPut", "tab": "tab-a", "regions": { "page": { "session": "S-tab-a" } } } } },
-    { "reply": { "result": "$bytes" } },
-    { "call": { "name": "workspace", "payload": { "kind": "tabSessionPut", "tab": "tab-b", "regions": { "page": { "session": "S-tab-b" } } } } },
-    { "reply": { "result": "$bytes" } },
-    { "call": { "name": "documentInteractionState", "payload": { "surface": "tab-a", "document": "page" } } },
-    { "reply": { "result": "S-tab-a" } },
-    { "call": { "name": "documentInteractionState", "payload": { "surface": "tab-b", "document": "page" } } },
-    { "reply": { "result": "S-tab-b" } },
-    { "call": { "name": "workspace", "payload": { "kind": "tabSessionPut", "tab": "tab-a", "regions": { "page": { "session": "S-tab-a" } } } } },
-    { "reply": { "result": "$bytes" } },
-    { "call": { "name": "workspace", "payload": { "kind": "tabSessionPut", "tab": "tab-b", "regions": { "page": { "session": "S-tab-b" } } } } },
-    { "reply": { "result": "$bytes" } }
+    {
+      "call": {
+        "name": "documentInteractionState",
+        "payload": {
+          "surface": "tab-a",
+          "document": "page"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": "S-tab-a"
+      }
+    },
+    {
+      "call": {
+        "name": "documentInteractionState",
+        "payload": {
+          "surface": "tab-b",
+          "document": "page"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": "S-tab-b"
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "tabSessionPut",
+          "tab": "tab-a",
+          "regions": {
+            "page": {
+              "session": "S-tab-a"
+            }
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": "$bytes"
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "tabSessionPut",
+          "tab": "tab-b",
+          "regions": {
+            "page": {
+              "session": "S-tab-b"
+            }
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": "$bytes"
+      }
+    },
+    {
+      "call": {
+        "name": "documentInteractionState",
+        "payload": {
+          "surface": "tab-a",
+          "document": "page"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": "S-tab-a"
+      }
+    },
+    {
+      "call": {
+        "name": "documentInteractionState",
+        "payload": {
+          "surface": "tab-b",
+          "document": "page"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": "S-tab-b"
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "tabSessionPut",
+          "tab": "tab-a",
+          "regions": {
+            "page": {
+              "session": "S-tab-a"
+            }
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": "$bytes"
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "tabSessionPut",
+          "tab": "tab-b",
+          "regions": {
+            "page": {
+              "session": "S-tab-b"
+            }
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": "$bytes"
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": 1791000000000456,
+              "mono_ns": 5000000789,
+              "start": "$generated-1",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "lifecycle",
+                "level": "debug",
+                "count": 8
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    }
   ]
 }

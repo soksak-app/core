@@ -7,6 +7,11 @@
     "bytes": {
       "type": "integer",
       "example": 52
+    },
+    "generated-1": {
+      "type": "string",
+      "example": "1531b44a-0958-4cb5-83fb-0616742bb069",
+      "source": "page"
     }
   },
   "steps": [
@@ -74,6 +79,33 @@
     {
       "reply": {
         "result": "$bytes"
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": 1791000000000456,
+              "mono_ns": 5000000789,
+              "start": "$generated-1",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "lifecycle",
+                "level": "debug",
+                "count": 3
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
       }
     }
   ]
