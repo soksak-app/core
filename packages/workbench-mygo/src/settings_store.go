@@ -43,6 +43,8 @@ type SettingDefinition struct {
 	Minimum, Maximum float64
 	MaxLength        int
 	Default          any
+	// Consumer is the plugin that may read the value of a secret setting (docs/spec/settings.md#secret-settings).
+	Consumer string
 }
 
 // CatalogFont is a font of workbench.json.

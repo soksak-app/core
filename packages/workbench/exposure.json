@@ -893,6 +893,16 @@
         }
       },
       {
+        "name": "core.settings.secret",
+        "description": "The state of each secret setting that a command set, cleared or read: set or unset. A key that no command touched has no state.",
+        "schema": {
+          "type": "object",
+          "additionalProperties": {
+            "enum": ["set", "unset"]
+          }
+        }
+      },
+      {
         "name": "core.settings",
         "description": "The effective settings, the common value of each setting, the project that project-scope changes apply to, the keys that the project overrides, and whether a change is still being saved.",
         "schema": {
@@ -2442,6 +2452,56 @@
         },
         "result": {
           "type": "null"
+        }
+      },
+      {
+        "name": "core.settings.secret.set",
+        "description": "Stores the value of a secret setting in the keychain. The value is not kept by the page or the application log.",
+        "params": {
+          "type": "object",
+          "properties": {
+            "plugin": { "type": "string" },
+            "key": { "type": "string" },
+            "value": { "type": "string" }
+          },
+          "required": ["plugin", "key", "value"]
+        },
+        "result": {
+          "type": "null"
+        }
+      },
+      {
+        "name": "core.settings.secret.clear",
+        "description": "Removes the stored value of a secret setting from the keychain.",
+        "params": {
+          "type": "object",
+          "properties": {
+            "plugin": { "type": "string" },
+            "key": { "type": "string" }
+          },
+          "required": ["plugin", "key"]
+        },
+        "result": {
+          "type": "null"
+        }
+      },
+      {
+        "name": "core.settings.secret.read",
+        "description": "Returns the stored value of a secret setting to the plugin named by its consumer; any other caller is refused by name. A key without a stored value returns null.",
+        "params": {
+          "type": "object",
+          "properties": {
+            "plugin": { "type": "string" },
+            "key": { "type": "string" }
+          },
+          "required": ["plugin", "key"]
+        },
+        "result": {
+          "type": "object",
+          "properties": {
+            "value": { "type": ["string", "null"] }
+          },
+          "required": ["value"]
         }
       },
       {

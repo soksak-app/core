@@ -10,7 +10,8 @@ import { contributionsState, onContributionsChange } from "./contributions.js";
 import { checkOpenPath } from "./file-open.js";
 import { registry, connectExposure, revisitRegistrations, whenRepliesSent } from "./exposure.js";
 import { tabDescription } from "./card-data.js";
-import { log, reloadView, report, requestPageReload } from "./host.js";
+import { log, reloadView, report, requestPageReload, secretCall } from "./host.js";
+import { createSecretSettings } from "./settings-secret.js";
 import { createPluginApply } from "./plugin-apply.js";
 import { trace } from "./performance.js";
 import { focusName, focusState } from "./focus-state.js";
@@ -32,7 +33,7 @@ import {
 import { emitEvent, eventAdmits } from "./page-log.js";
 import { boundedJson, cutBytes } from "@soksak/plugin-api/bounded-json.js";
 import {
-  appliedPatch, applyTheme, controlValue, debugOn, defaults, link, onSaved, overridden, reset, saving, scopedValue, set, setDebug, settingProject, THEMES, value,
+  appliedPatch, applyTheme, controlValue, debugOn, defaults, link, onSaved, overridden, reset, saving, scopedValue, set, setDebug, settingDefinitions, settingProject, THEMES, value,
 } from "./settings.js";
 import { changeRow, createSet, deleteSet, updateSet } from "./sidebar-sets.js";
 import { pluginCategories, pluginUnits } from "./environment.js";
@@ -802,6 +803,12 @@ export async function installCoreExposure({ home, renames, chrome, drawn, memory
     tabStatusListeners.add(fn);
     return () => tabStatusListeners.delete(fn);
   });
+  // The secret settings: the host calls run in the workbench page, and the read command answers only the consumer surface (docs/spec/settings.md#secret-settings).
+  const secrets = createSecretSettings({ call: secretCall, definitions: settingDefinitions, surfacePlugin, changed: coreChanged });
+  registry.command("core.settings.secret.set", async (params) => { await secrets.set(params); });
+  registry.command("core.settings.secret.clear", async (params) => { await secrets.clear(params); });
+  registry.command("core.settings.secret.read", async (params, context) => secrets.read(params, context?.surface));
+  registry.status("core.settings.secret", () => secrets.status());
   registry.command("core.settings.open", async () => { (await settingsUi()).openSettingsTab(); });
   registry.command("core.settings.close", () => { settingsScreen?.closeSettingsTab(); });
   // The debug view is a dialog, so the settings tab closes before it opens.

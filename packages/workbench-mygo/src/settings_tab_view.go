@@ -1592,6 +1592,9 @@ func (s *Shell) settingsChange(actor string, change func() error) error {
 // registerSettings adds the commands and the statuses of the settings.
 func (s *Shell) registerSettings() {
 	s.registry.Status("core.settings", func() any { return s.settings.Status() })
+	s.registerSecretCommands(func(name string, argument any, answer func(value any, err error)) {
+		s.options.Calls.Call(name, argument, answer)
+	})
 	// The source of the debug switch: the switch of the page Diagnostics shows the same rule (docs/spec/settings.md#diagnostic-switch).
 	s.registry.Status("core.diagnostics", func() any { return s.settings.DebugOn() })
 	s.registry.Status("core.settings-tab", func() any {

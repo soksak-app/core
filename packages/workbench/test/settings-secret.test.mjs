@@ -1,0 +1,90 @@
+// Checks the core commands of secret settings and the status core.settings.secret (docs/spec/settings.md#secret-settings): the set and clear
+// commands write and remove the keychain item, the read command returns the value only to the consumer, and the status reports set or unset.
+import assert from "node:assert/strict";
+import test from "node:test";
+import { createSecretSettings } from "../settings-secret.js";
+
+const definitions = {
+  "tty.token": { type: "secret", consumer: "db", plugin: "tty" },
+  "tty.name": { type: "string", plugin: "tty" },
+};
+const surfaces = { "sur-db": "db", "sur-tty": "tty" };
+
+// The keychain answers the host calls of the secret commands; a call records its name, and fails for a key named broken.
+function fixture(keychain = new Map()) {
+  const calls = [];
+  let changes = 0;
+  const call = async (name, argument) => {
+    calls.push(name);
+    const account = `${argument.plugin}.${argument.key}`;
+    if (argument.key === "broken") throw new Error("keychain is locked");
+    if (name === "secretSet") keychain.set(account, argument.value);
+    if (name === "secretDelete") keychain.delete(account);
+    if (name === "secretGet") return { found: keychain.has(account), value: keychain.get(account) ?? "" };
+    return null;
+  };
+  const secrets = createSecretSettings({ call, definitions: () => definitions, surfacePlugin: (surface) => surfaces[surface] ?? null, changed: () => { changes += 1; } });
+  return { secrets, calls, keychain, changes: () => changes };
+}
+
+test("set writes the item and the status reports it as set", async () => {
+  const { secrets, calls, keychain } = fixture();
+  await secrets.set({ plugin: "tty", key: "token", value: "s3cret" });
+  assert.deepEqual(calls, ["secretSet"]);
+  assert.equal(keychain.get("tty.token"), "s3cret");
+  assert.deepEqual(secrets.status(), { "tty.token": "set" });
+});
+
+test("clear removes the item and the status reports it as unset", async () => {
+  const { secrets, calls, keychain } = fixture(new Map([["tty.token", "s3cret"]]));
+  await secrets.clear({ plugin: "tty", key: "token" });
+  assert.deepEqual(calls, ["secretDelete"]);
+  assert.equal(keychain.has("tty.token"), false);
+  assert.deepEqual(secrets.status(), { "tty.token": "unset" });
+});
+
+test("read returns the value to the consumer surface", async () => {
+  const { secrets } = fixture(new Map([["tty.token", "s3cret"]]));
+  assert.deepEqual(await secrets.read({ plugin: "tty", key: "token" }, "sur-db"), { value: "s3cret" });
+});
+
+test("read refuses any other caller by name, before the keychain is called", async () => {
+  const { secrets, calls } = fixture(new Map([["tty.token", "s3cret"]]));
+  await assert.rejects(secrets.read({ plugin: "tty", key: "token" }, "sur-tty"), { message: "secret tty.token is read by db only" });
+  await assert.rejects(secrets.read({ plugin: "tty", key: "token" }, undefined), { message: "secret tty.token is read by db only" });
+  assert.deepEqual(calls, []);
+});
+
+test("read of an unset key returns no value and is not an error", async () => {
+  const { secrets } = fixture();
+  assert.deepEqual(await secrets.read({ plugin: "tty", key: "token" }, "sur-db"), { value: null });
+});
+
+test("a key that is not a declared secret setting is refused before the keychain", async () => {
+  const { secrets, calls } = fixture();
+  await assert.rejects(secrets.set({ plugin: "tty", key: "name", value: "x" }), { message: "secret tty.name is not a declared secret setting" });
+  await assert.rejects(secrets.clear({ plugin: "tty", key: "missing" }), { message: "secret tty.missing is not a declared secret setting" });
+  assert.deepEqual(calls, []);
+});
+
+test("a value that is not a text is refused before the keychain", async () => {
+  const { secrets, calls } = fixture();
+  await assert.rejects(secrets.set({ plugin: "tty", key: "token", value: 3 }), { message: "secret tty.token: the value is not a text" });
+  assert.deepEqual(calls, []);
+});
+
+test("a keychain failure is named with the setting and leaves the state as it was", async () => {
+  const keychain = new Map();
+  const { secrets, changes } = fixture(keychain);
+  definitions["tty.broken"] = { type: "secret", consumer: "db", plugin: "tty" };
+  await assert.rejects(secrets.set({ plugin: "tty", key: "broken", value: "x" }), { message: "secret tty.broken: keychain is locked" });
+  assert.deepEqual(secrets.status(), {});
+  assert.equal(changes(), 0);
+  delete definitions["tty.broken"];
+});
+
+test("a change notifies the status once", async () => {
+  const { secrets, changes } = fixture();
+  await secrets.set({ plugin: "tty", key: "token", value: "s3cret" });
+  assert.equal(changes(), 1);
+});

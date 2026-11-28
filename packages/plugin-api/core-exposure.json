@@ -19,6 +19,7 @@
     "core.tab.memory",
     "core.drop",
     "core.notifications",
+    "core.settings.secret",
     "core.settings",
     "core.diagnostics",
     "core.themes",
@@ -50,6 +51,9 @@
   "commands": [
     "core.settings.set",
     "core.settings.reset",
+    "core.settings.secret.set",
+    "core.settings.secret.clear",
+    "core.settings.secret.read",
     "core.settings.debug",
     "core.setup.check",
     "core.setup.install",

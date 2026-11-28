@@ -109,6 +109,8 @@ type DeclaredItem struct {
 	MaxLength int    `json:"maxLength"`
 	Default   any    `json:"default"`
 	Category  string `json:"category"`
+	// Consumer is the plugin that reads a secret Text item; the secret kind is the only item that takes it.
+	Consumer string `json:"consumer"`
 	// WarnIf is the value of a choice that shows the warning line Warn under its control (docs/spec/settings.md#declarations).
 	WarnIf any    `json:"warnIf"`
 	Warn   string `json:"warn"`
@@ -644,6 +646,11 @@ func lowerDeclaredItem(plugin string, item DeclaredItem) (SettingDefinition, err
 	case "Text":
 		if item.Kind == "address" {
 			definition.Type = "address"
+		} else if item.Kind == "secret" {
+			if item.Consumer == "" {
+				return SettingDefinition{}, fmt.Errorf("plugin %s: setting %s: a secret item names its consumer", plugin, item.Key)
+			}
+			definition.Type, definition.Consumer = "secret", item.Consumer
 		} else {
 			definition.Type, definition.MaxLength = "string", item.MaxLength
 		}

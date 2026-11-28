@@ -550,7 +550,9 @@ type Shell struct {
 	// cardReads holds the decoded data of the cards, and railRead the last rail outline.
 	cardReads map[string]cardRead
 	railRead  railRead
-	options   ShellOptions
+	// secretStates holds "set" or "unset" for each secret setting that a command of the workbench set, cleared or read (settings_secret.go).
+	secretStates map[string]string
+	options      ShellOptions
 	// drawn tells that a frame of this start of the workbench drew the shell.
 	drawn    bool
 	metrics  metrics

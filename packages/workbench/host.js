@@ -525,6 +525,8 @@ export function recordPageReload(cause) {
  * event page-reload (docs/spec/native-host.md#page-reload).
  */
 export const requestPageReload = (cause) => bridge.call("pageReload", { cause });
+// The host calls of the secret settings (docs/spec/settings.md#secret-settings); the workbench page is the only view that the host serves them to.
+export const secretCall = (name, argument) => bridge.call(name, argument);
 
 /** Restarts the view of the tab surface through the host (core.tab.reload, docs/spec/native-surfaces.md#view-surfaces). */
 export const reloadView = (surface) => {
