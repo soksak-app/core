@@ -40,6 +40,7 @@
 - F1352: core는 kit release 0.0.19를 `package.json`, `pnpm-lock.yaml`과 검사 참조에 pin하며, 그 release tarball의 integrity를 적는다.
 - F1352-1: kit 0.0.19 tarball의 `pnpm-lock.yaml` entry가 version 0.0.19를 기록하므로 `pnpm install --frozen-lockfile`이 store 내용을 받아들인다.
 - F1352-2: 기록 열 줄이 global 설정을 용어 "global"로 부르고, `docs/features.ko.md`의 상태줄 reference가 영어 파일을 가리키므로 kit 0.0.19의 문서 검사가 통과한다.
+- F1344-2: child process timeout 분기는 Kill의 오류를 검사하고, 테스트 inventory는 main-thread 실패 테스트 파일을 주장한다.
 
 - F1290-5-1-8: mygo의 설정 페이지 제목 아래 설명을 디자인의 `set-text-sm` 크기인 12 point로 바꾼다. 이전 설명은 11 point였다.
 - F1250-4-13-13: mygo가 source 거부의 값을 web host처럼 JSON.stringify의 text로 쓰고, 두 host가 docs/spec/cases/source-refusals.json의 case를 실행한다.

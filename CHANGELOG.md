@@ -40,6 +40,7 @@
 - F1352: core pins the kit release 0.0.19 in `package.json`, `pnpm-lock.yaml` and the check reference, with the integrity of that release's archive.
 - F1352-1: the `pnpm-lock.yaml` entry of the kit 0.0.19 tarball records version 0.0.19, so `pnpm install --frozen-lockfile` accepts the store content.
 - F1352-2: ten record lines name the global settings by the term "global", and the status bar reference of `docs/features.ko.md` names the English file, so the document check of the kit 0.0.19 passes.
+- F1344-2: The child-process timeout branches check the error of Kill, and the test inventory claims the test file of the main-thread failure.
 
 - F1290-5-1-8: The description under the page title of a settings page is 12 points in mygo, the design size of `set-text-sm`; it was 11 points.
 - F1250-4-13-13: mygo writes the value of a source refusal as JSON.stringify writes it, as the web host does, and both hosts run the cases of docs/spec/cases/source-refusals.json.

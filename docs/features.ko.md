@@ -6290,6 +6290,7 @@ macOS의 터미널 키보드 전달을 수정했다(2026-09-20). Tauri의 빈 �
   - [ ] F1259-5 — F1259 조건에서 디자인, mygo, Wails, Tauri의 컴포넌트 시트를 비교한다. 모든 크기가 0.5 안에서 같고 모든 캡처를 검사한다.
 - [o] F1344 — P1: runOnMainThread의 task가 돌아오지 않으면(main 스레드에서 testing.T.Fatal, FailNow, SkipNow) main run loop가 끝나고, 이후 모든 step이 영원히 기다렸다. 이제 step이 그 이유로 프로세스를 끝내므로 어떤 테스트도 멈추지 않는다.
   - [o] F1344-1 — P1, F1344의 하위: runOnMainThread의 step은 실패를 반환하고, 테스트 goroutine이 그것을 보고하므로 텍스트가 출력되고 run loop는 계속 돈다. 테스트 핸들을 받는 helper를 step 안에서 부르던 네 closure는 step 전에 store 폴더와 스크립트를 읽는다.
+  - [o] F1344-2 — P1, F1344의 하위: child process의 Kill 오류를 두 timeout 분기에서 검사하고, 테스트 inventory가 main_thread_failure_test.go를 주장한다.
 - [o] F1345 — P1: 픽스처가 없는 view 테스트가 끝나지 않았다. 픽스처 읽기가 main 스레드 step 안에서 실행되었고, 그 안의 testing 실패가 main run loop를 끝내서 cleanup이 영원히 기다렸다. 이제 읽기는 step 전에 하고, 테스트는 없는 경로를 밝혀 즉시 실패한다.
 - [o] F1338 — P1: 플러그인 페이지의 사이드 그룹은 변 목록을 디자인(sideGridC)의 카드(`.c-card`) 하나 안에 그리고, 두 host 모두에서 제목을 한 번만 그린다. 하위: -1 상자, -2 제목.
 - [o] F1342 — P1: Rust manifest test의 probe plugin은 계약이 요구하는 `maker`를 가진다(docs/spec/plugins.md#pluginjson). Red: `manifest::` test 7개가 `plugin probe: maker is required`로 panic했다. Green: `cargo test --lib manifest::`가 9개를 통과한다.

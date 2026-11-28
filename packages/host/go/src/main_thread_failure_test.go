@@ -42,7 +42,9 @@ func TestMainThreadStepFailureEndsTheRunWithItsReason(t *testing.T) {
 			t.Fatalf("the child output lacks the reason of the end: %s", output.String())
 		}
 	case <-time.After(30 * time.Second):
-		_ = child.Process.Kill()
+		if err := child.Process.Kill(); err != nil {
+			t.Fatalf("the child did not end within 30 s after its step failed, and killing it failed: %v; output: %s", err, output.String())
+		}
 		t.Fatalf("the child did not end within 30 s after its step failed; output: %s", output.String())
 	}
 }
@@ -79,7 +81,9 @@ func TestMainThreadStepFailureTextReachesTheOutput(t *testing.T) {
 			t.Fatalf("the child output lacks the failure text of its step: %s", output.String())
 		}
 	case <-time.After(30 * time.Second):
-		_ = child.Process.Kill()
+		if err := child.Process.Kill(); err != nil {
+			t.Fatalf("the child did not end within 30 s after its step failed, and killing it failed: %v; output: %s", err, output.String())
+		}
 		t.Fatalf("the child did not end within 30 s after its step failed; output: %s", output.String())
 	}
 }
