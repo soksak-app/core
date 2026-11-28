@@ -35,6 +35,7 @@ type pageWireCase struct {
 	Description string                          `json:"description"`
 	Replay      *bool                           `json:"replay"`
 	Reason      string                          `json:"reason"`
+	Window      *bool                           `json:"window"`
 	Filter      []string                        `json:"filter"`
 	Writer      *pageWireWriter                 `json:"writer"`
 	Variables   map[string]pageWireVariableSpec `json:"variables"`
@@ -159,6 +160,11 @@ func runPageWireCase(t *testing.T, name, file string) {
 			t.Fatalf("%s: a case with replay false must give its reason", file)
 		}
 		t.Skip(kase.Reason)
+	}
+	// A case that needs a window is skipped by a producer without windows, and its reason names the member
+	// (docs/spec/cases/page-wire/README.md#members).
+	if kase.Window != nil && *kase.Window {
+		t.Skip("window")
 	}
 	// The producer runs the calls of the host without a window, and a notice reaches only the listeners of a window, so a case with a
 	// notice is replayed in the tier that has windows. A registration of a listener is made by a page, which this producer does not have.

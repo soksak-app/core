@@ -29,6 +29,8 @@ struct Case {
     description: String,
     replay: Option<bool>,
     reason: Option<String>,
+    /// `true` when the case needs a window; a producer without windows skips it and names `window` as its reason.
+    window: Option<bool>,
     /// The calls that the page-wire reader answers without a step; this producer runs no page, so it only checks the names.
     #[serde(default)]
     filter: Vec<String>,
@@ -151,6 +153,10 @@ fn run_case(name: &str, file: &Path) -> Result<(), String> {
             };
         }
         Some(true) => {}
+    }
+    // A case that needs a window is skipped by a producer without windows, and its reason names the member.
+    if case.window == Some(true) {
+        return Ok(());
     }
     // The producer runs the calls of the host without a window, and a notice reaches only the listeners of a window; the
     // registration of a listener is made by a page, which this producer does not have.
