@@ -105,6 +105,7 @@ function holdSurfaces(...entries) {
 /** The tab state store of the memory saver, which projects.initialise opens over the host store; the plugin fixture-unload declares surface.unload. */
 async function openTabStateStore() {
   await projects.initialise(new HostWorkspaceStore(host), (plugin) => (plugin === "fixture-unload" ? UNLOAD : false));
+  wire.markStart();
   return projects.tabStateStore();
 }
 
