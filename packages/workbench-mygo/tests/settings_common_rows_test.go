@@ -193,3 +193,31 @@ func TestTheWorkspaceResetCountsAnOverriddenSideSwitch(t *testing.T) {
 	}
 	t.Fatalf("the workspace list has no reset alpha 값 지우기 for an overridden side switch")
 }
+
+// The head of a search result shows the scope segment with the project when a result is a setting that a project can override, and
+// the global badge 전역 전용 otherwise (docs/spec/settings.md#search).
+func TestTheFindOfAGlobalSettingShowsTheGlobalBadge(t *testing.T) {
+	f := openedShell(t)
+	f.click("core.chrome.settings", "")
+	f.run("core.settings-tab.scope", map[string]any{"scope": "project"})
+	f.run("core.settings-tab.find", map[string]any{"query": "memorySaver"})
+	for _, control := range f.modal().Controls {
+		if control.Name == "core.settings-tab.badge" && control.Label == "전역 전용" {
+			return
+		}
+	}
+	t.Fatalf("the search result of a global setting has no badge 전역 전용, texts %q", f.tester.Texts())
+}
+
+func TestTheFindOfAProjectSettingShowsTheProjectScope(t *testing.T) {
+	f := openedShell(t)
+	f.click("core.chrome.settings", "")
+	f.run("core.settings-tab.scope", map[string]any{"scope": "project"})
+	f.run("core.settings-tab.find", map[string]any{"query": "gap"})
+	for _, control := range f.modal().Controls {
+		if control.Name == "core.settings-tab.scope" {
+			return
+		}
+	}
+	t.Fatalf("the search result of a project setting has no scope segment, texts %q", f.tester.Texts())
+}

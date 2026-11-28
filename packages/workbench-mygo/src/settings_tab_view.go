@@ -525,6 +525,7 @@ func (s *Shell) settingsBuild() (*settingsModel, error) {
 			return nil, err
 		}
 		s.setProjectScopeLabel(model)
+		s.setSearchScope(b, model, match.keys(), store.Project() != "")
 		return model, nil
 	}
 	if err := s.pageBuilders()[w.page](b); err != nil {
@@ -572,6 +573,18 @@ func (s *Shell) setProjectScopeLabel(model *settingsModel) {
 		}
 	}
 	model.scopes[1].Label = fmt.Sprintf("%s · %d", s.opened().Title, count)
+}
+
+// setSearchScope sets the scope head of a search result as the head of a page: the scope segment while a project is selected and a
+// result is a setting that the project can override, and the global badge 전역 전용 otherwise (docs/spec/settings.md#search).
+func (s *Shell) setSearchScope(b *settingsBuilder, model *settingsModel, keys []string, projectSelected bool) {
+	for _, key := range keys {
+		if !isGlobal(s.settings.Catalog.Settings.Global, key) && projectSelected {
+			return
+		}
+	}
+	s.dropScopes(model)
+	model.headBadge = b.add(SettingsControl{Name: "core.settings-tab.badge", Label: "전역 전용", tone: "neutral", kind: controlBadge})
 }
 
 // pageBuilders returns the builder of each page of the settings tab, by page id.
