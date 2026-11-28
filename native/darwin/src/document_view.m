@@ -317,6 +317,8 @@ static NSString *binaryRefusal(SPBinaryStore *store, NSUInteger length, NSString
 @property(assign) SPDocumentView *view;
 @end
 
+@class SPDocumentCapture;
+
 @interface SPDocumentView : WKWebView <WKNavigationDelegate, WKUIDelegate>
 @property sp_document_changed changed;
 @property sp_document_message message;
@@ -397,6 +399,9 @@ static NSString *binaryRefusal(SPBinaryStore *store, NSUInteger length, NSString
 @property(retain) SPHiddenDelay *hiddenDelay;
 // The frame documents with a form flag, by the identifier that the form script of each frame document generates.
 @property(retain) NSMutableSet<NSString *> *formFrames;
+// The capture that runs on the region, or nil, and the captures that wait for it in order (docs/spec/native-surfaces.md#region-capture).
+@property(retain) SPDocumentCapture *activeCapture;
+@property(retain) NSMutableArray<SPDocumentCapture *> *captureQueue;
 @property BOOL viewportMarkerEnabled;
 @property BOOL viewportMarkerOriginalWantsLayer;
 @property CGFloat viewportMarkerOriginalBorderWidth;
@@ -833,6 +838,8 @@ static void sendCoreBuffer(id<WKURLSchemeTask> task, void *buffer, size_t length
 - (void)dealloc {
     [self restoreViewportMarker];
     [_formFrames release];
+    [_activeCapture release];
+    [_captureQueue release];
     [_scroll release];
     [_failure release];
     [_link release];
@@ -1476,6 +1483,7 @@ static SPDocumentView *pluginView(const char *directory, const char *folder, con
     scroll.view = view;
     view.scroll = scroll;
     view.formFrames = [NSMutableSet set];
+    view.captureQueue = [NSMutableArray array];
     view.changed = changed;
     view.context = context;
     view.plugin = folder && plugin ? scheme.plugin : nil;
@@ -1669,6 +1677,283 @@ static void replyCapture(sp_document_capture_reply reply, void *context, NSDicti
     [text release];
 }
 
+// The fixed script of a scroll capture. It moves the document to targetY when targetY is not negative and returns the scroll position
+// and the scroll height of the document. The script waits for no animation frame: a region whose window is not visible gets none,
+// and the snapshot that follows the script paints the viewport at the position that the script set.
+static NSString *const kCaptureScrollScript =
+    @"if (targetY >= 0) { window.scrollTo(0, targetY); }"
+    @"return { x: window.scrollX, y: window.scrollY, height: document.documentElement.scrollHeight };";
+
+// One document capture of a region (docs/spec/native-surfaces.md#region-capture). A still takes the image of the viewport. A scroll
+// takes the image of each viewport step of the document, from its top to its bottom, and stitches the images into one PNG of the
+// whole document; a document no taller than the viewport takes one still. The capture restores the scroll position it started from.
+// A capture is started by its region, which runs one capture at a time.
+@interface SPDocumentView (Capture)
+- (void)enqueueCapture:(SPDocumentCapture *)capture;
+- (void)captureDidFinish;
+@end
+
+@interface SPDocumentCapture : NSObject
+@property(retain) SPDocumentView *view;
+@property(retain) NSString *mode;
+@property(retain) NSString *path;
+@property sp_document_capture_reply reply;
+@property void *context;
+// The step offsets in CSS pixels, and the frame of each step as a bitmap with the offset its scroll position reached.
+@property(retain) NSMutableArray<NSNumber *> *offsets;
+@property(retain) NSMutableArray<NSBitmapImageRep *> *frames;
+@property(retain) NSMutableArray<NSNumber *> *frameOffsets;
+@property double originalX;
+@property double originalY;
+@property double zoom;
+- (instancetype)initWithView:(SPDocumentView *)view mode:(NSString *)mode path:(NSString *)path reply:(sp_document_capture_reply)reply context:(void *)context;
+- (void)run;
+@end
+
+@implementation SPDocumentCapture
+
+- (instancetype)initWithView:(SPDocumentView *)view mode:(NSString *)mode path:(NSString *)path reply:(sp_document_capture_reply)reply context:(void *)context {
+    self = [super init];
+    if (self) {
+        _view = [view retain];
+        _mode = [mode retain];
+        _path = [path retain];
+        _reply = reply;
+        _context = context;
+        _offsets = [[NSMutableArray alloc] init];
+        _frames = [[NSMutableArray alloc] init];
+        _frameOffsets = [[NSMutableArray alloc] init];
+    }
+    return self;
+}
+
+- (void)dealloc {
+    [_view release];
+    [_mode release];
+    [_path release];
+    [_offsets release];
+    [_frames release];
+    [_frameOffsets release];
+    [super dealloc];
+}
+
+// Calls the script of the scroll capture in the document world and reports its result object or its error text.
+- (void)scrollTo:(double)targetY then:(void (^)(NSDictionary *metrics, NSString *error))done {
+    NSDictionary *arguments = @{ @"targetY": @(targetY) };
+    [self.view callAsyncJavaScript:kCaptureScrollScript arguments:arguments inFrame:nil
+        inContentWorld:[WKContentWorld worldWithName:kDocumentWorld] completionHandler:^(id result, NSError *error) {
+        if (error) {
+            done(nil, error.localizedDescription);
+            return;
+        }
+        if (![result isKindOfClass:NSDictionary.class]) {
+            done(nil, @"the document does not report its scroll position");
+            return;
+        }
+        done(result, nil);
+    }];
+}
+
+// Takes the image of the current viewport of the region as a bitmap with the region rectangle at device pixels.
+- (void)takeViewport:(void (^)(NSBitmapImageRep *bitmap, NSString *error))done {
+    WKSnapshotConfiguration *configuration = [[WKSnapshotConfiguration alloc] init];
+    configuration.rect = self.view.bounds;
+    configuration.snapshotWidth = @(NSWidth(self.view.bounds));
+    [self.view takeSnapshotWithConfiguration:configuration completionHandler:^(NSImage *image, NSError *error) {
+        if (error) {
+            done(nil, error.localizedDescription);
+            return;
+        }
+        if (!image) {
+            done(nil, @"the web view yields no image");
+            return;
+        }
+        NSBitmapImageRep *bitmap = [NSBitmapImageRep imageRepWithData:image.TIFFRepresentation];
+        if (!bitmap) {
+            done(nil, @"the image has no bitmap representation");
+            return;
+        }
+        done(bitmap, nil);
+    }];
+    [configuration release];
+}
+
+// Replies once with result, then lets the region start the next capture that waits for it. The reply is the last use of this object.
+- (void)deliver:(NSDictionary *)result {
+    SPDocumentView *view = self.view;
+    replyCapture(self.reply, self.context, result);
+    [view captureDidFinish];
+}
+
+- (void)fail:(NSString *)message {
+    if (self.view.closed) {
+        [self deliver:@{ @"error": @"the document region is closed" }];
+        return;
+    }
+    [self deliver:@{ @"error": message }];
+}
+
+// Writes the bitmap as a PNG file at path and replies with the path, or with the error of the write.
+- (void)writeBitmap:(NSBitmapImageRep *)bitmap {
+    NSData *png = [bitmap representationUsingType:NSBitmapImageFileTypePNG properties:@{}];
+    NSError *writeError = nil;
+    if (!png) {
+        [self deliver:@{ @"error": @"the image has no PNG representation" }];
+    } else if (![png writeToFile:self.path options:NSDataWritingAtomic error:&writeError]) {
+        [self deliver:@{ @"error": writeError.localizedDescription }];
+    } else {
+        [self deliver:@{ @"path": self.path }];
+    }
+}
+
+- (void)run {
+    if ([self.mode isEqualToString:@"still"]) {
+        [self takeViewport:^(NSBitmapImageRep *bitmap, NSString *error) {
+            if (error) {
+                [self fail:error];
+                return;
+            }
+            [self writeBitmap:bitmap];
+        }];
+        return;
+    }
+    [self scrollTo:-1 then:^(NSDictionary *metrics, NSString *error) {
+        if (error) {
+            [self fail:error];
+            return;
+        }
+        self.originalX = [metrics[@"x"] doubleValue];
+        self.originalY = [metrics[@"y"] doubleValue];
+        self.zoom = self.view.pageZoom > 0 ? self.view.pageZoom : 1;
+        // The viewport of a step is the region height in CSS pixels, so consecutive viewports overlap or meet.
+        double viewport = NSHeight(self.view.bounds) / self.zoom;
+        double height = [metrics[@"height"] doubleValue];
+        if (height <= viewport) {
+            [self takeViewport:^(NSBitmapImageRep *bitmap, NSString *takeError) {
+                if (takeError) {
+                    [self fail:takeError];
+                    return;
+                }
+                [self writeBitmap:bitmap];
+            }];
+            return;
+        }
+        double last = height - viewport;
+        for (double y = 0; y < last; y += viewport) {
+            [self.offsets addObject:@(y)];
+        }
+        [self.offsets addObject:@(last)];
+        [self captureStep:0];
+    }];
+}
+
+// Scrolls to the offset of step index, takes its viewport and continues with the next step; after the last step it restores the
+// scroll position and stitches the frames.
+- (void)captureStep:(NSUInteger)index {
+    if (index == self.offsets.count) {
+        [self scrollTo:self.originalY then:^(NSDictionary *metrics, NSString *error) {
+            if (error) {
+                [self fail:error];
+                return;
+            }
+            [self stitch];
+        }];
+        return;
+    }
+    [self scrollTo:[self.offsets[index] doubleValue] then:^(NSDictionary *metrics, NSString *error) {
+        if (error) {
+            [self restoreThenFail:error];
+            return;
+        }
+        if (self.view.closed) {
+            [self deliver:@{ @"error": @"the document region is closed" }];
+            return;
+        }
+        // The frame is placed at the position that the document reports, which is the requested offset unless the document clamps it.
+        double reached = [metrics[@"y"] doubleValue];
+        [self takeViewport:^(NSBitmapImageRep *bitmap, NSString *takeError) {
+            if (takeError) {
+                [self restoreThenFail:takeError];
+                return;
+            }
+            [self.frames addObject:bitmap];
+            [self.frameOffsets addObject:@(reached)];
+            [self captureStep:index + 1];
+        }];
+    }];
+}
+
+// Restores the scroll position of the document, then replies with the error of a step.
+- (void)restoreThenFail:(NSString *)message {
+    [self scrollTo:self.originalY then:^(NSDictionary *metrics, NSString *error) {
+        [self fail:message];
+    }];
+}
+
+// Draws the frames into one bitmap of the whole document, the frame of each step at its scroll offset from the top, and writes it.
+- (void)stitch {
+    CGFloat scale = self.view.window.backingScaleFactor > 0 ? self.view.window.backingScaleFactor : 1;
+    NSSize size = self.view.bounds.size;
+    size_t width = (size_t)llround(size.width * scale);
+    size_t height = 0;
+    for (NSUInteger i = 0; i < self.frameOffsets.count; i++) {
+        double bottom = [self.frameOffsets[i] doubleValue] * self.zoom * scale + self.frames[i].pixelsHigh;
+        height = MAX(height, (size_t)llround(bottom));
+    }
+    CGColorSpaceRef space = CGColorSpaceCreateDeviceRGB();
+    CGContextRef context = CGBitmapContextCreate(NULL, width, height, 8, 0, space, (CGBitmapInfo)kCGImageAlphaPremultipliedLast);
+    CGColorSpaceRelease(space);
+    if (!context) {
+        [self fail:@"the stitched image has no bitmap context"];
+        return;
+    }
+    for (NSUInteger i = 0; i < self.frames.count; i++) {
+        CGImageRef frame = self.frames[i].CGImage;
+        CGFloat top = [self.frameOffsets[i] doubleValue] * self.zoom * scale;
+        // Core Graphics draws from the bottom of the context, so the top of a frame is measured down from the height of the image.
+        CGRect rect = CGRectMake(0, (CGFloat)height - top - self.frames[i].pixelsHigh, width, self.frames[i].pixelsHigh);
+        if (frame) CGContextDrawImage(context, rect, frame);
+    }
+    CGImageRef image = CGBitmapContextCreateImage(context);
+    CGContextRelease(context);
+    if (!image) {
+        [self fail:@"the stitched image has no CGImage"];
+        return;
+    }
+    NSBitmapImageRep *whole = [[NSBitmapImageRep alloc] initWithCGImage:image];
+    CGImageRelease(image);
+    [self writeBitmap:whole];
+    [whole release];
+}
+
+@end
+
+@implementation SPDocumentView (Capture)
+
+// Starts the capture at once when no capture runs on the region, and queues it behind the running capture otherwise.
+- (void)enqueueCapture:(SPDocumentCapture *)capture {
+    if (self.activeCapture) {
+        [self.captureQueue addObject:capture];
+        return;
+    }
+    self.activeCapture = capture;
+    [capture run];
+}
+
+// Starts the next queued capture after the running one is delivered.
+- (void)captureDidFinish {
+    self.activeCapture = nil;
+    SPDocumentCapture *next = [self.captureQueue firstObject];
+    if (!next) return;
+    [next retain];
+    [self.captureQueue removeObjectAtIndex:0];
+    self.activeCapture = next;
+    [next release];
+    [next run];
+}
+
+@end
+
 void sp_document_capture(void *handle, const char *options, const char *path, sp_document_capture_reply reply, void *context) {
     NSCAssert(NSThread.isMainThread, @"documents belong to the main thread");
     SPDocumentView *view = (SPDocumentView *)handle;
@@ -1678,7 +1963,7 @@ void sp_document_capture(void *handle, const char *options, const char *path, sp
     }
     NSDictionary *parsed = [NSJSONSerialization JSONObjectWithData:[NSData dataWithBytes:options length:strlen(options)] options:0 error:nil];
     NSString *mode = [parsed isKindOfClass:NSDictionary.class] && [parsed[@"mode"] isKindOfClass:NSString.class] ? parsed[@"mode"] : nil;
-    if (![mode isEqualToString:@"still"]) {
+    if (![mode isEqualToString:@"still"] && ![mode isEqualToString:@"scroll"]) {
         NSDictionary *result = @{@"error": [NSString stringWithFormat:@"document capture mode %@ is not implemented by the darwin host", mode ?: @"(none)"]};
         replyCapture(reply, context, result);
         return;
@@ -1692,32 +1977,9 @@ void sp_document_capture(void *handle, const char *options, const char *path, sp
         reply(context, "{\"error\":\"document region has no document\"}");
         return;
     }
-    NSString *file = [NSString stringWithUTF8String:path];
-    // The snapshot width is in points, so the image has the region rectangle at the backing scale of its window.
-    WKSnapshotConfiguration *configuration = [[WKSnapshotConfiguration alloc] init];
-    configuration.rect = view.bounds;
-    configuration.snapshotWidth = @(NSWidth(view.bounds));
-    [view takeSnapshotWithConfiguration:configuration completionHandler:^(NSImage *image, NSError *error) {
-        NSDictionary *result = nil;
-        if (error) {
-            result = @{@"error": error.localizedDescription};
-        } else if (!image) {
-            result = @{@"error": @"the web view yields no image"};
-        } else {
-            NSBitmapImageRep *bitmap = [NSBitmapImageRep imageRepWithData:image.TIFFRepresentation];
-            NSData *png = [bitmap representationUsingType:NSBitmapImageFileTypePNG properties:@{}];
-            NSError *writeError = nil;
-            if (!png) {
-                result = @{@"error": @"the image has no PNG representation"};
-            } else if (![png writeToFile:file options:NSDataWritingAtomic error:&writeError]) {
-                result = @{@"error": writeError.localizedDescription};
-            } else {
-                result = @{@"path": file};
-            }
-        }
-        replyCapture(reply, context, result);
-    }];
-    [configuration release];
+    SPDocumentCapture *capture = [[SPDocumentCapture alloc] initWithView:view mode:mode path:[NSString stringWithUTF8String:path] reply:reply context:context];
+    [view enqueueCapture:capture];
+    [capture release];
 }
 
 void sp_document_boxes(void *handle, const char *selector, const char *properties, sp_document_boxes_reply reply, void *context) {

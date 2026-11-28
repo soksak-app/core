@@ -35,6 +35,13 @@ static NSString *pageFor(NSString *path) {
             "<div class=row id=a style='top:10px'></div><div class=row id=b style='top:40px'></div>"
             "<div class=row id=c style='top:70px'></div>";
     }
+    if ([path isEqualToString:@"/tall"]) {
+        // A document 1000 points tall in a region 400 points tall: a red top half and a blue bottom half. The page scrolls
+        // itself to 300 points, so the scroll capture has a position to restore.
+        return @"<!doctype html><title>Tall</title><style>body{margin:0}div{height:500px}</style>"
+            "<div style='background:rgb(255,0,0)'></div><div style='background:rgb(0,0,255)'></div>"
+            "<script>scrollTo(0, 300);</script>";
+    }
     if ([path isEqualToString:@"/many"]) {
         return @"<!doctype html><title>Many</title><body><script>for (let i = 0; i < 501; i++) document.body.appendChild("
             "document.createElement('i'));document.title = 'Many';</script></body>";
@@ -145,6 +152,32 @@ int main(void) { @autoreleasepool {
     check(image.pixelsWide == (NSInteger)llround(500 * scale) && image.pixelsHigh == (NSInteger)llround(400 * scale),
         [NSString stringWithFormat:@"the image has the region rectangle at device pixels (%ldx%ld at scale %.1f)",
             (long)image.pixelsWide, (long)image.pixelsHigh, scale]);
+
+    // A scroll capture of a document taller than the region writes one PNG of the whole document, in document order, and restores
+    // the scroll position of the document.
+    sp_document_load(document, [base stringByAppendingString:@"tall"].UTF8String);
+    waitForTitle(@"Tall");
+    eventWait(@"the tall document scrolls to 300 points", ^BOOL {
+        return [latest[@"scroll"][@"y"] doubleValue] == 300;
+    });
+    NSString *scrollPath = [temporary stringByAppendingPathComponent:@"scroll.png"];
+    NSDictionary *scrolled = capture(document, @"{\"mode\":\"scroll\"}", scrollPath, @"the tall document");
+    check([scrolled[@"path"] isEqual:scrollPath], [NSString stringWithFormat:
+        @"the scroll capture replies with the path it wrote (%@)", scrolled]);
+    NSBitmapImageRep *whole = [NSBitmapImageRep imageRepWithData:[NSData dataWithContentsOfFile:scrollPath]];
+    check(whole.pixelsWide == (NSInteger)llround(500 * scale) && whole.pixelsHigh == (NSInteger)llround(1000 * scale),
+        [NSString stringWithFormat:@"the scroll image has the whole document at device pixels (%ldx%ld)",
+            (long)whole.pixelsWide, (long)whole.pixelsHigh]);
+    NSColor *top = [whole colorAtX:whole.pixelsWide / 2 y:10];
+    NSColor *bottom = [whole colorAtX:whole.pixelsWide / 2 y:whole.pixelsHigh - 10];
+    check(top.redComponent > 0.9 && top.blueComponent < 0.1, @"the top of the scroll image is the top of the document");
+    check(bottom.blueComponent > 0.9 && bottom.redComponent < 0.1, @"the bottom of the scroll image is the bottom of the document");
+    // The restored position reaches the region as a document-state event, which can arrive after the reply.
+    eventWait(@"the region reports the restored scroll position of 300 points", ^BOOL {
+        return [latest[@"scroll"][@"y"] doubleValue] == 300;
+    });
+    check([latest[@"scroll"][@"y"] doubleValue] == 300,
+        [NSString stringWithFormat:@"the scroll capture restores the scroll position (%@)", latest[@"scroll"]]);
 
     // A region that is not shown refuses the capture.
     sp_document_place(document, 0, 0, 0, 0, false);

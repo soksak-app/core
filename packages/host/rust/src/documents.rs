@@ -75,7 +75,7 @@ pub struct Request {
     pub options: Option<CaptureOptions>,
 }
 
-/// The options argument of documentCapture. Native serves only the still mode, so any other mode is refused.
+/// The options argument of documentCapture. Native serves the still and scroll modes, so any other mode is refused.
 #[derive(Clone, Debug, Deserialize)]
 pub struct CaptureOptions {
     pub mode: String,
@@ -2916,14 +2916,14 @@ pub fn zoom(webview: &Webview, request: Request) -> Result<(), String> {
     })
 }
 
-/// The capture options of a request as the JSON object that native reads. Native serves only the still mode, so a request without
-/// options or with any other mode is refused before the region is read.
+/// The capture options of a request as the JSON object that native reads. Native serves the still and scroll modes, so a request
+/// without options or with any other mode is refused before the region is read.
 pub fn capture_options_json(request: &Request) -> Result<String, String> {
     let mode = match &request.options {
         Some(options) => options.mode.as_str(),
         None => return Err("document capture needs options with a mode".into()),
     };
-    if mode != "still" {
+    if mode != "still" && mode != "scroll" {
         return Err(format!(
             "document capture mode {mode} is not implemented by the host"
         ));

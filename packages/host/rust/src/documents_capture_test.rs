@@ -1,5 +1,5 @@
-//! The capture options of a document region request (docs/spec/native-surfaces.md#region-capture). Native serves the still mode
-//! only, so every other mode and a request without options are refused before the region is read.
+//! The capture options of a document region request (docs/spec/native-surfaces.md#region-capture). Native serves the still and scroll
+//! modes, so every other mode and a request without options are refused before the region is read.
 
 use super::{CaptureOptions, Request, capture_options_json};
 
@@ -36,10 +36,10 @@ fn a_sequence_mode_is_refused_with_the_mode_name() {
 }
 
 #[test]
-fn a_scroll_mode_is_refused_with_the_mode_name() {
+fn the_scroll_mode_passes_as_the_json_object_of_its_options() {
     assert_eq!(
         capture_options_json(&request(Some("scroll"))),
-        Err("document capture mode scroll is not implemented by the host".to_string())
+        Ok("{\"mode\":\"scroll\"}".to_string())
     );
 }
 

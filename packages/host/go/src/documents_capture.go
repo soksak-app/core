@@ -16,7 +16,7 @@ import (
 	"github.com/soksak-app/core/packages/host/go/src/platform"
 )
 
-// CaptureOptions is the options argument of documentCapture. Native serves only the still mode, so any other mode is refused.
+// CaptureOptions is the options argument of documentCapture. Native serves the still and scroll modes, so any other mode is refused.
 type CaptureOptions struct {
 	Mode string `json:"mode"`
 }
@@ -32,10 +32,10 @@ type DocumentCaptureReply struct {
 	ID string `json:"id"`
 }
 
-// captureDocument starts a still capture of a document region and returns its id before native replies. The reply of native
+// captureDocument starts a still or scroll capture of a document region and returns its id before native replies. The reply of native
 // is delivered later as the document-capture event of the surface.
 func (s *Surfaces) captureDocument(viewID uint64, req DocumentRequest, options CaptureOptions) (string, error) {
-	if options.Mode != "still" {
+	if options.Mode != "still" && options.Mode != "scroll" {
 		return "", fmt.Errorf("document capture mode %s is not implemented by the host", options.Mode)
 	}
 	id, err := newCaptureID()

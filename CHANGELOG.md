@@ -13,6 +13,7 @@
 - F1387: A region subscribes to document-capture when it makes its first capture, not at attach, so the view composition cases match the contract.
 - F1385: `docs/spec/sidecars.md` defines the folder grant: `plugin.json` `grants` names a global folder setting and operations of a sidecar's `grantOperations`, and a grant request is sessionless, is refused by the host for the listed reasons, and replies with at most 16 MiB of file content.
 - F1368-3: The plugin API accepts the sequence capture of a document region and settles with its frames, count and limited flag; the host side is F1368-3-1.
+- F1368-4: The darwin host takes the scroll capture of a document region: one PNG of the whole document, stitched from the viewport of each scroll step, with the scroll position restored; the host calls and the plugin-api accept the scroll mode, and a capture of a region waits for the capture that runs on it.
 - F1382: A window background that is not of the form `#rrggbb` fails the window start in the Go host with the error that the Rust host gives.
 - F1379: A view runs the declared commands of a plugin in the dependencies of its plugin, and refuses an undeclared name of that plugin.
 - F1359-1: The chrome-name test checks the metrics that the declaration reader reads, against the declared lengths.
