@@ -233,3 +233,29 @@ test("a recording writes a seeded value as its variable and answers the page wit
     else process.env.PAGE_WIRE_RECORD = previous;
   }
 });
+
+// The log batch has no fixed place among the calls (docs/spec/cases/page-wire/README.md#reader-semantics), so a log step that follows the
+// steps of a start is not played by the start: the start has reached its length when the cursor moved over that log step only.
+test("a log step that follows the steps of a start does not make the start fail to reach its length", () => {
+  const previous = process.env.PAGE_WIRE_RECORD;
+  delete process.env.PAGE_WIRE_RECORD;
+  try {
+    const LOG_CASE = {
+      name: "log-start-fixture",
+      replay: true,
+      steps: [
+        { call: { name: "sidecarSend", payload: {} } },
+        { reply: { result: null } },
+        { call: { name: "log", payload: { action: "batch", events: [] } } },
+        { reply: { result: null } },
+      ],
+    };
+    const wire = createWire(LOG_CASE.name, LOG_CASE, PAGE_SHAPE);
+    assert.equal(wire.reachesStart(2), false, "the start reached its length before its steps were played");
+    const outcome = wire.match(wire.onTheWire({ name: "sidecarSend", payload: {} }));
+    assert.equal(outcome.error, undefined);
+    assert.equal(wire.reachesStart(2), true, "the log step that follows the start made the start fail to reach its length");
+  } finally {
+    if (previous !== undefined) process.env.PAGE_WIRE_RECORD = previous;
+  }
+});
