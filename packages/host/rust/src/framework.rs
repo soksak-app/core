@@ -778,3 +778,7 @@ impl Webview {
             .set_webview_auto_resize(&self.label, auto_resize)
     }
 }
+
+#[cfg(test)]
+#[path = "framework_background_test.rs"]
+mod framework_background_test;
