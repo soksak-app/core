@@ -158,7 +158,7 @@
               "fields": {
                 "class": "call",
                 "level": "debug",
-                "count": "$gated-count-1"
+                "count": "<measured>"
               }
             }
           ]

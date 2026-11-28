@@ -21,6 +21,7 @@
 - F1512: The sidebar edge drawing of the mygo workbench moved from the chrome file into the sidebar component file, so every element of the edges is drawn by a component of the component set.
 - F1491: The committed page-wire cases are in the layout that the recorder writes, so a recording changes only the content of its case.
 - F1523: Eight published page-wire copies in packages/plugin-api/contract are synced with their sources, so the published-cases test passes on the series head.
+- F1545: A page-wire recording answers each listener registration with the listen step that the case holds at the same position, as a replay does, so a held registration waits for the release and a refused one rejects with its error.
 - F1511: The release server fixture starts its thread through the routine entrance, recovers its folder lock with a stated reason, and writes each failed read or parse to the standard error before it answers. The statuses are unchanged.
 - F1510: The gpuikit runtime sends the secret host calls with the request object (`{ plugin, key, value }`), as the Wails and tauriv2 runtimes do, and the host-file counterparts for the Rust and app files are in place.
 - F1493: The windowed child accepts a `notice <json>` line and emits the notice to the page window as an event, so a window case with a notice step no longer ends the child. The page receipt and the listen steps are not yet matched.

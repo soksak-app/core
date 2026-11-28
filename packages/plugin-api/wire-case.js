@@ -501,10 +501,10 @@ export function createWire(name, kase, shape) {
       recorded.push({ change: structuredClone(change) });
       holdable = recordedReplies.length;
     },
-    /** Writes a registration of a listener that the page makes while recording, and that the host accepts. */
-    recordListen(event) {
+    /** Writes a registration of a listener that the page makes while recording: its listen step, as the case holds it at that position. */
+    recordListen(listen) {
       if (!recording) throw fail("recordListen runs only while the case is recorded");
-      recorded.push({ listen: { event } });
+      recorded.push({ listen: structuredClone(listen) });
       holdable = recordedReplies.length;
     },
     /** Writes the close of the view that the test makes while recording. A close step has no member. */

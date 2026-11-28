@@ -451,6 +451,10 @@ export function openPageWire(name, directory = CASE_DIRECTORY) {
 
   // A case that records a registration of a listener records every registration of the page.
   const recordsListeners = kase.steps.some((step) => "listen" in step);
+  // A recording holds each registration that the case holds at the same position among its listen steps, so the recording answers with the
+  // timing of a replay: the registration stays pending until the test releases it.
+  const ownListens = own.steps.filter((step) => "listen" in step).map((step) => step.listen);
+  let recordedListens = 0;
 
   // The events whose listener the page removed, in the order of the removals.
   const unsubscribed = [];
@@ -468,11 +472,21 @@ export function openPageWire(name, directory = CASE_DIRECTORY) {
       };
     };
     if (!recordsListeners) return Promise.resolve(register());
-    // A recording writes each registration of a case that holds listen steps. It writes an accepted registration only: a refused one is
-    // declared by the test, and is not recorded.
+    // The answer of a registration by its listen step: a refused step rejects with its error, an accepted one registers the listener, and a
+    // held step settles when the test releases it (wire.hold).
+    const answer = (listen, index) => {
+      const settle = (resolve, reject) => ("error" in listen ? reject(new Error(listen.error)) : resolve(register(listen.unsubscribeError)));
+      if (listen.held) return new Promise((resolve, reject) => wire.hold(index, event, () => settle(resolve, reject)));
+      return new Promise(settle);
+    };
+    // A recording answers the n-th registration with the n-th listen step of its case, as a replay does, and writes that step again.
+    // A registration that the case does not hold at that position is accepted and written as an accepted registration.
     if (recording) {
-      wire.recordListen(event);
-      return Promise.resolve(register());
+      const known = ownListens[recordedListens];
+      recordedListens += 1;
+      const listen = known !== undefined && known.event === event ? known : { event };
+      wire.recordListen(listen);
+      return answer(listen, -1);
     }
     const index = wire.cursor;
     const step = wire.peek();
@@ -480,10 +494,7 @@ export function openPageWire(name, directory = CASE_DIRECTORY) {
     if (!("listen" in step)) return Promise.reject(wire.fail(`the page registered a listener of ${JSON.stringify(event)} where the case has ${JSON.stringify(step)}`));
     if (step.listen.event !== event) return Promise.reject(wire.fail(`step ${index}: the case expects a listener of ${JSON.stringify(step.listen.event)}, the page registered ${JSON.stringify(event)}`));
     wire.advance();
-    const { listen } = step;
-    const settle = (resolve, reject) => ("error" in listen ? reject(new Error(listen.error)) : resolve(register(listen.unsubscribeError)));
-    if (listen.held) return new Promise((resolve, reject) => wire.hold(index, event, () => settle(resolve, reject)));
-    return new Promise(settle);
+    return answer(step.listen, index);
   };
 
   // Finishing waits for the log flush of the page, so a batch that the page sends at its end is matched before the case ends. The

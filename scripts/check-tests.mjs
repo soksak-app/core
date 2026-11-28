@@ -711,6 +711,13 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1545",
+    expected: "A page-wire recording answers each listener registration with the listen step that the case holds at the same position, so a held registration waits for its release and a refused one rejects with its error, as a replay does.",
+    implementation: [{ file: "packages/workbench/test/runtime/page-wire.js", symbol: "const answer = (listen, index) => {" }],
+    tests: [{ file: "packages/workbench/test/surface-remount-composition.test.mjs", id: "a disposed pending listener setup cannot replace a newer attempt" }],
+    levels: ["unit"],
+  },
+  {
     id: "F1523",
     expected: "Each published page-wire case in packages/plugin-api/contract/page-wire has the same bytes as its source case in docs/spec/cases/page-wire, so the published-cases test passes.",
     implementation: [{ file: "packages/plugin-api/test/published-cases.test.mjs", symbol: "the published page-wire cases are the listed case files of docs/spec/cases/page-wire, with the same bytes" }],
