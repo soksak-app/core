@@ -148,6 +148,7 @@
 - F1239-8-1: mygo의 사이드바 목록과 행의 재설정 버튼은 디자인처럼 24 pt의 작은 Button이다.
 - F1239-8-5: 설정 Text field는 일반 control의 고정 색과 치수 대신 디자인 input의 theme 배경과 edge, set-input-pad, set-r, set-text를 쓴다.
 - F1239-8-7: 설정 Slider의 값 상자는 일반 control의 고정 색 대신 디자인 input의 theme 배경과 edge, set-r 모서리를 쓴다.
+- F1239-8-9: 설정 Badge는 디자인의 pill이다. 높이 20 pt이며 tone이 채움의 15%를 차지하고, 글자만 있던 형태를 대체한다.
 - F1239-8-3: 설정 Segmented 상자는 두 host 모두 theme의 bg와 edge 색을 쓴다. 디자인의 bg3와 line2가 이에 대응한다.
 - F1239-8-1: 고정 높이가 없는 설정 Button은 디자인대로 field 높이인 28 pt이며, mygo의 사이드바 목록 순서 Button은 20 pt다.
 - F1217-17-23-8: mygo 플러그인 사이드바 목록은 디자인처럼 카드 아래에 프로젝트 순서 줄을 그리며, 플러그인 페이지의 명세 줄은 디자인을 따른다.

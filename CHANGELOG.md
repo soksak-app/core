@@ -148,6 +148,7 @@
 - F1239-8-1: The reset buttons of the sidebar lists and of the rows are small Buttons of 24 points in mygo, as the design draws them.
 - F1239-8-5: The settings Text field takes the theme background and edge, set-input-pad, set-r and set-text of the design input instead of the fixed colors and metrics of the plain controls.
 - F1239-8-7: The Slider value box takes the theme background and edge and the set-r corner of the design input instead of the fixed colors of the plain controls.
+- F1239-8-9: The settings Badge is the pill of the design, 20 points high with the tone at 15 percent of its fill, instead of a bare label.
 - F1239-8-3: The Segmented box of the settings takes the theme bg and edge colors in both hosts, as the design's bg3 and line2 map to them.
 - F1239-8-1: The Button of the settings with no fixed height takes the field height of 28 points, as the design draws it; the order buttons of a sidebar list are 20 points high in mygo.
 - F1217-17-23-8: The plugin side lists of mygo draw the project order caption under the card as the design does, and the spec line of the plugin page follows the design.
