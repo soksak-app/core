@@ -72,6 +72,11 @@ export function createPageNotices({ view, now, record, onChange }) {
 /** The clock of the page store: now() is the instant of each notice change and timer. A test replaces now with its page clock. */
 export const pageClock = { now: () => Date.now() };
 
+/** Ends the notice store of the page with the page: its running timers stop, and no toast is redrawn after the end. The page calls it on pagehide. */
+export function endNotices() {
+  noticeStore.end();
+}
+
 const noticeStore = createPageNotices({
   view: globalThis,
   now: () => pageClock.now(),

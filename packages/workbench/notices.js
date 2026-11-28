@@ -43,6 +43,8 @@ export function createNotices({ settings, view, log, onChange = () => {}, now = 
   const origins = new Map();
   let seq = 0;
   let open = false;
+  // Set by end(): after the view ends, no timer of a notice starts or runs, so no timer redraws a view that is gone.
+  let ended = false;
   // The entry that core.notices.show opened the center on, and whether the line form shows the list of its other toasts.
   let shownEntry = null;
   let listOpen = false;
@@ -55,7 +57,7 @@ export function createNotices({ settings, view, log, onChange = () => {}, now = 
   // timer. A slot runs while its notice holds no pointer or focus.
   const slotTimerStart = (notice, place) => {
     const slot = notice[place];
-    if (!slot || slot.remaining === null || notice.holds > 0 || slot.timer !== null) return;
+    if (ended || !slot || slot.remaining === null || notice.holds > 0 || slot.timer !== null) return;
     slot.startedAt = now();
     slot.timer = view.setTimeout(() => expire(notice, place), slot.remaining);
   };
@@ -103,6 +105,7 @@ export function createNotices({ settings, view, log, onChange = () => {}, now = 
   };
 
   function expire(notice, place) {
+    if (ended) return;
     if (notice[place]) notice[place] = null;
     changed();
   }
@@ -453,6 +456,20 @@ export function createNotices({ settings, view, log, onChange = () => {}, now = 
         if (notice.line !== null && notice.source.kind === "sidebar" && notice.source.sidebar === sidebar && (found === null || notice.seq > found.seq)) found = notice;
       }
       return found;
+    },
+
+    /** Ends the store with its view: clears every running slot timer, and no later timer starts or changes the state. */
+    end() {
+      ended = true;
+      for (const notice of notices) {
+        for (const place of ["toast", "line"]) {
+          const slot = notice[place];
+          if (slot && slot.timer !== null) {
+            view.clearTimeout(slot.timer);
+            slot.timer = null;
+          }
+        }
+      }
     },
 
     /** The shown toasts in order, newest first, for core.toasts. */

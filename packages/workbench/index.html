@@ -35,6 +35,7 @@ import { defaultRegistry, installEnvironment, pluginUnits, starterPack } from ".
 import { appUpdate, pluginOperations } from "./installed-plugins.js";
 import { installExposure } from "./exposure.js";
 import { storedSpaceTabs, surfaceKindOf } from "./surface-listing.js";
+import { endNotices } from "./tab-reports.js";
 /* The declaration files and the installed list are imported as a module graph so that the first screen is drawn before the first await (docs/spec/native-host.md#page-start). */
 import exposureFile from "./exposure.json" with { type: "json" };
 import environmentFile from "./environment.json" with { type: "json" };
@@ -742,6 +743,7 @@ addEventListener("resize", () => {
   geometrySave = setTimeout(() => projects.saveGeometry().catch(showError), 200);
 });
 if (!chrome) addEventListener("pagehide", () => { projects.flush().catch(showError); });
+addEventListener("pagehide", () => endNotices());
 
 /* Redraws when a composition handle changes. The handle is read in the render, so without a redraw
    the changed value would not appear. */

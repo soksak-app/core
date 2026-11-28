@@ -37,7 +37,7 @@ Notice는 다음 필드를 가진 기록이다.
 
 Focus를 가진 card의 notice는 그 card의 status line에만 보인다. Focus가 없는 card의 `warning`이나 `error` notice는 status line에 보이고, `카드로 가기` action과 함께 toast에도 보인다. 이 action은 `core.card.focus {card}`를 실행한다. Card에 focus를 두면 그 card의 notice가 모두 읽음이 된다.
 
-표시 시간은 timer다. 읽기만 하면 되는 notice를 끝내는 event가 없기 때문이다. 보이는 notice의 timer는 포인터가 그 위에 있거나 키보드 focus를 가진 동안 멈춘다. 다시 그리기, 다른 자리로의 이동, modal로의 전환은 timer를 다시 시작하지 않는다. `core.toasts` status는 각 남은 시간을 보고하므로, 각 만료는 그 status의 변화다.
+표시 시간은 timer다. 읽기만 하면 되는 notice를 끝내는 event가 없기 때문이다. 보이는 notice의 timer는 포인터가 그 위에 있거나 키보드 focus를 가진 동안 멈춘다. 다시 그리기, 다른 자리로의 이동, modal로의 전환은 timer를 다시 시작하지 않는다. `core.toasts` status는 각 남은 시간을 보고하므로, 각 만료는 그 status의 변화다. 페이지가 끝나면 실행 중인 모든 timer가 멈추고, 끝난 뒤의 만료는 toast를 다시 그리지 않는다.
 
 Toast나 status line의 notice를 닫으면 그 자리에서 빠지고 알림 센터의 항목은 남는다. 오류의 출처와 철회는 [오류 표시](exposure.ko.md#오류-표시)의 규칙이다. 진행 중이거나 회복된 상태는 자신이 소유한 notice를 toast와 status line에서 철회하고, tab을 닫으면 그 tab의 notice가 철회되며, 철회될 때마다 알림 센터 항목은 읽음이 되고 `core.toasts`와 `core.grid`가 바뀐다. 항목은 사용자가 지우거나 만료될 때까지 알림 센터에 남는다.
 

@@ -10,6 +10,7 @@
 - F1217-18-9-3: A press on a project tab keeps an open settings tab behind the work screen, whose chip then shows its inactive border; the settings chip, its separator, the tools gap and the bar's right padding take the title-bar keys of workbench.json in both hosts.
 ## 2026-11-28
 - F1250-4-13-20-1: mygo draws the Sets page from its declaration, with the SetList and SetEditor items and no group title.
+- F1357: The notice store ends with the page: its running timers stop, and no expiry after the page ends redraws a toast.
 - F1250-3-14: The web settings tab and the card sidebars read the side names from the one table of `window-sidebars.js`.
 - F1250-4-13-19: The Sets page draws no group title in either host, as the design's renderSets does.
 - F1290-23-8: The web project home draws the design launcher values: the brand mark in the accent, the column on bg1, the rule lines, the selected row in acc-soft, the notes in fg2, the open badge as the shared Badge, and the hover of an unselected row in bg4.

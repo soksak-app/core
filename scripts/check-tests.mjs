@@ -331,6 +331,19 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1357",
+    implementation: [
+      { file: "packages/workbench/notices.js", symbol: "function expire(notice, place) {" },
+      { file: "packages/workbench/tab-reports.js", symbol: "export function endNotices() {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/notices-end.test.mjs", id: "a notice timer that is still running when the view ends does not redraw the view" },
+      { file: "packages/workbench/test/page-notices-end.test.mjs", id: "after the page ends, a toast timer that is still running does not redraw the toasts" },
+    ],
+    expected: "A notice timer that is still running when its page ends does not redraw a toast.",
+    levels: ["unit"],
+  },
+  {
     id: "F1327",
     implementation: [
       { file: "packages/workbench/page-log.js", symbol: "for (const type of [\"pagehide\", \"visibilitychange\"]) {" },

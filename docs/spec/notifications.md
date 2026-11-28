@@ -37,7 +37,7 @@ The workbench writes one application log line when a notice appears or merges, i
 
 A notice of the focused card shows on its status line only. A `warning` or `error` notice of a card that does not have the focus shows on its status line and as a toast with the action `카드로 가기`, which runs `core.card.focus {card}`. Focusing a card marks its notices read.
 
-The durations are timers, because no event ends a notice that is only to be read: the timer of a shown notice pauses while the pointer is over it or while it holds the keyboard focus, and a redraw, a move to another place or a transfer to a modal does not restart it. The status `core.toasts` reports each remaining time, so each expiry is a change of that status.
+The durations are timers, because no event ends a notice that is only to be read: the timer of a shown notice pauses while the pointer is over it or while it holds the keyboard focus, and a redraw, a move to another place or a transfer to a modal does not restart it. The status `core.toasts` reports each remaining time, so each expiry is a change of that status. When the page ends, every running timer stops, and no expiry after the end redraws a toast.
 
 Closing a toast or a status line notice removes it from that place and keeps its center entry. The origins and the withdrawal of errors are the rules of [error presentation](exposure.md#error-presentation): a pending or recovered state withdraws the notices that it owns from the toasts and the status lines, closing a tab withdraws the notices of that tab, and each withdrawal marks the center entry read and changes `core.toasts` and `core.grid`. The entry stays in the center until the person clears it or it expires.
 
