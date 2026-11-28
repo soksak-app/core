@@ -1707,7 +1707,14 @@ fn setting_component_fields(component: &str) -> Option<&'static [&'static str]> 
             "key", "values", "default", "category", "icons", "warnIf", "warn",
         ],
         "Select" => &["key", "values", "category", "default", "warnIf", "warn"],
-        "Text" => &["key", "kind", "maxLength", "default", "placeholder"],
+        "Text" => &[
+            "key",
+            "kind",
+            "consumer",
+            "maxLength",
+            "default",
+            "placeholder",
+        ],
         "Number" => &["key", "min", "max", "step", "unit", "default"],
         "Slider" => &["key", "min", "max", "step", "unit", "default"],
         "Search" => &["command", "placeholder", "shortcut"],
@@ -2077,9 +2084,11 @@ fn check_setting_item(
             &format!("component {component} needs a key or a source"),
         ));
     }
+    let secret = item.get("kind").and_then(Value::as_str) == Some("secret");
     if SETTING_KEYED_COMPONENTS.contains(&component)
         && has_key
         && !category_select
+        && !(component == "Text" && secret)
         && !item.contains_key("default")
     {
         return Err(setting_error(where_, &place, "default is required"));
@@ -2340,8 +2349,30 @@ fn check_setting_component(
                 }
             }
             let kind = item.get("kind").and_then(Value::as_str);
-            if !matches!(kind, Some("text" | "address")) {
-                return Err(at("kind must be text or address"));
+            if !matches!(kind, Some("text" | "address" | "secret")) {
+                return Err(at("kind must be text, address or secret"));
+            }
+            if item.contains_key("consumer") && kind != Some("secret") {
+                return Err(at("unknown field consumer"));
+            }
+            if kind == Some("secret") {
+                let key = item.get("key").map(|k| k.to_string()).unwrap_or_default();
+                let Some(consumer) = item.get("consumer") else {
+                    return Err(at(&format!("secret {key} consumer is required")));
+                };
+                if !consumer.as_str().is_some_and(is_id) {
+                    return Err(at(&format!("secret {key} consumer must be a plugin id")));
+                }
+                if item.contains_key("default") {
+                    return Err(at(&format!("secret {key} takes no default")));
+                }
+                if item.contains_key("maxLength") {
+                    return Err(at("unknown field maxLength"));
+                }
+                if item.contains_key("scope") {
+                    return Err(at(&format!("secret {key} takes no scope")));
+                }
+                return Ok(());
             }
             if kind == Some("address") {
                 if item.contains_key("maxLength") {
@@ -2966,3 +2997,6 @@ mod categories_tests;
 #[cfg(test)]
 #[path = "manifest_section_rules_test.rs"]
 mod section_rules_tests;
+
+#[path = "manifest_secret_test.rs"]
+mod secret_tests;

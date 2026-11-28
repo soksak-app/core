@@ -36,6 +36,7 @@
 - F1378: card 머리의 tool 줄이 자체 테두리를 그리지 않아, group 머리 아래 seam이 한 선이다.
 - F1290-14-4o: web과 mygo의 창 사이드바 머리는 디자인의 `.sb-h`다. 높이 20 px, 아래 여백 6 px, 항목 사이 간격 6 px이며, 선언된 metric `sidebar-head-min-h`, `sidebar-head-margin`, `sidebar-head-gap`을 쓴다. 세트는 그 여백 아래에서 시작한다.
 - F1377: mygo 보기 페이지 테스트가 mode segment의 세 모드와 system 라벨을 기대한다.
+- F1227-3: sok Rust manifest reader가 `kind` `secret`과 `consumer`를 가진 Text 항목을 받고, `consumer`가 없거나 plugin id가 아니거나 `default`, `maxLength`, `scope`가 있는 secret 항목을 거부한다. Red 테스트는 현재 reader에서 실패했다.
 - F1259-2-2: fixture registry test의 합성 plugin이 registry 빌드가 요구하는 maker를 선언한다.
 - F1259-2-1: 컴포넌트 시트 fixture가 repository를 적으므로 fixture registry가 빌드된다.
 - F1290-5-1-13-1: workbench package files가 `setup-badge.js`를 나열하므로 host frontend staging이 더 이상 그 파일에서 멈추지 않는다.
