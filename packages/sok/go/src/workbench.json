@@ -2136,14 +2136,7 @@
               "commands": [
                 "core.settings.sets.create",
                 "core.settings.sets.delete",
-                "core.settings.link"
-              ]
-            },
-            {
-              "component": "SetEditor",
-              "label": "세트 편집",
-              "source": "core.settings",
-              "commands": [
+                "core.settings.link",
                 "core.settings.sets.update",
                 "core.settings.sets.row"
               ]

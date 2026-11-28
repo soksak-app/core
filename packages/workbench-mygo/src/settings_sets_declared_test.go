@@ -53,8 +53,8 @@ func controlNames(groups []settingsGroup) map[string]bool {
 	return names
 }
 
-// The page Sets is drawn from its declaration: the label of its section, the SetList item with the set rows and the button 새 세트, and
-// the SetEditor item with the editor of the edited set (docs/spec/settings.md#sidebar-sets).
+// The page Sets is drawn from its declaration: the label of its section and the SetList item, which draws the set rows and the button 새 세트
+// (docs/spec/settings.md#sidebar-sets).
 func TestTheSetsPageIsDrawnFromItsDeclaration(t *testing.T) {
 	section := func(page map[string]any) map[string]any { return page["sections"].([]any)[0].(map[string]any) }
 	groups := setsModel(t, func(page map[string]any) { section(page)["label"] = "선언된 묶음" }, "")
@@ -68,20 +68,28 @@ func TestTheSetsPageIsDrawnFromItsDeclaration(t *testing.T) {
 	if names["core.settings-tab.create"] {
 		t.Fatal("the page Sets draws the button 새 세트 without its SetList item")
 	}
-	groups = setsModel(t, func(page map[string]any) {
-		items := section(page)["items"].([]any)
-		section(page)["items"] = items[:1]
-	}, "set-1")
-	for _, group := range groups {
-		for _, row := range group.rows {
-			if row.name == "이름" {
-				t.Fatal("the page Sets draws the editor of the edited set without its SetEditor item")
-			}
+}
+
+// The editor of the edited set follows its row, and the button 새 세트 is the last row, as the design's renderSets draws them.
+func TestTheEditorFollowsTheRowOfTheEditedSet(t *testing.T) {
+	groups := setsModel(t, func(page map[string]any) {}, "set-1")
+	rows := groups[0].rows
+	index := -1
+	for i, row := range rows {
+		if row.key == "set-1" {
+			index = i
 		}
+	}
+	if index < 0 || index+1 >= len(rows) || rows[index+1].name != "이름" {
+		t.Fatalf("the row after the edited set is not its editor: rows %+v", rows)
+	}
+	last := rows[len(rows)-1]
+	if len(last.controls) != 1 || last.controls[0].Name != "core.settings-tab.create" {
+		t.Fatalf("the last row is not the button 새 세트: %+v", last)
 	}
 }
 
-// The editor of the edited set has no group title of its own: its rows stand in the group of the page, as the design's renderSets draws them.
+// The editor of the edited set has no group title of its own: its rows stand in the group of the page.
 func TestTheEditorOfTheEditedSetHasNoGroupTitle(t *testing.T) {
 	groups := setsModel(t, func(page map[string]any) {}, "set-1")
 	for _, group := range groups {

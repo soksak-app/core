@@ -210,7 +210,7 @@
 
 ### 사이드바 세트
 
-페이지는 선언에서 그린다. 섹션에는 이름이 없으므로 묶음에는 제목도 설명도 없다. 설계의 renderSets가 제목 없이 줄을 그리기 때문이다. SetList 항목은 세트 줄과 버튼 새 세트를 그리고, SetEditor 항목은 고른 세트의 편집기를 같은 묶음에 그린다. 편집기는 자기 제목을 갖지 않는다.
+페이지는 선언에서 그린다. 섹션에는 이름이 없으므로 묶음에는 제목도 설명도 없다. 설계의 renderSets가 제목 없이 줄을 그리기 때문이다. SetList 항목은 세트마다 한 줄, 고른 세트의 편집기를 그 줄 바로 아래에, 마지막에 버튼 새 세트를 그린다. 편집기는 SetEditor 컴포넌트가 그리며, 페이지는 SetEditor 항목을 선언하지 않는다.
 
 
 페이지 사이드바 세트의 제목은 `사이드바 세트`, 설명은 `사이드바에 보여 줄 섹션 묶음. 어느 변에 놓을지는 작업 공간과 플러그인에서 고른다.`이다. 세트는 범위 규칙을 따르므로 범위 컨트롤을 보인다.
@@ -466,7 +466,7 @@ host가 없는 browser 애플리케이션에서는 페이지가 불러온 플러
 | BrowseHead | `source`, `commands` | 카탈로그 머리: 검색, 만든 이 segment, 정렬, 설치한 것을 숨기는 switch, 개수 줄. item의 행 없이 자기 행을 그린다 | 위치로 정하는 명령 하나: 1 browse |
 | BrowseRow | `source`, `commands` | 머리가 남긴 카탈로그 행(하나씩), 맞는 행이 없을 때의 줄, 다음 행 버튼. item의 행 없이 자기 행을 그린다 | 위치로 정하는 명령 셋: 1 install, 2 open(플러그인 페이지), 3 more(다음 행) |
 | LookPreview | `source` | 모양 페이지의 샘플 카드 두 개. 적용된 테마로 그린다 | 없음 |
-| SetList | `source`, `commands` | 레이아웃과 연결을 가진 세트 목록 | 행이 이름 붙인 명령 |
+| SetList | `source`, `commands` | 레이아웃과 연결을 가진 세트 목록, 편집 중인 세트의 편집기(그 줄 아래), 버튼 새 세트 | 행이 이름 붙인 명령 |
 | Toast | `text` | 바닥의 상태 줄: 텍스트와 되돌리기 버튼(ghost, `sm`) | `core.settings-tab.undo` |
 | ChipOpen | 없음 | 프로젝트 탭 옆 칩: 기어 아이콘과 설정 레이블 | `core.settings.open` |
 | ChipClose | 없음 | 칩의 × 컨트롤, 이름은 설정 탭 닫기 | `core.settings.close` |
@@ -476,7 +476,7 @@ host가 없는 browser 애플리케이션에서는 페이지가 불러온 플러
 | PluginList | `rows` | 검색 결과의 설치된 플러그인 행 | 행이 이름 붙인 명령 |
 | BrowseCard | `count`, `names`, `query` | 설치되지 않은 찾아보기 플러그인 개수, 이름, 찾아보기에서 보기 버튼(secondary, `sm`) | `core.settings-tab.browse {query}` |
 | SetConfirm | `set`, `uses` | “쓰는 곳은 “사용 안 함”이 된다.” 또는 삭제할까? 줄, 취소(ghost, `sm`)와 삭제(danger, `sm`) 버튼 | `core.settings-tab.confirm {kind, id, answer}`, `answer`는 `no` 또는 `yes` |
-| SetEditor | `source`, `commands` | 세트 하나의 편집기: 이름, 배치 세그먼트, 섹션 칩 | 행이 이름 붙인 명령 |
+| SetEditor | `source`, `commands` | 편집 중인 세트의 편집기, SetList가 그 줄 아래에 그리며 페이지 항목이 아니다 | 행이 이름 붙인 명령 |
 
 `warnIf`를 가진 선택은 값이 `warnIf`와 같은 동안 그 컨트롤 아래에 경고 줄 `warn`을 보인다. 경고 아이콘이 텍스트 앞에 오고, 텍스트는 warn 토큰이며, 디자인의 `.set-help--warn` 줄과 같다. `warnIf`가 없는 선택은 그런 줄을 보이지 않으며, 플러그인은 자기 설정의 `warnIf`와 `warn`을 선언한다([플러그인](plugins.ko.md#설정-선언)).
 
@@ -486,7 +486,7 @@ plugin item의 데이터 컴포넌트는 plugin 페이지가 보이는 동안, p
 
 모든 행의 배치는 디자인 파일의 규칙 표를 따른다. 컨트롤은 28 point, 작은 버튼은 24 point 높이, 행은 최소 36 point 높이이며, 행은 라벨과 설명, 범위 칩, 컨트롤을 260 point 열의 격자로 둔다. 넓은 컨트롤은 행 전체를 차지한다. Status 행은 배지를 78 point 열에 보이고, 제목을 경로 위에, 동작을 끝에 둔다.
 
-전체 행을 쓰는 컴포넌트는 디자인이 칩 행을 그리는 것(`.c-row.wide .c-chips`)처럼 `Theme`, `LookPreview`, `Order`, `Status`, `Chip`, `PluginHead`, `InstalledList`, `BrowseHead`, `BrowseRow`, `SetList`, `SetEditor`다. 전체 행은 라벨을 컨트롤 위에 `space-2` 간격으로 보인다. 나머지 컴포넌트는 260 point 컨트롤 열에 놓이며, 항목에는 `wide` 필드가 없다.
+전체 행을 쓰는 컴포넌트는 디자인이 칩 행을 그리는 것(`.c-row.wide .c-chips`)처럼 `Theme`, `LookPreview`, `Order`, `Status`, `Chip`, `PluginHead`, `InstalledList`, `BrowseHead`, `BrowseRow`, `SetList`다. 전체 행은 라벨을 컨트롤 위에 `space-2` 간격으로 보인다. 나머지 컴포넌트는 260 point 컨트롤 열에 놓이며, 항목에는 `wide` 필드가 없다.
 
 세트 편집기도 같은 컨트롤을 쓴다. 이름은 글자 입력, 배치는 세그먼트, 섹션 행은 셀렉트와 ▲ ▼ −다. 버튼(`편집`, `삭제`, `새 세트`, `완료`, `+ 섹션 추가`, `목록`, `찾아보기`, `설치`, `업데이트` 등)은 동작을 실행하며 설정 컨트롤이 아니다. 변 행의 ▲ ▼는 순서의 컨트롤이다. 범위 컨트롤의 칩은 범위를 고르며 설정이 아니다. `sets`, `diagnostics.performance`, `diagnostics.log`처럼 이 표에 컨트롤이 없는 설정은 자기 명령이나 설정 파일로 바꾼다.
 
@@ -522,8 +522,7 @@ plugin item의 데이터 컴포넌트는 plugin 페이지가 보이는 동안, p
 | 컴포넌트 | 출처 | 명령 |
 | --- | --- | --- |
 | LookPreview | `core.settings` | 없음 |
-| SetList | `core.settings` | `core.settings.sets.create`, `core.settings.sets.delete`, `core.settings.link` |
-| SetEditor | `core.settings` | `core.settings.sets.update`, `core.settings.sets.row` |
+| SetList | `core.settings` | `core.settings.sets.create`, `core.settings.sets.delete`, `core.settings.link`, `core.settings.sets.update`, `core.settings.sets.row` |
 | SetupStatus(에이전트 연동) | `core.setup` | `core.setup.check`, `core.setup.install`, `core.setup.change` |
 | PluginHead | `core.plugins` | `core.settings-tab.search`, `core.settings-tab.filter`, `core.plugins.update-all`, `core.plugins.show-updates` |
 | InstalledList | `core.plugins` | `core.plugins.update`, `core.plugins.enable`, `core.plugins.disable`, `core.plugins.replace`, `core.settings-tab.plugin` |
@@ -541,7 +540,7 @@ BrowseHead는 명령 하나, BrowseRow는 명령 셋을 받으며 역할은 컴�
 - `source`를 가진 Chip: `{value, label}`의 목록이며, Segmented와 Select의 `values`와 같은 형태다. 항목마다 칩 하나다.
 - Status: `core.setup` 값의 `parts` 목록이다. 각 part는 `{part, file, state, reason?, error?}`이며, `state`는 `ok`, `missing`, `error`이고, `reason`은 `absent`, `differs`, `codex absent`, `codex differs`다. `differs` 사유의 `missing` part는 `다름`을, `absent` 사유의 `missing` part는 `없음`을 보이며, `error`인 part는 배지 `오류`(톤 warn)와 함께 그 `error` 문구를 오류 표시 경로로 보인다.
 - AccountList: `core.accounts` 값의 `accounts` 목록이며, 그 값은 `{plugin, accounts}` 또는 `null`이다. 계정마다 `{id, name, kind, login, until, usage}`다.
-- PluginHead, InstalledList, BrowseRow, PluginRow는 `core.plugins` 값의 `plugins` 목록을 읽는다. LookPreview, SetList, SetEditor는 `core.settings` 값을 읽는다.
+- PluginHead, InstalledList, BrowseRow, PluginRow는 `core.plugins` 값의 `plugins` 목록을 읽는다. LookPreview, SetList는 `core.settings` 값을 읽는다.
 
 ### 스타일 쓰기
 

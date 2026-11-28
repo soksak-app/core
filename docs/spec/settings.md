@@ -210,7 +210,7 @@ The group checks the common values:
 
 ### Sidebar sets
 
-The page is drawn from its declaration. Its section has no label, so the group has no title and no description, as the design's renderSets draws the rows without a heading. The SetList item draws the set rows and the button New set, and the SetEditor item draws the editor of the edited set in the same group, with no title of its own.
+The page is drawn from its declaration. Its section has no label, so the group has no title and no description, as the design's renderSets draws the rows without a heading. The SetList item draws one row per set, the editor of the edited set directly under its row, and the button New set last. The SetEditor component draws that editor; the page declares no SetEditor item.
 
 
 The page 사이드바 세트 has the title `사이드바 세트` and the description `사이드바에 보여 줄 섹션 묶음. 어느 변에 놓을지는 작업 공간과 플러그인에서 고른다.` The scope control shows, because the sets follow the scope rule.
@@ -466,7 +466,7 @@ A Stepper button at its bound is disabled and dims at `set-step-disabled-opacity
 | BrowseHead | `source`, `commands` | the catalog head: the search, the segment of the maker, the sort, the switch that hides the installed plugins and the count line; it draws its own rows, without a row of the item | one command by position: 1 browse |
 | BrowseRow | `source`, `commands` | the catalog rows that the head keeps, one row each, the line when no row matches and the button of the next rows; it draws its own rows, without a row of the item | three commands by position: 1 install, 2 open (the plugin page), 3 more (the next rows) |
 | LookPreview | `source` | the two sample cards of the 모양 page, drawn with the applied theme | none |
-| SetList | `source`, `commands` | the sets with their layout and their links | the commands named by the rows |
+| SetList | `source`, `commands` | the sets with their layout and their links, the editor of the set in edit under its row, and the button New set | the commands named by the rows |
 | Toast | `text` | the status line of the foot: the text and the button 되돌리기 (ghost, `sm`) | `core.settings-tab.undo` |
 | ChipOpen | none | the chip beside the project tabs: the gear and the label 설정 | `core.settings.open` |
 | ChipClose | none | the × control of the chip, labelled 설정 탭 닫기 | `core.settings.close` |
@@ -476,7 +476,7 @@ A Stepper button at its bound is disabled and dims at `set-step-disabled-opacity
 | PluginList | `rows` | the installed plugin rows of a search result | the commands named by the rows |
 | BrowseCard | `count`, `names`, `query` | the count of the catalog plugins that are not installed, their names, and the button 찾아보기에서 보기 (secondary, `sm`) | `core.settings-tab.browse {query}` |
 | SetConfirm | `set`, `uses` | the line “쓰는 곳은 “사용 안 함”이 된다.” or 삭제할까?, the buttons 취소 (ghost, `sm`) and 삭제 (danger, `sm`) | `core.settings-tab.confirm {kind, id, answer}` with `answer` `no` or `yes` |
-| SetEditor | `source`, `commands` | the editor of one set: the name, the layout segment and the section chips | the commands named by the rows |
+| SetEditor | `source`, `commands` | the editor of the set in edit, drawn under its row by SetList, not a page item | the commands named by the rows |
 
 A choice with `warnIf` shows the warning line `warn` under its control while its value equals `warnIf`: the warn icon before the text, the text in the warn token, as the `.set-help--warn` line of the design. A choice without `warnIf` shows no such line, and a plugin declares `warnIf` and `warn` for its own settings ([plugins](plugins.md#settings-declarations)).
 
@@ -486,7 +486,7 @@ A data component of a plugin item reads a status that the plugin declares, as it
 
 The layout of every row follows the rule table of the design file: a control is 28 points high, a small button 24 points, a row is at least 36 points high, and a row is a grid of the label with its description, and the scope chip, and the control in a column of 260 points. A wide control takes the full row. A Status row shows its badge in a column of 78 points, its title over its path, and its action at the end.
 
-The components that take the full row are `Theme`, `LookPreview`, `Order`, `Status`, `Chip`, `PluginHead`, `InstalledList`, `BrowseHead`, `BrowseRow`, `SetList` and `SetEditor`, as the design draws its chip rows (`.c-row.wide .c-chips`); a full row shows its label over its control, `space-2` apart. Every other component sits in the 260-point control column, and no item has a `wide` field.
+The components that take the full row are `Theme`, `LookPreview`, `Order`, `Status`, `Chip`, `PluginHead`, `InstalledList`, `BrowseHead`, `BrowseRow` and `SetList`, as the design draws its chip rows (`.c-row.wide .c-chips`); a full row shows its label over its control, `space-2` apart. Every other component sits in the 260-point control column, and no item has a `wide` field.
 
 The set editor uses the same controls: 이름 is a text field, 배치 a segment, the sections chips with × each, and `섹션 추가…` a select box. The buttons (`편집`, `삭제`, `새 세트`, `완료`, `찾아보기`, `설치`, `업데이트` and the rest) run actions and are not setting controls. The ▲ ▼ of a side row are the control of its order. The chips of the scope control select the scope and are not settings. A setting that has no control in this table, such as `sets`, `diagnostics.performance` and `diagnostics.log`, changes through its own command or through the settings file.
 
@@ -522,8 +522,7 @@ A special component draws the status of its `source` and runs the commands of it
 | Component | Source | Commands |
 | --- | --- | --- |
 | LookPreview | `core.settings` | none |
-| SetList | `core.settings` | `core.settings.sets.create`, `core.settings.sets.delete`, `core.settings.link` |
-| SetEditor | `core.settings` | `core.settings.sets.update`, `core.settings.sets.row` |
+| SetList | `core.settings` | `core.settings.sets.create`, `core.settings.sets.delete`, `core.settings.link`, `core.settings.sets.update`, `core.settings.sets.row` |
 | SetupStatus (agent setup) | `core.setup` | `core.setup.check`, `core.setup.install`, `core.setup.change` |
 | PluginHead | `core.plugins` | `core.settings-tab.search`, `core.settings-tab.filter`, `core.plugins.update-all`, `core.plugins.show-updates` |
 | InstalledList | `core.plugins` | `core.plugins.update`, `core.plugins.enable`, `core.plugins.disable`, `core.plugins.replace`, `core.settings-tab.plugin` |
@@ -541,7 +540,7 @@ The value that a `source` gives is read as follows. A `source` that gives `null`
 - Chip with `source`: a list of `{value, label}`, the form of the `values` of Segmented and Select; one chip for each entry.
 - Status: the `parts` list of the value of `core.setup`; each part is `{part, file, state, reason?, error?}`, where `state` is `ok`, `missing` or `error`, and `reason` is `absent`, `differs`, `codex absent` or `codex differs`. A `missing` part with reason `differs` shows `다름`, one with reason `absent` shows `없음`, and a part with `error` shows its `error` text through the error display path, with the badge `오류` (tone warn).
 - AccountList: the `accounts` list of the value of `core.accounts`, which is `{plugin, accounts}` or `null`; each account is `{id, name, kind, login, until, usage}`.
-- PluginHead, InstalledList, BrowseRow and PluginRow read the `plugins` list of the value of `core.plugins`; LookPreview, SetList and SetEditor read the value of `core.settings`.
+- PluginHead, InstalledList, BrowseRow and PluginRow read the `plugins` list of the value of `core.plugins`; LookPreview and SetList read the value of `core.settings`.
 
 ### Style writes
 
