@@ -89,7 +89,8 @@ func TestAWindowSidebarShowsTheLoadedSectionsOfItsSet(t *testing.T) {
 	if !frame.Sections[0].Fill || frame.Sections[1].Height != 160 || frame.Sections[1].Plugin != "fieldprobe" || frame.Sections[0].Name != "파일 트리" {
 		t.Fatalf("the sections are %+v", frame.Sections)
 	}
-	if frame.Status != "왼쪽 창 사이드바" {
+	// A window sidebar draws no status line, so its frame reports no status.
+	if frame.Status != "" {
 		t.Fatalf("the status line says %q", frame.Status)
 	}
 	if page := string(frame.Sections[0].Composition); !strings.Contains(page, "ui/tree.html") {
@@ -99,15 +100,15 @@ func TestAWindowSidebarShowsTheLoadedSectionsOfItsSet(t *testing.T) {
 
 func TestTheFocusedPluginChoosesItsWindowSidebar(t *testing.T) {
 	f := newSidebars(t, sidebarsEnvironment, sidebarsInstalled)
-	if frame := f.frame(t, "right", workbench.FocusedSurface{}); len(frame.Sections) != 0 || frame.Status != "오른쪽 창 사이드바" {
+	if frame := f.frame(t, "right", workbench.FocusedSurface{}); len(frame.Sections) != 0 || frame.Status != "" {
 		t.Fatalf("without a focus the right sidebar shows %+v", frame)
 	}
 	frame := f.frame(t, "right", workbench.FocusedSurface{Card: "c1", Tab: "tab-1", Plugin: "boxprobe"})
-	if frame.Layout != "tabs" || frame.Tab != "boxprobe.tabs" || frame.Status != "오른쪽 창 사이드바 · boxprobe" {
+	if frame.Layout != "tabs" || frame.Tab != "boxprobe.tabs" || frame.Status != "" || frame.Label != "오른쪽 창 사이드바 · boxprobe" {
 		t.Fatalf("with the focus on the boxprobe the frame is %+v", frame)
 	}
 	missing := f.frame(t, "right", workbench.FocusedSurface{Card: "c1", Tab: "tab-1", Plugin: "gone"})
-	if len(missing.Sections) != 0 || missing.Status != "오른쪽 창 사이드바" {
+	if len(missing.Sections) != 0 || missing.Status != "" || missing.Label != "오른쪽 창 사이드바" {
 		t.Fatalf("a plugin that is not loaded chooses no content: %+v", missing)
 	}
 }
@@ -272,7 +273,8 @@ func TestStatusReportsTheDrawnSidebars(t *testing.T) {
 func TestTheTopAndBottomWindowSidebarsLieHorizontally(t *testing.T) {
 	f := newSidebars(t, sidebarsEnvironment, sidebarsInstalled)
 	f.sidebars.Begin()
-	for place, status := range map[string]string{"top": "위 창 사이드바", "bottom": "아래 창 사이드바", "left": "왼쪽 창 사이드바"} {
+	// A drawn window sidebar draws no status line, so its frame reports no status (docs/spec/external-sidebars.md).
+	for _, place := range []string{"top", "bottom", "left"} {
 		frame, err := f.sidebars.Frame(place, "spc-1", workbench.FocusedSurface{})
 		if err != nil {
 			t.Fatal(err)
@@ -281,7 +283,7 @@ func TestTheTopAndBottomWindowSidebarsLieHorizontally(t *testing.T) {
 		if place == "left" {
 			orientation = "vertical"
 		}
-		if frame.Orientation != orientation || frame.Status != status || frame.Side != place {
+		if frame.Orientation != orientation || frame.Status != "" || frame.Side != place {
 			t.Fatalf("the frame of %s is %s %q %s", place, frame.Orientation, frame.Status, frame.Side)
 		}
 	}

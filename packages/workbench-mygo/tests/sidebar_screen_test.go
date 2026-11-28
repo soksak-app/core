@@ -21,7 +21,7 @@ func pixels(v int) *int { return &v }
 func listFrame() workbench.SidebarFrame {
 	return workbench.SidebarFrame{
 		Sidebar: "left", Space: "spc-1", Layout: "list", Set: "set-1", Orientation: "vertical", Side: "left",
-		Status: "왼쪽 창 사이드바",
+		Label: "왼쪽 창 사이드바",
 		// Order is the section ids of the set in set order, as fill of the sidebars sets it.
 		Order: []string{"fieldprobe.tree", "git.log"},
 		Sections: []workbench.SidebarSection{

@@ -144,7 +144,7 @@ func TestStatusOfTheShellReportsItsSidebars(t *testing.T) {
 
 // core.grid reports the status line of a window sidebar card as the status of that card, as the page reports the text of the status
 // line of each card.
-func TestTheGridReportsTheStatusLineOfAWindowSidebar(t *testing.T) {
+func TestTheGridReportsNoStatusOfAWindowSidebar(t *testing.T) {
 	f := sidebarShell(t)
 	value, err := f.shell.Registry().Read("core.grid")
 	if err != nil {
@@ -166,8 +166,9 @@ func TestTheGridReportsTheStatusLineOfAWindowSidebar(t *testing.T) {
 	want := map[string]string{"left": "왼쪽 창 사이드바", "right": "오른쪽 창 사이드바"}
 	for _, card := range grid.Cards {
 		if label, ok := want[card.ID]; ok {
-			if line := element(t, f.tester, "core.sidebar.head", card.ID).Label; card.Status != label || card.Status != line {
-				t.Fatalf("core.grid reports the status %q of the sidebar %s, whose status line says %q", card.Status, card.ID, line)
+			// A window sidebar has no status line, so core.grid reports its status as null; its head keeps the side label.
+			if line := element(t, f.tester, "core.sidebar.head", card.ID).Label; card.Status != "" || line != label {
+				t.Fatalf("core.grid reports the status %q of the sidebar %s, whose head says %q", card.Status, card.ID, line)
 			}
 			delete(want, card.ID)
 		}

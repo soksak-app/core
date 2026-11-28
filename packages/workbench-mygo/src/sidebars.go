@@ -405,15 +405,8 @@ var sideNames = map[string]string{"left": "왼쪽", "right": "오른쪽", "top":
 // holds them.
 var foldPaths = map[string]string{"left": "m15 18-6-6 6-6", "right": "m9 18 6-6-6-6", "top": "m18 15-6-6-6 6", "bottom": "m6 9 6 6 6-6"}
 
-// Status returns the text of the status line of the fixed sidebar place: its side, and the plugin of the focused surface whose set
-// it shows. It records nothing, so a status read takes it without a build.
-func (s *Sidebars) Status(place string, focused FocusedSurface) string {
-	_, plugin := s.windowSet(place, focused)
-	return windowSidebarStatus(place, plugin)
-}
-
-// windowSidebarStatus is the status line of the fixed sidebar place that shows the set of plugin, or an ordinary set without one.
-func windowSidebarStatus(place, plugin string) string {
+// windowSidebarLabel is the accessible name of the head of the fixed sidebar place: its side and, when a plugin's set shows, the plugin.
+func windowSidebarLabel(place, plugin string) string {
 	status := sideNames[place] + " 창 사이드바"
 	if plugin != "" {
 		status += " · " + plugin
@@ -470,7 +463,7 @@ func (s *Sidebars) windowFrame(place, space string, focused FocusedSurface) (Sid
 		orientation = "horizontal"
 	}
 	set, plugin := s.windowSet(place, focused)
-	frame := SidebarFrame{Sidebar: place, Space: space, Orientation: orientation, Side: place, Status: windowSidebarStatus(place, plugin)}
+	frame := SidebarFrame{Sidebar: place, Space: space, Orientation: orientation, Side: place, Label: windowSidebarLabel(place, plugin)}
 	if set == nil {
 		return frame, nil, FocusedSurface{}, nil
 	}
@@ -491,6 +484,7 @@ func (s *Sidebars) CardFrame(set *SidebarSet, space, side string, owner FocusedS
 	}
 	frame := SidebarFrame{Sidebar: owner.Card + ":" + side, Space: space, Orientation: orientation,
 		Status: layout.SideName(side) + " 사이드바 · " + set.Title}
+	frame.Label = frame.Status
 	// The set must stop before the native-input grip at the inner card edge
 	// (example-model.md); its status line still spans the full column.
 	border, _ := s.options.Look() // silent: the inset takes the line width; the caption size has no part in it.
@@ -811,7 +805,11 @@ func (s *Sidebars) status() []sidebarStatus {
 			placement, plugin = "card", nil // The context of a card sidebar has no plugin and no side of a window sidebar.
 		}
 		// The status text is null while a notice shows (docs/spec/external-sidebars.md#override-context-and-rail-border).
-		status, notice := &frame.Status, (*noticeStatus)(nil)
+		// A window sidebar draws no status line, so its status is null as well.
+		status, notice := (*string)(nil), (*noticeStatus)(nil)
+		if frame.Status != "" {
+			status = &frame.Status
+		}
 		if frame.Notice != nil {
 			status = nil
 			notice = &noticeStatus{ID: frame.Notice.id, Kind: frame.Notice.kind, Title: frame.Notice.title}

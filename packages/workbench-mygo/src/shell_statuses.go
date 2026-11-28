@@ -278,10 +278,9 @@ func (s *Shell) gridState() (any, error) {
 				return nil, fmt.Errorf("card %s: %w", card.ID, err)
 			}
 		}
-		// A fixed sidebar of the window has no card data, and its status line describes the slot.
+		// A fixed sidebar of the window has no card data and no status line, so its status is null.
 		if s.sidebars.Holds(card.ID) {
-			status := s.sidebars.Status(card.ID, s.focusedSurface())
-			entry.Status = &status
+			entry.Status = nil
 		}
 		if entry.Acts != nil {
 			index := pane

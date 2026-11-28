@@ -124,7 +124,10 @@ type SidebarFrame struct {
 	Number int
 	// SetTitle is the name of the set that the sidebar shows; the head of a window sidebar shows it.
 	SetTitle string
-	Status   string
+	// Status is the shown status line, and empty for a window sidebar, which draws no status line (docs/spec/external-sidebars.md).
+	Status string
+	// Label is the accessible name of the head row: the status line of a card sidebar, and the side name of a window sidebar.
+	Label    string
 	Sections []SidebarSection
 	// Set is the id of the set that the sidebar shows, and empty for a sidebar without a set.
 	Set string
