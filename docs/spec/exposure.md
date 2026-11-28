@@ -112,6 +112,8 @@ The view reads the rows that it may forward with the view call `runtime.shortcut
 | `Escape` | workbench | core.home.search | — | The project home search field holds a non-empty query; the command gets an empty query |
 | `Enter` | workbench | core.home.open | — | The project home is shown and a row is selected |
 | `Escape` | workbench | core.picker.close | — | A picker layer is open |
+| `Tab` | workbench | core.picker.close | — | A picker layer is open |
+| ` ` | workbench | core.settings.change | — | A settings picker is open and has a highlighted option: Space chooses it and runs the command of the option click, which is core.settings.change for a settings value |
 | `Escape` | workbench | core.toasts.list | — | The toast list is open; the command gets open false |
 | `Escape` | workbench | core.notices.toggle | — | The notice center is open |
 | `Escape` | workbench | core.modal.dismiss | — | A native modal menu is open and has keyboard focus |

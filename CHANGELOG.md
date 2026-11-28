@@ -5,6 +5,7 @@
 
 ## 2026-11-29
 - F1250-3-21: The core pages are drawn by declaredPage. The workspace, behavior and diagnostics renderers are removed, and the debug switch is a Toggle with a command in the declaration. The memory saver step, the sidebar width step and the view process options follow the declaration.
+- F1548: The settings picker has a Space row and a Tab row in the shortcut table, and a letter row of the table counts as handled when the generic dispatch matches it.
 - F1314-6: The settings menu reads the icon of each page from settingsPages, and the declaration has no rows.pages copy of the pages.
 - F1556: A main page reload writes host.view.reloaded for each view it reloads, with the surface, the plugin and the last committed URL of the view.
 - Records: F1217-18 closed, F1367-3 and F1367-4 resumed, F1365 made active under F1289-2, F1314-6 and F1295 resumed, and the open children named for F1217-11, F1250, F1259 and F1290-11-1.

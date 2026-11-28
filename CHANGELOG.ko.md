@@ -5,6 +5,7 @@
 
 ## 2026-11-29
 - F1250-3-21: 핵심 페이지는 declaredPage가 그린다. workspace, behavior, diagnostics renderer를 지웠고, 디버그 스위치는 선언의 명령 Toggle이다. 메모리 절약 간격, 사이드바 폭 간격, 보기 프로세스 선택지는 선언 값을 따른다.
+- F1548: 설정 picker는 shortcut table에 Space 행과 Tab 행을 가지며, 표의 문자 행은 generic dispatch가 맞추면 처리된 것으로 본다.
 - F1314-6: 설정 메뉴는 각 페이지의 icon을 settingsPages에서 읽고, 선언에는 페이지의 rows.pages 사본이 없다.
 - F1556: main page reload는 reload하는 view마다 host.view.reloaded를 쓰며, surface, plugin, 마지막으로 commit한 URL을 담는다.
 - 기록: F1217-18을 닫고, F1367-3과 F1367-4를 재개하고, F1365를 F1289-2 아래 활성 작업으로 두고, F1314-6과 F1295를 재개하고, F1217-11, F1250, F1259, F1290-11-1의 열린 자식을 적었다.

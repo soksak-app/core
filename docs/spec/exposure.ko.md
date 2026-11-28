@@ -112,6 +112,8 @@ view는 넘길 수 있는 행을 view call `runtime.shortcuts.read`로 읽는다
 | `Escape` | workbench | core.home.search | — | 프로젝트 홈 검색 필드에 빈 값이 아닌 검색어가 있음. command는 빈 검색어를 받음 |
 | `Enter` | workbench | core.home.open | — | 프로젝트 홈이 보이고 행이 선택되어 있음 |
 | `Escape` | workbench | core.picker.close | — | 선택 layer가 열려 있음 |
+| `Tab` | workbench | core.picker.close | — | 선택 layer가 열려 있음 |
+| ` ` | workbench | core.settings.change | — | 설정 선택 layer가 열려 있고 선택지가 강조되어 있음: Space는 그 선택지를 고르고, 선택지를 누를 때 실행되는 명령을 실행한다. 설정 값이면 core.settings.change |
 | `Escape` | workbench | core.toasts.list | — | toast 목록이 열려 있음. command는 open false를 받음 |
 | `Escape` | workbench | core.notices.toggle | — | 알림 센터가 열려 있음 |
 | `Escape` | workbench | core.modal.dismiss | — | 네이티브 modal 메뉴가 열려 있고 키보드 포커스가 있음 |

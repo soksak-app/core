@@ -339,6 +339,13 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1548",
+    expected: "The shortcut table holds a row for Space that runs the option click of the settings picker and a row for Tab that closes the picker, and the shortcut table test reads every letter row through the generic dispatch.",
+    implementation: [{ file: "packages/workbench/shortcuts.json", symbol: "\"core.settings.change\"" }],
+    tests: [{ file: "scripts/test/shortcut-table.test.mjs", id: "every workbench key handler has a workbench or view shortcut, and every such shortcut has a handler" }],
+    levels: ["unit"],
+  },
+  {
     id: "F1446",
     expected: "make check-boundaries reports no finding: each test reads the spec files its package declares, and no test reads a path of another core package.",
     implementation: [{ file: "scripts/check-boundaries.mjs", symbol: "const SOKSAK_NAME = " }],

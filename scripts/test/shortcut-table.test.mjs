@@ -108,9 +108,13 @@ test("every workbench key handler has a workbench or view shortcut, and every su
   for (const key of undeclaredKeys(handled, TABLE)) {
     assert.fail(`workbench key handler for ${key} is missing from packages/workbench/shortcuts.json`);
   }
+  // A letter key of a row is matched by the generic rule of shortcut-dispatch.js on the physical key (event.code), which no literal
+  // comparison of a page holds (docs/spec/exposure.md#keyboard-shortcuts), so the rule of the dispatch handles every letter row.
+  const dispatch = read("packages/workbench/shortcut-dispatch.js");
+  const genericLetter = (key) => /^[a-z]$/i.test(key) && dispatch.includes("event.code === `Key${key.toUpperCase()}`");
   const declared = new Set(TABLE.filter((entry) => entry.owner === "workbench").map((entry) => keyName(entry.key)));
   for (const key of declared) {
-    assert.ok(handled.has(key), `packages/workbench/shortcuts.json declares ${key}, which no workbench key handler compares`);
+    assert.ok(handled.has(key) || genericLetter(key), `packages/workbench/shortcuts.json declares ${key}, which no workbench key handler compares`);
   }
 });
 
