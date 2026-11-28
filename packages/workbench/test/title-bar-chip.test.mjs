@@ -4,7 +4,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import * as settingsUi from "../settings-ui.js";
 import { startSettingsTab } from "./support/settings-tab-window.mjs";
 
 const css = readFileSync(new URL("../app.css", import.meta.url), "utf8") + readFileSync(new URL("../home.css", import.meta.url), "utf8");
@@ -61,6 +60,9 @@ test("the bar ends with the design right padding and the tools are the design to
 
 test("the settings tab stays open behind the work screen: open and front are separate states", async () => {
   await startSettingsTab(null, {});
+  // The page modules are imported after startSettingsTab selects the case settings-start: a module that reads the host when it loads,
+  // such as performance.js, would otherwise load without the host (test/runtime/index.js).
+  const settingsUi = await import("../settings-ui.js");
   assert.equal(typeof settingsUi.settingsTabOpen, "function", "the settings module does not export settingsTabOpen");
   settingsUi.openSettingsTab();
   assert.equal(settingsUi.settingsTabOpen(), true);

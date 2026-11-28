@@ -4,11 +4,13 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { createSettingsChip } from "../settings-chip.js";
 import { startSettingsTab } from "./support/settings-tab-window.mjs";
 
 const declaration = JSON.parse(readFileSync(new URL("../workbench.json", import.meta.url), "utf8"));
 const ctx = await startSettingsTab(null);
+// The page modules are imported after startSettingsTab selects the case settings-start: a module that reads the host when it loads,
+// such as performance.js, would otherwise load without the host (test/runtime/index.js).
+const { createSettingsChip } = await import("../settings-chip.js");
 for (const link of document.querySelectorAll('link[rel="stylesheet"]')) {
   const style = document.createElement("style");
   style.textContent = readFileSync(new URL(`../${link.getAttribute("href")}`, import.meta.url), "utf8");

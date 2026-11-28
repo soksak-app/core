@@ -6,6 +6,7 @@
 ## 2026-11-28
 - F1289-2-9-2: The windowed producer contract (child process, notice and ack lines, call lines with the host reply) is in the page-wire spec; the child and its Red test are next.
 - F1408: The button variant test sets its window to 1200 by 3200 points, so the pixels it reads are the buttons of the page; the danger button draws the edge of the design already.
+- F1412: The settings tests `settings-menu`, `settings-nav-group`, `settings-tab-layout` and `title-bar-chip` import the page modules after they select the start case, so the page loads with the host and its start matches `settings-start`.
 - F1290-3-2: The changelogs hold each entry line once under its date; 11 repeated lines are removed in each language.
 - F1298-3: The wailsv3 diagnostics failure is closed by its children F1298-3-1 (main-thread step deadline), F1298-3-2 (view record wait before a reload) and F1298-3-3 (contract case).
 - F1404-1-5: The page-wire case `background-session-race-subscription` records the cleanup's surfaceFocus null, and the race test flushes the page log before its wire finishes. The recorder takes the surfaceFocus reply from `keyboard-dialog.json`.

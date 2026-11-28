@@ -3,12 +3,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { JSDOM } from "jsdom";
-import { mountNoticeView } from "../notice-view.js";
-import { createNotices } from "../notices.js";
-import { beginSettings } from "../settings.js";
 import { openSettingsTab, startSettingsTab } from "./support/settings-tab-window.mjs";
 
 const ctx = await startSettingsTab(null);
+// The page modules are imported after startSettingsTab selects the case settings-start: a module that reads the host when it loads,
+// such as performance.js, would otherwise load without the host (test/runtime/index.js).
+const { mountNoticeView } = await import("../notice-view.js");
+const { createNotices } = await import("../notices.js");
+const { beginSettings } = await import("../settings.js");
 
 test("core.settings-tab.nav scrolls the group with the named id to the top of the pane", async () => {
   await openSettingsTab(ctx);
