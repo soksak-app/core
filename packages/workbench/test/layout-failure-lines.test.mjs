@@ -82,6 +82,8 @@ test("a layout failure of a project switch started from the interface writes one
   bind(document.getElementById("projectTab"), "core.fixture.activate");
   document.getElementById("projectTab").click();
   await completed.promise;
+  // The command writes its own event after its body resolves, so the case waits for that event before it reads the log.
+  await registry.commandsEnded();
   await flushEvents();
   assert.deepEqual(linesOf(firstWire), [`error workbench workbench: surface presentation failed: ${TIMEOUT}`],
     "one layout failure of a project switch must write exactly the line of the layout queue that shows it");
