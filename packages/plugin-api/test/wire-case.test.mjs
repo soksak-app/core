@@ -195,3 +195,22 @@ test("a log batch with the clock report of the page matches the case batch witho
   assert.equal(outcome.error, undefined, "the clock report of the page was matched against the case");
   assert.deepEqual(outcome.reply, { result: null });
 });
+
+// A recording answers a declared reply that holds a page variable with the identifier that the page sent for it, since the declared reply
+// names the variable of the identifier and a recording writes the variable in the case (docs/spec/cases/page-wire/README.md#reader-semantics).
+test("a recording answers a declared reply with the identifier that the page sent, and keeps the variable in the case", () => {
+  const sentCreation = "19f613d4-5d61-42bf-86f1-1d17d5c3fbf3";
+  const previous = process.env.PAGE_WIRE_RECORD;
+  process.env.PAGE_WIRE_RECORD = RECORD_CASE.name;
+  try {
+    const declared = { result: { session: "ses-declared", creation: "$generated-1" } };
+    const wire = createWire(RECORD_CASE.name, RECORD_CASE, { ...PAGE_SHAPE, recordReplies: {}, declaredReply: (key) => (key === "sidecarSend" ? declared : undefined) });
+    const outcome = wire.match(wire.onTheWire({ name: "sidecarSend", payload: { body: { session: { creation: sentCreation } } } }));
+    assert.equal(outcome.error, undefined);
+    assert.deepEqual(outcome.reply, { result: { session: "ses-declared", creation: sentCreation } });
+    assert.deepEqual(wire.recorded.at(-1).reply, { result: { session: "ses-declared", creation: "$generated-1" } });
+  } finally {
+    if (previous === undefined) delete process.env.PAGE_WIRE_RECORD;
+    else process.env.PAGE_WIRE_RECORD = previous;
+  }
+});
