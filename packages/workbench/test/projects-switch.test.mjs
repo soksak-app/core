@@ -403,7 +403,7 @@ test("a project removed from the registry by another window ends in the window t
     forgetRetained();
     modulesRetained.length = 0;
     plane.events.length = 0;
-    wire.deliverNotice();
+    wire.deliverNotice({ event: "workspace-changed" });
     await projects.idle();
   };
   const patchesBefore = workspaceCalls("patch").length;
@@ -433,7 +433,7 @@ test("an activation received while a removed project is clearing waits for the c
   plane.events.length = 0;
   plane.hold();
   const emptying = emptyStarts();
-  wire.deliverNotice();
+  wire.deliverNotice({ event: "workspace-changed" });
   await emptying;
   assert.deepEqual(plane.events, ["empty started"], "removal did not begin clearing the active project");
 
@@ -659,7 +659,7 @@ test("a registry read after the write of this window draws nothing, and a read t
   await projects.flush();
   // The host answers each write with workspace-changed, and the window reads the registry for each of them.
   for (const written of workspaceCalls("patch")) {
-    wire.deliverNotice();
+    wire.deliverNotice({ event: "workspace-changed" });
     await projects.idle();
   }
   let draws = 0;
@@ -669,22 +669,22 @@ test("a registry read after the write of this window draws nothing, and a read t
     assert.equal(draws, 1, "the addition draws its space");
     await projects.flush();
     // The host answers a write of this window with workspace-changed, and the snapshot reads the file that the write changed.
-    wire.deliverNotice();
+    wire.deliverNotice({ event: "workspace-changed" });
     await projects.idle();
     assert.equal(draws, 1, "the read that the write of this window caused drew an unchanged registry");
     assert.ok(projects.active().spaces.some((item) => item.id === space.id));
 
     // Another window renames the project prj-other.
-    wire.deliverNotice();
+    wire.deliverNotice({ event: "workspace-changed" });
     await projects.idle();
     assert.equal(draws, 2, "the title that another window changed");
     assert.equal(projects.all().find((item) => item.id === "prj-other").title, "renamed elsewhere");
 
     // Another window opens the project prj-other.
-    wire.deliverNotice();
+    wire.deliverNotice({ event: "workspace-changed" });
     await projects.idle();
     assert.equal(draws, 3, "the project that another window opened");
-    wire.deliverNotice();
+    wire.deliverNotice({ event: "workspace-changed" });
     await projects.idle();
     assert.equal(draws, 3, "a read that found the same registry");
   } finally {
@@ -717,8 +717,8 @@ test("a registry read that waited behind another read finds what the host holds 
   let settings = null;
   shared.onChange((read) => { settings = read(); });
   // The first read holds the registry reads of this window while the read of the second change ends.
-  wire.deliverNotice();
-  wire.deliverNotice();
+  wire.deliverNotice({ event: "workspace-changed" });
+  wire.deliverNotice({ event: "workspace-changed" });
   await settings;
   // Another window adds a project after that read ended, and its change has not arrived yet.
   wire.release();
@@ -732,7 +732,7 @@ test("the registry and the settings of a window call the host once for one chang
   const snapshots = () => workspaceCalls("snapshot").length;
   // The answer of the host waits until the test releases it, after the page ran every waiting read of the change.
   const before = snapshots();
-  wire.deliverNotice();
+  wire.deliverNotice({ event: "workspace-changed" });
   await drained();
   wire.release();
   await projects.idle();

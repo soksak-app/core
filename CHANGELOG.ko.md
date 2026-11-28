@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-28
+- F1289-2-7-3: `projects-switch.test.mjs`의 event 없는 `deliverNotice()` 호출이 자기가 소비하는 notice의 event를 준다. 그 호출이 소비하는 case 가운데 네 개를 다시 기록했고, `projects-switch-registry-draws`는 committed case를 유지한다.
 - F1289-2-7-2: 키 없는 `release()`가 보류하는 응답을 기록기가 표시한다. 마지막 release 또는 기록된 notice 이후의 응답이 대상이며, `projects-switch-change-read`는 보류된 snapshot 응답을 `held: true`로 기록한다.
 - F1217-17-22-3: 설정 칩 그룹의 창 검사 `e2e/settings-chip-group.test.mjs`를 추가했다. 칩과 닫기 control이 한 줄인지 읽는다. 그룹 색은 창 검사가 계산된 스타일을 읽지 못해 보고할 공백이다.
 - F1290-23-13: mygo 프로젝트 home의 각 줄 경로가 열기 버튼 옆의 자기 element가 되었고, 11 points, fg3로 그린다(디자인 `.ln-path`). 열기 버튼은 이름만 담으므로 element 트리가 경로를 잰다.
