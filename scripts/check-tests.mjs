@@ -1228,6 +1228,17 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1503",
+    implementation: [
+      { file: "packages/workbench/test/runtime/page-wire.js", symbol: 'replies["workspace:patch"] = (sent) => {' },
+    ],
+    tests: [
+      { file: "packages/workbench/test/page-wire-record-issued-id.test.mjs", id: "a recording answers a workspace patch from the seeded workspace: true for its project and false for another" },
+    ],
+    expected: "A recording starts its workspace from the seed of its test and answers a patch true only for a project of that workspace.",
+    levels: ["unit"],
+  },
+  {
     id: "F1505",
     implementation: [
       { file: "packages/workbench/test/runtime/page-wire.js", symbol: "change(change) {" },
