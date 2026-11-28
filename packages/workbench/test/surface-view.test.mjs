@@ -1326,7 +1326,6 @@ test("a page-start view waits for the initial project context and a disposed pre
     const store = new HostWorkspaceStore(host);
     await connectSettings(store);
     initialising = projects.initialise(store);
-    wire.markStart();
     // The mount runs in microtasks until it waits for the project context, so after the end of the microtask queue a mount that
     // did not wait for it has declared its composition.
     await drained();
