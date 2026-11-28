@@ -97,9 +97,9 @@ func noticeSideColumn(c *ui.Context, s *Shell, children func()) {
 	ui.Column(c).Shrink(0).Gap(s.metrics.toastGap).AlignItems(ui.End).Children(children)
 }
 
-func noticeCloseIcon(c *ui.Context, s *Shell) {
+func noticeCloseIcon(c *ui.Context, s *Shell, color ui.Color) {
 	ui.Icon(c, s.declaredIcon("0 0 24 24", fmt.Sprintf(`fill="none" stroke="currentColor" stroke-width="%g"`, 2.0), s.options.Declared.Icons["close"])).
-		Size(s.metrics.noticeGlyph, s.metrics.noticeGlyph).TextColor(s.palette.Muted)
+		Size(s.metrics.noticeGlyph, s.metrics.noticeGlyph).TextColor(color)
 }
 
 // noticeGlyphIcon draws the glyph of a notice kind at size and returns it, so the caller can turn it.
@@ -183,7 +183,7 @@ func noticeHeadButton(c *ui.Context, s *Shell, button ui.Element, label string, 
 func noticeRemove(c *ui.Context, s *Shell, button ui.Element, label string) {
 	m := s.metrics
 	button.Size(m.noticeGlyph, m.noticeGlyph).Shrink(0).Center().Label(label).Cursor(ui.CursorPointer).Children(func() {
-		noticeCloseIcon(c, s)
+		noticeCloseIcon(c, s, s.toastCloseColor(button.Hovered()))
 	})
 }
 

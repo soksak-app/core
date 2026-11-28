@@ -312,6 +312,18 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1217-18-9-18",
+    implementation: [
+      { file: "packages/workbench-mygo/src/components_notice.go", symbol: "noticeCloseIcon(c, s, s.toastCloseColor(button.Hovered()))" },
+      { file: "packages/workbench-mygo/src/notice_center_draw.go", symbol: "noticeCloseIcon(c, s, s.toastCloseColor(close.Hovered()))" },
+    ],
+    tests: [
+      { file: "packages/workbench-mygo/tests/notice_center_close_glyph_test.go", id: "TestTheCenterCloseGlyphIsFg2AtRestAndFgWhenHovered" },
+    ],
+    expected: "The close glyph of the notice center is fg2 at rest and fg while its control is hovered, as the design's ghost close button draws it.",
+    levels: ["unit"],
+  },
+  {
     id: "F1290-11-1-13",
     implementation: [
       { file: "packages/workbench/app.css", symbol: "border-bottom:var(--bw) solid var(--line)}" },

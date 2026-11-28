@@ -94,7 +94,7 @@ func (s *Shell) drawNoticeHead(c *ui.Context) {
 		s.drawAct(c, s.binder.Press(c, "core.notices.settings", "core.settings-tab.nav", "", map[string]any{"page": "behavior", "group": "notices"}), "알림 설정", "settings", false, 1)
 		close := s.binder.Press(c, "core.notices.toggle", "core.notices.toggle", "", nil)
 		noticeHeadButton(c, s, close, "닫기", false, func() {
-			noticeCloseIcon(c, s)
+			noticeCloseIcon(c, s, s.toastCloseColor(close.Hovered()))
 		})
 	})
 }
@@ -385,7 +385,7 @@ func (s *Shell) drawCardNotice(c *ui.Context, card string, data *layout.CardData
 		}
 		close := s.binder.Press(c, "core.notices.close", "core.notices.close", toast.id, map[string]any{"id": toast.id})
 		close.Size(m.noticeGlyph, m.noticeGlyph).Shrink(0).Center().Label("닫기").Tooltip("닫기").Cursor(ui.CursorPointer).Children(func() {
-			noticeCloseIcon(c, s)
+			noticeCloseIcon(c, s, s.palette.Muted)
 		})
 	})
 }
