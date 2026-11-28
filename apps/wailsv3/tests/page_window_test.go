@@ -440,6 +440,111 @@ func TestTheWindowedChildDeliversANoticeBeforeItsCommand(t *testing.T) {
 	}
 }
 
+// activationCounts is the line `activation <json>` of the child: the number of activations of the application and of the key changes
+// of its windows that the native observers counted from the start of the child.
+type activationCounts struct {
+	Application uint64 `json:"application"`
+	WindowKey   uint64 `json:"window_key"`
+}
+
+// awaitActivation reads the lines of the child until its activation line, which the child writes when its input ends, and returns the
+// counts of that line. It fails when the child ends without the line.
+func awaitActivation(t *testing.T, lines <-chan string) activationCounts {
+	t.Helper()
+	deadline := time.After(windowedFirstCallLimit)
+	for {
+		select {
+		case line, ok := <-lines:
+			if !ok {
+				t.Fatal("the child ended without its activation line")
+			}
+			text, isCounts := strings.CutPrefix(line, "activation ")
+			if !isCounts {
+				continue
+			}
+			var counts activationCounts
+			if err := json.Unmarshal([]byte(text), &counts); err != nil {
+				t.Fatalf("decode the activation line %q: %v", text, err)
+			}
+			return counts
+		case <-deadline:
+			t.Fatalf("the child wrote no activation line within %v", windowedFirstCallLimit)
+		}
+	}
+}
+
+// TestTheWindowedChildHasNoActivationInItsRun runs the child through its page start and ends its input. The native observers installed
+// before the child started count every activation of its application and every key change of its windows, and the run has none of
+// either: the run takes no focus of the person.
+func TestTheWindowedChildHasNoActivationInItsRun(t *testing.T) {
+	input, lines := startWindowedChild(t)
+	deadline := time.After(windowedFirstCallLimit)
+	ready := false
+	for !ready {
+		select {
+		case line, ok := <-lines:
+			if !ok {
+				t.Fatal("the child ended before the page reported ready")
+			}
+			ready = parseCallLine(t, line).Name == "windowReady"
+		case <-deadline:
+			t.Fatalf("the page reported no WindowReady within %v", windowedFirstCallLimit)
+		}
+	}
+	if err := input.Close(); err != nil {
+		t.Fatal(err)
+	}
+	counts := awaitActivation(t, lines)
+	if counts.Application != 0 {
+		t.Fatalf("the application was activated %d times during the run: the run takes the focus of the person", counts.Application)
+	}
+	if counts.WindowKey != 0 {
+		t.Fatalf("a window became key %d times during the run: the run takes the focus of the person", counts.WindowKey)
+	}
+}
+
+// TestTheWindowedChildReportsAnActivationWhenItsWindowIsFocused is the detector of the test above: the child focuses its window, which
+// activates the application and makes the window key, and the counts of the child must show both.
+func TestTheWindowedChildReportsAnActivationWhenItsWindowIsFocused(t *testing.T) {
+	input, lines := startWindowedChild(t)
+	deadline := time.After(windowedFirstCallLimit)
+	ready := false
+	for !ready {
+		select {
+		case line, ok := <-lines:
+			if !ok {
+				t.Fatal("the child ended before the page reported ready")
+			}
+			ready = parseCallLine(t, line).Name == "windowReady"
+		case <-deadline:
+			t.Fatalf("the page reported no WindowReady within %v", windowedFirstCallLimit)
+		}
+	}
+	if _, err := fmt.Fprintln(input, "focus"); err != nil {
+		t.Fatal(err)
+	}
+	focused := false
+	deadline = time.After(windowedFirstCallLimit)
+	for !focused {
+		select {
+		case line, ok := <-lines:
+			if !ok {
+				t.Fatal("the child ended before it focused its window")
+			}
+			focused = line == "focused"
+		case <-deadline:
+			t.Fatalf("the child reported no focus within %v", windowedFirstCallLimit)
+		}
+	}
+	if err := input.Close(); err != nil {
+		t.Fatal(err)
+	}
+	counts := awaitActivation(t, lines)
+	if counts.Application == 0 || counts.WindowKey == 0 {
+		t.Fatalf("the counts after the focus are %+v: the observers did not count the activation", counts)
+	}
+}
+
 // TestTheWindowedChildNeverActivatesItsWindow reads the activation of the application and the focus of the window of the child at each
 // point of the run: before the page reports ready, at the report, and after it. The run takes no focus of the person, so none of the
 // readings is active or focused.
