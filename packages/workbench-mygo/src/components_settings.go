@@ -80,6 +80,9 @@ func (s *Shell) drawSettingsRow(c *ui.Context, row settingsRow, pane settingsPan
 		if row.plugin != "" {
 			// A row of Installed starts with the Mark of its plugin (docs/spec/projects.md#mark).
 			s.drawMark(c, row.plugin, row.name)
+		} else if row.markID != "" {
+			// A card row, a Browse row, the core row and an outdated sidecar row start with the Mark of their plugin or app (docs/spec/projects.md#mark).
+			s.drawMark(c, row.markID, row.markName)
 		}
 		s.drawLabelArea(c, row.name, row.description, pane)
 		// The control area is 260 points at the end of the row, so the controls of every row start at the same x and end at its end. A

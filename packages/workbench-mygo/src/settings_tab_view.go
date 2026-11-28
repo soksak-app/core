@@ -199,8 +199,10 @@ type settingsRow struct {
 	key         string
 	description string
 	// plugin is the id of the plugin of a row of Installed, which the row is named by (docs/spec/settings.md#plugins).
-	plugin   string
-	controls []*SettingsControl
+	plugin string
+	// markID and markName are the plugin or app whose letter mark the row draws, when the row names no plugin of Installed (docs/spec/projects.md#mark).
+	markID, markName string
+	controls         []*SettingsControl
 	// list says that the controls stand in the flow of a line, one after the other (.set-list).
 	list bool
 	// wide says that the row is the row of a wide component, its label over its control across the row (.c-row.wide), and sides

@@ -369,7 +369,7 @@ func (s *Shell) installedTopRows(b *settingsBuilder, entries []pluginEntry, busy
 	if app.Available != nil {
 		// The core update is a plugin row: its name, its meta line and its badge (docs/spec/settings.md#installed).
 		meta := "core · v" + app.Version
-		row := settingsRow{name: "core", controls: []*SettingsControl{b.add(SettingsControl{Name: "core.settings-tab.plugins.app", Key: text("core"), Label: meta, kind: controlCaption}),
+		row := settingsRow{name: "core", markID: "core", markName: "core", controls: []*SettingsControl{b.add(SettingsControl{Name: "core.settings-tab.plugins.app", Key: text("core"), Label: meta, kind: controlCaption}),
 			pluginBadge(b, "업데이트 "+app.Available.Version, "acc")}}
 		// Each installed plugin that the available release does not fit has its notice in the core row, before the buttons.
 		for _, item := range app.Incompatible {
@@ -423,7 +423,7 @@ func (s *Shell) installedTopRows(b *settingsBuilder, entries []pluginEntry, busy
 		if item.Running == nil {
 			meta = fmt.Sprintf("사이드카 · %s · %s", item.Sidecar, running)
 		}
-		row := settingsRow{name: item.Sidecar, controls: []*SettingsControl{b.add(SettingsControl{Name: "core.settings-tab.plugins.outdated", Key: text(item.Sidecar), Label: meta, kind: controlCaption})}}
+		row := settingsRow{name: item.Sidecar, markID: item.Sidecar, markName: item.Sidecar, controls: []*SettingsControl{b.add(SettingsControl{Name: "core.settings-tab.plugins.outdated", Key: text(item.Sidecar), Label: meta, kind: controlCaption})}}
 		if item.Installed != nil {
 			row.controls = append(row.controls, pluginBadge(b, "업데이트 "+declared, "acc"))
 		}
@@ -651,7 +651,7 @@ func (s *Shell) catalogRow(b *settingsBuilder, row PluginRow, busy bool, install
 	if description == "" {
 		description = ""
 	}
-	return settingsRow{description: strings.TrimSpace(description + "\n" + s.browseMeta(row)), controls: controls}
+	return settingsRow{markID: row.ID, markName: row.Name, description: strings.TrimSpace(description + "\n" + s.browseMeta(row)), controls: controls}
 }
 
 // browseMeta is the meta line of a row of Browse: the category labels of the registry entry, its maker and its update date; a part without
@@ -798,7 +798,7 @@ func (s *Shell) buildPluginTab(b *settingsBuilder) error {
 			badges = append(badges, pluginBadge(b, "공식", "neutral"))
 		}
 		badges = append(badges, s.pluginAction(b, busy, item.ID, "install", label, "core.plugins.install", map[string]any{"plugin": item.ID}))
-		info = append(info, settingsRow{name: item.Name, description: previewMeta(*item), controls: badges})
+		info = append(info, settingsRow{name: item.Name, markID: item.ID, markName: item.Name, description: previewMeta(*item), controls: badges})
 		preview = true
 		// An uninstalled plugin has no loaded manifest, so it adds no sections, settings or sidecar choices of its own: the add column shows a dash.
 		info = append(info, settingsRow{name: "분류", description: s.registryCategories(*item)}, settingsRow{name: "만든 이", description: registryMaker(*item)},

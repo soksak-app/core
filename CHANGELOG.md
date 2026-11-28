@@ -56,6 +56,7 @@
 - F1217-17-29-2: The preview head takes the card head metrics, and the declaration no longer holds its duplicate keys.
 - F1250-4-13-20-1: mygo draws the Sets page from its declaration, with the SetList and SetEditor items and no group title.
 - F1250-4-13-20-3: the editor of the edited set follows its row in the Sets page, and the page declares no SetEditor item.
+- F1217-17-9-16: mygo draws the letter icon of the card row, the Browse rows, the core row and the outdated sidecar rows.
 - F1250-4-13-20-2: the web Sets page is drawn from its declaration, with the SetList item and the editor under the edited row.
 - F1357: The notice store ends with the page: its running timers stop, and no expiry after the page ends redraws a toast.
 - F1316-49: The test inventory check reports none of its feature-link issues: five items link their implementation and tests, three are marked as completions without product behavior, and three links name the current symbols.

@@ -1026,3 +1026,18 @@ func TestAnInstalledPluginRowShowsItsPackageAndItsMaker(t *testing.T) {
 		t.Fatalf("the installed row shows no meta line with its package and its maker: %q", f.tester.Texts())
 	}
 }
+
+// The card row of an uninstalled plugin and its row on Browse draw the letter mark of the plugin, as the installed rows do
+// (docs/spec/settings.md#plugins, docs/spec/projects.md#mark).
+func TestTheCardRowsDrawTheLetterMarkOfThePlugin(t *testing.T) {
+	f := previewWithDependency(t, "zzz")
+	f.run("core.settings.open", nil)
+	f.run("core.settings-tab.plugin", map[string]any{"plugin": "aaa"})
+	if !slices.Contains(f.tester.Texts(), "N") {
+		t.Errorf("the card row of aaa has no letter mark N, texts %q", f.tester.Texts())
+	}
+	f.run("core.settings-tab.nav", map[string]any{"page": "browse"})
+	if !slices.Contains(f.tester.Texts(), "N") {
+		t.Errorf("the Browse row of aaa has no letter mark N, texts %q", f.tester.Texts())
+	}
+}
