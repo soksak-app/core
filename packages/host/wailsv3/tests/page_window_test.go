@@ -6,6 +6,8 @@ package adapter_test
 
 import (
 	"bufio"
+	"bytes"
+	"encoding/json"
 	"fmt"
 	"io"
 	"os"
@@ -155,6 +157,16 @@ func TestTheWindowedChildWritesTheFirstCallOfThePage(t *testing.T) {
 		}
 		if !strings.HasPrefix(line, "call ") {
 			t.Fatalf("the first line of the child is %q, want a call line", line)
+		}
+		// The payload of a call line is the one argument of the call, which the case records as its payload, not the list of arguments.
+		var record struct {
+			Payload json.RawMessage `json:"payload"`
+		}
+		if err := json.Unmarshal([]byte(strings.TrimPrefix(line, "call ")), &record); err != nil {
+			t.Fatalf("the call line is not JSON: %v", err)
+		}
+		if !bytes.HasPrefix(bytes.TrimSpace(record.Payload), []byte("{")) {
+			t.Fatalf("the payload of the first call is %s, want the one argument of the call as an object", record.Payload)
 		}
 	case <-time.After(windowedFirstCallLimit):
 		t.Fatalf("the child wrote no call line within %v", windowedFirstCallLimit)
