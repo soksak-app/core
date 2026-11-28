@@ -64,3 +64,32 @@ func TestTheGlobalOnlyRowsOfTheBehaviorPageAreDisabledInAProjectScope(t *testing
 		t.Fatal("the global-only row 보기 프로세스 is enabled in a project scope")
 	}
 }
+
+// The memory delay takes whole minutes from 5 to 720 and refuses a value above the range of the declaration (docs/spec/settings.md#settings-keys).
+func TestTheMemoryDelayRefusesMinutesOutsideItsRange(t *testing.T) {
+	f := opened(t)
+	if err := f.runQuiet("core.settings.set", map[string]any{"patch": map[string]any{"memorySaverDelay": 720}, "scope": "common"}); err != nil {
+		t.Fatalf("720 minutes is refused: %v", err)
+	}
+	if err := f.runQuiet("core.settings.set", map[string]any{"patch": map[string]any{"memorySaverDelay": 721}, "scope": "common"}); err == nil {
+		t.Fatal("721 minutes is accepted; the range of the declaration ends at 720")
+	}
+}
+
+// The rows of 알림 are global only, so a project scope draws them disabled (docs/spec/notifications.md#settings).
+func TestTheNoticeRowsOfTheBehaviorPageAreDisabledInAProjectScope(t *testing.T) {
+	project := storedProject(tab("tab-aaaaaa", "other"))
+	f := newTabShell(t, &storedHost{projects: []map[string]any{project}})
+	f.open(t)
+	f.click("core.chrome.settings", "")
+	f.shellFixture.run("core.settings-tab.nav", map[string]any{"page": "behavior"})
+	f.shellFixture.run("core.settings-tab.scope", map[string]any{"scope": "project"})
+	// The segments of 토스트 모양 are labeled with their values; each takes no press in a project scope.
+	segment, ok := labeledNode(f.tester.ElementTree(), "한 줄")
+	if !ok {
+		t.Fatalf("no segment 한 줄 of 토스트 모양 in a project scope; the texts are %q", f.tester.Texts())
+	}
+	if !segment.Disabled {
+		t.Fatal("the global-only row 토스트 모양 is enabled in a project scope")
+	}
+}
