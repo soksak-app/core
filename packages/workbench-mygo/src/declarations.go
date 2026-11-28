@@ -181,6 +181,10 @@ type Palette struct {
 	Bg, Card, Fg, Muted, Edge, Rule, Rail, Focus, No, Fail ui.Color
 	// Bg4 is the surface and Line2 the border of a chip group, the tokens bg4 and line2 of the theme (docs/spec/settings.md#theme).
 	Bg4, Line2 ui.Color
+	// Bg2 is the surface of the status bar, the token bg2 of the theme (settings-36 11.html, .sbar).
+	Bg2 ui.Color
+	// Line is the top border of the status bar, the token line of the theme (settings-36 11.html, .sbar).
+	Line ui.Color
 	// Fg3 is the text color of the help text of a set card, the token fg3 of the theme (docs/spec/settings.md#theme).
 	Fg3 ui.Color
 	// Fg2 is the text color of the key chips of the project home, the token fg2 of the theme (settings-36 11.html, .ln-foot kbd).
@@ -299,7 +303,7 @@ func (d *Declarations) PaletteOf(theme CatalogTheme, scheme string, radius, gap 
 		return Palette{}, err
 	}
 	palette := Palette{Bg: color("bg"), Card: color("card"), Fg: color("fg"), Muted: color("muted"), Edge: color("edge"), Rule: color("rule"),
-		Bg4: color("bg4"), Line2: color("line2"), Fg3: color("fg3"), Fg2: color("fg2"),
+		Bg2: color("bg2"), Line: color("line"), Bg4: color("bg4"), Line2: color("line2"), Fg3: color("fg3"), Fg2: color("fg2"),
 		Rail: color("rail"), AccFg: d.AccentForeground(color("rail")), AccSoft: color("acc-soft"), Focus: color("focus"), No: color("no"), Fail: color("fail"), Ok: color("ok"),
 		Warn: color("warn"), Radius: float32(radius), Gap: float32(gap), BorderWidth: float32(border)}
 	if failed != nil {

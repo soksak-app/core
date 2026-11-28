@@ -9,7 +9,7 @@ import "github.com/egoist/mygo/ui"
 func (s *Shell) statusBar(c *ui.Context, label string, width, height, topLine float32, children func()) {
 	m := s.metrics
 	ui.Row(c).Size(width, height).Padding(0, m.statusbarPad, 0, m.statusbarPad).AlignItems(ui.Center).Gap(m.statusbarGap).
-		Background(s.palette.Card).BorderWidth(topLine, 0, 0, 0).BorderColor(s.palette.Edge).Role(ui.RoleGroup).Label(label).Children(children)
+		Background(s.palette.Bg2).BorderWidth(topLine, 0, 0, 0).BorderColor(s.palette.Line).Role(ui.RoleGroup).Label(label).Children(children)
 }
 
 // statusText draws one text item of a status bar in one line of the control text size and the color color. A nonempty name exposes the

@@ -130,3 +130,39 @@ func TestTheStatusBarCardCountAndThemeAreTheFg3Token(t *testing.T) {
 		}
 	}
 }
+
+// TestTheStatusBarBackgroundIsTheBg2Token: the workspace status bar fills its row with the token bg2, which the design draws as the
+// background of .sbar (settings-36 11.html).
+func TestTheStatusBarBackgroundIsTheBg2Token(t *testing.T) {
+	f := projectWithPlugins(t)
+	f.run("core.settings.theme", map[string]any{"name": "midnight", "mode": "dark"})
+	f.settle()
+	bar, ok := statusBarText(f, "core.statusbar")
+	if !ok {
+		t.Fatalf("the status bar is not drawn; texts %q", f.tester.Texts())
+	}
+	bg2 := themeToken(t, "midnight", "dark", "bg2")
+	card := themeToken(t, "midnight", "dark", "card")
+	x, y := bar.Bounds.X+2, bar.Bounds.Y+bar.Bounds.H/2
+	if got := f.pixelOf(x, y); got != bg2 {
+		t.Fatalf("the status bar background at (%v, %v) is %v; want bg2 %v (card %v)", x, y, got, bg2, card)
+	}
+}
+
+// TestTheStatusBarTopBorderIsTheLineToken: the top border of the workspace status bar is the token line, which the design draws as the
+// border-top of .sbar (settings-36 11.html).
+func TestTheStatusBarTopBorderIsTheLineToken(t *testing.T) {
+	f := projectWithPlugins(t)
+	f.run("core.settings.theme", map[string]any{"name": "midnight", "mode": "dark"})
+	f.settle()
+	bar, ok := statusBarText(f, "core.statusbar")
+	if !ok {
+		t.Fatalf("the status bar is not drawn; texts %q", f.tester.Texts())
+	}
+	line := themeToken(t, "midnight", "dark", "line")
+	edge := themeToken(t, "midnight", "dark", "edge")
+	x, y := bar.Bounds.X+bar.Bounds.W/2, bar.Bounds.Y
+	if got := f.pixelOf(x, y); got != line {
+		t.Fatalf("the status bar top border at (%v, %v) is %v; want line %v (edge %v)", x, y, got, line, edge)
+	}
+}
