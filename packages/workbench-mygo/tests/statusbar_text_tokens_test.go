@@ -1,0 +1,83 @@
+package workbench_test
+
+import (
+	"testing"
+
+	"github.com/egoist/mygo/ui"
+)
+
+// statusBarText is the lowest node of the window with the label, which is the status bar copy of the text.
+func statusBarText(f *shellFixture, label string) (ui.ElementNode, bool) {
+	var found ui.ElementNode
+	ok := false
+	var walk func(nodes []ui.ElementNode)
+	walk = func(nodes []ui.ElementNode) {
+		for _, node := range nodes {
+			if node.Label == label && (!ok || node.Bounds.Y > found.Bounds.Y) {
+				found, ok = node, true
+			}
+			walk(node.Children)
+		}
+	}
+	walk(f.tester.ElementTree())
+	return found, ok
+}
+
+// TestTheStatusBarProjectNameIsTheFg3Token: the project name of the workspace status bar is a plain text of the bar, which the design
+// draws in the token fg3 (settings-36 11.html, .sbar).
+func TestTheStatusBarProjectNameIsTheFg3Token(t *testing.T) {
+	f := projectWithPlugins(t)
+	f.run("core.settings.theme", map[string]any{"name": "midnight", "mode": "dark"})
+	f.settle()
+	text, ok := statusBarText(f, "alpha")
+	if !ok {
+		t.Fatalf("the project name is not drawn; texts %q", f.tester.Texts())
+	}
+	fg3 := themeToken(t, "midnight", "dark", "fg3")
+	fg := themeToken(t, "midnight", "dark", "fg")
+	drawnFg3, drawnFg := 0, 0
+	for y := text.Bounds.Y; y < text.Bounds.Y+text.Bounds.H; y++ {
+		for x := text.Bounds.X; x < text.Bounds.X+text.Bounds.W; x++ {
+			pixel := f.pixelOf(x, y)
+			if closeTo(pixel, fg3, 2) {
+				drawnFg3++
+			}
+			if closeTo(pixel, fg, 2) {
+				drawnFg++
+			}
+		}
+	}
+	if drawnFg3 == 0 || drawnFg > 0 {
+		t.Fatalf("the project name draws fg3 %v: %d pixels, fg %v: %d pixels; want fg3 only", fg3, drawnFg3, fg, drawnFg)
+	}
+}
+
+// TestTheStatusBarBackLinkIsTheFg2Token: the back link of the home status bar is a button of the bar, which the design draws in the token
+// fg2 (settings-36 11.html, .sbar button).
+func TestTheStatusBarBackLinkIsTheFg2Token(t *testing.T) {
+	f := projectWithPlugins(t)
+	f.run("core.settings.theme", map[string]any{"name": "midnight", "mode": "dark"})
+	f.run("core.home.show", nil)
+	f.settle()
+	text, ok := f.tester.Find("← 작업 화면으로")
+	if !ok {
+		t.Fatalf("the back link is not drawn; texts %q", f.tester.Texts())
+	}
+	fg2 := themeToken(t, "midnight", "dark", "fg2")
+	fg := themeToken(t, "midnight", "dark", "fg")
+	drawnFg2, drawnFg := 0, 0
+	for y := text.Y; y < text.Y+text.H; y++ {
+		for x := text.X; x < text.X+text.W; x++ {
+			pixel := f.pixelOf(x, y)
+			if closeTo(pixel, fg2, 2) {
+				drawnFg2++
+			}
+			if closeTo(pixel, fg, 2) {
+				drawnFg++
+			}
+		}
+	}
+	if drawnFg2 == 0 || drawnFg > 0 {
+		t.Fatalf("the back link draws fg2 %v: %d pixels, fg %v: %d pixels; want fg2 only", fg2, drawnFg2, fg, drawnFg)
+	}
+}

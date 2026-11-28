@@ -22,6 +22,7 @@
 
 - F1290-5-1-7: mygo의 설정 페이지 제목을 디자인의 `set-head-title` 크기인 16 point, weight 650으로 바꾼다. 이전 제목은 12 point, weight 400이었다.
 - F1250-4-13-12: 설정 탭의 plugin 데이터 source test가 각각 혼자 통과한다. file이 test 전에 설정 탭을 한 번 연다.
+- F1217-18-9-7: 상태 막대는 프로젝트 이름을 fg3 token으로, home의 뒤로 가기 링크를 fg2 token으로 그린다. 디자인이 그렇게 그리기 때문이다. Red: 두 상태 막대 token test가 fg로 그렸다.
 - F1217-18-9-9: 닫힌 힌트 글자가 디자인의 `.closed-hint`처럼 fg2 token으로 그려진다. Red: 바뀌지 않은 색에서 닫힌 힌트 시험이 muted 픽셀 23개를 그리고 fg2 픽셀은 0개였다.
 - F1217-18-6-2: 바 탭의 이름이 선언된 `bar-tab-font`(mono)와 `bar-tab-at-base`(기본 텍스트 크기에서 11.5 point)로 그려진다.
 - F1217-17-9-12-2: x.y.z가 아닌 설치 version이나 레지스트리 version은 업데이트 확인을 실패시키며, 테스트가 보이는 오류를 고정한다.
