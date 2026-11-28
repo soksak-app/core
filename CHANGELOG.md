@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1446-2-13: The fixture registry test writes its temporary fixture package without a scope, so the test names no `@soksak/` package of core.
 - F1446-2-12: The view theme reload test is an integration test of the tauriv2 application (`apps/tauriv2/tests`). It includes the `view-start.js` of the staged frontend and runs through `make test-tauriv2`, so the Rust host tests no longer read the plugin-api package.
 - F1522: The published copies of the page-wire cases are the bytes of their case files again.
 - F1520: The key changes of the windows have their own observation source, `activity.window.key`, and the platform reads each observation count through `ObserveCount`.

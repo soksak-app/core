@@ -473,7 +473,7 @@ test("a fixture plugin that plugins.json names takes the case manifest it names 
   const manifest = "e2e/fixtures/plain-view/probe/plugin.json";
   const repoManifest = fileURLToPath(new URL(`../../${manifest}`, import.meta.url));
   mkdirSync(join(root, "component", "app"), { recursive: true });
-  writeFileSync(join(root, "component", "app", "package.json"), `${JSON.stringify({ name: "@soksak/fixture-case-app", version: "1.0.0" })}\n`);
+  writeFileSync(join(root, "component", "app", "package.json"), `${JSON.stringify({ name: "fixture-case-app", version: "1.0.0" })}\n`);
   writeFileSync(join(root, "plugins.json"), `${JSON.stringify({ format: 1, plugins: [{ folder: "component/app", manifest }] })}\n`);
   assert.deepEqual(fixtureSources(root).plugins, [join(root, "component", "app")]);
   assert.equal(pluginManifest(root, join(root, "component", "app")), repoManifest);
