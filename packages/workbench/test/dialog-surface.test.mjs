@@ -14,7 +14,7 @@ globalThis.getComputedStyle = dom.window.getComputedStyle.bind(dom.window);
 globalThis.innerWidth = 800;
 globalThis.innerHeight = 600;
 // The host module reads the host wire when it is imported, so a case is selected before the import.
-selectPageWire("overlay-none");
+selectPageWire("overlay-none-dialog-surface");
 const { behindDialog, modalState, onModalState, overlay } = await import("../host.js");
 const { registerDialog } = await import("../registry.js");
 const dialogs = await import("../dialogs.js");
