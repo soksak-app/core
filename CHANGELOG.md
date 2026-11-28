@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-28
+- F1316-34: F1318 has a feature link to the chrome-name test of the mygo settings, so the completed-item audit accepts it.
 - F1316-33: F1311 has a feature link to the package file list and the two staging tests, so the completed-item audit accepts it.
 - F1290-22-4: The removal confirmation of a row of the web project home has the error tint, as the design launcher does.
 - F1250-4-7-2-6: The captions of a set card on web are the help text of the design, set-text-help in fg3 at weight 400.

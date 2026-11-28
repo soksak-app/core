@@ -296,6 +296,17 @@ lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-rang
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F1318",
+    implementation: [
+      { file: "packages/workbench-mygo/src/components_settings.go", symbol: "func (s *Shell) missingLook() MissingLook {" },
+    ],
+    tests: [
+      { file: "packages/workbench-mygo/tests/declarations_test.go", id: "TestEveryChromeNameThatASourceReadsIsDeclared" },
+    ],
+    expected: "Every chrome name that the missing-note look of the settings reads through its closure is declared.",
+    levels: ["unit"],
+  },
+  {
     id: "F1311",
     implementation: [
       { file: "packages/workbench/package.json", symbol: "components-bars.js" },
