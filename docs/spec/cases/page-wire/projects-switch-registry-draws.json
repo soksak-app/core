@@ -21,159 +21,47 @@
     },
     "generated-1": {
       "type": "string",
-      "example": "p70d2e125-11ba-4883-8c1b-66b5353638d9.1",
+      "example": "p98491d62-5e3c-48ad-b201-ea14c78cd19b.27",
       "source": "page"
     },
     "generated-2": {
       "type": "string",
-      "example": "spc-zzwekg",
+      "example": "spc-u7eiii",
       "source": "page"
     },
     "generated-3": {
       "type": "string",
-      "example": "70d2e125-11ba-4883-8c1b-66b5353638d9",
+      "example": "98491d62-5e3c-48ad-b201-ea14c78cd19b",
       "source": "page"
+    },
+    "root-prj-one": {
+      "type": "string",
+      "example": "/work/one",
+      "source": "page"
+    },
+    "root-prj-other": {
+      "type": "string",
+      "example": "/work/other",
+      "source": "page"
+    },
+    "tab-bytes": {
+      "type": "number",
+      "example": 2,
+      "source": "host"
     }
   },
+  "start": "start-9f1593c8",
   "steps": [
     {
       "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "snapshot"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "common": {},
-          "pluginData": {},
-          "projects": [
-            {
-              "id": "prj-one",
-              "root": "/work/one",
-              "identity": "1:1",
-              "title": "one",
-              "color": "#fff",
-              "named": 1,
-              "activeSpaceId": "spc-one",
-              "spaces": [
-                {
-                  "id": "spc-one",
-                  "title": "SPACE1",
-                  "layout": {
-                    "state": {
-                      "root": {
-                        "card": "main"
-                      },
-                      "name": "one"
-                    }
-                  }
-                }
-              ],
-              "settings": {}
-            },
-            {
-              "id": "prj-other",
-              "root": "/work/other",
-              "identity": "1:1",
-              "title": "other",
-              "color": "#fff",
-              "named": 1,
-              "activeSpaceId": "spc-one",
-              "spaces": [
-                {
-                  "id": "spc-one",
-                  "title": "SPACE1",
-                  "layout": {
-                    "state": {
-                      "root": {
-                        "card": "main"
-                      },
-                      "name": "one"
-                    }
-                  }
-                }
-              ],
-              "settings": {}
-            }
-          ],
-          "open": []
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "appearance"
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "mode": "light"
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "tabState"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "notices"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "tabSessions"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": []
-      }
-    },
-    {
-      "call": {
-        "name": "windowReady"
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
         "name": "projectFolder",
-        "payload": "/work/one"
+        "payload": "$root-prj-one"
       }
     },
     {
       "reply": {
         "result": {
-          "root": "/work/one",
+          "root": "/work/a",
           "identity": "1:1"
         }
       }
@@ -183,7 +71,7 @@
         "name": "projectOpen",
         "payload": {
           "id": "prj-one",
-          "root": "/work/one",
+          "root": "$root-prj-one",
           "separate": true,
           "geometry": null
         },
@@ -212,11 +100,10 @@
       "reply": {
         "result": {
           "common": {},
-          "pluginData": {},
           "projects": [
             {
               "id": "prj-one",
-              "root": "/work/one",
+              "root": "$root-prj-one",
               "identity": "1:1",
               "title": "one",
               "color": "#fff",
@@ -240,22 +127,22 @@
             },
             {
               "id": "prj-other",
-              "root": "/work/other",
-              "identity": "1:1",
+              "root": "$root-prj-other",
+              "identity": "2:2",
               "title": "other",
-              "color": "#fff",
-              "named": 1,
-              "activeSpaceId": "spc-one",
+              "color": "#000",
+              "named": "$tab-bytes",
+              "activeSpaceId": "spc-other",
               "spaces": [
                 {
-                  "id": "spc-one",
+                  "id": "spc-other",
                   "title": "SPACE1",
                   "layout": {
                     "state": {
                       "root": {
                         "card": "main"
                       },
-                      "name": "one"
+                      "name": "other"
                     }
                   }
                 }
@@ -263,6 +150,13 @@
               "settings": {}
             }
           ],
+          "pluginData": {},
+          "geometry": {
+            "x": 1,
+            "y": 2,
+            "width": 300,
+            "height": 200
+          },
           "open": []
         }
       }
@@ -273,7 +167,7 @@
         "payload": {
           "project": {
             "id": "prj-one",
-            "root": "/work/one",
+            "root": "$root-prj-one",
             "title": "one"
           }
         }
@@ -340,7 +234,34 @@
     },
     {
       "reply": {
-        "result": null
+        "result": {
+          "x": 1,
+          "y": 2,
+          "width": 300,
+          "height": 200
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "patch",
+          "id": "prj-one",
+          "patch": {
+            "geometry": {
+              "x": 1,
+              "y": 2,
+              "width": 300,
+              "height": 200
+            }
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": true
       }
     },
     {
@@ -360,78 +281,10 @@
       "reply": {
         "result": {
           "common": {},
-          "pluginData": {},
           "projects": [
             {
               "id": "prj-one",
-              "root": "/work/one",
-              "identity": "1:1",
-              "title": "one",
-              "color": "#fff",
-              "named": 1,
-              "activeSpaceId": "spc-one",
-              "spaces": [
-                {
-                  "id": "spc-one",
-                  "title": "SPACE1",
-                  "layout": {
-                    "state": {
-                      "root": {
-                        "card": "main"
-                      },
-                      "name": "one"
-                    }
-                  }
-                }
-              ],
-              "settings": {}
-            },
-            {
-              "id": "prj-other",
-              "root": "/work/other",
-              "identity": "1:1",
-              "title": "other",
-              "color": "#fff",
-              "named": 1,
-              "activeSpaceId": "spc-one",
-              "spaces": [
-                {
-                  "id": "spc-one",
-                  "title": "SPACE1",
-                  "layout": {
-                    "state": {
-                      "root": {
-                        "card": "main"
-                      },
-                      "name": "one"
-                    }
-                  }
-                }
-              ],
-              "settings": {}
-            }
-          ],
-          "open": []
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "snapshot"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "common": {},
-          "pluginData": {},
-          "projects": [
-            {
-              "id": "prj-one",
-              "root": "/work/one",
+              "root": "$root-prj-one",
               "identity": "1:1",
               "title": "one",
               "color": "#fff",
@@ -452,13 +305,68 @@
                 }
               ],
               "settings": {},
-              "lastOpened": 1794625116497
+              "lastOpened": 1795905784464,
+              "geometry": {
+                "x": 1,
+                "y": 2,
+                "width": 300,
+                "height": 200
+              }
             },
             {
               "id": "prj-other",
-              "root": "/work/other",
-              "identity": "1:1",
+              "root": "$root-prj-other",
+              "identity": "2:2",
               "title": "other",
+              "color": "#000",
+              "named": "$tab-bytes",
+              "activeSpaceId": "spc-other",
+              "spaces": [
+                {
+                  "id": "spc-other",
+                  "title": "SPACE1",
+                  "layout": {
+                    "state": {
+                      "root": {
+                        "card": "main"
+                      },
+                      "name": "other"
+                    }
+                  }
+                }
+              ],
+              "settings": {}
+            }
+          ],
+          "pluginData": {},
+          "geometry": {
+            "x": 1,
+            "y": 2,
+            "width": 300,
+            "height": 200
+          },
+          "open": []
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "snapshot"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "common": {},
+          "projects": [
+            {
+              "id": "prj-one",
+              "root": "$root-prj-one",
+              "identity": "1:1",
+              "title": "one",
               "color": "#fff",
               "named": 1,
               "activeSpaceId": "spc-one",
@@ -476,9 +384,47 @@
                   }
                 }
               ],
+              "settings": {},
+              "lastOpened": 1795905784464,
+              "geometry": {
+                "x": 1,
+                "y": 2,
+                "width": 300,
+                "height": 200
+              }
+            },
+            {
+              "id": "prj-other",
+              "root": "$root-prj-other",
+              "identity": "2:2",
+              "title": "other",
+              "color": "#000",
+              "named": "$tab-bytes",
+              "activeSpaceId": "spc-other",
+              "spaces": [
+                {
+                  "id": "spc-other",
+                  "title": "SPACE1",
+                  "layout": {
+                    "state": {
+                      "root": {
+                        "card": "main"
+                      },
+                      "name": "other"
+                    }
+                  }
+                }
+              ],
               "settings": {}
             }
           ],
+          "pluginData": {},
+          "geometry": {
+            "x": 1,
+            "y": 2,
+            "width": 300,
+            "height": 200
+          },
           "open": []
         }
       }
@@ -500,11 +446,10 @@
       "reply": {
         "result": {
           "common": {},
-          "pluginData": {},
           "projects": [
             {
               "id": "prj-one",
-              "root": "/work/one",
+              "root": "$root-prj-one",
               "identity": "1:1",
               "title": "one",
               "color": "#fff",
@@ -525,26 +470,32 @@
                 }
               ],
               "settings": {},
-              "lastOpened": 1794625116497
+              "lastOpened": 1795905784464,
+              "geometry": {
+                "x": 1,
+                "y": 2,
+                "width": 300,
+                "height": 200
+              }
             },
             {
               "id": "prj-other",
-              "root": "/work/other",
-              "identity": "1:1",
+              "root": "$root-prj-other",
+              "identity": "2:2",
               "title": "other",
-              "color": "#fff",
-              "named": 1,
-              "activeSpaceId": "spc-one",
+              "color": "#000",
+              "named": "$tab-bytes",
+              "activeSpaceId": "spc-other",
               "spaces": [
                 {
-                  "id": "spc-one",
+                  "id": "spc-other",
                   "title": "SPACE1",
                   "layout": {
                     "state": {
                       "root": {
                         "card": "main"
                       },
-                      "name": "one"
+                      "name": "other"
                     }
                   }
                 }
@@ -552,6 +503,13 @@
               "settings": {}
             }
           ],
+          "pluginData": {},
+          "geometry": {
+            "x": 1,
+            "y": 2,
+            "width": 300,
+            "height": 200
+          },
           "open": []
         }
       }
@@ -568,11 +526,10 @@
       "reply": {
         "result": {
           "common": {},
-          "pluginData": {},
           "projects": [
             {
               "id": "prj-one",
-              "root": "/work/one",
+              "root": "$root-prj-one",
               "identity": "1:1",
               "title": "one",
               "color": "#fff",
@@ -593,13 +550,73 @@
                 }
               ],
               "settings": {},
-              "lastOpened": 1794625116497
+              "lastOpened": 1795905784464,
+              "geometry": {
+                "x": 1,
+                "y": 2,
+                "width": 300,
+                "height": 200
+              }
             },
             {
               "id": "prj-other",
-              "root": "/work/other",
-              "identity": "1:1",
+              "root": "$root-prj-other",
+              "identity": "2:2",
               "title": "other",
+              "color": "#000",
+              "named": "$tab-bytes",
+              "activeSpaceId": "spc-other",
+              "spaces": [
+                {
+                  "id": "spc-other",
+                  "title": "SPACE1",
+                  "layout": {
+                    "state": {
+                      "root": {
+                        "card": "main"
+                      },
+                      "name": "other"
+                    }
+                  }
+                }
+              ],
+              "settings": {}
+            }
+          ],
+          "pluginData": {},
+          "geometry": {
+            "x": 1,
+            "y": 2,
+            "width": 300,
+            "height": 200
+          },
+          "open": []
+        }
+      }
+    },
+    {
+      "notice": {
+        "event": "workspace-changed"
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "snapshot"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "common": {},
+          "projects": [
+            {
+              "id": "prj-one",
+              "root": "$root-prj-one",
+              "identity": "1:1",
+              "title": "one",
               "color": "#fff",
               "named": 1,
               "activeSpaceId": "spc-one",
@@ -617,9 +634,127 @@
                   }
                 }
               ],
+              "settings": {},
+              "lastOpened": 1795905784464,
+              "geometry": {
+                "x": 1,
+                "y": 2,
+                "width": 300,
+                "height": 200
+              }
+            },
+            {
+              "id": "prj-other",
+              "root": "$root-prj-other",
+              "identity": "2:2",
+              "title": "other",
+              "color": "#000",
+              "named": "$tab-bytes",
+              "activeSpaceId": "spc-other",
+              "spaces": [
+                {
+                  "id": "spc-other",
+                  "title": "SPACE1",
+                  "layout": {
+                    "state": {
+                      "root": {
+                        "card": "main"
+                      },
+                      "name": "other"
+                    }
+                  }
+                }
+              ],
               "settings": {}
             }
           ],
+          "pluginData": {},
+          "geometry": {
+            "x": 1,
+            "y": 2,
+            "width": 300,
+            "height": 200
+          },
+          "open": []
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "snapshot"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "common": {},
+          "projects": [
+            {
+              "id": "prj-one",
+              "root": "$root-prj-one",
+              "identity": "1:1",
+              "title": "one",
+              "color": "#fff",
+              "named": 1,
+              "activeSpaceId": "spc-one",
+              "spaces": [
+                {
+                  "id": "spc-one",
+                  "title": "SPACE1",
+                  "layout": {
+                    "state": {
+                      "root": {
+                        "card": "main"
+                      },
+                      "name": "one"
+                    }
+                  }
+                }
+              ],
+              "settings": {},
+              "lastOpened": 1795905784464,
+              "geometry": {
+                "x": 1,
+                "y": 2,
+                "width": 300,
+                "height": 200
+              }
+            },
+            {
+              "id": "prj-other",
+              "root": "$root-prj-other",
+              "identity": "2:2",
+              "title": "other",
+              "color": "#000",
+              "named": "$tab-bytes",
+              "activeSpaceId": "spc-other",
+              "spaces": [
+                {
+                  "id": "spc-other",
+                  "title": "SPACE1",
+                  "layout": {
+                    "state": {
+                      "root": {
+                        "card": "main"
+                      },
+                      "name": "other"
+                    }
+                  }
+                }
+              ],
+              "settings": {}
+            }
+          ],
+          "pluginData": {},
+          "geometry": {
+            "x": 1,
+            "y": 2,
+            "width": 300,
+            "height": 200
+          },
           "open": []
         }
       }
@@ -675,159 +810,11 @@
     },
     {
       "reply": {
-        "result": null
-      }
-    },
-    {
-      "notice": {
-        "event": "workspace-changed"
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "snapshot"
-        }
-      }
-    },
-    {
-      "reply": {
         "result": {
-          "common": {},
-          "pluginData": {},
-          "projects": [
-            {
-              "id": "prj-one",
-              "root": "/work/one",
-              "identity": "1:1",
-              "title": "one",
-              "color": "#fff",
-              "named": 1,
-              "activeSpaceId": "spc-one",
-              "spaces": [
-                {
-                  "id": "spc-one",
-                  "title": "SPACE1",
-                  "layout": {
-                    "state": {
-                      "root": {
-                        "card": "main"
-                      },
-                      "name": "one"
-                    }
-                  }
-                }
-              ],
-              "settings": {},
-              "lastOpened": 1794625116497
-            },
-            {
-              "id": "prj-other",
-              "root": "/work/other",
-              "identity": "1:1",
-              "title": "other",
-              "color": "#fff",
-              "named": 1,
-              "activeSpaceId": "spc-one",
-              "spaces": [
-                {
-                  "id": "spc-one",
-                  "title": "SPACE1",
-                  "layout": {
-                    "state": {
-                      "root": {
-                        "card": "main"
-                      },
-                      "name": "one"
-                    }
-                  }
-                }
-              ],
-              "settings": {}
-            }
-          ],
-          "open": []
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "snapshot"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "common": {},
-          "pluginData": {},
-          "projects": [
-            {
-              "id": "prj-one",
-              "root": "/work/one",
-              "identity": "1:1",
-              "title": "one",
-              "color": "#fff",
-              "named": 2,
-              "activeSpaceId": "spc-mvdhaw",
-              "spaces": [
-                {
-                  "id": "spc-one",
-                  "title": "SPACE1",
-                  "layout": {
-                    "state": {
-                      "root": {
-                        "card": "main"
-                      },
-                      "name": "one"
-                    }
-                  }
-                },
-                {
-                  "id": "spc-mvdhaw",
-                  "title": "SPACE2",
-                  "layout": {
-                    "state": {
-                      "root": {
-                        "card": "main"
-                      },
-                      "name": "two"
-                    }
-                  }
-                }
-              ],
-              "settings": {},
-              "lastOpened": 1794625116497
-            },
-            {
-              "id": "prj-other",
-              "root": "/work/other",
-              "identity": "1:1",
-              "title": "other",
-              "color": "#fff",
-              "named": 1,
-              "activeSpaceId": "spc-one",
-              "spaces": [
-                {
-                  "id": "spc-one",
-                  "title": "SPACE1",
-                  "layout": {
-                    "state": {
-                      "root": {
-                        "card": "main"
-                      },
-                      "name": "one"
-                    }
-                  }
-                }
-              ],
-              "settings": {}
-            }
-          ],
-          "open": []
+          "x": 1,
+          "y": 2,
+          "width": 300,
+          "height": 200
         }
       }
     },
@@ -848,16 +835,15 @@
       "reply": {
         "result": {
           "common": {},
-          "pluginData": {},
           "projects": [
             {
               "id": "prj-one",
-              "root": "/work/one",
+              "root": "$root-prj-one",
               "identity": "1:1",
               "title": "one",
               "color": "#fff",
-              "named": 2,
-              "activeSpaceId": "spc-mvdhaw",
+              "named": "$tab-bytes",
+              "activeSpaceId": "spc-u7eiii",
               "spaces": [
                 {
                   "id": "spc-one",
@@ -872,7 +858,7 @@
                   }
                 },
                 {
-                  "id": "spc-mvdhaw",
+                  "id": "spc-u7eiii",
                   "title": "SPACE2",
                   "layout": {
                     "state": {
@@ -885,26 +871,32 @@
                 }
               ],
               "settings": {},
-              "lastOpened": 1794625116497
+              "lastOpened": 1795905784464,
+              "geometry": {
+                "x": 1,
+                "y": 2,
+                "width": 300,
+                "height": 200
+              }
             },
             {
               "id": "prj-other",
-              "root": "/work/other",
-              "identity": "1:1",
+              "root": "$root-prj-other",
+              "identity": "2:2",
               "title": "other",
-              "color": "#fff",
-              "named": 1,
-              "activeSpaceId": "spc-one",
+              "color": "#000",
+              "named": "$tab-bytes",
+              "activeSpaceId": "spc-other",
               "spaces": [
                 {
-                  "id": "spc-one",
+                  "id": "spc-other",
                   "title": "SPACE1",
                   "layout": {
                     "state": {
                       "root": {
                         "card": "main"
                       },
-                      "name": "one"
+                      "name": "other"
                     }
                   }
                 }
@@ -912,6 +904,13 @@
               "settings": {}
             }
           ],
+          "pluginData": {},
+          "geometry": {
+            "x": 1,
+            "y": 2,
+            "width": 300,
+            "height": 200
+          },
           "open": []
         }
       }
@@ -928,16 +927,15 @@
       "reply": {
         "result": {
           "common": {},
-          "pluginData": {},
           "projects": [
             {
               "id": "prj-one",
-              "root": "/work/one",
+              "root": "$root-prj-one",
               "identity": "1:1",
               "title": "one",
               "color": "#fff",
-              "named": 2,
-              "activeSpaceId": "spc-mvdhaw",
+              "named": "$tab-bytes",
+              "activeSpaceId": "spc-u7eiii",
               "spaces": [
                 {
                   "id": "spc-one",
@@ -952,7 +950,7 @@
                   }
                 },
                 {
-                  "id": "spc-mvdhaw",
+                  "id": "spc-u7eiii",
                   "title": "SPACE2",
                   "layout": {
                     "state": {
@@ -965,13 +963,60 @@
                 }
               ],
               "settings": {},
-              "lastOpened": 1794625116497
+              "lastOpened": 1795905784464,
+              "geometry": {
+                "x": 1,
+                "y": 2,
+                "width": 300,
+                "height": 200
+              }
             },
             {
               "id": "prj-other",
-              "root": "/work/other",
+              "root": "$root-prj-other",
+              "identity": "2:2",
+              "title": "other",
+              "color": "#000",
+              "named": "$tab-bytes",
+              "activeSpaceId": "spc-other",
+              "spaces": [
+                {
+                  "id": "spc-other",
+                  "title": "SPACE1",
+                  "layout": {
+                    "state": {
+                      "root": {
+                        "card": "main"
+                      },
+                      "name": "other"
+                    }
+                  }
+                }
+              ],
+              "settings": {}
+            }
+          ],
+          "pluginData": {},
+          "geometry": {
+            "x": 1,
+            "y": 2,
+            "width": 300,
+            "height": 200
+          },
+          "open": []
+        }
+      }
+    },
+    {
+      "change": {
+        "state": "workspace",
+        "value": {
+          "projects": [
+            {
+              "id": "prj-one",
+              "root": "/work/one",
               "identity": "1:1",
-              "title": "renamed elsewhere",
+              "title": "one",
               "color": "#fff",
               "named": 1,
               "activeSpaceId": "spc-one",
@@ -990,9 +1035,32 @@
                 }
               ],
               "settings": {}
+            },
+            {
+              "id": "prj-other",
+              "root": "/work/other",
+              "identity": "2:2",
+              "title": "renamed elsewhere",
+              "color": "#000",
+              "named": 2,
+              "activeSpaceId": "spc-other",
+              "spaces": [
+                {
+                  "id": "spc-other",
+                  "title": "SPACE1",
+                  "layout": {
+                    "state": {
+                      "root": {
+                        "card": "main"
+                      },
+                      "name": "other"
+                    }
+                  }
+                }
+              ],
+              "settings": {}
             }
-          ],
-          "open": []
+          ]
         }
       }
     },
@@ -1013,50 +1081,12 @@
       "reply": {
         "result": {
           "common": {},
-          "pluginData": {},
           "projects": [
             {
               "id": "prj-one",
-              "root": "/work/one",
+              "root": "$root-prj-one",
               "identity": "1:1",
               "title": "one",
-              "color": "#fff",
-              "named": 2,
-              "activeSpaceId": "spc-mvdhaw",
-              "spaces": [
-                {
-                  "id": "spc-one",
-                  "title": "SPACE1",
-                  "layout": {
-                    "state": {
-                      "root": {
-                        "card": "main"
-                      },
-                      "name": "one"
-                    }
-                  }
-                },
-                {
-                  "id": "spc-mvdhaw",
-                  "title": "SPACE2",
-                  "layout": {
-                    "state": {
-                      "root": {
-                        "card": "main"
-                      },
-                      "name": "two"
-                    }
-                  }
-                }
-              ],
-              "settings": {},
-              "lastOpened": 1794625116497
-            },
-            {
-              "id": "prj-other",
-              "root": "/work/other",
-              "identity": "1:1",
-              "title": "renamed elsewhere",
               "color": "#fff",
               "named": 1,
               "activeSpaceId": "spc-one",
@@ -1075,8 +1105,39 @@
                 }
               ],
               "settings": {}
+            },
+            {
+              "id": "prj-other",
+              "root": "$root-prj-other",
+              "identity": "2:2",
+              "title": "renamed elsewhere",
+              "color": "#000",
+              "named": "$tab-bytes",
+              "activeSpaceId": "spc-other",
+              "spaces": [
+                {
+                  "id": "spc-other",
+                  "title": "SPACE1",
+                  "layout": {
+                    "state": {
+                      "root": {
+                        "card": "main"
+                      },
+                      "name": "other"
+                    }
+                  }
+                }
+              ],
+              "settings": {}
             }
           ],
+          "pluginData": {},
+          "geometry": {
+            "x": 1,
+            "y": 2,
+            "width": 300,
+            "height": 200
+          },
           "open": []
         }
       }
@@ -1093,50 +1154,12 @@
       "reply": {
         "result": {
           "common": {},
-          "pluginData": {},
           "projects": [
             {
               "id": "prj-one",
-              "root": "/work/one",
+              "root": "$root-prj-one",
               "identity": "1:1",
               "title": "one",
-              "color": "#fff",
-              "named": 2,
-              "activeSpaceId": "spc-mvdhaw",
-              "spaces": [
-                {
-                  "id": "spc-one",
-                  "title": "SPACE1",
-                  "layout": {
-                    "state": {
-                      "root": {
-                        "card": "main"
-                      },
-                      "name": "one"
-                    }
-                  }
-                },
-                {
-                  "id": "spc-mvdhaw",
-                  "title": "SPACE2",
-                  "layout": {
-                    "state": {
-                      "root": {
-                        "card": "main"
-                      },
-                      "name": "two"
-                    }
-                  }
-                }
-              ],
-              "settings": {},
-              "lastOpened": 1794625116497
-            },
-            {
-              "id": "prj-other",
-              "root": "/work/other",
-              "identity": "1:1",
-              "title": "renamed elsewhere",
               "color": "#fff",
               "named": 1,
               "activeSpaceId": "spc-one",
@@ -1155,8 +1178,47 @@
                 }
               ],
               "settings": {}
+            },
+            {
+              "id": "prj-other",
+              "root": "$root-prj-other",
+              "identity": "2:2",
+              "title": "renamed elsewhere",
+              "color": "#000",
+              "named": "$tab-bytes",
+              "activeSpaceId": "spc-other",
+              "spaces": [
+                {
+                  "id": "spc-other",
+                  "title": "SPACE1",
+                  "layout": {
+                    "state": {
+                      "root": {
+                        "card": "main"
+                      },
+                      "name": "other"
+                    }
+                  }
+                }
+              ],
+              "settings": {}
             }
           ],
+          "pluginData": {},
+          "geometry": {
+            "x": 1,
+            "y": 2,
+            "width": 300,
+            "height": 200
+          },
+          "open": []
+        }
+      }
+    },
+    {
+      "change": {
+        "state": "workspace",
+        "value": {
           "open": [
             "prj-other"
           ]
@@ -1180,50 +1242,12 @@
       "reply": {
         "result": {
           "common": {},
-          "pluginData": {},
           "projects": [
             {
               "id": "prj-one",
-              "root": "/work/one",
+              "root": "$root-prj-one",
               "identity": "1:1",
               "title": "one",
-              "color": "#fff",
-              "named": 2,
-              "activeSpaceId": "spc-mvdhaw",
-              "spaces": [
-                {
-                  "id": "spc-one",
-                  "title": "SPACE1",
-                  "layout": {
-                    "state": {
-                      "root": {
-                        "card": "main"
-                      },
-                      "name": "one"
-                    }
-                  }
-                },
-                {
-                  "id": "spc-mvdhaw",
-                  "title": "SPACE2",
-                  "layout": {
-                    "state": {
-                      "root": {
-                        "card": "main"
-                      },
-                      "name": "two"
-                    }
-                  }
-                }
-              ],
-              "settings": {},
-              "lastOpened": 1794625116497
-            },
-            {
-              "id": "prj-other",
-              "root": "/work/other",
-              "identity": "1:1",
-              "title": "renamed elsewhere",
               "color": "#fff",
               "named": 1,
               "activeSpaceId": "spc-one",
@@ -1242,8 +1266,39 @@
                 }
               ],
               "settings": {}
+            },
+            {
+              "id": "prj-other",
+              "root": "$root-prj-other",
+              "identity": "2:2",
+              "title": "renamed elsewhere",
+              "color": "#000",
+              "named": "$tab-bytes",
+              "activeSpaceId": "spc-other",
+              "spaces": [
+                {
+                  "id": "spc-other",
+                  "title": "SPACE1",
+                  "layout": {
+                    "state": {
+                      "root": {
+                        "card": "main"
+                      },
+                      "name": "other"
+                    }
+                  }
+                }
+              ],
+              "settings": {}
             }
           ],
+          "pluginData": {},
+          "geometry": {
+            "x": 1,
+            "y": 2,
+            "width": 300,
+            "height": 200
+          },
           "open": [
             "prj-other"
           ]
@@ -1262,50 +1317,12 @@
       "reply": {
         "result": {
           "common": {},
-          "pluginData": {},
           "projects": [
             {
               "id": "prj-one",
-              "root": "/work/one",
+              "root": "$root-prj-one",
               "identity": "1:1",
               "title": "one",
-              "color": "#fff",
-              "named": 2,
-              "activeSpaceId": "spc-mvdhaw",
-              "spaces": [
-                {
-                  "id": "spc-one",
-                  "title": "SPACE1",
-                  "layout": {
-                    "state": {
-                      "root": {
-                        "card": "main"
-                      },
-                      "name": "one"
-                    }
-                  }
-                },
-                {
-                  "id": "spc-mvdhaw",
-                  "title": "SPACE2",
-                  "layout": {
-                    "state": {
-                      "root": {
-                        "card": "main"
-                      },
-                      "name": "two"
-                    }
-                  }
-                }
-              ],
-              "settings": {},
-              "lastOpened": 1794625116497
-            },
-            {
-              "id": "prj-other",
-              "root": "/work/other",
-              "identity": "1:1",
-              "title": "renamed elsewhere",
               "color": "#fff",
               "named": 1,
               "activeSpaceId": "spc-one",
@@ -1324,8 +1341,119 @@
                 }
               ],
               "settings": {}
+            },
+            {
+              "id": "prj-other",
+              "root": "$root-prj-other",
+              "identity": "2:2",
+              "title": "renamed elsewhere",
+              "color": "#000",
+              "named": "$tab-bytes",
+              "activeSpaceId": "spc-other",
+              "spaces": [
+                {
+                  "id": "spc-other",
+                  "title": "SPACE1",
+                  "layout": {
+                    "state": {
+                      "root": {
+                        "card": "main"
+                      },
+                      "name": "other"
+                    }
+                  }
+                }
+              ],
+              "settings": {}
             }
           ],
+          "pluginData": {},
+          "geometry": {
+            "x": 1,
+            "y": 2,
+            "width": 300,
+            "height": 200
+          },
+          "open": [
+            "prj-other"
+          ]
+        }
+      }
+    },
+    {
+      "notice": {
+        "event": "workspace-changed"
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "snapshot"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "common": {},
+          "projects": [
+            {
+              "id": "prj-one",
+              "root": "$root-prj-one",
+              "identity": "1:1",
+              "title": "one",
+              "color": "#fff",
+              "named": 1,
+              "activeSpaceId": "spc-one",
+              "spaces": [
+                {
+                  "id": "spc-one",
+                  "title": "SPACE1",
+                  "layout": {
+                    "state": {
+                      "root": {
+                        "card": "main"
+                      },
+                      "name": "one"
+                    }
+                  }
+                }
+              ],
+              "settings": {}
+            },
+            {
+              "id": "prj-other",
+              "root": "$root-prj-other",
+              "identity": "2:2",
+              "title": "renamed elsewhere",
+              "color": "#000",
+              "named": 2,
+              "activeSpaceId": "spc-other",
+              "spaces": [
+                {
+                  "id": "spc-other",
+                  "title": "SPACE1",
+                  "layout": {
+                    "state": {
+                      "root": {
+                        "card": "main"
+                      },
+                      "name": "other"
+                    }
+                  }
+                }
+              ],
+              "settings": {}
+            }
+          ],
+          "pluginData": {},
+          "geometry": {
+            "x": 1,
+            "y": 2,
+            "width": 300,
+            "height": 200
+          },
           "open": [
             "prj-other"
           ]
@@ -1334,81 +1462,76 @@
     },
     {
       "call": {
-        "name": "log",
+        "name": "workspace",
         "payload": {
-          "action": "clock"
+          "kind": "snapshot"
         }
       }
     },
     {
       "reply": {
         "result": {
-          "ts_us": "<measured>",
-          "mono_ns": "<measured>"
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "clock"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "ts_us": "<measured>",
-          "mono_ns": "<measured>"
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "clock"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "ts_us": "<measured>",
-          "mono_ns": "<measured>"
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "clock"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "ts_us": "<measured>",
-          "mono_ns": "<measured>"
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "clock"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "ts_us": "<measured>",
-          "mono_ns": "<measured>"
+          "common": {},
+          "projects": [
+            {
+              "id": "prj-one",
+              "root": "$root-prj-one",
+              "identity": "1:1",
+              "title": "one",
+              "color": "#fff",
+              "named": 1,
+              "activeSpaceId": "spc-one",
+              "spaces": [
+                {
+                  "id": "spc-one",
+                  "title": "SPACE1",
+                  "layout": {
+                    "state": {
+                      "root": {
+                        "card": "main"
+                      },
+                      "name": "one"
+                    }
+                  }
+                }
+              ],
+              "settings": {}
+            },
+            {
+              "id": "prj-other",
+              "root": "$root-prj-other",
+              "identity": "2:2",
+              "title": "renamed elsewhere",
+              "color": "#000",
+              "named": 2,
+              "activeSpaceId": "spc-other",
+              "spaces": [
+                {
+                  "id": "spc-other",
+                  "title": "SPACE1",
+                  "layout": {
+                    "state": {
+                      "root": {
+                        "card": "main"
+                      },
+                      "name": "other"
+                    }
+                  }
+                }
+              ],
+              "settings": {}
+            }
+          ],
+          "pluginData": {},
+          "geometry": {
+            "x": 1,
+            "y": 2,
+            "width": 300,
+            "height": 200
+          },
+          "open": [
+            "prj-other"
+          ]
         }
       }
     },
@@ -1423,22 +1546,11 @@
               "mono_ns": "<measured>",
               "start": "$generated-3",
               "level": "info",
-              "event": "workbench.log.clock",
-              "fields": {
-                "trip_us": 0,
-                "resolution_us": 1
-              }
-            },
-            {
-              "ts_us": "<measured>",
-              "mono_ns": "<measured>",
-              "start": "$generated-3",
-              "level": "info",
               "event": "workbench.log.gated",
               "fields": {
                 "class": "call",
                 "level": "info",
-                "count": 1
+                "count": "<measured>"
               }
             }
           ]
