@@ -11,6 +11,7 @@ import (
 	"reflect"
 	"regexp"
 	"slices"
+	"sort"
 	"strconv"
 	"strings"
 	"sync/atomic"
@@ -128,6 +129,16 @@ func (c *SettingsCatalog) CategoryLabel(name string) string {
 		return label
 	}
 	return name
+}
+
+// BrowseCategories are the chips of Browse: all, then the categories of categoryLabels in key order (docs/spec/settings.md#plugins).
+func (c *SettingsCatalog) BrowseCategories() []string {
+	names := make([]string, 0, len(c.CategoryLabels))
+	for name := range c.CategoryLabels {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	return append([]string{"all"}, names...)
 }
 
 // ReadSettingsCatalog reads the embedded workbench.json.

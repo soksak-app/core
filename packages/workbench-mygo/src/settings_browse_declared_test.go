@@ -114,13 +114,14 @@ func TestTheHeadAndTheRowsOfBrowseRunTheirDeclaredCommands(t *testing.T) {
 		items[1].(map[string]any)["commands"] = []any{"core.plugins.update", "core.settings-tab.nav", "core.settings-tab.filter"}
 	})
 	for name, want := range map[string]string{
-		"core.settings-tab.browse-search":  "core.settings-tab.search",
-		"core.settings-tab.browse-maker":   "core.settings-tab.search",
-		"core.settings-tab.browse-sort":    "core.settings-tab.search",
-		"core.settings-tab.browse-hide":    "core.settings-tab.search",
-		"core.settings-tab.browse-row":     "core.settings-tab.nav",
-		"core.settings-tab.plugins.action": "core.plugins.update",
-		"core.settings-tab.browse-more":    "core.settings-tab.filter",
+		"core.settings-tab.browse-search":   "core.settings-tab.search",
+		"core.settings-tab.browse-category": "core.settings-tab.search",
+		"core.settings-tab.browse-maker":    "core.settings-tab.search",
+		"core.settings-tab.browse-sort":     "core.settings-tab.search",
+		"core.settings-tab.browse-hide":     "core.settings-tab.search",
+		"core.settings-tab.browse-row":      "core.settings-tab.nav",
+		"core.settings-tab.plugins.action":  "core.plugins.update",
+		"core.settings-tab.browse-more":     "core.settings-tab.filter",
 	} {
 		if got := commandOfControl(model, name); got != want {
 			t.Errorf("the control %s runs %q; want the declared command %s", name, got, want)

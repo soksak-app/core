@@ -36,6 +36,8 @@ type PluginRow struct {
 	Updated *string `json:"updated"`
 	// updatedDay is the update date of the registry entry as a local day, nil when the registry lists none (docs/spec/settings.md#browse).
 	updatedDay *time.Time
+	// installs is the install count of the registry entry, zero for a plugin that the registry does not list (docs/spec/installation.md).
+	installs int64
 	// Categories are the plugin categories of the registry entry, and nil for a plugin that the registry does not list.
 	Categories []string `json:"categories"`
 	// Package is the package of the registry entry, and nil for a plugin that the registry does not list.

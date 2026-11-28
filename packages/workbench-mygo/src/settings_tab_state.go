@@ -9,8 +9,11 @@ type settingsBrowse struct {
 	hideInstalled bool
 	// maker is the choice of the segment core.settings-tab.browse-maker: all, official (the maker soksak) or community (every other maker).
 	maker string
-	// sort is the choice of the select core.settings-tab.browse-sort: updated (the newest update date first) or name.
+	// sort is the choice of the select core.settings-tab.browse-sort: installs (the most installs first), updated (the newest update date first)
+	// or name.
 	sort string
+	// category is the choice of the chip core.settings-tab.browse-category: all, or a category of the catalog.
+	category string
 	// limit is the number of catalog rows shown; it starts at the first 30 rows and grows by 30 with core.settings-tab.browse {more}.
 	limit int
 }
@@ -22,7 +25,7 @@ const settingsBrowseFirst = 30
 var settingsBrowseMakers = []string{"all", "official", "community"}
 
 // settingsBrowseSorts are the choices of the select core.settings-tab.browse-sort of Browse (docs/spec/settings.md#plugins).
-var settingsBrowseSorts = []string{"updated", "name"}
+var settingsBrowseSorts = []string{"installs", "updated", "name"}
 
 // settingsConfirm is the open confirmation of a set or a plugin removal (docs/spec/settings.md#pages).
 type settingsConfirm struct {

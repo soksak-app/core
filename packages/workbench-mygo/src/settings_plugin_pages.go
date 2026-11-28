@@ -495,7 +495,9 @@ func (s *Shell) buildBrowse(b *settingsBuilder) error {
 
 // browseMatches returns the catalog rows of Browse in the chosen order, the rows that the query, the maker and the switch keep, and the
 // rows that show (docs/spec/settings.md#browse).
-func (s *Shell) browseMatches() (catalog, matched, shown []PluginRow) {
+// browseBase returns the catalog rows in the chosen order and the rows that the search, the maker and the switch keep. The chip counts
+// read these rows, so a chosen category does not change them (docs/spec/settings.md#plugins).
+func (s *Shell) browseBase() (catalog, base []PluginRow) {
 	w := &s.settingsTab
 	query := strings.ToLower(strings.TrimSpace(w.browse.query))
 	catalog = slices.Clone(s.pluginRowsOf(s.pluginOperations.Status()))
@@ -510,7 +512,20 @@ func (s *Shell) browseMatches() (catalog, matched, shown []PluginRow) {
 		if query != "" && !catalogQueryMatches(row, query) {
 			continue
 		}
-		matched = append(matched, row)
+		base = append(base, row)
+	}
+	return catalog, base
+}
+
+// browseMatches returns the catalog rows of Browse in the chosen order, the rows that the search, the maker, the switch and the chip
+// keep, and the rows that show (docs/spec/settings.md#browse).
+func (s *Shell) browseMatches() (catalog, matched, shown []PluginRow) {
+	w := &s.settingsTab
+	catalog, base := s.browseBase()
+	for _, row := range base {
+		if browseCategoryMatches(w.browse.category, row) {
+			matched = append(matched, row)
+		}
 	}
 	limit := w.browse.limit
 	if limit < browseSize {
@@ -521,6 +536,25 @@ func (s *Shell) browseMatches() (catalog, matched, shown []PluginRow) {
 		shown = shown[:limit]
 	}
 	return catalog, matched, shown
+}
+
+// browseCategoryMatches reports whether a catalog row is in the chosen chip of core.settings-tab.browse-category: all keeps every row, and
+// another choice keeps the rows that have that category (docs/spec/settings.md#plugins).
+func browseCategoryMatches(choice string, row PluginRow) bool {
+	return choice == "all" || slices.Contains(row.Categories, choice)
+}
+
+// browseCategoryCounts returns the number of rows that each chip choice keeps, of rows that the search, the maker and the switch kept.
+func browseCategoryCounts(rows []PluginRow, choices []string) map[string]int {
+	counts := make(map[string]int, len(choices))
+	for _, choice := range choices {
+		for _, row := range rows {
+			if browseCategoryMatches(choice, row) {
+				counts[choice]++
+			}
+		}
+	}
+	return counts
 }
 
 // browseHeadRows are the rows of the BrowseHead item: the search, the segment of the maker, the sort, the switch and the count line. Its
@@ -538,11 +572,24 @@ func (s *Shell) browseHeadRows(b *settingsBuilder, commands []string) []settings
 		Label: "정렬", Command: settingCommand(browse, nil), kind: controlSelect, param: "sort",
 		labels: map[string]string{"updated": "최근 업데이트 순", "name": "이름 순"}})
 	hide := hideInstalledSwitch(b, w.browse.hideInstalled, browse)
+	_, base := s.browseBase()
+	choices := s.settings.Catalog.BrowseCategories()
+	counts := browseCategoryCounts(base, choices)
+	labels := make(map[string]string, len(choices))
+	for _, choice := range choices {
+		name := "전체"
+		if choice != "all" {
+			name = s.settings.Catalog.CategoryLabel(choice)
+		}
+		labels[choice] = fmt.Sprintf("%s %d", name, counts[choice])
+	}
+	category := b.add(SettingsControl{Name: "core.settings-tab.browse-category", Key: text("browse-category"), Value: text(w.browse.category), Options: choices,
+		Command: settingCommand(browse, nil), kind: controlSegment, param: "category", labels: labels})
 	count := fmt.Sprintf("%d개", len(catalog))
 	if strings.TrimSpace(w.browse.query) != "" || w.browse.hideInstalled {
 		count = fmt.Sprintf("%d / %d개", len(shown), len(catalog))
 	}
-	return []settingsRow{{controls: []*SettingsControl{search}}, {controls: []*SettingsControl{makers}}, {controls: []*SettingsControl{order}}, {controls: []*SettingsControl{hide}}, {description: count}}
+	return []settingsRow{{controls: []*SettingsControl{search}}, {controls: []*SettingsControl{category}}, {controls: []*SettingsControl{makers}}, {controls: []*SettingsControl{order}}, {controls: []*SettingsControl{hide}}, {description: count}}
 }
 
 // browseListRows are the rows of the BrowseRow item: the catalog rows that show, the line when no row matches, and the button of the next
@@ -576,6 +623,9 @@ func (s *Shell) browseListRows(b *settingsBuilder, commands []string) []settings
 // name orders by name; a tie is ordered by name (docs/spec/settings.md#plugins).
 func sortBrowseCatalog(catalog []PluginRow, choice string) {
 	sort.SliceStable(catalog, func(i, j int) bool {
+		if choice == "installs" && catalog[i].installs != catalog[j].installs {
+			return catalog[i].installs > catalog[j].installs
+		}
 		if choice == "updated" {
 			a, b := "", ""
 			if catalog[i].Updated != nil {

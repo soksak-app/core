@@ -225,6 +225,7 @@ func pluginRow(id string, unit *LoadedPlugin, state *PluginsState, listed map[st
 			row.updatedDay = &day
 		}
 		row.Categories = entry.Categories
+		row.installs = entry.Installs
 		pkg := entry.Package
 		row.Package = &pkg
 	}

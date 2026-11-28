@@ -341,7 +341,7 @@ func (s *Shell) settingsInputsChanged() {
 func (s *Shell) SettingsModelBuilds() int { return s.settingsTab.builds }
 
 func newSettingsTab() settingsTab {
-	return settingsTab{page: "look", scope: "common", filter: "all", back: "installed", browse: settingsBrowse{limit: settingsBrowseFirst, maker: "all", sort: "name"}, drafts: map[string]string{}}
+	return settingsTab{page: "look", scope: "common", filter: "all", back: "installed", browse: settingsBrowse{limit: settingsBrowseFirst, maker: "all", sort: "name", category: "all"}, drafts: map[string]string{}}
 }
 
 // builder adds the controls of a card in document order.
@@ -1772,16 +1772,18 @@ type windowParam struct {
 	// Maker is the choice of the segment core.settings-tab.browse-maker of Browse.
 	Maker *string `json:"maker,omitempty"`
 	// Sort is the choice of the select core.settings-tab.browse-sort of Browse.
-	Sort   *string `json:"sort,omitempty"`
-	More   bool    `json:"more,omitempty"`
-	Filter string  `json:"filter,omitempty"`
-	Scope  string  `json:"scope,omitempty"`
-	Plugin *string `json:"plugin,omitempty"`
-	Query  *string `json:"query,omitempty"`
-	Set    *string `json:"set,omitempty"`
-	Name   *string `json:"name,omitempty"`
-	Kind   *string `json:"kind,omitempty"`
-	ID     *string `json:"id,omitempty"`
+	Sort *string `json:"sort,omitempty"`
+	// Category is the choice of the chip core.settings-tab.browse-category of Browse.
+	Category *string `json:"category,omitempty"`
+	More     bool    `json:"more,omitempty"`
+	Filter   string  `json:"filter,omitempty"`
+	Scope    string  `json:"scope,omitempty"`
+	Plugin   *string `json:"plugin,omitempty"`
+	Query    *string `json:"query,omitempty"`
+	Set      *string `json:"set,omitempty"`
+	Name     *string `json:"name,omitempty"`
+	Kind     *string `json:"kind,omitempty"`
+	ID       *string `json:"id,omitempty"`
 }
 
 // windowAct is a command of the open window.

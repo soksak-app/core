@@ -48,6 +48,13 @@ func (s *Shell) registerSettingsTabCommands() {
 			w.browse.sort = *value.Sort
 			w.browse.limit = settingsBrowseFirst
 		}
+		if value.Category != nil {
+			if !slices.Contains(s.settings.Catalog.BrowseCategories(), *value.Category) {
+				return fmt.Errorf("category must be one of %v, found %s", s.settings.Catalog.BrowseCategories(), *value.Category)
+			}
+			w.browse.category = *value.Category
+			w.browse.limit = settingsBrowseFirst
+		}
 		if value.More {
 			w.browse.limit += settingsBrowseFirst
 		}
