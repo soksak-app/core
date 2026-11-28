@@ -3,6 +3,8 @@
 
 #[path = "support/folder.rs"]
 mod folder;
+#[path = "../../../sok/rust/tests/support/github_releases.rs"]
+mod github_releases;
 
 use std::path::Path;
 use std::sync::{Arc, Mutex};
@@ -101,9 +103,10 @@ fn write_start_registry(dir: &Path, releases: &[Release]) -> String {
             "sidecars": {},
         }));
     }
+    let owner = github_releases::register(dir);
     let entry = json!({
         "id": "probe", "package": "plugin-probe", "name": "Probe", "description": "검사용 plugin.",
-        "license": "MIT", "repository": "https://example.invalid/probe", "versions": versions,
+        "license": "MIT", "repository": format!("https://github.com/{owner}/probe"), "versions": versions,
     });
     std::fs::create_dir_all(dir.join("plugins")).unwrap();
     std::fs::write(dir.join("plugins/probe.json"), entry.to_string()).unwrap();

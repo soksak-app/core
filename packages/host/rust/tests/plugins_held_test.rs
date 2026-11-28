@@ -4,6 +4,8 @@
 
 #[path = "support/folder.rs"]
 mod folder;
+#[path = "../../../sok/rust/tests/support/github_releases.rs"]
+mod github_releases;
 #[path = "support/records.rs"]
 mod records;
 #[path = "support/sidecar_recorder.rs"]
@@ -107,7 +109,7 @@ fn write_held_registry(dir: &Path, socket: &Path, pid_path: &Path, versions: &[&
                 (
                     "plugin.json",
                     format!(
-                        r#"{{"id": "probe", "name": "Probe", "description": "Sample.", "contributes": {{"lib.point": [{{"range": "^1.0.0", "module": "ui/b.js"}}]}}, "dependencies": {{"{WORKER}": "{}"}}}}"#,
+                        r#"{{"id": "probe", "name": "Probe", "maker": "soksak fixtures", "description": "Sample.", "contributes": {{"lib.point": [{{"range": "^1.0.0", "module": "ui/b.js"}}]}}, "dependencies": {{"{WORKER}": "{}"}}}}"#,
                         range(version)
                     ),
                 ),
@@ -138,18 +140,19 @@ fn write_held_registry(dir: &Path, socket: &Path, pid_path: &Path, versions: &[&
             "releases": {platform.clone(): {"url": format!("file://{}", path.display()), "sha256": sum}},
         }));
     }
+    let owner = github_releases::register(dir);
     std::fs::create_dir_all(dir.join("plugins")).unwrap();
     std::fs::create_dir_all(dir.join("sidecars")).unwrap();
     std::fs::write(
         dir.join("plugins/probe.json"),
         json!({"id": "probe", "package": "@scope/plugin-probe", "name": "Probe", "description": "검사용 plugin.",
-            "license": "MIT", "repository": "https://example.invalid/probe", "versions": entries})
+            "license": "MIT", "repository": format!("https://github.com/{owner}/probe"), "versions": entries})
         .to_string(),
     )
     .unwrap();
     std::fs::write(
         dir.join("sidecars/scope-sidecar-worker.json"),
-        json!({"name": WORKER, "repository": "https://example.invalid/worker", "versions": sidecars}).to_string(),
+        json!({"name": WORKER, "repository": format!("https://github.com/{owner}/worker"), "versions": sidecars}).to_string(),
     )
     .unwrap();
     std::fs::write(
