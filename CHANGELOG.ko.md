@@ -11,6 +11,7 @@
 - F1250-4-13-12: 설정 탭의 plugin 데이터 source test가 각각 혼자 통과한다. file이 test 전에 설정 탭을 한 번 연다.
 - F1217-18-9-9: 닫힌 힌트 글자가 디자인의 `.closed-hint`처럼 fg2 token으로 그려진다. Red: 바뀌지 않은 색에서 닫힌 힌트 시험이 muted 픽셀 23개를 그리고 fg2 픽셀은 0개였다.
 - F1217-18-6-2: 바 탭의 이름이 선언된 `bar-tab-font`(mono)와 `bar-tab-at-base`(기본 텍스트 크기에서 11.5 point)로 그려진다.
+- F1217-17-9-12-2: x.y.z가 아닌 설치 version이나 레지스트리 version은 업데이트 확인을 실패시키며, 테스트가 보이는 오류를 고정한다.
 - F1250-4-13-11: mygo가 Badge나 Status의 형식 밖 값의 형식을 web host의 text로 쓰고, specification이 데이터 컴포넌트마다 그 text를 밝힌다.
 
 - F1290-5-1-6: card 창 rule과 토큰 `set-pane-pad-top`, `set-pane-pad-x`, `set-pane-pad-bottom`을 뺐다. 어떤 element도 이를 그리지 않았다.

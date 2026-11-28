@@ -11,6 +11,7 @@
 - F1250-4-13-12: Each test of the plugin data sources of the settings tab passes alone, because the file opens the settings tab once before its tests.
 - F1217-18-9-9: The closed-hint text draws the token fg2, as the design's `.closed-hint` does. Red: the closed-hint test drew 23 muted pixels and no fg2 pixel on the unchanged colour.
 - F1217-18-6-2: The name of a bar tab is in the mono font at 11.5 points at the base text size, from the declared `bar-tab-font` and `bar-tab-at-base`.
+- F1217-17-9-12-2: An installed or registry version that is not x.y.z fails the update check, and a test pins the error that shows.
 - F1250-4-13-11: mygo writes the form of a value outside the form of a Badge or a Status in the text of the web host, which the specification now states for each data component.
 
 - F1290-5-1-6: The card pane rule and the tokens `set-pane-pad-top`, `set-pane-pad-x` and `set-pane-pad-bottom` are removed; no element drew them.

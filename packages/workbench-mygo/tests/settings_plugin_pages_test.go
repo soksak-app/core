@@ -961,3 +961,16 @@ func TestThePageBeforeInstallationNamesEachDependencyWithItsBadge(t *testing.T) 
 		t.Fatalf("the row 필요 has no dependency name and badge 함께 설치됨, texts %q", f.tester.Texts())
 	}
 }
+
+// An installed version that is not x.y.z cannot be compared with the registry version, so the update and development build checks fail;
+// the settings tab closes and the error of the comparison shows in the error display (docs/spec/settings.md#plugins).
+func TestAnInstalledVersionThatIsNotXYZFailsTheUpdateCheck(t *testing.T) {
+	plugins := &pluginsHost{registry: "file:///registry/index.json", index: registryOf(map[string][]string{"zzz": {"1.0.0", "1.2.0"}})}
+	plugins.plugins = map[string]map[string]any{"zzz": {"version": "1.0", "enabled": true, "sidecars": map[string]string{}}}
+	f := pluginShell(t, plugins, "")
+	f.runExpectingErrors("core.settings.open", nil)
+	want := shownRecord{where: "workbench", text: "version 1.0 must be x.y.z with numeric parts and no leading zeros"}
+	if !slices.Contains(f.shownRecords(), want) {
+		t.Fatalf("the update check did not show its error: %+v", f.shownRecords())
+	}
+}
