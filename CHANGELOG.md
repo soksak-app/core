@@ -5,6 +5,7 @@
 
 ## 2026-11-28
 - F1217-17-22-3: The settings chip group has the window check `e2e/settings-chip-group.test.mjs`, which reads the chip and its close control in one row; the group colours are a reported gap, since no window check reads computed style.
+- F1290-23-13: The path of each mygo project home row is its own element beside the open button, at 11 points in fg3, as the design `.ln-path`; the open button holds only the name, so the element tree measures the path.
 - F1304: The parent row closes: its wait named F1304-2, which no row or branch holds, and its children are [o].
 - F1291-1: The chrome metrics select-arrow-inset and select-arrow-room are removed, since no host draws with them after the Select replaced the native select box.
 - F1250-6: Every plugin repository declares its settings in the declaration form; the terminal repository is checked as P240.

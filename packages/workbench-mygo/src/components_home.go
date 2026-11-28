@@ -160,27 +160,28 @@ func (s *Shell) drawHomeRow(c *ui.Context, project projectRecord, selected, sepa
 		line.Background(s.palette.Bg4)
 	}
 	line.Children(func() {
-		row := s.binder.Press(c, "core.home.open", "core.home.open", project.ID, projectParam{project.ID})
-		row.Grow(1).MinWidth(0).Padding(0).AlignItems(ui.Center).Gap(m.space3).Label(project.Title)
-		row.Children(func() {
-			s.drawMark(c, project.ID, project.Title)
-			ui.Column(c).FillWidth().MinWidth(0).Children(func() {
-				ui.Row(c).Gap(m.homeNameGap).AlignItems(ui.Center).Children(func() {
-					ui.Text(c, project.Title).SingleLine().Ellipsis("…").LineHeight(m.lineHeight).FontSize(m.homeNameText).FontWeight(600).TextColor(s.palette.Fg)
-					if s.isOpen(project.ID) {
-						// The badge box is keyed by its project, so the tree holds it as the element of the open project.
-						s.drawBadge(c, ui.Box(c.Key("home-open-"+project.ID)), "열림", "acc", "", s.readSettingsPane())
-					}
-				})
-				ui.Text(c, project.Root).SingleLine().Ellipsis("…").Font(debugMonoFont).Tooltip(project.Root).LineHeight(m.lineHeight).FontSize(s.textSmall()).TextColor(s.palette.Muted)
-			})
-			// The meta is two right-aligned lines that do not wrap (.ln-meta, white-space:nowrap).
-			ui.Column(c).AlignItems(ui.End).Children(func() {
-				ui.Text(c, fmt.Sprintf("스페이스 %d", len(project.Spaces))).SingleLine().LineHeight(m.lineHeight).FontSize(m.setTextHelp).TextColor(s.palette.Muted)
-				if project.LastOpened > 0 {
-					ui.Text(c, s.homeDay(time.UnixMilli(int64(project.LastOpened)))).SingleLine().LineHeight(m.lineHeight).FontSize(m.setTextHelp).TextColor(s.palette.Muted)
+		// The mark is outside the open button, which holds the name only, as the design's .ln-name button does (settings-36 11.html).
+		s.drawMark(c, project.ID, project.Title)
+		ui.Column(c).FillWidth().MinWidth(0).Children(func() {
+			row := s.binder.Press(c, "core.home.open", "core.home.open", project.ID, projectParam{project.ID})
+			row.FillWidth().MinWidth(0).Padding(0).AlignItems(ui.Center).Gap(m.homeNameGap).Label(project.Title)
+			row.Children(func() {
+				ui.Text(c, project.Title).SingleLine().Ellipsis("…").LineHeight(m.lineHeight).FontSize(m.homeNameText).FontWeight(600).TextColor(s.palette.Fg)
+				if s.isOpen(project.ID) {
+					// The badge box is keyed by its project, so the tree holds it as the element of the open project.
+					s.drawBadge(c, ui.Box(c.Key("home-open-"+project.ID)), "열림", "acc", "", s.readSettingsPane())
 				}
 			})
+			// The path is its own element beside the open button, as the design's .ln-path is beside .ln-name: 11 points in fg3
+			// (.ln-path, set-text-xs). The element tree holds the text of a button as one text, so the path is outside it.
+			ui.Text(c, project.Root).SingleLine().Ellipsis("…").Font(debugMonoFont).Tooltip(project.Root).LineHeight(m.lineHeight).FontSize(m.setTextXs).TextColor(s.palette.Fg3)
+		})
+		// The meta is two right-aligned lines that do not wrap (.ln-meta, white-space:nowrap).
+		ui.Column(c).AlignItems(ui.End).Children(func() {
+			ui.Text(c, fmt.Sprintf("스페이스 %d", len(project.Spaces))).SingleLine().LineHeight(m.lineHeight).FontSize(m.setTextHelp).TextColor(s.palette.Muted)
+			if project.LastOpened > 0 {
+				ui.Text(c, s.homeDay(time.UnixMilli(int64(project.LastOpened)))).SingleLine().LineHeight(m.lineHeight).FontSize(m.setTextHelp).TextColor(s.palette.Muted)
+			}
 		})
 		if selected || line.Hovered() || project.Pinned {
 			s.drawHomePin(c, project)

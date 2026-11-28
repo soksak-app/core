@@ -3551,6 +3551,17 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1290-23-13",
+    implementation: [
+      { file: "packages/workbench-mygo/src/components_home.go", symbol: "FontSize(m.setTextXs).TextColor(s.palette.Fg3)" },
+    ],
+    tests: [
+      { file: "packages/workbench-mygo/tests/home_path_text_test.go", id: "TestTheHomeRowPathIsDrawnAtTheDesignSize" },
+    ],
+    expected: "The path of each mygo project home row is drawn at 11 points in fg3, as the design .ln-path.",
+    levels: ["unit"],
+  },
+  {
     id: "F1290-23-11",
     implementation: [
       { file: "packages/workbench-mygo/src/components_home.go", symbol: "Padding(0, m.homeSearchPadEnd, 0, m.homeSearchPadStart).Radius(m.homeSearchR).FontSize(m.homeSearchText)" },
