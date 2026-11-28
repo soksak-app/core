@@ -4,7 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
-- F1436: The workbench package declares `page-start.js` in `files`, which `index.html` imports, so staging copies it. `packages/workbench/test/package-files.test.mjs` requires every file that a page loads through relative imports to exist and to be declared.
+- F1436: The workbench package declares `page-start.js` in `files`, which `index.html` imports, so staging copies it. `packages/workbench/test/files-list.test.mjs` requires every file that a page loads through relative imports to exist and to be declared.
 
 ## 2026-11-28
 - F1426-7: The batch re-record of the page-wire cases is `scripts/record-page-wire-cases.mjs`: it runs each case's test with `PAGE_WIRE_RECORD` in a pool of six, restores a committed case whose record run fails, and writes a TSV report outside the repository.

@@ -306,7 +306,7 @@ const FEATURE_LINKS = [
       { file: "packages/workbench/package.json", symbol: "\"page-start.js\"," },
     ],
     tests: [
-      { file: "packages/workbench/test/package-files.test.mjs", id: "every workbench file that a page loads through relative imports exists and is declared in files" },
+      { file: "packages/workbench/test/files-list.test.mjs", id: "every file that the start document and the modules of the page import is listed in package.json files" },
     ],
     expected: "The files array of the workbench package declares every file that a page loads through relative imports, so staging copies it.",
     levels: ["unit"],

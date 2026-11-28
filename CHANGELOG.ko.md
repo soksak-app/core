@@ -4,7 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
-- F1436: 워크벤치 패키지는 `index.html`이 import하는 `page-start.js`를 `files`에 선언하므로 stage가 이 파일을 복사한다. `packages/workbench/test/package-files.test.mjs`는 페이지가 상대 import로 도달하는 모든 파일이 존재하고 선언되도록 요구한다.
+- F1436: 워크벤치 패키지는 `index.html`이 import하는 `page-start.js`를 `files`에 선언하므로 stage가 이 파일을 복사한다. `packages/workbench/test/files-list.test.mjs`는 페이지가 상대 import로 도달하는 모든 파일이 존재하고 선언되도록 요구한다.
 
 ## 2026-11-28
 - F1426-7: page-wire case 일괄 재기록은 `scripts/record-page-wire-cases.mjs`다. 각 case의 test를 `PAGE_WIRE_RECORD`로 여섯 개씩 실행하고, 기록이 실패한 커밋된 case를 복원하며, 저장소 밖에 TSV 보고서를 쓴다.
