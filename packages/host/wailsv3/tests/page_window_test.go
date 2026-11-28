@@ -32,6 +32,45 @@ const windowedFirstCallLimit = 20 * time.Second
 // windowedChildEndLimit bounds the wait for the child to end after its input ended.
 const windowedChildEndLimit = 10 * time.Second
 
+// bundledWindowedChild copies the test binary into an application bundle and returns the executable of the bundle. The notification
+// center of the host starts only in a bundled process: outside a bundle the host ends the application with the error
+// "system notifications require the process to run from an application bundle" before the window shows its page.
+func bundledWindowedChild(t *testing.T) string {
+	executable, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	image, err := os.ReadFile(executable)
+	if err != nil {
+		t.Fatal(err)
+	}
+	macos := filepath.Join(t.TempDir(), "windowed-child.app", "Contents", "MacOS")
+	if err := os.MkdirAll(macos, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	program := filepath.Join(macos, "windowed-child")
+	if err := os.WriteFile(program, image, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	const plist = `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleExecutable</key><string>windowed-child</string>
+  <key>CFBundleIdentifier</key><string>app.soksak.test.windowed-child</string>
+  <key>CFBundleName</key><string>windowed-child</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleVersion</key><string>1</string>
+  <key>CFBundleShortVersionString</key><string>1.0</string>
+</dict>
+</plist>
+`
+	if err := os.WriteFile(filepath.Join(macos, "..", "Info.plist"), []byte(plist), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	return program
+}
+
 // TestMain runs the child process of the windowed producer when its helper variable is set, and the tests otherwise.
 func TestMain(m *testing.M) {
 	if os.Getenv(windowedChildHelper) != "" {
@@ -57,6 +96,7 @@ func runWindowedChild() {
 	}
 	frontend := os.Getenv(windowedChildFrontend)
 	host.ExitOnFailure(adapter.Run(os.DirFS(frontend), options))
+	os.Exit(0)
 }
 
 // TestTheWindowedChildWritesTheFirstCallOfThePage starts the child with a disposable configuration directory whose log policy stores
@@ -72,7 +112,7 @@ func TestTheWindowedChildWritesTheFirstCallOfThePage(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(configDir, "settings.json"), []byte(settings), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	child := exec.Command(os.Args[0], "--config-dir", configDir)
+	child := exec.Command(bundledWindowedChild(t), "--config-dir", configDir)
 	child.Env = append(os.Environ(), windowedChildHelper+"=1", windowedChildFrontend+"="+frontend, "HOME="+home)
 	child.Stderr = os.Stderr
 	input, err := child.StdinPipe()
