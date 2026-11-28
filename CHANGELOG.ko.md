@@ -7,6 +7,7 @@
 - F1227-5-2b: mygo 호스트 테스트가 계약 case `settings.secret.host-calls`를 선언하고, host call map이 `secretSet`, `secretGet`, `secretDelete`를 제공하는지 확인한다. `secretGet`을 뺀 Red 실행은 실패했다.
 - F1227-5-2b: Go 호스트와 mygo 어댑터가 `secretSet`, `secretGet`, `secretDelete`를 키체인 저장소에 묶는다. 형식에 맞지 않는 plugin id나 key는 저장소를 부르기 전에 거부한다. Red 테스트는 `secret.go`가 없을 때 컴파일되지 않았다.
 - F1250-3-3-2: 열기 방식과 폰트처럼 core 페이지의 선언된 Select가 웹에서 디자인의 Select다. F1313-4부터 F1313-6은 디자인을 따른다.
+- F1392: wailsv3와 tauriv2 host가 일본어 애플리케이션 메뉴의 계약 case `menu.application.japanese-titles`를 선언한다. 최상위 메뉴 제목과 표시 메뉴의 텍스트 항목을 다룬다.
 - F1394: Go sok 테스트가 계약 case `cli.registry.index-fields`를 선언한다. maker 거부, categories 복사, registry index의 유지되는 updated 날짜를 다룬다.
 - F1396: `documents.capture.sequence-native`, `documents.capture.call-replies-id-then-event`, `settings.secret.keychain-item` 행의 scope 칸이 그 테스트가 뜻하는 host를 적고, 한국어 `settings.secret.host-calls`의 scope는 `all`이어서 host 계약 표가 파싱된다.
 - F1217-9-3-1: registry 명세는 형식 4다. 각 plugin 항목은 `installs`를 가지며, 나열된 version 파일에 GitHub가 보고하는 다운로드 수의 합이다. 이를 읽지 못한 build는 오류로 실패하고 index를 쓰지 않는다.
