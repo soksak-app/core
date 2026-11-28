@@ -55,7 +55,7 @@ const MATRIX = [
     "scripts/check-e2e-host-parity.mjs",
     "scripts/check-exposure.mjs",
     "scripts/check-hosts-same.mjs",
-  ], ["scripts/test/soksak-scripts.test.mjs", "scripts/test/e2e-host-parity.test.mjs", "scripts/test/main-page-apps.test.mjs", "scripts/test/check-hosts-same.test.mjs", "scripts/test/check-exposure.test.mjs", "scripts/test/workbench-copies.test.mjs", "scripts/test/page-wire-producer-parity.test.mjs"], { sharedTests: true }),
+  ], ["scripts/test/soksak-scripts.test.mjs", "scripts/test/e2e-host-parity.test.mjs", "scripts/test/main-page-apps.test.mjs", "scripts/test/check-hosts-same.test.mjs", "scripts/test/check-exposure.test.mjs", "scripts/test/workbench-copies.test.mjs", "scripts/test/page-wire-producer-parity.test.mjs", "scripts/test/page-wire-finish-awaited.test.mjs"], { sharedTests: true }),
   lane("page-wire case recording", "js-ts", ["scripts/record-page-wire-cases.mjs"], ["scripts/test/record-page-wire-cases.test.mjs"]),
   lane("test inventory", "js-ts", ["scripts/check-tests.mjs"], ["scripts/test/check-tests.test.mjs", "scripts/test/check-tests-stand-ins.test.mjs"]),
   lane("platform install", "js-ts", ["scripts/install-platform.mjs"], ["scripts/test/install-platform.test.mjs"]),
@@ -304,12 +304,12 @@ const FEATURE_LINKS = [
   {
     id: "F1467",
     implementation: [
-      { file: "packages/workbench/test/page-wire-finish-awaited.test.mjs", symbol: "const BOUND = /([A-Za-z_$][\\w$]*)" },
+      { file: "scripts/test/page-wire-finish-awaited.test.mjs", symbol: "const BOUND = /([A-Za-z_$][\\w$]*)" },
     ],
     tests: [
-      { file: "packages/workbench/test/page-wire-finish-awaited.test.mjs", id: "a finish that is not awaited is refused" },
-      { file: "packages/workbench/test/page-wire-finish-awaited.test.mjs", id: "the receiver is judged by its binding, whatever its name" },
-      { file: "packages/workbench/test/page-wire-finish-awaited.test.mjs", id: "every page-wire finish in the workbench, plugin-api and script tests is awaited or returned" },
+      { file: "scripts/test/page-wire-finish-awaited.test.mjs", id: "a finish that is not awaited is refused" },
+      { file: "scripts/test/page-wire-finish-awaited.test.mjs", id: "the receiver is judged by its binding, whatever its name" },
+      { file: "scripts/test/page-wire-finish-awaited.test.mjs", id: "every page-wire finish in the workbench, plugin-api and script tests is awaited or returned" },
     ],
     expected: "Every finish of a page wire, whatever the name of its variable, is awaited or returned in the workbench, plugin-api and script tests.",
     levels: ["unit"],
@@ -317,11 +317,11 @@ const FEATURE_LINKS = [
   {
     id: "F1463",
     implementation: [
-      { file: "packages/workbench/test/page-wire-finish-awaited.test.mjs", symbol: "const BOUND = /([A-Za-z_$][\\w$]*)" },
+      { file: "scripts/test/page-wire-finish-awaited.test.mjs", symbol: "const BOUND = /([A-Za-z_$][\\w$]*)" },
     ],
     tests: [
-      { file: "packages/workbench/test/page-wire-finish-awaited.test.mjs", id: "a finish that is not awaited is refused" },
-      { file: "packages/workbench/test/page-wire-finish-awaited.test.mjs", id: "every page-wire finish in the workbench, plugin-api and script tests is awaited or returned" },
+      { file: "scripts/test/page-wire-finish-awaited.test.mjs", id: "a finish that is not awaited is refused" },
+      { file: "scripts/test/page-wire-finish-awaited.test.mjs", id: "every page-wire finish in the workbench, plugin-api and script tests is awaited or returned" },
     ],
     expected: "Every page-wire finish of the workbench tests is awaited or returned, including the finish of a module-level case.",
     levels: ["unit"],

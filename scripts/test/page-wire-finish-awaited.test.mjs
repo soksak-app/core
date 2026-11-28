@@ -1,3 +1,4 @@
+// This repository test scans the test sources of the workbench, of plugin-api and of the scripts for a page-wire finish that is not awaited.
 // The finish of a page wire is async: it waits for the log flush of the page before the case ends, so a call of finish that is not awaited
 // lets the page batch of the flush arrive after the test. This test refuses a finish call that is not awaited or returned.
 // A receiver is a page wire when its name is bound in the same file to openPageWire, selectPageWire or startPage, whatever the name is.
@@ -56,9 +57,9 @@ test("the receiver is judged by its binding, whatever its name", () => {
 });
 
 test("every page-wire finish in the workbench, plugin-api and script tests is awaited or returned", () => {
-  const repo = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
+  const repo = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
   const roots = ["packages/workbench/test", "packages/plugin-api/test", "scripts/test"].map((dir) => join(repo, dir));
-  const self = "packages/workbench/test/page-wire-finish-awaited.test.mjs";
+  const self = "scripts/test/page-wire-finish-awaited.test.mjs";
   const offenders = [];
   let scanned = 0;
   const walk = (dir) => {

@@ -8,6 +8,7 @@
 - F1464: Rust surface test의 macOS 그리기 모듈과 run loop 도우미는 각 test 파일이 아니라 `support/platform/platform.rs`에 선언되어, 운영체제 조건이 platform 디렉터리에 남는다.
 - F1457: The GPUI adapter answers the secret host calls `secret_set`, `secret_get` and `secret_delete` as the Tauri host does, and its runtime maps `secretSet`, `secretGet` and `secretDelete` to them, so `settings.secret.host-calls` holds on gpuikit.
 - F1250-3-19: core 행은 도출된 form이 아니라 선언된 컴포넌트로 분기하며, 디버그 행은 선언된 Toggle의 명령을 실행한다. settings-debug-switch.test.mjs는 선언에서 행을 만든다.
+- F1446-2-6: page-wire finish scan은 `packages/workbench/test`에서 `scripts/test`로 옮겨지며, 저장소 root에서 workbench, plugin-api와 scripts의 test root를 읽는다.
 - F1446-2-5: Wails host의 windowed page-wire producer는 `packages/host/wailsv3/tests`에서 `apps/wailsv3/tests`로 옮겨지고, 자기 application의 staged frontend를 `../src`에서 읽는다. test는 Wails application bootstrap lane에서 claim된다.
 - F1446-2-4: mygo application의 view build가 bundled font를 stage하고, `RegisterBundledFonts`는 font가 없는 frontend에 오류를 반환한다. font 등록 test는 `apps/mygo/tests`로 옮겨졌고, `check-host-debug`가 `copy-frontend-mygo` 뒤에 실행한다.
 - F1446-2-3: Go producer와 Rust replayer의 page-wire call 비교는 `scripts/test/page-wire-producer-parity.test.mjs`가 저장소 수준에서 수행하며, 이는 상대 경로로 Rust replayer를 읽던 Go test `TestPageWireProducersAnswerTheSameCalls`를 대체한다.
