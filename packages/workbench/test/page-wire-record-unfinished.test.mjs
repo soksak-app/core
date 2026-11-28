@@ -10,7 +10,7 @@ import { openPageWire } from "./runtime/page-wire.js";
 
 const EMPTY = (name) => JSON.stringify({ name, description: "An empty case of the recorder test.", replay: true, steps: [] }, null, 2) + "\n";
 
-test("a recording refuses to start while an earlier case is not finished, and names that case", () => {
+test("a recording refuses to start while an earlier case is not finished, and names that case", async () => {
   const directory = mkdtempSync(join(tmpdir(), "page-wire-unfinished-"));
   writeFileSync(join(directory, "left-open.json"), EMPTY("left-open"));
   writeFileSync(join(directory, "recorded.json"), EMPTY("recorded"));
@@ -20,8 +20,8 @@ test("a recording refuses to start while an earlier case is not finished, and na
   try {
     const leftOpen = openPageWire("left-open", url);
     assert.throws(() => openPageWire("recorded", url), /left-open/);
-    leftOpen.finish();
-    assert.doesNotThrow(() => openPageWire("recorded", url).finish());
+    await leftOpen.finish();
+    await assert.doesNotReject(openPageWire("recorded", url).finish());
   } finally {
     if (saved === undefined) delete process.env.PAGE_WIRE_RECORD;
     else process.env.PAGE_WIRE_RECORD = saved;

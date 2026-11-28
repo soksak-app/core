@@ -21,7 +21,7 @@ test("without a modal no element is behind a dialog", async () => {
   const wire = selectPageWire("overlay-none");
   assert.deepEqual([behindDialog(at("out")), behindDialog(null)], [false, false]);
   await orderedCallsAnswered();
-  wire.finish();
+  await wire.finish();
 });
 
 test("an open dialog holds its own elements and stands over every other element and over a surface document", async () => {
@@ -31,7 +31,7 @@ test("an open dialog holds its own elements and stands over every other element 
   overlay.hide();
   assert.equal(behindDialog(at("out")), false);
   await orderedCallsAnswered();
-  wire.finish();
+  await wire.finish();
 });
 
 test("an open picker makes no element inert", async () => {
@@ -40,7 +40,7 @@ test("an open picker makes no element inert", async () => {
   assert.deepEqual([behindDialog(at("item")), behindDialog(at("out")), behindDialog(null)], [false, false, false]);
   overlay.hide();
   await orderedCallsAnswered();
-  wire.finish();
+  await wire.finish();
 });
 
 // A dialog stands over the document of every surface (docs/spec/exposure.md).
@@ -50,5 +50,5 @@ test("a dialog stands over the document of every surface", async () => {
   assert.deepEqual([behindDialog(null, "tab-a"), behindDialog(null)], [true, true]);
   overlay.hide();
   await orderedCallsAnswered();
-  wire.finish();
+  await wire.finish();
 });

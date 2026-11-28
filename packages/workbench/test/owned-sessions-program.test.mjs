@@ -83,5 +83,5 @@ test("session.program refuses an invalid state, an unknown session and another o
   wire.deliverNotice();
   assert.deepEqual(ownedSessionsState().map(({ program }) => program), [{ state: "working" }, null]);
   await flushEvents();
-  wire.finish();
+  await wire.finish();
 });

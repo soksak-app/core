@@ -39,5 +39,5 @@ test("a change before the subscription is applied, and a newer change during the
   await following;
   // deliverNotice does not return the promise of the listener, so the microtasks that end the listener are drained here.
   await new Promise((resolve) => setImmediate(resolve));
-  wire.finish();
+  await wire.finish();
 });

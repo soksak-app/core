@@ -22,7 +22,7 @@ await import('../page-log.js');
 installOperationSink(null);
 const { setLogPolicy } = await import('../log-policy.js');
 await setLogPolicy({});
-start.finish();
+await start.finish();
 
 /**
  * Writes a log policy that no other test leaves, the frame class off, so the default policy that the next settings start writes differs
@@ -31,7 +31,7 @@ start.finish();
 async function writeOtherPolicy() {
   const wire = selectPageWire('settings-policy-frame-off');
   await setLogPolicy({ frame: 'off' });
-  wire.finish();
+  await wire.finish();
 }
 
 /** Ends after the host calls that the page started in one turn were answered, as the notice of the host reaches the listeners in a turn of its own. */
@@ -67,7 +67,7 @@ test('the performance trace flag is a declared boolean defaulting to false', asy
   assert.throws(() => change({ 'diagnostics.performance': 'yes' }, 'common', 'test'),
     /Invalid setting diagnostics.performance/);
   assert.deepEqual(performanceActions(wire), ['off'], 'the page reported the stored switch once');
-  wire.finish();
+  await wire.finish();
 });
 
 test('the log policy is a declared object of levels for the classes, applied when the settings load and when it changes', async () => {
@@ -97,7 +97,7 @@ test('the log policy is a declared object of levels for the classes, applied whe
     assert.throws(() => change({ 'diagnostics.log': bad }, 'common', 'test'), /Invalid setting diagnostics.log/);
   }
   assert.deepEqual(value('diagnostics.log'), { call: 'info' });
-  wire.finish();
+  await wire.finish();
 });
 
 test('a settings file change propagates the effective performance switch', async () => {
@@ -111,7 +111,7 @@ test('a settings file change propagates the effective performance switch', async
   await settled();
   await orderedCallsAnswered();
   assert.deepEqual(performanceActions(wire), ['off', 'on'], 'file changes did not propagate the effective switch');
-  wire.finish();
+  await wire.finish();
 });
 
 test('settings stored in an earlier form are refused with the file that holds them and are not written', async () => {
@@ -128,7 +128,7 @@ test('settings stored in an earlier form are refused with the file that holds th
   assert.deepEqual(settingsWrites(wire), []);
   // A report of the page leaves in a batch of the call log; the case has no call of the log.
   assert.deepEqual(logCalls(wire), []);
-  wire.finish();
+  await wire.finish();
 });
 
 test('stored settings of a plugin that is not loaded are kept and not applied', async () => {
@@ -148,7 +148,7 @@ test('stored settings of a plugin that is not loaded are kept and not applied', 
   // group.tint mixed the group colors of a theme into the fill of a group card, which the tokens of a card now give, so it is no setting of
   // core (docs/spec/groups.md#drawing).
   assert.throws(() => change({ 'group.tint': 40 }, 'common', 'test'), /^Error: Unknown setting: group\.tint$/);
-  wire.finish();
+  await wire.finish();
 });
 
 test('a settings file of the shown project that the host refuses is reported and the applied settings stay', async () => {
@@ -171,7 +171,7 @@ test('a settings file of the shown project that the host refuses is reported and
     await settled();
     assert.deepEqual(reported, [error], 'the refused project settings file was not reported');
     assert.equal(value('gap'), 12, 'the refused file replaced the applied project settings');
-    wire.finish();
+    await wire.finish();
   } finally {
     dom.window.removeEventListener('error', listener);
     for (const [name, original] of Object.entries(before)) {
@@ -191,7 +191,7 @@ test('the start document applies the common and project settings in the current 
   assert.equal(settingProject(), 'prj-a');
   assert.throws(() => beginSettings({ common: { unknownSetting: 1 }, projects: [] }, null), /settings\.json: unknown setting unknownSetting/);
   await orderedCallsAnswered();
-  wire.finish();
+  await wire.finish();
 });
 
 test('stored and changed core setting values must have their declared form', async () => {
@@ -220,7 +220,7 @@ test('stored and changed core setting values must have their declared form', asy
   projects: [] }, null);
   await orderedCallsAnswered();
   assert.deepEqual(settingsWrites(wire), [], 'a refused value was written');
-  wire.finish();
+  await wire.finish();
 });
 
 test('a stored link to a set that does not exist is refused and not written', async () => {
@@ -229,7 +229,7 @@ test('a stored link to a set that does not exist is refused and not written', as
   await assert.rejects(connectSettings(new HostWorkspaceStore(host)), /a right link requires a known set/);
   assert.deepEqual(settingsWrites(wire), []);
   assert.deepEqual(logCalls(wire), []);
-  wire.finish();
+  await wire.finish();
 });
 
 // The host sets the window title bar from textSize of the common settings before the page starts, so the frame scale is global
@@ -243,7 +243,7 @@ test('the frame text factor is global', async () => {
   beginSettings({ common: { textSize: 1.5 }, projects: [{ id: 'prj-a', settings: {} }] }, 'prj-a');
   assert.throws(() => change({ textSize: 2 }, 'project', 'test'), { message: 'textSize is global' });
   await orderedCallsAnswered();
-  wire.finish();
+  await wire.finish();
 });
 
 // A project write of a global key fails with the message of the hosts, `<key> is global` (docs/spec/projects.md#persistence).
@@ -256,7 +256,7 @@ test('a project write of each global key fails with the message of the hosts', a
     assert.throws(() => change({ [key]: value }, 'project', 'test'), { message: `${key} is global` });
   }
   await orderedCallsAnswered();
-  wire.finish();
+  await wire.finish();
 });
 
 // The sidebar sizes are global settings of the declaration, so a project file that holds one is refused (docs/spec/projects.md#persistence).
@@ -285,7 +285,7 @@ test('the memory saver settings are global with their defaults and ranges', asyn
   }
   assert.throws(() => change({ memorySaver: 'on' }, 'common', 'test'), /Invalid setting memorySaver: "on" is not a boolean/);
   await orderedCallsAnswered();
-  wire.finish();
+  await wire.finish();
 });
 
 test('a change of the settings names its actor and its keys, and its identifiers go with the write', async () => {
@@ -322,7 +322,7 @@ test('a change of the settings names its actor and its keys, and its identifiers
     assert.throws(() => change({ gap: 10 }, 'common', ''), /set requires the actor that changes the settings/);
     assert.equal(operations().length, 1, 'a refused change started an operation');
     assert.throws(() => reset(['gap']), /set requires the actor/);
-    wire.finish();
+    await wire.finish();
   } finally {
     installOperationSink(null);
   }
@@ -352,7 +352,7 @@ test('the debug switch sets the trace and every class to trace, and off restores
   await change({ 'diagnostics.performance': true, 'diagnostics.log': { call: 'trace' } }, 'common', 'test');
   await orderedCallsAnswered();
   assert.equal(debugOn(), false);
-  wire.finish();
+  await wire.finish();
 });
 
 test('a change of the store is read through the read of that change', async () => {
@@ -371,5 +371,5 @@ test('a change of the store is read through the read of that change', async () =
   await orderedCallsAnswered();
   assert.equal(wire.calls.filter(isSnapshot).length - before, 1, 'the settings read the store once more for the change, besides the shared read of the change');
   assert.equal(value('gap'), 9);
-  wire.finish();
+  await wire.finish();
 });

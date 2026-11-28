@@ -25,5 +25,5 @@ test("the filter asks the host for the newest page again with the members of the
   } finally {
     await close();
   }
-  wire.finish();
+  await wire.finish();
 });

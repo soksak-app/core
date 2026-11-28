@@ -45,7 +45,7 @@ test("the stop of a view shows its reason on the card and the reopened card clea
     setSurfaceStatus(status, "probe-surface", { phase: "loading" });
     assert.equal(indicator.dataset.error, undefined, "showing the card again clears the error");
     assert.equal(indicator.textContent, "불러오는 중");
-    wire.finish();
+    await wire.finish();
   } finally {
     dom.window.close();
   }

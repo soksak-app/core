@@ -117,5 +117,5 @@ test("a sidecar send of a view waits for a failed place that leaves the view out
   assert.equal(h.modules.mountedSurface(id), null);
   assert.deepEqual(sends(), ["input"], "a send reached the sidecar after the place ended its sessions");
   await h.close();
-  wire.finish();
+  await wire.finish();
 });

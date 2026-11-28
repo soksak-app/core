@@ -101,5 +101,5 @@ test("a mount of a view waits for a pending dispose of the same tab and creates 
   assert.equal(h.slot.querySelectorAll(`[data-surface="${id}"]`).length, 1);
   await h.modules.disposeSurface(id);
   await h.close();
-  wire.finish();
+  await wire.finish();
 });

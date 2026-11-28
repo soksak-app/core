@@ -36,5 +36,5 @@ test("mounting a view whose stored origin is refused leaves the view out and doe
     await disposeSurface(surfaceId);
     dom.window.close();
   }
-  wire.finish();
+  await wire.finish();
 });

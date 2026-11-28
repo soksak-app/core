@@ -21,7 +21,7 @@ test("the theme of the views carries the card background of the theme as --card"
     assert.deepEqual(sent.map(({ scheme, tokens }) => ({ scheme, card: tokens["--card"] })),
       [{ scheme: defaults.mode, card: theme[defaults.mode].card }], "the theme of the views does not carry the card background");
     assert.equal(Object.hasOwn(sent[0], "surfaces"), false, "the theme of the views carries tokens of single surfaces");
-    wire.finish();
+    await wire.finish();
   } finally {
     dom.window.close();
     delete globalThis.document;

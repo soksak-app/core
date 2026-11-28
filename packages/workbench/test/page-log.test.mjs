@@ -27,7 +27,7 @@ test("a failure is the event workbench.record.error with the place and the text,
   assert.equal(event.level, "error");
   assert.deepEqual(event.fields, { where: "surface probe mount failed", text: "x" });
   assert.ok(Number.isInteger(event.ts_us) && event.ts_us > 1.7e15);
-  wire.finish();
+  await wire.finish();
 });
 
 test("a line without a place has the place workbench, an observation is the event workbench.record.info, and the order is kept", async () => {
@@ -41,7 +41,7 @@ test("a line without a place has the place workbench, an observation is the even
     ["workbench.record.info", "workbench", "third"],
   ]);
   assert.equal(wire.calls.filter(({ name }) => name === "log").length, 1, "the records of one turn travel in one call");
-  wire.finish();
+  await wire.finish();
 });
 
 test("a relay that fails is reported on the console with the number of records, and the next record is still relayed", async () => {
@@ -57,7 +57,7 @@ test("a relay that fails is reported on the console with the number of records, 
   }
   assert.deepEqual(errors, ["page event batch of 1 events failed: host closed"]);
   assert.equal(events().at(-1).fields.text, "kept");
-  wire.finish();
+  await wire.finish();
 });
 
 const { captureConsole, emitEvent } = await import("../page-log.js");
@@ -72,7 +72,7 @@ test("emitEvent queues an event of a plugin with its level, name and fields in t
     ["warn", "plugin.fixture.slow", { us: 9 }],
   ]);
   assert.equal(wire.calls.filter(({ name }) => name === "log").length, 1);
-  wire.finish();
+  await wire.finish();
 });
 
 // A console is the output of code that does not use the entrance of the records: console.error is stored at the level warn, so
@@ -98,7 +98,7 @@ test("captureConsole records what the page writes to its console and keeps the c
     ["info", "workbench.console.log", "plain"],
     ["debug", "workbench.console.debug", "undefined null d"],
   ]);
-  wire.finish();
+  await wire.finish();
 });
 
 test("a failed relay is reported on the original console and does not become a console event again", async () => {
@@ -120,7 +120,7 @@ test("a failed relay is reported on the original console and does not become a c
   assert.equal(events().some((event) => event.event === "workbench.console.error"), false);
   assert.deepEqual(events().filter(({ event }) => event === "workbench.log.dropped").map(({ fields }) => fields.count), [1], "the refused batch is counted once");
   assert.ok(reported.some((line) => line.includes("page event batch of 1 events failed: host closed")));
-  wire.finish();
+  await wire.finish();
 });
 
 test("every host call is the event workbench.call with its name, arguments, duration and outcome, except the calls of the log itself and the queries of the debug timeline", async () => {
@@ -145,7 +145,7 @@ test("every host call is the event workbench.call with its name, arguments, dura
     ["debug", "big", JSON.stringify([{ text: "x".repeat(5000) }]).slice(0, 1024), true, undefined, true],
   ]);
   for (const { fields } of seen) assert.ok(Number.isInteger(fields.micros) && fields.micros >= 0);
-  wire.finish();
+  await wire.finish();
 });
 
 test("a host call that the policy does not store is not built into an event, and the page reports the count as workbench.log.gated", async () => {
@@ -175,7 +175,7 @@ test("a host call that the policy does not store is not built into an event, and
   } finally {
     logGate.set({ lifecycle: "trace", input: "trace", call: "trace", io: "trace", frame: "trace" });
   }
-  wire.finish();
+  await wire.finish();
 });
 
 test("the start of a document of the workbench is the event workbench.start with the origin of the document clock and its address", async () => {
@@ -186,7 +186,7 @@ test("the start of a document of the workbench is the event workbench.start with
   assert.deepEqual(events().map((event) => [event.level, event.event, event.fields]), [
     ["info", "workbench.start", { started_at: 1791500000000.5, url: "app://workbench/index.html?window=w1" }],
   ]);
-  wire.finish();
+  await wire.finish();
 });
 
 test("the text of a console call is cut at 8192 bytes while it is serialized, and the event says truncated", async () => {
@@ -211,7 +211,7 @@ test("the text of a console call is cut at 8192 bytes while it is serialized, an
   assert.ok(Buffer.byteLength(structure.text) <= 8192, `${Buffer.byteLength(structure.text)} bytes`);
   assert.ok(reads.count < 8192, `${reads.count} elements were read`);
   assert.deepEqual(short, { text: "short" });
-  wire.finish();
+  await wire.finish();
 });
 
 test("a console argument that JSON cannot serialize is recorded as a marker with its reason, not as [object Object]", async () => {
@@ -224,7 +224,7 @@ test("a console argument that JSON cannot serialize is recorded as a marker with
   await flushEvents();
   // The reason is the message of the TypeError that the bounded serializer throws for a cycle.
   assert.deepEqual(events().map((event) => event.fields.text), ['state {"unserializable":"Converting circular structure to JSON"}']);
-  wire.finish();
+  await wire.finish();
 });
 
 test("eventAdmits judges an event as the writers do: the events that pass every gate are admitted under a closed policy", async () => {
@@ -239,5 +239,5 @@ test("eventAdmits judges an event as the writers do: the events that pass every 
   } finally {
     logGate.set({ lifecycle: "trace", input: "trace", call: "trace", io: "trace", frame: "trace" });
   }
-  wire.finish();
+  await wire.finish();
 });

@@ -33,5 +33,5 @@ test("a decided call goes out while an earlier ordered call has no answer, and a
   await orderedCallsAnswered();
   assert.deepEqual(wire.calls.map((call) => call.name), ["overlayShow", "surfaceFocus", "surfaceFocus"]);
   assert.deepEqual(wire.calls[2].payload, { surface: "tab-b" }, "the ordered call names the tab-b surface");
-  wire.finish();
+  await wire.finish();
 });

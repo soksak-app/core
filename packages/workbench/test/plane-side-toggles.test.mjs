@@ -89,7 +89,7 @@ test("a draw keeps the pressed card header fold control in the document", { time
     await new Promise((resolve) => setImmediate(resolve));
     await flushEvents();
     assert.deepEqual(wire.calls.flatMap(({ name, payload }) => recordsOf(name, payload).map(shownRecord)), [], "the plane reported an error");
-    wire.finish();
+    await wire.finish();
   } finally {
     delete globalThis.devicePixelRatio;
     dom.window.close();

@@ -18,5 +18,5 @@ test("the view holds at most 2000 rows and refuses an older page beyond them wit
   } finally {
     await close();
   }
-  wire.finish();
+  await wire.finish();
 });

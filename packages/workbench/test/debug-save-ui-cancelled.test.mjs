@@ -14,5 +14,5 @@ test("a cancelled save panel ends the operation without a progress bar", { timeo
   } finally {
     await close();
   }
-  wire.finish();
+  await wire.finish();
 });

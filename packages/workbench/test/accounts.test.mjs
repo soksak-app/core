@@ -98,7 +98,7 @@ test("showing a page runs status for each account in turn, a failure keeps the s
   ]);
   accounts.show([]);
   assert.equal(accounts.status(), null);
-  wire.finish();
+  await wire.finish();
 });
 
 test("an add refuses an identifier that a home holds, appends an entered identifier, and a remove removes the record and the home", { timeout: 5000 }, async () => {
@@ -116,7 +116,7 @@ test("an add refuses an identifier that a home holds, appends an entered identif
   assert.equal(await accounts.remove({ plugin: "agents", id: "personal" }), null);
   assert.deepEqual(stored(), []);
   assert.deepEqual(accounts.list("agents"), []);
-  wire.finish();
+  await wire.finish();
 });
 
 test("a remove runs the logout of the account before it removes the record and the home, and a failed logout keeps both", { timeout: 5000 }, async () => {
@@ -125,7 +125,7 @@ test("a remove runs the logout of the account before it removes the record and t
   await assert.rejects(accounts.remove({ plugin: "agents", id: "work" }), /^Error: account work: account-logout exited with 1: logout refused$/);
   assert.deepEqual(stored(), [{ id: "work", kind: "claude" }], "a failed logout removed the record");
   assert.deepEqual(accounts.list("agents").map((item) => item.id), ["work"]);
-  wire.finish();
+  await wire.finish();
 });
 
 test("a login reports running until it ends, a cancel ends it, and a login and a logout read the status after them", { timeout: 5000 }, async () => {
@@ -151,7 +151,7 @@ test("a login reports running until it ends, a cancel ends it, and a login and a
   assert.equal(await accounts.logout({ plugin: "agents", id: "work" }), null);
   await settled();
   assert.equal(accounts.list("agents")[0].login, false);
-  wire.finish();
+  await wire.finish();
 });
 
 test("a login that exits with another status reads the status after its exit and still shows its failure", { timeout: 5000 }, async () => {
@@ -161,7 +161,7 @@ test("a login that exits with another status reads the status after its exit and
   await settled();
   assert.equal(accounts.list("agents")[0].running, false);
   assert.equal(accounts.list("agents")[0].login, true, "the status after the exit was not read");
-  wire.finish();
+  await wire.finish();
 });
 
 test("the commands refuse what the contract refuses before any host call", { timeout: 5000 }, async () => {
@@ -194,5 +194,5 @@ test("the commands refuse what the contract refuses before any host call", { tim
     assert.throws(() => accounts.list("agents"), new Error(`plugin agents data accounts: ${reason}`));
   }
   assert.equal(wire.calls.length, 0);
-  wire.finish();
+  await wire.finish();
 });

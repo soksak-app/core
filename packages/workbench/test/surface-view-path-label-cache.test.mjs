@@ -97,5 +97,5 @@ test("a title report of a declaring view writes the label cache, and a removed t
   await h.modules.disposeSurface(id);
   await store.flush();
   await h.close();
-  wire.finish();
+  await wire.finish();
 });

@@ -9,5 +9,5 @@ test("a page without the list of the rejected files is refused", async () => {
   } finally {
     await close();
   }
-  wire.finish();
+  await wire.finish();
 });

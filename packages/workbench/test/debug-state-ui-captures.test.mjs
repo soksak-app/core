@@ -17,5 +17,5 @@ test("debug status exposes exact host-owned captures while fixture input changes
   } finally {
     await close();
   }
-  wire.finish();
+  await wire.finish();
 });

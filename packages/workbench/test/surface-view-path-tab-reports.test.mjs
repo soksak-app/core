@@ -98,5 +98,5 @@ test("the tab reports of a view set its title, its modified mark and its error",
   assert.equal(reports.tabError(id), "disk full");
   await h.modules.disposeSurface(id);
   await h.close();
-  wire.finish();
+  await wire.finish();
 });

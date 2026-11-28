@@ -40,7 +40,7 @@ async function verifyThirds(wire, { card = CARD, inset = INSET, grid = 3, slot =
     return { v7c: rows.find((item) => item.name.startsWith("V7c ")), v7b: rows.find((item) => item.name.startsWith("V7b ")) };
   } finally {
     page.reset();
-    wire.finish();
+    await wire.finish();
   }
 }
 

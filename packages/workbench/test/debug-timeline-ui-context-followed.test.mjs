@@ -15,5 +15,5 @@ test("a row that a context query brought in and that following reads again stops
   } finally {
     await close();
   }
-  wire.finish();
+  await wire.finish();
 });

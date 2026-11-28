@@ -22,7 +22,7 @@ await import("../surface-modules.js");
 setSurfaceTextSize(() => 1);
 recordWorkbenchStart({ href: "http://localhost/" }, 0);
 await flushEvents();
-startWire.finish();
+await startWire.finish();
 
 /** The events that the page sent in the batches of its wire. */
 const batchEvents = (wire) => wire.calls
@@ -143,7 +143,7 @@ test("a remount waiting for dispose is visible to composition waits", { timeout:
     await disposeSurface(id);
     dom.window.close();
   }
-  wire.finish();
+  await wire.finish();
 });
 
 test("a mount failure before registration reaches composition wait and releases its host", { timeout: 5000 }, async () => {
@@ -193,7 +193,7 @@ test("a mount failure before registration reaches composition wait and releases 
     await disposeSurface(id);
     dom.window.close();
   }
-  wire.finish();
+  await wire.finish();
 });
 
 test("same-slot and moved-slot mounts preserve the entry while authorization is pending", { timeout: 5000 }, async () => {
@@ -234,7 +234,7 @@ test("same-slot and moved-slot mounts preserve the entry while authorization is 
     await disposeSurface(id);
     dom.window.close();
   }
-  wire.finish();
+  await wire.finish();
 });
 
 test("disposing a mount releases resolved listeners before pending registration settles", { timeout: 5000 }, async () => {
@@ -294,7 +294,7 @@ test("disposing a mount releases resolved listeners before pending registration 
     globalThis.dispatchEvent = originalDispatchEvent;
     dom.window.close();
   }
-  wire.finish();
+  await wire.finish();
 });
 
 test("a rejected view listener registration releases successful listeners and rejects the mount", { timeout: 5000 }, async () => {
@@ -336,7 +336,7 @@ test("a rejected view listener registration releases successful listeners and re
     await disposeSurface(id);
     dom.window.close();
   }
-  wire.finish();
+  await wire.finish();
 });
 
 
@@ -377,7 +377,7 @@ test("a listener failure before readiness reports an error and releases the view
     await disposeSurface(id);
     dom.window.close();
   }
-  wire.finish();
+  await wire.finish();
 });
 
 test("disposing a surface ends its already-waiting composition declaration", { timeout: 5000 }, async () => {
@@ -424,7 +424,7 @@ test("disposing a surface ends its already-waiting composition declaration", { t
     await disposeSurface(id);
     dom.window.close();
   }
-  wire.finish();
+  await wire.finish();
 });
 
 test("a drawn wait records a listener failure before the native view is declared", { timeout: 5000 }, async () => {
@@ -493,7 +493,7 @@ test("a drawn wait records a listener failure before the native view is declared
     await disposeSurface(id);
     dom.window.close();
   }
-  wire.finish();
+  await wire.finish();
 });
 
 test("removing a pre-readiness listener failure from the desired plane clears its retained failure", { timeout: 5000 }, async () => {
@@ -534,7 +534,7 @@ test("removing a pre-readiness listener failure from the desired plane clears it
     await disposeSurface(id);
     dom.window.close();
   }
-  wire.finish();
+  await wire.finish();
 });
 
 test("a disposed pending listener setup cannot replace a newer attempt", { timeout: 5000 }, async () => {
@@ -596,7 +596,7 @@ test("a disposed pending listener setup cannot replace a newer attempt", { timeo
     await disposeSurface(id);
     dom.window.close();
   }
-  wire.finish();
+  await wire.finish();
 });
 
 test("a disposing surface leaves the tabs with attached regions before its exposure disposal ends", { timeout: 5000 }, async () => {
@@ -633,5 +633,5 @@ test("a disposing surface leaves the tabs with attached regions before its expos
     await disposeSurface(id);
     dom.window.close();
   }
-  wire.finish();
+  await wire.finish();
 });

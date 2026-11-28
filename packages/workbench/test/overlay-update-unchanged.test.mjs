@@ -38,5 +38,5 @@ test("an update of the copy that the host received sends nothing, and an update 
   overlay.hide(menu);
   await settled();
   assert.deepEqual(names(), ["overlayShow", "overlayUpdate", "overlayHide"]);
-  wire.finish();
+  await wire.finish();
 });

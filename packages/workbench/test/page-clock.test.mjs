@@ -26,5 +26,5 @@ test("the main page states its clock once for the events of its records and of i
   assert.equal(clocks.length, 1, `the page stated its clock ${clocks.length} times: ${JSON.stringify(events.map((event) => event.event))}`);
   assert.deepEqual(events.filter((event) => event.event !== "workbench.log.clock").map((event) => event.event),
     ["workbench.start", "workbench.trace.surface.mount"], "the records and the trace leave in the order the page queued them");
-  wire.finish();
+  await wire.finish();
 });

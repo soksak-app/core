@@ -40,7 +40,7 @@ test("the status names the running version, the candidate with its release page 
     incompatible: [],
   });
   assert.equal(changes, 1);
-  wire.finish();
+  await wire.finish();
 });
 
 test("a state that cannot be read is the error of the status and leaves no candidate", async () => {
@@ -48,7 +48,7 @@ test("a state that cannot be read is the error of the status and leaves no candi
   const update = createAppUpdate({ host, changed: () => {} });
   await update.refresh();
   assert.deepEqual(update.status(), { version: null, available: null, operation: null, error: "registry: unreachable", incompatible: [] });
-  wire.finish();
+  await wire.finish();
 });
 
 test("updating stages the candidate, then applies the staged bundle, and reports each step", async () => {
@@ -62,7 +62,7 @@ test("updating stages the candidate, then applies the staged bundle, and reports
     ["appUpdateApply", { bundle: "/config/updates/0.0.9/soksak.app" }],
   ]);
   assert.deepEqual(steps, [null, "staging", "applying"]);
-  wire.finish();
+  await wire.finish();
 });
 
 test("a failed step is the error of the operation and stops the update", async () => {
@@ -72,7 +72,7 @@ test("a failed step is the error of the operation and stops the update", async (
   await assert.rejects(update.update(), /sha256 differs/);
   assert.deepEqual(update.status().operation, { state: "failed", version: "0.0.9", error: "application update: sha256 differs" });
   assert.equal(sent().some(([name]) => name === "appUpdateApply"), false);
-  wire.finish();
+  await wire.finish();
 });
 
 test("updating without a candidate fails before any host call", async () => {
@@ -81,7 +81,7 @@ test("updating without a candidate fails before any host call", async () => {
   await update.refresh();
   await assert.rejects(update.update(), /no application update is available/);
   assert.equal(wire.calls.length, 1);
-  wire.finish();
+  await wire.finish();
 });
 
 test("opening the release page asks the host to open the page of the candidate and fails without one", async () => {
@@ -93,7 +93,7 @@ test("opening the release page asks the host to open the page of the candidate a
   const other = createAppUpdate({ host, changed: () => {} });
   await other.refresh();
   await assert.rejects(other.openRelease(), /no release page/);
-  wire.finish();
+  await wire.finish();
 });
 
 /** A plugin state whose index lists plugin versions with their `engines.soksak` ranges. */
@@ -120,7 +120,7 @@ test("a plugin whose range does not contain the candidate is listed with its new
     { id: "notes", installed: "1.0.0", range: "0.0.8", compatible: null },
     { id: "tty", installed: "0.2.0", range: "0.0.8", compatible: "0.3.0" },
   ]);
-  wire.finish();
+  await wire.finish();
 });
 
 test("without a candidate or a plugin state no plugin is incompatible", async () => {
@@ -130,7 +130,7 @@ test("without a candidate or a plugin state no plugin is incompatible", async ()
   const unread = createAppUpdate({ host, changed: () => {}, plugins: () => null });
   await unread.refresh();
   assert.deepEqual(unread.status().incompatible, []);
-  wire.finish();
+  await wire.finish();
 });
 
 test("the release page of a command that carries the cids of its cause opens it with those cids", async () => {
@@ -139,7 +139,7 @@ test("the release page of a command that carries the cids of its cause opens it 
   await update.refresh();
   await update.openRelease({ cids: ["p1700000000000.6"] });
   assert.deepEqual(wire.calls.at(-1), { name: "linkOpen", payload: { url: "https://github.com/soksak-app/core/releases/tag/v0.0.9" }, cids: ["p1700000000000.6"] });
-  wire.finish();
+  await wire.finish();
 });
 
 test("an update state read that ended after a newer read does not replace its state", async () => {
@@ -152,7 +152,7 @@ test("an update state read that ended after a newer read does not replace its st
   wire.release();
   await older;
   assert.equal(update.status().available?.version, "0.0.9", "the older read replaced the state of the newer read");
-  wire.finish();
+  await wire.finish();
 });
 
 test("a read that finds what the page holds calls no listener, and a read that finds a change calls it once", async () => {
@@ -164,5 +164,5 @@ test("a read that finds what the page holds calls no listener, and a read that f
   assert.equal(await counted(), 1, "another state");
   assert.equal(await counted(), 1, "a failed read");
   assert.equal(await counted(), 0, "the same failure");
-  wire.finish();
+  await wire.finish();
 });

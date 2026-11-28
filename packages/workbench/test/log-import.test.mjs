@@ -11,8 +11,8 @@ const { flushEvents, recordWorkbenchStart } = await import("../page-log.js");
 recordWorkbenchStart({ href: "http://soksak.test/index.html" }, 0);
 await flushEvents();
 
-test("the first flush reads the clock of the host and sends the clock statement and the start event in one log batch", () => {
+test("the first flush reads the clock of the host and sends the clock statement and the start event in one log batch", async () => {
   const batches = wire.calls.filter(({ name, payload }) => name === "log" && payload.action === "batch");
   assert.deepEqual(batches.flatMap(({ payload }) => payload.events.map((event) => event.event)), ["workbench.log.clock", "workbench.start"]);
-  wire.finish();
+  await wire.finish();
 });

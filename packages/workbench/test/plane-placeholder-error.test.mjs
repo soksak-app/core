@@ -95,7 +95,7 @@ test("a placeholder whose install state cannot be read is an error shown once, a
     dom.window.close();
     await new Promise((resolve) => setImmediate(resolve));
     await flushEvents();
-    wire.finish();
+    await wire.finish();
   } finally {
     dom.window.close();
   }

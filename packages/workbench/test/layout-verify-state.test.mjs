@@ -63,7 +63,7 @@ test("a presentation after a failed presentation ends the failure of the page la
   assert.equal(page.failure(), null, "a later presentation must end the failure of the page layout");
   await drained();
   await flushEvents();
-  wire.finish();
+  await wire.finish();
 });
 
 test("a presentation after a failed presentation withdraws the toast of that failure", async () => {
@@ -80,7 +80,7 @@ test("a presentation after a failed presentation withdraws the toast of that fai
   await drained();
   assert.equal(toastText(), null, "the toast keeps the failure of a layout that recovered");
   await flushEvents();
-  wire.finish();
+  await wire.finish();
 });
 
 test("a presentation after a failed presentation leaves another error toast", async () => {
@@ -99,7 +99,7 @@ test("a presentation after a failed presentation leaves another error toast", as
   assert.equal(toastText(), "another failure");
   assert.equal(errorToasts(document).dismiss(toastText()), true);
   await flushEvents();
-  wire.finish();
+  await wire.finish();
 });
 
 test("while a surface has not presented, the presentation of another render leaves the failure, and the presentation of that surface withdraws it", async () => {
@@ -119,7 +119,7 @@ test("while a surface has not presented, the presentation of another render leav
   await drained();
   assert.equal(toastText(), null, "the surface presented and the toast kept the failure");
   await flushEvents();
-  wire.finish();
+  await wire.finish();
 });
 
 // A wait that ends without the presentation asks nothing again by itself: the next presented render asks again.
@@ -141,7 +141,7 @@ test("a wait for the surfaces that fails leaves the failure, and the next presen
   assert.equal(waits(), 2);
   assert.equal(toastText(), null);
   await flushEvents();
-  wire.finish();
+  await wire.finish();
 });
 
 test("a layout that fails during the wait keeps its failure", async () => {
@@ -159,7 +159,7 @@ test("a layout that fails during the wait keeps its failure", async () => {
   assert.equal(errorToasts(document).dismiss(toastText()), true);
   errorToasts(document).withdraw("layout");
   await flushEvents();
-  wire.finish();
+  await wire.finish();
 });
 
 test("a failure that repeats keeps its toast", async () => {
@@ -174,7 +174,7 @@ test("a failure that repeats keeps its toast", async () => {
   assert.equal(errorToasts(document).dismiss(toastText()), true);
   errorToasts(document).withdraw("layout");
   await flushEvents();
-  wire.finish();
+  await wire.finish();
 });
 
 test("an error of another source with the text of the failure keeps its toast", async () => {
@@ -191,7 +191,7 @@ test("an error of another source with the text of the failure keeps its toast", 
   assert.equal(errorToasts(document).dismiss(toastText()), true);
   errorToasts(document).withdraw("activity fixture");
   await flushEvents();
-  wire.finish();
+  await wire.finish();
 });
 
 test("with no plane shown, a cleared failure leaves no failed row in the verification rows", async () => {
@@ -209,7 +209,7 @@ test("with no plane shown, a cleared failure leaves no failed row in the verific
   const rows = verificationRows({ drawn: false, rows: () => { throw new Error("rows must not be read without a plane"); }, failure: page.failure() });
   assert.deepEqual(rows, [], "a state without a plane must report no rows after the failure is cleared");
   await flushEvents();
-  wire.finish();
+  await wire.finish();
 });
 
 test("with no plane shown, a failure that is still current is the only row", async () => {
@@ -222,7 +222,7 @@ test("with no plane shown, a failure that is still current is the only row", asy
   assert.deepEqual(rows, [{ name: "Surface presentation", ok: false, note: TIMEOUT }],
     "a current layout failure must be reported even when no plane is shown");
   await flushEvents();
-  wire.finish();
+  await wire.finish();
 });
 
 test("with a plane shown, the verification rows and the current failure are reported", () => {

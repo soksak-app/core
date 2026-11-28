@@ -9,19 +9,19 @@ test("a settings write without a project identifier writes the common settings a
   const wire = selectPageWire("workspace-settings-common");
   const store = new HostWorkspaceStore(host);
   await store.settings(undefined, { gap: 8, radius: undefined }, ["p1.9"]);
-  wire.finish();
+  await wire.finish();
 });
 
 test("a settings write for a project the registry does not hold is refused with the unknown project error", async () => {
   const wire = selectPageWire("workspace-settings-unknown-project");
   const store = new HostWorkspaceStore(host);
   await assert.rejects(store.settings("prj", { gap: 8, radius: undefined }, ["p1.9"]), /unknown project: prj/);
-  wire.finish();
+  await wire.finish();
 });
 
 test("the snapshot answers the common settings, the projects and the open identifiers", async () => {
   const wire = selectPageWire("workspace-snapshot");
   const store = new HostWorkspaceStore(host);
   assert.deepEqual(await store.snapshot(), { common: {}, pluginData: {}, projects: [], open: [] });
-  wire.finish();
+  await wire.finish();
 });

@@ -48,13 +48,13 @@ test("a module that fails to load is written with its address", (t) => {
   assert.deepEqual(lines, ["start: cannot load http://127.0.0.1/missing.js"]);
 });
 
-test("nothing is written after the page has drawn its first screen", (t) => {
+test("nothing is written after the page has drawn its first screen", async (t) => {
   const { target, lines, start } = fixture(t);
-  start.finish();
+  await start.finish();
   error(target, "late", "/a.js", 1);
   rejection(target, "late");
   assert.deepEqual(lines, [], "a handler of the start remains");
-  start.finish();
+  await start.finish();
 });
 
 test("the first module of the start document installs the handler", () => {

@@ -98,5 +98,5 @@ test("a host tick that reports a step it could not pace rejects the page drag", 
   const { error } = await drag;
   assert.equal(error?.message, "the window is on no display with a refresh rate");
   await flushEvents();
-  wire.finish();
+  await wire.finish();
 });

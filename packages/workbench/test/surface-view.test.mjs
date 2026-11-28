@@ -31,7 +31,7 @@ logGate.set({ ...ERRORS_ONLY, lifecycle: "info" });
 recordWorkbenchStart(new URL("http://localhost/"), performance.timeOrigin);
 await flushEvents();
 logGate.set(ERRORS_ONLY);
-wire.finish();
+await wire.finish();
 
 function seedViewSource(plugin, surface, generation = 1) {
   seedSourceOrigins({ floor: generation, views: { [surface]: generation } });
@@ -60,7 +60,7 @@ const replies = () => callsNamed("viewReply").map(({ payload }) => payload);
 /** Ends a test: the flush reports the events that the closed gate refused, and the case must have been played to its end. */
 async function end() {
   await flushEvents();
-  wire.finish();
+  await wire.finish();
 }
 
 test("a queued view call from a retired source generation does not reach the replacement command layer", { timeout: 5000 }, async () => {
@@ -1368,5 +1368,5 @@ test("the start values of a view carry the process that the setting viewProcess 
     set({ viewProcess: "plugin" }, "common", "test fixture");
   }
   assert.equal(viewStartValues({ surfaceId: "tab-of-process", declarations: {}, diagnostics: null }, null).process, "plugin");
-  wire.finish();
+  await wire.finish();
 });

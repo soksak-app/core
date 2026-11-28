@@ -16,5 +16,5 @@ test("a file that the query rejected is shown through the error display beside t
   } finally {
     await close();
   }
-  wire.finish();
+  await wire.finish();
 });

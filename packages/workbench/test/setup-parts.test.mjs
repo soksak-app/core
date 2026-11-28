@@ -44,7 +44,7 @@ test("showing the group reads the parts, window-active and setup-changed read th
   wire.deliverNotice();
   await settled();
   assert.equal(wire.calls.length, 3, "a window-active or setup-changed of a hidden group read the parts");
-  wire.finish();
+  await wire.finish();
 });
 
 test("an install runs setupInstall with the kinds, reports them as running, refuses a second install, and keeps the parts after a failure", { timeout: 5000 }, async () => {
@@ -64,7 +64,7 @@ test("an install runs setupInstall with the kinds, reports them as running, refu
   assert.equal(parts.status().running, null);
   assert.deepEqual(shown, ["setup: another setup operation is running",
     "setup: the first sok on PATH, /usr/local/bin/sok, is not the sok of an application bundle"]);
-  wire.finish();
+  await wire.finish();
 });
 
 test("core.setup.install takes a non-empty list of skill and mcp without repetition, and a window without a host has no setup operations", { timeout: 5000 }, async () => {

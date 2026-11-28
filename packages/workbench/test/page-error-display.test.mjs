@@ -46,7 +46,7 @@ test("the errors of the workbench show as toasts and each closes on its own", as
   assert.equal(dismiss("first failure"), false, "a closed toast is not open");
   assert.equal(dismiss("second failure"), true);
   await flushEvents();
-  wire.finish();
+  await wire.finish();
 });
 
 test("an error event without a source location writes no location detail", () => {

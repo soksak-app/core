@@ -21,5 +21,5 @@ test("visibilitychange sends the counts that the closed gate holds in a batch of
   const events = wire.calls.filter((call) => call.name === "log" && call.payload?.action === "batch").flatMap((call) => call.payload.events);
   assert.ok(events.some((event) => event.event === "workbench.log.gated"),
     `the visibility change sent no count of the closed gate; the batches hold ${JSON.stringify(events.map((event) => event.event))}`);
-  wire.finish();
+  await wire.finish();
 });

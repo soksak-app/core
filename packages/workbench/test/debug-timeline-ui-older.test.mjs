@@ -27,5 +27,5 @@ test("a log of more rows than a page opens as one page and the older pages come 
   } finally {
     await close();
   }
-  wire.finish();
+  await wire.finish();
 });

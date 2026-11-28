@@ -31,7 +31,7 @@ test("a start of the page reports the stored switch to the host even when it is 
   await reportTraceAtStart(false);
   assert.deepEqual(switchStart.calls.filter((call) => call.name === "performance"), [{ name: "performance", payload: { action: "off" } }],
     "the start of the page reports the stored off to the host");
-  switchStart.finish();
+  await switchStart.finish();
 });
 
 test("disabled page tracing does not format or relay a focus event", async () => {
@@ -41,7 +41,7 @@ test("disabled page tracing does not format or relay a focus event", async () =>
   await flushEvents();
   assert.equal(wire.calls.length, 0, "disabled tracing sent a host call");
   assert.equal(formatted, 0, "disabled tracing formatted a focus event");
-  wire.finish();
+  await wire.finish();
 });
 
 test("a layout phase uses the frame gate while the performance trace is off", async () => {
@@ -57,7 +57,7 @@ test("a layout phase uses the frame gate while the performance trace is off", as
     "the frame-gated layout phase is recorded while performance tracing is off");
     assert.equal(events.some(({ event }) => event === "workbench.trace.focus"), false,
       "call-class tracing remains off while the performance trace is off");
-    wire.finish();
+    await wire.finish();
   } finally {
     logGate.set(everyClassAtTrace);
   }
@@ -74,7 +74,7 @@ test("a closed frame gate does not format or relay a layout phase", async () => 
     assert.equal(events.some(({ event }) => event === "workbench.trace.layout"), false,
       "a closed frame gate stores no layout phase");
     assert.equal(formatted, 0, "a closed frame gate does not build layout fields");
-    wire.finish();
+    await wire.finish();
   } finally {
     logGate.set(everyClassAtTrace);
   }
@@ -97,7 +97,7 @@ test("an enabled trace relays its events of one turn in one log call, and the li
   assert.equal(second.event, "workbench.trace.focus");
   await setTraceEnabled(false);
   assert.deepEqual(wire.calls.map((call) => call.name), ["performance", "log", "performance"]);
-  wire.finish();
+  await wire.finish();
 });
 
 test("disabling stops new events at once and waits for the events that were accepted", { timeout: 1000 }, async () => {
@@ -119,7 +119,7 @@ test("disabling stops new events at once and waits for the events that were acce
   await disabling;
   assert.deepEqual(callsAtRelease, ["performance", "log"], "the switch went off before the accepted event was relayed");
   assert.deepEqual(wire.calls.map((call) => call.name), ["performance", "log", "performance"]);
-  wire.finish();
+  await wire.finish();
 });
 
 test("a failed relay is reported with its event count and a failed switch rejects", async () => {
@@ -136,7 +136,7 @@ test("a failed relay is reported with its event count and a failed switch reject
   await batcher.flush();
   // The first batch also holds the statement of the anchor (workbench.log.clock).
   assert.deepEqual(errors, ["page event batch of 2 events failed: relay failed"]);
-  wire.finish();
+  await wire.finish();
 });
 
 test("timed reports the duration and passes the result and failure through", async () => {
@@ -158,5 +158,5 @@ test("timed reports the duration and passes the result and failure through", asy
     { name: "core.fail", us: 250, ok: false, error: "boom" });
   assert.deepEqual(commandFields("core.fail", 2, 2, { ok: false, error: "plain text" }),
     { name: "core.fail", us: 0, ok: false, error: "plain text" });
-  wire.finish();
+  await wire.finish();
 });

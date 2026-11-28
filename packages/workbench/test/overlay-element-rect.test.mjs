@@ -38,6 +38,6 @@ test("an element of a modal that hides its box, like a menu, answers the same wa
   overlay.hide();
   assert.equal(overlayElementRect(at("one")), null);
   await orderedCallsAnswered();
-  wire.finish();
+  await wire.finish();
   at("menu").hidden = false;
 });

@@ -31,7 +31,7 @@ test("the wait of the ordered calls ends after the host answered the show of a m
   wire.release();
   await waiting;
   assert.equal(answered, true);
-  wire.finish();
+  await wire.finish();
 });
 
 test("a show that failed ends the wait too, so the command still answers", async () => {
@@ -54,5 +54,5 @@ test("a show that failed ends the wait too, so the command still answers", async
   // The refused show hides the modal after its failure, and the ordered calls wait for that hide as well.
   await orderedCallsAnswered();
   assert.deepEqual(names().slice(-1), ["overlayHide"]);
-  wire.finish();
+  await wire.finish();
 });

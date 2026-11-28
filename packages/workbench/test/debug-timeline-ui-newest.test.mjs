@@ -20,6 +20,6 @@ test("the timeline asks for the newest page and shows it oldest first with the s
   } finally {
     await close();
   }
-  wire.finish();
+  await wire.finish();
   assert.deepEqual(followsOf(wire), [true, false], "the shown and the left timeline did not tell the host whether the view follows");
 });

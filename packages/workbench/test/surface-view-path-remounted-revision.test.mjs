@@ -108,5 +108,5 @@ test("a remounted view sends a higher composition revision in the same document"
     await disposeSurface(id);
     await h.close();
   }
-  wire.finish();
+  await wire.finish();
 });

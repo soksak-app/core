@@ -28,5 +28,5 @@ test("containment checks visible surfaces while hidden surfaces retain their nat
   } finally {
     page.reset();
   }
-  wire.finish();
+  await wire.finish();
 });

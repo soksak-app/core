@@ -30,7 +30,7 @@ async function verifyAhead(wire, extra) {
     return verify().find((item) => item.name.startsWith("V7c "));
   } finally {
     page.reset();
-    wire.finish();
+    await wire.finish();
   }
 }
 
@@ -57,7 +57,7 @@ test("a failed V7c names the surface and both of its rectangles", { timeout: 500
   } finally {
     page.reset();
   }
-  firstWire.finish();
+  await firstWire.finish();
 });
 
 test("V7c compares the predicted card surfaces and does not count a section surface that the drawing added", { timeout: 5000 }, async () => {
@@ -89,7 +89,7 @@ test("a failed V7b names the surface and its declared and applied rectangles", {
   } finally {
     page.reset();
   }
-  wire.finish();
+  await wire.finish();
 });
 
 test("V7b compares the applied rectangle with the declared rectangle fitted inward to the device pixels", { timeout: 5000 }, async () => {
@@ -105,5 +105,5 @@ test("V7b compares the applied rectangle with the declared rectangle fitted inwa
   } finally {
     page.reset();
   }
-  wire.finish();
+  await wire.finish();
 });

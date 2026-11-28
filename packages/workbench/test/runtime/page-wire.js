@@ -99,7 +99,7 @@ const FILTERED_REPLIES = {
 
 // The cases whose replies a recording may use. Each reply is taken from the first step pair of its call name (or name and action) and
 // keeps the example values of its variables. A call that none of them answers is refused by the recording.
-const RECORD_SOURCES = ["source-origins-ingress.json", "setup-parts-read.json", "window-sidebar-unset-session.json", "settings-debug-switch.json", "settings-start.json", "keyboard-dialog.json", "folder-probe.json", "performance-disable-wait.json"];
+const RECORD_SOURCES = ["source-origins-ingress.json", "setup-parts-read.json", "window-sidebar-unset-session.json", "settings-debug-switch.json", "settings-start.json", "keyboard-dialog.json", "folder-probe.json"];
 
 // The end of the string that starts at the quote at index start: the index after its closing quote.
 function stringEnd(text, start) {
@@ -258,9 +258,9 @@ export function openWireMark() {
 }
 
 // Closes the open cases that were opened after the mark (openWireMark), in the order of their opening. Cases opened before the mark are left open.
-export function closeOpenWires(mark = 0) {
+export async function closeOpenWires(mark = 0) {
   for (const open of [...openWires.values()]) {
-    if (open.opened > mark) open.close();
+    if (open.opened > mark) await open.close();
   }
 }
 
@@ -363,8 +363,12 @@ export function openPageWire(name, directory = CASE_DIRECTORY) {
     return new Promise(settle);
   };
 
-  // Finishing the case writes its recording, so a recording of a case that the page did not call writes no step of that case.
-  const finishWire = () => {
+  // Finishing waits for the log flush of the page, so a batch that the page sends at its end is matched before the case ends. The
+  // flush runs first, while the page still sends through the wire; the case then finishes and writes its recording, so a recording of a
+  // case that the page did not call writes no step of that case. Every caller awaits the returned promise.
+  const finishWire = async () => {
+    const { flushEvents } = await import("../../page-log.js");
+    await flushEvents();
     finished = true;
     openWires.delete(name);
     if (recording) writeRecording();

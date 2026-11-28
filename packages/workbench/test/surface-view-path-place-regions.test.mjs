@@ -101,5 +101,5 @@ test("a region query of a view that a running place leaves out waits for the pla
   assert.deepEqual(names(), ["compositionDeclare"], "a region query reached the regions of a released view or ran while the place ran");
   await h.modules.disposeSurface(id);
   await h.close();
-  wire.finish();
+  await wire.finish();
 });

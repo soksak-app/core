@@ -116,5 +116,5 @@ test("a later retained mount waits for the preceding placement release", { timeo
     await disposeSurface(id);
     await h.close();
   }
-  wire.finish();
+  await wire.finish();
 });

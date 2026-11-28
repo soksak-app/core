@@ -29,7 +29,7 @@ test("core.tab.reload restarts the view of its tab through the host and the fail
   await installCoreExposure({ ...parts, memorySaver: await pageMemorySaver() });
   const answer = await registry.run("core.tab.reload", { tab: "tab-reload-probe" });
   assert.deepEqual(answer, { tab: "tab-reload-probe" });
-  wire.finish();
+  await wire.finish();
 });
 
 test("a failed surface shows the reload control, which carries the declared command of its tab", async (t) => {

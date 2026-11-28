@@ -29,5 +29,5 @@ test("each plugins-folders-changed notice reads the plugin state again, which ho
   await report;
   assert.deepEqual(hostCalls(), ["pluginsState", "pluginsState"]);
   assert.deepEqual(reported, [1, 0], "the state that the page holds does not follow the folder count");
-  wire.finish();
+  await wire.finish();
 });

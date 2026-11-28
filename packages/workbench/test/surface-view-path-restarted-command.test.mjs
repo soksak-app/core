@@ -115,5 +115,5 @@ test("a replacement view registers its command once in its own source generation
     await h.modules.disposeSurface(id);
     await h.close();
   }
-  wire.finish();
+  await wire.finish();
 });

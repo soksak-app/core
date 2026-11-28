@@ -86,5 +86,5 @@ test("a shown session takes the card size at once, and a card frame sends a resi
   await flushEvents();
   assert.deepEqual(wire.calls.filter(({ name }) => name === "sidecarSend").map(({ payload }) => payload.body.operation),
     ["open", "resize", "resize", "end"]);
-  wire.finish();
+  await wire.finish();
 });

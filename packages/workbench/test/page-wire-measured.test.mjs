@@ -23,14 +23,14 @@ const CASE = {
 };
 
 /** Plays the calls of a page in the order given and returns the failures that the reader kept. */
-function play(calls) {
+async function play(calls) {
   const wire = createWire("measured-fixture", CASE, SHAPE);
   for (const call of calls) {
     const outcome = wire.match(wire.onTheWire(call));
     if (outcome.error) break;
   }
   try {
-    wire.finish();
+    await wire.finish();
     return [];
   } catch (error) {
     return [error.message];
@@ -70,10 +70,10 @@ const OPENED_CASE = {
   ],
 };
 
-test("a lastOpened time of the run matches the measured marker with any non-negative number", () => {
+test("a lastOpened time of the run matches the measured marker with any non-negative number", async () => {
   for (const lastOpened of [1732700000000, 1732700999999]) {
     const wire = createWire("measured-last-opened", OPENED_CASE, SHAPE);
     wire.match(wire.onTheWire({ name: "workspace", payload: { kind: "patch", id: "prj-one", patch: { lastOpened } } }));
-    wire.finish();
+    await wire.finish();
   }
 });

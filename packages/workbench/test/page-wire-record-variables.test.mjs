@@ -28,7 +28,7 @@ test("a re-record keeps the host variable of a reply that the recording reproduc
     const wire = openPageWire("keep-variables-record", pathToFileURL(`${directory}/`));
     const reply = await wire.call("notificationState", {});
     assert.equal(reply.authorization, "notDetermined");
-    wire.finish();
+    await wire.finish();
     const written = JSON.parse(readFileSync(file, "utf8"));
     assert.deepEqual(written.steps, initial.steps);
     assert.equal(written.variables.authorization.example, "notDetermined");
@@ -57,7 +57,7 @@ test("a re-record names the menu language that the page chooses as a page variab
   try {
     const wire = openPageWire("keep-language-record", pathToFileURL(`${directory}/`));
     await wire.call("setMenuLanguage", "ko");
-    wire.finish();
+    await wire.finish();
     const written = JSON.parse(readFileSync(file, "utf8"));
     assert.deepEqual(written.steps[0], { call: { name: "setMenuLanguage", payload: "$language-1" } });
     assert.deepEqual(written.variables["language-1"], { type: "string", example: "ko", source: "page" });
@@ -89,7 +89,7 @@ test("a re-record does not keep a theme variable of setTheme for a different cal
   try {
     const wire = openPageWire("keep-theme-call-record", pathToFileURL(`${directory}/`));
     await wire.call("workspace", { kind: "snapshot" });
-    wire.finish();
+    await wire.finish();
     const written = JSON.parse(readFileSync(file, "utf8"));
     assert.deepEqual(written.steps[0], { call: { name: "workspace", payload: { kind: "snapshot" } } });
   } finally {

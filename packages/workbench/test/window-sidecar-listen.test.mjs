@@ -41,7 +41,7 @@ test("the first listener of a pair registers the page, on resolves after the hos
   await turn();
   assert.deepEqual(listens(), [{ sidecar: "@x/side", id: "tab-a", on: true }, { sidecar: "@x/side", id: "tab-a", on: false }],
     "the pair keeps its registration while a listener remains, and the last listener removes the registration");
-  wire.finish();
+  await wire.finish();
 });
 
 test("a registration that the host refuses rejects the listener, which resolves only after the host answered", { timeout: 5000 }, async () => {
@@ -52,7 +52,7 @@ test("a registration that the host refuses rejects the listener, which resolves 
   // The host answers with the refusal: on must reject with it. A resolved on would show that it did not wait for the host answer.
   wire.release();
   await assert.rejects(refused, /sidecar listen refused/, "on resolved although the host refused the registration");
-  wire.finish();
+  await wire.finish();
 });
 
 test("a listener receives the identifiers of the requests that a message answers", { timeout: 10000 }, async () => {
@@ -65,5 +65,5 @@ test("a listener receives the identifiers of the requests that a message answers
   assert.deepEqual(received, [[{ ack: true }, ["b1.7"]], [{ event: "state" }, []]]);
   off();
   await turn();
-  wire.finish();
+  await wire.finish();
 });

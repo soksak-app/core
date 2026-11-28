@@ -39,5 +39,5 @@ test("the plugin state and the application update are read again each time the h
     ["info", "workbench.window.active", {}],
     ["info", "workbench.plugins.reread", { updates: 0 }],
   ]);
-  wire.finish();
+  await wire.finish();
 });

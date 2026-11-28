@@ -126,7 +126,7 @@ test("core.space.close asks about modified tabs before it removes the active spa
     assert.deepEqual(reported, []);
     await drained();
     await flushEvents();
-    wire.finish();
+    await wire.finish();
   } finally {
     dom.window.close();
   }

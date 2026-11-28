@@ -30,7 +30,7 @@ test("the modal is placed again with the height of the card when the image has l
   } finally {
     await close();
   }
-  wire.finish();
+  await wire.finish();
 });
 
 test("an image that loads twice, or after the view closed, places the modal only while the view shows it", async () => {
@@ -49,5 +49,5 @@ test("an image that loads twice, or after the view closed, places the modal only
   } finally {
     await close();
   }
-  wire.finish();
+  await wire.finish();
 });

@@ -105,5 +105,5 @@ test("a tab state write that a view sent before its dispose and that runs after 
   assert.deepEqual(reported, [], "the write reached the tab state of the disposed view");
   await store.flush();
   await h.close();
-  wire.finish();
+  await wire.finish();
 });

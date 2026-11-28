@@ -180,7 +180,7 @@ test("a host placement retains mounted dormant views and excludes cold dormant v
     for (const id of ["visible-view", "retained-view", "cold-view"]) await modules.disposeSurface(id);
     dom.window.close();
   }
-  wire.finish();
+  await wire.finish();
 });
 
 test("surface sync traces its result only while the frame log gate is open", { timeout: 5000 }, async () => {
@@ -250,7 +250,7 @@ test("surface sync traces its result only while the frame log gate is open", { t
     await modules.disposeSurface(view.id);
     dom.window.close();
   }
-  wire.finish();
+  await wire.finish();
 });
 
 test("host placement sends start values until the host holds them and again after a refusal", { timeout: 5000 }, async () => {
@@ -285,7 +285,7 @@ test("host placement sends start values until the host holds them and again afte
     await modules.disposeSurface("held-start-view");
     dom.window.close();
   }
-  wire.finish();
+  await wire.finish();
 });
 
 test("host placement preserves call order across the lazy view-module import", { timeout: 5000 }, async () => {
@@ -320,7 +320,7 @@ test("host placement preserves call order across the lazy view-module import", {
     await modules.disposeSurface(id);
     dom.window.close();
   }
-  wire.finish();
+  await wire.finish();
 });
 
 test("an active view that is not in an undrawn record waits for its drawn commit", async () => {
@@ -351,7 +351,7 @@ test("an active view that is not in an undrawn record waits for its drawn commit
     await modules.disposeSurface("active-view");
     dom.window.close();
   }
-  wire.finish();
+  await wire.finish();
 });
 
 test("an unloaded cold view is classified before a drawn host placement", async () => {
@@ -435,7 +435,7 @@ test("an unloaded cold view is classified before a drawn host placement", async 
   } finally {
     dom.window.close();
   }
-  wire.finish();
+  await wire.finish();
 });
 
 test("a disabled memory saver mounts a cold hidden view at startup", async () => {
@@ -479,5 +479,5 @@ test("a disabled memory saver mounts a cold hidden view at startup", async () =>
     await modules.disposeSurface("cold-loaded-view");
     dom.window.close();
   }
-  wire.finish();
+  await wire.finish();
 });

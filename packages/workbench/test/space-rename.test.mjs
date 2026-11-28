@@ -72,5 +72,5 @@ test("a space of the active project takes its new title, and an unknown space id
   assert.deepEqual(reported, []);
   // The rename stores the layout of the project with the new title: the case holds that write, which the page sends after the turn.
   await drained();
-  wire.finish();
+  await wire.finish();
 });

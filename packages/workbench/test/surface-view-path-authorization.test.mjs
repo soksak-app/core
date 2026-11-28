@@ -99,5 +99,5 @@ test("a view declares its composition only after the host authorizes its surface
   assert.equal(wire.calls.filter((call) => call.name === "compositionDeclare").length, 1);
   await disposeSurface(id);
   await h.close();
-  wire.finish();
+  await wire.finish();
 });

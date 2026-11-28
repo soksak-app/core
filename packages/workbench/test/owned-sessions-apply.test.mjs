@@ -83,5 +83,5 @@ test("a new tab of a layout apply that names a session shows it and sends the si
   await endOwnedSession({ session }, OWNER);
   await flushEvents();
   assert.deepEqual(wire.calls.filter(({ name }) => name === "sidecarSend").map(({ payload }) => payload.body.operation), ["open", "resize", "end"]);
-  wire.finish();
+  await wire.finish();
 });

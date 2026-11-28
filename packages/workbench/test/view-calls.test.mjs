@@ -192,7 +192,7 @@ async function mountView(name, { id = "probe-surface", plugin = "probe", unload 
     if (store) await store.flush();
     await flushEvents();
     dom.window.close();
-    wire.finish();
+    await wire.finish();
   } };
 }
 

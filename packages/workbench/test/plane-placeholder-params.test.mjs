@@ -113,7 +113,7 @@ test("a stored tab whose params do not match its plugin is an error shown once, 
     dom.window.close();
     await new Promise((resolve) => setImmediate(resolve));
     await flushEvents();
-    wire.finish();
+    await wire.finish();
   } finally {
     dom.window.close();
   }

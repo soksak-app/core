@@ -75,7 +75,7 @@ test("closing the picker writes picker.close with the reason of the close", { ti
     assert.deepEqual(events.filter((event) => event.event === "workbench.trace.picker.close").map((event) => event.fields),
       [{ reason: "dismiss" }]);
     assert.deepEqual(events.filter((event) => event.level === "error"), [], "the page wrote an error record");
-    wire.finish();
+    await wire.finish();
   } finally {
     dom.window.close();
   }

@@ -119,7 +119,7 @@ test("the preparation carries the title bar height and the presented chrome is t
   } finally {
     dom.window.close();
   }
-  wire.finish();
+  await wire.finish();
 });
 
 test("a release during an open preparation presents that preparation as settled without a second synchronization", { timeout: 5000 }, async () => {
@@ -146,7 +146,7 @@ test("a release during an open preparation presents that preparation as settled 
   } finally {
     dom.window.close();
   }
-  wire.finish();
+  await wire.finish();
 });
 
 test("a cancelled preparation sends its ticket once and the next equal request is sent again", { timeout: 5000 }, async () => {
@@ -173,7 +173,7 @@ test("a cancelled preparation sends its ticket once and the next equal request i
   } finally {
     dom.window.close();
   }
-  wire.finish();
+  await wire.finish();
 });
 
 // A handed-over preparation stays open for the next preparation of the window, which places every surface again and commits
@@ -214,7 +214,7 @@ test("a handed-over preparation sends no cancel and only a failed or cancelled n
   } finally {
     dom.window.close();
   }
-  wire.finish();
+  await wire.finish();
 });
 
 test("a view surface carries its start values in the preparation and a surface without them carries none", async (t) => {
@@ -249,7 +249,7 @@ test("a view surface carries its start values in the preparation and a surface w
     origin: request.surfaces[0].start.origin, project: request.surfaces[0].start.project },
   { params: values.params, origin: values.origin, project: values.project });
   assert.equal("start" in request.surfaces[1], false);
-  wire.finish();
+  await wire.finish();
 });
 
 // A declaration in flight is a host call that the host answers in its own step, so a placement waits for that answer and sends
@@ -268,7 +268,7 @@ test("native view placement waits for the answer of a composition declaration in
   wire.release();
   assert.deepEqual(await placement, { placements: [{ id: "view-ready-barrier", visible: true, scale: 2, x: 0, y: 0, w: 3, h: 4 }], deferred: [] });
   assert.deepEqual(syncedViews(wire), [["view-ready-barrier"]], "the placement did not send the view after its declaration answered");
-  wire.finish();
+  await wire.finish();
 });
 
 // A surface disposed before its declaration was answered leaves no declaration in the host: the placement defers that view and sends
@@ -290,7 +290,7 @@ test("native view placement defers a view whose surface was disposed before its 
     "the placement did not defer the view whose surface was disposed");
   assert.deepEqual(syncedViews(wire), [[]], "the placement sent a view that has no declaration");
   assert.equal(surfaces.waitsForDeclaration("view-disposed"), true);
-  wire.finish();
+  await wire.finish();
 });
 
 // A preparation defers a view that has no mount yet; the drawn commit follows the plane draw that mounts it, and a declaration
@@ -323,7 +323,7 @@ test("an initial placement defers an unmounted view until its drawn commit", asy
   });
   assert.deepEqual(syncedViews(wire).at(-1), ["view-mount-order"], "the declared view was not sent after mount registration");
   assert.deepEqual(names(wire), ["setTheme", "syncSurfaces", "compositionDeclare", "syncSurfaces", "presentSurfaces"]);
-  wire.finish();
+  await wire.finish();
 });
 
 // A preparation authorizes its surfaces through the prepared listeners only after it completes, and a listener added later receives the
@@ -382,7 +382,7 @@ test("a view preparation notifies its prepared listeners, presents each ticket o
   } finally {
     removePrepared();
   }
-  wire.finish();
+  await wire.finish();
 });
 
 test("a call without an argument is sent in its turn and returns the reply of the host", { timeout: 5000 }, async () => {
@@ -398,5 +398,5 @@ test("a call without an argument is sent in its turn and returns the reply of th
   } finally {
     dom.window.close();
   }
-  wire.finish();
+  await wire.finish();
 });

@@ -44,5 +44,5 @@ test("two tabs of one card that show owned sessions each report their own progra
   made.changed({ surface: "tab-b", name: "probe.program", value: idle(202), version: 1 });
   await made.idle();
   assert.deepEqual(activity.programs(), { "tab-a": idle(101), "tab-b": idle(202) });
-  wire.finish();
+  await wire.finish();
 });

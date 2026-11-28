@@ -24,5 +24,5 @@ test("the dialog document receives the page styles without the native paint clip
   const { payload } = wire.calls.find((call) => call.name === "overlayShow");
   assert.match(payload.css, /\.card \{ color: red; \}/);
   assert.doesNotMatch(payload.css, /clip-path/, "the main page's native paint clip was copied into the dialog document");
-  wire.finish();
+  await wire.finish();
 });

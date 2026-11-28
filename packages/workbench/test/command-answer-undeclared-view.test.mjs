@@ -55,5 +55,5 @@ test("the drawn wait of a command answers while a view of the layout has not dec
     await modules.disposeSurface(silentView.surface.surfaceId);
     dom.window.close();
   }
-  wire.finish();
+  await wire.finish();
 });

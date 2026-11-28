@@ -205,5 +205,5 @@ test("core.file.open parameters reach the host placement request", { timeout: 50
   } finally {
     dom.window.close();
   }
-  wire.finish();
+  await wire.finish();
 });

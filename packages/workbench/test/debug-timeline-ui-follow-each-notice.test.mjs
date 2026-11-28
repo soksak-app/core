@@ -17,5 +17,5 @@ test("the timeline asks at each notice without a pause of its own and loses no r
   } finally {
     await close();
   }
-  wire.finish();
+  await wire.finish();
 });

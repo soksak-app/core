@@ -19,5 +19,5 @@ test("a reload of the page records its cause as workbench.page.reload and a relo
     .flatMap(({ payload }) => payload.events)
     .filter(({ event }) => event === "workbench.page.reload");
   assert.deepEqual(recorded.map(({ level, event, fields }) => ({ level, event, fields })), [{ level: "info", event: "workbench.page.reload", fields: { cause: "core.plugins.apply" } }]);
-  wire.finish();
+  await wire.finish();
 });

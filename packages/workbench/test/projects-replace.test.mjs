@@ -56,7 +56,7 @@ await orderedCallsAnswered();
 logGate.set(POLICY);
 recordWorkbenchStart(location, performance.timeOrigin);
 await flushEvents();
-wire.finish();
+await wire.finish();
 
 /**
  * Starts the page over the case of a test: the settings and the project list connect to the store of that case, so no call of the page
@@ -101,7 +101,7 @@ test("a kept modified tab of the shown project keeps the project and opens nothi
   await drained();
   assert.deepEqual(order, ["ask"]);
   assert.deepEqual(namesFrom(from), [], "a kept modified tab sent a host call");
-  wire.finish();
+  await wire.finish();
 });
 
 test("replacing the shown project asks first, releases the project, and opens the other project in this window", async () => {
@@ -120,5 +120,5 @@ test("replacing the shown project asks first, releases the project, and opens th
   assert.deepEqual(released.map(({ payload }) => payload), [PROJECT.id], "the shown project was not released");
   assert.ok(wire.calls.indexOf(released[0]) > wire.calls.indexOf(opened[0]), "the shown project was released before the other project opened");
   assert.deepEqual(reported, []);
-  wire.finish();
+  await wire.finish();
 });

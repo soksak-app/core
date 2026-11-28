@@ -14,5 +14,5 @@ test("a query that fails while following stops following and is shown with its f
   } finally {
     await close();
   }
-  wire.finish();
+  await wire.finish();
 });

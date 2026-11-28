@@ -19,5 +19,5 @@ test("a reply of a modal that the page does not show is recorded as workbench.ov
     .flatMap(({ payload }) => payload.events)
     .filter(({ event }) => event.startsWith("workbench.overlay."));
   assert.deepEqual(recorded.map(({ level, event, fields }) => ({ level, event, fields })), [{ level: "info", event: "workbench.overlay.dropped", fields: { id: "debug", shown: "", key: "save-all" } }]);
-  wire.finish();
+  await wire.finish();
 });

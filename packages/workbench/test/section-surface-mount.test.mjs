@@ -35,7 +35,7 @@ test("a section surface mounts with an origin that records no directory", { time
     await disposeSurface(surfaceId);
     dom.window.close();
   }
-  firstWire.finish();
+  await firstWire.finish();
 });
 
 test("a surface that a new drawing mounts again reports its state to the new drawing", { timeout: 5000 }, async () => {
@@ -68,5 +68,5 @@ test("a surface that a new drawing mounts again reports its state to the new dra
     await disposeSurface(surfaceId);
     dom.window.close();
   }
-  wire.finish();
+  await wire.finish();
 });

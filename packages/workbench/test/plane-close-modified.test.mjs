@@ -264,7 +264,7 @@ test(behaviorName, { timeout: 5000 }, async (t) => {
   assert.equal(await allowed, true, "a clean completed save permits window closure");
   assert.equal(has(id), true, "window-close permission does not remove the tab itself");
   await flushEvents();
-  wire.finish();
+  await wire.finish();
 });
 
 test("close boundary owner assertions detect missing guards and blocked save recovery", { timeout: 30000 }, (t) => {

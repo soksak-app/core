@@ -21,20 +21,20 @@ for (const [name, calls] of Object.entries(orders)) {
     const answers = [];
     for (const [call, payload] of calls) answers.push(await wire.call(call, payload));
     assert.deepEqual(answers.find((answer) => answer?.ts_us !== undefined), { ts_us: 1791000000000456, mono_ns: 5000000789 });
-    wire.finish();
+    await wire.finish();
   });
 }
 
 test("a call of the other stream that deviates from its step fails", async () => {
   const wire = openPageWire("page-wire-reader-log-order");
   await assert.rejects(wire.call("workspace", settings), /step 0: call\.payload\.kind/);
-  assert.throws(() => wire.finish(), /page-wire-reader-log-order: step 0/);
+  await assert.rejects(wire.finish(), /page-wire-reader-log-order: step 0/);
 });
 
 test("a log call that deviates from the log step fails", async () => {
   const wire = openPageWire("page-wire-reader-log-order");
   await assert.rejects(wire.call("log", { action: "batch" }), /step 2: call\.payload\.action/);
-  assert.throws(() => wire.finish(), /step 2/);
+  await assert.rejects(wire.finish(), /step 2/);
 });
 
 test("a log call after the last log step fails", async () => {
@@ -47,7 +47,7 @@ test("finish names the log step that the page did not play", async () => {
   const wire = openPageWire("page-wire-reader-log-order");
   await wire.call("workspace", snapshot);
   await wire.call("workspace", settings);
-  assert.throws(() => wire.finish(), /1 log steps of the case were not played, starting with .*"clock"/);
+  await assert.rejects(wire.finish(), /1 log steps of the case were not played, starting with .*"clock"/);
 });
 
 // The replies of the case are held; each settles in the order of the settled list.
@@ -69,7 +69,7 @@ test("release settles the held reply of the step that its key names, in any orde
   wire.release();
   await Promise.all(pending);
   assert.deepEqual(settled, ["settings", "clock", "snapshot"]);
-  wire.finish();
+  await wire.finish();
 });
 
 test("release without a key settles the oldest held reply, and a name settles the oldest reply of that call", async () => {
@@ -80,7 +80,7 @@ test("release without a key settles the oldest held reply, and a name settles th
   wire.release();
   await Promise.all(pending);
   assert.deepEqual(settled, ["snapshot", "settings", "clock"]);
-  wire.finish();
+  await wire.finish();
 });
 
 test("release of a key that no held reply has fails and is kept as a failure", async () => {
@@ -93,5 +93,5 @@ test("release of a key that no held reply has fails and is kept as a failure", a
   wire.release();
   await Promise.all(pending);
   assert.throws(() => wire.release(), /release found no held reply$/m);
-  assert.throws(() => wire.finish(), /release found no held reply of step 1/);
+  await assert.rejects(wire.finish(), /release found no held reply of step 1/);
 });

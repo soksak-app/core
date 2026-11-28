@@ -38,7 +38,7 @@ export async function startSettingsTab(t, { setup = () => {}, connect = true, pr
       const { flushEvents } = await import("../../page-log.js");
       await flushEvents();
       dom.window.close();
-      if (startWire) startWire.finish();
+      if (startWire) await startWire.finish();
     });
   }
   const settings = await import("../../settings.js");

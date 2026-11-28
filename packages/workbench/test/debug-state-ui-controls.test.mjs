@@ -17,5 +17,5 @@ test("every interactive element of the state view points to a declared command a
   } finally {
     await close();
   }
-  wire.finish();
+  await wire.finish();
 });

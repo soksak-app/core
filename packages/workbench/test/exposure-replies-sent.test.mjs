@@ -34,7 +34,7 @@ test("whenRepliesSent resolves after the reply of a running command request is s
   assert.equal(sent, true, "whenRepliesSent resolved before the reply was sent");
   // The event of the command is in the batch that flushEvents waits for, so the case ends after that batch.
   await flushEvents();
-  wire.finish();
+  await wire.finish();
 });
 
 test("a command request is the event workbench.command with its name, duration and outcome", async () => {
@@ -58,7 +58,7 @@ test("a command request is the event workbench.command with its name, duration a
     ["debug", "core.fixture.fine", true, undefined],
   ]);
   for (const { fields } of events) assert.ok(Number.isInteger(fields.micros) && fields.micros >= 0);
-  wire.finish();
+  await wire.finish();
 });
 
 test("the reply of a surface request without a view mark or surface port passes the reply gate", async () => {
@@ -79,7 +79,7 @@ test("the reply of a surface request without a view mark or surface port passes 
     await flushEvents();
     assert.deepEqual(gated, ["fixture-view"], "the reply of the surface request did not pass the reply gate");
     assert.deepEqual(wire.calls.filter(({ name }) => name === "exposureReply").map(({ name, payload }) => [name, payload]), [["exposureReply", { id: 31, result: "gated" }]]);
-    wire.finish();
+    await wire.finish();
   } finally {
     gateSurfaceReplies(null);
   }
@@ -111,7 +111,7 @@ test("whenRepliesSent ends the diagnostic holds of surface replies, so a reload 
     await sent;
     assert.deepEqual(wire.calls.filter(({ name }) => name === "exposureReply").map(({ name, payload }) => [name, payload]), [["exposureReply", { id: 41, result: "held" }]]);
     assert.deepEqual(lines, ['held exposure replies of surface "fixture-held" were sent after their hold ended (1)']);
-    wire.finish();
+    await wire.finish();
   } finally {
     gateSurfaceReplies(null);
   }

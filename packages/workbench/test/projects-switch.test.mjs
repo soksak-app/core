@@ -96,7 +96,7 @@ const attachPlane = (instance) => instance.onSwitch({
     plane.events.push("emptied");
   },
 });
-wire.finish();
+await wire.finish();
 
 /**
  * The cleanups in the order they happened since the last forgetRetained: the modules that the plane cleaned up, and the surfaces
@@ -144,7 +144,7 @@ async function start(name, { initialise = true } = {}) {
 await start("projects-switch-prelude");
 // The store reads of the start, counted before the case ends: the page start reads the store once (index.html, startRead).
 const startReads = wire.calls.filter(({ name, payload }) => name === "workspace" && payload.kind === "snapshot").length;
-wire.finish();
+await wire.finish();
 test("the start reads the store once, which the settings and the registry share", () => {
   assert.equal(startReads, 1, "the start read the store " + startReads + " times, the page start reads it once");
 });
@@ -183,7 +183,7 @@ test("opening a project while the project home is still clearing the plane loads
   assert.deepEqual(plane.events, ["empty started", "released", "emptied", "load"], "the project was loaded while the plane was being cleared");
   assert.deepEqual(plane.layout, PROJECT.spaces[0].layout);
   await projects.flush();
-  wire.finish();
+  await wire.finish();
 });
 
 test("plugin states follow the shown project and project data is patched under plugins", async () => {
@@ -200,7 +200,7 @@ test("plugin states follow the shown project and project data is patched under p
   assert.deepEqual([patch.id, patch.patch], [PROJECT.id, { plugins: { probe: { marks: { format: 1, value: ["a"] } } } }]);
   assert.deepEqual(data.get("marks"), ["a"]);
   await projects.flush();
-  wire.finish();
+  await wire.finish();
 });
 
 test("a flush writes the window geometry only when it changed", async () => {
@@ -213,7 +213,7 @@ test("a flush writes the window geometry only when it changed", async () => {
   assert.deepEqual(geometryPatches(), [{ x: 1, y: 2, width: 300, height: 200 }], "an unchanged geometry was written again");
   await projects.flush();
   assert.equal(geometryPatches().length, 2, "a changed geometry was not written");
-  wire.finish();
+  await wire.finish();
 });
 
 test("the surfaces of every layout are listed with their project root, and removing a project retains the rest", async () => {
@@ -245,7 +245,7 @@ test("the surfaces of every layout are listed with their project root, and remov
     "the reconciliation of the tab state store reports a layout without a tree and keeps the entries");
   reported.length = 0;
   assert.throws(() => projects.layoutSurfaces(), /has no layout tree/, "a layout without a tree is an explicit error");
-  wire.finish();
+  await wire.finish();
 });
 
 test("the layouts hold the sections of every space of every project, whatever the window draws, with the sets of each project", async () => {
@@ -261,7 +261,7 @@ test("the layouts hold the sections of every space of every project, whatever th
     { surface: "spc-a2/left/alpha.tree", plugin: "alpha", root: "/work/a" },
     { surface: "spc-b/right/other.list", plugin: "other", root: "/work/b" },
   ]);
-  wire.finish();
+  await wire.finish();
 });
 
 /** The ids of the projects that the page asked the host to open from the call at index from on. */
@@ -286,7 +286,7 @@ test("a saved layout that fails the plane check rejects the open before any proj
   assert.deepEqual(reported, [], "the rejected open was reported again as a window error");
   plane.rejected = null;
   await projects.flush();
-  wire.finish();
+  await wire.finish();
 });
 
 test("opening a project whose folder cannot be read rejects with the host's message", async () => {
@@ -299,7 +299,7 @@ test("opening a project whose folder cannot be read rejects with the host's mess
   // The caller that received the rejection reports the failure once. The switch sequence does not report the same failure again as a window error (G1.4-113).
   await projects.flush();
   assert.deepEqual(reported, [], "the failed switch was reported again as a window error");
-  wire.finish();
+  await wire.finish();
 });
 
 test("switching to or closing into a space that fails the plane check changes neither the active space nor the plane", async () => {
@@ -317,7 +317,7 @@ test("switching to or closing into a space that fails the plane check changes ne
   assert.deepEqual(plane.events, [], "the rejected switch replaced the plane");
   plane.rejected = null;
   await projects.flush();
-  wire.finish();
+  await wire.finish();
 });
 
 test("the start document draws the window's project before the store connects and the activation resumes it", async () => {
@@ -339,7 +339,7 @@ test("the start document draws the window's project before the store connects an
     "the activation saved more than the open time");
   assert.equal(projects.active().id, project.id);
   await projects.flush();
-  wire.finish();
+  await wire.finish();
 });
 
 test("the start document draws the project synchronously while the host theme reply is pending", { timeout: 5000 }, async () => {
@@ -354,7 +354,7 @@ test("the start document draws the project synchronously while the host theme re
   await drained();
   wire.release();
   await drained();
-  wire.finish();
+  await wire.finish();
 });
 
 test("a project whose settings file the host refused is not opened, and the start shows the project home with the error", async () => {
@@ -382,7 +382,7 @@ test("a project whose settings file the host refused is not opened, and the star
   await projects.activate(PROJECT.id);
   assert.equal(projects.active().id, PROJECT.id);
   await projects.flush();
-  wire.finish();
+  await wire.finish();
 });
 
 test("a project that the start document drew falls back to the project home when its activation fails", async () => {
@@ -401,7 +401,7 @@ test("a project that the start document drew falls back to the project home when
   assert.deepEqual(plane.events, ["empty started", "emptied"]);
   assert.equal(globalThis.location.search, "");
   assert.deepEqual(reported, ["project directory does not exist: /work/missing"], "the failed start activation was not reported once");
-  wire.finish();
+  await wire.finish();
 });
 
 test("a project removed from the registry by another window ends in the window that shows it as closing its tab does", { timeout: 5000 }, async () => {
@@ -435,7 +435,7 @@ test("a project removed from the registry by another window ends in the window t
     "the window kept the surface modules and sidecar sessions of its last removed project");
   assert.deepEqual(reported, [], "ending the removed project reported an error");
   await projects.flush();
-  wire.finish();
+  await wire.finish();
 });
 
 test("an activation received while a removed project is clearing waits for the clear", { timeout: 5000 }, async () => {
@@ -479,7 +479,7 @@ test("an activation received while a removed project is clearing waits for the c
   assert.equal(projects.active()?.id, "prj-clearing-next");
   assert.equal(projects.inHome(), false);
   await projects.flush();
-  wire.finish();
+  await wire.finish();
 });
 
 // WebKit runs the reaction of a promise that the host reply fulfilled at the next microtask checkpoint, and that checkpoint can come after the ResizeObserver callback of the next
@@ -507,7 +507,7 @@ test("a start at the project home address draws no project and returns to the pr
   assert.deepEqual(plane.events, ["load"], "the return did not draw the project");
   assert.equal(globalThis.location.search, `?project=${project.id}`);
   await projects.flush();
-  wire.finish();
+  await wire.finish();
 });
 
 test("a start at a project home address of a project that no window holds open has no way back", async () => {
@@ -520,7 +520,7 @@ test("a start at a project home address of a project that no window holds open h
   const store = new HostWorkspaceStore(host);
   await startPageStores(store, projects);
   assert.equal(projects.returnable(), null);
-  wire.finish();
+  await wire.finish();
 });
 
 test("browsing shows the project home in the draw that empties the plane, not where a later host reply resolves", { timeout: 5000 }, async () => {
@@ -556,7 +556,7 @@ test("browsing shows the project home in the draw that empties the plane, not wh
   // snapshot; removing the project ends that ownership, so a later check reads the layout of its own snapshot.
   assert.equal(await projects.close(PROJECT.id), true, "the project that the check opened was not removed");
   assert.equal(projects.local().length, 0, "the window still owns a project after the check");
-  wire.finish();
+  await wire.finish();
 });
 
 test("closing a tab removes its session file after the layout write, and the start removes the files of tabs in no layout", async () => {
@@ -582,7 +582,7 @@ test("closing a tab removes its session file after the layout write, and the sta
     "a rejected retain operation was reported as a successful layout save");
   assert.deepEqual(reported, ["sidecars are stopped"], "the retain failure was not reported exactly once");
   await projects.flush();
-  wire.finish();
+  await wire.finish();
 });
 
 test("a refused layout write answers its caller, and the next layout write and the same layout reach the store", async () => {
@@ -600,7 +600,7 @@ test("a refused layout write answers its caller, and the next layout write and t
   await projects.keep();
   assert.deepEqual(written().slice(before), ["refused", "refused", "later"], "a write after a refused write did not reach the store");
   assert.equal(await projects.close(PROJECT.id), true);
-  wire.finish();
+  await wire.finish();
 });
 
 test("each layout save names its writing path: add space for a new space of the shown project", async () => {
@@ -611,7 +611,7 @@ test("each layout save names its writing path: add space for a new space of the 
   assert.equal(saves.at(-1), "add space");
   assert.ok(saves.every((path) => typeof path === "string"), "a save names its writing path");
   await projects.flush();
-  wire.finish();
+  await wire.finish();
 });
 
 test("a reopened project restores inactive-space origins before retained views can start", { timeout: 5000 }, async () => {
@@ -632,7 +632,7 @@ test("a reopened project restores inactive-space origins before retained views c
   await startPageStores(store, projects);
   assert.equal(projects.local().some((p) => p.id === project.id), true);
   assert.deepEqual(tabOrigin("tab-retained-origin"), { directory: "/work/retained-source" });
-  wire.finish();
+  await wire.finish();
 });
 
 test("a project close that waits names each awaited step it started and has not ended", { timeout: 5000 }, async () => {
@@ -659,7 +659,7 @@ test("a project close that waits names each awaited step it started and has not 
   plane.release();
   assert.equal(await closing, true);
   projects.runSteps(null);
-  wire.finish();
+  await wire.finish();
 });
 
 test("a registry read after the write of this window draws nothing, and a read that finds a change draws once", { timeout: 5000 }, async () => {
@@ -699,7 +699,7 @@ test("a registry read after the write of this window draws nothing, and a read t
   } finally {
     projects.onChange(() => {});
   }
-  wire.finish();
+  await wire.finish();
 });
 
 test("a change of the store is read through the read of that change", { timeout: 5000 }, async () => {
@@ -713,7 +713,7 @@ test("a change of the store is read through the read of that change", { timeout:
   await projects.idle();
   assert.equal(snapshots() - before, 1, "the read of the change is the only registry read");
   assert.equal(projects.all()[0].title, "renamed by the change", "the registry did not take the answer of the read of the change");
-  wire.finish();
+  await wire.finish();
 });
 
 test("a registry read that waited behind another read finds what the host holds at its turn", { timeout: 5000 }, async () => {
@@ -732,7 +732,7 @@ test("a registry read that waited behind another read finds what the host holds 
   wire.release();
   await projects.idle();
   assert.ok(projects.all().some((item) => item.id === "prj-later"), "the second registry read reads at its turn");
-  wire.finish();
+  await wire.finish();
 });
 
 test("the registry and the settings of a window call the host once for one change", { timeout: 5000 }, async () => {
@@ -745,5 +745,5 @@ test("the registry and the settings of a window call the host once for one chang
   wire.release();
   await projects.idle();
   assert.equal(snapshots() - before, 1);
-  wire.finish();
+  await wire.finish();
 });

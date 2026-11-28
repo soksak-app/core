@@ -19,7 +19,7 @@ test("a call that reaches a case after its test finished the case is refused and
   try {
     const wire = openPageWire("finished-case", pathToFileURL(`${directory}/`));
     assert.equal(await wire.call("windowReady"), null);
-    wire.finish();
+    await wire.finish();
     await assert.rejects(wire.call("windowReady"), /finished-case.*after its test finished the case/);
   } finally {
     if (saved !== undefined) process.env.PAGE_WIRE_RECORD = saved;

@@ -101,5 +101,5 @@ test("a failed view command registration returns its declaration error", { timeo
     await flushEvents();
     await h.close();
   }
-  wire.finish();
+  await wire.finish();
 });

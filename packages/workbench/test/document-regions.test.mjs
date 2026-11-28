@@ -29,7 +29,7 @@ test("the reasons of a tab are the query replies of its attached regions", async
   assert.deepEqual(wire.calls.slice(before), [{ name: "documentQuery", payload: { surface: "tab", document: "side" } }]);
   regions.released("tab");
   assert.deepEqual(await regions.reasons("tab"), []);
-  wire.finish();
+  await wire.finish();
 });
 
 test("a failed query gives media-unknown and is logged", async () => {
@@ -43,7 +43,7 @@ test("a failed query gives media-unknown and is logged", async () => {
   assert.equal(record.level, "error");
   assert.equal(record.event, "workbench.record.error");
   assert.deepEqual(record.fields, { where: "memory saver", text: "tab tab: document page: the document region is closed" });
-  wire.finish();
+  await wire.finish();
 });
 
 test("a region whose attachment ends while its state is read yields no state, and a held attachment reports its failure", async () => {
@@ -60,7 +60,7 @@ test("a region whose attachment ends while its state is read yields no state, an
   wire.release();
   assert.equal(await read, undefined);
   await assert.rejects(regions.interaction("tab"), /document page: the read failed/);
-  wire.finish();
+  await wire.finish();
 });
 
 // Document regions whose stored sessions are sessions, {tab: {name: interactionState}}.
@@ -85,7 +85,7 @@ test("the stored interactionState of each region returns to the region of the sa
   assert.deepEqual(await regions.attachRequest("tab", "page"), { document: "page" });
   assert.deepEqual(await regions.attachRequest("tab", "empty"), { document: "empty" });
   assert.deepEqual(regions.tabs(), []);
-  wire.finish();
+  await wire.finish();
 });
 
 test("a tab whose regions yield no interactionState has no history", async () => {
@@ -97,7 +97,7 @@ test("a tab whose regions yield no interactionState has no history", async () =>
   assert.equal(await regions.interaction("tab"), undefined);
   regions.restore("tab");
   assert.deepEqual(await regions.attachRequest("tab", "page"), { document: "page" });
-  wire.finish();
+  await wire.finish();
 });
 
 test("an attach waits for the stored sessions, and a page without them attaches without a history", async () => {
@@ -107,7 +107,7 @@ test("an attach waits for the stored sessions, and a page without them attaches 
   regions.useSessions(null);
   assert.deepEqual(await request, { document: "page" });
   assert.deepEqual(wire.calls, []);
-  wire.finish();
+  await wire.finish();
 });
 
 test("an attach replies whether it restored a session history", async () => {
@@ -116,7 +116,7 @@ test("an attach replies whether it restored a session history", async () => {
   regions.restore("tab");
   assert.deepEqual(await regions.attach("tab", "fixture", "page", attachOf("tab")), { history: true });
   assert.deepEqual(await regions.attach("tab", "fixture", "page", attachOf("tab")), { history: false });
-  wire.finish();
+  await wire.finish();
 });
 
 test("a refused restored interactionState is reported and the region attaches again without it", async () => {
@@ -135,5 +135,5 @@ test("a refused restored interactionState is reported and the region attaches ag
   // An attach without a restored state that fails is no restore failure.
   await assert.rejects(regions.attach("tab", "fixture", "side", attachOf("tab")), /region side is gone/);
   assert.equal(refused.length, 1);
-  wire.finish();
+  await wire.finish();
 });

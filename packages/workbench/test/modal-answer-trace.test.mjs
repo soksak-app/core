@@ -35,7 +35,7 @@ test("an answer that reaches the receiver of a modal is traced as modal.answer w
   assert.deepEqual(picked, [["core.modal.dismiss", ""]]);
   await flushEvents();
   assert.deepEqual(traceOf(wire), [{ event: "modal.answer", fields: { key: "core.modal.dismiss" } }]);
-  wire.finish();
+  await wire.finish();
 });
 
 test("a state report of the modal document is not an answer and is not traced", async () => {
@@ -49,5 +49,5 @@ test("a state report of the modal document is not an answer and is not traced", 
   wire.deliverNotice();
   await flushEvents();
   assert.deepEqual(traceOf(wire), []);
-  wire.finish();
+  await wire.finish();
 });

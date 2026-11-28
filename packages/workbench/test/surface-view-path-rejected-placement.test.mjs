@@ -95,5 +95,5 @@ test("a rejected placement reports its error and allows the next placement", { t
     await Promise.allSettled([rejected, following]);
     await h.close();
   }
-  wire.finish();
+  await wire.finish();
 });

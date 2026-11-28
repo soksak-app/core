@@ -35,7 +35,7 @@ async function start(t) {
   ] }] }] }]);
   // The start reads the appearance of the system through the host, which the page-wire case settings-change-types-start answers (docs/spec/cases/page-wire/README.md).
   const startWire = selectPageWire("settings-change-types-start");
-  t.after(() => startWire.finish());
+  t.after(async () => await startWire.finish());
   await settings.connectSettings({
     snapshot: async () => structuredClone(memory),
     settings: async (id, values) => {

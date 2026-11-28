@@ -25,5 +25,5 @@ test("pagehide sends the counts that the closed gate holds in a batch of the pag
   const events = wire.calls.filter((call) => call.name === "log" && call.payload?.action === "batch").flatMap((call) => call.payload.events);
   assert.ok(events.some((event) => event.event === "workbench.log.gated"),
     `the unload sent no count of the closed gate; the batches hold ${JSON.stringify(events.map((event) => event.event))}`);
-  wire.finish();
+  await wire.finish();
 });

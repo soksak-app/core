@@ -78,7 +78,7 @@ test("a view that does not declare leaves its place empty and the other views an
   assert.deepEqual(syncedViews(wire).at(-1), ["declared-view", "silent-view"], "the layout after the declaration did not place the view");
   assert.deepEqual(declared.deferred, []);
   assert.equal(surfaces.waitsForDeclaration("silent-view"), false);
-  wire.finish();
+  await wire.finish();
 });
 
 test("a declaration that starts while the place that leaves the view out runs waits for the reply of that place", async (t) => {
@@ -101,7 +101,7 @@ test("a declaration that starts while the place that leaves the view out runs wa
   await modules.waitSurfaceCompositionDeclared("silent-view");
   assert.equal(names(wire).filter((name) => name === "compositionDeclare").length, 2, "the hold did not end with the placement");
   assert.deepEqual(syncedViews(wire), [["declared-view"]]);
-  wire.finish();
+  await wire.finish();
 });
 
 test("a placement that starts while a declaration is in flight waits for its answer and places the view", async (t) => {
@@ -122,5 +122,5 @@ test("a placement that starts while a declaration is in flight waits for its ans
   assert.deepEqual(syncedViews(wire), [["declaring-view"]]);
   assert.deepEqual(placed.deferred, []);
   assert.equal(surfaces.waitsForDeclaration("declaring-view"), false, "the placement held a declaration that was already in flight");
-  wire.finish();
+  await wire.finish();
 });

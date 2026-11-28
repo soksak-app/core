@@ -50,7 +50,7 @@ test("a recording writes the setTheme payload as a page variable theme-1 with it
   }
 });
 
-test("a page variable payload accepts a token set of any content of its type", () => {
+test("a page variable payload accepts a token set of any content of its type", async () => {
   const kase = {
     name: "theme-variable",
     description: "A setTheme call whose payload is the page variable theme-1.",
@@ -61,5 +61,5 @@ test("a page variable payload accepts a token set of any content of its type", (
   const wire = createWire("theme-variable", kase, SHAPE);
   const withNewToken = { scheme: "dark", tokens: { "--bg": "#101117", "--order-badge-font-stack": "x" } };
   assert.equal(wire.match(wire.onTheWire({ name: "setTheme", payload: withNewToken })).error, undefined);
-  wire.finish();
+  await wire.finish();
 });

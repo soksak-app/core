@@ -117,7 +117,7 @@ test("a plugin state whose registry version has no plugins map is the failure of
   await operations.refresh();
   const status = operations.status();
   assert.deepEqual([status.error, status.plugins], ["registry index: plugin db 2.0.0 has no plugins map of its plugin dependencies, it has undefined", []]);
-  wire.finish();
+  await wire.finish();
 });
 
 test("a plugin whose every registry version is revoked is not offered, and an installed one keeps its row without an update", () => {
@@ -143,7 +143,7 @@ test("an installed plugin that the window refused has the state refused and does
     refused: () => new Set(["fresh"]), changed: () => {} });
   await operations.refresh();
   assert.equal(operations.status().reload, false, "a refused plugin made the page wait for a reload, which reloads it again");
-  wire.finish();
+  await wire.finish();
 });
 
 test("a loaded plugin that was disabled after the window loaded waits for a page reload", () => {
@@ -188,7 +188,7 @@ test("status reports the installed plugins that the registry lists in a newer ve
   const operations = createPluginOperations({ host: open("updates"), loaded: () => loaded, refused: () => new Set(), changed: () => {} });
   await operations.refresh();
   assert.deepEqual(operations.status().updates, [{ id: "tty", installed: "0.1.0", latest: "0.10.0" }]);
-  wire.finish();
+  await wire.finish();
 });
 
 test("an operation is recorded as running before the host call and its result after it", async () => {
@@ -209,7 +209,7 @@ test("an operation is recorded as running before the host call and its result af
     { action: "remove", plugin: "db", state: "failed", error: "plugin db is not installed" },
   ]);
   assert.equal(operations.status().reload, true);
-  wire.finish();
+  await wire.finish();
 });
 
 test("status lists the held operations of the state, and a run with end passes end to the host", async () => {
@@ -224,7 +224,7 @@ test("status lists the held operations of the state, and a run with end passes e
   await operations.run("update", "tty", true);
   assert.deepEqual(sent(), [["pluginsState"], ["pluginsRun", { action: "update", plugin: "tty", end: true }], ["pluginsState"]]);
   assert.deepEqual(operations.status().held, []);
-  wire.finish();
+  await wire.finish();
 });
 
 test("an unreadable registry index keeps the installed rows and an unreadable state lists none", async () => {
@@ -237,7 +237,7 @@ test("an unreadable registry index keeps the installed rows and an unreadable st
   assert.deepEqual(operations.failure(), { kind: "state", message: "installed.json is not valid JSON" });
   assert.deepEqual(operations.status().plugins, []);
   await assert.rejects(operations.run("rename", "db"), /unknown plugin action rename/);
-  wire.finish();
+  await wire.finish();
 });
 
 const starterIndex = { plugins: [], revoked: { plugins: [], sidecars: [], core: [] }, packs: [{ name: "starter", description: "Starter.", plugins: ["alpha", "beta"] }] };
@@ -255,7 +255,7 @@ test("the first run installs the starter pack in its order and asks for a reload
     [{ action: "install", plugin: "alpha" }, { action: "install", plugin: "beta" }]);
   // After installed.json exists, the plugins are not installed again.
   assert.equal(await operations.installStarter("starter", null, () => {}), false);
-  wire.finish();
+  await wire.finish();
 });
 
 test("the first run installs nothing without a pack, a host state or a first run", async () => {
@@ -266,7 +266,7 @@ test("the first run installs nothing without a pack, a host state or a first run
   assert.equal(await operations.installStarter(null, null, () => {}), false);
   const hostless = createPluginOperations({ host: null, loaded: () => [], refused: () => new Set(), changed: () => {} });
   assert.equal(await hostless.installStarter("starter", null, () => {}), false);
-  wire.finish();
+  await wire.finish();
 });
 
 test("the first run without a registry logs and a missing pack or unreadable index fails", async () => {
@@ -278,7 +278,7 @@ test("the first run without a registry logs and a missing pack or unreadable ind
   assert.deepEqual(lines, ["first run: no registry is set; the starter pack starter was not installed"]);
   // A window without a plugin states the reason on the screen.
   assert.deepEqual(shown, ["플러그인 레지스트리가 없어 시작 플러그인 묶음 starter을 설치하지 못했습니다. sok registry use 로 레지스트리를 정한 뒤 다시 시작하세요."]);
-  wire.finish();
+  await wire.finish();
 });
 
 test("a first run that cannot read the registry starts the window without the pack and states why", async () => {
@@ -296,7 +296,7 @@ test("a first run that cannot read the registry starts the window without the pa
     assert.equal(await operations.installStarter("starter", registry, (line) => lines.push(line), (message) => shown.push(message)), false);
     assert.deepEqual(lines, [`first run: the starter pack starter was not installed: ${error}`]);
     assert.deepEqual(shown, [`시작 플러그인 묶음 starter을 설치하지 못했습니다 · ${error}.`]);
-    wire.finish();
+    await wire.finish();
   }
 });
 
@@ -310,7 +310,7 @@ test("a first-run package-format failure preserves the error without promising n
   assert.deepEqual(lines, [`first run: the starter pack starter was not installed: ${formatError}`]);
   assert.deepEqual(shown, [`시작 플러그인 묶음 starter을 설치하지 못했습니다 · ${formatError}.`]);
   assert.ok(!shown[0].includes("연결된 뒤 다시 시작하면 다시 설치합니다"));
-  wire.finish();
+  await wire.finish();
 });
 
 test("a refused starter install keeps its text in operation, log, and display", async () => {
@@ -325,7 +325,7 @@ test("a refused starter install keeps its text in operation, log, and display", 
   assert.equal(operations.status().operation.error, reason);
   assert.deepEqual(lines, [`first run: the starter pack starter was not installed: ${reason}`]);
   assert.deepEqual(shown, [`시작 플러그인 묶음 starter을 설치하지 못했습니다 · ${reason}.`]);
-  wire.finish();
+  await wire.finish();
 });
 
 test("the first run sets the default registry of the environment before it installs the starter pack", async () => {
@@ -343,7 +343,7 @@ test("the first run sets the default registry of the environment before it insta
     ["pluginsStarter", { state: "complete", pack: "starter", registry,
       plugins: ["alpha", "beta"] }],
   ]);
-  wire.finish();
+  await wire.finish();
 });
 
 test("a pending starter job resumes missing plugins after restart and stops enforcing after completion", async () => {
@@ -368,7 +368,7 @@ test("a pending starter job resumes missing plugins after restart and stops enfo
   assert.equal(await afterUserRemoval.installStarter("starter", null, () => {}, () => {}), false,
     "a completed job must not reinstall a plugin that the user later removed");
   assert.deepEqual(runs(), ["alpha", "beta", "beta"]);
-  wire.finish();
+  await wire.finish();
 });
 
 test("setting the registry runs pluginsUseRegistry and reads the state again", async () => {
@@ -381,7 +381,7 @@ test("setting the registry runs pluginsUseRegistry and reads the state again", a
   assert.equal(operations.status().registry, "https://127.0.0.1:8443/index.json");
   const hostless = createPluginOperations({ host: null, loaded: () => [], refused: () => new Set(), changed: () => {} });
   await assert.rejects(hostless.useRegistry("https://127.0.0.1:8443/index.json"), /plugin operations need a native host/);
-  wire.finish();
+  await wire.finish();
 });
 
 test("status reports the outdated sidecars that the host lists", async () => {
@@ -390,7 +390,7 @@ test("status reports the outdated sidecars that the host lists", async () => {
   assert.deepEqual(operations.status().outdated, []);
   await operations.refreshOutdated();
   assert.deepEqual(operations.status().outdated, outdated);
-  wire.finish();
+  await wire.finish();
 });
 
 test("an outdated entry without its surfaces is refused by name, and no outdated sidecar is shown", async () => {
@@ -398,7 +398,7 @@ test("an outdated entry without its surfaces is refused by name, and no outdated
   await operations.refreshOutdated();
   assert.deepEqual(operations.failure(), { kind: "state", message: "sidecarsOutdated entry @fixture/sidecar-service has no surfaces list" });
   assert.deepEqual(operations.status().outdated, []);
-  wire.finish();
+  await wire.finish();
 });
 
 test("replacing a sidecar runs the host call and reads the outdated sidecars again, also after a failure", async () => {
@@ -409,7 +409,7 @@ test("replacing a sidecar runs the host call and reads the outdated sidecars aga
     ["sidecarsReplace", { sidecar: "probe" }], ["sidecarsOutdated"], ["sidecarsReplace", { sidecar: "probe" }], ["sidecarsOutdated"],
   ]);
   assert.equal(operations.status().outdated.length, 1);
-  wire.finish();
+  await wire.finish();
 });
 
 test("without a host the outdated sidecars are empty and replacing fails", async () => {
@@ -435,7 +435,7 @@ test("update-all updates the plugins of updates one after the other and stops at
   assert.deepEqual(quiet.status().updates, []);
   await quiet.updateAll();
   assert.deepEqual(sent(before), [["pluginsState"]]);
-  wire.finish();
+  await wire.finish();
 });
 
 test("a plugin state read that ended after a newer read does not replace its state", async () => {
@@ -447,7 +447,7 @@ test("a plugin state read that ended after a newer read does not replace its sta
   wire.release();
   await older;
   assert.equal(operations.status().registry, "file:///newer/index.json", "the older read replaced the state of the newer read");
-  wire.finish();
+  await wire.finish();
 });
 
 test("a read that finds what the page holds calls no listener, and a read that finds a change calls it once", async () => {
@@ -463,7 +463,7 @@ test("a read that finds what the page holds calls no listener, and a read that f
   assert.equal(await counted(operations.refreshOutdated), 0, "still none");
   assert.equal(await counted(operations.refreshOutdated), 1, "an outdated sidecar");
   assert.equal(await counted(operations.refreshOutdated), 0, "the same outdated sidecar");
-  wire.finish();
+  await wire.finish();
 });
 
 test("an installed and enabled plugin that the window does not load because a plugin category it requires is unserved has the state requires", () => {
@@ -494,14 +494,14 @@ test("a plugin state whose registry entry has no maker is the failure of the sta
   await operations.refresh();
   const status = operations.status();
   assert.deepEqual([status.error, status.plugins], ["registry index: plugin db has no maker of the index form, it has undefined", []]);
-  wire.finish();
+  await wire.finish();
 });
 
 test("a plugin state without the folder count of plugins/ is the failure of the state, which names the value it has", async () => {
   const operations = createPluginOperations({ host: open("folders-missing"), loaded: () => [], refused: () => new Set(), changed: () => {} });
   await operations.refresh();
   assert.deepEqual([operations.status().error, operations.state()], ["plugin state: folders is not a count of plugin folders, it has undefined", null]);
-  wire.finish();
+  await wire.finish();
 });
 
 // The rows of the status before the plugin state is read: each loaded plugin is listed as loaded, so a list that has not been read is not empty

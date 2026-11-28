@@ -27,7 +27,7 @@ test("stopping follows no more queries and resuming asks for what grew while sto
   } finally {
     await close();
   }
-  wire.finish();
+  await wire.finish();
   // Only a window that follows receives the notices (docs/spec/debug.md#files): the view tells the host each change of its following.
   assert.deepEqual(followsOf(wire), [true, false, true, false], "the view did not tell the host each start and stop of following");
 });

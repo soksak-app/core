@@ -115,6 +115,6 @@ test("an unload dispose keeps the tab reports of a view except its error, and a 
   // The page sends the batch of the events of this test before the case ends, so the flush is the end of the test's own events.
   await h.modules.viewCallsIdle();
   await flushEvents();
-  wire.finish();
+  await wire.finish();
   assert.deepEqual(reported, [], "a view reply failed");
 });

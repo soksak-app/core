@@ -18,5 +18,5 @@ test("a new debug record clears previous capture ownership when the host returns
   } finally {
     await close();
   }
-  wire.finish();
+  await wire.finish();
 });

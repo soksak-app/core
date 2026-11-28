@@ -25,7 +25,7 @@ test("an event of a plugin leaves with its cids and its builder runs while the l
     { level: "info", event: "plugin.probe.started", fields: { project: "p1", surface: "tab-1" }, cids: ["p1.1"] },
     { level: "debug", event: "plugin.probe.built", fields: { rows: 2, surface: "tab-1" }, cids: undefined },
   ]);
-  wire.finish();
+  await wire.finish();
 });
 
 test("the trace of a plugin builds no object while the trace is off", async () => {
@@ -39,7 +39,7 @@ test("the trace of a plugin builds no object while the trace is off", async () =
   await flushEvents();
   assert.equal(built, 0);
   assert.deepEqual(batchesOf(wire), []);
-  wire.finish();
+  await wire.finish();
 });
 
 test("an event of a state module has the plugin in its name and no surface in its fields", async () => {
@@ -51,5 +51,5 @@ test("an event of a state module has the plugin in its name and no surface in it
   assert.equal(trace.enabled(), false);
   await flushEvents();
   assert.deepEqual(batchesOf(wire).map(({ event, fields }) => ({ event, fields })), [{ event: "plugin.probe.started", fields: { project: "p1" } }]);
-  wire.finish();
+  await wire.finish();
 });

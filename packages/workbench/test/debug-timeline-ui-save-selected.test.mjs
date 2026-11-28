@@ -22,5 +22,5 @@ test("the selected rows are saved in timeline order as one text, also those that
   } finally {
     await close();
   }
-  wire.finish();
+  await wire.finish();
 });

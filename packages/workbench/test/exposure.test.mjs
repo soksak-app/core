@@ -44,7 +44,7 @@ async function withTrace(name, body) {
     await setTraceEnabled(false);
     logGate.set({ lifecycle: "error", input: "error", call: "error", io: "error", frame: "error" });
   }
-  wire.finish();
+  await wire.finish();
 }
 
 test("mounted surface exposure routes through its registered module and releases ownership", async () => {
@@ -276,7 +276,7 @@ test("core entries answer requests and undeclared or unregistered names fail wit
   assert.equal(find("commands", "core.fixture.add").params.type, "object");
   assert.equal("kind" in find("commands", "core.fixture.add"), false);
   assert.deepEqual(await made.handle({ method: "exposure.list", params: {} }), { result: made.list() });
-  wire.finish();
+  await wire.finish();
 });
 
 test("diagnostic methods are answered by their registered handlers", async () => {
@@ -287,10 +287,10 @@ test("diagnostic methods are answered by their registered handlers", async () =>
   made.method("diagnostics.knob", () => { throw new Error("bad knob"); });
   assert.deepEqual(await made.handle({ method: "diagnostics.knob", params: {} }),
     { error: { code: EXPOSURE_ERRORS.failed, message: "bad knob" } });
-  wire.finish();
+  await wire.finish();
 });
 
-test("surface registrations are checked against the declarations and the surface's plugin", () => {
+test("surface registrations are checked against the declarations and the surface's plugin", async () => {
   const made = coreRegistry(open("exposure-none"));
   const plugins = { "tab-a": "probe", "tab-b": "probe", "tab-c": "other" };
   let changes = 0;
@@ -321,7 +321,7 @@ test("surface registrations are checked against the declarations and the surface
   assert.equal(changes, 5, "a closed surface is reported");
   assert.deepEqual(made.namesOf("tab-a"), []);
   assert.equal(made.list().status.find((entry) => entry.name === "probe.lines").registered, false);
-  wire.finish();
+  await wire.finish();
 });
 
 test("the surface menu command is owned by the main document", { timeout: 5000 }, async () => {
@@ -359,7 +359,7 @@ test("a view rectangle uses the selected surface's current applied origin once",
       /tab-b.*applied frame/, "a missing applied frame must not become a valid-looking zero origin");
   } finally {
     for (const unmark of unmarks) unmark();
-  }  wire.finish();
+  }  await wire.finish();
 });
 
 
@@ -394,7 +394,7 @@ test("mounted surface rectangles retain application coordinates after layout cha
       assert.equal(result.document.y + result.y + result.height / 2, expected.y + expected.height / 2);
       rectangles.set(surface, before);
     }
-  }  wire.finish();
+  }  await wire.finish();
 });
 
 test("an independent document retains its explicit origin", { timeout: 10000 }, async () => {
@@ -428,7 +428,7 @@ test("requests for surface names are forwarded to the preferred surface in the a
   assert.equal(forwarded.at(-1).surface, "tab-a");
   assert.equal(new Set(forwarded.map((arg) => arg.id)).size, forwarded.length, "every forward has its own id");
   assert.equal((await made.handle({ method: "status.get", params: { name: "probe.lines" } })).error.code, EXPOSURE_ERRORS.unregistered);
-  wire.finish();
+  await wire.finish();
 });
 
 // A status of a plugin that two tab surfaces register is read from the surface that the request names, not from the other one.
@@ -448,7 +448,7 @@ test("a status read that names a surface is forwarded to that surface when two s
     ["tab-b", { name: "probe.lines", surface: "tab-b" }],
     ["tab-a", { name: "probe.lines", surface: "tab-a" }],
   ]);
-  wire.finish();
+  await wire.finish();
 });
 
 // A command has no time limit, so the registry refuses a declaration that states one (`timeout` in docs/spec/exposure.md).
@@ -480,7 +480,7 @@ test("a forwarded request carries no timeout", async () => {
   assert.equal(forwarded.length, 3);
   // The members are those of exposureForward; origin is present only for a forward made for an exposure-request with an id.
   for (const request of forwarded) assert.deepEqual(Object.keys(request).filter((key) => key !== "origin").sort(), ["id", "method", "params", "surface"]);
-  wire.finish();
+  await wire.finish();
 });
 
 // A forward that the main page makes while it handles an exposure-request carries origin, the id of that request, so the end of
@@ -577,7 +577,7 @@ test("a watched surface status receives the values that the surface sends, and n
   assert.equal(forwarded("status.unwatch").length, 1);
   made.changed({ surface: "tab-a", name: "probe.lines", value: ["c"], version: 3 });
   assert.equal(changes().length, 2, "a value after unwatch is not sent");
-  wire.finish();
+  await wire.finish();
 });
 
 test("a status change that the host refuses is reported with the status name", async () => {
@@ -593,7 +593,7 @@ test("a status change that the host refuses is reported with the status name", a
   await refusal;
   assert.deepEqual(reported, ["status probe.lines change was refused: argument request.value is missing"]);
   assert.throws(() => createRegistry({ call: host.call }), /a registry with a host call needs report\(error\)/);
-  wire.finish();
+  await wire.finish();
 });
 
 test("without a host the registry answers in the page and cannot forward", async () => {
@@ -620,7 +620,7 @@ test("a status watch that the surface refuses is not kept, so the next watch is 
   await made.handle({ method: "status.watch", params: { name: "probe.lines" } });
   assert.equal(calls().filter(([name, arg]) => name === "exposureForward" && arg.method === "status.watch").length, 2,
     "a new watch is forwarded after the refused one");
-  wire.finish();
+  await wire.finish();
 });
 
 test("an observation of a surface that ended is no failure, and its watch is forwarded again when the surface registers", async () => {
@@ -640,7 +640,7 @@ test("an observation of a surface that ended is no failure, and its watch is for
   assert.equal(calls().filter(([name, arg]) => name === "exposureForward" && arg.method === "status.watch").length, 2,
     "the watch is forwarded again when the surface registers");
   stop();
-  wire.finish();
+  await wire.finish();
 });
 
 test("an observation that another error refuses is reported as a failure", async () => {
@@ -653,7 +653,7 @@ test("an observation that another error refuses is reported as a failure", async
   await made.idle();
   assert.deepEqual(failures, ["probe.lines on tab-a: the read threw"]);
   stop();
-  wire.finish();
+  await wire.finish();
 });
 
 test("an observation chooses no surface that a drawing or a place left out, so no watch is forwarded to it", async () => {
@@ -673,7 +673,7 @@ test("an observation chooses no surface that a drawing or a place left out, so n
   assert.deepEqual(watched, ["tab-a"], "a watch was forwarded to a surface that is left out");
   assert.deepEqual(exact, [[null, null]], "an exact observation of a left-out surface follows no surface");
   assert.deepEqual(chosen, [], "the observation without a surface waits for the value of tab-a");
-  wire.finish();
+  await wire.finish();
 });
 
 test("a request to an unloaded surface fails with tab <id> is unloaded", async () => {
@@ -682,7 +682,7 @@ test("a request to an unloaded surface fails with tab <id> is unloaded", async (
   made.registered({ surface: "tab-a", kind: "status", name: "probe.lines" });
   const reply = await made.handle({ method: "status.get", params: { name: "probe.lines", surface: "tab-u" } });
   assert.deepEqual(reply.error, { code: EXPOSURE_ERRORS.unregistered, message: "tab tab-u is unloaded" });
-  wire.finish();
+  await wire.finish();
 });
 
 test("surface pages register core surface entries, and requests can name the surface", async () => {
@@ -719,7 +719,7 @@ test("surface pages register core surface entries, and requests can name the sur
   ]);
   await made.handle({ method: "status.unwatch", params: { name: "core.surface.document", surface: "tab-b" } });
   assert.deepEqual(forwarded("status.unwatch"), [["tab-b", { name: "core.surface.document" }]]);
-  wire.finish();
+  await wire.finish();
 });
 
 test("a core command answers after the configured settling work", async () => {
@@ -780,7 +780,7 @@ test("observe follows a surface status in the page, switches surfaces on registr
   const unwatched = calls().filter(([name, arg]) => name === "exposureForward" && arg.method === "status.unwatch")
     .map(([, arg]) => arg.surface);
   assert.deepEqual(unwatched, ["tab-a", "tab-b"]);
-  wire.finish();
+  await wire.finish();
 });
 
 test("a section surface id is recognized by its sidebar and section form, and a tab id is not", () => {
@@ -804,7 +804,7 @@ test("a request without surface chooses a tab surface, and a section surface ans
     "a status that only a section surface registers is not chosen without surface");
   assert.deepEqual(await made.handle({ method: "status.get", params: { name: "probe.lines", surface: "spc-aaaaaa/left/probe.tree" } }),
     { result: "spc-aaaaaa/left/probe.tree" }, "the section surface answers a request that names it");
-  wire.finish();
+  await wire.finish();
 });
 
 test("run forwards a plugin command to the named surface", async () => {
@@ -815,7 +815,7 @@ test("run forwards a plugin command to the named surface", async () => {
   made.registered({ surface: "tab-b", kind: "command", name: "probe.send" });
   assert.equal(await made.run("probe.send", {}, "tab-a"), "tab-a");
   await assert.rejects(made.run("probe.send", {}, "tab-c"), { code: EXPOSURE_ERRORS.unregistered });
-  wire.finish();
+  await wire.finish();
 });
 
 test("runOwned runs a command of the plugin on the named surface, and otherwise on a tab surface of the plugin", async () => {
@@ -832,7 +832,7 @@ test("runOwned runs a command of the plugin on the named surface, and otherwise 
     { code: EXPOSURE_ERRORS.unregistered, message: "surface tab-c has not registered command probe.send" });
   await assert.rejects(made.runOwned("probe.other", {}, "probe", []),
     { code: EXPOSURE_ERRORS.unregistered, message: "owner probe has not registered command probe.other" });
-  wire.finish();
+  await wire.finish();
 });
 
 test("runOwned without surface runs a command on the calling section surface when it registered it", async () => {
@@ -852,7 +852,7 @@ test("runOwned without surface runs a command on the calling section surface whe
     "spc-aaaaaa/left/probe.tree", "a section runs its own command while the plugin has no tab");
   await assert.rejects(sectionOnly.runOwned("probe.send", {}, "probe", [], undefined, "spc-aaaaaa/left/probe.other"),
     { code: EXPOSURE_ERRORS.unregistered, message: "owner probe has not registered command probe.send" });
-  wire.finish();
+  await wire.finish();
 });
 
 test("observe reports a failed watch, value read, or release instead of hiding it", async () => {
@@ -874,7 +874,7 @@ test("observe reports a failed watch, value read, or release instead of hiding i
   stopC();
   await made.idle();
   assert.deepEqual(failures.slice(2), ["probe.lines on tab-b: unwatch lost"]);
-  wire.finish();
+  await wire.finish();
 });
 
 test("a plugin state registers entries in the page that answer before surfaces and that observers follow", async () => {
@@ -906,7 +906,7 @@ test("a plugin state registers entries in the page that answer before surfaces a
   assert.equal(listeners.size, 0, "clearing stops the observer's subscription");
   stop();
   made.plugin("probe").clear();
-  wire.finish();
+  await wire.finish();
 });
 
 test("an observation whose watch the surface refuses reports the error with its surface", async () => {
@@ -920,7 +920,7 @@ test("an observation whose watch the surface refuses reports the error with its 
   made.observe("probe.lines", "tab-a", () => {});
   await made.idle();
   assert.deepEqual(reported, ["probe.lines on tab-a: reader crashed"], "the refused watch was not reported with its surface");
-  wire.finish();
+  await wire.finish();
 });
 
 // An open dialog makes the elements outside it inert (docs/spec/exposure.md). A surface document stands behind it as a whole.
@@ -956,7 +956,7 @@ test("an open dialog refuses an action on a core element and a surface element, 
     assert.equal(forwarded(), 1);
   } finally {
     unmark();
-  }  wire.finish();
+  }  await wire.finish();
 });
 
 // contract: endpoint.exposure-snapshot.groups-the-window, endpoint.exposure-snapshot.surface-parts
@@ -1038,5 +1038,5 @@ test("a window snapshot holds the layout, the plugins, the group of the main doc
     }
     unmark();
   }
-  wire.finish();
+  await wire.finish();
 });

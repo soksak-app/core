@@ -39,5 +39,5 @@ test("the installed page draws the refused plugin as a row with the badge 필요
   const badges = [...row.querySelectorAll(".set-badge")].map((badge) => badge.textContent);
   assert.ok(badges.includes("필요한 플러그인 없음"), `the badges of cue are ${JSON.stringify(badges)}`);
   assert.ok(!badges.includes("창을 다시 불러오면 적용"), "cue shows the reload badge with the requires state");
-  wire.finish();
+  await wire.finish();
 });

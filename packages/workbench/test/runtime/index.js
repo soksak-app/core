@@ -52,10 +52,13 @@ export function selectPageWire(name) {
     change: wire.change,
     close: wire.close,
     deliverNotice: wire.deliverNotice,
-    finish() {
-      host = null;
-      windows = null;
-      wire.finish();
+    async finish() {
+      try {
+        await wire.finish();
+      } finally {
+        host = null;
+        windows = null;
+      }
     },
   };
 }

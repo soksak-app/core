@@ -20,14 +20,14 @@ const CASE = {
 };
 
 /** Plays the calls in the order of the page and returns the failures that the reader kept. */
-function play(calls) {
+async function play(calls) {
   const wire = createWire("log-order-fixture", CASE, SHAPE);
   for (const call of calls) {
     const outcome = wire.match(wire.onTheWire(call));
     if (outcome.error) break;
   }
   try {
-    wire.finish();
+    await wire.finish();
     return [];
   } catch (error) {
     return [error.message];

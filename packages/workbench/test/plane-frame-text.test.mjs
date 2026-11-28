@@ -110,7 +110,7 @@ test("a frame factor change prepares the row of the next draw and writes the fac
     await new Promise((resolve) => setImmediate(resolve));
     await flushEvents();
     assert.deepEqual(wire.calls.flatMap(({ name, payload }) => recordsOf(name, payload).map(shownRecord)), [], "the page reported an error");
-    wire.finish();
+    await wire.finish();
   } finally {
     dom.window.close();
   }

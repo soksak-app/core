@@ -82,5 +82,5 @@ test("a background session whose tab closes before its subscription finished end
     // The clear of the plane queues the events of the closed tabs; they are relayed inside the test, before its wire finishes.
     await flushEvents();
   }
-  wire.finish();
+  await wire.finish();
 });

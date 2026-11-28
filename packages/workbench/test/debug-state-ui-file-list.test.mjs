@@ -18,5 +18,5 @@ test("the file list holds the raw stderr and crash files with a view button, and
   } finally {
     await close();
   }
-  wire.finish();
+  await wire.finish();
 });

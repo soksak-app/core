@@ -14,5 +14,5 @@ test("a query that the host refuses is shown through the error display and the s
   } finally {
     await close();
   }
-  wire.finish();
+  await wire.finish();
 });

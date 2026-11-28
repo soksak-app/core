@@ -88,5 +88,5 @@ test("the restart adopts the session whose owner is in the restored layout, ends
   assert.equal(errorToasts(document).newest(), null);
   // The batch of the owner-absent end is sent after its microtasks, so the test waits for it before the case is judged.
   await flushEvents();
-  wire.finish();
+  await wire.finish();
 });

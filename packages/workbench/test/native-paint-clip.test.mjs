@@ -62,7 +62,7 @@ test("native preparation does not change the presented background holes", async 
     assert.equal(f.callbacks.length, 0, "preparation scheduled a paint-hole update before presentation");
     f.frame();
     assert.equal(f.clip(), before, "preparation replaced the presented background holes");
-  } finally { f.dom.window.close(); f.wire.finish(); }
+  } finally { f.dom.window.close(); await f.wire.finish(); }
 });
 
 test("a deferred paint update uses the acknowledged layout instead of a newer pending DOM", async () => {
@@ -77,7 +77,7 @@ test("a deferred paint update uses the acknowledged layout instead of a newer pe
     assert.match(f.clip(), /M20,25v100h200v-100Z/, "a pending DOM replaced the acknowledged native rectangle");
     f.answer(); await pending; f.frame();
     assert.match(f.clip(), /M20,25v100h180v-100Z/);
-  } finally { f.dom.window.close(); f.wire.finish(); }
+  } finally { f.dom.window.close(); await f.wire.finish(); }
 });
 
 test("paint holes retain acknowledged native alignment and visibility", async () => {
@@ -89,7 +89,7 @@ test("paint holes retain acknowledged native alignment and visibility", async ()
     const hidden = f.compositor.publish();
     f.answer({ visible: false }); await hidden; f.frame();
     assert.equal(f.clip(), `body::before{clip-path:path("M0,0H${window.innerWidth}V${window.innerHeight}H0Z")}`);
-  } finally { f.dom.window.close(); f.wire.finish(); }
+  } finally { f.dom.window.close(); await f.wire.finish(); }
 });
 
 for (const [index, [value, error]] of [
@@ -105,7 +105,7 @@ for (const [index, [value, error]] of [
       else f.answer(value);
       await assert.rejects(pending, error);
       assert.equal(f.callbacks.length, 0, "invalid acknowledgement scheduled a paint update");
-    } finally { f.dom.window.close(); f.wire.finish(); }
+    } finally { f.dom.window.close(); await f.wire.finish(); }
   });
 }
 
@@ -131,7 +131,7 @@ test("a placement answer that arrives after a newer one does not replace the new
     });
     await older; f.frame();
     assert.equal(f.clip(), latest, "an older placement answer replaced the background holes of the newer placement");
-  } finally { f.dom.window.close(); f.wire.finish(); }
+  } finally { f.dom.window.close(); await f.wire.finish(); }
 });
 
 test("a drawn commit equal to the prepared placement writes the holes of that placement", async () => {
@@ -153,7 +153,7 @@ test("a drawn commit equal to the prepared placement writes the holes of that pl
     f.frame();
     assert.notEqual(f.clip(), during, "the clip kept the holes of the drag placement after the prepared placement was drawn");
     assert.match(f.clip(), /h200/, `the clip does not cut the drawn 200-point surface: ${f.clip()}`);
-  } finally { f.dom.window.close(); f.wire.finish(); }
+  } finally { f.dom.window.close(); await f.wire.finish(); }
 });
 
 
@@ -179,5 +179,5 @@ test("during a run the next drawn commit writes the acknowledged holes without a
     assert.equal(f.callbacks.length, 1, "the end of the run did not request one animation frame for the acknowledged holes");
     f.frame();
     assert.match(f.clip(), /M20,25v100h180v-100Z/, `the end of the run did not write the holes of the last presentation: ${f.clip()}`);
-  } finally { divider.remove(); f.dom.window.close(); f.wire.finish(); }
+  } finally { divider.remove(); f.dom.window.close(); await f.wire.finish(); }
 });

@@ -31,7 +31,7 @@ test("the text and the place of a record are cut at their bounds, and the event 
   wire.calls.length = 0;
   await reportRecord("info", "short: text");
   assert.deepEqual(events()[0].fields, { where: "short", text: "text" });
-  wire.finish();
+  await wire.finish();
 });
 
 test("the fields of an event of a plugin over 65536 bytes are replaced by their head while they are serialized", async () => {
@@ -53,5 +53,5 @@ test("the fields of an event of a plugin over 65536 bytes are replaced by their 
   assert.equal(Buffer.byteLength(big.fields.head), 4096);
   assert.ok(reads.count < 65536, `${reads.count} elements were read`);
   assert.deepEqual(small.fields, { data: "x" });
-  wire.finish();
+  await wire.finish();
 });

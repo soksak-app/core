@@ -110,5 +110,5 @@ test("a view mount that a dispose ends before its authorization resolves null an
   await drained();
   assert.equal(wire.calls.filter(({ name }) => name === "compositionDeclare").length, 0, "a disposed mount declared its composition");
   await h.close();
-  wire.finish();
+  await wire.finish();
 });

@@ -21,7 +21,7 @@ test("a send after a failed send to the same sidecar is delivered and the failur
   await flushEvents();
   const reports = wire.calls.flatMap(({ name, payload }) => recordsOf(name, payload));
   assert.deepEqual(reports, [{ level: "error", where: "sidecar @x/side", text: "send failed: gone" }]);
-  wire.finish();
+  await wire.finish();
 });
 
 test("a window sidecar send passes the correlation identifiers of the input it continues to the host call", { timeout: 5000 }, async () => {
@@ -30,5 +30,5 @@ test("a window sidecar send passes the correlation identifiers of the input it c
   await sidecar.send("tab-b", { n: 3 }, ["b1.9"]);
   const sent = wire.calls.filter(({ name }) => name === "sidecarSend");
   assert.deepEqual(sent.at(-1).payload, { sidecar: "@x/side", surface: "tab-b", body: { n: 3 }, cids: ["b1.9"] });
-  wire.finish();
+  await wire.finish();
 });

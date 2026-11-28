@@ -76,5 +76,5 @@ test("a view call of a surface with surface.unload waits for the tab state store
     await disposeSurface(surfaceId);
     dom.window.close();
   }
-  wire.finish();
+  await wire.finish();
 });

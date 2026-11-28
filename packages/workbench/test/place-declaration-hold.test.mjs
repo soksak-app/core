@@ -69,5 +69,5 @@ test("a preparation holds the declaration of each view it leaves out until the h
     await modules.disposeSurface(coldView.surface.surfaceId);
     dom.window.close();
   }
-  wire.finish();
+  await wire.finish();
 });

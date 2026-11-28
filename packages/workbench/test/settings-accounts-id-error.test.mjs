@@ -60,5 +60,5 @@ test("an identifier outside the form or held by an account shows its error with 
   await ctx.run("core.settings-tab.account-id", { plugin: "agents", id: "" });
   assert.equal(error()?.textContent, "", "the empty identifier shows an error");
   assert.deepEqual(shown, [], "the error of the identifier showed a toast");
-  wire.finish();
+  await wire.finish();
 });

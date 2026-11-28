@@ -57,7 +57,7 @@ test("a failed file drop is reported with its reason and every drop is logged", 
       'drop: received {"urls":[],"x":1,"y":2}',
       'drop: received {"urls":["file:///a.txt"],"x":5,"y":6}',
     ]);
-    wire.finish();
+    await wire.finish();
   } finally {
     dom.window.close();
   }

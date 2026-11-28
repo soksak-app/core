@@ -15,5 +15,5 @@ test("a notice of a file that is not an event file reads nothing, and a notice w
   } finally {
     await close();
   }
-  wire.finish();
+  await wire.finish();
 });

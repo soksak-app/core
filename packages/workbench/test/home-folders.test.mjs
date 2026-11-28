@@ -52,7 +52,7 @@ test("the project home removes the project whose folder is missing and keeps the
   await installCoreExposure({ home, renames: { state: () => null }, chrome: () => null, drawn: async () => {}, memorySaver: await pageMemorySaver() });
   home.render();
   await registry.run("core.home.confirm", { project: "prj-a", answer: "yes" });
-  wire.finish();
+  await wire.finish();
   home.render();
   assert.deepEqual(home.state().rows, ["prj-b"], "the removed project left the list and the other project stayed");
 });

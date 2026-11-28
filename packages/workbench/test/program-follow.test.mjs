@@ -97,5 +97,5 @@ test("the program state of a tab follows the watch of its surface, which starts 
   activity.sync();
   await made.idle();
   assert.deepEqual(activity.programs(), {}, "the last tab leaves, so no program state remains");
-  wire.finish();
+  await wire.finish();
 });

@@ -126,7 +126,7 @@ test("a later view event waits for the earlier event delivery", async () => {
   assert.deepEqual(pushed().map(({ data }) => data.event), ["press", "release"]);
   await subs.close();
   assert.deepEqual(wire.unsubscribed, ["image-event"]);
-  wire.finish();
+  await wire.finish();
 });
 
 test("a native subscription is registered once and pushes each event of its name with its data", async () => {
@@ -138,7 +138,7 @@ test("a native subscription is registered once and pushes each event of its name
   await subs.idle();
   assert.deepEqual(pushed(), [{ event: "exposure-request", data: { surface: "probe-surface", count: 1 } }]);
   await subs.close();
-  wire.finish();
+  await wire.finish();
 });
 
 test("a log levels subscription pushes each change of the stored levels once and nothing while they stay", async () => {
@@ -169,7 +169,7 @@ test("a log levels subscription pushes each change of the stored levels once and
   logGate.set(after.value);
   await subs.idle();
   assert.deepEqual(pushed().length, 1, "the close ends the subscription");
-  wire.finish();
+  await wire.finish();
 });
 
 test("a document stream message of a region is pushed to the view with its data", async () => {
@@ -179,7 +179,7 @@ test("a document stream message of a region is pushed to the view with its data"
   await subs.idle();
   assert.deepEqual(pushed(), [{ event: "document-stream", data: { surface: "probe-surface", document: "doc", handle: 3, message: { n: 1 } } }]);
   await subs.close();
-  wire.finish();
+  await wire.finish();
 });
 
 test("a sidecar message subscription adds the host route of the view once, a restart removes it, and a failure is pushed", async () => {
@@ -195,7 +195,7 @@ test("a sidecar message subscription adds the host route of the view once, a res
   assert.deepEqual(pushed(), [{ event: "sidecar.failure", data: { id: "probe-surface", reason: "exited" } }]);
   await subs.restart();
   assert.deepEqual(routes(), ["on fixture-sidecar probe-surface", "off fixture-sidecar probe-surface"], "a restart removes the route");
-  wire.finish();
+  await wire.finish();
 });
 
 test("an event for a view whose surface is left out is canceled without a push, and pushes resume when it is drawn again", async () => {
@@ -217,7 +217,7 @@ test("an event for a view whose surface is left out is canceled without a push, 
   await subs.idle();
   assert.deepEqual(pushed(), [{ event: "exposure-request", data: { surface: SECTION, n: 2 } }]);
   await subs.close();
-  wire.finish();
+  await wire.finish();
 });
 
 test("a push that the host refuses is reported with its text", async () => {
@@ -227,7 +227,7 @@ test("a push that the host refuses is reported with its text", async () => {
   await subs.idle();
   assert.deepEqual(failures, ["view event exposure-request: probe-surface has no ready document"]);
   await subs.close();
-  wire.finish();
+  await wire.finish();
 });
 
 test("a text size subscription is registered once and pushes each change of the scale", async () => {
@@ -242,7 +242,7 @@ test("a text size subscription is registered once and pushes each change of the 
   await subs.idle();
   assert.deepEqual(pushed(), [{ event: "textSize", data: change.value }]);
   await subs.close();
-  wire.finish();
+  await wire.finish();
 });
 
 test("a settings subscription is registered once and pushes each change of the settings", async () => {
@@ -266,7 +266,7 @@ test("a settings subscription is registered once and pushes each change of the s
   await subs.idle();
   assert.deepEqual(pushed(), [{ event: "settings", data: change.value }]);
   await subs.close();
-  wire.finish();
+  await wire.finish();
 });
 
 test("a data subscription is registered once and pushes the key of each change of the project data", async () => {
@@ -287,7 +287,7 @@ test("a data subscription is registered once and pushes the key of each change o
   compareProjectData([{ id: "p1", plugins: { probe: { [after.key]: 2 } } }], [{ id: "p1", plugins: { probe: { [after.key]: after.value } } }]);
   await subs.idle();
   assert.equal(pushed().length, 1, "the close ends the subscription of the data");
-  wire.finish();
+  await wire.finish();
 });
 
 test("closing the surface ends every subscription, and an event after it is pushed to nothing", async () => {
@@ -297,7 +297,7 @@ test("closing the surface ends every subscription, and an event after it is push
   assert.deepEqual(wire.unsubscribed, ["exposure-request"], "the close removed the listener, so the host delivers no event to the subscription");
   await subs.idle();
   assert.deepEqual(pushed(), []);
-  wire.finish();
+  await wire.finish();
 });
 
 /** A registry of the page with the core statuses core.grid and core.focus that read and follow their values, as the core of the page registers them. */
@@ -350,7 +350,7 @@ test("a status watch pushes each value of its name as the status event, and ends
   focus.value = late.value;
   await subs.idle();
   assert.equal(pushed().length, 3, "the closed view received a status value");
-  wire.finish();
+  await wire.finish();
 });
 
 test("a status watch with a surface follows the status on that surface, keyed by name and surface", async () => {
@@ -399,7 +399,7 @@ test("a status watch with a surface follows the status on that surface, keyed by
   await subs.close();
   await made.idle();
   assert.deepEqual(forwarded("status.unwatch"), [SECTION_FILES, TAB]);
-  wire.finish();
+  await wire.finish();
 });
 
 test("a status watch that the page refuses registers nothing and rejects with the refusal", async () => {
@@ -407,7 +407,7 @@ test("a status watch that the page refuses registers nothing and rejects with th
   // The registry refuses the registration of a status that no declaration holds.
   const { subs } = open("status-refused", () => ({ status: (name) => made.status(name, () => 0, () => () => {}) }));
   await assert.rejects(subs.statusWatch("probe.count"), /status probe\.count is not declared/);
-  wire.finish();
+  await wire.finish();
 });
 
 test("a subscription whose registrar returns the off function itself is refused and registers nothing", async () => {
@@ -417,14 +417,14 @@ test("a subscription whose registrar returns the off function itself is refused 
   await assert.rejects(subs.textSize(), /view subscription textSize: the registrar returned function, want a promise of the off function/);
   assert.equal(registered, 1, "the registrar was called once");
   await subs.close();
-  wire.finish();
+  await wire.finish();
 });
 
 test("a subscription whose registrar throws is refused with its error and registers nothing", async () => {
   const { subs } = open("registrar-throws", () => ({ textSize: () => onSettingsChange(null) }));
   await assert.rejects(subs.textSize(), /settings listener must be a function/);
   await subs.close();
-  wire.finish();
+  await wire.finish();
 });
 
 test("a status watch holds the values of a run and delivers the newest at its end", async () => {
@@ -475,7 +475,7 @@ test("a status watch holds the values of a run and delivers the newest at its en
   assert.deepEqual(statuses().at(-1).data.value, { w: 4 }, "a held value was delivered after its unwatch");
   assert.deepEqual(failures, []);
   await subs.close();
-  wire.finish();
+  await wire.finish();
 });
 
 test("each start of a run is pushed to the view as the event run-start, and a closed view receives no more", async () => {
@@ -500,5 +500,5 @@ test("each start of a run is pushed to the view as the event run-start, and a cl
   assert.equal(pushed().length, 1, "the listener of the start of a run ends with the subscriptions");
   setRunActive(false);
   assert.deepEqual(failures, []);
-  wire.finish();
+  await wire.finish();
 });

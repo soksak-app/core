@@ -107,5 +107,5 @@ test("keep busy of a view protects its tab until an unload dispose, and keep mod
   assert.deepEqual(reports.tabKeeps(id), ["keep:modified"], "an unload dispose kept the busy protection or dropped the modified one");
   reports.reportModified(id, false);
   await h.close();
-  wire.finish();
+  await wire.finish();
 });

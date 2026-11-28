@@ -169,5 +169,5 @@ test("a native open failure keeps the previous project-data owner", async () => 
   assert.equal(projects.active()?.id, previous, "a failed native open changed the page's active project");
   await projects.flush();
   await drained();
-  wire.finish();
+  await wire.finish();
 });

@@ -18,5 +18,5 @@ test("the saved lines of selected rows are the lines of the events, also for a r
   } finally {
     await close();
   }
-  wire.finish();
+  await wire.finish();
 });

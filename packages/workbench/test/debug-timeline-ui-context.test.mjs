@@ -31,5 +31,5 @@ test("the context of a row brings its neighbours in key order whatever the filte
   } finally {
     await close();
   }
-  wire.finish();
+  await wire.finish();
 });

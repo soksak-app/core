@@ -91,5 +91,5 @@ test("one presentation timeout writes one workbench error line", async () => {
     await disposeSurface("tab-1");
     dom.window.close();
   }
-  wire.finish();
+  await wire.finish();
 });

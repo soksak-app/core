@@ -38,5 +38,5 @@ test("two starts of the page leave one notice writer, so a change of the notices
   await drained();
   assert.equal(wire.calls.filter(({ name, payload }) => name === "workspace" && payload.kind === "noticesPut").length, 1);
   endNoticesWriter();
-  wire.finish();
+  await wire.finish();
 });

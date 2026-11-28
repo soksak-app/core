@@ -27,7 +27,7 @@ test("an error toast is cut out of the surface hosts and takes the pointer while
   assert.deepEqual([behindDialog(document.getElementById("dismiss")), behindDialog(document.getElementById("out"))], [false, true]);
   await surfaces.place({ surfaces: [], grabs: [], settled: true, drawn: false });
   await orderedCallsAnswered();
-  wire.finish();
+  await wire.finish();
   closeDialog("dialog/probe/edit", null);
   await open;
   dom.window.close();

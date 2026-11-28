@@ -12,5 +12,5 @@ test("a query that fails when the timeline is shown leaves no timeline and shows
   } finally {
     await close();
   }
-  wire.finish();
+  await wire.finish();
 });

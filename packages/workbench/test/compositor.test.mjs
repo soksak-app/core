@@ -86,7 +86,7 @@ test("a layout published before drawing waits for the host's placement answer", 
   await sent();
   wire.release();
   await resizedSidebar;
-  wire.finish();
+  await wire.finish();
   dom.window.close();
 });
 
@@ -131,7 +131,7 @@ test("a surface in a hidden fullscreen sibling stays mounted and becomes invisib
     height = 100;
     await compositor.publish();
     assert.equal(record.surfaces[0].visible, true, "restoring the slot height did not restore visibility");
-    wire.finish();
+    await wire.finish();
   } finally { dom.window.close(); }
 });
 
@@ -160,7 +160,7 @@ test("a hidden tab selected after a restart publishes its surface visible", asyn
     document.querySelector('[data-card-id="hidden-card"]').hidden = false;
     await compositor.publish();
     assert.equal(record.surfaces[0].visible, true, "selecting the hidden tab after the restart did not publish its surface visible");
-    wire.finish();
+    await wire.finish();
   } finally { dom.window.close(); }
 });
 
@@ -205,7 +205,7 @@ test("a deferred preparation is not recorded as an applied or predicted view", a
   assert.equal(compositor.seated().surfaces.length, 1, "the drawn view did not receive its real host placement");
   assert.deepEqual(compositor.seated().deferred, [], "a placed view is held as deferred");
   dom.window.close();
-  wire.finish();
+  await wire.finish();
 });
 
 test("a retained dormant view is validated with the host superset and projected off the compositor record", async (t) => {
@@ -302,7 +302,7 @@ test("a retained dormant view is validated with the host superset and projected 
   assert.deepEqual(emptyRecordResult, [], "the dormant-only host response entered the empty compositor result");
   assert.deepEqual(record.surfaces, [], "the dormant tab entered an empty compositor record");
   dom.window.close();
-  wire.finish();
+  await wire.finish();
 });
 
 test("placement results reject missing, extra, and duplicate surfaces, and a drawn placement defers a view", async (t) => {
@@ -337,7 +337,7 @@ test("placement results reject missing, extra, and duplicate surfaces, and a dra
   } finally {
     dom.window.close();
   }
-  wire.finish();
+  await wire.finish();
 });
 
 test("a visible native placement carries the scale that seated it, and the seat records that scale", async (t) => {
@@ -370,7 +370,7 @@ test("a visible native placement carries the scale that seated it, and the seat 
   } finally {
     dom.window.close();
   }
-  wire.finish();
+  await wire.finish();
 });
 
 test("a preparation hides a section surface whose offsets do not fit the target card", async (t) => {
@@ -407,7 +407,7 @@ test("a preparation hides a section surface whose offsets do not fit the target 
     { visible: false, declared: { x: 0, y: 0, w: 0, h: 0 } },
     "a preparation sent a section surface that does not fit its target card");
   dom.window.close();
-  wire.finish();
+  await wire.finish();
 });
 
 test("a preparation places a section surface without a box like its drawn commit, so the layout prepares once", async (t) => {
@@ -447,7 +447,7 @@ test("a preparation places a section surface without a box like its drawn commit
   assert.deepEqual(placed(prepared.surfaces[0]), placed(drawn.surfaces[0]),
     "the preparation of a section surface without a box differs from its drawn commit, so the layout prepares twice");
   dom.window.close();
-  wire.finish();
+  await wire.finish();
 });
 
 test("a preparation keeps a section surface at its offsets, so the drawn commit of a width change is the same request", async (t) => {
@@ -489,5 +489,5 @@ test("a preparation keeps a section surface at its offsets, so the drawn commit 
   assert.deepEqual(placed(prepared.surfaces[0]), placed(drawn.surfaces[0]),
     "the drawn commit differs from the preparation, so the layout prepares twice");
   dom.window.close();
-  wire.finish();
+  await wire.finish();
 });

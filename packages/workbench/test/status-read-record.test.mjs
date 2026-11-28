@@ -32,5 +32,5 @@ test("a status read that names a surface records the requested surface, the reso
   assert.equal(recorded[0].level, "debug");
   assert.equal(typeof micros, "number");
   assert.deepEqual(fields, { name: "probe.lines", requested: "tab-b", resolved: "tab-b", session: "s7", ok: true, code: null });
-  wire.finish();
+  await wire.finish();
 });

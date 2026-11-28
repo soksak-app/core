@@ -17,5 +17,5 @@ test("a selection stays on its row when the filter changes and when older rows c
   } finally {
     await close();
   }
-  wire.finish();
+  await wire.finish();
 });

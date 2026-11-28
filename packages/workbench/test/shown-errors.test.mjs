@@ -35,5 +35,5 @@ test("an error shown on the screen opens a toast, is logged once until it change
   assert.deepEqual(wire.calls.flatMap(({ name, payload }) => recordsOf(name, payload)).map(shownRecord), [
     "error workbench home: folder is missing", "error workbench home: registry failed", "error workbench home: registry failed",
   ]);
-  wire.finish();
+  await wire.finish();
 });

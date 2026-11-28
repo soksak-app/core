@@ -21,5 +21,5 @@ test("a state file that is not a state or a comparison without a shown state is 
   } finally {
     await close();
   }
-  wire.finish();
+  await wire.finish();
 });

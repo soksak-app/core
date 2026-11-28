@@ -76,7 +76,7 @@ test("core.window.workbench, core.toasts and core.workbench.audit describe the w
     for (const name of ["core.window.document", "core.page.error", "core.page.audit"]) {
       assert.equal((await get(name)).error?.code, EXPOSURE_ERRORS.unknownName, `${name} is still declared`);
     }
-    wire.finish();
+    await wire.finish();
   } finally {
     dom.window.close();
   }

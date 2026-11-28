@@ -116,7 +116,7 @@ test("a switched window sidebar keeps its section surfaces hidden in the plane, 
     await drained();
     await flushEvents();
     assert.deepEqual(errorRecords(), []);
-    wire.finish();
+    await wire.finish();
   } finally {
     delete globalThis.devicePixelRatio;
     dom.window.close();

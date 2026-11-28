@@ -97,5 +97,5 @@ test("the composition of a view places nothing while a place that leaves the vie
   }, { retain: new Set() });
   await h.modules.disposeSurface(id);
   await h.close();
-  wire.finish();
+  await wire.finish();
 });

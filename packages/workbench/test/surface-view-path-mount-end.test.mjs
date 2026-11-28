@@ -103,5 +103,5 @@ test("each view mount reports its end to the mount listeners, with the error of 
   await h.modules.disposeSurface(failed);
   await flushEvents();
   await h.close();
-  wire.finish();
+  await wire.finish();
 });

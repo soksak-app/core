@@ -27,7 +27,7 @@ test("a line is not sent before the previous line has been delivered", async () 
     'host overlayPlace {"id":"settings"} -> null',
   ]);
   await transcript.idle();
-  wire.finish();
+  await wire.finish();
 });
 
 test("lines follow the order in which answers arrive", async () => {
@@ -44,7 +44,7 @@ test("lines follow the order in which answers arrive", async () => {
   await drained();
   await transcript.idle();
   assert.deepEqual(lines(wire), ["host second [1] -> 2", 'host first null -> "done"']);
-  wire.finish();
+  await wire.finish();
 });
 
 test("a failed send does not stop later lines", async () => {
@@ -60,7 +60,7 @@ test("a failed send does not stop later lines", async () => {
   await transcript.idle();
   assert.deepEqual(lines(wire), ["host a null -> null", "host b null -> null"]);
   assert.deepEqual(reported, ["closed"]);
-  wire.finish();
+  await wire.finish();
 });
 
 test("nothing is recorded while recording is off or for failed calls", async () => {
@@ -73,7 +73,7 @@ test("nothing is recorded while recording is off or for failed calls", async () 
   transcript.record("failed", null, Promise.reject(new Error("no")));
   await failure;
   assert.deepEqual(wire.calls, []);
-  wire.finish();
+  await wire.finish();
 });
 
 test("the sender passes the whole line of a call to the host call log with the action transcript and the start of the workbench", async () => {
@@ -87,7 +87,7 @@ test("the sender passes the whole line of a call to the host call log with the a
   await drained();
   await transcript.idle();
   assert.deepEqual(wire.calls, [{ name: "log", payload: { action: "transcript", start: "start-1", line: `host syncSurfaces ${JSON.stringify(payload)} -> null` } }]);
-  wire.finish();
+  await wire.finish();
 });
 
 // A host call that carries a secret value (docs/spec/settings.md#secret-settings) writes the value as the secret mark, and the lines

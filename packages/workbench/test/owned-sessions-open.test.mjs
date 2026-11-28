@@ -124,5 +124,5 @@ test("the owned session messages open, resize and end a session through the owne
   await endOwnedSession({ session: "ses-1" }, OWNER);
   assert.deepEqual(ownedSessionsState(), []);
   await flushEvents();
-  wire.finish();
+  await wire.finish();
 });

@@ -40,5 +40,5 @@ test("a command that changes the layout is the event workbench.layout.change wit
   assert.deepEqual(stateCards(layouts[0].state).map((card) => card.id), ["card-1", "card-2", split.card]);
   assert.deepEqual(layouts.map((layout) => layout.state.root.data.name), ["그룹 1", "그룹 2", "그룹 3"]);
   assert.equal(layouts[0].lastCard, 4);
-  wire.finish();
+  await wire.finish();
 });

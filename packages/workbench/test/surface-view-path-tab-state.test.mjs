@@ -107,5 +107,5 @@ test("a declaring view writes its tab state and reads it back, and refusals name
   await h.modules.disposeSurface(id);
   await store.flush();
   await h.close();
-  wire.finish();
+  await wire.finish();
 });

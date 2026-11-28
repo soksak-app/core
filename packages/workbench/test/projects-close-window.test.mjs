@@ -57,7 +57,7 @@ await orderedCallsAnswered();
 logGate.set(POLICY);
 recordWorkbenchStart(location, performance.timeOrigin);
 await flushEvents();
-wire.finish();
+await wire.finish();
 
 /**
  * Starts the page over the case of a test: the settings and the project list connect to the store of that case, so no call of the page
@@ -109,7 +109,7 @@ test("a window close request asks about modified tabs before it saves and closes
   assert.equal(wire.calls.at(-1).name, "windowClose");
   assert.deepEqual(projects.closeStatus(), { step: null, commands: [] }, "the close that the host answered still states a step");
   assert.deepEqual(reported, []);
-  wire.finish();
+  await wire.finish();
 });
 
 test("a kept modified tab keeps the window open and unsaved", async () => {
@@ -123,7 +123,7 @@ test("a kept modified tab keeps the window open and unsaved", async () => {
   assert.equal(asks[0], from);
   // The kept close reports to the host and leaves the operation of the close in the log; the page stores and closes nothing.
   assert.deepEqual(namesFrom(from), ["windowCloseKept", "log"], "a kept tab did not report the kept close to the host");
-  wire.finish();
+  await wire.finish();
 });
 
 test("removing the project shown in the window asks about modified tabs before it removes the project", async () => {
@@ -143,7 +143,7 @@ test("removing the project shown in the window asks about modified tabs before i
   assert.equal(order[0], "ask", `the project was saved or removed before the question: ${order}`);
   assert.equal(asks[0], second, `the project was saved or removed before the question: ${namesFrom(second)}`);
   assert.ok(wire.calls.slice(second).some(isRemove));
-  wire.finish();
+  await wire.finish();
 });
 
 test("removing a project that another window shows asks that window and keeps the project when it refuses", async () => {
@@ -161,7 +161,7 @@ test("removing a project that another window shows asks that window and keeps th
   assert.equal(wire.calls[second].name, "projectRemoveAsk");
   assert.equal(wire.calls[second].payload, PROJECT.id);
   assert.ok(wire.calls.slice(second).some(isRemove));
-  wire.finish();
+  await wire.finish();
 });
 
 test("a removal request for the project shown here asks about modified tabs and answers the host", async () => {
@@ -195,7 +195,7 @@ test("a removal request for the project shown here asks about modified tabs and 
   assert.deepEqual(order, []);
   assert.deepEqual(namesFrom(from), ["projectRemoveAnswer"]);
   assert.deepEqual(answered(from), [{ id: PROJECT.id, allowed: true }]);
-  wire.finish();
+  await wire.finish();
 });
 
 test("opening a project, removing it, opening a window and closing it are operations whose identifiers go with their host calls", async () => {
@@ -234,7 +234,7 @@ test("opening a project, removing it, opening a window and closing it are operat
   assert.deepEqual(cidsOf("windowCloseKept"), [closedKept]);
   assert.deepEqual(started.find(([event, fields]) => event === "workbench.project.operation" && fields.action === "open")[1], { action: "open", project: PROJECT.id });
   assert.deepEqual(started.find(([event, fields]) => event === "workbench.project.operation" && fields.action === "remove")[1], { action: "remove", project: PROJECT.id });
-  wire.finish();
+  await wire.finish();
 });
 
 test("the page flushes its event queue after the operation of the close starts and before its host call", async () => {
@@ -265,7 +265,7 @@ test("the page flushes its event queue after the operation of the close starts a
   assert.deepEqual(sent[0].payload, { kind: "snapshot" });
   assert.deepEqual(eventsFrom(from).map(({ event, fields }) => [event, fields]), [["workbench.window.operation", { action: "close" }]]);
   assert.deepEqual(sent[3].cids, eventsFrom(from)[0].cids);
-  wire.finish();
+  await wire.finish();
 });
 
 test("a close request that follows a registry change without the shown project asks after the window ends that project", async () => {
@@ -289,5 +289,5 @@ test("a close request that follows a registry change without the shown project a
     `the close asked about the tabs of the removed project before the window ended it: ${order}`);
   assert.equal(wire.calls.at(-1).name, "windowClose");
   assert.deepEqual(reported, []);
-  wire.finish();
+  await wire.finish();
 });

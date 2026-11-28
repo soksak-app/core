@@ -109,5 +109,5 @@ test("the agent page reads the parts when it shows, shows the PATH preference, a
     "a machine without parts does not say so");
   assert.equal(document.querySelectorAll('[data-expose="core.settings-tab.setup-install-all"]').length, 1);
   assert.deepEqual(shown, []);
-  wire.finish();
+  await wire.finish();
 });

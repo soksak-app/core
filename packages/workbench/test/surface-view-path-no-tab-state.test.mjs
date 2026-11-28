@@ -92,5 +92,5 @@ test("a view whose plugin does not declare surface.unload has no tab state", { t
     { code: -32000, message: "view call tab.state.read: the tab state is not declared" });
   await h.modules.disposeSurface(id);
   await h.close();
-  wire.finish();
+  await wire.finish();
 });

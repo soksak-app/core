@@ -114,5 +114,5 @@ test("the debug copy shares the foreground toast of the window and forwards its 
     { level: "error", where: "activity origin", text: message },
     { level: "error", where: "activity origin", text: message },
   ]);
-  wire.finish();
+  await wire.finish();
 });

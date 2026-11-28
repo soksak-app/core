@@ -77,5 +77,5 @@ test("the activity of a tab follows the watch of its surface, which starts when 
   projects = [];
   activity.sync();
   assert.equal(published.length, 4, "a project that left the window is not published");
-  wire.finish();
+  await wire.finish();
 });

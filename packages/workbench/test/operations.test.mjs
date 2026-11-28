@@ -35,7 +35,7 @@ test("an operation starts with an identifier of the page and the first event of 
     ["info", "workbench.plugin.operation", { action: "install", plugin: "tty" }, first],
     ["info", "workbench.plugin.operation", { action: "remove", plugin: "tty" }, second],
   ]);
-  wire.finish();
+  await wire.finish();
 });
 
 test("a call that continues an operation passes its identifiers to the transport and states them in workbench.call", async () => {
@@ -54,7 +54,7 @@ test("a call that continues an operation passes its identifiers to the transport
   ]);
   assert.deepEqual(seen.map(({ name, cids }) => [name, cids]), [["pluginsRun", ["p1.1"]], ["bad", ["p1.2"]], ["plain", undefined]]);
   assert.deepEqual(callEvent({ name: "pluginsRun", args: [], micros: 1, ok: true, cids: ["p1.1"] }).cids, ["p1.1"]);
-  wire.finish();
+  await wire.finish();
 });
 
 test("a plugin operation is stored first and carried out with the same identifiers", async () => {
@@ -66,7 +66,7 @@ test("a plugin operation is stored first and carried out with the same identifie
   assert.deepEqual(operation.fields, { action: "install", plugin: "tty" });
   const run = wire.calls.find(({ name }) => name === "pluginsRun");
   assert.deepEqual([run.name, run.payload, { cids: run.cids }], ["pluginsRun", { action: "install", plugin: "tty" }, { cids: operation.cids }]);
-  wire.finish();
+  await wire.finish();
 });
 
 test("the application update passes one identifier to its stage and its apply", async () => {
@@ -81,7 +81,7 @@ test("the application update passes one identifier to its stage and its apply", 
     ["appUpdateStage", { version: "0.0.9" }, { cids: operation.cids }],
     ["appUpdateApply", { bundle: "/stage/soksak.app" }, { cids: operation.cids }],
   ]);
-  wire.finish();
+  await wire.finish();
 });
 
 test("the window and project calls of the host take the identifiers of their operation", async () => {
@@ -106,7 +106,7 @@ test("the window and project calls of the host take the identifiers of their ope
     ["projectRelease", "prj", { cids }],
     ["projectRemoveAsk", "prj", { cids }],
   ]);
-  wire.finish();
+  await wire.finish();
 });
 
 test("a change of the settings file passes the identifiers of its change to the host", async () => {
@@ -115,5 +115,5 @@ test("a change of the settings file passes the identifiers of its change to the 
   await store.settings("prj", { gap: 8, radius: undefined }, ["p1.9"]);
   assert.deepEqual(wire.calls.map(({ name, payload, cids }) => [name, payload, { cids }]),
     [["workspace", { kind: "settings", id: "prj", patch: { gap: 8 }, remove: ["radius"] }, { cids: ["p1.9"] }]]);
-  wire.finish();
+  await wire.finish();
 });

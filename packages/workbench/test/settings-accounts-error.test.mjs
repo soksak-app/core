@@ -54,5 +54,5 @@ test("a failed status run shows its text as the error of its account row in the 
   assert.equal(rows[1].querySelector(".set-help--err")?.textContent, text, "the row of the failed account shows no error");
   assert.equal(rows[0].querySelector(".set-help--err"), null, "the row of the account that read its state shows an error");
   assert.deepEqual(shown, [], "the row draws the error in the inline form, and no toast is shown for it");
-  wire.finish();
+  await wire.finish();
 });

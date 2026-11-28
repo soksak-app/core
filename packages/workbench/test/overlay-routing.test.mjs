@@ -27,7 +27,7 @@ test("native surface synchronization includes the active app-DOM menu bounds", a
     overlay.hide();
     await orderedCallsAnswered();
   }
-  wire.finish();
+  await wire.finish();
   dom.window.close();
 });
 
@@ -65,7 +65,7 @@ test("native surface synchronization includes the grab areas of the dividers of 
   assert.deepEqual(records[1].grabs, grabs, "the drawn commit measures the grab areas of the drawn dividers");
   assert.deepEqual(wire.calls.map(({ name }) => name), ["syncSurfaces", "presentSurfaces"], "the drawn layout sent a second request");
   assert.deepEqual(wire.calls[0].payload.overlays, [{ x: 594, y: 40, w: 11, h: 600, cut: false }]);
-  wire.finish();
+  await wire.finish();
   dom.window.close();
 });
 
@@ -84,6 +84,6 @@ test("native surface synchronization cuts each error toast out of the container 
   document.querySelector(".toast").getBoundingClientRect = () => ({ left: 300, top: 520, width: 420, height: 44 });
   await surfaces.place({ surfaces: [], grabs: [], settled: true, drawn: false });
   await orderedCallsAnswered();
-  wire.finish();
+  await wire.finish();
   dom.window.close();
 });

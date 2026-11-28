@@ -92,5 +92,5 @@ test("a notice of the tab that is not active names the tab on the card line and 
   assert.equal(card.notice.kind, "info");
   assert.equal(card.status, null, "a card with a notice reports no status text");
   await flushEvents();
-  wire.finish();
+  await wire.finish();
 });

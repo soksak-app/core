@@ -20,7 +20,7 @@ test("a recording answers the performance switch on with the reply of the page",
     const recording = openPageWire(CASE, dir);
     const reply = await recording.call("performance", { action: "on" });
     assert.equal(reply, null);
-    recording.finish();
+    await recording.finish();
     const written = JSON.parse(readFileSync(file, "utf8"));
     assert.deepEqual(written.steps, [
       { call: { name: "performance", payload: { action: "on" } } },

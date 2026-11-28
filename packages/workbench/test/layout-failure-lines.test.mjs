@@ -85,7 +85,7 @@ test("a layout failure of a project switch started from the interface writes one
   await flushEvents();
   assert.deepEqual(linesOf(firstWire), [`error workbench workbench: surface presentation failed: ${TIMEOUT}`],
     "one layout failure of a project switch must write exactly the line of the layout queue that shows it");
-  firstWire.finish();
+  await firstWire.finish();
 });
 
 test("a layout failure that no command waits for writes one workbench error line", async () => {
@@ -98,7 +98,7 @@ test("a layout failure that no command waits for writes one workbench error line
   await flushEvents();
   assert.deepEqual(linesOf(wire), [`error workbench workbench: surface presentation failed: ${TIMEOUT}`],
     "one layout failure of a gesture must write exactly the line of the layout queue that shows it");
-  wire.finish();
+  await wire.finish();
 });
 
 test("a successful presentation reports completion", async () => {
@@ -109,7 +109,7 @@ test("a successful presentation reports completion", async () => {
     waitSurfaceCompositionAnswered: async () => {},
   });
   assert.equal(await page.presented(), true);
-  wire.finish();
+  await wire.finish();
 });
 
 // The host asks it before it waits for the presentation of the window (workbench.placement.last).
@@ -153,5 +153,5 @@ test("the last placement answers after the layout that waited behind the running
   await begun(2);
   opened[2].reject(new Error(TIMEOUT));
   await assert.rejects(failed, (error) => error.message === TIMEOUT);
-  wire.finish();
+  await wire.finish();
 });

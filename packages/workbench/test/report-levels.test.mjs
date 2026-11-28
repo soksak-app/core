@@ -24,7 +24,7 @@ test("a reported failure has the level error and an observation has the level in
   await log("focus moved to probe");
   await flushEvents();
   assert.deepEqual(linesOf(first), ["error workbench surface probe mount failed: x", "info workbench workbench: focus moved to probe"]);
-  first.finish();
+  await first.finish();
 });
 
 test("a surface module reports its failure as an error line", async () => {
@@ -33,7 +33,7 @@ test("a surface module reports its failure as an error line", async () => {
   await runtime.native.call("report", "surface composition failed: probe");
   await flushEvents();
   assert.deepEqual(linesOf(wire), ["error workbench surface composition failed: probe"]);
-  wire.finish();
+  await wire.finish();
 });
 
 test("a failed settling wait of a core command and a refused registration are error lines", async () => {
@@ -51,5 +51,5 @@ test("a failed settling wait of a core command and a refused registration are er
   await flushEvents();
   assert.deepEqual(linesOf(wire), ["error workbench exposure settled failed: surface tab-1 is not mounted"]);
   assert.throws(() => revisitRegistrations(), /requires report/);
-  wire.finish();
+  await wire.finish();
 });

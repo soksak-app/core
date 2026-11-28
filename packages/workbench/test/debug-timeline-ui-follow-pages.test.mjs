@@ -22,5 +22,5 @@ test("following pages through the rows that grew until none is left and asks aga
   } finally {
     await close();
   }
-  wire.finish();
+  await wire.finish();
 });

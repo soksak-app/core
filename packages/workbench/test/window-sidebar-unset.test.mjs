@@ -87,7 +87,7 @@ test("core.sidebars reports a window sidebar that shows no set with its rectangl
     await drained();
     await flushEvents();
     assert.deepEqual(errorRecords(), []);
-    wire.finish();
+    await wire.finish();
   } finally {
     delete globalThis.devicePixelRatio;
     dom.window.close();

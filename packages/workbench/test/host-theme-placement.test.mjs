@@ -40,7 +40,7 @@ test("view placement waits for the latest host theme reply", { timeout: 5000 }, 
     wire.release();
     await Promise.all([first, second, placing]);
     assert.deepEqual(names(wire), ["setTheme", "setTheme", "syncSurfaces"]);
-    wire.finish();
+    await wire.finish();
   } finally {
     dom.window.close();
   }
@@ -78,7 +78,7 @@ test("view placement rechecks the theme after its reply continuation", { timeout
         "the theme reply was sent before the later theme request");
     }
     assert.equal(names(wire).filter((name) => name === "syncSurfaces").length, 1);
-    wire.finish();
+    await wire.finish();
   } finally {
     dom.window.close();
   }
@@ -102,7 +102,7 @@ test("a failed theme reply refuses view placement and reports the host error", {
     await surfaces.place({ surfaces: [], grabs: [], settled: true, drawn: false, titlebar: 40 });
     assert.equal(names(wire).filter((name) => name === "syncSurfaces").length, 1,
       "a failed placement prevented the next independent layout from entering the host queue");
-    wire.finish();
+    await wire.finish();
   } finally {
     dom.window.close();
   }
@@ -120,7 +120,7 @@ test("a failed theme reply with no view still uses the host error path", { timeo
     assert.deepEqual(errorLines(wire), ["host setTheme failed: Error: theme setter refused"]);
     assert.equal(names(wire).filter((name) => name === "syncSurfaces").length, 1,
       "a failed theme without a view prevented the ordinary surface layout");
-    wire.finish();
+    await wire.finish();
   } finally {
     dom.window.close();
   }

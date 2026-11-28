@@ -47,7 +47,7 @@ test("a placement that removes a surface waits for the keyboard call to it that 
   // The page log writes its records in a batch of the call log; no record was written, so no call of the log was sent.
   await flushEvents();
   assert.deepEqual(wire.calls.filter(({ name }) => name === "log"), []);
-  wire.finish();
+  await wire.finish();
 });
 
 test("a placement that keeps the surfaces of the keyboard calls does not wait for them", { timeout: 5000 }, async (t) => {
@@ -60,5 +60,5 @@ test("a placement that keeps the surfaces of the keyboard calls does not wait fo
   assert.deepEqual(calls(wire), ["syncSurfaces", "clearShape", "syncSurfaces"], "the placement waited for a keyboard call to a surface that it keeps");
   wire.release();
   await Promise.all([focused, workbench]);
-  wire.finish();
+  await wire.finish();
 });

@@ -74,5 +74,5 @@ test("the project home asks the folder of a listed project", async () => {
   home.render();
   await new Promise((resolve) => setImmediate(resolve));
   assert.deepEqual(home.state().rows, ["prj-a"], "the project is listed again");
-  wire.finish();
+  await wire.finish();
 });

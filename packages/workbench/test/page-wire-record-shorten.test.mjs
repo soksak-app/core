@@ -10,7 +10,7 @@ import { openPageWire } from "./runtime/page-wire.js";
 
 const CASE = "one-test-record";
 
-test("a second test of one run that records a case the run already recorded fails at its opening and writes nothing", () => {
+test("a second test of one run that records a case the run already recorded fails at its opening and writes nothing", async () => {
   const directory = mkdtempSync(join(tmpdir(), "page-wire-record-"));
   const file = join(directory, `${CASE}.json`);
   const before = JSON.stringify({ name: CASE, description: "A case of the recorder test.", replay: true, steps: [] }, null, 2) + "\n";
@@ -19,7 +19,7 @@ test("a second test of one run that records a case the run already recorded fail
   process.env.PAGE_WIRE_RECORD = CASE;
   try {
     const dir = pathToFileURL(`${directory}/`);
-    openPageWire(CASE, dir).finish();
+    await openPageWire(CASE, dir).finish();
     assert.throws(() => openPageWire(CASE, dir),
       (error) => error.message.includes(`${CASE}: `) && error.message.includes("recorded by a second test of this run") && error.message.includes("record of one test"));
     assert.equal(readFileSync(file, "utf8"), before);

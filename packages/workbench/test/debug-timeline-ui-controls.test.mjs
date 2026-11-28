@@ -22,5 +22,5 @@ test("every interactive element of the timeline points to a declared command and
   } finally {
     await close();
   }
-  wire.finish();
+  await wire.finish();
 });

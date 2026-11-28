@@ -50,5 +50,5 @@ test("a cancelled layout records only the phases that the event catalog declares
   assert.ok(phases.includes("cancelled"), `the layout did not record its cancel: ${phases}`);
   const declared = catalog.events["workbench.trace.layout"].fields.properties.phase.enum;
   assert.deepEqual(phases.filter((phase) => !declared.includes(phase)), [], "a phase is not declared by the event catalog");
-  wire.finish();
+  await wire.finish();
 });

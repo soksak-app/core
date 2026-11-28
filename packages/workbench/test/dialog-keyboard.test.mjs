@@ -34,5 +34,5 @@ test("the keyboard waits for the placement of the dialog, goes to the dialog sur
   await idle();
   await keyboardPlaced([], []);
   assert.deepEqual(focusCalls(), [dialog, null]);
-  wire.finish();
+  await wire.finish();
 });

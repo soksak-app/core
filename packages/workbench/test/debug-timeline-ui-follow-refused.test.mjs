@@ -12,5 +12,5 @@ test("a refused call that tells the host whether the view follows is shown throu
   } finally {
     await close();
   }
-  wire.finish();
+  await wire.finish();
 });

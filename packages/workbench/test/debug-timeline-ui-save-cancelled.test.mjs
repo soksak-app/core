@@ -17,5 +17,5 @@ test("a cancelled save panel leaves no error and an empty selection is refused w
   } finally {
     await close();
   }
-  wire.finish();
+  await wire.finish();
 });

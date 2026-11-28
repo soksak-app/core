@@ -86,5 +86,5 @@ test("the ingress applies the lifecycle events that arrive before the host seed,
   assert.equal(origins.sourceOrigin("probe", "probe-view"), undefined, "a later end event was not applied");
   wire.deliverNotice();
   assert.deepEqual(dispatched, ["source origin ingress: view source lifecycle event of probe requires a surface"]);
-  wire.finish();
+  await wire.finish();
 });

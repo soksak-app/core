@@ -19,5 +19,5 @@ test("a negative scroll position of the native modal is kept as reported and a v
   } finally {
     await close();
   }
-  wire.finish();
+  await wire.finish();
 });

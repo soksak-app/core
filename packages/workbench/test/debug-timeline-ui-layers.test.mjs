@@ -20,5 +20,5 @@ test("the layer choices of the timeline are every layer of the event contract, t
   } finally {
     await close();
   }
-  wire.finish();
+  await wire.finish();
 });

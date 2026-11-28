@@ -18,7 +18,7 @@ test("the setting completes the classes it does not name with error, puts the po
     assert.equal(logGate.enabled("call", "debug"), false);
     assert.equal(logGate.enabled("call", "info"), true);
     assert.equal(logGate.enabled("io", "error"), false);
-    wire.finish();
+    await wire.finish();
   } finally {
     logGate.set(everything);
   }
@@ -33,7 +33,7 @@ test("the policy of a settings change carries the cids of the change to the host
       { name: "log", payload: { action: "policy", classes: { lifecycle: "error", input: "error", call: "debug", io: "error", frame: "error" }, cids: ["p1.2"] } },
       { name: "log", payload: { action: "policy", classes: { lifecycle: "error", input: "error", call: "trace", io: "error", frame: "error" } } },
     ]);
-    wire.finish();
+    await wire.finish();
   } finally {
     logGate.set(everything);
   }
@@ -47,7 +47,7 @@ test("a setting that names a class or a level outside the contract is refused be
     await assert.rejects(setLogPolicy("off"), /the policy must be an object/);
     assert.deepEqual(wire.calls, []);
     assert.deepEqual(logGate.classes(), everything);
-    wire.finish();
+    await wire.finish();
   } finally {
     logGate.set(everything);
   }
@@ -59,7 +59,7 @@ test("a refusal of the host is the error of the call, and the gate of the page k
     // The text is the error of the event writer that has no policy file, as the host answers it (log-policy-refused).
     await assert.rejects(setLogPolicy({ call: "warn" }), /this event writer has no policy file/);
     assert.equal(logGate.enabled("call", "info"), false);
-    wire.finish();
+    await wire.finish();
   } finally {
     logGate.set(everything);
   }

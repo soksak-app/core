@@ -126,5 +126,5 @@ test("a refused view tab is written to the application log and shown on its tab 
 
 test("the page sent only the calls that its case records", { timeout: 5000 }, async () => {
   await flushEvents();
-  wire.finish();
+  await wire.finish();
 });

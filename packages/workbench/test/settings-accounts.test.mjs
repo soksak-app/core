@@ -132,5 +132,5 @@ test("the account commands are refused outside a page of a plugin with accounts"
   await settled();
   await ctx.run("core.settings-tab.nav", { page: "look" });
   await assert.rejects(ctx.run("core.settings-tab.account-id", { plugin: "agents", id: "a" }), /no shown page lists the accounts of agents/);
-  wire.finish();
+  await wire.finish();
 });

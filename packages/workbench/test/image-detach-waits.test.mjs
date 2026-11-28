@@ -113,5 +113,5 @@ test("a held tab is neither mounted nor given a background session until its det
   // Clearing the plane counts further events that the gate refuses; they leave in a last batch of the wire before the case ends.
   await flushEvents();
   await flushEvents();
-  wire.finish();
+  await wire.finish();
 });

@@ -22,5 +22,5 @@ test("the rows beyond the hold limit leave the view from the old end and are cou
   } finally {
     await close();
   }
-  wire.finish();
+  await wire.finish();
 });

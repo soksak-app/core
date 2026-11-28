@@ -21,5 +21,5 @@ test("rows are selected and unselected by index, and the status reports the coun
   } finally {
     await close();
   }
-  wire.finish();
+  await wire.finish();
 });

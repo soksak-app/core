@@ -25,5 +25,5 @@ test("a diagnostic debug fixture uses the existing list renderer and resets to l
   } finally {
     await close();
   }
-  wire.finish();
+  await wire.finish();
 });

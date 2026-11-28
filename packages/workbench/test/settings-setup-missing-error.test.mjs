@@ -38,5 +38,5 @@ test("each missing setup part writes one error record `error: <where>: <text>` t
     ["setup:mcp:/Users/person/.claude.json", "MCP 등록 없음"],
     ["setup:hook:/Users/person/.claude/settings.json", "훅 없음"],
   ], "each missing part writes one error record and the differing skill writes none");
-  wire.finish();
+  await wire.finish();
 });

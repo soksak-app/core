@@ -29,5 +29,5 @@ test("a divider drag stores its result through core.boundary.move, which is one 
   assert.deepEqual(params, { axis: "x", line, position: grid.boundaryPos("x", line) });
   assert.ok(Math.abs(params.position - (from + 60)) < 0.5, `the drag ended at ${params.position}, not ${from + 60}`);
   assert.deepEqual(JSON.parse(events[0].fields.result), { position: params.position });
-  drag.finish();
+  await drag.finish();
 });

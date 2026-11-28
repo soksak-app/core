@@ -28,5 +28,5 @@ test("a changed event file adds the rows after the tail in time order, also a ro
   } finally {
     await close();
   }
-  wire.finish();
+  await wire.finish();
 });

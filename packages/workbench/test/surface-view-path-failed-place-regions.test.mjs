@@ -103,5 +103,5 @@ test("a region query of a view waits for a failed place that left the view out a
   assert.deepEqual(names(), ["compositionDeclare", "documentInteractionState"]);
   await h.modules.disposeSurface(id);
   await h.close();
-  wire.finish();
+  await wire.finish();
 });

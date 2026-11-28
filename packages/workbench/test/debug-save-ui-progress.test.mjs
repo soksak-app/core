@@ -25,5 +25,5 @@ test("a save shows the progress that the host reports, shows the button disabled
   } finally {
     await close();
   }
-  wire.finish();
+  await wire.finish();
 });

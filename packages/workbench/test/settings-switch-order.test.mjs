@@ -39,7 +39,7 @@ test("a switch reaches the drawing before the settings write, and answers after 
     await pending;
     assert.equal(answered, true);
     await orderedCallsAnswered();
-    wire.finish();
+    await wire.finish();
   } finally {
     dom.window.close();
   }

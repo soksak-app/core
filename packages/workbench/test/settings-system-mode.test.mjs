@@ -33,7 +33,7 @@ test("the system mode shows the appearance that the host reports and follows eac
   assert.equal(effectiveMode(), "dark");
   wire.deliverNotice({ event: "appearance", payload: { mode: "light" } });
   assert.equal(effectiveMode(), "dark", "a published appearance changed a stored dark mode");
-  wire.finish();
+  await wire.finish();
 });
 
 test("the palette mode of a mode choice is the choice itself, and an unknown choice is refused with its name", () => {

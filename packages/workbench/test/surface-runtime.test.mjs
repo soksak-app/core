@@ -35,7 +35,7 @@ test("surface event subscription resolves only after the native listener is inst
   assert.deepEqual(received, ["ready"]);
   assert.equal(typeof off, "function");
   off();
-  wire.finish();
+  await wire.finish();
   dom.window.close();
 });
 
@@ -49,7 +49,7 @@ test("surface sidecar access is resolved from the declared surface and takes no 
     sidecar: "@fixture/sidecar", surface: "declared-sidecar-surface", body: { operation: "open" }, cids: [],
   } });
   assert.throws(() => runtime.sidecar("@fixture/sidecar"), /takes no argument; it uses the declared sidecar/);
-  wire.finish();
+  await wire.finish();
 });
 
 test("a surface sidecar send passes the correlation identifiers of the input it continues to the host call", async () => {
@@ -60,7 +60,7 @@ test("a surface sidecar send passes the correlation identifiers of the input it 
   assert.deepEqual(wire.calls.at(-1), { name: "sidecarSend", payload: {
     sidecar: "@fixture/sidecar", surface: "chained-surface", body: { operation: "input" }, cids: ["b1.7"],
   } });
-  wire.finish();
+  await wire.finish();
 });
 
 test("surface sidecar access rejects an ambiguous declaration instead of selecting a fallback", async () => {
@@ -68,7 +68,7 @@ test("surface sidecar access rejects an ambiguous declaration instead of selecti
   const { surfaceContextRuntime } = await import("../host.js");
   const runtime = surfaceContextRuntime({ surfaceId: "ambiguous-sidecar-surface", sidecars: [] });
   assert.throws(() => runtime.sidecar(), /exactly one declared sidecar/);
-  wire.finish();
+  await wire.finish();
 });
 
 test("surface clipboard preserves typed payloads instead of adding surface fields", async () => {
@@ -77,7 +77,7 @@ test("surface clipboard preserves typed payloads instead of adding surface field
   const runtime = surfaceContextRuntime({ surfaceId: "clipboard-surface" });
   await runtime.clipboard.writeText("copied");
   assert.deepEqual(wire.calls, [{ name: "clipboardWriteText", payload: "copied" }]);
-  wire.finish();
+  await wire.finish();
 });
 
 test("the PNG calls of a view name the surface of the view, whose binary store holds the PNG", async () => {
@@ -90,7 +90,7 @@ test("the PNG calls of a view name the surface of the view, whose binary store h
     { name: "clipboardReadViewPNG", payload: { userInitiated: true, surface: "view-surface" } },
     { name: "clipboardPersistViewPNG", payload: { binary: "0123456789abcdef0123456789abcdef", surface: "view-surface" } },
   ]);
-  wire.finish();
+  await wire.finish();
 });
 
 test("surface exposure replies retain the logical surface scope", async () => {
@@ -118,7 +118,7 @@ test("surface exposure replies retain the logical surface scope", async () => {
   assert.deepEqual(wire.calls, [{ name: "exposureReply", payload: { id: 17, result: "ok", surface } }]);
   await runtime.exposure.dispose();
   dom.window.close();
-  wire.finish();
+  await wire.finish();
 });
 
 test("an installed reply gate decides when a surface exposure reply is sent", async () => {
@@ -156,7 +156,7 @@ test("an installed reply gate decides when a surface exposure reply is sent", as
     await settled();
     assert.deepEqual(wire.calls, [{ name: "exposureReply", payload: { id: 18, result: "ok", surface } }]);
     await runtime.exposure.dispose();
-    wire.finish();
+    await wire.finish();
   } finally {
     gateSurfaceReplies(null);
     dom.window.close();
@@ -186,7 +186,7 @@ test("an installed reply gate decides when the exposure reply of a view is sent"
     gated[0].send();
     await sent;
     assert.deepEqual(wire.calls, [{ name: "exposureReply", payload: { id: 19, result: "ok", surface } }]);
-    wire.finish();
+    await wire.finish();
   } finally {
     gateSurfaceReplies(null);
   }
@@ -209,7 +209,7 @@ test("surface sidecar sends reach the host one at a time in send order", async (
     wire.release();
   }
   await Promise.all(sent);
-  wire.finish();
+  await wire.finish();
 });
 
 test("disposing surface exposure removes its request callback", async () => {
@@ -225,7 +225,7 @@ test("disposing surface exposure removes its request callback", async () => {
   await runtime.exposure.dispose();
   assert.equal(await dispatchSurfaceRequest({ surface, id: 71, method: "command.run", params: { name: `${plugin}.ping`, params: {} } }), false,
     "disposed surface retained its request callback");
-  wire.finish();
+  await wire.finish();
 });
 
 test("a disposed surface ID can be reused and previous disposal cannot remove its new owner", async () => {
@@ -247,7 +247,7 @@ test("a disposed surface ID can be reused and previous disposal cannot remove it
   } finally {
     await next.exposure.dispose();
   }
-  wire.finish();
+  await wire.finish();
 });
 
 // A view relays its status and element registrations to the registry without a request callback of the surface port, so the
@@ -273,7 +273,7 @@ test("disposing the exposure of a view removes the registrations it relayed, and
   } finally {
     await next.exposure.dispose();
   }
-  wire.finish();
+  await wire.finish();
 });
 
 test("a surface sidecar send to another surface is rejected instead of being redirected", async () => {
@@ -282,7 +282,7 @@ test("a surface sidecar send to another surface is rejected instead of being red
   const port = surfaceContextRuntime({ surfaceId: "own-surface", sidecars: ["@fixture/sidecar"] }).sidecar();
   await assert.rejects(port.send("other-surface", { operation: "open" }), /own-surface cannot send to sidecar surface other-surface/);
   assert.equal(wire.calls.some(({ name }) => name === "sidecarSend"), false);
-  wire.finish();
+  await wire.finish();
 });
 
 test("a surface runtime without a surface id is rejected instead of using another field", async () => {
@@ -292,7 +292,7 @@ test("a surface runtime without a surface id is rejected instead of using anothe
   const { surfaceContextRuntime } = await import("../host.js");
   assert.throws(() => surfaceContextRuntime({ id: "old-shape" }), /surface\.surfaceId/);
   dom.window.close();
-  wire.finish();
+  await wire.finish();
 });
 
 test("a surface sidecar failure reaches the surface's failure handler and no page error is raised", async () => {
@@ -313,7 +313,7 @@ test("a surface sidecar failure reaches the surface's failure handler and no pag
     wire.deliverNotice();
     assert.deepEqual(reasons, ["message exceeds 67108864 bytes"], "a removed handler is not called");
     assert.deepEqual(errors.messages, ["sidecar @fixture/failing failed for surface failing-surface: output closed: exit status 3"]);
-    wire.finish();
+    await wire.finish();
   } finally {
     errors.close();
   }
@@ -327,7 +327,7 @@ test("a sidecar failure without a handler becomes a page error", async () => {
     await windowSidecar("@fixture/background").send("background-tab", { operation: "open" });
     wire.deliverNotice();
     assert.deepEqual(errors.messages, ["sidecar @fixture/background failed for surface background-tab: invalid message: body is missing"]);
-    wire.finish();
+    await wire.finish();
   } finally {
     errors.close();
   }
@@ -345,7 +345,7 @@ test("the first sidecar request waits until the failure listener is installed", 
   wire.release();
   await sent;
   assert.deepEqual(wire.calls.filter(({ name }) => name === "sidecarSend").map(({ payload }) => payload.surface), ["first-tab"]);
-  wire.finish();
+  await wire.finish();
 });
 
 test("private view sidecar authority survives the shared ordered IPC queue unchanged", async () => {
@@ -368,7 +368,7 @@ test("private view sidecar authority survives the shared ordered IPC queue uncha
     { name: "viewSidecarSend", payload: { source: "same-source", surface: "same-source", generation: 41, sidecar, body: { operation: "old-A" }, cids: ["a"] } },
     { name: "viewSidecarSend", payload: { source: "same-source", surface: "same-source", generation: 42, sidecar, body: { operation: "new-B" }, cids: ["b"] } },
   ]);
-  wire.finish();
+  await wire.finish();
 });
 
 test("the private view sidecar bridge rejects missing or redirected source authority", async () => {
@@ -381,5 +381,5 @@ test("the private view sidecar bridge rejects missing or redirected source autho
     await assert.rejects(Promise.resolve().then(() => hostModule.sendViewSidecar(request)), /authority|generation|source/);
   }
   assert.deepEqual(wire.calls, []);
-  wire.finish();
+  await wire.finish();
 });

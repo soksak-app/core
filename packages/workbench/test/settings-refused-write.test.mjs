@@ -22,7 +22,7 @@ await import('../page-log.js');
 installOperationSink(null);
 const { setLogPolicy } = await import('../log-policy.js');
 await setLogPolicy({});
-start.finish();
+await start.finish();
 
 const settled = () => new Promise((resolve) => setImmediate(resolve));
 
@@ -39,5 +39,5 @@ test('a setting write that the host refuses restores the stored value in the sto
   assert.equal(value('memorySaver'), true, 'the store kept the value of the refused write');
   await new Promise((resolve) => setTimeout(resolve, 50));
   await orderedCallsAnswered();
-  wire.finish();
+  await wire.finish();
 });

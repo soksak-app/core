@@ -9,7 +9,7 @@ test("a page that applies a plugin change asks the host to reload it with the op
   const wire = selectPageWire("page-reload-request");
   const { requestPageReload } = await import("../host.js");
   assert.equal(await requestPageReload("plugins-changed"), null);
-  wire.finish();
+  await wire.finish();
 });
 
 test("the page-reload event of the host names the cause of the reload, and an event without a cause is refused", async () => {

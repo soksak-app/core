@@ -49,7 +49,7 @@ test("a failed tab-state open rejects drawn placement waiters while the existing
     [["rejected", failure], ["rejected", failure]], "tab-state open failure left a drawn placement pending");
   assert.equal(observed, false, "failed startup classified placement candidates");
   assert.equal(placed, false, "failed startup invoked memory saver placement");
-  wire.finish();
+  await wire.finish();
 });
 
 test("a successful tab-state open resolves the placement readiness result", async () => {
@@ -60,5 +60,5 @@ test("a successful tab-state open resolves the placement readiness result", asyn
   await successfulProjects.initialise(store, () => true);
   assert.deepEqual(await successfulProjects.tabStatesOpened(), { opened: true });
   await successfulProjects.tabStatesReady();
-  wire.finish();
+  await wire.finish();
 });

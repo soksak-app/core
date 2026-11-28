@@ -56,7 +56,7 @@ test("a session stored before a restart is passed to the first attach after it a
   assert.deepEqual(await second.regions.attach("tab-a", "fixture", "page", async () => null), { history: true });
   assert.equal(await second.regions.restoredHistory("tab-a"), true);
   assert.equal(workspaceCalls(wire, "tabStatePut").length, 0, "a session write leaves tab-state.json unchanged");
-  wire.finish();
+  await wire.finish();
 });
 
 test("a restore states whether its stored session holds a session history before a region of the tab attaches", async () => {
@@ -68,7 +68,7 @@ test("a restore states whether its stored session holds a session history before
   regions.restore("tab-b");
   assert.equal(await regions.restoredHistory("tab-b"), false, "the restore of a tab without a stored session");
   await assert.rejects(regions.restoredHistory("tab-c"), { message: "tab tab-c has no read of its stored session" });
-  wire.finish();
+  await wire.finish();
 });
 
 test("a session that the store refuses to read is logged and the region attaches without it", async () => {
@@ -78,7 +78,7 @@ test("a session that the store refuses to read is logged and the region attaches
   // The record leaves in the batch of the page log, which the flush waits for.
   await flushEvents();
   assert.deepEqual(reportedLines(wire), ["memory saver: tab tab-a: session read failed: tab-sessions/tab-a.json: tab session format 2 is not 1"]);
-  wire.finish();
+  await wire.finish();
 });
 
 test("navigation commits of a tab are coalesced to one write per second; a title change is no commit", async () => {
@@ -114,7 +114,7 @@ test("navigation commits of a tab are coalesced to one write per second; a title
   assert.deepEqual(wire.calls.slice(writes).filter(({ name }) => name === "workspace"), [], "a title change writes nothing");
   await sessions.flush();
   assert.deepEqual(workspaceCalls(wire, "tabSessionPut").map((put) => put.tab), ["tab-a", "tab-b", "tab-a", "tab-b"]);
-  wire.finish();
+  await wire.finish();
 });
 
 // The read of the sessions names what asked for it: a navigation commit, the save of a window, or the unload of a tab.
@@ -137,7 +137,7 @@ test("each read of the sessions of a tab records its cause", async () => {
   const { sessions } = start();
   await assert.rejects(sessions.capture("tab-a"), /cause/);
   assert.deepEqual(wire.calls, [], "a read that names no cause sent a host call");
-  wire.finish();
+  await wire.finish();
 });
 
 test("a region session over 1 MiB decoded is dropped with a warn event and the others are stored", async () => {
@@ -158,7 +158,7 @@ test("a region session over 1 MiB decoded is dropped with a warn event and the o
   // A tab whose every region is over the limit keeps no file.
   await sessions.capture("tab-a", "unload");
   assert.deepEqual(workspaceCalls(wire, "tabSessionPut").at(-1), { kind: "tabSessionPut", tab: "tab-a", regions: null });
-  wire.finish();
+  await wire.finish();
 });
 
 test("closing a tab removes its file after the layout write, and the reconcile removes the files of tabs in no layout", async () => {
@@ -184,7 +184,7 @@ test("closing a tab removes its file after the layout write, and the reconcile r
   ]);
   await sessions.reconcile((tab) => tab === "tab-b");
   assert.deepEqual(workspaceCalls(wire, "tabSessionPut").at(-1), { kind: "tabSessionPut", tab: "tab-c", regions: null });
-  wire.finish();
+  await wire.finish();
 });
 
 test("a failed coalesced write is shown through the error display", async () => {
@@ -197,7 +197,7 @@ test("a failed coalesced write is shown through the error display", async () => 
   await sessions.flush();
   await sessions.idle();
   assert.deepEqual(failures, ["tab session of tab-a: disk full"]);
-  wire.finish();
+  await wire.finish();
 });
 
 // F1194-1 (docs/spec/exposure.md#error-presentation): the next write of the session of a tab that succeeds withdraws the error of its
@@ -215,7 +215,7 @@ test("a succeeding write withdraws the error of the failed session write of its 
   await sessions.flush();
   await sessions.idle();
   assert.deepEqual(stored, ["tab session tab-a"]);
-  wire.finish();
+  await wire.finish();
 });
 
 // A dialog surface ends with its close and no layout reopens it, so the session of its regions is neither read nor written; the host

@@ -167,5 +167,5 @@ test("a replace that the store refuses answers the view and leaves the value", {
   wire.release();
   await assert.rejects(refused, /the disk is full/);
   assert.equal(data().get("third"), before);
-  wire.finish();
+  await wire.finish();
 });

@@ -475,5 +475,5 @@ test("a placement ends when the host answered the keyboard call that went before
 test("every step of the case was played", async () => {
   // The relay of the events that the page still holds ends before the case does, so no timer of the page sends a call afterwards.
   await b.flushEvents();
-  wire.finish();
+  await wire.finish();
 });

@@ -36,7 +36,7 @@ test("a refused overlayShow closes the modal it showed and calls refused with th
   assert.equal(modalState(), null, "core.modal still names the modal whose show the host refused");
   assert.deepEqual(refusals, [["create modal webview: refused", null]], "refused ran once, after the modal closed");
   assert.deepEqual(names(), ["overlayShow", "overlayHide"], "the refused modal closes as hide() does");
-  wire.finish();
+  await wire.finish();
 });
 
 test("a refusal of a modal that another show replaced changes nothing", async () => {
@@ -59,5 +59,5 @@ test("a refusal of a modal that another show replaced changes nothing", async ()
   await settled();
   await orderedCallsAnswered();
   assert.deepEqual(names(), ["overlayShow", "overlayHide", "overlayShow", "overlayHide"]);
-  wire.finish();
+  await wire.finish();
 });

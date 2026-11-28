@@ -74,7 +74,7 @@ test("the placeholder reasons that the host state gives write no error", { timeo
     dom.window.close();
     await new Promise((resolve) => setImmediate(resolve));
     await flushEvents();
-    wire.finish();
+    await wire.finish();
   } finally {
     dom.window.close();
   }

@@ -10,6 +10,6 @@ let connections = 0;
 export async function connectSettingsWithAppearance(t, connectSettings, store) {
   const wire = selectPageWire(connections === 0 ? "settings-connect" : "settings-connect-again");
   connections += 1;
-  t.after(() => wire.finish());
+  t.after(async () => await wire.finish());
   await connectSettings(store);
 }

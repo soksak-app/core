@@ -23,7 +23,7 @@ test("a page start sends the stored theme before its first placement", { timeout
     assert.equal(names.indexOf("setTheme"), 0, `the page start sent ${names.join(", ")} before its theme`);
     assert.equal(names.includes("syncSurfaces") && names.indexOf("syncSurfaces") < names.indexOf("setTheme"), false,
       "a surface was placed before the theme of the page start");
-    wire.finish();
+    await wire.finish();
   } finally {
     dom.window.close();
     delete globalThis.document;

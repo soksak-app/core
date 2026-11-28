@@ -31,7 +31,7 @@ async function v7a(wire, slot, { composition } = {}) {
     return verify().find((row) => row.name.startsWith("V7a "));
   } finally {
     page.reset();
-    wire.finish();
+    await wire.finish();
   }
 }
 
@@ -72,5 +72,5 @@ test("a drawn slot that its commit neither places nor defers fails V7a", { timeo
   } finally {
     page.reset();
   }
-  wire.finish();
+  await wire.finish();
 });

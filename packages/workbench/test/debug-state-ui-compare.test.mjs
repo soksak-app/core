@@ -26,5 +26,5 @@ test("a state file is shown as a tree and two state files are compared", async (
   } finally {
     await close();
   }
-  wire.finish();
+  await wire.finish();
 });

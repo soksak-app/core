@@ -23,5 +23,5 @@ test("a count that the gate refused waits for the clock of the page, not for the
   clock.advance(1000);
   while (batches().length < 2) await new Promise((resolve) => setImmediate(resolve));
   assert.deepEqual(gatedIn(batches()).map(({ fields }) => fields), [{ class: "call", level: "debug", count: 2 }]);
-  wire.finish();
+  await wire.finish();
 });

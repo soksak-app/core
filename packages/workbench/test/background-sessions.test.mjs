@@ -205,5 +205,5 @@ test("a background session opens only for a tab without a mounted surface and en
   }
   await settled();
   await flushEvents();
-  wire.finish();
+  await wire.finish();
 });

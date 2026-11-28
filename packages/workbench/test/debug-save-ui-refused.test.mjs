@@ -22,5 +22,5 @@ test("a save while one writes is refused and shown, and a failure of the write i
   } finally {
     await close();
   }
-  wire.finish();
+  await wire.finish();
 });

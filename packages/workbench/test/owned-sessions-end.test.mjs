@@ -67,5 +67,5 @@ test("session.ended of the owner ends its session once and refuses its repetitio
   wire.deliverNotice();
   assert.deepEqual(ownedSessionsState(), []);
   await flushEvents();
-  wire.finish();
+  await wire.finish();
 });

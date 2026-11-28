@@ -66,7 +66,7 @@ test("a sidebar draws the section surface ids of the space of the held layout wh
     await new Promise((resolve) => setImmediate(resolve));
     await flushEvents();
     assert.deepEqual(wire.calls.flatMap(({ name, payload }) => recordsOf(name, payload).map(shownRecord)), []);
-    wire.finish();
+    await wire.finish();
   } finally {
     delete globalThis.devicePixelRatio;
     dom.window.close();

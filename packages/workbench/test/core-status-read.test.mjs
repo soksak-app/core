@@ -68,5 +68,5 @@ test("an observation of core.tab.role receives the role that each read resolves,
     { role: null, generation: null, state: null, seq: 0, fingerprint: null, path: null },
     { role: "a", generation: 1, state: "pending", seq: 1, fingerprint: "0123456789abcdef", path: "/config/agents/tab-aaaaa1/role.md" },
   ]);
-  wire.finish();
+  await wire.finish();
 });

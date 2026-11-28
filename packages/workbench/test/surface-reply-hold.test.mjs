@@ -39,7 +39,7 @@ test("a held surface reply is sent only after the host reports the surface close
   assert.equal(answered, null, "the caller did not receive the answer of the late reply");
   await flushEvents();
   assert.deepEqual(linesOf(wire), ['info workbench workbench: held exposure replies of surface "tab-a" were sent after the surface closed (1)']);
-  wire.finish();
+  await wire.finish();
 });
 
 test("a held reply that the host refuses rejects to its caller and still writes the line", async () => {
@@ -53,7 +53,7 @@ test("a held reply that the host refuses rejects to its caller and still writes 
   await closed;
   await flushEvents();
   assert.deepEqual(linesOf(wire), ['info workbench workbench: held exposure replies of surface "tab-a" were sent after the surface closed (1)']);
-  wire.finish();
+  await wire.finish();
 });
 
 test("a reply of another surface, or after the hold ended, is sent at once", async () => {
@@ -66,7 +66,7 @@ test("a reply of another surface, or after the hold ended, is sent at once", asy
   assert.deepEqual(wire.calls.filter(({ name }) => name === "exposureReply").map(({ payload }) => payload.surface), ["tab-b", "tab-a"]);
   assert.equal(await hold.closed("tab-a"), undefined, "a close of a surface without a hold did something");
   await flushEvents();
-  wire.finish();
+  await wire.finish();
 });
 
 test("held waits for a held reply and fails without a hold or when the surface closes first", async () => {
@@ -91,10 +91,10 @@ test("held waits for a held reply and fails without a hold or when the surface c
   await hold.closed("tab-b");
   await assert.rejects(early, /^Error: surface "tab-b" closed before it held an exposure reply$/);
   await flushEvents();
-  wire.finish();
+  await wire.finish();
 });
 
-test("hold rejects an invalid surface and a second hold of the same surface", () => {
+test("hold rejects an invalid surface and a second hold of the same surface", async () => {
   const wire = selectPageWire("surface-reply-hold-invalid");
   const hold = createSurfaceReplyHold(log);
   for (const surface of [undefined, null, "", 3]) {
@@ -103,7 +103,7 @@ test("hold rejects an invalid surface and a second hold of the same surface", ()
   assert.throws(() => hold.held(""), /^Error: diagnostics.surface.held requires surface$/);
   hold.hold("tab-a");
   assert.throws(() => hold.hold("tab-a"), /^Error: exposure replies of surface "tab-a" are already held$/);
-  wire.finish();
+  await wire.finish();
 });
 
 test("a released surface sends its held replies in order and writes the line of the ended hold", async () => {
@@ -126,7 +126,7 @@ test("a released surface sends its held replies in order and writes the line of 
   await hold.gate("tab-a", send("tab-a", 3));
   assert.deepEqual(sentIds(wire), [1, 2, 3], "a reply after the release was held");
   hold.hold("tab-a");
-  wire.finish();
+  await wire.finish();
 });
 
 test("a release fails a waiting held and leaves a surface without a hold alone", async () => {
@@ -139,7 +139,7 @@ test("a release fails a waiting held and leaves a surface without a hold alone",
   await assert.rejects(waiting, /^Error: the hold of surface "tab-a" ended before it held an exposure reply$/);
   await flushEvents();
   assert.deepEqual(linesOf(wire), ['info workbench workbench: held exposure replies of surface "tab-a" were sent after their hold ended (0)']);
-  wire.finish();
+  await wire.finish();
 });
 
 test("the end of the page ends every hold before the reload", async () => {
@@ -161,5 +161,5 @@ test("the end of the page ends every hold before the reload", async () => {
   ]);
   await hold.gate("tab-a", send("tab-a", 3));
   assert.deepEqual(sentIds(wire), [1, 2, 3], "a hold remained after the end of the page");
-  wire.finish();
+  await wire.finish();
 });

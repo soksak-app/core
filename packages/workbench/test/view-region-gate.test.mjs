@@ -31,7 +31,7 @@ test("the plugin-facing native handle refuses every region call and view bridge 
     await assert.rejects(gate.call(name, {}), /not served/, `${name} is refused`);
   }
   assert.deepEqual(wire.calls, [], "no refused name reaches the host");
-  wire.finish();
+  await wire.finish();
 });
 
 test("a view run refuses each region name and each view bridge name through its native call", { timeout: 5000 }, async () => {
@@ -50,5 +50,5 @@ test("a view run refuses each region name and each view bridge name through its 
     await assert.rejects(answerViewCall({ id: 1, command: "runtime.native.call", params: { name, payload: {} } }, options), /not served/);
   }
   assert.deepEqual(wire.calls, []);
-  wire.finish();
+  await wire.finish();
 });
