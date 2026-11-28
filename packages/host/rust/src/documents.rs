@@ -2916,8 +2916,14 @@ pub fn capture(window: &Window, webview: &Webview, request: Request) -> Result<S
     let mut bytes = [0u8; 16];
     getrandom::fill(&mut bytes).expect("the random source of the system gives no bytes");
     let id: String = bytes.iter().map(|byte| format!("{byte:02x}")).collect();
-    let directory = window.state::<crate::workspace::Workspace>().directory().join("logs").join("captures").join(&id);
-    std::fs::create_dir_all(&directory).map_err(|error| format!("capture folder {}: {error}", directory.display()))?;
+    let directory = window
+        .state::<crate::workspace::Workspace>()
+        .directory()
+        .join("logs")
+        .join("captures")
+        .join(&id);
+    std::fs::create_dir_all(&directory)
+        .map_err(|error| format!("capture folder {}: {error}", directory.display()))?;
     let path = directory.join("still.png").to_string_lossy().into_owned();
     let surface = request.surface.clone();
     let document = request.document.clone();
@@ -2940,7 +2946,8 @@ pub fn capture(window: &Window, webview: &Webview, request: Request) -> Result<S
 
 /// The payload of the document-capture event: the path of the image, or the error text of the failure.
 fn capture_payload(surface: &str, document: &str, id: &str, reply: &str) -> Value {
-    let parsed: Value = serde_json::from_str(reply).unwrap_or_else(|error| json!({"error": format!("capture reply is not JSON: {error}")}));
+    let parsed: Value = serde_json::from_str(reply)
+        .unwrap_or_else(|error| json!({"error": format!("capture reply is not JSON: {error}")}));
     match parsed.get("path").and_then(Value::as_str) {
         Some(path) => json!({"surface": surface, "document": document, "id": id, "path": path}),
         None => json!({"surface": surface, "document": document, "id": id,

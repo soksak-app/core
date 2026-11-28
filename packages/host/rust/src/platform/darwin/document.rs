@@ -297,10 +297,16 @@ pub fn capture(
     path: &str,
     reply: Box<dyn FnOnce(String) + Send>,
 ) -> Result<(), String> {
-    let path = CString::new(path).map_err(|_| "path must not contain a NUL character".to_string())?;
+    let path =
+        CString::new(path).map_err(|_| "path must not contain a NUL character".to_string())?;
     let receiver = Box::into_raw(Box::new(QueryReceiver(reply)));
     unsafe {
-        sp_document_capture(document as *mut c_void, path.as_ptr(), queried, receiver as *mut c_void)
+        sp_document_capture(
+            document as *mut c_void,
+            path.as_ptr(),
+            queried,
+            receiver as *mut c_void,
+        )
     };
     Ok(())
 }
