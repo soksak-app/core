@@ -8,11 +8,10 @@ use serde_json::Value;
 /// setting that is absent takes its declared default (settings.defaults). A stored theme that the declaration does not hold, a mode
 /// other than dark or light, and a theme without bg1 are errors, and no colour is substituted for them.
 pub fn window_background(snapshot: &Value) -> Result<Option<Color>, String> {
-    let empty = serde_json::Map::new();
     let common = snapshot
         .get("common")
         .and_then(Value::as_object)
-        .unwrap_or(&empty);
+        .ok_or_else(|| "the workspace snapshot has no common settings".to_string())?;
     let declaration: Value = serde_json::from_str(WORKBENCH_DECLARATION)
         .map_err(|error| format!("workbench.json: {error}"))?;
     let defaults = &declaration["settings"]["defaults"];

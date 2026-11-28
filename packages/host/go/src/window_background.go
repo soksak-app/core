@@ -2,6 +2,7 @@ package host
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 )
 
@@ -9,9 +10,13 @@ import (
 // setting that is absent takes its declared default (settings.defaults). A stored theme that the declaration does not hold, a mode
 // other than dark or light, and a theme without bg1 are errors, and no colour is substituted for them.
 func windowBackground(snapshot any) (string, error) {
-	var common Record
-	if record, ok := snapshot.(Record); ok {
-		common, _ = record["common"].(Record)
+	record, ok := snapshot.(Record)
+	if !ok {
+		return "", fmt.Errorf("the workspace snapshot is %T, not a record", snapshot)
+	}
+	common, ok := record["common"].(Record)
+	if !ok {
+		return "", errors.New("the workspace snapshot has no common settings")
 	}
 	var declaration struct {
 		Settings struct {

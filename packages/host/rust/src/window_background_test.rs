@@ -39,3 +39,12 @@ fn the_first_start_takes_the_snapshot_read_before_the_window() {
     );
     assert_eq!(super::take_first_start(&first_starts, "main"), None);
 }
+
+// A snapshot without common settings fails the window background, because the snapshot always carries them.
+#[test]
+fn a_snapshot_without_common_settings_fails_the_window_background() {
+    assert!(
+        window_background(&json!({})).is_err(),
+        "a snapshot without common settings took a background"
+    );
+}

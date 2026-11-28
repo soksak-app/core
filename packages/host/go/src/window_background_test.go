@@ -38,3 +38,11 @@ func TestAnUnknownStoredThemeFailsTheWindowBackground(t *testing.T) {
 		t.Fatalf("background %q for an unknown theme, want none", got)
 	}
 }
+
+// A snapshot without common settings fails the window background, because the snapshot always carries them.
+// contract: page.start.window-background-from-stored-theme
+func TestASnapshotWithoutCommonSettingsFailsTheWindowBackground(t *testing.T) {
+	if _, err := windowBackground(Record{}); err == nil {
+		t.Fatal("a snapshot without common settings took a background, want an error")
+	}
+}
