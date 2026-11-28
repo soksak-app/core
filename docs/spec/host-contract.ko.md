@@ -852,6 +852,7 @@ fn invalid_json_closes_connection() {
 | `sidecars.view-send.generation-retired-during-start-creates-no-session` | sidecar process의 start를 기다리는 `viewSidecarSend`는 start가 끝나기 전에 그 generation이 retire되면 실패하고, request line을 보내지 않으며 surface의 session을 기록하지 않는다. | all |
 | `sidecars.view-send.full-queue-creates-no-session` | sidecar의 가득 찬 queue가 거부한 `viewSidecarSend`는 `not keeping up`으로 실패하고 session의 surface, owner, root를 기록하지 않는다. | all |
 | `sidecars.view-send.closed-source-is-retired` | surface가 그 generation의 view를 갖지 않는 `viewSidecarSend`는, surface가 닫혔거나 generation이 retire되어서 `view source <surface> generation <generation> is retired`로 거부되고 request line을 보내지 않는다. | all |
+| `sidecars.view-send.refusal-texts` | `viewSidecarSend` 요청은 처음 실패하는 필드의 문구로 거부된다. 순서는 빈 `source`, `surface`, `sidecar`; 0이거나 JavaScript safe integer 한도를 넘는 `generation`; `source`와 다른 `surface`; 빈 `grant`다. Go와 Rust host는 각 경우에 같은 문구를 쓴다. 누락된 필드는 요청을 디코딩할 때 디코더 문구로 거부되며 이 행의 범위 밖이다. | all |
 | `sidecars.view-answer.resolves-with-the-matching-reply` | `answer`가 true인 `viewSidecarSend`는 `surface`가 view의 surface이고 `cids`가 request의 `cids`와 같은 sidecar의 첫 reply body로 resolve한다. | all |
 | `sidecars.view-answer.requires-cids` | `answer`가 true이고 `cids`가 없는 `viewSidecarSend`는 `sidecarSend answer requires cids`로 거부되며 request line을 보내지 않는다. | all |
 | `sidecars.window-send.mounted-view-surface-is-refused` | view가 mount된 surface로의 `sidecarSend`는 거부되고 request line을 보내지 않는다. mount된 view를 위해 보내는 것은 원래 source generation을 가진 `viewSidecarSend`뿐이다. | all |

@@ -834,6 +834,19 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1418",
+    implementation: [
+      { file: "packages/host/go/src/sidecar_routes.go", symbol: "fmt.Errorf(\"%s source generation must be positive\", call)" },
+      { file: "packages/host/rust/src/documents.rs", symbol: "\"viewSidecarSend source generation must be positive\".into()" },
+    ],
+    tests: [
+      { file: "packages/host/go/src/view_sidecar_send_test.go", id: "TestViewSidecarSendRefusalTextsMatchTheSpec" },
+      { file: "packages/host/rust/src/view_sidecar_send_test.rs", id: "view_sidecar_send_refusal_texts_match_the_spec" },
+    ],
+    expected: "A viewSidecarSend request is refused with the spec text of its first failing field, in the order of the Go decoder, and the Go and Rust hosts give the same text.",
+    levels: ["unit"],
+  },
+  {
     id: "F1346",
     implementation: [
       { file: "packages/workbench-mygo/src/host_calls.go", symbol: "func (c *Calls) CallInOrder(" },

@@ -202,7 +202,7 @@ func viewSidecarSendRequestFrom(raw json.RawMessage) (ViewSidecarSendRequest, er
 		}
 	}
 	if req.Generation == 0 {
-		return ViewSidecarSendRequest{}, fmt.Errorf("%s has no source generation", call)
+		return ViewSidecarSendRequest{}, fmt.Errorf("%s source generation must be positive", call)
 	}
 	if req.Generation > maxSourceGeneration {
 		return ViewSidecarSendRequest{}, fmt.Errorf("%s source generation exceeds the JavaScript safe integer limit", call)

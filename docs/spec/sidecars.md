@@ -197,6 +197,13 @@ A sidecar with `grant: true` replies to a grant request only with the operations
 | the surface of the request has no committed project | host, for a request from a view | `mounted surface <surface> has no committed project` |
 | the view source of the request is not current: its surface has no view at the generation of the request, because the surface is closed or the generation is retired | host, for a request from a view | `view source <surface> generation <generation> is retired` |
 | the request comes from a view whose source generation is not the generation of the request | host, for a request from a view | `mounted surface <surface> requires viewSidecarSend with its original source generation` |
+| the `source` of the request is empty | host, for a request from a view | `viewSidecarSend requires a non-empty source` |
+| the `surface` of the request is empty | host, for a request from a view | `viewSidecarSend requires a non-empty surface` |
+| the `sidecar` of the request is empty | host, for a request from a view | `viewSidecarSend requires a non-empty sidecar` |
+| the `generation` of the request is 0 | host, for a request from a view | `viewSidecarSend source generation must be positive` |
+| the `generation` of the request is above the JavaScript safe integer limit | host, for a request from a view | `viewSidecarSend source generation exceeds the JavaScript safe integer limit` |
+| the `surface` of the request differs from its `source` | host, for a request from a view | `surface <source> cannot send to sidecar surface <surface>` |
+| the `grant` of the request is an empty name | host, for a request from a view | `viewSidecarSend grant must be a non-empty name` |
 | the operation writes, creates, watches, or keeps state | sidecar, for a grant request | `grant request refuses operation <operation>` |
 | the file of a `readBytes` or `writeBytes` request is larger than 32 MiB | sidecar | `file is <size> bytes, above the 33554432-byte limit: <path>` |
 | a path leaves the folder, through `..` or a symlink whose target lies outside it | sidecar | `path "<path>" leaves the root` |

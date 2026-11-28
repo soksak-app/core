@@ -104,3 +104,24 @@ func TestWindowSidecarSendCannotImplicitlyAcquireAMountedViewGeneration(t *testi
 		t.Fatal("explicit window-owned background request was not sent")
 	}
 }
+
+// Each refusal of a view send request carries the text that the spec names; the Rust host gives the same texts.
+// contract: sidecars.view-send.refusal-texts
+func TestViewSidecarSendRefusalTextsMatchTheSpec(t *testing.T) {
+	const base = `"source":"probe-surface","generation":1,"sidecar":"fixture-sidecar","surface":"probe-surface","body":{},"cids":[]`
+	cases := []struct{ raw, text string }{
+		{`{"source":"","generation":1,"sidecar":"fixture-sidecar","surface":"","body":{},"cids":[]}`, "viewSidecarSend requires a non-empty source"},
+		{`{"source":"probe-surface","generation":1,"sidecar":"fixture-sidecar","surface":"","body":{},"cids":[]}`, "viewSidecarSend requires a non-empty surface"},
+		{`{"source":"probe-surface","generation":1,"sidecar":"","surface":"probe-surface","body":{},"cids":[]}`, "viewSidecarSend requires a non-empty sidecar"},
+		{`{"source":"probe-surface","generation":0,"sidecar":"fixture-sidecar","surface":"probe-surface","body":{},"cids":[]}`, "viewSidecarSend source generation must be positive"},
+		{`{"source":"probe-surface","generation":9007199254740992,"sidecar":"fixture-sidecar","surface":"probe-surface","body":{},"cids":[]}`, "viewSidecarSend source generation exceeds the JavaScript safe integer limit"},
+		{`{` + base + `,"grant":""}`, "viewSidecarSend grant must be a non-empty name"},
+		{`{"source":"probe-surface","generation":1,"sidecar":"fixture-sidecar","surface":"other-session","body":{},"cids":[]}`, "surface probe-surface cannot send to sidecar surface other-session"},
+	}
+	for _, c := range cases {
+		_, err := viewSidecarSendRequestFrom(json.RawMessage(c.raw))
+		if err == nil || err.Error() != c.text {
+			t.Errorf("refusal of %s = %v, want %q", c.raw, err, c.text)
+		}
+	}
+}

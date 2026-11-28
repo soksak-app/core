@@ -117,3 +117,54 @@ fn view_sidecar_send_carries_the_grant_name_and_refuses_an_empty_one() {
     );
     assert!(parse(&format!(r#"{base},"grant":1}}"#)).is_err());
 }
+
+// Each refusal of a view send request carries the text that the spec names; the Go host gives the same texts.
+// contract: sidecars.view-send.refusal-texts
+#[test]
+fn view_sidecar_send_refusal_texts_match_the_spec() {
+    let refusal = |raw: &str| {
+        serde_json::from_str::<super::ViewSidecarSendRequest>(raw)
+            .map_err(|error| error.to_string())
+            .and_then(|request| request.check())
+            .err()
+            .unwrap_or_else(|| panic!("accepted: {raw}"))
+    };
+    let cases = [
+        (
+            r#"{"source":"","generation":1,"sidecar":"fixture-sidecar","surface":"","body":{},"cids":[]}"#,
+            "viewSidecarSend requires a non-empty source",
+        ),
+        (
+            r#"{"source":"probe-surface","generation":1,"sidecar":"fixture-sidecar","surface":"","body":{},"cids":[]}"#,
+            "viewSidecarSend requires a non-empty surface",
+        ),
+        (
+            r#"{"source":"probe-surface","generation":1,"sidecar":"","surface":"probe-surface","body":{},"cids":[]}"#,
+            "viewSidecarSend requires a non-empty sidecar",
+        ),
+        (
+            r#"{"source":"probe-surface","generation":0,"sidecar":"fixture-sidecar","surface":"probe-surface","body":{},"cids":[]}"#,
+            "viewSidecarSend source generation must be positive",
+        ),
+        (
+            r#"{"source":"probe-surface","generation":9007199254740992,"sidecar":"fixture-sidecar","surface":"probe-surface","body":{},"cids":[]}"#,
+            "viewSidecarSend source generation exceeds the JavaScript safe integer limit",
+        ),
+        (
+            r#"{"source":"probe-surface","generation":1,"sidecar":"fixture-sidecar","surface":"probe-surface","body":{},"cids":[],"grant":""}"#,
+            "viewSidecarSend grant must be a non-empty name",
+        ),
+        (
+            r#"{"source":"probe-surface","generation":1,"sidecar":"fixture-sidecar","surface":"other-session","body":{},"cids":[]}"#,
+            "surface probe-surface cannot send to sidecar surface other-session",
+        ),
+    ];
+    let mut failures = Vec::new();
+    for (raw, text) in cases {
+        let got = refusal(raw);
+        if got != text {
+            failures.push(format!("refusal of {raw} = {got:?}, want {text:?}"));
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}

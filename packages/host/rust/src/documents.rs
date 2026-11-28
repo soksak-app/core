@@ -4274,22 +4274,33 @@ pub struct ViewSidecarSendRequest {
     pub grant: Option<String>,
 }
 impl ViewSidecarSendRequest {
+    /// Refuses the request with the text of its first failing field, in the order that the Go decoder checks them
+    /// (docs/spec/sidecars.md, sidecars.view-send.refusal-texts).
     fn check(&self) -> Result<(), String> {
-        if self.source.is_empty() || self.source != self.surface {
-            return Err("view sidecar source must equal its session surface".into());
-        }
-        if self.grant.as_deref() == Some("") {
-            return Err("viewSidecarSend grant must be a non-empty name".into());
+        for (field, value) in [
+            ("source", &self.source),
+            ("surface", &self.surface),
+            ("sidecar", &self.sidecar),
+        ] {
+            if value.is_empty() {
+                return Err(format!("viewSidecarSend requires a non-empty {field}"));
+            }
         }
         if self.generation == 0 {
-            return Err("view sidecar source generation must be positive".into());
+            return Err("viewSidecarSend source generation must be positive".into());
         }
         crate::source_origins::validate_view_source_generation_limit(
             self.generation,
-            "view sidecar",
+            "viewSidecarSend",
         )?;
-        if self.sidecar.is_empty() {
-            return Err("view sidecar name must not be empty".into());
+        if self.source != self.surface {
+            return Err(format!(
+                "surface {} cannot send to sidecar surface {}",
+                self.source, self.surface
+            ));
+        }
+        if self.grant.as_deref() == Some("") {
+            return Err("viewSidecarSend grant must be a non-empty name".into());
         }
         Ok(())
     }
