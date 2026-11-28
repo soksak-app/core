@@ -18,6 +18,7 @@ const mainThreadChildEnv = "SOKSAK_MAIN_THREAD_FAILURE_CHILD"
 // parent bounds its wait so that a child that does not end fails this test with the child output, instead of blocking the run.
 // The guard ends the child with its reason and does not print the text of the testing call: the test process ends before the
 // testing package writes its log.
+// contract: test.main-thread.failure-ends-the-run
 func TestMainThreadStepFailureEndsTheRunWithItsReason(t *testing.T) {
 	if os.Getenv(mainThreadChildEnv) == "fatal" {
 		runOnMainThread(func() { t.Fatal("failure inside a main-thread step") })
@@ -54,6 +55,7 @@ const stepFailureText = "failure text of a main-thread step"
 
 // TestMainThreadStepFailureTextReachesTheOutput runs a step that fails in a child process and requires the failure text in the child
 // output. The step returns its error, and the test goroutine fails the test with it, so the text is printed and the run loop keeps running.
+// contract: test.main-thread.failure-ends-the-run
 func TestMainThreadStepFailureTextReachesTheOutput(t *testing.T) {
 	if os.Getenv(mainThreadChildEnv) == "error" {
 		var err error
