@@ -1,6 +1,7 @@
 // The host refuses a host call from a plugin page (checklist F1227-5-3a). A view of the fixture plugin calls the host command secret_get
-// directly; the Tauri host refuses it on its side with `host call secret_get is not served to plugins`, so the value of the keychain
-// does not reach the page. The check runs on tauriv2 only, because the refusal is the Tauri host's (packages/host/tauriv2/src/bindings.rs).
+// directly; each host refuses it on its side with `host call secret_get is not served to plugins` (packages/host/tauriv2/src/bindings.rs
+// and packages/host/go/src/documents.go), so the value of the keychain does not reach the page. The check runs on every application
+// with the same expected text, because the host parity includes the errors (docs/spec/host-contract.md).
 import assert from "node:assert/strict";
 import test from "node:test";
 
@@ -11,7 +12,7 @@ const PROBE = "probehost";
 const COMMAND = "probehost.secret-get";
 const REFUSAL = "host call secret_get is not served to plugins";
 
-for (const app of Object.values(APPS).filter((item) => item.name === "tauriv2")) {
+for (const app of Object.values(APPS)) {
   test(`${app.name}: a plugin view that calls the host command secret_get is refused and receives no value`, { timeout: 300000 }, async (t) => {
     const s = await open(t, app);
 
