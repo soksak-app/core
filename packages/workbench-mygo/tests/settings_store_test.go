@@ -702,3 +702,18 @@ func TestAStoredWidthOutsideTheRangeLoadsAndTheFixChangeSucceeds(t *testing.T) {
 		t.Fatalf("the change that brings the width into the range is refused: %v", err)
 	}
 }
+
+// The label of a plugin category is its value in categoryLabels of workbench.json, and a category without a value shows its name
+// (docs/spec/settings.md#plugins).
+func TestTheCategoryLabelIsDeclaredAndUnlabelledCategoriesShowTheirName(t *testing.T) {
+	catalog, err := workbench.ReadSettingsCatalog()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := catalog.CategoryLabel("terminal"); got != "터미널" {
+		t.Fatalf("the label of the category terminal is %q, want 터미널", got)
+	}
+	if got := catalog.CategoryLabel("unlabelled-category"); got != "unlabelled-category" {
+		t.Fatalf("the label of an unlabelled category is %q, want its name", got)
+	}
+}

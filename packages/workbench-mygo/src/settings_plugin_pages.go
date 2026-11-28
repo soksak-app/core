@@ -171,7 +171,7 @@ func (s *Shell) installedRows(b *settingsBuilder, entry pluginEntry, status Plug
 	row := entry.row
 	var category string
 	if loaded := s.loadedPlugin(row.ID); loaded != nil && len(loaded.Categories) > 0 {
-		category = loaded.Categories[0]
+		category = s.settings.Catalog.CategoryLabel(loaded.Categories[0])
 	}
 	content := settingsRow{name: row.Name, description: pluginMeta(row, category), plugin: row.ID}
 	if row.Installed != nil && !row.Installed.Enabled {
@@ -797,7 +797,7 @@ func nameOfRow(rows []PluginRow, id string) string {
 func useMeta(s *Shell, row PluginRow) string {
 	var parts []string
 	if loaded := s.loadedPlugin(row.ID); loaded != nil && len(loaded.Categories) > 0 {
-		parts = append(parts, loaded.Categories[0])
+		parts = append(parts, s.settings.Catalog.CategoryLabel(loaded.Categories[0]))
 	}
 	parts = append(parts, row.ID, "설치 "+row.Installed.Version)
 	if update, err := hasUpdate(row); err == nil && update {

@@ -46,5 +46,5 @@ test("the head of a plugin row holds the name line, then the meta line `category
   assert.equal(lab.querySelector(".set-plugin-row__name")?.textContent, "Alpha", "the name line does not hold the name");
   assert.equal(meta?.className, "set-plugin-meta", "the meta line is not the line under the name");
   // default: the fixture has no installed.json record, so no version is known and the version part is left out (docs/spec/settings.md#plugins).
-  assert.equal(meta.textContent, "terminal · alpha", "the meta line is not the category and the package or key");
+  assert.equal(meta.textContent, "터미널 · alpha", "the meta line is not the category and the package or key");
 });

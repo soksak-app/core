@@ -541,6 +541,18 @@
       "label": "日本語"
     }
   ],
+  "categoryLabels": {
+    "terminal": "터미널",
+    "agent": "에이전트",
+    "edit": "편집·문서",
+    "web": "브라우저·웹",
+    "git": "git·협업",
+    "lang": "언어 지원",
+    "data": "데이터",
+    "side": "사이드바·탐색",
+    "theme": "테마",
+    "tool": "도구"
+  },
   "defaultLanguage": "en",
   "settings": {
     "defaults": {

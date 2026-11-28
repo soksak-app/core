@@ -115,6 +115,7 @@ export const LAYOUT_RANGES = declaration.settings.layoutRanges;
 
 /* The languages that the application menu supports. A new language is added to this declaration and to the menu table of the host contract together. */
 export const MENU_LANGUAGES = declaration.menuLanguages;
+export const CATEGORY_LABELS = declaration.categoryLabels;
 /* The default language used when the system language is not in the table. */
 const DEFAULT_LANGUAGE = declaration.defaultLanguage;
 

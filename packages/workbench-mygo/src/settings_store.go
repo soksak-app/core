@@ -69,9 +69,11 @@ type SettingsCatalog struct {
 	Modes         []string          `json:"modes"`
 	Fonts         []CatalogFont     `json:"fonts"`
 	MenuLanguages []CatalogLanguage `json:"menuLanguages"`
-	Default       string            `json:"defaultLanguage"`
-	Rows          declaredRows      `json:"rows"`
-	Settings      struct {
+	// CategoryLabels maps a plugin category to its label; a category without one shows its name (docs/spec/settings.md#plugins).
+	CategoryLabels map[string]string `json:"categoryLabels"`
+	Default        string            `json:"defaultLanguage"`
+	Rows           declaredRows      `json:"rows"`
+	Settings       struct {
 		Defaults                   map[string]any        `json:"defaults"`
 		LayoutRanges               map[string][2]float64 `json:"layoutRanges"`
 		ShapeRanges                map[string][2]float64 `json:"shapeRanges"`
@@ -105,6 +107,14 @@ func (c *SettingsCatalog) AppLanguages() []string {
 		}
 	}
 	return languages
+}
+
+// CategoryLabel is the label of a plugin category, or its name when categoryLabels of workbench.json gives none (docs/spec/settings.md#plugins).
+func (c *SettingsCatalog) CategoryLabel(name string) string {
+	if label, ok := c.CategoryLabels[name]; ok {
+		return label
+	}
+	return name
 }
 
 // ReadSettingsCatalog reads the embedded workbench.json.

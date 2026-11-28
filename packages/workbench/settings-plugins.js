@@ -2,7 +2,7 @@
 // plugins comes from the plugin operations of installed-plugins.js, and every action runs a declared plugin command.
 import { appUpdate, pluginOperations } from "./installed-plugins.js";
 import { pluginAccounts, pluginCategories, pluginUnits } from "./environment.js";
-import { settingDefinitions } from "./settings.js";
+import { CATEGORY_LABELS, settingDefinitions } from "./settings.js";
 import { ACCOUNTS_DESCRIPTION } from "./settings-rows.js";
 import { button as componentButton, caption, chipRow, letterMark, pluginList, section } from "./settings-components.js";
 import { plugAfter, plugBrowseCard, plugBrowseHead, plugBrowseText, plugCaption, plugChip, plugActions, plugHead, plugLab, plugLead, plugMeta, plugWarn, plugName, plugNeed, plugNeeds, plugRemoval, plugRow, plugTool, appUpdateRow, outdatedRow } from "./components-plugins.js";
@@ -71,9 +71,14 @@ export function nameOfPlugin(id) {
 /** The meta line of the row Use of a plugin page: its categories, its id, its installed version and the latest or published version, then its
  * sidecars (docs/spec/settings.md#plugin-page). */
 export function useMetaOf(item) {
-  const categories = Object.entries(pluginCategories()).filter(([, plugins]) => plugins.some((plugin) => plugin.id === item.id)).map(([name]) => name).join(", ");
+  const categories = Object.entries(pluginCategories()).filter(([, plugins]) => plugins.some((plugin) => plugin.id === item.id)).map(([name]) => categoryLabel(name)).join(", ");
   const version = `설치 ${item.installed.version}${hasUpdate(item) ? ` · 배포 ${item.latest}` : " · 최신"}`;
   return [categories, item.id, version, item.sidecars.length > 0 ? `사이드카 ${sidecarText(item.sidecars)}` : ""].filter(Boolean).join(" · ");
+}
+
+/** The label of a plugin category: its value in categoryLabels of workbench.json, or its name when the declaration gives none (docs/spec/settings.md#plugins). */
+export function categoryLabel(name) {
+  return Object.hasOwn(CATEGORY_LABELS, name) ? CATEGORY_LABELS[name] : name;
 }
 
 /** The plugin categories of a plugin that the window loads in them, by their names. */
@@ -87,7 +92,7 @@ function metaOf(row) {
   // The maker follows the version when it is not soksak (docs/spec/settings.md#installed).
   const maker = row.maker && row.maker !== "soksak" ? row.maker : "";
   // default: a plugin without a registry entry has no package, so its key is shown (docs/spec/settings.md#plugins).
-  return [categoriesOf(row.id).join(", "), row.package ?? row.id, version, maker].filter(Boolean).join(" · ");
+  return [categoriesOf(row.id).map(categoryLabel).join(", "), row.package ?? row.id, version, maker].filter(Boolean).join(" · ");
 }
 
 /** Whether a row matches the query: its name, id, description or one of its categories contains it, without regard to case (docs/spec/settings.md#plugins). */

@@ -515,7 +515,7 @@ func TestTheInstalledRowMetaLineNamesTheCategoryOfThePlugin(t *testing.T) {
 	f := newShell(t, stored)
 	f.click("core.chrome.settings", "")
 	f.run("core.settings-tab.nav", map[string]any{"page": "installed"})
-	if !f.tester.HasText("terminal · acme") {
+	if !f.tester.HasText("터미널 · acme") {
 		t.Fatalf("the meta line of acme is missing, texts %q", f.tester.Texts())
 	}
 }
