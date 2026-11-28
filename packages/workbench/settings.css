@@ -124,6 +124,12 @@
   color: var(--muted);
   font-size: var(--text-caption);
 }
+/* The help caption of a set card: the .c-desc of the design, at weight 400 also in the name line of a set. */
+.set-caption--help {
+  font-size: var(--set-text-help);
+  color: var(--fg3);
+  font-weight: 400;
+}
 
 .set-pane {
   flex: 1 1 auto;

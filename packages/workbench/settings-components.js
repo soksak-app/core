@@ -690,10 +690,10 @@ export function setRow({ set, usedBy, editing = false, confirming = false, warni
   const head = element("span", "set-set__head");
   head.append(element("span", "set-set__title", set.title.trim() === "" ? "(이름 없음)" : set.title));
   head.append(badge({ text: set.layout === "tabs" ? "탭" : "목록", tone: "neutral" }));
-  if (usedBy.length > 0) head.append(element("span", "set-caption", `· 쓰는 곳: ${usedBy.join(", ")}`));
+  if (usedBy.length > 0) head.append(element("span", "set-caption set-caption--help", `· 쓰는 곳: ${usedBy.join(", ")}`));
   body.append(head);
   const chips = element("div", "set-chips");
-  if (set.sections.length === 0) chips.append(element("span", "set-caption", "섹션 없음"));
+  if (set.sections.length === 0) chips.append(element("span", "set-caption set-caption--help", "섹션 없음"));
   for (const section of set.sections) {
     chips.append(chip({ text: section.label, key: section.id, missing: section.missing }));
   }
@@ -718,7 +718,7 @@ export function setRow({ set, usedBy, editing = false, confirming = false, warni
  */
 export function setConfirm({ set, uses }) {
   const wrap = element("div", "set-confirm");
-  wrap.append(caption(uses.length > 0 ? "쓰는 곳은 “사용 안 함”이 된다." : "삭제할까?"));
+  wrap.append(caption(uses.length > 0 ? "쓰는 곳은 “사용 안 함”이 된다." : "삭제할까?", "set-caption--help"));
   wrap.append(button({ label: "취소", variant: "ghost", size: "sm", command: "core.settings-tab.confirm", params: { kind: "set", id: set.id, answer: "no" }, expose: "core.settings-tab.confirm-no" }));
   wrap.append(button({ label: "삭제", variant: "danger", size: "sm", command: "core.settings-tab.confirm", params: { kind: "set", id: set.id, answer: "yes" }, expose: "core.settings-tab.confirm-yes" }));
   return wrap;

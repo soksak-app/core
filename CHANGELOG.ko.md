@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-28
+- F1250-4-7-2-6: web 세트 카드의 caption은 디자인의 도움말 text, fg3의 set-text-help, weight 400이다.
 - F1336-9, F1336-13: checklist에서 F1250-4의 toggle 크기와 F1294-1의 literal metric을 F1259-4-1과 F1291로 대체되었다고 종료한다.
 - F1250-4-7-2-4: 세트 카드의 이름을 디자인의 semibold control text로 검사한다.
 - F1250-4-7-2-5: 세트 카드의 caption은 디자인의 도움말 text, 토큰 fg3의 set-text-help다.
