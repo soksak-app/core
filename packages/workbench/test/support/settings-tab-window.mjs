@@ -61,7 +61,8 @@ export async function startSettingsTab(t, { start, setup = () => {}, connect = t
   // A start with a connected store is a real page start: the page reads the appearance of the system and then applies the theme and the
   // menu language (docs/spec/projects.md#shared-appearance). The host calls of the start are the named case (docs/spec/cases/page-wire/README.md).
   const startWire = connect ? selectPageWire(start) : null;
-  if (startWire && t) t.after(() => startWire.finish());
+  // The wire is checked when its test ends, or when its file ends for a file-level window, so a failure of the replay is never dropped.
+  if (startWire) (t ?? { after }).after(() => startWire.finish());
   const settings = await import("../../settings.js");
   // setup may return the stored snapshot {common, projects} that the store holds at the start.
   Object.assign(memory, (await setup(settings)) ?? {});

@@ -3,6 +3,13 @@
   "description": "Recorded page calls, written by PAGE_WIRE_RECORD=1.",
   "replay": true,
   "start": "settings-start-dark",
+  "variables": {
+    "generated-1": {
+      "type": "string",
+      "example": "f92deb98-282e-4870-9f08-7f86e2507160",
+      "source": "page"
+    }
+  },
   "steps": [
     {
       "call": {
@@ -93,7 +100,7 @@
             {
               "ts_us": 1791000000000456,
               "mono_ns": 5000000789,
-              "start": "52d88d5b-a31f-4038-8fd3-9cd95c47f776",
+              "start": "$generated-1",
               "level": "info",
               "event": "workbench.log.clock",
               "fields": {
@@ -104,7 +111,7 @@
             {
               "ts_us": 1791000000000456,
               "mono_ns": 5000000789,
-              "start": "52d88d5b-a31f-4038-8fd3-9cd95c47f776",
+              "start": "$generated-1",
               "level": "error",
               "event": "workbench.record.error",
               "fields": {

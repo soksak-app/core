@@ -21,13 +21,16 @@ const CHANGE_MEMBERS = {
   frame: ["view"],
 };
 
-const SHAPE = {
+export const SHAPE = {
   subject: "page",
   identity: "name",
   params: "payload",
   noticeData: "payload",
   callLabel: "a host call",
   logName: "log",
+  logActions: ["clock", "batch"],
+  // The fields that the page measures: a case holds the marker there, and the reader matches any non-negative number.
+  measuredFields: ["micros", "us"],
   // The replies that a recording (PAGE_WIRE_RECORD=<case name>) answers with for a call that the recorded case holds no reply for.
   get recordReplies() {
     return (process.env.PAGE_WIRE_RECORD ?? "") !== "" ? knownReplies() : {};
@@ -157,7 +160,9 @@ export function openPageWire(name) {
     calls.push(sent);
     const outcome = wire.match(sent);
     if (recording) {
-      const written = { name, description: kase.description, replay: true, ...(own.start === undefined ? {} : { start: own.start }), steps: wire.recorded.slice(startLength) };
+      const generated = wire.recordedVariables;
+      const variables = Object.keys(generated).length === 0 ? {} : { variables: { ...(own.variables ?? {}), ...generated } };
+      const written = { name, description: kase.description, replay: true, ...(own.start === undefined ? {} : { start: own.start }), ...variables, steps: wire.recorded.slice(startLength) };
       writeFileSync(caseFile, `${JSON.stringify(written, null, 2)}\n`);
     }
     if (outcome.error) return Promise.reject(outcome.error);

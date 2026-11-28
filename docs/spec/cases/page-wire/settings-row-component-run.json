@@ -3,6 +3,23 @@
   "description": "Recorded page calls, written by PAGE_WIRE_RECORD=1.",
   "replay": true,
   "start": "settings-start-dark",
+  "variables": {
+    "generated-1": {
+      "type": "string",
+      "example": "p23faaf2d-1da4-46f3-8d81-a9035954c292.7",
+      "source": "page"
+    },
+    "generated-2": {
+      "type": "string",
+      "example": "p23faaf2d-1da4-46f3-8d81-a9035954c292.8",
+      "source": "page"
+    },
+    "generated-3": {
+      "type": "string",
+      "example": "23faaf2d-1da4-46f3-8d81-a9035954c292",
+      "source": "page"
+    }
+  },
   "steps": [
     {
       "call": {
@@ -367,7 +384,7 @@
             "frame": "trace"
           },
           "cids": [
-            "pb82f9576-d19d-42a0-88fe-6c584e12170b.7"
+            "$generated-1"
           ]
         }
       }
@@ -408,6 +425,79 @@
     },
     {
       "call": {
+        "name": "setTheme",
+        "payload": {
+          "scheme": "dark",
+          "tokens": {
+            "--bg": "#101117",
+            "--card": "#191b24",
+            "--fg": "#ececf5",
+            "--muted": "#8f92a4",
+            "--edge": "#2b2e3d",
+            "--rule": "#22242f",
+            "--rail": "#7279ff",
+            "--acc-fg": "#ffffff",
+            "--focus": "#ffb36b",
+            "--no": "#ff7c7c",
+            "--fail": "#ff7cd3",
+            "--ok": "#4cc38a",
+            "--warn": "#f0a33a",
+            "--bg4": "#212331",
+            "--line2": "#33364c",
+            "--bg1": "#12141c",
+            "--fg2": "#afb1bb",
+            "--fg3": "#888a96",
+            "--acc-soft": "#7b82ff2b",
+            "--r": "10px",
+            "--half-gap": "6.5px",
+            "--bw": "1px",
+            "--font": "'JetBrains Mono','Fira Code',ui-monospace,monospace",
+            "--size": "14px"
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "setMenuLanguage",
+        "payload": "ko"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "policy",
+          "classes": {
+            "lifecycle": "error",
+            "input": "error",
+            "call": "error",
+            "io": "error",
+            "frame": "error"
+          },
+          "cids": [
+            "$generated-2"
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
         "name": "log",
         "payload": {
           "action": "clock"
@@ -479,7 +569,7 @@
             {
               "ts_us": 1791000000000456,
               "mono_ns": 5000000789,
-              "start": "b82f9576-d19d-42a0-88fe-6c584e12170b",
+              "start": "$generated-3",
               "level": "info",
               "event": "workbench.log.clock",
               "fields": {
@@ -490,12 +580,12 @@
             {
               "ts_us": 1791000000000456,
               "mono_ns": 5000000789,
-              "start": "b82f9576-d19d-42a0-88fe-6c584e12170b",
+              "start": "$generated-3",
               "level": "debug",
               "event": "workbench.command",
               "fields": {
                 "name": "core.settings.debug",
-                "micros": 14886,
+                "micros": "<measured>",
                 "ok": true
               }
             }
@@ -517,16 +607,71 @@
             {
               "ts_us": 1791000000000456,
               "mono_ns": 5000000789,
-              "start": "b82f9576-d19d-42a0-88fe-6c584e12170b",
-              "level": "debug",
-              "event": "workbench.trace.command",
+              "start": "$generated-3",
+              "level": "info",
+              "event": "workbench.settings.change",
               "fields": {
-                "name": "core.settings-tab.plugin",
-                "us": 10079,
-                "ok": true
+                "scope": "common",
+                "actor": "core.settings.debug",
+                "keys": "diagnostics.performance,diagnostics.log"
+              },
+              "cids": [
+                "$generated-2"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": 1791000000000456,
+              "mono_ns": 5000000789,
+              "start": "$generated-3",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "call",
+                "level": "debug",
+                "count": 20
+              }
+            },
+            {
+              "ts_us": 1791000000000456,
+              "mono_ns": 5000000789,
+              "start": "$generated-3",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "call",
+                "level": "info",
+                "count": 7
               }
             }
           ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "performance",
+        "payload": {
+          "action": "off"
         }
       }
     },
@@ -587,129 +732,6 @@
     },
     {
       "call": {
-        "name": "log",
-        "payload": {
-          "action": "batch",
-          "events": [
-            {
-              "ts_us": 1791000000000456,
-              "mono_ns": 5000000789,
-              "start": "b82f9576-d19d-42a0-88fe-6c584e12170b",
-              "level": "debug",
-              "event": "workbench.command",
-              "fields": {
-                "name": "core.settings-tab.plugin",
-                "micros": 10304,
-                "ok": true
-              }
-            },
-            {
-              "ts_us": 1791000000000456,
-              "mono_ns": 5000000789,
-              "start": "b82f9576-d19d-42a0-88fe-6c584e12170b",
-              "level": "info",
-              "event": "workbench.settings.change",
-              "fields": {
-                "scope": "common",
-                "actor": "core.settings.change",
-                "keys": "fixture.shape"
-              },
-              "cids": [
-                "pb82f9576-d19d-42a0-88fe-6c584e12170b.8"
-              ]
-            }
-          ]
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "batch",
-          "events": [
-            {
-              "ts_us": 1791000000000456,
-              "mono_ns": 5000000789,
-              "start": "b82f9576-d19d-42a0-88fe-6c584e12170b",
-              "level": "debug",
-              "event": "workbench.trace.command",
-              "fields": {
-                "name": "core.settings.change",
-                "us": 15828,
-                "ok": true
-              }
-            }
-          ]
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "batch",
-          "events": [
-            {
-              "ts_us": 1791000000000456,
-              "mono_ns": 5000000789,
-              "start": "b82f9576-d19d-42a0-88fe-6c584e12170b",
-              "level": "debug",
-              "event": "workbench.command",
-              "fields": {
-                "name": "core.settings.change",
-                "micros": 15935,
-                "ok": true
-              }
-            }
-          ]
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "batch",
-          "events": [
-            {
-              "ts_us": 1791000000000456,
-              "mono_ns": 5000000789,
-              "start": "b82f9576-d19d-42a0-88fe-6c584e12170b",
-              "level": "debug",
-              "event": "workbench.trace.command",
-              "fields": {
-                "name": "core.settings-tab.plugin",
-                "us": 7627,
-                "ok": true
-              }
-            }
-          ]
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
         "name": "setTheme",
         "payload": {
           "scheme": "dark",
@@ -751,102 +773,6 @@
       "call": {
         "name": "setMenuLanguage",
         "payload": "ko"
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "batch",
-          "events": [
-            {
-              "ts_us": 1791000000000456,
-              "mono_ns": 5000000789,
-              "start": "b82f9576-d19d-42a0-88fe-6c584e12170b",
-              "level": "debug",
-              "event": "workbench.command",
-              "fields": {
-                "name": "core.settings-tab.plugin",
-                "micros": 7688,
-                "ok": true
-              }
-            },
-            {
-              "ts_us": 1791000000000456,
-              "mono_ns": 5000000789,
-              "start": "b82f9576-d19d-42a0-88fe-6c584e12170b",
-              "level": "info",
-              "event": "workbench.settings.change",
-              "fields": {
-                "scope": "common",
-                "actor": "core.settings.change",
-                "keys": "fixture.family"
-              },
-              "cids": [
-                "pb82f9576-d19d-42a0-88fe-6c584e12170b.9"
-              ]
-            }
-          ]
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "batch",
-          "events": [
-            {
-              "ts_us": 1791000000000456,
-              "mono_ns": 5000000789,
-              "start": "b82f9576-d19d-42a0-88fe-6c584e12170b",
-              "level": "debug",
-              "event": "workbench.trace.command",
-              "fields": {
-                "name": "core.settings.change",
-                "us": 16007,
-                "ok": true
-              }
-            }
-          ]
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "batch",
-          "events": [
-            {
-              "ts_us": 1791000000000456,
-              "mono_ns": 5000000789,
-              "start": "b82f9576-d19d-42a0-88fe-6c584e12170b",
-              "level": "debug",
-              "event": "workbench.command",
-              "fields": {
-                "name": "core.settings.change",
-                "micros": 16052,
-                "ok": true
-              }
-            }
-          ]
-        }
       }
     },
     {
