@@ -1,0 +1,24 @@
+{
+  "id": "probehost",
+  "name": "Host call probe",
+  "maker": "soksak fixtures",
+  "description": "Window check fixture: a view that calls a host command of the Tauri host directly, which the host refuses for a plugin page.",
+  "events": "events.json",
+  "surface": {
+    "composition": { "kind": "view", "page": "ui/page.html", "regions": [{ "name": "page", "kind": "document", "input": "native" }], "overlays": [] }
+  },
+  "mark": "H",
+  "icon": "<rect x=\"3\" y=\"3\" width=\"10\" height=\"10\" rx=\"2\"/>",
+  "exposes": {
+    "status": [],
+    "commands": [
+      {
+        "name": "probehost.secret-get",
+        "description": "Calls the host command secret_get from the view page and answers the value, or the text of the refusal of the host.",
+        "params": { "type": "object", "properties": { "plugin": { "type": "string" }, "key": { "type": "string" } } },
+        "result": { "type": "object" }
+      }
+    ],
+    "element": []
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "name": "@sok-check/probe-host",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "description": "Window check fixture: a view that calls the host command secret_get directly, which the Tauri host refuses for a plugin page.",
+  "license": "MIT",
+  "repository": "git+https://github.com/soksak-app/core.git",
+  "engines": { "soksak": "*" },
+  "files": ["plugin.json", "events.json", "ui"]
+}
