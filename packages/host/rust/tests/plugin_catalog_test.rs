@@ -1,11 +1,9 @@
 //! The host gives the writer the classes that the catalogs of the enabled installed plugins declare, and records a catalog that
 //! it cannot use as an error that names the file (docs/spec/logging.md#plugin-catalogs).
 
-#[path = "support/folder.rs"]
-mod folder;
+use soksak_host_test_support::folder;
 
-#[path = "support/records.rs"]
-mod records;
+use soksak_host_test_support::records;
 use std::fs;
 use std::path::Path;
 use std::sync::{Arc, Mutex, MutexGuard};

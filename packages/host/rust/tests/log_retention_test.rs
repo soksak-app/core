@@ -2,11 +2,9 @@
 //! oldest runs go first, the run of the writer and a run with a `.keep` file never go, and every removal is the event log.pruned.
 //! The same cases run in the Go host.
 
-#[path = "support/folder.rs"]
-mod folder;
+use soksak_host_test_support::folder;
 
-#[path = "support/records.rs"]
-mod records;
+use soksak_host_test_support::records;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};

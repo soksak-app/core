@@ -1,16 +1,13 @@
 //! The host stages the candidate of an application update and no other version
 //! (docs/spec/installation.md#application-update).
 
-#[path = "support/child.rs"]
-mod child;
-#[path = "support/folder.rs"]
-mod folder;
+use soksak_host_test_support::child;
+use soksak_host_test_support::folder;
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-#[path = "support/records.rs"]
-mod records;
+use soksak_host_test_support::records;
 
 use soksak_host::app_update::{prepare_start, read_state, stage, start_update};
 use soksak_sok::fetch::Fetcher;

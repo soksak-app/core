@@ -3,8 +3,7 @@
 //! case runs in the Go host.
 #![cfg(feature = "diagnostics")]
 
-#[path = "support/folder.rs"]
-mod folder;
+use soksak_host_test_support::folder;
 
 use std::fs;
 use std::path::PathBuf;

@@ -1,18 +1,13 @@
 //! Tests of the value of host.buttons and its notifications. The page of the window is the page of an endpoint case
-//! (support/endpoint_case.rs), and the window owner answers host.buttons with the value of the buttons.
+//! (tests/support/endpoint_case.rs), and the window owner answers host.buttons with the value of the buttons.
 
-#[path = "support/folder.rs"]
-mod folder;
+use soksak_host_test_support::folder;
 
-#[path = "support/platform/platform.rs"]
-mod endpoint_client;
+use soksak_host_test_support::platform as endpoint_client;
 
-#[path = "support/child.rs"]
-mod child;
-#[path = "support/endpoint_case.rs"]
-mod endpoint_case;
-#[path = "support/records.rs"]
-mod records;
+use soksak_host_test_support::child;
+use soksak_host_test_support::endpoint_case;
+use soksak_host_test_support::records;
 
 use endpoint_case::CasePage;
 use endpoint_client::Connection;

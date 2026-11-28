@@ -3,18 +3,14 @@
 //! These tests verify that the buffering mechanism works when the write queue is full. The write thread correctly
 //! flushes the buffered messages before it blocks in recv().
 
-#[path = "support/child.rs"]
-mod child;
-#[path = "support/folder.rs"]
-mod folder;
+use soksak_host_test_support::child;
+use soksak_host_test_support::folder;
 
 use std::io::Write;
 use std::path::Path;
 
-#[path = "support/records.rs"]
-mod records;
-#[path = "support/sidecar_recorder.rs"]
-mod sidecar_recorder;
+use soksak_host_test_support::records;
+use soksak_host_test_support::sidecar_recorder;
 
 use serde_json::Value;
 use serde_json::value::RawValue;

@@ -1,11 +1,9 @@
 //! The files of the event writer (docs/spec/logging.md#files): the levels error, warn and info go to the main file, debug and
 //! trace go to the debug file, each file rotates on its own and keeps every generation, and seq runs across both.
 
-#[path = "support/folder.rs"]
-mod folder;
+use soksak_host_test_support::folder;
 
-#[path = "support/records.rs"]
-mod records;
+use soksak_host_test_support::records;
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};

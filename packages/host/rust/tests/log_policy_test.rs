@@ -2,8 +2,7 @@
 //! severe level that is stored; the gate at the producers builds nothing for an event the policy refuses and counts it. The same
 //! cases run in the Go host.
 
-#[path = "support/folder.rs"]
-mod folder;
+use soksak_host_test_support::folder;
 
 use std::collections::BTreeMap;
 use std::fs;

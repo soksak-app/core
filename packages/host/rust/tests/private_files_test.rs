@@ -1,8 +1,7 @@
 //! Tests of the platform operations for files and directories of the current user only
 //! (docs/spec/hosts.md#platform-interface).
 
-#[path = "support/folder.rs"]
-mod folder;
+use soksak_host_test_support::folder;
 
 use std::io::Write;
 use std::os::unix::fs::PermissionsExt;

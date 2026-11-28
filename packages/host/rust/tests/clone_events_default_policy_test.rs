@@ -1,11 +1,9 @@
 //! The clone events pass the default policy of a diagnostic build (docs/spec/logging.md#policy). The writer of the records is
 //! shared by the process, so this check is its own test binary: the events of another test of the same binary would reach it.
 
-#[path = "support/folder.rs"]
-mod folder;
+use soksak_host_test_support::folder;
 
-#[path = "support/records.rs"]
-mod records;
+use soksak_host_test_support::records;
 
 use std::fs;
 use std::path::Path;

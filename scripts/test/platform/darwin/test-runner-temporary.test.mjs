@@ -20,7 +20,7 @@ async function run(tests, options = {}) {
 
 // The host tests place unix sockets in their temporary folder, and the endpoint refuses a socket path over the limit of the rule
 // `endpoint.socket.path-over-limit` of docs/spec/host-contract.md. The longest socket path that a host test builds below its
-// temporary folder is the endpoint socket of the Rust test folder (tests/support/folder.rs, `h<process>-<n>`) with the longest name
+// temporary folder is the endpoint socket of the Rust test folder (packages/host/rust/tests/support/folder.rs, `h<process>-<n>`) with the longest name
 // of a host test, `test-diagnostics-clock`, at the largest process number of macOS and a test folder number of three digits.
 const LONGEST_HOST_TEST_SOCKET = "h99999-999/sockets/test-diagnostics-clock-99999.sock";
 

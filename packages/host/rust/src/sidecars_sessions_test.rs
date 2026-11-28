@@ -2,8 +2,7 @@
 //! (docs/spec/persistent-services.md#owned-sessions). The service harness answers hello and sessions as the protocol states.
 
 use crate::test_folder as folder;
-#[path = "../tests/support/sidecar_recorder.rs"]
-mod sidecar_recorder;
+use crate::test_sidecar_recorder as sidecar_recorder;
 use sidecar_recorder::SidecarRecorder;
 
 use std::io::{BufRead, BufReader, Write};

@@ -2,13 +2,10 @@
 //! (docs/spec/persistent-services.md#updates). The registry holds real releases, the old service is a process that the
 //! endpoint names, and the installed service is the sidecar fixture program of the release.
 
-#[path = "support/folder.rs"]
-mod folder;
+use soksak_host_test_support::folder;
+use soksak_host_test_support::records;
+use soksak_host_test_support::sidecar_recorder;
 use soksak_sok::release_server;
-#[path = "support/records.rs"]
-mod records;
-#[path = "support/sidecar_recorder.rs"]
-mod sidecar_recorder;
 
 use std::io::{BufRead, BufReader, Write};
 use std::os::unix::net::UnixListener;

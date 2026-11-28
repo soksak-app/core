@@ -1,11 +1,9 @@
 //! The class of an event line (docs/spec/logging.md#event): the writer stores the class that the catalog declares for the
 //! event name, and marks an event the catalog does not declare.
 
-#[path = "support/folder.rs"]
-mod folder;
+use soksak_host_test_support::folder;
 
-#[path = "support/records.rs"]
-mod records;
+use soksak_host_test_support::records;
 use std::fs;
 use std::path::Path;
 use std::time::Duration;

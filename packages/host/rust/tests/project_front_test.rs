@@ -1,13 +1,11 @@
 //! The front of a project owner is an event of the event log (docs/spec/logging.md#entrances). The writer of the
 //! records is shared by the process, so the check runs in a child process that nothing else writes in.
 
-#[path = "support/folder.rs"]
-mod folder;
+use soksak_host_test_support::folder;
 
 use std::process::{Command, Stdio};
 
-#[path = "support/records.rs"]
-mod records;
+use soksak_host_test_support::records;
 
 use soksak_host::window_events::record_project_front;
 

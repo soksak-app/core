@@ -1,8 +1,7 @@
 //! Tests of the identity of a project folder on the platform that names it by the volume UUID.
 #![cfg(target_os = "macos")]
 
-#[path = "../../../support/folder.rs"]
-mod folder;
+use soksak_host_test_support::folder;
 
 use std::os::unix::fs::MetadataExt;
 use std::process::Command;

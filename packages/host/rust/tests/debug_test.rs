@@ -1,7 +1,6 @@
 //! The files, copies, tar and state file of the debug view (docs/spec/debug.md).
 
-#[path = "support/folder.rs"]
-mod folder;
+use soksak_host_test_support::folder;
 
 use std::io::Read;
 use std::path::{Path, PathBuf};

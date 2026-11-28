@@ -628,6 +628,25 @@ test('the modules that a target without the test harness names by path are sourc
   assert.ok(harnessLessTestFiles().has('packages/host/rust/tests/support/platform/darwin/view_binary.rs'));
 });
 
+test('the modules that a target without the test harness imports from a support crate are sources of that target', () => {
+  const root = mkdtempSync(join(tmpdir(), 'harness-less-'));
+  try {
+    mkdirSync(join(root, 'crate', 'tests'), { recursive: true });
+    mkdirSync(join(root, 'support', 'src', 'platform'), { recursive: true });
+    writeFileSync(join(root, 'Cargo.toml'), '[workspace]\nmembers = ["crate", "support"]\n\n[workspace.dependencies]\nsoksak-test-support = { path = "support" }\n');
+    writeFileSync(join(root, 'crate', 'Cargo.toml'), '[package]\nname = "crate"\n\n[dev-dependencies]\nsoksak-test-support = { workspace = true }\n\n[[test]]\nname = "view_test"\nharness = false\n');
+    writeFileSync(join(root, 'crate', 'tests', 'view_test.rs'), 'use soksak_test_support::main_thread;\nuse soksak_test_support::system;\nuse soksak_test_support::endpoint;\n\nfn main() {\n    system::main();\n}\n');
+    writeFileSync(join(root, 'support', 'Cargo.toml'), '[package]\nname = "soksak-test-support"\n');
+    writeFileSync(join(root, 'support', 'src', 'lib.rs'), 'pub mod main_thread;\n#[path = "platform/view.rs"]\npub mod system;\n#[path = "platform/view.rs"]\npub mod view;\npub use view as endpoint;\n');
+    writeFileSync(join(root, 'support', 'src', 'main_thread.rs'), 'pub fn start() {}\n');
+    writeFileSync(join(root, 'support', 'src', 'platform', 'view.rs'), 'pub fn main() {}\n');
+    assert.deepEqual([...harnessLessTestFiles(root, ['crate'])],
+      ['crate/tests/view_test.rs', 'support/src/main_thread.rs', 'support/src/platform/view.rs']);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test('a case with the scope e2e only needs its window check file to declare it', { timeout: 1000 }, () => {
   const section = (rows) => `\n## Contract cases\n\n| Case | Behavior | Scope |\n| --- | --- | --- |\n${rows}\n`;
   const cases = parseContractCases(section('| `a.b` | x | e2e only: e2e/a.test.mjs: the recorder needs a display |'));

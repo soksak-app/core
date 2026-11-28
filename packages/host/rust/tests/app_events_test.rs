@@ -1,13 +1,11 @@
 //! The events of the application are events of the event log (docs/spec/logging.md#entrances). The writer of the
 //! records is shared by the process, so the check runs in a child process that nothing else writes in.
 
-#[path = "support/folder.rs"]
-mod folder;
+use soksak_host_test_support::folder;
 
 use std::process::{Command, Stdio};
 
-#[path = "support/records.rs"]
-mod records;
+use soksak_host_test_support::records;
 
 use soksak_host::app_events::record_app_event;
 

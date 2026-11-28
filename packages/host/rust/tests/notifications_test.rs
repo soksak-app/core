@@ -1,8 +1,6 @@
-#[path = "support/folder.rs"]
-mod folder;
+use soksak_host_test_support::folder;
 
-#[path = "support/records.rs"]
-mod records;
+use soksak_host_test_support::records;
 
 use soksak_host::notifications::{NotificationRequest, record_event, validate_notification};
 

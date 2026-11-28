@@ -9569,7 +9569,7 @@ const FEATURE_LINKS = [
   {
     id: "F881",
     implementation: [
-      { file: "packages/host/rust/tests/platform/darwin/system/folder_identity_test.rs", symbol: "#[path = \"../../../support/folder.rs\"]" },
+      { file: "packages/host/rust/tests/platform/darwin/system/folder_identity_test.rs", symbol: "use soksak_host_test_support::folder;" },
     ],
     tests: [
       { file: "packages/host/rust/tests/platform/darwin/system/folder_identity_test.rs", id: "folder_identity_names_volume_uuid" },

@@ -3,8 +3,7 @@
 //! harness (`harness = false` in Cargo.toml): the test runs a child of the same binary without arguments, which runs the start and
 //! then a process.
 
-#[path = "support/main_thread.rs"]
-mod main_thread;
+use soksak_host_test_support::main_thread;
 
 use std::process::Command;
 

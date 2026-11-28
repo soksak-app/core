@@ -2,11 +2,9 @@
 //! `(boot, seq)` of the line. The same cases run in the Go host.
 #![cfg(feature = "diagnostics")]
 
-#[path = "support/folder.rs"]
-mod folder;
+use soksak_host_test_support::folder;
 
-#[path = "support/records.rs"]
-mod records;
+use soksak_host_test_support::records;
 use std::fs;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;

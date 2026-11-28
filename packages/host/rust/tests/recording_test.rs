@@ -5,15 +5,13 @@
 //! are compiled only in diagnostic builds.
 #![cfg(feature = "diagnostics")]
 
-#[path = "support/folder.rs"]
-mod folder;
+use soksak_host_test_support::folder;
 
 use std::collections::HashMap;
 use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 
-#[path = "support/records.rs"]
-mod records;
+use soksak_host_test_support::records;
 
 use serde_json::Value;
 use soksak_host::event_record::use_host_event_log;

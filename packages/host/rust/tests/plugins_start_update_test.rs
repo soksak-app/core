@@ -1,8 +1,7 @@
 //! Checks the update of installed plugins at start (docs/spec/installation.md#update-at-start). The registries are real index
 //! files with real releases, read through the file: location that the registry contract accepts.
 
-#[path = "support/folder.rs"]
-mod folder;
+use soksak_host_test_support::folder;
 use soksak_sok::release_server;
 
 use std::path::Path;

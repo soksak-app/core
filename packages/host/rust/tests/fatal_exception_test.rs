@@ -1,14 +1,11 @@
 //! An Objective-C exception that leaves a thread of the host after its standard error file is open writes the error line of an
 //! uncaught exception (docs/spec/diagnostics.md).
 
-#[path = "support/folder.rs"]
-mod folder;
+use soksak_host_test_support::folder;
 
-#[path = "support/records.rs"]
-mod records;
+use soksak_host_test_support::records;
 
-#[path = "support/crash_child.rs"]
-mod crash_child;
+use soksak_host_test_support::crash_child;
 
 use objc2::msg_send;
 use objc2::rc::Retained;

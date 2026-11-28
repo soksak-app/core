@@ -1,8 +1,7 @@
 //! The registration of the activity observers at the start of a host (docs/spec/logging.md#policy). The observers belong to the
 //! process and are installed once, so this file holds one test: its process installs them only through the start below.
 
-#[path = "support/folder.rs"]
-mod folder;
+use soksak_host_test_support::folder;
 
 use std::collections::BTreeSet;
 use std::sync::Arc;

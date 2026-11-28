@@ -3,10 +3,8 @@
 //! login shell /bin/zsh with start files in a disposable home, the sok fixture of an application bundle
 //! (tests/fixtures/setup/sok) and the fixture program of the claude command (docs/spec/cases/setup/fixture.sh).
 
-#[path = "support/folder.rs"]
-mod folder;
-#[path = "support/records.rs"]
-mod records;
+use soksak_host_test_support::folder;
+use soksak_host_test_support::records;
 
 use std::path::{Path, PathBuf};
 use std::process::Command;

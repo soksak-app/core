@@ -2,11 +2,9 @@
 //! generations, the channel `debug` reads the debug file and its generations, and the filter `class` matches the class that the writer
 //! stored in the line. The same cases run in the Go host.
 
-#[path = "support/folder.rs"]
-mod folder;
+use soksak_host_test_support::folder;
 
-#[path = "support/records.rs"]
-mod records;
+use soksak_host_test_support::records;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::time::Duration;

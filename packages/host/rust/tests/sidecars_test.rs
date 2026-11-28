@@ -1,19 +1,15 @@
 //! Sidecar channel tests. They use a recorder of the sidecar messages as the window and sidecars that run the sidecar fixture with control texts.
 
-#[path = "support/child.rs"]
-mod child;
-#[path = "support/folder.rs"]
-mod folder;
+use soksak_host_test_support::child;
+use soksak_host_test_support::folder;
 
 use std::path::Path;
 use std::sync::mpsc::{Receiver, channel};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-#[path = "support/records.rs"]
-mod records;
-#[path = "support/sidecar_recorder.rs"]
-mod sidecar_recorder;
+use soksak_host_test_support::records;
+use soksak_host_test_support::sidecar_recorder;
 
 use serde_json::value::RawValue;
 use sidecar_recorder::{SendAsRecorder, SidecarRecorder, failing_owner, owner};

@@ -1,9 +1,7 @@
 //! Checks the decision logic of image envelopes and the confirmation of their representation.
 
-#[path = "support/child.rs"]
-mod child;
-#[path = "support/folder.rs"]
-mod folder;
+use soksak_host_test_support::child;
+use soksak_host_test_support::folder;
 
 use serde_json::json;
 use soksak_host::application_log::start_standard_error;
@@ -14,12 +12,10 @@ use soksak_host::images::{
 use soksak_host::message_body::MessageBody;
 use std::sync::{Arc, Mutex};
 
-#[path = "support/records.rs"]
-mod records;
+use soksak_host_test_support::records;
 
-#[path = "support/drawing.rs"]
-mod drawing;
 use drawing::{DrawingStep, attached_drawing_image, drawing_values, sent_drawing_changes};
+use soksak_host_test_support::drawing;
 
 fn configured_envelope(configuration: &Configure, sequence: i32) -> String {
     json!({

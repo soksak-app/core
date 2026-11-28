@@ -2,11 +2,9 @@
 //! page reports, are events `<layer>.record.<level>` with the fields `where` and `text`. A bounded start buffer holds the
 //! records written before the writer exists and counts the records it refuses.
 
-#[path = "support/folder.rs"]
-mod folder;
+use soksak_host_test_support::folder;
 
-#[path = "support/records.rs"]
-mod records;
+use soksak_host_test_support::records;
 use std::fs;
 use std::path::Path;
 use std::process::{Command, Stdio};

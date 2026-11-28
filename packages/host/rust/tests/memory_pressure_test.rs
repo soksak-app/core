@@ -9,8 +9,7 @@ use serde_json::{Value, json};
 use soksak_host::memory_pressure::{parse_level, start};
 use soksak_host::platform;
 
-#[path = "support/main_thread.rs"]
-mod main_thread;
+use soksak_host_test_support::main_thread;
 
 // The source of the platform is the one source of the process, so the relay test starts it once and starts it again.
 // contract: host.memory-pressure.relays-level-and-seq

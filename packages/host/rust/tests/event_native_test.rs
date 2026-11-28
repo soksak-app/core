@@ -2,17 +2,13 @@
 //! that pulls the ring and the loss of a ring that overflows. The decoder, the refused records and the stored form of the decoded
 //! events are data tests of src/event_log_native_test.rs.
 
-#[path = "support/folder.rs"]
-mod folder;
+use soksak_host_test_support::folder;
 
-#[path = "support/child.rs"]
-mod child;
+use soksak_host_test_support::child;
 
-#[path = "support/records.rs"]
-mod records;
+use soksak_host_test_support::records;
 
-#[path = "support/platform/native_event.rs"]
-mod native_event;
+use soksak_host_test_support::native_event;
 use std::fs;
 use std::path::Path;
 use std::sync::atomic::{AtomicU64, Ordering};

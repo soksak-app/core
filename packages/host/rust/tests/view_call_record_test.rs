@@ -1,11 +1,9 @@
 //! Checks that the host records a call request of a view and its reply at the debug level, with the plugin, the surface and the id
 //! (docs/spec/native-surfaces.md#view-surfaces). The writer of the records is process-wide, so the write runs in a child process.
 
-#[path = "support/folder.rs"]
-mod folder;
+use soksak_host_test_support::folder;
 
-#[path = "support/records.rs"]
-mod records;
+use soksak_host_test_support::records;
 
 use std::process::{Command, Stdio};
 

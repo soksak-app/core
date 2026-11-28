@@ -1,24 +1,19 @@
 //! The record of the endpoint methods (docs/spec/logging.md#entrances): every request of a client is the event
 //! `host.endpoint.call` with the performance trace off. The same cases run in the Go host. The page of the window is the page of
-//! an endpoint case (support/endpoint_case.rs).
+//! an endpoint case (tests/support/endpoint_case.rs).
 
-#[path = "support/folder.rs"]
-mod folder;
+use soksak_host_test_support::folder;
 
-#[path = "support/platform/platform.rs"]
-mod endpoint_client;
+use soksak_host_test_support::platform as endpoint_client;
 
 use endpoint_client::Connection;
 
-#[path = "support/endpoint_case.rs"]
-mod endpoint_case;
+use soksak_host_test_support::endpoint_case;
 
 use endpoint_case::{Exchange, exchange, refused_exchange, serve_page};
 
-#[path = "support/child.rs"]
-mod child;
-#[path = "support/records.rs"]
-mod records;
+use soksak_host_test_support::child;
+use soksak_host_test_support::records;
 
 use std::path::Path;
 use std::sync::Mutex;

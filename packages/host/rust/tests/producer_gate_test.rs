@@ -2,16 +2,12 @@
 //! into an event, and the writer counts it; a failed call is a warning and still passes a policy that stores the class from warn on.
 //! The same cases run in the Go host.
 
-#[path = "support/folder.rs"]
-mod folder;
+use soksak_host_test_support::folder;
 
-#[path = "support/platform/platform.rs"]
-mod endpoint_client;
+use soksak_host_test_support::platform as endpoint_client;
 
-#[path = "support/records.rs"]
-mod records;
-#[path = "support/tier_service.rs"]
-mod tier_service;
+use soksak_host_test_support::records;
+use soksak_host_test_support::tier_service;
 
 use tier_service::TierService;
 

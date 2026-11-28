@@ -2,13 +2,10 @@
 //! and bytes, a message beyond the bound is refused with an error, and the loss is the event `host.buffer.dropped`. The same
 //! cases run in the Go host.
 
-#[path = "support/folder.rs"]
-mod folder;
+use soksak_host_test_support::folder;
 
-#[path = "support/records.rs"]
-mod records;
-#[path = "support/sidecar_recorder.rs"]
-mod sidecar_recorder;
+use soksak_host_test_support::records;
+use soksak_host_test_support::sidecar_recorder;
 
 use std::io::Write;
 use std::path::Path;

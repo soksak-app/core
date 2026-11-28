@@ -1,7 +1,6 @@
 //! The start of a host ends no process of another application.
 
-#[path = "support/folder.rs"]
-mod folder;
+use soksak_host_test_support::folder;
 
 use std::os::unix::process::{CommandExt, ExitStatusExt};
 

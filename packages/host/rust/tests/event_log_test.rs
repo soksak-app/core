@@ -2,11 +2,9 @@
 //! writer thread assigns `seq`, writes batches and counts the loss, and the file follows the contract that
 //! `@soksak/log-contract` audits.
 
-#[path = "support/folder.rs"]
-mod folder;
+use soksak_host_test_support::folder;
 
-#[path = "support/records.rs"]
-mod records;
+use soksak_host_test_support::records;
 use std::fs;
 use std::path::Path;
 use std::process::Command;

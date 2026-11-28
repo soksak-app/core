@@ -3,10 +3,8 @@
 //! native library, and a wait for a held window that no window shows ends with the stop of the recording. The recorder of a
 //! window with the images of the window server is judged by e2e/capture-state.test.mjs.
 
-#[path = "support/folder.rs"]
-mod folder;
-#[path = "support/main_thread.rs"]
-mod main_thread;
+use soksak_host_test_support::folder;
+use soksak_host_test_support::main_thread;
 
 // The recording exists only in diagnostic builds, so the target has its tests only with the feature diagnostics; without it the
 // target lists no test, and the runs without the feature build it as every other target.

@@ -4,10 +4,8 @@
 //! own lines to standard output, so the script moves standard output to descriptor 3, where the role writes its lines, and sends
 //! the output of the harness to standard error.
 
-#[path = "support/folder.rs"]
-mod folder;
-#[path = "support/sidecar_recorder.rs"]
-mod sidecar_recorder;
+use soksak_host_test_support::folder;
+use soksak_host_test_support::sidecar_recorder;
 
 use std::collections::HashMap;
 use std::io::{BufRead, BufReader, Write};

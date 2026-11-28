@@ -1,11 +1,9 @@
 //! A removal request for a project resolves with the answer of the window that shows it
 //! (docs/spec/projects.md).
 
-#[path = "support/folder.rs"]
-mod folder;
+use soksak_host_test_support::folder;
 
-#[path = "support/records.rs"]
-mod records;
+use soksak_host_test_support::records;
 
 use soksak_host::project_removal::Removals;
 

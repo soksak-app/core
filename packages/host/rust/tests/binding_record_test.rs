@@ -1,11 +1,9 @@
 //! The record of the host calls of a page (docs/spec/logging.md#entrances): every command is the event
 //! `host.binding.call` with the performance trace off. The same cases run in the Go host.
 
-#[path = "support/folder.rs"]
-mod folder;
+use soksak_host_test_support::folder;
 
-#[path = "support/records.rs"]
-mod records;
+use soksak_host_test_support::records;
 
 use std::sync::Mutex;
 

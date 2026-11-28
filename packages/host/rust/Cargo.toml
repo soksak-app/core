@@ -10,7 +10,7 @@ path = "src/host.rs"
 # diagnostics adds the diagnostic endpoint methods and the diagnostic command line; debug builds and 0.0.x releases
 # set it. dev selects the .dev identifier of a debug build.
 [features]
-diagnostics = ["soksak-sok/diagnostics"]
+diagnostics = ["soksak-sok/diagnostics", "soksak-host-test-support/diagnostics"]
 dev = ["soksak-sok/dev"]
 # host-test links the native host test library (native/darwin/tests/support) for the tests that run a handled crash child.
 host-test = []
@@ -161,6 +161,8 @@ windows = { version = "0.62", features = [
 ] }
 
 [dev-dependencies]
+# The tests of the host and the application tests share the fixtures of this crate (packages/host/rust/tests/support).
+soksak-host-test-support = { workspace = true }
 # The plugin tests register their registries with the release server of soksak-sok (src/release_server.rs).
 soksak-sok = { path = "../../sok/rust", features = ["release-server-fixture"] }
 hex = "0.4"

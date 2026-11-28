@@ -4,12 +4,9 @@
 use std::path::PathBuf;
 use std::process::Command;
 
-#[path = "support/child.rs"]
-mod child;
-#[path = "support/folder.rs"]
-mod folder;
-#[path = "support/records.rs"]
-mod records;
+use soksak_host_test_support::child;
+use soksak_host_test_support::folder;
+use soksak_host_test_support::records;
 
 use soksak_host::app_update::{prepare_relaunch, start_relaunch};
 

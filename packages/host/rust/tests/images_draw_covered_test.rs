@@ -1,8 +1,7 @@
 //! Checks that a diagnostic build makes the regions of a covered window draw (docs/spec/native-surfaces.md#image-regions).
 #![cfg(feature = "diagnostics")]
 
-#[path = "support/drawing.rs"]
-mod drawing;
+use soksak_host_test_support::drawing;
 
 use drawing::{DrawingStep, attached_drawing_image, drawing_values, sent_drawing_changes};
 use soksak_host::images::Images;

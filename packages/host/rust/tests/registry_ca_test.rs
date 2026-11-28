@@ -3,8 +3,7 @@
 //! authority is passed to the download.
 #![cfg(feature = "diagnostics")]
 
-#[path = "support/folder.rs"]
-mod folder;
+use soksak_host_test_support::folder;
 
 use soksak_host::command_line::{apply_arguments, parse_arguments};
 

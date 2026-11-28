@@ -1,14 +1,11 @@
 //! The connection activity of the endpoint (docs/spec/endpoint.md#transport). The activity is one state of the process, so the
 //! test runs in a test binary of its own, where no other endpoint opens a connection.
 
-#[path = "support/folder.rs"]
-mod folder;
+use soksak_host_test_support::folder;
 
-#[path = "support/platform/platform.rs"]
-mod endpoint_client;
+use soksak_host_test_support::platform as endpoint_client;
 
-#[path = "support/records.rs"]
-mod records;
+use soksak_host_test_support::records;
 
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{self, Receiver, Sender};

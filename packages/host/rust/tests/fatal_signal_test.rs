@@ -1,13 +1,10 @@
 //! A fatal signal of the host after its standard error file is open writes an error line (docs/spec/diagnostics.md).
 
-#[path = "support/folder.rs"]
-mod folder;
+use soksak_host_test_support::folder;
 
-#[path = "support/records.rs"]
-mod records;
+use soksak_host_test_support::records;
 
-#[path = "support/crash_child.rs"]
-mod crash_child;
+use soksak_host_test_support::crash_child;
 
 use soksak_host::application_log::start_standard_error;
 

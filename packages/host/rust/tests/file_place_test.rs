@@ -1,8 +1,7 @@
 //! The save place of a new document (docs/spec/plugins.md#pluginjson): the chosen file is answered relative to the project
 //! root, and a place outside the root or a name that is not a file name is refused. The same cases run in the Go host.
 
-#[path = "support/folder.rs"]
-mod folder;
+use soksak_host_test_support::folder;
 
 // The test framework of the library names the framework and the menu of the host through these paths.
 mod framework {
@@ -11,9 +10,7 @@ mod framework {
 mod menu {
     pub use soksak_host::menu::*;
 }
-#[path = "support/framework.rs"]
-#[allow(dead_code)]
-mod test_framework;
+use soksak_host_test_support::test_framework;
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;

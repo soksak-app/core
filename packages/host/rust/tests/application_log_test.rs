@@ -1,17 +1,14 @@
 //! Application log tests (docs/spec/hosts.md#application-log). Replacing the standard error affects the whole process,
 //! so it is checked in a child process.
 
-#[path = "support/child.rs"]
-mod child;
-#[path = "support/folder.rs"]
-mod folder;
+use soksak_host_test_support::child;
+use soksak_host_test_support::folder;
 
 use std::io::Write;
 use std::os::unix::fs::PermissionsExt;
 use std::process::{Command, Stdio};
 
-#[path = "support/records.rs"]
-mod records;
+use soksak_host_test_support::records;
 
 use soksak_host::application_log::{log_error, open_log, start_standard_error};
 

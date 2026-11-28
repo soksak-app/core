@@ -1,7 +1,6 @@
 //! Tests of the notice center store, notices.json (docs/spec/native-host.md#project-and-settings-operations).
 
-#[path = "support/folder.rs"]
-mod folder;
+use soksak_host_test_support::folder;
 
 use std::fs;
 

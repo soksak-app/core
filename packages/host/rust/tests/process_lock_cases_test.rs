@@ -2,8 +2,7 @@
 //! case is a live owner of the configuration directory, so the host refuses the start with the text of its case
 //! (docs/spec/endpoint.md#discovery).
 
-#[path = "support/folder.rs"]
-mod folder;
+use soksak_host_test_support::folder;
 
 use std::sync::Arc;
 

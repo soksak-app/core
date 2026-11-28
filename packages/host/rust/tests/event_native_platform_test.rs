@@ -1,8 +1,7 @@
 //! The pull of the native ring through the platform (docs/spec/logging.md#writers): the host writer starts with the pull of
 //! the platform, and an empty ring yields no record and no loss.
 
-#[path = "support/folder.rs"]
-mod folder;
+use soksak_host_test_support::folder;
 
 use std::sync::Mutex;
 use std::time::Duration;

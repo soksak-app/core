@@ -1,7 +1,6 @@
 //! Sidecar persistent transport tests. They use a recorder of the sidecar messages as the window and a service endpoint harness.
 
-#[path = "support/folder.rs"]
-mod folder;
+use soksak_host_test_support::folder;
 
 use std::path::Path;
 use std::sync::mpsc::{Receiver, Sender, channel};
@@ -14,10 +13,8 @@ use std::net::Shutdown;
 use std::os::unix::net::UnixListener;
 use std::process::Command;
 
-#[path = "support/records.rs"]
-mod records;
-#[path = "support/sidecar_recorder.rs"]
-mod sidecar_recorder;
+use soksak_host_test_support::records;
+use soksak_host_test_support::sidecar_recorder;
 
 use serde_json::value::RawValue;
 use sidecar_recorder::{SendAsRecorder, SidecarRecorder, failing_owner, owner};

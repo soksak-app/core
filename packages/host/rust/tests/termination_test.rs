@@ -1,10 +1,8 @@
 //! Termination signal tests. A signal affects the whole process, so it is checked in a child process.
 
-#[path = "support/folder.rs"]
-mod folder;
+use soksak_host_test_support::folder;
 
-#[path = "support/records.rs"]
-mod records;
+use soksak_host_test_support::records;
 
 use std::io::Read;
 use std::os::unix::process::ExitStatusExt;

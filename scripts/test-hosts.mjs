@@ -163,8 +163,17 @@ export function duplicateLeaves(items) {
   });
 }
 
+/**
+ * A support crate holds no test of its own: its sources are tests of the crate that declares it as a dev-dependency, so the
+ * sources of a support crate are owned by that crate.
+ */
+const SUPPORT_CRATE_OWNERS = Object.freeze({ 'packages/host/rust/tests/support': 'packages/host/rust' });
+
 /** The crate directory of a Rust source: the nearest ancestor of the file (relative to `root`) that holds Cargo.toml. */
 export function crateOwnerOf(file, root = ROOT) {
+  for (const [support, owner] of Object.entries(SUPPORT_CRATE_OWNERS)) {
+    if (file.startsWith(`${support}/`)) return owner;
+  }
   let dir = posix.dirname(file);
   for (;;) {
     if (existsSync(join(root, dir, 'Cargo.toml'))) return dir;
@@ -557,12 +566,67 @@ export function harnessLessTestFiles(root = ROOT, crates = RUST_CRATES) {
       if (target.harness !== false) continue;
       const file = posix.join(crate, target.path ?? `tests/${target.name}.rs`);
       files.add(file);
-      for (const [, path] of readFileSync(join(root, file), 'utf8').matchAll(/^\s*#\[path\s*=\s*"([^"]+)"\]/gm)) {
-        files.add(posix.join(posix.dirname(file), path));
+      const source = readFileSync(join(root, file), 'utf8');
+      for (const path of pathModules(file, source)) files.add(path);
+      for (const module of supportCrateModules(root, crate, manifest, source)) {
+        files.add(module);
+        for (const path of pathModules(module, readFileSync(join(root, module), 'utf8'))) files.add(path);
       }
     }
   }
   return files;
+}
+
+/** The files that the `#[path]` attributes of a Rust source name, as paths from the root of the repository. */
+function pathModules(file, source) {
+  return [...source.matchAll(/^\s*#\[path\s*=\s*"([^"]+)"\]/gm)].map(([, path]) => posix.join(posix.dirname(file), path));
+}
+
+/**
+ * The modules that a target without the test harness imports from a support crate, as files. A support crate is a dev-dependency
+ * whose name ends in `-test-support`; `use <crate>::<module>` names a module that the crate's `src/lib.rs` declares, with its
+ * `#[path`] or the default file, or re-exports under another name with `pub use <module> as <name>`.
+ */
+function supportCrateModules(root, crate, manifest, source) {
+  const found = [];
+  for (const [, ident, item] of source.matchAll(/^\s*use\s+([a-z][a-z0-9_]*)::(\w+)/gm)) {
+    const name = ident.replace(/_/g, '-');
+    if (!name.endsWith('-test-support')) continue;
+    const directory = dependencyDirectory(root, crate, manifest, name);
+    const libFile = directory === undefined ? undefined : libraryRoot(root, directory);
+    if (libFile === undefined) continue;
+    const file = libraryModuleFile(root, libFile, item);
+    if (file !== undefined) found.push(file);
+  }
+  return found;
+}
+
+/** The directory of a dev-dependency declared with a path, or of a workspace dependency whose path the root manifest declares. */
+function dependencyDirectory(root, crate, manifest, name) {
+  const declared = manifest['dev-dependencies']?.[name];
+  if (declared?.path !== undefined) return posix.join(crate, declared.path);
+  if (declared?.workspace === true) {
+    const path = parseToml(readFileSync(join(root, 'Cargo.toml'), 'utf8')).workspace?.dependencies?.[name]?.path;
+    return path === undefined ? undefined : posix.normalize(path);
+  }
+  return undefined;
+}
+
+/** The root file of a support crate, as a path from the root of the repository: its `[lib] path`, `src/lib.rs` when it names none. */
+function libraryRoot(root, directory) {
+  const manifest = parseToml(readFileSync(join(root, directory, 'Cargo.toml'), 'utf8'));
+  const file = posix.join(directory, manifest.lib?.path ?? 'src/lib.rs');
+  return existsSync(join(root, file)) ? file : undefined;
+}
+
+/** The file of a module that a support crate declares in its root file, as a path from the root of the repository. */
+function libraryModuleFile(root, libFile, name) {
+  const lib = readFileSync(join(root, libFile), 'utf8');
+  for (const [, path, module] of lib.matchAll(/(?:#\[path\s*=\s*"([^"]+)"\]\s*)?pub mod (\w+);/g)) {
+    if (module === name) return posix.join(posix.dirname(libFile), path ?? `${name}.rs`);
+  }
+  const alias = lib.match(new RegExp(`pub use (\\w+) as ${name};`));
+  return alias === null ? undefined : libraryModuleFile(root, libFile, alias[1]);
 }
 
 /** The declarations of the test sources of one host, read without running test bodies. */

@@ -15,12 +15,9 @@ mod framework {
 mod menu {
     pub use soksak_host::menu::*;
 }
-#[path = "support/framework.rs"]
-#[allow(dead_code)]
-mod test_framework;
+use soksak_host_test_support::test_framework;
 
-#[path = "support/main_thread.rs"]
-mod main_thread;
+use soksak_host_test_support::main_thread;
 
 use test_framework::Task;
 

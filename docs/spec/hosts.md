@@ -407,6 +407,7 @@ The allowed differences are two tables, and a row ID is unique across both. The 
 | H129 | `src/surface_host_calls_test.go`, `src/view_host_call_test.go` | none | The surface host-call set and its forwarding from a plugin view (`host-calls.surface.names-have-bindings`, `host-calls.view.forwards-surface-set`) hold on the wailsv3 and mygo hosts only, so the Rust hosts have no counterpart test of them. |
 | H130 | `src/main_thread_deadline_test.go`, `src/main_thread_failure_test.go` | none | The step harness `runOnMainThread` of the Go host tests (`test.main-thread.step-never-runs-fails`, `test.main-thread.failure-ends-the-run`) is declared for the wailsv3 and mygo hosts only, and the Rust host tests have no main-thread step harness. |
 | H131 | `tests/pagewire/window.go`, `tests/pagewire/window_matcher_test.go` | none | The windowed producer of the page wire matches each call of the windowed page by identity (`page.wire.window-matches-calls-by-identity`). The Rust hosts run the recorded cases in `tests/page_wire_test.rs` and have no windowed producer, as row H119 states. |
+| H132 | none | `tests/support/Cargo.toml`, `tests/support/lib.rs` | The Rust host tests share their fixtures through the crate `soksak-host-test-support` (tests/support), which declares its modules in `src/lib.rs`. The Go tests keep their fixtures in the packages of `tests/support` and need no crate manifest or root module. |
 
 ### Framework table
 

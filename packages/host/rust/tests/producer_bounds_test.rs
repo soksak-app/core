@@ -2,16 +2,13 @@
 //! serializes it, the start buffer and the lists of the endpoint have bounds, and every loss is counted. The same cases run
 //! in the Go host.
 
-#[path = "support/folder.rs"]
-mod folder;
+use soksak_host_test_support::folder;
 
-#[path = "support/platform/platform.rs"]
-mod endpoint_client;
+use soksak_host_test_support::platform as endpoint_client;
 
 use endpoint_client::Connection;
 
-#[path = "support/records.rs"]
-mod records;
+use soksak_host_test_support::records;
 
 use std::collections::HashSet;
 use std::sync::mpsc::{self, Receiver, Sender};

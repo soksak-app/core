@@ -407,6 +407,7 @@ host는 `application.Run` 바로 앞에서 framework가 init에서 main thread�
 | H129 | `src/surface_host_calls_test.go`, `src/view_host_call_test.go` | none | Surface host call 집합과 plugin view에서의 전달(`host-calls.surface.names-have-bindings`, `host-calls.view.forwards-surface-set`)은 wailsv3와 mygo host에서만 성립하므로, Rust host에는 이를 검사하는 짝 test가 없다. |
 | H130 | `src/main_thread_deadline_test.go`, `src/main_thread_failure_test.go` | none | Go host test의 step 실행기 `runOnMainThread`(`test.main-thread.step-never-runs-fails`, `test.main-thread.failure-ends-the-run`)는 wailsv3와 mygo host에만 선언되며, Rust host test에는 main thread step 실행기가 없다. |
 | H131 | `tests/pagewire/window.go`, `tests/pagewire/window_matcher_test.go` | none | page wire의 windowed producer는 windowed page의 각 call을 identity로 맞춘다(`page.wire.window-matches-calls-by-identity`). Rust host는 `tests/page_wire_test.rs`에서 기록된 case를 실행하며 windowed producer가 없다. 행 H119와 같다. |
+| H132 | none | `tests/support/Cargo.toml`, `tests/support/lib.rs` | Rust host test는 fixture를 crate `soksak-host-test-support`(tests/support)로 함께 쓰며, 이 crate는 module을 `src/lib.rs`에 선언한다. Go test는 fixture를 `tests/support`의 package에 두므로 crate manifest나 root module이 필요 없다. |
 
 ### Framework 표
 

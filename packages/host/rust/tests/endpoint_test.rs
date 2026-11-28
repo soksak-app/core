@@ -1,20 +1,16 @@
 //! Tests of the transport, the frames, the JSON-RPC handling and the watch list of the local endpoint. The page of the window is
-//! the page of an endpoint case (support/endpoint_case.rs): it answers the requests of the endpoint as the `page` steps of a
+//! the page of an endpoint case (tests/support/endpoint_case.rs): it answers the requests of the endpoint as the `page` steps of a
 //! case state, and a request that the case has no step for fails the test. The cases of docs/spec/cases/endpoint that the
 //! endpoint answers with such a page are played here, as the Go host plays them.
 
-#[path = "support/child.rs"]
-mod child;
-#[path = "support/folder.rs"]
-mod folder;
+use soksak_host_test_support::child;
+use soksak_host_test_support::folder;
 
-#[path = "support/platform/platform.rs"]
-mod endpoint_client;
+use soksak_host_test_support::platform as endpoint_client;
 
 use endpoint_client::Connection;
 
-#[path = "support/endpoint_case.rs"]
-mod endpoint_case;
+use soksak_host_test_support::endpoint_case;
 
 use endpoint_case::{CasePage, exchange, refused_exchange, serve_page};
 
@@ -23,8 +19,7 @@ use std::path::Path;
 use std::sync::mpsc;
 use std::sync::{Arc, Mutex};
 
-#[path = "support/records.rs"]
-mod records;
+use soksak_host_test_support::records;
 
 use serde_json::value::RawValue;
 use serde_json::{Map, Value, json};

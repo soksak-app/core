@@ -1,21 +1,16 @@
 //! Checks that a watch whose producer ends receives `status.ended` and is removed without a `status.unwatch` to the page
-//! (docs/spec/exposure.md#methods). The page of the window is the page of an endpoint case (support/endpoint_case.rs): it
+//! (docs/spec/exposure.md#methods). The page of the window is the page of an endpoint case (tests/support/endpoint_case.rs): it
 //! answers the three watch requests that the case states, and a `status.unwatch` that reaches it fails the test.
 
-#[path = "support/folder.rs"]
-mod folder;
+use soksak_host_test_support::folder;
 
-#[path = "support/platform/platform.rs"]
-mod endpoint_client;
+use soksak_host_test_support::platform as endpoint_client;
 
 use endpoint_client::Connection;
 
-#[path = "support/child.rs"]
-mod child;
-#[path = "support/endpoint_case.rs"]
-mod endpoint_case;
-#[path = "support/records.rs"]
-mod records;
+use soksak_host_test_support::child;
+use soksak_host_test_support::endpoint_case;
+use soksak_host_test_support::records;
 
 use endpoint_case::{exchange, serve_page};
 

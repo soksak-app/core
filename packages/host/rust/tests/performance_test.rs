@@ -1,5 +1,4 @@
-#[path = "support/folder.rs"]
-mod folder;
+use soksak_host_test_support::folder;
 
 // The switch of the performance trace of the host (docs/spec/performance-trace.md): the process holds it, the page turns it
 // on and off, an observation is an event of the event log while it is on, and its markers are events too. No file holds the
@@ -12,10 +11,8 @@ use soksak_host::event_log::Level;
 use soksak_host::event_record;
 use soksak_host::performance;
 
-#[path = "support/records.rs"]
-mod records;
-#[path = "support/sidecar_recorder.rs"]
-mod sidecar_recorder;
+use soksak_host_test_support::records;
+use soksak_host_test_support::sidecar_recorder;
 
 const CHILD: &str = "SOKSAK_PERFORMANCE_CHILD";
 

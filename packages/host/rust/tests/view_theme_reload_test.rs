@@ -5,18 +5,13 @@
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-#[path = "support/folder.rs"]
-mod folder;
-#[path = "support/main_thread.rs"]
-mod main_thread;
-#[path = "support/records.rs"]
-mod records;
+use soksak_host_test_support::folder;
+use soksak_host_test_support::main_thread;
+use soksak_host_test_support::records;
 // The sidecar key is the only item of this file that these tests use.
 #[allow(dead_code, unused_imports)]
-#[path = "support/platform/platform.rs"]
-mod platform;
-#[path = "support/surface_fixture.rs"]
-mod surface_fixture;
+use soksak_host_test_support::platform;
+use soksak_host_test_support::surface_fixture;
 // The test framework of the library names the framework and the menu of the host through these paths.
 mod framework {
     pub use soksak_host::framework::*;
@@ -24,9 +19,7 @@ mod framework {
 mod menu {
     pub use soksak_host::menu::*;
 }
-#[path = "support/framework.rs"]
-#[allow(dead_code)]
-mod test_framework;
+use soksak_host_test_support::test_framework;
 
 fn main() {
     main_thread::run(TESTS);

@@ -1,11 +1,9 @@
 //! Tests of the events of the repository import: each clone writes `host.clone.start`, one `host.clone.line` for each output
 //! line of git and `host.clone.end` with the exit status of git, through the writer of the records (docs/spec/logging.md).
 
-#[path = "support/folder.rs"]
-mod folder;
+use soksak_host_test_support::folder;
 
-#[path = "support/records.rs"]
-mod records;
+use soksak_host_test_support::records;
 
 use std::fs;
 use std::path::Path;

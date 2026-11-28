@@ -1,7 +1,6 @@
 //! Checks the plugin operations in the application (docs/spec/installation.md#plugin-operations-in-the-application).
 
-#[path = "support/folder.rs"]
-mod folder;
+use soksak_host_test_support::folder;
 use soksak_sok::release_server;
 
 use std::ffi::CString;

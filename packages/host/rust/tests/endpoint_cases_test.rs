@@ -3,11 +3,9 @@
 //! case: a variable binds the value of the host and must have its declared type and keys, as e2e/endpoint-contract.test.mjs checks a
 //! running application. The client reads and writes its frames with its own code, not with the framing of the host.
 
-#[path = "support/folder.rs"]
-mod folder;
+use soksak_host_test_support::folder;
 
-#[path = "support/platform/platform.rs"]
-mod endpoint_client;
+use soksak_host_test_support::platform as endpoint_client;
 
 use endpoint_client::Connection;
 

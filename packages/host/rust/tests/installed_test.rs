@@ -1,8 +1,7 @@
 //! Checks the provision of the plugins installed in the configuration folder and finding their sidecars (the provision
 //! of installed plugins in docs/spec/installation.md).
 
-#[path = "support/folder.rs"]
-mod folder;
+use soksak_host_test_support::folder;
 
 use std::borrow::Cow;
 use std::path::Path;

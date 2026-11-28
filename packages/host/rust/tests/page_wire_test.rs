@@ -2,10 +2,8 @@
 //! each call of the case goes through the operation that the host method of the call runs, and each reply is compared with the
 //! reply of the case. A call of the page is named as the page names it. The same cases run in the Go host.
 
-#[path = "support/folder.rs"]
-mod folder;
-#[path = "support/wire_replay.rs"]
-mod wire_replay;
+use soksak_host_test_support::folder;
+use soksak_host_test_support::wire_replay;
 
 use std::fs;
 use std::path::{Path, PathBuf};

@@ -1,11 +1,9 @@
 //! The crash reports of the system (docs/spec/logging.md#entrances): the start of the host announces each crash report
 //! of the application once as the event `host.crash.found`. The same cases run in the Go host.
 
-#[path = "support/folder.rs"]
-mod folder;
+use soksak_host_test_support::folder;
 
-#[path = "support/records.rs"]
-mod records;
+use soksak_host_test_support::records;
 
 use std::fs;
 use std::path::{Path, PathBuf};

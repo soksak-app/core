@@ -1,17 +1,14 @@
 //! The panic hook of the host records a panic as the event `host.panic` without waiting for the writer on the panicking
 //! thread, which can be the thread of the interface (docs/spec/hosts.md#process-lifecycle).
 
-#[path = "support/child.rs"]
-mod child;
-#[path = "support/folder.rs"]
-mod folder;
+use soksak_host_test_support::child;
+use soksak_host_test_support::folder;
 
 use std::process::{Command, Stdio};
 use std::sync::{Arc, Mutex, mpsc};
 use std::time::{Duration, Instant};
 
-#[path = "support/records.rs"]
-mod records;
+use soksak_host_test_support::records;
 
 use soksak_host::application_log::{install_panic_hook, start_standard_error};
 use soksak_host::event_log::{self, Options};

@@ -5,17 +5,13 @@
 //! watch stores its records in the event log of the configuration folder of the test, which the test reads. The decision of
 //! each beat is a function of its readings, which the table tests in src/stall_watch_test.rs judge with exact values.
 
-#[path = "support/folder.rs"]
-mod folder;
+use soksak_host_test_support::folder;
 
-#[path = "support/records.rs"]
-mod records;
+use soksak_host_test_support::records;
 
-#[path = "support/main_thread.rs"]
-mod main_thread;
+use soksak_host_test_support::main_thread;
 
-#[path = "support/platform/darwin/stall_watch.rs"]
-mod system;
+use soksak_host_test_support::stall_watch as system;
 
 fn main() {
     system::main();

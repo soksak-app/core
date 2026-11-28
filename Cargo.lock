@@ -7594,6 +7594,7 @@ dependencies = [
  "serde_json",
  "sha2 0.10.9",
  "signal-hook",
+ "soksak-host-test-support",
  "soksak-sok",
  "tar",
  "tempfile",
@@ -7642,6 +7643,20 @@ dependencies = [
  "url",
  "webview2-com",
  "windows 0.62.2",
+]
+
+[[package]]
+name = "soksak-host-test-support"
+version = "0.0.61"
+dependencies = [
+ "block2 0.6.2",
+ "core-foundation 0.10.1",
+ "hex",
+ "libc",
+ "objc2 0.6.4",
+ "serde_json",
+ "soksak-host",
+ "url",
 ]
 
 [[package]]

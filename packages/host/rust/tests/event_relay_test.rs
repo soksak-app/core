@@ -1,11 +1,9 @@
 //! The `log` call of the workbench and of a view page (docs/spec/logging.md#writers): the writer relays a batch of events, the host
 //! validates the whole batch before it writes any event, and stores each event in the layer of its writer or in the layer `plugin`.
 
-#[path = "support/folder.rs"]
-mod folder;
+use soksak_host_test_support::folder;
 
-#[path = "support/records.rs"]
-mod records;
+use soksak_host_test_support::records;
 use std::fs;
 use std::path::Path;
 use std::time::Duration;

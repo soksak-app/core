@@ -3,13 +3,10 @@
 //! removed. They are compiled only in diagnostic builds. The same cases run in the Go host.
 #![cfg(feature = "diagnostics")]
 
-#[path = "support/folder.rs"]
-mod folder;
-#[path = "support/sidecar_recorder.rs"]
-mod sidecar_recorder;
+use soksak_host_test_support::folder;
+use soksak_host_test_support::sidecar_recorder;
 
-#[path = "support/platform/platform.rs"]
-mod endpoint_client;
+use soksak_host_test_support::platform as endpoint_client;
 
 use endpoint_client::Connection;
 

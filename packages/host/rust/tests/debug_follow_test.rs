@@ -1,10 +1,8 @@
 //! The notices of the changes of the event log: bounded in rate, counted when coalesced, announced only for the lines that announce a change,
 //! and also for the lines that a query indexes (docs/spec/debug.md#following). The same cases run in the Go host.
 
-#[path = "support/folder.rs"]
-mod folder;
-#[path = "support/records.rs"]
-mod records;
+use soksak_host_test_support::folder;
+use soksak_host_test_support::records;
 
 use std::sync::mpsc::{Receiver, channel};
 use std::sync::{Arc, Mutex};

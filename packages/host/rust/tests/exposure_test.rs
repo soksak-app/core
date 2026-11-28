@@ -1,9 +1,7 @@
 //! Tests of the page request relay and the host entries. A function that receives requests replaces the page.
 
-#[path = "support/folder.rs"]
-mod folder;
-#[path = "support/records.rs"]
-mod records;
+use soksak_host_test_support::folder;
+use soksak_host_test_support::records;
 
 use std::collections::HashMap;
 use std::path::Path;

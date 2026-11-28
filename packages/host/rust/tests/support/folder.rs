@@ -44,9 +44,18 @@ impl Folder {
 /// Installs the sidecar fixture program (docs/spec/cases/sidecars/fixture.sh) in `directory` as the executable named
 /// `executable`, with the control text `control` in the file `control` of the directory. It panics on any error.
 pub fn install_fixture(directory: &Path, executable: &str, control: &str) {
-    // The program is found from the manifest folder of the host package: rust, host, packages and the repository root.
-    let program =
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../docs/spec/cases/sidecars/fixture.sh");
+    // The program is found from the manifest folder of the crate that compiles this file, walking up to the repository root.
+    let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let program = manifest
+        .ancestors()
+        .map(|dir| dir.join("docs/spec/cases/sidecars/fixture.sh"))
+        .find(|candidate| candidate.is_file())
+        .unwrap_or_else(|| {
+            panic!(
+                "no docs/spec/cases/sidecars/fixture.sh above {}",
+                manifest.display()
+            )
+        });
     let program = program
         .canonicalize()
         .unwrap_or_else(|error| panic!("cannot find {}: {error}", program.display()));

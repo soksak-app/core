@@ -1,11 +1,9 @@
 //! Checks that a view.error message of a view is written on the error display path with the plugin and surface of the view
 //! (docs/spec/native-surfaces.md#view-surfaces). The writer of the records is process-wide, so the write runs in a child process.
 
-#[path = "support/folder.rs"]
-mod folder;
+use soksak_host_test_support::folder;
 
-#[path = "support/records.rs"]
-mod records;
+use soksak_host_test_support::records;
 
 use std::process::{Command, Stdio};
 

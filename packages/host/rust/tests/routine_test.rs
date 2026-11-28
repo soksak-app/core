@@ -1,15 +1,12 @@
 //! The entrance of the threads of the host (docs/spec/hosts.md#process-lifecycle): a panic of a thread that started through
 //! `spawn_named` is the event `host.panic` in the event log before the process ends with status 101.
 
-#[path = "support/child.rs"]
-mod child;
-#[path = "support/folder.rs"]
-mod folder;
+use soksak_host_test_support::child;
+use soksak_host_test_support::folder;
 
 use std::process::Command;
 
-#[path = "support/records.rs"]
-mod records;
+use soksak_host_test_support::records;
 
 use soksak_host::application_log::{install_panic_hook, start_standard_error};
 use soksak_host::routine::spawn_named;

@@ -1,11 +1,9 @@
 //! Checks the core root of a view: the core files of the view import map and the files that the granted item rule grants
 //! (docs/spec/plugin-processes.md, rule 4).
 
-#[path = "support/folder.rs"]
-mod folder;
+use soksak_host_test_support::folder;
 
-#[path = "support/records.rs"]
-mod records;
+use soksak_host_test_support::records;
 
 use std::path::Path;
 use std::sync::{Arc, Mutex};

@@ -1,9 +1,7 @@
 // Checks the record of the folder that the environment of every sidecar puts first on PATH (docs/spec/sidecars.md#processes-of-a-surface).
 // The test is the only test of its binary, so no other test of the process records the event while it reads the log.
-#[path = "support/folder.rs"]
-mod folder;
-#[path = "support/records.rs"]
-mod records;
+use soksak_host_test_support::folder;
+use soksak_host_test_support::records;
 
 use serde_json::{Value, json};
 use soksak_host::installed;

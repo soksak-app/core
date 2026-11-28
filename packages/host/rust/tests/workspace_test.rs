@@ -1,13 +1,11 @@
 //! Tests of the settings and project list store and the project directory check.
 
-#[path = "support/folder.rs"]
-mod folder;
+use soksak_host_test_support::folder;
 
 use std::fs;
 use std::path::Path;
 
-#[path = "support/records.rs"]
-mod records;
+use soksak_host_test_support::records;
 
 use serde_json::{Value, json};
 use soksak_host::platform;

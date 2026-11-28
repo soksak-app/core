@@ -28,6 +28,11 @@ mod test_folder;
 #[path = "../tests/support/framework.rs"]
 mod test_framework;
 
+// The recorder of the sidecar unit tests; a test source of this crate names it through this module.
+#[cfg(test)]
+#[path = "../tests/support/sidecar_recorder.rs"]
+mod test_sidecar_recorder;
+
 pub mod app_events;
 pub mod app_update;
 pub mod application_log;

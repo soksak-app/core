@@ -63,8 +63,19 @@ pub fn installed_echo_requests_so_far(config: &Path) -> Result<String, String> {
 }
 
 /// The folder of the probe plugin fixture of the surface tests: its package.json holds the version that the installation records.
+/// The fixture belongs to the host package, so the folder is the nearest `tests/fixtures/plugin-surface` above this crate.
 fn probe_source() -> std::path::PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/plugin-surface")
+    let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
+    manifest
+        .ancestors()
+        .map(|dir| dir.join("tests/fixtures/plugin-surface"))
+        .find(|candidate| candidate.is_dir())
+        .unwrap_or_else(|| {
+            panic!(
+                "no tests/fixtures/plugin-surface above {}",
+                manifest.display()
+            )
+        })
 }
 
 /// The version of the probe plugin, read from the package.json of its fixture folder.

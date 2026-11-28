@@ -8,9 +8,7 @@ mod framework {
 mod menu {
     pub use soksak_host::menu::*;
 }
-#[path = "support/framework.rs"]
-#[allow(dead_code)]
-mod test_framework;
+use soksak_host_test_support::test_framework;
 
 // contract: plugins.start-update.refused-without-plugins-state
 #[test]

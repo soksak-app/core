@@ -3,11 +3,9 @@
 //! the Go host, which also writes the stacks of its goroutines; a Rust host has no goroutines, and its threads are in the sample.
 #![cfg(feature = "diagnostics")]
 
-#[path = "support/folder.rs"]
-mod folder;
+use soksak_host_test_support::folder;
 
-#[path = "support/records.rs"]
-mod records;
+use soksak_host_test_support::records;
 
 use std::fs;
 use std::sync::Mutex;
