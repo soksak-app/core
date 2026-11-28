@@ -11,6 +11,7 @@
 ## 2026-11-28
 - F1330: The settings tab item is closed: its children -1 to -4 are closed in the checklist, and each has its own evidence.
 - F1217-18-11-4: The accent dot of a card header takes its radius from the declared `card-head-dot-radius`.
+- F1217-17-29-2: The preview head takes the card head metrics, and the declaration no longer holds its duplicate keys.
 - F1250-4-13-20-1: mygo draws the Sets page from its declaration, with the SetList and SetEditor items and no group title.
 - F1357: The notice store ends with the page: its running timers stop, and no expiry after the page ends redraws a toast.
 - F1316-49: The test inventory check reports none of its feature-link issues: five items link their implementation and tests, three are marked as completions without product behavior, and three links name the current symbols.

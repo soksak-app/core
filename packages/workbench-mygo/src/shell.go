@@ -138,7 +138,7 @@ type metrics struct {
 	headH, footH, spaceTabH, actW, actH, actIcon, noticeDot, activityIconEm, activityGapEm, activityStroke, tabsGap, tabsPad, barTabGap, barTabMaxW, tabMaxW, tabPeekW, tabMinW, tabGrabW float32
 	// The title bar keys of the design (title-bar-* of workbench.json): the settings chip, the tools and the separator, and the right padding.
 	titleChipH, titleChipPad, titleChipGap, titleToolsGap, titleSepH, titleSepMx, titlePadR float32
-	// previewHeadAtBase is the head text size of the preview cards at the base text size (set-preview-head-text-at-base of the declaration).
+	// previewHeadAtBase is the head text size of the preview cards at the base text size, the card tab size of the declaration (card-tab-at-base).
 	previewHeadAtBase float32
 	// The card head (.chrome of packages/workbench/app.css).
 	cardTabAtBase                                                                                                                                                                                                                                                                                                                                                                                       float32
@@ -402,7 +402,7 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("r-xs-ratio", &m.radiusSmallRatio)
 	read("r-sm-ratio", &m.radiusMiddleRatio)
 	read("text-small-at-base", &m.textSmallAtBase)
-	read("set-preview-head-text-at-base", &m.previewHeadAtBase)
+	read("card-tab-at-base", &m.previewHeadAtBase)
 	read("text-base", &m.textBase)
 	mix := func(name string, into *float32) {
 		value, ok := declared.Share(name)

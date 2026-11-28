@@ -18,3 +18,16 @@ func TestThePreviewContainerTakesTheDesignRadiusAndHeight(t *testing.T) {
 		t.Errorf("the preview height = %v (declared %v), want 128", height, ok)
 	}
 }
+
+// The preview head takes the metrics of the card head, which the declaration holds once: the preview holds no duplicate of them.
+func TestThePreviewHeadTakesTheCardHeadMetrics(t *testing.T) {
+	declared, err := Declared()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"set-preview-head-h", "set-preview-head-pad", "set-preview-dot", "set-preview-head-text-at-base"} {
+		if _, ok := declared.Metric(name); ok {
+			t.Errorf("the declaration holds the duplicate %s; the preview head reads the card head metric instead", name)
+		}
+	}
+}

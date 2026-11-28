@@ -18,7 +18,10 @@ function declarationsOf(selector) {
 test("the preview head is the mono text of the card head, 11.5 px at the base size, in fg2", () => {
   const head = declarationsOf(".set-preview__head");
   assert.match(head, /font-family:\s*var\(--set-preview-font\)/, "the head font is the mono font of the font setting");
-  assert.match(head, /font-size:\s*calc\(var\(--size\)\s*\*\s*var\(--set-preview-head-text-at-base\)\s*\/\s*var\(--text-base\)\)/, "the head size scales from the text size");
+  assert.match(head, /font-size:\s*calc\(var\(--size\)\s*\*\s*var\(--card-tab-at-base\)\s*\/\s*var\(--text-base\)\)/, "the head size is the card tab size of the shared card head");
+  assert.match(head, /height:\s*var\(--head-h\)/, "the head height is the shared head height");
+  assert.match(head, /padding:\s*0 var\(--card-head-pad\)/, "the head padding is the shared card head padding");
+  assert.match(head, /gap:\s*var\(--card-head-gap\)/, "the head gap is the shared card head gap");
   assert.match(head, /color:\s*var\(--fg2\)/, "the head text is the fg2 token");
   assert.match(head, /border-bottom:\s*var\(--bw\) solid var\(--line\)/, "the head rule is the line token");
 });
@@ -33,7 +36,7 @@ test("the preview card is bg1 with the line2 border, and the body is fg2", () =>
 test("the preview head dot stays the rail accent at 7 px", () => {
   const dot = declarationsOf(".set-preview__head::before");
   assert.match(dot, /background:\s*var\(--rail\)/, "the dot is the rail accent");
-  assert.match(dot, /width:\s*var\(--set-preview-dot\)/, "the dot is the declared dot size");
+  assert.match(dot, /width:\s*var\(--card-head-dot\)/, "the dot is the shared card head dot size");
 });
 
 test("the preview container is 128 px high with a 10 px radius, and 22 px below, the group gap of the design", () => {
