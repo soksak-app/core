@@ -16,7 +16,7 @@ test("a recorded listen that the test declares held waits for its release, with 
   process.env.PAGE_WIRE_RECORD = CASE;
   try {
     const wire = openPageWire(CASE, pathToFileURL(`${directory}/`));
-    wire.declareReply("listen:view-call#1", { held: true });
+    wire.declareReply("listen:view-call", { held: true });
     let settled = false;
     const registration = wire.on("view-call", () => {}).then(() => { settled = true; });
     await new Promise((resolve) => setImmediate(resolve));
