@@ -692,6 +692,18 @@ pub fn login_shell() -> Result<String, String> {
     missing("login shell")
 }
 
+pub fn secret_set(_service: &str, _account: &str, _value: &[u8]) -> Result<(), String> {
+    missing("secret store")
+}
+
+pub fn secret_get(_service: &str, _account: &str) -> Result<Option<Vec<u8>>, String> {
+    missing("secret store")
+}
+
+pub fn secret_delete(_service: &str, _account: &str) -> Result<(), String> {
+    missing("secret store")
+}
+
 pub fn move_window(_window: Handle, _x: f64, _y: f64) -> Result<(), String> {
     missing("window placement")
 }

@@ -686,6 +686,13 @@ pub trait Platform: CoreRootHost + Send + Sync {
     /// Returns the login shell of the user of this process, as the user database (getpwuid_r) names it
     /// (docs/spec/cli.md#agents-in-the-application).
     fn login_shell(&self) -> Result<String, String>;
+    /// Writes the value of the secret setting of service and account as one keychain generic password, replacing an earlier value
+    /// (docs/spec/settings.md#secret-settings). Not implemented on Windows.
+    fn secret_set(&self, service: &str, account: &str, value: &[u8]) -> Result<(), String>;
+    /// Returns the value of the secret setting of service and account, or None when no item exists.
+    fn secret_get(&self, service: &str, account: &str) -> Result<Option<Vec<u8>>, String>;
+    /// Removes the secret setting of service and account. Removing a missing item succeeds.
+    fn secret_delete(&self, service: &str, account: &str) -> Result<(), String>;
     /// Moves the upper left of the window frame to the screen coordinates (x, y). Call it on the main thread.
     fn move_window(&self, window: Handle, x: f64, y: f64) -> Result<(), String>;
     /// Orders the window in front of every window of its window level, of this and of other applications, without activating the

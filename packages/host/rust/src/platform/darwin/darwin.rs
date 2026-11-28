@@ -101,6 +101,10 @@ mod stall_sample;
 #[path = "standard_error.rs"]
 mod standard_error;
 pub(crate) use standard_error::end_on_exception;
+#[path = "secret.rs"]
+mod secret;
+#[path = "secret_test.rs"]
+mod secret_test;
 #[path = "system.rs"]
 mod system;
 #[path = "termination.rs"]
@@ -269,6 +273,15 @@ impl Platform for Darwin {
     }
     fn login_shell(&self) -> Result<String, String> {
         login_shell::login_shell()
+    }
+    fn secret_set(&self, service: &str, account: &str, value: &[u8]) -> Result<(), String> {
+        secret::set_secret(service, account, value)
+    }
+    fn secret_get(&self, service: &str, account: &str) -> Result<Option<Vec<u8>>, String> {
+        secret::get_secret(service, account)
+    }
+    fn secret_delete(&self, service: &str, account: &str) -> Result<(), String> {
+        secret::delete_secret(service, account)
     }
     fn move_window(&self, window: Handle, x: f64, y: f64) -> Result<(), String> {
         window::move_to(window, x, y)

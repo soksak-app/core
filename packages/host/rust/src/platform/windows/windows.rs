@@ -165,6 +165,15 @@ impl Platform for Windows {
     fn login_shell(&self) -> Result<String, String> {
         unsupported::login_shell()
     }
+    fn secret_set(&self, service: &str, account: &str, value: &[u8]) -> Result<(), String> {
+        unsupported::secret_set(service, account, value)
+    }
+    fn secret_get(&self, service: &str, account: &str) -> Result<Option<Vec<u8>>, String> {
+        unsupported::secret_get(service, account)
+    }
+    fn secret_delete(&self, service: &str, account: &str) -> Result<(), String> {
+        unsupported::secret_delete(service, account)
+    }
     fn move_window(&self, window: Handle, x: f64, y: f64) -> Result<(), String> {
         unsupported::move_window(window, x, y)
     }
