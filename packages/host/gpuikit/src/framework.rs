@@ -173,19 +173,31 @@ pub(crate) fn create_main_window(
     app: &AppHandle,
     cx: &mut App,
 ) -> Result<Arc<dyn port::Frontend>, String> {
-    open_window(
-        app,
-        WindowOptions {
-            label: "main".into(),
-            url: String::new(),
-            title: "soksak / GPUI".into(),
-            width: 1200.0,
-            height: 760.0,
-            background: Some(port::Color(0x10, 0x11, 0x17, 0xff)),
-        },
-        cx,
-    )
-    .map_err(|error| error.to_string())
+    open_window(app, main_window_options(), cx).map_err(|error| error.to_string())
+}
+
+/// The options of the main window at its creation. The window is hidden until setup applies the background of the stored theme
+/// (docs/spec/host-contract.md#contract-cases), so the creation sets no colour.
+fn main_window_options() -> WindowOptions {
+    WindowOptions {
+        label: "main".into(),
+        url: String::new(),
+        title: "soksak / GPUI".into(),
+        width: 1200.0,
+        height: 760.0,
+        background: None,
+    }
+}
+
+#[cfg(test)]
+mod main_window_tests {
+    use super::*;
+
+    // contract: page.start.window-background-from-stored-theme
+    #[test]
+    fn the_main_window_is_created_without_a_colour() {
+        assert!(main_window_options().background.is_none());
+    }
 }
 
 /// Opens one window of the host: the GPUI window, its main wry web view and the record of the port.
