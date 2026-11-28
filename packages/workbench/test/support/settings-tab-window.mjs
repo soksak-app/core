@@ -7,14 +7,22 @@ import { pageMemorySaver } from "./memory-saver.mjs";
 import { selectPageWire, startPage } from "@soksak/runtime";
 import { HostWorkspaceStore } from "../../host-store.js";
 
+/** The file-name part of a test name: lower case words joined by hyphens, at most 80 characters. */
+function caseSlug(name) {
+  return name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80).replace(/-+$/, "");
+}
+
 /**
  * Starts the window. setup(settings) runs before the settings store connects, so a test can declare plugin settings.
  * connect false leaves the settings store unconnected, for a test whose page-wire case answers the first host call itself.
- * wireCase names the page-wire case of the start, settings-start by default; a run case with the member start of settings-start holds the calls that its test sends after the start.
+ * wireCase names the page-wire case of the start. By default each test has its own case, settings-start-<test name>, so a test records its own
+ * seed in its own start case; a window that no test context starts uses settings-start.
+ * A run case with the member start of its start case holds the calls that its test sends after the start.
  * setup may return {common, projects}, the stored snapshot of the window.
  * Returns {registry, core, settings, memory, run, status, control}.
  */
-export async function startSettingsTab(t, { setup = () => {}, connect = true, project = null, refuse = null, wireCase = "settings-start" } = {}) {
+export async function startSettingsTab(t, { setup = () => {}, connect = true, project = null, refuse = null, wireCase = null } = {}) {
+  const caseName = wireCase ?? (t ? `settings-start-${caseSlug(t.name)}` : "settings-start");
   // The address names the project of the window, as the window of a project does.
   const url = project === null ? "http://localhost/" : `http://localhost/?project=${encodeURIComponent(project)}`;
   const dom = new JSDOM(readFileSync(new URL("../../index.html", import.meta.url), "utf8"), { url });
@@ -34,7 +42,7 @@ export async function startSettingsTab(t, { setup = () => {}, connect = true, pr
   const memory = { common: {}, projects: [], refusals: 0 };
   // A start with a connected store is a real page start: the page reads the appearance of the system and then applies the theme and the
   // menu language (docs/spec/projects.md#shared-appearance). The host calls of the start are the case settings-start (docs/spec/cases/page-wire/README.md).
-  const startWire = connect ? selectPageWire(wireCase) : null;
+  const startWire = connect ? selectPageWire(caseName) : null;
   // The teardown awaits the log events of the page before the window closes and before the start case finishes, so a batch that the page
   // sends at its end is matched inside the test (packages/workbench/page-log.js flushEvents).
   // A start outside a test (t is null) finishes at the end of the file: node:test runs the file-level after hook once every test ran.
