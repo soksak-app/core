@@ -102,3 +102,38 @@ test("a recording answers the calls of a key with a declared sequence in the ord
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("a recording that the file ends without finishing is written when the file ends", async () => {
+  const { closeOpenRecordings } = await import("./runtime/page-wire.js");
+  const { dir, file, url, list } = caseFolder(PING);
+  try {
+    await withEnv({ PAGE_WIRE_RECORD: "probe", PAGE_WIRE_RECORD_LIST: list }, async () => {
+      const wire = openPageWire("probe", url);
+      wire.declareReply("ping", { result: "pong" });
+      assert.equal(await wire.call("ping", {}), "pong");
+      await closeOpenRecordings();
+    });
+    assert.equal(readFileSync(list, "utf8"), `open ${file}\nwrite ${file}\n`);
+    assert.deepEqual(JSON.parse(readFileSync(file, "utf8")).steps, PING);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("a recording holds the reply of the test's call that a release settles, not the reply of the page start", async () => {
+  const { dir, file, url } = caseFolder(PING);
+  try {
+    await withEnv({ PAGE_WIRE_RECORD: "probe" }, async () => {
+      const wire = openPageWire("probe", url);
+      wire.declareReply("ping", { result: "pong" });
+      await wire.call("notificationState", {});
+      assert.equal(await wire.call("ping", {}), "pong");
+      wire.release();
+      await wire.finish();
+    });
+    const replies = JSON.parse(readFileSync(file, "utf8")).steps.filter((step) => "reply" in step).map((step) => step.reply.held === true);
+    assert.deepEqual(replies, [false, true]);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
