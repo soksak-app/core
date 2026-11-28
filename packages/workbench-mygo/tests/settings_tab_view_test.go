@@ -382,23 +382,25 @@ func TestTheProjectScopeResetsEachOverriddenSideSetting(t *testing.T) {
 	f.run("core.settings-tab.nav", map[string]any{"page": "workspace"})
 	f.run("core.settings.change", map[string]any{"key": "top", "value": false, "scope": "project"})
 	f.run("core.settings.change", map[string]any{"key": "sidebarOrder", "value": []string{"top", "left", "right", "bottom"}, "scope": "project"})
-	// The project sets and its left link are written together, because a link names a set of the same write.
-	sets := []any{map[string]any{"id": "set-p", "title": "프로젝트", "sections": []any{"acme.files"}, "layout": "list"}}
-	f.run("core.settings.set", map[string]any{"patch": map[string]any{"sets": sets, "links": []any{map[string]any{"place": "left", "plugin": nil, "set": "set-p"}}}, "scope": "project"})
+	// The project link names a set of the common list. A project list of sets replaces the common list, so a common link that names a
+	// set the project list lacks would be refused on reset (docs/spec/settings.md#stored-sets-and-links).
+	commonSetID := f.settingValues()["sets"].([]any)[0].(map[string]any)["id"].(string)
+	f.run("core.settings.set", map[string]any{"patch": map[string]any{"links": []any{map[string]any{"place": "left", "plugin": nil, "set": commonSetID}}}, "scope": "project"})
 	f.tester.SetSize(1200, 3200)
 	f.settle()
-	if got := f.modal().keys("core.settings-tab.reset"); !slices.Equal(got, []string{"reset:top", "reset:links", "reset:sidebarOrder"}) {
+	// The workspace list resets its overridden side links and sidebarOrder in one button with both keys (docs/spec/settings.md#order-rows).
+	if got := f.modal().keys("core.settings-tab.reset"); !slices.Equal(got, []string{"reset:top", "reset:links,sidebarOrder"}) {
 		t.Fatalf("the reset marks are %q", got)
 	}
 	// Every reset mark stands inside the window, which is 1200 pt wide, so each one takes a press.
-	for _, key := range []string{"reset:top", "reset:links", "reset:sidebarOrder"} {
+	for _, key := range []string{"reset:top", "reset:links,sidebarOrder"} {
 		if node, _ := exposedNode(f.tester.ElementTree(), "core.settings-tab.reset", key); node.Bounds.X+node.Bounds.W > 1200 {
 			t.Fatalf("the reset mark %s stands at %+v, past the window", key, node.Bounds)
 		}
 	}
-	f.click("core.settings-tab.reset", "reset:sidebarOrder")
-	if got := f.modal().keys("core.settings-tab.reset"); !slices.Equal(got, []string{"reset:top", "reset:links"}) {
-		t.Fatalf("after the reset of sidebarOrder the marks are %q", got)
+	f.click("core.settings-tab.reset", "reset:links,sidebarOrder")
+	if got := f.modal().keys("core.settings-tab.reset"); !slices.Equal(got, []string{"reset:top"}) {
+		t.Fatalf("after the reset of the links and sidebarOrder the marks are %q", got)
 	}
 }
 
