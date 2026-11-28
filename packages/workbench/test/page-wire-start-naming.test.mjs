@@ -27,6 +27,8 @@ async function record(url, name, startCalls, ownCalls) {
   process.env.PAGE_WIRE_RECORD = name;
   try {
     const wire = openPageWire(name, url);
+    wire.declareReply("ping", { result: "pong" });
+    wire.declareReply("pong", { result: "ok" });
     for (const call of startCalls) await wire.call(call, {});
     wire.markStart();
     for (const call of ownCalls) await wire.call(call, {});
