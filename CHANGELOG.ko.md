@@ -7,7 +7,7 @@
 - F1316-37: F1324에 기능 링크를 추가해 완료 항목 검사가 이를 확인한다.
 - F1348: 이후 checklist 줄이 더한 section 참조는 있는 anchor를 가리킨다. 한국어로만 있는 anchor 참조는 English anchor를, `plugins.md#plugin-json`은 `#pluginjson`을 가리키고, 뒤에 한국어 조사가 붙는 참조는 code span이다.
 - F1259-3: test가 web 설정 탭에서 component sheet 픽스처의 page를 그리고, 각 폼 컴포넌트의 행 하나가 디자인 시트 순서대로 있는지 확인한다.
-- F1347: checklist에 workbench의 합성 pointer event 비용을 measurement phase의 측정 항목으로 등록했다.
+- F1351: checklist에 workbench의 합성 pointer event 비용을 measurement phase의 측정 항목으로 등록했다.
 - F1259-2: component sheet 픽스처가 series head에서 검사를 통과한다. 값 세 개의 Select는 Select가 값 두 개 이상을 받는다는 규칙(F1313-7)을 따른다.
 
 - F1290-5-1-10: 설정 foot의 저장 안내가 디자인의 `set-text-help` 크기인 11.5 point임을 지키는 guard 테스트를 추가한다. 크기는 이미 디자인과 같았다.
