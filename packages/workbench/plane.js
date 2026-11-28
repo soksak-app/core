@@ -9,9 +9,9 @@ import { appliedPatch, borderWidth, cardRadius, halfGap, linkedSet, pluginSettin
 import { effectiveTextScope, keepCardScope, nextTextSize, notifyTextSize, setSurfaceTextSize, setTextScope, textScope } from "./text-size.js";
 import { applyFrameText, chromeRow, measureAt } from "./frame-text.js";
 import { alignPlane, gridScale } from "./device-grid.js";
-import { CHROME, gripMetrics, placeFocusMark } from "./chrome-metrics.js";
+import { CHROME, THEME_BORDER_WIDTHS, gripMetrics, placeFocusMark } from "./chrome-metrics.js";
 import { activeTab, appendTab, cardTextSize, noticeTargetIn, removeTab, settleActiveTab, tabDescription, tabsOf } from "./card-data.js";
-import { fitHead } from "./head-fit.js";
+import { fitHead, minimumCardWidth } from "./head-fit.js";
 import { hasPlugin, isPlace, plugin, plugins } from "./registry.js";
 import { sectionSurfaceShown } from "./section-surfaces.js";
 import { clearSet, drawSet, restoreSidebarChoices, sidebarChoices } from "./sidebar-sections.js";
@@ -1553,23 +1553,52 @@ function centreTab(strip, activeId) {
 //         tab-grab-w (docs/spec/example-model.md#card-tabs)
 const PEEK = parseFloat(CHROME["tab-peek-w"]), MIN_TAB = parseFloat(CHROME["tab-min-w"]), GRAB = parseFloat(CHROME["tab-grab-w"]);
 
+/**
+ * The inputs of fitHead for a chrome row from the declared chrome metrics and the widths that layout measured. The stylesheet sets the row's
+ * padding and gap, the width of ⋯ and the width of the leading button from the metrics card-head-pad, card-head-gap, card-button and
+ * card-tabs-gap, so the fold reads those values from the declaration: a computed style in a runtime without layout gives "auto" and
+ * "normal", which are not lengths. measured holds width (the row), toolsWidth (the tool row), keptWidths (the rects of the kept tools) and
+ * tabWidths (the rects of the tabs). A metric that is not a length is refused by name.
+ */
+export function chromeEdges(metrics, measured) {
+  const length = (name) => {
+    const value = parseFloat(metrics[name]);
+    if (!Number.isFinite(value)) throw new Error(`chrome metric ${name} is not a length: ${JSON.stringify(metrics[name])}`);
+    return value;
+  };
+  const gap = length("card-head-gap");
+  const pad = length("card-head-pad");
+  return {
+    width: measured.width,
+    paddingLeft: pad,
+    paddingRight: pad,
+    gap,
+    lead: length("card-button"),
+    toolsWidth: measured.toolsWidth,
+    moreWidth: length("card-button"),
+    keptWidth: measured.keptWidths.reduce((sum, width) => sum + width + gap, 0),
+    tabWidths: measured.tabWidths,
+    tabGap: length("card-tabs-gap"),
+  };
+}
+
+/** The inputs of fitHead for the chrome row of a card: the declared metrics and the rects of its tool row and tabs. */
+export function chromeFitEdges(chrome, strip) {
+  const acts = chrome.querySelector(".chrome__acts");
+  return chromeEdges(CHROME, {
+    width: chrome.clientWidth,
+    toolsWidth: acts.getBoundingClientRect().width,
+    keptWidths: keptTools(acts).map((b) => b.getBoundingClientRect().width),
+    tabWidths: [...strip.querySelectorAll(".tab")].map((tab) => tab.getBoundingClientRect().width),
+  });
+}
+
 function fitChrome(chrome, strip) {
   if (!chrome.querySelector(".chrome__acts")) return;
   // To measure at every stage, it starts with all tabs and the tool row shown.
   chrome.dataset.fit = "strip";
   chrome.dataset.tools = "bar";
-  // The head starts with ≡, or with the space app button in a fullscreen card, so it is fitted at a width reduced by the width
-  // of that button.
-  const apps = chrome.querySelector(".chrome__apps");
-  const lead = parseFloat(getComputedStyle(chrome.closest(".card")?.dataset.fullscreen === "true" && apps
-    ? apps : chrome.querySelector(".chrome__ham")).width);
-  foldHead(chrome, {
-    lead,
-    tabWidths: [...strip.querySelectorAll(".tab")].map((tab) => tab.getBoundingClientRect().width),
-    // The gap between tabs is a value that the tab list holds.
-    // default: the computed value normal of columnGap is not a number and is 0 in flex.
-    tabGap: parseFloat(getComputedStyle(strip).columnGap) || 0,
-  });
+  foldHead(chrome, chromeFitEdges(chrome, strip));
 }
 
 /**
@@ -1584,35 +1613,29 @@ function fitGroupHead(head) {
   head.dataset.measure = "";
   const name = head.querySelector(".group__name").getBoundingClientRect().width;
   delete head.dataset.measure;
+  const acts = head.querySelector(".chrome__acts");
+  const edges = chromeEdges(CHROME, {
+    width: head.clientWidth,
+    toolsWidth: acts.getBoundingClientRect().width,
+    keptWidths: keptTools(acts).map((b) => b.getBoundingClientRect().width),
+    tabWidths: [],
+  });
   // The icon of an activity stands before the name, so the name takes its width and the gap of the header with it.
   const icon = head.querySelector(":scope > .activity");
-  // default: a column gap of normal parses as NaN, and normal is no gap in the flex row of a header.
-  const lead = icon ? icon.getBoundingClientRect().width + (parseFloat(getComputedStyle(head).columnGap) || 0) : 0;
-  foldHead(head, { lead: 0, tabWidths: [lead + name], tabGap: 0 });
+  const lead = icon ? icon.getBoundingClientRect().width + edges.gap : 0;
+  // The padding of the header includes the theme border width --bw, which the plane does not hold; until the active theme's shape is
+  // read here, this read stays on computed style (docs/spec/groups.md#headers).
+  const style = getComputedStyle(head);
+  foldHead(head, { ...edges, lead: 0, tabWidths: [lead + name], tabGap: 0, paddingLeft: parseFloat(style.paddingLeft), paddingRight: parseFloat(style.paddingRight) });
 }
 
 /**
- * Writes the stage of fitHead to the head row whose leading button is lead wide and whose tabs are tabWidths wide, tabGap apart. The side
- * margins of the head, the gap between the elements inside it and the width of ⋯ are decided by the stylesheet, so they are measured: if
- * they were written here, they would diverge from the stylesheet, and the width at which the header folds would shift by that difference.
+ * Writes the stage of fitHead to the head row. The edges are the inputs of fitHead from chromeEdges, which holds the declared metrics and
+ * the measured rects; the side margins and the gaps are the declared values, so they cannot diverge from the stylesheet.
  */
-function foldHead(row, { lead, tabWidths, tabGap }) {
-  const acts = row.querySelector(".chrome__acts");
-  const head = getComputedStyle(row);
-  // default: the computed value normal of columnGap is not a number and is 0 in flex.
-  const gap = parseFloat(head.columnGap) || 0;
-  // The head keeps the leader mark and the fullscreen toggle beside ⋯ in the menu stage, so the menu stage needs the room of each; the
-  // stage all folds them into the menu too (docs/spec/groups.md#headers, docs/spec/example-model.md#card-tabs).
-  const mark = leaderMark(acts);
-  const kept = keptTools(acts);
-  const { fit, tools } = fitHead({
-    width: row.clientWidth, paddingLeft: parseFloat(head.paddingLeft), paddingRight: parseFloat(head.paddingRight), lead, gap,
-    toolsWidth: acts.getBoundingClientRect().width,
-    // ⋯ is not drawn in the bar stage, so the declared width is read and not the rect.
-    moreWidth: parseFloat(getComputedStyle(row.querySelector(".chrome__more")).width),
-    keptWidth: kept.reduce((sum, b) => sum + b.getBoundingClientRect().width + gap, 0),
-    tabWidths, tabGap, peek: PEEK, minTab: MIN_TAB, grab: GRAB,
-  });
+function foldHead(row, edges) {
+  const mark = leaderMark(row.querySelector(".chrome__acts"));
+  const { fit, tools } = fitHead({ ...edges, peek: PEEK, minTab: MIN_TAB, grab: GRAB });
   row.dataset.fit = fit;
   row.dataset.tools = tools;
   if (mark && tools === "menu") row.dataset.mark = "leader";
@@ -1898,7 +1921,8 @@ function build(kept) {
   restoreSidebarChoices(Object.hasOwn(kept, "sidebars") ? kept.sidebars : {});
   windowSidebars = restored;
   const half = halfGap();
-  grid = new Soksak(kept.state, { gap: half * 2 });
+  // The smallest drawn card keeps the grab width of its active tab in its head (docs/spec/groups.md#minimum-size).
+  grid = new Soksak(kept.state, { gap: half * 2, minSize: minimumCardWidth(CHROME, THEME_BORDER_WIDTHS) });
   tree = readGroupTree(kept, treeOptions(), grid);
   focusOn(kept.focusedId);
   view = new SoksakView(plane, grid, {

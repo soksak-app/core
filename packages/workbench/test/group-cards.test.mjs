@@ -8,6 +8,8 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { JSDOM } from "jsdom";
 import { pageMemorySaver } from "./support/memory-saver.mjs";
+import { CHROME, THEME_BORDER_WIDTHS } from "../chrome-metrics.js";
+import { minimumCardWidth } from "../head-fit.js";
 
 const markup = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const dom = new JSDOM(markup, { url: "http://localhost/", pretendToBeVisual: true });
@@ -352,10 +354,6 @@ test("the layout of the window snapshot gives each card and group card the frame
 
 // JSDOM has no stylesheet, so a test of the header fit gives a head the padding and the gap of card-head-pad and card-head-gap and gives ≡
 // and ⋯ the width of card-button, as app.css does.
-function styleHead(row) {
-  Object.assign(row.style, { paddingLeft: "4px", paddingRight: "4px", columnGap: "4px" });
-  for (const button of row.querySelectorAll(".chrome__ham, .chrome__more")) button.style.width = "20px";
-}
 
 test("the leader keeps its leader mark in a head too narrow for its tools, and its tool menu does not hold it", { timeout: 5000 }, async () => {
   arrange();
@@ -363,7 +361,6 @@ test("the leader keeps its leader mark in a head too narrow for its tools, and i
   for (const id of ["card-1", "card-2"]) {
     const chrome = cardElement(id).querySelector(".chrome");
     Object.defineProperty(chrome, "clientWidth", { value: 120, configurable: true });
-    styleHead(chrome);
     const acts = chrome.querySelector(".chrome__acts");
     acts.getBoundingClientRect = () => ({ x: 0, y: 0, width: 200, height: 24, top: 0, left: 0, right: 200, bottom: 24 });
   }
@@ -396,7 +393,6 @@ test("a group header too narrow for its buttons folds them into its tool menu, w
   Object.defineProperty(name, "scrollWidth", { value: 1000, configurable: true });
   name.getBoundingClientRect = () => ({ x: 0, y: 0, width: head.dataset.measure === undefined ? 1000 : 40, height: 20 });
   Object.defineProperty(head, "clientWidth", { value: 400, configurable: true });
-  styleHead(head);
   head.querySelector(".chrome__acts").getBoundingClientRect = () => ({ x: 0, y: 0, width: 200, height: 24, top: 0, left: 0, right: 200, bottom: 24 });
   plane.settle();
   assert.equal(head.dataset.tools, "bar", "a group header with room for its name and its buttons shows its buttons in one row");
@@ -429,7 +425,6 @@ test("a narrow head keeps the fullscreen toggle beside its tool menu, and the me
   arrange();
   const chrome = cardElement("card-3").querySelector(".chrome");
   Object.defineProperty(chrome, "clientWidth", { value: 120, configurable: true });
-  styleHead(chrome);
   chrome.querySelector(".chrome__acts").getBoundingClientRect = () => ({ x: 0, y: 0, width: 200, height: 24, top: 0, left: 0, right: 200, bottom: 24 });
   plane.settle();
   assert.equal(chrome.dataset.tools, "menu", "the head of card-3 is not folded");
@@ -444,9 +439,11 @@ test("a narrow head keeps the fullscreen toggle beside its tool menu, and the me
 test("a head at the minimum width of a card keeps a part of its tab and folds the fullscreen toggle into its tool menu", { timeout: 5000 }, async () => {
   arrange();
   const chrome = cardElement("card-3").querySelector(".chrome");
-  // JSDOM has no layout engine: the head is the minimum card width 96 less its two borders, its tab is 120 wide and each tool is 20 wide.
-  Object.defineProperty(chrome, "clientWidth", { value: 94, configurable: true });
-  styleHead(chrome);
+  // The layout draws a card at least the derived minimum (docs/spec/groups.md#minimum-size), so the layout minimum is checked first. JSDOM
+  // has no layout engine: the head of the narrowest card is the minimum less both borders at the widest theme border, and its tab is 120 wide.
+  const minimum = minimumCardWidth(CHROME, THEME_BORDER_WIDTHS);
+  assert.equal(plane.currentGrid().minSize, minimum, "the layout draws a card at least the width that keeps the grab width of the active tab");
+  Object.defineProperty(chrome, "clientWidth", { value: minimum - 2 * Math.max(...THEME_BORDER_WIDTHS), configurable: true });
   const rect = (width) => () => ({ x: 0, y: 0, width, height: 24, top: 0, left: 0, right: width, bottom: 24 });
   chrome.querySelector(".chrome__acts").getBoundingClientRect = rect(200);
   for (const tab of chrome.querySelectorAll(".tab")) tab.getBoundingClientRect = rect(120);

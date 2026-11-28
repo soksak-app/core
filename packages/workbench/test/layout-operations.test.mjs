@@ -306,7 +306,7 @@ test("a refused core.layout.open fails with its error and leaves the layout", { 
     { share: 0.03, node: { card: "b", tabs: [view("tab-aaaaa2", PLAIN)] } },
   ] }, "a");
   const narrow = layout();
-  await refuses(run("core.layout.open", { card: "b", side: "right", plugin: SESSION }), "card b cannot split toward right: card b would be 24x1200, below its minimum 96x96");
+  await refuses(run("core.layout.open", { card: "b", side: "right", plugin: SESSION }), "card b cannot split toward right: card b would be 24x1200, below its minimum 112x112");
   assert.deepEqual(layout(), narrow);
   // A card of a fullscreen arrangement does not change the layout.
   plane.toggleCardFullscreen("a");
@@ -470,7 +470,7 @@ test("a refused split of a card leaves the number of the next tab name unchanged
     { share: 0.03, node: { card: "b", tabs: [view("tab-aaaaa2", PLAIN)] } },
   ] }, "a");
   const before = layout();
-  assert.throws(() => plane.splitCard("b", "right", SESSION), { message: "card b cannot split toward right: card b would be 24x1200, below its minimum 96x96" });
+  assert.throws(() => plane.splitCard("b", "right", SESSION), { message: "card b cannot split toward right: card b would be 24x1200, below its minimum 112x112" });
   assert.deepEqual(layout(), before);
   const { tab } = await run("core.layout.open", { card: "a", plugin: SESSION });
   assert.equal(cardNode(layout().root, "a").tabs.find((item) => item.tab === tab).title, "탭 1");
@@ -651,7 +651,7 @@ test("core.layout.plan of a count answers the most even grid of feasible cards a
   const plan = await run("core.layout.plan", { count: 10, plugin: SESSION });
   assert.deepEqual(layout(), before);
   assert.deepEqual([plan.feasible, plan.reason, plan.needed, plan.proposal], [true, null, null, null]);
-  assert.deepEqual([plan.plane, plan.minimum], [{ width: 1600, height: 1200 }, { width: 96, height: 96 }]);
+  assert.deepEqual([plan.plane, plan.minimum], [{ width: 1600, height: 1200 }, { width: 112, height: 112 }]);
   // Of the grids of 1 to 10 rows, three rows of 4, 3 and 3 cards are nearest to a square in a plane of 1600 × 1200.
   assert.deepEqual(rowSizes(plan.cards), [4, 3, 3]);
   assert.deepEqual(planned(plan.cards), [["main", [null, "tab-aaaaa1"]], ...Array.from({ length: 9 }, () => [null, [null]])]);
@@ -693,10 +693,10 @@ test("a plan below the minimum states the card, the plane it needs and the neare
   const tree = { direction: "row", children: terminals(30) };
   const plan = await run("core.layout.plan", { tree });
   assert.equal(plan.feasible, false);
-  // 30 cards of 96 points and 29 corridors of 12 points need 3228 points across.
-  assert.equal(plan.reason, "card 1 of the tree would be 42 × 1200 points, below the minimum 96 × 96 points; " +
-    "the tree needs a plane of 3228 × 96 points and the plane is 1600 × 1200 points");
-  assert.deepEqual(plan.needed, { width: 3228, height: 96 });
+  // 30 cards of 112 points and 29 corridors of 12 points need 3708 points across.
+  assert.equal(plan.reason, "card 1 of the tree would be 42 × 1200 points, below the minimum 112 × 112 points; " +
+    "the tree needs a plane of 3708 × 112 points and the plane is 1600 × 1200 points");
+  assert.deepEqual(plan.needed, { width: 3708, height: 112 });
   assert.deepEqual(rowSizes(plan.proposal.cards), [6, 6, 6, 6, 6]);
   assert.deepEqual(planned(plan.proposal.cards), planned(plan.cards));
   await refuses(run("core.layout.apply", { tree }), plan.reason);

@@ -6,6 +6,9 @@ import declaration from "./workbench.json" with { type: "json" };
 /** The chrome metrics of workbench.json: a custom property name without the leading dashes and its CSS value. */
 export const CHROME = declaration.chrome;
 
+/** The card border widths of every declared theme, in points, so a minimum that holds for every theme takes the widest of them. */
+export const THEME_BORDER_WIDTHS = declaration.themes.map((theme) => parseFloat(theme.shape.bw));
+
 /** The rule of background.js, which runs in every web document and reads no module, so a test holds that script to this value. */
 export const backgroundBlurRule = `:root { filter: blur(${CHROME["scrim-blur"]}) !important }`;
 

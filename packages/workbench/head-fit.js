@@ -27,3 +27,23 @@ export function fitHead(head) {
   if (withMore >= Math.min(widest, head.grab)) return { fit: "one", tools: "all" };
   return { fit: "ham", tools: "all" };
 }
+
+/**
+ * The smallest width of a content card whose active tab keeps the grab width of its title in the menu stage, which is the rule of
+ * docs/spec/groups.md#minimum-size: the two card borders, the two head paddings, the leading button, the gap after it, the gap before ⋯,
+ * ⋯ and the title grab width (tab-grab-w). fitHead keeps the title when inner - moreWidth - gap reaches grab, and inner is the width
+ * less the paddings and lead + gap, so the sum below is the width at which the fold keeps that title. borders are the border widths of
+ * the themes, and the widest one is taken so the minimum holds for every theme. Each metric is a length of the declaration.
+ */
+export function minimumCardWidth(metrics, borders) {
+  const length = (name) => {
+    const value = parseFloat(metrics[name]);
+    if (!Number.isFinite(value)) throw new Error(`chrome metric ${name} is not a length: ${JSON.stringify(metrics[name])}`);
+    return value;
+  };
+  if (borders.length === 0 || borders.some((width) => !Number.isFinite(width))) throw new Error("theme border widths must be lengths");
+  const border = Math.max(...borders);
+  const button = length("card-button"), gap = length("card-head-gap"), pad = length("card-head-pad");
+  return 2 * border + 2 * pad + button + gap + gap + button + length("tab-grab-w");
+}
+
