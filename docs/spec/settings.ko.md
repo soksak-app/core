@@ -101,6 +101,7 @@
 
 `core.settings-tab.find {query}`는 설정과 플러그인을 찾는다. 검색어는 앞뒤 공백을 뺀다. 대소문자를 구분하지 않고 부분 문자열로 맞춘다.
 
+- 핵심 페이지의 설정 행은 페이지의 유일한 선언인 `settingsPages` 섹션의 item이다. 각 item은 라벨, 설명, 묶음 이름으로서의 섹션 라벨, 키(키가 없는 item은 명령)를 가진 행이다. 행의 두 번째 목록은 없으므로, 검색 결과는 페이지가 그리는 라벨을 보인다.
 - 설정은 라벨, 설명, 묶음 이름, 키로 맞춘다. 핵심 설정의 키는 [값](#값) 표의 이름이다. 진단 switch는 값 표에 키가 없으므로 검색에서의 키는 명령 `core.settings.debug`다. 플러그인 설정은 라벨, 설명, 묶음, 플러그인 이름으로 맞춘다.
 - 설치된 플러그인은 이름, id, 설명, 분류 이름으로 맞춘다.
 - 설치되지 않은 카탈로그 플러그인은 이름, id, 설명으로 맞춘다. 이 플러그인은 목록에 나열하지 않고 개수로만 센다.
@@ -404,7 +405,7 @@ host가 없는 browser 애플리케이션에서는 페이지가 불러온 플러
 
 ## 선언
 
-설정 페이지는 JSON 선언이다. 핵심 페이지는 `packages/workbench/workbench.json`의 `settingsPages` 배열에, 플러그인 페이지는 `plugin.json`의 `settings`에 선언한다. 핵심의 메뉴 그룹은 같은 파일의 `settingsMenu` 배열에 순서대로 둔다: `[{ "id", "label", "pages" }]`이며, `pages`는 그 그룹이 보이는 `settingsPages`의 페이지 id를 나열한다. 핵심 선언 검사가 두 배열을 검증하며, 플러그인 리더는 읽지 않는다. `settings`는 페이지의 배열이다. 페이지의 형식은 다음과 같다.
+설정 페이지는 JSON 선언이다. 핵심 페이지는 `packages/workbench/workbench.json`의 `settingsPages` 배열에, 플러그인 페이지는 `plugin.json`의 `settings`에 선언한다. 파일의 다른 member는 핵심 페이지의 묶음이나 행을 선언하지 않는다. `rows` member가 `groups`를 가진 선언은 `workbench.json: rows.groups is not read; the core pages are declared in settingsPages`로 거부한다. 핵심의 메뉴 그룹은 같은 파일의 `settingsMenu` 배열에 순서대로 둔다: `[{ "id", "label", "pages" }]`이며, `pages`는 그 그룹이 보이는 `settingsPages`의 페이지 id를 나열한다. 핵심 선언 검사가 두 배열을 검증하며, 플러그인 리더는 읽지 않는다. `settings`는 페이지의 배열이다. 페이지의 형식은 다음과 같다.
 
 - 페이지: `{ "id", "label", "description", "scope"?, "sections" }`. `scope`가 `"global"`이면 페이지는 프로젝트가 아니라 컴퓨터의 것이며 `전역 전용` 배지를 보인다.
 

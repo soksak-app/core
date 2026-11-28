@@ -100,6 +100,7 @@ Every control of a setting follows one rule, in the tab and in the window chrome
 
 `core.settings-tab.find {query}` searches the settings and the plugins. The query is trimmed of leading and trailing spaces. A match is a case-insensitive substring.
 
+- The setting rows of the core pages are the items of the sections of `settingsPages`, the one declaration of the pages: each item is a row with its label, its description, the label of its section as its group name, and its key, or its command for an item without a key. No second list of rows exists, so a search result names the label that the page draws.
 - A setting matches by its label, its description, its group name and its key. The key of a core setting is its name in the [values](#values) table. The diagnostic switch has no key in the values table, so its key in the search is its command, `core.settings.debug`. A plugin setting matches by its label, description, group and plugin name.
 - An installed plugin matches by its name, its id, its description and its category name.
 - A catalog plugin that is not installed matches by its name, its id and its description. It is counted, not listed.
@@ -403,7 +404,7 @@ Without a host, as in the browser application, the page has only the loaded plug
 
 ## Declarations
 
-A settings page is a JSON declaration. Core pages are the `settingsPages` array of `packages/workbench/workbench.json`, and plugin pages are in `plugin.json` under `settings`, an array of pages. The menu groups of the core are the `settingsMenu` array of the same file, in order: `[{ "id", "label", "pages" }]`, where `pages` lists the ids of the pages of `settingsPages` that the group shows. The core declaration check validates both arrays; the plugin reader does not read them. A page has this form:
+A settings page is a JSON declaration. Core pages are the `settingsPages` array of `packages/workbench/workbench.json`, and no other member of the file declares their groups or rows: a declaration whose `rows` member holds `groups` is refused with `workbench.json: rows.groups is not read; the core pages are declared in settingsPages`. Plugin pages are in `plugin.json` under `settings`, an array of pages. The menu groups of the core are the `settingsMenu` array of the same file, in order: `[{ "id", "label", "pages" }]`, where `pages` lists the ids of the pages of `settingsPages` that the group shows. The core declaration check validates both arrays; the plugin reader does not read them. A page has this form:
 
 - page: `{ "id", "label", "description", "scope"?, "sections" }`. `scope` is `"global"` when the page belongs to the computer and not to a project; the page then shows the badge `전역 전용`.
 
