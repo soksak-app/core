@@ -36,7 +36,7 @@
       "build": { "command": "go", "args": ["test", "-c", "-o", "../../../../build/language-tests/go-sok-registry.test", "."], "timeoutMs": 300000 },
       "expectedTests": 14,
       "implementationFiles": ["packages/sok/go/src/registry.go"],
-      "testFiles": ["packages/sok/go/tests/registry_test.go", "packages/sok/go/tests/registry_index_fields_test.go"],
+      "testFiles": ["packages/sok/go/tests/registry_test.go"],
       "dependencyFiles": ["packages/sok/go/go.mod", "go.work"],
       "buildFlags": ["go test -c", "go tool test2json"]
     },
