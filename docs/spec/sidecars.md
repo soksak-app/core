@@ -194,8 +194,9 @@ A sidecar with `grant: true` replies to a grant request only with the operations
 | the folder cannot be read for a reason other than its absence, such as a permission error | host | `plugin <id> grant <key>: <path> cannot be read: <error text>` |
 | the real path of the folder is the filesystem root or the home folder, or it is the configuration directory or lies inside it (the plugin data folders lie inside it); a folder inside the home folder is grantable | host | `plugin <id> grant <key>: <path> is not grantable` |
 | the real path of the folder is not valid UTF-8 | host | `plugin <id> grant <key>: the real path is not UTF-8` |
-| the surface of the request has no committed project | host, for a grant request | `mounted surface <surface> has no committed project` |
+| the surface of the request has no committed project | host, for a request from a view | `mounted surface <surface> has no committed project` |
 | the surface of the request has no plugin | host, for a grant request | `mounted surface <surface> has no plugin` |
+| the view source of the request is not current: its surface has no view at the generation of the request, because the surface is closed or the generation is retired | host, for a request from a view | `view source <surface> generation <generation> is retired` |
 | the operation writes, creates, watches, or keeps state | sidecar, for a grant request | `grant request refuses operation <operation>` |
 | the file of a `readBytes` or `writeBytes` request is larger than 32 MiB | sidecar | `file is <size> bytes, above the 33554432-byte limit: <path>` |
 | a path leaves the folder, through `..` or a symlink whose target lies outside it | sidecar | `path "<path>" leaves the root` |

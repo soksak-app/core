@@ -10,6 +10,7 @@
 - F1408: The button variant test sets its window to 1200 by 3200 points, so the pixels it reads are the buttons of the page; the danger button draws the edge of the design already.
 - F1412: The settings tests `settings-menu`, `settings-nav-group`, `settings-tab-layout` and `title-bar-chip` import the page modules after they select the start case, so the page loads with the host and its start matches `settings-start`.
 - F1404-1-1: The project home test selects its own page-wire case `project-home`, recorded through PAGE_WIRE_RECORD, and flushes its page log before its wire finishes; the recorder reads the folder reply from `folder-probe`.
+- F1385-5: A sidecar request from a view whose surface is closed is refused with `view source <surface> generation <generation> is retired` in the Go host, the text of the Rust host and the spec refusal table.
 - F1290-3-2: The changelogs hold each entry line once under its date; 11 repeated lines are removed in each language.
 - F1298-3: The wailsv3 diagnostics failure is closed by its children F1298-3-1 (main-thread step deadline), F1298-3-2 (view record wait before a reload) and F1298-3-3 (contract case).
 - F1404-1-5: The page-wire case `background-session-race-subscription` records the cleanup's surfaceFocus null, and the race test flushes the page log before its wire finishes. The recorder takes the surfaceFocus reply from `keyboard-dialog.json`.

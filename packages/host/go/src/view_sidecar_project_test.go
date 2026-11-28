@@ -121,3 +121,13 @@ func TestMountedSidecarLeaseRefusesAViewWithNoCommittedProjectWithTheCommittedPr
 		t.Fatalf("error = %v, want %q", err, want)
 	}
 }
+
+// contract: sidecars.view-send.closed-source-is-retired
+func TestViewSidecarSendRefusesASurfaceWithNoViewWithTheRetiredSourceText(t *testing.T) {
+	s, _, _ := newLifecycleSurfacesWithStart(t, nullOriginStart())
+	err := s.sendViewSidecar(context.Background(), ViewSidecarSendRequest{Source: "not-mounted-surface", Generation: 1, Sidecar: "fixture-sidecar", Surface: "not-mounted-surface", Body: json.RawMessage(`{"operation":"open"}`)})
+	want := "view source not-mounted-surface generation 1 is retired"
+	if err == nil || err.Error() != want {
+		t.Fatalf("error = %v, want %q", err, want)
+	}
+}

@@ -96,3 +96,17 @@ fn canceled_background_ticket_unregisters_without_invalidating_other_calls() {
     drop(keep);
     assert_eq!(origins.pending_background_calls(), 0);
 }
+
+// contract: sidecars.view-send.closed-source-is-retired
+#[test]
+fn a_lease_of_a_surface_with_no_view_is_refused_with_the_retired_source_text() {
+    let origins = ViewSourceOrigins::default();
+    let error = origins
+        .lease_current("not-mounted-surface", 1)
+        .err()
+        .expect("a lease of a surface with no view is refused");
+    assert_eq!(
+        error,
+        "view source not-mounted-surface generation 1 is retired"
+    );
+}

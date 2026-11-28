@@ -857,13 +857,13 @@ type mountedSidecarLease struct {
 
 func (s *Surfaces) mountedSidecarLease(ctx context.Context, surface string, expected uint64) (*mountedSidecarLease, error) {
 	if expected == 0 || expected > maxSourceGeneration {
-		return nil, errors.New("surface-closed")
+		return nil, fmt.Errorf("view source %s generation %d is retired", surface, expected)
 	}
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
 	if s.documents == nil {
-		return nil, errors.New("surface-closed")
+		return nil, fmt.Errorf("view source %s generation %d is retired", surface, expected)
 	}
 	origins := s.sourceOriginState()
 	origins.mu.Lock()
@@ -872,10 +872,10 @@ func (s *Surfaces) mountedSidecarLease(ctx context.Context, surface string, expe
 	defer s.documents.mu.Unlock()
 	channel, ok := s.documents.views[surface]
 	if !ok {
-		return nil, errors.New("surface-closed")
+		return nil, fmt.Errorf("view source %s generation %d is retired", surface, expected)
 	}
 	if origins.views[surface] != channel.generation || expected != channel.generation {
-		return nil, errors.New("surface-closed")
+		return nil, fmt.Errorf("view source %s generation %d is retired", surface, expected)
 	}
 	if !channel.projectBound {
 		return nil, fmt.Errorf("mounted surface %s has no committed project", surface)
@@ -897,7 +897,7 @@ func (lease *mountedSidecarLease) admit() (func(), error) {
 	if !ok || lease.origins.views[lease.surface] != lease.generation || channel.generation != lease.generation ||
 		!channel.projectBound || channel.projectRoot != lease.root {
 		unlock()
-		return nil, errors.New("surface-closed")
+		return nil, fmt.Errorf("view source %s generation %d is retired", lease.surface, lease.generation)
 	}
 	return unlock, nil
 }
