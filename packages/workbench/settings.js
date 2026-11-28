@@ -51,6 +51,7 @@ export const FONTS = declaration.fonts;
    one boundary line. */
 export const THEMES = declaration.themes;
 
+/* The palette modes, dark and light, of each theme. The choices of the setting mode are CHOICES.mode, which adds system (docs/spec/settings.md#pages). */
 export const MODES = declaration.modes;
 
 /* The theme of the defaults. Its shape gives the defaults of the four shape settings. */
@@ -705,11 +706,15 @@ export function systemAppearanceState() {
   return { mode: systemAppearance };
 }
 
-/** The mode that the page shows: the stored mode, or the reported appearance when the stored mode is system. */
-export function effectiveMode() {
-  if (settings.mode !== "system") return settings.mode;
-  return systemAppearanceState().mode;
+/** The palette mode, dark or light, of a mode choice: the choice itself, or the reported appearance for the choice system. */
+export function schemeOf(mode) {
+  if (mode === "system") return systemAppearanceState().mode;
+  if (!MODES.includes(mode)) throw new Error(`unknown mode: ${mode}`);
+  return mode;
 }
+
+/** The mode that the page shows: the palette mode of the stored mode. */
+export const effectiveMode = () => schemeOf(settings.mode);
 
 /** Reads the appearance of the system and follows each published value while the stored mode is system. */
 async function connectAppearance() {
@@ -794,7 +799,7 @@ export const themeName = () => settings.theme;
 const GROUP_FILL_FADE = Number(CHROME["group-fill-fade"]);
 
 /** The colors of a group card whose members stand on level in the current theme, mode and gap (groupLook of group-look.js). */
-export const currentGroupLook = (level) => groupLook(themeOf(settings.theme)[settings.mode], level,
+export const currentGroupLook = (level) => groupLook(themeOf(settings.theme)[effectiveMode()], level,
   { seam: settings.gap === 0, fade: GROUP_FILL_FADE });
 export const modeName = () => settings.mode;
 

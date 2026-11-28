@@ -1,7 +1,7 @@
 // The renderer of a declared settings page (docs/spec/settings.md#declarations). A page draws its sections in declaration order, each
 // with its boundary label and description, and each item with the component of the component set that the item names
 // (docs/spec/settings.md#controls). The page has no markup of its own: every element comes from a component (settings-components.js).
-import { THEMES, missingPluginValue, pluginsOfCategory } from "./settings.js";
+import { THEMES, missingPluginValue, pluginsOfCategory, schemeOf } from "./settings.js";
 import declaration from "./workbench.json" with { type: "json" };
 import * as set from "./settings-components.js";
 import { badge, button, editable, row, scopeMarks } from "./settings-controls.js";
@@ -242,7 +242,7 @@ const COMPONENTS = {
     return { rows: [list] };
   },
   Folder: (item, disabled) => ({ control: folderControl(item.key, disabled, item.command) }),
-  Theme: (item, disabled) => ({ control: set.theme({ themes: THEMES, now: shownValue("theme"), mode: shownValue("mode"), disabled, scope: writeScope() }), wide: true }),
+  Theme: (item, disabled) => ({ control: set.theme({ themes: THEMES, now: shownValue("theme"), mode: schemeOf(shownValue("mode")), disabled, scope: writeScope() }), wide: true }),
   Button: (item) => ({
     control: set.button({ label: item.label, variant: item.variant ?? "secondary", size: item.size ?? "md", icon: item.icon ?? null,
       iconOnly: item.icon !== undefined && item.iconOnly === true, disabled: item.disabled === true, command: item.command }),

@@ -12,7 +12,40 @@
       "example": {
         "scheme": "light",
         "tokens": {
-          "--bg": "#eef0f4"
+          "--bg": "#ffffff",
+          "--card": "#f6f7f8",
+          "--fg": "#1a1b23",
+          "--muted": "#636574",
+          "--edge": "#c4c6cf",
+          "--rule": "#e0e0e6",
+          "--rail": "#4a50d0",
+          "--acc-fg": "#ffffff",
+          "--focus": "#c06a1f",
+          "--no": "#c62828",
+          "--fail": "#c62c93",
+          "--ok": "#17784c",
+          "--warn": "#9e5000",
+          "--bg4": "#ebebf0",
+          "--line2": "#c4c6cf",
+          "--bg0": "#dddee4",
+          "--bg1": "#fefefe",
+          "--bg2": "#f6f7f8",
+          "--line": "#e0e0e6",
+          "--fg2": "#494c5a",
+          "--fg3": "#636574",
+          "--acc-soft": "#4a50d02b",
+          "--r": "10px",
+          "--half-gap": "6px",
+          "--bw": "1px",
+          "--font": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--font-mono": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--set-preview-font": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--order-badge-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--sidebar-head-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--sidebar-section-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--bar-tab-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--card-tab-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--size": "13px"
         }
       },
       "source": "page"
@@ -22,7 +55,40 @@
       "example": {
         "scheme": "dark",
         "tokens": {
-          "--bg": "#111"
+          "--bg": "#0e0f15",
+          "--card": "#171923",
+          "--fg": "#ececef",
+          "--muted": "#888a96",
+          "--edge": "#33364d",
+          "--rule": "#232534",
+          "--rail": "#7b82ff",
+          "--acc-fg": "#ffffff",
+          "--focus": "#ffb36b",
+          "--no": "#ff6b6b",
+          "--fail": "#ff7cd3",
+          "--ok": "#4cc38a",
+          "--warn": "#f0a33a",
+          "--bg4": "#212331",
+          "--line2": "#33364d",
+          "--bg0": "#0b0b0f",
+          "--bg1": "#12141c",
+          "--bg2": "#171923",
+          "--line": "#232534",
+          "--fg2": "#afb1bb",
+          "--fg3": "#888a96",
+          "--acc-soft": "#7b82ff2b",
+          "--r": "10px",
+          "--half-gap": "6px",
+          "--bw": "1px",
+          "--font": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--font-mono": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--set-preview-font": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--order-badge-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--sidebar-head-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--sidebar-section-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--bar-tab-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--card-tab-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--size": "13px"
         }
       },
       "source": "page"
@@ -32,82 +98,56 @@
       "example": {
         "scheme": "dark",
         "tokens": {
-          "--bg": "#111"
+          "--bg": "#0e0f15",
+          "--card": "#171923",
+          "--fg": "#ececef",
+          "--muted": "#888a96",
+          "--edge": "#33364d",
+          "--rule": "#232534",
+          "--rail": "#7b82ff",
+          "--acc-fg": "#ffffff",
+          "--focus": "#ffb36b",
+          "--no": "#ff6b6b",
+          "--fail": "#ff7cd3",
+          "--ok": "#4cc38a",
+          "--warn": "#f0a33a",
+          "--bg4": "#212331",
+          "--line2": "#33364d",
+          "--bg0": "#0b0b0f",
+          "--bg1": "#12141c",
+          "--bg2": "#171923",
+          "--line": "#232534",
+          "--fg2": "#afb1bb",
+          "--fg3": "#888a96",
+          "--acc-soft": "#7b82ff2b",
+          "--r": "10px",
+          "--half-gap": "6px",
+          "--bw": "1px",
+          "--font": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--font-mono": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--set-preview-font": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--order-badge-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--sidebar-head-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--sidebar-section-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--bar-tab-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--card-tab-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--size": "13px"
         }
       },
       "source": "page"
     },
-    "cid-1": {
+    "generated-1": {
       "type": "string",
-      "example": "p7a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d.1",
+      "example": "p37bea443-414c-4c72-8472-fbb6bcc75e7c.1",
       "source": "page"
     },
-    "cid-2": {
+    "generated-2": {
       "type": "string",
-      "example": "p7a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d.2",
+      "example": "p37bea443-414c-4c72-8472-fbb6bcc75e7c.2",
       "source": "page"
     }
   },
   "steps": [
-    {"call": {"name": "appearance"}},
-    {"reply": {"result": {"mode": "light"}}},
-    {
-      "listen": {
-        "event": "page-reload"
-      }
-    },
-    {
-      "listen": {
-        "event": "surface-pressed"
-      }
-    },
-    {
-      "listen": {
-        "event": "menu-command"
-      }
-    },
-    {
-      "listen": {
-        "event": "memory-pressure"
-      }
-    },
-    {
-      "listen": {
-        "event": "document-state"
-      }
-    },
-    {
-      "listen": {
-        "event": "surface-input"
-      }
-    },
-    {
-      "listen": {
-        "event": "overlay-pick"
-      }
-    },
-    {
-      "call": {
-        "name": "appearance"
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "mode": "light"
-        }
-      }
-    },
-    {
-      "listen": {
-        "event": "appearance"
-      }
-    },
-    {
-      "listen": {
-        "event": "workspace-changed"
-      }
-    },
     {
       "call": {
         "name": "workspace",
@@ -172,6 +212,18 @@
     },
     {
       "call": {
+        "name": "appearance"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "mode": "light"
+        }
+      }
+    },
+    {
+      "call": {
         "name": "performance",
         "payload": {
           "action": "off"
@@ -203,11 +255,6 @@
         "result": null
       }
     },
-    {"call": {"name": "setTheme", "payload": {"scheme": "dark", "tokens": {"--bg": "#101117", "--card": "#191b24", "--fg": "#ececf5", "--muted": "#8f92a4", "--edge": "#2b2e3d", "--rule": "#22242f", "--rail": "#7b82ff", "--acc-fg": "#ffffff", "--acc-soft": "#7b82ff2b", "--bg1": "#12141c", "--fg2": "#afb1bb", "--fg3": "#888a96", "--focus": "#ffb36b", "--no": "#ff6b6b", "--fail": "#ff7cd3", "--bg4": "#212331", "--line2": "#33364c", "--ok": "#4cc38a", "--warn": "#f0a33a", "--r": "10px", "--half-gap": "6px", "--bw": "1px", "--font": "ui-monospace,SFMono-Regular,Menlo,monospace",
-          "--font-mono": "ui-monospace,SFMono-Regular,Menlo,monospace", "--size": "13px"}}}},
-    {"reply": {"result": null}},
-    {"call": {"name": "setMenuLanguage", "payload": "en"}},
-    {"reply": {"result": null}},
     {
       "call": {
         "name": "setTheme",
@@ -231,7 +278,7 @@
           "remove": []
         },
         "cids": [
-          "$cid-1"
+          "$generated-1"
         ]
       }
     },
@@ -335,8 +382,19 @@
           "remove": []
         },
         "cids": [
-          "$cid-2"
+          "$generated-2"
         ]
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "setTheme",
+        "payload": "$theme-3"
       }
     },
     {
@@ -406,17 +464,6 @@
           ],
           "open": []
         }
-      }
-    },
-    {
-      "call": {
-        "name": "setTheme",
-        "payload": "$theme-3"
-      }
-    },
-    {
-      "reply": {
-        "result": null
       }
     },
     {
