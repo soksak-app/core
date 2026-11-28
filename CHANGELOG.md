@@ -7,6 +7,7 @@
 - F1217-18-9-17-2: The body text of an error toast is drawn in fg, as the design's `.c-toast` draws its text.
 - F1217-18-9-5: The close mark of an error toast is tested by a pixel Red on the pre-change glyph: no fg2 pixel at rest.
 - F1403-7: The settings declarations state the choices of a core setting: the values its store accepts, with a declared label for each; `language` takes `auto` and the menu languages of `workbench.json`.
+- F1290-11-1-8: The space strip spaces its tabs by the design gap of 4px, from the declared `space-tabs-gap` in both hosts (settings-36 11.html, `.ptabs`).
 - F1414-2: The page-wire recorder answers the windowState call with the reply of `projects-close-window-kept.json`, so a recording passes that call.
 - F1422: Two guard tests cover the settings search by key and the memory delay that is disabled while memorySaver is off; both pass on the series head.
 - F1421-1: The mygo and web tests of the plugin categories expect the ten plugin categories of core in `core.plugin-categories`, as `docs/spec/plugins.md` states.
