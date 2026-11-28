@@ -25,13 +25,21 @@ export async function startSettingsTab(t, { setup = () => {}, connect = true, pr
   globalThis.addEventListener = dom.window.addEventListener.bind(dom.window);
   globalThis.PointerEvent = dom.window.PointerEvent;
   globalThis.MouseEvent = dom.window.MouseEvent;
-  if (t) t.after(() => dom.window.close());
 
   const memory = { common: {}, projects: [], refusals: 0 };
   // A start with a connected store is a real page start: the page reads the appearance of the system and then applies the theme and the
   // menu language (docs/spec/projects.md#shared-appearance). The host calls of the start are the case settings-start (docs/spec/cases/page-wire/README.md).
   const startWire = connect ? selectPageWire("settings-start") : null;
-  if (startWire && t) t.after(() => startWire.finish());
+  // The teardown awaits the log events of the page before the window closes and before the start case finishes, so a batch that the page
+  // sends at its end is matched inside the test (packages/workbench/page-log.js flushEvents).
+  if (t) {
+    t.after(async () => {
+      const { flushEvents } = await import("../../page-log.js");
+      await flushEvents();
+      dom.window.close();
+      if (startWire) startWire.finish();
+    });
+  }
   const settings = await import("../../settings.js");
   // setup may return the stored snapshot {common, projects} that the store holds at the start.
   Object.assign(memory, (await setup(settings)) ?? {});

@@ -59,6 +59,11 @@
         }
       },
       "source": "page"
+    },
+    "language-1": {
+      "type": "string",
+      "example": "ko",
+      "source": "page"
     }
   },
   "steps": [
@@ -101,7 +106,7 @@
     {
       "call": {
         "name": "setMenuLanguage",
-        "payload": "ko"
+        "payload": "$language-1"
       }
     },
     {
