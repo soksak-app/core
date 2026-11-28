@@ -4,6 +4,7 @@ package tests
 // and the operations that keep a category served for the plugins that require it.
 
 import (
+	"bytes"
 	"encoding/json"
 	"os"
 	"path/filepath"
@@ -75,6 +76,24 @@ func TestPluginCategoriesMatchTheCaseFile(t *testing.T) {
 	}
 	if !slices.Equal(sok.PluginCategories(), table.Categories) {
 		t.Fatalf("PluginCategories %v, the case file %v", sok.PluginCategories(), table.Categories)
+	}
+}
+
+// The Go module embeds the case file of the plugin categories as a copy made by copy-sok-json, which must hold the same bytes.
+// contract: plugins.category.case-file-lists-the-categories
+func TestThePluginCategoryCopyOfTheGoModuleIsTheCaseFile(t *testing.T) {
+	_, here, _, _ := runtime.Caller(0)
+	root := filepath.Join(filepath.Dir(here), "..", "..", "..", "..")
+	expected, err := os.ReadFile(filepath.Join(root, "docs", "spec", "cases", "plugin-categories.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	actual, err := os.ReadFile(filepath.Join(root, "packages", "sok", "go", "src", "plugin-categories.json"))
+	if err != nil {
+		t.Fatalf("the copy of the case file is missing, run make copy-sok-json: %v", err)
+	}
+	if !bytes.Equal(expected, actual) {
+		t.Fatal("packages/sok/go/src/plugin-categories.json differs from docs/spec/cases/plugin-categories.json")
 	}
 }
 

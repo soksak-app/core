@@ -5,6 +5,7 @@
 //! the reader's own rules: its version regular expressions and the UTF-16 length that its string checks count.
 
 use std::collections::BTreeSet;
+use std::sync::LazyLock;
 
 use serde_json::{Map, Value};
 
@@ -51,10 +52,26 @@ const TOP_LEVEL_KEYS: [&str; 24] = [
     "requires",
 ];
 
-/// The plugin categories of core (docs/spec/plugins.md#plugin-categories); docs/spec/cases/plugin-categories.json holds the same list.
-pub const PLUGIN_CATEGORIES: [&str; 10] = [
-    "agent", "terminal", "edit", "web", "git", "lang", "data", "side", "theme", "tool",
-];
+/// The case file of the plugin categories (docs/spec/cases/plugin-categories.json), the one authored list of core. Rust sok includes it
+/// from the source tree, as it includes the core workbench declaration.
+const PLUGIN_CATEGORY_CASES: &str =
+    include_str!("../../../../docs/spec/cases/plugin-categories.json");
+
+/// The plugin categories of core (docs/spec/plugins.md#plugin-categories), read from the case file.
+pub static PLUGIN_CATEGORIES: LazyLock<Vec<String>> = LazyLock::new(|| {
+    let case: Value =
+        serde_json::from_str(PLUGIN_CATEGORY_CASES).expect("plugin-categories.json is valid JSON");
+    case["categories"]
+        .as_array()
+        .expect("plugin-categories.json has a categories list")
+        .iter()
+        .map(|item| {
+            item.as_str()
+                .expect("a plugin category is text")
+                .to_string()
+        })
+        .collect()
+});
 
 /// The entries of the categories or the requires member of a plugin.json that the installation reads. A member that is absent
 /// holds no entry; a member that is not a list of text is refused, because the reader refused it at install.
@@ -88,7 +105,7 @@ fn check_plugin_categories(
         let name = item
             .as_str()
             .map_or_else(|| item.to_string(), str::to_string);
-        if !PLUGIN_CATEGORIES.contains(&name.as_str()) {
+        if !PLUGIN_CATEGORIES.iter().any(|category| category == &name) {
             return Err(format!(
                 "{member} category {name} is not a plugin category of core"
             ));
@@ -2272,7 +2289,9 @@ fn check_setting_component(
                     return Err(at("category needs component Select"));
                 }
                 let category = item.get("category").and_then(Value::as_str);
-                if !category.is_some_and(|name| PLUGIN_CATEGORIES.contains(&name)) {
+                if !category
+                    .is_some_and(|name| PLUGIN_CATEGORIES.iter().any(|category| category == name))
+                {
                     return Err(at(&format!(
                         "category {} is not a plugin category of core",
                         js_field_text(item, "category")

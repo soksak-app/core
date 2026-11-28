@@ -617,7 +617,7 @@ fn check_indexed_plugin_fields(entry: &Map<String, Value>) -> Result<(), String>
         let name = item
             .as_str()
             .map_or_else(|| item.to_string(), str::to_string);
-        if !PLUGIN_CATEGORIES.contains(&name.as_str()) {
+        if !PLUGIN_CATEGORIES.iter().any(|category| category == &name) {
             return Err(format!(
                 "{at}: categories category {name} is not a plugin category of core"
             ));

@@ -1,5 +1,5 @@
-// Compares the plugin categories of core that the validator holds with the case file that the validators of sok in Go and
-// Rust are tested against (docs/spec/plugins.md#plugin-categories).
+// Compares the plugin categories that the validator reads with the case file, the one authored list of core
+// (docs/spec/plugins.md#plugin-categories).
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";

@@ -19,3 +19,4 @@ ds-bundle/
 # Copies of the workbench declarations that the Go sok module embeds (copy-sok-json)
 /packages/sok/go/src/workbench.json
 /packages/sok/go/src/shortcuts.json
+/packages/sok/go/src/plugin-categories.json

@@ -589,11 +589,12 @@ copy-gpuikit = pnpm -F @soksak/gpuikit exec sok-copy-frontend frontend $(1)
 
 # Staging does not touch the bundle. The bundle is rebuilt only by the build targets. This keeps the executable of the debug app that checks use
 # from being removed by the staging of a check target such as test-native.
-# The Go sok module embeds the workbench declaration and the shortcut declaration, and go:embed reads only files inside the module, so the
-# module holds copies of packages/workbench/workbench.json and shortcuts.json. The copies are generated before each build and test of the
+# The Go sok module embeds the workbench declaration, the shortcut declaration and the plugin category case file, and go:embed reads only
+# files inside the module, so the module holds copies of packages/workbench/workbench.json and shortcuts.json and of
+# docs/spec/cases/plugin-categories.json. The copies are generated before each build and test of the
 # Go sok module and are not tracked (.gitignore). Rust sok includes the sources directly.
 copy-sok-json:
-	@cp packages/workbench/workbench.json packages/workbench/shortcuts.json packages/sok/go/src/
+	@cp packages/workbench/workbench.json packages/workbench/shortcuts.json docs/spec/cases/plugin-categories.json packages/sok/go/src/
 
 .PHONY: copy-sok-json
 build-wailsv3 build-wailsv3-release build-mygo build-mygo-release check-host-debug test-wailsv3 test-mygo: copy-sok-json

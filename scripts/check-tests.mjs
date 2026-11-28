@@ -303,6 +303,21 @@ lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-rang
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F1521",
+    implementation: [
+      { file: "packages/plugin-api/index.js", symbol: "export const PLUGIN_CATEGORIES" },
+      { file: "packages/sok/go/src/manifest.go", symbol: "func loadPluginCategories() []string {" },
+      { file: "packages/sok/rust/src/manifest.rs", symbol: "pub static PLUGIN_CATEGORIES: LazyLock<Vec<String>>" },
+    ],
+    tests: [
+      { file: "packages/plugin-api/test/published-cases.test.mjs", id: "the published plugin-categories.json is the case file of docs/spec/cases with the same bytes" },
+      { file: "packages/sok/go/tests/plugin_category_test.go", id: "TestThePluginCategoryCopyOfTheGoModuleIsTheCaseFile" },
+      { file: "packages/sok/rust/src/manifest_categories_test.rs", id: "plugin_categories_are_the_list_of_the_case_file" },
+    ],
+    expected: "Every plugin category reader takes the list from the case file docs/spec/cases/plugin-categories.json, and no reader holds a literal list.",
+    levels: ["unit"],
+  },
+  {
     id: "F1522",
     implementation: [{file: "packages/plugin-api/contract/page-wire/view-calls-registered.json", symbol: "\"steps\": ["}],
     tests: [{file: "packages/plugin-api/test/published-cases.test.mjs", id: "the published page-wire cases are the listed case files of docs/spec/cases/page-wire, with the same bytes"}],
@@ -2972,7 +2987,7 @@ const FEATURE_LINKS = [
   },
   {
     id: "F1216",
-    implementation: [{ file: "packages/sok/rust/src/manifest.rs", symbol: "pub const PLUGIN_CATEGORIES" }],
+    implementation: [{ file: "packages/sok/rust/src/manifest.rs", symbol: "pub static PLUGIN_CATEGORIES" }],
     tests: [
       { file: "packages/sok/rust/src/manifest_categories_test.rs", id: "plugin_categories_are_the_list_of_the_case_file" },
       { file: "packages/sok/rust/src/manifest_categories_test.rs", id: "categories_and_requires_that_are_valid_are_accepted" },

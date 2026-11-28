@@ -53,9 +53,28 @@ var topLevelKeys = []string{"id", "name", "description", "maker", "mark", "icon"
 	"programs", "exposes", "settings", "data", "sidebars", "dialogs", "extends", "contributes", "events", "sessions", "accounts",
 	"categories", "requires"}
 
-// pluginCategories are the plugin categories of core (docs/spec/plugins.md#plugin-categories). docs/spec/cases/plugin-categories.json
-// holds the same list, and a test compares the two.
-var pluginCategories = []string{"agent", "terminal", "edit", "web", "git", "lang", "data", "side", "theme", "tool"}
+// pluginCategoryCases is the case file of the plugin categories (docs/spec/cases/plugin-categories.json), the one authored list of core.
+// The copy beside this file is made by make copy-sok-json.
+//
+//go:embed plugin-categories.json
+var pluginCategoryCases []byte
+
+// pluginCategories are the plugin categories of core (docs/spec/plugins.md#plugin-categories), read from the case file. A copy that does
+// not parse stops the program at start, because every plugin category check would otherwise judge against an empty list.
+var pluginCategories = loadPluginCategories()
+
+func loadPluginCategories() []string {
+	var table struct {
+		Categories []string `json:"categories"`
+	}
+	if err := json.Unmarshal(pluginCategoryCases, &table); err != nil {
+		panic("plugin-categories.json: " + err.Error())
+	}
+	if len(table.Categories) == 0 {
+		panic("plugin-categories.json: the case file holds no plugin category")
+	}
+	return table.Categories
+}
 
 // PluginCategories returns the plugin categories of core.
 func PluginCategories() []string {

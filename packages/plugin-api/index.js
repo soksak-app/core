@@ -10,6 +10,7 @@
  * with their path inside the package. Runtime modules are placed in `runtime/`.
  */
 import { createBinder, roleOf } from "./binder.js";
+import pluginCategoryCases from "./contract/plugin-categories.json" with { type: "json" };
 import { causeCids } from "./calls.js";
 
 export { INTERACTIVE, commandOf, createBinder, valueOf } from "./binder.js";
@@ -447,10 +448,10 @@ const SETTING_DESCRIPTION_MAX = 200;
 const ADDRESS_MAX = 2048;
 
 /**
- * The plugin categories of core (docs/spec/plugins.md#plugin-categories). The test plugin-categories.test.mjs compares this list
- * with docs/spec/cases/plugin-categories.json, which the validators of sok in Go and Rust are tested against.
+ * The plugin categories of core (docs/spec/plugins.md#plugin-categories), read from the published copy of the case file
+ * docs/spec/cases/plugin-categories.json in contract/, which is the one authored list that plugin-api, sok in Go and sok in Rust read.
  */
-export const PLUGIN_CATEGORIES = Object.freeze(["agent", "terminal", "edit", "web", "git", "lang", "data", "side", "theme", "tool"]);
+export const PLUGIN_CATEGORIES = Object.freeze([...pluginCategoryCases.categories]);
 
 /** Address setting value: an empty string or an http or https address of at most 2048 characters. */
 export function isSettingAddress(value) {

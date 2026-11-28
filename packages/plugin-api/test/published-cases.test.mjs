@@ -34,6 +34,13 @@ for (const [published, publishedPath, source, sourcePath] of PUBLISHED) {
   });
 }
 
+// The plugin category list that the validator reads is the published copy of the case file of the specification.
+test("the published plugin-categories.json is the case file of docs/spec/cases with the same bytes", () => {
+  const expected = readFileSync(new URL("../../../docs/spec/cases/plugin-categories.json", import.meta.url));
+  const actual = readFileSync(new URL("../contract/plugin-categories.json", import.meta.url));
+  assert.ok(expected.equals(actual), "contract/plugin-categories.json differs from docs/spec/cases/plugin-categories.json");
+});
+
 // The page wire cases that script the tab host calls (title, directory, footer, error and notify) and the exposure port calls (status and
 // element registration, command registration, status watch and unwatch, command run, disposal) of a view.
 const PAGE_WIRE = [

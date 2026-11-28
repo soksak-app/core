@@ -247,7 +247,7 @@ fn indexed_manifest_fields(manifest: &Value, at: &str) -> Result<IndexedFields, 
         let names = crate::manifest::plugin_category_list(manifest, "categories")
             .map_err(|error| format!("{at} plugin.json: {error}"))?;
         for name in names {
-            if !PLUGIN_CATEGORIES.contains(&name.as_str()) {
+            if !PLUGIN_CATEGORIES.iter().any(|category| category == &name) {
                 return Err(format!(
                     "{at} plugin.json: categories category {name} is not a plugin category of core"
                 ));

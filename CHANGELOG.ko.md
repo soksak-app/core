@@ -10,6 +10,7 @@
 - F1522: 공개 page-wire case 사본이 대응 case 파일과 같은 바이트를 가진다.
 - F1520: window의 key 변화는 자신의 관찰 source `activity.window.key`를 가지며, platform은 `ObserveCount`로 각 관찰 count를 읽는다.
 - F1289-2-9-4: windowed child는 시작부터 application의 활성과 window의 key 변화를 센다. 테스트는 실행에 그것이 없음을 검사하며, window의 focus는 세므로 0이라는 count는 detector로 검사된다.
+- F1521: 플러그인 category 목록의 authored source는 case 파일 docs/spec/cases/plugin-categories.json 하나이며, plugin-api는 contract 사본을, Go sok은 copy-sok-json이 만든 사본을, Rust sok은 include_str!로 읽는다.
 - F1289-2-9-4: windowed child는 application의 활성과 window의 focus를 platform 인터페이스로 보고하며, 테스트가 실행 중 12회 읽는다. 모든 읽기가 비활성이고 focus가 없다. 두 읽기 사이의 flip은 아직 관찰하지 않는다.
 - F1518: Rust와 Go framework background 테스트는 #rrggbb가 아닌 색 거부의 계약 마커를 달지 않는다. 거부는 parse 단계에서 검사한다.
 - F1512: mygo workbench의 sidebar edge 그리기를 chrome 파일에서 sidebar component 파일로 옮겼다. 그래서 edge의 모든 element를 component set의 component가 그린다.
