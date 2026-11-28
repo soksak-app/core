@@ -283,7 +283,7 @@
               "offset": 200,
               "event": {
                 "ts_us": 20,
-                "seq": 2,
+                "seq": "$tab-bytes",
                 "level": "debug",
                 "layer": "host",
                 "event": "host.window.created",
@@ -361,6 +361,33 @@
           "y": 0,
           "w": 1024,
           "h": 768
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "overlayUpdate",
+        "payload": "$update-5"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "debugSaveText",
+        "payload": {
+          "name": "$save-name",
+          "text": "1970-01-01T00:00:00.000010Z info host log.open schema=3 boot=\"a\"\n"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "saved": null
         }
       }
     },
