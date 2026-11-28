@@ -134,6 +134,7 @@
     "settings-pages.js",
     "settings-plugins.js",
     "settings-rows.js",
+    "settings-rules.js",
     "settings-global.js",
     "settings-search.js",
     "settings-secret.js",

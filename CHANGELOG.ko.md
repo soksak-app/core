@@ -24,6 +24,8 @@
 - F1483: Go host view 테스트가 `secretGet`, `secretSet`, `secretDelete`의 이름 수준 거부를 모두 덮고, host contract가 Tauri와 gpuikit host도 `secretGet`에서 호출한 webview를 검사한다고 적는다.
 - F1488: 기록된 호출 없이 끝난 표시는 시작 케이스와 `start` 멤버를 쓰지 않으므로, step이 없는 시작 케이스가 쓰이지 않는다.
 - F1289-2-9-2: window case는 page의 호출과 식별자로 맞춘다. 각 호출 줄은 이름과 payload가 같은 첫 미실행 step과 맞고, 맞는 step이 없는 호출이나 끝까지 실행되지 않은 step은 case를 실패시킨다. `log`의 flush 호출은 맞추지 않는다. window case `window-command-toggle`은 command `core.notices.toggle`을 exposure 요청 `command.run`으로 page에서 실행한다. 호출 이름은 page 메서드 이름이다. notice 전달과 listen 등록은 후속 F1493이다.
+- F1519: settings-rules.js를 package.json의 files에 넣어, 스테이징된 프런트엔드가 이 모듈을 복사하고 exposure 검사가 고치기 버튼을 찾는다. copy-frontend.test.mjs는 view root가 스테이징하는 글꼴(F1446-2-4)을 기대한다.
+- F1502: 작업 공간 Order가 `shortcuts` 속성을 선언한다. 핵심 선언에서만 받는 불리언이며, 플러그인 선언은 알 수 없는 필드로 거부한다. core-declarations.test.mjs와 manifest-validation.json이 받는 경우, 거부하는 경우, 플러그인 경우를 검증한다.
 - F1481: 모양 페이지를 선언된 렌더러로 그린다. LookPreview 카드와 Theme의 설계 스와치 격자를 쓴다. 선언된 페이지 테스트는 설계의 스와치 격자를 검증하며, 이전 범용 테마 컨트롤은 더 이상 그리지 않는다.
 - F1474: page-wire start-mark 테스트가 기록의 시작 케이스 이름을 README 규칙의 `start-<hash>`(단계와 쓰인 변수의 SHA-256 앞 여덟 hex 자리)로 계산한다.
 - F1477: 선언된 렌더러가 섹션의 규칙 줄과 고치기 버튼을 그린다. 핵심 섹션 렌더러와 settings-rules.js를 공유한다. settings-declared-rules.test.mjs가 선언된 작업 공간 크기 섹션을 검증한다.

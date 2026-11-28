@@ -73,7 +73,7 @@ test("an application without a main page stages the view root and no page file",
   const app = viewRootApp(t);
   assert.match(stage(app, "--no-main-page"), /view root/);
   assert.deepEqual(readdirSync(join(app, "out")).sort(),
-    ["core-root.json", "environment.json", "modules", "view-imports.json"]);
+    ["core-root.json", "environment.json", "fonts", "modules", "view-imports.json"]);
   for (const target of JSON.parse(readFileSync(join(app, "out/core-root.json"), "utf8"))) {
     assert.equal(existsSync(join(app, "out", target)), true, `${target} is a staged core target`);
   }
