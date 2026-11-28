@@ -231,7 +231,9 @@ async function run(command, params, { plugin, surface, tab, page, shortcuts, emi
     case "runtime.sidecar.send": {
       const fields = objectOf(command, params);
       if (typeof fields.sidecar !== "string" || fields.sidecar === "") throw new TypeError(`view call ${command} requires a non-empty sidecar`);
-      return runtime.sidecar.send(fields.id, fields.body, fields.cids, fields.sidecar);
+      // The grant of a call is a boolean: an absent grant is false, and any other value is refused before the send.
+      if (fields.grant !== undefined && typeof fields.grant !== "boolean") throw new TypeError(`view call ${command} grant must be a boolean`);
+      return runtime.sidecar.send(fields.id, fields.body, fields.cids, fields.sidecar, fields.grant === true);
     }
     case "runtime.clipboard.read":
       // contract: docs/spec/native-surfaces.md#view-surfaces, view calls. A binary payload of a call uses the binary path

@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-28
+- F1397: plugin-api 테스트 host가 sidecar send의 grant를 넘긴다. `runtime.sidecar.send`는 `grant` boolean을 `sidecar.send`에 넘기고 `sidecar.send`는 이를 기록하며, boolean이 아닌 grant는 거부한다. grant가 없으면 false다.
 - F1290-23-12: mygo 프로젝트 home의 키 줄 label이 디자인처럼 11 point다.
 - F1250-3-3-3: 열기 방식 `replace`는 디자인의 선택지이며, mygo host는 이 방식에서 보이는 프로젝트의 창에 프로젝트를 연다. 창은 그 프로젝트의 수정된 탭을 먼저 묻고, 프로젝트를 놓으며 레지스트리에 남긴다. 선언된 선택지는 디자인 순서의 windows, tabs, replace다.
 - F1250-3-3-4: 열기 방식 `replace`를 web host가 수행한다. 창은 보이는 프로젝트의 수정된 탭을 묻고, 그 프로젝트를 놓으며 레지스트리에 남긴다.

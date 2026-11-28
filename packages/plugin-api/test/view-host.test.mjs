@@ -230,7 +230,7 @@ const CHECKS = {
   "view-events-push-refused": (observed) => assert.deepEqual(observed.errors, ["view event exposure-request: probe-surface has no ready document"]),
   // The second send has no sidecar name and is refused before the send, so the only send is the first one.
   "view-calls-sidecar-send": (observed) => assert.deepEqual(observed.sidecar, [
-    { sidecar: "fixture-sidecar", id: "probe-surface", body: { n: 1 }, cids: ["c1"] },
+    { sidecar: "fixture-sidecar", id: "probe-surface", body: { n: 1 }, cids: ["c1"], grant: false },
   ]),
 };
 
@@ -384,6 +384,24 @@ test("a change of a run state that does not change the run pushes nothing", asyn
   await host.settled();
   assert.deepEqual(host.observed.document, [], "a run that stays active pushed an event");
   assert.throws(() => host.change.run("yes"), { message: "change.run requires true or false" });
+});
+
+// The grant of a sidecar send reaches the sidecar as a boolean: true when the view call carries it, and false when it carries none.
+test("answerViewCall forwards the grant of a sidecar send", async () => {
+  const host = createTestHost({ ...base(), sidecar: { "fixture-sidecar": () => null } });
+  await answerViewCall({
+    id: 1, command: "runtime.sidecar.send", params: { id: "probe-surface", sidecar: "fixture-sidecar", body: 1, cids: [], grant: true },
+  }, host.options);
+  await host.settled();
+  assert.deepEqual(host.observed.sidecar, [{ sidecar: "fixture-sidecar", id: "probe-surface", body: 1, cids: [], grant: true }]);
+});
+
+test("answerViewCall refuses a grant of a sidecar send that is not a boolean", async () => {
+  const host = createTestHost({ ...base(), sidecar: { "fixture-sidecar": () => null } });
+  await assert.rejects(answerViewCall({
+    id: 1, command: "runtime.sidecar.send", params: { id: "probe-surface", sidecar: "fixture-sidecar", body: 1, cids: [], grant: "yes" },
+  }, host.options), { message: "view call runtime.sidecar.send grant must be a boolean" });
+  assert.deepEqual(host.observed.sidecar, []);
 });
 
 test("settled resolves after the pending fixture promise resolves", async () => {

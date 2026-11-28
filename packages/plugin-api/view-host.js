@@ -488,8 +488,8 @@ export function createTestHost(fixtures) {
         },
       },
       sidecar: {
-        send: (id, body, cids, name) => {
-          observed.sidecar.push({ sidecar: name, id, body, cids });
+        send: (id, body, cids, name, grant = false) => {
+          observed.sidecar.push({ sidecar: name, id, body, cids, grant });
           return route(`sidecar.${name}`, at("sidecar", name), [body]);
         },
       },

@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-28
+- F1397: The plugin-api test host forwards the grant of a sidecar send: `runtime.sidecar.send` passes its `grant` boolean to `sidecar.send`, which records it, and a grant that is not a boolean is refused. An absent grant is false.
 - F1290-23-12: The labels of the key line of the mygo project home are 11 points, as the design.
 - F1250-3-3-3: The opening mode `replace` of projectOpening is a choice of the design, and the mygo host opens a project in the window of the shown project in that mode: the window asks about the modified tabs of that project, releases it, and keeps it in the registry. The declared choices list windows, tabs and replace in design order.
 - F1250-3-3-4: The web host performs the opening mode `replace` of projectOpening: the window asks about the modified tabs of the shown project, releases it, and keeps it in the registry.
