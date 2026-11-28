@@ -6,6 +6,7 @@
 ## 2026-11-28
 - F1396: `documents.capture.sequence-native`, `documents.capture.call-replies-id-then-event`, `settings.secret.keychain-item` 행의 scope 칸이 그 테스트가 뜻하는 host를 적고, 한국어 `settings.secret.host-calls`의 scope는 `all`이어서 host 계약 표가 파싱된다.
 - F1217-9-3-1: registry 명세는 형식 4다. 각 plugin 항목은 `installs`를 가지며, 나열된 version 파일에 GitHub가 보고하는 다운로드 수의 합이다. 이를 읽지 못한 build는 오류로 실패하고 index를 쓰지 않는다.
+- F1314-1-1: mygo 설정 section 시험이 지워진 카드 group 없이 동작 page를 기대한다.
 - F1227-5-2: 호스트 계약은 플러그인 page가 host call `exposureReply`만 보낸다고 기록하므로, 비밀 host call은 workbench page에만 제공된다.
 - F1217-7: 본창 행이 완료다. 홈 상태줄이 디자인을 따르고 그 시험이 통과하며, 설정 tab 비교는 F1217-17에서 이어진다.
 - F1227-5-1: 호스트 계약과 설정 명세가 키체인 저장소의 호스트 호출 `secretSet`, `secretGet`, `secretDelete`를 밝히고, 설정, 지우기, 읽기 명령이 그것으로 저장소를 부른다.

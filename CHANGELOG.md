@@ -6,6 +6,7 @@
 ## 2026-11-28
 - F1396: The scope cells of `documents.capture.sequence-native`, `documents.capture.call-replies-id-then-event` and `settings.secret.keychain-item` name the hosts that their tests imply, and the Korean `settings.secret.host-calls` has the scope `all`, so the host contract table parses.
 - F1217-9-3-1: The registry specification is format 4. Each plugin entry holds `installs`, the sum of the download counts that GitHub reports for its listed version files, and a build that cannot read them fails with an error and writes no index.
+- F1314-1-1: The mygo settings section test expects the page 동작 without the removed group 카드.
 - F1227-5-2: The host contract records that a plugin page sends only the host call `exposureReply`, so the secret host calls are served to the workbench page only.
 - F1217-7: The main window row is complete. Its home status line follows the design and its tests pass, and the settings tab comparison continues in F1217-17.
 - F1227-5-1: The host contract and the settings specification name the host calls `secretSet`, `secretGet` and `secretDelete` for the keychain store, as the way the set, clear and read commands call it.

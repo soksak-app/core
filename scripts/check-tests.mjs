@@ -3338,6 +3338,17 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1314-1-1",
+    implementation: [
+      { file: "packages/workbench-mygo/src/workbench.json", symbol: "\"behavior\": [" },
+    ],
+    tests: [
+      { file: "packages/workbench-mygo/tests/settings_head_test.go", id: "TestEverySectionOfTheSettingsTabDrawsTheBoxAndTheLabel" },
+    ],
+    expected: "The section test of the mygo settings tab expects the page 동작 to draw the sections 언어, 메모리 and 알림, without the removed group 카드.",
+    levels: ["unit"],
+  },
+  {
     id: "F1390",
     implementation: [
       { file: "packages/workbench/app.css", symbol: ".sidebar-head{display:flex;align-items:center;gap:var(--sidebar-head-gap)" },
