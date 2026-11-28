@@ -43,6 +43,9 @@ const { registerSection } = await import("../registry.js");
 const { installEnvironment } = await import("../environment.js");
 const { HostWorkspaceStore } = await import("../host-store.js");
 const { settingProject } = await import("../settings.js");
+// The error display of the page: installErrorExposure shows the errors of the window through this display of its document.
+const { errorToasts } = await import("../shown-errors.js");
+const errors = errorToasts(document);
 const { startPageStores } = await import("../page-start.js");
 const { endNoticesWriter } = await import("../notices-file.js");
 const { declareProjectData, viewDataOf } = await import("../plugin-data.js");
@@ -116,12 +119,14 @@ const forgetRetained = () => { retainedFrom = wire.calls.length; };
  * Prepares the page of a test over its case: a new instance of the project list, the plane without the layout of an earlier test, and the
  * address of the start document without a project.
  */
-async function prepare(name, { projects: seeded = [PROJECT] } = {}) {
+async function prepare(name, { projects: seeded = [PROJECT], settingsError } = {}) {
   // The notice writer of the earlier page ends first, so its changes do not reach the wire of this test.
   endNoticesWriter();
   wire = selectPageWire(name);
   // A recording answers the host state from the workspace that the test seeds (the projects that the test starts with).
-  wire.seedWorkspace({ common: {}, pluginData: {}, projects: structuredClone(seeded), open: [], geometry: { x: 1, y: 2, width: 300, height: 200 } });
+  // A refused settings.json is reported by the host as settingsError of the snapshot, next to the projects that the start reads.
+  wire.seedWorkspace({ common: {}, pluginData: {}, projects: structuredClone(seeded), open: [], geometry: { x: 1, y: 2, width: 300, height: 200 },
+    ...(settingsError === undefined ? {} : { settingsError }) });
   modulesRetained.length = 0;
   retainedFrom = 0;
   Object.assign(plane, { layout: null, gate: Promise.resolve(), rejected: null, drawing: false });
@@ -382,10 +387,10 @@ test("the start document draws the project synchronously while the host theme re
 });
 
 test("a project whose settings file the host refused is not opened, and the start shows the project home with the error", async () => {
-  await prepare("projects-switch-settings-refused");
   const error = "/work/refused/.soksak/settings.json: settings.json: format must be 1";
   const refused = { ...structuredClone(PROJECT), id: "prj-refused", root: "/work/refused", settingsError: error };
   delete refused.settings;
+  await prepare("projects-switch-settings-refused", { projects: [PROJECT, refused], settingsError: error });
   const snapshot = { common: {}, projects: [structuredClone(PROJECT), structuredClone(refused)], open: [] };
   addressWith(`?project=${refused.id}`);
   plane.events.length = 0;
@@ -395,12 +400,12 @@ test("a project whose settings file the host refused is not opened, and the star
   assert.equal(settingProject(), null, "the settings began with the project whose settings file was refused");
   const from = wire.calls.length;
   const store = new HostWorkspaceStore(host);
-  await startPageStores(store, projects);
+  await startPageStores(store, projects, { showError: errors.show });
   wire.markStart();
   assert.equal(projects.active(), null);
   assert.equal(projects.inHome(), true);
   assert.deepEqual(openedFrom(from), [], "the refused project asked the host for a window");
-  assert.deepEqual(reported, [error], "the start did not report the refused settings file once");
+  assert.equal(errors.newest(), error, "the start did not show the refused settings file");
   await assert.rejects(projects.activate(refused.id), { message: error });
   assert.deepEqual(openedFrom(from), [], "the refused open asked the host for a window");
   // The other project opens.
