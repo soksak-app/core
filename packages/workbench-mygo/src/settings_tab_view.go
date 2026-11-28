@@ -182,6 +182,8 @@ type accountRow struct {
 	login     *SettingsControl
 	// detail holds the captions under the head: the end of the login as the until caption of docs/spec/settings.md#plugin-page when it is set.
 	detail []string
+	// source is the source caption of the login, the element core.settings-tab.account-source, nil when the status names none.
+	source *SettingsControl
 	// error is the text of the failure of the last status run of the account, "" when it has none (docs/spec/plugins.md#accounts).
 	error    string
 	usage    []string
@@ -1052,7 +1054,7 @@ func (s *Shell) accountRows(b *settingsBuilder, plugin *LoadedPlugin, declared *
 			content.detail = append(content.detail, *account.Until+"까지")
 		}
 		if account.Source != nil {
-			content.detail = append(content.detail, *account.Source)
+			content.source = b.add(SettingsControl{Name: "core.settings-tab.account-source", Label: *account.Source, kind: controlCaption})
 		}
 		if account.Error != nil {
 			content.error = *account.Error
@@ -1079,7 +1081,11 @@ func (s *Shell) accountRows(b *settingsBuilder, plugin *LoadedPlugin, declared *
 		}
 		content.controls = append(content.controls, accountRemove(b, account, params))
 		// The label is the text of the row in document order, as the page reports the textContent of its row.
-		row.Label = content.id + " " + content.kind + " " + content.login.Label + strings.Join(content.detail, "") + content.error + strings.Join(content.usage, "")
+		sourceLabel := ""
+		if content.source != nil {
+			sourceLabel = content.source.Label
+		}
+		row.Label = content.id + " " + content.kind + " " + content.login.Label + strings.Join(content.detail, "") + sourceLabel + content.error + strings.Join(content.usage, "")
 		for _, control := range content.controls {
 			if control.kind == controlButton {
 				row.Label += control.Label

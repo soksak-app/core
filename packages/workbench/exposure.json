@@ -6691,6 +6691,10 @@
         "description": "The login state badge of an account row, with its text and tone."
       },
       {
+        "name": "core.settings-tab.account-source",
+        "description": "The source caption of an account row: the text that names the source covering its login."
+      },
+      {
         "name": "core.settings-tab.account-add",
         "description": "The 추가 button of the row 새 계정, bound to core.accounts.add."
       },

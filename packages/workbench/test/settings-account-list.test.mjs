@@ -122,3 +122,11 @@ test("a list without five commands is refused with the count", () => {
   assert.throws(() => accountList({ accounts: [], kinds: KINDS, commands: [...COMMANDS, "core.accounts.rename"], params: PARAMS, plugin: "agents",
     draft: { id: "", kind: "claude" } }), /five commands/);
 });
+
+test("the source of a login is the element core.settings-tab.account-source of its row", (t) => {
+  const document = fixture(t);
+  mount(document, { accounts: [account({ login: true, until: "2026-12-01", source: "환경 인증" })], draft: { id: "", kind: null } });
+  const source = rowOf(document, "work").querySelector('[data-expose="core.settings-tab.account-source"]');
+  assert.ok(source, "the source caption of the account row has no element core.settings-tab.account-source");
+  assert.equal(source.textContent, "환경 인증");
+});

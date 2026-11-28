@@ -60,3 +60,24 @@ func addDisabled(f *shellFixture) bool {
 	f.t.Fatal("the new account row has no add button")
 	return false
 }
+
+// The source caption of a logged-in account is the element core.settings-tab.account-source of its row, with the text of the source
+// (docs/spec/settings.md#plugin-page).
+func TestTheSourceOfALoginIsTheElementOfItsRow(t *testing.T) {
+	host := &accountsHost{runs: []accountAnswer{{stdout: `{"login":true,"source":"환경 인증","until":null,"usage":[]}`}}}
+	f := accountsShell(t, host, []map[string]any{{"id": "work", "kind": "claude"}})
+	f.click("core.chrome.settings", "")
+	f.run("core.settings-tab.nav", map[string]any{"page": "installed"})
+	f.shell.Registry().RunLater("core.settings-tab.plugin", json.RawMessage(`{"plugin":"agents"}`), func(any, error) {})
+	f.settle()
+
+	var sources []string
+	for _, control := range f.modal().Controls {
+		if control.Name == "core.settings-tab.account-source" {
+			sources = append(sources, control.Label)
+		}
+	}
+	if want := []string{"환경 인증"}; !reflect.DeepEqual(sources, want) {
+		t.Fatalf("the source elements are %q, want %q", sources, want)
+	}
+}

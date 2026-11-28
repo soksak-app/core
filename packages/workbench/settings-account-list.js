@@ -24,7 +24,11 @@ function accountRow({ kinds, account, role, params }) {
   const login = loginBadge(account);
   const children = [plugAccountHead([plugAccountName(account.id), plugAccountKind(account.kind, kind), badge(login.text, login.tone, { expose: "core.settings-tab.account-state" })])];
   if (account.login === true && account.until !== null) children.push(caption(`${account.until}까지`));
-  if (account.source !== null) children.push(caption(account.source));
+  if (account.source !== null) {
+    const source = caption(account.source);
+    source.dataset.expose = "core.settings-tab.account-source";
+    children.push(source);
+  }
   // The inline error of a failed status run; the page records it once (docs/spec/plugins.md#accounts).
   if (account.error !== null) children.push(plugAccountError(account.error));
   for (const usage of account.usage) {

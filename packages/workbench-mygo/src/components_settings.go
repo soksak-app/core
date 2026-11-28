@@ -1520,6 +1520,9 @@ func (s *Shell) drawAccountRow(c *ui.Context, control *SettingsControl, pane set
 		for _, line := range row.detail {
 			ui.Text(c, line).Wrap().FontSize(s.textSmall()).TextColor(s.palette.Muted)
 		}
+		if row.source != nil {
+			s.drawControl(c, row.source, pane)
+		}
 		// The failure of the last status run is the error line of the row, drawn by the error component of the error display.
 		if row.error != "" {
 			drawErrorText(c, row.error)
