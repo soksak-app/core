@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 - F1353: The check-tests feature links of seven completed items name the symbols and tests their fixes changed, and the plugin-setting contract row and its test claims are in place.
+- F1355: The check-tests record-only completions F1333 and F1296-1 are exempt with their reasons, and the F1343 feature link names the account row module entry of the workbench package file list and its files-list test.
 ## 2026-11-28
 - F1354: The group-drop check keeps one drop per hit: its outcomes depend on the drop, so a reduction would need a prediction from the plane code.
 - F1316-39: F1327 has a feature link to the pagehide unload test, so the completed-item audit accepts it.

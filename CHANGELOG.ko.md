@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 - F1353: 완료 항목 일곱 개의 check-tests 기능 링크가 각 fix가 바꾼 symbol과 테스트를 가리키고, plugin 설정 계약 행과 테스트 claim을 추가했다.
+- F1355: check-tests의 기록 전용 완료 항목 F1333과 F1296-1을 이유와 함께 예외로 두고, F1343 기능 링크가 workbench package file list의 계정 행 module 항목과 files-list 테스트를 가리킨다.
 ## 2026-11-28
 - F1354: 그룹 드롭 검사는 hit마다 드롭 하나를 유지한다. 결과가 드롭에 의존하므로 줄이려면 plane 코드로 미리 계산해야 한다.
 - F1316-39: F1327에 기능 링크를 추가해 완료 항목 검사가 이를 확인한다.
