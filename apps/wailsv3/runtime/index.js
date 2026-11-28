@@ -93,6 +93,7 @@ const METHOD = {
   documentBoxes: "DocumentBoxes",
   documentInteractionState: "DocumentInteractionState",
   documentPost: "DocumentPost",
+  secretSet: "SecretSet", secretGet: "SecretGet", secretDelete: "SecretDelete",
   documentCapture: "DocumentCapture",
   pageReload: "PageReload",
   viewEvent: "ViewEvent", viewReload: "ViewReload", viewReply: "ViewReply", viewRequest: "ViewRequest",
