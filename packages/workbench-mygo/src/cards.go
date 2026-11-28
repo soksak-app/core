@@ -271,8 +271,10 @@ func (s *Shell) drawHead(c *ui.Context, id string, data *layout.CardData, sides 
 	buttons := float32(len(s.headTools(id)) + len(sides.shown))
 	group := buttons*m.cardButton + (buttons-1)*m.cardActsGap + 2*m.cardActsPad + 2*s.palette.BorderWidth + s.pairWidth(s.headTools(id))
 	kept := keptTools(s.headTools(id))
+	// The lead of the head is the accent dot, the head gap after it and the leading button, as cardHeader draws them.
+	lead := m.cardHeadDot + m.cardHeadGap + m.cardButton
 	fit := layout.FitHead(layout.Head{Width: float64(width), PaddingLeft: float64(m.cardHeadPad), PaddingRight: float64(m.cardHeadPad),
-		Lead: float64(m.cardButton), Gap: float64(m.cardHeadGap), ToolsWidth: float64(group), MoreWidth: float64(m.cardButton),
+		Lead: float64(lead), Gap: float64(m.cardHeadGap), ToolsWidth: float64(group), MoreWidth: float64(m.cardButton),
 		KeptWidth: float64(s.keptWidth(kept)), TabWidths: widths, TabGap: float64(m.cardTabsGap), Peek: float64(m.tabPeekW),
 		MinTab: float64(m.tabMinW), Grab: float64(m.tabGrabW)})
 	s.heads[id] = fit
@@ -281,7 +283,7 @@ func (s *Shell) drawHead(c *ui.Context, id string, data *layout.CardData, sides 
 	if fit.Tools == "bar" {
 		tools = group
 	}
-	strip := width - 2*m.cardHeadPad - m.cardButton - 2*m.cardHeadGap - tools
+	strip := width - 2*m.cardHeadPad - lead - 2*m.cardHeadGap - tools
 	s.cardHeader(c, id, width, height, func() {
 		// What the head does not show stands out of the flow, where the gap of the head does not reach it. The tree holds what stands
 		// out of the flow after what stands in it, which keeps the order of each name, as each card holds these once.

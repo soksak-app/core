@@ -141,7 +141,7 @@ func TestCoreCardSplitRefuses(t *testing.T) {
 		if _, err := f.answer("core.card.split", map[string]string{"card": card, "side": "right", "plugin": "textprobe"}); err != nil {
 			// The refusal names the card that a half would draw below the minimum and the size that it would get; the window sidebars keep
 			// their drawn widths (packages/soksak/docs/layout.md#cuts).
-			if want := regexp.MustCompile(`^card ` + regexp.QuoteMeta(card) + ` cannot split toward right: card \S+ would be \d+x\d+, below its minimum 112x96$`); !want.MatchString(err.Error()) {
+			if want := regexp.MustCompile(`^card ` + regexp.QuoteMeta(card) + ` cannot split toward right: card \S+ would be \d+x\d+, below its minimum 127x96$`); !want.MatchString(err.Error()) {
 				t.Fatalf("the split failed with %v, want %s", err, want)
 			}
 			return
@@ -151,13 +151,13 @@ func TestCoreCardSplitRefuses(t *testing.T) {
 }
 
 // thinRefusal is the refusal of a split of the card thin, which names the card that a half would draw below the minimum and its size.
-var thinRefusal = regexp.MustCompile(`^card thin cannot split toward right: card \S+ would be \d+x\d+, below its minimum 112x96$`)
+var thinRefusal = regexp.MustCompile(`^card thin cannot split toward right: card \S+ would be \d+x\d+, below its minimum 127x96$`)
 
 // A split that the minimum size refuses names no tab, so the number of the next new tab of the layout is the number that it would have had
 // without the refused split, and the stored project does not change.
 func TestARefusedSplitLeavesTheTabNumberUnchanged(t *testing.T) {
 	// The card thin is narrower than two cards of the minimum size and the gap, so it cannot split across.
-	f := layoutShell(t, treeSpace("spc-aaaaaa", cutNode("x", kidNode(0.44, cardNode("main", tab("tab-bbbbbb", "notes"))), kidNode(0.12, cardNode("thin", tab("tab-aaaaaa", "notes"))), kidNode(0.44, cardNode("rest", tab("tab-cccccc", "notes"))))))
+	f := layoutShell(t, treeSpace("spc-aaaaaa", cutNode("x", kidNode(0.4, cardNode("main", tab("tab-bbbbbb", "notes"))), kidNode(0.2, cardNode("thin", tab("tab-aaaaaa", "notes"))), kidNode(0.4, cardNode("rest", tab("tab-cccccc", "notes"))))))
 	stored := f.stored()
 	if _, err := f.apply("core.card.split", `{"card":"thin","side":"right","plugin":"notes"}`); err == nil || !thinRefusal.MatchString(err.Error()) {
 		t.Fatalf("the split of thin failed with %v", err)

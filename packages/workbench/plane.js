@@ -11,7 +11,7 @@ import { applyFrameText, chromeRow, measureAt } from "./frame-text.js";
 import { alignPlane, gridScale } from "./device-grid.js";
 import { CHROME, THEME_BORDER_WIDTHS, gripMetrics, placeFocusMark } from "./chrome-metrics.js";
 import { activeTab, appendTab, cardTextSize, noticeTargetIn, removeTab, settleActiveTab, tabDescription, tabsOf } from "./card-data.js";
-import { fitHead, minimumCardWidth } from "./head-fit.js";
+import { fitHead, headLead, minimumCardWidth } from "./head-fit.js";
 import { hasPlugin, isPlace, plugin, plugins } from "./registry.js";
 import { sectionSurfaceShown } from "./section-surfaces.js";
 import { clearSet, drawSet, restoreSidebarChoices, sidebarChoices } from "./sidebar-sections.js";
@@ -1555,7 +1555,7 @@ const PEEK = parseFloat(CHROME["tab-peek-w"]), MIN_TAB = parseFloat(CHROME["tab-
 
 /**
  * The inputs of fitHead for a chrome row from the declared chrome metrics and the widths that layout measured. The stylesheet sets the row's
- * padding and gap, the width of ⋯ and the width of the leading button from the metrics card-head-pad, card-head-gap, card-button and
+ * padding and gap, the width of ⋯ and the lead (the accent dot, its gap and the leading button) from the metrics card-head-pad, card-head-gap, card-button, card-head-dot and
  * card-tabs-gap, so the fold reads those values from the declaration: a computed style in a runtime without layout gives "auto" and
  * "normal", which are not lengths. measured holds width (the row), toolsWidth (the tool row), keptWidths (the rects of the kept tools) and
  * tabWidths (the rects of the tabs). A metric that is not a length is refused by name.
@@ -1573,7 +1573,7 @@ export function chromeEdges(metrics, measured) {
     paddingLeft: pad,
     paddingRight: pad,
     gap,
-    lead: length("card-button"),
+    lead: headLead(metrics),
     toolsWidth: measured.toolsWidth,
     moreWidth: length("card-button"),
     keptWidth: measured.keptWidths.reduce((sum, width) => sum + width + gap, 0),

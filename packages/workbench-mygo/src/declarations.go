@@ -59,8 +59,8 @@ type Declarations struct {
 }
 
 // CardMinimumWidth is the smallest width of a content card, derived from the declared chrome metrics and the widest declared theme border
-// (docs/spec/groups.md#minimum-size): the two borders, the two head paddings, the leading ham button, the two head gaps, the ⋯ button and
-// the title grab width. The web workbench derives the same value in head-fit.js, from the same declaration.
+// (docs/spec/groups.md#minimum-size): the two borders, the two head paddings, the lead (the accent dot, the head gap after it and the leading
+// ham button), the two head gaps, the ⋯ button and the title grab width. The web workbench derives the same value in head-fit.js, from the same declaration.
 func (d *Declarations) CardMinimumWidth() (float64, error) {
 	metric := func(name string) (float64, error) {
 		value, ok := d.Metric(name)
@@ -85,6 +85,10 @@ func (d *Declarations) CardMinimumWidth() (float64, error) {
 	if err != nil {
 		return 0, err
 	}
+	dot, err := metric("card-head-dot")
+	if err != nil {
+		return 0, err
+	}
 	if len(d.themes) == 0 {
 		return 0, errors.New("workbench.json declares no theme")
 	}
@@ -96,7 +100,7 @@ func (d *Declarations) CardMinimumWidth() (float64, error) {
 		}
 		border = math.Max(border, width)
 	}
-	return 2*border + 2*pad + button + 2*gap + button + grab, nil
+	return 2*border + 2*pad + dot + gap + button + 2*gap + button + grab, nil
 }
 
 // Metric returns the chrome metric name as a number of points or a ratio, and false when the metric does not exist or holds

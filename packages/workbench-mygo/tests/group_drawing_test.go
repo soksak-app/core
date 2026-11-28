@@ -447,7 +447,7 @@ func TestARuleInsideAGroupStaysInsideItsFrame(t *testing.T) {
 func TestTheLeaderMarkStaysInANarrowHeader(t *testing.T) {
 	f := groupedShell(t)
 	// At this width the tools of main fold into the menu and its tab, which the strip draws with the mark of its plugin, keeps its place.
-	f.tester.SetSize(820, 500)
+	f.tester.SetSize(860, 500)
 	f.settle()
 	acts := f.gridCards()["main"]["acts"].(map[string]any)
 	if acts["tools"] != "menu" {

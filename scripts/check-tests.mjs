@@ -3075,6 +3075,22 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1359",
+    implementation: [
+      { file: "packages/workbench/head-fit.js", symbol: "export function headLead(metrics) {" },
+      { file: "packages/workbench/plane.js", symbol: "lead: headLead(metrics)," },
+      { file: "packages/workbench-mygo/src/cards.go", symbol: "lead := m.cardHeadDot + m.cardHeadGap + m.cardButton" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/chrome-fold-edges.test.mjs", id: "the fold edges follow the declared chrome metrics in a table" },
+      { file: "packages/workbench/test/card-minimum.test.mjs", id: "the minimum card width follows each declared metric in a table" },
+      { file: "packages/workbench-mygo/tests/split_test.go", id: "TestAHeadScrollsItsStripToTheActiveTab" },
+      { file: "packages/workbench-mygo/tests/head_elements_test.go", id: "TestACardAtItsMinimumWidthKeepsAPartOfItsTab" },
+    ],
+    expected: "The lead of a card head is the accent dot, its gap and the leading button, and the minimum card width, the fold of the head and the room of the tab strip count it.",
+    levels: ["unit"],
+  },
+  {
     id: "F1356-1",
     implementation: [
       { file: "packages/workbench-mygo/src/declarations.go", symbol: "func (d *Declarations) CardMinimumWidth() (float64, error) {" },

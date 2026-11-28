@@ -9,6 +9,7 @@
 - F1290-12-17: The button of a missing sidebar note is drawn by paintButton in components_sidebar.go, so sidebar_missing.go sets no look.
 - F1290-12-15: The text field of the plain controls is drawn by PlainControls.field in components_controls.go, so plain_controls.go sets no look.
 - F1358: The records and source references of the settings series pass `make check-docs`: anchors, literal verbs, closure and held fields, changelog order and pairs, and the font notice translation.
+- F1359: The minimum width of a content card is 127 points with the declared metrics: the minimum, the fold of the card head and the room of the mygo tab strip count the accent dot and its gap before the leading button.
 - F1217-17-7-3: The mygo meta line of a plugin row shows the package or key, the version, and the maker when it is not soksak.
 - F1217-17-7-3: The core update row and the outdated sidecar rows of the web Installed page are plugin rows with the lead, the accent badge, the meta line and the actions, as the settings spec states.
 - F1330-4-2d: The web plugin-rows test expects the `needs` field of each row, as the plugin status defines it, so it passes on the series head.

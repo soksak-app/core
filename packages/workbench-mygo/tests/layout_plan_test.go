@@ -137,7 +137,7 @@ func TestAPlanOfACountAnswersTheMostEvenGridAndChangesNothing(t *testing.T) {
 		t.Fatalf("the plan is %+v", plan)
 	}
 	// The plane stands above the status bar of the window (docs/spec/external-sidebars.md#status-bar), so its height is the window height less statusbar-h.
-	if *plan.Plane != (plannedSize{782, 712 - float64(statusBarHeight(t))}) || *plan.Minimum != (plannedSize{112, 96}) {
+	if *plan.Plane != (plannedSize{782, 712 - float64(statusBarHeight(t))}) || *plan.Minimum != (plannedSize{127, 96}) {
 		t.Fatalf("the plane is %v and the minimum %v", *plan.Plane, *plan.Minimum)
 	}
 	// Of the grids of 1 to 10 rows, three rows of 4, 3 and 3 cards are nearest to a square in a plane of 782 × (712 less statusbar-h).
@@ -221,17 +221,17 @@ func TestAPlanBelowTheMinimumStatesThePlaneAndTheNearestGrid(t *testing.T) {
 	f := layoutShell(t, oneCard(tab("tab-aaaaaa", "plain")))
 	before := f.described()
 	plan := f.mustPlan(terminalRow(30))
-	// 30 cards of 112 points and 29 corridors of 12 points need 3708 points across.
+	// 30 cards of 127 points and 29 corridors of 12 points need 4158 points across.
 	// The plane is 24 points lower than the window: the status bar takes the height statusbar-h (docs/spec/external-sidebars.md#status-bar).
-	want := "card 1 of the tree would be 14 × 688 points, below the minimum 112 × 96 points; the tree needs a plane of 3708 × 96 points and " +
+	want := "card 1 of the tree would be 14 × 688 points, below the minimum 127 × 96 points; the tree needs a plane of 4158 × 96 points and " +
 		"the plane is 782 × 688 points"
 	if plan.Feasible || plan.Reason == nil || *plan.Reason != want {
 		t.Fatalf("the plan is feasible %v with the reason %v", plan.Feasible, plan.Reason)
 	}
-	if *plan.Needed != (plannedSize{3708, 96}) {
+	if *plan.Needed != (plannedSize{4158, 96}) {
 		t.Fatalf("the plan needs %v", *plan.Needed)
 	}
-	if got := rowSizes(plan.Proposal.Cards); !slices.Equal(got, []int{6, 6, 6, 6, 6}) {
+	if got := rowSizes(plan.Proposal.Cards); !slices.Equal(got, []int{5, 5, 5, 5, 5, 5}) {
 		t.Fatalf("the proposal holds the rows %v", got)
 	}
 	if !slices.Equal(planned(plan.Proposal.Cards), planned(plan.Cards)) {
@@ -240,17 +240,17 @@ func TestAPlanBelowTheMinimumStatesThePlaneAndTheNearestGrid(t *testing.T) {
 	if _, err := f.plan("core.layout.apply", terminalRow(30)); err == nil || err.Error() != want {
 		t.Fatalf("the apply answered %v", err)
 	}
-	// Of more cards than any grid fits, the proposal is the most even grid of the largest count that fits, six across and six down, at the
-	// minimum of 112 points across the plane of 782 points: seven across would draw a card of (782 - 6 × 12) / 7 ≈ 101 points, below it.
+	// Of more cards than any grid fits, the proposal is the most even grid of the largest count that fits, five across and six down, at the
+	// minimum of 127 points across the plane of 782 points: six across would draw a card of (782 - 5 × 12) / 6 ≈ 120 points, below it.
 	// Its last card takes the rest; the plan is of the grid nearest to a square.
 	many := f.mustPlan(`{"count":60,"plugin":"notes"}`)
 	if many.Feasible || many.Proposal == nil {
 		t.Fatalf("the plan of 60 cards is %+v", many)
 	}
-	if got := rowSizes(many.Proposal.Cards); !slices.Equal(got, []int{6, 6, 6, 6, 6, 6}) {
+	if got := rowSizes(many.Proposal.Cards); !slices.Equal(got, []int{5, 5, 5, 5, 5, 5}) {
 		t.Fatalf("the proposal of 60 cards holds the rows %v", got)
 	}
-	if got := tabCounts(many.Proposal.Cards); got[0] != 2 || got[len(got)-1] != 25 {
+	if got := tabCounts(many.Proposal.Cards); got[0] != 2 || got[len(got)-1] != 31 {
 		t.Fatalf("the proposal of 60 cards holds the tabs %v", got)
 	}
 	// A tree whose corridors leave its cards no extent states the plane.
@@ -259,7 +259,7 @@ func TestAPlanBelowTheMinimumStatesThePlaneAndTheNearestGrid(t *testing.T) {
 		wide.Needed != nil || len(wide.Cards) != 0 {
 		t.Fatalf("the plan of 70 cards is %+v", wide)
 	}
-	if got := tabCounts(wide.Proposal.Cards); len(got) != 36 || got[len(got)-1] != 35 {
+	if got := tabCounts(wide.Proposal.Cards); len(got) != 30 || got[len(got)-1] != 41 {
 		t.Fatalf("the proposal of 70 cards holds the tabs %v", got)
 	}
 	if f.described() != before {

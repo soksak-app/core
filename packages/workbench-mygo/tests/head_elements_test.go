@@ -320,8 +320,16 @@ func TestACardAtItsMinimumWidthKeepsAPartOfItsTab(t *testing.T) {
 	f.tester.Frame()
 	f.tester.Release(0, y)
 	f.settle()
-	if card := f.box("core.card", left); card.W > 100 {
-		t.Fatalf("the drag left the card %v wide, not at its minimum", card.W)
+	declarations, err := workbench.ReadDeclarations()
+	if err != nil {
+		t.Fatal(err)
+	}
+	minimum, err := declarations.CardMinimumWidth()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if card := f.box("core.card", left); card.W > float32(minimum)+1 {
+		t.Fatalf("the drag left the card %v wide, not at its minimum %v", card.W, minimum)
 	}
 	active := f.tabsOf(left)[0].(map[string]any)["id"].(string)
 	if !f.has("core.card.tab", active) {
