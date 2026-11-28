@@ -9,6 +9,7 @@
 - F1217-9-3-1: registry 명세는 형식 4다. 각 plugin 항목은 `installs`를 가지며, 나열된 version 파일에 GitHub가 보고하는 다운로드 수의 합이다. 이를 읽지 못한 build는 오류로 실패하고 index를 쓰지 않는다.
 - F1290-14: 사이드바 행이 완료다. 모든 자식이 완료이고, 컴포넌트 검사와 웹, mygo 사이드바 시험이 통과한다.
 - F1314-1-1: mygo 설정 section 시험이 지워진 카드 group 없이 동작 page를 기대한다.
+- F1227-5-2a: Go 호스트는 view의 `runtime.native.call` 중 `surfaceHostCalls`(document, image, composition 영역, sidecar send, exposure register와 reply, view bridge)에 없는 이름을 거부하고, 거부 글 `host call <name> is not served to plugins`와 오류 code -32000을 view에 보낸다. Red 테스트는 변경 전에 nil을 돌려주었고, 전달 테스트는 `documentCapture`가 이름 하나만 검사하는 이전 검사에서 거부되는 것을 확인했다.
 - F1227-5-2: 호스트 계약은 플러그인 page가 host call `exposureReply`만 보낸다고 기록하므로, 비밀 host call은 workbench page에만 제공된다.
 - F1217-7: 본창 행이 완료다. 홈 상태줄이 디자인을 따르고 그 시험이 통과하며, 설정 tab 비교는 F1217-17에서 이어진다.
 - F1227-5-1: 호스트 계약과 설정 명세가 키체인 저장소의 호스트 호출 `secretSet`, `secretGet`, `secretDelete`를 밝히고, 설정, 지우기, 읽기 명령이 그것으로 저장소를 부른다.

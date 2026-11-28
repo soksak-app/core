@@ -2113,6 +2113,45 @@ func (s *Surfaces) viewMessage(surface, value string) error {
 	return err
 }
 
+// surfaceHostCalls are the host calls that a plugin surface may send through runtime.native.call. They are the host calls that the
+// runtime grants to surface webviews: the document, image and composition regions, the sidecar send, the exposure register and
+// reply, and the view bridge (docs/spec/host-contract.md#contract-cases, settings.secret.host-calls). Every other name, including
+// secretSet, secretGet and secretDelete, is refused on the host side before the call runs.
+var surfaceHostCalls = map[string]bool{
+	"documentAttach": true, "documentLoad": true, "documentZoom": true, "documentGo": true, "documentPost": true,
+	"documentDetach": true, "documentSubscribe": true, "documentUnsubscribe": true, "documentQuery": true, "documentBoxes": true,
+	"documentInteractionState": true, "documentCapture": true,
+	"imageAttach": true, "imageFocus": true, "imageCaret": true, "imageText": true, "imageDetach": true,
+	"compositionDeclare": true, "compositionPlace": true,
+	"sidecarSend": true, "viewSidecarSend": true,
+	"exposureRegister": true, "exposureReply": true,
+	"viewRequest": true, "viewEvent": true, "viewReply": true, "viewSidecarRoute": true,
+	"registered": true, "changed": true,
+}
+
+// refuseViewNativeCall refuses a runtime.native.call of a view whose name is not in surfaceHostCalls on the host side, because the
+// list of the page is not a guard against a view that bypasses the page. The view receives the error reply with code -32000, and the
+// refusal is returned for the error display path.
+func (s *Surfaces) refuseViewNativeCall(surface string, generation uint64, payload map[string]any) error {
+	id, _ := payload["id"].(uint64)
+	raw, _ := payload["params"].(json.RawMessage)
+	var params struct {
+		Name string `json:"name"`
+	}
+	if err := json.Unmarshal(raw, &params); err != nil || params.Name == "" {
+		return fmt.Errorf("%s: view call %d runtime.native.call requires a non-empty name", surface, id)
+	}
+	if surfaceHostCalls[params.Name] {
+		return nil
+	}
+	message := fmt.Sprintf("host call %s is not served to plugins", params.Name)
+	reply := map[string]any{"sok": 1, "reply": id, "error": map[string]any{"code": -32000, "message": message}}
+	if err := s.postViewGeneration(surface, generation, reply); err != nil {
+		return errors.Join(errors.New(message), fmt.Errorf("%s: reply of view call %d: %w", surface, id, err))
+	}
+	return errors.New(message)
+}
+
 func (s *Surfaces) viewMessageFrom(surface, plugin string, generation uint64, value string) (bool, error) {
 	var received struct {
 		Message json.RawMessage `json:"message"`
@@ -2156,6 +2195,11 @@ func (s *Surfaces) viewMessageFrom(surface, plugin string, generation uint64, va
 	if isCall {
 		if payload["command"] == "runtime.log" {
 			return true, s.viewLogRequest(surface, plugin, generation, payload)
+		}
+		if payload["command"] == "runtime.native.call" {
+			if err := s.refuseViewNativeCall(surface, generation, payload); err != nil {
+				return true, err
+			}
 		}
 		// A call request goes to the main page of the window, which answers it (docs/spec/native-surfaces.md#view-surfaces). A
 		// cancel carries no command and opens no call.
