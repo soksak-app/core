@@ -568,6 +568,8 @@ func (s *Shell) drawSettingsNavItem(c *ui.Context, control *SettingsControl, pan
 	button := s.binder.Press(c, control.Name, control.Command.Name, control.item(), control.Command.Params)
 	button.FillWidth().Height(pane.menuItemH).Shrink(0).Padding(0, m.space2, 0, pane.menuItemPadStart).Gap(m.space2).Radius(s.radiusSmall()).
 		Row().Justify(ui.Start).AlignItems(ui.Center).Label(control.Label)
+	// The dot of an enabled plugin is an element of the button, which the element tree reports only when the button asks for its children.
+	button.ShowChildren()
 	color := s.palette.Muted
 	if button.Hovered() {
 		color = s.palette.Fg
@@ -586,7 +588,7 @@ func (s *Shell) drawSettingsNavItem(c *ui.Context, control *SettingsControl, pan
 		ui.Box(c).Grow(1)
 		if control.dot {
 			// The dot of an enabled plugin uses the accent color, as .set-dot of packages/workbench/settings.css does; it stands at the end.
-			ui.Box(c).Size(m.space2, m.space2).Radius(m.space2 / 2).Background(s.palette.Rail)
+			s.exposedBox(c, "core.settings-tab.dot", "", control.item()).Role(ui.RoleImage).Label("사용 중").Size(pane.navDot, pane.navDot).Radius(pane.navDot / 2).Background(s.palette.Rail)
 		}
 		if control.Badge != "" {
 			// A count is plain text, and a badge has the color of its tone (docs/spec/settings.md#menu).

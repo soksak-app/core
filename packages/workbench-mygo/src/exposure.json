@@ -6722,6 +6722,11 @@
         "description": "The 목록 button of a plugin page, which returns to the plugin list."
       },
       {
+        "name": "core.settings-tab.dot",
+        "description": "The dot at the end of the menu item of an enabled plugin, keyed by plugin:<id> as its item.",
+        "many": true
+      },
+      {
         "name": "core.settings-tab.pane",
         "description": "The pane of the settings tab, the box below the head that scrolls and holds the controls of the shown page."
       },

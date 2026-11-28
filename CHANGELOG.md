@@ -4,6 +4,8 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-28
+
+- F1290-5-1-3: The enabled-plugin dot of the settings menu is the element `core.settings-tab.dot` at `set-dot`, 6 points, in both hosts.
 - F1290-22-8: The removal confirmation tint of a project row reads its mix weight from the declared `home-confirm-mix` (8%) instead of a literal in `home.css`.
 - F1217-17-9-14: mygo shows the dependencies of a plugin before installation with their badges.
 - F1217-17-9-13: The meta line of the Use row ends with the contributions of the plugin on web and mygo.

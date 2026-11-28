@@ -348,3 +348,14 @@ test("the choice and the set layout are the Segmented, and no module draws a sec
     assert.equal(source.match(/element\("span", "set-segmented"\)/g)?.length ?? 0, file === "settings-components.js" ? 1 : 0, `${file} draws the Segmented box by hand`);
   }
 });
+
+// The dot of an enabled plugin is the element core.settings-tab.dot with the item of its menu entry, and it is the design's 6 points square
+// (docs/spec/settings.md#menu).
+test("the dot of an enabled plugin is the element core.settings-tab.dot of its item, 6 points square", () => {
+  const dot = place(sc.menuDot("사용 중", "plugin:card"));
+  assert.equal(dot.dataset.expose, "core.settings-tab.dot");
+  assert.equal(dot.dataset.key, "plugin:card");
+  assert.equal(chrome["set-dot"], "6px");
+  assert.equal(style(dot).width, "var(--set-dot)");
+  assert.equal(style(dot).height, "var(--set-dot)");
+});
