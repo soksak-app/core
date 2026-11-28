@@ -5,6 +5,7 @@
 
 ## 2026-11-28
 - F1217-18-9-10: The shared primary button fills with the accent in full and draws its label and icon in the accent foreground, and the closed-hint open button is that primary button with the settings gear.
+- F1217-18-10-3: The group frame test samples the line below the top corner of the frame, checked against the card radius.
 - F1217-18-10-1: The frame text test expects the first row at 38 points, the declared `chrome-h`.
 - F1250-4-13-16: The web settings tab refuses a source entry with a member outside the form of its data component, as mygo does, and the shared source refusal cases hold one for each data component.
 - F1217-18-9-4: The name of a group card in its header is drawn in `fg2`.

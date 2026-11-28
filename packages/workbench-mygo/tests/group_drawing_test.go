@@ -752,8 +752,12 @@ func TestTheFrameOfAGroupCardRunsAroundItsHeader(t *testing.T) {
 	scale := float32(image.Bounds().Dx()) / f.tester.ElementTree()[0].Bounds.W
 	at := func(x, y float32) color.RGBA { return image.RGBAAt(int(x*scale), int(y*scale)) }
 	line := at(frame.X+border/2, frame.Y+frame.H/2)
-	// The sample lies below the top corner of the frame, whose radius (14 points) reaches the middle of a 28-point header.
+	// The sample lies 2 points above the bottom of the header, which must be below the top corner of the frame: a corner of the card radius
+	// reaches the middle of a header that is short of twice that radius, so the sample is checked against the radius.
 	along := header.Y + header.H - 2
+	if corner := palette.CardRadius(); along-frame.Y <= corner {
+		t.Fatalf("the sample at %v lies inside the top corner of radius %v of the frame at %v", along, corner, frame.Y)
+	}
 	if got := at(frame.X+border/2, along); got != line {
 		t.Errorf("the left line of the frame is %v along the header and %v along the body", got, line)
 	}
