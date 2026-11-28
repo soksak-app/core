@@ -5,6 +5,7 @@
 
 ## 2026-11-29
 - F1446-2-12: view theme reload 시험은 tauriv2 application의 integration test(`apps/tauriv2/tests`)다. staged frontend의 `view-start.js`를 include하며 `make test-tauriv2`로 실행된다. 그래서 Rust host 시험은 더 이상 plugin-api package를 읽지 않는다.
+- F1522: 공개 page-wire case 사본이 대응 case 파일과 같은 바이트를 가진다.
 - F1289-2-9-4: windowed child는 application의 활성과 window의 focus를 platform 인터페이스로 보고하며, 테스트가 실행 중 12회 읽는다. 모든 읽기가 비활성이고 focus가 없다. 두 읽기 사이의 flip은 아직 관찰하지 않는다.
 - F1518: Rust와 Go framework background 테스트는 #rrggbb가 아닌 색 거부의 계약 마커를 달지 않는다. 거부는 parse 단계에서 검사한다.
 - F1512: mygo workbench의 sidebar edge 그리기를 chrome 파일에서 sidebar component 파일로 옮겼다. 그래서 edge의 모든 element를 component set의 component가 그린다.
