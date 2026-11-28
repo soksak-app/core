@@ -41,6 +41,20 @@
       "buildFlags": ["go test -c", "go tool test2json"]
     },
     {
+      "id": "go-grantprobe-sidecar",
+      "language": "go",
+      "timeoutMs": 30000,
+      "cwd": "e2e/fixtures/sidecars/grantprobe",
+      "command": "go",
+      "args": ["tool", "test2json", "../../../../../build/language-tests/go-grantprobe-sidecar.test", "-test.v=test2json"],
+      "build": { "command": "env", "args": ["GOWORK=off", "go", "test", "-c", "-o", "../../../../../build/language-tests/go-grantprobe-sidecar.test", "."], "timeoutMs": 300000 },
+      "expectedTests": 1,
+      "implementationFiles": ["e2e/fixtures/sidecars/grantprobe/main.go"],
+      "testFiles": ["e2e/fixtures/sidecars/grantprobe/resolve_test.go"],
+      "dependencyFiles": ["e2e/fixtures/sidecars/grantprobe/go.mod"],
+      "buildFlags": ["GOWORK=off go test -c", "go tool test2json"]
+    },
+    {
       "id": "objc-appearance",
       "language": "objective-c",
       "timeoutMs": 30000,

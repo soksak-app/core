@@ -15520,6 +15520,17 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1405",
+    implementation: [
+      { file: "scripts/language-test-cases.json", symbol: "version" },
+    ],
+    tests: [
+      { file: "scripts/test/test-language-test-manifest.test.mjs", id: "each fixture sidecar Go module that go.work excludes has a language case that builds it with GOWORK=off" },
+    ],
+    expected: "Every Go fixture sidecar module that go.work excludes has a language case that builds it with GOWORK=off, so make test-language runs its tests.",
+    levels: ["unit"],
+  },
+  {
     id: "G4.2",
     implementation: [
       { file: "scripts/language-test-adapters.mjs", symbol: "runLanguageCases" },
@@ -15527,7 +15538,7 @@ const FEATURE_LINKS = [
     ],
     tests: [
       { file: "scripts/test/test-language-test-adapters.test.mjs", id: "discovers all supported language cases" },
-      { file: "scripts/test/test-language-test-manifest.test.mjs", id: "committed language manifest declares one non-empty case" },
+      { file: "scripts/test/test-language-test-manifest.test.mjs", id: "the committed language manifest declares at least one non-empty case for every supported language" },
     ],
     expected: "Each supported language has an attributable bounded case with expected and actual test counts; zero, skipped, failed, crashed, timed-out, or cancelled execution cannot pass.",
     levels: ["unit", "native"],

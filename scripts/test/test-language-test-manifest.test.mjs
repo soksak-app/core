@@ -1,14 +1,15 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import { SUPPORTED_LANGUAGES, discoverLanguageCases } from '../language-test-adapters.mjs';
 import { auditExecutableLanguageCoverage, auditLanguageCaseCounts, declaredLanguageCaseTests, repositoryFiles } from '../check-tests.mjs';
 
-test('the committed language manifest declares one non-empty case for every supported language', async () => {
+test('the committed language manifest declares at least one non-empty case for every supported language', async () => {
   const manifest = JSON.parse(await readFile(new URL('../language-test-cases.json', import.meta.url), 'utf8'));
   const cases = discoverLanguageCases(manifest);
-  assert.deepEqual(cases.map(({ language }) => language).sort(), SUPPORTED_LANGUAGES.filter((language) => language !== 'application').sort());
+  // A language may have several cases, such as the Go sok registry and each Go fixture sidecar module that go.work excludes.
+  assert.deepEqual([...new Set(cases.map(({ language }) => language))].sort(), SUPPORTED_LANGUAGES.filter((language) => language !== 'application').sort());
   assert.ok(cases.every(({ command, args }) => command && Array.isArray(args)));
 });
 
@@ -33,6 +34,24 @@ test('each committed case of a compiled language declares its build, so the limi
 
 /** The declared tests of a case of `language` with `args` whose one test file is `text`. */
 const declared = (language, text, args = []) => declaredLanguageCaseTests({ language, args, testFiles: ['case-file'] }, () => text);
+
+test('each fixture sidecar Go module that go.work excludes has a language case that builds it with GOWORK=off', async () => {
+  const manifest = JSON.parse(await readFile(new URL('../language-test-cases.json', import.meta.url), 'utf8'));
+  const cases = discoverLanguageCases(manifest);
+  const root = new URL('../../', import.meta.url);
+  const goWork = readFileSync(new URL('go.work', root), 'utf8');
+  const sidecars = readdirSync(new URL('e2e/fixtures/sidecars/', root), { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && existsSync(new URL(`e2e/fixtures/sidecars/${entry.name}/go.mod`, root)))
+    .map((entry) => `e2e/fixtures/sidecars/${entry.name}`);
+  assert.ok(sidecars.length > 0, 'the fixture sidecars declare no Go module');
+  for (const dir of sidecars) {
+    assert.ok(!goWork.includes(`./${dir}`), `${dir} is a workspace module, so the case of its GOWORK=off build is not needed`);
+    const found = cases.find((entry) => entry.language === 'go' && entry.cwd === dir);
+    assert.ok(found, `${dir} has no go case in language-test-cases.json, so no make target runs its tests`);
+    assert.equal(found.build?.command, 'env', `${dir}: the build must set GOWORK=off`);
+    assert.ok(found.build.args.includes('GOWORK=off'), `${dir}: the build arguments ${found.build.args.join(' ')} do not set GOWORK=off`);
+  }
+});
 
 test('a node:test file declares its top-level test() calls, and a nested or looped test leaves the count open', () => {
   assert.deepEqual(declared('js-ts', "test('a', () => {});\ntest('b', async (t) => {\n  assert.ok(true);\n});\n"), { tests: 2 });
