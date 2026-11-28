@@ -3327,6 +3327,17 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1390",
+    implementation: [
+      { file: "packages/workbench/app.css", symbol: ".sidebar-head{display:flex;align-items:center;gap:var(--sidebar-head-gap)" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/sidebar-head-metrics.test.mjs", id: "the window sidebar head takes the card header padding and the sidebar head gap of the design" },
+    ],
+    expected: "The window sidebar head pads with the card header padding and gaps its items with the sidebar head gap of the design.",
+    levels: ["unit"],
+  },
+  {
     id: "F1325",
     implementation: [
       { file: "packages/workbench-mygo/src/components_settings.go", symbol: "func (s *Shell) drawSettingsGroup(c *ui.Context, group settingsGroup, pane settingsPane, last, reveal bool) {" },

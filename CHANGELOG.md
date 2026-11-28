@@ -5,6 +5,7 @@
 
 ## 2026-11-28
 - F1227-5-1: The host contract and the settings specification name the host calls `secretSet`, `secretGet` and `secretDelete` for the keychain store, as the way the set, clear and read commands call it.
+- F1390: The window sidebar head test expects the sidebar head gap of the design, `sidebar-head-gap`, instead of the card header gap, as the head declares since F1290-14-4o.
 - F1306: A test checks that a refused or requires plugin of a sidebar section is an error of its sidebar place, and that its text is written to the application log; each half fails when its error call is removed.
 - F1230: The host sends a grant request with the granted folder as `root` and `grant: true`, to a sidecar that declares `grant: true`, without recording a session, owner or root for the surface. A page request through a grant resolves its folder through `resolveGrantFolder`, and a refusal fails the request with its text.
 - F1227-4-1: The Rust host stores a secret setting value as one macOS keychain generic password through keyring with apple-native; a read of a missing item returns no value, and a delete of a missing item succeeds.
