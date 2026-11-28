@@ -25,6 +25,7 @@
 - F1290-14-4d: The head position number of a window sidebar is the design order badge in both hosts, with its box, background, padding, radius, font size and weight declared as chrome metrics.
 - F1290-14-4f: core.sidebars reports no `status` and no `notice` field for a window sidebar, and a card sidebar keeps both.
 - F1290-14-4g: The web order badge takes its font from the declared chrome value `order-badge-font`, as mygo does.
+- F1290-14-4h: mygo builds the default palette and the settings palette with one builder, which takes the theme of its catalog.
 - F1290-14-4e: The mygo head position number of a window sidebar is drawn in the text color at weight 600, as the order badge of the design.
 - F1250-4-13-2: mygo draws the Status component of plugin pages, with its rows, badges and the 고치기 action, and a control of core runs a plugin command on a surface of the plugin.
 - F1290-5-1: The web settings frame takes the design values of the page head, pane, settings tab, menu item and dot, and the new metrics of `workbench.json` hold them.

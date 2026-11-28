@@ -25,6 +25,7 @@
 - F1290-14-4d: 창 사이드바의 머리 위치 번호가 두 host에서 디자인의 순서 배지이며, 상자, 배경, 여백, 반경, 글자 크기와 굵기가 chrome metric으로 선언된다.
 - F1290-14-4f: core.sidebars는 창 사이드바에 `status`와 `notice` 필드를 주지 않으며, 카드 사이드바는 두 필드를 유지한다.
 - F1290-14-4g: web 순서 배지의 글꼴을 선언된 chrome 값 `order-badge-font`에서 읽는다. mygo와 같다.
+- F1290-14-4h: mygo가 기본 palette와 설정 palette를 한 builder로 만들며, 이 builder는 자기 catalog의 theme을 받는다.
 - F1290-14-4e: mygo 창 사이드바의 머리 위치 번호를 디자인의 순서 배지처럼 글자색과 굵기 600으로 그린다.
 - F1250-4-13-2: mygo가 plugin page의 Status component를 행, badge, 고치기 동작과 함께 그리고, core control이 plugin 명령을 plugin의 surface에서 실행한다.
 - F1290-5-1: 웹 설정 frame의 페이지 머리, 창, 설정 탭, 메뉴 항목, 점이 디자인 값을 쓰고, 새 metric이 `workbench.json`에 그 값을 보관한다.

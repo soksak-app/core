@@ -1422,7 +1422,7 @@ func (s *SettingsStore) Scheme() string {
 	return "dark"
 }
 
-// Palette is the palette of the effective theme, mode, gap and radius.
+// Palette is the palette of the effective theme, mode, gap and radius, built by the one palette builder of the declarations.
 func (s *SettingsStore) Palette() (Palette, error) {
 	name, _ := s.Value("theme").(string) // silent: the settings store checks the type of the value.
 	theme, err := s.Catalog.Theme(name)
@@ -1433,33 +1433,9 @@ func (s *SettingsStore) Palette() (Palette, error) {
 	if err != nil {
 		return Palette{}, err
 	}
-	colors := theme.Dark
-	if s.Scheme() == "light" {
-		colors = theme.Light
-	}
-	// A token that the theme of this mode does not declare fails the palette: the error names the token, the theme and the mode.
-	var failed error
-	color := func(key string) ui.Color {
-		text, ok := colors[key]
-		if !ok {
-			failed = fmt.Errorf("theme %s has no color %s in %s mode", theme.Name, key, s.Scheme())
-			return ui.Color{}
-		}
-		return ui.Hex(text)
-	}
-	border, err := strconv.ParseFloat(strings.TrimSuffix(theme.Shape["bw"], "px"), 32)
-	if err != nil {
-		return Palette{}, fmt.Errorf("theme %s: shape bw: %w", theme.Name, err)
-	}
 	radius, _ := s.Value("radius").(float64) // silent: the settings store checks the type of the value.
 	gap, _ := s.Value("gap").(float64)       // silent: the settings store checks the type of the value.
-	palette := Palette{Bg: color("bg"), Card: color("card"), Fg: color("fg"), Muted: color("muted"), Edge: color("edge"), Rule: color("rule"), Rail: color("rail"),
-		AccFg: declared.AccentForeground(color("rail")), Focus: color("focus"), No: color("no"), Fail: color("fail"), Ok: color("ok"), Warn: color("warn"),
-		Bg4: color("bg4"), Line2: color("line2"), Fg3: color("fg3"), AccSoft: color("acc-soft"), Radius: float32(radius), Gap: float32(gap), BorderWidth: float32(border)}
-	if failed != nil {
-		return Palette{}, failed
-	}
-	return palette, nil
+	return declared.PaletteOf(*theme, s.Scheme(), radius, gap)
 }
 
 // settingsParam is the parameter of a change of the settings.

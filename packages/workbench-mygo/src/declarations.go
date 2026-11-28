@@ -55,14 +55,7 @@ type Declarations struct {
 	many    map[string]bool
 	chrome  map[string]string
 	plain   map[string]string
-	themes  []declaredTheme
-}
-
-// declaredTheme is a theme of workbench.json.
-type declaredTheme struct {
-	Name  string            `json:"name"`
-	Shape map[string]string `json:"shape"`
-	Dark  map[string]string `json:"dark"`
+	themes  []CatalogTheme
 }
 
 // Metric returns the chrome metric name as a number of points or a ratio, and false when the metric does not exist or holds
@@ -261,32 +254,65 @@ func (p Palette) CardRadius() float32 {
 	return p.Radius
 }
 
-// DefaultPalette is the palette of the first theme of the declaration in its first mode.
+// DefaultPalette is the palette of the first theme of the declaration in dark mode, with the radius and the gap of its shape.
 func (d *Declarations) DefaultPalette() (Palette, error) {
 	if len(d.themes) == 0 {
 		return Palette{}, errors.New("workbench.json declares no theme")
 	}
 	theme := d.themes[0]
+	radius, err := shapeNumber(theme, "r")
+	if err != nil {
+		return Palette{}, err
+	}
+	gap, err := shapeNumber(theme, "gap")
+	if err != nil {
+		return Palette{}, err
+	}
+	return d.PaletteOf(theme, "dark", radius, gap)
+}
+
+// PaletteOf is the one palette builder of mygo: the palette of theme in the color scheme dark or light, with the radius and the gap
+// of the settings, and the line width of the theme shape (docs/spec/settings.md#theme). A token that the theme of the scheme does not
+// declare fails the palette, and the error names the token, the theme and the scheme.
+func (d *Declarations) PaletteOf(theme CatalogTheme, scheme string, radius, gap float64) (Palette, error) {
+	colors := theme.Dark
+	switch scheme {
+	case "dark":
+	case "light":
+		colors = theme.Light
+	default:
+		return Palette{}, fmt.Errorf("the color scheme %q is neither dark nor light", scheme)
+	}
 	var failed error
-	color := func(name string) ui.Color {
-		text, ok := theme.Dark[name]
+	color := func(key string) ui.Color {
+		text, ok := colors[key]
 		if !ok {
-			failed = fmt.Errorf("theme %s has no color %s", theme.Name, name)
+			failed = fmt.Errorf("theme %s has no color %s in %s mode", theme.Name, key, scheme)
 			return ui.Color{}
 		}
 		return ui.Hex(text)
 	}
-	length := func(name string) float32 {
-		number, err := strconv.ParseFloat(strings.TrimSuffix(theme.Shape[name], "px"), 32)
-		if err != nil {
-			failed = fmt.Errorf("theme %s: shape %s: %w", theme.Name, name, err)
-		}
-		return float32(number)
+	border, err := shapeNumber(theme, "bw")
+	if err != nil {
+		return Palette{}, err
 	}
-	return Palette{Bg: color("bg"), Card: color("card"), Fg: color("fg"), Muted: color("muted"), Edge: color("edge"), Rule: color("rule"),
+	palette := Palette{Bg: color("bg"), Card: color("card"), Fg: color("fg"), Muted: color("muted"), Edge: color("edge"), Rule: color("rule"),
 		Bg4: color("bg4"), Line2: color("line2"), Fg3: color("fg3"),
 		Rail: color("rail"), AccFg: d.AccentForeground(color("rail")), AccSoft: color("acc-soft"), Focus: color("focus"), No: color("no"), Fail: color("fail"), Ok: color("ok"),
-		Warn: color("warn"), Radius: length("r"), Gap: length("gap"), BorderWidth: length("bw")}, failed
+		Warn: color("warn"), Radius: float32(radius), Gap: float32(gap), BorderWidth: float32(border)}
+	if failed != nil {
+		return Palette{}, failed
+	}
+	return palette, nil
+}
+
+// shapeNumber is the number of a shape value of a theme, which holds a length in points with the unit px.
+func shapeNumber(theme CatalogTheme, name string) (float64, error) {
+	number, err := strconv.ParseFloat(strings.TrimSuffix(theme.Shape[name], "px"), 32)
+	if err != nil {
+		return 0, fmt.Errorf("theme %s: shape %s: %w", theme.Name, name, err)
+	}
+	return number, nil
 }
 
 // AccentForeground is the text color on the accent (docs/spec/settings.md#controls): the chrome value acc-fg-on-light when the WCAG
@@ -329,7 +355,7 @@ func ReadDeclarations() (*Declarations, error) {
 		Activities map[string]string `json:"activities"`
 		Chrome     map[string]string `json:"chrome"`
 		Plain      map[string]string `json:"plainControls"`
-		Themes     []declaredTheme   `json:"themes"`
+		Themes     []CatalogTheme    `json:"themes"`
 	}
 	if err := json.Unmarshal(workbenchFile, &values); err != nil {
 		return nil, fmt.Errorf("workbench.json: %w", err)
