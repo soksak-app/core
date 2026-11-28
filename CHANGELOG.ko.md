@@ -9,6 +9,7 @@
 - F1471: 이벤트 source 검사가 통과한다. clone 출력 goroutine은 `routine.Go`로 시작하고, Rust host와 sok의 각 기본값 자리는 `default:` 또는 `silent:` 이유를 가지며, `newest_version`은 semver가 아닌 version을 건너뛰지 않고 거부한다.
 - F1464: Rust surface test의 macOS 그리기 모듈과 run loop 도우미는 각 test 파일이 아니라 `support/platform/platform.rs`에 선언되어, 운영체제 조건이 platform 디렉터리에 남는다.
 - F1465: page-wire 기록은 응답에 page가 보낸 식별자를 담고 각 case 변수를 호출 순서대로 유지하여, owned-session case가 기록과 재생을 모두 통과한다.
+- F1460: windowed child는 표준 입력의 각 `command <json>` 줄을 자기 메인 page에 exposure 요청 `command.run`으로 host relay를 거쳐 실행하며, page의 응답은 `ExposureReply` 호출로 기록된다. child는 page가 `WindowReady`를 보낸 뒤에 실행한다. host는 이것을 `PageCommand`로, wailsv3 adapter는 `RunPageCommand`로 노출한다.
 - F1457: The GPUI adapter answers the secret host calls `secret_set`, `secret_get` and `secret_delete` as the Tauri host does, and its runtime maps `secretSet`, `secretGet` and `secretDelete` to them, so `settings.secret.host-calls` holds on gpuikit.
 - F1250-3-19: core 행은 도출된 form이 아니라 선언된 컴포넌트로 분기하며, 디버그 행은 선언된 Toggle의 명령을 실행한다. settings-debug-switch.test.mjs는 선언에서 행을 만든다.
 - F1446-2-6: page-wire finish scan은 `packages/workbench/test`에서 `scripts/test`로 옮겨지며, 저장소 root에서 workbench, plugin-api와 scripts의 test root를 읽는다.

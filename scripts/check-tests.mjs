@@ -581,6 +581,19 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1460",
+    implementation: [
+      { file: "packages/host/go/src/exposure.go", symbol: "func PageCommand(" },
+      { file: "packages/host/wailsv3/src/host.go", symbol: "func RunPageCommand(" },
+    ],
+    tests: [
+      { file: "apps/wailsv3/tests/page_window_test.go", id: "TestTheWindowedChildRunsACommandLine" },
+      { file: "apps/wailsv3/tests/page_window_test.go", id: "TestTheWindowedChildWritesTheFirstCallOfThePage" },
+    ],
+    expected: "The windowed child runs each command line of its standard input on its main page as the exposure request command.run, and the page reply is recorded as the call ExposureReply after the page reports WindowReady.",
+    levels: ["application"],
+  },
+  {
     id: "F1289-2-9-6",
     implementation: [
       { file: "packages/host/go/src/event_record.go", symbol: "func StartupFailure(" },
