@@ -27,6 +27,7 @@ test("the row 열기 方式 shows the two values and takes no press in project s
 });
 
 test("the group 프로젝트 폴더 is drawn in both scopes with its description", async () => {
+  await openSettingsTab(ctx);
   for (const scope of ["common", "project"]) {
     await ctx.run("core.settings-tab.scope", { scope });
     await ctx.run("core.settings-tab.nav", { page: "workspace" });
@@ -36,6 +37,7 @@ test("the group 프로젝트 폴더 is drawn in both scopes with its description
 });
 
 test("the button 찾아보기 of the folder row is global", async () => {
+  await openSettingsTab(ctx);
   for (const [scope, disabled] of [["common", false], ["project", true]]) {
     await ctx.run("core.settings-tab.scope", { scope });
     await ctx.run("core.settings-tab.nav", { page: "workspace" });
@@ -48,6 +50,7 @@ test("the button 찾아보기 of the folder row is global", async () => {
 });
 
 test("the three sidebar widths are global: disabled in project scope", async () => {
+  await openSettingsTab(ctx);
   await ctx.run("core.settings-tab.scope", { scope: "project" });
   await ctx.run("core.settings-tab.nav", { page: "workspace" });
   for (const key of ["sidebarMinWidth", "sidebarMaxWidth", "sidebarWidth"]) {

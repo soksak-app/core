@@ -17,6 +17,7 @@
 - F1290-12-13: The mono text of the mygo debug view is drawn by DebugStyle.mono in components_debug.go, so debug_screen.go sets no look.
 - F1290-12-12: The settings input look is drawn by settingsInput in components_settings.go, so settings_draw.go sets no look.
 - F1290-12-11: The tone tint of a warning or error notice line is drawn by noticeCardLine, so notice_center_draw.go sets no look.
+- F1250-4-13-14: Each web settings tab test opens the tab, the page and the log policy that it reads, so each passes alone.
 - F1250-3-15: The Order card of a search result is the component OrderRow, so `settings-sides.js` creates no element.
 - F1290-12-10: The section tab and the fold hover of the mygo sidebar are drawn by the components styleSectionTab and styleFoldHover, so sidebar_screen.go sets no look.
 - F1328-3: The mygo Segmented tests of `mode` expect the three declared segments dark, light and system.

@@ -1,0 +1,11 @@
+{
+  "name": "settings-policy-frame-off",
+  "description": "The page writes a log policy that turns the frame class off, so a later write of the default policy differs from the policy that the page wrote last; the host answers nothing.",
+  "replay": true,
+  "writer": { "policy": true },
+  "variables": {},
+  "steps": [
+    { "call": { "name": "log", "payload": { "action": "policy", "classes": { "lifecycle": "error", "input": "error", "call": "error", "io": "error", "frame": "off" } } } },
+    { "reply": { "result": null } }
+  ]
+}

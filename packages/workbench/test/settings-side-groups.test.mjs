@@ -54,6 +54,7 @@ test("the order select is set-order-select-w wide and the order card has the car
 });
 
 test("a window side that the workspace hides shows the focus note in its row while the plugin links it", async () => {
+  await openSettingsTab(ctx);
   await ctx.run("core.settings.link", { place: "window-right", plugin: "alpha", set: "set-1", scope: "common" });
   await ctx.run("core.settings.change", { key: "right", value: false, scope: "common" });
   await ctx.run("core.settings-tab.plugin", { plugin: "alpha" });

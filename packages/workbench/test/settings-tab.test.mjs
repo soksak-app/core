@@ -44,6 +44,15 @@ const statusOf = (name) => registry.handle({ id: 1, method: "status.get", params
 /** Runs a command and returns its result; a refusal rejects with its message. */
 const run = (name, params = {}) => registry.run(name, params);
 
+// The tab is mounted once in the window, so each test that reads the tab opens it through openTab, which mounts it on its first call
+// and runs core.settings.open; each test then runs alone as a name pattern runs it.
+let mounted = false;
+async function openTab() {
+  await run("core.settings.open");
+  if (!mounted) core.mountSettingsTab(container);
+  mounted = true;
+}
+
 const FIELDS = ["page", "scope", "find", "query", "filter", "browse", "listed", "actions", "plugin", "back", "editing", "rows", "controls",
   "scroll", "undo", "confirm", "errors", "results", "missing"];
 
@@ -52,8 +61,7 @@ test("the status core.settings-tab is null while the window has no settings tab"
 });
 
 test("the tab is mounted once, and its status has every field of the table", async () => {
-  await run("core.settings.open");
-  core.mountSettingsTab(container);
+  await openTab();
   const status = await statusOf("core.settings-tab");
   assert.deepEqual(Object.keys(status).sort(), [...FIELDS].sort());
   assert.equal(status.page, "look");
@@ -77,6 +85,7 @@ test("the open and close commands bring the tab to the front and publish the fro
 });
 
 test("the nav command shows the page and the find command filters the menu", async () => {
+  await openTab();
   await run("core.settings-tab.nav", { page: "workspace" });
   assert.equal((await statusOf("core.settings-tab")).page, "workspace");
   await run("core.settings-tab.nav", { page: "behavior" });
@@ -89,7 +98,7 @@ test("the nav command shows the page and the find command filters the menu", asy
 });
 
 test("a value change redraws only the row of the changed key, and the undo toast shows the change", async () => {
-  await run("core.settings.open");
+  await openTab();
   await run("core.settings-tab.nav", { page: "look" });
   const rowOf = (key) => document.querySelector(`.set-row[data-row="${key}"]`);
   const other = rowOf("dim");

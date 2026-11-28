@@ -46,6 +46,7 @@ test("the plugin page draws each declared section with its label and description
 });
 
 test("each declared item is a row of its component, and a keyed control stores under the plugin id", async () => {
+  await openSettingsTab(ctx);
   await ctx.run("core.settings-tab.plugin", { plugin: "probe" });
   const rows = [...named("기본 값").querySelectorAll(".set-row")];
   assert.deepEqual(rows.map((el) => el.dataset.component), ["Toggle", "Segmented"]);
@@ -56,6 +57,7 @@ test("each declared item is a row of its component, and a keyed control stores u
 });
 
 test("a dependent item follows the plugin key it names: disabled while probe.on is off, enabled once it is on", async () => {
+  await openSettingsTab(ctx);
   await ctx.run("core.settings-tab.plugin", { plugin: "probe" });
   const segment = () => named("기본 값").querySelector('[data-component="Segmented"] .set-segmented > button');
   assert.equal(segment().disabled, true, "the dependent item is enabled while probe.on is off");

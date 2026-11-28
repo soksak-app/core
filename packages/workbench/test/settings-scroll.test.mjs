@@ -16,6 +16,7 @@ test("the scroll status reports the scroll position of the shown pane and follow
 });
 
 test("showing another page starts the content at the top", async () => {
+  await openSettingsTab(ctx);
   const pane = document.querySelector('[data-expose="core.settings-tab.pane"]');
   pane.scrollTop = 40;
   await ctx.run("core.settings-tab.nav", { page: "workspace" });

@@ -17,6 +17,7 @@
 - F1290-12-13: mygo 디버그 보기의 mono 글자는 components_debug.go의 DebugStyle.mono가 그려서 debug_screen.go는 look을 설정하지 않는다.
 - F1290-12-12: 설정 입력 look은 components_settings.go의 settingsInput이 그려서 settings_draw.go는 look을 설정하지 않는다.
 - F1290-12-11: 경고와 오류 알림 줄의 톤 색은 noticeCardLine이 그려서 notice_center_draw.go는 look을 설정하지 않는다.
+- F1250-4-13-14: web 설정 탭의 각 test가 자기가 읽는 탭, 페이지, log policy를 먼저 열어, 각 test가 혼자 실행해도 통과한다.
 - F1250-3-15: 찾기 결과의 Order 카드가 component OrderRow가 되어, `settings-sides.js`가 element를 만들지 않는다.
 - F1290-12-10: mygo 사이드바의 섹션 탭과 접기 hover는 컴포넌트 styleSectionTab과 styleFoldHover가 그려서 sidebar_screen.go는 look을 설정하지 않는다.
 - F1328-3: `mode`의 mygo Segmented 테스트가 선언된 세 segment dark, light, system을 기대한다.

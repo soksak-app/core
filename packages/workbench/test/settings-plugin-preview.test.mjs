@@ -28,6 +28,7 @@ test("the card row shows the letter icon, the name, the meta line and the instal
 });
 
 test("the row 필요 names each dependency with 있음 when installed and 함께 설치됨 when it installs with the plugin", async () => {
+  await openSettingsTab(ctx);
   await ctx.run("core.settings-tab.plugin", { plugin: "pad" });
   const needs = section().querySelector(':scope > .set-box > .set-row[data-row="requires"]');
   assert.ok(needs, "the page has no row 필요");
@@ -36,6 +37,7 @@ test("the row 필요 names each dependency with 있음 when installed and 함께
 });
 
 test("a plugin without dependencies shows 없음 in the row 필요, and the line under the box", async () => {
+  await openSettingsTab(ctx);
   await ctx.run("core.settings-tab.plugin", { plugin: "ghost" });
   const needs = section().querySelector(':scope > .set-box > .set-row[data-row="requires"]');
   assert.equal(needs?.querySelector(".set-row__control")?.textContent, "없음");
@@ -45,7 +47,9 @@ test("a plugin without dependencies shows 없음 in the row 필요, and the line
   assert.equal(after?.textContent, "설치하면 왼쪽 ‘설정이 있는 플러그인’에 들어오고, 이 페이지에 그 설정이 나타난다.");
 });
 
-test("the card row shows the badge 공식 after the name of a plugin whose maker is soksak", () => {
+test("the card row shows the badge 공식 after the name of a plugin whose maker is soksak", async () => {
+  await openSettingsTab(ctx);
+  await ctx.run("core.settings-tab.plugin", { plugin: "ghost" });
   const badge = section().querySelector('.set-row[data-row="install"] .set-row__label .set-badge');
   assert.equal(badge?.textContent, "공식", "the card row has no 공식 badge after its name");
 });

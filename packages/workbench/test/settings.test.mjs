@@ -24,6 +24,16 @@ const { setLogPolicy } = await import('../log-policy.js');
 await setLogPolicy({});
 start.finish();
 
+/**
+ * Writes a log policy that no other test leaves, the frame class off, so the default policy that the next settings start writes differs
+ * from the policy that the page wrote last, as the cases of the tests that expect that write state; each such test then runs alone.
+ */
+async function writeOtherPolicy() {
+  const wire = selectPageWire('settings-policy-frame-off');
+  await setLogPolicy({ frame: 'off' });
+  wire.finish();
+}
+
 /** Ends after the host calls that the page started in one turn were answered, as the notice of the host reaches the listeners in a turn of its own. */
 const settled = () => new Promise((resolve) => setImmediate(resolve));
 const isSettingsWrite = ({ name, payload }) => name === 'workspace' && payload.kind === 'settings';
@@ -91,6 +101,7 @@ test('the log policy is a declared object of levels for the classes, applied whe
 });
 
 test('a settings file change propagates the effective performance switch', async () => {
+  await writeOtherPolicy();
   const wire = selectPageWire('settings-external-performance');
   const { connectSettings } = await import('../settings.js?test=external-performance');
   const { orderedCallsAnswered } = await import('../host.js');
@@ -345,6 +356,7 @@ test('the debug switch sets the trace and every class to trace, and off restores
 });
 
 test('a change of the store is read through the read of that change', async () => {
+  await writeOtherPolicy();
   const wire = selectPageWire('settings-change-read');
   const { connectSettings, value } = await import('../settings.js?test=change-read');
   const { orderedCallsAnswered } = await import('../host.js');

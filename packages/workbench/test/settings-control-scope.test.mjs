@@ -47,6 +47,7 @@ test("the common scope shows the common value with the project chip, and writes 
 });
 
 test("a setting without a project value shows and writes the common scope, and the common scope has no reset control", async () => {
+  await openSettingsTab(ctx);
   await ctx.run("core.settings-tab.nav", { page: "workspace" });
   const left = document.querySelector('[data-expose="core.settings-tab.side"][data-set="left"]');
   assert.deepEqual(JSON.parse(left.dataset.params).scope, "common");
@@ -54,6 +55,7 @@ test("a setting without a project value shows and writes the common scope, and t
 });
 
 test("the project scope marks an override with its badge and a reset control, and the reset removes the project value", async () => {
+  await openSettingsTab(ctx);
   await ctx.run("core.settings-tab.nav", { page: "look" });
   await ctx.run("core.settings-tab.scope", { scope: "project" });
   const reset = document.querySelector('[data-expose="core.settings-tab.reset"][data-key="mode"]');
@@ -79,6 +81,7 @@ test("the reset refuses an empty list, an undeclared key, a global key and a rep
 });
 
 test("the project scope badges each row whose switch or link the project overrides, and the reset controls name each overridden key", async () => {
+  await openSettingsTab(ctx);
   await ctx.run("core.settings-tab.nav", { page: "workspace" });
   await ctx.run("core.settings-tab.scope", { scope: "project" });
   const badges = (side) => [...document.querySelector(`.set-order-row[data-key$=":${side}"]`).querySelectorAll('[data-expose="core.settings-tab.override"]')].map((el) => el.textContent);
@@ -92,6 +95,7 @@ test("the project scope badges each row whose switch or link the project overrid
 });
 
 test("the project scope badges every row when the project overrides the order, and the order has its reset", async () => {
+  await openSettingsTab(ctx);
   await ctx.run("core.settings-tab.nav", { page: "workspace" });
   await ctx.run("core.settings-tab.scope", { scope: "project" });
   await ctx.run("core.settings.change", { key: "sidebarOrder", value: ["top", "left", "right", "bottom"], scope: "project" });
@@ -103,6 +107,7 @@ test("the project scope badges every row when the project overrides the order, a
 });
 
 test("the plugin page badges a window row whose link or order the project overrides, and resets the link and the order", async () => {
+  await openSettingsTab(ctx);
   await ctx.run("core.settings-tab.scope", { scope: "project" });
   await ctx.run("core.settings.link", { place: "window-left", plugin: "alpha", set: "set-1", scope: "project" });
   await ctx.run("core.settings-tab.plugin", { plugin: "alpha" });
@@ -142,6 +147,7 @@ test("the scope segment of the page head is the Segmented", async () => {
 // The reset of the workspace list stands after the four shortcuts, in the one line after the box, and a change of an overridden key draws
 // that line again (docs/spec/settings.md#order-rows).
 test("the workspace reset follows the shortcuts in the line after the box, and a reset draws the line again", async () => {
+  await openSettingsTab(ctx);
   await ctx.run("core.settings-tab.nav", { page: "workspace" });
   await ctx.run("core.settings-tab.scope", { scope: "project" });
   const group = () => [...document.querySelectorAll(".set-group")].find((section) => section.querySelector(":scope > .set-group__name")?.textContent === "사이드바");

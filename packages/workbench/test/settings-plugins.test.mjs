@@ -47,6 +47,7 @@ test("the meta line of a row reads its plugin category and its key, and leaves o
 });
 
 test("a plugin that is not listed is refused, and the plugin page shows no plugin versions", async () => {
+  await openSettingsTab(ctx);
   await assert.rejects(ctx.run("core.settings-tab.plugin", { plugin: "db" }), /plugin db is not listed/);
   await ctx.run("core.settings-tab.plugin", { plugin: "alpha" });
   assert.equal(document.querySelector("[data-plugin-versions]"), null, "the plugin page shows the plugin versions");

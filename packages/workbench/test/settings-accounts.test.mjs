@@ -68,6 +68,7 @@ test("the plugin page draws a row per account in the order of the names, with th
 });
 
 test("the row shows its login as a badge, its kind value as a caption and its removal as an icon-only button titled with the name", async () => {
+  await openSettingsTab(ctx);
   await ctx.run("core.settings-tab.plugin", { plugin: "agents" });
   await settled();
   const rows = new Map([...document.querySelectorAll('[data-expose="core.settings-tab.account"]')].map((row) => [row.dataset.account, row]));
@@ -85,6 +86,7 @@ test("the row shows its login as a badge, its kind value as a caption and its re
 });
 
 test("the new account form draws its field in mono, its kind select and the primary button 추가 with the plus icon", async () => {
+  await openSettingsTab(ctx);
   await ctx.run("core.settings-tab.plugin", { plugin: "agents" });
   await settled();
   const field = document.querySelector('[data-expose="core.settings-tab.account-name"]');
@@ -97,6 +99,9 @@ test("the new account form draws its field in mono, its kind select and the prim
 });
 
 test("the new account name and kind are kept in the state of the tab and refuse an undeclared kind", async () => {
+  await openSettingsTab(ctx);
+  await ctx.run("core.settings-tab.plugin", { plugin: "agents" });
+  await settled();
   await ctx.run("core.settings-tab.account-name", { plugin: "agents", name: "새 업무" });
   await ctx.run("core.settings-tab.account-kind", { plugin: "agents", kind: "codex" });
   const add = document.querySelector('[data-expose="core.settings-tab.account-add"]');
@@ -105,6 +110,9 @@ test("the new account name and kind are kept in the state of the tab and refuse 
 });
 
 test("the rename field edits one account and cancel leaves the row with its buttons", async () => {
+  await openSettingsTab(ctx);
+  await ctx.run("core.settings-tab.plugin", { plugin: "agents" });
+  await settled();
   await ctx.run("core.settings-tab.account-edit", { plugin: "agents", id: "account-1" });
   const field = document.querySelector('[data-expose="core.settings-tab.account-edit-name"]');
   assert.equal(field.value, "업무");
@@ -119,6 +127,9 @@ test("the rename field edits one account and cancel leaves the row with its butt
 });
 
 test("the account commands are refused outside a page of a plugin with accounts", async () => {
+  await openSettingsTab(ctx);
+  await ctx.run("core.settings-tab.plugin", { plugin: "agents" });
+  await settled();
   await ctx.run("core.settings-tab.nav", { page: "look" });
   await assert.rejects(ctx.run("core.settings-tab.account-name", { plugin: "agents", name: "a" }), /no shown page lists the accounts of agents/);
   wire.finish();

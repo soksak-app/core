@@ -28,6 +28,7 @@ test("a dependent setting is disabled in the status while its parent is off", as
 });
 
 test("a stepper of a dependent setting follows the switch of its parent", async () => {
+  await openSettingsTab(ctx);
   await ctx.run("core.settings.change", { key: "autoDismissProblemToasts", value: false, scope: "common" });
   await ctx.run("core.settings-tab.nav", { page: "behavior" });
   assert.equal((await controlOf("problemToastDismissSeconds")).disabled, true);
@@ -36,6 +37,7 @@ test("a stepper of a dependent setting follows the switch of its parent", async 
 });
 
 test("a global setting is disabled in the status in the project scope only", async () => {
+  await openSettingsTab(ctx);
   await ctx.run("core.settings-tab.nav", { page: "look" });
   await ctx.run("core.settings-tab.scope", { scope: "common" });
   assert.equal((await controlOf("textSize")).disabled, false, "the common scope disables a global setting");
