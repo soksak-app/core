@@ -12,6 +12,9 @@ import { frames } from "@soksak/window-check/frame.mjs";
 import { requireNoLostStills } from "@soksak/window-check/stills.mjs";
 import { pixelAt, readFrame } from "./benchmark/cases/frame-pixels.mjs";
 import { fresh } from "./fixture.mjs";
+import { mkdtempSync, realpathSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 const TITLE_BAR_HEIGHT = 38;
 const CARD_HEADER_HEIGHT = 28;
@@ -72,7 +75,14 @@ for (const app of Object.values(APPS)) {
     assert.equal(bar.height, TITLE_BAR_HEIGHT, `${app.name}: the title bar row is ${bar.height} points high, want ${TITLE_BAR_HEIGHT}`);
     const header = await s.rect("core.card.header", 0);
     assert.equal(header.height, CARD_HEADER_HEIGHT, `${app.name}: the card header is ${header.height} points high, want ${CARD_HEADER_HEIGHT}`);
-    const chip = await s.rect("core.project-tab", 0);
+    // A second project opens from a folder of this check, so the chip of the first project is the active one and the chip of the second is inactive.
+    const firstProject = (await s.get("core.project")).id;
+    const secondRoot = realpathSync(mkdtempSync(join(tmpdir(), "chrome-check-")));
+    const second = await s.run("core.project.open", { root: secondRoot, color: "#7db4ff" });
+    await s.run("core.project.activate", { id: firstProject });
+    const chips = await s.get("core.projects");
+    const chip = await s.rect("core.project-tab", chips.findIndex((project) => project.id === firstProject));
+    const inactiveChip = await s.rect("core.project-tab", chips.findIndex((project) => project.id === second.id));
     assert.equal(chip.height, PROJECT_CHIP_HEIGHT, `${app.name}: the top-bar project chip is ${chip.height} points high, want ${PROJECT_CHIP_HEIGHT}`);
 
     // An inactive space tab is needed for the off state, so the check adds a space and makes the first space the active one again.
@@ -107,10 +117,15 @@ for (const app of Object.values(APPS)) {
       // The title bar background, a point in its bottom strip clear of the text and the controls.
       assertColour(frame, { x: bar.x + 2, y: bar.y + bar.height - 4 }, bg2, `${app.name}: the ${mode} title bar background`);
       // The active project chip is --bg4, and its padding is clear of the text.
+      // The inactive project chip has no fill over the title bar, which is --bg2.
+      assertColour(frame, inside(inactiveChip), bg2, `${app.name}: the ${mode} inactive project chip fill`);
       assertColour(frame, inside(chip), bg4, `${app.name}: the ${mode} active project chip fill`);
       // The active space tab is --acc-soft over the row, and the inactive one has no fill over the row background --bg1.
       assertColour(frame, inside(activeTab), accentSoft(accent, bg1), `${app.name}: the ${mode} active space tab fill`);
       assertColour(frame, inside(inactiveTab), bg1, `${app.name}: the ${mode} inactive space tab fill`);
     }
+    assert.equal(inactiveChip.height, PROJECT_CHIP_HEIGHT, `${app.name}: the inactive project chip is ${inactiveChip.height} points high, want ${PROJECT_CHIP_HEIGHT}`);
+    // The project that the check opened leaves the registry as it was.
+    await s.run("core.project.close", { id: second.id });
   });
 }
