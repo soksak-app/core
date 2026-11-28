@@ -131,6 +131,7 @@ func Functions() abi.NativeFunctions {
 		},
 		MainSpNotificationsRemove:  func(a0 *byte) { C.main_sp_notifications_remove((*C.char)(unsafe.Pointer(a0))) },
 		MainSpObserveActivity:      func() { C.main_sp_observe_activity() },
+		MainSpObserveCount:         func(a0 *byte) uint64 { return uint64(C.main_sp_observe_count((*C.char)(unsafe.Pointer(a0)))) },
 		MainSpPreferredLanguage:    func() *byte { return (*byte)(unsafe.Pointer(C.main_sp_preferred_language())) },
 		MainSpQuitRequestAnswer:    func() { C.main_sp_quit_request_answer() },
 		MainSpQuitRequestCancel:    func() { C.main_sp_quit_request_cancel() },

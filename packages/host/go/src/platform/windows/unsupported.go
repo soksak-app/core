@@ -256,6 +256,10 @@ func (implementation) ObserveActivity() error {
 	return unsupported("activity observers")
 }
 
+func (implementation) ObserveCount(source string) (uint64, error) {
+	return 0, unsupported("observation counts")
+}
+
 func (implementation) ReplaceStandardError(*os.File) error {
 	return unsupported("standard error replacement")
 }

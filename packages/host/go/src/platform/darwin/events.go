@@ -56,3 +56,7 @@ func (implementation) ObserveActivity() error {
 	native.MainSpObserveActivity()
 	return nil
 }
+
+func (implementation) ObserveCount(source string) (uint64, error) {
+	return uint64(native.MainSpObserveCount(native.CString(source))), nil
+}
