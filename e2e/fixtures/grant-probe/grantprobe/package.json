@@ -1,0 +1,11 @@
+{
+  "name": "@sok-check/grantprobe",
+  "version": "0.0.40",
+  "private": true,
+  "type": "module",
+  "description": "Window check fixture: a view that lists the folder of a page request through the folder grant of its fixture sidecar.",
+  "license": "MIT",
+  "repository": "git+https://github.com/soksak-app/core.git",
+  "engines": { "soksak": "*" },
+  "files": ["plugin.json", "ui"]
+}

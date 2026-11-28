@@ -1,0 +1,124 @@
+{
+  "id": "grantprobe",
+  "name": "Grant probe",
+  "maker": "soksak fixtures",
+  "description": "Window check fixture for a folder grant: its sidecar lists the granted folder.",
+  "surface": {
+    "composition": {
+      "kind": "view",
+      "page": "ui/page.html"
+    }
+  },
+  "dependencies": {
+    "@sok-check/sidecar-grantprobe": "*"
+  },
+  "grants": [
+    {
+      "sidecar": "@sok-check/sidecar-grantprobe",
+      "setting": "folder"
+    }
+  ],
+  "settings": [
+    {
+      "id": "grantprobe",
+      "label": "Grant probe",
+      "description": "The folder that the grant probe reads through its grant.",
+      "sections": [
+        {
+          "id": "folder",
+          "label": "Granted folder",
+          "description": "The folder of the grant.",
+          "items": [
+            {
+              "component": "Folder",
+              "key": "folder",
+              "command": "grantprobe.choose",
+              "label": "Folder",
+              "description": "The folder that the sidecar lists for a grant request.",
+              "default": "~/",
+              "scope": "global"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "mark": "G",
+  "icon": "<rect x=\"3\" y=\"3\" width=\"10\" height=\"10\" rx=\"2\"/>",
+  "exposes": {
+    "status": [
+      {
+        "name": "grantprobe.listing",
+        "description": "The last listing of the sidecar: the root that it read (granted or project), the names of the folder, or the error of the request; null before the first request.",
+        "schema": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "root": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "names": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "items": {
+                "type": "string"
+              }
+            },
+            "error": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        }
+      }
+    ],
+    "commands": [
+      {
+        "name": "grantprobe.list",
+        "description": "Asks the sidecar to list the path of the root of the request: the granted folder when grant is true, else the project of the window.",
+        "params": {
+          "type": "object",
+          "properties": {
+            "grant": {
+              "type": "boolean"
+            },
+            "path": {
+              "type": "string"
+            }
+          }
+        },
+        "result": {
+          "type": "null"
+        }
+      },
+      {
+        "name": "grantprobe.choose",
+        "description": "The folder setting's command: the check stores the value with core.settings.change, so the command only confirms the choice.",
+        "params": {
+          "type": "object",
+          "properties": {
+            "key": {
+              "type": "string"
+            },
+            "scope": {
+              "type": "string"
+            }
+          }
+        },
+        "result": {
+          "type": "null"
+        }
+      }
+    ],
+    "element": []
+  }
+}

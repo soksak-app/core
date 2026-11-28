@@ -1,0 +1,7 @@
+{
+  "executable": "bin/sok-grantprobe",
+  "displayName": "soksak://sidecar/grantprobe",
+  "protocol": 1,
+  "grant": true,
+  "message": { "form": "json-object", "operationField": "operation" }
+}
