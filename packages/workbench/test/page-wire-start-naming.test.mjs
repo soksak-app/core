@@ -1,5 +1,5 @@
 // The start case that a recording writes is named start-<hash>, where hash is the first eight hex digits of the SHA-256 of the canonical
-// JSON of its steps and variables. Equal starts share one file, and the name does not depend on the other files of the case folder
+// JSON of the case name, its steps and its variables. Each case writes its own start file, even when another case has equal start steps
 // (docs/spec/cases/page-wire/README.md).
 import assert from "node:assert/strict";
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -53,15 +53,15 @@ test("a recording names its start case start-<hash> with eight hex digits", asyn
   }
 });
 
-test("two cases with equal start steps share one start file", async () => {
+test("two cases with equal start steps write one start file each", async () => {
   const { dir, url } = folder({ "own-a": [...PING, ...PONG], "own-b": [...PING, ...PONG] });
   try {
     await record(url, "own-a", ["ping"], ["pong"]);
     await record(url, "own-b", ["ping"], ["pong"]);
     const first = JSON.parse(readFileSync(join(dir, "own-a.json"), "utf8")).start;
     const second = JSON.parse(readFileSync(join(dir, "own-b.json"), "utf8")).start;
-    assert.equal(second, first);
-    assert.equal(startFiles(dir).length, 1);
+    assert.notEqual(second, first, "two cases with equal start steps share a start case");
+    assert.equal(startFiles(dir).length, 2);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
