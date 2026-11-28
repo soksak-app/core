@@ -11,7 +11,7 @@
 - F1362-7: wailsv3, tauriv2, gpuikit runtime이 host.call documentCapture를 받고, gpuikit dispatch가 document_capture에 응답해서 Go와 Rust host의 host 이름이 같다.
 - F1325: 플러그인 페이지가 선언된 섹션마다 설명을 그리는지 확인하는 테스트를 추가했다. 테스트는 현재 head에서 통과하며, 그룹 설명 그리기를 제거하면 실패한다.
 - F1389: view의 plugin-facing native 핸들이 `document-capture` 이벤트를 구독하므로, view 영역의 capture가 mygo와 같이 Wails와 Tauri host에서도 마친다.
-- F1368-3-1: host가 capture 옵션을 검사한다. sequence는 0보다 큰 간격과 0보다 큰 count 또는 for가 필요하며, 답은 frames, count, limited로 읽는다. native sequence 분기가 들어오기 전까지 host는 sequence 모드를 계속 거부한다.
+- F1368-3-1: host는 유효한 sequence capture를 옵션과 함께 native capture 모듈로 넘긴다. native 모듈은 window의 display link에서 한 display frame 이상의 간격으로 frame을 찍고, 각각을 요청 경로 옆에 `<stem>-<n>.png`로 쓰며 `{frames, count}`로 답한다. every가 한 display frame보다 작으면 요청에서 거부하고 읽은 최소값을 밝히며, frame 쓰기가 실패하면 요청은 그 전에 쓴 frame의 경로를 오류에 밝히고 끝난다.
 - F1230: page 요청이 folder grant를 지정한다. `runtime.sidecar(name).send(id, body, cids, {grant})`는 setting key를 `grant`로 보내며, Go 및 Rust host는 view sidecar send의 빈 `grant`를 거부한다.
 - F1362-4: Go Frontend port가 SetBackground를 갖고, 각 Go host가 window background test를 통과한다. host parity check가 더 이상 `set_background`를 보고하지 않는다.
 - F1230: Go 및 Rust host는 `sidecar.json`의 `grant`를 읽는다(`true`만 받고, `null`을 포함한 다른 값은 `grant must be true when it is present`로 거부한다). 또한 켜진 `plugin.json`의 `grants`를 읽으며, grant 하나라도 잘못되면 그 plugin의 grant 전체를 거부한다.
@@ -21,7 +21,7 @@
 - F1290-14-4o: sidebar 화면 테스트가 seat band가 읽는 window 머리 metric `sidebar-head-min-h`, `sidebar-head-margin`, `sidebar-head-gap`을 선언하고, window 머리 검사와 section body의 offset이 `sidebarHeadBand`를 써서 section body가 seat이 가리키는 점에 선다.
 - F1387: region은 attach 때가 아니라 첫 capture 때 document-capture를 구독하므로, view composition case가 계약과 맞는다.
 - F1385: `docs/spec/sidecars.md`가 폴더 grant를 정의한다. `plugin.json`의 `grants`는 전역 폴더 설정과 sidecar의 `grantOperations`에 있는 작업을 가리키며, grant 요청은 session이 없고 host가 정해진 사유로 거부하며 최대 16 MiB의 파일 내용을 응답한다.
-- F1368-3: plugin API가 document 영역의 sequence capture를 받아 frames, count, limited 플래그로 정산한다. host 쪽은 F1368-3-1이다.
+- F1368-3: plugin API가 document 영역의 sequence capture를 받아 frames와 count로 정산한다. host 쪽은 F1368-3-1이다.
 - F1368-4: darwin host가 document 영역의 scroll capture를 실행한다. 문서 전체의 PNG 한 장을 scroll 단계마다의 viewport에서 이어 붙이고 스크롤 위치를 복원하며, host 호출과 plugin-api가 scroll 모드를 받고, 영역의 capture는 그 영역에서 실행 중인 capture를 기다린다.
 - F1382: `#rrggbb` 형식이 아닌 window 배경이 Go host에서도 Rust host와 같은 오류로 window 시작을 실패시킨다.
 - F1379: view가 자기 plugin의 dependencies에 있는 plugin의 선언된 command를 실행하고, 그 plugin의 선언되지 않은 이름은 거부한다.

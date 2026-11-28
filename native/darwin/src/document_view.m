@@ -1870,12 +1870,12 @@ static NSString *const kCaptureScrollScript =
         NSError *writeError = nil;
         if (!png) {
             [self stopSequence];
-            [self fail:@"the image has no PNG representation"];
+            [self fail:[self sequenceFailure:@"the image has no PNG representation"]];
             return;
         }
         if (![png writeToFile:framePath options:NSDataWritingAtomic error:&writeError]) {
             [self stopSequence];
-            [self fail:writeError.localizedDescription];
+            [self fail:[self sequenceFailure:writeError.localizedDescription]];
             return;
         }
         [self.framePaths addObject:framePath];
@@ -1888,10 +1888,16 @@ static NSString *const kCaptureScrollScript =
     self.link = nil;
 }
 
-// Replies with the frames of the sequence. The limit of the host ends no sequence here, so limited is false.
+// Replies with the frames of the sequence, which the request bounds by its count or its duration alone.
 - (void)finishSequence {
     [self stopSequence];
-    [self deliver:@{ @"frames": self.framePaths, @"count": @(self.framePaths.count), @"limited": @NO }];
+    [self deliver:@{ @"frames": self.framePaths, @"count": @(self.framePaths.count) }];
+}
+
+// The error of a failed frame write: its message and the frames that were written before it, so the caller knows what exists.
+- (NSString *)sequenceFailure:(NSString *)message {
+    NSString *written = self.framePaths.count ? [self.framePaths componentsJoinedByString:@", "] : @"none";
+    return [NSString stringWithFormat:@"%@; frames written before it: %@", message, written];
 }
 
 - (void)run {

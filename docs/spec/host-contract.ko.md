@@ -248,7 +248,7 @@ fn invalid_json_closes_connection() {
 | `documents.capture.mode-refusal` | `still`, `sequence`, `scroll`이 아닌 캡처 모드는 영역을 읽기 전에 `document capture mode <mode> is not implemented by the host`로 거부되어, 호스트는 native 캡처를 시작하지 않는다. | all |
 | `documents.capture.options-validate` | 캡처 옵션은 영역을 읽기 전에 검사한다. `sequence`는 0보다 큰 `every`와 0보다 큰 `count` 또는 `for`가 필요하고, `still`과 `scroll` 모드는 필드가 필요 없다. | all |
 | `documents.capture.sequence-native` | 유효한 `sequence` 캡처는 옵션과 함께 native 캡처 모듈에 넘기며, 호스트는 sequence를 거부하지 않는다. | darwin |
-| `documents.capture.frames-reply` | native의 답 `{frames, count, limited}`이 sequence의 결과다. count나 limited만 있고 frames가 없거나, frames만 있고 count 또는 limited가 없는 답은 잘못된 답이다. | all |
+| `documents.capture.frames-reply` | native의 답 `{frames, count}`이 sequence의 결과다. count만 있고 frames가 없거나, frames만 있고 count가 없는 답은 잘못된 답이다. | all |
 | `documents.capture.reply` | native의 캡처 답 `{path}`는 PNG의 경로이고, `{error}`는 텍스트가 있는 거부다. 그 밖의 답, 빈 경로 또는 JSON이 아닌 답은 잘못된 답이다. | all |
 | `documents.capture.id` | 캡처마다 호스트가 만든 32자 소문자 16진수 id를 받으며, 다른 캡처의 id와 다르다. | all |
 | `documents.capture.call-replies-id-then-event` | 바인딩을 거친 `documentCapture` 호출은 즉시 id로 답하고, 그 id를 가진 `document-capture` 이벤트는 `surface`, `document`와 native의 거부 또는 경로를 담는다. | darwin |

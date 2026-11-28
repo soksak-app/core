@@ -186,7 +186,7 @@ int main(void) { @autoreleasepool {
     NSString *sequencePath = [temporary stringByAppendingPathComponent:@"sequence.png"];
     NSDictionary *sequence = capture(document, @"{\"mode\":\"sequence\",\"every\":100,\"count\":3}", sequencePath, @"the sequence");
     NSArray *frames = sequence[@"frames"];
-    check([sequence[@"count"] isEqual:@3] && frames.count == 3 && [sequence[@"limited"] boolValue] == NO,
+    check([sequence[@"count"] isEqual:@3] && frames.count == 3 && sequence[@"limited"] == nil,
         [NSString stringWithFormat:@"a sequence of count 3 replies with its three frames (%@)", sequence]);
     for (NSUInteger n = 1; n <= 3 && frames.count == 3; n++) {
         NSString *framePath = [temporary stringByAppendingPathComponent:[NSString stringWithFormat:@"sequence-%lu.png", (unsigned long)n]];
@@ -203,6 +203,17 @@ int main(void) { @autoreleasepool {
     NSNumber *timedCount = timed[@"count"];
     check(timedCount.integerValue >= 1 && timedCount.integerValue <= 3 && [timed[@"frames"] count] == timedCount.unsignedIntegerValue,
         [NSString stringWithFormat:@"a sequence with for 250 ms ends at the bound (%@)", timed]);
+
+    // A frame that fails to write ends the request with that error, and the error names the frames written before it. The second
+    // frame cannot be written because a folder of its name exists.
+    NSString *failingBase = [temporary stringByAppendingPathComponent:@"failing.png"];
+    [[NSFileManager defaultManager] createDirectoryAtPath:[temporary stringByAppendingPathComponent:@"failing-2.png"]
+        withIntermediateDirectories:NO attributes:nil error:nil];
+    NSDictionary *blocked = capture(document, @"{\"mode\":\"sequence\",\"every\":100,\"count\":3}", failingBase, @"the blocked sequence");
+    NSString *blockedError = blocked[@"error"];
+    NSString *firstFrame = [temporary stringByAppendingPathComponent:@"failing-1.png"];
+    check(blockedError.length > 0 && [blockedError containsString:firstFrame] && blocked[@"frames"] == nil && blocked[@"path"] == nil,
+        [NSString stringWithFormat:@"a failed frame write ends the sequence with an error that names the frames written before it (%@)", blocked]);
 
     // An every below one display frame of the window's screen is refused at the request, and the reply names that minimum.
     NSDictionary *fast = capture(document, @"{\"mode\":\"sequence\",\"every\":1,\"count\":3}",

@@ -169,8 +169,8 @@ export function attachRegion(port, element, name, view = element.ownerDocument.d
         captures.delete(id);
         settledCaptures.add(id);
         if (result?.error !== undefined) waiting.reject(new Error(result.error));
-        // A sequence result carries its frames, count and limited flag; a still or scroll result carries its path.
-        else if (result?.frames !== undefined) waiting.resolve({ frames: result.frames, count: result.count, limited: result.limited });
+        // A sequence result carries its frames and count; a still or scroll result carries its path.
+        else if (result?.frames !== undefined) waiting.resolve({ frames: result.frames, count: result.count });
         else waiting.resolve({ path: result?.path });
     }));
     }
@@ -213,7 +213,7 @@ export function attachRegion(port, element, name, view = element.ownerDocument.d
     },
     /**
      * Writes a capture of the region and resolves with the result of its document-capture event: {path} for the still mode, {frames,
-     * count, limited} for the sequence mode, and {path} for the scroll mode (docs/spec/native-surfaces.md#region-capture). Another
+     * count} for the sequence mode, and {path} for the scroll mode (docs/spec/native-surfaces.md#region-capture). Another
      * mode rejects before any host call.
      */
     capture(options) {

@@ -245,8 +245,8 @@ test("a sequence capture sends its options and settles with the frames of its do
   const pending = region.capture(options);
   await new Promise((resolve) => setImmediate(resolve));
   assert.deepEqual(p.calls.at(-1), ["capture", "page", options]);
-  p.captured("page", "0123456789abcdef0123456789abcdef", { frames: ["/c/1.png", "/c/2.png"], count: 2, limited: true });
-  assert.deepEqual(await pending, { frames: ["/c/1.png", "/c/2.png"], count: 2, limited: true });
+  p.captured("page", "0123456789abcdef0123456789abcdef", { frames: ["/c/1.png", "/c/2.png"], count: 2 });
+  assert.deepEqual(await pending, { frames: ["/c/1.png", "/c/2.png"], count: 2 });
 });
 
 test("a scroll capture is sent with its mode and settles with the path of its event", async () => {

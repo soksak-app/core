@@ -99,7 +99,7 @@ func (s *Surfaces) documentCaptured(surface, document, id, reply string) {
 	case err != nil:
 		payload["error"] = err.Error()
 	case result.Frames != nil:
-		payload["frames"], payload["count"], payload["limited"] = result.Frames, result.Count, result.Limited
+		payload["frames"], payload["count"] = result.Frames, result.Count
 	default:
 		payload["path"] = result.Path
 	}
@@ -108,25 +108,23 @@ func (s *Surfaces) documentCaptured(surface, document, id, reply string) {
 }
 
 // DocumentCaptureResult is the settled result of a capture: the path of one PNG (still and scroll), or the frames of a sequence with
-// their count and whether a bound ended the sequence.
+// their count.
 type DocumentCaptureResult struct {
-	Path    string
-	Frames  []string
-	Count   int
-	Limited bool
+	Path   string
+	Frames []string
+	Count  int
 }
 
 // ParseDocumentCaptureResult turns the capture reply of native into a result. A reply {error} is the refusal of native, and its text
-// is the error. A reply {path} with a non-empty path is a still or scroll result, and {frames, count, limited} is a sequence result;
+// is the error. A reply {path} with a non-empty path is a still or scroll result, and {frames, count} is a sequence result;
 // any other reply is an invalid reply.
 func ParseDocumentCaptureResult(reply string) (DocumentCaptureResult, error) {
 	invalid := fmt.Errorf("document capture answered an invalid reply: %s", reply)
 	var result struct {
-		Path    *string  `json:"path"`
-		Error   *string  `json:"error"`
-		Frames  []string `json:"frames"`
-		Count   *int     `json:"count"`
-		Limited *bool    `json:"limited"`
+		Path   *string  `json:"path"`
+		Error  *string  `json:"error"`
+		Frames []string `json:"frames"`
+		Count  *int     `json:"count"`
 	}
 	if err := json.Unmarshal([]byte(reply), &result); err != nil {
 		return DocumentCaptureResult{}, invalid
@@ -135,12 +133,12 @@ func ParseDocumentCaptureResult(reply string) (DocumentCaptureResult, error) {
 		return DocumentCaptureResult{}, errors.New(*result.Error)
 	}
 	if result.Frames != nil {
-		if result.Count == nil || result.Limited == nil || result.Path != nil {
+		if result.Count == nil || result.Path != nil {
 			return DocumentCaptureResult{}, invalid
 		}
-		return DocumentCaptureResult{Frames: result.Frames, Count: *result.Count, Limited: *result.Limited}, nil
+		return DocumentCaptureResult{Frames: result.Frames, Count: *result.Count}, nil
 	}
-	if result.Count != nil || result.Limited != nil || result.Path == nil || *result.Path == "" {
+	if result.Count != nil || result.Path == nil || *result.Path == "" {
 		return DocumentCaptureResult{}, invalid
 	}
 	return DocumentCaptureResult{Path: *result.Path}, nil

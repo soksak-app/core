@@ -60,10 +60,10 @@ func TestTheOptionsOfEachCaptureModeAreValidatedBeforeNativeStarts(t *testing.T)
 }
 
 // contract: documents.capture.frames-reply
-// The reply of native for a sequence is {frames, count, limited}, and a path or a refusal is read as before.
+// The reply of native for a sequence is {frames, count}, and a path or a refusal is read as before.
 func TestParseDocumentCaptureResultReadsTheFramesOfASequence(t *testing.T) {
-	result, err := ParseDocumentCaptureResult(`{"frames":["/c/1.png","/c/2.png"],"count":2,"limited":true}`)
-	if err != nil || len(result.Frames) != 2 || result.Frames[1] != "/c/2.png" || result.Count != 2 || !result.Limited || result.Path != "" {
+	result, err := ParseDocumentCaptureResult(`{"frames":["/c/1.png","/c/2.png"],"count":2}`)
+	if err != nil || len(result.Frames) != 2 || result.Frames[1] != "/c/2.png" || result.Count != 2 || result.Path != "" {
 		t.Fatalf("a frames reply gave %+v, %v", result, err)
 	}
 	result, err = ParseDocumentCaptureResult(`{"path":"/c/still.png"}`)

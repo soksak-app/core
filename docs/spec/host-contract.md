@@ -248,7 +248,7 @@ Items:
 | `documents.capture.mode-refusal` | A capture whose mode is not `still`, `sequence` or `scroll` is refused with `document capture mode <mode> is not implemented by the host` before any region is read, so the host starts no native capture. | all |
 | `documents.capture.options-validate` | The options of a capture are checked before the region is read: a `sequence` needs an `every` above zero and a `count` or `for` above zero, and the `still` and `scroll` modes need no field. | all |
 | `documents.capture.sequence-native` | A valid `sequence` capture is handed to the native capture module with its options; the host refuses no sequence. | darwin |
-| `documents.capture.frames-reply` | The reply of native `{frames, count, limited}` is the result of a sequence; a reply with a count or limited flag and no frames, or with frames and no count or limited flag, is an invalid reply. | all |
+| `documents.capture.frames-reply` | The reply of native `{frames, count}` is the result of a sequence; a reply with a count and no frames, or with frames and no count, is an invalid reply. | all |
 | `documents.capture.reply` | The capture reply of native `{path}` is the path of the PNG, and `{error}` is the refusal with its text; any other reply, an empty path or a reply that is not JSON is an invalid reply. | all |
 | `documents.capture.id` | Each capture gets a 32-character lowercase hexadecimal id minted by the host, distinct from the id of any other capture. | all |
 | `documents.capture.call-replies-id-then-event` | A `documentCapture` call through the bindings replies with the id at once, and the `document-capture` event with that id carries `surface`, `document` and the refusal or path of native. | darwin |
