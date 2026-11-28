@@ -225,3 +225,10 @@ test("the Go binding checks run with the builds that compile Go, and the native 
     assert.deepEqual(checks(target), ["check-host-callbacks.mjs", "check-host-api.mjs"], `${target} omits a Go binding check`);
   }
 });
+
+// The generated callback artifacts of the repository hold one entry per callback of the native header, so every host build that runs
+// the callback check compiles.
+test("the repository callback artifacts match the native callback header", { timeout: 30000 }, () => {
+  const result = spawnSync(process.execPath, [command], { encoding: "utf8" });
+  assert.equal(result.status, 0, result.stderr);
+});

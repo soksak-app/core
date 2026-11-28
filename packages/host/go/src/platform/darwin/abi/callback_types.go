@@ -55,4 +55,4 @@ type Callbacks struct {
 }
 
 // CallbackTable holds process-lifetime function addresses in the native header's field order.
-type CallbackTable [43]uintptr
+type CallbackTable [44]uintptr

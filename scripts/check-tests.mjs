@@ -2806,6 +2806,13 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1388",
+    implementation: [{ file: "packages/host/go/src/platform/darwin/abi/callback_types.go", symbol: "type CallbackTable" }],
+    tests: [{ file: "scripts/test/host-callbacks.test.mjs", id: "the repository callback artifacts match the native callback header" }],
+    expected: "The Go callback table of the darwin host holds one slot per callback of the native header.",
+    levels: ["unit"],
+  },
+  {
     id: "F1383",
     implementation: [{ file: "packages/workbench-mygo/src/components_sidebar.go", symbol: "func setHeader" }, { file: "packages/workbench/app.css", symbol: ".sidebar-head{" }],
     tests: [{ file: "packages/workbench-mygo/tests/sidebar_head_height_test.go", id: "TestTheWindowSidebarHeadDrawsNoLineBelowIt" }, { file: "packages/workbench/test/plane-sidebar-head.test.mjs", id: "the window head draws no border line, as the design .sb-h" }],
