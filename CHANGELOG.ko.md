@@ -20,6 +20,7 @@
 - F1230: `validateSidecar`가 `sidecar.json`의 `grant: true`를 받고, `validateManifest`가 `plugin.json`의 `grants`를 검사한다. 각 항목은 plugin의 dependency sidecar 하나와 전역 folder 설정 하나를 가리키며, 쌍은 한 번만 나온다.
 - F1230: `docs/spec/sidecars.md`가 폴더 grant에 작업 목록 대신 `sidecar.json`의 `grant` 선언을 준다. host는 `grant` 멤버를 그것을 선언한 sidecar에만 보내며, 그 sidecar는 쓰거나, 만들거나, watch하거나, 상태를 유지하는 모든 작업을 거부한다.
 - F1230: `docs/spec/sidecars.md`가 files sidecar가 강제하는 sidecar 제한을 적는다. `readBytes`는 최대 32 MiB를 응답하며, 직계 항목이 10000개를 넘는 폴더는 모든 `list` 요청이 실패한다. 어떤 코드도 강제하지 않던 이전의 16 MiB 제한은 제거한다.
+- F1230: Rust host는 grant 요청의 폴더를 Go host와 같은 거부 문구로 해석하고, grant 요청을 `root`와 `grant: true`로 session, owner, root를 기록하지 않고 보낸다. `grant`를 지정한 view send는 view의 plugin 설정을 해석하며, `grant: true`가 없는 sidecar는 `sidecar <name>: does not serve folder grant requests`로 거부된다.
 - F1290-14-4o: sidebar 화면 테스트가 seat band가 읽는 window 머리 metric `sidebar-head-min-h`, `sidebar-head-margin`, `sidebar-head-gap`을 선언하고, window 머리 검사와 section body의 offset이 `sidebarHeadBand`를 써서 section body가 seat이 가리키는 점에 선다.
 - F1387: region은 attach 때가 아니라 첫 capture 때 document-capture를 구독하므로, view composition case가 계약과 맞는다.
 - F1385: `docs/spec/sidecars.md`가 폴더 grant를 정의한다. `plugin.json`의 `grants`는 전역 폴더 설정과 sidecar의 `grantOperations`에 있는 작업을 가리키며, grant 요청은 session이 없고 host가 정해진 사유로 거부하며 최대 16 MiB의 파일 내용을 응답한다.

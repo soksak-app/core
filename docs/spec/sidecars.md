@@ -171,6 +171,7 @@ A sidecar with `grant: true` replies to a grant request only with read operation
 | Refusal | Raised by | Text |
 | --- | --- | --- |
 | the `grant` setting key is not in `grants` of the plugin for the sidecar that the request names | host, before the send | `plugin <id> grant <key>: not declared` |
+| the sidecar of the grant does not declare `grant: true` in its `sidecar.json` | host, before the send | `sidecar <name>: does not serve folder grant requests` |
 | the setting is unset or empty | host | `plugin <id> grant <key>: folder is not set` |
 | the value is not an absolute path or a path that starts with `~/` (`~user/` included) | host | `plugin <id> grant <key>: <value> is not an absolute path` |
 | the value is longer than 2048 characters ([settings](settings.md)) | host | `plugin <id> grant <key>: folder value is longer than 2048 characters` |

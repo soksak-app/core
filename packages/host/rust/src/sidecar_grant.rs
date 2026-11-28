@@ -1,0 +1,104 @@
+//! The folder that a grant request reads (docs/spec/sidecars.md#requests). The folder is the real path of the value that the
+//! common settings hold as `<plugin>.<key>`; a grant that the installed plugins do not declare, an unset or invalid value, and a
+//! folder that is not grantable are refused with the texts of the refusal table.
+
+use std::path::{Component, Path, PathBuf};
+
+use crate::installed::installed_grants;
+use crate::workspace::common_settings;
+
+/// The longest folder value of a setting in characters (docs/spec/settings.md).
+const MAX_GRANT_VALUE_LENGTH: usize = 2048;
+
+/// Returns the real path of the folder that the grant of plugin names for sidecar with the setting key. `config_dir` holds the
+/// installed plugins and the common settings, and `home` is the home folder of the user.
+pub fn resolve_grant_folder(
+    config_dir: &Path,
+    home: &Path,
+    plugin: &str,
+    sidecar: &str,
+    key: &str,
+) -> Result<PathBuf, String> {
+    let mut declared = false;
+    for entry in installed_grants(config_dir)? {
+        if entry.plugin != plugin {
+            continue;
+        }
+        if let Some(error) = entry.error {
+            return Err(error);
+        }
+        declared |= entry
+            .grants
+            .iter()
+            .any(|grant| grant.sidecar == sidecar && grant.setting == key);
+    }
+    if !declared {
+        return Err(format!("plugin {plugin} grant {key}: not declared"));
+    }
+    let settings = common_settings(&config_dir.join("settings.json"))?.unwrap_or_default();
+    let value = match settings.get(&format!("{plugin}.{key}")) {
+        None | Some(serde_json::Value::Null) => None,
+        Some(serde_json::Value::String(text)) if text.is_empty() => None,
+        Some(value) => Some(value),
+    };
+    let Some(value) = value else {
+        return Err(format!("plugin {plugin} grant {key}: folder is not set"));
+    };
+    let serde_json::Value::String(text) = value else {
+        return Err(format!(
+            "plugin {plugin} grant {key}: {value} is not an absolute path"
+        ));
+    };
+    let path = if let Some(rest) = text.strip_prefix("~/") {
+        home.join(rest)
+    } else if Path::new(text).is_absolute() {
+        PathBuf::from(text)
+    } else {
+        return Err(format!(
+            "plugin {plugin} grant {key}: {text} is not an absolute path"
+        ));
+    };
+    if text.chars().count() > MAX_GRANT_VALUE_LENGTH {
+        return Err(format!(
+            "plugin {plugin} grant {key}: folder value is longer than {MAX_GRANT_VALUE_LENGTH} characters"
+        ));
+    }
+    let path = clean(&path);
+    let shown = path.display();
+    let real = std::fs::canonicalize(&path)
+        .ok()
+        .filter(|real| real.is_dir())
+        .ok_or_else(|| format!("plugin {plugin} grant {key}: {shown} is not a directory"))?;
+    if !grantable(&real, config_dir, home)? {
+        return Err(format!(
+            "plugin {plugin} grant {key}: {shown} is not grantable"
+        ));
+    }
+    Ok(real)
+}
+
+/// Whether the real path of a granted folder is outside the folders that the host keeps: the filesystem root, the home folder
+/// itself, and the configuration folder with the plugin data folders inside it. A folder inside the home folder is grantable.
+fn grantable(real: &Path, config_dir: &Path, home: &Path) -> Result<bool, String> {
+    let real_home = std::fs::canonicalize(home).map_err(|error| error.to_string())?;
+    let real_config = std::fs::canonicalize(config_dir).map_err(|error| error.to_string())?;
+    if real == Path::new("/") || real == real_home {
+        return Ok(false);
+    }
+    Ok(!real.starts_with(&real_config))
+}
+
+/// The lexical form of a path with its `.` and `..` segments resolved, as the Go host reads a folder value.
+fn clean(path: &Path) -> PathBuf {
+    let mut cleaned = PathBuf::new();
+    for component in path.components() {
+        match component {
+            Component::ParentDir => {
+                cleaned.pop();
+            }
+            Component::CurDir => {}
+            other => cleaned.push(other.as_os_str()),
+        }
+    }
+    cleaned
+}

@@ -171,6 +171,7 @@ grant 요청은 watch, snapshot, 선택 같은 상태를 갖지 않는다. 그�
 | 거부 | 발생 위치 | 문구 |
 | --- | --- | --- |
 | `grant`의 설정 키가 그 요청이 이름 댄 sidecar에 대해 plugin의 `grants`에 없다 | host, 전송 전 | `plugin <id> grant <키>: not declared` |
+| `grant: true`를 `sidecar.json`에 선언하지 않은 sidecar의 grant | host, 전송 전 | `sidecar <name>: does not serve folder grant requests` |
 | 설정이 없거나 비어 있다 | host | `plugin <id> grant <키>: folder is not set` |
 | 값이 절대 경로도 `~/`로 시작하는 경로도 아니다(`~user/` 포함) | host | `plugin <id> grant <키>: <값> is not an absolute path` |
 | 값이 2048자보다 길다([settings](settings.ko.md)) | host | `plugin <id> grant <키>: folder value is longer than 2048 characters` |

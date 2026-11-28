@@ -770,6 +770,44 @@ pub(crate) fn mounted_project_probe_wire<O: Owner>(
     })
 }
 
+/// The fixture sidecar declared with grant true, with a running process that answers nothing: the probe of the folder grant of a view.
+pub(crate) fn mounted_grant_project_wire<O: Owner>(
+    config: &Path,
+) -> (Sidecars<O>, impl Fn() -> serde_json::Value) {
+    let sidecars = Sidecars::new(
+        &[SidecarDeclaration {
+            name: SIDECAR.to_string(),
+            folder: config.to_path_buf(),
+            data: br#"{"executable":"echo","displayName":"soksak://sidecar/probe","protocol":1,"grant":true}"#.to_vec(),
+            error: None,
+            version: "0.1.2".to_string(),
+            dependents: vec!["probe".to_string()],
+        }],
+        config.to_path_buf(),
+    )
+    .unwrap();
+    let (sender, receiver) = sync_channel(4);
+    sidecars.core.state.lock().unwrap().running.insert(
+        SIDECAR.into(),
+        Process {
+            child: None,
+            exit: None,
+            outbox: sender,
+            writing: Arc::new(LineWrite::default()),
+            persistent: None,
+            plugins: Vec::new(),
+            surfaces: HashSet::new(),
+            closed_surfaces: HashSet::new(),
+            read_ended: None,
+            terminated: Default::default(),
+        },
+    );
+    (sidecars, move || match receiver.try_recv() {
+        Ok(Outgoing::Line(line)) => serde_json::from_slice(&line.bytes).unwrap(),
+        _ => panic!("the grant request queued no line"),
+    })
+}
+
 /// A real full production outbox, before any source owns a session.
 pub(crate) fn mounted_full_project_wire<O: Owner>(
     config: &Path,

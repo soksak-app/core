@@ -4159,6 +4159,10 @@ mod view_origin_tests;
 mod view_generation_tests;
 
 #[cfg(test)]
+#[path = "sidecar_grant_view_test.rs"]
+mod sidecar_grant_view_test;
+
+#[cfg(test)]
 #[path = "view_sidecar_project_test.rs"]
 mod view_sidecar_project_test;
 
@@ -4310,16 +4314,51 @@ pub fn view_sidecar_send<O: crate::sidecars::Owner>(
 ) -> Result<(), String> {
     request.check()?;
     let authority = view_authority(data, &request)?;
-    sidecars.send_from_view(
+    // default: cids is optional; a send that names no correlation identifier, with an absent or null member, sends none
+    // (docs/spec/sidecars.md).
+    let cids = request.cids.as_deref().unwrap_or(&[]);
+    let Some(setting) = &request.grant else {
+        return sidecars.send_from_view(
+            owner,
+            &request.sidecar,
+            &request.surface,
+            &request.body,
+            cids,
+            &authority,
+        );
+    };
+    // A grant request sends the folder of the setting of the plugin of the view as root (docs/spec/sidecars.md#requests).
+    let plugin = view_plugin(data, &request)?;
+    let home = std::env::home_dir().ok_or("the home folder is unknown")?;
+    let folder = crate::sidecar_grant::resolve_grant_folder(
+        &sidecars.config_directory(),
+        &home,
+        &plugin,
+        &request.sidecar,
+        setting,
+    )?;
+    sidecars.send_grant_from_view(
         owner,
         &request.sidecar,
         &request.surface,
+        &folder.display().to_string(),
         &request.body,
-        // default: cids is optional; a send that names no correlation identifier, with an absent or null member, sends none
-        // (docs/spec/sidecars.md).
-        request.cids.as_deref().unwrap_or(&[]),
+        cids,
         &authority,
     )
+}
+
+/// The plugin of the view of the request, checked against its generation as view_authority checks it.
+fn view_plugin(
+    data: &crate::windows::WindowData,
+    request: &ViewSidecarSendRequest,
+) -> Result<String, String> {
+    let views = data.documents.views().lock();
+    views
+        .get(&request.source)
+        .filter(|view| view.origin.generation == request.generation)
+        .map(|view| view.plugin.clone())
+        .ok_or_else(|| format!("view source {} is retired", request.source))
 }
 
 /// The window send of an answered request: it is admitted like window_sidecar_send, and the returned wait ends with the reply

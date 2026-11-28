@@ -327,7 +327,7 @@ fn validate_projects_folder(value: &Value) -> Result<(), String> {
 
 /// Reads the common settings file at path; a missing file holds no setting, and a projectsFolder of another form refuses
 /// the file with its path.
-fn common_settings(path: &Path) -> Result<Option<Map<String, Value>>, String> {
+pub(crate) fn common_settings(path: &Path) -> Result<Option<Map<String, Value>>, String> {
     let settings = read_stored(path, "settings.json", SETTINGS_FORMAT)?;
     if let Some(value) = settings
         .as_ref()

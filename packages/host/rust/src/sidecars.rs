@@ -143,6 +143,9 @@ struct Request<'a> {
     surface: &'a str,
     #[serde(skip_serializing_if = "Option::is_none")]
     root: Option<&'a str>,
+    /// True for a grant request, whose root is the granted folder (docs/spec/sidecars.md#requests).
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    grant: bool,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     closed: bool,
     /// The correlation identifiers of the inputs that the request continues (docs/spec/sidecars.md#messages).
@@ -2573,7 +2576,15 @@ impl<O: Owner> Sidecars<O> {
                 .unwrap_or_else(|| root.to_string())
         };
 
-        self.send_with_authority(owner, name, surface, root, Payload { body, cids }, None)
+        self.send_with_authority(
+            owner,
+            name,
+            surface,
+            root,
+            Payload { body, cids },
+            None,
+            false,
+        )
     }
 
     pub(crate) fn send_from_window(
@@ -2607,6 +2618,7 @@ impl<O: Owner> Sidecars<O> {
             root,
             Payload { body, cids },
             Some(authority),
+            false,
         )
     }
 
@@ -2626,6 +2638,50 @@ impl<O: Owner> Sidecars<O> {
             authority.root.clone(),
             Payload { body, cids },
             Some(authority),
+            false,
+        )
+    }
+
+    /// Sends a grant request whose folder the caller resolved (docs/spec/sidecars.md#requests). The request is sessionless.
+    pub fn send_grant_at_root(
+        &self,
+        owner: &O,
+        name: &str,
+        surface: &str,
+        folder: &str,
+        body: &RawValue,
+        cids: &[String],
+    ) -> Result<(), String> {
+        self.send_with_authority(
+            owner,
+            name,
+            surface,
+            folder.to_string(),
+            Payload { body, cids },
+            None,
+            true,
+        )
+    }
+
+    /// Sends a grant request of a view at the folder that the caller resolved, admitted like send_from_view.
+    pub(crate) fn send_grant_from_view(
+        &self,
+        owner: &O,
+        name: &str,
+        surface: &str,
+        folder: &str,
+        body: &RawValue,
+        cids: &[String],
+        authority: &crate::documents::ViewSidecarAuthority<'_>,
+    ) -> Result<(), String> {
+        self.send_with_authority(
+            owner,
+            name,
+            surface,
+            folder.to_string(),
+            Payload { body, cids },
+            Some(authority),
+            true,
         )
     }
 
@@ -2637,12 +2693,14 @@ impl<O: Owner> Sidecars<O> {
         root: String,
         payload: Payload<'_>,
         authority: Option<&crate::documents::ViewSidecarAuthority<'_>>,
+        grant: bool,
     ) -> Result<(), String> {
         let Payload { body, cids } = payload;
         // The JSON serialization is done outside the mutex.
         let mut line = serde_json::to_vec(&Request {
             surface,
             root: Some(&root),
+            grant,
             closed: false,
             cids,
             body: Some(body),
@@ -2663,6 +2721,19 @@ impl<O: Owner> Sidecars<O> {
         }
         if self.core.declaration(name).is_none() {
             return Err(self.core.undeclared(name));
+        }
+        if grant
+            && !self
+                .core
+                .declarations
+                .read()
+                .unwrap_or_else(PoisonError::into_inner)
+                .grants
+                .contains(name)
+        {
+            return Err(format!(
+                "sidecar {name}: does not serve folder grant requests"
+            ));
         }
         if let Some(other) = state.owners.get(surface)
             && other.key() != owner.key()
@@ -2723,10 +2794,11 @@ impl<O: Owner> Sidecars<O> {
         {
             return Err(format!("surface {surface} belongs to another window"));
         }
-        if state
-            .roots
-            .get(surface)
-            .is_some_and(|existing| existing != &root)
+        if !grant
+            && state
+                .roots
+                .get(surface)
+                .is_some_and(|existing| existing != &root)
         {
             return Err(format!(
                 "sidecar {name}: surface {surface} mounted project differs from its retained session"
@@ -2745,7 +2817,8 @@ impl<O: Owner> Sidecars<O> {
             .outbox
             .try_send(Outgoing::Line(QueuedLine::new(line, queued)))
             .map_err(|_| format!("sidecar {name} is not keeping up"));
-        if delivered.is_ok() {
+        // A grant request is sessionless: it records no surface, owner, root or persistent surface, so no close message follows it.
+        if delivered.is_ok() && !grant {
             process.closed_surfaces.remove(surface);
             process.surfaces.insert(surface.to_string());
             let persistent = process.persistent.is_some();
@@ -2897,6 +2970,7 @@ impl<O: Owner> Sidecars<O> {
             let mut line = serde_json::to_vec(&Request {
                 surface: &surface,
                 root: root.as_deref(),
+                grant: false,
                 closed: true,
                 cids: &[],
                 body: None,
@@ -6320,6 +6394,10 @@ fn route_message(
         )
     })
 }
+
+#[cfg(test)]
+#[path = "sidecar_grant_send_test.rs"]
+mod grant_send_test;
 
 #[cfg(test)]
 #[path = "sidecars_route_test.rs"]

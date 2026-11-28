@@ -1,0 +1,134 @@
+//! Checks the folder that a grant request reads, resolved from the setting of the plugin in the common settings
+//! (docs/spec/sidecars.md#requests). The same cases run in the Go host.
+
+use std::path::Path;
+
+use soksak_host::sidecar_grant::resolve_grant_folder;
+
+const SIDECAR: &str = "@scope/sidecar-worker";
+
+/// Writes a configuration folder with the enabled plugin tty, whose plugin.json grants the folder setting assets to the sidecar,
+/// and the common settings with the value of tty.assets; an empty value leaves the setting unset.
+fn grant_fixture(config: &Path, value: &str) {
+    let path = "sidecars/scope-sidecar-worker/0.1.2/darwin-arm64";
+    let files = [
+        (
+            "plugins/installed.json".to_string(),
+            format!(
+                r#"{{"format": 3, "plugins": {{"tty": {{"version": "0.1.0", "path": "plugins/tty/0.1.0", "enabled": true, "sidecars": {{"{SIDECAR}": "^0.1.0"}}}}}},
+                "sidecars": {{"{SIDECAR}": {{"version": "0.1.2", "path": "{path}"}}}}}}"#
+            ),
+        ),
+        (
+            "plugins/tty/0.1.0/package.json".to_string(),
+            r#"{"name": "@scope/plugin-tty"}"#.to_string(),
+        ),
+        (
+            "plugins/tty/0.1.0/plugin.json".to_string(),
+            format!(
+                r#"{{"id": "tty", "dependencies": {{"{SIDECAR}": "^0.1.0"}},
+                "settings": [{{"id": "main", "label": "Main", "description": "Main settings.", "sections": [{{"id": "s", "label": "S",
+                "items": [{{"component": "Folder", "key": "assets", "label": "Assets", "command": "assets.choose", "default": "~/assets", "scope": "global"}}]}}]}}],
+                "grants": [{{"sidecar": "{SIDECAR}", "setting": "assets"}}]}}"#
+            ),
+        ),
+        (
+            "settings.json".to_string(),
+            if value.is_empty() {
+                r#"{"format": 1}"#.to_string()
+            } else {
+                format!(r#"{{"format": 1, "tty.assets": {value}}}"#)
+            },
+        ),
+    ];
+    for (name, content) in files {
+        let file = config.join(name);
+        std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+        std::fs::write(file, content).unwrap();
+    }
+}
+
+// contract: sidecars.requests.resolves-grant-folder
+// contract: sidecars.requests.refuses-grant-folder
+#[test]
+fn resolve_grant_folder_names_the_folder_or_refuses_it() {
+    let home = tempfile::tempdir().unwrap();
+    let folder = tempfile::tempdir().unwrap();
+    let folder_text = folder.path().display().to_string();
+    let missing = folder.path().join("missing").display().to_string();
+    let long = format!("\"/{}\"", "a".repeat(2048));
+    let cases: [(&str, &str, &str, &str); 9] = [
+        (
+            "undeclared key",
+            &format!("\"{folder_text}\""),
+            "nothere",
+            "plugin tty grant nothere: not declared",
+        ),
+        (
+            "unset value",
+            "",
+            "assets",
+            "plugin tty grant assets: folder is not set",
+        ),
+        (
+            "empty value",
+            "\"\"",
+            "assets",
+            "plugin tty grant assets: folder is not set",
+        ),
+        (
+            "relative value",
+            "\"relative/dir\"",
+            "assets",
+            "plugin tty grant assets: relative/dir is not an absolute path",
+        ),
+        (
+            "user of another account",
+            "\"~other/dir\"",
+            "assets",
+            "plugin tty grant assets: ~other/dir is not an absolute path",
+        ),
+        (
+            "value longer than 2048 characters",
+            &long,
+            "assets",
+            "plugin tty grant assets: folder value is longer than 2048 characters",
+        ),
+        (
+            "missing folder",
+            &format!("\"{missing}\""),
+            "assets",
+            &format!("plugin tty grant assets: {missing} is not a directory"),
+        ),
+        (
+            "home folder",
+            "\"~/\"",
+            "assets",
+            &format!(
+                "plugin tty grant assets: {} is not grantable",
+                home.path().display()
+            ),
+        ),
+        ("folder", &format!("\"{folder_text}\""), "assets", ""),
+    ];
+    for (name, value, key, want) in cases {
+        let config = tempfile::tempdir().unwrap();
+        grant_fixture(config.path(), value);
+        let got = resolve_grant_folder(config.path(), home.path(), "tty", SIDECAR, key);
+        if want.is_empty() {
+            let real = std::fs::canonicalize(&folder_text).unwrap();
+            assert_eq!(got, Ok(real), "{name}");
+        } else {
+            assert_eq!(got, Err(want.to_string()), "{name}");
+        }
+    }
+    let config = tempfile::tempdir().unwrap();
+    let config_text = config.path().display().to_string();
+    grant_fixture(config.path(), &format!("\"{config_text}\""));
+    assert_eq!(
+        resolve_grant_folder(config.path(), home.path(), "tty", SIDECAR, "assets"),
+        Err(format!(
+            "plugin tty grant assets: {config_text} is not grantable"
+        ))
+    );
+}

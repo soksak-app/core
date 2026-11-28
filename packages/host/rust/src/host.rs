@@ -95,6 +95,7 @@ pub mod routine;
 pub mod running_calls;
 pub mod setup;
 pub mod shapes;
+pub mod sidecar_grant;
 pub mod sidecar_reply;
 pub mod sidecar_routes;
 pub mod sidecars;
