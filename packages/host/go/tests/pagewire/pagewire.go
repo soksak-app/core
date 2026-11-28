@@ -30,9 +30,18 @@ type Case struct {
 	Writer      *Writer                 `json:"writer"`
 	Variables   map[string]VariableSpec `json:"variables"`
 	Projects    []Project               `json:"projects"`
+	Commands    []Command               `json:"commands"`
 	// Start is the name of a start case of the folder, whose steps play before the steps of this case; nil when the member is absent.
 	Start *string `json:"start"`
 	Steps []Step  `json:"steps"`
+}
+
+// Command is a page action of a window case: the producer runs the declared command Name with Params before the step with the index
+// Before, as a line `command <json>` on the standard input of the child.
+type Command struct {
+	Before int             `json:"before"`
+	Name   string          `json:"name"`
+	Params json.RawMessage `json:"params"`
 }
 
 // Project is a project of the registry that the producer registers before the steps. Root names a string variable whose value the
