@@ -769,6 +769,7 @@
 - F1217-17-9-11: The rows of Browse show the badge 공식 for the maker `soksak` and the meta line of the category labels, maker and update date on web and mygo.
 - F1316-34: F1318 has a feature link to the chrome-name test of the mygo settings, so the completed-item audit accepts it.
 - F1250-4-13-4: mygo draws a Chip with source from the status that a surface of its plugin sends, and refuses a value outside its form through the error display.
+- F1290-22-6: The removal confirmation of the mygo project home pads its right side 8 points and its top and bottom with `home-row-pad-y`, as the design launcher does.
 - F1290-22-5: The action buttons of the mygo project home are 6 points apart, the gap of the design launcher.
 - F1316-33: F1311 has a feature link to the package file list and the two staging tests, so the completed-item audit accepts it.
 - F1290-22-4: The removal confirmation of a row of the web project home has the error tint, as the design launcher does.

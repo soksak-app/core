@@ -133,7 +133,7 @@ func isGitAddress(query string) bool {
 func (s *Shell) drawHomeRow(c *ui.Context, project projectRecord, selected, separated bool) {
 	m := s.metrics
 	if s.home.confirm == project.ID {
-		confirm := ui.Row(c.Key("home-confirm-" + project.ID)).FillWidth().Background(faded(s.palette.No, m.homeConfirmMix)).Gap(m.space2).AlignItems(ui.Center).Padding(m.space3)
+		confirm := ui.Row(c.Key("home-confirm-"+project.ID)).FillWidth().Background(faded(s.palette.No, m.homeConfirmMix)).Gap(m.space2).AlignItems(ui.Center).Padding(m.homeRowPadY, m.space2, m.homeRowPadY, m.space3)
 		if separated {
 			confirm.BorderWidth(s.palette.BorderWidth, 0, 0, 0).BorderColor(s.palette.Rule)
 		}
