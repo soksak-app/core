@@ -31,3 +31,31 @@ test("settingsMenu names every declared page once, in declared order", () => {
   const listed = core.settingsMenu.flatMap((group) => group.pages);
   assert.deepEqual(listed, declared);
 });
+
+// A section rule names Slider items of its own section; another rule kind or another name is refused (docs/spec/settings.md#sections).
+function sizePage(rules) {
+  return {
+    id: "workspace", label: "Workspace", description: "Probe page.",
+    sections: [{
+      id: "sidebar-size", label: "Size", description: "Probe section.", rules,
+      items: [
+        { component: "Slider", label: "Min", key: "sidebarMinWidth", default: 120, min: 80, max: 400, step: 10, unit: "pt", scope: "global" },
+        { component: "Slider", label: "Max", key: "sidebarMaxWidth", default: 480, min: 200, max: 800, step: 10, unit: "pt", scope: "global" },
+      ],
+    }],
+  };
+}
+
+test("a section rule of an unknown kind is refused with its section", () => {
+  assert.throws(
+    () => validateManifest({ ...probe, settings: [sizePage([{ rule: "maxBelowMin", min: "sidebarMinWidth", max: "sidebarMaxWidth" }])] }, { core: coreOption }),
+    /section sidebar-size, rule 0: rule must be minBelowMax or inRange/,
+  );
+});
+
+test("a section rule names a Slider item of its section", () => {
+  assert.throws(
+    () => validateManifest({ ...probe, settings: [sizePage([{ rule: "minBelowMax", min: "sidebarMinWidth", max: "sidebarWidth" }])] }, { core: coreOption }),
+    /section sidebar-size, rule 0: max must name a Slider item of the section/,
+  );
+});
