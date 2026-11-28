@@ -19,7 +19,7 @@ test("a browse row of a soksak plugin shows the badge 공식 after its name", ()
 test("the meta line of a browse row holds the category label, the maker and the update date", () => {
   const row = browseRow({ ...entry, maker: "soksak", categories: ["terminal"], updated: "2026-03-01" });
   const meta = row.querySelector(".set-caption")?.textContent;
-  assert.equal(meta, "터미널 · soksak · 업데이트 2026-03-01", `the meta line is ${JSON.stringify(meta)}`);
+  assert.equal(meta, "터미널 · soksak · 업데이트 3월 1일", `the meta line is ${JSON.stringify(meta)}`);
 });
 
 test("a browse row of a community plugin without categories or an update date shows only the maker", () => {

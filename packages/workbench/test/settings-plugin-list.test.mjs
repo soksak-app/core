@@ -69,7 +69,7 @@ test("a browse row shows the category label, the maker and the update date as it
   const item = { id: "db", name: "DB", description: "DB 설명.", package: "plugin-db", state: "available", installed: null, latest: "2.0.0", incompatible: false, sidecars: [], maker: "soksak", categories: ["terminal"], updated: "2026-03-01" };
   const el = browseRow(item);
   const meta = el.querySelector(".set-caption:not(:first-of-type)") ?? [...el.querySelectorAll(".set-caption")].at(-1);
-  assert.equal(meta.textContent, "터미널 · soksak · 업데이트 2026-03-01", "the meta line is the category label, the maker and the update date");
+  assert.equal(meta.textContent, "터미널 · soksak · 업데이트 3월 1일", "the meta line is the category label, the maker and the update date");
 });
 
 test("the Use meta line of an installed plugin reads its package, not its id", async () => {

@@ -5,6 +5,7 @@ import (
 	"regexp"
 	"slices"
 	"strconv"
+	"time"
 )
 
 // The plugin state of the settings tab (docs/spec/installation.md#plugin-state-and-commands). Its values are those of
@@ -33,6 +34,8 @@ type PluginRow struct {
 	Maker *string `json:"maker"`
 	// Updated is the update date of the registry entry, and nil for a plugin that the registry does not list.
 	Updated *string `json:"updated"`
+	// updatedDay is the update date of the registry entry as a local day, nil when the registry lists none (docs/spec/settings.md#browse).
+	updatedDay *time.Time
 	// Categories are the plugin categories of the registry entry, and nil for a plugin that the registry does not list.
 	Categories []string `json:"categories"`
 	// Package is the package of the registry entry, and nil for a plugin that the registry does not list.

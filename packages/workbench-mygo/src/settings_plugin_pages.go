@@ -569,8 +569,8 @@ func (s *Shell) browseMeta(row PluginRow) string {
 	if row.Maker != nil && *row.Maker != "" {
 		parts = append(parts, *row.Maker)
 	}
-	if row.Updated != nil && *row.Updated != "" {
-		parts = append(parts, "업데이트 "+*row.Updated)
+	if row.updatedDay != nil {
+		parts = append(parts, "업데이트 "+s.homeDay(*row.updatedDay))
 	}
 	if row.Incompatible && row.Latest == nil {
 		running := ""
@@ -605,12 +605,35 @@ func registryMaker(row PluginRow) string {
 	return *row.Maker
 }
 
-// registryUpdated is the update date of the registry entry, or a dash when the index lists none.
-func registryUpdated(row PluginRow) string {
-	if row.Updated == nil || *row.Updated == "" {
+// requiredRow is the row 필요 of a plugin before installation: each dependency of the selected version with its name and its badge
+// 있음 when installed or 함께 설치됨 when it installs with the plugin, and 없음 when it has none (docs/spec/settings.md#plugin-page).
+func (s *Shell) requiredRow(b *settingsBuilder, item PluginRow, rows []PluginRow) settingsRow {
+	if len(item.Dependencies) == 0 {
+		return settingsRow{name: "필요", description: "없음"}
+	}
+	missing := make(map[string]bool, len(item.Needs))
+	for _, id := range item.Needs {
+		missing[id] = true
+	}
+	var controls []*SettingsControl
+	for _, id := range item.Dependencies {
+		controls = append(controls, b.add(SettingsControl{Label: nameOfRow(rows, id), kind: controlCaption}))
+		if missing[id] {
+			controls = append(controls, pluginBadge(b, "함께 설치됨", "warn"))
+		} else {
+			controls = append(controls, pluginBadge(b, "있음", "ok"))
+		}
+	}
+	return settingsRow{name: "필요", controls: controls}
+}
+
+// registryUpdated is the relative day of the update date of the registry entry, or a dash when the index lists none
+// (docs/spec/settings.md#plugin-page).
+func (s *Shell) registryUpdated(row PluginRow) string {
+	if row.updatedDay == nil {
 		return "—"
 	}
-	return *row.Updated
+	return s.homeDay(*row.updatedDay)
 }
 
 // buildPluginTab builds the page of one plugin: the back link, the info card, then the groups Accounts, Settings, Sections, Window sidebars and
@@ -651,10 +674,14 @@ func (s *Shell) buildPluginTab(b *settingsBuilder) error {
 		info = append(info, settingsRow{name: "설치", controls: []*SettingsControl{s.pluginAction(b, busy, item.ID, "install", "설치", "core.plugins.install", map[string]any{"plugin": item.ID})}})
 		// An uninstalled plugin has no loaded manifest, so it adds no sections, settings or sidecar choices of its own: the add column shows a dash.
 		info = append(info, settingsRow{name: "분류", description: s.registryCategories(*item)}, settingsRow{name: "만든 이", description: registryMaker(*item)},
-			settingsRow{name: "업데이트", description: registryUpdated(*item)})
-		info = append(info, settingsRow{name: "사이드카", description: sidecarText(item.Sidecars)}, settingsRow{name: "더하는 것", description: "—"})
+			settingsRow{name: "업데이트", description: s.registryUpdated(*item)})
+		info = append(info, s.requiredRow(b, *item, rows), settingsRow{name: "사이드카", description: sidecarText(item.Sidecars)}, settingsRow{name: "더하는 것", description: "—"})
 	} else {
-		use := settingsRow{name: "사용", description: useMeta(s, *item)}
+		meta, err := useMeta(s, *item)
+		if err != nil {
+			return err
+		}
+		use := settingsRow{name: "사용", description: meta}
 		pluginUpdate, err := hasUpdate(*item)
 		if err != nil {
 			return err
@@ -717,10 +744,12 @@ func (s *Shell) buildPluginTab(b *settingsBuilder) error {
 	return s.buildPluginSides(b, item.ID, unit.Surface)
 }
 
+// contributionStates are the labels of the states of a contribution (docs/spec/settings.md#plugin-page).
+var contributionStates = map[string]string{"connected": "연결됨", "provider-missing": "제공자 없음", "version-mismatch": "version 불일치", "invalid": "오류"}
+
 // contributionRows builds one line for each contribution of the plugin: its point, its entry number and its state. An invalid contribution
 // shows its reason, which the error display shows under the name plugin <id> contribution <point> <n> (docs/spec/settings.md#plugin-page).
 func (s *Shell) contributionRows(b *settingsBuilder, plugin string) ([]settingsRow, error) {
-	states := map[string]string{"connected": "연결됨", "provider-missing": "제공자 없음", "version-mismatch": "version 불일치"}
 	var rows []settingsRow
 	for _, entry := range s.contributions.Status() {
 		if entry.Plugin != plugin {
@@ -737,8 +766,8 @@ func (s *Shell) contributionRows(b *settingsBuilder, plugin string) ([]settingsR
 			}
 			label = fmt.Sprintf("%s 기여 %d: %s", entry.Point, number, reason)
 			s.errors.Show(where, label, "")
-		case states[entry.State] != "":
-			label = fmt.Sprintf("%s 기여 %d: %s", entry.Point, number, states[entry.State])
+		case contributionStates[entry.State] != "":
+			label = fmt.Sprintf("%s 기여 %d: %s", entry.Point, number, contributionStates[entry.State])
 			s.errors.Hide(where)
 		default:
 			return nil, fmt.Errorf("contribution %s of %s has an unknown state %q", where, plugin, entry.State)
@@ -855,7 +884,7 @@ func nameOfRow(rows []PluginRow, id string) string {
 
 // useMeta is the meta line of the Use row of a plugin page: its category, its id, its installed version and the latest or published
 // version, then its sidecars (docs/spec/settings.md#plugin-page).
-func useMeta(s *Shell, row PluginRow) string {
+func useMeta(s *Shell, row PluginRow) (string, error) {
 	var parts []string
 	if loaded := s.loadedPlugin(row.ID); loaded != nil && len(loaded.Categories) > 0 {
 		parts = append(parts, s.settings.Catalog.CategoryLabel(loaded.Categories[0]))
@@ -866,7 +895,11 @@ func useMeta(s *Shell, row PluginRow) string {
 		pkg = *row.Package
 	}
 	parts = append(parts, pkg, "설치 "+row.Installed.Version)
-	if update, err := hasUpdate(row); err == nil && update {
+	update, err := hasUpdate(row)
+	if err != nil {
+		return "", err
+	}
+	if update {
 		parts[len(parts)-1] += " · 배포 " + *row.Latest
 	} else {
 		parts[len(parts)-1] += " · 최신"
@@ -874,5 +907,27 @@ func useMeta(s *Shell, row PluginRow) string {
 	if len(row.Sidecars) > 0 {
 		parts = append(parts, "사이드카 "+sidecarText(row.Sidecars))
 	}
-	return strings.Join(parts, " · ")
+	contributions, err := s.contributionSummary(row.ID)
+	if err != nil {
+		return "", err
+	}
+	parts = append(parts, contributions...)
+	return strings.Join(parts, " · "), nil
+}
+
+// contributionSummary is the contributions of a plugin for the meta line of its Use row: <point> <n> · <state label> for each
+// (docs/spec/settings.md#plugin-page).
+func (s *Shell) contributionSummary(plugin string) ([]string, error) {
+	var summary []string
+	for _, entry := range s.contributions.Status() {
+		if entry.Plugin != plugin {
+			continue
+		}
+		label := contributionStates[entry.State]
+		if label == "" {
+			return nil, fmt.Errorf("contribution %s %d of %s has an unknown state %q", entry.Point, entry.Index+1, plugin, entry.State)
+		}
+		summary = append(summary, fmt.Sprintf("%s %d · %s", entry.Point, entry.Index+1, label))
+	}
+	return summary, nil
 }

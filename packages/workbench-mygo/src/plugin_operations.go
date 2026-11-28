@@ -7,6 +7,7 @@ import (
 	"reflect"
 	"slices"
 	"strings"
+	"time"
 
 	sok "github.com/soksak-app/core/packages/sok/go/src"
 )
@@ -216,6 +217,13 @@ func pluginRow(id string, unit *LoadedPlugin, state *PluginsState, listed map[st
 		row.Maker = &maker
 		updated := entry.Updated
 		row.Updated = &updated
+		if updated != "" {
+			day, err := time.ParseInLocation("2006-01-02", updated, time.Local)
+			if err != nil {
+				return PluginRow{}, fmt.Errorf("registry entry %s has the update date %q, which is not YYYY-MM-DD: %w", id, updated, err)
+			}
+			row.updatedDay = &day
+		}
 		row.Categories = entry.Categories
 		pkg := entry.Package
 		row.Package = &pkg

@@ -3,6 +3,7 @@ package workbench_test
 import (
 	"encoding/json"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -88,4 +89,40 @@ func TestAnEnabledPluginThatTheWindowDidNotLoadShowsTheReloadBadge(t *testing.T)
 	if !slices.Contains(badges, "창을 다시 불러오면 적용") || slices.Contains(badges, "필요한 플러그인 없음") {
 		t.Fatalf("the badges of the enabled plugin that the window did not load are %q", badges)
 	}
+}
+
+// The meta line of the Use row of a plugin ends with its contributions, each as <point> <n> · <state label> (docs/spec/settings.md#plugin-page).
+func TestTheUseRowMetaEndsWithTheContributionOfThePlugin(t *testing.T) {
+	record := map[string]any{"version": "1.0.0", "enabled": true, "sidecars": map[string]string{}}
+	plugins := &pluginsHost{registry: "file:///registry/index.json", index: registryOf(map[string][]string{"alpha": {"1.0.0"}}),
+		plugins: map[string]map[string]any{"alpha": record}}
+	plugins.core = "1.0.0"
+	stored := &storedHost{plugins: plugins, installed: `{"plugins":[
+		{"id":"alpha","package":"@scope/plugin-alpha","version":"1.0.0","folder": "/installed/plugin", "manifest":{"maker": "acme", "id":"alpha","name":"알파","description":"alpha","contributes":{"probe.list":[{"range":"^1.0.0","module":"ui/a.js","label":"first"}]}}}]}`}
+	f := startedShell(t, stored)
+	f.pending.drain(t)
+	f.tester.Frame()
+	f.pending.drain(t)
+	for _, command := range []struct {
+		name   string
+		params any
+	}{{"core.settings.open", nil}, {"core.settings-tab.plugin", map[string]string{"plugin": "alpha"}}} {
+		raw, err := json.Marshal(command.params)
+		if err != nil {
+			t.Fatal(err)
+		}
+		f.shell.Registry().RunLater(command.name, raw, func(_ any, err error) {
+			if err != nil {
+				t.Fatal(err)
+			}
+		})
+		f.pending.drain(t)
+		f.tester.Frame()
+	}
+	for _, text := range f.tester.Texts() {
+		if strings.Contains(text, "설치 1.0.0") && strings.HasSuffix(text, "probe.list 1 · 제공자 없음") {
+			return
+		}
+	}
+	t.Fatalf("the Use row meta line does not end with the contribution probe.list 1 · 제공자 없음, texts %q", f.tester.Texts())
 }

@@ -5,6 +5,9 @@
 
 ## 2026-11-28
 - F1290-22-8: The removal confirmation tint of a project row reads its mix weight from the declared `home-confirm-mix` (8%) instead of a literal in `home.css`.
+- F1217-17-9-14: mygo shows the dependencies of a plugin before installation with their badges.
+- F1217-17-9-13: The meta line of the Use row ends with the contributions of the plugin on web and mygo.
+- F1217-17-9-12: The update date of a registry entry shows as a relative day on web and mygo.
 - F1296-1: The page-wire cases of the refused log batch expect the bytes of the fields and the name of each lost event (49 and 18), as F1296 counts them.
 - F1217-17-11-4: The search result of mygo shows the global badge when no setting of the result is overridable by the project.
 - F1250-5-3: The diagnostics switch declares only its source status, so the manifest reader accepts the core pages.

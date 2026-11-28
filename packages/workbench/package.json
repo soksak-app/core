@@ -123,6 +123,7 @@
     "settings-ui.js",
     "home.css",
     "home.js",
+    "day-label.js",
     "settings-chip.js",
     "settings-components.js","settings-controls.js","settings-declared.js",
     "settings-errors.js",

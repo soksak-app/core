@@ -319,7 +319,7 @@ Clicking the row runs `core.settings-tab.plugin {plugin}`, which opens the plugi
 
 The list shows 30 rows at once. When more rows match, the button `<n>개 더 보기` shows, where `<n>` is the number of rows that the press adds: 30, or fewer for the last rows. The button runs `core.settings-tab.browse {more: true}`. When no row matches, the page shows `맞는 플러그인이 없다.`
 
-The rows are sorted by the select `정렬`, which chooses `updated` (최근 업데이트 순: the newest update date first, a row without a date last) or `name` (이름 순: `localeCompare` order of the name). The default is `name`. The registry index lists the maker, the categories and the update date of each plugin and no install counts, and the page filters by the maker. Rows show only the fields that the manifest and the index provide. A row of Browse shows its name with the badge `공식` when the maker is `soksak`, the badges `<id> 필요` of its missing dependencies, its description, and the meta line `<category labels> · <maker> · 업데이트 <date>`, where the category labels are those of the registry entry, the maker is its maker, and the date is its update date in the form of the index; a part without a value is left out. When the registry lists no version of the plugin that fits the running core, the meta line ends with `core <running>에 맞는 버전 없음`.
+The rows are sorted by the select `정렬`, which chooses `updated` (최근 업데이트 순: the newest update date first, a row without a date last) or `name` (이름 순: `localeCompare` order of the name). The default is `name`. The registry index lists the maker, the categories and the update date of each plugin and no install counts, and the page filters by the maker. Rows show only the fields that the manifest and the index provide. A row of Browse shows its name with the badge `공식` when the maker is `soksak`, the badges `<id> 필요` of its missing dependencies, its description, and the meta line `<category labels> · <maker> · 업데이트 <date>`, where the category labels are those of the registry entry, the maker is its maker, and the date is the relative day of its update date counted from the current day, in the forms of the project list: `오늘`, `어제`, `<n>일 전` within the last week, and `<M>월 <D>일` for older days; a part without a value is left out. When the registry lists no version of the plugin that fits the running core, the meta line ends with `core <running>에 맞는 버전 없음`.
 
 ### Plugin page
 
@@ -334,7 +334,7 @@ Before installation the page shows:
 | --- | --- |
 | `분류` | The label of the plugin category of the registry entry, or `—` when the index lists none |
 | `만든 이` | The maker of the registry entry, with ` (공식)` when it is `soksak`, or `—` when the index lists none |
-| `업데이트` | The update date of the registry entry in the form of the index, or `—` when the index lists none |
+| `업데이트` | The relative day of the update date of the registry entry, in the forms of the project list, or `—` when the index lists none |
 | `필요` | The names of the `dependencies`, in id order, with the badge `있음` (ok) when installed, `함께 설치됨` (warn) when installed with the plugin, else `없음` |
 | `사이드카` | The name and the range of each sidecar, or `없음` |
 | `더하는 것` | `사이드바 섹션 <n> · 설정 <n> · <기여>` from the loaded manifest, or `—` when no manifest is loaded |
@@ -343,7 +343,7 @@ Before installation the page shows:
 
 After installation the page shows an info card with these rows:
 
-- `사용`: the switch `<이름> 사용`, which runs `core.plugins.enable` or `core.plugins.disable`. The meta line reads `<분류> · <패키지> · 설치 <버전>` and then ` · 최신` or ` · 배포 <버전>`, then the sidecar and the contribution. The badge `개발 빌드` shows as in the list. The button `<배포 버전>로 업데이트` (sm) shows when an update exists and runs `core.plugins.update {plugin}`.
+- `사용`: the switch `<이름> 사용`, which runs `core.plugins.enable` or `core.plugins.disable`. The meta line reads `<분류> · <패키지> · 설치 <버전>` and then ` · 최신` or ` · 배포 <버전>`, then the sidecar, and then the contributions of the plugin, each as `<point> <n> · <state>` with the label of its state (`연결됨`, `제공자 없음`, `version 불일치` or `오류`), joined by ` · `. The badge `개발 빌드` shows as in the list. The button `<배포 버전>로 업데이트` (sm) shows when an update exists and runs `core.plugins.update {plugin}`.
 - `필요`: this row exists only while a plugin named in `dependencies` is not installed. It shows the warning line `필요한 <이름>(<키>) 플러그인이 설치되어 있지 않다.`, in the warn color with the warn icon before its text, in place of the caption that other rows show under their name, and the button `<이름> 설치` (primary, sm), which runs `core.plugins.install {plugin}` for that plugin.
 - `제거`: the description `설정 값은 남겨 두고, 다시 설치하면 이어서 쓴다.` and the button `제거…` (danger, sm). Pressing it shows the buttons `취소` (ghost, sm) and `제거` (danger, sm). `제거` runs `core.plugins.remove {plugin}` and returns to 설치됨.
 

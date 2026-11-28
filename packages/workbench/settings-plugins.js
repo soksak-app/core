@@ -21,6 +21,7 @@ import { sectionNames } from "./registry.js";
 import { hideTabError, recordTabError, showTabError } from "./settings-errors.js";
 import { search as searchField, segmented } from "./settings-components.js";
 import { compareVersions } from "@soksak/plugin-api";
+import { dayLabel } from "./day-label.js";
 
 /** The rows of the plugin state, in the order the page shows them: installed and loaded plugins only, for Installed (docs/spec/settings.md#plugins). */
 const statusRows = () => pluginOperations.status().plugins;
@@ -74,7 +75,15 @@ export function useMetaOf(item) {
   const categories = Object.entries(pluginCategories()).filter(([, plugins]) => plugins.some((plugin) => plugin.id === item.id)).map(([name]) => categoryLabel(name)).join(", ");
   const version = `설치 ${item.installed.version}${hasUpdate(item) ? ` · 배포 ${item.latest}` : " · 최신"}`;
   // default: a plugin without a registry package shows its id (docs/spec/settings.md#plugin-page).
-  return [categories, item.package ?? item.id, version, item.sidecars.length > 0 ? `사이드카 ${sidecarText(item.sidecars)}` : ""].filter(Boolean).join(" · ");
+  return [categories, item.package ?? item.id, version, item.sidecars.length > 0 ? `사이드카 ${sidecarText(item.sidecars)}` : "", ...contributionSummary(item.id)].filter(Boolean).join(" · ");
+}
+
+/** The contributions of a plugin for the meta line of its Use row: <point> <n> · <state label> for each (docs/spec/settings.md#plugin-page). */
+function contributionSummary(id) {
+  return contributionsState().filter((entry) => entry.plugin === id).map((entry) => {
+    if (!Object.hasOwn(CONTRIBUTION_STATES, entry.state)) throw new Error(`contribution of ${id} has an unknown state ${entry.state}`);
+    return `${entry.point} ${entry.index + 1} · ${CONTRIBUTION_STATES[entry.state]}`;
+  });
 }
 
 /** The label of a plugin category: its value in categoryLabels of workbench.json, or its name when the declaration gives none (docs/spec/settings.md#plugins). */
@@ -288,6 +297,12 @@ export function browsePage() {
   return [section({ label: "플러그인 찾아보기", description: `카탈로그 ${all.length}개. 분류를 고르고, 하나를 누르면 설치 전에 자세히 본다.`, rows: parts })];
 }
 
+/** The local midnight of an update date of the index, which has the form YYYY-MM-DD (docs/spec/installation.md#registry-index). */
+function updateDay(text) {
+  const [year, month, day] = text.split("-").map(Number);
+  return new Date(year, month - 1, day).getTime();
+}
+
 /** The comparison of the rows of Browse: updated puts the newest update date first, a row without a date last; name orders by localeCompare. A tie is ordered by name. */
 function browseOrder(sort) {
   const byName = (a, b) => a.name.localeCompare(b.name);
@@ -338,7 +353,7 @@ export function versionText(item) {
  * (docs/spec/settings.md#browse). */
 function browseMetaOf(item) {
   const categories = (item.categories ?? []).map(categoryLabel).join(", ");
-  const updated = item.updated ? `업데이트 ${item.updated}` : "";
+  const updated = item.updated ? `업데이트 ${dayLabel(updateDay(item.updated), Date.now())}` : "";
   const incompatible = item.incompatible && item.latest === null ? `core ${pluginOperations.status().core}에 맞는 버전 없음` : "";
   return [categories, item.maker ?? "", updated, incompatible].filter(Boolean).join(" · ");
 }
@@ -419,7 +434,7 @@ function previewSection(item, lines) {
     row({ label: item.name, lead: letterMark(item), meta, control: install, key: "install", badges: item.maker === "soksak" ? [badge("공식", "neutral")] : [] }),
     row({ label: "분류", description: categories, key: "category" }),
     row({ label: "만든 이", description: maker, key: "maker" }),
-    row({ label: "업데이트", description: item.updated ?? "—", key: "updated" }),
+    row({ label: "업데이트", description: item.updated ? dayLabel(updateDay(item.updated), Date.now()) : "—", key: "updated" }),
     row({ label: "필요", control: required, key: "requires" }),
     row({ label: "사이드카", description: sidecarText(item.sidecars), key: "sidecars" }),
     // An uninstalled plugin has no loaded manifest, so the row Contributes is the dash (docs/spec/settings.md#plugin-page).

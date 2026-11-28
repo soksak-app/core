@@ -7,6 +7,7 @@ import { delegate, mark, run } from "./commands.js";
 import { errorToasts, hideError, showError } from "./shown-errors.js";
 import * as parts from "./components-home.js";
 import { letterMark } from "./settings-components.js";
+import { dayLabel } from "./day-label.js";
 
 const TINTS = ["#ffb36b", "#7fe3b0", "#7db4ff", "#e08bd8", "#f2d16b"];
 
@@ -27,16 +28,6 @@ function folderReason(message) {
   return known ? known[1] : `폴더를 확인할 수 없습니다: ${message}`;
 }
 
-/** The relative day of the last opening: today, yesterday, N days ago within the last week, and M/D for older days. */
-function dayLabel(time, nowTime) {
-  const day = (value) => { const d = new Date(value); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000; };
-  const days = Math.round(day(nowTime) - day(time));
-  if (days <= 0) return '오늘';
-  if (days === 1) return '어제';
-  if (days < 7) return `${days}일 전`;
-  const d = new Date(time);
-  return `${d.getMonth() + 1}월 ${d.getDate()}일`;
-}
 
 /** The order of the rows: pinned projects first, then the newest last-opened time first. */
 function ordered(list) {

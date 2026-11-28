@@ -14,5 +14,5 @@ test("the page before installation shows the category label, the maker with 공�
   const text = infoCard(item, null).textContent;
   assert.ok(text.includes("분류") && text.includes("터미널"), `the category row is missing in ${JSON.stringify(text)}`);
   assert.ok(text.includes("만든 이") && text.includes("soksak (공식)"), `the maker row is missing in ${JSON.stringify(text)}`);
-  assert.ok(text.includes("업데이트") && text.includes("2026-03-01"), `the update row is missing in ${JSON.stringify(text)}`);
+  assert.ok(text.includes("업데이트") && text.includes("3월 1일"), `the update row is missing in ${JSON.stringify(text)}`);
 });

@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	workbench "github.com/soksak-app/core/packages/workbench-mygo/src"
 )
@@ -872,7 +873,7 @@ func TestTheBrowseRowShowsTheOfficialBadgeAndTheCategoryMakerAndUpdate(t *testin
 	if !badged {
 		t.Fatalf("the browse row of the soksak plugin has no badge 공식")
 	}
-	if !f.tester.HasText("터미널 · soksak · 업데이트 2026-05-01") {
+	if !f.tester.HasText("터미널 · soksak · 업데이트 5월 1일") {
 		t.Fatalf("the meta line of the soksak plugin is missing, texts %q", f.tester.Texts())
 	}
 	if !f.tester.HasText("터미널 · community") {
@@ -885,7 +886,7 @@ func TestTheBrowseRowShowsTheOfficialBadgeAndTheCategoryMakerAndUpdate(t *testin
 func TestThePageBeforeInstallationShowsTheCategoryMakerAndUpdate(t *testing.T) {
 	f := browseFixtureWithUpdates(t, map[string]string{"aaa": "soksak"}, map[string]string{"aaa": "2026-05-01"})
 	f.run("core.settings-tab.plugin", map[string]any{"plugin": "aaa"})
-	for _, want := range []string{"분류", "터미널", "만든 이", "soksak (공식)", "업데이트", "2026-05-01"} {
+	for _, want := range []string{"분류", "터미널", "만든 이", "soksak (공식)", "업데이트", "5월 1일"} {
 		if !f.tester.HasText(want) {
 			t.Fatalf("the page before installation has no %q, texts %q", want, f.tester.Texts())
 		}
@@ -898,5 +899,65 @@ func TestTheUseRowMetaReadsThePackageOfThePlugin(t *testing.T) {
 	f.run("core.settings-tab.plugin", map[string]any{"plugin": "aaa"})
 	if !f.tester.HasText("@x/aaa · 설치 1.0.0 · 최신") {
 		t.Fatalf("the Use row has no package meta line, texts %q", f.tester.Texts())
+	}
+}
+
+// The update date of a registry entry shows as a relative day counted from the current day, in the forms of the project list
+// (docs/spec/settings.md#browse).
+func TestTheBrowseRowShowsTheUpdateDayRelativeToToday(t *testing.T) {
+	now := time.Now()
+	f := browseFixtureWithUpdates(t, map[string]string{"aaa": "acme"}, map[string]string{"aaa": now.AddDate(0, 0, -3).Format("2006-01-02")})
+	f.run("core.settings-tab.nav", map[string]any{"page": "browse"})
+	if !f.tester.HasText("acme · 업데이트 3일 전") {
+		t.Fatalf("the browse row has no relative update day 3일 전, texts %q", f.tester.Texts())
+	}
+}
+
+func TestTheBrowseRowShowsAnOlderUpdateDateAsMonthAndDay(t *testing.T) {
+	f := browseFixtureWithUpdates(t, map[string]string{"aaa": "acme"}, map[string]string{"aaa": "2026-03-01"})
+	f.run("core.settings-tab.nav", map[string]any{"page": "browse"})
+	if !f.tester.HasText("acme · 업데이트 3월 1일") {
+		t.Fatalf("the browse row has no update date 3월 1일, texts %q", f.tester.Texts())
+	}
+}
+
+// The page before installation shows the update date of its registry entry as the same relative day (docs/spec/settings.md#plugin-page).
+func TestThePageBeforeInstallationShowsTheUpdateDayRelativeToToday(t *testing.T) {
+	now := time.Now()
+	f := browseFixtureWithUpdates(t, map[string]string{"aaa": "soksak"}, map[string]string{"aaa": now.AddDate(0, 0, -1).Format("2006-01-02")})
+	f.run("core.settings-tab.plugin", map[string]any{"plugin": "aaa"})
+	if !f.tester.HasText("어제") {
+		t.Fatalf("the page before installation has no relative update day 어제, texts %q", f.tester.Texts())
+	}
+}
+
+// previewWithDependency is the plugin aaa of the registry, which the selected version requires the plugin dependency from, and the
+// plugin dependency itself, both uninstalled unless installed names it (docs/spec/settings.md#plugin-page).
+func previewWithDependency(t *testing.T, dependency string, installed ...string) *shellFixture {
+	t.Helper()
+	index := registryOf(map[string][]string{"aaa": {"1.0.0"}, dependency: {"1.0.0"}})
+	for _, entry := range index["plugins"].([]any) {
+		plugin := entry.(map[string]any)
+		if plugin["id"] == "aaa" {
+			version := plugin["versions"].([]any)[0].(map[string]any)
+			version["plugins"] = map[string]string{dependency: "^1.0.0"}
+		}
+	}
+	plugins := &pluginsHost{registry: "file:///registry/index.json", index: index}
+	plugins.plugins = map[string]map[string]any{}
+	for _, id := range installed {
+		plugins.plugins[id] = map[string]any{"version": "1.0.0", "enabled": true, "sidecars": map[string]string{}}
+	}
+	return pluginShell(t, plugins, "")
+}
+
+// The row 필요 of a plugin before installation names each dependency with its badge: 있음 when it is installed, and 함께 설치됨
+// when it installs with the plugin (docs/spec/settings.md#plugin-page).
+func TestThePageBeforeInstallationNamesEachDependencyWithItsBadge(t *testing.T) {
+	f := previewWithDependency(t, "zzz")
+	f.run("core.settings.open", nil)
+	f.run("core.settings-tab.plugin", map[string]any{"plugin": "aaa"})
+	if !f.tester.HasText("Name of zzz") || !f.tester.HasText("함께 설치됨") {
+		t.Fatalf("the row 필요 has no dependency name and badge 함께 설치됨, texts %q", f.tester.Texts())
 	}
 }
