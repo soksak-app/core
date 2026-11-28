@@ -159,17 +159,17 @@ async function mountView(name, { id = "probe-surface", plugin = "probe", unload 
   await mount(id, plugin, project);
   // Plays the next view call of the case and resolves with the reply that the view receives; the calls of these tests run in
   // microtasks, so after the end of the microtask queue the reply has reached the wire.
-  const deliver = async () => {
+  const deliver = async (notice) => {
     const before = wire.calls.length;
-    wire.deliverNotice();
+    wire.deliverNotice(notice);
     await drained();
     return wire.calls.slice(before).filter(({ name }) => name === "viewReply").map(({ payload }) => {
       assert.equal(payload.page, pageIdentity);
       return payload;
     });
   };
-  const call = async () => {
-    const replies = await deliver();
+  const call = async (notice) => {
+    const replies = await deliver(notice);
     assert.equal(replies.length, 1, `the view call was answered ${replies.length} times`);
     return replies[0];
   };
@@ -245,13 +245,15 @@ const EXPECTED_REGION_CALLS = [
 const BINARY_ID = "0123456789abcdef0123456789abcdef";
 
 test("a status watch with a surface follows the status on that surface of the view's plugin", async () => {
+  const notices254 = [{ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 1, command: "runtime.status.watch", params: { name: "probe.lines" } } }, { event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 2, command: "runtime.status.watch", params: { name: "probe.lines", surface: "spc-aaaaaa/left/files.tree" } } }, { event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 3, command: "runtime.status.unwatch", params: { name: "probe.lines", surface: "spc-aaaaaa/left/files.tree" } } }];
+  let next254 = 0;
   const end = holdSurfaces(["tab-a", "status", "probe.lines"], ["spc-aaaaaa/left/files.tree", "status", "probe.lines"]);
   preferredSurfaces.push("tab-a");
   const h = await mountView("status-watch-surface");
   const from = wire.calls.length;
   try {
     // runtime.status.watch {name}, runtime.status.watch {name, surface of the section} and runtime.status.unwatch of that surface
-    for (let n = 0; n < 3; n += 1) assert.equal((await h.call()).result, null);
+    for (let n = 0; n < 3; n += 1) assert.equal((await h.call(notices254[next254++])).result, null);
     assert.deepEqual(h.sent(from, ["exposureForward"]).map(([, forward]) => [forward.surface, forward.method, forward.params]), [
       ["tab-a", "status.watch", { name: "probe.lines" }],
       ["spc-aaaaaa/left/files.tree", "status.watch", { name: "probe.lines" }],
@@ -268,7 +270,7 @@ test("a status watch names only a surface that the window holds for the view's p
   const h = await mountView("status-watch-other-surface");
   const from = wire.calls.length;
   // runtime.status.watch {name: "probe.lines", surface: "other-surface"}
-  assert.match((await h.call()).error.message, /view call runtime.status.watch surface other-surface is not a surface of probe/);
+  assert.match((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 1, command: "runtime.status.watch", params: { name: "probe.lines", surface: "other-surface" } } })).error.message, /view call runtime.status.watch surface other-surface is not a surface of probe/);
   assert.deepEqual(h.after(from), []);
   await h.close();
 });
@@ -280,9 +282,9 @@ test("a status unwatch of a surface that the window no longer holds ends the vie
   const h = await mountView("status-unwatch-closed-surface");
   const from = wire.calls.length;
   // runtime.status.watch {name, surface: "tab-z"}, the close of tab-z, and runtime.status.unwatch of it
-  assert.equal((await h.call()).result, null);
+  assert.equal((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 1, command: "runtime.status.watch", params: { name: "probe.lines", surface: "tab-z" } } })).result, null);
   end();
-  assert.equal((await h.call()).result, null);
+  assert.equal((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 2, command: "runtime.status.unwatch", params: { name: "probe.lines", surface: "tab-z" } } })).result, null);
   assert.deepEqual(h.sent(from, ["exposureForward"]).map(([, forward]) => [forward.surface, forward.method]), [["tab-z", "status.watch"]]);
   await h.close();
 });
@@ -293,7 +295,7 @@ test("runtime.command.run runs a command of the view's plugin on a surface that 
   const from = wire.calls.length;
   try {
     // runtime.command.run {name: "probe.run", params: {x: 1}, surface: "tab-a"}
-    assert.deepEqual((await h.call()).result, { owned: true });
+    assert.deepEqual((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 1, command: "runtime.command.run", params: { name: "probe.run", params: { x: 1 }, surface: "tab-a" } } })).result, { owned: true });
     assert.deepEqual(h.sent(from, ["exposureForward"]).map(([, forward]) => [forward.surface, forward.method, forward.params]),
       [["tab-a", "command.run", { name: "probe.run", params: { x: 1 }, surface: "tab-a" }]]);
   } finally {
@@ -308,9 +310,9 @@ test("runtime.command.run refuses a surface that the window does not hold for th
   const from = wire.calls.length;
   try {
     // runtime.command.run on the surface tab-z, of the command core.tab.select, and without a surface
-    assert.match((await h.call()).error.message, /^view call runtime.command.run surface tab-z is not a surface of probe$/);
-    assert.match((await h.call()).error.message, /^view call runtime.command.run core.tab.select is not a command of probe$/);
-    assert.match((await h.call()).error.message, /^view call runtime.command.run requires a non-empty surface$/);
+    assert.match((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 1, command: "runtime.command.run", params: { name: "probe.run", params: null, surface: "tab-z" } } })).error.message, /^view call runtime.command.run surface tab-z is not a surface of probe$/);
+    assert.match((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 2, command: "runtime.command.run", params: { name: "core.tab.select", params: null, surface: "tab-a" } } })).error.message, /^view call runtime.command.run core.tab.select is not a command of probe$/);
+    assert.match((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 3, command: "runtime.command.run", params: { name: "probe.run", params: null } } })).error.message, /^view call runtime.command.run requires a non-empty surface$/);
     assert.deepEqual(h.after(from), []);
   } finally {
     end();
@@ -322,9 +324,9 @@ test("runtime.data.get and runtime.data.set answer for the start project of the 
   const h = await mountView("data-get-set", { project: START_PROJECT });
   const from = wire.calls.length;
   // runtime.data.get {key: "note"}, runtime.data.set {key: "note", value: "kept"}, runtime.data.get {key: "note"}
-  assert.equal((await h.call()).result, "default");
-  assert.equal((await h.call()).result, null);
-  assert.equal((await h.call()).result, "kept");
+  assert.equal((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 1, command: "runtime.data.get", params: { key: "note" } } })).result, "default");
+  assert.equal((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 2, command: "runtime.data.set", params: { key: "note", value: "kept" } } })).result, null);
+  assert.equal((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 3, command: "runtime.data.get", params: { key: "note" } } })).result, "kept");
   assert.deepEqual(patches(h, from), [{ kind: "patch", id: "p1", patch: { plugins: { probe: { note: { format: 1, value: "kept" } } } } }]);
   await h.close();
 });
@@ -334,9 +336,9 @@ test("runtime.data.replace answers for the start project of the view and require
   const h = await mountView("data-replace", { project: START_PROJECT });
   const from = wire.calls.length;
   // runtime.data.replace {key: "note", base: "default", value: "kept"}, and the same without base
-  assert.equal((await h.call()).result, true);
+  assert.equal((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 1, command: "runtime.data.replace", params: { key: "note", base: "default", value: "kept" } } })).result, true);
   assert.deepEqual(patches(h, from), [{ kind: "patch", id: "p1", patch: { plugins: { probe: { note: { format: 1, value: "kept" } } } } }]);
-  assert.match((await h.call()).error.message, /^view call runtime.data.replace requires base$/);
+  assert.match((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 2, command: "runtime.data.replace", params: { key: "note", value: "x" } } })).error.message, /^view call runtime.data.replace requires base$/);
   assert.equal(patches(h, from).length, 1);
   await h.close();
 });
@@ -346,8 +348,8 @@ test("runtime.data.get and runtime.data.on read and follow the project data of a
   const h = await mountView("data-dependency", { project: START_PROJECT, plugin: "probe-reader" });
   const from = wire.calls.length;
   // runtime.data.get {key: "note", plugin: "other"}, runtime.data.on {plugin: "other"}, and the change of the note of other that the window reads
-  assert.equal((await h.call()).result, "from other");
-  assert.equal((await h.call()).result, null);
+  assert.equal((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe-reader", generation: 1, id: 1, command: "runtime.data.get", params: { key: "note", plugin: "other" } } })).result, "from other");
+  assert.equal((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe-reader", generation: 1, id: 2, command: "runtime.data.on", params: { plugin: "other" } } })).result, null);
   assert.equal(h.sent(from, ["viewEvent"]).length, 0);
   const change = playChange("data");
   assert.equal(change.plugin, "other", "the change names the dependency");
@@ -363,9 +365,9 @@ test("runtime.data.set names another plugin, runtime.data.get names a plugin tha
   const h = await mountView("data-dependency-refused", { project: START_PROJECT, plugin: "probe-reader" });
   const from = wire.calls.length;
   // runtime.data.set {key: "note", value: "x", plugin: "other"}, runtime.data.get {key: "note", plugin: "other2"}, runtime.data.on {plugin: "probe-reader"}
-  assert.equal((await h.call()).error.message, "view call runtime.data.set other is read-only for probe-reader: a view changes only the project data of its own plugin");
-  assert.equal((await h.call()).error.message, "view call runtime.data.get other2 is not a dependency of probe-reader");
-  assert.equal((await h.call()).error.message, "view call runtime.data.on probe-reader is not a dependency of probe-reader");
+  assert.equal((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe-reader", generation: 1, id: 1, command: "runtime.data.set", params: { key: "note", value: "x", plugin: "other" } } })).error.message, "view call runtime.data.set other is read-only for probe-reader: a view changes only the project data of its own plugin");
+  assert.equal((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe-reader", generation: 1, id: 2, command: "runtime.data.get", params: { key: "note", plugin: "other2" } } })).error.message, "view call runtime.data.get other2 is not a dependency of probe-reader");
+  assert.equal((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe-reader", generation: 1, id: 3, command: "runtime.data.on", params: { plugin: "probe-reader" } } })).error.message, "view call runtime.data.on probe-reader is not a dependency of probe-reader");
   assert.deepEqual(patches(h, from), []);
   await h.close();
 });
@@ -374,8 +376,8 @@ test("runtime.data calls refuse a view whose start values carry no project, and 
   const h = await mountView("data-no-project", { project: null });
   const from = wire.calls.length;
   // runtime.data.get {key: "note"}, runtime.data.set {key: "note", value: "x"}
-  assert.match((await h.call()).error.message, /view call runtime.data.get requires a project/);
-  assert.match((await h.call()).error.message, /view call runtime.data.set requires a project/);
+  assert.match((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 1, command: "runtime.data.get", params: { key: "note" } } })).error.message, /view call runtime.data.get requires a project/);
+  assert.match((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 2, command: "runtime.data.set", params: { key: "note", value: "x" } } })).error.message, /view call runtime.data.set requires a project/);
   assert.deepEqual(patches(h, from), []);
   await h.close();
 });
@@ -386,11 +388,11 @@ test("runtime.data.on subscribes to the changes of the project data of the start
   await h.mount("probe-surface-none", "probe", null);
   const from = wire.calls.length;
   // runtime.data.on, a write of the key note by the view, and runtime.data.on of a second view whose start values carry no project
-  assert.equal((await h.call()).result, null);
+  assert.equal((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 1, command: "runtime.data.on", params: null } })).result, null);
   assert.equal(h.sent(from, ["viewEvent"]).length, 0);
-  assert.equal((await h.call()).result, null);
+  assert.equal((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 2, command: "runtime.data.set", params: { key: "note", value: "x" } } })).result, null);
   assert.deepEqual(h.sent(from, ["viewEvent"]), [["viewEvent", { generation: 1, event: "data", data: { key: "note" }, surface: "probe-surface" }]]);
-  assert.equal((await h.call()).result, null);
+  assert.equal((await h.call({ event: "view-call", payload: { surface: "probe-surface-none", plugin: "probe", generation: 1, id: 3, command: "runtime.data.on", params: null } })).result, null);
   assert.equal(h.sent(from, ["viewEvent"]).length, 1, "a write of a project key reaches no view without a project");
   await h.close();
 });
@@ -399,9 +401,9 @@ test("runtime.data calls refuse a key that the plugin does not declare, and a ke
   const h = await mountView("data-key-refused", { project: START_PROJECT });
   const from = wire.calls.length;
   // runtime.data.get {key: "secret"}, runtime.data.set {key: "secret", value: 1}, runtime.data.get {key: ""}
-  assert.match((await h.call()).error.message, /view call runtime.data.get secret is not a data key of probe/);
-  assert.match((await h.call()).error.message, /view call runtime.data.set secret is not a data key of probe/);
-  assert.match((await h.call()).error.message, /view call runtime.data.get requires a non-empty key/);
+  assert.match((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 1, command: "runtime.data.get", params: { key: "secret" } } })).error.message, /view call runtime.data.get secret is not a data key of probe/);
+  assert.match((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 2, command: "runtime.data.set", params: { key: "secret", value: 1 } } })).error.message, /view call runtime.data.set secret is not a data key of probe/);
+  assert.match((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 3, command: "runtime.data.get", params: { key: "" } } })).error.message, /view call runtime.data.get requires a non-empty key/);
   assert.deepEqual(patches(h, from), []);
   await h.close();
 });
@@ -410,15 +412,15 @@ test("a forwarded tab.state.read returns the tab state of its surface", { timeou
   const h = await mountView("tab-state-read", { id: "tab-view", plugin: "fixture-unload", unload: UNLOAD });
   h.store.write("tab-view", { format: 2, value: { count: 2 } });
   // tab.state.read
-  assert.deepEqual((await h.call()).result, { count: 2 });
+  assert.deepEqual((await h.call({ event: "view-call", payload: { surface: "tab-view", plugin: "fixture-unload", generation: 1, id: 1, command: "tab.state.read", params: null } })).result, { count: 2 });
   await h.close();
 });
 
 test("tab.state.read is refused when the surface declares no tab state", { timeout: 5000 }, async () => {
   const h = await mountView("tab-state-read-undeclared");
   // tab.state.read, twice: a surface without surface.unload has no tab state handlers
-  assert.match((await h.call()).error.message, /tab state is not declared/);
-  assert.match((await h.call()).error.message, /tab state is not declared/);
+  assert.match((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 1, command: "tab.state.read", params: null } })).error.message, /tab state is not declared/);
+  assert.match((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 2, command: "tab.state.read", params: null } })).error.message, /tab state is not declared/);
   await h.close();
 });
 
@@ -426,7 +428,7 @@ test("a command of another plugin is refused and runs nothing", { timeout: 5000 
   const h = await mountView("other-plugin-command");
   const from = wire.calls.length;
   // other.run {}
-  assert.match((await h.call()).error.message, /belongs to other, not probe/);
+  assert.match((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 1, command: "other.run", params: {} } })).error.message, /belongs to other, not probe/);
   assert.deepEqual(h.after(from), []);
   await h.close();
 });
@@ -438,8 +440,8 @@ test("a core command runs through runCore and a command of the plugin through ru
   const before = ran.core.length;
   try {
     // core.tab.select {a: 1}... as the params of a core command, and probe.run {b: 2}
-    assert.equal((await h.call()).result, null);
-    assert.deepEqual((await h.call()).result, { owned: true });
+    assert.equal((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 1, command: "core.tab.select", params: { tab: "tab-a" } } })).result, null);
+    assert.deepEqual((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 2, command: "probe.run", params: { b: 2 } } })).result, { owned: true });
     assert.deepEqual(ran.core.slice(before), [{ name: "core.tab.select", params: { tab: "tab-a" }, cids: undefined }]);
     assert.deepEqual(h.sent(from, ["exposureForward"]).map(([, forward]) => [forward.surface, forward.method, forward.params]),
       [["probe-surface", "command.run", { name: "probe.run", params: { b: 2 }, surface: "probe-surface" }]],
@@ -454,7 +456,7 @@ test("a call request without an integer id is refused and runs nothing", { timeo
   const h = await mountView("call-without-id");
   const from = wire.calls.length;
   // core.surface.open {}, without an id
-  const reply = (await h.call());
+  const reply = (await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, command: "core.surface.open", params: {} } }));
   assert.match(reply.error.message, /has no integer id/);
   assert.deepEqual(h.after(from), []);
   await h.close();
@@ -463,7 +465,7 @@ test("a call request without an integer id is refused and runs nothing", { timeo
 test("tab.state.write stores the params as the tab state of its surface", { timeout: 5000 }, async () => {
   const h = await mountView("tab-state-write", { id: "tab-view", plugin: "fixture-unload", unload: UNLOAD });
   // tab.state.write {page: 3}
-  assert.equal((await h.call()).result, null);
+  assert.equal((await h.call({ event: "view-call", payload: { surface: "tab-view", plugin: "fixture-unload", generation: 1, id: 1, command: "tab.state.write", params: { page: 3 } } })).result, null);
   assert.deepEqual(h.store.entry("tab-view").state, { format: 2, value: { page: 3 } });
   await h.close();
 });
@@ -472,8 +474,8 @@ test("tab.state.write is refused when the surface declares no tab state", { time
   const h = await mountView("tab-state-write-undeclared");
   const from = wire.calls.length;
   // tab.state.write {}, twice
-  assert.match((await h.call()).error.message, /tab state is not declared/);
-  assert.match((await h.call()).error.message, /tab state is not declared/);
+  assert.match((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 1, command: "tab.state.write", params: {} } })).error.message, /tab state is not declared/);
+  assert.match((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 2, command: "tab.state.write", params: {} } })).error.message, /tab state is not declared/);
   assert.deepEqual(h.after(from), [], "a refused write reached the host");
   await h.close();
 });
@@ -482,7 +484,7 @@ test("runtime.native.call runs the host call of the surface with its name and pa
   const h = await mountView("native-call");
   const from = wire.calls.length;
   // runtime.native.call {name: "exposureReply", payload: {id: 7, result: "a"}}
-  assert.equal((await h.call()).result, null);
+  assert.equal((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 1, command: "runtime.native.call", params: { name: "exposureReply", payload: { id: 7, result: "a" } } } })).result, null);
   assert.deepEqual(h.after(from), [{ name: "exposureReply", payload: { id: 7, result: "a", surface: "probe-surface" } }]);
   await h.close();
 });
@@ -491,7 +493,7 @@ test("runtime.native.call refuses a missing or empty name and runs nothing", { t
   const h = await mountView("native-call-empty-name");
   const from = wire.calls.length;
   // runtime.native.call {name: ""}
-  assert.match((await h.call()).error.message, /requires a non-empty name/);
+  assert.match((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 1, command: "runtime.native.call", params: { name: "" } } })).error.message, /requires a non-empty name/);
   assert.deepEqual(h.after(from), []);
   await h.close();
 });
@@ -499,10 +501,12 @@ test("runtime.native.call refuses a missing or empty name and runs nothing", { t
 // The page registers its listener of the sidecar failures with the first call that needs it, and keeps it for the rest of the run. This
 // test is the first of the file that does, so its case is the one that delivers the failure of the sidecar.
 test("a subscription call of the view runs its page subscription and replies null", async () => {
+  const notices505 = [{ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 1, command: "runtime.native.on", params: { name: "document-state" } } }, { event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 2, command: "runtime.sidecar.on", params: { id: "probe", sidecar: "fixture-sidecar" } } }, { event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 3, command: "runtime.sidecar.onFailure", params: { id: "probe-surface" } } }];
+  let next505 = 0;
   const h = await mountView("subscription-calls");
   const from = wire.calls.length;
   // runtime.native.on {name: "document-state"}, runtime.sidecar.on {id: "probe", sidecar: "fixture-sidecar"} and runtime.sidecar.onFailure {id: "probe-surface"}
-  for (let n = 0; n < 3; n += 1) assert.equal((await h.call()).result, null);
+  for (let n = 0; n < 3; n += 1) assert.equal((await h.call(notices505[next505++])).result, null);
   assert.deepEqual(h.sent(from, ["viewSidecarRoute"]), [["viewSidecarRoute", { generation: 1, sidecar: "fixture-sidecar", id: "probe", on: true, surface: "probe-surface" }]]);
   // The host event document-state of the surface and the failure of its sidecar reach the view as events.
   wire.deliverNotice({ event: "document-state", payload: { surface: "probe-surface", name: "doc", url: "https://example.test/" } });
@@ -519,12 +523,12 @@ test("runtime.sidecar.send sends the body with its correlation identifiers throu
   const h = await mountView("sidecar-send");
   const from = wire.calls.length;
   // runtime.sidecar.send {id: "probe-surface", sidecar: "fixture-sidecar", body: {n: 1}, cids: ["c1"]}
-  assert.equal((await h.call()).result, null);
+  assert.equal((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 1, command: "runtime.sidecar.send", params: { id: "probe-surface", sidecar: "fixture-sidecar", body: { n: 1 }, cids: ["c1"] } } })).result, null);
   assert.deepEqual(h.after(from), [{ name: "viewSidecarSend",
     payload: { source: "probe-surface", generation: 1, sidecar: "fixture-sidecar", surface: "probe-surface", body: { n: 1 }, cids: ["c1"] } }]);
   // runtime.sidecar.send without a sidecar, and with an empty one
-  assert.match((await h.call()).error.message, /requires a non-empty sidecar/);
-  assert.match((await h.call()).error.message, /requires a non-empty sidecar/);
+  assert.match((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 2, command: "runtime.sidecar.send", params: { id: "probe-surface", body: 1, cids: [] } } })).error.message, /requires a non-empty sidecar/);
+  assert.match((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 3, command: "runtime.sidecar.send", params: { id: "probe-surface", sidecar: "", body: 1, cids: [] } } })).error.message, /requires a non-empty sidecar/);
   assert.equal(h.after(from).length, 1, "a send without a sidecar name reached the runtime");
   await h.close();
 });
@@ -533,10 +537,10 @@ test("runtime.clipboard.read returns the text of the clipboard and refuses an un
   const h = await mountView("clipboard-read-text");
   const from = wire.calls.length;
   // runtime.clipboard.read "text"
-  assert.equal((await h.call()).result, "text value");
+  assert.equal((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 1, command: "runtime.clipboard.read", params: "text" } })).result, "text value");
   assert.deepEqual(h.after(from), [{ name: "clipboardRead", payload: { type: "text", userInitiated: true } }]);
   // runtime.clipboard.read "image"
-  assert.match((await h.call()).error.message, /runtime.clipboard.read image is not served/);
+  assert.match((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 2, command: "runtime.clipboard.read", params: "image" } })).error.message, /runtime.clipboard.read image is not served/);
   assert.equal(h.after(from).length, 1);
   await h.close();
 });
@@ -545,9 +549,9 @@ test("runtime.clipboard.read png returns the binary id of the PNG in the view st
   const h = await mountView("clipboard-read-png");
   const from = wire.calls.length;
   // runtime.clipboard.read "png"
-  assert.deepEqual((await h.call()).result, { present: true, type: "png", binary: BINARY_ID });
+  assert.deepEqual((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 1, command: "runtime.clipboard.read", params: "png" } })).result, { present: true, type: "png", binary: BINARY_ID });
   // runtime.clipboard.read "png", answered with an absent PNG
-  assert.equal((await h.call()).result, null);
+  assert.equal((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 2, command: "runtime.clipboard.read", params: "png" } })).result, null);
   assert.deepEqual(h.after(from), [
     { name: "clipboardReadViewPNG", payload: { userInitiated: true, surface: "probe-surface" } },
     { name: "clipboardReadViewPNG", payload: { userInitiated: true, surface: "probe-surface" } },
@@ -558,7 +562,7 @@ test("runtime.clipboard.read png returns the binary id of the PNG in the view st
 test("runtime.clipboard.read png refuses a host reply without a binary id", { timeout: 5000 }, async () => {
   const h = await mountView("clipboard-read-png-invalid");
   // runtime.clipboard.read "png", answered with {present: true, type: "png", data: "AQID"}
-  assert.match((await h.call()).error.message,
+  assert.match((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 1, command: "runtime.clipboard.read", params: "png" } })).error.message,
     /clipboard png reply of the host is invalid: \{"present":true,"type":"png","data":"AQID"\}/);
   await h.close();
 });
@@ -567,7 +571,7 @@ test("runtime.clipboard.persistPNG persists the PNG of a binary id of the view s
   const h = await mountView("clipboard-persist-png");
   const from = wire.calls.length;
   // runtime.clipboard.persistPNG {binary: BINARY_ID}
-  assert.deepEqual((await h.call()).result, { path: "/tmp/it's.png", shellQuotedPath: "'/tmp/it'\\''s.png'" });
+  assert.deepEqual((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 1, command: "runtime.clipboard.persistPNG", params: { binary: "0123456789abcdef0123456789abcdef" } } })).result, { path: "/tmp/it's.png", shellQuotedPath: "'/tmp/it'\\''s.png'" });
   assert.deepEqual(h.after(from), [{ name: "clipboardPersistViewPNG", payload: { binary: BINARY_ID, surface: "probe-surface" } }]);
   await h.close();
 });
@@ -576,13 +580,13 @@ test("runtime.clipboard.persistPNG refuses params without a binary id, and base6
   const h = await mountView("clipboard-persist-png-refused");
   const from = wire.calls.length;
   // runtime.clipboard.persistPNG "AQID"
-  assert.match((await h.call()).error.message, /requires an object/);
+  assert.match((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 1, command: "runtime.clipboard.persistPNG", params: "AQID" } })).error.message, /requires an object/);
   // runtime.clipboard.persistPNG {}
-  assert.match((await h.call()).error.message, /requires binary, the id of an upload to the binary path of the view/);
+  assert.match((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 2, command: "runtime.clipboard.persistPNG", params: {} } })).error.message, /requires binary, the id of an upload to the binary path of the view/);
   // runtime.clipboard.persistPNG {binary: "ABC"}
-  assert.match((await h.call()).error.message, /requires binary, the id of an upload to the binary path of the view/);
+  assert.match((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 3, command: "runtime.clipboard.persistPNG", params: { binary: "ABC" } } })).error.message, /requires binary, the id of an upload to the binary path of the view/);
   // runtime.clipboard.persistPNG {data: "AQID"}
-  assert.match((await h.call()).error.message, /takes the binary id of an upload, not base64 data/);
+  assert.match((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 4, command: "runtime.clipboard.persistPNG", params: { data: "AQID" } } })).error.message, /takes the binary id of an upload, not base64 data/);
   assert.deepEqual(h.after(from), []);
   await h.close();
 });
@@ -591,7 +595,7 @@ test("runtime.clipboard.writeText writes the text and replies null", { timeout: 
   const h = await mountView("clipboard-write-text");
   const from = wire.calls.length;
   // runtime.clipboard.writeText "hi"
-  assert.equal((await h.call()).result, null);
+  assert.equal((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 1, command: "runtime.clipboard.writeText", params: "hi" } })).result, null);
   assert.deepEqual(h.after(from), [{ name: "clipboardWriteText", payload: "hi" }]);
   await h.close();
 });
@@ -600,16 +604,18 @@ test("runtime.links.open opens the link of its params", { timeout: 5000 }, async
   const h = await mountView("links-open");
   const from = wire.calls.length;
   // runtime.links.open "https://example.test"
-  assert.equal((await h.call()).result, null);
+  assert.equal((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 1, command: "runtime.links.open", params: "https://example.test" } })).result, null);
   assert.deepEqual(h.after(from), [{ name: "linkOpen", payload: { url: "https://example.test" } }]);
   await h.close();
 });
 
 test("the tab reports of a view reach the handlers of its surface and reply null", { timeout: 5000 }, async () => {
+  const notices612 = [{ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 1, command: "tab.title", params: "문서" } }, { event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 2, command: "tab.footer", params: "1 of 3" } }, { event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 3, command: "tab.directory", params: "/tmp" } }, { event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 4, command: "tab.modified", params: true } }, { event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 5, command: "tab.error", params: "저장하지 못했습니다" } }];
+  let next612 = 0;
   const h = await mountView("tab-reports");
   const from = wire.calls.length;
   // tab.title, tab.footer "1 of 3", tab.directory "/tmp", tab.modified true and tab.error, with the Korean title and error of the case
-  for (let id = 1; id <= 5; id += 1) assert.equal((await h.call()).result, null);
+  for (let id = 1; id <= 5; id += 1) assert.equal((await h.call(notices612[next612++])).result, null);
   assert.deepEqual([reports.tabLabel(h.id), reports.tabFooter(h.id), reports.tabModified(h.id), reports.tabError(h.id)],
     ["문서", "1 of 3", true, "저장하지 못했습니다"]);
   assert.deepEqual(h.after(from), []);
@@ -620,11 +626,11 @@ test("the tab reports of a view reach the handlers of its surface and reply null
 test("tab.notify takes the notice record and replies its id, tab.progress and tab.done take their fields, and tab.keep takes {reason, on}", { timeout: 5000 }, async () => {
   const h = await mountView("tab-notify-keep");
   // tab.notify {kind: "progress", title, action, system: true}, which replies the id of the notice
-  assert.equal((await h.call()).result, "notice-1");
+  assert.equal((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 1, command: "tab.notify", params: { kind: "progress", title: "빌드", text: "", action: { label: "중지", command: "probe.stop", params: { job: 1 } }, system: true } } })).result, "notice-1");
   // tab.progress {id: "notice-1", progress: 0.5}, then tab.done {id, kind: "success", title}, then tab.keep {reason: "busy", on: true}
-  assert.equal((await h.call()).result, null);
-  assert.equal((await h.call()).result, null);
-  assert.equal((await h.call()).result, null);
+  assert.equal((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 2, command: "tab.progress", params: { id: "notice-1", progress: 0.5 } } })).result, null);
+  assert.equal((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 3, command: "tab.done", params: { id: "notice-1", kind: "success", title: "끝났습니다" } } })).result, null);
+  assert.equal((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 4, command: "tab.keep", params: { reason: "busy", on: true } } })).result, null);
   assert.deepEqual(reports.tabNotices().filter(([tab]) => tab === h.id), [[h.id, "빌드"]], "the system notice is kept under its tab");
   assert.deepEqual(reports.tabKeeps(h.id), ["keep:busy"]);
   await h.close();
@@ -633,9 +639,9 @@ test("tab.notify takes the notice record and replies its id, tab.progress and ta
 test("tab.keep with on false clears the busy keep that the same view set with on true", { timeout: 5000 }, async () => {
   const h = await mountView("tab-keep-off");
   // tab.keep {reason: "busy", on: true}, then tab.keep {reason: "busy", on: false}
-  assert.equal((await h.call()).result, null);
+  assert.equal((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 1, command: "tab.keep", params: { reason: "busy", on: true } } })).result, null);
   assert.deepEqual(reports.tabKeeps(h.id), ["keep:busy"]);
-  assert.equal((await h.call()).result, null);
+  assert.equal((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 2, command: "tab.keep", params: { reason: "busy", on: false } } })).result, null);
   assert.deepEqual(reports.tabKeeps(h.id), []);
   await h.close();
 });
@@ -644,11 +650,11 @@ test("tab.focus records the {name, index} of the view, clears it with null, and 
   const h = await mountView("tab-focus");
   const from = wire.calls.length;
   // tab.focus {name: "doc", index: 2}, then null, then {name: "", index: 0}, which is refused
-  assert.equal((await h.call()).result, null);
+  assert.equal((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 1, command: "tab.focus", params: { name: "doc", index: 2 } } })).result, null);
   assert.deepEqual(viewFocusOf(h.id), { name: "doc", index: 2 });
-  assert.equal((await h.call()).result, null);
+  assert.equal((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 2, command: "tab.focus", params: null } })).result, null);
   assert.equal(viewFocusOf(h.id), null);
-  assert.equal((await h.call()).error.message, 'view call tab.focus requires {name, index} or null, not {"name":"","index":0}');
+  assert.equal((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 3, command: "tab.focus", params: { name: "", index: 0 } } })).error.message, 'view call tab.focus requires {name, index} or null, not {"name":"","index":0}');
   assert.equal(viewFocusOf(h.id), null, "a refused value records nothing");
   assert.deepEqual(h.after(from), [], "the page sends no host call for a focus");
   await h.close();
@@ -658,12 +664,14 @@ test("core.file.place runs the core command with the params of the view and repl
   const h = await mountView("core-file-place");
   const before = ran.core.length;
   // core.file.place {name: "notes.txt"}, which the registered core command answers with null
-  assert.equal((await h.call()).result, null);
+  assert.equal((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 1, command: "core.file.place", params: { name: "notes.txt" } } })).result, null);
   assert.deepEqual(ran.core.slice(before), [{ name: "core.file.place", params: { name: "notes.txt" }, cids: undefined }]);
   await h.close();
 });
 
 test("tab.notify, tab.progress, tab.done and tab.keep refuse the params that the check refuses, and run nothing", { timeout: 5000 }, async () => {
+  const notices682 = [{ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 1, command: "tab.notify", params: "끝났습니다" } }, { event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 2, command: "tab.notify", params: { text: "끝났습니다", policy: "system" } } }, { event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 3, command: "tab.notify", params: { kind: "loud", title: "빌드", text: "" } } }, { event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 4, command: "tab.notify", params: { kind: "info", title: "", text: "x" } } }, { event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 5, command: "tab.notify", params: { kind: "info", title: "빌드", text: "a\u0007" } } }, { event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 6, command: "tab.notify", params: { kind: "info", title: "빌드", text: "x", action: { label: "", command: "probe.stop" } } } }, { event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 7, command: "tab.notify", params: { kind: "info", title: "빌드", text: "x", system: "yes" } } }, { event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 8, command: "tab.progress", params: { id: "notice-1", progress: 1.5 } } }, { event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 9, command: "tab.progress", params: { id: "", progress: 0.5 } } }, { event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 10, command: "tab.done", params: { id: "notice-1", kind: "info", title: "끝" } } }, { event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 11, command: "tab.keep", params: null } }];
+  let next682 = 0;
   const h = await mountView("tab-notify-keep-refused");
   // The refusals of the case in order: a string, the policy field, an invalid kind, title, text and action, system, progress, id, done kind, and keep null
   const refusals = [
@@ -679,7 +687,7 @@ test("tab.notify, tab.progress, tab.done and tab.keep refuse the params that the
     "a finished notice must be success or error",
     "view call tab.keep requires an object",
   ];
-  for (const message of refusals) assert.equal((await h.call()).error.message, message);
+  for (const message of refusals) assert.equal((await h.call(notices682[next682++])).error.message, message);
   assert.deepEqual(reports.tabKeeps(h.id), []);
   await h.close();
 });
@@ -688,7 +696,7 @@ test("runtime.log writer batches are not handled by the workbench view-call rela
   const h = await mountView("log-batch");
   const from = wire.calls.length;
   // runtime.log {action: "batch", events: []}
-  assert.equal((await h.call()).error.message, "view call runtime.log is not served");
+  assert.equal((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 1, command: "runtime.log", params: { action: "batch", events: [] } } })).error.message, "view call runtime.log is not served");
   assert.deepEqual(h.after(from), []);
   await h.close();
 });
@@ -698,7 +706,7 @@ test("a view call runtime.log.levels is refused as not served and runs no subscr
   const h = await mountView("log-levels");
   const from = wire.calls.length;
   // runtime.log.levels
-  assert.equal((await h.call()).error.message, "view call runtime.log.levels is not served");
+  assert.equal((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 1, command: "runtime.log.levels", params: null } })).error.message, "view call runtime.log.levels is not served");
   assert.deepEqual(h.after(from), []);
   await h.close();
 });
@@ -707,7 +715,7 @@ test("the workbench does not accept the earlier single-record runtime.log payloa
   const h = await mountView("log-single");
   const from = wire.calls.length;
   // runtime.log {level: "info", event: "saved", fields: {}}
-  assert.equal((await h.call()).error.message, "view call runtime.log is not served");
+  assert.equal((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 1, command: "runtime.log", params: { level: "info", event: "saved", fields: {} } } })).error.message, "view call runtime.log is not served");
   assert.deepEqual(h.after(from), []);
   await h.close();
 });
@@ -716,7 +724,7 @@ test("runtime.error writes the error line of the view to the application log wit
   const h = await mountView("error-line");
   const from = wire.calls.length;
   // runtime.error {where: "save", text: "disk full"}
-  assert.equal((await h.call()).result, null);
+  assert.equal((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 1, command: "runtime.error", params: { where: "save", text: "disk full" } } })).result, null);
   await flushEvents();
   const batch = wire.calls.slice(from).find(({ name, payload }) => name === "log" && payload.action === "batch");
   assert.deepEqual(batch.payload.events.filter(({ level }) => level === "error").map(({ event, fields }) => [event, fields]),
@@ -725,16 +733,20 @@ test("runtime.error writes the error line of the view to the application log wit
 });
 
 test("runtime.error refuses a place or a text that the error line cannot carry and writes nothing", { timeout: 5000 }, async () => {
+  const notices734 = [{ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 2, command: "runtime.error", params: { where: "", text: "disk full" } } }, { event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 3, command: "runtime.error", params: { where: "save: now", text: "disk full" } } }, { event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 4, command: "runtime.error", params: { where: "save\nnow", text: "disk full" } } }, { event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 5, command: "runtime.error", params: { where: 7, text: "disk full" } } }];
+  let next734 = 0;
+  const notices737 = [{ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 6, command: "runtime.error", params: { where: "save", text: "" } } }, { event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 7, command: "runtime.error", params: { where: "save", text: null } } }];
+  let next737 = 0;
   const h = await mountView("error-refused");
   const from = wire.calls.length;
   // runtime.error "disk full"
-  assert.match((await h.call()).error.message, /view call runtime\.error requires an object/);
+  assert.match((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 1, command: "runtime.error", params: "disk full" } })).error.message, /view call runtime\.error requires an object/);
   // runtime.error with the places "", "save: now", "save\nnow" and 7
   for (let n = 0; n < 4; n += 1) {
-    assert.match((await h.call()).error.message, /view call runtime\.error requires a non-empty where without a control character or ": "/);
+    assert.match((await h.call(notices734[next734++])).error.message, /view call runtime\.error requires a non-empty where without a control character or ": "/);
   }
   // runtime.error with the texts "" and null
-  for (let n = 0; n < 2; n += 1) assert.match((await h.call()).error.message, /view call runtime\.error requires a non-empty text/);
+  for (let n = 0; n < 2; n += 1) assert.match((await h.call(notices737[next737++])).error.message, /view call runtime\.error requires a non-empty text/);
   await flushEvents();
   assert.deepEqual(wire.calls.slice(from).filter(({ name, payload }) => name === "log" && payload.events.some(({ level }) => level === "error")), []);
   await h.close();
@@ -745,11 +757,11 @@ test("runtime.contributions returns the connected items of the point with their 
   const h = await mountView("contributions");
   const from = wire.calls.length;
   // runtime.contributions {point: "language"} and {point: "format"}
-  assert.deepEqual((await h.call()).result, [
+  assert.deepEqual((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 1, command: "runtime.contributions", params: { point: "language" } } })).result, [
     { plugin: "one", index: 0, item: { name: "one" }, module: "soksak://core/modules/@scope/plugin-one/ui/one.js", folder: "/installed/plugin" },
     { plugin: "two", index: 1, item: { name: "two" }, module: "soksak://core/modules/@scope/plugin-two/ui/two.js", folder: "/installed/plugin" },
   ]);
-  assert.match((await h.call()).error.message, /extension point format is not declared by probe/);
+  assert.match((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 2, command: "runtime.contributions", params: { point: "format" } } })).error.message, /extension point format is not declared by probe/);
   assert.deepEqual(h.after(from), []);
   await h.close();
 });
@@ -758,7 +770,7 @@ test("runtime.contributions.fail makes the named connected item invalid with its
   installContributions(CONTRIBUTORS());
   const h = await mountView("contributions-fail");
   // runtime.contributions.fail {point: "language", plugin: "two", index: 1, reason: "extend is not a function"}
-  assert.equal((await h.call()).result, null);
+  assert.equal((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 1, command: "runtime.contributions.fail", params: { point: "language", plugin: "two", index: 1, reason: "extend is not a function" } } })).result, null);
   assert.deepEqual(contributionsState().map(({ plugin, index, state, reason }) => [plugin, index, state, reason]), [
     ["one", 0, "connected", null],
     ["two", 0, "version-mismatch", "range ^2.0.0 does not contain probe.language 1.0.0"],
@@ -771,8 +783,8 @@ test("runtime.contributions.fail refuses an item that is not connected and a rea
   installContributions(CONTRIBUTORS());
   const h = await mountView("contributions-fail-refused");
   // runtime.contributions.fail of the entry 0 of two, which is not connected, and of the entry 1 with an empty reason
-  assert.match((await h.call()).error.message, /view call runtime\.contributions\.fail: language has no connected item 0 of two/);
-  assert.match((await h.call()).error.message, /view call runtime\.contributions\.fail requires a non-empty reason/);
+  assert.match((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 1, command: "runtime.contributions.fail", params: { point: "language", plugin: "two", index: 0, reason: "broken" } } })).error.message, /view call runtime\.contributions\.fail: language has no connected item 0 of two/);
+  assert.match((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 2, command: "runtime.contributions.fail", params: { point: "language", plugin: "two", index: 1, reason: "" } } })).error.message, /view call runtime\.contributions\.fail requires a non-empty reason/);
   assert.deepEqual(contributionsState().map(({ state }) => state), ["connected", "version-mismatch", "connected"]);
   await h.close();
 });
@@ -780,7 +792,7 @@ test("runtime.contributions.fail refuses an item that is not connected and a rea
 test("runtime.shortcuts.read returns the rows of the workbench and view owners, and no native menu row", async () => {
   const h = await mountView("shortcuts-read");
   // runtime.shortcuts.read: the rows of packages/workbench/shortcuts.json whose owner is the workbench or the view
-  assert.deepEqual((await h.call()).result, [
+  assert.deepEqual((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 1, command: "runtime.shortcuts.read", params: null } })).result, [
     { key: "shift+cmd+n", owner: "workbench", command: "core.window.new" },
     { key: "cmd+Backspace", owner: "workbench", command: "core.home.confirm" },
     { key: "cmd+o", owner: "workbench", command: "core.home.search.focus" },
@@ -806,12 +818,14 @@ test("runtime.shortcuts.read returns the rows of the workbench and view owners, 
 });
 
 test("runtime.shortcuts.missing and runtime.shortcuts.run are not served and write nothing", async () => {
+  const notices814 = [{ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 1, command: "runtime.shortcuts.missing", params: { key: "cmd+j" } } }, { event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 2, command: "runtime.shortcuts.run", params: { key: "cmd+j" } } }];
+  let next814 = 0;
   const h = await mountView("shortcuts-not-served");
   const from = wire.calls.length;
   const before = ran.core.length;
   // runtime.shortcuts.missing and runtime.shortcuts.run, each with {key: "cmd+j"}
   for (const command of ["runtime.shortcuts.missing", "runtime.shortcuts.run"]) {
-    assert.match((await h.call()).error.message, new RegExp(`view call ${command.replace(/\./g, "\\.")} is not served`));
+    assert.match((await h.call(notices814[next814++])).error.message, new RegExp(`view call ${command.replace(/\./g, "\\.")} is not served`));
   }
   await flushEvents();
   assert.deepEqual(wire.calls.slice(from).filter(({ name, payload }) => name === "log" && payload.events.some(({ event }) => event === "workbench.input.shortcut.failed")), []);
@@ -827,15 +841,15 @@ test("runtime.command runs a core command through runCore, and a failed workbenc
   const failures = () => wire.calls.slice(from).filter(({ name, payload }) => name === "log" && payload.action === "batch")
     .flatMap(({ payload }) => payload.events).filter(({ event }) => event === "workbench.input.shortcut.failed").map(({ level, fields }) => [level, fields]);
   // core.home.search.focus is a row of the workbench in shortcuts.json: it runs, then it fails; core.tab.select is no row and fails
-  assert.equal((await h.call()).result, null);
+  assert.equal((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 1, command: "core.home.search.focus", params: {} } })).result, null);
   assert.deepEqual(ran.core.slice(before), [{ name: "core.home.search.focus", params: {}, cids: undefined }]);
   failing.add("core.home.search.focus");
   failing.add("core.tab.select");
   try {
-    assert.match((await h.call()).error.message, /no focus target/);
+    assert.match((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 2, command: "core.home.search.focus", params: {} } })).error.message, /no focus target/);
     await flushEvents();
     assert.deepEqual(failures(), [["error", { plugin: "probe", command: "core.home.search.focus" }]]);
-    assert.match((await h.call()).error.message, /no focus target/);
+    assert.match((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 3, command: "core.tab.select", params: { tab: "current" } } })).error.message, /no focus target/);
     await flushEvents();
     assert.equal(failures().length, 1, "a core command that is not a workbench row wrote a shortcut record");
   } finally {
@@ -850,9 +864,9 @@ test("runtime.textSize.read returns the scale of the surface and runtime.textSiz
   const from = wire.calls.length;
   try {
     // runtime.textSize.read, runtime.textSize.on twice, and a change of the scale
-    assert.equal((await h.call()).result, 1.5);
-    assert.equal((await h.call()).result, null);
-    assert.equal((await h.call()).result, null);
+    assert.equal((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 1, command: "runtime.textSize.read", params: null } })).result, 1.5);
+    assert.equal((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 2, command: "runtime.textSize.on", params: null } })).result, null);
+    assert.equal((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 3, command: "runtime.textSize.on", params: null } })).result, null);
     assert.deepEqual(h.sent(from, ["viewEvent"]), []);
     // The change of the scale that the case records before the push, applied through the scale of the surface
     const change = playChange("textSize");
@@ -873,7 +887,7 @@ test("runtime.log.levels.on subscribes the view to the changes of the stored lev
   const from = wire.calls.length;
   try {
     // runtime.log.levels.on, and a change of the policy of the page gate
-    assert.equal((await h.call()).result, null);
+    assert.equal((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 1, command: "runtime.log.levels.on", params: null } })).result, null);
     const change = playChange("logLevels");
     logGate.set(change.value);
     await drained();
@@ -888,9 +902,9 @@ test("runtime.settings.read returns the settings of the plugin and runtime.setti
   const h = await mountView("settings");
   const from = wire.calls.length;
   // runtime.settings.read, runtime.settings.on twice, and a change of the setting probe.home
-  assert.deepEqual((await h.call()).result, { home: "https://example.test" });
-  assert.equal((await h.call()).result, null);
-  assert.equal((await h.call()).result, null);
+  assert.deepEqual((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 1, command: "runtime.settings.read", params: null } })).result, { home: "https://example.test" });
+  assert.equal((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 2, command: "runtime.settings.on", params: null } })).result, null);
+  assert.equal((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 3, command: "runtime.settings.on", params: null } })).result, null);
   // The changed setting that the case records before the push, applied through the settings of the plugin
   const change = playChange("settings");
   beginSettings({ common: { "probe.home": change.value.home }, projects: [] }, null);
@@ -902,9 +916,9 @@ test("runtime.settings.read returns the settings of the plugin and runtime.setti
 
 test("a view event that the host refuses is reported on the window with its text, and the view keeps its subscription", { timeout: 5000 }, async () => {
   const h = await mountView("push-refused");
-  await h.call();
-  await h.call();
-  await h.call();
+  await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 1, command: "runtime.settings.read", params: null } });
+  await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 2, command: "runtime.settings.on", params: null } });
+  await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 3, command: "runtime.settings.on", params: null } });
   const change = playChange("settings");
   beginSettings({ common: { "probe.home": change.value.home }, projects: [] }, null);
   await drained();
@@ -917,7 +931,7 @@ test("a runtime or tab entry that the route does not serve is refused as not ser
   const h = await mountView("entry-not-served");
   const from = wire.calls.length;
   // runtime.unknown.run {}
-  assert.match((await h.call()).error.message, /runtime.unknown.run is not served/);
+  assert.match((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 1, command: "runtime.unknown.run", params: {} } })).error.message, /runtime.unknown.run is not served/);
   assert.deepEqual(h.after(from), []);
   await h.close();
 });
@@ -926,13 +940,13 @@ test("a cancel ends the pending call, which replies cancelled, and the pending c
   const h = await mountView("cancel-pending");
   const from = wire.calls.length;
   // runtime.sidecar.send with the id 5, whose host reply is held
-  assert.deepEqual(await h.deliver(), []);
+  assert.deepEqual(await h.deliver({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 5, command: "runtime.sidecar.send", params: { id: "probe-surface", sidecar: "fixture-sidecar", body: 1, cids: [] } } }), []);
   assert.deepEqual(h.after(from).map(({ name }) => name), ["viewSidecarSend"]);
   // the cancel of the call 5 replies for the call that it ends
-  const [cancelled] = await h.deliver();
+  const [cancelled] = await h.deliver({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 5, cancel: true } });
   assert.deepEqual([cancelled.id, cancelled.error.message], [5, "cancelled"]);
   // the call 5 is removed from the pending calls, so the id 5 serves a later call
-  assert.deepEqual([(await h.call()).id, wire.calls.at(-1).name], [5, "viewReply"]);
+  assert.deepEqual([(await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 5, command: "runtime.links.open", params: "https://example.test" } })).id, wire.calls.at(-1).name], [5, "viewReply"]);
   wire.release();
   await h.close();
 });
@@ -941,14 +955,14 @@ test("a program run reaches programRun with its arguments, a cancel ends it with
   const h = await mountView("program-run");
   const from = wire.calls.length;
   // runtime.program.run {name: "probe-tool", args: ["a"]} with the id 5, whose host reply is held
-  assert.deepEqual(await h.deliver(), []);
+  assert.deepEqual(await h.deliver({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 5, command: "runtime.program.run", params: { name: "probe-tool", args: ["a"] } } }), []);
   assert.deepEqual(h.after(from).map(({ name }) => name), ["programRun"]);
   // the cancel of the run 5 ends it in the host, and the call 5 replies for the call that it ends
-  const [cancelled] = await h.deliver();
+  const [cancelled] = await h.deliver({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 5, cancel: true } });
   assert.deepEqual([cancelled.id, cancelled.error.message], [5, "cancelled"]);
   assert.deepEqual(h.after(from).map(({ name }) => name), ["programRun", "programCancel"]);
   // runtime.program.run {name: "probe-tool"} with the id 6 replies the host result, and no arguments are sent as an empty list
-  const reply = await h.call();
+  const reply = await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 6, command: "runtime.program.run", params: { name: "probe-tool" } } });
   assert.deepEqual([reply.id, reply.result.code, reply.result.stdout], [6, 0, "ok"]);
   wire.release();
   await h.close();
@@ -958,7 +972,7 @@ test("a cancel of a call that has no pending call ends nothing", { timeout: 5000
   const h = await mountView("cancel-none");
   const from = wire.calls.length;
   // the cancel of the call 9, which is not pending
-  assert.deepEqual(await h.deliver(), []);
+  assert.deepEqual(await h.deliver({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 9, cancel: true } }), []);
   assert.deepEqual(h.after(from), []);
   await h.close();
 });
@@ -966,11 +980,11 @@ test("a cancel of a call that has no pending call ends nothing", { timeout: 5000
 test("a call whose id is pending is refused", { timeout: 5000 }, async () => {
   const h = await mountView("pending-id-refused");
   // runtime.sidecar.send with the id 6, whose host reply is held
-  assert.deepEqual(await h.deliver(), []);
+  assert.deepEqual(await h.deliver({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 6, command: "runtime.sidecar.send", params: { id: "probe-surface", sidecar: "fixture-sidecar", body: 1, cids: [] } } }), []);
   // runtime.links.open with the id 6
-  assert.match((await h.call()).error.message, /view call 6 is already pending/);
+  assert.match((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 6, command: "runtime.links.open", params: "https://example.test" } })).error.message, /view call 6 is already pending/);
   // the cancel of the call 6 replies for the first call
-  const [cancelled] = await h.deliver();
+  const [cancelled] = await h.deliver({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 6, cancel: true } });
   assert.deepEqual([cancelled.id, cancelled.error.message], [6, "cancelled"]);
   wire.release();
   await h.close();
@@ -982,15 +996,15 @@ test("runtime.status.watch subscribes a core status or a status of the plugin an
   const from = wire.calls.length;
   const events = () => h.sent(from, ["viewEvent"]).map(([, payload]) => [payload.data.name, payload.data.value]);
   // runtime.status.watch {name: "core.grid"}, and of probe.count, which no surface registers and which the page answers with null; the value of core.grid changes; the unwatch of core.grid
-  assert.equal((await h.call()).result, null);
-  assert.equal((await h.call()).result, null);
+  assert.equal((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 1, command: "runtime.status.watch", params: { name: "core.grid" } } })).result, null);
+  assert.equal((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 2, command: "runtime.status.watch", params: { name: "probe.count" } } })).result, null);
   // The change of core.grid that the case records before its push, applied through the grid of the window
   const change = playChange("status");
   assert.equal(change.name, "core.grid");
   setGrid(change.value);
   await drained();
   assert.deepEqual(events(), [["core.grid", null], ["probe.count", null], ["core.grid", change.value]]);
-  assert.equal((await h.call()).result, null);
+  assert.equal((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 3, command: "runtime.status.unwatch", params: { name: "core.grid" } } })).result, null);
   setGrid("b");
   await drained();
   assert.deepEqual(events(), [["core.grid", null], ["probe.count", null], ["core.grid", change.value]], "a value after the unwatch reached the view");
@@ -1003,11 +1017,11 @@ test("runtime.status.watch and runtime.status.unwatch refuse a status of another
   const h = await mountView("status-watch-refused");
   const from = wire.calls.length;
   // watch other.count, unwatch other.count, watch with an empty name, watch grid, watch with params that are not an object
-  assert.match((await h.call()).error.message, /view call runtime\.status\.watch other\.count is neither a core status nor a status of probe/);
-  assert.match((await h.call()).error.message, /view call runtime\.status\.unwatch other\.count is neither a core status nor a status of probe/);
-  assert.match((await h.call()).error.message, /requires a non-empty name/);
-  assert.match((await h.call()).error.message, /view call runtime\.status\.watch grid is neither a core status nor a status of probe/);
-  assert.match((await h.call()).error.message, /requires an object/);
+  assert.match((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 1, command: "runtime.status.watch", params: { name: "other.count" } } })).error.message, /view call runtime\.status\.watch other\.count is neither a core status nor a status of probe/);
+  assert.match((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 2, command: "runtime.status.unwatch", params: { name: "other.count" } } })).error.message, /view call runtime\.status\.unwatch other\.count is neither a core status nor a status of probe/);
+  assert.match((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 3, command: "runtime.status.watch", params: { name: "" } } })).error.message, /requires a non-empty name/);
+  assert.match((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 4, command: "runtime.status.watch", params: { name: "grid" } } })).error.message, /view call runtime\.status\.watch grid is neither a core status nor a status of probe/);
+  assert.match((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 5, command: "runtime.status.watch", params: "core.grid" } })).error.message, /requires an object/);
   assert.deepEqual(h.after(from), []);
   await h.close();
 });
@@ -1016,11 +1030,11 @@ test("a subscription call without its name or id is refused and subscribes to no
   const h = await mountView("subscription-refused");
   const from = wire.calls.length;
   // runtime.native.on {name: ""}
-  assert.match((await h.call()).error.message, /requires a non-empty name/);
+  assert.match((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 1, command: "runtime.native.on", params: { name: "" } } })).error.message, /requires a non-empty name/);
   // runtime.sidecar.on null
-  assert.match((await h.call()).error.message, /requires an object/);
+  assert.match((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 2, command: "runtime.sidecar.on", params: null } })).error.message, /requires an object/);
   // runtime.sidecar.onFailure {id: 7}
-  assert.match((await h.call()).error.message, /requires a non-empty id/);
+  assert.match((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 3, command: "runtime.sidecar.onFailure", params: { id: 7 } } })).error.message, /requires a non-empty id/);
   assert.deepEqual(h.after(from), []);
   await h.close();
 });
@@ -1028,7 +1042,7 @@ test("a subscription call without its name or id is refused and subscribes to no
 test("runtime.theme is refused as a call, because the theme reaches a view as a host message", { timeout: 5000 }, async () => {
   const h = await mountView("theme-refused");
   // runtime.theme null
-  assert.match((await h.call()).error.message, /view call runtime.theme is not served/);
+  assert.match((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 1, command: "runtime.theme", params: null } })).error.message, /view call runtime.theme is not served/);
   await h.close();
 });
 
@@ -1036,7 +1050,7 @@ test("a registration call of the view declares its command on the page and repli
   const h = await mountView("command-register");
   const from = wire.calls.length;
   // runtime.command.register {name: "probe.run"}
-  assert.equal((await h.call()).result, null);
+  assert.equal((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 1, command: "runtime.command.register", params: { name: "probe.run" } } })).result, null);
   assert.deepEqual(registry.registrants("command", "probe.run"), ["probe-surface"]);
   // The command is registered on the page; the host is told nothing, because it forwards no request of this command to the main page.
   assert.deepEqual(h.after(from), []);
@@ -1048,8 +1062,8 @@ test("a registration call without a name is refused and declares nothing", async
   const h = await mountView("command-register-refused");
   const from = wire.calls.length;
   // runtime.command.register {name: ""} and runtime.command.register "probe.run"
-  assert.match((await h.call()).error.message, /requires a non-empty name/);
-  assert.match((await h.call()).error.message, /requires an object/);
+  assert.match((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 1, command: "runtime.command.register", params: { name: "" } } })).error.message, /requires a non-empty name/);
+  assert.match((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 2, command: "runtime.command.register", params: "probe.run" } })).error.message, /requires an object/);
   assert.deepEqual(registry.registrants("command", "probe.run"), []);
   assert.deepEqual(h.after(from), []);
   await h.close();
@@ -1059,8 +1073,8 @@ test("a registered call of the view records the status or element of its surface
   const h = await mountView("registered");
   const from = wire.calls.length;
   // runtime.native.call registered {kind: "status", name: "probe.state"} and {kind: "element", name: "probe.view"}
-  assert.equal((await h.call()).result, null);
-  assert.equal((await h.call()).result, null);
+  assert.equal((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 1, command: "runtime.native.call", params: { name: "registered", payload: { kind: "status", name: "probe.state" } } } })).result, null);
+  assert.equal((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 2, command: "runtime.native.call", params: { name: "registered", payload: { kind: "element", name: "probe.view" } } } })).result, null);
   assert.deepEqual([registry.registrants("status", "probe.state"), registry.registrants("element", "probe.view")], [["probe-surface"], ["probe-surface"]]);
   assert.deepEqual(h.sent(from, ["exposureRegister"]), [
     ["exposureRegister", { kind: "status", name: "probe.state", surface: "probe-surface" }],
@@ -1074,9 +1088,9 @@ test("a registered call without its kind or name is refused and records nothing"
   const h = await mountView("registered-refused");
   const from = wire.calls.length;
   // runtime.native.call registered with the payload "probe.state", with an empty kind and without a name
-  assert.match((await h.call()).error.message, /requires an object/);
-  assert.match((await h.call()).error.message, /requires a non-empty kind/);
-  assert.match((await h.call()).error.message, /requires a non-empty name/);
+  assert.match((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 1, command: "runtime.native.call", params: { name: "registered", payload: "probe.state" } } })).error.message, /requires an object/);
+  assert.match((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 2, command: "runtime.native.call", params: { name: "registered", payload: { kind: "", name: "probe.state" } } } })).error.message, /requires a non-empty kind/);
+  assert.match((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 3, command: "runtime.native.call", params: { name: "registered", payload: { kind: "status" } } } })).error.message, /requires a non-empty name/);
   assert.deepEqual(registry.registrants("status", "probe.state"), []);
   assert.deepEqual(h.after(from), []);
   await h.close();
@@ -1089,9 +1103,9 @@ test("a changed call of the view gives the value of its watched status to the pa
   const h = await mountView("changed");
   const from = wire.calls.length;
   // runtime.native.call registered {kind: "status", name: "probe.state"}, changed with the value 3 and the version 1, and changed with null and the version 2
-  assert.equal((await h.call()).result, null);
-  assert.equal((await h.call()).result, null);
-  assert.equal((await h.call()).result, null);
+  assert.equal((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 1, command: "runtime.native.call", params: { name: "registered", payload: { kind: "status", name: "probe.state" } } } })).result, null);
+  assert.equal((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 2, command: "runtime.native.call", params: { name: "changed", payload: { name: "probe.state", value: 3, version: 1 } } } })).result, null);
+  assert.equal((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 3, command: "runtime.native.call", params: { name: "changed", payload: { name: "probe.state", value: null, version: 2 } } } })).result, null);
   assert.deepEqual(seen, [[null, null], [3, "probe-surface"], [null, "probe-surface"]]);
   assert.deepEqual(h.after(from).filter(({ name }) => name === "changed"), [], "the change was forwarded to the host call route");
   stop();
@@ -1099,12 +1113,14 @@ test("a changed call of the view gives the value of its watched status to the pa
 });
 
 test("a changed call without its name, value or a positive integer version is refused and delivers nothing", async () => {
+  const notices1107 = [{ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 1, command: "runtime.native.call", params: { name: "changed", payload: { value: 1, version: 1 } } } }, { event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 2, command: "runtime.native.call", params: { name: "changed", payload: { name: "probe.state", version: 1 } } } }, { event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 3, command: "runtime.native.call", params: { name: "changed", payload: { name: "probe.state", value: 1, version: 0 } } } }, { event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 4, command: "runtime.native.call", params: { name: "changed", payload: { name: "probe.state", value: 1, version: 1.5 } } } }];
+  let next1107 = 0;
   const seen = [];
   const stop = registry.observe("probe.state", "probe-surface", (value, from) => seen.push([value, from]), { exact: true });
   const h = await mountView("changed-refused");
   const refused = /view call changed requires a non-empty name, a value and a positive integer version/;
   // runtime.native.call changed without a name, without a value, with the version 0 and with the version 1.5
-  for (let n = 0; n < 4; n += 1) assert.match((await h.call()).error.message, refused);
+  for (let n = 0; n < 4; n += 1) assert.match((await h.call(notices1107[next1107++])).error.message, refused);
   assert.deepEqual(seen, [[null, null]]);
   stop();
   await h.close();
@@ -1114,8 +1130,8 @@ test("a registered call of a plugin command is refused, because a view registers
   const h = await mountView("registered-command");
   const from = wire.calls.length;
   // runtime.native.call registered {kind: "command", name: "probe.run"} and {kind: "command", name: "core.surface.hit"}
-  assert.match((await h.call()).error.message, /view call registered: command probe\.run is registered through runtime\.command\.register/);
-  assert.equal((await h.call()).result, null);
+  assert.match((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 1, command: "runtime.native.call", params: { name: "registered", payload: { kind: "command", name: "probe.run" } } } })).error.message, /view call registered: command probe\.run is registered through runtime\.command\.register/);
+  assert.equal((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 2, command: "runtime.native.call", params: { name: "registered", payload: { kind: "command", name: "core.surface.hit" } } } })).result, null);
   assert.deepEqual(registry.registrants("command", "core.surface.hit"), ["probe-surface"]);
   assert.deepEqual(registry.registrants("command", "probe.run"), []);
   assert.deepEqual(h.sent(from, ["exposureRegister"]), [["exposureRegister", { kind: "command", name: "core.surface.hit", surface: "probe-surface" }]]);
@@ -1140,20 +1156,22 @@ test("a view-stopped event without a reason is refused", () => {
 test("a restarted view reads the tab state of its surface as it was saved before the restart", async () => {
   const h = await mountView("restart-tab-state", { id: "tab-view", plugin: "fixture-unload", unload: UNLOAD });
   // tab.state.write {page: 3}, the restart of the view on the same surface, and tab.state.read of the restarted view
-  assert.equal((await h.call()).result, null);
+  assert.equal((await h.call({ event: "view-call", payload: { surface: "tab-view", plugin: "fixture-unload", generation: 1, id: 1, command: "tab.state.write", params: { page: 3 } } })).result, null);
   assert.deepEqual(h.store.entry("tab-view").state, { format: 2, value: { page: 3 } });
   await h.restart();
-  assert.deepEqual((await h.call()).result, { page: 3 });
+  assert.deepEqual((await h.call({ event: "view-call", payload: { surface: "tab-view", plugin: "fixture-unload", generation: 1, id: 2, command: "tab.state.read", params: null } })).result, { page: 3 });
   await h.close();
 });
 
 test("the composition and region calls of a view run the page operations of its surface with their named fields", async () => {
+  const notices1156 = [{ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 1, command: "composition.declaration", params: null } }, { event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 2, command: "composition.place", params: { regions: [{ name: "doc", left: 1, top: 2, right: 3, bottom: 4, visible: true }], overlays: [], surface: "other" } } }, { event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 3, command: "composition.report", params: "surface composition failed: probe" } }, { event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 4, command: "document.attach", params: { name: "doc", surface: "other" } } }, { event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 5, command: "document.load", params: { name: "doc", url: "https://example.test/" } } }, { event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 6, command: "document.zoom", params: { name: "doc", zoom: 1.5 } } }, { event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 7, command: "document.go", params: { name: "doc", action: "back" } } }, { event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 8, command: "document.go", params: { name: "doc", action: "entry", offset: -2 } } }, { event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 9, command: "document.post", params: { name: "doc", message: { a: 1 } } } }, { event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 10, command: "document.subscribe", params: { name: "doc", stream: "elements" } } }, { event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 11, command: "document.unsubscribe", params: { name: "doc", handle: 3 } } }, { event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 12, command: "document.detach", params: { name: "doc" } } }, { event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 13, command: "image.attach", params: { name: "picture", sidecar: "@probe/sidecar" } } }, { event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 14, command: "image.focus", params: { name: "picture" } } }, { event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 15, command: "image.caret", params: { name: "picture", x: 1, y: 2, width: 3, height: 4 } } }, { event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 16, command: "image.text", params: { name: "picture", text: "probe" } } }, { event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 17, command: "image.detach", params: { name: "picture" } } }];
+  let next1156 = 0;
   const h = await mountView("composition-calls", { regions: REGIONS, store: true });
   const from = wire.calls.length;
   // composition.declaration, composition.place, composition.report, the document calls attach, load, zoom, go (twice), post, subscribe,
   // unsubscribe and detach of the region doc, and the image calls attach, focus, caret, text and detach of the region picture
   const replies = [];
-  for (let n = 0; n < 17; n += 1) replies.push(await h.call());
+  for (let n = 0; n < 17; n += 1) replies.push(await h.call(notices1156[next1156++]));
   assert.deepEqual(replies.map((reply) => reply.error?.message).filter(Boolean), []);
   assert.deepEqual(replies[0].result, { kind: "view", regions: REGIONS, overlays: [] });
   assert.deepEqual(h.sent(from, REGION_HOST_NAMES), EXPECTED_REGION_CALLS);
@@ -1170,8 +1188,8 @@ test("document.subscribe of a view replies the handle number of the host reply a
   // the published case view.composition.stream-subscribe-and-close that the region record of the view keys its stream by.
   const h = await mountView("document-subscribe", { regions: REGIONS, store: true });
   // document.subscribe {name: "doc", stream: "elements"}, answered with {handle: 7}, and again, answered with {}
-  assert.equal((await h.call()).result, 7);
-  assert.equal((await h.call()).error.message, "document.subscribe doc elements: the host reply has no handle: {}");
+  assert.equal((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 1, command: "document.subscribe", params: { name: "doc", stream: "elements" } } })).result, 7);
+  assert.equal((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 2, command: "document.subscribe", params: { name: "doc", stream: "elements" } } })).error.message, "document.subscribe doc elements: the host reply has no handle: {}");
   await h.close();
 });
 
@@ -1179,21 +1197,23 @@ test("a region call without a region name or with params that are not its fields
   const h = await mountView("region-refused");
   const from = wire.calls.length;
   // document.attach {name: ""}
-  assert.match((await h.call()).error.message, /document.attach requires a non-empty region name/);
+  assert.match((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 1, command: "document.attach", params: { name: "" } } })).error.message, /document.attach requires a non-empty region name/);
   // image.focus "picture"
-  assert.match((await h.call()).error.message, /image.focus requires an object/);
+  assert.match((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 2, command: "image.focus", params: "picture" } })).error.message, /image.focus requires an object/);
   // composition.place {regions: {}, overlays: []}
-  assert.match((await h.call()).error.message, /composition.place requires the arrays regions and overlays/);
+  assert.match((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 3, command: "composition.place", params: { regions: {}, overlays: [] } } })).error.message, /composition.place requires the arrays regions and overlays/);
   assert.deepEqual(h.after(from), []);
   await h.close();
 });
 
 test("runtime.native.call of a composition or region host call is refused and runs nothing", { timeout: 5000 }, async () => {
+  const notices1196 = [{ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 1, command: "runtime.native.call", params: { name: "compositionDeclare", payload: {} } } }, { event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 2, command: "runtime.native.call", params: { name: "compositionPlace", payload: {} } } }, { event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 3, command: "runtime.native.call", params: { name: "documentAttach", payload: {} } } }, { event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 4, command: "runtime.native.call", params: { name: "documentLoad", payload: {} } } }, { event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 5, command: "runtime.native.call", params: { name: "imageAttach", payload: {} } } }, { event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 6, command: "runtime.native.call", params: { name: "documentQuery", payload: {} } } }];
+  let next1196 = 0;
   const h = await mountView("native-call-region-refused");
   const from = wire.calls.length;
   // runtime.native.call with the names compositionDeclare, compositionPlace, documentAttach, documentLoad, imageAttach and documentQuery
   for (const name of ["compositionDeclare", "compositionPlace", "documentAttach", "documentLoad", "imageAttach", "documentQuery"]) {
-    assert.equal((await h.call()).error.message, `view call runtime.native.call ${name} is not served: a view operates its regions through its composition`);
+    assert.equal((await h.call(notices1196[next1196++])).error.message, `view call runtime.native.call ${name} is not served: a view operates its regions through its composition`);
   }
   assert.deepEqual(h.after(from), []);
   await h.close();
@@ -1205,7 +1225,7 @@ test("a call that carries the cids of its cause hands them to the command of its
   const from = wire.calls.length;
   try {
     // probe.run null, with the cids ["p1700000000000.4"]
-    assert.deepEqual((await h.call()).result, { owned: true });
+    assert.deepEqual((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 1, command: "probe.run", params: null, cids: ["p1700000000000.4"] } })).result, { owned: true });
     assert.deepEqual(h.sent(from, ["exposureForward"]).map(([, forward]) => [forward.method, forward.params.name, forward.params.cids]),
       [["command.run", "probe.run", ["p1700000000000.4"]]]);
   } finally {
@@ -1220,7 +1240,7 @@ test("a call without cids hands no cids to the command of its plugin", async () 
   const from = wire.calls.length;
   try {
     // probe.run null, without cids
-    assert.equal((await h.call()).result, null);
+    assert.equal((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 1, command: "probe.run", params: null } })).result, null);
     assert.deepEqual(h.sent(from, ["exposureForward"]).map(([, forward]) => Object.hasOwn(forward.params, "cids")), [false]);
   } finally {
     end();
@@ -1232,7 +1252,7 @@ test("a call whose cids a line cannot hold is refused and runs nothing", { timeo
   const h = await mountView("cids-refused");
   const from = wire.calls.length;
   // probe.run null, with the cids ['p1.7"x']
-  assert.match((await h.call()).error.message, /cids must be an array of non-empty strings/);
+  assert.match((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 1, command: "probe.run", params: null, cids: ["p1.7\"x"] } })).error.message, /cids must be an array of non-empty strings/);
   assert.deepEqual(h.after(from), []);
   await h.close();
 });
@@ -1241,7 +1261,7 @@ test("a core command call that carries the cids of its cause hands them to runCo
   const h = await mountView("command-core-cids");
   const before = ran.core.length;
   // core.tab.select {tab: "current"}, with the cids ["p1700000000000.5"]
-  assert.equal((await h.call()).result, null);
+  assert.equal((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 1, command: "core.tab.select", params: { tab: "current" }, cids: ["p1700000000000.5"] } })).result, null);
   assert.deepEqual(ran.core.slice(before), [{ name: "core.tab.select", params: { tab: "current" }, cids: ["p1700000000000.5"] }]);
   await h.close();
 });
@@ -1254,20 +1274,20 @@ test("surface.menu runs core.surface.menu at the window point of a right click i
   const before = ran.core.length;
   try {
     // surface.menu {x: 12, y: 8.5} of the view of the plugin probe, which declares surface.menu
-    assert.equal((await h.call()).result, true);
+    assert.equal((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 1, command: "surface.menu", params: { x: 12, y: 8.5 } } })).result, true);
     assert.deepEqual(ran.core.slice(before), [{ name: "core.surface.menu", params: { surface: "probe-surface", x: 112, y: 48.5 }, cids: undefined }]);
     // surface.menu of the view of the plugin probe-bare, which declares none
-    assert.equal((await h.call()).result, false, "a surface whose plugin declares no menu opens none");
+    assert.equal((await h.call({ event: "view-call", payload: { surface: "probe-bare-surface", plugin: "probe-bare", generation: 1, id: 2, command: "surface.menu", params: { x: 1, y: 1 } } })).result, false, "a surface whose plugin declares no menu opens none");
     assert.equal(ran.core.length, before + 1);
     // The applied frame of probe-surface ends and is applied again, as the case records between the calls; the frames are the table
     // that the registry reads for the frame of a surface.
     const applyFrame = ({ view, value }) => { if (value === null) frames.delete(view); else frames.set(view, value); };
     applyFrame(playChange("frame"));
     // surface.menu of the view probe-surface after its frame ended
-    assert.equal((await h.call()).error.message, "view call surface.menu surface probe-surface has no applied frame");
+    assert.equal((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 3, command: "surface.menu", params: { x: 1, y: 1 } } })).error.message, "view call surface.menu surface probe-surface has no applied frame");
     applyFrame(playChange("frame"));
     // surface.menu of the view probe-surface with x as text and y as infinity
-    assert.equal((await h.call()).error.message, "view call surface.menu requires x and y as finite numbers");
+    assert.equal((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 4, command: "surface.menu", params: { x: "1", y: "Infinity" } } })).error.message, "view call surface.menu requires x and y as finite numbers");
     assert.equal(ran.core.length, before + 1);
   } finally {
     frames.clear();
