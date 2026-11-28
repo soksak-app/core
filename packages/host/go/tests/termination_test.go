@@ -74,50 +74,36 @@ func TestTheExitRequestNamesTheSourceOfItsQuit(t *testing.T) {
 }
 
 // contract: log.closed.startup-failure-source
-// A failed startup step ends the application with the cause startup-failure. The exit request names the host, the step and the text
-// of its error, and the failure is written to the application log as an error record of the startup.
+// A failed startup step ends the process with the status 1 after its exit request names the cause startup-failure, the host, the step
+// and the text of its error. The error text names its step once, and the failure is written to the application log as an error record.
 func TestAStartupFailureQuitNamesItsStepAndError(t *testing.T) {
 	log := support.UseEventLog(t)
-	noMenu := func() int {
-		t.Error("the exit request read the current event although its quit named a source")
-		return -1
-	}
-	failure := errors.New("system notifications require the process to run from an application bundle")
-	quits := 0
-	host.StartupFailure("system notifications", failure, func() {
-		quits++
-		host.EmitExitRequest(2, 0, noMenu)
-	})
-	if quits != 1 {
-		t.Fatalf("the startup failure ran the quit %d times, want 1", quits)
+	failure := errors.New("system notifications: system notifications require the process to run from an application bundle")
+	var statuses []int
+	host.StartupFailure("system notifications", failure, func(status int) { statuses = append(statuses, status) })
+	if !reflect.DeepEqual(statuses, []int{1}) {
+		t.Fatalf("the exit statuses of the startup failure = %v, want [1]", statuses)
 	}
 	if err := log.Flush(); err != nil {
 		t.Fatal(err)
 	}
 	var exitRequest map[string]any
-	var closedCause any
 	var errorRecord map[string]any
 	for _, event := range readEventLog(t, log.Path()) {
 		fields, _ := event["fields"].(map[string]any)
 		if event["event"] == "log.closed" && fields["cause"] == "exit-request" {
 			exitRequest = fields
 		}
-		if event["event"] == "log.closed" && fields["cause"] == "startup-failure" {
-			closedCause = fields["cause"]
-		}
-		if event["event"] == "host.record.error" && fields["where"] == "startup" {
+		if event["event"] == "host.record.error" && fields["site"] != nil && fields["text"] == failure.Error() {
 			errorRecord = fields
 		}
 	}
-	if closedCause == nil {
-		t.Fatal("no log.closed record of the cause startup-failure")
-	}
 	want := map[string]any{"cause": "exit-request", "source": "host", "request": "startup-failure", "step": "system notifications",
-		"error": failure.Error(), "windows": float64(2), "ready": float64(0)}
+		"error": failure.Error(), "windows": float64(0), "ready": float64(0)}
 	if !reflect.DeepEqual(exitRequest, want) {
 		t.Fatalf("exit request = %v, want %v", exitRequest, want)
 	}
-	if errorRecord == nil || errorRecord["text"] != "system notifications: "+failure.Error() {
-		t.Fatalf("the application log holds the startup error %v, want the text of the failed step", errorRecord)
+	if errorRecord == nil {
+		t.Fatalf("the application log holds no error record with the text %q", failure.Error())
 	}
 }

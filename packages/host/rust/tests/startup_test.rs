@@ -20,7 +20,7 @@ fn a_failed_setup_step_writes_its_message_and_exits_with_status_one() {
     );
     assert_eq!(
         written,
-        ["setup: installed plugins: plugins/installed.json browser: unknown field package"]
+        ["installed plugins: plugins/installed.json browser: unknown field package"]
     );
     assert_eq!(statuses, [1]);
     // The exit function of a test returns, so the failure is still the result.
@@ -52,7 +52,7 @@ fn a_failed_setup_step_records_its_step_and_error_as_the_cause_of_its_exit() {
     let mut statuses = vec![];
     let _ = exit_on_failure_with(
         "system notifications",
-        Err("system notifications require the process to run from an application bundle".into()),
+        Err("system notifications: system notifications require the process to run from an application bundle".into()),
         |text| written.push(text.to_string()),
         |fields| records.push(fields),
         |status| statuses.push(status),
@@ -69,7 +69,7 @@ fn a_failed_setup_step_records_its_step_and_error_as_the_cause_of_its_exit() {
             "source": "host",
             "request": "startup-failure",
             "step": "system notifications",
-            "error": "system notifications require the process to run from an application bundle",
+            "error": "system notifications: system notifications require the process to run from an application bundle",
         })
         .as_object()
         .unwrap()
