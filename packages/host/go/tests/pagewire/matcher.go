@@ -6,20 +6,37 @@ import (
 	"fmt"
 )
 
-// Matcher holds the position of the windowed producer in a case: the call steps that the page has played in order. Each call step
-// is followed by its reply step (docs/spec/cases/page-wire/README.md#producer-runs).
+// Matcher holds the position of the windowed producer in a case and its start case. The steps of the start case play before the steps of
+// the case. Each call step is followed by its reply step (docs/spec/cases/page-wire/README.md#producer-runs). The flush calls of the host
+// method log (clock and batch) keep a cursor of their own, and the other calls keep a second cursor.
 type Matcher struct {
-	kase Case
-	next int
+	flushes   []pair
+	others    []pair
+	nextFlush int
+	nextOther int
+	// variables holds the variables of the start case and of the case; the variables of the case take the names of the start case.
+	variables map[string]VariableSpec
 }
 
-// NewMatcher returns the matcher of a case. A case with a step that the windowed producer does not match yet is refused: a notice, a
-// listen, a change or a close needs the channel of the notices and the window, and the steps are call and reply pairs.
-func NewMatcher(kase Case) (*Matcher, error) {
-	if len(kase.Steps)%2 != 0 {
+// pair is one call step with its reply step and the index of the call step in the steps of the start case and the case together.
+type pair struct {
+	index int
+	call  *Call
+	reply *Reply
+}
+
+// NewMatcher returns the matcher of a case, after the steps of start when start is not nil. A step that the windowed producer does not
+// match yet is refused: a notice, a listen, a change or a close needs the channel of the notices and the window.
+func NewMatcher(start *Case, kase Case) (*Matcher, error) {
+	var steps []Step
+	if start != nil {
+		steps = append(steps, start.Steps...)
+	}
+	steps = append(steps, kase.Steps...)
+	if len(steps)%2 != 0 {
 		return nil, errors.New("the steps are not call and reply pairs")
 	}
-	for i, step := range kase.Steps {
+	for i, step := range steps {
 		switch {
 		case step.Notice != nil:
 			return nil, fmt.Errorf("step %d is a notice, which the windowed producer does not match yet", i)
@@ -30,11 +47,28 @@ func NewMatcher(kase Case) (*Matcher, error) {
 		case len(step.Close) > 0 && string(step.Close) != "null":
 			return nil, fmt.Errorf("step %d is a close, which the windowed producer does not match yet", i)
 		}
-		if i%2 == 0 && (step.Call == nil || kase.Steps[i+1].Reply == nil) {
-			return nil, fmt.Errorf("step %d is not a call followed by its reply", i)
+	}
+	m := &Matcher{variables: map[string]VariableSpec{}}
+	if start != nil {
+		for name, spec := range start.Variables {
+			m.variables[name] = spec
 		}
 	}
-	return &Matcher{kase: kase}, nil
+	for name, spec := range kase.Variables {
+		m.variables[name] = spec
+	}
+	for i := 0; i < len(steps); i += 2 {
+		if steps[i].Call == nil || steps[i+1].Reply == nil {
+			return nil, fmt.Errorf("step %d is not a call followed by its reply", i)
+		}
+		p := pair{index: i, call: steps[i].Call, reply: steps[i+1].Reply}
+		if isFlushCall(p.call.Name, p.call.Payload) {
+			m.flushes = append(m.flushes, p)
+		} else {
+			m.others = append(m.others, p)
+		}
+	}
+	return m, nil
 }
 
 // callLine is one call line of the page: the call and the reply that the host gave.
@@ -46,19 +80,45 @@ type callLine struct {
 	Error   *string         `json:"error"`
 }
 
-// Check compares one call line with the next unplayed call step and its reply. It returns "" on a match and the first difference
-// otherwise, and a difference of a call after the last step names the call.
+// isFlushCall reports whether a call is a flush of the log: the host method log with the action clock or batch.
+func isFlushCall(name string, payload json.RawMessage) bool {
+	if name != "log" || len(payload) == 0 {
+		return false
+	}
+	var request struct {
+		Action string `json:"action"`
+	}
+	if err := json.Unmarshal(payload, &request); err != nil {
+		return false
+	}
+	return request.Action == "clock" || request.Action == "batch"
+}
+
+// Check compares one call line with the next unplayed call step of its stream and that step's reply. It returns "" on a match and the first
+// difference otherwise.
 func (m *Matcher) Check(line []byte) string {
 	var got callLine
 	if err := json.Unmarshal(line, &got); err != nil {
 		return fmt.Sprintf("the call line is not JSON: %v", err)
 	}
-	i := m.next * 2
-	if i >= len(m.kase.Steps) {
-		return fmt.Sprintf("the case records no call after step %d, the page calls %s", i-1, got.Name)
+	var list []pair
+	var cursor *int
+	if isFlushCall(got.Name, got.Payload) {
+		list, cursor = m.flushes, &m.nextFlush
+	} else {
+		list, cursor = m.others, &m.nextOther
 	}
-	m.next++
-	call, reply := m.kase.Steps[i].Call, m.kase.Steps[i+1].Reply
+	if *cursor >= len(list) {
+		return fmt.Sprintf("the case records no call, the page calls %s", got.Name)
+	}
+	p := list[*cursor]
+	*cursor++
+	return p.check(got, m.variables)
+}
+
+// check compares a call line with one call step and its reply.
+func (p pair) check(got callLine, variables map[string]VariableSpec) string {
+	i, call, reply := p.index, p.call, p.reply
 	if got.Name != call.Name {
 		return fmt.Sprintf("step %d: the page calls %s, the case records %s", i, got.Name, call.Name)
 	}
@@ -66,20 +126,20 @@ func (m *Matcher) Check(line []byte) string {
 	if err != nil {
 		return fmt.Sprintf("step %d: the payload is not JSON: %v", i, err)
 	}
-	if difference := Difference(call.Payload, payload, m.kase.Variables); difference != "" {
+	if difference := Difference(call.Payload, payload, variables); difference != "" {
 		return fmt.Sprintf("step %d: %s: %s", i, call.Name, difference)
 	}
 	if len(got.Cids) != len(call.Cids) {
 		return fmt.Sprintf("step %d: %s carries %d identifiers, the case records %d", i, call.Name, len(got.Cids), len(call.Cids))
 	}
 	for j := range call.Cids {
-		if difference := match(fmt.Sprintf("cids[%d]", j), call.Cids[j], got.Cids[j], m.kase.Variables); difference != "" {
+		if difference := match(fmt.Sprintf("cids[%d]", j), call.Cids[j], got.Cids[j], variables); difference != "" {
 			return fmt.Sprintf("step %d: %s: %s", i, call.Name, difference)
 		}
 	}
 	if reply.Error != nil {
 		if got.Error == nil || *got.Error != *reply.Error {
-			return fmt.Sprintf("step %d: %s returned %v, the case records the error %q", i, call.Name, errorText(got.Error), *reply.Error)
+			return fmt.Sprintf("step %d: %s returned %s, the case records the error %q", i, call.Name, errorText(got.Error), *reply.Error)
 		}
 		return ""
 	}
@@ -90,7 +150,7 @@ func (m *Matcher) Check(line []byte) string {
 	if err != nil {
 		return fmt.Sprintf("step %d: the result is not JSON: %v", i, err)
 	}
-	if difference := Difference(reply.Result, result, m.kase.Variables); difference != "" {
+	if difference := Difference(reply.Result, result, variables); difference != "" {
 		return fmt.Sprintf("step %d: %s: %s", i, call.Name, difference)
 	}
 	return ""
