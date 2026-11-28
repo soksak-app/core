@@ -70,7 +70,17 @@ func recordCall(method string, args []json.RawMessage, cids []string, result any
 	if cids == nil {
 		cids = []string{}
 	}
-	record := map[string]any{"name": method, "payload": args, "cids": cids}
+	// The payload of a call is its one argument, as a case records it. A call without an argument has none, and a call with several
+	// arguments keeps the list, which the case cannot record as its payload.
+	var payload any
+	switch len(args) {
+	case 0:
+	case 1:
+		payload = args[0]
+	default:
+		payload = args
+	}
+	record := map[string]any{"name": method, "payload": payload, "cids": cids}
 	if callErr != nil {
 		record["error"] = callErr.Error()
 	} else {
