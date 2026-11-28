@@ -58,6 +58,7 @@ test('the performance trace flag is a declared boolean defaulting to false', asy
   const { connectSettings, set: change, value } = await import('../settings.js?test=performance-flag');
   const { orderedCallsAnswered } = await import('../host.js');
   await connectSettings(new HostWorkspaceStore(host));
+  wire.markStart();
   // The trace is off by default: no layer builds or stores a trace event until the debug switch turns it on (docs/spec/settings.md, the section of core.settings.debug).
   assert.equal(value('diagnostics.performance'), false);
   await change({ 'diagnostics.performance': false }, 'common', 'test');
@@ -76,6 +77,7 @@ test('the log policy is a declared object of levels for the classes, applied whe
   const { orderedCallsAnswered } = await import('../host.js');
   const { logGate } = await import('../log-gate.js');
   await connectSettings(new HostWorkspaceStore(host));
+  wire.markStart();
   await orderedCallsAnswered();
   // The policy stores only errors by default: a class that the setting does not name stores the level error. The policy that the stored
   // settings give is in force in the gate of the page, and the host holds it already, so no call carries it.
@@ -106,6 +108,7 @@ test('a settings file change propagates the effective performance switch', async
   const { connectSettings } = await import('../settings.js?test=external-performance');
   const { orderedCallsAnswered } = await import('../host.js');
   await connectSettings(new HostWorkspaceStore(host));
+  wire.markStart();
   // The trace starts off by default, and a settings file that turns it on propagates the change.
   wire.deliverNotice();
   await settled();
@@ -136,6 +139,7 @@ test('stored settings of a plugin that is not loaded are kept and not applied', 
   const { connectSettings, set: change, value } = await import('../settings.js?test=absent-plugin');
   const { orderedCallsAnswered } = await import('../host.js');
   await connectSettings(new HostWorkspaceStore(host));
+  wire.markStart();
   await orderedCallsAnswered();
   assert.equal(value('gap'), 8);
   assert.equal(value('absent.option'), undefined, 'a setting of a plugin that is not loaded was applied');
@@ -166,6 +170,7 @@ test('a settings file of the shown project that the host refuses is reported and
     beginSettings({ common: { gap: 8 }, projects: [{ id: 'prj-a', root: '/work/a', settings: { gap: 12 } }] }, 'prj-a');
     await orderedCallsAnswered();
     await connectSettings(new HostWorkspaceStore(host));
+    wire.markStart();
     const error = '/work/a/.soksak/settings.json: settings.json: format must be 1';
     wire.deliverNotice();
     await settled();
@@ -211,6 +216,7 @@ test('stored and changed core setting values must have their declared form', asy
   // The first snapshot of the case holds the value gap wide, and the second holds no stored settings.
   await assert.rejects(connectSettings(new HostWorkspaceStore(host)), /Invalid setting gap: "wide"/);
   await connectSettings(new HostWorkspaceStore(host));
+  wire.markStart();
   for (const [key, value] of invalid) {
     assert.throws(() => change({ [key]: value }, 'common', 'test'), new RegExp(`Invalid setting ${key}`),
       `changing ${key} to ${JSON.stringify(value)} was accepted`);
@@ -299,6 +305,7 @@ test('a change of the settings names its actor and its keys, and its identifiers
   installOperationSink((event, fields, cids) => emitEvent('info', event, fields, cids));
   try {
     await connectSettings(new HostWorkspaceStore(host));
+    wire.markStart();
     await orderedCallsAnswered();
     // The first batch of the page anchors its clock with the clocks of the host, so the batch of the change that follows carries no clock call. The record
     // of the start of the page is that first batch.
@@ -333,6 +340,7 @@ test('the debug switch sets the trace and every class to trace, and off restores
   const { connectSettings, set: change, setDebug, debugOn, value } = await import('../settings.js?test=debug-switch');
   const { orderedCallsAnswered } = await import('../host.js');
   await connectSettings(new HostWorkspaceStore(host));
+  wire.markStart();
   await orderedCallsAnswered();
   assert.equal(debugOn(), false);
   await setDebug(true, 'core.settings.debug');
@@ -362,6 +370,7 @@ test('a change of the store is read through the read of that change', async () =
   const { orderedCallsAnswered } = await import('../host.js');
   const store = new HostWorkspaceStore(host);
   await connectSettings(store);
+  wire.markStart();
   await orderedCallsAnswered();
   // The registry of a window listens to the same notice and reads through the same read: the listeners that read while one call runs share it.
   store.onChange((read) => { read(); });
