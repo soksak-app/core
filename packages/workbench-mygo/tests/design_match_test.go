@@ -97,8 +97,9 @@ func TestADoubleClickRenameHasTheSharedInputBorderBoxHeight(t *testing.T) {
 func TestTheSidebarElementStartsBelowItsHead(t *testing.T) {
 	f := sidebarShell(t)
 	card, side := f.box("core.card", "left"), f.box("core.sidebar", "left")
-	if top := card.Y + cardBorder + headRow(t); !designNear(side.Y, top) {
-		t.Fatalf("the sidebar starts at %v, want below the head at %v", side.Y, top)
+	// The head of a window sidebar is the design .sb-h with its space below it, not the height of a card header.
+	if top := card.Y + cardBorder + sidebarHeadBand(t); !designNear(side.Y, top) {
+		t.Fatalf("the sidebar starts at %v, want below the head and its space at %v", side.Y, top)
 	}
 	// The status line at the bottom of the sidebar is the chrome metric foot-h high.
 	if bottom := card.Y + card.H - cardBorder - footRow(t); !designNear(side.Y+side.H, bottom) {
@@ -235,4 +236,15 @@ func TestProjectRenameUsesTheSharedInputHeight(t *testing.T) {
 	if !designNear(field.H, 26) || !designNear(field.Y, 6.5) {
 		t.Fatalf("project rename is %+v, want shared border-box height 26 at y 6.5", field)
 	}
+}
+
+// sidebarHeadBand is the height of the band above the set of a window sidebar: the head of sidebar-head-min-h and the space below it of
+// sidebar-head-margin (docs/spec/external-sidebars.md#sidebar-head-and-edge).
+func sidebarHeadBand(t *testing.T) float32 {
+	t.Helper()
+	declared, err := workbench.Declared()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return float32(declared.ChromeNumber("sidebar-head-min-h", "px") + declared.ChromeNumber("sidebar-head-margin", "px"))
 }
