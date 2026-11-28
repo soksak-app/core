@@ -11,7 +11,7 @@
     },
     "generated-2": {
       "type": "string",
-      "example": "de158f2f-b444-4e33-8643-ef1a453cf97f",
+      "example": "424c357e-78f9-4d14-8042-c0b86f5546fd",
       "source": "page"
     }
   },
@@ -55,99 +55,8 @@
       "call": {
         "name": "log",
         "payload": {
-          "action": "clock"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "ts_us": 1791000000000456,
-          "mono_ns": 5000000789
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "clock"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "ts_us": 1791000000000456,
-          "mono_ns": 5000000789
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "clock"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "ts_us": 1791000000000456,
-          "mono_ns": 5000000789
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "clock"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "ts_us": 1791000000000456,
-          "mono_ns": 5000000789
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "clock"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "ts_us": 1791000000000456,
-          "mono_ns": 5000000789
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
           "action": "batch",
           "events": [
-            {
-              "ts_us": 1791000000000456,
-              "mono_ns": 5000000789,
-              "start": "$generated-2",
-              "level": "info",
-              "event": "workbench.log.clock",
-              "fields": {
-                "trip_us": 0,
-                "resolution_us": 1
-              }
-            },
             {
               "ts_us": 1791000000000456,
               "mono_ns": 5000000789,
