@@ -32,102 +32,11 @@
       "call": {
         "name": "log",
         "payload": {
-          "action": "clock"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "ts_us": 1791000000000456,
-          "mono_ns": 5000000789
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "clock"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "ts_us": 1791000000000456,
-          "mono_ns": 5000000789
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "clock"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "ts_us": 1791000000000456,
-          "mono_ns": 5000000789
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "clock"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "ts_us": 1791000000000456,
-          "mono_ns": 5000000789
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "clock"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "ts_us": 1791000000000456,
-          "mono_ns": 5000000789
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
           "action": "batch",
           "events": [
             {
-              "ts_us": 1791000000000456,
-              "mono_ns": 5000000789,
-              "start": "$generated-1",
-              "level": "info",
-              "event": "workbench.log.clock",
-              "fields": {
-                "trip_us": 0,
-                "resolution_us": 1
-              }
-            },
-            {
-              "ts_us": 1791000000000456,
-              "mono_ns": 5000000789,
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
               "start": "$generated-1",
               "level": "info",
               "event": "workbench.log.gated",

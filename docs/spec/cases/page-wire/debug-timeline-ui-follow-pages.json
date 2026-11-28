@@ -156,7 +156,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 300,
               "event": {
-                "ts_us": 30,
+                "ts_us": "<measured>",
                 "seq": 3,
                 "level": "warn",
                 "layer": "workbench",
@@ -172,7 +172,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 200,
               "event": {
-                "ts_us": 20,
+                "ts_us": "<measured>",
                 "seq": 2,
                 "level": "debug",
                 "layer": "host",
@@ -187,7 +187,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 100,
               "event": {
-                "ts_us": 10,
+                "ts_us": "<measured>",
                 "seq": 1,
                 "level": "info",
                 "layer": "host",
@@ -271,7 +271,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 1000,
               "event": {
-                "ts_us": 1000,
+                "ts_us": "<measured>",
                 "seq": 10,
                 "level": "info",
                 "layer": "host",
@@ -285,7 +285,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 1100,
               "event": {
-                "ts_us": 1001,
+                "ts_us": "<measured>",
                 "seq": 11,
                 "level": "info",
                 "layer": "host",
@@ -299,7 +299,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 1200,
               "event": {
-                "ts_us": 1002,
+                "ts_us": "<measured>",
                 "seq": 12,
                 "level": "info",
                 "layer": "host",
@@ -313,7 +313,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 1300,
               "event": {
-                "ts_us": 1003,
+                "ts_us": "<measured>",
                 "seq": 13,
                 "level": "info",
                 "layer": "host",
@@ -327,7 +327,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 1400,
               "event": {
-                "ts_us": 1004,
+                "ts_us": "<measured>",
                 "seq": 14,
                 "level": "info",
                 "layer": "host",
@@ -341,7 +341,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 1500,
               "event": {
-                "ts_us": 1005,
+                "ts_us": "<measured>",
                 "seq": 15,
                 "level": "info",
                 "layer": "host",
@@ -355,7 +355,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 1600,
               "event": {
-                "ts_us": 1006,
+                "ts_us": "<measured>",
                 "seq": 16,
                 "level": "info",
                 "layer": "host",
@@ -369,7 +369,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 1700,
               "event": {
-                "ts_us": 1007,
+                "ts_us": "<measured>",
                 "seq": 17,
                 "level": "info",
                 "layer": "host",
@@ -383,7 +383,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 1800,
               "event": {
-                "ts_us": 1008,
+                "ts_us": "<measured>",
                 "seq": 18,
                 "level": "info",
                 "layer": "host",
@@ -397,7 +397,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 1900,
               "event": {
-                "ts_us": 1009,
+                "ts_us": "<measured>",
                 "seq": 19,
                 "level": "info",
                 "layer": "host",
@@ -411,7 +411,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 2000,
               "event": {
-                "ts_us": 1010,
+                "ts_us": "<measured>",
                 "seq": 20,
                 "level": "info",
                 "layer": "host",
@@ -425,7 +425,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 2100,
               "event": {
-                "ts_us": 1011,
+                "ts_us": "<measured>",
                 "seq": 21,
                 "level": "info",
                 "layer": "host",
@@ -439,7 +439,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 2200,
               "event": {
-                "ts_us": 1012,
+                "ts_us": "<measured>",
                 "seq": 22,
                 "level": "info",
                 "layer": "host",
@@ -453,7 +453,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 2300,
               "event": {
-                "ts_us": 1013,
+                "ts_us": "<measured>",
                 "seq": 23,
                 "level": "info",
                 "layer": "host",
@@ -467,7 +467,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 2400,
               "event": {
-                "ts_us": 1014,
+                "ts_us": "<measured>",
                 "seq": 24,
                 "level": "info",
                 "layer": "host",
@@ -481,7 +481,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 2500,
               "event": {
-                "ts_us": 1015,
+                "ts_us": "<measured>",
                 "seq": 25,
                 "level": "info",
                 "layer": "host",
@@ -495,7 +495,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 2600,
               "event": {
-                "ts_us": 1016,
+                "ts_us": "<measured>",
                 "seq": 26,
                 "level": "info",
                 "layer": "host",
@@ -509,7 +509,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 2700,
               "event": {
-                "ts_us": 1017,
+                "ts_us": "<measured>",
                 "seq": 27,
                 "level": "info",
                 "layer": "host",
@@ -523,7 +523,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 2800,
               "event": {
-                "ts_us": 1018,
+                "ts_us": "<measured>",
                 "seq": 28,
                 "level": "info",
                 "layer": "host",
@@ -537,7 +537,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 2900,
               "event": {
-                "ts_us": 1019,
+                "ts_us": "<measured>",
                 "seq": 29,
                 "level": "info",
                 "layer": "host",
@@ -551,7 +551,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 3000,
               "event": {
-                "ts_us": 1020,
+                "ts_us": "<measured>",
                 "seq": 30,
                 "level": "info",
                 "layer": "host",
@@ -565,7 +565,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 3100,
               "event": {
-                "ts_us": 1021,
+                "ts_us": "<measured>",
                 "seq": 31,
                 "level": "info",
                 "layer": "host",
@@ -579,7 +579,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 3200,
               "event": {
-                "ts_us": 1022,
+                "ts_us": "<measured>",
                 "seq": 32,
                 "level": "info",
                 "layer": "host",
@@ -593,7 +593,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 3300,
               "event": {
-                "ts_us": 1023,
+                "ts_us": "<measured>",
                 "seq": 33,
                 "level": "info",
                 "layer": "host",
@@ -607,7 +607,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 3400,
               "event": {
-                "ts_us": 1024,
+                "ts_us": "<measured>",
                 "seq": 34,
                 "level": "info",
                 "layer": "host",
@@ -621,7 +621,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 3500,
               "event": {
-                "ts_us": 1025,
+                "ts_us": "<measured>",
                 "seq": 35,
                 "level": "info",
                 "layer": "host",
@@ -635,7 +635,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 3600,
               "event": {
-                "ts_us": 1026,
+                "ts_us": "<measured>",
                 "seq": 36,
                 "level": "info",
                 "layer": "host",
@@ -649,7 +649,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 3700,
               "event": {
-                "ts_us": 1027,
+                "ts_us": "<measured>",
                 "seq": 37,
                 "level": "info",
                 "layer": "host",
@@ -663,7 +663,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 3800,
               "event": {
-                "ts_us": 1028,
+                "ts_us": "<measured>",
                 "seq": 38,
                 "level": "info",
                 "layer": "host",
@@ -677,7 +677,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 3900,
               "event": {
-                "ts_us": 1029,
+                "ts_us": "<measured>",
                 "seq": 39,
                 "level": "info",
                 "layer": "host",
@@ -691,7 +691,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 4000,
               "event": {
-                "ts_us": 1030,
+                "ts_us": "<measured>",
                 "seq": 40,
                 "level": "info",
                 "layer": "host",
@@ -705,7 +705,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 4100,
               "event": {
-                "ts_us": 1031,
+                "ts_us": "<measured>",
                 "seq": 41,
                 "level": "info",
                 "layer": "host",
@@ -719,7 +719,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 4200,
               "event": {
-                "ts_us": 1032,
+                "ts_us": "<measured>",
                 "seq": 42,
                 "level": "info",
                 "layer": "host",
@@ -733,7 +733,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 4300,
               "event": {
-                "ts_us": 1033,
+                "ts_us": "<measured>",
                 "seq": 43,
                 "level": "info",
                 "layer": "host",
@@ -747,7 +747,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 4400,
               "event": {
-                "ts_us": 1034,
+                "ts_us": "<measured>",
                 "seq": 44,
                 "level": "info",
                 "layer": "host",
@@ -761,7 +761,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 4500,
               "event": {
-                "ts_us": 1035,
+                "ts_us": "<measured>",
                 "seq": 45,
                 "level": "info",
                 "layer": "host",
@@ -775,7 +775,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 4600,
               "event": {
-                "ts_us": 1036,
+                "ts_us": "<measured>",
                 "seq": 46,
                 "level": "info",
                 "layer": "host",
@@ -789,7 +789,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 4700,
               "event": {
-                "ts_us": 1037,
+                "ts_us": "<measured>",
                 "seq": 47,
                 "level": "info",
                 "layer": "host",
@@ -803,7 +803,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 4800,
               "event": {
-                "ts_us": 1038,
+                "ts_us": "<measured>",
                 "seq": 48,
                 "level": "info",
                 "layer": "host",
@@ -817,7 +817,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 4900,
               "event": {
-                "ts_us": 1039,
+                "ts_us": "<measured>",
                 "seq": 49,
                 "level": "info",
                 "layer": "host",
@@ -831,7 +831,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 5000,
               "event": {
-                "ts_us": 1040,
+                "ts_us": "<measured>",
                 "seq": 50,
                 "level": "info",
                 "layer": "host",
@@ -845,7 +845,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 5100,
               "event": {
-                "ts_us": 1041,
+                "ts_us": "<measured>",
                 "seq": 51,
                 "level": "info",
                 "layer": "host",
@@ -859,7 +859,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 5200,
               "event": {
-                "ts_us": 1042,
+                "ts_us": "<measured>",
                 "seq": 52,
                 "level": "info",
                 "layer": "host",
@@ -873,7 +873,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 5300,
               "event": {
-                "ts_us": 1043,
+                "ts_us": "<measured>",
                 "seq": 53,
                 "level": "info",
                 "layer": "host",
@@ -887,7 +887,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 5400,
               "event": {
-                "ts_us": 1044,
+                "ts_us": "<measured>",
                 "seq": 54,
                 "level": "info",
                 "layer": "host",
@@ -901,7 +901,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 5500,
               "event": {
-                "ts_us": 1045,
+                "ts_us": "<measured>",
                 "seq": 55,
                 "level": "info",
                 "layer": "host",
@@ -915,7 +915,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 5600,
               "event": {
-                "ts_us": 1046,
+                "ts_us": "<measured>",
                 "seq": 56,
                 "level": "info",
                 "layer": "host",
@@ -929,7 +929,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 5700,
               "event": {
-                "ts_us": 1047,
+                "ts_us": "<measured>",
                 "seq": 57,
                 "level": "info",
                 "layer": "host",
@@ -943,7 +943,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 5800,
               "event": {
-                "ts_us": 1048,
+                "ts_us": "<measured>",
                 "seq": 58,
                 "level": "info",
                 "layer": "host",
@@ -957,7 +957,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 5900,
               "event": {
-                "ts_us": 1049,
+                "ts_us": "<measured>",
                 "seq": 59,
                 "level": "info",
                 "layer": "host",
@@ -971,7 +971,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 6000,
               "event": {
-                "ts_us": 1050,
+                "ts_us": "<measured>",
                 "seq": 60,
                 "level": "info",
                 "layer": "host",
@@ -985,7 +985,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 6100,
               "event": {
-                "ts_us": 1051,
+                "ts_us": "<measured>",
                 "seq": 61,
                 "level": "info",
                 "layer": "host",
@@ -999,7 +999,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 6200,
               "event": {
-                "ts_us": 1052,
+                "ts_us": "<measured>",
                 "seq": 62,
                 "level": "info",
                 "layer": "host",
@@ -1013,7 +1013,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 6300,
               "event": {
-                "ts_us": 1053,
+                "ts_us": "<measured>",
                 "seq": 63,
                 "level": "info",
                 "layer": "host",
@@ -1027,7 +1027,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 6400,
               "event": {
-                "ts_us": 1054,
+                "ts_us": "<measured>",
                 "seq": 64,
                 "level": "info",
                 "layer": "host",
@@ -1041,7 +1041,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 6500,
               "event": {
-                "ts_us": 1055,
+                "ts_us": "<measured>",
                 "seq": 65,
                 "level": "info",
                 "layer": "host",
@@ -1055,7 +1055,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 6600,
               "event": {
-                "ts_us": 1056,
+                "ts_us": "<measured>",
                 "seq": 66,
                 "level": "info",
                 "layer": "host",
@@ -1069,7 +1069,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 6700,
               "event": {
-                "ts_us": 1057,
+                "ts_us": "<measured>",
                 "seq": 67,
                 "level": "info",
                 "layer": "host",
@@ -1083,7 +1083,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 6800,
               "event": {
-                "ts_us": 1058,
+                "ts_us": "<measured>",
                 "seq": 68,
                 "level": "info",
                 "layer": "host",
@@ -1097,7 +1097,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 6900,
               "event": {
-                "ts_us": 1059,
+                "ts_us": "<measured>",
                 "seq": 69,
                 "level": "info",
                 "layer": "host",
@@ -1111,7 +1111,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 7000,
               "event": {
-                "ts_us": 1060,
+                "ts_us": "<measured>",
                 "seq": 70,
                 "level": "info",
                 "layer": "host",
@@ -1125,7 +1125,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 7100,
               "event": {
-                "ts_us": 1061,
+                "ts_us": "<measured>",
                 "seq": 71,
                 "level": "info",
                 "layer": "host",
@@ -1139,7 +1139,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 7200,
               "event": {
-                "ts_us": 1062,
+                "ts_us": "<measured>",
                 "seq": 72,
                 "level": "info",
                 "layer": "host",
@@ -1153,7 +1153,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 7300,
               "event": {
-                "ts_us": 1063,
+                "ts_us": "<measured>",
                 "seq": 73,
                 "level": "info",
                 "layer": "host",
@@ -1167,7 +1167,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 7400,
               "event": {
-                "ts_us": 1064,
+                "ts_us": "<measured>",
                 "seq": 74,
                 "level": "info",
                 "layer": "host",
@@ -1181,7 +1181,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 7500,
               "event": {
-                "ts_us": 1065,
+                "ts_us": "<measured>",
                 "seq": 75,
                 "level": "info",
                 "layer": "host",
@@ -1195,7 +1195,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 7600,
               "event": {
-                "ts_us": 1066,
+                "ts_us": "<measured>",
                 "seq": 76,
                 "level": "info",
                 "layer": "host",
@@ -1209,7 +1209,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 7700,
               "event": {
-                "ts_us": 1067,
+                "ts_us": "<measured>",
                 "seq": 77,
                 "level": "info",
                 "layer": "host",
@@ -1223,7 +1223,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 7800,
               "event": {
-                "ts_us": 1068,
+                "ts_us": "<measured>",
                 "seq": 78,
                 "level": "info",
                 "layer": "host",
@@ -1237,7 +1237,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 7900,
               "event": {
-                "ts_us": 1069,
+                "ts_us": "<measured>",
                 "seq": 79,
                 "level": "info",
                 "layer": "host",
@@ -1251,7 +1251,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 8000,
               "event": {
-                "ts_us": 1070,
+                "ts_us": "<measured>",
                 "seq": 80,
                 "level": "info",
                 "layer": "host",
@@ -1265,7 +1265,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 8100,
               "event": {
-                "ts_us": 1071,
+                "ts_us": "<measured>",
                 "seq": 81,
                 "level": "info",
                 "layer": "host",
@@ -1279,7 +1279,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 8200,
               "event": {
-                "ts_us": 1072,
+                "ts_us": "<measured>",
                 "seq": 82,
                 "level": "info",
                 "layer": "host",
@@ -1293,7 +1293,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 8300,
               "event": {
-                "ts_us": 1073,
+                "ts_us": "<measured>",
                 "seq": 83,
                 "level": "info",
                 "layer": "host",
@@ -1307,7 +1307,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 8400,
               "event": {
-                "ts_us": 1074,
+                "ts_us": "<measured>",
                 "seq": 84,
                 "level": "info",
                 "layer": "host",
@@ -1321,7 +1321,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 8500,
               "event": {
-                "ts_us": 1075,
+                "ts_us": "<measured>",
                 "seq": 85,
                 "level": "info",
                 "layer": "host",
@@ -1335,7 +1335,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 8600,
               "event": {
-                "ts_us": 1076,
+                "ts_us": "<measured>",
                 "seq": 86,
                 "level": "info",
                 "layer": "host",
@@ -1349,7 +1349,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 8700,
               "event": {
-                "ts_us": 1077,
+                "ts_us": "<measured>",
                 "seq": 87,
                 "level": "info",
                 "layer": "host",
@@ -1363,7 +1363,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 8800,
               "event": {
-                "ts_us": 1078,
+                "ts_us": "<measured>",
                 "seq": 88,
                 "level": "info",
                 "layer": "host",
@@ -1377,7 +1377,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 8900,
               "event": {
-                "ts_us": 1079,
+                "ts_us": "<measured>",
                 "seq": 89,
                 "level": "info",
                 "layer": "host",
@@ -1391,7 +1391,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 9000,
               "event": {
-                "ts_us": 1080,
+                "ts_us": "<measured>",
                 "seq": 90,
                 "level": "info",
                 "layer": "host",
@@ -1405,7 +1405,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 9100,
               "event": {
-                "ts_us": 1081,
+                "ts_us": "<measured>",
                 "seq": 91,
                 "level": "info",
                 "layer": "host",
@@ -1419,7 +1419,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 9200,
               "event": {
-                "ts_us": 1082,
+                "ts_us": "<measured>",
                 "seq": 92,
                 "level": "info",
                 "layer": "host",
@@ -1433,7 +1433,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 9300,
               "event": {
-                "ts_us": 1083,
+                "ts_us": "<measured>",
                 "seq": 93,
                 "level": "info",
                 "layer": "host",
@@ -1447,7 +1447,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 9400,
               "event": {
-                "ts_us": 1084,
+                "ts_us": "<measured>",
                 "seq": 94,
                 "level": "info",
                 "layer": "host",
@@ -1461,7 +1461,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 9500,
               "event": {
-                "ts_us": 1085,
+                "ts_us": "<measured>",
                 "seq": 95,
                 "level": "info",
                 "layer": "host",
@@ -1475,7 +1475,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 9600,
               "event": {
-                "ts_us": 1086,
+                "ts_us": "<measured>",
                 "seq": 96,
                 "level": "info",
                 "layer": "host",
@@ -1489,7 +1489,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 9700,
               "event": {
-                "ts_us": 1087,
+                "ts_us": "<measured>",
                 "seq": 97,
                 "level": "info",
                 "layer": "host",
@@ -1503,7 +1503,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 9800,
               "event": {
-                "ts_us": 1088,
+                "ts_us": "<measured>",
                 "seq": 98,
                 "level": "info",
                 "layer": "host",
@@ -1517,7 +1517,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 9900,
               "event": {
-                "ts_us": 1089,
+                "ts_us": "<measured>",
                 "seq": 99,
                 "level": "info",
                 "layer": "host",
@@ -1531,7 +1531,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 10000,
               "event": {
-                "ts_us": 1090,
+                "ts_us": "<measured>",
                 "seq": 100,
                 "level": "info",
                 "layer": "host",
@@ -1545,7 +1545,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 10100,
               "event": {
-                "ts_us": 1091,
+                "ts_us": "<measured>",
                 "seq": 101,
                 "level": "info",
                 "layer": "host",
@@ -1559,7 +1559,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 10200,
               "event": {
-                "ts_us": 1092,
+                "ts_us": "<measured>",
                 "seq": 102,
                 "level": "info",
                 "layer": "host",
@@ -1573,7 +1573,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 10300,
               "event": {
-                "ts_us": 1093,
+                "ts_us": "<measured>",
                 "seq": 103,
                 "level": "info",
                 "layer": "host",
@@ -1587,7 +1587,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 10400,
               "event": {
-                "ts_us": 1094,
+                "ts_us": "<measured>",
                 "seq": 104,
                 "level": "info",
                 "layer": "host",
@@ -1601,7 +1601,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 10500,
               "event": {
-                "ts_us": 1095,
+                "ts_us": "<measured>",
                 "seq": 105,
                 "level": "info",
                 "layer": "host",
@@ -1615,7 +1615,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 10600,
               "event": {
-                "ts_us": 1096,
+                "ts_us": "<measured>",
                 "seq": 106,
                 "level": "info",
                 "layer": "host",
@@ -1629,7 +1629,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 10700,
               "event": {
-                "ts_us": 1097,
+                "ts_us": "<measured>",
                 "seq": 107,
                 "level": "info",
                 "layer": "host",
@@ -1643,7 +1643,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 10800,
               "event": {
-                "ts_us": 1098,
+                "ts_us": "<measured>",
                 "seq": 108,
                 "level": "info",
                 "layer": "host",
@@ -1657,7 +1657,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 10900,
               "event": {
-                "ts_us": 1099,
+                "ts_us": "<measured>",
                 "seq": 109,
                 "level": "info",
                 "layer": "host",
@@ -1671,7 +1671,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 11000,
               "event": {
-                "ts_us": 1100,
+                "ts_us": "<measured>",
                 "seq": 110,
                 "level": "info",
                 "layer": "host",
@@ -1685,7 +1685,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 11100,
               "event": {
-                "ts_us": 1101,
+                "ts_us": "<measured>",
                 "seq": 111,
                 "level": "info",
                 "layer": "host",
@@ -1699,7 +1699,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 11200,
               "event": {
-                "ts_us": 1102,
+                "ts_us": "<measured>",
                 "seq": 112,
                 "level": "info",
                 "layer": "host",
@@ -1713,7 +1713,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 11300,
               "event": {
-                "ts_us": 1103,
+                "ts_us": "<measured>",
                 "seq": 113,
                 "level": "info",
                 "layer": "host",
@@ -1727,7 +1727,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 11400,
               "event": {
-                "ts_us": 1104,
+                "ts_us": "<measured>",
                 "seq": 114,
                 "level": "info",
                 "layer": "host",
@@ -1741,7 +1741,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 11500,
               "event": {
-                "ts_us": 1105,
+                "ts_us": "<measured>",
                 "seq": 115,
                 "level": "info",
                 "layer": "host",
@@ -1755,7 +1755,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 11600,
               "event": {
-                "ts_us": 1106,
+                "ts_us": "<measured>",
                 "seq": 116,
                 "level": "info",
                 "layer": "host",
@@ -1769,7 +1769,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 11700,
               "event": {
-                "ts_us": 1107,
+                "ts_us": "<measured>",
                 "seq": 117,
                 "level": "info",
                 "layer": "host",
@@ -1783,7 +1783,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 11800,
               "event": {
-                "ts_us": 1108,
+                "ts_us": "<measured>",
                 "seq": 118,
                 "level": "info",
                 "layer": "host",
@@ -1797,7 +1797,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 11900,
               "event": {
-                "ts_us": 1109,
+                "ts_us": "<measured>",
                 "seq": 119,
                 "level": "info",
                 "layer": "host",
@@ -1811,7 +1811,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 12000,
               "event": {
-                "ts_us": 1110,
+                "ts_us": "<measured>",
                 "seq": 120,
                 "level": "info",
                 "layer": "host",
@@ -1825,7 +1825,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 12100,
               "event": {
-                "ts_us": 1111,
+                "ts_us": "<measured>",
                 "seq": 121,
                 "level": "info",
                 "layer": "host",
@@ -1839,7 +1839,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 12200,
               "event": {
-                "ts_us": 1112,
+                "ts_us": "<measured>",
                 "seq": 122,
                 "level": "info",
                 "layer": "host",
@@ -1853,7 +1853,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 12300,
               "event": {
-                "ts_us": 1113,
+                "ts_us": "<measured>",
                 "seq": 123,
                 "level": "info",
                 "layer": "host",
@@ -1867,7 +1867,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 12400,
               "event": {
-                "ts_us": 1114,
+                "ts_us": "<measured>",
                 "seq": 124,
                 "level": "info",
                 "layer": "host",
@@ -1881,7 +1881,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 12500,
               "event": {
-                "ts_us": 1115,
+                "ts_us": "<measured>",
                 "seq": 125,
                 "level": "info",
                 "layer": "host",
@@ -1895,7 +1895,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 12600,
               "event": {
-                "ts_us": 1116,
+                "ts_us": "<measured>",
                 "seq": 126,
                 "level": "info",
                 "layer": "host",
@@ -1909,7 +1909,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 12700,
               "event": {
-                "ts_us": 1117,
+                "ts_us": "<measured>",
                 "seq": 127,
                 "level": "info",
                 "layer": "host",
@@ -1923,7 +1923,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 12800,
               "event": {
-                "ts_us": 1118,
+                "ts_us": "<measured>",
                 "seq": 128,
                 "level": "info",
                 "layer": "host",
@@ -1937,7 +1937,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 12900,
               "event": {
-                "ts_us": 1119,
+                "ts_us": "<measured>",
                 "seq": 129,
                 "level": "info",
                 "layer": "host",
@@ -1951,7 +1951,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 13000,
               "event": {
-                "ts_us": 1120,
+                "ts_us": "<measured>",
                 "seq": 130,
                 "level": "info",
                 "layer": "host",
@@ -1965,7 +1965,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 13100,
               "event": {
-                "ts_us": 1121,
+                "ts_us": "<measured>",
                 "seq": 131,
                 "level": "info",
                 "layer": "host",
@@ -1979,7 +1979,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 13200,
               "event": {
-                "ts_us": 1122,
+                "ts_us": "<measured>",
                 "seq": 132,
                 "level": "info",
                 "layer": "host",
@@ -1993,7 +1993,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 13300,
               "event": {
-                "ts_us": 1123,
+                "ts_us": "<measured>",
                 "seq": 133,
                 "level": "info",
                 "layer": "host",
@@ -2007,7 +2007,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 13400,
               "event": {
-                "ts_us": 1124,
+                "ts_us": "<measured>",
                 "seq": 134,
                 "level": "info",
                 "layer": "host",
@@ -2021,7 +2021,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 13500,
               "event": {
-                "ts_us": 1125,
+                "ts_us": "<measured>",
                 "seq": 135,
                 "level": "info",
                 "layer": "host",
@@ -2035,7 +2035,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 13600,
               "event": {
-                "ts_us": 1126,
+                "ts_us": "<measured>",
                 "seq": 136,
                 "level": "info",
                 "layer": "host",
@@ -2049,7 +2049,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 13700,
               "event": {
-                "ts_us": 1127,
+                "ts_us": "<measured>",
                 "seq": 137,
                 "level": "info",
                 "layer": "host",
@@ -2063,7 +2063,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 13800,
               "event": {
-                "ts_us": 1128,
+                "ts_us": "<measured>",
                 "seq": 138,
                 "level": "info",
                 "layer": "host",
@@ -2077,7 +2077,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 13900,
               "event": {
-                "ts_us": 1129,
+                "ts_us": "<measured>",
                 "seq": 139,
                 "level": "info",
                 "layer": "host",
@@ -2091,7 +2091,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 14000,
               "event": {
-                "ts_us": 1130,
+                "ts_us": "<measured>",
                 "seq": 140,
                 "level": "info",
                 "layer": "host",
@@ -2105,7 +2105,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 14100,
               "event": {
-                "ts_us": 1131,
+                "ts_us": "<measured>",
                 "seq": 141,
                 "level": "info",
                 "layer": "host",
@@ -2119,7 +2119,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 14200,
               "event": {
-                "ts_us": 1132,
+                "ts_us": "<measured>",
                 "seq": 142,
                 "level": "info",
                 "layer": "host",
@@ -2133,7 +2133,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 14300,
               "event": {
-                "ts_us": 1133,
+                "ts_us": "<measured>",
                 "seq": 143,
                 "level": "info",
                 "layer": "host",
@@ -2147,7 +2147,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 14400,
               "event": {
-                "ts_us": 1134,
+                "ts_us": "<measured>",
                 "seq": 144,
                 "level": "info",
                 "layer": "host",
@@ -2161,7 +2161,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 14500,
               "event": {
-                "ts_us": 1135,
+                "ts_us": "<measured>",
                 "seq": 145,
                 "level": "info",
                 "layer": "host",
@@ -2175,7 +2175,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 14600,
               "event": {
-                "ts_us": 1136,
+                "ts_us": "<measured>",
                 "seq": 146,
                 "level": "info",
                 "layer": "host",
@@ -2189,7 +2189,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 14700,
               "event": {
-                "ts_us": 1137,
+                "ts_us": "<measured>",
                 "seq": 147,
                 "level": "info",
                 "layer": "host",
@@ -2203,7 +2203,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 14800,
               "event": {
-                "ts_us": 1138,
+                "ts_us": "<measured>",
                 "seq": 148,
                 "level": "info",
                 "layer": "host",
@@ -2217,7 +2217,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 14900,
               "event": {
-                "ts_us": 1139,
+                "ts_us": "<measured>",
                 "seq": 149,
                 "level": "info",
                 "layer": "host",
@@ -2231,7 +2231,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 15000,
               "event": {
-                "ts_us": 1140,
+                "ts_us": "<measured>",
                 "seq": 150,
                 "level": "info",
                 "layer": "host",
@@ -2245,7 +2245,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 15100,
               "event": {
-                "ts_us": 1141,
+                "ts_us": "<measured>",
                 "seq": 151,
                 "level": "info",
                 "layer": "host",
@@ -2259,7 +2259,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 15200,
               "event": {
-                "ts_us": 1142,
+                "ts_us": "<measured>",
                 "seq": 152,
                 "level": "info",
                 "layer": "host",
@@ -2273,7 +2273,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 15300,
               "event": {
-                "ts_us": 1143,
+                "ts_us": "<measured>",
                 "seq": 153,
                 "level": "info",
                 "layer": "host",
@@ -2287,7 +2287,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 15400,
               "event": {
-                "ts_us": 1144,
+                "ts_us": "<measured>",
                 "seq": 154,
                 "level": "info",
                 "layer": "host",
@@ -2301,7 +2301,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 15500,
               "event": {
-                "ts_us": 1145,
+                "ts_us": "<measured>",
                 "seq": 155,
                 "level": "info",
                 "layer": "host",
@@ -2315,7 +2315,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 15600,
               "event": {
-                "ts_us": 1146,
+                "ts_us": "<measured>",
                 "seq": 156,
                 "level": "info",
                 "layer": "host",
@@ -2329,7 +2329,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 15700,
               "event": {
-                "ts_us": 1147,
+                "ts_us": "<measured>",
                 "seq": 157,
                 "level": "info",
                 "layer": "host",
@@ -2343,7 +2343,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 15800,
               "event": {
-                "ts_us": 1148,
+                "ts_us": "<measured>",
                 "seq": 158,
                 "level": "info",
                 "layer": "host",
@@ -2357,7 +2357,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 15900,
               "event": {
-                "ts_us": 1149,
+                "ts_us": "<measured>",
                 "seq": 159,
                 "level": "info",
                 "layer": "host",
@@ -2371,7 +2371,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 16000,
               "event": {
-                "ts_us": 1150,
+                "ts_us": "<measured>",
                 "seq": 160,
                 "level": "info",
                 "layer": "host",
@@ -2385,7 +2385,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 16100,
               "event": {
-                "ts_us": 1151,
+                "ts_us": "<measured>",
                 "seq": 161,
                 "level": "info",
                 "layer": "host",
@@ -2399,7 +2399,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 16200,
               "event": {
-                "ts_us": 1152,
+                "ts_us": "<measured>",
                 "seq": 162,
                 "level": "info",
                 "layer": "host",
@@ -2413,7 +2413,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 16300,
               "event": {
-                "ts_us": 1153,
+                "ts_us": "<measured>",
                 "seq": 163,
                 "level": "info",
                 "layer": "host",
@@ -2427,7 +2427,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 16400,
               "event": {
-                "ts_us": 1154,
+                "ts_us": "<measured>",
                 "seq": 164,
                 "level": "info",
                 "layer": "host",
@@ -2441,7 +2441,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 16500,
               "event": {
-                "ts_us": 1155,
+                "ts_us": "<measured>",
                 "seq": 165,
                 "level": "info",
                 "layer": "host",
@@ -2455,7 +2455,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 16600,
               "event": {
-                "ts_us": 1156,
+                "ts_us": "<measured>",
                 "seq": 166,
                 "level": "info",
                 "layer": "host",
@@ -2469,7 +2469,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 16700,
               "event": {
-                "ts_us": 1157,
+                "ts_us": "<measured>",
                 "seq": 167,
                 "level": "info",
                 "layer": "host",
@@ -2483,7 +2483,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 16800,
               "event": {
-                "ts_us": 1158,
+                "ts_us": "<measured>",
                 "seq": 168,
                 "level": "info",
                 "layer": "host",
@@ -2497,7 +2497,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 16900,
               "event": {
-                "ts_us": 1159,
+                "ts_us": "<measured>",
                 "seq": 169,
                 "level": "info",
                 "layer": "host",
@@ -2511,7 +2511,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 17000,
               "event": {
-                "ts_us": 1160,
+                "ts_us": "<measured>",
                 "seq": 170,
                 "level": "info",
                 "layer": "host",
@@ -2525,7 +2525,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 17100,
               "event": {
-                "ts_us": 1161,
+                "ts_us": "<measured>",
                 "seq": 171,
                 "level": "info",
                 "layer": "host",
@@ -2539,7 +2539,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 17200,
               "event": {
-                "ts_us": 1162,
+                "ts_us": "<measured>",
                 "seq": 172,
                 "level": "info",
                 "layer": "host",
@@ -2553,7 +2553,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 17300,
               "event": {
-                "ts_us": 1163,
+                "ts_us": "<measured>",
                 "seq": 173,
                 "level": "info",
                 "layer": "host",
@@ -2567,7 +2567,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 17400,
               "event": {
-                "ts_us": 1164,
+                "ts_us": "<measured>",
                 "seq": 174,
                 "level": "info",
                 "layer": "host",
@@ -2581,7 +2581,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 17500,
               "event": {
-                "ts_us": 1165,
+                "ts_us": "<measured>",
                 "seq": 175,
                 "level": "info",
                 "layer": "host",
@@ -2595,7 +2595,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 17600,
               "event": {
-                "ts_us": 1166,
+                "ts_us": "<measured>",
                 "seq": 176,
                 "level": "info",
                 "layer": "host",
@@ -2609,7 +2609,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 17700,
               "event": {
-                "ts_us": 1167,
+                "ts_us": "<measured>",
                 "seq": 177,
                 "level": "info",
                 "layer": "host",
@@ -2623,7 +2623,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 17800,
               "event": {
-                "ts_us": 1168,
+                "ts_us": "<measured>",
                 "seq": 178,
                 "level": "info",
                 "layer": "host",
@@ -2637,7 +2637,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 17900,
               "event": {
-                "ts_us": 1169,
+                "ts_us": "<measured>",
                 "seq": 179,
                 "level": "info",
                 "layer": "host",
@@ -2651,7 +2651,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 18000,
               "event": {
-                "ts_us": 1170,
+                "ts_us": "<measured>",
                 "seq": 180,
                 "level": "info",
                 "layer": "host",
@@ -2665,7 +2665,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 18100,
               "event": {
-                "ts_us": 1171,
+                "ts_us": "<measured>",
                 "seq": 181,
                 "level": "info",
                 "layer": "host",
@@ -2679,7 +2679,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 18200,
               "event": {
-                "ts_us": 1172,
+                "ts_us": "<measured>",
                 "seq": 182,
                 "level": "info",
                 "layer": "host",
@@ -2693,7 +2693,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 18300,
               "event": {
-                "ts_us": 1173,
+                "ts_us": "<measured>",
                 "seq": 183,
                 "level": "info",
                 "layer": "host",
@@ -2707,7 +2707,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 18400,
               "event": {
-                "ts_us": 1174,
+                "ts_us": "<measured>",
                 "seq": 184,
                 "level": "info",
                 "layer": "host",
@@ -2721,7 +2721,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 18500,
               "event": {
-                "ts_us": 1175,
+                "ts_us": "<measured>",
                 "seq": 185,
                 "level": "info",
                 "layer": "host",
@@ -2735,7 +2735,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 18600,
               "event": {
-                "ts_us": 1176,
+                "ts_us": "<measured>",
                 "seq": 186,
                 "level": "info",
                 "layer": "host",
@@ -2749,7 +2749,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 18700,
               "event": {
-                "ts_us": 1177,
+                "ts_us": "<measured>",
                 "seq": 187,
                 "level": "info",
                 "layer": "host",
@@ -2763,7 +2763,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 18800,
               "event": {
-                "ts_us": 1178,
+                "ts_us": "<measured>",
                 "seq": 188,
                 "level": "info",
                 "layer": "host",
@@ -2777,7 +2777,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 18900,
               "event": {
-                "ts_us": 1179,
+                "ts_us": "<measured>",
                 "seq": 189,
                 "level": "info",
                 "layer": "host",
@@ -2791,7 +2791,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 19000,
               "event": {
-                "ts_us": 1180,
+                "ts_us": "<measured>",
                 "seq": 190,
                 "level": "info",
                 "layer": "host",
@@ -2805,7 +2805,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 19100,
               "event": {
-                "ts_us": 1181,
+                "ts_us": "<measured>",
                 "seq": 191,
                 "level": "info",
                 "layer": "host",
@@ -2819,7 +2819,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 19200,
               "event": {
-                "ts_us": 1182,
+                "ts_us": "<measured>",
                 "seq": 192,
                 "level": "info",
                 "layer": "host",
@@ -2833,7 +2833,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 19300,
               "event": {
-                "ts_us": 1183,
+                "ts_us": "<measured>",
                 "seq": 193,
                 "level": "info",
                 "layer": "host",
@@ -2847,7 +2847,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 19400,
               "event": {
-                "ts_us": 1184,
+                "ts_us": "<measured>",
                 "seq": 194,
                 "level": "info",
                 "layer": "host",
@@ -2861,7 +2861,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 19500,
               "event": {
-                "ts_us": 1185,
+                "ts_us": "<measured>",
                 "seq": 195,
                 "level": "info",
                 "layer": "host",
@@ -2875,7 +2875,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 19600,
               "event": {
-                "ts_us": 1186,
+                "ts_us": "<measured>",
                 "seq": 196,
                 "level": "info",
                 "layer": "host",
@@ -2889,7 +2889,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 19700,
               "event": {
-                "ts_us": 1187,
+                "ts_us": "<measured>",
                 "seq": 197,
                 "level": "info",
                 "layer": "host",
@@ -2903,7 +2903,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 19800,
               "event": {
-                "ts_us": 1188,
+                "ts_us": "<measured>",
                 "seq": 198,
                 "level": "info",
                 "layer": "host",
@@ -2917,7 +2917,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 19900,
               "event": {
-                "ts_us": 1189,
+                "ts_us": "<measured>",
                 "seq": 199,
                 "level": "info",
                 "layer": "host",
@@ -2931,7 +2931,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 20000,
               "event": {
-                "ts_us": 1190,
+                "ts_us": "<measured>",
                 "seq": 200,
                 "level": "info",
                 "layer": "host",
@@ -2945,7 +2945,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 20100,
               "event": {
-                "ts_us": 1191,
+                "ts_us": "<measured>",
                 "seq": 201,
                 "level": "info",
                 "layer": "host",
@@ -2959,7 +2959,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 20200,
               "event": {
-                "ts_us": 1192,
+                "ts_us": "<measured>",
                 "seq": 202,
                 "level": "info",
                 "layer": "host",
@@ -2973,7 +2973,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 20300,
               "event": {
-                "ts_us": 1193,
+                "ts_us": "<measured>",
                 "seq": 203,
                 "level": "info",
                 "layer": "host",
@@ -2987,7 +2987,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 20400,
               "event": {
-                "ts_us": 1194,
+                "ts_us": "<measured>",
                 "seq": 204,
                 "level": "info",
                 "layer": "host",
@@ -3001,7 +3001,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 20500,
               "event": {
-                "ts_us": 1195,
+                "ts_us": "<measured>",
                 "seq": 205,
                 "level": "info",
                 "layer": "host",
@@ -3015,7 +3015,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 20600,
               "event": {
-                "ts_us": 1196,
+                "ts_us": "<measured>",
                 "seq": 206,
                 "level": "info",
                 "layer": "host",
@@ -3029,7 +3029,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 20700,
               "event": {
-                "ts_us": 1197,
+                "ts_us": "<measured>",
                 "seq": 207,
                 "level": "info",
                 "layer": "host",
@@ -3043,7 +3043,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 20800,
               "event": {
-                "ts_us": 1198,
+                "ts_us": "<measured>",
                 "seq": 208,
                 "level": "info",
                 "layer": "host",
@@ -3057,7 +3057,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 20900,
               "event": {
-                "ts_us": 1199,
+                "ts_us": "<measured>",
                 "seq": 209,
                 "level": "info",
                 "layer": "host",
@@ -3071,7 +3071,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 21000,
               "event": {
-                "ts_us": 1200,
+                "ts_us": "<measured>",
                 "seq": 210,
                 "level": "info",
                 "layer": "host",
@@ -3085,7 +3085,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 21100,
               "event": {
-                "ts_us": 1201,
+                "ts_us": "<measured>",
                 "seq": 211,
                 "level": "info",
                 "layer": "host",
@@ -3099,7 +3099,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 21200,
               "event": {
-                "ts_us": 1202,
+                "ts_us": "<measured>",
                 "seq": 212,
                 "level": "info",
                 "layer": "host",
@@ -3113,7 +3113,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 21300,
               "event": {
-                "ts_us": 1203,
+                "ts_us": "<measured>",
                 "seq": 213,
                 "level": "info",
                 "layer": "host",
@@ -3127,7 +3127,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 21400,
               "event": {
-                "ts_us": 1204,
+                "ts_us": "<measured>",
                 "seq": 214,
                 "level": "info",
                 "layer": "host",
@@ -3141,7 +3141,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 21500,
               "event": {
-                "ts_us": 1205,
+                "ts_us": "<measured>",
                 "seq": 215,
                 "level": "info",
                 "layer": "host",
@@ -3155,7 +3155,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 21600,
               "event": {
-                "ts_us": 1206,
+                "ts_us": "<measured>",
                 "seq": 216,
                 "level": "info",
                 "layer": "host",
@@ -3169,7 +3169,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 21700,
               "event": {
-                "ts_us": 1207,
+                "ts_us": "<measured>",
                 "seq": 217,
                 "level": "info",
                 "layer": "host",
@@ -3183,7 +3183,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 21800,
               "event": {
-                "ts_us": 1208,
+                "ts_us": "<measured>",
                 "seq": 218,
                 "level": "info",
                 "layer": "host",
@@ -3197,7 +3197,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 21900,
               "event": {
-                "ts_us": 1209,
+                "ts_us": "<measured>",
                 "seq": 219,
                 "level": "info",
                 "layer": "host",
@@ -3211,7 +3211,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 22000,
               "event": {
-                "ts_us": 1210,
+                "ts_us": "<measured>",
                 "seq": 220,
                 "level": "info",
                 "layer": "host",
@@ -3225,7 +3225,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 22100,
               "event": {
-                "ts_us": 1211,
+                "ts_us": "<measured>",
                 "seq": 221,
                 "level": "info",
                 "layer": "host",
@@ -3239,7 +3239,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 22200,
               "event": {
-                "ts_us": 1212,
+                "ts_us": "<measured>",
                 "seq": 222,
                 "level": "info",
                 "layer": "host",
@@ -3253,7 +3253,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 22300,
               "event": {
-                "ts_us": 1213,
+                "ts_us": "<measured>",
                 "seq": 223,
                 "level": "info",
                 "layer": "host",
@@ -3267,7 +3267,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 22400,
               "event": {
-                "ts_us": 1214,
+                "ts_us": "<measured>",
                 "seq": 224,
                 "level": "info",
                 "layer": "host",
@@ -3281,7 +3281,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 22500,
               "event": {
-                "ts_us": 1215,
+                "ts_us": "<measured>",
                 "seq": 225,
                 "level": "info",
                 "layer": "host",
@@ -3295,7 +3295,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 22600,
               "event": {
-                "ts_us": 1216,
+                "ts_us": "<measured>",
                 "seq": 226,
                 "level": "info",
                 "layer": "host",
@@ -3309,7 +3309,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 22700,
               "event": {
-                "ts_us": 1217,
+                "ts_us": "<measured>",
                 "seq": 227,
                 "level": "info",
                 "layer": "host",
@@ -3323,7 +3323,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 22800,
               "event": {
-                "ts_us": 1218,
+                "ts_us": "<measured>",
                 "seq": 228,
                 "level": "info",
                 "layer": "host",
@@ -3337,7 +3337,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 22900,
               "event": {
-                "ts_us": 1219,
+                "ts_us": "<measured>",
                 "seq": 229,
                 "level": "info",
                 "layer": "host",
@@ -3351,7 +3351,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 23000,
               "event": {
-                "ts_us": 1220,
+                "ts_us": "<measured>",
                 "seq": 230,
                 "level": "info",
                 "layer": "host",
@@ -3365,7 +3365,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 23100,
               "event": {
-                "ts_us": 1221,
+                "ts_us": "<measured>",
                 "seq": 231,
                 "level": "info",
                 "layer": "host",
@@ -3379,7 +3379,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 23200,
               "event": {
-                "ts_us": 1222,
+                "ts_us": "<measured>",
                 "seq": 232,
                 "level": "info",
                 "layer": "host",
@@ -3393,7 +3393,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 23300,
               "event": {
-                "ts_us": 1223,
+                "ts_us": "<measured>",
                 "seq": 233,
                 "level": "info",
                 "layer": "host",
@@ -3407,7 +3407,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 23400,
               "event": {
-                "ts_us": 1224,
+                "ts_us": "<measured>",
                 "seq": 234,
                 "level": "info",
                 "layer": "host",
@@ -3421,7 +3421,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 23500,
               "event": {
-                "ts_us": 1225,
+                "ts_us": "<measured>",
                 "seq": 235,
                 "level": "info",
                 "layer": "host",
@@ -3435,7 +3435,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 23600,
               "event": {
-                "ts_us": 1226,
+                "ts_us": "<measured>",
                 "seq": 236,
                 "level": "info",
                 "layer": "host",
@@ -3449,7 +3449,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 23700,
               "event": {
-                "ts_us": 1227,
+                "ts_us": "<measured>",
                 "seq": 237,
                 "level": "info",
                 "layer": "host",
@@ -3463,7 +3463,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 23800,
               "event": {
-                "ts_us": 1228,
+                "ts_us": "<measured>",
                 "seq": 238,
                 "level": "info",
                 "layer": "host",
@@ -3477,7 +3477,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 23900,
               "event": {
-                "ts_us": 1229,
+                "ts_us": "<measured>",
                 "seq": 239,
                 "level": "info",
                 "layer": "host",
@@ -3491,7 +3491,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 24000,
               "event": {
-                "ts_us": 1230,
+                "ts_us": "<measured>",
                 "seq": 240,
                 "level": "info",
                 "layer": "host",
@@ -3505,7 +3505,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 24100,
               "event": {
-                "ts_us": 1231,
+                "ts_us": "<measured>",
                 "seq": 241,
                 "level": "info",
                 "layer": "host",
@@ -3519,7 +3519,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 24200,
               "event": {
-                "ts_us": 1232,
+                "ts_us": "<measured>",
                 "seq": 242,
                 "level": "info",
                 "layer": "host",
@@ -3533,7 +3533,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 24300,
               "event": {
-                "ts_us": 1233,
+                "ts_us": "<measured>",
                 "seq": 243,
                 "level": "info",
                 "layer": "host",
@@ -3547,7 +3547,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 24400,
               "event": {
-                "ts_us": 1234,
+                "ts_us": "<measured>",
                 "seq": 244,
                 "level": "info",
                 "layer": "host",
@@ -3561,7 +3561,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 24500,
               "event": {
-                "ts_us": 1235,
+                "ts_us": "<measured>",
                 "seq": 245,
                 "level": "info",
                 "layer": "host",
@@ -3575,7 +3575,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 24600,
               "event": {
-                "ts_us": 1236,
+                "ts_us": "<measured>",
                 "seq": 246,
                 "level": "info",
                 "layer": "host",
@@ -3589,7 +3589,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 24700,
               "event": {
-                "ts_us": 1237,
+                "ts_us": "<measured>",
                 "seq": 247,
                 "level": "info",
                 "layer": "host",
@@ -3603,7 +3603,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 24800,
               "event": {
-                "ts_us": 1238,
+                "ts_us": "<measured>",
                 "seq": 248,
                 "level": "info",
                 "layer": "host",
@@ -3617,7 +3617,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 24900,
               "event": {
-                "ts_us": 1239,
+                "ts_us": "<measured>",
                 "seq": 249,
                 "level": "info",
                 "layer": "host",
@@ -3631,7 +3631,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 25000,
               "event": {
-                "ts_us": 1240,
+                "ts_us": "<measured>",
                 "seq": 250,
                 "level": "info",
                 "layer": "host",
@@ -3645,7 +3645,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 25100,
               "event": {
-                "ts_us": 1241,
+                "ts_us": "<measured>",
                 "seq": 251,
                 "level": "info",
                 "layer": "host",
@@ -3659,7 +3659,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 25200,
               "event": {
-                "ts_us": 1242,
+                "ts_us": "<measured>",
                 "seq": 252,
                 "level": "info",
                 "layer": "host",
@@ -3673,7 +3673,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 25300,
               "event": {
-                "ts_us": 1243,
+                "ts_us": "<measured>",
                 "seq": 253,
                 "level": "info",
                 "layer": "host",
@@ -3687,7 +3687,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 25400,
               "event": {
-                "ts_us": 1244,
+                "ts_us": "<measured>",
                 "seq": 254,
                 "level": "info",
                 "layer": "host",
@@ -3701,7 +3701,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 25500,
               "event": {
-                "ts_us": 1245,
+                "ts_us": "<measured>",
                 "seq": 255,
                 "level": "info",
                 "layer": "host",
@@ -3715,7 +3715,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 25600,
               "event": {
-                "ts_us": 1246,
+                "ts_us": "<measured>",
                 "seq": 256,
                 "level": "info",
                 "layer": "host",
@@ -3729,7 +3729,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 25700,
               "event": {
-                "ts_us": 1247,
+                "ts_us": "<measured>",
                 "seq": 257,
                 "level": "info",
                 "layer": "host",
@@ -3743,7 +3743,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 25800,
               "event": {
-                "ts_us": 1248,
+                "ts_us": "<measured>",
                 "seq": 258,
                 "level": "info",
                 "layer": "host",
@@ -3757,7 +3757,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 25900,
               "event": {
-                "ts_us": 1249,
+                "ts_us": "<measured>",
                 "seq": 259,
                 "level": "info",
                 "layer": "host",
@@ -3771,7 +3771,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 26000,
               "event": {
-                "ts_us": 1250,
+                "ts_us": "<measured>",
                 "seq": 260,
                 "level": "info",
                 "layer": "host",
@@ -3785,7 +3785,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 26100,
               "event": {
-                "ts_us": 1251,
+                "ts_us": "<measured>",
                 "seq": 261,
                 "level": "info",
                 "layer": "host",
@@ -3799,7 +3799,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 26200,
               "event": {
-                "ts_us": 1252,
+                "ts_us": "<measured>",
                 "seq": 262,
                 "level": "info",
                 "layer": "host",
@@ -3813,7 +3813,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 26300,
               "event": {
-                "ts_us": 1253,
+                "ts_us": "<measured>",
                 "seq": 263,
                 "level": "info",
                 "layer": "host",
@@ -3827,7 +3827,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 26400,
               "event": {
-                "ts_us": 1254,
+                "ts_us": "<measured>",
                 "seq": 264,
                 "level": "info",
                 "layer": "host",
@@ -3841,7 +3841,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 26500,
               "event": {
-                "ts_us": 1255,
+                "ts_us": "<measured>",
                 "seq": 265,
                 "level": "info",
                 "layer": "host",
@@ -3855,7 +3855,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 26600,
               "event": {
-                "ts_us": 1256,
+                "ts_us": "<measured>",
                 "seq": 266,
                 "level": "info",
                 "layer": "host",
@@ -3869,7 +3869,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 26700,
               "event": {
-                "ts_us": 1257,
+                "ts_us": "<measured>",
                 "seq": 267,
                 "level": "info",
                 "layer": "host",
@@ -3883,7 +3883,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 26800,
               "event": {
-                "ts_us": 1258,
+                "ts_us": "<measured>",
                 "seq": 268,
                 "level": "info",
                 "layer": "host",
@@ -3897,7 +3897,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 26900,
               "event": {
-                "ts_us": 1259,
+                "ts_us": "<measured>",
                 "seq": 269,
                 "level": "info",
                 "layer": "host",
@@ -3911,7 +3911,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 27000,
               "event": {
-                "ts_us": 1260,
+                "ts_us": "<measured>",
                 "seq": 270,
                 "level": "info",
                 "layer": "host",
@@ -3925,7 +3925,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 27100,
               "event": {
-                "ts_us": 1261,
+                "ts_us": "<measured>",
                 "seq": 271,
                 "level": "info",
                 "layer": "host",
@@ -3939,7 +3939,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 27200,
               "event": {
-                "ts_us": 1262,
+                "ts_us": "<measured>",
                 "seq": 272,
                 "level": "info",
                 "layer": "host",
@@ -3953,7 +3953,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 27300,
               "event": {
-                "ts_us": 1263,
+                "ts_us": "<measured>",
                 "seq": 273,
                 "level": "info",
                 "layer": "host",
@@ -3967,7 +3967,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 27400,
               "event": {
-                "ts_us": 1264,
+                "ts_us": "<measured>",
                 "seq": 274,
                 "level": "info",
                 "layer": "host",
@@ -3981,7 +3981,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 27500,
               "event": {
-                "ts_us": 1265,
+                "ts_us": "<measured>",
                 "seq": 275,
                 "level": "info",
                 "layer": "host",
@@ -3995,7 +3995,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 27600,
               "event": {
-                "ts_us": 1266,
+                "ts_us": "<measured>",
                 "seq": 276,
                 "level": "info",
                 "layer": "host",
@@ -4009,7 +4009,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 27700,
               "event": {
-                "ts_us": 1267,
+                "ts_us": "<measured>",
                 "seq": 277,
                 "level": "info",
                 "layer": "host",
@@ -4023,7 +4023,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 27800,
               "event": {
-                "ts_us": 1268,
+                "ts_us": "<measured>",
                 "seq": 278,
                 "level": "info",
                 "layer": "host",
@@ -4037,7 +4037,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 27900,
               "event": {
-                "ts_us": 1269,
+                "ts_us": "<measured>",
                 "seq": 279,
                 "level": "info",
                 "layer": "host",
@@ -4051,7 +4051,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 28000,
               "event": {
-                "ts_us": 1270,
+                "ts_us": "<measured>",
                 "seq": 280,
                 "level": "info",
                 "layer": "host",
@@ -4065,7 +4065,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 28100,
               "event": {
-                "ts_us": 1271,
+                "ts_us": "<measured>",
                 "seq": 281,
                 "level": "info",
                 "layer": "host",
@@ -4079,7 +4079,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 28200,
               "event": {
-                "ts_us": 1272,
+                "ts_us": "<measured>",
                 "seq": 282,
                 "level": "info",
                 "layer": "host",
@@ -4093,7 +4093,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 28300,
               "event": {
-                "ts_us": 1273,
+                "ts_us": "<measured>",
                 "seq": 283,
                 "level": "info",
                 "layer": "host",
@@ -4107,7 +4107,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 28400,
               "event": {
-                "ts_us": 1274,
+                "ts_us": "<measured>",
                 "seq": 284,
                 "level": "info",
                 "layer": "host",
@@ -4121,7 +4121,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 28500,
               "event": {
-                "ts_us": 1275,
+                "ts_us": "<measured>",
                 "seq": 285,
                 "level": "info",
                 "layer": "host",
@@ -4135,7 +4135,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 28600,
               "event": {
-                "ts_us": 1276,
+                "ts_us": "<measured>",
                 "seq": 286,
                 "level": "info",
                 "layer": "host",
@@ -4149,7 +4149,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 28700,
               "event": {
-                "ts_us": 1277,
+                "ts_us": "<measured>",
                 "seq": 287,
                 "level": "info",
                 "layer": "host",
@@ -4163,7 +4163,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 28800,
               "event": {
-                "ts_us": 1278,
+                "ts_us": "<measured>",
                 "seq": 288,
                 "level": "info",
                 "layer": "host",
@@ -4177,7 +4177,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 28900,
               "event": {
-                "ts_us": 1279,
+                "ts_us": "<measured>",
                 "seq": 289,
                 "level": "info",
                 "layer": "host",
@@ -4191,7 +4191,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 29000,
               "event": {
-                "ts_us": 1280,
+                "ts_us": "<measured>",
                 "seq": 290,
                 "level": "info",
                 "layer": "host",
@@ -4205,7 +4205,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 29100,
               "event": {
-                "ts_us": 1281,
+                "ts_us": "<measured>",
                 "seq": 291,
                 "level": "info",
                 "layer": "host",
@@ -4219,7 +4219,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 29200,
               "event": {
-                "ts_us": 1282,
+                "ts_us": "<measured>",
                 "seq": 292,
                 "level": "info",
                 "layer": "host",
@@ -4233,7 +4233,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 29300,
               "event": {
-                "ts_us": 1283,
+                "ts_us": "<measured>",
                 "seq": 293,
                 "level": "info",
                 "layer": "host",
@@ -4247,7 +4247,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 29400,
               "event": {
-                "ts_us": 1284,
+                "ts_us": "<measured>",
                 "seq": 294,
                 "level": "info",
                 "layer": "host",
@@ -4261,7 +4261,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 29500,
               "event": {
-                "ts_us": 1285,
+                "ts_us": "<measured>",
                 "seq": 295,
                 "level": "info",
                 "layer": "host",
@@ -4275,7 +4275,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 29600,
               "event": {
-                "ts_us": 1286,
+                "ts_us": "<measured>",
                 "seq": 296,
                 "level": "info",
                 "layer": "host",
@@ -4289,7 +4289,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 29700,
               "event": {
-                "ts_us": 1287,
+                "ts_us": "<measured>",
                 "seq": 297,
                 "level": "info",
                 "layer": "host",
@@ -4303,7 +4303,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 29800,
               "event": {
-                "ts_us": 1288,
+                "ts_us": "<measured>",
                 "seq": 298,
                 "level": "info",
                 "layer": "host",
@@ -4317,7 +4317,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 29900,
               "event": {
-                "ts_us": 1289,
+                "ts_us": "<measured>",
                 "seq": 299,
                 "level": "info",
                 "layer": "host",
@@ -4331,7 +4331,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 30000,
               "event": {
-                "ts_us": 1290,
+                "ts_us": "<measured>",
                 "seq": 300,
                 "level": "info",
                 "layer": "host",
@@ -4345,7 +4345,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 30100,
               "event": {
-                "ts_us": 1291,
+                "ts_us": "<measured>",
                 "seq": 301,
                 "level": "info",
                 "layer": "host",
@@ -4359,7 +4359,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 30200,
               "event": {
-                "ts_us": 1292,
+                "ts_us": "<measured>",
                 "seq": 302,
                 "level": "info",
                 "layer": "host",
@@ -4373,7 +4373,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 30300,
               "event": {
-                "ts_us": 1293,
+                "ts_us": "<measured>",
                 "seq": 303,
                 "level": "info",
                 "layer": "host",
@@ -4387,7 +4387,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 30400,
               "event": {
-                "ts_us": 1294,
+                "ts_us": "<measured>",
                 "seq": 304,
                 "level": "info",
                 "layer": "host",
@@ -4401,7 +4401,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 30500,
               "event": {
-                "ts_us": 1295,
+                "ts_us": "<measured>",
                 "seq": 305,
                 "level": "info",
                 "layer": "host",
@@ -4415,7 +4415,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 30600,
               "event": {
-                "ts_us": 1296,
+                "ts_us": "<measured>",
                 "seq": 306,
                 "level": "info",
                 "layer": "host",
@@ -4429,7 +4429,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 30700,
               "event": {
-                "ts_us": 1297,
+                "ts_us": "<measured>",
                 "seq": 307,
                 "level": "info",
                 "layer": "host",
@@ -4443,7 +4443,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 30800,
               "event": {
-                "ts_us": 1298,
+                "ts_us": "<measured>",
                 "seq": 308,
                 "level": "info",
                 "layer": "host",
@@ -4457,7 +4457,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 30900,
               "event": {
-                "ts_us": 1299,
+                "ts_us": "<measured>",
                 "seq": 309,
                 "level": "info",
                 "layer": "host",
@@ -4471,7 +4471,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 31000,
               "event": {
-                "ts_us": 1300,
+                "ts_us": "<measured>",
                 "seq": 310,
                 "level": "info",
                 "layer": "host",
@@ -4485,7 +4485,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 31100,
               "event": {
-                "ts_us": 1301,
+                "ts_us": "<measured>",
                 "seq": 311,
                 "level": "info",
                 "layer": "host",
@@ -4499,7 +4499,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 31200,
               "event": {
-                "ts_us": 1302,
+                "ts_us": "<measured>",
                 "seq": 312,
                 "level": "info",
                 "layer": "host",
@@ -4513,7 +4513,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 31300,
               "event": {
-                "ts_us": 1303,
+                "ts_us": "<measured>",
                 "seq": 313,
                 "level": "info",
                 "layer": "host",
@@ -4527,7 +4527,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 31400,
               "event": {
-                "ts_us": 1304,
+                "ts_us": "<measured>",
                 "seq": 314,
                 "level": "info",
                 "layer": "host",
@@ -4541,7 +4541,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 31500,
               "event": {
-                "ts_us": 1305,
+                "ts_us": "<measured>",
                 "seq": 315,
                 "level": "info",
                 "layer": "host",
@@ -4555,7 +4555,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 31600,
               "event": {
-                "ts_us": 1306,
+                "ts_us": "<measured>",
                 "seq": 316,
                 "level": "info",
                 "layer": "host",
@@ -4569,7 +4569,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 31700,
               "event": {
-                "ts_us": 1307,
+                "ts_us": "<measured>",
                 "seq": 317,
                 "level": "info",
                 "layer": "host",
@@ -4583,7 +4583,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 31800,
               "event": {
-                "ts_us": 1308,
+                "ts_us": "<measured>",
                 "seq": 318,
                 "level": "info",
                 "layer": "host",
@@ -4597,7 +4597,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 31900,
               "event": {
-                "ts_us": 1309,
+                "ts_us": "<measured>",
                 "seq": 319,
                 "level": "info",
                 "layer": "host",
@@ -4611,7 +4611,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 32000,
               "event": {
-                "ts_us": 1310,
+                "ts_us": "<measured>",
                 "seq": 320,
                 "level": "info",
                 "layer": "host",
@@ -4625,7 +4625,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 32100,
               "event": {
-                "ts_us": 1311,
+                "ts_us": "<measured>",
                 "seq": 321,
                 "level": "info",
                 "layer": "host",
@@ -4639,7 +4639,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 32200,
               "event": {
-                "ts_us": 1312,
+                "ts_us": "<measured>",
                 "seq": 322,
                 "level": "info",
                 "layer": "host",
@@ -4653,7 +4653,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 32300,
               "event": {
-                "ts_us": 1313,
+                "ts_us": "<measured>",
                 "seq": 323,
                 "level": "info",
                 "layer": "host",
@@ -4667,7 +4667,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 32400,
               "event": {
-                "ts_us": 1314,
+                "ts_us": "<measured>",
                 "seq": 324,
                 "level": "info",
                 "layer": "host",
@@ -4681,7 +4681,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 32500,
               "event": {
-                "ts_us": 1315,
+                "ts_us": "<measured>",
                 "seq": 325,
                 "level": "info",
                 "layer": "host",
@@ -4695,7 +4695,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 32600,
               "event": {
-                "ts_us": 1316,
+                "ts_us": "<measured>",
                 "seq": 326,
                 "level": "info",
                 "layer": "host",
@@ -4709,7 +4709,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 32700,
               "event": {
-                "ts_us": 1317,
+                "ts_us": "<measured>",
                 "seq": 327,
                 "level": "info",
                 "layer": "host",
@@ -4723,7 +4723,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 32800,
               "event": {
-                "ts_us": 1318,
+                "ts_us": "<measured>",
                 "seq": 328,
                 "level": "info",
                 "layer": "host",
@@ -4737,7 +4737,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 32900,
               "event": {
-                "ts_us": 1319,
+                "ts_us": "<measured>",
                 "seq": 329,
                 "level": "info",
                 "layer": "host",
@@ -4751,7 +4751,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 33000,
               "event": {
-                "ts_us": 1320,
+                "ts_us": "<measured>",
                 "seq": 330,
                 "level": "info",
                 "layer": "host",
@@ -4765,7 +4765,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 33100,
               "event": {
-                "ts_us": 1321,
+                "ts_us": "<measured>",
                 "seq": 331,
                 "level": "info",
                 "layer": "host",
@@ -4779,7 +4779,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 33200,
               "event": {
-                "ts_us": 1322,
+                "ts_us": "<measured>",
                 "seq": 332,
                 "level": "info",
                 "layer": "host",
@@ -4793,7 +4793,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 33300,
               "event": {
-                "ts_us": 1323,
+                "ts_us": "<measured>",
                 "seq": 333,
                 "level": "info",
                 "layer": "host",
@@ -4807,7 +4807,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 33400,
               "event": {
-                "ts_us": 1324,
+                "ts_us": "<measured>",
                 "seq": 334,
                 "level": "info",
                 "layer": "host",
@@ -4821,7 +4821,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 33500,
               "event": {
-                "ts_us": 1325,
+                "ts_us": "<measured>",
                 "seq": 335,
                 "level": "info",
                 "layer": "host",
@@ -4835,7 +4835,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 33600,
               "event": {
-                "ts_us": 1326,
+                "ts_us": "<measured>",
                 "seq": 336,
                 "level": "info",
                 "layer": "host",
@@ -4849,7 +4849,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 33700,
               "event": {
-                "ts_us": 1327,
+                "ts_us": "<measured>",
                 "seq": 337,
                 "level": "info",
                 "layer": "host",
@@ -4863,7 +4863,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 33800,
               "event": {
-                "ts_us": 1328,
+                "ts_us": "<measured>",
                 "seq": 338,
                 "level": "info",
                 "layer": "host",
@@ -4877,7 +4877,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 33900,
               "event": {
-                "ts_us": 1329,
+                "ts_us": "<measured>",
                 "seq": 339,
                 "level": "info",
                 "layer": "host",
@@ -4891,7 +4891,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 34000,
               "event": {
-                "ts_us": 1330,
+                "ts_us": "<measured>",
                 "seq": 340,
                 "level": "info",
                 "layer": "host",
@@ -4905,7 +4905,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 34100,
               "event": {
-                "ts_us": 1331,
+                "ts_us": "<measured>",
                 "seq": 341,
                 "level": "info",
                 "layer": "host",
@@ -4919,7 +4919,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 34200,
               "event": {
-                "ts_us": 1332,
+                "ts_us": "<measured>",
                 "seq": 342,
                 "level": "info",
                 "layer": "host",
@@ -4933,7 +4933,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 34300,
               "event": {
-                "ts_us": 1333,
+                "ts_us": "<measured>",
                 "seq": 343,
                 "level": "info",
                 "layer": "host",
@@ -4947,7 +4947,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 34400,
               "event": {
-                "ts_us": 1334,
+                "ts_us": "<measured>",
                 "seq": 344,
                 "level": "info",
                 "layer": "host",
@@ -4961,7 +4961,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 34500,
               "event": {
-                "ts_us": 1335,
+                "ts_us": "<measured>",
                 "seq": 345,
                 "level": "info",
                 "layer": "host",
@@ -4975,7 +4975,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 34600,
               "event": {
-                "ts_us": 1336,
+                "ts_us": "<measured>",
                 "seq": 346,
                 "level": "info",
                 "layer": "host",
@@ -4989,7 +4989,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 34700,
               "event": {
-                "ts_us": 1337,
+                "ts_us": "<measured>",
                 "seq": 347,
                 "level": "info",
                 "layer": "host",
@@ -5003,7 +5003,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 34800,
               "event": {
-                "ts_us": 1338,
+                "ts_us": "<measured>",
                 "seq": 348,
                 "level": "info",
                 "layer": "host",
@@ -5017,7 +5017,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 34900,
               "event": {
-                "ts_us": 1339,
+                "ts_us": "<measured>",
                 "seq": 349,
                 "level": "info",
                 "layer": "host",
@@ -5031,7 +5031,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 35000,
               "event": {
-                "ts_us": 1340,
+                "ts_us": "<measured>",
                 "seq": 350,
                 "level": "info",
                 "layer": "host",
@@ -5045,7 +5045,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 35100,
               "event": {
-                "ts_us": 1341,
+                "ts_us": "<measured>",
                 "seq": 351,
                 "level": "info",
                 "layer": "host",
@@ -5059,7 +5059,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 35200,
               "event": {
-                "ts_us": 1342,
+                "ts_us": "<measured>",
                 "seq": 352,
                 "level": "info",
                 "layer": "host",
@@ -5073,7 +5073,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 35300,
               "event": {
-                "ts_us": 1343,
+                "ts_us": "<measured>",
                 "seq": 353,
                 "level": "info",
                 "layer": "host",
@@ -5087,7 +5087,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 35400,
               "event": {
-                "ts_us": 1344,
+                "ts_us": "<measured>",
                 "seq": 354,
                 "level": "info",
                 "layer": "host",
@@ -5101,7 +5101,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 35500,
               "event": {
-                "ts_us": 1345,
+                "ts_us": "<measured>",
                 "seq": 355,
                 "level": "info",
                 "layer": "host",
@@ -5115,7 +5115,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 35600,
               "event": {
-                "ts_us": 1346,
+                "ts_us": "<measured>",
                 "seq": 356,
                 "level": "info",
                 "layer": "host",
@@ -5129,7 +5129,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 35700,
               "event": {
-                "ts_us": 1347,
+                "ts_us": "<measured>",
                 "seq": 357,
                 "level": "info",
                 "layer": "host",
@@ -5143,7 +5143,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 35800,
               "event": {
-                "ts_us": 1348,
+                "ts_us": "<measured>",
                 "seq": 358,
                 "level": "info",
                 "layer": "host",
@@ -5157,7 +5157,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 35900,
               "event": {
-                "ts_us": 1349,
+                "ts_us": "<measured>",
                 "seq": 359,
                 "level": "info",
                 "layer": "host",
@@ -5171,7 +5171,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 36000,
               "event": {
-                "ts_us": 1350,
+                "ts_us": "<measured>",
                 "seq": 360,
                 "level": "info",
                 "layer": "host",
@@ -5185,7 +5185,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 36100,
               "event": {
-                "ts_us": 1351,
+                "ts_us": "<measured>",
                 "seq": 361,
                 "level": "info",
                 "layer": "host",
@@ -5199,7 +5199,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 36200,
               "event": {
-                "ts_us": 1352,
+                "ts_us": "<measured>",
                 "seq": 362,
                 "level": "info",
                 "layer": "host",
@@ -5213,7 +5213,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 36300,
               "event": {
-                "ts_us": 1353,
+                "ts_us": "<measured>",
                 "seq": 363,
                 "level": "info",
                 "layer": "host",
@@ -5227,7 +5227,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 36400,
               "event": {
-                "ts_us": 1354,
+                "ts_us": "<measured>",
                 "seq": 364,
                 "level": "info",
                 "layer": "host",
@@ -5241,7 +5241,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 36500,
               "event": {
-                "ts_us": 1355,
+                "ts_us": "<measured>",
                 "seq": 365,
                 "level": "info",
                 "layer": "host",
@@ -5255,7 +5255,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 36600,
               "event": {
-                "ts_us": 1356,
+                "ts_us": "<measured>",
                 "seq": 366,
                 "level": "info",
                 "layer": "host",
@@ -5269,7 +5269,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 36700,
               "event": {
-                "ts_us": 1357,
+                "ts_us": "<measured>",
                 "seq": 367,
                 "level": "info",
                 "layer": "host",
@@ -5283,7 +5283,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 36800,
               "event": {
-                "ts_us": 1358,
+                "ts_us": "<measured>",
                 "seq": 368,
                 "level": "info",
                 "layer": "host",
@@ -5297,7 +5297,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 36900,
               "event": {
-                "ts_us": 1359,
+                "ts_us": "<measured>",
                 "seq": 369,
                 "level": "info",
                 "layer": "host",
@@ -5311,7 +5311,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 37000,
               "event": {
-                "ts_us": 1360,
+                "ts_us": "<measured>",
                 "seq": 370,
                 "level": "info",
                 "layer": "host",
@@ -5325,7 +5325,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 37100,
               "event": {
-                "ts_us": 1361,
+                "ts_us": "<measured>",
                 "seq": 371,
                 "level": "info",
                 "layer": "host",
@@ -5339,7 +5339,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 37200,
               "event": {
-                "ts_us": 1362,
+                "ts_us": "<measured>",
                 "seq": 372,
                 "level": "info",
                 "layer": "host",
@@ -5353,7 +5353,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 37300,
               "event": {
-                "ts_us": 1363,
+                "ts_us": "<measured>",
                 "seq": 373,
                 "level": "info",
                 "layer": "host",
@@ -5367,7 +5367,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 37400,
               "event": {
-                "ts_us": 1364,
+                "ts_us": "<measured>",
                 "seq": 374,
                 "level": "info",
                 "layer": "host",
@@ -5381,7 +5381,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 37500,
               "event": {
-                "ts_us": 1365,
+                "ts_us": "<measured>",
                 "seq": 375,
                 "level": "info",
                 "layer": "host",
@@ -5395,7 +5395,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 37600,
               "event": {
-                "ts_us": 1366,
+                "ts_us": "<measured>",
                 "seq": 376,
                 "level": "info",
                 "layer": "host",
@@ -5409,7 +5409,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 37700,
               "event": {
-                "ts_us": 1367,
+                "ts_us": "<measured>",
                 "seq": 377,
                 "level": "info",
                 "layer": "host",
@@ -5423,7 +5423,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 37800,
               "event": {
-                "ts_us": 1368,
+                "ts_us": "<measured>",
                 "seq": 378,
                 "level": "info",
                 "layer": "host",
@@ -5437,7 +5437,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 37900,
               "event": {
-                "ts_us": 1369,
+                "ts_us": "<measured>",
                 "seq": 379,
                 "level": "info",
                 "layer": "host",
@@ -5451,7 +5451,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 38000,
               "event": {
-                "ts_us": 1370,
+                "ts_us": "<measured>",
                 "seq": 380,
                 "level": "info",
                 "layer": "host",
@@ -5465,7 +5465,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 38100,
               "event": {
-                "ts_us": 1371,
+                "ts_us": "<measured>",
                 "seq": 381,
                 "level": "info",
                 "layer": "host",
@@ -5479,7 +5479,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 38200,
               "event": {
-                "ts_us": 1372,
+                "ts_us": "<measured>",
                 "seq": 382,
                 "level": "info",
                 "layer": "host",
@@ -5493,7 +5493,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 38300,
               "event": {
-                "ts_us": 1373,
+                "ts_us": "<measured>",
                 "seq": 383,
                 "level": "info",
                 "layer": "host",
@@ -5507,7 +5507,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 38400,
               "event": {
-                "ts_us": 1374,
+                "ts_us": "<measured>",
                 "seq": 384,
                 "level": "info",
                 "layer": "host",
@@ -5521,7 +5521,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 38500,
               "event": {
-                "ts_us": 1375,
+                "ts_us": "<measured>",
                 "seq": 385,
                 "level": "info",
                 "layer": "host",
@@ -5535,7 +5535,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 38600,
               "event": {
-                "ts_us": 1376,
+                "ts_us": "<measured>",
                 "seq": 386,
                 "level": "info",
                 "layer": "host",
@@ -5549,7 +5549,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 38700,
               "event": {
-                "ts_us": 1377,
+                "ts_us": "<measured>",
                 "seq": 387,
                 "level": "info",
                 "layer": "host",
@@ -5563,7 +5563,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 38800,
               "event": {
-                "ts_us": 1378,
+                "ts_us": "<measured>",
                 "seq": 388,
                 "level": "info",
                 "layer": "host",
@@ -5577,7 +5577,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 38900,
               "event": {
-                "ts_us": 1379,
+                "ts_us": "<measured>",
                 "seq": 389,
                 "level": "info",
                 "layer": "host",
@@ -5591,7 +5591,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 39000,
               "event": {
-                "ts_us": 1380,
+                "ts_us": "<measured>",
                 "seq": 390,
                 "level": "info",
                 "layer": "host",
@@ -5605,7 +5605,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 39100,
               "event": {
-                "ts_us": 1381,
+                "ts_us": "<measured>",
                 "seq": 391,
                 "level": "info",
                 "layer": "host",
@@ -5619,7 +5619,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 39200,
               "event": {
-                "ts_us": 1382,
+                "ts_us": "<measured>",
                 "seq": 392,
                 "level": "info",
                 "layer": "host",
@@ -5633,7 +5633,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 39300,
               "event": {
-                "ts_us": 1383,
+                "ts_us": "<measured>",
                 "seq": 393,
                 "level": "info",
                 "layer": "host",
@@ -5647,7 +5647,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 39400,
               "event": {
-                "ts_us": 1384,
+                "ts_us": "<measured>",
                 "seq": 394,
                 "level": "info",
                 "layer": "host",
@@ -5661,7 +5661,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 39500,
               "event": {
-                "ts_us": 1385,
+                "ts_us": "<measured>",
                 "seq": 395,
                 "level": "info",
                 "layer": "host",
@@ -5675,7 +5675,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 39600,
               "event": {
-                "ts_us": 1386,
+                "ts_us": "<measured>",
                 "seq": 396,
                 "level": "info",
                 "layer": "host",
@@ -5689,7 +5689,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 39700,
               "event": {
-                "ts_us": 1387,
+                "ts_us": "<measured>",
                 "seq": 397,
                 "level": "info",
                 "layer": "host",
@@ -5703,7 +5703,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 39800,
               "event": {
-                "ts_us": 1388,
+                "ts_us": "<measured>",
                 "seq": 398,
                 "level": "info",
                 "layer": "host",
@@ -5717,7 +5717,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 39900,
               "event": {
-                "ts_us": 1389,
+                "ts_us": "<measured>",
                 "seq": 399,
                 "level": "info",
                 "layer": "host",
@@ -5731,7 +5731,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 40000,
               "event": {
-                "ts_us": 1390,
+                "ts_us": "<measured>",
                 "seq": 400,
                 "level": "info",
                 "layer": "host",
@@ -5745,7 +5745,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 40100,
               "event": {
-                "ts_us": 1391,
+                "ts_us": "<measured>",
                 "seq": 401,
                 "level": "info",
                 "layer": "host",
@@ -5759,7 +5759,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 40200,
               "event": {
-                "ts_us": 1392,
+                "ts_us": "<measured>",
                 "seq": 402,
                 "level": "info",
                 "layer": "host",
@@ -5773,7 +5773,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 40300,
               "event": {
-                "ts_us": 1393,
+                "ts_us": "<measured>",
                 "seq": 403,
                 "level": "info",
                 "layer": "host",
@@ -5787,7 +5787,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 40400,
               "event": {
-                "ts_us": 1394,
+                "ts_us": "<measured>",
                 "seq": 404,
                 "level": "info",
                 "layer": "host",
@@ -5801,7 +5801,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 40500,
               "event": {
-                "ts_us": 1395,
+                "ts_us": "<measured>",
                 "seq": 405,
                 "level": "info",
                 "layer": "host",
@@ -5815,7 +5815,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 40600,
               "event": {
-                "ts_us": 1396,
+                "ts_us": "<measured>",
                 "seq": 406,
                 "level": "info",
                 "layer": "host",
@@ -5829,7 +5829,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 40700,
               "event": {
-                "ts_us": 1397,
+                "ts_us": "<measured>",
                 "seq": 407,
                 "level": "info",
                 "layer": "host",
@@ -5843,7 +5843,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 40800,
               "event": {
-                "ts_us": 1398,
+                "ts_us": "<measured>",
                 "seq": 408,
                 "level": "info",
                 "layer": "host",
@@ -5857,7 +5857,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 40900,
               "event": {
-                "ts_us": 1399,
+                "ts_us": "<measured>",
                 "seq": 409,
                 "level": "info",
                 "layer": "host",
@@ -5871,7 +5871,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 41000,
               "event": {
-                "ts_us": 1400,
+                "ts_us": "<measured>",
                 "seq": 410,
                 "level": "info",
                 "layer": "host",
@@ -5885,7 +5885,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 41100,
               "event": {
-                "ts_us": 1401,
+                "ts_us": "<measured>",
                 "seq": 411,
                 "level": "info",
                 "layer": "host",
@@ -5899,7 +5899,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 41200,
               "event": {
-                "ts_us": 1402,
+                "ts_us": "<measured>",
                 "seq": 412,
                 "level": "info",
                 "layer": "host",
@@ -5913,7 +5913,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 41300,
               "event": {
-                "ts_us": 1403,
+                "ts_us": "<measured>",
                 "seq": 413,
                 "level": "info",
                 "layer": "host",
@@ -5927,7 +5927,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 41400,
               "event": {
-                "ts_us": 1404,
+                "ts_us": "<measured>",
                 "seq": 414,
                 "level": "info",
                 "layer": "host",
@@ -5941,7 +5941,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 41500,
               "event": {
-                "ts_us": 1405,
+                "ts_us": "<measured>",
                 "seq": 415,
                 "level": "info",
                 "layer": "host",
@@ -5955,7 +5955,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 41600,
               "event": {
-                "ts_us": 1406,
+                "ts_us": "<measured>",
                 "seq": 416,
                 "level": "info",
                 "layer": "host",
@@ -5969,7 +5969,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 41700,
               "event": {
-                "ts_us": 1407,
+                "ts_us": "<measured>",
                 "seq": 417,
                 "level": "info",
                 "layer": "host",
@@ -5983,7 +5983,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 41800,
               "event": {
-                "ts_us": 1408,
+                "ts_us": "<measured>",
                 "seq": 418,
                 "level": "info",
                 "layer": "host",
@@ -5997,7 +5997,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 41900,
               "event": {
-                "ts_us": 1409,
+                "ts_us": "<measured>",
                 "seq": 419,
                 "level": "info",
                 "layer": "host",
@@ -6011,7 +6011,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 42000,
               "event": {
-                "ts_us": 1410,
+                "ts_us": "<measured>",
                 "seq": 420,
                 "level": "info",
                 "layer": "host",
@@ -6025,7 +6025,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 42100,
               "event": {
-                "ts_us": 1411,
+                "ts_us": "<measured>",
                 "seq": 421,
                 "level": "info",
                 "layer": "host",
@@ -6039,7 +6039,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 42200,
               "event": {
-                "ts_us": 1412,
+                "ts_us": "<measured>",
                 "seq": 422,
                 "level": "info",
                 "layer": "host",
@@ -6053,7 +6053,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 42300,
               "event": {
-                "ts_us": 1413,
+                "ts_us": "<measured>",
                 "seq": 423,
                 "level": "info",
                 "layer": "host",
@@ -6067,7 +6067,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 42400,
               "event": {
-                "ts_us": 1414,
+                "ts_us": "<measured>",
                 "seq": 424,
                 "level": "info",
                 "layer": "host",
@@ -6081,7 +6081,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 42500,
               "event": {
-                "ts_us": 1415,
+                "ts_us": "<measured>",
                 "seq": 425,
                 "level": "info",
                 "layer": "host",
@@ -6095,7 +6095,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 42600,
               "event": {
-                "ts_us": 1416,
+                "ts_us": "<measured>",
                 "seq": 426,
                 "level": "info",
                 "layer": "host",
@@ -6109,7 +6109,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 42700,
               "event": {
-                "ts_us": 1417,
+                "ts_us": "<measured>",
                 "seq": 427,
                 "level": "info",
                 "layer": "host",
@@ -6123,7 +6123,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 42800,
               "event": {
-                "ts_us": 1418,
+                "ts_us": "<measured>",
                 "seq": 428,
                 "level": "info",
                 "layer": "host",
@@ -6137,7 +6137,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 42900,
               "event": {
-                "ts_us": 1419,
+                "ts_us": "<measured>",
                 "seq": 429,
                 "level": "info",
                 "layer": "host",
@@ -6151,7 +6151,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 43000,
               "event": {
-                "ts_us": 1420,
+                "ts_us": "<measured>",
                 "seq": 430,
                 "level": "info",
                 "layer": "host",
@@ -6165,7 +6165,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 43100,
               "event": {
-                "ts_us": 1421,
+                "ts_us": "<measured>",
                 "seq": 431,
                 "level": "info",
                 "layer": "host",
@@ -6179,7 +6179,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 43200,
               "event": {
-                "ts_us": 1422,
+                "ts_us": "<measured>",
                 "seq": 432,
                 "level": "info",
                 "layer": "host",
@@ -6193,7 +6193,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 43300,
               "event": {
-                "ts_us": 1423,
+                "ts_us": "<measured>",
                 "seq": 433,
                 "level": "info",
                 "layer": "host",
@@ -6207,7 +6207,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 43400,
               "event": {
-                "ts_us": 1424,
+                "ts_us": "<measured>",
                 "seq": 434,
                 "level": "info",
                 "layer": "host",
@@ -6221,7 +6221,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 43500,
               "event": {
-                "ts_us": 1425,
+                "ts_us": "<measured>",
                 "seq": 435,
                 "level": "info",
                 "layer": "host",
@@ -6235,7 +6235,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 43600,
               "event": {
-                "ts_us": 1426,
+                "ts_us": "<measured>",
                 "seq": 436,
                 "level": "info",
                 "layer": "host",
@@ -6249,7 +6249,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 43700,
               "event": {
-                "ts_us": 1427,
+                "ts_us": "<measured>",
                 "seq": 437,
                 "level": "info",
                 "layer": "host",
@@ -6263,7 +6263,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 43800,
               "event": {
-                "ts_us": 1428,
+                "ts_us": "<measured>",
                 "seq": 438,
                 "level": "info",
                 "layer": "host",
@@ -6277,7 +6277,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 43900,
               "event": {
-                "ts_us": 1429,
+                "ts_us": "<measured>",
                 "seq": 439,
                 "level": "info",
                 "layer": "host",
@@ -6291,7 +6291,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 44000,
               "event": {
-                "ts_us": 1430,
+                "ts_us": "<measured>",
                 "seq": 440,
                 "level": "info",
                 "layer": "host",
@@ -6305,7 +6305,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 44100,
               "event": {
-                "ts_us": 1431,
+                "ts_us": "<measured>",
                 "seq": 441,
                 "level": "info",
                 "layer": "host",
@@ -6319,7 +6319,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 44200,
               "event": {
-                "ts_us": 1432,
+                "ts_us": "<measured>",
                 "seq": 442,
                 "level": "info",
                 "layer": "host",
@@ -6333,7 +6333,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 44300,
               "event": {
-                "ts_us": 1433,
+                "ts_us": "<measured>",
                 "seq": 443,
                 "level": "info",
                 "layer": "host",
@@ -6347,7 +6347,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 44400,
               "event": {
-                "ts_us": 1434,
+                "ts_us": "<measured>",
                 "seq": 444,
                 "level": "info",
                 "layer": "host",
@@ -6361,7 +6361,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 44500,
               "event": {
-                "ts_us": 1435,
+                "ts_us": "<measured>",
                 "seq": 445,
                 "level": "info",
                 "layer": "host",
@@ -6375,7 +6375,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 44600,
               "event": {
-                "ts_us": 1436,
+                "ts_us": "<measured>",
                 "seq": 446,
                 "level": "info",
                 "layer": "host",
@@ -6389,7 +6389,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 44700,
               "event": {
-                "ts_us": 1437,
+                "ts_us": "<measured>",
                 "seq": 447,
                 "level": "info",
                 "layer": "host",
@@ -6403,7 +6403,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 44800,
               "event": {
-                "ts_us": 1438,
+                "ts_us": "<measured>",
                 "seq": 448,
                 "level": "info",
                 "layer": "host",
@@ -6417,7 +6417,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 44900,
               "event": {
-                "ts_us": 1439,
+                "ts_us": "<measured>",
                 "seq": 449,
                 "level": "info",
                 "layer": "host",
@@ -6431,7 +6431,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 45000,
               "event": {
-                "ts_us": 1440,
+                "ts_us": "<measured>",
                 "seq": 450,
                 "level": "info",
                 "layer": "host",
@@ -6445,7 +6445,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 45100,
               "event": {
-                "ts_us": 1441,
+                "ts_us": "<measured>",
                 "seq": 451,
                 "level": "info",
                 "layer": "host",
@@ -6459,7 +6459,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 45200,
               "event": {
-                "ts_us": 1442,
+                "ts_us": "<measured>",
                 "seq": 452,
                 "level": "info",
                 "layer": "host",
@@ -6473,7 +6473,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 45300,
               "event": {
-                "ts_us": 1443,
+                "ts_us": "<measured>",
                 "seq": 453,
                 "level": "info",
                 "layer": "host",
@@ -6487,7 +6487,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 45400,
               "event": {
-                "ts_us": 1444,
+                "ts_us": "<measured>",
                 "seq": 454,
                 "level": "info",
                 "layer": "host",
@@ -6501,7 +6501,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 45500,
               "event": {
-                "ts_us": 1445,
+                "ts_us": "<measured>",
                 "seq": 455,
                 "level": "info",
                 "layer": "host",
@@ -6515,7 +6515,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 45600,
               "event": {
-                "ts_us": 1446,
+                "ts_us": "<measured>",
                 "seq": 456,
                 "level": "info",
                 "layer": "host",
@@ -6529,7 +6529,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 45700,
               "event": {
-                "ts_us": 1447,
+                "ts_us": "<measured>",
                 "seq": 457,
                 "level": "info",
                 "layer": "host",
@@ -6543,7 +6543,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 45800,
               "event": {
-                "ts_us": 1448,
+                "ts_us": "<measured>",
                 "seq": 458,
                 "level": "info",
                 "layer": "host",
@@ -6557,7 +6557,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 45900,
               "event": {
-                "ts_us": 1449,
+                "ts_us": "<measured>",
                 "seq": 459,
                 "level": "info",
                 "layer": "host",
@@ -6571,7 +6571,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 46000,
               "event": {
-                "ts_us": 1450,
+                "ts_us": "<measured>",
                 "seq": 460,
                 "level": "info",
                 "layer": "host",
@@ -6585,7 +6585,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 46100,
               "event": {
-                "ts_us": 1451,
+                "ts_us": "<measured>",
                 "seq": 461,
                 "level": "info",
                 "layer": "host",
@@ -6599,7 +6599,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 46200,
               "event": {
-                "ts_us": 1452,
+                "ts_us": "<measured>",
                 "seq": 462,
                 "level": "info",
                 "layer": "host",
@@ -6613,7 +6613,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 46300,
               "event": {
-                "ts_us": 1453,
+                "ts_us": "<measured>",
                 "seq": 463,
                 "level": "info",
                 "layer": "host",
@@ -6627,7 +6627,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 46400,
               "event": {
-                "ts_us": 1454,
+                "ts_us": "<measured>",
                 "seq": 464,
                 "level": "info",
                 "layer": "host",
@@ -6641,7 +6641,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 46500,
               "event": {
-                "ts_us": 1455,
+                "ts_us": "<measured>",
                 "seq": 465,
                 "level": "info",
                 "layer": "host",
@@ -6655,7 +6655,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 46600,
               "event": {
-                "ts_us": 1456,
+                "ts_us": "<measured>",
                 "seq": 466,
                 "level": "info",
                 "layer": "host",
@@ -6669,7 +6669,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 46700,
               "event": {
-                "ts_us": 1457,
+                "ts_us": "<measured>",
                 "seq": 467,
                 "level": "info",
                 "layer": "host",
@@ -6683,7 +6683,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 46800,
               "event": {
-                "ts_us": 1458,
+                "ts_us": "<measured>",
                 "seq": 468,
                 "level": "info",
                 "layer": "host",
@@ -6697,7 +6697,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 46900,
               "event": {
-                "ts_us": 1459,
+                "ts_us": "<measured>",
                 "seq": 469,
                 "level": "info",
                 "layer": "host",
@@ -6711,7 +6711,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 47000,
               "event": {
-                "ts_us": 1460,
+                "ts_us": "<measured>",
                 "seq": 470,
                 "level": "info",
                 "layer": "host",
@@ -6725,7 +6725,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 47100,
               "event": {
-                "ts_us": 1461,
+                "ts_us": "<measured>",
                 "seq": 471,
                 "level": "info",
                 "layer": "host",
@@ -6739,7 +6739,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 47200,
               "event": {
-                "ts_us": 1462,
+                "ts_us": "<measured>",
                 "seq": 472,
                 "level": "info",
                 "layer": "host",
@@ -6753,7 +6753,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 47300,
               "event": {
-                "ts_us": 1463,
+                "ts_us": "<measured>",
                 "seq": 473,
                 "level": "info",
                 "layer": "host",
@@ -6767,7 +6767,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 47400,
               "event": {
-                "ts_us": 1464,
+                "ts_us": "<measured>",
                 "seq": 474,
                 "level": "info",
                 "layer": "host",
@@ -6781,7 +6781,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 47500,
               "event": {
-                "ts_us": 1465,
+                "ts_us": "<measured>",
                 "seq": 475,
                 "level": "info",
                 "layer": "host",
@@ -6795,7 +6795,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 47600,
               "event": {
-                "ts_us": 1466,
+                "ts_us": "<measured>",
                 "seq": 476,
                 "level": "info",
                 "layer": "host",
@@ -6809,7 +6809,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 47700,
               "event": {
-                "ts_us": 1467,
+                "ts_us": "<measured>",
                 "seq": 477,
                 "level": "info",
                 "layer": "host",
@@ -6823,7 +6823,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 47800,
               "event": {
-                "ts_us": 1468,
+                "ts_us": "<measured>",
                 "seq": 478,
                 "level": "info",
                 "layer": "host",
@@ -6837,7 +6837,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 47900,
               "event": {
-                "ts_us": 1469,
+                "ts_us": "<measured>",
                 "seq": 479,
                 "level": "info",
                 "layer": "host",
@@ -6851,7 +6851,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 48000,
               "event": {
-                "ts_us": 1470,
+                "ts_us": "<measured>",
                 "seq": 480,
                 "level": "info",
                 "layer": "host",
@@ -6865,7 +6865,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 48100,
               "event": {
-                "ts_us": 1471,
+                "ts_us": "<measured>",
                 "seq": 481,
                 "level": "info",
                 "layer": "host",
@@ -6879,7 +6879,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 48200,
               "event": {
-                "ts_us": 1472,
+                "ts_us": "<measured>",
                 "seq": 482,
                 "level": "info",
                 "layer": "host",
@@ -6893,7 +6893,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 48300,
               "event": {
-                "ts_us": 1473,
+                "ts_us": "<measured>",
                 "seq": 483,
                 "level": "info",
                 "layer": "host",
@@ -6907,7 +6907,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 48400,
               "event": {
-                "ts_us": 1474,
+                "ts_us": "<measured>",
                 "seq": 484,
                 "level": "info",
                 "layer": "host",
@@ -6921,7 +6921,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 48500,
               "event": {
-                "ts_us": 1475,
+                "ts_us": "<measured>",
                 "seq": 485,
                 "level": "info",
                 "layer": "host",
@@ -6935,7 +6935,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 48600,
               "event": {
-                "ts_us": 1476,
+                "ts_us": "<measured>",
                 "seq": 486,
                 "level": "info",
                 "layer": "host",
@@ -6949,7 +6949,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 48700,
               "event": {
-                "ts_us": 1477,
+                "ts_us": "<measured>",
                 "seq": 487,
                 "level": "info",
                 "layer": "host",
@@ -6963,7 +6963,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 48800,
               "event": {
-                "ts_us": 1478,
+                "ts_us": "<measured>",
                 "seq": 488,
                 "level": "info",
                 "layer": "host",
@@ -6977,7 +6977,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 48900,
               "event": {
-                "ts_us": 1479,
+                "ts_us": "<measured>",
                 "seq": 489,
                 "level": "info",
                 "layer": "host",
@@ -6991,7 +6991,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 49000,
               "event": {
-                "ts_us": 1480,
+                "ts_us": "<measured>",
                 "seq": 490,
                 "level": "info",
                 "layer": "host",
@@ -7005,7 +7005,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 49100,
               "event": {
-                "ts_us": 1481,
+                "ts_us": "<measured>",
                 "seq": 491,
                 "level": "info",
                 "layer": "host",
@@ -7019,7 +7019,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 49200,
               "event": {
-                "ts_us": 1482,
+                "ts_us": "<measured>",
                 "seq": 492,
                 "level": "info",
                 "layer": "host",
@@ -7033,7 +7033,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 49300,
               "event": {
-                "ts_us": 1483,
+                "ts_us": "<measured>",
                 "seq": 493,
                 "level": "info",
                 "layer": "host",
@@ -7047,7 +7047,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 49400,
               "event": {
-                "ts_us": 1484,
+                "ts_us": "<measured>",
                 "seq": 494,
                 "level": "info",
                 "layer": "host",
@@ -7061,7 +7061,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 49500,
               "event": {
-                "ts_us": 1485,
+                "ts_us": "<measured>",
                 "seq": 495,
                 "level": "info",
                 "layer": "host",
@@ -7075,7 +7075,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 49600,
               "event": {
-                "ts_us": 1486,
+                "ts_us": "<measured>",
                 "seq": 496,
                 "level": "info",
                 "layer": "host",
@@ -7089,7 +7089,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 49700,
               "event": {
-                "ts_us": 1487,
+                "ts_us": "<measured>",
                 "seq": 497,
                 "level": "info",
                 "layer": "host",
@@ -7103,7 +7103,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 49800,
               "event": {
-                "ts_us": 1488,
+                "ts_us": "<measured>",
                 "seq": 498,
                 "level": "info",
                 "layer": "host",
@@ -7117,7 +7117,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 49900,
               "event": {
-                "ts_us": 1489,
+                "ts_us": "<measured>",
                 "seq": 499,
                 "level": "info",
                 "layer": "host",
@@ -7131,7 +7131,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 50000,
               "event": {
-                "ts_us": 1490,
+                "ts_us": "<measured>",
                 "seq": 500,
                 "level": "info",
                 "layer": "host",
@@ -7145,7 +7145,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 50100,
               "event": {
-                "ts_us": 1491,
+                "ts_us": "<measured>",
                 "seq": 501,
                 "level": "info",
                 "layer": "host",
@@ -7159,7 +7159,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 50200,
               "event": {
-                "ts_us": 1492,
+                "ts_us": "<measured>",
                 "seq": 502,
                 "level": "info",
                 "layer": "host",
@@ -7173,7 +7173,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 50300,
               "event": {
-                "ts_us": 1493,
+                "ts_us": "<measured>",
                 "seq": 503,
                 "level": "info",
                 "layer": "host",
@@ -7187,7 +7187,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 50400,
               "event": {
-                "ts_us": 1494,
+                "ts_us": "<measured>",
                 "seq": 504,
                 "level": "info",
                 "layer": "host",
@@ -7201,7 +7201,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 50500,
               "event": {
-                "ts_us": 1495,
+                "ts_us": "<measured>",
                 "seq": 505,
                 "level": "info",
                 "layer": "host",
@@ -7215,7 +7215,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 50600,
               "event": {
-                "ts_us": 1496,
+                "ts_us": "<measured>",
                 "seq": 506,
                 "level": "info",
                 "layer": "host",
@@ -7229,7 +7229,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 50700,
               "event": {
-                "ts_us": 1497,
+                "ts_us": "<measured>",
                 "seq": 507,
                 "level": "info",
                 "layer": "host",
@@ -7243,7 +7243,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 50800,
               "event": {
-                "ts_us": 1498,
+                "ts_us": "<measured>",
                 "seq": 508,
                 "level": "info",
                 "layer": "host",
@@ -7257,7 +7257,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 50900,
               "event": {
-                "ts_us": 1499,
+                "ts_us": "<measured>",
                 "seq": 509,
                 "level": "info",
                 "layer": "host",
@@ -7267,7 +7267,7 @@
             }
           ],
           "next": {
-            "ts_us": 1499,
+            "ts_us": "<measured>",
             "role": "host",
             "boot": "a",
             "seq": 509
@@ -7314,7 +7314,7 @@
             "host-a": 3
           },
           "after": {
-            "ts_us": 1499,
+            "ts_us": "<measured>",
             "role": "host",
             "boot": "a",
             "seq": 509
@@ -7332,7 +7332,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 51000,
               "event": {
-                "ts_us": 1500,
+                "ts_us": "<measured>",
                 "seq": 510,
                 "level": "info",
                 "layer": "host",
@@ -7346,7 +7346,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 51100,
               "event": {
-                "ts_us": 1501,
+                "ts_us": "<measured>",
                 "seq": 511,
                 "level": "info",
                 "layer": "host",
@@ -7360,7 +7360,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 51200,
               "event": {
-                "ts_us": 1502,
+                "ts_us": "<measured>",
                 "seq": 512,
                 "level": "info",
                 "layer": "host",
@@ -7374,7 +7374,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 51300,
               "event": {
-                "ts_us": 1503,
+                "ts_us": "<measured>",
                 "seq": 513,
                 "level": "info",
                 "layer": "host",
@@ -7388,7 +7388,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 51400,
               "event": {
-                "ts_us": 1504,
+                "ts_us": "<measured>",
                 "seq": 514,
                 "level": "info",
                 "layer": "host",
@@ -7402,7 +7402,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 51500,
               "event": {
-                "ts_us": 1505,
+                "ts_us": "<measured>",
                 "seq": 515,
                 "level": "info",
                 "layer": "host",
@@ -7416,7 +7416,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 51600,
               "event": {
-                "ts_us": 1506,
+                "ts_us": "<measured>",
                 "seq": 516,
                 "level": "info",
                 "layer": "host",
@@ -7430,7 +7430,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 51700,
               "event": {
-                "ts_us": 1507,
+                "ts_us": "<measured>",
                 "seq": 517,
                 "level": "info",
                 "layer": "host",
@@ -7444,7 +7444,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 51800,
               "event": {
-                "ts_us": 1508,
+                "ts_us": "<measured>",
                 "seq": 518,
                 "level": "info",
                 "layer": "host",
@@ -7458,7 +7458,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 51900,
               "event": {
-                "ts_us": 1509,
+                "ts_us": "<measured>",
                 "seq": 519,
                 "level": "info",
                 "layer": "host",
@@ -7472,7 +7472,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 52000,
               "event": {
-                "ts_us": 1510,
+                "ts_us": "<measured>",
                 "seq": 520,
                 "level": "info",
                 "layer": "host",
@@ -7486,7 +7486,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 52100,
               "event": {
-                "ts_us": 1511,
+                "ts_us": "<measured>",
                 "seq": 521,
                 "level": "info",
                 "layer": "host",
@@ -7500,7 +7500,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 52200,
               "event": {
-                "ts_us": 1512,
+                "ts_us": "<measured>",
                 "seq": 522,
                 "level": "info",
                 "layer": "host",
@@ -7514,7 +7514,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 52300,
               "event": {
-                "ts_us": 1513,
+                "ts_us": "<measured>",
                 "seq": 523,
                 "level": "info",
                 "layer": "host",
@@ -7528,7 +7528,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 52400,
               "event": {
-                "ts_us": 1514,
+                "ts_us": "<measured>",
                 "seq": 524,
                 "level": "info",
                 "layer": "host",
@@ -7542,7 +7542,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 52500,
               "event": {
-                "ts_us": 1515,
+                "ts_us": "<measured>",
                 "seq": 525,
                 "level": "info",
                 "layer": "host",
@@ -7556,7 +7556,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 52600,
               "event": {
-                "ts_us": 1516,
+                "ts_us": "<measured>",
                 "seq": 526,
                 "level": "info",
                 "layer": "host",
@@ -7570,7 +7570,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 52700,
               "event": {
-                "ts_us": 1517,
+                "ts_us": "<measured>",
                 "seq": 527,
                 "level": "info",
                 "layer": "host",
@@ -7584,7 +7584,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 52800,
               "event": {
-                "ts_us": 1518,
+                "ts_us": "<measured>",
                 "seq": 528,
                 "level": "info",
                 "layer": "host",
@@ -7598,7 +7598,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 52900,
               "event": {
-                "ts_us": 1519,
+                "ts_us": "<measured>",
                 "seq": 529,
                 "level": "info",
                 "layer": "host",
