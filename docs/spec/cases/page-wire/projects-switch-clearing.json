@@ -25,12 +25,12 @@
     },
     "generated-1": {
       "type": "string",
-      "example": "p61d699a1-ea7a-4ee4-9d8c-1c12fb305c05.1",
+      "example": "p9dc6c702-0a2d-4775-8d10-d1e17ab683ba.1",
       "source": "page"
     },
     "generated-2": {
       "type": "string",
-      "example": "p61d699a1-ea7a-4ee4-9d8c-1c12fb305c05.2",
+      "example": "p9dc6c702-0a2d-4775-8d10-d1e17ab683ba.2",
       "source": "page"
     }
   },
@@ -92,16 +92,49 @@
     },
     {
       "call": {
+        "name": "performance",
+        "payload": {
+          "action": "off"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "policy",
+          "classes": {
+            "lifecycle": "error",
+            "input": "error",
+            "call": "error",
+            "io": "error",
+            "frame": "error"
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
         "name": "setTheme",
         "payload": {
           "scheme": "dark",
           "tokens": {
-            "--bg": "#101117",
-            "--card": "#191b24",
-            "--fg": "#ececf5",
-            "--muted": "#8f92a4",
-            "--edge": "#2b2e3d",
-            "--rule": "#22242f",
+            "--bg": "#0e0f15",
+            "--card": "#171923",
+            "--fg": "#ececef",
+            "--muted": "#888a96",
+            "--edge": "#33364d",
+            "--rule": "#232534",
             "--rail": "#7b82ff",
             "--acc-fg": "#ffffff",
             "--focus": "#ffb36b",
@@ -110,8 +143,10 @@
             "--ok": "#4cc38a",
             "--warn": "#f0a33a",
             "--bg4": "#212331",
-            "--line2": "#33364c",
+            "--line2": "#33364d",
+            "--bg0": "#0b0b0f",
             "--bg1": "#12141c",
+            "--bg2": "#171923",
             "--fg2": "#afb1bb",
             "--fg3": "#888a96",
             "--acc-soft": "#7b82ff2b",
