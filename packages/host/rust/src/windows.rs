@@ -2,7 +2,7 @@
 
 use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::{Arc, Mutex, PoisonError, mpsc};
+use std::sync::{Arc, LazyLock, Mutex, PoisonError, mpsc};
 
 use crate::framework::Channel;
 use crate::framework::Color;
@@ -2283,9 +2283,14 @@ pub(crate) fn quit(app: &AppHandle, api: crate::ExitRequestApi) {
     }
 }
 
-/// The title bar height (pt) that is set when a window is created. It equals the height of the first row at frame text
-/// scale 1 (--chrome-h of packages/workbench/app.css).
-const INITIAL_TITLEBAR_HEIGHT: f64 = 40.0;
+/// The title bar height (pt) that is set when a window is created: the declared chrome metric `chrome-h`, the height of the first
+/// row at frame text scale 1 (packages/workbench/workbench.json).
+static INITIAL_TITLEBAR_HEIGHT: LazyLock<f64> =
+    LazyLock::new(|| crate::workspace::declared_chrome_metric("chrome-h"));
+
+/// The declared chrome metric `chrome-row-h` (pt): the first row grows from it with the frame text scale.
+static TITLEBAR_ROW_HEIGHT: LazyLock<f64> =
+    LazyLock::new(|| crate::workspace::declared_chrome_metric("chrome-row-h"));
 
 /// Creates the title bar of the window with its initial height. AppKit places the window buttons at the vertical center
 /// of that height.
@@ -2301,7 +2306,7 @@ fn initial_titlebar(window: &Window) -> Result<(), String> {
             // set.
             let result = open_owner(&target).and_then(|owner| match owner {
                 Some(handle) => {
-                    platform::current()?.set_titlebar_height(handle, INITIAL_TITLEBAR_HEIGHT)
+                    platform::current()?.set_titlebar_height(handle, *INITIAL_TITLEBAR_HEIGHT)
                 }
                 None => Ok(()),
             });
@@ -2356,12 +2361,12 @@ pub(crate) fn restore_titlebar(handle: Handle, previous: f64) -> Result<(), Stri
     platform::current()?.set_titlebar_height(handle, previous)
 }
 
-/// The height (pt) of the first row that the first draw of the page will show. It is round(max(40, 36 × textSize)) of
-/// the common setting textSize, and 40 when the setting is absent (docs/spec/native-surfaces.md#title-bar-height).
+/// The height (pt) of the first row that the first draw of the page will show. It is round(max(chrome-h, chrome-row-h × textSize))
+/// of the common setting textSize, and chrome-h when the setting is absent (docs/spec/native-surfaces.md#title-bar-height).
 /// textSize is global, so the page draws the first row with the same value.
 pub fn start_titlebar_height(common: &serde_json::Value) -> Result<f64, String> {
     let Some(value) = common.get("textSize") else {
-        return Ok(INITIAL_TITLEBAR_HEIGHT);
+        return Ok(*INITIAL_TITLEBAR_HEIGHT);
     };
     let Some(factor) = value.as_f64() else {
         return Err(format!(
@@ -2372,7 +2377,9 @@ pub fn start_titlebar_height(common: &serde_json::Value) -> Result<f64, String> 
     if !(0.5..=3.0).contains(&factor) {
         return Err("common setting textSize must be from 0.5 through 3".into());
     }
-    Ok((36.0 * factor).max(INITIAL_TITLEBAR_HEIGHT).round())
+    Ok((*TITLEBAR_ROW_HEIGHT * factor)
+        .max(*INITIAL_TITLEBAR_HEIGHT)
+        .round())
 }
 
 /// Before it answers the start document, sets the title bar of the window to the first row height of the common

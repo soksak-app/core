@@ -770,11 +770,14 @@ func (s *Surfaces) WindowChrome() (Chrome, error) {
 	return Chrome{Controls: controls, Row: row}, nil
 }
 
-// initialTitlebarHeight is the title bar height (pt) set when a window is created. It equals the height of the first row at frame text scale 1
-// (--chrome-h of packages/workbench/app.css).
-const initialTitlebarHeight = 40
+// initialTitlebarHeight is the title bar height (pt) set when a window is created. It is the declared chrome metric chrome-h, the height
+// of the first row at frame text scale 1 (packages/workbench/workbench.json).
+var initialTitlebarHeight = declaredChromeMetric("chrome-h")
 
-// ValidateTitlebarHeight checks the title bar height (pt) that a surface preparation carries. The first row is between 40pt and 108pt at frame text scale 3.
+// titlebarRowHeight is the declared chrome metric chrome-row-h (pt): the first row grows from it with the frame text scale.
+var titlebarRowHeight = declaredChromeMetric("chrome-row-h")
+
+// ValidateTitlebarHeight checks the title bar height (pt) that a surface preparation carries. The first row is between 38pt and 108pt at frame text scale 3.
 // AppKit uses a value of 0 or less to mean that there is no custom height, so such a value is also outside this range.
 func ValidateTitlebarHeight(height float64) error {
 	if math.IsNaN(height) || height < 32 || height > 200 {
@@ -811,8 +814,8 @@ func titlebarChrome(window platform.Window, height float64) (Chrome, func() erro
 	return Chrome{Controls: Rect(controls), Row: row}, restore, nil
 }
 
-// StartTitlebarHeight is the height (pt) of the first row that the first draw of the page will show. It is round(max(40, 36 ×
-// textSize)) for the common setting textSize, and 40 when the setting is missing (docs/spec/native-surfaces.md#title-bar-height). textSize is exclusive to the common settings, so
+// StartTitlebarHeight is the height (pt) of the first row that the first draw of the page will show. It is round(max(chrome-h, chrome-row-h ×
+// textSize)) for the common setting textSize, and chrome-h when the setting is missing (docs/spec/native-surfaces.md#title-bar-height). textSize is exclusive to the common settings, so
 // the page draws the first row with the same value.
 func StartTitlebarHeight(common Record) (float64, error) {
 	value, has := common["textSize"]
@@ -826,7 +829,7 @@ func StartTitlebarHeight(common Record) (float64, error) {
 	if factor < 0.5 || factor > 3 {
 		return 0, errors.New("common setting textSize must be from 0.5 through 3")
 	}
-	return math.Round(math.Max(initialTitlebarHeight, 36*factor)), nil
+	return math.Round(math.Max(initialTitlebarHeight, titlebarRowHeight*factor)), nil
 }
 
 // startTitlebar sets the title bar of the window to the first row height of the common settings before it answers the start document. A new window that is not visible yet

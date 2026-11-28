@@ -58,11 +58,13 @@ func placingShell(t *testing.T) (*shellFixture, *placingHost) {
 				}
 				placements = append(placements, placement)
 			}
-			controls := map[string]any{"x": 12, "y": 12, "w": 52, "h": 16}
+			// AppKit centers the window buttons in the title bar height, which is the declared first row here.
+			row := declaredStartRow()
+			controls := map[string]any{"x": 12, "y": (row - 16) / 2, "w": 52, "h": 16}
 			if stored.controls != nil {
 				controls = stored.controls
 			}
-			return map[string]any{"ticket": 1, "placements": placements, "chrome": map[string]any{"controls": controls, "row": 40}}, nil
+			return map[string]any{"ticket": 1, "placements": placements, "chrome": map[string]any{"controls": controls, "row": row}}, nil
 		},
 		"presentSurfaces": func(_ context.Context, argument json.RawMessage) (any, error) {
 			if stored.unanswered != nil {

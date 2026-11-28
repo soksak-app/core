@@ -327,9 +327,11 @@ func (h *storedHost) table() map[string]workbench.HostCall {
 		"windowControls": answer("windowControls", func(json.RawMessage) (any, error) {
 			row := h.titlebar
 			if row == 0 {
-				row = 40
+				row = declaredStartRow()
 			}
-			return map[string]any{"controls": map[string]any{"x": 7, "y": 13, "w": 52, "h": 14}, "row": row}, nil
+			// AppKit centers the window buttons in the title bar height (native/darwin/src/window_controls.m).
+			const buttonsHeight = 14
+			return map[string]any{"controls": map[string]any{"x": 7, "y": (row - buttonsHeight) / 2, "w": 52, "h": buttonsHeight}, "row": row}, nil
 		}),
 		"projectShown": answer("projectShown", func(argument json.RawMessage) (any, error) {
 			var shown any
@@ -1411,4 +1413,18 @@ func TestProjectOpenCommandRefusesAnEmptyRoot(t *testing.T) {
 	if err := f.finish("core.project.open", map[string]string{"root": " "}); err == nil || err.Error() != "Project directory is empty" {
 		t.Fatalf("the command failed with %v", err)
 	}
+}
+
+// declaredStartRow is the title bar row of a window that starts without a test value: the declared chrome metric chrome-h, which the host
+// sets for the first draw, so the start needs no placement that only moves the row.
+func declaredStartRow() float64 {
+	declared, err := workbench.Declared()
+	if err != nil {
+		panic(err)
+	}
+	row, ok := declared.Metric("chrome-h")
+	if !ok {
+		panic("the declaration has no chrome metric chrome-h")
+	}
+	return row
 }

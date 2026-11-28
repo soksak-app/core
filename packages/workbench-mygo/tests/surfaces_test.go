@@ -488,8 +488,7 @@ func TestCardsPlaceTheViewsOfTheirActiveTabs(t *testing.T) {
 	if len(stored.declared) != len(surfaces) {
 		t.Fatalf("declared %v", stored.declared)
 	}
-	// The declarations of the request that holds the surfaces: the first request of a run can be an empty sync with no surfaces.
-	declarations := stored.requests[len(stored.requests)-1]["declarations"].([]any)
+	declarations := stored.requests[0]["declarations"].([]any)
 	for id, surface := range surfaces {
 		if surface["visible"] != true || surface["w"].(float64) <= 0 || surface["h"].(float64) <= 0 {
 			t.Fatalf("surface %s is %v", id, surface)
@@ -694,8 +693,7 @@ func pluginSurface(t *testing.T, stored *surfaceHost, plugin string) string {
 // view page reads the diagnostic module from its start values.
 func TestADiagnosticPluginAddsItsDeclarationsToTheSurface(t *testing.T) {
 	_, stored := surfaceShell(t)
-	// The request that holds the surfaces is the last one: the first request of a run can be an empty sync with no surfaces.
-	request := stored.requests[len(stored.requests)-1]
+	request := stored.requests[0]
 	declarations := request["declarations"].([]any)
 	found := false
 	for _, item := range request["surfaces"].([]any) {
@@ -2073,8 +2071,8 @@ func TestEachPlacementGivesTheFirstRowOfItsFrame(t *testing.T) {
 		value, _ := stored.requests[len(stored.requests)-1]["titlebar"].(float64)
 		return value
 	}
-	if got := titlebar(); got != 40 {
-		t.Fatalf("the first row at factor 1 is %v, want 40", got)
+	if got := titlebar(); got != 38 {
+		t.Fatalf("the first row at factor 1 is %v, want 38", got)
 	}
 	for _, step := range []struct{ factor, row float64 }{{2, 72}, {1.25, 45}} {
 		f.run("core.settings.set", map[string]any{"patch": map[string]any{"textSize": step.factor}, "scope": "common"})
@@ -2147,8 +2145,8 @@ func TestAPlacementAtTheAnswerGivesTheFirstRowItsFrameDrew(t *testing.T) {
 	if got := len(stored.requests); got != requests+1 {
 		t.Fatalf("the answer of the running placement made %d placements without a frame, want 1", got-requests)
 	}
-	if got, _ := stored.requests[len(stored.requests)-1]["titlebar"].(float64); got != 40 {
-		t.Fatalf("the placement of the frame that drew the first row 40 gives the first row %v", got)
+	if got, _ := stored.requests[len(stored.requests)-1]["titlebar"].(float64); got != 38 {
+		t.Fatalf("the placement of the frame that drew the first row 38 gives the first row %v", got)
 	}
 	f.settle()
 	if got, _ := stored.requests[len(stored.requests)-1]["titlebar"].(float64); got != 72 {

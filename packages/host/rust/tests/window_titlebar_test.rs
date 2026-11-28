@@ -55,7 +55,7 @@ fn the_start_titlebar_follows_the_frame_factor() {
         0.5, 0.67, 0.75, 0.8, 0.9, 1.0, 1.1, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0,
     ];
     let rows = [
-        40.0, 40.0, 40.0, 40.0, 40.0, 40.0, 40.0, 45.0, 54.0, 63.0, 72.0, 90.0, 108.0,
+        38.0, 38.0, 38.0, 38.0, 38.0, 38.0, 40.0, 45.0, 54.0, 63.0, 72.0, 90.0, 108.0,
     ];
     for (factor, row) in steps.iter().zip(rows) {
         assert_eq!(
@@ -64,7 +64,7 @@ fn the_start_titlebar_follows_the_frame_factor() {
             "textSize {factor}"
         );
     }
-    assert_eq!(start_titlebar_height(&serde_json::json!({})), Ok(40.0));
+    assert_eq!(start_titlebar_height(&serde_json::json!({})), Ok(38.0));
     for (value, want) in [
         (
             serde_json::json!("1.5"),

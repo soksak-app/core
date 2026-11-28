@@ -15,6 +15,7 @@ import (
 	"regexp"
 	"slices"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 
@@ -85,6 +86,29 @@ func declaredGlobal() []string {
 		panic("workbench.json declares no global key")
 	}
 	return declaration.Settings.Global
+}
+
+// declaredChromeMetric reads a chrome metric of the embedded declaration as points, such as "38px". The host does not start without it.
+func declaredChromeMetric(name string) float64 {
+	var declaration struct {
+		Chrome map[string]any `json:"chrome"`
+	}
+	if err := json.Unmarshal(workbenchDeclaration, &declaration); err != nil {
+		panic(fmt.Sprintf("workbench.json: %v", err))
+	}
+	value, ok := declaration.Chrome[name].(string)
+	if !ok {
+		panic(fmt.Sprintf("workbench.json declares no chrome metric %s as a string", name))
+	}
+	points, ok := strings.CutSuffix(value, "px")
+	if !ok {
+		panic(fmt.Sprintf("chrome metric %s is %q, not a length in px", name, value))
+	}
+	number, err := strconv.ParseFloat(points, 64)
+	if err != nil {
+		panic(fmt.Sprintf("chrome metric %s is %q: %v", name, value, err))
+	}
+	return number
 }
 
 // GlobalKeys returns the keys that a project setting cannot hold.

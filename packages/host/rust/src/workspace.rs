@@ -41,15 +41,25 @@ static GLOBAL: LazyLock<Vec<String>> = LazyLock::new(|| {
         .expect("the embedded workbench.json parses: make check-exposure holds it to its source");
     let keys: Vec<String> = serde_json::from_value(declaration["settings"]["global"].clone())
         .expect("the embedded workbench.json lists the global keys as strings");
-    assert!(
-        !keys.is_empty(),
-        "workbench.json declares no global key"
-    );
+    assert!(!keys.is_empty(), "workbench.json declares no global key");
     keys
 });
 
 /// The copy of `packages/workbench/workbench.json`, which `make check-exposure` holds equal to its source.
 const WORKBENCH_DECLARATION: &str = include_str!("workbench.json");
+
+/// The declared chrome metric `name` in points, such as `chrome-h` with the value `38px`. The host does not start without it.
+pub(crate) fn declared_chrome_metric(name: &str) -> f64 {
+    let declaration: Value = serde_json::from_str(WORKBENCH_DECLARATION)
+        .expect("the embedded workbench.json parses: make check-exposure holds it to its source");
+    let value = declaration["chrome"][name]
+        .as_str()
+        .unwrap_or_else(|| panic!("workbench.json declares no chrome metric {name} as a string"));
+    value
+        .strip_suffix("px")
+        .and_then(|points| points.parse::<f64>().ok())
+        .unwrap_or_else(|| panic!("chrome metric {name} is {value:?}, not a length in px"))
+}
 
 /// The keys that a project setting cannot hold.
 pub fn global_keys() -> &'static [String] {
