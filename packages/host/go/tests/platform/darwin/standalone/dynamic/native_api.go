@@ -652,16 +652,6 @@ func Functions(library uintptr) (abi.NativeFunctions, error) {
 		purego.RegisterFunc(&functions.MainSpObserveActivity, address)
 	}
 	{
-		address, err := purego.Dlsym(library, "main_sp_observe_count")
-		if err != nil {
-			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_observe_count: %w", err)
-		}
-		if address == 0 {
-			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_observe_count: symbol has a null address")
-		}
-		purego.RegisterFunc(&functions.MainSpObserveCount, address)
-	}
-	{
 		address, err := purego.Dlsym(library, "main_sp_preferred_language")
 		if err != nil {
 			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_preferred_language: %w", err)

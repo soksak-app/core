@@ -90,9 +90,7 @@ void sp_observe_activity(void) {
         // events: native.window.key, native.window.resign_key, native.window.main, native.window.resign_main, native.window.miniaturized, native.window.deminiaturized
         for (NSNotificationName notification in windows) {
             NSString *name = windows[notification];
-            // The key notification has its own source, so its count is the count of the key changes (main_sp_observe_count).
-            const char *source = [notification isEqualToString:NSWindowDidBecomeKeyNotification] ? "activity.window.key" : "activity.window";
-            sp_observe_notification(source, SP_OBSERVE_STORED, notification, nil, nil, ^(NSNotification *note) { emit(SP_CLASS_LIFECYCLE, name, windowFields(note)); });
+            sp_observe_notification("activity.window", SP_OBSERVE_STORED, notification, nil, nil, ^(NSNotification *note) { emit(SP_CLASS_LIFECYCLE, name, windowFields(note)); });
         }
         sp_observe_notification("activity.occlusion", SP_OBSERVE_STORED, NSWindowDidChangeOcclusionStateNotification, nil, nil, ^(NSNotification *note) {
             NSWindow *window = note.object;

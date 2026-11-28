@@ -158,11 +158,13 @@ func readCommands(input io.Reader) {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(2)
 	}
-	if err := writeActivation(); err != nil {
-		fmt.Fprintln(os.Stderr, err)
+	// The application quits through its own shutdown, which flushes the event log of the child before the process ends.
+	app := application.Get()
+	if app == nil {
+		fmt.Fprintln(os.Stderr, "the child ends its input before its application starts")
 		os.Exit(2)
 	}
-	os.Exit(0)
+	app.Quit()
 }
 
 // parseCommandLine decodes a line `command <json>` of the child into the name and the params of the command. Params default to an
@@ -231,29 +233,6 @@ func focusWindow() error {
 		}
 		time.Sleep(10 * time.Millisecond)
 	}
-}
-
-// writeActivation writes the counts of the native observers of the child as the line `activation <json>`: the activations of the
-// application and the key changes of its windows since the child started.
-func writeActivation() error {
-	system, err := platform.Current()
-	if err != nil {
-		return err
-	}
-	application, err := system.ObserveCount("activity.app.activated")
-	if err != nil {
-		return err
-	}
-	windowKey, err := system.ObserveCount("activity.window.key")
-	if err != nil {
-		return err
-	}
-	counts, err := json.Marshal(activationCounts{Application: application, WindowKey: windowKey})
-	if err != nil {
-		return err
-	}
-	_, err = fmt.Fprintf(os.Stdout, "activation %s\n", counts)
-	return err
 }
 
 // writeState writes the activation of the application and the focus of the window of the child as a line `state <json>`. The
@@ -346,6 +325,12 @@ func startWindowedChild(t *testing.T) (io.WriteCloser, <-chan string) {
 // startWindowedChildWith starts the child as startWindowedChild does, and writes the workspace of the case into the configuration
 // directory before the child starts, so the page starts with the stored documents of the case.
 func startWindowedChildWith(t *testing.T, workspace *pagewire.Workspace) (io.WriteCloser, <-chan string) {
+	input, lines, _ := startWindowedChildIn(t, workspace)
+	return input, lines
+}
+
+// startWindowedChildIn starts the child as startWindowedChildWith does, and returns the configuration directory of the child too.
+func startWindowedChildIn(t *testing.T, workspace *pagewire.Workspace) (io.WriteCloser, <-chan string, string) {
 	frontend, err := filepath.Abs("../src")
 	if err != nil {
 		t.Fatal(err)
@@ -392,7 +377,7 @@ func startWindowedChildWith(t *testing.T, workspace *pagewire.Workspace) (io.Wri
 			lines <- scanner.Text()
 		}
 	}()
-	return input, lines
+	return input, lines, configDir
 }
 
 // callLine is the record of one call line of the child: the name of the call, its payload and the failure of the reply, if any.
@@ -525,44 +510,66 @@ func TestTheWindowedChildDeliversANoticeBeforeItsCommand(t *testing.T) {
 	}
 }
 
-// activationCounts is the line `activation <json>` of the child: the number of activations of the application and of the key changes
-// of its windows that the native observers counted from the start of the child.
-type activationCounts struct {
-	Application uint64 `json:"application"`
-	WindowKey   uint64 `json:"window_key"`
+// activationEvents counts the events of the native activity entrance that the child stored in its log: the activations of the application
+// (native.app.activated) and the key changes of its windows (native.window.key).
+type activationEvents struct {
+	Application uint64
+	WindowKey   uint64
 }
 
-// awaitActivation reads the lines of the child until its activation line, which the child writes when its input ends, and returns the
-// counts of that line. It fails when the child ends without the line.
-func awaitActivation(t *testing.T, lines <-chan string) activationCounts {
+// awaitChildEnd reads the lines of the child until the child ends, so its event log is flushed when it returns.
+func awaitChildEnd(t *testing.T, lines <-chan string) {
 	t.Helper()
 	deadline := time.After(windowedFirstCallLimit)
 	for {
 		select {
-		case line, ok := <-lines:
+		case _, ok := <-lines:
 			if !ok {
-				t.Fatal("the child ended without its activation line")
+				return
 			}
-			text, isCounts := strings.CutPrefix(line, "activation ")
-			if !isCounts {
-				continue
-			}
-			var counts activationCounts
-			if err := json.Unmarshal([]byte(text), &counts); err != nil {
-				t.Fatalf("decode the activation line %q: %v", text, err)
-			}
-			return counts
 		case <-deadline:
-			t.Fatalf("the child wrote no activation line within %v", windowedFirstCallLimit)
+			t.Fatalf("the child did not end within %v", windowedFirstCallLimit)
 		}
 	}
 }
 
-// TestTheWindowedChildHasNoActivationInItsRun runs the child through its page start and ends its input. The native observers installed
-// before the child started count every activation of its application and every key change of its windows, and the run has none of
-// either: the run takes no focus of the person.
+// countActivationEvents counts the activation events of the log files of the configuration directory. A line that is not an event
+// object fails the check, so a malformed log is not counted as no activation.
+func countActivationEvents(t *testing.T, configDir string) activationEvents {
+	t.Helper()
+	files, err := filepath.Glob(filepath.Join(configDir, "logs", "*.jsonl"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var counts activationEvents
+	for _, file := range files {
+		data, err := os.ReadFile(file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, line := range strings.Split(strings.TrimSpace(string(data)), "\n") {
+			if line == "" {
+				continue
+			}
+			var event struct {
+				Event string `json:"event"`
+			}
+			if err := json.Unmarshal([]byte(line), &event); err != nil {
+				t.Fatalf("decode the event line %q of %s: %v", line, file, err)
+			}
+			switch event.Event {
+			case "native.app.activated":
+				counts.Application++
+			case "native.window.key":
+				counts.WindowKey++
+			}
+		}
+	}
+	return counts
+}
+
 func TestTheWindowedChildHasNoActivationInItsRun(t *testing.T) {
-	input, lines := startWindowedChild(t)
+	input, lines, configDir := startWindowedChildIn(t, nil)
 	deadline := time.After(windowedFirstCallLimit)
 	ready := false
 	for !ready {
@@ -579,7 +586,8 @@ func TestTheWindowedChildHasNoActivationInItsRun(t *testing.T) {
 	if err := input.Close(); err != nil {
 		t.Fatal(err)
 	}
-	counts := awaitActivation(t, lines)
+	awaitChildEnd(t, lines)
+	counts := countActivationEvents(t, configDir)
 	if counts.Application != 0 {
 		t.Fatalf("the application was activated %d times during the run: the run takes the focus of the person", counts.Application)
 	}
@@ -591,7 +599,7 @@ func TestTheWindowedChildHasNoActivationInItsRun(t *testing.T) {
 // TestTheWindowedChildReportsAnActivationWhenItsWindowIsFocused is the detector of the test above: the child focuses its window, which
 // activates the application and makes the window key, and the counts of the child must show both.
 func TestTheWindowedChildReportsAnActivationWhenItsWindowIsFocused(t *testing.T) {
-	input, lines := startWindowedChild(t)
+	input, lines, configDir := startWindowedChildIn(t, nil)
 	deadline := time.After(windowedFirstCallLimit)
 	ready := false
 	for !ready {
@@ -624,7 +632,8 @@ func TestTheWindowedChildReportsAnActivationWhenItsWindowIsFocused(t *testing.T)
 	if err := input.Close(); err != nil {
 		t.Fatal(err)
 	}
-	counts := awaitActivation(t, lines)
+	awaitChildEnd(t, lines)
+	counts := countActivationEvents(t, configDir)
 	if counts.Application == 0 || counts.WindowKey == 0 {
 		t.Fatalf("the counts after the focus are %+v: the observers did not count the activation", counts)
 	}

@@ -767,6 +767,16 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1554",
+    implementation: [{ file: "apps/wailsv3/tests/page_window_test.go", symbol: "func countActivationEvents(" }],
+    tests: [
+      { file: "apps/wailsv3/tests/page_window_test.go", id: "TestTheWindowedChildHasNoActivationInItsRun" },
+      { file: "apps/wailsv3/tests/page_window_test.go", id: "TestTheWindowedChildReportsAnActivationWhenItsWindowIsFocused" },
+    ],
+    expected: "The windowed child reads its activation counts from the activation events of its event log, and the platform has no count method that only a test calls.",
+    levels: ["unit"],
+  },
+  {
     id: "F1541",
     implementation: [{ file: "packages/host/go/src/bindings.go", symbol: "func (h *Host) DocumentCapture(" }],
     tests: [{ file: "packages/host/go/src/document_capture_binding_test.go", id: "TestTheDocumentCaptureWithoutAWindowReturnsAnError" }],
@@ -804,8 +814,8 @@ const FEATURE_LINKS = [
   {
     id: "F1520",
     implementation: [
-      { file: "native/darwin/src/activity_observers.m", symbol: "activity.window.key" },
-      { file: "packages/host/go/src/platform/darwin/events.go", symbol: "func (implementation) ObserveCount(" },
+      { file: "native/darwin/src/activity_observers.m", symbol: "sp_observe_activity" },
+      { file: "packages/host/go/src/platform/darwin/events.go", symbol: "func (implementation) ObserveActivity(" },
     ],
     tests: [
       { file: "apps/wailsv3/tests/page_window_test.go", id: "TestTheWindowedChildHasNoActivationInItsRun" },
@@ -816,7 +826,7 @@ const FEATURE_LINKS = [
   },
   {
     id: "F1289-2-9-4",
-    implementation: [{ file: "apps/wailsv3/tests/page_window_test.go", symbol: "func awaitActivation(" }],
+    implementation: [{ file: "apps/wailsv3/tests/page_window_test.go", symbol: "func countActivationEvents(" }],
     tests: [
       { file: "apps/wailsv3/tests/page_window_test.go", id: "TestTheWindowedChildHasNoActivationInItsRun" },
       { file: "apps/wailsv3/tests/page_window_test.go", id: "TestTheWindowedChildReportsAnActivationWhenItsWindowIsFocused" },

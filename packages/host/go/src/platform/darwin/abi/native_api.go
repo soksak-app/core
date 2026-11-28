@@ -180,7 +180,6 @@ type NativeFunctions struct {
 	MainSpNotificationsPost                func(*byte, *byte, *byte)
 	MainSpNotificationsRemove              func(*byte)
 	MainSpObserveActivity                  func()
-	MainSpObserveCount                     func(*byte) uint64
 	MainSpPreferredLanguage                func() *byte
 	MainSpQuitRequestAnswer                func()
 	MainSpQuitRequestCancel                func()
@@ -499,9 +498,6 @@ func (functions NativeFunctions) Validate() error {
 	}
 	if functions.MainSpObserveActivity == nil {
 		return fmt.Errorf("native API function is missing: main_sp_observe_activity")
-	}
-	if functions.MainSpObserveCount == nil {
-		return fmt.Errorf("native API function is missing: main_sp_observe_count")
 	}
 	if functions.MainSpPreferredLanguage == nil {
 		return fmt.Errorf("native API function is missing: main_sp_preferred_language")

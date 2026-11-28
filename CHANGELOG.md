@@ -15,6 +15,7 @@
 - F1541: The document capture uses the window of its surface lookup instead of a second, discarded lookup. A call without a window still returns the host call error.
 - F1542: The zero-value lookups of a schema property and of a view call's native refusal state their reason on the line above them.
 - F1543: repeat-go-package passes the external macOS minimum link flag, and the cgo-free mygo run of check-host-debug passes the internal minimum flag.
+- F1554: The activation counts of the windowed child are read from the activation events of its event log; the platform count method, its native function and the separate key-window source are removed, so the Wails and Tauri hosts keep the same platform shape.
 - F1549: The failure summary of make repeat-go-package goes to the standard error, and the run lines stay on the standard output.
 - F1544: The failing-run test of make repeat-go-package uses a fixture test that fails by its assertion, so no time limit decides the result.
 - F1520: The read of an observation count runs on the main thread with the observers, as the registration does, so the native function meets the thread rule of the host API check.

@@ -64,7 +64,6 @@
     "main_sp_notifications_post",
     "main_sp_notifications_remove",
     "main_sp_observe_activity",
-    "main_sp_observe_count",
     "main_sp_preferred_language",
     "main_sp_quit_request_answer",
     "main_sp_quit_request_cancel",

@@ -873,9 +873,6 @@ type Platform interface {
 	// ObserveActivity installs the observers that record the activity of the application and of its windows as events of
 	// the native ring (docs/spec/logging.md#entrances). A second call installs nothing more.
 	ObserveActivity() error
-	// ObserveCount returns the number of occurrences that the observers of the source counted (docs/spec/logging.md#entrances). A source
-	// that no observer registered has a count of 0. The count is read at the moment of the call and never decreases.
-	ObserveCount(source string) (uint64, error)
 
 	// FlushNativeObservers stores the summary of every counted source of the native observers that has deliveries after its last
 	// summary, so the tail of a source is in the native ring before the last pull (docs/spec/logging.md#entrances).
