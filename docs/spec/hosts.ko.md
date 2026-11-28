@@ -396,6 +396,7 @@ host는 `application.Run` 바로 앞에서 framework가 init에서 main thread�
 | H116 | `src/document_capture_test.go` | `src/documents_capture_test.rs` | 두 test는 document region의 capture 옵션을 검사한다(`documents.capture.options-validate`, `documents.capture.options-required`). Rust 파일은 옵션을 검증한 뒤 `sequence` mode를 거부한다. Rust host가 아직 sequence를 제공하지 않기 때문이며(`documents.capture.sequence-native`, hosts 열은 wailsv3와 mygo만 적는다), 이 거부 역시 그 계약의 허용 차이다. |
 | H117 | `src/document_capture_binding_test.go` | `src/documents_capture_test.rs` | 두 test는 host의 documentCapture 호출을 검사한다(`documents.capture.call-replies-id-then-event`). Go test는 binding을, Rust test는 event가 호출의 surface, document, id를 담는지 검사한다. Rust binding과 호출 진입점은 framework adapter에 있으므로, Rust library는 응답과 event 계약을 가진다. |
 | H118 | `src/menu_quit_test.go` | `src/menu_quit_test.rs` | 두 test는 application menu의 Quit item이 quit 전에 menu source를 기록하는 host item임을 검사한다(`menu.application.quit-is-a-host-item`). Go test는 framework를 통해 item을 실행하고, Rust test는 기록된 menu quit source를 검사한다. |
+| H119 | `tests/pagewire/matcher.go`, `tests/pagewire/matcher_test.go`, `tests/pagewire/pagewire.go` | none | windowed producer의 page wire는 Go package `tests/pagewire`이며, 각 call line을 다음 미실행 call step과 맞춘다(`page.wire.matches-each-call-line-with-the-next-step`, wailsv3와 mygo host의 행). Rust host는 `tests/page_wire_test.rs`에서 기록된 case를 실행하며, 맞출 windowed producer가 없다. |
 
 ### Framework 표
 
