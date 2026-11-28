@@ -446,12 +446,17 @@ export function beginSettings(snapshot, id) {
   if (project) validateValues(nextOverrides, projectSettingsFile(project));
   checkGlobal(nextOverrides);
   checkValues(effectiveSettings(defaults, applied(nextCommon), applied(nextOverrides)));
+  // The page theme before the change: connectSettings has sent it for the common settings when the store connected.
+  const shownTheme = JSON.stringify(pageTheme());
   projectId = id;
   // default: without a shown project no project root resolves a setting.
   projectRoot = project?.root ?? null;
   common = nextCommon;
   overrides = nextOverrides;
   settle();
+  // A project whose settings change the theme sends the new theme to the host through the same install that apply uses
+  // (docs/spec/native-surfaces.md#view-surfaces). Without a change the theme that connectSettings sent stays the theme of the host.
+  if (JSON.stringify(pageTheme()) !== shownTheme) install();
 }
 
 /**

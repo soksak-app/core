@@ -5,6 +5,7 @@
 
 ## 2026-11-29
 - F1250-3-17-1: mygo 머리는 core 페이지의 선언된 title과 description을 그리며, <N>은 카탈로그 개수로 바꾼다. settings_browse_declared_test.go가 선언된 제목과 설명을 검증한다.
+- F1473: 시작이 여는 프로젝트는 자기 테마를 호스트에 보낸다. `beginSettings`는 프로젝트 설정이 바꾼 테마를 `apply`가 쓰는 install로 적용하므로, 첫 뷰 전에 호스트가 프로젝트 테마를 가진다. start-theme-order.test.mjs가 프로젝트 시작 케이스 `settings-project-theme-start`를 재생한다.
 - F1464: Rust surface test의 macOS 그리기 모듈과 run loop 도우미는 각 test 파일이 아니라 `support/platform/platform.rs`에 선언되어, 운영체제 조건이 platform 디렉터리에 남는다.
 - F1465: page-wire 기록은 응답에 page가 보낸 식별자를 담고 각 case 변수를 호출 순서대로 유지하여, owned-session case가 기록과 재생을 모두 통과한다.
 - F1457: The GPUI adapter answers the secret host calls `secret_set`, `secret_get` and `secret_delete` as the Tauri host does, and its runtime maps `secretSet`, `secretGet` and `secretDelete` to them, so `settings.secret.host-calls` holds on gpuikit.
