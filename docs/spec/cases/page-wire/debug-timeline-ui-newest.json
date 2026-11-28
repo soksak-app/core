@@ -173,7 +173,7 @@
               "offset": 200,
               "event": {
                 "ts_us": 20,
-                "seq": 2,
+                "seq": "$tab-bytes",
                 "level": "debug",
                 "layer": "host",
                 "event": "host.window.created",
