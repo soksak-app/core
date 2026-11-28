@@ -45,6 +45,10 @@ func runPageWireCase(t *testing.T, name, file string) {
 	if kase.Name != name {
 		t.Fatalf("%s: name %q does not match the file name", file, kase.Name)
 	}
+	kase, err := pagewire.Compose(kase, pageWireDirectory)
+	if err != nil {
+		t.Fatal(err)
+	}
 	if kase.Replay == nil {
 		t.Fatalf("%s: replay is missing", file)
 	}

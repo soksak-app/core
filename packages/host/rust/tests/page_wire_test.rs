@@ -41,15 +41,79 @@ struct Case {
     /// `true` when the case needs a window; a producer without windows skips it and names `window` as its reason.
     window: Option<bool>,
     /// The calls that the page-wire reader answers without a step; this producer runs no page, so it only checks the names.
-    #[serde(default)]
-    filter: Vec<String>,
+    filter: Option<Vec<String>>,
     writer: Option<Writer>,
     #[serde(default)]
     variables: Map<String, Value>,
     /// The projects of the registry that the producer registers before the steps (docs/spec/cases/page-wire/README.md#members).
     #[serde(default)]
     projects: Vec<Project>,
+    /// The name of a start case of the folder, whose steps play before the steps of this case (docs/spec/cases/page-wire/README.md#members).
+    start: Option<String>,
     steps: Vec<Step>,
+}
+
+/// Composes a case with its start member: the steps of the start case play first, and its variables and filter apply to the case, which
+/// keeps its own variables and filter where it has them. The refusal texts are those of the page-wire reader (test/runtime/page-wire.js).
+fn compose_start(own: Case, directory: &Path) -> Result<Case, String> {
+    let Some(start_name) = own.start.clone() else {
+        return Ok(own);
+    };
+    if start_name.is_empty() {
+        return Err(format!("{}: start must name a start case", own.name));
+    }
+    let file = directory.join(format!("{start_name}.json"));
+    let data = fs::read(&file).map_err(|error| format!("{}: {error}", file.display()))?;
+    let start: Case =
+        serde_json::from_slice(&data).map_err(|error| format!("{}: {error}", file.display()))?;
+    if start.start.is_some() {
+        return Err(format!(
+            "{}: the start case {start_name} names a start case of its own",
+            own.name
+        ));
+    }
+    // A case holds no start steps of its own: its first steps must not repeat the steps of the start case.
+    if !start.steps.is_empty() && own.steps.len() >= start.steps.len() {
+        let repeats = own.steps[..start.steps.len()]
+            .iter()
+            .zip(&start.steps)
+            .all(|(own_step, start_step)| step_value(own_step) == step_value(start_step));
+        if repeats {
+            return Err(format!(
+                "{}: the case copies the steps of its start case {start_name}, which the start member plays",
+                own.name
+            ));
+        }
+    }
+    let mut variables = start.variables.clone();
+    variables.extend(own.variables.clone());
+    let mut steps = start.steps;
+    steps.extend(own.steps);
+    Ok(Case {
+        name: own.name,
+        description: own.description,
+        replay: own.replay,
+        reason: own.reason,
+        window: own.window,
+        filter: own.filter.or(start.filter),
+        writer: own.writer,
+        variables,
+        projects: own.projects,
+        start: own.start,
+        steps,
+    })
+}
+
+/// The JSON value of a step, which two steps are equal by.
+fn step_value(step: &Step) -> Value {
+    json!({
+        "call": step.call.as_ref().map(|call| json!({"name": call.name, "payload": call.payload, "cids": call.cids})),
+        "reply": step.reply.as_ref().map(|reply| json!({"result": reply.result, "error": reply.error, "held": reply.held})),
+        "notice": step.notice,
+        "listen": step.listen,
+        "change": step.change,
+        "close": step.close,
+    })
 }
 
 /// The state of the event writer of the host that the case runs against. Without the member, the writer has no policy file.
@@ -192,9 +256,10 @@ fn run_case(name: &str, file: &Path) -> Result<(), String> {
     if case.name != name {
         return Err(format!("name {:?} does not match the file name", case.name));
     }
+    let case = compose_start(case, file.parent().unwrap_or(Path::new(".")))?;
     // A filtered call is answered by the reader and is not a step of the case, so the producer refuses a name that the reader does
     // not answer (docs/spec/cases/page-wire/README.md#members).
-    for call_name in &case.filter {
+    for call_name in case.filter.iter().flatten() {
         if !matches!(
             call_name.as_str(),
             "notificationState" | "setTheme" | "setMenuLanguage"

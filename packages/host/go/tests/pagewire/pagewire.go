@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"path/filepath"
 	"reflect"
 	"regexp"
 	"slices"
@@ -29,7 +30,9 @@ type Case struct {
 	Writer      *Writer                 `json:"writer"`
 	Variables   map[string]VariableSpec `json:"variables"`
 	Projects    []Project               `json:"projects"`
-	Steps       []Step                  `json:"steps"`
+	// Start is the name of a start case of the folder, whose steps play before the steps of this case; nil when the member is absent.
+	Start *string `json:"start"`
+	Steps []Step  `json:"steps"`
 }
 
 // Project is a project of the registry that the producer registers before the steps. Root names a string variable whose value the
@@ -38,6 +41,66 @@ type Project struct {
 	ID    string                     `json:"id"`
 	Root  string                     `json:"root"`
 	Files map[string]json.RawMessage `json:"files"`
+}
+
+// Compose composes a case with its start member: the steps of the start case play first, and its variables and filter apply to the case,
+// which keeps its own variables and filter where it has them. The refusal texts are those of the page-wire reader (test/runtime/page-wire.js).
+func Compose(own Case, directory string) (Case, error) {
+	if own.Start == nil {
+		return own, nil
+	}
+	if *own.Start == "" {
+		return Case{}, fmt.Errorf("%s: start must name a start case", own.Name)
+	}
+	file := filepath.Join(directory, *own.Start+".json")
+	start, err := Read(file)
+	if err != nil {
+		return Case{}, fmt.Errorf("%s: %w", file, err)
+	}
+	if start.Start != nil {
+		return Case{}, fmt.Errorf("%s: the start case %s names a start case of its own", own.Name, *own.Start)
+	}
+	// A case holds no start steps of its own: its first steps must not repeat the steps of the start case.
+	if len(start.Steps) > 0 && len(own.Steps) >= len(start.Steps) && sameSteps(own.Steps[:len(start.Steps)], start.Steps) {
+		return Case{}, fmt.Errorf("%s: the case copies the steps of its start case %s, which the start member plays", own.Name, *own.Start)
+	}
+	variables := map[string]VariableSpec{}
+	for name, spec := range start.Variables {
+		variables[name] = spec
+	}
+	for name, spec := range own.Variables {
+		variables[name] = spec
+	}
+	composed := own
+	composed.Steps = append(append([]Step{}, start.Steps...), own.Steps...)
+	composed.Variables = variables
+	if own.Filter == nil {
+		composed.Filter = start.Filter
+	}
+	return composed, nil
+}
+
+// sameSteps reports whether two lists of steps hold the same JSON values, which is how the page-wire readers compare a step.
+func sameSteps(a, b []Step) bool {
+	for i := range a {
+		left, errA := stepValue(a[i])
+		right, errB := stepValue(b[i])
+		if errA != nil || errB != nil || !reflect.DeepEqual(left, right) {
+			return false
+		}
+	}
+	return true
+}
+
+// stepValue decodes the JSON of a step, so that the spacing of the case file does not change a comparison.
+func stepValue(step Step) (any, error) {
+	encoded, err := json.Marshal(step)
+	if err != nil {
+		return nil, err
+	}
+	var value any
+	err = json.Unmarshal(encoded, &value)
+	return value, err
 }
 
 // Writer is the state of the event writer of the host that the case runs against. Without the member, the writer has no policy file.
