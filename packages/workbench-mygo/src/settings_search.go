@@ -1,6 +1,8 @@
 package workbench
 
 import (
+	"encoding/json"
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -9,18 +11,21 @@ import (
 // declaredRows is the rows section of the workbench declaration: the pages in menu order, the labels of the choices and the groups of
 // each page with their rows (docs/spec/settings.md#search). The web host reads the same section (settings-rows.js).
 type declaredRows struct {
-	Pages []struct {
-		ID          string `json:"id"`
-		Name        string `json:"name"`
-		Description string `json:"description"`
-		// Icon is the declared design icon of the item of the page in the menu (docs/spec/settings.md#menu).
-		Icon string `json:"icon"`
-	} `json:"pages"`
+	// Pages are the core pages in menu order, resolved by resolvePages from settingsMenu, settingsPages and rows.pages.
+	Pages    []declaredRowsPage `json:"pages"`
 	Accounts struct {
 		Description string `json:"description"`
 	} `json:"accounts"`
 	Labels map[string]map[string]string `json:"labels"`
 	Groups map[string][]declaredGroup   `json:"groups"`
+}
+
+// declaredRowsPage is a core page of the menu: its id, name, description and design icon of the menu item (docs/spec/settings.md#menu).
+type declaredRowsPage struct {
+	ID          string `json:"id"`
+	Name        string `json:"name"`
+	Description string `json:"description"`
+	Icon        string `json:"icon"`
 }
 
 // declaredGroup is a group of a page with its rows.
@@ -52,6 +57,87 @@ func (r declaredRow) stepValue() (int, error) {
 		return 0, fmt.Errorf("the row %s has the step %d, not a positive integer", r.Key, *r.Step)
 	}
 	return *r.Step, nil
+}
+
+// declaredPageHead is the menu part of a settingsPages entry: its label, description and declared icon. Its sections are not read here.
+type declaredPageHead struct {
+	ID          string `json:"id"`
+	Label       string `json:"label"`
+	Description string `json:"description"`
+	Icon        string `json:"icon"`
+}
+
+// resolvePages sets the core pages in the order of the group settings of settingsMenu. A page whose settingsPages entry declares an
+// icon takes its name, description and icon from that entry; any other page takes them from rows.pages (docs/spec/settings.md#menu).
+// The web host resolves the same list in settings-rows.js.
+func (c *SettingsCatalog) resolvePages() error {
+	var menu []string
+	for _, group := range c.SettingsMenu {
+		if group.ID == "settings" {
+			menu = group.Pages
+		}
+	}
+	if menu == nil {
+		return errors.New("settingsMenu declares no group settings")
+	}
+	pages := make([]declaredRowsPage, 0, len(menu))
+	for _, id := range menu {
+		head, ok, err := c.pageHead(id)
+		if err != nil {
+			return err
+		}
+		if ok && head.Icon != "" {
+			pages = append(pages, declaredRowsPage{ID: id, Name: head.Label, Description: head.Description, Icon: head.Icon})
+			continue
+		}
+		found := false
+		for _, page := range c.Rows.Pages {
+			if page.ID == id {
+				pages = append(pages, page)
+				found = true
+			}
+		}
+		if !found {
+			return fmt.Errorf("settingsMenu lists the page %s, which neither settingsPages with an icon nor rows.pages declares", id)
+		}
+	}
+	c.Rows.Pages = pages
+	return nil
+}
+
+// pageHead returns the menu part of the page of settingsPages with the id, or false when the declaration has none.
+func (c SettingsCatalog) pageHead(id string) (declaredPageHead, bool, error) {
+	for _, raw := range c.SettingsPages {
+		var head declaredPageHead
+		if err := json.Unmarshal(raw, &head); err != nil {
+			return declaredPageHead{}, false, fmt.Errorf("settingsPages: %w", err)
+		}
+		if head.ID == id {
+			return head, true, nil
+		}
+	}
+	return declaredPageHead{}, false, nil
+}
+
+// declaredPage returns the page of settingsPages with the id, or false when the declaration has none.
+func (c SettingsCatalog) declaredPage(id string) (DeclaredPage, bool, error) {
+	for _, raw := range c.SettingsPages {
+		var head struct {
+			ID string `json:"id"`
+		}
+		if err := json.Unmarshal(raw, &head); err != nil {
+			return DeclaredPage{}, false, fmt.Errorf("settingsPages: %w", err)
+		}
+		if head.ID != id {
+			continue
+		}
+		var page DeclaredPage
+		if err := json.Unmarshal(raw, &page); err != nil {
+			return DeclaredPage{}, false, fmt.Errorf("settingsPages %s: %w", id, err)
+		}
+		return page, true, nil
+	}
+	return DeclaredPage{}, false, nil
 }
 
 // group returns the declared group of the page with the name, or an error when the declaration has none.

@@ -14,10 +14,12 @@ import (
 
 // DeclaredPage is a settings page of a declaration: its sections in order.
 type DeclaredPage struct {
-	ID          string            `json:"id"`
-	Label       string            `json:"label"`
-	Description string            `json:"description"`
-	Sections    []DeclaredSection `json:"sections"`
+	ID          string `json:"id"`
+	Label       string `json:"label"`
+	Description string `json:"description"`
+	// Icon is the declared design icon of the page in the menu, set for a page whose menu entry takes it from this declaration.
+	Icon     string            `json:"icon"`
+	Sections []DeclaredSection `json:"sections"`
 }
 
 // DeclaredSection is a section of a declared page: its boundary label, its description and its items in order.
@@ -137,6 +139,12 @@ func (s *Shell) declaredRows(b *settingsBuilder, item DeclaredItem, plugin strin
 		return []settingsRow{row}, err
 	case "Order":
 		return s.orderRows(b, key)
+	case "Toggle":
+		// A Toggle that runs core.settings.debug is the debug switch, which shows the trace state rather than a stored setting
+		// (docs/spec/settings.md#diagnostic-switch).
+		if item.Command == "core.settings.debug" {
+			return []settingsRow{s.debugRow(b, item)}, nil
+		}
 	}
 	control, err := s.declaredControl(b, item, key)
 	if err != nil {

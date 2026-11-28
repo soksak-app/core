@@ -462,9 +462,18 @@ func (s *Shell) settingsBuild() (*settingsModel, error) {
 		icons[page.ID] = page.Icon
 	}
 	for _, page := range settingsPages[:len(settingsPages)-1] {
-		item := b.pressedButton("nav:"+page[0], "core.settings-tab.nav", page[1], "core.settings-tab.nav",
+		label, icon := page[1], icons[page[0]]
+		// A page that declares its icon in settingsPages takes its menu entry from that declaration (docs/spec/settings.md#menu).
+		head, ok, err := s.settings.Catalog.pageHead(page[0])
+		if err != nil {
+			return nil, err
+		}
+		if ok && head.Icon != "" {
+			label, icon = head.Label, head.Icon
+		}
+		item := b.pressedButton("nav:"+page[0], "core.settings-tab.nav", label, "core.settings-tab.nav",
 			map[string]any{"page": page[0]}, page[0] == w.page)
-		item.menuGroup, item.menuIcon = "설정", icons[page[0]]
+		item.menuGroup, item.menuIcon = "설정", icon
 		if slices.Contains([]string{"installed", "browse"}, page[0]) {
 			item.menuGroup = "플러그인"
 		}

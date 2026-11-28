@@ -1,7 +1,7 @@
 // The core pages of the settings tab: Appearance, Workspace, Behavior, Agent integration and Diagnostics (docs/spec/settings.md#pages). Each row is drawn from the
 // declaration of settings-rows.js, and each control runs the declared command of its form (docs/spec/settings.md#controls).
 import { debugOn, overridden, THEMES } from "./settings.js";
-import { GROUPS, choicesOf, rangeOf, rowsOf } from "./settings-rows.js";
+import { DECLARED_PAGES, GROUPS, choicesOf, rangeOf, rowsOf } from "./settings-rows.js";
 import { badge, button, choice, row, scopeMarks, slider, toggle, editable } from "./settings-controls.js";
 import { caption, number, section, segmented } from "./settings-components.js";
 import { folderBox, folderPath, previewBox, previewCard, previewLine, setupActions, setupControl, themeGridBox, themeSwatch } from "./components-pages.js";
@@ -146,9 +146,22 @@ export function behaviorPage() {
   return GROUPS.behavior.map((item) => section({ id: item.id, label: item.name, description: item.description, rows: rowsOfGroup("behavior", item.name) }));
 }
 
-/** The diagnostics page (docs/spec/settings.md#pages). */
+/** The diagnostics page: the sections of its declaration in settingsPages (docs/spec/settings.md#pages). */
 export function diagPage() {
-  return GROUPS.diag.map((item) => section({ id: item.id, label: item.name, description: item.description, rows: rowsOfGroup("diag", item.name) }));
+  return declaredSections("diag").map((item) => section({ id: item.id, label: item.label, description: item.description, rows: item.items.map(declaredRow) }));
+}
+
+/** The sections of a declared page in settingsPages. */
+function declaredSections(page) {
+  const declared = DECLARED_PAGES.find((item) => item.id === page);
+  if (!declared) throw new Error(`no declared page ${page}`);
+  return declared.sections;
+}
+
+/** The row of one declared item: a Toggle that runs core.settings.debug is the debug switch (docs/spec/settings.md#diagnostic-switch). */
+function declaredRow(def) {
+  if (def.component === "Toggle" && def.command === "core.settings.debug") return debugRow(def);
+  throw new Error(`no web row draws the declared component ${def.component} of the command ${def.command ?? "none"}`);
 }
 
 /** The name of a setup part, and the state label of its state (docs/spec/settings.md#agents). */

@@ -74,7 +74,14 @@ type SettingsCatalog struct {
 	CategoryLabels map[string]string `json:"categoryLabels"`
 	Default        string            `json:"defaultLanguage"`
 	Rows           declaredRows      `json:"rows"`
-	Settings       struct {
+	// SettingsPages holds the entries of settingsPages as raw JSON: a core page declares values that the plugin page type does not
+	// read, so a page is decoded when its caller needs it (declaredPage, settingsMenuHeads).
+	SettingsPages []json.RawMessage `json:"settingsPages"`
+	SettingsMenu  []struct {
+		ID    string   `json:"id"`
+		Pages []string `json:"pages"`
+	} `json:"settingsMenu"`
+	Settings struct {
 		Defaults                   map[string]any        `json:"defaults"`
 		LayoutRanges               map[string][2]float64 `json:"layoutRanges"`
 		ShapeRanges                map[string][2]float64 `json:"shapeRanges"`
@@ -126,6 +133,9 @@ func ReadSettingsCatalog() (*SettingsCatalog, error) {
 	}
 	if len(catalog.Themes) == 0 {
 		return nil, errors.New("workbench.json declares no theme")
+	}
+	if err := catalog.resolvePages(); err != nil {
+		return nil, fmt.Errorf("workbench.json: %w", err)
 	}
 	return &catalog, nil
 }

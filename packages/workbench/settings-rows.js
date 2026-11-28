@@ -6,8 +6,20 @@ import { matchSettings } from "./settings-match.js";
 import { PROBLEM_TOAST_DISMISS_SECONDS, FONTS, LAYOUT_RANGES, MEMORY_SAVER_DELAY, MENU_LANGUAGES, SHAPE_RANGES, CHOICES, THEMES } from "./settings.js";
 import declaration from "./workbench.json" with { type: "json" };
 
-/** The pages in menu order (docs/spec/settings.md#menu), read from the rows section of the workbench declaration. */
-export const PAGES = declaration.rows.pages;
+/** The declared pages of the settings tab: the label, description, icon and sections of each page (docs/spec/settings.md#menu). */
+export const DECLARED_PAGES = declaration.settingsPages;
+
+/**
+ * The core pages in menu order (docs/spec/settings.md#menu). A page with an icon in its declaration takes its menu entry from
+ * settingsPages; the other pages still take it from rows.pages until they declare an icon.
+ */
+export const PAGES = declaration.settingsMenu.find((group) => group.id === "settings").pages.map((id) => {
+  const declared = DECLARED_PAGES.find((page) => page.id === id);
+  if (declared?.icon) return { id, name: declared.label, description: declared.description, icon: declared.icon };
+  const row = declaration.rows.pages.find((page) => page.id === id);
+  if (!row) throw new Error(`the settings menu lists the page ${id}, which no declaration draws`);
+  return row;
+});
 
 /** The description of the account group of a plugin page, the one text that both workbenches draw (docs/spec/settings.md#plugins). */
 export const ACCOUNTS_DESCRIPTION = declaration.rows.accounts.description;

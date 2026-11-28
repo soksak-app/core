@@ -273,15 +273,22 @@ func (s *Shell) buildNotices(b *settingsBuilder, rows declaredRows) error {
 
 // buildDiag builds Diagnostics: the debug switch, with the group and the label of the declaration (docs/spec/settings.md#pages).
 func (s *Shell) buildDiag(b *settingsBuilder) error {
-	group, ok := s.settings.Catalog.Rows.groupByID("diag", "diagnostics")
-	if !ok || len(group.Rows) != 1 || group.Rows[0].Key != "debug" {
-		return fmt.Errorf("the workbench declaration has no group diagnostics of the single row debug on the page diag")
+	page, ok, err := s.settings.Catalog.declaredPage("diag")
+	if err != nil {
+		return err
 	}
-	label := group.Rows[0].Label
+	if !ok {
+		return fmt.Errorf("the workbench declaration has no settings page diag")
+	}
+	return s.declaredPage(b, page, "")
+}
+
+// debugRow is the debug switch of a declared Toggle: on when the trace is on and every class of the policy is at trace, which the
+// status core.diagnostics publishes too (docs/spec/settings.md#diagnostic-switch).
+func (s *Shell) debugRow(b *settingsBuilder, item DeclaredItem) settingsRow {
 	on := s.settings.DebugOn()
-	debug := b.add(SettingsControl{Name: "core.settings-tab.debug", Label: label, On: &on, Command: settingCommand("core.settings.debug", nil), kind: controlSwitch, param: "on"})
-	b.group(group.Name, group.Description, settingsRow{name: label, controls: []*SettingsControl{debug}})
-	return nil
+	debug := b.add(SettingsControl{Name: "core.settings-tab.debug", Label: item.Label, On: &on, Command: settingCommand("core.settings.debug", nil), kind: controlSwitch, param: "on"})
+	return settingsRow{name: item.Label, controls: []*SettingsControl{debug}}
 }
 
 // settingsPageTitle is the title of the page in front: the label of the menu, or the name of the plugin of a plugin page.

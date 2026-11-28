@@ -1334,12 +1334,6 @@
         "name": "에이전트 연동",
         "description": "에이전트가 이 애플리케이션을 배우고 다루게 하는 항목.",
         "icon": "settings-agents"
-      },
-      {
-        "id": "diag",
-        "name": "진단",
-        "description": "문제를 추적할 때만 켠다.",
-        "icon": "settings-diag"
       }
     ],
     "labels": {
@@ -2289,11 +2283,13 @@
       "id": "diag",
       "label": "진단",
       "description": "문제를 추적할 때만 켠다.",
+      "icon": "settings-diag",
       "scope": "global",
       "sections": [
         {
           "id": "diagnostics",
           "label": "진단",
+          "description": "켜면 성능 트레이스와 모든 로그 종류의 상세 기록이 남는다. 끄면 오류만 기록된다.",
           "items": [
             {
               "component": "Toggle",

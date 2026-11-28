@@ -67,7 +67,7 @@ test("the group labels stand apart from the search field and the items", () => {
 
 test("each page item has the height of the design, its page icon at the start and its count at the end", () => {
   const items = [...menu().querySelectorAll('[data-expose="core.settings-tab.nav"]')];
-  const pages = [...declaration.rows.pages.map((page) => page.id), "installed", "browse"];
+  const pages = [...declaration.settingsMenu.find((group) => group.id === "settings").pages, "installed", "browse"];
   assert.deepEqual(items.map((item) => item.dataset.key), pages.map((page) => `nav:${page}`));
   for (const item of items) {
     const style = getComputedStyle(item);
@@ -87,7 +87,8 @@ test("each page item has the height of the design, its page icon at the start an
 });
 
 test("the icons of the menu are the declared design icons", () => {
-  for (const page of declaration.rows.pages) {
+  const menuPages = [...declaration.rows.pages, ...declaration.settingsPages.filter((page) => page.icon)];
+  for (const page of menuPages) {
     assert.ok(declaration.icons[page.icon], `the page ${page.id} names no declared icon`);
   }
   for (const name of ["settings-installed", "search", "chevron"]) {
