@@ -434,6 +434,7 @@ host가 없는 browser 애플리케이션에서는 페이지가 불러온 플러
 설정 탭은 각 항목을 그 선언이 이름 붙인 컴포넌트로 그린다. 컴포넌트 집합은 고정이다. 각 컴포넌트는 아래 속성과 한계를 가지며, 모든 명령은 공유 binder를 거친다([노출](exposure.ko.md)). 코어 페이지, 플러그인 머리, 카탈로그 머리에 있는 탭의 모든 스위치는 Toggle 컴포넌트다. role이 `switch`이고 `aria-checked`가 상태를 가진 버튼이며, accent로 그린다.
 
 비활성 컨트롤은 누름을 받지 않으며, 자기 비활성 불투명도로 흐려지고 행의 불투명도로 흐려지지 않는다: Button과 Toggle은 `set-disabled-opacity`(.45), Select는 `set-input-disabled-opacity`(.5). 비활성 컨트롤의 행은 흐려지지 않으므로 그 label은 전체 불투명도를 유지한다.
+비활성 Stepper는 상자 전체를 `set-input-disabled-opacity`(.5)로 흐리게 한다.
 
 | 컴포넌트 | 속성 | 한계 | 명령 |
 | --- | --- | --- | --- |

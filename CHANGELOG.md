@@ -14,6 +14,8 @@
 
 - F1290-5-1-10: A guard test keeps the saving note of the settings foot at 11.5 points, the design size of `set-text-help`; the size was already the design size.
 - F1217-18-6-4: An inactive bar tab has no fill and draws its name in `fg3`.
+- F1239-8-6-1: A disabled Stepper dims its whole box at the disabled input opacity (.5) in mygo, as the settings design shows; it dimmed at half of its row before.
+
 - F1344: A testing failure inside a runOnMainThread step ends the test process with its reason instead of waiting forever.
 - F1316-45: The mygo workbench layout lane claims accounts_kind_tip_test.go, accounts_source_test.go, so the test inventory counts them.
 

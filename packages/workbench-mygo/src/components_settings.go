@@ -1071,7 +1071,12 @@ func (s *Shell) drawStepper(c *ui.Context, control *SettingsControl, pane settin
 	s.binder.Control(c, control.Name, control.Command.Name, control.item())
 	// The box of the stepper is one input of the field height, exposed as core.settings-tab.stepper, and its buttons and its number fill it
 	// inside its border with no gap and no padding, as .set-stepper does (docs/spec/settings.md#controls).
-	s.exposedBox(c, "core.settings-tab.stepper", "", control.item()).Row().Shrink(0).Role(ui.RoleGroup).Label(control.Label).Height(pane.fieldH).AlignItems(ui.Stretch).Border(s.palette.BorderWidth, s.palette.Edge).Radius(s.radiusSmall()).Background(s.palette.Bg).Children(func() {
+	box := s.exposedBox(c, "core.settings-tab.stepper", "", control.item()).Row().Shrink(0).Role(ui.RoleGroup).Label(control.Label).Height(pane.fieldH).AlignItems(ui.Stretch).Border(s.palette.BorderWidth, s.palette.Edge).Radius(s.radiusSmall()).Background(s.palette.Bg)
+	// A disabled stepper dims its box at the disabled opacity of an input, .set-stepper.is-disabled (docs/spec/settings.md#controls).
+	if control.Disabled {
+		box.DimDisabled(false).Opacity(float32(s.options.Declared.ChromeNumber("set-input-disabled-opacity", "")))
+	}
+	box.Children(func() {
 		down, up := stepperTargets(value, control.step, control.lo, control.hi)
 		s.drawStepButton(c, control, "−", "down", value <= control.lo, down, pane)
 		s.drawStepNumber(c, control, pane)
