@@ -146,6 +146,25 @@ export function attachRegion(port, element, name, view = element.ownerDocument.d
     // A message of a handle that is not known and that no subscribe call waits for arrives after its close, so it is dropped.
   }));
 
+  // The captures of this region that wait for their document-capture event, by id (docs/spec/native-surfaces.md#region-capture).
+  // A settled id stays known, so a second event for it is reported rather than taken for an unknown capture.
+  const captures = new Map();
+  const settledCaptures = new Set();
+  const unlistenCaptures = Promise.resolve(port.onCaptured((document, id, result) => {
+    if (document !== name || detached) return;
+    const waiting = captures.get(id);
+    if (!waiting) {
+      report(settledCaptures.has(id)
+        ? `document ${name} capture event for a settled id ${id}`
+        : `document ${name} capture event for an unknown id ${id}`);
+      return;
+    }
+    captures.delete(id);
+    settledCaptures.add(id);
+    if (result?.error !== undefined) waiting.reject(new Error(result.error));
+    else waiting.resolve({ path: result?.path });
+  }));
+
   const placeAt = ({ insets, visible }) => queue(() => port.place(name, insets, visible));
   // default: the thrown value may not be an Error, so without message the value itself is written.
   const failed = (error) => report(`document ${name} place: ${error?.message ?? error}`);
@@ -188,7 +207,11 @@ export function attachRegion(port, element, name, view = element.ownerDocument.d
       if (options === null || typeof options !== "object" || options.mode !== "still") {
         return Promise.reject(new Error(`unknown capture mode ${options?.mode}`));
       }
-      return queue(() => port.capture(name, options));
+      return queue(async () => {
+        const reply = await port.capture(name, options);
+        if (typeof reply?.id !== "string") throw new Error(`document ${name} capture reply has no id: ${JSON.stringify(reply)}`);
+        return new Promise((resolve, reject) => captures.set(reply.id, { resolve, reject }));
+      });
     },
     /** Opens the session history entry offset away from the current entry. offset is a non-zero integer. */
     entry(offset) {
@@ -258,6 +281,7 @@ export function attachRegion(port, element, name, view = element.ownerDocument.d
       unlisten.then((stop) => stop());
       unlistenMessages.then((stop) => stop());
       unlistenStreams.then((stop) => stop());
+      unlistenCaptures.then((stop) => stop());
       return done;
     },
   };

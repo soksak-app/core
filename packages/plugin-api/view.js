@@ -568,6 +568,7 @@ export function createViewBridge({ handler, report }) {
       onState: (listener) => runtime.native.on("document-state", (event) => listener(event.document, event.state)),
       onMessage: (listener) => runtime.native.on("document-message", (event) => listener(event.document, event.message)),
       onStream: (listener) => runtime.native.on("document-stream", (event) => listener(event.document, event.handle, event.message)),
+      onCaptured: (listener) => runtime.native.on("document-capture", (event) => listener(event.document, event.id, event)),
     },
     image: {
       attach: (name, sidecar) => calls.request("image.attach", { name, sidecar }),

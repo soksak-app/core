@@ -74,6 +74,7 @@ function runtime({ documentAttach, imageAttach, place } = {}) {
     post: (...args) => { documentCalls.push(["post", ...args]); return Promise.resolve(); },
     onMessage: () => Promise.resolve(() => {}),
     onStream: () => Promise.resolve(() => {}),
+    onCaptured: () => Promise.resolve(() => {}),
   };
   const image = {
     attach: (name, sidecar) => {
