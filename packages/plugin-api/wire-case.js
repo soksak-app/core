@@ -282,6 +282,8 @@ export function createWire(name, kase, shape) {
   const knownReply = (sent) => known.get(replyKey(sent)) ?? known.get(sent[identity]);
   // The steps that a recording has written, and whether a recording has refused a call.
   const recorded = [];
+  // The recorded replies with their call names, in order: a release of the test marks the oldest of them held (see release).
+  const recordedReplies = [];
   let refused = false;
 
   return {
@@ -320,7 +322,10 @@ export function createWire(name, kase, shape) {
           refused = true;
           return { error: fail(`the ${subject} called ${JSON.stringify(sent)}, which the recording has no known reply for; the recording stops here`) };
         }
-        recorded.push({ call: recordedCall(sent) }, { reply });
+        // A copy of the reply, so the known reply of the case is not marked; the copy is marked held when the test releases it.
+        const replyStep = { reply: structuredClone(reply) };
+        recorded.push({ call: recordedCall(sent) }, replyStep);
+        recordedReplies.push({ name: sent[identity], reply: replyStep.reply });
         return { reply, index: -1 };
       }
       const index = isLog ? logCalls[logPlayed] : cursor;
@@ -351,6 +356,13 @@ export function createWire(name, kase, shape) {
     release(key) {
       const position = key === undefined ? (held.length > 0 ? 0 : -1)
         : held.findIndex((entry) => (typeof key === "number" ? entry.index === key : entry.name === key));
+      // A recording holds nothing: the test that releases a reply holds it, so the oldest recorded reply of the name is recorded as held.
+      if (position < 0 && recording && typeof key !== "number") {
+        const candidate = recordedReplies.find((entry) => !entry.reply.held && (key === undefined || entry.name === key));
+        if (candidate === undefined) throw fail(key === undefined ? "release found no reply to hold" : `release found no recorded reply of ${JSON.stringify(key)}`);
+        candidate.reply.held = true;
+        return;
+      }
       if (position < 0) throw fail(key === undefined ? "release found no held reply" : `release found no held reply of ${typeof key === "number" ? `step ${key}` : JSON.stringify(key)}`);
       const [entry] = held.splice(position, 1);
       entry.settle();
