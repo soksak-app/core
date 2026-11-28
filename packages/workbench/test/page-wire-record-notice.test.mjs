@@ -34,10 +34,10 @@ test("a recording writes the notice that the test delivers, with its generated i
     await wire.on(EVENT, (payload) => { received = payload; });
     wire.deliverNotice({ event: EVENT, payload: { id: GENERATED, count: 2 } });
     assert.deepEqual(received, { id: GENERATED, count: 2 });
+    await wire.finish();
     const written = JSON.parse(readFileSync(file, "utf8"));
     assert.deepEqual(written.steps, [{ notice: { event: EVENT, payload: { id: "$generated-1", count: 2 } } }]);
     assert.equal(written.variables["generated-1"].example, GENERATED);
-    await wire.finish();
   });
 });
 

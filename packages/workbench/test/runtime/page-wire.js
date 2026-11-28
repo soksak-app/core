@@ -3,7 +3,7 @@
 // module of the workbench tests selects it (test/runtime/index.js). The check of the case and the matching of the calls are those of
 // @soksak/plugin-api/wire-case, which the view-wire reader shares.
 import { isDeepStrictEqual } from "node:util";
-import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { createWire, readCase } from "@soksak/plugin-api/wire-case";
 import { ISSUED_ID } from "../../ids.js";
@@ -221,9 +221,22 @@ function composeStart(own, directory) {
   return { ...own, steps: [...start.steps, ...own.steps], variables: { ...start.variables, ...(own.variables ?? {}) }, filter: own.filter ?? start.filter };
 }
 
+// Writes a file through a temporary file in the same folder and renames it over the file, so a reader sees the old or the new content, never a part.
+function writeFileAtomic(file, text) {
+  const path = fileURLToPath(file);
+  const temporary = `${path}.${process.pid}.tmp`;
+  try {
+    writeFileSync(temporary, text);
+    renameSync(temporary, path);
+  } catch (error) {
+    rmSync(temporary, { force: true });
+    throw error;
+  }
+}
+
 // The start case that the steps recorded before a mark name: the lowest start case of the directory with no start member of its own whose
 // steps are those steps, else a new start case, named one above the highest start number, that holds the steps and the variables they use.
-function startCaseOf(directory, steps, variables) {
+function startCaseOf(directory, steps, variables, pendingStarts) {
   const numbers = readdirSync(fileURLToPath(directory))
     .flatMap((file) => (/^start-\d+\.json$/.test(file) ? [Number(file.slice("start-".length, -".json".length))] : []))
     .sort((a, b) => a - b);
@@ -236,7 +249,7 @@ function startCaseOf(directory, steps, variables) {
   const used = Object.fromEntries(Object.entries(variables).filter(([variable]) => stepText.includes(`"$${variable}"`)));
   const variableMembers = Object.keys(used).length === 0 ? {} : { variables: used };
   const kase = { name, description: "The page start of the tests that compose it, written by PAGE_WIRE_RECORD.", replay: true, steps, ...variableMembers };
-  writeFileSync(new URL(`${name}.json`, directory), `${JSON.stringify(kase, null, 2)}\n`);
+  pendingStarts.set(name, `${JSON.stringify(kase, null, 2)}\n`);
   return name;
 }
 
@@ -288,6 +301,9 @@ export function openPageWire(name, directory = CASE_DIRECTORY) {
   let startLength = own.start === undefined ? 0 : readCase(directory, own.start, SHAPE).steps.length;
   // The steps that the recording reproduces with the variables of the case: the own steps, aligned with the steps after the start length.
   let oldSteps = own.steps ?? [];
+  // The start cases that a recording creates and the text of its case file. Both are written when the recording finishes without a failure.
+  const pendingStarts = new Map();
+  let pendingCase = null;
   if (recording) {
     const first = recordedBy.get(caseFile.href);
     const here = openedAt();
@@ -303,8 +319,8 @@ export function openPageWire(name, directory = CASE_DIRECTORY) {
   // Only the recorded case answers the calls that it holds no reply for. Every other case replays against its own steps.
   const wire = createWire(name, kase, recording ? SHAPE : { ...SHAPE, recordReplies: {} });
   const calls = [];
-  // Writes the case file of a recording: the steps that the recording wrote since the start case, with the variables of the recording.
-  const writeRecording = () => {
+  // Computes the case file of a recording: the steps that the recording wrote since the start case, with the variables of the recording.
+  const computeRecording = () => {
     // The steps keep the variables of the case that they reproduce; a generated identifier is declared only when a written step uses it.
     const steps = wire.keptSteps(oldSteps, startLength);
     const stepText = JSON.stringify(steps);
@@ -314,7 +330,7 @@ export function openPageWire(name, directory = CASE_DIRECTORY) {
     // The replay flag and the reason of the case stay as they are; the members keep the order of the committed cases.
     const written = { name, description: kase.description, replay: own.replay, ...(own.reason === undefined ? {} : { reason: own.reason }), ...(start === undefined ? {} : { start }), steps, ...variables };
     const text = existsSync(caseFile) ? readFileSync(caseFile, "utf8") : "";
-    writeFileSync(caseFile, text === "" ? `${JSON.stringify(written, null, 2)}\n` : rewriteCase(text, written));
+    pendingCase = text === "" ? `${JSON.stringify(written, null, 2)}\n` : rewriteCase(text, written);
   };
   // The listeners of the page, by event.
   const listeners = new Map();
@@ -327,7 +343,6 @@ export function openPageWire(name, directory = CASE_DIRECTORY) {
     const sent = wire.onTheWire({ name: callName, payload, cids: options?.cids });
     calls.push(sent);
     const outcome = wire.match(sent);
-    if (recording) writeRecording();
     if (outcome.error) return Promise.reject(outcome.error);
     const { reply, index } = outcome;
     const settle = (resolve, reject) => ("error" in reply ? reject(new Error(reply.error)) : resolve(wire.substitute(reply.result)));
@@ -367,15 +382,20 @@ export function openPageWire(name, directory = CASE_DIRECTORY) {
   };
 
   // Finishing waits for the log flush of the page, so a batch that the page sends at its end is matched before the case ends. The
-  // flush runs first, while the page still sends through the wire; the case then finishes and writes its recording, so a recording of a
-  // case that the page did not call writes no step of that case. Every caller awaits the returned promise.
+  // flush runs first, while the page still sends through the wire; the case then finishes and writes its recording. A recording writes
+  // its start cases and its case only when wire.finish reports no failure, so a refused recording leaves the files as they were.
   const finishWire = async () => {
     const { flushEvents } = await import("../../page-log.js");
     await flushEvents();
     finished = true;
     openWires.delete(name);
-    if (recording) writeRecording();
-    return wire.finish();
+    if (recording) computeRecording();
+    const result = await wire.finish();
+    if (recording) {
+      for (const [start, text] of pendingStarts) writeFileAtomic(new URL(`${start}.json`, directory), text);
+      writeFileAtomic(caseFile, pendingCase);
+    }
+    return result;
   };
   // The end of the page start, marked once per wire. A replay checks the steps that it played against the start member of the case. A
   // recording with the start steps as its first steps keeps the start member; any other recording names a start case that holds the steps
@@ -395,12 +415,11 @@ export function openPageWire(name, directory = CASE_DIRECTORY) {
     if (startSteps !== undefined && isDeepStrictEqual(wire.keptSteps(startSteps, 0), startSteps)) {
       startLength = recorded.length;
     } else {
-      start = startCaseOf(directory, recorded, { ...(own.variables ?? {}), ...wire.recordedVariables });
+      start = startCaseOf(directory, recorded, { ...(own.variables ?? {}), ...wire.recordedVariables }, pendingStarts);
       startLength = recorded.length;
       // A case without a start member holds all its steps; the steps after the mark are the ones that follow its start length.
       if (own.start === undefined) oldSteps = (own.steps ?? []).slice(startLength);
     }
-    writeRecording();
   };
   openedCount += 1;
   openWires.set(name, { opened: openedCount, close: finishWire });
@@ -435,7 +454,6 @@ export function openPageWire(name, directory = CASE_DIRECTORY) {
         const registered = [...(listeners.get(notice.event) ?? [])];
         if (registered.length === 0) throw wire.fail(`the page has no listener of the notice ${notice.event}`);
         wire.recordNotice(notice);
-        writeRecording();
         for (const listener of registered) listener(structuredClone(notice.payload));
         return;
       }
