@@ -936,6 +936,7 @@ test("a change of the store is read through the read of that change", { timeout:
   // The host stores the renamed project before it sends the notice, so the read of the change takes the renamed project.
   wire.change({ state: "workspace", value: { projects: [{ ...structuredClone(PROJECT), title: "renamed by the change" }] } });
   // The host answers the read of the change after both readers of the window started it: the registry takes the answer of that read.
+  wire.holdNext("workspace:snapshot");
   wire.deliverNotice({ event: "workspace-changed" });
   await drained();
   wire.release();
