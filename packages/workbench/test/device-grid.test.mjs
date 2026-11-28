@@ -28,9 +28,9 @@ function laidOut({ top, right, bottom, left }) {
 const onGrid = (value, scale) => Math.abs(value * scale - Math.round(value * scale)) < 1e-9;
 
 test("a shown error of 34.4px above the plane leaves the plane origin and size on the device pixel grid", () => {
-  // The first row of 40px, the error banner of 17.4px of text, 16px of padding and a 1px border, the space row of 36px, the stage
+  // The first row of 38px, the error banner of 17.4px of text, 16px of padding and a 1px border, the space row of 36px, the stage
   // border of 1px and its padding of 6px.
-  const top = 40 + 34.4 + 36 + 1 + 6;
+  const top = 38 + 34.4 + 36 + 1 + 6;
   for (const scale of [1, 2, 3]) {
     const { plane } = laidOut({ top, left: 7, bottom: 900.7, right: 1193 });
     alignPlane(plane, scale);

@@ -488,7 +488,8 @@ func TestCardsPlaceTheViewsOfTheirActiveTabs(t *testing.T) {
 	if len(stored.declared) != len(surfaces) {
 		t.Fatalf("declared %v", stored.declared)
 	}
-	declarations := stored.requests[0]["declarations"].([]any)
+	// The declarations of the request that holds the surfaces: the first request of a run can be an empty sync with no surfaces.
+	declarations := stored.requests[len(stored.requests)-1]["declarations"].([]any)
 	for id, surface := range surfaces {
 		if surface["visible"] != true || surface["w"].(float64) <= 0 || surface["h"].(float64) <= 0 {
 			t.Fatalf("surface %s is %v", id, surface)
@@ -693,7 +694,8 @@ func pluginSurface(t *testing.T, stored *surfaceHost, plugin string) string {
 // view page reads the diagnostic module from its start values.
 func TestADiagnosticPluginAddsItsDeclarationsToTheSurface(t *testing.T) {
 	_, stored := surfaceShell(t)
-	request := stored.requests[0]
+	// The request that holds the surfaces is the last one: the first request of a run can be an empty sync with no surfaces.
+	request := stored.requests[len(stored.requests)-1]
 	declarations := request["declarations"].([]any)
 	found := false
 	for _, item := range request["surfaces"].([]any) {

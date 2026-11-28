@@ -29,7 +29,7 @@
 ## 표시
 
 - 프레임 크롬(프로젝트 막대와 스페이스 막대)은 프레임 배율로 CSS `zoom`을 쓰므로 줄 높이가 글자와 함께 커지고 판은 남은 높이를 받는다.
-- 첫 행의 높이는 `round(max(40px, 36px × 프레임 배율))` 이고(40px과 36px은 chrome metric `chrome-h`와 `chrome-row-h`다, [배치 값](settings.ko.md#배치-값)) 창 제목줄이 그 행을 그리는 표시 프레임에서 같은 높이를 가지므로 창 단추는 행의 가운데에 머문다([창 단추](hosts.ko.md#창-단추)). 프레임 배율의 변경은 준비한 배치가 그린다([제목줄 높이](native-surfaces.ko.md#제목줄-높이)).
+- 첫 행의 높이는 `round(max(38px, 36px × 프레임 배율))` 이고(38px과 36px은 chrome metric `chrome-h`와 `chrome-row-h`다, [배치 값](settings.ko.md#배치-값)) 창 제목줄이 그 행을 그리는 표시 프레임에서 같은 높이를 가지므로 창 단추는 행의 가운데에 머문다([창 단추](hosts.ko.md#창-단추)). 프레임 배율의 변경은 준비한 배치가 그린다([제목줄 높이](native-surfaces.ko.md#제목줄-높이)).
 - DOM 카드의 내용은 슬롯 안에서 카드의 실제 배율로 CSS `zoom`을 쓴다. 슬롯 사각형과 네이티브 배치는 바뀌지 않는다.
 - 어떤 layout이나 placement도 이 zoom subtree 안 요소의 rectangle을 읽지 않는다. 첫 줄 높이는 배율에서 나오고, 네이티브 배치는 슬롯을 읽는다. WebKit 7624 이전은 그런 요소의 rectangle을 zoom으로 나누어 보고하고 WebKit 7624 이후는 zoom을 적용해 보고하므로, subtree 안을 읽으면 지원하는 macOS 버전 사이에서 값이 달라진다.
 - 그려진 sidebar가 쥔 section의 view는 frame 배율을 읽는다. section은 어느 card에도 속하지 않기 때문이다. sidebar를 떠난 section은 view의 마지막 배율을 유지한다.

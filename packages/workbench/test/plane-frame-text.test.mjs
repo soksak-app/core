@@ -101,7 +101,7 @@ test("a frame factor change prepares the row of the next draw and writes the fac
     await settings.set({ textSize: 1 }, "common", "test");
     plane.setGap(settings.halfGap());
     plane.settle();
-    assert.equal(held.titlebar, 40);
+    assert.equal(held.titlebar, 38, "the first row at the text size 1 is the design height of 38 points");
     assert.equal(drawnFactor(), "1.5", "the smaller factor reached the document before the prepared draw");
     held.draw();
     assert.equal(drawnFactor(), "1");
