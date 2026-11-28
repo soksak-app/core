@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { startSettingsTab, openSettingsTab } from "./support/settings-tab-window.mjs";
 
-const manifest = JSON.parse(readFileSync(new URL("../../../e2e/fixtures/component-sheet/componentsheet/plugin.json", import.meta.url), "utf8"));
+const manifest = JSON.parse(readFileSync(new URL("../../../docs/spec/cases/component-sheet/plugin.json", import.meta.url), "utf8"));
 const sheet = JSON.parse(readFileSync(new URL("../../../docs/spec/cases/form-components-sheet.json", import.meta.url), "utf8"));
 const ctx = await startSettingsTab(null, {
   setup: async () => {

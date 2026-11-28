@@ -317,7 +317,7 @@ var sheetUnread = map[string]string{
 }
 
 func TestEveryMeasureOfTheDesignSheetThatTheElementTreeHoldsIsTheValueThatMygoDraws(t *testing.T) {
-	manifest, err := os.ReadFile("../../../e2e/fixtures/component-sheet/componentsheet/plugin.json")
+	manifest, err := os.ReadFile("../../../docs/spec/cases/component-sheet/plugin.json")
 	if err != nil {
 		t.Fatal(err)
 	}

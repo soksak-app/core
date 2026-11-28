@@ -22,6 +22,7 @@
 - F1457: The GPUI adapter answers the secret host calls `secret_set`, `secret_get` and `secret_delete` as the Tauri host does, and its runtime maps `secretSet`, `secretGet` and `secretDelete` to them, so `settings.secret.host-calls` holds on gpuikit.
 - F1250-3-19: core 행은 도출된 form이 아니라 선언된 컴포넌트로 분기하며, 디버그 행은 선언된 Toggle의 명령을 실행한다. settings-debug-switch.test.mjs는 선언에서 행을 만든다.
 - F1446-2-7: secret host call mapping과 Tauri 및 gpuikit runtime의 surface allowlist를 `scripts/test/host-calls-runtime-parity.test.mjs`가 검사한다. 이 test는 runtime 선언과 Tauri의 `SURFACE_COMMANDS` 상수를 읽는다. host test는 명령 등록 검사와 계약 표지를 유지한다.
+- F1446-2-10: component sheet manifest 는 case `docs/spec/cases/component-sheet/plugin.json` 이고 `e2e/fixtures/plugins.json` 이 이를 이름 짓는다. 읽는 4개 test 와 e2e fixture test 는 case path 를 읽는다.
 - F1446-2-9: fixture registry 가 있으면 `e2e/fixtures/plugins.json` 을 읽고, `docs/spec/cases` 의 case 를 manifest 로 가진 listed plugin 을 그 case 를 `plugin.json` 으로 하여 pack 한다.
 - F1446-2-8: `check-host-debug`가 mygo font test를 quote된 pattern으로 실행하고, 그 전에 mygo native library를 빌드한다. F1446-2-4가 quote를 닫지 않은 채 남겼었다.
 - F1446-2-6: page-wire finish scan은 `packages/workbench/test`에서 `scripts/test`로 옮겨지며, 저장소 root에서 workbench, plugin-api와 scripts의 test root를 읽는다.

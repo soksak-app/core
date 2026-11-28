@@ -11,7 +11,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { processRuns } from "@soksak/window-check/process-group.mjs";
 import { releasePlatform } from "../platform/platform.js";
-import { FIXTURES, STEP_TIMEOUT_MS, pluginManifest, WRONG_SHA256, buildFixtureRegistry, fixturePluginIds, fixtureRegistry, fixtureSources, main, nextPatch, npmSidecarRelease, pluginEntry,
+import { FIXTURES, STEP_TIMEOUT_MS, listedManifests, pluginManifest, WRONG_SHA256, buildFixtureRegistry, fixturePluginIds, fixtureRegistry, fixtureSources, main, nextPatch, npmSidecarRelease, pluginEntry,
   readIndex, repositoryText, servedIndex, serveRegistry, sidecarEntry, sidecarFileName, withRevoked, withWrongHash } from "../fixture-registry.mjs";
 
 const SHA = "a".repeat(64);
@@ -33,9 +33,14 @@ function copiedFixtures(t, ids) {
   const work = mkdtempSync(join(tmpdir(), "fixture-registry-copies-"));
   t.after(() => rmSync(work, { recursive: true, force: true }));
   const fixtures = join(work, "fixtures");
-  const sources = fixtureSources().plugins.filter((dir) => ids.includes(JSON.parse(readFileSync(join(dir, "plugin.json"), "utf8")).id));
+  const sources = fixtureSources().plugins.filter((dir) => ids.includes(JSON.parse(readFileSync(pluginManifest(FIXTURES, dir), "utf8")).id));
   assert.equal(sources.length, ids.length, `e2e/fixtures lacks a plugin of ${ids.join(", ")}`);
-  for (const dir of sources) cpSync(dir, join(fixtures, basename(dir)), { recursive: true, filter: (source) => !source.split("/").includes("node_modules") });
+  for (const dir of sources) {
+    const copy = join(fixtures, basename(dir));
+    cpSync(dir, copy, { recursive: true, filter: (source) => !source.split("/").includes("node_modules") });
+    // A case manifest is copied as the plugin.json of its folder, so the copy is discovered as the listed plugin.
+    if (pluginManifest(FIXTURES, dir) !== join(dir, "plugin.json")) writeFileSync(join(copy, "plugin.json"), readFileSync(pluginManifest(FIXTURES, dir)));
+  }
   return { work, fixtures, out: join(work, "registry") };
 }
 
@@ -81,7 +86,7 @@ test("registry entries carry the declarations of package.json and the file URL a
 test("the sources of the fixture registry are exactly the plugin folders and sidecar fixture folders of e2e/fixtures",{ timeout: 5000 }, () => {
   const folders = (pattern) => globSync(pattern, { cwd: FIXTURES, exclude: (name) => name === "node_modules" || name === "target" })
     .map((file) => join(FIXTURES, dirname(file))).sort();
-  const plugins = folders("**/plugin.json");
+  const plugins = [...folders("**/plugin.json"), ...listedManifests().keys()].sort();
   assert.ok(plugins.length > 0, "e2e/fixtures holds no plugin folder");
   assert.deepEqual(fixtureSources(), { plugins, sidecars: folders("sidecars/**/sidecar.json") });
 });
@@ -119,7 +124,7 @@ test("the package.json of each fixture plugin has the repository address that a 
 test("the plugin.json of each fixture plugin has the description of 1 to 200 characters that an installation requires", { timeout: 5000 }, () => {
   // docs/spec/plugins.md#pluginjson: sok install rejects a plugin whose manifest description is outside 1 to 200 Unicode code points, so
   // a fixture plugin with a longer description stops the installation of the fixture plugins of every window check.
-  const outside = fixtureSources().plugins.map((dir) => [relative(FIXTURES, dir), JSON.parse(readFileSync(join(dir, "plugin.json"), "utf8")).description])
+  const outside = fixtureSources().plugins.map((dir) => [relative(FIXTURES, dir), JSON.parse(readFileSync(pluginManifest(FIXTURES, dir), "utf8")).description])
     .filter(([, description]) => typeof description !== "string" || [...description].length < 1 || [...description].length > 200);
   assert.deepEqual(outside, []);
 });
@@ -131,7 +136,7 @@ test("the fixture registry packs every fixture plugin of its root into the pack 
   // The registry build of sok reads each release, compares its hash and reads its plugin.json, so a release that was not packed fails it.
   assert.deepEqual([built.plugins, built.sidecars, built.packs], [plugins.length, sidecars.length, 1]);
   assert.equal(readFileSync(built.index, "utf8"), readFileSync(join(out, "index.json"), "utf8"));
-  const ids = plugins.map((dir) => JSON.parse(readFileSync(join(dir, "plugin.json"), "utf8")).id);
+  const ids = plugins.map((dir) => JSON.parse(readFileSync(pluginManifest(fixtures, dir), "utf8")).id);
   assert.deepEqual(JSON.parse(readFileSync(join(out, "packs", "fixtures.json"), "utf8")),
     { name: "fixtures", description: "Every fixture plugin of the core fixtures.", plugins: ids });
   assert.deepEqual(JSON.parse(readFileSync(join(out, "index.json"), "utf8")).plugins.map((plugin) => plugin.id), [...ids].sort(),
@@ -140,8 +145,8 @@ test("the fixture registry packs every fixture plugin of its root into the pack 
   assert.deepEqual(readdirSync(join(out, "plugins")).sort(), ids.map((id) => `${id}.json`).sort());
   assert.deepEqual(JSON.parse(readFileSync(join(out, "revoked.json"), "utf8")), { plugins: [], sidecars: [] });
   // The pack of every plugin of e2e/fixtures is the pack of the registry that the window checks install from.
-  const declared = globSync("**/plugin.json", { cwd: FIXTURES, exclude: (name) => name === "node_modules" || name === "target" })
-    .map((file) => JSON.parse(readFileSync(join(FIXTURES, file), "utf8")).id);
+  const declared = [...globSync("**/plugin.json", { cwd: FIXTURES, exclude: (name) => name === "node_modules" || name === "target" }).map((file) => join(FIXTURES, file)), ...listedManifests().values()]
+    .map((file) => JSON.parse(readFileSync(file, "utf8")).id);
   assert.deepEqual([...fixturePluginIds()].sort(), declared.sort());
   // The module imports only Node.js built-ins, the platform selector and the command supervision and names no address, so it reads no registry index or
   // plugin repository.

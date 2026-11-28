@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 
 test("every icon that the component sheet names is a declared icon of the workbench", () => {
-  const manifest = JSON.parse(readFileSync(new URL("../../../e2e/fixtures/component-sheet/componentsheet/plugin.json", import.meta.url), "utf8"));
+  const manifest = JSON.parse(readFileSync(new URL("../../../docs/spec/cases/component-sheet/plugin.json", import.meta.url), "utf8"));
   const declared = JSON.parse(readFileSync(new URL("../workbench.json", import.meta.url), "utf8")).icons;
   for (const item of manifest.settings.flatMap((page) => page.sections.flatMap((section) => section.items))) {
     for (const icon of [item.icon, ...Object.values(item.icons ?? {})].filter(Boolean)) {

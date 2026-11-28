@@ -7,7 +7,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 
-const FIXTURE = join(dirname(fileURLToPath(import.meta.url)), "componentsheet", "plugin.json");
+const FIXTURE = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "docs", "spec", "cases", "component-sheet", "plugin.json");
 // The rows of the design sheet (docs/spec/cases/form-components-sheet.json), one item per row in the same order.
 const SHEET = JSON.parse(readFileSync(new URL("../../../docs/spec/cases/form-components-sheet.json", import.meta.url), "utf8"));
 const COMPONENTS = SHEET.components.map((component) => component.name);

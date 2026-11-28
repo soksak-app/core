@@ -1,0 +1,9 @@
+{
+  "format": 1,
+  "plugins": [
+    {
+      "folder": "component-sheet/componentsheet",
+      "manifest": "docs/spec/cases/component-sheet/plugin.json"
+    }
+  ]
+}

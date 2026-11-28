@@ -10,7 +10,7 @@ import (
 // order, which is the order of the design sheet, the element of each component that has one beside its label, or under it for a wide
 // component (Theme, Order, Status, Chip), and no error (docs/spec/settings.md#rows).
 func TestThePageOfTheComponentSheetDrawsEachComponentInTheOrderOfTheSheet(t *testing.T) {
-	manifest, err := os.ReadFile("../../../e2e/fixtures/component-sheet/componentsheet/plugin.json")
+	manifest, err := os.ReadFile("../../../docs/spec/cases/component-sheet/plugin.json")
 	if err != nil {
 		t.Fatal(err)
 	}
