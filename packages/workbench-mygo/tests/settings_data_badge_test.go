@@ -99,7 +99,7 @@ func TestABadgeRefusesAValueOutsideItsForm(t *testing.T) {
 	r.f.settle()
 	r.watchState(surface)
 	records := viewCallShowing(t, r.f, r.stored, surface, "runtime.native.call", stateChange([]any{map[string]any{"label": "깨짐", "tone": "err"}}))
-	want := `plugin textprobe status textprobe.state: the Badge reads [{label, tone}], it has [{"label":"깨짐","tone":"err"}]`
+	want := `plugin textprobe status textprobe.state: the Badge reads [{label, tone}] with a tone of ok, warn, acc or neutral, it has [{"label":"깨짐","tone":"err"}]`
 	found := false
 	for _, record := range records {
 		if strings.Contains(record.text, want) {

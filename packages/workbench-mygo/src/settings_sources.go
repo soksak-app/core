@@ -93,7 +93,7 @@ var badgeTones = []string{"ok", "warn", "acc", "neutral"}
 // badgeRow is the row of a Badge item: one badge of each {label, tone} of its source, and no badge while the source has no value.
 func (s *Shell) badgeRow(b *settingsBuilder, item DeclaredItem, plugin string) (settingsRow, error) {
 	row := settingsRow{name: item.Label, description: item.Description}
-	const form = "[{label, tone}]"
+	const form = "[{label, tone}] with a tone of ok, warn, acc or neutral"
 	entries, encoded, ok, err := sourceValue[[]sourceBadge](s, b, plugin, item.Source, "Badge", form)
 	if err != nil || !ok {
 		return row, err
@@ -136,7 +136,7 @@ func (s *Shell) statusRows(b *settingsBuilder, item DeclaredItem, plugin string)
 	if len(item.Commands) == 0 {
 		return row, fmt.Errorf("the Status names no command")
 	}
-	const form = "[{id, label, path, state}] of texts"
+	const form = "[{id, label, path, state}] of texts with a state of ok, diff, missing or error"
 	entries, encoded, ok, err := sourceValue[[]sourceStatus](s, b, plugin, item.Source, "Status", form)
 	if err != nil || !ok {
 		return row, err

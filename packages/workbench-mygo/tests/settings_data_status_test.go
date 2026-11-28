@@ -115,7 +115,7 @@ func TestAStatusRefusesAValueOutsideItsForm(t *testing.T) {
 		version := 2*index + 1
 		records := viewCallShowing(t, r.f, r.stored, surface, "runtime.native.call", map[string]any{"name": "changed",
 			"payload": map[string]any{"name": "textprobe.state", "value": bad.value, "version": version}})
-		want := `plugin textprobe status textprobe.state: the Status reads [{id, label, path, state}] of texts, it has ` + bad.text
+		want := `plugin textprobe status textprobe.state: the Status reads [{id, label, path, state}] of texts with a state of ok, diff, missing or error, it has ` + bad.text
 		found := false
 		for _, record := range records {
 			if strings.Contains(record.text, want) {

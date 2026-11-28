@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-28
+- F1250-4-13-11: mygo writes the form of a value outside the form of a Badge or a Status in the text of the web host, which the specification now states for each data component.
 - F1339: The section references of the checklists, the changelogs and the plugin specification name existing anchors, and a reference followed by a Korean particle is a code span, which the document check of the kit requires.
 
 - F1340: The mygo settings pane keeps the position that the wheel gives a plugin page; only a group that `core.settings-tab.nav` names is scrolled into view.
