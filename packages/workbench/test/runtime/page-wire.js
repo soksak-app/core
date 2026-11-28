@@ -211,6 +211,8 @@ function substituteExamples(value, variables) {
 // for the calls of the recording. The seed is the first snapshot of the recording; each patch that the recording answers changes it, so a
 // later snapshot holds the patch. Both are empty until the recording that a test opens, and only a recording reads them.
 let storedWorkspace = null;
+// The geometry of the window that the test seeds (seedGeometry); null when the test seeds none.
+let seededGeometry = null;
 const declaredReplies = new Map();
 
 /** Declares the reply of each call of a recording whose reply key is `key` (the name, or the name with its discriminator). */
@@ -245,7 +247,7 @@ function knownReplies() {
   replies.sidecarsRetain = () => ({ result: { closed: 0 } });
   // The removal of a project is confirmed by the window and its release has no value (the reply of the page's host calls).
   // The window geometry is the geometry member of the seeded document (null when the test seeds none).
-  replies.windowState = () => ({ result: storedWorkspace === null || storedWorkspace.geometry === undefined ? null : structuredClone(storedWorkspace.geometry) });
+  replies.windowState = () => ({ result: seededGeometry === null ? null : structuredClone(seededGeometry) });
   replies.projectRemoveAsk = () => ({ result: true });
   replies.projectRelease = () => ({ result: null });
   // A removal of a project takes it out of the seeded workspace; a removal of an unknown project answers null, as workspace.go does.
@@ -609,6 +611,10 @@ export function openPageWire(name, directory = CASE_DIRECTORY) {
     on,
     calls,
     /** Seeds the stored workspace of a recording with the snapshot that the test starts the page with. */
+    /** Seeds the geometry of the window that the test starts the page with (the window state, not a stored document). */
+    seedGeometry(geometry) {
+      seededGeometry = geometry === null ? null : structuredClone(geometry);
+    },
     seedWorkspace(workspace) {
       storedWorkspace = snapshotOf(workspace);
       // Each project root is a host value that the test chooses: a recording writes it as the variable root-<id> with the root as example.

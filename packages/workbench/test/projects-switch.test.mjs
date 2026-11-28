@@ -126,6 +126,7 @@ async function prepare(name, { projects: seeded = [PROJECT], settingsError } = {
   // A recording answers the host state from the workspace that the test seeds (the projects that the test starts with).
   // A refused settings.json is reported by the host as settingsError of the snapshot, next to the projects that the start reads.
   wire.seedWorkspace({ settings: { format: 1 }, projects: { format: 4, projects: structuredClone(seeded) }, "plugin-data": { format: 1, plugins: {} } });
+  wire.seedGeometry({ x: 1, y: 2, width: 300, height: 200 });
   modulesRetained.length = 0;
   retainedFrom = 0;
   Object.assign(plane, { layout: null, gate: Promise.resolve(), rejected: null, drawing: false });
