@@ -288,6 +288,36 @@ const viewOf = (el) => el.ownerDocument.defaultView;
  * (docs/spec/settings.md#controls). ↑ and ↓ move the highlight, Enter chooses, Escape closes and Tab leaves; only a choice runs a command.
  * An option is [value, label] or [value, label, hint]; its press runs command with the value as valueName.
  */
+/** A line of controls that the page places as one control, such as the search and the select 정렬 of Browse (docs/spec/settings.md#browse). */
+export function controlLine(nodes, className) {
+  const box = element("div", className);
+  box.append(...nodes);
+  return box;
+}
+
+/** The category chips of Browse: one radio button per choice with its count, the chip of the chosen choice is on, and a disabled choice
+ * takes no press (docs/spec/settings.md#browse). An option is {value, text, count, disabled}; its press runs command with params(value). */
+export function categoryChips({ options, now, command, params = (value) => ({ category: value }), expose = "core.settings-tab.browse-category", label = null }) {
+  const box = element("div", "set-cats");
+  box.setAttribute("role", "radiogroup");
+  if (label !== null) box.setAttribute("aria-label", label);
+  for (const { value, text, count, disabled } of options) {
+    const pressed = value === now;
+    const el = element("button", "set-cat");
+    el.type = "button";
+    el.dataset.expose = expose;
+    el.dataset.value = value;
+    el.dataset.on = String(pressed);
+    el.setAttribute("role", "radio");
+    el.setAttribute("aria-checked", String(pressed));
+    el.append(text, element("span", "set-cat__n", String(count)));
+    el.disabled = disabled;
+    mark(el, command, params(value));
+    box.append(el);
+  }
+  return box;
+}
+
 export function select({ key, options, now, label = null, disabled = false, command = "core.settings.change", params = null, scope = "common",
   valueName = "value", expose = "core.settings-tab.choice" }) {
   const chosen = options.find(([value]) => value === now);

@@ -14,7 +14,7 @@ import { EXPOSURE_ERRORS, ExposureError } from "@soksak/plugin-api";
 import { ALL_ROWS, GROUPS, MENU, PAGES, choicesOf } from "./settings-rows.js";
 import { badge, editable } from "./settings-controls.js";
 import { backLink, foot, mainColumn, menu, menuCount, menuDot, menuGroup, navButton, pageHead, pane, search as searchField, shortcutText } from "./settings-components.js";
-import { state, setScope, projectSelected, projectTitle, projectFolder, shownValue } from "./settings-state.js";
+import { state, setScope, projectSelected, projectTitle, projectFolder, shownValue, BROWSE_CATEGORIES } from "./settings-state.js";
 import { behaviorPage, diagPage, headScope, lookPage, scopeSegment, setupWarnings, workspacePage } from "./settings-pages.js";
 import { setRowOf } from "./settings-sets.js";
 import { installedBadge, pluginMenuItems, pluginPage } from "./settings-plugins.js";
@@ -38,7 +38,7 @@ const PLUGIN_LIST_PAGES = ["installed", "browse"];
 /** The filters of Installed (docs/spec/settings.md#plugins). */
 const FILTERS = ["all", "active", "disabled", "updates", "problems"];
 const BROWSE_MAKERS = ["all", "official", "community"];
-const BROWSE_SORTS = ["updated", "name"];
+const BROWSE_SORTS = ["installs", "updated", "name"];
 /** The rows that one press of More adds to Browse (docs/spec/settings.md#plugins). */
 const BROWSE_PAGE = 30;
 /** The keys of the sides, whose switches show a toast with the side name (docs/spec/settings.md#saving-and-undo). */
@@ -304,7 +304,7 @@ function statusOf() {
     find: state.find,
     query: state.query,
     filter: state.filter,
-    browse: { query: state.browse.query, hideInstalled: state.browse.hideInstalled, maker: state.browse.maker, sort: state.browse.sort, shown },
+    browse: { query: state.browse.query, hideInstalled: state.browse.hideInstalled, maker: state.browse.maker, category: state.browse.category, sort: state.browse.sort, shown },
     listed,
     actions,
     plugin: state.page === "plugin" ? state.plugin : null,
@@ -617,7 +617,7 @@ export function installSettingsTab(sink) {
     state.plugin = null;
     draw();
   });
-  registry.command("core.settings-tab.browse", ({ query, hideInstalled, maker, sort, more }) => {
+  registry.command("core.settings-tab.browse", ({ query, hideInstalled, maker, category, sort, more }) => {
     if (query !== undefined) {
       if (typeof query !== "string") throw invalid("query must be a string");
       state.browse.query = query;
@@ -630,6 +630,10 @@ export function installSettingsTab(sink) {
     }
     if (maker !== undefined) {
       state.browse.maker = oneOf("maker", maker, BROWSE_MAKERS);
+      state.browse.shown = BROWSE_PAGE;
+    }
+    if (category !== undefined) {
+      state.browse.category = oneOf("category", category, BROWSE_CATEGORIES);
       state.browse.shown = BROWSE_PAGE;
     }
     if (sort !== undefined) {

@@ -85,7 +85,7 @@
                 "description": "Notes plugin.",
                 "maker": "example",
                 "categories": [],
-                "updated": "2026-11-01",
+                "updated": "2026-11-01", "installs": 7,
                 "versions": [
                   {
                     "version": "1.0.0",
@@ -98,7 +98,7 @@
                 ],
                 "maker": "soksak",
                 "categories": [],
-                "updated": "2026-11-01"
+                "updated": "2026-11-01", "installs": 7
               },
               {
                 "id": "tty",
@@ -106,7 +106,7 @@
                 "description": "Terminal plugin.",
                 "maker": "example",
                 "categories": [],
-                "updated": "2026-11-01",
+                "updated": "2026-11-01", "installs": 7,
                 "versions": [
                   {
                     "version": "0.2.0",
@@ -135,7 +135,7 @@
                 ],
                 "maker": "soksak",
                 "categories": [],
-                "updated": "2026-11-01"
+                "updated": "2026-11-01", "installs": 7
               }
             ],
             "revoked": {

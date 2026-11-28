@@ -5790,7 +5790,7 @@
       },
       {
         "name": "core.settings-tab.browse",
-        "description": "Sets the search text, the segment 만든 이, the select 정렬 or the switch of the page 찾아보기, or shows the next rows with more.",
+        "description": "Sets the search text, the segment 만든 이, the chip of a category, the select 정렬 or the switch of the page 찾아보기, or shows the next rows with more.",
         "params": {
           "type": "object",
           "properties": {
@@ -5803,8 +5803,11 @@
             "maker": {
               "enum": ["all", "official", "community"]
             },
+            "category": {
+              "enum": ["all", "agent", "terminal", "edit", "web", "git", "lang", "data", "side", "theme", "tool"]
+            },
             "sort": {
-              "enum": ["updated", "name"]
+              "enum": ["installs", "updated", "name"]
             },
             "more": {
               "type": "boolean"
@@ -6820,8 +6823,12 @@
         "description": "The segment 만든 이 of the page 찾아보기 with the choices 모두, 공식 and 커뮤니티, bound to core.settings-tab.browse."
       },
       {
+        "name": "core.settings-tab.browse-category",
+        "description": "The chips 전체 and the ten plugin categories of the page 찾아보기, each with its count, bound to core.settings-tab.browse."
+      },
+      {
         "name": "core.settings-tab.browse-sort",
-        "description": "The select 정렬 of the page 찾아보기 with the choices 최근 업데이트 순 and 이름 순, bound to core.settings-tab.browse."
+        "description": "The select 정렬 of the page 찾아보기 with the choices 설치 많은 순, 최근 업데이트 순 and 이름 순, bound to core.settings-tab.browse."
       },
       {
         "name": "core.settings-tab.browse-more",

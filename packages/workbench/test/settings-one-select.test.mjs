@@ -59,6 +59,6 @@ test("the sort of Browse is the Select of the component set", async () => {
   await ctx.run("core.settings-tab.nav", { page: "browse" });
   assert.equal(tab().querySelector("select"), null, "Browse draws a native select");
   const [box] = designSelect("core.settings-tab.browse-sort");
-  assert.deepEqual(JSON.parse(box.dataset.options), ["updated", "name"]);
-  assert.equal(box.value, "name");
+  assert.deepEqual(JSON.parse(box.dataset.options), ["installs", "updated", "name"]);
+  assert.equal(box.value, "installs");
 });

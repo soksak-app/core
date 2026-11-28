@@ -23,7 +23,7 @@
                 "description": "고스트 표면.",
                 "maker": "soksak",
                 "categories": [],
-                "updated": "2026-11-01",
+                "updated": "2026-11-01", "installs": 7,
                 "versions": [
                   {
                     "version": "1.0.0",
@@ -42,7 +42,7 @@
                 "description": "패드 표면.",
                 "maker": "soksak",
                 "categories": [],
-                "updated": "2026-11-01",
+                "updated": "2026-11-01", "installs": 7,
                 "versions": [
                   {
                     "version": "1.2.0",
@@ -64,7 +64,7 @@
                 "description": "터미널 표면.",
                 "maker": "soksak",
                 "categories": [],
-                "updated": "2026-11-01",
+                "updated": "2026-11-01", "installs": 7,
                 "versions": [
                   {
                     "version": "0.1.0",

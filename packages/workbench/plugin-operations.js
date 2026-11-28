@@ -32,12 +32,13 @@ export function hasUpdate(row) {
   return row.installed !== null && row.latest !== null && compareVersions(row.latest, row.installed.version) > 0;
 }
 
-// The fields of a plugin entry of the registry index of format 3 that a row shows, each with its form: maker is the maker of plugin.json,
-// 1 to 100 characters, categories its plugin categories, and updated a UTC date (docs/spec/installation.md#registry-index).
+// The fields of a plugin entry of the registry index of format 4 that a row shows, each with its form: maker is the maker of plugin.json,
+// 1 to 100 characters, categories its plugin categories, updated a UTC date and installs a non-negative count (docs/spec/installation.md#registry-index).
 const LISTING = {
   maker: (value) => typeof value === "string" && [...value].length >= 1 && [...value].length <= 100,
   categories: (value) => Array.isArray(value) && value.every((category) => typeof category === "string"),
   updated: (value) => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value),
+  installs: (value) => Number.isInteger(value) && value >= 0,
 };
 
 /** The maker, the categories and the update date of a registry entry; an entry without one of them in its form is refused by name. */
@@ -45,7 +46,7 @@ function listingOf(entry) {
   for (const [field, valid] of Object.entries(LISTING)) {
     if (!valid(entry[field])) throw new Error(`registry index: plugin ${entry.id} has no ${field} of the index form, it has ${JSON.stringify(entry[field]) ?? "undefined"}`);
   }
-  return { maker: entry.maker, categories: entry.categories, updated: entry.updated };
+  return { maker: entry.maker, categories: entry.categories, updated: entry.updated, installs: entry.installs };
 }
 
 /** The plugin ids that a registry version names in plugins, the map of its plugin dependencies (docs/spec/installation.md#registry-index). */
@@ -72,7 +73,7 @@ export function pluginRows(loaded, state, refused, unmet = new Map()) {
       composition: unit.composition ?? null,
       sidecars: sidecarsOf(null, null, unit, null),
       // The fields that need the plugin state are null until the state is read (docs/spec/installation.md#plugin-states).
-      package: null, dependencies: null, needs: null, maker: null, categories: null, updated: null,
+      package: null, dependencies: null, needs: null, maker: null, categories: null, updated: null, installs: null,
     }));
   }
   const installed = state.installed.plugins;
@@ -122,7 +123,7 @@ export function pluginRows(loaded, state, refused, unmet = new Map()) {
       // The dependencies that no installed entry names, in the order of dependencies, or null without dependencies.
       needs: dependencies && dependencies.filter((dependency) => !Object.hasOwn(installed, dependency)),
       // The maker, the categories and the update date of the registry entry; a plugin that the registry does not list has none.
-      ...(entry ? listingOf(entry) : { maker: null, categories: null, updated: null }),
+      ...(entry ? listingOf(entry) : { maker: null, categories: null, updated: null, installs: null }),
     };
   });
 }

@@ -9,7 +9,7 @@ const state = {
   registry: "file:///registry/index.json",
   index: {
     plugins: [{
-      id: "demo", package: "plugin-demo", name: "Demo", description: "Demo.", maker: "soksak", categories: [], updated: "2026-11-01",
+      id: "demo", package: "plugin-demo", name: "Demo", description: "Demo.", maker: "soksak", categories: [], updated: "2026-11-01", installs: 7,
       versions: [{ version: "1.0.0", engines: { soksak: "*" }, sidecars: {}, plugins: { zeta: "^1.0.0", alpha: "^1.0.0" } }],
     }],
     revoked: { plugins: [], sidecars: [], core: [] },

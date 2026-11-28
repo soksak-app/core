@@ -1662,3 +1662,64 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* The lines of Browse: the search with the select 정렬, the category chips, and the segment of the maker with the switch and the count
+   (docs/spec/settings.md#browse). */
+.set-browse-top,
+.set-browse-sub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.set-browse-top > :first-child {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.set-browse-sub > .set-caption {
+  margin-left: auto;
+}
+
+.set-cats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.set-cat {
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  border-radius: 14px;
+  border: var(--bw) solid var(--line2);
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--ui-font);
+  font-size: var(--set-text-sm);
+  cursor: pointer;
+}
+
+.set-cat:disabled {
+  opacity: var(--set-input-disabled-opacity);
+  cursor: default;
+}
+
+.set-cat:hover:not(:disabled) {
+  color: var(--fg);
+}
+
+.set-cat[data-on="true"] {
+  background: var(--chip-on);
+  color: var(--fg);
+  font-weight: 600;
+  box-shadow: inset 0 0 0 var(--bw) color-mix(in srgb, var(--rail) var(--set-seg-on-mix), transparent);
+}
+
+.set-cat__n {
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}

@@ -4,6 +4,9 @@ import { GLOBAL, defaults, overridden, scopedValue, settingProject, settingProje
 import * as projects from "./projects.js";
 
 /** The page of the tab and its scope. The scope is project only while a project is selected (docs/spec/settings.md#page-head). */
+/** The choices of the chips of Browse: 전체 and the ten plugin categories, in the order of the design (docs/spec/settings.md#browse). */
+export const BROWSE_CATEGORIES = ["all", "agent", "terminal", "edit", "web", "git", "lang", "data", "side", "theme", "tool"];
+
 export const state = {
   page: "look",
   scope: "common",
@@ -14,7 +17,7 @@ export const state = {
   /** The filter of Installed: all, active, disabled, updates or problems. */
   filter: "all",
   /** The search text, the switch and the number of catalog rows shown in Browse. */
-  browse: { query: "", hideInstalled: false, maker: "all", sort: "name", shown: 30 },
+  browse: { query: "", hideInstalled: false, maker: "all", category: "all", sort: "installs", shown: 30 },
   /** The plugin whose page is shown, or null. */
   plugin: null,
   /** The page that the back link of a plugin page returns to: installed or browse. */

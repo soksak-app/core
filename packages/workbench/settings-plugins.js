@@ -10,7 +10,7 @@ import { accounts } from "./accounts-exposure.js";
 import { button, badge, iconButton, row, toggle } from "./settings-controls.js";
 import { pluginSideSection } from "./settings-sides.js";
 import { declaredItemCommands, declaredPage } from "./settings-declared.js";
-import { state } from "./settings-state.js";
+import { state, BROWSE_CATEGORIES } from "./settings-state.js";
 import { accountList } from "./settings-account-list.js";
 
 /** The commands of an AccountList by position: add, remove, login, login-cancel, logout (docs/spec/settings.md#plugin-page). */
@@ -19,7 +19,7 @@ import { hasUpdate } from "./plugin-operations.js";
 import { contributionsState } from "./contributions.js";
 import { sectionNames } from "./registry.js";
 import { hideTabError, recordTabError, showTabError } from "./settings-errors.js";
-import { search as searchField, segmented, select } from "./settings-components.js";
+import { categoryChips, controlLine, search as searchField, segmented, select } from "./settings-components.js";
 import { compareVersions } from "@soksak/plugin-api";
 import { dayLabel } from "./day-label.js";
 
@@ -292,18 +292,22 @@ export function installedBadge() {
   return { text: state ? String(state.folders) : null, tone: null, title: null };
 }
 
-/** The catalog rows of Browse in the chosen order, the rows that the query, the maker and the switch keep, and the rows that show
- * (docs/spec/settings.md#browse). */
+/** The catalog rows of Browse in the chosen order, the rows that the query, the maker and the switch keep, the count of the rows of each
+ * category chip, and the rows that the category keeps and that show (docs/spec/settings.md#browse). */
 function browseRows() {
+  const all = catalogRows().toSorted(browseOrder(state.browse.sort));
   const query = state.browse.query.trim().toLowerCase();
   const hide = state.browse.hideInstalled;
-  const all = catalogRows().toSorted(browseOrder(state.browse.sort));
   const maker = state.browse.maker;
-  const matched = all.filter((row) => (!hide || row.installed === null)
+  const base = all.filter((row) => (!hide || row.installed === null)
     && (maker === "all" || (maker === "official") === (row.maker === "soksak"))
     // default: a row field without text contributes no text to the search.
     && (query === "" || [row.name, row.id, row.package, row.description, row.maker].some((text) => String(text ?? "").toLowerCase().includes(query))));
-  return { all, matched, shown: matched.slice(0, state.browse.shown) };
+  // A chip counts the rows of its category among the rows that the other filters keep; 전체 counts all of them.
+  const inCategory = (row, category) => category === "all" || (row.categories ?? []).includes(category);
+  const counts = Object.fromEntries(BROWSE_CATEGORIES.map((category) => [category, base.filter((row) => inCategory(row, category)).length]));
+  const matched = base.filter((row) => inCategory(row, state.browse.category));
+  return { all, base, matched, counts, shown: matched.slice(0, state.browse.shown) };
 }
 
 /**
@@ -311,8 +315,8 @@ function browseRows() {
  * command is the command of the head (docs/spec/settings.md#special-components).
  */
 export function browseHeadRows([browse]) {
-  const { all, shown } = browseRows();
-  return [browseHead(all, shown, browse)];
+  const { all, shown, counts } = browseRows();
+  return [browseHead(all, shown, counts, browse)];
 }
 
 /**
@@ -340,6 +344,13 @@ function updateDay(text) {
 /** The comparison of the rows of Browse: updated puts the newest update date first, a row without a date last; name orders by localeCompare. A tie is ordered by name. */
 function browseOrder(sort) {
   const byName = (a, b) => a.name.localeCompare(b.name);
+  if (sort === "installs") {
+    // A row without a count of installs is listed last (docs/spec/settings.md#browse).
+    return (a, b) => {
+      const difference = (b.installs ?? -1) - (a.installs ?? -1);
+      return difference !== 0 ? difference : byName(a, b);
+    };
+  }
   if (sort !== "updated") return byName;
   return (a, b) => {
     const left = a.updated ?? "";
@@ -349,25 +360,41 @@ function browseOrder(sort) {
   };
 }
 
-/** BrowseHead: the search of the catalog, the switch that hides the installed plugins and the count of the rows that show (docs/spec/settings.md#plugins). */
-function browseHead(all, shown, command) {
+/** The count of installs of a catalog row in the form of the design: the plain count below 1000, else thousands with one decimal below
+ * 10000 and none from 10000 on (docs/spec/settings.md#browse). */
+function installsLabel(count) {
+  if (count < 1000) return String(count);
+  return `${(count / 1000).toFixed(count >= 10000 ? 0 : 1)}k`;
+}
+
+/** BrowseHead: the search and the select 정렬, the chips of the categories with their counts, and the segment of the maker, the switch and
+ * the count line (docs/spec/settings.md#browse). */
+function browseHead(all, shown, counts, command) {
   const hide = state.browse.hideInstalled;
   const query = state.browse.query.trim().toLowerCase();
   const maker = state.browse.maker;
-  const search = searchField({ placeholder: "이름, 기능, 만든 이로 찾기", now: state.browse.query, command, params: { hideInstalled: hide, maker }, expose: "core.settings-tab.browse-search" });
+  const category = state.browse.category;
+  const search = searchField({ placeholder: "이름, 기능, 만든 이로 찾기", now: state.browse.query, command, params: { hideInstalled: hide, maker, category }, expose: "core.settings-tab.browse-search" });
+  const order = select({
+    key: "browse-sort", options: [["installs", "설치 많은 순"], ["updated", "최근 업데이트 순"], ["name", "이름 순"]], now: state.browse.sort, label: "정렬",
+    command, params: {}, valueName: "sort", expose: "core.settings-tab.browse-sort",
+  });
+  const chips = categoryChips({
+    label: "분류", now: category, command, params: (value) => ({ category: value }),
+    options: BROWSE_CATEGORIES.map((value) => ({ value, text: value === "all" ? "전체" : categoryLabel(value), count: counts[value], disabled: value !== "all" && counts[value] === 0 })),
+  });
   const makers = segmented({
     key: "browse-maker", label: "만든 이", now: maker, command, expose: "core.settings-tab.browse-maker",
     options: [["all", "모두"], ["official", "공식"], ["community", "커뮤니티"]], params: (value) => ({ maker: value }),
   });
   const switchEl = toggle("hideInstalled", hide, {
-    expose: "core.settings-tab.browse-hide", command, params: { query: state.browse.query, maker }, valueName: "hideInstalled", label: "설치한 것 숨기기",
+    expose: "core.settings-tab.browse-hide", command, params: { query: state.browse.query, maker, category }, valueName: "hideInstalled", label: "설치한 것 숨기기",
   });
-  const order = select({
-    key: "browse-sort", options: [["updated", "최근 업데이트 순"], ["name", "이름 순"]], now: state.browse.sort, label: "정렬",
-    command, params: {}, valueName: "sort", expose: "core.settings-tab.browse-sort",
-  });
-  const count = caption(query === "" && !hide ? `${all.length}개` : `${shown.length} / ${all.length}개`);
-  return plugBrowseHead([row({ label: "", control: search, key: "browse-query" }), row({ label: "", control: makers, key: "browse-maker" }), row({ label: "정렬", control: order, key: "browse-sort" }), row({ label: "설치한 것 숨기기", control: switchEl, key: "browse-hide" }), count]);
+  const filtered = query !== "" || hide || maker !== "all" || category !== "all";
+  const count = caption(filtered ? `${shown.length} / ${all.length}개` : `${all.length}개`);
+  const top = controlLine([search, order], "set-browse-top");
+  const sub = controlLine([makers, switchEl, count], "set-browse-sub");
+  return plugBrowseHead([row({ label: "", control: top, key: "browse-top" }), row({ label: "", control: chips, key: "browse-category" }), row({ label: "", control: sub, key: "browse-sub" })]);
 }
 
 /** The description line of a plugin, a named element of the plugin pages (docs/spec/settings.md#plugin-page). */
@@ -387,10 +414,12 @@ export function versionText(item) {
 /** The meta line of a row of Browse: the category labels of the registry entry, its maker and its update date; a part without a value is left out
  * (docs/spec/settings.md#browse). */
 function browseMetaOf(item) {
-  const categories = (item.categories ?? []).map(categoryLabel).join(", ");
+  // The category labels show only while the chip 전체 is chosen (docs/spec/settings.md#browse).
+  const categories = state.browse.category === "all" ? (item.categories ?? []).map(categoryLabel).join(", ") : "";
+  const installs = item.installs === null || item.installs === undefined ? "" : `설치 ${installsLabel(item.installs)}`;
   const updated = item.updated ? `업데이트 ${dayLabel(updateDay(item.updated), Date.now())}` : "";
   const incompatible = item.incompatible && item.latest === null ? `core ${pluginOperations.status().core}에 맞는 버전 없음` : "";
-  return [categories, item.maker ?? "", updated, incompatible].filter(Boolean).join(" · ");
+  return [categories, item.maker ?? "", installs, updated, incompatible].filter(Boolean).join(" · ");
 }
 
 export function browseRow(item, [install, open]) {

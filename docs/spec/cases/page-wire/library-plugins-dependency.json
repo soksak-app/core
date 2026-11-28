@@ -79,7 +79,7 @@
         "repository": "https://example.test/db",
         "maker": "soksak",
         "categories": [],
-        "updated": "2026-11-01",
+        "updated": "2026-11-01", "installs": 7,
         "versions": [
          {
           "version": "2.0.0",
@@ -108,7 +108,7 @@
         "repository": "https://example.test/tty",
         "maker": "soksak",
         "categories": [],
-        "updated": "2026-11-01",
+        "updated": "2026-11-01", "installs": 7,
         "versions": [
          {
           "version": "0.1.0",
@@ -149,7 +149,7 @@
         "repository": "https://example.test/kept",
         "maker": "soksak",
         "categories": [],
-        "updated": "2026-11-01",
+        "updated": "2026-11-01", "installs": 7,
         "versions": [
          {
           "version": "3.0.0",
@@ -174,7 +174,7 @@
         "repository": "https://example.test/lone",
         "maker": "soksak",
         "categories": [],
-        "updated": "2026-11-01",
+        "updated": "2026-11-01", "installs": 7,
         "versions": [
          {
           "version": "1.0.0",
@@ -199,7 +199,7 @@
         "repository": "https://example.test/plain",
         "maker": "soksak",
         "categories": [],
-        "updated": "2026-11-01",
+        "updated": "2026-11-01", "installs": 7,
         "versions": [
          {
           "version": "1.0.0",
@@ -351,7 +351,7 @@
         "repository": "https://example.test/db",
         "maker": "soksak",
         "categories": [],
-        "updated": "2026-11-01",
+        "updated": "2026-11-01", "installs": 7,
         "versions": [
          {
           "version": "2.0.0",
@@ -380,7 +380,7 @@
         "repository": "https://example.test/tty",
         "maker": "soksak",
         "categories": [],
-        "updated": "2026-11-01",
+        "updated": "2026-11-01", "installs": 7,
         "versions": [
          {
           "version": "0.1.0",
@@ -421,7 +421,7 @@
         "repository": "https://example.test/kept",
         "maker": "soksak",
         "categories": [],
-        "updated": "2026-11-01",
+        "updated": "2026-11-01", "installs": 7,
         "versions": [
          {
           "version": "3.0.0",
@@ -446,7 +446,7 @@
         "repository": "https://example.test/lone",
         "maker": "soksak",
         "categories": [],
-        "updated": "2026-11-01",
+        "updated": "2026-11-01", "installs": 7,
         "versions": [
          {
           "version": "1.0.0",
@@ -471,7 +471,7 @@
         "repository": "https://example.test/plain",
         "maker": "soksak",
         "categories": [],
-        "updated": "2026-11-01",
+        "updated": "2026-11-01", "installs": 7,
         "versions": [
          {
           "version": "1.0.0",
