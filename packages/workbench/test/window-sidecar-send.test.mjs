@@ -7,9 +7,11 @@ import { recordsOf } from "./support/records.mjs";
 
 // The page reads the host when it imports the page modules (the log batcher is created only when a host exists), so a case is
 // selected before the import. The import sends no call; each test selects its own case.
-selectPageWire("window-sidecar-send-none");
+const importWire = selectPageWire("window-sidecar-send-none");
 const { windowSidecar } = await import("../host.js");
 const { flushEvents } = await import("../page-log.js");
+// The import recording sent no call, so it finishes before the first test selects its own case.
+await importWire.finish();
 
 test("a send after a failed send to the same sidecar is delivered and the failure is reported", { timeout: 5000 }, async () => {
   const wire = selectPageWire("window-sidecar-send-failure");

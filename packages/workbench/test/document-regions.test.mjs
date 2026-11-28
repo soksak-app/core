@@ -4,9 +4,11 @@ import { host, selectPageWire } from "@soksak/runtime";
 
 // The host calls of the document regions are answered by the page-wire case of each test (docs/spec/cases/page-wire/README.md).
 // A case is selected before the document modules are imported, because the page reads the host when it imports them.
-selectPageWire("document-region-none");
+const importWire = selectPageWire("document-region-none");
 const { createDocumentRegions } = await import("../document-regions.js");
 const { flushEvents } = await import("../page-log.js");
+// The import recording sent no call, so it finishes before the first test selects its own case.
+await importWire.finish();
 
 // The attach of a region sends documentAttach with the surface of the tab, as the surface runtime does (surface-modules.js, document.attach).
 const attachOf = (tab) => (request) => host.call("documentAttach", { ...request, surface: tab });
@@ -101,7 +103,7 @@ test("a tab whose regions yield no interactionState has no history", async () =>
 });
 
 test("an attach waits for the stored sessions, and a page without them attaches without a history", async () => {
-  const wire = selectPageWire("document-region-none");
+  const wire = selectPageWire("document-region-attach-no-sessions");
   const regions = createDocumentRegions();
   const request = regions.attachRequest("tab", "page");
   regions.useSessions(null);

@@ -795,6 +795,19 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1472",
+    implementation: [
+      { file: "packages/workbench/test/runtime/page-wire.js", symbol: "export function openPageWire(name, directory = CASE_DIRECTORY) {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/document-regions.test.mjs", id: "an attach waits for the stored sessions, and a page without them attaches without a history" },
+      { file: "packages/workbench/test/window-sidecar-send.test.mjs", id: "a send after a failed send to the same sidecar is delivered and the failure is reported" },
+      { file: "packages/workbench/test/page-wire-record-stale.test.mjs", id: "closing the cases of a test keeps the case that a file opened before the test" },
+    ],
+    expected: "Each page-wire test that imports a module finishes its import recording before the first test, and each test that sends no call has its own case.",
+    levels: ["unit"],
+  },
+  {
     id: "F1454",
     implementation: [
       { file: "packages/workbench/test/runtime/page-wire.js", symbol: "function startCaseOf(directory, steps, variables, pendingStarts) {" },

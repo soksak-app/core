@@ -10,6 +10,18 @@ import * as pageWire from "./runtime/page-wire.js";
 
 const { closeOpenWires, openPageWire, openWireMark } = pageWire;
 
+// The recorder refuses a second open while one is open in a recording, so this test, which opens two cases of a temporary folder,
+// runs with no recording: the batch that records the page tests sets PAGE_WIRE_RECORD for every test file of its run.
+const withoutRecording = async (body) => {
+  const saved = process.env.PAGE_WIRE_RECORD;
+  delete process.env.PAGE_WIRE_RECORD;
+  try {
+    return await body();
+  } finally {
+    if (saved !== undefined) process.env.PAGE_WIRE_RECORD = saved;
+  }
+};
+
 const withRecording = async (name, body) => {
   const saved = process.env.PAGE_WIRE_RECORD;
   process.env.PAGE_WIRE_RECORD = name;
@@ -55,7 +67,7 @@ test("a test that leaves its recording open does not block the recording of the 
   }
 });
 
-test("closing the cases of a test keeps the case that a file opened before the test", async () => {
+test("closing the cases of a test keeps the case that a file opened before the test", () => withoutRecording(async () => {
   const { directory, url } = directoryWith({ outer: [], inner: [] });
   try {
     const outer = openPageWire("outer", url);
@@ -70,4 +82,4 @@ test("closing the cases of a test keeps the case that a file opened before the t
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
-});
+}));

@@ -37,6 +37,7 @@
 - F1426-10: page-wire 기록이 case 파일에 빠진 최상위 member를 추가할 때 `steps` 줄 앞에 넣으므로, 파일의 다른 member는 바이트가 그대로이고 파일은 올바른 JSON으로 남는다.
 - F1450: page-wire 테스트 `page-wire-record-bytes`는 케이스 파일을 읽기 전에 녹화를 끝내므로, 테스트가 검사할 때 파일에 녹화된 step이 있다.
 - F1426-11-1: page-wire 녹화기는 reader와 맞는 호출마다 디버그 줄을 더 이상 출력하지 않는다.
+- F1472: page-wire 테스트 `document-regions`와 `window-sidecar-send`는 모듈 import 기록을 첫 테스트 전에 끝내고, `document-regions`의 세션 없는 attach 테스트는 케이스 `document-region-attach-no-sessions`를 가진다. `page-wire-record-stale`의 중첩 케이스 테스트는 기록 없이 실행된다.
 - F1454: page-wire 기록은 시작 케이스를 step과 variables의 hash로 `start-<hash>` 이름 짓는다. 같은 시작은 한 파일을 공유하며 이름은 폴더의 다른 파일에 의존하지 않는다. 일괄 실행은 남는 케이스가 가리키지 않는 시작 케이스를 지운다. F1450의 bytes 테스트는 finish 검사가 요구하므로 finish를 기다린다.
 - F1426-11: page-wire 일괄 기록기는 test가 호출을 보낸 case만 쓴다. `PAGE_WIRE_RECORD=*`는 reader가 응답하는 모든 case의 호출을 기록하고, 기록된 호출이 없는 기록은 case를 쓰지 않으며 `skip`으로 적고, 실행기는 `not driven`으로 보고한다. 실행 목록은 case 파일을 경로로 이름 짓고 cases 폴더 밖의 경로는 무시하며, 끝나지 못한 일괄 실행은 모든 case를 원래 본문으로 되돌린다. test가 호출을 보내지 않은 기록은 case를 비우지 않으며 커밋된 step을 유지한다.
 - F1426-9: page-wire 일괄 기록기는 각 case를 그 case를 쓰는 test 파일에 귀속시키며, 그 근거는 `PAGE_WIRE_RECORD_LIST` 경로에 기록되는 실행 목록이다. 각 test 파일은 `PAGE_WIRE_RECORD=*`로 한 번씩 실행되고, 어느 파일도 쓰지 않는 case는 `not recorded`로, 두 파일이 쓰는 case는 두 파일을 이름 짓는 `defect` 행으로 보고된다.
