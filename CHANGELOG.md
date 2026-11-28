@@ -41,6 +41,7 @@
 - F1317-10: A stored plugin setting value refused at load names its file, `settings.json: Invalid setting <key>: <value>`, as the spec states and mygo does; the web test expects that form.
 - F1317-11: The back link of a plugin page takes the accent token `--rail` of each theme, as the spec states, instead of the undeclared `--acc`.
 - F1317-12: The group tests expect the card minimum of 127 points that the declared metrics give with the accent dot in the head lead, not the earlier 112.
+- F1395: The view-events settings case records the declared dark theme tokens, as the view-calls cases do, so the settings subscription test matches the page.
 - F1290-14-4o: `TestTheSidebarElementStartsBelowItsHead` expects the set below the design head band of `sidebar-head-min-h` and `sidebar-head-margin`, not below the card header height; the card-header expectation failed after the head changed to the design height.
 - F1374: The mygo settings tab keeps and draws a plugin settings page that names AccountList, SetupStatus or LookPreview.
 - F1378: The tool row of a card header draws no frame of its own, so the seam under a group head is one line.

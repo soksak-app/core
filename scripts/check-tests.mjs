@@ -18382,6 +18382,13 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1395",
+    implementation: [{ file: "docs/spec/cases/page-wire/view-events-settings.json", symbol: "\"--bg\":\"#0e0f15\"" }],
+    tests: [{ file: "packages/workbench/test/view-events.test.mjs", id: "a settings subscription is registered once and pushes each change of the settings" }],
+    expected: "The view-events settings case records the declared dark theme tokens, and the settings subscription test matches the page's setTheme call with them.",
+    levels: ["unit"],
+  },
+  {
     id: "F1379",
     implementation: [
       { file: "packages/plugin-api/command-route.js", symbol: "if (dependsOn(owner)) {" },
