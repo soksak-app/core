@@ -417,8 +417,7 @@ func (h *Host) DocumentCapture(ctx context.Context, reqJSON json.RawMessage) (Do
 		return DocumentCaptureReply{}, err
 	}
 	// The window of the call names the surface that answered the call, so the view id is the id of the calling window.
-	win, _ := frontendOf(ctx)
-	id, err := s.captureDocument(uint64(win.ID()), req.DocumentRequest, req.Options)
+	id, err := s.captureDocument(uint64(s.window.ID()), req.DocumentRequest, req.Options)
 	if err != nil {
 		return DocumentCaptureReply{}, err
 	}

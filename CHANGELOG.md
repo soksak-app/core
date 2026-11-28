@@ -10,6 +10,7 @@
 - F1526: A settings item that picks a plugin by category is refused when the category has no function, as requires is.
 - F1540: `make generate-events` regenerates the window-check event catalog copy and the event class tables from `docs/spec/events.json`, and `make check-windows-build` copies the shared JSON of the Go sok module first.
 - F1404-1-2: The titlebar page-wire cases and the overlay-routing cases replay with no refused call, and their view cases hold no menu language literal, so the item and its parent F1404-1 are closed.
+- F1541: The document capture uses the window of its surface lookup instead of a second, discarded lookup. A call without a window still returns the host call error.
 - F1520: The read of an observation count runs on the main thread with the observers, as the registration does, so the native function meets the thread rule of the host API check.
 - F1525: `requires` refuses a catalog-only plugin category, which has no function that another plugin provides; the case file `functions` lists the categories with a function.
 - F1217-18-9: The settings text sites of mygo are all mapped to the design, and every child row of the item is closed (F1217-18-9-6 and F1217-18-9-1 are closed with no change).

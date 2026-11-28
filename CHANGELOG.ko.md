@@ -10,6 +10,7 @@
 - F1526: category로 plugin을 고르는 설정 항목은 그 category에 기능이 없으면 거부된다. requires와 같은 형식이다.
 - F1540: `make generate-events`가 `docs/spec/events.json`에서 window-check 이벤트 catalog 사본과 이벤트 class 표를 다시 만들고, `make check-windows-build`는 Go sok module의 공유 JSON을 먼저 복사한다.
 - F1404-1-2: titlebar page-wire case와 overlay-routing case가 거부된 호출 없이 재생되고, view case에는 메뉴 언어 literal이 없어서 항목과 상위 F1404-1을 닫는다.
+- F1541: document capture는 surface 조회의 window를 쓰며, 두 번째로 읽고 버리던 조회를 없앴다. window가 없는 호출은 여전히 host call 오류를 돌려준다.
 - F1520: 관찰 count 읽기는 observer 등록과 같이 main thread에서 실행되어, host API 검사의 thread 규칙을 만족한다.
 - F1525: `requires`는 기능이 없는 catalog 전용 plugin category를 거부한다. case 파일의 `functions`가 기능을 가진 category를 나열한다.
 - F1217-18-9: mygo settings 글자 지점이 모두 디자인에 대응되고, 항목의 하위 행이 모두 닫혔다(F1217-18-9-6과 F1217-18-9-1은 변경 없이 닫힘).
