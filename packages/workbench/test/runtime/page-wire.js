@@ -22,6 +22,7 @@ const CHANGE_MEMBERS = {
   data: ["key"],
   status: ["name"],
   frame: ["view"],
+  // The workspace document of the recording: its value replaces the members that it names in the seeded workspace.
   workspace: [],
 };
 // The stored files of the workspace that a workspace change writes before its notice: each member is the stored form of one file.
@@ -632,7 +633,7 @@ export function openPageWire(name, directory = CASE_DIRECTORY) {
       if (recording) {
         wire.recordChange(change);
         // A change replaces the members it names in the workspace that the recording answers from, so later reads hold the change.
-        if (storedWorkspace !== null) Object.assign(storedWorkspace, structuredClone(change));
+        if (storedWorkspace !== null && change.state === "workspace") Object.assign(storedWorkspace, structuredClone(change.value));
         return structuredClone(change);
       }
       const step = wire.peek();
