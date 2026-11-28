@@ -27,6 +27,10 @@ const CHANGE_MEMBERS = {
 };
 
 export const SHAPE = {
+  // The reply that a test declares for a call of a recording, by its reply key (declareRecordedReply); undefined when none is declared.
+  declaredReply(key) {
+    return declaredReplies.get(key);
+  },
   subject: "page",
   identity: "name",
   params: "payload",
@@ -209,6 +213,11 @@ function substituteExamples(value, variables) {
 let storedWorkspace = null;
 const declaredReplies = new Map();
 
+/** Declares the reply of each call of a recording whose reply key is `key` (the name, or the name with its discriminator). */
+export function declareRecordedReply(key, reply) {
+  declaredReplies.set(key, structuredClone(reply));
+}
+
 function knownReplies() {
   // notificationState, pluginsState and sidecarsOutdated have a fixed reply of the page (the reply of the first case, and the plugin list).
   const replies = {
@@ -346,6 +355,9 @@ function canonicalJson(value) {
   return JSON.stringify(value);
 }
 
+// The start case of the steps and the variables that a recording names before the mark. Its name is start-<hash>, where hash is the first
+// eight hex digits of the SHA-256 of the canonical JSON of its steps and the variables that they use. Equal starts therefore share one
+// file, and no name depends on the other files of the folder. A start case of other content under the same name is a hash collision.
 // The start case of the steps and the variables that a recording names before the mark. Its name is start-<hash>, where hash is the first
 // eight hex digits of the SHA-256 of the canonical JSON of its steps and the variables that they use. Equal starts therefore share one
 // file, and no name depends on the other files of the folder. A start case of other content under the same name is a hash collision.
@@ -592,6 +604,10 @@ export function openPageWire(name, directory = CASE_DIRECTORY) {
     /** Seeds the stored workspace of a recording with the snapshot that the test starts the page with. */
     seedWorkspace(workspace) {
       storedWorkspace = snapshotOf(workspace);
+    },
+    /** Declares the reply of each call of a recording whose reply key is `key`, such as `ping` or `workspace:snapshot`. */
+    declareReply(key, reply) {
+      declareRecordedReply(key, reply);
     },
     /** Declares the reply of every settings write of a recording, such as the refusal of the store. */
     declareSettingsReply(reply) {

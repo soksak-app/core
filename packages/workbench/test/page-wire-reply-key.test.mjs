@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createWire } from "@soksak/plugin-api/wire-case";
-import { SHAPE } from "./runtime/page-wire.js";
+import { declareRecordedReply, SHAPE } from "./runtime/page-wire.js";
 
 const CASE = {
   name: "reply-key-fixture",
@@ -19,6 +19,7 @@ const CASE = {
 
 /** Opens the case in recording mode for its own name and returns the outcome of the settings call. */
 function recordedOutcomeOfSettingsCall() {
+  declareRecordedReply("workspace:settings", { result: null });
   const saved = process.env.PAGE_WIRE_RECORD;
   process.env.PAGE_WIRE_RECORD = CASE.name;
   try {

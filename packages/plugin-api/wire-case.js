@@ -339,6 +339,9 @@ export function createWire(name, kase, shape) {
   // A recording answers from its own state and the known replies of the shape, never from the replies of the case that it writes, so a
   // re-recording takes each reply from the host state of the run (docs/spec/cases/page-wire/README.md).
   const knownReply = (sent) => {
+    // A reply that the test declares for the call answers it first (SHAPE.declaredReply).
+    const declared = shape.declaredReply?.(replyKey(sent)) ?? shape.declaredReply?.(sent[identity]);
+    if (declared !== undefined) return { call: undefined, reply: declared };
     // A reply that depends on the state of the recording is a function of the call, which the recording calls for each call.
     const found = fallback[replyKey(sent)] ?? fallback[sent[identity]];
     const reply = typeof found === "function" ? found(sent) : found;
