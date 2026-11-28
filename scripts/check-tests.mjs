@@ -665,6 +665,21 @@ const FEATURE_LINKS = [
     levels: ["application"],
   },
   {
+    id: "F1497",
+    implementation: [
+      { file: "packages/host/go/tests/pagewire/matcher.go", symbol: "func errorDifference(" },
+      { file: "packages/host/go/tests/pagewire/window.go", symbol: "func NewWindowMatcher(" },
+    ],
+    tests: [
+      { file: "packages/host/go/tests/pagewire/window_matcher_test.go", id: "TestTheWindowMatcherMatchesAnErrorTextAroundItsVariable" },
+      { file: "packages/host/go/tests/pagewire/window_matcher_test.go", id: "TestTheWindowMatcherRefusesAnErrorTextThatDiffers" },
+      { file: "packages/host/go/tests/pagewire/window_matcher_test.go", id: "TestTheWindowMatcherRefusesAnErrorThatIsOnlyAVariable" },
+      { file: "apps/wailsv3/tests/window_case_test.go", id: "TestTheWindowCaseRunsItsCommands" },
+    ],
+    expected: "An error text of a case matches the error of a call when the variables inside the text stand for strings and the rest of the text is the same; a text that is only a variable is refused.",
+    levels: ["application"],
+  },
+  {
     id: "F1460",
     implementation: [
       { file: "packages/host/go/src/exposure.go", symbol: "func PageCommand(" },

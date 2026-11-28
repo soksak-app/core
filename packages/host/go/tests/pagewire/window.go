@@ -64,6 +64,11 @@ func NewWindowMatcher(start *Case, kase Case) (*WindowMatcher, error) {
 			return nil, fmt.Errorf("step %d is a reply without its call", i)
 		}
 	}
+	for _, entry := range m.entries {
+		if entry.pair.reply.Error != nil && variablePattern.MatchString(*entry.pair.reply.Error) {
+			return nil, fmt.Errorf("step %d: the error text %s is only a variable, which would match any text: name the text around the variable", entry.pair.index, *entry.pair.reply.Error)
+		}
+	}
 	return m, nil
 }
 

@@ -4,12 +4,12 @@
   "replay": true,
   "window": true,
   "variables": {
-    "error-1": {
-      "type": "string",
-      "source": "host"
-    },
     "id-1": {
       "type": "integer",
+      "source": "host"
+    },
+    "temp-dir": {
+      "type": "string",
       "source": "host"
     }
   },
@@ -146,7 +146,7 @@
     },
     {
       "reply": {
-        "error": "$error-1"
+        "error": "$temp-dir/plugins/registry.json does not exist; run sok registry use <index.json>"
       }
     },
     {

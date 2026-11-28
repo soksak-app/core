@@ -4,6 +4,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"regexp"
+	"slices"
+	"strings"
 )
 
 // Matcher holds the position of the windowed producer in a case and its start case. The steps of the start case play before the steps of
@@ -138,7 +141,7 @@ func (p pair) check(got callLine, variables map[string]VariableSpec) string {
 		}
 	}
 	if reply.Error != nil {
-		if got.Error == nil || match("error", *reply.Error, *got.Error, variables) != "" {
+		if got.Error == nil || errorDifference(*reply.Error, *got.Error, variables) != "" {
 			return fmt.Sprintf("step %d: %s returned %s, the case records the error %q", i, call.Name, errorText(got.Error), *reply.Error)
 		}
 		return ""
@@ -170,4 +173,40 @@ func errorText(text *string) string {
 		return "no error"
 	}
 	return fmt.Sprintf("the error %q", *text)
+}
+
+// errorVariable is a variable inside an error text of a case.
+var errorVariable = regexp.MustCompile(`\$[a-z][a-z0-9-]*`)
+
+// errorDifference compares the error text of a case with the error of a call. Each variable inside the text stands for a string of
+// its own type, and the rest of the text must be the same, so the case names only the part of the text that the run chooses.
+func errorDifference(want, got string, variables map[string]VariableSpec) string {
+	tokens := errorVariable.FindAllStringIndex(want, -1)
+	if len(tokens) == 0 {
+		if want == got {
+			return ""
+		}
+		return fmt.Sprintf("the error is %q, the case records %q", got, want)
+	}
+	var pattern strings.Builder
+	pattern.WriteString("^")
+	last := 0
+	for _, token := range tokens {
+		pattern.WriteString(regexp.QuoteMeta(want[last:token[0]]))
+		name := want[token[0]+1 : token[1]]
+		spec, declared := variables[name]
+		if !declared {
+			return fmt.Sprintf("the variable $%s is not declared", name)
+		}
+		if !slices.Contains(spec.Types(), "string") {
+			return fmt.Sprintf("the variable $%s is not a string, which an error text needs", name)
+		}
+		pattern.WriteString("(.+?)")
+		last = token[1]
+	}
+	pattern.WriteString(regexp.QuoteMeta(want[last:]) + "$")
+	if !regexp.MustCompile(pattern.String()).MatchString(got) {
+		return fmt.Sprintf("the error is %q, the case records %q", got, want)
+	}
+	return ""
 }
