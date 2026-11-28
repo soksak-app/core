@@ -25,6 +25,7 @@
 - F1227-6-4: mygo 설정 페이지가 `kind` `secret` Text 항목을 가려진 행으로 그린다. 설정과 지우기 버튼과 저장 상태를 두며, 가려진 칸의 Enter와 설정 버튼이 입력한 글로 `core.settings.secret.set`을 실행한다. 가려진 칸은 포커스를 잃을 때 저장하지 않으며, secret 요소 이름을 두 exposure 문서에 선언했다.
 - F1298-3-2: `TestAViewCreatedAfterAReloadRecordsTheAppliedTheme`는 reload 전 view의 record가 저장된 뒤에 reload하므로, reload가 테마 record 도착 전에 그 view를 끝내지 않는다.
 - F1289-2-4-3: 설정 시작은 appearance를 읽은 뒤 호스트에 테마와 메뉴 언어를 보낸다. 첫 refresh가 설정을 적용하고 beginSettings는 값을 저장만 한다. 시작 case settings-start를 기본 시작에서 다시 기록했고, 시작을 쓰는 테스트 파일 87개 중 77개가 통과한다.
+- F1217-9-3-4-4: 찾아보기 칩과 줄 스타일이 literal 길이 대신 디자인 값을 가진 선언된 chrome metric 여덟 개를 읽는다. 다섯 workbench.json 사본이 이를 선언한다.
 - F1298-3-1: Go host 시험 helper `runOnMainThread`는 실행되지 않는 step을 기한에 실패시키고, step의 호출 위치를 적는다.
 - F1250-3-3-5: 모드 선택지의 workbench 선언 시험이 통과한다. web 설정이 settings.choices.mode에서 모드 선택지 dark, light, system을 읽는다.
 - F1289-2-7-4: 끝난 page-wire case에 대한 호출은 case 이름을 밝힌 오류로 거부되고, 열린 앞선 case가 있으면 기록이 시작되지 않으며, `surface-view-initial-project-context` case를 다시 기록했다.

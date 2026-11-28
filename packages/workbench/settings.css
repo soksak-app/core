@@ -1666,16 +1666,22 @@
 
 /* The lines of Browse: the search with the select 정렬, the category chips, and the segment of the maker with the switch and the count
    (docs/spec/settings.md#browse). */
-.set-browse-top,
+.set-browse-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--set-browse-top-gap);
+}
+
 .set-browse-sub {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: var(--set-browse-sub-gap);
 }
 
 .set-browse-top > :first-child {
-  flex: 1 1 200px;
+  flex: 1 1 var(--set-browse-search-min);
   min-width: 0;
 }
 
@@ -1686,16 +1692,16 @@
 .set-cats {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--set-browse-cats-gap);
 }
 
 .set-cat {
-  height: 28px;
+  height: var(--set-cat-h);
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 0 10px;
-  border-radius: 14px;
+  gap: var(--set-cat-gap);
+  padding: 0 var(--set-cat-pad-x);
+  border-radius: var(--set-cat-r);
   border: var(--bw) solid var(--line2);
   background: transparent;
   color: var(--muted);

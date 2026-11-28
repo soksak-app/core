@@ -25,6 +25,7 @@
 - F1227-6-4: The mygo settings page draws a Text item with `kind` `secret` as the masked row, with the Set and Clear buttons and the stored state. Enter in the masked field and the Set button run `core.settings.secret.set` with the typed text. The masked field does not store on blur, and the secret element names are declared in both exposure documents.
 - F1298-3-2: `TestAViewCreatedAfterAReloadRecordsTheAppliedTheme` waits for the stored record of the view before its reload, so a reload no longer ends that view before its theme record arrives.
 - F1289-2-4-3: A settings start sends the host theme and the menu language after the appearance read. The first refresh applies the settings, and beginSettings only stores them. The start case settings-start is re-recorded from a default start; 77 of the 87 test files that use the start pass.
+- F1217-9-3-4-4: The browse chip and line styles read eight declared chrome metrics, which take the design values, instead of literal lengths. The five copies of workbench.json declare them.
 - F1298-3-1: `runOnMainThread` in the Go host test helper fails a step that never runs at its deadline, naming the call site of the step.
 - F1250-3-3-5: The workbench declaration test of the mode choice passes: the web settings read the mode choices dark, light and system from settings.choices.mode.
 - F1289-2-7-4: A page-wire call after its case finished is refused with the case name, a recording refuses to start while an earlier case is open, and the recorded `surface-view-initial-project-context` case is re-recorded.
