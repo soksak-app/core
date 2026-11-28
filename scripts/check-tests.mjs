@@ -875,6 +875,26 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1421",
+    implementation: [
+      { file: "packages/workbench-mygo/src/plugin_entries.go", symbol: "func categoryStatus(plugins []LoadedPlugin)" },
+      { file: "packages/workbench-mygo/src/settings_plugin_pages.go", symbol: "if choice == \"installs\" && catalog[i].installs != catalog[j].installs {" },
+      { file: "packages/workbench-mygo/src/settings_tab_view.go", symbol: "sort: \"installs\"," },
+      { file: "packages/workbench-mygo/src/components_settings.go", symbol: "func (s *Shell) drawSwatch(" },
+    ],
+    tests: [
+      { file: "packages/workbench-mygo/tests/plugin_categories_test.go", id: "TestAPluginThatRequiresAMissingCategoryIsNotLoadedAndTheOthersStart" },
+      { file: "packages/workbench-mygo/tests/settings_plugin_installed_test.go", id: "TestAPluginThatRequiresAMissingCategoryShowsTheRequiresBadge" },
+      { file: "packages/workbench-mygo/tests/plugin_categories_test.go", id: "TestThePluginCategoriesStatusListsTheLoadedPluginsOfEachCategory" },
+      { file: "packages/workbench-mygo/tests/settings_plugin_pages_test.go", id: "TestTheSortSelectOrdersTheCatalog" },
+      { file: "packages/workbench-mygo/tests/settings_mono_test.go", id: "TestTheSettingsTabDrawsValuesInTheMonoFont" },
+      { file: "packages/workbench/test/environment-categories.test.mjs", id: "a plugin whose required category no loaded plugin serves is not loaded, with its error, and the other plugins start" },
+      { file: "packages/workbench/test/environment-categories.test.mjs", id: "a plugin that requires a category is loaded when a loaded plugin serves it, and the status lists the served plugins by id" },
+    ],
+    expected: "The plugin categories of core are the ten that docs/spec/plugins.md declares, a plugin that requires a missing category is not loaded, the Browse sort offers installs, updated and name, and the theme swatch names draw in the mono font.",
+    levels: ["unit"],
+  },
+  {
     id: "F1403-7",
     implementation: [
       { file: "packages/workbench-mygo/src/settings_store.go", symbol: "ids := []string{\"auto\"}" },

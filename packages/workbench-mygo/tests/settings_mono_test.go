@@ -99,6 +99,23 @@ func swatchNameInk(f *shellFixture, name string) float32 {
 	return last - first
 }
 
+// scrollToSwatch scrolls the pane of the settings tab until the theme swatch named name lies above the bottom edge of the pane. The pane clips
+// what lies below that edge, where the footer of the tab begins, so a swatch of the theme row at the open position shows only its preview box
+// and its name is not in the drawn pixels that a person sees.
+func scrollToSwatch(f *shellFixture, name string) {
+	f.t.Helper()
+	pane, ok := exposedNode(f.tester.ElementTree(), "core.settings-tab.pane", "")
+	if !ok {
+		f.t.Fatal("no pane of the settings tab")
+	}
+	swatch, ok := nodeLabeled(f.tester.ElementTree(), name)
+	if !ok {
+		f.t.Fatalf("no swatch %s: %q", name, f.tester.Texts())
+	}
+	f.tester.Scroll(pane.Bounds.X+pane.Bounds.W/2, pane.Bounds.Y+pane.Bounds.H/2, 0, swatch.Bounds.Y+swatch.Bounds.H-pane.Bounds.Y-pane.Bounds.H)
+	f.settle()
+}
+
 // The settings tab draws in the UI mono font the texts that the web tab draws in it: the name of a theme, the hint of an option, the
 // value in the number input of a Number and the text of an address field (docs/spec/settings.md#controls). The digits of the UI font
 // share one advance but not one ink, so a 1 and an 8 have inks of one width only in the mono font.
@@ -117,6 +134,7 @@ func TestTheSettingsTabDrawsValuesInTheMonoFont(t *testing.T) {
 	// The name of a theme is part of its swatch element, so its ink tells its font: the ink of each name is its width in the mono font,
 	// less the side bearings of its first and last letters. In a proportional font slate, with its narrow l and t, is much narrower.
 	for _, name := range []string{"slate", "ember"} {
+		scrollToSwatch(f, name)
 		if ink, want := swatchNameInk(f, name), monoWidth(t, name, "set-text-xs"); math.Abs(float64(ink-want)) > 2.5 {
 			t.Errorf("the theme name %s draws %v wide; in the mono font it is %v", name, ink, want)
 		}

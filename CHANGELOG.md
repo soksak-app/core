@@ -36,6 +36,7 @@
 - F1422: Two guard tests cover the settings search by key and the memory delay that is disabled while memorySaver is off; both pass on the series head.
 - F1421-1: The mygo and web tests of the plugin categories expect the ten plugin categories of core in `core.plugin-categories`, as `docs/spec/plugins.md` states.
 - F1421-2: The mygo test of the Browse sort expects the choices `installs`, `updated` and `name`, as `docs/spec/settings.md` states.
+- F1421-3: The mono font test of the settings tab scrolls the pane to each theme swatch before it reads the swatch name, since the theme row opens below the bottom edge of the pane and its name is hidden until the pane scrolls.
 - F1403-5: The manifest readers of plugin-api, sok Go and sok Rust accept an item `dependsOn` only as the key of a Toggle of the same page and refuse any other with `dependsOn must name the key of a Toggle of the page`; the sok readers no longer take the object form `{key, value}`.
 - F1410-1-2: The page-wire case `settings-refused-write` is re-recorded on the head with the keptSteps fix (F1416-1), so no variable sits on a call that does not match it.
 - F1289-2-10: The cases `projects-switch-prelude` and `projects-switch-registry-draws` record the appearance read of the settings connection, so the prelude of `projects-switch.test.mjs` and its registry test replay on the head.
