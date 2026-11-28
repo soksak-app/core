@@ -95,8 +95,10 @@ test("a split of a group card too narrow for the new card names the card inside 
       [0.15, box("card-4", "그룹 1", "card-1", [[0.5, content("card-1", [view("tab-aaaaa1", PLAIN)])], [0.5, content("card-2", [view("tab-aaaaa2", PLAIN)])]])],
     ]) } }, "spc-aaaaaa");
   const before = await status("core.layout");
+  // card-1 is drawn 1176 points high below its header, which is the chrome metric head-h (workbench.json) high.
+  const head = Number.parseFloat(JSON.parse(readFileSync(new URL("../workbench.json", import.meta.url), "utf8")).chrome["head-h"]);
   await refuses(run("core.card.split", { card: "card-4", side: "right", plugin: PLAIN }),
-    "card card-4 cannot split toward right: card card-1 would be 52x1144, below its minimum 96x96");
+    `card card-4 cannot split toward right: card card-1 would be 52x${1176 - head}, below its minimum 96x96`);
   assert.deepEqual(await status("core.layout"), before, "the refused split changed the layout");
 });
 
