@@ -58,7 +58,7 @@ The [plugin specification](docs/spec/plugins.md) defines the directory roles and
 - A surface shows a page of its plugin. A page shows web documents only in document regions attached to its own elements ([native surfaces](docs/spec/native-surfaces.md#document-regions)); a web address is never a surface.
 - Diagnostic code exists only in diagnostic builds; its event-log rules are in [logging policy](docs/spec/logging.md#policy).
 - Runtime diagnosis uses the existing application event log as the single record. Add missing observations to its gated writer; create no separate histories, collectors, or profiling runs.
-- Every error the user can see goes through one display path, which writes `error: <where>: <text>` to the application log when it appears. Any other display of an error is a defect, and only this path uses the error color. A display shows only the current state, so the log keeps each error that the next draw removes.
+- Every error the user can see goes through one display path, which writes `error: <where>: <text>` to the application log when it appears. Any other display of an error is a defect. A display shows only the current state, so the log keeps each error that the next draw removes.
 - A ResizeObserver of core starts observing at an animation frame, which runs before that frame's observation round; observation that starts during the round defers its first notifications and WebKit reports a loop error ([native surfaces](docs/spec/native-surfaces.md)).
 
 ## Documentation

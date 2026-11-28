@@ -58,7 +58,7 @@
 - 표면은 plugin의 페이지를 표시한다. 페이지는 자기 요소에 붙인 문서 영역에서만 웹 문서를 보여준다([네이티브 표면](docs/spec/native-surfaces.ko.md#문서-영역)). 웹 주소는 표면이 아니다.
 - 진단 코드는 진단 빌드에만 있다. 이 빌드의 event log 규칙은 [로그 정책](docs/spec/logging.ko.md#정책)에 있다.
 - 런타임 진단은 기존 애플리케이션 event log를 단일 기록으로 쓴다. 빠진 관측값은 gate가 있는 writer에 추가하며, 별도의 history, collector, profiling run을 만들지 않는다.
-- 사용자가 볼 수 있는 모든 오류는 하나의 표시 경로로 보이며, 이 경로가 오류 발생 시 `error: <where>: <text>`를 애플리케이션 log에 쓴다. 다른 경로의 오류 표시는 결함이고 오류 색은 이 경로만 쓴다. 표시는 현재 상태만 보이므로 log가 오류를 남긴다.
+- 사용자가 볼 수 있는 모든 오류는 하나의 표시 경로로 보이며, 이 경로가 오류 발생 시 `error: <where>: <text>`를 애플리케이션 log에 쓴다. 다른 경로의 오류 표시는 결함이다. 표시는 현재 상태만 보이므로 log가 오류를 남긴다.
 - core의 ResizeObserver는 animation frame에서 관찰을 시작하며, 이 frame의 관찰 round보다 먼저 실행된다. Round 중에 시작한 관찰은 첫 알림을 미루고, WebKit은 loop 오류를 보고한다([네이티브 표면](docs/spec/native-surfaces.ko.md)).
 
 ## 문서

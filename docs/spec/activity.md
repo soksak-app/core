@@ -78,4 +78,4 @@ The icons are the declared icons `activity-attention`, `activity-failed`, `activ
 | `running` | a ring with a triangle | `rail` | 실행 중 |
 | `idle` | a ring | `muted` | 유휴 |
 
-The icons are static: a change of activity draws the next icon once, and no icon animates, so the activity adds no work to a frame while no activity changes. Each activity has its own color in every theme and mode: the theme declares `fail` beside `focus`, `rail` and `muted`, and the four differ. No icon uses the error color `no`, which belongs to the display of errors.
+The icons are static: a change of activity draws the next icon once, and no icon animates, so the activity adds no work to a frame while no activity changes. Each activity has its own color in every theme and mode: the theme declares `fail` beside `focus`, `rail` and `muted`, and the four differ.

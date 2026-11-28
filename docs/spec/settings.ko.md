@@ -445,7 +445,7 @@ host가 없는 browser 애플리케이션에서는 페이지가 불러온 플러
 | Number | `key`, `min`, `max`, `step`?, `unit`? | 28 point 상자 하나에 든 스테퍼 `− 값 단위 +`. `min`부터 `max`까지의 정수 | `core.settings.change {key, value, scope}` |
 | Slider | `key`, `min`, `max`, `step`, `unit` | 네 가지 모두 필수. `min`은 `max`보다 작다. 값은 단위를 안에 둔 편집 가능한 숫자 상자이며, 드래그는 놓을 때 명령을 한 번 실행한다. 상자에 입력하면 같은 명령을 실행한다 | `core.settings.change {key, value, scope}` |
 | Search | `command`, `placeholder`?, `shortcut`?(명령 이름이다. 필드에 초점을 두는 [shortcuts.json](../../packages/workbench/shortcuts.json) 항목의 `command`이며, 검색칸은 `core.settings-tab.find.focus`를 매개변수 `{item}`과 함께 이름으로 준다. 핵심 선언 검사와 sok 설치 리더는 어떤 항목도 선언하지 않은 이름을 거부한다. 힌트는 항목의 `key`를 ⌘ 형식으로 보이며, 수식 키를 ⌃⌥⇧⌘ 순서로 쓰고 그 뒤에 키를 쓴다(예: `⌘F`). `key`가 비어 있는 동안에는 힌트가 없다. 키가 서로 다른 같은 이름의 항목은 오류다) | 한 줄. 입력한 글을 `{query}`로 `command`를 실행한다. `command`가 필요하다. 시작에 검색 icon, 끝에 힌트가 있는 type text input이며, 디자인이 지우기 control을 그리지 않으므로 지우기 control이 없다. Escape는 글이 있는 칸을 비우고 빈 글과 함께 `command`를 실행한다. plugin 페이지의 Search는 `command`를 key로 갖는 element `core.settings-tab.item-search`이고, 메뉴 검색 필드 `core.settings-tab.find`는 core의 것이다 | 항목의 `command` |
-| Badge | `source` | `tone`은 `ok`, `warn`, `acc`, `neutral` 중 하나다. `err`는 톤이 아니다. 오류 색은 각 오류를 애플리케이션 로그에 쓰는 오류 표시 경로의 것이기 때문이다 | 없음 |
+| Badge | `source` | `tone`은 `ok`, `warn`, `acc`, `neutral`, `err` 중 하나다. `err`는 디자인의 `.t-err` 톤이다 | 없음 |
 | Chip | `values` 또는 `source`, `command`, `remove`? | 값마다 칩 하나. `remove`는 불리언이며, 제거할 수 있는 칩은 × 를 위해 칩의 값과 함께 그 `command`를 실행한다 | 항목의 `command` |
 | Order | `key`, `rowControls`?(`"toggle"`과 `{"select": "sidebar-sets", "prefix": "<배치 접두어>"}`의 목록), `note`?(`focus`) | 네 방향, 각각 한 번. `toggle`은 변마다 스위치이며 키는 변 이름이다. `select`는 `<prefix><side>`의 연결 세트이며, 같은 변의 `toggle`이 꺼져 있는 동안 비활성이다. `note` `focus`는 각 창 행에 [플러그인 페이지](#플러그인-페이지)의 포커스 안내를 보인다 | 전체 새 목록과 함께 `core.settings.change {key, value, scope}`; `select`는 `core.settings.link {place, plugin, set, scope}`를 실행 |
 | Theme | `key` | 카탈로그의 테마. 핵심 기본값 `{ "theme": token }`은 카탈로그의 모든 테마가 선언하는 토큰을 이름 붙인다 | `core.settings.theme {name, scope}` |
@@ -541,7 +541,7 @@ AccountList는 `source`로 계정 상태를 가리키고(플러그인은 자기 
 
 ### 의존과 검증 규칙
 
-- 탭의 모든 오류 줄은 `error: <where>: <text>`를 애플리케이션 log에 쓰는 표시 경로([exposure](exposure.ko.md))를 거쳐 보이며, 이것이 탭에서 빨간 글을 쓰는 유일한 경우다. 잘못된 칸은 칸 아래에 오류 줄을 보인다. 칸은 사람이 입력한 값을 유지하고, 저장된 값은 바뀌지 않는다.
+- 탭의 모든 오류 줄은 `error: <where>: <text>`를 애플리케이션 log에 쓰는 표시 경로([exposure](exposure.ko.md))를 거쳐 보인다. 잘못된 칸은 칸 아래에 오류 줄을 보인다. 칸은 사람이 입력한 값을 유지하고, 저장된 값은 바뀌지 않는다.
 - 여러 칸에 걸친 규칙은 묶음 아래에 오류 줄을 보이며, 고칠 방법이 있으면 고치기 버튼을 붙인다. [배치 값](#배치-값)의 폭 규칙이 예다.
 - 실패한 세트 섹션, setup 상태의 part 오류 같은 행 오류는 같은 경로로 행이 있는 자리에 오류 줄을 보인다.
 - 상태를 나타내는 배지(`불러오지 못함`, `<id> 필요`)는 톤 warn 또는 neutral을 쓰며, err를 쓰지 않는다. 설치되지 않은 setup part의 배지 `없음`은 톤 err이며, 행에서 오류 표시 경로의 inline 형태로 그리고 toast는 없다. 기록은 한 번 쓰인다([에이전트](#에이전트), [오류 표시](exposure.ko.md#오류-표시)).

@@ -78,4 +78,4 @@ icon은 `packages/workbench/workbench.json`의 선언된 icon `activity-attentio
 | `running` | 삼각형이 든 고리 | `rail` | 실행 중 |
 | `idle` | 고리 | `muted` | 유휴 |
 
-icon은 정적이다. activity가 바뀌면 다음 icon을 한 번 그리고, 어떤 icon도 움직이지 않으므로, activity가 바뀌지 않는 동안 activity는 frame에 일을 더하지 않는다. 각 activity는 모든 theme과 mode에서 자기 색을 가진다: theme은 `focus`, `rail`, `muted` 옆에 `fail`을 선언하고, 네 색은 서로 다르다. 어떤 icon도 오류 색 `no`를 쓰지 않는다. 그 색은 오류 표시의 것이다.
+icon은 정적이다. activity가 바뀌면 다음 icon을 한 번 그리고, 어떤 icon도 움직이지 않으므로, activity가 바뀌지 않는 동안 activity는 frame에 일을 더하지 않는다. 각 activity는 모든 theme과 mode에서 자기 색을 가진다: theme은 `focus`, `rail`, `muted` 옆에 `fail`을 선언하고, 네 색은 서로 다르다.

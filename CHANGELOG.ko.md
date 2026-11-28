@@ -16,6 +16,7 @@
 - F1217-17-9-14: mygo가 설치 전 plugin의 의존을 배지와 함께 보인다.
 - F1217-17-9-13: 사용 행의 메타 줄이 web과 mygo에서 plugin의 기여로 끝난다.
 - F1217-17-9-12: 레지스트리 항목의 갱신 날짜가 web과 mygo에서 상대 날짜로 보인다.
+- F1320-3: 사용자가 디자인의 `--err`를 danger 버튼, invalid 입력, help 오류, Badge `err`, 벨 수의 오류 색으로 정했고, AGENTS.md와 설정 명세는 이 색을 표시 경로에만 두지 않는다.
 - F1296-1: 거부된 log 배치의 page-wire 케이스는 F1296이 세는 대로 잃은 각 event의 fields와 이름 bytes(49와 18)를 기대한다.
 - F1217-17-11-4: mygo의 검색 결과는 프로젝트가 재정의할 수 있는 설정이 없으면 전역 배지를 보인다.
 - F1250-5-3: 진단 switch가 source status만 선언하여 manifest reader가 core page를 받아들인다.
