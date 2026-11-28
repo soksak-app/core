@@ -2133,7 +2133,9 @@ var surfaceHostCalls = map[string]bool{
 // list of the page is not a guard against a view that bypasses the page. The view receives the error reply with code -32000, and the
 // refusal is returned for the error display path.
 func (s *Surfaces) refuseViewNativeCall(surface string, generation uint64, payload map[string]any) error {
+	// default: ViewCallEvent refuses a call without an integer id before this refusal, so every call that reaches it has an id.
 	id, _ := payload["id"].(uint64)
+	// default: a call without params has no runtime.native.call name, so the refusal below reports the missing name.
 	raw, _ := payload["params"].(json.RawMessage)
 	var params struct {
 		Name string `json:"name"`

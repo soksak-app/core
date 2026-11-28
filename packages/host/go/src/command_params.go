@@ -28,10 +28,13 @@ func SecretParamsShown(schema any, raw json.RawMessage) json.RawMessage {
 	if err := decodeNumbers(raw, &params); err != nil || params == nil {
 		return raw
 	}
+	// default: a schema without an object of properties declares no secret member, so the nil map marks no member.
 	properties, _ := declared["properties"].(map[string]any)
 	marked := false
 	for key := range params {
+		// default: a member whose property is not an object declares no secret value, so the nil property marks nothing.
 		property, _ := properties[key].(map[string]any)
+		// default: the member is secret only when its property declares secret true; any other value declares none.
 		if secret, _ := property["secret"].(bool); secret {
 			params[key] = SecretMark
 			marked = true
