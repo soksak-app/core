@@ -3,6 +3,7 @@ import test from "node:test";
 
 // The Wails page sends the secret host calls to the Go binding of the same name (docs/spec/host-contract.md#contract-cases,
 // settings.secret.host-calls). Each call carries its plugin, key and value in one request object, as the Go Host methods take it.
+// contract: settings.secret.host-calls
 test("the Wails page sends each secret host call to its binding", async () => {
   const recorded = [];
   globalThis.window = {

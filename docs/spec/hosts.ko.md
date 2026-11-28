@@ -440,6 +440,9 @@ host는 `application.Run` 바로 앞에서 framework가 init에서 main thread�
 | A4 | `go.mod`, `go.sum` | `Cargo.toml`, `Cargo.lock` | `go.mod`, `go.sum` | `Cargo.toml` | 언어마다 매니페스트와 잠금 파일이 다르다 |
 | A5 | `test/support/wails-runtime-loader.mjs` | 없음 | 없음 | none | Wails page는 runtime module을 asset server(`/wails/runtime.js`)에서 import하는데 시험 실행에는 그 파일이 없으므로, loader가 그 specifier에 시험이 제공하는 module을 준다. Tauri page는 `window.__TAURI__`를 읽으며 시험이 직접 정한다 |
 | A6 | `runtime/`, `test/fixtures/start.json`, `test/clipboard.test.mjs`, `test/runtime.test.mjs`, `test/runtime-contract.test.mjs`, `test/runtime-lifecycle.test.mjs`, `test/start-module.test.mjs`, `test/surface-calls.test.mjs` | 내용만 다름 | 없음 | none | main page runtime의 파일과 그 test. mygo에서는 page가 workbench를 실행하지 않으므로 `apps/mygo`에는 `environment.runtime`이 없고, `packages/workbench-mygo`가 host handler를 호출한다 |
+| A7 | `test/appearance-call.test.mjs` | `test/appearance-call.test.mjs` | none | `test/appearance-call.test.mjs` | 각 runtime은 `host.call("appearance")`을 같은 이름의 command로 보내고 그 응답을 돌려준다. mygo 애플리케이션에는 runtime이 없다(A6 행). |
+| A8 | `test/motion-call.test.mjs` | `test/motion-call.test.mjs` | none | `test/motion-call.test.mjs` | 각 runtime은 `host.call("motion")`을 같은 이름의 command로 보내므로 reduced motion 재정의가 각 page에 전달된다. mygo 애플리케이션에는 runtime이 없다(A6 행). |
+| A9 | `test/project-clone-call.test.mjs` | `test/project-clone-call.test.mjs` | none | `test/project-clone-call.test.mjs` | 각 runtime은 `projectClone`을 request와 함께 같은 이름의 command로 보내고 그 응답을 돌려준다. mygo 애플리케이션에는 runtime이 없다(A6 행). |
 | H105 | none | none | none | `tests/bindings/bindings_test.rs` | GPUI framework adapter는 `src/bindings.rs`의 dispatch로 page의 call에 답하며(행 H32), `src/bindings.rs`의 child module인 이 test는 그 dispatch를 실행한다. 등록된 method는 요청을 decode하고 알 수 없는 method는 자기 이름을 밝히며, 값 없는 답은 null을 가진다. Tauri는 `bindings!` macro로 명령을 등록해 `src/`에서 test하고, Wails는 `Host` 타입의 method를 bind하므로 둘 다 이 파일이 없다. |
 
 ## Memory pressure

@@ -132,9 +132,9 @@ const ARG = {
     return { language: v };
   },
   theme: () => ({}),
-  secretSet: (plugin, key, value) => ({ plugin, key, value }),
-  secretGet: (plugin, key) => ({ plugin, key }),
-  secretDelete: (plugin, key) => ({ plugin, key }),
+  secretSet: (request) => ({ plugin: request.plugin, key: request.key, value: request.value }),
+  secretGet: (request) => ({ plugin: request.plugin, key: request.key }),
+  secretDelete: (request) => ({ plugin: request.plugin, key: request.key }),
   motion: () => ({}),
   appearance: () => ({}),
   overlayShow: (v) => ({ request: v }),
