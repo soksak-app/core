@@ -781,7 +781,6 @@
 - F1283-1: The record references name the headings that the specifications have, and a reference to a removed file names the file without an anchor.
 - F1288-1: The Rust host refusal method for runtime.log calls is private, which removes the build warning about its private call type.
 - F1290: Every visible object of every screen, including one that appears once, is a component of the set, and every screen reuses one component per object.
-- F1295: The Go host theme-record test ends its waits at a deadline and names the records, probe events and host errors it saw, and waits for the first call of the second view.
 - F1277: The checklist records the surface test window and the window-check drawing items with their results.
 - F1290-3: The component check moves to the settings series; main runs no settings component check until its findings are converted.
 - F1222-2-1: The reduced motion override is delivered to the gpuikit host through its page call and its event, and the record of the held item states its reason and its retry condition in both languages.
