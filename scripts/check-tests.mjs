@@ -2806,6 +2806,13 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1259-5-3-9",
+    implementation: [{ file: "packages/workbench/settings-components.js", symbol: "export function pageHead" }],
+    tests: [{ file: "packages/workbench/test/settings-frame-design.test.mjs", id: "the page head description carries no class whose rule replaces the design head description" }],
+    expected: "The web page head description draws at set-text-sm in fg2 with its top margin.",
+    levels: ["unit"],
+  },
+  {
     id: "F1388",
     implementation: [{ file: "packages/host/go/src/platform/darwin/abi/callback_types.go", symbol: "type CallbackTable" }],
     tests: [{ file: "scripts/test/host-callbacks.test.mjs", id: "the repository callback artifacts match the native callback header" }],

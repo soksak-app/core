@@ -90,6 +90,16 @@ test("the page head description draws 12 points with a top margin of 2 points", 
   assert.equal(points(declaration(body, "margin-top")), 2);
 });
 
+// The description of the page head is only .set-head__desc: a second class such as .set-caption comes later in settings.css and would
+// replace its size, color and top margin with the caption's (settings-36 11.html, .c-head p).
+test("the page head description carries no class whose rule replaces the design head description", () => {
+  const source = readFileSync(new URL("../settings-components.js", import.meta.url), "utf8");
+  const line = source.match(/const line = element\("p", "([^"]*)", description\)/);
+  assert.ok(line, "pageHead draws its description as a p element");
+  assert.equal(line[1], "set-head__desc");
+  assert.match(rule(".set-head__desc"), /overflow-wrap:\s*anywhere/, "the description breaks a long word inside the head");
+});
+
 test("the pane pads 16, 24, 56 and 24 points", () => {
   assert.deepEqual(sides(rule(".set-pane"), "padding"), [16, 24, 56, 24]);
 });

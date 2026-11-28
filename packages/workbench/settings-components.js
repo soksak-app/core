@@ -832,7 +832,7 @@ export function pageHead({ back = null, title, description, descriptionExpose = 
   text.append(element("h2", "set-head__title", title));
   // default: a head without a description, such as the page of a plugin without one, draws no description line.
   if (description) {
-    const line = element("p", "set-caption set-head__desc", description);
+    const line = element("p", "set-head__desc", description);
     // The description of a plugin is its description line, drawn once in the head (docs/spec/settings.md#plugin-page).
     if (descriptionExpose !== null) line.dataset.expose = descriptionExpose;
     text.append(line);
