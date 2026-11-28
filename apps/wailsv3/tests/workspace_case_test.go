@@ -86,6 +86,19 @@ func writeWorkspace(t *testing.T, configDir string, workspace *pagewire.Workspac
 		}
 		writeStoredFile(t, settingsPath, stored)
 	}
+	// The folder of each root variable is created once, so the projects and the project files of a root share it.
+	roots := map[string]string{}
+	rootOf := func(name string) string {
+		if folder, ok := roots[name]; ok {
+			return folder
+		}
+		folder := filepath.Join(t.TempDir(), name[1:])
+		if err := os.MkdirAll(folder, 0o700); err != nil {
+			t.Fatal(err)
+		}
+		roots[name] = folder
+		return folder
+	}
 	if workspace.Projects != nil {
 		list, ok := workspace.Projects["projects"].([]any)
 		if !ok {
@@ -100,13 +113,21 @@ func writeWorkspace(t *testing.T, configDir string, workspace *pagewire.Workspac
 			if !ok {
 				t.Fatal("a workspace project root is not a variable")
 			}
-			root := filepath.Join(t.TempDir(), name[1:])
-			if err := os.MkdirAll(root, 0o700); err != nil {
-				t.Fatal(err)
-			}
-			project["root"] = root
+			project["root"] = rootOf(name)
 		}
 		writeStoredFile(t, filepath.Join(configDir, "projects.json"), workspace.Projects)
+	}
+	// Each project file is written with its exact stored text under the folder of its root (docs/spec/cases/page-wire/README.md#members).
+	for name, files := range workspace.ProjectFiles {
+		for file, text := range files {
+			target := filepath.Join(rootOf(name), file)
+			if err := os.MkdirAll(filepath.Dir(target), 0o700); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(target, []byte(text), 0o600); err != nil {
+				t.Fatal(err)
+			}
+		}
 	}
 	if workspace.PluginData != nil {
 		writeStoredFile(t, filepath.Join(configDir, "plugin-data.json"), workspace.PluginData)
@@ -122,5 +143,39 @@ func writeStoredFile(t *testing.T, path string, value any) {
 	}
 	if err := os.WriteFile(path, data, 0o600); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// TestTheWorkspaceWriterStoresTheTextOfEachProjectFileVerbatim writes the project file of a root that the projects member names: the file
+// is at the root of the project with the exact stored text, so the host reads the file that the case declares.
+func TestTheWorkspaceWriterStoresTheTextOfEachProjectFileVerbatim(t *testing.T) {
+	text := `{"name": "files", "description": "d", "replay": true,
+	  "workspace": {"projects": {"format": 4, "projects": [{"id": "prj-one", "root": "$root", "spaces": [], "settings": {}}]},
+	                "projectFiles": {"$root": {".soksak/settings.json": "{\"format\": 1, \"gap\": 12}\n"}}},
+	  "variables": {"root": {"type": "string", "example": "/project", "source": "host"}}, "steps": []}`
+	file := filepath.Join(t.TempDir(), "case.json")
+	if err := os.WriteFile(file, []byte(text), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	kase, err := pagewire.Read(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	configDir := t.TempDir()
+	writeWorkspace(t, configDir, kase.Workspace)
+	var projects struct {
+		Projects []map[string]any `json:"projects"`
+	}
+	readStoredFile(t, filepath.Join(configDir, "projects.json"), &projects)
+	root, ok := projects.Projects[0]["root"].(string)
+	if !ok {
+		t.Fatalf("the project root is %v, want a string", projects.Projects[0]["root"])
+	}
+	stored, err := os.ReadFile(filepath.Join(root, ".soksak", "settings.json"))
+	if err != nil {
+		t.Fatalf("the project file is not at the root of the project: %v", err)
+	}
+	if string(stored) != "{\"format\": 1, \"gap\": 12}\n" {
+		t.Fatalf("the project file is %q, want the stored text of the case", stored)
 	}
 }

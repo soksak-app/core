@@ -25,6 +25,7 @@
 - F1554: windowed child의 활성 count는 event log의 활성 event에서 읽는다. platform count 메서드, native 함수, 분리된 key-window source를 제거해서 Wails와 Tauri host의 platform 형태가 같다.
 - F1555: 저장된 workspace 변화를 실어 보내는 notice는 notice 전에 그 변화를 선언한다. page-wire reader는 다른 저장 형식의 workspace 변화를 거부하고, window 실행은 각 변화를 notice 줄 전에 쓰며, window matcher는 filter member의 호출을 건너뛰고, JS recorder는 notice 전에 변화를 쓰거나 재생한다. 변화가 있는 설정 case는 계약이 page의 motion 호출을 정할 때까지 replay false로 기록했다.
 - F1559: 저장된 workspace 변화가 있는 두 설정 case는 page의 motion 호출과 응답을 가진다. 두 case의 window replay는 page 시작 호출 순서가 case start가 될 때까지 보류(F1555-1)한다.
+- F1561: workspace member가 projectFiles를 선언한다. 각 project 폴더 파일의 정확한 저장 텍스트를 root 변수별로 담으며, window 실행은 각 텍스트를 root 폴더 아래에 그대로 쓰고, seed는 알 수 없는 member와 텍스트가 아닌 파일을 거부한다.
 - F1558: Rust host는 `check-fallbacks`가 보고하는 각 default의 이유를 적는다(clone event status, poisoned declarations lock). workspace 선언 key는 명시적 match를 쓰므로 Go와 Rust host 소스에는 이유 없는 default가 없다.
 - F1549: make repeat-go-package의 실패 요약은 표준 오류로 나가고, run 줄은 표준 출력에 남는다.
 - F1544: make repeat-go-package의 실패 run 테스트는 assertion으로 실패하는 fixture test를 써서, 시간 제한이 결과를 정하지 않는다.

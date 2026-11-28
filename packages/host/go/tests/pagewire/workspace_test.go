@@ -107,3 +107,39 @@ func TestTheWindowMatcherAcceptsAWorkspaceChangeAndNoOtherChange(t *testing.T) {
 		t.Fatal("the window producer accepted a textSize change, which the window run does not write")
 	}
 }
+
+// projectFilesCase is a case with the projectFiles member of the given text and one declared string variable root.
+func projectFilesCase(files string) string {
+	return `{"name": "files", "description": "d", "replay": true, "window": true, "workspace": {"projectFiles": ` + files + `}, "variables": {"root": {"type": "string", "example": "/work/a", "source": "host"}}, "steps": []}`
+}
+
+func TestTheWorkspaceProjectFilesHoldTheStoredTextOfEachRoot(t *testing.T) {
+	kase, err := readCaseText(t, projectFilesCase(`{"$root": {".soksak/settings.json": "{\"format\": 2}"}}`))
+	if err != nil {
+		t.Fatalf("the reader refused a project file of stored text: %v", err)
+	}
+	if kase.Workspace == nil || kase.Workspace.ProjectFiles["$root"][".soksak/settings.json"] != `{"format": 2}` {
+		t.Fatalf("the reader lost the stored text of the project file: %+v", kase.Workspace)
+	}
+}
+
+func TestTheWorkspaceProjectFilesRefuseAPathThatLeavesTheRoot(t *testing.T) {
+	_, err := readCaseText(t, projectFilesCase(`{"$root": {"../escape.json": "{}"}}`))
+	if err == nil || !strings.Contains(err.Error(), "../escape.json") {
+		t.Fatalf("the reader accepted a path that leaves the root, or did not name it: %v", err)
+	}
+}
+
+func TestTheWorkspaceProjectFilesNameADeclaredStringVariable(t *testing.T) {
+	_, err := readCaseText(t, projectFilesCase(`{"$missing": {".soksak/settings.json": "{}"}}`))
+	if err == nil || !strings.Contains(err.Error(), "$missing") {
+		t.Fatalf("the reader accepted a root that names no declared string variable, or did not name it: %v", err)
+	}
+}
+
+func TestTheWorkspaceProjectFilesHoldTextNotAnObject(t *testing.T) {
+	_, err := readCaseText(t, projectFilesCase(`{"$root": {".soksak/settings.json": {"format": 1}}}`))
+	if err == nil || !strings.Contains(err.Error(), "projectFiles") {
+		t.Fatalf("the reader accepted an object as the stored text of a project file: %v", err)
+	}
+}

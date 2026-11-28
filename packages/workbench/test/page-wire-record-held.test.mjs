@@ -84,3 +84,17 @@ test("a replay plays the stored change of a notice before the notice", async () 
     rmSync(directory, { recursive: true, force: true });
   }
 });
+
+// A seed of the workspace holds the project files as their stored text, and refuses a member that is not a stored document.
+test("seedWorkspace refuses a member that is not a stored document, and a project file that is not text", async () => {
+  const directory = mkdtempSync(join(tmpdir(), "page-wire-seed-files-"));
+  writeFileSync(join(directory, "seed-files.json"), JSON.stringify({ name: "seed-files", description: "d", replay: true, steps: [] }));
+  try {
+    const wire = openPageWire("seed-files", directoryURL(directory));
+    assert.throws(() => wire.seedWorkspace({ unknown: {} }), /unknown/);
+    assert.throws(() => wire.seedWorkspace({ projectFiles: { "$root": { ".soksak/settings.json": { format: 1 } } } }), /projectFiles/);
+    wire.seedWorkspace({ projectFiles: { "$root": { ".soksak/settings.json": "{\"format\": 1}" } } });
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});

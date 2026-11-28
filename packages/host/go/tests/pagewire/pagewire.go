@@ -9,12 +9,14 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"path"
 	"path/filepath"
 	"reflect"
 	"regexp"
 	"slices"
 	"sort"
 	"strconv"
+	"strings"
 )
 
 var variablePattern = regexp.MustCompile(`^\$[a-z][a-z0-9-]*$`)
@@ -59,6 +61,9 @@ type Workspace struct {
 	Settings   map[string]any `json:"settings"`
 	Projects   map[string]any `json:"projects"`
 	PluginData map[string]any `json:"plugin-data"`
+	// ProjectFiles maps the root variable of a project (`$name`) to the files of its folder, each path relative to the root with the
+	// exact stored text of the file, which the window run writes verbatim.
+	ProjectFiles map[string]map[string]string `json:"projectFiles"`
 }
 
 // checkWorkspace refuses a stored form whose format differs from the format of its file, a project root that names no declared string
@@ -76,6 +81,19 @@ func checkWorkspace(file string, kase Case) error {
 	if workspace.PluginData != nil {
 		if err := checkFormat(file, "plugin-data", workspace.PluginData, 1, "plugins"); err != nil {
 			return err
+		}
+	}
+	for root, files := range workspace.ProjectFiles {
+		if !variablePattern.MatchString(root) {
+			return fmt.Errorf("%s: a projectFiles root must be a variable of the form $name, not %s", file, root)
+		}
+		if spec, declared := kase.Variables[root[1:]]; !declared || !slices.Contains(spec.Types(), "string") {
+			return fmt.Errorf("%s: the projectFiles root %s names no declared string variable", file, root)
+		}
+		for name := range files {
+			if path.IsAbs(name) || path.Clean(name) != name || strings.HasPrefix(name, "../") || name == ".." {
+				return fmt.Errorf("%s: the projectFiles path %q must be a relative path inside the root of %s", file, name, root)
+			}
 		}
 	}
 	if workspace.Projects == nil {

@@ -25,7 +25,7 @@ const CHANGE_MEMBERS = {
   workspace: [],
 };
 // The stored files of the workspace that a workspace change writes before its notice: each member is the stored form of one file.
-const WORKSPACE_MEMBERS = ["settings", "projects", "plugin-data"];
+const WORKSPACE_MEMBERS = ["settings", "projects", "plugin-data", "projectFiles"];
 
 export const SHAPE = {
   subject: "page",
@@ -299,7 +299,14 @@ function knownReplies() {
 // format (docs/spec/cases/page-wire/README.md#members), and a document of another format is refused.
 function snapshotOf(workspace) {
   if (workspace === null || typeof workspace !== "object") throw new Error("seedWorkspace requires the stored documents of the workspace");
-  const { settings, projects, "plugin-data": pluginData } = workspace;
+  const { settings, projects, "plugin-data": pluginData, projectFiles } = workspace;
+  const unknown = Object.keys(workspace).filter((member) => !WORKSPACE_MEMBERS.includes(member));
+  if (unknown.length > 0) throw new Error(`seedWorkspace: unknown member ${unknown.join(", ")}`);
+  for (const [root, files] of Object.entries(projectFiles ?? {})) {
+    for (const [file, text] of Object.entries(files)) {
+      if (typeof text !== "string") throw new Error(`seedWorkspace: projectFiles ${root} ${file} must be the stored text of the file`);
+    }
+  }
   if (settings !== undefined && settings.format !== 1) throw new Error("seedWorkspace: settings format must be 1");
   if (projects !== undefined && (projects.format !== 4 || !Array.isArray(projects.projects))) throw new Error("seedWorkspace: projects format must be 4");
   if (pluginData !== undefined && pluginData.format !== 1) throw new Error("seedWorkspace: plugin-data format must be 1");
