@@ -219,6 +219,8 @@ Each plugin has one state:
 | `refused` | 불러오지 못함 | `installed.json` lists the plugin enabled, and the window refused its entry or manifest ([serving installed plugins](#serving-installed-plugins)); a reload does not load it, so the state does not make the page wait for one |
 | `requires` | 필요한 플러그인 없음 | `installed.json` lists the plugin enabled, and no loaded and enabled plugin of the window is of a category that it requires ([plugin categories](plugins.md#plugin-categories)); installing or enabling a plugin of the category and reloading loads it |
 
+Before the plugin state is read, each plugin that the window loaded is listed with the state `loaded` and with the description and the composition of its loaded manifest. The fields that need the state (`installed`, `latest`, `package`, `dependencies`, `needs`, `maker`, `categories` and `updated`) are `null`, so a list that has not been read is not an empty list. When the state cannot be read, the list holds no plugin.
+
 Each plugin shows:
 
 - The description of the loaded manifest, else of the registry entry ([plugins](plugins.md) and [registry index](#registry-index) require one); a plugin that only `installed.json` lists has no description and shows its id as its name.

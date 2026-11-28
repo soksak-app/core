@@ -503,3 +503,10 @@ test("a plugin state without the folder count of plugins/ is the failure of the 
   assert.deepEqual([operations.status().error, operations.state()], ["plugin state: folders is not a count of plugin folders, it has undefined", null]);
   wire.finish();
 });
+
+// The rows of the status before the plugin state is read: each loaded plugin is listed as loaded, so a list that has not been read is not empty
+// (docs/spec/installation.md#plugin-states).
+test("the status lists the loaded plugins before the plugin state is read", () => {
+  const operations = createPluginOperations({ host: open("index-form"), loaded: () => [loaded[0]], refused: () => new Set(), changed: () => {} });
+  assert.deepEqual(operations.status().plugins.map((row) => [row.id, row.state]), [["tty", "loaded"]]);
+});

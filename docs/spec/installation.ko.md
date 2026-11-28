@@ -223,6 +223,8 @@ Plugin마다 상태가 하나 있다.
 | `refused` | 불러오지 못함 | `installed.json`이 plugin을 켜진 상태로 나열하고, 창이 그 entry나 manifest를 거부했다([설치된 plugin 제공](#설치된-plugin-제공)). 다시 불러와도 불러오지 않으므로, 이 상태는 page가 다시 불러오기를 기다리게 하지 않는다 |
 | `requires` | 필요한 플러그인 없음 | `installed.json`이 plugin을 켜진 상태로 나열하고, 창에 불러온 켜진 plugin 가운데 그 plugin이 요구하는 category의 plugin이 없다([plugin categories](plugins.ko.md#plugin-categories)). 그 category의 plugin을 설치하거나 켠 뒤 다시 불러오면 불러온다 |
 
+플러그인 상태를 읽기 전에는 window가 불러온 각 플러그인을 상태 `loaded`로 목록에 넣고, 설명과 composition은 불러온 manifest에서 얻는다. 상태가 필요한 필드(`installed`, `latest`, `package`, `dependencies`, `needs`, `maker`, `categories`, `updated`)는 `null`이다. 그래서 아직 읽지 않은 목록은 빈 목록이 아니다. 상태를 읽을 수 없으면 목록에 플러그인이 없다.
+
 Plugin마다 다음을 보여 준다.
 
 - 불러온 manifest의 설명, 없으면 registry 항목의 설명. [plugins](plugins.ko.md)와 [registry index](#registry-index)가 설명을 요구한다. `installed.json`만 나열한 plugin은 설명이 없으며 id를 이름으로 보여 준다.

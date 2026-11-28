@@ -71,6 +71,8 @@ export function pluginRows(loaded, state, refused, unmet = new Map()) {
       // default: a loaded plugin without a composition declaration has no composition (null).
       composition: unit.composition ?? null,
       sidecars: sidecarsOf(null, null, unit, null),
+      // The fields that need the plugin state are null until the state is read (docs/spec/installation.md#plugin-states).
+      package: null, dependencies: null, needs: null, maker: null, categories: null, updated: null,
     }));
   }
   const installed = state.installed.plugins;
@@ -266,7 +268,8 @@ export function createPluginOperations({ host, loaded, refused, unmet = () => ne
 
   /** Value of the core.plugins status. */
   function status() {
-    const rows = host && !state ? [] : pluginRows(loaded(), state, refused(), unmet());
+    // A state that could not be read lists no plugin; a state that is not read yet lists the loaded plugins (docs/spec/installation.md#plugin-states).
+    const rows = failure?.kind === "state" ? [] : pluginRows(loaded(), state, refused(), unmet());
     return {
       // default: before the state is read, if it could not be read, or without a host, the running core is unknown (null).
       core: state?.core ?? null,
