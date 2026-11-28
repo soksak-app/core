@@ -34,3 +34,12 @@ test("every class that the set list emits has a rule in the linked stylesheets",
   const missing = [...emitted].filter((name) => !hasRule(name)).sort();
   assert.deepEqual(missing, [], `classes without a rule: ${missing.join(", ")}`);
 });
+
+// The design gives the list of the sets the full width of its column (settings-36 page 3, `.sets{...;width:100%}`), which settings.css reads
+// from the declared chrome metric fill (docs/spec/settings.md#sidebar-sets).
+test("the list of the sets takes the full width from the declared metric fill", () => {
+  const css = readFileSync(new URL("../settings.css", import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  const rule = css.match(/(?:^|\})\s*\.sets\s*\{([^}]*)\}/m)?.[1];
+  assert.ok(rule, "settings.css has no rule .sets");
+  assert.match(rule, /width:\s*var\(--fill\)\s*;/, "the list of the sets does not take the width of the metric fill");
+});
