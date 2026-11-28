@@ -174,11 +174,18 @@ func (s *Shell) debugRow(b *settingsBuilder, item DeclaredItem) settingsRow {
 	return settingsRow{name: item.Label, key: item.Command, controls: []*SettingsControl{debug}}
 }
 
-// settingsPageTitle is the title of the page in front: its label in the declared menu, or the name of the plugin of a plugin page.
+// settingsPageTitle is the title of the page in front: the title of a plugin list page, its label in the declared menu, or the name of
+// the plugin of a plugin page.
 func (s *Shell) settingsPageTitle() string {
 	w := s.settingsTab
-	if w.page == "plugin" {
+	switch w.page {
+	case "plugin":
 		return w.chosen
+	case "installed":
+		// The head titles of the plugin list pages are the titles of the design, which differ from their menu names (docs/spec/settings.md#installed).
+		return "설치된 플러그인"
+	case "browse":
+		return "플러그인 찾아보기"
 	}
 	page, err := s.settings.Catalog.menuPageOf(w.page)
 	if err != nil {

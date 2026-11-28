@@ -3447,6 +3447,14 @@ const FEATURE_LINKS = [
       { file: "packages/workbench-mygo/src/settings_menu_declared_test.go", id: "TestTheSettingsMenuIsTheDeclaredMenu" },
     ],
     expected: "The settings menu of both hosts shows the groups of settingsMenu with their labels and the declared labels and icons of their pages.",
+    id: "F1250-4-16",
+    implementation: [
+      { file: "packages/workbench-mygo/src/settings_pages.go", symbol: "settingsPageTitle" },
+    ],
+    tests: [
+      { file: "packages/workbench-mygo/tests/settings_plugin_list_titles_test.go", id: "TestTheHeadsOfThePluginListPagesShowTheirTitles" },
+    ],
+    expected: "The mygo page heads of 설치됨 and 찾아보기 show the titles 설치된 플러그인 and 플러그인 찾아보기.",
     levels: ["unit"],
   },
   {
