@@ -4,6 +4,7 @@ use super::global_keys_of;
 
 // An item with scope global is a global key without a list naming it, and a declaration with the list settings.global is refused
 // with an error that names workbench.json (docs/spec/settings.md#values).
+// contract: workspace.settings.global-keys-are-the-declared-list
 #[test]
 fn the_global_keys_are_the_items_with_scope_global() {
     let pages = json!([{"id": "probe", "sections": [{"id": "main", "items": [

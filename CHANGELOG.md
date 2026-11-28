@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1598: The tests of workspace_global_test.go, workspace_global_test.rs declare their host contract cases, which the spec defines with the scope of their host coverage.
 - F1597: The tests of source_origins_test.rs declare their host contract cases, which the spec defines with the scope of their host coverage.
 - F1596: The tests of view_sidecar_send_test.go, bindings_test.rs, bindings_surface_test.rs declare their host contract cases, which the spec defines with the scope of their host coverage.
 - F1595: The tests of view_call_record_test.go declare their host contract cases, which the spec defines with the scope of their host coverage.

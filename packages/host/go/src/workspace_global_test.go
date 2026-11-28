@@ -4,6 +4,7 @@ import "testing"
 
 // An item with scope global is a global key without a list naming it, and a declaration with the list settings.global is refused
 // with an error that names workbench.json (docs/spec/settings.md#values).
+// contract: workspace.settings.global-keys-are-the-declared-list
 func TestTheGlobalKeysAreTheItemsWithScopeGlobal(t *testing.T) {
 	pages := `"settingsPages": [{"id": "probe", "sections": [{"id": "main", "items": [{"component": "Toggle", "key": "probe", "scope": "global"}, {"component": "Toggle", "key": "local"}]}]}]`
 	keys, err := globalKeysOf([]byte(`{"settings": {}, ` + pages + `}`))
