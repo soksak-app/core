@@ -21,7 +21,12 @@
     },
     "generated-1": {
       "type": "string",
-      "example": "p1e91aa39-407b-44fd-9493-14c9159369a4.1",
+      "example": "p5c28a75b-e60a-447f-b3ed-4432fa74c0d5.1",
+      "source": "page"
+    },
+    "generated-2": {
+      "type": "string",
+      "example": "spc-5pyyyg",
       "source": "page"
     }
   },
@@ -327,7 +332,7 @@
                 }
               },
               {
-                "id": "spc-s7k5io",
+                "id": "$generated-2",
                 "title": "SPACE2",
                 "layout": {
                   "state": {
@@ -339,7 +344,7 @@
                 }
               }
             ],
-            "activeSpaceId": "spc-s7k5io",
+            "activeSpaceId": "$generated-2",
             "named": 2
           }
         }

@@ -243,7 +243,7 @@ export function createWire(name, kase, shape) {
   const recordedVariables = {};
   const variableOf = new Map();
   const nameGenerated = (value) => {
-    if (typeof value === "string" && GENERATED_ID.test(value)) {
+    if (typeof value === "string" && (GENERATED_ID.test(value) || shape.issuedId?.test(value))) {
       if (!variableOf.has(value)) {
         const name = `generated-${variableOf.size + 1}`;
         variableOf.set(value, name);

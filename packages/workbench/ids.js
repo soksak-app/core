@@ -20,6 +20,9 @@ const PREFIX = {
   request: "req-",
 };
 
+/** The form of every identifier that issueId returns: a prefix of PREFIX and LEN characters of ALPHABET. */
+export const ISSUED_ID = new RegExp(`^(?:${Object.values(PREFIX).join("|")})[${ALPHABET}]{${LEN}}$`);
+
 /**
  * Generates and returns one identifier of `kind` for which `taken(id)` is false. Random ids of 30 bits can repeat, and
  * an id that another target already holds would address both, so a taken id is drawn again. `random(buf)` fills buf with the

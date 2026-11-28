@@ -4,6 +4,7 @@
 // @soksak/plugin-api/wire-case, which the view-wire reader shares.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { createWire, readCase } from "@soksak/plugin-api/wire-case";
+import { ISSUED_ID } from "../../ids.js";
 
 /** The directory of the page-wire cases. This module lives in packages/workbench/test/runtime, four levels below the repository root. */
 const CASE_DIRECTORY = new URL("../../../../docs/spec/cases/page-wire/", import.meta.url);
@@ -30,6 +31,8 @@ export const SHAPE = {
   logActions: ["clock", "batch"],
   // The fields that the page measures: a case holds the marker there, and the reader matches any non-negative number.
   measuredFields: ["micros", "us", "lastOpened"],
+  // The identifiers that the page issues with issueId (packages/workbench/ids.js): the page chooses them, so a recording names them by a page variable.
+  issuedId: ISSUED_ID,
   // The calls whose payload the page chooses from the declared theme and the settings: a case holds the payload as a page variable of type
   // object, named by the prefix and a number (theme-1 for setTheme), and the reader refuses a literal payload that names its case file.
   chosenPayloads: { setTheme: "theme" },
