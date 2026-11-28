@@ -724,6 +724,7 @@ func TestARuntimeLogOfAnotherGenerationIsAnErrorNamingBoth(t *testing.T) {
 
 // A main page reload writes host.view.reloaded for each view that it reloads, so the log names each view that the reload ended
 // (docs/spec/logging.md#catalog). The test waits for the write of the log, with a deadline, before it reads the file.
+// contract: view.reload.records-each-reloaded-view
 func TestAReloadWritesEachReloadedView(t *testing.T) {
 	probe := newViewProbe(t, Theme{})
 	config := probe.s.host.configDir

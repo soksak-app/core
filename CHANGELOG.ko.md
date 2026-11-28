@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1595: view_call_record_test.go의 시험 함수가 host 계약 사례를 선언하며, 사례는 시험이 다루는 host 범위로 spec에 정의된다.
 - F1594: document_capture_binding_test.go, documents_capture_test.rs의 시험 함수가 host 계약 사례를 선언하며, 사례는 시험이 다루는 host 범위로 spec에 정의된다.
 - F1593: framework_background_test.go, framework_background_test.rs의 시험 함수가 host 계약 사례를 선언하며, 사례는 시험이 다루는 host 범위로 spec에 정의된다.
 - F1592: appearance_test.go, appearance_test.rs의 시험 함수가 host 계약 사례를 선언하며, 사례는 시험이 다루는 host 범위로 spec에 정의된다.
