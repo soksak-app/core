@@ -182,14 +182,18 @@ func TestTheWindowMatcherRefusesAnErrorThatIsOnlyAVariable(t *testing.T) {
 }
 
 // contract: page.wire.window-matches-calls-by-identity
-// A listen step matches a call named listen with its event as the payload.
-func TestTheWindowMatcherMatchesAListenStepAsACall(t *testing.T) {
+// A listen step records no call: host.on registers through the native listener of the page, so the window passes over the step, and a
+// call named listen is refused because no step records it.
+func TestTheWindowMatcherPassesOverAListenStep(t *testing.T) {
 	kase := windowCase([]pagewire.Step{{Listen: &pagewire.Listen{Event: "settings"}}})
 	matcher, err := pagewire.NewWindowMatcher(nil, kase)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if difference := matcher.Check([]byte(`{"name":"listen","payload":{"event":"settings"},"cids":[],"result":null}`)); difference != "" {
-		t.Fatalf("the listen call is refused: %s", difference)
+	if finish := matcher.Finish(); finish != "" {
+		t.Fatalf("the case with only a listen step does not end: %s", finish)
+	}
+	if difference := matcher.Check([]byte(`{"name":"listen","payload":{"event":"settings"},"cids":[],"result":null}`)); difference == "" {
+		t.Fatal("a listen call that no step records is accepted")
 	}
 }
