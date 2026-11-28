@@ -168,7 +168,7 @@ A grant request also fails when the surface belongs to another window, as every 
 
 ### Sidecar rule for grant requests
 
-A sidecar with `grant: true` replies to a grant request only with read operations. It refuses, with the text `grant request refuses operation <operation>`, every other operation: an operation that writes, creates, watches, keeps a snapshot, or keeps a selection or an expansion. The refusal is raised by the dispatch of the sidecar, and it fails the request with that text.
+A sidecar with `grant: true` replies to a grant request only with the operations `list`, `read`, `readBytes` and `git`. The `git` operation is `git status` run with `--no-optional-locks`, so it leaves `.git/index` unchanged. It refuses, with the text `grant request refuses operation <operation>`, every other operation: an operation that writes, creates, watches, keeps a snapshot, or keeps a selection or an expansion. The refusal is raised by the dispatch of the sidecar, and it fails the request with that text.
 
 ### Refusals
 
@@ -191,7 +191,7 @@ A sidecar with `grant: true` replies to a grant request only with read operation
 | the real path of the folder is the filesystem root or the home folder, or it is the configuration directory or lies inside it (the plugin data folders lie inside it); a folder inside the home folder is grantable | host | `plugin <id> grant <key>: <path> is not grantable` |
 | the operation writes, creates, watches, or keeps state | sidecar, for a grant request | `grant request refuses operation <operation>` |
 | the file of a `readBytes` or `writeBytes` request is larger than 32 MiB | sidecar | `file is <size> bytes, above the 33554432-byte limit: <path>` |
-| a path leaves the folder, through `..` or a symlink whose target lies outside it | sidecar | `path leaves the root` |
+| a path leaves the folder, through `..` or a symlink whose target lies outside it | sidecar | `path "<path>" leaves the root` |
 | a folder with more than 10000 direct entries, for every `list` request | sidecar | `list has more than 10000 entries` |
 
 Every refusal fails the request with its text, which is shown through the error display path ([logging](logging.md#event)).

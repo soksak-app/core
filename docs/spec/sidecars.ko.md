@@ -168,7 +168,7 @@ grant 요청도 모든 sidecar 요청과 같이 표면이 다른 창에 속하�
 
 ### grant 요청에 대한 sidecar 규칙
 
-`grant: true`인 sidecar는 grant 요청에 읽기 작업으로만 응답한다. 그 밖의 작업, 곧 쓰거나, 만들거나, watch하거나, snapshot을 유지하거나, 선택이나 펼침 상태를 유지하는 작업은 `grant request refuses operation <작업>` 문구로 거부한다. 이 거부는 sidecar의 dispatch가 내며, 요청을 그 문구로 실패시킨다.
+`grant: true`인 sidecar는 grant 요청에 `list`, `read`, `readBytes`, `git` 작업으로만 응답한다. `git` 작업은 `--no-optional-locks`로 실행하는 `git status`이므로 `.git/index`를 바꾸지 않는다. 그 밖의 작업, 곧 쓰거나, 만들거나, watch하거나, snapshot을 유지하거나, 선택이나 펼침 상태를 유지하는 작업은 `grant request refuses operation <작업>` 문구로 거부한다. 이 거부는 sidecar의 dispatch가 내며, 요청을 그 문구로 실패시킨다.
 
 ### 거부
 
@@ -191,7 +191,7 @@ grant 요청도 모든 sidecar 요청과 같이 표면이 다른 창에 속하�
 | 폴더의 실제 경로가 파일 시스템 root 또는 home 폴더이거나, 설정 디렉터리이거나 그 안에 있다(plugin 데이터 폴더는 그 안에 있다). home 폴더 안의 폴더는 grant할 수 있다 | host | `plugin <id> grant <키>: <경로> is not grantable` |
 | 작업이 쓰거나, 만들거나, watch하거나, 상태를 유지한다 | sidecar, grant 요청에 대해 | `grant request refuses operation <작업>` |
 | `readBytes` 또는 `writeBytes` 요청의 파일이 32 MiB보다 크다 | sidecar | `file is <size> bytes, above the 33554432-byte limit: <path>` |
-| 경로가 `..` 또는 대상이 폴더 밖인 symlink로 폴더를 벗어난다 | sidecar | `path leaves the root` |
+| 경로가 `..` 또는 대상이 폴더 밖인 symlink로 폴더를 벗어난다 | sidecar | `path "<path>" leaves the root` |
 | 직계 항목이 10000개를 넘는 폴더, 모든 `list` 요청 | sidecar | `list has more than 10000 entries` |
 
 모든 거부는 그 문구로 요청을 실패시키며, 그 문구는 오류 표시 경로([logging](logging.ko.md#event))로 표시된다.
