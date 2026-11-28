@@ -125,8 +125,8 @@ async function prepare(name, { projects: seeded = [PROJECT], settingsError } = {
   wire = selectPageWire(name);
   // A recording answers the host state from the workspace that the test seeds (the projects that the test starts with).
   // A refused settings.json is reported by the host as settingsError of the snapshot, next to the projects that the start reads.
-  wire.seedWorkspace({ common: {}, pluginData: {}, projects: structuredClone(seeded), open: [], geometry: { x: 1, y: 2, width: 300, height: 200 },
-    ...(settingsError === undefined ? {} : { settingsError }) });
+  wire.seedWorkspace({ settings: { format: 1 }, "plugin-data": { format: 1, plugins: {} }, projects: { format: 4, projects: structuredClone(seeded) },
+    open: [], geometry: { x: 1, y: 2, width: 300, height: 200 }, ...(settingsError === undefined ? {} : { settingsError }) });
   modulesRetained.length = 0;
   retainedFrom = 0;
   Object.assign(plane, { layout: null, gate: Promise.resolve(), rejected: null, drawing: false });
@@ -237,7 +237,7 @@ test("the surfaces of every layout are listed with their project root, and remov
   };
   const one = { ...structuredClone(PROJECT), id: "prj-three" };
   one.spaces[0].layout = { state: { root: { card: "one", data: { tabs: [{ id: "tab-one", plugin: "beta", role: null }] } } } };
-  const store = await start("projects-switch-layout-surfaces");
+  const store = await start("projects-switch-layout-surfaces", { projects: [structuredClone(one), structuredClone(two)] });
   assert.deepEqual(projects.layoutSurfaces(), [
     { surface: "tab-one", plugin: "beta", root: "/work/one" },
     { surface: "tab-a", plugin: "fixture", root: "/work/two" },
@@ -250,8 +250,9 @@ test("the surfaces of every layout are listed with their project root, and remov
   assert.deepEqual(retained(), [{ modules: ["tab-one"] }, [{ surface: "tab-one", plugin: "beta", root: "/work/one" }]],
     "removing a project disposes the surface modules of its tabs before it ends their sidecar sessions");
   reported.length = 0;
+  // The stored project keeps its space without a layout tree, which the reconciliation reports.
+  wire.change({ state: "workspace", value: { projects: [{ ...structuredClone(one), spaces: [{ id: "spc-one", title: "SPACE1", layout: { state: {} } }] }] } });
   await projects.initialise(store);
-  wire.markStart();
   assert.deepEqual(reported, ["project prj-three space spc-one has no layout tree"],
     "the reconciliation of the tab state store reports a layout without a tree and keeps the entries");
   reported.length = 0;
@@ -259,12 +260,127 @@ test("the surfaces of every layout are listed with their project root, and remov
   await wire.finish();
 });
 
+// The projects of the sections test: two projects, the second of them with a space that holds two sets of sections.
+const SECTION_PROJECTS = [
+    {
+      "id": "prj-a",
+      "root": "/work/a",
+      "identity": "1:1",
+      "title": "one",
+      "color": "#fff",
+      "named": 1,
+      "activeSpaceId": "spc-a1",
+      "spaces": [
+        {
+          "id": "spc-a1",
+          "title": "SPACE1",
+          "layout": {
+            "state": {
+              "root": {
+                "card": "crd",
+                "data": {
+                  "tabs": [
+                    {
+                      "id": "tab-x",
+                      "plugin": "beta",
+                      "role": null
+                    }
+                  ],
+                  "activeId": "tab-x",
+                  "sidebars": {
+                    "left": {
+                      "set": "own"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "spc-a2",
+          "title": "SPACE2",
+          "layout": {
+            "state": {
+              "root": {
+                "card": "main"
+              }
+            }
+          }
+        }
+      ],
+      "settings": {
+        "sets": [
+          {
+            "id": "first",
+            "sections": [
+              "alpha.tree",
+              "gone.list"
+            ]
+          },
+          {
+            "id": "own",
+            "sections": [
+              "alpha.bookmarks"
+            ]
+          }
+        ],
+        "links": [
+          {
+            "place": "left",
+            "plugin": null,
+            "set": "first"
+          }
+        ]
+      }
+    },
+    {
+      "id": "prj-b",
+      "root": "/work/b",
+      "identity": "1:1",
+      "title": "one",
+      "color": "#fff",
+      "named": 1,
+      "activeSpaceId": "spc-b",
+      "spaces": [
+        {
+          "id": "spc-b",
+          "title": "SPACE1",
+          "layout": {
+            "state": {
+              "root": {
+                "card": "main"
+              }
+            }
+          }
+        }
+      ],
+      "settings": {
+        "sets": [
+          {
+            "id": "only",
+            "sections": [
+              "other.list"
+            ]
+          }
+        ],
+        "links": [
+          {
+            "place": "window-right",
+            "plugin": "beta",
+            "set": "only"
+          }
+        ]
+      }
+    }
+  ];
+
 test("the layouts hold the sections of every space of every project, whatever the window draws, with the sets of each project", async () => {
   // Each section names the plugin that declares it, and a section that no loaded plugin declares (gone.list) has no surface.
   for (const [id, plugin] of [["alpha.tree", "alpha"], ["alpha.bookmarks", "alpha"], ["other.list", "other"]]) {
     registerSection({ actions: [], id, name: id, plugin, surface: { composition: { kind: "view" } } });
   }
-  await start("projects-switch-sections");
+  await start("projects-switch-sections", { projects: structuredClone(SECTION_PROJECTS) });
   assert.deepEqual(projects.layoutSurfaces(), [
     { surface: "tab-x", plugin: "beta", root: "/work/a" },
     { surface: "spc-a1/left/alpha.tree", plugin: "alpha", root: "/work/a" },
@@ -278,8 +394,12 @@ test("the layouts hold the sections of every space of every project, whatever th
 /** The ids of the projects that the page asked the host to open from the call at index from on. */
 const openedFrom = (from) => wire.calls.slice(from).filter(({ name }) => name === "projectOpen").map(({ payload }) => payload.id);
 
+// The project whose saved layout fails the plane check, and the project whose folder the host cannot find.
+const BAD = { ...structuredClone(PROJECT), id: "prj-bad", root: "/work/bad", spaces: [{ id: "spc-one", title: "SPACE1", layout: { state: { root: { card: "bad" }, name: "bad" } } }] };
+const MISSING = { ...structuredClone(PROJECT), id: "prj-missing", root: "/work/missing" };
+
 test("a saved layout that fails the plane check rejects the open before any project or window change", async () => {
-  await start("projects-switch-plane-check");
+  await start("projects-switch-plane-check", { projects: [structuredClone(PROJECT), structuredClone(BAD)] });
   await projects.activate(PROJECT.id);
   const shown = plane.layout;
   plane.rejected = projects.all().find((item) => item.id === "prj-bad").spaces[0].layout;
@@ -301,7 +421,8 @@ test("a saved layout that fails the plane check rejects the open before any proj
 });
 
 test("opening a project whose folder cannot be read rejects with the host's message", async () => {
-  await start("projects-switch-folder-unreadable");
+  await start("projects-switch-folder-unreadable", { projects: [structuredClone(PROJECT), structuredClone(MISSING)] });
+  wire.declareReply("projectFolder", { error: "project directory does not exist: /work/missing" });
   const from = wire.calls.length;
   reported.length = 0;
   await assert.rejects(projects.activate("prj-missing"),
@@ -416,8 +537,9 @@ test("a project whose settings file the host refused is not opened, and the star
 });
 
 test("a project that the start document drew falls back to the project home when its activation fails", async () => {
-  await prepare("projects-switch-start-fallback");
   const missing = { ...structuredClone(PROJECT), id: "prj-gone", root: "/work/missing" };
+  await prepare("projects-switch-start-fallback", { projects: [structuredClone(missing)] });
+  wire.declareReply("projectFolder", { error: "project directory does not exist: /work/missing" });
   const snapshot = { common: {}, projects: [structuredClone(missing)], open: [] };
   addressWith(`?project=${missing.id}`);
   projects.begin(structuredClone(snapshot));
@@ -442,15 +564,16 @@ test("a project removed from the registry by another window ends in the window t
   await projects.activate("prj-next");
   await projects.activate("prj-shown");
   // Another window deletes prj-shown, and the host notifies this window of the change. projects.idle resolves when the handling of the notification has finished.
-  const removeElsewhere = async () => {
+  const removeElsewhere = async (remaining) => {
     forgetRetained();
     modulesRetained.length = 0;
     plane.events.length = 0;
+    wire.change({ state: "workspace", value: { projects: remaining.map(tabProject) } });
     wire.deliverNotice({ event: "workspace-changed" });
     await projects.idle();
   };
   const patchesBefore = workspaceCalls("patch").length;
-  await removeElsewhere();
+  await removeElsewhere(["next", "other"]);
   assert.equal(projects.all().some((item) => item.id === "prj-shown"), false);
   assert.equal(projects.active()?.id, "prj-next", "the window did not open its next project as closing the project tab does");
   assert.deepEqual(retained().slice(0, 2), [
@@ -458,7 +581,7 @@ test("a project removed from the registry by another window ends in the window t
     [{ surface: "tab-next", plugin: "fixture", root: "/work/prj-next" }, { surface: "tab-other", plugin: "fixture", root: "/work/prj-other" }],
   ], "the window kept the surface modules and sidecar sessions of the removed project's tabs");
   assert.equal(workspaceCalls("patch").slice(patchesBefore).some(({ payload }) => payload.id === "prj-shown"), false, "the window saved the removed project");
-  await removeElsewhere();
+  await removeElsewhere(["other"]);
   assert.equal(projects.active(), null);
   assert.equal(projects.inHome(), true, "the window without a project did not show the project home");
   assert.deepEqual(projects.local(), []);
@@ -476,6 +599,8 @@ test("an activation received while a removed project is clearing waits for the c
   plane.events.length = 0;
   plane.hold();
   const emptying = emptyStarts();
+  // The other window removes the active project from the stored registry before it sends the notice.
+  wire.change({ state: "workspace", value: { projects: [tabProject("clearing-next")] } });
   wire.deliverNotice({ event: "workspace-changed" });
   await emptying;
   assert.deepEqual(plane.events, ["empty started"], "removal did not begin clearing the active project");
@@ -518,8 +643,8 @@ test("an activation received while a removed project is clearing waits for the c
 // already delivered (the file tree, the terminal screen) become 0x0 and a loop error occurs (F43). The switch must happen in the drawing that clears the plane,
 // that is, in the next task, which runs outside the observation round.
 test("a start at the project home address draws no project and returns to the project that it names (F1149-1)", async () => {
-  await prepare("projects-switch-home-address");
   const project = { ...structuredClone(PROJECT), id: "prj-back", root: "/work/back" };
+  await prepare("projects-switch-home-address", { projects: [structuredClone(project)] });
   const snapshot = { common: {}, projects: [structuredClone(project)], open: [project.id] };
   addressWith(`?library=${project.id}`);
   plane.events.length = 0;
@@ -593,10 +718,56 @@ test("browsing shows the project home in the draw that empties the plane, not wh
   await wire.finish();
 });
 
+// The stored project of the session files test: the tabs a and b.
+const SESSION_PROJECTS = [
+    {
+      "id": "prj-one",
+      "root": "/work/one",
+      "identity": "1:1",
+      "title": "one",
+      "color": "#fff",
+      "named": 1,
+      "activeSpaceId": "spc-one",
+      "spaces": [
+        {
+          "id": "spc-one",
+          "title": "SPACE1",
+          "layout": {
+            "state": {
+              "root": {
+                "card": "card-one",
+                "data": {
+                  "tabs": [
+                    {
+                      "id": "tab-a",
+                      "plugin": "fixture",
+                      "role": null
+                    },
+                    {
+                      "id": "tab-b",
+                      "plugin": "fixture",
+                      "role": null
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      ],
+      "settings": {}
+    }
+  ];
+
 test("closing a tab removes its session file after the layout write, and the start removes the files of tabs in no layout", async () => {
   const layout = (...tabs) => ({ state: { root: { card: "card-one", data: { tabs: tabs.map((id) => ({ id, plugin: "fixture", role: null })) } } } });
+  // The stored project has the tabs a and b, and the host keeps the session file of tab-gone, which no layout holds. The replies are declared
+  // after the prepare, which clears the declared replies of a recording.
+  await prepare("projects-switch-session-files", { projects: structuredClone(SESSION_PROJECTS) });
   plane.layout = layout("tab-a", "tab-b");
-  await start("projects-switch-session-files");
+  wire.declareReply("workspace:tabSessions", { result: ["tab-gone"] });
+  await startPageStores(new HostWorkspaceStore(host), projects);
+  wire.markStart();
   const puts = () => workspaceCalls("tabSessionPut").map(({ payload }) => [payload.tab, payload.regions]);
   assert.deepEqual(puts(), [["tab-gone", null]], "the start kept the session file of a tab in no layout");
   await projects.activate("prj-one");
@@ -612,6 +783,8 @@ test("closing a tab removes its session file after the layout write, and the sta
 
   reported.length = 0;
   plane.layout = layout("tab-c");
+  // The host refuses the retain of the sidecar sessions only for this save; the earlier saves of the test retained them.
+  wire.declareReply("sidecarsRetain", { error: "sidecars are stopped" });
   await assert.rejects(projects.keep(), /sidecars are stopped/,
     "a rejected retain operation was reported as a successful layout save");
   assert.deepEqual(reported, ["sidecars are stopped"], "the retain failure was not reported exactly once");
@@ -652,7 +825,6 @@ test("each layout save names its writing path: add space for a new space of the 
 });
 
 test("a reopened project restores inactive-space origins before retained views can start", { timeout: 5000 }, async () => {
-  await prepare("projects-switch-retained-origin");
   const { tabOrigin } = await import("../tab-reports.js");
   const project = structuredClone(PROJECT);
   project.id = "project-retained-origin";
@@ -662,11 +834,14 @@ test("a reopened project restores inactive-space origins before retained views c
         origin: { directory: "/work/retained-source" }, role: null }],
     } } },
   } });
+  await prepare("projects-switch-retained-origin", { projects: [structuredClone(project)] });
   const snapshot = { common: {}, projects: [project], open: [] };
   addressWith(`?project=${project.id}`);
   projects.begin(structuredClone(snapshot));
   const store = new HostWorkspaceStore(host);
   await startPageStores(store, projects);
+  // The start is over when the page has written its log events, so the log batch belongs to the start and not to the steps after it.
+  await projects.flush();
   wire.markStart();
   assert.equal(projects.local().some((p) => p.id === project.id), true);
   assert.deepEqual(tabOrigin("tab-retained-origin"), { directory: "/work/retained-source" });
@@ -758,6 +933,8 @@ test("a change of the store is read through the read of that change", { timeout:
   await start("projects-switch-change-read");
   const snapshots = () => workspaceCalls("snapshot").length;
   const before = snapshots();
+  // The host stores the renamed project before it sends the notice, so the read of the change takes the renamed project.
+  wire.change({ state: "workspace", value: { projects: [{ ...structuredClone(PROJECT), title: "renamed by the change" }] } });
   // The host answers the read of the change after both readers of the window started it: the registry takes the answer of that read.
   wire.deliverNotice({ event: "workspace-changed" });
   await drained();
