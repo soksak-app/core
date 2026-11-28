@@ -5,6 +5,8 @@
 
 ## 2026-11-28
 - F1422: Two guard tests cover the settings search by key and the memory delay that is disabled while memorySaver is off; both pass on the series head.
+- F1421-1: The mygo and web tests of the plugin categories expect the ten plugin categories of core in `core.plugin-categories`, as `docs/spec/plugins.md` states.
+- F1421-2: The mygo test of the Browse sort expects the choices `installs`, `updated` and `name`, as `docs/spec/settings.md` states.
 - F1410-1-2: The page-wire case `settings-refused-write` is re-recorded on the head with the keptSteps fix (F1416-1), so no variable sits on a call that does not match it.
 - F1289-2-10: The cases `projects-switch-prelude` and `projects-switch-registry-draws` record the appearance read of the settings connection, so the prelude of `projects-switch.test.mjs` and its registry test replay on the head.
 - F1404-1-2-3: The overlay-routing menu test hides its menu in finally, so a failed assertion leaves no open menu for the tests that follow it in the file. The call names of the overlay-routing cases are compared on each call, and the test file refuses each changed name.

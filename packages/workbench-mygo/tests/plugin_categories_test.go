@@ -116,7 +116,8 @@ func TestAPluginThatRequiresAMissingCategoryIsNotLoadedAndTheOthersStart(t *test
 	if !found {
 		t.Fatalf("the error display did not show %q", text)
 	}
-	if got := f.status("core.plugin-categories"); got != `{"terminal":[]}` {
+	// The status lists each plugin category of core, and a category that no loaded plugin serves has no plugin.
+	if got := f.status("core.plugin-categories"); got != `{"agent":[],"data":[],"edit":[],"git":[],"lang":[],"side":[],"terminal":[],"theme":[],"tool":[],"web":[]}` {
 		t.Fatalf("core.plugin-categories is %s", got)
 	}
 }
@@ -128,7 +129,7 @@ func TestThePluginCategoriesStatusListsTheLoadedPluginsOfEachCategory(t *testing
 		categoryPlugin("term-b", `,"categories":["terminal"]`) + `,` +
 		categoryPlugin("term-a", `,"categories":["terminal"]`) + `]}`
 	f := categoryShell(t, enabledPlugins("textprobe", "term-b", "term-a"), document)
-	if got := f.status("core.plugin-categories"); got != `{"terminal":[{"id":"term-a","name":"Name of term-a"},{"id":"term-b","name":"Name of term-b"}]}` {
+	if got := f.status("core.plugin-categories"); got != `{"agent":[],"data":[],"edit":[],"git":[],"lang":[],"side":[],"terminal":[{"id":"term-a","name":"Name of term-a"},{"id":"term-b","name":"Name of term-b"}],"theme":[],"tool":[],"web":[]}` {
 		t.Fatalf("core.plugin-categories is %s", got)
 	}
 }

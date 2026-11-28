@@ -21,7 +21,7 @@ test("a plugin whose required category no loaded plugin serves is not loaded, wi
   assert.deepEqual(errors, ["plugin lone-gamma requires a terminal plugin, and no loaded plugin is one"]);
   assert.deepEqual(pluginUnits().map((unit) => unit.id), ["lone-beta"]);
   assert.equal(unmetPlugins().get("lone-gamma"), "terminal");
-  assert.deepEqual(pluginCategories(), { terminal: [] });
+  assert.deepEqual(pluginCategories(), { agent: [], data: [], edit: [], git: [], lang: [], side: [], terminal: [], theme: [], tool: [], web: [] });
 });
 
 test("a plugin that requires a category is loaded when a loaded plugin serves it, and the status lists the served plugins by id", async () => {
@@ -35,7 +35,7 @@ test("a plugin that requires a category is loaded when a loaded plugin serves it
   assert.deepEqual(errors, []);
   assert.deepEqual(pluginUnits().map((unit) => unit.id).sort(), ["lone-cli", "served-beta", "term-one", "term-two"]);
   assert.equal(unmetPlugins().size, 0);
-  assert.deepEqual(pluginCategories(), { terminal: [{ id: "term-one", name: "term-one" }, { id: "term-two", name: "term-two" }] });
+  assert.deepEqual(pluginCategories(), { agent: [], data: [], edit: [], git: [], lang: [], side: [], terminal: [{ id: "term-one", name: "term-one" }, { id: "term-two", name: "term-two" }], theme: [], tool: [], web: [] });
 });
 
 test("the status of the plugin categories is declared in exposure.json", async () => {

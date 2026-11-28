@@ -850,15 +850,15 @@ func browseFixtureWithUpdates(t *testing.T, makers, updated map[string]string, i
 	return f
 }
 
-// The select core.settings-tab.browse-sort of Browse has the choices updated and name, and orders the catalog by the newest update
-// date first, or by name; the default is name (docs/spec/settings.md#plugins).
+// The select core.settings-tab.browse-sort of Browse has the choices installs, updated and name, and orders the catalog by the highest
+// install count, the newest update date or name; the default is installs, and a tie in installs is ordered by name (docs/spec/settings.md#plugins).
 func TestTheSortSelectOrdersTheCatalog(t *testing.T) {
 	makers := map[string]string{"zzz": "soksak", "aaa": "community", "mmm": "soksak"}
 	updated := map[string]string{"zzz": "2026-03-01", "aaa": "2026-01-01", "mmm": "2026-05-01"}
 	f := browseFixtureWithUpdates(t, makers, updated)
 	sortSelect, ok := findControl(f.controlsOf(), "core.settings-tab.browse-sort", "browse-sort")
-	if !ok || !slices.Equal(sortSelect.Options, []string{"updated", "name"}) {
-		t.Fatalf("the sort select is %+v, want the choices updated and name", sortSelect)
+	if !ok || !slices.Equal(sortSelect.Options, []string{"installs", "updated", "name"}) {
+		t.Fatalf("the sort select is %+v, want the choices installs, updated and name", sortSelect)
 	}
 	if want := []string{"aaa", "mmm", "zzz"}; !slices.Equal(f.tabStatus().Listed, want) {
 		t.Fatalf("the default order lists %v, want %v by name", f.tabStatus().Listed, want)
