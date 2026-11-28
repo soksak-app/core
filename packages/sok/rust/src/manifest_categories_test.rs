@@ -169,8 +169,10 @@ fn setting_values(count: usize) -> Value {
 #[test]
 fn plugin_setting_select_takes_two_or_more_values_and_segmented_two_or_three() {
     let with = |component: &str, count: usize| {
-        let mut manifest = setting_with(json!({"component": component, "key": "probe.value", "label": "Value",
-            "description": "Choose.", "default": "value0", "values": setting_values(count)}));
+        let mut manifest = setting_with(
+            json!({"component": component, "key": "probe.value", "label": "Value",
+            "description": "Choose.", "default": "value0", "values": setting_values(count)}),
+        );
         manifest["maker"] = json!("soksak");
         manifest
     };

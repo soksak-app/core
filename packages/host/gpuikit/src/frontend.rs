@@ -243,14 +243,14 @@ impl port::Frontend for Frontend {
         let Some(background) = background else {
             return Ok(());
         };
-        let view = self
-            .record
-            .raw_webview(&self.record.label)
-            .ok_or_else(|| port::Error::from(format!("webview {} is not open", self.record.label)))?
-            as usize;
-        service::on_main(move || crate::platform::set_webview_background(view as *mut WebView, background))
-            .map_err(port::Error::from)?
-            .map_err(port::Error::from)
+        let view = self.record.raw_webview(&self.record.label).ok_or_else(|| {
+            port::Error::from(format!("webview {} is not open", self.record.label))
+        })? as usize;
+        service::on_main(move || {
+            crate::platform::set_webview_background(view as *mut WebView, background)
+        })
+        .map_err(port::Error::from)?
+        .map_err(port::Error::from)
     }
 
     fn show(&self) -> port::Result<()> {

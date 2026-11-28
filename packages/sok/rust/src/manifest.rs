@@ -1691,7 +1691,9 @@ fn setting_component_fields(component: &str) -> Option<&'static [&'static str]> 
     Some(match component {
         "Toggle" => &["key", "source", "command", "default"],
         "Folder" => &["key", "command", "default"],
-        "Segmented" => &["key", "values", "default", "category", "icons", "warnIf", "warn"],
+        "Segmented" => &[
+            "key", "values", "default", "category", "icons", "warnIf", "warn",
+        ],
         "Select" => &["key", "values", "category", "default", "warnIf", "warn"],
         "Text" => &["key", "kind", "maxLength", "default", "placeholder"],
         "Number" => &["key", "min", "max", "step", "unit", "default"],
@@ -1756,7 +1758,11 @@ const SETTING_KEYED_COMPONENTS: [&str; 9] = [
 /// The shape of each rule of a section: its name, the fields it takes, and the fields that name an item (docs/spec/settings.md#declarations).
 const SETTING_RULE_SHAPES: [(&str, &[&str], &[&str]); 2] = [
     ("minBelowMax", &["rule", "min", "max"], &["min", "max"]),
-    ("inRange", &["rule", "key", "min", "max", "fix"], &["key", "min", "max"]),
+    (
+        "inRange",
+        &["rule", "key", "min", "max", "fix"],
+        &["key", "min", "max"],
+    ),
 ];
 
 /// Checks the rules of a section: each names minBelowMax or inRange, takes the fields of that rule, names its items by text, and has
@@ -1771,13 +1777,24 @@ fn check_setting_rules(where_: &str, place: &str, raw: &Value) -> Result<(), Str
             .as_object()
             .ok_or_else(|| setting_error(where_, &rule_place, "a rule must be an object"))?;
         let name = object.get("rule").and_then(Value::as_str).unwrap_or("");
-        let Some((_, fields, names)) = SETTING_RULE_SHAPES.iter().find(|(known, _, _)| *known == name) else {
-            return Err(setting_error(where_, &rule_place, "rule must be minBelowMax or inRange"));
+        let Some((_, fields, names)) = SETTING_RULE_SHAPES
+            .iter()
+            .find(|(known, _, _)| *known == name)
+        else {
+            return Err(setting_error(
+                where_,
+                &rule_place,
+                "rule must be minBelowMax or inRange",
+            ));
         };
         setting_unknown(where_, &rule_place, object, fields)?;
         for field in names.iter() {
             if !object.get(*field).is_some_and(Value::is_string) {
-                return Err(setting_error(where_, &rule_place, &format!("{field} must be the name of an item")));
+                return Err(setting_error(
+                    where_,
+                    &rule_place,
+                    &format!("{field} must be the name of an item"),
+                ));
             }
         }
         if object.get("fix").is_some_and(|fix| !fix.is_boolean()) {
@@ -2274,7 +2291,9 @@ fn check_setting_component(
                     return Err(at("warnIf must be one of values"));
                 }
                 if !setting_text(item.get("warn"), 1, SETTING_DESCRIPTION_MAX) {
-                    return Err(at(&format!("warn must be 1 to {SETTING_DESCRIPTION_MAX} characters")));
+                    return Err(at(&format!(
+                        "warn must be 1 to {SETTING_DESCRIPTION_MAX} characters"
+                    )));
                 }
             }
         }

@@ -170,9 +170,13 @@ fn screen(window: *mut c_void) -> Retained<objc2_app_kit::NSScreen> {
 // The web view operations of the port.
 
 /// Sets the background colour of a web view that is already open, the same colour that a new web view takes at its creation.
-pub(crate) fn set_webview_background(view: *mut WebView, background: port::Color) -> Result<(), String> {
+pub(crate) fn set_webview_background(
+    view: *mut WebView,
+    background: port::Color,
+) -> Result<(), String> {
     let port::Color(red, green, blue, alpha) = background;
-    unsafe { (*view).set_background_color((red, green, blue, alpha)) }.map_err(|error| error.to_string())
+    unsafe { (*view).set_background_color((red, green, blue, alpha)) }
+        .map_err(|error| error.to_string())
 }
 
 pub(crate) fn evaluate_webview(view: *mut WebView, script: &str) {
