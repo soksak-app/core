@@ -62,11 +62,11 @@ func (s *Shell) setRow(b *settingsBuilder, set StoredSet, links []StoredLink, sc
 		b.add(SettingsControl{Name: "core.settings-tab.badge", Key: text("badge:layout:" + set.ID), Label: layout, kind: controlBadge, tone: "neutral"}),
 	}
 	if users := s.setUsers(set.ID, links); len(users) > 0 {
-		head = append(head, b.add(SettingsControl{Key: text("users:" + set.ID), Label: "· 쓰는 곳: " + strings.Join(users, ", "), kind: controlCaption}))
+		head = append(head, b.add(SettingsControl{Key: text("users:" + set.ID), Label: "· 쓰는 곳: " + strings.Join(users, ", "), kind: controlCaption, helpText: true, nameLine: true}))
 	}
 	chips := s.sectionChips(b, set, scope, false)
 	if len(set.Sections) == 0 {
-		chips = append(chips, b.add(SettingsControl{Key: text("empty:" + set.ID), Label: "섹션 없음", kind: controlCaption}))
+		chips = append(chips, b.add(SettingsControl{Key: text("empty:" + set.ID), Label: "섹션 없음", kind: controlCaption, helpText: true}))
 	}
 	lines := [][]*SettingsControl{head, chips}
 	for _, note := range s.missingNotes(b, set) {
@@ -77,7 +77,7 @@ func (s *Shell) setRow(b *settingsBuilder, set StoredSet, links []StoredLink, sc
 	switch {
 	case w.confirm.kind == "set" && w.confirm.id == set.ID:
 		actions = []*SettingsControl{
-			b.add(SettingsControl{Key: text("confirm:" + set.ID), Label: confirmLine(s.setUsers(set.ID, links)), kind: controlCaption}),
+			b.add(SettingsControl{Key: text("confirm:" + set.ID), Label: confirmLine(s.setUsers(set.ID, links)), kind: controlCaption, helpText: true}),
 			b.small("confirm-no:"+set.ID, "core.settings-tab.confirm-no", "취소", "core.settings-tab.confirm", map[string]any{"kind": "set", "id": set.ID, "answer": "no"}),
 			b.small("confirm-yes:"+set.ID, "core.settings-tab.confirm-yes", "삭제", "core.settings-tab.confirm", map[string]any{"kind": "set", "id": set.ID, "answer": "yes"}),
 		}

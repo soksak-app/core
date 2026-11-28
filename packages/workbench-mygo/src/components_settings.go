@@ -159,8 +159,15 @@ func (s *Shell) drawControl(c *ui.Context, control *SettingsControl, pane settin
 			})
 			return
 		}
+		size, color := s.textSmall(), s.palette.Muted
+		if control.helpText {
+			size, color = pane.helpSize, s.palette.Fg3
+		}
 		box.Grow(1).MinWidth(0).Role(ui.RoleGroup).Label(control.Label).Children(func() {
-			ui.Text(c, control.Label).Wrap().LineHeight(pane.lineHeight).FontSize(s.textSmall()).TextColor(s.palette.Muted)
+			line := ui.Text(c, control.Label).Wrap().LineHeight(pane.lineHeight).FontSize(size).TextColor(color)
+			if control.nameLine {
+				line.FontWeight(600)
+			}
 		})
 	case controlFolder:
 		// .set-folder: the path (.set-path), which wraps anywhere, and the button 찾아보기 after it, in the control column.

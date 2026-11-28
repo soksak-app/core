@@ -126,8 +126,8 @@ func TestASetCardSpacesItsLinesAsTheDesign(t *testing.T) {
 	}
 }
 
-// TestTheTextOfASetCardIsAsHighAsItsLineHeight checks the box of a set-card text as the line box of its text style: the caption of an
-// empty set at the small text size and the name of a set at the control text size, each as high as the declared line height of its size
+// TestTheTextOfASetCardIsAsHighAsItsLineHeight checks the box of the name of a set as the line box of its text style: the control text size
+// of the settings tab, as high as the declared line height of that size (the caption is checked by its own test)
 // (docs/spec/settings.md#layout-values).
 func TestTheTextOfASetCardIsAsHighAsItsLineHeight(t *testing.T) {
 	f := opened(t)
@@ -145,15 +145,54 @@ func TestTheTextOfASetCardIsAsHighAsItsLineHeight(t *testing.T) {
 		return float32(values["size"].(float64) * at / base)
 	}
 	lineOf := func(size float32) float32 { return float32(math.Floor(float64(size)*leading + 1e-3)) }
+	name := exposedNodeOf(f, "core.settings-tab.set-title", "set-title:set-2")
+	if want := lineOf(fontSize("text-control-at-base")); name.Bounds.H != want {
+		t.Errorf("the name of the set is %v high, its line height at the control text size is %v", name.Bounds.H, want)
+	}
+}
+
+// TestTheNameOfASetCardIsTheSemiboldControlTextOfTheDesign checks the name of a set as the .set-n of the design: weight 600 at the control
+// text size of the settings tab, which the width of the name shows (design settings-36 11.html line 289, docs/spec/settings.md#sidebar-sets).
+func TestTheNameOfASetCardIsTheSemiboldControlTextOfTheDesign(t *testing.T) {
+	f := opened(t)
+	f.run("core.settings-tab.nav", map[string]any{"page": "sets"})
+	f.click("core.settings-tab.create", "")
+	name := exposedNodeOf(f, "core.settings-tab.set-title", "set-title:set-2")
+	declared, err := workbench.Declared()
+	if err != nil {
+		t.Fatal(err)
+	}
+	base, _ := declared.Metric("text-base")
+	leading, _ := declared.Metric("line-height")
+	at, _ := declared.Metric("text-control-at-base")
+	values := status[map[string]any](t, f, "core.settings")["values"].(map[string]any)
+	size := float32(values["size"].(float64) * at / base)
+	layout := ui.ShapeRichTextWith([]ui.Span{{Text: name.Label, Size: size, Weight: 600}}, ui.Font{Size: size, Weight: 600, LineHeight: float32(leading)},
+		ui.TextShape{Width: 1000, KeepAll: true})
+	if want := layout.Lines()[0].Rect.W; math.Abs(float64(name.Bounds.W-want)) > 1 {
+		t.Errorf("the name %q is %v wide, the semibold control text of the design is %v wide", name.Label, name.Bounds.W, want)
+	}
+}
+
+// TestTheCaptionOfAnEmptySetIsTheHelpTextOfTheDesign checks the caption 섹션 없음 as the .c-desc of the design: the help text size
+// set-text-help at weight 400, one line of that size high (design settings-36 11.html line 267, docs/spec/settings.md#sidebar-sets).
+func TestTheCaptionOfAnEmptySetIsTheHelpTextOfTheDesign(t *testing.T) {
+	f := opened(t)
+	f.run("core.settings-tab.nav", map[string]any{"page": "sets"})
+	f.click("core.settings-tab.create", "")
 	caption, ok := groupLabeled(f.tester.ElementTree(), "섹션 없음")
 	if !ok {
 		t.Fatalf("the empty set shows no caption 섹션 없음; the texts are %q", f.tester.Texts())
 	}
-	if want := lineOf(fontSize("text-small-at-base")); caption.Bounds.H != want {
-		t.Errorf("the caption 섹션 없음 is %v high, its line height at the small text size is %v", caption.Bounds.H, want)
+	declared, err := workbench.Declared()
+	if err != nil {
+		t.Fatal(err)
 	}
-	name := exposedNodeOf(f, "core.settings-tab.set-title", "set-title:set-2")
-	if want := lineOf(fontSize("text-control-at-base")); name.Bounds.H != want {
-		t.Errorf("the name of the set is %v high, its line height at the control text size is %v", name.Bounds.H, want)
+	help, _ := declared.Metric("set-text-help")
+	leading, _ := declared.Metric("line-height")
+	size := float32(help)
+	line := float32(math.Floor(float64(size)*leading + 1e-3))
+	if caption.Bounds.H != line {
+		t.Errorf("the caption 섹션 없음 is %v high, its line at the help text size %v is %v", caption.Bounds.H, size, line)
 	}
 }

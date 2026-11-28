@@ -164,6 +164,10 @@ type SettingsControl struct {
 	browse   *SettingsControl // the button of a folder control, which chooses another folder
 	// strong says that a caption is a name in the text color at weight 600 and the control size, as the name of a set card (.set-set__head).
 	strong bool
+	// helpText says that a caption is the help text of a set card, drawn at the help size set-text-help in fg3 (.c-desc of the design).
+	helpText bool
+	// nameLine says that a caption stands in the name line of a set card, where the name at weight 600 gives the caption its weight.
+	nameLine bool
 	// accountKind says that the control is the kind select of the new account, drawn at the declared width of the select
 	// (docs/spec/settings.md#plugin-page).
 	accountKind bool
@@ -1405,7 +1409,7 @@ func (s *SettingsStore) Palette() (Palette, error) {
 	gap, _ := s.Value("gap").(float64)       // silent: the settings store checks the type of the value.
 	palette := Palette{Bg: color("bg"), Card: color("card"), Fg: color("fg"), Muted: color("muted"), Edge: color("edge"), Rule: color("rule"), Rail: color("rail"),
 		AccFg: declared.AccentForeground(color("rail")), Focus: color("focus"), No: color("no"), Fail: color("fail"), Ok: color("ok"), Warn: color("warn"),
-		Bg4: color("bg4"), Line2: color("line2"), Radius: float32(radius), Gap: float32(gap), BorderWidth: float32(border)}
+		Bg4: color("bg4"), Line2: color("line2"), Fg3: color("fg3"), Radius: float32(radius), Gap: float32(gap), BorderWidth: float32(border)}
 	if failed != nil {
 		return Palette{}, failed
 	}

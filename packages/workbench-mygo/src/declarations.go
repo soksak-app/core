@@ -188,6 +188,8 @@ type Palette struct {
 	Bg, Card, Fg, Muted, Edge, Rule, Rail, Focus, No, Fail ui.Color
 	// Bg4 is the surface and Line2 the border of a chip group, the tokens bg4 and line2 of the theme (docs/spec/settings.md#theme).
 	Bg4, Line2 ui.Color
+	// Fg3 is the text color of the help text of a set card, the token fg3 of the theme (docs/spec/settings.md#theme).
+	Fg3 ui.Color
 	// Ok and Warn are the status tokens of the success and warning notices, read from the mode of the theme (docs/spec/settings.md#theme).
 	Ok, Warn ui.Color
 	// AccFg is the text color on the accent Rail, AccentForeground of Rail (docs/spec/settings.md#controls).
@@ -280,7 +282,7 @@ func (d *Declarations) DefaultPalette() (Palette, error) {
 		return float32(number)
 	}
 	return Palette{Bg: color("bg"), Card: color("card"), Fg: color("fg"), Muted: color("muted"), Edge: color("edge"), Rule: color("rule"),
-		Bg4: color("bg4"), Line2: color("line2"),
+		Bg4: color("bg4"), Line2: color("line2"), Fg3: color("fg3"),
 		Rail: color("rail"), AccFg: d.AccentForeground(color("rail")), Focus: color("focus"), No: color("no"), Fail: color("fail"), Ok: color("ok"),
 		Warn: color("warn"), Radius: length("r"), Gap: length("gap"), BorderWidth: length("bw")}, failed
 }
