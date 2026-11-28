@@ -40,6 +40,7 @@ globalThis.location = new URL("http://soksak.test/index.html");
  */
 async function openTabStateStore() {
   await projects.initialise(new HostWorkspaceStore(host), (plugin) => (plugin === "fixture-unload" ? UNLOAD : false));
+  wire.markStart();
   return projects.tabStateStore();
 }
 
