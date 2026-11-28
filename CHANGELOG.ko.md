@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1482: 테스트가 넘긴 page-wire 거부는 wire가 보관하고, 런타임이 파일이 선택한 모든 케이스의 남은 실패를 파일 테스트 뒤에 검사해서 파일을 실패시킨다. control 파일 page-wire-refusal.control.mjs는 finish를 await하며 검사와 함께 실패한다.
 - F1474: page-wire start-mark 테스트가 기록의 시작 케이스 이름을 README 규칙의 `start-<hash>`(단계와 쓰인 변수의 SHA-256 앞 여덟 hex 자리)로 계산한다.
 - F1477: 선언된 렌더러가 섹션의 규칙 줄과 고치기 버튼을 그린다. 핵심 섹션 렌더러와 settings-rules.js를 공유한다. settings-declared-rules.test.mjs가 선언된 작업 공간 크기 섹션을 검증한다.
 - F1250-3-17-1: mygo 머리는 core 페이지의 선언된 title과 description을 그리며, <N>은 카탈로그 개수로 바꾼다. settings_browse_declared_test.go가 선언된 제목과 설명을 검증한다.

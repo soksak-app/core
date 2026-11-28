@@ -502,6 +502,10 @@ export function createWire(name, kase, shape) {
       const [entry] = held.splice(position, 1);
       entry.settle();
     },
+    /** The failures kept so far, including those of page work that outlived the test that called finish. */
+    failed() {
+      return [...failures];
+    },
     /** Throws when a failure was kept, when a step of the case was not played (of either stream) or when a held reply was not released. */
     finish() {
       // A recording writes the calls that the page makes after the steps of its start case, so the steps that it does not play are not a failure.
