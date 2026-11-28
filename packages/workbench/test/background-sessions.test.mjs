@@ -137,6 +137,7 @@ test("a background session opens only for a tab without a mounted surface and en
     const store = new HostWorkspaceStore(host);
     await connectSettings(store);
     await projects.initialise(store, () => false);
+    wire.markStart();
     await settled();
     assert.ok(modules.mountedSurface(shown), "the first draw did not mount the shown tab");
     // After the project context commits, the hidden tab has no surface and gets its background session.
