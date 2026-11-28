@@ -239,12 +239,6 @@ Group `언어`, description `애플리케이션 메뉴의 언어. 자동은 시�
 | --- | --- | --- | --- | --- |
 | `언어` | Select | `자동 (시스템)` (`auto`), `한국어` (`ko`), `English` (`en`), `日本語` (`ja`) | `auto` | global only |
 
-Group `카드`:
-
-| Label | Control | Choices | Default | Scope |
-| --- | --- | --- | --- | --- |
-| `카드 자동 정렬` (description `resize는 배치를 지키며 카드 크기를 고르게 나눈다. even은 카드를 같은 격자로 놓는다.`) | Segment | `resize`, `even` | `resize` | common and project |
-
 Group `메모리`, description `메모리 절약을 켜면 숨긴 지 정한 시간이 지난 탭을 내리고, 다시 보일 때 저장된 상태로 연다.` Every row of the group is global only.
 
 | Label | Control | Choices or range | Default | Dependency |
@@ -700,7 +694,6 @@ Each core setting accepts one form. Reading the settings files and every change 
 | `diagnostics.log` | An object of the classes and their levels |
 | `focusInd` | `border` or `corner` |
 | `fullRule` | `under`, `over` or `none` |
-| `cardArrange` | `resize` (keeps the arrangement and gives the cards fair sizes, the default) or `even` (an equal grid of the cards, `arrange("even")`). The card auto-arrange command runs the value of this setting, and its toolbar icon shows it |
 | `language` | `auto` or a language of the application menu (`ko`, `en`) |
 | `sidebarMinWidth`, `sidebarMaxWidth`, `sidebarWidth` | [Layout values](#layout-values) |
 | `viewProcess` | `plugin` or `view`, common scope, default `plugin`: the WebContent process of a view that the host creates afterwards, shared by the views of its plugin or its own ([view processes](plugin-processes.md#view-processes)) |

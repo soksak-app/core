@@ -1054,13 +1054,13 @@ export async function installCoreExposure({ home, renames, chrome, drawn, memory
     return { position: centred };
   });
 
-  // The setting cardArrange chooses the operation: resize keeps the layout and gives every card a fair share
-  // (packages/soksak/docs/layout.md#balancing), even replaces it with an equal grid (packages/soksak/docs/layout.md#even-arrangement).
+  // The card auto-arrange command keeps the layout and gives every card a fair share (docs/spec/groups.md#commands); the setting that
+  // chose another operation is removed.
   registry.command("core.layout.balance", () => {
     if (!currentGrid()) throw new Error("the window shows no layout");
     // The group tree balances a space with groups by equal shares, which keep every group card on its rectangle
     // (docs/spec/groups.md#card-commands-on-a-group-card).
-    currentTree().balance(value("cardArrange") === "even");
+    currentTree().balance(false);
     settle();
   });
 

@@ -108,11 +108,6 @@ func (s *Shell) buildBehavior(b *settingsBuilder) error {
 		return err
 	}
 	b.group("언어", "애플리케이션 메뉴의 언어. 자동은 시스템 언어를 따르고, 목록에 없으면 영어다.", s.globalOnly(language))
-	arrange, err := s.choiceRow(b, "카드 자동 정렬", "cardArrange", map[string]string{"resize": "크기맞춤", "even": "균등"})
-	if err != nil {
-		return err
-	}
-	b.group("카드", "resize는 배치를 지키며 카드 크기를 고르게 나눈다. even은 카드를 같은 격자로 놓는다.", arrange)
 	process, err := s.choiceRow(b, "보기 프로세스", "viewProcess", map[string]string{"plugin": "플러그인마다 하나", "view": "카드마다 하나"})
 	if err != nil {
 		return err

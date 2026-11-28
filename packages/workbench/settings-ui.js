@@ -396,7 +396,7 @@ function textOf(key, value) {
   if (choices && Object.hasOwn(choices, value)) return choices[value];
   return String(value);
 }
-const CHOICE_KEYS = ["projectOpening", "projectTabs", "mode", "language", "viewProcess", "font", "textSize", "focusInd", "fullRule", "cardArrange"];
+const CHOICE_KEYS = ["projectOpening", "projectTabs", "mode", "language", "viewProcess", "font", "textSize", "focusInd", "fullRule"];
 
 /**
  * The toast of a change, or null when the change shows none (docs/spec/settings.md#saving-and-undo). A change of one setting shows

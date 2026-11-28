@@ -646,7 +646,7 @@ export class GroupTree {
   /**
    * The balance of the grid (docs/spec/groups.md#card-commands-on-a-group-card): every child of every cut takes an equal share, with
    * each group card as a box of the layout library (even); in a space without groups, arrange runs the even arrangement of the library
-   * instead (cardArrange even).
+   * instead (the even arrangement).
    */
   share(arrange) {
     if (this.groups.length === 0 && arrange) {

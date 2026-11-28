@@ -54,11 +54,10 @@ test("every setting form of the common scope is drawn with its one control", asy
   const modes = (await controls()).filter((item) => item.key === "mode" && item.name !== "core.settings-tab.segmented");
   assert.deepEqual(modes.map((item) => [item.label, item.on]), [["어두움", true], ["밝음", false]], "the segment shows the applied value");
   assert.deepEqual(settings.CHOICES.fullRule, ["under", "over", "none"]);
-  // The card auto-arrange setting has the two declared choices, resize and even, drawn as a segment with one button per choice.
+  // The page 동작 has no card auto-arrange setting, because the design shows none: no control of the page names the key.
   await ctx.run("core.settings-tab.nav", { page: "behavior" });
-  const arrange = (await controls()).filter((item) => item.key === "cardArrange" && item.name !== "core.settings-tab.segmented");
-  assert.deepEqual(arrange.map((item) => item.name), ["core.settings-tab.choice", "core.settings-tab.choice"]);
-  assert.deepEqual(settings.CHOICES.cardArrange, ["resize", "even"]);
+  assert.equal((await controls()).some((item) => item.key === "cardArrange"), false, "the page 동작 draws a cardArrange control");
+  assert.equal("cardArrange" in settings.CHOICES, false, "the choices name cardArrange");
 });
 
 test("the switches of the workspace are Toggles of the side control", async () => {

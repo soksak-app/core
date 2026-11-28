@@ -4374,12 +4374,12 @@ const FEATURE_LINKS = [
   {
     id: "F895",
     implementation: [
-      { file: "packages/workbench/settings.js", symbol: "const { projectOpening, viewProcess, projectTabs, focusInd, fullRule, cardArrange, toastStyle, noticeCenterStyle } = declaration.settings.choices;" },
+      { file: "packages/workbench/settings.js", symbol: "const { projectOpening, viewProcess, projectTabs, focusInd, fullRule, toastStyle, noticeCenterStyle } = declaration.settings.choices;" },
     ],
     tests: [
       { file: "packages/workbench/test/settings-controls.test.mjs", id: "every setting form of the common scope is drawn with its one control" },
     ],
-    expected: "The setting cardArrange is a choice of resize and even, drawn as a select box whose options are the declared choices.",
+    expected: "The core choice settings are drawn as select boxes whose options are the declared choices. The card arrangement choice is removed by F1314-1.",
     levels: ["unit"],
   },
   {

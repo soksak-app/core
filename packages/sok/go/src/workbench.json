@@ -658,7 +658,6 @@
       "dim": false,
       "focusInd": "border",
       "fullRule": "under",
-      "cardArrange": "resize",
       "textSize": 1,
       "sets": [],
       "links": [],
@@ -733,10 +732,6 @@
         "under",
         "over",
         "none"
-      ],
-      "cardArrange": [
-        "resize",
-        "even"
       ],
       "toastStyle": [
         "card",
@@ -1669,18 +1664,6 @@
           ]
         },
         {
-          "id": "card",
-          "name": "카드",
-          "rows": [
-            {
-              "key": "cardArrange",
-              "label": "카드 자동 정렬",
-              "form": "choice",
-              "description": "resize는 배치를 지키며 카드 크기를 고르게 나눈다. even은 카드를 같은 격자로 놓는다."
-            }
-          ]
-        },
-        {
           "id": "memory",
           "name": "메모리",
           "description": "메모리 절약을 켜면 숨긴 지 정한 시간이 지난 탭을 내리고, 다시 보일 때 저장된 상태로 연다.",
@@ -2200,29 +2183,6 @@
                 }
               ],
               "scope": "global"
-            }
-          ]
-        },
-        {
-          "id": "card",
-          "label": "카드",
-          "items": [
-            {
-              "component": "Segmented",
-              "label": "카드 자동 정렬",
-              "key": "cardArrange",
-              "default": "resize",
-              "description": "resize는 배치를 지키며 카드 크기를 고르게 나눈다. even은 카드를 같은 격자로 놓는다.",
-              "values": [
-                {
-                  "value": "resize",
-                  "label": "resize"
-                },
-                {
-                  "value": "even",
-                  "label": "even"
-                }
-              ]
             }
           ]
         },

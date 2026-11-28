@@ -1373,13 +1373,13 @@ func TestTheLookAndBehaviorPagesDrawEachFormWithItsOneControl(t *testing.T) {
 			{"font", "core.settings-tab.choice", "select"}, {"size", "core.settings-tab.step", "stepper"}, {"textSize", "core.settings-tab.choice", "select"},
 			{"focusInd", "core.settings-tab.choice", "segment"}, {"fullRule", "core.settings-tab.choice", "segment"}, {"dim", "core.settings-tab.set", "switch"}}},
 		{"behavior", []struct{ key, name, kind string }{
-			{"language", "core.settings-tab.choice", "select"}, {"cardArrange", "core.settings-tab.choice", "segment"},
+			{"language", "core.settings-tab.choice", "select"},
 			{"viewProcess", "core.settings-tab.choice", "segment"}, {"memorySaver", "core.settings-tab.set", "switch"},
 			{"memorySaverDelay", "core.settings-tab.set", "slider"}, {"autoDismissProblemToasts", "core.settings-tab.set", "switch"},
 			{"problemToastDismissSeconds", "core.settings-tab.step", "stepper"}}},
 	}
 	// The first value of a segment, which its button names.
-	first := map[string]string{"mode": "dark", "focusInd": "border", "fullRule": "under", "language": "auto", "cardArrange": "resize", "viewProcess": "plugin"}
+	first := map[string]string{"mode": "dark", "focusInd": "border", "fullRule": "under", "language": "auto", "viewProcess": "plugin"}
 	for _, page := range pages {
 		f.run("core.settings-tab.nav", map[string]any{"page": page.page})
 		for _, form := range page.forms {
@@ -1418,17 +1418,13 @@ func TestTheLookAndBehaviorPagesDrawEachFormWithItsOneControl(t *testing.T) {
 	}
 }
 
-// The card arrangement is a segment of two values, and a press on one value runs core.settings.change with that value (docs/spec/settings.md#controls).
-func TestCardArrangeIsDrawnAsItsSegment(t *testing.T) {
+// The page 동작 draws no card arrangement, because the design shows none (docs/spec/settings.md#behavior).
+func TestBehaviorPageDrawsNoCardArrangement(t *testing.T) {
 	f := opened(t)
 	f.run("core.settings-tab.nav", map[string]any{"page": "behavior"})
-	f.click("core.settings-tab.choice", "cardArrange:even")
-	if got := f.settingValues()["cardArrange"]; got != "even" {
-		t.Fatalf("the segment changed cardArrange to %v", got)
-	}
 	for _, control := range f.modal().Controls {
-		if control.Name == "core.settings-tab.choice" && control.Key != nil && *control.Key == "cardArrange" && (control.Command == nil || control.Command.Name != "core.settings.change" || control.Command.Params["scope"] != "common") {
-			t.Fatalf("the segment of cardArrange runs %+v", control.Command)
+		if control.Key != nil && *control.Key == "cardArrange" {
+			t.Fatalf("the page behavior draws the card arrangement %+v", control)
 		}
 	}
 }

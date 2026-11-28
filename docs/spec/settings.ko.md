@@ -240,12 +240,6 @@
 | --- | --- | --- | --- | --- |
 | `언어` | 셀렉트 | `자동 (시스템)`(`auto`), `한국어`(`ko`), `English`(`en`), `日本語`(`ja`) | `auto` | 전역 전용 |
 
-묶음 `카드`:
-
-| 라벨 | 컨트롤 | 선택지 | 기본값 | 범위 |
-| --- | --- | --- | --- | --- |
-| `카드 자동 정렬`(설명 `resize는 배치를 지키며 카드 크기를 고르게 나눈다. even은 카드를 같은 격자로 놓는다.`) | 세그먼트 | `resize`, `even` | `resize` | 전역과 프로젝트 |
-
 묶음 `메모리`, 설명 `메모리 절약을 켜면 숨긴 지 정한 시간이 지난 탭을 내리고, 다시 보일 때 저장된 상태로 연다.` 이 묶음의 행은 모두 전역 전용이다.
 
 | 라벨 | 컨트롤 | 선택지 또는 범위 | 기본값 | 의존 |
@@ -701,7 +695,6 @@ Order 컴포넌트는 네 방향의 순서 목록을 카드 하나 안에 그린
 | `diagnostics.log` | class와 수준의 객체 |
 | `focusInd` | `border` 또는 `corner` |
 | `fullRule` | `under`, `over`, `none` |
-| `cardArrange` | `resize`(배치를 지키고 카드 크기를 고르게 나눈다. 기본값) 또는 `even`(카드를 같은 격자로 놓는다, `arrange("even")`). 카드 자동 정렬 명령은 이 설정의 값을 실행하며, 도구 아이콘이 이 값을 보인다 |
 | `language` | `auto` 또는 애플리케이션 메뉴의 언어(`ko`, `en`) |
 | `sidebarMinWidth`, `sidebarMaxWidth`, `sidebarWidth` | [배치 값](#배치-값) |
 | `viewProcess` | `plugin` 또는 `view`, 전역 범위, 기본값 `plugin`. host가 이후에 만드는 보기의 WebContent 프로세스다. 플러그인의 보기끼리 공유하거나 보기마다 따로 둔다([view 프로세스](plugin-processes.ko.md#view-프로세스)) |
