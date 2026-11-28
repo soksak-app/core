@@ -105,6 +105,34 @@
   border-bottom: var(--bw) solid var(--rule);
 }
 
+.set-back {
+  display: flex;
+  align-items: center;
+  gap: var(--set-back-gap);
+  margin: 0 0 var(--set-back-space);
+  padding: var(--set-back-pad-y) 0;
+  border: 0;
+  background: none;
+  color: var(--acc);
+  font: inherit;
+  font-size: var(--set-text-sm);
+  cursor: pointer;
+}
+
+.set-back svg {
+  width: var(--set-menu-icon);
+  height: var(--set-menu-icon);
+  flex: none;
+}
+
+.set-back:hover {
+  text-decoration: underline;
+}
+
+.set-back:focus-visible {
+  outline: var(--bw) solid var(--focus);
+}
+
 .set-head__title {
   margin: 0;
   font-size: var(--set-head-title);

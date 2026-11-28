@@ -182,6 +182,18 @@ export function button({ label, variant = "secondary", size = "md", icon = null,
   return el;
 }
 
+/** Back link: the link above the title of a plugin page, the design .vs-link.bl-back: the icon settings-left and the label in the accent
+ * color. It runs command with params (docs/spec/settings.md#plugin-page). */
+export function backLink({ label, command, params = {}, expose = "core.settings-tab.back" }) {
+  const el = element("button", "set-back");
+  el.type = "button";
+  el.dataset.expose = expose;
+  el.insertAdjacentHTML("afterbegin", designIcon("settings-left"));
+  el.append(label);
+  mark(el, command, params);
+  return el;
+}
+
 /** Toggle: the switch of the design. Its press runs command with the other state as value (`core.settings.change {key, value, scope}`). */
 export function toggle({ key, now, label, disabled = false, command = "core.settings.change", params = null, scope = "common", valueName = "value",
   expose = "core.settings-tab.set" }) {

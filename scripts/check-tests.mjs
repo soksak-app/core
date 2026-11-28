@@ -2806,6 +2806,13 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1259-5-3-10",
+    implementation: [{ file: "packages/workbench-mygo/src/components_settings.go", symbol: "func (s *Shell) drawBackLink" }, { file: "packages/workbench/settings-components.js", symbol: "export function backLink" }],
+    tests: [{ file: "packages/workbench-mygo/tests/plugin_page_text_test.go", id: "TestTheBackLinkIsTheDesignLinkInTheAccent" }, { file: "packages/workbench/test/settings-plugin-page-head.test.mjs", id: "the back link is the design link with the left icon in the accent color" }],
+    expected: "The back link of a plugin page is the design link in the accent color with the left icon, in web and mygo.",
+    levels: ["unit"],
+  },
+  {
     id: "F1259-5-3-9",
     implementation: [{ file: "packages/workbench/settings-components.js", symbol: "export function pageHead" }],
     tests: [{ file: "packages/workbench/test/settings-frame-design.test.mjs", id: "the page head description carries no class whose rule replaces the design head description" }],

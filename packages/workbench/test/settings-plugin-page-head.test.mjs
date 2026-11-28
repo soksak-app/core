@@ -77,3 +77,22 @@ test("every switch of the settings tab is the one Toggle of the component set", 
     assert.equal(old.length, 0, `the page ${page} draws ${old.length} switches that are not the Toggle of the component set`);
   }
 });
+
+// The back link is the design link .vs-link.bl-back: the icon settings-left and the text, in the accent color at set-text-sm, with
+// set-back-pad-y above and below, set-back-gap between the icon and the text and set-back-space below it, and no border or fill
+// (settings-36 11.html; docs/spec/settings.md#plugin-page).
+test("the back link is the design link with the left icon in the accent color", async () => {
+  await ctx.run("core.settings-tab.plugin", { plugin: "fixture" });
+  const back = document.querySelector('#settingsTab [data-expose="core.settings-tab.back"]');
+  assert.ok(back, "the plugin page draws the back link");
+  assert.ok(back.classList.contains("set-back"), `the back link has the classes ${back.className}`);
+  assert.equal(back.querySelector("svg path")?.getAttribute("d"), "M10 4l-4 4 4 4", "the back link draws the icon settings-left");
+  assert.equal(back.textContent, "설치된 플러그인");
+  const { readFileSync } = await import("node:fs");
+  const css = readFileSync(new URL("../settings.css", import.meta.url), "utf8");
+  const rule = css.match(/\.set-back \{([^}]*)\}/)?.[1] ?? "";
+  for (const declaration of ["color: var(--acc)", "font-size: var(--set-text-sm)", "padding: var(--set-back-pad-y) 0", "gap: var(--set-back-gap)",
+    "margin: 0 0 var(--set-back-space)", "border: 0", "background: none"]) {
+    assert.ok(rule.includes(declaration), `.set-back declares ${declaration}`);
+  }
+});

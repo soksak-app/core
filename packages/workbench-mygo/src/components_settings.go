@@ -564,7 +564,7 @@ func (s *Shell) drawSettingsTitle(c *ui.Context, pane settingsPane) {
 // the title at set-head-title and weight 650, and its description lines as the caption at set-text-sm in fg2, set-head-desc-gap under the
 // title (docs/spec/settings.md#plugin-page). Each line is a named element; the item is the line number, so the lines stay apart.
 func (s *Shell) drawPluginHead(c *ui.Context, plugin *pluginHead, pane settingsPane) {
-	ui.Row(c).Children(func() { s.drawControl(c, plugin.back, pane) })
+	s.drawBackLink(c, plugin.back, pane)
 	ui.Text(c, plugin.name).FontSize(s.settingsText("set-head-title")).FontWeight(650).TextColor(s.palette.Fg)
 	for index, line := range plugin.about {
 		text := ui.Text(s.binder.Name(c, "core.settings-tab.plugins.about", fmt.Sprint(index)), line).Wrap().FontSize(s.settingsText("set-text-sm")).TextColor(s.palette.Fg2)
@@ -572,6 +572,26 @@ func (s *Shell) drawPluginHead(c *ui.Context, plugin *pluginHead, pane settingsP
 			text.Margin(pane.headDescGap, 0, 0, 0)
 		}
 	}
+}
+
+// drawBackLink draws the back link of a plugin page, the design .vs-link.bl-back: the icon settings-left and the label in the accent
+// color at set-text-sm, set-back-gap apart, with set-back-pad-y above and below and set-back-space below it; it draws no border or fill,
+// and its label is underlined while the pointer is over it (docs/spec/settings.md#plugin-page).
+func (s *Shell) drawBackLink(c *ui.Context, control *SettingsControl, pane settingsPane) {
+	ui.Row(c).Children(func() {
+		link := s.binder.Press(c, control.Name, control.Command.Name, control.item(), control.Command.Params).Label(control.Label).
+			AlignItems(ui.Center).Gap(pane.backGap).Padding(pane.backPadY, 0).Margin(0, 0, pane.backSpace, 0).
+			FontSize(s.settingsText("set-text-sm")).Cursor(ui.CursorPointer)
+		hovered := link.Hovered()
+		paint := `fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"`
+		link.Children(func() {
+			ui.Icon(c, s.declaredIcon("0 0 16 16", paint, s.options.Declared.Icons["settings-left"])).Size(pane.menuIcon, pane.menuIcon).Shrink(0).TextColor(s.palette.Rail)
+			label := ui.Text(c, control.Label).SingleLine().FontSize(s.settingsText("set-text-sm")).TextColor(s.palette.Rail)
+			if hovered {
+				label.Underline()
+			}
+		})
+	})
 }
 
 // drawSettingsScopeRow draws the scope segment of the head: one Segmented core.settings-tab.scope that holds one segment of each scope

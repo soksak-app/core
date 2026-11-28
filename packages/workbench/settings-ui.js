@@ -12,8 +12,8 @@ import { registry } from "./exposure.js";
 import { commandOf, delegate, mark, run } from "./commands.js";
 import { EXPOSURE_ERRORS, ExposureError } from "@soksak/plugin-api";
 import { ALL_ROWS, GROUPS, PAGES, choicesOf } from "./settings-rows.js";
-import { badge, button, editable } from "./settings-controls.js";
-import { foot, mainColumn, menu, menuCount, menuDot, menuGroup, navButton, pageHead, pane, search as searchField, shortcutText } from "./settings-components.js";
+import { badge, editable } from "./settings-controls.js";
+import { backLink, foot, mainColumn, menu, menuCount, menuDot, menuGroup, navButton, pageHead, pane, search as searchField, shortcutText } from "./settings-components.js";
 import { state, setScope, projectSelected, projectTitle, projectFolder, shownValue } from "./settings-state.js";
 import { behaviorPage, diagPage, headScope, lookPage, scopeSegment, setupWarnings, workspacePage } from "./settings-pages.js";
 import { setRowOf } from "./settings-sets.js";
@@ -157,9 +157,7 @@ function headEl() {
     const about = pluginAbout(state.plugin);
     title = about.name;
     description = about.description;
-    back = button(state.back === "browse" ? "‹ 찾아보기" : "‹ 설치된 플러그인", {
-      expose: "core.settings-tab.back", command: "core.settings-tab.back", params: {}, variant: "link",
-    });
+    back = backLink({ label: state.back === "browse" ? "찾아보기" : "설치된 플러그인", command: "core.settings-tab.back" });
     if (projectSelected()) scope = scopeSegment(pluginKeys(state.plugin));
   } else if (state.page === "installed") {
     title = "설치된 플러그인";

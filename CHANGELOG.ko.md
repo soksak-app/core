@@ -30,6 +30,7 @@
 - F1290-5-1-13-1: workbench package files가 `setup-badge.js`를 나열하므로 host frontend staging이 더 이상 그 파일에서 멈추지 않는다.
 - F1371: mygo 설정 탭이 자기가 그리는 SetList를 이름 짓는 plugin 설정 page를 거부하지 않고 남긴다.
 - F1227-2: sok Go manifest reader가 `kind` `secret`과 `consumer`를 가진 Text 항목을 받고, `consumer`가 없거나 plugin id가 아니거나 `default`, `maxLength`, `scope`가 있는 secret 항목을 거부한다. Red 테스트는 `unknown field consumer`로 실패했다.
+- F1259-5-3-10: plugin page의 뒤로 가기 링크는 디자인의 링크다.
 - F1259-5-3-9: web page head description은 디자인의 크기와 색으로 그린다.
 - F1388: darwin Go callback table에 document capture callback의 칸이 있다.
 - F1383: 창 사이드바의 머리는 디자인 머리처럼 아래에 선을 그리지 않는다.
