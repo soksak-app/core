@@ -779,9 +779,16 @@ type sidebarStatus struct {
 	Plugin      *string         `json:"plugin"`
 	Side        *string         `json:"side"`
 	Rect        sidebarRect     `json:"rect"`
-	Status      *string         `json:"status"`
-	Notice      *noticeStatus   `json:"notice"`
 	Sections    []sectionStatus `json:"sections"`
+}
+
+// cardSidebarStatus is the entry of a card sidebar in core.sidebars: its status text, or null while a notice shows, and its notice. A
+// window sidebar has no such fields, since it draws no status line and its notices show in the notice center only
+// (docs/spec/external-sidebars.md#sidebar-head-and-edge).
+type cardSidebarStatus struct {
+	sidebarStatus
+	Status *string       `json:"status"`
+	Notice *noticeStatus `json:"notice"`
 }
 
 // noticeStatus is the notice of a status line in core.sidebars: its id, kind and title (docs/spec/notifications.md#sidebar-notice).
@@ -800,8 +807,8 @@ func nullable(text string) *string {
 }
 
 // status is the value of core.sidebars: the drawn sidebars in document order.
-func (s *Sidebars) status() []sidebarStatus {
-	sidebars := make([]sidebarStatus, 0, len(s.drawn))
+func (s *Sidebars) status() []any {
+	sidebars := make([]any, 0, len(s.drawn))
 	for _, drawn := range s.drawn {
 		frame := drawn.frame
 		sections := make([]sectionStatus, len(frame.Sections))
@@ -823,8 +830,14 @@ func (s *Sidebars) status() []sidebarStatus {
 		if frame.Side == "" {
 			placement, plugin = "card", nil // The context of a card sidebar has no plugin and no side of a window sidebar.
 		}
+		entry := sidebarStatus{Sidebar: frame.Sidebar, Set: drawn.set, Layout: nullable(frame.Layout), Orientation: frame.Orientation,
+			Tab: nullable(frame.Tab), Card: nullable(drawn.owner.Card), Surface: surface, Placement: placement, Plugin: plugin,
+			Side: nullable(frame.Side), Rect: sidebarRect{drawn.rect.X, drawn.rect.Y, drawn.rect.W, drawn.rect.H}, Sections: sections}
+		if frame.Side != "" {
+			sidebars = append(sidebars, entry)
+			continue
+		}
 		// The status text is null while a notice shows (docs/spec/external-sidebars.md#override-context-and-rail-border).
-		// A window sidebar draws no status line, so its status is null as well.
 		status, notice := (*string)(nil), (*noticeStatus)(nil)
 		if frame.Status != "" {
 			status = &frame.Status
@@ -833,9 +846,7 @@ func (s *Sidebars) status() []sidebarStatus {
 			status = nil
 			notice = &noticeStatus{ID: frame.Notice.id, Kind: frame.Notice.kind, Title: frame.Notice.title}
 		}
-		sidebars = append(sidebars, sidebarStatus{Sidebar: frame.Sidebar, Set: drawn.set, Layout: nullable(frame.Layout), Orientation: frame.Orientation,
-			Tab: nullable(frame.Tab), Card: nullable(drawn.owner.Card), Surface: surface, Placement: placement, Plugin: plugin,
-			Side: nullable(frame.Side), Rect: sidebarRect{drawn.rect.X, drawn.rect.Y, drawn.rect.W, drawn.rect.H}, Status: status, Notice: notice, Sections: sections})
+		sidebars = append(sidebars, cardSidebarStatus{sidebarStatus: entry, Status: status, Notice: notice})
 	}
 	return sidebars
 }

@@ -14,7 +14,7 @@ const setId = "fixture-unset-set";
 
 const wire = selectPageWire("window-sidebar-unset-session");
 
-test("core.sidebars reports a window sidebar that shows no set with its rectangle, a null set and a null status", { timeout: 5000 }, async () => {
+test("core.sidebars reports a window sidebar that shows no set with its rectangle and a null set", { timeout: 5000 }, async () => {
   const markup = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   const dom = new JSDOM(markup, { url: "http://localhost/", pretendToBeVisual: true });
   dom.window.matchMedia = (query) => ({ media: query, matches: true,
@@ -77,9 +77,10 @@ test("core.sidebars reports a window sidebar that shows no set with its rectangl
     assert.equal(top.querySelector(".sidebar-head__layout").textContent, "", "the head of a sidebar without a set shows a layout badge");
     const reported = sidebarsState().find((entry) => entry.sidebar === "top");
     assert.ok(reported, `core.sidebars omits the drawn top sidebar: ${JSON.stringify(sidebarsState())}`);
+    // A window sidebar holds no status and notice field: its status line is gone (docs/spec/external-sidebars.md#sidebar-head-and-edge).
     assert.deepEqual(reported, {
       sidebar: "top", set: null, layout: null, orientation: "horizontal", tab: null, card: null, surface: null, placement: "window",
-      plugin: null, side: "top", rect: { x: 10, y: 20, w: 120, h: 300 }, status: null, notice: null, sections: [],
+      plugin: null, side: "top", rect: { x: 10, y: 20, w: 120, h: 300 }, sections: [],
     });
     const { sidebarChoices } = await import("../sidebar-sections.js");
     assert.equal(Object.hasOwn(sidebarChoices(), "top"), false, "the report of a sidebar without a set made a choice that the space stores");

@@ -428,8 +428,8 @@ export function sidebarsState() {
       const choice = record.set === null ? null : choiceOf(record.sidebar);
       return {
         sidebar: record.sidebar, set: record.set, layout: record.layout, orientation: record.context.orientation,
-        // The shown status text, or null while a notice shows, and the notice of the status line; a sidebar without a footer reports both as null.
-        ...reportedStatus(record),
+        // A card sidebar reports the shown status text, or null while a notice shows, and the notice of its status line; a window sidebar has no status and notice fields.
+        ...(record.context.window ? {} : reportedStatus(record)),
         tab: record.layout === "tabs" ? choice.tab : null,
         card: record.context.card, surface: record.context.surface,
         placement: record.context.window ? "window" : "card",

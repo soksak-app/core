@@ -75,6 +75,32 @@ func TestACardShowsItsSetBesideItsContent(t *testing.T) {
 	f.audit()
 }
 
+// A window sidebar reports no status and no notice field in core.sidebars, since it draws no status line and its notices show in the
+// notice center only (docs/spec/external-sidebars.md#sidebar-head-and-edge).
+func TestAWindowSidebarReportsNoStatusOrNoticeField(t *testing.T) {
+	f, _ := surfaceShellOf(t, sidebarsInstalled)
+	f.settle()
+	var sidebars []map[string]any
+	if err := json.Unmarshal([]byte(f.status("core.sidebars")), &sidebars); err != nil {
+		t.Fatal(err)
+	}
+	seen := false
+	for _, drawn := range sidebars {
+		if drawn["placement"] != "window" {
+			continue
+		}
+		seen = true
+		for _, field := range []string{"status", "notice"} {
+			if _, ok := drawn[field]; ok {
+				t.Fatalf("core.sidebars reports the field %s of the window sidebar %v", field, drawn["sidebar"])
+			}
+		}
+	}
+	if !seen {
+		t.Fatalf("core.sidebars reports no window sidebar: %s", f.status("core.sidebars"))
+	}
+}
+
 // The rect of a sidebar in core.sidebars is the rect of its set, as the page reports the box of `.set`: a card side stops before its
 // inner border and grip, and no sidebar holds its status line (docs/spec/example-model.md).
 func TestTheStatusOfASidebarNamesTheRectOfItsSet(t *testing.T) {
